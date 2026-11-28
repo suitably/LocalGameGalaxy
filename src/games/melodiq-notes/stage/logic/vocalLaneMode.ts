@@ -2,7 +2,7 @@
 import { storage, STORAGE_KEYS } from '../../../../lib/storage';
 import type { VocalLaneMode } from './vocalLane';
 
-export const parseVocalLaneMode = (raw: string | null): VocalLaneMode =>
+const parseVocalLaneMode = (raw: string | null): VocalLaneMode =>
   raw === 'off' || raw === 'pitch' ? raw : 'lyrics';
 
 let cached: VocalLaneMode | null = null;
