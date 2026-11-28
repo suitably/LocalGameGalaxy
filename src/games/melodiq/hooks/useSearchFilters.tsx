@@ -5,7 +5,7 @@ import { type DownloadJob } from './useDownloads';
 import { type UsdbSongItem } from '../types';
 import { melodiqFetch } from '../api/melodiqFetch';
 import { isUsdbLoginRequiredError, navigateToUsdbSettings } from '../utils/usdbNavigation';
-import { filterLibrary } from '../logic/songLibrary';
+import { filterLibrary } from '../../../modules/song-library';
 
 export type SortOption =
   'title-asc' | 'title-desc' | 'artist-asc' | 'artist-desc' | 'year-desc' | 'year-asc';

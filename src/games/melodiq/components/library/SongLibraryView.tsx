@@ -3,11 +3,16 @@ import { Box, List, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { type SongMeta } from '../../db';
 import { useSongLibrary } from '../../hooks/useSongLibrary';
-import { songsByIds, type LibraryTab } from '../../logic/songLibrary';
+import {
+  LibraryGroupList,
+  songsByIds,
+  toAlbumGroups,
+  toArtistGroups,
+  type LibraryGroupLabels,
+  type LibraryTab,
+} from '../../../../modules/song-library';
 import { MelodiqPlaylists } from '../MelodiqPlaylists';
-import { LibraryGroupList } from './LibraryGroupList';
 import { LibrarySongRow } from './LibrarySongRow';
-import { toAlbumGroups, toArtistGroups, type LibraryGroupLabels } from './libraryGroups';
 
 interface SongLibraryViewProps {
   tab: Exclude<LibraryTab, 'all'>;
@@ -76,7 +81,10 @@ export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
           ))}
         </List>
       ) : (
-        <LibraryGroupList groups={groups} {...rowActions} />
+        <LibraryGroupList
+          groups={groups}
+          renderSong={(song) => <LibrarySongRow song={song} {...rowActions} />}
+        />
       )}
     </Box>
   );

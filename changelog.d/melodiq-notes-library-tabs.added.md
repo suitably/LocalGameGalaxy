@@ -1,0 +1,1 @@
+- **Melodiq Notes library tabs**: the server library in Melodiq Notes now has Melodiq's All / Artists / Albums / Favourites / Playlists tabs on top of its search and filters. Favourites (heart on each song) and playlists are the same as in Melodiq. The library logic moved to the shared module `src/modules/song-library`.

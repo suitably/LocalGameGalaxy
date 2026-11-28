@@ -9,7 +9,7 @@ import { LocalSongsView } from './LocalSongsView';
 import { MINI_PLAYER_OFFSET } from './miniPlayerLayout';
 import { LibraryTabs } from './library/LibraryTabs';
 import { SongLibraryView } from './library/SongLibraryView';
-import { type LibraryTab } from '../logic/songLibrary';
+import { type LibraryTab } from '../../../modules/song-library';
 
 type SearchFilterState = ReturnType<typeof useSearchFilters>;
 type OnlineProps = React.ComponentProps<typeof OnlineSongsView>;

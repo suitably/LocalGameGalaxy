@@ -1,5 +1,4 @@
-import { type SongMeta } from '../../db';
-import { groupByAlbum, groupByArtist } from '../../logic/songLibrary';
+import { groupByAlbum, groupByArtist, type LibrarySong } from './songLibrary';
 import { type LibraryGroup } from './LibraryGroupList';
 
 export interface LibraryGroupLabels {
@@ -12,7 +11,10 @@ export interface LibraryGroupLabels {
 }
 
 /** Artist accordion entries: one section per album (named, "Unknown album" last). */
-export function toArtistGroups(songs: SongMeta[], labels: LibraryGroupLabels): LibraryGroup[] {
+export function toArtistGroups<S extends LibrarySong>(
+  songs: S[],
+  labels: LibraryGroupLabels,
+): LibraryGroup<S>[] {
   return groupByArtist(songs).map((artist) => ({
     key: `artist:${artist.artist.toLowerCase()}`,
     title: artist.artist || labels.unknownArtist,
@@ -26,7 +28,10 @@ export function toArtistGroups(songs: SongMeta[], labels: LibraryGroupLabels): L
 }
 
 /** Album accordion entries (per artist): one unlabelled section with the album's songs. */
-export function toAlbumGroups(songs: SongMeta[], labels: LibraryGroupLabels): LibraryGroup[] {
+export function toAlbumGroups<S extends LibrarySong>(
+  songs: S[],
+  labels: LibraryGroupLabels,
+): LibraryGroup<S>[] {
   return groupByAlbum(songs).map((album) => ({
     key: `album:${album.key}`,
     title: album.album || labels.unknownAlbum,

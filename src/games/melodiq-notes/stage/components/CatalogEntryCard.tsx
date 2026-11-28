@@ -1,6 +1,8 @@
 import { Box, Button, Chip, IconButton, Stack, Typography } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/DeleteOutlineRounded';
 import FilesIcon from '@mui/icons-material/FolderOpenRounded';
+import FavoriteIcon from '@mui/icons-material/FavoriteRounded';
+import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorderRounded';
 import PlayIcon from '@mui/icons-material/PlayArrowRounded';
 import { useTranslation } from 'react-i18next';
 import type { CompanionSong } from '../../../../lib/companion/songScoresApi';
@@ -9,6 +11,9 @@ import type { CatalogItem, CatalogScore } from '../logic/scoreCatalog';
 
 interface CatalogEntryCardProps {
   match: CatalogMatch;
+  /** Favourite of the companion's API user, shared with Melodiq (#636). */
+  favorite: boolean;
+  onToggleFavorite: () => void;
   onPlay: (item: CatalogScore) => void;
   onPlayKaraoke: (song: CompanionSong) => void;
   onDelete: () => void;
@@ -24,6 +29,8 @@ interface CatalogEntryCardProps {
  */
 export function CatalogEntryCard({
   match,
+  favorite,
+  onToggleFavorite,
   onPlay,
   onPlayKaraoke,
   onDelete,
@@ -68,6 +75,18 @@ export function CatalogEntryCard({
             title={k('source_song_hint')}
           />
         )}
+        <IconButton
+          size="small"
+          aria-label={k(favorite ? 'library.remove_favorite' : 'library.add_favorite')}
+          aria-pressed={favorite}
+          onClick={onToggleFavorite}
+        >
+          {favorite ? (
+            <FavoriteIcon fontSize="small" color="error" />
+          ) : (
+            <FavoriteBorderIcon fontSize="small" />
+          )}
+        </IconButton>
         <IconButton
           size="small"
           aria-label={k('files_manage')}

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Tab, Tabs } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { LIBRARY_TABS, type LibraryTab } from '../../logic/songLibrary';
+import { LIBRARY_TABS, type LibraryTab } from '../../../../modules/song-library';
 
 interface LibraryTabsProps {
   value: LibraryTab;

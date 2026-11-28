@@ -985,6 +985,24 @@
           "whole_song": "Whole song at 50 %",
           "perform": "Perform",
           "stop": "Stop guided practice"
+        },
+        "library": {
+          "tab_all": "All",
+          "tab_artists": "Artists",
+          "tab_albums": "Albums",
+          "tab_favorites": "Favourites",
+          "tab_playlists": "Playlists",
+          "tabs_label": "Browse the library",
+          "unknown_artist": "Unknown artist",
+          "unknown_album": "Unknown album",
+          "songs_one": "{{count}} song",
+          "songs_other": "{{count}} songs",
+          "albums_one": "{{count}} album",
+          "albums_other": "{{count}} albums",
+          "no_favorites": "No favourites yet: tap the heart on a song. Favourites are shared with Melodiq.",
+          "no_playlists": "No playlist has a song that matches. Playlists are made in Melodiq.",
+          "add_favorite": "Add to favourites",
+          "remove_favorite": "Remove from favourites"
         }
       },
       "pult": {

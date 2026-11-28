@@ -6,5 +6,5 @@ import { ServerConnection } from '../../../components/connection/ServerConnectio
  * Re-exports the generalized ServerConnection for backward compatibility.
  */
 export const HelperConnection: React.FC = () => {
-    return <ServerConnection />;
+  return <ServerConnection />;
 };

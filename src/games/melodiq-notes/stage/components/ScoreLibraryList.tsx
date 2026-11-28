@@ -1,6 +1,7 @@
 import { Alert, Button, Link, Stack } from '@mui/material';
 import BatchIcon from '@mui/icons-material/LibraryAddRounded';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { LibraryTab } from '../../../../modules/song-library';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../../../components/common/ConfirmDialog';
 import { EmptyState } from '../../../../components/common/EmptyState';
@@ -28,6 +29,8 @@ import {
 import type { CatalogSearchState } from '../useCatalogSearch';
 import { BatchImportDialog } from './BatchImportDialog';
 import { CatalogEntryCard } from './CatalogEntryCard';
+import { CatalogLibraryTabs, CatalogLibraryView } from './CatalogLibraryView';
+import { useNotesLibrary } from '../useNotesLibrary';
 import { CatalogSearchBar } from './CatalogSearchBar';
 import { LibraryRescanButton } from './LibraryRescanButton';
 import { SongFilesDialog } from './SongFilesDialog';
@@ -53,6 +56,8 @@ export function ScoreLibraryList({ search, onPlay, onPlayKaraoke }: ScoreLibrary
   const [managing, setManaging] = useState<CompanionSong | null>(null);
   const [importing, setImporting] = useState(false);
   const enabled = isCompanionEnabled();
+  const [tab, setTab] = useState<LibraryTab>('all');
+  const library = useNotesLibrary(enabled);
 
   const reload = useCallback(() => {
     loadScoreCatalog()
@@ -92,6 +97,19 @@ export function ScoreLibraryList({ search, onPlay, onPlayKaraoke }: ScoreLibrary
     }
   };
 
+  const card = (match: CatalogMatch) => (
+    <CatalogEntryCard
+      key={match.entry.key}
+      match={match}
+      favorite={library.isFavorite(match.entry.key)}
+      onToggleFavorite={() => library.toggleFavorite(match.entry.key)}
+      onPlay={onPlay}
+      onPlayKaraoke={onPlayKaraoke}
+      onDelete={() => setDeleting(match.entry)}
+      onManage={() => setManaging(match.entry.song)}
+    />
+  );
+
   if (!enabled) return <Alert severity="info">{k('server_off')}</Alert>;
   const hidden = matches.length - search.limit;
   return (
@@ -108,17 +126,15 @@ export function ScoreLibraryList({ search, onPlay, onPlayKaraoke }: ScoreLibrary
           onAction={search.reset}
         />
       )}
-      {matches.slice(0, search.limit).map((match) => (
-        <CatalogEntryCard
-          key={match.entry.key}
-          match={match}
-          onPlay={onPlay}
-          onPlayKaraoke={onPlayKaraoke}
-          onDelete={() => setDeleting(match.entry)}
-          onManage={() => setManaging(match.entry.song)}
-        />
-      ))}
-      {hidden > 0 && <Button onClick={search.showMore}>{k('show_more', { count: hidden })}</Button>}
+      <CatalogLibraryTabs value={tab} onChange={setTab} />
+      {tab === 'all' ? (
+        matches.slice(0, search.limit).map(card)
+      ) : (
+        <CatalogLibraryView tab={tab} matches={matches} library={library} renderCard={card} />
+      )}
+      {tab === 'all' && hidden > 0 && (
+        <Button onClick={search.showMore}>{k('show_more', { count: hidden })}</Button>
+      )}
       <Button
         variant="outlined"
         startIcon={<BatchIcon />}

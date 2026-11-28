@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Playlist } from '../db';
 import {
+  type StoredPlaylist as Playlist,
   chooseLibraryStoreKind,
   createCompanionLibraryStore,
   createLocalLibraryStore,
