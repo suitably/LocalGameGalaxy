@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
-import { type LibraryPlaylist } from '../logic/songLibrary';
-import { type SongLibraryStoreKind } from '../logic/songLibraryStore';
+import { type LibraryPlaylist } from '../../../modules/song-library';
+import { type SongLibraryStoreKind } from '../../../modules/song-library';
 
 /** Favourites and playlists of the song library (#636); provided by `SongLibraryProvider`. */
 export interface SongLibraryState {

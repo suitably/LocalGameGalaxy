@@ -4,7 +4,7 @@ import AddIcon from '@mui/icons-material/AddRounded';
 import PlaylistPlayIcon from '@mui/icons-material/PlaylistPlayRounded';
 import { useTranslation } from 'react-i18next';
 import { usePlaylists } from '../hooks/usePlaylists';
-import { type LibraryPlaylist as Playlist } from '../logic/songLibrary';
+import { type LibraryPlaylist as Playlist } from '../../../modules/song-library';
 import { PlaylistRow } from './PlaylistRow';
 import { PlaylistNameDialog } from './PlaylistNameDialog';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';

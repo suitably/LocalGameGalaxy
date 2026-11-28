@@ -1,5 +1,14 @@
-import type { Playlist } from '../db';
 import type { LibraryPlaylist } from './songLibrary';
+
+/** A playlist row of the local store (Melodiq's Dexie `playlists` table has this shape). */
+export interface StoredPlaylist {
+  id: string;
+  name: string;
+  songs: string[];
+  creatorToken?: string;
+  isGlobal?: boolean;
+  updatedAt: number;
+}
 
 /**
  * Where favourites and playlists live (#636, ADR-0010): the companion server per API user, or this
@@ -58,9 +67,9 @@ export function createCompanionLibraryStore(fetcher: Fetcher): SongLibraryStore 
 
 /** The part of the Dexie `playlists` table the local store uses. */
 export interface PlaylistTable {
-  toArray(): Promise<Playlist[]>;
-  get(id: string): Promise<Playlist | undefined>;
-  put(playlist: Playlist): Promise<unknown>;
+  toArray(): Promise<StoredPlaylist[]>;
+  get(id: string): Promise<StoredPlaylist | undefined>;
+  put(playlist: StoredPlaylist): Promise<unknown>;
   delete(id: string): Promise<void>;
 }
 
@@ -82,7 +91,7 @@ const parseIds = (raw: string | null): string[] => {
 };
 
 /** Device-only playlists are never shared; entries cached from an old server sync stay read-only. */
-const toLibrary = (p: Playlist): LibraryPlaylist => ({
+const toLibrary = (p: StoredPlaylist): LibraryPlaylist => ({
   id: p.id,
   name: p.name,
   songs: p.songs,
@@ -103,14 +112,14 @@ export function createLocalLibraryStore(deps: LocalLibraryDeps): SongLibraryStor
     },
     listPlaylists: async () => (await deps.playlists.toArray()).map(toLibrary),
     createPlaylist: async ({ name, songs }) => {
-      const playlist: Playlist = { id: deps.newId(), name, songs, updatedAt: now() };
+      const playlist: StoredPlaylist = { id: deps.newId(), name, songs, updatedAt: now() };
       await deps.playlists.put(playlist);
       return toLibrary(playlist);
     },
     updatePlaylist: async (id, patch) => {
       const current = await deps.playlists.get(id);
       if (!current || current.isGlobal) return null;
-      const next: Playlist = {
+      const next: StoredPlaylist = {
         ...current,
         name: patch.name ?? current.name,
         songs: patch.songs ?? current.songs,

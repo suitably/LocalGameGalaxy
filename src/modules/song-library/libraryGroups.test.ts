@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type SongMeta } from '../../db';
+import type { LibrarySong as SongMeta } from './songLibrary';
 import { toAlbumGroups, toArtistGroups, type LibraryGroupLabels } from './libraryGroups';
 
 const labels: LibraryGroupLabels = {

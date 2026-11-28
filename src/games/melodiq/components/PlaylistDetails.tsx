@@ -25,7 +25,7 @@ import { useTranslation } from 'react-i18next';
 import { usePlaylists } from '../hooks/usePlaylists';
 import { useSongs } from '../hooks/useSongsCore';
 import { useQueue } from '../hooks/useQueue';
-import { songsByIds } from '../logic/songLibrary';
+import { songsByIds } from '../../../modules/song-library';
 
 interface PlaylistDetailsProps {
   playlistId: string;

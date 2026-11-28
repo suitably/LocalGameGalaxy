@@ -51,10 +51,10 @@ const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: tr
 const byTitle = (a: LibrarySong, b: LibrarySong) => collator.compare(a.title, b.title);
 
 /** Trimmed album name; '' means "Unknown album". */
-export const albumOf = (song: LibrarySong): string => song.album?.trim() ?? '';
+const albumOf = (song: LibrarySong): string => song.album?.trim() ?? '';
 
 /** Trimmed artist name; '' means "Unknown artist". */
-export const artistOf = (song: LibrarySong): string => song.artist.trim();
+const artistOf = (song: LibrarySong): string => song.artist.trim();
 
 /** Named entries sorted by name, the empty name ("Unknown …") last. */
 const compareNames = (a: string, b: string): number => {

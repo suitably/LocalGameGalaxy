@@ -69,6 +69,8 @@ export interface CompanionSong {
   /** Header fields of the karaoke `.txt`; absent for songs without one. */
   genre?: string;
   language?: string;
+  /** UltraStar `#ALBUM`, else `song.json` `album`; absent when unknown. */
+  album?: string;
   year?: string;
   /** Sheet music in the song folder. */
   scores?: SongScore[];

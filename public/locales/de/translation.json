@@ -985,6 +985,24 @@
           "whole_song": "Ganzer Song mit 50 %",
           "perform": "Vorspielen",
           "stop": "Geführtes Üben beenden"
+        },
+        "library": {
+          "tab_all": "Alle",
+          "tab_artists": "Interpreten",
+          "tab_albums": "Alben",
+          "tab_favorites": "Favoriten",
+          "tab_playlists": "Playlists",
+          "tabs_label": "Bibliothek durchsuchen",
+          "unknown_artist": "Unbekannter Interpret",
+          "unknown_album": "Unbekanntes Album",
+          "songs_one": "{{count}} Song",
+          "songs_other": "{{count}} Songs",
+          "albums_one": "{{count}} Album",
+          "albums_other": "{{count}} Alben",
+          "no_favorites": "Noch keine Favoriten: Tippe auf das Herz eines Songs. Favoriten gelten auch in Melodiq.",
+          "no_playlists": "Keine Playlist enthält einen passenden Song. Playlists werden in Melodiq angelegt.",
+          "add_favorite": "Zu Favoriten hinzufügen",
+          "remove_favorite": "Aus Favoriten entfernen"
         }
       },
       "pult": {

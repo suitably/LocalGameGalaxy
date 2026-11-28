@@ -1,0 +1,5 @@
+/** Song library shared by Melodiq and Melodiq Notes (#636): grouping, favourites, playlists, stores. */
+export * from './songLibrary';
+export * from './songLibraryStore';
+export * from './libraryGroups';
+export { LibraryGroupList, type LibraryGroup } from './LibraryGroupList';

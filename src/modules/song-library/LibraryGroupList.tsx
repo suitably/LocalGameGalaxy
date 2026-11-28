@@ -2,30 +2,33 @@ import React, { useState } from 'react';
 import { Collapse, List, ListItemButton, ListItemText, ListSubheader } from '@mui/material';
 import ExpandLessIcon from '@mui/icons-material/ExpandLessRounded';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMoreRounded';
-import { type SongMeta } from '../../db';
-import { LibrarySongRow } from './LibrarySongRow';
-import { type SongRowActions } from './types';
+import type { LibrarySong } from './songLibrary';
 
-export interface LibraryGroupSection {
+interface LibraryGroupSection<S extends LibrarySong = LibrarySong> {
   key: string;
   /** Sub-heading inside the group (e.g. the album of an artist); none shows no heading. */
   label?: string;
-  songs: SongMeta[];
+  songs: S[];
 }
 
-export interface LibraryGroup {
+export interface LibraryGroup<S extends LibrarySong = LibrarySong> {
   key: string;
   title: string;
   subtitle: string;
-  sections: LibraryGroupSection[];
+  sections: LibraryGroupSection<S>[];
 }
 
-interface LibraryGroupListProps extends SongRowActions {
-  groups: LibraryGroup[];
+interface LibraryGroupListProps<S extends LibrarySong> {
+  groups: LibraryGroup<S>[];
+  /** One song row; each game draws its own (cover and queue in Melodiq, scores in Notes). */
+  renderSong: (song: S) => React.ReactNode;
 }
 
 /** Artists or albums as an accordion list: one group open at a time, its songs below it. */
-export const LibraryGroupList: React.FC<LibraryGroupListProps> = ({ groups, ...rowActions }) => {
+export function LibraryGroupList<S extends LibrarySong>({
+  groups,
+  renderSong,
+}: LibraryGroupListProps<S>) {
   const [openKey, setOpenKey] = useState<string | null>(null);
   return (
     <List disablePadding>
@@ -55,7 +58,7 @@ export const LibraryGroupList: React.FC<LibraryGroupListProps> = ({ groups, ...r
                       </ListSubheader>
                     )}
                     {section.songs.map((song) => (
-                      <LibrarySongRow key={song.id} song={song} {...rowActions} />
+                      <React.Fragment key={song.id}>{renderSong(song)}</React.Fragment>
                     ))}
                   </React.Fragment>
                 ))}
@@ -66,4 +69,4 @@ export const LibraryGroupList: React.FC<LibraryGroupListProps> = ({ groups, ...r
       })}
     </List>
   );
-};
+}

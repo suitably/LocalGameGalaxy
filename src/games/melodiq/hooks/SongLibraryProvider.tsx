@@ -9,7 +9,7 @@ import {
   sortPlaylists,
   toggleFavorite as toggleId,
   type LibraryPlaylist,
-} from '../logic/songLibrary';
+} from '../../../modules/song-library';
 import { SongLibraryContext, type SongLibraryState } from './useSongLibrary';
 import {
   chooseLibraryStoreKind,
@@ -18,7 +18,7 @@ import {
   type PlaylistInput,
   type SongLibraryStore,
   type SongLibraryStoreKind,
-} from '../logic/songLibraryStore';
+} from '../../../modules/song-library';
 
 const companionActive = () => storage.isHelperActive() && Boolean(storage.getHelperUrl());
 

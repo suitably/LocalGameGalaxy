@@ -1,7 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { SongScore } from '../../lib/companion/songScoresApi';
 
-export interface Playlist {
+interface Playlist {
   id: string; // uuid
   name: string;
   songs: string[]; // array of song IDs

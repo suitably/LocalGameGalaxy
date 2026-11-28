@@ -2,7 +2,7 @@
 type: Architecture Decision Record
 title: 'ADR-0010: Melodiq song library with artists, albums, favourites and playlists per API user'
 description: 'Melodiq replaces the plain song search with a library (All / Artists / Albums / Favourites / Playlists); favourites and playlists live per API user on the companion server, shared playlists are read-only for others, and on the device when a local folder is used.'
-resource: src/games/melodiq/logic/songLibraryStore.ts
+resource: src/modules/song-library/songLibraryStore.ts
 tags: [adr, melodiq, server, playlists, favourites, library]
 status: stable
 generated:
@@ -14,8 +14,8 @@ verified:
 sources:
   - 'server/src/plugins/melodiq/services/songLibrary.ts'
   - 'server/src/plugins/melodiq/routes/songLibrary.ts'
-  - 'src/games/melodiq/logic/songLibrary.ts'
-  - 'src/games/melodiq/logic/songLibraryStore.ts'
+  - 'src/modules/song-library/songLibrary.ts'
+  - 'src/modules/song-library/songLibraryStore.ts'
   - 'docs/tech/melodiq-architecture.md'
 ---
 

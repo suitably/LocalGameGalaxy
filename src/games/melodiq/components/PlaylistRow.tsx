@@ -11,7 +11,7 @@ import DeleteIcon from '@mui/icons-material/DeleteRounded';
 import EditIcon from '@mui/icons-material/EditRounded';
 import PlaylistPlayIcon from '@mui/icons-material/PlaylistPlayRounded';
 import { useTranslation } from 'react-i18next';
-import { type LibraryPlaylist as Playlist } from '../logic/songLibrary';
+import { type LibraryPlaylist as Playlist } from '../../../modules/song-library';
 
 interface PlaylistRowProps {
   playlist: Playlist;
