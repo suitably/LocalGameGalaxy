@@ -1026,6 +1026,13 @@
         "title": "Judgements",
         "colorblind": "Colour-blind palette",
         "hint": "Every judgement has its own shape (★ perfect, ● good, ✕ miss, ▲ different note). The colour-blind palette also switches to colours that stay apart with red-green colour blindness."
+      },
+      "vocal_lane": {
+        "title": "Lyrics on stage",
+        "off": "Off",
+        "lyrics": "Lyrics",
+        "pitch": "Lyrics + pitch",
+        "hint": "Shows the song's lyrics under the band so everyone can sing along, without taking a seat. They come from the score's vocal part, or from the song folder's karaoke .txt when the score has none (with the song's mix playing). Hidden while a player plays the vocal part."
       }
     },
     "kniffel": {

@@ -1026,6 +1026,13 @@
         "title": "Bewertungen",
         "colorblind": "Farbenblind-Palette",
         "hint": "Jede Bewertung hat ihre eigene Form (★ perfekt, ● gut, ✕ daneben, ▲ andere Note). Die Farbenblind-Palette wechselt zusätzlich auf Farben, die auch bei Rot-Grün-Schwäche unterscheidbar bleiben."
+      },
+      "vocal_lane": {
+        "title": "Liedtext auf der Bühne",
+        "off": "Aus",
+        "lyrics": "Liedtext",
+        "pitch": "Liedtext + Tonhöhe",
+        "hint": "Zeigt den Liedtext unter der Band, damit alle mitsingen können, ohne einen Platz zu belegen. Er kommt aus der Gesangsstimme der Noten oder, wenn die Noten keine haben, aus der Karaoke-.txt im Songordner (solange der Mix des Songs läuft). Ausgeblendet, solange jemand die Gesangsstimme spielt."
       }
     },
     "kniffel": {

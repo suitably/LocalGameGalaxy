@@ -16,6 +16,7 @@ import {
   syncRecording,
 } from './transport';
 import { autoDrumSeat, defaultSeats, nextSeat, playersFor } from './players';
+import type { TxtLyrics } from '../logic/vocalLane';
 import {
   SILENT_SOUND as SILENT,
   type BandEvent,
@@ -57,6 +58,8 @@ export class StageEngine {
   loop: BeatRange | null = null;
   waitingFor: StagePlayer | null = null;
   recording: StageRecording | null = null;
+  /** Lyrics from the song folder's karaoke `.txt` when the score has no vocal part (vocal lane). */
+  lyrics: TxtLyrics | null = null;
   private bandEvents: BandEvent[] = [];
   private bandIdx = 0;
   private listeners = new Set<() => void>();
@@ -210,6 +213,10 @@ export class StageEngine {
   /** Where the song starts: the recording's 0:00 when its intro replaces the count-in, else the count-in. */
   get firstBeat() {
     return introBeat(this) ?? this.startBeat - this.countIn;
+  }
+
+  setLyrics(lyrics: TxtLyrics | null) {
+    this.lyrics = lyrics;
   }
 
   setRecording(recording: StageRecording | null) {
