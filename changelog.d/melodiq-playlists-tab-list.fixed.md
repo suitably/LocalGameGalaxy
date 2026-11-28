@@ -1,0 +1,1 @@
+- **Melodiq playlists tab** no longer repeats the "Playlists" title under the tab and lists playlists as rows (name, song count, rename/delete) instead of a card grid.

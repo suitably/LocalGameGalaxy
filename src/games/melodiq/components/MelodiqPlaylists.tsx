@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { Box, Typography, Button, Grid, Switch, FormControlLabel } from '@mui/material';
+import { Box, Typography, Button, List, Switch, FormControlLabel } from '@mui/material';
 import AddIcon from '@mui/icons-material/AddRounded';
 import PlaylistPlayIcon from '@mui/icons-material/PlaylistPlayRounded';
 import { useTranslation } from 'react-i18next';
 import { usePlaylists } from '../hooks/usePlaylists';
 import { type LibraryPlaylist as Playlist } from '../logic/songLibrary';
-import { PlaylistCard } from './PlaylistCard';
+import { PlaylistRow } from './PlaylistRow';
 import { PlaylistNameDialog } from './PlaylistNameDialog';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 
@@ -50,12 +50,27 @@ export const MelodiqPlaylists: React.FC<MelodiqPlaylistsProps> = ({ onSelectPlay
   };
 
   return (
-    <Box sx={{ p: { xs: 2, sm: 3 }, height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h5" sx={{ flexGrow: 1 }}>
-          {t('melodiq.playlists')}
-        </Typography>
-
+    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+      {/* the tab or the header already names the view: no title of its own */}
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 1,
+          px: { xs: 2, sm: 3 },
+          py: 1.5,
+        }}
+      >
+        <Button
+          variant="contained"
+          startIcon={<AddIcon />}
+          onClick={() => setCreateDialogOpen(true)}
+          sx={{ borderRadius: 999, px: 3 }}
+        >
+          {t('melodiq.create_playlist')}
+        </Button>
+        <Box sx={{ flexGrow: 1 }} />
         {storeKind === 'companion' && (
           <FormControlLabel
             control={
@@ -70,17 +85,6 @@ export const MelodiqPlaylists: React.FC<MelodiqPlaylistsProps> = ({ onSelectPlay
         )}
       </Box>
 
-      <Box sx={{ mb: 3 }}>
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          onClick={() => setCreateDialogOpen(true)}
-          sx={{ borderRadius: 999, px: 3 }}
-        >
-          {t('melodiq.create_playlist')}
-        </Button>
-      </Box>
-
       <Box sx={{ flexGrow: 1, overflow: 'auto' }}>
         {playlists.length === 0 ? (
           <Box sx={{ textAlign: 'center', mt: 8, opacity: 0.6 }}>
@@ -88,22 +92,21 @@ export const MelodiqPlaylists: React.FC<MelodiqPlaylistsProps> = ({ onSelectPlay
             <Typography variant="h6">{t('melodiq.no_playlists')}</Typography>
           </Box>
         ) : (
-          <Grid container spacing={2}>
+          <List disablePadding>
             {playlists.map((playlist) => (
-              <Grid size={{ xs: 12, sm: 6, md: 4 }} key={playlist.id}>
-                <PlaylistCard
-                  playlist={playlist}
-                  onSelect={() => onSelectPlaylist(playlist)}
-                  onEdit={() => {
-                    setEditPlaylist(playlist);
-                    setEditName(playlist.name);
-                    setEditDialogOpen(true);
-                  }}
-                  onDelete={() => setPlaylistToDelete(playlist.id)}
-                />
-              </Grid>
+              <PlaylistRow
+                key={playlist.id}
+                playlist={playlist}
+                onSelect={() => onSelectPlaylist(playlist)}
+                onEdit={() => {
+                  setEditPlaylist(playlist);
+                  setEditName(playlist.name);
+                  setEditDialogOpen(true);
+                }}
+                onDelete={() => setPlaylistToDelete(playlist.id)}
+              />
             ))}
-          </Grid>
+          </List>
         )}
       </Box>
 
