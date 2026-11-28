@@ -8,8 +8,9 @@ import {
 } from './scoreCatalog';
 
 /**
- * Search of the Melodiq Notes library: free text plus facets. Within a facet the chosen values
- * are alternatives (MusicXML or MIDI), across facets all must hold. Format and instrument narrow
+ * Search of the Melodiq Notes library: free text plus facets. Across facets all must hold.
+ * Chosen formats must all be there: "Guitar Pro" and "Karaoke" find only songs with both. Within the
+ * other facets the chosen values are alternatives (keyboard or guitar). Format and instrument narrow
  * a song down to the scores that match, so "MIDI" lists only the MIDI files of each song.
  */
 export type CatalogSort = 'artist' | 'title' | 'year';
@@ -100,6 +101,7 @@ export function searchCatalog(
     if (!matchesQuery(text, f.query)) continue;
     const items = entry.items.filter((item) => itemMatches(item, f));
     if (narrowsItems && items.length === 0) continue;
+    if (!f.formats.every((format) => items.some((item) => item.format === format))) continue;
     matches.push({ entry, items });
   }
   return matches.sort((a, b) => SORTS[f.sort](a.entry, b.entry));

@@ -85,6 +85,16 @@ describe('buildScoreCatalog (#568: one entry per song folder)', () => {
     expect(entry.karaoke?.id).toBe('k1');
   });
 
+  it('offers no karaoke vocals for a .txt with headers only (download stub)', () => {
+    const stub: CompanionSong = {
+      ...song('s1', 'Stub', 'A'),
+      txtContent: '#TITLE:Stub\n#ARTIST:A\n#BPM:200\n#GAP:0\nE',
+    };
+    const [entry] = buildScoreCatalog([stub]);
+    expect(entry.karaoke).toBeNull();
+    expect(entry.items.some((i) => i.kind === 'karaoke')).toBe(false);
+  });
+
   it('lists songs with the same artist and title on their own', () => {
     const entries = buildScoreCatalog([
       song('a', 'Hey Jude', 'The Beatles'),
