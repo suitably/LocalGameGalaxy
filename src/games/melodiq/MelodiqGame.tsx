@@ -58,7 +58,7 @@ export const MelodiqGameContent: React.FC = () => {
     sendRemoteCommand,
     sendGameUpdate,
     disconnectTV,
-  } = useTVMode({ partyId, activeTrackerUrls }, () =>
+  } = useTVMode({ partyId, activeTrackerUrls, queue }, () =>
     setFeedbackMessage(t('secondScreen.castFailed')),
   );
   const { settings } = useMelodiqSettings();

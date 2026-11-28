@@ -11,6 +11,8 @@ import { TV_CONTROL_SYNC, type TvControlMessage } from '../logic/syncChannels';
 import { createLogger } from '../../../lib/logger';
 import { useWindowEventForward } from './useWindowEventForward';
 import { SESSION_RESULTS_EVENT, SESSION_RESULTS_MESSAGE } from '../logic/tvSessionResults';
+import type { TvQueueEntry } from '../logic/tvQueue';
+import { useTvQueueMirror } from './useTvQueueMirror';
 
 const log = createLogger('TVMode');
 
@@ -20,13 +22,19 @@ export interface TVEvent {
   timestamp: number;
 }
 
-export interface TVSessionInfo {
+interface TVSessionInfo {
   partyId?: string;
   activeTrackerUrls?: string[];
   baseUrl?: string;
 }
 
-export const useTVMode = (sessionInfo?: TVSessionInfo, onCastFailed?: () => void) => {
+interface TVModeOptions extends TVSessionInfo {
+  /** The host's song queue, mirrored to the TV (it shows the next song). */
+  queue?: readonly TvQueueEntry[];
+}
+
+export const useTVMode = (sessionInfo?: TVModeOptions, onCastFailed?: () => void) => {
+  const queue = sessionInfo?.queue;
   const onCastFailedRef = useRef(onCastFailed);
   useEffect(() => {
     onCastFailedRef.current = onCastFailed;
@@ -73,6 +81,8 @@ export const useTVMode = (sessionInfo?: TVSessionInfo, onCastFailed?: () => void
   // Forward ref to sendMessage so handlers defined prior can use it
   const sendMessageRef = useRef<(type: string, payload?: unknown) => void>(() => {});
 
+  const sendQueue = useTvQueueMirror(queue, isTVConnected, sendMessageRef);
+
   const sendSessionInfo = useCallback(() => {
     const info = getLatestSessionInfo();
     if (info.partyId) {
@@ -89,13 +99,14 @@ export const useTVMode = (sessionInfo?: TVSessionInfo, onCastFailed?: () => void
         setIsTVConnected(true);
         sendSessionInfo();
         sendMessageRef.current('SETTINGS_UPDATE', loadTvSettings());
+        sendQueue();
       } else if (type === 'MEDIA_ACK') {
         mediaSenderRef.current.onAck(
           Number((payload as { received?: unknown } | undefined)?.received),
         );
       }
     },
-    [sendSessionInfo],
+    [sendSessionInfo, sendQueue],
   );
 
   // Broadcast channel to a TV window on this device (shared sync hook, no self-echo)

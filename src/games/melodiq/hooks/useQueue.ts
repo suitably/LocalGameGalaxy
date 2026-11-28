@@ -88,7 +88,11 @@ type QueueSyncMessage =
   | { type: 'UPDATE_QUEUE'; payload: QueueItem[] }
   | { type: 'UPDATE_NOW_PLAYING'; payload: SongMeta | null };
 
-export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+/** `remoteQueue`: on the TV, the queue the host sent (`useTVReceiver`); shown instead of storage. */
+export const QueueProvider: React.FC<{
+  children: React.ReactNode;
+  remoteQueue?: QueueItem[] | null;
+}> = ({ children, remoteQueue }) => {
   const [queue, setQueue] = useState<QueueItem[]>(() => {
     if (isClient) return [];
     const stored = storage.get(QUEUE_STORAGE_KEY);
@@ -346,7 +350,7 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [broadcastQueue],
   );
 
-  const shownQueue = isClient ? phoneQueue.queue : queue;
+  const shownQueue = isClient ? phoneQueue.queue : (remoteQueue ?? queue);
   const shownNowPlaying = isClient ? phoneQueue.nowPlaying : nowPlaying;
 
   const value = React.useMemo<QueueContextValue>(

@@ -11,6 +11,7 @@ import { TvMediaAssembler, type TvMediaManifest } from '../logic/tvMediaTransfer
 import { useMultiChannelSync } from '../../../modules/sync';
 import { TV_CONTROL_SYNC, type TvControlMessage } from '../logic/syncChannels';
 import { shouldRenderTvState } from '../logic/hostStateStream';
+import { parseTvQueue, QUEUE_UPDATE_MESSAGE, type TvQueueEntry } from '../logic/tvQueue';
 import {
   parseTvSessionResults,
   SESSION_RESULTS_MESSAGE,
@@ -80,6 +81,8 @@ export const useTVReceiver = () => {
 
   /** The host's scoreboard of the last finished song (see `tvSessionResults.ts`). */
   const [sessionResults, setSessionResults] = useState<TvSessionResults | null>(null);
+  // null until the host sends one; a TV window then reads the queue from shared storage
+  const [queue, setQueue] = useState<TvQueueEntry[] | null>(null);
 
   const mediaRef = useRef(new TvMediaAssembler());
 
@@ -157,6 +160,9 @@ export const useTVReceiver = () => {
       ) {
         setActiveSong(null);
         setDownloadingSong({ title: payload.value.title, artist: payload.value.artist });
+      } else if (type === QUEUE_UPDATE_MESSAGE) {
+        const next = parseTvQueue(payload);
+        if (next) setQueue(next);
       } else if (type === 'SETTINGS_UPDATE' && payload) {
         applyRemoteSettings(payload);
       } else if (type === 'GAME_STATE' && payload) {
@@ -222,5 +228,6 @@ export const useTVReceiver = () => {
     downloadingSong,
     sessionInfo,
     sessionResults,
+    queue,
   };
 };

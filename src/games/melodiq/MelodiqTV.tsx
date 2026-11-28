@@ -30,6 +30,7 @@ const MelodiqTVScreen: React.FC = () => {
     downloadingSong,
     sessionInfo,
     sessionResults,
+    queue,
   } = useTVReceiver();
 
   if (downloadingSong) {
@@ -60,7 +61,7 @@ const MelodiqTVScreen: React.FC = () => {
 
   if (activeSong) {
     return (
-      <QueueProvider>
+      <QueueProvider remoteQueue={queue}>
         <WebRTCMockProvider
           partyId={sessionInfo.partyId}
           activeTrackerUrls={sessionInfo.activeTrackerUrls}
