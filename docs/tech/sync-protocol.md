@@ -144,14 +144,16 @@ Details and sequence diagram: [webrtc-signaling.md](webrtc-signaling.md).
 
 ### 4.3 TV control (`melodiq_tv_control` / Presentation API)
 
-| Message                                                                                                                                           | Direction |
-| ------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| `HOST_SESSION_INFO`, `PLAY_SONG`, `STOP_SONG`, `GAME_STATE`, `SETTINGS_UPDATE`, `REMOTE_COMMAND` (`WAIT_FOR_DOWNLOAD`), `SESSION_RESULTS`, `PING` | host → TV |
-| `TV_READY`, `PONG`, `SONG_ENDED`                                                                                                                  | TV → host |
+| Message                                                                                                                                                           | Direction |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| `HOST_SESSION_INFO`, `PLAY_SONG`, `STOP_SONG`, `GAME_STATE`, `SETTINGS_UPDATE`, `REMOTE_COMMAND` (`WAIT_FOR_DOWNLOAD`), `SESSION_RESULTS`, `QUEUE_UPDATE`, `PING` | host → TV |
+| `TV_READY`, `PONG`, `SONG_ENDED`                                                                                                                                  | TV → host |
 
 `GAME_STATE` carries the host's results flags with every report (`hooks/usePlaybackReporting.ts`): `isFinished` (song over) and `isPausedForScore` ("next" during a song paused it for the scoreboard), so the TV and the phones switch to the scoreboard with the host.
 
 `SESSION_RESULTS` `{songId, results}` carries the host's scoreboard of the song that just ended (score, new-record flag, best 50 history entries per singer; `logic/tvSessionResults.ts`). The host session fires it as the DOM event `melodiq_session_results` once finished with a TV connected, again whenever a row changes (a phone singer's history arrives later); `useTVMode` forwards it. The TV shows these rows on its scoreboard and falls back to the live scores from `GAME_STATE`; `PLAY_SONG` and `STOP_SONG` clear them.
+
+`QUEUE_UPDATE` `{queue: [{id, addedAt, song: {id, title, artist}}]}` (at most 50 entries, `logic/tvQueue.ts`) mirrors the host's queue so the TV scoreboard shows the next song. `useTVMode` sends it (`hooks/useTvQueueMirror.ts`) on `TV_READY` / `PONG` and on every queue change while a TV is connected; the TV's `QueueProvider` shows it (`remoteQueue` from `useTVReceiver`). Before 2026-11-28 only a TV window on the same device saw the queue (shared storage and the `melodiq_queue` channel); a cast TV never did.
 
 Host-internal events (`PLAYBACK_STARTED`, `SONG_ENDED`, `TV_READY`) are also dispatched as DOM `CustomEvent`s (`melodiq_client_send_data` and friends) inside the host page.
 
