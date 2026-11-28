@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   assessMarks,
   clampEdgeBars,
+  collapseSqueezedBars,
   defaultMode,
   fitSteadyTempo,
   marksForMode,
@@ -120,6 +121,45 @@ describe('clampEdgeBars', () => {
     const s = song(30);
     const marks = line(s, 3, 1.01);
     expect(clampEdgeBars(s, marks)).toEqual(marks);
+  });
+});
+
+describe('collapseSqueezedBars', () => {
+  /** Steady marks where bars `from`..`from + n - 1` were squeezed into `kept` bars' time. */
+  function squeezed(s: ScoreSong, from: number, n: number, kept: number): BarMark[] {
+    const marks = line(s, 1, 1);
+    const lost = (n - kept) * BAR_SEC;
+    return marks.map((m, k) => {
+      if (k <= from) return m;
+      if (k >= from + n) return { ...m, sec: m.sec - lost };
+      return { ...m, sec: marks[from].sec + ((k - from) * kept * BAR_SEC) / n };
+    });
+  }
+
+  it('keeps the bars the time holds at the song tempo and cuts the rest', () => {
+    const s = song(30);
+    const marks = squeezed(s, 10, 6, 2);
+    const out = collapseSqueezedBars(s, marks);
+    expect(out[11].sec - out[10].sec).toBeCloseTo(BAR_SEC - 0.1, 6);
+    expect(out[12].sec - out[11].sec).toBeCloseTo(BAR_SEC - 0.1, 6);
+    for (let k = 13; k <= 16; k++) expect(out[k].sec - out[k - 1].sec).toBeCloseTo(0.05, 6);
+    expect(out[16]).toEqual(marks[16]);
+    expect(out[5]).toEqual(marks[5]);
+    expect(out[25]).toEqual(marks[25]);
+  });
+
+  it('keeps at least one bar of a run', () => {
+    const s = song(30);
+    const out = collapseSqueezedBars(s, squeezed(s, 10, 3, 0.4));
+    expect(out[11].sec).toBeGreaterThan(out[10].sec + 0.05);
+    expect(out[12].sec - out[11].sec).toBeCloseTo(0.05, 6);
+    expect(out[13].sec - out[12].sec).toBeCloseTo(0.05, 6);
+  });
+
+  it('leaves a band that drifts a little alone', () => {
+    const s = song(30);
+    const marks = line(s, 2, 1).map((m, k) => ({ ...m, sec: m.sec + (k % 3) * 0.1 }));
+    expect(collapseSqueezedBars(s, marks)).toEqual(marks);
   });
 });
 
