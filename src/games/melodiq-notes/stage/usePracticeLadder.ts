@@ -1,7 +1,8 @@
 /**
  * Drives the guided practice of weak bars (#638) on the engine: loops each weak bar, raises the
- * speed a step (75 → 100 %) after three good passes and pauses with a congratulation once a bar is
- * done. Picking another bar, the mode or the loop by hand ends it.
+ * speed a step (25 → 50 → 75 → 100 %) after three good passes and pauses with a congratulation
+ * once a bar is done. A speed set by hand moves the ladder to it; picking another bar, the mode or
+ * the loop by hand ends it.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { StageEngine } from './engine/StageEngine';
@@ -36,8 +37,7 @@ export function usePracticeLadder(engine: StageEngine, start: () => void) {
   const play = useCallback(
     (ladder: Ladder) => {
       const bar = ladderBar(ladder);
-      practiseBars(engine, bar, lastOf(engine, bar));
-      engine.setSpeed(ladderSpeed(ladder));
+      practiseBars(engine, bar, lastOf(engine, bar), ladderSpeed(ladder));
       setState({ ladder, phase: 'running' });
       start();
     },
@@ -87,10 +87,8 @@ export function usePracticeLadder(engine: StageEngine, start: () => void) {
         setState(null);
         return;
       }
-      const result = afterPass(
-        current.ladder,
-        passScore(e.focus.stats.sections, bar, lastOf(e, bar)),
-      );
+      const score = passScore(e.focus.stats.sections, bar, lastOf(e, bar));
+      const result = afterPass(current.ladder, score, e.speed);
       if (result.outcome === 'faster') e.setSpeed(ladderSpeed(result.ladder));
       if (result.outcome === 'bar_done') e.pause();
       const phase = result.outcome === 'bar_done' ? 'bar_done' : 'running';

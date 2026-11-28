@@ -702,9 +702,10 @@
           "more": "Weiter üben",
           "track": "Spur",
           "stars": "Sterne",
+          "mode": "Modus",
           "accuracy": "Genau",
           "score": "Punkte",
-          "weakest": "Am unsichersten warst du in {{section}}. Übe ihn als Schleife mit 75 %, dann im vollen Tempo, sobald er sitzt.",
+          "weakest": "Am unsichersten warst du in {{section}}. Übe ihn als Schleife, von 25 % bis zum vollen Tempo.",
           "none_weak": "Kein Abschnitt fällt ab. Probier den Auftritt-Modus oder eine andere Spur.",
           "practise": "{{section}} üben",
           "again": "Nochmal"

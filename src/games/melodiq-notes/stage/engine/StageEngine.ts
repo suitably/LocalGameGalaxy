@@ -313,13 +313,13 @@ export class StageEngine {
     this.rewindTo(from - Math.min(LOOP_LEAD_BEATS, this.countIn), from);
   }
 
-  /** Puts the playhead on `beat` and makes everything from `from` on playable again. */
+  /** Puts the playhead on `beat`, everything from `from` playable again; a loop pass resets totals. */
   rewindTo(beat: number, from: number) {
     const to = this.loop?.to ?? this.song?.end ?? 0;
     this.beat = beat;
     const first = this.sectionAt(from);
     for (const p of this.players) {
-      resetRange(p, from, to, this.beat);
+      resetRange(p, from, to, this.beat, !!this.loop);
       for (let s = first; s < this.sections.length && this.sections[s].from < to; s++)
         p.stats.sections[s] = { weight: 0, count: 0, errors: 0 };
     }

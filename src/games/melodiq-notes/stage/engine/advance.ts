@@ -6,6 +6,7 @@ import {
   onPitch,
   pendingNotes,
   pitchJudgement,
+  resetTotals,
   type BeatRange,
 } from '../logic/judging';
 import type { StageEngine } from './StageEngine';
@@ -102,8 +103,18 @@ export function advanceMisses(
   }
 }
 
-/** Clears judgements in a beat range so a loop can be played again. */
-export function resetRange(p: StagePlayer, from: number, to: number, restartBeat: number) {
+/**
+ * Clears judgements in a beat range so a loop can be played again; a new loop pass (`newPass`)
+ * also starts the totals over, so score and accuracy show that pass.
+ */
+export function resetRange(
+  p: StagePlayer,
+  from: number,
+  to: number,
+  restartBeat: number,
+  newPass = false,
+) {
+  if (newPass) resetTotals(p.stats);
   for (const n of p.notes) {
     if (n.t >= from && n.t < to) {
       n.judged = null;
