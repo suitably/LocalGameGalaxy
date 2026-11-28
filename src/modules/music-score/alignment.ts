@@ -11,7 +11,7 @@ import {
 import { chromaOnsets, type ChromaOnsets } from './chromaOnsets';
 import { fitMarksToNotes, onsetFeatures } from './noteFit';
 import { refineMarksWithOnsets } from './onsets';
-import { ALIGN_VERSION, clampEdgeBars } from './markQuality';
+import { ALIGN_VERSION, clampEdgeBars, collapseSqueezedBars } from './markQuality';
 import { hasPitchedNotes, marksFromOnsets, onsetHitScore } from './onsetAlign';
 import { beatToSec } from './timing';
 import { unrelatedCost, warpScoreToAudio } from './warp';
@@ -176,7 +176,7 @@ export async function alignRecording(
     if (onProgress) await onProgress('refine', 0);
     const marks = await fitMarksToNotes(song, coarse, bands, { onProgress });
     return {
-      marks: clampEdgeBars(song, marks),
+      marks: collapseSqueezedBars(song, clampEdgeBars(song, marks)),
       version: ALIGN_VERSION,
       tuning: { cents: Math.round(cents), semitones: 0 },
     };
@@ -215,7 +215,7 @@ export async function alignRecording(
     if (better > onsetHitScore(song, marks, bands) * (1 + ONSET_CANDIDATE_MARGIN)) marks = byOnsets;
   }
   return {
-    marks: clampEdgeBars(song, marks),
+    marks: collapseSqueezedBars(song, clampEdgeBars(song, marks)),
     version: ALIGN_VERSION,
     tuning: { cents: Math.round(cents), semitones },
   };

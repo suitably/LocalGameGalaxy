@@ -10,7 +10,7 @@ import type { BarMark, ScoreSong } from './types';
  */
 
 /** Version of the alignment that produced stored marks; marks from an older one are aligned again. */
-export const ALIGN_VERSION = 2;
+export const ALIGN_VERSION = 3;
 
 /** A bar this much faster or slower than the song's median tempo is suspect. */
 const BAR_TEMPO_TOLERANCE = 0.12;
@@ -137,6 +137,59 @@ export function clampEdgeBars(song: ScoreSong, marks: BarMark[]): BarMark[] {
   while (first < ratios.length / 2 && bad(ratios[first])) first++;
   for (let k = first - 1; k >= 0; k--) {
     out[k].sec = out[k + 1].sec - inner * (sec(out[k + 1].beat) - sec(out[k].beat));
+  }
+  return out;
+}
+
+/** A bar faster than this share of the song's typical bar time is squeezed: the recording lacks it. */
+const SQUEEZE_SHARE = 0.6;
+/** Time a bar the recording lacks keeps, so the marks stay strictly increasing (s). */
+const SKIPPED_BAR_SEC = 0.05;
+
+/**
+ * Bars the recording does not play (a verse loop repeated fewer times, an edit shorter than
+ * the arranged score) come out of the warp squeezed into a fraction of their time, and the
+ * notes race through them. Each run of squeezed bars (with fast neighbours) keeps as many bars
+ * as its time holds at the song's typical tempo; the others pass in a cut at the run's end.
+ * The marks around the run stay where they are.
+ */
+export function collapseSqueezedBars(song: ScoreSong, marks: BarMark[]): BarMark[] {
+  if (marks.length < 4) return marks;
+  const out = marks.map((m) => ({ ...m }));
+  const sec = (beat: number) => beatToSec(song.tempoMap, beat);
+  const ratios = barRatios(song, out);
+  const typical = median(ratios);
+  if (!(typical > 0)) return out;
+  // the closing mark is extrapolated, so the last bar is left alone
+  const bars = ratios.length - 1;
+  const fast = (k: number) => ratios[k] < typical * (1 - BAR_TEMPO_TOLERANCE);
+  for (let k = 0; k < bars; k++) {
+    if (ratios[k] >= typical * SQUEEZE_SHARE) continue;
+    let from = k;
+    while (from > 0 && fast(from - 1)) from--;
+    let to = k + 1;
+    while (to < bars && fast(to)) to++;
+    const span = out[to].sec - out[from].sec;
+    const n = to - from;
+    // bars kept, from the start of the run, at about the typical tempo
+    let used = 0;
+    let keep = 0;
+    while (keep < n) {
+      const next = typical * (sec(out[from + keep + 1].beat) - sec(out[from + keep].beat));
+      if (used + next / 2 > span) break;
+      used += next;
+      keep++;
+    }
+    keep = Math.max(1, keep);
+    const room = span - (n - keep) * SKIPPED_BAR_SEC;
+    const scale = room / (sec(out[from + keep].beat) - sec(out[from].beat));
+    for (let i = from + 1; i <= to - 1; i++) {
+      out[i].sec =
+        i <= from + keep
+          ? out[from].sec + scale * (sec(out[i].beat) - sec(out[from].beat))
+          : out[i - 1].sec + SKIPPED_BAR_SEC;
+    }
+    k = to - 1;
   }
   return out;
 }
