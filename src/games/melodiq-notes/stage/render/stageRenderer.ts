@@ -23,6 +23,7 @@ import { drawPitch } from './pitchView';
 import { drawStrings } from './stringsView';
 import type { HitPoint, ViewContext } from './view';
 import { heardBeat } from '../engine/transport';
+import { drawVocalStrip, vocalLaneOf, vocalStripHeight } from './vocalStrip';
 
 export type StageDisplay = 'instrument' | 'notation';
 const IDLE_BEAT = -1.2;
@@ -53,7 +54,8 @@ export class StageRenderer {
       g.textAlign = 'left';
       return;
     }
-    const rects = panelRects(engine.players.length, width, height);
+    const strip = vocalStripHeight(engine, height);
+    const rects = panelRects(engine.players.length, width, height - strip);
     const beat = engine.state === 'idle' ? IDLE_BEAT : heardBeat(engine);
     const pulse =
       !this.reducedMotion && engine.state === 'playing' && beat >= 0
@@ -89,6 +91,13 @@ export class StageRenderer {
       drawHeader(g, p, r.w, engine.players.length > 1, p === engine.focus, texts);
       g.restore();
     });
+    const lane = strip > 0 ? vocalLaneOf(engine) : null;
+    if (lane) {
+      g.save();
+      g.translate(0, height - strip);
+      drawVocalStrip(g, lane, beat, width, strip);
+      g.restore();
+    }
     if (engine.state === 'playing' && engine.beat < 0) drawCountIn(g, engine, width, height);
   }
 
@@ -196,7 +205,7 @@ export function locatePointer(
   x: number,
   y: number,
 ): PointerTarget | null {
-  const rects = panelRects(engine.players.length, width, height);
+  const rects = panelRects(engine.players.length, width, height - vocalStripHeight(engine, height));
   const i = rects.findIndex((r) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
   if (i < 0 || !engine.players[i]) return null;
   const r = rects[i];

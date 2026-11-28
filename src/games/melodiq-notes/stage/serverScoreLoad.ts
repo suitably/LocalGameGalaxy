@@ -10,6 +10,7 @@ import {
 import { getSongMarks } from '../../../lib/companion/notesLibraryApi';
 import { parseUltraStarTxt, ultraStarToScore } from '../../../modules/music-score';
 import { readScoreFile, type LoadedScore } from './loadScore';
+import { readTxtLyrics, type TxtLyrics } from './logic/vocalLane';
 
 export type SongOrigin =
   | { kind: 'example'; title: string }
@@ -41,6 +42,8 @@ export interface ServerScoreLoad {
   marks: StoredBarMarks | null;
   /** Hidden and renamed parts stored for the score (#564). */
   parts?: ScorePartSettings;
+  /** The song folder's karaoke lyrics, timed to the song's mix (vocal lane). */
+  lyrics?: TxtLyrics | null;
 }
 
 async function readServerScore(file: string, url: string, meta: { title: string; artist: string }) {
@@ -92,6 +95,7 @@ export async function loadSongScore(
     origin: { kind: 'notes', title: song.title, songId: song.id, scoreFile: score.file },
     ...pickRecording(song, stored),
     parts: score.parts,
+    lyrics: song.txtContent ? readTxtLyrics(song.txtContent) : null,
   };
 }
 

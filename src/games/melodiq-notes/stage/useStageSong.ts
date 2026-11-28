@@ -14,6 +14,7 @@ import {
 import { musicXmlFile, saveToNotesLibrary } from './logic/notesLibrarySync';
 import type { SaveTarget } from './logic/songLink';
 import type { ScorePartSettings } from './logic/partSettings';
+import type { TxtLyrics } from './logic/vocalLane';
 import { useStageParts } from './useStageParts';
 import { alignRecordingInBrowser, createElementRecording } from './engine/browserRecording';
 import type { StageEngine } from './engine/StageEngine';
@@ -54,6 +55,11 @@ export function useStageSong(engine: StageEngine, initial: { title: string; xml:
   const [recording, setRecording] = useState<RecordingSource | null>(null);
   const [align, setAlign] = useState<AlignState>({ kind: 'none' });
   const [saved, setSaved] = useState(false);
+  const [txtLyrics, setTxtLyrics] = useState<TxtLyrics | null>(null);
+  // the `.txt` is timed to the song's mix: its lyrics only follow the stage with that recording
+  useEffect(() => {
+    engine.setLyrics(recording?.songMix ? txtLyrics : null);
+  }, [engine, recording, txtLyrics]);
   const unsaved = useCallback(() => setSaved(false), []);
   const bar = useStageMarks(engine, song, unsaved);
   const { marks, offset, played, clear: clearMarks, applyStored, applyAlignment } = bar;
@@ -91,6 +97,7 @@ export function useStageSong(engine: StageEngine, initial: { title: string; xml:
       clearMarks();
       setAlign({ kind: 'none' });
       setSaved(false);
+      setTxtLyrics(null);
     },
     [engine, clearMarks, seedParts],
   );
@@ -163,9 +170,11 @@ export function useStageSong(engine: StageEngine, initial: { title: string; xml:
           recording: rec,
           marks: stored,
           parts: initial,
+          lyrics,
         } = await fetchScore();
         if (startedAs !== generation.current) return;
         show(loaded.song, loaded.xml, next, initial);
+        setTxtLyrics(lyrics ?? null);
         replaceRecording(rec);
         // straight from the server: nothing to save until something changes
         setSaved(true);
