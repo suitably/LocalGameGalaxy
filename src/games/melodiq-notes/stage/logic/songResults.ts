@@ -68,6 +68,10 @@ export interface FinishedRun {
   }[];
 }
 
+/** Whether a run is rated (stars, leaderboard): perform mode, full speed, no loop. */
+export const isRatedRun = (run: Pick<FinishedRun, 'mode' | 'speed' | 'loop'>) =>
+  run.mode === 'perform' && run.speed === 1 && !run.loop;
+
 /** Identity of a player within a song: the name when known, else the seat. */
 export const playerKey = (r: Pick<SongResult, 'player' | 'seat'>) =>
   r.player ? `name:${r.player.trim().toLowerCase()}` : `seat:${r.seat}`;
@@ -89,7 +93,7 @@ export function runResults(
   localName: string | null,
   at: number,
 ): SongResult[] {
-  if (run.mode !== 'perform' || run.speed !== 1 || run.loop) return [];
+  if (!isRatedRun(run)) return [];
   const local = run.players.filter((p) => !p.remoteId);
   return run.players
     .filter((p) => p.stats.judged > 0)

@@ -102,12 +102,12 @@ export function loopSections(e: StageEngine, first: number | null, last: number 
 }
 
 /**
- * Leaves perform mode (which has no loop), slows down to 75 % and loops the bars `first..last`,
+ * Leaves perform mode (which has no loop), slows down to `speed` and loops the bars `first..last`,
  * with the playhead on them instead of at the start of the song.
  */
-export function practiseBars(e: StageEngine, first: number, last: number) {
+export function practiseBars(e: StageEngine, first: number, last: number, speed: number) {
   e.setMode('practice');
-  e.setSpeed(0.75);
+  e.setSpeed(speed);
   loopSections(e, first, last);
 }
 

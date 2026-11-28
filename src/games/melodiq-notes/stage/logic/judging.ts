@@ -36,6 +36,15 @@ export const newStats = (sectionCount: number): PlayerStats => ({
   sections: Array.from({ length: sectionCount }, () => ({ weight: 0, count: 0, errors: 0 })),
 });
 
+/** Starts the run totals over (a new loop pass); the per-section stats are reset per range. */
+export function resetTotals(stats: PlayerStats): void {
+  stats.score = 0;
+  stats.combo = 0;
+  stats.maxCombo = 0;
+  stats.judged = 0;
+  stats.weightSum = 0;
+}
+
 export const multiplier = (combo: number) =>
   Math.min(MAX_MULTIPLIER, 1 + Math.floor(combo / COMBO_PER_MULTIPLIER));
 

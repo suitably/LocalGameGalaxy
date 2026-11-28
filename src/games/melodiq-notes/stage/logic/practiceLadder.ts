@@ -1,22 +1,19 @@
 /**
  * Guided practice of the weak bars after a performance (#638): each weak bar (with the one after
- * it) loops at rising speed (50 / 75 / 100 %, starting at `START_STEP`); three passes in a row at
- * 90 % or more move up a step. A bar done at 100 % is green and the next weakest one follows. Pure; `usePracticeLadder` drives it.
+ * it) loops at rising speed (25 / 50 / 75 / 100 %); three passes in a row at `PASS_SCORE` or more
+ * move up a step. A pass counts for the speed it was played at, so a speed set by hand moves the
+ * ladder there. A bar done at 100 % is green and the next weakest one follows. Pure;
+ * `usePracticeLadder` drives it.
  */
 import { sectionScore } from './judging';
 import type { SectionStat } from './judging';
 
-export const LADDER_SPEEDS = [0.5, 0.75, 1] as const;
-/** Share of a pass that must be right for it to count. */
+export const LADDER_SPEEDS = [0.25, 0.5, 0.75, 1] as const;
+/** Share of a pass that must be right for it to count: three stars (`stars`). */
 export const PASS_SCORE = 0.9;
-/**
- * Step a bar picked from the results starts at: 75 %, as the maintainer asked (2026-11-05); #638
- * suggests 50 %, which is index 0.
- */
-export const START_STEP = 1;
 /** Passes in a row needed to move one step up. */
 export const PASSES_PER_STEP = 3;
-/** Bars scoring below this in the performance get practised (as `weakestSection`). */
+/** Bars scoring below this in the performance get practised. */
 const WEAK_BELOW = 0.95;
 
 export interface Ladder {
@@ -45,7 +42,7 @@ export function weakBars(scores: (number | null)[]): number[] {
 export function startLadder(scores: (number | null)[], first?: number): Ladder | null {
   const weak = weakBars(scores);
   const bars = first === undefined ? weak : [first, ...weak.filter((b) => b !== first)];
-  return bars.length ? { bars, at: 0, step: START_STEP, streak: 0 } : null;
+  return bars.length ? { bars, at: 0, step: 0, streak: 0 } : null;
 }
 
 export const ladderBar = (l: Ladder) => l.bars[l.at];
@@ -64,9 +61,27 @@ export function passScore(sections: SectionStat[], first: number, last: number):
   return n ? sum / n : 1;
 }
 
-/** The ladder after one pass that scored `score`. */
-export function afterPass(l: Ladder, score: number): { ladder: Ladder; outcome: PassOutcome } {
-  if (score < PASS_SCORE) return { ladder: { ...l, streak: 0 }, outcome: 'again' };
+/** Ladder step a pass at `speed` counts for: the fastest one it reaches; -1 below the slowest. */
+export function stepAt(speed: number): number {
+  let step = -1;
+  LADDER_SPEEDS.forEach((s, i) => {
+    if (speed >= s - 1e-6) step = i;
+  });
+  return step;
+}
+
+/**
+ * The ladder after one pass that scored `score` at `speed`. A pass at another step's speed (set
+ * by hand) starts the count at that step; one slower than the slowest step does not count.
+ */
+export function afterPass(
+  ladder: Ladder,
+  score: number,
+  speed: number,
+): { ladder: Ladder; outcome: PassOutcome } {
+  const step = stepAt(speed);
+  const l = step === ladder.step ? ladder : { ...ladder, step: Math.max(0, step), streak: 0 };
+  if (step < 0 || score < PASS_SCORE) return { ladder: { ...l, streak: 0 }, outcome: 'again' };
   const streak = l.streak + 1;
   if (streak < PASSES_PER_STEP) return { ladder: { ...l, streak }, outcome: 'again' };
   if (l.step + 1 < LADDER_SPEEDS.length)
@@ -74,7 +89,7 @@ export function afterPass(l: Ladder, score: number): { ladder: Ladder; outcome: 
   return { ladder: { ...l, streak }, outcome: 'bar_done' };
 }
 
-/** The next weak bar from the start step again, or null when every bar is done. */
+/** The next weak bar from the slowest step again, or null when every bar is done. */
 export function nextBar(l: Ladder): Ladder | null {
-  return l.at + 1 < l.bars.length ? { ...l, at: l.at + 1, step: START_STEP, streak: 0 } : null;
+  return l.at + 1 < l.bars.length ? { ...l, at: l.at + 1, step: 0, streak: 0 } : null;
 }

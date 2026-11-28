@@ -11,7 +11,7 @@ describe('practiseBars', () => {
     e.start();
     run(e, 12);
     expect(e.state).toBe('done');
-    practiseBars(e, 1, 2);
+    practiseBars(e, 1, 2, 0.75);
     e.start();
     expect(e.mode).toBe('practice');
     expect(e.speed).toBe(0.75);
@@ -38,13 +38,28 @@ describe('loop pass hook (#638)', () => {
     expect(seen.every((b) => b >= 12)).toBe(true);
     expect(e.state).toBe('paused');
   });
+
+  it('starts the totals over with every loop pass, so they show that pass', () => {
+    const e = new StageEngine(fakeSound());
+    e.loadSong(song());
+    e.setLoop(1, 2);
+    const judged: number[] = [];
+    e.onLoopPass = (engine) => {
+      judged.push(engine.focus!.stats.judged);
+    };
+    e.start();
+    run(e, 30);
+    expect(judged.length).toBeGreaterThanOrEqual(2);
+    expect(judged[0]).toBeGreaterThan(0);
+    expect(new Set(judged).size).toBe(1);
+  });
 });
 
 describe('stopPractising (#664)', () => {
   it('ends the guided-practice loop and lets the song play on', () => {
     const e = new StageEngine(fakeSound());
     e.loadSong(song());
-    practiseBars(e, 1, 1);
+    practiseBars(e, 1, 1, 0.75);
     e.start();
     run(e, 1);
     stopPractising(e);

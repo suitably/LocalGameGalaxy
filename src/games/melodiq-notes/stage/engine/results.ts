@@ -1,4 +1,5 @@
 import { accuracy, sectionScore, stars } from '../logic/judging';
+import { weakBars } from '../logic/practiceLadder';
 import type { PlayerResult, StagePlayer } from './types';
 
 export function playerResults(players: StagePlayer[]): PlayerResult[] {
@@ -15,14 +16,5 @@ export function playerResults(players: StagePlayer[]): PlayerResult[] {
 
 /** Section where the player was least sure, or null when none falls short. */
 export function weakestSection(player: StagePlayer | null): number | null {
-  let worst: number | null = null;
-  let worstScore = 0.95;
-  player?.stats.sections.forEach((s, i) => {
-    const v = sectionScore(s);
-    if (v !== null && v < worstScore) {
-      worstScore = v;
-      worst = i;
-    }
-  });
-  return worst;
+  return weakBars(player?.stats.sections.map(sectionScore) ?? [])[0] ?? null;
 }
