@@ -1,0 +1,1 @@
+- **Melodiq Notes format filter and empty karaoke files**: choosing several formats in the Notes library now finds only songs that have all of them (e.g. Guitar Pro and karaoke). A song whose karaoke `.txt` has headers but no notes (written when a download found no lyrics on USDB) no longer claims karaoke vocals or an empty vocal lane.

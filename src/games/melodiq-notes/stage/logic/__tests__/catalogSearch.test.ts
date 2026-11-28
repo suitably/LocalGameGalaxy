@@ -86,6 +86,13 @@ describe('searchCatalog', () => {
     expect(files({ formats: ['midi', 'txt'] }, 'brightside')).toEqual(['Drums.mid', 'txt']);
   });
 
+  it('finds only songs that have every chosen format', () => {
+    expect(keys({ formats: ['musicxml', 'txt'] })).toEqual(['brightside']);
+    expect(keys({ formats: ['midi', 'txt'] })).toEqual(['brightside']);
+    expect(keys({ formats: ['musicxml', 'midi'] })).toEqual(['brightside']);
+    expect(keys({ formats: ['musicxml'] })).toEqual(['etude', 'brightside']);
+  });
+
   it('narrows songs to the items of the chosen instruments; karaoke counts as vocals', () => {
     expect(keys({ instruments: ['keyboard'] })).toEqual(['etude', 'brightside']);
     expect(files({ instruments: ['vocals'] }, 'brightside')).toEqual(['txt']);

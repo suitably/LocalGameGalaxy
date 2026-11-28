@@ -102,9 +102,15 @@ export const listLibrarySongs = () => request<CompanionSong[]>('/api/songs?all=1
 export const getCompanionSong = (id: string) =>
   request<CompanionSong>(`/api/songs/${encodeURIComponent(id)}`);
 
-/** Whether the song has karaoke notes Melodiq Notes can play as a vocal part. */
+/** A note line of an UltraStar `.txt` (`:`, `*`, `F`, `R` or `G`, then a space). */
+const NOTE_LINE = /^[:*FRG]\s/m;
+
+/**
+ * Whether the song has karaoke notes Melodiq Notes can play as a vocal part. A `.txt` with headers
+ * only (the stub a download writes when USDB has no lyrics) has nothing to sing.
+ */
 export const hasKaraoke = (song: CompanionSong) =>
-  song.karaoke !== false && !!song.txtContent?.trim();
+  song.karaoke !== false && NOTE_LINE.test(song.txtContent ?? '');
 
 /** The song's mixed recording (server-relative media URL), if it has one. */
 export const songRecording = (song: CompanionSong) => song.originalAudio ?? song.audio;
