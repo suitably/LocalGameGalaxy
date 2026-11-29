@@ -106,6 +106,22 @@ export function loopSpan(pick: LoopPick): BarSpan {
   };
 }
 
+/**
+ * Moves one edge of a loop by `delta` bars (the range slider's steppers), within the song's
+ * `count` sections; an edge never passes the other one.
+ */
+export function nudgeSpan(
+  span: BarSpan,
+  edge: 'first' | 'last',
+  delta: number,
+  count: number,
+): BarSpan {
+  const v = Math.min(count - 1, Math.max(0, span[edge] + delta));
+  return edge === 'first'
+    ? { first: Math.min(v, span.last), last: span.last }
+    : { first: span.first, last: Math.max(v, span.first) };
+}
+
 /** Which sections contain at least one note start (sections without notes get no rating). */
 export function sectionsWithNotes(sections: Section[], noteBeats: number[]): boolean[] {
   const has = sections.map(() => false);

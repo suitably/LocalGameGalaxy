@@ -22,6 +22,24 @@ describe('practiseBars', () => {
   });
 });
 
+describe('back button while looping', () => {
+  it('jumps back to the loop start instead of the first note while looping', () => {
+    const e = new StageEngine(fakeSound());
+    e.loadSong(song());
+    e.setLoop(2, 3);
+    e.start();
+    run(e, 2);
+    e.seekTo(14);
+    e.jumpToFirstNote(3);
+    expect(e.loop).toEqual({ from: 8, to: 16 });
+    expect(e.beat).toBeLessThan(8);
+    expect(e.beat).toBeGreaterThanOrEqual(8 - e.countIn);
+    e.setLoop(null);
+    e.jumpToFirstNote(3);
+    expect(e.beat).toBe(-e.countIn);
+  });
+});
+
 describe('loop pass hook (#638)', () => {
   it('reports every loop pass and lets the listener pause before it starts over', () => {
     const e = new StageEngine(fakeSound());

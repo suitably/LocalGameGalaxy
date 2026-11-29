@@ -37,7 +37,10 @@ export function SeekBar({ engine }: { engine: StageEngine }) {
   );
 }
 
-/** Jumps to the first note with a lead-in; the lead-in (0–10 s) is chosen in the attached menu. */
+/**
+ * Jumps to the first note with a lead-in (the lead-in, 0–10 s, is chosen in the attached menu);
+ * while a loop runs, back to the loop's start instead.
+ */
 export function FirstNoteButton({ engine }: { engine: StageEngine }) {
   const { t } = useTranslation();
   const k = (key: string, opts?: Record<string, unknown>) =>
@@ -47,12 +50,14 @@ export function FirstNoteButton({ engine }: { engine: StageEngine }) {
   );
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   if (!engine.song || !engine.players.length) return null;
+  // while looping, back goes to the loop's start, not the song's
+  const label = engine.loop ? k('loop_start') : k('first_note');
   return (
     <>
       <ButtonGroup variant="text" color="inherit">
-        <Tooltip title={`${k('first_note')} · ${k('lead_in_seconds', { count: leadIn })}`}>
+        <Tooltip title={`${label} · ${k('lead_in_seconds', { count: leadIn })}`}>
           <Button
-            aria-label={k('first_note')}
+            aria-label={label}
             onClick={() => engine.jumpToFirstNote(leadIn)}
             sx={{ minHeight: TOUCH_TARGET, minWidth: 44 }}
           >
