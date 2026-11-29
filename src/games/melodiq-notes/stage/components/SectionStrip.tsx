@@ -17,6 +17,7 @@ import {
   type SectionGroup,
 } from '../logic/sectionGroups';
 import type { ScoreSong } from '../../../../modules/music-score';
+import { LoopRangeSlider } from './LoopRangeSlider';
 import { Playhead, SectionCell } from './SectionCell';
 import { useSectionName } from './useSectionName';
 
@@ -46,7 +47,8 @@ function loopBars(engine: StageEngine): BarSpan | null {
 /**
  * The song as rows of at most five cells, coloured by how sure the highlighted player was. Tap a
  * group to open its bars in the next row, down to single bars. Outside perform mode, two taps
- * pick a loop's first and last bar or group; the loop chip turns it on and off. It opens above
+ * pick a loop's first and last bar or group, and the range slider sets any run of bars (across
+ * groups) bar by bar; the loop chip turns it on and off. It opens above
  * the transport bar (its "Bars & loop" button), so the stage comes first.
  */
 export function SectionStrip({ engine, open }: { engine: StageEngine; open: boolean }) {
@@ -89,6 +91,12 @@ export function SectionStrip({ engine, open }: { engine: StageEngine; open: bool
       engine.setLoop(s.first, s.last);
     }
   };
+  // the slider sets a loop of any bars, across groups: the pick follows it
+  const slide = (s: BarSpan) => {
+    const bar = (i: number) => ({ first: i, last: i });
+    setState({ song, path, pick: { start: bar(s.first), end: bar(s.last) } });
+    engine.setLoop(s.first, s.last);
+  };
   const toggleLoop = () => {
     if (looped) engine.setLoop(null);
     else if (pickSpan) engine.setLoop(pickSpan.first, pickSpan.last);
@@ -119,6 +127,7 @@ export function SectionStrip({ engine, open }: { engine: StageEngine; open: bool
             onClick={toggleLoop}
           />
         </Stack>
+        {picking && <LoopRangeSlider sections={sections} span={marked} onCommit={slide} />}
         {rows.map((row, r) => {
           const head = rowProgress(row, engine.beat);
           return (

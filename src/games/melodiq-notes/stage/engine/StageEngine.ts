@@ -336,7 +336,7 @@ export class StageEngine {
     skipRest(this);
   }
 
-  /** Jumps to `leadInSec` real seconds before the first note of any player. */
+  /** Back to the loop's start, or without a loop to `leadInSec` real seconds before the first note. */
   jumpToFirstNote(leadInSec: number) {
     seekToFirstNote(this, leadInSec, LOOP_LEAD_BEATS);
   }

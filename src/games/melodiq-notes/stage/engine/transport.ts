@@ -39,23 +39,36 @@ export function syncRecording(e: StageEngine) {
     rec.play(target, e.speed);
 }
 
+/** Stops what sounds, lets `place` move the playhead, and shows the new position. */
+function jumpStage(e: StageEngine, place: () => void) {
+  e.sound.stopAll();
+  e.waitingFor = null;
+  // idle shows the song's start, so a position that was picked needs a state that shows it
+  if (e.state === 'done' || e.state === 'idle') e.state = 'paused';
+  place();
+  syncRecording(e);
+  e.emit();
+}
+
 /** Moves the playhead to `beat`; a loop the target lies outside of ends. */
 export function seekStage(e: StageEngine, beat: number, loopLeadBeats: number) {
   const song = e.song;
   if (!song || !e.players.length) return;
   const target = Math.min(song.end, Math.max(e.firstBeat, beat));
   if (e.loop && (target >= e.loop.to || target < e.loop.from - loopLeadBeats)) e.loop = null;
-  e.sound.stopAll();
-  e.waitingFor = null;
-  // idle shows the song's start, so a position that was picked needs a state that shows it
-  if (e.state === 'done' || e.state === 'idle') e.state = 'paused';
-  e.rewindTo(target, target);
-  syncRecording(e);
-  e.emit();
+  jumpStage(e, () => e.rewindTo(target, target));
 }
 
-/** Seeks to `leadInSec` real seconds before the first note of any player. */
+/**
+ * The "back" button: with a loop, back to the loop's start (with its lead-in), so the loop keeps
+ * running; without one, `leadInSec` real seconds before the first note of any player.
+ */
 export function seekToFirstNote(e: StageEngine, leadInSec: number, loopLeadBeats: number) {
+  const loop = e.loop;
+  if (loop && e.song && e.players.length) {
+    jumpStage(e, () => e.restartAt(loop.from));
+    return;
+  }
   const first = firstNoteBeat(e.players.map((p) => p.notes));
   if (first === null || !e.song) return;
   const map = e.recording?.map ?? createAudioMap(e.song, null);

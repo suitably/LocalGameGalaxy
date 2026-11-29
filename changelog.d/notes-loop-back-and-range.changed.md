@@ -1,0 +1,1 @@
+- **Melodiq Notes: back to the loop start, loops across bar groups**: while a loop runs, the back button (first note) jumps to the loop's start instead of the song's first note, so the loop keeps running. "Bars & loop" gains a range slider with bar-by-bar steppers for each edge, so a loop can span any bars (e.g. 57–60) even when they sit in different groups of the strip.

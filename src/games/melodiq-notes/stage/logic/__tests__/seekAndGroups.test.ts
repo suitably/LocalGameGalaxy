@@ -13,6 +13,7 @@ import {
   groupSections,
   loopSpan,
   mergeStats,
+  nudgeSpan,
   pickLoop,
   rowProgress,
   sectionsWithNotes,
@@ -165,5 +166,15 @@ describe('section groups', () => {
     expect(spanProgress(4, 8, 6)).toBe(0.5);
     expect(spanProgress(4, 8, 8)).toBeNull();
     expect(spanProgress(4, 8, -2)).toBeNull();
+  });
+
+  it('nudges one loop edge within the song, never past the other edge', () => {
+    const span = { first: 56, last: 59 };
+    expect(nudgeSpan(span, 'first', -1, 91)).toEqual({ first: 55, last: 59 });
+    expect(nudgeSpan(span, 'last', 1, 91)).toEqual({ first: 56, last: 60 });
+    expect(nudgeSpan({ first: 0, last: 3 }, 'first', -1, 91)).toEqual({ first: 0, last: 3 });
+    expect(nudgeSpan({ first: 80, last: 90 }, 'last', 1, 91)).toEqual({ first: 80, last: 90 });
+    expect(nudgeSpan({ first: 5, last: 5 }, 'first', 1, 91)).toEqual({ first: 5, last: 5 });
+    expect(nudgeSpan({ first: 5, last: 5 }, 'last', -1, 91)).toEqual({ first: 5, last: 5 });
   });
 });
