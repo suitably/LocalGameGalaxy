@@ -73,7 +73,10 @@ describe('GarticAlbumReveal', () => {
   });
 
   it('gives the host step buttons and a guest none', () => {
-    expect(count(render(stateAt(0, 0), true), /<button/g)).toBe(2);
+    const host = render(stateAt(0, 0), true);
+    expect(count(host, /<button/g)).toBe(2);
+    // Icon-only on phones, so the step-back button needs its own name, distinct from the header's back arrow.
+    expect(host).toContain('aria-label="Schritt zurück"');
     const guest = render(stateAt(0, 0), false);
     expect(guest).not.toContain('<button');
     expect(guest).toContain('Der Host steuert die Album-Show');

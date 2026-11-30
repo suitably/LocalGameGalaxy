@@ -61,7 +61,7 @@ export const AlbumRevealControls: React.FC<AlbumRevealControlsProps> = ({
         <>
           <Button
             variant="outlined"
-            aria-label={t('common.back', 'Zurück')}
+            aria-label={t('gartic.stepBack', 'Schritt zurück')}
             onClick={onPrev}
             disabled={bookIndex === 0 && revealedStepsCount === 1}
             sx={{ minWidth: 48, px: { xs: 1, sm: 2 }, gap: 1 }}

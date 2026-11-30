@@ -2782,6 +2782,7 @@
     "phaseGuessing": "Raten",
     "phaseReveal": "Album-Show",
     "hostControlsShow": "Der Host steuert die Album-Show",
+    "stepBack": "Schritt zurück",
     "inviteHelp": "Freunde verbinden: Scanne den QR-Code mit weiteren Smartphones oder teile den Link.",
     "spectatorTaskPrompt": "{{name}} schreibt einen Satz",
     "spectatorTaskDrawing": "{{name}} zeichnet",
