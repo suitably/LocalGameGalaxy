@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect, useCallback } from 'react';
+import React, { useMemo, useState, useCallback } from 'react';
 import { Box, Typography, Snackbar, Alert } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { YouTubeBackgroundPlayer } from '../YouTubeBackgroundPlayer';
@@ -40,6 +40,12 @@ export const SessionBackgroundMedia: React.FC<SessionBackgroundMediaProps> = ({
   const { t } = useTranslation();
   const youTubeVideoId = useMemo(() => getYouTubeVideoId(videoSrc || undefined), [videoSrc]);
   const [youTubeFailed, setYouTubeFailed] = useState(false);
+  // A new source gets a fresh attempt: reset during render, not in an effect (#846)
+  const [failedCheckSrc, setFailedCheckSrc] = useState(videoSrc);
+  if (failedCheckSrc !== videoSrc) {
+    setFailedCheckSrc(videoSrc);
+    setYouTubeFailed(false);
+  }
   const youTubeConsent = useYouTubeConsentGate(videoSrc, hideBackgroundVideo, {
     isPassive,
     hostConsent: hostYouTubeConsent,
@@ -47,10 +53,6 @@ export const SessionBackgroundMedia: React.FC<SessionBackgroundMediaProps> = ({
   const youTubeAllowed = youTubeConsent.allowed;
   // without consent a YouTube background is skipped like a failed one: the fallback shows
   const youTubeBlocked = !!youTubeVideoId && (youTubeFailed || !youTubeAllowed);
-
-  useEffect(() => {
-    setYouTubeFailed(false);
-  }, [videoSrc]);
 
   const handleYouTubeError = useCallback(
     (err: unknown) => {

@@ -34,7 +34,7 @@ Melodiq follows a strict separation of concerns, divided into domains:
 
 ### 2.1 State & Global Context
 
-- `SettingsContext.tsx` & `useSettings.ts`: Manages user preferences (mic latency, theme). The UI is the registered settings sections in `settings/` (`MelodiqProfilesSection`, `MelodiqGameplaySection` for the host, `MelodiqClientSection` for phones), shown in the header gear's settings sheet and on `/settings/games/melodiq`; microphones are app scope (`/settings/audio`).
+- `SettingsContext.tsx` & `useSettings.ts`: Manages user preferences (mic latency, theme). The UI is the registered settings sections in `settings/` (`MelodiqProfilesSection`, `MelodiqGameplaySection` for the host, `MelodiqClientSection` for phones), shown in the header gear's settings sheet and on `/settings/games/melodiq`; microphones are app scope (`/settings/audio`). A setup link (`?helperUrl=…&token=…` or `apiKey`) is applied by `helperSetupUrl.ts`: the first render already has the helper URL, a mount effect stores it, cleans the address bar and fires `melodiq_settings_updated`.
 - `useQueue.ts`: Manages the global song queue. Synced across tabs using `BroadcastChannel`.
 - `useMelodiqGlobalEvents.tsx`: Orchestrates cross-component events (e.g., auto-playing the next song when TV connects).
 

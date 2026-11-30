@@ -79,12 +79,15 @@ export function useSearchFilters(songs: SongMeta[], jobs?: DownloadJob[]) {
     edition: [],
   });
 
+  // Online results only exist while an online search is active: dropped during render (#846)
+  const onlineSearchActive = isOnlineSearch && !!searchQuery;
+  if (!onlineSearchActive && onlineSongs.length > 0) {
+    setOnlineSongs([]);
+  }
+
   // Handle online search
   useEffect(() => {
-    if (!isOnlineSearch || !searchQuery) {
-      setOnlineSongs([]);
-      return;
-    }
+    if (!isOnlineSearch || !searchQuery) return;
 
     const delayDebounceFn = setTimeout(async () => {
       setIsSearchingOnline(true);
