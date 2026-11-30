@@ -2,9 +2,11 @@
  * Best result per player and song, kept between visits, and the song's leaderboard (#699)
  * [ID: GAME-MELODIQ-NOTES-SONG-RESULTS]
  *
- * Only a full run counts: perform mode, full speed, no loop. A song is identified by
- * `songKeyOf` (the hash the pult protocol uses), so a changed chart starts a new table. The stage
- * judges every player, pults included, so its device keeps the results of the whole party.
+ * Only a full run counts for the leaderboard: perform mode, full speed, no loop. A whole-song
+ * practice run (no loop, not learn mode) is kept too, one best per player, song and speed, and
+ * shows apart from the leaderboard (#899). A song is identified by `songKeyOf` (the hash the pult
+ * protocol uses), so a changed chart starts a new table. The stage judges every player, pults
+ * included, so its device keeps the results of the whole party.
  */
 import type { InstrumentKind } from '../../../../modules/music-score';
 import { storage, STORAGE_KEYS } from '../../../../lib/storage';
@@ -29,7 +31,16 @@ export interface SongResult {
   maxCombo: number;
   /** When this best result was played (ms since epoch). */
   at: number;
+  /**
+   * Set on a practice result only (#899): the speed it was played at (1 = full speed) and its
+   * mode. A rated result has neither, like the entries stored before practice results existed.
+   */
+  speed?: number;
+  mode?: PracticeMode;
 }
+
+/** The modes a practice result can have; learn mode waits for the player, so it is not kept. */
+export type PracticeMode = Exclude<StageMode, 'learn'>;
 
 export interface RankedResult extends SongResult {
   /** 1-based; players with the same score share a rank (1, 1, 3). */
@@ -72,20 +83,28 @@ export interface FinishedRun {
 export const isRatedRun = (run: Pick<FinishedRun, 'mode' | 'speed' | 'loop'>) =>
   run.mode === 'perform' && run.speed === 1 && !run.loop;
 
+/** Whether a whole-song run is kept as a practice result: not rated, no loop, not learn mode. */
+export const isPracticeRun = (run: Pick<FinishedRun, 'mode' | 'speed' | 'loop'>) =>
+  !isRatedRun(run) && !run.loop && run.mode !== 'learn';
+
+/** Whether a stored result is a practice result (rated results carry no speed). */
+export const isPractice = (r: Pick<SongResult, 'speed'>) => r.speed !== undefined;
+
 /** Identity of a player within a song: the name when known, else the seat. */
 export const playerKey = (r: Pick<SongResult, 'player' | 'seat'>) =>
   r.player ? `name:${r.player.trim().toLowerCase()}` : `seat:${r.seat}`;
 
 const sameEntry = (a: SongResult, b: SongResult) =>
-  a.songKey === b.songKey && playerKey(a) === playerKey(b);
+  a.songKey === b.songKey && playerKey(a) === playerKey(b) && a.speed === b.speed;
 
 /** Whether a run beats the stored best: more points, or as many with better accuracy. */
 export const beats = (run: SongResult, best: SongResult) =>
   run.score > best.score || (run.score === best.score && run.accuracy > best.accuracy);
 
 /**
- * Results of a finished run, one per player who played a note; empty when the run does not
- * count. `localName` names the player on this screen when there is exactly one.
+ * Results of a finished run, one per player who played a note: rated ones for a rated run,
+ * practice ones (with `speed` and `mode`) for a whole-song practice run, none otherwise.
+ * `localName` names the player on this screen when there is exactly one.
  */
 export function runResults(
   run: FinishedRun,
@@ -93,7 +112,11 @@ export function runResults(
   localName: string | null,
   at: number,
 ): SongResult[] {
-  if (!isRatedRun(run)) return [];
+  const rated = isRatedRun(run);
+  if (!rated && !isPracticeRun(run)) return [];
+  const practice = rated
+    ? {}
+    : { speed: Math.round(run.speed * 100) / 100, mode: run.mode as PracticeMode };
   const local = run.players.filter((p) => !p.remoteId);
   return run.players
     .filter((p) => p.stats.judged > 0)
@@ -112,6 +135,7 @@ export function runResults(
         stars: stars(acc),
         maxCombo: p.stats.maxCombo,
         at,
+        ...practice,
       };
     });
 }
@@ -125,13 +149,16 @@ export function mergeResults(stored: SongResult[], runs: SongResult[]): SongResu
     else if (beats(run, next[i])) next = next.map((r, j) => (j === i ? run : r));
   }
   if (next.length <= MAX_RESULTS) return next;
-  return [...next].sort((a, b) => b.at - a.at).slice(0, MAX_RESULTS);
+  // Practice results go first, so they never push a leaderboard entry out.
+  return [...next]
+    .sort((a, b) => Number(isPractice(a)) - Number(isPractice(b)) || b.at - a.at)
+    .slice(0, MAX_RESULTS);
 }
 
-/** Entries of one song, best first: score, then accuracy, then who got there first. */
+/** Rated entries of one song, best first: score, then accuracy, then who got there first. */
 export function leaderboard(results: SongResult[], songKey: string): RankedResult[] {
   const sorted = results
-    .filter((r) => r.songKey === songKey)
+    .filter((r) => r.songKey === songKey && !isPractice(r))
     .sort((a, b) => b.score - a.score || b.accuracy - a.accuracy || a.at - b.at);
   const ranked: RankedResult[] = [];
   sorted.forEach((r, i) => {
@@ -140,6 +167,22 @@ export function leaderboard(results: SongResult[], songKey: string): RankedResul
   });
   return ranked;
 }
+
+/** Practice bests of one song (#899): fastest speed first, then score, accuracy, earlier one. */
+export const practiceBests = (results: SongResult[], songKey: string): SongResult[] =>
+  results
+    .filter((r) => r.songKey === songKey && isPractice(r))
+    .sort(
+      (a, b) =>
+        (b.speed ?? 0) - (a.speed ?? 0) ||
+        b.score - a.score ||
+        b.accuracy - a.accuracy ||
+        a.at - b.at,
+    );
+
+/** Identity of a practice best within a song: the player and the speed. */
+export const practiceKey = (r: Pick<SongResult, 'player' | 'seat' | 'speed'>) =>
+  `${playerKey(r)}@${r.speed}`;
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isText = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
@@ -161,7 +204,11 @@ export function parseResults(raw: unknown): SongResult[] {
       isNum(r.accuracy) &&
       isNum(r.stars) &&
       isNum(r.maxCombo) &&
-      isNum(r.at)
+      isNum(r.at) &&
+      // Entries from before #899 have no speed: they are rated runs at full speed.
+      (r.speed === undefined
+        ? r.mode === undefined
+        : isNum(r.speed) && r.speed > 0 && (r.mode === 'practice' || r.mode === 'perform'))
     );
   });
 }

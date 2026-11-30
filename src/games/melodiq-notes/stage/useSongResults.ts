@@ -9,11 +9,15 @@ import { getOrCreatePlayerName } from '../../../features/party/logic/playerName'
 import { songKeyOf } from '../pult/logic/pultSong';
 import type { StageEngine } from './engine/StageEngine';
 import {
+  isPractice,
   leaderboard,
   playerKey,
+  practiceBests,
+  practiceKey,
   runResults,
   saveResults,
   type RankedResult,
+  type SongResult,
 } from './logic/songResults';
 
 export interface SongResultsView {
@@ -22,24 +26,37 @@ export interface SongResultsView {
   board: RankedResult[];
   /** `playerKey`s whose stored best is the run that just finished (or ties it). */
   fresh: ReadonlySet<string>;
+  /** The song's practice bests, one per player and speed (#899). */
+  practice: SongResult[];
+  /** `practiceKey`s whose stored best is the run that just finished (or ties it). */
+  freshPractice: ReadonlySet<string>;
 }
+
+const sameScore = (a: SongResult, b: SongResult) =>
+  a.score === b.score && a.accuracy === b.accuracy;
 
 function storeRun(engine: StageEngine): SongResultsView {
   const song = engine.song;
-  if (!song) return { counted: false, board: [], fresh: new Set() };
+  if (!song)
+    return { counted: false, board: [], fresh: new Set(), practice: [], freshPractice: new Set() };
   const key = songKeyOf(song);
   const runs = runResults(engine, { key, title: song.title }, getOrCreatePlayerName(), Date.now());
-  const board = leaderboard(saveResults(runs), key);
+  const stored = saveResults(runs);
+  const rated = runs.filter((r) => !isPractice(r));
+  const practised = runs.filter(isPractice);
+  const board = leaderboard(stored, key);
+  const practice = practiceBests(stored, key);
   const fresh = new Set(
     board
-      .filter((b) =>
-        runs.some(
-          (r) => playerKey(r) === playerKey(b) && r.score === b.score && r.accuracy === b.accuracy,
-        ),
-      )
+      .filter((b) => rated.some((r) => playerKey(r) === playerKey(b) && sameScore(r, b)))
       .map(playerKey),
   );
-  return { counted: runs.length > 0, board, fresh };
+  const freshPractice = new Set(
+    practice
+      .filter((b) => practised.some((r) => practiceKey(r) === practiceKey(b) && sameScore(r, b)))
+      .map(practiceKey),
+  );
+  return { counted: rated.length > 0, board, fresh, practice, freshPractice };
 }
 
 export function useSongResults(engine: StageEngine): SongResultsView {

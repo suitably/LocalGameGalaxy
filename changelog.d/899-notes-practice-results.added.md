@@ -1,0 +1,1 @@
+- **Melodiq Notes: practice bests** (#899): a whole song played in practice mode now keeps its best result per player and speed, shown as "Practice bests" under the leaderboard, so progress from 50 % to 75 % to full speed stays visible. The leaderboard still ranks only perform-mode runs; learn-mode runs and looped sections are not kept.

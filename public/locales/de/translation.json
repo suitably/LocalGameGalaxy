@@ -715,6 +715,8 @@
           "rank": "#",
           "player": "Spieler",
           "new_best": "Neuer Rekord",
+          "practice_title": "Bestwerte beim Üben",
+          "speed": "Tempo",
           "not_counted": "Nur ein ganzer Durchgang im Auftritt-Modus in vollem Tempo zählt für die Bestenliste."
         },
         "timeline": "Zeitleiste",

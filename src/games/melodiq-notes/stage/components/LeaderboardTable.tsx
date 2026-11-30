@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import type { StageEngine } from '../engine/StageEngine';
 import { playerKey, type LeaderboardRow } from '../logic/songResults';
 import { useSongResults } from '../useSongResults';
+import { PracticeBests } from './PracticeBests';
 
 interface LeaderboardRowsProps {
   rows: LeaderboardRow[];
@@ -63,7 +64,7 @@ export function LeaderboardRows({ rows, highlight, badge }: LeaderboardRowsProps
 export function LeaderboardTable({ engine }: { engine: StageEngine }) {
   const { t } = useTranslation();
   const k = (key: string) => t(`games.melodiq_notes.stage.leaderboard.${key}`);
-  const { counted, board, fresh } = useSongResults(engine);
+  const { counted, board, fresh, practice, freshPractice } = useSongResults(engine);
 
   return (
     <Stack spacing={0.5} alignItems="center">
@@ -76,6 +77,9 @@ export function LeaderboardTable({ engine }: { engine: StageEngine }) {
         </Typography>
       )}
       {board.length > 0 && <LeaderboardRows rows={board} highlight={fresh} badge={k('new_best')} />}
+      {practice.length > 0 && (
+        <PracticeBests rows={practice} highlight={freshPractice} badge={k('new_best')} />
+      )}
     </Stack>
   );
 }

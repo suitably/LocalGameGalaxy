@@ -2,10 +2,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { storage, STORAGE_KEYS } from '../../../../../lib/storage';
 import { newStats } from '../judging';
 import {
+  isPractice,
+  isPracticeRun,
   leaderboard,
   MAX_RESULTS,
   mergeResults,
   parseResults,
+  practiceBests,
+  practiceKey,
   readResults,
   runResults,
   saveResults,
@@ -61,10 +65,50 @@ describe('song results (#699)', () => {
   it('counts only full runs in perform mode at full speed', () => {
     const p = [player(1, 500)];
     expect(runResults(run(p), song, 'Ann', 5)).toHaveLength(1);
-    expect(runResults(run(p, { mode: 'practice' }), song, 'Ann', 5)).toEqual([]);
+    expect(runResults(run(p), song, 'Ann', 5)[0]).not.toHaveProperty('speed');
     expect(runResults(run(p, { mode: 'learn' }), song, 'Ann', 5)).toEqual([]);
-    expect(runResults(run(p, { speed: 0.75 }), song, 'Ann', 5)).toEqual([]);
     expect(runResults(run(p, { loop: { from: 0, to: 4 } }), song, 'Ann', 5)).toEqual([]);
+    expect(
+      runResults(run(p, { mode: 'practice', loop: { from: 0, to: 4 } }), song, 'Ann', 5),
+    ).toEqual([]);
+  });
+
+  it('keeps a whole-song practice run with its speed and mode (#899)', () => {
+    const p = [player(1, 500)];
+    const of = (over: Partial<FinishedRun>) => runResults(run(p, over), song, 'Ann', 5);
+    expect(of({ mode: 'practice' })).toMatchObject([{ speed: 1, mode: 'practice', score: 500 }]);
+    expect(of({ speed: 0.75 })).toMatchObject([{ speed: 0.75, mode: 'perform' }]);
+    expect(of({ mode: 'practice', speed: 0.30000000000000004 })).toMatchObject([{ speed: 0.3 }]);
+    expect(isPracticeRun(run(p))).toBe(false);
+    expect(isPracticeRun(run(p, { mode: 'learn', speed: 0.5 }))).toBe(false);
+  });
+
+  it('stores one practice best per player, song and speed, apart from the leaderboard (#899)', () => {
+    const slow = result({ speed: 0.5, mode: 'practice', score: 400, at: 1 });
+    const faster = result({ speed: 0.75, mode: 'practice', score: 300, at: 2 });
+    const rated = result({ score: 200, at: 3 });
+    saveResults([slow, faster, rated]);
+    saveResults([result({ speed: 0.5, mode: 'practice', score: 350, at: 4 })]);
+    saveResults([result({ speed: 0.75, mode: 'practice', score: 900, at: 5 })]);
+    const stored = readResults();
+    expect(stored).toHaveLength(3);
+    expect(leaderboard(stored, 'k1').map((r) => r.score)).toEqual([200]);
+    expect(practiceBests(stored, 'k1').map((r) => [r.speed, r.score])).toEqual([
+      [0.75, 900],
+      [0.5, 400],
+    ]);
+    expect(practiceBests(stored, 'other')).toEqual([]);
+    expect(practiceKey(slow)).not.toBe(practiceKey(faster));
+  });
+
+  it('drops practice results before rated ones beyond the limit (#899)', () => {
+    const rated = Array.from({ length: MAX_RESULTS }, (_, i) => result({ player: `P${i}`, at: i }));
+    const practice = Array.from({ length: 3 }, (_, i) =>
+      result({ player: `Q${i}`, speed: 0.5, mode: 'practice', at: MAX_RESULTS + i }),
+    );
+    const kept = mergeResults(rated, practice);
+    expect(kept).toHaveLength(MAX_RESULTS);
+    expect(kept.some(isPractice)).toBe(false);
   });
 
   it('names pults by their name, a single local player by the device name, else by seat', () => {
@@ -156,6 +200,16 @@ describe('song results (#699)', () => {
   it('ignores stored entries it does not understand', () => {
     expect(parseResults('x')).toEqual([]);
     expect(parseResults([result({}), { songKey: 'k' }, null])).toEqual([result({})]);
+    const practice = result({ speed: 0.5, mode: 'practice' });
+    expect(
+      parseResults([
+        practice,
+        { ...practice, mode: 'learn' },
+        { ...practice, speed: 0 },
+        { ...result({}), mode: 'practice' },
+        { ...practice, mode: undefined },
+      ]),
+    ).toEqual([practice]);
     storage.setJson(STORAGE_KEYS.MELODIQ_NOTES_RESULTS, { bad: true });
     expect(readResults()).toEqual([]);
   });

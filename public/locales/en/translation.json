@@ -715,6 +715,8 @@
           "rank": "#",
           "player": "Player",
           "new_best": "New best",
+          "practice_title": "Practice bests",
+          "speed": "Speed",
           "not_counted": "Only a full run in perform mode at full speed counts for the leaderboard."
         },
         "timeline": "Timeline",

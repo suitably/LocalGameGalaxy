@@ -32,6 +32,12 @@ Only browser contexts were tested (`npm run e2e:multiplayer`). Decisions for the
 - [ ] Play one full round of each party game from the lobby on real phones (Gartic Phone, GuessArt, Storyteller, Imposter/Werewolf if in the lobby, tabletop, Melodiq with phones as microphones) and note any failure in a new issue.
 - [ ] Start Melodiq from the hub and pair a phone via the QR code (hub pairing screen kept by ADR-0008).
 
+## #899 — Melodiq Notes practice bests
+
+Checked in a desktop browser with the demo song and keyboard input only.
+
+- [ ] Play a whole song in practice mode at two speeds on a phone or TV: the results screen lists both under "Practice bests", the leaderboard does not change, and the table fits the screen with four players.
+
 ## #699 — Melodiq Notes leaderboard on the pults, colour-blind palette
 
 Results model, stage leaderboard (#760), pult leaderboard and the palette are in code with tests.
