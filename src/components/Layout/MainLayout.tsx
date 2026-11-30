@@ -6,6 +6,7 @@ import { GlobalHeader } from './GlobalHeader';
 import { FeedbackDialog } from '../feedback/FeedbackDialog';
 import { KeepAliveGames } from './KeepAliveGames';
 import { isKeepAlivePath } from './keepAliveRoutes';
+import { BackgroundPlayerProvider } from '../../context/BackgroundPlayerContext';
 
 export const MainLayout: React.FC = () => {
   const location = useLocation();
@@ -16,7 +17,7 @@ export const MainLayout: React.FC = () => {
   const isKeptGame = isKeepAlivePath(location.pathname);
 
   return (
-    <>
+    <BackgroundPlayerProvider>
       <Box
         sx={{
           display: 'flex',
@@ -57,6 +58,6 @@ export const MainLayout: React.FC = () => {
         )}
       </Box>
       <FeedbackDialog />
-    </>
+    </BackgroundPlayerProvider>
   );
 };
