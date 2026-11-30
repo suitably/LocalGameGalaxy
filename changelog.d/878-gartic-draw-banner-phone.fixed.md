@@ -1,0 +1,1 @@
+- **Stille Post / Gartic Phone: "Draw:" banner on phones** (#878): on a narrow screen the sentence to draw was squeezed into a one-word-wide column next to the "Only visible to you" note, so the banner covered most of the screen and left almost no canvas. The note now sits on its own line below the sentence.
