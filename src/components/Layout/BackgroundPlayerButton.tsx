@@ -23,7 +23,12 @@ export const BackgroundPlayerButton: React.FC<BackgroundPlayerButtonProps> = ({ 
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const close = () => setAnchorEl(null);
 
-  if (!player) return null;
+  if (!player) {
+    // The song ended while the panel was open: forget the anchor, or the panel would reopen
+    // on a button that is gone when the next song registers
+    if (anchorEl) setAnchorEl(null);
+    return null;
+  }
 
   const label = t('background_player.button', { title: player.title });
 
