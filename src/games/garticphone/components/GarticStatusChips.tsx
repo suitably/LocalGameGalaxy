@@ -12,25 +12,20 @@ interface GarticStatusChipsProps {
   phase: GarticGameState['phase'];
   roundIndex: number;
   totalRounds: number;
-  revealBookIndex?: number;
-  totalBooks?: number;
 }
 
-/** Compact status row at the top of the game body: who I am, round/album and phase (all sizes). */
+/** Compact status row at the top of the game body while playing: who I am, round and phase (all sizes). */
 export const GarticStatusChips: React.FC<GarticStatusChipsProps> = ({
   playerName,
   phase,
   roundIndex,
   totalRounds,
-  revealBookIndex = 0,
-  totalBooks = 0,
 }) => {
   const { t } = useTranslation();
 
   const isPrompt = phase === 'prompt';
   const isDrawing = phase === 'drawing';
   const isGuessing = phase === 'guessing';
-  const isReveal = phase === 'reveal';
 
   const phaseLabel = isPrompt
     ? t('gartic.phasePrompt', 'Satz schreiben')
@@ -65,22 +60,12 @@ export const GarticStatusChips: React.FC<GarticStatusChipsProps> = ({
         size="small"
         sx={chipSx}
       />
-      {isReveal ? (
-        <Chip
-          label={`${t('gartic.albumHeader', 'Album')} ${revealBookIndex + 1}/${totalBooks}`}
-          size="small"
-          color="secondary"
-          variant="outlined"
-          sx={chipSx}
-        />
-      ) : (
-        <Chip
-          label={`${t('guessart.roundHeader', { round: roundIndex + 1, defaultValue: `Runde ${roundIndex + 1}` })} / ${totalRounds}`}
-          size="small"
-          variant="outlined"
-          sx={chipSx}
-        />
-      )}
+      <Chip
+        label={`${t('guessart.roundHeader', { round: roundIndex + 1, defaultValue: `Runde ${roundIndex + 1}` })} / ${totalRounds}`}
+        size="small"
+        variant="outlined"
+        sx={chipSx}
+      />
       <Chip
         icon={<PhaseIcon fontSize="small" />}
         label={phaseLabel}

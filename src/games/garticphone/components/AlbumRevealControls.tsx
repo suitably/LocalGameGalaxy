@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Chip, Paper, Typography } from '@mui/material';
+import { Box, Button, Chip, Typography } from '@mui/material';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded';
@@ -18,7 +18,7 @@ interface AlbumRevealControlsProps {
   onRestartGame: () => void;
 }
 
-/** Navigation row below the album: only the host can step back/forward or restart; leaving is the header back arrow. */
+/** Navigation bar pinned below the album scroll area: only the host can step back/forward or restart; leaving is the header back arrow. */
 export const AlbumRevealControls: React.FC<AlbumRevealControlsProps> = ({
   isHost,
   bookIndex,
@@ -33,33 +33,43 @@ export const AlbumRevealControls: React.FC<AlbumRevealControlsProps> = ({
   const { t } = useTranslation();
   const progress = (
     <Typography variant="body2" fontWeight={700} color="text.secondary">
-      {revealedStepsCount} / {totalSteps} {t('guessart.steps', 'Schritte')}
+      {revealedStepsCount} / {totalSteps}
+      <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+        {' '}
+        {t('guessart.steps', 'Schritte')}
+      </Box>
     </Typography>
   );
 
   return (
-    <Paper
-      variant="outlined"
+    <Box
+      data-testid="album-controls"
       sx={{
-        p: 2,
-        borderRadius: 3,
+        flexShrink: 0,
+        px: { xs: 0.5, sm: 2.5 },
+        pt: 1,
+        pb: { xs: 0.5, sm: 1 },
+        borderTop: '1px solid',
+        borderColor: 'divider',
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
-        mt: 1,
-        flexWrap: 'wrap',
-        gap: 1.5,
+        gap: 1,
       }}
     >
       {isHost ? (
         <>
           <Button
             variant="outlined"
-            startIcon={<ArrowBackRoundedIcon />}
+            aria-label={t('common.back', 'Zurück')}
             onClick={onPrev}
             disabled={bookIndex === 0 && revealedStepsCount === 1}
+            sx={{ minWidth: 48, px: { xs: 1, sm: 2 }, gap: 1 }}
           >
-            {t('common.back', 'Zurück')}
+            <ArrowBackRoundedIcon />
+            <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+              {t('common.back', 'Zurück')}
+            </Box>
           </Button>
 
           {progress}
@@ -94,11 +104,11 @@ export const AlbumRevealControls: React.FC<AlbumRevealControlsProps> = ({
             label={t('gartic.hostControlsShow', 'Der Host steuert die Album-Show')}
             color="secondary"
             variant="outlined"
-            sx={{ fontWeight: 700 }}
+            sx={{ fontWeight: 700, minWidth: 0 }}
           />
           {progress}
         </>
       )}
-    </Paper>
+    </Box>
   );
 };

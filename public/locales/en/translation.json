@@ -2781,7 +2781,6 @@
     "phaseDrawing": "Drawing",
     "phaseGuessing": "Guessing",
     "phaseReveal": "Album Show",
-    "albumHeader": "Album",
     "hostControlsShow": "The host controls the album show",
     "inviteHelp": "Invite friends: Scan the QR code with other smartphones or share the link.",
     "spectatorTaskPrompt": "{{name}} is writing a sentence",

@@ -2781,7 +2781,6 @@
     "phaseDrawing": "Zeichnen",
     "phaseGuessing": "Raten",
     "phaseReveal": "Album-Show",
-    "albumHeader": "Album",
     "hostControlsShow": "Der Host steuert die Album-Show",
     "inviteHelp": "Freunde verbinden: Scanne den QR-Code mit weiteren Smartphones oder teile den Link.",
     "spectatorTaskPrompt": "{{name}} schreibt einen Satz",
