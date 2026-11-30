@@ -14,60 +14,79 @@ export interface HistorySession {
   }[];
 }
 
+/** All stored scores as sessions (newest first), players by score (highest first). */
+export async function loadHistorySessions(
+  songs: SongMeta[],
+  profiles: UserProfile[],
+): Promise<HistorySession[]> {
+  const allScores = await db.scores.toArray();
+
+  // Group by date and songId
+  const grouped = new Map<string, HistorySession>();
+
+  for (const score of allScores) {
+    const key = `${score.date}-${score.songId}`;
+
+    if (!grouped.has(key)) {
+      grouped.set(key, {
+        id: key,
+        date: score.date,
+        songId: score.songId,
+        song: songs.find((s) => s.id === score.songId),
+        players: [],
+      });
+    }
+
+    const session = grouped.get(key)!;
+    session.players.push({
+      profileId: score.profileId,
+      score: score.score,
+      profile: profiles.find((p) => p.id === score.profileId),
+    });
+  }
+
+  // Convert to array and sort by date descending
+  const sortedHistory = Array.from(grouped.values()).sort((a, b) => {
+    return new Date(b.date).getTime() - new Date(a.date).getTime();
+  });
+
+  // Sort players in each session by score descending
+  sortedHistory.forEach((session) => {
+    session.players.sort((a, b) => b.score - a.score);
+  });
+
+  return sortedHistory;
+}
+
 export function useHistory(songs: SongMeta[], profiles: UserProfile[]) {
   const [history, setHistory] = useState<HistorySession[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const loadHistory = useCallback(async () => {
+  // New songs or profiles reload: flagged during render, the effect below only fetches (#846)
+  const [loadedSongs, setLoadedSongs] = useState(songs);
+  const [loadedProfiles, setLoadedProfiles] = useState(profiles);
+  if (loadedSongs !== songs || loadedProfiles !== profiles) {
+    setLoadedSongs(songs);
+    setLoadedProfiles(profiles);
     setIsLoading(true);
-    try {
-      const allScores = await db.scores.toArray();
+  }
 
-      // Group by date and songId
-      const grouped = new Map<string, HistorySession>();
-
-      for (const score of allScores) {
-        const key = `${score.date}-${score.songId}`;
-
-        if (!grouped.has(key)) {
-          grouped.set(key, {
-            id: key,
-            date: score.date,
-            songId: score.songId,
-            song: songs.find((s) => s.id === score.songId),
-            players: [],
-          });
-        }
-
-        const session = grouped.get(key)!;
-        session.players.push({
-          profileId: score.profileId,
-          score: score.score,
-          profile: profiles.find((p) => p.id === score.profileId),
-        });
-      }
-
-      // Convert to array and sort by date descending
-      const sortedHistory = Array.from(grouped.values()).sort((a, b) => {
-        return new Date(b.date).getTime() - new Date(a.date).getTime();
-      });
-
-      // Sort players in each session by score descending
-      sortedHistory.forEach((session) => {
-        session.players.sort((a, b) => b.score - a.score);
-      });
-
-      setHistory(sortedHistory);
-    } catch (e) {
-      console.error('Failed to load history:', e);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [songs, profiles]);
+  const fetchHistory = useCallback(
+    () =>
+      loadHistorySessions(songs, profiles)
+        .then(setHistory, (e: unknown) => console.error('Failed to load history:', e))
+        .finally(() => setIsLoading(false)),
+    [songs, profiles],
+  );
 
   useEffect(() => {
-    loadHistory();
-  }, [loadHistory]);
+    fetchHistory();
+  }, [fetchHistory]);
 
-  return { history, isLoading, refreshHistory: loadHistory };
+  const refreshHistory = useCallback(async () => {
+    setIsLoading(true);
+    await fetchHistory();
+  }, [fetchHistory]);
+
+  return { history, isLoading, refreshHistory };
 }

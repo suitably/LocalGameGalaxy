@@ -49,6 +49,12 @@ export function useMediaLoaders(
   const [vocalsSrc, setVocalsSrc] = useState<string | undefined>();
   const [needsFolderAccess, setNeedsFolderAccess] = useState(false);
   const [videoError, setVideoError] = useState<string | null>(null);
+  // Clear the video error on song change: reset during render, not in an effect (#846)
+  const [videoErrorSongId, setVideoErrorSongId] = useState(song.id);
+  if (videoErrorSongId !== song.id) {
+    setVideoErrorSongId(song.id);
+    setVideoError(null);
+  }
 
   // Ref for hidden folder input (Firefox compatible)
   const folderInputRef = useRef<HTMLInputElement>(null);
@@ -333,11 +339,6 @@ export function useMediaLoaders(
       }
     };
   }, [song.video, song.audio, song.id, isClient, parsedSong?.headers?.VIDEO]);
-
-  // Clear video error on song change
-  useEffect(() => {
-    setVideoError(null);
-  }, [song.id]);
 
   const handleFolderInputChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;

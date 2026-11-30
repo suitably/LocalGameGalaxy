@@ -1,5 +1,4 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { useMultiChannelSync } from '../../../modules/sync';
 import { TV_CONTROL_SYNC, type TvControlMessage } from '../logic/syncChannels';
 import {
@@ -10,9 +9,17 @@ import {
 } from './settingsStorage';
 import { mergeHostSettings } from '../logic/tvSettings';
 import { SettingsContext } from './settingsContextCore';
+import {
+  consumeHelperSetupFromUrl,
+  readHelperSetupParams,
+  withHelperSetup,
+} from './helperSetupUrl';
 
 export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [settings, setSettings] = useState<SettingsState>(loadSettings);
+  // A setup link (`?helperUrl=…`) applies on the first render; the effect below stores it
+  const [settings, setSettings] = useState<SettingsState>(() =>
+    withHelperSetup(loadSettings(), readHelperSetupParams(window.location.search)),
+  );
   // Settings changes made in another window of this device (e.g. the TV window) reload from storage
   const { publish: publishLocal } = useMultiChannelSync<TvControlMessage>({
     ...TV_CONTROL_SYNC,
@@ -72,39 +79,9 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
-  // Parse URL parameters for initial setup
+  // Helper setup from the URL: the state above already has it, here it is stored and announced
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    let updated = false;
-
-    const urlHelper = params.get('helperUrl');
-    const urlToken = params.get('token') || params.get('apiKey');
-
-    if (urlHelper) {
-      storage.set(STORAGE_KEYS.HELPER_URL, urlHelper);
-      storage.set(STORAGE_KEYS.HELPER_ACTIVE, 'true');
-      params.delete('helperUrl');
-      updated = true;
-    }
-
-    if (urlToken) {
-      storage.set(STORAGE_KEYS.HELPER_TOKEN, urlToken);
-      params.delete('token');
-      params.delete('apiKey');
-      updated = true;
-    }
-
-    if (updated) {
-      // Update the URL without reloading the page
-      const newUrl =
-        window.location.pathname +
-        (params.toString() ? `?${params.toString()}` : '') +
-        window.location.hash;
-      window.history.replaceState({}, '', newUrl);
-
-      // Apply the new settings to the state immediately
-      setSettings(loadSettings());
-
+    if (consumeHelperSetupFromUrl()) {
       // Notify hooks (e.g. useSongs) that helper config changed so they reload
       window.dispatchEvent(new Event('melodiq_settings_updated'));
     }
