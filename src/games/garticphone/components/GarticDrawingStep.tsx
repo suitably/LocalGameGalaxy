@@ -33,9 +33,11 @@ export const GarticDrawingStep: React.FC<GarticDrawingStepProps> = ({
         overflow: 'hidden',
       }}
     >
-      {/* Second Header: Styled matching GuessArt's Secret Word Banner with responsive prompt scaling */}
+      {/* Second Header: Styled matching GuessArt's Secret Word Banner with responsive prompt scaling.
+          On a phone the caption gets its own row, so the prompt keeps the full width (#878). */}
       <Paper
         elevation={0}
+        data-testid="gartic-draw-banner"
         sx={{
           px: { xs: 1.2, sm: 2 },
           py: 0.6,
@@ -44,15 +46,15 @@ export const GarticDrawingStep: React.FC<GarticDrawingStepProps> = ({
           bgcolor: 'primary.main',
           color: 'primary.contrastText',
           display: 'flex',
-          alignItems: 'center',
+          flexDirection: { xs: 'column', sm: 'row' },
+          alignItems: { xs: 'stretch', sm: 'center' },
           justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 0.8,
+          gap: { xs: 0.3, sm: 0.8 },
           boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
           flexShrink: 0,
         }}
       >
-        <Box display="flex" alignItems="center" gap={0.8} sx={{ flex: 1, minWidth: 0 }}>
+        <Box display="flex" alignItems="center" gap={0.8} sx={{ flex: { sm: 1 }, minWidth: 0 }}>
           <BrushRoundedIcon sx={{ fontSize: 18, flexShrink: 0 }} />
           <Typography variant="body2" fontWeight={700} sx={{ flexShrink: 0, fontSize: '0.85rem' }}>
             {t('guessart.drawWordPrompt', 'Zeichne:')}
@@ -71,16 +73,21 @@ export const GarticDrawingStep: React.FC<GarticDrawingStepProps> = ({
               fontSize,
               lineHeight: 1.2,
               wordBreak: 'break-word',
-              maxWidth: '100%',
+              minWidth: 0,
             }}
           >
             "{promptText}"
           </Box>
         </Box>
 
-        <Box display="flex" alignItems="center" gap={0.5} sx={{ opacity: 0.9, flexShrink: 0 }}>
-          <LockRoundedIcon sx={{ fontSize: 14 }} />
-          <Typography variant="caption" fontWeight={600} sx={{ fontSize: '0.75rem' }}>
+        <Box
+          display="flex"
+          alignItems="center"
+          gap={0.5}
+          sx={{ opacity: 0.9, minWidth: 0, maxWidth: { sm: '45%' } }}
+        >
+          <LockRoundedIcon sx={{ fontSize: 14, flexShrink: 0 }} />
+          <Typography variant="caption" fontWeight={600} noWrap sx={{ fontSize: '0.75rem' }}>
             {t('guessart.secretWordOnlyYou', 'Nur für dich')} ({authorName})
           </Typography>
         </Box>
