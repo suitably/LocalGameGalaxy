@@ -1,0 +1,1 @@
+- **Drawing Telephone album show uses the whole phone screen**: the status bubbles above the album are gone, the albums sit in one row whose highlighted chip names the open album, cards run almost edge to edge, the drawing grows with the screen height, and the host's back/next buttons stay pinned at the bottom instead of scrolling away.

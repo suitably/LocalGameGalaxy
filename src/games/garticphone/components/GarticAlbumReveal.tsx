@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Chip, Stack, Typography } from '@mui/material';
+import { Box, Chip, Stack } from '@mui/material';
 import AutoStoriesRoundedIcon from '@mui/icons-material/AutoStoriesRounded';
 import { useTranslation } from 'react-i18next';
 import type { GarticGameState } from '../types';
@@ -13,6 +13,10 @@ interface GarticAlbumRevealProps {
   onRevealStateChange?: (bookIndex: number, stepIndex: number) => void;
   onRestartGame: () => void;
 }
+
+/** Keeps the open album's chip visible when the chip row scrolls sideways. */
+const keepInView = (chip: HTMLElement | null) =>
+  chip?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
 
 export const GarticAlbumReveal: React.FC<GarticAlbumRevealProps> = ({
   state,
@@ -40,66 +44,71 @@ export const GarticAlbumReveal: React.FC<GarticAlbumRevealProps> = ({
 
   return (
     <Box
-      ref={scrollContainerRef}
       sx={{
         flexGrow: 1,
         minHeight: 0,
-        overflowY: 'auto',
-        WebkitOverflowScrolling: 'touch',
-        scrollBehavior: 'smooth',
-        p: { xs: 1.5, sm: 2.5 },
         maxWidth: 720,
         mx: 'auto',
         width: '100%',
         display: 'flex',
         flexDirection: 'column',
-        gap: 2,
       }}
     >
-      <Box
-        display="flex"
+      {/* One compact row: the albums as chips, the open one carries the title (#880). */}
+      <Stack
+        direction="row"
         alignItems="center"
-        justifyContent="space-between"
-        flexWrap="wrap"
-        gap={1}
+        spacing={0.75}
+        sx={{ flexShrink: 0, overflowX: 'auto', px: { xs: 0.5, sm: 2.5 }, py: 0.5 }}
       >
-        <Box display="flex" alignItems="center" gap={1}>
-          <AutoStoriesRoundedIcon color="secondary" fontSize="small" />
-          <Typography variant="subtitle1" fontWeight={800}>
-            {t('guessart.albumOf', {
-              name: currentBook.ownerName,
-              defaultValue: `Album von ${currentBook.ownerName}`,
-            })}
-          </Typography>
-        </Box>
-
-        <Stack direction="row" spacing={1} sx={{ overflowX: 'auto', py: 0.5 }}>
-          {state.books.map((b, idx) => (
-            <Chip
-              key={b.ownerId}
-              label={b.ownerName}
-              size="small"
-              color={idx === bookIndex ? 'secondary' : 'default'}
-              variant={idx === bookIndex ? 'filled' : 'outlined'}
-              onClick={isHost ? () => handleSelectBook(idx) : undefined}
-              sx={{ fontWeight: 700, cursor: isHost ? 'pointer' : 'default' }}
-            />
-          ))}
-        </Stack>
-      </Box>
-
-      <Stack spacing={2}>
-        {visibleSteps.map((step, idx) => (
-          <AlbumStepCard
-            key={`${currentBook.ownerId}-step-${idx}`}
-            step={step}
-            isInitial={idx === 0}
+        <AutoStoriesRoundedIcon color="secondary" fontSize="small" />
+        {state.books.map((b, idx) => (
+          <Chip
+            key={b.ownerId}
+            ref={idx === bookIndex ? keepInView : undefined}
+            label={
+              idx === bookIndex
+                ? t('guessart.albumOf', {
+                    name: b.ownerName,
+                    defaultValue: `Album von ${b.ownerName}`,
+                  })
+                : b.ownerName
+            }
+            size="small"
+            color={idx === bookIndex ? 'secondary' : 'default'}
+            variant={idx === bookIndex ? 'filled' : 'outlined'}
+            onClick={isHost ? () => handleSelectBook(idx) : undefined}
+            sx={{ fontWeight: 700, flexShrink: 0, cursor: isHost ? 'pointer' : 'default' }}
           />
         ))}
       </Stack>
 
-      {/* Auto-scroll anchor right before navigation controls */}
-      <div ref={bottomAnchorRef} style={{ height: 1 }} />
+      <Box
+        ref={scrollContainerRef}
+        data-testid="album-scroll"
+        sx={{
+          flexGrow: 1,
+          minHeight: 0,
+          overflowY: 'auto',
+          WebkitOverflowScrolling: 'touch',
+          scrollBehavior: 'smooth',
+          px: { xs: 0.5, sm: 2.5 },
+          pb: 1,
+        }}
+      >
+        <Stack spacing={{ xs: 1, sm: 2 }}>
+          {visibleSteps.map((step, idx) => (
+            <AlbumStepCard
+              key={`${currentBook.ownerId}-step-${idx}`}
+              step={step}
+              isInitial={idx === 0}
+            />
+          ))}
+        </Stack>
+
+        {/* Auto-scroll anchor below the newest step */}
+        <div ref={bottomAnchorRef} style={{ height: 1 }} />
+      </Box>
 
       <AlbumRevealControls
         isHost={isHost}

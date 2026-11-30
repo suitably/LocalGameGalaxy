@@ -70,14 +70,15 @@ export const GarticPhoneGame: React.FC<GarticPhoneGameProps> = ({
         minHeight: 0,
       }}
     >
-      <GarticStatusChips
-        playerName={myPlayer?.name || myPlayerName}
-        phase={gameState.phase}
-        roundIndex={gameState.roundIndex}
-        totalRounds={gameState.totalRounds}
-        revealBookIndex={gameState.currentRevealBookIndex}
-        totalBooks={gameState.books.length}
-      />
+      {/* The album show names its album itself; the screen belongs to the album (#880). */}
+      {playing && (
+        <GarticStatusChips
+          playerName={myPlayer?.name || myPlayerName}
+          phase={gameState.phase}
+          roundIndex={gameState.roundIndex}
+          totalRounds={gameState.totalRounds}
+        />
+      )}
 
       {/* Main Game Screen */}
       <Box

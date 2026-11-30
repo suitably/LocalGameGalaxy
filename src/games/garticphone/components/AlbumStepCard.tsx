@@ -1,10 +1,13 @@
 import React from 'react';
-import { Avatar, Box, Card, CardContent, Paper, Typography } from '@mui/material';
+import { Avatar, Box, Card, Paper, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { ExcalidrawViewer } from '../../../modules/drawing';
 import type { GarticGameState } from '../types';
 
 type AlbumStep = GarticGameState['books'][number]['steps'][number];
+
+/** As tall as the phone allows while the caption below still fits next to the controls. */
+const DRAWING_HEIGHT = 'clamp(240px, 52dvh, 480px)';
 
 interface AlbumStepCardProps {
   step: AlbumStep;
@@ -19,9 +22,10 @@ export const AlbumStepCard: React.FC<AlbumStepCardProps> = ({ step, isInitial })
       variant="outlined"
       sx={{ borderRadius: 3, borderColor: isInitial ? 'primary.main' : 'divider' }}
     >
-      <CardContent sx={{ p: 2 }}>
-        <Box display="flex" alignItems="center" gap={1} mb={1.5}>
-          <Avatar sx={{ width: 28, height: 28, fontSize: '0.85rem', bgcolor: 'primary.main' }}>
+      {/* Tight on phones so text and drawing get the screen (#880). */}
+      <Box sx={{ p: { xs: 1, sm: 2 } }}>
+        <Box display="flex" alignItems="center" gap={1} mb={{ xs: 0.75, sm: 1.5 }}>
+          <Avatar sx={{ width: 24, height: 24, fontSize: '0.8rem', bgcolor: 'primary.main' }}>
             {step.authorName.charAt(0).toUpperCase()}
           </Avatar>
           <Typography variant="subtitle2" fontWeight={800}>
@@ -39,7 +43,11 @@ export const AlbumStepCard: React.FC<AlbumStepCardProps> = ({ step, isInitial })
         {step.type === 'prompt' ? (
           <Paper
             variant="outlined"
-            sx={{ p: 2, bgcolor: isInitial ? 'action.selected' : 'action.hover', borderRadius: 2 }}
+            sx={{
+              p: { xs: 1.25, sm: 2 },
+              bgcolor: isInitial ? 'action.selected' : 'action.hover',
+              borderRadius: 2,
+            }}
           >
             <Typography
               variant="body1"
@@ -59,10 +67,10 @@ export const AlbumStepCard: React.FC<AlbumStepCardProps> = ({ step, isInitial })
               bgcolor: 'background.paper',
             }}
           >
-            <ExcalidrawViewer data={step.content} animate={false} height={320} />
+            <ExcalidrawViewer data={step.content} animate={false} height={DRAWING_HEIGHT} />
           </Box>
         )}
-      </CardContent>
+      </Box>
     </Card>
   );
 };
