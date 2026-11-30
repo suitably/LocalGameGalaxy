@@ -11,6 +11,8 @@ import { useQueue } from '../hooks/useQueue';
 import { usePlaybackReporting, IDLE_PLAYBACK_STATE } from '../hooks/usePlaybackReporting';
 import { useHostPlaybackCommands } from '../hooks/useHostPlaybackCommands';
 import { createMiniPlayerNextHandler } from '../hooks/miniPlayerNext';
+import { createMiniPlayerToggleHandler } from '../hooks/miniPlayerToggle';
+import { useMelodiqBackgroundPlayer } from '../hooks/useMelodiqBackgroundPlayer';
 import { canSendRemoteCommand } from '../logic/remoteCommands';
 import { useClientEngine } from '../phoneClientContext';
 import { useTranslation } from 'react-i18next';
@@ -117,7 +119,6 @@ export const PlaybackManager = forwardRef<PlaybackManagerHandle, PlaybackManager
       },
     }));
 
-    // Handle MiniPlayer Next Logic
     const handleMiniPlayerNext = createMiniPlayerNextHandler({
       sessionRef,
       queue,
@@ -153,6 +154,23 @@ export const PlaybackManager = forwardRef<PlaybackManagerHandle, PlaybackManager
     const queuedSong = (isClient ? nowPlaying : null) ?? queue[0]?.song ?? null;
     const miniPlayerSong =
       selectedSong || remoteSong || (isInRestoredMode ? restoredSong : queuedSong);
+
+    const handleToggle = createMiniPlayerToggleHandler({
+      sessionRef,
+      selectedSong,
+      remoteSong,
+      isTVConnected,
+      isPlaying: actualIsPlaying,
+      clientTogglePlay,
+      onResumeRestored: isInRestoredMode ? () => handleResume(false) : undefined,
+      sendRemoteCommand,
+      setPlaybackState,
+      onRestoreSession,
+      onNext: handleMiniPlayerNext,
+    });
+    // Host only: shown in the header while Melodiq plays behind another page (#890)
+    const hostSong = isClient ? null : selectedSong || remoteSong;
+    useMelodiqBackgroundPlayer(hostSong, actualIsPlaying, handleToggle, handleMiniPlayerNext);
 
     return (
       <>
@@ -196,28 +214,7 @@ export const PlaybackManager = forwardRef<PlaybackManagerHandle, PlaybackManager
             song={miniPlayerSong}
             isPlaying={actualIsPlaying}
             progress={isInRestoredMode ? 0 : playbackState.progress}
-            onTogglePlay={() => {
-              if (isInRestoredMode) {
-                handleResume(false);
-              } else if (clientTogglePlay) {
-                clientTogglePlay();
-              } else if (selectedSong) {
-                sessionRef.current?.togglePlay();
-                if (!actualIsPlaying && !isTVConnected) {
-                  onRestoreSession();
-                }
-              } else if (remoteSong && isTVConnected) {
-                setPlaybackState((prev) => ({ ...prev, isPlaying: !prev.isPlaying }));
-                if (actualIsPlaying) {
-                  sendRemoteCommand('PAUSE', {});
-                } else {
-                  sendRemoteCommand('RESUME', {});
-                }
-              } else {
-                // No song selected, try to play from queue
-                handleMiniPlayerNext();
-              }
-            }}
+            onTogglePlay={handleToggle}
             onNext={handleMiniPlayerNext}
             onMaximize={() => {
               if (selectedSong) {

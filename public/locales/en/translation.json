@@ -1886,6 +1886,10 @@
     "noPlayersYet": "No players added yet.",
     "addPlayer": "Add"
   },
+  "background_player": {
+    "button": "Now playing: {{title}}",
+    "open": "Open {{name}}"
+  },
   "common": {
     "add": "Add",
     "retry": "Retry",

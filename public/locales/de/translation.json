@@ -1886,6 +1886,10 @@
     "noPlayersYet": "Noch keine Spieler hinzugefügt.",
     "addPlayer": "Hinzufügen"
   },
+  "background_player": {
+    "button": "Läuft gerade: {{title}}",
+    "open": "{{name}} öffnen"
+  },
   "common": {
     "add": "Hinzufügen",
     "retry": "Erneut versuchen",

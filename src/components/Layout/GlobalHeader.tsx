@@ -22,6 +22,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { gameRegistry } from '../../lib/gameRegistry';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
 import { HeaderOverflowMenu } from './HeaderOverflowMenu';
+import { BackgroundPlayerButton } from './BackgroundPlayerButton';
 import { useHomeNavigation } from './useHomeNavigation';
 import { PWAInstallDialog } from '../pwa/PWAInstallDialog';
 import { hasGitHubPAT } from '../../lib/github';
@@ -126,6 +127,9 @@ export const GlobalHeader: React.FC = () => {
               </IconButton>
             </Tooltip>
           )}
+
+          {/* A kept-alive game that plays behind this page (#890) */}
+          <BackgroundPlayerButton iconSize={isSmallScreen ? 'small' : 'medium'} />
 
           {/* One settings gear: game sheet on games with settings, app settings elsewhere; hidden on /settings */}
           {!isSettingsPage && (

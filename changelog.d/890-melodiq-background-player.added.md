@@ -1,0 +1,1 @@
+- **Melodiq: controls while you are elsewhere in the app** (#890): while a song plays and the host is on the hub, in the settings or in another game, the header shows a now-playing button. It opens the song title with play/pause, next and a button that brings you back to Melodiq.
