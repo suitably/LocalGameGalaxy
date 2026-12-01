@@ -32,6 +32,15 @@ const table = (over: Partial<CaboState>): CaboState => ({
 });
 
 describe('Cabo', () => {
+  it("lays every seat's four cards in one row so a phone shows the whole table (#800)", () => {
+    const seats = cabo.view(table({}), 0).seats;
+    expect(seats.map((seat) => [seat.slots?.length, seat.slotColumns])).toEqual([
+      [4, 4],
+      [4, 4],
+      [4, 4],
+    ]);
+  });
+
   it('values: red king 0, black king 13, joker 0', () => {
     expect(['HA', 'S10', 'DJ', 'CQ', 'HK', 'SK', 'X2'].map(cardValue)).toEqual([
       1, 10, 11, 12, 0, 13, 0,
