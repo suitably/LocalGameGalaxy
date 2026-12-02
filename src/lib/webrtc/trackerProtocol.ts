@@ -6,7 +6,7 @@ import type SimplePeer from 'simple-peer';
  */
 
 /** A decoded message on the tracker or data channel. Known fields are typed; the rest is app payload. */
-export interface TrackerWireMessage {
+export interface WireMessage {
   type?: string;
   partyId?: string;
   connectionId?: string;
@@ -17,7 +17,7 @@ export interface TrackerWireMessage {
   [key: string]: unknown;
 }
 
-const isWireMessage = (value: unknown): value is TrackerWireMessage =>
+const isWireMessage = (value: unknown): value is WireMessage =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** 20-byte BitTorrent info hash derived from the party id (repeats the UTF-8 bytes). */
@@ -50,9 +50,9 @@ export function generatePeerId(): string {
 export function decodeNdjsonChunk(
   data: Uint8Array | string,
   onInvalidLine?: (line: string, error: unknown) => void,
-): TrackerWireMessage[] {
+): WireMessage[] {
   const text = typeof data === 'string' ? data : new TextDecoder().decode(data);
-  const messages: TrackerWireMessage[] = [];
+  const messages: WireMessage[] = [];
   for (const line of text.split('\n')) {
     if (!line.trim()) continue;
     try {

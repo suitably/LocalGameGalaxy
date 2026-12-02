@@ -9,8 +9,8 @@ generated:
   at: 2026-09-27T10:00:00Z
   by: previous-agent
 verified:
-  at: 2026-11-14
-  method: '2026-10-18 audit: paths, links and identifiers resolved against code, content spot-checked; §6 checked against src/lib/webrtc/iceServers.ts on 2026-10-21; §3–§4 checked against useWebRTCClient.ts and a multi-browser run on 2026-11-06; §3–§5 and the built-in tracker checked against code and a host + 3 phones run on 2026-11-14'
+  at: 2026-12-02
+  method: '2026-12-02: file layout, message types and symbol names re-read after the typing refactor (#849); 2026-10-18 audit: paths, links and identifiers resolved against code, content spot-checked; §6 checked against src/lib/webrtc/iceServers.ts on 2026-10-21; §3–§4 checked against useWebRTCClient.ts and a multi-browser run on 2026-11-06; §3–§5 and the built-in tracker checked against code and a host + 3 phones run on 2026-11-14'
 ---
 
 # WebRTC Signaling & Connection Architecture
@@ -45,6 +45,12 @@ Both the **Host** and **Phone Clients** announce themselves to the WebSocket tra
 
 - Messages on the tracker and data channels are newline-delimited JSON. `decodeNdjsonChunk(data)` decodes one received chunk: blank lines and non-object values are skipped, malformed lines are reported but do not abort the rest of the chunk. Partial lines are **not** buffered across chunks.
 - `filterTrackerUrls(urls, { isSecure, hostname })`: on https pages `ws:` is upgraded to `wss:`; local trackers (`localhost`, `127.0.0.1`, port `8000`) are only used when the page itself runs on localhost; duplicates are removed. Host and client both call `filterTrackerUrlsForPage()`.
+
+### Message types and code layout
+
+Both sides decode with `decodeNdjsonChunk` into `WireMessage` (`trackerProtocol.ts`: known fields typed, the rest is app payload) and send with `encodeLine` (`logic/wireMessages.ts`). The protocol messages are typed there: `HostHelloMessage`, `ClientProbeMessage`, `IdentifyMessage`, `WrappedSignal`; ping/pong are in `heartbeat.ts`. Pure decisions live in `src/lib/webrtc/logic/` (leaf files, tested): `messageRouting.ts` (`classifyHostDataMessage`, `classifyClientMessage`, `startsNewConnection`, `isForwardableSignal`, `trackerPeerKey`), `hostHeartbeat.ts` (`HostHeartbeat`: last-seen, RTT, ping timer of the host), `peerIdentity.ts` (`applyPeerIdentity`: identity and replacing a reconnected device's old peer).
+
+Host: `WebRTCHostManager.ts` (peer bookkeeping, data peers, broadcast), `hostTrackerChannel.ts` (`attachTrackerChannel`: one tracker channel), `hostManagerTypes.ts` (`RemotePeerBase`, callbacks, `HostMessageListener`). Application messages reach listeners as `WireMessage`; `sendToPeer` / `broadcast` take `unknown` (serialized with `JSON.stringify`). `useWebRTCClient<TMessage>` forwards the same messages typed as the caller's `TMessage` (the one unchecked cast, at `onAppMessage`: the wire carries any JSON object). Tracker and peer objects are typed in `src/types/bittorrent-tracker.d.ts` (`TrackerPeer`) and `src/types/simple-peer.d.ts`.
 
 ---
 
@@ -84,7 +90,7 @@ WebRTC negotiation utilizes two distinct connection types:
 
 ## 3. WebRTC Client Lifecycle (`useWebRTCClient.ts`)
 
-The phone client manages its connection via the `useWebRTCClient` React hook:
+The phone client manages its connection via the `useWebRTCClient` React hook. The hook owns the state and refs; the work per tracker peer sits in `clientDiscovery.ts` (`probeTrackerPeer`: `client_probe`, wait for `host_hello`) and `clientCandidatePeer.ts` (`startCandidatePeer`: one candidate data peer with its signalling, heartbeat, timeout and close handling), `useRetryOnResume.ts` handles the foreground retry:
 
 - **State Gating**: A connection attempt is triggered automatically on mount if `autoConnect` is enabled, or manually via `reconnect()`.
 - **Media Acquisition**: The hook requests microphone permissions via `getMediaStream()` option and binds the returned `MediaStream` to the WebRTC connection before initiating negotiation.
@@ -100,7 +106,7 @@ The phone client manages its connection via the `useWebRTCClient` React hook:
 
 Local WebRTC connections can drop due to phone sleep states, network switches, or temporary physical interference. The following retry mechanics are implemented:
 
-- **Signaling Timeout**: If a connection attempt takes longer than `CONNECTION_TIMEOUT_MS` (10 seconds; ICE over mobile data or a TURN relay takes several seconds), the candidate peer is automatically destroyed, triggering `processNextPendingPeer` to try another tracker peer.
+- **Signaling Timeout**: If a connection attempt takes longer than `CONNECTION_TIMEOUT_MS` (`clientCandidatePeer.ts`, 10 seconds; ICE over mobile data or a TURN relay takes several seconds), the candidate peer is automatically destroyed, triggering `processNextPendingPeer` to try another tracker peer.
 - **Auto-Reconnect**: On connection loss, if `autoConnect` is active, the client schedules a new `connect()` after 1.5 seconds. Only the `close` handler resets state and reconnects; simple-peer emits `close` right after `error`, and the `error` handler only keeps the message for the status line (before, an `error` such as an ICE failure reset the state first, so `close` skipped the reconnect).
 - **Back in the foreground / back online**: on `visibilitychange` (visible) and `online`, a phone that is not connected starts a fresh search at once, unless one started less than 5 s ago. Timers are paused in the background and dead tracker sockets retry only after a long backoff.
 - **Heartbeat**: the host pings every connected phone every `PING_INTERVAL_MS` (5 s) and the phone answers with `pong`; both sides check every second. A peer silent for `PEER_TIMEOUT_MS` (15 s) is dropped by the host (`removePeer`), and a phone that gets no ping for that long destroys its peer and takes the auto-reconnect path, so a closed tab leaves the roster within about 16 s. Timing and message types: `src/lib/webrtc/heartbeat.ts`; ping/pong never reach game message handlers.
@@ -139,7 +145,7 @@ The server reports the path in `GET /api/info` (`signaling`). `detectHelperSigna
 
 ## 6. ICE / STUN Servers
 
-All four peer constructions (tracker client and data peer in `WebRTCHostManager.ts` and `useWebRTCClient.ts`) take `iceServers: getIceServers()` from `src/lib/webrtc/iceServers.ts`.
+All four peer constructions (tracker client and data peer in `WebRTCHostManager.ts`, tracker client in `useWebRTCClient.ts`, data peer in `clientCandidatePeer.ts`) take `iceServers: getIceServers()` from `src/lib/webrtc/iceServers.ts`.
 
 - **Per device, not per party.** STUN only tells a device its own public address; host and phones may use different servers. Only the tracker (§5) has to be shared.
 - **Built-in list** (`DEFAULT_STUN_SERVERS`): `stun:stun.cloudflare.com:3478` and `stun:global.stun.twilio.com:3478` enabled, `stun:stun.l.google.com:19302` listed but **disabled by default**.

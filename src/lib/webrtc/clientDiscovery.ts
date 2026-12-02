@@ -1,0 +1,60 @@
+import { createLogger } from '../logger';
+import { decodeNdjsonChunk } from './trackerProtocol';
+import { isHostHelloFor } from './logic/messageRouting';
+import { clientProbe, encodeLine, type ClientIdentity } from './logic/wireMessages';
+import type { TrackerPeer } from './trackerTypes';
+
+const log = createLogger('WebRTCClient');
+
+/**
+ * Probes a swarm member found by the tracker (`client_probe`) and listens for its `host_hello`.
+ * `onHostFound` runs for every `host_hello` of `partyId`; the caller decides whether to start
+ * a connection (it may already have one).
+ */
+export function probeTrackerPeer(
+  trackerPeer: TrackerPeer,
+  trackerPeerId: string,
+  options: {
+    partyId: string | null;
+    getIdentity: () => ClientIdentity | undefined;
+    onHostFound: () => void;
+  },
+): void {
+  log.debug('Tracker discovered peer, sending client probe...', trackerPeerId);
+
+  const sendProbe = () => {
+    if (trackerPeer.connected) {
+      try {
+        trackerPeer.send(encodeLine(clientProbe(options.partyId, options.getIdentity())));
+      } catch (e) {
+        console.error('[WebRTCClient] Failed to send client probe:', e);
+      }
+    }
+  };
+
+  if (trackerPeer.connected) {
+    sendProbe();
+  } else {
+    trackerPeer.once('connect', sendProbe);
+  }
+
+  const onTrackerDiscoveryData = (data: Uint8Array | string) => {
+    try {
+      for (const message of decodeNdjsonChunk(data)) {
+        try {
+          // If peer identifies as Host with matching partyId
+          if (isHostHelloFor(message, options.partyId)) options.onHostFound();
+        } catch {
+          // Malformed message in the discovery stream; ignore it and keep listening
+        }
+      }
+    } catch {
+      // Discovery data is best-effort; a bad chunk must not break the listener
+    }
+  };
+
+  trackerPeer.on('data', onTrackerDiscoveryData);
+  trackerPeer.once('close', () => {
+    trackerPeer.off('data', onTrackerDiscoveryData);
+  });
+}

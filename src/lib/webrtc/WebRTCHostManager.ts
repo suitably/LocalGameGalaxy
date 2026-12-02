@@ -1,5 +1,6 @@
 import SimplePeer from 'simple-peer';
 import Client from 'bittorrent-tracker';
+import { attachTrackerChannel } from './hostTrackerChannel';
 import { createLogger } from '../logger';
 import { getIceServers } from './iceServers';
 import {
@@ -7,66 +8,31 @@ import {
   filterTrackerUrlsForPage,
   generatePeerId as createPeerId,
   stringToInfoHash as partyIdToInfoHash,
+  type WireMessage,
 } from './trackerProtocol';
-import { findStalePeersByDevice, type PeerIdentity } from './peerRegistry';
+import type { PeerIdentity } from './peerRegistry';
+import { applyPeerIdentity } from './logic/peerIdentity';
+import { HostHeartbeat } from './logic/hostHeartbeat';
 import {
-  HEARTBEAT_CHECK_MS,
-  isHeartbeatMessage,
-  isPeerStale,
-  isPingDue,
-  pingMessage,
-  smoothRtt,
-} from './heartbeat';
+  classifyHostDataMessage,
+  isForwardableSignal,
+  startsNewConnection,
+} from './logic/messageRouting';
+import { encodeLine, wrapSignal, type WrappedSignal } from './logic/wireMessages';
+import type { TrackerPeer } from './trackerTypes';
+import type {
+  HostMessageListener,
+  RemotePeerBase,
+  WebRTCHostManagerCallbacks,
+} from './hostManagerTypes';
 
 const log = createLogger('WebRTCHostManager');
 
-/**
- * Base type for a remote peer entry stored in the peers Map.
- * Subclasses extend this to add domain-specific state (e.g., audio processing nodes).
- */
-export type RemotePeerBase = {
-  /** The SimplePeer WebRTC connection instance for this peer. */
-  peer: SimplePeer.Instance;
-  /** Unique host-assigned UUID for this peer session. */
-  peerId: string;
-  /** The connection ID assigned by the Phone during its signaling offer. Used to match tracker signals. */
-  connectionId?: string;
-  /** Display name sent by the phone during the `identify` handshake. */
-  name: string;
-  /** Hue value (0-360) for avatar color, sent during handshake. */
-  hue?: number;
-  /** Persistent device ID sent by the phone for reconnection handling. */
-  deviceId?: string;
-};
-
-/** Callback hooks for peer lifecycle events. Use these to update React state from outside the manager. */
-export interface WebRTCHostManagerCallbacks<T extends RemotePeerBase> {
-  onPeerConnected?: (
-    peerId: string,
-    name: string,
-    hue?: number,
-    connectionId?: string,
-    deviceId?: string,
-  ) => void;
-  onPeerDisconnected?: (peerId: string) => void;
-  onPeerUpdated?: (
-    peerId: string,
-    name: string,
-    hue?: number,
-    connectionId?: string,
-    deviceId?: string,
-  ) => void;
-  onMessage?: (peerId: string, data: any) => void;
-  onStream?: (peerId: string, stream: MediaStream) => void;
-  createRemotePeer?: (
-    peerId: string,
-    connectionId: string,
-    name: string,
-    peer: SimplePeer.Instance,
-  ) => T;
-  onPeerCreated?: (peerId: string, peer: T) => void;
-  onPeerRemoved?: (peerId: string, peer: T) => void;
-}
+export type {
+  HostMessageListener,
+  RemotePeerBase,
+  WebRTCHostManagerCallbacks,
+} from './hostManagerTypes';
 
 /**
  * `WebRTCHostManager` — BitTorrent Tracker-Based WebRTC Connection Manager
@@ -124,16 +90,15 @@ export interface WebRTCHostManagerCallbacks<T extends RemotePeerBase> {
  */
 export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
   protected peers: Map<string, T> = new Map();
-  /** When each peer was last heard from (any data, pongs included); drives the heartbeat. */
-  private lastSeenAt = new Map<string, number>();
-  /** Smoothed round trip per peer from the heartbeat pongs (`smoothRtt`). */
-  private rttMs = new Map<string, number>();
-  private lastPingAt: number | null = null;
-  private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
+  /** Pings, last-seen times and round trips of the phones (see `HostHeartbeat`). */
+  private heartbeat = new HostHeartbeat({
+    peerIds: () => [...this.peers.keys()],
+    dropPeer: (peerId) => this.removePeer(peerId),
+    broadcastPing: (ping) => this.broadcast(ping),
+  });
 
   // Dynamic callback for session
-  public onMessage?: (peerId: string, data: any) => void;
-  private pendingTrackerPeers: Set<string> = new Set();
+  public onMessage?: HostMessageListener;
 
   private trackerClient: Client | null = null;
   protected partyId: string;
@@ -141,7 +106,7 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
 
   // Callbacks
   protected callbacks?: WebRTCHostManagerCallbacks<T>;
-  protected messageListeners: Set<(peerId: string, data: any) => void> = new Set();
+  protected messageListeners: Set<HostMessageListener> = new Set();
 
   constructor(partyId: string, trackerUrls: string[], callbacks?: WebRTCHostManagerCallbacks<T>) {
     this.partyId = partyId;
@@ -149,7 +114,7 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
     this.callbacks = callbacks;
   }
 
-  on(event: 'message', listener: (peerId: string, data: any) => void): () => void {
+  on(event: 'message', listener: HostMessageListener): () => void {
     if (event === 'message') {
       this.messageListeners.add(listener);
     }
@@ -158,7 +123,7 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
     };
   }
 
-  off(event: 'message', listener: (peerId: string, data: any) => void): void {
+  off(event: 'message', listener: HostMessageListener): void {
     if (event === 'message') {
       this.messageListeners.delete(listener);
     }
@@ -188,134 +153,68 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
       rtcConfig: {
         iceServers: getIceServers(),
       },
-    } as any);
+    });
 
-    this.trackerClient.on('peer', (peer: any) => {
+    this.trackerClient.on('peer', (peer) => {
       this.handleTrackerPeer(peer);
     });
 
-    this.trackerClient.on('warning', (err: Error) => {
+    this.trackerClient.on('warning', (err) => {
       log.debug('Tracker warning:', err);
     });
 
-    this.trackerClient.on('error', (err: Error) => {
+    this.trackerClient.on('error', (err) => {
       console.error('[WebRTCHostManager] Tracker error:', err);
     });
 
     this.trackerClient.start();
   }
 
-  private handleTrackerPeer(trackerPeer: any): void {
-    const trackerPeerId =
-      trackerPeer.id || trackerPeer._id || trackerPeer.channelName || Math.random().toString(36);
-    log.debug('Tracker peer found. Sending host_hello...', trackerPeerId);
-
-    const sendHostHello = () => {
-      if (trackerPeer.connected) {
-        try {
-          trackerPeer.send(JSON.stringify({ type: 'host_hello', partyId: this.partyId }) + '\n');
-        } catch (e) {
-          console.error('[WebRTCHostManager] Failed to send host_hello:', e);
-        }
-      }
-    };
-
-    if (trackerPeer.connected) {
-      sendHostHello();
-    } else {
-      trackerPeer.once('connect', sendHostHello);
-    }
-
-    const onData = (data: Uint8Array | string) => {
-      try {
-        const messages = decodeNdjsonChunk(data, (line, e) =>
-          console.error('[WebRTCHostManager] Failed to parse individual signal chunk:', line, e),
-        );
-        for (const message of messages) {
-          try {
-            const parsedData = message;
-
-            if (parsedData.type === 'client_probe') {
-              sendHostHello();
-              continue;
-            }
-
-            if (parsedData.type === 'identify' && parsedData.connectionId) {
-              const remotePeer = Array.from(this.peers.values()).find(
-                (p) =>
-                  (trackerPeer as any)._audioPeerInstance === p.peer &&
-                  (trackerPeer as any)._currentConnectionId === parsedData.connectionId,
-              );
-              if (remotePeer) {
-                this.applyIdentity(remotePeer, parsedData, 'tracker');
-              } else {
-                console.warn(
-                  '[WebRTCHostManager] Received identity for unknown or mismatched peer:',
-                  parsedData.connectionId,
-                );
-              }
-              continue;
-            }
-
-            // Give subclasses a chance to process tracker messages
-            if (this.handleCustomTrackerMessage(parsedData, trackerPeer)) {
-              continue; // handled; later messages of the same chunk still count
-            }
-
-            if (parsedData.connectionId && parsedData.signal) {
-              this.handleWrappedSignal(trackerPeer, parsedData);
-            }
-          } catch (e) {
-            console.error('[WebRTCHostManager] Failed to handle signal message:', message, e);
-          }
-        }
-      } catch (e) {
-        console.error('[WebRTCHostManager] Failed to process received data:', e);
-      }
-    };
-    trackerPeer.on('data', onData);
-
-    trackerPeer.on('close', () => {
-      const audioPeer = (trackerPeer as any)._audioPeerInstance;
-      if (audioPeer && !audioPeer.connected && !audioPeer.destroyed) {
-        audioPeer.destroy();
-        delete (trackerPeer as any)._audioPeerInstance;
-      }
-      this.pendingTrackerPeers.delete(trackerPeerId);
-      delete (trackerPeer as any)._currentConnectionId;
-      trackerPeer.off('data', onData);
+  private handleTrackerPeer(trackerPeer: TrackerPeer): void {
+    attachTrackerChannel(trackerPeer, {
+      partyId: this.partyId,
+      handleCustomMessage: (message, peer) => this.handleCustomTrackerMessage(message, peer),
+      onIdentify: (peer, message) => this.applyTrackerIdentity(peer, message),
+      onSignal: (peer, wrapped) => this.handleWrappedSignal(peer, wrapped),
     });
   }
 
+  /** Applies a tracker-channel `identify` to the data peer negotiated over that channel. */
+  private applyTrackerIdentity(trackerPeer: TrackerPeer, message: WireMessage): void {
+    const remotePeer = Array.from(this.peers.values()).find(
+      (p) =>
+        trackerPeer._audioPeerInstance === p.peer &&
+        trackerPeer._currentConnectionId === message.connectionId,
+    );
+    if (remotePeer) {
+      this.applyIdentity(remotePeer, message, 'tracker');
+    } else {
+      console.warn(
+        '[WebRTCHostManager] Received identity for unknown or mismatched peer:',
+        message.connectionId,
+      );
+    }
+  }
+
   // Override to handle custom messages from tracker before they drop
-  protected handleCustomTrackerMessage(_parsedData: any, _trackerPeer: any): boolean {
+  protected handleCustomTrackerMessage(_message: WireMessage, _trackerPeer: TrackerPeer): boolean {
     return false;
   }
 
-  private handleWrappedSignal(trackerPeer: any, wrappedData: any) {
-    const { connectionId, signal } = wrappedData;
-    const currentConnectionId = (trackerPeer as any)._currentConnectionId;
-
-    if (signal.type === 'offer' && connectionId !== currentConnectionId) {
+  private handleWrappedSignal(trackerPeer: TrackerPeer, { connectionId, signal }: WrappedSignal) {
+    if (startsNewConnection(signal, connectionId, trackerPeer._currentConnectionId)) {
       log.debug('New connection attempt detected:', connectionId);
 
-      const existingPeer = (trackerPeer as any)._audioPeerInstance;
-      if (existingPeer) {
-        existingPeer.destroy();
-        delete (trackerPeer as any)._audioPeerInstance;
-      }
+      trackerPeer._audioPeerInstance?.destroy();
+      delete trackerPeer._audioPeerInstance;
 
-      (trackerPeer as any)._currentConnectionId = connectionId;
+      trackerPeer._currentConnectionId = connectionId;
       this.initDataPeer(trackerPeer, connectionId);
     }
 
-    const dataPeer = (trackerPeer as any)._audioPeerInstance;
-    if (
-      dataPeer &&
-      !dataPeer.destroyed &&
-      (trackerPeer as any)._currentConnectionId === connectionId
-    ) {
-      if (signal.type === 'answer') {
+    const dataPeer = trackerPeer._audioPeerInstance;
+    if (dataPeer && !dataPeer.destroyed && trackerPeer._currentConnectionId === connectionId) {
+      if (!isForwardableSignal(signal)) {
         return;
       }
 
@@ -327,7 +226,7 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
     }
   }
 
-  private initDataPeer(trackerPeer: any, connectionId: string) {
+  private initDataPeer(trackerPeer: TrackerPeer, connectionId: string) {
     log.debug('Initializing Data Peer for:', connectionId);
     const peerId = this.generatePeerId();
 
@@ -339,7 +238,7 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
       },
     });
 
-    (trackerPeer as any)._audioPeerInstance = dataPeer;
+    trackerPeer._audioPeerInstance = dataPeer;
 
     const name = `Phone ${this.peers.size + 1}`;
     let remotePeer: T;
@@ -355,15 +254,13 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
     }
 
     this.peers.set(peerId, remotePeer);
-    this.lastSeenAt.set(peerId, Date.now());
-    this.startHeartbeat();
+    this.heartbeat.track(peerId);
     this.callbacks?.onPeerCreated?.(peerId, remotePeer);
 
-    dataPeer.on('signal', (data: any) => {
+    dataPeer.on('signal', (data) => {
       if (trackerPeer.connected) {
         try {
-          const payload = { connectionId, signal: data };
-          trackerPeer.send(JSON.stringify(payload) + '\n');
+          trackerPeer.send(encodeLine(wrapSignal(connectionId, data)));
         } catch {
           // Tracker channel closed between the connected check and send; signal is dropped
         }
@@ -382,27 +279,29 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
       );
     });
 
-    dataPeer.on('data', (data: Uint8Array | string) => {
+    dataPeer.on('data', (data) => {
       try {
         for (const message of decodeNdjsonChunk(data)) {
-          const msg = message;
-          this.lastSeenAt.set(peerId, Date.now());
+          this.heartbeat.heardFrom(peerId);
 
-          if (isHeartbeatMessage(msg)) {
-            if (msg.type === 'pong') {
-              const rtt = smoothRtt(this.rttMs.get(peerId) ?? null, Date.now() - msg.t);
-              if (rtt !== null) this.rttMs.set(peerId, rtt);
-            }
-            continue; // games never see ping/pong
-          } else if (msg.type === 'identify') {
-            this.applyIdentity(remotePeer, msg, 'WebRTC');
-          } else {
-            // Pass to subclass handles or generic listeners
-            if (!this.handleCustomWebRTCMessage(msg, remotePeer)) {
-              this.callbacks?.onMessage?.(peerId, msg);
-              this.messageListeners.forEach((listener) => listener(peerId, msg));
-              this.onMessage?.(peerId, msg); // New dynamic callback
-            }
+          const routed = classifyHostDataMessage(message);
+          switch (routed.kind) {
+            case 'pong':
+              this.heartbeat.recordPong(peerId, routed.t);
+              break; // games never see ping/pong
+            case 'ping':
+              break;
+            case 'identify':
+              this.applyIdentity(remotePeer, routed.msg, 'WebRTC');
+              break;
+            case 'app':
+              // Pass to subclass handles or generic listeners
+              if (!this.handleCustomWebRTCMessage(routed.msg, remotePeer)) {
+                this.callbacks?.onMessage?.(peerId, routed.msg);
+                this.messageListeners.forEach((listener) => listener(peerId, routed.msg));
+                this.onMessage?.(peerId, routed.msg); // New dynamic callback
+              }
+              break;
           }
         }
       } catch {
@@ -410,36 +309,36 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
       }
     });
 
-    dataPeer.on('track', (track: MediaStreamTrack, stream: MediaStream) => {
+    dataPeer.on('track', (track, stream) => {
       log.debug('Received track from phone:', track.kind, stream.id, peerId);
     });
 
-    dataPeer.on('stream', (stream: MediaStream) => {
+    dataPeer.on('stream', (stream) => {
       log.debug('Received stream from phone:', peerId);
       this.callbacks?.onStream?.(peerId, stream);
     });
 
+    const forgetDataPeer = () => {
+      this.removePeer(peerId);
+      if (trackerPeer._currentConnectionId === connectionId) {
+        delete trackerPeer._currentConnectionId;
+        delete trackerPeer._audioPeerInstance;
+      }
+    };
+
     dataPeer.on('close', () => {
       log.debug('Data Peer closed:', peerId);
-      this.removePeer(peerId);
-      if ((trackerPeer as any)._currentConnectionId === connectionId) {
-        delete (trackerPeer as any)._currentConnectionId;
-        delete (trackerPeer as any)._audioPeerInstance;
-      }
+      forgetDataPeer();
     });
 
-    dataPeer.on('error', (e: any) => {
+    dataPeer.on('error', (e) => {
       console.error('[WebRTCHostManager] Data Peer error:', peerId, e);
-      this.removePeer(peerId);
-      if ((trackerPeer as any)._currentConnectionId === connectionId) {
-        delete (trackerPeer as any)._currentConnectionId;
-        delete (trackerPeer as any)._audioPeerInstance;
-      }
+      forgetDataPeer();
     });
   }
 
   // Override to handle custom messages via WebRTC
-  protected handleCustomWebRTCMessage(_msg: any, _remotePeer: T): boolean {
+  protected handleCustomWebRTCMessage(_message: WireMessage, _remotePeer: T): boolean {
     return false;
   }
 
@@ -450,39 +349,15 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
     remotePeer.peer.destroy();
     this.callbacks?.onPeerRemoved?.(peerId, remotePeer);
     this.peers.delete(peerId);
-    this.lastSeenAt.delete(peerId);
-    this.rttMs.delete(peerId);
+    this.heartbeat.forget(peerId);
     this.callbacks?.onPeerDisconnected?.(peerId);
   }
 
-  /** Pings every phone each few seconds and drops those silent for too long. */
-  private startHeartbeat(): void {
-    if (this.heartbeatTimer) return;
-    this.heartbeatTimer = setInterval(() => {
-      const now = Date.now();
-      for (const peerId of [...this.peers.keys()]) {
-        if (isPeerStale(this.lastSeenAt.get(peerId) ?? now, now)) this.removePeer(peerId);
-      }
-      if (isPingDue(this.lastPingAt, now)) {
-        this.lastPingAt = now;
-        this.broadcast(pingMessage(now));
-      }
-    }, HEARTBEAT_CHECK_MS);
-  }
-
-  private stopHeartbeat(): void {
-    if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
-    this.heartbeatTimer = null;
-    this.lastPingAt = null;
-  }
-
   stop(): void {
-    this.stopHeartbeat();
-    this.lastSeenAt.clear();
-    this.rttMs.clear();
+    this.heartbeat.stop();
     this.removeAllListeners();
     if (this.trackerClient) {
-      (this.trackerClient as any).stop();
+      this.trackerClient.stop();
       this.trackerClient.destroy();
       this.trackerClient = null;
     }
@@ -495,12 +370,12 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
 
   /** Smoothed round trip to a peer in ms, or null before its first pong. */
   getRttMs(peerId: string): number | null {
-    return this.rttMs.get(peerId) ?? null;
+    return this.heartbeat.getRttMs(peerId);
   }
 
-  sendToPeer(peerId: string, data: any): void {
+  sendToPeer(peerId: string, data: unknown): void {
     const remotePeer = this.peers.get(peerId);
-    if (remotePeer && remotePeer.peer && (remotePeer.peer as any).connected) {
+    if (remotePeer && remotePeer.peer && remotePeer.peer.connected) {
       try {
         remotePeer.peer.send(JSON.stringify(data));
       } catch (e) {
@@ -511,11 +386,11 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
     }
   }
 
-  broadcast(data: any): void {
+  broadcast(data: unknown): void {
     // Serialized once, not per peer: with many phones this runs 20 times a second
     let json: string | null = null;
     this.peers.forEach((p) => {
-      if (p.peer && (p.peer as any).connected) {
+      if (p.peer && p.peer.connected) {
         try {
           json ??= JSON.stringify(data);
           p.peer.send(json);
@@ -526,36 +401,8 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
     });
   }
 
-  /**
-   * Applies an `identify` message (from the tracker or the data channel) to a peer: stores
-   * name/hue/deviceId, replaces earlier peers of the same device and notifies `onPeerUpdated`.
-   */
   private applyIdentity(remotePeer: T, identity: PeerIdentity, source: 'tracker' | 'WebRTC'): void {
-    log.debug(`Received identity (${source}):`, identity.name, identity.hue);
-    remotePeer.name = identity.name || remotePeer.name;
-    remotePeer.hue = identity.hue;
-    remotePeer.deviceId = identity.deviceId;
-
-    for (const stalePeerId of findStalePeersByDevice(
-      this.peers,
-      remotePeer.peerId,
-      identity.deviceId,
-    )) {
-      const stalePeer = this.peers.get(stalePeerId);
-      if (!stalePeer) continue;
-      log.debug(`Replacing stale peer ${stalePeerId} with ${remotePeer.peerId}`);
-      stalePeer.peer.destroy();
-      this.peers.delete(stalePeerId);
-      this.callbacks?.onPeerRemoved?.(stalePeerId, stalePeer);
-    }
-
-    this.callbacks?.onPeerUpdated?.(
-      remotePeer.peerId,
-      remotePeer.name,
-      remotePeer.hue,
-      remotePeer.connectionId,
-      remotePeer.deviceId,
-    );
+    applyPeerIdentity(this.peers, remotePeer, identity, source, this.callbacks);
   }
 
   /** Kept as protected hooks so subclasses can override; defaults live in `trackerProtocol.ts`. */
