@@ -20,7 +20,7 @@ export interface HostHeartbeatHooks {
 /**
  * The host side of the data-channel heartbeat: remembers when each phone was last heard from
  * and its smoothed round trip, pings every `PING_INTERVAL_MS` and drops phones silent for
- * `PEER_TIMEOUT_MS`. The check timer runs while peers exist (`start`) until `stop`.
+ * `PEER_TIMEOUT_MS`. The check timer starts with the first tracked peer and runs until `stop`.
  */
 export class HostHeartbeat {
   private lastSeenAt = new Map<string, number>();

@@ -137,10 +137,14 @@ describe('WebRTCHostManager', () => {
   it('replaces an older peer of the same device', () => {
     const phoneA = connectPhone(openTrackerChannel('tp-a'), 'ca');
     phoneA.receive({ type: 'identify', name: 'Ann', hue: 1, deviceId: 'd1' });
+    phoneA.receive({ type: 'pong', t: Date.now() - 50 });
+    const peerIdA = callbacks.onPeerCreated.mock.calls[0][0] as string;
+    expect(manager.getRttMs(peerIdA)).toBe(50);
     const phoneB = connectPhone(openTrackerChannel('tp-b'), 'cb');
     phoneB.receive({ type: 'identify', name: 'Ann', hue: 1, deviceId: 'd1' });
     expect(phoneA.destroyed).toBe(true);
     expect(callbacks.onPeerRemoved).toHaveBeenCalledTimes(1);
+    expect(manager.getRttMs(peerIdA)).toBeNull();
   });
 
   it('hands application messages to every listener, never ping/pong', () => {

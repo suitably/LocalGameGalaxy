@@ -65,7 +65,9 @@ describe('tracker channel messages', () => {
 describe('classifyHostDataMessage', () => {
   it('splits heartbeat, identify and application messages', () => {
     expect(classifyHostDataMessage({ type: 'pong', t: 5 })).toEqual({ kind: 'pong', t: 5 });
-    expect(classifyHostDataMessage({ type: 'ping', t: 5 })).toEqual({ kind: 'ping' });
+    expect(classifyHostDataMessage({ type: 'ping', t: 5 })).toEqual({ kind: 'heartbeat' });
+    expect(classifyHostDataMessage({ type: 'pong', t: '5' })).toEqual({ kind: 'heartbeat' });
+    expect(classifyHostDataMessage({ type: 'pong' })).toEqual({ kind: 'heartbeat' });
     const identify = { type: 'identify', name: 'Ann' };
     expect(classifyHostDataMessage(identify)).toEqual({ kind: 'identify', msg: identify });
     const pitch = { type: 'pitch', seq: 1 };

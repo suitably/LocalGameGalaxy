@@ -42,7 +42,9 @@ describe('applyPeerIdentity', () => {
       ['other', other],
     ]);
     const onPeerRemoved = vi.fn();
-    applyPeerIdentity(peers, fresh, { name: 'Ann', deviceId: 'd1' }, 'WebRTC', { onPeerRemoved });
+    expect(
+      applyPeerIdentity(peers, fresh, { name: 'Ann', deviceId: 'd1' }, 'WebRTC', { onPeerRemoved }),
+    ).toEqual(['old']);
     expect([...peers.keys()]).toEqual(['new', 'other']);
     expect(old.peer.destroy).toHaveBeenCalled();
     expect(other.peer.destroy).not.toHaveBeenCalled();

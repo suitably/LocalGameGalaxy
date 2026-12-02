@@ -289,7 +289,7 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
             case 'pong':
               this.heartbeat.recordPong(peerId, routed.t);
               break; // games never see ping/pong
-            case 'ping':
+            case 'heartbeat':
               break;
             case 'identify':
               this.applyIdentity(remotePeer, routed.msg, 'WebRTC');
@@ -402,7 +402,9 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
   }
 
   private applyIdentity(remotePeer: T, identity: PeerIdentity, source: 'tracker' | 'WebRTC'): void {
-    applyPeerIdentity(this.peers, remotePeer, identity, source, this.callbacks);
+    const replaced = applyPeerIdentity(this.peers, remotePeer, identity, source, this.callbacks);
+    // Their later 'close' finds them gone from `peers`, so `removePeer` would not forget them
+    for (const peerId of replaced) this.heartbeat.forget(peerId);
   }
 
   /** Kept as protected hooks so subclasses can override; defaults live in `trackerProtocol.ts`. */

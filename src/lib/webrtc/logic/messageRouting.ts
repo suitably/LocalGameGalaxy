@@ -39,13 +39,17 @@ export const isForwardableSignal = (signal: SimplePeer.SignalData): boolean =>
 /** What the host does with a message from a phone on the data channel. */
 export type HostDataMessage =
   | { kind: 'pong'; t: number }
-  | { kind: 'ping' }
+  /** A ping, or a pong without a numeric send time: kept from the games, no RTT sample. */
+  | { kind: 'heartbeat' }
   | { kind: 'identify'; msg: WireMessage }
   | { kind: 'app'; msg: WireMessage };
 
 export function classifyHostDataMessage(msg: WireMessage): HostDataMessage {
   if (isHeartbeatMessage(msg)) {
-    return msg.type === 'pong' ? { kind: 'pong', t: msg.t } : { kind: 'ping' };
+    // `isHeartbeatMessage` checks only `type`; `t` comes from the phone unchecked
+    return msg.type === 'pong' && typeof msg.t === 'number'
+      ? { kind: 'pong', t: msg.t }
+      : { kind: 'heartbeat' };
   }
   return msg.type === 'identify' ? { kind: 'identify', msg } : { kind: 'app', msg };
 }

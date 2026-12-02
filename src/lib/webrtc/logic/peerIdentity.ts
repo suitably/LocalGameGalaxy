@@ -7,7 +7,7 @@ const log = createLogger('WebRTCHostManager');
 /**
  * Applies an `identify` message (from the tracker or the data channel) to a peer: stores
  * name/hue/deviceId, replaces earlier peers of the same device (destroyed and removed from
- * `peers`) and notifies `onPeerUpdated`.
+ * `peers`) and notifies `onPeerUpdated`. Returns the ids of the replaced peers.
  */
 export function applyPeerIdentity<T extends RemotePeerBase>(
   peers: Map<string, T>,
@@ -15,13 +15,14 @@ export function applyPeerIdentity<T extends RemotePeerBase>(
   identity: PeerIdentity,
   source: 'tracker' | 'WebRTC',
   callbacks?: WebRTCHostManagerCallbacks<T>,
-): void {
+): string[] {
   log.debug(`Received identity (${source}):`, identity.name, identity.hue);
   remotePeer.name = identity.name || remotePeer.name;
   remotePeer.hue = identity.hue;
   remotePeer.deviceId = identity.deviceId;
 
-  for (const stalePeerId of findStalePeersByDevice(peers, remotePeer.peerId, identity.deviceId)) {
+  const stalePeerIds = findStalePeersByDevice(peers, remotePeer.peerId, identity.deviceId);
+  for (const stalePeerId of stalePeerIds) {
     const stalePeer = peers.get(stalePeerId);
     if (!stalePeer) continue;
     log.debug(`Replacing stale peer ${stalePeerId} with ${remotePeer.peerId}`);
@@ -37,4 +38,5 @@ export function applyPeerIdentity<T extends RemotePeerBase>(
     remotePeer.connectionId,
     remotePeer.deviceId,
   );
+  return stalePeerIds;
 }
