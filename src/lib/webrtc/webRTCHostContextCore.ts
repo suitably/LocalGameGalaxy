@@ -25,9 +25,17 @@ export interface WebRTCHostContextType<
   restoreDefaultTrackers: () => void;
 }
 
-// We use a generic context type but map to any under the hood.
-// Consumers can cast it or use specific typed hooks.
-export const WebRTCHostContext = createContext<WebRTCHostContextType<any, any> | null>(null);
+// The context holds the base shapes: a provider's peer type `T` and manager type `M` cannot be
+// named here. `eraseHostContext` (provider) and `useWebRTCHost<T, M>()` (consumer) are the only
+// two places that convert between the base shapes and the provider's own types.
+export const WebRTCHostContext = createContext<WebRTCHostContextType | null>(null);
+
+/** Widens a provider's context value to the base shapes the context stores. */
+export function eraseHostContext<T extends RemotePeerBase, M extends WebRTCHostManager<T>>(
+  value: WebRTCHostContextType<T, M>,
+): WebRTCHostContextType {
+  return value as unknown as WebRTCHostContextType;
+}
 
 export function useWebRTCHost<
   T extends RemotePeerBase = RemotePeerBase,
@@ -37,6 +45,5 @@ export function useWebRTCHost<
   if (!context) {
     throw new Error('useWebRTCHost must be used within a WebRTCHostProvider');
   }
-  return context as WebRTCHostContextType<T, M>;
+  return context as unknown as WebRTCHostContextType<T, M>;
 }
-

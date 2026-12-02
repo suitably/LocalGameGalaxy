@@ -57,12 +57,7 @@
   "src/games/wordle/logic/wordleStorage.ts": 1,
   "src/lib/companion/melodiqFetch.ts": 3,
   "src/lib/storage.test.ts": 1,
-  "src/lib/webrtc/useWebRTCClient.ts": 25,
-  "src/lib/webrtc/WebRTCHostContext.tsx": 3,
-  "src/lib/webrtc/webRTCHostContextCore.ts": 2,
-  "src/lib/webrtc/WebRTCHostManager.ts": 40,
+  "src/lib/webrtc/WebRTCHostContext.tsx": 1,
   "src/modules/sync/MqttMailboxService.test.ts": 6,
-  "src/modules/sync/useMultiChannelSync.test.ts": 1,
-  "src/types/bittorrent-tracker.d.ts": 3,
-  "src/types/simple-peer.d.ts": 1
+  "src/modules/sync/useMultiChannelSync.test.ts": 1
 }

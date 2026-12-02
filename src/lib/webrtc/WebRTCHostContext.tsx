@@ -1,8 +1,8 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { createLogger } from '../logger';
 import { WebRTCHostManager } from './WebRTCHostManager';
-import type { RemotePeerBase } from './WebRTCHostManager';
-import { WebRTCHostContext } from './webRTCHostContextCore';
+import type { RemotePeerBase, WebRTCHostManagerCallbacks } from './WebRTCHostManager';
+import { WebRTCHostContext, eraseHostContext } from './webRTCHostContextCore';
 import { useRosterBroadcast } from './useRosterBroadcast';
 import { useTrackerConfig } from './useTrackerConfig';
 import { applyPeerConnected, applyPeerCreated, applyPeerUpdated } from './peerListUpdates';
@@ -14,7 +14,11 @@ const log = createLogger('WebRTCHostProvider');
 export interface WebRTCHostProviderProps<T extends RemotePeerBase, M extends WebRTCHostManager<T>> {
   children: React.ReactNode;
   gameId?: string; // Used for storage key isolation (e.g. 'melodiq')
-  createManager: (partyId: string, trackerUrls: string[], callbacks: any) => M;
+  createManager: (
+    partyId: string,
+    trackerUrls: string[],
+    callbacks: WebRTCHostManagerCallbacks<T>,
+  ) => M;
   /** Use this party code (the lobby's room) instead of the stored one; it is not stored. */
   fixedPartyId?: string | null;
 }
@@ -112,7 +116,7 @@ export function WebRTCHostProvider<T extends RemotePeerBase, M extends WebRTCHos
         onPeerRemoved: (peerId: string, _remotePeer: T) => {
           setPeers((prev) => prev.filter((p) => p.peerId !== peerId));
         },
-        onMessage: (peerId: string, data: any) => {
+        onMessage: (peerId, data) => {
           if (data.type === 'roster.toggle') {
             setActivePeerIds((prev) =>
               prev.includes(peerId) ? prev.filter((id) => id !== peerId) : [...prev, peerId],
@@ -166,7 +170,7 @@ export function WebRTCHostProvider<T extends RemotePeerBase, M extends WebRTCHos
 
   return (
     <WebRTCHostContext.Provider
-      value={{
+      value={eraseHostContext({
         manager,
         peers,
         activePeers,
@@ -182,7 +186,7 @@ export function WebRTCHostProvider<T extends RemotePeerBase, M extends WebRTCHos
         addTrackerUrl,
         removeTrackerUrl,
         restoreDefaultTrackers,
-      }}
+      })}
     >
       {children}
     </WebRTCHostContext.Provider>

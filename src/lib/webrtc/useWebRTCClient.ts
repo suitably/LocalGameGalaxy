@@ -2,38 +2,48 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import SimplePeer from 'simple-peer';
 import Client from 'bittorrent-tracker';
 import { getIceServers } from './iceServers';
+import { RECONNECT_DELAY_MS, sendIdentity, startCandidatePeer } from './clientCandidatePeer';
 import {
-  decodeNdjsonChunk,
   filterTrackerUrlsForPage,
   generatePeerId,
   stringToInfoHash,
+  type WireMessage,
 } from './trackerProtocol';
-import { createLogger } from '../logger';
+import type { TrackerPeer } from './trackerTypes';
+import { trackerPeerKey } from './logic/messageRouting';
+import { probeTrackerPeer } from './clientDiscovery';
+import { useRetryOnResume } from './useRetryOnResume';
+import type { ClientIdentity } from './logic/wireMessages';
 import { discoveryRetryDelay } from './discoveryRetry';
-import { HEARTBEAT_CHECK_MS, isPeerStale, pongFor } from './heartbeat';
-
-const log = createLogger('WebRTCClient');
 
 const MAX_CANDIDATES = 4;
-/** A search younger than this is left alone when the page returns to the foreground. */
-const RESUME_RETRY_MIN_MS = 5000;
-/** Time a candidate gets to connect; ICE over mobile data or a TURN relay takes several seconds. */
-const CONNECTION_TIMEOUT_MS = 10000;
+
+/** Destroys every peer of the set and empties it; a peer that is already gone is skipped. */
+function destroyPeers(peers: Set<SimplePeer.Instance>): void {
+  peers.forEach((p) => {
+    try {
+      p.destroy();
+    } catch {
+      // Candidate already destroyed or failed; nothing left to clean up
+    }
+  });
+  peers.clear();
+}
 
 /**
  * Options for configuring the WebRTC Client hook.
  */
-export interface WebRTCClientOptions {
+export interface WebRTCClientOptions<TMessage extends WireMessage = WireMessage> {
   /** Callback triggered when the connection status changes. */
   onStatusChange?: (message: string, className: string) => void;
   /** Callback triggered when a data channel message is received from the host. */
-  onMessage?: (message: any) => void;
+  onMessage?: (message: TMessage) => void;
   /** Whether to automatically connect to the party on mount or when partyId changes. */
   autoConnect?: boolean;
   /** Async callback to request and return the microphone audio MediaStream. */
   getMediaStream?: () => Promise<MediaStream | null>;
   /** Callback to obtain player identity info (name, color hue, persistent deviceId). */
-  getIdentity?: () => { name: string; hue: number; deviceId?: string };
+  getIdentity?: () => ClientIdentity;
 }
 
 /**
@@ -47,15 +57,17 @@ export interface WebRTCClientOptions {
  * @param partyId - The unique session room code.
  * @param trackerUrls - List of tracker WebSockets urls to try.
  * @param options - Event handlers and data getters.
+ * @typeParam TMessage - Shape of the application messages the host sends. The wire carries any
+ *   JSON object, so this is the caller's contract with its host, not something checked here.
  */
-export function useWebRTCClient(
+export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
   partyId: string | null,
   trackerUrls: string[],
-  options: WebRTCClientOptions = {},
+  options: WebRTCClientOptions<TMessage> = {},
 ) {
-  const optionsRef = useRef(options);
+  const optionsRef = useRef<WebRTCClientOptions<TMessage>>(options);
   // Extra message listeners next to `options.onMessage` (e.g. a room transport).
-  const messageListenersRef = useRef(new Set<(message: unknown) => void>());
+  const messageListenersRef = useRef(new Set<(message: TMessage) => void>());
   useEffect(() => {
     optionsRef.current = options;
   }, [options]);
@@ -72,12 +84,12 @@ export function useWebRTCClient(
   const mediaStreamRef = useRef<MediaStream | null>(null);
 
   const handledTrackerPeersRef = useRef<Set<string>>(new Set());
-  const candidatePeersRef = useRef<Set<any>>(new Set());
-  const pendingPeerCandidatesRef = useRef<any[]>([]);
+  const candidatePeersRef = useRef<Set<SimplePeer.Instance>>(new Set());
+  const pendingPeerCandidatesRef = useRef<TrackerPeer[]>([]);
   const isWebRTCConnectedRef = useRef<boolean>(false);
   const connectRef = useRef<(() => Promise<void>) | undefined>(undefined);
   const initiateConnectionRef = useRef<
-    ((trackerPeer: any, trackerPeerId: string) => void) | undefined
+    ((trackerPeer: TrackerPeer, trackerPeerId: string) => void) | undefined
   >(undefined);
 
   const updateStatus = useCallback((message: string, className: string) => {
@@ -120,7 +132,7 @@ export function useWebRTCClient(
       setPeer(null);
     }
     if (trackerClientRef.current) {
-      (trackerClientRef.current as any).stop();
+      trackerClientRef.current.stop();
       trackerClientRef.current.destroy();
       trackerClientRef.current = null;
     }
@@ -131,14 +143,7 @@ export function useWebRTCClient(
 
     handledTrackerPeersRef.current.clear();
     initiatedTrackersRef.current.clear();
-    candidatePeersRef.current.forEach((p) => {
-      try {
-        p.destroy();
-      } catch {
-        // Candidate already destroyed or failed; nothing left to clean up
-      }
-    });
-    candidatePeersRef.current.clear();
+    destroyPeers(candidatePeersRef.current);
     isWebRTCConnectedRef.current = false;
     setIsConnected(false);
     pendingPeerCandidatesRef.current = [];
@@ -152,273 +157,81 @@ export function useWebRTCClient(
       pendingPeerCandidatesRef.current.length > 0
     ) {
       const nextPeer = pendingPeerCandidatesRef.current.shift();
-      const nextTpId =
-        nextPeer.id || nextPeer._id || nextPeer.channelName || Math.random().toString(36);
-      initiateConnectionRef.current?.(nextPeer, nextTpId);
-    }
-  }, []);
-
-  const sendIdentity = useCallback((peer: SimplePeer.Instance, trackerPeer?: any) => {
-    const identity = optionsRef.current.getIdentity?.();
-    if (identity && (peer as any)._connectionId) {
-      const identityMsg = {
-        type: 'identify',
-        name: identity.name,
-        hue: identity.hue,
-        deviceId: identity.deviceId,
-        connectionId: (peer as any)._connectionId,
-      };
-      if ((peer as any).connected) peer.send(JSON.stringify(identityMsg));
-      if (trackerPeer && trackerPeer.connected)
-        trackerPeer.send(JSON.stringify(identityMsg) + '\n');
+      if (nextPeer) initiateConnectionRef.current?.(nextPeer, trackerPeerKey(nextPeer));
     }
   }, []);
 
   const initiateConnection = useCallback(
-    (trackerPeer: any, trackerPeerId: string) => {
-      log.debug('Host verified on tracker. Initiating WebRTC Data & Audio peer...', trackerPeerId);
+    (trackerPeer: TrackerPeer, trackerPeerId: string) => {
+      startCandidatePeer(trackerPeer, trackerPeerId, {
+        mediaStream: () => mediaStreamRef.current || undefined,
+        isConnected: () => isWebRTCConnectedRef.current,
+        activePeer: () => peerRef.current,
+        candidates: candidatePeersRef.current,
+        onAppMessage: (message) => {
+          const appMessage = message as TMessage;
+          optionsRef.current.onMessage?.(appMessage);
+          for (const listener of [...messageListenersRef.current]) listener(appMessage);
+        },
+        onWon: (peer, tracker) => {
+          isWebRTCConnectedRef.current = true;
+          setIsConnected(true);
+          peerRef.current = peer;
+          setPeer(peer);
+          updateStatus('Connected', 'status-connected');
 
-      const setupAudioPeer = () => {
-        let connectionTimeout: any = null;
+          sendIdentity(peer, optionsRef.current.getIdentity?.(), tracker);
 
-        try {
-          const peer = new SimplePeer({
-            initiator: true,
-            trickle: true,
-            stream: mediaStreamRef.current || undefined,
-            config: {
-              iceServers: getIceServers(),
-            },
-          });
+          candidatePeersRef.current.delete(peer);
+          destroyPeers(candidatePeersRef.current);
+          pendingPeerCandidatesRef.current = [];
+          leaveSwarm();
+        },
+        onLost: (error) => {
+          isWebRTCConnectedRef.current = false;
+          setIsConnected(false);
+          if (error) {
+            updateStatus(`Connection lost: ${error.message}`, 'status-error');
+          } else {
+            updateStatus('Disconnected', 'status-disconnected');
+          }
 
-          const connectionId = Math.random().toString(36).substring(2) + Date.now().toString(36);
-          (peer as any)._connectionId = connectionId;
-
-          candidatePeersRef.current.add(peer);
-
-          connectionTimeout = setTimeout(() => {
-            if (peer && !(peer as any).destroyed && !(peer as any).connected) {
-              console.warn('[WebRTCClient] Candidate connection timed out:', connectionId);
-              peer.destroy();
-            }
-          }, CONNECTION_TIMEOUT_MS);
-
-          peer.on('signal', (data: any) => {
-            if (trackerPeer.connected) {
-              try {
-                const payload = { connectionId, signal: data };
-                trackerPeer.send(JSON.stringify(payload) + '\n');
-              } catch (e) {
-                console.error('[WebRTCClient] Failed to send signal:', e);
+          if (optionsRef.current.autoConnect) {
+            setTimeout(() => {
+              if (!isWebRTCConnectedRef.current) {
+                connectRef.current?.();
               }
-            }
-          });
-
-          // Heartbeat: no ping from the host for too long means it is gone; closing the peer
-          // takes the normal reconnect path below.
-          let lastPingAt = Date.now();
-          const heartbeat = setInterval(() => {
-            if (peerRef.current === peer && isPeerStale(lastPingAt, Date.now())) {
-              console.warn('[WebRTCClient] Host went silent, reconnecting');
-              peer.destroy();
-            }
-          }, HEARTBEAT_CHECK_MS);
-
-          const onData = (data: Uint8Array | string) => {
-            try {
-              for (const message of decodeNdjsonChunk(data)) {
-                try {
-                  const parsed = message;
-
-                  if (parsed.connectionId === connectionId && parsed.signal) {
-                    const signal = parsed.signal;
-                    if (peer && !(peer as any).destroyed) {
-                      peer.signal(signal);
-                    }
-                    continue;
-                  }
-
-                  if (parsed.type === 'ping' && typeof parsed.t === 'number') {
-                    lastPingAt = Date.now();
-                    if ((peer as unknown as { connected?: boolean }).connected)
-                      peer.send(JSON.stringify(pongFor({ type: 'ping', t: parsed.t })));
-                    continue;
-                  }
-                  if (parsed.type === 'pong') continue;
-
-                  // Forward application-level messages directly
-                  if (peerRef.current === peer) {
-                    optionsRef.current.onMessage?.(parsed);
-                    for (const listener of [...messageListenersRef.current]) listener(parsed);
-                  }
-                } catch {
-                  // Ignore non-json parts
-                }
-              }
-            } catch (e) {
-              console.error('[WebRTCClient] Failed to process received data:', e);
-            }
-          };
-
-          trackerPeer.on('data', onData);
-          peer.on('data', onData);
-
-          peer.on('connect', () => {
-            clearTimeout(connectionTimeout);
-
-            if (isWebRTCConnectedRef.current) {
-              peer.destroy();
-              return;
-            }
-
-            log.debug('Connected to host! (We won the race)');
-            lastPingAt = Date.now();
-            isWebRTCConnectedRef.current = true;
-            setIsConnected(true);
-            peerRef.current = peer;
-            setPeer(peer);
-            updateStatus('Connected', 'status-connected');
-
-            sendIdentity(peer, trackerPeer);
-
-            candidatePeersRef.current.delete(peer);
-            candidatePeersRef.current.forEach((p) => {
-              try {
-                p.destroy();
-              } catch {
-                // Candidate already destroyed or failed; nothing left to clean up
-              }
-            });
-            candidatePeersRef.current.clear();
-            pendingPeerCandidatesRef.current = [];
-            leaveSwarm();
-          });
-
-          // simple-peer emits 'close' right after 'error'; the close handler resets and reconnects.
-          let lastError: Error | null = null;
-          peer.on('error', (err: Error) => {
-            clearTimeout(connectionTimeout);
-            lastError = err;
-          });
-
-          peer.on('close', () => {
-            clearTimeout(connectionTimeout);
-            clearInterval(heartbeat);
-            candidatePeersRef.current.delete(peer);
-
-            if (isWebRTCConnectedRef.current && peerRef.current === peer) {
-              isWebRTCConnectedRef.current = false;
-              setIsConnected(false);
-              if (lastError) {
-                updateStatus(`Connection lost: ${lastError.message}`, 'status-error');
-              } else {
-                updateStatus('Disconnected', 'status-disconnected');
-              }
-
-              if (optionsRef.current.autoConnect) {
-                setTimeout(() => {
-                  if (!isWebRTCConnectedRef.current) {
-                    connectRef.current?.();
-                  }
-                }, 1500);
-              }
-            }
-            trackerPeer.off('data', onData);
-
-            if (!isWebRTCConnectedRef.current) {
-              processNextPendingPeer(trackerPeerId);
-            }
-          });
-
-          trackerPeer.on('close', () => {
-            clearTimeout(connectionTimeout);
-            if (!isWebRTCConnectedRef.current && peerRef.current !== peer) {
-              peer.destroy();
-              candidatePeersRef.current.delete(peer);
-              processNextPendingPeer(trackerPeerId);
-            }
-          });
-        } catch {
-          if (connectionTimeout) clearTimeout(connectionTimeout);
-          processNextPendingPeer(trackerPeerId);
-        }
-      };
-
-      if (trackerPeer.connected) {
-        setupAudioPeer();
-      } else {
-        trackerPeer.on('connect', setupAudioPeer);
-      }
+            }, RECONNECT_DELAY_MS);
+          }
+        },
+        onEnded: processNextPendingPeer,
+      });
     },
-    [updateStatus, processNextPendingPeer, sendIdentity, leaveSwarm],
+    [updateStatus, processNextPendingPeer, leaveSwarm],
   );
 
   const setupPeerConnection = useCallback(
-    (trackerPeer: any) => {
-      const trackerPeerId =
-        trackerPeer.id || trackerPeer._id || trackerPeer.channelName || Math.random().toString(36);
+    (trackerPeer: TrackerPeer) => {
+      const trackerPeerId = trackerPeerKey(trackerPeer);
       if (handledTrackerPeersRef.current.has(trackerPeerId)) {
         return;
       }
       handledTrackerPeersRef.current.add(trackerPeerId);
 
-      log.debug('Tracker discovered peer, sending client probe...', trackerPeerId);
-
-      const sendProbe = () => {
-        if (trackerPeer.connected) {
-          try {
-            const identity = optionsRef.current.getIdentity?.();
-            trackerPeer.send(
-              JSON.stringify({
-                type: 'client_probe',
-                partyId,
-                deviceId: identity?.deviceId,
-                name: identity?.name,
-              }) + '\n',
-            );
-          } catch (e) {
-            console.error('[WebRTCClient] Failed to send client probe:', e);
+      probeTrackerPeer(trackerPeer, trackerPeerId, {
+        partyId,
+        getIdentity: () => optionsRef.current.getIdentity?.(),
+        onHostFound: () => {
+          if (isWebRTCConnectedRef.current || initiatedTrackersRef.current.has(trackerPeerId)) {
+            return;
           }
-        }
-      };
-
-      if (trackerPeer.connected) {
-        sendProbe();
-      } else {
-        trackerPeer.once('connect', sendProbe);
-      }
-
-      const onTrackerDiscoveryData = (data: Uint8Array | string) => {
-        try {
-          for (const message of decodeNdjsonChunk(data)) {
-            try {
-              const parsed = message;
-              // If peer identifies as Host with matching partyId
-              if (parsed.type === 'host_hello' && parsed.partyId === partyId) {
-                if (
-                  !isWebRTCConnectedRef.current &&
-                  !initiatedTrackersRef.current.has(trackerPeerId)
-                ) {
-                  initiatedTrackersRef.current.add(trackerPeerId);
-                  if (candidatePeersRef.current.size >= MAX_CANDIDATES) {
-                    pendingPeerCandidatesRef.current.push(trackerPeer);
-                  } else {
-                    initiateConnection(trackerPeer, trackerPeerId);
-                  }
-                }
-              }
-            } catch {
-              // Malformed message in the discovery stream; ignore it and keep listening
-            }
+          initiatedTrackersRef.current.add(trackerPeerId);
+          if (candidatePeersRef.current.size >= MAX_CANDIDATES) {
+            pendingPeerCandidatesRef.current.push(trackerPeer);
+          } else {
+            initiateConnection(trackerPeer, trackerPeerId);
           }
-        } catch {
-          // Discovery data is best-effort; a bad chunk must not break the listener
-        }
-      };
-
-      trackerPeer.on('data', onTrackerDiscoveryData);
-      trackerPeer.once('close', () => {
-        trackerPeer.off('data', onTrackerDiscoveryData);
+        },
       });
     },
     [partyId, initiateConnection],
@@ -461,19 +274,19 @@ export function useWebRTCClient(
           iceServers: getIceServers(),
         },
         numWant: 4,
-      } as any);
+      });
 
       trackerClientRef.current = trackerClient;
 
-      trackerClient.on('peer', (trackerPeer: any) => {
+      trackerClient.on('peer', (trackerPeer) => {
         if (isWebRTCConnectedRef.current) return;
         const tpId = trackerPeer._id || trackerPeer.id;
-        if (tpId === (trackerClient as any).peerId) return;
+        if (tpId === trackerClient.peerId) return;
 
         setupPeerConnection(trackerPeer);
       });
 
-      trackerClient.on('error', (err: Error) => {
+      trackerClient.on('error', (err) => {
         updateStatus(`Connection error: ${err.message}`, 'status-error');
       });
 
@@ -487,20 +300,20 @@ export function useWebRTCClient(
         }, discoveryRetryDelay(attempt));
       };
       scheduleRediscovery(0);
-    } catch (err: any) {
+    } catch (err) {
       console.error('[WebRTCClient] Connect error:', err);
-      updateStatus(err.message || 'Failed to connect', 'status-error');
+      updateStatus((err instanceof Error && err.message) || 'Failed to connect', 'status-error');
     }
   }, [partyId, trackerUrls, cleanup, updateStatus, setupPeerConnection]);
 
   const resendIdentity = useCallback(() => {
-    if (peerRef.current && (peerRef.current as any).connected) {
-      sendIdentity(peerRef.current);
+    if (peerRef.current?.connected) {
+      sendIdentity(peerRef.current, optionsRef.current.getIdentity?.());
     }
-  }, [sendIdentity]);
+  }, []);
 
-  const sendData = useCallback((data: any) => {
-    if (isWebRTCConnectedRef.current && peerRef.current && (peerRef.current as any).connected) {
+  const sendData = useCallback((data: unknown) => {
+    if (isWebRTCConnectedRef.current && peerRef.current?.connected) {
       try {
         peerRef.current.send(JSON.stringify(data));
         return true;
@@ -512,7 +325,7 @@ export function useWebRTCClient(
   }, []);
 
   /** Registers a listener for every application message from the host; returns unsubscribe. */
-  const addMessageListener = useCallback((listener: (message: unknown) => void) => {
+  const addMessageListener = useCallback((listener: (message: TMessage) => void) => {
     const listeners = messageListenersRef.current;
     listeners.add(listener);
     return () => {
@@ -529,22 +342,7 @@ export function useWebRTCClient(
     }
   }, [connect, autoConnect]);
 
-  // Back in the foreground or back online while not connected: search again right away. Timers
-  // were paused meanwhile and the tracker sockets may be dead, with a long backoff before they retry.
-  useEffect(() => {
-    if (!autoConnect) return;
-    const retryNow = () => {
-      if (document.visibilityState !== 'visible' || isWebRTCConnectedRef.current) return;
-      if (Date.now() - lastConnectAtRef.current < RESUME_RETRY_MIN_MS) return;
-      void connectRef.current?.();
-    };
-    document.addEventListener('visibilitychange', retryNow);
-    window.addEventListener('online', retryNow);
-    return () => {
-      document.removeEventListener('visibilitychange', retryNow);
-      window.removeEventListener('online', retryNow);
-    };
-  }, [autoConnect]);
+  useRetryOnResume(autoConnect, isWebRTCConnectedRef, lastConnectAtRef, connectRef);
 
   // Sync refs with callbacks
   useEffect(() => {
