@@ -116,9 +116,7 @@ export const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({
                 onClick={localLibrary.requestFolderPermission}
                 sx={{ borderRadius: 999, px: 3, py: 1 }}
               >
-                {t('melodiq.grant_folder_permission', 'Zugriff auf {{name}} erlauben', {
-                  name: localLibrary.folderName,
-                })}
+                {t('melodiq.grant_folder_permission')}
               </Button>
             ) : (
               <Button

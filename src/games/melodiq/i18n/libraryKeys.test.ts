@@ -7,7 +7,7 @@ const COMPONENTS = {
   'MelodiqConnection.tsx': connectionSource,
   'LibraryEmptyState.tsx': emptyStateSource,
 };
-const KEY_PATTERN = /\bt\(\s*'(melodiq\.[a-z_.]+)'\s*(,?)/g;
+const KEY_PATTERN = /\bt\(\s*'([^']+)'\s*(,\s*['"`])?/g;
 
 function lookup(tree: unknown, path: string[]): unknown {
   return path.reduce<unknown>(
@@ -21,9 +21,10 @@ describe('melodiq library/connection i18n keys', () => {
   for (const [file, source] of Object.entries(COMPONENTS)) {
     const calls = [...source.matchAll(KEY_PATTERN)];
 
-    it(`${file} uses only keys present in the en and de bundles`, () => {
+    it(`${file} uses only keys present in the en and de bundles, without inline defaults`, () => {
       expect(calls.length).toBeGreaterThan(0);
-      for (const [, key] of calls) {
+      for (const [, key, inlineDefault] of calls) {
+        expect(inlineDefault, `inline default for ${key}`).toBeUndefined();
         const path = key.split('.');
         expect(typeof lookup(melodiqResources.en, path), `en ${key}`).toBe('string');
         expect(typeof lookup(melodiqResources.de, path), `de ${key}`).toBe('string');
