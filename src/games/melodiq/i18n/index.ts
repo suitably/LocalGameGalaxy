@@ -351,14 +351,22 @@ export const melodiqResources = {
         calibrate_blocked: 'Cannot calibrate while a song is playing.',
       },
       ai_sync_active: 'AI Sync...',
+      browser_unsupported_fs:
+        'The File System Access API is not supported in this browser. Please use Google Chrome, Microsoft Edge, or Opera for Lite Mode.',
       change_local_folder: 'Change Folder',
       client_connection_error: 'Could not load songs from host',
+      client_connection_error_desc: 'Please ensure the host is connected and has shared songs.',
       client_empty_library_title: 'No songs available from host',
+      client_empty_library_desc: 'The host currently has no songs loaded in their library.',
       disconnect_local_folder: 'Disconnect Folder',
       empty_library_title: 'Your library is empty',
+      empty_library_desc:
+        'Use the search bar or the globe icon to find new songs online, or open a local song folder.',
       grant_folder_permission: 'Grant Access',
       lite_mode: 'Lite Mode',
       local_folder: 'Local Song Folder',
+      local_folder_desc:
+        'Load UltraStar songs directly from a local folder on your disk — completely serverless.',
       local_song_badge: 'Local',
       open_local_folder: 'Open Local Folder',
       rescan_local_folder: 'Rescan Folder',
@@ -856,14 +864,23 @@ export const melodiqResources = {
         calibrate_blocked: 'Kalibrierung ist nicht möglich, während ein Song läuft.',
       },
       ai_sync_active: 'KI-Sync...',
+      browser_unsupported_fs:
+        'Die File System Access API wird in diesem Browser nicht unterstützt. Bitte nutze Google Chrome, Microsoft Edge oder Opera für den Lite-Modus.',
       change_local_folder: 'Ordner wechseln',
       client_connection_error: 'Konnte keine Songs vom Host laden',
+      client_connection_error_desc:
+        'Bitte stelle sicher, dass der Host verbunden ist und Songs bereitstellt.',
       client_empty_library_title: 'Keine Songs vom Host verfügbar',
+      client_empty_library_desc: 'Der Host hat momentan keine Songs in der Bibliothek geladen.',
       disconnect_local_folder: 'Ordner trennen',
       empty_library_title: 'Deine Bibliothek ist leer',
+      empty_library_desc:
+        'Nutze das Suchfeld oder das Weltkugel-Symbol, um neue Songs online zu finden, oder öffne einen lokalen Song-Ordner.',
       grant_folder_permission: 'Zugriff erlauben',
       lite_mode: 'Lite-Modus',
       local_folder: 'Lokaler Song-Ordner',
+      local_folder_desc:
+        'Lade UltraStar-Songs direkt aus einem lokalen Ordner auf deiner Festplatte – komplett ohne Server.',
       local_song_badge: 'Lokal',
       open_local_folder: 'Lokalen Ordner öffnen',
       rescan_local_folder: 'Neu scannen',
