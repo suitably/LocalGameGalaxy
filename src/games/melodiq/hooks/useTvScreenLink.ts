@@ -3,7 +3,8 @@
  *
  * On `/games/melodiq/tv?role=screen&party=…` the TV joins the host's WebRTC party as a screen
  * (`logic/tvScreen.ts`): it never sings and never sends commands, it only takes the TV control
- * messages the host sends and reports `TV_READY` and `SONG_ENDED`. The link reconnects by itself
+ * messages the host sends (plus a local song's file chunks, `onMediaChunk`) and reports
+ * `TV_READY`, `SONG_ENDED` and `MEDIA_ACK`. The link reconnects by itself
  * (`useWebRTCClient`); `TV_READY` after every connect makes the host send its state again.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -15,6 +16,7 @@ import { resolveTrackerUrls } from '../logic/clientProfile';
 import {
   encodeTvScreenFrames,
   parseMelodiqScreenRoute,
+  readTvScreenMediaFrame,
   TvScreenFrameReader,
 } from '../logic/tvScreen';
 import type { TvControlMessage } from '../logic/syncChannels';
@@ -27,18 +29,28 @@ type TvScreenLinkState =
   | { kind: 'connecting'; partyId: string }
   | { kind: 'connected'; partyId: string };
 
-export function useTvScreenLink(onMessage: (type: string, payload?: unknown) => void) {
+export function useTvScreenLink(
+  onMessage: (type: string, payload?: unknown) => void,
+  onMediaChunk: (chunk: ArrayBuffer) => void,
+) {
   const screen = useMemo(() => parseMelodiqScreenRoute(parseGameUrlParams()), []);
   const [trackerUrls] = useState(() => resolveTrackerUrls(window.location.search));
   const [deviceId] = useState(() => screenDeviceId(generateUUID()));
   const getIdentity = useCallback(() => ({ name: SCREEN_NAME, hue: 0, deviceId }), [deviceId]);
 
   const onMessageRef = useRef(onMessage);
+  const onMediaChunkRef = useRef(onMediaChunk);
   useEffect(() => {
     onMessageRef.current = onMessage;
-  }, [onMessage]);
+    onMediaChunkRef.current = onMediaChunk;
+  }, [onMessage, onMediaChunk]);
   const readerRef = useRef(new TvScreenFrameReader());
   const handleWire = useCallback((raw: unknown) => {
+    const chunk = readTvScreenMediaFrame(raw);
+    if (chunk) {
+      onMediaChunkRef.current(chunk);
+      return;
+    }
     const message = readerRef.current.read(raw);
     if (message) onMessageRef.current(message.type, message.payload);
   }, []);

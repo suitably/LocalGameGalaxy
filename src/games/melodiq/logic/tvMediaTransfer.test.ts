@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Song } from '../db';
 import {
   decodeTvChunk,
@@ -10,6 +10,7 @@ import {
   TvMediaSender,
   withAbsoluteMediaUrls,
   type TvMediaMessage,
+  type TvMediaSenderOptions,
 } from './tvMediaTransfer';
 
 const handleFor = (file: File) => ({ getFile: async () => file }) as unknown as Song['audio'];
@@ -25,8 +26,8 @@ const sameBytes = async (file: File, bytes: Uint8Array) =>
   Buffer.from(await file.arrayBuffer()).equals(Buffer.from(bytes));
 
 /** Connects a sender to an assembler the way the Presentation connection does. */
-function connect() {
-  const sender = new TvMediaSender();
+function connect(options?: TvMediaSenderOptions) {
+  const sender = new TvMediaSender(options);
   const assembler = new TvMediaAssembler();
   const chunks: ArrayBuffer[] = [];
   const types: string[] = [];
@@ -195,5 +196,70 @@ describe('song media transfer', () => {
     const { sender, assembler, post } = connect();
     await sender.send({ id: 's1', audio: handleFor(new File(['a'], 'a.mp3')) }, post);
     expect(assembler.applyTo({ id: 'other' })).toEqual({ id: 'other' });
+  });
+
+  it('sends chunks of the given size', async () => {
+    const bytes = bytesOf(2500);
+    const { sender, assembler, post, chunks } = connect({ chunkBytes: 1000 });
+    const audio = handleFor(new File([bytes], 'a.mp3'));
+    await sender.send({ id: 's1', audio }, post);
+    expect(chunks.map((chunk) => decodeTvChunk(chunk).bytes.byteLength)).toEqual([1000, 1000, 500]);
+    const rebuilt = assembler.applyTo({ id: 's1', audio: {} } as { id: string; audio?: File });
+    expect(await sameBytes(rebuilt.audio as File, bytes)).toBe(true);
+  });
+
+  it('leaves a video above the limit on the host; the TV drops what JSON left of it', async () => {
+    const audio = handleFor(new File(['abc'], 'a.mp3'));
+    const video = handleFor(new File([bytesOf(20)], 'clip.mp4'));
+    const { sender, assembler, post } = connect({ maxVideoBytes: 10 });
+    await expect(sender.send({ id: 's1', audio, video }, post)).resolves.toBe(true);
+
+    const rebuilt = assembler.applyTo({
+      id: 's1',
+      audio: {},
+      video: {},
+      title: 'T',
+    }) as unknown as {
+      audio?: File;
+      video?: unknown;
+      title: string;
+    };
+    expect(await rebuilt.audio?.text()).toBe('abc');
+    expect('video' in rebuilt).toBe(false);
+    expect(rebuilt.title).toBe('T');
+  });
+
+  it('keeps a video up to the limit', async () => {
+    const video = handleFor(new File([bytesOf(10)], 'clip.mp4'));
+    const { sender, assembler, post } = connect({ maxVideoBytes: 10 });
+    await sender.send({ id: 's1', video }, post);
+    const rebuilt = assembler.applyTo({ id: 's1', video: {} }) as unknown as { video?: File };
+    expect(await sameBytes(rebuilt.video as File, bytesOf(10))).toBe(true);
+  });
+
+  it('resolves true when a file cannot be read, so the song still starts', async () => {
+    const broken = {
+      getFile: () => Promise.reject(new Error('gone')),
+    } as unknown as Song['audio'];
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { sender, post, types } = connect();
+    await expect(sender.send({ id: 's1', audio: broken }, post)).resolves.toBe(true);
+    expect(types).toEqual([]);
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+});
+
+describe('TvMediaAssembler.applyTo', () => {
+  it('keeps real files and handles (a TV window gets them by structured clone)', () => {
+    const blob = new Blob(['v']);
+    const handle = handleFor(new File(['a'], 'a.mp3'));
+    const song = { id: 's1', audio: handle, video: blob, vocalsAudio: 'https://x/v.mp3' };
+    expect(new TvMediaAssembler().applyTo(song)).toBe(song);
+  });
+
+  it('drops file handles JSON flattened when nothing arrived for the song', () => {
+    const song = new TvMediaAssembler().applyTo({ id: 's1', audio: {}, video: 'clip.mp4' });
+    expect(song).toEqual({ id: 's1', video: 'clip.mp4' });
   });
 });

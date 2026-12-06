@@ -128,10 +128,14 @@ export const useTVReceiver = () => {
     },
   });
   // Network screen (`?role=screen`): the same messages from the host over WebRTC
-  const screenLink = useTvScreenLink((type, payload) =>
-    handleMessageRef.current(type, payload as TVMessagePayload | undefined),
+  const sendToHostRef = useRef<(message: TvControlMessage) => void>(() => {});
+  const screenLink = useTvScreenLink(
+    (type, payload) => handleMessageRef.current(type, payload as TVMessagePayload | undefined),
+    (chunk) => {
+      const received = mediaRef.current.addChunk(chunk);
+      if (received !== null) sendToHostRef.current({ type: 'MEDIA_ACK', payload: { received } });
+    },
   );
-  const sendToHostRef = useRef(screenLink.send);
   useEffect(() => {
     sendToHostRef.current = screenLink.send;
   }, [screenLink.send]);

@@ -2,9 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   buildMelodiqScreenRoute,
   encodeTvScreenFrames,
+  encodeTvScreenMediaFrame,
   parseMelodiqScreenRoute,
+  readTvScreenMediaFrame,
+  TV_SCREEN_MEDIA_CHUNK_BYTES,
   TvScreenFrameReader,
 } from './tvScreen';
+import { decodeTvChunk, encodeTvChunk } from './tvMediaTransfer';
 
 const paramsOf = (route: string) => new URLSearchParams(route.slice(route.indexOf('?')));
 
@@ -66,5 +70,35 @@ describe('TV screen frames', () => {
     expect(reader.read({ type: 'melodiq.tv', id: 'x', index: 2, total: 2, chunk: '' })).toBeNull();
     expect(reader.read({ type: 'melodiq.tv', id: 'x', index: 0, total: 1, chunk: '{' })).toBeNull();
     expect(reader.read(null)).toBeNull();
+  });
+});
+
+describe('TV screen media frames', () => {
+  it('round-trips a binary chunk', () => {
+    const bytes = new Uint8Array(TV_SCREEN_MEDIA_CHUNK_BYTES).map((_, index) => index % 251);
+    const frame = JSON.parse(JSON.stringify(encodeTvScreenMediaFrame(encodeTvChunk(3, 1, bytes))));
+    const chunk = readTvScreenMediaFrame(frame);
+    expect(chunk).not.toBeNull();
+    const decoded = decodeTvChunk(chunk as ArrayBuffer);
+    expect(decoded.transferId).toBe(3);
+    expect(decoded.fileIndex).toBe(1);
+    expect(Buffer.from(decoded.bytes).equals(Buffer.from(bytes))).toBe(true);
+  });
+
+  it('keeps a full chunk below the size of a message frame', () => {
+    const chunk = encodeTvChunk(1, 0, new Uint8Array(TV_SCREEN_MEDIA_CHUNK_BYTES));
+    expect(JSON.stringify(encodeTvScreenMediaFrame(chunk)).length).toBeLessThan(16000);
+  });
+
+  it('ignores other and broken messages', () => {
+    expect(readTvScreenMediaFrame({ type: 'melodiq.tv', message: { type: 'PING' } })).toBeNull();
+    expect(readTvScreenMediaFrame({ type: 'melodiq.tv.media', data: 42 })).toBeNull();
+    expect(readTvScreenMediaFrame({ type: 'melodiq.tv.media', data: '***' })).toBeNull();
+    expect(readTvScreenMediaFrame(null)).toBeNull();
+  });
+
+  it('is not read as a TV control message', () => {
+    const frame = encodeTvScreenMediaFrame(encodeTvChunk(1, 0, new Uint8Array(4)));
+    expect(new TvScreenFrameReader().read(frame)).toBeNull();
   });
 });

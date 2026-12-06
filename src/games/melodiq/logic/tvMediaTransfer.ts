@@ -1,7 +1,8 @@
 /**
- * Moves a song's local media to a cast TV. The TV runs in its own storage partition, so file
- * handles and `blob:` URLs mean nothing there and a JSON message drops them. The bytes travel as
- * binary chunks over the PresentationConnection instead, and the TV rebuilds real Files.
+ * Moves a song's local media to a cast TV or a network screen. The TV runs in its own storage
+ * partition or on another device, so file handles and `blob:` URLs mean nothing there and a JSON
+ * message drops them. The bytes travel as chunks instead (binary over the PresentationConnection,
+ * base64 frames over a screen's data channel, `tvScreen.ts`), and the TV rebuilds real Files.
  */
 import type { Song } from '../db';
 
@@ -28,6 +29,13 @@ interface FileHandleLike {
   getFile: () => Promise<File>;
 }
 type MediaSource = Blob | FileHandleLike;
+
+export interface TvMediaSenderOptions {
+  /** Bytes per chunk; default `TV_CHUNK_BYTES`. */
+  chunkBytes?: number;
+  /** A video file above this size stays on the host; the TV shows its fallback background. */
+  maxVideoBytes?: number;
+}
 
 export interface TvMediaFile {
   /** Fields this file fills; `audio` and `originalAudio` usually share one. */
@@ -109,25 +117,42 @@ export function decodeTvChunk(chunk: ArrayBuffer) {
 
 /** Host side: sends a song's local media; a newer song replaces a running transfer. */
 export class TvMediaSender {
+  private readonly chunkBytes: number;
+  private readonly maxVideoBytes: number;
   private transferId = 0;
   private sentSongId: string | null = null;
   private running: { songId: string; result: Promise<boolean> } | null = null;
   private ack: { until: number; resolve: () => void; reject: (e: Error) => void } | null = null;
+
+  constructor(options: TvMediaSenderOptions = {}) {
+    this.chunkBytes = options.chunkBytes ?? TV_CHUNK_BYTES;
+    this.maxVideoBytes = options.maxVideoBytes ?? Infinity;
+  }
 
   /** Whether the TV still needs bytes for this song. */
   needsTransfer(song: Partial<Song>): boolean {
     return song.id !== this.sentSongId && localMediaOf(song).length > 0;
   }
 
-  /** Resolves true when the TV has the media, false when a newer song replaced this one. */
+  /**
+   * Resolves false when a newer song replaced this one, else true: the TV has the media, or the
+   * transfer failed (logged) and the song still starts with what the TV has. Never rejects.
+   */
   send(song: Partial<Song> & { id: string }, post: (message: TvMediaMessage) => void) {
     if (this.running?.songId === song.id) return this.running.result;
     if (!this.needsTransfer(song)) return Promise.resolve(true);
 
     const transferId = this.cancel();
-    const result = this.transfer(song, transferId, post).finally(() => {
-      if (this.transferId === transferId) this.running = null;
-    });
+    const isCurrent = () => this.transferId === transferId;
+    const result = this.transfer(song, transferId, post)
+      .catch((error: unknown) => {
+        if (!isCurrent()) return false;
+        console.error('Failed to send song media to the TV:', error);
+        return true;
+      })
+      .finally(() => {
+        if (isCurrent()) this.running = null;
+      });
     this.running = { songId: song.id, result };
     return result;
   }
@@ -177,37 +202,40 @@ export class TvMediaSender {
     post: (message: TvMediaMessage) => void,
   ): Promise<boolean> {
     const isCurrent = () => this.transferId === transferId;
-    const sources = localMediaOf(song);
-    const blobs = await Promise.all(
-      sources.map(({ source }) => (source instanceof Blob ? source : source.getFile())),
+    const loaded = await Promise.all(
+      localMediaOf(song).map(async ({ fields, source }) => ({
+        fields,
+        blob: source instanceof Blob ? source : await source.getFile(),
+      })),
     );
     if (!isCurrent()) return false;
 
-    const files = sources.map(({ fields }, index) => {
-      const blob = blobs[index];
-      return { fields, name: blob instanceof File ? blob.name : fields[0], type: blob.type };
-    });
+    const isTooBigVideo = ({ fields, blob }: { fields: MediaField[]; blob: Blob }) =>
+      fields.every((field) => field === 'video') && blob.size > this.maxVideoBytes;
+    const sources = loaded.filter((source) => !isTooBigVideo(source));
+    const blobs = sources.map(({ blob }) => blob);
+    const files = sources.map(({ fields, blob }) => ({
+      fields,
+      name: blob instanceof File ? blob.name : fields[0],
+      type: blob.type,
+    }));
     const manifest: TvMediaManifest = { transferId, songId: song.id, files };
     post(JSON.stringify({ type: 'MEDIA_START', payload: manifest }));
 
     let sent = 0;
-    const windowBytes = TV_CHUNK_BYTES * TV_ACK_EVERY;
-    try {
-      for (const [fileIndex, blob] of blobs.entries()) {
-        for (let start = 0; start < blob.size; start += windowBytes) {
-          const part = new Uint8Array(await blob.slice(start, start + windowBytes).arrayBuffer());
-          if (!isCurrent()) return false;
-          for (let offset = 0; offset < part.byteLength; offset += TV_CHUNK_BYTES) {
-            const bytes = part.subarray(offset, offset + TV_CHUNK_BYTES);
-            post(encodeTvChunk(transferId, fileIndex, bytes));
-            sent += 1;
-            if (sent % TV_ACK_EVERY === 0) await this.waitForAck(sent);
-          }
+    const { chunkBytes } = this;
+    const windowBytes = chunkBytes * TV_ACK_EVERY;
+    for (const [fileIndex, blob] of blobs.entries()) {
+      for (let start = 0; start < blob.size; start += windowBytes) {
+        const part = new Uint8Array(await blob.slice(start, start + windowBytes).arrayBuffer());
+        if (!isCurrent()) return false;
+        for (let offset = 0; offset < part.byteLength; offset += chunkBytes) {
+          const bytes = part.subarray(offset, offset + chunkBytes);
+          post(encodeTvChunk(transferId, fileIndex, bytes));
+          sent += 1;
+          if (sent % TV_ACK_EVERY === 0) await this.waitForAck(sent);
         }
       }
-    } catch (error) {
-      if (!isCurrent()) return false;
-      throw error;
     }
 
     post(JSON.stringify({ type: 'MEDIA_END', payload: { transferId } }));
@@ -261,9 +289,23 @@ export class TvMediaAssembler {
     this.pending = [];
   }
 
-  /** The song with its transferred media in place of what JSON dropped. */
+  /**
+   * The song with its transferred media in place of what JSON dropped. A dropped file that did
+   * not arrive (a video left on the host, a failed transfer) is removed, so the TV does not try
+   * to open the empty object JSON left of a file handle.
+   */
   applyTo<T extends { id: string }>(song: T): T {
-    return this.finished?.songId === song.id ? { ...song, ...this.finished.media } : song;
+    const media = this.finished?.songId === song.id ? this.finished.media : {};
+    const record = song as Partial<Record<MediaField, unknown>>;
+    // A TV window gets real Blobs and handles (structured clone): those stay
+    const dropped = MEDIA_FIELDS.filter((field) => {
+      const value = record[field];
+      return !media[field] && typeof value === 'object' && value !== null && !isMediaSource(value);
+    });
+    if (dropped.length === 0 && Object.keys(media).length === 0) return song;
+    const result: Record<string, unknown> = { ...song, ...media };
+    for (const field of dropped) delete result[field];
+    return result as T;
   }
 
   private compact() {
