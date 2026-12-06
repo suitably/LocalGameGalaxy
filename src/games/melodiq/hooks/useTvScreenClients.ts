@@ -106,8 +106,8 @@ export function useTvScreenClients(onMessage: (type: string, payload?: unknown) 
       onMessageRef.current(message.type, message.payload);
       const song = songRef.current;
       if (joined && song) {
-        void catchUp(peerId, song.songId).then(() => {
-          if (songRef.current !== song) return; // the song ended or changed meanwhile
+        void catchUp(peerId, song.songId).then((delivered) => {
+          if (!delivered || songRef.current !== song) return; // the song ended or changed
           send({ type: 'PLAY_SONG', payload: { ...song, currentTime: currentHostTime() } }, [
             peerId,
           ]);
@@ -132,7 +132,7 @@ export function useTvScreenClients(onMessage: (type: string, payload?: unknown) 
 
   /** Sends a song's local files to every ready screen; false when a newer song took over. */
   const sendSongMedia = useCallback(
-    (song: Song | SongMeta) => sendMediaTo(song, readyIdsRef.current),
+    (song: Song | SongMeta) => sendMediaTo(song, () => readyIdsRef.current),
     [sendMediaTo],
   );
 

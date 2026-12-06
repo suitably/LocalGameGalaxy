@@ -295,13 +295,15 @@ export const useTVMode = (sessionInfo?: TVModeOptions, onCastFailed?: () => void
   const playSongOnTV = useCallback(
     async (songId: string, song?: Song | SongMeta, currentTime?: number) => {
       const connection = presentationConnectionRef.current;
+      const casting = !!song && connection?.state === 'connected';
       // A cast TV and network screens cannot open this device's files, so they travel first
-      const toCast =
-        song && connection?.state === 'connected'
-          ? mediaSenderRef.current.send(song, (message) => connection.send(message))
-          : true;
+      const toCast = casting
+        ? mediaSenderRef.current.send(song, (message) => connection.send(message))
+        : true;
       const delivered = await Promise.all([toCast, song ? sendSongMediaToScreens(song) : true]);
       if (delivered.includes(false)) return; // A newer song took over
+      // Screens that joined while the cast TV still loaded
+      if (casting && !(await sendSongMediaToScreens(song))) return;
       const songData = song && withAbsoluteMediaUrls(song, getHelperUrl(), getHelperToken());
       sendMessage('PLAY_SONG', {
         songId,
