@@ -1,0 +1,104 @@
+/**
+ * Host side of network TV screens [ID: HOOK-MELODIQ-TV-SCREENS]
+ *
+ * Screens are TVs that joined the party over WebRTC (`logic/tvScreen.ts`). A screen counts as a
+ * connected TV once it sent `TV_READY` (or `PONG`) and until it leaves the party or the host
+ * disconnects the TV. `send` reaches every ready screen; `onMessage` gets what screens send.
+ * The song on the TV is remembered: a screen that joins or reloads during it gets it at the
+ * host's position, and of several `SONG_ENDED` reports only the first one counts.
+ */
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useWebRTC } from '../audio/webRTCContextCore';
+import { isScreenPeer } from '../../../lib/webrtc/logic/screenPeer';
+import { encodeTvScreenFrames, TvScreenFrameReader } from '../logic/tvScreen';
+import type { TvControlMessage } from '../logic/syncChannels';
+
+const READY_TYPES = new Set(['TV_READY', 'PONG']);
+
+/** The host session's playback position (`usePlaybackReporting.ts`). */
+const currentHostTime = () =>
+  (window as Window & { __melodiq_current_time?: number }).__melodiq_current_time || 0;
+
+export function useTvScreenClients(onMessage: (type: string, payload?: unknown) => void) {
+  const { manager, screenPeers } = useWebRTC();
+  // The ref is the truth (a reply to `TV_READY` goes out before the re-render); state re-renders
+  const readyIdsRef = useRef<string[]>([]);
+  const [readyIds, setReadyIdsState] = useState<string[]>([]);
+  const setReadyIds = useCallback((next: string[]) => {
+    readyIdsRef.current = next;
+    setReadyIdsState(next);
+  }, []);
+  /** `PLAY_SONG` payload of the song on the TV, null when none plays. */
+  const songRef = useRef<Record<string, unknown> | null>(null);
+  const onMessageRef = useRef(onMessage);
+  useEffect(() => {
+    onMessageRef.current = onMessage;
+  }, [onMessage]);
+
+  // The manager's own list, not React state: a screen's `TV_READY` follows its `identify` at once
+  const isScreen = useCallback(
+    (peerId: string) =>
+      !!manager?.getConnectedPeers().some((p) => p.peerId === peerId && isScreenPeer(p)),
+    [manager],
+  );
+  useEffect(() => {
+    // A screen that left the party is no longer a connected TV
+    const kept = readyIdsRef.current.filter(isScreen);
+    if (kept.length !== readyIdsRef.current.length) setReadyIds(kept);
+  }, [screenPeers, isScreen, setReadyIds]);
+
+  const nextIdRef = useRef(0);
+  /** Sends `message` to the given screens, by default to every ready one. */
+  const send = useCallback(
+    (message: TvControlMessage, peerIds: readonly string[] = readyIdsRef.current) => {
+      if (message.type === 'PLAY_SONG') {
+        const payload = message.payload as Record<string, unknown> | undefined;
+        songRef.current = payload?.songData ? payload : null;
+      } else if (message.type === 'STOP_SONG') {
+        songRef.current = null;
+      }
+      if (!manager || peerIds.length === 0) return;
+      const frames = encodeTvScreenFrames(message, `tv-${++nextIdRef.current}`);
+      for (const peerId of peerIds) {
+        for (const frame of frames) manager.sendToPeer(peerId, frame);
+      }
+    },
+    [manager],
+  );
+
+  useEffect(() => {
+    if (!manager) return;
+    const readers = new Map<string, TvScreenFrameReader>();
+    return manager.on('message', (peerId, raw) => {
+      if (!isScreen(peerId)) return;
+      let reader = readers.get(peerId);
+      if (!reader) readers.set(peerId, (reader = new TvScreenFrameReader()));
+      const message = reader.read(raw);
+      if (!message) return;
+      if (message.type === 'SONG_ENDED') {
+        if (!songRef.current) return; // another TV reported it first
+        songRef.current = null;
+      }
+      const joined = READY_TYPES.has(message.type) && !readyIdsRef.current.includes(peerId);
+      if (joined) setReadyIds([...readyIdsRef.current, peerId]);
+      onMessageRef.current(message.type, message.payload);
+      const song = songRef.current;
+      if (joined && song) {
+        send({ type: 'PLAY_SONG', payload: { ...song, currentTime: currentHostTime() } }, [peerId]);
+      }
+    });
+  }, [manager, isScreen, send, setReadyIds]);
+
+  /** A TV on this device reported the end of the song: screens that report it later do not count. */
+  const songEnded = useCallback(() => {
+    songRef.current = null;
+  }, []);
+
+  /** Stops the song on every screen and stops treating them as connected TVs. */
+  const disconnect = useCallback(() => {
+    send({ type: 'STOP_SONG' });
+    setReadyIds([]);
+  }, [send, setReadyIds]);
+
+  return { isConnected: readyIds.length > 0, send, disconnect, songEnded };
+}

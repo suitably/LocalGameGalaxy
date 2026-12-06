@@ -17,6 +17,9 @@ import {
   SESSION_RESULTS_MESSAGE,
   type TvSessionResults,
 } from '../logic/tvSessionResults';
+import { useTvScreenLink } from './useTvScreenLink';
+import { parseMelodiqScreenRoute } from '../logic/tvScreen';
+import { parseGameUrlParams } from '../../../modules/sharing';
 
 export interface TVSessionPayload {
   partyId?: string;
@@ -112,17 +115,30 @@ export const useTVReceiver = () => {
     return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
+  const [isScreenPage] = useState(() => parseMelodiqScreenRoute(parseGameUrlParams()) !== null);
   // Broadcast channel to the host on this device; the handler is installed by the effect below
   const handleMessageRef = useRef<(type: string, payload?: TVMessagePayload) => void>(() => {});
   const { publish: publishLocal } = useMultiChannelSync<TvControlMessage<TVMessagePayload>>({
     ...TV_CONTROL_SYNC,
     selfEcho: false,
-    onMessage: ({ type, payload }) => handleMessageRef.current(type, payload),
+    // A network screen takes the host's messages from the link only (a host on the same machine
+    // would reach it twice); it still hears `SONG_ENDED` from its own session here
+    onMessage: ({ type, payload }) => {
+      if (!isScreenPage || type === 'SONG_ENDED') handleMessageRef.current(type, payload);
+    },
   });
+  // Network screen (`?role=screen`): the same messages from the host over WebRTC
+  const screenLink = useTvScreenLink((type, payload) =>
+    handleMessageRef.current(type, payload as TVMessagePayload | undefined),
+  );
+  const sendToHostRef = useRef(screenLink.send);
+  useEffect(() => {
+    sendToHostRef.current = screenLink.send;
+  }, [screenLink.send]);
 
   useEffect(() => {
     const handleMessage = (type: string, payload?: TVMessagePayload) => {
-      if (!payload && type !== 'PING' && type !== 'STOP_SONG') return;
+      if (!payload && type !== 'PING' && type !== 'STOP_SONG' && type !== 'SONG_ENDED') return;
 
       if (type === 'HOST_SESSION_INFO' && payload) {
         updateSessionInfo(payload as TVSessionPayload);
@@ -178,11 +194,14 @@ export const useTVReceiver = () => {
         }
       } else if (type === 'PING') {
         publishLocal({ type: 'PONG' });
+      } else if (type === 'SONG_ENDED') {
+        // This TV's own session ended the song; a network screen tells the host
+        sendToHostRef.current({ type: 'SONG_ENDED' });
       }
     };
 
     handleMessageRef.current = handleMessage;
-    publishLocal({ type: 'TV_READY' });
+    if (!isScreenPage) publishLocal({ type: 'TV_READY' });
 
     // Presentation API
     const nav = navigator as NavigatorWithPresentation;
@@ -218,13 +237,14 @@ export const useTVReceiver = () => {
     return () => {
       handleMessageRef.current = () => {};
     };
-  }, [applyRemoteSettings, updateSessionInfo, publishLocal]);
+  }, [applyRemoteSettings, updateSessionInfo, publishLocal, isScreenPage]);
 
   return {
     activeSong,
     setActiveSong,
     passiveState,
-    isConnected,
+    isConnected: isConnected || screenLink.state.kind === 'connected',
+    screenLink: screenLink.state,
     downloadingSong,
     sessionInfo,
     sessionResults,

@@ -1,0 +1,70 @@
+/**
+ * TV side of a network screen [ID: HOOK-MELODIQ-TV-SCREEN-LINK]
+ *
+ * On `/games/melodiq/tv?role=screen&party=…` the TV joins the host's WebRTC party as a screen
+ * (`logic/tvScreen.ts`): it never sings and never sends commands, it only takes the TV control
+ * messages the host sends and reports `TV_READY` and `SONG_ENDED`. The link reconnects by itself
+ * (`useWebRTCClient`); `TV_READY` after every connect makes the host send its state again.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useWebRTCClient } from '../../../lib/webrtc';
+import { screenDeviceId } from '../../../lib/webrtc/logic/screenPeer';
+import { generateUUID } from '../../../lib/uuid';
+import { parseGameUrlParams } from '../../../modules/sharing';
+import { resolveTrackerUrls } from '../logic/clientProfile';
+import {
+  encodeTvScreenFrames,
+  parseMelodiqScreenRoute,
+  TvScreenFrameReader,
+} from '../logic/tvScreen';
+import type { TvControlMessage } from '../logic/syncChannels';
+
+/** Identity name of a screen; the host keeps screens out of every player list. */
+const SCREEN_NAME = 'TV';
+
+type TvScreenLinkState =
+  | { kind: 'none' }
+  | { kind: 'connecting'; partyId: string }
+  | { kind: 'connected'; partyId: string };
+
+export function useTvScreenLink(onMessage: (type: string, payload?: unknown) => void) {
+  const screen = useMemo(() => parseMelodiqScreenRoute(parseGameUrlParams()), []);
+  const [trackerUrls] = useState(() => resolveTrackerUrls(window.location.search));
+  const [deviceId] = useState(() => screenDeviceId(generateUUID()));
+  const getIdentity = useCallback(() => ({ name: SCREEN_NAME, hue: 0, deviceId }), [deviceId]);
+
+  const onMessageRef = useRef(onMessage);
+  useEffect(() => {
+    onMessageRef.current = onMessage;
+  }, [onMessage]);
+  const readerRef = useRef(new TvScreenFrameReader());
+  const handleWire = useCallback((raw: unknown) => {
+    const message = readerRef.current.read(raw);
+    if (message) onMessageRef.current(message.type, message.payload);
+  }, []);
+
+  const { isConnected, sendData } = useWebRTCClient(screen?.partyId ?? null, trackerUrls, {
+    autoConnect: screen !== null,
+    onMessage: handleWire,
+    getIdentity,
+  });
+
+  const send = useCallback(
+    (message: TvControlMessage) => {
+      if (!screen) return;
+      for (const frame of encodeTvScreenFrames(message, generateUUID())) sendData(frame);
+    },
+    [screen, sendData],
+  );
+
+  useEffect(() => {
+    if (!isConnected) return;
+    readerRef.current = new TvScreenFrameReader(); // chunks of the old link never complete
+    send({ type: 'TV_READY' });
+  }, [isConnected, send]);
+
+  const state: TvScreenLinkState = !screen
+    ? { kind: 'none' }
+    : { kind: isConnected ? 'connected' : 'connecting', partyId: screen.partyId };
+  return { state, send };
+}
