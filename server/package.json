@@ -17,15 +17,15 @@
   "dependencies": {
     "@hono/node-server": "2.1.11",
     "fast-glob": "3.3.3",
-    "hono": "4.13.22",
-    "music-metadata": "13.0.1",
+    "hono": "4.13.23",
+    "music-metadata": "13.0.5",
     "sanitize-filename": "1.6.5",
-    "ws": "8.23.0"
+    "ws": "8.23.1"
   },
   "devDependencies": {
     "@types/node": "26.6.11",
     "@types/ws": "8.18.2",
-    "@yao-pkg/pkg": "6.26.0",
+    "@yao-pkg/pkg": "6.26.1",
     "esbuild": "0.28.2",
     "typescript": "7.0.2"
   }
