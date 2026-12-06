@@ -4,8 +4,10 @@
  * A TV opens `/games/melodiq/tv?role=screen&party=<id>&tracker=…` and joins the host's WebRTC
  * party as a read-only screen (device id `screen-…`, `src/lib/webrtc/logic/screenPeer.ts`). The
  * host sends it the same TV control messages as a TV window or a cast TV (`syncChannels.ts`),
- * wrapped in `melodiq.tv` frames; messages above the data-channel size go in chunks.
+ * wrapped in `melodiq.tv` frames; messages above the data-channel size go in chunks. A local
+ * song's files (`tvMediaTransfer.ts`) follow as `melodiq.tv.media` frames, one base64 chunk each.
  */
+import { fromBase64Url, toBase64Url } from '../../../modules/sync';
 import { ApiChunkBuffer } from './apiChunkBuffer';
 import type { TvControlMessage } from './syncChannels';
 
@@ -14,6 +16,15 @@ export const TV_SCREEN_PATH = '/games/melodiq/tv';
 const TV_SCREEN_FRAME = 'melodiq.tv';
 /** Characters per chunk, as the host's API responses (`handleHostApiRequest.ts`). */
 const TV_SCREEN_CHUNK_CHARS = 16000;
+/** Wire type of one binary media chunk (`encodeTvChunk`) on the data channel. */
+const TV_SCREEN_MEDIA_FRAME = 'melodiq.tv.media';
+/** Media bytes per chunk: with its header, in base64 it stays below `TV_SCREEN_CHUNK_CHARS`. */
+export const TV_SCREEN_MEDIA_CHUNK_BYTES = 11 * 1024;
+/**
+ * Larger videos stay on the host: over a data channel (base64, about 2-10 MB/s) they would hold
+ * the song for minutes, and a TV browser keeps them in memory. The TV shows the background.
+ */
+export const TV_SCREEN_MAX_VIDEO_BYTES = 64 * 1024 * 1024;
 
 const LOOPBACK = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/i;
 
@@ -113,5 +124,28 @@ export class TvScreenFrameReader {
     }
     const result = this.chunks.add(id, index as number, total as number, chunk);
     return result.status === 'complete' ? asMessage(result.payload) : null;
+  }
+}
+
+export interface TvScreenMediaFrame {
+  type: typeof TV_SCREEN_MEDIA_FRAME;
+  data: string;
+}
+
+/** One binary media chunk as a JSON frame (the data channel carries NDJSON text only). */
+export const encodeTvScreenMediaFrame = (chunk: ArrayBuffer): TvScreenMediaFrame => ({
+  type: TV_SCREEN_MEDIA_FRAME,
+  data: toBase64Url(new Uint8Array(chunk)),
+});
+
+/** The chunk a media frame carries, or null for any other or a broken message. */
+export function readTvScreenMediaFrame(raw: unknown): ArrayBuffer | null {
+  if (!isRecord(raw) || raw.type !== TV_SCREEN_MEDIA_FRAME || typeof raw.data !== 'string') {
+    return null;
+  }
+  try {
+    return fromBase64Url(raw.data).buffer;
+  } catch {
+    return null;
   }
 }

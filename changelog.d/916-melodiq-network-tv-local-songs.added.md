@@ -1,0 +1,1 @@
+- **Melodiq: songs from a local folder on a network TV**: a TV that joined over "Show on another TV" now plays songs from the host's local folder too. The host sends the song's files to the TV first, which shows "waiting for download" meanwhile. A video larger than 64 MB stays on the host; the TV then shows the song's background instead.

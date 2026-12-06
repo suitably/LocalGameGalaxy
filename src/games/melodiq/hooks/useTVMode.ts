@@ -91,6 +91,7 @@ export const useTVMode = (sessionInfo?: TVModeOptions, onCastFailed?: () => void
     send: sendToScreens,
     disconnect: disconnectScreens,
     forgetSong: forgetScreenSong,
+    sendSongMedia: sendSongMediaToScreens,
   } = useTvScreenClients((type, payload) => screenMessageRef.current(type, payload));
   const isTVConnected = isLocalTvConnected || isScreenConnected;
   // Without any TV the host plays the song itself (or the next ones): a screen that joins later
@@ -294,17 +295,13 @@ export const useTVMode = (sessionInfo?: TVModeOptions, onCastFailed?: () => void
   const playSongOnTV = useCallback(
     async (songId: string, song?: Song | SongMeta, currentTime?: number) => {
       const connection = presentationConnectionRef.current;
-      const sender = mediaSenderRef.current;
-      if (song && connection?.state === 'connected') {
-        // A cast TV cannot open this device's files, so they travel with the song
-        const delivered = await sender
-          .send(song, (message) => connection.send(message))
-          .catch((e) => {
-            console.error('Failed to send song media to the TV:', e);
-            return true;
-          });
-        if (!delivered) return; // A newer song took over
-      }
+      // A cast TV and network screens cannot open this device's files, so they travel first
+      const toCast =
+        song && connection?.state === 'connected'
+          ? mediaSenderRef.current.send(song, (message) => connection.send(message))
+          : true;
+      const delivered = await Promise.all([toCast, song ? sendSongMediaToScreens(song) : true]);
+      if (delivered.includes(false)) return; // A newer song took over
       const songData = song && withAbsoluteMediaUrls(song, getHelperUrl(), getHelperToken());
       sendMessage('PLAY_SONG', {
         songId,
@@ -313,7 +310,7 @@ export const useTVMode = (sessionInfo?: TVModeOptions, onCastFailed?: () => void
         sessionInfo: getLatestSessionInfo(),
       });
     },
-    [sendMessage, getLatestSessionInfo],
+    [sendMessage, getLatestSessionInfo, sendSongMediaToScreens],
   );
 
   const stopSongOnTV = useCallback(() => {

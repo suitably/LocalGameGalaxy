@@ -5,13 +5,16 @@
  * connected TV once it sent `TV_READY` (or `PONG`) and until it leaves the party or the host
  * disconnects the TV. `send` reaches every ready screen; `onMessage` gets what screens send.
  * The song on the TV is remembered: a screen that joins or reloads during it gets it at the
- * host's position, and of several `SONG_ENDED` reports only the first one counts.
+ * host's position (after the song's local files, `useTvScreenMedia.ts`), and of several
+ * `SONG_ENDED` reports only the first one counts.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useWebRTC } from '../audio/webRTCContextCore';
 import { isScreenPeer } from '../../../lib/webrtc/logic/screenPeer';
 import { encodeTvScreenFrames, TvScreenFrameReader } from '../logic/tvScreen';
 import type { TvControlMessage } from '../logic/syncChannels';
+import type { Song, SongMeta } from '../db';
+import { useTvScreenMedia } from './useTvScreenMedia';
 
 const READY_TYPES = new Set(['TV_READY', 'PONG']);
 
@@ -47,6 +50,8 @@ export function useTvScreenClients(onMessage: (type: string, payload?: unknown) 
     if (kept.length !== readyIdsRef.current.length) setReadyIds(kept);
   }, [screenPeers, isScreen, setReadyIds]);
 
+  const screenIds = useMemo(() => screenPeers.map((p) => p.peerId), [screenPeers]);
+
   const nextIdRef = useRef(0);
   /** Sends `message` to the given screens, by default to every ready one. */
   const send = useCallback(
@@ -65,6 +70,19 @@ export function useTvScreenClients(onMessage: (type: string, payload?: unknown) 
     },
     [manager],
   );
+  const sendFrame = useCallback(
+    (peerId: string, frame: unknown) => manager?.sendToPeer(peerId, frame),
+    [manager],
+  );
+  const {
+    catchUp,
+    onAck,
+    sendSongMedia: sendMediaTo,
+  } = useTvScreenMedia({
+    send,
+    sendFrame,
+    screenIds,
+  });
 
   useEffect(() => {
     if (!manager) return;
@@ -75,6 +93,10 @@ export function useTvScreenClients(onMessage: (type: string, payload?: unknown) 
       if (!reader) readers.set(peerId, (reader = new TvScreenFrameReader()));
       const message = reader.read(raw);
       if (!message) return;
+      if (message.type === 'MEDIA_ACK') {
+        onAck(peerId, message.payload);
+        return;
+      }
       if (message.type === 'SONG_ENDED') {
         if (!songRef.current) return; // another TV reported it first
         songRef.current = null;
@@ -84,10 +106,15 @@ export function useTvScreenClients(onMessage: (type: string, payload?: unknown) 
       onMessageRef.current(message.type, message.payload);
       const song = songRef.current;
       if (joined && song) {
-        send({ type: 'PLAY_SONG', payload: { ...song, currentTime: currentHostTime() } }, [peerId]);
+        void catchUp(peerId, song.songId).then(() => {
+          if (songRef.current !== song) return; // the song ended or changed meanwhile
+          send({ type: 'PLAY_SONG', payload: { ...song, currentTime: currentHostTime() } }, [
+            peerId,
+          ]);
+        });
       }
     });
-  }, [manager, isScreen, send, setReadyIds]);
+  }, [manager, isScreen, send, setReadyIds, catchUp, onAck]);
 
   /**
    * The song is no longer on a TV: a TV on this device reported its end (screens that report it
@@ -103,5 +130,11 @@ export function useTvScreenClients(onMessage: (type: string, payload?: unknown) 
     setReadyIds([]);
   }, [send, setReadyIds]);
 
-  return { isConnected: readyIds.length > 0, send, disconnect, forgetSong };
+  /** Sends a song's local files to every ready screen; false when a newer song took over. */
+  const sendSongMedia = useCallback(
+    (song: Song | SongMeta) => sendMediaTo(song, readyIdsRef.current),
+    [sendMediaTo],
+  );
+
+  return { isConnected: readyIds.length > 0, send, disconnect, forgetSong, sendSongMedia };
 }
