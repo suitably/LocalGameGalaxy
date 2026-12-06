@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Typography, CircularProgress } from '@mui/material';
+import { Box, Typography, CircularProgress, Chip } from '@mui/material';
 import GamepadIcon from '@mui/icons-material/GamepadRounded';
 import { MelodiqSession } from './gameplay/MelodiqSession';
 import { WebRTCMockProvider } from './audio/WebRTCContext';
@@ -31,7 +31,15 @@ const MelodiqTVScreen: React.FC = () => {
     sessionInfo,
     sessionResults,
     queue,
+    screenLink,
   } = useTVReceiver();
+  // A network screen whose link to the host dropped; it reconnects by itself
+  const reconnecting = screenLink.kind === 'connecting';
+  const status = isConnected
+    ? t('melodiq.tv_menu.tv_connected')
+    : reconnecting
+      ? t('melodiq.tv_menu.tv_screen_joining', { party: screenLink.partyId })
+      : t('melodiq.tv_menu.tv_waiting');
 
   if (downloadingSong) {
     return (
@@ -67,6 +75,19 @@ const MelodiqTVScreen: React.FC = () => {
           activeTrackerUrls={sessionInfo.activeTrackerUrls}
         >
           <Box sx={{ width: '100vw', height: '100vh', bgcolor: 'black', overflow: 'hidden' }}>
+            {reconnecting && (
+              <Chip
+                icon={<CircularProgress size={16} color="inherit" />}
+                label={t('melodiq.tv_menu.tv_screen_reconnecting')}
+                sx={{
+                  position: 'fixed',
+                  top: 16,
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  zIndex: 'snackbar',
+                }}
+              />
+            )}
             <MelodiqSession
               key={activeSong.id}
               song={activeSong}
@@ -110,8 +131,8 @@ const MelodiqTVScreen: React.FC = () => {
         <Typography variant="h2" fontWeight="bold">
           {t('melodiq.tv_menu.tv_title')}
         </Typography>
-        <Typography variant="h5" color="text.secondary">
-          {isConnected ? t('melodiq.tv_menu.tv_connected') : t('melodiq.tv_menu.tv_waiting')}
+        <Typography variant="h5" color="text.secondary" role="status">
+          {status}
         </Typography>
 
         <ScoreBoardQrCode sx={{ maxWidth: 450, width: '100%', mt: 1 }} />

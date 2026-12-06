@@ -17,6 +17,9 @@ import TuneIcon from '@mui/icons-material/TuneRounded';
 import { useClientEngine } from '../phoneClientContext';
 import { canEditHostSettings } from '../logic/hostSettingsRpc';
 import { TVModeButton } from '../components/TVModeButton';
+import { useWebRTC } from '../audio/webRTCContextCore';
+import { buildMelodiqScreenRoute } from '../logic/tvScreen';
+import { currentScreenPlatform, screenOrigin } from '../../../lib/secondScreen';
 
 interface UseMelodiqHeaderProps {
   currentView: string;
@@ -89,6 +92,17 @@ export const useMelodiqHeader = ({
     }
   }, []);
 
+  // A TV joins this party over the network; the host's own trackers under its network name
+  const { partyId, activeTrackerUrls } = useWebRTC();
+  const screenRoute = useMemo(() => {
+    if (isClient || !partyId) return null;
+    return buildMelodiqScreenRoute(
+      partyId,
+      activeTrackerUrls,
+      screenOrigin(currentScreenPlatform()),
+    );
+  }, [isClient, partyId, activeTrackerUrls]);
+
   const tvModeActions = useMemo(() => {
     if (isClient) return null;
     return (
@@ -98,9 +112,10 @@ export const useMelodiqHeader = ({
         onOpenTV={() => callbacksRef.current.openTVWindow()}
         onStartPresentation={() => callbacksRef.current.startPresentation()}
         onDisconnect={() => callbacksRef.current.disconnectTV()}
+        screenRoute={screenRoute}
       />
     );
-  }, [isClient, isTVConnected, isPresentationAvailable]);
+  }, [isClient, isTVConnected, isPresentationAvailable, screenRoute]);
 
   // Cleared on unmount and when another page takes the screen (runs before that page sets its own)
   useEffect(() => {
