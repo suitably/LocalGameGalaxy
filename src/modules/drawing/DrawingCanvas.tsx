@@ -4,12 +4,21 @@ import SendRoundedIcon from '@mui/icons-material/SendRounded';
 import { useTranslation } from 'react-i18next';
 import { ensureDrawMetadata, parseSceneData, type ExcalidrawScenePayload } from './excalidrawScene';
 import { ExcalidrawLazy } from './ExcalidrawLazy';
+import {
+  SHORT_LANDSCAPE_MEDIA,
+  drawingCanvasActionsSx,
+  drawingCanvasAlertSx,
+  drawingCanvasGridSx,
+  drawingCanvasHeaderSx,
+} from './drawingCanvasLayout';
 
 export interface DrawingCanvasProps {
   initialCanvasData?: string | null;
   onSubmit: (canvasData: string) => Promise<void>;
   loading?: boolean;
   submitButtonLabel?: string;
+  /** Shown above the canvas; beside it, with the submit button, on a short landscape screen. */
+  header?: React.ReactNode;
 }
 
 export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
@@ -17,6 +26,7 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
   onSubmit,
   loading = false,
   submitButtonLabel,
+  header,
 }) => {
   const { t } = useTranslation();
   const [feedback, setFeedback] = useState<{
@@ -122,22 +132,15 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
     }
   };
 
+  const hasHeader = header != null;
+
   return (
-    <Box
-      sx={{
-        flexGrow: 1,
-        minHeight: 0,
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100%',
-        touchAction: 'none',
-      }}
-    >
+    <Box sx={drawingCanvasGridSx(hasHeader)}>
+      {hasHeader && <Box sx={drawingCanvasHeaderSx}>{header}</Box>}
       <Box
         sx={{
-          flexGrow: 1,
+          gridArea: 'canvas',
           minHeight: 0,
-          height: '100%',
           border: '1px solid',
           borderColor: 'divider',
           bgcolor: 'background.paper',
@@ -192,13 +195,16 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
         </Box>
       </Box>
 
-      {feedback && (
-        <Alert severity={feedback.type} onClose={() => setFeedback(null)} sx={{ mt: 1 }}>
-          {feedback.text}
-        </Alert>
-      )}
-
-      <Box sx={{ pt: { xs: 1, sm: 2 }, pb: { xs: 0.5, sm: 1 } }}>
+      <Box sx={drawingCanvasActionsSx(hasHeader)}>
+        {feedback && (
+          <Alert
+            severity={feedback.type}
+            onClose={() => setFeedback(null)}
+            sx={drawingCanvasAlertSx(hasHeader)}
+          >
+            {feedback.text}
+          </Alert>
+        )}
         <Button
           variant="contained"
           color="primary"
@@ -211,6 +217,7 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
             py: { xs: 1, sm: 1.5 },
             fontWeight: 700,
             fontSize: { xs: '0.95rem', sm: '1.05rem' },
+            ...(hasHeader && { [SHORT_LANDSCAPE_MEDIA]: { py: 1, fontSize: '0.95rem' } }),
           }}
         >
           {loading ? (
