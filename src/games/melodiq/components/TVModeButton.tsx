@@ -14,7 +14,9 @@ import OpenInNewIcon from '@mui/icons-material/OpenInNewRounded';
 import CastIcon from '@mui/icons-material/CastRounded';
 import CastConnectedIcon from '@mui/icons-material/CastConnectedRounded';
 import CancelIcon from '@mui/icons-material/CancelRounded';
+import QrCodeIcon from '@mui/icons-material/QrCode2Rounded';
 import { canTryPresentation, currentScreenPlatform } from '../../../lib/secondScreen';
+import { ShowOnTvDialog } from '../../../components/common/ShowOnTvDialog';
 
 interface TVModeButtonProps {
   isTVConnected: boolean;
@@ -22,6 +24,8 @@ interface TVModeButtonProps {
   onOpenTV: () => void;
   onStartPresentation: () => void;
   onDisconnect: () => void;
+  /** Route a TV opens to join this party over the network (`logic/tvScreen.ts`); null without a party. */
+  screenRoute: string | null;
 }
 
 export const TVModeButton: React.FC<TVModeButtonProps> = ({
@@ -30,10 +34,12 @@ export const TVModeButton: React.FC<TVModeButtonProps> = ({
   onOpenTV,
   onStartPresentation,
   onDisconnect,
+  screenRoute,
 }) => {
   const { t } = useTranslation();
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const open = Boolean(anchorEl);
+  const [showOnTvOpen, setShowOnTvOpen] = React.useState(false);
 
   const handleClick = (event: React.MouseEvent<HTMLElement>) => {
     // Always show the menu to let the user select between Casting or Opening a Window
@@ -51,6 +57,11 @@ export const TVModeButton: React.FC<TVModeButtonProps> = ({
 
   const handleWindow = () => {
     onOpenTV();
+    handleClose();
+  };
+
+  const handleShowOnTv = () => {
+    setShowOnTvOpen(true);
     handleClose();
   };
 
@@ -101,6 +112,14 @@ export const TVModeButton: React.FC<TVModeButtonProps> = ({
             <ListItemText>{t('melodiq.tv_menu.open_window')}</ListItemText>
           </MenuItem>
         )}
+        {screenRoute && (
+          <MenuItem onClick={handleShowOnTv}>
+            <ListItemIcon>
+              <QrCodeIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>{t('melodiq.tv_menu.show_on_tv')}</ListItemText>
+          </MenuItem>
+        )}
         {isTVConnected && (
           <MenuItem onClick={handleDisconnect}>
             <ListItemIcon>
@@ -110,6 +129,15 @@ export const TVModeButton: React.FC<TVModeButtonProps> = ({
           </MenuItem>
         )}
       </Menu>
+      {screenRoute && (
+        <ShowOnTvDialog
+          open={showOnTvOpen}
+          onClose={() => setShowOnTvOpen(false)}
+          screenRoute={screenRoute}
+          otherDeviceText={t('melodiq.tv_menu.screen_other_device')}
+          androidHintText={t('melodiq.tv_menu.screen_android_hint')}
+        />
+      )}
     </>
   );
 };

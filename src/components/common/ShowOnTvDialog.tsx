@@ -47,6 +47,10 @@ export interface ShowOnTvDialogProps {
   screenRoute: string;
   /** This device shows only public content (table-only host), so mirroring it is safe. */
   mirrorSafe?: boolean;
+  /** What the TV shows, below the options; default: the card-table text (`secondScreen.otherDevice`). */
+  otherDeviceText?: string;
+  /** Android hint; default: the card-table text (`secondScreen.androidHint`). */
+  androidHintText?: string;
 }
 
 const ICONS: Record<ScreenOption, React.ReactNode> = {
@@ -61,6 +65,8 @@ export const ShowOnTvDialog: React.FC<ShowOnTvDialogProps> = ({
   onClose,
   screenRoute,
   mirrorSafe = false,
+  otherDeviceText,
+  androidHintText,
 }) => {
   const { t } = useTranslation();
   const platform = useMemo(() => currentScreenPlatform(), []);
@@ -119,7 +125,7 @@ export const ShowOnTvDialog: React.FC<ShowOnTvDialogProps> = ({
           </List>
         )}
         {error && <Alert severity="warning">{t(`secondScreen.${error}`)}</Alert>}
-        <Typography variant="body2">{t('secondScreen.otherDevice')}</Typography>
+        <Typography variant="body2">{otherDeviceText ?? t('secondScreen.otherDevice')}</Typography>
         <Box display="flex" justifyContent="center">
           <Paper sx={{ p: 1.5, bgcolor: 'common.white', borderRadius: 2 }}>
             <QRCodeSVG value={url} size={160} />
@@ -129,7 +135,7 @@ export const ShowOnTvDialog: React.FC<ShowOnTvDialogProps> = ({
           {url}
         </Typography>
         {platform.android && !mirrorSafe && (
-          <Alert severity="info">{t('secondScreen.androidHint')}</Alert>
+          <Alert severity="info">{androidHintText ?? t('secondScreen.androidHint')}</Alert>
         )}
       </DialogContent>
       <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>

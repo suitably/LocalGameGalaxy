@@ -8,8 +8,8 @@ generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-11-28
-  method: 'read src/modules/sync/*.ts, src/lib/webrtc/*, src/games/melodiq/{PhoneClientEngine.tsx,hooks/usePhoneClientMessages.ts,hooks/usePhoneMicStreaming.ts,hooks/useTVMode.ts,hooks/useTVReceiver.ts,hooks/useMelodiqGlobalEvents.tsx}, public/sw-push.js, server/cloudflare-push-relay/worker.ts, cloudflare/webPushSend.ts, src/lib/push/siteWebPush.ts'
+  at: 2026-12-06
+  method: 'read src/modules/sync/*.ts, src/lib/webrtc/*, src/games/melodiq/{PhoneClientEngine.tsx,hooks/usePhoneClientMessages.ts,hooks/usePhoneMicStreaming.ts,hooks/useTVMode.ts,hooks/useTVReceiver.ts,hooks/useTvScreenClients.ts,hooks/useTvScreenLink.ts,logic/tvScreen.ts,hooks/useMelodiqGlobalEvents.tsx}, public/sw-push.js, server/cloudflare-push-relay/worker.ts, cloudflare/webPushSend.ts, src/lib/push/siteWebPush.ts'
 sources:
   - 'src/modules/sync/MqttMailboxService.ts'
   - 'src/modules/sync/useMultiChannelSync.ts'
@@ -23,14 +23,14 @@ Single home for message formats and transport rules. If you add a channel or mes
 
 ## 1. Channels at a glance
 
-| Channel             | Used for                                                                            | Transport                                                                   | Code                                                          |
-| ------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| MQTT mailbox        | turn-based / room state across devices                                              | public WSS MQTT brokers, QoS 1, retained                                    | `src/modules/sync/MqttMailboxService.ts`                      |
-| Room transport      | one lobby for all multi-device games: host-run state and live events per party room | `BroadcastChannel` + MQTT `lgg/room` (`getRoomTransport(roomId)`)           | `src/modules/room-game/`                                      |
-| Multi-channel sync  | same-device tabs **and** remote devices with one API                                | `BroadcastChannel` + optional MQTT mailbox                                  | `src/modules/sync/useMultiChannelSync.ts`                     |
-| WebRTC data channel | Melodiq host ↔ phones (pitch, session, proxied API calls)                           | `simple-peer`, signaled over WebTorrent trackers                            | `src/lib/webrtc/`, `src/games/melodiq/`                       |
-| TV control          | Melodiq host ↔ TV window                                                            | `BroadcastChannel('melodiq_tv_control')` or W3C Presentation API connection | `hooks/useTVMode.ts`, `hooks/useTVReceiver.ts`                |
-| Web Push / ntfy     | wake background devices on turn change                                              | Cloudflare Worker relay → Web Push and/or ntfy                              | `src/lib/push/pushClient.ts`, `server/cloudflare-push-relay/` |
+| Channel             | Used for                                                                            | Transport                                                                                        | Code                                                          |
+| ------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| MQTT mailbox        | turn-based / room state across devices                                              | public WSS MQTT brokers, QoS 1, retained                                                         | `src/modules/sync/MqttMailboxService.ts`                      |
+| Room transport      | one lobby for all multi-device games: host-run state and live events per party room | `BroadcastChannel` + MQTT `lgg/room` (`getRoomTransport(roomId)`)                                | `src/modules/room-game/`                                      |
+| Multi-channel sync  | same-device tabs **and** remote devices with one API                                | `BroadcastChannel` + optional MQTT mailbox                                                       | `src/modules/sync/useMultiChannelSync.ts`                     |
+| WebRTC data channel | Melodiq host ↔ phones (pitch, session, proxied API calls)                           | `simple-peer`, signaled over WebTorrent trackers                                                 | `src/lib/webrtc/`, `src/games/melodiq/`                       |
+| TV control          | Melodiq host ↔ TV window, cast TV or network screen (§4.3)                          | `BroadcastChannel('melodiq_tv_control')`, W3C Presentation API connection or WebRTC data channel | `hooks/useTVMode.ts`, `hooks/useTVReceiver.ts`                |
+| Web Push / ntfy     | wake background devices on turn change                                              | Cloudflare Worker relay → Web Push and/or ntfy                                                   | `src/lib/push/pushClient.ts`, `server/cloudflare-push-relay/` |
 
 Which game uses which channel: [game-catalog §3](game-catalog.md#3-sync-and-multi-device).
 
@@ -142,7 +142,9 @@ Details and sequence diagram: [webrtc-signaling.md](webrtc-signaling.md).
 | `pitch` `{seq, frames: [{dt, note, frequency, volume}]}`             | phone → host (voiced frames, `note: -1` = stopped; the old single-frame `{frequency, note, volume}` is still read) | `hooks/usePhoneMicStreaming.ts`                                                                    |
 | `ping` `{t}` / `pong` `{t}`                                          | host → phone every 5 s / phone → host                                                                              | `src/lib/webrtc/heartbeat.ts`, `WebRTCHostManager.ts`, `useWebRTCClient.ts`                        |
 
-### 4.3 TV control (`melodiq_tv_control` / Presentation API)
+### 4.3 TV control (`melodiq_tv_control` / Presentation API / network screen)
+
+Three transports carry the same messages: the BroadcastChannel to a TV window on the host device, a `PresentationConnection` to a cast TV, and the WebRTC data channel to a **network screen** (#915). A network screen is a TV that opens `/games/melodiq/tv?role=screen&party=<id>&tracker=…` (`logic/tvScreen.ts`, `buildMelodiqScreenRoute`; the host offers it as QR code and link in the TV menu, "Show on another TV", through `ShowOnTvDialog`). It joins the party like a phone, but with a device id prefixed `screen-` (`src/lib/webrtc/logic/screenPeer.ts`), so `WebRTCHostProvider` lists it in `screenPeers` and never in `peers` / `activePeers` / the roster. On the data channel every TV message is wrapped as `melodiq.tv` `{message}`, or, above 16 000 characters of JSON, as chunks `melodiq.tv` `{id, index, total, chunk}` (`encodeTvScreenFrames`, `TvScreenFrameReader`). The screen sends `TV_READY` after every connect (`hooks/useTvScreenLink.ts`); the host (`hooks/useTvScreenClients.ts`) then counts it as a connected TV until it leaves the party or the host disconnects the TV, sends it what a TV window gets, and, while a song plays on the TV, `PLAY_SONG` at the host's position. Only the first `SONG_ENDED` of several TVs counts. A network screen ignores the BroadcastChannel except for its own session's `SONG_ENDED`, which it forwards to the host. Songs from a local folder do not play on a network screen yet (#916): only YouTube and companion-server media URLs reach it (absolute, with the token, as for a cast TV).
 
 | Message                                                                                                                                                           | Direction |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |

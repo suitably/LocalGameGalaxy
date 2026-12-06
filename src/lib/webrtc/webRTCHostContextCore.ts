@@ -9,7 +9,10 @@ export interface WebRTCHostContextType<
   M extends WebRTCHostManager<T> = WebRTCHostManager<T>,
 > {
   manager: M | null;
+  /** Connected players (phones); screens are listed in `screenPeers` instead. */
   peers: T[];
+  /** Connected read-only screens (a TV showing the game, `logic/screenPeer.ts`). */
+  screenPeers: T[];
   activePeers: T[];
   inactivePeers: T[];
   togglePeerActive: (peerId: string) => void;

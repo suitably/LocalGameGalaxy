@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildMelodiqScreenRoute,
+  encodeTvScreenFrames,
+  parseMelodiqScreenRoute,
+  TvScreenFrameReader,
+} from './tvScreen';
+
+const paramsOf = (route: string) => new URLSearchParams(route.slice(route.indexOf('?')));
+
+describe('Melodiq screen route', () => {
+  it('carries the party and the trackers', () => {
+    const route = buildMelodiqScreenRoute('ABCD', ['wss://t1.example', 'wss://t2.example']);
+    expect(route.startsWith('/games/melodiq/tv?')).toBe(true);
+    const params = paramsOf(route);
+    expect(params.get('role')).toBe('screen');
+    expect(params.get('party')).toBe('ABCD');
+    expect(params.getAll('tracker')).toEqual(['wss://t1.example', 'wss://t2.example']);
+  });
+
+  it("gives a loopback tracker the host's network name", () => {
+    const trackers = ['ws://localhost:8000', 'wss://t.example'];
+    const lan = buildMelodiqScreenRoute('A', trackers, 'http://192.168.1.5:5173');
+    expect(paramsOf(lan).getAll('tracker')).toEqual(['ws://192.168.1.5:8000', 'wss://t.example']);
+    // A loopback screen URL opens on this machine only: the tracker stays
+    const local = buildMelodiqScreenRoute('A', trackers, 'http://localhost:5173');
+    expect(paramsOf(local).getAll('tracker')).toEqual(trackers);
+    expect(
+      paramsOf(buildMelodiqScreenRoute('A', ['nonsense'], 'http://h')).getAll('tracker'),
+    ).toEqual([]);
+  });
+
+  it('parses back only screen routes with a party', () => {
+    expect(parseMelodiqScreenRoute(paramsOf(buildMelodiqScreenRoute('abcd', [])))).toEqual({
+      partyId: 'ABCD',
+    });
+    expect(parseMelodiqScreenRoute(new URLSearchParams('party=ABCD'))).toBeNull();
+    expect(parseMelodiqScreenRoute(new URLSearchParams('role=screen'))).toBeNull();
+  });
+});
+
+describe('TV screen frames', () => {
+  it('sends a small message in one frame', () => {
+    const frames = encodeTvScreenFrames({ type: 'STOP_SONG' }, 'm1');
+    expect(frames).toEqual([{ type: 'melodiq.tv', message: { type: 'STOP_SONG' } }]);
+    expect(new TvScreenFrameReader().read(frames[0])).toEqual({
+      type: 'STOP_SONG',
+      payload: undefined,
+    });
+  });
+
+  it('chunks a large message and reassembles it in any order', () => {
+    const message = { type: 'PLAY_SONG', payload: { songData: { txtContent: 'x'.repeat(100) } } };
+    const frames = encodeTvScreenFrames(message, 'm2', 30);
+    expect(frames.length).toBeGreaterThan(3);
+    const reader = new TvScreenFrameReader();
+    const [first, ...rest] = frames;
+    expect(rest.reverse().map((f) => reader.read(f))).toEqual(rest.map(() => null));
+    expect(reader.read(first)).toEqual(message);
+  });
+
+  it('ignores other wire messages and broken frames', () => {
+    const reader = new TvScreenFrameReader();
+    expect(reader.read({ type: 'roster.update', roster: [] })).toBeNull();
+    expect(reader.read({ type: 'melodiq.tv', message: { payload: 1 } })).toBeNull();
+    expect(reader.read({ type: 'melodiq.tv', id: 'x', index: 2, total: 2, chunk: '' })).toBeNull();
+    expect(reader.read({ type: 'melodiq.tv', id: 'x', index: 0, total: 1, chunk: '{' })).toBeNull();
+    expect(reader.read(null)).toBeNull();
+  });
+});

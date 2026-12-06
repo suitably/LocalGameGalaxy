@@ -13,6 +13,8 @@ import { useWindowEventForward } from './useWindowEventForward';
 import { SESSION_RESULTS_EVENT, SESSION_RESULTS_MESSAGE } from '../logic/tvSessionResults';
 import type { TvQueueEntry } from '../logic/tvQueue';
 import { useTvQueueMirror } from './useTvQueueMirror';
+import { useTvScreenClients } from './useTvScreenClients';
+import { usePresentationAvailability } from './usePresentationAvailability';
 
 const log = createLogger('TVMode');
 
@@ -39,9 +41,10 @@ export const useTVMode = (sessionInfo?: TVModeOptions, onCastFailed?: () => void
   useEffect(() => {
     onCastFailedRef.current = onCastFailed;
   }, [onCastFailed]);
-  const [isTVConnected, setIsTVConnected] = useState(false);
+  /** A TV window on this device or a cast TV answered; network screens: `useTvScreenClients`. */
+  const [isLocalTvConnected, setIsTVConnected] = useState(false);
   const [lastEvent, setLastEvent] = useState<TVEvent | null>(null);
-  const [isPresentationAvailable, setIsPresentationAvailable] = useState(false);
+  const isPresentationAvailable = usePresentationAvailability();
 
   const sessionInfoRef = useRef(sessionInfo);
   useEffect(() => {
@@ -81,6 +84,21 @@ export const useTVMode = (sessionInfo?: TVModeOptions, onCastFailed?: () => void
   // Forward ref to sendMessage so handlers defined prior can use it
   const sendMessageRef = useRef<(type: string, payload?: unknown) => void>(() => {});
 
+  // TVs that joined the party over the network (`?role=screen`); the handler is set below
+  const screenMessageRef = useRef<(type: string, payload?: unknown) => void>(() => {});
+  const {
+    isConnected: isScreenConnected,
+    send: sendToScreens,
+    disconnect: disconnectScreens,
+    forgetSong: forgetScreenSong,
+  } = useTvScreenClients((type, payload) => screenMessageRef.current(type, payload));
+  const isTVConnected = isLocalTvConnected || isScreenConnected;
+  // Without any TV the host plays the song itself (or the next ones): a screen that joins later
+  // must not get the song the TV had, the "TV connected" path sends the current one
+  useEffect(() => {
+    if (!isTVConnected) forgetScreenSong();
+  }, [isTVConnected, forgetScreenSong]);
+
   const sendQueue = useTvQueueMirror(queue, isTVConnected, sendMessageRef);
 
   const sendSessionInfo = useCallback(() => {
@@ -92,22 +110,27 @@ export const useTVMode = (sessionInfo?: TVModeOptions, onCastFailed?: () => void
 
   // Unified Message Handler
   const handleMessage = useCallback(
-    (type: string, payload?: unknown) => {
+    (type: string, payload?: unknown, fromScreen = false) => {
       setLastEvent({ type, payload, timestamp: Date.now() });
 
       if (type === 'TV_READY' || type === 'PONG') {
-        setIsTVConnected(true);
+        if (!fromScreen) setIsTVConnected(true);
         sendSessionInfo();
         sendMessageRef.current('SETTINGS_UPDATE', loadTvSettings());
         sendQueue();
+      } else if (type === 'SONG_ENDED' && !fromScreen) {
+        forgetScreenSong();
       } else if (type === 'MEDIA_ACK') {
         mediaSenderRef.current.onAck(
           Number((payload as { received?: unknown } | undefined)?.received),
         );
       }
     },
-    [sendSessionInfo, sendQueue],
+    [sendSessionInfo, sendQueue, forgetScreenSong],
   );
+  useEffect(() => {
+    screenMessageRef.current = (type, payload) => handleMessage(type, payload, true);
+  }, [handleMessage]);
 
   // Broadcast channel to a TV window on this device (shared sync hook, no self-echo)
   const { publish: publishLocal } = useMultiChannelSync<TvControlMessage>({
@@ -121,29 +144,13 @@ export const useTVMode = (sessionInfo?: TVModeOptions, onCastFailed?: () => void
     publishLocal({ type: 'PING' });
   }, [publishLocal]);
 
-  // Check Presentation Availability
-  useEffect(() => {
-    if (window.PresentationRequest && canTryPresentation(currentScreenPlatform())) {
-      const request = new window.PresentationRequest(['/games/melodiq/tv']);
-      request
-        .getAvailability()
-        .then((availability) => {
-          setIsPresentationAvailable(availability.value);
-          availability.onchange = () => {
-            setIsPresentationAvailable(availability.value);
-          };
-        })
-        .catch((e) =>
-          log.debug('Presentation availability check failed (not secure context?):', e),
-        );
-    }
-  }, []);
-
-  // Settings changes the TV uses go to a cast TV (a TV window shares this device's storage)
+  // Settings changes the TV uses go to a cast TV and network screens (a TV window shares this
+  // device's storage)
   useWindowEventForward('melodiq_settings_updated', (detail) => {
-    if (presentationConnectionRef.current?.state !== 'connected') return;
     const payload = pickTvSettings((detail ?? {}) as Partial<SettingsState>);
     if (Object.keys(payload).length === 0) return;
+    sendToScreens({ type: 'SETTINGS_UPDATE', payload });
+    if (presentationConnectionRef.current?.state !== 'connected') return;
     try {
       presentationConnectionRef.current.send(JSON.stringify({ type: 'SETTINGS_UPDATE', payload }));
     } catch (err) {
@@ -156,8 +163,9 @@ export const useTVMode = (sessionInfo?: TVModeOptions, onCastFailed?: () => void
     (type: string, payload?: unknown) => {
       const msg = { type, payload };
 
-      // Send via the local broadcast channel
+      // Send via the local broadcast channel and to network screens
       publishLocal(msg);
+      sendToScreens(msg);
 
       // Send via PresentationConnection
       if (
@@ -171,7 +179,7 @@ export const useTVMode = (sessionInfo?: TVModeOptions, onCastFailed?: () => void
         }
       }
     },
-    [publishLocal],
+    [publishLocal, sendToScreens],
   );
 
   useEffect(() => {
@@ -327,6 +335,7 @@ export const useTVMode = (sessionInfo?: TVModeOptions, onCastFailed?: () => void
 
   const disconnectTV = useCallback(() => {
     stopTvWindowPoll();
+    disconnectScreens();
     // 1. Close Window if open
     if (tvWindowRef.current) {
       tvWindowRef.current.close();
@@ -340,7 +349,7 @@ export const useTVMode = (sessionInfo?: TVModeOptions, onCastFailed?: () => void
     }
 
     setIsTVConnected(false);
-  }, [stopTvWindowPoll]);
+  }, [stopTvWindowPoll, disconnectScreens]);
 
   return {
     isTVConnected,

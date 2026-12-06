@@ -8,6 +8,7 @@ import { useTrackerConfig } from './useTrackerConfig';
 import { applyPeerConnected, applyPeerCreated, applyPeerUpdated } from './peerListUpdates';
 import { storage, STORAGE_PREFIXES } from '../storage';
 import { initialPartyId, randomPartyId } from './initialPartyId';
+import { splitScreenPeers } from './logic/screenPeer';
 
 const log = createLogger('WebRTCHostProvider');
 
@@ -156,14 +157,15 @@ export function WebRTCHostProvider<T extends RemotePeerBase, M extends WebRTCHos
     );
   }, []);
 
-  // Computed
+  // Computed: screens (a TV that only shows the game) never count as players
+  const { players, screens: screenPeers } = useMemo(() => splitScreenPeers(peers), [peers]);
   const activePeers = useMemo(
-    () => peers.filter((p) => activePeerIds.includes(p.peerId)),
-    [peers, activePeerIds],
+    () => players.filter((p) => activePeerIds.includes(p.peerId)),
+    [players, activePeerIds],
   );
   const inactivePeers = useMemo(
-    () => peers.filter((p) => !activePeerIds.includes(p.peerId)),
-    [peers, activePeerIds],
+    () => players.filter((p) => !activePeerIds.includes(p.peerId)),
+    [players, activePeerIds],
   );
 
   useRosterBroadcast(manager, activePeers);
@@ -172,7 +174,8 @@ export function WebRTCHostProvider<T extends RemotePeerBase, M extends WebRTCHos
     <WebRTCHostContext.Provider
       value={eraseHostContext({
         manager,
-        peers,
+        peers: players,
+        screenPeers,
         activePeers,
         inactivePeers,
         togglePeerActive,

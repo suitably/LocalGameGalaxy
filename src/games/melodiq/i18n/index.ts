@@ -422,6 +422,13 @@ export const melodiqResources = {
         tv_connected: 'Connected to Controller',
         tv_waiting: 'Waiting for Controller...',
         tv_stuck: 'Stuck? Try reloading this page or the host.',
+        tv_screen_joining: 'Joining party {{party}}…',
+        tv_screen_reconnecting: 'Connection to the host lost, reconnecting…',
+        show_on_tv: 'Show on another TV',
+        screen_other_device:
+          'Open this address in the TV browser or scan the code. The TV joins this party and shows lyrics, video and scores with sound; this phone stays the controller.',
+        screen_android_hint:
+          'Android cannot cast a single page to a Chromecast. Open the link on the TV instead.',
       },
       profiles: {
         title: 'User Profiles',
@@ -938,6 +945,13 @@ export const melodiqResources = {
         tv_connected: 'Mit Controller verbunden',
         tv_waiting: 'Warte auf Controller...',
         tv_stuck: 'Hängt es? Lade diese Seite oder den Host neu.',
+        tv_screen_joining: 'Verbinde mit Party {{party}}…',
+        tv_screen_reconnecting: 'Verbindung zum Host verloren, verbinde neu…',
+        show_on_tv: 'Auf anderem Fernseher zeigen',
+        screen_other_device:
+          'Öffne diese Adresse im Browser des Fernsehers oder scanne den Code. Der Fernseher tritt dieser Party bei und zeigt Text, Video und Punkte mit Ton; dieses Handy bleibt die Steuerung.',
+        screen_android_hint:
+          'Android kann keine einzelne Seite an einen Chromecast senden. Öffne den Link stattdessen auf dem Fernseher.',
       },
       profiles: {
         title: 'Benutzerprofile',

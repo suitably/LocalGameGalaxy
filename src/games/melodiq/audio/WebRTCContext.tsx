@@ -29,6 +29,7 @@ export const WebRTCMockProvider: React.FC<{
       value={{
         manager: null,
         peers: [],
+        screenPeers: [],
         activePeers: [],
         inactivePeers: [],
         togglePeerActive: () => {},
