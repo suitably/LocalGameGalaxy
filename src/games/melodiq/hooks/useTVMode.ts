@@ -90,9 +90,14 @@ export const useTVMode = (sessionInfo?: TVModeOptions, onCastFailed?: () => void
     isConnected: isScreenConnected,
     send: sendToScreens,
     disconnect: disconnectScreens,
-    songEnded: screensSongEnded,
+    forgetSong: forgetScreenSong,
   } = useTvScreenClients((type, payload) => screenMessageRef.current(type, payload));
   const isTVConnected = isLocalTvConnected || isScreenConnected;
+  // Without any TV the host plays the song itself (or the next ones): a screen that joins later
+  // must not get the song the TV had, the "TV connected" path sends the current one
+  useEffect(() => {
+    if (!isTVConnected) forgetScreenSong();
+  }, [isTVConnected, forgetScreenSong]);
 
   const sendQueue = useTvQueueMirror(queue, isTVConnected, sendMessageRef);
 
@@ -114,14 +119,14 @@ export const useTVMode = (sessionInfo?: TVModeOptions, onCastFailed?: () => void
         sendMessageRef.current('SETTINGS_UPDATE', loadTvSettings());
         sendQueue();
       } else if (type === 'SONG_ENDED' && !fromScreen) {
-        screensSongEnded();
+        forgetScreenSong();
       } else if (type === 'MEDIA_ACK') {
         mediaSenderRef.current.onAck(
           Number((payload as { received?: unknown } | undefined)?.received),
         );
       }
     },
-    [sendSessionInfo, sendQueue, screensSongEnded],
+    [sendSessionInfo, sendQueue, forgetScreenSong],
   );
   useEffect(() => {
     screenMessageRef.current = (type, payload) => handleMessage(type, payload, true);

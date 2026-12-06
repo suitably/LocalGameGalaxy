@@ -89,8 +89,11 @@ export function useTvScreenClients(onMessage: (type: string, payload?: unknown) 
     });
   }, [manager, isScreen, send, setReadyIds]);
 
-  /** A TV on this device reported the end of the song: screens that report it later do not count. */
-  const songEnded = useCallback(() => {
+  /**
+   * The song is no longer on a TV: a TV on this device reported its end (screens that report it
+   * later do not count), or no TV is connected any more and the host plays it itself.
+   */
+  const forgetSong = useCallback(() => {
     songRef.current = null;
   }, []);
 
@@ -100,5 +103,5 @@ export function useTvScreenClients(onMessage: (type: string, payload?: unknown) 
     setReadyIds([]);
   }, [send, setReadyIds]);
 
-  return { isConnected: readyIds.length > 0, send, disconnect, songEnded };
+  return { isConnected: readyIds.length > 0, send, disconnect, forgetSong };
 }
