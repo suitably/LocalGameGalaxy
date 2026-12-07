@@ -1,0 +1,1 @@
+- **Spieltisch dice spin on every device**: when a phone rolls the dice ("Roll dice" or a tap on a die), the dice now spin on the host's table and on the other phones too, not only on the phone that rolled.
