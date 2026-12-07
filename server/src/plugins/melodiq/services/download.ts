@@ -169,8 +169,8 @@ async function resolveVideo(
  * Queues vocal separation for the downloaded song when auto separation is enabled and the
  * download did not opt out (Melodiq Notes downloads need no karaoke stems, #941).
  */
-export function enqueueAutoSeparation(
-  job: Pick<DownloadJob, 'autoSeparate' | 'log'>,
+function enqueueAutoSeparation(
+  job: DownloadJob,
   songDir: string,
   safeName: string,
   audioFile: string,
