@@ -10,10 +10,6 @@ import VisibilityOffIcon from '@mui/icons-material/VisibilityOffRounded';
 import ZoomInIcon from '@mui/icons-material/ZoomInRounded';
 import ZoomOutIcon from '@mui/icons-material/ZoomOutRounded';
 import RestartAltIcon from '@mui/icons-material/RestartAltRounded';
-import FlipToFrontIcon from '@mui/icons-material/FlipToFrontRounded';
-import FlipToBackIcon from '@mui/icons-material/FlipToBackRounded';
-import ArrowUpwardIcon from '@mui/icons-material/ArrowUpwardRounded';
-import ArrowDownwardIcon from '@mui/icons-material/ArrowDownwardRounded';
 import CheckBoxIcon from '@mui/icons-material/CheckBoxRounded';
 import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlankRounded';
 import FlipIcon from '@mui/icons-material/FlipRounded';
@@ -22,9 +18,11 @@ import CasinoIcon from '@mui/icons-material/CasinoRounded';
 import PanToolIcon from '@mui/icons-material/PanToolRounded';
 import GroupsIcon from '@mui/icons-material/GroupsRounded';
 import StyleIcon from '@mui/icons-material/StyleRounded';
+import MoveDownIcon from '@mui/icons-material/MoveDownRounded';
 import type { DeckWidget, TabletopWidget } from '../../logic/types';
 import type { StackDeck, StackDisplay } from '../../logic/reducers/stackReducer';
 import type { ZOrderOp } from '../../logic/zOrder';
+import { Z_ITEMS, type Entry, type Item } from './widgetContextMenuItems';
 import { flipActionFor, shakeActionFor } from '../../logic/tableGestures';
 import { useTranslation } from 'react-i18next';
 
@@ -56,23 +54,10 @@ interface WidgetContextMenuProps {
   onFlipTop?: (deckId: string) => void;
   /** Deck: deal `perHand` cards to every player's hand (absent without hands). */
   onDeal?: (deckId: string, perHand: number) => void;
+  /** #928: player areas this piece can be put into ("Put into Anna's area"). */
+  areas?: { id: string; label: string }[];
+  onMoveToArea?: (widgetId: string, zoneId: string) => void;
 }
-
-interface Item {
-  key: string;
-  icon: React.ReactNode;
-  label: string;
-  secondary?: string;
-  run: () => void;
-}
-type Entry = Item | 'divider';
-
-const Z_ITEMS = [
-  { op: 'front', icon: FlipToFrontIcon, key: 'bringToFront' },
-  { op: 'forward', icon: ArrowUpwardIcon, key: 'bringForward' },
-  { op: 'backward', icon: ArrowDownwardIcon, key: 'sendBackward' },
-  { op: 'back', icon: FlipToBackIcon, key: 'sendToBack' },
-] as const;
 
 export const WidgetContextMenu: React.FC<WidgetContextMenuProps> = (props) => {
   const { position, widget, isSelected, onClose } = props;
@@ -189,24 +174,28 @@ export const WidgetContextMenu: React.FC<WidgetContextMenuProps> = (props) => {
       });
     }
   }
-  add(
-    3,
-    props.onScaleWidget && {
-      key: 'scaleUp',
-      icon: <ZoomInIcon fontSize="small" />,
-      label: t('games.tabletop.scaleUpItem'),
-      run: () => props.onScaleWidget?.(id, 1.25),
-    },
-  );
-  add(
-    3,
-    props.onScaleWidget && {
-      key: 'scaleDown',
-      icon: <ZoomOutIcon fontSize="small" />,
-      label: t('games.tabletop.scaleDownItem'),
-      run: () => props.onScaleWidget?.(id, 0.8),
-    },
-  );
+  for (const [key, factor, Icon] of [
+    ['scaleUp', 1.25, ZoomInIcon],
+    ['scaleDown', 0.8, ZoomOutIcon],
+  ] as const) {
+    add(
+      3,
+      props.onScaleWidget && {
+        key,
+        icon: <Icon fontSize="small" />,
+        label: t(`games.tabletop.${key}Item`),
+        run: () => props.onScaleWidget?.(id, factor),
+      },
+    );
+  }
+  for (const area of props.areas ?? []) {
+    add(4, {
+      key: `area-${area.id}`,
+      icon: <MoveDownIcon fontSize="small" />,
+      label: area.label,
+      run: () => props.onMoveToArea?.(id, area.id),
+    });
+  }
   add(
     3,
     props.onResetWidgetScale && {

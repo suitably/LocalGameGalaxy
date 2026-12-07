@@ -17,6 +17,7 @@ import { buildScreenRoute, hostSeatFromRoster, withHostSeat } from '../../logic/
 import { TabletopEditor } from '../editor/TabletopEditor';
 import { TabletopControllerView } from '../controller/TabletopControllerView';
 import { TableGameMenu } from './TableGameMenu';
+import { usePlayerAreas } from '../../hooks/usePlayerAreas';
 
 type OwnerMenuProps = Omit<React.ComponentProps<typeof TableGameMenu>, 'onBack'>;
 
@@ -50,6 +51,7 @@ export const TabletopHostView: React.FC<TabletopHostViewProps> = ({
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [tvOpen, setTvOpen] = useState(false);
+  const playerAreas = usePlayerAreas(roomId, state.game, syncedDispatch);
 
   const switchSeat = (next: number | null) =>
     navigate({ search: withHostSeat(searchParams, next) }, { replace: true });
@@ -69,6 +71,7 @@ export const TabletopHostView: React.FC<TabletopHostViewProps> = ({
         onBackToLobby={onBackToLobby}
         onShowOnTv={() => setTvOpen(true)}
         playerFunctions={syncedDispatch}
+        playerAreas={playerAreas}
         onPlayAlong={seat === null ? playAlong : undefined}
         onShowTableOnly={seat !== null ? () => switchSeat(null) : undefined}
       />

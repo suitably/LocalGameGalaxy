@@ -11,7 +11,11 @@ import type { TabletopWidget } from '../logic/types';
 
 export function useFitToScreen(
   containerRef: React.RefObject<HTMLDivElement | null>,
-  game: { table: { width: number; height: number }; widgets: Record<string, TabletopWidget> },
+  game: {
+    table: { width: number; height: number };
+    widgets: Record<string, TabletopWidget>;
+    hiddenZones?: Record<string, Box>;
+  },
   setTransform: (t: { x: number; y: number; scale: number }) => void,
   setContainerSize: (size: { width: number; height: number }) => void,
   focus?: Box | null,
@@ -20,9 +24,11 @@ export function useFitToScreen(
   const { widgets } = game;
   // Read at fit time only: moving a piece must not re-fit the view.
   const widgetsRef = useRef(widgets);
+  const zonesRef = useRef(game.hiddenZones);
   useEffect(() => {
     widgetsRef.current = widgets;
-  }, [widgets]);
+    zonesRef.current = game.hiddenZones;
+  }, [widgets, game.hiddenZones]);
 
   const fitToScreen = useCallback(() => {
     const el = containerRef.current;
@@ -35,7 +41,7 @@ export function useFitToScreen(
     setTransform(
       focus
         ? focusView(container, focus)
-        : fitView(container, size, contentBounds(widgetsRef.current, size)),
+        : fitView(container, size, contentBounds(widgetsRef.current, size, zonesRef.current)),
     );
   }, [containerRef, width, height, setTransform, setContainerSize, focus]);
 

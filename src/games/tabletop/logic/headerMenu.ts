@@ -12,6 +12,7 @@ export const HEADER_MENU_ENTRIES = [
   { key: 'onOpenSaves', labelKey: 'games.tabletop.saves.title' },
   { key: 'onOpenTableSettings', labelKey: 'games.tabletop.editor.table' },
   { key: 'onOpenPlayerFunctions', labelKey: 'games.tabletop.playerFunctions.title' },
+  { key: 'onOpenPlayerAreas', labelKey: 'games.tabletop.playerAreas.title' },
   { key: 'onExportJson', labelKey: 'games.tabletop.export_json' },
   { key: 'onEnableLuaScripts', labelKey: 'games.tabletop.lua.enable' },
   { key: 'onDisableLuaScripts', labelKey: 'games.tabletop.lua.disable' },

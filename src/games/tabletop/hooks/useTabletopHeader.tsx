@@ -22,6 +22,7 @@ import CodeIcon from '@mui/icons-material/CodeRounded';
 import CodeOffIcon from '@mui/icons-material/CodeOffRounded';
 import ArticleIcon from '@mui/icons-material/ArticleRounded';
 import LockPersonIcon from '@mui/icons-material/LockPersonRounded';
+import PersonPinIcon from '@mui/icons-material/PersonPinCircleRounded';
 import { useHeaderLayout, type MenuItem } from '../../../context/headerLayoutContextCore';
 import { HEADER_MENU_ENTRIES, headerMenuKeys, type HeaderMenuKey } from '../logic/headerMenu';
 
@@ -40,6 +41,7 @@ const ICONS: Record<HeaderMenuKey, ReactNode> = {
   onOpenSaves: <SaveIcon />,
   onOpenTableSettings: <TableRestaurantIcon />,
   onOpenPlayerFunctions: <LockPersonIcon />,
+  onOpenPlayerAreas: <PersonPinIcon />,
   onExportJson: <DownloadIcon />,
   onEnableLuaScripts: <CodeIcon />,
   onDisableLuaScripts: <CodeOffIcon />,

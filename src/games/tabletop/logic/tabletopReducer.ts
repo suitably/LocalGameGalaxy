@@ -35,6 +35,7 @@ import { selectionReducer } from './reducers/selectionReducer';
 import { gestureOf } from './dragGesture';
 import type { HandRequestKind, HandRequestOp } from './handRequests';
 import { handRequestReducer } from './reducers/handRequestReducer';
+import type { AreaSeat, PlayerAreaMode } from './playerAreas';
 
 export interface FlyingCardAnimation {
   id: string;
@@ -119,6 +120,8 @@ type TabletopActionBody =
   | { type: 'UPDATE_TABLE'; payload: { changes: Partial<TabletopTableConfig> } }
   /** Host only (#926): the hand request kinds players may no longer start. */
   | { type: 'LOCK_HAND_REQUESTS'; payload: { kinds: HandRequestKind[] } }
+  /** Host only (#928): what areas players get; `seats` are the room's players. */
+  | { type: 'SET_PLAYER_AREAS'; payload: { mode: PlayerAreaMode; seats: AreaSeat[] } }
   | { type: 'RETURN_CARD_TO_DECK'; payload: { cardId: string; deckId: string } }
   | { type: 'UPDATE_COUNTER'; payload: { counterId: string; delta: number } }
   | { type: 'ROLL_DIE'; payload: { dieId: string; value?: number } }
@@ -162,6 +165,7 @@ const NO_TRIGGER_ACTIONS = new Set<TabletopAction['type']>([
   'DELETE_WIDGETS',
   'UPDATE_TABLE',
   'LOCK_HAND_REQUESTS',
+  'SET_PLAYER_AREAS',
   'FINISH_ANIMATION',
   'SELECT_SEAT',
 ]);
@@ -521,6 +525,7 @@ function applyAction(
     case 'DELETE_WIDGETS':
     case 'UPDATE_TABLE':
     case 'LOCK_HAND_REQUESTS':
+    case 'SET_PLAYER_AREAS':
       return editReducer(state, action);
 
     case 'TOGGLE_TIMER':

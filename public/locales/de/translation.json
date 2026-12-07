@@ -1887,6 +1887,21 @@
         "group_dice": "Würfel",
         "group_counters": "Zähler",
         "group_tools": "Beutel, Knöpfe, Timer und Glücksräder"
+      },
+      "playerAreas": {
+        "title": "Spielerbereiche",
+        "hint": "Jeder Spieler kann unter dem Spieltisch einen eigenen kleinen Tisch bekommen. Spieler legen Dinge vom Tisch hinein (oder du) und entscheiden mit dem Augen-Knopf, ob alle ihn sehen oder nur sie selbst. Ihr Handy zeigt ihn unter „Mein Bereich“.",
+        "mode_off": "Keine zusätzlichen Bereiche (nur die verdeckten Bereiche des Spiels)",
+        "mode_one": "Ein Bereich pro Spieler – der Spieler entscheidet, wer ihn sieht",
+        "mode_two": "Zwei Bereiche pro Spieler – einer für alle sichtbar, einer nur für den Spieler",
+        "list": "Alle Bereiche",
+        "empty": "Noch kein Spieler hat einen Bereich.",
+        "shown": "Für alle sichtbar",
+        "hidden": "Verdeckt",
+        "pieces_one": "{{count}} Teil",
+        "pieces_other": "{{count}} Teile",
+        "moveTo": "In Bereich von {{name}} legen ({{visibility}})",
+        "noArea": "Du hast noch keinen Bereich auf dem Tisch. Der Host kann jedem Spieler unter „Spielerbereiche“ einen geben."
       }
     },
     "drawpot": {

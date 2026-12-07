@@ -48,7 +48,8 @@ export const TabletopControllerView: React.FC<TabletopControllerViewProps> = ({
   // Keyed by value: moving a piece must not re-centre the view.
   const areaKey = JSON.stringify(isSpectator ? null : myAreaBounds(state.game, mySeat));
   const myArea = useMemo(() => JSON.parse(areaKey) as ReturnType<typeof myAreaBounds>, [areaKey]);
-  const mode = viewMode === 'area' && !myArea ? 'board' : viewMode;
+  // #928: "My area" is always there for a seated player; without an area it says how to get one.
+  const mode = viewMode === 'area' && isSpectator ? 'board' : viewMode;
   // Header line: the card's text, else its label; never an image URL (#926).
   const tableCardText =
     topDiscardCard?.frontContent.type === 'text'
@@ -139,7 +140,7 @@ export const TabletopControllerView: React.FC<TabletopControllerViewProps> = ({
           <ToggleButton value="board">
             <MapIcon sx={{ mr: 0.5, fontSize: 18 }} /> {t('games.tabletop.view_board', 'Tisch')}
           </ToggleButton>
-          {myArea && (
+          {!isSpectator && (
             <ToggleButton value="area">
               <PersonPinIcon sx={{ mr: 0.5, fontSize: 18 }} /> {t('games.tabletop.view_my_area')}
             </ToggleButton>
@@ -149,13 +150,18 @@ export const TabletopControllerView: React.FC<TabletopControllerViewProps> = ({
 
       {/* Main View Area */}
       <Box sx={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
-        {mode !== 'hand' ? (
+        {mode === 'area' && !myArea ? (
+          <Typography color="text.secondary" sx={{ p: 3, textAlign: 'center' }}>
+            {t('games.tabletop.playerAreas.noArea')}
+          </Typography>
+        ) : mode !== 'hand' ? (
           <TabletopSurface
             key={mode}
             state={state}
             dispatch={dispatch}
             readOnly={isSpectator}
             focus={mode === 'area' ? myArea : null}
+            viewerSeat={isSpectator ? null : mySeat}
           />
         ) : (
           <Box

@@ -4,11 +4,11 @@
 import type { Dispatch } from 'react';
 import { createDefaultHiddenZone } from '../logic/hiddenZoneLogic';
 import type { TabletopAction } from '../logic/tabletopReducer';
-import type { SeatWidget } from '../logic/types';
 
 export function useAddHiddenZone(
   table: { width: number; height: number },
-  seat: SeatWidget | undefined,
+  /** The viewer's seat (0-based like `ownerSeat`) and its colour. */
+  seat: { index?: number; color?: string } | undefined,
   dispatch: Dispatch<TabletopAction>,
 ) {
   return () => {

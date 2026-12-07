@@ -17,6 +17,7 @@ import type { TabletopPlayMode } from '../../../lib/catalog/tableCatalog';
 import { sanitizeImportReport, sanitizeScripts } from './importSanitizers';
 import { isPersonalHolder, isSupplyReserveHolder } from './boardFilter';
 import { sanitizeLockedHandRequests } from './playerLocks';
+import { sanitizePlayerAreas } from './playerAreas';
 
 export type RawTabletopGameInput =
   | TabletopGameDefinition
@@ -246,10 +247,14 @@ export function validateAndSanitizeGame(raw: RawTabletopGameInput): TabletopGame
       ownerSeat: typeof zoneObj.ownerSeat === 'number' ? zoneObj.ownerSeat : undefined,
       revealed: Boolean(zoneObj.revealed),
       label: typeof zoneObj.label === 'string' ? zoneObj.label : undefined,
+      ...(zoneObj.playerArea === 'public' || zoneObj.playerArea === 'private'
+        ? { playerArea: zoneObj.playerArea }
+        : {}),
     };
   }
 
   const lockedHandRequests = sanitizeLockedHandRequests(raw.lockedHandRequests);
+  const playerAreas = sanitizePlayerAreas(raw.playerAreas);
   const cleanScriptZones: Record<string, ScriptZone> = {};
   for (const [zId, z] of Object.entries(raw.scriptZones ?? {})) {
     if (!z || typeof z !== 'object') continue;
@@ -300,5 +305,6 @@ export function validateAndSanitizeGame(raw: RawTabletopGameInput): TabletopGame
       : {}),
     ...(raw.companionPrivate === true ? { companionPrivate: true } : {}),
     ...(lockedHandRequests ? { lockedHandRequests } : {}),
+    ...(playerAreas ? { playerAreas } : {}),
   };
 }

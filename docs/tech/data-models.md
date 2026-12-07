@@ -153,7 +153,10 @@ export interface TabletopGameDefinition extends TabletopGameMetadata {
   updatedAt?: number;
   ruleText?: string;
   hiddenZones?: Record<string, HiddenZone>;
+  // logic/playerAreas.ts (#928): what the host gave the players, where their strip starts
+  playerAreas?: { mode: 'off' | 'one' | 'two'; top: number };
 }
+// HiddenZone (#928): `playerArea?: 'public' | 'private'` marks a player area
 ```
 
 ### Werewolf

@@ -6,7 +6,9 @@
  */
 import React from 'react';
 import type { TabletopAction } from '../../logic/tabletopReducer';
-import type { TabletopWidget } from '../../logic/types';
+import type { HiddenZone, TabletopWidget } from '../../logic/types';
+import { areaDropPosition, movableToArea } from '../../logic/playerAreas';
+import { useTranslation } from 'react-i18next';
 import { flipActionFor, flipTopActionFor, shakeActionFor } from '../../logic/tableGestures';
 import { useZOrderShortcuts } from '../../hooks/useZOrderShortcuts';
 import { dealActions, handsInSeatOrder } from '../../logic/dealCards';
@@ -21,6 +23,8 @@ interface SurfaceContextMenuProps {
   dispatch: React.Dispatch<TabletopAction>;
   /** The viewer's hand (draw target); absent for spectators. */
   handHolderId?: string;
+  /** #928: areas the viewer may put a piece into (`areaTargets`). */
+  areas?: HiddenZone[];
 }
 
 export const SurfaceContextMenu: React.FC<SurfaceContextMenuProps> = ({
@@ -31,14 +35,27 @@ export const SurfaceContextMenu: React.FC<SurfaceContextMenuProps> = ({
   onClose,
   dispatch,
   handHolderId,
+  areas = [],
 }) => {
+  const { t } = useTranslation();
+  const widget = position ? widgets[position.widgetId] : undefined;
+  const areaItems =
+    widget && movableToArea(widget)
+      ? areas.map((zone) => ({
+          id: zone.id,
+          label: t('games.tabletop.playerAreas.moveTo', {
+            name: zone.label || t('games.tabletop.playerN', { n: (zone.ownerSeat ?? 0) + 1 }),
+            visibility: t(`games.tabletop.playerAreas.${zone.revealed ? 'shown' : 'hidden'}`),
+          }),
+        }))
+      : [];
   const reorderWidget = useZOrderShortcuts(selectedIds, dispatch);
   const run = (action: TabletopAction | null) => action && dispatch(action);
 
   return (
     <WidgetContextMenu
       position={position}
-      widget={position ? widgets[position.widgetId] : undefined}
+      widget={widget}
       isSelected={position ? selectedIds.includes(position.widgetId) : false}
       onClose={onClose}
       onToggleSelect={onToggleSelect}
@@ -64,6 +81,15 @@ export const SurfaceContextMenu: React.FC<SurfaceContextMenuProps> = ({
               dispatch({ type: 'DRAW_CARD', payload: { deckId, targetHolderId: handHolderId } })
           : undefined
       }
+      areas={areaItems}
+      onMoveToArea={(id, zoneId) => {
+        const zone = areas.find((z) => z.id === zoneId);
+        if (zone && widgets[id])
+          dispatch({
+            type: 'MOVE_WIDGET',
+            payload: { id, ...areaDropPosition(zone, widgets[id], widgets) },
+          });
+      }}
       onDeal={
         handHolderId && handsInSeatOrder(widgets).length > 1
           ? (deckId, perHand) => dealActions(widgets, deckId, perHand).forEach(dispatch)

@@ -22,6 +22,16 @@ describe('contentBounds', () => {
     expect(box).toEqual({ x: 600, y: 400, width: 300, height: 100 });
   });
 
+  it('counts hidden zones and player areas, even empty ones (#928)', () => {
+    const zone = { x: 24, y: 820, width: 400, height: 60 };
+    expect(contentBounds({ b: w('b', 800, 400) }, table, { zone })).toEqual({
+      x: 24,
+      y: 400,
+      width: 876,
+      height: 480,
+    });
+  });
+
   it('is null for an empty table', () => {
     expect(contentBounds({}, table)).toBeNull();
   });
