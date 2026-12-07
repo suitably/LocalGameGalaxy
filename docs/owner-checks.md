@@ -20,7 +20,7 @@ Each section belongs to a closed issue. Everything that works without a device, 
 
 ## #917 — Nexumia app on an Android TV
 
-Done without a TV: manifest, banner and `TvDevicePlugin` (debug APK built with `@capacitor/cli` 8; `aapt2 dump badging` shows a leanback-launchable activity, the banner and no required features), and the pairing between a TV page and a phone page in two browsers over the public trackers. Main's `@capacitor/cli` 9 currently breaks `cap sync android` (#933).
+Done without a TV: manifest, banner and `TvDevicePlugin` (debug APK built with `@capacitor/cli` 8; `aapt2 dump badging` shows a leanback-launchable activity, the banner and no required features), and the pairing between a TV page and a phone page in two browsers over the public trackers. `main` is back on `@capacitor/cli` 8 (#946).
 
 - [ ] Sideload the release APK on an Android TV ([android-release §6](operations/android-release.md#6-install-on-an-android-tv-sideload)): Nexumia appears in the launcher with its banner.
 - [ ] The app starts on "Use as screen"; the remote's left/right moves the focus between "New code" and "Open the game hub", OK presses the button.
