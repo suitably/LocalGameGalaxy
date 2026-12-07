@@ -1,0 +1,182 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+// npm test gives every test file its own CONFIG_PATH; melodiq-jobs.json is saved next to it
+const jobsFile = path.join(path.dirname(process.env.CONFIG_PATH), 'melodiq-jobs.json');
+const readJobsFile = () => JSON.parse(fs.readFileSync(jobsFile, 'utf-8'));
+
+const downloadJob = (jobId, status, extra = {}) => ({
+  jobId,
+  usdbId: null,
+  artist: 'Band',
+  title: jobId,
+  videoMode: 'none',
+  youtubeUrl: 'https://youtu.be/x',
+  targetDir: null,
+  safeName: null,
+  skipAudio: false,
+  audioFile: null,
+  songId: null,
+  autoSeparate: false,
+  status,
+  progress: status === 'running' ? 40 : 0,
+  log: ['earlier line'],
+  error: null,
+  ...extra,
+});
+
+test('Download and separator job queues survive a server restart (#943)', async (t) => {
+  const { serverConfig } = require('../dist/config.js');
+  const queue = require('../dist/plugins/melodiq/services/queueManager.js');
+  const { resumeJob } = require('../dist/plugins/melodiq/services/jobStore.js');
+
+  // a yt-dlp stub first in PATH: every call succeeds and writes nothing
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'melodiq-jobs-'));
+  const bin = path.join(tmp, 'bin');
+  const library = path.join(tmp, 'library');
+  fs.mkdirSync(bin);
+  fs.mkdirSync(library);
+  fs.writeFileSync(path.join(bin, 'yt-dlp'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+  const before = {
+    PATH: process.env.PATH,
+    autoVocalSeparation: serverConfig.autoVocalSeparation,
+    downloadDir: serverConfig.downloadDir,
+  };
+  process.env.PATH = `${bin}${path.delimiter}${process.env.PATH}`;
+  serverConfig.autoVocalSeparation = false;
+  serverConfig.downloadDir = library;
+  t.after(() => {
+    process.env.PATH = before.PATH;
+    serverConfig.autoVocalSeparation = before.autoVocalSeparation;
+    serverConfig.downloadDir = before.downloadDir;
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
+  /** Resolves once the download job is finished; its status. */
+  const finished = async (jobId) => {
+    for (;;) {
+      const job = queue.getDownloadJob(jobId);
+      if (job.status === 'done' || job.status === 'error') return job;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+  };
+
+  await t.test('resumeJob: a running job starts over, a third interruption is an error', () => {
+    const pending = downloadJob('p', 'pending');
+    assert.strictEqual(resumeJob(pending), pending);
+    const again = resumeJob(downloadJob('r', 'running'));
+    assert.strictEqual(again.status, 'pending');
+    assert.strictEqual(again.progress, 0);
+    assert.strictEqual(again.restarts, 1);
+    assert.match(again.log.at(-1), /Interrupted by a server restart/);
+    const looping = resumeJob(downloadJob('r', 'running', { restarts: 2 }), 1000);
+    assert.strictEqual(looping.status, 'error');
+    assert.match(looping.error, /Interrupted by a server restart 3 times/);
+    assert.strictEqual(looping.finishedAt, 1000);
+  });
+
+  // the queue as a server left it when it stopped during the download of "Band - running"
+  const songDir = path.join(library, 'Band - running');
+  fs.mkdirSync(songDir);
+  const partial = [
+    'Band - running.m4a.part',
+    'Band - running.m4a.ytdl',
+    'Band - running.m4a.part-Frag3',
+    'Band - running.temp.m4a',
+    'Band - running.f140.m4a',
+    'Band - running.f137.mp4.part',
+  ];
+  const kept = ['Band - running-cover.jpg', 'Other - Song.m4a.part'];
+  for (const f of [...partial, ...kept]) fs.writeFileSync(path.join(songDir, f), 'x');
+  const now = Date.now();
+  fs.writeFileSync(
+    jobsFile,
+    JSON.stringify({
+      version: 1,
+      download: [
+        downloadJob('pending', 'pending'),
+        downloadJob('running', 'running'),
+        downloadJob('looping', 'running', { restarts: 2 }),
+        downloadJob('done', 'done', { progress: 100, finishedAt: now - 60_000 }),
+        downloadJob('expired', 'done', { finishedAt: now - 2 * 24 * 60 * 60 * 1000 }),
+        { jobId: 42, status: 'bogus' },
+      ],
+      separator: [
+        {
+          jobId: 'sep',
+          type: 'full-sync',
+          songId: 's1',
+          songDir: path.join(library, 'missing'),
+          audioFile: 'a.m4a',
+          txtFile: 'a.txt',
+          safeName: 'a',
+          status: 'running',
+          progress: 30,
+          log: [],
+          error: null,
+        },
+      ],
+    }),
+  );
+
+  await t.test(
+    'restoring lists the saved jobs and queues pending and interrupted ones',
+    async () => {
+      assert.deepStrictEqual(queue.restoreJobQueues(), { download: 4, separator: 1 });
+      const ids = queue.getDownloadJobsList().map((j) => j.jobId);
+      assert.deepStrictEqual(ids.sort(), ['done', 'looping', 'pending', 'running']);
+
+      const pending = await finished('pending');
+      assert.strictEqual(pending.status, 'done', pending.error);
+      const running = await finished('running');
+      assert.strictEqual(running.status, 'done', running.error);
+      assert.strictEqual(running.restarts, 1);
+      assert.match(running.log.join('\n'), /Interrupted by a server restart – starting again/);
+      assert.strictEqual(queue.getDownloadJob('looping').status, 'error');
+      assert.strictEqual(queue.getDownloadJob('done').status, 'done');
+
+      // the separator job ran again and failed on its own (no such folder)
+      for (;;) {
+        const sep = queue.getSeparatorJob('sep');
+        if (sep.status === 'error') break;
+        assert.notStrictEqual(sep.status, 'done');
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      assert.match(queue.getSeparatorJob('sep').error, /Text file not found/);
+    },
+  );
+
+  await t.test('the restarted download removed its partial files, nothing else', () => {
+    assert.deepStrictEqual(fs.readdirSync(songDir).sort(), [...kept, 'Band - running.txt'].sort());
+    assert.match(queue.getDownloadJob('running').log.join('\n'), /Removed partial files/);
+  });
+
+  await t.test('the saved file follows the jobs; a second restore adds nothing', () => {
+    const saved = readJobsFile();
+    const status = Object.fromEntries(saved.download.map((j) => [j.jobId, j.status]));
+    assert.deepStrictEqual(status, {
+      pending: 'done',
+      running: 'done',
+      looping: 'error',
+      done: 'done',
+    });
+    assert.ok(saved.download.every((j) => typeof j.finishedAt === 'number'));
+    assert.strictEqual(saved.separator[0].status, 'error');
+    assert.deepStrictEqual(queue.restoreJobQueues(), { download: 0, separator: 0 });
+  });
+
+  await t.test('a new job is saved as soon as it is queued; clearing removes it', async () => {
+    const [jobId] = queue.addDownloadJobs({
+      artist: 'New',
+      title: 'Song',
+      youtubeUrl: 'https://youtu.be/y',
+    });
+    assert.ok(readJobsFile().download.some((j) => j.jobId === jobId));
+    await finished(jobId);
+    queue.clearDownloadJobs();
+    assert.deepStrictEqual(readJobsFile().download, []);
+  });
+});
