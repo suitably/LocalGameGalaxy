@@ -427,7 +427,7 @@ function applyAction(
             [die.id]: {
               ...die,
               currentValue: value,
-              rolling: false,
+              rollCount: (die.rollCount ?? 0) + 1,
             },
           },
         },
