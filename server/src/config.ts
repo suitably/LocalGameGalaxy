@@ -43,6 +43,13 @@ const existingDataDirs = (name: string): string[] =>
 export const defaultDataDir = (name: string): string =>
   existingDataDirs(name)[0] ?? path.resolve(name);
 
+/** Draw pot folder: `DRAWPOT_DIR`, else `drawpots/` next to `CONFIG_PATH`, else the default data folder. */
+export function drawPotDir(env: NodeJS.ProcessEnv = process.env): string {
+  if (env.DRAWPOT_DIR) return path.resolve(env.DRAWPOT_DIR);
+  if (env.CONFIG_PATH) return path.join(path.dirname(path.resolve(env.CONFIG_PATH)), 'drawpots');
+  return defaultDataDir('drawpots');
+}
+
 export class ConfigManager {
   private activeConfigFile: string = path.join(process.cwd(), 'config.json');
   /** What config.json holds. Setters mutate this; `saveConfig()` writes only this. */
@@ -320,8 +327,9 @@ export class ConfigManager {
         path: dir,
       })),
       { kind: 'models', path: this.modelsDir },
-      // config.json holds the token and API keys; drawpot keeps its pots next to it.
+      // config.json holds the token and API keys.
       { kind: 'config', path: path.dirname(this.activeConfigFile) },
+      { kind: 'drawpot', path: drawPotDir() },
     ];
   }
 

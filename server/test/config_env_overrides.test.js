@@ -20,6 +20,7 @@ const ENV_KEYS = [
   'DIRECTORIES',
   'TABLETOP_DIR',
   'CONFIG_PATH',
+  'DRAWPOT_DIR',
 ];
 
 function withEnv(vars, fn) {
@@ -236,11 +237,20 @@ test('ConfigManager never persists env overrides (#409)', async (t) => {
         assert.deepStrictEqual(of('download'), ['/music']);
         assert.strictEqual(of('tabletop')[0], '/app/tabletop');
         assert.deepStrictEqual(of('config'), [path.dirname(file)]);
+        assert.deepStrictEqual(of('drawpot'), [path.join(path.dirname(file), 'drawpots')]);
         assert.strictEqual(of('notes').length, 1);
         assert.strictEqual(of('models').length, 1);
       });
     },
   );
+
+  await t.test('dataFolders checks a DRAWPOT_DIR outside the config folder (#942)', () => {
+    const file = tempConfigPath({ token: 't' });
+    withEnv({ CONFIG_PATH: file, DRAWPOT_DIR: '/pots' }, () => {
+      const pots = freshManager().dataFolders.filter((f) => f.kind === 'drawpot');
+      assert.deepStrictEqual(pots, [{ kind: 'drawpot', path: path.resolve('/pots') }]);
+    });
+  });
 
   await t.test('deleteApiKey reports success', () => {
     const file = tempConfigPath({ token: 't' });

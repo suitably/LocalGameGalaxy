@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /** What a data folder holds; the client words its warning by kind. */
-export type DataFolderKind = 'library' | 'download' | 'notes' | 'tabletop' | 'models' | 'config';
+export type DataFolderKind =
+  'library' | 'download' | 'notes' | 'tabletop' | 'models' | 'config' | 'drawpot';
 
 export interface DataFolder {
   kind: DataFolderKind;

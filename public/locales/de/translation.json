@@ -2321,7 +2321,8 @@
         "notes": "Notes-Ordner",
         "tabletop": "Tabletop-Ordner",
         "models": "Ordner der KI-Modelle",
-        "config": "Konfigurationsordner"
+        "config": "Konfigurationsordner",
+        "drawpot": "Lostöpfe"
       },
       "explanation": "Der Server läuft in einem Container und diese Ordner liegen auf keinem eingebundenen Volume. Ihre Dateien gehen verloren, sobald der Container neu erstellt wird (Image-Update, geänderte Compose-Datei). Binde dort ein Volume ein oder wähle einen eingebundenen Ordner."
     },

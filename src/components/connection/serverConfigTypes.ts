@@ -26,7 +26,8 @@ export interface ServerPreferencesResponse {
 export type ConfigLoadStatus = 'idle' | 'loading' | 'loaded' | 'error';
 
 /** What a server data folder holds (`server/src/core/dataFolders.ts`). */
-export type DataFolderKind = 'library' | 'download' | 'notes' | 'tabletop' | 'models' | 'config';
+export type DataFolderKind =
+  'library' | 'download' | 'notes' | 'tabletop' | 'models' | 'config' | 'drawpot';
 
 export interface DataFolder {
   kind: DataFolderKind;

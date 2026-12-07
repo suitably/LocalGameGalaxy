@@ -2321,7 +2321,8 @@
         "notes": "Notes folder",
         "tabletop": "Tabletop folder",
         "models": "AI models folder",
-        "config": "Config folder"
+        "config": "Config folder",
+        "drawpot": "Draw pots"
       },
       "explanation": "The server runs in a container and these folders are not on a mounted volume. Their files are lost when the container is recreated (image update, compose change). Mount a volume there or choose a mounted folder."
     },
