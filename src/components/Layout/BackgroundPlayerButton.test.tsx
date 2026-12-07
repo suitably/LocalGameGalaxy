@@ -68,11 +68,11 @@ describe('BackgroundPlayerPanel', () => {
     expect(html).toContain('aria-label="common.a11y.play"');
     expect(html).not.toContain('common.a11y.pause');
     expect(html).not.toContain('common.a11y.next');
-    expect(html).not.toContain('role="status"');
+    expect(html).toMatch(/role="status"><\/div>/);
   });
 
   it("shows the game's notice as a status line (#913)", () => {
     const html = panel(player({ isPlaying: false, notice: 'Score waiting in Melodiq' }));
-    expect(html).toMatch(/role="status"[^>]*>Score waiting in Melodiq</);
+    expect(html).toMatch(/role="status">(<style[^<]*<\/style>)?<p[^>]*>Score waiting in Melodiq</);
   });
 });
