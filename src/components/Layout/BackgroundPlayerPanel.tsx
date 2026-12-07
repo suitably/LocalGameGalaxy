@@ -15,7 +15,7 @@ interface BackgroundPlayerPanelProps {
 
 const controlSx = { width: TOUCH_TARGET, height: TOUCH_TARGET };
 
-/** What a hidden game plays, with play/pause, next and the way back to it (#890). */
+/** What a hidden game plays, with play/pause, next, its notice and the way back to it (#890). */
 export const BackgroundPlayerPanel: React.FC<BackgroundPlayerPanelProps> = ({ player, onOpen }) => {
   const { t } = useTranslation();
 
@@ -45,6 +45,23 @@ export const BackgroundPlayerPanel: React.FC<BackgroundPlayerPanelProps> = ({ pl
           </IconButton>
         )}
       </Box>
+      {player.notice && (
+        <Typography
+          role="status"
+          variant="body2"
+          // `action.disabledBackground` is the bg.raised token: info messages (DESIGN.md §2.2)
+          sx={{
+            mx: 1.5,
+            mb: 1,
+            px: 1.5,
+            py: 1,
+            borderRadius: 1,
+            bgcolor: 'action.disabledBackground',
+          }}
+        >
+          {player.notice}
+        </Typography>
+      )}
       <Box sx={{ px: 1.5, pb: 1.5 }}>
         <Button fullWidth variant="outlined" sx={{ minHeight: TOUCH_TARGET }} onClick={onOpen}>
           {t('background_player.open', { name: player.source })}

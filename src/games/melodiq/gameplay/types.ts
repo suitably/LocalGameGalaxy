@@ -46,4 +46,6 @@ export interface MelodiqSessionProps {
   onRequestTogglePlay?: () => void;
   /** On-stage "next"; the button is hidden without it. */
   onRequestNext?: () => void;
+  /** Host: true while the score board waits (paused after "next", or the song ended); false on unmount. */
+  onScoreWaitingChange?: (waiting: boolean) => void;
 }
