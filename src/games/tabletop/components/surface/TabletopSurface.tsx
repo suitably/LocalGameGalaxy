@@ -23,6 +23,8 @@ import { SurfaceSeatControls } from './SurfaceSeatControls';
 import { useFitToScreen } from '../../hooks/useFitToScreen';
 import { BoardDragOverlay } from './BoardDragOverlay';
 import { useAssetUrl } from '../../hooks/useAssetUrls';
+import { areaTargets } from '../../logic/playerAreas';
+import { boardCanvasSx } from './boardCanvasSx';
 
 interface TabletopSurfaceProps {
   state: TabletopGameState;
@@ -39,6 +41,8 @@ interface TabletopSurfaceProps {
   selectionBarTop?: number;
   /** Initial view centred on this box instead of the whole table (phone "My area"). */
   focus?: Parameters<typeof useFitToScreen>[4];
+  /** Phone: its room seat owns zones and areas (`null`: none); else the chosen seat widget's. */
+  viewerSeat?: number | null;
 }
 
 export const TabletopSurface: React.FC<TabletopSurfaceProps> = ({
@@ -51,6 +55,7 @@ export const TabletopSurface: React.FC<TabletopSurfaceProps> = ({
   canDeleteSelection = false,
   selectionBarTop,
   focus,
+  viewerSeat,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
@@ -64,7 +69,8 @@ export const TabletopSurface: React.FC<TabletopSurfaceProps> = ({
     readOnly,
     dispatch: seatDispatch,
   });
-  const obscuredIds = useObscuredWidgetIds(game, activeSeat?.index);
+  const zoneSeat = viewerSeat === undefined ? activeSeat?.index : (viewerSeat ?? undefined);
+  const obscuredIds = useObscuredWidgetIds(game, zoneSeat);
   const selection = useTabletopSelection({ dispatch, obscuredIds });
 
   const {
@@ -125,7 +131,11 @@ export const TabletopSurface: React.FC<TabletopSurfaceProps> = ({
     if (!selection.handleWidgetClick(w.id, e.shiftKey)) handlePointerDownWidget(e, w);
   };
 
-  const handleAddHiddenZone = useAddHiddenZone(game.table, activeSeat, dispatch);
+  const handleAddHiddenZone = useAddHiddenZone(
+    game.table,
+    { index: zoneSeat, color: activeSeat?.color },
+    dispatch,
+  );
 
   return (
     <Box
@@ -144,21 +154,7 @@ export const TabletopSurface: React.FC<TabletopSurfaceProps> = ({
     >
       <Box
         id="tabletop-board-canvas"
-        sx={{
-          position: 'absolute',
-          left: 0,
-          top: 0,
-          width: game.table.width,
-          height: game.table.height,
-          transform: `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`,
-          transformOrigin: '0 0',
-          bgcolor: game.table.backgroundColor || '#1e3d2f',
-          backgroundImage: tableImage ? `url(${tableImage})` : undefined,
-          backgroundSize: 'cover',
-          boxShadow: '0 20px 50px rgba(0,0,0,0.6)',
-          borderRadius: 5,
-          transition: isTvMode ? 'transform 0.3s ease' : 'none',
-        }}
+        sx={boardCanvasSx(game.table, transform, tableImage, isTvMode)}
       >
         <BoardWidgetLayer
           holders={boardHolders}
@@ -184,7 +180,7 @@ export const TabletopSurface: React.FC<TabletopSurfaceProps> = ({
         />
         <HiddenZoneLayer
           hiddenZones={game.hiddenZones}
-          currentSeatIndex={activeSeat?.index}
+          currentSeatIndex={zoneSeat}
           table={game.table}
           editMode={editMode}
           dispatch={dispatch}
@@ -243,6 +239,7 @@ export const TabletopSurface: React.FC<TabletopSurfaceProps> = ({
         onClose={() => setContextMenuPos(null)}
         dispatch={dispatch}
         handHolderId={isSpectator ? undefined : handHolder?.id}
+        areas={isSpectator ? [] : areaTargets(game.hiddenZones, zoneSeat, canDeleteSelection)}
       />
     </Box>
   );

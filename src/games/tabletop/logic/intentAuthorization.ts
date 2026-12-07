@@ -30,6 +30,7 @@ const HOST_ONLY_ACTIONS = new Set<TabletopAction['type']>([
   'APPLY_EDIT_DELTA',
   'SELECT_SEAT',
   'LOCK_HAND_REQUESTS',
+  'SET_PLAYER_AREAS',
 ]);
 
 export const isHostOnlyAction = (action: TabletopAction): boolean =>

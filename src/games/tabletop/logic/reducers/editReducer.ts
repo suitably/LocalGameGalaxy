@@ -4,6 +4,7 @@
 import type { TabletopAction, TabletopGameState } from '../tabletopReducer';
 import { addWidgets, deleteWidgets, patchWidgets, updateTable } from '../widgetEdits';
 import { sanitizeLockedHandRequests } from '../playerLocks';
+import { applyPlayerAreas, isPlayerAreaMode } from '../playerAreas';
 
 export type EditAction = Extract<
   TabletopAction,
@@ -14,7 +15,8 @@ export type EditAction = Extract<
       | 'ADD_WIDGETS'
       | 'DELETE_WIDGETS'
       | 'UPDATE_TABLE'
-      | 'LOCK_HAND_REQUESTS';
+      | 'LOCK_HAND_REQUESTS'
+      | 'SET_PLAYER_AREAS';
   }
 >;
 
@@ -38,6 +40,12 @@ export function editReducer(state: TabletopGameState, action: EditAction): Table
         const before = state.game.lockedHandRequests ?? [];
         if (String(lockedHandRequests) === String(before)) return state.game;
         return { ...state.game, lockedHandRequests };
+      }
+      case 'SET_PLAYER_AREAS': {
+        const { mode, seats } = action.payload;
+        return isPlayerAreaMode(mode) && Array.isArray(seats)
+          ? applyPlayerAreas(state.game, mode, seats)
+          : state.game;
       }
     }
   })();

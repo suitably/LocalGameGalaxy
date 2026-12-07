@@ -27,6 +27,8 @@ const MAX_CONTENT_SCALE = 1;
 export function contentBounds(
   widgets: Record<string, TabletopWidget>,
   table: { width: number; height: number },
+  /** Hidden zones and player areas count as content too, even while empty (#928). */
+  zones: Record<string, Box> = {},
 ): Box | null {
   // Cards inside a deck are drawn as the deck, wherever their own coordinates say.
   const inDeck = new Set(
@@ -36,9 +38,11 @@ export function contentBounds(
   let minY = Infinity;
   let maxX = -Infinity;
   let maxY = -Infinity;
-  for (const w of Object.values(widgets)) {
-    if (w.parent || inDeck.has(w.id) || w.type === 'seat' || w.width <= 0 || w.height <= 0)
-      continue;
+  const loose = Object.values(widgets).filter(
+    (w) => !w.parent && !inDeck.has(w.id) && w.type !== 'seat',
+  );
+  for (const w of [...loose, ...Object.values(zones)]) {
+    if (w.width <= 0 || w.height <= 0) continue;
     if (w.x + w.width <= 0 || w.y + w.height <= 0 || w.x >= table.width || w.y >= table.height)
       continue;
     minX = Math.min(minX, w.x);

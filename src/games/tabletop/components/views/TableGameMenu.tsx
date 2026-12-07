@@ -19,6 +19,8 @@ import { LuaScriptLogDialog } from './LuaScriptLogDialog';
 import type { LuaRuntimeMenu } from '../../hooks/useLuaRuntime';
 import type { TabletopAction } from '../../logic/tabletopReducer';
 import { PlayerFunctionsDialog } from './PlayerFunctionsDialog';
+import { PlayerAreasDialog } from './PlayerAreasDialog';
+import type { PlayerAreasMenu } from '../../hooks/usePlayerAreas';
 
 interface TableGameMenuProps {
   game: TabletopGameDefinition;
@@ -44,6 +46,8 @@ interface TableGameMenuProps {
   lua?: LuaRuntimeMenu;
   /** Party host: what players may use on their phones (#926), applied through this dispatch. */
   playerFunctions?: React.Dispatch<TabletopAction>;
+  /** Party host: the players' own areas and the list of all of them (#928). */
+  playerAreas?: PlayerAreasMenu;
 }
 
 const noop = () => {};
@@ -61,11 +65,12 @@ export const TableGameMenu: React.FC<TableGameMenuProps> = ({
   onShowTableOnly,
   lua,
   playerFunctions,
+  playerAreas,
 }) => {
   const { t } = useTranslation();
-  const [dialog, setDialog] = useState<'saves' | 'restart' | 'rules' | 'lua' | 'players' | null>(
-    null,
-  );
+  const [dialog, setDialog] = useState<
+    'saves' | 'restart' | 'rules' | 'lua' | 'players' | 'areas' | null
+  >(null);
   const owner = Boolean(onLoad && onRestart);
   const saves = useTableSaves(game, origin, onLoad ?? noop, dialog === 'saves');
 
@@ -76,6 +81,7 @@ export const TableGameMenu: React.FC<TableGameMenuProps> = ({
     onOpenSaves: owner ? () => setDialog('saves') : undefined,
     onOpenTableSettings,
     onOpenPlayerFunctions: playerFunctions ? () => setDialog('players') : undefined,
+    onOpenPlayerAreas: playerAreas ? () => setDialog('areas') : undefined,
     onShowOnTv,
     onPlayAlong,
     onShowTableOnly,
@@ -97,6 +103,9 @@ export const TableGameMenu: React.FC<TableGameMenuProps> = ({
           dispatch={playerFunctions}
           onClose={() => setDialog(null)}
         />
+      )}
+      {playerAreas && dialog === 'areas' && (
+        <PlayerAreasDialog game={game} menu={playerAreas} onClose={() => setDialog(null)} />
       )}
       {lua && dialog === 'lua' && (
         <LuaScriptLogDialog host={lua.host} onClose={() => setDialog(null)} />

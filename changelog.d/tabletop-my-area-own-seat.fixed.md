@@ -1,0 +1,1 @@
+- **Game table: "My area" on the phone shows the player's own hidden pieces**: the phone's table judged hidden areas by the first seat of the game (or none) instead of the phone's own seat, so a player's own hidden area was covered for them; "My area" is now always offered.

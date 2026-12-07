@@ -1887,6 +1887,25 @@
         "group_dice": "Dice",
         "group_counters": "Counters",
         "group_tools": "Bags, buttons, timers and spinners"
+      },
+      "playerAreas": {
+        "title": "Player areas",
+        "hint": "Every player can get their own small table below the game's table. Players put things from the table into it (or you do) and decide with the eye button whether everyone sees it or only they do. Their phone shows it under \"My area\".",
+        "mode_off": "No extra areas (only the game's own hidden areas)",
+        "mode_one": "One area per player – the player decides who sees it",
+        "mode_two": "Two areas per player – one everyone sees, one only the player sees",
+        "list": "All areas",
+        "empty": "No player has an area yet.",
+        "shown": "Visible to all",
+        "hidden": "Hidden",
+        "pieces_one": "{{count}} piece",
+        "pieces_other": "{{count}} pieces",
+        "moveTo": "Put into area of {{name}} ({{visibility}})",
+        "noArea": "You have no area on the table yet. The host can give every player one under \"Player areas\".",
+        "uncoverTitle": "Show hidden pieces?",
+        "uncover_one": "{{count}} piece lies hidden in a player area that this choice removes. Everyone will see it.",
+        "uncover_other": "{{count}} pieces lie hidden in player areas that this choice removes. Everyone will see them.",
+        "uncoverConfirm": "Change anyway"
       }
     },
     "drawpot": {
