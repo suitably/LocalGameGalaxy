@@ -102,6 +102,7 @@ export const InspectorFields: React.FC<InspectorFieldsProps> = ({ widget, game, 
         ))}
       </TextField>
       {bool('pinned')}
+      {bool('lockedForPlayers')}
       {bool('keepZOrder')}
 
       {(widget.type === 'token' || widget.type === 'die') && text('color')}

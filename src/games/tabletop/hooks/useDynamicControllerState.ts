@@ -10,6 +10,7 @@ import type {
   DieWidget,
   CounterWidget,
 } from '../logic/types';
+import { isLockedForPlayers } from '../logic/playerLocks';
 
 export interface DynamicControllerState {
   myHandCards: CardWidget[];
@@ -35,10 +36,13 @@ export function useDynamicControllerState(
     const widgets = game.widgets || {};
 
     for (const w of Object.values(widgets)) {
+      const isMyHand = w.type === 'holder' && w.isHand && mySeat !== null && w.ownerSeat === mySeat;
+      // The host locked it for players (#926): no button, no play target (the own hand stays).
+      if (isLockedForPlayers(w) && !isMyHand) continue;
       if (w.type === 'holder') {
         const h = w as HolderWidget;
         // Spectators (mySeat null) own no hand.
-        if (h.isHand && mySeat !== null && h.ownerSeat === mySeat) {
+        if (isMyHand) {
           myHolders.push(h);
         } else if (h.dropTarget) {
           dropTargets.push(h);

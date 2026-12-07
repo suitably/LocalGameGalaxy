@@ -3,10 +3,19 @@
  */
 import type { TabletopAction, TabletopGameState } from '../tabletopReducer';
 import { addWidgets, deleteWidgets, patchWidgets, updateTable } from '../widgetEdits';
+import { sanitizeLockedHandRequests } from '../playerLocks';
 
 export type EditAction = Extract<
   TabletopAction,
-  { type: 'PATCH_WIDGETS' | 'ADD_WIDGET' | 'ADD_WIDGETS' | 'DELETE_WIDGETS' | 'UPDATE_TABLE' }
+  {
+    type:
+      | 'PATCH_WIDGETS'
+      | 'ADD_WIDGET'
+      | 'ADD_WIDGETS'
+      | 'DELETE_WIDGETS'
+      | 'UPDATE_TABLE'
+      | 'LOCK_HAND_REQUESTS';
+  }
 >;
 
 export function editReducer(state: TabletopGameState, action: EditAction): TabletopGameState {
@@ -22,6 +31,11 @@ export function editReducer(state: TabletopGameState, action: EditAction): Table
         return deleteWidgets(state.game, action.payload.ids);
       case 'UPDATE_TABLE':
         return updateTable(state.game, action.payload.changes);
+      case 'LOCK_HAND_REQUESTS': {
+        const lockedHandRequests = sanitizeLockedHandRequests(action.payload.kinds);
+        if (String(lockedHandRequests) === String(state.game.lockedHandRequests)) return state.game;
+        return { ...state.game, lockedHandRequests };
+      }
     }
   })();
   return game === state.game ? state : { ...state, game };

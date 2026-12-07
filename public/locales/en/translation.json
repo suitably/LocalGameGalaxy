@@ -1466,7 +1466,8 @@
         "trigger_add": "Add trigger",
         "trigger_remove": "Remove trigger",
         "triggers_save": "Save triggers",
-        "shuffleOnStart": "Shuffle when a game starts"
+        "shuffleOnStart": "Shuffle when a game starts",
+        "lockedForPlayers": "Locked for players"
       },
       "workshop": {
         "error_invalid_input": "Not a valid Steam Workshop URL or ID.",
@@ -1870,6 +1871,20 @@
         "offerIncoming_other": "{{name}} offers you {{count}} cards",
         "offerAccept": "Take",
         "offerRejected": "{{name}} did not take your cards"
+      },
+      "playerFunctions": {
+        "title": "Player functions",
+        "hint": "Choose what players may use on their phones and how card piles, play areas and other elements are called there. The shared table still shows everything.",
+        "name": "Name",
+        "usable": "Players may use {{name}}",
+        "handRequests": "Cards between players",
+        "seeCards": "See cards of other players",
+        "giveCards": "Give cards to other players",
+        "group_decks": "Card piles",
+        "group_holders": "Play areas",
+        "group_dice": "Dice",
+        "group_counters": "Counters",
+        "group_tools": "Bags, buttons, timers and spinners"
       }
     },
     "drawpot": {

@@ -1,0 +1,1 @@
+- **Game table: the host decides what players may use**: the new header entry "Player functions" turns "see cards" and "give cards" on or off and, for every card pile, play area, die, counter and tool, whether phones offer it; each can be renamed there, so phones list only what matters, under fitting names.

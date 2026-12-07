@@ -33,7 +33,7 @@ import { raiseWidget, type ZOrderOp } from './zOrder';
 import type { WidgetPatch } from './widgetEdits';
 import { selectionReducer } from './reducers/selectionReducer';
 import { gestureOf } from './dragGesture';
-import type { HandRequestOp } from './handRequests';
+import type { HandRequestKind, HandRequestOp } from './handRequests';
 import { handRequestReducer } from './reducers/handRequestReducer';
 
 export interface FlyingCardAnimation {
@@ -117,6 +117,8 @@ type TabletopActionBody =
   | { type: 'RUN_ROUTINE'; payload: { buttonId: string; now: number } }
   | { type: 'DELETE_WIDGETS'; payload: { ids: string[] } }
   | { type: 'UPDATE_TABLE'; payload: { changes: Partial<TabletopTableConfig> } }
+  /** Host only (#926): the hand request kinds players may no longer start. */
+  | { type: 'LOCK_HAND_REQUESTS'; payload: { kinds: HandRequestKind[] } }
   | { type: 'RETURN_CARD_TO_DECK'; payload: { cardId: string; deckId: string } }
   | { type: 'UPDATE_COUNTER'; payload: { counterId: string; delta: number } }
   | { type: 'ROLL_DIE'; payload: { dieId: string; value?: number } }
@@ -159,6 +161,7 @@ const NO_TRIGGER_ACTIONS = new Set<TabletopAction['type']>([
   'ADD_WIDGETS',
   'DELETE_WIDGETS',
   'UPDATE_TABLE',
+  'LOCK_HAND_REQUESTS',
   'FINISH_ANIMATION',
   'SELECT_SEAT',
 ]);
@@ -517,6 +520,7 @@ function applyAction(
     case 'ADD_WIDGETS':
     case 'DELETE_WIDGETS':
     case 'UPDATE_TABLE':
+    case 'LOCK_HAND_REQUESTS':
       return editReducer(state, action);
 
     case 'TOGGLE_TIMER':

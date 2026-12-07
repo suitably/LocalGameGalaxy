@@ -16,6 +16,7 @@ import {
 import type { TabletopPlayMode } from '../../../lib/catalog/tableCatalog';
 import { sanitizeImportReport, sanitizeScripts } from './importSanitizers';
 import { isPersonalHolder, isSupplyReserveHolder } from './boardFilter';
+import { sanitizeLockedHandRequests } from './playerLocks';
 
 export type RawTabletopGameInput =
   | TabletopGameDefinition
@@ -248,6 +249,7 @@ export function validateAndSanitizeGame(raw: RawTabletopGameInput): TabletopGame
     };
   }
 
+  const lockedHandRequests = sanitizeLockedHandRequests(raw.lockedHandRequests);
   const cleanScriptZones: Record<string, ScriptZone> = {};
   for (const [zId, z] of Object.entries(raw.scriptZones ?? {})) {
     if (!z || typeof z !== 'object') continue;
@@ -297,5 +299,6 @@ export function validateAndSanitizeGame(raw: RawTabletopGameInput): TabletopGame
       ? { format: raw.format as TabletopGameFormat }
       : {}),
     ...(raw.companionPrivate === true ? { companionPrivate: true } : {}),
+    ...(lockedHandRequests ? { lockedHandRequests } : {}),
   };
 }

@@ -1466,7 +1466,8 @@
         "trigger_add": "Auslöser hinzufügen",
         "trigger_remove": "Auslöser entfernen",
         "triggers_save": "Auslöser speichern",
-        "shuffleOnStart": "Beim Spielstart mischen"
+        "shuffleOnStart": "Beim Spielstart mischen",
+        "lockedForPlayers": "Für Spieler gesperrt"
       },
       "workshop": {
         "error_invalid_input": "Keine gültige Steam-Workshop-URL oder -ID.",
@@ -1870,6 +1871,20 @@
         "offerIncoming_other": "{{name}} bietet dir {{count}} Karten an",
         "offerAccept": "Nehmen",
         "offerRejected": "{{name}} hat deine Karten nicht genommen"
+      },
+      "playerFunctions": {
+        "title": "Spielerfunktionen",
+        "hint": "Lege fest, was die Spieler auf ihren Handys nutzen dürfen und wie Kartenstapel, Ablagen und andere Elemente dort heißen. Der gemeinsame Tisch zeigt weiterhin alles.",
+        "name": "Name",
+        "usable": "Spieler dürfen {{name}} nutzen",
+        "handRequests": "Karten zwischen Spielern",
+        "seeCards": "Karten anderer Spieler ansehen",
+        "giveCards": "Karten an andere Spieler geben",
+        "group_decks": "Kartenstapel",
+        "group_holders": "Ablagen",
+        "group_dice": "Würfel",
+        "group_counters": "Zähler",
+        "group_tools": "Beutel, Knöpfe, Timer und Glücksräder"
       }
     },
     "drawpot": {
