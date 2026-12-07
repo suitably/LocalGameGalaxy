@@ -66,6 +66,8 @@ export interface FinishedRun {
   mode: StageMode;
   speed: number;
   loop: unknown;
+  /** A loop, a jump or a change of mode or speed happened during the run (`StageEngine.partial`). */
+  partial: boolean;
   players: {
     no: number;
     name?: string;
@@ -76,16 +78,16 @@ export interface FinishedRun {
   }[];
 }
 
-type RunSettings = Pick<FinishedRun, 'mode' | 'speed' | 'loop'>;
+type RunSettings = Pick<FinishedRun, 'mode' | 'speed' | 'loop' | 'partial'>;
 
 /** Where a finished run is kept: `perform` (leaderboard), `practice` (practice bests) or nowhere. */
 export function resultModeOf(run: RunSettings): ResultMode | null {
-  if (run.loop) return null;
+  if (run.loop || run.partial) return null;
   if (run.mode === 'practice') return 'practice';
   return run.mode === 'perform' && run.speed === 1 ? 'perform' : null;
 }
 
-/** Whether a run is rated (stars, leaderboard): perform mode, full speed, no loop. */
+/** Whether a run is rated (stars, leaderboard): perform mode, full speed, whole song, no loop. */
 export const isRatedRun = (run: RunSettings) => resultModeOf(run) === 'perform';
 
 /** A speed as whole percent, the unit practice bests are kept per. */

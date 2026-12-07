@@ -710,7 +710,7 @@
           "rank": "#",
           "player": "Player",
           "new_best": "New best",
-          "not_counted": "Only full runs without a loop are kept: in perform mode for the leaderboard, in practice mode as a practice best.",
+          "not_counted": "Only runs from start to end without a loop, jump or change of speed are kept: in perform mode for the leaderboard, in practice mode as a practice best.",
           "practice_kept": "Practice run: kept as a practice best at this speed, not on the leaderboard."
         },
         "practice_bests": {

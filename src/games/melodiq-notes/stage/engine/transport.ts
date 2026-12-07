@@ -50,11 +50,17 @@ function jumpStage(e: StageEngine, place: () => void) {
   e.emit();
 }
 
+/** Whether a note of the run was judged yet: from then on, a jump or a new mode or speed makes it partial. */
+export const runBegun = (e: StageEngine) => e.players.some((p) => p.stats.judged > 0);
+
 /** Moves the playhead to `beat`; a loop the target lies outside of ends. */
 export function seekStage(e: StageEngine, beat: number, loopLeadBeats: number) {
   const song = e.song;
   if (!song || !e.players.length) return;
   const target = Math.min(song.end, Math.max(e.firstBeat, beat));
+  // only a jump that comes before any judged or skipped note keeps the run whole
+  const first = firstNoteBeat(e.players.map((p) => p.notes));
+  if (runBegun(e) || first === null || target > first) e.partial = true;
   if (e.loop && (target >= e.loop.to || target < e.loop.from - loopLeadBeats)) e.loop = null;
   jumpStage(e, () => e.rewindTo(target, target));
 }
@@ -110,6 +116,7 @@ export function loopSections(e: StageEngine, first: number | null, last: number 
     if (e.mode === 'learn') e.setMode('practice');
     if (e.state === 'done') e.reset();
     else e.restartAt(e.loop.from);
+    e.partial = true;
   }
   e.emit();
 }

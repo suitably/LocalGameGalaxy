@@ -55,6 +55,7 @@ const run = (players: FinishedRun['players'], over: Partial<FinishedRun> = {}): 
   mode: 'perform',
   speed: 1,
   loop: null,
+  partial: false,
   players,
   ...over,
 });
@@ -76,8 +77,12 @@ describe('song results (#699)', () => {
     expect(kept({ speed: 0.75 })).toEqual([]);
     expect(kept({ loop: { from: 0, to: 4 } })).toEqual([]);
     expect(kept({ mode: 'practice', speed: 0.5, loop: { from: 0, to: 4 } })).toEqual([]);
-    expect(resultModeOf({ mode: 'practice', speed: 0.5, loop: null })).toBe('practice');
-    expect(isRatedRun({ mode: 'practice', speed: 1, loop: null })).toBe(false);
+    // a loop that ended, a jump or a change of mode or speed during the run: not the whole song
+    expect(kept({ partial: true })).toEqual([]);
+    expect(kept({ mode: 'practice', speed: 0.5, partial: true })).toEqual([]);
+    const settings = { loop: null, partial: false };
+    expect(resultModeOf({ ...settings, mode: 'practice', speed: 0.5 })).toBe('practice');
+    expect(isRatedRun({ ...settings, mode: 'practice', speed: 1 })).toBe(false);
   });
 
   it('keeps one practice best per player, song and speed, apart from the rated best', () => {
