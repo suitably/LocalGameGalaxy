@@ -61,3 +61,25 @@ export function hostSeatFromRoster(
   const me = players?.find((p) => p.id === myId);
   return me && !me.spectator && typeof me.slot === 'number' && me.slot >= 0 ? me.slot : 0;
 }
+
+/** What the table page shows before the table itself. */
+export type TableLoadView = 'loading' | 'waiting_for_host' | 'error' | 'table';
+
+/**
+ * A device that follows a host (phone, spectator, screen) gets the table from the host's
+ * snapshot, so its own failed load (a custom game that exists only on the host) means waiting,
+ * not an error (#927). The host and local play have nobody to wait for.
+ */
+export function tableLoadView({
+  route,
+  loading,
+  failed,
+}: {
+  route: Pick<TabletopRoute, 'roomId' | 'isHost'>;
+  loading: boolean;
+  failed: boolean;
+}): TableLoadView {
+  if (loading) return 'loading';
+  if (!failed) return 'table';
+  return route.roomId && !route.isHost ? 'waiting_for_host' : 'error';
+}

@@ -1,7 +1,6 @@
 import { useState, useCallback, useReducer, type ReactNode } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Box, CircularProgress, Typography, Button } from '@mui/material';
-import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
+import { Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
 import { useAsyncResource } from '../../hooks/useAsyncResource';
@@ -24,9 +23,10 @@ import { useTabletopAutosave } from './hooks/useTabletopAutosave';
 import { AssetUrlContext, useAssetUrls } from './hooks/useAssetUrls';
 import { TabletopPassAndPlay } from './components/views/TabletopPassAndPlay';
 import { TableGameMenu } from './components/views/TableGameMenu';
-import { parseTabletopRoute } from './logic/tabletopRoute';
+import { parseTabletopRoute, tableLoadView } from './logic/tabletopRoute';
 import { TabletopHostView } from './components/views/TabletopHostView';
 import { TabletopScreenView } from './components/views/TabletopScreenView';
+import { TableLoadScreen } from './components/views/TableLoadScreen';
 import type { TabletopGameDefinition } from './logic/types';
 import { useFollowPartyLobby } from '../../features/party/hooks/useFollowPartyLobby';
 
@@ -120,35 +120,14 @@ export function TabletopGame() {
     <AssetUrlContext.Provider value={resolveAsset}>{node}</AssetUrlContext.Provider>
   );
 
-  if (loading) {
+  const loadView = tableLoadView({
+    route: { roomId, isHost },
+    loading,
+    failed: Boolean(error),
+  });
+  if (loadView !== 'table') {
     return (
-      <Box display="flex" justifyContent="center" alignItems="center" height="100%">
-        <CircularProgress />
-      </Box>
-    );
-  }
-
-  if (error) {
-    return (
-      <Box
-        display="flex"
-        flexDirection="column"
-        alignItems="center"
-        justifyContent="center"
-        height="100%"
-        p={3}
-      >
-        <Typography color="error" variant="h6" gutterBottom>
-          {error}
-        </Typography>
-        <Button
-          variant="outlined"
-          startIcon={<ArrowBackIcon />}
-          onClick={() => navigate('/games/tabletop')}
-        >
-          {t('games.tabletop.backToOverview')}
-        </Button>
-      </Box>
+      <TableLoadScreen view={loadView} error={error} onBack={() => navigate('/games/tabletop')} />
     );
   }
 

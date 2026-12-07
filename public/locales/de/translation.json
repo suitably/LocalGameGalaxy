@@ -1311,6 +1311,8 @@
       "backToLobby": "Zurück zur Lobby",
       "backToOverview": "Zurück zur Übersicht",
       "load_error": "Spiel \"{{gameId}}\" konnte nicht geladen werden.",
+      "waiting_for_host": "Warte auf den Host …",
+      "waiting_for_host_hint": "Dieses Spiel ist nicht auf diesem Gerät. Der Tisch erscheint, sobald der Host ihn geöffnet hat.",
       "restart": "Spiel neu starten",
       "restart_confirm": "Dieses Spiel von vorn beginnen? Der aktuelle Tisch geht verloren.",
       "saves": {

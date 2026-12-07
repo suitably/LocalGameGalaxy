@@ -1291,6 +1291,8 @@
       "backToLobby": "Back to Party Lobby",
       "backToOverview": "Back to Overview",
       "load_error": "Game \"{{gameId}}\" could not be loaded.",
+      "waiting_for_host": "Waiting for the host…",
+      "waiting_for_host_hint": "This game is not on this device. The table appears as soon as the host has it open.",
       "yourHand": "Your Hand",
       "handEmpty": "No cards in hand",
       "returnToDeck": "Return to deck",

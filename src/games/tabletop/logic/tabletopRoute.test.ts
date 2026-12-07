@@ -3,6 +3,7 @@ import {
   buildScreenRoute,
   hostSeatFromRoster,
   parseTabletopRoute,
+  tableLoadView,
   withHostSeat,
 } from './tabletopRoute';
 
@@ -47,5 +48,25 @@ describe('screen route and seat helpers', () => {
     expect(hostSeatFromRoster([{ id: 'a', slot: 3 }], 'a')).toBe(3);
     expect(hostSeatFromRoster([{ id: 'a', spectator: true }], 'a')).toBe(0);
     expect(hostSeatFromRoster(null, 'a')).toBe(0);
+  });
+});
+
+describe('tableLoadView', () => {
+  const view = (q: string, loading: boolean, failed: boolean) =>
+    tableLoadView({ route: parse(q), loading, failed });
+
+  it('shows the table once it is loaded', () => {
+    expect(view('room=AB&seat=1', true, false)).toBe('loading');
+    expect(view('room=AB&seat=1', false, false)).toBe('table');
+  });
+  it('a phone that cannot load the game waits for the host snapshot (#927)', () => {
+    expect(view('room=AB&seat=1', false, true)).toBe('waiting_for_host');
+    expect(view('room=AB&role=spectator', false, true)).toBe('waiting_for_host');
+    expect(view('room=AB&role=screen', false, true)).toBe('waiting_for_host');
+  });
+  it('the host and local play report the failed load', () => {
+    expect(view('room=AB&role=tv', false, true)).toBe('error');
+    expect(view('room=AB&role=tv&seat=0', false, true)).toBe('error');
+    expect(view('local=1', false, true)).toBe('error');
   });
 });
