@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Box } from '@mui/material';
 import type { DieWidget } from '../../logic/types';
 import { DRAG_THRESHOLD_PX } from '../../logic/tableGestures';
@@ -10,13 +10,34 @@ interface DieWidgetViewProps {
   onPointerDown?: (e: React.PointerEvent) => void;
 }
 
+const ROLL_ANIMATION_MS = 400;
+
+/**
+ * True while the roll animation plays. It starts when the die's `rollCount` grows, so every
+ * device that shows the die spins it — also the host when a phone rolled (#925).
+ */
+const useRollAnimation = (rollCount = 0): boolean => {
+  const [seen, setSeen] = useState(rollCount);
+  const [rolling, setRolling] = useState(false);
+  if (seen !== rollCount) {
+    setSeen(rollCount);
+    if (rollCount > seen) setRolling(true);
+  }
+  useEffect(() => {
+    if (!rolling) return;
+    const timer = setTimeout(() => setRolling(false), ROLL_ANIMATION_MS);
+    return () => clearTimeout(timer);
+  }, [rolling, seen]);
+  return rolling;
+};
+
 export const DieWidgetView: React.FC<DieWidgetViewProps> = ({
   widget,
   onRoll,
   isDragging,
   onPointerDown,
 }) => {
-  const [rolling, setRolling] = useState(false);
+  const rolling = useRollAnimation(widget.rollCount);
   // Dragging a die never rolls it: a click only counts if the pointer stayed put.
   const downAt = useRef<{ x: number; y: number } | null>(null);
   const val = Math.min(6, Math.max(1, widget.currentValue || 1));
@@ -28,8 +49,6 @@ export const DieWidgetView: React.FC<DieWidgetViewProps> = ({
     const start = downAt.current;
     downAt.current = null;
     if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) >= DRAG_THRESHOLD_PX) return;
-    setRolling(true);
-    setTimeout(() => setRolling(false), 400);
     onRoll?.();
   };
 

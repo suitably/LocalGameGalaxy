@@ -198,7 +198,8 @@ export interface DieWidget extends BaseWidget {
   type: 'die';
   currentValue: number;
   sides: number;
-  rolling?: boolean;
+  /** Rolls so far: every device that shows the die plays the roll animation when it grows (#925). */
+  rollCount?: number;
   color?: string;
   pipColor?: string;
 }

@@ -70,4 +70,13 @@ describe('host-decided randomness (#694, ADR-0005)', () => {
       ['a', 'b', 'c', 'd'],
     );
   });
+
+  it('counts every roll, also one that lands on the same value, so every device animates it (#925)', () => {
+    const roll = (from: typeof state, value: number) =>
+      tabletopReducer(from, prep({ type: 'ROLL_DIE', payload: { dieId: 'die', value } }));
+    const once = roll(state, 1);
+    const twice = roll(once, 1);
+    expect(once.game.widgets.die).toMatchObject({ currentValue: 1, rollCount: 1 });
+    expect(twice.game.widgets.die).toMatchObject({ currentValue: 1, rollCount: 2 });
+  });
 });
