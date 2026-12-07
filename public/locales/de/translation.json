@@ -3174,6 +3174,27 @@
     "shareDesc": "Teile den Link an den TV oder ein anderes Gerät und öffne ihn dort.",
     "mirror": "Diesen Bildschirm spiegeln",
     "mirrorDesc": "Dieses Gerät zeigt nur den Tisch, Spiegeln ist also unbedenklich: Android-Schnelleinstellungen → „Übertragen“ / „Smart View“, iPhone → AirPlay „Bildschirmsynchronisierung“.",
-    "otherDevice": "Oder öffne diese Adresse im Browser des Fernsehers oder scanne den Code. Der TV zeigt nur den gemeinsamen Tisch, deine Karten bleiben auf diesem Handy."
+    "otherDevice": "Oder öffne diese Adresse im Browser des Fernsehers oder scanne den Code. Der TV zeigt nur den gemeinsamen Tisch, deine Karten bleiben auf diesem Handy.",
+    "tvApp": "Nexumia-App auf dem TV",
+    "tvAppDesc": "Öffne die Nexumia-App auf dem Android-TV. Gib den Code ein, den sie zeigt, oder scanne ihren QR-Code.",
+    "tvAppCode": "Code auf dem TV",
+    "tvAppScan": "Code auf dem TV scannen",
+    "tvAppConnect": "Verbinden",
+    "tvAppInvalid": "6 Buchstaben und Ziffern, wie auf dem TV",
+    "tvAppStatus": {
+      "connecting": "Suche den TV…",
+      "sent": "An den TV gesendet…",
+      "opened": "Der TV zeigt jetzt das Spiel.",
+      "rejected": "Der TV kann diese Ansicht nicht zeigen.",
+      "timeout": "Kein TV mit diesem Code gefunden. Prüfe den Code und ob der TV online ist und ihn zeigt."
+    }
+  },
+  "tvApp": {
+    "title": "Als Bildschirm nutzen",
+    "intro": "Öffne auf dem Host-Handy das Spiel und wähle „Auf TV zeigen“. Gib unter „Nexumia-App auf dem TV“ diesen Code ein oder scanne den QR-Code.",
+    "codeLabel": "Kopplungscode",
+    "waiting": "Warte auf das Host-Handy…",
+    "newCode": "Neuer Code",
+    "openHub": "Spiele-Hub öffnen"
   }
 }

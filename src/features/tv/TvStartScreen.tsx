@@ -1,0 +1,125 @@
+/**
+ * "Use as screen" start page of the TV app [ID: COMP-TV-START-SCREEN]
+ *
+ * Shows a pairing code and its QR code (`logic/tvPairing.ts`); the host phone enters or scans it
+ * in "Show on TV" and the TV opens the screen route it sends. Back leaves a screen view to this
+ * page (the app's default back) and here closes the app.
+ */
+import { useCallback, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Box, Button, CircularProgress, Paper, Stack, Typography } from '@mui/material';
+import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
+import { QRCodeSVG } from 'qrcode.react';
+import { useTranslation } from 'react-i18next';
+import { TvThemeProvider } from '../../components/common/TvThemeProvider';
+import { registerBackHandler } from '../../lib/backButton';
+import { formatPairingCode, pairingQrText } from './logic/tvPairing';
+import { useDpadFocus } from './useDpadFocus';
+import { useTvPairingReceiver } from './useTvPairingReceiver';
+
+/** Big enough to hit from the couch, with a ring that shows where the remote's focus is. */
+const button = {
+  fontSize: '1.25rem',
+  px: 4,
+  py: 1.5,
+  '&.Mui-focusVisible, &:focus-visible': {
+    outline: '4px solid',
+    outlineColor: 'primary.main',
+    outlineOffset: 4,
+  },
+} as const;
+
+function TvStartContent() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const openRoute = useCallback((route: string) => navigate(route), [navigate]);
+  const { code, renew } = useTvPairingReceiver(openRoute);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useDpadFocus(rootRef);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    return registerBackHandler(() => {
+      void CapacitorApp.exitApp();
+      return true;
+    });
+  }, []);
+
+  return (
+    <Box
+      ref={rootRef}
+      component="main"
+      sx={{
+        minHeight: '100dvh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 'min(6vw, 64px)',
+        px: 'min(6vw, 96px)',
+        py: 3,
+      }}
+    >
+      <Stack spacing="min(3dvh, 24px)" sx={{ flex: '1 1 0', minWidth: 0, maxWidth: 760 }}>
+        <Typography variant="h4" component="h1" sx={{ fontWeight: 800 }}>
+          {t('tvApp.title')}
+        </Typography>
+        <Typography color="text.secondary">{t('tvApp.intro')}</Typography>
+        <Typography
+          aria-label={t('tvApp.codeLabel')}
+          sx={{
+            fontFamily: 'monospace',
+            fontWeight: 700,
+            fontSize: 'min(4.5rem, 13dvh)',
+            letterSpacing: '0.1em',
+            lineHeight: 1.1,
+          }}
+        >
+          {formatPairingCode(code)}
+        </Typography>
+        <Stack direction="row" spacing={2} alignItems="center">
+          <CircularProgress size={24} />
+          <Typography color="text.secondary">{t('tvApp.waiting')}</Typography>
+        </Stack>
+        <Stack direction="row" spacing={3}>
+          <Button data-dpad autoFocus variant="contained" size="large" onClick={renew} sx={button}>
+            {t('tvApp.newCode')}
+          </Button>
+          <Button
+            data-dpad
+            variant="outlined"
+            size="large"
+            onClick={() => navigate('/')}
+            sx={button}
+          >
+            {t('tvApp.openHub')}
+          </Button>
+        </Stack>
+      </Stack>
+      <Paper
+        sx={{
+          p: 'min(3dvh, 24px)',
+          bgcolor: 'common.white',
+          borderRadius: 4,
+          width: 'min(36vw, 62dvh)',
+          flexShrink: 0,
+          lineHeight: 0,
+        }}
+      >
+        <QRCodeSVG
+          value={pairingQrText(code)}
+          size={256}
+          style={{ width: '100%', height: 'auto' }}
+        />
+      </Paper>
+    </Box>
+  );
+}
+
+export function TvStartScreen() {
+  return (
+    <TvThemeProvider>
+      <TvStartContent />
+    </TvThemeProvider>
+  );
+}

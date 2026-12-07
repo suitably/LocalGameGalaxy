@@ -9,12 +9,17 @@ import { useServerUrlAutoConnect } from './hooks/useServerUrlAutoConnect';
 import { hasGitHubPAT } from './lib/github';
 import { runBackHandlers } from './lib/backButton';
 import { settingsPath } from './features/settings/settingsRoutes';
+import { TV_START_PATH, useTvStartRedirect } from './features/tv/useTvStartRedirect';
 
 // Route-level code splitting: the hub and settings load on first visit (the party lobby is a
 // catalogue entry like the games, see src/lib/catalog/entries.ts).
 const Hub = lazy(() => import('./features/hub/Hub').then((m) => ({ default: m.Hub })));
 const Settings = lazy(() =>
   import('./features/settings/Settings').then((m) => ({ default: m.Settings })),
+);
+// "Use as screen" start page of the Android TV app (#917)
+const TvStartScreen = lazy(() =>
+  import('./features/tv/TvStartScreen').then((m) => ({ default: m.TvStartScreen })),
 );
 
 // Loading fallback component
@@ -45,6 +50,7 @@ function FeedbackRedirect() {
 function AppRoutes() {
   const navigate = useNavigate();
   useServerUrlAutoConnect();
+  useTvStartRedirect();
 
   useEffect(() => {
     const handleBackButton = () => {
@@ -126,6 +132,15 @@ function AppRoutes() {
           )),
         )}
       </Route>
+
+      <Route
+        path={TV_START_PATH}
+        element={
+          <Suspense fallback={<LoadingFallback />}>
+            <TvStartScreen />
+          </Suspense>
+        }
+      />
 
       {/* Dynamic Standalone Routes (e.g. Melodiq TV Mode) */}
       {gameRegistry.getGames().flatMap((game) =>

@@ -18,6 +18,16 @@ sources:
 
 Each section belongs to a closed issue. Everything that works without a device, an account, a secret or an upstream release is done in code, tests and docs; the boxes below were **not** run by an agent. Tick a box (or delete the section) when done; open a new issue if a check fails.
 
+## #917 — Nexumia app on an Android TV
+
+Done without a TV: manifest, banner and `TvDevicePlugin` (debug APK built with `@capacitor/cli` 8; `aapt2 dump badging` shows a leanback-launchable activity, the banner and no required features), and the pairing between a TV page and a phone page in two browsers over the public trackers. Main's `@capacitor/cli` 9 currently breaks `cap sync android` (#933).
+
+- [ ] Sideload the release APK on an Android TV ([android-release §6](operations/android-release.md#6-install-on-an-android-tv-sideload)): Nexumia appears in the launcher with its banner.
+- [ ] The app starts on "Use as screen"; the remote's left/right moves the focus between "New code" and "Open the game hub", OK presses the button.
+- [ ] Pair from a phone (code and QR scan): Melodiq network screen and a card table (`role=screen`) open; Back returns to a new code, Back again closes the app.
+- [ ] "Open the game hub" stays on the hub; Back there returns to the code page.
+- [ ] Melodiq on the TV WebView: YouTube background and pitch visuals run smoothly enough on a low-end TV.
+
 ## #665 — TypeScript 7 for the root package (upstream)
 
 Blocked upstream: `npm view typescript-eslint peerDependencies` on 2026-11-22 still says `typescript >=4.8.4 <6.1.0` while `typescript` is at 7.0.2. Nothing can be done in this repository before that changes.

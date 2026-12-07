@@ -9,8 +9,8 @@ generated:
   at: 2026-09-27T10:00:00Z
   by: previous-agent
 verified:
-  at: 2026-12-02
-  method: '2026-12-02: file layout, message types and symbol names re-read after the typing refactor (#849); 2026-10-18 audit: paths, links and identifiers resolved against code, content spot-checked; §6 checked against src/lib/webrtc/iceServers.ts on 2026-10-21; §3–§4 checked against useWebRTCClient.ts and a multi-browser run on 2026-11-06; §3–§5 and the built-in tracker checked against code and a host + 3 phones run on 2026-11-14'
+  at: 2026-12-07
+  method: '2026-12-07: TV app pairing room checked against src/features/tv and a two-browser pairing run over the public trackers; 2026-12-02: file layout, message types and symbol names re-read after the typing refactor (#849); 2026-10-18 audit: paths, links and identifiers resolved against code, content spot-checked; §6 checked against src/lib/webrtc/iceServers.ts on 2026-10-21; §3–§4 checked against useWebRTCClient.ts and a multi-browser run on 2026-11-06; §3–§5 and the built-in tracker checked against code and a host + 3 phones run on 2026-11-14'
 ---
 
 # WebRTC Signaling & Connection Architecture
@@ -117,6 +117,17 @@ Local WebRTC connections can drop due to phone sleep states, network switches, o
 ### Party code from the lobby (#647)
 
 When Melodiq is opened from the party lobby (`/games/melodiq?room=<CODE>`), `WebRTCHostProvider` gets `fixedPartyId` and uses the room code as `partyId` instead of the stored one (not stored, not regenerated; `initialPartyId.ts`). The QR codes then open the lobby (`/#/party?room=<CODE>&tracker=…`, `buildDeviceConnectionUrl({lobby: true})`, localhost trackers rewritten as before), and the lobby sends a guest to `/games/melodiq?role=client&party=<CODE>[&tracker=…]` (`getGameRoute`). `PhoneClientEngine` then plays under the party's name and device id (`isPartyRoomCode`). Melodiq started from the hub keeps its stored party id and the direct phone link.
+
+### TV app pairing room (#917)
+
+The Nexumia app on an Android TV has no browser to open a screen URL in, so it gets the route over a short-lived WebRTC room (`src/features/tv/logic/tvPairing.ts`). The TV start page (`/tv`, `TvStartScreen.tsx`) draws a 6-character code (alphabet without 0/O/1/I) and runs a plain `WebRTCHostManager` in the room `nexumia-tv-pair-<CODE>` (`useTvPairingReceiver.ts`). The host phone types or scans the code in "Show on TV" (`src/components/common/TvAppPairing.tsx`) and joins that room with `useWebRTCClient` (`useTvAppPairing.ts`). Both sides use only `DEFAULT_PUBLIC_TRACKERS` (`PAIRING_TRACKERS`): the TV app knows nothing of the host's tracker settings. The screen route itself still carries the game's own trackers (Melodiq `tracker=`).
+
+| Message                       | Direction  | Meaning                                                                                                                   |
+| ----------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `tvpair.open` `{route}`       | phone → TV | open this screen route                                                                                                    |
+| `tvpair.opened` / `.rejected` | TV → phone | the TV opens the route (after 400 ms, so the answer leaves first) / refused it: only `/games/…` routes with `role=screen` |
+
+The phone gives up after 30 s without an answer (wrong code, TV app closed, trackers blocked). The QR code on the TV holds the text `nexumia-tv:<CODE>` for the in-app scanner (`QRScannerDialog`), not a URL.
 
 ---
 

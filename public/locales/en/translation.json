@@ -3174,6 +3174,27 @@
     "shareDesc": "Share the link to the TV or another device and open it there.",
     "mirror": "Mirror this screen",
     "mirrorDesc": "This device shows only the table, so mirroring is safe: Android Quick Settings → \"Cast\" / \"Smart View\", iPhone → AirPlay \"Screen Mirroring\".",
-    "otherDevice": "Or open this address in the TV browser or scan the code. The TV shows only the shared table; your cards stay on this phone."
+    "otherDevice": "Or open this address in the TV browser or scan the code. The TV shows only the shared table; your cards stay on this phone.",
+    "tvApp": "Nexumia app on the TV",
+    "tvAppDesc": "Open the Nexumia app on the Android TV. Enter the code it shows, or scan its QR code.",
+    "tvAppCode": "Code on the TV",
+    "tvAppScan": "Scan the code on the TV",
+    "tvAppConnect": "Connect",
+    "tvAppInvalid": "6 letters and digits, as on the TV",
+    "tvAppStatus": {
+      "connecting": "Looking for the TV…",
+      "sent": "Sent to the TV…",
+      "opened": "The TV shows the game now.",
+      "rejected": "The TV cannot show this view.",
+      "timeout": "No TV found with this code. Check the code, and that the TV is online and shows it."
+    }
+  },
+  "tvApp": {
+    "title": "Use as screen",
+    "intro": "On the host phone, open the game and choose \"Show on TV\". Under \"Nexumia app on the TV\", enter this code or scan the QR code.",
+    "codeLabel": "Pairing code",
+    "waiting": "Waiting for the host phone…",
+    "newCode": "New code",
+    "openHub": "Open the game hub"
   }
 }

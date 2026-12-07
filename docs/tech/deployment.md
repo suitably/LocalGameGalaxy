@@ -53,6 +53,8 @@ npx cap sync android
 cd android && ./gradlew assembleDebug        # local; needs Android SDK (android/local.properties → sdk.dir)
 ```
 
+**Android TV (#917).** The same APK installs on Android TV: `AndroidManifest.xml` adds the `LEANBACK_LAUNCHER` category, `android:banner` (`res/drawable-xhdpi/banner.png`, 320×180, the lock-up on ink) and declares `android.software.leanback`, touchscreen, camera and microphone as not required. `TvDevicePlugin.java` (registered in `MainActivity`) tells the web layer whether it runs on a TV (`src/lib/tvDevice.ts`); then the app starts on the "Use as screen" page (`/tv`) and pairs with a host phone ([webrtc-signaling](webrtc-signaling.md#tv-app-pairing-room-917)). There is no store listing; sideloading: [operations/android-release.md §6](../operations/android-release.md#6-install-on-an-android-tv-sideload).
+
 Release signing (CI): secret `ANDROID_KEYSTORE_BASE64` is decoded to `android/app/release.jks`; `build.gradle` signs with it when `ANDROID_KEYSTORE_PASSWORD` is set (`ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` optional). Without the secret a tag release fails (#590); a manual run (`workflow_dispatch`) builds `nexumia-debug.apk` as a workflow artifact only, never as a release asset. Keystores (`*.jks`, `*.keystore`, `*.p12`, `keystore.properties`) are blocked by `scripts/check-repo-hygiene.mjs`. Runbook: [operations/android-release.md](../operations/android-release.md).
 
 ## 4. Companion server

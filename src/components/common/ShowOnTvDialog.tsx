@@ -4,7 +4,8 @@
  * Offers the ways this device can actually reach a TV (`screenOptions`): Cast via the
  * Presentation API (desktop Chrome/Edge), a separate window for a laptop/PC on the TV, the
  * share sheet on phones, and screen mirroring when this device shows only public content.
- * The screen URL as QR code and text always works (TV browser, second device).
+ * The screen URL as QR code and text always works (TV browser, second device). The Nexumia app on
+ * an Android TV shows a code instead; `TvAppPairing` sends it the route (#917).
  * See `src/lib/secondScreen.ts`.
  */
 import React, { useMemo, useState } from 'react';
@@ -39,6 +40,7 @@ import {
   screenOptions,
   type ScreenOption,
 } from '../../lib/secondScreen';
+import { TvAppPairing } from './TvAppPairing';
 
 export interface ShowOnTvDialogProps {
   open: boolean;
@@ -125,6 +127,7 @@ export const ShowOnTvDialog: React.FC<ShowOnTvDialogProps> = ({
           </List>
         )}
         {error && <Alert severity="warning">{t(`secondScreen.${error}`)}</Alert>}
+        <TvAppPairing screenRoute={screenRoute} />
         <Typography variant="body2">{otherDeviceText ?? t('secondScreen.otherDevice')}</Typography>
         <Box display="flex" justifyContent="center">
           <Paper sx={{ p: 1.5, bgcolor: 'common.white', borderRadius: 2 }}>
