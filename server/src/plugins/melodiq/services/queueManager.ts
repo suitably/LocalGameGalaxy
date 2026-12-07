@@ -261,21 +261,25 @@ export function clearSeparatorJobs(jobId?: string): void {
 
 /**
  * Lists and queues the jobs saved before the server stopped (#943): pending jobs run again,
- * interrupted ones start over (their partial downloads deleted first, see `resumeJob`), finished
+ * interrupted ones start over or give up (see `resumeJob`; their partial downloads deleted), finished
  * ones stay listed for a day. Jobs already in memory are skipped, so a second call adds nothing.
  */
 export function restoreJobQueues(): { download: number; separator: number } {
   const saved = loadPersistedJobs();
   const download = saved.download
     .filter((j) => !DOWNLOAD_JOBS.has(j.jobId))
-    .map((j) => resumeJob(j));
+    .map((j) => {
+      const job = resumeJob(j);
+      // also when it is not started again: a song folder keeps no `.part` leftovers
+      if (j.status === 'running') removePartialDownloads(job);
+      return job;
+    });
   const separator = saved.separator
     .filter((j) => !SEPARATOR_JOBS.has(j.jobId))
     .map((j) => resumeJob(j));
   const pending = (j: { status: string }) => j.status === 'pending';
   for (const job of download) if (!pending(job)) DOWNLOAD_JOBS.set(job.jobId, job);
   for (const job of separator) if (!pending(job)) SEPARATOR_JOBS.set(job.jobId, job);
-  for (const job of download.filter((j) => pending(j) && j.restarts)) removePartialDownloads(job);
   enqueueDownloadJobs(download.filter(pending));
   enqueueSeparatorJobs(separator.filter(pending));
   if (download.length + separator.length > 0) {

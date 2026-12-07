@@ -91,6 +91,10 @@ test('Download and separator job queues survive a server restart (#943)', async 
   ];
   const kept = ['Band - running-cover.jpg', 'Other - Song.m4a.part'];
   for (const f of [...partial, ...kept]) fs.writeFileSync(path.join(songDir, f), 'x');
+  // the job interrupted a third time is not started again, but its partial file goes as well
+  const loopingDir = path.join(library, 'Band - looping');
+  fs.mkdirSync(loopingDir);
+  fs.writeFileSync(path.join(loopingDir, 'Band - looping.m4a.part'), 'x');
   const now = Date.now();
   fs.writeFileSync(
     jobsFile,
@@ -149,9 +153,10 @@ test('Download and separator job queues survive a server restart (#943)', async 
     },
   );
 
-  await t.test('the restarted download removed its partial files, nothing else', () => {
+  await t.test('interrupted downloads removed their partial files, nothing else', () => {
     assert.deepStrictEqual(fs.readdirSync(songDir).sort(), [...kept, 'Band - running.txt'].sort());
     assert.match(queue.getDownloadJob('running').log.join('\n'), /Removed partial files/);
+    assert.deepStrictEqual(fs.readdirSync(loopingDir), []);
   });
 
   await t.test('the saved file follows the jobs; a second restore adds nothing', () => {

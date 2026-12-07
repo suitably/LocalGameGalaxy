@@ -35,6 +35,9 @@ out
 build
 server/config.json
 config.json
+# Melodiq state next to config.json when the server runs from server/ (#943)
+melodiq-library.json
+melodiq-jobs.json*
 .push_subscriptions.json
 .vapid_keys.json
 server/models/
