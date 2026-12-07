@@ -8,8 +8,8 @@ generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-11-23
-  method: '2026-11-22: melodiq-library.json and MELODIQ_FAVORITES (#636); 2026-11-09: tabletopStorage.ts v6 `asset_cache` (#693); read src/lib/storage.ts, all db.ts / tabletopStorage.ts files, server/src/config.ts, server/src/plugins/melodiq/services/{scanner,songLibrary,download,separator}.ts'
+  at: 2026-12-07
+  method: '2026-12-07: melodiq-jobs.json (#943); 2026-11-22: melodiq-library.json and MELODIQ_FAVORITES (#636); 2026-11-09: tabletopStorage.ts v6 `asset_cache` (#693); read src/lib/storage.ts, all db.ts / tabletopStorage.ts files, server/src/config.ts, server/src/plugins/melodiq/services/{scanner,songLibrary,download,separator}.ts'
 sources:
   - 'src/lib/storage.ts'
   - 'src/lib/storageCore.ts'
@@ -85,7 +85,8 @@ Rules:
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `config.json`          | `CONFIG_PATH` if that file exists, else the first `config.json` in: dir of `CONFIG_PATH`, `/app/config`, current working directory, directory of the executable, its parent (`server/src/config.ts`). Created/updated by the server (token auto-generated). Example: `server/config.example.json`. Git-ignored.                           |
 | Env overrides          | `PORT`, `SECURITY_TOKEN` / `TOKEN`, `MUSIC_DIR` / `DIRECTORIES` (comma lists), `TABLETOP_DIR`, `MODELS_DIR`. Applied at runtime only, never saved to `config.json`; file values identical to an env value are dropped at start (`server/src/core/configSources.ts`)                                                                       |
-| `melodiq-library.json` | favourites and playlists per API user (owner = API key id or `master`, never a token; #636): next to `CONFIG_PATH`, else `/app/config` in Docker, else cwd (`services/songLibrary.ts`). A legacy `playlists.json` there is imported once (creator token resolved to its key id, file left as is)                                          |
+| `melodiq-library.json` | favourites and playlists per API user (owner = API key id or `master`, never a token; #636): next to `CONFIG_PATH`, else `/app/config` in Docker, else cwd (`services/songLibrary.ts`, `services/stateDir.ts`). A legacy `playlists.json` there is imported once (creator token resolved to its key id, file left as is)                  |
+| `melodiq-jobs.json`    | download and separator job queues (#943): status, progress, request fields and the last 50 log lines of each job, finished jobs for 24 h; same folder as `melodiq-library.json` (`services/jobStore.ts`, `services/stateDir.ts`). Restored at start ([song-pipeline](song-pipeline.md))                                                   |
 | Song library           | any folder below the configured `directories`; every UltraStar `*.txt` is a song. Media next to it: audio, optional video and cover, separated stems recognised by `vocals` / `instrumental` in `.mp3` names (`services/scanner.ts`). Downloads go to `downloadDir` or the first directory, one folder per song (`services/download.ts`). |
 | Separation models      | `MODELS_DIR` or `<cwd>/models` (`UVR-MDX-NET-Inst_HQ_3.onnx`, downloaded by `audio-separator` on first use; not tracked in git)                                                                                                                                                                                                           |
 | Tabletop assets        | `tabletopDirectories` / `TABLETOP_DIR`                                                                                                                                                                                                                                                                                                    |

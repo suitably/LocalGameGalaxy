@@ -9,16 +9,19 @@ generated:
   by: claude-code
 verified:
   at: 2026-12-07
-  method: 'failed separation mark (#944) checked against services/separator.ts, services/separationFailure.ts and services/scanner.ts on 2026-12-07; autoSeparate opt-out (#941) checked against services/download.ts, services/queueManager.ts and src/lib/companion/songDownloadApi.ts on 2026-12-07; strum overrides in song.json (#634) checked against services/strumSettings.ts and stage/logic/strumDirection.ts on 2026-11-22; read server/src/plugins/melodiq/{services/download.ts,services/queueManager.ts,services/separator.ts,services/usdb.ts,services/scanner.ts,services/songFolder.ts,services/notesMigration.ts,routes/*.ts}, server/src/scripts/align_lyrics.py'
+  method: 'failed separation mark (#944) checked against services/separator.ts, services/separationFailure.ts and services/scanner.ts on 2026-12-07; job persistence (#943) checked against services/jobStore.ts, services/queueManager.ts and services/downloadTarget.ts on 2026-12-07; autoSeparate opt-out (#941) checked against services/download.ts, services/queueManager.ts and src/lib/companion/songDownloadApi.ts on 2026-12-07; strum overrides in song.json (#634) checked against services/strumSettings.ts and stage/logic/strumDirection.ts on 2026-11-22; read server/src/plugins/melodiq/{services/download.ts,services/queueManager.ts,services/separator.ts,services/usdb.ts,services/scanner.ts,services/songFolder.ts,services/notesMigration.ts,routes/*.ts}, server/src/scripts/align_lyrics.py'
 sources:
   - 'server/src/plugins/melodiq/services/download.ts'
   - 'server/src/plugins/melodiq/services/separator.ts'
+  - 'server/src/plugins/melodiq/services/jobStore.ts'
   - 'server/src/scripts/align_lyrics.py'
 ---
 
 # Song pipeline (companion server, `melodiq` plugin)
 
 Runs only when the companion server is used. Everything is **job-based**: the client starts a job, then polls its status. There is no SSE stream.
+
+**Jobs survive a server restart (#943).** Both queues (download §1, separation §2) live in memory and are saved to `melodiq-jobs.json` in the config folder ([persistence §3](persistence.md#3-companion-server-files); `services/jobStore.ts`, temp file + rename) when a job is queued, starts, ends or is cleared, and every 10 s while one runs (last 50 log lines per job). At start the plugin calls `queueManager.restoreJobQueues()`: pending jobs are queued again; a job that was running starts over (log line "Interrupted by a server restart", `restarts` + 1); a job interrupted a third time (an OOM would loop) becomes `error` and is not started again. In both cases an interrupted download's half-written yt-dlp files (`<name>.*.part`, `.ytdl`, `.part-Frag<n>`, `.temp.<ext>`, `.f<id>.<ext>`) are deleted (`removePartialDownloads` in `services/downloadTarget.ts`). Finished jobs stay listed for 24 h, then they are dropped from the file. Separation stems of an interrupted job are not deleted: the rerun writes the same file names.
 
 ## 1. Download job (`services/download.ts`)
 

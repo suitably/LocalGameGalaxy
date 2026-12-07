@@ -2,10 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { serverConfig } from '../../../config';
-import { sanitizeFilename } from '../../../utils/helpers';
 import { getUsdbCookie, fetchUsdbTxt } from './usdb';
 import { scanSongs, addOrUpdateSongInCache } from './scanner';
-import { SEPARATOR_JOBS, separatorQueue, processSeparatorQueue } from './separator';
+import { enqueueSeparatorJobs } from './separator';
+import { DOWNLOAD_JOBS, persistJobs } from './jobStore';
+import { downloadTarget } from './downloadTarget';
 import { ensureYtDlp, spawnYtDlp } from './ytdlp';
 import {
   buildMinimalTxt,
@@ -17,8 +18,7 @@ import {
 } from './ultrastarTxt';
 import type { DownloadJob, SeparatorJob, Song } from '../../../core/types';
 
-export const DOWNLOAD_JOBS = new Map<string, DownloadJob>();
-export const jobQueue: DownloadJob[] = [];
+const jobQueue: DownloadJob[] = [];
 let isQueueRunning = false;
 
 const errorMessage = (err: unknown): string => (err instanceof Error ? err.message : String(err));
@@ -195,9 +195,7 @@ function enqueueAutoSeparation(
     log: [],
     error: null,
   };
-  SEPARATOR_JOBS.set(sepJob.jobId, sepJob);
-  separatorQueue.push(sepJob);
-  processSeparatorQueue();
+  enqueueSeparatorJobs([sepJob]);
 }
 
 export async function runDownloadJob(job: DownloadJob): Promise<void> {
@@ -205,10 +203,7 @@ export async function runDownloadJob(job: DownloadJob): Promise<void> {
     job.status = 'running';
     const ytBin = await ensureYtDlp(job);
 
-    const dlBase = serverConfig.downloadDir || serverConfig.directories[0] || process.cwd();
-    const safeName =
-      job.safeName || `${sanitizeFilename(job.artist)} - ${sanitizeFilename(job.title)}`;
-    const songDir = job.targetDir || path.join(dlBase, safeName);
+    const { songDir, safeName } = downloadTarget(job);
     fs.mkdirSync(songDir, { recursive: true });
     job.log.push(`📁 Folder: ${songDir}`);
 
@@ -291,18 +286,32 @@ export async function runDownloadJob(job: DownloadJob): Promise<void> {
   }
 }
 
-export async function processJobQueue(): Promise<void> {
+async function processJobQueue(): Promise<void> {
   if (isQueueRunning || jobQueue.length === 0) return;
   isQueueRunning = true;
   while (jobQueue.length > 0) {
     const job = jobQueue.shift();
     if (job) {
+      const run = runDownloadJob(job); // sets `running` before its first await
+      persistJobs();
       try {
-        await runDownloadJob(job);
+        await run;
       } catch (e) {
         console.error('Job failed:', e);
       }
+      persistJobs();
     }
   }
   isQueueRunning = false;
+}
+
+/** Lists and queues the jobs, saves the queue once and starts it if it is idle. */
+export function enqueueDownloadJobs(jobs: DownloadJob[]): void {
+  if (jobs.length === 0) return;
+  for (const job of jobs) {
+    DOWNLOAD_JOBS.set(job.jobId, job);
+    jobQueue.push(job);
+  }
+  persistJobs();
+  void processJobQueue();
 }

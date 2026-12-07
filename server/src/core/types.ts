@@ -221,6 +221,10 @@ export interface DownloadJob {
   progress: number;
   log: string[];
   error: string | null;
+  /** How often a server restart interrupted this job while it ran (#943). */
+  restarts?: number;
+  /** When the job became `done`/`error` (ms), set when the job queues are saved (#943). */
+  finishedAt?: number;
 }
 
 /** A failed vocal separation (#944): `out-of-memory` when the system killed the tool. */
@@ -246,4 +250,8 @@ export interface SeparatorJob {
   error: string | null;
   /** Set with `error` when a separation run fails (#944). */
   failure?: SeparationFailure;
+  /** How often a server restart interrupted this job while it ran (#943). */
+  restarts?: number;
+  /** When the job became `done`/`error` (ms), set when the job queues are saved (#943). */
+  finishedAt?: number;
 }
