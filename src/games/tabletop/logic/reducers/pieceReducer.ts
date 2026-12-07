@@ -1,9 +1,15 @@
 /**
  * Taking supply pieces and playing hand cards [ID: LOGIC-TABLETOP-PIECE-REDUCER]
  */
-import type { CardWidget, HolderWidget, GridSnapDef } from '../types';
+import type {
+  CardWidget,
+  HolderWidget,
+  GridSnapDef,
+  TabletopTableConfig,
+  TabletopWidget,
+} from '../types';
 import { snapToGridCoords } from '../gridLogic';
-import { isBoardSnapTarget } from '../boardFilter';
+import { findSnapTargetAt } from '../boardFilter';
 import { removeFromHolderAndUpdateHand } from './holderMembership';
 import type { TabletopAction, TabletopGameState } from '../tabletopReducer';
 
@@ -12,6 +18,32 @@ export type PieceAction = Extract<
   { type: 'TAKE_PIECE_FROM_SUPPLY' | 'PLAY_CARD_FROM_HAND' }
 >;
 
+/**
+ * Where a supply piece or a hand card lands: its position (grid-snapped) and the deck or board
+ * holder under its centre, if any. The reducer and the player lock check (#926) share it.
+ */
+export function pieceDrop(
+  widgets: Record<string, TabletopWidget>,
+  table: Pick<TabletopTableConfig, 'width' | 'height'>,
+  action: PieceAction,
+): { x: number; y: number; targetId?: string } | null {
+  const isCard = action.type === 'PLAY_CARD_FROM_HAND';
+  const id = isCard ? action.payload.cardId : action.payload.pieceId;
+  const piece = widgets[id];
+  if (!piece || (isCard && piece.type !== 'card')) return null;
+  const at = isCard ? action.payload.position : action.payload.targetPosition;
+  let x = at?.x ?? Math.round(table.width / 2);
+  let y = at?.y ?? Math.round(table.height / 2 + 60);
+  if (at && Array.isArray(piece.grid) && piece.grid.length > 0) {
+    const snapped = snapToGridCoords(piece, x, y, piece.grid as GridSnapDef[]);
+    if (snapped) ({ x, y } = snapped);
+  }
+  const width = piece.width || (isCard ? 80 : 56);
+  const height = piece.height || (isCard ? 120 : 56);
+  const targetId = findSnapTargetAt(widgets, x, y, width, height, isCard ? 'card' : 'token');
+  return targetId ? { x, y, targetId } : { x, y };
+}
+
 export function pieceReducer(
   state: TabletopGameState,
   action: PieceAction,
@@ -19,20 +51,11 @@ export function pieceReducer(
 ): TabletopGameState {
   switch (action.type) {
     case 'TAKE_PIECE_FROM_SUPPLY': {
-      const { pieceId, targetPosition } = action.payload;
+      const { pieceId } = action.payload;
       const piece = state.game.widgets[pieceId];
-      if (!piece) return state;
-
-      let posX = targetPosition?.x ?? Math.round(state.game.table.width / 2);
-      let posY = targetPosition?.y ?? Math.round(state.game.table.height / 2 + 60);
-
-      if (targetPosition && Array.isArray(piece.grid) && piece.grid.length > 0) {
-        const snapped = snapToGridCoords(piece, posX, posY, piece.grid as GridSnapDef[]);
-        if (snapped) {
-          posX = snapped.x;
-          posY = snapped.y;
-        }
-      }
+      const drop = pieceDrop(state.game.widgets, state.game.table, action);
+      if (!piece || !drop) return state;
+      const { x: posX, y: posY, targetId: targetHolderId } = drop;
 
       const updatedWidgets = { ...state.game.widgets };
       if (
@@ -45,21 +68,6 @@ export function pieceReducer(
           ...parentHolder,
           childIds: (parentHolder.childIds || []).filter((id) => id !== pieceId),
         };
-      }
-
-      // Check if dropped on a board HOLDER widget (excluding personal supply organizers)
-      const pieceW = piece.width || 56;
-      const pieceH = piece.height || 56;
-      const cx = posX + pieceW / 2;
-      const cy = posY + pieceH / 2;
-      let targetHolderId: string | undefined;
-      for (const [id, w] of Object.entries(updatedWidgets)) {
-        if (id !== pieceId && isBoardSnapTarget(w, 'token')) {
-          if (cx >= w.x && cx <= w.x + w.width && cy >= w.y && cy <= w.y + w.height) {
-            targetHolderId = id;
-            break;
-          }
-        }
       }
 
       if (targetHolderId) {
@@ -95,38 +103,16 @@ export function pieceReducer(
     }
 
     case 'PLAY_CARD_FROM_HAND': {
-      const { cardId, position } = action.payload;
+      const { cardId } = action.payload;
       const card = state.game.widgets[cardId] as CardWidget | undefined;
-      if (!card || card.type !== 'card') return state;
+      const drop = pieceDrop(state.game.widgets, state.game.table, action);
+      if (!card || !drop) return state;
+      const { x: posX, y: posY, targetId } = drop;
 
       const widgets = { ...state.game.widgets };
 
       // Remove from any hand or parent holder
       removeFromHolderAndUpdateHand(widgets, cardId);
-
-      let posX = position.x;
-      let posY = position.y;
-
-      if (Array.isArray(card.grid) && card.grid.length > 0) {
-        const snapped = snapToGridCoords(card, posX, posY, card.grid as GridSnapDef[]);
-        if (snapped) {
-          posX = snapped.x;
-          posY = snapped.y;
-        }
-      }
-
-      // Check if dropped directly on a DECK or board HOLDER widget (excluding personal hands)
-      const cx = posX + (card.width || 80) / 2;
-      const cy = posY + (card.height || 120) / 2;
-      let targetId: string | undefined;
-      for (const [id, w] of Object.entries(widgets)) {
-        if (id !== cardId && isBoardSnapTarget(w, 'card')) {
-          if (cx >= w.x && cx <= w.x + w.width && cy >= w.y && cy <= w.y + w.height) {
-            targetId = id;
-            break;
-          }
-        }
-      }
 
       if (targetId) {
         return root(

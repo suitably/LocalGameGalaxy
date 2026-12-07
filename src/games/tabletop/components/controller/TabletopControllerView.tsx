@@ -9,6 +9,7 @@ import { useDynamicControllerState } from '../../hooks/useDynamicControllerState
 import { CardHandDock } from './CardHandDock';
 import { ControllerActionToolbar } from './ControllerActionToolbar';
 import { TargetSelectionDialog } from './TargetSelectionDialog';
+import { TableCardPreview } from './TableCardPreview';
 import { TabletopSurface } from '../surface/TabletopSurface';
 import { myAreaBounds } from '../../logic/myArea';
 import { HandRequestsLayer } from '../requests/HandRequestsLayer';
@@ -48,6 +49,11 @@ export const TabletopControllerView: React.FC<TabletopControllerViewProps> = ({
   const areaKey = JSON.stringify(isSpectator ? null : myAreaBounds(state.game, mySeat));
   const myArea = useMemo(() => JSON.parse(areaKey) as ReturnType<typeof myAreaBounds>, [areaKey]);
   const mode = viewMode === 'area' && !myArea ? 'board' : viewMode;
+  // Header line: the card's text, else its label; never an image URL (#926).
+  const tableCardText =
+    topDiscardCard?.frontContent.type === 'text'
+      ? topDiscardCard.frontContent.value
+      : topDiscardCard?.label;
 
   const handleCardFlick = (cardId: string) => {
     if (dropTargets.length === 0) {
@@ -114,9 +120,9 @@ export const TabletopControllerView: React.FC<TabletopControllerViewProps> = ({
             dispatch={dispatch}
             readOnly={isSpectator}
           />
-          {topDiscardCard && (
+          {tableCardText && (
             <Typography variant="caption" color="text.secondary" fontWeight={600}>
-              {t('games.tabletop.table_card', { card: topDiscardCard.frontContent.value })}
+              {t('games.tabletop.table_card', { card: tableCardText })}
             </Typography>
           )}
         </Box>
@@ -164,29 +170,7 @@ export const TabletopControllerView: React.FC<TabletopControllerViewProps> = ({
             }}
           >
             {topDiscardCard ? (
-              <Box
-                sx={{
-                  width: 140,
-                  height: 190,
-                  borderRadius: 3,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  bgcolor: 'background.paper',
-                  boxShadow: 0,
-                  border: '2px solid',
-                  borderColor: 'primary.main',
-                  mb: 2,
-                }}
-              >
-                <Typography variant="caption" color="text.secondary" textTransform="uppercase">
-                  {t('games.tabletop.current_table_card', 'Aktuelle Karte auf dem Tisch')}
-                </Typography>
-                <Typography variant="h4" fontWeight={900} color="primary.text" sx={{ mt: 0.5 }}>
-                  {topDiscardCard.frontContent.value}
-                </Typography>
-              </Box>
+              <TableCardPreview card={topDiscardCard} />
             ) : (
               <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
                 {t(

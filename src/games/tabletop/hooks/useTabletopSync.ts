@@ -22,6 +22,7 @@ import {
 } from '../logic/syncProtocol';
 import { diffGame } from '../logic/stateDelta';
 import { authorizeSeatIntent } from '../logic/intentAuthorization';
+import { usesPlayerLock } from '../logic/playerLocks';
 import { prepareHostAction } from '../logic/hostActions';
 import { PrivateHandChannel } from '../logic/privateHandChannel';
 import type { TabletopGameDefinition } from '../logic/types';
@@ -293,6 +294,8 @@ export function useTabletopSync({
   const syncedDispatch = useCallback<React.Dispatch<TabletopAction>>(
     (action) => {
       if (spectator && isSyncedIntent(action)) return;
+      // The host would reject it (#926); applying it here would only show a move that never happened.
+      if (roomId && !isHost && usesPlayerLock(action, gameRef.current)) return;
       // The host (and a device without room) decides random results itself (ADR-0005).
       dispatch(
         (isHost || !roomId) && isSyncedIntent(action)

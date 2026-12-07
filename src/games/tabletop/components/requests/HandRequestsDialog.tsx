@@ -19,7 +19,13 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { TabletopWidget } from '../../logic/types';
-import type { OfferPick, OfferRequest, ViewAsk, ViewRequest } from '../../logic/handRequests';
+import type {
+  HandRequestKind,
+  OfferPick,
+  OfferRequest,
+  ViewAsk,
+  ViewRequest,
+} from '../../logic/handRequests';
 import type { HandSeat } from '../../hooks/useHandRequests';
 import { CardPickPanel, type CardPick } from './CardPickPanel';
 
@@ -34,6 +40,8 @@ interface HandRequestsDialogProps {
   widgets: Record<string, TabletopWidget>;
   onAsk: (to: number, ask: ViewAsk | null) => void;
   onOffer: (to: number, pick: OfferPick | null) => void;
+  /** Kinds the host locked for players (#926); the parent never opens it with both locked. */
+  locked?: HandRequestKind[];
 }
 
 const toOffer = (pick: CardPick | null): OfferPick | null =>
@@ -42,7 +50,10 @@ const toOffer = (pick: CardPick | null): OfferPick | null =>
 export const HandRequestsDialog: React.FC<HandRequestsDialogProps> = (props) => {
   const { open, onClose, others, myCardIds, widgets } = props;
   const { t } = useTranslation();
-  const [tab, setTab] = useState<'see' | 'give'>('see');
+  const [chosenTab, setTab] = useState<'see' | 'give'>('see');
+  const seeLocked = props.locked?.includes('view') ?? false;
+  const giveLocked = props.locked?.includes('offer') ?? false;
+  const tab = seeLocked ? 'give' : giveLocked ? 'see' : chosenTab;
   const [to, setTo] = useState<number | null>(null);
   const player = others.find((o) => o.seat === to) ?? others[0];
   if (!player) return null;
@@ -61,8 +72,8 @@ export const HandRequestsDialog: React.FC<HandRequestsDialogProps> = (props) => 
       <DialogTitle sx={{ pb: 0 }}>{k('askTitle')}</DialogTitle>
       <DialogContent>
         <Tabs value={tab} onChange={(_, next) => setTab(next)} variant="fullWidth" sx={{ mb: 1 }}>
-          <Tab value="see" label={k('tabSee')} />
-          <Tab value="give" label={k('tabGive')} disabled={myCardIds.length === 0} />
+          <Tab value="see" label={k('tabSee')} disabled={seeLocked} />
+          <Tab value="give" label={k('tabGive')} disabled={giveLocked || myCardIds.length === 0} />
         </Tabs>
         <ToggleButtonGroup
           exclusive

@@ -68,6 +68,7 @@ export const TabletopHostView: React.FC<TabletopHostViewProps> = ({
         onBack={onBackToLobby}
         onBackToLobby={onBackToLobby}
         onShowOnTv={() => setTvOpen(true)}
+        playerFunctions={syncedDispatch}
         onPlayAlong={seat === null ? playAlong : undefined}
         onShowTableOnly={seat !== null ? () => switchSeat(null) : undefined}
       />

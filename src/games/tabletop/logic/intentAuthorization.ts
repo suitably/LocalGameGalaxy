@@ -4,13 +4,15 @@
  * The host applies a phone's intent only if it stays within that phone's seat (#685, ADR-0005
  * decision 4): editor actions are host-only, a phone never touches or fills another seat's hand
  * and never hands a hidden zone (or anything else) to a different owner. The seat is the claim
- * the phone made when it joined; see `docs/tech/tabletop-engine.md` for the residual risk.
+ * the phone made when it joined; see `docs/tech/tabletop-engine.md` for the residual risk. What
+ * the host locked for players (#926, `playerLocks.ts`) is off limits too.
  */
 import type { TabletopAction } from './tabletopReducer';
 import type { HolderWidget, TabletopGameDefinition, TabletopWidget } from './types';
 import { isHandHolder } from './handHolder';
 import { privateCardOwners } from './handPrivacy';
 import { turnSeatIndex } from './turnOrder';
+import { usesPlayerLock } from './playerLocks';
 
 /** Who sent an intent, as the host knows it. `seat` null = no seat (owns no hand, no zone). */
 export interface IntentSender {
@@ -27,6 +29,7 @@ const HOST_ONLY_ACTIONS = new Set<TabletopAction['type']>([
   'UPDATE_TABLE',
   'APPLY_EDIT_DELTA',
   'SELECT_SEAT',
+  'LOCK_HAND_REQUESTS',
 ]);
 
 export const isHostOnlyAction = (action: TabletopAction): boolean =>
@@ -158,9 +161,10 @@ function handRequestAllowed(action: TabletopAction, seat: number | null): boolea
 export function authorizeSeatIntent(
   action: TabletopAction,
   sender: IntentSender,
-  game: Pick<TabletopGameDefinition, 'widgets' | 'hiddenZones'>,
+  game: Pick<TabletopGameDefinition, 'widgets' | 'hiddenZones' | 'lockedHandRequests'>,
 ): boolean {
   if (sender.spectator || isHostOnlyAction(action)) return false;
+  if (usesPlayerLock(action, game)) return false;
   const zone = zoneAllowed(action, game, sender.seat);
   if (zone !== undefined) return zone;
   const request = handRequestAllowed(action, sender.seat);

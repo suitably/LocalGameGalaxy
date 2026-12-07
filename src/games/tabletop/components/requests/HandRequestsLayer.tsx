@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import type { TabletopAction } from '../../logic/tabletopReducer';
 import type { TabletopGameDefinition } from '../../logic/types';
 import { requestKey } from '../../logic/handRequests';
+import { HAND_REQUEST_KINDS, handRequestLocked } from '../../logic/playerLocks';
 import { useHandRequests } from '../../hooks/useHandRequests';
 import { HandRequestsDialog } from './HandRequestsDialog';
 import { IncomingRequestNotice } from './IncomingRequestNotice';
@@ -19,7 +20,7 @@ import { RequestResultDialog } from './RequestResultDialog';
 import { OfferNotices } from './OfferNotices';
 
 interface HandRequestsLayerProps {
-  game: Pick<TabletopGameDefinition, 'widgets' | 'handRequests'>;
+  game: Pick<TabletopGameDefinition, 'widgets' | 'handRequests' | 'lockedHandRequests'>;
   /** This view's seat; `null` = spectator or table only. */
   seat: number | null;
   dispatch: React.Dispatch<TabletopAction>;
@@ -42,23 +43,32 @@ export const HandRequestsLayer: React.FC<HandRequestsLayerProps> = ({
   if (others.length === 0) return null;
   const notice = incoming[0];
   const result = results[0];
+  // The host locked both kinds, or "see" with nothing in the hand to give (#926): no button;
+  // open requests can still be answered.
+  const unusable = HAND_REQUEST_KINDS.every(
+    (kind) =>
+      handRequestLocked(game, kind) || (kind === 'offer' && requests.myCardIds.length === 0),
+  );
 
   return (
     <>
-      <Tooltip title={t('games.tabletop.handRequests.button')}>
-        <IconButton
-          size="small"
-          aria-label={t('games.tabletop.handRequests.button')}
-          onClick={() => setOpen(true)}
-          sx={buttonSx}
-        >
-          <Badge badgeContent={outgoing.length + requests.offersOut.length} color="primary">
-            <VisibilityIcon fontSize="small" />
-          </Badge>
-        </IconButton>
-      </Tooltip>
+      {!unusable && (
+        <Tooltip title={t('games.tabletop.handRequests.button')}>
+          <IconButton
+            size="small"
+            aria-label={t('games.tabletop.handRequests.button')}
+            onClick={() => setOpen(true)}
+            sx={buttonSx}
+          >
+            <Badge badgeContent={outgoing.length + requests.offersOut.length} color="primary">
+              <VisibilityIcon fontSize="small" />
+            </Badge>
+          </IconButton>
+        </Tooltip>
+      )}
       <HandRequestsDialog
-        open={open}
+        open={open && !unusable}
+        locked={game.lockedHandRequests}
         onClose={() => setOpen(false)}
         others={others}
         myCardIds={requests.myCardIds}
