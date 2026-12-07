@@ -11,6 +11,8 @@ import {
   saveResults,
   subscribeResults,
   getResultsVersion,
+  isRatedRun,
+  resultModeOf,
   type FinishedRun,
   type SongResult,
 } from '../songResults';
@@ -28,6 +30,8 @@ const result = (over: Partial<SongResult>): SongResult => ({
   accuracy: 0.8,
   stars: 2,
   maxCombo: 10,
+  mode: 'perform',
+  speed: 1,
   at: 1,
   ...over,
 });
@@ -58,13 +62,38 @@ const run = (players: FinishedRun['players'], over: Partial<FinishedRun> = {}): 
 describe('song results (#699)', () => {
   beforeEach(() => storage.remove(STORAGE_KEYS.MELODIQ_NOTES_RESULTS));
 
-  it('counts only full runs in perform mode at full speed', () => {
+  it('counts full runs in perform mode at full speed and in practice mode at any speed', () => {
     const p = [player(1, 500)];
-    expect(runResults(run(p), song, 'Ann', 5)).toHaveLength(1);
-    expect(runResults(run(p, { mode: 'practice' }), song, 'Ann', 5)).toEqual([]);
-    expect(runResults(run(p, { mode: 'learn' }), song, 'Ann', 5)).toEqual([]);
-    expect(runResults(run(p, { speed: 0.75 }), song, 'Ann', 5)).toEqual([]);
-    expect(runResults(run(p, { loop: { from: 0, to: 4 } }), song, 'Ann', 5)).toEqual([]);
+    const kept = (over: Partial<FinishedRun>) =>
+      runResults(run(p, over), song, 'Ann', 5).map((r) => [r.mode, r.speed]);
+    expect(kept({})).toEqual([['perform', 1]]);
+    expect(kept({ mode: 'practice', speed: 0.5 })).toEqual([['practice', 0.5]]);
+    expect(kept({ mode: 'practice', speed: 1 })).toEqual([['practice', 1]]);
+    // the speed is kept in whole percent
+    expect(kept({ mode: 'practice', speed: 0.7500001 })).toEqual([['practice', 0.75]]);
+    // learn mode waits for the player (#899: not kept), a loop is not the whole song
+    expect(kept({ mode: 'learn', speed: 0.5 })).toEqual([]);
+    expect(kept({ speed: 0.75 })).toEqual([]);
+    expect(kept({ loop: { from: 0, to: 4 } })).toEqual([]);
+    expect(kept({ mode: 'practice', speed: 0.5, loop: { from: 0, to: 4 } })).toEqual([]);
+    expect(resultModeOf({ mode: 'practice', speed: 0.5, loop: null })).toBe('practice');
+    expect(isRatedRun({ mode: 'practice', speed: 1, loop: null })).toBe(false);
+  });
+
+  it('keeps one practice best per player, song and speed, apart from the rated best', () => {
+    const practice = (speed: number, score: number, at = 1) =>
+      result({ mode: 'practice', speed, score, at });
+    saveResults([result({ score: 900 }), practice(0.5, 700), practice(0.75, 400)]);
+    saveResults([practice(0.5, 600, 2), practice(0.75, 650, 3), practice(1, 2000, 4)]);
+    const stored = readResults();
+    expect(stored.map((r) => [r.mode, r.speed, r.score])).toEqual([
+      ['perform', 1, 900],
+      ['practice', 0.5, 700],
+      ['practice', 0.75, 650],
+      ['practice', 1, 2000],
+    ]);
+    // the leaderboard ranks rated runs only
+    expect(leaderboard(stored, 'k1').map((r) => r.score)).toEqual([900]);
   });
 
   it('names pults by their name, a single local player by the device name, else by seat', () => {
@@ -156,7 +185,23 @@ describe('song results (#699)', () => {
   it('ignores stored entries it does not understand', () => {
     expect(parseResults('x')).toEqual([]);
     expect(parseResults([result({}), { songKey: 'k' }, null])).toEqual([result({})]);
+    expect(parseResults([{ ...result({}), mode: 'learn' }])).toEqual([]);
+    expect(parseResults([{ ...result({}), mode: 'practice', speed: undefined }])).toEqual([]);
+    expect(parseResults([{ ...result({}), mode: 'practice', speed: 0 }])).toEqual([]);
     storage.setJson(STORAGE_KEYS.MELODIQ_NOTES_RESULTS, { bad: true });
     expect(readResults()).toEqual([]);
+  });
+
+  it('reads entries from before #899 as rated runs at full speed', () => {
+    const old: Record<string, unknown> = { ...result({}) };
+    delete old.mode;
+    delete old.speed;
+    expect(parseResults([old])).toEqual([result({})]);
+    // a stray speed on a rated entry is ignored
+    expect(parseResults([{ ...old, speed: 0.5 }])).toEqual([result({})]);
+    expect(parseResults([result({ mode: 'practice', speed: 0.25 })])[0]).toMatchObject({
+      mode: 'practice',
+      speed: 0.25,
+    });
   });
 });

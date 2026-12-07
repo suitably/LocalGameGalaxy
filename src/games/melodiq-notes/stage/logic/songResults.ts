@@ -2,9 +2,11 @@
  * Best result per player and song, kept between visits, and the song's leaderboard (#699)
  * [ID: GAME-MELODIQ-NOTES-SONG-RESULTS]
  *
- * Only a full run counts: perform mode, full speed, no loop. A song is identified by
- * `songKeyOf` (the hash the pult protocol uses), so a changed chart starts a new table. The stage
- * judges every player, pults included, so its device keeps the results of the whole party.
+ * Only a full run without a loop counts: in perform mode at full speed for the leaderboard, in
+ * practice mode as the practice best at its speed (#899; learn mode waits for the player, so it is
+ * not kept). A song is identified by `songKeyOf` (the hash the pult protocol uses), so a changed
+ * chart starts a new table. The stage judges every player, pults included, so its device keeps
+ * the results of the whole party.
  */
 import type { InstrumentKind } from '../../../../modules/music-score';
 import { storage, STORAGE_KEYS } from '../../../../lib/storage';
@@ -13,6 +15,9 @@ import { accuracy, stars, type PlayerStats } from './judging';
 
 /** Oldest results are dropped beyond this many, so the stored list stays small. */
 export const MAX_RESULTS = 500;
+
+/** `perform`: a rated run (leaderboard); `practice`: a practice best at its speed (#899). */
+export type ResultMode = Extract<StageMode, 'perform' | 'practice'>;
 
 export interface SongResult {
   songKey: string;
@@ -27,6 +32,9 @@ export interface SongResult {
   accuracy: number;
   stars: number;
   maxCombo: number;
+  mode: ResultMode;
+  /** Playback speed (1 = 100 %), rounded to whole percent; always 1 for `perform`. */
+  speed: number;
   /** When this best result was played (ms since epoch). */
   at: number;
 }
@@ -68,16 +76,31 @@ export interface FinishedRun {
   }[];
 }
 
+type RunSettings = Pick<FinishedRun, 'mode' | 'speed' | 'loop'>;
+
+/** Where a finished run is kept: `perform` (leaderboard), `practice` (practice bests) or nowhere. */
+export function resultModeOf(run: RunSettings): ResultMode | null {
+  if (run.loop) return null;
+  if (run.mode === 'practice') return 'practice';
+  return run.mode === 'perform' && run.speed === 1 ? 'perform' : null;
+}
+
 /** Whether a run is rated (stars, leaderboard): perform mode, full speed, no loop. */
-export const isRatedRun = (run: Pick<FinishedRun, 'mode' | 'speed' | 'loop'>) =>
-  run.mode === 'perform' && run.speed === 1 && !run.loop;
+export const isRatedRun = (run: RunSettings) => resultModeOf(run) === 'perform';
+
+/** A speed as whole percent, the unit practice bests are kept per. */
+export const speedPercent = (speed: number) => Math.round(speed * 100);
 
 /** Identity of a player within a song: the name when known, else the seat. */
 export const playerKey = (r: Pick<SongResult, 'player' | 'seat'>) =>
   r.player ? `name:${r.player.trim().toLowerCase()}` : `seat:${r.seat}`;
 
-const sameEntry = (a: SongResult, b: SongResult) =>
-  a.songKey === b.songKey && playerKey(a) === playerKey(b);
+/** One entry per player, song, mode and speed. */
+export const sameEntry = (a: SongResult, b: SongResult) =>
+  a.songKey === b.songKey &&
+  playerKey(a) === playerKey(b) &&
+  a.mode === b.mode &&
+  speedPercent(a.speed) === speedPercent(b.speed);
 
 /** Whether a run beats the stored best: more points, or as many with better accuracy. */
 export const beats = (run: SongResult, best: SongResult) =>
@@ -93,7 +116,9 @@ export function runResults(
   localName: string | null,
   at: number,
 ): SongResult[] {
-  if (!isRatedRun(run)) return [];
+  const mode = resultModeOf(run);
+  if (!mode) return [];
+  const speed = speedPercent(run.speed) / 100;
   const local = run.players.filter((p) => !p.remoteId);
   return run.players
     .filter((p) => p.stats.judged > 0)
@@ -111,6 +136,8 @@ export function runResults(
         accuracy: acc,
         stars: stars(acc),
         maxCombo: p.stats.maxCombo,
+        mode,
+        speed,
         at,
       };
     });
@@ -128,10 +155,10 @@ export function mergeResults(stored: SongResult[], runs: SongResult[]): SongResu
   return [...next].sort((a, b) => b.at - a.at).slice(0, MAX_RESULTS);
 }
 
-/** Entries of one song, best first: score, then accuracy, then who got there first. */
+/** Rated entries of one song (practice bests stay off it), best first: score, then accuracy, then who got there first. */
 export function leaderboard(results: SongResult[], songKey: string): RankedResult[] {
   const sorted = results
-    .filter((r) => r.songKey === songKey)
+    .filter((r) => r.songKey === songKey && r.mode === 'perform')
     .sort((a, b) => b.score - a.score || b.accuracy - a.accuracy || a.at - b.at);
   const ranked: RankedResult[] = [];
   sorted.forEach((r, i) => {
@@ -144,26 +171,45 @@ export function leaderboard(results: SongResult[], songKey: string): RankedResul
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const isText = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
 
-/** Validates stored JSON (it may come from an older version or be edited by hand). */
+const isMode = (v: unknown): v is ResultMode => v === 'perform' || v === 'practice';
+
+/** A stored entry; entries from before #899 lack mode and speed. */
+type StoredResult = Omit<SongResult, 'mode' | 'speed'> &
+  Partial<Pick<SongResult, 'mode' | 'speed'>>;
+
+function isEntry(v: unknown): v is StoredResult {
+  if (!v || typeof v !== 'object') return false;
+  const r = v as Record<string, unknown>;
+  return (
+    isText(r.songKey) &&
+    typeof r.title === 'string' &&
+    (r.player === null || isText(r.player)) &&
+    isNum(r.seat) &&
+    typeof r.partName === 'string' &&
+    isText(r.inst) &&
+    isNum(r.score) &&
+    isNum(r.accuracy) &&
+    isNum(r.stars) &&
+    isNum(r.maxCombo) &&
+    isNum(r.at) &&
+    (r.mode === undefined || isMode(r.mode)) &&
+    (r.mode === 'practice'
+      ? isNum(r.speed) && r.speed > 0
+      : r.speed === undefined || isNum(r.speed))
+  );
+}
+
+/**
+ * Validates stored JSON (it may come from an older version or be edited by hand). Entries from
+ * before #899 have no mode or speed: they are rated runs at full speed.
+ */
 export function parseResults(raw: unknown): SongResult[] {
   if (!Array.isArray(raw)) return [];
-  return raw.filter((v): v is SongResult => {
-    if (!v || typeof v !== 'object') return false;
-    const r = v as Record<string, unknown>;
-    return (
-      isText(r.songKey) &&
-      typeof r.title === 'string' &&
-      (r.player === null || isText(r.player)) &&
-      isNum(r.seat) &&
-      typeof r.partName === 'string' &&
-      isText(r.inst) &&
-      isNum(r.score) &&
-      isNum(r.accuracy) &&
-      isNum(r.stars) &&
-      isNum(r.maxCombo) &&
-      isNum(r.at)
-    );
-  });
+  return raw.filter(isEntry).map((r) => ({
+    ...r,
+    mode: r.mode ?? 'perform',
+    speed: r.mode === 'practice' ? (r.speed ?? 1) : 1,
+  }));
 }
 
 let version = 0;
