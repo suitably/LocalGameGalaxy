@@ -23,6 +23,8 @@ export interface DownloadJobRequest {
   audioFile?: string | null;
   /** Download into this indexed song's folder (wins over targetDir/safeName; artist/title default to the song's). */
   songId?: string | null;
+  /** `false` skips auto vocal separation even when it is on (Melodiq Notes downloads, #941). */
+  autoSeparate?: boolean;
 }
 
 /**
@@ -89,6 +91,7 @@ export function addDownloadJobs(requests: DownloadJobRequest[] | DownloadJobRequ
       skipAudio,
       audioFile,
       songId,
+      autoSeparate,
     } = reqItem;
     if (!artist || !title) continue;
     const mode = videoMode && ['mp4', 'stream', 'none'].includes(videoMode) ? videoMode : 'none';
@@ -105,6 +108,7 @@ export function addDownloadJobs(requests: DownloadJobRequest[] | DownloadJobRequ
       skipAudio: !!skipAudio,
       audioFile: audioFile || null,
       songId: songId || null,
+      autoSeparate: autoSeparate !== false,
       status: 'pending',
       progress: 0,
       log: [],

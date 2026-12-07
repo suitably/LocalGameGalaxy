@@ -32,11 +32,15 @@ export interface SongDownloadStatus {
 export const searchYouTube = (query: string, limit = 5) =>
   request<YouTubeResult[]>(`/api/youtube/search?q=${encodeURIComponent(query)}&limit=${limit}`);
 
-/** Queues one audio-only download in the server's yt-dlp queue and returns its job id. */
+/**
+ * Queues one audio-only download in the server's yt-dlp queue and returns its job id. Melodiq
+ * Notes needs no karaoke stems, so the download never starts the server's auto vocal
+ * separation (#941); separating by hand stays possible.
+ */
 export async function startSongDownload(req: SongDownloadRequest): Promise<string> {
   const { jobIds } = await request<{ jobIds: string[] }>(
     '/api/usdb/download',
-    jsonBody('POST', [{ ...req, videoMode: 'none' }]),
+    jsonBody('POST', [{ ...req, videoMode: 'none', autoSeparate: false }]),
   );
   if (!jobIds?.[0]) throw new Error('download was not queued');
   return jobIds[0];

@@ -82,3 +82,73 @@ test('Song download into an existing song folder (#486)', async (t) => {
     assert.strictEqual(res.status, 400);
   });
 });
+
+test('Auto vocal separation skips downloads that opt out (#941)', async (t) => {
+  const { serverConfig } = require('../dist/config.js');
+  const { createGalaxyServer } = require('../dist/core/app.js');
+  const { SEPARATOR_JOBS } = require('../dist/plugins/melodiq/services/separator.js');
+
+  // a yt-dlp stub first in PATH: every call succeeds and writes nothing, so no real download
+  // runs and a queued separator job fails on its own (no audio file) without starting anything
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'melodiq-autosep-'));
+  const bin = path.join(tmp, 'bin');
+  const library = path.join(tmp, 'library');
+  fs.mkdirSync(bin);
+  fs.mkdirSync(library);
+  fs.writeFileSync(path.join(bin, 'yt-dlp'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+  const before = {
+    PATH: process.env.PATH,
+    autoVocalSeparation: serverConfig.autoVocalSeparation,
+    downloadDir: serverConfig.downloadDir,
+  };
+  process.env.PATH = `${bin}${path.delimiter}${process.env.PATH}`;
+  serverConfig.autoVocalSeparation = true;
+  serverConfig.downloadDir = library;
+  t.after(() => {
+    process.env.PATH = before.PATH;
+    serverConfig.autoVocalSeparation = before.autoVocalSeparation;
+    serverConfig.downloadDir = before.downloadDir;
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
+  const app = await createGalaxyServer({ port: 3000, activePlugins: ['melodiq'] });
+  const headers = {
+    Authorization: `Bearer ${serverConfig.token}`,
+    'Content-Type': 'application/json',
+  };
+  /** Runs one download through POST /api/usdb/download; resolves to its finished status. */
+  const download = async (req) => {
+    const res = await app.request('/api/usdb/download', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify([{ youtubeUrl: 'https://youtu.be/x', videoMode: 'none', ...req }]),
+    });
+    const { jobIds } = await res.json();
+    for (;;) {
+      const status = await (await app.request(`/api/usdb/status/${jobIds[0]}`, { headers })).json();
+      if (status.status === 'done' || status.status === 'error') return status;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+  };
+  const queuedFor = (folder) =>
+    [...SEPARATOR_JOBS.values()].filter(
+      (j) => j.type === 'separate' && j.songDir === path.join(library, folder),
+    );
+
+  await t.test(
+    'a Melodiq Notes download (autoSeparate false) queues no separator job',
+    async () => {
+      const status = await download({ artist: 'Notes', title: 'Song', autoSeparate: false });
+      assert.strictEqual(status.status, 'done', status.error);
+      assert.strictEqual(queuedFor('Notes - Song').length, 0);
+      assert.match(status.log.join('\n'), /Auto Vocal Separation skipped/);
+    },
+  );
+
+  await t.test('a Melodiq download (no flag) still queues one', async () => {
+    const status = await download({ artist: 'Melodiq', title: 'Song' });
+    assert.strictEqual(status.status, 'done', status.error);
+    assert.strictEqual(queuedFor('Melodiq - Song').length, 1);
+    assert.strictEqual(queuedFor('Melodiq - Song')[0].audioFile, 'Melodiq - Song.m4a');
+  });
+});
