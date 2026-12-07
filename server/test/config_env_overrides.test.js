@@ -20,6 +20,7 @@ const ENV_KEYS = [
   'DIRECTORIES',
   'TABLETOP_DIR',
   'CONFIG_PATH',
+  'DRAWPOT_DIR',
 ];
 
 function withEnv(vars, fn) {
@@ -221,6 +222,33 @@ test('ConfigManager never persists env overrides (#409)', async (t) => {
     withEnv({ CONFIG_PATH: envFile, SECURITY_TOKEN: 'env-only' }, () => {
       freshManager().addDirectory('/y');
       assert.strictEqual(readFile(envFile).token, null);
+    });
+  });
+
+  await t.test(
+    'dataFolders lists every folder, including a stale config.json downloadDir (#942)',
+    () => {
+      const file = tempConfigPath({ token: 't', directories: ['/music'], downloadDir: '/music' });
+      withEnv({ CONFIG_PATH: file, MUSIC_DIR: '/app/music', TABLETOP_DIR: '/app/tabletop' }, () => {
+        const folders = freshManager().dataFolders;
+        const of = (kind) => folders.filter((f) => f.kind === kind).map((f) => f.path);
+        // Discovered `<cwd>/music` or `/app/music` folders may follow; the file and env dirs come first.
+        assert.deepStrictEqual(of('library').slice(0, 2), ['/music', '/app/music']);
+        assert.deepStrictEqual(of('download'), ['/music']);
+        assert.strictEqual(of('tabletop')[0], '/app/tabletop');
+        assert.deepStrictEqual(of('config'), [path.dirname(file)]);
+        assert.deepStrictEqual(of('drawpot'), [path.join(path.dirname(file), 'drawpots')]);
+        assert.strictEqual(of('notes').length, 1);
+        assert.strictEqual(of('models').length, 1);
+      });
+    },
+  );
+
+  await t.test('dataFolders checks a DRAWPOT_DIR outside the config folder (#942)', () => {
+    const file = tempConfigPath({ token: 't' });
+    withEnv({ CONFIG_PATH: file, DRAWPOT_DIR: '/pots' }, () => {
+      const pots = freshManager().dataFolders.filter((f) => f.kind === 'drawpot');
+      assert.deepStrictEqual(pots, [{ kind: 'drawpot', path: path.resolve('/pots') }]);
     });
   });
 

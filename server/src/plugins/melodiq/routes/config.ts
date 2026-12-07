@@ -7,6 +7,7 @@ import { scanSongs } from '../services/scanner';
 import { usdbLogin, setUsdbSessionCookie } from '../services/usdb';
 import { requireMasterToken } from '../middleware/auth';
 import { resolveSecurePath } from '../../../utils/helpers';
+import { checkDataFolders, warnUnmountedDataFolders } from '../../../core/dataFolders';
 import type { ApiKey, ApiKeyPermission, HonoEnv } from '../../../core/types';
 
 export const configRouter = new Hono<HonoEnv>();
@@ -21,6 +22,7 @@ configRouter.post('/api/config/directories', async (c) => {
   const newPath = body.path;
   if (newPath && fs.existsSync(newPath)) {
     serverConfig.addDirectory(newPath);
+    warnUnmountedDataFolders([{ kind: 'library', path: newPath }]);
     scanSongs();
     return c.json(serverConfig.directories);
   } else {
@@ -72,7 +74,14 @@ configRouter.post('/api/config/download-dir', async (c) => {
   const dir = body.dir || body.path;
   if (!dir || !fs.existsSync(dir)) return c.json({ error: 'Directory does not exist' }, 400);
   serverConfig.downloadDir = dir;
+  warnUnmountedDataFolders([{ kind: 'download', path: dir }]);
   return c.json({ downloadDir: serverConfig.downloadDir });
+});
+
+// --- DATA FOLDERS (#942) ---
+// Folders that are not on a Docker volume: their files are lost when the container is recreated.
+configRouter.get('/api/config/data-folders', (c) => {
+  return c.json(checkDataFolders(serverConfig.dataFolders));
 });
 
 // --- PREFERENCES ---

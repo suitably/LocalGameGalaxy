@@ -8,6 +8,7 @@ import {
   stripLeakedEnvValues,
   type EnvOverrides,
 } from './core/configSources';
+import type { DataFolder } from './core/dataFolders';
 
 const defaultConfig: ServerConfigData = {
   directories: [],
@@ -39,8 +40,14 @@ const existingDataDirs = (name: string): string[] =>
   [path.join('/app', name), path.join(process.cwd(), name)].filter(isDirectory);
 
 /** Where a data folder lives when nothing is configured: the Docker mount if present, else next to the binary. */
-export const defaultDataDir = (name: string): string =>
-  existingDataDirs(name)[0] ?? path.resolve(name);
+const defaultDataDir = (name: string): string => existingDataDirs(name)[0] ?? path.resolve(name);
+
+/** Draw pot folder: `DRAWPOT_DIR`, else `drawpots/` next to `CONFIG_PATH`, else the default data folder. */
+export function drawPotDir(env: NodeJS.ProcessEnv = process.env): string {
+  if (env.DRAWPOT_DIR) return path.resolve(env.DRAWPOT_DIR);
+  if (env.CONFIG_PATH) return path.join(path.dirname(path.resolve(env.CONFIG_PATH)), 'drawpots');
+  return defaultDataDir('drawpots');
+}
 
 export class ConfigManager {
   private activeConfigFile: string = path.join(process.cwd(), 'config.json');
@@ -299,6 +306,30 @@ export class ConfigManager {
     this.fileConfig.downloadDir = value;
     this.refreshEffectiveConfig();
     this.saveConfig();
+  }
+
+  /** Folder of the separation models (`MODELS_DIR`, else `<cwd>/models`). */
+  get modelsDir(): string {
+    return process.env.MODELS_DIR
+      ? path.resolve(process.env.MODELS_DIR)
+      : path.join(process.cwd(), 'models');
+  }
+
+  /** Every folder the server writes user data to; checked against Docker volumes (#942). */
+  get dataFolders(): DataFolder[] {
+    return [
+      ...this.directories.map((dir): DataFolder => ({ kind: 'library', path: dir })),
+      ...(this.downloadDir ? [{ kind: 'download' as const, path: this.downloadDir }] : []),
+      { kind: 'notes', path: this.notesDir },
+      ...[...this.tabletopDirectories, this.tabletopSaveRoot].map((dir): DataFolder => ({
+        kind: 'tabletop',
+        path: dir,
+      })),
+      { kind: 'models', path: this.modelsDir },
+      // config.json holds the token and API keys.
+      { kind: 'config', path: path.dirname(this.activeConfigFile) },
+      { kind: 'drawpot', path: drawPotDir() },
+    ];
   }
 
   get usdbUsername(): string | null {

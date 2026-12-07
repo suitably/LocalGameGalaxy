@@ -8,6 +8,7 @@ import { serverConfig } from './config';
 import { getLocalIp } from './utils/helpers';
 import { buildPairingUrl, DEFAULT_APP_URL, pairingStore } from './core/pairing';
 import { canOpenBrowser, openBrowser } from './utils/openBrowser';
+import { warnUnmountedDataFolders } from './core/dataFolders';
 
 const port = serverConfig.port;
 const activePlugins = (process.env.PLUGINS || 'relay,melodiq,tabletop,notes,drawpot')
@@ -51,6 +52,7 @@ async function main(): Promise<void> {
     if (serverConfig.isFirstRun && canOpenBrowser()) {
       openBrowser(pairingUrl);
     }
+    warnUnmountedDataFolders(serverConfig.dataFolders);
 
     if (enableTunnel) {
       console.log(`\n⏳ Establishing Cloudflare Quick Tunnel for friends...`);
