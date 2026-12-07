@@ -95,6 +95,8 @@ test('Download and separator job queues survive a server restart (#943)', async 
   const loopingDir = path.join(library, 'Band - looping');
   fs.mkdirSync(loopingDir);
   fs.writeFileSync(path.join(loopingDir, 'Band - looping.m4a.part'), 'x');
+  const givenUpDir = path.join(library, 'Band - given up');
+  fs.mkdirSync(givenUpDir);
   const now = Date.now();
   fs.writeFileSync(
     jobsFile,
@@ -122,6 +124,20 @@ test('Download and separator job queues survive a server restart (#943)', async 
           log: [],
           error: null,
         },
+        {
+          jobId: 'sep-given-up',
+          type: 'separate',
+          songId: 's2',
+          songDir: givenUpDir,
+          audioFile: 'b.m4a',
+          txtFile: 'b.txt',
+          safeName: 'b',
+          status: 'running',
+          progress: 50,
+          log: [],
+          error: null,
+          restarts: 2,
+        },
       ],
     }),
   );
@@ -129,7 +145,7 @@ test('Download and separator job queues survive a server restart (#943)', async 
   await t.test(
     'restoring lists the saved jobs and queues pending and interrupted ones',
     async () => {
-      assert.deepStrictEqual(queue.restoreJobQueues(), { download: 4, separator: 1 });
+      assert.deepStrictEqual(queue.restoreJobQueues(), { download: 4, separator: 2 });
       const ids = queue.getDownloadJobsList().map((j) => j.jobId);
       assert.deepStrictEqual(ids.sort(), ['done', 'looping', 'pending', 'running']);
 
@@ -153,6 +169,17 @@ test('Download and separator job queues survive a server restart (#943)', async 
     },
   );
 
+  await t.test('a separation given up after restarts marks its song for a retry (#944)', () => {
+    const job = queue.getSeparatorJob('sep-given-up');
+    assert.strictEqual(job.status, 'error');
+    assert.strictEqual(job.failure.reason, 'failed');
+    assert.match(job.failure.message, /Interrupted by a server restart 3 times/);
+    const mark = JSON.parse(
+      fs.readFileSync(path.join(givenUpDir, '.separation-failure.json'), 'utf-8'),
+    );
+    assert.strictEqual(mark.message, job.failure.message);
+  });
+
   await t.test('interrupted downloads removed their partial files, nothing else', () => {
     assert.deepStrictEqual(fs.readdirSync(songDir).sort(), [...kept, 'Band - running.txt'].sort());
     assert.match(queue.getDownloadJob('running').log.join('\n'), /Removed partial files/);
@@ -169,7 +196,8 @@ test('Download and separator job queues survive a server restart (#943)', async 
       done: 'done',
     });
     assert.ok(saved.download.every((j) => typeof j.finishedAt === 'number'));
-    assert.strictEqual(saved.separator[0].status, 'error');
+    assert.ok(saved.separator.every((j) => j.status === 'error'));
+    assert.ok(saved.separator.find((j) => j.jobId === 'sep-given-up').failure);
     assert.deepStrictEqual(queue.restoreJobQueues(), { download: 0, separator: 0 });
   });
 

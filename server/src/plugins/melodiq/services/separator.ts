@@ -291,8 +291,9 @@ export async function runFullSyncJob(job: SeparatorJob): Promise<void> {
 /**
  * After a failed separation (#944): deletes the run's partial outputs, stores the failure in the
  * song folder (the song shows it with a retry) and re-reads the folder into the song cache.
+ * Sets `job.failure` before its first `await`. Without `filesBefore` no file is deleted.
  */
-async function recordSeparationFailure(
+export async function recordSeparationFailure(
   job: SeparatorJob,
   err: unknown,
   filesBefore: ReadonlySet<string> | null,
