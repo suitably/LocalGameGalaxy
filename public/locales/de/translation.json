@@ -2313,6 +2313,19 @@
       "error_remove": "Verzeichnis konnte nicht entfernt werden.",
       "error_set_download": "Download-Verzeichnis konnte nicht aktualisiert werden."
     },
+    "data_folders": {
+      "title": "Nicht auf einem Docker-Volume",
+      "kind": {
+        "download": "Downloads landen in",
+        "library": "Library-Ordner",
+        "notes": "Notes-Ordner",
+        "tabletop": "Tabletop-Ordner",
+        "models": "Ordner der KI-Modelle",
+        "config": "Konfigurationsordner",
+        "drawpot": "Lostöpfe"
+      },
+      "explanation": "Der Server läuft in einem Container und diese Ordner liegen auf keinem eingebundenen Volume. Ihre Dateien gehen verloren, sobald der Container neu erstellt wird (Image-Update, geänderte Compose-Datei). Binde dort ein Volume ein oder wähle einen eingebundenen Ordner."
+    },
     "browser": {
       "title": "Server-Verzeichnis auswählen",
       "select_current": "Diesen Ordner auswählen",

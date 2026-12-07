@@ -3,6 +3,7 @@ import path from 'node:path';
 import { spawn, exec } from 'node:child_process';
 import { scanSongs, addOrUpdateSongInCache } from './scanner';
 import { SEPARATOR_JOBS, persistJobs } from './jobStore';
+import { serverConfig } from '../../../config';
 import type { SeparatorJob } from '../../../core/types';
 
 const separatorQueue: SeparatorJob[] = [];
@@ -314,9 +315,7 @@ export async function runSeparatorJob(job: SeparatorJob): Promise<void> {
     }
 
     const model = 'UVR-MDX-NET-Inst_HQ_3.onnx';
-    const modelsDir = process.env.MODELS_DIR
-      ? path.resolve(process.env.MODELS_DIR)
-      : path.join(process.cwd(), 'models');
+    const modelsDir = serverConfig.modelsDir;
     if (!fs.existsSync(modelsDir)) {
       fs.mkdirSync(modelsDir, { recursive: true });
     }
