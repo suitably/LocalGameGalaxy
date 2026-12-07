@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
+import { useAsyncResource } from '../../../hooks/useAsyncResource';
 import { LocalGameEngine } from '../logic/engine';
 import { guessArtMailbox } from '../logic/guessArtMailbox';
 import { guessArtNotificationService } from '../logic/notificationService';
@@ -27,25 +28,26 @@ export const useGuessArtLobby = () => {
     minPlayers: 2,
   });
 
-  const [activeGames, setActiveGames] = useState<GuessArtGameRecord[]>([]);
-  const [loadingGames, setLoadingGames] = useState<boolean>(true);
-
-  const loadActiveGames = useCallback(async () => {
-    setLoadingGames(true);
-    try {
-      const games = await LocalGameEngine.listGames();
-      setActiveGames(games);
-      guessArtMailbox.syncSubscribedChannels(games.map((g) => g.id));
-    } catch (err) {
-      console.error('Failed to list GuessArt games', err);
-    } finally {
-      setLoadingGames(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadActiveGames();
-  }, [loadActiveGames]);
+  const listGames = useCallback(
+    () =>
+      LocalGameEngine.listGames().then(
+        (games) => {
+          guessArtMailbox.syncSubscribedChannels(games.map((g) => g.id));
+          return games;
+        },
+        (err: unknown) => {
+          console.error('Failed to list GuessArt games', err);
+          throw err;
+        },
+      ),
+    [],
+  );
+  const {
+    data: activeGames,
+    setData: setActiveGames,
+    loading: loadingGames,
+    reload: loadActiveGames,
+  } = useAsyncResource<GuessArtGameRecord[]>(listGames, []);
 
   // Listen for background remote snapshots to keep active games list up to date
   useEffect(() => {
@@ -72,7 +74,7 @@ export const useGuessArtLobby = () => {
     return () => {
       unsub();
     };
-  }, []);
+  }, [setActiveGames]);
 
   const createGame = useCallback(
     async (options: {

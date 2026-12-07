@@ -4,18 +4,38 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { storage } from '../../../lib/storage';
+import { useAsyncResource } from '../../../hooks/useAsyncResource';
 import { companionRequest } from '../../../lib/companion/companionHttp';
 import { loadServerGame, type ServerGameEntry } from '../logic/tabletopServerApi';
 import { pickAndLoadGameFolder, supportsLocalFolderImport } from '../logic/localFolderImport';
 import type { TabletopGameDefinition, TabletopGameSummary } from '../logic/types';
 
+const NO_GAMES: TabletopGameSummary[] = [];
+
+async function fetchServerGames(): Promise<TabletopGameSummary[]> {
+  const rawList = await companionRequest<ServerGameEntry[]>('/api/tabletop/games');
+  return rawList.map((entry) => ({
+    id: entry.id,
+    name: entry.name,
+    description: entry.description,
+    author: entry.author,
+    version: '1.0.0',
+    minPlayers: 1,
+    maxPlayers: 8,
+    supportedModes: ['party_multi_device', 'local_pass_and_play', 'solo'],
+    cardCount: entry.cardCount ?? 0,
+    widgetCount: entry.widgetCount ?? 0,
+    format: entry.format,
+    updatedAt: entry.updatedAt ?? Date.now(),
+    serverSaved: entry.saved === true,
+  }));
+}
+
 export function useTabletopGames() {
   const { t } = useTranslation();
-  const [games, setGames] = useState<TabletopGameSummary[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
-  const [serverConnected, setServerConnected] = useState<boolean>(false);
   const [supportsLocalFolder] = useState<boolean>(() => supportsLocalFolderImport());
+  // Read on every render; `server_connection_updated` re-renders through `reload` (#846).
+  const helperActive = storage.isHelperActive();
 
   /** HTTP failures get a localised text; browser network errors stay raw (see isServerUnreachable). */
   const describeError = useCallback(
@@ -29,49 +49,18 @@ export function useTabletopGames() {
     [t],
   );
 
-  const fetchGames = useCallback(async () => {
-    if (!storage.isHelperActive()) {
-      setServerConnected(false);
-      setGames([]);
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-
-    try {
-      const rawList = await companionRequest<ServerGameEntry[]>('/api/tabletop/games');
-      const summaries: TabletopGameSummary[] = rawList.map((entry) => ({
-        id: entry.id,
-        name: entry.name,
-        description: entry.description,
-        author: entry.author,
-        version: '1.0.0',
-        minPlayers: 1,
-        maxPlayers: 8,
-        supportedModes: ['party_multi_device', 'local_pass_and_play', 'solo'],
-        cardCount: entry.cardCount ?? 0,
-        widgetCount: entry.widgetCount ?? 0,
-        format: entry.format,
-        updatedAt: entry.updatedAt ?? Date.now(),
-        serverSaved: entry.saved === true,
-      }));
-
-      setGames(summaries);
-      setServerConnected(true);
-      setError(null);
-    } catch (err: unknown) {
-      setServerConnected(false);
-      setError(describeError(err));
-    } finally {
-      setLoading(false);
-    }
-  }, [describeError]);
+  /** `null` until the first list arrived; kept when a later fetch fails. */
+  const server = useAsyncResource<TabletopGameSummary[] | null>(
+    helperActive ? fetchServerGames : null,
+    null,
+  );
+  const { reload: fetchGames } = server;
+  const loading = server.loading;
+  const error = helperActive && !loading && server.error ? describeError(server.error) : null;
+  const serverConnected = helperActive && server.data !== null && !server.error;
+  const games = (helperActive && server.data) || NO_GAMES;
 
   useEffect(() => {
-    fetchGames();
-
     const handleUpdate = () => {
       fetchGames();
     };

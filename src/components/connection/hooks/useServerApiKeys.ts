@@ -1,4 +1,5 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useEffect } from 'react';
+import { useAsyncResource } from '../../../hooks/useAsyncResource';
 import { storage } from '../../../lib/storage';
 
 /** Capability flags of an API key (server `ApiKeyPermission`); older servers omit the tabletop ones. */
@@ -17,60 +18,52 @@ export interface ApiKey extends ApiKeyPermissions {
   createdAt: string;
 }
 
-export type LoadStatus = 'idle' | 'loading' | 'loaded' | 'forbidden' | 'error';
+type LoadStatus = 'idle' | 'loading' | 'loaded' | 'forbidden' | 'error';
+
+type KeysResult = { status: 'loaded'; keys: ApiKey[] } | { status: 'forbidden' };
+
+async function fetchKeyList(): Promise<KeysResult> {
+  const helperUrl = storage.getHelperUrl();
+  const helperToken = storage.getHelperToken();
+  const cleanUrl = helperUrl.replace(/\/$/, '');
+  const res = await fetch(`${cleanUrl}/api/config/apikeys`, {
+    headers: { Authorization: `Bearer ${helperToken}` },
+  });
+
+  if (res.status === 403 || res.status === 401) {
+    return { status: 'forbidden' };
+  }
+
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+  }
+
+  const data = await res.json();
+  return { status: 'loaded', keys: Array.isArray(data) ? data : [] };
+}
+
+const NO_KEYS: ApiKey[] = [];
 
 export function useServerApiKeys() {
-  const [apiKeys, setApiKeys] = useState<ApiKey[]>([]);
-  const [loadStatus, setLoadStatus] = useState<LoadStatus>('idle');
-  const [error, setError] = useState('');
+  // Read on every render; `server_connection_updated` re-renders through `reload` (#846).
+  const active = storage.isHelperActive() && Boolean(storage.getHelperToken());
+  const keyList = useAsyncResource<KeysResult | null>(active ? fetchKeyList : null, null);
+  const { reload: fetchApiKeys } = keyList;
 
-  const lastCheckedRef = useRef<{ url: string; token: string } | null>(null);
-
-  const fetchApiKeys = useCallback(async (force = false) => {
-    const helperUrl = storage.getHelperUrl();
-    const helperToken = storage.getHelperToken();
-
-    if (!storage.isHelperActive() || !helperToken) {
-      setLoadStatus('idle');
-      return;
-    }
-
-    if (
-      !force &&
-      lastCheckedRef.current?.url === helperUrl &&
-      lastCheckedRef.current?.token === helperToken
-    ) {
-      return;
-    }
-
-    lastCheckedRef.current = { url: helperUrl, token: helperToken };
-    setLoadStatus('loading');
-    setError('');
-
-    try {
-      const cleanUrl = helperUrl.replace(/\/$/, '');
-      const res = await fetch(`${cleanUrl}/api/config/apikeys`, {
-        headers: { Authorization: `Bearer ${helperToken}` },
-      });
-
-      if (res.status === 403 || res.status === 401) {
-        setLoadStatus('forbidden');
-        return;
-      }
-
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}: ${res.statusText}`);
-      }
-
-      const data = await res.json();
-      setApiKeys(Array.isArray(data) ? data : []);
-      setLoadStatus('loaded');
-    } catch (e: unknown) {
-      setLoadStatus('error');
-      const message = e instanceof Error ? e.message : 'Unknown connection error';
-      setError(message);
-    }
-  }, []);
+  const apiKeys = keyList.data?.status === 'loaded' ? keyList.data.keys : NO_KEYS;
+  const loadStatus: LoadStatus = !active
+    ? 'idle'
+    : keyList.loading
+      ? 'loading'
+      : keyList.error
+        ? 'error'
+        : (keyList.data?.status ?? 'idle');
+  const error =
+    loadStatus === 'error'
+      ? keyList.error instanceof Error
+        ? keyList.error.message
+        : 'Unknown connection error'
+      : '';
 
   const createKey = async (name: string, permissions: ApiKeyPermissions) => {
     const helperUrl = storage.getHelperUrl();
@@ -88,7 +81,7 @@ export function useServerApiKeys() {
     });
 
     if (!res.ok) throw new Error('Failed to create API key');
-    await fetchApiKeys(true);
+    await fetchApiKeys();
   };
 
   const updateKey = async (id: string, permissions: ApiKeyPermissions) => {
@@ -107,7 +100,7 @@ export function useServerApiKeys() {
     });
 
     if (!res.ok) throw new Error('Failed to update API key permissions');
-    await fetchApiKeys(true);
+    await fetchApiKeys();
   };
 
   const deleteKey = async (id: string) => {
@@ -122,12 +115,11 @@ export function useServerApiKeys() {
     });
 
     if (!res.ok) throw new Error('Failed to delete API key');
-    await fetchApiKeys(true);
+    await fetchApiKeys();
   };
 
   useEffect(() => {
-    fetchApiKeys();
-    const handleUpdate = () => fetchApiKeys(true);
+    const handleUpdate = () => fetchApiKeys();
     window.addEventListener('server_connection_updated', handleUpdate);
     return () => window.removeEventListener('server_connection_updated', handleUpdate);
   }, [fetchApiKeys]);
@@ -136,7 +128,6 @@ export function useServerApiKeys() {
     apiKeys,
     loadStatus,
     error,
-    setError,
     fetchApiKeys,
     createKey,
     updateKey,

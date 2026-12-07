@@ -9,6 +9,7 @@ import { HintLetterChips, type LetterEntry } from './HintLetterChips';
 import { normalize } from '../logic/lingo';
 import type { GuessArtRound, HintResult } from '../logic/types';
 import { useGuessArtHints } from '../hooks/useGuessArtHints';
+import { keepPoolLetters } from '../logic/hintLetters';
 
 interface GuessPanelProps {
   currentRound: GuessArtRound | null;
@@ -22,12 +23,7 @@ export const GuessPanel: React.FC<GuessPanelProps> = ({
   onRequestHint,
 }) => {
   const { t } = useTranslation();
-  const [guess, setGuess] = useState<string>('');
-  const { hintStage, setHintStage, hintLetters, setHintLetters } = useGuessArtHints(
-    currentRound,
-    guess,
-    setGuess,
-  );
+  const { guess, setGuess, hintStage, hintLetters } = useGuessArtHints(currentRound);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [requestingHint, setRequestingHint] = useState<boolean>(false);
   const [feedback, setFeedback] = useState<{
@@ -45,33 +41,8 @@ export const GuessPanel: React.FC<GuessPanelProps> = ({
     if (hintStage >= 2 || requestingHint) return;
     setRequestingHint(true);
     try {
-      const result = await onRequestHint();
-      if (result.hint) {
-        setHintStage(result.hint.level);
-        if (result.hint.letters.length > 0) {
-          setHintLetters(
-            result.hint.letters.map((letter, id) => ({
-              id,
-              letter: letter.toUpperCase(),
-              used: false,
-            })),
-          );
-
-          setGuess((prev) => {
-            const pool = [...result.hint!.letters].map((l) => l.toUpperCase());
-            let filtered = '';
-            for (const char of prev) {
-              const upper = char.toUpperCase();
-              const idx = pool.indexOf(upper);
-              if (idx !== -1) {
-                filtered += char;
-                pool.splice(idx, 1);
-              }
-            }
-            return filtered;
-          });
-        }
-      }
+      // The round brings the new hint stage and letters (useGuessArtHints).
+      await onRequestHint();
     } catch (err) {
       setFeedback({
         type: 'error',
@@ -195,17 +166,7 @@ export const GuessPanel: React.FC<GuessPanelProps> = ({
             const val = e.target.value;
             let finalVal = val;
             if (hintStage >= 2 && currentRound?.hintLetters) {
-              const pool = [...currentRound.hintLetters].map((l) => l.toUpperCase());
-              let filtered = '';
-              for (const char of val) {
-                const upper = char.toUpperCase();
-                const idx = pool.indexOf(upper);
-                if (idx !== -1) {
-                  filtered += char;
-                  pool.splice(idx, 1);
-                }
-              }
-              finalVal = filtered;
+              finalVal = keepPoolLetters(val, currentRound.hintLetters);
             }
             if (slotCount > 0 && finalVal.length > slotCount) {
               finalVal = finalVal.slice(0, slotCount);

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import { useAsyncResource } from '../../../hooks/useAsyncResource';
 import { ensureRoomKey } from '../../../modules/sync/roomKeys';
 import { LocalStoryEngine } from '../logic/engine';
 import { deleteStoryGame } from '../logic/repository';
@@ -35,28 +36,23 @@ export const useStorytellerLobby = () => {
     };
   });
 
-  const [activeGames, setActiveGames] = useState<StoryGameRecord[]>([]);
-  const [loadingGames, setLoadingGames] = useState<boolean>(true);
-
   useEffect(() => {
     storage.setJson(STORAGE_KEYS.STORYTELLER_LOBBY_MODIFIERS, modifiers);
   }, [modifiers]);
 
-  const loadActiveGames = useCallback(async () => {
-    setLoadingGames(true);
-    try {
-      const games = await LocalStoryEngine.listGames();
-      setActiveGames(games);
-    } catch (err) {
-      console.error('Failed to list Storyteller games', err);
-    } finally {
-      setLoadingGames(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadActiveGames();
-  }, [loadActiveGames]);
+  const listGames = useCallback(
+    () =>
+      LocalStoryEngine.listGames().catch((err: unknown) => {
+        console.error('Failed to list Storyteller games', err);
+        throw err;
+      }),
+    [],
+  );
+  const {
+    data: activeGames,
+    loading: loadingGames,
+    reload: loadActiveGames,
+  } = useAsyncResource<StoryGameRecord[]>(listGames, []);
 
   const updateModifier = <K extends keyof StoryModifierSettings>(
     key: K,
