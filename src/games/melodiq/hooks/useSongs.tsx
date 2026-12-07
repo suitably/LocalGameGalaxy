@@ -14,102 +14,95 @@ import {
 } from '../logic/serverSongsProvider';
 import { SongsContext, type LoadingProgress, type UseSongsResult } from './useSongsCore';
 
+const readMetaCache = () => storage.getJson<SongMeta[]>(STORAGE_KEYS.MELODIQ_META_CACHE, []);
+const isPhoneClient = () => new URLSearchParams(window.location.search).get('role') === 'client';
+/** A phone always asks its host; the host needs the helper enabled. */
+const usesServerLibrary = () => isPhoneClient() || getHelperConfig().enabled;
+
 /**
  * Provider component managing both server-based and local song libraries.
  */
 export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const localLibrary = useLocalLibrary();
 
-  const [serverSongs, setServerSongs] = useState<SongMeta[]>(() => {
-    return storage.getJson<SongMeta[]>(STORAGE_KEYS.MELODIQ_META_CACHE, []);
-  });
-  const [isServerLoading, setIsServerLoading] = useState(() => {
-    return storage.getJson<SongMeta[]>(STORAGE_KEYS.MELODIQ_META_CACHE, []).length === 0;
-  });
+  const [serverSongs, setServerSongs] = useState<SongMeta[]>(readMetaCache);
+  // Mount state is computed here, so the mount effect only fetches (#846).
+  const [isServerLoading, setIsServerLoading] = useState(
+    () => usesServerLibrary() && readMetaCache().length === 0,
+  );
   const [hasConnectionError, setHasConnectionError] = useState(false);
-  const [loadingProgress, setLoadingProgress] = useState<LoadingProgress | null>(null);
+  const [loadingProgress, setLoadingProgress] = useState<LoadingProgress | null>(() =>
+    usesServerLibrary() && readMetaCache().length === 0 ? { loaded: 0, total: 0 } : null,
+  );
 
   const serverContentCache = useRef(new Map<string, string>());
+  /** Songs the last load delivered (state is not readable in the async loader). */
+  const serverSongCount = useRef(0);
 
-  const loadServerSongs = useCallback(
-    async (forceRefresh = false) => {
-      let mounted = true;
+  /** Fetches the server library; sets state only after awaiting (cache first, then fresh). */
+  const fetchServerLibrary = useCallback((forceRefresh: boolean): Promise<void> => {
+    const isClient = isPhoneClient();
+    const { url, token } = getHelperConfig();
 
-      // Determine if we are running on the Phone client or Host.
-      const isClient = new URLSearchParams(window.location.search).get('role') === 'client';
-      const { url, token, enabled } = getHelperConfig();
+    const applyServerData = (rawData: Record<string, unknown>[]) => {
+      const metas = processServerSongs(rawData, url, token, serverContentCache.current);
+      const unique = Array.from(new Map(metas.map((item) => [item.id, item])).values());
+      serverSongCount.current = unique.length;
+      setServerSongs(unique);
+      storage.setJson(
+        STORAGE_KEYS.MELODIQ_META_CACHE,
+        unique.map((s) => ({ ...s, txtContent: undefined })),
+      );
+      setLoadingProgress({ loaded: unique.length, total: unique.length });
+      setIsServerLoading(false);
+    };
 
-      // Phone client always fetches from Host via WebRTC, Host needs helper enabled
-      if (!enabled && !isClient) {
-        setIsServerLoading(false);
-        return () => {
-          mounted = false;
-        };
-      }
-
-      const applyServerData = (rawData: Record<string, unknown>[]) => {
-        const metas = processServerSongs(rawData, url, token, serverContentCache.current);
-        const unique = Array.from(new Map(metas.map((item) => [item.id, item])).values());
-        if (mounted) {
-          setServerSongs(unique);
-          storage.setJson(
-            STORAGE_KEYS.MELODIQ_META_CACHE,
-            unique.map((s) => ({ ...s, txtContent: undefined })),
-          );
-          setLoadingProgress({ loaded: unique.length, total: unique.length });
-          setIsServerLoading(false);
-        }
-      };
-
-      const hasExisting =
-        serverSongs.length > 0 ||
-        storage.getJson<SongMeta[]>(STORAGE_KEYS.MELODIQ_META_CACHE, []).length > 0;
-      if (forceRefresh || !hasExisting) {
-        setIsServerLoading(true);
-        setLoadingProgress({ loaded: 0, total: 0 });
-      }
-
-      let loadedFromCache = false;
-
-      // Caching doesn't make sense for Phone clients since the Host serves it
-      if (!forceRefresh && !isClient) {
-        const cachedData = await loadCachedServerSongs(url);
-        if (cachedData && cachedData.length > 0) {
-          applyServerData(cachedData);
-          loadedFromCache = true;
-        }
-      }
-
+    // Caching doesn't make sense for Phone clients since the Host serves it
+    const cached = !forceRefresh && !isClient ? loadCachedServerSongs(url) : Promise.resolve(null);
+    // fetchServerSongs uses melodiqFetch: the local helper on the host, WebRTC to the host on a phone.
+    return cached.then(async (cachedData) => {
+      const loadedFromCache = Boolean(cachedData && cachedData.length > 0);
+      if (cachedData && loadedFromCache) applyServerData(cachedData);
       try {
-        // fetchServerSongs internally uses melodiqFetch.
-        // On Host, it hits the local helper server.
-        // On Phone, it sends an api_request over WebRTC to the Host.
         const freshData = await fetchServerSongs();
-        if (mounted) setHasConnectionError(false);
-
+        setHasConnectionError(false);
         if (!isClient) {
           await saveServerSongsToCache(url, freshData);
         }
         applyServerData(freshData);
       } catch (e) {
         console.warn('[SongsProvider] Helper/WebRTC connection failed:', e);
-        if (mounted && !loadedFromCache) {
+        if (!loadedFromCache) {
+          serverSongCount.current = 0;
           setIsServerLoading(false);
           setHasConnectionError(true);
           setLoadingProgress(null);
           setServerSongs([]);
         }
       }
+    });
+  }, []);
 
-      return () => {
-        mounted = false;
-      };
+  /** Reload from an event: shows "loading" when nothing is listed yet or on a forced refresh. */
+  const loadServerSongs = useCallback(
+    async (forceRefresh = false) => {
+      // Phone client always fetches from Host via WebRTC, Host needs helper enabled
+      if (!usesServerLibrary()) {
+        setIsServerLoading(false);
+        return;
+      }
+      const hasExisting = serverSongCount.current > 0 || readMetaCache().length > 0;
+      if (forceRefresh || !hasExisting) {
+        setIsServerLoading(true);
+        setLoadingProgress({ loaded: 0, total: 0 });
+      }
+      await fetchServerLibrary(forceRefresh);
     },
-    [serverSongs.length],
+    [fetchServerLibrary],
   );
 
   useEffect(() => {
-    loadServerSongs();
+    if (usesServerLibrary()) void fetchServerLibrary(false);
 
     const handleSettingsUpdate = (e: Event) => {
       const detail = (e as CustomEvent)?.detail;
@@ -134,7 +127,7 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       window.removeEventListener('melodiq_settings_updated', handleSettingsUpdate);
       window.removeEventListener('melodiq_rtc_connected', handleRtcConnected);
     };
-  }, [loadServerSongs]);
+  }, [fetchServerLibrary, loadServerSongs]);
 
   // Merge local and server songs into unified library
   const songs = useMemo<SongMeta[]>(() => {

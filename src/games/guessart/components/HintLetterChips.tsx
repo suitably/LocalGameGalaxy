@@ -3,11 +3,9 @@ import { Box, Chip, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { transitionOf } from '../../../lib/motion';
 
-export interface LetterEntry {
-  id: number;
-  letter: string;
-  used: boolean;
-}
+import type { LetterEntry } from '../logic/hintLetters';
+
+export type { LetterEntry };
 
 interface HintLetterChipsProps {
   letters: LetterEntry[];

@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
+import { useAsyncResource } from '../../../hooks/useAsyncResource';
 import { storage } from '../../../lib/storage';
 
 export type DetectedOS = 'win' | 'mac' | 'linux';
@@ -21,6 +22,47 @@ function detectOS(): DetectedOS {
   return 'linux';
 }
 
+interface LocalServer {
+  url: string;
+  /** `null` until a server was found. */
+  songCount: number | null;
+}
+
+/** First local companion server that answers (401 counts: it runs, the token is wrong). */
+async function probeLocalhost(token: string): Promise<LocalServer> {
+  const candidateUrls = ['http://localhost:3000', 'http://127.0.0.1:3000'];
+
+  for (const candidate of candidateUrls) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4000);
+
+      const res = await fetch(`${candidate}/api/status`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        signal: controller.signal,
+      });
+      clearTimeout(timeoutId);
+
+      if (res.ok || res.status === 401) {
+        let count = 0;
+        if (res.ok) {
+          try {
+            const data = await res.json();
+            count = data.count || 0;
+          } catch {
+            // JSON parse fallback
+          }
+        }
+        return { url: candidate, songCount: count };
+      }
+    } catch {
+      // Try next candidate
+    }
+  }
+
+  throw new Error('No local server found');
+}
+
 export function useServerAutoDetect() {
   const [os] = useState<DetectedOS>(detectOS);
   const [token, setToken] = useState<string>(() => {
@@ -33,54 +75,36 @@ export function useServerAutoDetect() {
     return fresh;
   });
 
-  const [scanStatus, setScanStatus] = useState<ScanStatus>('idle');
-  const [detectedUrl, setDetectedUrl] = useState<string>('http://localhost:3000');
-  const [songCount, setSongCount] = useState<number | null>(null);
+  // "connected" from autoConnect lasts until the next scan; the scan itself is derived (#846).
+  const [connected, setConnected] = useState(false);
+  const probe = useCallback(() => probeLocalhost(token), [token]);
+  const scan = useAsyncResource<LocalServer>(probe, {
+    url: 'http://localhost:3000',
+    songCount: null,
+  });
+  const { reload } = scan;
+  const { url: detectedUrl, songCount } = scan.data;
+  const scanStatus: ScanStatus = connected
+    ? 'connected'
+    : scan.loading
+      ? 'checking'
+      : scan.error
+        ? 'not_found'
+        : 'found';
 
+  const checkLocalhost = useCallback(() => {
+    setConnected(false);
+    return reload();
+  }, [reload]);
+
+  /** A new token is a new probe: the scan runs again. */
   const regenerateToken = useCallback(() => {
     const fresh = generateSecureToken();
+    setConnected(false);
     setToken(fresh);
     storage.setHelperToken(fresh);
     window.dispatchEvent(new Event('server_connection_updated'));
   }, []);
-
-  const checkLocalhost = useCallback(async () => {
-    setScanStatus('checking');
-    const candidateUrls = ['http://localhost:3000', 'http://127.0.0.1:3000'];
-
-    for (const candidate of candidateUrls) {
-      try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 4000);
-
-        const res = await fetch(`${candidate}/api/status`, {
-          headers: token ? { Authorization: `Bearer ${token}` } : {},
-          signal: controller.signal,
-        });
-        clearTimeout(timeoutId);
-
-        if (res.ok || res.status === 401) {
-          let count = 0;
-          if (res.ok) {
-            try {
-              const data = await res.json();
-              count = data.count || 0;
-            } catch {
-              // JSON parse fallback
-            }
-          }
-          setDetectedUrl(candidate);
-          setSongCount(count);
-          setScanStatus('found');
-          return;
-        }
-      } catch {
-        // Try next candidate
-      }
-    }
-
-    setScanStatus('not_found');
-  }, [token]);
 
   const autoConnect = useCallback(() => {
     const urlToUse = detectedUrl || 'http://localhost:3000';
@@ -88,7 +112,7 @@ export function useServerAutoDetect() {
     storage.setHelperToken(token);
     storage.setHelperActive(true);
 
-    setScanStatus('connected');
+    setConnected(true);
     window.dispatchEvent(new Event('server_connection_updated'));
     window.dispatchEvent(new Event('melodiq_settings_updated'));
   }, [detectedUrl, token]);
@@ -116,11 +140,6 @@ export function useServerAutoDetect() {
     storage.setHelperActive(true);
     window.dispatchEvent(new Event('server_connection_updated'));
   }, [token]);
-
-  useEffect(() => {
-    // Run initial check
-    checkLocalhost();
-  }, [checkLocalhost]);
 
   return {
     os,

@@ -150,7 +150,7 @@ export const ServerAdminPanel: React.FC = () => {
               color="inherit"
               size="small"
               startIcon={<RefreshIcon />}
-              onClick={() => fetchApiKeys(true)}
+              onClick={() => fetchApiKeys()}
             >
               {t('server.admin.retry', 'Retry')}
             </Button>

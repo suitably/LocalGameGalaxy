@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Dialog,
@@ -21,6 +21,7 @@ import CloseIcon from '@mui/icons-material/CloseRounded';
 import { ErrorState } from '../common/ErrorState';
 import { ListSkeleton } from '../common/ListSkeleton';
 import { melodiqFetch } from '../../lib/companion/melodiqFetch';
+import { useAsyncResource } from '../../hooks/useAsyncResource';
 import type { BrowseResponse } from './serverConfigTypes';
 
 export interface ServerDirectoryBrowserProps {
@@ -32,6 +33,23 @@ export interface ServerDirectoryBrowserProps {
   disablePortal?: boolean;
 }
 
+interface BrowseListing {
+  path: string;
+  dirs: string[];
+}
+
+async function fetchDirectory(targetPath: string): Promise<BrowseListing> {
+  const query = targetPath ? `?path=${encodeURIComponent(targetPath)}` : '';
+  const data = await melodiqFetch<BrowseResponse>(`/api/browse${query}`);
+  if (data?.error) {
+    throw new Error(data.error);
+  }
+  return {
+    path: data.current || targetPath || '',
+    dirs: Array.isArray(data.dirs) ? data.dirs : [],
+  };
+}
+
 export const ServerDirectoryBrowser: React.FC<ServerDirectoryBrowserProps> = ({
   open,
   onClose,
@@ -41,41 +59,32 @@ export const ServerDirectoryBrowser: React.FC<ServerDirectoryBrowserProps> = ({
   disablePortal,
 }) => {
   const { t } = useTranslation();
-  const [currentPath, setCurrentPath] = useState(initialPath || '');
-  const [dirs, setDirs] = useState<string[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // The folder to list; opening the dialog (or a new initialPath) starts over at initialPath.
+  const [target, setTarget] = useState(initialPath || '');
+  const openedAt = open ? (initialPath ?? '') : null;
+  const [prevOpenedAt, setPrevOpenedAt] = useState(openedAt);
+  if (openedAt !== prevOpenedAt) {
+    setPrevOpenedAt(openedAt);
+    if (openedAt !== null) setTarget(openedAt);
+  }
 
-  const loadDirectory = useCallback(
-    async (targetPath?: string) => {
-      setLoading(true);
-      setError(null);
-      try {
-        const query = targetPath ? `?path=${encodeURIComponent(targetPath)}` : '';
-        const data = await melodiqFetch<BrowseResponse>(`/api/browse${query}`);
-        if (data?.error) {
-          throw new Error(data.error);
-        }
-        setCurrentPath(data.current || targetPath || '');
-        setDirs(Array.isArray(data.dirs) ? data.dirs : []);
-      } catch (err: unknown) {
-        const msg =
-          err instanceof Error
-            ? err.message
-            : t('server.browser.error', 'Could not load directory contents.');
-        setError(msg);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [t],
-  );
+  const loadTarget = useMemo(() => (open ? () => fetchDirectory(target) : null), [open, target]);
+  const listing = useAsyncResource<BrowseListing>(loadTarget, {
+    path: initialPath || '',
+    dirs: [],
+  });
+  const { loading, reload } = listing;
+  const { path: currentPath, dirs } = listing.data;
+  const error = listing.error
+    ? listing.error instanceof Error
+      ? listing.error.message
+      : t('server.browser.error', 'Could not load directory contents.')
+    : null;
 
-  useEffect(() => {
-    if (open) {
-      loadDirectory(initialPath || undefined);
-    }
-  }, [open, initialPath, loadDirectory]);
+  const loadDirectory = (path: string) => {
+    if (path === target) void reload();
+    else setTarget(path);
+  };
 
   const handleNavigate = (dirName: string) => {
     const nextPath =

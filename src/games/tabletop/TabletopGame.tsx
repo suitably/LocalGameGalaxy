@@ -1,9 +1,10 @@
-import { useState, useEffect, useReducer, type ReactNode } from 'react';
+import { useState, useCallback, useReducer, type ReactNode } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Box, CircularProgress, Typography, Button } from '@mui/material';
 import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
+import { useAsyncResource } from '../../hooks/useAsyncResource';
 import { tabletopReducer } from './logic/tabletopReducer';
 import { validateAndSanitizeGame } from './logic/gameValidator';
 import { deleteTabletopSession, sessionKey } from './logic/tabletopStorage';
@@ -39,9 +40,6 @@ export function TabletopGame() {
 
   usePageTitle(t('games.tabletop.title', 'Virtueller Spieltisch'));
 
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [restartCount, setRestartCount] = useState(0);
   const [origin, setOrigin] = useState<TableOrigin | null>(null);
   const [tableSettingsOpen, setTableSettingsOpen] = useState(false);
   /** Host and local play own the state, so they save and resume it; phones get snapshots. */
@@ -56,55 +54,43 @@ export function TabletopGame() {
   const { returnToLobby } = usePartyLobbyReturn(roomId);
   useFollowPartyLobby(roomId);
 
-  // Load Game Definition (Built-in or IndexedDB)
-  useEffect(() => {
-    if (!roomId && !isLocal) {
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-
-    const fetchGame = async () => {
-      try {
-        // session → device game → starter JSON → server; a local template replaces the original
-        const resolved = await resolveTableGame(
-          gameId,
-          createGameSourceLoaders(gameId, ownsState ? saveKey : null),
-        );
-        // A game file naming a built-in rule script plays with enforced rules.
-        const scriptId = resolved && ruleScriptOf(resolved.game);
-        if (scriptId) {
-          const next = new URLSearchParams(searchParams);
-          next.set('gameId', scriptId);
-          navigate({ search: next.toString() }, { replace: true });
-          return;
-        }
-        if (resolved) {
-          setOrigin(resolved.origin);
-          const game = localizeLabels(resolved.game, (key, options) => String(t(key, options)));
-          dispatch({ type: 'LOAD_GAME', payload: game });
-          // Phones take the host's state; only the owner deals a fresh game (#670).
-          if (ownsState) {
-            for (const deckId of decksToShuffleOnStart(game, resolved.startedFrom)) {
-              dispatch({ type: 'SHUFFLE_DECK', payload: { deckId } });
-            }
-          }
-          return;
-        }
-
-        throw new Error(t('games.tabletop.load_error', { gameId }));
-      } catch (err) {
-        setError(err instanceof Error ? err.message : String(err));
-      } finally {
-        setLoading(false);
+  // Load Game Definition (Built-in or IndexedDB); `restartGame` loads it again
+  const loadGame = useCallback(
+    async () => {
+      // session → device game → starter JSON → server; a local template replaces the original
+      const resolved = await resolveTableGame(
+        gameId,
+        createGameSourceLoaders(gameId, ownsState ? saveKey : null),
+      );
+      // A game file naming a built-in rule script plays with enforced rules.
+      const scriptId = resolved && ruleScriptOf(resolved.game);
+      if (scriptId) {
+        const next = new URLSearchParams(searchParams);
+        next.set('gameId', scriptId);
+        navigate({ search: next.toString() }, { replace: true });
+        return;
       }
-    };
-
-    fetchGame();
+      if (!resolved) throw new Error(t('games.tabletop.load_error', { gameId }));
+      setOrigin(resolved.origin);
+      const game = localizeLabels(resolved.game, (key, options) => String(t(key, options)));
+      dispatch({ type: 'LOAD_GAME', payload: game });
+      // Phones take the host's state; only the owner deals a fresh game (#670).
+      if (ownsState) {
+        for (const deckId of decksToShuffleOnStart(game, resolved.startedFrom)) {
+          dispatch({ type: 'SHUFFLE_DECK', payload: { deckId } });
+        }
+      }
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps -- saveKey/ownsState derive from these
-  }, [gameId, roomId, isLocal, restartCount]);
+    [gameId, roomId, isLocal],
+  );
+  const table = useAsyncResource<void>(roomId || isLocal ? loadGame : null, undefined);
+  const { loading, reload: reloadGame, setError } = table;
+  const error = table.error
+    ? table.error instanceof Error
+      ? table.error.message
+      : String(table.error)
+    : null;
 
   useTabletopAutosave(saveKey, gameState.game, ownsState && !loading && !error);
 
@@ -113,7 +99,7 @@ export function TabletopGame() {
 
   const restartGame = async () => {
     await deleteTabletopSession(saveKey);
-    setRestartCount((n) => n + 1);
+    void reloadGame();
   };
 
   const lua = useLuaRuntime(gameState.game, dispatch, ownsState && !loading && !error, seat);
