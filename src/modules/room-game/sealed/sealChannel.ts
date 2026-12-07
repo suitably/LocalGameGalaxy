@@ -42,6 +42,11 @@ export class SealChannel {
     this.seatKeys.set(seat, await deriveSealKey(pair.privateKey, theirPublic));
   }
 
+  /** Seats this host holds a key for. */
+  keyedSeats(): number[] {
+    return [...this.seatKeys.keys()].sort((a, b) => a - b);
+  }
+
   /** Any JSON value sealed for one seat; `undefined` without a seat key. */
   async sealFor(seat: number, value: unknown): Promise<SealedBox | undefined> {
     const key = this.seatKeys.get(seat);

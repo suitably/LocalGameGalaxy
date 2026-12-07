@@ -1513,6 +1513,7 @@
       "backToHand": "Zurück zur Hand",
       "playerN": "Spieler {{n}}",
       "flipCard": "Umdrehen",
+      "flipHand": "Alle Handkarten umdrehen",
       "stackFan": "Stapel auffächern",
       "stackPile": "Stapel zusammenschieben",
       "rollDie": "Würfeln",

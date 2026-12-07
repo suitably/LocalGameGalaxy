@@ -14,6 +14,7 @@ import {
   classifyDelta,
   isSyncedIntent,
   resolveSenderSeat,
+  seatKeyMissing,
   senderIsSpectator,
   type RosterEntry,
   type TabletopSyncEnvelope,
@@ -44,6 +45,9 @@ interface UseTabletopSyncOptions {
   /** Non-host: called once the host's snapshot was applied (e.g. to clear a local load error). */
   onSnapshot?: () => void;
 }
+
+/** Non-host: shortest gap between two resync requests. */
+const RESYNC_INTERVAL_MS = 1500;
 
 interface JoinedDevice {
   seat?: number;
@@ -79,6 +83,11 @@ export function useTabletopSync({
   const joinedRef = useRef(new Map<string, JoinedDevice>());
   /** Host: last broadcast sequence number. Others: last applied one (`null` = no snapshot yet). */
   const seqRef = useRef<number | null>(isHost ? 0 : null);
+  /** Others: sender id of the host whose snapshot was applied last. */
+  const hostRef = useRef<string | null>(null);
+  /** Others: host this seat already sent its key again for, and when it last asked to resync. */
+  const keyResentToRef = useRef<string | null>(null);
+  const lastResyncRef = useRef(0);
   const lastSentGameRef = useRef(game);
   const [hands] = useState(() => new PrivateHandChannel());
   /** Sealing is async; one queue keeps sends and applies in sequence order. */
@@ -96,6 +105,29 @@ export function useTabletopSync({
     [],
   );
   const broadcastActionRef = useRef<(action: TabletopSyncAction) => void>(() => {});
+
+  /** Non-host: asks the host for a snapshot, with the seat key so it can seal this hand. */
+  const requestSnapshot = useCallback(async () => {
+    const publicKey = seat !== null ? await hands.publicKey() : undefined;
+    broadcastActionRef.current({
+      type: 'REQUEST_SNAPSHOT',
+      ...(seat !== null ? { seat } : {}),
+      ...(publicKey ? { publicKey } : {}),
+      ...(spectator ? { spectator: true } : {}),
+      playerId: universalPartyManager.getMyPlayerId(),
+    });
+  }, [hands, seat, spectator]);
+
+  /**
+   * Non-host: a resync request, at most one per interval while deltas keep arriving. Not before
+   * the own game load finished: the `ready` request follows then (#667).
+   */
+  const resync = useCallback(async () => {
+    const now = Date.now();
+    if (!ready || now - lastResyncRef.current < RESYNC_INTERVAL_MS) return;
+    lastResyncRef.current = now;
+    await requestSnapshot();
+  }, [requestSnapshot, ready]);
 
   const handleIncomingMessage = useCallback(
     (envelope: TabletopSyncEnvelope) => {
@@ -127,8 +159,12 @@ export function useTabletopSync({
         case 'STATE_DELTA':
           if (isHost) break;
           enqueue(async () => {
-            const verdict = classifyDelta(seqRef.current, action.seq);
-            if (verdict === 'resync') send({ type: 'REQUEST_SNAPSHOT' });
+            const applied =
+              seqRef.current !== null && hostRef.current !== null
+                ? { host: hostRef.current, seq: seqRef.current }
+                : null;
+            const verdict = classifyDelta(applied, action.seq, envelope.senderId);
+            if (verdict === 'resync') await resync();
             if (verdict !== 'apply') return;
             const widgets = await hands.open(action.delta.widgets, action.sealed, seat);
             dispatch({ type: 'APPLY_REMOTE_DELTA', payload: { ...action.delta, widgets } });
@@ -142,14 +178,20 @@ export function useTabletopSync({
             const widgets = await hands.open(action.state.widgets, action.sealed, seat);
             dispatch({ type: 'LOAD_GAME', payload: { ...action.state, widgets } });
             seqRef.current = action.seq;
+            hostRef.current = envelope.senderId;
             onSnapshotRef.current?.();
+            // A reloaded host lost this seat's key: without it the hand only shows backs (#924).
+            if (seatKeyMissing(seat, action) && keyResentToRef.current !== envelope.senderId) {
+              keyResentToRef.current = envelope.senderId;
+              await requestSnapshot();
+            }
           });
           break;
         case 'REQUEST_SNAPSHOT': {
           if (!isHost) break;
           if (action.spectator) spectatorsRef.current.add(envelope.senderId);
           else spectatorsRef.current.delete(envelope.senderId);
-          // A resync request carries neither; keep what the device joined with.
+          // Keep what the device joined with when a request leaves a field out.
           const prev = joinedRef.current.get(envelope.senderId);
           joinedRef.current.set(envelope.senderId, {
             seat: action.seat ?? prev?.seat,
@@ -181,7 +223,18 @@ export function useTabletopSync({
           break;
       }
     },
-    [senderId, isHost, roomId, dispatch, onReturnToLobby, enqueue, hands, seat],
+    [
+      senderId,
+      isHost,
+      roomId,
+      dispatch,
+      onReturnToLobby,
+      enqueue,
+      hands,
+      seat,
+      resync,
+      requestSnapshot,
+    ],
   );
 
   const { publish } = useMultiChannelSync<TabletopSyncEnvelope>({
@@ -233,17 +286,8 @@ export function useTabletopSync({
   // When joining as non-host, request snapshot from host (after the local load, see `ready`)
   useEffect(() => {
     if (!roomId || isHost || !ready) return;
-    enqueue(async () => {
-      const publicKey = seat !== null ? await hands.publicKey() : undefined;
-      broadcastAction({
-        type: 'REQUEST_SNAPSHOT',
-        ...(seat !== null ? { seat } : {}),
-        ...(publicKey ? { publicKey } : {}),
-        ...(spectator ? { spectator: true } : {}),
-        playerId: universalPartyManager.getMyPlayerId(),
-      });
-    });
-  }, [roomId, isHost, ready, broadcastAction, enqueue, hands, seat, spectator]);
+    enqueue(requestSnapshot);
+  }, [roomId, isHost, ready, broadcastAction, enqueue, requestSnapshot]);
 
   /** Dispatch for UI components: applies locally and, on non-host devices, sends the intent. */
   const syncedDispatch = useCallback<React.Dispatch<TabletopAction>>(

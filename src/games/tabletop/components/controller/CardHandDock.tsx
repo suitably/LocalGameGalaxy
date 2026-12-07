@@ -3,6 +3,7 @@ import { Box, Typography, Button, IconButton, Tooltip } from '@mui/material';
 import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import ZoomInIcon from '@mui/icons-material/ZoomInRounded';
 import ZoomOutMapIcon from '@mui/icons-material/ZoomOutMapRounded';
+import FlipIcon from '@mui/icons-material/FlipRounded';
 import { useTranslation } from 'react-i18next';
 import type { CardWidget } from '../../logic/types';
 import { fanLayout } from '../../logic/handFan';
@@ -19,6 +20,8 @@ interface CardHandDockProps {
   onSelectCard: (cardId: string) => void;
   onFlickCard: (cardId: string) => void;
   onPlaySelected: () => void;
+  /** Turns these hand cards over: one card, or the whole hand (#924). */
+  onFlipCards: (cardIds: string[]) => void;
 }
 
 export const CardHandDock: React.FC<CardHandDockProps> = ({
@@ -27,6 +30,7 @@ export const CardHandDock: React.FC<CardHandDockProps> = ({
   onSelectCard,
   onFlickCard,
   onPlaySelected,
+  onFlipCards,
 }) => {
   const { t } = useTranslation();
   const [zoom, setZoom] = useState<CardZoomTarget>(null);
@@ -56,6 +60,17 @@ export const CardHandDock: React.FC<CardHandDockProps> = ({
         </Typography>
 
         <Box display="flex" alignItems="center" gap={0.5}>
+          {cards.length > 0 && (
+            <Tooltip title={t('games.tabletop.flipHand', 'Alle Handkarten umdrehen')}>
+              <IconButton
+                size="small"
+                onClick={() => onFlipCards(cards.map((c) => c.id))}
+                aria-label={t('games.tabletop.flipHand', 'Alle Handkarten umdrehen')}
+              >
+                <FlipIcon />
+              </IconButton>
+            </Tooltip>
+          )}
           {cards.length > 0 && (
             <Tooltip title={t('games.tabletop.zoomHand', 'Ganze Hand vergrößern')}>
               <IconButton
@@ -133,6 +148,7 @@ export const CardHandDock: React.FC<CardHandDockProps> = ({
         cards={cards}
         onClose={() => setZoom(null)}
         onPlay={onFlickCard}
+        onFlip={(cardId) => onFlipCards([cardId])}
       />
     </Box>
   );

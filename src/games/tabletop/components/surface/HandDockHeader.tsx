@@ -1,10 +1,11 @@
 /**
- * Title row of the hand dock: cards/supply tabs and the zoom-hand button [ID: GAME-TABLETOP-HAND-DOCK-HEADER]
+ * Title row of the hand dock: cards/supply tabs, flip-hand and zoom-hand buttons [ID: GAME-TABLETOP-HAND-DOCK-HEADER]
  */
 import React from 'react';
 import { Box, Chip, IconButton, Tooltip, Typography } from '@mui/material';
 import ZoomOutMapIcon from '@mui/icons-material/ZoomOutMapRounded';
 import VisibilityIcon from '@mui/icons-material/VisibilityRounded';
+import FlipIcon from '@mui/icons-material/FlipRounded';
 import { useTranslation } from 'react-i18next';
 
 interface HandDockHeaderProps {
@@ -15,6 +16,8 @@ interface HandDockHeaderProps {
   showSupplies: boolean;
   onSelectTab: (tab: 'cards' | 'supplies') => void;
   onZoomHand?: () => void;
+  /** Turns every hand card over (#924). */
+  onFlipHand?: () => void;
 }
 
 const chipSx = { height: 22, fontSize: '0.75rem', fontWeight: 700 } as const;
@@ -26,6 +29,7 @@ export const HandDockHeader: React.FC<HandDockHeaderProps> = ({
   showSupplies,
   onSelectTab,
   onZoomHand,
+  onFlipHand,
 }) => {
   const { t } = useTranslation();
 
@@ -69,17 +73,33 @@ export const HandDockHeader: React.FC<HandDockHeaderProps> = ({
           {t('games.tabletop.yourHand', 'Deine Hand')} ({handCount})
         </Typography>
       )}
-      {onZoomHand && !showSupplies && (
-        <Tooltip title={t('games.tabletop.zoomHand', 'Ganze Hand vergrößern')}>
-          <IconButton
-            size="small"
-            onClick={onZoomHand}
-            aria-label={t('games.tabletop.zoomHand', 'Ganze Hand vergrößern')}
-            sx={{ p: 0.5 }}
-          >
-            <ZoomOutMapIcon sx={{ fontSize: 18 }} />
-          </IconButton>
-        </Tooltip>
+      {!showSupplies && (
+        <Box display="flex">
+          {onFlipHand && (
+            <Tooltip title={t('games.tabletop.flipHand', 'Alle Handkarten umdrehen')}>
+              <IconButton
+                size="small"
+                onClick={onFlipHand}
+                aria-label={t('games.tabletop.flipHand', 'Alle Handkarten umdrehen')}
+                sx={{ p: 0.5 }}
+              >
+                <FlipIcon sx={{ fontSize: 18 }} />
+              </IconButton>
+            </Tooltip>
+          )}
+          {onZoomHand && (
+            <Tooltip title={t('games.tabletop.zoomHand', 'Ganze Hand vergrößern')}>
+              <IconButton
+                size="small"
+                onClick={onZoomHand}
+                aria-label={t('games.tabletop.zoomHand', 'Ganze Hand vergrößern')}
+                sx={{ p: 0.5 }}
+              >
+                <ZoomOutMapIcon sx={{ fontSize: 18 }} />
+              </IconButton>
+            </Tooltip>
+          )}
+        </Box>
       )}
     </Box>
   );

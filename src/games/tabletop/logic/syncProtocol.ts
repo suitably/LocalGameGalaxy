@@ -23,12 +23,14 @@ export type TabletopSyncAction =
       spectator?: boolean;
       playerId?: string;
     }
+  /** `keyedSeats`: seats the host can seal for; a seat device missing there sends its key again. */
   | {
       type: 'STATE_SNAPSHOT';
       state: TabletopGameDefinition;
       seq: number;
       hostKey?: JsonWebKey;
       sealed?: SealedSecrets;
+      keyedSeats?: number[];
     }
   | { type: 'STATE_DELTA'; delta: GameDelta; seq: number; sealed?: SealedSecrets }
   /** `spectator` is the sender's own claim; it can only make the sender read-only, never a player. */
@@ -123,9 +125,36 @@ export const resolveSenderSeat = (
 ): number | null =>
   typeof joined === 'number' ? joined : typeof claimed === 'number' ? claimed : null;
 
-/** How a device handles a delta: apply it, or ask for a snapshot because one was missed. */
-export function classifyDelta(lastSeq: number | null, seq: number): 'apply' | 'ignore' | 'resync' {
-  if (lastSeq === null) return 'ignore'; // waiting for the first snapshot
-  if (seq <= lastSeq) return 'ignore'; // duplicate or late
-  return seq === lastSeq + 1 ? 'apply' : 'resync';
+/** The host whose snapshot a device applied last, and that snapshot's sequence number. */
+export interface AppliedHost {
+  host: string;
+  seq: number;
 }
+
+/**
+ * How a device handles a delta: apply it, or ask for a snapshot because one was missed. A delta
+ * from a host this device has no snapshot of (it opened before the host, or the host page was
+ * reloaded and restarted its sequence and keys) also asks for one (#924).
+ */
+export function classifyDelta(
+  last: AppliedHost | null,
+  seq: number,
+  from: string,
+): 'apply' | 'ignore' | 'resync' {
+  if (last === null || last.host !== from) return 'resync';
+  if (seq <= last.seq) return 'ignore'; // duplicate or late
+  return seq === last.seq + 1 ? 'apply' : 'resync';
+}
+
+/**
+ * Whether a seat device must send its key again: the host can seal for some seats but not for
+ * this one (it restarted and lost the keys, #924). Older hosts send no `keyedSeats`.
+ */
+export const seatKeyMissing = (
+  seat: number | null,
+  snapshot: Pick<Extract<TabletopSyncAction, { type: 'STATE_SNAPSHOT' }>, 'hostKey' | 'keyedSeats'>,
+): boolean =>
+  seat !== null &&
+  snapshot.hostKey !== undefined &&
+  snapshot.keyedSeats !== undefined &&
+  !snapshot.keyedSeats.includes(seat);

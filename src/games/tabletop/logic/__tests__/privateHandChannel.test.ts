@@ -52,6 +52,7 @@ describe('PrivateHandChannel (#449)', () => {
 
     const snap = await host.outgoingSnapshot(game);
     expect(JSON.stringify(snap.state)).not.toContain('Ace');
+    expect(snap.keyedSeats).toEqual([0, 1]);
 
     await seat0.acceptHostKey(snap.hostKey);
     await seat1.acceptHostKey(snap.hostKey);
@@ -72,6 +73,8 @@ describe('PrivateHandChannel (#449)', () => {
     const snap = await host.outgoingSnapshot(game);
     expect(JSON.stringify(snap.state)).not.toContain('Ace');
     expect(JSON.stringify(snap.state)).not.toContain('King');
+    // A restarted host lists no seat: seat devices see that and send their key again (#924).
+    expect(snap.keyedSeats).toEqual([]);
     const d = await host.outgoingDelta({ widgets: { k: game.widgets.k } }, game);
     expect(front(d.delta.widgets.k)).toBe('BACK');
     // A spectator has no seat: it opens nothing.

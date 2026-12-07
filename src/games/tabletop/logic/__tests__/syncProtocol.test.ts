@@ -6,6 +6,7 @@ import {
   containsRedactedWidget,
   isSyncedIntent,
   resolveSenderSeat,
+  seatKeyMissing,
   senderIsSpectator,
 } from '../syncProtocol';
 
@@ -15,14 +16,31 @@ const spectator = { spectator: true, seat: null };
 
 describe('syncProtocol (#449)', () => {
   it('applies the next delta, ignores duplicates and waits for the first snapshot', () => {
-    expect(classifyDelta(3, 4)).toBe('apply');
-    expect(classifyDelta(3, 3)).toBe('ignore');
-    expect(classifyDelta(3, 2)).toBe('ignore');
-    expect(classifyDelta(null, 7)).toBe('ignore');
+    const last = { host: 'tv', seq: 3 };
+    expect(classifyDelta(last, 4, 'tv')).toBe('apply');
+    expect(classifyDelta(last, 3, 'tv')).toBe('ignore');
+    expect(classifyDelta(last, 2, 'tv')).toBe('ignore');
   });
 
   it('asks for a snapshot when a delta was missed', () => {
-    expect(classifyDelta(3, 5)).toBe('resync');
+    expect(classifyDelta({ host: 'tv', seq: 3 }, 5, 'tv')).toBe('resync');
+  });
+
+  it('asks for a snapshot of a host it has none of (opened first, host reloaded, #924)', () => {
+    expect(classifyDelta(null, 7, 'tv')).toBe('resync');
+    // the reloaded host counts from 1 again and has a new sender id
+    expect(classifyDelta({ host: 'tv', seq: 40 }, 2, 'tv2')).toBe('resync');
+  });
+
+  it('sends the seat key again only when the host cannot seal for this seat (#924)', () => {
+    const hostKey = { kty: 'EC' };
+    expect(seatKeyMissing(1, { hostKey, keyedSeats: [] })).toBe(true);
+    expect(seatKeyMissing(1, { hostKey, keyedSeats: [0] })).toBe(true);
+    expect(seatKeyMissing(1, { hostKey, keyedSeats: [0, 1] })).toBe(false);
+    expect(seatKeyMissing(null, { hostKey, keyedSeats: [] })).toBe(false);
+    // no sealing on the host, or an older host without the list
+    expect(seatKeyMissing(1, { keyedSeats: [] })).toBe(false);
+    expect(seatKeyMissing(1, { hostKey })).toBe(false);
   });
 
   it('sends game actions as intents but keeps local-only ones on the device', () => {

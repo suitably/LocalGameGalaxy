@@ -198,6 +198,41 @@ describe('tabletopReducer card handling', () => {
     expect(cardBack.activeFace).toBe(0);
   });
 
+  it('turns a face-down card taken into a hand face up, like a dealt one (#924)', () => {
+    const onTable = tabletopReducer(baseState, {
+      type: 'DRAW_CARD',
+      payload: { deckId: 'deck1', position: { x: 150, y: 250 }, faceUp: false },
+    });
+    const inHand = tabletopReducer(onTable, {
+      type: 'SNAP_TO_HOLDER',
+      payload: { widgetId: 'c1', holderId: 'playerHand' },
+    });
+    const card = inHand.game.widgets.c1 as CardWidget;
+    expect((inHand.game.widgets.playerHand as HolderWidget).childIds).toEqual(['c1']);
+    expect([card.faceUp, card.activeFace]).toEqual([true, 1]);
+  });
+
+  it('flips one hand card or the whole hand (#924)', () => {
+    const draw = (s: TabletopGameState) =>
+      tabletopReducer(s, {
+        type: 'DRAW_CARD',
+        payload: { deckId: 'deck1', targetHolderId: 'playerHand' },
+      });
+    const dealt = draw(draw(baseState));
+    const faces = (s: TabletopGameState) =>
+      ['c1', 'c2'].map((id) => (s.game.widgets[id] as CardWidget).faceUp);
+    expect(faces(dealt)).toEqual([true, true]);
+
+    const one = tabletopReducer(dealt, { type: 'FLIP_WIDGETS', payload: { ids: ['c2'] } });
+    expect(faces(one)).toEqual([true, false]);
+    // the whole hand: face up while any card is face down, then all face down
+    const all = tabletopReducer(one, { type: 'FLIP_WIDGETS', payload: { ids: ['c1', 'c2'] } });
+    expect(faces(all)).toEqual([true, true]);
+    const down = tabletopReducer(all, { type: 'FLIP_WIDGETS', payload: { ids: ['c1', 'c2'] } });
+    expect(faces(down)).toEqual([false, false]);
+    expect((down.game.widgets.playerHand as HolderWidget).childIds).toEqual(['c1', 'c2']);
+  });
+
   it('rotates card on ROTATE_CARD', () => {
     const stateRotated = tabletopReducer(baseState, {
       type: 'ROTATE_CARD',
