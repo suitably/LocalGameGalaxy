@@ -74,7 +74,7 @@ export const HandCardItem: React.FC<HandCardItemProps> = ({
           clipPath: card.clipPath,
         }}
       >
-        <CardFaceContent card={card} isFaceUp={true} />
+        <CardFaceContent card={card} isFaceUp={card.faceUp !== false} />
       </Box>
 
       {card.deckId && onReturnToDeck && (

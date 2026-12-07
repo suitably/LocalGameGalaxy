@@ -90,7 +90,7 @@ export const HandCardItem: React.FC<HandCardItemProps> = ({
       <PlayingCardFace
         frontContent={card.frontContent}
         backContent={card.backContent}
-        isFaceUp={true}
+        isFaceUp={card.faceUp !== false}
         label={card.label}
         width={80}
         height={125}

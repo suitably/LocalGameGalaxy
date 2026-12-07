@@ -225,6 +225,7 @@ export const TabletopControllerView: React.FC<TabletopControllerViewProps> = ({
         onSelectCard={(id) => setSelectedCardId((prev) => (prev === id ? null : id))}
         onFlickCard={handleCardFlick}
         onPlaySelected={() => selectedCardId && handleCardFlick(selectedCardId)}
+        onFlipCards={(ids) => dispatch({ type: 'FLIP_WIDGETS', payload: { ids } })}
       />
 
       <TargetSelectionDialog

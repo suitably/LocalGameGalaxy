@@ -60,6 +60,7 @@ export const HandDockStrip: React.FC<HandDockStripProps> = ({ state, dispatch })
   const showSupplies = dockTab === 'supplies' && hasSupplyPieces;
   const returnToDeck = (cardId: string, deckId: string) =>
     dispatch({ type: 'RETURN_CARD_TO_DECK', payload: { cardId, deckId } });
+  const flip = (cardIds: string[]) => dispatch({ type: 'FLIP_WIDGETS', payload: { ids: cardIds } });
   const playToTable = (cardId: string) => {
     const card = widgets[cardId];
     const x = Math.round(table.width / 2 - (card?.width || 80) / 2);
@@ -100,6 +101,7 @@ export const HandDockStrip: React.FC<HandDockStripProps> = ({ state, dispatch })
         showSupplies={showSupplies}
         onSelectTab={setDockTab}
         onZoomHand={handCards.length > 0 ? () => setZoom({ kind: 'hand' }) : undefined}
+        onFlipHand={handCards.length > 0 ? () => flip(handCards.map((c) => c.id)) : undefined}
       />
 
       {isSpectator ? (
@@ -140,6 +142,7 @@ export const HandDockStrip: React.FC<HandDockStripProps> = ({ state, dispatch })
         cards={handCards}
         onClose={() => setZoom(null)}
         onPlay={playToTable}
+        onFlip={(cardId) => flip([cardId])}
         onReturnToDeck={returnToDeck}
       />
     </Box>

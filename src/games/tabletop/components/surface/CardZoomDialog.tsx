@@ -2,7 +2,7 @@
  * Enlarged view of one hand card or the whole hand [ID: GAME-TABLETOP-CARD-ZOOM]
  *
  * Opened by a tap on a dock card (one card) or the dock's zoom button (whole hand). In the
- * hand view a tap on a card opens it alone; the single view offers play and return actions.
+ * hand view a tap on a card opens it alone; the single view offers flip, play and return actions.
  */
 import React, { useState } from 'react';
 import {
@@ -18,6 +18,7 @@ import CloseIcon from '@mui/icons-material/CloseRounded';
 import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
 import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import ReplyIcon from '@mui/icons-material/ReplyRounded';
+import FlipIcon from '@mui/icons-material/FlipRounded';
 import { useTranslation } from 'react-i18next';
 import type { CardWidget } from '../../logic/types';
 import { HandCardItem } from './HandCardItem';
@@ -29,6 +30,8 @@ interface CardZoomDialogProps {
   cards: CardWidget[];
   onClose: () => void;
   onPlay?: (cardId: string) => void;
+  /** Turns the card over in the hand (#924). */
+  onFlip?: (cardId: string) => void;
   onReturnToDeck?: (cardId: string, deckId: string) => void;
 }
 
@@ -40,6 +43,7 @@ export const CardZoomDialog: React.FC<CardZoomDialogProps> = ({
   cards,
   onClose,
   onPlay,
+  onFlip,
   onReturnToDeck,
 }) => {
   const { t } = useTranslation();
@@ -106,8 +110,13 @@ export const CardZoomDialog: React.FC<CardZoomDialogProps> = ({
           </Box>
         ) : null}
       </DialogContent>
-      {card && (onPlay || (card.deckId && onReturnToDeck)) && (
+      {card && (onPlay || onFlip || (card.deckId && onReturnToDeck)) && (
         <DialogActions>
+          {onFlip && (
+            <Button startIcon={<FlipIcon />} onClick={() => onFlip(card.id)}>
+              {t('games.tabletop.flipCard', 'Umdrehen')}
+            </Button>
+          )}
           {card.deckId && onReturnToDeck && (
             <Button
               startIcon={<ReplyIcon />}

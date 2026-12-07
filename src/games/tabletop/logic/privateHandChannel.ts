@@ -58,14 +58,20 @@ export class PrivateHandChannel extends SealChannel {
   /** Snapshot as broadcast: private data removed, what each seat may see sealed for that seat. */
   async outgoingSnapshot(game: TabletopGameDefinition) {
     const hostKey = await this.publicKey();
-    if (!this.privateHands && !this.hidesZones(game)) return { state: game, hostKey };
+    const keyedSeats = this.keyedSeats();
+    if (!this.privateHands && !this.hidesZones(game)) return { state: game, hostKey, keyedSeats };
     const hand = this.privateHands ? redactGame(game) : { game, secrets: {} };
     const { widgets, secrets } = redactZoneWidgets(
       game.widgets,
       { widgets: hand.game.widgets, secrets: hand.secrets },
       game.hiddenZones,
     );
-    return { state: { ...game, widgets }, sealed: await this.sealAll(secrets), hostKey };
+    return {
+      state: { ...game, widgets },
+      sealed: await this.sealAll(secrets),
+      hostKey,
+      keyedSeats,
+    };
   }
 
   /**

@@ -1513,6 +1513,7 @@
       "backToHand": "Back to hand",
       "playerN": "Player {{n}}",
       "flipCard": "Flip",
+      "flipHand": "Flip all hand cards",
       "stackFan": "Fan out stack",
       "stackPile": "Gather stack into a pile",
       "rollDie": "Roll",
