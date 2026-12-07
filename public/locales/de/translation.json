@@ -710,7 +710,12 @@
           "rank": "#",
           "player": "Spieler",
           "new_best": "Neuer Rekord",
-          "not_counted": "Nur ein ganzer Durchgang im Auftritt-Modus in vollem Tempo zählt für die Bestenliste."
+          "not_counted": "Nur Durchgänge von Anfang bis Ende ohne Schleife, Sprung oder Tempowechsel werden gespeichert: im Auftritt-Modus für die Bestenliste, im Üben-Modus als Übungsrekord.",
+          "practice_kept": "Übungsdurchgang: als Übungsrekord für dieses Tempo gespeichert, nicht in der Bestenliste."
+        },
+        "practice_bests": {
+          "title": "Übungsrekorde nach Tempo",
+          "hint": "Genauigkeit des besten ganzen Übungsdurchgangs je Tempo"
         },
         "timeline": "Zeitleiste",
         "lead_in": "Vorlauf",

@@ -27,6 +27,8 @@ const result = (player: string, score: number, songKey = 'k1'): SongResult => ({
   accuracy: 0.8,
   stars: 2,
   maxCombo: 10,
+  mode: 'perform',
+  speed: 1,
   at: 1,
 });
 
@@ -46,6 +48,13 @@ describe('pult leaderboard', () => {
         { rank: 2, player: 'Ann', seat: 1, inst: 'keyboard', score: 500 },
       ],
     });
+  });
+
+  it('leaves practice bests off the pults (#899)', () => {
+    const practice = { ...result('Cy', 5000), mode: 'practice' as const, speed: 0.5 };
+    expect(pultBoardOf([result('Ann', 500), practice], 'k1').rows.map((r) => r.player)).toEqual([
+      'Ann',
+    ]);
   });
 
   it('keeps only the top rows', () => {

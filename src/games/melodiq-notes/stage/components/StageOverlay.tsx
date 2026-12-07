@@ -49,11 +49,13 @@ export function StageOverlay({ engine, onStart, onPractise }: StageOverlayProps)
     const title = acc >= 0.9 ? 'great' : acc >= 0.7 ? 'good' : acc >= 0.4 ? 'ok' : 'more';
     return (
       <Box sx={veil}>
-        <Stack spacing={1.5} alignItems="center" sx={{ maxWidth: 520 }}>
+        <Stack spacing={1.5} alignItems="center" sx={{ maxWidth: 520, width: '100%', minWidth: 0 }}>
           <Typography variant="h5" fontWeight={800}>
             {k(`results.${title}`)}
           </Typography>
-          <ResultsTable engine={engine} />
+          <Box sx={{ maxWidth: '100%', overflowX: 'auto' }}>
+            <ResultsTable engine={engine} />
+          </Box>
           <LeaderboardTable engine={engine} />
           <Typography color="text.secondary">
             {weakest === null

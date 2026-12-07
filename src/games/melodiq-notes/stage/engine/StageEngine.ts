@@ -8,6 +8,7 @@ import {
   introBeat,
   loopSections,
   passLoop,
+  runBegun,
   secPerBeatAt,
   seekStage,
   seekToFirstNote,
@@ -15,7 +16,7 @@ import {
   stageBandEvents,
   syncRecording,
 } from './transport';
-import { autoDrumSeat, defaultSeats, nextSeat, playersFor } from './players';
+import { defaultSeats, nextSeat, playersFor, switchToDrums } from './players';
 import type { TxtLyrics } from '../logic/vocalLane';
 import {
   SILENT_SOUND as SILENT,
@@ -56,6 +57,11 @@ export class StageEngine {
   beat = 0;
   countIn = 4;
   loop: BeatRange | null = null;
+  /**
+   * The run since the last reset did not play the whole song at one mode and speed: a loop, a jump
+   * past notes or back, or a change of mode or speed. Such a run is not kept (#899).
+   */
+  partial = false;
   waitingFor: StagePlayer | null = null;
   recording: StageRecording | null = null;
   /** Lyrics from the song folder's karaoke `.txt` when the score has no vocal part (vocal lane). */
@@ -144,15 +150,7 @@ export class StageEngine {
    * playing, since a new seat restarts the count-in; never over the player's own choice.
    */
   autoDrumView() {
-    const focus = this.focus;
-    if (this.state !== 'idle' || !this.song || !focus) return;
-    const seat = this.seats[focus.no - 1];
-    const next = seat && autoDrumSeat(seat, this.song);
-    if (!next) return;
-    this.seats = this.seats.map((s, i) => (i === focus.no - 1 ? next : s));
-    this.reset();
-    const same = this.players.find((p) => p.no === focus.no && !p.remoteId);
-    if (same) this.setFocus(same);
+    switchToDrums(this);
   }
 
   /** Back to the count-in with fresh players; keeps song, seats and loop. */
@@ -160,6 +158,7 @@ export class StageEngine {
     this.sound.stopAll();
     this.recording?.pause();
     this.state = 'idle';
+    this.partial = false;
     if (!this.song) return this.emit();
     this.players = playersFor(this, this.song);
     this.focus = this.players.find((p) => !p.remoteId) ?? null;
@@ -175,6 +174,7 @@ export class StageEngine {
 
   /** Learn mode waits for its player, so it is for practising alone. */
   setMode(mode: StageMode) {
+    if (mode !== this.mode && runBegun(this)) this.partial = true;
     this.mode = mode === 'learn' && this.players.length > 1 ? 'practice' : mode;
     if (mode === 'perform') {
       this.setSpeed(1);
@@ -184,6 +184,7 @@ export class StageEngine {
   }
 
   setSpeed(speed: number) {
+    if (speed !== this.speed && runBegun(this)) this.partial = true;
     this.speed = speed;
     this.recording?.setRate(speed);
     this.emit();
