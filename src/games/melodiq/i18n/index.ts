@@ -482,6 +482,7 @@ export const melodiqResources = {
       download_wait: {
         title: 'Waiting for download...',
         skip: 'Skip and queue for later',
+        requeued: '{{title}} moved to the end of the queue.',
         description:
           'The song is downloading in the background and starts automatically once it is ready.',
       },
@@ -1007,6 +1008,7 @@ export const melodiqResources = {
       download_wait: {
         title: 'Warte auf Download...',
         skip: 'Überspringen & für später einreihen',
+        requeued: '{{title}} wurde hinten angestellt.',
         description:
           'Der Song wird im Hintergrund heruntergeladen und startet automatisch, sobald er bereit ist.',
       },

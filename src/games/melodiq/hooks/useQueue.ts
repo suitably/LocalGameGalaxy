@@ -12,6 +12,7 @@ import {
 } from '../logic/queueParticipantUtils';
 import { useMultiChannelSync } from '../../../modules/sync';
 import { QUEUE_SYNC } from '../logic/syncChannels';
+import { withoutQueueEntry } from '../logic/queuePop';
 import { usePhoneQueueRoom } from './usePhoneQueueRoom';
 
 function recordSongToHistory(song: SongMeta) {
@@ -208,10 +209,13 @@ export const QueueProvider: React.FC<{
     if (queue.length === 0) return null;
 
     const nextItem = queue[0];
-    const next = queue.slice(1);
-
-    syncQueue(next);
-    broadcastQueue(next);
+    // Functional update: `queue` misses songs added in the same click (skip and requeue, #921)
+    setQueue((prev) => {
+      const next = withoutQueueEntry(prev, nextItem.id);
+      storage.setJson(QUEUE_STORAGE_KEY, next);
+      broadcastQueue(next);
+      return next;
+    });
 
     return {
       ...nextItem,
@@ -220,7 +224,7 @@ export const QueueProvider: React.FC<{
         requester: nextItem.requester,
       },
     };
-  }, [queue, syncQueue, broadcastQueue]);
+  }, [queue, broadcastQueue]);
 
   const clearQueue = useCallback(() => {
     if (isClient) return; // Client shouldn't clear entire queue usually

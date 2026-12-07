@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { type Song, type SongMeta } from '../db';
 import { type QueueItem } from './useQueue';
@@ -88,11 +89,12 @@ export function useMelodiqPlayback(a: UseMelodiqPlaybackArgs) {
     onCurrentSongDownloaded: handleCurrentSongDownloaded,
   });
 
+  const { t } = useTranslation();
   const { addToQueue, popNext, setFeedbackMessage } = a;
   const handleSkipAndRequeue = useCallback(() => {
     if (selectedSong && (selectedSong as SongMeta).isDownloading) {
       addToQueue(selectedSong, 'System');
-      setFeedbackMessage(`${selectedSong.title} wurde hinten angestellt.`);
+      setFeedbackMessage(t('melodiq.download_wait.requeued', { title: selectedSong.title }));
 
       const nextItem = popNext();
       if (nextItem) {
@@ -112,6 +114,7 @@ export function useMelodiqPlayback(a: UseMelodiqPlaybackArgs) {
     handleSelectSong,
     setCurrentView,
     setFeedbackMessage,
+    t,
   ]);
 
   useMelodiqGlobalEvents({
