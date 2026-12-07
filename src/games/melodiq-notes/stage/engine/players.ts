@@ -152,8 +152,21 @@ export const GM_DRUM_CHANNEL = 10;
  * The seat an e-drum kit switches a player to: the drum view, on the song's drum part if it has
  * one. Null when the player chose part or view themselves, or already sees drums.
  */
-export function autoDrumSeat(seat: PlayerSeat, song: ScoreSong): PlayerSeat | null {
+function autoDrumSeat(seat: PlayerSeat, song: ScoreSong): PlayerSeat | null {
   if (seat.chosen || seat.remoteId || seat.inst === 'drums') return null;
   const drumPart = song.parts.find((p) => p.guess === 'drums');
   return { ...seat, partId: drumPart?.id ?? seat.partId, inst: 'drums' };
+}
+
+/** Switches the focused player to the drum view (`autoDrumSeat`); only before playing (#601). */
+export function switchToDrums(e: StageEngine) {
+  const focus = e.focus;
+  if (e.state !== 'idle' || !e.song || !focus) return;
+  const seat = e.seats[focus.no - 1];
+  const next = seat && autoDrumSeat(seat, e.song);
+  if (!next) return;
+  e.seats = e.seats.map((s, i) => (i === focus.no - 1 ? next : s));
+  e.reset();
+  const same = e.players.find((p) => p.no === focus.no && !p.remoteId);
+  if (same) e.setFocus(same);
 }

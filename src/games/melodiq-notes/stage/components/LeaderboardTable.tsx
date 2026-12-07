@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import type { StageEngine } from '../engine/StageEngine';
 import { playerKey, type LeaderboardRow } from '../logic/songResults';
 import { useSongResults } from '../useSongResults';
+import { PracticeBestsTable } from './PracticeBestsTable';
 
 interface LeaderboardRowsProps {
   rows: LeaderboardRow[];
@@ -59,23 +60,27 @@ export function LeaderboardRows({ rows, highlight, badge }: LeaderboardRowsProps
   );
 }
 
-/** Best result per player for the song on stage, kept between visits (#699). */
+/**
+ * Best result per player for the song on stage, kept between visits (#699), and below it the
+ * practice bests per speed (#899).
+ */
 export function LeaderboardTable({ engine }: { engine: StageEngine }) {
   const { t } = useTranslation();
   const k = (key: string) => t(`games.melodiq_notes.stage.leaderboard.${key}`);
-  const { counted, board, fresh } = useSongResults(engine);
+  const { kept, board, fresh, practice, runs } = useSongResults(engine);
 
   return (
     <Stack spacing={0.5} alignItems="center">
       <Typography variant="subtitle1" fontWeight={700}>
         {k('title')}
       </Typography>
-      {!counted && (
+      {kept !== 'perform' && (
         <Typography variant="body2" color="text.secondary">
-          {k('not_counted')}
+          {k(kept === 'practice' ? 'practice_kept' : 'not_counted')}
         </Typography>
       )}
       {board.length > 0 && <LeaderboardRows rows={board} highlight={fresh} badge={k('new_best')} />}
+      {practice.length > 0 && <PracticeBestsTable rows={practice} runs={runs} />}
     </Stack>
   );
 }
