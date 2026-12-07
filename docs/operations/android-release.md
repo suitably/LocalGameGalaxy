@@ -9,8 +9,8 @@ generated:
   at: 2026-09-27T10:00:00Z
   by: previous-agent
 verified:
-  at: 2026-10-18
-  method: '2026-10-18 audit: paths, links and identifiers resolved against code, content spot-checked; prose not re-verified line by line'
+  at: 2026-12-07
+  method: '2026-12-07: §6 written with the APK built locally (aapt2 dump badging: leanback-launchable-activity, banner, no required features), not yet run on a TV; 2026-10-18 audit: paths, links and identifiers resolved against code, content spot-checked; prose not re-verified line by line'
 ---
 
 # Android App (Capacitor) Packaging & Release Runbook [ID: OPS-ANDROID-RELEASE]
@@ -116,3 +116,14 @@ Android devices have a hardware back button (or gesture navigation swipe). In `C
 The Android WebView blocks self-signed certificates by default, preventing the phone app from connecting to local servers serving local SSL keys.
 
 - **For local testing**: Ensure the developer phone trusts the local certificate authority, or use local developer settings to bypass SSL check (see [troubleshooting.md](troubleshooting.md)).
+
+---
+
+## 6. Install on an Android TV (sideload)
+
+The release APK (`nexumia.apk` on the GitHub Release, `release.yml`) is the same for phones and TVs (#917). There is no Play Store listing, so install it by hand:
+
+1. **With a USB stick or a file manager app:** copy `nexumia.apk` to the TV (USB stick, or a downloader app such as "Downloader" with the release URL), open it in a file manager and allow "Install unknown apps" for that app when Android asks.
+2. **With adb over the network:** on the TV, Settings → Device preferences → About → press "Build" seven times, then Developer options → "USB debugging" / "Network debugging" on. From a computer in the same network: `adb connect <tv-ip>:5555`, confirm the prompt on the TV, then `adb install -r nexumia.apk`.
+
+Nexumia then appears in the TV launcher (banner `res/drawable-xhdpi/banner.png`). It opens on "Use as screen": a code and a QR code. On the host phone, open the game, choose "Show on TV" and under "Nexumia app on the TV" enter the code or scan the QR code; the TV opens the screen view (Melodiq network screen or the card table `role=screen`). The remote's Back key leaves the screen view to the code page; Back there closes the app. Pairing needs the public signaling trackers (`DEFAULT_PUBLIC_TRACKERS`) on both devices.
