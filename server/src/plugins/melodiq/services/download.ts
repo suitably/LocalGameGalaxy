@@ -165,15 +165,22 @@ async function resolveVideo(
   return '';
 }
 
-/** Queues vocal separation for the downloaded song when auto separation is enabled. */
-function enqueueAutoSeparation(
-  job: DownloadJob,
+/**
+ * Queues vocal separation for the downloaded song when auto separation is enabled and the
+ * download did not opt out (Melodiq Notes downloads need no karaoke stems, #941).
+ */
+export function enqueueAutoSeparation(
+  job: Pick<DownloadJob, 'autoSeparate' | 'log'>,
   songDir: string,
   safeName: string,
   audioFile: string,
   indexedSong: Song | null,
 ) {
   if (!serverConfig.autoVocalSeparation) return;
+  if (!job.autoSeparate) {
+    job.log.push('⏩ Auto Vocal Separation skipped for this download.');
+    return;
+  }
   job.log.push(`🎤 Auto Vocal Separation is enabled. Queuing separator job...`);
   const sepJob: SeparatorJob = {
     jobId: crypto.randomBytes(8).toString('hex'),

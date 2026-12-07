@@ -213,6 +213,8 @@ export interface DownloadJob {
   audioFile: string | null;
   /** Existing song folder to download into; once done, the indexed song (also for new folders). */
   songId: string | null;
+  /** False skips auto vocal separation for this download (Melodiq Notes needs no stems, #941). */
+  autoSeparate: boolean;
   status: 'pending' | 'running' | 'done' | 'error';
   progress: number;
   log: string[];

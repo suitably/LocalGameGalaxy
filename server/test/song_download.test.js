@@ -82,3 +82,34 @@ test('Song download into an existing song folder (#486)', async (t) => {
     assert.strictEqual(res.status, 400);
   });
 });
+
+test('Auto vocal separation skips downloads that opt out (#941)', async (t) => {
+  const { serverConfig } = require('../dist/config.js');
+  const { enqueueAutoSeparation } = require('../dist/plugins/melodiq/services/download.js');
+  const { SEPARATOR_JOBS } = require('../dist/plugins/melodiq/services/separator.js');
+
+  const songDir = fs.mkdtempSync(path.join(os.tmpdir(), 'melodiq-autosep-'));
+  const before = serverConfig.autoVocalSeparation;
+  serverConfig.autoVocalSeparation = true;
+  t.after(() => {
+    serverConfig.autoVocalSeparation = before;
+    fs.rmSync(songDir, { recursive: true, force: true });
+  });
+  const queued = () =>
+    [...SEPARATOR_JOBS.values()].filter((j) => j.songDir === songDir && j.type === 'separate');
+
+  await t.test('a Melodiq Notes download (autoSeparate false) queues no separator job', () => {
+    const job = { autoSeparate: false, log: [] };
+    enqueueAutoSeparation(job, songDir, 'Band - Song', 'Band - Song.m4a', null);
+    assert.strictEqual(queued().length, 0);
+    assert.match(job.log.join('\n'), /skipped/);
+  });
+
+  await t.test('a Melodiq download still queues one', () => {
+    const job = { autoSeparate: true, log: [] };
+    // the job fails on its own (no audio file, no audio-separator): only queuing is checked
+    enqueueAutoSeparation(job, songDir, 'Band - Song', 'Band - Song.m4a', null);
+    assert.strictEqual(queued().length, 1);
+    assert.strictEqual(queued()[0].audioFile, 'Band - Song.m4a');
+  });
+});
