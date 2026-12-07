@@ -30,7 +30,10 @@ export const BackgroundPlayerButton: React.FC<BackgroundPlayerButtonProps> = ({ 
     return null;
   }
 
-  const label = t('background_player.button', { title: player.title });
+  const labelKey = player.isPlaying
+    ? 'background_player.button'
+    : 'background_player.button_paused';
+  const label = t(labelKey, { title: player.title });
 
   return (
     <>

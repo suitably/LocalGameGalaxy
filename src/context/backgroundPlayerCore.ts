@@ -15,6 +15,8 @@ export interface BackgroundPlayerInfo {
   title: string;
   subtitle?: string;
   isPlaying: boolean;
+  /** Short status line under the title, e.g. that the game waits on its own screen (#913). */
+  notice?: string;
   /** Path (with query) that brings the game back on screen. */
   path: string;
 }
@@ -79,16 +81,21 @@ export function useRegisterBackgroundPlayer(
   });
 
   const shown = info !== null;
-  const { source = '', title = '', subtitle, isPlaying = false, path = '/' } = info ?? {};
+  const { source = '', title = '', subtitle, isPlaying = false, notice, path = '/' } = info ?? {};
   const hasNext = Boolean(controls.onNext);
 
   useEffect(() => {
     if (!shown) return;
     register(
       id,
-      backgroundPlayerEntry(id, { source, title, subtitle, isPlaying, path }, controlsRef, hasNext),
+      backgroundPlayerEntry(
+        id,
+        { source, title, subtitle, isPlaying, notice, path },
+        controlsRef,
+        hasNext,
+      ),
     );
-  }, [register, id, shown, source, title, subtitle, isPlaying, path, hasNext]);
+  }, [register, id, shown, source, title, subtitle, isPlaying, notice, path, hasNext]);
 
   useEffect(() => {
     if (!shown) return;

@@ -113,9 +113,7 @@ export const PlaybackManager = forwardRef<PlaybackManagerHandle, PlaybackManager
     }, [actualIsPlaying, onPlayingChange]);
     useImperativeHandle(ref, () => ({
       togglePlay: () => {
-        if (selectedSong) {
-          sessionRef.current?.togglePlay();
-        }
+        if (selectedSong) sessionRef.current?.togglePlay();
       },
     }));
 
@@ -168,9 +166,13 @@ export const PlaybackManager = forwardRef<PlaybackManagerHandle, PlaybackManager
       onRestoreSession,
       onNext: handleMiniPlayerNext,
     });
-    // Host only: shown in the header while Melodiq plays behind another page (#890)
-    const hostSong = isClient ? null : selectedSong || remoteSong;
-    useMelodiqBackgroundPlayer(hostSong, actualIsPlaying, handleToggle, handleMiniPlayerNext);
+    const onScoreWaitingChange = useMelodiqBackgroundPlayer(
+      isClient ? null : selectedSong || remoteSong,
+      actualIsPlaying,
+      isTVConnected,
+      handleToggle,
+      handleMiniPlayerNext,
+    );
 
     return (
       <>
@@ -206,6 +208,7 @@ export const PlaybackManager = forwardRef<PlaybackManagerHandle, PlaybackManager
             hasTv={isTVConnected}
             onRequestTogglePlay={clientTogglePlay}
             onRequestNext={canControlPlayback ? handleMiniPlayerNext : undefined}
+            onScoreWaitingChange={isClient ? undefined : onScoreWaitingChange}
           />
         )}
 

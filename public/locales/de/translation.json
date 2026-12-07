@@ -1888,6 +1888,7 @@
   },
   "background_player": {
     "button": "Läuft gerade: {{title}}",
+    "button_paused": "Pausiert: {{title}}",
     "open": "{{name}} öffnen"
   },
   "common": {

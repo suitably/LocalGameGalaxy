@@ -46,6 +46,11 @@ describe('BackgroundPlayerButton', () => {
     expect(html.match(/<button/g)).toHaveLength(1);
     expect(html).toContain('aria-label="background_player.button Song"');
   });
+
+  it('says paused, not now playing, while the song is paused (#913)', () => {
+    const html = header(player({ isPlaying: false }));
+    expect(html).toContain('aria-label="background_player.button_paused Song"');
+  });
 });
 
 describe('BackgroundPlayerPanel', () => {
@@ -63,5 +68,11 @@ describe('BackgroundPlayerPanel', () => {
     expect(html).toContain('aria-label="common.a11y.play"');
     expect(html).not.toContain('common.a11y.pause');
     expect(html).not.toContain('common.a11y.next');
+    expect(html).toMatch(/role="status"><\/div>/);
+  });
+
+  it("shows the game's notice as a status line (#913)", () => {
+    const html = panel(player({ isPlaying: false, notice: 'Score waiting in Melodiq' }));
+    expect(html).toMatch(/role="status">(<style[^<]*<\/style>)?<p[^>]*>Score waiting in Melodiq</);
   });
 });

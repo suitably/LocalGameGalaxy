@@ -34,6 +34,8 @@ export function useMelodiqSessionCore(
     isClient = false,
     clientDeviceId,
     hasTv = false,
+    suppressResults = false,
+    onScoreWaitingChange,
   } = props;
   const { settings } = useMelodiqSettings();
   const { manager, activePeers } = useWebRTC();
@@ -167,6 +169,14 @@ export function useMelodiqSessionCore(
     songId: song.id,
     results,
   });
+
+  // Score board up (paused after "next", or the song ended): the header panel says so (#913)
+  const scoreWaiting = !suppressResults && (audioCtrl.isPausedForScore || audioCtrl.isFinished);
+  useEffect(() => {
+    if (!onScoreWaitingChange) return;
+    onScoreWaitingChange(scoreWaiting);
+    return () => onScoreWaitingChange(false);
+  }, [scoreWaiting, onScoreWaitingChange]);
 
   useImperativeHandle(
     ref,
