@@ -4,9 +4,10 @@
  * #928: the host picks no extra areas, one per player (hidden until its player shows it) or two
  * (one everyone sees, one only the player sees). The list below names each seat's areas, the
  * game's own zones of that seat included, shown or hidden as the player set them: a shown area
- * names its pieces, a hidden one only counts them. Rules: `logic/playerAreas.ts`.
+ * names its pieces, a hidden one only counts them. A choice that would show hidden pieces to
+ * everyone (it removes the area they lie in) asks first. Rules: `logic/playerAreas.ts`.
  */
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Button,
   Chip,
@@ -28,7 +29,14 @@ import VisibilityIcon from '@mui/icons-material/VisibilityRounded';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOffRounded';
 import { useTranslation } from 'react-i18next';
 import type { TabletopGameDefinition } from '../../logic/types';
-import { areaOverview, isPlayerAreaMode, PLAYER_AREA_MODES } from '../../logic/playerAreas';
+import {
+  areaOverview,
+  isPlayerAreaMode,
+  piecesUncoveredBy,
+  PLAYER_AREA_MODES,
+} from '../../logic/playerAreas';
+import type { PlayerAreaMode } from '../../logic/playerAreas';
+import { ConfirmDialog } from '../../../../components/common/ConfirmDialog';
 import type { AreaOverview } from '../../logic/playerAreas';
 import type { PlayerAreasMenu } from '../../hooks/usePlayerAreas';
 
@@ -74,6 +82,13 @@ export const PlayerAreasDialog: React.FC<PlayerAreasDialogProps> = ({ game, menu
   const { t } = useTranslation();
   const k = (key: string) => t(`games.tabletop.playerAreas.${key}`);
   const seats = areaOverview(game);
+  // A choice that removes hidden areas with pieces in them waits for the host's confirmation.
+  const [pending, setPending] = useState<{ mode: PlayerAreaMode; count: number } | null>(null);
+  const choose = (mode: PlayerAreaMode) => {
+    const count = piecesUncoveredBy(game, mode);
+    if (count > 0) setPending({ mode, count });
+    else menu.setMode(mode);
+  };
 
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="sm" scroll="paper">
@@ -84,7 +99,7 @@ export const PlayerAreasDialog: React.FC<PlayerAreasDialogProps> = ({ game, menu
         </Typography>
         <RadioGroup
           value={menu.mode}
-          onChange={(e) => isPlayerAreaMode(e.target.value) && menu.setMode(e.target.value)}
+          onChange={(e) => isPlayerAreaMode(e.target.value) && choose(e.target.value)}
         >
           {PLAYER_AREA_MODES.map((mode) => (
             <FormControlLabel
@@ -125,6 +140,18 @@ export const PlayerAreasDialog: React.FC<PlayerAreasDialogProps> = ({ game, menu
       <DialogActions>
         <Button onClick={onClose}>{t('common.close')}</Button>
       </DialogActions>
+      <ConfirmDialog
+        open={pending !== null}
+        title={k('uncoverTitle')}
+        message={t('games.tabletop.playerAreas.uncover', { count: pending?.count ?? 0 })}
+        confirmText={k('uncoverConfirm')}
+        confirmColor="warning"
+        onConfirm={() => {
+          if (pending) menu.setMode(pending.mode);
+          setPending(null);
+        }}
+        onCancel={() => setPending(null)}
+      />
     </Dialog>
   );
 };

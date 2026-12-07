@@ -10,6 +10,7 @@ import {
   areaDropPosition,
   movableToArea,
   playerAreaId,
+  piecesUncoveredBy,
   playerAreaRect,
   sanitizePlayerAreas,
   seatsMissingAreas,
@@ -18,7 +19,7 @@ import {
 } from '../playerAreas';
 import { authorizeSeatIntent, isHostOnlyAction } from '../intentAuthorization';
 import { validateAndSanitizeGame } from '../gameValidator';
-import { getHiddenWidgetIds } from '../hiddenZoneLogic';
+import { getHiddenWidgetIds, isWidgetInsideZone } from '../hiddenZoneLogic';
 import { zoneAudience } from '../hiddenZoneRedaction';
 import { myAreaBounds } from '../myArea';
 
@@ -58,7 +59,7 @@ describe('playerAreas (#928)', () => {
     expect(pub.revealed).toBe(true);
     expect(priv.revealed).toBe(false);
     expect(priv.y).toBe(pub.y);
-    expect(priv.x).toBeGreaterThanOrEqual(pub.x + pub.width);
+    expect(pub.x).toBeGreaterThanOrEqual(priv.x + priv.width);
   });
 
   it('is idempotent and keeps a seat in place while others join', () => {
@@ -87,16 +88,48 @@ describe('playerAreas (#928)', () => {
     );
   });
 
-  it('a new mode lays the areas out anew and the pieces in them move along', () => {
-    const one = applyPlayerAreas(base(), 'one', [anna]);
-    const zone = one.hiddenZones![playerAreaId(0, 'private')];
-    const card = w('c', { type: 'card', x: zone.x + 10, y: zone.y + 10 });
-    const two = applyPlayerAreas({ ...one, widgets: { c: card } }, 'two', [anna]);
-    const moved = two.hiddenZones![playerAreaId(0, 'private')];
-    expect(moved.x).not.toBe(zone.x);
-    expect(two.widgets.c.x - moved.x).toBe(10);
+  it('a new mode moves no area, so no piece lands in another player’s area', () => {
+    // 1200 wide: one area each fits three seats a row, two areas each only one seat a row.
+    const seats = [anna, ben, { seat: 2, name: 'Cem' }];
+    const one = applyPlayerAreas({ ...base(), table: { width: 1200, height: 800 } }, 'one', seats);
+    const inArea = (seat: number) => {
+      const z = one.hiddenZones![playerAreaId(seat, 'private')];
+      return w(`c${seat}`, { type: 'card', x: z.x + 100, y: z.y + 50 });
+    };
+    const widgets = { c0: inArea(0), c1: inArea(1), c2: inArea(2) };
+    const two = applyPlayerAreas({ ...one, widgets }, 'two', seats);
+    expect(two.widgets).toBe(widgets);
+    for (const seat of [0, 1, 2]) {
+      const id = playerAreaId(seat, 'private');
+      expect(two.hiddenZones![id]).toBe(one.hiddenZones![id]);
+      expect(widgetsInZone(widgets, two.hiddenZones![id]).map((p) => p.id)).toEqual([`c${seat}`]);
+      const pub = two.hiddenZones![playerAreaId(seat, 'public')];
+      expect(widgetsInZone(widgets, pub)).toEqual([]);
+      for (const other of Object.values(two.hiddenZones!)) {
+        if (other !== pub)
+          expect(isWidgetInsideZone(w('m', { x: pub.x, y: pub.y }), other)).toBe(false);
+      }
+    }
+  });
+
+  it('counts the hidden pieces a mode change would show to everyone', () => {
+    const two = applyPlayerAreas(base(), 'two', [anna]);
+    const priv = two.hiddenZones![playerAreaId(0, 'private')];
     const pub = two.hiddenZones![playerAreaId(0, 'public')];
-    expect(pub.x + pub.width).toBeLessThanOrEqual(moved.x);
+    const widgets = {
+      s: w('s', { type: 'card', x: priv.x + 10, y: priv.y + 10 }),
+      o: w('o', { type: 'card', x: pub.x + 10, y: pub.y + 10 }),
+    };
+    const game = { ...two, widgets };
+    expect(piecesUncoveredBy(game, 'one')).toBe(0);
+    expect(piecesUncoveredBy(game, 'off')).toBe(1);
+    const hiddenPub = { ...pub, revealed: false };
+    expect(
+      piecesUncoveredBy(
+        { ...game, hiddenZones: { ...two.hiddenZones, [pub.id]: hiddenPub } },
+        'one',
+      ),
+    ).toBe(1);
   });
 
   it('back to one area removes the public one; its pieces stay in plain sight', () => {
@@ -126,8 +159,8 @@ describe('playerAreas (#928)', () => {
   });
 
   it('wraps into further rows on a narrow table', () => {
-    const r0 = playerAreaRect(900, 500, 0, 0, 2);
-    const r1 = playerAreaRect(900, 500, 1, 0, 2);
+    const r0 = playerAreaRect(900, 500, 0, 'private');
+    const r1 = playerAreaRect(900, 500, 1, 'private');
     expect(r1.y).toBe(r0.y + AREA_HEIGHT + AREA_GAP);
     expect(r0.x + 2 * r0.width + AREA_GAP).toBeLessThanOrEqual(900);
   });

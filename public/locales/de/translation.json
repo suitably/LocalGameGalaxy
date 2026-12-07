@@ -1901,7 +1901,11 @@
         "pieces_one": "{{count}} Teil",
         "pieces_other": "{{count}} Teile",
         "moveTo": "In Bereich von {{name}} legen ({{visibility}})",
-        "noArea": "Du hast noch keinen Bereich auf dem Tisch. Der Host kann jedem Spieler unter „Spielerbereiche“ einen geben."
+        "noArea": "Du hast noch keinen Bereich auf dem Tisch. Der Host kann jedem Spieler unter „Spielerbereiche“ einen geben.",
+        "uncoverTitle": "Verdeckte Teile zeigen?",
+        "uncover_one": "{{count}} Teil liegt verdeckt in einem Spielerbereich, den diese Wahl entfernt. Dann sehen es alle.",
+        "uncover_other": "{{count}} Teile liegen verdeckt in Spielerbereichen, die diese Wahl entfernt. Dann sehen sie alle.",
+        "uncoverConfirm": "Trotzdem ändern"
       }
     },
     "drawpot": {

@@ -7,7 +7,8 @@
  * The host decides per table what players get (`PlayerAreaMode`): nothing beyond the game's own
  * zones, one area each (hidden until its player shows it), or two (one everyone sees, one only
  * the player sees). The areas lie in a strip below the game's table, so they never cover a piece
- * of the game; the table grows by that strip. Seats keep their place in it while others join.
+ * of the game; the table grows by that strip. Every area has a fixed place in it (by seat and
+ * kind, whatever the mode), so no area ever moves onto another one's pieces.
  */
 import type { CardWidget, HiddenZone, TabletopGameDefinition, TabletopWidget } from './types';
 import { isWidgetInsideZone, isWidgetLocked } from './hiddenZoneLogic';
@@ -48,8 +49,11 @@ type AreaGame = Pick<TabletopGameDefinition, 'table' | 'widgets' | 'hiddenZones'
 const KINDS: Record<PlayerAreaMode, PlayerAreaKind[]> = {
   off: [],
   one: ['private'],
-  two: ['public', 'private'],
+  two: ['private', 'public'],
 };
+/** Each seat's cell always has room for both kinds, so a mode change never moves an area. */
+const SLOTS: Record<PlayerAreaKind, number> = { private: 0, public: 1 };
+const SLOT_COUNT = 2;
 
 export const playerAreaId = (seat: number, kind: PlayerAreaKind) => `player-area-${seat}-${kind}`;
 
@@ -63,24 +67,26 @@ export function sanitizePlayerAreas(raw: unknown): TabletopGameDefinition['playe
   return isPlayerAreaMode(mode) && typeof top === 'number' && top > 0 ? { mode, top } : undefined;
 }
 
-/** Where the areas of `seat` lie: one row per seat group, the seat's areas side by side. */
+/**
+ * Where an area of `seat` lies: a cell per seat (rows wrap on narrow tables), the private area
+ * left, the public one right. The place depends only on the seat and the kind, never on the mode.
+ */
 export function playerAreaRect(
   tableWidth: number,
   top: number,
   seat: number,
-  kindIndex: number,
-  kinds: number,
+  kind: PlayerAreaKind,
 ): { x: number; y: number; width: number; height: number } {
   const width = Math.max(
     MIN_AREA_WIDTH,
-    Math.min(AREA_WIDTH, Math.floor((tableWidth - AREA_GAP * (kinds + 1)) / kinds)),
+    Math.min(AREA_WIDTH, Math.floor((tableWidth - AREA_GAP * (SLOT_COUNT + 1)) / SLOT_COUNT)),
   );
-  const cell = kinds * width + (kinds - 1) * AREA_GAP;
+  const cell = SLOT_COUNT * width + (SLOT_COUNT - 1) * AREA_GAP;
   const perRow = Math.max(1, Math.floor((tableWidth - AREA_GAP) / (cell + AREA_GAP)));
   const row = Math.floor(seat / perRow);
   const col = seat % perRow;
   return {
-    x: AREA_GAP + col * (cell + AREA_GAP) + kindIndex * (width + AREA_GAP),
+    x: AREA_GAP + col * (cell + AREA_GAP) + SLOTS[kind] * (width + AREA_GAP),
     y: top + AREA_GAP + row * (AREA_HEIGHT + AREA_GAP),
     width,
     height: AREA_HEIGHT,
@@ -102,29 +108,14 @@ function withoutStrip(game: AreaGame, top: number, zones: Record<string, HiddenZ
   };
 }
 
-/** Moves an area to `rect`, and the loose, unlocked pieces lying in it along with it. */
-function moveArea(
-  widgets: Record<string, TabletopWidget>,
-  zone: HiddenZone,
-  rect: Pick<HiddenZone, 'x' | 'y' | 'width' | 'height'>,
-): Record<string, TabletopWidget> {
-  const dx = rect.x - zone.x;
-  const dy = rect.y - zone.y;
-  if (dx === 0 && dy === 0) return widgets;
-  const moved = { ...widgets };
-  for (const w of widgetsInZone(widgets, zone)) {
-    if (!isWidgetLocked(w)) moved[w.id] = { ...w, x: w.x + dx, y: w.y + dy };
-  }
-  return moved;
-}
-
 /**
- * The table with the areas `mode` asks for: missing ones are added below the table (which grows
- * to hold them), areas of a kind the mode no longer has are removed (what lay in them stays where
- * it is, now in plain sight), existing ones keep their contents and visibility and take the
- * seat's current name. A changed mode lays the areas out anew (their pieces move along); else
- * they stay where their owners put them. Turning areas off gives the table its old height back
- * unless something still lies in the strip. Returns `game` itself when nothing changes.
+ * The table with the areas `mode` asks for: missing ones are added at their fixed place below the
+ * table (which grows to hold them), areas of a kind the mode no longer has are removed (what lay
+ * in them stays where it is, now in plain sight: `piecesUncoveredBy`), existing ones keep their
+ * place, contents and visibility and take the seat's current name; nothing ever moves, so no
+ * piece changes its owner. Seats that left keep their areas. Turning areas off gives the table
+ * its old height back unless something still lies in the strip. Returns `game` itself when
+ * nothing changes.
  */
 export function applyPlayerAreas<G extends AreaGame>(
   game: G,
@@ -133,7 +124,6 @@ export function applyPlayerAreas<G extends AreaGame>(
 ): G {
   const top = game.playerAreas?.top ?? game.table.height;
   const kinds = KINDS[mode];
-  const relayout = (game.playerAreas?.mode ?? 'off') !== mode;
   const zones: Record<string, HiddenZone> = {};
   let changed = false;
   for (const zone of Object.values(game.hiddenZones ?? {})) {
@@ -144,55 +134,52 @@ export function applyPlayerAreas<G extends AreaGame>(
     if (!changed && game.playerAreas?.mode === 'off') return game;
     return withoutStrip(game, top, zones) as G;
   }
-  let widgets = game.widgets;
   let bottom = game.table.height;
-  const owners = new Map<number, AreaSeat>(seats.map((s) => [s.seat, s]));
-  for (const zone of Object.values(zones)) {
-    // Seats that left keep their areas; a new layout still places them.
-    if (zone.playerArea && zone.ownerSeat !== undefined && !owners.has(zone.ownerSeat)) {
-      owners.set(zone.ownerSeat, {
-        seat: zone.ownerSeat,
-        name: zone.label ?? '',
-        color: zone.color,
-      });
-    }
-  }
-  for (const { seat, name, color } of owners.values()) {
-    kinds.forEach((kind, i) => {
+  for (const { seat, name, color } of seats) {
+    for (const kind of kinds) {
       const id = playerAreaId(seat, kind);
       const existing = zones[id];
-      const rect = playerAreaRect(game.table.width, top, seat, i, kinds.length);
-      if (existing && !relayout) {
-        if (existing.label !== name && name) {
+      if (existing) {
+        if (name && existing.label !== name) {
           zones[id] = { ...existing, label: name };
           changed = true;
         }
-        return;
+        continue;
       }
-      if (existing) widgets = moveArea(widgets, existing, rect);
-      zones[id] = existing
-        ? { ...existing, ...rect, label: name || existing.label }
-        : {
-            id,
-            ...rect,
-            color,
-            ownerSeat: seat,
-            revealed: kind === 'public',
-            label: name,
-            playerArea: kind,
-          };
+      const rect = playerAreaRect(game.table.width, top, seat, kind);
+      zones[id] = {
+        id,
+        ...rect,
+        color,
+        ownerSeat: seat,
+        revealed: kind === 'public',
+        label: name,
+        playerArea: kind,
+      };
       bottom = Math.max(bottom, rect.y + rect.height + AREA_GAP);
       changed = true;
-    });
+    }
   }
   if (!changed && game.playerAreas?.mode === mode && game.playerAreas.top === top) return game;
   return {
     ...game,
-    widgets,
     table: bottom === game.table.height ? game.table : { ...game.table, height: bottom },
     hiddenZones: zones,
     playerAreas: { mode, top },
   };
+}
+
+/**
+ * How many pieces a change to `mode` would show to everyone: those lying in a hidden player area
+ * the mode removes. The host confirms such a change first.
+ */
+export function piecesUncoveredBy(
+  game: Pick<TabletopGameDefinition, 'widgets' | 'hiddenZones'>,
+  mode: PlayerAreaMode,
+): number {
+  return Object.values(game.hiddenZones ?? {})
+    .filter((z) => z.playerArea && !z.revealed && !KINDS[mode].includes(z.playerArea))
+    .reduce((n, z) => n + widgetsInZone(game.widgets, z).length, 0);
 }
 
 /** Whether `seats` are missing an area the current mode gives them (the host then adds them). */
