@@ -206,7 +206,8 @@ export const QueueProvider: React.FC<{
   );
 
   const popNext = useCallback((): QueueItem | null => {
-    if (queue.length === 0) return null;
+    // Phones show the host's queue; their own `queue` stays empty and storage is the host's
+    if (isClient || queue.length === 0) return null;
 
     const nextItem = queue[0];
     // Functional update: `queue` misses songs added in the same click (skip and requeue, #921)
