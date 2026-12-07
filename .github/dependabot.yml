@@ -19,6 +19,10 @@ updates:
         update-types: ['version-update:semver-major']
       - dependency-name: '@mui/*'
         update-types: ['version-update:semver-major']
+      # Stay on Capacitor 8 until the planned migration (#946, #965): a single
+      # 9.x package cannot install next to the other 8.x packages.
+      - dependency-name: '@capacitor/*'
+        update-types: ['version-update:semver-major']
       # Types must match the runtime in .nvmrc / engines (Node 24); bump the major with Node.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
