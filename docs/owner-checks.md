@@ -25,6 +25,7 @@ Done without a TV: manifest, banner and `TvDevicePlugin` (debug APK built with `
 - [ ] Sideload the release APK on an Android TV ([android-release §6](operations/android-release.md#6-install-on-an-android-tv-sideload)): Nexumia appears in the launcher with its banner.
 - [ ] The app starts on "Use as screen"; the remote's left/right moves the focus between "New code" and "Open the game hub", OK presses the button.
 - [ ] Pair from a phone (code and QR scan): Melodiq network screen and a card table (`role=screen`) open; Back returns to a new code, Back again closes the app.
+- [ ] "Open the game hub" stays on the hub; Back there returns to the code page.
 - [ ] Melodiq on the TV WebView: YouTube background and pitch visuals run smoothly enough on a low-end TV.
 
 ## #665 — TypeScript 7 for the root package (upstream)
