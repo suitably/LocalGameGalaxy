@@ -219,6 +219,10 @@ export interface DownloadJob {
   progress: number;
   log: string[];
   error: string | null;
+  /** How often a server restart interrupted this job while it ran (#943). */
+  restarts?: number;
+  /** When the job became `done`/`error` (ms), set when the job queues are saved (#943). */
+  finishedAt?: number;
 }
 
 export interface SeparatorJob {
@@ -234,4 +238,8 @@ export interface SeparatorJob {
   progress: number;
   log: string[];
   error: string | null;
+  /** How often a server restart interrupted this job while it ran (#943). */
+  restarts?: number;
+  /** When the job became `done`/`error` (ms), set when the job queues are saved (#943). */
+  finishedAt?: number;
 }

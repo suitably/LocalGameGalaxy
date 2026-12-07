@@ -2,11 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, exec } from 'node:child_process';
 import { scanSongs, addOrUpdateSongInCache } from './scanner';
+import { SEPARATOR_JOBS, persistJobs } from './jobStore';
 import { serverConfig } from '../../../config';
 import type { SeparatorJob } from '../../../core/types';
 
-export const SEPARATOR_JOBS = new Map<string, SeparatorJob>();
-export const separatorQueue: SeparatorJob[] = [];
+const separatorQueue: SeparatorJob[] = [];
 let isSeparatorRunning = false;
 
 function getAlignLyricsScriptPath(): string {
@@ -429,18 +429,32 @@ export async function runSeparatorJob(job: SeparatorJob): Promise<void> {
   }
 }
 
-export async function processSeparatorQueue(): Promise<void> {
+async function processSeparatorQueue(): Promise<void> {
   if (isSeparatorRunning || separatorQueue.length === 0) return;
   isSeparatorRunning = true;
   while (separatorQueue.length > 0) {
     const job = separatorQueue.shift();
     if (job) {
+      const run = runSeparatorJob(job); // sets `running` before its first await
+      persistJobs();
       try {
-        await runSeparatorJob(job);
+        await run;
       } catch (e) {
         console.error('Separator job failed:', e);
       }
+      persistJobs();
     }
   }
   isSeparatorRunning = false;
+}
+
+/** Lists and queues the jobs, saves the queue once and starts it if it is idle. */
+export function enqueueSeparatorJobs(jobs: SeparatorJob[]): void {
+  if (jobs.length === 0) return;
+  for (const job of jobs) {
+    SEPARATOR_JOBS.set(job.jobId, job);
+    separatorQueue.push(job);
+  }
+  persistJobs();
+  void processSeparatorQueue();
 }

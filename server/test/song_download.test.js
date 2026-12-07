@@ -86,7 +86,7 @@ test('Song download into an existing song folder (#486)', async (t) => {
 test('Auto vocal separation skips downloads that opt out (#941)', async (t) => {
   const { serverConfig } = require('../dist/config.js');
   const { createGalaxyServer } = require('../dist/core/app.js');
-  const { SEPARATOR_JOBS } = require('../dist/plugins/melodiq/services/separator.js');
+  const { SEPARATOR_JOBS } = require('../dist/plugins/melodiq/services/jobStore.js');
 
   // a yt-dlp stub first in PATH: every call succeeds and writes nothing, so no real download
   // runs and a queued separator job fails on its own (no audio file) without starting anything

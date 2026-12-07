@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { serverConfig } from '../../../config';
+import { melodiqStateDir } from './stateDir';
 
 /**
  * Melodiq song library per API user (#636, ADR-0010): favourites and playlists. The owner is the
@@ -32,13 +33,6 @@ const SONG_ID = /^[\w.:-]{1,256}$/;
 
 let libraryFile: string | null = null;
 let library: LibraryFile | null = null;
-
-const configDir = (): string => {
-  if (process.env.CONFIG_PATH) return path.dirname(path.resolve(process.env.CONFIG_PATH));
-  if (fs.existsSync('/app/config') && fs.statSync('/app/config').isDirectory())
-    return '/app/config';
-  return process.cwd();
-};
 
 /** Valid, de-duplicated song ids (at most MAX_SONGS); null when `value` is not an array. */
 export function parseSongIds(value: unknown): string[] | null {
@@ -87,7 +81,7 @@ function importLegacyPlaylists(dir: string): StoredPlaylist[] {
 
 function load(): LibraryFile {
   if (library) return library;
-  const dir = configDir();
+  const dir = melodiqStateDir();
   libraryFile = libraryFile ?? path.join(dir, LIBRARY_FILE);
   try {
     const raw = JSON.parse(fs.readFileSync(libraryFile, 'utf-8')) as Partial<LibraryFile>;

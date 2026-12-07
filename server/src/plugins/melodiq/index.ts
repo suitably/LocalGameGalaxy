@@ -11,6 +11,7 @@ import { songFilesRouter } from './routes/songFiles';
 import { notesMigrationRouter } from './routes/notesMigration';
 import { initialScan } from './services/scanner';
 import { migrateNotesPiecesOnce } from './services/notesMigration';
+import { restoreJobQueues } from './services/queueManager';
 
 export const melodiqPlugin: GalaxyPlugin = {
   id: 'melodiq',
@@ -59,6 +60,9 @@ export const melodiqPlugin: GalaxyPlugin = {
     app.route('/', separatorRouter);
     app.route('/', configRouter);
     app.route('/', songLibraryRouter);
+
+    // Download and separator jobs that were queued or running when the server stopped (#943)
+    restoreJobQueues();
 
     // Initial song library scan, then the one-time move of the old Notes library into song
     // folders (#568)

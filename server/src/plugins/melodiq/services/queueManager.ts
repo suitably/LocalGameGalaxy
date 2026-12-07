@@ -1,12 +1,15 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { DOWNLOAD_JOBS, jobQueue, processJobQueue } from './download';
+import { enqueueDownloadJobs } from './download';
+import { removePartialDownloads } from './downloadTarget';
+import { enqueueSeparatorJobs, checkIsInstalled } from './separator';
 import {
+  DOWNLOAD_JOBS,
   SEPARATOR_JOBS,
-  separatorQueue,
-  processSeparatorQueue,
-  checkIsInstalled,
-} from './separator';
+  loadPersistedJobs,
+  persistJobs,
+  resumeJob,
+} from './jobStore';
 import { getSongCache } from './scanner';
 import { resolveSecurePath } from '../../../utils/helpers';
 import type { DownloadJob, SeparatorJob, Song } from '../../../core/types';
@@ -75,7 +78,7 @@ export interface SeparatorJobRequest {
 
 export function addDownloadJobs(requests: DownloadJobRequest[] | DownloadJobRequest): string[] {
   const list = Array.isArray(requests) ? requests : [requests];
-  const jobIds: string[] = [];
+  const jobs: DownloadJob[] = [];
 
   for (const rawItem of list) {
     const reqItem = resolveDownloadRequest(rawItem, getSongCache());
@@ -114,15 +117,10 @@ export function addDownloadJobs(requests: DownloadJobRequest[] | DownloadJobRequ
       log: [],
       error: null,
     };
-    DOWNLOAD_JOBS.set(jobId, job);
-    jobQueue.push(job);
-    jobIds.push(jobId);
+    jobs.push(job);
   }
-
-  if (jobIds.length > 0) {
-    processJobQueue();
-  }
-  return jobIds;
+  enqueueDownloadJobs(jobs);
+  return jobs.map((j) => j.jobId);
 }
 
 export function getDownloadJobsList() {
@@ -158,9 +156,7 @@ export function addSeparatorInstallJob(): string {
     log: [],
     error: null,
   };
-  SEPARATOR_JOBS.set(jobId, job);
-  separatorQueue.push(job);
-  processSeparatorQueue();
+  enqueueSeparatorJobs([job]);
   return jobId;
 }
 
@@ -189,7 +185,7 @@ export function getSeparatorJob(jobId: string): SeparatorJob | null {
 
 export function addSeparatorJobs(requests: SeparatorJobRequest[] | SeparatorJobRequest): string[] {
   const list = Array.isArray(requests) ? requests : [requests];
-  const jobIds: string[] = [];
+  const jobs: SeparatorJob[] = [];
 
   for (const reqItem of list) {
     const { songId, type } = reqItem;
@@ -231,15 +227,10 @@ export function addSeparatorJobs(requests: SeparatorJobRequest[] | SeparatorJobR
       log: [],
       error: null,
     };
-    SEPARATOR_JOBS.set(jobId, job);
-    separatorQueue.push(job);
-    jobIds.push(jobId);
+    jobs.push(job);
   }
-
-  if (jobIds.length > 0) {
-    processSeparatorQueue();
-  }
-  return jobIds;
+  enqueueSeparatorJobs(jobs);
+  return jobs.map((j) => j.jobId);
 }
 
 export function clearDownloadJobs(jobId?: string): void {
@@ -252,6 +243,7 @@ export function clearDownloadJobs(jobId?: string): void {
       }
     }
   }
+  persistJobs();
 }
 
 export function clearSeparatorJobs(jobId?: string): void {
@@ -264,4 +256,37 @@ export function clearSeparatorJobs(jobId?: string): void {
       }
     }
   }
+  persistJobs();
+}
+
+/**
+ * Lists and queues the jobs saved before the server stopped (#943): pending jobs run again,
+ * interrupted ones start over or give up (see `resumeJob`; their partial downloads deleted), finished
+ * ones stay listed for a day. Jobs already in memory are skipped, so a second call adds nothing.
+ */
+export function restoreJobQueues(): { download: number; separator: number } {
+  const saved = loadPersistedJobs();
+  const download = saved.download
+    .filter((j) => !DOWNLOAD_JOBS.has(j.jobId))
+    .map((j) => {
+      const job = resumeJob(j);
+      // also when it is not started again: a song folder keeps no `.part` leftovers
+      if (j.status === 'running') removePartialDownloads(job);
+      return job;
+    });
+  const separator = saved.separator
+    .filter((j) => !SEPARATOR_JOBS.has(j.jobId))
+    .map((j) => resumeJob(j));
+  const pending = (j: { status: string }) => j.status === 'pending';
+  for (const job of download) if (!pending(job)) DOWNLOAD_JOBS.set(job.jobId, job);
+  for (const job of separator) if (!pending(job)) SEPARATOR_JOBS.set(job.jobId, job);
+  enqueueDownloadJobs(download.filter(pending));
+  enqueueSeparatorJobs(separator.filter(pending));
+  if (download.length + separator.length > 0) {
+    persistJobs();
+    console.log(
+      `[Jobs] Restored ${download.length} download and ${separator.length} separator jobs`,
+    );
+  }
+  return { download: download.length, separator: separator.length };
 }
