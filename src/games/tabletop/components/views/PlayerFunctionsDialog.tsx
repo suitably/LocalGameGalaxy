@@ -5,7 +5,7 @@
  * counter or tool, whether phones offer it; each of them can be renamed here too, so the phones
  * only list what matters, under names that fit the game. Locks: `logic/playerLocks.ts`.
  */
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Button,
   Dialog,
@@ -74,7 +74,15 @@ export const PlayerFunctionsDialog: React.FC<PlayerFunctionsDialogProps> = ({
 }) => {
   const { t } = useTranslation();
   const k = (key: string) => t(`games.tabletop.playerFunctions.${key}`);
-  const sections = lockableWidgets(game.widgets);
+  // Rows keep the order they had when the dialog opened: a row must not jump while it is renamed.
+  const [order] = useState(() =>
+    lockableWidgets(game.widgets).flatMap((section) => section.widgets.map((w) => w.id)),
+  );
+  const rank = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);
+  const sections = lockableWidgets(game.widgets).map((section) => ({
+    ...section,
+    widgets: [...section.widgets].sort((a, b) => rank(a.id) - rank(b.id)),
+  }));
   const setKind = (kind: (typeof HAND_REQUEST_KINDS)[number], allowed: boolean) =>
     dispatch({
       type: 'LOCK_HAND_REQUESTS',

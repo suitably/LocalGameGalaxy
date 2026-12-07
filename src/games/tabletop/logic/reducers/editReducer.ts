@@ -32,8 +32,11 @@ export function editReducer(state: TabletopGameState, action: EditAction): Table
       case 'UPDATE_TABLE':
         return updateTable(state.game, action.payload.changes);
       case 'LOCK_HAND_REQUESTS': {
-        const lockedHandRequests = sanitizeLockedHandRequests(action.payload.kinds);
-        if (String(lockedHandRequests) === String(state.game.lockedHandRequests)) return state.game;
+        // `[]`, not `undefined`: a delta travels as JSON, which drops an `undefined` field, so the
+        // phones would keep the old locks. Saves drop the empty list (`validateAndSanitizeGame`).
+        const lockedHandRequests = sanitizeLockedHandRequests(action.payload.kinds) ?? [];
+        const before = state.game.lockedHandRequests ?? [];
+        if (String(lockedHandRequests) === String(before)) return state.game;
         return { ...state.game, lockedHandRequests };
       }
     }

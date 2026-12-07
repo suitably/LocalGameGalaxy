@@ -12,6 +12,7 @@ import type { TabletopAction } from './tabletopReducer';
 import type { DeckWidget, HolderWidget, TabletopGameDefinition, TabletopWidget } from './types';
 import type { HandRequestKind } from './handRequests';
 import { isHandHolder, isSupplyReserveHolder } from './boardFilter';
+import { pieceDrop } from './reducers/pieceReducer';
 
 declare module './types' {
   interface BaseWidget {
@@ -26,7 +27,9 @@ declare module './types' {
 
 export const HAND_REQUEST_KINDS: readonly HandRequestKind[] = ['view', 'offer'];
 
-type LockGame = Pick<TabletopGameDefinition, 'widgets' | 'lockedHandRequests'>;
+/** `table` places a supply piece taken without a position (the full game always has one). */
+type LockGame = Pick<TabletopGameDefinition, 'widgets' | 'lockedHandRequests'> &
+  Partial<Pick<TabletopGameDefinition, 'table'>>;
 
 export const isLockedForPlayers = (widget: TabletopWidget | undefined): boolean =>
   widget?.lockedForPlayers === true;
@@ -45,13 +48,21 @@ const present = (...ids: (string | undefined)[]): string[] =>
   ids.filter((id): id is string => typeof id === 'string');
 
 /** Every widget an action uses: the pieces it moves and the decks, dice or holders it works on. */
-function usedIds(action: TabletopAction): string[] {
+function usedIds(action: TabletopAction, game: LockGame): string[] {
   switch (action.type) {
+    // These land in the deck or holder under the drop position, which the reducer finds itself.
+    case 'PLAY_CARD_FROM_HAND':
+    case 'TAKE_PIECE_FROM_SUPPLY': {
+      const table = game.table ?? { width: 0, height: 0 };
+      const target = pieceDrop(game.widgets ?? {}, table, action)?.targetId;
+      const piece =
+        action.type === 'PLAY_CARD_FROM_HAND' ? action.payload.cardId : action.payload.pieceId;
+      return present(piece, target);
+    }
     case 'MOVE_WIDGET':
       return [action.payload.id];
     case 'FLIP_CARD':
     case 'ROTATE_CARD':
-    case 'PLAY_CARD_FROM_HAND':
       return [action.payload.cardId];
     case 'RETURN_CARD_TO_DECK':
       return [action.payload.cardId, action.payload.deckId];
@@ -68,8 +79,6 @@ function usedIds(action: TabletopAction): string[] {
       return [action.payload.cardId, action.payload.targetId];
     case 'ANIMATE_CARD_TO_TABLE':
       return [action.payload.cardId, action.payload.targetHolderId];
-    case 'TAKE_PIECE_FROM_SUPPLY':
-      return [action.payload.pieceId];
     case 'UPDATE_COUNTER':
       return [action.payload.counterId];
     case 'ROLL_DIE':
@@ -119,7 +128,7 @@ export function usesPlayerLock(action: TabletopAction, game: LockGame): boolean 
   }
   const widgets = game.widgets ?? {};
   if (!Object.values(widgets).some(isLockedForPlayers)) return false;
-  return usedIds(action).some(
+  return usedIds(action, game).some(
     (id) =>
       isLockedForPlayers(widgets[id]) || isLockedForPlayers(containerOf(widgets, id) ?? undefined),
   );

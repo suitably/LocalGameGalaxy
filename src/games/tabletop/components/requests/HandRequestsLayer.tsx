@@ -43,12 +43,16 @@ export const HandRequestsLayer: React.FC<HandRequestsLayerProps> = ({
   if (others.length === 0) return null;
   const notice = incoming[0];
   const result = results[0];
-  // The host locked both kinds (#926): no button; open requests can still be answered.
-  const allLocked = HAND_REQUEST_KINDS.every((kind) => handRequestLocked(game, kind));
+  // The host locked both kinds, or "see" with nothing in the hand to give (#926): no button;
+  // open requests can still be answered.
+  const unusable = HAND_REQUEST_KINDS.every(
+    (kind) =>
+      handRequestLocked(game, kind) || (kind === 'offer' && requests.myCardIds.length === 0),
+  );
 
   return (
     <>
-      {!allLocked && (
+      {!unusable && (
         <Tooltip title={t('games.tabletop.handRequests.button')}>
           <IconButton
             size="small"
@@ -63,7 +67,7 @@ export const HandRequestsLayer: React.FC<HandRequestsLayerProps> = ({
         </Tooltip>
       )}
       <HandRequestsDialog
-        open={open && !allLocked}
+        open={open && !unusable}
         locked={game.lockedHandRequests}
         onClose={() => setOpen(false)}
         others={others}

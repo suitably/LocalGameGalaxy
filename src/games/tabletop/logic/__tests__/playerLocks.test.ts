@@ -5,6 +5,7 @@ import type { TabletopGameDefinition, TabletopWidget } from '../types';
 import { lockableWidgets, sanitizeLockedHandRequests, usesPlayerLock } from '../playerLocks';
 import { authorizeSeatIntent, isHostOnlyAction } from '../intentAuthorization';
 import { validateAndSanitizeGame } from '../gameValidator';
+import { applyGameDelta, diffGame, type GameDelta } from '../stateDelta';
 
 const w = (id: string, extra: Record<string, unknown>) =>
   ({ id, x: 0, y: 0, width: 1, height: 1, zIndex: 1, ...extra }) as unknown as TabletopWidget;
@@ -91,7 +92,34 @@ describe('playerLocks (#926)', () => {
       type: 'LOCK_HAND_REQUESTS',
       payload: { kinds: [] },
     });
-    expect(unlocked.game.lockedHandRequests).toBeUndefined();
+    expect(unlocked.game.lockedHandRequests).toEqual([]);
+    // The unlock reaches the phones: a delta is sent as JSON, which drops undefined fields.
+    const delta = JSON.parse(JSON.stringify(diffGame(locked.game, unlocked.game))) as GameDelta;
+    expect(applyGameDelta(locked.game, delta).lockedHandRequests).toEqual([]);
+  });
+
+  it('a card or piece dropped onto a locked holder counts as using it', () => {
+    const table = { width: 1000, height: 800 } as TabletopGameDefinition['table'];
+    const placed = {
+      ...widgets,
+      gm: { ...widgets.gm, x: 100, y: 100, width: 200, height: 200 },
+      discard: { ...widgets.discard, x: 500, y: 100, width: 200, height: 200 },
+      mine: { ...widgets.mine, width: 80, height: 120 },
+      piece: w('piece', { type: 'token', width: 56, height: 56 }),
+    };
+    const lockGame = { widgets: placed, table };
+    const play = (x: number): TabletopAction => ({
+      type: 'PLAY_CARD_FROM_HAND',
+      payload: { cardId: 'mine', position: { x, y: 120 } },
+    });
+    const take = (x: number): TabletopAction => ({
+      type: 'TAKE_PIECE_FROM_SUPPLY',
+      payload: { pieceId: 'piece', targetPosition: { x, y: 150 } },
+    });
+    expect(usesPlayerLock(play(150), lockGame)).toBe(true);
+    expect(usesPlayerLock(play(550), lockGame)).toBe(false);
+    expect(usesPlayerLock(take(150), lockGame)).toBe(true);
+    expect(usesPlayerLock(take(550), lockGame)).toBe(false);
   });
 
   it('a saved game keeps its locks', () => {
