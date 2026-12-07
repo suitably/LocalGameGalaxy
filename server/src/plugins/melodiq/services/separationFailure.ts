@@ -7,7 +7,7 @@ import type { SeparationFailure } from '../../../core/types';
  * it with a retry until a later run succeeds, also after a server restart. Hidden files stay out
  * of song archives.
  */
-export const SEPARATION_FAILURE_FILE = '.separation-failure.json';
+const SEPARATION_FAILURE_FILE = '.separation-failure.json';
 
 /** RAM the separation model (`UVR-MDX-NET-Inst_HQ_3`) needs, shown in the out-of-memory hint. */
 const SEPARATION_RAM_HINT = '~4 GB RAM';
@@ -96,7 +96,7 @@ export async function readSeparationFailure(
  * were not in the folder before (`before`) and carry the `<audio name>_(` prefix of its output.
  * Other new files (e.g. a video downloaded meanwhile) are left alone.
  */
-export function partialSeparationOutputs(
+function partialSeparationOutputs(
   audioFile: string,
   before: ReadonlySet<string>,
   after: string[],

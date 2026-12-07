@@ -8,8 +8,7 @@ test('Killed vocal separation: clear error, partial output removed, song marked 
   const {
     separationExitError,
     toolExitError,
-    partialSeparationOutputs,
-    SEPARATION_FAILURE_FILE,
+    removePartialSeparationOutputs,
   } = require('../dist/plugins/melodiq/services/separationFailure.js');
   const { runSeparatorJob } = require('../dist/plugins/melodiq/services/separator.js');
   const { parseSongFile } = require('../dist/plugins/melodiq/services/scanner.js');
@@ -36,19 +35,31 @@ test('Killed vocal separation: clear error, partial output removed, song marked 
     assert.match(toolExitError('align_lyrics.py', null, 'SIGKILL').message, /out of memory\)$/);
   });
 
-  await t.test('only new files with the output prefix of the audio count as partial output', () => {
-    const before = new Set(['Song.mp3', 'Song_(Vocals)_old.mp3']);
-    const after = [
-      'Song.mp3',
-      'Song_(Vocals)_old.mp3',
-      'Song_(Instrumental)_UVR-MDX-NET-Inst_HQ_3.mp3',
-      'Song.mp4',
-      'Other_(Vocals).mp3',
-    ];
-    assert.deepStrictEqual(partialSeparationOutputs('Song.mp3', before, after), [
-      'Song_(Instrumental)_UVR-MDX-NET-Inst_HQ_3.mp3',
-    ]);
-  });
+  await t.test(
+    'only new files with the output prefix of the audio count as partial output',
+    async () => {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'melodiq-partial-'));
+      t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+      const before = new Set(['Song.mp3', 'Song_(Vocals)_old.mp3']);
+      const after = [
+        'Song.mp3',
+        'Song_(Vocals)_old.mp3',
+        'Song_(Instrumental)_UVR-MDX-NET-Inst_HQ_3.mp3',
+        'Song.mp4',
+        'Other_(Vocals).mp3',
+      ];
+      for (const f of after) fs.writeFileSync(path.join(dir, f), 'x');
+      assert.deepStrictEqual(await removePartialSeparationOutputs(dir, 'Song.mp3', before), [
+        'Song_(Instrumental)_UVR-MDX-NET-Inst_HQ_3.mp3',
+      ]);
+      assert.deepStrictEqual(
+        fs.readdirSync(dir).sort(),
+        after.filter((f) => !f.includes('Instrumental')).sort(),
+      );
+    },
+  );
+
+  const SEPARATION_FAILURE_FILE = '.separation-failure.json';
 
   // stubs first in PATH: `audio-separator` runs the script in $SEPARATOR_MODE, `python3` (the
   // whisper check of checkIsInstalled) always succeeds
