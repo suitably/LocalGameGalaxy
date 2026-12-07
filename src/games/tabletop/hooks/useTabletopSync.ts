@@ -118,13 +118,16 @@ export function useTabletopSync({
     });
   }, [hands, seat, spectator]);
 
-  /** Non-host: a resync request, at most one per interval while deltas keep arriving. */
+  /**
+   * Non-host: a resync request, at most one per interval while deltas keep arriving. Not before
+   * the own game load finished: the `ready` request follows then (#667).
+   */
   const resync = useCallback(async () => {
     const now = Date.now();
-    if (now - lastResyncRef.current < RESYNC_INTERVAL_MS) return;
+    if (!ready || now - lastResyncRef.current < RESYNC_INTERVAL_MS) return;
     lastResyncRef.current = now;
     await requestSnapshot();
-  }, [requestSnapshot]);
+  }, [requestSnapshot, ready]);
 
   const handleIncomingMessage = useCallback(
     (envelope: TabletopSyncEnvelope) => {
