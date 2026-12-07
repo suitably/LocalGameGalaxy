@@ -25,6 +25,7 @@ import { ListSkeleton } from '../common/ListSkeleton';
 import { SettingsCardHeader } from './SettingsCardHeader';
 import { ServerDirectoryBrowser } from './ServerDirectoryBrowser';
 import { useServerDirectories } from './useServerDirectories';
+import { DataFolderWarning } from './DataFolderWarning';
 
 export const ServerDirectoryManager: React.FC = () => {
   const { t } = useTranslation();
@@ -74,6 +75,8 @@ export const ServerDirectoryManager: React.FC = () => {
           {error}
         </Alert>
       )}
+
+      <DataFolderWarning key={[...directories, downloadDir].join('\n')} />
 
       {loading ? (
         <ListSkeleton rows={2} />

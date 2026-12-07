@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serverConfig } from '../../../config';
 import { scanGames } from '../services/scanner';
+import { warnUnmountedDataFolders } from '../../../core/dataFolders';
 import type { HonoEnv } from '../../../core/types';
 
 export const tabletopConfigRouter = new Hono<HonoEnv>();
@@ -33,6 +34,7 @@ tabletopConfigRouter.post('/api/tabletop/config/directories', async (c) => {
   }
 
   serverConfig.addTabletopDirectory(resolved);
+  warnUnmountedDataFolders([{ kind: 'tabletop', path: resolved }]);
   scanGames();
   return c.json({ success: true, directories: serverConfig.tabletopDirectories });
 });
@@ -49,7 +51,7 @@ tabletopConfigRouter.delete('/api/tabletop/config/directories', async (c) => {
   const resolved = path.resolve(rawPath);
   // Match either exact string or resolved path
   const existing = serverConfig.tabletopDirectories.find(
-    (d) => d === rawPath || path.resolve(d) === resolved
+    (d) => d === rawPath || path.resolve(d) === resolved,
   );
 
   if (existing) {

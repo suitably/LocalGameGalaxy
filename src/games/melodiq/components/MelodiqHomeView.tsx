@@ -10,6 +10,7 @@ import { MINI_PLAYER_OFFSET } from './miniPlayerLayout';
 import { LibraryTabs } from './library/LibraryTabs';
 import { SongLibraryView } from './library/SongLibraryView';
 import { type LibraryTab } from '../../../modules/song-library';
+import { DataFolderWarning } from '../../../components/connection/DataFolderWarning';
 
 type SearchFilterState = ReturnType<typeof useSearchFilters>;
 type OnlineProps = React.ComponentProps<typeof OnlineSongsView>;
@@ -101,6 +102,12 @@ export const MelodiqHomeView: React.FC<MelodiqHomeViewProps> = ({
           refreshSongs={refreshSongs}
           isClient={isClient}
         />
+      )}
+
+      {isOnlineSearch && canDownload && !isClient && (
+        <Box sx={{ px: { xs: 1, sm: 2 }, flexShrink: 0 }}>
+          <DataFolderWarning kinds={['download']} />
+        </Box>
       )}
 
       {isOnlineSearch && (

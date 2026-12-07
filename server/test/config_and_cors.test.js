@@ -137,6 +137,21 @@ test('Hono Server Endpoints, Auth & CORS', async (t) => {
     assert.strictEqual(validJson.isAdmin, true);
   });
 
+  await t.test('GET /api/config/data-folders reports unmounted data folders (#942)', async () => {
+    const { serverConfig } = require('../dist/config.js');
+    const { createGalaxyServer } = require('../dist/core/app.js');
+    const app = await createGalaxyServer({ port: 3000, activePlugins: ['melodiq'] });
+
+    assert.strictEqual((await app.request('/api/config/data-folders')).status, 401);
+    const res = await app.request('/api/config/data-folders', {
+      headers: { Authorization: `Bearer ${serverConfig.token}` },
+    });
+    assert.strictEqual(res.status, 200);
+    const json = await res.json();
+    assert.strictEqual(typeof json.container, 'boolean');
+    assert.ok(Array.isArray(json.unmounted));
+  });
+
   await t.test('API key permissions: management vs guest', async () => {
     const { serverConfig } = require('../dist/config.js');
     const { createGalaxyServer } = require('../dist/core/app.js');

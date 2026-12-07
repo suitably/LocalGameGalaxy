@@ -8,6 +8,7 @@ import {
   stripLeakedEnvValues,
   type EnvOverrides,
 } from './core/configSources';
+import type { DataFolder } from './core/dataFolders';
 
 const defaultConfig: ServerConfigData = {
   directories: [],
@@ -299,6 +300,29 @@ export class ConfigManager {
     this.fileConfig.downloadDir = value;
     this.refreshEffectiveConfig();
     this.saveConfig();
+  }
+
+  /** Folder of the separation models (`MODELS_DIR`, else `<cwd>/models`). */
+  get modelsDir(): string {
+    return process.env.MODELS_DIR
+      ? path.resolve(process.env.MODELS_DIR)
+      : path.join(process.cwd(), 'models');
+  }
+
+  /** Every folder the server writes user data to; checked against Docker volumes (#942). */
+  get dataFolders(): DataFolder[] {
+    return [
+      ...this.directories.map((dir): DataFolder => ({ kind: 'library', path: dir })),
+      ...(this.downloadDir ? [{ kind: 'download' as const, path: this.downloadDir }] : []),
+      { kind: 'notes', path: this.notesDir },
+      ...[...this.tabletopDirectories, this.tabletopSaveRoot].map((dir): DataFolder => ({
+        kind: 'tabletop',
+        path: dir,
+      })),
+      { kind: 'models', path: this.modelsDir },
+      // config.json holds the token and API keys; drawpot keeps its pots next to it.
+      { kind: 'config', path: path.dirname(this.activeConfigFile) },
+    ];
   }
 
   get usdbUsername(): string | null {
