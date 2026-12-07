@@ -22,7 +22,8 @@ export const HubSection: React.FC<{
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' },
+          // As many columns as fit, so wide screens fill the row instead of growing three tiles (#923).
+          gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))',
           gap: { xs: 2, sm: 3 },
         }}
       >
