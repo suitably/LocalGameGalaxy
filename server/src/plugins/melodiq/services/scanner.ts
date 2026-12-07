@@ -16,6 +16,7 @@ import {
   storedSongId,
 } from './songFolder';
 import { extractYouTubeId } from './ultrastarTxt';
+import { readSeparationFailure } from './separationFailure';
 
 let SONG_CACHE: Song[] = [];
 let IS_SCANNING = false;
@@ -172,6 +173,7 @@ export async function parseSongFile(txtPath: string, libraryPath?: string): Prom
     videoPath,
   ]);
   const meta = await readSongMeta(dir);
+  const separationFailure = hasSeparation ? undefined : await readSeparationFailure(dir, dirFiles);
 
   // DURATION CALCULATION
   let duration = 0;
@@ -212,6 +214,7 @@ export async function parseSongFile(txtPath: string, libraryPath?: string): Prom
     instrumentalAudio: instrumentalPath,
     vocalsAudio: vocalsPath,
     hasSeparation,
+    ...(separationFailure ? { separationFailure } : {}),
     cover: coverPath,
     background: backgroundPath,
     txtPath,

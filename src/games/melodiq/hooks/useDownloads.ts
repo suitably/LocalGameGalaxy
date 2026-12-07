@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { melodiqFetch } from '../api/melodiqFetch';
+import type { SeparationFailure } from '../logic/separationFailure';
 
 export interface DownloadJob {
   jobId: string;
@@ -13,6 +14,8 @@ export interface DownloadJob {
   status: 'pending' | 'running' | 'done' | 'error';
   progress: number;
   error: string | null;
+  /** Reason and text of a failed separation job (#944). */
+  failure?: SeparationFailure;
   log: string[];
 }
 

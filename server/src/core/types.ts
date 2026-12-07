@@ -122,6 +122,8 @@ export interface Song {
   instrumentalAudio: string | null;
   vocalsAudio: string | null;
   hasSeparation: boolean;
+  /** Why the last vocal separation failed (#944); only while the song has no stems. */
+  separationFailure?: SeparationFailure;
   cover: string | null;
   background: string | null;
   /** The karaoke `.txt`; empty for a song without one (sheet music only, #568). */
@@ -225,6 +227,14 @@ export interface DownloadJob {
   finishedAt?: number;
 }
 
+/** A failed vocal separation (#944): `out-of-memory` when the system killed the tool. */
+export interface SeparationFailure {
+  reason: 'out-of-memory' | 'failed';
+  message: string;
+  /** ISO time of the failure. */
+  at: string;
+}
+
 export interface SeparatorJob {
   jobId: string;
   type: 'separate' | 'full-sync' | 'install';
@@ -238,6 +248,8 @@ export interface SeparatorJob {
   progress: number;
   log: string[];
   error: string | null;
+  /** Set with `error` when a separation run fails (#944). */
+  failure?: SeparationFailure;
   /** How often a server restart interrupted this job while it ran (#943). */
   restarts?: number;
   /** When the job became `done`/`error` (ms), set when the job queues are saved (#943). */

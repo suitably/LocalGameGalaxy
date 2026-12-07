@@ -21,6 +21,8 @@ import SyncIcon from '@mui/icons-material/SyncRounded';
 import MicIcon from '@mui/icons-material/MicRounded';
 import ZipIcon from '@mui/icons-material/FolderZipRounded';
 import { useTranslation } from 'react-i18next';
+import type { SeparationFailure } from '../logic/separationFailure';
+import { separationFailureText } from './separationFailureText';
 
 interface SongActionMenuProps {
   open: boolean;
@@ -34,6 +36,8 @@ interface SongActionMenuProps {
   isSyncing: boolean;
   canSync: boolean;
   separationProgress: number;
+  /** The last separation failed (#944): the entry offers a retry and says why. */
+  separationFailure: SeparationFailure | null;
   onQueueOption: (action: 'play_now' | 'play_next' | 'add_end') => void;
   onAddToPlaylist: () => void;
   /** Favourite toggle (#636); none hides the entry. */
@@ -51,16 +55,19 @@ interface SongActionMenuProps {
 export const SongActionMenu: React.FC<SongActionMenuProps> = (props) => {
   const { t } = useTranslation();
   const { isClient, clientRole, hasVocals, isSeparating, isSyncing, canSync } = props;
+  const failure = props.separationFailure;
   const isAdmin = !isClient || clientRole === 'admin';
 
   const separateHint = isSeparating
     ? `${t('melodiq.vocal_separation_running', 'Vokaltrennung läuft im Hintergrund...')} (${props.separationProgress}%)`
-    : hasVocals
-      ? t(
-          'melodiq.vocals_already_separated',
-          'Gesangsspur vorhanden (kann erneut ausgeführt werden)',
-        )
-      : t('melodiq.separate_vocals_desc', 'Audio mit KI in Gesang und Instrumental aufteilen');
+    : failure
+      ? separationFailureText(t, failure)
+      : hasVocals
+        ? t(
+            'melodiq.vocals_already_separated',
+            'Gesangsspur vorhanden (kann erneut ausgeführt werden)',
+          )
+        : t('melodiq.separate_vocals_desc', 'Audio mit KI in Gesang und Instrumental aufteilen');
 
   const syncHint = isSeparating
     ? t('melodiq.vocal_separation_running', 'Vokaltrennung läuft im Hintergrund...')
@@ -147,10 +154,14 @@ export const SongActionMenu: React.FC<SongActionMenuProps> = (props) => {
               </ListItemButton>
               <ListItemButton onClick={props.onSeparateVocals} disabled={isSeparating || isSyncing}>
                 <ListItemIcon>
-                  <MicIcon color={hasVocals ? 'action' : 'primary'} />
+                  <MicIcon color={failure ? 'error' : hasVocals ? 'action' : 'primary'} />
                 </ListItemIcon>
                 <ListItemText
-                  primary={t('melodiq.separate_vocals_title', 'Gesangsspur trennen (UVR AI)')}
+                  primary={
+                    failure
+                      ? t('melodiq.separation_retry_title')
+                      : t('melodiq.separate_vocals_title', 'Gesangsspur trennen (UVR AI)')
+                  }
                   secondary={separateHint}
                 />
               </ListItemButton>

@@ -515,6 +515,10 @@ export const melodiqResources = {
       vocals_required_desc: 'Requires separated vocal track (separate vocals first)',
       vocal_separation_running: 'Vocal separation is running in background...',
       vocals_already_separated: 'Vocal track exists (can be run again)',
+      separation_retry_title: 'Retry vocal separation',
+      separation_failed: 'Vocal separation failed: {{error}}',
+      separation_failed_oom:
+        'Vocal separation was stopped by the system (probably out of memory, needs ~4 GB RAM)',
       re_separate_confirm_title: 'Separate vocals again?',
       re_separate_confirm_desc:
         'A separated vocal track already exists for this song. Do you really want to restart the vocal separation?',
@@ -1041,6 +1045,10 @@ export const melodiqResources = {
       vocals_required_desc: 'Erfordert getrennte Gesangsspur (zuerst Gesang trennen)',
       vocal_separation_running: 'Vokaltrennung läuft im Hintergrund...',
       vocals_already_separated: 'Gesangsspur vorhanden (kann erneut ausgeführt werden)',
+      separation_retry_title: 'Vokaltrennung erneut versuchen',
+      separation_failed: 'Vokaltrennung fehlgeschlagen: {{error}}',
+      separation_failed_oom:
+        'Vokaltrennung wurde vom System beendet (wahrscheinlich zu wenig Arbeitsspeicher, braucht ca. 4 GB RAM)',
       re_separate_confirm_title: 'Gesangsspur erneut trennen?',
       re_separate_confirm_desc:
         'Für diesen Song existiert bereits eine getrennte Gesangsspur. Möchtest du die Vokaltrennung wirklich erneut starten?',

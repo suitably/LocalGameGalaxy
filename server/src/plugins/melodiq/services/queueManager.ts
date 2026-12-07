@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { enqueueDownloadJobs } from './download';
 import { removePartialDownloads } from './downloadTarget';
-import { enqueueSeparatorJobs, checkIsInstalled } from './separator';
+import { enqueueSeparatorJobs, checkIsInstalled, recordSeparationFailure } from './separator';
 import {
   DOWNLOAD_JOBS,
   SEPARATOR_JOBS,
@@ -173,6 +173,7 @@ export function getSeparatorJobsList() {
       status: j.status,
       progress: j.progress,
       error: j.error,
+      failure: j.failure,
       log: j.log,
       safeName: j.safeName,
     };
@@ -276,7 +277,13 @@ export function restoreJobQueues(): { download: number; separator: number } {
     });
   const separator = saved.separator
     .filter((j) => !SEPARATOR_JOBS.has(j.jobId))
-    .map((j) => resumeJob(j));
+    .map((j) => {
+      const job = resumeJob(j);
+      // a separation that restarts interrupted too often marks its song for a retry (#944)
+      if (j.status === 'running' && job.status === 'error')
+        void recordSeparationFailure(job, new Error(job.error ?? ''), null);
+      return job;
+    });
   const pending = (j: { status: string }) => j.status === 'pending';
   for (const job of download) if (!pending(job)) DOWNLOAD_JOBS.set(job.jobId, job);
   for (const job of separator) if (!pending(job)) SEPARATOR_JOBS.set(job.jobId, job);
