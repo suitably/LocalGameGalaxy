@@ -40,8 +40,7 @@ const existingDataDirs = (name: string): string[] =>
   [path.join('/app', name), path.join(process.cwd(), name)].filter(isDirectory);
 
 /** Where a data folder lives when nothing is configured: the Docker mount if present, else next to the binary. */
-export const defaultDataDir = (name: string): string =>
-  existingDataDirs(name)[0] ?? path.resolve(name);
+const defaultDataDir = (name: string): string => existingDataDirs(name)[0] ?? path.resolve(name);
 
 /** Draw pot folder: `DRAWPOT_DIR`, else `drawpots/` next to `CONFIG_PATH`, else the default data folder. */
 export function drawPotDir(env: NodeJS.ProcessEnv = process.env): string {

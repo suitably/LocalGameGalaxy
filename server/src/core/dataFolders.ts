@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /** What a data folder holds; the client words its warning by kind. */
-export type DataFolderKind =
+type DataFolderKind =
   'library' | 'download' | 'notes' | 'tabletop' | 'models' | 'config' | 'drawpot';
 
 export interface DataFolder {
@@ -10,7 +10,7 @@ export interface DataFolder {
   path: string;
 }
 
-export interface MountEntry {
+interface MountEntry {
   mountPoint: string;
   fsType: string;
 }
@@ -23,7 +23,7 @@ const unescapeMountPath = (value: string): string =>
   value.replace(/\\([0-7]{3})/g, (_, octal: string) => String.fromCharCode(parseInt(octal, 8)));
 
 /** Mount point (field 5) and file system type (first field after ` - `) of each mountinfo line. */
-export function parseMountInfo(text: string): MountEntry[] {
+function parseMountInfo(text: string): MountEntry[] {
   const entries: MountEntry[] = [];
   for (const line of text.split('\n')) {
     const [left, right] = line.split(' - ');
@@ -38,7 +38,7 @@ const isInside = (dir: string, mountPoint: string): boolean =>
   mountPoint === '/' || dir === mountPoint || dir.startsWith(`${mountPoint}/`);
 
 /** The mount that holds `dir`: the deepest mount point containing it (later lines win ties). */
-export function findMount(dir: string, mounts: MountEntry[]): MountEntry | null {
+function findMount(dir: string, mounts: MountEntry[]): MountEntry | null {
   let best: MountEntry | null = null;
   for (const mount of mounts) {
     if (!isInside(dir, mount.mountPoint)) continue;
@@ -48,7 +48,7 @@ export function findMount(dir: string, mounts: MountEntry[]): MountEntry | null 
 }
 
 /** Whether data written to `dir` outlives the container: it lies on a volume or bind mount. */
-export function isOnPersistentMount(dir: string, mounts: MountEntry[]): boolean {
+function isOnPersistentMount(dir: string, mounts: MountEntry[]): boolean {
   const mount = findMount(dir, mounts);
   return Boolean(mount && mount.mountPoint !== '/' && !EPHEMERAL_FS_TYPES.has(mount.fsType));
 }
@@ -64,7 +64,7 @@ function realDir(dir: string): string {
 }
 
 /** Folders whose files stay in the container's writable layer (lost when it is recreated). */
-export function findUnmountedFolders(folders: DataFolder[], mounts: MountEntry[]): DataFolder[] {
+function findUnmountedFolders(folders: DataFolder[], mounts: MountEntry[]): DataFolder[] {
   const seen = new Set<string>();
   return folders.filter((folder) => {
     const key = `${folder.kind}:${path.resolve(folder.path)}`;
@@ -75,7 +75,7 @@ export function findUnmountedFolders(folders: DataFolder[], mounts: MountEntry[]
 }
 
 /** Docker creates `/.dockerenv`, Podman `/run/.containerenv`. */
-export const runsInContainer = (exists: (p: string) => boolean = fs.existsSync): boolean =>
+const runsInContainer = (exists: (p: string) => boolean = fs.existsSync): boolean =>
   exists('/.dockerenv') || exists('/run/.containerenv');
 
 export interface DataFolderCheck {

@@ -4,15 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const {
-  parseMountInfo,
-  findMount,
-  isOnPersistentMount,
-  findUnmountedFolders,
-  runsInContainer,
-  checkDataFolders,
-  warnUnmountedDataFolders,
-} = require('../dist/core/dataFolders.js');
+const { checkDataFolders, warnUnmountedDataFolders } = require('../dist/core/dataFolders.js');
 
 // Trimmed /proc/self/mountinfo of `nexumia-server` with ./music:/app/music and ./config:/app/config.
 const MOUNTINFO = [
@@ -27,36 +19,45 @@ const MOUNTINFO = [
   '625 612 8:1 /srv/hosts /etc/hosts rw,relatime - ext4 /dev/sda1 rw',
   '',
 ].join('\n');
-const mounts = parseMountInfo(MOUNTINFO);
-
-test('parseMountInfo reads mount point and fs type, unescaping octal', () => {
-  assert.strictEqual(mounts.length, 9);
-  assert.deepStrictEqual(mounts[0], { mountPoint: '/', fsType: 'overlay' });
-  assert.deepStrictEqual(mounts[3], { mountPoint: '/app/music', fsType: 'ext4' });
-  assert.strictEqual(mounts[6].mountPoint, '/app/my songs');
-});
-
-test('findMount picks the deepest mount point and respects path boundaries', () => {
-  assert.strictEqual(findMount('/app/music/Artist - Song', mounts).mountPoint, '/app/music');
-  assert.strictEqual(findMount('/app/musicbox', mounts).mountPoint, '/');
-  assert.strictEqual(findMount('/etc/hostsfolder', mounts).mountPoint, '/');
-});
+/** Paths of the folders that a container with MOUNTINFO would report. */
+const unmounted = (folders, mountinfo = MOUNTINFO) =>
+  checkDataFolders(folders, true, () => mountinfo).unmounted;
+const paths = (...dirs) => dirs.map((dir) => ({ kind: 'library', path: dir }));
 
 test('a folder under a volume or bind mount is persistent', () => {
-  assert.strictEqual(isOnPersistentMount('/app/music', mounts), true);
-  assert.strictEqual(isOnPersistentMount('/app/music/downloads', mounts), true);
-  assert.strictEqual(isOnPersistentMount('/app/notes', mounts), true);
-  assert.strictEqual(isOnPersistentMount('/app/my songs', mounts), true);
+  assert.deepStrictEqual(
+    unmounted(paths('/app/music', '/app/music/downloads', '/app/notes', '/app/config')),
+    [],
+  );
+});
+
+test('octal escapes in mount points are decoded', () => {
+  assert.deepStrictEqual(unmounted(paths('/app/my songs', '/app/my songs/x')), []);
 });
 
 test('the container root and tmpfs mounts are not persistent', () => {
-  assert.strictEqual(isOnPersistentMount('/music', mounts), false);
-  assert.strictEqual(isOnPersistentMount('/app', mounts), false);
-  assert.strictEqual(isOnPersistentMount('/app/scratch', mounts), false);
-  assert.strictEqual(isOnPersistentMount('/dev/shm', mounts), false);
+  assert.deepStrictEqual(
+    unmounted(paths('/music', '/app', '/app/scratch', '/dev/shm')),
+    paths('/music', '/app', '/app/scratch', '/dev/shm'),
+  );
 });
 
-test('findUnmountedFolders reports the stale /music download folder of #942 once', () => {
+test('mount points match whole path segments only', () => {
+  assert.deepStrictEqual(
+    unmounted(paths('/app/musicbox', '/etc/hostsfolder')),
+    paths('/app/musicbox', '/etc/hostsfolder'),
+  );
+});
+
+test('the deepest mount wins: tmpfs under a volume is not persistent', () => {
+  const nested = `${MOUNTINFO}626 620 0:61 / /app/music/cache rw - tmpfs tmpfs rw\n`;
+  assert.deepStrictEqual(
+    unmounted(paths('/app/music/cache/x', '/app/music/y'), nested),
+    paths('/app/music/cache/x'),
+  );
+});
+
+test('the stale /music download folder of #942 is reported once per kind', () => {
   const folders = [
     { kind: 'library', path: '/music' },
     { kind: 'library', path: '/app/music' },
@@ -66,43 +67,28 @@ test('findUnmountedFolders reports the stale /music download folder of #942 once
     { kind: 'tabletop', path: '/app/tabletop/' },
     { kind: 'config', path: '/app/config' },
   ];
-  assert.deepStrictEqual(findUnmountedFolders(folders, mounts), [
+  assert.deepStrictEqual(unmounted(folders), [
     { kind: 'library', path: '/music' },
     { kind: 'download', path: '/music' },
     { kind: 'tabletop', path: '/app/tabletop' },
   ]);
 });
 
-test('findUnmountedFolders follows symlinks into a mount', () => {
+test('symlinks into a mount are followed', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nexumia-mount-'));
   try {
     const target = path.join(dir, 'real');
     const link = path.join(dir, 'link');
     fs.mkdirSync(target);
     fs.symlinkSync(target, link);
-    const tmpMounts = [
-      { mountPoint: '/', fsType: 'overlay' },
-      { mountPoint: fs.realpathSync(target), fsType: 'ext4' },
-    ];
-    assert.deepStrictEqual(findUnmountedFolders([{ kind: 'download', path: link }], tmpMounts), []);
+    const mountinfo = [
+      '1 0 0:1 / / rw - overlay overlay rw',
+      `2 1 8:1 /x ${fs.realpathSync(target)} rw - ext4 /dev/sda1 rw`,
+    ].join('\n');
+    assert.deepStrictEqual(unmounted([{ kind: 'download', path: link }], mountinfo), []);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
-});
-
-test('runsInContainer detects Docker and Podman marker files', () => {
-  assert.strictEqual(
-    runsInContainer((p) => p === '/.dockerenv'),
-    true,
-  );
-  assert.strictEqual(
-    runsInContainer((p) => p === '/run/.containerenv'),
-    true,
-  );
-  assert.strictEqual(
-    runsInContainer(() => false),
-    false,
-  );
 });
 
 test('checkDataFolders checks nothing outside a container or without mountinfo', () => {
