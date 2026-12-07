@@ -1,0 +1,1 @@
+- **Home and settings use the full screen** (#923): on wide screens the hub no longer stops at 1920px with wide side margins, and its game tiles add columns as the window grows instead of stretching three tiles. Settings no longer stops at a 1200px frame with a 720px detail column: the detail fills the space next to the menu. Phones look the same as before.

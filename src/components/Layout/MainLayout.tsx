@@ -46,11 +46,10 @@ export const MainLayout: React.FC = () => {
               overflowY: 'auto',
               overflowX: 'hidden',
               WebkitOverflowScrolling: 'touch',
-              px: { xs: 1.5, sm: 3, md: 6, lg: 10 },
+              // Hub and settings use the full width (#923): page gutter only (DESIGN.md §4).
+              px: { xs: 1.5, sm: 3 },
               py: { xs: 2, sm: 3, md: 4 },
               width: '100%',
-              maxWidth: '1920px',
-              margin: '0 auto',
             }}
           >
             <Outlet />

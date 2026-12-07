@@ -116,7 +116,7 @@ Implementation: `createTvTheme()` in `src/themeTv.ts` (explicit ×1.5 sizes, min
 - **Scale (MUI `theme.spacing`, 8px base):** `0.5`=4 · `1`=8 · `1.5`=12 · `2`=16 · `3`=24 · `4`=32 · `6`=48 · `8`=64. No other values.
 - **Page gutter:** 16px phone, 24px tablet/desktop, 48px TV.
 - **Section gap:** 32px phone, 48px desktop. **Gap inside cards:** 16px; between cards in a grid: 16px (phone) / 24px.
-- **Content width:** hub and lobbies max 1200px; text pages (rules, settings) max 720px; game boards use the full viewport.
+- **Content width:** hub and settings use the full screen width with the page gutter only (#923): hub tiles add columns as space grows (`auto-fill`, min 260px each), the settings detail takes all space next to the rail. Lobbies max 1200px; rules text max 720px; game boards use the full viewport.
 - **Touch targets:** ≥ 48×48px everywhere; ≥ 56px for primary actions on phone controllers (people tap without looking). Dense rows change layout instead of shrinking. Width exceptions, all with targets ≥ 48px tall that share the row width with (almost) no gap: the 10-key Wordle keyboard at 360px (zero gap, no dead zones, `data-touch-exempt` in `scripts/measure-touch-targets.cjs`), and on phones (<600px) the score-sheet rows of the dice games — Qwixx rows up to 12 slots stay on one line (longer Longo rows wrap into two), and the Knister number bar shows all 11 numbers in one line (2px gaps).
 - Layout via Grid/Flexbox, full-height screens use `100dvh`, safe areas per [docs/tech/styling.md](docs/tech/styling.md) §4.
 
