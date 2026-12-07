@@ -3,21 +3,24 @@ import { describe, expect, it } from 'vitest';
 import { isResourceLoading, useAsyncResource, type AsyncLoader } from './useAsyncResource';
 
 const loadA: AsyncLoader<number> = () => Promise.resolve(1);
-const loadB: AsyncLoader<number> = () => Promise.resolve(2);
 
 describe('isResourceLoading', () => {
+  const key = (generation: number, request: number) => ({ generation, request });
+
   it('is off without a loader', () => {
-    expect(isResourceLoading(null, 0, { load: null, request: 0 })).toBe(false);
-    expect(isResourceLoading(null, 3, { load: loadA, request: 1 })).toBe(false);
+    expect(isResourceLoading(false, key(0, 0), key(-1, 0))).toBe(false);
+    expect(isResourceLoading(false, key(2, 3), key(1, 1))).toBe(false);
   });
 
   it('is on until the result for this loader and request arrived', () => {
-    expect(isResourceLoading(loadA, 0, { load: null, request: 0 })).toBe(true);
-    expect(isResourceLoading(loadA, 0, { load: loadA, request: 0 })).toBe(false);
+    expect(isResourceLoading(true, key(0, 0), key(-1, 0))).toBe(true);
+    expect(isResourceLoading(true, key(0, 0), key(0, 0))).toBe(false);
     // reload() bumped the request
-    expect(isResourceLoading(loadA, 1, { load: loadA, request: 0 })).toBe(true);
+    expect(isResourceLoading(true, key(0, 1), key(0, 0))).toBe(true);
     // a new key gives a new loader
-    expect(isResourceLoading(loadB, 0, { load: loadA, request: 0 })).toBe(true);
+    expect(isResourceLoading(true, key(1, 0), key(0, 0))).toBe(true);
+    // the same loader back after null (A → null → A) is a new generation, not its old result
+    expect(isResourceLoading(true, key(2, 0), key(0, 0))).toBe(true);
   });
 });
 

@@ -25,20 +25,22 @@ export interface AsyncResource<T> {
   setError: (error: unknown) => void;
 }
 
-interface Settled<T> {
-  load: AsyncLoader<T> | null;
+/** Which load a result belongs to: loader changes (`generation`) and `reload()` calls (`request`). */
+interface LoadKey {
+  generation: number;
   request: number;
+}
+
+interface Settled<T> extends LoadKey {
   data: T;
   error: unknown;
 }
 
-/** True while the result for this loader and request has not arrived yet. */
-export function isResourceLoading<T>(
-  load: AsyncLoader<T> | null,
-  request: number,
-  settled: Pick<Settled<T>, 'load' | 'request'>,
-): boolean {
-  return load !== null && (settled.load !== load || settled.request !== request);
+/** True while a loader is set and the result for the current load has not arrived yet. */
+export function isResourceLoading(hasLoader: boolean, current: LoadKey, settled: LoadKey): boolean {
+  return (
+    hasLoader && (settled.generation !== current.generation || settled.request !== current.request)
+  );
 }
 
 /**
@@ -49,13 +51,18 @@ export function isResourceLoading<T>(
  */
 export function useAsyncResource<T>(load: AsyncLoader<T> | null, initialData: T): AsyncResource<T> {
   const [request, setRequest] = useState(0);
+  // Counts loader changes, so a loader that comes back (A → null → A) still counts as a new load.
+  const [loader, setLoader] = useState({ load, generation: 0 });
+  if (loader.load !== load) setLoader({ load, generation: loader.generation + 1 });
+  const generation = loader.load === load ? loader.generation : loader.generation + 1;
   const [settled, setSettled] = useState<Settled<T>>(() => ({
-    load: null,
+    generation: -1,
     request: 0,
     data: initialData,
     error: null,
   }));
   const lastRequest = useRef(0);
+  const unmounted = useRef(false);
   const waiters = useRef<{ request: number; resolve: () => void }[]>([]);
 
   const resolveWaiters = useCallback((upTo: number) => {
@@ -74,8 +81,8 @@ export function useAsyncResource<T>(load: AsyncLoader<T> | null, initialData: T)
       if (!current) return;
       setSettled((prev) =>
         'data' in patch
-          ? { load, request, data: patch.data, error: null }
-          : { load, request, data: prev.data, error: patch.error },
+          ? { generation, request, data: patch.data, error: null }
+          : { generation, request, data: prev.data, error: patch.error },
       );
       resolveWaiters(request);
     };
@@ -86,13 +93,23 @@ export function useAsyncResource<T>(load: AsyncLoader<T> | null, initialData: T)
     return () => {
       current = false;
     };
-  }, [load, request, resolveWaiters]);
+  }, [load, generation, request, resolveWaiters]);
 
-  useEffect(() => () => resolveWaiters(Infinity), [resolveWaiters]);
+  useEffect(() => {
+    unmounted.current = false;
+    return () => {
+      unmounted.current = true;
+      resolveWaiters(Infinity);
+    };
+  }, [resolveWaiters]);
 
   const reload = useCallback(
     () =>
       new Promise<void>((resolve) => {
+        if (unmounted.current) {
+          resolve();
+          return;
+        }
         lastRequest.current += 1;
         waiters.current.push({ request: lastRequest.current, resolve });
         setRequest(lastRequest.current);
@@ -114,7 +131,7 @@ export function useAsyncResource<T>(load: AsyncLoader<T> | null, initialData: T)
   return {
     data: settled.data,
     error: settled.error,
-    loading: isResourceLoading(load, request, settled),
+    loading: isResourceLoading(load !== null, { generation, request }, settled),
     reload,
     setData,
     setError,
