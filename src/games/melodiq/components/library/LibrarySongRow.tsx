@@ -14,6 +14,7 @@ import MoreVertIcon from '@mui/icons-material/MoreVertRounded';
 import { useTranslation } from 'react-i18next';
 import { type SongMeta } from '../../db';
 import { type SongRowActions } from './types';
+import { SeparationFailedIcon } from '../SeparationFailedIcon';
 
 interface LibrarySongRowProps extends SongRowActions {
   song: SongMeta;
@@ -66,7 +67,12 @@ export const LibrarySongRow: React.FC<LibrarySongRowProps> = ({
         </ListItemAvatar>
         <ListItemText
           primary={song.title}
-          secondary={secondary ?? song.artist}
+          secondary={
+            <>
+              <SeparationFailedIcon failure={song.separationFailure} sx={{ mr: 0.5 }} />
+              {secondary ?? song.artist}
+            </>
+          }
           primaryTypographyProps={{ noWrap: true }}
           secondaryTypographyProps={{ noWrap: true }}
         />

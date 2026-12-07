@@ -9,6 +9,7 @@ import AutoAwesomeIcon from '@mui/icons-material/AutoAwesomeRounded';
 import { type SongCardSong } from './SongCard';
 import { formatDuration } from '../utils';
 import { useTranslation } from 'react-i18next';
+import { SeparationFailedIcon } from './SeparationFailedIcon';
 
 interface SongListItemProps {
   song: SongCardSong;
@@ -94,6 +95,10 @@ export const SongListItem: React.FC<SongListItemProps> = ({
           {song.title}
         </Typography>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+          <SeparationFailedIcon
+            failure={hasActiveJob ? undefined : song.separationFailure}
+            sx={{ fontSize: 16 }}
+          />
           <Typography variant="body2" color="text.secondary" noWrap sx={{ minWidth: 0 }}>
             {song.artist}
           </Typography>

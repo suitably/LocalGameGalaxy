@@ -1,7 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, exec } from 'node:child_process';
-import { scanSongs, addOrUpdateSongInCache } from './scanner';
+import { scanSongs, addOrUpdateSongInCache, refreshSongFolder } from './scanner';
+import {
+  clearSeparationFailure,
+  removePartialSeparationOutputs,
+  separationExitError,
+  separationFailureOf,
+  toolExitError,
+  writeSeparationFailure,
+} from './separationFailure';
 import { serverConfig } from '../../../config';
 import type { SeparatorJob } from '../../../core/types';
 
@@ -253,8 +261,8 @@ export async function runFullSyncJob(job: SeparatorJob): Promise<void> {
         }
       });
 
-      cmd.on('close', (code) => {
-        if (code !== 0) reject(new Error(`align_lyrics.py failed with code ${code}`));
+      cmd.on('close', (code, signal) => {
+        if (code !== 0) reject(toolExitError('align_lyrics.py', code, signal));
         else resolve();
       });
     });
@@ -280,7 +288,34 @@ export async function runFullSyncJob(job: SeparatorJob): Promise<void> {
   }
 }
 
+/**
+ * After a failed separation (#944): deletes the run's partial outputs, stores the failure in the
+ * song folder (the song shows it with a retry) and re-reads the folder into the song cache.
+ */
+async function recordSeparationFailure(
+  job: SeparatorJob,
+  err: unknown,
+  filesBefore: ReadonlySet<string> | null,
+): Promise<void> {
+  if (job.type !== 'separate') return;
+  job.failure = separationFailureOf(err);
+  const { songDir, audioFile } = job;
+  if (!songDir || !fs.existsSync(songDir)) return;
+  try {
+    if (audioFile && filesBefore) {
+      const removed = await removePartialSeparationOutputs(songDir, audioFile, filesBefore);
+      if (removed.length > 0) job.log.push(`Removed partial output: ${removed.join(', ')}`);
+    }
+    await writeSeparationFailure(songDir, job.failure);
+    await refreshSongFolder(songDir);
+  } catch (e: unknown) {
+    job.log.push(`Could not record the failure: ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
 export async function runSeparatorJob(job: SeparatorJob): Promise<void> {
+  // folder content before audio-separator runs, to remove its partial output on failure
+  let filesBefore: ReadonlySet<string> | null = null;
   try {
     job.status = 'running';
 
@@ -322,6 +357,7 @@ export async function runSeparatorJob(job: SeparatorJob): Promise<void> {
     job.log.push(`Model: ${model}`);
     job.log.push(`Models Directory: ${modelsDir}`);
 
+    filesBefore = new Set(fs.readdirSync(songDir));
     await new Promise<void>((resolve, reject) => {
       const cmd = spawn('audio-separator', [
         audioPath,
@@ -355,8 +391,9 @@ export async function runSeparatorJob(job: SeparatorJob): Promise<void> {
         }
       });
 
-      cmd.on('close', (code) => {
-        if (code !== 0) reject(new Error(`audio-separator failed with code ${code}`));
+      cmd.on('error', reject);
+      cmd.on('close', (code, signal) => {
+        if (code !== 0) reject(separationExitError(code, signal));
         else resolve();
       });
     });
@@ -408,6 +445,7 @@ export async function runSeparatorJob(job: SeparatorJob): Promise<void> {
       fs.writeFileSync(txtPath, lines.join('\n'), 'utf-8');
       job.log.push('.txt patched successfully.');
     }
+    await clearSeparationFailure(songDir);
 
     job.progress = 100;
     job.status = 'done';
@@ -422,10 +460,11 @@ export async function runSeparatorJob(job: SeparatorJob): Promise<void> {
 
     setTimeout(scanSongs, 1000);
   } catch (err: unknown) {
-    job.status = 'error';
     const msg = err instanceof Error ? err.message : String(err);
     job.error = msg;
     job.log.push(`❌ ${msg}`);
+    await recordSeparationFailure(job, err, filesBefore);
+    job.status = 'error';
   }
 }
 

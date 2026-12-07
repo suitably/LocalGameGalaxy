@@ -9,7 +9,7 @@ generated:
   by: claude-code
 verified:
   at: 2026-12-07
-  method: 'autoSeparate opt-out (#941) checked against services/download.ts, services/queueManager.ts and src/lib/companion/songDownloadApi.ts on 2026-12-07; strum overrides in song.json (#634) checked against services/strumSettings.ts and stage/logic/strumDirection.ts on 2026-11-22; read server/src/plugins/melodiq/{services/download.ts,services/queueManager.ts,services/separator.ts,services/usdb.ts,services/scanner.ts,services/songFolder.ts,services/notesMigration.ts,routes/*.ts}, server/src/scripts/align_lyrics.py'
+  method: 'failed separation mark (#944) checked against services/separator.ts, services/separationFailure.ts and services/scanner.ts on 2026-12-07; autoSeparate opt-out (#941) checked against services/download.ts, services/queueManager.ts and src/lib/companion/songDownloadApi.ts on 2026-12-07; strum overrides in song.json (#634) checked against services/strumSettings.ts and stage/logic/strumDirection.ts on 2026-11-22; read server/src/plugins/melodiq/{services/download.ts,services/queueManager.ts,services/separator.ts,services/usdb.ts,services/scanner.ts,services/songFolder.ts,services/notesMigration.ts,routes/*.ts}, server/src/scripts/align_lyrics.py'
 sources:
   - 'server/src/plugins/melodiq/services/download.ts'
   - 'server/src/plugins/melodiq/services/separator.ts'
@@ -44,6 +44,7 @@ Started by `POST /api/usdb/download`; poll `GET /api/usdb/status/:jobId`; list `
 | `GET /api/separator/jobs`, `GET /api/separator/status/:jobId`, `DELETE /api/separator/jobs/:jobId?` | list / poll / cancel                                                                                                                                   |
 
 - **Separation:** `audio-separator` with model `UVR-MDX-NET-Inst_HQ_3.onnx` from `MODELS_DIR` (default `<cwd>/models`). Output stems are `.mp3` files whose names contain `Vocals` / `Instrumental`; the scanner picks them up next to the `.txt`.
+- **Failed separation (#944, `services/separationFailure.ts`):** a SIGKILL of `audio-separator` (what the kernel OOM killer sends; the model needs ~4 GB RAM) fails the job with "Vocal separation was stopped by the system (probably out of memory, needs ~4 GB RAM)" (`reason: 'out-of-memory'`); other signals and exit codes are named in the error. `align_lyrics.py` errors use the same wording. A failed run deletes its partial output (new files named `<audio name>_(…`), writes the hidden `.separation-failure.json` (`{ reason, message, at }`) into the song folder and re-reads the folder; the scanner sets `separationFailure` on the song while it has no stems, and a successful run deletes the file. The job carries the same object as `failure` in `GET /api/separator/jobs`. Melodiq shows it as a red mic-off icon next to the artist (`SeparationFailedIcon` in `SongListItem`, `SongCard`, `LibrarySongRow`; its title says why) and as "Retry vocal separation" with the reason in the song's action menu (`SongActionMenu`, `currentSeparationFailure` in `src/games/melodiq/logic/separationFailure.ts`: a running job hides it, the newest job of the session wins over the stored mark).
 - **Alignment ("Full AI Sync"):** `python3 server/src/scripts/align_lyrics.py <txt> <audio>` — Whisper `base` model on CPU (`whisper-timestamped`, models in `WHISPER_MODELS_DIR` / `TORCH_HOME` / `/app/models`), uses the vocals stem if present, else the master audio, and rewrites note timings in the `.txt`.
 - The Docker `full` image pre-installs the Python stack; the `base` image does not (see [deployment](deployment.md)).
 
@@ -147,5 +148,6 @@ No fixed file names — whatever the `.txt` headers reference. A song without `.
 ├── <score>.mxl|musicxml|mid|gp # sheet music for Melodiq Notes (any number)
 ├── <score>.marks.json         # bar marks aligning that score with a recording
 ├── <take>.webm|mp3|…          # Notes recordings (extra audio besides the mix)
-└── song.json                  # title, artist, score labels; the id of a song without .txt
+├── song.json                  # title, artist, score labels; the id of a song without .txt
+└── .separation-failure.json   # last vocal separation failed (#944); hidden, not in ZIP archives
 ```

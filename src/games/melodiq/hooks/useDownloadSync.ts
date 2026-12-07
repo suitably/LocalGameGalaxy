@@ -29,7 +29,10 @@ export const useDownloadSync = ({
   useEffect(() => {
     const checkDownloads = async () => {
       const completedJobs = jobs.filter(
-        (j) => j.status === 'done' && !lastProcessedJobs.current.has(j.jobId),
+        // a failed separation changes the song too: the server marks it for a retry (#944)
+        (j) =>
+          (j.status === 'done' || (j.status === 'error' && j.type === 'separate')) &&
+          !lastProcessedJobs.current.has(j.jobId),
       );
       const newlyCompletedJobIds = completedJobs.map((j) => j.jobId);
 

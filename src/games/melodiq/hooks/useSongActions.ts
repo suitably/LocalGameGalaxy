@@ -5,6 +5,7 @@ import type { SongMeta } from '../db';
 import { usePlaylists } from './usePlaylists';
 import { useDownloads } from './useDownloads';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import { currentSeparationFailure } from '../logic/separationFailure';
 
 export interface SongActionsOptions {
   song: SongMeta | null;
@@ -39,6 +40,7 @@ export function useSongActions({
   const isSyncing = activeSepJob?.type === 'full-sync';
   const hasVocals = !!(song?.vocalsAudio || song?.hasSeparation);
   const canSync = hasVocals && !isSeparating && !isSyncing;
+  const separationFailure = currentSeparationFailure(song, jobs);
 
   const [playlistDialogOpen, setPlaylistDialogOpen] = useState(false);
   const [youTubeSearchDialogOpen, setYouTubeSearchDialogOpen] = useState(false);
@@ -184,6 +186,7 @@ export function useSongActions({
     isSyncing,
     hasVocals,
     canSync,
+    separationFailure,
     playlistDialogOpen,
     setPlaylistDialogOpen,
     youTubeSearchDialogOpen,

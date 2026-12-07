@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
+import type { SeparationFailure } from './logic/separationFailure';
 import type { SongScore } from '../../lib/companion/songScoresApi';
 
 interface Playlist {
@@ -62,6 +63,8 @@ export interface SongMeta {
   instrumentalAudio?: string | Blob | FileSystemFileHandle;
   vocalsAudio?: string | Blob | FileSystemFileHandle;
   hasSeparation?: boolean;
+  /** Last vocal separation failed on the server (#944); dropped once stems exist. */
+  separationFailure?: SeparationFailure;
   hasCover?: boolean;
   hasVideo?: boolean;
   usdbId?: number;

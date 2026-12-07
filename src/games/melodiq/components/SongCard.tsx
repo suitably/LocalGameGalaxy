@@ -4,6 +4,8 @@ import MusicNoteIcon from '@mui/icons-material/MusicNoteRounded';
 import { formatDuration } from '../utils';
 import { useTranslation } from 'react-i18next';
 import { SongCardCorner, SongCardProgress } from './SongCardStatus';
+import type { SeparationFailure } from '../logic/separationFailure';
+import { SeparationFailedIcon } from './SeparationFailedIcon';
 
 /** Fields of a library song or USDB search result that the card displays. */
 export interface SongCardSong {
@@ -17,6 +19,7 @@ export interface SongCardSong {
   hasCover?: boolean;
   cover?: unknown;
   coverThumbnail?: unknown;
+  separationFailure?: SeparationFailure;
 }
 
 interface SongCardProps {
@@ -125,6 +128,10 @@ export const SongCard: React.FC<SongCardProps> = ({
           title={song.artist}
           sx={{ lineHeight: 1.2 }}
         >
+          <SeparationFailedIcon
+            failure={hasActiveJob ? undefined : song.separationFailure}
+            sx={{ mr: 0.5 }}
+          />
           {song.artist}
         </Typography>
 

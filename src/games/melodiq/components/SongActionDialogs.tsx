@@ -65,6 +65,7 @@ export const SongActionDialogs: React.FC<SongActionDialogsProps> = ({
         isSyncing={a.isSyncing}
         canSync={a.canSync}
         separationProgress={a.activeSepJob?.progress || 0}
+        separationFailure={a.separationFailure}
         onQueueOption={a.handleQueueOption}
         onAddToPlaylist={() => a.setPlaylistDialogOpen(true)}
         isFavorite={song ? library.isFavorite(song.id) : false}

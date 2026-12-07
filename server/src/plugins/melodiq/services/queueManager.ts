@@ -177,6 +177,7 @@ export function getSeparatorJobsList() {
       status: j.status,
       progress: j.progress,
       error: j.error,
+      failure: j.failure,
       log: j.log,
       safeName: j.safeName,
     };

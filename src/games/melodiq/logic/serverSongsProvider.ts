@@ -4,6 +4,7 @@ import { getYouTubeVideoId } from '../gameplay/youtubeApi';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import type { SongScore } from '../../../lib/companion/songScoresApi';
 import { isSingableServerSong } from './scoreVocals';
+import { parseSeparationFailure } from './separationFailure';
 
 export interface HelperConfig {
   url: string;
@@ -123,6 +124,7 @@ export function processServerSongs(
         typeof s.hasSeparation === 'boolean'
           ? s.hasSeparation
           : Boolean(s.vocalsAudio || (txtContent && txtContent.includes('#VOCALS:'))),
+      separationFailure: parseSeparationFailure(s.separationFailure),
       duration: parsedDuration,
       edition: typeof s.edition === 'string' ? s.edition : undefined,
       album: typeof s.album === 'string' ? s.album : undefined,
