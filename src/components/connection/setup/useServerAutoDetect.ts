@@ -3,7 +3,8 @@ import { useAsyncResource } from '../../../hooks/useAsyncResource';
 import { storage } from '../../../lib/storage';
 
 export type DetectedOS = 'win' | 'mac' | 'linux';
-export type ScanStatus = 'idle' | 'checking' | 'found' | 'not_found' | 'connected';
+/** `unpaired`: a server answers, but not to this browser's token, so connecting would not work. */
+export type ScanStatus = 'idle' | 'checking' | 'found' | 'unpaired' | 'not_found' | 'connected';
 
 function generateSecureToken(): string {
   if (typeof window !== 'undefined' && window.crypto && window.crypto.getRandomValues) {
@@ -26,6 +27,8 @@ interface LocalServer {
   url: string;
   /** `null` until a server was found. */
   songCount: number | null;
+  /** False when the server rejected this browser's token (401). */
+  authorized: boolean;
 }
 
 /** First local companion server that answers (401 counts: it runs, the token is wrong). */
@@ -53,7 +56,7 @@ async function probeLocalhost(token: string): Promise<LocalServer> {
             // JSON parse fallback
           }
         }
-        return { url: candidate, songCount: count };
+        return { url: candidate, songCount: count, authorized: res.ok };
       }
     } catch {
       // Try next candidate
@@ -81,6 +84,7 @@ export function useServerAutoDetect() {
   const scan = useAsyncResource<LocalServer>(probe, {
     url: 'http://localhost:3000',
     songCount: null,
+    authorized: true,
   });
   const { reload } = scan;
   const { url: detectedUrl, songCount } = scan.data;
@@ -90,7 +94,9 @@ export function useServerAutoDetect() {
       ? 'checking'
       : scan.error
         ? 'not_found'
-        : 'found';
+        : scan.data.authorized
+          ? 'found'
+          : 'unpaired';
 
   const checkLocalhost = useCallback(() => {
     setConnected(false);

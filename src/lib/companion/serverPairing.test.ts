@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   describeDevice,
+  hasValidKey,
+  isLoopbackUrl,
   isMixedContentBlocked,
   parsePairingParams,
+  planPairing,
   redeemPairingCode,
 } from './serverPairing';
 
@@ -68,5 +71,49 @@ describe('describeDevice', () => {
       'Firefox on Linux',
     );
     expect(describeDevice('curl/8')).toBe('Browser');
+  });
+});
+
+describe('planPairing', () => {
+  const local = { serverUrl: 'http://localhost:3000', code: 'abc' };
+  const remote = { serverUrl: 'https://music.example.org', code: 'abc' };
+  const answering = (status: number) =>
+    vi.fn().mockResolvedValue(new Response('{}', { status })) as unknown as typeof fetch;
+
+  it('knows servers on this device', () => {
+    expect(isLoopbackUrl('http://localhost:3000')).toBe(true);
+    expect(isLoopbackUrl('http://127.0.0.1:3000')).toBe(true);
+    expect(isLoopbackUrl('http://192.168.1.5:3000')).toBe(false);
+    expect(isLoopbackUrl('nonsense')).toBe(false);
+  });
+
+  it('checks a stored key against the server', async () => {
+    const fetchImpl = answering(200);
+    expect(await hasValidKey('http://localhost:3000', 'key', fetchImpl)).toBe(true);
+    expect(fetchImpl).toHaveBeenCalledWith('http://localhost:3000/api/status', {
+      headers: { Authorization: 'Bearer key' },
+    });
+    expect(await hasValidKey('http://localhost:3000', 'key', answering(401))).toBe(false);
+    expect(await hasValidKey('http://localhost:3000', '', answering(200))).toBe(false);
+    const offline = vi.fn().mockRejectedValue(new TypeError('offline')) as unknown as typeof fetch;
+    expect(await hasValidKey('http://localhost:3000', 'key', offline)).toBe(false);
+  });
+
+  it('skips pairing when the stored key still works for that server', async () => {
+    const stored = { url: 'http://localhost:3000/', token: 'key' };
+    expect(await planPairing(local, stored, answering(200))).toBe('already_paired');
+  });
+
+  it('pairs a server on this device without asking when the key is missing or stale', async () => {
+    expect(await planPairing(local, { url: local.serverUrl, token: 'old' }, answering(401))).toBe(
+      'auto',
+    );
+    expect(await planPairing(local, { url: remote.serverUrl, token: 'key' }, answering(200))).toBe(
+      'auto',
+    );
+  });
+
+  it('asks before pairing a server elsewhere', async () => {
+    expect(await planPairing(remote, { url: '', token: '' }, answering(200))).toBe('confirm');
   });
 });

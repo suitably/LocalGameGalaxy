@@ -2250,6 +2250,7 @@
         "status_checking": "Suche nach lokalem Server (localhost:3000)...",
         "status_found": "Lokaler Server online & bereit!",
         "status_not_found": "Kein lokaler Server gefunden. Starte den Server und verbinde dich.",
+        "status_unpaired": "Ein lokaler Server läuft, aber dieser Browser ist nicht mit ihm gekoppelt. Öffne den Kopplungslink, den der Server beim Start anzeigt (in Party Games: „Open Game“).",
         "connect_btn": "Jetzt mit lokalem Server verbinden",
         "connected_btn": "Erfolgreich verbunden",
         "rescan": "Erneut prüfen"

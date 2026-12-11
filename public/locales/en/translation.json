@@ -2250,6 +2250,7 @@
         "status_checking": "Scanning for local server (localhost:3000)...",
         "status_found": "Local Server online & ready!",
         "status_not_found": "No local server found. Start the server and click Connect.",
+        "status_unpaired": "A local server is running, but this browser is not paired with it. Open the pairing link the server shows at start (in Party Games: Open Game).",
         "connect_btn": "Connect to Local Server Now",
         "connected_btn": "Successfully Connected",
         "rescan": "Scan Again"

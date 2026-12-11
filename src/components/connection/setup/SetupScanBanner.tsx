@@ -55,6 +55,11 @@ export const SetupScanBanner: React.FC<SetupScanBannerProps> = ({
             )}
           {online &&
             `${t('server.setup.autodetect.status_found', 'Local Server online & ready!')}${songCount !== null && songCount > 0 ? ` (${songCount} Songs)` : ''}`}
+          {scanStatus === 'unpaired' &&
+            t(
+              'server.setup.autodetect.status_unpaired',
+              'A local server is running, but this browser is not paired with it. Open the pairing link the server shows at start (in Party Games: Open Game).',
+            )}
           {(scanStatus === 'not_found' || scanStatus === 'idle') && notFound}
         </Typography>
       </Box>
