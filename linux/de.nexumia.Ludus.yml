@@ -1,0 +1,152 @@
+# Flatpak of Ludus ("Party Games"): the GTK app, Node.js, the Nexumia
+# companion server and yt-dlp (docs/tech/linux-host-app.md §6).
+id: de.nexumia.Ludus
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: ludus
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=dri
+  # The server is reached by the phones in the room and downloads songs.
+  - --share=network
+  # The song library, default <Music>/Party Games.
+  - --filesystem=xdg-music
+cleanup:
+  - /include
+  - /lib/pkgconfig
+  - /share/gir-1.0
+  - /share/doc
+  - /share/man
+  - '*.a'
+  - '*.la'
+  # npm is only needed to build the server.
+  - /lib/node_modules
+  - /bin/npm
+  - /bin/npx
+  - /bin/corepack
+# Every module pins exact versions and checksums and installs its licence
+# texts into /app/share/licenses/<app id>/<module>/, which CI checks.
+# Inventory with licences: docs/tech/dependencies.md §5.
+modules:
+  - name: phosh-toolkit
+    buildsystem: simple
+    build-commands:
+      - install -Dm644 -t "$(python3 -c 'import sysconfig; print(sysconfig.get_path("purelib", vars={"base":"/app"}))')/phosh_toolkit" lib/phosh_toolkit/*.py
+      - install -Dm644 -t ${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}/phosh-toolkit LICENSE
+    sources:
+      - type: git
+        url: https://github.com/nexumia-de/phosh-toolkit.git
+        tag: v0.10.0
+        commit: 3cf8d3f4d6f6c51a33ca34e8a1248b38da434f00
+        x-checker-data:
+          type: git
+          tag-pattern: ^v([\d.]+)$
+
+  # Official Node.js binaries: the server needs Node 24, and yt-dlp uses
+  # it as its JavaScript runtime.
+  - name: nodejs
+    buildsystem: simple
+    build-commands:
+      - cp -a bin include lib share ${FLATPAK_DEST}/
+      - install -Dm644 -t ${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}/nodejs LICENSE
+    sources:
+      - type: archive
+        only-arches: [x86_64]
+        url: https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.xz
+        sha256: e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17
+        x-checker-data:
+          type: html
+          url: https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt
+          version-pattern: node-v([\d.]+)-linux-x64\.tar\.xz
+          url-template: https://nodejs.org/dist/v$version/node-v$version-linux-x64.tar.xz
+      - type: archive
+        only-arches: [aarch64]
+        url: https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-arm64.tar.xz
+        sha256: 1d72b6c0f94bed300f455af7a57c373b1b899cf6768c51176b336a200db5de31
+        x-checker-data:
+          type: html
+          url: https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt
+          version-pattern: node-v([\d.]+)-linux-arm64\.tar\.xz
+          url-template: https://nodejs.org/dist/v$version/node-v$version-linux-arm64.tar.xz
+
+  # yt-dlp with its JavaScript challenge solver (yt-dlp-ejs), as wheels
+  # for the runtime's Python. The wrapper enables Node as the runtime.
+  # ffmpeg comes from the GNOME runtime; the build fails if it is missing.
+  - name: yt-dlp
+    buildsystem: simple
+    build-commands:
+      - command -v ffmpeg ffprobe
+      - pip3 install --no-index --find-links="file://${PWD}" --prefix=${FLATPAK_DEST} --no-deps
+        yt-dlp yt-dlp-ejs
+      - rm -f ${FLATPAK_DEST}/bin/yt-dlp
+      - install -Dm755 yt-dlp-wrapper ${FLATPAK_DEST}/bin/yt-dlp
+      - install -d ${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}/yt-dlp/yt-dlp-ejs
+      - cp -r ${FLATPAK_DEST}/lib/python3*/site-packages/yt_dlp-*.dist-info/licenses/. ${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}/yt-dlp/
+      - cp -r ${FLATPAK_DEST}/lib/python3*/site-packages/yt_dlp_ejs-*.dist-info/licenses/. ${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}/yt-dlp/yt-dlp-ejs/
+    sources:
+      - type: file
+        url: https://files.pythonhosted.org/packages/0c/76/fe095c284a3f5e2e58d13e3df86a9b0469685e1807472d23a3e8891b7ded/yt_dlp-2026.12.6-py3-none-any.whl
+        sha256: 68889fa4cd4a5fc89487cd0c53bb7e33ec1ec8213df249604a6a6bb7adde1992
+        x-checker-data:
+          type: pypi
+          name: yt-dlp
+          packagetype: bdist_wheel
+      - type: file
+        url: https://files.pythonhosted.org/packages/96/5b/283da7401a1450e3da44781dc95c6877ffb66769094e4cccf2a3f5443a66/yt_dlp_ejs-0.9.0-py3-none-any.whl
+        sha256: 26645e3c6ef8cf9fe1ecd99fbbc56c4e2571ee00d0e405bf042b8ceeed55659b
+        x-checker-data:
+          type: pypi
+          name: yt-dlp-ejs
+          packagetype: bdist_wheel
+      - type: file
+        path: flatpak/yt-dlp
+        dest-filename: yt-dlp-wrapper
+
+  # The companion server from this repository (server/), built with tsc;
+  # only its production node_modules stay. npm works offline from
+  # flatpak/server-npm-sources.json, generated from server/package-lock.json
+  # (regenerate it whenever that lockfile changes, linux/README.md).
+  - name: nexumia-server
+    buildsystem: simple
+    build-options:
+      env:
+        XDG_CACHE_HOME: /run/build/nexumia-server/flatpak-node/cache
+        npm_config_cache: /run/build/nexumia-server/flatpak-node/npm-cache
+        npm_config_offline: 'true'
+    build-commands:
+      - npm ci --offline --ignore-scripts --no-audit --no-fund
+      - npm run build
+      - npm prune --omit=dev --offline --ignore-scripts
+      - install -d ${FLATPAK_DEST}/lib/nexumia-server
+      - cp -a dist node_modules package.json ${FLATPAK_DEST}/lib/nexumia-server/
+      - install -Dm644 -t ${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}/nexumia-server LICENSE
+      - sh collect-node-licences.sh node_modules ${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}/nexumia-server/node_modules
+    sources:
+      - type: dir
+        path: ../server
+        skip:
+          - node_modules
+          - dist
+          - music
+          - models
+          - config.json
+      - type: file
+        path: ../LICENSE
+      - type: file
+        path: flatpak/collect-node-licences.sh
+      - flatpak/server-npm-sources.json
+
+  - name: ludus
+    buildsystem: meson
+    config-opts:
+      - -Dserver_entry=/app/lib/nexumia-server/dist/index.js
+    sources:
+      - type: dir
+        path: .
+        skip:
+          - tests
+          - flatpak
+          - .pytest_cache

@@ -76,3 +76,4 @@ scripts/tts-compat/.cache/
 # Test coverage output (npm run test:coverage)
 coverage
 .pytest_cache/
+.flatpak-builder/

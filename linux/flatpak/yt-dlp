@@ -1,0 +1,5 @@
+#!/bin/sh
+# yt-dlp for the Nexumia server inside the Flatpak. YouTube needs a
+# JavaScript runtime for yt-dlp-ejs; the bundle ships Node, which yt-dlp
+# only uses when it is enabled (docs/tech/linux-host-app.md).
+exec python3 -m yt_dlp --js-runtimes node "$@"

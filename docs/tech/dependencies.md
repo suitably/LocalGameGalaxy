@@ -8,7 +8,7 @@ generated:
   at: 2026-11-22T12:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-11-22
+  at: 2026-12-11
   method: 'ran reuse 6.3.0 lint; compared android/ with node_modules/@capacitor/cli/assets/android-template.tar.gz; read the licence files of dictionary-de, dictionary-en, gradle-wrapper.jar META-INF/LICENSE and the lockfile licence fields of root, server/ and signaling/'
 sources:
   - 'REUSE.toml'
@@ -62,3 +62,14 @@ Tests: `scripts/lib/licences.test.mjs` (`node --test`, part of `npm run test:scr
 ## 4. Source code offer (AGPL §13)
 
 Settings → About shows a "Source code" section ([`SourceCodeLink.tsx`](../../src/features/settings/components/SourceCodeLink.tsx), keys `settings.source_*`) with the licence name and a link to `https://github.com/suitably/LocalGameGalaxy`. Forks that run a changed version for others must point it at their own source.
+
+## 5. Modules bundled in the Linux app Flatpak
+
+`linux/de.nexumia.Ludus.yml` ([linux-host-app](linux-host-app.md)) bundles the modules below; CI ("Linux app Flatpak") fails when a module is missing here or installs no licence files into `/app/share/licenses/de.nexumia.Ludus/<module>/`. The GNOME runtime (GTK, libadwaita, Python, ffmpeg) is not bundled. Every licence allows distribution together with the AGPL app. Updates: `x-checker-data` in the manifest; no update workflow runs yet.
+
+| Module           | Version         | Licence                                       | Notes                                                                                                                                                                                                                                           |
+| ---------------- | --------------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `phosh-toolkit`  | 0.10.0          | GPL-3.0-or-later                              | shared Python package of the Phosh apps                                                                                                                                                                                                         |
+| `nodejs`         | 24.24.0         | MIT, with bundled parts under their own terms | official binary archives from nodejs.org (x86_64, aarch64), not built from source; the archive's `LICENSE` lists the bundled libraries (V8, OpenSSL, ICU, …)                                                                                    |
+| `yt-dlp`         | 2026.12.6       | Unlicense                                     | PyPI wheel; with `yt-dlp-ejs` 0.9.0 (Unlicense AND MIT AND ISC, from PyPI metadata) for YouTube's JavaScript challenges; optional yt-dlp dependencies are not bundled                                                                           |
+| `nexumia-server` | this repository | AGPL-3.0-or-later                             | `server/` built with `tsc`; its 35 production npm packages (MIT, ISC, BSD-3-Clause, WTFPL; `package.json` `license` fields read 2026-12-11) are listed in `nexumia-server/node_modules/PACKAGES.txt` in the bundle, next to their licence files |
