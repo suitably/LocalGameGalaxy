@@ -99,6 +99,8 @@ export function createMiniPlayerNextHandler(a: UseMiniPlayerNextArgs) {
         // Nothing follows that would replace the TV song (PLAY_SONG): tell the TV to stop it
         a.sendRemoteCommand({ command: 'NEXT' });
         a.setRemoteSong(null);
+        a.setNowPlaying(null);
+        a.setPlaybackState(IDLE_PLAYBACK_STATE);
       }
     } else {
       // Try to start from empty state

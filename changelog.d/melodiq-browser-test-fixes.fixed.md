@@ -1,0 +1,1 @@
+- Melodiq: the default profile exists from the first start (new queue entries had no singer until the settings were opened), stopping a TV-only song resets the host's play button, a phone that disconnects no longer raises an unhandled error on the host, and the calibration dialog shows "System default microphone" when no microphone is chosen.

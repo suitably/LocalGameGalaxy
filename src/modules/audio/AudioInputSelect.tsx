@@ -64,6 +64,7 @@ export const AudioInputSelect: React.FC<AudioInputSelectProps> = ({
       label={t('latencyCalibrator.device_label')}
       value={known ? value : DEFAULT_INPUT_DEVICE}
       onChange={(e) => onChange(e.target.value)}
+      slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
     >
       <MenuItem value={DEFAULT_INPUT_DEVICE}>{t('latencyCalibrator.device_default')}</MenuItem>
       {real.map((d, i) => (
