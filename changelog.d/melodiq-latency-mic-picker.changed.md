@@ -1,0 +1,1 @@
+- **Melodiq latency calibration: choose the microphone** — the host's calibration dialog now has a microphone dropdown, preselected with the microphone used for singing (first enabled microphone); the measurement uses the chosen device. Closing the dialog or changing the microphone mid-measurement now releases the microphone.

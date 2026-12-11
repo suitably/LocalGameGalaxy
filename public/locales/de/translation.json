@@ -555,9 +555,9 @@
         "grid_view": "Rasteransicht",
         "default_view_desc": "Bevorzugtes Layout der Songliste beim Start.",
         "autoplay": "Autoplay-Einstellungen",
-        "autoplay_no_singers": "Autoplay (Keine Sänger)",
+        "autoplay_no_singers": "Autoplay (Ohne Mitsingende)",
         "autoplay_no_singers_desc": "Automatisch zum nächsten Song springen, wenn niemand singt (Jukebox-Modus).",
-        "autoplay_singers": "Autoplay (Mit Sängern)",
+        "autoplay_singers": "Autoplay (Mit Mitsingenden)",
         "autoplay_singers_desc": "Automatisch nach Anzeige der Punktzahl überspringen (Party-Modus).",
         "off_manual": "Aus / Manuell",
         "seconds": "{{count}} Sekunden",
@@ -3045,6 +3045,9 @@
     "turnBodyGeneric": "Du bist am Zug!"
   },
   "latencyCalibrator": {
+    "device_label": "Mikrofon",
+    "device_default": "Standard-Mikrofon des Systems",
+    "device_unnamed": "Mikrofon {{n}}",
     "auto": "Automatische Kalibrierung",
     "calibrating": "Kalibriere…",
     "mic_level": "Mikrofonpegel",

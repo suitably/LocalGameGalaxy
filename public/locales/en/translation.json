@@ -3045,6 +3045,9 @@
     "turnBodyGeneric": "It's your turn!"
   },
   "latencyCalibrator": {
+    "device_label": "Microphone",
+    "device_default": "System default microphone",
+    "device_unnamed": "Microphone {{n}}",
     "auto": "Auto calibration",
     "calibrating": "Calibrating…",
     "mic_level": "Mic level",

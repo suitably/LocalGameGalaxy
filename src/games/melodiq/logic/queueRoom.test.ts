@@ -7,6 +7,7 @@ import type { QueueItem } from '../hooks/useQueue';
 import {
   canEditQueueItem,
   canForcePlay,
+  canManageQueue,
   canRequestSong,
   handleQueueEvent,
   INITIAL_QUEUE_ROOM,
@@ -150,6 +151,8 @@ function hostHarness() {
     findSong: (id: string) => (id === 'known' ? song(id) : undefined),
     addToQueue: vi.fn(),
     removeFromQueue: vi.fn(),
+    moveItem: vi.fn(),
+    clearQueue: vi.fn(),
     selectSong: vi.fn(),
     onDenied: vi.fn(),
   } satisfies QueueHostDeps;
@@ -194,6 +197,51 @@ describe('handleQueueEvent', () => {
     send({ type: 'queue.remove', from: 'dev_contrib', itemId: 'other' });
     expect(deps.removeFromQueue.mock.calls).toEqual([['own'], ['own']]);
     expect(deps.onDenied).toHaveBeenCalledTimes(1);
+  });
+
+  it('queue.move: managers only, by item id; unknown id or bad index is a no-op', () => {
+    const { deps, send } = hostHarness();
+    send({ type: 'queue.move', from: 'dev_admin', itemId: 'other', toIndex: 0 });
+    send({ type: 'queue.move', from: 'dev_admin', itemId: 'gone', toIndex: 0 });
+    send({ type: 'queue.move', from: 'dev_admin', itemId: 'own', toIndex: 5 });
+    send({ type: 'queue.move', from: 'dev_contrib', itemId: 'other', toIndex: 0 });
+    send({ type: 'queue.move', from: 'dev_admin', itemId: 'own', toIndex: -1 });
+    expect(deps.moveItem.mock.calls).toEqual([[1, 0]]);
+    expect(deps.onDenied).toHaveBeenCalledTimes(1);
+  });
+
+  it('queue.clear: managers only', () => {
+    const { deps, send } = hostHarness();
+    send({ type: 'queue.clear', from: 'dev_admin' });
+    send({ type: 'queue.clear', from: 'dev_contrib' });
+    send({ type: 'queue.clear', from: 'dev_singer' });
+    expect(deps.clearQueue).toHaveBeenCalledTimes(1);
+    expect(deps.onDenied).toHaveBeenCalledTimes(2);
+  });
+
+  it('canManageQueue: admin and queue manager only', () => {
+    expect(canManageQueue('admin')).toBe(true);
+    expect(canManageQueue('queue_manager')).toBe(true);
+    expect(canManageQueue('queue_contributor')).toBe(false);
+    expect(canManageQueue('singer')).toBe(false);
+    expect(canManageQueue(undefined)).toBe(false);
+  });
+
+  it('parses queue.move and queue.clear', () => {
+    expect(parseQueueRequest({ type: 'queue.move', from: 'a', itemId: 'i', toIndex: 2 })).toEqual({
+      type: 'queue.move',
+      from: 'a',
+      itemId: 'i',
+      toIndex: 2,
+    });
+    expect(
+      parseQueueRequest({ type: 'queue.move', from: 'a', itemId: 'i', toIndex: -1 }),
+    ).toBeNull();
+    expect(parseQueueRequest({ type: 'queue.move', from: 'a', toIndex: 1 })).toBeNull();
+    expect(parseQueueRequest({ type: 'queue.clear', from: 'a' })).toEqual({
+      type: 'queue.clear',
+      from: 'a',
+    });
   });
 
   it('a forged `from` cannot escalate once the host stamps the sender', () => {

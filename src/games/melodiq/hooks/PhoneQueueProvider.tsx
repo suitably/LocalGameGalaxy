@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { SongMeta } from '../db';
 import { QueueContext, type QueueContextValue } from './queueContext';
 import { usePhoneQueueRoom } from './usePhoneQueueRoom';
@@ -7,8 +7,8 @@ const noop = () => {};
 
 /**
  * A phone: queue and now playing are the host's room state, changes go out as requests. Only
- * `queue.add` and `queue.remove` exist as requests; every other operation is host-only and does
- * nothing here.
+ * `queue.add`, `queue.remove`, `queue.move` and `queue.clear` exist as requests; every other
+ * operation is host-only and does nothing here.
  */
 export const PhoneQueueProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { state, sendRequest } = usePhoneQueueRoom();
@@ -26,6 +26,21 @@ export const PhoneQueueProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     [sendRequest],
   );
 
+  const queueRef = useRef(state.queue);
+  useEffect(() => {
+    queueRef.current = state.queue;
+  });
+  const moveItem = useCallback(
+    (fromIndex: number, toIndex: number) => {
+      const item = queueRef.current[fromIndex];
+      if (item) sendRequest({ type: 'queue.move', itemId: item.id, toIndex });
+    },
+    [sendRequest],
+  );
+  const clearQueue = useCallback(() => {
+    sendRequest({ type: 'queue.clear' });
+  }, [sendRequest]);
+
   const value = useMemo<QueueContextValue>(
     () => ({
       queue: state.queue,
@@ -34,15 +49,15 @@ export const PhoneQueueProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       addNext: noop,
       removeFromQueue,
       popNext: () => null,
-      clearQueue: noop,
-      moveItem: noop,
+      clearQueue,
+      moveItem,
       replaceItem: noop,
       toggleQueueParticipant: noop,
       reorderQueueParticipant: noop,
       setNowPlaying: noop,
       playPlaylistNow: noop,
     }),
-    [state.queue, state.nowPlaying, addToQueue, removeFromQueue],
+    [state.queue, state.nowPlaying, addToQueue, removeFromQueue, clearQueue, moveItem],
   );
 
   return <QueueContext.Provider value={value}>{children}</QueueContext.Provider>;

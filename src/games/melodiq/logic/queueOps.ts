@@ -44,6 +44,21 @@ export const moveEntry = <T extends QueueEntryLike>(
   return next;
 };
 
+/**
+ * Moves the entry with this id so it ends up at `toIndex` of the resulting queue (the same
+ * position `moveEntry` gives it). Returns the same array for an unknown id, an out-of-range
+ * `toIndex` or when the entry already sits there.
+ */
+export const moveEntryById = <T extends QueueEntryLike>(
+  queue: readonly T[],
+  itemId: string,
+  toIndex: number,
+): readonly T[] => {
+  const fromIndex = queue.findIndex((item) => item.id === itemId);
+  if (fromIndex < 0 || fromIndex === toIndex) return queue;
+  return moveEntry(queue, fromIndex, toIndex);
+};
+
 export const toggleEntryParticipant = <T extends QueueEntryLike>(
   queue: readonly T[],
   itemId: string,

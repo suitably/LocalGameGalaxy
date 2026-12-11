@@ -2,13 +2,13 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MINI_PLAYER_OFFSET } from './miniPlayerLayout';
 import { Drawer, Box, Typography, IconButton, List, Button, Badge, Divider } from '@mui/material';
+import { DragDropContext, Droppable, type DropResult } from '@hello-pangea/dnd';
 import CloseIcon from '@mui/icons-material/CloseRounded';
 import PlaylistPlayIcon from '@mui/icons-material/PlaylistPlayRounded';
 import DeleteSweepIcon from '@mui/icons-material/DeleteSweepRounded';
 import HistoryIcon from '@mui/icons-material/HistoryRounded';
 import { useQueue } from '../hooks/useQueue';
-import { useQueueDrag } from '../hooks/useQueueDrag';
-import { canEditQueueItem } from '../logic/queueRoom';
+import { canEditQueueItem, canManageQueue as canManageQueueRole } from '../logic/queueRoom';
 import { useClientEngine } from '../phoneClientContext';
 import type { SongParticipantsApi } from '../hooks/useSongParticipants';
 import { CURRENT_SONG, queuedSong, type SongTarget } from '../logic/songParticipants';
@@ -33,10 +33,14 @@ export const HostQueueDrawer: React.FC<HostQueueDrawerProps> = ({
   const { queue, nowPlaying, removeFromQueue, moveItem, clearQueue } = useQueue();
   const { clientRole, clientProfile } = useClientEngine();
   const isClient = new URLSearchParams(window.location.search).get('role') === 'client';
-  // Reordering and clearing only work on the host; phones have no such request
-  const canManageQueue = !isClient;
+  // The host always may; a phone only when the host would accept its move / clear request
+  const canManageQueue = !isClient || canManageQueueRole(clientRole);
 
-  const drag = useQueueDrag(moveItem);
+  const handleDragEnd = (result: DropResult) => {
+    if (result.destination && result.destination.index !== result.source.index) {
+      moveItem(result.source.index, result.destination.index);
+    }
+  };
   const [participantsTarget, setParticipantsTarget] = useState<SongTarget | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
 
@@ -141,28 +145,29 @@ export const HostQueueDrawer: React.FC<HostQueueDrawerProps> = ({
               </Typography>
             </Box>
           ) : (
-            <List disablePadding>
-              {queue.map((item, index) => (
-                <QueueDrawerItem
-                  key={item.id}
-                  item={item}
-                  index={index}
-                  draggable={canManageQueue}
-                  isDragging={drag.dragIndex === index}
-                  isDragOver={drag.dragOverIndex === index}
-                  onDragStart={() => drag.handleDragStart(index)}
-                  onDragOver={(e) => drag.handleDragOver(e, index)}
-                  onDrop={(e) => drag.handleDrop(e, index)}
-                  onDragEnd={drag.handleDragEnd}
-                  songParticipants={songParticipants}
-                  onManageSingers={() => setParticipantsTarget(queuedSong(item.id))}
-                  canRemove={
-                    !isClient || canEditQueueItem(clientRole, item, clientProfile.deviceId)
-                  }
-                  onRemove={() => removeFromQueue(item.id)}
-                />
-              ))}
-            </List>
+            <DragDropContext onDragEnd={handleDragEnd}>
+              <Droppable droppableId="host-queue">
+                {(provided) => (
+                  <List disablePadding {...provided.droppableProps} ref={provided.innerRef}>
+                    {queue.map((item, index) => (
+                      <QueueDrawerItem
+                        key={item.id}
+                        item={item}
+                        index={index}
+                        draggable={canManageQueue}
+                        songParticipants={songParticipants}
+                        onManageSingers={() => setParticipantsTarget(queuedSong(item.id))}
+                        canRemove={
+                          !isClient || canEditQueueItem(clientRole, item, clientProfile.deviceId)
+                        }
+                        onRemove={() => removeFromQueue(item.id)}
+                      />
+                    ))}
+                    {provided.placeholder}
+                  </List>
+                )}
+              </Droppable>
+            </DragDropContext>
           )}
         </Box>
 

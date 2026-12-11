@@ -30,6 +30,18 @@ export function useLatencyCalibration(
   const [debugInfo, setDebugInfo] = useState('');
   const micRef = useRef<MicrophoneManager | null>(null);
   const volumeReqRef = useRef<number | null>(null);
+  const runRef = useRef(0);
+
+  // A new device or unmount cancels a running calibration and releases the microphone.
+  useEffect(
+    () => () => {
+      runRef.current++;
+      const mic = micRef.current;
+      micRef.current = null;
+      void mic?.stop();
+    },
+    [deviceId],
+  );
 
   // Volume meter loop
   useEffect(() => {
@@ -44,13 +56,24 @@ export function useLatencyCalibration(
   }, []);
 
   const startCalibration = useCallback(async () => {
+    const run = ++runRef.current;
+    const cancelled = () => runRef.current !== run;
+    const abort = () => {
+      setStatus('idle');
+      setMessage('');
+    };
     setStatus('running');
     setMessage(k('noise'));
     setDebugInfo('');
 
     try {
       if (!micRef.current) micRef.current = new MicrophoneManager();
-      await micRef.current.start(deviceId);
+      const mic = micRef.current;
+      await mic.start(deviceId);
+      if (cancelled()) {
+        void mic.stop();
+        return abort();
+      }
       if (!micRef.current.context) throw new Error('No audio context');
 
       // Noise floor
@@ -60,10 +83,12 @@ export function useLatencyCalibration(
         maxNoise = Math.max(maxNoise, micRef.current.getCurrentVolume());
         await wait(20);
       }
+      if (cancelled()) return abort();
 
       const threshold = Math.max(0.04, maxNoise * 4.0);
       setMessage(k('threshold', { percent: (threshold * 100).toFixed(1) }));
       await wait(500);
+      if (cancelled()) return abort();
 
       const samples: number[] = [];
       let failures = 0;
@@ -71,13 +96,16 @@ export function useLatencyCalibration(
       for (let i = 0; i < SAMPLES; i++) {
         setMessage(k('testing', { no: i + 1, total: SAMPLES }));
         await wait(200);
+        if (cancelled() || !micRef.current) return abort();
         const result = await measureOneSample(micRef.current, threshold);
+        if (cancelled()) return abort();
         if (result.found) samples.push(result.latency);
         else {
           failures++;
           lastPeak = result.peak;
         }
         await wait(800);
+        if (cancelled()) return abort();
       }
 
       micRef.current.stop();
@@ -106,6 +134,7 @@ export function useLatencyCalibration(
         onComplete(Math.round(avg));
       }
     } catch (err: unknown) {
+      if (cancelled()) return abort();
       console.error(err);
       setStatus('failed');
       setMessage(k('error', { error: err instanceof Error ? err.message : String(err) }));

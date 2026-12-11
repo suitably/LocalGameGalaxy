@@ -70,6 +70,8 @@ export function useHostQueueRoom(): void {
         findSong: (songId) => library.find((s) => s.id === songId),
         addToQueue: q.addToQueue,
         removeFromQueue: q.removeFromQueue,
+        moveItem: q.moveItem,
+        clearQueue: q.clearQueue,
         selectSong: callRemoteSelectSong,
         onDenied: (req, role) =>
           console.warn(`[HostQueueRoom] Denied ${req.type} from ${req.from} (Role: ${role})`),

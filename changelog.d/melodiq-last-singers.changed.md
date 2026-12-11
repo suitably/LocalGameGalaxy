@@ -1,0 +1,1 @@
+- **Melodiq: new queue entries start with the last singers**: songs added to the queue (on the host, from a phone or as a playlist) and songs started directly begin with whoever sang the previous song instead of the profiles of the first start; profiles added later no longer stay out, deleted profiles and phones that left are skipped.

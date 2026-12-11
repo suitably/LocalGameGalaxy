@@ -1,12 +1,12 @@
 import React from 'react';
-import { useTranslation } from 'react-i18next';
-import { Box, Typography } from '@mui/material';
+import { Box } from '@mui/material';
 import { useStageChrome } from '../hooks/useStageChrome';
 import { STAGE_CHROME_HIDE_MS, TV_STAGE_CHROME_HIDE_MS } from '../logic/stageChrome';
 import type { MelodiqSessionCore } from '../hooks/useMelodiqSessionCore';
 import { SessionTopControls } from './SessionTopControls';
 import { SessionTransportControls } from './SessionTransportControls';
 import { SessionScoreOverlay } from './SessionScoreOverlay';
+import { NoAudioNotice } from './NoAudioNotice';
 import { SessionPauseOverlay } from './SessionPauseOverlay';
 import { SessionBackgroundMedia } from './SessionBackgroundMedia';
 import { SessionLyricsVisualizer } from './SessionLyricsVisualizer';
@@ -19,7 +19,6 @@ export interface SessionStageProps {
 
 /** The playing stage: background media, header, transport, pitch lanes and lyrics. */
 export const SessionStage: React.FC<SessionStageProps> = ({ session, core }) => {
-  const { t } = useTranslation();
   const {
     song,
     initialTime,
@@ -168,11 +167,7 @@ export const SessionStage: React.FC<SessionStageProps> = ({ session, core }) => 
           style={{ display: 'none' }}
         />
       )}
-      {!audioSrc && !isClient && (
-        <Typography color="error" sx={{ textAlign: 'center', position: 'relative', zIndex: 5 }}>
-          {t('melodiq.session.no_audio_source')}
-        </Typography>
-      )}
+      {!audioSrc && !isClient && <NoAudioNotice />}
 
       <SessionPauseOverlay
         isPausedForScore={audioCtrl.isPausedForScore}

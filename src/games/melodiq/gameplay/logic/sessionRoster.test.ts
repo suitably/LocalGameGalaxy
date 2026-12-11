@@ -25,12 +25,15 @@ describe('sessionRoster (#418)', () => {
 
   it('loadSessionInputs reads storage with typed fallbacks and honours an override', () => {
     expect(loadSessionInputs()).toEqual({ profiles: null, activeSession: [], micSlots: [] });
+    storage.setJson(STORAGE_KEYS.PROFILES, [{ id: 'a', name: 'A', hue: 1 }]);
     storage.set(STORAGE_KEYS.ACTIVE_SESSION, JSON.stringify([local('a')]));
     storage.set(STORAGE_KEYS.MELODIQ_MIC_SLOTS, 'not json');
     const override = [local('b')];
     expect(loadSessionInputs(override).activeSession).toBe(override);
     expect(loadSessionInputs().activeSession).toEqual([local('a')]);
     expect(loadSessionInputs().micSlots).toEqual([]);
+    storage.remove(STORAGE_KEYS.ACTIVE_SESSION);
+    expect(loadSessionInputs().activeSession.map((p) => p.profileId)).toEqual(['a']);
   });
 
   it('assignMicSlots gives local singers slots in order and drops those without one', () => {

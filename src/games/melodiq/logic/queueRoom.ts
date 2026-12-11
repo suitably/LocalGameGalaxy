@@ -11,6 +11,7 @@
 import type { SongMeta } from '../db';
 import type { QueueItem } from '../hooks/useQueue';
 import type { ToggleParticipantProfile } from './queueParticipantUtils';
+import { moveEntryById } from './queueOps';
 
 /** Room game key of the queue state channel (`melodiq-queue_<roomId>`). */
 export const QUEUE_ROOM_GAME_KEY = 'melodiq-queue';
@@ -46,6 +47,8 @@ export const queueRoomAllows =
 export type QueueRequest =
   | { type: 'queue.add'; from: string; songId: string }
   | { type: 'queue.remove'; from: string; itemId: string }
+  | { type: 'queue.move'; from: string; itemId: string; toIndex: number }
+  | { type: 'queue.clear'; from: string }
   | { type: 'queue.select_song'; from: string; songId: string; forcePlay: boolean };
 
 /** A request without the sender, as the phone builds it (`from` is added on send). */
@@ -78,6 +81,12 @@ export function parseQueueRequest(data: unknown): QueueRequest | null {
       return nonEmptyString(data.songId) ? { type: data.type, from, songId: data.songId } : null;
     case 'queue.remove':
       return nonEmptyString(data.itemId) ? { type: data.type, from, itemId: data.itemId } : null;
+    case 'queue.move':
+      return nonEmptyString(data.itemId) && isIndex(data.toIndex)
+        ? { type: data.type, from, itemId: data.itemId, toIndex: data.toIndex }
+        : null;
+    case 'queue.clear':
+      return { type: data.type, from };
     case 'queue.select_song':
       return nonEmptyString(data.songId)
         ? { type: data.type, from, songId: data.songId, forcePlay: data.forcePlay === true }
@@ -90,6 +99,9 @@ export function parseQueueRequest(data: unknown): QueueRequest | null {
 type Role = string | undefined;
 
 const isQueueManager = (role: Role) => role === 'admin' || role === 'queue_manager';
+
+/** Admins and queue managers reorder and clear the queue (also decides the phone's controls). */
+export const canManageQueue = (role: Role): boolean => isQueueManager(role);
 
 /** Everyone but singers may add or select songs. */
 export const canRequestSong = (role: Role): boolean => role !== 'singer';
@@ -127,6 +139,8 @@ export interface QueueHostDeps {
   findSong: (songId: string) => SongMeta | undefined;
   addToQueue: (song: SongMeta, requester: string, requesterId: string) => void;
   removeFromQueue: (itemId: string) => void;
+  moveItem: (fromIndex: number, toIndex: number) => void;
+  clearQueue: () => void;
   selectSong: (selection: RemoteSongSelection) => void;
   onDenied?: (request: QueueRequest, role: Role) => void;
 }
@@ -162,5 +176,17 @@ export function handleQueueEvent(event: unknown, deps: QueueHostDeps): void {
     case 'queue.remove':
       if (!canEditQueueItem(role, itemOf(req.itemId), req.from)) return deny();
       return deps.removeFromQueue(req.itemId);
+    case 'queue.move': {
+      if (!canManageQueue(role)) return deny();
+      const queue = deps.getQueue();
+      if (moveEntryById(queue, req.itemId, req.toIndex) === queue) return;
+      return deps.moveItem(
+        queue.findIndex((item) => item.id === req.itemId),
+        req.toIndex,
+      );
+    }
+    case 'queue.clear':
+      if (!canManageQueue(role)) return deny();
+      return deps.clearQueue();
   }
 }
