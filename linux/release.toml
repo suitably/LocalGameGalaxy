@@ -1,0 +1,6 @@
+# Release automation of Ludus: changelog fragments, release pull request
+# and tags ludus-v<version> (phosh-toolkit docs/releases.md, "Several
+# apps in one repository"; docs/tech/linux-host-app.md §7).
+metainfo = "data/de.nexumia.Ludus.metainfo.xml"
+version-files = ["meson.build", "ludus/__init__.py"]
+tag-prefix = "ludus-v"

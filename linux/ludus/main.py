@@ -14,6 +14,7 @@ from phosh_toolkit.settings import app_dir  # noqa: E402
 from ludus import (  # noqa: E402
     APP_ID,
     NAME,
+    NIGHTLY,
     REPO,
     REPO_URL,
     SERVER_ENTRY,
@@ -80,6 +81,9 @@ class Application(Adw.Application):
         window = self.props.active_window
         if window is None:
             window = Window(self, self.supervisor)
+            if NIGHTLY:
+                # libadwaita's striped header bar for development builds.
+                window.add_css_class("devel")
             # The app is the host: the server runs while it is open.
             self.supervisor.start()
         window.present()

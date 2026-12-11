@@ -1,0 +1,38 @@
+# Release automation of the Linux app Ludus (linux/release.toml, tags
+# ludus-v<version>); the Nexumia releases are changelog-release.yml.
+# - pull requests that change linux/: the check "Changelog" asks for a
+#   fragment in linux/changelog.d/ (or the label no-changelog);
+# - by hand: the release pull request "Release ludus-v<version>";
+# - push to main: merging that pull request tags ludus-v<version>, and
+#   "Linux app Flatpak" then builds and publishes it.
+# Pull requests and tags use RELEASE_TOKEN: anything GITHUB_TOKEN creates
+# starts no workflow.
+name: Linux app release
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+    paths: ['linux/**']
+  push:
+    branches: [main]
+    paths: ['linux/**']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release (default from the fragments)
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: nexumia-de/phosh-toolkit/.github/workflows/release.yml@a2aa0fccbf6f5f24cb9b23c33468a79107c8bcc6 # tag-prefix (phosh-toolkit#105)
+    with:
+      version: ${{ inputs.version }}
+      release-config: linux/release.toml
+    secrets:
+      RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
