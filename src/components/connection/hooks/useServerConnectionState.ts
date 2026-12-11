@@ -49,6 +49,18 @@ export function useServerConnectionState() {
     window.dispatchEvent(new Event('server_connection_updated'));
   }, [url, token, enabled]);
 
+  // Another view changed the connection (pairing link, setup wizard): show what is stored,
+  // or the card would test and later re-save its stale URL and token.
+  useEffect(() => {
+    const reload = () => {
+      setUrl(storage.getHelperUrl());
+      setToken(storage.getHelperToken());
+      setEnabled(storage.isHelperActive());
+    };
+    window.addEventListener('server_connection_updated', reload);
+    return () => window.removeEventListener('server_connection_updated', reload);
+  }, []);
+
   const handleUrlChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     let val = e.target.value;
     try {
