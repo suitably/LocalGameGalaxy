@@ -11,6 +11,8 @@ import SpeedIcon from '@mui/icons-material/SpeedRounded';
 import { useTranslation } from 'react-i18next';
 import { useMelodiqSettings } from '../hooks/settingsContextCore';
 import { clampMicLatency } from '../logic/micLatency';
+import { AudioInputSelect } from '../../../modules/audio';
+import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { createLocalBeepSampler, LatencyCalibratorPanel } from '../../../modules/audio/latency';
 
 interface LatencyCalibratorDialogProps {
@@ -26,6 +28,13 @@ export const LatencyCalibratorDialog: React.FC<LatencyCalibratorDialogProps> = (
   const { t } = useTranslation();
   const { updateSetting } = useMelodiqSettings();
   const [detectedLatency, setDetectedLatency] = useState<number | null>(null);
+  const [deviceId, setDeviceId] = useState('');
+  // The microphone Melodiq sings with for the first local singer is the first enabled slot.
+  const currentMic = useMemo(
+    () => storage.getJson<string[]>(STORAGE_KEYS.MELODIQ_MIC_SLOTS, []).find(Boolean) ?? '',
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [open],
+  );
   const sampler = useMemo(() => createLocalBeepSampler(), []);
 
   useEffect(() => () => sampler.dispose(), [sampler]);
@@ -54,8 +63,18 @@ export const LatencyCalibratorDialog: React.FC<LatencyCalibratorDialogProps> = (
           {t('melodiq.settings_panel.latency_calibrator_help')}
         </Typography>
         {open && (
+          <AudioInputSelect
+            value={deviceId}
+            onChange={(id) => {
+              setDeviceId(id);
+              setDetectedLatency(null);
+            }}
+            preferredId={currentMic}
+          />
+        )}
+        {open && (
           <LatencyCalibratorPanel
-            deviceId=""
+            deviceId={deviceId}
             onComplete={setDetectedLatency}
             measureOneSample={sampler.measureOneSample}
           />

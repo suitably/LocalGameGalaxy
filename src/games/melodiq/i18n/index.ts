@@ -445,7 +445,7 @@ export const melodiqResources = {
         skip: 'Überspringen',
       },
       join_prompt: {
-        singer: 'Als Sänger:in mitmachen',
+        singer: 'Mitsingen',
       },
       folder_prompt: {
         body: 'Dieser Song wurde ohne dauerhaften Ordnerzugriff importiert. Wähle zum Abspielen denselben Ordner aus, aus dem du ihn importiert hast.',
@@ -463,7 +463,7 @@ export const melodiqResources = {
         role_admin: 'Admin',
         role_queue_manager: 'Warteschlangen-Manager',
         role_queue_contributor: 'Warteschlangen-Beitrag',
-        role_singer: 'Sänger',
+        role_singer: 'Mitsingen',
       },
       profile_color: {
         change: 'Farbe ändern ({{color}})',
@@ -514,8 +514,8 @@ export const melodiqResources = {
       clear_all: 'Alle löschen',
       queue_empty: 'Die Warteschlange ist leer. Füge Lieder hinzu!',
       add_songs: 'Lieder hinzufügen',
-      manage_participants: 'Sänger:innen verwalten',
-      participants_active: 'Aktive Sänger (zum Umsortieren ziehen: Spieler 1 / Spieler 2)',
+      manage_participants: 'Mitsingende verwalten',
+      participants_active: 'Wer singt mit? (zum Umsortieren ziehen: Spieler 1 / Spieler 2)',
       participants_available: 'Verfügbare Profile',
       participant_phone: 'Handy-Client',
       participant_bot: 'Bot-Spieler',
@@ -525,8 +525,9 @@ export const melodiqResources = {
       added_to_queue_start: 'Am Anfang der Warteschlange hinzugefügt: {{title}}',
       added_to_queue: 'Zur Warteschlange hinzugefügt: {{title}}',
       playing_song: 'Wird abgespielt: {{title}}',
-      singer_cannot_queue: 'Als Sänger:in kannst du keine Lieder zur Warteschlange hinzufügen.',
-      singer_cannot_select: 'Als Sänger:in kannst du keine Lieder auswählen.',
+      singer_cannot_queue:
+        'Mit der Rolle „Mitsingen“ kannst du keine Lieder zur Warteschlange hinzufügen.',
+      singer_cannot_select: 'Mit der Rolle „Mitsingen“ kannst du keine Lieder auswählen.',
       added_to_playlist: 'Zur Playlist hinzugefügt',
       song_deleted: 'Song gelöscht',
       song_delete_error: 'Fehler beim Löschen',
@@ -614,14 +615,14 @@ export const melodiqResources = {
         default_view_desc:
           'Wähle, ob die Liedersammlung standardmäßig als Liste oder Raster angezeigt wird.',
         autoplay: 'Autoplay-Verzögerung',
-        autoplay_no_singers: 'Ohne Sänger',
+        autoplay_no_singers: 'Ohne Mitsingende',
         off_manual: 'Aus (Manuell)',
         seconds: '{{count}} Sekunden',
         autoplay_no_singers_desc:
           'Zeit bis das nächste Lied automatisch startet, wenn niemand singt.',
-        autoplay_singers: 'Mit Sängern',
+        autoplay_singers: 'Mit Mitsingenden',
         autoplay_singers_desc:
-          'Zeit bis das nächste Lied automatisch startet, wenn Sänger aktiv sind.',
+          'Zeit bis das nächste Lied automatisch startet, wenn Mitsingende aktiv sind.',
         card_size: 'Raster-Kartengröße',
         small: 'Klein',
         medium: 'Mittel',
@@ -653,9 +654,9 @@ export const melodiqResources = {
         lyrics_rows_desc:
           'Die Größe passt sich automatisch an. Mit 2 Zeilen werden lange Abschnitte umgebrochen und der Text bleibt größer. Sehr lange Abschnitte werden immer umgebrochen.',
         lyrics_lines_desc: 'Wähle, wie viele Zeilen Songtext angezeigt werden sollen.',
-        lyrics_position: 'Songtext-Position (ohne Sänger)',
+        lyrics_position: 'Songtext-Position (ohne Mitsingende)',
         lyrics_position_desc:
-          'Wähle, ob der Songtext unten oder in der Mitte angezeigt wird, wenn keine Sänger aktiv sind.',
+          'Wähle, ob der Songtext unten oder in der Mitte angezeigt wird, wenn keine Mitsingenden aktiv sind.',
         lyrics_position_bottom: 'Unten',
         lyrics_position_center: 'Mitte',
         song_volume: 'Song-Lautstärke',
@@ -820,7 +821,7 @@ export const melodiqResources = {
         filters: 'Filter',
         sort: 'Sortieren',
         more_actions: 'Weitere Aktionen',
-        stop_singing: 'Nicht mehr singen',
+        stop_singing: 'Nicht mehr mitsingen',
         move_down: 'Nach unten',
         remove: 'Entfernen',
         clear_search: 'Suche löschen',

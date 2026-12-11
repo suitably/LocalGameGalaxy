@@ -1,30 +1,23 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import type { UserProfile, ActivePlayer } from '../types';
+import type { UserProfile } from '../types';
 import { COLOR_PRESETS } from '../types';
 import { generateUUID } from '../../../lib/uuid';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
-import { readActiveSession, writeActiveSession } from '../logic/activeSession';
+import { readLastSingers, withoutProfile, writeLastSingers } from '../logic/lastSingers';
 
 interface ProfilesState {
   profiles: UserProfile[];
-  activePlayers: ActivePlayer[];
+  /** True when the profiles were not stored yet (fresh start or legacy migration). */
+  unsaved: boolean;
 }
-
-const persistProfiles = (profiles: UserProfile[], activePlayers: ActivePlayer[]) => {
-  storage.setJson(STORAGE_KEYS.PROFILES, profiles);
-  writeActiveSession(activePlayers);
-};
 
 const loadInitialData = (t: TFunction): ProfilesState => {
   const storedProfiles = storage.getJson<UserProfile[] | null>(STORAGE_KEYS.PROFILES, null);
 
   if (Array.isArray(storedProfiles)) {
-    return {
-      profiles: storedProfiles,
-      activePlayers: readActiveSession(),
-    };
+    return { profiles: storedProfiles, unsaved: false };
   }
 
   // Data Migration: Check for legacy P1/P2
@@ -33,40 +26,35 @@ const loadInitialData = (t: TFunction): ProfilesState => {
 
   if (p1Name || p2Name) {
     const newProfiles: UserProfile[] = [];
-    const newActive: ActivePlayer[] = [];
 
     // Migrate P1
     const p1Id = generateUUID();
     const p1Hue = parseInt(storage.get(STORAGE_KEYS.MELODIQ_P1_HUE, '190'));
-    const p1Dev = storage.get(STORAGE_KEYS.MELODIQ_P1_DEVICE);
     newProfiles.push({
       id: p1Id,
       name: p1Name || t('melodiq.profiles.default_name', { n: 1 }),
       hue: p1Hue,
     });
-    newActive.push({ profileId: p1Id, deviceId: p1Dev, volume: 0.8, muted: true, latency: 0 });
 
     // Migrate P2
     if (p2Name) {
       const p2Id = generateUUID();
       const p2Hue = parseInt(storage.get(STORAGE_KEYS.MELODIQ_P2_HUE, '120'));
-      const p2Dev = storage.get(STORAGE_KEYS.MELODIQ_P2_DEVICE);
       newProfiles.push({
         id: p2Id,
         name: p2Name || t('melodiq.profiles.default_name', { n: 2 }),
         hue: p2Hue,
       });
-      newActive.push({ profileId: p2Id, deviceId: p2Dev, volume: 0.8, muted: true, latency: 0 });
     }
 
-    return { profiles: newProfiles, activePlayers: newActive };
+    return { profiles: newProfiles, unsaved: true };
   }
 
   // Fresh Start: Create Default Profile
   const defaultId = generateUUID();
   return {
     profiles: [{ id: defaultId, name: t('melodiq.profiles.default_name', { n: 1 }), hue: 190 }],
-    activePlayers: [{ profileId: defaultId, deviceId: '', volume: 0.8, muted: true, latency: 0 }],
+    unsaved: true,
   };
 };
 
@@ -74,31 +62,35 @@ export const useProfiles = () => {
   const { t } = useTranslation();
   const [initialData] = useState(() => loadInitialData(t));
   const [profiles, setProfiles] = useState<UserProfile[]>(initialData.profiles);
-  // Kept only so the stored session selection stays in step with the profiles
   const dataRef = useRef<ProfilesState>(initialData);
+
+  // Profiles created at the first start are stored at once, so queue entries can reference them
+  useEffect(() => {
+    if (initialData.unsaved) storage.setJson(STORAGE_KEYS.PROFILES, initialData.profiles);
+  }, [initialData]);
 
   const commit = useCallback((next: ProfilesState) => {
     dataRef.current = next;
-    persistProfiles(next.profiles, next.activePlayers);
+    storage.setJson(STORAGE_KEYS.PROFILES, next.profiles);
     setProfiles(next.profiles);
   }, []);
 
   const addProfile = useCallback(() => {
-    const { profiles: prev, activePlayers } = dataRef.current;
+    const { profiles: prev } = dataRef.current;
     const newProfile: UserProfile = {
       id: generateUUID(),
       name: t('melodiq.profiles.default_name', { n: prev.length + 1 }),
       hue: COLOR_PRESETS[prev.length % COLOR_PRESETS.length].hue,
     };
-    commit({ profiles: [...prev, newProfile], activePlayers });
+    commit({ profiles: [...prev, newProfile], unsaved: false });
   }, [commit, t]);
 
   const updateProfile = useCallback(
     (id: string, updates: Partial<UserProfile>) => {
-      const { profiles: prev, activePlayers } = dataRef.current;
+      const { profiles: prev } = dataRef.current;
       commit({
         profiles: prev.map((p) => (p.id === id ? { ...p, ...updates } : p)),
-        activePlayers,
+        unsaved: false,
       });
     },
     [commit],
@@ -106,11 +98,10 @@ export const useProfiles = () => {
 
   const deleteProfile = useCallback(
     (id: string) => {
-      const { profiles: prev, activePlayers } = dataRef.current;
-      commit({
-        profiles: prev.filter((p) => p.id !== id),
-        activePlayers: activePlayers.filter((ap) => ap.profileId !== id),
-      });
+      const { profiles: prev } = dataRef.current;
+      commit({ profiles: prev.filter((p) => p.id !== id), unsaved: false });
+      const pruned = withoutProfile(readLastSingers(), id);
+      if (pruned) writeLastSingers(pruned);
     },
     [commit],
   );

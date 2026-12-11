@@ -12,6 +12,8 @@ import { useTvHandover } from './useTvHandover';
 import { useClientSessionSync } from './useClientSessionSync';
 import { useHostPhoneJoin } from './useHostPhoneJoin';
 import { useHostRemoteCommands } from './useHostRemoteCommands';
+import { decideTvSongEnd } from '../logic/tvSongEnd';
+import { loadSettings } from './settingsStorage';
 import { createLogger } from '../../../lib/logger';
 
 const log = createLogger('MelodiqGlobalEvents');
@@ -89,6 +91,20 @@ export const useMelodiqGlobalEvents = ({
   });
 
   const processedEventRef = useRef<number | null>(null);
+  const advanceTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const isTVConnectedRef = useRef(isTVConnected);
+  const selectedSongRef = useRef(selectedSong);
+  const remoteSongRef = useRef(remoteSong);
+  const activeParticipantsRef = useRef(activeParticipants);
+  const popNextRef = useRef(popNext);
+  useEffect(() => {
+    isTVConnectedRef.current = isTVConnected;
+    selectedSongRef.current = selectedSong;
+    remoteSongRef.current = remoteSong;
+    activeParticipantsRef.current = activeParticipants;
+    popNextRef.current = popNext;
+  }, [isTVConnected, selectedSong, remoteSong, activeParticipants, popNext]);
+  useEffect(() => () => clearTimeout(advanceTimerRef.current), []);
 
   // 1. Handle TV Events & Auto-Play Next
   useEffect(() => {
@@ -99,18 +115,34 @@ export const useMelodiqGlobalEvents = ({
       setFeedbackMessage(`TV Playback started: ${(lastEvent.payload as { title: string }).title}`);
     } else if (lastEvent.type === 'SONG_ENDED') {
       processedEventRef.current = lastEvent.timestamp;
-      setRemoteSong(null);
-      const nextItem = popNext();
-      if (nextItem) {
-        log.debug('TV song ended, playing next from queue:', nextItem.song.title);
-        handleSelectSongRef.current(nextItem.song, true, nextItem.participants);
+      const settings = loadSettings();
+      const action = decideTvSongEnd({
+        isTVConnected: isTVConnectedRef.current,
+        hasHostSession: Boolean(selectedSongRef.current),
+        hasSingers: (activeParticipantsRef.current?.length ?? 0) > 0,
+        noPlayersDelay: settings.autoplayNoPlayersDelay,
+        withPlayersDelay: settings.autoplayWithPlayersDelay,
+      });
+      if (action.kind === 'advance') {
+        const endedSong = remoteSongRef.current;
+        clearTimeout(advanceTimerRef.current);
+        advanceTimerRef.current = setTimeout(() => {
+          // The host took over (next, new song, TV gone) in the meantime
+          if (selectedSongRef.current || remoteSongRef.current !== endedSong) return;
+          setRemoteSong(null);
+          const nextItem = popNextRef.current();
+          if (nextItem) {
+            log.debug('TV song ended, playing next from queue:', nextItem.song.title);
+            handleSelectSongRef.current(nextItem.song, true, nextItem.participants);
+          }
+        }, action.delaySeconds * 1000);
       }
     } else if (lastEvent.type === 'TV_READY') {
       processedEventRef.current = lastEvent.timestamp;
       log.debug('TV_READY received, switching a local song to TV if one plays');
       switchLocalSongToTv();
     }
-  }, [lastEvent, popNext, setRemoteSong, setFeedbackMessage, switchLocalSongToTv]);
+  }, [lastEvent, setRemoteSong, setFeedbackMessage, switchLocalSongToTv]);
 
   // 2. Listen for Playlist Trigger (when playPlaylistNow is called)
   useEffect(() => {

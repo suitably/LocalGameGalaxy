@@ -5,7 +5,7 @@
  * No audio, WebRTC or React — `useSessionPlayers` turns these configs into `PlayerRuntime`s.
  */
 import { storage, STORAGE_KEYS } from '../../../../lib/storage';
-import { readActiveSession } from '../../logic/activeSession';
+import { loadStartingSingers } from '../../logic/lastSingers';
 import { BOT_HUE, BOT_NAME, BOT_PROFILE_ID } from '../../logic/botProfile';
 import type { ActivePlayer, UserProfile } from '../../types';
 
@@ -39,10 +39,10 @@ export interface SessionInputs {
   micSlots: string[];
 }
 
-/** Reads profiles, the active session (unless overridden) and mic slots from storage. */
+/** Reads profiles, the singers (unless overridden; else the last singers) and mic slots from storage. */
 export function loadSessionInputs(override?: ActivePlayer[] | null): SessionInputs {
   const profiles = storage.getJson<UserProfile[] | null>(STORAGE_KEYS.PROFILES, null);
-  const activeSession = override ?? readActiveSession();
+  const activeSession = override ?? loadStartingSingers();
   const micSlots = storage.getJson<string[]>(STORAGE_KEYS.MELODIQ_MIC_SLOTS, []);
   return { profiles, activeSession, micSlots };
 }

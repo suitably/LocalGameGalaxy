@@ -2,7 +2,8 @@ import type { SongMeta } from '../db';
 import type { MelodiqProfile } from '../types';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { generateUUID } from '../../../lib/uuid';
-import { readActiveSession } from '../logic/activeSession';
+import { loadStartingSingers } from '../logic/lastSingers';
+import { getConnectedSingerIds } from './connectedSingerIds';
 import { enrichQueueParticipants } from '../logic/queueParticipantUtils';
 import type { QueueItem } from './queueContext';
 
@@ -26,13 +27,13 @@ export function recordSongToHistory(song: SongMeta) {
   }
 }
 
-/** Builds a queue entry with the currently active session participants attached. */
+/** Builds a queue entry that starts with the last singers (see `logic/lastSingers.ts`). */
 export function createQueueItem(
   song: SongMeta,
   requester?: string,
   requesterId?: string,
 ): QueueItem {
-  const activeSession = readActiveSession();
+  const activeSession = loadStartingSingers(getConnectedSingerIds());
   const storedProfiles = storage.getJson<MelodiqProfile[]>(STORAGE_KEYS.PROFILES, []);
   return {
     id: generateUUID(),
@@ -44,9 +45,9 @@ export function createQueueItem(
   };
 }
 
-/** Queue entries for a whole playlist; all share the active session's participants. */
+/** Queue entries for a whole playlist; all start with the last singers. */
 export function createPlaylistItems(songs: SongMeta[], requester?: string): QueueItem[] {
-  const activeSession = readActiveSession();
+  const activeSession = loadStartingSingers(getConnectedSingerIds());
   const storedProfiles = storage.getJson<MelodiqProfile[]>(STORAGE_KEYS.PROFILES, []);
   const enrichedSession = enrichQueueParticipants(activeSession, storedProfiles);
   return songs.map((song) => ({

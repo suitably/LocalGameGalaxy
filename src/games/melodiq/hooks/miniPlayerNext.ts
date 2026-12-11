@@ -27,6 +27,39 @@ interface UseMiniPlayerNextArgs {
   onRestoreSession: () => void;
 }
 
+type AdvanceArgs = Pick<
+  UseMiniPlayerNextArgs,
+  | 'popNext'
+  | 'onSelectSong'
+  | 'setNowPlaying'
+  | 'setPlaybackState'
+  | 'isTVConnected'
+  | 'sendRemoteCommand'
+  | 'setRemoteSong'
+  | 'onExitSession'
+>;
+
+/**
+ * After a host session ended: plays the next queue entry, or leaves the session when the queue is
+ * empty (or `skipQueue`). A connected TV still shows the ended song's results, so it is sent to
+ * its idle screen.
+ */
+export function playNextOrExit(a: AdvanceArgs, skipQueue = false) {
+  storage.remove(STORAGE_KEYS.MELODIQ_SAVED_TIME);
+  const nextItem = skipQueue ? null : a.popNext();
+  if (nextItem) {
+    a.onSelectSong(nextItem.song, true, nextItem.participants);
+    return;
+  }
+  a.setNowPlaying(null);
+  a.setPlaybackState(IDLE_PLAYBACK_STATE);
+  if (a.isTVConnected) {
+    a.sendRemoteCommand({ command: 'NEXT' });
+    a.setRemoteSong(null);
+  }
+  a.onExitSession();
+}
+
 /** Builds the MiniPlayer "next" handler: smart skip in the session, else advance the queue. */
 export function createMiniPlayerNextHandler(a: UseMiniPlayerNextArgs) {
   const downloadPending = () => a.queue.length > 0 && a.queue[0].song.isDownloading;
@@ -53,15 +86,7 @@ export function createMiniPlayerNextHandler(a: UseMiniPlayerNextArgs) {
         a.setFeedbackMessage('Waiting for download to finish...');
         return;
       }
-      storage.remove(STORAGE_KEYS.MELODIQ_SAVED_TIME);
-      const nextItem = a.popNext();
-      if (nextItem) {
-        a.onSelectSong(nextItem.song, true, nextItem.participants);
-      } else {
-        a.setNowPlaying(null);
-        a.setPlaybackState(IDLE_PLAYBACK_STATE);
-        a.onExitSession();
-      }
+      playNextOrExit(a);
     } else if (a.remoteSong && a.isTVConnected) {
       if (downloadPending()) {
         a.setFeedbackMessage('Waiting for download to finish...');

@@ -3,6 +3,7 @@ import type { SongMeta } from '../db';
 import {
   appendEntry,
   moveEntry,
+  moveEntryById,
   prependEntry,
   removeEntry,
   reorderEntryParticipant,
@@ -17,6 +18,15 @@ const ids = (q: readonly QueueEntryLike[]) => q.map((e) => e.id);
 
 describe('queueOps', () => {
   const base = [entry('a'), entry('b'), entry('c')];
+
+  it('moveEntryById puts the entry at toIndex of the result and ignores bad input', () => {
+    expect(ids(moveEntryById(base, 'a', 2))).toEqual(['b', 'c', 'a']);
+    expect(ids(moveEntryById(base, 'c', 0))).toEqual(['c', 'a', 'b']);
+    expect(moveEntryById(base, 'zzz', 1)).toBe(base);
+    expect(moveEntryById(base, 'a', 3)).toBe(base);
+    expect(moveEntryById(base, 'a', -1)).toBe(base);
+    expect(moveEntryById(base, 'b', 1)).toBe(base);
+  });
 
   it('appends and prepends without mutating', () => {
     expect(ids(appendEntry(base, entry('d')))).toEqual(['a', 'b', 'c', 'd']);

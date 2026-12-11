@@ -13,14 +13,16 @@ import {
   type SongTarget,
 } from '../logic/songParticipants';
 import { applyPendingToggles, prunePending } from '../logic/singerTarget';
-import { type MelodiqParticipant } from '../types';
+import { type MelodiqParticipant, type MelodiqProfile } from '../types';
 import { useWebRTC } from '../audio/webRTCContextCore';
 import {
   buildSelectableProfiles,
   isParticipating,
   type ParticipantProfile,
 } from '../components/queueParticipantTypes';
-import { readActiveSession } from '../logic/activeSession';
+import { loadStartingSingers, nextLastSingers, writeLastSingers } from '../logic/lastSingers';
+import { enrichQueueParticipants } from '../logic/queueParticipantUtils';
+import { setConnectedSingerIds } from './connectedSingerIds';
 import { useCurrentParticipantsRoom } from './useCurrentParticipantsRoom';
 import {
   addPendingSinger,
@@ -31,6 +33,13 @@ import {
 import { useQueue } from './useQueue';
 
 const isClient = new URLSearchParams(window.location.search).get('role') === 'client';
+
+/** A song without its own list starts with the last singers. */
+const defaultSingers = (): MelodiqParticipant[] =>
+  enrichQueueParticipants(
+    loadStartingSingers(),
+    storage.getJson<MelodiqProfile[]>(STORAGE_KEYS.PROFILES, []),
+  );
 
 /** What the singer dialog and the queue drawer need to show and change a song's singers. */
 export interface SongParticipantsApi {
@@ -62,7 +71,7 @@ export function useSongParticipants() {
   const updateCurrent = useCallback(
     (change: (list: MelodiqParticipant[]) => MelodiqParticipant[]) => {
       setActiveParticipants((prev) => {
-        const next = change(prev ?? readActiveSession());
+        const next = change(prev ?? defaultSingers());
         storage.setJson(STORAGE_KEYS.CURRENT_SONG_PARTICIPANTS, next);
         return next;
       });
@@ -87,12 +96,27 @@ export function useSongParticipants() {
   );
 
   const hostParticipants = useMemo(
-    () => activeParticipants ?? readActiveSession(),
+    () => activeParticipants ?? defaultSingers(),
     [activeParticipants],
   );
 
+  // The playing song's list on the host is what the next entries start with
+  useEffect(() => {
+    if (!isClient && activeParticipants) writeLastSingers(nextLastSingers(activeParticipants));
+  }, [activeParticipants]);
+
   // Re-read when phones come or go and when the list changes (profiles have no change event)
   const { activePeers } = useWebRTC();
+  useEffect(() => {
+    if (isClient) return;
+    setConnectedSingerIds(
+      new Set(
+        activePeers.flatMap((peer) =>
+          [peer.deviceId, peer.peerId].filter((id): id is string => !!id),
+        ),
+      ),
+    );
+  }, [activePeers]);
   const hostSelectable = useMemo(
     () =>
       isClient

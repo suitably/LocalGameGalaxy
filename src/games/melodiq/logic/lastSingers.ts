@@ -1,0 +1,62 @@
+/**
+ * The last singers of this device [ID: LOGIC-MELODIQ-LAST-SINGERS]
+ *
+ * The host remembers the singer list of the playing song (stored under
+ * `STORAGE_KEYS.ACTIVE_SESSION`, a list of `ActivePlayer`; older snapshots are valid). New queue
+ * entries and songs started without a list begin with it, so the default singers are whoever
+ * sang last. Without a remembered list (fresh install) the first profile is the singer.
+ */
+import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import type { ActivePlayer, MelodiqParticipant, UserProfile } from '../types';
+import { BOT_PROFILE_ID } from './botProfile';
+
+/** The remembered list, or null when nothing was stored (or the stored value is no list). */
+export function readLastSingers(): ActivePlayer[] | null {
+  const stored = storage.getJson<ActivePlayer[] | null>(STORAGE_KEYS.ACTIVE_SESSION, null);
+  return Array.isArray(stored) ? stored : null;
+}
+
+export function writeLastSingers(players: ActivePlayer[]): void {
+  storage.setJson(STORAGE_KEYS.ACTIVE_SESSION, players);
+}
+
+/** The list to remember after the playing song's singers were set or changed. */
+export function nextLastSingers(current: MelodiqParticipant[]): ActivePlayer[] {
+  return current.map((p) => ({ ...p, profileId: p.profileId ?? p.deviceId }));
+}
+
+/** The remembered list without the deleted profile; undefined when there is nothing to change. */
+export function withoutProfile(
+  remembered: ActivePlayer[] | null,
+  profileId: string,
+): ActivePlayer[] | undefined {
+  if (!remembered || !remembered.some((p) => p.profileId === profileId)) return undefined;
+  return remembered.filter((p) => p.profileId !== profileId);
+}
+
+/**
+ * Singers a new queue entry or a directly started song begins with. Local singers whose profile
+ * is gone are dropped, and, when the connected phones are known (`connectedIds`), so are phones
+ * that are no longer connected. If nothing is left, the first profile sings.
+ */
+export function startingSingers(
+  remembered: ActivePlayer[] | null,
+  profiles: Pick<UserProfile, 'id'>[],
+  connectedIds: ReadonlySet<string> | null = null,
+): ActivePlayer[] {
+  const kept = (remembered ?? []).filter((p) => {
+    if (p.isRemote)
+      return !connectedIds || connectedIds.has(p.deviceId) || connectedIds.has(p.profileId);
+    return p.profileId === BOT_PROFILE_ID || profiles.some((prof) => prof.id === p.profileId);
+  });
+  if (kept.length > 0 || profiles.length === 0) return kept;
+  return [{ profileId: profiles[0].id, deviceId: '', volume: 0.8, muted: true, latency: 0 }];
+}
+
+/** `startingSingers` from storage. */
+export function loadStartingSingers(
+  connectedIds: ReadonlySet<string> | null = null,
+): ActivePlayer[] {
+  const profiles = storage.getJson<UserProfile[] | null>(STORAGE_KEYS.PROFILES, null);
+  return startingSingers(readLastSingers(), profiles ?? [], connectedIds);
+}

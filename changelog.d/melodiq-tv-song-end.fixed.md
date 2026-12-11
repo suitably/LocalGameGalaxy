@@ -1,0 +1,1 @@
+Melodiq: with a TV connected, the results of a finished song now stay until the host continues (or the autoplay delay runs out), as without a TV, instead of the next song starting at once; after the last song the TV returns to its idle screen. The TV no longer flashes "No Audio Source Found" while a song loads.

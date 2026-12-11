@@ -5,12 +5,11 @@ import { PersistentSessionLayer } from './PersistentSessionLayer';
 import { PlaybackFeedback } from './PlaybackFeedback';
 import { useRestoredResume } from '../hooks/useRestoredResume';
 import type { RestoredSong } from '../logic/savedPlayback';
-import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { MiniPlayer } from './MiniPlayer';
 import { useQueue } from '../hooks/useQueue';
-import { usePlaybackReporting, IDLE_PLAYBACK_STATE } from '../hooks/usePlaybackReporting';
+import { usePlaybackReporting } from '../hooks/usePlaybackReporting';
 import { useHostPlaybackCommands } from '../hooks/useHostPlaybackCommands';
-import { createMiniPlayerNextHandler } from '../hooks/miniPlayerNext';
+import { createMiniPlayerNextHandler, playNextOrExit } from '../hooks/miniPlayerNext';
 import { createMiniPlayerToggleHandler } from '../hooks/miniPlayerToggle';
 import { useMelodiqBackgroundPlayer } from '../hooks/useMelodiqBackgroundPlayer';
 import { canSendRemoteCommand } from '../logic/remoteCommands';
@@ -118,7 +117,7 @@ export const PlaybackManager = forwardRef<PlaybackManagerHandle, PlaybackManager
       },
     }));
 
-    const handleMiniPlayerNext = createMiniPlayerNextHandler({
+    const nextArgs = {
       sessionRef,
       queue,
       popNext,
@@ -136,7 +135,8 @@ export const PlaybackManager = forwardRef<PlaybackManagerHandle, PlaybackManager
       onSelectSong,
       onExitSession,
       onRestoreSession,
-    });
+    };
+    const handleMiniPlayerNext = createMiniPlayerNextHandler(nextArgs);
 
     useHostPlaybackCommands(
       isClient,
@@ -186,16 +186,7 @@ export const PlaybackManager = forwardRef<PlaybackManagerHandle, PlaybackManager
             onExit={(forceHome = false) => {
               setNowPlaying(null);
               resetResume();
-              storage.remove(STORAGE_KEYS.MELODIQ_SAVED_TIME);
-              if (!forceHome) {
-                const nextItem = popNext();
-                if (nextItem) {
-                  onSelectSong(nextItem.song, true, nextItem.participants); // forcePlay=true
-                  return;
-                }
-              }
-              setPlaybackState(IDLE_PLAYBACK_STATE);
-              onExitSession(); // Clears selectedSong in parent
+              playNextOrExit(nextArgs, forceHome);
             }}
             onMinimize={onMinimizeSession}
             onPlaybackUpdate={handlePlaybackUpdate}
