@@ -5,10 +5,12 @@
  * `useRoomReducer` room (`melodiq-queue`) with one action, `HOST_QUEUE`; phones render that state
  * (late joiners get it through the room's hello/state handshake). Phones change the queue only by
  * request events on the Melodiq room events channel; the host checks each one against the role of
- * the transport-stamped `from` and calls the matching `useQueue` function.
+ * the transport-stamped `from` and calls the matching `useQueue` function. Singers of an entry
+ * are changed by the `participants.*` requests of `songParticipants.ts`.
  */
 import type { SongMeta } from '../db';
 import type { QueueItem } from '../hooks/useQueue';
+import type { ToggleParticipantProfile } from './queueParticipantUtils';
 
 /** Room game key of the queue state channel (`melodiq-queue_<roomId>`). */
 export const QUEUE_ROOM_GAME_KEY = 'melodiq-queue';
@@ -40,32 +42,10 @@ export const queueRoomAllows =
   (_state: QueueRoomState, action: QueueRoomAction, from: string): boolean =>
     action.type === 'HOST_QUEUE' && hostId !== '' && from === hostId;
 
-/** Profile shown for a participant a phone adds to a queue entry. */
-export interface QueueParticipantProfile {
-  name?: string;
-  hue?: number;
-  isRemote?: boolean;
-  peerId?: string;
-}
-
 /** Phone to host requests; `from` is stamped by the host transport (the phone's device id). */
 export type QueueRequest =
   | { type: 'queue.add'; from: string; songId: string }
   | { type: 'queue.remove'; from: string; itemId: string }
-  | {
-      type: 'queue.toggle_participant';
-      from: string;
-      itemId: string;
-      deviceId: string;
-      profile?: QueueParticipantProfile;
-    }
-  | {
-      type: 'queue.reorder_participant';
-      from: string;
-      itemId: string;
-      startIndex: number;
-      endIndex: number;
-    }
   | { type: 'queue.select_song'; from: string; songId: string; forcePlay: boolean };
 
 /** A request without the sender, as the phone builds it (`from` is added on send). */
@@ -79,9 +59,9 @@ export const nonEmptyString = (value: unknown): value is string =>
 export const isIndex = (value: unknown): value is number =>
   Number.isInteger(value) && Number(value) >= 0;
 
-export function parseProfile(raw: unknown): QueueParticipantProfile | undefined {
+export function parseProfile(raw: unknown): ToggleParticipantProfile | undefined {
   if (!isRecord(raw)) return undefined;
-  const profile: QueueParticipantProfile = {};
+  const profile: ToggleParticipantProfile = {};
   if (typeof raw.name === 'string') profile.name = raw.name;
   if (typeof raw.hue === 'number' && Number.isFinite(raw.hue)) profile.hue = raw.hue;
   if (typeof raw.isRemote === 'boolean') profile.isRemote = raw.isRemote;
@@ -98,28 +78,6 @@ export function parseQueueRequest(data: unknown): QueueRequest | null {
       return nonEmptyString(data.songId) ? { type: data.type, from, songId: data.songId } : null;
     case 'queue.remove':
       return nonEmptyString(data.itemId) ? { type: data.type, from, itemId: data.itemId } : null;
-    case 'queue.toggle_participant': {
-      if (!nonEmptyString(data.itemId) || !nonEmptyString(data.deviceId)) return null;
-      const profile = parseProfile(data.profile);
-      return {
-        type: data.type,
-        from,
-        itemId: data.itemId,
-        deviceId: data.deviceId,
-        ...(profile ? { profile } : {}),
-      };
-    }
-    case 'queue.reorder_participant':
-      if (!nonEmptyString(data.itemId) || !isIndex(data.startIndex) || !isIndex(data.endIndex)) {
-        return null;
-      }
-      return {
-        type: data.type,
-        from,
-        itemId: data.itemId,
-        startIndex: data.startIndex,
-        endIndex: data.endIndex,
-      };
     case 'queue.select_song':
       return nonEmptyString(data.songId)
         ? { type: data.type, from, songId: data.songId, forcePlay: data.forcePlay === true }
@@ -169,12 +127,6 @@ export interface QueueHostDeps {
   findSong: (songId: string) => SongMeta | undefined;
   addToQueue: (song: SongMeta, requester: string, requesterId: string) => void;
   removeFromQueue: (itemId: string) => void;
-  toggleQueueParticipant: (
-    itemId: string,
-    deviceId: string,
-    profile: QueueParticipantProfile,
-  ) => void;
-  reorderQueueParticipant: (itemId: string, startIndex: number, endIndex: number) => void;
   selectSong: (selection: RemoteSongSelection) => void;
   onDenied?: (request: QueueRequest, role: Role) => void;
 }
@@ -210,17 +162,5 @@ export function handleQueueEvent(event: unknown, deps: QueueHostDeps): void {
     case 'queue.remove':
       if (!canEditQueueItem(role, itemOf(req.itemId), req.from)) return deny();
       return deps.removeFromQueue(req.itemId);
-    case 'queue.reorder_participant':
-      if (!canEditQueueItem(role, itemOf(req.itemId), req.from)) return deny();
-      return deps.reorderQueueParticipant(req.itemId, req.startIndex, req.endIndex);
-    case 'queue.toggle_participant': {
-      const isSelf = req.deviceId === req.from || req.deviceId === peer.peerId;
-      if (!isSelf && !canEditQueueItem(role, itemOf(req.itemId), req.from)) return deny();
-      return deps.toggleQueueParticipant(
-        req.itemId,
-        req.deviceId,
-        req.profile ?? { name: peer.name, hue: peer.hue },
-      );
-    }
   }
 }

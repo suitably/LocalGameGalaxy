@@ -1,0 +1,1 @@
+- **Melodiq singers**: who sings is now managed the same way for the playing song and for songs in the queue. Both use the same "Manage singers" dialog and the same rights on phones, and each song still keeps its own singers.

@@ -9,9 +9,9 @@ import HistoryIcon from '@mui/icons-material/HistoryRounded';
 import { useQueue } from '../hooks/useQueue';
 import { useQueueDrag } from '../hooks/useQueueDrag';
 import { useClientEngine } from '../phoneClientContext';
-import type { MelodiqParticipant, MelodiqProfile } from '../types';
+import type { SongParticipantsApi } from '../hooks/useSongParticipants';
+import { CURRENT_SONG, queuedSong, type SongTarget } from '../logic/songParticipants';
 import { QueueParticipantDialog } from './QueueParticipantDialog';
-import type { ParticipantProfile } from './queueParticipantTypes';
 import { QueueNowPlaying } from './QueueNowPlaying';
 import { QueueDrawerItem } from './QueueDrawerItem';
 import { HistoryDrawer } from './HistoryDrawer';
@@ -19,35 +19,24 @@ import { HistoryDrawer } from './HistoryDrawer';
 interface HostQueueDrawerProps {
   open: boolean;
   onClose: () => void;
-  /** Participants for the currently playing song, for editing. */
-  activeParticipants?: MelodiqParticipant[] | null;
-  /** Called when a participant is toggled on/off for the current song. */
-  onToggleCurrentParticipant?: (deviceId: string, profile: MelodiqProfile) => void;
-  /** Called when participants are reordered for the current song. */
-  onReorderCurrentParticipant?: (startIndex: number, endIndex: number) => void;
-  /** Phones: the host's list of who can be added as a singer. */
-  selectableProfiles?: ParticipantProfile[];
+  /** Singers of the playing song and of the queue entries, and how to change them. */
+  songParticipants: SongParticipantsApi;
 }
 
 export const HostQueueDrawer: React.FC<HostQueueDrawerProps> = ({
   open,
   onClose,
-  activeParticipants,
-  onToggleCurrentParticipant,
-  onReorderCurrentParticipant,
-  selectableProfiles,
+  songParticipants,
 }) => {
   const { t } = useTranslation();
-  const { queue, nowPlaying, removeFromQueue, moveItem, clearQueue, toggleQueueParticipant } =
-    useQueue();
+  const { queue, nowPlaying, removeFromQueue, moveItem, clearQueue } = useQueue();
   const { clientRole, clientProfile } = useClientEngine();
   const isClient = new URLSearchParams(window.location.search).get('role') === 'client';
   const canManageQueue = true; // All users can manage the queue now
   const canEditParticipants = !isClient || clientRole === 'admin' || clientRole === 'queue_manager';
 
   const drag = useQueueDrag(moveItem);
-  const [manageParticipantsId, setManageParticipantsId] = useState<string | null>(null);
-  const [editCurrentParticipantsOpen, setEditCurrentParticipantsOpen] = useState(false);
+  const [participantsTarget, setParticipantsTarget] = useState<SongTarget | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
 
   return (
@@ -127,9 +116,9 @@ export const HostQueueDrawer: React.FC<HostQueueDrawerProps> = ({
         {nowPlaying && (
           <QueueNowPlaying
             song={nowPlaying}
-            participants={activeParticipants}
+            participants={songParticipants.participantsOf(CURRENT_SONG)}
             canEdit={canEditParticipants}
-            onEdit={() => setEditCurrentParticipantsOpen(true)}
+            onEdit={() => setParticipantsTarget(CURRENT_SONG)}
           />
         )}
 
@@ -168,10 +157,14 @@ export const HostQueueDrawer: React.FC<HostQueueDrawerProps> = ({
                 onDragEnd={drag.handleDragEnd}
                 selfDeviceId={isClient ? clientProfile.deviceId : undefined}
                 onToggleSelf={() =>
-                  toggleQueueParticipant(item.id, clientProfile.deviceId, clientProfile)
+                  songParticipants.toggleSongParticipant(
+                    queuedSong(item.id),
+                    clientProfile.deviceId,
+                    clientProfile,
+                  )
                 }
                 canEditParticipants={canEditParticipants}
-                onEditParticipants={() => setManageParticipantsId(item.id)}
+                onEditParticipants={() => setParticipantsTarget(queuedSong(item.id))}
                 canRemove={
                   !isClient ||
                   canManageQueue ||
@@ -186,20 +179,10 @@ export const HostQueueDrawer: React.FC<HostQueueDrawerProps> = ({
       </Box>
 
       <QueueParticipantDialog
-        open={!!manageParticipantsId}
-        onClose={() => setManageParticipantsId(null)}
-        queueItemId={manageParticipantsId}
-        selectableProfiles={selectableProfiles}
-      />
-
-      <QueueParticipantDialog
-        open={editCurrentParticipantsOpen}
-        onClose={() => setEditCurrentParticipantsOpen(false)}
-        queueItemId={null}
-        directParticipants={activeParticipants}
-        onDirectToggle={onToggleCurrentParticipant}
-        onDirectReorder={onReorderCurrentParticipant}
-        selectableProfiles={selectableProfiles}
+        open={!!participantsTarget}
+        onClose={() => setParticipantsTarget(null)}
+        target={participantsTarget}
+        songParticipants={songParticipants}
       />
 
       <HistoryDrawer open={historyOpen} onClose={() => setHistoryOpen(false)} />

@@ -1,12 +1,13 @@
 import type { MelodiqProfile, MelodiqParticipant, ActivePlayer } from '../types';
+import { BOT_HUE, BOT_NAME, BOT_PROFILE_ID } from './botProfile';
 
 export function enrichQueueParticipants(
   activeSession: ActivePlayer[],
   storedProfiles: MelodiqProfile[],
 ): MelodiqParticipant[] {
   return activeSession.map((p) => {
-    if (p.profileId === 'BOT')
-      return { ...p, name: 'Bot Player', hue: 330, isRemote: false, deviceId: p.deviceId };
+    if (p.profileId === BOT_PROFILE_ID)
+      return { ...p, name: BOT_NAME, hue: BOT_HUE, isRemote: false, deviceId: p.deviceId };
     const profile = storedProfiles.find((prof) => prof.id === p.profileId);
     return profile
       ? {

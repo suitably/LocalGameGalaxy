@@ -1,0 +1,152 @@
+import { useCallback, useMemo, useState } from 'react';
+import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import {
+  moveParticipant,
+  toggleParticipant,
+  type ToggleParticipantProfile,
+} from '../logic/queueParticipantUtils';
+import { reorderRequest, toggleRequest, type SongTarget } from '../logic/songParticipants';
+import { type MelodiqParticipant } from '../types';
+import { useWebRTC } from '../audio/webRTCContextCore';
+import {
+  buildSelectableProfiles,
+  type ParticipantProfile,
+} from '../components/queueParticipantTypes';
+import { useCurrentParticipantsRoom } from './useCurrentParticipantsRoom';
+import { useQueue } from './useQueue';
+
+const isClient = new URLSearchParams(window.location.search).get('role') === 'client';
+
+const readActiveSession = () =>
+  storage.getJson<MelodiqParticipant[]>(STORAGE_KEYS.ACTIVE_SESSION, []);
+
+/** What the singer dialog and the queue drawer need to show and change a song's singers. */
+export interface SongParticipantsApi {
+  /** Singers of the playing song or of a queue entry; undefined when the entry is gone. */
+  participantsOf: (target: SongTarget) => MelodiqParticipant[] | undefined;
+  toggleSongParticipant: (
+    target: SongTarget,
+    deviceId: string,
+    profile?: ToggleParticipantProfile,
+  ) => void;
+  reorderSongParticipant: (target: SongTarget, startIndex: number, endIndex: number) => void;
+  /** Who can be added as a singer (bot excluded); on phones the host's list. */
+  selectableProfiles: ParticipantProfile[];
+}
+
+/**
+ * The singers of every song, changed the same way whether the song is playing or queued. The
+ * playing song's list is kept here (persisted for page reloads), a queue entry's list in
+ * `useQueue`. The host owns both; a phone shows the host's lists and sends each change to the
+ * host as a `participants.*` request.
+ */
+export function useSongParticipants() {
+  const { queue, toggleQueueParticipant, reorderQueueParticipant } = useQueue();
+  const [activeParticipants, setActiveParticipants] = useState<MelodiqParticipant[] | null>(() =>
+    storage.getJson<MelodiqParticipant[] | null>(STORAGE_KEYS.CURRENT_SONG_PARTICIPANTS, null),
+  );
+
+  const updateCurrent = useCallback(
+    (change: (list: MelodiqParticipant[]) => MelodiqParticipant[]) => {
+      setActiveParticipants((prev) => {
+        const next = change(prev ?? readActiveSession());
+        storage.setJson(STORAGE_KEYS.CURRENT_SONG_PARTICIPANTS, next);
+        return next;
+      });
+    },
+    [],
+  );
+
+  const toggleOnHost = useCallback(
+    (target: SongTarget, deviceId: string, profile?: ToggleParticipantProfile) =>
+      target.kind === 'queue'
+        ? toggleQueueParticipant(target.itemId, deviceId, profile ?? {})
+        : updateCurrent((list) => toggleParticipant(list, deviceId, profile)),
+    [toggleQueueParticipant, updateCurrent],
+  );
+
+  const reorderOnHost = useCallback(
+    (target: SongTarget, startIndex: number, endIndex: number) =>
+      target.kind === 'queue'
+        ? reorderQueueParticipant(target.itemId, startIndex, endIndex)
+        : updateCurrent((list) => moveParticipant(list, startIndex, endIndex)),
+    [reorderQueueParticipant, updateCurrent],
+  );
+
+  const hostParticipants = useMemo(
+    () => activeParticipants ?? readActiveSession(),
+    [activeParticipants],
+  );
+
+  // Re-read when phones come or go and when the list changes (profiles have no change event)
+  const { activePeers } = useWebRTC();
+  const hostSelectable = useMemo(
+    () =>
+      isClient
+        ? []
+        : buildSelectableProfiles(
+            storage.getJson<ParticipantProfile[]>(STORAGE_KEYS.PROFILES, []),
+            activePeers,
+          ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- hostParticipants triggers a re-read
+    [activePeers, hostParticipants],
+  );
+
+  const room = useCurrentParticipantsRoom(isClient, {
+    participants: hostParticipants,
+    selectable: hostSelectable,
+    queue,
+    toggle: toggleOnHost,
+    reorder: reorderOnHost,
+  });
+  const { sendRequest } = room;
+  const currentDisplayParticipants = isClient ? room.participants : hostParticipants;
+
+  const toggleSongParticipant = useCallback<SongParticipantsApi['toggleSongParticipant']>(
+    (target, deviceId, profile) => {
+      if (!isClient) return toggleOnHost(target, deviceId, profile);
+      sendRequest(toggleRequest(target, deviceId, profile));
+    },
+    [toggleOnHost, sendRequest],
+  );
+
+  const reorderSongParticipant = useCallback<SongParticipantsApi['reorderSongParticipant']>(
+    (target, startIndex, endIndex) => {
+      if (!isClient) return reorderOnHost(target, startIndex, endIndex);
+      sendRequest(reorderRequest(target, startIndex, endIndex));
+    },
+    [reorderOnHost, sendRequest],
+  );
+
+  const participantsOf = useCallback<SongParticipantsApi['participantsOf']>(
+    (target) => {
+      if (target.kind === 'current') return currentDisplayParticipants;
+      const item = queue.find((entry) => entry.id === target.itemId);
+      return item ? (item.participants ?? []) : undefined;
+    },
+    [currentDisplayParticipants, queue],
+  );
+
+  const songParticipants = useMemo<SongParticipantsApi>(
+    () => ({
+      participantsOf,
+      toggleSongParticipant,
+      reorderSongParticipant,
+      selectableProfiles: isClient ? room.selectable : hostSelectable,
+    }),
+    [
+      participantsOf,
+      toggleSongParticipant,
+      reorderSongParticipant,
+      room.selectable,
+      hostSelectable,
+    ],
+  );
+
+  return {
+    activeParticipants,
+    setActiveParticipants,
+    currentDisplayParticipants,
+    songParticipants,
+  };
+}

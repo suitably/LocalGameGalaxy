@@ -5,9 +5,10 @@
  * No audio, WebRTC or React — `useSessionPlayers` turns these configs into `PlayerRuntime`s.
  */
 import { storage, STORAGE_KEYS } from '../../../../lib/storage';
+import { BOT_HUE, BOT_NAME, BOT_PROFILE_ID } from '../../logic/botProfile';
 import type { ActivePlayer, UserProfile } from '../../types';
 
-export const BOT_PROFILE_ID = 'BOT';
+export { BOT_PROFILE_ID };
 
 /** Constructor input of `PlayerRuntime`. */
 export type PlayerConfig = UserProfile & {
@@ -21,8 +22,8 @@ export type PlayerConfig = UserProfile & {
 
 export const BOT_PLAYER_CONFIG: PlayerConfig = {
   id: BOT_PROFILE_ID,
-  name: 'Bot',
-  hue: 330,
+  name: BOT_NAME,
+  hue: BOT_HUE,
   deviceId: BOT_PROFILE_ID,
   volume: 0.8,
   muted: false,
