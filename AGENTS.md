@@ -4,6 +4,8 @@
 
 Knowledge base: [`docs/`](docs/index.md) (Open Knowledge Format v0.2).
 
+`linux/` is a separate Python/GTK app (Ludus, the host app for Phosh phones) with its own rules in [`linux/AGENTS.md`](linux/AGENTS.md); the rules below are for the web app and servers.
+
 ## 1. Before you act
 
 1. For changes, read **only** your area's doc from [`docs/index.md`](docs/index.md). For a game, grep its row in [`docs/tech/game-catalog.md`](docs/tech/game-catalog.md) (`grep -n -i "<game>" docs/tech/game-catalog.md` returns its line from every table) instead of reading the file. Questions and trivial fixes need no doc reading.
