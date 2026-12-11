@@ -17,21 +17,19 @@ export const REMOTE_COMMANDS = [
   'track.select',
   'CALIBRATE_PLAY_BEEP',
   'CALIBRATE_BEEP',
-  'PING',
-  'PONG',
 ] as const;
 
 export type RemoteCommandName = (typeof REMOTE_COMMANDS)[number];
 
-/** Phone to host (and host to phone for `PONG`): one remote-control command. */
+/** Phone to host: one remote-control command. */
 export interface RemoteCommandEvent {
   type: 'remote.command';
   /** Sender device id (stamped by the host transport). */
   from: string;
   command: RemoteCommandName;
-  /** Command payload: `{ latency }`, `{ mode }`, `{ trackIndex }`, the host time for `PONG`. */
+  /** Command payload: `{ latency }`, `{ mode }`, `{ trackIndex }`. */
   value?: unknown;
-  /** Set on targeted replies (`PONG`): only this device handles the event. */
+  /** Targeted events: only this device handles them; the host ignores them. */
   to?: string;
 }
 
@@ -47,7 +45,7 @@ const PLAYBACK_COMMANDS: readonly RemoteCommandName[] = [
 /**
  * Which phone role may send a command (#837, maintainer decision 2026-11-28, "graduated"):
  * `admin` everything; `queue_manager` also playback (play, pause, next, restart); every role its
- * own device's commands (profile latency, join mode, calibration beep, clock ping). Only `admin`
+ * own device's commands (profile latency, join mode, calibration beep). Only `admin`
  * may end the session (`exit`).
  */
 export function canSendRemoteCommand(
@@ -108,9 +106,6 @@ export interface RemoteCommandHostDeps {
   /** Hands a command to the TV window, or runs it on the host when no TV is connected. */
   forward: (command: RemoteCommandName, value: unknown) => void;
   playCalibrationBeep: () => void;
-  /** Publishes a reply on the room channel. */
-  send: (event: RemoteCommandEvent) => void;
-  now: () => number;
   /** The host's own id; its own events are ignored. */
   selfId: string;
   /** Role of a device id (`getRoleForDevice`); called with the transport-stamped `from` only. */
@@ -119,9 +114,8 @@ export interface RemoteCommandHostDeps {
 
 /**
  * Host handler for one room event. Commands the sender's role may not send are dropped
- * (`canSendRemoteCommand`). `PING` is answered with a `PONG` addressed to the sender, a
- * calibration beep plays locally, every other command is forwarded. Replies (`PONG`, anything
- * with `to`) and the host's own events are ignored.
+ * (`canSendRemoteCommand`). A calibration beep plays locally, every other command is forwarded.
+ * Targeted events (`to`) and the host's own events are ignored.
  */
 export function handleRemoteCommandEvent(data: unknown, deps: RemoteCommandHostDeps): void {
   const event = parseRemoteCommand(data);
@@ -129,17 +123,7 @@ export function handleRemoteCommandEvent(data: unknown, deps: RemoteCommandHostD
   if (!canSendRemoteCommand(deps.getRole(event.from), event.command)) return;
   switch (event.command) {
     // `track.select`: the session (`usePeerSessionMessages`) and the join (`useHostPhoneJoin`)
-    case 'PONG':
     case 'track.select':
-      return;
-    case 'PING':
-      deps.send({
-        type: 'remote.command',
-        from: deps.selfId,
-        to: event.from,
-        command: 'PONG',
-        value: deps.now(),
-      });
       return;
     // The phone's calibrator sends CALIBRATE_PLAY_BEEP; forwarded, nothing handled it
     case 'CALIBRATE_BEEP':

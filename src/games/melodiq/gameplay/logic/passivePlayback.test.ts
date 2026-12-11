@@ -84,6 +84,15 @@ describe('applyPassiveSingerState', () => {
   });
 });
 
+describe('applyPassiveSingerState sung segments', () => {
+  it('takes over the sung segments the host sends', () => {
+    const rt = new PlayerRuntime({ id: 'a', name: 'a', hue: 1 });
+    const before = rt.segmentsRef.current;
+    expect(applyPassiveSingerState(rt, remote('a', { sungSegments: { 0: [] } }))).toBeNull();
+    expect(rt.segmentsRef.current).not.toBe(before);
+  });
+});
+
 describe('isOwnSinger', () => {
   const rt = (name: string, deviceId: string) => ({
     config: new PlayerRuntime({ id: name, name, hue: 1, deviceId }).config,

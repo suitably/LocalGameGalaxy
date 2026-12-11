@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { type Song, type SongMeta } from '../db';
 import { type MelodiqParticipant } from '../types';
+import { type TvRemoteCommand } from '../logic/tvCommands';
 import { type MelodiqView } from './useMelodiqNavigation';
 import { useQueueRequestSender } from './usePhoneQueueRoom';
 
@@ -17,7 +18,7 @@ interface UseSongSelectionArgs {
   addToQueue: (song: SongMeta, requester?: string, requesterId?: string) => void;
   setNowPlaying: (song: SongMeta | null) => void;
   playSongOnTV: (id: string, song: SongMeta) => Promise<void>;
-  sendRemoteCommand: (command: string, value?: unknown) => void;
+  sendRemoteCommand: (command: TvRemoteCommand) => void;
   setFeedbackMessage: (msg: string | null) => void;
   setRestoredSong: (song: SongMeta | null) => void;
   setSessionInstanceId: Dispatch<SetStateAction<number>>;
@@ -131,9 +132,9 @@ export function useSongSelection(a: UseSongSelectionArgs) {
           a.setNowPlaying(songMeta);
           a.setActiveParticipants(participants || null);
         } else if (songMeta.isDownloading) {
-          a.sendRemoteCommand('WAIT_FOR_DOWNLOAD', {
-            title: songMeta.title,
-            artist: songMeta.artist,
+          a.sendRemoteCommand({
+            command: 'WAIT_FOR_DOWNLOAD',
+            value: { title: songMeta.title, artist: songMeta.artist },
           });
           a.setRemoteSong(songMeta);
           a.setSelectedSong(songMeta);

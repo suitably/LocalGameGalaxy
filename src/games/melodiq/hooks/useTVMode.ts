@@ -14,6 +14,7 @@ import { SESSION_RESULTS_EVENT, SESSION_RESULTS_MESSAGE } from '../logic/tvSessi
 import type { TvQueueEntry } from '../logic/tvQueue';
 import { useTvQueueMirror } from './useTvQueueMirror';
 import { useTvScreenClients } from './useTvScreenClients';
+import type { TvRemoteCommand } from '../logic/tvCommands';
 import { usePresentationAvailability } from './usePresentationAvailability';
 
 const log = createLogger('TVMode');
@@ -313,8 +314,8 @@ export const useTVMode = (sessionInfo?: TVModeOptions, onCastFailed?: () => void
   }, [sendMessage]);
 
   const sendRemoteCommand = useCallback(
-    (command: string, value?: unknown) => {
-      sendMessage('REMOTE_COMMAND', { command, value });
+    (cmd: TvRemoteCommand) => {
+      sendMessage('REMOTE_COMMAND', cmd);
     },
     [sendMessage],
   );

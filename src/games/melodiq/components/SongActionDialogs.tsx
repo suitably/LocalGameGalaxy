@@ -56,6 +56,8 @@ export const SongActionDialogs: React.FC<SongActionDialogsProps> = ({
       <SongActionMenu
         open={queueDialogOpen}
         onClose={() => setQueueDialogOpen(false)}
+        songTitle={song?.title}
+        songArtist={song?.artist}
         isClient={isClient}
         clientRole={clientRole}
         isTVConnected={isTVConnected}

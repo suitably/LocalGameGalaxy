@@ -14,6 +14,7 @@ import { CustomLayoutsEditor } from './CustomLayoutsEditor';
 import { AutoplaySettings } from './AutoplaySettings';
 import { AudioSettingsSection } from './AudioSettingsSection';
 import { LyricsSettingsSection } from './LyricsSettingsSection';
+import { DisplaySettingsSection } from './DisplaySettingsSection';
 import { FallbackBackgroundField } from './FallbackBackgroundField';
 import { YouTubeConsentSetting } from './YouTubeConsentSetting';
 import { SettingSlider, SettingSwitch, SettingToggleGroup } from '../../../components/settings';
@@ -117,16 +118,7 @@ export const GameSettingsPanel: React.FC<GameSettingsPanelProps> = ({
           onChange={(url) => onUpdateSetting('fallbackBackgroundUrl', url)}
         />
 
-        <SettingSwitch
-          checked={settings.showNoteLabels}
-          onChange={(checked) => onUpdateSetting('showNoteLabels', checked)}
-          label={p('show_pitch')}
-        />
-        <SettingSwitch
-          checked={settings.showScoreboardQrCode}
-          onChange={(checked) => onUpdateSetting('showScoreboardQrCode', checked)}
-          label={t('melodiq.settings_panel.show_scoreboard_qr')}
-        />
+        <DisplaySettingsSection settings={settings} onUpdateSetting={onUpdateSetting} />
 
         <Accordion sx={{ mt: 2, '&:before': { display: 'none' } }}>
           <AccordionSummary expandIcon={<ExpandMoreIcon />}>

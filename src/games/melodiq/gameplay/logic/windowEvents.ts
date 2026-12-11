@@ -13,3 +13,8 @@ export interface LocalPitchDetail {
   pitch: PitchResult | null;
 }
 export type LocalPitchEvent = CustomEvent<LocalPitchDetail>;
+
+/** Window event from the TV receiver: pause or resume the passive TV session like a local toggle. */
+export const TV_PLAYBACK_COMMAND_EVENT = 'melodiq_tv_playback_command';
+
+export type TvPlaybackCommandEvent = CustomEvent<'PAUSE' | 'RESUME'>;

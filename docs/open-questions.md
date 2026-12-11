@@ -6,11 +6,11 @@ Found by the [2026-10-18 docs-vs-code audit](reports/2026-10-18-docs-vs-code-aud
 
 ## Open
 
-- Q27 **[user]** Melodiq TV mode: pause/resume/next from the mini player are sent to the TV (`hooks/miniPlayerNext.ts`, `hooks/miniPlayerToggle.ts`) but the TV ignores them (`hooks/useTVReceiver.ts` only handles `WAIT_FOR_DOWNLOAD`) — implement them on the TV receiver, or remove the controls while a song runs on the TV? [melodiq-architecture §3](tech/melodiq-architecture.md#3-known-technical-debt--refactoring-goals)
 - Q25 **[user]** copyright holder wording for own files (#594). `REUSE.toml` names `LocalGameGalaxy` as holder of everything that is not third-party, because the repository has no copyright line anywhere (LICENSE is the bare AGPL text, `package.json` files have no `author`, README §8 names no holder) and `LocalGameGalaxy` is the only author wording in use (`public/games/tabletop/manifest.json`). A project name is not a legal person. Resolve: the maintainer picks the holder line (e.g. their name, or "<name> and LocalGameGalaxy contributors") and confirms that the brand and icon images (`design/`, `public/pwa/`, `public/og-image.png`, Android launcher/splash PNGs) are own work; then update the default annotation in `REUSE.toml`. [dependencies](tech/dependencies.md)
 
 ## Resolved 2026-11-22
 
+- Q27 Melodiq TV mode mini player → maintainer decision: implement it on the TV receiver. `PAUSE` / `RESUME` / `NEXT` are typed in `logic/tvCommands.ts` and handled by `useTVReceiver`: [melodiq-architecture §2.3](tech/melodiq-architecture.md#23-network--synchronization), [§2.15](tech/melodiq-architecture.md#215-phone-remote-commands-room-events).
 - Q26 Melodiq live sync (GAME-CATALOG-RESTRUCTURE 6.1) → maintainer decision (2026-11-22, option 2): a `RoomTransport` over Melodiq's WebRTC connection, not MQTT. Standalone Melodiq has no party room key (ADR-0009) and must work offline over the local tracker. Done in #813 (steps 1-7): [melodiq-architecture §2.16](tech/melodiq-architecture.md#216-room-protocol-at-a-glance-813), [ADR-0011 item 7](adr/0011-one-game-catalogue.md).
 
 ## Resolved 2026-11-20

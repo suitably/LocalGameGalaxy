@@ -2,7 +2,7 @@ import { useEffect, useRef, useCallback } from 'react';
 import { type PlayerRuntime } from './PlayerRuntime';
 import { type PitchResult } from '../../audio/MicrophoneManager';
 import { type RatingType } from '../ScoreDisplay';
-import { activeNoteIndex, totalScore } from '../logic/noteScoring';
+import { activeNoteIndex, liveScore, totalScore } from '../logic/noteScoring';
 import { matchPitch, sungBeat } from '../logic/pitchMatch';
 import { notesOfTrack, type UseScoringEngineProps } from './scoringEngineTypes';
 import { startSteadyTicker } from '../../../../lib/utils/steadyTicker';
@@ -152,7 +152,7 @@ export function useScoringEngine({
             if (player.combo > player.maxCombo) player.maxCombo = player.combo;
 
             const rating: RatingType = match.rating;
-            const hitScore = Math.round(player.trackScores[tIdx] || 0);
+            const hitScore = liveScore(player.trackScores);
 
             player.lastHit = {
               rating,
@@ -166,7 +166,7 @@ export function useScoringEngine({
               player.config.id,
               'Good',
               player.combo,
-              Math.round(player.trackScores[tIdx]),
+              liveScore(player.trackScores),
             );
           }
 
@@ -192,7 +192,7 @@ export function useScoringEngine({
         } else if (match.kind === 'miss') {
           if (player.activeSegments[tIdx] !== null) {
             player.combo = 0;
-            const hitScore = Math.round(player.trackScores[tIdx] || 0);
+            const hitScore = liveScore(player.trackScores);
             player.lastHit = {
               rating: 'Miss',
               score: hitScore,

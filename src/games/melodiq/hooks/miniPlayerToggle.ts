@@ -1,6 +1,7 @@
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 import type { Song, SongMeta } from '../db';
 import type { MelodiqSessionHandle } from '../gameplay/types';
+import type { TvRemoteCommand } from '../logic/tvCommands';
 import type { PlaybackState } from './usePlaybackReporting';
 
 interface MiniPlayerToggleArgs {
@@ -13,7 +14,7 @@ interface MiniPlayerToggleArgs {
   clientTogglePlay?: () => void;
   /** Set while the song from before a page reload waits to be resumed. */
   onResumeRestored?: () => void;
-  sendRemoteCommand: (command: string, value: unknown) => void;
+  sendRemoteCommand: (command: TvRemoteCommand) => void;
   setPlaybackState: Dispatch<SetStateAction<PlaybackState>>;
   onRestoreSession: () => void;
   /** Nothing is selected: start the next song of the queue. */
@@ -34,7 +35,7 @@ export function createMiniPlayerToggleHandler(a: MiniPlayerToggleArgs) {
       }
     } else if (a.remoteSong && a.isTVConnected) {
       a.setPlaybackState((prev) => ({ ...prev, isPlaying: !prev.isPlaying }));
-      a.sendRemoteCommand(a.isPlaying ? 'PAUSE' : 'RESUME', {});
+      a.sendRemoteCommand({ command: a.isPlaying ? 'PAUSE' : 'RESUME' });
     } else {
       a.onNext();
     }

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ScoreBoard } from '../ScoreBoard';
 import { toScoreBoardRow } from '../logic/scoreBoardRanking';
+import { liveScore } from '../logic/noteScoring';
 import { type PlayerRuntime } from '../hooks/PlayerRuntime';
 
 export interface SessionPauseOverlayProps {
@@ -22,9 +23,7 @@ export const SessionPauseOverlay: React.FC<SessionPauseOverlayProps> = ({
 }) => {
   if (!isPausedForScore || suppressResults) return null;
 
-  const pausedPlayers = players.map((p) =>
-    toScoreBoardRow(p, Math.round(p.trackScores[p.trackIndex] || 0)),
-  );
+  const pausedPlayers = players.map((p) => toScoreBoardRow(p, liveScore(p.trackScores)));
 
   return (
     <ScoreBoard

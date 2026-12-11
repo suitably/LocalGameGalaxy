@@ -22,3 +22,6 @@ export function pointsPerBeat(notes: readonly Note[], golden: number): number {
 /** A player's total: the rounded sum of the scores of all tracks. */
 export const totalScore = (trackScores: Record<number, number>): number =>
   Math.round(Object.values(trackScores).reduce((a, b) => a + b, 0));
+
+/** The score a running session shows for a player: the total over all parts, so it matches the final score. */
+export const liveScore = (trackScores: Record<number, number>): number => totalScore(trackScores);

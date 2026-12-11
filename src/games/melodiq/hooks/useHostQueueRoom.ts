@@ -3,6 +3,7 @@ import { useRoomEvents } from '../../../modules/room-game/useRoomEvents';
 import { useRoomReducer } from '../../../modules/room-game/useRoomReducer';
 import { useWebRTC } from '../audio/webRTCContextCore';
 import { getRoleForDevice } from '../logic/clientRoles';
+import { callRemoteSelectSong } from '../logic/playbackActions';
 import {
   handleQueueEvent,
   INITIAL_QUEUE_ROOM,
@@ -69,8 +70,7 @@ export function useHostQueueRoom(): void {
         findSong: (songId) => library.find((s) => s.id === songId),
         addToQueue: q.addToQueue,
         removeFromQueue: q.removeFromQueue,
-        selectSong: (detail) =>
-          window.dispatchEvent(new CustomEvent('melodiq_remote_select_song', { detail })),
+        selectSong: callRemoteSelectSong,
         onDenied: (req, role) =>
           console.warn(`[HostQueueRoom] Denied ${req.type} from ${req.from} (Role: ${role})`),
       };

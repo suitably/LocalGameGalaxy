@@ -64,7 +64,7 @@ describe('createMiniPlayerToggleHandler', () => {
   it('pauses and resumes a song that plays on the TV', () => {
     const playing = setup({ remoteSong: meta, isTVConnected: true, isPlaying: true });
     playing.toggle();
-    expect(playing.args.sendRemoteCommand).toHaveBeenCalledWith('PAUSE', {});
+    expect(playing.args.sendRemoteCommand).toHaveBeenCalledWith({ command: 'PAUSE' });
     const update = vi.mocked(playing.args.setPlaybackState).mock.calls[0][0] as (
       prev: PlaybackState,
     ) => PlaybackState;
@@ -74,7 +74,7 @@ describe('createMiniPlayerToggleHandler', () => {
 
     const paused = setup({ remoteSong: meta, isTVConnected: true });
     paused.toggle();
-    expect(paused.args.sendRemoteCommand).toHaveBeenCalledWith('RESUME', {});
+    expect(paused.args.sendRemoteCommand).toHaveBeenCalledWith({ command: 'RESUME' });
   });
 
   it('starts the queue when nothing is selected', () => {

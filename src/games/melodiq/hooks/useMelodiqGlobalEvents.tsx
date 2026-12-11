@@ -4,7 +4,7 @@ import { type Song, type SongMeta } from '../db';
 import { type TVEvent } from './useTVMode';
 import type { WebRTCMicManager } from '../audio/WebRTCMicManager';
 import type { ActivePlayer, MelodiqParticipant } from '../types';
-import type { RemoteSongSelection } from '../logic/queueRoom';
+import { registerPlayPlaylistSong, registerRemoteSelectSong } from '../logic/playbackActions';
 import type { QueueItem } from './useQueue';
 import type { MelodiqView } from './useMelodiqNavigation';
 import { useHelperConfigBroadcast } from './useHelperConfigBroadcast';
@@ -114,28 +114,19 @@ export const useMelodiqGlobalEvents = ({
 
   // 2. Listen for Playlist Trigger (when playPlaylistNow is called)
   useEffect(() => {
-    const handlePlaylistTrigger = (e: Event) => {
-      const songToPlay = (e as CustomEvent<SongMeta | null>).detail;
-      if (songToPlay) {
-        handleSelectSongRef.current(songToPlay, true);
-      }
-    };
-    window.addEventListener('melodiq_play_playlist_trigger', handlePlaylistTrigger);
-    return () => window.removeEventListener('melodiq_play_playlist_trigger', handlePlaylistTrigger);
+    return registerPlayPlaylistSong((songToPlay) => {
+      handleSelectSongRef.current(songToPlay, true);
+    });
   }, []);
 
   // 3. Listen for Remote Select Song
   useEffect(() => {
-    const handleRemoteSelect = (e: Event) => {
-      const { songId, forcePlay, requester, requesterId } = (e as CustomEvent<RemoteSongSelection>)
-        .detail;
+    return registerRemoteSelectSong(({ songId, forcePlay, requester, requesterId }) => {
       const song = songs.find((s) => s.id === songId);
       if (song) {
         handleSelectSongRef.current(song, forcePlay, undefined, requester, requesterId);
       }
-    };
-    window.addEventListener('melodiq_remote_select_song', handleRemoteSelect);
-    return () => window.removeEventListener('melodiq_remote_select_song', handleRemoteSelect);
+    });
   }, [songs]);
 
   // 4. Host API requests (remote.command now runs over room events, see useHostRemoteCommands)

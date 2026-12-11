@@ -170,7 +170,8 @@ export const resetSettingsState = (current: SettingsState): SettingsState => ({
  * The settings a TV shows or plays with. A cast TV has its own storage, so it only knows what the
  * host tells it: all of these on connect, and each change (`SETTINGS_UPDATE`).
  */
-const TV_SETTING_KEYS = [
+/** Settings a TV uses: a superset of the remotely editable `HOST_SETTING_KEYS` plus TV-only ones. */
+export const TV_SETTING_KEYS = [
   'songVolume',
   'masterVolume',
   'vocalsVolume',

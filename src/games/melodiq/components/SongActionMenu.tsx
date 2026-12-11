@@ -4,6 +4,7 @@ import {
   DialogContent,
   DialogTitle,
   Divider,
+  Typography,
   List,
   ListItemButton,
   ListItemIcon,
@@ -27,6 +28,9 @@ import { separationFailureText } from './separationFailureText';
 interface SongActionMenuProps {
   open: boolean;
   onClose: () => void;
+  /** Shown as the dialog title; without a title the generic label is used. */
+  songTitle?: string;
+  songArtist?: string;
   isClient?: boolean;
   clientRole?: string;
   isTVConnected: boolean;
@@ -75,8 +79,33 @@ export const SongActionMenu: React.FC<SongActionMenuProps> = (props) => {
         : t('melodiq.full_sync_desc');
 
   return (
-    <Dialog open={props.open} onClose={props.onClose}>
-      <DialogTitle>{t('melodiq.song_actions')}</DialogTitle>
+    <Dialog
+      open={props.open}
+      onClose={props.onClose}
+      aria-label={props.songTitle ? undefined : t('melodiq.song_actions')}
+    >
+      <DialogTitle sx={{ maxWidth: '100%', minWidth: 0 }}>
+        {props.songTitle ? (
+          <>
+            <Typography variant="h6" component="span" noWrap sx={{ display: 'block' }}>
+              {props.songTitle}
+            </Typography>
+            {props.songArtist && (
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                component="span"
+                noWrap
+                sx={{ display: 'block' }}
+              >
+                {props.songArtist}
+              </Typography>
+            )}
+          </>
+        ) : (
+          t('melodiq.song_actions')
+        )}
+      </DialogTitle>
       <DialogContent>
         <List>
           {isAdmin && (
