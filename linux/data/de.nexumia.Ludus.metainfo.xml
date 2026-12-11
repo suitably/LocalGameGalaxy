@@ -34,5 +34,13 @@
     <control>keyboard</control>
     <control>touch</control>
   </supports>
-  <releases/>
+  <releases>
+    <release version="0.1.0" date="2026-12-11">
+      <description>
+        <ul>
+          <li>Host Nexumia party games and karaoke from the phone: Party Games runs the Nexumia server on the phone, stores downloaded songs in a folder you choose and opens the games in the browser.</li>
+        </ul>
+      </description>
+    </release>
+  </releases>
 </component>
