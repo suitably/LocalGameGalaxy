@@ -35,6 +35,13 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.1.2" date="2026-12-11">
+      <description>
+        <ul>
+          <li>Open Game opens the games at games.nexumia.de; the address used before was wrong.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.1" date="2026-12-11">
       <description>
         <ul>

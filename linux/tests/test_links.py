@@ -3,8 +3,8 @@ from ludus.server import links
 
 def test_pairing_url_matches_the_server_format():
     # server/src/core/pairing.ts, buildPairingUrl
-    assert links.pairing_url("https://nexumia.de/", 3000, "abc") == (
-        "https://nexumia.de/settings/connectivity?pair=http%3A%2F%2Flocalhost%3A3000&code=abc"
+    assert links.pairing_url("https://games.nexumia.de/", 3000, "abc") == (
+        "https://games.nexumia.de/settings/connectivity?pair=http%3A%2F%2Flocalhost%3A3000&code=abc"
     )
 
 
