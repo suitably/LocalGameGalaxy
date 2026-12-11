@@ -2,7 +2,7 @@ import { useEffect, useRef, useCallback } from 'react';
 import { type PlayerRuntime } from './PlayerRuntime';
 import { type PitchResult } from '../../audio/MicrophoneManager';
 import { type RatingType } from '../ScoreDisplay';
-import { activeNoteIndex } from '../logic/noteScoring';
+import { activeNoteIndex, liveScore, totalScore } from '../logic/noteScoring';
 import { matchPitch, sungBeat } from '../logic/pitchMatch';
 import { notesOfTrack, type UseScoringEngineProps } from './scoringEngineTypes';
 import { startSteadyTicker } from '../../../../lib/utils/steadyTicker';
@@ -25,8 +25,8 @@ export type { PlaybackUpdateState } from './scoringEngineTypes';
  *    (singers naturally sing at half/double octave of the reference pitch).
  * 5. Calculates a normalized score contribution based on how close the pitch is
  *    (within a configurable semitone tolerance).
- * 6. Applies the `goldenNoteMultiplier` for `*` note types and the per-track `trackScoreWeights`.
- * 7. Updates the `ScoreDisplay` UI ref and the `scores` state at a throttled rate.
+ * 6. Applies the `goldenNoteMultiplier` for `*` note types.
+ * 7. Updates the `ScoreDisplay` UI ref.
  *
  * ## Modes
  * - **Active (Host)**: Full pitch detection from local mic or WebRTC peers.
@@ -51,8 +51,6 @@ export function useScoringEngine({
   progressLineRef,
   isPlayingRef,
   parsedSong,
-  bpmMultiplier,
-  trackScoreWeights,
   goldenNoteMultiplier,
   devPitchOverride,
   isPassive,
@@ -61,12 +59,10 @@ export function useScoringEngine({
   _duration,
   micLatency = 0,
   onPlaybackUpdate,
-  setScores,
   virtualTimeRef,
 }: UseScoringEngineProps) {
   const requestRef = useRef<number>(0);
   const lastTimeRef = useRef<number>(0);
-  const lastScoreUpdateRef = useRef<number>(0);
   const updateLoopRef = useRef<(() => void) | undefined>(undefined);
 
   const ULTRASTAR_BEAT_DIVISOR = 4;
@@ -74,7 +70,7 @@ export function useScoringEngine({
   const processPlayer = useCallback(
     (player: PlayerRuntime, devOverride: number | null, deltaTimeMs: number) => {
       let pitch: (PitchResult & { ageMs?: number }) | null = null;
-      const effectiveBpmMultiplier = (bpmMultiplier || 1) * ULTRASTAR_BEAT_DIVISOR;
+      const effectiveBpmMultiplier = ULTRASTAR_BEAT_DIVISOR;
       const beatDuration = 60000 / ((parsedSong?.bpm || 120) * effectiveBpmMultiplier);
 
       if (devOverride !== null) {
@@ -139,15 +135,14 @@ export function useScoringEngine({
           deltaTimeMs,
           beatDurationMs: beatDuration,
           goldenNoteMultiplier,
-          scoreWeight:
-            trackScoreWeights.length > tIdx ? trackScoreWeights[tIdx] : trackScoreWeights[0] || 1,
+          scoreWeight: 1,
         });
 
         if (match.kind === 'hit') {
           const activeIndex = match.noteIndex;
           if (!player.trackScores[tIdx]) player.trackScores[tIdx] = 0;
           player.trackScores[tIdx] += match.points;
-          player.score = Math.round(Object.values(player.trackScores).reduce((a, b) => a + b, 0));
+          player.score = totalScore(player.trackScores);
 
           const activeSegment = player.activeSegments[tIdx];
           const wasHitting = activeSegment ? activeSegment.noteIndex === activeIndex : false;
@@ -157,7 +152,7 @@ export function useScoringEngine({
             if (player.combo > player.maxCombo) player.maxCombo = player.combo;
 
             const rating: RatingType = match.rating;
-            const hitScore = Math.round(player.trackScores[tIdx] || 0);
+            const hitScore = liveScore(player.trackScores);
 
             player.lastHit = {
               rating,
@@ -171,7 +166,7 @@ export function useScoringEngine({
               player.config.id,
               'Good',
               player.combo,
-              Math.round(player.trackScores[tIdx]),
+              liveScore(player.trackScores),
             );
           }
 
@@ -197,7 +192,7 @@ export function useScoringEngine({
         } else if (match.kind === 'miss') {
           if (player.activeSegments[tIdx] !== null) {
             player.combo = 0;
-            const hitScore = Math.round(player.trackScores[tIdx] || 0);
+            const hitScore = liveScore(player.trackScores);
             player.lastHit = {
               rating: 'Miss',
               score: hitScore,
@@ -212,16 +207,7 @@ export function useScoringEngine({
         }
       }
     },
-    [
-      audioRef,
-      isPlayingRef,
-      parsedSong,
-      bpmMultiplier,
-      trackScoreWeights,
-      goldenNoteMultiplier,
-      scoreDisplayRef,
-      micLatency,
-    ],
+    [audioRef, isPlayingRef, parsedSong, goldenNoteMultiplier, scoreDisplayRef, micLatency],
   );
 
   // One pending frame at most: the background ticker below also calls the loop, and frames
@@ -304,16 +290,6 @@ export function useScoringEngine({
       processPlayer(player, override, deltaTime);
     });
 
-    if (now - lastScoreUpdateRef.current > 150) {
-      const newScores: Record<string, number> = {};
-      players.forEach((p) => {
-        const currentTrackScore = p.trackScores[p.trackIndex] || 0;
-        newScores[p.config.id] = Math.round(currentTrackScore);
-      });
-      setScores?.(newScores);
-      lastScoreUpdateRef.current = now;
-    }
-
     scheduleNextFrame();
   }, [
     audioRef,
@@ -326,7 +302,6 @@ export function useScoringEngine({
     players,
     devPitchOverride,
     processPlayer,
-    setScores,
     virtualTimeRef,
     scheduleNextFrame,
   ]);

@@ -1,6 +1,6 @@
 export interface LineBounds {
-    startBeat: number;
-    endBeat: number;
+  startBeat: number;
+  endBeat: number;
 }
 
 /** How long a finished line stays visible (seconds). */
@@ -15,30 +15,30 @@ export const NEXT_LINE_LEAD_SECONDS = 0.3;
  * line is still shown). Never earlier than the line's own end.
  */
 export function getLineSwitchBeat(
-    lines: readonly LineBounds[],
-    index: number,
-    lingerBeats: number,
-    leadBeats: number
+  lines: readonly LineBounds[],
+  index: number,
+  lingerBeats: number,
+  leadBeats: number,
 ): number {
-    const line = lines[index];
-    const lingerEnd = line.endBeat + lingerBeats;
-    const next = lines[index + 1];
-    if (!next) return lingerEnd;
-    const gap = Math.max(0, next.startBeat - line.endBeat);
-    const lead = Math.min(leadBeats, gap / 2);
-    return Math.min(lingerEnd, Math.max(line.endBeat, next.startBeat - lead));
+  const line = lines[index];
+  const lingerEnd = line.endBeat + lingerBeats;
+  const next = lines[index + 1];
+  if (!next) return lingerEnd;
+  const gap = Math.max(0, next.startBeat - line.endBeat);
+  const lead = Math.min(leadBeats, gap / 2);
+  return Math.min(lingerEnd, Math.max(line.endBeat, next.startBeat - lead));
 }
 
 /** Index of the line to display at `currentBeat`, or -1 when all lyrics are done. */
 export function selectActiveLineIndex(
-    lines: readonly LineBounds[],
-    currentBeat: number,
-    msPerBeat: number
+  lines: readonly LineBounds[],
+  currentBeat: number,
+  msPerBeat: number,
 ): number {
-    const lingerBeats = (LINGER_SECONDS * 1000) / msPerBeat;
-    const leadBeats = (NEXT_LINE_LEAD_SECONDS * 1000) / msPerBeat;
-    for (let i = 0; i < lines.length; i++) {
-        if (currentBeat <= getLineSwitchBeat(lines, i, lingerBeats, leadBeats)) return i;
-    }
-    return -1;
+  const lingerBeats = (LINGER_SECONDS * 1000) / msPerBeat;
+  const leadBeats = (NEXT_LINE_LEAD_SECONDS * 1000) / msPerBeat;
+  for (let i = 0; i < lines.length; i++) {
+    if (currentBeat <= getLineSwitchBeat(lines, i, lingerBeats, leadBeats)) return i;
+  }
+  return -1;
 }

@@ -16,7 +16,7 @@ import {
   type HostSettingsHostDeps,
   type HostSettingsStateEvent,
 } from './hostSettingsRpc';
-import { DEFAULT_SETTINGS } from '../hooks/settingsStorage';
+import { DEFAULT_SETTINGS, TV_SETTING_KEYS } from '../hooks/settingsStorage';
 import type { HostSettings } from '../types';
 
 describe('sanitizeHostSettingsPatch', () => {
@@ -85,6 +85,26 @@ describe('host settings helpers', () => {
   it('accepts only the offered minimum lyric sizes', () => {
     expect(sanitizeHostSettingsPatch({ lyricsMinFit: 0.8 })).toEqual({ lyricsMinFit: 0.8 });
     expect(sanitizeHostSettingsPatch({ lyricsMinFit: 0.1 })).toEqual({});
+  });
+});
+
+describe('remote keys versus TV keys', () => {
+  // Different meaning: the TV receives what it renders (also background video, fallback
+  // background URL and custom layouts, which a phone may not change); a phone may change only
+  // HOST_SETTING_KEYS. So the lists stay separate, but every remote key must reach the TV.
+  it('sends every remotely editable key to the TV', () => {
+    const tv: readonly string[] = TV_SETTING_KEYS;
+    expect(HOST_SETTING_KEYS.filter((key) => !tv.includes(key))).toEqual([]);
+  });
+
+  it('keeps TV-only keys out of the remote patch guard', () => {
+    const tvOnly = TV_SETTING_KEYS.filter((key) => !(HOST_SETTING_KEYS as string[]).includes(key));
+    expect(tvOnly.sort()).toEqual([
+      'customLayouts',
+      'fallbackBackgroundUrl',
+      'hideBackgroundVideo',
+    ]);
+    for (const key of tvOnly) expect(sanitizeHostSettingsPatch({ [key]: true })).toEqual({});
   });
 });
 

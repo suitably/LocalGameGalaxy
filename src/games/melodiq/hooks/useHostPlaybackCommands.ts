@@ -1,7 +1,8 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { type MelodiqSessionHandle } from '../gameplay/MelodiqSession';
+import { registerHostCommand } from '../logic/playbackActions';
 
-/** Handles `melodiq_host_command` events (from the remote proxy or UI) on the host device. */
+/** Handles host commands (`callHostCommand`: phone remote commands) on the host device. */
 export function useHostPlaybackCommands(
   isClient: boolean,
   hasSelectedSong: boolean,
@@ -19,8 +20,8 @@ export function useHostPlaybackCommands(
   useEffect(() => {
     if (isClient) return; // Clients don't handle host commands locally
 
-    const handleHostCommand = (e: Event) => {
-      const command = ((e as CustomEvent<{ command?: string }>).detail.command || '').toLowerCase();
+    return registerHostCommand(({ command: rawCommand }) => {
+      const command = rawCommand.toLowerCase();
       const current = latest.current;
       if (command === 'play' || command === 'pause' || command === 'toggle') {
         if (current.hasSelectedSong) {
@@ -31,9 +32,6 @@ export function useHostPlaybackCommands(
       } else if (command === 'next') {
         current.playNext();
       }
-    };
-
-    window.addEventListener('melodiq_host_command', handleHostCommand);
-    return () => window.removeEventListener('melodiq_host_command', handleHostCommand);
+    });
   }, [isClient, sessionRef]);
 }

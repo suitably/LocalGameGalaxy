@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPhoneScreen, laneScope, playersInScope } from './stageLanes';
+import { computeGridLayout, isPhoneScreen, laneScope, playersInScope } from './stageLanes';
 
 const base = { isClient: false, isPhone: false, hasTv: false, isMirror: false };
 const player = (id: string, deviceId: string, isRemote: boolean) => ({
@@ -72,5 +72,15 @@ describe('isPhoneScreen', () => {
     expect(isPhoneScreen(true, 820, 1180)).toBe(false);
     expect(isPhoneScreen(false, 390, 844)).toBe(false);
     expect(isPhoneScreen(true, 0, 0)).toBe(false);
+  });
+});
+
+describe('computeGridLayout', () => {
+  it('falls back to the auto grid for a rule without usable numbers', () => {
+    expect(computeGridLayout(4, { 4: 'x-y' })).toEqual({ rows: [2, 2], columnWidthPercent: 50 });
+  });
+
+  it('puts the remainder in the last row', () => {
+    expect(computeGridLayout(3)).toEqual({ rows: [2, 1], columnWidthPercent: 50 });
   });
 });

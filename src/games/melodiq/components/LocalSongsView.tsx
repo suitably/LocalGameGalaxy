@@ -1,61 +1,20 @@
 import React from 'react';
-import { Box, Grid } from '@mui/material';
-import { VirtuosoGrid, Virtuoso } from 'react-virtuoso';
 import { SongCard } from './SongCard';
 import { SongListItem } from './SongListItem';
+import { SongBrowseList } from './SongBrowseList';
 import { type SongMeta } from '../db';
-import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import type { DownloadJob } from '../hooks/useDownloads';
+import { findActiveJob } from '../logic/songStatus';
 
 interface LocalSongsViewProps {
   viewMode: 'list' | 'grid';
   filteredSongs: SongMeta[];
   handleSelectSong: (song: SongMeta) => void;
-  handleSongLongPress: (song: SongMeta) => void;
+  /** Opens the song's action menu; none hides the menu button. */
+  handleSongLongPress?: (song: SongMeta) => void;
   isSinger?: boolean;
-  jobs?: any[];
+  jobs?: DownloadJob[];
 }
-
-// 1. Stabile Definition außerhalb der Render-Schleife
-const GridList = React.forwardRef((props, ref) => (
-  <Grid container spacing={2} {...props} ref={ref as any} id="song-grid" />
-));
-GridList.displayName = 'GridList';
-
-const GridItem = React.forwardRef((props, ref) => {
-  const cardSize = storage.get(STORAGE_KEYS.MELODIQ_CARD_SIZE) || 'small';
-  let gridProps: any = { xs: 6, sm: 4, md: 3, lg: 2 };
-
-  if (cardSize === 'medium') {
-    gridProps = { xs: 6, sm: 4, md: 4, lg: 3 };
-  } else if (cardSize === 'large') {
-    gridProps = { xs: 12, sm: 6, md: 4, lg: 3 };
-  } else if (cardSize === 'custom') {
-    try {
-      const stored = storage.get(STORAGE_KEYS.MELODIQ_CUSTOM_TARGET_COLUMNS);
-      const target = stored ? parseInt(stored) : 6;
-      const lgItems = Math.max(1, target);
-      const mdItems = Math.max(1, Math.round(target * 0.75));
-      const smItems = Math.max(1, Math.round(target * 0.5));
-      const xsItems = Math.max(1, Math.round(target * 0.33));
-      gridProps = {
-        xs: 12 / xsItems,
-        sm: 12 / smItems,
-        md: 12 / mdItems,
-        lg: 12 / lgItems,
-      };
-    } catch (e) {
-      console.error('Failed to parse custom target', e);
-    }
-  }
-  return <Grid size={gridProps} {...props} ref={ref as any} />;
-});
-GridItem.displayName = 'GridItem';
-
-// 2. Statische Komponenten-Map
-const virtuosoComponents = {
-  List: GridList,
-  Item: GridItem,
-};
 
 const LocalSongsViewComponent: React.FC<LocalSongsViewProps> = ({
   viewMode,
@@ -69,74 +28,26 @@ const LocalSongsViewComponent: React.FC<LocalSongsViewProps> = ({
 
   const getItemProps = (index: number) => {
     const song = filteredSongs[index];
-    const safeName = song.txtPath
-      ? song.txtPath.split(/[/\\]/).pop()?.replace('.txt', '')
-      : undefined;
-    const activeJob = jobs?.find(
-      (j) =>
-        j.status !== 'error' &&
-        j.status !== 'done' &&
-        ((song.id && j.songId === song.id) ||
-          (song.jobId && j.jobId === song.jobId) ||
-          (safeName && j.safeName === safeName) ||
-          (song.usdbId && j.usdbId === song.usdbId)),
-    );
-    const isDl = song.isDownloading === true;
-    const progress = activeJob ? activeJob.progress : 0;
+    const activeJob = findActiveJob(song, jobs);
 
     return {
       song,
-      isDownloading: isDl,
+      isDownloading: song.isDownloading === true,
       hasActiveJob: !!activeJob,
       activeJobType: activeJob?.type,
-      downloadProgress: progress,
+      downloadProgress: activeJob ? activeJob.progress : 0,
       onClick: isSinger ? () => {} : () => handleSelectSong(song),
-      onMenuClick: isSinger ? undefined : () => handleSongLongPress(song),
+      onMenuClick: isSinger || !handleSongLongPress ? undefined : () => handleSongLongPress(song),
     };
   };
 
-  if (viewMode === 'grid') {
-    return (
-      <Box sx={{ flexGrow: 1, minHeight: 0 }}>
-        <VirtuosoGrid
-          style={{ height: '100%', width: '100%' }}
-          totalCount={filteredSongs.length}
-          components={virtuosoComponents}
-          itemContent={(index) => {
-            // The grid card has no long-press menu, so onMenuClick is not passed
-            const { song, isDownloading, hasActiveJob, activeJobType, downloadProgress, onClick } =
-              getItemProps(index);
-            return (
-              <SongCard
-                song={song}
-                isDownloading={isDownloading}
-                hasActiveJob={hasActiveJob}
-                activeJobType={activeJobType}
-                downloadProgress={downloadProgress}
-                onClick={onClick}
-              />
-            );
-          }}
-        />
-      </Box>
-    );
-  }
-
   return (
-    <Box sx={{ flexGrow: 1, minHeight: 0 }}>
-      <Virtuoso
-        style={{ height: '100%', width: '100%' }}
-        totalCount={filteredSongs.length}
-        itemContent={(index) => {
-          const itemProps = getItemProps(index);
-          return (
-            <Box sx={{ px: 2, py: 0.5 }}>
-              <SongListItem {...itemProps} />
-            </Box>
-          );
-        }}
-      />
-    </Box>
+    <SongBrowseList
+      viewMode={viewMode}
+      totalCount={filteredSongs.length}
+      renderCard={(index) => <SongCard {...getItemProps(index)} />}
+      renderRow={(index) => <SongListItem {...getItemProps(index)} />}
+    />
   );
 };
 

@@ -4,10 +4,12 @@ import { type ScoreDisplayHandle } from '../ScoreDisplay';
 import { type SongWithNotes } from '../PitchVisualizer';
 import { type PassiveGameState, type ActivePlayer } from '../../types';
 import { useScoringEngine } from './useScoringEngine';
-import { storage, STORAGE_KEYS } from '../../../../lib/storage';
 import { useStackedStage } from './useStackedStage';
 import { usePhoneScreen } from './usePhoneScreen';
-import { laneScope, playersInScope, type LaneScope } from '../logic/stageLanes';
+import { computeGridLayout, filterVisiblePlayers, laneScope } from '../logic/stageLanes';
+import { readActiveSession } from '../../logic/activeSession';
+
+export { computeGridLayout, filterVisiblePlayers };
 
 export interface UseSessionScoringControllerOptions {
   players: PlayerRuntime[];
@@ -18,8 +20,6 @@ export interface UseSessionScoringControllerOptions {
   virtualTimeRef: React.RefObject<number>;
   isPlayingRef: React.RefObject<boolean>;
   parsedSong: SongWithNotes | null;
-  bpmMultiplier?: number;
-  trackScoreWeights?: number[];
   goldenNoteMultiplier?: number;
   isPassive?: boolean;
   passiveState?: PassiveGameState | null;
@@ -40,85 +40,6 @@ export interface UseSessionScoringControllerOptions {
   isTVMode?: boolean;
 }
 
-const DEFAULT_TRACK_SCORE_WEIGHTS = [1, 1];
-
-export function filterVisiblePlayers(
-  players: PlayerRuntime[],
-  activeParticipantKeys: Set<string>,
-  scope: LaneScope = { kind: 'all' },
-  customLayouts?: Record<number, string>,
-): PlayerRuntime[] {
-  const candidates = players.filter((p) => {
-    if (p.config.isRemote && !(p.mic || p.webRtcManager)) return false;
-    if (p.config.hidePitch) return false;
-
-    if (activeParticipantKeys.size > 0) {
-      const devId = p.config.deviceId;
-      const profId = p.config.id;
-      const peerId = p.remotePeerId;
-      const isInActiveSession =
-        (profId && activeParticipantKeys.has(profId)) ||
-        (devId && activeParticipantKeys.has(devId)) ||
-        (peerId && activeParticipantKeys.has(peerId));
-      if (!isInActiveSession) return false;
-    }
-
-    return true;
-  });
-
-  // A phone shows its own singer(s) only; shared screens show everyone (stageLanes.ts)
-  const list = playersInScope(candidates, scope);
-
-  const numPlayers = list.length;
-  const layoutRule = customLayouts ? customLayouts[numPlayers] : '';
-  if (layoutRule === '0') {
-    return [];
-  }
-  return list;
-}
-
-export function computeGridLayout(
-  numPlayers: number,
-  customLayouts?: Record<number, string>,
-  /** Portrait phone: the auto layout puts every lane in its own full-width row. */
-  stacked = false,
-): { rows: number[]; columnWidthPercent: number } {
-  let layout = { rows: [1], columnWidthPercent: 100 };
-  let layoutRule = customLayouts ? customLayouts[numPlayers] : '';
-
-  if (layoutRule && layoutRule !== 'auto' && layoutRule !== '0') {
-    const rows = layoutRule
-      .split(/[.-]/)
-      .map(Number)
-      .filter((n) => !isNaN(n) && n > 0);
-    if (rows.length > 0) {
-      const maxCols = Math.max(...rows);
-      return { rows, columnWidthPercent: 100 / maxCols };
-    } else {
-      layoutRule = '';
-    }
-  }
-
-  if (!layoutRule || layoutRule === 'auto') {
-    if (numPlayers > 0 && stacked) {
-      layout = { rows: Array(numPlayers).fill(1), columnWidthPercent: 100 };
-    } else if (numPlayers > 0) {
-      const cols = Math.ceil(Math.sqrt(numPlayers));
-      const numRows = Math.ceil(numPlayers / cols);
-      const rows = Array(numRows).fill(cols);
-      const remainder = numPlayers % cols;
-      if (remainder !== 0) {
-        rows[numRows - 1] = remainder;
-      }
-      layout = { rows, columnWidthPercent: 100 / cols };
-    } else {
-      layout = { rows: [], columnWidthPercent: 100 };
-    }
-  }
-
-  return layout;
-}
-
 export function useSessionScoringController({
   players,
   ready,
@@ -128,8 +49,6 @@ export function useSessionScoringController({
   virtualTimeRef,
   isPlayingRef,
   parsedSong,
-  bpmMultiplier = 1,
-  trackScoreWeights = DEFAULT_TRACK_SCORE_WEIGHTS,
   goldenNoteMultiplier = 2.0,
   isPassive = false,
   passiveState,
@@ -148,8 +67,7 @@ export function useSessionScoringController({
   const [devPitchOverride, setDevPitchOverride] = useState<number | null>(null);
 
   const activeParticipantKeys = useMemo(() => {
-    const session =
-      activeSessionOverride || JSON.parse(storage.get(STORAGE_KEYS.ACTIVE_SESSION) || '[]');
+    const session = activeSessionOverride || readActiveSession();
     const keys = new Set<string>();
     if (Array.isArray(session)) {
       session.forEach((p: ActivePlayer) => {
@@ -170,8 +88,6 @@ export function useSessionScoringController({
     progressLineRef,
     isPlayingRef,
     parsedSong,
-    bpmMultiplier,
-    trackScoreWeights,
     goldenNoteMultiplier,
     devPitchOverride,
     isPassive,

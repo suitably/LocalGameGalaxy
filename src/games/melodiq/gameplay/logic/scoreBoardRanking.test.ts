@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { UserProfile } from '../../types';
-import { buildHistoricalRanking, rankSession, type ScoreBoardPlayer } from './scoreBoardRanking';
+import {
+  buildHistoricalRanking,
+  pickResults,
+  rankSession,
+  toScoreBoardRow,
+  type ScoreBoardPlayer,
+} from './scoreBoardRanking';
 
 const player = (
   name: string,
@@ -42,5 +48,50 @@ describe('buildHistoricalRanking', () => {
   it('caps the list at 50 entries', () => {
     const history = Array.from({ length: 80 }, (_, i) => ({ score: i, date: '2026-01-01' }));
     expect(buildHistoricalRanking([player('a', 0, history)])).toHaveLength(50);
+  });
+});
+
+describe('toScoreBoardRow', () => {
+  it('copies config and score, carries isRemote and has no history', () => {
+    const p = { config: { id: 'a', name: 'A', hue: 1, isRemote: true } as UserProfile, score: 7 };
+    expect(toScoreBoardRow(p)).toEqual({
+      config: p.config,
+      score: 7,
+      history: [],
+      isNewRecord: false,
+      isRemote: true,
+    });
+  });
+
+  it('takes an explicit score', () => {
+    expect(toScoreBoardRow(player('a', 1), 9).score).toBe(9);
+  });
+});
+
+describe('pickResults', () => {
+  const own = [player('own', 1, [{ score: 1, date: 'd' }])];
+  const hosted = [player('host', 5, [{ score: 5, date: 'd' }])];
+  const fallback = [player('live', 3)];
+
+  it('a host prefers its own results', () => {
+    expect(pickResults({ isPassive: false, results: own, passiveResults: hosted }, fallback)).toBe(
+      own,
+    );
+  });
+
+  it('a passive screen prefers the results the host sent', () => {
+    expect(pickResults({ isPassive: true, results: own, passiveResults: hosted }, fallback)).toBe(
+      hosted,
+    );
+  });
+
+  it('falls back to the other source, then to live scores', () => {
+    expect(pickResults({ isPassive: true, results: own }, fallback)).toBe(own);
+    expect(pickResults({ isPassive: false, results: [], passiveResults: hosted }, fallback)).toBe(
+      hosted,
+    );
+    expect(pickResults({ isPassive: true, results: [], passiveResults: [] }, fallback)).toBe(
+      fallback,
+    );
   });
 });

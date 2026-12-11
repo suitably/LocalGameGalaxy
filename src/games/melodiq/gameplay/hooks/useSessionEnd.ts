@@ -3,6 +3,7 @@ import { PlayerRuntime } from './PlayerRuntime';
 import { type Song } from '../../db';
 import type { NavigatorWithPresentation } from '../../types';
 import type { ScoreBoardPlayer } from '../logic/scoreBoardRanking';
+import { totalScore as sumTrackScores } from '../logic/noteScoring';
 import { addPlayerScore, getPlayerScores } from '../../logic/melodiqRepository';
 import { useMultiChannelSync } from '../../../../modules/sync';
 import { TV_CONTROL_SYNC, type TvControlMessage } from '../../logic/syncChannels';
@@ -24,6 +25,8 @@ interface UseSessionEndProps {
   setIsPlaying: React.Dispatch<React.SetStateAction<boolean>>;
   videoRef: React.RefObject<HTMLVideoElement | null>;
   isTVMode?: boolean;
+  /** A passive screen (TV, follower) only shows what the host sends: it builds no results. */
+  isPassive?: boolean;
 }
 
 export function useSessionEnd({
@@ -34,6 +37,7 @@ export function useSessionEnd({
   setIsPlaying,
   videoRef,
   isTVMode,
+  isPassive = false,
 }: UseSessionEndProps) {
   const { publish: publishLocal } = useMultiChannelSync<TvControlMessage>({
     ...TV_CONTROL_SYNC,
@@ -50,8 +54,8 @@ export function useSessionEnd({
 
     if (!playersRef.current) return;
 
-    for (const p of playersRef.current) {
-      const totalScore = Math.round(Object.values(p.trackScores).reduce((a, b) => a + b, 0));
+    for (const p of isPassive ? [] : playersRef.current) {
+      const totalScore = sumTrackScores(p.trackScores);
       p.score = totalScore;
 
       if (p.config.isRemote) {
@@ -98,7 +102,7 @@ export function useSessionEnd({
       }
     }
 
-    setResults(currentResults);
+    if (!isPassive) setResults(currentResults);
     setIsFinished(true);
     setIsPlaying(false);
     if (videoRef.current) videoRef.current.pause();
@@ -134,6 +138,7 @@ export function useSessionEnd({
     setIsPlaying,
     videoRef,
     isTVMode,
+    isPassive,
     publishLocal,
   ]);
 

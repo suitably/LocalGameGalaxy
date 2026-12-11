@@ -1,0 +1,1 @@
+- **Melodiq: library cards and actions:** grid cards now have the song action menu (titled "Song actions"), online results follow the card-size setting and show the AI job status, and singers can no longer select songs in the Artists, Albums and Favourites tabs.

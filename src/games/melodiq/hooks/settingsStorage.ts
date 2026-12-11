@@ -14,7 +14,6 @@ export interface SettingsState {
   helperUrl: string;
   enableHelper: boolean;
   goldenNoteMultiplier: number;
-  defaultSongClickAction: 'play_now' | 'play_next' | 'add_end';
   defaultViewMode: 'list' | 'grid';
   autoplayNoPlayersDelay: number;
   autoplayWithPlayersDelay: number;
@@ -31,250 +30,148 @@ export interface SettingsState {
   micLatency: number;
 }
 
-/** Default/Factory settings */
-export const DEFAULT_SETTINGS: SettingsState = {
-  showDebugOverlay: false,
-  showDevSlider: false,
-  showNoteLabels: true,
-  showVideoErrors: false,
-  customLayouts: { 1: '1', 2: '1.1', 3: '1.2', 4: '2.2' },
-  cardSize: 'small',
-  customTarget: 6,
-  songVolume: 0.7,
-  masterVolume: 1.0,
-  vocalsVolume: 1.0,
-  helperUrl: 'http://localhost:3000',
-  enableHelper: false,
-  goldenNoteMultiplier: 2.0,
-  defaultSongClickAction: 'add_end',
-  defaultViewMode: 'list',
-  autoplayNoPlayersDelay: 10,
-  autoplayWithPlayersDelay: 0,
-  hideBackgroundVideo: false,
-  fallbackBackgroundUrl: '',
-  lyricsScale: 1.0,
-  enableLyricsZoom: false,
-  lyricsLines: 2,
-  lyricsRows: 2,
-  lyricsMinFit: 0.6,
-  lyricsPosition: 'bottom',
-  audioPlaybackMode: 'separated',
-  showScoreboardQrCode: true,
-  micLatency: 0,
-};
+interface SettingDescriptor<T> {
+  storageKey: string;
+  default: T;
+  /** Reads the raw stored string (`''` when missing); falls back to `default` on bad data. */
+  parse: (raw: string) => T;
+  serialize: (value: T) => string;
+}
 
-export const loadSettings = (): SettingsState => ({
-  showDebugOverlay: storage.get(STORAGE_KEYS.MELODIQ_SHOW_OVERLAY) === 'true',
-  showDevSlider: storage.get(STORAGE_KEYS.MELODIQ_SHOW_SLIDER) === 'true',
-  showNoteLabels: (() => {
-    const stored = storage.get(STORAGE_KEYS.MELODIQ_SHOW_NOTE_LABELS);
-    return stored === '' ? true : stored === 'true';
-  })(),
-  showVideoErrors: storage.get(STORAGE_KEYS.MELODIQ_SHOW_VIDEO_ERRORS) === 'true',
-  customLayouts: storage.getJson<Record<number, string>>(STORAGE_KEYS.MELODIQ_CUSTOM_LAYOUTS, {
-    1: '1',
-    2: '1.1',
-    3: '1.2',
-    4: '2.2',
-  }),
-  cardSize: storage.get(STORAGE_KEYS.MELODIQ_CARD_SIZE) || 'small',
-  customTarget: (() => {
-    const stored = storage.get(STORAGE_KEYS.MELODIQ_CUSTOM_TARGET_COLUMNS);
-    return stored ? parseInt(stored) : 6;
-  })(),
-  songVolume: (() => {
-    const stored = storage.get(STORAGE_KEYS.MELODIQ_SONG_VOLUME);
-    return stored ? parseFloat(stored) : 0.7;
-  })(),
-  masterVolume: (() => {
-    const stored = storage.get(STORAGE_KEYS.MELODIQ_MASTER_VOLUME);
-    return stored ? parseFloat(stored) : 1.0;
-  })(),
-  vocalsVolume: (() => {
-    const stored = storage.get(STORAGE_KEYS.MELODIQ_VOCALS_VOLUME);
-    return stored ? parseFloat(stored) : 1.0;
-  })(),
-  helperUrl: storage.get(STORAGE_KEYS.HELPER_URL) || 'http://localhost:3000',
-  enableHelper: storage.get(STORAGE_KEYS.HELPER_ACTIVE) === 'true',
-  goldenNoteMultiplier: (() => {
-    const stored = storage.get(STORAGE_KEYS.MELODIQ_GOLDEN_NOTE_MULTIPLIER);
-    return stored ? parseFloat(stored) : 2.0;
-  })(),
-  defaultSongClickAction:
-    (storage.get(
-      STORAGE_KEYS.MELODIQ_DEFAULT_SONG_CLICK_ACTION,
-    ) as SettingsState['defaultSongClickAction']) || 'add_end',
-  defaultViewMode:
-    (storage.get(STORAGE_KEYS.MELODIQ_DEFAULT_VIEW_MODE) as SettingsState['defaultViewMode']) ||
-    'list',
-  autoplayNoPlayersDelay: (() => {
-    const stored = storage.get(STORAGE_KEYS.MELODIQ_AUTOPLAY_NO_PLAYERS);
-    return stored ? parseInt(stored) : 10;
-  })(),
-  autoplayWithPlayersDelay: (() => {
-    const stored = storage.get(STORAGE_KEYS.MELODIQ_AUTOPLAY_WITH_PLAYERS);
-    return stored ? parseInt(stored) : 0;
-  })(),
-  hideBackgroundVideo: storage.get(STORAGE_KEYS.MELODIQ_HIDE_BACKGROUND_VIDEO) === 'true',
-  fallbackBackgroundUrl: storage.get(STORAGE_KEYS.MELODIQ_FALLBACK_BACKGROUND_URL) || '',
-  lyricsScale: (() => {
-    const stored = storage.get(STORAGE_KEYS.MELODIQ_LYRICS_SCALE);
-    return stored ? parseFloat(stored) : 1.0;
-  })(),
-  enableLyricsZoom: storage.get(STORAGE_KEYS.MELODIQ_ENABLE_LYRICS_ZOOM) === 'true',
-  lyricsLines: (() => {
-    const stored = storage.get(STORAGE_KEYS.MELODIQ_LYRICS_LINES);
-    return stored ? parseInt(stored) : 2;
-  })(),
-  lyricsRows: storage.get(STORAGE_KEYS.MELODIQ_LYRICS_ROWS) === '1' ? 1 : 2,
-  lyricsMinFit: (() => {
-    const stored = storage.get(STORAGE_KEYS.MELODIQ_LYRICS_MIN_FIT);
-    return stored ? parseFloat(stored) : 0.6;
-  })(),
-  lyricsPosition:
-    (storage.get(STORAGE_KEYS.MELODIQ_LYRICS_POSITION) as SettingsState['lyricsPosition']) ||
-    'bottom',
-  audioPlaybackMode:
-    (storage.get(STORAGE_KEYS.MELODIQ_AUDIO_PLAYBACK_MODE) as SettingsState['audioPlaybackMode']) ||
-    'separated',
-  showScoreboardQrCode: (() => {
-    const stored = storage.get(STORAGE_KEYS.MELODIQ_SHOW_SCOREBOARD_QR_CODE);
-    return stored === '' ? true : stored === 'true';
-  })(),
-  micLatency: (() => {
-    const stored = storage.get(STORAGE_KEYS.MELODIQ_MIC_LATENCY);
-    return stored ? parseInt(stored) : 0;
-  })(),
+type SettingDescriptors = { [K in keyof SettingsState]: SettingDescriptor<SettingsState[K]> };
+
+const bool = (storageKey: string, def: boolean): SettingDescriptor<boolean> => ({
+  storageKey,
+  default: def,
+  parse: (raw) => (raw === '' ? def : raw === 'true'),
+  serialize: String,
 });
 
-export const persistSettings = (s: SettingsState) => {
-  storage.set(STORAGE_KEYS.MELODIQ_SHOW_OVERLAY, String(s.showDebugOverlay));
-  storage.set(STORAGE_KEYS.MELODIQ_SHOW_SLIDER, String(s.showDevSlider));
-  storage.set(STORAGE_KEYS.MELODIQ_SHOW_NOTE_LABELS, String(s.showNoteLabels));
-  storage.set(STORAGE_KEYS.MELODIQ_SHOW_VIDEO_ERRORS, String(s.showVideoErrors));
-  storage.setJson(STORAGE_KEYS.MELODIQ_CUSTOM_LAYOUTS, s.customLayouts);
-  storage.set(STORAGE_KEYS.MELODIQ_CARD_SIZE, s.cardSize);
-  storage.set(STORAGE_KEYS.MELODIQ_CUSTOM_TARGET_COLUMNS, String(s.customTarget));
-  storage.set(STORAGE_KEYS.MELODIQ_SONG_VOLUME, String(s.songVolume));
-  storage.set(STORAGE_KEYS.MELODIQ_MASTER_VOLUME, String(s.masterVolume));
-  storage.set(STORAGE_KEYS.MELODIQ_VOCALS_VOLUME, String(s.vocalsVolume));
-  storage.set(STORAGE_KEYS.HELPER_URL, s.helperUrl);
-  storage.set(STORAGE_KEYS.HELPER_ACTIVE, String(s.enableHelper));
-  storage.set(STORAGE_KEYS.MELODIQ_GOLDEN_NOTE_MULTIPLIER, String(s.goldenNoteMultiplier));
-  storage.set(STORAGE_KEYS.MELODIQ_DEFAULT_SONG_CLICK_ACTION, s.defaultSongClickAction);
-  storage.set(STORAGE_KEYS.MELODIQ_DEFAULT_VIEW_MODE, s.defaultViewMode);
-  storage.set(STORAGE_KEYS.MELODIQ_AUTOPLAY_NO_PLAYERS, String(s.autoplayNoPlayersDelay));
-  storage.set(STORAGE_KEYS.MELODIQ_AUTOPLAY_WITH_PLAYERS, String(s.autoplayWithPlayersDelay));
-  storage.set(STORAGE_KEYS.MELODIQ_HIDE_BACKGROUND_VIDEO, String(s.hideBackgroundVideo));
-  storage.set(STORAGE_KEYS.MELODIQ_FALLBACK_BACKGROUND_URL, s.fallbackBackgroundUrl);
-  storage.set(STORAGE_KEYS.MELODIQ_LYRICS_SCALE, String(s.lyricsScale));
-  storage.set(STORAGE_KEYS.MELODIQ_ENABLE_LYRICS_ZOOM, String(s.enableLyricsZoom));
-  storage.set(STORAGE_KEYS.MELODIQ_LYRICS_LINES, String(s.lyricsLines));
-  storage.set(STORAGE_KEYS.MELODIQ_LYRICS_ROWS, String(s.lyricsRows));
-  storage.set(STORAGE_KEYS.MELODIQ_LYRICS_MIN_FIT, String(s.lyricsMinFit));
-  storage.set(STORAGE_KEYS.MELODIQ_LYRICS_POSITION, s.lyricsPosition);
-  storage.set(STORAGE_KEYS.MELODIQ_AUDIO_PLAYBACK_MODE, s.audioPlaybackMode);
-  storage.set(STORAGE_KEYS.MELODIQ_SHOW_SCOREBOARD_QR_CODE, String(s.showScoreboardQrCode));
-  storage.set(STORAGE_KEYS.MELODIQ_MIC_LATENCY, String(s.micLatency));
+const num = (
+  storageKey: string,
+  def: number,
+  read: (raw: string) => number,
+): SettingDescriptor<number> => ({
+  storageKey,
+  default: def,
+  parse: (raw) => {
+    if (!raw) return def;
+    const n = read(raw);
+    return Number.isNaN(n) ? def : n;
+  },
+  serialize: String,
+});
+
+const int = (storageKey: string, def: number) => num(storageKey, def, (raw) => parseInt(raw, 10));
+const float = (storageKey: string, def: number) => num(storageKey, def, parseFloat);
+
+/** A string setting; `T` narrows it to a union (stored values are not validated). */
+const text = <T extends string>(storageKey: string, def: T): SettingDescriptor<T> => ({
+  storageKey,
+  default: def,
+  parse: (raw) => (raw || def) as T,
+  serialize: String,
+});
+
+const DEFAULT_CUSTOM_LAYOUTS: Record<number, string> = { 1: '1', 2: '1.1', 3: '1.2', 4: '2.2' };
+
+/** The single list of settings: storage key, default and stored format of each. */
+const DESCRIPTORS: SettingDescriptors = {
+  showDebugOverlay: bool(STORAGE_KEYS.MELODIQ_SHOW_OVERLAY, false),
+  showDevSlider: bool(STORAGE_KEYS.MELODIQ_SHOW_SLIDER, false),
+  showNoteLabels: bool(STORAGE_KEYS.MELODIQ_SHOW_NOTE_LABELS, true),
+  showVideoErrors: bool(STORAGE_KEYS.MELODIQ_SHOW_VIDEO_ERRORS, false),
+  customLayouts: {
+    storageKey: STORAGE_KEYS.MELODIQ_CUSTOM_LAYOUTS,
+    default: DEFAULT_CUSTOM_LAYOUTS,
+    parse: (raw) => {
+      if (!raw) return { ...DEFAULT_CUSTOM_LAYOUTS };
+      try {
+        return JSON.parse(raw) as Record<number, string>;
+      } catch {
+        return { ...DEFAULT_CUSTOM_LAYOUTS };
+      }
+    },
+    serialize: (value) => JSON.stringify(value),
+  },
+  cardSize: text<string>(STORAGE_KEYS.MELODIQ_CARD_SIZE, 'small'),
+  customTarget: int(STORAGE_KEYS.MELODIQ_CUSTOM_TARGET_COLUMNS, 6),
+  songVolume: float(STORAGE_KEYS.MELODIQ_SONG_VOLUME, 0.7),
+  masterVolume: float(STORAGE_KEYS.MELODIQ_MASTER_VOLUME, 1.0),
+  vocalsVolume: float(STORAGE_KEYS.MELODIQ_VOCALS_VOLUME, 1.0),
+  helperUrl: text<string>(STORAGE_KEYS.HELPER_URL, 'http://localhost:3000'),
+  enableHelper: bool(STORAGE_KEYS.HELPER_ACTIVE, false),
+  goldenNoteMultiplier: float(STORAGE_KEYS.MELODIQ_GOLDEN_NOTE_MULTIPLIER, 2.0),
+  defaultViewMode: text<SettingsState['defaultViewMode']>(
+    STORAGE_KEYS.MELODIQ_DEFAULT_VIEW_MODE,
+    'list',
+  ),
+  autoplayNoPlayersDelay: int(STORAGE_KEYS.MELODIQ_AUTOPLAY_NO_PLAYERS, 10),
+  autoplayWithPlayersDelay: int(STORAGE_KEYS.MELODIQ_AUTOPLAY_WITH_PLAYERS, 0),
+  hideBackgroundVideo: bool(STORAGE_KEYS.MELODIQ_HIDE_BACKGROUND_VIDEO, false),
+  fallbackBackgroundUrl: text<string>(STORAGE_KEYS.MELODIQ_FALLBACK_BACKGROUND_URL, ''),
+  lyricsScale: float(STORAGE_KEYS.MELODIQ_LYRICS_SCALE, 1.0),
+  enableLyricsZoom: bool(STORAGE_KEYS.MELODIQ_ENABLE_LYRICS_ZOOM, false),
+  lyricsLines: int(STORAGE_KEYS.MELODIQ_LYRICS_LINES, 2),
+  lyricsRows: {
+    storageKey: STORAGE_KEYS.MELODIQ_LYRICS_ROWS,
+    default: 2,
+    parse: (raw) => (raw === '1' ? 1 : 2),
+    serialize: String,
+  },
+  lyricsMinFit: float(STORAGE_KEYS.MELODIQ_LYRICS_MIN_FIT, 0.6),
+  lyricsPosition: text<SettingsState['lyricsPosition']>(
+    STORAGE_KEYS.MELODIQ_LYRICS_POSITION,
+    'bottom',
+  ),
+  audioPlaybackMode: text<SettingsState['audioPlaybackMode']>(
+    STORAGE_KEYS.MELODIQ_AUDIO_PLAYBACK_MODE,
+    'separated',
+  ),
+  showScoreboardQrCode: bool(STORAGE_KEYS.MELODIQ_SHOW_SCOREBOARD_QR_CODE, true),
+  micLatency: int(STORAGE_KEYS.MELODIQ_MIC_LATENCY, 0),
 };
+
+const SETTING_KEYS = Object.keys(DESCRIPTORS) as (keyof SettingsState)[];
+
+/** Calls `fn` once per setting; the generic key keeps value and descriptor types matched. */
+const mapSettings = (fn: <K extends keyof SettingsState>(key: K) => SettingsState[K]) => {
+  const out: Partial<Record<keyof SettingsState, unknown>> = {};
+  for (const key of SETTING_KEYS) out[key] = fn(key);
+  return out as SettingsState;
+};
+
+/** Default/Factory settings */
+export const DEFAULT_SETTINGS: SettingsState = mapSettings((key) => DESCRIPTORS[key].default);
+
+export const loadSettings = (): SettingsState =>
+  mapSettings((key) => DESCRIPTORS[key].parse(storage.get(DESCRIPTORS[key].storageKey)));
 
 export const persistSingleSetting = <K extends keyof SettingsState>(
   key: K,
   value: SettingsState[K],
 ) => {
-  switch (key) {
-    case 'showDebugOverlay':
-      storage.set(STORAGE_KEYS.MELODIQ_SHOW_OVERLAY, String(value));
-      break;
-    case 'showDevSlider':
-      storage.set(STORAGE_KEYS.MELODIQ_SHOW_SLIDER, String(value));
-      break;
-    case 'showNoteLabels':
-      storage.set(STORAGE_KEYS.MELODIQ_SHOW_NOTE_LABELS, String(value));
-      break;
-    case 'showVideoErrors':
-      storage.set(STORAGE_KEYS.MELODIQ_SHOW_VIDEO_ERRORS, String(value));
-      break;
-    case 'customLayouts':
-      storage.setJson(STORAGE_KEYS.MELODIQ_CUSTOM_LAYOUTS, value);
-      break;
-    case 'cardSize':
-      storage.set(STORAGE_KEYS.MELODIQ_CARD_SIZE, String(value));
-      break;
-    case 'customTarget':
-      storage.set(STORAGE_KEYS.MELODIQ_CUSTOM_TARGET_COLUMNS, String(value));
-      break;
-    case 'songVolume':
-      storage.set(STORAGE_KEYS.MELODIQ_SONG_VOLUME, String(value));
-      break;
-    case 'masterVolume':
-      storage.set(STORAGE_KEYS.MELODIQ_MASTER_VOLUME, String(value));
-      break;
-    case 'vocalsVolume':
-      storage.set(STORAGE_KEYS.MELODIQ_VOCALS_VOLUME, String(value));
-      break;
-    case 'helperUrl':
-      storage.set(STORAGE_KEYS.HELPER_URL, String(value));
-      break;
-    case 'enableHelper':
-      storage.set(STORAGE_KEYS.HELPER_ACTIVE, String(value));
-      break;
-    case 'goldenNoteMultiplier':
-      storage.set(STORAGE_KEYS.MELODIQ_GOLDEN_NOTE_MULTIPLIER, String(value));
-      break;
-    case 'defaultSongClickAction':
-      storage.set(STORAGE_KEYS.MELODIQ_DEFAULT_SONG_CLICK_ACTION, String(value));
-      break;
-    case 'defaultViewMode':
-      storage.set(STORAGE_KEYS.MELODIQ_DEFAULT_VIEW_MODE, String(value));
-      break;
-    case 'autoplayNoPlayersDelay':
-      storage.set(STORAGE_KEYS.MELODIQ_AUTOPLAY_NO_PLAYERS, String(value));
-      break;
-    case 'autoplayWithPlayersDelay':
-      storage.set(STORAGE_KEYS.MELODIQ_AUTOPLAY_WITH_PLAYERS, String(value));
-      break;
-    case 'hideBackgroundVideo':
-      storage.set(STORAGE_KEYS.MELODIQ_HIDE_BACKGROUND_VIDEO, String(value));
-      break;
-    case 'fallbackBackgroundUrl':
-      storage.set(STORAGE_KEYS.MELODIQ_FALLBACK_BACKGROUND_URL, String(value));
-      break;
-    case 'lyricsScale':
-      storage.set(STORAGE_KEYS.MELODIQ_LYRICS_SCALE, String(value));
-      break;
-    case 'enableLyricsZoom':
-      storage.set(STORAGE_KEYS.MELODIQ_ENABLE_LYRICS_ZOOM, String(value));
-      break;
-    case 'lyricsLines':
-      storage.set(STORAGE_KEYS.MELODIQ_LYRICS_LINES, String(value));
-      break;
-    case 'lyricsRows':
-      storage.set(STORAGE_KEYS.MELODIQ_LYRICS_ROWS, String(value));
-      break;
-    case 'lyricsMinFit':
-      storage.set(STORAGE_KEYS.MELODIQ_LYRICS_MIN_FIT, String(value));
-      break;
-    case 'lyricsPosition':
-      storage.set(STORAGE_KEYS.MELODIQ_LYRICS_POSITION, String(value));
-      break;
-    case 'audioPlaybackMode':
-      storage.set(STORAGE_KEYS.MELODIQ_AUDIO_PLAYBACK_MODE, String(value));
-      break;
-    case 'showScoreboardQrCode':
-      storage.set(STORAGE_KEYS.MELODIQ_SHOW_SCOREBOARD_QR_CODE, String(value));
-      break;
-    case 'micLatency':
-      storage.set(STORAGE_KEYS.MELODIQ_MIC_LATENCY, String(value));
-      break;
-  }
+  const d: SettingDescriptor<SettingsState[K]> = DESCRIPTORS[key];
+  storage.set(d.storageKey, d.serialize(value));
 };
+
+export const persistSettings = (s: SettingsState) => {
+  for (const key of SETTING_KEYS) persistSingleSetting(key, s[key]);
+};
+
+/** Factory defaults, except the companion helper connection, which a reset keeps. */
+export const resetSettingsState = (current: SettingsState): SettingsState => ({
+  ...DEFAULT_SETTINGS,
+  helperUrl: current.helperUrl,
+  enableHelper: current.enableHelper,
+});
 
 /**
  * The settings a TV shows or plays with. A cast TV has its own storage, so it only knows what the
  * host tells it: all of these on connect, and each change (`SETTINGS_UPDATE`).
  */
-const TV_SETTING_KEYS = [
+/** Settings a TV uses: a superset of the remotely editable `HOST_SETTING_KEYS` plus TV-only ones. */
+export const TV_SETTING_KEYS = [
   'songVolume',
   'masterVolume',
   'vocalsVolume',

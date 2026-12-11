@@ -4,6 +4,7 @@ import { getYouTubeVideoId } from '../youtubeApi';
 import { storage, STORAGE_KEYS } from '../../../../lib/storage';
 import { createLogger } from '../../../../lib/logger';
 import { exactSeekUrl } from '../../../../modules/audio/exactSeek';
+import { cleanMediaName, findFolderFile, isInstrumentalName } from '../logic/mediaTargets';
 
 const log = createLogger('MelodiqSession');
 
@@ -63,7 +64,7 @@ export function useMediaLoaders(
     song.hasSeparation ||
     song.vocalsAudio ||
     parsedSong?.headers?.VOCALS ||
-    (typeof song.audio === 'string' && song.audio.toLowerCase().includes('instrumental')),
+    (typeof song.audio === 'string' && isInstrumentalName(song.audio)),
   );
 
   // Helper to resolve an audio/video target (Blob, string, FileSystemHandle, or relative file)
@@ -141,7 +142,7 @@ export function useMediaLoaders(
           // 1. Load Instrumental as primary audio track
           const instrumentalTarget =
             song.instrumentalAudio ||
-            (typeof song.audio === 'string' && song.audio.includes('Instrumental')
+            (typeof song.audio === 'string' && isInstrumentalName(song.audio)
               ? song.audio
               : undefined);
           const instrumentalHeader = parsedSong?.headers?.INSTRUMENTAL || parsedSong?.headers?.MP3;
@@ -158,7 +159,7 @@ export function useMediaLoaders(
           // Original Audio Mode: load untouched original mix, no secondary vocal track
           const originalTarget =
             song.originalAudio ||
-            (typeof song.audio === 'string' && !song.audio.includes('Instrumental')
+            (typeof song.audio === 'string' && !isInstrumentalName(song.audio)
               ? song.audio
               : undefined);
           const originalHeader = parsedSong?.headers?.ORIGINAL || parsedSong?.headers?.MP3;
@@ -230,7 +231,7 @@ export function useMediaLoaders(
 
       let cleanVideo: string | Blob | FileSystemFileHandle = targetVideo;
       if (typeof targetVideo === 'string') {
-        cleanVideo = targetVideo.trim().replace(/^["']|["']$/g, '');
+        cleanVideo = cleanMediaName(targetVideo);
 
         if (cleanVideo.includes('/media') && cleanVideo.includes('path=http')) {
           try {
@@ -340,50 +341,50 @@ export function useMediaLoaders(
     };
   }, [song.video, song.audio, song.id, isClient, parsedSong?.headers?.VIDEO]);
 
+  // Blob URLs of files picked from a re-selected folder: revoked when replaced and on unmount
+  const folderAudioUrlRef = useRef<string | null>(null);
+  const folderVideoUrlRef = useRef<string | null>(null);
+  const replaceFolderUrl = (ref: { current: string | null }, file: File): string => {
+    if (ref.current) URL.revokeObjectURL(ref.current);
+    ref.current = URL.createObjectURL(file);
+    return ref.current;
+  };
+  useEffect(
+    () => () => {
+      for (const ref of [folderAudioUrlRef, folderVideoUrlRef]) {
+        if (ref.current) URL.revokeObjectURL(ref.current);
+        ref.current = null;
+      }
+    },
+    [],
+  );
+
   const handleFolderInputChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    const audioFilename =
-      typeof song.audio === 'string' ? song.audio.trim().replace(/^["']|["']$/g, '') : null;
+    const audioFilename = typeof song.audio === 'string' ? cleanMediaName(song.audio) : null;
     const rawVideo = song.video || parsedSong?.headers?.VIDEO;
     const videoFilename =
       typeof rawVideo === 'string' && !getYouTubeVideoId(rawVideo)
-        ? rawVideo.trim().replace(/^["']|["']$/g, '')
+        ? cleanMediaName(rawVideo)
         : null;
 
     if (audioFilename && song.dirPath) {
-      const targetAudioPath = `${song.dirPath}/${audioFilename}`.replace(/^\.\//, '');
-
-      let audioFile: File | undefined;
-      let videoFile: File | undefined;
-
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        const relativePath = file.webkitRelativePath;
-
-        if (relativePath.endsWith(targetAudioPath) || relativePath === targetAudioPath) {
-          audioFile = file;
-        }
-        if (videoFilename) {
-          const targetVideoPath = `${song.dirPath}/${videoFilename}`.replace(/^\.\//, '');
-          if (relativePath.endsWith(targetVideoPath) || relativePath === targetVideoPath) {
-            videoFile = file;
-          }
-        }
-
-        if (audioFile && (!videoFilename || videoFile)) break;
-      }
+      const audioFile = findFolderFile(files, song.dirPath, audioFilename);
+      const videoFile = videoFilename
+        ? findFolderFile(files, song.dirPath, videoFilename)
+        : undefined;
 
       if (audioFile) {
-        setAudioSrc(URL.createObjectURL(audioFile));
+        setAudioSrc(replaceFolderUrl(folderAudioUrlRef, audioFile));
         log.debug('Loaded audio from re-selected folder:', audioFile.name);
       } else {
-        console.error('Audio file not found in selected folder:', targetAudioPath);
+        console.error('Audio file not found in selected folder:', audioFilename);
       }
 
       if (videoFile) {
-        setVideoSrc(URL.createObjectURL(videoFile));
+        setVideoSrc(replaceFolderUrl(folderVideoUrlRef, videoFile));
         log.debug('Loaded video from re-selected folder:', videoFile.name);
       }
     }

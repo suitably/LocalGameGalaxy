@@ -1,0 +1,1 @@
+- **Melodiq: host microphone calibration**: it uses the same measurement as on phones. It shows the mic level, plays three beeps and reports an error instead of silently storing 80 ms when nothing is heard; you confirm the result with "Save".

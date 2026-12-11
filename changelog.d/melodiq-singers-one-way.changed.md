@@ -1,0 +1,1 @@
+- **Melodiq: singer controls on phones:** phones can join or leave the playing song with one tap, like on queue entries. Taps show at once and revert if the host declines. Singer and delete buttons only appear when the host allows them (contributors for their own entries), and drag handles and Clear are hidden on phones.

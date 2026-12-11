@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useRoomEvents } from '../../../modules/room-game/useRoomEvents';
 import { useRoomReducer } from '../../../modules/room-game/useRoomReducer';
 import { useWebRTC } from '../audio/webRTCContextCore';
-import { getRoleForDevice } from '../components/useStoredRoles';
+import { getRoleForDevice } from '../logic/clientRoles';
 import {
   CURRENT_PARTICIPANTS_ROOM_GAME_KEY,
   currentParticipantsAllows,

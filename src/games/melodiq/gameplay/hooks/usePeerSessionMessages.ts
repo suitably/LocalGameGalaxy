@@ -27,7 +27,7 @@ import {
   type RemoteCommandEvent,
 } from '../../logic/remoteCommands';
 import { MELODIQ_GAME_KEY, useMelodiqRoomTransport } from '../../hooks/useMelodiqRoomTransport';
-import { getRoleForDevice } from '../../components/useStoredRoles';
+import { getRoleForDevice } from '../../logic/clientRoles';
 import { createLogger } from '../../../../lib/logger';
 
 const log = createLogger('Session');

@@ -12,6 +12,8 @@ import { useMultiChannelSync } from '../../../modules/sync';
 import { TV_CONTROL_SYNC, type TvControlMessage } from '../logic/syncChannels';
 import { shouldRenderTvState } from '../logic/hostStateStream';
 import { parseTvQueue, QUEUE_UPDATE_MESSAGE, type TvQueueEntry } from '../logic/tvQueue';
+import { TV_GAME_STATE_EVENT, TV_PLAYBACK_COMMAND_EVENT } from '../gameplay/logic/windowEvents';
+import { parseTvRemoteCommand } from '../logic/tvCommands';
 import {
   parseTvSessionResults,
   SESSION_RESULTS_MESSAGE,
@@ -31,7 +33,7 @@ export interface TVMessagePayload {
   songData?: Song;
   currentTime?: number;
   command?: string;
-  value?: { title: string; artist: string };
+  value?: unknown;
   partyId?: string;
   trackerUrls?: string[];
   baseUrl?: string;
@@ -141,6 +143,14 @@ export const useTVReceiver = () => {
   }, [screenLink.send]);
 
   useEffect(() => {
+    const stopSong = () => {
+      setDownloadingSong(null);
+      setActiveSong(null);
+      setPassiveState(null);
+      renderedStateRef.current = { state: null, at: 0 };
+      setSessionResults(null);
+    };
+
     const handleMessage = (type: string, payload?: TVMessagePayload) => {
       if (!payload && type !== 'PING' && type !== 'STOP_SONG' && type !== 'SONG_ENDED') return;
 
@@ -166,20 +176,20 @@ export const useTVReceiver = () => {
       } else if (type === 'MEDIA_END' && payload) {
         mediaRef.current.finish(payload.transferId as number);
       } else if (type === 'STOP_SONG') {
-        setDownloadingSong(null);
-        setActiveSong(null);
-        setPassiveState(null);
-        renderedStateRef.current = { state: null, at: 0 };
-        setSessionResults(null);
+        stopSong();
       } else if (type === SESSION_RESULTS_MESSAGE) {
         setSessionResults(parseTvSessionResults(payload));
-      } else if (
-        type === 'REMOTE_COMMAND' &&
-        payload?.command === 'WAIT_FOR_DOWNLOAD' &&
-        payload.value
-      ) {
-        setActiveSong(null);
-        setDownloadingSong({ title: payload.value.title, artist: payload.value.artist });
+      } else if (type === 'REMOTE_COMMAND') {
+        const cmd = parseTvRemoteCommand(payload);
+        if (cmd?.command === 'WAIT_FOR_DOWNLOAD') {
+          setActiveSong(null);
+          setDownloadingSong({ title: cmd.value.title, artist: cmd.value.artist });
+        } else if (cmd?.command === 'PAUSE' || cmd?.command === 'RESUME') {
+          window.dispatchEvent(new CustomEvent(TV_PLAYBACK_COMMAND_EVENT, { detail: cmd.command }));
+        } else if (cmd?.command === 'NEXT') {
+          // The host has no further song to send: the TV does not keep playing the old one
+          stopSong();
+        }
       } else if (type === QUEUE_UPDATE_MESSAGE) {
         const next = parseTvQueue(payload);
         if (next) setQueue(next);
@@ -189,7 +199,7 @@ export const useTVReceiver = () => {
         const state = payload as unknown as PassiveGameState;
         // usePassiveSync takes every state from the event; React re-renders only for visible
         // changes (logic/hostStateStream.ts), not ~30 times a second
-        window.dispatchEvent(new CustomEvent('melodiq_tv_game_state', { detail: payload }));
+        window.dispatchEvent(new CustomEvent(TV_GAME_STATE_EVENT, { detail: payload }));
         const now = performance.now();
         const last = renderedStateRef.current;
         if (shouldRenderTvState(last.state, state, now - last.at)) {

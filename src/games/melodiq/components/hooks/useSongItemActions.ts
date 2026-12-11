@@ -1,6 +1,7 @@
 import type { SongMeta } from '../../db';
 import type { UsdbSongItem } from '../../types';
 import type { DownloadJob } from '../../hooks/useDownloads';
+import { findActiveJob } from '../../logic/songStatus';
 
 interface UseSongItemActionsProps {
   song: UsdbSongItem;
@@ -11,6 +12,8 @@ interface UseSongItemActionsProps {
   handleSelectSong: (song: SongMeta) => void;
   handleDownloadAndQueue: (song: UsdbSongItem) => void;
   handleDownloadOnly: (song: UsdbSongItem) => void;
+  /** Opens the action menu of a downloaded song. */
+  handleSongLongPress?: (song: SongMeta) => void;
 }
 
 export function getSongItemActions({
@@ -22,6 +25,7 @@ export function getSongItemActions({
   handleSelectSong,
   handleDownloadAndQueue,
   handleDownloadOnly,
+  handleSongLongPress,
 }: UseSongItemActionsProps) {
   const localSong = songs.find(
     (s) =>
@@ -32,6 +36,8 @@ export function getSongItemActions({
   const activeJob = jobs.find(
     (j) => j.usdbId === song.usdbId && (j.status === 'pending' || j.status === 'running'),
   );
+
+  const backgroundJob = localSong ? findActiveJob(localSong, jobs) : undefined;
 
   const isDownloaded = !!localSong;
   const isDownloading = !!(activeJob && !isDownloaded);
@@ -55,13 +61,21 @@ export function getSongItemActions({
     };
   }
 
+  const onMenuClick =
+    localSong && handleSongLongPress && !isSinger
+      ? () => handleSongLongPress(localSong)
+      : undefined;
+
   return {
     song: displaySong,
     localSong,
     isDownloaded,
     isDownloading,
     progress,
+    hasActiveJob: !!backgroundJob,
+    activeJobType: backgroundJob?.type,
     onClick,
     onActionClick,
+    onMenuClick,
   };
 }

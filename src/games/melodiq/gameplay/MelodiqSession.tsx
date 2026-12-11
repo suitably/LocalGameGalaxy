@@ -6,6 +6,7 @@ import { ErrorBoundary } from '../../../components/ErrorBoundary';
 import { useMelodiqSessionCore } from './hooks/useMelodiqSessionCore';
 import { SessionStage } from './components/SessionStage';
 import { SessionFolderPrompt } from './components/SessionFolderPrompt';
+import { pickResults, toScoreBoardRow } from './logic/scoreBoardRanking';
 import type { MelodiqSessionHandle, MelodiqSessionProps } from './types';
 
 export type { MelodiqSessionHandle, MelodiqSessionProps } from './types';
@@ -82,18 +83,10 @@ const MelodiqSessionContent = forwardRef(
     if (audioCtrl.isFinished && !suppressResults) {
       return (
         <ScoreBoard
-          players={
-            results.length > 0
-              ? results
-              : passiveResults && passiveResults.length > 0
-                ? passiveResults
-                : players.map((p) => ({
-                    config: p.config,
-                    score: p.score,
-                    history: [],
-                    isNewRecord: false,
-                  }))
-          }
+          players={pickResults(
+            { isPassive, results, passiveResults },
+            players.map((p) => toScoreBoardRow(p)),
+          )}
           onExit={onExit}
           isPassive={isPassive}
           onMinimize={onMinimize}

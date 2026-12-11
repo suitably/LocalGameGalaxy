@@ -1,41 +1,38 @@
 import React from 'react';
 import { ScoreBoard } from '../ScoreBoard';
+import { toScoreBoardRow } from '../logic/scoreBoardRanking';
+import { liveScore } from '../logic/noteScoring';
 import { type PlayerRuntime } from '../hooks/PlayerRuntime';
 
 export interface SessionPauseOverlayProps {
-    isPausedForScore: boolean;
-    suppressResults?: boolean;
-    players: PlayerRuntime[];
-    onExit: (forceHome?: boolean) => void;
-    onResume: () => void;
-    setIsPausedForScore: (paused: boolean) => void;
+  isPausedForScore: boolean;
+  suppressResults?: boolean;
+  players: PlayerRuntime[];
+  onExit: (forceHome?: boolean) => void;
+  onResume: () => void;
+  setIsPausedForScore: (paused: boolean) => void;
 }
 
 export const SessionPauseOverlay: React.FC<SessionPauseOverlayProps> = ({
-    isPausedForScore,
-    suppressResults = false,
-    players,
-    onExit,
-    onResume,
-    setIsPausedForScore
+  isPausedForScore,
+  suppressResults = false,
+  players,
+  onExit,
+  onResume,
+  setIsPausedForScore,
 }) => {
-    if (!isPausedForScore || suppressResults) return null;
+  if (!isPausedForScore || suppressResults) return null;
 
-    const pausedPlayers = players.map(p => ({
-        config: p.config,
-        score: Math.round(p.trackScores[p.trackIndex] || 0),
-        history: [],
-        isNewRecord: false
-    }));
+  const pausedPlayers = players.map((p) => toScoreBoardRow(p, liveScore(p.trackScores)));
 
-    return (
-        <ScoreBoard
-            players={pausedPlayers}
-            onExit={(forceHome) => {
-                setIsPausedForScore(false);
-                onExit(forceHome);
-            }}
-            onResume={onResume}
-        />
-    );
+  return (
+    <ScoreBoard
+      players={pausedPlayers}
+      onExit={(forceHome) => {
+        setIsPausedForScore(false);
+        onExit(forceHome);
+      }}
+      onResume={onResume}
+    />
+  );
 };

@@ -1,0 +1,1 @@
+- **Melodiq: Reset to defaults keeps the companion helper:** the helper URL and on/off setting survive a reset, and new default profile names are localized.

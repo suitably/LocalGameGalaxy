@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { melodiqFetch } from '../api/melodiqFetch';
 import type { UsdbSongItem } from '../types';
 import type { SongMeta } from '../db';
@@ -8,6 +9,7 @@ interface UseSongDownloaderProps {
 }
 
 export const useSongDownloader = ({ addToQueue, setFeedbackMessage }: UseSongDownloaderProps) => {
+  const { t } = useTranslation();
   const triggerSongDownload = async (
     usdbSong: UsdbSongItem,
     videoMode: string = 'stream',
@@ -34,9 +36,9 @@ export const useSongDownloader = ({ addToQueue, setFeedbackMessage }: UseSongDow
   const handleDownloadOnly = async (usdbSong: UsdbSongItem) => {
     const jobIds = await triggerSongDownload(usdbSong);
     if (jobIds) {
-      setFeedbackMessage(`Downloading: ${usdbSong.title}`);
+      setFeedbackMessage(t('melodiq.download_started', { title: usdbSong.title }));
     } else {
-      setFeedbackMessage('Download fehlgeschlagen.');
+      setFeedbackMessage(t('melodiq.download_failed'));
     }
   };
 
@@ -52,9 +54,9 @@ export const useSongDownloader = ({ addToQueue, setFeedbackMessage }: UseSongDow
         jobId: jobId,
       };
       addToQueue(dummySong, 'User');
-      setFeedbackMessage(`Downloading and Queuing: ${usdbSong.title}`);
+      setFeedbackMessage(t('melodiq.download_queued', { title: usdbSong.title }));
     } else {
-      setFeedbackMessage('Download fehlgeschlagen.');
+      setFeedbackMessage(t('melodiq.download_failed'));
     }
   };
 

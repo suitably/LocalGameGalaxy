@@ -1,0 +1,190 @@
+import { useState, useCallback, useRef, useMemo } from 'react';
+import type { SongMeta } from '../db';
+import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import {
+  appendEntry,
+  moveEntry,
+  prependEntry,
+  removeEntry,
+  reorderEntryParticipant,
+  replaceEntrySong,
+  toggleEntryParticipant,
+} from '../logic/queueOps';
+import { callPlayPlaylistSong } from '../logic/playbackActions';
+import { useMultiChannelSync } from '../../../modules/sync';
+import { QUEUE_SYNC } from '../logic/syncChannels';
+import type { ToggleParticipantProfile } from '../logic/queueParticipantUtils';
+import type { QueueContextValue, QueueItem } from './queueContext';
+import { createPlaylistItems, createQueueItem, recordSongToHistory } from './queueItems';
+
+const QUEUE_STORAGE_KEY = 'melodiq_queue';
+
+/** Queue sync message between host tabs of this device. */
+type QueueSyncMessage =
+  | { type: 'UPDATE_QUEUE'; payload: QueueItem[] }
+  | { type: 'UPDATE_NOW_PLAYING'; payload: SongMeta | null };
+
+/** The host's queue: state, storage, sync between this device's tabs and every mutation. */
+export function useHostQueueValue(): QueueContextValue {
+  const [queue, setQueue] = useState<QueueItem[]>(() => {
+    const stored = storage.get(QUEUE_STORAGE_KEY);
+    return stored ? JSON.parse(stored) : [];
+  });
+  const queueRef = useRef(queue);
+
+  const [nowPlaying, setNowPlayingState] = useState<SongMeta | null>(() => {
+    const stored = storage.get(STORAGE_KEYS.NOW_PLAYING);
+    return stored ? JSON.parse(stored) : null;
+  });
+
+  // The channel lives with the provider; publishes while it is closed fall back to a transient
+  // channel, so updates posted from outside the render cycle still go out (#427).
+  const { publish: publishLocal } = useMultiChannelSync<QueueSyncMessage>({
+    ...QUEUE_SYNC,
+    selfEcho: false,
+    onMessage: (message) => {
+      if (message.type === 'UPDATE_QUEUE') {
+        queueRef.current = message.payload;
+        setQueue(message.payload);
+      } else if (message.type === 'UPDATE_NOW_PLAYING') {
+        setNowPlayingState(message.payload);
+      }
+    },
+  });
+
+  const setNowPlaying = useCallback(
+    (song: SongMeta | null) => {
+      setNowPlayingState(song);
+      if (song) {
+        storage.setJson(STORAGE_KEYS.NOW_PLAYING, song);
+      } else {
+        storage.remove(STORAGE_KEYS.NOW_PLAYING);
+      }
+      publishLocal({ type: 'UPDATE_NOW_PLAYING', payload: song });
+    },
+    [publishLocal],
+  );
+
+  // Computes the next queue from the latest one (ref, so several calls in one click chain
+  // correctly), then sets state, persists and broadcasts exactly once.
+  const commitQueue = useCallback(
+    (updater: (prev: QueueItem[]) => readonly QueueItem[]) => {
+      const prev = queueRef.current;
+      const next = updater(prev) as QueueItem[];
+      if (next === prev) return;
+      queueRef.current = next;
+      setQueue(next);
+      storage.setJson(QUEUE_STORAGE_KEY, next);
+      publishLocal({ type: 'UPDATE_QUEUE', payload: next });
+    },
+    [publishLocal],
+  );
+
+  const addToQueue = useCallback(
+    (song: SongMeta, requester?: string, requesterId?: string) => {
+      // Duplicates are allowed on purpose, so the same song can be queued back-to-back.
+      const newItem = createQueueItem(song, requester, requesterId);
+      commitQueue((prev) => appendEntry(prev, newItem));
+      recordSongToHistory(song);
+    },
+    [commitQueue],
+  );
+
+  const addNext = useCallback(
+    (song: SongMeta, requester?: string, requesterId?: string) => {
+      const newItem = createQueueItem(song, requester, requesterId);
+      commitQueue((prev) => prependEntry(prev, newItem));
+      recordSongToHistory(song);
+    },
+    [commitQueue],
+  );
+
+  const removeFromQueue = useCallback(
+    (itemId: string) => commitQueue((prev) => removeEntry(prev, itemId)),
+    [commitQueue],
+  );
+
+  const popNext = useCallback((): QueueItem | null => {
+    // Latest queue (ref) includes songs added in the same click (skip and requeue, #921)
+    const nextItem = queueRef.current[0];
+    if (!nextItem) return null;
+    commitQueue((prev) => removeEntry(prev, nextItem.id));
+    return {
+      ...nextItem,
+      song: {
+        ...nextItem.song,
+        requester: nextItem.requester,
+      },
+    };
+  }, [commitQueue]);
+
+  const clearQueue = useCallback(() => commitQueue(() => []), [commitQueue]);
+
+  const playPlaylistNow = useCallback(
+    (songs: SongMeta[], requester?: string) => {
+      const next = createPlaylistItems(songs, requester);
+      commitQueue(() => next);
+      // Play the first song immediately
+      if (next.length > 0) callPlayPlaylistSong(next[0].song);
+    },
+    [commitQueue],
+  );
+
+  const replaceItem = useCallback(
+    (itemId: string, newSong: SongMeta) =>
+      commitQueue((prev) => replaceEntrySong(prev, itemId, newSong)),
+    [commitQueue],
+  );
+
+  // Phones change singers through `useSongParticipants` (`participants.*` requests)
+  const toggleQueueParticipant = useCallback(
+    (itemId: string, deviceId: string, profile: ToggleParticipantProfile) =>
+      commitQueue((prev) => toggleEntryParticipant(prev, itemId, deviceId, profile)),
+    [commitQueue],
+  );
+
+  const reorderQueueParticipant = useCallback(
+    (itemId: string, startIndex: number, endIndex: number) =>
+      commitQueue((prev) => reorderEntryParticipant(prev, itemId, startIndex, endIndex)),
+    [commitQueue],
+  );
+
+  const moveItem = useCallback(
+    (fromIndex: number, toIndex: number) =>
+      commitQueue((prev) => moveEntry(prev, fromIndex, toIndex)),
+    [commitQueue],
+  );
+
+  return useMemo<QueueContextValue>(
+    () => ({
+      queue,
+      nowPlaying,
+      addToQueue,
+      addNext,
+      removeFromQueue,
+      popNext,
+      clearQueue,
+      moveItem,
+      replaceItem,
+      toggleQueueParticipant,
+      reorderQueueParticipant,
+      setNowPlaying,
+      playPlaylistNow,
+    }),
+    [
+      queue,
+      nowPlaying,
+      addToQueue,
+      addNext,
+      removeFromQueue,
+      popNext,
+      clearQueue,
+      moveItem,
+      replaceItem,
+      toggleQueueParticipant,
+      reorderQueueParticipant,
+      setNowPlaying,
+      playPlaylistNow,
+    ],
+  );
+}

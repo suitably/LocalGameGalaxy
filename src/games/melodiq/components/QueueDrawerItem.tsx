@@ -13,11 +13,10 @@ import { useTranslation } from 'react-i18next';
 import DeleteIcon from '@mui/icons-material/DeleteRounded';
 import DragHandleIcon from '@mui/icons-material/DragHandleRounded';
 import MusicNoteIcon from '@mui/icons-material/MusicNoteRounded';
-import MicIcon from '@mui/icons-material/MicRounded';
-import MicOffIcon from '@mui/icons-material/MicOffRounded';
-import EditIcon from '@mui/icons-material/EditRounded';
 import type { QueueItem } from '../hooks/useQueue';
-import type { MelodiqParticipant } from '../types';
+import type { SongParticipantsApi } from '../hooks/useSongParticipants';
+import { queuedSong } from '../logic/songParticipants';
+import { SingerActions } from './SingerActions';
 import { QueueParticipantAvatars } from './QueueParticipantAvatars';
 import { transitionOf } from '../../../lib/motion';
 
@@ -31,11 +30,8 @@ interface QueueDrawerItemProps {
   onDragOver: (e: React.DragEvent) => void;
   onDrop: (e: React.DragEvent) => void;
   onDragEnd: () => void;
-  /** Set on phone clients: lets the viewer toggle their own mic for this song. */
-  selfDeviceId?: string;
-  onToggleSelf: () => void;
-  canEditParticipants: boolean;
-  onEditParticipants: () => void;
+  songParticipants: SongParticipantsApi;
+  onManageSingers: () => void;
   canRemove: boolean;
   onRemove: () => void;
 }
@@ -51,17 +47,14 @@ export const QueueDrawerItem: React.FC<QueueDrawerItemProps> = ({
   onDragOver,
   onDrop,
   onDragEnd,
-  selfDeviceId,
-  onToggleSelf,
-  canEditParticipants,
-  onEditParticipants,
+  songParticipants,
+  onManageSingers,
   canRemove,
   onRemove,
 }) => {
   const { t } = useTranslation();
-  const participants = (item.participants ?? []) as MelodiqParticipant[];
-  const joined =
-    selfDeviceId !== undefined && participants.some((p) => p.deviceId === selfDeviceId);
+  const target = queuedSong(item.id);
+  const participants = songParticipants.participantsOf(target) ?? [];
 
   return (
     <ListItem
@@ -117,7 +110,11 @@ export const QueueDrawerItem: React.FC<QueueDrawerItemProps> = ({
       </ListItemAvatar>
       <ListItemText
         primary={item.song.title}
-        secondary={item.requester ? `${item.song.artist} · by ${item.requester}` : item.song.artist}
+        secondary={
+          item.requester
+            ? `${item.song.artist} · ${t('melodiq.queue_added_by', { name: item.requester })}`
+            : item.song.artist
+        }
         primaryTypographyProps={{ noWrap: true, fontWeight: 500, fontSize: '0.95rem' }}
         secondaryTypographyProps={{ noWrap: true, fontSize: '0.8rem', color: 'text.secondary' }}
         sx={{ mr: 2, flex: 1 }}
@@ -130,36 +127,11 @@ export const QueueDrawerItem: React.FC<QueueDrawerItemProps> = ({
           </Box>
         )}
 
-        {selfDeviceId !== undefined && (
-          <IconButton
-            aria-label={joined ? t('melodiq.a11y.stop_singing') : t('melodiq.join_prompt.singer')}
-            size="small"
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleSelf();
-            }}
-            sx={{
-              bgcolor: joined ? 'primary.main' : 'action.selected',
-              color: joined ? 'primary.contrastText' : 'text.primary',
-              '&:hover': { bgcolor: joined ? 'primary.dark' : 'action.focus' },
-            }}
-          >
-            {joined ? <MicIcon fontSize="small" /> : <MicOffIcon fontSize="small" />}
-          </IconButton>
-        )}
-        {canEditParticipants && (
-          <IconButton
-            aria-label={t('melodiq.a11y.edit')}
-            size="small"
-            onClick={(e) => {
-              e.stopPropagation();
-              onEditParticipants();
-            }}
-            sx={{ color: 'text.secondary', '&:hover': { color: 'text.primary' } }}
-          >
-            <EditIcon fontSize="small" />
-          </IconButton>
-        )}
+        <SingerActions
+          target={target}
+          songParticipants={songParticipants}
+          onManage={onManageSingers}
+        />
         {canRemove && (
           <IconButton
             aria-label={t('melodiq.a11y.remove')}

@@ -1,9 +1,11 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import type { UserProfile, ActivePlayer } from '../types';
 import { COLOR_PRESETS } from '../types';
 import { generateUUID } from '../../../lib/uuid';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
-import { BOT_PROFILE_ID } from '../logic/botProfile';
+import { readActiveSession, writeActiveSession } from '../logic/activeSession';
 
 interface ProfilesState {
   profiles: UserProfile[];
@@ -12,17 +14,16 @@ interface ProfilesState {
 
 const persistProfiles = (profiles: UserProfile[], activePlayers: ActivePlayer[]) => {
   storage.setJson(STORAGE_KEYS.PROFILES, profiles);
-  storage.setJson(STORAGE_KEYS.ACTIVE_SESSION, activePlayers);
+  writeActiveSession(activePlayers);
 };
 
-const loadInitialData = (): ProfilesState => {
-  const storedProfiles = storage.get(STORAGE_KEYS.PROFILES);
-  const storedActive = storage.get(STORAGE_KEYS.ACTIVE_SESSION);
+const loadInitialData = (t: TFunction): ProfilesState => {
+  const storedProfiles = storage.getJson<UserProfile[] | null>(STORAGE_KEYS.PROFILES, null);
 
-  if (storedProfiles) {
+  if (Array.isArray(storedProfiles)) {
     return {
-      profiles: JSON.parse(storedProfiles),
-      activePlayers: storedActive ? JSON.parse(storedActive) : [],
+      profiles: storedProfiles,
+      activePlayers: readActiveSession(),
     };
   }
 
@@ -38,7 +39,11 @@ const loadInitialData = (): ProfilesState => {
     const p1Id = generateUUID();
     const p1Hue = parseInt(storage.get(STORAGE_KEYS.MELODIQ_P1_HUE, '190'));
     const p1Dev = storage.get(STORAGE_KEYS.MELODIQ_P1_DEVICE);
-    newProfiles.push({ id: p1Id, name: p1Name || 'Player 1', hue: p1Hue });
+    newProfiles.push({
+      id: p1Id,
+      name: p1Name || t('melodiq.profiles.default_name', { n: 1 }),
+      hue: p1Hue,
+    });
     newActive.push({ profileId: p1Id, deviceId: p1Dev, volume: 0.8, muted: true, latency: 0 });
 
     // Migrate P2
@@ -46,7 +51,11 @@ const loadInitialData = (): ProfilesState => {
       const p2Id = generateUUID();
       const p2Hue = parseInt(storage.get(STORAGE_KEYS.MELODIQ_P2_HUE, '120'));
       const p2Dev = storage.get(STORAGE_KEYS.MELODIQ_P2_DEVICE);
-      newProfiles.push({ id: p2Id, name: p2Name || 'Player 2', hue: p2Hue });
+      newProfiles.push({
+        id: p2Id,
+        name: p2Name || t('melodiq.profiles.default_name', { n: 2 }),
+        hue: p2Hue,
+      });
       newActive.push({ profileId: p2Id, deviceId: p2Dev, volume: 0.8, muted: true, latency: 0 });
     }
 
@@ -56,147 +65,55 @@ const loadInitialData = (): ProfilesState => {
   // Fresh Start: Create Default Profile
   const defaultId = generateUUID();
   return {
-    profiles: [{ id: defaultId, name: 'Player 1', hue: 190 }],
+    profiles: [{ id: defaultId, name: t('melodiq.profiles.default_name', { n: 1 }), hue: 190 }],
     activePlayers: [{ profileId: defaultId, deviceId: '', volume: 0.8, muted: true, latency: 0 }],
   };
 };
 
-export const useProfiles = (devices: MediaDeviceInfo[]) => {
-  // Lazy load initial data
-  const [initialData] = useState(loadInitialData);
+export const useProfiles = () => {
+  const { t } = useTranslation();
+  const [initialData] = useState(() => loadInitialData(t));
   const [profiles, setProfiles] = useState<UserProfile[]>(initialData.profiles);
-  const [activePlayers, setActivePlayers] = useState<ActivePlayer[]>(initialData.activePlayers);
+  // Kept only so the stored session selection stays in step with the profiles
+  const dataRef = useRef<ProfilesState>(initialData);
 
-  // Profile Management (with instant persist)
+  const commit = useCallback((next: ProfilesState) => {
+    dataRef.current = next;
+    persistProfiles(next.profiles, next.activePlayers);
+    setProfiles(next.profiles);
+  }, []);
+
   const addProfile = useCallback(() => {
-    setProfiles((prev) => {
-      const newProfile: UserProfile = {
-        id: generateUUID(),
-        name: `Player ${prev.length + 1}`,
-        hue: COLOR_PRESETS[prev.length % COLOR_PRESETS.length].hue,
-      };
-      const next = [...prev, newProfile];
-      persistProfiles(next, activePlayers);
-      return next;
-    });
-  }, [activePlayers]);
+    const { profiles: prev, activePlayers } = dataRef.current;
+    const newProfile: UserProfile = {
+      id: generateUUID(),
+      name: t('melodiq.profiles.default_name', { n: prev.length + 1 }),
+      hue: COLOR_PRESETS[prev.length % COLOR_PRESETS.length].hue,
+    };
+    commit({ profiles: [...prev, newProfile], activePlayers });
+  }, [commit, t]);
 
   const updateProfile = useCallback(
     (id: string, updates: Partial<UserProfile>) => {
-      setProfiles((prev) => {
-        const next = prev.map((p) => (p.id === id ? { ...p, ...updates } : p));
-        persistProfiles(next, activePlayers);
-        return next;
+      const { profiles: prev, activePlayers } = dataRef.current;
+      commit({
+        profiles: prev.map((p) => (p.id === id ? { ...p, ...updates } : p)),
+        activePlayers,
       });
     },
-    [activePlayers],
+    [commit],
   );
 
-  const deleteProfile = useCallback((id: string) => {
-    setProfiles((prevProfiles) => {
-      const nextProfiles = prevProfiles.filter((p) => p.id !== id);
-      setActivePlayers((prevActive) => {
-        const nextActive = prevActive.filter((ap) => ap.profileId !== id);
-        persistProfiles(nextProfiles, nextActive);
-        return nextActive;
-      });
-      return nextProfiles;
-    });
-  }, []);
-
-  // Session Selection (with instant persist)
-  const toggleActivePlayer = useCallback(
-    (profileId: string) => {
-      setActivePlayers((prev) => {
-        let next: ActivePlayer[];
-        if (prev.some((ap) => ap.profileId === profileId)) {
-          next = prev.filter((ap) => ap.profileId !== profileId);
-        } else {
-          if (profileId === BOT_PROFILE_ID) {
-            next = [
-              ...prev,
-              {
-                profileId: BOT_PROFILE_ID,
-                deviceId: BOT_PROFILE_ID,
-                volume: 0.8,
-                muted: false,
-                latency: 0,
-              },
-            ];
-          } else {
-            const usedDevices = prev.map((ap) => ap.deviceId).filter(Boolean);
-            const nextDevice =
-              devices.find((d) => !usedDevices.includes(d.deviceId))?.deviceId || '';
-            const profile = profiles.find((p) => p.id === profileId);
-            next = [
-              ...prev,
-              {
-                profileId,
-                deviceId: nextDevice,
-                volume: 0.8,
-                muted: true,
-                latency: 0,
-                hidePitch: profile?.hidePitch,
-              },
-            ];
-          }
-        }
-        persistProfiles(profiles, next);
-        return next;
+  const deleteProfile = useCallback(
+    (id: string) => {
+      const { profiles: prev, activePlayers } = dataRef.current;
+      commit({
+        profiles: prev.filter((p) => p.id !== id),
+        activePlayers: activePlayers.filter((ap) => ap.profileId !== id),
       });
     },
-    [devices, profiles],
+    [commit],
   );
 
-  const moveActivePlayer = useCallback(
-    (index: number, direction: 'up' | 'down') => {
-      setActivePlayers((prev) => {
-        const newActive = [...prev];
-        if (direction === 'up' && index > 0) {
-          [newActive[index], newActive[index - 1]] = [newActive[index - 1], newActive[index]];
-        } else if (direction === 'down' && index < newActive.length - 1) {
-          [newActive[index], newActive[index + 1]] = [newActive[index + 1], newActive[index]];
-        }
-        persistProfiles(profiles, newActive);
-        return newActive;
-      });
-    },
-    [profiles],
-  );
-
-  const updateActivePlayerConfig = useCallback(
-    (profileId: string, updates: Partial<ActivePlayer>) => {
-      setActivePlayers((prev) => {
-        const next = prev.map((ap) => (ap.profileId === profileId ? { ...ap, ...updates } : ap));
-        persistProfiles(profiles, next);
-        return next;
-      });
-    },
-    [profiles],
-  );
-
-  /** Replace all state (for undo) */
-  const resetProfiles = useCallback((newProfiles: UserProfile[], newActive: ActivePlayer[]) => {
-    setProfiles(newProfiles);
-    setActivePlayers(newActive);
-    persistProfiles(newProfiles, newActive);
-  }, []);
-
-  // saveProfiles kept for compatibility but now optional
-  const saveProfiles = useCallback(() => {
-    persistProfiles(profiles, activePlayers);
-  }, [profiles, activePlayers]);
-
-  return {
-    profiles,
-    activePlayers,
-    addProfile,
-    updateProfile,
-    deleteProfile,
-    toggleActivePlayer,
-    moveActivePlayer,
-    updateActivePlayerConfig,
-    resetProfiles,
-    saveProfiles,
-  };
+  return { profiles, addProfile, updateProfile, deleteProfile };
 };

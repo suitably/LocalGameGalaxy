@@ -14,6 +14,7 @@ import { createMiniPlayerNextHandler } from '../hooks/miniPlayerNext';
 import { createMiniPlayerToggleHandler } from '../hooks/miniPlayerToggle';
 import { useMelodiqBackgroundPlayer } from '../hooks/useMelodiqBackgroundPlayer';
 import { canSendRemoteCommand } from '../logic/remoteCommands';
+import type { TvRemoteCommand } from '../logic/tvCommands';
 import { useClientEngine } from '../phoneClientContext';
 import { useTranslation } from 'react-i18next';
 
@@ -26,7 +27,7 @@ interface PlaybackManagerProps {
   onMinimizeSession: () => void;
   onRestoreSession: () => void;
   onSelectSong: (song: SongMeta, forcePlay?: boolean, participants?: any[]) => void;
-  sendRemoteCommand: (command: string, value: any) => void;
+  sendRemoteCommand: (command: TvRemoteCommand) => void;
   setRemoteSong: (song: SongMeta | null) => void;
   onShowQueue: () => void;
   sendGameUpdate?: (state: any) => void;
@@ -145,7 +146,6 @@ export const PlaybackManager = forwardRef<PlaybackManagerHandle, PlaybackManager
       handleMiniPlayerNext,
     );
 
-    // Determine if we are in "restored" mode (page was reloaded while a song was playing)
     const isInRestoredMode = !selectedSong && !remoteSong && !!restoredSong;
 
     // The song to display in the MiniPlayer (a phone: the host's now-playing song, then the queue)

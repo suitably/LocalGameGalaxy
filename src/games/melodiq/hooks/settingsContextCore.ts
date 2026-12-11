@@ -10,7 +10,6 @@ export interface SettingsContextValue {
   resetSettings: (newState: SettingsState) => void;
   /** TV only: applies settings the host sent, without storing or publishing them again. */
   applyRemoteSettings: (payload: unknown) => void;
-  saveSettings: () => void;
 }
 
 export const SettingsContext = createContext<SettingsContextValue | null>(null);

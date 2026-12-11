@@ -67,7 +67,7 @@ export const LiveMicTest: React.FC<LiveMicTestProps> = ({ deviceId, gain, onGain
   return (
     <Box sx={{ mt: 3, p: 2, bgcolor: 'action.disabledBackground', borderRadius: 2 }}>
       <Typography variant="caption" color="text.secondary" sx={{ mb: 1, display: 'block' }}>
-        {t('melodiq.settings_panel.live_test', 'Live Test')}
+        {t('melodiq.settings_panel.live_test')}
       </Typography>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
         <Box
@@ -101,7 +101,7 @@ export const LiveMicTest: React.FC<LiveMicTestProps> = ({ deviceId, gain, onGain
         </Typography>
       </Box>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-        {t('melodiq.settings_panel.mic_gain', 'Microphone gain: {{percent}} %', {
+        {t('melodiq.settings_panel.mic_gain', {
           percent: gain,
         })}
       </Typography>
@@ -112,15 +112,12 @@ export const LiveMicTest: React.FC<LiveMicTestProps> = ({ deviceId, gain, onGain
         step={5}
         marks={[{ value: 100 }]}
         onChange={(_, v) => onGainChange(Array.isArray(v) ? v[0] : v)}
-        aria-label={t('melodiq.settings_panel.mic_gain_label', 'Microphone gain')}
+        aria-label={t('melodiq.settings_panel.mic_gain_label')}
         valueLabelDisplay="auto"
         valueLabelFormat={(v) => `${v} %`}
       />
       <Typography variant="caption" color="text.secondary">
-        {t(
-          'melodiq.settings_panel.mic_gain_hint',
-          'Raise it if the meter barely moves while you sing; lower it if it is always full.',
-        )}
+        {t('melodiq.settings_panel.mic_gain_hint')}
       </Typography>
     </Box>
   );

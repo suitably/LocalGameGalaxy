@@ -7,6 +7,7 @@ import { useWakeLock } from '../../../../hooks/useWakeLock';
 import { useMelodiqSettings } from '../../hooks/settingsContextCore';
 import { useYouTubeConsentGate } from './useYouTubeConsentGate';
 import { useRouteActive } from '../../../../context/routeActiveContext';
+import { TV_PLAYBACK_COMMAND_EVENT, type TvPlaybackCommandEvent } from '../logic/windowEvents';
 
 /** `timeupdate` comes every ~250 ms: a position older than this is not carried forward. */
 const MAX_POS_EXTRAPOLATION_SEC = 0.3;
@@ -282,6 +283,19 @@ export function useSessionAudioController({
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [routeActive, togglePlay, onExit, isFinished, isPausedForScore]);
+
+  // The host's mini player pauses/resumes a TV song that has no host game state to follow:
+  // the same togglePlay as the space key
+  useEffect(() => {
+    if (!isPassive) return;
+    const onCommand = (e: Event) => {
+      const command = (e as TvPlaybackCommandEvent).detail;
+      if (isFinished || isPausedForScore) return;
+      if ((command === 'PAUSE') === isPlayingRef.current) togglePlay();
+    };
+    window.addEventListener(TV_PLAYBACK_COMMAND_EVENT, onCommand);
+    return () => window.removeEventListener(TV_PLAYBACK_COMMAND_EVENT, onCommand);
+  }, [isPassive, togglePlay, isFinished, isPausedForScore, isPlayingRef]);
 
   // Autostart logic
   const hasStartedRef = useRef(false);

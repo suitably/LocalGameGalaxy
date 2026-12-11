@@ -4,6 +4,7 @@ import CloudDownloadIcon from '@mui/icons-material/CloudDownloadRounded';
 import CheckCircleIcon from '@mui/icons-material/CheckCircleRounded';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesomeRounded';
 import { useTranslation } from 'react-i18next';
+import { aiJobKind, jobLabelKey, showsDownloadButton } from '../logic/songStatus';
 
 export interface SongCardStatusProps {
   hasUsdbId: boolean;
@@ -44,7 +45,7 @@ export const SongCardCorner: React.FC<SongCardStatusProps> = ({
       </Box>
     );
   }
-  if (hasActiveJob && (activeJobType === 'full-sync' || activeJobType === 'separate')) {
+  if (hasActiveJob && aiJobKind(activeJobType)) {
     return (
       <Box sx={{ ...cornerSx, gap: 0.5, px: 0.75, py: 0.25, borderRadius: 2, zIndex: 2 }}>
         <AutoAwesomeIcon sx={{ fontSize: 16, color: 'secondary.main' }} />
@@ -64,13 +65,12 @@ export const SongCardCorner: React.FC<SongCardStatusProps> = ({
       </Box>
     );
   }
-  if (!isDownloaded && !hasActiveJob && hasUsdbId && onActionClick) {
+  if (
+    onActionClick &&
+    showsDownloadButton({ isDownloading, isDownloaded, hasActiveJob, hasUsdbId, hasAction: true })
+  ) {
     return (
-      <ButtonBase
-        sx={cornerSx}
-        onClick={onActionClick}
-        aria-label={t('common.a11y.download', 'Download')}
-      >
+      <ButtonBase sx={cornerSx} onClick={onActionClick} aria-label={t('common.a11y.download')}>
         <CloudDownloadIcon sx={{ color: 'primary.text', fontSize: 20 }} />
       </ButtonBase>
     );
@@ -83,13 +83,8 @@ export const SongCardProgress: React.FC<
   Pick<SongCardStatusProps, 'isDownloading' | 'downloadProgress' | 'activeJobType'>
 > = ({ isDownloading, downloadProgress, activeJobType }) => {
   const { t } = useTranslation();
-  const isAiJob = activeJobType === 'full-sync' || activeJobType === 'separate';
-  let label: string;
-  if (activeJobType === 'full-sync') label = t('melodiq.ai_sync_active', 'KI-Sync...');
-  else if (activeJobType === 'separate')
-    label = t('melodiq.vocal_separation_active', 'Vokaltrennung...');
-  else if (isDownloading) label = t('melodiq.downloading', 'Downloading...');
-  else label = t('melodiq.processing', 'Processing...');
+  const isAiJob = aiJobKind(activeJobType) !== null;
+  const label = t(jobLabelKey(activeJobType, isDownloading));
 
   return (
     <Box sx={{ mt: 1 }}>

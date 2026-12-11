@@ -1,0 +1,1 @@
+- **Melodiq: mini player with a TV**: pause and resume from the host's mini player now reach a song that runs only on the TV, and "Next" with an empty queue stops the TV song.

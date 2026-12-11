@@ -9,8 +9,8 @@ import { MELODIQ_GAME_KEY, type MelodiqRoomTransport } from './useMelodiqRoomTra
 
 /**
  * Phone side of the remote: `sendCommand(command, data)` publishes a `remote.command` room event
- * to the host. Does nothing while not connected (`room` null). The phone consumes no replies
- * today (nothing sends `PING`), so it does not subscribe.
+ * to the host. Does nothing while not connected (`room` null). The phone consumes no replies,
+ * so it does not subscribe.
  */
 export function usePhoneRemoteCommands(room: MelodiqRoomTransport | null) {
   const { send } = useRoomEvents<RemoteCommandEvent>({

@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createMemoryTransport } from '../../../modules/room-game/roomTransport';
 import {
   canSendRemoteCommand,
   commandValue,
@@ -9,7 +8,6 @@ import {
   profileLatencyOf,
   trackIndexOf,
   REMOTE_COMMANDS,
-  type RemoteCommandEvent,
   type RemoteCommandHostDeps,
 } from './remoteCommands';
 
@@ -42,7 +40,7 @@ describe('parseRemoteCommand', () => {
       from: 'phone-1',
       command: 'play',
     });
-    expect(parseRemoteCommand(cmd('PONG', { value: 5, to: 'x' }))).toMatchObject({
+    expect(parseRemoteCommand(cmd('UPDATE_PROFILE', { value: 5, to: 'x' }))).toMatchObject({
       value: 5,
       to: 'x',
     });
@@ -66,33 +64,19 @@ describe('value helpers', () => {
 
 describe('handleRemoteCommandEvent', () => {
   const setup = (role = 'admin') => {
-    const transport = createMemoryTransport();
-    const received: RemoteCommandEvent[] = [];
-    transport.subscribe('ch', (msg) => received.push(msg as RemoteCommandEvent));
     const deps: RemoteCommandHostDeps = {
       forward: vi.fn(),
       playCalibrationBeep: vi.fn(),
-      send: (event) => transport.publish('ch', event),
-      now: () => 1234,
       selfId: 'host',
       getRole: () => role,
     };
-    return { deps, received };
+    return { deps };
   };
 
   it('forwards playback commands with their value', () => {
     const { deps } = setup();
     handleRemoteCommandEvent(cmd('next'), deps);
     expect(deps.forward).toHaveBeenCalledWith('next', undefined);
-  });
-
-  it('answers PING with a PONG addressed to the pinging phone', () => {
-    const { deps, received } = setup();
-    handleRemoteCommandEvent(cmd('PING'), deps);
-    expect(received).toEqual([
-      { type: 'remote.command', from: 'host', to: 'phone-1', command: 'PONG', value: 1234 },
-    ]);
-    expect(deps.forward).not.toHaveBeenCalled();
   });
 
   it('plays the calibration beep locally', () => {
@@ -104,19 +88,17 @@ describe('handleRemoteCommandEvent', () => {
     expect(deps.forward).not.toHaveBeenCalled();
   });
 
-  it('ignores unknown commands, replies and its own events', () => {
-    const { deps, received } = setup();
+  it('ignores unknown commands, targeted events and its own events', () => {
+    const { deps } = setup();
     handleRemoteCommandEvent(cmd('rm_rf'), deps);
-    handleRemoteCommandEvent(cmd('PONG'), deps);
     handleRemoteCommandEvent(cmd('next', { to: 'other' }), deps);
     handleRemoteCommandEvent({ ...cmd('next'), from: 'host' }, deps);
     expect(deps.forward).not.toHaveBeenCalled();
-    expect(received).toEqual([]);
   });
 });
 
 describe('canSendRemoteCommand (#837, graduated roles)', () => {
-  const own = ['UPDATE_PROFILE', 'session.join_mode', 'CALIBRATE_PLAY_BEEP', 'PING'] as const;
+  const own = ['UPDATE_PROFILE', 'session.join_mode', 'CALIBRATE_PLAY_BEEP'] as const;
   const playback = ['play', 'pause', 'toggle', 'next', 'restart'] as const;
 
   it('lets an admin send everything', () => {
@@ -144,8 +126,6 @@ describe('canSendRemoteCommand (#837, graduated roles)', () => {
     const deps: RemoteCommandHostDeps = {
       forward,
       playCalibrationBeep: vi.fn(),
-      send: vi.fn(),
-      now: () => 0,
       selfId: 'host',
       getRole: () => 'singer',
     };
@@ -171,8 +151,6 @@ describe('track.select', () => {
     handleRemoteCommandEvent(select({ trackIndex: 1 }), {
       forward,
       playCalibrationBeep: vi.fn(),
-      send: vi.fn(),
-      now: () => 0,
       selfId: 'host',
       getRole: () => 'singer',
     });

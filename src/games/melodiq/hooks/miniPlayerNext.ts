@@ -3,6 +3,7 @@ import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { type Song, type SongMeta } from '../db';
 import { type MelodiqSessionHandle } from '../gameplay/MelodiqSession';
 import { type MelodiqParticipant } from '../types';
+import { type TvRemoteCommand } from '../logic/tvCommands';
 import { type QueueItem } from './useQueue';
 import { IDLE_PLAYBACK_STATE, type PlaybackState } from './usePlaybackReporting';
 
@@ -17,7 +18,7 @@ interface UseMiniPlayerNextArgs {
   isClient: boolean;
   currentView: string;
   sendClientCommand?: (command: string) => void;
-  sendRemoteCommand: (command: string, value: unknown) => void;
+  sendRemoteCommand: (command: TvRemoteCommand) => void;
   setRemoteSong: (song: SongMeta | null) => void;
   setPlaybackState: (state: PlaybackState) => void;
   setFeedbackMessage: (msg: string | null) => void;
@@ -62,7 +63,6 @@ export function createMiniPlayerNextHandler(a: UseMiniPlayerNextArgs) {
         a.onExitSession();
       }
     } else if (a.remoteSong && a.isTVConnected) {
-      a.sendRemoteCommand('NEXT', {});
       if (downloadPending()) {
         a.setFeedbackMessage('Waiting for download to finish...');
         return;
@@ -71,6 +71,8 @@ export function createMiniPlayerNextHandler(a: UseMiniPlayerNextArgs) {
       if (nextItem) {
         a.onSelectSong(nextItem.song, true, nextItem.participants);
       } else {
+        // Nothing follows that would replace the TV song (PLAY_SONG): tell the TV to stop it
+        a.sendRemoteCommand({ command: 'NEXT' });
         a.setRemoteSong(null);
       }
     } else {

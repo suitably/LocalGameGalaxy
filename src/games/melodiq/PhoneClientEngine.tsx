@@ -152,6 +152,8 @@ export const PhoneClientEngine: React.FC<{ children: React.ReactNode }> = ({ chi
   const sendRoomCommand = usePhoneRemoteCommands(roomTransport);
   const sendClientCommand = (command: string, data: Record<string, unknown> = {}) => {
     if (isRemoteCommandName(command)) sendRoomCommand(command, data);
+    else if (import.meta.env.DEV)
+      console.warn(`[melodiq] unknown remote command dropped: ${command}`);
   };
 
   // Re-send identity if profile changes while connected

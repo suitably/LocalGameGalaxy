@@ -110,7 +110,7 @@ export interface QueuePeer {
   hue?: number;
 }
 
-/** A song selection forwarded to the host's playback (`melodiq_remote_select_song`). */
+/** A song selection forwarded to the host's playback (`callRemoteSelectSong`). */
 export interface RemoteSongSelection {
   songId: string;
   forcePlay: boolean;

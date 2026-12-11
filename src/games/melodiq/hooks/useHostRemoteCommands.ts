@@ -5,7 +5,8 @@ import {
   type RemoteCommandEvent,
   type RemoteCommandName,
 } from '../logic/remoteCommands';
-import { getRoleForDevice } from '../components/useStoredRoles';
+import { callHostCommand } from '../logic/playbackActions';
+import { getRoleForDevice } from '../logic/clientRoles';
 import { MELODIQ_GAME_KEY, useMelodiqRoomTransport } from './useMelodiqRoomTransport';
 
 interface Options {
@@ -14,14 +15,12 @@ interface Options {
 }
 
 /** Runs a phone command on the host (`useHostPlaybackCommands`). */
-const forward = (command: RemoteCommandName, value: unknown) =>
-  window.dispatchEvent(new CustomEvent('melodiq_host_command', { detail: { command, value } }));
+const forward = (command: RemoteCommandName, value: unknown) => callHostCommand({ command, value });
 
 /**
  * Host side of the phone remote: `remote.command` room events run on the host
- * (`melodiq_host_command`), also with a TV connected — the host runs the real session and the
- * queue, the TV window only renders it and ignores playback commands. `PING` is answered to the
- * sender only.
+ * (`callHostCommand`), also with a TV connected — the host runs the real session and the
+ * queue, the TV window only renders it and ignores playback commands.
  */
 export function useHostRemoteCommands({ enabled }: Options): void {
   const room = useMelodiqRoomTransport();
@@ -31,12 +30,10 @@ export function useHostRemoteCommands({ enabled }: Options): void {
     roomId: room?.roomId ?? '',
     transport: room?.transport,
     enabled: enabled && !!room,
-    onEvent: (event, send) =>
+    onEvent: (event) =>
       handleRemoteCommandEvent(event, {
         forward,
         playCalibrationBeep,
-        send,
-        now: Date.now,
         selfId: room?.selfId ?? '',
         getRole: getRoleForDevice,
       }),

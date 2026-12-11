@@ -8,6 +8,7 @@ import DeleteSweepIcon from '@mui/icons-material/DeleteSweepRounded';
 import HistoryIcon from '@mui/icons-material/HistoryRounded';
 import { useQueue } from '../hooks/useQueue';
 import { useQueueDrag } from '../hooks/useQueueDrag';
+import { canEditQueueItem } from '../logic/queueRoom';
 import { useClientEngine } from '../phoneClientContext';
 import type { SongParticipantsApi } from '../hooks/useSongParticipants';
 import { CURRENT_SONG, queuedSong, type SongTarget } from '../logic/songParticipants';
@@ -32,160 +33,148 @@ export const HostQueueDrawer: React.FC<HostQueueDrawerProps> = ({
   const { queue, nowPlaying, removeFromQueue, moveItem, clearQueue } = useQueue();
   const { clientRole, clientProfile } = useClientEngine();
   const isClient = new URLSearchParams(window.location.search).get('role') === 'client';
-  const canManageQueue = true; // All users can manage the queue now
-  const canEditParticipants = !isClient || clientRole === 'admin' || clientRole === 'queue_manager';
+  // Reordering and clearing only work on the host; phones have no such request
+  const canManageQueue = !isClient;
 
   const drag = useQueueDrag(moveItem);
   const [participantsTarget, setParticipantsTarget] = useState<SongTarget | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
 
   return (
-    <Drawer
-      anchor="bottom"
-      open={open}
-      onClose={onClose}
-      PaperProps={{
-        sx: {
-          maxHeight: '70dvh',
-          borderTopLeftRadius: 16,
-          borderTopRightRadius: 16,
-          bgcolor: 'background.paper',
-          display: 'flex',
-          flexDirection: 'column',
-          marginBottom: MINI_PLAYER_OFFSET,
-        },
-      }}
-    >
-      <Box sx={{ display: 'flex', justifyContent: 'center', pt: 1 }}>
-        <Box sx={{ width: 40, height: 4, borderRadius: 2, bgcolor: 'divider' }} />
-      </Box>
-
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          px: 2.5,
-          py: 1.5,
-          flexShrink: 0,
+    <>
+      <Drawer
+        anchor="bottom"
+        open={open}
+        onClose={onClose}
+        PaperProps={{
+          sx: {
+            maxHeight: '70dvh',
+            borderTopLeftRadius: 16,
+            borderTopRightRadius: 16,
+            bgcolor: 'background.paper',
+            display: 'flex',
+            flexDirection: 'column',
+            marginBottom: MINI_PLAYER_OFFSET,
+          },
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-          <PlaylistPlayIcon color="primary" />
-          <Typography variant="h6" fontWeight="bold">
-            {t('melodiq.queue')}
-          </Typography>
-          {queue.length > 0 && (
-            <Badge badgeContent={queue.length} color="primary" sx={{ ml: 0.5 }} />
-          )}
-        </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-          {queue.length > 0 && canManageQueue && (
-            <Button
-              size="small"
-              color="error"
-              onClick={clearQueue}
-              startIcon={<DeleteSweepIcon />}
-              sx={{ borderRadius: 999, textTransform: 'none', mr: 1 }}
-            >
-              {t('melodiq.queue_drawer.clear', 'Clear')}
-            </Button>
-          )}
-          <IconButton
-            aria-label={t('melodiq.a11y.history')}
-            onClick={() => setHistoryOpen(true)}
-            size="small"
-            sx={{ color: 'text.secondary' }}
-          >
-            <HistoryIcon />
-          </IconButton>
-          <IconButton
-            aria-label={t('common.close')}
-            onClick={onClose}
-            size="small"
-            sx={{ color: 'text.secondary' }}
-          >
-            <CloseIcon />
-          </IconButton>
-        </Box>
-      </Box>
-
-      <Divider />
-
-      <Box sx={{ overflow: 'auto', flexGrow: 1, pb: 2 }}>
-        {nowPlaying && (
-          <QueueNowPlaying
-            song={nowPlaying}
-            participants={songParticipants.participantsOf(CURRENT_SONG)}
-            canEdit={canEditParticipants}
-            onEdit={() => setParticipantsTarget(CURRENT_SONG)}
-          />
-        )}
-
-        <Box sx={{ px: 2.5, pt: 2, pb: 0.5 }}>
-          <Typography variant="overline" sx={{ color: 'text.secondary', letterSpacing: 1.5 }}>
-            {t('melodiq.queue_drawer.up_next', {
-              count: queue.length,
-              defaultValue: 'Up Next · {{count}}',
-            })}
-          </Typography>
+        <Box sx={{ display: 'flex', justifyContent: 'center', pt: 1 }}>
+          <Box sx={{ width: 40, height: 4, borderRadius: 2, bgcolor: 'divider' }} />
         </Box>
 
-        {queue.length === 0 ? (
-          <Box sx={{ px: 2.5, py: 6, textAlign: 'center' }}>
-            <PlaylistPlayIcon sx={{ fontSize: 48, color: 'text.disabled', mb: 1 }} />
-            <Typography color="text.secondary">
-              {t('melodiq.queue_drawer.empty', 'Queue is empty')}
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            px: 2.5,
+            py: 1.5,
+            flexShrink: 0,
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <PlaylistPlayIcon color="primary" />
+            <Typography variant="h6" fontWeight="bold">
+              {t('melodiq.queue')}
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-              {t('melodiq.queue_drawer.empty_hint', 'Long-press a song to add it to the queue')}
+            {queue.length > 0 && (
+              <Badge badgeContent={queue.length} color="primary" sx={{ ml: 0.5 }} />
+            )}
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+            {queue.length > 0 && canManageQueue && (
+              <Button
+                size="small"
+                color="error"
+                onClick={clearQueue}
+                startIcon={<DeleteSweepIcon />}
+                sx={{ borderRadius: 999, textTransform: 'none', mr: 1 }}
+              >
+                {t('melodiq.queue_drawer.clear')}
+              </Button>
+            )}
+            <IconButton
+              aria-label={t('melodiq.history')}
+              onClick={() => setHistoryOpen(true)}
+              size="small"
+              sx={{ color: 'text.secondary' }}
+            >
+              <HistoryIcon />
+            </IconButton>
+            <IconButton
+              aria-label={t('common.close')}
+              onClick={onClose}
+              size="small"
+              sx={{ color: 'text.secondary' }}
+            >
+              <CloseIcon />
+            </IconButton>
+          </Box>
+        </Box>
+
+        <Divider />
+
+        <Box sx={{ overflow: 'auto', flexGrow: 1, pb: 2 }}>
+          {nowPlaying && (
+            <QueueNowPlaying
+              song={nowPlaying}
+              songParticipants={songParticipants}
+              onManageSingers={() => setParticipantsTarget(CURRENT_SONG)}
+            />
+          )}
+
+          <Box sx={{ px: 2.5, pt: 2, pb: 0.5 }}>
+            <Typography variant="overline" sx={{ color: 'text.secondary', letterSpacing: 1.5 }}>
+              {t('melodiq.queue_drawer.up_next', {
+                count: queue.length,
+                defaultValue: 'Up Next · {{count}}',
+              })}
             </Typography>
           </Box>
-        ) : (
-          <List disablePadding>
-            {queue.map((item, index) => (
-              <QueueDrawerItem
-                key={item.id}
-                item={item}
-                index={index}
-                draggable={canManageQueue}
-                isDragging={drag.dragIndex === index}
-                isDragOver={drag.dragOverIndex === index}
-                onDragStart={() => drag.handleDragStart(index)}
-                onDragOver={(e) => drag.handleDragOver(e, index)}
-                onDrop={(e) => drag.handleDrop(e, index)}
-                onDragEnd={drag.handleDragEnd}
-                selfDeviceId={isClient ? clientProfile.deviceId : undefined}
-                onToggleSelf={() =>
-                  songParticipants.toggleSongParticipant(
-                    queuedSong(item.id),
-                    clientProfile.deviceId,
-                    clientProfile,
-                  )
-                }
-                canEditParticipants={canEditParticipants}
-                onEditParticipants={() => setParticipantsTarget(queuedSong(item.id))}
-                canRemove={
-                  !isClient ||
-                  canManageQueue ||
-                  (clientRole === 'queue_contributor' &&
-                    item.requesterId === clientProfile.deviceId)
-                }
-                onRemove={() => removeFromQueue(item.id)}
-              />
-            ))}
-          </List>
-        )}
-      </Box>
 
-      <QueueParticipantDialog
-        open={!!participantsTarget}
-        onClose={() => setParticipantsTarget(null)}
-        target={participantsTarget}
-        songParticipants={songParticipants}
-      />
+          {queue.length === 0 ? (
+            <Box sx={{ px: 2.5, py: 6, textAlign: 'center' }}>
+              <PlaylistPlayIcon sx={{ fontSize: 48, color: 'text.disabled', mb: 1 }} />
+              <Typography color="text.secondary">{t('melodiq.queue_drawer.empty')}</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                {t('melodiq.queue_drawer.empty_hint')}
+              </Typography>
+            </Box>
+          ) : (
+            <List disablePadding>
+              {queue.map((item, index) => (
+                <QueueDrawerItem
+                  key={item.id}
+                  item={item}
+                  index={index}
+                  draggable={canManageQueue}
+                  isDragging={drag.dragIndex === index}
+                  isDragOver={drag.dragOverIndex === index}
+                  onDragStart={() => drag.handleDragStart(index)}
+                  onDragOver={(e) => drag.handleDragOver(e, index)}
+                  onDrop={(e) => drag.handleDrop(e, index)}
+                  onDragEnd={drag.handleDragEnd}
+                  songParticipants={songParticipants}
+                  onManageSingers={() => setParticipantsTarget(queuedSong(item.id))}
+                  canRemove={
+                    !isClient || canEditQueueItem(clientRole, item, clientProfile.deviceId)
+                  }
+                  onRemove={() => removeFromQueue(item.id)}
+                />
+              ))}
+            </List>
+          )}
+        </Box>
 
-      <HistoryDrawer open={historyOpen} onClose={() => setHistoryOpen(false)} />
-    </Drawer>
+        <QueueParticipantDialog
+          open={!!participantsTarget}
+          onClose={() => setParticipantsTarget(null)}
+          target={participantsTarget}
+          songParticipants={songParticipants}
+        />
+
+        <HistoryDrawer open={historyOpen} onClose={() => setHistoryOpen(false)} />
+      </Drawer>
+    </>
   );
 };

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useRoomEvents } from '../../../modules/room-game/useRoomEvents';
-import { getRoleForDevice } from '../components/useStoredRoles';
+import { getRoleForDevice } from '../logic/clientRoles';
 import { handleHostSettingsEvent, type HostSettingsEvent } from '../logic/hostSettingsRpc';
 import type { HostSettings } from '../types';
 import { useMelodiqSettings } from './settingsContextCore';

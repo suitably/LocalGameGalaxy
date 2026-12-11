@@ -14,6 +14,7 @@ import { CustomLayoutsEditor } from './CustomLayoutsEditor';
 import { AutoplaySettings } from './AutoplaySettings';
 import { AudioSettingsSection } from './AudioSettingsSection';
 import { LyricsSettingsSection } from './LyricsSettingsSection';
+import { DisplaySettingsSection } from './DisplaySettingsSection';
 import { FallbackBackgroundField } from './FallbackBackgroundField';
 import { YouTubeConsentSetting } from './YouTubeConsentSetting';
 import { SettingSlider, SettingSwitch, SettingToggleGroup } from '../../../components/settings';
@@ -63,20 +64,6 @@ export const GameSettingsPanel: React.FC<GameSettingsPanelProps> = ({
 
         <SettingToggleGroup
           pill
-          title={p('default_click')}
-          ariaLabel="default click action"
-          value={settings.defaultSongClickAction}
-          options={[
-            { value: 'play_now', label: p('play_now') },
-            { value: 'play_next', label: p('play_next') },
-            { value: 'add_end', label: p('add_queue') },
-          ]}
-          onChange={(val) => onUpdateSetting('defaultSongClickAction', val)}
-          description={p('default_click_desc')}
-        />
-
-        <SettingToggleGroup
-          pill
           title={p('card_size')}
           ariaLabel="card size"
           value={settings.cardSize}
@@ -121,7 +108,7 @@ export const GameSettingsPanel: React.FC<GameSettingsPanelProps> = ({
         <SettingSwitch
           checked={settings.hideBackgroundVideo}
           onChange={(checked) => onUpdateSetting('hideBackgroundVideo', checked)}
-          label={t('melodiq.settings_panel.hide_video', 'Hide Background Video')}
+          label={t('melodiq.settings_panel.hide_video')}
         />
 
         <YouTubeConsentSetting />
@@ -131,16 +118,7 @@ export const GameSettingsPanel: React.FC<GameSettingsPanelProps> = ({
           onChange={(url) => onUpdateSetting('fallbackBackgroundUrl', url)}
         />
 
-        <SettingSwitch
-          checked={settings.showNoteLabels}
-          onChange={(checked) => onUpdateSetting('showNoteLabels', checked)}
-          label={p('show_pitch')}
-        />
-        <SettingSwitch
-          checked={settings.showScoreboardQrCode}
-          onChange={(checked) => onUpdateSetting('showScoreboardQrCode', checked)}
-          label={t('melodiq.settings_panel.show_scoreboard_qr', 'Show QR Code on Score Screen')}
-        />
+        <DisplaySettingsSection settings={settings} onUpdateSetting={onUpdateSetting} />
 
         <Accordion sx={{ mt: 2, '&:before': { display: 'none' } }}>
           <AccordionSummary expandIcon={<ExpandMoreIcon />}>

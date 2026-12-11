@@ -49,9 +49,9 @@ export const MelodiqQueue: React.FC = () => {
       >
         <Typography variant="h4" sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
           <PlaylistPlayIcon fontSize="large" color="primary" />
-          {t('melodiq.song_queue') || 'Song Queue'}
+          {t('melodiq.song_queue')}
         </Typography>
-        <Tooltip title={t('melodiq.history') || 'History'}>
+        <Tooltip title={t('melodiq.history')}>
           <IconButton
             onClick={() => setHistoryOpen(true)}
             color="primary"
@@ -106,15 +106,13 @@ export const MelodiqQueue: React.FC = () => {
                 jobs={jobs}
                 handleSelectSong={(song) => addToQueue(song, 'User')}
                 handleDownloadAndQueue={handleDownloadAndQueue}
-                handleSongLongPress={() => {}} // Not used in queue view
                 handleDownloadOnly={handleDownloadOnly}
               />
             ) : (
               <LocalSongsView
                 viewMode="grid"
-                filteredSongs={filteredSongs as any}
+                filteredSongs={filteredSongs}
                 handleSelectSong={(song) => addToQueue(song, 'User')}
-                handleSongLongPress={() => {}} // Not used in queue view
               />
             )}
           </Box>

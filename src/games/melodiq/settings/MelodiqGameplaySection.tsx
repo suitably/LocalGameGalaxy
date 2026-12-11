@@ -3,7 +3,8 @@ import { Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { SettingsResetButton } from '../../../components/settings';
 import { GameSettingsPanel } from '../components/GameSettingsPanel';
-import { DEFAULT_SETTINGS, useMelodiqSettings } from '../hooks/settingsContextCore';
+import { useMelodiqSettings } from '../hooks/settingsContextCore';
+import { resetSettingsState } from '../hooks/settingsStorage';
 import { initMelodiqI18n } from '../i18n';
 
 initMelodiqI18n();
@@ -18,11 +19,8 @@ export const MelodiqGameplaySection: React.FC = () => {
       <GameSettingsPanel settings={settings} onUpdateSetting={updateSetting} />
       <Box>
         <SettingsResetButton
-          onReset={() => resetSettings(DEFAULT_SETTINGS)}
-          confirmMessage={t(
-            'melodiq.settings.reset_confirm',
-            'Alle Spieleinstellungen auf Standardwerte zurücksetzen? Profile bleiben unberührt.',
-          )}
+          onReset={() => resetSettings(resetSettingsState(settings))}
+          confirmMessage={t('melodiq.settings_panel.reset_confirm')}
         />
       </Box>
     </Box>
