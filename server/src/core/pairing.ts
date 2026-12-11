@@ -9,7 +9,7 @@ export const PAIRING_CODE_TTL_MS = 10 * 60 * 1000;
 export const PAIRING_MAX_ATTEMPTS = 5;
 export const PAIRING_WINDOW_MS = 60 * 1000;
 /** Default web app that the pairing URL points to (override with APP_URL). */
-export const DEFAULT_APP_URL = 'https://nexumia.de';
+export const DEFAULT_APP_URL = 'https://games.nexumia.de';
 
 export interface PairingCode {
   code: string;

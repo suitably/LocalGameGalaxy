@@ -7,7 +7,7 @@ except ImportError:  # run from the source tree, config.py is not built
     APP_ID = "de.nexumia.Ludus"
     BUILD_LABEL = ""
     SERVER_ENTRY = ""
-VERSION = "0.1.1"
+VERSION = "0.1.2"
 # The nightly app is built from every push to main that changes it.
 NIGHTLY = APP_ID.endswith(".Devel")
 NAME = "Party Games (Nightly)" if NIGHTLY else "Party Games"
@@ -19,4 +19,4 @@ REPO_URL = f"https://github.com/{REPO}"
 SUPPORT_URL = "https://liberapay.com/suitably"
 USER_AGENT = f"Ludus/{VERSION} (+{REPO_URL})"
 # The web app the browser opens; it talks to the server on this phone.
-GAME_URL = "https://nexumia.de"
+GAME_URL = "https://games.nexumia.de"

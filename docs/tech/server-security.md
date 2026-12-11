@@ -82,7 +82,7 @@ The token is stored in `config.json` and loaded at server startup via `server/sr
 
 So the user never copies a token, the server pairs the app with a one-time code (`server/src/core/pairing.ts`, `PairingStore`):
 
-- On every start `server/src/index.ts` issues a code and prints `<APP_URL>/settings?tab=server&pair=http://localhost:<port>&code=<code>` (`APP_URL` env, default `https://nexumia.de`). On the first start (`serverConfig.isFirstRun`: the token was just generated) it also opens that URL in the default browser, unless `NO_BROWSER=true`, `CI` is set or `/.dockerenv` exists.
+- On every start `server/src/index.ts` issues a code and prints `<APP_URL>/settings?tab=server&pair=http://localhost:<port>&code=<code>` (`APP_URL` env, default `https://games.nexumia.de`). On the first start (`serverConfig.isFirstRun`: the token was just generated) it also opens that URL in the default browser, unless `NO_BROWSER=true`, `CI` is set or `/.dockerenv` exists.
 - `POST /api/pair` (public) takes `{ code, name? }`. A valid code creates an API key named `Paired: <device>` with `allowManagement`, `allowTabletopSaves`, `allowTabletopTemplates` and `allowTabletopGameDeletion` (the owner's own app; revoke it like any key) and returns `{ token, keyId, name }` with `Cache-Control: no-store`. Wrong, used or expired codes get `401`.
 - Codes: 24 hex chars, in memory only, single use, TTL 10 minutes, at most one live code (a new one replaces the old). Failed redemptions are limited to 5 per minute per remote address (`429`, also for the right code while limited).
 - `POST /api/pair/code` (`requireMasterToken`) issues a fresh code, e.g. to pair another device.

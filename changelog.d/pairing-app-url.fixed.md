@@ -1,0 +1,1 @@
+- **Pairing link**: the companion server's pairing link and the Linux app's "Open Game" point to `https://games.nexumia.de` instead of `https://nexumia.de` (override with `APP_URL` as before).
