@@ -32,8 +32,8 @@ export function pairingRequestFromLocation(
 
 /**
  * Pairing link state for Settings → Server: redeem the one-time code and clean the URL. A server
- * on this device pairs at once, a device that is already paired goes straight to the hub, and
- * only a server elsewhere waits for the user's confirmation.
+ * on this device pairs at once and a device that is already paired needs nothing; both go
+ * straight to the hub. Only a server elsewhere waits for the user's confirmation.
  */
 export function useServerPairing() {
   const [, setSearchParams] = useSearchParams();
@@ -55,7 +55,7 @@ export function useServerPairing() {
   }, [setSearchParams]);
 
   const pair = useCallback(async () => {
-    if (!request) return;
+    if (!request) return null;
     setState({ phase: 'pairing' });
     const result = await redeemPairingCode(request, describeDevice(navigator.userAgent));
     if (result.status === 'paired') {
@@ -64,6 +64,7 @@ export function useServerPairing() {
       clearParams();
     }
     setState({ phase: 'done', result });
+    return result;
   }, [request, clearParams]);
 
   const dismiss = useCallback(() => {
@@ -81,7 +82,10 @@ export function useServerPairing() {
         applyPairing(request.serverUrl, getHelperToken());
         navigate('/', { replace: true });
       } else if (plan === 'auto') {
-        void pair();
+        // Opened from the host app: nothing to confirm or read here, so go on to the games.
+        void pair().then((result) => {
+          if (result?.status === 'paired') navigate('/', { replace: true });
+        });
       }
     });
   }, [request, pair, navigate]);
