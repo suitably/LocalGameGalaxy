@@ -18,6 +18,8 @@ sources:
   - 'linux/ludus/server/supervisor.py'
   - 'linux/ludus/server/output.py'
   - 'linux/ludus/game_launcher.py'
+  - 'linux/de.nexumia.Ludus.yml'
+  - '.github/workflows/linux-flatpak.yml'
   - 'server/src/core/configSources.ts'
   - 'server/src/core/pairing.ts'
 ---
@@ -66,6 +68,25 @@ A failed start or a crash shows an `AdwBanner` with the reason (missing Node, mi
 - `meson setup build linux && meson install -C build` installs the package, launcher, desktop file, metainfo and icon.
 - Design: libadwaita defaults; accent "Sun" `#ffc233` with `#17141c` text ([DESIGN.md](../../DESIGN.md)), set in `ludus/style.css`.
 
-## 6. Not built yet
+## 6. Flatpak
 
-No Flatpak manifest (Node, the built server, yt-dlp and ffmpeg inside the sandbox), no release channel, no screenshots in the metainfo, and nothing was run on the phone. Order and details: [task spec](../tasks/LINUX-HOST-APP.md).
+`linux/de.nexumia.Ludus.yml` (GNOME runtime 51), built for x86_64 and aarch64 by the workflow "Linux app Flatpak" (`.github/workflows/linux-flatpak.yml`, phosh-toolkit's reusable workflow v0.10.0; runs when `linux/**` or `server/**` changes). The bundles are workflow artifacts `de.nexumia.Ludus-<arch>`.
+
+| Module           | What it puts into the bundle                                                                                                                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `phosh-toolkit`  | the shared Python package                                                                                                                                                                               |
+| `nodejs`         | Node 24 (official binaries); npm is removed after the build                                                                                                                                             |
+| `yt-dlp`         | yt-dlp and yt-dlp-ejs wheels; `/app/bin/yt-dlp` is `linux/flatpak/yt-dlp`, which adds `--js-runtimes node`, because yt-dlp enables only Deno by default. The build fails if the runtime has no `ffmpeg` |
+| `nexumia-server` | `server/` built in the sandbox (`npm ci --offline`, `tsc`, production `node_modules`) to `/app/lib/nexumia-server`                                                                                      |
+| `ludus`          | the app, with `-Dserver_entry=/app/lib/nexumia-server/dist/index.js`                                                                                                                                    |
+
+- **Offline npm.** The sandbox has no network during the build; `linux/flatpak/server-npm-sources.json` lists every package of `server/package-lock.json`. **Regenerate it whenever that lockfile changes** (command in `linux/README.md`); a stale file fails the `nexumia-server` build.
+- **Permissions:** network (phones reach the server, song downloads), `xdg-music` (song library), Wayland/X11, DRI. A song folder chosen elsewhere reaches the sandbox through the file chooser portal.
+- **Licences:** inventory in [dependencies §5](dependencies.md#5-modules-bundled-in-the-linux-app-flatpak); `linux/flatpak/collect-node-licences.sh` copies the npm packages' licence files.
+- The server finds `yt-dlp` in `PATH` (`services/ytdlp.ts`), so its pip and download fallbacks do not run. Vocal separation and alignment are not available (no Python ML stack in the bundle).
+
+**Unverified:** the bundle was not installed or run on the phone; a YouTube download inside the sandbox (yt-dlp with Node as runtime, the runtime's ffmpeg and its codecs) was not tried.
+
+## 7. Not built yet
+
+No release channel (the app is not in the phone's software centre; bundles come from CI artifacts), no screenshots in the metainfo, no update check for the manifest's modules. Order and details: [task spec](../tasks/LINUX-HOST-APP.md).

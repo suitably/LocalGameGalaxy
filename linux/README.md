@@ -30,6 +30,19 @@ cd linux && PYTHONPATH=../../phosh-toolkit/lib:. /usr/bin/python3 -m ludus
 PHOSH_TOOLKIT=../phosh-toolkit /usr/bin/python3 -m pytest -q linux/tests
 ```
 
+## Flatpak
+
+`de.nexumia.Ludus.yml` bundles the app, Node.js, the server and yt-dlp;
+CI builds it for x86_64 and aarch64 (workflow "Linux app Flatpak"). The
+sandboxed build has no network, so the server's npm packages are listed
+in `flatpak/server-npm-sources.json`. Regenerate it after every change
+of `server/package-lock.json`
+([flatpak-node-generator](https://github.com/flatpak/flatpak-builder-tools/tree/master/node)):
+
+```sh
+flatpak-node-generator npm server/package-lock.json -o linux/flatpak/server-npm-sources.json
+```
+
 ## Support
 
 Development is supported through [Liberapay](https://liberapay.com/suitably).

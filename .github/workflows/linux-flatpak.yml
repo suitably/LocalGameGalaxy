@@ -1,0 +1,24 @@
+name: Linux app Flatpak
+on:
+  push:
+    branches: [main]
+    paths: ['linux/**', 'server/**', '.github/workflows/linux-flatpak.yml']
+  pull_request:
+    paths: ['linux/**', 'server/**', '.github/workflows/linux-flatpak.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  flatpak:
+    # The reusable workflow's release jobs declare contents: write; they
+    # are skipped here (no release channel yet, docs/tasks/LINUX-HOST-APP.md).
+    permissions:
+      contents: write
+    uses: nexumia-de/phosh-toolkit/.github/workflows/flatpak.yml@3cf8d3f4d6f6c51a33ca34e8a1248b38da434f00 # v0.10.0
+    with:
+      manifest: linux/de.nexumia.Ludus.yml
+      metadata: linux/data/*
+      dependencies-doc: docs/tech/dependencies.md
+      release-config: linux/release.toml

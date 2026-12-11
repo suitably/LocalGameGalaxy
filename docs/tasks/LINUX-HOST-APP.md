@@ -23,15 +23,16 @@ Background: [ADR-0012](../adr/0012-linux-host-app.md), current state: [linux-hos
 ## Done
 
 - **Slice 1 (2026-12-11):** app skeleton, server supervisor, pairing and Open Game, song folder, log page, tests, CI test job.
+- **Slice 2 (2026-12-11):** Flatpak manifest with Node, the server, yt-dlp; CI builds for x86_64 and aarch64 ([linux-host-app §6](../tech/linux-host-app.md#6-flatpak)).
 
 ## Next
 
-1. **Flatpak (`linux/de.nexumia.Ludus.yml`).** Modules: phosh-toolkit (pinned tag), Node 24 for x86_64 and aarch64, the built server with its production `node_modules` (offline npm sources generated from `server/package-lock.json`), yt-dlp, ffmpeg (check what the GNOME runtime already ships), then the app with `-Dserver_entry=/app/lib/nexumia-server/dist/index.js`. Permissions: network, `xdg-music`, Wayland/fallback X11. Licence texts per module and `docs/tech/dependencies.md` rows; call the toolkit's reusable `flatpak.yml` with `manifest: linux/de.nexumia.Ludus.yml` and `metadata: linux/data/*`. **Unverified:** the reusable workflow with a manifest in a sub-folder of a repository whose own tags are `v*`; the server's yt-dlp lookup (`services/ytdlp.ts`) inside the sandbox, where its pip and download fallbacks must not run.
-2. **Release channel.** `linux/release.toml` with `tag-prefix = "ludus-v"`, `linux/changelog.d/`, then `suitably/LocalGameGalaxy ludus-v*` in `nexumia-de/phosh-apps` `apps.txt` (owner). Must not collide with this repository's own release flow (`changelog-release.yml`, tags `v*`).
-3. **On the phone.** Install the bundle, pair the browser, download a song, sing with a second phone. Record which browsers work (WebRTC, `http://localhost` from the HTTPS page), memory use, and whether the server survives the screen locking.
-4. **Downloads in the app** (after 3): list of download jobs (`GET /api/usdb/jobs`) and free space; search and start stay in the web app.
-5. **Offline web app:** the server serves the built SPA, so hosting needs no internet for the app itself (songs still do). Needs a server change and a decision on CORS/origin for the pairing link.
-6. **Game inside the app window** (proposed in ADR-0012): `RTCPeerConnection` bridge to the Node server; decide after slice 3.
+1. **Release channel.** `linux/release.toml` with `tag-prefix = "ludus-v"`, `linux/changelog.d/`, then `suitably/LocalGameGalaxy ludus-v*` in `nexumia-de/phosh-apps` `apps.txt` (owner). Must not collide with this repository's own release flow (`changelog-release.yml`, tags `v*`).
+2. **On the phone.** Install the bundle from the CI artifact (`flatpak install --user de.nexumia.Ludus-aarch64.flatpak`), pair the browser, download a song, sing with a second phone. Record which browsers work (WebRTC, `http://localhost` from the HTTPS page), memory use, and whether the server survives the screen locking.
+3. **Downloads in the app** (after 2): list of download jobs (`GET /api/usdb/jobs`) and free space; search and start stay in the web app.
+4. **Offline web app:** the server serves the built SPA, so hosting needs no internet for the app itself (songs still do). Needs a server change and a decision on CORS/origin for the pairing link.
+5. **Game inside the app window** (proposed in ADR-0012): `RTCPeerConnection` bridge to the Node server; decide after step 2.
+6. **Module updates:** the toolkit's `update-check.yml` for the manifest's `x-checker-data`, and a check that `server-npm-sources.json` matches `server/package-lock.json`.
 
 ## Later: Android host without the helper
 
