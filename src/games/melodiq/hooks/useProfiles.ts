@@ -3,6 +3,7 @@ import type { UserProfile, ActivePlayer } from '../types';
 import { COLOR_PRESETS } from '../types';
 import { generateUUID } from '../../../lib/uuid';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import { BOT_PROFILE_ID } from '../logic/botProfile';
 
 interface ProfilesState {
   profiles: UserProfile[];
@@ -111,10 +112,16 @@ export const useProfiles = (devices: MediaDeviceInfo[]) => {
         if (prev.some((ap) => ap.profileId === profileId)) {
           next = prev.filter((ap) => ap.profileId !== profileId);
         } else {
-          if (profileId === 'BOT') {
+          if (profileId === BOT_PROFILE_ID) {
             next = [
               ...prev,
-              { profileId: 'BOT', deviceId: 'BOT', volume: 0.8, muted: false, latency: 0 },
+              {
+                profileId: BOT_PROFILE_ID,
+                deviceId: BOT_PROFILE_ID,
+                volume: 0.8,
+                muted: false,
+                latency: 0,
+              },
             ];
           } else {
             const usedDevices = prev.map((ap) => ap.deviceId).filter(Boolean);

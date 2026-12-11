@@ -2,13 +2,13 @@ import { useState, useCallback, createContext, useContext } from 'react';
 import React from 'react';
 import type { SongMeta } from '../db';
 import type { ActivePlayer, MelodiqParticipant, MelodiqProfile } from '../types';
-import type { QueueParticipantProfile } from '../logic/queueRoom';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { generateUUID } from '../../../lib/uuid';
 import {
   enrichQueueParticipants,
   moveParticipant,
   toggleParticipant,
+  type ToggleParticipantProfile,
 } from '../logic/queueParticipantUtils';
 import { useMultiChannelSync } from '../../../modules/sync';
 import { QUEUE_SYNC } from '../logic/syncChannels';
@@ -75,7 +75,7 @@ interface QueueContextValue {
   toggleQueueParticipant: (
     itemId: string,
     deviceId: string,
-    profile: QueueParticipantProfile,
+    profile: ToggleParticipantProfile,
   ) => void;
   reorderQueueParticipant: (itemId: string, startIndex: number, endIndex: number) => void;
   setNowPlaying: (song: SongMeta | null) => void;
@@ -290,51 +290,32 @@ export const QueueProvider: React.FC<{
     [broadcastQueue],
   );
 
-  const toggleQueueParticipant = useCallback(
-    (itemId: string, deviceId: string, profile: QueueParticipantProfile) => {
-      if (isClient) {
-        sendRequest({ type: 'queue.toggle_participant', itemId, deviceId, profile });
-        return;
-      }
-
+  // Host only: phones change singers through `useSongParticipants` (`participants.*` requests)
+  const updateItemParticipants = useCallback(
+    (itemId: string, change: (list: MelodiqParticipant[]) => MelodiqParticipant[]) => {
+      if (isClient) return;
       setQueue((prev) => {
         const next = prev.map((item) =>
-          item.id === itemId
-            ? {
-                ...item,
-                participants: toggleParticipant(item.participants || [], deviceId, profile),
-              }
-            : item,
+          item.id === itemId ? { ...item, participants: change(item.participants || []) } : item,
         );
         storage.setJson(QUEUE_STORAGE_KEY, next);
         broadcastQueue(next);
         return next;
       });
     },
-    [broadcastQueue, sendRequest],
+    [broadcastQueue],
+  );
+
+  const toggleQueueParticipant = useCallback(
+    (itemId: string, deviceId: string, profile: ToggleParticipantProfile) =>
+      updateItemParticipants(itemId, (list) => toggleParticipant(list, deviceId, profile)),
+    [updateItemParticipants],
   );
 
   const reorderQueueParticipant = useCallback(
-    (itemId: string, startIndex: number, endIndex: number) => {
-      if (isClient) {
-        sendRequest({ type: 'queue.reorder_participant', itemId, startIndex, endIndex });
-        return;
-      }
-      setQueue((prev) => {
-        const next = prev.map((item) =>
-          item.id === itemId
-            ? {
-                ...item,
-                participants: moveParticipant(item.participants || [], startIndex, endIndex),
-              }
-            : item,
-        );
-        storage.setJson(QUEUE_STORAGE_KEY, next);
-        broadcastQueue(next);
-        return next;
-      });
-    },
-    [broadcastQueue, sendRequest],
+    (itemId: string, startIndex: number, endIndex: number) =>
+      updateItemParticipants(itemId, (list) => moveParticipant(list, startIndex, endIndex)),
+    [updateItemParticipants],
   );
 
   const moveItem = useCallback(

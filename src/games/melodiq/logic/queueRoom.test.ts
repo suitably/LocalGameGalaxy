@@ -109,30 +109,6 @@ describe('parseQueueRequest', () => {
       itemId: 'i',
     });
     expect(
-      parseQueueRequest({
-        type: 'queue.toggle_participant',
-        from: 'a',
-        itemId: 'i',
-        deviceId: 'd',
-        profile: { name: 'N', hue: 3, deviceId: 'd', extra: 1 },
-      }),
-    ).toEqual({
-      type: 'queue.toggle_participant',
-      from: 'a',
-      itemId: 'i',
-      deviceId: 'd',
-      profile: { name: 'N', hue: 3 },
-    });
-    expect(
-      parseQueueRequest({
-        type: 'queue.reorder_participant',
-        from: 'a',
-        itemId: 'i',
-        startIndex: 0,
-        endIndex: 2,
-      }),
-    ).toMatchObject({ startIndex: 0, endIndex: 2 });
-    expect(
       parseQueueRequest({ type: 'queue.select_song', from: 'a', songId: 's', forcePlay: 'yes' }),
     ).toEqual({ type: 'queue.select_song', from: 'a', songId: 's', forcePlay: false });
   });
@@ -145,15 +121,11 @@ describe('parseQueueRequest', () => {
     expect(parseQueueRequest({ type: 'queue.remove', from: 'a' })).toBeNull();
     expect(
       parseQueueRequest({
-        type: 'queue.reorder_participant',
+        type: 'queue.toggle_participant',
         from: 'a',
         itemId: 'i',
-        startIndex: -1,
-        endIndex: 1,
+        deviceId: 'd',
       }),
-    ).toBeNull();
-    expect(
-      parseQueueRequest({ type: 'queue.toggle_participant', from: 'a', itemId: 'i' }),
     ).toBeNull();
     expect(parseQueueRequest(null)).toBeNull();
   });
@@ -178,8 +150,6 @@ function hostHarness() {
     findSong: (id: string) => (id === 'known' ? song(id) : undefined),
     addToQueue: vi.fn(),
     removeFromQueue: vi.fn(),
-    toggleQueueParticipant: vi.fn(),
-    reorderQueueParticipant: vi.fn(),
     selectSong: vi.fn(),
     onDenied: vi.fn(),
   } satisfies QueueHostDeps;
@@ -217,62 +187,12 @@ describe('handleQueueEvent', () => {
     ]);
   });
 
-  it('queue.remove / reorder: managers any entry, contributors only their own', () => {
+  it('queue.remove: managers any entry, contributors only their own', () => {
     const { deps, send } = hostHarness();
     send({ type: 'queue.remove', from: 'dev_admin', itemId: 'own' });
     send({ type: 'queue.remove', from: 'dev_contrib', itemId: 'own' });
     send({ type: 'queue.remove', from: 'dev_contrib', itemId: 'other' });
     expect(deps.removeFromQueue.mock.calls).toEqual([['own'], ['own']]);
-    send({
-      type: 'queue.reorder_participant',
-      from: 'dev_contrib',
-      itemId: 'own',
-      startIndex: 0,
-      endIndex: 1,
-    });
-    send({
-      type: 'queue.reorder_participant',
-      from: 'dev_contrib',
-      itemId: 'other',
-      startIndex: 0,
-      endIndex: 1,
-    });
-    expect(deps.reorderQueueParticipant.mock.calls).toEqual([['own', 0, 1]]);
-    expect(deps.onDenied).toHaveBeenCalledTimes(2);
-  });
-
-  it('queue.toggle_participant: self toggle always, others need edit rights', () => {
-    const { deps, send } = hostHarness();
-    send({
-      type: 'queue.toggle_participant',
-      from: 'dev_singer',
-      itemId: 'other',
-      deviceId: 'dev_singer',
-    });
-    send({
-      type: 'queue.toggle_participant',
-      from: 'dev_singer',
-      itemId: 'other',
-      deviceId: 'p_dev_singer',
-      profile: { name: 'Me' },
-    });
-    send({
-      type: 'queue.toggle_participant',
-      from: 'dev_singer',
-      itemId: 'other',
-      deviceId: 'dev_x',
-    });
-    send({
-      type: 'queue.toggle_participant',
-      from: 'dev_contrib',
-      itemId: 'own',
-      deviceId: 'dev_x',
-    });
-    expect(deps.toggleQueueParticipant.mock.calls).toEqual([
-      ['other', 'dev_singer', { name: 'N dev_singer', hue: 7 }],
-      ['other', 'p_dev_singer', { name: 'Me' }],
-      ['own', 'dev_x', { name: 'N dev_contrib', hue: 7 }],
-    ]);
     expect(deps.onDenied).toHaveBeenCalledTimes(1);
   });
 

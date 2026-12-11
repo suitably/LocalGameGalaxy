@@ -65,7 +65,7 @@ export const QueueNowPlaying: React.FC<QueueNowPlayingProps> = ({
             size="small"
             onClick={onEdit}
             sx={{ color: 'text.secondary', '&:hover': { color: 'text.primary' } }}
-            title={t('melodiq.manage_current_participants')}
+            title={t('melodiq.manage_participants')}
           >
             <EditIcon />
           </IconButton>
