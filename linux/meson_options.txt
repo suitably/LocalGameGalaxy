@@ -1,0 +1,4 @@
+option('server_entry', type: 'string', value: '',
+  description: 'Installed path of the Nexumia server entry file (dist/index.js); empty uses server/dist of the source tree')
+option('build_label', type: 'string', value: '',
+  description: 'Source of a nightly build for the About dialog, e.g. "main · 8534d2c"')

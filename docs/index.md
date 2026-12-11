@@ -36,6 +36,7 @@ This bundle describes **one code base**: the GitHub repository `suitably/LocalGa
 | Companion server auth, API keys, CORS, PNA                                   | [tech/server-security.md](tech/server-security.md)                                                                     |
 | Server `config.json`, tokens, HTTPS for phones                               | [tech/secrets-management.md](tech/secrets-management.md)                                                               |
 | Hosting, Docker images, Android APK, server binaries                         | [tech/deployment.md](tech/deployment.md)                                                                               |
+| Linux phone as host (GTK app in `linux/`, phosh-toolkit)                     | [tech/linux-host-app.md](tech/linux-host-app.md)                                                                       |
 | Privacy notice: data flows, third-party services                             | [tech/privacy-notice.md](tech/privacy-notice.md)                                                                       |
 | Licences: REUSE, third-party files, dependency allow-list                    | [tech/dependencies.md](tech/dependencies.md)                                                                           |
 | Local dev setup problems                                                     | [tech/onboarding-faq.md](tech/onboarding-faq.md)                                                                       |

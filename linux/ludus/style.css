@@ -1,0 +1,10 @@
+/* Ludus' accent: Nexumia's "Sun" yellow with dark text (DESIGN.md §2,
+   docs/tech/linux-host-app.md). libadwaita 1.5 reads the named colours. */
+@define-color accent_bg_color #ffc233;
+@define-color accent_fg_color #17141c;
+
+/* libadwaita 1.6+ derives the accent text colour from these. */
+:root {
+  --accent-bg-color: #ffc233;
+  --accent-fg-color: #17141c;
+}

@@ -1,0 +1,41 @@
+"""Stands in for the Nexumia server in tests: prints its start lines and
+answers /health and /api/pair/code. FAKE_MODE=crash exits at once."""
+import json
+import os
+import sys
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+TOKEN = os.environ.get("SECURITY_TOKEN", "")
+
+
+class Handler(BaseHTTPRequestHandler):
+    def _send(self, status, body):
+        data = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        self._send(200, {"status": "ok"}) if self.path == "/health" else self._send(404, {})
+
+    def do_POST(self):
+        if self.path != "/api/pair/code":
+            self._send(404, {})
+        elif self.headers.get("Authorization") != f"Bearer {TOKEN}":
+            self._send(401, {"error": "Unauthorized"})
+        else:
+            self._send(200, {"code": "c0ffee", "expiresAt": 0})
+
+    def log_message(self, *_):
+        pass
+
+
+if os.environ.get("FAKE_MODE") == "crash":
+    print("Error: listen EADDRINUSE", flush=True)
+    sys.exit(1)
+server = HTTPServer(("127.0.0.1", int(os.environ["PORT"])), Handler)
+print(f"🔑 Security Token:  {TOKEN}", flush=True)
+print(f"📁 Music: {os.environ.get('MUSIC_DIR')}", flush=True)
+server.serve_forever()

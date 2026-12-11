@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Party Games
+GenericName=Party Game and Karaoke Host
+Comment=Host Nexumia party games and karaoke from this phone
+Exec=ludus
+Icon=de.nexumia.Ludus
+Terminal=false
+Categories=GTK;Game;
+Keywords=party;games;karaoke;nexumia;melodiq;host;server;
+StartupNotify=true
+X-Purism-FormFactor=Workstation;Mobile;

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>de.nexumia.Ludus</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-or-later</project_license>
+  <name>Party Games</name>
+  <summary>Host party games and karaoke from your phone</summary>
+  <description>
+    <p>
+      Party Games turns a Linux phone into the host for Nexumia, a
+      collection of party, dice, card and karaoke games played together
+      on the phones in the room.
+    </p>
+    <p>
+      The app runs the Nexumia server on the phone itself, so songs are
+      downloaded to and played from the phone and no other computer is
+      needed. The games open in the web browser.
+    </p>
+  </description>
+  <developer id="de.nexumia">
+    <name>suitably</name>
+  </developer>
+  <url type="homepage">https://nexumia.de</url>
+  <url type="bugtracker">https://github.com/suitably/LocalGameGalaxy/issues</url>
+  <url type="vcs-browser">https://github.com/suitably/LocalGameGalaxy</url>
+  <url type="donation">https://liberapay.com/suitably</url>
+  <launchable type="desktop-id">de.nexumia.Ludus.desktop</launchable>
+  <content_rating type="oars-1.1"/>
+  <recommends>
+    <display_length compare="ge">360</display_length>
+  </recommends>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+</component>

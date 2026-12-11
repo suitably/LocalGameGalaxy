@@ -4,6 +4,8 @@
 
 Knowledge base: [`docs/`](docs/index.md) (Open Knowledge Format v0.2).
 
+`linux/` is a separate Python/GTK app (Ludus, the host app for Phosh phones) with its own rules in [`linux/AGENTS.md`](linux/AGENTS.md); the rules below are for the web app and servers.
+
 ## 1. Before you act
 
 1. For changes, read **only** your area's doc from [`docs/index.md`](docs/index.md). For a game, grep its row in [`docs/tech/game-catalog.md`](docs/tech/game-catalog.md) (`grep -n -i "<game>" docs/tech/game-catalog.md` returns its line from every table) instead of reading the file. Questions and trivial fixes need no doc reading.
@@ -32,7 +34,7 @@ Knowledge base: [`docs/`](docs/index.md) (Open Knowledge Format v0.2).
 Full rule set and what enforces each rule: [`docs/tech/coding-conventions.md`](docs/tech/coding-conventions.md). Essentials:
 
 - **No cross-game imports** (`src/games/<A>` → `src/games/<B>`). Shared code goes to `src/modules/`, `src/components/` or `src/lib/`. _(check:architecture fails)_
-- **Shared code never imports `src/games/**`** (components, lib, modules, hooks, context, features, `main.tsx`). Exception: the catalogue `src/lib/catalog/entries.ts`; a justified leftover needs a `reason` entry in `scripts/architecture-baseline.json`. _(check:architecture fails)_
+- **Shared code never imports `src/games/**`** (components, lib, modules, hooks, context, features, `main.tsx`). Exception: the catalogue `src/lib/catalog/entries.ts`; a justified leftover needs a `reason`entry in`scripts/architecture-baseline.json`. _(check:architecture fails)_
 - **Storage only via `src/lib/storage.ts`** (`storage`, `sessionStorageSafe`), keys registered in `STORAGE_KEYS` / `STORAGE_PREFIXES`. Never `localStorage.` / `sessionStorage.` directly. _(check:architecture fails on raw access; unregistered key strings are not checked)_
 - **No import cycles** in `src` (value imports; `import type` is fine). Move the shared part into a leaf file both sides import. _(check:architecture fails)_
 - **No native dialogs** (`confirm`, `prompt`, `alert`). Use [`ConfirmDialog`](src/components/common/ConfirmDialog.tsx) or MUI `<Dialog>`. _(ESLint + check:architecture fail)_
