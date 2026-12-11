@@ -20,7 +20,7 @@ export const MelodiqGameplaySection: React.FC = () => {
       <Box>
         <SettingsResetButton
           onReset={() => resetSettings(resetSettingsState(settings))}
-          confirmMessage={t('melodiq.settings.reset_confirm')}
+          confirmMessage={t('melodiq.settings_panel.reset_confirm')}
         />
       </Box>
     </Box>

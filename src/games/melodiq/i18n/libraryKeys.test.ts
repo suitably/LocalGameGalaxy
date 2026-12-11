@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import connectionSource from '../MelodiqConnection.tsx?raw';
 import emptyStateSource from '../components/LibraryEmptyState.tsx?raw';
+import deCommon from '../../../../public/locales/de/translation.json';
+import enCommon from '../../../../public/locales/en/translation.json';
 import { melodiqResources } from './index';
 
 const COMPONENTS = {
@@ -47,6 +49,30 @@ describe('melodiq library/connection i18n keys', () => {
         expect(inlineDefault, `inline default for ${key} in ${file}`).toBeUndefined();
       }
     }
+  });
+
+  it('every literal key passed to t() exists in en and de (game bundle or public locales)', () => {
+    const sources = import.meta.glob<string>(
+      ['../**/*.{ts,tsx}', '!../**/*.test.*', '!./index.ts'],
+      { query: '?raw', import: 'default', eager: true },
+    );
+    const bundles = {
+      en: [melodiqResources.en, enCommon],
+      de: [melodiqResources.de, deCommon],
+    };
+    const missing: string[] = [];
+    for (const [file, source] of Object.entries(sources)) {
+      for (const [, key] of source.matchAll(KEY_PATTERN)) {
+        if (key.endsWith('.') || key.includes('$')) continue;
+        for (const [lang, trees] of Object.entries(bundles)) {
+          const found = [key, `${key}_one`, `${key}_other`].some((k) =>
+            trees.some((tree) => typeof lookup(tree, k.split('.')) === 'string'),
+          );
+          if (!found) missing.push(`${lang} ${key} (${file})`);
+        }
+      }
+    }
+    expect(missing).toEqual([]);
   });
 
   it('shows English text for the Lite Mode description', () => {

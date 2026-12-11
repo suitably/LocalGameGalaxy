@@ -257,6 +257,8 @@ export const melodiqResources = {
         show_debug: 'Show Debug Overlay',
         show_dev_slider: 'Show Dev Audio Slider',
         show_video_errors: 'Show Video Errors',
+        reset_confirm:
+          'Reset all game settings to factory defaults? Profiles and the companion helper connection will not be affected.',
         live_test: 'Live Test',
         mic_gain: 'Microphone gain: {{percent}} %',
         mic_gain_label: 'Microphone gain',
@@ -679,6 +681,8 @@ export const melodiqResources = {
         show_debug: 'Debug-Overlay anzeigen',
         show_dev_slider: 'Entwickler-Audio-Regler anzeigen',
         show_video_errors: 'Video-Fehler anzeigen',
+        reset_confirm:
+          'Alle Spieleinstellungen auf Standardwerte zurücksetzen? Profile und die Helper-Verbindung bleiben unberührt.',
         live_test: 'Live-Test',
         mic_gain: 'Mikrofon-Verstärkung: {{percent}} %',
         mic_gain_label: 'Mikrofon-Verstärkung',
