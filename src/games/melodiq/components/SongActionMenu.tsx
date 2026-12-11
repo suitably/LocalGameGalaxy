@@ -136,7 +136,10 @@ export const SongActionMenu: React.FC<SongActionMenuProps> = (props) => {
             <ListItemIcon>
               <AddToQueueIcon />
             </ListItemIcon>
-            <ListItemText primary={t('melodiq.add_end')} secondary={t('melodiq.add_end_desc')} />
+            <ListItemText
+              primary={t('melodiq.add_to_queue')}
+              secondary={t('melodiq.add_end_desc')}
+            />
           </ListItemButton>
           {props.onToggleFavorite && (
             <ListItemButton onClick={props.onToggleFavorite}>

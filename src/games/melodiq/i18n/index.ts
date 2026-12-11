@@ -56,11 +56,9 @@ export const melodiqResources = {
         pink: 'Pink',
       },
       title: 'Melodiq',
-      description: 'Sing your heart out with friends!',
 
       play_now: 'Play Now',
       play_next: 'Play Next',
-      add_end: 'Add to Queue',
       play_now_locally_desc: 'Locally',
       play_now_tv_desc: 'On TV',
       play_next_desc: 'Add to start of queue',
@@ -200,11 +198,6 @@ export const melodiqResources = {
         autoplay_no_singers_desc: 'Time before autoplaying the next song if no one is singing.',
         autoplay_singers: 'With Singers',
         autoplay_singers_desc: 'Time before autoplaying the next song when singers are active.',
-        default_click: 'Default Click Action',
-        play_now: 'Play Now',
-        play_next: 'Play Next',
-        add_queue: 'Add to Queue',
-        default_click_desc: 'Action when clicking a song in the library.',
         card_size: 'Grid Card Size',
         small: 'Small',
         medium: 'Medium',
@@ -243,9 +236,6 @@ export const melodiqResources = {
         lyrics_position_center: 'Center',
         song_volume: 'Song Volume',
         vocals_volume: 'Vocals Volume',
-        vocals_offset: 'Vocals Sync Offset',
-        vocals_offset_desc:
-          'Adjust timing between backing track and vocal stem in milliseconds. Positive = vocals earlier, Negative = vocals later.',
         master_volume: 'Master Volume',
         mic_latency: 'Microphone Latency Offset',
         mic_latency_desc:
@@ -254,9 +244,6 @@ export const melodiqResources = {
         latency_calibrator_title: 'Audio Latency Calibrator',
         latency_calibrator_help:
           'Test beeps will be played to measure round-trip audio and microphone processing delay. Ensure your microphone can hear your speakers.',
-        latency_calibrating: 'Calibrating audio latency...',
-        latency_detected: 'Recommended Microphone Offset',
-        latency_start_test: 'Start Calibration',
         hide_video: 'Hide Background Video',
         fallback_background_url: 'Fallback Background URL',
         browse: 'Browse...',
@@ -270,10 +257,6 @@ export const melodiqResources = {
         show_debug: 'Show Debug Overlay',
         show_dev_slider: 'Show Dev Audio Slider',
         show_video_errors: 'Show Video Errors',
-        reset_confirm:
-          'Reset all game settings to factory defaults? Profiles and the companion helper connection will not be affected.',
-        undo_session: 'Undo session changes',
-        reset_defaults: 'Reset defaults',
         live_test: 'Live Test',
         mic_gain: 'Microphone gain: {{percent}} %',
         mic_gain_label: 'Microphone gain',
@@ -327,14 +310,6 @@ export const melodiqResources = {
       remote_host: {
         title: 'Host settings',
         loading: 'Loading host settings...',
-        master_volume: 'Master volume',
-        song_volume: 'Song volume',
-        vocals_volume: 'Vocals volume',
-        lyrics_position: 'Lyrics position',
-        position_bottom: 'Bottom',
-        position_center: 'Center',
-        note_labels: 'Show note names',
-        scoreboard_qr: 'QR code on the scoreboard',
       },
       tv_menu: {
         connected: 'TV Connected',
@@ -404,7 +379,6 @@ export const melodiqResources = {
         qr_alt: 'Join session QR code',
       },
       download_wait: {
-        title: 'Waiting for download...',
         skip: 'Skip and queue for later',
         requeued: '{{title}} moved to the end of the queue.',
         description:
@@ -420,7 +394,6 @@ export const melodiqResources = {
         stop_singing: 'Stop singing',
         move_down: 'Move down',
         remove: 'Remove',
-        history: 'History',
         clear_search: 'Clear search',
         minimise: 'Minimise',
       },
@@ -503,11 +476,9 @@ export const melodiqResources = {
         pink: 'Pink',
       },
       title: 'Melodiq',
-      description: 'Sing dich frei mit Freunden!',
 
       play_now: 'Jetzt abspielen',
       play_next: 'Als nächstes abspielen',
-      add_end: 'Zur Warteschlange hinzufügen',
       play_now_locally_desc: 'Lokal',
       play_now_tv_desc: 'Auf dem Fernseher',
       play_next_desc: 'Am Anfang der Warteschlange einfügen',
@@ -649,11 +620,6 @@ export const melodiqResources = {
         autoplay_singers: 'Mit Sängern',
         autoplay_singers_desc:
           'Zeit bis das nächste Lied automatisch startet, wenn Sänger aktiv sind.',
-        default_click: 'Standard-Klickaktion',
-        play_now: 'Jetzt abspielen',
-        play_next: 'Als nächstes abspielen',
-        add_queue: 'Zur Warteschlange hinzufügen',
-        default_click_desc: 'Aktion beim Anklicken eines Liedes in der Bibliothek.',
         card_size: 'Raster-Kartengröße',
         small: 'Klein',
         medium: 'Mittel',
@@ -692,9 +658,6 @@ export const melodiqResources = {
         lyrics_position_center: 'Mitte',
         song_volume: 'Song-Lautstärke',
         vocals_volume: 'Gesang-Lautstärke',
-        vocals_offset: 'Gesangsspur-Versatz',
-        vocals_offset_desc:
-          'Zeitlichen Versatz zwischen Instrumental- und Gesangsspur in Millisekunden anpassen. Positiv = Gesang früher, Negativ = Gesang später.',
         master_volume: 'Gesamtlautstärke',
         mic_latency: 'Mikrofon-Latenz-Offset',
         mic_latency_desc:
@@ -703,9 +666,6 @@ export const melodiqResources = {
         latency_calibrator_title: 'Audio-Latenz-Kalibrierung',
         latency_calibrator_help:
           'Es werden Testtöne abgespielt, um die Verzögerung von Audioausgabe und Mikrofonverarbeitung zu messen. Das Mikrofon muss die Lautsprecher hören können.',
-        latency_calibrating: 'Audio-Latenz wird kalibriert...',
-        latency_detected: 'Empfohlener Mikrofon-Versatz',
-        latency_start_test: 'Kalibrierung starten',
         hide_video: 'Hintergrundvideo ausblenden',
         fallback_background_url: 'Ersatz-Hintergrund-URL',
         browse: 'Durchsuchen...',
@@ -719,10 +679,6 @@ export const melodiqResources = {
         show_debug: 'Debug-Overlay anzeigen',
         show_dev_slider: 'Entwickler-Audio-Regler anzeigen',
         show_video_errors: 'Video-Fehler anzeigen',
-        reset_confirm:
-          'Alle Spieleinstellungen auf Standardwerte zurücksetzen? Profile und die Helper-Verbindung bleiben unberührt.',
-        undo_session: 'Sitzung rückgängig machen',
-        reset_defaults: 'Standardwerte',
         live_test: 'Live-Test',
         mic_gain: 'Mikrofon-Verstärkung: {{percent}} %',
         mic_gain_label: 'Mikrofon-Verstärkung',
@@ -779,14 +735,6 @@ export const melodiqResources = {
       remote_host: {
         title: 'Host-Einstellungen',
         loading: 'Host-Einstellungen werden geladen...',
-        master_volume: 'Gesamtlautstärke',
-        song_volume: 'Songlautstärke',
-        vocals_volume: 'Gesangslautstärke',
-        lyrics_position: 'Position des Textes',
-        position_bottom: 'Unten',
-        position_center: 'Mitte',
-        note_labels: 'Notennamen anzeigen',
-        scoreboard_qr: 'QR-Code auf der Punktetafel',
       },
       tv_menu: {
         connected: 'TV verbunden',
@@ -856,7 +804,6 @@ export const melodiqResources = {
         qr_alt: 'QR-Code zum Beitreten der Sitzung',
       },
       download_wait: {
-        title: 'Warte auf Download...',
         skip: 'Überspringen & für später einreihen',
         requeued: '{{title}} wurde hinten angestellt.',
         description:
@@ -872,7 +819,6 @@ export const melodiqResources = {
         stop_singing: 'Nicht mehr singen',
         move_down: 'Nach unten',
         remove: 'Entfernen',
-        history: 'Verlauf',
         clear_search: 'Suche löschen',
         minimise: 'Minimieren',
       },

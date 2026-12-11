@@ -8,7 +8,7 @@ generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-12-06
+  at: 2026-12-11
   method: 'read src/modules/sync/*.ts, src/lib/webrtc/*, src/games/melodiq/{PhoneClientEngine.tsx,hooks/usePhoneClientMessages.ts,hooks/usePhoneMicStreaming.ts,hooks/useTVMode.ts,hooks/useTVReceiver.ts,hooks/useTvScreenClients.ts,hooks/useTvScreenLink.ts,hooks/useTvScreenMedia.ts,logic/tvScreen.ts,logic/tvMediaTransfer.ts,hooks/useMelodiqGlobalEvents.tsx}, public/sw-push.js, server/cloudflare-push-relay/worker.ts, cloudflare/webPushSend.ts, src/lib/push/siteWebPush.ts'
 sources:
   - 'src/modules/sync/MqttMailboxService.ts'
@@ -181,7 +181,7 @@ Host-internal events (`PLAYBACK_STARTED`, `SONG_ENDED`, `TV_READY`) are also dis
 
 | Key                                                                                                                               | Purpose                                |
 | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| `STORAGE_KEYS.ACTIVE_SESSION` (`melodiq_active_session`)                                                                          | Melodiq session across reloads         |
+| `STORAGE_KEYS.ACTIVE_SESSION` (`melodiq_active_session`)                                                                          | Melodiq default singers snapshot       |
 | `STORAGE_KEYS.MELODIQ_PARTY_ID`, `STORAGE_PREFIXES.WEBRTC_PARTY_ID`                                                               | WebRTC party / info-hash id            |
 | `STORAGE_KEYS.MELODIQ_TRACKER_URLS`, `MELODIQ_DISABLED_TRACKER_URLS`, `MELODIQ_TRACKER_PREFERENCES`, prefix `WEBRTC_TRACKER_PREF` | tracker list and per-tracker overrides |
 | `STORAGE_KEYS.SIGNALING_URL`                                                                                                      | explicit self-hosted tracker URL       |

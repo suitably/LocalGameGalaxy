@@ -20,6 +20,7 @@ import {
   isParticipating,
   type ParticipantProfile,
 } from '../components/queueParticipantTypes';
+import { readActiveSession } from '../logic/activeSession';
 import { useCurrentParticipantsRoom } from './useCurrentParticipantsRoom';
 import {
   addPendingSinger,
@@ -30,9 +31,6 @@ import {
 import { useQueue } from './useQueue';
 
 const isClient = new URLSearchParams(window.location.search).get('role') === 'client';
-
-const readActiveSession = () =>
-  storage.getJson<MelodiqParticipant[]>(STORAGE_KEYS.ACTIVE_SESSION, []);
 
 /** What the singer dialog and the queue drawer need to show and change a song's singers. */
 export interface SongParticipantsApi {

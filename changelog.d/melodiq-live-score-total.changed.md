@@ -1,0 +1,1 @@
+- **Melodiq: score over all parts**: the live score and the pause board show the total over all parts, so they match the final score after a part switch. The song action menu is titled with the song.

@@ -1,7 +1,8 @@
 import type { SongMeta } from '../db';
-import type { ActivePlayer, MelodiqProfile } from '../types';
+import type { MelodiqProfile } from '../types';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { generateUUID } from '../../../lib/uuid';
+import { readActiveSession } from '../logic/activeSession';
 import { enrichQueueParticipants } from '../logic/queueParticipantUtils';
 import type { QueueItem } from './queueContext';
 
@@ -31,7 +32,7 @@ export function createQueueItem(
   requester?: string,
   requesterId?: string,
 ): QueueItem {
-  const activeSession = storage.getJson<ActivePlayer[]>(STORAGE_KEYS.ACTIVE_SESSION, []);
+  const activeSession = readActiveSession();
   const storedProfiles = storage.getJson<MelodiqProfile[]>(STORAGE_KEYS.PROFILES, []);
   return {
     id: generateUUID(),
@@ -45,7 +46,7 @@ export function createQueueItem(
 
 /** Queue entries for a whole playlist; all share the active session's participants. */
 export function createPlaylistItems(songs: SongMeta[], requester?: string): QueueItem[] {
-  const activeSession = storage.getJson<ActivePlayer[]>(STORAGE_KEYS.ACTIVE_SESSION, []);
+  const activeSession = readActiveSession();
   const storedProfiles = storage.getJson<MelodiqProfile[]>(STORAGE_KEYS.PROFILES, []);
   const enrichedSession = enrichQueueParticipants(activeSession, storedProfiles);
   return songs.map((song) => ({

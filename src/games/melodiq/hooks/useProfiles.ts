@@ -5,6 +5,7 @@ import type { UserProfile, ActivePlayer } from '../types';
 import { COLOR_PRESETS } from '../types';
 import { generateUUID } from '../../../lib/uuid';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import { readActiveSession, writeActiveSession } from '../logic/activeSession';
 
 interface ProfilesState {
   profiles: UserProfile[];
@@ -13,17 +14,16 @@ interface ProfilesState {
 
 const persistProfiles = (profiles: UserProfile[], activePlayers: ActivePlayer[]) => {
   storage.setJson(STORAGE_KEYS.PROFILES, profiles);
-  storage.setJson(STORAGE_KEYS.ACTIVE_SESSION, activePlayers);
+  writeActiveSession(activePlayers);
 };
 
 const loadInitialData = (t: TFunction): ProfilesState => {
   const storedProfiles = storage.getJson<UserProfile[] | null>(STORAGE_KEYS.PROFILES, null);
 
   if (Array.isArray(storedProfiles)) {
-    const storedActive = storage.getJson<ActivePlayer[]>(STORAGE_KEYS.ACTIVE_SESSION, []);
     return {
       profiles: storedProfiles,
-      activePlayers: Array.isArray(storedActive) ? storedActive : [],
+      activePlayers: readActiveSession(),
     };
   }
 

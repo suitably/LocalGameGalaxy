@@ -7,7 +7,7 @@ import { useScoringEngine } from './useScoringEngine';
 import { useStackedStage } from './useStackedStage';
 import { usePhoneScreen } from './usePhoneScreen';
 import { computeGridLayout, filterVisiblePlayers, laneScope } from '../logic/stageLanes';
-import { storage, STORAGE_KEYS } from '../../../../lib/storage';
+import { readActiveSession } from '../../logic/activeSession';
 
 export { computeGridLayout, filterVisiblePlayers };
 
@@ -67,8 +67,7 @@ export function useSessionScoringController({
   const [devPitchOverride, setDevPitchOverride] = useState<number | null>(null);
 
   const activeParticipantKeys = useMemo(() => {
-    const session =
-      activeSessionOverride || storage.getJson<ActivePlayer[]>(STORAGE_KEYS.ACTIVE_SESSION, []);
+    const session = activeSessionOverride || readActiveSession();
     const keys = new Set<string>();
     if (Array.isArray(session)) {
       session.forEach((p: ActivePlayer) => {

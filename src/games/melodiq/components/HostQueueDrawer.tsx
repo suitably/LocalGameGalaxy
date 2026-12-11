@@ -94,7 +94,7 @@ export const HostQueueDrawer: React.FC<HostQueueDrawerProps> = ({
               </Button>
             )}
             <IconButton
-              aria-label={t('melodiq.a11y.history')}
+              aria-label={t('melodiq.history')}
               onClick={() => setHistoryOpen(true)}
               size="small"
               sx={{ color: 'text.secondary' }}

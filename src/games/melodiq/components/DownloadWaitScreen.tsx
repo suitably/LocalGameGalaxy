@@ -36,7 +36,7 @@ export const DownloadWaitScreen: React.FC<DownloadWaitScreenProps> = ({
 
       <Box sx={{ textAlign: 'center' }}>
         <Typography variant="h4" fontWeight="bold" gutterBottom>
-          {t('melodiq.download_wait.title')}
+          {t('melodiq.waiting_for_download')}
         </Typography>
         <Typography variant="h5" color="text.secondary">
           {artist} - {songTitle}
