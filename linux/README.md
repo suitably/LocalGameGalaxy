@@ -41,7 +41,12 @@ of `server/package-lock.json`
 
 ```sh
 flatpak-node-generator npm server/package-lock.json -o linux/flatpak/server-npm-sources.json
+python3 linux/flatpak/trim-npm-sources.py server/package-lock.json linux/flatpak/server-npm-sources.json
 ```
+
+The second command drops the packages npm installs on other platforms
+only (native TypeScript and esbuild builds for Windows, macOS, ...);
+without it the app's source bundle grows by about 260 MB.
 
 ## Support
 

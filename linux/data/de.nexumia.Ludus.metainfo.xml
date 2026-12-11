@@ -35,6 +35,13 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.1.1" date="2026-12-11">
+      <description>
+        <ul>
+          <li>The app's source package is about 260 MB smaller: it no longer contains build tools for other operating systems.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-11">
       <description>
         <ul>

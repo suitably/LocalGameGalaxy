@@ -7,7 +7,7 @@ except ImportError:  # run from the source tree, config.py is not built
     APP_ID = "de.nexumia.Ludus"
     BUILD_LABEL = ""
     SERVER_ENTRY = ""
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 # The nightly app is built from every push to main that changes it.
 NIGHTLY = APP_ID.endswith(".Devel")
 NAME = "Party Games (Nightly)" if NIGHTLY else "Party Games"
