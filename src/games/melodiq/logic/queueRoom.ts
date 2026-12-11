@@ -89,7 +89,7 @@ export function parseQueueRequest(data: unknown): QueueRequest | null {
 
 type Role = string | undefined;
 
-export const isQueueManager = (role: Role) => role === 'admin' || role === 'queue_manager';
+const isQueueManager = (role: Role) => role === 'admin' || role === 'queue_manager';
 
 /** Everyone but singers may add or select songs. */
 export const canRequestSong = (role: Role): boolean => role !== 'singer';
