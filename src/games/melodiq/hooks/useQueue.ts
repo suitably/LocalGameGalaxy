@@ -2,10 +2,12 @@ import { useState, useCallback, useRef, createContext, useContext } from 'react'
 import React from 'react';
 import type { SongMeta } from '../db';
 import type { ActivePlayer, MelodiqParticipant, MelodiqProfile } from '../types';
-import type { QueueParticipantProfile } from '../logic/queueRoom';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { generateUUID } from '../../../lib/uuid';
-import { enrichQueueParticipants } from '../logic/queueParticipantUtils';
+import {
+  enrichQueueParticipants,
+  type ToggleParticipantProfile,
+} from '../logic/queueParticipantUtils';
 import {
   appendEntry,
   moveEntry,
@@ -79,7 +81,7 @@ interface QueueContextValue {
   toggleQueueParticipant: (
     itemId: string,
     deviceId: string,
-    profile: QueueParticipantProfile,
+    profile: ToggleParticipantProfile,
   ) => void;
   reorderQueueParticipant: (itemId: string, startIndex: number, endIndex: number) => void;
   setNowPlaying: (song: SongMeta | null) => void;
@@ -267,26 +269,21 @@ export const QueueProvider: React.FC<{
     [commitQueue],
   );
 
+  // Host only: phones change singers through `useSongParticipants` (`participants.*` requests)
   const toggleQueueParticipant = useCallback(
-    (itemId: string, deviceId: string, profile: QueueParticipantProfile) => {
-      if (isClient) {
-        sendRequest({ type: 'queue.toggle_participant', itemId, deviceId, profile });
-        return;
-      }
+    (itemId: string, deviceId: string, profile: ToggleParticipantProfile) => {
+      if (isClient) return;
       commitQueue((prev) => toggleEntryParticipant(prev, itemId, deviceId, profile));
     },
-    [commitQueue, sendRequest],
+    [commitQueue],
   );
 
   const reorderQueueParticipant = useCallback(
     (itemId: string, startIndex: number, endIndex: number) => {
-      if (isClient) {
-        sendRequest({ type: 'queue.reorder_participant', itemId, startIndex, endIndex });
-        return;
-      }
+      if (isClient) return;
       commitQueue((prev) => reorderEntryParticipant(prev, itemId, startIndex, endIndex));
     },
-    [commitQueue, sendRequest],
+    [commitQueue],
   );
 
   const moveItem = useCallback(

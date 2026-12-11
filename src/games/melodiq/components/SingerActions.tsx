@@ -4,27 +4,29 @@ import { useTranslation } from 'react-i18next';
 import EditIcon from '@mui/icons-material/EditRounded';
 import MicIcon from '@mui/icons-material/MicRounded';
 import MicOffIcon from '@mui/icons-material/MicOffRounded';
+import { useSingerActions } from '../hooks/useSingerActions';
+import type { SongParticipantsApi } from '../hooks/useSongParticipants';
+import type { SongTarget } from '../logic/songParticipants';
 
 interface SingerActionsProps {
-  /** Phones: show the one-tap self toggle. */
-  canToggleSelf: boolean;
-  isSelfIn: boolean;
-  onToggleSelf: () => void;
-  /** Show the pencil that opens the singer dialog. */
-  canEditOthers: boolean;
+  target: SongTarget;
+  songParticipants: SongParticipantsApi;
+  /** Opens the singer dialog for this song. */
   onManage: () => void;
 }
 
 /** The two singer buttons every song shows alike: join/leave yourself and manage singers. */
 export const SingerActions: React.FC<SingerActionsProps> = ({
-  canToggleSelf,
-  isSelfIn,
-  onToggleSelf,
-  canEditOthers,
+  target,
+  songParticipants,
   onManage,
 }) => {
   const { t } = useTranslation();
-  const manageLabel = t('melodiq.singers_manage');
+  const { canToggleSelf, isSelfIn, toggleSelf, canEditOthers } = useSingerActions(
+    target,
+    songParticipants,
+  );
+  const manageLabel = t('melodiq.manage_participants');
   const selfLabel = isSelfIn ? t('melodiq.a11y.stop_singing') : t('melodiq.join_prompt.singer');
   return (
     <>
@@ -35,7 +37,7 @@ export const SingerActions: React.FC<SingerActionsProps> = ({
           size="small"
           onClick={(e) => {
             e.stopPropagation();
-            onToggleSelf();
+            toggleSelf();
           }}
           sx={{
             bgcolor: isSelfIn ? 'primary.main' : 'action.selected',

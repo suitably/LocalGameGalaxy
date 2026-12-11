@@ -1,3 +1,5 @@
+import { BOT_PROFILE_ID } from '../logic/botProfile';
+
 /** A singer in a queue item or in the current song (shape stored in `QueueItem.participants`). */
 export interface ParticipantEntry {
   profileId?: string;
@@ -16,7 +18,7 @@ export interface ParticipantProfile {
   isRemote?: boolean;
 }
 
-export const BOT_PROFILE_ID = 'BOT';
+export { BOT_PROFILE_ID };
 
 export const isLocalHuman = (p: ParticipantEntry): boolean =>
   !p.isRemote && p.profileId !== BOT_PROFILE_ID;

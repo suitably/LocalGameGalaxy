@@ -69,8 +69,6 @@ export function useHostQueueRoom(): void {
         findSong: (songId) => library.find((s) => s.id === songId),
         addToQueue: q.addToQueue,
         removeFromQueue: q.removeFromQueue,
-        toggleQueueParticipant: q.toggleQueueParticipant,
-        reorderQueueParticipant: q.reorderQueueParticipant,
         selectSong: (detail) =>
           window.dispatchEvent(new CustomEvent('melodiq_remote_select_song', { detail })),
         onDenied: (req, role) =>

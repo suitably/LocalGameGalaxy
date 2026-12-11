@@ -4,20 +4,25 @@ import { alpha } from '@mui/material/styles';
 import MusicNoteIcon from '@mui/icons-material/MusicNoteRounded';
 import { useTranslation } from 'react-i18next';
 import type { SongMeta } from '../db';
-import { useSingerTarget } from '../hooks/useSingerTarget';
+import type { SongParticipantsApi } from '../hooks/useSongParticipants';
+import { CURRENT_SONG } from '../logic/songParticipants';
 import { SingerActions } from './SingerActions';
 import { QueueParticipantAvatars } from './QueueParticipantAvatars';
 
 interface QueueNowPlayingProps {
   song: SongMeta & { requester?: string };
+  songParticipants: SongParticipantsApi;
   onManageSingers: () => void;
 }
 
 /** Highlighted "now playing" block at the top of the host queue drawer. */
-export const QueueNowPlaying: React.FC<QueueNowPlayingProps> = ({ song, onManageSingers }) => {
+export const QueueNowPlaying: React.FC<QueueNowPlayingProps> = ({
+  song,
+  songParticipants,
+  onManageSingers,
+}) => {
   const { t } = useTranslation();
-  const singers = useSingerTarget({ kind: 'current' });
-  const { participants } = singers;
+  const participants = songParticipants.participantsOf(CURRENT_SONG) ?? [];
   return (
     <Box
       sx={{
@@ -55,10 +60,8 @@ export const QueueNowPlaying: React.FC<QueueNowPlayingProps> = ({ song, onManage
           )}
         </Box>
         <SingerActions
-          canToggleSelf={singers.canToggleSelf}
-          isSelfIn={singers.isSelfIn}
-          onToggleSelf={singers.toggleSelf}
-          canEditOthers={singers.canEditOthers}
+          target={CURRENT_SONG}
+          songParticipants={songParticipants}
           onManage={onManageSingers}
         />
       </Box>

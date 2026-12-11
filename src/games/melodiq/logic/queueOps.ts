@@ -1,6 +1,6 @@
 import type { SongMeta } from '../db';
 import type { MelodiqParticipant } from '../types';
-import type { QueueParticipantProfile } from './queueRoom';
+import type { ToggleParticipantProfile } from './queueParticipantUtils';
 import { moveParticipant, toggleParticipant } from './queueParticipantUtils';
 import { withoutQueueEntry } from './queuePop';
 
@@ -48,7 +48,7 @@ export const toggleEntryParticipant = <T extends QueueEntryLike>(
   queue: readonly T[],
   itemId: string,
   deviceId: string,
-  profile: QueueParticipantProfile,
+  profile: ToggleParticipantProfile,
 ): T[] =>
   queue.map((item) =>
     item.id === itemId

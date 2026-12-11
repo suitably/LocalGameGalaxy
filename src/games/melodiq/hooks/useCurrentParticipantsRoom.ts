@@ -7,14 +7,17 @@ import {
   CURRENT_PARTICIPANTS_ROOM_GAME_KEY,
   currentParticipantsAllows,
   currentParticipantsReducer,
-  handleCurrentParticipantsEvent,
   INITIAL_CURRENT_PARTICIPANTS,
   type CurrentParticipantsAction,
-  type CurrentParticipantsRequest,
-  type CurrentParticipantsRequestPayload,
   type CurrentParticipantsState,
 } from '../logic/currentParticipantsRoom';
-import type { QueueParticipantProfile } from '../logic/queueRoom';
+import {
+  handleParticipantsEvent,
+  type ParticipantsHostDeps,
+  type ParticipantsRequest,
+  type ParticipantsRequestPayload,
+} from '../logic/songParticipants';
+import type { QueueItem } from './useQueue';
 import type { MelodiqParticipant } from '../types';
 import type { ParticipantProfile } from '../components/queueParticipantTypes';
 import { MELODIQ_GAME_KEY, useMelodiqRoomTransport } from './useMelodiqRoomTransport';
@@ -22,15 +25,17 @@ import { MELODIQ_GAME_KEY, useMelodiqRoomTransport } from './useMelodiqRoomTrans
 interface HostSide {
   participants: MelodiqParticipant[];
   selectable: ParticipantProfile[];
-  toggle: (deviceId: string, profile: QueueParticipantProfile) => void;
-  reorder: (startIndex: number, endIndex: number) => void;
+  /** The host queue, for the edit rights on a queue entry's singers. */
+  queue: QueueItem[];
+  toggle: ParticipantsHostDeps['toggle'];
+  reorder: ParticipantsHostDeps['reorder'];
 }
 
 /**
- * Singers of the playing song shared with phones. Host: mirrors `host.participants` and
- * `host.selectable` into the
- * `melodiq-current-participants` room and applies permitted phone requests through
- * `host.toggle` / `host.reorder`. Phone: returns the host's list and a request sender.
+ * Singers shared with phones. Host: mirrors `host.participants` (the playing song) and
+ * `host.selectable` into the `melodiq-current-participants` room, and applies phones' permitted
+ * `participants.*` requests for the playing song and for queue entries through `host.toggle` /
+ * `host.reorder`. Phone: returns the host's list and a request sender.
  */
 export function useCurrentParticipantsRoom(
   isClient: boolean,
@@ -38,7 +43,7 @@ export function useCurrentParticipantsRoom(
 ): {
   participants: MelodiqParticipant[];
   selectable: ParticipantProfile[];
-  sendRequest: (request: CurrentParticipantsRequestPayload) => boolean;
+  sendRequest: (request: ParticipantsRequestPayload) => boolean;
 } {
   const room = useMelodiqRoomTransport();
   const { manager } = useWebRTC();
@@ -77,29 +82,30 @@ export function useCurrentParticipantsRoom(
     latest.current = { host, manager };
   });
 
-  const { send } = useRoomEvents<CurrentParticipantsRequest>({
+  const { send } = useRoomEvents<ParticipantsRequest>({
     gameKey: MELODIQ_GAME_KEY,
     roomId: room?.roomId ?? '',
     transport: room?.transport,
     enabled: !!room && isHost,
     onEvent: (event) => {
       const { host: h, manager: m } = latest.current;
-      handleCurrentParticipantsEvent(event, {
+      handleParticipantsEvent(event, {
         getRole: getRoleForDevice,
         getPeer: (deviceId) =>
           m?.getConnectedPeers().find((p) => (p.deviceId ?? p.peerId) === deviceId),
+        getQueue: () => h.queue,
         toggle: h.toggle,
         reorder: h.reorder,
         onDenied: (req, role) =>
-          console.warn(`[CurrentParticipantsRoom] Denied ${req.type} from ${req.from} (${role})`),
+          console.warn(`[SongParticipants] Denied ${req.type} from ${req.from} (${role})`),
       });
     },
   });
 
   const sendRequest = useCallback(
-    (request: CurrentParticipantsRequestPayload) => {
+    (request: ParticipantsRequestPayload) => {
       if (!isClient || !selfId) return false;
-      send({ ...request, from: selfId } as CurrentParticipantsRequest);
+      send({ ...request, from: selfId } as ParticipantsRequest);
       return true;
     },
     [isClient, send, selfId],

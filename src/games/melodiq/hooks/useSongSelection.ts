@@ -81,9 +81,9 @@ export function useSongSelection(a: UseSongSelectionArgs) {
         });
 
         if (isHostPlaying && !willForcePlay) {
-          a.setFeedbackMessage(`Zur Warteschlange hinzugefügt: ${songMeta.title}`);
+          a.setFeedbackMessage(t('melodiq.added_to_queue', { title: songMeta.title }));
         } else {
-          a.setFeedbackMessage(`Wird abgespielt: ${songMeta.title}`);
+          a.setFeedbackMessage(t('melodiq.playing_song', { title: songMeta.title }));
         }
         return;
       }
@@ -99,7 +99,7 @@ export function useSongSelection(a: UseSongSelectionArgs) {
 
       if (!actualForcePlay) {
         a.addToQueue(songMeta, requester, requesterId);
-        a.setFeedbackMessage(`Zur Warteschlange hinzugefügt: ${songMeta.title}`);
+        a.setFeedbackMessage(t('melodiq.added_to_queue', { title: songMeta.title }));
         return;
       }
 

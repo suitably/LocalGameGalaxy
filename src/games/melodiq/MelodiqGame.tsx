@@ -190,10 +190,7 @@ export const MelodiqGameContent: React.FC = () => {
       <HostQueueDrawer
         open={showQueueDrawer}
         onClose={() => setShowQueueDrawer(false)}
-        activeParticipants={playback.currentDisplayParticipants}
-        onToggleCurrentParticipant={playback.handleToggleCurrentParticipant}
-        onReorderCurrentParticipant={playback.handleReorderCurrentParticipant}
-        selectableProfiles={playback.selectableProfiles}
+        songParticipants={playback.songParticipants}
       />
 
       <SongActionDialogs

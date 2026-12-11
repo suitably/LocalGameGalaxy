@@ -13,7 +13,7 @@ describe('enrichQueueParticipants', () => {
     expect(result[0]).toEqual({
       profileId: 'BOT',
       deviceId: 'bot-device',
-      name: 'Bot Player',
+      name: 'Bot',
       hue: 330,
       isRemote: false,
     });

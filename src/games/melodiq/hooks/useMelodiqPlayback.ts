@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { type Song, type SongMeta } from '../db';
 import { type QueueItem } from './useQueue';
-import { useActiveParticipants } from './useActiveParticipants';
+import { useSongParticipants } from './useSongParticipants';
 import { useDownloadSync } from './useDownloadSync';
 import { useSongSelection } from './useSongSelection';
 import { useMelodiqGlobalEvents } from './useMelodiqGlobalEvents';
@@ -50,7 +50,7 @@ export function useMelodiqPlayback(a: UseMelodiqPlaybackArgs) {
     return time === null ? a.nowPlaying : { ...a.nowPlaying, currentTime: time };
   });
   const [sessionInstanceId, setSessionInstanceId] = useState<number>(0);
-  const participants = useActiveParticipants();
+  const participants = useSongParticipants();
   const { setActiveParticipants } = participants;
   const { setCurrentView, setNowPlaying, playSongOnTV, isTVConnected } = a;
 

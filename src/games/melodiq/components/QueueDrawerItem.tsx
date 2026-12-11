@@ -14,7 +14,8 @@ import DeleteIcon from '@mui/icons-material/DeleteRounded';
 import DragHandleIcon from '@mui/icons-material/DragHandleRounded';
 import MusicNoteIcon from '@mui/icons-material/MusicNoteRounded';
 import type { QueueItem } from '../hooks/useQueue';
-import { useSingerTarget } from '../hooks/useSingerTarget';
+import type { SongParticipantsApi } from '../hooks/useSongParticipants';
+import { queuedSong } from '../logic/songParticipants';
 import { SingerActions } from './SingerActions';
 import { QueueParticipantAvatars } from './QueueParticipantAvatars';
 import { transitionOf } from '../../../lib/motion';
@@ -29,6 +30,7 @@ interface QueueDrawerItemProps {
   onDragOver: (e: React.DragEvent) => void;
   onDrop: (e: React.DragEvent) => void;
   onDragEnd: () => void;
+  songParticipants: SongParticipantsApi;
   onManageSingers: () => void;
   canRemove: boolean;
   onRemove: () => void;
@@ -45,13 +47,14 @@ export const QueueDrawerItem: React.FC<QueueDrawerItemProps> = ({
   onDragOver,
   onDrop,
   onDragEnd,
+  songParticipants,
   onManageSingers,
   canRemove,
   onRemove,
 }) => {
   const { t } = useTranslation();
-  const singers = useSingerTarget({ kind: 'queue', itemId: item.id });
-  const { participants } = singers;
+  const target = queuedSong(item.id);
+  const participants = songParticipants.participantsOf(target) ?? [];
 
   return (
     <ListItem
@@ -125,10 +128,8 @@ export const QueueDrawerItem: React.FC<QueueDrawerItemProps> = ({
         )}
 
         <SingerActions
-          canToggleSelf={singers.canToggleSelf}
-          isSelfIn={singers.isSelfIn}
-          onToggleSelf={singers.toggleSelf}
-          canEditOthers={singers.canEditOthers}
+          target={target}
+          songParticipants={songParticipants}
           onManage={onManageSingers}
         />
         {canRemove && (

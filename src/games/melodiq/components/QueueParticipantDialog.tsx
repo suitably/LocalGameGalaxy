@@ -12,8 +12,10 @@ import {
   Typography,
 } from '@mui/material';
 import { DragDropContext, Droppable, type DropResult } from '@hello-pangea/dnd';
-import { useSingerTarget, type SingerTarget } from '../hooks/useSingerTarget';
+import type { SongParticipantsApi } from '../hooks/useSongParticipants';
+import type { SongTarget } from '../logic/songParticipants';
 import { ActiveParticipantRow, AvailableProfileRow, type MicNames } from './QueueParticipantRows';
+import { BOT_HUE } from '../logic/botProfile';
 import {
   BOT_PROFILE_ID,
   isParticipating,
@@ -24,8 +26,10 @@ import {
 interface QueueParticipantDialogProps {
   open: boolean;
   onClose: () => void;
-  /** The song whose singers are managed; the dialog renders nothing without one. */
-  target: SingerTarget | null;
+  /** The song whose singers are edited: the playing song or a queue entry; null = closed. */
+  target: SongTarget | null;
+  /** Reads and changes the singers; the same for every song (`useSongParticipants`). */
+  songParticipants: SongParticipantsApi;
 }
 
 const SectionLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -36,32 +40,40 @@ const SectionLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   </Box>
 );
 
-const SingerDialogContent: React.FC<{
-  open: boolean;
-  onClose: () => void;
-  target: SingerTarget;
-}> = ({ open, onClose, target }) => {
+/** The one dialog for who sings a song: the playing song and queue entries alike. */
+export const QueueParticipantDialog: React.FC<QueueParticipantDialogProps> = ({
+  open,
+  onClose,
+  target,
+  songParticipants,
+}) => {
   const { t } = useTranslation();
-  const { participants, selectable, toggle, reorder } = useSingerTarget(target, true);
+  const { participantsOf, toggleSongParticipant, reorderSongParticipant, selectableProfiles } =
+    songParticipants;
+  const participants: ParticipantEntry[] | undefined = target ? participantsOf(target) : undefined;
 
+  // Explicitly add the bot so it can be toggled
   const botProfile: ParticipantProfile = {
     id: BOT_PROFILE_ID,
     name: t('melodiq.participant_bot'),
-    hue: 330,
+    hue: BOT_HUE,
     isRemote: false,
   };
-  const nonParticipatingProfiles = [botProfile, ...selectable].filter(
-    (p) => !isParticipating(participants, p),
-  );
+  const allProfiles = [botProfile, ...selectableProfiles];
+
+  // Closed, or the queue entry is gone (played or removed)
+  if (!target || !participants) return null;
+  const nonParticipatingProfiles = allProfiles.filter((p) => !isParticipating(participants, p));
 
   const handleDragEnd = (result: DropResult) => {
     if (!result.destination) return;
     if (result.destination.index === result.source.index) return;
-    reorder(result.source.index, result.destination.index);
+    reorderSongParticipant(target, result.source.index, result.destination.index);
   };
 
-  const handleToggle = (deviceId: string, profile: ParticipantEntry | ParticipantProfile) =>
-    toggle(deviceId, profile);
+  const handleToggle = (deviceId: string, profile: ParticipantEntry | ParticipantProfile) => {
+    toggleSongParticipant(target, deviceId, profile);
+  };
 
   const readMics = (): MicNames => ({
     slots: storage.getJson<string[]>(STORAGE_KEYS.MELODIQ_MIC_SLOTS, []),
@@ -74,9 +86,9 @@ const SingerDialogContent: React.FC<{
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle>{t('melodiq.singers_manage')}</DialogTitle>
+      <DialogTitle>{t('melodiq.manage_participants')}</DialogTitle>
       <DialogContent dividers sx={{ p: 0 }}>
-        <SectionLabel>{t('melodiq.singers_active')}</SectionLabel>
+        <SectionLabel>{t('melodiq.participants_active')}</SectionLabel>
         <DragDropContext onDragEnd={handleDragEnd}>
           <Droppable droppableId="participants-list">
             {(provided) => {
@@ -117,9 +129,3 @@ const SingerDialogContent: React.FC<{
     </Dialog>
   );
 };
-
-export const QueueParticipantDialog: React.FC<QueueParticipantDialogProps> = ({
-  open,
-  onClose,
-  target,
-}) => (target ? <SingerDialogContent open={open} onClose={onClose} target={target} /> : null);
