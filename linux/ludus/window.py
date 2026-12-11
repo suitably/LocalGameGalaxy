@@ -65,7 +65,6 @@ class Window(Adw.ApplicationWindow):
         self._open.connect("clicked", self._on_open_game)
 
         menu = Gio.Menu()
-        menu.append("Pair Browser Again", "win.pair-again")
         menu.append("Preferences", "app.preferences")
         menu.append("Report a Problem…", "app.report-problem")
         menu.append("About Party Games", "app.about")
@@ -86,10 +85,6 @@ class Window(Adw.ApplicationWindow):
         self._navigation.add(Adw.NavigationPage(title=NAME, child=toolbar))
         self._toasts = Adw.ToastOverlay(child=self._navigation)
         self.set_content(self._toasts)
-
-        pair_again = Gio.SimpleAction.new("pair-again", None)
-        pair_again.connect("activate", self._on_pair_again)
-        self.add_action(pair_again)
 
         supervisor.connect("changed", lambda *_: self._refresh())
         self._refresh()
@@ -125,13 +120,6 @@ class Window(Adw.ApplicationWindow):
 
     def _on_open_game(self, *_):
         game_launcher.open_game(self, self._supervisor.launch, self.show_toast)
-
-    def _on_pair_again(self, *_):
-        game_launcher.forget_pairing()
-        if self._supervisor.state is State.RUNNING:
-            self._on_open_game()
-        else:
-            self.show_toast("Start the server to pair the browser")
 
     def _on_choose_folder(self, *_):
         dialog = Gtk.FileDialog(title="Song Folder", modal=True)

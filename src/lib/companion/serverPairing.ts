@@ -38,6 +38,35 @@ export function parsePairingParams(params: URLSearchParams): PairingRequest | nu
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 /**
+ * True for a server on this very device. Such a link is paired without asking: its code only
+ * works on the user's own server, so it cannot point the app at somebody else's.
+ */
+export function isLoopbackUrl(serverUrl: string): boolean {
+  try {
+    return LOOPBACK_HOSTS.has(new URL(serverUrl).hostname);
+  } catch {
+    return false;
+  }
+}
+
+/** Whether `token` is a key the server accepts (so a pairing link needs no new key). Never throws. */
+export async function hasValidKey(
+  serverUrl: string,
+  token: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<boolean> {
+  if (!token) return false;
+  try {
+    const res = await fetchImpl(`${serverUrl}/api/status`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * True when an https page talks to a plain-http server that is not loopback: browsers block
  * that as mixed content, so the user needs an https URL (tunnel) or the app over http.
  */
@@ -50,6 +79,28 @@ export function isMixedContentBlocked(serverUrl: string, pageProtocol: string): 
   } catch {
     return false;
   }
+}
+
+/**
+ * What to do with a pairing link: nothing when this device already holds a key the server
+ * accepts, pair at once for a server on this device, otherwise ask the user first.
+ */
+export type PairingPlan = 'already_paired' | 'auto' | 'confirm';
+
+const sameServer = (a: string, b: string) => a.replace(/\/+$/, '') === b.replace(/\/+$/, '');
+
+export async function planPairing(
+  request: PairingRequest,
+  stored: { url: string; token: string },
+  fetchImpl: typeof fetch = fetch,
+): Promise<PairingPlan> {
+  if (
+    sameServer(stored.url, request.serverUrl) &&
+    (await hasValidKey(request.serverUrl, stored.token, fetchImpl))
+  ) {
+    return 'already_paired';
+  }
+  return isLoopbackUrl(request.serverUrl) ? 'auto' : 'confirm';
 }
 
 /** Trades the one-time code for an API key. Never throws. */

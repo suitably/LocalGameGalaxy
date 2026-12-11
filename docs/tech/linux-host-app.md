@@ -52,7 +52,7 @@ A failed start or a crash shows an `AdwBanner` with the reason (missing Node, mi
 
 ## 3. Opening the game
 
-`ludus/game_launcher.py`: the first **Open Game** asks the server for a one-time code (`POST /api/pair/code` with the master token) and opens `https://games.nexumia.de/settings/connectivity?pair=http://localhost:<port>&code=…` in the default browser; the web app trades the code for an API key ([server-security §3a](server-security.md#3a-one-time-pairing-148)). The app then remembers that the browser is paired and opens `https://games.nexumia.de` directly. Menu → "Pair Browser Again" forgets this (after clearing the browser's data, or for another browser).
+`ludus/game_launcher.py`: every **Open Game** asks the server for a one-time code (`POST /api/pair/code` with the master token) and opens `https://games.nexumia.de/settings/connectivity?pair=http://localhost:<port>&code=…` in the default browser. The web app decides what the link means ([server-security §3a](server-security.md#3a-one-time-pairing-148)): a browser that already holds a key the server accepts goes straight to the hub and the code expires unused; any other browser trades the code for an API key without asking, because the server is on the same device. The app therefore keeps no "paired" state (0.1.0–0.1.2 did, and a browser that lost or never got its key stayed unpaired until "Pair Browser Again").
 
 **Unverified:** pairing from a browser on the phone itself (the page is HTTPS, the server `http://localhost`); browsers treat `localhost` as secure, but this was not tried on the phone.
 
