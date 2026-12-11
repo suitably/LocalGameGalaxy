@@ -30,7 +30,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: nexumia-de/phosh-toolkit/.github/workflows/release.yml@a2aa0fccbf6f5f24cb9b23c33468a79107c8bcc6 # tag-prefix (phosh-toolkit#105)
+    uses: nexumia-de/phosh-toolkit/.github/workflows/release.yml@e2ea1ee3ec18b879f64da882533c42874160266e # main after v0.10.0: input tag-prefix (#105)
     with:
       version: ${{ inputs.version }}
       release-config: linux/release.toml
