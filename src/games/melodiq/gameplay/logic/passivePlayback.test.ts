@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { shouldRetryPassivePlay } from './passivePlayback';
+import { PlayerRuntime } from '../hooks/PlayerRuntime';
+import type { PassivePlayerState } from '../../types';
+import {
+  applyPassiveSingerState,
+  isOwnSinger,
+  reconcilePassiveRoster,
+  shouldRetryPassivePlay,
+} from './passivePlayback';
 
 const paused = { paused: true, ended: false };
 
@@ -26,5 +33,69 @@ describe('shouldRetryPassivePlay', () => {
 
   it('waits for the retry interval', () => {
     expect(shouldRetryPassivePlay(true, paused, 999, 1000)).toBe(false);
+  });
+});
+
+const remote = (id: string, extra: Partial<PassivePlayerState> = {}): PassivePlayerState => ({
+  id,
+  name: id,
+  hue: 10,
+  score: 0,
+  trackScores: {},
+  currentPitch: null,
+  activeSegments: {},
+  combo: 0,
+  lastHit: null,
+  ...extra,
+});
+
+describe('reconcilePassiveRoster', () => {
+  it('returns null while the ids match', () => {
+    const rt = new PlayerRuntime({ id: 'a', name: 'a', hue: 1 });
+    expect(reconcilePassiveRoster([rt], [remote('a')])).toBeNull();
+  });
+
+  it('keeps known singers and adds the new one with its device id', () => {
+    const a = new PlayerRuntime({ id: 'a', name: 'a', hue: 1 });
+    const next = reconcilePassiveRoster(
+      [a],
+      [remote('a'), remote('b', { config: { deviceId: 'dev-b' } })],
+    );
+    expect(next).toHaveLength(2);
+    expect(next![0]).toBe(a);
+    expect(next![1].config).toMatchObject({ id: 'b', deviceId: 'dev-b', isRemote: true });
+  });
+
+  it('drops a singer that left', () => {
+    const a = new PlayerRuntime({ id: 'a', name: 'a', hue: 1 });
+    const b = new PlayerRuntime({ id: 'b', name: 'b', hue: 1 });
+    expect(reconcilePassiveRoster([a, b], [remote('b')])).toEqual([b]);
+  });
+});
+
+describe('applyPassiveSingerState', () => {
+  it('copies scores and reports a newer hit once', () => {
+    const rt = new PlayerRuntime({ id: 'a', name: 'a', hue: 1 });
+    const lastHit = { rating: 'Perfect' as const, score: 5, timestamp: 10 };
+    const state = remote('a', { score: 42, combo: 3, trackScores: { 0: 42 }, lastHit });
+    expect(applyPassiveSingerState(rt, state)).toBe(lastHit);
+    expect(rt).toMatchObject({ score: 42, combo: 3, trackScores: { 0: 42 }, lastHit });
+    expect(applyPassiveSingerState(rt, state)).toBeNull();
+  });
+});
+
+describe('isOwnSinger', () => {
+  const rt = (name: string, deviceId: string) => ({
+    config: new PlayerRuntime({ id: name, name, hue: 1, deviceId }).config,
+  });
+
+  it('matches by device id even when names are equal or renamed', () => {
+    expect(isOwnSinger(rt('Sam', 'd1'), { deviceId: 'd1', name: 'Renamed' })).toBe(true);
+    expect(isOwnSinger(rt('Sam', 'd2'), { deviceId: 'd1', name: 'Sam' })).toBe(false);
+  });
+
+  it('falls back to the name only for a runtime without a device id', () => {
+    expect(isOwnSinger(rt('Sam', ''), { deviceId: 'd1', name: 'Sam' })).toBe(true);
+    expect(isOwnSinger(rt('Kim', ''), { deviceId: 'd1', name: 'Sam' })).toBe(false);
   });
 });

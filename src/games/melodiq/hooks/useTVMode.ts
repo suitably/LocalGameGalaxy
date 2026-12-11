@@ -145,42 +145,35 @@ export const useTVMode = (sessionInfo?: TVModeOptions, onCastFailed?: () => void
     publishLocal({ type: 'PING' });
   }, [publishLocal]);
 
+  // One fan-out for every TV transport: the local TV window (broadcast channel, optional), network
+  // screens and a cast PresentationConnection
+  const fanOut = useCallback(
+    (msg: { type: string; payload?: unknown }, { local }: { local: boolean }) => {
+      if (local) publishLocal(msg);
+      sendToScreens(msg);
+      const connection = presentationConnectionRef.current;
+      if (connection?.state !== 'connected') return;
+      try {
+        connection.send(JSON.stringify(msg));
+      } catch (err) {
+        console.error(`Failed to send ${msg.type} to PresentationConnection:`, err);
+      }
+    },
+    [publishLocal, sendToScreens],
+  );
+
   // Settings changes the TV uses go to a cast TV and network screens (a TV window shares this
-  // device's storage)
+  // device's storage, so no local publish)
   useWindowEventForward('melodiq_settings_updated', (detail) => {
     const payload = pickTvSettings((detail ?? {}) as Partial<SettingsState>);
     if (Object.keys(payload).length === 0) return;
-    sendToScreens({ type: 'SETTINGS_UPDATE', payload });
-    if (presentationConnectionRef.current?.state !== 'connected') return;
-    try {
-      presentationConnectionRef.current.send(JSON.stringify({ type: 'SETTINGS_UPDATE', payload }));
-    } catch (err) {
-      console.error('Failed to send SETTINGS_UPDATE to PresentationConnection:', err);
-    }
+    fanOut({ type: 'SETTINGS_UPDATE', payload }, { local: false });
   });
 
   // Unified Sender
   const sendMessage = useCallback(
-    (type: string, payload?: unknown) => {
-      const msg = { type, payload };
-
-      // Send via the local broadcast channel and to network screens
-      publishLocal(msg);
-      sendToScreens(msg);
-
-      // Send via PresentationConnection
-      if (
-        presentationConnectionRef.current &&
-        presentationConnectionRef.current.state === 'connected'
-      ) {
-        try {
-          presentationConnectionRef.current.send(JSON.stringify(msg));
-        } catch (e) {
-          console.error('Failed to send to PresentationConnection:', e);
-        }
-      }
-    },
-    [publishLocal, sendToScreens],
+    (type: string, payload?: unknown) => fanOut({ type, payload }, { local: true }),
+    [fanOut],
   );
 
   useEffect(() => {

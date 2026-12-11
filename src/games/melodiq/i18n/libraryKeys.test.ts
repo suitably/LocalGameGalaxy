@@ -32,6 +32,23 @@ describe('melodiq library/connection i18n keys', () => {
     });
   }
 
+  it('no melodiq component, hook or gameplay file passes an inline default string to t()', () => {
+    const sources = import.meta.glob<string>(
+      ['../**/*.{ts,tsx}', '!../**/*.test.*', '!./index.ts'],
+      {
+        query: '?raw',
+        import: 'default',
+        eager: true,
+      },
+    );
+    expect(Object.keys(sources).length).toBeGreaterThan(50);
+    for (const [file, source] of Object.entries(sources)) {
+      for (const [, key, inlineDefault] of source.matchAll(KEY_PATTERN)) {
+        expect(inlineDefault, `inline default for ${key} in ${file}`).toBeUndefined();
+      }
+    }
+  });
+
   it('shows English text for the Lite Mode description', () => {
     expect(melodiqResources.en.melodiq.local_folder_desc).toMatch(/UltraStar songs/);
     expect(melodiqResources.de.melodiq.local_folder_desc).toMatch(/UltraStar-Songs/);

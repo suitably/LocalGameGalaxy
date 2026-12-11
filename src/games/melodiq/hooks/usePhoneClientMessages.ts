@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { storage } from '../../../lib/storage';
+import { TV_GAME_STATE_EVENT } from '../gameplay/logic/windowEvents';
 import { parseAssignedTrack } from '../gameplay/logic/trackChoice';
 import { reportTrackAssignment } from '../gameplay/hooks/usePhoneTrackChoice';
 import { ApiChunkBuffer } from '../logic/apiChunkBuffer';
@@ -80,7 +81,7 @@ export const usePhoneClientMessages = ({
       }
 
       // Full game state for lightweight event listeners (lyrics, etc.)
-      emit('melodiq_tv_game_state', state);
+      emit(TV_GAME_STATE_EVENT, state);
 
       // Auto-sync session view if the phone joined late, reloaded, or a new song started
       const activeSong = state.activeSong || (activeId ? { id: activeId } : null);

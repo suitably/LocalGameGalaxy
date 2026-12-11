@@ -72,7 +72,6 @@ export const STORAGE_KEYS = {
   MELODIQ_MASTER_VOLUME: 'melodiq_master_volume',
   MELODIQ_VOCALS_VOLUME: 'melodiq_vocals_volume',
   MELODIQ_GOLDEN_NOTE_MULTIPLIER: 'melodiq_golden_note_multiplier',
-  MELODIQ_DEFAULT_SONG_CLICK_ACTION: 'melodiq_default_song_click_action',
   MELODIQ_DEFAULT_VIEW_MODE: 'melodiq_default_view_mode',
   MELODIQ_AUTOPLAY_NO_PLAYERS: 'melodiq_autoplay_no_players',
   MELODIQ_AUTOPLAY_WITH_PLAYERS: 'melodiq_autoplay_with_players',

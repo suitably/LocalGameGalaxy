@@ -48,11 +48,8 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const resetSettings = useCallback(
     (newState: SettingsState) => {
-      setSettings((prev) => {
-        if (JSON.stringify(prev) === JSON.stringify(newState)) return prev;
-        persistSettings(newState);
-        return newState;
-      });
+      persistSettings(newState);
+      setSettings((prev) => (JSON.stringify(prev) === JSON.stringify(newState) ? prev : newState));
 
       publishLocal({ type: 'SETTINGS_UPDATE', payload: newState });
       window.dispatchEvent(new CustomEvent('melodiq_settings_updated', { detail: newState }));
@@ -63,10 +60,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const applyRemoteSettings = useCallback((payload: unknown) => {
     setSettings((prev) => mergeHostSettings(prev, payload));
   }, []);
-
-  const saveSettings = useCallback(() => {
-    persistSettings(settings);
-  }, [settings]);
 
   // Listen for cross-tab storage changes (broadcast updates: see useMultiChannelSync above)
   useEffect(() => {
@@ -89,7 +82,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   return (
     <SettingsContext.Provider
-      value={{ settings, updateSetting, resetSettings, applyRemoteSettings, saveSettings }}
+      value={{ settings, updateSetting, resetSettings, applyRemoteSettings }}
     >
       {children}
     </SettingsContext.Provider>

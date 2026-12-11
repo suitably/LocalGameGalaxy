@@ -20,7 +20,7 @@ interface HistoryDrawerProps {
 export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({ open, onClose }) => {
   const { t } = useTranslation();
   const { songs } = useSongs();
-  const { profiles } = useProfiles([]);
+  const { profiles } = useProfiles();
   const { history, isLoading } = useHistory(songs, profiles);
   const { playlists, createPlaylist, addSongsToPlaylist } = usePlaylists();
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
+import { useTranslation } from 'react-i18next';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { type Song, type SongMeta } from '../db';
 import { type MelodiqParticipant } from '../types';
@@ -31,6 +32,7 @@ interface UseSongSelectionArgs {
  * song or starts it locally / on the TV. Also tracks whether playback is currently running.
  */
 export function useSongSelection(a: UseSongSelectionArgs) {
+  const { t } = useTranslation();
   const sendQueueRequest = useQueueRequestSender();
   const isPlaybackPlayingRef = useRef<boolean>(false);
   const selectedSongRef = useRef<Song | SongMeta | null>(a.selectedSong);
@@ -64,7 +66,7 @@ export function useSongSelection(a: UseSongSelectionArgs) {
     try {
       if (a.isClient) {
         if (a.clientRole === 'singer') {
-          a.setFeedbackMessage('Als Sänger kannst du keine Lieder auswählen.');
+          a.setFeedbackMessage(t('melodiq.singer_cannot_select'));
           return;
         }
 

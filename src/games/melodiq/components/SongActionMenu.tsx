@@ -59,30 +59,24 @@ export const SongActionMenu: React.FC<SongActionMenuProps> = (props) => {
   const isAdmin = !isClient || clientRole === 'admin';
 
   const separateHint = isSeparating
-    ? `${t('melodiq.vocal_separation_running', 'Vokaltrennung läuft im Hintergrund...')} (${props.separationProgress}%)`
+    ? `${t('melodiq.vocal_separation_running')} (${props.separationProgress}%)`
     : failure
       ? separationFailureText(t, failure)
       : hasVocals
-        ? t(
-            'melodiq.vocals_already_separated',
-            'Gesangsspur vorhanden (kann erneut ausgeführt werden)',
-          )
-        : t('melodiq.separate_vocals_desc', 'Audio mit KI in Gesang und Instrumental aufteilen');
+        ? t('melodiq.vocals_already_separated')
+        : t('melodiq.separate_vocals_desc');
 
   const syncHint = isSeparating
-    ? t('melodiq.vocal_separation_running', 'Vokaltrennung läuft im Hintergrund...')
+    ? t('melodiq.vocal_separation_running')
     : isSyncing
       ? t('melodiq.sync_in_progress')
       : !hasVocals
-        ? t(
-            'melodiq.vocals_required_desc',
-            'Erfordert getrennte Gesangsspur (zuerst Gesang trennen)',
-          )
-        : t('melodiq.full_sync_desc', 'Alle Wörter mit Whisper AI auf das Audio synchronisieren');
+        ? t('melodiq.vocals_required_desc')
+        : t('melodiq.full_sync_desc');
 
   return (
     <Dialog open={props.open} onClose={props.onClose}>
-      <DialogTitle>{t('melodiq.add_end')}</DialogTitle>
+      <DialogTitle>{t('melodiq.song_actions')}</DialogTitle>
       <DialogContent>
         <List>
           {isAdmin && (
@@ -160,7 +154,7 @@ export const SongActionMenu: React.FC<SongActionMenuProps> = (props) => {
                   primary={
                     failure
                       ? t('melodiq.separation_retry_title')
-                      : t('melodiq.separate_vocals_title', 'Gesangsspur trennen (UVR AI)')
+                      : t('melodiq.separate_vocals_title')
                   }
                   secondary={separateHint}
                 />
@@ -169,10 +163,7 @@ export const SongActionMenu: React.FC<SongActionMenuProps> = (props) => {
                 <ListItemIcon>
                   <SyncIcon color={canSync ? 'inherit' : 'disabled'} />
                 </ListItemIcon>
-                <ListItemText
-                  primary={t('melodiq.full_sync_title', 'KI Full-Sync (Komplette Lyrics)')}
-                  secondary={syncHint}
-                />
+                <ListItemText primary={t('melodiq.full_sync_title')} secondary={syncHint} />
               </ListItemButton>
               {props.archiveUrl && (
                 <ListItemButton component="a" href={props.archiveUrl} download>

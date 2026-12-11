@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useSongDownloader } from './useSongDownloader';
 import { type UsdbSongItem } from '../types';
 
@@ -9,13 +10,14 @@ export function useGuardedDownloads(
   clientRole: string | null | undefined,
   args: DownloaderArgs,
 ) {
+  const { t } = useTranslation();
   const { handleDownloadOnly, handleDownloadAndQueue } = useSongDownloader(args);
   const canDownload = !isClient || clientRole === 'admin' || clientRole === 'queue_manager';
 
   const guard =
     (run: (song: UsdbSongItem) => Promise<unknown>) => async (usdbSong: UsdbSongItem) => {
       if (!canDownload) {
-        args.setFeedbackMessage('Nur Queue Manager können Songs herunterladen.');
+        args.setFeedbackMessage(t('melodiq.download_manager_only'));
         return;
       }
       return run(usdbSong);

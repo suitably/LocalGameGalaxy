@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { type SongMeta } from '../../db';
 import { type SongRowActions } from './types';
 import { SeparationFailedIcon } from '../SeparationFailedIcon';
+import { coverUrlOf } from '../../logic/songStatus';
 
 interface LibrarySongRowProps extends SongRowActions {
   song: SongMeta;
@@ -28,16 +29,17 @@ export const LibrarySongRow: React.FC<LibrarySongRowProps> = ({
   secondary,
   isFavorite,
   onToggleFavorite,
+  isSinger,
   onSelect,
   onLongPress,
 }) => {
   const { t } = useTranslation();
   const favorite = isFavorite(song.id);
-  const cover = song.coverThumbnail ?? (typeof song.cover === 'string' ? song.cover : undefined);
+  const cover = coverUrlOf(song) ?? undefined;
   return (
     <ListItem
       disablePadding
-      sx={{ '& .MuiListItemButton-root': { pr: 12 } }}
+      sx={{ '& .MuiListItemButton-root': { pr: isSinger ? 7 : 12 } }}
       secondaryAction={
         <>
           <IconButton
@@ -49,17 +51,19 @@ export const LibrarySongRow: React.FC<LibrarySongRowProps> = ({
           >
             {favorite ? <FavoriteIcon color="error" /> : <FavoriteBorderIcon />}
           </IconButton>
-          <IconButton
-            edge="end"
-            aria-label={t('melodiq.a11y.more_actions')}
-            onClick={() => onLongPress(song)}
-          >
-            <MoreVertIcon />
-          </IconButton>
+          {!isSinger && (
+            <IconButton
+              edge="end"
+              aria-label={t('melodiq.a11y.more_actions')}
+              onClick={() => onLongPress(song)}
+            >
+              <MoreVertIcon />
+            </IconButton>
+          )}
         </>
       }
     >
-      <ListItemButton onClick={() => onSelect(song)}>
+      <ListItemButton onClick={isSinger ? undefined : () => onSelect(song)}>
         <ListItemAvatar>
           <Avatar variant="rounded" src={cover}>
             <MusicNoteIcon />

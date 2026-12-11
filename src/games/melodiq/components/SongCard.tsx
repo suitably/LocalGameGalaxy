@@ -1,11 +1,13 @@
 import React from 'react';
-import { Card, CardContent, Typography, Box } from '@mui/material';
+import { Card, CardContent, Typography, Box, IconButton } from '@mui/material';
+import MoreVertIcon from '@mui/icons-material/MoreVertRounded';
 import MusicNoteIcon from '@mui/icons-material/MusicNoteRounded';
 import { formatDuration } from '../utils';
 import { useTranslation } from 'react-i18next';
 import { SongCardCorner, SongCardProgress } from './SongCardStatus';
 import type { SeparationFailure } from '../logic/separationFailure';
 import { SeparationFailedIcon } from './SeparationFailedIcon';
+import { coverUrlOf } from '../logic/songStatus';
 
 /** Fields of a library song or USDB search result that the card displays. */
 export interface SongCardSong {
@@ -25,6 +27,8 @@ export interface SongCardSong {
 interface SongCardProps {
   song: SongCardSong;
   onClick: () => void;
+  /** Opens the song's action menu; none hides the button. */
+  onMenuClick?: (e: React.MouseEvent) => void;
   onActionClick?: (e: React.MouseEvent) => void;
   isDownloading?: boolean;
   isDownloaded?: boolean;
@@ -42,6 +46,7 @@ const tagSx = { px: 0.5, borderRadius: 2, fontSize: '0.75rem' } as const;
 export const SongCard: React.FC<SongCardProps> = ({
   song,
   onClick,
+  onMenuClick,
   onActionClick,
   isDownloading,
   isDownloaded,
@@ -51,11 +56,7 @@ export const SongCard: React.FC<SongCardProps> = ({
 }) => {
   const { t } = useTranslation();
 
-  const rawCover = song.cover || song.coverThumbnail;
-  const coverUrl =
-    song.hasCover !== false && typeof rawCover === 'string' && rawCover.length > 0
-      ? rawCover
-      : null;
+  const coverUrl = coverUrlOf(song);
 
   return (
     <Card
@@ -84,9 +85,9 @@ export const SongCard: React.FC<SongCardProps> = ({
         if (!isDownloading) onClick();
       }}
       onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
+        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
           e.preventDefault();
-          onClick();
+          if (!isDownloading) onClick();
         }
       }}
     >
@@ -111,6 +112,26 @@ export const SongCard: React.FC<SongCardProps> = ({
           <MusicNoteIcon sx={{ fontSize: 40, opacity: 0.2 }} />
         )}
       </Box>
+      {onMenuClick && (
+        <IconButton
+          aria-label={t('melodiq.a11y.more_actions')}
+          size="small"
+          sx={{
+            position: 'absolute',
+            top: 8,
+            left: 8,
+            zIndex: 2,
+            bgcolor: 'action.disabledBackground',
+            '&:hover': { bgcolor: 'action.selected' },
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            onMenuClick(e);
+          }}
+        >
+          <MoreVertIcon fontSize="small" />
+        </IconButton>
+      )}
       <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
         <Typography
           variant="subtitle2"
@@ -149,7 +170,7 @@ export const SongCard: React.FC<SongCardProps> = ({
                 variant="caption"
                 sx={{ ...tagSx, bgcolor: 'primary.main', color: 'primary.contrastText' }}
               >
-                {t('melodiq.local_song_badge', 'Lokal')}
+                {t('melodiq.local_song_badge')}
               </Typography>
             )}
             {song.year && (

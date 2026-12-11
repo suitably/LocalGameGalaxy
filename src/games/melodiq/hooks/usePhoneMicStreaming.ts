@@ -4,6 +4,7 @@ import { startSteadyTicker } from '../../../lib/utils/steadyTicker';
 import { createLogger } from '../../../lib/logger';
 import { micGainFactor } from '../logic/clientProfile';
 import { createPitchBundler } from '../logic/pitchFrames';
+import { LOCAL_PITCH_EVENT, type LocalPitchDetail } from '../gameplay/logic/windowEvents';
 
 const log = createLogger('PhoneClientEngine');
 
@@ -56,7 +57,9 @@ export const usePhoneMicStreaming = ({
       if (now - lastSendRef.current < SEND_INTERVAL_MS - 5) return;
       const pitch = active.getPitch();
       bundler.push(pitch, now);
-      window.dispatchEvent(new CustomEvent('melodiq_local_pitch', { detail: { pitch } }));
+      window.dispatchEvent(
+        new CustomEvent<LocalPitchDetail>(LOCAL_PITCH_EVENT, { detail: { pitch } }),
+      );
       lastSendRef.current = now;
     };
 

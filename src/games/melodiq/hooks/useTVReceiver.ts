@@ -12,6 +12,7 @@ import { useMultiChannelSync } from '../../../modules/sync';
 import { TV_CONTROL_SYNC, type TvControlMessage } from '../logic/syncChannels';
 import { shouldRenderTvState } from '../logic/hostStateStream';
 import { parseTvQueue, QUEUE_UPDATE_MESSAGE, type TvQueueEntry } from '../logic/tvQueue';
+import { TV_GAME_STATE_EVENT } from '../gameplay/logic/windowEvents';
 import {
   parseTvSessionResults,
   SESSION_RESULTS_MESSAGE,
@@ -189,7 +190,7 @@ export const useTVReceiver = () => {
         const state = payload as unknown as PassiveGameState;
         // usePassiveSync takes every state from the event; React re-renders only for visible
         // changes (logic/hostStateStream.ts), not ~30 times a second
-        window.dispatchEvent(new CustomEvent('melodiq_tv_game_state', { detail: payload }));
+        window.dispatchEvent(new CustomEvent(TV_GAME_STATE_EVENT, { detail: payload }));
         const now = performance.now();
         const last = renderedStateRef.current;
         if (shouldRenderTvState(last.state, state, now - last.at)) {

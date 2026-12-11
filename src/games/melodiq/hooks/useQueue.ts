@@ -1,18 +1,22 @@
-import { useState, useCallback, createContext, useContext } from 'react';
+import { useState, useCallback, useRef, createContext, useContext } from 'react';
 import React from 'react';
 import type { SongMeta } from '../db';
 import type { ActivePlayer, MelodiqParticipant, MelodiqProfile } from '../types';
 import type { QueueParticipantProfile } from '../logic/queueRoom';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { generateUUID } from '../../../lib/uuid';
+import { enrichQueueParticipants } from '../logic/queueParticipantUtils';
 import {
-  enrichQueueParticipants,
-  moveParticipant,
-  toggleParticipant,
-} from '../logic/queueParticipantUtils';
+  appendEntry,
+  moveEntry,
+  prependEntry,
+  removeEntry,
+  reorderEntryParticipant,
+  replaceEntrySong,
+  toggleEntryParticipant,
+} from '../logic/queueOps';
 import { useMultiChannelSync } from '../../../modules/sync';
 import { QUEUE_SYNC } from '../logic/syncChannels';
-import { withoutQueueEntry } from '../logic/queuePop';
 import { usePhoneQueueRoom } from './usePhoneQueueRoom';
 
 function recordSongToHistory(song: SongMeta) {
@@ -99,6 +103,7 @@ export const QueueProvider: React.FC<{
     const stored = storage.get(QUEUE_STORAGE_KEY);
     return stored ? JSON.parse(stored) : [];
   });
+  const queueRef = useRef(queue);
 
   const [nowPlaying, setNowPlayingState] = useState<SongMeta | null>(() => {
     if (isClient) return null;
@@ -114,6 +119,7 @@ export const QueueProvider: React.FC<{
     selfEcho: false,
     onMessage: (message) => {
       if (message.type === 'UPDATE_QUEUE') {
+        queueRef.current = message.payload;
         setQueue(message.payload);
       } else if (message.type === 'UPDATE_NOW_PLAYING') {
         setNowPlayingState(message.payload);
@@ -138,13 +144,6 @@ export const QueueProvider: React.FC<{
     [publishLocal],
   );
 
-  const syncQueue = useCallback((newQueue: QueueItem[]) => {
-    setQueue(newQueue);
-    if (!isClient) {
-      storage.setJson(QUEUE_STORAGE_KEY, newQueue);
-    }
-  }, []);
-
   const syncNowPlaying = useCallback((song: SongMeta | null) => {
     setNowPlayingState(song);
     if (!isClient) {
@@ -165,27 +164,43 @@ export const QueueProvider: React.FC<{
     [syncNowPlaying, broadcastNowPlaying],
   );
 
+  // Host only. Computes the next queue from the latest one (ref, so several calls in one click
+  // chain correctly), then sets state, persists and broadcasts exactly once.
+  const commitQueue = useCallback(
+    (updater: (prev: QueueItem[]) => readonly QueueItem[]) => {
+      const prev = queueRef.current;
+      const next = updater(prev) as QueueItem[];
+      if (next === prev) return;
+      queueRef.current = next;
+      setQueue(next);
+      storage.setJson(QUEUE_STORAGE_KEY, next);
+      broadcastQueue(next);
+    },
+    [broadcastQueue],
+  );
+
   const addToQueue = useCallback(
     (song: SongMeta, requester?: string, requesterId?: string) => {
       if (isClient) {
         sendRequest({ type: 'queue.add', songId: song.id });
         return;
       }
-
+      // Duplicates are allowed on purpose, so the same song can be queued back-to-back.
       const newItem = createQueueItem(song, requester, requesterId);
-
-      // The strict duplicate check was removed to allow users to queue the same song back-to-back.
-      // If accidental double clicks become an issue, we should implement a time-based debounce instead.
-
-      setQueue((prev) => {
-        const next = [...prev, newItem];
-        storage.setJson(QUEUE_STORAGE_KEY, next);
-        broadcastQueue(next);
-        return next;
-      });
+      commitQueue((prev) => appendEntry(prev, newItem));
       recordSongToHistory(song);
     },
-    [broadcastQueue, sendRequest],
+    [commitQueue, sendRequest],
+  );
+
+  const addNext = useCallback(
+    (song: SongMeta, requester?: string, requesterId?: string) => {
+      if (isClient) return;
+      const newItem = createQueueItem(song, requester, requesterId);
+      commitQueue((prev) => prependEntry(prev, newItem));
+      recordSongToHistory(song);
+    },
+    [commitQueue],
   );
 
   const removeFromQueue = useCallback(
@@ -194,30 +209,18 @@ export const QueueProvider: React.FC<{
         sendRequest({ type: 'queue.remove', itemId });
         return;
       }
-
-      setQueue((prev) => {
-        const next = prev.filter((item) => item.id !== itemId);
-        storage.setJson(QUEUE_STORAGE_KEY, next);
-        broadcastQueue(next);
-        return next;
-      });
+      commitQueue((prev) => removeEntry(prev, itemId));
     },
-    [broadcastQueue, sendRequest],
+    [commitQueue, sendRequest],
   );
 
   const popNext = useCallback((): QueueItem | null => {
     // Phones show the host's queue; their own `queue` stays empty and storage is the host's
-    if (isClient || queue.length === 0) return null;
-
-    const nextItem = queue[0];
-    // Functional update: `queue` misses songs added in the same click (skip and requeue, #921)
-    setQueue((prev) => {
-      const next = withoutQueueEntry(prev, nextItem.id);
-      storage.setJson(QUEUE_STORAGE_KEY, next);
-      broadcastQueue(next);
-      return next;
-    });
-
+    if (isClient) return null;
+    // Latest queue (ref) includes songs added in the same click (skip and requeue, #921)
+    const nextItem = queueRef.current[0];
+    if (!nextItem) return null;
+    commitQueue((prev) => removeEntry(prev, nextItem.id));
     return {
       ...nextItem,
       song: {
@@ -225,14 +228,12 @@ export const QueueProvider: React.FC<{
         requester: nextItem.requester,
       },
     };
-  }, [queue, broadcastQueue]);
+  }, [commitQueue]);
 
   const clearQueue = useCallback(() => {
     if (isClient) return; // Client shouldn't clear entire queue usually
-    const next: QueueItem[] = [];
-    syncQueue(next);
-    broadcastQueue(next);
-  }, [syncQueue, broadcastQueue]);
+    commitQueue(() => []);
+  }, [commitQueue]);
 
   const playPlaylistNow = useCallback(
     (songs: SongMeta[], requester?: string) => {
@@ -247,8 +248,7 @@ export const QueueProvider: React.FC<{
         requester,
         participants: enrichedSession,
       }));
-      syncQueue(next);
-      broadcastQueue(next);
+      commitQueue(() => next);
 
       // Dispatch an event to play the first song immediately
       if (next.length > 0) {
@@ -256,38 +256,15 @@ export const QueueProvider: React.FC<{
         window.dispatchEvent(event);
       }
     },
-    [syncQueue, broadcastQueue],
-  );
-
-  const addNext = useCallback(
-    (song: SongMeta, requester?: string, requesterId?: string) => {
-      const newItem = createQueueItem(song, requester, requesterId);
-
-      // The strict duplicate check was removed to allow users to queue the same song back-to-back.
-      // If accidental double clicks become an issue, we should implement a time-based debounce instead.
-
-      setQueue((prev) => {
-        const next = [newItem, ...prev];
-        storage.setJson(QUEUE_STORAGE_KEY, next);
-        broadcastQueue(next);
-        return next;
-      });
-      recordSongToHistory(song);
-    },
-    [broadcastQueue],
+    [commitQueue],
   );
 
   const replaceItem = useCallback(
     (itemId: string, newSong: SongMeta) => {
       if (isClient) return;
-      setQueue((prev) => {
-        const next = prev.map((item) => (item.id === itemId ? { ...item, song: newSong } : item));
-        storage.setJson(QUEUE_STORAGE_KEY, next);
-        broadcastQueue(next);
-        return next;
-      });
+      commitQueue((prev) => replaceEntrySong(prev, itemId, newSong));
     },
-    [broadcastQueue],
+    [commitQueue],
   );
 
   const toggleQueueParticipant = useCallback(
@@ -296,22 +273,9 @@ export const QueueProvider: React.FC<{
         sendRequest({ type: 'queue.toggle_participant', itemId, deviceId, profile });
         return;
       }
-
-      setQueue((prev) => {
-        const next = prev.map((item) =>
-          item.id === itemId
-            ? {
-                ...item,
-                participants: toggleParticipant(item.participants || [], deviceId, profile),
-              }
-            : item,
-        );
-        storage.setJson(QUEUE_STORAGE_KEY, next);
-        broadcastQueue(next);
-        return next;
-      });
+      commitQueue((prev) => toggleEntryParticipant(prev, itemId, deviceId, profile));
     },
-    [broadcastQueue, sendRequest],
+    [commitQueue, sendRequest],
   );
 
   const reorderQueueParticipant = useCallback(
@@ -320,39 +284,17 @@ export const QueueProvider: React.FC<{
         sendRequest({ type: 'queue.reorder_participant', itemId, startIndex, endIndex });
         return;
       }
-      setQueue((prev) => {
-        const next = prev.map((item) =>
-          item.id === itemId
-            ? {
-                ...item,
-                participants: moveParticipant(item.participants || [], startIndex, endIndex),
-              }
-            : item,
-        );
-        storage.setJson(QUEUE_STORAGE_KEY, next);
-        broadcastQueue(next);
-        return next;
-      });
+      commitQueue((prev) => reorderEntryParticipant(prev, itemId, startIndex, endIndex));
     },
-    [broadcastQueue, sendRequest],
+    [commitQueue, sendRequest],
   );
 
   const moveItem = useCallback(
     (fromIndex: number, toIndex: number) => {
-      setQueue((prev) => {
-        if (fromIndex < 0 || fromIndex >= prev.length || toIndex < 0 || toIndex >= prev.length)
-          return prev;
-
-        const next = [...prev];
-        const [movedItem] = next.splice(fromIndex, 1);
-        next.splice(toIndex, 0, movedItem);
-
-        storage.setJson(QUEUE_STORAGE_KEY, next);
-        broadcastQueue(next);
-        return next;
-      });
+      if (isClient) return;
+      commitQueue((prev) => moveEntry(prev, fromIndex, toIndex));
     },
-    [broadcastQueue],
+    [commitQueue],
   );
 
   const shownQueue = isClient ? phoneQueue.queue : (remoteQueue ?? queue);

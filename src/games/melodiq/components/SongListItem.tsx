@@ -10,6 +10,7 @@ import { type SongCardSong } from './SongCard';
 import { formatDuration } from '../utils';
 import { useTranslation } from 'react-i18next';
 import { SeparationFailedIcon } from './SeparationFailedIcon';
+import { aiJobKind, coverUrlOf, jobLabelKey, showsDownloadButton } from '../logic/songStatus';
 
 interface SongListItemProps {
   song: SongCardSong;
@@ -36,12 +37,7 @@ export const SongListItem: React.FC<SongListItemProps> = ({
 }) => {
   const { t } = useTranslation();
 
-  const rawCover = song.cover || song.coverThumbnail;
-  const coverUrl = typeof rawCover === 'string' && rawCover.length > 0 ? rawCover : null;
-
-  const handleClick = () => {
-    onClick();
-  };
+  const coverUrl = coverUrlOf(song);
 
   return (
     <Box
@@ -62,7 +58,7 @@ export const SongListItem: React.FC<SongListItemProps> = ({
         opacity: isDownloading ? 0.6 : 1,
         pointerEvents: isDownloading ? 'none' : 'auto',
       }}
-      onClick={handleClick}
+      onClick={onClick}
     >
       {/* Cover Art */}
       <Box
@@ -131,14 +127,14 @@ export const SongListItem: React.FC<SongListItemProps> = ({
           <Typography
             variant="body2"
             sx={{
-              bgcolor: 'primary.dark',
-              color: 'text.primary',
+              bgcolor: 'primary.main',
+              color: 'primary.contrastText',
               px: 1,
               borderRadius: 5,
               fontSize: '0.75rem',
             }}
           >
-            {t('melodiq.local_song_badge', 'Lokal')}
+            {t('melodiq.local_song_badge')}
           </Typography>
         )}
         {song.duration && (
@@ -159,7 +155,7 @@ export const SongListItem: React.FC<SongListItemProps> = ({
       {/* Download / AI Status */}
       {(isDownloading || hasActiveJob) && (
         <Box sx={{ display: 'flex', alignItems: 'center', ml: 2, mr: 1 }}>
-          {hasActiveJob && (activeJobType === 'full-sync' || activeJobType === 'separate') ? (
+          {hasActiveJob && aiJobKind(activeJobType) ? (
             <Chip
               icon={
                 <AutoAwesomeIcon
@@ -169,11 +165,9 @@ export const SongListItem: React.FC<SongListItemProps> = ({
                   }}
                 />
               }
-              label={`${downloadProgress !== undefined && downloadProgress > 0 ? `${downloadProgress}% ` : ''}${
-                activeJobType === 'full-sync'
-                  ? t('melodiq.ai_sync_active', 'KI-Sync')
-                  : t('melodiq.vocal_separation_active', 'Vokaltrennung')
-              }`}
+              label={`${downloadProgress !== undefined && downloadProgress > 0 ? `${downloadProgress}% ` : ''}${t(
+                jobLabelKey(activeJobType),
+              )}`}
               size="small"
               color="secondary"
               sx={{
@@ -200,19 +194,26 @@ export const SongListItem: React.FC<SongListItemProps> = ({
       )}
 
       {/* Cloud Icon for Online Search Items */}
-      {!isDownloading && !isDownloaded && song.usdbId && onActionClick && (
-        <IconButton
-          aria-label={t('common.a11y.download')}
-          size="small"
-          sx={{ ml: 1, color: 'primary.text' }}
-          onClick={(e) => {
-            e.stopPropagation();
-            onActionClick(e);
-          }}
-        >
-          <CloudDownloadIcon />
-        </IconButton>
-      )}
+      {onActionClick &&
+        showsDownloadButton({
+          isDownloading,
+          isDownloaded,
+          hasActiveJob,
+          hasUsdbId: Boolean(song.usdbId),
+          hasAction: true,
+        }) && (
+          <IconButton
+            aria-label={t('common.a11y.download')}
+            size="small"
+            sx={{ ml: 1, color: 'primary.text' }}
+            onClick={(e) => {
+              e.stopPropagation();
+              onActionClick(e);
+            }}
+          >
+            <CloudDownloadIcon />
+          </IconButton>
+        )}
 
       {/* Menu Action (for touch devices mainly, or standard access) */}
       {onMenuClick && (

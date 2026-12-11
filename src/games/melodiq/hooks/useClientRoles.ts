@@ -1,16 +1,14 @@
 import { useState, useCallback } from 'react';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import { DEFAULT_CLIENT_ROLE, readRoles } from '../logic/clientRoles';
 import type { ClientRole } from '../types';
 
 export const useClientRoles = () => {
-  const [roles, setRoles] = useState<Record<string, ClientRole>>(() => {
-    const stored = storage.get(STORAGE_KEYS.MELODIQ_CLIENT_ROLES);
-    return stored ? JSON.parse(stored) : {};
-  });
+  const [roles, setRoles] = useState<Record<string, ClientRole>>(readRoles);
 
   const getRole = useCallback(
     (deviceId: string): ClientRole => {
-      return roles[deviceId] || 'singer';
+      return roles[deviceId] || DEFAULT_CLIENT_ROLE;
     },
     [roles],
   );

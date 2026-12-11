@@ -33,10 +33,6 @@ export interface UseScoringEngineProps {
   isPlayingRef: React.RefObject<boolean>;
   /** The song's sung view from its ScoreSong (tracks, BPM, GAP). */
   parsedSong: SongWithNotes | null;
-  /** Multiplier applied to BPM for slower/faster lyric scroll (default 1.0). */
-  bpmMultiplier: number;
-  /** Per-track score weights: `[1.0]` for single singer, `[0.5, 0.5]` for duets. */
-  trackScoreWeights: number[];
   /** Score multiplier for golden notes (`*` type). Typically 2.0. */
   goldenNoteMultiplier: number;
   /** Dev-only: Override all pitch detection with a fixed MIDI note number for testing. */
@@ -50,7 +46,6 @@ export interface UseScoringEngineProps {
   _duration: number;
   micLatency?: number;
   onPlaybackUpdate?: (state: PlaybackUpdateState) => void;
-  setScores?: React.Dispatch<React.SetStateAction<Record<string, number>>>;
   /** Ref to the current virtual audio time in seconds (used for lyric sync when audioRef is unavailable). */
   virtualTimeRef: React.RefObject<number>;
 }

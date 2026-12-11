@@ -1,0 +1,1 @@
+- **Melodiq: "Default click action" setting removed:** it had no effect.

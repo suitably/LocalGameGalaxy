@@ -28,7 +28,7 @@ interface MelodiqHomeViewProps {
   canDownload: boolean;
   viewMode: 'list' | 'grid';
   handleSelectSong: OnlineProps['handleSelectSong'];
-  handleSongLongPress: OnlineProps['handleSongLongPress'];
+  handleSongLongPress: (song: SongMeta) => void;
   handleDownloadAndQueue: OnlineProps['handleDownloadAndQueue'];
   handleDownloadOnly: OnlineProps['handleDownloadOnly'];
   /** Opens a playlist from the library's Playlists tab. */
@@ -90,6 +90,7 @@ export const MelodiqHomeView: React.FC<MelodiqHomeViewProps> = ({
           onSelectSong={handleSelectSong}
           onSongActions={handleSongLongPress}
           onOpenPlaylist={onOpenPlaylist}
+          isSinger={isSinger}
         />
       )}
 

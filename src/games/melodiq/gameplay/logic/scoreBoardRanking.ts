@@ -52,3 +52,36 @@ export const buildHistoricalRanking = (
   }
   return entries.sort((a, b) => b.score - a.score).slice(0, HISTORY_LIMIT);
 };
+
+/** A scoreboard row without history (live scores, no stored results). */
+export const toScoreBoardRow = (
+  p: { config: ScoreBoardPlayer['config'] & { isRemote?: boolean }; score: number },
+  score: number = p.score,
+): ScoreBoardPlayer => ({
+  config: p.config,
+  score,
+  history: [],
+  isNewRecord: false,
+  isRemote: p.config.isRemote,
+});
+
+/**
+ * Rows the final scoreboard shows. A passive screen (TV, follower) shows what the host sent,
+ * because only the host stores history and records; a host shows its own results first.
+ * Without either, the live scores of `fallback` are shown.
+ */
+export const pickResults = (
+  ctx: {
+    isPassive: boolean;
+    results: ScoreBoardPlayer[];
+    passiveResults?: ScoreBoardPlayer[];
+  },
+  fallback: ScoreBoardPlayer[],
+): ScoreBoardPlayer[] => {
+  const own = ctx.results;
+  const hosted = ctx.passiveResults ?? [];
+  const [first, second] = ctx.isPassive ? [hosted, own] : [own, hosted];
+  if (first.length > 0) return first;
+  if (second.length > 0) return second;
+  return fallback;
+};

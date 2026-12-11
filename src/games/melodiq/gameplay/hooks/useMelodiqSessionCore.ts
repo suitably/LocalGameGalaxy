@@ -120,6 +120,7 @@ export function useMelodiqSessionCore(
     setIsPlaying: audioCtrl.setIsPlaying,
     videoRef: audioCtrl.videoRef,
     isTVMode,
+    isPassive,
   });
 
   const scoringCtrl = useSessionScoringController({
@@ -150,6 +151,7 @@ export function useMelodiqSessionCore(
     passiveState: passiveState || null,
     isClient,
     isTVMode,
+    clientDeviceId,
     players,
     setPlayers,
     playersRef,

@@ -1,11 +1,22 @@
 import { useEffect, useRef } from 'react';
 import { storage, STORAGE_KEYS } from '../../../../lib/storage';
-import { PlayerRuntime } from './PlayerRuntime';
+import { type PlayerRuntime } from './PlayerRuntime';
 import { type PassiveGameState } from '../../types';
 import { type ScoreDisplayHandle } from '../ScoreDisplay';
-import { PASSIVE_PLAY_RETRY_MS, shouldRetryPassivePlay } from '../logic/passivePlayback';
+import {
+  applyPassiveSingerState,
+  isOwnSinger,
+  PASSIVE_PLAY_RETRY_MS,
+  reconcilePassiveRoster,
+  shouldRetryPassivePlay,
+} from '../logic/passivePlayback';
+import {
+  LOCAL_PITCH_EVENT,
+  TV_GAME_STATE_EVENT,
+  type LocalPitchEvent,
+  type TvGameStateEvent,
+} from '../logic/windowEvents';
 import { createRemoteClock } from '../logic/remoteClock';
-import { applySungSegments } from '../../logic/hostStateStream';
 import {
   correctDrift,
   type DriftDirection,
@@ -27,6 +38,8 @@ interface UsePassiveSyncProps {
   passiveState: PassiveGameState | null;
   isClient: boolean;
   isTVMode?: boolean;
+  /** This phone's device id (client only): finds its own singer. */
+  clientDeviceId?: string;
   players: PlayerRuntime[];
   setPlayers: React.Dispatch<React.SetStateAction<PlayerRuntime[]>>;
   playersRef: React.RefObject<PlayerRuntime[]>;
@@ -46,6 +59,7 @@ export function usePassiveSync({
   passiveState,
   isClient,
   isTVMode: _isTVMode = false,
+  clientDeviceId,
   setPlayers,
   playersRef,
   scoreDisplayRef,
@@ -71,24 +85,8 @@ export function usePassiveSync({
       if (!passiveState) return;
 
       const remotePlayers = passiveState.players || [];
-      const currentIds = (playersRef.current || []).map((p) => p.config.id).join(',');
-      const remoteIds = remotePlayers.map((p) => p.id).join(',');
-
-      if (currentIds !== remoteIds) {
-        // A phone joining or leaving keeps the other singers (and their drawn segments)
-        const existing = new Map((playersRef.current || []).map((rt) => [rt.config.id, rt]));
-        const newPlayers = remotePlayers.map(
-          (p) =>
-            existing.get(p.id) ??
-            new PlayerRuntime({
-              id: p.id,
-              name: p.name,
-              hue: p.hue,
-              isRemote: true,
-              // Lets a phone find its own singer (lane scope)
-              deviceId: p.config?.deviceId,
-            }),
-        );
+      const newPlayers = reconcilePassiveRoster(playersRef.current || [], remotePlayers);
+      if (newPlayers) {
         setPlayers(newPlayers);
         playersRef.current = newPlayers;
       }
@@ -96,27 +94,9 @@ export function usePassiveSync({
       remotePlayers.forEach((pState, idx) => {
         const rt = playersRef.current?.[idx];
         if (rt) {
-          rt.pitchRef.current = pState.currentPitch;
-          rt.activeSegments = pState.activeSegments;
-          if (pState.sungSegments) {
-            rt.segmentsRef.current = applySungSegments(
-              rt.segmentsRef.current,
-              pState.sungSegments,
-              pState.sungSegmentsDelta,
-            );
-          }
-          rt.trackScores = pState.trackScores;
-          rt.score = pState.score;
-          rt.combo = pState.combo;
-
-          if (pState.lastHit && (!rt.lastHit || pState.lastHit.timestamp > rt.lastHit.timestamp)) {
-            rt.lastHit = pState.lastHit;
-            scoreDisplayRef.current?.triggerHit(
-              pState.id,
-              pState.lastHit.rating,
-              pState.combo,
-              pState.lastHit.score,
-            );
+          const hit = applyPassiveSingerState(rt, pState);
+          if (hit) {
+            scoreDisplayRef.current?.triggerHit(pState.id, hit.rating, pState.combo, hit.score);
           }
         }
       });
@@ -144,7 +124,7 @@ export function usePassiveSync({
         nextPlayAttemptRef.current = now + PASSIVE_PLAY_RETRY_MS;
         // Immediately update ref to prevent duplicate trigger loops
         if (isPlayingRef.current !== undefined) {
-          (isPlayingRef as any).current = passiveState.isPlaying;
+          (isPlayingRef as React.MutableRefObject<boolean>).current = passiveState.isPlaying;
         }
 
         if (passiveState.isPlaying) {
@@ -160,8 +140,11 @@ export function usePassiveSync({
             try {
               if (audioRef.current) await audioRef.current.play();
               setPassivePlayBlocked(false);
-            } catch (e: any) {
-              console.warn('[Session] Passive play blocked by autoplay policy:', e.name);
+            } catch (e: unknown) {
+              console.warn(
+                '[Session] Passive play blocked by autoplay policy:',
+                e instanceof Error ? e.name : e,
+              );
             }
           };
           tryPlay();
@@ -216,7 +199,7 @@ export function usePassiveSync({
         const estimatedHostTime = hostTime + PHONE_TRANSPORT_SEC;
         const drift = Math.abs(virtualTimeRef.current! - estimatedHostTime);
         if (!isPlayingRef.current || drift > PHONE_CLOCK_TOLERANCE_SEC) {
-          (virtualTimeRef as any).current = estimatedHostTime;
+          (virtualTimeRef as React.MutableRefObject<number>).current = estimatedHostTime;
         }
       }
     };
@@ -225,9 +208,9 @@ export function usePassiveSync({
       handleGameState(passiveState);
     }
 
-    const onEvent = (e: any) => handleGameState(e.detail);
-    window.addEventListener('melodiq_tv_game_state', onEvent);
-    return () => window.removeEventListener('melodiq_tv_game_state', onEvent);
+    const onEvent = (e: Event) => handleGameState((e as TvGameStateEvent).detail);
+    window.addEventListener(TV_GAME_STATE_EVENT, onEvent);
+    return () => window.removeEventListener(TV_GAME_STATE_EVENT, onEvent);
   }, [isPassive, isClient]);
 
   // Sync local pitch directly from PhoneClientEngine (bypassing network latency for the local cursor)
@@ -245,16 +228,16 @@ export function usePassiveSync({
       }
     }
 
-    const handleLocalPitch = (e: any) => {
-      const { pitch } = e.detail;
+    const handleLocalPitch = (e: Event) => {
+      const { pitch } = (e as LocalPitchEvent).detail;
       playersRef.current?.forEach((rt) => {
-        if (rt.config.name === myName) {
+        if (isOwnSinger(rt, { deviceId: clientDeviceId, name: myName })) {
           rt.pitchRef.current = pitch;
         }
       });
     };
 
-    window.addEventListener('melodiq_local_pitch', handleLocalPitch);
-    return () => window.removeEventListener('melodiq_local_pitch', handleLocalPitch);
-  }, [isClient, playersRef]);
+    window.addEventListener(LOCAL_PITCH_EVENT, handleLocalPitch);
+    return () => window.removeEventListener(LOCAL_PITCH_EVENT, handleLocalPitch);
+  }, [isClient, playersRef, clientDeviceId]);
 }

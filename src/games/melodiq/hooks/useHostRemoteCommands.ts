@@ -5,7 +5,7 @@ import {
   type RemoteCommandEvent,
   type RemoteCommandName,
 } from '../logic/remoteCommands';
-import { getRoleForDevice } from '../components/useStoredRoles';
+import { getRoleForDevice } from '../logic/clientRoles';
 import { MELODIQ_GAME_KEY, useMelodiqRoomTransport } from './useMelodiqRoomTransport';
 
 interface Options {
