@@ -1,10 +1,13 @@
 project('ludus',
-  version: '0.1.0',
+  version: '0.0.0',
   meson_version: '>= 1.0',
   license: 'AGPL-3.0-or-later',
 )
 
-app_id = 'de.nexumia.Ludus'
+base_id = 'de.nexumia.Ludus'
+# Nightly app next to the stable one (docs/tech/linux-host-app.md §7).
+nightly = get_option('profile') == 'development'
+app_id = nightly ? base_id + '.Devel' : base_id
 
 python = import('python').find_installation('python3')
 pythondir = python.get_install_dir()
@@ -57,12 +60,23 @@ configure_file(
   install_dir: pythondir / 'ludus',
 )
 
-install_data('data' / app_id + '.desktop', install_dir: get_option('datadir') / 'applications')
-install_data('data' / app_id + '.metainfo.xml', install_dir: get_option('datadir') / 'metainfo')
-install_data('data/icons/hicolor/scalable/apps' / app_id + '.svg',
-  install_dir: get_option('datadir') / 'icons/hicolor/scalable/apps')
+if nightly
+  variant = [python, files('build-aux/nightly.py'), '@INPUT@', '@OUTPUT@', app_id]
+  desktop = configure_file(input: 'data' / base_id + '.desktop',
+    output: app_id + '.desktop', command: variant)
+  metainfo = configure_file(input: 'data' / base_id + '.metainfo.xml',
+    output: app_id + '.metainfo.xml', command: variant)
+else
+  desktop = files('data' / base_id + '.desktop')
+  metainfo = files('data' / base_id + '.metainfo.xml')
+endif
+install_data(desktop, install_dir: get_option('datadir') / 'applications')
+install_data(metainfo, install_dir: get_option('datadir') / 'metainfo')
+install_data('data/icons/hicolor/scalable/apps' / base_id + '.svg',
+  install_dir: get_option('datadir') / 'icons/hicolor/scalable/apps',
+  rename: app_id + '.svg')
 
 desktop_file_validate = find_program('desktop-file-validate', required: false)
 if desktop_file_validate.found()
-  test('validate-desktop', desktop_file_validate, args: [files('data' / app_id + '.desktop')])
+  test('validate-desktop', desktop_file_validate, args: [desktop])
 endif

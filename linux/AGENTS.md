@@ -22,3 +22,6 @@ visible name **Party Games** (chosen by the owner on 2026-12-11).
   passes `ludus/server/output.py` `redact`.
 - Tests: `PHOSH_TOOLKIT=<toolkit checkout> /usr/bin/python3 -m pytest -q linux/tests`
   (the distribution Python that has PyGObject).
+- Releases: tags `ludus-v<version>` and fragments in `linux/changelog.d/`,
+  not the repository's root `changelog.d/` (that is the Nexumia
+  changelog); [linux-host-app §7](../docs/tech/linux-host-app.md).

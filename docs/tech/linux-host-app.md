@@ -20,6 +20,8 @@ sources:
   - 'linux/ludus/game_launcher.py'
   - 'linux/de.nexumia.Ludus.yml'
   - '.github/workflows/linux-flatpak.yml'
+  - '.github/workflows/linux-release.yml'
+  - 'linux/release.toml'
   - 'server/src/core/configSources.ts'
   - 'server/src/core/pairing.ts'
 ---
@@ -70,7 +72,7 @@ A failed start or a crash shows an `AdwBanner` with the reason (missing Node, mi
 
 ## 6. Flatpak
 
-`linux/de.nexumia.Ludus.yml` (GNOME runtime 51), built for x86_64 and aarch64 by the workflow "Linux app Flatpak" (`.github/workflows/linux-flatpak.yml`, phosh-toolkit's reusable workflow v0.10.0; runs when `linux/**` or `server/**` changes). The bundles are workflow artifacts `de.nexumia.Ludus-<arch>`.
+`linux/de.nexumia.Ludus.yml` (GNOME runtime 51), built for x86_64 and aarch64 by the workflow "Linux app Flatpak" (`.github/workflows/linux-flatpak.yml`, phosh-toolkit's reusable workflow v0.10.0; runs when `linux/**` or `server/**` changes). The bundles are workflow artifacts `de.nexumia.Ludus-<arch>`; published builds: §7.
 
 | Module           | What it puts into the bundle                                                                                                                                                                            |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -87,6 +89,21 @@ A failed start or a crash shows an `AdwBanner` with the reason (missing Node, mi
 
 **Unverified:** the bundle was not installed or run on the phone; a YouTube download inside the sandbox (yt-dlp with Node as runtime, the runtime's ffmpeg and its codecs) was not tried.
 
-## 7. Not built yet
+## 7. Releases and the app repository
 
-No release channel (the app is not in the phone's software centre; bundles come from CI artifacts), no screenshots in the metainfo, no update check for the manifest's modules. Order and details: [task spec](../tasks/LINUX-HOST-APP.md).
+The app reaches the phone through the shared Flatpak repository `flatpak.nexumia.de` ([nexumia-de/phosh-apps](https://github.com/nexumia-de/phosh-apps), line `suitably/LocalGameGalaxy ludus-v*` in its `apps.txt`), as two apps side by side:
+
+| Channel | App                                              | Fed by                                                                               |
+| ------- | ------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Stable  | Party Games (`de.nexumia.Ludus`)                 | a tag `ludus-v<version>`; bundles on the GitHub Release of that tag                  |
+| Nightly | Party Games (Nightly) (`de.nexumia.Ludus.Devel`) | every push to `main` that changes `linux/` or `server/`; pre-release `ludus-nightly` |
+
+- **Own tag prefix.** This repository's `v*` tags are the Nexumia releases (`release.yml`), so the app uses `ludus-v` (`linux/release.toml`, input `tag-prefix` of the toolkit's `flatpak.yml`). `ludus-*` tags start only "Linux app Flatpak".
+- **Changelog.** User-visible changes to the app add `linux/changelog.d/<slug>.<feature|improvement|fix>.md` (`linux/changelog.d/README.md`); the check "Changelog" of the workflow "Linux app release" asks for one on pull requests that change `linux/` (label `no-changelog` for internal changes). The repository's root `changelog.d/` is the Nexumia changelog and stays separate.
+- **Releasing.** Actions → "Linux app release" → Run workflow opens the pull request "Release ludus-v<version>" (version bump in `linux/meson.build` and `ludus/__init__.py`, `<release>` in the metainfo, fragments deleted). Merging it tags the commit; the tag build publishes the stable app. Until the first release the version is `0.0.0` and the metainfo has an empty `<releases/>`.
+- **Nightly variant.** `-Dprofile=development` (meson) builds the app as `de.nexumia.Ludus.Devel` with its own desktop file, metainfo and icon name (`linux/build-aux/nightly.py`) and a striped header bar. Stable and nightly keep separate settings and server data, but both use port 3000, so run one at a time.
+- **Secrets** (repository settings): `RELEASE_TOKEN` (shared with `changelog-release.yml`; release pull request and tag) and `PUBLISH_TOKEN` (tells phosh-apps to publish at once; without it its daily run does).
+
+## 8. Not built yet
+
+No screenshots in the metainfo (the release tooling can take them from the built Flatpak once the app has demo data), no update check for the manifest's modules. Order and details: [task spec](../tasks/LINUX-HOST-APP.md).

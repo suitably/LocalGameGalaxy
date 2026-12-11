@@ -24,14 +24,15 @@ Background: [ADR-0012](../adr/0012-linux-host-app.md), current state: [linux-hos
 
 - **Slice 1 (2026-12-11):** app skeleton, server supervisor, pairing and Open Game, song folder, log page, tests, CI test job.
 - **Slice 2 (2026-12-11):** Flatpak manifest with Node, the server, yt-dlp; CI builds for x86_64 and aarch64 ([linux-host-app §6](../tech/linux-host-app.md#6-flatpak)).
+- **Slice 3 (2026-12-11):** release channel: tags `ludus-v*`, nightly app, changelog fragments, publishing through nexumia-de/phosh-apps ([linux-host-app §7](../tech/linux-host-app.md#7-releases-and-the-app-repository)).
 
 ## Next
 
-1. **Release channel.** `linux/release.toml` with `tag-prefix = "ludus-v"`, `linux/changelog.d/`, then `suitably/LocalGameGalaxy ludus-v*` in `nexumia-de/phosh-apps` `apps.txt` (owner). Must not collide with this repository's own release flow (`changelog-release.yml`, tags `v*`).
-2. **On the phone.** Install the bundle from the CI artifact (`flatpak install --user de.nexumia.Ludus-aarch64.flatpak`), pair the browser, download a song, sing with a second phone. Record which browsers work (WebRTC, `http://localhost` from the HTTPS page), memory use, and whether the server survives the screen locking.
-3. **Downloads in the app** (after 2): list of download jobs (`GET /api/usdb/jobs`) and free space; search and start stay in the web app.
-4. **Offline web app:** the server serves the built SPA, so hosting needs no internet for the app itself (songs still do). Needs a server change and a decision on CORS/origin for the pairing link.
-5. **Game inside the app window** (proposed in ADR-0012): `RTCPeerConnection` bridge to the Node server; decide after step 2.
+1. **On the phone.** Install Party Games from the `nexumia` Flatpak remote, pair the browser, download a song, sing with a second phone. Record which browsers work (WebRTC, `http://localhost` from the HTTPS page), memory use, and whether the server survives the screen locking.
+2. **Downloads in the app** (after 1): list of download jobs (`GET /api/usdb/jobs`) and free space; search and start stay in the web app.
+3. **Offline web app:** the server serves the built SPA, so hosting needs no internet for the app itself (songs still do). Needs a server change and a decision on CORS/origin for the pairing link.
+4. **Game inside the app window** (proposed in ADR-0012): `RTCPeerConnection` bridge to the Node server; decide after step 1.
+5. **Screenshots:** `[[screenshots.shot]]` in `linux/release.toml` with demo data (fixed address and folder), so the metainfo shows the app and the release run smoke-tests the built Flatpak.
 6. **Module updates:** the toolkit's `update-check.yml` for the manifest's `x-checker-data`, and a check that `server-npm-sources.json` matches `server/package-lock.json`.
 
 ## Later: Android host without the helper

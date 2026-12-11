@@ -2,6 +2,9 @@ name: Linux app Flatpak
 on:
   push:
     branches: [main]
+    # ludus-v<version> publishes the stable app; the repository's own
+    # v* tags are the Nexumia releases (release.yml) and start nothing here.
+    tags: ['ludus-v*']
     paths: ['linux/**', 'server/**', '.github/workflows/linux-flatpak.yml']
   pull_request:
     paths: ['linux/**', 'server/**', '.github/workflows/linux-flatpak.yml']
@@ -12,13 +15,20 @@ permissions:
 
 jobs:
   flatpak:
-    # The reusable workflow's release jobs declare contents: write; they
-    # are skipped here (no release channel yet, docs/tasks/LINUX-HOST-APP.md).
+    # Tags and pushes to main attach the bundles to GitHub Releases.
     permissions:
       contents: write
-    uses: nexumia-de/phosh-toolkit/.github/workflows/flatpak.yml@3cf8d3f4d6f6c51a33ca34e8a1248b38da434f00 # v0.10.0
+    uses: nexumia-de/phosh-toolkit/.github/workflows/flatpak.yml@e2ea1ee3ec18b879f64da882533c42874160266e # main after v0.10.0: input tag-prefix (#105)
     with:
       manifest: linux/de.nexumia.Ludus.yml
       metadata: linux/data/*
       dependencies-doc: docs/tech/dependencies.md
       release-config: linux/release.toml
+      # Tags publish Party Games, pushes to main Party Games (Nightly);
+      # nexumia-de/phosh-apps serves both (docs/tech/linux-host-app.md §7).
+      tag-prefix: ludus-v
+      release: true
+      nightly: true
+      publish-repo: nexumia-de/phosh-apps
+    secrets:
+      PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}

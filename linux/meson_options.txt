@@ -1,3 +1,6 @@
+option('profile', type: 'combo', choices: ['default', 'development'],
+  value: 'default',
+  description: 'development builds the nightly app de.nexumia.Ludus.Devel')
 option('server_entry', type: 'string', value: '',
   description: 'Installed path of the Nexumia server entry file (dist/index.js); empty uses server/dist of the source tree')
 option('build_label', type: 'string', value: '',
