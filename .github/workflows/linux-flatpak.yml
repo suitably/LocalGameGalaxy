@@ -32,3 +32,28 @@ jobs:
       publish-repo: nexumia-de/phosh-apps
     secrets:
       PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
+
+  # A published ludus-v* release becomes GitHub's "latest" release and breaks
+  # releases/latest/download/nexumia-server-* (setup wizard, quick-install
+  # scripts). Hand "latest" back to the newest Nexumia release (v*).
+  keep-nexumia-latest:
+    name: Keep the Nexumia release as latest
+    needs: flatpak
+    if: startsWith(github.ref, 'refs/tags/ludus-v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Mark newest v* release as latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '[.[] | select(.draft or .prerelease | not) | select(.tag_name | test("^v[0-9]"))] | sort_by(.published_at) | last | .tag_name // empty')
+          if [ -z "$TAG" ]; then
+            echo "::warning::No published v* release found."
+            exit 0
+          fi
+          gh release edit "$TAG" --latest --repo "$GITHUB_REPOSITORY"
+          echo "Latest release: $TAG"

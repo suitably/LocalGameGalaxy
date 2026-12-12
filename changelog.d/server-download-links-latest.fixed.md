@@ -1,0 +1,1 @@
+- **Server download links**: the download buttons in Settings → Connection and the quick-install scripts returned 404 since the first Ludus release, because `releases/latest` pointed to the Linux app. Nexumia releases are now marked as latest explicitly, and a Ludus release hands "latest" back.
