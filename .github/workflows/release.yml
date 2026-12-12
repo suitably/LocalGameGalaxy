@@ -167,13 +167,11 @@ jobs:
             echo "$KEYSTORE_BASE64" | base64 -d > android/app/release.jks
             echo "has_keystore=true" >> "$GITHUB_OUTPUT"
             echo "Release keystore configured and decoded."
-          elif [ "$GITHUB_EVENT_NAME" = "push" ]; then
-            # a tag release never ships a debug-signed APK (#590): it could not be updated later
-            echo "::error::ANDROID_KEYSTORE_BASE64 is not configured; a tag release needs the release keystore."
-            exit 1
           else
+            # A release never ships a debug-signed APK (#590): it could not be updated later.
+            # Without the keystore the release is published without nexumia.apk.
             echo "has_keystore=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::ANDROID_KEYSTORE_BASE64 not configured. Manual run: building nexumia-debug.apk as a workflow artifact only."
+            echo "::warning::ANDROID_KEYSTORE_BASE64 not configured: the release gets no nexumia.apk; nexumia-debug.apk is a workflow artifact only."
           fi
 
       - name: Build APK (Release, or Debug on Manual Runs)
