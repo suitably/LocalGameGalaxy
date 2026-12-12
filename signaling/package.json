@@ -1,6 +1,6 @@
 {
   "name": "galaxy-signaling",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "license": "AGPL-3.0-or-later",
   "description": "Standalone WebRTC BitTorrent tracker signaling microservice for LocalGameGalaxy and peer-to-peer web applications",
   "type": "module",
