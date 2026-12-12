@@ -1,1 +1,0 @@
-- **Releases**: a release is published without `nexumia.apk` when the Android signing keystore is not configured, instead of failing as a whole; server archives and Docker images are released either way.
