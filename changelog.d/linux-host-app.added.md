@@ -1,1 +1,0 @@
-- **Party Games for Linux phones (preview)**: a new app for Phosh phones (`linux/`) runs the Nexumia server on the phone itself, so the phone can host karaoke and download songs without a second computer; the games open in the browser. Installable from the Nexumia Flatpak repository (`flatpak.nexumia.de`) once its first release is out.

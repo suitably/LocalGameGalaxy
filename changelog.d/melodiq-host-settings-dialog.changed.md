@@ -1,1 +1,0 @@
-- **Melodiq: host settings on the phone**: the phone's host-settings dialog shows the same controls and labels as the host's settings (now including lyrics scale); sliders apply on release.
