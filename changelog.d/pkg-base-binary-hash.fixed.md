@@ -1,0 +1,1 @@
+- **Server binaries**: the release build of the server archives failed with "Binary hash does NOT match"; the packaging tool `@yao-pkg/pkg` is raised to 6.26.3, which knows the current Node.js 24 base binaries.
