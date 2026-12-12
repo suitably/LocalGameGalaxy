@@ -1,1 +1,0 @@
-- **Game table: the card on the table shows on phones**: a player's phone showed the image address of the card played last instead of the card; it now shows the card itself.
