@@ -15,6 +15,7 @@ import { useMultiChannelSync } from '../../../modules/sync';
 import { QUEUE_SYNC } from '../logic/syncChannels';
 import type { ToggleParticipantProfile } from '../logic/queueParticipantUtils';
 import type { QueueContextValue, QueueItem } from './queueContext';
+import { useEnsureProfilesStored } from './useProfiles';
 import { createPlaylistItems, createQueueItem, recordSongToHistory } from './queueItems';
 
 const QUEUE_STORAGE_KEY = 'melodiq_queue';
@@ -26,6 +27,8 @@ type QueueSyncMessage =
 
 /** The host's queue: state, storage, sync between this device's tabs and every mutation. */
 export function useHostQueueValue(): QueueContextValue {
+  // New entries start with the first profile when nobody sang yet: it must exist in storage
+  useEnsureProfilesStored();
   const [queue, setQueue] = useState<QueueItem[]>(() => {
     const stored = storage.get(QUEUE_STORAGE_KEY);
     return stored ? JSON.parse(stored) : [];

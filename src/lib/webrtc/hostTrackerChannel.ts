@@ -77,6 +77,11 @@ export function attachTrackerChannel(
   };
   trackerPeer.on('data', onData);
 
+  // An unhandled 'error' event would throw; the 'close' that follows does the cleanup
+  trackerPeer.on('error', (e) => {
+    console.warn('[WebRTCHostManager] Tracker peer error:', e);
+  });
+
   trackerPeer.on('close', () => {
     const audioPeer = trackerPeer._audioPeerInstance;
     if (audioPeer && !audioPeer.connected && !audioPeer.destroyed) {

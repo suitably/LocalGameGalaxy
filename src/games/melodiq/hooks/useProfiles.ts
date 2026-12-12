@@ -58,16 +58,26 @@ const loadInitialData = (t: TFunction): ProfilesState => {
   };
 };
 
-export const useProfiles = () => {
+/**
+ * Stores the profiles of a first start (default profile or legacy migration) at once, so queue
+ * entries and sessions can reference them before the settings were ever opened.
+ */
+export function useEnsureProfilesStored(): ProfilesState {
   const { t } = useTranslation();
   const [initialData] = useState(() => loadInitialData(t));
+  useEffect(() => {
+    if (initialData.unsaved && storage.getJson(STORAGE_KEYS.PROFILES, null) === null) {
+      storage.setJson(STORAGE_KEYS.PROFILES, initialData.profiles);
+    }
+  }, [initialData]);
+  return initialData;
+}
+
+export const useProfiles = () => {
+  const { t } = useTranslation();
+  const initialData = useEnsureProfilesStored();
   const [profiles, setProfiles] = useState<UserProfile[]>(initialData.profiles);
   const dataRef = useRef<ProfilesState>(initialData);
-
-  // Profiles created at the first start are stored at once, so queue entries can reference them
-  useEffect(() => {
-    if (initialData.unsaved) storage.setJson(STORAGE_KEYS.PROFILES, initialData.profiles);
-  }, [initialData]);
 
   const commit = useCallback((next: ProfilesState) => {
     dataRef.current = next;
