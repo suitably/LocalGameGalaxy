@@ -159,7 +159,7 @@ flowchart LR
      - **Server Binaries (`build-server-binaries`)**: runs `npm run package` in `server/` and bundles Linux (`tar.gz`), Windows (`.zip`) and macOS (`tar.gz`) archives with the launchers from `server/release-scripts/`. Also ships `scripts/align_lyrics.py` per archive. Every archive also gets `LICENSE` and a generated `THIRD_PARTY_LICENSES.txt` (`node scripts/check-licences.mjs --notice server`, #594). (Broken between 2026-09-13 and PR #394, when `server/package.json` had no `package` script.)
      - **SBOMs (`sbom`)**: `anchore/sbom-action` writes one CycloneDX SBOM per lockfile (`nexumia-sbom.cdx.json`, `nexumia-server-sbom.cdx.json`, `nexumia-signaling-sbom.cdx.json`), attests and attaches them.
      - **Docker Publishing (`build-docker`)**: Calls the reusable `.github/workflows/docker-publish.yml` to build and push `base`, `full` and signaling images to Docker Hub and GHCR. The caller job grants `packages: write`, `id-token: write` and `attestations: write`, which a called workflow cannot raise on its own.
-  4. **`publish-release`**: Once all parallel packaging jobs succeed, undrafts the release via `gh release edit "$TAG" --draft=false`. Releases never appear in half-baked or corrupted states.
+  4. **`publish-release`**: Once all parallel packaging jobs succeed, undrafts the release via `gh release edit "$TAG" --draft=false --latest`. `--latest` keeps `releases/latest/download/…` (setup wizard, `server/release-scripts/quick-install.*`) on the Nexumia release; after a Ludus release (`ludus-v*`) the job `keep-nexumia-latest` in `linux-flatpak.yml` hands "latest" back to the newest `v*` release. Releases never appear in half-baked or corrupted states.
 
 ---
 

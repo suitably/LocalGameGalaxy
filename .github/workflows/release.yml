@@ -532,5 +532,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ needs.create-release.outputs.tag_name }}
         run: |
-          gh release edit "$TAG" --draft=false
+          # --latest: releases/latest/download/… (setup wizard, quick-install scripts) must
+          # resolve to the Nexumia release, never to a Ludus release (ludus-v*).
+          gh release edit "$TAG" --draft=false --latest
           echo "🎉 Release $TAG is now published!"
