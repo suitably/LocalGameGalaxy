@@ -227,6 +227,25 @@ export function extractNotes(changelog, version) {
   return (next === -1 ? rest : rest.slice(0, next)).trim();
 }
 
+/**
+ * Notes cut at a line end so that they fit into `maxBytes` (UTF-8), with a pointer to the
+ * full section. GitHub rejects longer texts: 65536 characters for a pull request body,
+ * 125000 for a release body.
+ */
+export function truncateNotes(notes, maxBytes, version) {
+  const size = (text) => Buffer.byteLength(text, 'utf8');
+  if (size(notes) <= maxBytes) return notes;
+  const footer = `\n\n… shortened. Full list: section [${version}] in CHANGELOG.md.`;
+  const kept = [];
+  let used = size(footer);
+  for (const line of notes.split('\n')) {
+    used += size(line) + 1;
+    if (used > maxBytes) break;
+    kept.push(line);
+  }
+  return `${kept.join('\n').trimEnd()}${footer}`;
+}
+
 // ---------------------------------------------------------------------------
 // Version fields
 

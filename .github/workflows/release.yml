@@ -114,7 +114,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.resolve_tag.outputs.tag }}
         run: |
-          if node scripts/changelog.mjs notes "${TAG#v}" > "$RUNNER_TEMP/notes.md"; then
+          # a release body holds 125000 characters at most
+          if node scripts/changelog.mjs notes "${TAG#v}" --max-bytes 120000 > "$RUNNER_TEMP/notes.md"; then
             gh release create "$TAG" --draft --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
           else
             echo "::warning::CHANGELOG.md has no section for ${TAG#v}; using generated release notes."

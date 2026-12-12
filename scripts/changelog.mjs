@@ -11,7 +11,7 @@
  *   node scripts/changelog.mjs bump <version>              all package.json / package-lock.json + Android version
  *   node scripts/changelog.mjs release <version> [--date YYYY-MM-DD]
  *                                                          collect + collect-log + bump (release PR)
- *   node scripts/changelog.mjs notes <version>             print the CHANGELOG section (release text)
+ *   node scripts/changelog.mjs notes <version> [--max-bytes N]  print the CHANGELOG section (release text)
  *   node scripts/changelog.mjs verify <version>            every version field and CHANGELOG agree
  *
  * --root <dir> runs against another checkout (tests).
@@ -28,6 +28,7 @@ import {
   collectChangelog,
   collectLog,
   extractNotes,
+  truncateNotes,
   nextVersion,
   parseFragmentName,
   parseUnreleased,
@@ -49,6 +50,7 @@ function parseArgs(argv) {
     else if (a === '--date') opts.date = argv[++i];
     else if (a === '--bump') opts.bump = argv[++i];
     else if (a === '--version') opts.version = argv[++i];
+    else if (a === '--max-bytes') opts.maxBytes = Number(argv[++i]);
     else if (a.startsWith('--')) throw new Error(`unknown option: ${a}`);
     else opts.args.push(a);
   }
@@ -208,7 +210,11 @@ function run(opts) {
         console.error(`❌ CHANGELOG.md has no section for ${version}`);
         return 1;
       }
-      process.stdout.write(`${notes}\n`);
+      if (opts.maxBytes !== undefined && !(opts.maxBytes > 0)) {
+        throw new Error('--max-bytes must be a positive number');
+      }
+      const text = opts.maxBytes ? truncateNotes(notes, opts.maxBytes, version) : notes;
+      process.stdout.write(`${text}\n`);
       return 0;
     }
     case 'verify': {

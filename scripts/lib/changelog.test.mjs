@@ -14,6 +14,7 @@ import {
   collectLog,
   compareVersions,
   extractNotes,
+  truncateNotes,
   fragmentBullets,
   incrementVersion,
   nextVersion,
@@ -259,4 +260,20 @@ test('CLI: invalid fragments and inconsistent versions fail', () => {
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('truncateNotes cuts at a line end and points to CHANGELOG.md', () => {
+  const notes = [
+    '### Added',
+    '',
+    '- Erste Änderung.',
+    ...Array.from({ length: 20 }, (_, i) => `- Change ${i}.`),
+  ].join('\n');
+  assert.equal(truncateNotes(notes, 10_000, '1.3.0'), notes);
+  const short = truncateNotes(notes, 95, '1.3.0');
+  assert.ok(Buffer.byteLength(short, 'utf8') <= 95);
+  assert.match(
+    short,
+    /^### Added\n\n- Erste Änderung\.\n\n… shortened\. Full list: section \[1\.3\.0\]/,
+  );
 });
