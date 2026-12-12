@@ -331,7 +331,8 @@ jobs:
         run: |
           mkdir unpacked
           case "$ARCHIVE" in
-            *.zip) unzip -q "$ARCHIVE" -d unpacked ;;
+            # Git Bash on the Windows runner has no unzip; 7z is preinstalled there
+            *.zip) if command -v unzip >/dev/null; then unzip -q "$ARCHIVE" -d unpacked; else 7z x -y -ounpacked "$ARCHIVE" >/dev/null; fi ;;
             *) tar -xzf "$ARCHIVE" -C unpacked ;;
           esac
           scripts/pipeline/smoke-health.sh 3917 "unpacked/$BINARY"
