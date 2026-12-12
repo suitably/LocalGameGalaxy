@@ -1,0 +1,1 @@
+- **Linux app (Ludus)**: every Nexumia release now also releases the Linux app, so the server it bundles is always the released one.

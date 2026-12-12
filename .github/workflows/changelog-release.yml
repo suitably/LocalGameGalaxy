@@ -90,6 +90,32 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: node scripts/changelog.mjs release "$VERSION"
 
+      # Every Nexumia release also releases the Linux app Ludus, which bundles the server
+      # (docs/tech/linux-host-app.md §7): the same pull request gets a Ludus changelog fragment
+      # and the toolkit's "release.py prepare" (version bump, <release> in the metainfo).
+      # Merging it lets linux-release.yml tag ludus-v<version>; the tag build publishes the app.
+      - name: Checkout phosh-toolkit (Ludus release script)
+        if: steps.version.outputs.version != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: nexumia-de/phosh-toolkit
+          ref: e2ea1ee3ec18b879f64da882533c42874160266e # same commit as linux-release.yml
+          path: .phosh-toolkit
+          persist-credentials: false
+
+      - name: Prepare Ludus Release
+        id: ludus
+        if: steps.version.outputs.version != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mv .phosh-toolkit "$RUNNER_TEMP/phosh-toolkit"
+          printf 'The built-in Nexumia server is updated to version %s.\n' "$VERSION" \
+            > "linux/changelog.d/nexumia-$VERSION.improvement.md"
+          LUDUS=$(python3 "$RUNNER_TEMP/phosh-toolkit/scripts/release.py" --root linux prepare --repo "$GITHUB_REPOSITORY")
+          echo "Ludus version: $LUDUS"
+          echo "version=$LUDUS" >> "$GITHUB_OUTPUT"
+
       - name: Push Release Branch
         if: steps.version.outputs.version != ''
         env:
@@ -109,6 +135,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           VERSION: ${{ steps.version.outputs.version }}
+          LUDUS_VERSION: ${{ steps.ludus.outputs.version }}
         run: |
           export BRANCH="release/v$VERSION"
           BODY="$RUNNER_TEMP/release-body.md"
@@ -116,6 +143,8 @@ jobs:
             echo "Release v$VERSION, prepared by \`changelog-release.yml\` from the changelog fragments."
             echo
             echo "Merging tags \`v$VERSION\` and starts \`release.yml\`. The versions in every \`package.json\`, \`package-lock.json\` and \`android/app/build.gradle\` are bumped; \`docs/log.d/\` is collected into \`docs/log.md\`."
+            echo
+            echo "It also releases the Linux app Ludus $LUDUS_VERSION (\`linux/\`): merging tags \`ludus-v$LUDUS_VERSION\`, and the tag build publishes the Flatpak."
             echo
             echo "---"
             echo
