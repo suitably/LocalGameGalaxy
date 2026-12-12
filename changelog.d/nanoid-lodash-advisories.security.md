@@ -1,1 +1,0 @@
-- **Dependencies**: `nanoid` (3.3.20 / 5.1.16) and `lodash-es` (4.18.1) are raised by npm overrides; they close the high advisories GHSA-28wg-ghj8-5hjv, GHSA-2v37-7h3g-55p8, GHSA-xwg4-73v4-xw9w and GHSA-r5fr-rjxr-66jc that blocked the release build.
