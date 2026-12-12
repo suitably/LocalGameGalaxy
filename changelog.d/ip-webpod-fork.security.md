@@ -1,0 +1,1 @@
+- **Dependencies**: the unmaintained package `ip` (via `bittorrent-tracker`, high advisory GHSA-2p57-rm9w-gvfp without a fixed version) is replaced by the maintained fork `@webpod/ip` in the app and the signaling tracker.
