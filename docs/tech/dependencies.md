@@ -50,6 +50,7 @@ A new third-party file needs an override entry in `REUSE.toml` (and its licence 
 - **Aliases and overrides**: `MPL 2.0` → `MPL-2.0` (node-datachannel). Packages without a usable lockfile licence are pinned by `name@version` in `LICENCE_OVERRIDES` after reading the package: `fuzzy@0.1.3`, `khroma@2.1.0`, `compact2string@1.4.1` (metadata says `BSD`, README says MIT). A new version fails until someone checks it again.
 - **Not allowed** (would fail): e.g. `GPL-2.0-only`, `SSPL-1.0`, `BUSL-1.1`, bare `BSD`. Add a licence only if it is compatible with AGPL-3.0-or-later; otherwise raise an open question.
 - Status 2026-11-22: root 512, server 38, signaling 81 production packages, all allowed.
+- **Security overrides** (npm `overrides`, root `package.json`; `ip` also in `signaling/package.json`): `nanoid` and `lodash-es` are raised past high advisories inside `@excalidraw/excalidraw`; `ip` (dependency of `bittorrent-tracker`, unmaintained, GHSA-2p57-rm9w-gvfp without a fixed version) is replaced by the maintained drop-in fork `@webpod/ip` (MIT). `bittorrent-tracker` only calls `ip.toString` in its UDP parser. Remove an override once the parent package depends on a fixed version itself.
 
 Tests: `scripts/lib/licences.test.mjs` (`node --test`, part of `npm run test:scripts`).
 

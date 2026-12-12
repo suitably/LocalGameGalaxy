@@ -19,5 +19,8 @@
   ],
   "dependencies": {
     "bittorrent-tracker": "^11.2.2"
+  },
+  "overrides": {
+    "ip": "npm:@webpod/ip@^0.6.1"
   }
 }
