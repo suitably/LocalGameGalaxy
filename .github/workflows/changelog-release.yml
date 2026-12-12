@@ -119,7 +119,8 @@ jobs:
             echo
             echo "---"
             echo
-            node scripts/changelog.mjs notes "$VERSION"
+            # a pull request body holds 65536 characters at most
+            node scripts/changelog.mjs notes "$VERSION" --max-bytes 60000
           } > "$BODY"
           EXISTING=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
           if [ -n "$EXISTING" ]; then
