@@ -1,0 +1,1 @@
+- **Release build**: the smoke test of the Windows server binary failed because the Windows runner has no `unzip`, which kept the whole release from being published; it now falls back to `7z`.
