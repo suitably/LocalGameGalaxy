@@ -21,6 +21,7 @@ function args(queue: QueueItem[], over: Partial<AdvanceArgs> = {}) {
     setPlaybackState: vi.fn(),
     sendRemoteCommand: vi.fn(),
     setFeedbackMessage: vi.fn(),
+    waitingForDownloadText: 'Waiting',
     onExitSession: vi.fn(),
     isTVConnected: true,
     ...over,
@@ -49,7 +50,7 @@ describe('advanceQueue', () => {
     const a = args([item(true)]);
     expect(advanceQueue(a, { waitForDownload: true })).toBe('wait');
     expect(a.popNext).not.toHaveBeenCalled();
-    expect(a.setFeedbackMessage).toHaveBeenCalled();
+    expect(a.setFeedbackMessage).toHaveBeenCalledWith('Waiting');
   });
 
   it('resets everything on an empty queue and stops the TV when asked', () => {
@@ -60,6 +61,19 @@ describe('advanceQueue', () => {
     expect(a.setPlaybackState).toHaveBeenCalledWith(IDLE_PLAYBACK_STATE);
     expect(a.sendRemoteCommand).toHaveBeenCalledWith({ command: 'NEXT' });
     expect(a.onExitSession).toHaveBeenCalled();
+  });
+
+  it('clears the ended TV song before starting the next entry', () => {
+    const order: string[] = [];
+    const a = args([item()], {
+      setRemoteSong: vi.fn(() => void order.push('clear')),
+      onSelectSong: vi.fn(() => void order.push('select')),
+    });
+    expect(advanceQueue(a, { clearRemoteSong: true })).toBe('play');
+    expect(order).toEqual(['clear', 'select']);
+    const b = args([item()]);
+    advanceQueue(b);
+    expect(b.setRemoteSong).not.toHaveBeenCalled();
   });
 
   it('leaves the TV alone when its song already ended, and skips the reset when asked', () => {

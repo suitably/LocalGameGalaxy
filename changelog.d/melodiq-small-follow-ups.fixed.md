@@ -1,0 +1,2 @@
+- **Melodiq: queue feedback**: the message shown while the next song is still downloading is now translated. A phone that is not yet connected to the host now says so when a song is selected, instead of doing nothing.
+- **Melodiq: TV songs**: when a TV song ends and the next song starts without the TV (TV disconnected) or cannot be found, the finished song no longer stays as the TV song.
