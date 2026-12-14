@@ -1,5 +1,6 @@
 import type { MelodiqProfile, MelodiqParticipant, ActivePlayer } from '../types';
 import { BOT_HUE, BOT_NAME, BOT_PROFILE_ID } from './botProfile';
+import { STORED_SINGER_VOLUME } from './singerDefaults';
 
 export function enrichQueueParticipants(
   activeSession: ActivePlayer[],
@@ -52,7 +53,7 @@ export function newPhoneParticipant(
   return {
     profileId: id,
     deviceId: id,
-    volume: 0.8,
+    volume: STORED_SINGER_VOLUME,
     muted: false,
     latency: 0,
     isRemote: profile?.isRemote || false,

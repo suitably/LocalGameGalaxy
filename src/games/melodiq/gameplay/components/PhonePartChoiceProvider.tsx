@@ -1,11 +1,11 @@
 import React from 'react';
-import type { ActivePlayer } from '../../types';
+import type { MelodiqParticipant } from '../../types';
 import { usePhoneTrackChoice } from '../hooks/usePhoneTrackChoice';
 import { LyricsPartContext } from '../lyrics/LyricsPartContext';
 
 interface PhonePartChoiceProviderProps {
   clientDeviceId?: string;
-  activeSessionOverride?: ActivePlayer[] | null;
+  activeSessionOverride?: MelodiqParticipant[] | null;
   children: React.ReactNode;
 }
 

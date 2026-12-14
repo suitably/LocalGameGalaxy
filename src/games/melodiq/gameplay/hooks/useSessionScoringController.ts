@@ -2,7 +2,7 @@ import { useRef, useState, useMemo } from 'react';
 import { type PlayerRuntime } from './PlayerRuntime';
 import { type ScoreDisplayHandle } from '../ScoreDisplay';
 import { type SongWithNotes } from '../PitchVisualizer';
-import { type PassiveGameState, type ActivePlayer } from '../../types';
+import { type PassiveGameState, type MelodiqParticipant } from '../../types';
 import { useScoringEngine } from './useScoringEngine';
 import { useStackedStage } from './useStackedStage';
 import { usePhoneScreen } from './usePhoneScreen';
@@ -33,7 +33,7 @@ export interface UseSessionScoringControllerOptions {
     duration: number;
     progress: number;
   }) => void;
-  activeSessionOverride?: ActivePlayer[] | null;
+  activeSessionOverride?: MelodiqParticipant[] | null;
   clientDeviceId?: string;
   customLayouts?: Record<number, string>;
 }
@@ -66,7 +66,7 @@ export function useSessionScoringController({
     const session = activeSessionOverride || loadStartingSingers();
     const keys = new Set<string>();
     if (Array.isArray(session)) {
-      session.forEach((p: ActivePlayer) => {
+      session.forEach((p: MelodiqParticipant) => {
         if (p.profileId) keys.add(p.profileId);
         if (p.deviceId) keys.add(p.deviceId);
       });

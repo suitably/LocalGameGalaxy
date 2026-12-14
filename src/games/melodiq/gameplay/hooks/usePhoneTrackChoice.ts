@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useClientEngine } from '../../phoneClientContext';
-import type { ActivePlayer } from '../../types';
+import type { MelodiqParticipant } from '../../types';
 import { isWantedByHost } from '../logic/sessionRoster';
 import {
   trackSelectValue,
@@ -21,7 +21,7 @@ export function reportTrackAssignment(assignment: TrackAssignment) {
 
 interface Args {
   clientDeviceId?: string;
-  activeSessionOverride?: ActivePlayer[] | null;
+  activeSessionOverride?: MelodiqParticipant[] | null;
 }
 
 /**

@@ -4,7 +4,7 @@ import { type Song, type SongMeta } from '../db';
 import type { SongRequestOutcome } from '../logic/songRequestOutcome';
 import { type TVEvent } from './useTVMode';
 import type { WebRTCMicManager } from '../audio/WebRTCMicManager';
-import type { ActivePlayer, MelodiqParticipant } from '../types';
+import type { MelodiqParticipant } from '../types';
 import { registerPlayPlaylistSong, registerRemoteSelectSong } from '../logic/playbackActions';
 import type { MelodiqView } from './useMelodiqNavigation';
 import { useHelperConfigBroadcast } from './useHelperConfigBroadcast';
@@ -188,11 +188,11 @@ export const useMelodiqGlobalEvents = ({
   }, [manager]);
 
   useHostRemoteCommands({ enabled: !!manager && !isClient });
-  // FIXME(#847): MelodiqParticipant.profileId is optional, ActivePlayer.profileId is required
+  // FIXME(#847): MelodiqParticipant.profileId is optional, MelodiqParticipant.profileId is required
   useHostPhoneJoin({
     manager,
     isClient,
-    activeParticipants: activeParticipants as ActivePlayer[] | null | undefined,
+    activeParticipants,
     setActiveParticipants,
   });
 

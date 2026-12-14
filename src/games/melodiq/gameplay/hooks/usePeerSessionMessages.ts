@@ -14,7 +14,7 @@ import {
   type SetStateAction,
 } from 'react';
 import type { PlayerRuntime } from './PlayerRuntime';
-import type { ActivePlayer } from '../../types';
+import type { MelodiqParticipant } from '../../types';
 import type { WebRTCMicManager } from '../../audio/WebRTCMicManager';
 import { joinModeChange, senderMatchesPlayer, trackSelectChange } from '../logic/rosterReconcile';
 import { useRoomEvents } from '../../../../modules/room-game/useRoomEvents';
@@ -41,7 +41,7 @@ interface UsePeerSessionMessagesProps {
   audioRef: RefObject<HTMLAudioElement | null>;
   vocalsRef?: RefObject<HTMLAudioElement | null>;
   videoRef: RefObject<HTMLVideoElement | null>;
-  activeSessionOverride?: ActivePlayer[] | null;
+  activeSessionOverride?: MelodiqParticipant[] | null;
 }
 
 export function usePeerSessionMessages(props: UsePeerSessionMessagesProps) {

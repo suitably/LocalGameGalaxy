@@ -72,7 +72,6 @@
   "exports:src/games/melodiq/gameplay/hooks/useStackedStage.ts": 1,
   "exports:src/games/melodiq/gameplay/logic/lyricsLineSelection.ts": 3,
   "exports:src/games/melodiq/gameplay/logic/pitchLayout.ts": 1,
-  "exports:src/games/melodiq/gameplay/logic/sessionRoster.ts": 1,
   "exports:src/games/melodiq/hooks/settingsContextCore.ts": 1,
   "exports:src/games/melodiq/logic/clientProfile.ts": 1,
   "exports:src/games/melodiq/logic/feedbackRpc.ts": 1,

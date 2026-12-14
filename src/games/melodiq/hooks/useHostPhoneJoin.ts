@@ -9,7 +9,7 @@
  */
 import { useEffect, useRef } from 'react';
 import type { WebRTCMicManager } from '../audio/WebRTCMicManager';
-import type { ActivePlayer } from '../types';
+import type { MelodiqParticipant } from '../types';
 import { addJoiningPhone } from '../gameplay/logic/sessionRoster';
 import { useRoomEvents } from '../../../modules/room-game/useRoomEvents';
 import { parseRemoteCommand, type RemoteCommandEvent } from '../logic/remoteCommands';
@@ -20,8 +20,8 @@ import { MELODIQ_GAME_KEY, useMelodiqRoomTransport } from './useMelodiqRoomTrans
 interface UseHostPhoneJoinProps {
   manager: WebRTCMicManager | null;
   isClient: boolean;
-  activeParticipants?: ActivePlayer[] | null;
-  setActiveParticipants: (p: ActivePlayer[] | null) => void;
+  activeParticipants?: MelodiqParticipant[] | null;
+  setActiveParticipants: (p: MelodiqParticipant[] | null) => void;
 }
 
 export function useHostPhoneJoin({

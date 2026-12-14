@@ -6,8 +6,9 @@
  * `usePeerRosterSync`, `usePeerSessionMessages`) keep only the wiring. No React, no runtime class.
  * Quirks that are still kept are marked `Known quirk (C4)`.
  */
-import type { ActivePlayer } from '../../types';
+import type { MelodiqParticipant } from '../../types';
 import { collectSessionKeys, isWantedByHost, type PlayerConfig } from './sessionRoster';
+import { RUNTIME_SINGER_VOLUME } from '../../logic/singerDefaults';
 
 /** What the rules need to know about a running player (`PlayerRuntime` fits structurally). */
 export interface RosterPlayer {
@@ -27,7 +28,7 @@ export interface RosterPeer {
 
 /** Defaults every phone player starts with, whichever path created it. */
 const REMOTE_PLAYER_DEFAULTS = {
-  volume: 1.0,
+  volume: RUNTIME_SINGER_VOLUME,
   muted: false,
   latency: 0,
   isRemote: true,
@@ -50,7 +51,7 @@ export function createRemoteConfig(src: RemoteConfigSource): PlayerConfig {
 
 /** Peer a host-list entry belongs to (device id or peer id of the entry). */
 export function findPeerForListEntry<P extends RosterPeer>(
-  p: ActivePlayer,
+  p: MelodiqParticipant,
   peers: P[],
 ): P | undefined {
   return peers.find(
@@ -60,7 +61,7 @@ export function findPeerForListEntry<P extends RosterPeer>(
 
 /** Phone player for a host-list entry (`useSessionOverrideSync`); the id is the entry's profile id. */
 export function remoteConfigFromListEntry(
-  p: ActivePlayer,
+  p: MelodiqParticipant,
   peer: RosterPeer | undefined,
   random: () => number = Math.random,
 ): PlayerConfig {
@@ -93,7 +94,7 @@ export function remoteConfigFromPeer(
 // --- same-person rules (kept apart: each caller knows different ids) ---
 
 /** Host-list entry (B, add step): is this entry already playing? */
-export function listEntryMatchesPlayer(p: ActivePlayer, e: RosterPlayer): boolean {
+export function listEntryMatchesPlayer(p: MelodiqParticipant, e: RosterPlayer): boolean {
   const profileId = p.profileId || p.deviceId;
   return Boolean(
     e.config.id === profileId ||
@@ -106,7 +107,7 @@ export function listEntryMatchesPlayer(p: ActivePlayer, e: RosterPlayer): boolea
  * Known quirk (C4): an empty entry `deviceId` equals an empty `config.deviceId`, so it also
  * matches an unrelated player without a device id (the add rule above guards with `p.deviceId &&`).
  */
-export function listEntryDrivesPlayer(p: ActivePlayer, e: RosterPlayer): boolean {
+export function listEntryDrivesPlayer(p: MelodiqParticipant, e: RosterPlayer): boolean {
   return Boolean(
     p.profileId === e.config.id ||
     p.deviceId === e.config.deviceId ||
@@ -146,14 +147,14 @@ export function knownRemoteIds(players: RosterPlayer[]): Set<string> {
 }
 
 export interface HostListSplit {
-  isRemote: (p: ActivePlayer) => boolean;
+  isRemote: (p: MelodiqParticipant) => boolean;
   desiredLocalIds: Set<string>;
   desiredRemoteKeys: Set<string>;
 }
 
 /** Splits the host list into local singers and phones; a phone is flagged, connected or already playing. */
 export function splitHostList(
-  list: ActivePlayer[],
+  list: MelodiqParticipant[],
   peers: RosterPeer[],
   players: RosterPlayer[],
 ): HostListSplit {
@@ -162,7 +163,7 @@ export function splitHostList(
   const existingRemoteIds = knownRemoteIds(players);
   const isKnownRemote = (id: string) =>
     peerDeviceIds.has(id) || peerIds.has(id) || existingRemoteIds.has(id);
-  const isRemote = (p: ActivePlayer) =>
+  const isRemote = (p: MelodiqParticipant) =>
     Boolean(p.isRemote) || isKnownRemote(p.profileId || p.deviceId) || isKnownRemote(p.deviceId);
 
   const desiredLocalIds = new Set<string>();
@@ -216,7 +217,7 @@ export function listedRemoteHidePitch(config: PlayerConfig): boolean | null {
 /** B: mute/volume the host list sets, only the fields that differ. */
 export function listEntryConfigPatch(
   config: PlayerConfig,
-  match: ActivePlayer | undefined,
+  match: MelodiqParticipant | undefined,
 ): Pick<PlayerConfig, 'muted' | 'volume'> {
   const patch: Pick<PlayerConfig, 'muted' | 'volume'> = {};
   if (match?.muted !== undefined && config.muted !== match.muted) patch.muted = match.muted;
@@ -271,7 +272,7 @@ export function needsPeerAttach(p: RosterPlayer, peer: RosterPeer): boolean {
 export function isDisconnectedGuest(
   p: RosterPlayer,
   connectedPeerIds: Set<string>,
-  list?: ActivePlayer[] | null,
+  list?: MelodiqParticipant[] | null,
 ): boolean {
   const gone =
     Boolean(p.config.isRemote) && (!p.remotePeerId || !connectedPeerIds.has(p.remotePeerId));
@@ -295,7 +296,7 @@ export type PhoneVisibility = Pick<PlayerConfig, 'hidePitch' | 'watchOnly'>;
  */
 export function trackSelectChange(
   config: PlayerConfig,
-  list: ActivePlayer[] | null | undefined,
+  list: MelodiqParticipant[] | null | undefined,
   senderId: string,
 ): PhoneVisibility | null {
   const wanted = isWantedByHost(list, [config.deviceId, config.id, senderId]);
@@ -310,7 +311,7 @@ export function trackSelectChange(
  */
 export function joinModeChange(
   config: PlayerConfig,
-  list: ActivePlayer[] | null | undefined,
+  list: MelodiqParticipant[] | null | undefined,
   senderId: string,
   isSpectator: boolean,
 ): PhoneVisibility | null {

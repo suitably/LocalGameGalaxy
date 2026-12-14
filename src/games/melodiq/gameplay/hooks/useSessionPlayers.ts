@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, type RefObject } from 'react';
 import { PlayerRuntime } from './PlayerRuntime';
-import type { ActivePlayer } from '../../types';
+import type { MelodiqParticipant } from '../../types';
 import type { Song } from '../../db';
 import type { SongWithNotes } from '../PitchVisualizer';
 import type { SessionRole } from '../logic/sessionRole';
@@ -24,7 +24,7 @@ interface UseSessionPlayersProps {
   audioRef: RefObject<HTMLAudioElement | null>;
   vocalsRef?: RefObject<HTMLAudioElement | null>;
   videoRef: RefObject<HTMLVideoElement | null>;
-  activeSessionOverride?: ActivePlayer[] | null;
+  activeSessionOverride?: MelodiqParticipant[] | null;
   role: SessionRole;
 }
 

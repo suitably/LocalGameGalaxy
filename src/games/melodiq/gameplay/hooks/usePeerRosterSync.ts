@@ -6,7 +6,7 @@
  */
 import { useEffect, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import { PlayerRuntime } from './PlayerRuntime';
-import type { ActivePlayer } from '../../types';
+import type { MelodiqParticipant } from '../../types';
 import type { MicRemotePeer, WebRTCMicManager } from '../../audio/WebRTCMicManager';
 import { isWantedByHost } from '../logic/sessionRoster';
 import {
@@ -23,7 +23,7 @@ const log = createLogger('MelodiqSession');
 interface UsePeerRosterSyncProps {
   manager: WebRTCMicManager | null;
   activePeers: MicRemotePeer[];
-  activeSessionOverride?: ActivePlayer[] | null;
+  activeSessionOverride?: MelodiqParticipant[] | null;
   setPlayers: Dispatch<SetStateAction<PlayerRuntime[]>>;
   playersRef: MutableRefObject<PlayerRuntime[]>;
 }

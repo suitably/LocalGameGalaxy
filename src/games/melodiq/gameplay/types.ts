@@ -1,5 +1,5 @@
 import { type Song } from '../db';
-import { type PassiveGameState, type ActivePlayer } from '../types';
+import { type PassiveGameState, type MelodiqParticipant } from '../types';
 import type { ScoreBoardPlayer } from './logic/scoreBoardRanking';
 
 export interface MelodiqSessionHandle {
@@ -35,7 +35,7 @@ export interface MelodiqSessionProps {
   passiveState?: PassiveGameState | null;
   /** Passive TV: the host's scoreboard rows (records, history); live scores are the fallback. */
   passiveResults?: ScoreBoardPlayer[];
-  activeSessionOverride?: ActivePlayer[] | null;
+  activeSessionOverride?: MelodiqParticipant[] | null;
   suppressResults?: boolean;
   uiScale?: number;
   isClient?: boolean;
