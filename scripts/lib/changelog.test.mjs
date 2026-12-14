@@ -277,3 +277,19 @@ test('truncateNotes cuts at a line end and points to CHANGELOG.md', () => {
     /^### Added\n\n- Erste Änderung\.\n\n… shortened\. Full list: section \[1\.3\.0\]/,
   );
 });
+
+test('extractNotes and collectChangelog treat the version as plain text', () => {
+  const log =
+    '# Changelog\n\n## [Unreleased]\n\n## [1.2.3] - d\n\n- A.\n\n## [1x2x3] - d\n\n- B.\n';
+  assert.equal(extractNotes(log, '1.2.3'), '- A.');
+  // A dot must not act as a wildcard, and regex syntax must not match anything.
+  assert.equal(extractNotes('## [1x2x3] - d\n\n- B.\n', '1.2.3'), null);
+  assert.equal(extractNotes(log, '.*'), null);
+  assert.equal(extractNotes(log, '1.2.3\\'), null);
+  // The heading must start a line.
+  assert.equal(extractNotes('text ## [1.2.3] - d\n\n- A.\n', '1.2.3'), null);
+  assert.throws(
+    () => collectChangelog(log, [{ type: 'fixed', content: 'x' }], '1.2.3', 'd'),
+    /already has a section/,
+  );
+});
