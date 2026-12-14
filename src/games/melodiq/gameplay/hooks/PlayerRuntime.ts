@@ -58,6 +58,7 @@ export class PlayerRuntime {
     latency?: number;
     isRemote?: boolean;
     hidePitch?: boolean;
+    watchOnly?: boolean;
   };
 
   constructor(
@@ -68,6 +69,7 @@ export class PlayerRuntime {
       latency?: number;
       isRemote?: boolean;
       hidePitch?: boolean;
+      watchOnly?: boolean;
     },
     manager?: WebRTCMicManager,
   ) {
@@ -81,6 +83,7 @@ export class PlayerRuntime {
       latency: config.latency ?? 0,
       isRemote: config.isRemote ?? false,
       hidePitch: config.hidePitch ?? false,
+      ...(config.watchOnly ? { watchOnly: true } : {}),
     };
     this.pitchRef = { current: null };
     this.segmentsRef = { current: {} };

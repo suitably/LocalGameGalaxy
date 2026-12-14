@@ -1,0 +1,2 @@
+- **Melodiq: phones that disconnect**: a guest phone that loses its connection now leaves the singer list instead of staying as a singer without a phone, and a phone that reconnects is the same singer again. Phones the host put on the list stay.
+- **Melodiq: watch only**: a phone that chose to only watch stays in that mode when another phone connects or the host changes the singer list, until the phone picks a part itself.

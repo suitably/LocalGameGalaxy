@@ -84,10 +84,10 @@ export function usePeerRosterSync({
         }
       }
 
-      // Guests (id === deviceId, i.e. not from the active session) leave with their phone
+      // Guests (id === deviceId) leave with their phone unless the host list names them
       const peerIds = new Set(activePeers.map((p) => p.peerId));
       const kept = updated.filter((p) => {
-        if (!isDisconnectedGuest(p, peerIds)) return true;
+        if (!isDisconnectedGuest(p, peerIds, activeSessionOverride)) return true;
         log.debug(`Removing disconnected guest ${p.config.name}`);
         return false;
       });
