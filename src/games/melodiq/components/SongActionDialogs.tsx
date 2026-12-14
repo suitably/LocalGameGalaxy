@@ -48,6 +48,7 @@ export const SongActionDialogs: React.FC<SongActionDialogsProps> = ({
     refreshSongs,
     setFeedbackMessage,
     setQueueDialogOpen,
+    isClient,
   });
   const library = useSongLibrary();
 

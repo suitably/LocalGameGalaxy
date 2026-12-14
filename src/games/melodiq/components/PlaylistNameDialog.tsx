@@ -46,7 +46,8 @@ export const PlaylistNameDialog: React.FC<PlaylistNameDialogProps> = ({
           value={name}
           onChange={(e) => onNameChange(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key !== 'Enter' || e.nativeEvent.isComposing || !canConfirm) return;
+            // e.repeat: a held Enter must not confirm twice while a slow save is running
+            if (e.key !== 'Enter' || e.repeat || e.nativeEvent.isComposing || !canConfirm) return;
             e.preventDefault();
             void onConfirm();
           }}

@@ -23,6 +23,7 @@ import MicIcon from '@mui/icons-material/MicRounded';
 import ZipIcon from '@mui/icons-material/FolderZipRounded';
 import { useTranslation } from 'react-i18next';
 import { can } from '../logic/permissions';
+import { canQueueNext } from '../logic/queueRoom';
 import type { SeparationFailure } from '../logic/separationFailure';
 import { separationFailureText } from './separationFailureText';
 
@@ -124,15 +125,17 @@ export const SongActionMenu: React.FC<SongActionMenuProps> = (props) => {
               />
             </ListItemButton>
           )}
-          <ListItemButton onClick={() => props.onQueueOption('play_next')}>
-            <ListItemIcon>
-              <PlaylistPlayIcon />
-            </ListItemIcon>
-            <ListItemText
-              primary={t('melodiq.play_next')}
-              secondary={t('melodiq.play_next_desc')}
-            />
-          </ListItemButton>
+          {(!isClient || canQueueNext(clientRole)) && (
+            <ListItemButton onClick={() => props.onQueueOption('play_next')}>
+              <ListItemIcon>
+                <PlaylistPlayIcon />
+              </ListItemIcon>
+              <ListItemText
+                primary={t('melodiq.play_next')}
+                secondary={t('melodiq.play_next_desc')}
+              />
+            </ListItemButton>
+          )}
           <ListItemButton onClick={() => props.onQueueOption('add_end')}>
             <ListItemIcon>
               <AddToQueueIcon />

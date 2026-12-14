@@ -84,4 +84,31 @@ describe('advanceQueue', () => {
     advanceQueue(b, { resetOnEmpty: false });
     expect(b.setNowPlaying).not.toHaveBeenCalled();
   });
+
+  describe('now playing after a start that may fail', () => {
+    /** Mimics `handleSelectSong`: a found song becomes now playing, a missing one changes nothing. */
+    function run(opts: { found: boolean; clearRemoteSong?: boolean }) {
+      let nowPlaying: string | null = 'ended';
+      const a = args([item()], {
+        setNowPlaying: vi.fn((song: SongMeta | null) => void (nowPlaying = song?.id ?? null)),
+        onSelectSong: vi.fn((song: SongMeta) => {
+          if (opts.found) nowPlaying = song.id;
+        }),
+      });
+      advanceQueue(a, { clearRemoteSong: opts.clearRemoteSong });
+      return nowPlaying;
+    }
+
+    it('shows the new song when the next entry starts after a TV song ended', () => {
+      expect(run({ found: true, clearRemoteSong: true })).toBe('s');
+    });
+
+    it('clears the ended song when the next entry cannot start', () => {
+      expect(run({ found: false, clearRemoteSong: true })).toBeNull();
+    });
+
+    it('keeps the playing song when a start fails while another song runs', () => {
+      expect(run({ found: false })).toBe('ended');
+    });
+  });
 });
