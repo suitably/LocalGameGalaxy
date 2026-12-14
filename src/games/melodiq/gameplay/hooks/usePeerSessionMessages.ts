@@ -16,7 +16,11 @@ import {
 import type { PlayerRuntime } from './PlayerRuntime';
 import type { ActivePlayer } from '../../types';
 import type { WebRTCMicManager } from '../../audio/WebRTCMicManager';
-import { isWantedByHost } from '../logic/sessionRoster';
+import {
+  joinModeHidePitch,
+  senderMatchesPlayer,
+  shouldUnhideOnTrackSelect,
+} from '../logic/rosterReconcile';
 import { useRoomEvents } from '../../../../modules/room-game/useRoomEvents';
 import {
   joinModeOf,
@@ -57,7 +61,7 @@ export function usePeerSessionMessages(props: UsePeerSessionMessagesProps) {
   const updatePhonePlayer = (id: string, apply: (p: PlayerRuntime) => boolean) => {
     const { setPlayers, playersRef } = propsRef.current;
     setPlayers((prev) => {
-      const idx = prev.findIndex((p) => p.remotePeerId === id || p.config.deviceId === id);
+      const idx = prev.findIndex((p) => senderMatchesPlayer(id, p));
       if (idx === -1 || !apply(prev[idx])) return prev;
       const next = [...prev];
       playersRef.current = next;
@@ -99,27 +103,19 @@ export function usePeerSessionMessages(props: UsePeerSessionMessagesProps) {
         // there first (useHostPhoneJoin) and becomes visible through the override sync.
         const { activeSessionOverride: list, playersRef, switchTrack } = propsRef.current;
         updatePhonePlayer(peerId, (p) => {
-          if (!p.config.hidePitch) return false;
-          if (!isWantedByHost(list, [p.config.deviceId, p.config.id, peerId])) return false;
+          if (!shouldUnhideOnTrackSelect(p.config, list, peerId)) return false;
           p.config.hidePitch = false;
           return true;
         });
-        const idx = playersRef.current.findIndex(
-          (p) => p.remotePeerId === peerId || p.config.deviceId === peerId,
-        );
+        const idx = playersRef.current.findIndex((p) => senderMatchesPlayer(peerId, p));
         if (idx !== -1) switchTrack(idx, trackIndex);
         break;
       }
       case 'session.join_mode': {
         const isSpectator = joinModeOf(msg) === 'spectator';
         updatePhonePlayer(peerId, (p) => {
-          const wanted = isWantedByHost(activeSessionOverride, [
-            p.config.deviceId,
-            p.config.id,
-            peerId,
-          ]);
-          const hide = isSpectator || !wanted;
-          if (p.config.hidePitch === hide) return false;
+          const hide = joinModeHidePitch(p.config, activeSessionOverride, peerId, isSpectator);
+          if (hide === null) return false;
           log.debug(`Phone ${peerId} hidePitch set to ${hide}`);
           p.config.hidePitch = hide;
           return true;

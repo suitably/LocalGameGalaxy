@@ -9,6 +9,16 @@ import { PlayerRuntime } from './PlayerRuntime';
 import type { ActivePlayer } from '../../types';
 import type { MicRemotePeer, WebRTCMicManager } from '../../audio/WebRTCMicManager';
 import { BOT_PLAYER_CONFIG, BOT_PROFILE_ID, loadSessionInputs } from '../logic/sessionRoster';
+import {
+  findPeerForListEntry,
+  isPlayerListed,
+  listEntryConfigPatch,
+  listEntryDrivesPlayer,
+  listEntryMatchesPlayer,
+  listedRemoteNeedsReveal,
+  remoteConfigFromListEntry,
+  splitHostList,
+} from '../logic/rosterReconcile';
 import { sessionFlags, type SessionRole } from '../logic/sessionRole';
 import { createLogger } from '../../../../lib/logger';
 
@@ -22,18 +32,6 @@ interface UseSessionOverrideSyncProps {
   role: SessionRole;
   setPlayers: Dispatch<SetStateAction<PlayerRuntime[]>>;
   playersRef: MutableRefObject<PlayerRuntime[]>;
-}
-
-/** Ids under which the current remote players are known. */
-function knownRemoteIds(players: PlayerRuntime[]): Set<string> {
-  const ids = new Set<string>();
-  for (const p of players) {
-    if (!p.config.isRemote) continue;
-    if (p.config.id) ids.add(p.config.id);
-    if (p.config.deviceId) ids.add(p.config.deviceId);
-    if (p.remotePeerId) ids.add(p.remotePeerId);
-  }
-  return ids;
 }
 
 export function useSessionOverrideSync({
@@ -52,46 +50,14 @@ export function useSessionOverrideSync({
 
     const { profiles, micSlots } = loadSessionInputs(activeSessionOverride);
     const allProfiles = profiles ?? [];
-    const peerDeviceIds = new Set(activePeers.map((p) => p.deviceId).filter(Boolean));
-    const peerIds = new Set(activePeers.map((p) => p.peerId));
-    const existingRemoteIds = knownRemoteIds(playersRef.current || []);
-    const isKnownRemote = (id: string) =>
-      peerDeviceIds.has(id) || peerIds.has(id) || existingRemoteIds.has(id);
-    const isRemoteParticipant = (p: ActivePlayer) =>
-      Boolean(p.isRemote) || isKnownRemote(p.profileId || p.deviceId) || isKnownRemote(p.deviceId);
-
-    const desiredLocalIds = new Set<string>();
-    const desiredRemoteKeys = new Set<string>();
-    for (const p of activeSessionOverride) {
-      if (isRemoteParticipant(p)) {
-        if (p.deviceId) desiredRemoteKeys.add(p.deviceId);
-        if (p.profileId) desiredRemoteKeys.add(p.profileId);
-      } else {
-        desiredLocalIds.add(p.profileId || p.deviceId);
-      }
-    }
+    const split = splitHostList(activeSessionOverride, activePeers, playersRef.current || []);
+    const { isRemote: isRemoteParticipant } = split;
 
     const createPlayer = (p: ActivePlayer, isRemote: boolean, micSlot: string) => {
       const profileId = p.profileId || p.deviceId;
       if (isRemote) {
-        const peer = activePeers.find(
-          (ap) =>
-            ap.deviceId === p.deviceId || ap.peerId === p.deviceId || ap.peerId === p.profileId,
-        );
-        const player = new PlayerRuntime(
-          {
-            id: profileId,
-            name: p.name || peer?.name || 'Phone User',
-            hue: p.hue || peer?.hue || Math.floor(Math.random() * 360),
-            deviceId: p.deviceId || profileId,
-            volume: 1.0,
-            muted: false,
-            latency: 0,
-            isRemote: true,
-            hidePitch: false,
-          },
-          manager ?? undefined,
-        );
+        const peer = findPeerForListEntry(p, activePeers);
+        const player = new PlayerRuntime(remoteConfigFromListEntry(p, peer), manager ?? undefined);
         if (peer && manager) player.attachRemotePeer(manager, peer.peerId);
         return player;
       }
@@ -118,11 +84,7 @@ export function useSessionOverrideSync({
       for (const p of activeSessionOverride) {
         const profileId = p.profileId || p.deviceId;
         const isRemote = isRemoteParticipant(p);
-        const exists = updated.some(
-          (e) =>
-            e.config.id === profileId ||
-            (p.deviceId && (e.config.deviceId === p.deviceId || e.remotePeerId === p.deviceId)),
-        );
+        const exists = updated.some((e) => listEntryMatchesPlayer(p, e));
         if (!exists) {
           const player = createPlayer(p, isRemote, micSlots[localMicIndex] || '');
           if (player) {
@@ -140,14 +102,8 @@ export function useSessionOverrideSync({
       }
 
       // 2. Remove participants that are no longer listed
-      const isListed = (id: string | undefined) =>
-        Boolean(id) && (desiredLocalIds.has(id as string) || desiredRemoteKeys.has(id as string));
       const kept = updated.filter((e) => {
-        const wanted =
-          isListed(e.config.id) ||
-          isListed(e.config.deviceId) ||
-          Boolean(e.remotePeerId && desiredRemoteKeys.has(e.remotePeerId));
-        if (wanted) return true;
+        if (isPlayerListed(e, split)) return true;
         log.debug('Participant removed live:', e.config.id);
         if (!e.config.isRemote) {
           e.stop().catch((err) => console.warn('[Session] Error stopping removed player:', err));
@@ -158,22 +114,16 @@ export function useSessionOverrideSync({
 
       // 3. Listed phones show their pitch; mute/volume follow the host list
       for (const e of kept) {
-        if (e.config.isRemote && e.config.hidePitch !== false) {
+        if (listedRemoteNeedsReveal(e.config)) {
           e.config.hidePitch = false;
           changed = true;
         }
-        const match = activeSessionOverride.find(
-          (p) =>
-            p.profileId === e.config.id ||
-            p.deviceId === e.config.deviceId ||
-            (e.remotePeerId && p.deviceId === e.remotePeerId),
+        const patch = listEntryConfigPatch(
+          e.config,
+          activeSessionOverride.find((p) => listEntryDrivesPlayer(p, e)),
         );
-        if (match?.muted !== undefined && e.config.muted !== match.muted) {
-          e.config.muted = match.muted;
-          changed = true;
-        }
-        if (match?.volume !== undefined && e.config.volume !== match.volume) {
-          e.config.volume = match.volume;
+        if (Object.keys(patch).length > 0) {
+          Object.assign(e.config, patch);
           changed = true;
         }
       }
