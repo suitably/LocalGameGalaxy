@@ -5,7 +5,7 @@
  */
 import { can } from './permissions';
 
-export type SongRequestRejection = 'not_allowed' | 'song_not_found';
+type SongRequestRejection = 'not_allowed' | 'song_not_found';
 
 export type SongRequestOutcome =
   | { status: 'started' }
@@ -46,7 +46,7 @@ const nonEmptyString = (value: unknown): value is string =>
   typeof value === 'string' && value.length > 0;
 
 /** Narrows an outcome from the wire, or null. */
-export function parseOutcome(raw: unknown): SongRequestOutcome | null {
+function parseOutcome(raw: unknown): SongRequestOutcome | null {
   if (!isRecord(raw)) return null;
   if (raw.status === 'started' || raw.status === 'queued') return { status: raw.status };
   if (raw.status === 'rejected') {
