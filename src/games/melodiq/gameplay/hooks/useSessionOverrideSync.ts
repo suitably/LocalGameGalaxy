@@ -9,6 +9,7 @@ import { PlayerRuntime } from './PlayerRuntime';
 import type { ActivePlayer } from '../../types';
 import type { MicRemotePeer, WebRTCMicManager } from '../../audio/WebRTCMicManager';
 import { BOT_PLAYER_CONFIG, BOT_PROFILE_ID, loadSessionInputs } from '../logic/sessionRoster';
+import { sessionFlags, type SessionRole } from '../logic/sessionRole';
 import { createLogger } from '../../../../lib/logger';
 
 const log = createLogger('MelodiqSession');
@@ -18,7 +19,7 @@ interface UseSessionOverrideSyncProps {
   activePeers: MicRemotePeer[];
   activeSessionOverride?: ActivePlayer[] | null;
   ready: boolean;
-  isPassive: boolean;
+  role: SessionRole;
   setPlayers: Dispatch<SetStateAction<PlayerRuntime[]>>;
   playersRef: MutableRefObject<PlayerRuntime[]>;
 }
@@ -40,10 +41,11 @@ export function useSessionOverrideSync({
   activePeers,
   activeSessionOverride,
   ready,
-  isPassive,
+  role,
   setPlayers,
   playersRef,
 }: UseSessionOverrideSyncProps) {
+  const { isPassive } = sessionFlags(role);
   useEffect(() => {
     if (!ready || isPassive) return; // Passive/TV displays get players from the host via GAME_STATE
     if (activeSessionOverride === null || activeSessionOverride === undefined) return;

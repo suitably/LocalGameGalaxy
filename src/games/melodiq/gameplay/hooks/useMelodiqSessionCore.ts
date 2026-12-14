@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useImperativeHandle, useRef } from 'react';
+import { useState, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import type React from 'react';
 import { useMelodiqSettings } from '../../hooks/settingsContextCore';
 import { useWebRTC } from '../../audio/webRTCContextCore';
@@ -12,6 +12,7 @@ import { useSessionScoringController } from './useSessionScoringController';
 import { useSongVocals } from './useSongVocals';
 import { useSessionResultsBroadcast } from './useSessionResultsBroadcast';
 import type { MelodiqSessionHandle, MelodiqSessionProps } from '../types';
+import { deriveSessionRole, sessionFlags } from '../logic/sessionRole';
 import type { PlayerRuntime } from './PlayerRuntime';
 import type { SessionResult } from './useSessionEnd';
 type SetPlayers = React.Dispatch<React.SetStateAction<PlayerRuntime[]>>;
@@ -26,17 +27,23 @@ export function useMelodiqSessionCore(
     initialTime,
     onExit,
     onPlaybackUpdate,
-    isTVMode = false,
+    isTVMode,
     muteAudio = false,
-    isPassive = false,
+    isPassive,
     passiveState,
     activeSessionOverride = null,
-    isClient = false,
+    isClient,
     clientDeviceId,
-    hasTv = false,
+    hasTv,
     suppressResults = false,
     onScoreWaitingChange,
   } = props;
+  // Who this screen is, derived once; hooks take the role and read stable flags from it
+  const role = useMemo(
+    () => deriveSessionRole({ isClient, isPassive, isTVMode, hasTv }),
+    [isClient, isPassive, isTVMode, hasTv],
+  );
+  const flags = useMemo(() => sessionFlags(role), [role]);
   const { settings } = useMelodiqSettings();
   const { manager, activePeers } = useWebRTC();
   useScreenOrientation('landscape');
@@ -53,7 +60,7 @@ export function useMelodiqSessionCore(
     setVideoError,
     folderInputRef,
     handleFolderInputChange,
-  } = useMediaLoaders(song, parsedSong, isClient, settings.audioPlaybackMode ?? 'separated');
+  } = useMediaLoaders(song, parsedSong, role, settings.audioPlaybackMode ?? 'separated');
 
   // `useSessionPlayers` needs `switchTrack` and returns `setPlayers`: the ref breaks the cycle
   const setPlayersRef = useRef<SetPlayers | null>(null);
@@ -84,9 +91,8 @@ export function useMelodiqSessionCore(
     masterVolume: settings.masterVolume,
     vocalsVolume: settings.vocalsVolume ?? 1.0,
     audioPlaybackMode: settings.audioPlaybackMode,
-    isPassive,
+    role,
     passiveState,
-    isClient,
     ready: !contentLoading && !!parsedSong,
     contentLoading,
     parsedSong,
@@ -105,7 +111,7 @@ export function useMelodiqSessionCore(
     vocalsRef: audioCtrl.vocalsRef,
     videoRef: audioCtrl.videoRef,
     activeSessionOverride,
-    isPassive,
+    role,
   });
 
   useEffect(() => {
@@ -119,8 +125,7 @@ export function useMelodiqSessionCore(
     setIsFinished: audioCtrl.setIsFinished,
     setIsPlaying: audioCtrl.setIsPlaying,
     videoRef: audioCtrl.videoRef,
-    isTVMode,
-    isPassive,
+    role,
   });
 
   const scoringCtrl = useSessionScoringController({
@@ -133,23 +138,19 @@ export function useMelodiqSessionCore(
     isPlayingRef: audioCtrl.isPlayingRef,
     parsedSong,
     goldenNoteMultiplier: settings.goldenNoteMultiplier,
-    isPassive,
+    role,
     passiveState,
-    isClient,
     duration: audioCtrl.duration,
     micLatency: settings.micLatency || 0,
     onPlaybackUpdate,
     activeSessionOverride,
     clientDeviceId,
     customLayouts: settings.customLayouts,
-    hasTv,
-    isTVMode,
   });
 
   usePassiveSync({
-    isPassive,
+    role,
     passiveState: passiveState || null,
-    isClient,
     clientDeviceId,
     players,
     setPlayers,
@@ -165,7 +166,7 @@ export function useMelodiqSessionCore(
   });
 
   useSessionResultsBroadcast({
-    enabled: hasTv && !isPassive && !isClient,
+    enabled: flags.broadcastsResults,
     isFinished: audioCtrl.isFinished,
     songId: song.id,
     results,
@@ -216,6 +217,8 @@ export function useMelodiqSessionCore(
     results,
     scoringCtrl,
     handleSongEndBound,
+    role,
+    flags,
   };
 }
 

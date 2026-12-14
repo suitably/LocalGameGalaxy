@@ -3,6 +3,7 @@ import { PlayerRuntime } from './PlayerRuntime';
 import type { ActivePlayer } from '../../types';
 import type { Song } from '../../db';
 import type { SongWithNotes } from '../PitchVisualizer';
+import type { SessionRole } from '../logic/sessionRole';
 import type { MicRemotePeer, WebRTCMicManager } from '../../audio/WebRTCMicManager';
 import { assignMicSlots, buildInitialConfigs, loadSessionInputs } from '../logic/sessionRoster';
 import { useSessionOverrideSync } from './useSessionOverrideSync';
@@ -24,7 +25,7 @@ interface UseSessionPlayersProps {
   vocalsRef?: RefObject<HTMLAudioElement | null>;
   videoRef: RefObject<HTMLVideoElement | null>;
   activeSessionOverride?: ActivePlayer[] | null;
-  isPassive?: boolean;
+  role: SessionRole;
 }
 
 /** Owns the session's `players` and `ready`; roster sync, phone messages and song info are delegated. */
@@ -39,7 +40,7 @@ export function useSessionPlayers({
   vocalsRef,
   videoRef,
   activeSessionOverride,
-  isPassive = false,
+  role,
 }: UseSessionPlayersProps) {
   const [players, setPlayers] = useState<PlayerRuntime[]>([]);
   const [ready, setReady] = useState(false);
@@ -85,7 +86,7 @@ export function useSessionPlayers({
     activePeers,
     activeSessionOverride,
     ready,
-    isPassive,
+    role,
     setPlayers,
     playersRef,
   });
