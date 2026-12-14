@@ -12,7 +12,7 @@ interface LocalSongsViewProps {
   handleSelectSong: (song: SongMeta) => void;
   /** Opens the song's action menu; none hides the menu button. */
   handleSongLongPress?: (song: SongMeta) => void;
-  isSinger?: boolean;
+  isGuest?: boolean;
   jobs?: DownloadJob[];
 }
 
@@ -21,7 +21,7 @@ const LocalSongsViewComponent: React.FC<LocalSongsViewProps> = ({
   filteredSongs,
   handleSelectSong,
   handleSongLongPress,
-  isSinger,
+  isGuest,
   jobs,
 }) => {
   if (filteredSongs.length === 0) return null;
@@ -36,8 +36,8 @@ const LocalSongsViewComponent: React.FC<LocalSongsViewProps> = ({
       hasActiveJob: !!activeJob,
       activeJobType: activeJob?.type,
       downloadProgress: activeJob ? activeJob.progress : 0,
-      onClick: isSinger ? () => {} : () => handleSelectSong(song),
-      onMenuClick: isSinger || !handleSongLongPress ? undefined : () => handleSongLongPress(song),
+      onClick: isGuest ? () => {} : () => handleSelectSong(song),
+      onMenuClick: isGuest || !handleSongLongPress ? undefined : () => handleSongLongPress(song),
     };
   };
 
@@ -54,7 +54,7 @@ const LocalSongsViewComponent: React.FC<LocalSongsViewProps> = ({
 export const LocalSongsView = React.memo(LocalSongsViewComponent, (prevProps, nextProps) => {
   return (
     prevProps.viewMode === nextProps.viewMode &&
-    prevProps.isSinger === nextProps.isSinger &&
+    prevProps.isGuest === nextProps.isGuest &&
     prevProps.filteredSongs === nextProps.filteredSongs &&
     prevProps.jobs === nextProps.jobs
   );

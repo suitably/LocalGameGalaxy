@@ -1,5 +1,6 @@
 import { LYRICS_MIN_FIT_OPTIONS } from '../gameplay/logic/lyricsFit';
 import type { HostSettings } from '../types';
+import { can } from './permissions';
 
 type Validator = (value: unknown) => unknown;
 
@@ -53,7 +54,8 @@ export function pickHostSettings(settings: HostSettings): HostSettings {
 }
 
 /** Only admins may read or change host settings. */
-export const canEditHostSettings = (role: string | undefined): boolean => role === 'admin';
+export const canEditHostSettings = (role: string | undefined): boolean =>
+  can(role, 'edit_host_settings');
 
 /** Phone to host: ask for the host's current settings. `from` is stamped by the host transport. */
 export interface HostSettingsGetEvent {

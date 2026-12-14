@@ -22,6 +22,7 @@ import SyncIcon from '@mui/icons-material/SyncRounded';
 import MicIcon from '@mui/icons-material/MicRounded';
 import ZipIcon from '@mui/icons-material/FolderZipRounded';
 import { useTranslation } from 'react-i18next';
+import { can } from '../logic/permissions';
 import type { SeparationFailure } from '../logic/separationFailure';
 import { separationFailureText } from './separationFailureText';
 
@@ -60,7 +61,7 @@ export const SongActionMenu: React.FC<SongActionMenuProps> = (props) => {
   const { t } = useTranslation();
   const { isClient, clientRole, hasVocals, isSeparating, isSyncing, canSync } = props;
   const failure = props.separationFailure;
-  const isAdmin = !isClient || clientRole === 'admin';
+  const isAdmin = !isClient || can(clientRole, 'manage_songs');
 
   const separateHint = isSeparating
     ? `${t('melodiq.vocal_separation_running')} (${props.separationProgress}%)`

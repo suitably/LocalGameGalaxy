@@ -7,7 +7,7 @@ interface UseSongItemActionsProps {
   song: UsdbSongItem;
   songs: SongMeta[];
   jobs: DownloadJob[];
-  isSinger?: boolean;
+  isGuest?: boolean;
   canDownload?: boolean;
   handleSelectSong: (song: SongMeta) => void;
   handleDownloadAndQueue: (song: UsdbSongItem) => void;
@@ -20,7 +20,7 @@ export function getSongItemActions({
   song,
   songs,
   jobs,
-  isSinger,
+  isGuest,
   canDownload = true,
   handleSelectSong,
   handleDownloadAndQueue,
@@ -46,7 +46,7 @@ export function getSongItemActions({
   const displaySong = localSong || song;
 
   const onClick = () => {
-    if (isSinger) return;
+    if (isGuest) return;
     if (isDownloaded && localSong) {
       handleSelectSong(localSong);
     } else if (!isDownloading && !isDownloaded && canDownload) {
@@ -55,16 +55,14 @@ export function getSongItemActions({
   };
 
   let onActionClick = undefined;
-  if (canDownload && !isSinger) {
+  if (canDownload && !isGuest) {
     onActionClick = () => {
       if (!isDownloading && !isDownloaded) handleDownloadOnly(song);
     };
   }
 
   const onMenuClick =
-    localSong && handleSongLongPress && !isSinger
-      ? () => handleSongLongPress(localSong)
-      : undefined;
+    localSong && handleSongLongPress && !isGuest ? () => handleSongLongPress(localSong) : undefined;
 
   return {
     song: displaySong,

@@ -82,7 +82,7 @@ describe('permissions', () => {
   it('lets everyone but singers request songs; managers force play', () => {
     expect(canRequestSong('queue_contributor')).toBe(true);
     expect(canRequestSong(undefined)).toBe(true);
-    expect(canRequestSong('singer')).toBe(false);
+    expect(canRequestSong('guest')).toBe(false);
     expect(canForcePlay('admin')).toBe(true);
     expect(canForcePlay('queue_manager')).toBe(true);
     expect(canForcePlay('queue_contributor')).toBe(false);
@@ -93,7 +93,7 @@ describe('permissions', () => {
     expect(canEditQueueItem('queue_contributor', item('i', 'dev_a'), 'dev_a')).toBe(true);
     expect(canEditQueueItem('queue_contributor', item('i', 'x'), 'dev_a')).toBe(false);
     expect(canEditQueueItem('queue_contributor', undefined, 'dev_a')).toBe(false);
-    expect(canEditQueueItem('singer', item('i', 'dev_a'), 'dev_a')).toBe(false);
+    expect(canEditQueueItem('guest', item('i', 'dev_a'), 'dev_a')).toBe(false);
   });
 });
 
@@ -135,7 +135,7 @@ describe('parseQueueRequest', () => {
 const ROLES: Record<string, string> = {
   dev_admin: 'admin',
   dev_contrib: 'queue_contributor',
-  dev_singer: 'singer',
+  dev_guest: 'guest',
 };
 const CHANNEL = 'melodiq_room_live';
 
@@ -144,7 +144,7 @@ function hostHarness() {
   const transport = createMemoryTransport();
   const queue = [item('own', 'dev_contrib'), item('other', 'dev_admin')];
   const deps = {
-    getRole: vi.fn((id: string) => ROLES[id] ?? 'singer'),
+    getRole: vi.fn((id: string) => ROLES[id] ?? 'guest'),
     getPeer: (id: string) =>
       id in ROLES ? { peerId: `p_${id}`, name: `N ${id}`, hue: 7 } : undefined,
     getQueue: () => queue,
@@ -155,6 +155,8 @@ function hostHarness() {
     clearQueue: vi.fn(),
     selectSong: vi.fn(),
     onDenied: vi.fn(),
+    selfId: 'host',
+    reply: vi.fn(),
   } satisfies QueueHostDeps;
   transport.subscribe(CHANNEL, (event) => handleQueueEvent(event, deps));
   const send = (event: object) => transport.publish(CHANNEL, event);
@@ -167,7 +169,7 @@ describe('handleQueueEvent', () => {
     send({ type: 'queue.add', from: 'dev_contrib', songId: 'known' });
     expect(deps.addToQueue).toHaveBeenCalledWith(song('known'), 'N dev_contrib', 'dev_contrib');
     send({ type: 'queue.add', from: 'dev_contrib', songId: 'missing' });
-    send({ type: 'queue.add', from: 'dev_singer', songId: 'known' });
+    send({ type: 'queue.add', from: 'dev_guest', songId: 'known' });
     expect(deps.addToQueue).toHaveBeenCalledTimes(1);
     expect(deps.onDenied).toHaveBeenCalledTimes(1);
   });
@@ -181,13 +183,52 @@ describe('handleQueueEvent', () => {
 
   it('queue.select_song: forwards with force play only for managers', () => {
     const { deps, send } = hostHarness();
-    send({ type: 'queue.select_song', from: 'dev_admin', songId: 's', forcePlay: true });
-    send({ type: 'queue.select_song', from: 'dev_contrib', songId: 's', forcePlay: true });
-    send({ type: 'queue.select_song', from: 'dev_singer', songId: 's', forcePlay: true });
-    expect(deps.selectSong.mock.calls).toEqual([
-      [{ songId: 's', forcePlay: true, requester: 'N dev_admin', requesterId: 'dev_admin' }],
-      [{ songId: 's', forcePlay: false, requester: 'N dev_contrib', requesterId: 'dev_contrib' }],
+    const call = (from: string) =>
+      send({ type: 'queue.select_song', from, songId: 'known', forcePlay: true });
+    call('dev_admin');
+    call('dev_contrib');
+    call('dev_guest');
+    expect(deps.selectSong.mock.calls.map(([sel]) => ({ ...sel, onOutcome: undefined }))).toEqual([
+      {
+        songId: 'known',
+        forcePlay: true,
+        requester: 'N dev_admin',
+        requesterId: 'dev_admin',
+        onOutcome: undefined,
+      },
+      {
+        songId: 'known',
+        forcePlay: false,
+        requester: 'N dev_contrib',
+        requesterId: 'dev_contrib',
+        onOutcome: undefined,
+      },
     ]);
+  });
+
+  it('queue.select_song: tells the phone what happened', () => {
+    const { deps, send } = hostHarness();
+    const reply = (to: string, outcome: object) => ({
+      type: 'queue.select_result',
+      from: 'host',
+      to,
+      songId: 'known',
+      outcome,
+    });
+    send({ type: 'queue.select_song', from: 'dev_guest', songId: 'known', forcePlay: false });
+    send({ type: 'queue.select_song', from: 'dev_contrib', songId: 'nope', forcePlay: false });
+    expect(deps.reply.mock.calls).toEqual([
+      [reply('dev_guest', { status: 'rejected', reason: 'not_allowed' })],
+      [
+        {
+          ...reply('dev_contrib', { status: 'rejected', reason: 'song_not_found' }),
+          songId: 'nope',
+        },
+      ],
+    ]);
+    send({ type: 'queue.select_song', from: 'dev_contrib', songId: 'known', forcePlay: false });
+    deps.selectSong.mock.calls[0][0].onOutcome?.({ status: 'queued' });
+    expect(deps.reply.mock.calls[2]).toEqual([reply('dev_contrib', { status: 'queued' })]);
   });
 
   it('queue.remove: managers any entry, contributors only their own', () => {
@@ -214,7 +255,7 @@ describe('handleQueueEvent', () => {
     const { deps, send } = hostHarness();
     send({ type: 'queue.clear', from: 'dev_admin' });
     send({ type: 'queue.clear', from: 'dev_contrib' });
-    send({ type: 'queue.clear', from: 'dev_singer' });
+    send({ type: 'queue.clear', from: 'dev_guest' });
     expect(deps.clearQueue).toHaveBeenCalledTimes(1);
     expect(deps.onDenied).toHaveBeenCalledTimes(2);
   });
@@ -223,7 +264,7 @@ describe('handleQueueEvent', () => {
     expect(canManageQueue('admin')).toBe(true);
     expect(canManageQueue('queue_manager')).toBe(true);
     expect(canManageQueue('queue_contributor')).toBe(false);
-    expect(canManageQueue('singer')).toBe(false);
+    expect(canManageQueue('guest')).toBe(false);
     expect(canManageQueue(undefined)).toBe(false);
   });
 

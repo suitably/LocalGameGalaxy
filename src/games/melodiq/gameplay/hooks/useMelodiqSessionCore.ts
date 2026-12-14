@@ -150,7 +150,6 @@ export function useMelodiqSessionCore(
     isPassive,
     passiveState: passiveState || null,
     isClient,
-    isTVMode,
     clientDeviceId,
     players,
     setPlayers,

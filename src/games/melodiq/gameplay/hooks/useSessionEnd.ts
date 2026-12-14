@@ -4,6 +4,7 @@ import { type Song } from '../../db';
 import type { NavigatorWithPresentation } from '../../types';
 import type { ScoreBoardPlayer } from '../logic/scoreBoardRanking';
 import { totalScore as sumTrackScores } from '../logic/noteScoring';
+import { isPersonalBest } from '../logic/personalBest';
 import { addPlayerScore, getPlayerScores } from '../../logic/melodiqRepository';
 import { useMultiChannelSync } from '../../../../modules/sync';
 import { TV_CONTROL_SYNC, type TvControlMessage } from '../../logic/syncChannels';
@@ -69,6 +70,7 @@ export function useSessionEnd({
         });
       } else {
         try {
+          const earlierScores = await getPlayerScores(song.id, p.config.id);
           await addPlayerScore({
             songId: song.id,
             profileId: p.config.id,
@@ -79,7 +81,7 @@ export function useSessionEnd({
           const allScores = await getPlayerScores(song.id, p.config.id);
 
           const sorted = allScores.sort((a, b) => b.score - a.score);
-          const isRecord = sorted.length > 0 && sorted[0].date === isoDate;
+          const isRecord = isPersonalBest(totalScore, earlierScores);
 
           currentResults.push({
             config: p.config,

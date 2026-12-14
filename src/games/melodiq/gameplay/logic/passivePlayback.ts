@@ -19,9 +19,29 @@ export function shouldRetryPassivePlay(
   return hostIsPlaying && !!audio && audio.paused && !audio.ended && now >= nextAttemptAt;
 }
 
+/** The config a passive screen shows for a host singer: the host's name, hue and pitch visibility. */
+function passiveConfig(rt: PlayerRuntime, p: PassivePlayerState): PlayerRuntime['config'] {
+  return {
+    ...rt.config,
+    name: p.name,
+    hue: p.hue,
+    hidePitch: p.config?.hidePitch ?? rt.config.hidePitch,
+  };
+}
+
+const configChanged = (rt: PlayerRuntime, p: PassivePlayerState): boolean => {
+  const next = passiveConfig(rt, p);
+  return (
+    next.name !== rt.config.name ||
+    next.hue !== rt.config.hue ||
+    next.hidePitch !== rt.config.hidePitch
+  );
+};
+
 /**
- * The passive screen's singers for the host's list. Null while the ids already match (same
- * order); otherwise a phone joining or leaving keeps the other singers (and their drawn segments).
+ * The passive screen's singers for the host's list. Null while the ids match (same order) and
+ * no displayed name, hue or visibility changed; otherwise a phone joining or leaving keeps the
+ * other singers (and their drawn segments), and a renamed singer gets a fresh config.
  */
 export function reconcilePassiveRoster(
   current: readonly PlayerRuntime[],
@@ -29,20 +49,26 @@ export function reconcilePassiveRoster(
 ): PlayerRuntime[] | null {
   const currentIds = current.map((p) => p.config.id).join(',');
   const remoteIds = remote.map((p) => p.id).join(',');
-  if (currentIds === remoteIds) return null;
+  if (currentIds === remoteIds && remote.every((p, i) => !configChanged(current[i], p))) {
+    return null;
+  }
   const existing = new Map(current.map((rt) => [rt.config.id, rt]));
-  return remote.map(
-    (p) =>
-      existing.get(p.id) ??
-      new PlayerRuntime({
+  return remote.map((p) => {
+    const rt = existing.get(p.id);
+    if (!rt) {
+      return new PlayerRuntime({
         id: p.id,
         name: p.name,
         hue: p.hue,
         isRemote: true,
+        hidePitch: p.config?.hidePitch,
         // Lets a phone find its own singer (lane scope)
         deviceId: p.config?.deviceId,
-      }),
-  );
+      });
+    }
+    if (configChanged(rt, p)) rt.config = passiveConfig(rt, p);
+    return rt;
+  });
 }
 
 /**

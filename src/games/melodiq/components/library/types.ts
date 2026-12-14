@@ -5,7 +5,7 @@ export interface SongRowActions {
   isFavorite: (songId: string) => boolean;
   onToggleFavorite: (songId: string) => void;
   /** Singers may only watch the library: no tap to pick and no action menu. */
-  isSinger?: boolean;
+  isGuest?: boolean;
   onSelect: (song: SongMeta) => void;
   /** Opens the song's action menu (queue, playlist, favourite, …). */
   onLongPress: (song: SongMeta) => void;

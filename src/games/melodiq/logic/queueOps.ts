@@ -1,7 +1,11 @@
 import type { SongMeta } from '../db';
 import type { MelodiqParticipant } from '../types';
 import type { ToggleParticipantProfile } from './queueParticipantUtils';
-import { moveParticipant, toggleParticipant } from './queueParticipantUtils';
+import {
+  addParticipantIfAbsent,
+  moveParticipant,
+  toggleParticipant,
+} from './queueParticipantUtils';
 import { withoutQueueEntry } from './queuePop';
 
 /** Minimal shape the pure queue transforms need; `QueueItem` satisfies it. */
@@ -82,3 +86,16 @@ export const reorderEntryParticipant = <T extends QueueEntryLike>(
       ? { ...item, participants: moveParticipant(item.participants || [], startIndex, endIndex) }
       : item,
   );
+
+/** Waiting entries that do not list the phone yet (ids in queue order). */
+export const entriesMissingParticipant = (
+  queue: readonly QueueEntryLike[],
+  id: string,
+  profile?: ToggleParticipantProfile,
+): string[] =>
+  queue
+    .filter((item) => {
+      const list = item.participants || [];
+      return addParticipantIfAbsent(list, id, profile) !== list;
+    })
+    .map((item) => item.id);

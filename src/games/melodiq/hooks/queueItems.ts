@@ -4,6 +4,7 @@ import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { generateUUID } from '../../../lib/uuid';
 import { loadStartingSingers } from '../logic/lastSingers';
 import { getConnectedSingerIds } from './connectedSingerIds';
+import { withRequesterSinger } from '../logic/queueParticipantUtils';
 import { enrichQueueParticipants } from '../logic/queueParticipantUtils';
 import type { QueueItem } from './queueContext';
 
@@ -33,7 +34,8 @@ export function createQueueItem(
   requester?: string,
   requesterId?: string,
 ): QueueItem {
-  const activeSession = loadStartingSingers(getConnectedSingerIds());
+  const connectedIds = getConnectedSingerIds();
+  const activeSession = loadStartingSingers(connectedIds);
   const storedProfiles = storage.getJson<MelodiqProfile[]>(STORAGE_KEYS.PROFILES, []);
   return {
     id: generateUUID(),
@@ -41,7 +43,12 @@ export function createQueueItem(
     addedAt: Date.now(),
     requester,
     requesterId,
-    participants: enrichQueueParticipants(activeSession, storedProfiles),
+    participants: withRequesterSinger(
+      enrichQueueParticipants(activeSession, storedProfiles),
+      requesterId,
+      requester,
+      connectedIds,
+    ),
   };
 }
 

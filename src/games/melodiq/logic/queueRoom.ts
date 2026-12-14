@@ -11,6 +11,12 @@
 import type { SongMeta } from '../db';
 import type { QueueItem } from '../hooks/useQueue';
 import type { ToggleParticipantProfile } from './queueParticipantUtils';
+import { can } from './permissions';
+import {
+  rejectionOf,
+  type SongRequestOutcome,
+  type SongRequestResultEvent,
+} from './songRequestOutcome';
 import { moveEntryById } from './queueOps';
 
 /** Room game key of the queue state channel (`melodiq-queue_<roomId>`). */
@@ -98,20 +104,18 @@ export function parseQueueRequest(data: unknown): QueueRequest | null {
 
 type Role = string | undefined;
 
-const isQueueManager = (role: Role) => role === 'admin' || role === 'queue_manager';
-
 /** Admins and queue managers reorder and clear the queue (also decides the phone's controls). */
-export const canManageQueue = (role: Role): boolean => isQueueManager(role);
+export const canManageQueue = (role: Role): boolean => can(role, 'manage_queue');
 
-/** Everyone but singers may add or select songs. */
-export const canRequestSong = (role: Role): boolean => role !== 'singer';
+/** Everyone but guests may add or select songs. */
+export const canRequestSong = (role: Role): boolean => can(role, 'request_song');
 
 /** Admins and queue managers may start a song at once instead of queueing it. */
-export const canForcePlay = (role: Role): boolean => isQueueManager(role);
+export const canForcePlay = (role: Role): boolean => can(role, 'force_play');
 
 /** Managers edit every entry; contributors only the ones they added. */
 export function canEditQueueItem(role: Role, item: QueueItem | undefined, from: string): boolean {
-  if (isQueueManager(role)) return true;
+  if (can(role, 'manage_queue')) return true;
   return role === 'queue_contributor' && item?.requesterId === from;
 }
 
@@ -128,6 +132,8 @@ export interface RemoteSongSelection {
   forcePlay: boolean;
   requester: string;
   requesterId: string;
+  /** Called once with what the host did (`started` or `queued`); relayed to the phone. */
+  onOutcome?: (outcome: SongRequestOutcome) => void;
 }
 
 export interface QueueHostDeps {
@@ -143,6 +149,10 @@ export interface QueueHostDeps {
   clearQueue: () => void;
   selectSong: (selection: RemoteSongSelection) => void;
   onDenied?: (request: QueueRequest, role: Role) => void;
+  /** The host's id, the `from` of replies. */
+  selfId?: string;
+  /** Sends a `queue.select_result` to the requesting phone. */
+  reply?: (event: SongRequestResultEvent) => void;
 }
 
 /**
@@ -165,14 +175,28 @@ export function handleQueueEvent(event: unknown, deps: QueueHostDeps): void {
       if (!canRequestSong(role)) return deny();
       return deps.addToQueue(song, peer.name, req.from);
     }
-    case 'queue.select_song':
-      if (!canRequestSong(role)) return deny();
+    case 'queue.select_song': {
+      const answer = (outcome: SongRequestOutcome) =>
+        deps.reply?.({
+          type: 'queue.select_result',
+          from: deps.selfId ?? '',
+          to: req.from,
+          songId: req.songId,
+          outcome,
+        });
+      const rejected = rejectionOf(role, deps.findSong(req.songId) !== undefined);
+      if (rejected) {
+        if (rejected.status === 'rejected' && rejected.reason === 'not_allowed') deny();
+        return answer(rejected);
+      }
       return deps.selectSong({
         songId: req.songId,
         forcePlay: canForcePlay(role) && req.forcePlay,
         requester: peer.name,
         requesterId: req.from,
+        onOutcome: answer,
       });
+    }
     case 'queue.remove':
       if (!canEditQueueItem(role, itemOf(req.itemId), req.from)) return deny();
       return deps.removeFromQueue(req.itemId);

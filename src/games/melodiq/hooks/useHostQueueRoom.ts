@@ -15,6 +15,7 @@ import {
   type QueueRoomAction,
   type QueueRoomState,
 } from '../logic/queueRoom';
+import type { SongRequestResultEvent } from '../logic/songRequestOutcome';
 import { MELODIQ_GAME_KEY, useMelodiqRoomTransport } from './useMelodiqRoomTransport';
 import { useQueue } from './useQueue';
 import { useSongs } from './useSongsCore';
@@ -55,12 +56,12 @@ export function useHostQueueRoom(): void {
     latest.current = { queueApi, songs, manager };
   });
 
-  useRoomEvents<QueueRequest>({
+  useRoomEvents<QueueRequest | SongRequestResultEvent>({
     gameKey: MELODIQ_GAME_KEY,
     roomId: room?.roomId ?? '',
     transport: room?.transport,
     enabled: !!room,
-    onEvent: (event) => {
+    onEvent: (event, send) => {
       const { queueApi: q, songs: library, manager: m } = latest.current;
       const deps: QueueHostDeps = {
         getRole: getRoleForDevice,
@@ -73,6 +74,8 @@ export function useHostQueueRoom(): void {
         moveItem: q.moveItem,
         clearQueue: q.clearQueue,
         selectSong: callRemoteSelectSong,
+        selfId: hostId,
+        reply: send,
         onDenied: (req, role) =>
           console.warn(`[HostQueueRoom] Denied ${req.type} from ${req.from} (Role: ${role})`),
       };

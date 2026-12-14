@@ -1,10 +1,10 @@
-import { type RefObject } from 'react';
+import type { RefObject } from 'react';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
-import { type Song, type SongMeta } from '../db';
-import { type MelodiqSessionHandle } from '../gameplay/MelodiqSession';
-import { type MelodiqParticipant } from '../types';
-import { type TvRemoteCommand } from '../logic/tvCommands';
-import { type QueueItem } from './useQueue';
+import type { Song, SongMeta } from '../db';
+import type { MelodiqSessionHandle } from '../gameplay/MelodiqSession';
+import type { MelodiqParticipant } from '../types';
+import type { TvRemoteCommand } from '../logic/tvCommands';
+import type { QueueItem } from './useQueue';
 import { IDLE_PLAYBACK_STATE, type PlaybackState } from './usePlaybackReporting';
 
 interface UseMiniPlayerNextArgs {
@@ -27,43 +27,86 @@ interface UseMiniPlayerNextArgs {
   onRestoreSession: () => void;
 }
 
-type AdvanceArgs = Pick<
-  UseMiniPlayerNextArgs,
-  | 'popNext'
-  | 'onSelectSong'
-  | 'setNowPlaying'
-  | 'setPlaybackState'
-  | 'isTVConnected'
-  | 'sendRemoteCommand'
-  | 'setRemoteSong'
-  | 'onExitSession'
->;
+/** What `advanceQueue` does with the queue head. */
+export type QueueAdvanceDecision = 'wait' | 'play' | 'stop';
+
+/**
+ * Pure decision: stop on `skipQueue`, wait for a downloading head, else try the next entry ('play'
+ * still ends in a stop when `popNext` finds nothing; the queue snapshot may be stale for it).
+ */
+export function decideQueueAdvance(
+  queue: readonly Pick<QueueItem, 'song'>[],
+  opts: { skipQueue?: boolean; waitForDownload?: boolean } = {},
+): QueueAdvanceDecision {
+  if (opts.skipQueue) return 'stop';
+  return opts.waitForDownload && queue[0]?.song.isDownloading ? 'wait' : 'play';
+}
+
+export interface AdvanceArgs {
+  queue: readonly QueueItem[];
+  popNext: () => QueueItem | null;
+  onSelectSong: UseMiniPlayerNextArgs['onSelectSong'];
+  setNowPlaying: (song: SongMeta | null) => void;
+  setRemoteSong: (song: SongMeta | null) => void;
+  /** Idle reset of the playback state; omitted where it cannot matter (no song left to play). */
+  setPlaybackState?: (state: PlaybackState) => void;
+  isTVConnected: boolean;
+  sendRemoteCommand?: (command: TvRemoteCommand) => void;
+  setFeedbackMessage?: (msg: string | null) => void;
+  /** Leaves the host session when the queue ends; omitted when there is none. */
+  onExitSession?: (forceHome?: boolean) => void;
+}
+
+export interface AdvanceOptions {
+  /** Ignore the queue and stop (session exit with `forceHome`). */
+  skipQueue?: boolean;
+  /** Do not start a downloading head, tell the user to wait instead. */
+  waitForDownload?: boolean;
+  /** Reset now playing / TV song / playback state on an empty queue (default true). */
+  resetOnEmpty?: boolean;
+  /** Tell a connected TV to stop on an empty queue (not needed when the TV song already ended). */
+  stopTv?: boolean;
+}
+
+/**
+ * The one "advance queue or stop" path: plays the next queue entry, or on an empty queue resets
+ * the playing state (remote song, now playing, idle playback), optionally stops the TV and leaves
+ * the session. Returns what happened.
+ */
+export function advanceQueue(a: AdvanceArgs, opts: AdvanceOptions = {}): QueueAdvanceDecision {
+  const decision = decideQueueAdvance(a.queue, opts);
+  if (decision === 'wait') {
+    a.setFeedbackMessage?.('Waiting for download to finish...');
+    return decision;
+  }
+  const nextItem = decision === 'play' ? a.popNext() : null;
+  if (nextItem) {
+    a.onSelectSong(nextItem.song, true, nextItem.participants);
+    return 'play';
+  }
+  if (opts.resetOnEmpty !== false) {
+    a.setNowPlaying(null);
+    a.setRemoteSong(null);
+    a.setPlaybackState?.(IDLE_PLAYBACK_STATE);
+    if (opts.stopTv && a.isTVConnected) a.sendRemoteCommand?.({ command: 'NEXT' });
+  }
+  a.onExitSession?.();
+  return 'stop';
+}
 
 /**
  * After a host session ended: plays the next queue entry, or leaves the session when the queue is
  * empty (or `skipQueue`). A connected TV still shows the ended song's results, so it is sent to
  * its idle screen.
  */
-export function playNextOrExit(a: AdvanceArgs, skipQueue = false) {
-  storage.remove(STORAGE_KEYS.MELODIQ_SAVED_TIME);
-  const nextItem = skipQueue ? null : a.popNext();
-  if (nextItem) {
-    a.onSelectSong(nextItem.song, true, nextItem.participants);
-    return;
-  }
-  a.setNowPlaying(null);
-  a.setPlaybackState(IDLE_PLAYBACK_STATE);
-  if (a.isTVConnected) {
-    a.sendRemoteCommand({ command: 'NEXT' });
-    a.setRemoteSong(null);
-  }
-  a.onExitSession();
+export function playNextOrExit(a: AdvanceArgs, skipQueue = false, waitForDownload = false) {
+  const opts = { skipQueue, waitForDownload, stopTv: true };
+  if (decideQueueAdvance(a.queue, opts) !== 'wait') storage.remove(STORAGE_KEYS.MELODIQ_SAVED_TIME);
+  advanceQueue(a, opts);
 }
 
 /** Builds the MiniPlayer "next" handler: smart skip in the session, else advance the queue. */
 export function createMiniPlayerNextHandler(a: UseMiniPlayerNextArgs) {
-  const downloadPending = () => a.queue.length > 0 && a.queue[0].song.isDownloading;
-
   return () => {
     if (a.isClient && a.sendClientCommand) {
       a.sendClientCommand('next');
@@ -82,36 +125,16 @@ export function createMiniPlayerNextHandler(a: UseMiniPlayerNextArgs) {
       }
 
       // If session didn't handle it (already showing scores or finished), play next song or exit
-      if (downloadPending()) {
-        a.setFeedbackMessage('Waiting for download to finish...');
-        return;
-      }
-      playNextOrExit(a);
+      playNextOrExit(a, false, true);
     } else if (a.remoteSong && a.isTVConnected) {
-      if (downloadPending()) {
-        a.setFeedbackMessage('Waiting for download to finish...');
-        return;
-      }
-      const nextItem = a.popNext();
-      if (nextItem) {
-        a.onSelectSong(nextItem.song, true, nextItem.participants);
-      } else {
-        // Nothing follows that would replace the TV song (PLAY_SONG): tell the TV to stop it
-        a.sendRemoteCommand({ command: 'NEXT' });
-        a.setRemoteSong(null);
-        a.setNowPlaying(null);
-        a.setPlaybackState(IDLE_PLAYBACK_STATE);
-      }
+      // Nothing follows that would replace the TV song (PLAY_SONG): the TV is told to stop it
+      advanceQueue({ ...a, onExitSession: undefined }, { waitForDownload: true, stopTv: true });
     } else {
-      // Try to start from empty state
-      if (downloadPending()) {
-        a.setFeedbackMessage('Waiting for download to finish...');
-        return;
-      }
-      const nextItem = a.popNext();
-      if (nextItem) {
-        a.onSelectSong(nextItem.song, true, nextItem.participants);
-      }
+      // Try to start from empty state: nothing to reset when the queue is empty
+      advanceQueue(
+        { ...a, onExitSession: undefined },
+        { waitForDownload: true, resetOnEmpty: false },
+      );
     }
   };
 }

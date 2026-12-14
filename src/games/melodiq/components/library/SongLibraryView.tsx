@@ -22,7 +22,7 @@ interface SongLibraryViewProps {
   onSongActions: (song: SongMeta) => void;
   onOpenPlaylist: (playlistId: string) => void;
   /** Singers cannot pick songs or open their actions. */
-  isSinger?: boolean;
+  isGuest?: boolean;
 }
 
 /** Artists, albums, favourites or playlists of the song library (#636); "All" stays the song grid. */
@@ -32,14 +32,14 @@ export const SongLibraryView: React.FC<SongLibraryViewProps> = ({
   onSelectSong,
   onSongActions,
   onOpenPlaylist,
-  isSinger,
+  isGuest,
 }) => {
   const { t } = useTranslation();
   const library = useSongLibrary();
   const rowActions = {
     isFavorite: library.isFavorite,
     onToggleFavorite: (id: string) => void library.toggleFavorite(id),
-    isSinger,
+    isGuest,
     onSelect: onSelectSong,
     onLongPress: onSongActions,
   };

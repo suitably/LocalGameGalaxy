@@ -14,7 +14,7 @@ export const COLOR_PRESETS = [
   { name: 'Orange', hue: 30, color: 'hsl(30, 100%, 50%)' },
 ];
 
-export type ClientRole = 'admin' | 'queue_manager' | 'queue_contributor' | 'singer';
+export type ClientRole = 'admin' | 'queue_manager' | 'queue_contributor' | 'guest';
 
 export interface UserProfile {
   id: string;
@@ -93,7 +93,7 @@ export interface MelodiqParticipant {
   muted?: boolean;
   latency?: number;
   isRemote?: boolean;
-  role?: 'singer' | 'spectator' | ClientRole;
+  role?: ClientRole;
 }
 
 export interface UsdbSongItem {

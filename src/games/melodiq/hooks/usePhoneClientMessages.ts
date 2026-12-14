@@ -6,7 +6,9 @@ import { reportTrackAssignment } from '../gameplay/hooks/usePhoneTrackChoice';
 import { ApiChunkBuffer } from '../logic/apiChunkBuffer';
 import { isPhoneSinging, type HostStatePlayer } from '../logic/phoneSinging';
 import type { ClientProfile } from '../logic/clientProfile';
+import { normalizeRole } from '../logic/clientRoles';
 import type {
+  ClientRole,
   MelodiqNetworkMessage,
   MelodiqParticipant,
   MelodiqProfile,
@@ -26,7 +28,7 @@ const emit = (name: string, detail?: unknown) =>
 
 interface Options {
   getDeviceId: () => string;
-  setClientRole: (role: string) => void;
+  setClientRole: (role: ClientRole) => void;
   /** Whether this phone's microphone is needed for the running song. */
   setSinging: (singing: boolean) => void;
   updateClientProfile: (updates: Partial<ClientProfile>) => void;
@@ -157,15 +159,11 @@ export const usePhoneClientMessages = ({
           const me = Array.isArray(data.roster)
             ? data.roster.find((r: MelodiqRosterMember) => r.deviceId === getDeviceId())
             : undefined;
-          if (me && me.role) setClientRole(me.role);
+          if (me && me.role) setClientRole(normalizeRole(me.role));
           break;
         }
         case 'api_response_chunk':
           handleChunk(data);
-          break;
-        case 'api_response':
-          // Legacy fallback for small responses sent without chunking
-          emit(`melodiq_api_response_${data.reqId}`, data);
           break;
         case 'songInfo': {
           const assignment = parseAssignedTrack(data);

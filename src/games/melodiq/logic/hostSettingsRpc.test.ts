@@ -152,7 +152,7 @@ describe('parseHostSettingsState', () => {
   });
 });
 
-const ROLES: Record<string, string> = { dev_admin: 'admin', dev_guest: 'singer' };
+const ROLES: Record<string, string> = { dev_admin: 'admin', dev_guest: 'guest' };
 const CHANNEL = 'melodiq_room_live';
 
 /** Host handler on a transport with a fake role lookup and settings store. */
@@ -161,7 +161,7 @@ function hostHarness(transport = createMemoryTransport()) {
   const apply = vi.fn((patch: Partial<HostSettings>) => {
     current = { ...current, ...patch };
   });
-  const getRole = vi.fn((id: string) => ROLES[id] ?? 'singer');
+  const getRole = vi.fn((id: string) => ROLES[id] ?? 'guest');
   const replies: HostSettingsStateEvent[] = [];
   const deps: HostSettingsHostDeps = {
     getRole,

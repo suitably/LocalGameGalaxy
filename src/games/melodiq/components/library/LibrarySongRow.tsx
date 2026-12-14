@@ -29,7 +29,7 @@ export const LibrarySongRow: React.FC<LibrarySongRowProps> = ({
   secondary,
   isFavorite,
   onToggleFavorite,
-  isSinger,
+  isGuest,
   onSelect,
   onLongPress,
 }) => {
@@ -39,7 +39,7 @@ export const LibrarySongRow: React.FC<LibrarySongRowProps> = ({
   return (
     <ListItem
       disablePadding
-      sx={{ '& .MuiListItemButton-root': { pr: isSinger ? 7 : 12 } }}
+      sx={{ '& .MuiListItemButton-root': { pr: isGuest ? 7 : 12 } }}
       secondaryAction={
         <>
           <IconButton
@@ -51,7 +51,7 @@ export const LibrarySongRow: React.FC<LibrarySongRowProps> = ({
           >
             {favorite ? <FavoriteIcon color="error" /> : <FavoriteBorderIcon />}
           </IconButton>
-          {!isSinger && (
+          {!isGuest && (
             <IconButton
               edge="end"
               aria-label={t('melodiq.a11y.more_actions')}
@@ -63,7 +63,7 @@ export const LibrarySongRow: React.FC<LibrarySongRowProps> = ({
         </>
       }
     >
-      <ListItemButton onClick={isSinger ? undefined : () => onSelect(song)}>
+      <ListItemButton onClick={isGuest ? undefined : () => onSelect(song)}>
         <ListItemAvatar>
           <Avatar variant="rounded" src={cover}>
             <MusicNoteIcon />

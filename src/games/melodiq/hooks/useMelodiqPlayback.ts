@@ -5,6 +5,7 @@ import { type Song, type SongMeta } from '../db';
 import { type QueueItem } from './useQueue';
 import { useSongParticipants } from './useSongParticipants';
 import { useDownloadSync } from './useDownloadSync';
+import { advanceQueue } from './miniPlayerNext';
 import { useSongSelection } from './useSongSelection';
 import { useMelodiqGlobalEvents } from './useMelodiqGlobalEvents';
 import { readSavedPlaybackTime, type RestoredSong } from '../logic/savedPlayback';
@@ -96,15 +97,22 @@ export function useMelodiqPlayback(a: UseMelodiqPlaybackArgs) {
       addToQueue(selectedSong, 'System');
       setFeedbackMessage(t('melodiq.download_wait.requeued', { title: selectedSong.title }));
 
-      const nextItem = popNext();
-      if (nextItem) {
-        handleSelectSong(nextItem.song, true, nextItem.participants);
-      } else {
-        setSelectedSong(null);
-        setNowPlaying(null);
-        setRemoteSong(null);
-        setCurrentView('Home');
-      }
+      // The requeued song is the head itself: no download wait, or it would never leave
+      advanceQueue(
+        {
+          queue: a.queue,
+          popNext,
+          onSelectSong: handleSelectSong,
+          setNowPlaying,
+          setRemoteSong,
+          isTVConnected,
+          onExitSession: () => {
+            setSelectedSong(null);
+            setCurrentView('Home');
+          },
+        },
+        {},
+      );
     }
   }, [
     selectedSong,
@@ -114,12 +122,28 @@ export function useMelodiqPlayback(a: UseMelodiqPlaybackArgs) {
     handleSelectSong,
     setCurrentView,
     setFeedbackMessage,
+    isTVConnected,
+    a.queue,
     t,
   ]);
 
+  // A TV song ended and the host does not play: next entry, else clear the finished song. No
+  // download wait: nobody would resume this timer, and a downloading head starts through the
+  // download-wait screen once it is stored.
+  const advanceAfterTvSong = useCallback(() => {
+    advanceQueue({
+      queue: a.queue,
+      popNext,
+      onSelectSong: handleSelectSong,
+      setNowPlaying,
+      setRemoteSong,
+      isTVConnected,
+    });
+  }, [a.queue, popNext, handleSelectSong, setNowPlaying, isTVConnected]);
+
   useMelodiqGlobalEvents({
     lastEvent: a.lastEvent,
-    popNext,
+    advanceAfterTvSong,
     playSongOnTV,
     setRemoteSong,
     setFeedbackMessage,

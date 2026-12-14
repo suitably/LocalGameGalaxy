@@ -18,8 +18,6 @@ import type { QueueContextValue, QueueItem } from './queueContext';
 import { useEnsureProfilesStored } from './useProfiles';
 import { createPlaylistItems, createQueueItem, recordSongToHistory } from './queueItems';
 
-const QUEUE_STORAGE_KEY = 'melodiq_queue';
-
 /** Queue sync message between host tabs of this device. */
 type QueueSyncMessage =
   | { type: 'UPDATE_QUEUE'; payload: QueueItem[] }
@@ -30,7 +28,7 @@ export function useHostQueueValue(): QueueContextValue {
   // New entries start with the first profile when nobody sang yet: it must exist in storage
   useEnsureProfilesStored();
   const [queue, setQueue] = useState<QueueItem[]>(() => {
-    const stored = storage.get(QUEUE_STORAGE_KEY);
+    const stored = storage.get(STORAGE_KEYS.QUEUE);
     return stored ? JSON.parse(stored) : [];
   });
   const queueRef = useRef(queue);
@@ -77,7 +75,7 @@ export function useHostQueueValue(): QueueContextValue {
       if (next === prev) return;
       queueRef.current = next;
       setQueue(next);
-      storage.setJson(QUEUE_STORAGE_KEY, next);
+      storage.setJson(STORAGE_KEYS.QUEUE, next);
       publishLocal({ type: 'UPDATE_QUEUE', payload: next });
     },
     [publishLocal],

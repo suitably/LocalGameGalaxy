@@ -24,7 +24,7 @@ interface MelodiqHomeViewProps {
   hasConnectionError: boolean;
   refreshSongs: () => Promise<void>;
   isClient: boolean;
-  isSinger: boolean;
+  isGuest: boolean;
   canDownload: boolean;
   viewMode: 'list' | 'grid';
   handleSelectSong: OnlineProps['handleSelectSong'];
@@ -48,7 +48,7 @@ export const MelodiqHomeView: React.FC<MelodiqHomeViewProps> = ({
   hasConnectionError,
   refreshSongs,
   isClient,
-  isSinger,
+  isGuest,
   canDownload,
   viewMode,
   handleSelectSong,
@@ -90,7 +90,7 @@ export const MelodiqHomeView: React.FC<MelodiqHomeViewProps> = ({
           onSelectSong={handleSelectSong}
           onSongActions={handleSongLongPress}
           onOpenPlaylist={onOpenPlaylist}
-          isSinger={isSinger}
+          isGuest={isGuest}
         />
       )}
 
@@ -122,7 +122,7 @@ export const MelodiqHomeView: React.FC<MelodiqHomeViewProps> = ({
           handleDownloadAndQueue={handleDownloadAndQueue}
           handleSongLongPress={handleSongLongPress}
           handleDownloadOnly={handleDownloadOnly}
-          isSinger={isSinger}
+          isGuest={isGuest}
           canDownload={canDownload}
         />
       )}
@@ -133,7 +133,7 @@ export const MelodiqHomeView: React.FC<MelodiqHomeViewProps> = ({
           filteredSongs={filteredSongs}
           handleSelectSong={handleSelectSong}
           handleSongLongPress={handleSongLongPress}
-          isSinger={isSinger}
+          isGuest={isGuest}
           jobs={jobs}
         />
       )}

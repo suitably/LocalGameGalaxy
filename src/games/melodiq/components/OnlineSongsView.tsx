@@ -20,7 +20,7 @@ interface OnlineSongsViewProps {
   /** Opens the action menu of a downloaded song; none hides the menu button. */
   handleSongLongPress?: (song: SongMeta) => void;
   handleDownloadOnly: (song: UsdbSongItem) => void;
-  isSinger?: boolean;
+  isGuest?: boolean;
   canDownload?: boolean;
 }
 
@@ -34,7 +34,7 @@ export const OnlineSongsView: React.FC<OnlineSongsViewProps> = ({
   handleDownloadAndQueue,
   handleSongLongPress,
   handleDownloadOnly,
-  isSinger,
+  isGuest,
   canDownload = true,
 }) => {
   if (isSearchingOnline) {
@@ -60,7 +60,7 @@ export const OnlineSongsView: React.FC<OnlineSongsViewProps> = ({
       song: filteredOnlineSongs[index],
       songs,
       jobs,
-      isSinger,
+      isGuest,
       canDownload,
       handleSelectSong,
       handleDownloadAndQueue,
