@@ -115,7 +115,9 @@ export async function handlePush(request: Request, env: PushEnv): Promise<Respon
       });
     } catch (err) {
       // Signing or encryption failed here (e.g. the two keys do not belong together).
-      return json(502, { error: 'push not sent', reason: String((err as Error)?.message ?? err) });
+      // The cause goes to the Worker log (`wrangler tail`), not to the caller.
+      console.error('[push] signing or encryption failed:', err);
+      return json(502, { error: 'push not sent' });
     }
     const { status, detail } = result;
     // 404/410 from the push service: the subscription is gone; the sender falls back to ntfy.

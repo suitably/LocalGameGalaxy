@@ -15,14 +15,10 @@ import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import { QRCodeSVG } from 'qrcode.react';
 import { useTranslation } from 'react-i18next';
 import { getRoomKey, roomKeyParam } from '../../../modules/sync/roomKeys';
+import { buildShareUrl } from '../logic/shareUrl';
 
-const buildShareUrl = (roomId: string) => {
-  const isProd = window.location.hostname.includes('github.io');
-  const base = isProd
-    ? `${window.location.origin}${window.location.pathname}`
-    : `${window.location.protocol}//${window.location.hostname}:${window.location.port}${window.location.pathname}`;
-  return `${base}#/party?room=${roomId}${roomKeyParam(getRoomKey(roomId))}`;
-};
+const shareUrlFor = (roomId: string) =>
+  buildShareUrl(window.location, roomId, roomKeyParam(getRoomKey(roomId)));
 
 interface GarticShareDialogProps {
   open: boolean;
@@ -35,7 +31,7 @@ export const GarticShareDialog: React.FC<GarticShareDialogProps> = ({ open, room
   const [copied, setCopied] = useState(false);
 
   const handleCopyLink = () => {
-    navigator.clipboard.writeText(buildShareUrl(roomId));
+    navigator.clipboard.writeText(shareUrlFor(roomId));
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -56,7 +52,7 @@ export const GarticShareDialog: React.FC<GarticShareDialogProps> = ({ open, room
         </Typography>
 
         <Paper sx={{ p: 2, bgcolor: 'common.white', borderRadius: 2 }}>
-          <QRCodeSVG value={buildShareUrl(roomId)} size={180} />
+          <QRCodeSVG value={shareUrlFor(roomId)} size={180} />
         </Paper>
 
         <Chip
