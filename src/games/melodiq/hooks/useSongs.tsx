@@ -4,6 +4,7 @@ import { useLocalLibrary } from './useLocalLibrary';
 import { SongLibraryProvider } from './SongLibraryProvider';
 import { mergeLibraries, toLocalSongMeta } from '../logic/localSongMeta';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import { onPhoneHostConnected } from '../../../lib/companion/phoneHostLink';
 import {
   getHelperConfig,
   processServerSongs,
@@ -122,10 +123,10 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
 
     window.addEventListener('melodiq_settings_updated', handleSettingsUpdate);
-    window.addEventListener('melodiq_rtc_connected', handleRtcConnected);
+    const unsubscribeRtc = onPhoneHostConnected(handleRtcConnected);
     return () => {
       window.removeEventListener('melodiq_settings_updated', handleSettingsUpdate);
-      window.removeEventListener('melodiq_rtc_connected', handleRtcConnected);
+      unsubscribeRtc();
     };
   }, [fetchServerLibrary, loadServerSongs]);
 

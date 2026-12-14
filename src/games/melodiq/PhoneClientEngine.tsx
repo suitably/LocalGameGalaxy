@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { Box, Typography } from '@mui/material';
 import { useWebRTCClient } from '../../lib/webrtc';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
+import { setPhoneHostConnected, setPhoneHostSender } from '../../lib/companion/phoneHostLink';
 import { usePhoneClientMessages } from './hooks/usePhoneClientMessages';
 import { RemoteHostSettingsModal } from './components/RemoteHostSettingsModal';
 import { usePhoneRemoteCommands } from './hooks/usePhoneRemoteCommands';
@@ -96,15 +97,9 @@ export const PhoneClientEngine: React.FC<{ children: React.ReactNode }> = ({ chi
       getIdentity,
     });
 
-  // Signal connection state for melodiqFetch waitForConnection()
+  // Signal connection state for melodiqFetch waitForPhoneHostConnection()
   useEffect(() => {
-    const flag = window as unknown as { __melodiq_rtc_connected?: boolean };
-    if (isConnected) {
-      flag.__melodiq_rtc_connected = true;
-      window.dispatchEvent(new Event('melodiq_rtc_connected'));
-    } else {
-      flag.__melodiq_rtc_connected = false;
-    }
+    setPhoneHostConnected(isConnected);
   }, [isConnected]);
 
   // Ask for the helper URL on connect (a direct message; the queue comes as room state)
@@ -125,15 +120,10 @@ export const PhoneClientEngine: React.FC<{ children: React.ReactNode }> = ({ chi
   // Route feedback through the host (its PAT) while connected
   useFeedbackRelay(roomTransport);
 
-  // Forward events from UI components (like useQueue) to the host
+  // Companion API requests (melodiqFetch) go to the host while connected
   useEffect(() => {
-    const handler = (e: Event) => {
-      if (isConnected) {
-        sendData((e as CustomEvent).detail);
-      }
-    };
-    window.addEventListener('melodiq_client_send_data', handler);
-    return () => window.removeEventListener('melodiq_client_send_data', handler);
+    if (!isConnected) return;
+    return setPhoneHostSender(sendData);
   }, [isConnected, sendData]);
 
   usePhoneMicStreaming({
