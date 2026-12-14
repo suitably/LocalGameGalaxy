@@ -1,8 +1,6 @@
 import React from 'react';
 import {
-  Button,
   Dialog,
-  DialogActions,
   DialogContent,
   DialogTitle,
   Divider,
@@ -10,12 +8,12 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
-  TextField,
   Typography,
 } from '@mui/material';
 import QueueMusicIcon from '@mui/icons-material/QueueMusicRounded';
 import AddIcon from '@mui/icons-material/AddRounded';
 import { useTranslation } from 'react-i18next';
+import { PlaylistNameDialog } from './PlaylistNameDialog';
 
 interface PlaylistRef {
   id: string;
@@ -35,7 +33,7 @@ interface SongPlaylistDialogsProps {
   onSubmit: () => Promise<void>;
 }
 
-/** "Add to playlist" picker and the nested "create playlist" dialog. */
+/** "Add to playlist" picker and the nested "create playlist" dialog (shared `PlaylistNameDialog`). */
 export const SongPlaylistDialogs: React.FC<SongPlaylistDialogsProps> = ({
   playlists,
   selectOpen,
@@ -80,39 +78,15 @@ export const SongPlaylistDialogs: React.FC<SongPlaylistDialogsProps> = ({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={createOpen} onClose={onCloseCreate} maxWidth="xs" fullWidth>
-        <DialogTitle>{t('melodiq.create_playlist')}</DialogTitle>
-        <DialogContent>
-          <TextField
-            autoFocus
-            fullWidth
-            margin="dense"
-            label={t('melodiq.playlist_name')}
-            value={name}
-            onChange={(e) => onNameChange(e.target.value)}
-            onKeyDown={async (e) => {
-              if (e.key === 'Enter' && name.trim()) {
-                e.preventDefault();
-                await onSubmit();
-              }
-            }}
-          />
-        </DialogContent>
-        <DialogActions sx={{ p: 2 }}>
-          <Button onClick={onCloseCreate} color="inherit">
-            {t('common.cancel')}
-          </Button>
-          <Button
-            onClick={onSubmit}
-            variant="contained"
-            color="primary"
-            disabled={!name.trim()}
-            sx={{ fontWeight: 700 }}
-          >
-            {t('common.save')}
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <PlaylistNameDialog
+        open={createOpen}
+        title={t('melodiq.create_playlist')}
+        confirmLabel={t('common.save')}
+        name={name}
+        onNameChange={onNameChange}
+        onClose={onCloseCreate}
+        onConfirm={onSubmit}
+      />
     </>
   );
 };

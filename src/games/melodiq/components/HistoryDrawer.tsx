@@ -10,6 +10,7 @@ import { useSongs } from '../hooks/useSongsCore';
 import { useProfiles } from '../hooks/useProfiles';
 import { usePlaylists } from '../hooks/usePlaylists';
 import { HistorySessionItem } from './HistorySessionItem';
+import { normalizePlaylistName } from '../logic/playlistName';
 import { AddToPlaylistDialog } from './AddToPlaylistDialog';
 
 interface HistoryDrawerProps {
@@ -48,19 +49,17 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({ open, onClose }) =
 
     if (selectedSongIds.length === 0) return;
 
+    let targetId = selectedPlaylistId;
     if (selectedPlaylistId === 'new') {
-      if (newPlaylistName.trim()) {
-        const newId = await createPlaylist(newPlaylistName.trim());
-        await addSongsToPlaylist(newId, selectedSongIds);
-        setSelectedSessions(new Set());
-        setPlaylistDialogOpen(false);
-        return;
-      }
-    } else {
-      await addSongsToPlaylist(selectedPlaylistId, selectedSongIds);
-      setSelectedSessions(new Set());
-      setPlaylistDialogOpen(false);
+      const name = normalizePlaylistName(newPlaylistName);
+      if (!name) return;
+      targetId = await createPlaylist(name);
     }
+    await addSongsToPlaylist(targetId, selectedSongIds);
+    setSelectedSessions(new Set());
+    setSelectedPlaylistId('new');
+    setNewPlaylistName('');
+    setPlaylistDialogOpen(false);
   };
 
   return (

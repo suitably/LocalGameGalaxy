@@ -10,6 +10,7 @@ import {
   TextField,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { normalizePlaylistName } from '../logic/playlistName';
 
 interface AddToPlaylistDialogProps {
   open: boolean;
@@ -36,7 +37,7 @@ export const AddToPlaylistDialog: React.FC<AddToPlaylistDialogProps> = ({
   const { t } = useTranslation();
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
-      <DialogTitle>{t('melodiq.add_to_playlist') || 'Add to Playlist'}</DialogTitle>
+      <DialogTitle>{t('melodiq.add_to_playlist')}</DialogTitle>
       <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
         <Select
           value={selectedPlaylistId}
@@ -44,7 +45,7 @@ export const AddToPlaylistDialog: React.FC<AddToPlaylistDialogProps> = ({
           fullWidth
         >
           <MenuItem value="new">
-            <em>{t('melodiq.create_new_playlist') || '-- Create New Playlist --'}</em>
+            <em>{t('melodiq.create_new_playlist')}</em>
           </MenuItem>
           {playlists.map((p) => (
             <MenuItem key={p.id} value={p.id}>
@@ -54,7 +55,7 @@ export const AddToPlaylistDialog: React.FC<AddToPlaylistDialogProps> = ({
         </Select>
         {selectedPlaylistId === 'new' && (
           <TextField
-            label={t('melodiq.playlist_name') || 'Playlist Name'}
+            label={t('melodiq.playlist_name')}
             value={newPlaylistName}
             onChange={(e) => onNameChange(e.target.value)}
             fullWidth
@@ -67,7 +68,7 @@ export const AddToPlaylistDialog: React.FC<AddToPlaylistDialogProps> = ({
         <Button
           onClick={onConfirm}
           variant="contained"
-          disabled={selectedPlaylistId === 'new' && !newPlaylistName.trim()}
+          disabled={selectedPlaylistId === 'new' && normalizePlaylistName(newPlaylistName) === null}
         >
           {t('common.confirm')}
         </Button>

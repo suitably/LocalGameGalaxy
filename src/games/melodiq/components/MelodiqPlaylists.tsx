@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { usePlaylists } from '../hooks/usePlaylists';
 import { type LibraryPlaylist as Playlist } from '../../../modules/song-library';
 import { PlaylistRow } from './PlaylistRow';
+import { normalizePlaylistName } from '../logic/playlistName';
 import { PlaylistNameDialog } from './PlaylistNameDialog';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 
@@ -34,16 +35,18 @@ export const MelodiqPlaylists: React.FC<MelodiqPlaylistsProps> = ({ onSelectPlay
   const [playlistToDelete, setPlaylistToDelete] = useState<string | null>(null);
 
   const handleCreate = async () => {
-    if (newPlaylistName.trim()) {
-      await createPlaylist(newPlaylistName.trim());
+    const name = normalizePlaylistName(newPlaylistName);
+    if (name) {
+      await createPlaylist(name);
       setNewPlaylistName('');
       setCreateDialogOpen(false);
     }
   };
 
   const handleEdit = async () => {
-    if (editPlaylist && editName.trim()) {
-      await updatePlaylistName(editPlaylist.id, editName.trim());
+    const name = normalizePlaylistName(editName);
+    if (editPlaylist && name) {
+      await updatePlaylistName(editPlaylist.id, name);
       setEditDialogOpen(false);
       setEditPlaylist(null);
     }

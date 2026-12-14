@@ -5,6 +5,7 @@ import type { SongMeta } from '../db';
 import { usePlaylists } from './usePlaylists';
 import { useDownloads } from './useDownloads';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import { normalizePlaylistName } from '../logic/playlistName';
 import { currentSeparationFailure } from '../logic/separationFailure';
 
 export interface SongActionsOptions {
@@ -51,7 +52,7 @@ export function useSongActions({
   const [newPlaylistName, setNewPlaylistName] = useState('');
 
   const handleCreatePlaylistSubmit = async () => {
-    const trimmed = newPlaylistName.trim();
+    const trimmed = normalizePlaylistName(newPlaylistName);
     if (!trimmed) return;
     await createPlaylist(trimmed);
     setFeedbackMessage(t('melodiq.playlist_created'));
