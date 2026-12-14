@@ -8,6 +8,7 @@ import { isPersonalBest } from '../logic/personalBest';
 import { addPlayerScore, getPlayerScores } from '../../logic/melodiqRepository';
 import { useMultiChannelSync } from '../../../../modules/sync';
 import { TV_CONTROL_SYNC, type TvControlMessage } from '../../logic/syncChannels';
+import { sessionFlags, type SessionRole } from '../logic/sessionRole';
 import { createLogger } from '../../../../lib/logger';
 
 const log = createLogger('MelodiqSession');
@@ -25,9 +26,8 @@ interface UseSessionEndProps {
   setIsFinished: React.Dispatch<React.SetStateAction<boolean>>;
   setIsPlaying: React.Dispatch<React.SetStateAction<boolean>>;
   videoRef: React.RefObject<HTMLVideoElement | null>;
-  isTVMode?: boolean;
   /** A passive screen (TV, follower) only shows what the host sends: it builds no results. */
-  isPassive?: boolean;
+  role: SessionRole;
 }
 
 export function useSessionEnd({
@@ -37,9 +37,9 @@ export function useSessionEnd({
   setIsFinished,
   setIsPlaying,
   videoRef,
-  isTVMode,
-  isPassive = false,
+  role,
 }: UseSessionEndProps) {
+  const { isPassive, tvLayout } = sessionFlags(role);
   const { publish: publishLocal } = useMultiChannelSync<TvControlMessage>({
     ...TV_CONTROL_SYNC,
     enabled: false,
@@ -109,7 +109,7 @@ export function useSessionEnd({
     setIsPlaying(false);
     if (videoRef.current) videoRef.current.pause();
 
-    if (isTVMode) {
+    if (tvLayout) {
       publishLocal({ type: 'SONG_ENDED' });
 
       // Also notify via Presentation API if available
@@ -139,7 +139,7 @@ export function useSessionEnd({
     setIsFinished,
     setIsPlaying,
     videoRef,
-    isTVMode,
+    tvLayout,
     isPassive,
     publishLocal,
   ]);

@@ -3,6 +3,7 @@ import { type ScoreDisplayHandle } from '../ScoreDisplay';
 import { type Note } from '../../logic/songVocals';
 import { type SongWithNotes } from '../PitchVisualizer';
 import { type PassiveGameState, type PassivePlayerState } from '../../types';
+import { type SessionRole } from '../logic/sessionRole';
 
 export interface PlaybackUpdateState {
   isPlaying: boolean;
@@ -37,12 +38,10 @@ export interface UseScoringEngineProps {
   goldenNoteMultiplier: number;
   /** Dev-only: Override all pitch detection with a fixed MIDI note number for testing. */
   devPitchOverride: number | null;
-  /** If `true`, this instance is in TV/passive mode — reads pitch from `passiveState` rather than mic. */
-  isPassive: boolean;
   /** State object received from the host via `GAME_STATE` BroadcastChannel message (TV mode). */
   passiveState?: PassiveGameState | null;
-  /** If `true`, this instance is a remote phone client — runs a reduced local loop. */
-  isClient: boolean;
+  /** Who this screen is: only the host scores; a passive screen reads `passiveState`, a client runs a reduced loop. */
+  role: SessionRole;
   _duration: number;
   micLatency?: number;
   onPlaybackUpdate?: (state: PlaybackUpdateState) => void;

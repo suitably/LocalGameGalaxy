@@ -8,6 +8,7 @@ import { useStackedStage } from './useStackedStage';
 import { usePhoneScreen } from './usePhoneScreen';
 import { computeGridLayout, filterVisiblePlayers, laneScope } from '../logic/stageLanes';
 import { loadStartingSingers } from '../../logic/lastSingers';
+import { sessionFlags, type SessionRole } from '../logic/sessionRole';
 
 export { computeGridLayout, filterVisiblePlayers };
 
@@ -21,9 +22,9 @@ export interface UseSessionScoringControllerOptions {
   isPlayingRef: React.RefObject<boolean>;
   parsedSong: SongWithNotes | null;
   goldenNoteMultiplier?: number;
-  isPassive?: boolean;
+  /** Who this screen is (host, TV mirror or phone client). */
+  role: SessionRole;
   passiveState?: PassiveGameState | null;
-  isClient?: boolean;
   duration: number;
   micLatency?: number;
   onPlaybackUpdate?: (state: {
@@ -35,9 +36,6 @@ export interface UseSessionScoringControllerOptions {
   activeSessionOverride?: ActivePlayer[] | null;
   clientDeviceId?: string;
   customLayouts?: Record<number, string>;
-  /** A TV shows the stage; this device only controls it. */
-  hasTv?: boolean;
-  isTVMode?: boolean;
 }
 
 export function useSessionScoringController({
@@ -50,18 +48,16 @@ export function useSessionScoringController({
   isPlayingRef,
   parsedSong,
   goldenNoteMultiplier = 2.0,
-  isPassive = false,
+  role,
   passiveState,
-  isClient = false,
   duration,
   micLatency = 0,
   onPlaybackUpdate,
   activeSessionOverride = null,
   clientDeviceId,
   customLayouts,
-  hasTv = false,
-  isTVMode = false,
 }: UseSessionScoringControllerOptions) {
+  const { isClient, isMirror, hostHasTv } = sessionFlags(role);
   const scoreDisplayRef = useRef<ScoreDisplayHandle>(null);
   const progressLineRef = useRef<HTMLDivElement>(null);
   const [devPitchOverride, setDevPitchOverride] = useState<number | null>(null);
@@ -90,9 +86,8 @@ export function useSessionScoringController({
     parsedSong,
     goldenNoteMultiplier,
     devPitchOverride,
-    isPassive,
+    role,
     passiveState,
-    isClient,
     _duration: duration,
     micLatency,
     onPlaybackUpdate,
@@ -105,8 +100,8 @@ export function useSessionScoringController({
       isClient,
       clientDeviceId,
       isPhone,
-      hasTv,
-      isMirror: isTVMode || (isPassive && !isClient),
+      hasTv: hostHasTv,
+      isMirror,
     });
     return filterVisiblePlayers(players, activeParticipantKeys, scope, customLayouts);
   }, [
@@ -115,9 +110,8 @@ export function useSessionScoringController({
     isClient,
     clientDeviceId,
     isPhone,
-    hasTv,
-    isTVMode,
-    isPassive,
+    hostHasTv,
+    isMirror,
     customLayouts,
   ]);
 

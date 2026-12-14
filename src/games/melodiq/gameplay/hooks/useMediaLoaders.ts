@@ -5,6 +5,7 @@ import { storage, STORAGE_KEYS } from '../../../../lib/storage';
 import { createLogger } from '../../../../lib/logger';
 import { exactSeekUrl } from '../../../../modules/audio/exactSeek';
 import { cleanMediaName, findFolderFile, isInstrumentalName } from '../logic/mediaTargets';
+import { sessionFlags, type SessionRole } from '../logic/sessionRole';
 
 const log = createLogger('MelodiqSession');
 
@@ -42,9 +43,10 @@ function resolveSiblingMediaUrl(audio: string, filename: string): string | undef
 export function useMediaLoaders(
   song: Song,
   parsedSong: any,
-  isClient: boolean = false,
+  role: SessionRole,
   audioPlaybackMode: 'separated' | 'original' = 'separated',
 ) {
+  const { isClient } = sessionFlags(role);
   const [audioSrc, setAudioSrc] = useState<string | undefined>();
   const [videoSrc, setVideoSrc] = useState<string | undefined>();
   const [vocalsSrc, setVocalsSrc] = useState<string | undefined>();

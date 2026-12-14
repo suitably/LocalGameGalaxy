@@ -147,6 +147,8 @@ Host game state: `useHostGameUpdate` is the only publisher. It throttles the sco
 
 `laneScope` / `playersInScope` (`gameplay/logic/stageLanes.ts`, used by `filterVisiblePlayers`): a shared screen (TV, laptop, tablet) shows every singer. A phone is one singer's screen: a phone client shows its own singer (the host's `GAME_STATE` player `config.deviceId` is kept on the passive player for that), a hosting phone without a TV shows the singers on its own microphone (`hasTv` session prop from `isTVConnected`), and with a TV it keeps all lanes as the controller. "Phone" is a coarse pointer with a short screen side of at most 600 px (`usePhoneScreen.ts`). Duet lyrics always show both parts (the phone picks its part there, §2.6).
 
+Who a session screen is comes from the four session props `isClient`, `isPassive`, `isTVMode`, `hasTv`, derived once into a `SessionRole` (`host` with `hasTv`, `mirror` with `tvLayout`, `client`) by `deriveSessionRole` in `gameplay/logic/sessionRole.ts` (`isClient` wins, then `isPassive`); `useMelodiqSessionCore` exposes it as `role` and `sessionFlags(role)` as `flags`, and the session hooks take the role.
+
 ### 2.11 What a song sings: ScoreSong vocal parts (#604)
 
 Gameplay reads the vocal parts of the shared `ScoreSong` (`src/modules/music-score/types.ts`, epic #565), not a parsed `.txt` of its own; Melodiq has no UltraStar parser any more (`src/games/melodiq/parser.ts` and `ParsedSong` are gone).

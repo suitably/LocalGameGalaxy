@@ -17,6 +17,7 @@ import {
   type TvGameStateEvent,
 } from '../logic/windowEvents';
 import { createRemoteClock } from '../logic/remoteClock';
+import { sessionFlags, type SessionRole } from '../logic/sessionRole';
 import {
   correctDrift,
   type DriftDirection,
@@ -34,9 +35,8 @@ const PHONE_TRANSPORT_SEC = 0.02;
 const PHONE_CLOCK_TOLERANCE_SEC = 0.03;
 
 interface UsePassiveSyncProps {
-  isPassive: boolean;
+  role: SessionRole;
   passiveState: PassiveGameState | null;
-  isClient: boolean;
   /** This phone's device id (client only): finds its own singer. */
   clientDeviceId?: string;
   players: PlayerRuntime[];
@@ -54,9 +54,8 @@ interface UsePassiveSyncProps {
 }
 
 export function usePassiveSync({
-  isPassive,
+  role,
   passiveState,
-  isClient,
   clientDeviceId,
   setPlayers,
   playersRef,
@@ -70,6 +69,7 @@ export function usePassiveSync({
   setPassivePlayBlocked,
   virtualTimeRef,
 }: UsePassiveSyncProps) {
+  const { isPassive, isClient } = sessionFlags(role);
   const nextPlayAttemptRef = useRef(0);
   const hostClockRef = useRef(createRemoteClock());
   const lastFollowerSeekRef = useRef(0);

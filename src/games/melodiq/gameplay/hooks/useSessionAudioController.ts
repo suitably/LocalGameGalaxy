@@ -7,6 +7,7 @@ import { useWakeLock } from '../../../../hooks/useWakeLock';
 import { useMelodiqSettings } from '../../hooks/settingsContextCore';
 import { useYouTubeConsentGate } from './useYouTubeConsentGate';
 import { useRouteActive } from '../../../../context/routeActiveContext';
+import { sessionFlags, type SessionRole } from '../logic/sessionRole';
 import { TV_PLAYBACK_COMMAND_EVENT, type TvPlaybackCommandEvent } from '../logic/windowEvents';
 
 /** `timeupdate` comes every ~250 ms: a position older than this is not carried forward. */
@@ -23,9 +24,8 @@ export interface UseSessionAudioControllerOptions {
   masterVolume: number;
   vocalsVolume?: number;
   audioPlaybackMode?: string;
-  isPassive?: boolean;
+  role: SessionRole;
   passiveState?: PassiveGameState | null;
-  isClient?: boolean;
   ready: boolean;
   contentLoading: boolean;
   parsedSong: SongWithNotes | null;
@@ -49,15 +49,15 @@ export function useSessionAudioController({
   masterVolume,
   vocalsVolume = 1.0,
   audioPlaybackMode,
-  isPassive = false,
+  role,
   passiveState,
-  isClient = false,
   ready,
   contentLoading,
   parsedSong,
   onExit,
   onPlaybackUpdate,
 }: UseSessionAudioControllerOptions) {
+  const { isPassive, isClient } = sessionFlags(role);
   const { settings } = useMelodiqSettings();
   // playback waits until the player answered the YouTube question (#645)
   const consentPending = useYouTubeConsentGate(videoSrc, settings.hideBackgroundVideo, {

@@ -5,6 +5,7 @@ import { type RatingType } from '../ScoreDisplay';
 import { activeNoteIndex, liveScore, totalScore } from '../logic/noteScoring';
 import { matchPitch, sungBeat } from '../logic/pitchMatch';
 import { notesOfTrack, type UseScoringEngineProps } from './scoringEngineTypes';
+import { sessionFlags } from '../logic/sessionRole';
 import { startSteadyTicker } from '../../../../lib/utils/steadyTicker';
 
 /** Pace of the scoring loop while the host window gets no animation frames (hidden/covered). */
@@ -53,14 +54,14 @@ export function useScoringEngine({
   parsedSong,
   goldenNoteMultiplier,
   devPitchOverride,
-  isPassive,
+  role,
   passiveState: _passiveState,
-  isClient,
   _duration,
   micLatency = 0,
   onPlaybackUpdate,
   virtualTimeRef,
 }: UseScoringEngineProps) {
+  const { isPassive, usesVirtualClock } = sessionFlags(role);
   const requestRef = useRef<number>(0);
   const lastTimeRef = useRef<number>(0);
   const updateLoopRef = useRef<(() => void) | undefined>(undefined);
@@ -232,15 +233,14 @@ export function useScoringEngine({
           ? _duration
           : 0;
 
-    let currentTime =
-      isPassive && isClient
-        ? virtualTimeRef.current!
-        : audioRef.current
-          ? audioRef.current.currentTime
-          : 0;
+    let currentTime = usesVirtualClock
+      ? virtualTimeRef.current!
+      : audioRef.current
+        ? audioRef.current.currentTime
+        : 0;
 
     // Interpolate time for fully passive clients
-    if (isPassive && isClient && isPlayingRef.current) {
+    if (usesVirtualClock && isPlayingRef.current) {
       currentTime += deltaTime / 1000;
       (virtualTimeRef as React.MutableRefObject<number>).current = currentTime;
     }
@@ -294,7 +294,7 @@ export function useScoringEngine({
   }, [
     audioRef,
     isPassive,
-    isClient,
+    usesVirtualClock,
     isPlayingRef,
     _duration,
     onPlaybackUpdate,
