@@ -1,0 +1,1 @@
+- **Melodiq: phone roles**: phones now always receive the current role names in the roster, also for roles saved under the old names. An unused internal event and an unused session key were removed.

@@ -1,6 +1,7 @@
 import React from 'react';
 import { parseGameUrlParams } from '../../../modules/sharing';
 import { WebRTCHostProvider, WebRTCHostContext } from '../../../lib/webrtc';
+import { clientRolesStore } from '../logic/clientRolesStore';
 import { WebRTCMicManager, type MicRemotePeer } from './WebRTCMicManager';
 
 const createMicManager = (partyId: string, trackerUrls: string[], callbacks: any) => {
@@ -12,6 +13,7 @@ export const WebRTCProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     <WebRTCHostProvider<MicRemotePeer, WebRTCMicManager>
       gameId="melodiq"
       createManager={createMicManager}
+      rosterRoles={clientRolesStore}
       fixedPartyId={parseGameUrlParams().get('room')?.toUpperCase().trim() || null}
     >
       {children}

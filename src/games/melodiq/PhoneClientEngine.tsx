@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { Box, Typography } from '@mui/material';
 import { useWebRTCClient } from '../../lib/webrtc';
-import { storage, sessionStorageSafe, STORAGE_KEYS } from '../../lib/storage';
+import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { usePhoneClientMessages } from './hooks/usePhoneClientMessages';
 import { RemoteHostSettingsModal } from './components/RemoteHostSettingsModal';
 import { usePhoneRemoteCommands } from './hooks/usePhoneRemoteCommands';
@@ -62,7 +62,6 @@ export const PhoneClientEngine: React.FC<{ children: React.ReactNode }> = ({ chi
     setClientProfile((prev) => {
       const next = { ...prev, ...updates };
       storage.setJson(STORAGE_KEYS.CLIENT_PROFILE, next);
-      window.dispatchEvent(new Event('melodiq_profile_update'));
       return next;
     });
   }, []);
@@ -101,11 +100,9 @@ export const PhoneClientEngine: React.FC<{ children: React.ReactNode }> = ({ chi
   useEffect(() => {
     const flag = window as unknown as { __melodiq_rtc_connected?: boolean };
     if (isConnected) {
-      sessionStorageSafe.set(STORAGE_KEYS.MELODIQ_RTC_CONNECTED, 'true');
       flag.__melodiq_rtc_connected = true;
       window.dispatchEvent(new Event('melodiq_rtc_connected'));
     } else {
-      sessionStorageSafe.remove(STORAGE_KEYS.MELODIQ_RTC_CONNECTED);
       flag.__melodiq_rtc_connected = false;
     }
   }, [isConnected]);

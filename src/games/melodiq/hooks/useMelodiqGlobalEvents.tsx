@@ -188,7 +188,6 @@ export const useMelodiqGlobalEvents = ({
   }, [manager]);
 
   useHostRemoteCommands({ enabled: !!manager && !isClient });
-  // FIXME(#847): MelodiqParticipant.profileId is optional, MelodiqParticipant.profileId is required
   useHostPhoneJoin({
     manager,
     isClient,
