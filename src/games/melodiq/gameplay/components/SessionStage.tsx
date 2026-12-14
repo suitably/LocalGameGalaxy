@@ -24,23 +24,21 @@ export const SessionStage: React.FC<SessionStageProps> = ({ session, core }) => 
     initialTime,
     onExit,
     onMinimize,
-    isTVMode = false,
     muteAudio = false,
-    isPassive = false,
     passiveState,
     suppressResults = false,
     uiScale = 1.0,
-    isClient = false,
     onRequestTogglePlay,
     onRequestNext,
   } = session;
+  const { tvLayout, isPassive, isClient } = core.flags;
   const { settings, parsedSong, audioSrc, videoSrc, vocalsSrc, videoError, setVideoError } = core;
   const { switchTrack, audioCtrl, players, scoringCtrl, handleSongEndBound } = core;
   const { audioRef, vocalsRef } = audioCtrl;
   // Phone, host and TV alike: the header is a title card at song start and while paused.
   const chrome = useStageChrome(
     audioCtrl.isPlaying,
-    isTVMode ? TV_STAGE_CHROME_HIDE_MS : STAGE_CHROME_HIDE_MS,
+    tvLayout ? TV_STAGE_CHROME_HIDE_MS : STAGE_CHROME_HIDE_MS,
   );
 
   // A TV gets the host's settings via SETTINGS_UPDATE, so its own settings apply everywhere
@@ -95,7 +93,7 @@ export const SessionStage: React.FC<SessionStageProps> = ({ session, core }) => 
           artist={song.artist}
           title={song.title}
           uiScale={uiScale}
-          isTVMode={isTVMode}
+          tvLayout={tvLayout}
           onMinimize={onMinimize}
           scoreDisplayRef={scoringCtrl.scoreDisplayRef}
           visiblePlayers={scoringCtrl.visiblePlayers}
@@ -103,7 +101,7 @@ export const SessionStage: React.FC<SessionStageProps> = ({ session, core }) => 
           isUIVisible={chrome.visible}
         />
         {/* The TV mirrors the host and has no pointer; a phone without playback rights neither */}
-        {!isTVMode && !(isClient && !onRequestTogglePlay) && (
+        {!tvLayout && !(isClient && !onRequestTogglePlay) && (
           <SessionTransportControls
             visible={chrome.visible}
             isPlaying={audioCtrl.isPlaying}
@@ -119,7 +117,7 @@ export const SessionStage: React.FC<SessionStageProps> = ({ session, core }) => 
             flexDirection: 'column',
             position: 'relative',
             minHeight: 0,
-            pt: scoringCtrl.visiblePlayers.length === 0 ? 0 : isTVMode ? 12 : 10,
+            pt: scoringCtrl.visiblePlayers.length === 0 ? 0 : tvLayout ? 12 : 10,
           }}
         >
           <SessionLyricsVisualizer

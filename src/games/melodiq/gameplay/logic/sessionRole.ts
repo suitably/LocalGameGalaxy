@@ -37,8 +37,6 @@ export interface SessionFlags {
   isPassive: boolean;
   /** A passive screen that is not a phone client (the TV view). */
   isMirror: boolean;
-  /** Only the host scores. */
-  scoresLocally: boolean;
   /** The client has no audio of its own: its clock is virtual. */
   usesVirtualClock: boolean;
   /** The host sends the results to a connected TV. */
@@ -57,7 +55,6 @@ export function sessionFlags(role: SessionRole): SessionFlags {
     isClient: role.kind === 'client',
     isPassive: !isHost,
     isMirror: role.kind === 'mirror',
-    scoresLocally: isHost,
     usesVirtualClock: role.kind === 'client',
     broadcastsResults: hostHasTv,
     tvLayout: role.kind === 'mirror' && role.tvLayout,

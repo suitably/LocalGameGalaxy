@@ -53,12 +53,31 @@ describe('deriveSessionRole', () => {
 });
 
 describe('sessionFlags', () => {
+  // The five occurring prop combinations (six rows) against the old boolean expressions
+  const rows: Array<[string, SessionRoleInput]> = [
+    ['host', { isClient: false, isPassive: false, hasTv: false }],
+    ['host with TV', { isClient: false, isPassive: false, hasTv: true }],
+    ['client', { isClient: true, isPassive: true, hasTv: false }],
+    ['client with hasTv', { isClient: true, isPassive: true, hasTv: true }],
+    ['mirror, TV layout', { isPassive: true, isTVMode: true }],
+    ['mirror, no TV layout', { isPassive: true, isTVMode: false }],
+  ];
+  it.each(rows)('matches the old expressions: %s', (_name, input) => {
+    const { isClient = false, isPassive = false, isTVMode = false, hasTv = false } = input;
+    const f = sessionFlags(deriveSessionRole(input));
+    expect(f.isClient).toBe(isClient);
+    expect(f.isPassive).toBe(isPassive);
+    expect(f.isMirror).toBe(isTVMode || (isPassive && !isClient));
+    expect(f.broadcastsResults).toBe(hasTv && !isPassive && !isClient);
+    expect(f.usesVirtualClock).toBe(isPassive && isClient);
+    expect(f.tvLayout).toBe(isTVMode);
+  });
+
   it('flags a host without TV', () => {
     expect(sessionFlags({ kind: 'host', hasTv: false })).toEqual({
       isClient: false,
       isPassive: false,
       isMirror: false,
-      scoresLocally: true,
       usesVirtualClock: false,
       broadcastsResults: false,
       tvLayout: false,
@@ -70,7 +89,6 @@ describe('sessionFlags', () => {
     const f = sessionFlags({ kind: 'host', hasTv: true });
     expect(f.broadcastsResults).toBe(true);
     expect(f.hostHasTv).toBe(true);
-    expect(f.scoresLocally).toBe(true);
     expect(f.isPassive).toBe(false);
   });
 
@@ -79,7 +97,6 @@ describe('sessionFlags', () => {
       isClient: true,
       isPassive: true,
       isMirror: false,
-      scoresLocally: false,
       usesVirtualClock: true,
       broadcastsResults: false,
       tvLayout: false,
@@ -92,7 +109,6 @@ describe('sessionFlags', () => {
       isClient: false,
       isPassive: true,
       isMirror: true,
-      scoresLocally: false,
       usesVirtualClock: false,
       broadcastsResults: false,
       tvLayout: true,
