@@ -39,17 +39,11 @@ export function isGameListCheckedFile(posixPath) {
   );
 }
 
-/**
- * Single-quoted strings separated by commas, with an optional trailing comma. Every part of the
- * pattern can match in one way only, so it cannot backtrack exponentially on long inputs.
- */
-const STRING_LIST = /^\s*'[^']*'(?:\s*,\s*'[^']*')*(?:\s*,)?\s*$/;
-
 /** Line numbers of string-only array literals that name two or more catalogue ids. */
 export function findGameLists(content, ids) {
   const found = [];
   for (const m of content.matchAll(/\[([^[\]]{0,600})\]/g)) {
-    if (!STRING_LIST.test(m[1])) continue;
+    if (!/^\s*('[^']*'\s*,?\s*)+$/.test(m[1])) continue;
     const named = [...m[1].matchAll(/'([^']+)'/g)].filter((s) => ids.has(s[1]));
     if (named.length < 2) continue;
     const line = content.slice(0, m.index).split('\n').length;
