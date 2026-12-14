@@ -1,21 +1,15 @@
 import { useState, useEffect, useRef } from 'react';
 import { type Song } from '../../db';
-import { getYouTubeVideoId } from '../youtubeApi';
-import { storage, STORAGE_KEYS } from '../../../../lib/storage';
 import { createLogger } from '../../../../lib/logger';
 import { exactSeekUrl } from '../../../../modules/audio/exactSeek';
-import { cleanMediaName, findFolderFile, isInstrumentalName } from '../logic/mediaTargets';
+import { isInstrumentalName } from '../logic/mediaTargets';
 import { resolveSiblingMediaUrl, withHelperToken } from '../logic/mediaUrls';
 import { sessionFlags, type SessionRole } from '../logic/sessionRole';
+import { getHelperToken, getHelperUrl } from './helperServer';
+import { useFolderMediaFallback } from './useFolderMediaFallback';
+import { useVideoSource } from './useVideoSource';
 
 const log = createLogger('MelodiqSession');
-
-const getHelperUrl = () => {
-  return storage.get(STORAGE_KEYS.HELPER_URL, 'http://localhost:3000').replace(/\/$/, '');
-};
-const getHelperToken = () => {
-  return storage.get(STORAGE_KEYS.HELPER_TOKEN, '');
-};
 
 export function useMediaLoaders(
   song: Song,
@@ -92,10 +86,7 @@ export function useMediaLoaders(
         targetStr.startsWith('/')
       ) {
         if (targetStr.startsWith('/') && !window.location.origin.includes('3000')) {
-          const finalUrl = targetStr.startsWith('http')
-            ? targetStr
-            : `${getHelperUrl()}${targetStr}`;
-          return withHelperToken(finalUrl, getHelperToken());
+          return withHelperToken(`${getHelperUrl()}${targetStr}`, getHelperToken());
         }
         return targetStr;
       }
@@ -198,176 +189,15 @@ export function useMediaLoaders(
     parsedSong,
   ]);
 
-  // Video Loader
-  useEffect(() => {
-    let activeUrl: string | undefined;
-    let mounted = true;
+  useVideoSource({ song, parsedSong, isClient, setVideoSrc });
 
-    const loadVideo = async () => {
-      const targetVideo = song.video || parsedSong?.headers?.VIDEO;
-      if (!targetVideo || isClient) return;
-
-      let cleanVideo: string | Blob | FileSystemFileHandle = targetVideo;
-      if (typeof targetVideo === 'string') {
-        cleanVideo = cleanMediaName(targetVideo);
-
-        if (cleanVideo.includes('/media') && cleanVideo.includes('path=http')) {
-          try {
-            const parsed = new URL(cleanVideo, window.location.origin);
-            const rawPath = parsed.searchParams.get('path');
-            if (rawPath && (rawPath.startsWith('http://') || rawPath.startsWith('https://'))) {
-              cleanVideo = rawPath;
-            }
-          } catch {
-            // ignore URL parse errors
-          }
-        }
-
-        const ytId = getYouTubeVideoId(cleanVideo);
-        if (ytId) {
-          if (mounted) setVideoSrc(`https://www.youtube.com/watch?v=${ytId}`);
-          return;
-        }
-      }
-
-      try {
-        let fileOrBlob: Blob | File | null = null;
-        let fileName: string = '';
-
-        if (cleanVideo instanceof Blob) {
-          fileOrBlob = cleanVideo;
-          if (cleanVideo instanceof File) {
-            fileName = cleanVideo.name;
-          }
-        } else if (typeof cleanVideo === 'string') {
-          if (
-            cleanVideo.startsWith('http') ||
-            cleanVideo.startsWith('/') ||
-            cleanVideo.startsWith('blob:')
-          ) {
-            if (cleanVideo.startsWith('/') && !window.location.origin.includes('3000')) {
-              activeUrl = withHelperToken(`${getHelperUrl()}${cleanVideo}`, getHelperToken());
-            } else {
-              activeUrl = cleanVideo;
-            }
-          } else if (
-            typeof song.audio === 'string' &&
-            (song.audio.startsWith('http') || song.audio.startsWith('/'))
-          ) {
-            // Resolve relative video filename against song.audio URL (same as vocals loader)
-            try {
-              activeUrl =
-                resolveSiblingMediaUrl(
-                  song.audio,
-                  cleanVideo,
-                  getHelperUrl(),
-                  window.location.origin,
-                ) ?? cleanVideo;
-            } catch {
-              activeUrl = cleanVideo;
-            }
-          } else {
-            console.warn('Video file cache miss:', cleanVideo);
-          }
-        } else {
-          // @ts-ignore
-          const fileHandle = await cleanVideo.getFile();
-          fileOrBlob = fileHandle;
-          fileName = fileHandle.name;
-        }
-
-        if (fileOrBlob) {
-          let blobToUrl = fileOrBlob;
-          const type = fileOrBlob.type;
-          const name = fileName.toLowerCase();
-          const isFirefox = navigator.userAgent.toLowerCase().indexOf('firefox') > -1;
-
-          if (name.endsWith('.avi') || type.includes('avi') || type === 'video/x-msvideo') {
-            if (isFirefox) {
-              console.warn(
-                '[Melodiq] Firefox detected: Skipping AVI-as-MP4 hack to prevent browser crash. Video may not play.',
-              );
-            } else {
-              log.debug(
-                'Attempting to force-load AVI file by masking as MP4:',
-                name,
-                'Type:',
-                type,
-              );
-              blobToUrl = new Blob([fileOrBlob], { type: 'video/mp4' });
-            }
-          }
-          activeUrl = URL.createObjectURL(blobToUrl);
-        }
-      } catch (e) {
-        if ((e as Error).name !== 'NotAllowedError') {
-          console.error('Failed to load video', e);
-        }
-      }
-      if (mounted) setVideoSrc(activeUrl);
-    };
-    loadVideo();
-
-    return () => {
-      mounted = false;
-      if (activeUrl && activeUrl.startsWith('blob:')) {
-        URL.revokeObjectURL(activeUrl);
-        log.debug('Revoked video URL');
-      }
-    };
-  }, [song.video, song.audio, song.id, isClient, parsedSong?.headers?.VIDEO]);
-
-  // Blob URLs of files picked from a re-selected folder: revoked when replaced and on unmount
-  const folderAudioUrlRef = useRef<string | null>(null);
-  const folderVideoUrlRef = useRef<string | null>(null);
-  const replaceFolderUrl = (ref: { current: string | null }, file: File): string => {
-    if (ref.current) URL.revokeObjectURL(ref.current);
-    ref.current = URL.createObjectURL(file);
-    return ref.current;
-  };
-  useEffect(
-    () => () => {
-      for (const ref of [folderAudioUrlRef, folderVideoUrlRef]) {
-        if (ref.current) URL.revokeObjectURL(ref.current);
-        ref.current = null;
-      }
-    },
-    [],
-  );
-
-  const handleFolderInputChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-
-    const audioFilename = typeof song.audio === 'string' ? cleanMediaName(song.audio) : null;
-    const rawVideo = song.video || parsedSong?.headers?.VIDEO;
-    const videoFilename =
-      typeof rawVideo === 'string' && !getYouTubeVideoId(rawVideo)
-        ? cleanMediaName(rawVideo)
-        : null;
-
-    if (audioFilename && song.dirPath) {
-      const audioFile = findFolderFile(files, song.dirPath, audioFilename);
-      const videoFile = videoFilename
-        ? findFolderFile(files, song.dirPath, videoFilename)
-        : undefined;
-
-      if (audioFile) {
-        setAudioSrc(replaceFolderUrl(folderAudioUrlRef, audioFile));
-        log.debug('Loaded audio from re-selected folder:', audioFile.name);
-      } else {
-        console.error('Audio file not found in selected folder:', audioFilename);
-      }
-
-      if (videoFile) {
-        setVideoSrc(replaceFolderUrl(folderVideoUrlRef, videoFile));
-        log.debug('Loaded video from re-selected folder:', videoFile.name);
-      }
-    }
-
-    setNeedsFolderAccess(false);
-    e.target.value = '';
-  };
+  const handleFolderInputChange = useFolderMediaFallback({
+    song,
+    parsedSong,
+    setAudioSrc,
+    setVideoSrc,
+    setNeedsFolderAccess,
+  });
 
   return {
     audioSrc,

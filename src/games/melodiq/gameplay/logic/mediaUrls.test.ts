@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveSiblingMediaUrl, withHelperToken } from './mediaUrls';
+import { isAviMedia, resolveSiblingMediaUrl, withHelperToken } from './mediaUrls';
 
 const HELPER = 'http://helper:3000';
 
@@ -49,5 +49,18 @@ describe('withHelperToken', () => {
     expect(withHelperToken('http://h/media?token=x', 't')).toBe('http://h/media?token=x');
     expect(withHelperToken('http://h/other', 't')).toBe('http://h/other');
     expect(withHelperToken('http://h/media', '')).toBe('http://h/media');
+  });
+});
+
+describe('isAviMedia', () => {
+  it('detects AVI by extension or MIME type', () => {
+    expect(isAviMedia('clip.avi', '')).toBe(true);
+    expect(isAviMedia('', 'video/x-msvideo')).toBe(true);
+    expect(isAviMedia('', 'video/avi')).toBe(true);
+  });
+
+  it('rejects other video files', () => {
+    expect(isAviMedia('clip.mp4', 'video/mp4')).toBe(false);
+    expect(isAviMedia('', '')).toBe(false);
   });
 });
