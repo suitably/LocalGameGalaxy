@@ -11,6 +11,7 @@ import { SessionPauseOverlay } from './SessionPauseOverlay';
 import { SessionBackgroundMedia } from './SessionBackgroundMedia';
 import { SessionLyricsVisualizer } from './SessionLyricsVisualizer';
 import type { MelodiqSessionProps } from '../types';
+import { safeMediaSrc } from '../../../../lib/url/safeUrl';
 
 export interface SessionStageProps {
   session: MelodiqSessionProps;
@@ -147,7 +148,7 @@ export const SessionStage: React.FC<SessionStageProps> = ({ session, core }) => 
       {audioSrc && (
         <audio
           ref={audioRef}
-          src={audioSrc}
+          src={safeMediaSrc(audioSrc)}
           preload="auto"
           onEnded={handleSongEndBound}
           muted={muteAudio}
@@ -158,7 +159,7 @@ export const SessionStage: React.FC<SessionStageProps> = ({ session, core }) => 
       {vocalsSrc && (
         <audio
           ref={vocalsRef}
-          src={vocalsSrc}
+          src={safeMediaSrc(vocalsSrc)}
           preload="auto"
           muted={muteAudio}
           onError={(e) => console.warn('[Session] Vocals element load error:', e)}

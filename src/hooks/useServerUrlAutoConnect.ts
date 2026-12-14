@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { storage } from '../lib/storage';
 import { notifyCompanionSettingsChanged } from '../lib/companion/companionSettingsEvents';
+import { normalizeServerUrl } from '../lib/url/safeUrl';
 
 /**
  * useServerUrlAutoConnect [ID: HOOK-SERVER-AUTO-CONNECT]
@@ -9,6 +10,7 @@ import { notifyCompanionSettingsChanged } from '../lib/companion/companionSettin
  * If `serverUrl` (or legacy `helperUrl` / `server`) and `token` (or `apiKey`) are present,
  * they are automatically saved into local storage, server connection is activated,
  * and the sensitive parameters are cleanly removed from the address bar.
+ * A server URL that is not a plain http(s) URL is dropped without being stored.
  */
 export function useServerUrlAutoConnect() {
   useEffect(() => {
@@ -20,9 +22,13 @@ export function useServerUrlAutoConnect() {
       const token = params.get('token') || params.get('apiKey');
 
       if (serverUrl) {
-        const cleanUrl = serverUrl.trim().replace(/\/$/, '');
-        storage.setHelperUrl(cleanUrl);
-        storage.setHelperActive(true);
+        const cleanUrl = normalizeServerUrl(serverUrl);
+        if (cleanUrl) {
+          storage.setHelperUrl(cleanUrl);
+          storage.setHelperActive(true);
+        } else {
+          console.warn('[AutoConnect] Ignored a server URL that is not http(s).');
+        }
         params.delete('serverUrl');
         params.delete('helperUrl');
         params.delete('server');
