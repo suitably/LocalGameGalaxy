@@ -67,4 +67,13 @@ describe('startRosterBroadcast', () => {
     fake.notify();
     expect(manager.broadcast).toHaveBeenCalledTimes(1);
   });
+
+  it('broadcasts guests once when there is no source', () => {
+    const manager = { broadcast: vi.fn() };
+    const stop = startRosterBroadcast(manager, peers);
+    expect(manager.broadcast).toHaveBeenCalledTimes(1);
+    const sent = manager.broadcast.mock.calls[0][0] as { roster: { role: string }[] };
+    expect(sent.roster.map((r) => r.role)).toEqual(['guest', 'guest']);
+    expect(() => stop()).not.toThrow();
+  });
 });

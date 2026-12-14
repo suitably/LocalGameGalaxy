@@ -7,6 +7,7 @@ import { LatencyCalibratorDialog } from './LatencyCalibratorDialog';
 import { CommitSlider } from './CommitSlider';
 import { isSettingVisible, type SettingsSectionProps } from './settingsSectionTypes';
 import { MIC_LATENCY_MAX_MS, MIC_LATENCY_MIN_MS } from '../logic/micLatency';
+import { callDirectVolume } from '../logic/playbackActions';
 
 const LATENCY_MARKS = [0, 100, 250, 500].map((value) => ({ value, label: `${value}ms` }));
 
@@ -35,11 +36,7 @@ export const AudioSettingsSection: React.FC<SettingsSectionProps> = ({
         disabled={disabled}
         commitMode={commitMode}
         // Direct volume lets the player follow the drag without a settings round trip
-        onValue={(percent) =>
-          window.dispatchEvent(
-            new CustomEvent('melodiq_direct_volume', { detail: { [key]: percent / 100 } }),
-          )
-        }
+        onValue={(percent) => callDirectVolume({ [key]: percent / 100 })}
         onCommit={(percent) => onUpdateSetting(key, percent / 100)}
       />
     );

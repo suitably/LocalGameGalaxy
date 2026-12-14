@@ -8,7 +8,7 @@ import { useMelodiqSettings } from '../../hooks/settingsContextCore';
 import { useYouTubeConsentGate } from './useYouTubeConsentGate';
 import { useRouteActive } from '../../../../context/routeActiveContext';
 import { sessionFlags, type SessionRole } from '../logic/sessionRole';
-import { TV_PLAYBACK_COMMAND_EVENT, type TvPlaybackCommandEvent } from '../logic/windowEvents';
+import { registerDirectVolume, registerTvPlaybackCommand } from '../../logic/playbackActions';
 
 /** `timeupdate` comes every ~250 ms: a position older than this is not carried forward. */
 const MAX_POS_EXTRAPOLATION_SEC = 0.3;
@@ -288,13 +288,10 @@ export function useSessionAudioController({
   // the same togglePlay as the space key
   useEffect(() => {
     if (!isPassive) return;
-    const onCommand = (e: Event) => {
-      const command = (e as TvPlaybackCommandEvent).detail;
+    return registerTvPlaybackCommand((command) => {
       if (isFinished || isPausedForScore) return;
       if ((command === 'PAUSE') === isPlayingRef.current) togglePlay();
-    };
-    window.addEventListener(TV_PLAYBACK_COMMAND_EVENT, onCommand);
-    return () => window.removeEventListener(TV_PLAYBACK_COMMAND_EVENT, onCommand);
+    });
   }, [isPassive, togglePlay, isFinished, isPausedForScore, isPlayingRef]);
 
   // Autostart logic
@@ -372,8 +369,7 @@ export function useSessionAudioController({
       vocalsRef.current.volume = muteAudio ? 0 : vocalsVolume * masterVolume;
     }
 
-    const handleDirectVolume = (e: Event) => {
-      const detail = (e as CustomEvent).detail;
+    return registerDirectVolume((detail) => {
       if (!detail) return;
       const effectiveMaster =
         detail.masterVolume !== undefined ? detail.masterVolume : masterVolume;
@@ -397,10 +393,7 @@ export function useSessionAudioController({
           ? 0
           : Math.max(0, Math.min(1, effectiveVocals * effectiveMaster));
       }
-    };
-
-    window.addEventListener('melodiq_direct_volume', handleDirectVolume);
-    return () => window.removeEventListener('melodiq_direct_volume', handleDirectVolume);
+    });
   }, [muteAudio, songVolume, masterVolume, vocalsVolume]);
 
   // Playback state update notifications
