@@ -35,6 +35,13 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="1.0.1" date="2026-12-14">
+      <description>
+        <ul>
+          <li>The built-in Nexumia server is updated to version 1.5.0.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-12-12">
       <description>
         <ul>

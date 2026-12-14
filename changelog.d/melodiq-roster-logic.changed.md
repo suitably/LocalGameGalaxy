@@ -1,1 +1,0 @@
-- Melodiq (internal): the roster rules of a session (who is the same person, how a phone player is built, what a host list, peer or phone command changes) moved into tested pure functions in `gameplay/logic/rosterReconcile.ts`; no behaviour change.
