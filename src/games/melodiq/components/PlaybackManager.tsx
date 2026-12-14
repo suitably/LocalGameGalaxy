@@ -132,6 +132,7 @@ export const PlaybackManager = forwardRef<PlaybackManagerHandle, PlaybackManager
       setRemoteSong,
       setPlaybackState,
       setFeedbackMessage,
+      waitingForDownloadText: t('melodiq.waiting_for_download'),
       onSelectSong,
       onExitSession,
       onRestoreSession,

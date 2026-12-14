@@ -91,6 +91,7 @@ export function useSongSelection(a: UseSongSelectionArgs) {
           forcePlay: willForcePlay,
         });
         if (sent) trackRequest(songMeta);
+        else a.setFeedbackMessage(t('melodiq.not_connected_to_host'));
         return;
       }
 

@@ -22,6 +22,7 @@ interface UseMiniPlayerNextArgs {
   setRemoteSong: (song: SongMeta | null) => void;
   setPlaybackState: (state: PlaybackState) => void;
   setFeedbackMessage: (msg: string | null) => void;
+  waitingForDownloadText: string;
   onSelectSong: (song: SongMeta, forcePlay?: boolean, participants?: MelodiqParticipant[]) => void;
   onExitSession: (forceHome?: boolean) => void;
   onRestoreSession: () => void;
@@ -53,6 +54,8 @@ export interface AdvanceArgs {
   isTVConnected: boolean;
   sendRemoteCommand?: (command: TvRemoteCommand) => void;
   setFeedbackMessage?: (msg: string | null) => void;
+  /** Translated text shown while the queue head is still downloading (see `waitForDownload`). */
+  waitingForDownloadText?: string;
   /** Leaves the host session when the queue ends; omitted when there is none. */
   onExitSession?: (forceHome?: boolean) => void;
 }
@@ -66,6 +69,8 @@ export interface AdvanceOptions {
   resetOnEmpty?: boolean;
   /** Tell a connected TV to stop on an empty queue (not needed when the TV song already ended). */
   stopTv?: boolean;
+  /** The ended TV song: drop it before the next entry starts (a TV start sets it again). */
+  clearRemoteSong?: boolean;
 }
 
 /**
@@ -76,9 +81,10 @@ export interface AdvanceOptions {
 export function advanceQueue(a: AdvanceArgs, opts: AdvanceOptions = {}): QueueAdvanceDecision {
   const decision = decideQueueAdvance(a.queue, opts);
   if (decision === 'wait') {
-    a.setFeedbackMessage?.('Waiting for download to finish...');
+    if (a.waitingForDownloadText) a.setFeedbackMessage?.(a.waitingForDownloadText);
     return decision;
   }
+  if (opts.clearRemoteSong) a.setRemoteSong(null);
   const nextItem = decision === 'play' ? a.popNext() : null;
   if (nextItem) {
     a.onSelectSong(nextItem.song, true, nextItem.participants);
