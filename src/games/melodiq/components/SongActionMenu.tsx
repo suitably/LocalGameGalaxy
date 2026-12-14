@@ -63,6 +63,7 @@ export const SongActionMenu: React.FC<SongActionMenuProps> = (props) => {
   const { isClient, clientRole, hasVocals, isSeparating, isSyncing, canSync } = props;
   const failure = props.separationFailure;
   const isAdmin = !isClient || can(clientRole, 'manage_songs');
+  const canPlayNow = !isClient || can(clientRole, 'force_play');
 
   const separateHint = isSeparating
     ? `${t('melodiq.vocal_separation_running')} (${props.separationProgress}%)`
@@ -110,7 +111,7 @@ export const SongActionMenu: React.FC<SongActionMenuProps> = (props) => {
       </DialogTitle>
       <DialogContent>
         <List>
-          {isAdmin && (
+          {canPlayNow && (
             <ListItemButton onClick={() => props.onQueueOption('play_now')}>
               <ListItemIcon>
                 <PlayArrowIcon />
