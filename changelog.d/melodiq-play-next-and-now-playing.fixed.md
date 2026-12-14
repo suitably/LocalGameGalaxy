@@ -1,1 +1,0 @@
-- **Melodiq: Play Next and now playing**: phones with the right role (admin, queue manager) can put a song next in the queue instead of a silent no-op, and the menu hides "Play Next" for other roles. A song that ended is no longer shown as playing when the next one cannot start.

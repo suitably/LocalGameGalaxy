@@ -1,1 +1,0 @@
-- **Melodiq**: the media loaders are split into focused hooks (video source, folder fallback); no behaviour change.
