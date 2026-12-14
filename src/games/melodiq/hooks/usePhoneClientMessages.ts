@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { storage } from '../../../lib/storage';
+import {
+  deliverPhoneHostResponse,
+  type PhoneApiResponse,
+} from '../../../lib/companion/phoneHostLink';
 import { TV_GAME_STATE_EVENT } from '../gameplay/logic/windowEvents';
 import { parseAssignedTrack } from '../gameplay/logic/trackChoice';
 import { reportTrackAssignment } from '../gameplay/hooks/usePhoneTrackChoice';
@@ -135,10 +139,12 @@ export const usePhoneClientMessages = ({
 
     const result = chunkBufferRef.current.add(reqId, index, total, chunk as string);
     if (result.status === 'complete') {
-      emit(`melodiq_api_response_${reqId}`, result.payload);
+      // Keyed by the chunk's reqId, as the old per-request event was
+      const payload = (result.payload ?? {}) as Record<string, unknown>;
+      deliverPhoneHostResponse({ ...payload, reqId } as PhoneApiResponse);
     } else if (result.status === 'error') {
       console.error('[PhoneClientEngine] Failed to parse reassembled api_response');
-      emit(`melodiq_api_response_${reqId}`, {
+      deliverPhoneHostResponse({
         reqId,
         status: 500,
         error: 'Chunk reassembly parse failed',
