@@ -1,5 +1,6 @@
 import { serverConfig } from '../../../config';
 import { httpsPost } from '../../../utils/http';
+import { htmlToText } from './htmlText';
 
 export interface UsdbSongResult {
   usdbId: string;
@@ -57,31 +58,10 @@ export async function getUsdbCookie(forceRefresh = false): Promise<string> {
   return USDB_SESSION_COOKIE;
 }
 
-function stripHtml(s: string): string {
-  return s
-    .replace(/<[^>]+>/g, '')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, ' ')
-    .trim();
-}
-
 export function parseUsdbSearch(html: string): UsdbSearchResult {
   const songs: UsdbSongResult[] = [];
 
-  const clean = (s: string): string =>
-    s
-      .replace(/<[^>]+>/g, '')
-      .replace(/&amp;/g, '&')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&quot;/g, '"')
-      .replace(/&#39;/g, "'")
-      .replace(/&nbsp;/g, ' ')
-      .trim();
+  const clean = htmlToText;
 
   const starCount = (s: string): string => {
     const imgs = (s.match(/star(?:_on|_off)?\.(?:gif|png|jpg)/gi) || []).filter(
@@ -284,5 +264,5 @@ export async function fetchUsdbTxt(usdbId: string, cookie?: string): Promise<str
       'Could not find lyrics textarea in USDB response. Make sure you are logged in.',
     );
   }
-  return stripHtml(match[1]).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  return htmlToText(match[1]).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
 }

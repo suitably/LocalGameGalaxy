@@ -194,13 +194,28 @@ export function buildCategories(legacy, fragments) {
 }
 
 /**
+ * Index of the line that starts with `## [version]`, or -1. Plain string search: the version is
+ * caller input and must not become part of a regular expression.
+ * @param {string} changelog
+ * @param {string} version
+ */
+function findVersionHeading(changelog, version) {
+  const marker = `## [${version}]`;
+  let at = changelog.indexOf(marker);
+  while (at !== -1 && at !== 0 && changelog[at - 1] !== '\n') {
+    at = changelog.indexOf(marker, at + 1);
+  }
+  return at;
+}
+
+/**
  * Writes `## [version] - date` below an emptied `## [Unreleased]`.
  * @param {string} changelog
  * @param {Array<{ type: string, content: string }>} fragments
  */
 export function collectChangelog(changelog, fragments, version, date) {
   parseVersion(version);
-  if (new RegExp(`^## \\[${version.replace(/\./g, '\\.')}\\]`, 'm').test(changelog)) {
+  if (findVersionHeading(changelog, version) !== -1) {
     throw new Error(`CHANGELOG.md already has a section for ${version}`);
   }
   const { start, end, categories } = parseUnreleased(changelog);
@@ -219,10 +234,11 @@ export function collectChangelog(changelog, fragments, version, date) {
 
 /** Body of the `## [version]` section (without its heading), or null. */
 export function extractNotes(changelog, version) {
-  const re = new RegExp(`^## \\[${version.replace(/\./g, '\\.')}\\][^\\n]*\\n`, 'm');
-  const m = re.exec(changelog);
-  if (!m) return null;
-  const rest = changelog.slice(m.index + m[0].length);
+  const heading = findVersionHeading(changelog, version);
+  if (heading === -1) return null;
+  const lineEnd = changelog.indexOf('\n', heading);
+  if (lineEnd === -1) return null;
+  const rest = changelog.slice(lineEnd + 1);
   const next = rest.search(/^## /m);
   return (next === -1 ? rest : rest.slice(0, next)).trim();
 }

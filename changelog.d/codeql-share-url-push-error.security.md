@@ -1,0 +1,2 @@
+- **Gartic Phone: share link**: the join link is built from the page's own address instead of a host-name check, so it no longer carries a stray `:` when the app runs without a port.
+- **Push relay**: when signing a notification fails, the relay answers with a general error and writes the cause to its own log only.

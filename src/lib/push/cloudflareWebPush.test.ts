@@ -215,8 +215,12 @@ describe('web push sender (cloudflare/webPushSend.ts)', () => {
       detail: 'key does not match the subscription',
     });
 
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
     const broken = await send({ VAPID_PUBLIC_KEY: vapid.keys.publicKey, VAPID_PRIVATE_KEY: 'x' });
     expect(broken.status).toBe(502);
-    expect(await broken.json()).toMatchObject({ error: 'push not sent' });
+    // No error text of the failed signing in the answer; it is only logged.
+    expect(await broken.json()).toEqual({ error: 'push not sent' });
+    expect(logged).toHaveBeenCalledWith('[push] signing or encryption failed:', expect.anything());
+    logged.mockRestore();
   });
 });
