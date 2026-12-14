@@ -1,6 +1,6 @@
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { loadStartingSingers } from '../logic/lastSingers';
-import { enrichQueueParticipants } from '../logic/queueParticipantUtils';
+import { enrichQueueParticipants, withRequesterSinger } from '../logic/queueParticipantUtils';
 import { withoutDisconnectedRemotes } from '../logic/singerFilter';
 import type { MelodiqParticipant, MelodiqProfile } from '../types';
 import { getConnectedSingerIds } from './connectedSingerIds';
@@ -11,11 +11,15 @@ import { getConnectedSingerIds } from './connectedSingerIds';
  */
 export function resolveStartingParticipants(
   participants?: MelodiqParticipant[],
+  requesterId?: string,
+  requesterName?: string,
 ): MelodiqParticipant[] {
   const connected = getConnectedSingerIds();
   if (participants) return withoutDisconnectedRemotes(participants, connected);
-  return enrichQueueParticipants(
+  const defaults = enrichQueueParticipants(
     loadStartingSingers(connected),
     storage.getJson<MelodiqProfile[]>(STORAGE_KEYS.PROFILES, []),
   );
+  // A phone's "play now" has no queue entry: the requester sings here as it would there
+  return withRequesterSinger(defaults, requesterId, requesterName, connected);
 }

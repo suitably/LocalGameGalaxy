@@ -118,7 +118,7 @@ export function useSongSelection(a: UseSongSelectionArgs) {
       }
 
       a.setSessionInstanceId((prev) => prev + 1);
-      const singers = resolveStartingParticipants(participants);
+      const singers = resolveStartingParticipants(participants, requesterId, requester);
       storage.setJson(STORAGE_KEYS.CURRENT_SONG_PARTICIPANTS, singers);
 
       if (isTVConnectedRef.current) {

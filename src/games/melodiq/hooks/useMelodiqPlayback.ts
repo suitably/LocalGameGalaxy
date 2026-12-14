@@ -127,21 +127,19 @@ export function useMelodiqPlayback(a: UseMelodiqPlaybackArgs) {
     t,
   ]);
 
-  // A TV song ended and the host does not play: next entry, else clear the finished song
+  // A TV song ended and the host does not play: next entry, else clear the finished song. No
+  // download wait: nobody would resume this timer, and a downloading head starts through the
+  // download-wait screen once it is stored.
   const advanceAfterTvSong = useCallback(() => {
-    advanceQueue(
-      {
-        queue: a.queue,
-        popNext,
-        onSelectSong: handleSelectSong,
-        setNowPlaying,
-        setRemoteSong,
-        isTVConnected,
-        setFeedbackMessage,
-      },
-      { waitForDownload: true },
-    );
-  }, [a.queue, popNext, handleSelectSong, setNowPlaying, isTVConnected, setFeedbackMessage]);
+    advanceQueue({
+      queue: a.queue,
+      popNext,
+      onSelectSong: handleSelectSong,
+      setNowPlaying,
+      setRemoteSong,
+      isTVConnected,
+    });
+  }, [a.queue, popNext, handleSelectSong, setNowPlaying, isTVConnected]);
 
   useMelodiqGlobalEvents({
     lastEvent: a.lastEvent,
