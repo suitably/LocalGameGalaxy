@@ -1,5 +1,6 @@
 /** Phone remote control as room events: pure guard, types and host handler. */
 import type { ClientRole } from '../types';
+import { can } from './permissions';
 
 /**
  * Every command that is sent or handled today. The playback names are lower case, the rest keeps
@@ -53,8 +54,8 @@ export function canSendRemoteCommand(
   command: RemoteCommandName,
 ): boolean {
   if (role === 'admin') return true;
-  if (command === 'exit') return false;
-  if (PLAYBACK_COMMANDS.includes(command)) return role === 'queue_manager';
+  if (command === 'exit') return can(role, 'end_session');
+  if (PLAYBACK_COMMANDS.includes(command)) return can(role, 'control_playback');
   return true;
 }
 

@@ -14,7 +14,7 @@ import {
 const ROLES: Record<string, string> = {
   dev_admin: 'admin',
   dev_contrib: 'queue_contributor',
-  dev_singer: 'singer',
+  dev_guest: 'guest',
 };
 
 const entry = (id: string, requesterId: string) => ({ id, requesterId }) as QueueItem;
@@ -112,18 +112,18 @@ describe('canEditParticipants', () => {
     expect(canEditParticipants('queue_contributor', CURRENT_SONG, queue, 'dev_contrib')).toBe(
       false,
     );
-    expect(canEditParticipants('singer', queuedSong('own'), queue, 'dev_singer')).toBe(false);
+    expect(canEditParticipants('guest', queuedSong('own'), queue, 'dev_guest')).toBe(false);
   });
 });
 
 describe('handleParticipantsEvent', () => {
   it('lets everyone toggle themselves on any song (device id or peer id)', () => {
     const { deps, send } = harness();
-    send('dev_singer', toggleRequest(CURRENT_SONG, 'dev_singer'));
-    send('dev_singer', { type: 'participants.toggle', itemId: 'other', deviceId: 'p_dev_singer' });
+    send('dev_guest', toggleRequest(CURRENT_SONG, 'dev_guest'));
+    send('dev_guest', { type: 'participants.toggle', itemId: 'other', deviceId: 'p_dev_guest' });
     expect(deps.toggle.mock.calls).toEqual([
-      [CURRENT_SONG, 'dev_singer', { name: 'N dev_singer', hue: 7 }],
-      [queuedSong('other'), 'p_dev_singer', { name: 'N dev_singer', hue: 7 }],
+      [CURRENT_SONG, 'dev_guest', { name: 'N dev_guest', hue: 7 }],
+      [queuedSong('other'), 'p_dev_guest', { name: 'N dev_guest', hue: 7 }],
     ]);
     expect(deps.onDenied).not.toHaveBeenCalled();
   });
@@ -131,8 +131,8 @@ describe('handleParticipantsEvent', () => {
   it('applies one edit rule to toggling others and to reordering', () => {
     const { deps, send } = harness();
     // Denied: singer on anything, contributor on the playing song and on foreign entries
-    send('dev_singer', toggleRequest(CURRENT_SONG, 'dev_admin'));
-    send('dev_singer', reorderRequest(queuedSong('own'), 0, 1));
+    send('dev_guest', toggleRequest(CURRENT_SONG, 'dev_admin'));
+    send('dev_guest', reorderRequest(queuedSong('own'), 0, 1));
     send('dev_contrib', toggleRequest(CURRENT_SONG, 'dev_x'));
     send('dev_contrib', reorderRequest(queuedSong('other'), 0, 1));
     expect(deps.toggle).not.toHaveBeenCalled();
@@ -142,11 +142,11 @@ describe('handleParticipantsEvent', () => {
     // Allowed: contributor on its own entry, admin everywhere
     send('dev_contrib', toggleRequest(queuedSong('own'), 'dev_x', { name: 'X' }));
     send('dev_contrib', reorderRequest(queuedSong('own'), 0, 1));
-    send('dev_admin', toggleRequest(CURRENT_SONG, 'dev_singer'));
+    send('dev_admin', toggleRequest(CURRENT_SONG, 'dev_guest'));
     send('dev_admin', reorderRequest(CURRENT_SONG, 1, 0));
     expect(deps.toggle.mock.calls.map(([target, id]) => [target, id])).toEqual([
       [queuedSong('own'), 'dev_x'],
-      [CURRENT_SONG, 'dev_singer'],
+      [CURRENT_SONG, 'dev_guest'],
     ]);
     expect(deps.reorder.mock.calls).toEqual([
       [queuedSong('own'), 0, 1],

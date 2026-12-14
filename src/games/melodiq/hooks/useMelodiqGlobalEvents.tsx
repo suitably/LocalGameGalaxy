@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { handleHostApiRequest } from './handleHostApiRequest';
 import { type Song, type SongMeta } from '../db';
+import type { SongRequestOutcome } from '../logic/songRequestOutcome';
 import { type TVEvent } from './useTVMode';
 import type { WebRTCMicManager } from '../audio/WebRTCMicManager';
 import type { ActivePlayer, MelodiqParticipant } from '../types';
@@ -30,7 +31,7 @@ interface UseMelodiqGlobalEventsProps {
     participants?: MelodiqParticipant[],
     requester?: string,
     requesterId?: string,
-  ) => void;
+  ) => Promise<SongRequestOutcome | undefined> | void;
   manager: WebRTCMicManager | null;
   isTVConnected: boolean;
   currentView: string;
@@ -148,12 +149,20 @@ export const useMelodiqGlobalEvents = ({
 
   // 3. Listen for Remote Select Song
   useEffect(() => {
-    return registerRemoteSelectSong(({ songId, forcePlay, requester, requesterId }) => {
-      const song = songs.find((s) => s.id === songId);
-      if (song) {
-        handleSelectSongRef.current(song, forcePlay, undefined, requester, requesterId);
-      }
-    });
+    return registerRemoteSelectSong(
+      async ({ songId, forcePlay, requester, requesterId, onOutcome }) => {
+        const song = songs.find((s) => s.id === songId);
+        if (!song) return onOutcome?.({ status: 'rejected', reason: 'song_not_found' });
+        const outcome = await handleSelectSongRef.current(
+          song,
+          forcePlay,
+          undefined,
+          requester,
+          requesterId,
+        );
+        if (outcome) onOutcome?.(outcome);
+      },
+    );
   }, [songs]);
 
   // 4. Host API requests (remote.command now runs over room events, see useHostRemoteCommands)

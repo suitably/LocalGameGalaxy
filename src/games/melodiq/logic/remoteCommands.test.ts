@@ -113,7 +113,7 @@ describe('canSendRemoteCommand (#837, graduated roles)', () => {
   });
 
   it('limits singers, contributors and unknown roles to their own device', () => {
-    for (const role of ['singer', 'queue_contributor', 'bogus']) {
+    for (const role of ['guest', 'queue_contributor', 'bogus']) {
       for (const command of own) expect(canSendRemoteCommand(role, command)).toBe(true);
       for (const command of [...playback, 'exit'] as const) {
         expect(canSendRemoteCommand(role, command)).toBe(false);
@@ -127,7 +127,7 @@ describe('canSendRemoteCommand (#837, graduated roles)', () => {
       forward,
       playCalibrationBeep: vi.fn(),
       selfId: 'host',
-      getRole: () => 'singer',
+      getRole: () => 'guest',
     };
     handleRemoteCommandEvent(cmd('exit'), deps);
     handleRemoteCommandEvent(cmd('next'), deps);
@@ -146,13 +146,13 @@ describe('track.select', () => {
   });
 
   it('is an own-device command for every role and not forwarded by the host handler', () => {
-    expect(canSendRemoteCommand('singer', 'track.select')).toBe(true);
+    expect(canSendRemoteCommand('guest', 'track.select')).toBe(true);
     const forward = vi.fn();
     handleRemoteCommandEvent(select({ trackIndex: 1 }), {
       forward,
       playCalibrationBeep: vi.fn(),
       selfId: 'host',
-      getRole: () => 'singer',
+      getRole: () => 'guest',
     });
     expect(forward).not.toHaveBeenCalled();
   });

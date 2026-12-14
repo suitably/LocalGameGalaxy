@@ -7,6 +7,13 @@ import { resolveStartingParticipants } from './startingParticipants';
 import { type TvRemoteCommand } from '../logic/tvCommands';
 import { type MelodiqView } from './useMelodiqNavigation';
 import { useQueueRequestSender } from './usePhoneQueueRoom';
+import { useSongRequestFeedback } from './useSongRequestFeedback';
+import { can } from '../logic/permissions';
+import {
+  outcomeOfPlay,
+  resolveForcePlay,
+  type SongRequestOutcome,
+} from '../logic/songRequestOutcome';
 
 interface UseSongSelectionArgs {
   isClient: boolean;
@@ -36,6 +43,7 @@ interface UseSongSelectionArgs {
 export function useSongSelection(a: UseSongSelectionArgs) {
   const { t } = useTranslation();
   const sendQueueRequest = useQueueRequestSender();
+  const trackRequest = useSongRequestFeedback(a.setFeedbackMessage);
   const isPlaybackPlayingRef = useRef<boolean>(false);
   const selectedSongRef = useRef<Song | SongMeta | null>(a.selectedSong);
   const remoteSongRef = useRef<SongMeta | null>(a.remoteSong);
@@ -64,29 +72,25 @@ export function useSongSelection(a: UseSongSelectionArgs) {
     participants?: MelodiqParticipant[],
     requester?: string,
     requesterId?: string,
-  ) => {
+  ): Promise<SongRequestOutcome | undefined> => {
     try {
       if (a.isClient) {
-        if (a.clientRole === 'singer') {
-          a.setFeedbackMessage(t('melodiq.singer_cannot_select'));
+        if (!can(a.clientRole ?? undefined, 'request_song')) {
+          a.setFeedbackMessage(t('melodiq.guest_cannot_select'));
           return;
         }
 
         const isHostPlaying = isPlaybackPlayingRef.current;
-        const canForce = a.clientRole === 'admin' || a.clientRole === 'queue_manager';
+        const canForce = can(a.clientRole ?? undefined, 'force_play');
         const willForcePlay = canForce && (forcePlay || !isHostPlaying);
 
-        sendQueueRequest({
+        // The host decides and answers (`queue.select_result`); the text shows when it arrives
+        const sent = sendQueueRequest({
           type: 'queue.select_song',
           songId: songMeta.id,
           forcePlay: willForcePlay,
         });
-
-        if (isHostPlaying && !willForcePlay) {
-          a.setFeedbackMessage(t('melodiq.added_to_queue', { title: songMeta.title }));
-        } else {
-          a.setFeedbackMessage(t('melodiq.playing_song', { title: songMeta.title }));
-        }
+        if (sent) trackRequest(songMeta);
         return;
       }
 
@@ -94,15 +98,12 @@ export function useSongSelection(a: UseSongSelectionArgs) {
         (Boolean(selectedSongRef.current) || Boolean(remoteSongRef.current)) &&
         isPlaybackPlayingRef.current;
 
-      let actualForcePlay = forcePlay;
-      if (!forcePlay && !isPlayingActive) {
-        actualForcePlay = true;
-      }
+      const actualForcePlay = resolveForcePlay(forcePlay, isPlayingActive);
 
       if (!actualForcePlay) {
         a.addToQueue(songMeta, requester, requesterId);
         a.setFeedbackMessage(t('melodiq.added_to_queue', { title: songMeta.title }));
-        return;
+        return outcomeOfPlay(false);
       }
 
       if (a.restoredSong) {
@@ -146,6 +147,7 @@ export function useSongSelection(a: UseSongSelectionArgs) {
           a.setRemoteSong(songMeta);
           a.setNowPlaying(songMeta);
         }
+        return outcomeOfPlay(true);
       } else {
         const fullSong = await a.getSongById(songMeta.id);
         if (fullSong) {
@@ -162,10 +164,13 @@ export function useSongSelection(a: UseSongSelectionArgs) {
           a.setCurrentView('DownloadWait');
         } else {
           a.setFeedbackMessage(t('melodiq.song_not_found', { title: songMeta.title }));
+          return { status: 'rejected', reason: 'song_not_found' };
         }
       }
+      return outcomeOfPlay(true);
     } catch (e) {
       console.error('Failed to load song', e);
+      return undefined;
     }
   };
 

@@ -20,7 +20,7 @@ export function useRosterBroadcast<T extends RemotePeerBase>(
         name: p.name,
         hue: p.hue,
         deviceId: p.deviceId,
-        role: (p.deviceId ? parsedRoles[p.deviceId] : undefined) || 'singer',
+        role: (p.deviceId ? parsedRoles[p.deviceId] : undefined) || 'guest',
       }));
       manager.broadcast({
         type: 'roster.update',

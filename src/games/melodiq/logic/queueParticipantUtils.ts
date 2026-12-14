@@ -41,19 +41,39 @@ export function toggleParticipant(
   const matches = (p: MelodiqParticipant) =>
     p.deviceId === id || p.profileId === id || (!!profile?.peerId && p.deviceId === profile.peerId);
   if (participants.some(matches)) return participants.filter((p) => !matches(p));
-  return [
-    ...participants,
-    {
-      profileId: id,
-      deviceId: id,
-      volume: 0.8,
-      muted: false,
-      latency: 0,
-      isRemote: profile?.isRemote || false,
-      name: profile?.name,
-      hue: profile?.hue,
-    },
-  ];
+  return [...participants, newPhoneParticipant(id, profile)];
+}
+
+/** The singer entry of a phone added by a toggle or a mic join (`id` = device id = profile id). */
+export function newPhoneParticipant(
+  id: string,
+  profile?: ToggleParticipantProfile,
+): MelodiqParticipant {
+  return {
+    profileId: id,
+    deviceId: id,
+    volume: 0.8,
+    muted: false,
+    latency: 0,
+    isRemote: profile?.isRemote || false,
+    name: profile?.name,
+    hue: profile?.hue,
+  };
+}
+
+/** `participants` plus the phone when it is not listed yet; the same array when it is. */
+export function addParticipantIfAbsent(
+  participants: MelodiqParticipant[],
+  id: string,
+  profile?: ToggleParticipantProfile,
+): MelodiqParticipant[] {
+  const listed = participants.some(
+    (p) =>
+      p.deviceId === id ||
+      p.profileId === id ||
+      (!!profile?.peerId && p.deviceId === profile.peerId),
+  );
+  return listed ? participants : [...participants, newPhoneParticipant(id, profile)];
 }
 
 /** Moves the participant at `startIndex` to `endIndex`; out-of-range indexes change nothing. */
@@ -67,4 +87,19 @@ export function moveParticipant(
   const [moved] = next.splice(startIndex, 1);
   next.splice(endIndex, 0, moved);
   return next;
+}
+
+/**
+ * Singers of a new queue entry: `participants` plus the requesting phone, so the phone that
+ * queues a song sings it. Only a connected phone (`connectedIds` known and holding `requesterId`)
+ * is added; host-queued songs and unknown requesters change nothing.
+ */
+export function withRequesterSinger(
+  participants: MelodiqParticipant[],
+  requesterId: string | undefined,
+  requesterName: string | undefined,
+  connectedIds: ReadonlySet<string> | null,
+): MelodiqParticipant[] {
+  if (!requesterId || !connectedIds?.has(requesterId)) return participants;
+  return addParticipantIfAbsent(participants, requesterId, { isRemote: true, name: requesterName });
 }

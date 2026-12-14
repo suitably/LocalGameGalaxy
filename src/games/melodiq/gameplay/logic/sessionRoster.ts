@@ -6,6 +6,7 @@
  */
 import { storage, STORAGE_KEYS } from '../../../../lib/storage';
 import { loadStartingSingers } from '../../logic/lastSingers';
+import { newPhoneParticipant } from '../../logic/queueParticipantUtils';
 import { BOT_HUE, BOT_NAME, BOT_PROFILE_ID } from '../../logic/botProfile';
 import type { ActivePlayer, UserProfile } from '../../types';
 
@@ -126,14 +127,8 @@ export function addJoiningPhone(
   return [
     ...override,
     {
+      ...newPhoneParticipant(id, { isRemote: true, name: phone.name, hue: phone.hue }),
       profileId: id,
-      deviceId: id,
-      volume: 0.8,
-      muted: false,
-      latency: 0,
-      isRemote: true,
-      name: phone.name,
-      hue: phone.hue,
     },
   ];
 }

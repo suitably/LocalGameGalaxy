@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Box } from '@mui/material';
 import { initMelodiqI18n } from './i18n';
+import { can } from './logic/permissions';
 import { WebRTCProvider, WebRTCMockProvider } from './audio/WebRTCContext';
 import { useWebRTC } from './audio/webRTCContextCore';
 import { useMelodiqSettings } from './hooks/settingsContextCore';
@@ -109,9 +110,9 @@ export const MelodiqGameContent: React.FC = () => {
     onOpenLocalFolder: localLibrary.selectFolder,
   });
 
-  const isSinger = isClient && clientRole === 'singer';
+  const isGuest = isClient && !can(clientRole, 'request_song');
   const { selectedSongForQueue, queueDialogOpen, setQueueDialogOpen, handleSongLongPress } =
-    useSongQueueDialog(isSinger, setFeedbackMessage);
+    useSongQueueDialog(isGuest, setFeedbackMessage);
 
   const { canDownload, handleDownloadOnly, handleDownloadAndQueue } = useGuardedDownloads(
     isClient,
@@ -156,7 +157,7 @@ export const MelodiqGameContent: React.FC = () => {
         hasConnectionError={hasConnectionError}
         refreshSongs={refreshSongs}
         isClient={isClient}
-        isSinger={isSinger}
+        isGuest={isGuest}
         canDownload={canDownload}
         viewMode={settings.defaultViewMode}
         handleSelectSong={handleSelectSong}

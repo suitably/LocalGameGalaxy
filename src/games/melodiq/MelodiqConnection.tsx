@@ -53,7 +53,7 @@ export const MelodiqConnection: React.FC = () => {
           <MenuItem value="admin">{t('melodiq.setup.role_admin')}</MenuItem>
           <MenuItem value="queue_manager">{t('melodiq.setup.role_queue_manager')}</MenuItem>
           <MenuItem value="queue_contributor">{t('melodiq.setup.role_queue_contributor')}</MenuItem>
-          <MenuItem value="singer">{t('melodiq.setup.role_singer')}</MenuItem>
+          <MenuItem value="guest">{t('melodiq.setup.role_guest')}</MenuItem>
         </Select>
       )}
       extraOptions={

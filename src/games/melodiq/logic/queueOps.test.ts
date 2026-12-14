@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { SongMeta } from '../db';
 import {
   appendEntry,
+  entriesMissingParticipant,
   moveEntry,
   moveEntryById,
   prependEntry,
@@ -61,5 +62,15 @@ describe('queueOps', () => {
     expect(toggledOff[0].participants).toHaveLength(0);
     const reordered = reorderEntryParticipant(added, 'a', 0, 0);
     expect(reordered[0].participants).toHaveLength(1);
+  });
+});
+
+describe('entriesMissingParticipant', () => {
+  it('lists the waiting entries without the phone', () => {
+    const withPhone = { ...entry('a'), participants: [{ profileId: 'd', deviceId: 'd' }] };
+    const without = { ...entry('b'), participants: [{ profileId: 'x', deviceId: 'x' }] };
+    const none = entry('c');
+    expect(entriesMissingParticipant([withPhone, without, none], 'd')).toEqual(['b', 'c']);
+    expect(entriesMissingParticipant([], 'd')).toEqual([]);
   });
 });

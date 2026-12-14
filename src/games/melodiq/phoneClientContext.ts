@@ -1,5 +1,7 @@
 import { createContext, useContext } from 'react';
 import type { ClientProfile } from './logic/clientProfile';
+import { DEFAULT_CLIENT_ROLE } from './logic/clientRoles';
+import type { ClientRole } from './types';
 import { useMountedClientEngine } from './hooks/clientEngineStore';
 
 export type { ClientProfile } from './logic/clientProfile';
@@ -16,8 +18,8 @@ export interface ClientEngineContextType {
   isHostSettingsOpen: boolean;
   setHostSettingsOpen: (open: boolean) => void;
   /** Permission role granted by the host (admin, queue manager, …; `roster.update`). */
-  clientRole: string;
-  setClientRole: (role: string) => void;
+  clientRole: ClientRole;
+  setClientRole: (role: ClientRole) => void;
   /** The host scores this phone in the running song, so its microphone streams pitch. */
   isSinging: boolean;
   setSinging: (singing: boolean) => void;
@@ -36,7 +38,7 @@ const DEFAULT_CLIENT_ENGINE: ClientEngineContextType = {
   clientProfile: { name: 'Phone', hue: 120, deviceId: '' },
   isHostSettingsOpen: false,
   setHostSettingsOpen: () => {},
-  clientRole: 'spectator',
+  clientRole: DEFAULT_CLIENT_ROLE,
   setClientRole: () => {},
   isSinging: false,
   setSinging: () => {},

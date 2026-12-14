@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { enrichQueueParticipants } from './queueParticipantUtils';
+import {
+  addParticipantIfAbsent,
+  enrichQueueParticipants,
+  withRequesterSinger,
+} from './queueParticipantUtils';
 import type { MelodiqProfile, ActivePlayer } from '../types';
 
 describe('enrichQueueParticipants', () => {
@@ -62,5 +66,32 @@ describe('enrichQueueParticipants', () => {
       profileId: 'unknown',
       deviceId: 'dev2',
     });
+  });
+});
+
+describe('withRequesterSinger / addParticipantIfAbsent', () => {
+  const host = [{ profileId: 'p1', deviceId: 'p1' }];
+  const connected = new Set(['dev-1']);
+
+  it('adds the connected requesting phone as a remote singer', () => {
+    const result = withRequesterSinger(host, 'dev-1', 'Ann', connected);
+    expect(result).toHaveLength(2);
+    expect(result[1]).toMatchObject({
+      deviceId: 'dev-1',
+      profileId: 'dev-1',
+      isRemote: true,
+      name: 'Ann',
+    });
+  });
+
+  it('keeps the list for host songs, unknown ids and unknown connections', () => {
+    expect(withRequesterSinger(host, undefined, undefined, connected)).toBe(host);
+    expect(withRequesterSinger(host, 'dev-2', 'Bob', connected)).toBe(host);
+    expect(withRequesterSinger(host, 'dev-1', 'Ann', null)).toBe(host);
+  });
+
+  it('does not add a phone twice', () => {
+    const list = [{ profileId: 'dev-1', deviceId: 'dev-1' }];
+    expect(addParticipantIfAbsent(list, 'dev-1')).toBe(list);
   });
 });

@@ -6,6 +6,7 @@ import { usePhoneClientMessages } from './hooks/usePhoneClientMessages';
 import { RemoteHostSettingsModal } from './components/RemoteHostSettingsModal';
 import { usePhoneRemoteCommands } from './hooks/usePhoneRemoteCommands';
 import { isRemoteCommandName } from './logic/remoteCommands';
+import { DEFAULT_CLIENT_ROLE } from './logic/clientRoles';
 import { useFeedbackRelay } from './hooks/useFeedbackRelay';
 import { PhoneRoomTransportProvider, usePhoneRoomTransport } from './hooks/useMelodiqRoomTransport';
 import { usePhoneMicStreaming } from './hooks/usePhoneMicStreaming';
@@ -17,6 +18,7 @@ import { getOrCreatePlayerName } from '../../features/party/logic/playerName';
 import { useFollowPartyLobby } from '../../features/party/hooks/useFollowPartyLobby';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { publishClientEngine } from './hooks/clientEngineStore';
+import type { ClientRole } from './types';
 import { ClientEngineContext, type ClientEngineContextType } from './phoneClientContext';
 
 /** Blocks the phone UI until the WebRTC link to the host is up. */
@@ -51,7 +53,7 @@ export const PhoneClientEngine: React.FC<{ children: React.ReactNode }> = ({ chi
         : null,
     ),
   );
-  const [clientRole, setClientRole] = useState<string>('spectator');
+  const [clientRole, setClientRole] = useState<ClientRole>(DEFAULT_CLIENT_ROLE);
   const [isSinging, setSinging] = useState(false);
   const [promptedSongId, setPromptedSongId] = useState<string | null>(null);
   const [isHostSettingsOpen, setHostSettingsOpen] = useState(false);
