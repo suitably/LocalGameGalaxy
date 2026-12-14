@@ -1,0 +1,1 @@
+- **Server: USDB search and lyrics**: HTML from USDB is turned into text by removing tags until none is left and decoding each entity once, so text such as `&amp;lt;` is no longer decoded twice.
