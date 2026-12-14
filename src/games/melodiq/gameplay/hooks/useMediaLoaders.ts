@@ -5,6 +5,7 @@ import { storage, STORAGE_KEYS } from '../../../../lib/storage';
 import { createLogger } from '../../../../lib/logger';
 import { exactSeekUrl } from '../../../../modules/audio/exactSeek';
 import { cleanMediaName, findFolderFile, isInstrumentalName } from '../logic/mediaTargets';
+import { resolveSiblingMediaUrl, withHelperToken } from '../logic/mediaUrls';
 import { sessionFlags, type SessionRole } from '../logic/sessionRole';
 
 const log = createLogger('MelodiqSession');
@@ -15,30 +16,6 @@ const getHelperUrl = () => {
 const getHelperToken = () => {
   return storage.get(STORAGE_KEYS.HELPER_TOKEN, '');
 };
-
-/**
- * Resolves `filename` next to the `path` query parameter of a song's audio URL.
- * Returns undefined when the URL has no `path` parameter; throws on an invalid URL.
- */
-function resolveSiblingMediaUrl(audio: string, filename: string): string | undefined {
-  let baseAudioUrl = audio;
-  if (!baseAudioUrl.startsWith('http') && !baseAudioUrl.startsWith('/')) {
-    baseAudioUrl = `${getHelperUrl()}/${baseAudioUrl}`;
-  } else if (baseAudioUrl.startsWith('/')) {
-    const helperUrl = window.location.origin.includes('3000')
-      ? window.location.origin
-      : getHelperUrl();
-    baseAudioUrl = `${helperUrl}${baseAudioUrl}`;
-  }
-
-  const url = new URL(baseAudioUrl);
-  const pathParam = url.searchParams.get('path');
-  if (!pathParam) return undefined;
-  const pathParts = pathParam.split('/');
-  pathParts[pathParts.length - 1] = filename;
-  url.searchParams.set('path', pathParts.join('/'));
-  return url.toString();
-}
 
 export function useMediaLoaders(
   song: Song,
@@ -95,7 +72,12 @@ export function useMediaLoaders(
     // If no direct target string but fallback header filename provided, resolve against base song.audio
     if (!targetStr && fallbackHeaderFilename && typeof song.audio === 'string') {
       try {
-        const resolved = resolveSiblingMediaUrl(song.audio, fallbackHeaderFilename);
+        const resolved = resolveSiblingMediaUrl(
+          song.audio,
+          fallbackHeaderFilename,
+          getHelperUrl(),
+          window.location.origin,
+        );
         if (resolved) targetStr = resolved;
       } catch {
         targetStr = fallbackHeaderFilename;
@@ -110,16 +92,10 @@ export function useMediaLoaders(
         targetStr.startsWith('/')
       ) {
         if (targetStr.startsWith('/') && !window.location.origin.includes('3000')) {
-          const helperUrl = getHelperUrl();
-          let finalUrl = targetStr.startsWith('http') ? targetStr : `${helperUrl}${targetStr}`;
-
-          if (finalUrl.includes('/media') && !finalUrl.includes('token=')) {
-            const token = getHelperToken();
-            if (token) {
-              finalUrl += (finalUrl.includes('?') ? '&' : '?') + `token=${token}`;
-            }
-          }
-          return finalUrl;
+          const finalUrl = targetStr.startsWith('http')
+            ? targetStr
+            : `${getHelperUrl()}${targetStr}`;
+          return withHelperToken(finalUrl, getHelperToken());
         }
         return targetStr;
       }
@@ -270,15 +246,7 @@ export function useMediaLoaders(
             cleanVideo.startsWith('blob:')
           ) {
             if (cleanVideo.startsWith('/') && !window.location.origin.includes('3000')) {
-              const helperUrl = getHelperUrl();
-              let finalUrl = `${helperUrl}${cleanVideo}`;
-              if (finalUrl.includes('/media') && !finalUrl.includes('token=')) {
-                const token = getHelperToken();
-                if (token) {
-                  finalUrl += (finalUrl.includes('?') ? '&' : '?') + `token=${token}`;
-                }
-              }
-              activeUrl = finalUrl;
+              activeUrl = withHelperToken(`${getHelperUrl()}${cleanVideo}`, getHelperToken());
             } else {
               activeUrl = cleanVideo;
             }
@@ -288,7 +256,13 @@ export function useMediaLoaders(
           ) {
             // Resolve relative video filename against song.audio URL (same as vocals loader)
             try {
-              activeUrl = resolveSiblingMediaUrl(song.audio, cleanVideo) ?? cleanVideo;
+              activeUrl =
+                resolveSiblingMediaUrl(
+                  song.audio,
+                  cleanVideo,
+                  getHelperUrl(),
+                  window.location.origin,
+                ) ?? cleanVideo;
             } catch {
               activeUrl = cleanVideo;
             }

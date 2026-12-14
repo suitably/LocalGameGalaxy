@@ -8,10 +8,8 @@ import { useMelodiqSettings } from '../../hooks/settingsContextCore';
 import { useYouTubeConsentGate } from './useYouTubeConsentGate';
 import { useRouteActive } from '../../../../context/routeActiveContext';
 import { sessionFlags, type SessionRole } from '../logic/sessionRole';
+import { resolveResumeTime, waitForCanPlay } from '../logic/audioResume';
 import { registerDirectVolume, registerTvPlaybackCommand } from '../../logic/playbackActions';
-
-/** `timeupdate` comes every ~250 ms: a position older than this is not carried forward. */
-const MAX_POS_EXTRAPOLATION_SEC = 0.3;
 
 export interface UseSessionAudioControllerOptions {
   songId: string;
@@ -143,16 +141,13 @@ export function useSessionAudioController({
 
     const resumeInfo = pendingModeSwitchResumeRef.current;
     const shouldPlay = resumeInfo ? resumeInfo.shouldPlay : isPlaying;
-    // The old source plays on until the new one is ready (a VBR MP3 is decoded first, which
-    // takes seconds): resume where it is now, not where it was when the mode changed
-    const lastPos = lastPlaybackPosRef.current;
-    const sinceLastPos = shouldPlay
-      ? Math.min(
-          MAX_POS_EXTRAPOLATION_SEC,
-          (performance.now() - lastPlaybackPosAtRef.current) / 1000,
-        )
-      : 0;
-    const resumeTime = lastPos > 0 ? lastPos + sinceLastPos : (resumeInfo?.time ?? null);
+    const resumeTime = resolveResumeTime(
+      lastPlaybackPosRef.current,
+      lastPlaybackPosAtRef.current,
+      performance.now(),
+      shouldPlay,
+      resumeInfo?.time,
+    );
 
     if (resumeTime !== null && resumeTime > 0) {
       const resumePlayback = async () => {
@@ -160,16 +155,7 @@ export function useSessionAudioController({
         const vocals = vocalsRef.current;
 
         if (srcChanged && audio) {
-          if (audio.readyState < 2) {
-            await new Promise<void>((res) => {
-              const onCanPlay = () => {
-                audio.removeEventListener('canplay', onCanPlay);
-                res();
-              };
-              audio.addEventListener('canplay', onCanPlay, { once: true });
-              setTimeout(res, 800);
-            });
-          }
+          if (audio.readyState < 2) await waitForCanPlay(audio, 800);
           audio.currentTime = resumeTime;
           if (videoRef.current) {
             videoRef.current.currentTime = resumeTime;
@@ -177,16 +163,7 @@ export function useSessionAudioController({
         }
 
         if (vocals) {
-          if (vocals.readyState < 2) {
-            await new Promise<void>((res) => {
-              const onCanPlay = () => {
-                vocals.removeEventListener('canplay', onCanPlay);
-                res();
-              };
-              vocals.addEventListener('canplay', onCanPlay, { once: true });
-              setTimeout(res, 800);
-            });
-          }
+          if (vocals.readyState < 2) await waitForCanPlay(vocals, 800);
           const targetVocalsTime = Math.max(0, audio ? audio.currentTime : resumeTime);
           vocals.currentTime = targetVocalsTime;
         }
@@ -317,21 +294,9 @@ export function useSessionAudioController({
         const targetAudio = audioRef.current;
         if (!targetAudio) return;
 
-        const waitForCanPlay = (el: HTMLMediaElement) => {
-          if (el.readyState >= 2) return Promise.resolve();
-          return new Promise<void>((resolve) => {
-            const handler = () => {
-              el.removeEventListener('canplay', handler);
-              resolve();
-            };
-            el.addEventListener('canplay', handler, { once: true });
-            setTimeout(resolve, 1500);
-          });
-        };
-
-        await waitForCanPlay(targetAudio);
+        await waitForCanPlay(targetAudio, 1500);
         if (vocalsRef.current) {
-          await waitForCanPlay(vocalsRef.current);
+          await waitForCanPlay(vocalsRef.current, 1500);
         }
 
         const startTime = initialTime && initialTime > 0 ? initialTime : 0;
