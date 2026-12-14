@@ -71,7 +71,7 @@ export class SoundfontPlayer {
         const rawData = JSON.parse(jsonMatch[1]) as Record<string, string>;
         this.rawDataCache.set(cacheKey, rawData);
       } catch (err) {
-        console.warn(`[SoundfontPlayer] Could not load soundfont for ${instrumentSlug}:`, err);
+        console.warn('[SoundfontPlayer] Could not load soundfont for %s:', instrumentSlug, err);
       }
     })();
 

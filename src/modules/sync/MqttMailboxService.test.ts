@@ -74,7 +74,9 @@ describe('MqttMailboxService', () => {
 
     const mockConnect = mqtt.connect as unknown as ReturnType<typeof vi.fn>;
     const mockClient = mockConnect.mock.results[0].value;
-    const messageCallback = mockClient.on.mock.calls.find((call: any[]) => call[0] === 'message')?.[1];
+    const messageCallback = mockClient.on.mock.calls.find(
+      (call: any[]) => call[0] === 'message',
+    )?.[1];
 
     expect(messageCallback).toBeDefined();
 
@@ -129,7 +131,9 @@ describe('MqttMailboxService', () => {
     // Subscribe also triggers a connect
     const mockConnect = mqtt.connect as unknown as ReturnType<typeof vi.fn>;
     const mockClient = mockConnect.mock.results[0].value;
-    const messageCallback = mockClient.on.mock.calls.find((call: any[]) => call[0] === 'message')?.[1];
+    const messageCallback = mockClient.on.mock.calls.find(
+      (call: any[]) => call[0] === 'message',
+    )?.[1];
 
     const validEnvelope = {
       version: 1,
@@ -140,7 +144,11 @@ describe('MqttMailboxService', () => {
     };
 
     await messageCallback('lgg/test/v1/channel-a', Buffer.from(JSON.stringify(validEnvelope)));
-    expect(globalListener).toHaveBeenCalledWith({ text: 'a' }, 'channel-a', validEnvelope.timestamp);
+    expect(globalListener).toHaveBeenCalledWith(
+      { text: 'a' },
+      'channel-a',
+      validEnvelope.timestamp,
+    );
 
     unsubGlobal();
 
@@ -163,7 +171,9 @@ describe('MqttMailboxService', () => {
 
     const mockConnect = mqtt.connect as unknown as ReturnType<typeof vi.fn>;
     const mockClient = mockConnect.mock.results[0].value;
-    const messageCallback = mockClient.on.mock.calls.find((call: any[]) => call[0] === 'message')?.[1];
+    const messageCallback = mockClient.on.mock.calls.find(
+      (call: any[]) => call[0] === 'message',
+    )?.[1];
 
     const envelope = {
       version: 1,
@@ -174,11 +184,15 @@ describe('MqttMailboxService', () => {
     };
 
     await expect(
-      messageCallback('lgg/test/v1/channel-err', Buffer.from(JSON.stringify(envelope)))
+      messageCallback('lgg/test/v1/channel-err', Buffer.from(JSON.stringify(envelope))),
     ).resolves.not.toThrow();
 
     expect(buggyChannelListener).toHaveBeenCalled();
-    expect(goodGlobalListener).toHaveBeenCalledWith({ text: 'error-test' }, 'channel-err', envelope.timestamp);
+    expect(goodGlobalListener).toHaveBeenCalledWith(
+      { text: 'error-test' },
+      'channel-err',
+      envelope.timestamp,
+    );
   });
 
   it('compresses payloads when useCompression is true and payload is large', async () => {
@@ -194,10 +208,40 @@ describe('MqttMailboxService', () => {
 
     const lastResultIndex = mockConnect.mock.results.length - 1;
     const mockClient = mockConnect.mock.results[lastResultIndex].value;
-    const publishCall = mockClient.publish.mock.calls.find((call: any[]) => call[0] === 'lgg/test/v1/channel-comp');
+    const publishCall = mockClient.publish.mock.calls.find(
+      (call: any[]) => call[0] === 'lgg/test/v1/channel-comp',
+    );
     expect(publishCall).toBeDefined();
     expect(publishCall[1]).toMatch(/^LZ:/);
 
     compressedService.disconnect();
+  });
+
+  it('logs a failed publish with a constant format string', async () => {
+    const mockConnect = mqtt.connect as unknown as ReturnType<typeof vi.fn>;
+    const failure = new Error('offline');
+    mockConnect.mockImplementationOnce(() => ({
+      on: vi.fn(),
+      once: vi.fn(),
+      subscribe: vi.fn(),
+      unsubscribe: vi.fn(),
+      publish: vi.fn((_t, _p, _o, cb) => cb && cb(failure)),
+      end: vi.fn(),
+      connected: true,
+    }));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    // A channel id with format specifiers must not be read as part of the format.
+    const ok = await service.publish('room-%s-%d', { text: 'hello' });
+
+    expect(ok).toBe(false);
+    expect(warn).toHaveBeenCalledWith(
+      '[MqttMailbox:%s] Failed to publish to %s:',
+      'lgg/test/v1/',
+      'lgg/test/v1/room-%s-%d',
+      failure,
+    );
+    warn.mockRestore();
+    service.disconnect();
   });
 });
