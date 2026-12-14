@@ -21,7 +21,7 @@
   "src/games/melodiq/gameplay/hooks/useMediaLoaders.ts": 5,
   "src/games/melodiq/gameplay/hooks/usePassiveSync.ts": 1,
   "src/games/melodiq/gameplay/hooks/usePlaybackControls.ts": 1,
-  "src/games/melodiq/gameplay/hooks/useSessionAudioController.ts": 6,
+  "src/games/melodiq/gameplay/hooks/useSessionAudioController.ts": 5,
   "src/games/melodiq/gameplay/hooks/useSessionEnd.ts": 1,
   "src/games/melodiq/gameplay/hooks/useSessionPlayers.ts": 1,
   "src/games/melodiq/gameplay/ScoreBoardQrCode.test.tsx": 1,

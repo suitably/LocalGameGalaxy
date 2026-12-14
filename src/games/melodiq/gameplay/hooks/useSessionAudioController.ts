@@ -3,13 +3,16 @@ import { type PassiveGameState } from '../../types';
 import { type SongWithNotes } from '../PitchVisualizer';
 import { usePlaybackControls } from './usePlaybackControls';
 import { useLocalMediaSync } from './useLocalMediaSync';
+import { useAudioPositionTracking } from './useAudioPositionTracking';
+import { useAudioResumeOnSourceChange } from './useAudioResumeOnSourceChange';
+import { useSessionKeyboardShortcuts } from './useSessionKeyboardShortcuts';
+import { useAutostartPlayback } from './useAutostartPlayback';
+import { useSessionVolumeSync } from './useSessionVolumeSync';
 import { useWakeLock } from '../../../../hooks/useWakeLock';
 import { useMelodiqSettings } from '../../hooks/settingsContextCore';
 import { useYouTubeConsentGate } from './useYouTubeConsentGate';
-import { useRouteActive } from '../../../../context/routeActiveContext';
 import { sessionFlags, type SessionRole } from '../logic/sessionRole';
-import { resolveResumeTime, waitForCanPlay } from '../logic/audioResume';
-import { registerDirectVolume, registerTvPlaybackCommand } from '../../logic/playbackActions';
+import { registerTvPlaybackCommand } from '../../logic/playbackActions';
 
 export interface UseSessionAudioControllerOptions {
   songId: string;
@@ -80,38 +83,8 @@ export function useSessionAudioController({
   useWakeLock(isPlaying && !isFinished);
 
   // Track playback position to restore on mode/source changes
-  const lastPlaybackPosRef = useRef<number>(0);
-  const lastPlaybackPosAtRef = useRef<number>(0);
-  const wasPlayingBeforeSwitchRef = useRef<boolean>(false);
-  const pendingModeSwitchResumeRef = useRef<{ time: number; shouldPlay: boolean } | null>(null);
-
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    const updatePos = () => {
-      if (audio.currentTime > 0) {
-        lastPlaybackPosRef.current = audio.currentTime;
-        lastPlaybackPosAtRef.current = performance.now();
-        wasPlayingBeforeSwitchRef.current = isPlaying || (!audio.paused && !audio.ended);
-      }
-    };
-    audio.addEventListener('timeupdate', updatePos);
-    return () => audio.removeEventListener('timeupdate', updatePos);
-  }, [isPlaying]);
-
-  // Snapshot state when audioPlaybackMode changes
-  const prevModeRef = useRef(audioPlaybackMode);
-  useEffect(() => {
-    if (prevModeRef.current !== audioPlaybackMode) {
-      prevModeRef.current = audioPlaybackMode;
-      if (lastPlaybackPosRef.current > 0) {
-        pendingModeSwitchResumeRef.current = {
-          time: lastPlaybackPosRef.current,
-          shouldPlay: wasPlayingBeforeSwitchRef.current || isPlaying,
-        };
-      }
-    }
-  }, [audioPlaybackMode, isPlaying]);
+  const { lastPlaybackPosRef, lastPlaybackPosAtRef, pendingModeSwitchResumeRef } =
+    useAudioPositionTracking({ audioRef, isPlaying, audioPlaybackMode });
 
   const { togglePlay, pauseForScore, resumeFromScore, handleNext, safePlay } = usePlaybackControls({
     audioRef,
@@ -129,59 +102,18 @@ export function useSessionAudioController({
   });
 
   // Seamless audio mode & source switch resume
-  const prevAudioSrcRef = useRef(audioSrc);
-  const prevVocalsSrcRef = useRef(vocalsSrc);
-  useEffect(() => {
-    const srcChanged = prevAudioSrcRef.current !== audioSrc;
-    const vocalsChanged = prevVocalsSrcRef.current !== vocalsSrc;
-    prevAudioSrcRef.current = audioSrc;
-    prevVocalsSrcRef.current = vocalsSrc;
-
-    if (!srcChanged && !vocalsChanged) return;
-
-    const resumeInfo = pendingModeSwitchResumeRef.current;
-    const shouldPlay = resumeInfo ? resumeInfo.shouldPlay : isPlaying;
-    const resumeTime = resolveResumeTime(
-      lastPlaybackPosRef.current,
-      lastPlaybackPosAtRef.current,
-      performance.now(),
-      shouldPlay,
-      resumeInfo?.time,
-    );
-
-    if (resumeTime !== null && resumeTime > 0) {
-      const resumePlayback = async () => {
-        const audio = audioRef.current;
-        const vocals = vocalsRef.current;
-
-        if (srcChanged && audio) {
-          if (audio.readyState < 2) await waitForCanPlay(audio, 800);
-          audio.currentTime = resumeTime;
-          if (videoRef.current) {
-            videoRef.current.currentTime = resumeTime;
-          }
-        }
-
-        if (vocals) {
-          if (vocals.readyState < 2) await waitForCanPlay(vocals, 800);
-          const targetVocalsTime = Math.max(0, audio ? audio.currentTime : resumeTime);
-          vocals.currentTime = targetVocalsTime;
-        }
-
-        pendingModeSwitchResumeRef.current = null;
-
-        if (shouldPlay) {
-          try {
-            await safePlay();
-          } catch (e) {
-            console.warn('[Session] Resume after audio mode switch failed:', e);
-          }
-        }
-      };
-
-      resumePlayback();
-    }
-  }, [audioSrc, vocalsSrc, safePlay, isPlaying]);
+  useAudioResumeOnSourceChange({
+    audioRef,
+    vocalsRef,
+    videoRef,
+    lastPlaybackPosRef,
+    lastPlaybackPosAtRef,
+    pendingModeSwitchResumeRef,
+    audioSrc,
+    vocalsSrc,
+    isPlaying,
+    safePlay,
+  });
 
   useLocalMediaSync({ audioRef, videoRef, vocalsRef, isPlaying });
 
@@ -202,64 +134,15 @@ export function useSessionAudioController({
     };
   }, []);
 
-  // Keyboard shortcuts; none while Melodiq is kept alive behind another page (#888)
-  const routeActive = useRouteActive();
-  useEffect(() => {
-    if (!routeActive) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const activeTag = document.activeElement?.tagName.toLowerCase();
-      if (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select') {
-        return;
-      }
-
-      switch (e.key) {
-        case ' ':
-        case 'MediaPlayPause':
-          e.preventDefault();
-          e.stopPropagation();
-          (document.activeElement as HTMLElement)?.blur();
-          if (isFinished || isPausedForScore) {
-            onExit(false);
-          } else {
-            togglePlay();
-          }
-          break;
-        case 'ArrowRight':
-        case 'MediaFastForward':
-          if (audioRef.current) {
-            e.preventDefault();
-            e.stopPropagation();
-            const newTime = Math.min(
-              audioRef.current.duration || Infinity,
-              audioRef.current.currentTime + 10,
-            );
-            audioRef.current.currentTime = newTime;
-            if (vocalsRef.current) vocalsRef.current.currentTime = newTime;
-            if (videoRef.current) videoRef.current.currentTime = newTime;
-          }
-          break;
-        case 'ArrowLeft':
-        case 'MediaRewind':
-          if (audioRef.current) {
-            e.preventDefault();
-            e.stopPropagation();
-            const newTime = Math.max(0, audioRef.current.currentTime - 10);
-            audioRef.current.currentTime = newTime;
-            if (vocalsRef.current) vocalsRef.current.currentTime = newTime;
-            if (videoRef.current) videoRef.current.currentTime = newTime;
-          }
-          break;
-        case 'Escape':
-        case 'Backspace':
-          e.preventDefault();
-          e.stopPropagation();
-          onExit();
-          break;
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown, true);
-    return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [routeActive, togglePlay, onExit, isFinished, isPausedForScore]);
+  useSessionKeyboardShortcuts({
+    audioRef,
+    vocalsRef,
+    videoRef,
+    isFinished,
+    isPausedForScore,
+    togglePlay,
+    onExit,
+  });
 
   // The host's mini player pauses/resumes a TV song that has no host game state to follow:
   // the same togglePlay as the space key
@@ -271,95 +154,23 @@ export function useSessionAudioController({
     });
   }, [isPassive, togglePlay, isFinished, isPausedForScore, isPlayingRef]);
 
-  // Autostart logic
-  const hasStartedRef = useRef(false);
-  useEffect(() => {
-    hasStartedRef.current = false;
-  }, [songId]);
-
-  useEffect(() => {
-    if (
-      !hasStartedRef.current &&
-      !isPassive &&
-      ready &&
-      !consentPending &&
-      !contentLoading &&
-      parsedSong &&
-      audioSrc &&
-      audioRef.current &&
-      !isFinished
-    ) {
-      hasStartedRef.current = true;
-      const startPlayback = async () => {
-        const targetAudio = audioRef.current;
-        if (!targetAudio) return;
-
-        await waitForCanPlay(targetAudio, 1500);
-        if (vocalsRef.current) {
-          await waitForCanPlay(vocalsRef.current, 1500);
-        }
-
-        const startTime = initialTime && initialTime > 0 ? initialTime : 0;
-        targetAudio.currentTime = startTime;
-        if (videoRef.current) videoRef.current.currentTime = startTime;
-        if (vocalsRef.current) vocalsRef.current.currentTime = startTime;
-
-        try {
-          await safePlay();
-        } catch (e) {
-          console.warn('[Session] Autostart playback deferred:', e);
-        }
-      };
-      startPlayback();
-    }
-  }, [
+  useAutostartPlayback({
+    audioRef,
+    vocalsRef,
+    videoRef,
+    songId,
+    audioSrc,
+    initialTime,
+    isPassive,
     ready,
     consentPending,
     contentLoading,
     parsedSong,
-    audioSrc,
-    songId,
     isFinished,
     safePlay,
-    initialTime,
-    isPassive,
-  ]);
+  });
 
-  // Dynamic volume sync
-  useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.volume = muteAudio ? 0 : songVolume * masterVolume;
-    }
-    if (vocalsRef.current) {
-      vocalsRef.current.volume = muteAudio ? 0 : vocalsVolume * masterVolume;
-    }
-
-    return registerDirectVolume((detail) => {
-      if (!detail) return;
-      const effectiveMaster =
-        detail.masterVolume !== undefined ? detail.masterVolume : masterVolume;
-      const effectiveSong = detail.songVolume !== undefined ? detail.songVolume : songVolume;
-      const effectiveVocals =
-        detail.vocalsVolume !== undefined ? detail.vocalsVolume : vocalsVolume;
-
-      if (
-        audioRef.current &&
-        (detail.songVolume !== undefined || detail.masterVolume !== undefined)
-      ) {
-        audioRef.current.volume = muteAudio
-          ? 0
-          : Math.max(0, Math.min(1, effectiveSong * effectiveMaster));
-      }
-      if (
-        vocalsRef.current &&
-        (detail.vocalsVolume !== undefined || detail.masterVolume !== undefined)
-      ) {
-        vocalsRef.current.volume = muteAudio
-          ? 0
-          : Math.max(0, Math.min(1, effectiveVocals * effectiveMaster));
-      }
-    });
-  }, [muteAudio, songVolume, masterVolume, vocalsVolume]);
+  useSessionVolumeSync({ audioRef, vocalsRef, muteAudio, songVolume, masterVolume, vocalsVolume });
 
   // Playback state update notifications
   const onPlaybackUpdateRef = useRef(onPlaybackUpdate);
