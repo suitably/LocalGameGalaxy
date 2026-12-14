@@ -59,7 +59,7 @@ export const PlaylistRow: React.FC<PlaylistRowProps> = ({
         </ListItemAvatar>
         <ListItemText
           primary={playlist.name}
-          secondary={`${playlist.songs.length} ${t('melodiq.songs_count_short')}${owner}`}
+          secondary={`${t('melodiq.library.songs', { count: playlist.songs.length })}${owner}`}
           slotProps={{ primary: { noWrap: true }, secondary: { noWrap: true } }}
         />
       </ListItemButton>
