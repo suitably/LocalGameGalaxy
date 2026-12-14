@@ -299,7 +299,9 @@ export class MqttMailboxService<T> {
             client.publish(topic, wire, options, (err) => {
               if (err) {
                 console.warn(
-                  `[MqttMailbox:${this.topicPrefix}] Failed to publish to ${topic}:`,
+                  '[MqttMailbox:%s] Failed to publish to %s:',
+                  this.topicPrefix,
+                  topic,
                   err,
                 );
               }
@@ -309,7 +311,7 @@ export class MqttMailboxService<T> {
           else client.once('connect', send);
         }),
       (err) => {
-        console.warn(`[MqttMailbox:${this.topicPrefix}] Failed to encrypt for ${topic}:`, err);
+        console.warn('[MqttMailbox:%s] Failed to encrypt for %s:', this.topicPrefix, topic, err);
         return false;
       },
     );
