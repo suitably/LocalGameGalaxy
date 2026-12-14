@@ -6,6 +6,7 @@ import { getYouTubeVideoId } from '../youtubeApi';
 import { useYouTubeConsentGate } from '../hooks/useYouTubeConsentGate';
 import { YouTubeConsentDialog } from './YouTubeConsentDialog';
 import type { YouTubeConsent } from '../youtubeConsent';
+import { safeMediaSrc } from '../../../../lib/url/safeUrl';
 
 export interface SessionBackgroundMediaProps {
   videoSrc?: string | null;
@@ -91,7 +92,7 @@ export const SessionBackgroundMedia: React.FC<SessionBackgroundMediaProps> = ({
         ) : (
           <video
             ref={videoRef}
-            src={videoSrc}
+            src={safeMediaSrc(videoSrc)}
             muted
             playsInline
             style={{

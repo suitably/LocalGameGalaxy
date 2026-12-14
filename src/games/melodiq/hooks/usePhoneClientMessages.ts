@@ -20,6 +20,7 @@ import type {
   MelodiqRosterMember,
 } from '../types';
 import { notifyCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
+import { normalizeServerUrl } from '../../../lib/url/safeUrl';
 
 interface HostPlayer {
   id?: string;
@@ -179,13 +180,15 @@ export const usePhoneClientMessages = ({
           if (assignment) reportTrackAssignment(assignment);
           break;
         }
-        case 'helper_config':
-          if (data.url) {
-            storage.setHelperUrl(data.url as string);
+        case 'helper_config': {
+          const helperUrl = normalizeServerUrl(typeof data.url === 'string' ? data.url : null);
+          if (helperUrl) {
+            storage.setHelperUrl(helperUrl);
             storage.setHelperActive(true);
             notifyCompanionSettingsChanged();
           }
           break;
+        }
       }
     },
     [getDeviceId, setClientRole, handleGameState, handleSessionSync, handleChunk],
