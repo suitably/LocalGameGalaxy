@@ -2,21 +2,19 @@ import { describe, it, expect } from 'vitest';
 import {
   createRemoteConfig,
   findPeerForListEntry,
-  isDisconnectedGuest,
+  hidePitchFor,
   isPlayerListed,
-  joinModeHidePitch,
   knownRemoteIds,
   listEntryConfigPatch,
   listEntryDrivesPlayer,
   listEntryMatchesPlayer,
-  listedRemoteNeedsReveal,
+  listedRemoteHidePitch,
   needsPeerAttach,
   peerMatchesPlayer,
   peerRefreshPatch,
   remoteConfigFromListEntry,
   remoteConfigFromPeer,
   senderMatchesPlayer,
-  shouldUnhideOnTrackSelect,
   splitHostList,
   type RosterPlayer,
 } from './rosterReconcile';
@@ -89,15 +87,17 @@ describe('remote config construction (C4)', () => {
     });
   });
 
-  it('from a peer: id is the peer id, deviceId falls back to it, hue peer > random', () => {
+  it('from a peer: id is the device id (peer id without one), hue peer > random', () => {
     expect(remoteConfigFromPeer({ peerId: 'p', deviceId: 'd', name: 'Pe', hue: 12 })).toMatchObject(
       {
-        id: 'p',
+        id: 'd',
         deviceId: 'd',
         name: 'Pe',
         hue: 12,
       },
     );
+    // a new peer id of the same phone gives the same player id
+    expect(remoteConfigFromPeer({ peerId: 'p2', deviceId: 'd', name: 'Pe', hue: 12 }).id).toBe('d');
     expect(remoteConfigFromPeer({ peerId: 'p', name: 'Pe' }, rnd(0.5))).toMatchObject({
       id: 'p',
       deviceId: 'p',
@@ -210,11 +210,24 @@ describe('host list changes (B)', () => {
     expect(isPlayerListed(player({ id: '', deviceId: '' }), s)).toBe(false);
   });
 
-  it('listedRemoteNeedsReveal: remote with hidePitch not exactly false (undefined counts)', () => {
-    expect(listedRemoteNeedsReveal({ ...players[0].config, hidePitch: true })).toBe(true);
-    expect(listedRemoteNeedsReveal({ ...players[0].config, hidePitch: undefined })).toBe(true);
-    expect(listedRemoteNeedsReveal({ ...players[0].config, hidePitch: false })).toBe(false);
-    expect(listedRemoteNeedsReveal({ ...players[1].config, hidePitch: true })).toBe(false);
+  it('hidePitchFor: hidden when not wanted or watch-only', () => {
+    expect(hidePitchFor(true, undefined)).toBe(false);
+    expect(hidePitchFor(true, false)).toBe(false);
+    expect(hidePitchFor(true, true)).toBe(true);
+    expect(hidePitchFor(false, false)).toBe(true);
+    expect(hidePitchFor(false, true)).toBe(true);
+  });
+
+  it('listedRemoteHidePitch: a listed phone shows its pitch unless it chose watch-only', () => {
+    const c = players[0].config;
+    expect(listedRemoteHidePitch({ ...c, hidePitch: true })).toBe(false);
+    expect(listedRemoteHidePitch({ ...c, hidePitch: false })).toBeNull();
+    // unset hidePitch equals false
+    expect(listedRemoteHidePitch({ ...c, hidePitch: undefined })).toBeNull();
+    // watch-only survives a host-list change; the host adding the phone does not override it
+    expect(listedRemoteHidePitch({ ...c, hidePitch: true, watchOnly: true })).toBeNull();
+    expect(listedRemoteHidePitch({ ...c, hidePitch: false, watchOnly: true })).toBe(true);
+    expect(listedRemoteHidePitch({ ...players[1].config, hidePitch: true })).toBeNull();
   });
 
   it('listEntryConfigPatch returns only differing mute/volume', () => {
@@ -256,6 +269,23 @@ describe('peer changes (C)', () => {
     expect(peerRefreshPatch(cfg({}), peer, true).patch).toEqual({ hidePitch: false });
   });
 
+  it('peerRefreshPatch keeps a watch-only phone hidden on a peer change, wanted or not', () => {
+    const watching = cfg({ hidePitch: true, watchOnly: true });
+    expect(peerRefreshPatch(watching, peer, true)).toEqual({ changed: false, patch: {} });
+    expect(peerRefreshPatch(watching, peer, false)).toEqual({ changed: false, patch: {} });
+    // a phone that is not watch-only is still hidden when the host removes it, shown when added
+    expect(peerRefreshPatch(cfg({ hidePitch: false }), peer, false).patch).toEqual({
+      hidePitch: true,
+    });
+    expect(peerRefreshPatch(cfg({ hidePitch: true }), peer, true).patch).toEqual({
+      hidePitch: false,
+    });
+    // a watch-only phone that is shown (e.g. after a bug) is hidden again
+    expect(peerRefreshPatch(cfg({ hidePitch: false, watchOnly: true }), peer, true).patch).toEqual({
+      hidePitch: true,
+    });
+  });
+
   it('peerRefreshPatch with a peer without hue reports a change each time and keeps the hue (quirk)', () => {
     expect(peerRefreshPatch(cfg({ hidePitch: false }), { peerId: 'p', name: 'Pe' }, true)).toEqual({
       changed: true,
@@ -268,57 +298,5 @@ describe('peer changes (C)', () => {
     expect(needsPeerAttach(player({}), peer)).toBe(true);
     expect(needsPeerAttach(player({}, { webRtcManager: m, remotePeerId: 'old' }), peer)).toBe(true);
     expect(needsPeerAttach(player({}, { webRtcManager: m, remotePeerId: 'p' }), peer)).toBe(false);
-  });
-
-  it('isDisconnectedGuest removes only a gone remote with id === deviceId', () => {
-    const peers = new Set(['here']);
-    const guest = (f: Partial<PlayerConfig>, id?: string) =>
-      player({ isRemote: true, id: 'g', deviceId: 'g', ...f }, { remotePeerId: id });
-    expect(isDisconnectedGuest(guest({}, 'gone'), peers)).toBe(true);
-    expect(isDisconnectedGuest(guest({}), peers)).toBe(true);
-    expect(isDisconnectedGuest(guest({}, 'here'), peers)).toBe(false);
-    expect(isDisconnectedGuest(guest({ isRemote: false }, 'gone'), peers)).toBe(false);
-    // from the active session (id != deviceId): stays
-    expect(isDisconnectedGuest(guest({ id: 'prof' }, 'gone'), peers)).toBe(false);
-  });
-
-  it('a guest created from a peer WITH a device id is not removed on disconnect (quirk)', () => {
-    const cfgFromPeer = remoteConfigFromPeer({ peerId: 'p', deviceId: 'dev', name: 'G', hue: 1 });
-    expect(isDisconnectedGuest({ config: cfgFromPeer, remotePeerId: 'p' }, new Set())).toBe(false);
-    const noDevice = remoteConfigFromPeer({ peerId: 'p', name: 'G', hue: 1 });
-    expect(isDisconnectedGuest({ config: noDevice, remotePeerId: 'p' }, new Set())).toBe(true);
-  });
-});
-
-describe('phone commands (D)', () => {
-  const cfg = (f: Partial<PlayerConfig> = {}): PlayerConfig => ({
-    id: 'id',
-    name: 'N',
-    hue: 1,
-    deviceId: 'dev',
-    ...f,
-  });
-  const listed = [entry({ profileId: 'id', deviceId: 'dev' })];
-
-  it('track.select unhides a hidden phone only when the host list allows it', () => {
-    expect(shouldUnhideOnTrackSelect(cfg({ hidePitch: true }), listed, 's')).toBe(true);
-    expect(shouldUnhideOnTrackSelect(cfg({ hidePitch: true }), null, 's')).toBe(true);
-    expect(
-      shouldUnhideOnTrackSelect(cfg({ hidePitch: true }), [entry({ profileId: 'z' })], 's'),
-    ).toBe(false);
-    expect(shouldUnhideOnTrackSelect(cfg({ hidePitch: false }), listed, 's')).toBe(false);
-    expect(shouldUnhideOnTrackSelect(cfg({}), listed, 's')).toBe(false);
-  });
-
-  it('session.join_mode hides spectators and unlisted phones; null when unchanged', () => {
-    expect(joinModeHidePitch(cfg({ hidePitch: false }), listed, 's', true)).toBe(true);
-    expect(joinModeHidePitch(cfg({ hidePitch: true }), listed, 's', true)).toBeNull();
-    expect(joinModeHidePitch(cfg({ hidePitch: true }), listed, 's', false)).toBe(false);
-    expect(
-      joinModeHidePitch(cfg({ hidePitch: false }), [entry({ profileId: 'z' })], 's', false),
-    ).toBe(true);
-    expect(joinModeHidePitch(cfg({ hidePitch: true }), undefined, 's', false)).toBe(false);
-    // unset hidePitch is not equal to false (quirk)
-    expect(joinModeHidePitch(cfg({}), listed, 's', false)).toBe(false);
   });
 });

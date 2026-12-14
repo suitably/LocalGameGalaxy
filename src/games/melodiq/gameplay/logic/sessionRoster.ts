@@ -20,6 +20,8 @@ export type PlayerConfig = UserProfile & {
   latency?: number;
   isRemote?: boolean;
   hidePitch?: boolean;
+  /** A phone's own "watch only" choice (runtime only, never persisted); see `hidePitchFor`. */
+  watchOnly?: boolean;
 };
 
 export const BOT_PLAYER_CONFIG: PlayerConfig = {

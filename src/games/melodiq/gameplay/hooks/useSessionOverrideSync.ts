@@ -15,7 +15,7 @@ import {
   listEntryConfigPatch,
   listEntryDrivesPlayer,
   listEntryMatchesPlayer,
-  listedRemoteNeedsReveal,
+  listedRemoteHidePitch,
   remoteConfigFromListEntry,
   splitHostList,
 } from '../logic/rosterReconcile';
@@ -112,10 +112,11 @@ export function useSessionOverrideSync({
         return false;
       });
 
-      // 3. Listed phones show their pitch; mute/volume follow the host list
+      // 3. Listed phones show their pitch unless they chose watch-only; mute/volume follow the host list
       for (const e of kept) {
-        if (listedRemoteNeedsReveal(e.config)) {
-          e.config.hidePitch = false;
+        const hide = listedRemoteHidePitch(e.config);
+        if (hide !== null) {
+          e.config.hidePitch = hide;
           changed = true;
         }
         const patch = listEntryConfigPatch(

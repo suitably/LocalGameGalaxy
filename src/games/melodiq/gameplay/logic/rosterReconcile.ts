@@ -4,10 +4,10 @@
  * Who counts as the same person, how a phone player is built and what changes when the host
  * list, a peer or a phone command arrives. The hooks (`useSessionOverrideSync`,
  * `usePeerRosterSync`, `usePeerSessionMessages`) keep only the wiring. No React, no runtime class.
- * Behaviour-neutral extraction: today's quirks are kept and marked `Known quirk (C4)`.
+ * Quirks that are still kept are marked `Known quirk (C4)`.
  */
 import type { ActivePlayer } from '../../types';
-import { isWantedByHost, type PlayerConfig } from './sessionRoster';
+import { collectSessionKeys, isWantedByHost, type PlayerConfig } from './sessionRoster';
 
 /** What the rules need to know about a running player (`PlayerRuntime` fits structurally). */
 export interface RosterPlayer {
@@ -73,13 +73,17 @@ export function remoteConfigFromListEntry(
   });
 }
 
-/** Phone player for a peer the host wants (`usePeerRosterSync`); the id is the peer id. */
+/**
+ * Phone player for a peer the host wants (`usePeerRosterSync`). The id is the phone's device id
+ * (stable across reconnects; same id the host list, the queue and the last singers use), else the
+ * peer id for a phone without one.
+ */
 export function remoteConfigFromPeer(
   peer: RosterPeer & { name: string },
   random: () => number = Math.random,
 ): PlayerConfig {
   return createRemoteConfig({
-    id: peer.peerId,
+    id: peer.deviceId ?? peer.peerId,
     name: peer.name,
     hue: peer.hue || randomHue(random),
     deviceId: peer.deviceId || peer.peerId,
@@ -191,9 +195,22 @@ export function isPlayerListed(
   );
 }
 
-/** B: a listed phone shows its pitch. */
-export function listedRemoteNeedsReveal(config: PlayerConfig): boolean {
-  return Boolean(config.isRemote) && config.hidePitch !== false;
+/**
+ * The one hidePitch rule: a phone the host does not want is hidden, and so is a phone that chose
+ * "watch only" (its own choice, `PlayerConfig.watchOnly`) until it picks a part itself.
+ */
+export function hidePitchFor(wanted: boolean, watchOnly: boolean | undefined): boolean {
+  return !wanted || Boolean(watchOnly);
+}
+
+/**
+ * B: the hidePitch a listed phone should have (listed = wanted), or null when it already has it.
+ * A phone that chose watch-only stays hidden when the host adds it.
+ */
+export function listedRemoteHidePitch(config: PlayerConfig): boolean | null {
+  if (!config.isRemote) return null;
+  const hide = hidePitchFor(true, config.watchOnly);
+  return Boolean(config.hidePitch) === hide ? null : hide;
 }
 
 /** B: mute/volume the host list sets, only the fields that differ. */
@@ -215,7 +232,8 @@ export interface PeerRefresh {
 }
 
 /**
- * C: what a peer changes on its player: hidePitch = !wanted, name and hue from the phone.
+ * C: what a peer changes on its player: hidePitch = `hidePitchFor(wanted, watchOnly)`, name and
+ * hue from the phone (a rename on the phone keeps overwriting the name from the host list).
  * Known quirk (C4): a peer without hue never matches the player's hue, so name/hue count as
  * changed on every run (name rewritten, hue kept).
  */
@@ -226,8 +244,9 @@ export function peerRefreshPatch(
 ): PeerRefresh {
   const patch: PeerRefresh['patch'] = {};
   let changed = false;
-  if (config.hidePitch !== !wanted) {
-    patch.hidePitch = !wanted;
+  const hide = hidePitchFor(wanted, config.watchOnly);
+  if (config.hidePitch !== hide) {
+    patch.hidePitch = hide;
     changed = true;
   }
   if (config.name !== peer.name || config.hue !== peer.hue) {
@@ -244,40 +263,61 @@ export function needsPeerAttach(p: RosterPlayer, peer: RosterPeer): boolean {
 }
 
 /**
- * C: a remote player whose phone is gone leaves, but only a guest (id === deviceId).
- * Known quirk (C4): a guest created from a peer with a device id has id = peer id, which differs
- * from its device id, so it is not removed on disconnect (it keeps playing without a phone).
+ * C: a remote guest whose phone is gone leaves with it: remote, no connected peer, `id === deviceId`
+ * (a guest, not a profile singer) and not named by the host list. A phone the host listed stays
+ * (so it can reconnect), also when its id equals its device id. A null/undefined host list names
+ * nobody: every guest of a phone leaves.
  */
-export function isDisconnectedGuest(p: RosterPlayer, connectedPeerIds: Set<string>): boolean {
+export function isDisconnectedGuest(
+  p: RosterPlayer,
+  connectedPeerIds: Set<string>,
+  list?: ActivePlayer[] | null,
+): boolean {
   const gone =
     Boolean(p.config.isRemote) && (!p.remotePeerId || !connectedPeerIds.has(p.remotePeerId));
-  return gone && p.config.id === p.config.deviceId;
+  if (!gone || p.config.id !== p.config.deviceId) return false;
+  const keys = list ? collectSessionKeys(list) : new Set<string>();
+  const listed = [p.config.id, p.config.deviceId, p.remotePeerId].some(
+    (id) => Boolean(id) && keys.has(id as string),
+  );
+  return !listed;
 }
 
 // --- D: phone commands ---
 
-/** D `track.select`: a hidden phone the host list allows shows its pitch (true = unhide). */
-export function shouldUnhideOnTrackSelect(
+/** The part of a phone config a command changes. */
+export type PhoneVisibility = Pick<PlayerConfig, 'hidePitch' | 'watchOnly'>;
+
+/**
+ * D `track.select`: the phone picked a part, so it no longer only watches (watch-only cleared). A
+ * hidden phone the host list allows shows its pitch; an unlisted one stays hidden until the host
+ * list names it. Null when nothing changes.
+ */
+export function trackSelectChange(
   config: PlayerConfig,
   list: ActivePlayer[] | null | undefined,
   senderId: string,
-): boolean {
-  if (!config.hidePitch) return false;
-  return isWantedByHost(list, [config.deviceId, config.id, senderId]);
+): PhoneVisibility | null {
+  const wanted = isWantedByHost(list, [config.deviceId, config.id, senderId]);
+  const hidePitch = Boolean(config.hidePitch) && !wanted;
+  if (!config.watchOnly && Boolean(config.hidePitch) === hidePitch) return null;
+  return { hidePitch, watchOnly: false };
 }
 
 /**
- * D `session.join_mode`: the new hidePitch, or null when it already has that value.
- * Known quirk (C4): an unset `hidePitch` (undefined) is not equal to `false`, so joining as
- * singer on a never-hidden phone reports a change.
+ * D `session.join_mode`: spectator sets watch-only, singer clears it; hidePitch follows
+ * `hidePitchFor`. Null when nothing changes.
  */
-export function joinModeHidePitch(
+export function joinModeChange(
   config: PlayerConfig,
   list: ActivePlayer[] | null | undefined,
   senderId: string,
   isSpectator: boolean,
-): boolean | null {
+): PhoneVisibility | null {
   const wanted = isWantedByHost(list, [config.deviceId, config.id, senderId]);
-  const hide = isSpectator || !wanted;
-  return config.hidePitch === hide ? null : hide;
+  const hidePitch = hidePitchFor(wanted, isSpectator);
+  if (Boolean(config.watchOnly) === isSpectator && Boolean(config.hidePitch) === hidePitch) {
+    return null;
+  }
+  return { hidePitch, watchOnly: isSpectator };
 }

@@ -16,11 +16,7 @@ import {
 import type { PlayerRuntime } from './PlayerRuntime';
 import type { ActivePlayer } from '../../types';
 import type { WebRTCMicManager } from '../../audio/WebRTCMicManager';
-import {
-  joinModeHidePitch,
-  senderMatchesPlayer,
-  shouldUnhideOnTrackSelect,
-} from '../logic/rosterReconcile';
+import { joinModeChange, senderMatchesPlayer, trackSelectChange } from '../logic/rosterReconcile';
 import { useRoomEvents } from '../../../../modules/room-game/useRoomEvents';
 import {
   joinModeOf,
@@ -99,12 +95,13 @@ export function usePeerSessionMessages(props: UsePeerSessionMessagesProps) {
       case 'track.select': {
         const trackIndex = trackIndexOf(msg);
         if (trackIndex === undefined) break;
-        // A spectator's part mic also means "I sing now"; a phone off the host list is added
+        // A spectator's part mic also means "I sing now" (watch-only ends); a phone off the host list is added
         // there first (useHostPhoneJoin) and becomes visible through the override sync.
         const { activeSessionOverride: list, playersRef, switchTrack } = propsRef.current;
         updatePhonePlayer(peerId, (p) => {
-          if (!shouldUnhideOnTrackSelect(p.config, list, peerId)) return false;
-          p.config.hidePitch = false;
+          const change = trackSelectChange(p.config, list, peerId);
+          if (!change) return false;
+          Object.assign(p.config, change);
           return true;
         });
         const idx = playersRef.current.findIndex((p) => senderMatchesPlayer(peerId, p));
@@ -114,10 +111,10 @@ export function usePeerSessionMessages(props: UsePeerSessionMessagesProps) {
       case 'session.join_mode': {
         const isSpectator = joinModeOf(msg) === 'spectator';
         updatePhonePlayer(peerId, (p) => {
-          const hide = joinModeHidePitch(p.config, activeSessionOverride, peerId, isSpectator);
-          if (hide === null) return false;
-          log.debug(`Phone ${peerId} hidePitch set to ${hide}`);
-          p.config.hidePitch = hide;
+          const change = joinModeChange(p.config, activeSessionOverride, peerId, isSpectator);
+          if (!change) return false;
+          log.debug(`Phone ${peerId} hidePitch set to ${change.hidePitch}`);
+          Object.assign(p.config, change);
           return true;
         });
         break;
