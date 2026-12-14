@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import { useAsyncResource } from '../../../hooks/useAsyncResource';
 import { storage } from '../../../lib/storage';
+import { randomHex } from '../../../lib/secureRandom';
 import { notifyCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
 
 export type DetectedOS = 'win' | 'mac' | 'linux';
@@ -8,12 +9,7 @@ export type DetectedOS = 'win' | 'mac' | 'linux';
 export type ScanStatus = 'idle' | 'checking' | 'found' | 'unpaired' | 'not_found' | 'connected';
 
 function generateSecureToken(): string {
-  if (typeof window !== 'undefined' && window.crypto && window.crypto.getRandomValues) {
-    const array = new Uint8Array(16);
-    window.crypto.getRandomValues(array);
-    return Array.from(array, (byte) => byte.toString(16).padStart(2, '0')).join('');
-  }
-  return Math.random().toString(36).substring(2) + Math.random().toString(36).substring(2);
+  return randomHex(16);
 }
 
 function detectOS(): DetectedOS {

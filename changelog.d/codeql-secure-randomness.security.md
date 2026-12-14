@@ -1,0 +1,1 @@
+- **Random ids and codes**: the pairing token of the server setup, party and room codes, player ids, the push topic and generated UUIDs always come from the browser's cryptographic generator; the `Math.random` fallbacks are gone.

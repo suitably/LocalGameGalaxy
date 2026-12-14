@@ -1,4 +1,5 @@
 import { partyMailbox } from './partyMailbox';
+import { BASE36_ALPHABET, CODE_ALPHABET, randomString } from '../../../lib/secureRandom';
 import { storage, sessionStorageSafe, STORAGE_KEYS, STORAGE_PREFIXES } from '../../../lib/storage';
 import { MultiChannelSyncCoordinator, ensureRoomKey } from '../../../modules/sync';
 import { releaseRoomPeers } from '../../../modules/room-game';
@@ -100,7 +101,7 @@ class UniversalPartyManager {
     if (!this.myPlayerId) {
       this.myPlayerId =
         sessionStorageSafe.get(STORAGE_KEYS.PARTY_MY_PLAYER_ID) ||
-        `p_${Math.random().toString(36).substring(2, 9)}`;
+        `p_${randomString(7, BASE36_ALPHABET)}`;
       sessionStorageSafe.set(STORAGE_KEYS.PARTY_MY_PLAYER_ID, this.myPlayerId);
     }
     return this.myPlayerId;
@@ -171,7 +172,7 @@ class UniversalPartyManager {
   public getSavedHostRoomCode(): string {
     let saved = storage.get(STORAGE_KEYS.HOST_ROOM_CODE);
     if (!saved) {
-      saved = Math.random().toString(36).substring(2, 8).toUpperCase();
+      saved = randomString(6, CODE_ALPHABET);
       storage.set(STORAGE_KEYS.HOST_ROOM_CODE, saved);
     }
     return saved;

@@ -2,6 +2,7 @@
  * Push notification settings on this device: relay URL, method and ntfy topic [ID: LIB-PUSH-SETTINGS]
  */
 import { storage, STORAGE_KEYS } from '../storageCore';
+import { randomHex } from '../secureRandom';
 import type { StoredPushSubscription } from './pushTypes';
 
 export type NotificationMethod = 'auto' | 'webpush' | 'ntfy' | 'both';
@@ -47,14 +48,7 @@ export function setNtfyServerUrl(url: string): void {
 
 /** Random, hard-to-guess ntfy topic (`lgg-user-<16 hex>`). */
 export function generateUserNtfyTopic(): string {
-  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
-    const bytes = new Uint8Array(8);
-    crypto.getRandomValues(bytes);
-    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-    return `lgg-user-${hex}`;
-  }
-  const rand = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10);
-  return `lgg-user-${rand.slice(0, 16)}`;
+  return `lgg-user-${randomHex(8)}`;
 }
 
 /** This device's ntfy topic; created and stored on first use. */
