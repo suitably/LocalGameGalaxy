@@ -8,6 +8,7 @@ import {
   TextField,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { normalizePlaylistName } from '../logic/playlistName';
 
 interface PlaylistNameDialogProps {
   open: boolean;
@@ -16,7 +17,7 @@ interface PlaylistNameDialogProps {
   name: string;
   onNameChange: (name: string) => void;
   onClose: () => void;
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<void>;
 }
 
 /** Single text-field dialog used to create or rename a playlist. */
@@ -30,6 +31,7 @@ export const PlaylistNameDialog: React.FC<PlaylistNameDialogProps> = ({
   onConfirm,
 }) => {
   const { t } = useTranslation();
+  const canConfirm = normalizePlaylistName(name) !== null;
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
       <DialogTitle>{title}</DialogTitle>
@@ -43,14 +45,16 @@ export const PlaylistNameDialog: React.FC<PlaylistNameDialogProps> = ({
           variant="outlined"
           value={name}
           onChange={(e) => onNameChange(e.target.value)}
-          onKeyUp={(e) => {
-            if (e.key === 'Enter') onConfirm();
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' || e.nativeEvent.isComposing || !canConfirm) return;
+            e.preventDefault();
+            void onConfirm();
           }}
         />
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>{t('common.cancel')}</Button>
-        <Button onClick={onConfirm} variant="contained" disabled={!name.trim()}>
+        <Button onClick={onConfirm} variant="contained" disabled={!canConfirm}>
           {confirmLabel}
         </Button>
       </DialogActions>
