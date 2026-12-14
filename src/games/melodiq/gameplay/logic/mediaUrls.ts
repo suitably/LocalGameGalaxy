@@ -33,3 +33,8 @@ export function withHelperToken(url: string, token: string): string {
   }
   return url;
 }
+
+/** True for an AVI video, by lower-cased file name or MIME type. */
+export function isAviMedia(lowerName: string, type: string): boolean {
+  return lowerName.endsWith('.avi') || type.includes('avi') || type === 'video/x-msvideo';
+}
