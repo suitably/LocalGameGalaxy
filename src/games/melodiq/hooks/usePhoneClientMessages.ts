@@ -19,6 +19,7 @@ import type {
   MelodiqProfile,
   MelodiqRosterMember,
 } from '../types';
+import { notifyCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
 
 interface HostPlayer {
   id?: string;
@@ -182,7 +183,7 @@ export const usePhoneClientMessages = ({
           if (data.url) {
             storage.setHelperUrl(data.url as string);
             storage.setHelperActive(true);
-            window.dispatchEvent(new Event('melodiq_settings_updated'));
+            notifyCompanionSettingsChanged();
           }
           break;
       }

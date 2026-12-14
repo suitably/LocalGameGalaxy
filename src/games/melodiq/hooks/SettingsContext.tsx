@@ -14,6 +14,7 @@ import {
   readHelperSetupParams,
   withHelperSetup,
 } from './helperSetupUrl';
+import { notifyCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
 
 export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // A setup link (`?helperUrl=…`) applies on the first render; the effect below stores it
@@ -39,9 +40,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setSettings((prev) => (prev[key] === value ? prev : { ...prev, [key]: value }));
 
       publishLocal({ type: 'SETTINGS_UPDATE', payload: { [key]: value } });
-      window.dispatchEvent(
-        new CustomEvent('melodiq_settings_updated', { detail: { [key]: value } }),
-      );
+      notifyCompanionSettingsChanged({ [key]: value });
     },
     [publishLocal],
   );
@@ -52,7 +51,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setSettings((prev) => (JSON.stringify(prev) === JSON.stringify(newState) ? prev : newState));
 
       publishLocal({ type: 'SETTINGS_UPDATE', payload: newState });
-      window.dispatchEvent(new CustomEvent('melodiq_settings_updated', { detail: newState }));
+      notifyCompanionSettingsChanged(newState);
     },
     [publishLocal],
   );
@@ -76,7 +75,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   useEffect(() => {
     if (consumeHelperSetupFromUrl()) {
       // Notify hooks (e.g. useSongs) that helper config changed so they reload
-      window.dispatchEvent(new Event('melodiq_settings_updated'));
+      notifyCompanionSettingsChanged();
     }
   }, []);
 

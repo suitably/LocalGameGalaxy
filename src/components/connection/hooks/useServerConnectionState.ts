@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams, useLocation } from 'react-router-dom';
 import { storage } from '../../../lib/storage';
+import { notifyCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
 
 export type ConnectionStatus = 'idle' | 'checking' | 'success' | 'error';
 
@@ -45,7 +46,7 @@ export function useServerConnectionState() {
     storage.setHelperActive(enabled);
 
     // Notify listeners (Melodiq settings, Admin Panel, etc.)
-    window.dispatchEvent(new Event('melodiq_settings_updated'));
+    notifyCompanionSettingsChanged();
     window.dispatchEvent(new Event('server_connection_updated'));
   }, [url, token, enabled]);
 

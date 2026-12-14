@@ -14,6 +14,10 @@ import {
   fetchServerSongDetails,
 } from '../logic/serverSongsProvider';
 import { SongsContext, type LoadingProgress, type UseSongsResult } from './useSongsCore';
+import {
+  onCompanionSettingsChanged,
+  type CompanionSettingsChange,
+} from '../../../lib/companion/companionSettingsEvents';
 
 const readMetaCache = () => storage.getJson<SongMeta[]>(STORAGE_KEYS.MELODIQ_META_CACHE, []);
 const isPhoneClient = () => new URLSearchParams(window.location.search).get('role') === 'client';
@@ -105,8 +109,7 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     if (usesServerLibrary()) void fetchServerLibrary(false);
 
-    const handleSettingsUpdate = (e: Event) => {
-      const detail = (e as CustomEvent)?.detail;
+    const handleSettingsUpdate = (detail: CompanionSettingsChange | undefined) => {
       if (
         !detail ||
         detail.helperUrl !== undefined ||
@@ -122,10 +125,10 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       loadServerSongs(true);
     };
 
-    window.addEventListener('melodiq_settings_updated', handleSettingsUpdate);
+    const unsubscribeSettings = onCompanionSettingsChanged(handleSettingsUpdate);
     const unsubscribeRtc = onPhoneHostConnected(handleRtcConnected);
     return () => {
-      window.removeEventListener('melodiq_settings_updated', handleSettingsUpdate);
+      unsubscribeSettings();
       unsubscribeRtc();
     };
   }, [fetchServerLibrary, loadServerSongs]);

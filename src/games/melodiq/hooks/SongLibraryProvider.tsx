@@ -19,6 +19,7 @@ import {
   type SongLibraryStore,
   type SongLibraryStoreKind,
 } from '../../../modules/song-library';
+import { onCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
 
 const companionActive = () => storage.isHelperActive() && Boolean(storage.getHelperUrl());
 
@@ -71,8 +72,7 @@ export const SongLibraryProvider: React.FC<{
 
   useEffect(() => {
     const onSettings = () => setHelperActive(companionActive());
-    window.addEventListener('melodiq_settings_updated', onSettings);
-    return () => window.removeEventListener('melodiq_settings_updated', onSettings);
+    return onCompanionSettingsChanged(onSettings);
   }, []);
 
   const apply = useCallback(

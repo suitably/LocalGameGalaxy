@@ -16,6 +16,7 @@ import { useTvQueueMirror } from './useTvQueueMirror';
 import { useTvScreenClients } from './useTvScreenClients';
 import type { TvRemoteCommand } from '../logic/tvCommands';
 import { usePresentationAvailability } from './usePresentationAvailability';
+import { COMPANION_SETTINGS_EVENT } from '../../../lib/companion/companionSettingsEvents';
 
 const log = createLogger('TVMode');
 
@@ -165,7 +166,7 @@ export const useTVMode = (sessionInfo?: TVModeOptions, onCastFailed?: () => void
 
   // Settings changes the TV uses go to a cast TV and network screens (a TV window shares this
   // device's storage, so no local publish)
-  useWindowEventForward('melodiq_settings_updated', (detail) => {
+  useWindowEventForward(COMPANION_SETTINGS_EVENT, (detail) => {
     const payload = pickTvSettings((detail ?? {}) as Partial<SettingsState>);
     if (Object.keys(payload).length === 0) return;
     fanOut({ type: 'SETTINGS_UPDATE', payload }, { local: false });
