@@ -3,6 +3,7 @@ import { storage } from '../../../lib/storage';
 import { TV_GAME_STATE_EVENT } from '../gameplay/logic/windowEvents';
 import { parseAssignedTrack } from '../gameplay/logic/trackChoice';
 import { reportTrackAssignment } from '../gameplay/hooks/usePhoneTrackChoice';
+import { callClientSessionSync } from '../logic/playbackActions';
 import { ApiChunkBuffer } from '../logic/apiChunkBuffer';
 import { isPhoneSinging, type HostStatePlayer } from '../logic/phoneSinging';
 import type { ClientProfile } from '../logic/clientProfile';
@@ -88,6 +89,7 @@ export const usePhoneClientMessages = ({
       // Auto-sync session view if the phone joined late, reloaded, or a new song started
       const activeSong = state.activeSong || (activeId ? { id: activeId } : null);
       const players = state.players as unknown as HostPlayer[] | undefined;
+      // The host's wire payload is only loosely typed (a remote player may lack a device id).
       const participants = players?.map(
         (p) =>
           p.config || {
@@ -97,13 +99,13 @@ export const usePhoneClientMessages = ({
             hue: p.hue,
             isRemote: true,
           },
-      );
+      ) as MelodiqParticipant[] | undefined;
       if (activeId && activeId !== lastSyncedSongIdRef.current) {
         lastSyncedSongIdRef.current = activeId;
-        emit('melodiq_client_session_sync', { activeSong, participants });
+        callClientSessionSync({ activeSong, participants });
       } else if (!activeId && lastSyncedSongIdRef.current) {
         lastSyncedSongIdRef.current = null;
-        emit('melodiq_client_session_sync', { activeSong: null, participants });
+        callClientSessionSync({ activeSong: null, participants });
       }
     },
     [getDeviceId, setSinging],
@@ -111,7 +113,7 @@ export const usePhoneClientMessages = ({
 
   const handleSessionSync = useCallback(
     (data: MelodiqNetworkMessage) => {
-      emit('melodiq_client_session_sync', data);
+      callClientSessionSync(data);
       if (data.activeSong && data.participants) {
         const isSinger = data.participants.some(
           (p: MelodiqParticipant) => p.deviceId === getDeviceId(),

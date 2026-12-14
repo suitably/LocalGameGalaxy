@@ -1,11 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { type Song, type SongMeta } from '../db';
+import { registerClientSessionSync } from '../logic/playbackActions';
 import { type MelodiqParticipant } from '../types';
-
-interface SessionSyncDetail {
-  activeSong?: { id: string; title?: string; artist?: string } | null;
-  participants?: MelodiqParticipant[];
-}
 
 interface UseClientSessionSyncProps {
   isClient: boolean;
@@ -33,8 +29,7 @@ export const useClientSessionSync = ({
   useEffect(() => {
     if (!isClient) return;
 
-    const handleSessionSync = (e: Event) => {
-      const data = (e as CustomEvent<SessionSyncDetail>).detail;
+    return registerClientSessionSync((data) => {
       if (data.activeSong) {
         // If the song ID hasn't changed, only update activeParticipants — DO NOT re-set selectedSong
         if (selectedSong && selectedSong.id === data.activeSong.id) {
@@ -63,10 +58,7 @@ export const useClientSessionSync = ({
         setSelectedSong(null);
         setCurrentView('Home');
       }
-    };
-
-    window.addEventListener('melodiq_client_session_sync', handleSessionSync);
-    return () => window.removeEventListener('melodiq_client_session_sync', handleSessionSync);
+    });
   }, [isClient, getSongById, setSelectedSong, setCurrentView, selectedSong, setActiveParticipants]);
 
   // Retry session sync when the songs list updates (covers the race where the

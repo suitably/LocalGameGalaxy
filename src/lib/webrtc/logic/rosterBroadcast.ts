@@ -30,17 +30,18 @@ export function buildRoster<T extends RemotePeerBase>(
 /**
  * Broadcasts the roster now and again whenever `source` notifies. Returns the cleanup.
  * The roles are read at broadcast time, so a notification always sends the current ones.
+ * Without a `source` every peer is a guest and the roster is sent once (peer changes re-run it).
  */
 export function startRosterBroadcast<T extends RemotePeerBase>(
   target: RosterTarget,
   peers: T[],
-  source: RosterRoleSource,
+  source?: RosterRoleSource,
 ): () => void {
   const send = () =>
     target.broadcast({
       type: 'roster.update',
-      roster: buildRoster(peers, (p) => source.getRole(p.deviceId ?? p.peerId)),
+      roster: buildRoster(peers, (p) => source?.getRole(p.deviceId ?? p.peerId)),
     });
   send();
-  return source.subscribe(send);
+  return source ? source.subscribe(send) : () => {};
 }

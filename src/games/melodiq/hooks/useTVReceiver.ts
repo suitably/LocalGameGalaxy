@@ -12,7 +12,8 @@ import { useMultiChannelSync } from '../../../modules/sync';
 import { TV_CONTROL_SYNC, type TvControlMessage } from '../logic/syncChannels';
 import { shouldRenderTvState } from '../logic/hostStateStream';
 import { parseTvQueue, QUEUE_UPDATE_MESSAGE, type TvQueueEntry } from '../logic/tvQueue';
-import { TV_GAME_STATE_EVENT, TV_PLAYBACK_COMMAND_EVENT } from '../gameplay/logic/windowEvents';
+import { TV_GAME_STATE_EVENT } from '../gameplay/logic/windowEvents';
+import { callTvPlaybackCommand } from '../logic/playbackActions';
 import { parseTvRemoteCommand } from '../logic/tvCommands';
 import {
   parseTvSessionResults,
@@ -185,7 +186,7 @@ export const useTVReceiver = () => {
           setActiveSong(null);
           setDownloadingSong({ title: cmd.value.title, artist: cmd.value.artist });
         } else if (cmd?.command === 'PAUSE' || cmd?.command === 'RESUME') {
-          window.dispatchEvent(new CustomEvent(TV_PLAYBACK_COMMAND_EVENT, { detail: cmd.command }));
+          callTvPlaybackCommand(cmd.command);
         } else if (cmd?.command === 'NEXT') {
           // The host has no further song to send: the TV does not keep playing the old one
           stopSong();
