@@ -59,7 +59,6 @@ export const STORAGE_KEYS = {
   /** Favourite song ids (JSON array) when the song library is stored on this device (#636). */
   MELODIQ_FAVORITES: 'melodiq_favorites',
   MELODIQ_META_CACHE: 'melodiq_meta_cache',
-  MELODIQ_RTC_CONNECTED: 'melodiq_rtc_connected',
 
   // Melodiq Settings
   MELODIQ_SHOW_OVERLAY: 'melodiq_show_overlay',

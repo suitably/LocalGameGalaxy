@@ -9,6 +9,7 @@ import { applyPeerConnected, applyPeerCreated, applyPeerUpdated } from './peerLi
 import { storage, STORAGE_PREFIXES } from '../storage';
 import { initialPartyId, randomPartyId } from './initialPartyId';
 import { splitScreenPeers } from './logic/screenPeer';
+import type { RosterRoleSource } from './logic/rosterBroadcast';
 
 const log = createLogger('WebRTCHostProvider');
 
@@ -22,6 +23,8 @@ export interface WebRTCHostProviderProps<T extends RemotePeerBase, M extends Web
   ) => M;
   /** Use this party code (the lobby's room) instead of the stored one; it is not stored. */
   fixedPartyId?: string | null;
+  /** Client roles for the roster sent to phones; without it they are read from storage. */
+  rosterRoles?: RosterRoleSource;
 }
 
 export function WebRTCHostProvider<T extends RemotePeerBase, M extends WebRTCHostManager<T>>({
@@ -29,6 +32,7 @@ export function WebRTCHostProvider<T extends RemotePeerBase, M extends WebRTCHos
   gameId = 'generic',
   createManager,
   fixedPartyId = null,
+  rosterRoles,
 }: WebRTCHostProviderProps<T, M>) {
   const createManagerRef = useRef(createManager);
   useEffect(() => {
@@ -168,7 +172,7 @@ export function WebRTCHostProvider<T extends RemotePeerBase, M extends WebRTCHos
     [players, activePeerIds],
   );
 
-  useRosterBroadcast(manager, activePeers);
+  useRosterBroadcast(manager, activePeers, rosterRoles);
 
   return (
     <WebRTCHostContext.Provider
