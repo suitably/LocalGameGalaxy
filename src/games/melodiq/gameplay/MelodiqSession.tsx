@@ -13,16 +13,10 @@ export type { MelodiqSessionHandle, MelodiqSessionProps } from './types';
 
 const MelodiqSessionContent = forwardRef(
   (props: MelodiqSessionProps, ref: React.ForwardedRef<MelodiqSessionHandle>): React.ReactNode => {
-    const {
-      song,
-      onExit,
-      onMinimize,
-      isPassive = false,
-      suppressResults = false,
-      passiveResults,
-    } = props;
+    const { song, onExit, onMinimize, suppressResults = false, passiveResults } = props;
     const { t } = useTranslation();
     const core = useMelodiqSessionCore(props, ref);
+    const { isPassive } = core.flags;
     const { parsedSong, contentLoading, loadError, needsFolderAccess, folderInputRef } = core;
     const { handleFolderInputChange, audioCtrl, players, ready, results } = core;
 

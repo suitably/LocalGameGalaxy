@@ -10,7 +10,7 @@ export interface SessionTopControlsProps {
   artist: string;
   title: string;
   uiScale?: number;
-  isTVMode?: boolean;
+  tvLayout?: boolean;
   onMinimize?: () => void;
   scoreDisplayRef: React.RefObject<ScoreDisplayHandle | null>;
   visiblePlayers: PlayerRuntime[];
@@ -22,7 +22,7 @@ export const SessionTopControls: React.FC<SessionTopControlsProps> = ({
   artist,
   title,
   uiScale = 1.0,
-  isTVMode = false,
+  tvLayout = false,
   onMinimize,
   scoreDisplayRef,
   visiblePlayers,
@@ -41,7 +41,7 @@ export const SessionTopControls: React.FC<SessionTopControlsProps> = ({
           width: '100%',
           zIndex: 20,
           // TV: content stays inside the page gutter, clear of a cropped screen edge
-          p: isTVMode ? `24px ${TV_GUTTER_PX}px` : { xs: 1, sm: 2 },
+          p: tvLayout ? `24px ${TV_GUTTER_PX}px` : { xs: 1, sm: 2 },
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -56,11 +56,11 @@ export const SessionTopControls: React.FC<SessionTopControlsProps> = ({
           sx={{
             display: 'flex',
             alignItems: 'center',
-            flex: isTVMode ? '1 1 0' : undefined,
+            flex: tvLayout ? '1 1 0' : undefined,
             ...fade,
           }}
         >
-          {onMinimize && !isTVMode && (
+          {onMinimize && !tvLayout && (
             <IconButton
               aria-label={t('melodiq.a11y.minimise')}
               onClick={onMinimize}
@@ -71,7 +71,7 @@ export const SessionTopControls: React.FC<SessionTopControlsProps> = ({
             </IconButton>
           )}
         </Box>
-        {isTVMode ? (
+        {tvLayout ? (
           // the TV theme scales the variant (x1.5, 20px floor); no hard-coded size (#554)
           <Typography variant="h5" noWrap sx={{ minWidth: 0, fontWeight: 600, ...fade }}>
             {artist} - {title}
@@ -93,7 +93,7 @@ export const SessionTopControls: React.FC<SessionTopControlsProps> = ({
             gap: 4,
             pointerEvents: 'none',
             // TV: equal side columns keep the title centred
-            ...(isTVMode ? { flex: '1 1 0', justifyContent: 'flex-end' } : { flexShrink: 0 }),
+            ...(tvLayout ? { flex: '1 1 0', justifyContent: 'flex-end' } : { flexShrink: 0 }),
           }}
         >
           <ScoreDisplay
