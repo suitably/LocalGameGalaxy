@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import { useAsyncResource } from '../../../hooks/useAsyncResource';
 import { storage } from '../../../lib/storage';
+import { notifyCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
 
 export type DetectedOS = 'win' | 'mac' | 'linux';
 /** `unpaired`: a server answers, but not to this browser's token, so connecting would not work. */
@@ -120,7 +121,7 @@ export function useServerAutoDetect() {
 
     setConnected(true);
     window.dispatchEvent(new Event('server_connection_updated'));
-    window.dispatchEvent(new Event('melodiq_settings_updated'));
+    notifyCompanionSettingsChanged();
   }, [detectedUrl, token]);
 
   const downloadConfigFile = useCallback(() => {

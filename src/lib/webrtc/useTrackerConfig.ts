@@ -8,6 +8,7 @@ import {
 import { DEFAULT_PUBLIC_TRACKERS, type TrackerItem } from './trackerTypes';
 import { storage, STORAGE_PREFIXES } from '../storage';
 import { detectHelperSignaling, SIGNALING_DETECTED_EVENT } from './signalingSettings';
+import { onCompanionSettingsChanged } from '../companion/companionSettingsEvents';
 
 /** Persisted tracker configuration (custom URLs, per-URL enabled preferences) and its actions. */
 export function useTrackerConfig(gameId: string) {
@@ -35,11 +36,11 @@ export function useTrackerConfig(gameId: string) {
     };
     void detectHelperSignaling();
     window.addEventListener(SIGNALING_DETECTED_EVENT, rereadSettings);
-    window.addEventListener('melodiq_settings_updated', handleSettingsUpdate);
+    const unsubscribeSettings = onCompanionSettingsChanged(handleSettingsUpdate);
     window.addEventListener('server_connection_updated', handleSettingsUpdate);
     return () => {
       window.removeEventListener(SIGNALING_DETECTED_EVENT, rereadSettings);
-      window.removeEventListener('melodiq_settings_updated', handleSettingsUpdate);
+      unsubscribeSettings();
       window.removeEventListener('server_connection_updated', handleSettingsUpdate);
     };
   }, []);

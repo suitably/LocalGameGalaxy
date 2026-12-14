@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { storage } from '../../../lib/storage';
 import type { WebRTCMicManager } from '../audio/WebRTCMicManager';
+import { onCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
 
 interface HelperConfig {
   url: string;
@@ -25,8 +26,7 @@ export function useHelperConfigBroadcast(manager: WebRTCMicManager | null, isCli
       const next = readHelperConfig();
       setConfig((prev) => (prev.url === next.url && prev.token === next.token ? prev : next));
     };
-    window.addEventListener('melodiq_settings_updated', refresh);
-    return () => window.removeEventListener('melodiq_settings_updated', refresh);
+    return onCompanionSettingsChanged(refresh);
   }, []);
 
   useEffect(() => {
