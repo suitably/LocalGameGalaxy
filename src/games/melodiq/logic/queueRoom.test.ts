@@ -104,6 +104,11 @@ describe('parseQueueRequest', () => {
       from: 'a',
       songId: 's',
     });
+    expect(parseQueueRequest({ type: 'queue.add_next', from: 'a', songId: 's' })).toEqual({
+      type: 'queue.add_next',
+      from: 'a',
+      songId: 's',
+    });
     expect(parseQueueRequest({ type: 'queue.remove', from: 'a', itemId: 'i' })).toEqual({
       type: 'queue.remove',
       from: 'a',
@@ -150,6 +155,7 @@ function hostHarness() {
     getQueue: () => queue,
     findSong: (id: string) => (id === 'known' ? song(id) : undefined),
     addToQueue: vi.fn(),
+    addNext: vi.fn(),
     removeFromQueue: vi.fn(),
     moveItem: vi.fn(),
     clearQueue: vi.fn(),
@@ -172,6 +178,23 @@ describe('handleQueueEvent', () => {
     send({ type: 'queue.add', from: 'dev_guest', songId: 'known' });
     expect(deps.addToQueue).toHaveBeenCalledTimes(1);
     expect(deps.onDenied).toHaveBeenCalledTimes(1);
+  });
+
+  it('queue.add_next: managers put a known song first with the sender as requester', () => {
+    const { deps, send } = hostHarness();
+    send({ type: 'queue.add_next', from: 'dev_admin', songId: 'known' });
+    expect(deps.addNext).toHaveBeenCalledWith(song('known'), 'N dev_admin', 'dev_admin');
+    expect(deps.addToQueue).not.toHaveBeenCalled();
+  });
+
+  it('queue.add_next: contributors and guests are denied, an unknown song is ignored', () => {
+    const { deps, send } = hostHarness();
+    send({ type: 'queue.add_next', from: 'dev_contrib', songId: 'known' });
+    send({ type: 'queue.add_next', from: 'dev_guest', songId: 'known' });
+    expect(deps.onDenied).toHaveBeenCalledTimes(2);
+    send({ type: 'queue.add_next', from: 'dev_admin', songId: 'missing' });
+    expect(deps.addNext).not.toHaveBeenCalled();
+    expect(deps.addToQueue).not.toHaveBeenCalled();
   });
 
   it('ignores requests from senders that are not connected', () => {

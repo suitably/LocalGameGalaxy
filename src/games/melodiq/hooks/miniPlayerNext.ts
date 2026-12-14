@@ -69,7 +69,10 @@ export interface AdvanceOptions {
   resetOnEmpty?: boolean;
   /** Tell a connected TV to stop on an empty queue (not needed when the TV song already ended). */
   stopTv?: boolean;
-  /** The ended TV song: drop it before the next entry starts (a TV start sets it again). */
+  /**
+   * The ended TV song: drop it (TV song and now playing) before the next entry starts. A start
+   * sets both again; if the next entry cannot start, nothing keeps pointing at the ended song.
+   */
   clearRemoteSong?: boolean;
 }
 
@@ -84,7 +87,10 @@ export function advanceQueue(a: AdvanceArgs, opts: AdvanceOptions = {}): QueueAd
     if (a.waitingForDownloadText) a.setFeedbackMessage?.(a.waitingForDownloadText);
     return decision;
   }
-  if (opts.clearRemoteSong) a.setRemoteSong(null);
+  if (opts.clearRemoteSong) {
+    a.setRemoteSong(null);
+    a.setNowPlaying(null);
+  }
   const nextItem = decision === 'play' ? a.popNext() : null;
   if (nextItem) {
     a.onSelectSong(nextItem.song, true, nextItem.participants);

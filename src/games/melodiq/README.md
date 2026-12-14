@@ -23,4 +23,6 @@ Karaoke game of Nexumia: the host plays songs and scores singers, phones join ov
 - `settings/`: settings page sections.
 - `utils/`: helpers (e.g. USDB navigation).
 
+Naming (track, singer, guest, player): see `docs/tech/melodiq-architecture.md` §2.13.
+
 Architecture, message flow and data model: [docs/tech/melodiq-architecture.md](../../../docs/tech/melodiq-architecture.md).

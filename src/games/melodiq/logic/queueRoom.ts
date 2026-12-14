@@ -52,6 +52,7 @@ export const queueRoomAllows =
 /** Phone to host requests; `from` is stamped by the host transport (the phone's device id). */
 export type QueueRequest =
   | { type: 'queue.add'; from: string; songId: string }
+  | { type: 'queue.add_next'; from: string; songId: string }
   | { type: 'queue.remove'; from: string; itemId: string }
   | { type: 'queue.move'; from: string; itemId: string; toIndex: number }
   | { type: 'queue.clear'; from: string }
@@ -84,6 +85,7 @@ export function parseQueueRequest(data: unknown): QueueRequest | null {
   const from = data.from;
   switch (data.type) {
     case 'queue.add':
+    case 'queue.add_next':
       return nonEmptyString(data.songId) ? { type: data.type, from, songId: data.songId } : null;
     case 'queue.remove':
       return nonEmptyString(data.itemId) ? { type: data.type, from, itemId: data.itemId } : null;
@@ -109,6 +111,9 @@ export const canManageQueue = (role: Role): boolean => can(role, 'manage_queue')
 
 /** Everyone but guests may add or select songs. */
 export const canRequestSong = (role: Role): boolean => can(role, 'request_song');
+
+/** Putting a song at the queue front adds a song and reorders the queue: needs both rights. */
+export const canQueueNext = (role: Role): boolean => canRequestSong(role) && canManageQueue(role);
 
 /** Admins and queue managers may start a song at once instead of queueing it. */
 export const canForcePlay = (role: Role): boolean => can(role, 'force_play');
@@ -144,6 +149,8 @@ export interface QueueHostDeps {
   getQueue: () => QueueItem[];
   findSong: (songId: string) => SongMeta | undefined;
   addToQueue: (song: SongMeta, requester: string, requesterId: string) => void;
+  /** Like `addToQueue`, but the entry goes to the front. */
+  addNext: (song: SongMeta, requester: string, requesterId: string) => void;
   removeFromQueue: (itemId: string) => void;
   moveItem: (fromIndex: number, toIndex: number) => void;
   clearQueue: () => void;
@@ -174,6 +181,12 @@ export function handleQueueEvent(event: unknown, deps: QueueHostDeps): void {
       if (!song) return;
       if (!canRequestSong(role)) return deny();
       return deps.addToQueue(song, peer.name, req.from);
+    }
+    case 'queue.add_next': {
+      const song = deps.findSong(req.songId);
+      if (!song) return;
+      if (!canQueueNext(role)) return deny();
+      return deps.addNext(song, peer.name, req.from);
     }
     case 'queue.select_song': {
       const answer = (outcome: SongRequestOutcome) =>

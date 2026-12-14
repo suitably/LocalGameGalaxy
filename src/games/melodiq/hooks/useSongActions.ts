@@ -6,6 +6,7 @@ import { usePlaylists } from './usePlaylists';
 import { useDownloads } from './useDownloads';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { normalizePlaylistName } from '../logic/playlistName';
+import { REQUEST_SENT_KEY } from '../logic/songRequestFeedback';
 import { currentSeparationFailure } from '../logic/separationFailure';
 
 export interface SongActionsOptions {
@@ -16,6 +17,8 @@ export interface SongActionsOptions {
   refreshSongs: () => Promise<void>;
   setFeedbackMessage: (msg: string | null) => void;
   setQueueDialogOpen: (open: boolean) => void;
+  /** A phone only sends requests; the host answers nothing for `play_next`. */
+  isClient?: boolean;
 }
 
 type SeparatorJobType = 'separate' | 'full-sync';
@@ -29,6 +32,7 @@ export function useSongActions({
   refreshSongs,
   setFeedbackMessage,
   setQueueDialogOpen,
+  isClient,
 }: SongActionsOptions) {
   const { t } = useTranslation();
   const { playlists, createPlaylist, addSongToPlaylist } = usePlaylists();
@@ -68,7 +72,9 @@ export function useSongActions({
         break;
       case 'play_next':
         addNext(song);
-        setFeedbackMessage(t('melodiq.added_to_queue_start', { title: song.title }));
+        setFeedbackMessage(
+          t(isClient ? REQUEST_SENT_KEY : 'melodiq.added_to_queue_start', { title: song.title }),
+        );
         break;
       case 'add_end':
         addToQueue(song);

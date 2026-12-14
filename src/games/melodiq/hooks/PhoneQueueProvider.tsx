@@ -7,7 +7,7 @@ const noop = () => {};
 
 /**
  * A phone: queue and now playing are the host's room state, changes go out as requests. Only
- * `queue.add`, `queue.remove`, `queue.move` and `queue.clear` exist as requests; every other
+ * `queue.add`, `queue.add_next`, `queue.remove`, `queue.move` and `queue.clear` exist as requests; every other
  * operation is host-only and does nothing here.
  */
 export const PhoneQueueProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -16,6 +16,12 @@ export const PhoneQueueProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const addToQueue = useCallback(
     (song: SongMeta) => {
       sendRequest({ type: 'queue.add', songId: song.id });
+    },
+    [sendRequest],
+  );
+  const addNext = useCallback(
+    (song: SongMeta) => {
+      sendRequest({ type: 'queue.add_next', songId: song.id });
     },
     [sendRequest],
   );
@@ -46,7 +52,7 @@ export const PhoneQueueProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       queue: state.queue,
       nowPlaying: state.nowPlaying,
       addToQueue,
-      addNext: noop,
+      addNext,
       removeFromQueue,
       popNext: () => null,
       clearQueue,
@@ -57,7 +63,7 @@ export const PhoneQueueProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       setNowPlaying: noop,
       playPlaylistNow: noop,
     }),
-    [state.queue, state.nowPlaying, addToQueue, removeFromQueue, clearQueue, moveItem],
+    [state.queue, state.nowPlaying, addToQueue, addNext, removeFromQueue, clearQueue, moveItem],
   );
 
   return <QueueContext.Provider value={value}>{children}</QueueContext.Provider>;

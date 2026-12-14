@@ -70,6 +70,7 @@ export function useHostQueueRoom(): void {
         getQueue: () => q.queue,
         findSong: (songId) => library.find((s) => s.id === songId),
         addToQueue: q.addToQueue,
+        addNext: q.addNext,
         removeFromQueue: q.removeFromQueue,
         moveItem: q.moveItem,
         clearQueue: q.clearQueue,
