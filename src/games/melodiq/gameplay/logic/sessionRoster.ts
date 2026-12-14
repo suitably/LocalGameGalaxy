@@ -8,7 +8,8 @@ import { storage, STORAGE_KEYS } from '../../../../lib/storage';
 import { loadStartingSingers } from '../../logic/lastSingers';
 import { newPhoneParticipant } from '../../logic/queueParticipantUtils';
 import { BOT_HUE, BOT_NAME, BOT_PROFILE_ID } from '../../logic/botProfile';
-import type { ActivePlayer, UserProfile } from '../../types';
+import { STORED_SINGER_VOLUME, RUNTIME_SINGER_VOLUME } from '../../logic/singerDefaults';
+import type { MelodiqParticipant, UserProfile } from '../../types';
 
 export { BOT_PROFILE_ID };
 
@@ -29,7 +30,7 @@ export const BOT_PLAYER_CONFIG: PlayerConfig = {
   name: BOT_NAME,
   hue: BOT_HUE,
   deviceId: BOT_PROFILE_ID,
-  volume: 0.8,
+  volume: STORED_SINGER_VOLUME,
   muted: false,
   latency: 0,
   isRemote: false,
@@ -38,25 +39,28 @@ export const BOT_PLAYER_CONFIG: PlayerConfig = {
 export interface SessionInputs {
   /** `null` when no profiles were ever saved on this device. */
   profiles: UserProfile[] | null;
-  activeSession: ActivePlayer[];
+  activeSession: MelodiqParticipant[];
   micSlots: string[];
 }
 
 /** Reads profiles, the singers (unless overridden; else the last singers) and mic slots from storage. */
-export function loadSessionInputs(override?: ActivePlayer[] | null): SessionInputs {
+export function loadSessionInputs(override?: MelodiqParticipant[] | null): SessionInputs {
   const profiles = storage.getJson<UserProfile[] | null>(STORAGE_KEYS.PROFILES, null);
   const activeSession = override ?? loadStartingSingers();
   const micSlots = storage.getJson<string[]>(STORAGE_KEYS.MELODIQ_MIC_SLOTS, []);
   return { profiles, activeSession, micSlots };
 }
 
-const usesLocalMic = (p: ActivePlayer) => !p.isRemote && p.profileId !== BOT_PROFILE_ID;
+const usesLocalMic = (p: MelodiqParticipant) => !p.isRemote && p.profileId !== BOT_PROFILE_ID;
 
 /**
  * Gives local singers the mic slots in order; local singers without a slot are dropped.
  * Remote phones and the bot need no microphone and are kept as they are.
  */
-export function assignMicSlots(activeSession: ActivePlayer[], micSlots: string[]): ActivePlayer[] {
+export function assignMicSlots(
+  activeSession: MelodiqParticipant[],
+  micSlots: string[],
+): MelodiqParticipant[] {
   let slot = 0;
   return activeSession
     .map((p) => (usesLocalMic(p) ? { ...p, deviceId: micSlots[slot++] || '' } : p))
@@ -65,7 +69,7 @@ export function assignMicSlots(activeSession: ActivePlayer[], micSlots: string[]
 
 /** Player configs for the session start; participants without a saved profile are skipped. */
 export function buildInitialConfigs(
-  activeSession: ActivePlayer[],
+  activeSession: MelodiqParticipant[],
   profiles: UserProfile[],
 ): PlayerConfig[] {
   return activeSession.flatMap((p): PlayerConfig[] => {
@@ -76,7 +80,7 @@ export function buildInitialConfigs(
       {
         ...profile,
         deviceId: p.deviceId,
-        volume: p.volume ?? 1.0,
+        volume: p.volume ?? RUNTIME_SINGER_VOLUME,
         muted: p.muted ?? false,
         latency: p.latency ?? 0,
         isRemote: p.isRemote ?? false,
@@ -87,7 +91,7 @@ export function buildInitialConfigs(
 }
 
 /** Every device and profile id the host listed for the session. */
-export function collectSessionKeys(override: ActivePlayer[]): Set<string> {
+export function collectSessionKeys(override: MelodiqParticipant[]): Set<string> {
   const keys = new Set<string>();
   for (const p of override) {
     if (p.deviceId) keys.add(p.deviceId);
@@ -98,7 +102,7 @@ export function collectSessionKeys(override: ActivePlayer[]): Set<string> {
 
 /** Without a host list everyone is wanted; otherwise one of `ids` must be on it. */
 export function isWantedByHost(
-  override: ActivePlayer[] | null | undefined,
+  override: MelodiqParticipant[] | null | undefined,
   ids: (string | undefined)[],
 ): boolean {
   if (override === null || override === undefined) return true;
@@ -120,9 +124,9 @@ export interface JoiningPhone {
  * sings already) or the phone is listed.
  */
 export function addJoiningPhone(
-  override: ActivePlayer[] | null | undefined,
+  override: MelodiqParticipant[] | null | undefined,
   phone: JoiningPhone,
-): ActivePlayer[] | null {
+): MelodiqParticipant[] | null {
   if (!override) return null;
   if (isWantedByHost(override, [phone.deviceId, phone.peerId])) return null;
   const id = phone.deviceId || phone.peerId;

@@ -6,9 +6,10 @@
  */
 import { useEffect, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import { PlayerRuntime } from './PlayerRuntime';
-import type { ActivePlayer } from '../../types';
+import type { MelodiqParticipant } from '../../types';
 import type { MicRemotePeer, WebRTCMicManager } from '../../audio/WebRTCMicManager';
 import { BOT_PLAYER_CONFIG, BOT_PROFILE_ID, loadSessionInputs } from '../logic/sessionRoster';
+import { RUNTIME_SINGER_VOLUME } from '../../logic/singerDefaults';
 import {
   findPeerForListEntry,
   isPlayerListed,
@@ -27,7 +28,7 @@ const log = createLogger('MelodiqSession');
 interface UseSessionOverrideSyncProps {
   manager: WebRTCMicManager | null;
   activePeers: MicRemotePeer[];
-  activeSessionOverride?: ActivePlayer[] | null;
+  activeSessionOverride?: MelodiqParticipant[] | null;
   ready: boolean;
   role: SessionRole;
   setPlayers: Dispatch<SetStateAction<PlayerRuntime[]>>;
@@ -53,7 +54,7 @@ export function useSessionOverrideSync({
     const split = splitHostList(activeSessionOverride, activePeers, playersRef.current || []);
     const { isRemote: isRemoteParticipant } = split;
 
-    const createPlayer = (p: ActivePlayer, isRemote: boolean, micSlot: string) => {
+    const createPlayer = (p: MelodiqParticipant, isRemote: boolean, micSlot: string) => {
       const profileId = p.profileId || p.deviceId;
       if (isRemote) {
         const peer = findPeerForListEntry(p, activePeers);
@@ -67,7 +68,7 @@ export function useSessionOverrideSync({
       return new PlayerRuntime({
         ...profile,
         deviceId: micSlot,
-        volume: p.volume ?? 1.0,
+        volume: p.volume ?? RUNTIME_SINGER_VOLUME,
         muted: p.muted ?? false,
         latency: p.latency ?? 0,
         isRemote: false,

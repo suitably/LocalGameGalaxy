@@ -2,6 +2,7 @@ import React from 'react';
 import { MicrophoneManager, type PitchResult } from '../../audio/MicrophoneManager';
 import { WebRTCMicManager } from '../../audio/WebRTCMicManager';
 import { type UserProfile } from '../../types';
+import { RUNTIME_SINGER_VOLUME } from '../../logic/singerDefaults';
 import { type RatingType } from '../ScoreDisplay';
 import { type SungSegment } from '../PitchVisualizer';
 
@@ -78,7 +79,7 @@ export class PlayerRuntime {
       name: config.name,
       hue: config.hue,
       deviceId: config.deviceId || '', // Fallback to empty string if undefined
-      volume: config.volume ?? 1.0,
+      volume: config.volume ?? RUNTIME_SINGER_VOLUME,
       muted: config.muted === 1 || config.muted === true,
       latency: config.latency ?? 0,
       isRemote: config.isRemote ?? false,

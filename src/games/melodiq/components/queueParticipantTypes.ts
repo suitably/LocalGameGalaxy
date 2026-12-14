@@ -1,13 +1,10 @@
 import { BOT_PROFILE_ID } from '../logic/botProfile';
+import type { MelodiqParticipant } from '../types';
 
 /** A singer in a queue item or in the current song (shape stored in `QueueItem.participants`). */
-export interface ParticipantEntry {
-  profileId?: string;
-  deviceId?: string;
-  name?: string;
-  hue?: number;
-  isRemote?: boolean;
-}
+export type ParticipantEntry = Partial<
+  Pick<MelodiqParticipant, 'profileId' | 'deviceId' | 'name' | 'hue' | 'isRemote'>
+>;
 
 /** A profile that can be added as a participant (local profile, connected phone or the bot). */
 export interface ParticipantProfile {

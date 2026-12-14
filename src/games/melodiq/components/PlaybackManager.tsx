@@ -16,6 +16,7 @@ import { canSendRemoteCommand } from '../logic/remoteCommands';
 import type { TvRemoteCommand } from '../logic/tvCommands';
 import { useClientEngine } from '../phoneClientContext';
 import { useTranslation } from 'react-i18next';
+import type { MelodiqParticipant } from '../types';
 
 interface PlaybackManagerProps {
   selectedSong: Song | null;
@@ -25,7 +26,7 @@ interface PlaybackManagerProps {
   onExitSession: (forceHome?: boolean) => void;
   onMinimizeSession: () => void;
   onRestoreSession: () => void;
-  onSelectSong: (song: SongMeta, forcePlay?: boolean, participants?: any[]) => void;
+  onSelectSong: (song: SongMeta, forcePlay?: boolean, participants?: MelodiqParticipant[]) => void;
   sendRemoteCommand: (command: TvRemoteCommand) => void;
   setRemoteSong: (song: SongMeta | null) => void;
   onShowQueue: () => void;
@@ -37,7 +38,7 @@ interface PlaybackManagerProps {
   /** True if this app is running in client/remote mode (no media rendering) */
   isClient?: boolean;
   /** The participants for the active song, from the queue */
-  activeParticipants?: any[] | null;
+  activeParticipants?: MelodiqParticipant[] | null;
   clientDeviceId?: string;
   sessionInstanceId?: number;
   /** Notifies parent when playback play/pause state changes */

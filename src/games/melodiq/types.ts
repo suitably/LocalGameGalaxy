@@ -23,17 +23,8 @@ export interface UserProfile {
   hidePitch?: boolean;
 }
 
-export interface ActivePlayer {
-  profileId: string;
-  deviceId: string;
-  volume?: number;
-  muted?: boolean;
-  latency?: number;
-  isRemote?: boolean;
-  hidePitch?: boolean;
-  name?: string;
-  hue?: number;
-}
+/** A singer whose profile is known (the playing session needs a profile id). */
+export type ActivePlayer = MelodiqParticipant & { profileId: string };
 
 import type { SettingsState } from './hooks/settingsStorage';
 import { type SungSegment } from './gameplay/PitchVisualizer';
@@ -93,6 +84,7 @@ export interface MelodiqParticipant {
   muted?: boolean;
   latency?: number;
   isRemote?: boolean;
+  hidePitch?: boolean;
   role?: ClientRole;
 }
 

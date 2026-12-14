@@ -10,6 +10,7 @@ import { withoutDisconnectedRemotes } from './singerFilter';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import type { ActivePlayer, MelodiqParticipant, UserProfile } from '../types';
 import { BOT_PROFILE_ID } from './botProfile';
+import { STORED_SINGER_VOLUME } from './singerDefaults';
 
 /** The remembered list, or null when nothing was stored (or the stored value is no list). */
 export function readLastSingers(): ActivePlayer[] | null {
@@ -52,7 +53,15 @@ export function startingSingers(
       profiles.some((prof) => prof.id === p.profileId),
   );
   if (kept.length > 0 || profiles.length === 0) return kept;
-  return [{ profileId: profiles[0].id, deviceId: '', volume: 0.8, muted: true, latency: 0 }];
+  return [
+    {
+      profileId: profiles[0].id,
+      deviceId: '',
+      volume: STORED_SINGER_VOLUME,
+      muted: true,
+      latency: 0,
+    },
+  ];
 }
 
 /** `startingSingers` from storage. */
