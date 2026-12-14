@@ -298,8 +298,8 @@ describe('generateUserNtfyTopic', () => {
     });
   });
 
-  describe('fallback when Web Crypto API is unavailable', () => {
-    it('uses Math.random fallback when crypto.getRandomValues is undefined', () => {
+  describe('when Web Crypto API is unavailable', () => {
+    it('throws when crypto.getRandomValues is undefined (no guessable Math.random topic)', () => {
       const mockCrypto = { ...globalThis.crypto, getRandomValues: undefined };
       Object.defineProperty(globalThis, 'crypto', {
         value: mockCrypto,
@@ -307,21 +307,17 @@ describe('generateUserNtfyTopic', () => {
         configurable: true,
       });
 
-      const topic = generateUserNtfyTopic();
-      expect(topic).toMatch(/^lgg-user-[a-z0-9]{16}$/);
-      expect(topic.length).toBe(25);
+      expect(() => generateUserNtfyTopic()).toThrow('crypto.getRandomValues is not available');
     });
 
-    it('uses Math.random fallback when globalThis.crypto is undefined', () => {
+    it('throws when globalThis.crypto is undefined', () => {
       Object.defineProperty(globalThis, 'crypto', {
         value: undefined,
         writable: true,
         configurable: true,
       });
 
-      const topic = generateUserNtfyTopic();
-      expect(topic).toMatch(/^lgg-user-[a-z0-9]{16}$/);
-      expect(topic.length).toBe(25);
+      expect(() => generateUserNtfyTopic()).toThrow('crypto.getRandomValues is not available');
     });
   });
 
@@ -346,4 +342,3 @@ describe('generateUserNtfyTopic', () => {
     });
   });
 });
-

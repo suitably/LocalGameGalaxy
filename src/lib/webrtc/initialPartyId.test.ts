@@ -9,6 +9,6 @@ describe('initialPartyId', () => {
 
   it('falls back to a new 6-character code', () => {
     expect(initialPartyId(undefined, null)).toMatch(/^[A-Z0-9]{1,6}$/);
-    expect(randomPartyId()).toMatch(/^[A-Z0-9]+$/);
+    expect(randomPartyId()).toMatch(/^[A-Z0-9]{6}$/);
   });
 });

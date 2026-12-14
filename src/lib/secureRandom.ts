@@ -1,0 +1,44 @@
+/**
+ * Random values from the Web Crypto generator, for anything another person must not be able to
+ * guess: tokens, room codes, device and player ids, push topics.
+ *
+ * `crypto.getRandomValues` also exists on plain-HTTP LAN pages (only `crypto.randomUUID` and
+ * `crypto.subtle` need a secure context), so there is no `Math.random` fallback.
+ */
+
+const HEX = '0123456789abcdef';
+/** Digits and upper-case letters, the alphabet of room and party codes. */
+export const CODE_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+/** Digits and lower-case letters, as `Number.prototype.toString(36)` produces them. */
+export const BASE36_ALPHABET = '0123456789abcdefghijklmnopqrstuvwxyz';
+
+/** `length` random bytes. Throws when the platform has no Web Crypto generator. */
+export function randomBytes(length: number): Uint8Array {
+  const source = globalThis.crypto;
+  if (!source || typeof source.getRandomValues !== 'function') {
+    throw new Error('crypto.getRandomValues is not available');
+  }
+  return source.getRandomValues(new Uint8Array(length));
+}
+
+/** `byteLength` random bytes as lower-case hex (twice as many characters). */
+export function randomHex(byteLength: number): string {
+  let out = '';
+  for (const byte of randomBytes(byteLength)) out += HEX[byte >> 4] + HEX[byte & 15];
+  return out;
+}
+
+/** `length` characters drawn evenly from `alphabet` (2–256 characters). */
+export function randomString(length: number, alphabet: string): string {
+  const size = alphabet.length;
+  if (size < 2 || size > 256) throw new RangeError('alphabet must have 2 to 256 characters');
+  // Bytes at or above the largest multiple of `size` are skipped, so no character is favoured.
+  const limit = 256 - (256 % size);
+  let out = '';
+  while (out.length < length) {
+    for (const byte of randomBytes(length - out.length + 8)) {
+      if (byte < limit && out.length < length) out += alphabet[byte % size];
+    }
+  }
+  return out;
+}
