@@ -105,6 +105,7 @@ export const melodiqResources = {
       playing_song: 'Now playing: {{title}}',
       singer_cannot_queue: 'As a singer you cannot add songs to the queue.',
       singer_cannot_select: 'As a singer you cannot select songs.',
+      song_not_found: 'Song "{{title}}" is not available on this device.',
       added_to_playlist: 'Added to playlist',
       song_deleted: 'Song deleted',
       song_delete_error: 'Failed to delete song',
@@ -528,6 +529,7 @@ export const melodiqResources = {
       singer_cannot_queue:
         'Mit der Rolle „Mitsingen“ kannst du keine Lieder zur Warteschlange hinzufügen.',
       singer_cannot_select: 'Mit der Rolle „Mitsingen“ kannst du keine Lieder auswählen.',
+      song_not_found: 'Der Song „{{title}}“ ist auf diesem Gerät nicht verfügbar.',
       added_to_playlist: 'Zur Playlist hinzugefügt',
       song_deleted: 'Song gelöscht',
       song_delete_error: 'Fehler beim Löschen',

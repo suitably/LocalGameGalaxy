@@ -110,11 +110,9 @@ export const PhoneClientEngine: React.FC<{ children: React.ReactNode }> = ({ chi
 
   // Ask for the helper URL on connect (a direct message; the queue comes as room state)
   useEffect(() => {
-    if (isConnected) {
-      setTimeout(() => {
-        sendData({ type: 'helper_config.get' });
-      }, 500);
-    }
+    if (!isConnected) return;
+    const timer = setTimeout(() => sendData({ type: 'helper_config.get' }), 500);
+    return () => clearTimeout(timer);
   }, [isConnected, sendData]);
 
   // Room events (feedback, host settings, …) over the host link; the id is the one the host sees from `identify`

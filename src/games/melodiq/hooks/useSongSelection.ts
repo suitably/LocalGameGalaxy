@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { type Song, type SongMeta } from '../db';
 import { type MelodiqParticipant } from '../types';
+import { resolveStartingParticipants } from './startingParticipants';
 import { type TvRemoteCommand } from '../logic/tvCommands';
 import { type MelodiqView } from './useMelodiqNavigation';
 import { useQueueRequestSender } from './usePhoneQueueRoom';
@@ -116,11 +117,8 @@ export function useSongSelection(a: UseSongSelectionArgs) {
       }
 
       a.setSessionInstanceId((prev) => prev + 1);
-      if (participants) {
-        storage.setJson(STORAGE_KEYS.CURRENT_SONG_PARTICIPANTS, participants);
-      } else {
-        storage.remove(STORAGE_KEYS.CURRENT_SONG_PARTICIPANTS);
-      }
+      const singers = resolveStartingParticipants(participants);
+      storage.setJson(STORAGE_KEYS.CURRENT_SONG_PARTICIPANTS, singers);
 
       if (isTVConnectedRef.current) {
         const fullSong = await a.getSongById(songMeta.id);
@@ -130,7 +128,7 @@ export function useSongSelection(a: UseSongSelectionArgs) {
           a.setRemoteSong(songMeta);
           a.setSelectedSong(fullSong);
           a.setNowPlaying(songMeta);
-          a.setActiveParticipants(participants || null);
+          a.setActiveParticipants(singers);
         } else if (songMeta.isDownloading) {
           a.sendRemoteCommand({
             command: 'WAIT_FOR_DOWNLOAD',
@@ -139,11 +137,14 @@ export function useSongSelection(a: UseSongSelectionArgs) {
           a.setRemoteSong(songMeta);
           a.setSelectedSong(songMeta);
           a.setNowPlaying(songMeta);
-          a.setActiveParticipants(participants || null);
+          a.setActiveParticipants(singers);
           a.setCurrentView('DownloadWait');
         } else {
+          // Not in the DB and not downloading: the TV plays it from the song's own media URLs
+          // (e.g. companion server); there is no host session, so no singers are set
           await a.playSongOnTV(songMeta.id, songMeta);
           a.setRemoteSong(songMeta);
+          a.setNowPlaying(songMeta);
         }
       } else {
         const fullSong = await a.getSongById(songMeta.id);
@@ -153,14 +154,14 @@ export function useSongSelection(a: UseSongSelectionArgs) {
             a.setCurrentView('Session');
           }
           a.setNowPlaying(songMeta);
-          a.setActiveParticipants(participants || null);
+          a.setActiveParticipants(singers);
         } else if (songMeta.isDownloading) {
           a.setSelectedSong(songMeta);
           a.setNowPlaying(songMeta);
-          a.setActiveParticipants(participants || null);
+          a.setActiveParticipants(singers);
           a.setCurrentView('DownloadWait');
         } else {
-          console.error('Song content not found in DB');
+          a.setFeedbackMessage(t('melodiq.song_not_found', { title: songMeta.title }));
         }
       }
     } catch (e) {

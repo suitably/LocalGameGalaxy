@@ -3,6 +3,7 @@
  * [ID: HOOK-MELODIQ-SONG-INFO]
  */
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { PlayerRuntime } from './PlayerRuntime';
 import type { Song } from '../../db';
 import type { SongWithNotes } from '../PitchVisualizer';
@@ -27,6 +28,7 @@ export function useBroadcastSongInfo({
   song,
   players,
 }: UseBroadcastSongInfoProps) {
+  const { t } = useTranslation();
   useEffect(() => {
     if (!manager || !parsedSong) return;
 
@@ -34,7 +36,9 @@ export function useBroadcastSongInfo({
       type: 'songInfo',
       title: song.title,
       artist: song.artist,
-      tracks: (parsedSong.tracks ?? []).map((t, i) => t.name || `Player ${i + 1}`),
+      tracks: (parsedSong.tracks ?? []).map(
+        (track, i) => track.name || t('melodiq.profiles.default_name', { n: i + 1 }),
+      ),
     };
 
     for (const p of players) {
@@ -52,5 +56,5 @@ export function useBroadcastSongInfo({
     }
     // Re-send when players join or leave or a remote part changes, not on every config change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [manager, parsedSong, players.length, song.title, remoteTracksKey(players)]);
+  }, [manager, parsedSong, players.length, song.title, t, remoteTracksKey(players)]);
 }

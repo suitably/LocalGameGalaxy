@@ -5,7 +5,6 @@ import { type TVEvent } from './useTVMode';
 import type { WebRTCMicManager } from '../audio/WebRTCMicManager';
 import type { ActivePlayer, MelodiqParticipant } from '../types';
 import { registerPlayPlaylistSong, registerRemoteSelectSong } from '../logic/playbackActions';
-import type { QueueItem } from './useQueue';
 import type { MelodiqView } from './useMelodiqNavigation';
 import { useHelperConfigBroadcast } from './useHelperConfigBroadcast';
 import { useTvHandover } from './useTvHandover';
@@ -20,7 +19,8 @@ const log = createLogger('MelodiqGlobalEvents');
 
 interface UseMelodiqGlobalEventsProps {
   lastEvent: TVEvent | null;
-  popNext: () => QueueItem | null;
+  /** Starts the next queue entry after a TV song ended, or resets the playing state. */
+  advanceAfterTvSong: () => void;
   playSongOnTV: (id: string, song: SongMeta, currentTime?: number) => Promise<void>;
   setRemoteSong: (song: SongMeta | null) => void;
   setFeedbackMessage: (msg: string | null) => void;
@@ -47,7 +47,7 @@ interface UseMelodiqGlobalEventsProps {
 
 export const useMelodiqGlobalEvents = ({
   lastEvent,
-  popNext,
+  advanceAfterTvSong,
   playSongOnTV,
   setRemoteSong,
   setFeedbackMessage,
@@ -96,14 +96,14 @@ export const useMelodiqGlobalEvents = ({
   const selectedSongRef = useRef(selectedSong);
   const remoteSongRef = useRef(remoteSong);
   const activeParticipantsRef = useRef(activeParticipants);
-  const popNextRef = useRef(popNext);
+  const advanceRef = useRef(advanceAfterTvSong);
   useEffect(() => {
     isTVConnectedRef.current = isTVConnected;
     selectedSongRef.current = selectedSong;
     remoteSongRef.current = remoteSong;
     activeParticipantsRef.current = activeParticipants;
-    popNextRef.current = popNext;
-  }, [isTVConnected, selectedSong, remoteSong, activeParticipants, popNext]);
+    advanceRef.current = advanceAfterTvSong;
+  }, [isTVConnected, selectedSong, remoteSong, activeParticipants, advanceAfterTvSong]);
   useEffect(() => () => clearTimeout(advanceTimerRef.current), []);
 
   // 1. Handle TV Events & Auto-Play Next
@@ -129,12 +129,7 @@ export const useMelodiqGlobalEvents = ({
         advanceTimerRef.current = setTimeout(() => {
           // The host took over (next, new song, TV gone) in the meantime
           if (selectedSongRef.current || remoteSongRef.current !== endedSong) return;
-          setRemoteSong(null);
-          const nextItem = popNextRef.current();
-          if (nextItem) {
-            log.debug('TV song ended, playing next from queue:', nextItem.song.title);
-            handleSelectSongRef.current(nextItem.song, true, nextItem.participants);
-          }
+          advanceRef.current();
         }, action.delaySeconds * 1000);
       }
     } else if (lastEvent.type === 'TV_READY') {

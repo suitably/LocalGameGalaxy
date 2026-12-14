@@ -6,6 +6,7 @@
  * entries and songs started without a list begin with it, so the default singers are whoever
  * sang last. Without a remembered list (fresh install) the first profile is the singer.
  */
+import { withoutDisconnectedRemotes } from './singerFilter';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import type { ActivePlayer, MelodiqParticipant, UserProfile } from '../types';
 import { BOT_PROFILE_ID } from './botProfile';
@@ -44,11 +45,12 @@ export function startingSingers(
   profiles: Pick<UserProfile, 'id'>[],
   connectedIds: ReadonlySet<string> | null = null,
 ): ActivePlayer[] {
-  const kept = (remembered ?? []).filter((p) => {
-    if (p.isRemote)
-      return !connectedIds || connectedIds.has(p.deviceId) || connectedIds.has(p.profileId);
-    return p.profileId === BOT_PROFILE_ID || profiles.some((prof) => prof.id === p.profileId);
-  });
+  const kept = withoutDisconnectedRemotes(remembered ?? [], connectedIds).filter(
+    (p) =>
+      p.isRemote ||
+      p.profileId === BOT_PROFILE_ID ||
+      profiles.some((prof) => prof.id === p.profileId),
+  );
   if (kept.length > 0 || profiles.length === 0) return kept;
   return [{ profileId: profiles[0].id, deviceId: '', volume: 0.8, muted: true, latency: 0 }];
 }

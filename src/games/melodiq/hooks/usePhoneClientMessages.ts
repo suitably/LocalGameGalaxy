@@ -163,10 +163,6 @@ export const usePhoneClientMessages = ({
         case 'api_response_chunk':
           handleChunk(data);
           break;
-        case 'api_response':
-          // Legacy fallback for small responses sent without chunking
-          emit(`melodiq_api_response_${data.reqId}`, data);
-          break;
         case 'songInfo': {
           const assignment = parseAssignedTrack(data);
           if (assignment) reportTrackAssignment(assignment);

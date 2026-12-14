@@ -51,7 +51,7 @@ const remote = (id: string, extra: Partial<PassivePlayerState> = {}): PassivePla
 
 describe('reconcilePassiveRoster', () => {
   it('returns null while the ids match', () => {
-    const rt = new PlayerRuntime({ id: 'a', name: 'a', hue: 1 });
+    const rt = new PlayerRuntime({ id: 'a', name: 'a', hue: 10 });
     expect(reconcilePassiveRoster([rt], [remote('a')])).toBeNull();
   });
 
@@ -106,5 +106,23 @@ describe('isOwnSinger', () => {
   it('falls back to the name only for a runtime without a device id', () => {
     expect(isOwnSinger(rt('Sam', ''), { deviceId: 'd1', name: 'Sam' })).toBe(true);
     expect(isOwnSinger(rt('Kim', ''), { deviceId: 'd1', name: 'Sam' })).toBe(false);
+  });
+});
+
+describe('reconcilePassiveRoster refresh', () => {
+  it('refreshes name, hue and hidePitch of an existing singer', () => {
+    const rt = new PlayerRuntime({ id: 'a', name: 'Old', hue: 1, isRemote: true });
+    const next = reconcilePassiveRoster(
+      [rt],
+      [remote('a', { name: 'New', hue: 200, config: { hidePitch: true } })],
+    );
+    expect(next).not.toBeNull();
+    expect(next![0]).toBe(rt);
+    expect(rt.config).toMatchObject({ name: 'New', hue: 200, hidePitch: true });
+  });
+
+  it('returns null when nothing displayed changed', () => {
+    const rt = new PlayerRuntime({ id: 'a', name: 'a', hue: 10, isRemote: true });
+    expect(reconcilePassiveRoster([rt], [remote('a')])).toBeNull();
   });
 });

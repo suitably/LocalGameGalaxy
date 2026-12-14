@@ -162,6 +162,5 @@ export async function handleHostApiRequest({
       index: 0,
       total: 1,
     });
-    manager.sendToPeer(peerId, errorPayload);
   }
 }

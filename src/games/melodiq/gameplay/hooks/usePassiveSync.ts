@@ -37,7 +37,6 @@ interface UsePassiveSyncProps {
   isPassive: boolean;
   passiveState: PassiveGameState | null;
   isClient: boolean;
-  isTVMode?: boolean;
   /** This phone's device id (client only): finds its own singer. */
   clientDeviceId?: string;
   players: PlayerRuntime[];
@@ -58,7 +57,6 @@ export function usePassiveSync({
   isPassive,
   passiveState,
   isClient,
-  isTVMode: _isTVMode = false,
   clientDeviceId,
   setPlayers,
   playersRef,
@@ -91,8 +89,8 @@ export function usePassiveSync({
         playersRef.current = newPlayers;
       }
 
-      remotePlayers.forEach((pState, idx) => {
-        const rt = playersRef.current?.[idx];
+      remotePlayers.forEach((pState) => {
+        const rt = playersRef.current?.find((p) => p.config.id === pState.id);
         if (rt) {
           const hit = applyPassiveSingerState(rt, pState);
           if (hit) {
