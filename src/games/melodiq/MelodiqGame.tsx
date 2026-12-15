@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useTranslation } from 'react-i18next';
 import { Box } from '@mui/material';
 import { initMelodiqI18n } from './i18n';
 import { can } from './logic/permissions';
@@ -45,23 +44,18 @@ export const MelodiqGameContent: React.FC = () => {
   const { queue, popNext, setNowPlaying, addToQueue, addNext, nowPlaying, replaceItem } =
     useQueue();
   const { jobs } = useDownloads(isClient ? 0 : 2000);
-  const { t } = useTranslation();
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
   const { manager, partyId, activeTrackerUrls } = useWebRTC();
   const {
     isTVConnected,
-    isPresentationAvailable,
     openTVWindow,
-    startPresentation,
     playSongOnTV,
     lastEvent,
     sendRemoteCommand,
     sendGameUpdate,
     disconnectTV,
-  } = useTVMode({ partyId, activeTrackerUrls, queue }, () =>
-    setFeedbackMessage(t('secondScreen.castFailed')),
-  );
+  } = useTVMode({ partyId, activeTrackerUrls, queue });
   const { settings } = useMelodiqSettings();
   const { clientRole, clientProfile } = useClientEngine();
   const searchFilterState = useSearchFilters(songs, jobs);
@@ -101,9 +95,7 @@ export const MelodiqGameContent: React.FC = () => {
     setCurrentView: handleSetCurrentView,
     isClient,
     isTVConnected,
-    isPresentationAvailable,
     openTVWindow,
-    startPresentation,
     disconnectTV,
     clientRole,
     onBackToHome: handleCloseSubView,

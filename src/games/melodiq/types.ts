@@ -121,30 +121,6 @@ export interface MelodiqHostStateUpdate {
   hostTimestamp?: number;
 }
 
-export interface PresentationConnection extends EventTarget {
-  state?: string;
-  binaryType?: BinaryType;
-  send: (data: string) => void;
-  close?: () => void;
-  terminate?: () => void;
-  onmessage: ((ev: MessageEvent) => void) | null;
-}
-
-export interface PresentationConnectionList extends EventTarget {
-  connections: PresentationConnection[];
-  onconnectionavailable: ((ev: { connection: PresentationConnection }) => void) | null;
-}
-
-export interface PresentationReceiver {
-  connectionList: Promise<PresentationConnectionList>;
-}
-
-export interface NavigatorWithPresentation extends Navigator {
-  presentation?: {
-    receiver?: PresentationReceiver;
-  };
-}
-
 export interface MelodiqRosterMember {
   deviceId: string;
   peerId?: string;
