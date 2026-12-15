@@ -9,7 +9,7 @@ generated:
   at: 2026-09-27T10:00:00Z
   by: previous-agent
 verified:
-  at: 2026-12-07
+  at: 2026-12-15
   method: '2026-12-07: TV app pairing room checked against src/features/tv and a two-browser pairing run over the public trackers; 2026-12-02: file layout, message types and symbol names re-read after the typing refactor (#849); 2026-10-18 audit: paths, links and identifiers resolved against code, content spot-checked; §6 checked against src/lib/webrtc/iceServers.ts on 2026-10-21; §3–§4 checked against useWebRTCClient.ts and a multi-browser run on 2026-11-06; §3–§5 and the built-in tracker checked against code and a host + 3 phones run on 2026-11-14'
 ---
 
@@ -59,7 +59,7 @@ Host: `WebRTCHostManager.ts` (peer bookkeeping, data peers, broadcast), `hostTra
 WebRTC negotiation utilizes two distinct connection types:
 
 1. **Tracker Peer (Signaling Channel)**: A virtual signaling connection established through the WebSocket tracker. This channel is used solely to exchange SDP signals (wrapped in `{ connectionId, signal }` JSON packages).
-2. **Data Peer (Application Channel)**: The actual peer-to-peer WebRTC connection created via `simple-peer` which streams raw microphone audio and exchanges high-frequency gameplay data.
+2. **Data Peer (Application Channel)**: The actual peer-to-peer WebRTC connection created via `simple-peer` which exchanges high-frequency gameplay data (DataChannel only).
 
 ```
        Host Browser                          BitTorrent Tracker                       Phone Client
@@ -83,7 +83,7 @@ WebRTC negotiation utilizes two distinct connection types:
             │                                         │                                    │
             │◄================== WebRTC ICE Candidate Exchange (STUN) ===================►│
             │                                         │                                    │
-            │◄================== Direct WebRTC P2P Data & Audio Stream Connected =======►│
+            │◄================== Direct WebRTC P2P Data Connected =======►│
 ```
 
 ---
@@ -93,11 +93,10 @@ WebRTC negotiation utilizes two distinct connection types:
 The phone client manages its connection via the `useWebRTCClient` React hook. The hook owns the state and refs; the work per tracker peer sits in `clientDiscovery.ts` (`probeTrackerPeer`: `client_probe`, wait for `host_hello`) and `clientCandidatePeer.ts` (`startCandidatePeer`: one candidate data peer with its signalling, heartbeat, timeout and close handling), `useRetryOnResume.ts` handles the foreground retry:
 
 - **State Gating**: A connection attempt is triggered automatically on mount if `autoConnect` is enabled, or manually via `reconnect()`.
-- **Media Acquisition**: The hook requests microphone permissions via `getMediaStream()` option and binds the returned `MediaStream` to the WebRTC connection before initiating negotiation.
+- **No media stream**: the phone sends only data (pitch frames, `src/games/melodiq/logic/pitchFrames.ts`); the hook requests no microphone and attaches no `MediaStream` to the peer.
 - **Race Condition Handling**: Multiple tracker peers might be returned. The client initiates up to `MAX_CANDIDATES` (4) connections concurrently. The first connection to fire the `connect` event "wins the race" and becomes the active peer (`peerRef.current`). The other candidates are immediately destroyed to conserve battery and CPU.
 - **Identification Handshake**: Upon connection, the client sends an `identify` message containing the player's profile (name, avatar color hue, and persistent device ID).
 - **Leaving the swarm**: once connected, the client stops and destroys its tracker client (`leaveSwarm`). A WebSocket tracker forwards each announce (at most 5 offers, `websocket-tracker.js`) to **random** peers of the swarm, so connected phones in the swarm would soak up the offers of later phones. With only the host and searching phones left, a new or returning phone reaches the host on its first announce. The tracker peer and the data peer stay open.
-- **One search at a time**: `connect()` waits for the microphone; a call that was overtaken by a newer one (or by unmount) stops there, so no second tracker client opens duplicate connections.
 - **Re-announce while searching**: until a host answers, the client calls `trackerClient.update()` after 3 s, then 1.5× longer, at most every 15 s (`discoveryRetryDelay` in `src/lib/webrtc/discoveryRetry.ts`); the tracker's own interval is 2 minutes.
 
 ---
