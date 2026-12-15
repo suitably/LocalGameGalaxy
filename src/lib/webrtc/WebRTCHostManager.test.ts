@@ -204,6 +204,11 @@ describe('WebRTCHostManager', () => {
     expect(phoneA.sentMessages().at(-1)).toEqual({ type: 'all' });
     expect(phoneB.sentMessages().at(-1)).toEqual({ type: 'all' });
 
+    phoneB.receive({ type: 'identify', name: 'TV', hue: 0, deviceId: 'screen-tv' });
+    manager.broadcast({ type: 'some' }, (peer) => peer.deviceId !== 'screen-tv');
+    expect(phoneA.sentMessages().at(-1)).toEqual({ type: 'some' });
+    expect(phoneB.sentMessages().at(-1)).not.toEqual({ type: 'some' });
+
     manager.sendToPeer('missing', { type: 'lost' });
     expect(console.warn).toHaveBeenCalled();
   });

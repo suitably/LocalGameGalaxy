@@ -8,6 +8,8 @@ import type { RestoredSong } from '../logic/savedPlayback';
 import { MiniPlayer } from './MiniPlayer';
 import { useQueue } from '../hooks/useQueue';
 import { usePlaybackReporting } from '../hooks/usePlaybackReporting';
+import { useHostStateStream } from '../hooks/useHostStateStream';
+import type { HostGameState } from '../logic/hostStateStream';
 import { useHostPlaybackCommands } from '../hooks/useHostPlaybackCommands';
 import { createMiniPlayerNextHandler, playNextOrExit } from '../hooks/miniPlayerNext';
 import { createMiniPlayerToggleHandler } from '../hooks/miniPlayerToggle';
@@ -30,7 +32,8 @@ interface PlaybackManagerProps {
   sendRemoteCommand: (command: TvRemoteCommand) => void;
   setRemoteSong: (song: SongMeta | null) => void;
   onShowQueue: () => void;
-  sendGameUpdate?: (state: any) => void;
+  /** Delivers the host game state to the TV (`useTVMode().sendGameUpdate`). */
+  sendTvState?: (state: HostGameState) => void;
   /** Song that was playing before the last page reload, restored from storage */
   restoredSong?: RestoredSong | null;
   /** Clears the restored song state in the parent once the user resumes */
@@ -63,7 +66,7 @@ export const PlaybackManager = forwardRef<PlaybackManagerHandle, PlaybackManager
       sendRemoteCommand,
       setRemoteSong,
       onShowQueue,
-      sendGameUpdate,
+      sendTvState,
       restoredSong = null,
       onClearRestoredSong,
       isClient = false,
@@ -77,10 +80,10 @@ export const PlaybackManager = forwardRef<PlaybackManagerHandle, PlaybackManager
     const { queue, popNext, setNowPlaying, nowPlaying } = useQueue();
 
     const sessionRef = useRef<MelodiqSessionHandle>(null);
+    const publishState = useHostStateStream({ selectedSong, sendTvState, sessionRef, isClient });
     const { playbackState, setPlaybackState, handlePlaybackUpdate } = usePlaybackReporting(
       selectedSong,
-      sendGameUpdate,
-      isClient ? undefined : sessionRef,
+      publishState,
     );
     const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
