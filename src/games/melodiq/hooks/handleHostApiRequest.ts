@@ -1,6 +1,12 @@
 import { storage } from '../../../lib/storage';
 import { melodiqFetchDirect } from '../api/melodiqFetch';
 import { type Song, type SongMeta } from '../db';
+import {
+  cachedPhoneThumbnail,
+  needsPhoneThumbnail,
+  phoneCoverOf,
+  phoneThumbnailFromUrl,
+} from '../logic/phoneCover';
 
 interface HostApiRequestOptions {
   manager: any;
@@ -26,12 +32,8 @@ export async function handleHostApiRequest({
     if (isSongList) {
       if (songs && songs.length > 0) {
         resData = songs.map((s) => {
-          let coverToSend: string | undefined;
-          if (typeof s.coverThumbnail === 'string' && s.coverThumbnail.startsWith('data:')) {
-            coverToSend = s.coverThumbnail;
-          } else if (typeof s.cover === 'string' && !s.cover.startsWith('blob:')) {
-            coverToSend = s.cover;
-          }
+          const coverToSend = phoneCoverOf(s);
+          const thumb = coverToSend ? cachedPhoneThumbnail(coverToSend) : undefined;
 
           return {
             id: s.id,
@@ -48,7 +50,7 @@ export async function handleHostApiRequest({
             hasCover: s.hasCover ?? Boolean(coverToSend || s.cover || s.coverThumbnail),
             hasVideo: s.hasVideo ?? Boolean(s.video),
             hasSeparation: s.hasSeparation,
-            cover: coverToSend,
+            cover: thumb ?? coverToSend,
             coverThumbnail: typeof s.coverThumbnail === 'string' ? s.coverThumbnail : undefined,
             video: typeof s.video === 'string' ? s.video : undefined,
           };
@@ -72,14 +74,10 @@ export async function handleHostApiRequest({
       if (songId) {
         const fullSong = await getSongById(songId);
         if (fullSong) {
-          let coverToSend: string | undefined;
-          if (
-            typeof fullSong.coverThumbnail === 'string' &&
-            fullSong.coverThumbnail.startsWith('data:')
-          ) {
-            coverToSend = fullSong.coverThumbnail;
-          } else if (typeof fullSong.cover === 'string' && !fullSong.cover.startsWith('blob:')) {
-            coverToSend = fullSong.cover;
+          // The now-playing song: a companion cover URL becomes a data: thumbnail (#1025)
+          let coverToSend = phoneCoverOf(fullSong);
+          if (coverToSend && needsPhoneThumbnail(fullSong)) {
+            coverToSend = (await phoneThumbnailFromUrl(coverToSend)) ?? coverToSend;
           }
 
           resData = {
