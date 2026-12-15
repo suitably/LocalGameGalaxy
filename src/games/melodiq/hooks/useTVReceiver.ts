@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { type Song } from '../db';
 import { type PassiveGameState } from '../types';
 import { useMelodiqSettings } from './settingsContextCore';
-import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { TvMediaAssembler, type TvMediaManifest } from '../logic/tvMediaTransfer';
 import { useMultiChannelSync } from '../../../modules/sync';
 import { TV_CONTROL_SYNC, type TvControlMessage } from '../logic/syncChannels';
@@ -17,31 +16,22 @@ import {
   type TvSessionResults,
 } from '../logic/tvSessionResults';
 import { useTvScreenLink } from './useTvScreenLink';
-import { parseMelodiqScreenRoute } from '../logic/tvScreen';
+import {
+  mergeHostSessionInfo,
+  parseMelodiqScreenRoute,
+  tvScreenSessionFromUrl,
+  type TvScreenSession,
+} from '../logic/tvScreen';
 import { parseGameUrlParams } from '../../../modules/sharing';
-
-export interface TVSessionPayload {
-  partyId?: string;
-  trackerUrls?: string[];
-  baseUrl?: string;
-}
 
 export interface TVMessagePayload {
   songData?: Song;
   currentTime?: number;
   command?: string;
   value?: unknown;
-  partyId?: string;
-  trackerUrls?: string[];
-  baseUrl?: string;
-  sessionInfo?: TVSessionPayload;
+  /** `HOST_SESSION_INFO` again inside `PLAY_SONG` (`mergeHostSessionInfo` reads it). */
+  sessionInfo?: unknown;
   [key: string]: unknown;
-}
-
-export interface TVSessionInfo {
-  partyId: string;
-  activeTrackerUrls: string[];
-  baseUrl: string;
 }
 
 export const useTVReceiver = () => {
@@ -57,60 +47,21 @@ export const useTVReceiver = () => {
     null,
   );
 
-  const [sessionInfo, setSessionInfo] = useState<TVSessionInfo>(() => {
-    let party = '';
-    let base = '';
-    try {
-      const params = new URLSearchParams(window.location.search);
-      party = params.get('party') || params.get('partyId') || '';
-      base = params.get('baseUrl') || '';
-    } catch {
-      // Unparseable location.search: keep the empty defaults
-    }
-    const storedParty = storage.get(STORAGE_KEYS.MELODIQ_PARTY_ID);
-    const storedBase =
-      storage.get(STORAGE_KEYS.MELODIQ_HOST_BASE_URL) ||
-      (typeof window !== 'undefined' ? window.location.origin : '');
-    const storedTrackers = storage.getJson<string[]>(STORAGE_KEYS.MELODIQ_TRACKER_URLS, []);
-
-    return {
-      partyId: party || (storedParty !== 'TV-MODE' ? storedParty : ''),
-      baseUrl: base || storedBase,
-      activeTrackerUrls: storedTrackers,
-    };
-  });
+  // From the page URL and the host's `HOST_SESSION_INFO` only, never from storage: a remote
+  // screen has none, and a TV window on the host's device must not write the host's keys
+  const [sessionInfo, setSessionInfo] = useState<TvScreenSession>(() =>
+    tvScreenSessionFromUrl(parseGameUrlParams(), window.location.origin),
+  );
 
   /** The host's scoreboard of the last finished song (see `tvSessionResults.ts`). */
   const [sessionResults, setSessionResults] = useState<TvSessionResults | null>(null);
-  // null until the host sends one; a TV window then reads the queue from shared storage
+  // null until the host sends one (`QUEUE_UPDATE`); the TV shows an empty queue until then
   const [queue, setQueue] = useState<TvQueueEntry[] | null>(null);
 
   const mediaRef = useRef(new TvMediaAssembler());
 
-  const updateSessionInfo = useCallback((info?: TVSessionPayload) => {
-    if (!info) return;
-    setSessionInfo((prev) => {
-      const nextPartyId = info.partyId && info.partyId !== 'TV-MODE' ? info.partyId : prev.partyId;
-      const nextTrackers =
-        Array.isArray(info.trackerUrls) && info.trackerUrls.length > 0
-          ? info.trackerUrls
-          : prev.activeTrackerUrls;
-      const nextBaseUrl = info.baseUrl || prev.baseUrl;
-      if (nextPartyId) storage.set(STORAGE_KEYS.MELODIQ_PARTY_ID, nextPartyId);
-      if (nextBaseUrl) storage.set(STORAGE_KEYS.MELODIQ_HOST_BASE_URL, nextBaseUrl);
-      if (nextTrackers.length > 0) storage.setJson(STORAGE_KEYS.MELODIQ_TRACKER_URLS, nextTrackers);
-      return { partyId: nextPartyId, activeTrackerUrls: nextTrackers, baseUrl: nextBaseUrl };
-    });
-  }, []);
-
-  useEffect(() => {
-    const handleStorage = (e: StorageEvent) => {
-      if (e.key === STORAGE_KEYS.MELODIQ_PARTY_ID && e.newValue && e.newValue !== 'TV-MODE') {
-        setSessionInfo((prev) => ({ ...prev, partyId: e.newValue || prev.partyId }));
-      }
-    };
-    window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
+  const updateSessionInfo = useCallback((info?: unknown) => {
+    if (info) setSessionInfo((prev) => mergeHostSessionInfo(prev, info));
   }, []);
 
   const [isScreenPage] = useState(() => parseMelodiqScreenRoute(parseGameUrlParams()) !== null);
@@ -151,7 +102,7 @@ export const useTVReceiver = () => {
       if (!payload && type !== 'PING' && type !== 'STOP_SONG' && type !== 'SONG_ENDED') return;
 
       if (type === 'HOST_SESSION_INFO' && payload) {
-        updateSessionInfo(payload as TVSessionPayload);
+        updateSessionInfo(payload);
       } else if (type === 'PLAY_SONG' && payload) {
         if (payload.sessionInfo) {
           updateSessionInfo(payload.sessionInfo);

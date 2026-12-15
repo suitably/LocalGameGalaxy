@@ -6,7 +6,7 @@ import { useMelodiqSettings } from '../hooks/settingsContextCore';
 import { useWebRTC } from '../audio/webRTCContextCore';
 import { buildDeviceConnectionUrl } from '../../../components/connection/connectionUrl';
 import { isPartyRoomCode } from '../../../features/party/logic/partyRoom';
-
+import { useTvScreenSession } from '../hooks/tvScreenSessionContext';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 
 interface ScoreBoardQrCodeProps {
@@ -23,25 +23,28 @@ export const ScoreBoardQrCode: React.FC<ScoreBoardQrCodeProps> = ({
   const { t } = useTranslation();
   const { settings } = useMelodiqSettings();
   const { partyId: webrtcPartyId, activeTrackerUrls = [] } = useWebRTC();
+  // On the TV page the party comes from the host's messages only, never from storage
+  const screen = useTvScreenSession();
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
 
-  const resolvedPartyId =
+  const partyId =
     propPartyId ||
-    (webrtcPartyId && webrtcPartyId !== 'TV-MODE' ? webrtcPartyId : '') ||
-    storage.get(STORAGE_KEYS.MELODIQ_PARTY_ID);
-
-  const partyId = resolvedPartyId && resolvedPartyId !== 'TV-MODE' ? resolvedPartyId : '';
+    (screen ? screen.partyId : webrtcPartyId || storage.get(STORAGE_KEYS.MELODIQ_PARTY_ID));
+  const screenBaseUrl = screen?.baseUrl;
+  const screenTrackers = screen?.activeTrackerUrls;
 
   useEffect(() => {
     if (!settings.showScoreboardQrCode || !partyId) return;
 
     const baseUrl =
-      storage.get(STORAGE_KEYS.MELODIQ_HOST_BASE_URL) ||
-      (typeof window !== 'undefined' ? window.location.origin : '');
+      screenBaseUrl ??
+      (storage.get(STORAGE_KEYS.MELODIQ_HOST_BASE_URL) ||
+        (typeof window !== 'undefined' ? window.location.origin : ''));
     const trackers =
-      activeTrackerUrls.length > 0
+      screenTrackers ??
+      (activeTrackerUrls.length > 0
         ? activeTrackerUrls
-        : storage.getJson<string[]>(STORAGE_KEYS.MELODIQ_TRACKER_URLS, []);
+        : storage.getJson<string[]>(STORAGE_KEYS.MELODIQ_TRACKER_URLS, []));
 
     const url = buildDeviceConnectionUrl({
       baseUrl,
@@ -54,7 +57,7 @@ export const ScoreBoardQrCode: React.FC<ScoreBoardQrCodeProps> = ({
     QRCode.toDataURL(url, { width: 250, margin: 1 })
       .then((dataUrl) => setQrDataUrl(dataUrl))
       .catch((err) => console.error('[ScoreBoardQrCode] Failed to generate QR code:', err));
-  }, [settings.showScoreboardQrCode, partyId, activeTrackerUrls]);
+  }, [settings.showScoreboardQrCode, partyId, activeTrackerUrls, screenBaseUrl, screenTrackers]);
 
   if (!settings.showScoreboardQrCode || !partyId) {
     return null;

@@ -149,3 +149,52 @@ export function readTvScreenMediaFrame(raw: unknown): ArrayBuffer | null {
     return null;
   }
 }
+
+/**
+ * What the TV page knows about the host's party: enough to join it and to draw the join QR code.
+ * The page never reads it from storage (a remote screen has none, a window on the host's device
+ * must not touch the host's): it comes from the page URL and the host's `HOST_SESSION_INFO`.
+ */
+export interface TvScreenSession {
+  partyId: string;
+  activeTrackerUrls: string[];
+  baseUrl: string;
+}
+
+const nonEmptyStrings = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string' && s.trim() !== '') : [];
+
+/**
+ * The session from the page URL: a screen route (`role=screen&party=…&tracker=…`) or a TV window
+ * opened by the host (`party`, `baseUrl`). Without `baseUrl` the page's own origin is the base.
+ */
+export function tvScreenSessionFromUrl(params: URLSearchParams, origin: string): TvScreenSession {
+  const party =
+    parseMelodiqScreenRoute(params)?.partyId ??
+    (params.get('party') || params.get('partyId') || '').trim();
+  return {
+    partyId: party,
+    activeTrackerUrls: [...new Set(nonEmptyStrings(params.getAll('tracker')))],
+    baseUrl: params.get('baseUrl') || origin,
+  };
+}
+
+/**
+ * `HOST_SESSION_INFO` (`{ partyId, trackerUrls, baseUrl }`, also `PLAY_SONG.sessionInfo`) over
+ * the session the screen has. Missing, empty or malformed fields keep the old value; an
+ * unchanged session returns `prev` itself (no re-render).
+ */
+export function mergeHostSessionInfo(prev: TvScreenSession, info: unknown): TvScreenSession {
+  if (!isRecord(info)) return prev;
+  const partyId =
+    typeof info.partyId === 'string' && info.partyId.trim() ? info.partyId.trim() : prev.partyId;
+  const trackers = nonEmptyStrings(info.trackerUrls);
+  const activeTrackerUrls = trackers.length > 0 ? trackers : prev.activeTrackerUrls;
+  const baseUrl = typeof info.baseUrl === 'string' && info.baseUrl ? info.baseUrl : prev.baseUrl;
+  const same =
+    partyId === prev.partyId &&
+    baseUrl === prev.baseUrl &&
+    activeTrackerUrls.length === prev.activeTrackerUrls.length &&
+    activeTrackerUrls.every((url, i) => url === prev.activeTrackerUrls[i]);
+  return same ? prev : { partyId, activeTrackerUrls, baseUrl };
+}
