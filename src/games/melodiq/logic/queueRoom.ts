@@ -18,6 +18,7 @@ import {
   type SongRequestResultEvent,
 } from './songRequestOutcome';
 import { moveEntryById } from './queueOps';
+import { songForPhone } from './phoneCover';
 
 /** Room game key of the queue state channel (`melodiq-queue_<roomId>`). */
 export const QUEUE_ROOM_GAME_KEY = 'melodiq-queue';
@@ -41,6 +42,21 @@ export const INITIAL_QUEUE_ROOM: QueueRoomState = { queue: [], nowPlaying: null 
 export function queueRoomReducer(state: QueueRoomState, action: QueueRoomAction): QueueRoomState {
   if (action.type === 'HOST_QUEUE') return { queue: action.queue, nowPlaying: action.nowPlaying };
   return state;
+}
+
+/**
+ * The `HOST_QUEUE` action as phones get it: every song with a cover a phone can display
+ * (`songForPhone`, #1025), never the host's `blob:` URLs.
+ */
+export function hostQueueActionForPhones(
+  queue: readonly QueueItem[],
+  nowPlaying: SongMeta | null,
+): HostQueueAction {
+  return {
+    type: 'HOST_QUEUE',
+    queue: queue.map((item) => ({ ...item, song: songForPhone(item.song) })),
+    nowPlaying: nowPlaying ? songForPhone(nowPlaying) : null,
+  };
 }
 
 /** `authorize` for the queue room: only the host's own id may mirror the queue. */

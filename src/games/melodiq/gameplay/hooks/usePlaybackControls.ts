@@ -94,9 +94,15 @@ export function usePlaybackControls({
 
     try {
       const playPromises: Promise<void>[] = [];
+      // The browser blocks play() without a user gesture (a song a phone started, #1025): the
+      // session must then stay "paused", or the next play command would pause it.
+      let audioBlocked = false;
       if (audioRef.current) {
         playPromises.push(
-          audioRef.current.play().catch((e) => console.warn('Audio play failed', e)),
+          audioRef.current.play().catch((e: unknown) => {
+            if ((e as { name?: unknown } | null)?.name === 'NotAllowedError') audioBlocked = true;
+            console.warn('Audio play failed', e);
+          }),
         );
       }
       if (vocalsRef.current && vocalsRef.current.src && !vocalsRef.current.error) {
@@ -116,7 +122,7 @@ export function usePlaybackControls({
       }
       playPromiseRef.current = Promise.all(playPromises).then(() => {});
       await playPromiseRef.current;
-      setIsPlaying(true);
+      setIsPlaying(!audioBlocked);
     } catch (error: unknown) {
       if (error instanceof Error && error.name === 'AbortError') {
         log.debug('Playback aborted (likely fast skip)');
