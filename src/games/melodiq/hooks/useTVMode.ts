@@ -156,7 +156,7 @@ export const useTVMode = (sessionInfo?: TVModeOptions) => {
     [sendMessage],
   );
 
-  // Game state to the TV, already throttled and encoded by useHostGameUpdate
+  // Game state to the TV, already built, throttled and encoded by useHostStateStream
   const sendGameUpdate = useCallback(
     (state: unknown) => sendMessage('GAME_STATE', state),
     [sendMessage],

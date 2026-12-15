@@ -8,7 +8,7 @@ generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-12-11
+  at: 2026-12-15
   method: 'read src/modules/sync/*.ts, src/lib/webrtc/*, src/games/melodiq/{PhoneClientEngine.tsx,hooks/usePhoneClientMessages.ts,hooks/usePhoneMicStreaming.ts,hooks/useTVMode.ts,hooks/useTVReceiver.ts,hooks/useTvScreenClients.ts,hooks/useTvScreenLink.ts,hooks/useTvScreenMedia.ts,logic/tvScreen.ts,logic/tvMediaTransfer.ts,hooks/useMelodiqGlobalEvents.tsx}, public/sw-push.js, server/cloudflare-push-relay/worker.ts, cloudflare/webPushSend.ts, src/lib/push/siteWebPush.ts'
 sources:
   - 'src/modules/sync/MqttMailboxService.ts'
@@ -151,7 +151,7 @@ The WebRTC data channel to a **network screen** (#915) is the only transport. Th
 | `HOST_SESSION_INFO`, `PLAY_SONG`, `STOP_SONG`, `GAME_STATE`, `SETTINGS_UPDATE`, `REMOTE_COMMAND` (`WAIT_FOR_DOWNLOAD`), `SESSION_RESULTS`, `QUEUE_UPDATE`, `PING` | host → TV |
 | `TV_READY`, `PONG`, `SONG_ENDED`                                                                                                                                  | TV → host |
 
-`GAME_STATE` carries the host's results flags with every report (`hooks/usePlaybackReporting.ts`): `isFinished` (song over) and `isPausedForScore` ("next" during a song paused it for the scoreboard), so the TV and the phones switch to the scoreboard with the host.
+`GAME_STATE` (to the TV) and `game_state_update` `{state}` (to the phones) carry the same host state, built in one place (`buildHostState`, `logic/hostStateStream.ts`) and sent by one publisher (`hooks/useHostStateStream.ts`), with `hostTimestamp` added for the phones. With every report it carries the song (`activeSongId`, `activeSong`), the YouTube consent and the host's results flags: `isFinished` (song over) and `isPausedForScore` ("next" during a song paused it for the scoreboard), so the TV and the phones switch to the scoreboard with the host.
 
 `SESSION_RESULTS` `{songId, results}` carries the host's scoreboard of the song that just ended (score, new-record flag, best 50 history entries per singer; `logic/tvSessionResults.ts`). The host session fires it as the DOM event `melodiq_session_results` once finished with a TV connected, again whenever a row changes (a phone singer's history arrives later); `useTVMode` forwards it. The TV shows these rows on its scoreboard and falls back to the live scores from `GAME_STATE`; `PLAY_SONG` and `STOP_SONG` clear them.
 
@@ -159,7 +159,7 @@ The WebRTC data channel to a **network screen** (#915) is the only transport. Th
 
 `HOST_SESSION_INFO` `{partyId, trackerUrls, baseUrl}` goes out on `TV_READY` / `PONG` and when the host's party or trackers change, and again as `PLAY_SONG.sessionInfo`. The TV page takes its session from its URL (`tvScreenSessionFromUrl`: the screen route's `party` and `tracker`; the base is the page origin; an old popup link without `role=screen` has no party) and these messages (`mergeHostSessionInfo`, both in `logic/tvScreen.ts`); it neither reads nor writes `MELODIQ_PARTY_ID`, `MELODIQ_TRACKER_URLS` or `MELODIQ_HOST_BASE_URL` (before 2026-12-15 it did, and a popup TV window on the host device wrote into the host's keys). The join QR code on the TV (`gameplay/ScoreBoardQrCode.tsx`) reads that session through `hooks/tvScreenSessionContext.ts`. Companion media reach the TV as absolute URLs with the token already in `PLAY_SONG` (`withAbsoluteMediaUrls`); `gameplay/hooks/helperServer.ts` only resolves relative paths, which a TV does not get.
 
-The phones' `game_state_update` (`hooks/useHostGameUpdate.ts`, `manager.broadcast`) also reaches screen peers: `WebRTCHostManager.broadcast` sends to every connected peer, and the screen drops it (`TvScreenFrameReader` reads only `melodiq.tv` frames).
+The phones' `game_state_update` skips screen peers (`manager.broadcast(message, (peer) => !isScreenPeer(peer))`; `WebRTCHostManager.broadcast` takes an optional peer filter): a screen gets the same state as `GAME_STATE` frames and dropped the broadcast anyway (`TvScreenFrameReader` reads only `melodiq.tv` frames). Before 2026-12-15 every screen received both.
 
 The phone's API requests and replies (`api_request`, `api_response`) do not use DOM events: `src/lib/companion/phoneHostLink.ts` links `melodiqFetch` to the phone engine (`PhoneClientEngine.tsx` registers the sender and the connection state, `usePhoneClientMessages.ts` delivers the replies). On the host, TV events such as `PLAYBACK_STARTED` and `SONG_ENDED` arrive as `lastEvent` and are handled in `hooks/useMelodiqGlobalEvents.tsx`.
 

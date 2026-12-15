@@ -253,7 +253,7 @@ export function useScoringEngine({
         currentTime,
         duration,
         progress: duration > 0 ? (currentTime / duration) * 100 : 0,
-        // Built only when the host actually sends a state (useHostGameUpdate)
+        // Built only when the host actually sends a state (useHostStateStream)
         getPlayers: isPassive
           ? undefined
           : () =>
