@@ -11,7 +11,7 @@ import { fromBase64Url, toBase64Url } from '../../../modules/sync';
 import { ApiChunkBuffer } from './apiChunkBuffer';
 import type { TvControlMessage } from './syncChannels';
 
-export const TV_SCREEN_PATH = '/games/melodiq/tv';
+const TV_SCREEN_PATH = '/games/melodiq/tv';
 /** Wire type of a TV control message on the WebRTC data channel. */
 const TV_SCREEN_FRAME = 'melodiq.tv';
 /** Characters per chunk, as the host's API responses (`handleHostApiRequest.ts`). */

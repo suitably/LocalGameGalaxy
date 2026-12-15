@@ -1,10 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { type Song } from '../db';
-import {
-  type PassiveGameState,
-  type PresentationConnection,
-  type NavigatorWithPresentation,
-} from '../types';
+import { type PassiveGameState } from '../types';
 import { useMelodiqSettings } from './settingsContextCore';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { TvMediaAssembler, type TvMediaManifest } from '../logic/tvMediaTransfer';
@@ -57,7 +53,6 @@ export const useTVReceiver = () => {
     state: null,
     at: 0,
   });
-  const [isConnected, setIsConnected] = useState(false);
   const [downloadingSong, setDownloadingSong] = useState<{ title: string; artist: string } | null>(
     null,
   );
@@ -218,37 +213,6 @@ export const useTVReceiver = () => {
     handleMessageRef.current = handleMessage;
     if (!isScreenPage) publishLocal({ type: 'TV_READY' });
 
-    // Presentation API
-    const nav = navigator as NavigatorWithPresentation;
-    if (nav.presentation?.receiver) {
-      nav.presentation.receiver.connectionList.then((list) => {
-        list.connections.forEach((conn: PresentationConnection) => setupConnection(conn));
-        list.onconnectionavailable = (evt: { connection: PresentationConnection }) =>
-          setupConnection(evt.connection);
-      });
-    }
-
-    function setupConnection(connection: PresentationConnection) {
-      setIsConnected(true);
-      connection.binaryType = 'arraybuffer';
-      connection.onmessage = (event: MessageEvent) => {
-        if (event.data instanceof ArrayBuffer) {
-          const received = mediaRef.current.addChunk(event.data);
-          if (received !== null) {
-            connection.send(JSON.stringify({ type: 'MEDIA_ACK', payload: { received } }));
-          }
-          return;
-        }
-        try {
-          const data = JSON.parse(event.data);
-          handleMessage(data.type, data.payload);
-        } catch (e) {
-          console.error('Failed to parse presentation msg', e);
-        }
-      };
-      connection.send(JSON.stringify({ type: 'TV_READY' }));
-    }
-
     return () => {
       handleMessageRef.current = () => {};
     };
@@ -258,7 +222,7 @@ export const useTVReceiver = () => {
     activeSong,
     setActiveSong,
     passiveState,
-    isConnected: isConnected || screenLink.state.kind === 'connected',
+    isConnected: screenLink.state.kind === 'connected',
     screenLink: screenLink.state,
     downloadingSong,
     sessionInfo,

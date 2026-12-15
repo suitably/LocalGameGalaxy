@@ -77,7 +77,7 @@ C4Container
 
     Rel(host, spa, "Opens in browser (HTTPS) or via Android Capacitor app")
     Rel(singer, spa, "Connects via QR code URL in their phone browser")
-    Rel(tv_viewer, spa, "TV Mode opened via Presentation API (secondary window)")
+    Rel(tv_viewer, spa, "TV Mode opened as a secondary window or network screen")
     Rel(spa, server, "REST API calls over local HTTPS (song fetch, separation trigger, stream)")
     Rel(spa, tracker, "WebRTC peer discovery via local or public BitTorrent tracker (WebSocket)")
     Rel(spa, idb, "Reads/writes song library, game history, word categories via Dexie")
