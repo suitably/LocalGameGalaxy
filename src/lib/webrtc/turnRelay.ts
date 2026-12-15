@@ -16,7 +16,7 @@ interface CachedRelay {
 /** Refresh when the credentials expire within this window. */
 export const REFRESH_BEFORE_EXPIRY_MS = 60 * 60 * 1000;
 /** Longest a connection start waits for the relay credentials. */
-export const RELAY_WAIT_MS = 3000;
+const RELAY_WAIT_MS = 3000;
 
 let cached: CachedRelay | null = null;
 let inFlight: Promise<void> | null = null;
