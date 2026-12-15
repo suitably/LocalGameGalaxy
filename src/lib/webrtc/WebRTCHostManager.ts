@@ -2,7 +2,7 @@ import SimplePeer from 'simple-peer';
 import Client from 'bittorrent-tracker';
 import { attachTrackerChannel } from './hostTrackerChannel';
 import { createLogger } from '../logger';
-import { getIceServers } from './iceServers';
+import { awaitTurnRelay, getIceServers } from './iceServers';
 import {
   decodeNdjsonChunk,
   filterTrackerUrlsForPage,
@@ -135,15 +135,14 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
   }
 
   async start(): Promise<void> {
+    await awaitTurnRelay();
     const infoHash = this.stringToInfoHash(this.partyId);
     const peerId = this.generatePeerId();
-
     const finalTrackers = filterTrackerUrlsForPage(this.trackerUrls);
     log.debug('Using trackers:', finalTrackers);
 
-    if (finalTrackers.length === 0) {
+    if (finalTrackers.length === 0)
       console.warn('[WebRTCHostManager] No trackers provided. Connection will not be possible.');
-    }
 
     this.trackerClient = new Client({
       infoHash,

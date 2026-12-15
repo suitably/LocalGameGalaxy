@@ -2436,7 +2436,8 @@
     "save": "Save",
     "clear": "Remove",
     "invalid_url": "Enter a URL like turn:host:3478 or turns:host:5349.",
-    "hint": "Off by default. A TURN server relays the (encrypted) connection when a phone cannot reach this device directly, e.g. on mobile data. Use a server you run or trust; it sees IP addresses, not content."
+    "hint": "Phones off this device's Wi-Fi (e.g. on mobile data) connect through the Nexumia relay (Cloudflare) when a direct connection fails. Content stays end-to-end encrypted; the relay only sees IP addresses. A TURN server entered below is used instead of the Nexumia relay. Changes apply to new connections.",
+    "default_relay": "Use the Nexumia relay when a direct connection fails"
   },
   "github": {
     "title": "GitHub Integration",

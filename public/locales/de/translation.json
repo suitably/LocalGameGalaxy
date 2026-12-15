@@ -2436,7 +2436,8 @@
     "save": "Speichern",
     "clear": "Entfernen",
     "invalid_url": "Gib eine URL wie turn:host:3478 oder turns:host:5349 ein.",
-    "hint": "Standardmäßig aus. Ein TURN-Server leitet die (verschlüsselte) Verbindung weiter, wenn ein Handy dieses Gerät nicht direkt erreicht, z. B. im Mobilfunknetz. Nutze einen eigenen oder vertrauenswürdigen Server; er sieht IP-Adressen, nicht den Inhalt."
+    "hint": "Handys außerhalb des WLANs dieses Geräts (z. B. im Mobilfunknetz) verbinden sich über das Nexumia-Relay (Cloudflare), wenn eine direkte Verbindung scheitert. Der Inhalt bleibt Ende-zu-Ende verschlüsselt; das Relay sieht nur IP-Adressen. Ein unten eingetragener TURN-Server wird statt des Nexumia-Relays genutzt. Änderungen gelten für neue Verbindungen.",
+    "default_relay": "Nexumia-Relay nutzen, wenn eine direkte Verbindung scheitert"
   },
   "github": {
     "title": "GitHub-Integration",

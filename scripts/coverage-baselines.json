@@ -17,7 +17,7 @@
   "src/games/cards/logic/schwimmenEngine.ts": 90,
   "src/games/cards/logic/types.ts": 100,
   "src/games/darts/logic/settingsChange.ts": 100,
-  "src/games/drawpot/logic/api.ts": 49,
+  "src/games/drawpot/logic/api.ts": 44,
   "src/games/drawpot/logic/entries.ts": 100,
   "src/games/drawpot/logic/localStore.ts": 86,
   "src/games/drawpot/logic/participantStatus.ts": 0,

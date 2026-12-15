@@ -21,6 +21,8 @@ export const STORAGE_KEYS = {
   WEBRTC_STUN_PREFERENCES: 'galaxy_stun_preferences',
   /** Optional TURN relay `{ url, username, credential }`, off when absent (#652). */
   WEBRTC_TURN_SERVER: 'galaxy_turn_server',
+  /** Use the Nexumia TURN relay (worker `/api/turn`) when no own TURN is set; boolean, default on. */
+  WEBRTC_DEFAULT_RELAY: 'galaxy_default_relay',
 
   // Client connection states
   CLIENT_PROFILE: 'melodiq_client_profile',

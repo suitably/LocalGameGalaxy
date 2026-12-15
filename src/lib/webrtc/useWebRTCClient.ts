@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import SimplePeer from 'simple-peer';
 import Client from 'bittorrent-tracker';
-import { getIceServers } from './iceServers';
+import { awaitTurnRelay, getIceServers } from './iceServers';
 import { RECONNECT_DELAY_MS, sendIdentity, startCandidatePeer } from './clientCandidatePeer';
 import {
   filterTrackerUrlsForPage,
@@ -258,6 +258,8 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
         mediaStreamRef.current = stream;
       }
 
+      await awaitTurnRelay();
+      if (attempt !== connectAttemptRef.current) return;
       updateStatus('Connecting to party...', 'status-connecting');
 
       const infoHash = stringToInfoHash(partyId);
