@@ -3,7 +3,7 @@
  *
  * A TV opens `/games/melodiq/tv?role=screen&party=<id>&tracker=…` and joins the host's WebRTC
  * party as a read-only screen (device id `screen-…`, `src/lib/webrtc/logic/screenPeer.ts`). The
- * host sends it the same TV control messages as a TV window or a cast TV (`syncChannels.ts`),
+ * host sends it the same TV control messages as TV control messages (`syncChannels.ts`),
  * wrapped in `melodiq.tv` frames; messages above the data-channel size go in chunks. A local
  * song's files (`tvMediaTransfer.ts`) follow as `melodiq.tv.media` frames, one base64 chunk each.
  */
@@ -152,8 +152,8 @@ export function readTvScreenMediaFrame(raw: unknown): ArrayBuffer | null {
 
 /**
  * What the TV page knows about the host's party: enough to join it and to draw the join QR code.
- * The page never reads it from storage (a remote screen has none, a window on the host's device
- * must not touch the host's): it comes from the page URL and the host's `HOST_SESSION_INFO`.
+ * The page never reads it from storage (a remote screen has none): it comes from the page URL
+ * and the host's `HOST_SESSION_INFO`.
  */
 export interface TvScreenSession {
   partyId: string;
@@ -165,17 +165,15 @@ const nonEmptyStrings = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string' && s.trim() !== '') : [];
 
 /**
- * The session from the page URL: a screen route (`role=screen&party=…&tracker=…`) or a TV window
- * opened by the host (`party`, `baseUrl`). Without `baseUrl` the page's own origin is the base.
+ * The session from a screen route (`role=screen&party=…&tracker=…`); the page's own origin is the
+ * base until the host sends its own. A URL without `role=screen` (an old popup window link) has
+ * no party: that page has no transport and only explains how to connect.
  */
 export function tvScreenSessionFromUrl(params: URLSearchParams, origin: string): TvScreenSession {
-  const party =
-    parseMelodiqScreenRoute(params)?.partyId ??
-    (params.get('party') || params.get('partyId') || '').trim();
   return {
-    partyId: party,
+    partyId: parseMelodiqScreenRoute(params)?.partyId ?? '',
     activeTrackerUrls: [...new Set(nonEmptyStrings(params.getAll('tracker')))],
-    baseUrl: params.get('baseUrl') || origin,
+    baseUrl: origin,
   };
 }
 

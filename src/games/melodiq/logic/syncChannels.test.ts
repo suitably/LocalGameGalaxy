@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { MultiChannelSyncCoordinator } from '../../../modules/sync';
-import { QUEUE_SYNC, TV_CONTROL_SYNC, type TvControlMessage } from './syncChannels';
+import { QUEUE_SYNC, SETTINGS_SYNC } from './syncChannels';
 
 /** Same-tab BroadcastChannel stand-in: delivers to every other open instance with the same name. */
 class FakeBroadcastChannel {
@@ -27,16 +27,21 @@ class FakeBroadcastChannel {
   }
 }
 
-/** A hand-held channel as the pre-migration code (or an older TV window) used it. */
+/** A hand-held channel as the pre-migration code used it. */
 const rawChannel = (name: string, onData: (data: unknown) => void): FakeBroadcastChannel => {
   const channel = new FakeBroadcastChannel(name);
   channel.onmessage = (event) => onData(event.data);
   return channel;
 };
 
-const tvControl = (onMessage: (message: TvControlMessage) => void) =>
-  new MultiChannelSyncCoordinator<TvControlMessage>({
-    ...TV_CONTROL_SYNC,
+interface SettingsMessage {
+  type: string;
+  payload?: unknown;
+}
+
+const settingsSync = (onMessage: (message: SettingsMessage) => void) =>
+  new MultiChannelSyncCoordinator<SettingsMessage>({
+    ...SETTINGS_SYNC,
     selfEcho: false,
     onMessage,
   });
@@ -53,14 +58,14 @@ describe('Melodiq sync channels', () => {
     globalThis.BroadcastChannel = original;
   });
 
-  it('keeps the legacy channel names on the wire', () => {
-    const tv = tvControl(vi.fn());
+  it('names the channels melodiq_settings_sync and the legacy melodiq_queue_channel', () => {
+    const settings = settingsSync(vi.fn());
     const queue = new MultiChannelSyncCoordinator({ ...QUEUE_SYNC, onMessage: vi.fn() });
-    tv.start();
+    settings.start();
     queue.start();
 
     expect(FakeBroadcastChannel.instances.map((c) => c.name)).toEqual([
-      'melodiq_tv_control',
+      'melodiq_settings_sync',
       'melodiq_queue_channel',
     ]);
   });
@@ -68,52 +73,31 @@ describe('Melodiq sync channels', () => {
   it('exchanges unchanged { type, payload } messages with a hand-held channel', () => {
     const onMessage = vi.fn();
     const onRaw = vi.fn();
-    const host = tvControl(onMessage);
-    host.start();
-    const tvWindow = rawChannel('melodiq_tv_control', onRaw);
+    const tab = settingsSync(onMessage);
+    tab.start();
+    const other = rawChannel('melodiq_settings_sync', onRaw);
 
-    host.publish({ type: 'GAME_STATE', payload: { currentTime: 12.5 } });
-    tvWindow.postMessage({ type: 'PONG' });
+    tab.publish({ type: 'SETTINGS_UPDATE', payload: { volume: 0.5 } });
+    other.postMessage({ type: 'SETTINGS_UPDATE' });
 
-    expect(onRaw).toHaveBeenCalledWith({ type: 'GAME_STATE', payload: { currentTime: 12.5 } });
-    expect(onMessage).toHaveBeenCalledWith({ type: 'PONG' }, 'broadcast');
+    expect(onRaw).toHaveBeenCalledWith({ type: 'SETTINGS_UPDATE', payload: { volume: 0.5 } });
+    expect(onMessage).toHaveBeenCalledWith({ type: 'SETTINGS_UPDATE' }, 'broadcast');
   });
 
-  it('like a hand-held channel, a hook never hears itself but hears same-tab hooks', () => {
-    const tvMode = vi.fn();
-    const settings = vi.fn();
-    const tvModeSync = tvControl(tvMode);
-    const settingsSync = tvControl(settings);
-    tvModeSync.start();
-    settingsSync.start();
+  it('a tab never hears itself but hears the settings of another tab', () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const firstTab = settingsSync(first);
+    const secondTab = settingsSync(second);
+    firstTab.start();
+    secondTab.start();
 
-    settingsSync.publish({ type: 'SETTINGS_UPDATE', payload: { volume: 0.5 } });
-    tvModeSync.publish({ type: 'PING' });
+    secondTab.publish({ type: 'SETTINGS_UPDATE', payload: { volume: 0.5 } });
 
-    expect(settings).toHaveBeenCalledTimes(1);
-    expect(settings).toHaveBeenCalledWith({ type: 'PING' }, 'broadcast');
-    expect(tvMode).toHaveBeenCalledTimes(1);
-    expect(tvMode).toHaveBeenCalledWith(
+    expect(second).not.toHaveBeenCalled();
+    expect(first).toHaveBeenCalledWith(
       { type: 'SETTINGS_UPDATE', payload: { volume: 0.5 } },
       'broadcast',
-    );
-  });
-
-  it('publish-only use (session end) posts SONG_ENDED without opening a listener', () => {
-    const onRaw = vi.fn();
-    const host = rawChannel('melodiq_tv_control', onRaw);
-    const sessionEnd = new MultiChannelSyncCoordinator<TvControlMessage>({
-      ...TV_CONTROL_SYNC,
-      enabled: false,
-      onMessage: vi.fn(),
-    });
-    sessionEnd.start();
-
-    sessionEnd.publish({ type: 'SONG_ENDED' });
-
-    expect(onRaw).toHaveBeenCalledWith({ type: 'SONG_ENDED' });
-    expect(FakeBroadcastChannel.instances.filter((c) => c !== host).every((c) => c.closed)).toBe(
-      true,
     );
   });
 });

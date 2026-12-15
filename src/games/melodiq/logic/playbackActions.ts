@@ -1,7 +1,7 @@
 /**
  * Direct calls between hooks that used to travel as window events (`melodiq_play_playlist_trigger`,
  * `melodiq_remote_select_song`, `melodiq_host_command`, `melodiq_direct_volume`,
- * `melodiq_tv_playback_command`, `melodiq_client_session_sync`).
+ * `melodiq_tv_playback_command`, `melodiq_client_session_sync`, and the TV session's song end).
  * The listener registers a handler while it is mounted; callers invoke every registered handler.
  */
 import { createLogger } from '../../../lib/logger';
@@ -81,6 +81,7 @@ const hostCommand = createHandlerRegistry<HostCommand>('hostCommand');
 const quiet = { warnWhenEmpty: false };
 const directVolume = createHandlerRegistry<DirectVolume>('directVolume', quiet);
 const tvPlaybackCommand = createHandlerRegistry<TvPlaybackCommand>('tvPlaybackCommand', quiet);
+const tvSongEnded = createHandlerRegistry<void>('tvSongEnded', quiet);
 const clientSessionSync = createHandlerRegistry<ClientSessionSync>('clientSessionSync', quiet);
 
 /** Plays the first song of a playlist that `playPlaylistNow` just queued. */
@@ -98,6 +99,9 @@ export const callDirectVolume = directVolume.call;
 /** The TV receiver's `PAUSE` / `RESUME` for the passive TV session. */
 export const registerTvPlaybackCommand = tvPlaybackCommand.register;
 export const callTvPlaybackCommand = tvPlaybackCommand.call;
+/** The TV session's song end, sent by the TV receiver to the host. */
+export const registerTvSongEnded = tvSongEnded.register;
+export const callTvSongEnded = () => tvSongEnded.call();
 /** The host's current song and singers, for a client's session view. */
 export const registerClientSessionSync = clientSessionSync.register;
 export const callClientSessionSync = clientSessionSync.call;

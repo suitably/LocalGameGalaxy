@@ -49,7 +49,6 @@ export const MelodiqGameContent: React.FC = () => {
   const { manager, partyId, activeTrackerUrls } = useWebRTC();
   const {
     isTVConnected,
-    openTVWindow,
     playSongOnTV,
     lastEvent,
     sendRemoteCommand,
@@ -95,7 +94,6 @@ export const MelodiqGameContent: React.FC = () => {
     setCurrentView: handleSetCurrentView,
     isClient,
     isTVConnected,
-    openTVWindow,
     disconnectTV,
     clientRole,
     onBackToHome: handleCloseSubView,

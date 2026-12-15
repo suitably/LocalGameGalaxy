@@ -5,8 +5,7 @@ import type { ScoreBoardPlayer } from '../logic/scoreBoardRanking';
 import { totalScore as sumTrackScores } from '../logic/noteScoring';
 import { isPersonalBest } from '../logic/personalBest';
 import { addPlayerScore, getPlayerScores } from '../../logic/melodiqRepository';
-import { useMultiChannelSync } from '../../../../modules/sync';
-import { TV_CONTROL_SYNC, type TvControlMessage } from '../../logic/syncChannels';
+import { callTvSongEnded } from '../../logic/playbackActions';
 import { sessionFlags, type SessionRole } from '../logic/sessionRole';
 import { createLogger } from '../../../../lib/logger';
 
@@ -14,9 +13,6 @@ const log = createLogger('MelodiqSession');
 
 /** One scoreboard row of the session just ended. */
 export type SessionResult = ScoreBoardPlayer;
-
-/** Publish-only: this hook never listens, so it opens no channel (`enabled: false`). */
-const ignoreMessages = (): void => {};
 
 interface UseSessionEndProps {
   playersRef: React.RefObject<PlayerRuntime[]>;
@@ -39,12 +35,6 @@ export function useSessionEnd({
   role,
 }: UseSessionEndProps) {
   const { isPassive, tvLayout } = sessionFlags(role);
-  const { publish: publishLocal } = useMultiChannelSync<TvControlMessage>({
-    ...TV_CONTROL_SYNC,
-    enabled: false,
-    onMessage: ignoreMessages,
-  });
-
   const handleSongEnd = useCallback(async () => {
     log.debug('Song ended, showing scoreboard');
 
@@ -109,19 +99,9 @@ export function useSessionEnd({
     if (videoRef.current) videoRef.current.pause();
 
     if (tvLayout) {
-      publishLocal({ type: 'SONG_ENDED' });
+      callTvSongEnded();
     }
-  }, [
-    song.id,
-    playersRef,
-    setResults,
-    setIsFinished,
-    setIsPlaying,
-    videoRef,
-    tvLayout,
-    isPassive,
-    publishLocal,
-  ]);
+  }, [song.id, playersRef, setResults, setIsFinished, setIsPlaying, videoRef, tvLayout, isPassive]);
 
   return { handleSongEnd };
 }

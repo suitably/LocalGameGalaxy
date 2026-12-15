@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createHandlerRegistry } from './playbackActions';
+import { callTvSongEnded, createHandlerRegistry, registerTvSongEnded } from './playbackActions';
 
 describe('createHandlerRegistry', () => {
   it('calls every registered handler with the arguments', () => {
@@ -54,5 +54,17 @@ describe('createHandlerRegistry', () => {
       createHandlerRegistry<number>('test', { warnWhenEmpty: false }).call(1);
       expect(warn).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('TV song end', () => {
+  it('reaches the registered handler until it unregisters', () => {
+    const handler = vi.fn();
+    const unregister = registerTvSongEnded(handler);
+    callTvSongEnded();
+    expect(handler).toHaveBeenCalledTimes(1);
+    unregister();
+    callTvSongEnded();
+    expect(handler).toHaveBeenCalledTimes(1);
   });
 });

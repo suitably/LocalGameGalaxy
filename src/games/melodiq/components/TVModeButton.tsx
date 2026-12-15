@@ -10,14 +10,12 @@ import {
   ListItemText,
 } from '@mui/material';
 import TvIcon from '@mui/icons-material/TvRounded';
-import OpenInNewIcon from '@mui/icons-material/OpenInNewRounded';
 import CancelIcon from '@mui/icons-material/CancelRounded';
 import QrCodeIcon from '@mui/icons-material/QrCode2Rounded';
 import { ShowOnTvDialog } from '../../../components/common/ShowOnTvDialog';
 
 interface TVModeButtonProps {
   isTVConnected: boolean;
-  onOpenTV: () => void;
   onDisconnect: () => void;
   /** Route a TV opens to join this party over the network (`logic/tvScreen.ts`); null without a party. */
   screenRoute: string | null;
@@ -25,7 +23,6 @@ interface TVModeButtonProps {
 
 export const TVModeButton: React.FC<TVModeButtonProps> = ({
   isTVConnected,
-  onOpenTV,
   onDisconnect,
   screenRoute,
 }) => {
@@ -42,11 +39,6 @@ export const TVModeButton: React.FC<TVModeButtonProps> = ({
     setAnchorEl(null);
   };
 
-  const handleWindow = () => {
-    onOpenTV();
-    handleClose();
-  };
-
   const handleShowOnTv = () => {
     setShowOnTvOpen(true);
     handleClose();
@@ -57,18 +49,12 @@ export const TVModeButton: React.FC<TVModeButtonProps> = ({
     handleClose();
   };
 
+  const label = isTVConnected ? t('melodiq.tv_menu.connected') : t('melodiq.tv_menu.show_on_tv');
+
   return (
     <>
-      <Tooltip
-        title={
-          isTVConnected ? t('melodiq.tv_menu.connected') : t('melodiq.tv_menu.open_window_tooltip')
-        }
-      >
-        <IconButton
-          color="inherit"
-          onClick={handleClick}
-          aria-label={t('melodiq.tv_menu.open_window_tooltip')}
-        >
+      <Tooltip title={label}>
+        <IconButton color="inherit" onClick={handleClick} aria-label={label}>
           <Badge color="success" variant="dot" invisible={!isTVConnected}>
             <TvIcon />
           </Badge>
@@ -76,14 +62,6 @@ export const TVModeButton: React.FC<TVModeButtonProps> = ({
       </Tooltip>
 
       <Menu anchorEl={anchorEl} open={open} onClose={handleClose}>
-        {!isTVConnected && (
-          <MenuItem onClick={handleWindow}>
-            <ListItemIcon>
-              <OpenInNewIcon fontSize="small" />
-            </ListItemIcon>
-            <ListItemText>{t('melodiq.tv_menu.open_window')}</ListItemText>
-          </MenuItem>
-        )}
         {screenRoute && (
           <MenuItem onClick={handleShowOnTv}>
             <ListItemIcon>

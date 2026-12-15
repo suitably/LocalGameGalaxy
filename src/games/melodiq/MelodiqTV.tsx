@@ -28,6 +28,7 @@ const MelodiqTVScreen: React.FC = () => {
     setActiveSong,
     passiveState,
     isConnected,
+    hasScreenRoute,
     downloadingSong,
     sessionInfo,
     sessionResults,
@@ -38,9 +39,11 @@ const MelodiqTVScreen: React.FC = () => {
   const reconnecting = screenLink.kind === 'connecting';
   const status = isConnected
     ? t('melodiq.tv_menu.tv_connected')
-    : reconnecting
-      ? t('melodiq.tv_menu.tv_screen_joining', { party: screenLink.partyId })
-      : t('melodiq.tv_menu.tv_waiting');
+    : !hasScreenRoute
+      ? t('melodiq.tv_menu.tv_open_from_host')
+      : reconnecting
+        ? t('melodiq.tv_menu.tv_screen_joining', { party: screenLink.partyId })
+        : t('melodiq.tv_menu.tv_waiting');
 
   if (downloadingSong) {
     return (
