@@ -1,7 +1,8 @@
 {
     "name": "nexumia",
     "compatibility_date": "2026-01-19",
-    // Only /api/steam/* (Steam Workshop proxy), /api/push/* (Web Push sender, secrets
+    // Only /api/steam/* (Steam Workshop proxy), /api/turn (TURN credentials, secrets TURN_KEY_ID /
+    // TURN_KEY_API_TOKEN), /api/push/* (Web Push sender, secrets
     // VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY) and /api/drawpot* (draw pot API, Durable Object
     // DRAW_POTS) run the worker, see cloudflare/worker.ts; everything else is served straight
     // from the static build.
@@ -10,7 +11,7 @@
         "directory": "./dist",
         "binding": "ASSETS",
         "not_found_handling": "single-page-application",
-        "run_worker_first": ["/api/steam/*", "/api/push/*", "/api/drawpot", "/api/drawpot/*"]
+        "run_worker_first": ["/api/steam/*", "/api/push/*", "/api/turn", "/api/drawpot", "/api/drawpot/*"]
     },
     // One SQLite-backed Durable Object per draw pot (cloudflare/drawPot/routes.ts).
     "durable_objects": {

@@ -15,7 +15,9 @@
         <a href="/">Zurück zu den Spielen</a>
       </p>
       <h1>Datenschutzerklärung</h1>
-      <p class="meta">für games.nexumia.de und die Nexumia-Android-App · Stand: 22. November 2026</p>
+      <p class="meta">
+        für games.nexumia.de und die Nexumia-Android-App · Stand: 15. Dezember 2026
+      </p>
 
       <section class="summary" aria-labelledby="kurz">
         <h2 id="kurz">Das Wichtigste in Kürze</h2>
@@ -88,8 +90,8 @@
       <p>
         Bei GuessArt, Storyteller, Tabletop, Party-Spielen und Raum-Spielen werden Spielstände über
         öffentliche MQTT-Server ausgetauscht: zuerst <code>broker.hivemq.com</code> (HiveMQ GmbH,
-        Deutschland), bei Ausfall <code>test.mosquitto.org</code> (Testserver des Eclipse-Mosquitto-Projekts,
-        nach unseren Informationen in Frankreich gehostet).
+        Deutschland), bei Ausfall <code>test.mosquitto.org</code> (Testserver des
+        Eclipse-Mosquitto-Projekts, nach unseren Informationen in Frankreich gehostet).
       </p>
       <ul>
         <li>
@@ -99,9 +101,9 @@
         <li>
           <strong>Verschlüsselung:</strong> Neue Räume und Spiele werden Ende-zu-Ende verschlüsselt
           (AES-GCM). Der Schlüssel entsteht auf dem Gerät des Gastgebers und steht nur im
-          Einladungslink bzw. QR-Code hinter dem <code>#</code>; dieser Teil wird nie an einen Server
-          gesendet. Die MQTT-Server sehen daher nur verschlüsselte Daten, den Raumcode bzw. die
-          Spiel-Kennung, die Uhrzeit und deine IP-Adresse – nicht den Spielstand.
+          Einladungslink bzw. QR-Code hinter dem <code>#</code>; dieser Teil wird nie an einen
+          Server gesendet. Die MQTT-Server sehen daher nur verschlüsselte Daten, den Raumcode bzw.
+          die Spiel-Kennung, die Uhrzeit und deine IP-Adresse – nicht den Spielstand.
         </li>
         <li>
           <strong>Speicherdauer:</strong> Nur der jeweils letzte Spielstand, den ein später
@@ -109,8 +111,8 @@
           überschrieben wird; alles andere wird nur weitergeleitet.
         </li>
         <li>
-          <strong>Übergang:</strong> Räume aus älteren Einladungslinks ohne Schlüssel laufen für eine
-          Version noch unverschlüsselt; dort kann jeder, der den Raumcode kennt, den Spielstand
+          <strong>Übergang:</strong> Räume aus älteren Einladungslinks ohne Schlüssel laufen für
+          eine Version noch unverschlüsselt; dort kann jeder, der den Raumcode kennt, den Spielstand
           lesen. Gib dort keine echten Namen oder vertraulichen Inhalte ein.
         </li>
       </ul>
@@ -126,6 +128,17 @@
         IP-Adresse und eine zufällige Party-Kennung. Die verbundenen Geräte sehen gegenseitig ihre
         IP-Adressen. In den Verbindungseinstellungen kannst du eigene Tracker und STUN-Server
         eintragen und die voreingestellten abschalten.
+      </p>
+      <p>
+        <strong>Relay:</strong> Kann ein Handy das Host-Gerät nicht direkt erreichen (z. B. im
+        Mobilfunknetz statt im WLAN des Hosts), wird die Verbindung über einen TURN-Server von
+        Cloudflare, Inc., USA (Cloudflare Realtime) weitergeleitet. Die App holt dafür zuerst
+        kurzlebige Zugangsdaten von unserem eigenen Server (<code>/api/turn</code>); dort wird
+        nichts gespeichert. Das Relay wird nur genutzt, wenn eine direkte Verbindung scheitert,
+        erhält deine IP-Adresse und die Menge der weitergeleiteten Daten und kann den Inhalt nicht
+        lesen: Er ist zwischen den Geräten Ende-zu-Ende verschlüsselt (DTLS). In den
+        Verbindungseinstellungen kannst du das Relay abschalten oder einen eigenen TURN-Server
+        eintragen.
       </p>
 
       <h3>4.3 Lostopf</h3>
@@ -196,9 +209,9 @@
           <tbody>
             <tr>
               <td>
-                Melodiq, wenn ein Lied ein YouTube-Video als Hintergrund hat und du
-                YouTube-Videos erlaubt hast (einmalige Frage vor dem ersten solchen Lied; die Wahl wird auf
-                deinem Gerät gespeichert und ist in den Melodiq-Spieleinstellungen änderbar)
+                Melodiq, wenn ein Lied ein YouTube-Video als Hintergrund hat und du YouTube-Videos
+                erlaubt hast (einmalige Frage vor dem ersten solchen Lied; die Wahl wird auf deinem
+                Gerät gespeichert und ist in den Melodiq-Spieleinstellungen änderbar)
               </td>
               <td>Google Ireland Ltd. / Google LLC (YouTube)</td>
               <td>
@@ -232,10 +245,10 @@
       <h2 id="selbst-eingerichtet">7. Dienste, die du selbst einrichtest</h2>
       <p>
         Freiwillige Zusatzfunktionen verbinden dein Gerät direkt mit Diensten, die du selbst
-        einträgst: einen eigenen Companion-Server, einen eigenen Signal-Server, eigene ntfy-, STUN- oder
-        TURN-Server, ein USDB-Konto oder ein GitHub-Token für Feedback. Was dabei übertragen wird,
-        bestimmst du; für diese Dienste gelten deren Datenschutzbestimmungen. Feedback, das du über
-        GitHub absendest, wird dort als öffentlich sichtbares Issue gespeichert.
+        einträgst: einen eigenen Companion-Server, einen eigenen Signal-Server, eigene ntfy-, STUN-
+        oder TURN-Server, ein USDB-Konto oder ein GitHub-Token für Feedback. Was dabei übertragen
+        wird, bestimmst du; für diese Dienste gelten deren Datenschutzbestimmungen. Feedback, das du
+        über GitHub absendest, wird dort als öffentlich sichtbares Issue gespeichert.
       </p>
 
       <h2 id="android">8. Android-App</h2>

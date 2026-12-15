@@ -1,4 +1,7 @@
 import { storage, STORAGE_KEYS } from '../storage';
+import { getCachedRelay, isDefaultRelayEnabled } from './turnRelay';
+
+export { awaitTurnRelay, prefetchTurnRelay } from './turnRelay';
 
 export interface StunServerItem {
   url: string;
@@ -118,9 +121,16 @@ export function saveTurnServer(turn: TurnServer | null): void {
   else storage.remove(STORAGE_KEYS.WEBRTC_TURN_SERVER);
 }
 
-/** ICE servers for a new peer connection, read from this device's STUN and TURN settings. */
+/**
+ * ICE servers for a new peer connection: this device's STUN list plus a relay. The user's own
+ * TURN wins; otherwise the cached Nexumia relay (when the setting is on and `prefetchTurnRelay()`
+ * has filled it).
+ */
 export function getIceServers(): RTCIceServer[] {
-  return withTurn(toIceServers(buildStunServers(loadStunSettings())), loadTurnServer());
+  const stun = toIceServers(buildStunServers(loadStunSettings()));
+  const own = loadTurnServer();
+  if (own) return withTurn(stun, own);
+  return isDefaultRelayEnabled() ? [...stun, ...getCachedRelay()] : stun;
 }
 
 export type AddStunResult = 'added' | 'invalid' | 'duplicate';
