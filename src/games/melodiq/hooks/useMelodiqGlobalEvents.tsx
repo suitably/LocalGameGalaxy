@@ -111,10 +111,7 @@ export const useMelodiqGlobalEvents = ({
   useEffect(() => {
     if (!lastEvent || lastEvent.timestamp === processedEventRef.current) return;
 
-    if (lastEvent.type === 'PLAYBACK_STARTED') {
-      processedEventRef.current = lastEvent.timestamp;
-      setFeedbackMessage(`TV Playback started: ${(lastEvent.payload as { title: string }).title}`);
-    } else if (lastEvent.type === 'SONG_ENDED') {
+    if (lastEvent.type === 'SONG_ENDED') {
       processedEventRef.current = lastEvent.timestamp;
       const settings = loadSettings();
       const action = decideTvSongEnd({

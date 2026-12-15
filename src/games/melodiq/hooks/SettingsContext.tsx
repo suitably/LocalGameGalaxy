@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { useMultiChannelSync } from '../../../modules/sync';
-import { TV_CONTROL_SYNC, type TvControlMessage } from '../logic/syncChannels';
+import { SETTINGS_SYNC } from '../logic/syncChannels';
 import {
   loadSettings,
   persistSettings,
@@ -16,14 +16,20 @@ import {
 } from './helperSetupUrl';
 import { notifyCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
 
+/** Tells other tabs that settings changed; they reload from storage. */
+interface SettingsSyncMessage {
+  type: 'SETTINGS_UPDATE';
+  payload?: unknown;
+}
+
 export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // A setup link (`?helperUrl=…`) applies on the first render; the effect below stores it
   const [settings, setSettings] = useState<SettingsState>(() =>
     withHelperSetup(loadSettings(), readHelperSetupParams(window.location.search)),
   );
-  // Settings changes made in another window of this device (e.g. the TV window) reload from storage
-  const { publish: publishLocal } = useMultiChannelSync<TvControlMessage>({
-    ...TV_CONTROL_SYNC,
+  // Settings changes made in another tab of this device reload from storage
+  const { publish: publishLocal } = useMultiChannelSync<SettingsSyncMessage>({
+    ...SETTINGS_SYNC,
     selfEcho: false,
     onMessage: (message) => {
       if (message?.type === 'SETTINGS_UPDATE') {

@@ -4,8 +4,6 @@ import { getHelperToken, getHelperUrl } from '../../../lib/companion/companionSe
 import type { Song, SongMeta } from '../db';
 import { withAbsoluteMediaUrls } from '../logic/tvMediaTransfer';
 import { loadTvSettings, pickTvSettings, type SettingsState } from './settingsStorage';
-import { useMultiChannelSync } from '../../../modules/sync';
-import { TV_CONTROL_SYNC, type TvControlMessage } from '../logic/syncChannels';
 import { useWindowEventForward } from './useWindowEventForward';
 import { SESSION_RESULTS_EVENT, SESSION_RESULTS_MESSAGE } from '../logic/tvSessionResults';
 import type { TvQueueEntry } from '../logic/tvQueue';
@@ -33,8 +31,6 @@ interface TVModeOptions extends TVSessionInfo {
 
 export const useTVMode = (sessionInfo?: TVModeOptions) => {
   const queue = sessionInfo?.queue;
-  /** A TV window on this device answered; network screens: `useTvScreenClients`. */
-  const [isLocalTvConnected, setIsTVConnected] = useState(false);
   const [lastEvent, setLastEvent] = useState<TVEvent | null>(null);
 
   const sessionInfoRef = useRef(sessionInfo);
@@ -60,16 +56,6 @@ export const useTVMode = (sessionInfo?: TVModeOptions) => {
     };
   }, []);
 
-  // Transports
-  const tvWindowRef = useRef<Window | null>(null);
-  /** Polls whether the popup TV window was closed; cleared on close, disconnect and unmount. */
-  const tvWindowPollRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const stopTvWindowPoll = useCallback(() => {
-    if (tvWindowPollRef.current) clearInterval(tvWindowPollRef.current);
-    tvWindowPollRef.current = null;
-  }, []);
-  useEffect(() => stopTvWindowPoll, [stopTvWindowPoll]);
-
   // Forward ref to sendMessage so handlers defined prior can use it
   const sendMessageRef = useRef<(type: string, payload?: unknown) => void>(() => {});
 
@@ -82,7 +68,7 @@ export const useTVMode = (sessionInfo?: TVModeOptions) => {
     forgetSong: forgetScreenSong,
     sendSongMedia: sendSongMediaToScreens,
   } = useTvScreenClients((type, payload) => screenMessageRef.current(type, payload));
-  const isTVConnected = isLocalTvConnected || isScreenConnected;
+  const isTVConnected = isScreenConnected;
   // Without any TV the host plays the song itself (or the next ones): a screen that joins later
   // must not get the song the TV had, the "TV connected" path sends the current one
   useEffect(() => {
@@ -100,58 +86,32 @@ export const useTVMode = (sessionInfo?: TVModeOptions) => {
 
   // Unified Message Handler
   const handleMessage = useCallback(
-    (type: string, payload?: unknown, fromScreen = false) => {
+    (type: string, payload?: unknown) => {
       setLastEvent({ type, payload, timestamp: Date.now() });
 
       if (type === 'TV_READY' || type === 'PONG') {
-        if (!fromScreen) setIsTVConnected(true);
         sendSessionInfo();
         sendMessageRef.current('SETTINGS_UPDATE', loadTvSettings());
         sendQueue();
-      } else if (type === 'SONG_ENDED' && !fromScreen) {
-        forgetScreenSong();
       }
     },
-    [sendSessionInfo, sendQueue, forgetScreenSong],
+    [sendSessionInfo, sendQueue],
   );
   useEffect(() => {
-    screenMessageRef.current = (type, payload) => handleMessage(type, payload, true);
+    screenMessageRef.current = handleMessage;
   }, [handleMessage]);
 
-  // Broadcast channel to a TV window on this device (shared sync hook, no self-echo)
-  const { publish: publishLocal } = useMultiChannelSync<TvControlMessage>({
-    ...TV_CONTROL_SYNC,
-    selfEcho: false,
-    onMessage: ({ type, payload }) => handleMessage(type, payload),
-  });
-
-  // Check if a TV window is already open (ping)
-  useEffect(() => {
-    publishLocal({ type: 'PING' });
-  }, [publishLocal]);
-
-  // One fan-out for every TV transport: the local TV window (broadcast channel, optional) and
-  // network screens
-  const fanOut = useCallback(
-    (msg: { type: string; payload?: unknown }, { local }: { local: boolean }) => {
-      if (local) publishLocal(msg);
-      sendToScreens(msg);
-    },
-    [publishLocal, sendToScreens],
-  );
-
-  // Settings changes the TV uses go to network screens (a TV window shares this
-  // device's storage, so no local publish)
+  // Settings changes the TV uses go to the network screens
   useWindowEventForward(COMPANION_SETTINGS_EVENT, (detail) => {
     const payload = pickTvSettings((detail ?? {}) as Partial<SettingsState>);
     if (Object.keys(payload).length === 0) return;
-    fanOut({ type: 'SETTINGS_UPDATE', payload }, { local: false });
+    sendToScreens({ type: 'SETTINGS_UPDATE', payload });
   });
 
   // Unified Sender
   const sendMessage = useCallback(
-    (type: string, payload?: unknown) => fanOut({ type, payload }, { local: true }),
-    [fanOut],
+    (type: string, payload?: unknown) => sendToScreens({ type, payload }),
+    [sendToScreens],
   );
 
   useEffect(() => {
@@ -169,37 +129,6 @@ export const useTVMode = (sessionInfo?: TVModeOptions) => {
       sendSessionInfo();
     }
   }, [isTVConnected, sendSessionInfo, sessionInfo?.partyId, sessionInfo?.activeTrackerUrls]);
-
-  const openTVWindow = useCallback(() => {
-    if (tvWindowRef.current && !tvWindowRef.current.closed) {
-      tvWindowRef.current.focus();
-      return;
-    }
-
-    const width = 1280;
-    const height = 720;
-    const info = getLatestSessionInfo();
-    const params = new URLSearchParams();
-    if (info.partyId) params.set('party', info.partyId);
-    if (info.baseUrl) params.set('baseUrl', info.baseUrl);
-    const qs = params.toString() ? `?${params.toString()}` : '';
-
-    const win = window.open(
-      `/games/melodiq/tv${qs}`,
-      'MelodiqTV',
-      `width=${width},height=${height},menubar=no,toolbar=no,location=no,status=no`,
-    );
-    tvWindowRef.current = win;
-
-    stopTvWindowPoll();
-    tvWindowPollRef.current = setInterval(() => {
-      if (win?.closed) {
-        stopTvWindowPoll();
-        setIsTVConnected(false);
-        tvWindowRef.current = null;
-      }
-    }, 1000);
-  }, [getLatestSessionInfo, stopTvWindowPoll]);
 
   const playSongOnTV = useCallback(
     async (songId: string, song?: Song | SongMeta, currentTime?: number) => {
@@ -234,21 +163,12 @@ export const useTVMode = (sessionInfo?: TVModeOptions) => {
   );
 
   const disconnectTV = useCallback(() => {
-    stopTvWindowPoll();
     disconnectScreens();
-    // 1. Close Window if open
-    if (tvWindowRef.current) {
-      tvWindowRef.current.close();
-      tvWindowRef.current = null;
-    }
-
-    setIsTVConnected(false);
-  }, [stopTvWindowPoll, disconnectScreens]);
+  }, [disconnectScreens]);
 
   return {
     isTVConnected,
     lastEvent,
-    openTVWindow,
     playSongOnTV,
     stopSongOnTV,
     sendRemoteCommand,

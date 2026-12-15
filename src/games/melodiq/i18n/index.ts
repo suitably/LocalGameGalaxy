@@ -318,12 +318,12 @@ export const melodiqResources = {
       },
       tv_menu: {
         connected: 'TV Connected',
-        open_window_tooltip: 'Open TV Window',
-        open_window: 'Open Window',
         disconnect: 'Disconnect',
         tv_title: 'Melodiq TV',
         tv_connected: 'Connected to Controller',
         tv_waiting: 'Waiting for Controller...',
+        tv_open_from_host:
+          'Open this screen with "Show on another TV" in Melodiq on the host device.',
         tv_stuck: 'Stuck? Try reloading this page or the host.',
         tv_screen_joining: 'Joining party {{party}}…',
         tv_screen_reconnecting: 'Connection to the host lost, reconnecting…',
@@ -746,12 +746,12 @@ export const melodiqResources = {
       },
       tv_menu: {
         connected: 'TV verbunden',
-        open_window_tooltip: 'TV-Fenster öffnen',
-        open_window: 'Fenster öffnen',
         disconnect: 'Trennen',
         tv_title: 'Melodiq TV',
         tv_connected: 'Mit Controller verbunden',
         tv_waiting: 'Warte auf Controller...',
+        tv_open_from_host:
+          'Öffne diesen Bildschirm über "Auf anderem Fernseher zeigen" in Melodiq auf dem Host-Gerät.',
         tv_stuck: 'Hängt es? Lade diese Seite oder den Host neu.',
         tv_screen_joining: 'Verbinde mit Party {{party}}…',
         tv_screen_reconnecting: 'Verbindung zum Host verloren, verbinde neu…',

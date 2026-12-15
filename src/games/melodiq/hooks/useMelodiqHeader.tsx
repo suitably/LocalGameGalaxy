@@ -28,7 +28,6 @@ interface UseMelodiqHeaderProps {
   refreshSongs?: () => Promise<void>;
   isClient: boolean;
   isTVConnected: boolean;
-  openTVWindow: () => void;
   disconnectTV: () => void;
   clientRole: string;
   onBackToHome?: () => void;
@@ -40,7 +39,6 @@ export const useMelodiqHeader = ({
   setCurrentView,
   isClient,
   isTVConnected,
-  openTVWindow,
   disconnectTV,
   clientRole,
   onBackToHome,
@@ -55,7 +53,6 @@ export const useMelodiqHeader = ({
   const callbacksRef = useRef({
     setCurrentView,
     onBackToHome,
-    openTVWindow,
     disconnectTV,
     onOpenLocalFolder,
   });
@@ -63,7 +60,6 @@ export const useMelodiqHeader = ({
     callbacksRef.current = {
       setCurrentView,
       onBackToHome,
-      openTVWindow,
       disconnectTV,
       onOpenLocalFolder,
     };
@@ -102,7 +98,6 @@ export const useMelodiqHeader = ({
     return (
       <TVModeButton
         isTVConnected={isTVConnected}
-        onOpenTV={() => callbacksRef.current.openTVWindow()}
         onDisconnect={() => callbacksRef.current.disconnectTV()}
         screenRoute={screenRoute}
       />
