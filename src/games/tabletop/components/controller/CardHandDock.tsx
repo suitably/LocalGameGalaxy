@@ -10,6 +10,7 @@ import { fanLayout } from '../../logic/handFan';
 import { useElementWidth } from '../../hooks/useElementWidth';
 import { CardZoomDialog, type CardZoomTarget } from '../surface/CardZoomDialog';
 import { HandCardItem } from './HandCardItem';
+import { safeBottom } from '../../../../lib/safeArea';
 
 /** Width of a controller hand card (`HandCardItem`). */
 const CONTROLLER_CARD_W = 80;
@@ -48,7 +49,7 @@ export const CardHandDock: React.FC<CardHandDockProps> = ({
         borderTop: '1px solid',
         borderColor: 'divider',
         p: 1.5,
-        pb: 'max(16px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 16px)))',
+        pb: safeBottom(16),
         display: 'flex',
         flexDirection: 'column',
         gap: 1.5,

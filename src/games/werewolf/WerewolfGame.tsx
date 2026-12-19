@@ -14,6 +14,7 @@ import { usePageTitle } from '../../context/titleContextCore';
 import { WerewolfGameProvider } from './context/WerewolfGameContext';
 import { useWerewolfGame } from './context/werewolfGameContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
+import { safeBottomPlus } from '../../lib/safeArea';
 
 const WerewolfGameContent: React.FC = () => {
   const { t } = useTranslation();
@@ -43,7 +44,7 @@ const WerewolfGameContent: React.FC = () => {
     <Box
       sx={{
         p: 2,
-        pb: 'calc(16px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))',
+        pb: safeBottomPlus(16),
         height: '100%',
         overflow: 'auto',
       }}
