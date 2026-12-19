@@ -14,6 +14,7 @@ import {
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/CloseRounded';
 import { useTranslation } from 'react-i18next';
+import { SAFE_BOTTOM } from '../../../lib/safeArea';
 
 interface NotesSheetProps {
   open: boolean;
@@ -46,7 +47,7 @@ export const NotesSheet: React.FC<NotesSheetProps> = ({
                 borderTopLeftRadius: 20,
                 borderTopRightRadius: 20,
                 maxHeight: '75dvh',
-                pb: 'env(safe-area-inset-bottom)',
+                pb: SAFE_BOTTOM,
               }
             : { width: 440, maxWidth: '100vw' },
         },

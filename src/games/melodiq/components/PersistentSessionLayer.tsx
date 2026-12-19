@@ -2,6 +2,7 @@ import { forwardRef, type ComponentProps } from 'react';
 import { Box } from '@mui/material';
 import { PhonePartChoiceProvider } from '../gameplay/components/PhonePartChoiceProvider';
 import { MelodiqSession, type MelodiqSessionHandle } from '../gameplay/MelodiqSession';
+import { SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP } from '../../../lib/safeArea';
 
 interface PersistentSessionLayerProps extends ComponentProps<typeof MelodiqSession> {
   /** Session is shown full screen; otherwise it stays mounted but hidden. */
@@ -18,10 +19,10 @@ export const PersistentSessionLayer = forwardRef<MelodiqSessionHandle, Persisten
         left: 0,
         right: 0,
         bottom: 0,
-        pt: 'var(--safe-area-inset-top, env(safe-area-inset-top, 0px))',
-        pb: 'var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))',
-        pl: 'var(--safe-area-inset-left, env(safe-area-inset-left, 0px))',
-        pr: 'var(--safe-area-inset-right, env(safe-area-inset-right, 0px))',
+        pt: SAFE_TOP,
+        pb: SAFE_BOTTOM,
+        pl: SAFE_LEFT,
+        pr: SAFE_RIGHT,
         zIndex: visible ? 1400 : -1, // Below everything if hidden
         visibility: visible ? 'visible' : 'hidden',
         display: 'flex',

@@ -16,6 +16,7 @@ import { SeatBadges } from './SeatBadges';
 import { SlotGrid } from './SlotGrid';
 import { TablePiles } from './TablePiles';
 import { vibrate } from '../../../../lib/haptics';
+import { safeBottomPlus } from '../../../../lib/safeArea';
 
 interface CardTableProps {
   view: ScriptView;
@@ -150,7 +151,7 @@ export const CardTable: React.FC<CardTableProps> = ({
           flexShrink: 0,
           px: 1,
           pt: 1,
-          pb: 'calc(8px + env(safe-area-inset-bottom))',
+          pb: safeBottomPlus(8),
           display: 'flex',
           flexDirection: 'column',
           gap: 1,

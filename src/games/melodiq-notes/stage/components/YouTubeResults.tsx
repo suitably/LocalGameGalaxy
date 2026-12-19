@@ -10,6 +10,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
+import { EmptyState } from '../../../../components/common/EmptyState';
 import SearchIcon from '@mui/icons-material/SearchRounded';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -92,11 +93,7 @@ export function YouTubeResults({
           {k('yt_search_error', { error })}
         </Typography>
       )}
-      {results?.length === 0 && !searching && (
-        <Typography variant="body2" color="text.secondary">
-          {k('yt_no_results')}
-        </Typography>
-      )}
+      {results?.length === 0 && !searching && <EmptyState dense message={k('yt_no_results')} />}
       {results && results.length > 0 && !isUrl(query) && (
         <List dense disablePadding>
           {results.map((r) => (

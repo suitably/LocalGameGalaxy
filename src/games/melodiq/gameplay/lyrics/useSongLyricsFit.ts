@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMediaQuery, useTheme } from '@mui/material';
+import { useIsDesktop } from '../../../../hooks/useBreakpoint';
 import type { Note } from '../../logic/songVocals';
 import {
   ACTIVE_LINE_REM,
@@ -33,7 +34,7 @@ export function useSongLyricsFit(
 ) {
   const theme = useTheme();
   const isLg = useMediaQuery(theme.breakpoints.up('lg'));
-  const isMd = useMediaQuery(theme.breakpoints.up('md'));
+  const isMd = useIsDesktop();
   const laneRef = useRef<HTMLDivElement>(null);
   const [laneWidth, setLaneWidth] = useState(0);
 
