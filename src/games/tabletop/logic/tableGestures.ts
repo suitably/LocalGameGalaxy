@@ -7,6 +7,7 @@
  */
 import type { BagWidget, DeckWidget, TabletopWidget } from './types';
 import type { TabletopAction } from './tabletopReducer';
+import { localId } from '../../../lib/secureRandom';
 
 /** Hold this long without moving to pick up a whole deck or bag. */
 export const LONG_PRESS_MS = 450;
@@ -35,8 +36,7 @@ export function deckShowsFront(deck: DeckWidget): boolean {
 /** Id of the widget a drag off this source takes: top card, last bag item or a fresh clone. */
 export function nextSourceItemId(
   widget: TabletopWidget,
-  newId: () => string = () =>
-    `tok_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 7)}`,
+  newId: () => string = () => localId('tok'),
 ): string | null {
   if (widget.type === 'deck') {
     const ids = (widget as DeckWidget).cardIds || [];

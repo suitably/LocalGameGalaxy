@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CODE_ALPHABET, randomBytes, randomHex, randomString } from './secureRandom';
+import { CODE_ALPHABET, localId, randomBytes, randomHex, randomString } from './secureRandom';
 
 describe('secureRandom', () => {
   const originalCrypto = globalThis.crypto;
@@ -45,5 +45,20 @@ describe('secureRandom', () => {
   it('throws instead of falling back when Web Crypto is missing', () => {
     vi.stubGlobal('crypto', undefined);
     expect(() => randomBytes(4)).toThrow('crypto.getRandomValues is not available');
+  });
+});
+
+describe('localId', () => {
+  it('returns prefix, underscore and a base36 body of the given length', () => {
+    expect(localId('tok', 5)).toMatch(/^tok_[0-9a-z]{5}$/);
+  });
+
+  it('defaults to 8 characters and omits the separator without a prefix', () => {
+    expect(localId()).toMatch(/^[0-9a-z]{8}$/);
+  });
+
+  it('does not repeat across many calls', () => {
+    const ids = new Set(Array.from({ length: 500 }, () => localId('x')));
+    expect(ids.size).toBe(500);
   });
 });
