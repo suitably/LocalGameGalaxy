@@ -17,6 +17,7 @@ import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
 import BrushRoundedIcon from '@mui/icons-material/BrushRounded';
 import PsychologyRoundedIcon from '@mui/icons-material/PsychologyRounded';
 import { useTranslation } from 'react-i18next';
+import { formatDate } from '../../../lib/utils/formatDate';
 import { playerAssignment } from '../logic/playerAssignment';
 import { gameNameOverride } from '../logic/gameNameOverride';
 import type { GuessArtGameRecord } from '../logic/types';
@@ -38,7 +39,7 @@ export const ActiveGamesList: React.FC<ActiveGamesListProps> = ({
   onEditGame,
   onOpenShareLinks,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   if (!games || games.length === 0) {
     return null;
@@ -66,7 +67,7 @@ export const ActiveGamesList: React.FC<ActiveGamesListProps> = ({
 
       {games.map((game) => {
         const playerNames = game.players.map((p) => p.name).join(', ');
-        const dateStr = new Date(game.updatedAt).toLocaleDateString();
+        const dateStr = formatDate(game.updatedAt, i18n.language);
         const isDrawing = game.status === 'drawing' || game.status === 'selecting';
 
         const drawerIdx =

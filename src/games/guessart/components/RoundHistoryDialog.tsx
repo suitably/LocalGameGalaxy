@@ -1,13 +1,6 @@
 import React from 'react';
-import {
-  Box,
-  Button,
-  CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  Stack,
-} from '@mui/material';
+import { Button, Dialog, DialogActions, DialogContent, Stack } from '@mui/material';
+import { LoadingState } from '../../../components/common/LoadingState';
 import { EmptyState } from '../../../components/common/EmptyState';
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import { useTranslation } from 'react-i18next';
@@ -52,9 +45,7 @@ export const RoundHistoryDialog: React.FC<RoundHistoryDialogProps> = ({
 
       <DialogContent dividers sx={{ p: { xs: 1.5, sm: 2.5 }, overflowY: 'auto' }}>
         {history.loading ? (
-          <Box display="flex" justifyContent="center" alignItems="center" py={6}>
-            <CircularProgress />
-          </Box>
+          <LoadingState sx={{ py: 6 }} />
         ) : history.rounds.length === 0 ? (
           <EmptyState message={t('guessart.noRoundsYet', 'Noch keine Runden gespielt.')} />
         ) : (

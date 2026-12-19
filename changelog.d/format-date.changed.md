@@ -1,0 +1,1 @@
+Dates in API key list, GuessArt, Storyteller and Melodiq history now follow the app language (de/en) instead of the browser locale; shared `formatDate` helper and `LoadingState` used for the last GuessArt spinners.

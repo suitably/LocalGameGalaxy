@@ -4,18 +4,19 @@ import { Box, Paper, Typography } from '@mui/material';
 import HistoryIcon from '@mui/icons-material/HistoryRounded';
 import { pieceColorForHue } from '../../logic/singerColor';
 import type { HistoricalEntry } from '../logic/scoreBoardRanking';
+import { formatDate } from '../../../../lib/utils/formatDate';
 import { EmptyState } from '../../../../components/common/EmptyState';
 
 const tabularNums = { fontVariantNumeric: 'tabular-nums' } as const;
 
-const formatDate = (iso: string): string =>
-  new Date(iso).toLocaleDateString(undefined, {
-    month: '2-digit',
-    day: '2-digit',
-    year: '2-digit',
-  });
+const SHORT_DATE: Intl.DateTimeFormatOptions = {
+  month: '2-digit',
+  day: '2-digit',
+  year: '2-digit',
+};
 
 const HistoryRow: React.FC<{ entry: HistoricalEntry; rank: number }> = ({ entry, rank }) => {
+  const { i18n } = useTranslation();
   const pieceKey = pieceColorForHue(entry.hue);
   return (
     <Box
@@ -68,7 +69,7 @@ const HistoryRow: React.FC<{ entry: HistoricalEntry; rank: number }> = ({ entry,
         variant="caption"
         sx={{ color: 'text.secondary', minWidth: 60, textAlign: 'right', ...tabularNums }}
       >
-        {formatDate(entry.date)}
+        {formatDate(entry.date, i18n.language, SHORT_DATE)}
       </Typography>
     </Box>
   );
