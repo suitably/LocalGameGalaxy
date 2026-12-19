@@ -2,46 +2,55 @@
   {
     "type": "sharedImportsGames",
     "file": "src/features/party/components/PartyGamePickerModal.tsx",
+    "count": 2,
     "reason": "Lists the user's saved tabletop games from the engine's IndexedDB store (listTabletopGames, TabletopGameSummary); moving the Dexie store out of the engine is a separate change (#839)."
   },
   {
     "type": "sharedImportsGames",
     "file": "src/lib/gameSettingsRegistry.tsx",
+    "count": 5,
     "reason": "Lazy registry of per-game settings sections, the settings counterpart of the catalogue; it must name each game's section component."
   },
   {
     "type": "sharedImportsGames",
     "file": "src/main.tsx",
+    "count": 1,
     "reason": "Mounts Melodiq's SettingsProvider around the whole app; only Melodiq consumes it, but it is mounted app-wide (TV sync, storage load), so moving it into the Melodiq routes is not provably behaviour-neutral (#843)."
   },
   {
     "type": "layerDirection",
     "file": "src/components/common/TvAppPairing.tsx",
+    "count": 2,
     "reason": "Pairing dialog renders the TV feature's useTvAppPairing hook and outcome type (src/features/tv); moving the hook down into src/modules is a separate change."
   },
   {
     "type": "layerDirection",
     "file": "src/components/connection/useDeviceConnectionSettings.ts",
+    "count": 1,
     "reason": "Uses isPartyRoomCode from src/features/party, which depends on the party manager's room state; needs a leaf helper in src/lib before it can move down."
   },
   {
     "type": "moduleDeepImports",
     "file": "src/games/melodiq/audio/MicrophoneManager.ts",
+    "count": 1,
     "reason": "Open Melodiq PRs #1026-#1033 edit this file; switch to the module barrel (src/modules/audio) after they merge."
   },
   {
     "type": "moduleDeepImports",
     "file": "src/games/melodiq/hooks/useMelodiqRoomTransport.ts",
+    "count": 2,
     "reason": "Open Melodiq PRs #1026-#1033 edit this file; switch to the module barrel (src/modules/room-game) after they merge."
   },
   {
     "type": "moduleDeepImports",
     "file": "src/games/melodiq/hooks/useRemoteHostSettings.ts",
+    "count": 1,
     "reason": "Open Melodiq PRs #1026-#1033 edit this file; switch to the module barrel (src/modules/room-game) after they merge."
   },
   {
     "type": "moduleDeepImports",
     "file": "src/games/melodiq/logic/pitchFrames.ts",
+    "count": 1,
     "reason": "Open Melodiq PRs #1026-#1033 edit this file; switch to the module barrel (src/modules/audio) after they merge."
   }
 ]

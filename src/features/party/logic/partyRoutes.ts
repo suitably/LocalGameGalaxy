@@ -4,15 +4,9 @@
 import { parseGameUrlParams } from '../../../modules/sharing';
 import { roomKeyParam } from '../../../modules/sync/roomKeys';
 import { launchablePartyTypes, partyGameRoute } from '../../../lib/catalog/views';
-import type { PartyGameType, RoomDiceGame } from './universalPartyManager';
+import type { PartyGameType } from './universalPartyManager';
 
-/** Wire values of the room dice games; the catalogue test checks they match the dice entries. */
-// game-list-ok
-export const ROOM_DICE_GAMES: readonly RoomDiceGame[] = ['knister', 'kniffel', 'qwixx'];
-
-/** Dice games that run in the party room with a sheet on every device. */
-export const isRoomDiceGame = (id: string | null | undefined): id is RoomDiceGame =>
-  ROOM_DICE_GAMES.includes(id as RoomDiceGame);
+export { ROOM_DICE_GAMES, isRoomDiceGame } from '../../../lib/catalog/partyTypes';
 
 export type LobbyEntry = { kind: 'join'; roomId: string } | { kind: 'create' };
 
@@ -59,9 +53,10 @@ export function buildInviteRoute(
   return `/party?${params.toString()}`;
 }
 
-const FALLBACK_GAME_ROUTE = '/games/guessart';
-
-/** Route of the active party game; each game's catalogue entry knows its own URL (`party.route`). */
+/**
+ * Route of the active party game; each game's catalogue entry knows its own URL (`party.route`).
+ * Without a (known) game it is the lobby of the room: `/party?room=<roomId>`.
+ */
 export function getGameRoute({
   gameType,
   tabletopGameId,
@@ -81,9 +76,10 @@ export function getGameRoute({
   /** Melodiq phones: custom tracker URLs from the lobby link, passed on to the phone route. */
   trackers?: string[];
 }): string {
-  if (!gameType) return FALLBACK_GAME_ROUTE;
+  const lobbyRoute = `/party?${new URLSearchParams({ room: roomId }).toString()}`;
+  if (!gameType) return lobbyRoute;
   const ctx = { roomId, isHost, seat, spectator, trackers, tabletopGameId };
-  return partyGameRoute(gameType, ctx) ?? FALLBACK_GAME_ROUTE;
+  return partyGameRoute(gameType, ctx) ?? lobbyRoute;
 }
 
 /**

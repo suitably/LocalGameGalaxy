@@ -3,9 +3,7 @@
  * Pure functions, no file access: callers pass the repo-relative path and the source text.
  */
 import path from 'node:path';
-
-/** Same specifier pattern as rule 13 (`from '…'`, `import '…'`, `import('…')`). */
-export const IMPORT_SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"]([^'"]+)['"]/g;
+import { findImportSpecifiers } from './import-specifiers.mjs';
 
 /**
  * Rule 14: layer -> layers it must not import. Order: lib, hooks, types -> modules ->
@@ -58,7 +56,7 @@ export function resolveSrcSpecifier(file, specifier) {
   } else {
     return null;
   }
-  return resolved.replace(/\.(?:tsx?|jsx?|mjs)$/, '');
+  return resolved.replace(/\/+$/, '').replace(/\.(?:tsx?|jsx?|mjs)$/, '');
 }
 
 /** First folder under src of a repo-relative posix path, or null. */
@@ -92,26 +90,42 @@ export function findLayerViolations(file, source) {
   const layerExempt = LAYER_ALLOWED_FILES.has(file);
   const ownModule = moduleOf(file);
   const found = [];
-  const lines = source.split('\n');
-  for (let i = 0; i < lines.length; i++) {
-    const trimmed = lines[i].trim();
-    if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) continue;
-    for (const m of lines[i].matchAll(IMPORT_SPECIFIER)) {
-      const target = resolveSrcSpecifier(file, m[1]);
-      if (!target) continue;
-      const targetLayer = layerOf(`${target}/`);
-      if (!layerExempt && targetLayer && forbidden.includes(targetLayer)) {
-        found.push({ rule: 'layerDirection', line: i + 1, snippet: trimmed, target });
-      }
-      const targetModule = moduleOf(target);
-      if (
-        targetModule &&
-        targetModule !== ownModule &&
-        !isAllowedModuleImport(targetModule, target)
-      ) {
-        found.push({ rule: 'moduleDeepImports', line: i + 1, snippet: trimmed, target });
-      }
+  const seen = new Set();
+  const add = (rule, { line, snippet }, target) => {
+    const key = `${rule}:${line}:${target}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    found.push({ rule, line, snippet, target });
+  };
+  for (const imp of findImportSpecifiers(source)) {
+    const target = resolveSrcSpecifier(file, imp.specifier);
+    if (!target) continue;
+    const targetLayer = layerOf(`${target}/`);
+    if (!layerExempt && targetLayer && forbidden.includes(targetLayer)) {
+      add('layerDirection', imp, target);
+    }
+    const targetModule = moduleOf(target);
+    if (
+      targetModule &&
+      targetModule !== ownModule &&
+      !isAllowedModuleImport(targetModule, target)
+    ) {
+      add('moduleDeepImports', imp, target);
     }
   }
   return found;
+}
+
+/**
+ * Baseline count check of rules 13-15. `entry` is the baseline entry of the file (undefined when
+ * none); `count` is the number of accepted violating import statements (missing = unlimited, the
+ * legacy file-level behaviour). Fewer hits than `count` pass (ratchet down is free).
+ * @returns {{ok: boolean, message?: string}}
+ */
+export function checkBaselineCount(hits, entry) {
+  if (!entry) return { ok: false, message: `${hits} import(s), not in baseline` };
+  if (typeof entry.count === 'number' && hits > entry.count) {
+    return { ok: false, message: `${hits} import(s), baseline allows ${entry.count}` };
+  }
+  return { ok: true };
 }

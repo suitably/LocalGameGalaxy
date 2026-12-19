@@ -62,7 +62,8 @@ import {
 } from './lib/header-rules.mjs';
 import { compareToBaseline, lowerBaseline, sortCounts } from './lib/lint-budget.mjs';
 import { catalogIds, findGameLists, isGameListCheckedFile } from './lib/game-lists.mjs';
-import { findLayerViolations } from './lib/layer-rules.mjs';
+import { checkBaselineCount, findLayerViolations } from './lib/layer-rules.mjs';
+import { findImportSpecifiers } from './lib/import-specifiers.mjs';
 import { buildImportGraph, cyclePath, findCycles } from './lib/import-cycles.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -178,9 +179,10 @@ const violations = {
   moduleDeepImports: [],
 };
 
+/** Rules 13-15: baseline entries may carry a `count` of accepted violating import statements. */
+const COUNTED_RULES = ['sharedImportsGames', 'layerDirection', 'moduleDeepImports'];
 /** Files outside src/games that may import game modules by design (ADR-0011: the catalogue lists every game). */
 const SHARED_TO_GAMES_ALLOWED = new Set(['src/lib/catalog/entries.ts']);
-const IMPORT_SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"]([^'"]+)['"]/g;
 /** True when an import specifier of `filePath` points into src/games. */
 function pointsIntoGames(filePath, specifier) {
   if (specifier.startsWith('.')) {
@@ -246,13 +248,13 @@ for (const filePath of allFiles) {
     !SHARED_TO_GAMES_ALLOWED.has(posixRel) &&
     !/\.test\.tsx?$/.test(posixRel)
   ) {
-    for (let i = 0; i < lines.length; i++) {
-      const trimmed = lines[i].trim();
-      if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) continue;
-      for (const m of lines[i].matchAll(IMPORT_SPECIFIER)) {
-        if (!pointsIntoGames(filePath, m[1])) continue;
-        violations.sharedImportsGames.push({ file: posixRel, line: i + 1, snippet: trimmed });
-      }
+    const reported = new Set();
+    for (const imp of findImportSpecifiers(content)) {
+      if (!pointsIntoGames(filePath, imp.specifier)) continue;
+      const key = `${imp.line}:${imp.specifier}`;
+      if (reported.has(key)) continue;
+      reported.add(key);
+      violations.sharedImportsGames.push({ file: posixRel, line: imp.line, snippet: imp.snippet });
     }
   }
 
@@ -775,16 +777,12 @@ const allCritical = [
     file: v.file,
     detail: `${v.currentGame} -> ${v.targetGame}`,
   })),
-  ...[...new Map(violations.sharedImportsGames.map((v) => [v.file, v])).values()].map((v) => ({
-    type: 'sharedImportsGames',
-    file: v.file,
-    detail: `line ${v.line}: ${v.snippet}`,
-  })),
-  ...['layerDirection', 'moduleDeepImports'].flatMap((type) =>
+  ...COUNTED_RULES.flatMap((type) =>
     [...new Map(violations[type].map((v) => [v.file, v])).values()].map((v) => ({
       type,
       file: v.file,
       detail: `line ${v.line}: ${v.snippet}`,
+      hits: violations[type].filter((o) => o.file === v.file).length,
     })),
   ),
   ...violations.rawStorage.map((v) => ({ type: 'rawStorage', file: v.file, detail: v.snippet })),
@@ -818,7 +816,18 @@ const allCritical = [
 const totalViolations = allCritical.length;
 
 // Check against baseline (ratchet mechanism)
-const freshViolations = allCritical.filter((v) => !baselineSet.has(`${v.type}:${v.file}`));
+// Rules 13-15: an entry may carry `count` (accepted import statements); more hits fail.
+const baselineByKey = new Map(
+  baselineEntries.filter((e) => typeof e !== 'string').map((e) => [`${e.type}:${e.file}`, e]),
+);
+const freshViolations = allCritical.filter((v) => {
+  const key = `${v.type}:${v.file}`;
+  if (!baselineSet.has(key)) return true;
+  if (!COUNTED_RULES.includes(v.type)) return false;
+  const check = checkBaselineCount(v.hits, baselineByKey.get(key));
+  if (!check.ok) v.detail = `${check.message}; ${v.detail}`;
+  return !check.ok;
+});
 const currentKeys = new Set(allCritical.map((v) => `${v.type}:${v.file}`));
 const resolvedBaselineGaps = [...baselineSet].filter((key) => !currentKeys.has(key));
 

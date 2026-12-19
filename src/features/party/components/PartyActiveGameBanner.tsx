@@ -89,9 +89,7 @@ export const PartyActiveGameBanner: React.FC<{ lobby: PartyLobbyController }> = 
               size="large"
               startIcon={<PlayArrowRoundedIcon />}
               onClick={() =>
-                navigate(
-                  getGameRoute(roomState?.activeGame || 'guessart', roomState?.tabletopGameId),
-                )
+                navigate(getGameRoute(roomState?.activeGame ?? null, roomState?.tabletopGameId))
               }
               sx={{
                 fontWeight: 800,

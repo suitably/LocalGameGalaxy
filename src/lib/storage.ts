@@ -31,9 +31,9 @@ export const storage = Object.assign(coreStorage, {
   /** @deprecated Use `setSignalingUrl` from `lib/webrtc/signalingSettings`. */
   setSignalingUrl: (url: string) => signaling.setSignalingUrl(url),
   /** @deprecated Use `getDisabledTrackerUrls` from `lib/webrtc/signalingSettings`. */
-  getDisabledTrackerUrls: (gameId?: string) => signaling.getDisabledTrackerUrls(gameId),
+  getDisabledTrackerUrls: (gameId: string) => signaling.getDisabledTrackerUrls(gameId),
   /** @deprecated Use `setDisabledTrackerUrls` from `lib/webrtc/signalingSettings`. */
-  setDisabledTrackerUrls: (urls: string[], gameId?: string) =>
+  setDisabledTrackerUrls: (urls: string[], gameId: string) =>
     signaling.setDisabledTrackerUrls(urls, gameId),
   /** @deprecated Use `getPushRelayUrl` from `lib/push/pushSettings`. */
   getPushRelayUrl: () => push.getPushRelayUrl(),

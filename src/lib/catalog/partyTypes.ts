@@ -16,6 +16,14 @@ export type PartyGameType =
   | 'werewolf'
   | RoomDiceGame;
 
+/** Wire values of the room dice games; the catalogue test checks they match the dice entries. */
+// game-list-ok
+export const ROOM_DICE_GAMES: readonly RoomDiceGame[] = ['knister', 'kniffel', 'qwixx'];
+
+/** Dice games that run in the party room with a sheet on every device. */
+export const isRoomDiceGame = (id: string | null | undefined): id is RoomDiceGame =>
+  ROOM_DICE_GAMES.includes(id as RoomDiceGame);
+
 /** What a game needs to build the URL of its running party room. */
 export interface PartyRouteContext {
   roomId: string;
