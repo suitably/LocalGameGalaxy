@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Player, GameState, DbCategory } from '../logic/types';
 import { pickWordPair } from '../logic/pickWordPair';
+import { shuffle } from '../../../lib/utils/shuffle';
 
 const INITIAL_STATE: GameState = {
   phase: 'LOBBY',
@@ -35,7 +36,7 @@ export function useImposterGameState(lobbyPlayers: Array<{ name: string }>, lang
       isKicked: false,
     }));
 
-    const shuffled = [...playerList].sort(() => 0.5 - Math.random());
+    const shuffled = shuffle(playerList);
     const imposterIds = new Set(shuffled.slice(0, setup.imposterCount).map((p) => p.id));
 
     const updatedPlayers = playerList.map((p) => ({
