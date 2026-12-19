@@ -3,12 +3,11 @@ import { type Song } from '../db';
 import { type PassiveGameState } from '../types';
 import { useMelodiqSettings } from './settingsContextCore';
 import { TvMediaAssembler, type TvMediaManifest } from '../logic/tvMediaTransfer';
-import { useMultiChannelSync } from '../../../modules/sync';
-import { TV_CONTROL_SYNC, type TvControlMessage } from '../logic/syncChannels';
+import type { TvControlMessage } from '../logic/syncChannels';
 import { shouldRenderTvState } from '../logic/hostStateStream';
 import { parseTvQueue, QUEUE_UPDATE_MESSAGE, type TvQueueEntry } from '../logic/tvQueue';
 import { TV_GAME_STATE_EVENT } from '../gameplay/logic/windowEvents';
-import { callTvPlaybackCommand } from '../logic/playbackActions';
+import { callTvPlaybackCommand, registerTvSongEnded } from '../logic/playbackActions';
 import { parseTvRemoteCommand } from '../logic/tvCommands';
 import {
   parseTvSessionResults,
@@ -18,7 +17,6 @@ import {
 import { useTvScreenLink } from './useTvScreenLink';
 import {
   mergeHostSessionInfo,
-  parseMelodiqScreenRoute,
   tvScreenSessionFromUrl,
   type TvScreenSession,
 } from '../logic/tvScreen';
@@ -48,7 +46,7 @@ export const useTVReceiver = () => {
   );
 
   // From the page URL and the host's `HOST_SESSION_INFO` only, never from storage: a remote
-  // screen has none, and a TV window on the host's device must not write the host's keys
+  // screen has none
   const [sessionInfo, setSessionInfo] = useState<TvScreenSession>(() =>
     tvScreenSessionFromUrl(parseGameUrlParams(), window.location.origin),
   );
@@ -64,19 +62,9 @@ export const useTVReceiver = () => {
     if (info) setSessionInfo((prev) => mergeHostSessionInfo(prev, info));
   }, []);
 
-  const [isScreenPage] = useState(() => parseMelodiqScreenRoute(parseGameUrlParams()) !== null);
-  // Broadcast channel to the host on this device; the handler is installed by the effect below
+  // The handler is installed by the effect below
   const handleMessageRef = useRef<(type: string, payload?: TVMessagePayload) => void>(() => {});
-  const { publish: publishLocal } = useMultiChannelSync<TvControlMessage<TVMessagePayload>>({
-    ...TV_CONTROL_SYNC,
-    selfEcho: false,
-    // A network screen takes the host's messages from the link only (a host on the same machine
-    // would reach it twice); it still hears `SONG_ENDED` from its own session here
-    onMessage: ({ type, payload }) => {
-      if (!isScreenPage || type === 'SONG_ENDED') handleMessageRef.current(type, payload);
-    },
-  });
-  // Network screen (`?role=screen`): the same messages from the host over WebRTC
+  // The messages from the host over WebRTC (the only transport)
   const sendToHostRef = useRef<(message: TvControlMessage) => void>(() => {});
   const screenLink = useTvScreenLink(
     (type, payload) => handleMessageRef.current(type, payload as TVMessagePayload | undefined),
@@ -99,7 +87,7 @@ export const useTVReceiver = () => {
     };
 
     const handleMessage = (type: string, payload?: TVMessagePayload) => {
-      if (!payload && type !== 'PING' && type !== 'STOP_SONG' && type !== 'SONG_ENDED') return;
+      if (!payload && type !== 'STOP_SONG') return;
 
       if (type === 'HOST_SESSION_INFO' && payload) {
         updateSessionInfo(payload);
@@ -153,26 +141,27 @@ export const useTVReceiver = () => {
           renderedStateRef.current = { state, at: now };
           setPassiveState(state);
         }
-      } else if (type === 'PING') {
-        publishLocal({ type: 'PONG' });
-      } else if (type === 'SONG_ENDED') {
-        // This TV's own session ended the song; a network screen tells the host
-        sendToHostRef.current({ type: 'SONG_ENDED' });
       }
     };
 
     handleMessageRef.current = handleMessage;
-    if (!isScreenPage) publishLocal({ type: 'TV_READY' });
+    // This TV's own session ended the song: the host decides what comes next
+    const unregisterSongEnded = registerTvSongEnded(() =>
+      sendToHostRef.current({ type: 'SONG_ENDED' }),
+    );
 
     return () => {
       handleMessageRef.current = () => {};
+      unregisterSongEnded();
     };
-  }, [applyRemoteSettings, updateSessionInfo, publishLocal, isScreenPage]);
+  }, [applyRemoteSettings, updateSessionInfo]);
 
   return {
     activeSong,
     setActiveSong,
     passiveState,
+    /** The page was opened with a screen route; otherwise it has no host to talk to. */
+    hasScreenRoute: sessionInfo.partyId !== '',
     isConnected: screenLink.state.kind === 'connected',
     screenLink: screenLink.state,
     downloadingSong,

@@ -117,12 +117,12 @@ describe('TV screen session', () => {
     });
   });
 
-  it('reads a TV window URL (party, baseUrl) and an empty URL', () => {
+  it('ignores an old TV window link (no role=screen) and reads an empty URL', () => {
     const params = new URLSearchParams('party=XY12&baseUrl=http%3A%2F%2Fhost%3A5173');
     expect(tvScreenSessionFromUrl(params, ORIGIN)).toEqual({
-      partyId: 'XY12',
+      partyId: '',
       activeTrackerUrls: [],
-      baseUrl: 'http://host:5173',
+      baseUrl: ORIGIN,
     });
     expect(tvScreenSessionFromUrl(new URLSearchParams(), ORIGIN)).toEqual({
       partyId: '',

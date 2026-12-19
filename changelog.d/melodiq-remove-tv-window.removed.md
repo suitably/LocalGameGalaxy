@@ -1,0 +1,1 @@
+- **Melodiq: popup TV window removed**: "Open window" is gone from the TV menu. Show the TV with "Show on another TV" (link or QR code); this also works on the same device, but it joins the party over WebRTC and so needs a signaling tracker (a local tracker or the LAN host), which the popup did not.
