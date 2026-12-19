@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Button,
   Chip,
@@ -16,6 +16,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useTranslation } from 'react-i18next';
 import { getRoomKey, roomKeyParam } from '../../../modules/sync/roomKeys';
 import { buildShareUrl } from '../logic/shareUrl';
+import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
 
 const shareUrlFor = (roomId: string) =>
   buildShareUrl(window.location, roomId, roomKeyParam(getRoomKey(roomId)));
@@ -28,12 +29,10 @@ interface GarticShareDialogProps {
 
 export const GarticShareDialog: React.FC<GarticShareDialogProps> = ({ open, roomId, onClose }) => {
   const { t } = useTranslation();
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyToClipboard();
 
   const handleCopyLink = () => {
-    navigator.clipboard.writeText(shareUrlFor(roomId));
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    void copy(shareUrlFor(roomId));
   };
 
   return (
