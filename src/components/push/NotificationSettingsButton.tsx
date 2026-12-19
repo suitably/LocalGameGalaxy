@@ -22,7 +22,7 @@ export const NotificationSettingsButton: React.FC = () => {
         color="inherit"
         startIcon={<NotificationsRoundedIcon fontSize="small" />}
         onClick={() => setOpen(true)}
-        sx={{ textTransform: 'none', minHeight: 36, color: 'text.secondary' }}
+        sx={{ textTransform: 'none', color: 'text.secondary' }}
       >
         {t('settings.notify_open', 'Benachrichtigungen einrichten')}
       </Button>

@@ -130,7 +130,6 @@ export const KniffelRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
             variant="contained"
             color="secondary"
             onClick={() => dispatch({ type: 'NEW_GAME' })}
-            sx={{ minHeight: 44 }}
           >
             {t('games.kniffel.play_again', 'Nochmal spielen')}
           </Button>

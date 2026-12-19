@@ -16,6 +16,7 @@ import { RoomResult } from './components/room/RoomResult';
 import { RoomVote } from './components/room/RoomVote';
 import { useImposterRoom } from './hooks/useImposterRoom';
 import { LoadingState } from '../../components/common/LoadingState';
+import { GameLayout } from '../../components/Layout/GameLayout';
 
 export const ImposterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
   const { t } = useTranslation();
@@ -97,8 +98,8 @@ export const ImposterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
   };
 
   return (
-    <Box sx={{ p: 2, height: '100%', overflow: 'auto' }}>
-      <Box sx={{ maxWidth: 'sm', mx: 'auto', py: 2 }}>
+    <GameLayout maxWidth="sm">
+      <Box sx={{ py: 2 }}>
         {!me && view.phase !== 'SETUP' && (
           <Typography variant="overline" color="text.secondary" display="block" textAlign="center">
             {t('games.imposter.room.table_hint')}
@@ -106,6 +107,6 @@ export const ImposterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
         )}
         {body()}
       </Box>
-    </Box>
+    </GameLayout>
   );
 };

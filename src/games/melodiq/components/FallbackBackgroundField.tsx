@@ -24,7 +24,7 @@ export const FallbackBackgroundField: React.FC<FallbackBackgroundFieldProps> = (
           onChange={(e) => onChange(e.target.value)}
           placeholder="e.g. https://example.com/loop.mp4"
         />
-        <Button variant="outlined" component="label" sx={{ height: 40, whiteSpace: 'nowrap' }}>
+        <Button variant="outlined" component="label" sx={{ whiteSpace: 'nowrap' }}>
           {t('melodiq.settings_panel.browse')}
           <input
             type="file"

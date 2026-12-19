@@ -6,13 +6,12 @@ import {
   ListItemButton,
   ListItemText,
   Typography,
-  useMediaQuery,
-  type Theme,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { NotesDialogFrame } from '../../components/NotesDialogFrame';
 import type { PendingReview } from '../useBatchImport';
 import { formatClock } from '../../../../lib/utils/formatClock';
+import { useIsPhone } from '../../../../hooks/useBreakpoint';
 
 const clock = (sec: number) => formatClock(Math.round(sec));
 
@@ -27,7 +26,7 @@ export function RecordingReviewDialog({ review, onResolve }: RecordingReviewDial
   const { t } = useTranslation();
   const k = (key: string, opts?: Record<string, unknown>) =>
     t(`games.melodiq_notes.stage.${key}`, opts ?? {});
-  const phone = useMediaQuery((theme: Theme) => theme.breakpoints.down('sm'));
+  const phone = useIsPhone();
   return (
     <NotesDialogFrame
       open

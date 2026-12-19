@@ -7,9 +7,7 @@ import {
   Button,
   Typography,
   Box,
-  useMediaQuery,
 } from '@mui/material';
-import type { Theme } from '@mui/material/styles';
 import StyleIcon from '@mui/icons-material/StyleRounded';
 import CasinoIcon from '@mui/icons-material/CasinoRounded';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +16,7 @@ import { ALL_SHEET_TYPES } from '../logic/sheetDefinitions';
 import { QwixxRulesDialog } from './QwixxRulesDialog';
 import { QwixxSheetCard } from './QwixxSheetCard';
 import { useSheetSelectorState, type SelectSheetHandler } from './useSheetSelectorState';
+import { useIsPhone } from '../../../hooks/useBreakpoint';
 
 interface QwixxSheetSelectorProps {
   open: boolean;
@@ -35,7 +34,7 @@ export const QwixxSheetSelector: React.FC<QwixxSheetSelectorProps> = ({
   const { t } = useTranslation();
   const state = useSheetSelectorState({ currentSheetType, onSelectSheet, onClose });
   // Phones: full-screen dialog with a compact two-column grid, so many sheets fit at once.
-  const phone = useMediaQuery((theme: Theme) => theme.breakpoints.down('sm'));
+  const phone = useIsPhone();
 
   return (
     <>

@@ -26,6 +26,7 @@ import { usePlaylists } from '../hooks/usePlaylists';
 import { useSongs } from '../hooks/useSongsCore';
 import { useQueue } from '../hooks/useQueue';
 import { songsByIds } from '../../../modules/song-library';
+import { EmptyState } from '../../../components/common/EmptyState';
 
 interface PlaylistDetailsProps {
   playlistId: string;
@@ -95,9 +96,7 @@ export const PlaylistDetails: React.FC<PlaylistDetailsProps> = ({ playlistId }) 
 
       <Box sx={{ flexGrow: 1, overflow: 'auto', bgcolor: 'background.paper', borderRadius: 3 }}>
         {playlistSongs.length === 0 ? (
-          <Box sx={{ textAlign: 'center', py: 8, opacity: 0.6 }}>
-            <Typography variant="body1">{t('melodiq.playlist_empty')}</Typography>
-          </Box>
+          <EmptyState message={t('melodiq.playlist_empty')} />
         ) : (
           <List disablePadding>
             {playlistSongs.map((song, index) => (

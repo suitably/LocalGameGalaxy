@@ -1,13 +1,13 @@
 import React from 'react';
-import { alpha, Chip, Tooltip, useMediaQuery, useTheme } from '@mui/material';
+import { alpha, Chip, Tooltip } from '@mui/material';
 import TransferWithinAStationRoundedIcon from '@mui/icons-material/TransferWithinAStationRounded';
 import { useTranslation } from 'react-i18next';
+import { useIsPhone } from '../../../hooks/useBreakpoint';
 
 /** Header badge: the host plays this one turn locally, then it reverts to the remote player. */
 export const TemporaryTurnChip: React.FC = () => {
   const { t } = useTranslation();
-  const theme = useTheme();
-  const isSmallScreen = useMediaQuery(theme.breakpoints.down('sm'));
+  const isSmallScreen = useIsPhone();
   return (
     <Tooltip
       title={t('guessart.temporaryTurnDesc', 'Nur für diesen Zug lokal – danach wieder Remote')}

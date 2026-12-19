@@ -8,8 +8,6 @@ import {
   ListItemText,
   Stack,
   Typography,
-  useMediaQuery,
-  type Theme,
 } from '@mui/material';
 import UploadIcon from '@mui/icons-material/UploadFileRounded';
 import { useRef } from 'react';
@@ -19,6 +17,7 @@ import { BATCH_SCORE_ACCEPT } from '../logic/batchImport';
 import { useBatchImport, type BatchItem } from '../useBatchImport';
 import { batchProgressText } from './batchProgress';
 import { RecordingReviewDialog } from './RecordingReviewDialog';
+import { useIsPhone } from '../../../../hooks/useBreakpoint';
 
 interface BatchImportDialogProps {
   /** `changed`: at least one song folder was filled, so the library reloads. */
@@ -35,7 +34,7 @@ export function BatchImportDialog({ onClose }: BatchImportDialogProps) {
   const { t } = useTranslation();
   const k = (key: string, opts?: Record<string, unknown>) =>
     t(`games.melodiq_notes.stage.${key}`, opts ?? {});
-  const phone = useMediaQuery((theme: Theme) => theme.breakpoints.down('sm'));
+  const phone = useIsPhone();
   const batch = useBatchImport();
   const input = useRef<HTMLInputElement>(null);
 

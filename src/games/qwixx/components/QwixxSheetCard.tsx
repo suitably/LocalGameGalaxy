@@ -179,7 +179,7 @@ export const QwixxSheetCard: React.FC<QwixxSheetCardProps> = ({
               fullWidth
               startIcon={<CasinoIcon />}
               onClick={onReroll}
-              sx={{ fontSize: '0.75rem', height: 26, textTransform: 'none', fontWeight: 'bold' }}
+              sx={{ fontSize: '0.75rem', textTransform: 'none', fontWeight: 'bold' }}
             >
               {t('games.qwixx.reroll_layout', 'Neu mischen')}
             </Button>

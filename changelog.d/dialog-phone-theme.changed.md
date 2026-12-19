@@ -1,0 +1,1 @@
+- **Dialogs on phones**: dialogs keep a 16px margin and never exceed the viewport height, and their action buttons stack full-width with the primary action on top (theme defaults for `MuiDialog` and `MuiDialogActions`); desktop is unchanged.

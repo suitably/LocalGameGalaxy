@@ -16,6 +16,7 @@ import CheckIcon from '@mui/icons-material/CheckRounded';
 import PersonAddIcon from '@mui/icons-material/PersonAddRounded';
 import { useTranslation } from 'react-i18next';
 import { piecePalette } from '../../../lib/themeTokens';
+import { invisibleHitArea } from '../../../lib/touchTarget';
 import { hueForPieceColor, PIECE_HUES, pieceColorForHue, singerColor } from '../logic/singerColor';
 import type { UserProfile } from '../types';
 
@@ -100,6 +101,7 @@ export const UserProfilesManager: React.FC<UserProfilesManagerProps> = ({
                   mt: 1,
                   width: 32,
                   height: 32,
+                  ...invisibleHitArea(),
                   borderRadius: '50%',
                   bgcolor: singerColor(profile.hue),
                   cursor: 'pointer',
@@ -176,8 +178,6 @@ export const UserProfilesManager: React.FC<UserProfilesManagerProps> = ({
                     }
                   }}
                   sx={{
-                    width: 40,
-                    height: 40,
                     bgcolor: piecePalette[color],
                     color: piecePalette.contrastText,
                     border: (theme) =>
