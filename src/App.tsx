@@ -1,6 +1,5 @@
 import { Suspense, lazy, useEffect } from 'react';
 import { Routes, Route, useNavigate } from 'react-router-dom';
-import { CircularProgress, Box } from '@mui/material';
 import { App as CapacitorApp } from '@capacitor/app';
 import { MainLayout } from './components/Layout/MainLayout';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -10,6 +9,7 @@ import { hasGitHubPAT } from './lib/github';
 import { runBackHandlers } from './lib/backButton';
 import { settingsPath } from './lib/settingsRoutes';
 import { TV_START_PATH, useTvStartRedirect } from './features/tv/useTvStartRedirect';
+import { LoadingState } from './components/common/LoadingState';
 
 // Route-level code splitting: the hub and settings load on first visit (the party lobby is a
 // catalogue entry like the games, see src/lib/catalog/entries.ts).
@@ -23,11 +23,7 @@ const TvStartScreen = lazy(() =>
 );
 
 // Loading fallback component
-const LoadingFallback = () => (
-  <Box display="flex" justifyContent="center" alignItems="center" minHeight="100dvh">
-    <CircularProgress />
-  </Box>
-);
+const LoadingFallback = () => <LoadingState sx={{ minHeight: '100dvh' }} />;
 
 function FeedbackRedirect() {
   const navigate = useNavigate();

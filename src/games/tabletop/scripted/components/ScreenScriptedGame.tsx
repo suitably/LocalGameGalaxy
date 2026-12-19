@@ -5,12 +5,12 @@
  * the host publishes (no hands) and can never move.
  */
 import React from 'react';
-import { CircularProgress, Stack } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useWakeLock } from '../../../../hooks/useWakeLock';
 import { TvThemeProvider } from '../../../../components/common/TvThemeProvider';
 import { useScreenSession } from '../hooks/useScreenSession';
 import { CardTable } from './CardTable';
+import { LoadingState } from '../../../../components/common/LoadingState';
 
 const never = () => false;
 const noMove = () => {};
@@ -25,9 +25,7 @@ export const ScreenScriptedGame: React.FC<{ scriptId: string; roomId: string }> 
   return (
     <TvThemeProvider>
       {!synced || !packet || !packet.view ? (
-        <Stack alignItems="center" py={6}>
-          <CircularProgress />
-        </Stack>
+        <LoadingState />
       ) : (
         <CardTable
           view={packet.view}

@@ -10,7 +10,6 @@ import {
   MenuItem,
   FormControl,
   InputLabel,
-  CircularProgress,
   Alert,
   FormHelperText,
 } from '@mui/material';
@@ -20,6 +19,7 @@ import { SettingsCardHeader } from './SettingsCardHeader';
 import { settingsCardSx } from '../settings/settingsStyles';
 import { melodiqFetch } from '../../lib/companion/melodiqFetch';
 import type { ServerPreferencesResponse, DownloadMode } from './serverConfigTypes';
+import { LoadingState } from '../common/LoadingState';
 
 export const ServerPreferences: React.FC = () => {
   const { t } = useTranslation();
@@ -131,9 +131,7 @@ export const ServerPreferences: React.FC = () => {
       )}
 
       {loading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
-          <CircularProgress size={28} />
-        </Box>
+        <LoadingState size={28} dense />
       ) : (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, mt: 1 }}>
           {/* Video Download Mode */}

@@ -11,6 +11,7 @@ import { useStoryRoom } from '../hooks/useStoryRoom';
 import { StoryWriterView } from './StoryWriterView';
 import { StoryReaderModal } from './StoryReaderModal';
 import { StorySpectatorView } from './StorySpectatorView';
+import { LoadingState } from '../../../components/common/LoadingState';
 
 /** Storyteller played live in a party room: the room's players write in turn. */
 export const StoryRoomGame: React.FC<{ roomId: string; language: string }> = ({
@@ -61,17 +62,16 @@ export const StoryRoomGame: React.FC<{ roomId: string; language: string }> = ({
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%' }}>
       <Box sx={{ flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         {!live.synced || !game ? (
-          <Stack alignItems="center" gap={2} py={6}>
-            <CircularProgress />
-            <Typography color="text.secondary" textAlign="center">
-              {live.synced && live.isHost
+          <LoadingState
+            label={
+              live.synced && live.isHost
                 ? t(
                     'storyteller.roomNeedTwo',
                     'Es werden mindestens 2 Spieler in der Lobby benötigt.',
                   )
-                : t('storyteller.roomConnecting', 'Verbinde mit dem Raum …')}
-            </Typography>
-          </Stack>
+                : t('storyteller.roomConnecting', 'Verbinde mit dem Raum …')
+            }
+          />
         ) : done ? (
           <Stack alignItems="center" gap={2} py={6}>
             <Typography variant="h6">

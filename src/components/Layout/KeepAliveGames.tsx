@@ -1,10 +1,11 @@
 import React, { Suspense, useState } from 'react';
-import { Box, CircularProgress } from '@mui/material';
+import { Box } from '@mui/material';
 import { Route, Routes, useLocation, type Location } from 'react-router-dom';
 import { RouteActiveContext } from '../../context/routeActiveContext';
 import { ErrorBoundary } from '../ErrorBoundary';
 import type { GameDefinition } from '../../lib/catalog/types';
 import { isOnRoute, keepAliveGames } from './keepAliveRoutes';
+import { LoadingState } from '../common/LoadingState';
 
 /**
  * One keep-alive game: mounted on its first visit, then only hidden. Its subtree keeps the
@@ -34,15 +35,7 @@ const KeptGame: React.FC<{ game: GameDefinition }> = ({ game }) => {
             path={`/${game.route}`}
             element={
               <ErrorBoundary componentName={game.id}>
-                <Suspense
-                  fallback={
-                    <Box display="flex" justifyContent="center" alignItems="center" flex={1}>
-                      <CircularProgress />
-                    </Box>
-                  }
-                >
-                  {game.component}
-                </Suspense>
+                <Suspense fallback={<LoadingState fullHeight />}>{game.component}</Suspense>
               </ErrorBoundary>
             }
           />

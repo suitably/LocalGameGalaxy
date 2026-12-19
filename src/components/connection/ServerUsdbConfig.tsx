@@ -10,6 +10,7 @@ import { settingsCardSx } from '../settings/settingsStyles';
 import { UsdbMissingBanner } from './usdb/UsdbMissingBanner';
 import { UsdbPasswordField } from './usdb/UsdbPasswordField';
 import { useUsdbCredentials } from './usdb/useUsdbCredentials';
+import { LoadingState } from '../common/LoadingState';
 
 export interface ServerUsdbConfigProps {
   autoFocusUsdb?: boolean;
@@ -82,9 +83,7 @@ export const ServerUsdbConfig: React.FC<ServerUsdbConfigProps> = ({
       {showMissingBanner && !isConfigured && <UsdbMissingBanner />}
 
       {loading ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', p: 3 }}>
-          <CircularProgress size={28} />
-        </Box>
+        <LoadingState size={28} dense />
       ) : (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 1 }}>
           <TextField

@@ -6,7 +6,7 @@
  */
 import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Alert, Box, Button, CircularProgress, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
 import { GameLayout } from '../../components/Layout/GameLayout';
@@ -18,6 +18,7 @@ import { ShareLinkCard } from './components/ShareLinkCard';
 import { AdminStatus } from './components/AdminStatus';
 import { AdminActions } from './components/AdminActions';
 import { PotEntriesOverview } from './components/PotEntriesOverview';
+import { LoadingState } from '../../components/common/LoadingState';
 
 export const DrawPotAdmin: React.FC = () => {
   const { potId = '' } = useParams();
@@ -67,9 +68,7 @@ export const DrawPotAdmin: React.FC = () => {
         />
       </GameLayout>
     ) : (
-      <Box display="flex" justifyContent="center" py={6}>
-        <CircularProgress />
-      </Box>
+      <LoadingState />
     );
 
   const link = participantLink(potId, a.backend);

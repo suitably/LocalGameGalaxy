@@ -5,7 +5,7 @@
  * (`useImposterRoom`). A device without a seat is the table: phase, progress and the result.
  */
 import React, { useCallback } from 'react';
-import { Box, Button, CircularProgress, Typography } from '@mui/material';
+import { Box, Button, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
 import { PartyRoomConnecting } from '../../modules/party';
@@ -15,6 +15,7 @@ import { RoomCountdown } from './components/room/RoomCountdown';
 import { RoomResult } from './components/room/RoomResult';
 import { RoomVote } from './components/room/RoomVote';
 import { useImposterRoom } from './hooks/useImposterRoom';
+import { LoadingState } from '../../components/common/LoadingState';
 
 export const ImposterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
   const { t } = useTranslation();
@@ -36,9 +37,7 @@ export const ImposterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
         return dbReady ? (
           <GameSetup players={view.players} onStartGame={(setup) => void start(setup)} />
         ) : (
-          <Box display="flex" justifyContent="center" py={6}>
-            <CircularProgress />
-          </Box>
+          <LoadingState />
         );
       case 'REVEAL':
         return (
