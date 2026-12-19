@@ -2,8 +2,9 @@
  * Scoreboard, cover and "<name> fertig" for several sheets on one device [ID: GAME-QWIXX-TABLE-BAR]
  */
 import React from 'react';
-import { Box, Chip, Stack } from '@mui/material';
+import { Chip, Stack } from '@mui/material';
 import { HandoverCover, SwitchPlayerButton } from '../../../modules/pass-and-play';
+import { QwixxStickyAction } from './QwixxStickyAction';
 import type { useQwixxLocalTable } from '../useQwixxLocalTable';
 
 type LocalTable = ReturnType<typeof useQwixxLocalTable>;
@@ -48,17 +49,8 @@ export const QwixxTableSwitch: React.FC<{ table: LocalTable }> = ({ table }) => 
   if (scores.length < 2) return null;
   const current = scores.find((s) => s.id === activeId);
   return (
-    <Box
-      sx={{
-        position: 'sticky',
-        bottom: 'max(12px, env(safe-area-inset-bottom))',
-        display: 'flex',
-        justifyContent: 'center',
-        mt: 2,
-        zIndex: 2,
-      }}
-    >
+    <QwixxStickyAction>
       <SwitchPlayerButton onClick={handover.startSwitch} currentName={current?.name} />
-    </Box>
+    </QwixxStickyAction>
   );
 };

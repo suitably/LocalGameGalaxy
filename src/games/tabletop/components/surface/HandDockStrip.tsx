@@ -20,6 +20,7 @@ import { SupplyPieceItem } from './SupplyPieceItem';
 import { HandFan } from './HandFan';
 import { HandDockHeader } from './HandDockHeader';
 import { CardZoomDialog, type CardZoomTarget } from './CardZoomDialog';
+import { safeBottom } from '../../../../lib/safeArea';
 
 interface HandDockStripProps {
   state: TabletopGameState;
@@ -81,7 +82,7 @@ export const HandDockStrip: React.FC<HandDockStripProps> = ({ state, dispatch })
         flexDirection: 'column',
         px: 2,
         pt: 1,
-        pb: 'max(8px, env(safe-area-inset-bottom))',
+        pb: safeBottom(8),
         boxSizing: 'border-box',
         userSelect: 'none',
       }}
