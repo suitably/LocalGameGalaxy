@@ -1,0 +1,114 @@
+/**
+ * Whisperword (Flüsterwort): word guessing with hidden roles on one device [ID: GAME-WHISPERWORD]
+ */
+import React, { useEffect, useState } from 'react';
+import { Box } from '@mui/material';
+import InfoIcon from '@mui/icons-material/InfoRounded';
+import { useTranslation } from 'react-i18next';
+import { usePageTitle } from '../../context/titleContextCore';
+import { useHeaderLayout } from '../../context/headerLayoutContextCore';
+import { useWakeLock } from '../../hooks/useWakeLock';
+import { useLobbyPlayers } from '../../modules/player-management';
+import { STORAGE_KEYS } from '../../lib/storage';
+import { AccuseView } from './components/AccuseView';
+import { InfoDialog } from './components/InfoDialog';
+import { QuestionView } from './components/QuestionView';
+import { ResultView } from './components/ResultView';
+import { RevealView } from './components/RevealView';
+import { SetupView } from './components/SetupView';
+import { WordPickView } from './components/WordPickView';
+import { useWhisperwordState } from './hooks/useWhisperwordState';
+import { MAX_PLAYERS, MIN_PLAYERS, revealOrder } from './logic/whisperword';
+
+export const WhisperwordGame: React.FC = () => {
+  const { t, i18n } = useTranslation();
+  usePageTitle(t('games.whisperword.title'));
+
+  const { players, addPlayer, removePlayer } = useLobbyPlayers({
+    storageKey: STORAGE_KEYS.WHISPERWORD_SETUP_PLAYERS,
+    defaultPlayers: [1, 2, 3, 4].map((n) => t('games.whisperword.setup.default_player', { n })),
+    minPlayers: MIN_PLAYERS,
+    maxPlayers: MAX_PLAYERS,
+  });
+  const game = useWhisperwordState(players, i18n.language);
+  const { state } = game;
+  useWakeLock(state.phase !== 'lobby');
+
+  const [infoOpen, setInfoOpen] = useState(false);
+  const { setMenuItems } = useHeaderLayout();
+  useEffect(() => {
+    setMenuItems([
+      {
+        label: t('common.a11y.info', 'Info'),
+        icon: <InfoIcon />,
+        action: () => setInfoOpen(true),
+        showAlways: true,
+      },
+    ]);
+    return () => setMenuItems([]);
+  }, [t, setMenuItems]);
+
+  const archivistName =
+    state.phase === 'lobby' ? '' : (state.players.find((p) => p.role === 'archivist')?.name ?? '');
+
+  const renderPhase = () => {
+    switch (state.phase) {
+      case 'lobby':
+        return (
+          <SetupView
+            players={players}
+            settings={game.settings}
+            onAddPlayer={addPlayer}
+            onRemovePlayer={removePlayer}
+            onChange={game.changeSettings}
+            onStart={game.start}
+          />
+        );
+      case 'pick':
+        return (
+          <WordPickView
+            archivistName={archivistName}
+            options={state.options}
+            onPick={game.pickWord}
+          />
+        );
+      case 'reveal': {
+        const player = revealOrder(state.players)[state.index];
+        return (
+          <RevealView key={player.id} player={player} word={state.word} onDone={game.nextReveal} />
+        );
+      }
+      case 'questions':
+        return (
+          <QuestionView
+            archivistName={archivistName}
+            word={state.word}
+            timerSeconds={state.settings.timerSeconds}
+            answers={state.answers}
+            onAnswer={game.answer}
+            onSolved={game.solved}
+            onTimeUp={game.timeUp}
+          />
+        );
+      case 'accuse':
+        return <AccuseView players={state.players} end={state.end} onAccuse={game.accuse} />;
+      case 'result':
+        return (
+          <ResultView
+            players={state.players}
+            word={state.word}
+            winner={state.winner}
+            accusedId={state.accusedId}
+            onPlayAgain={game.reset}
+          />
+        );
+    }
+  };
+
+  return (
+    <Box sx={{ p: 2, height: '100%', overflow: 'auto' }}>
+      <Box sx={{ py: 2 }}>{renderPhase()}</Box>
+      <InfoDialog open={infoOpen} onClose={() => setInfoOpen(false)} />
+    </Box>
+  );
+};

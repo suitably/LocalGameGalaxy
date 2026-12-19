@@ -443,6 +443,78 @@
         "table_hint": "This device shows the table"
       }
     },
+    "whisperword": {
+      "title": "Whisperword",
+      "description": "Guess the secret word with yes/no questions – while a hidden forger leads you astray.",
+      "pass_to": "Pass the phone to {{name}}",
+      "show": "Show",
+      "roles": {
+        "archivist": "Archivist",
+        "forger": "Forger",
+        "confidant": "Confidant",
+        "reader": "Reader"
+      },
+      "setup": {
+        "default_player": "Player {{n}}",
+        "difficulty": "Words",
+        "difficulty_easy": "Easy",
+        "difficulty_medium": "Medium",
+        "difficulty_hard": "Hard",
+        "forgers": "Forgers",
+        "timer": "Question time",
+        "minutes_one": "{{count}} min",
+        "minutes_other": "{{count}} min"
+      },
+      "pick": {
+        "public_hint": "{{name}} is the Archivist this round. Everyone may know that.",
+        "title": "Choose the secret word"
+      },
+      "reveal": {
+        "you_are": "You are",
+        "word_is": "The word is “{{word}}”",
+        "goal_forger": "Ask questions that lead away from the word. If it is guessed anyway, name the Confidant to win.",
+        "goal_confidant": "Help the table find the word, but do not get caught: the Forger wins by naming you.",
+        "goal_reader": "You do not know the word. Ask yes/no questions and find it.",
+        "hide": "Got it, hide"
+      },
+      "questions": {
+        "hint": "{{name}} holds the phone and answers every question with a tap – no talking.",
+        "answers_left_one": "{{count}} answer left",
+        "answers_left_other": "{{count}} answers left",
+        "yes": "Yes",
+        "no": "No",
+        "maybe": "Maybe",
+        "solved": "Word guessed!",
+        "pause": "Pause",
+        "resume": "Resume",
+        "peek": "Peek at the word"
+      },
+      "accuse": {
+        "title_solved": "The word was guessed!",
+        "title_time": "Time is up",
+        "title_answers": "No answers left",
+        "find_confidant_one": "Forger {{names}}, show yourself and name the Confidant.",
+        "find_confidant_other": "Forgers {{names}}, show yourselves and agree on the Confidant.",
+        "find_forger": "The word stays secret. Discuss, then agree on one player: who is a Forger?"
+      },
+      "result": {
+        "readers_win": "The Readers win!",
+        "forgers_win": "The Forgers win!",
+        "word_was": "The word was “{{word}}”.",
+        "accused": "{{name}} was named: {{role}}",
+        "play_again": "Play again"
+      },
+      "info": {
+        "title": "How to play",
+        "rules": [
+          "One player is the Archivist. They choose a secret word and answer the table's questions only by tapping Yes, No or Maybe.",
+          "Everyone else looks at their role in secret. Readers do not know the word. The Forger knows it and tries to lead the table astray. The Confidant knows it too and helps quietly.",
+          "The table has limited time and 30 answers to find the word.",
+          "Word guessed: the Forger shows themselves and names one player. If that is the Confidant, the Forgers win after all.",
+          "Word not guessed: the table agrees on one player. If that is a Forger, the Readers win after all."
+        ]
+      }
+    },
     "qwixx": {
       "title": "Color Rows",
       "description": "Tactical dice-rolling score sheet game. Cross numbers, lock rows, and maximize your score!"

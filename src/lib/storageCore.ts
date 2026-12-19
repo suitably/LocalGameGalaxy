@@ -122,6 +122,10 @@ export const STORAGE_KEYS = {
   IMPOSTER_SETUP_PLAYERS: 'imposter-setup-players',
   IMPOSTER_SEEN_INFO: 'imposter-has-seen-info',
 
+  // Whisperword (Flüsterwort) setup
+  WHISPERWORD_SETTINGS: 'whisperword-setup-settings',
+  WHISPERWORD_SETUP_PLAYERS: 'whisperword-setup-players',
+
   // GitHub direct integration
   GITHUB_TOKEN: 'nexumia_github_token',
   GITHUB_OWNER: 'nexumia_github_owner',
