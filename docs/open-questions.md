@@ -8,9 +8,13 @@ Found by the [2026-10-18 docs-vs-code audit](reports/2026-10-18-docs-vs-code-aud
 
 - Q25 **[user]** copyright holder wording for own files (#594). `REUSE.toml` names `LocalGameGalaxy` as holder of everything that is not third-party, because the repository has no copyright line anywhere (LICENSE is the bare AGPL text, `package.json` files have no `author`, README §8 names no holder) and `LocalGameGalaxy` is the only author wording in use (`public/games/tabletop/manifest.json`). A project name is not a legal person. Resolve: the maintainer picks the holder line (e.g. their name, or "<name> and LocalGameGalaxy contributors") and confirms that the brand and icon images (`design/`, `public/pwa/`, `public/og-image.png`, Android launcher/splash PNGs) are own work; then update the default annotation in `REUSE.toml`. [dependencies](tech/dependencies.md)
 
+## Resolved 2026-12-15
+
+- Q28 Melodiq TV paths → maintainer decision (2026-12-15): Melodiq keeps one TV path, the network screen (`/games/melodiq/tv?role=screen`, WebRTC, #915/#916). The popup TV window (BroadcastChannel `melodiq_tv_control`) and the Cast/Presentation API path are removed; phones, TV and mirror render from one host state stream (`logic/hostStateStream.ts`). Plan: [melodiq-simplify-tv-and-state](tasks/melodiq-simplify-tv-and-state.md). This narrows Q4 and Q27 below; Q26 (room transport over WebRTC) is unaffected.
+
 ## Resolved 2026-12-11
 
-- Q27 Melodiq TV mode mini player → maintainer decision: implement it on the TV receiver. `PAUSE` / `RESUME` / `NEXT` are typed in `logic/tvCommands.ts` and handled by `useTVReceiver`: [melodiq-architecture §2.3](tech/melodiq-architecture.md#23-network--synchronization), [§2.15](tech/melodiq-architecture.md#215-phone-remote-commands-room-events).
+- Q27 Melodiq TV mode mini player → maintainer decision: implement it on the TV receiver. `PAUSE` / `RESUME` / `NEXT` are typed in `logic/tvCommands.ts` and handled by `useTVReceiver` (2026-12-15: they now reach only the network screen, see above): [melodiq-architecture §2.3](tech/melodiq-architecture.md#23-network--synchronization), [§2.15](tech/melodiq-architecture.md#215-phone-remote-commands-room-events).
 
 ## Resolved 2026-11-22
 

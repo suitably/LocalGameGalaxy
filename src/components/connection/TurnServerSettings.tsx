@@ -1,10 +1,12 @@
 /**
- * Optional TURN relay for this device (#652). Off until a URL is saved.
+ * TURN relay settings of this device (#652): the Nexumia relay switch (on by default) and an
+ * optional own TURN server, which wins over it.
  */
 import React, { useState } from 'react';
-import { Box, Button, Stack, TextField, Typography } from '@mui/material';
+import { Box, Button, FormControlLabel, Stack, Switch, TextField, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { isValidTurnUrl, loadTurnServer, saveTurnServer } from '../../lib/webrtc/iceServers';
+import { isDefaultRelayEnabled, setDefaultRelayEnabled } from '../../lib/webrtc/turnRelay';
 
 export const TurnServerSettings: React.FC = () => {
   const { t } = useTranslation();
@@ -12,6 +14,7 @@ export const TurnServerSettings: React.FC = () => {
   const [url, setUrl] = useState(saved?.url ?? '');
   const [username, setUsername] = useState(saved?.username ?? '');
   const [credential, setCredential] = useState(saved?.credential ?? '');
+  const [relayOn, setRelayOn] = useState(isDefaultRelayEnabled);
   const invalid = url.trim() !== '' && !isValidTurnUrl(url);
 
   const save = () => {
@@ -32,6 +35,18 @@ export const TurnServerSettings: React.FC = () => {
       <Typography variant="subtitle2" sx={{ mb: 1 }}>
         {t('turn.title')}
       </Typography>
+      <FormControlLabel
+        control={
+          <Switch
+            checked={relayOn}
+            onChange={(e) => {
+              setRelayOn(e.target.checked);
+              setDefaultRelayEnabled(e.target.checked);
+            }}
+          />
+        }
+        label={t('turn.default_relay')}
+      />
       <Stack spacing={1}>
         <TextField
           size="small"
