@@ -7,8 +7,6 @@ import {
   Stack,
   TextField,
   Typography,
-  useMediaQuery,
-  type Theme,
 } from '@mui/material';
 import ZipIcon from '@mui/icons-material/FolderZipRounded';
 import { useState } from 'react';
@@ -24,6 +22,7 @@ import { RecordingSearch } from './RecordingSearch';
 import { ScoreAlignmentLine } from './ScoreAlignmentLine';
 import { SongFileRowItem } from './SongFileRowItem';
 import { SongFilesAddBar } from './SongFilesAddBar';
+import { useIsPhone } from '../../../../hooks/useBreakpoint';
 
 interface SongFilesDialogProps {
   song: CompanionSong;
@@ -41,7 +40,7 @@ export function SongFilesDialog({ song: initial, onClose }: SongFilesDialogProps
   const { t } = useTranslation();
   const k = (key: string, opts?: Record<string, unknown>) =>
     t(`games.melodiq_notes.stage.${key}`, opts ?? {});
-  const phone = useMediaQuery((theme: Theme) => theme.breakpoints.down('sm'));
+  const phone = useIsPhone();
   const m = useSongFilesManager(initial);
   const aligner = useFolderAlignment(m.song);
   const [deleting, setDeleting] = useState<SongFileRow | null>(null);

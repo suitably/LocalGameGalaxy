@@ -52,7 +52,7 @@ The app renders across three distinct device contexts:
 | **Phone Client**   | Smartphone portrait (360–430px wide) | Mobile-first, full-height `100dvh` |
 | **TV Mode**        | Large display (1080p+), landscape    | Full-bleed canvas overlays         |
 
-Use `useMediaQuery(theme.breakpoints.down('sm'))` to conditionally render mobile vs desktop layouts.
+Use `useIsPhone()` (`theme.breakpoints.down('sm')`, < 600px) or `useIsDesktop()` (`up('md')`, ≥ 900px) from `src/hooks/useBreakpoint.ts` to conditionally render mobile vs desktop layouts; do not call MUI `useMediaQuery` directly (ratchet `scripts/media-query-baselines.json`).
 
 ---
 
