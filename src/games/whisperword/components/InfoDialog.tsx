@@ -2,15 +2,9 @@
  * Rules of Whisperword [ID: GAME-WHISPERWORD-INFO]
  */
 import React from 'react';
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Typography,
-} from '@mui/material';
+import { Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { InfoDialog as SharedInfoDialog } from '../../../components/common/InfoDialog';
 
 interface InfoDialogProps {
   open: boolean;
@@ -23,20 +17,12 @@ export const InfoDialog: React.FC<InfoDialogProps> = ({ open, onClose }) => {
   const rules = Array.isArray(raw) ? raw.filter((r): r is string => typeof r === 'string') : [];
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>{t('games.whisperword.info.title')}</DialogTitle>
-      <DialogContent dividers>
-        {rules.map((rule) => (
-          <Typography key={rule} sx={{ mb: 1.5 }}>
-            {rule}
-          </Typography>
-        ))}
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose} variant="contained">
-          {t('common.close')}
-        </Button>
-      </DialogActions>
-    </Dialog>
+    <SharedInfoDialog open={open} onClose={onClose} title={t('games.whisperword.info.title')}>
+      {rules.map((rule) => (
+        <Typography key={rule} sx={{ mb: 1.5 }}>
+          {rule}
+        </Typography>
+      ))}
+    </SharedInfoDialog>
   );
 };

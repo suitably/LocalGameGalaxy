@@ -3,18 +3,10 @@
  */
 
 import React from 'react';
-import {
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { LetterStatus } from '../logic/types';
+import { InfoDialog } from '../../../components/common/InfoDialog';
 import { tileStyle } from './tileStyles';
 
 const SAMPLES: { status: LetterStatus; char: string; key: string }[] = [
@@ -30,9 +22,13 @@ export const WordleHelpDialog: React.FC<{ open: boolean; onClose: () => void }> 
   const { t } = useTranslation();
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="xs">
-      <DialogTitle sx={{ fontWeight: 800 }}>{t('wordle.help.title', 'Spielregeln')}</DialogTitle>
-      <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+    <InfoDialog
+      open={open}
+      onClose={onClose}
+      title={t('wordle.help.title', 'Spielregeln')}
+      maxWidth="xs"
+    >
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <Typography variant="body2">{t('wordle.help.p1')}</Typography>
         <Typography variant="body2">{t('wordle.help.p2')}</Typography>
         <Stack spacing={1} sx={{ my: 1 }}>
@@ -58,10 +54,7 @@ export const WordleHelpDialog: React.FC<{ open: boolean; onClose: () => void }> 
             </Box>
           ))}
         </Stack>
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>{t('common.close', 'Schließen')}</Button>
-      </DialogActions>
-    </Dialog>
+      </Box>
+    </InfoDialog>
   );
 };
