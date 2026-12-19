@@ -1,4 +1,4 @@
-import { pieceNeutrals, piecePalette } from '../../themeTokens';
+import { pieceNeutrals, piecePalette } from '../../lib/themeTokens';
 
 export interface DieColorConfig {
   bg: string;

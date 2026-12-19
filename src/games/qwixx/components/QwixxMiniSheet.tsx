@@ -1,5 +1,5 @@
 import React from 'react';
-import { pieceNeutrals, piecePalette } from '../../../themeTokens';
+import { pieceNeutrals, piecePalette } from '../../../lib/themeTokens';
 import { alpha, Box, Paper } from '@mui/material';
 import type { QwixxSheetType, RowColor, SheetRowDefinition } from '../logic/types';
 import { getSheetDefinition, getSheetRows } from '../logic/sheetDefinitions';

@@ -4,7 +4,7 @@
  * Store `asset_cache` in `galaxy_tabletop_db` (v6), keyed by the remote URL. Entries are shared
  * by every game on this device that uses the URL and never leave the device (ADR-0005 decision 5).
  */
-import { requestToPromise, runWithStore } from '../../../modules/async-game/idbHelper';
+import { requestToPromise, runWithStore } from '../../../modules/async-game';
 import type { CachedAsset } from './assetCache';
 import type { AssetStore } from './assetPrefetch';
 import { openTabletopDb, STORE_ASSET_CACHE } from './tabletopStorage';

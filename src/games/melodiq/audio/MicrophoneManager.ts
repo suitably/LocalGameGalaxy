@@ -1,1 +1,1 @@
-export * from '../../../modules/audio/MicrophoneManager';
+export { MicrophoneManager, type PitchResult } from '../../../modules/audio';

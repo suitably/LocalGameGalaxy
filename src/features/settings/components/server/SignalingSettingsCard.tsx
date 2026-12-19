@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { useSignalingTrackerState } from './useSignalingTrackerState';
 import { DeviceTrackerSettings } from '../../../../components/connection/DeviceTrackerSettings';
 import { StunServerSettings } from '../../../../components/connection/StunServerSettings';
-import { settingsCardSx } from '../../settingsStyles';
+import { settingsCardSx } from '../../../../components/settings/settingsStyles';
 
 export const SignalingSettingsCard: React.FC = () => {
   const { t } = useTranslation();

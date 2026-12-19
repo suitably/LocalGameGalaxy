@@ -1,12 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { universalPartyManager } from './universalPartyManager';
-import { getRoomKey } from '../../../modules/sync/roomKeys';
-import { fakeBroker, isCiphertextOnly } from '../../../modules/sync/testing/fakeMqttBroker';
+import { getRoomKey } from '../../sync/roomKeys';
+import { fakeBroker, isCiphertextOnly } from '../../sync/testing/fakeMqttBroker';
 
-vi.mock(
-  'mqtt',
-  async () => (await import('../../../modules/sync/testing/fakeMqttBroker')).fakeMqttModule,
-);
+vi.mock('mqtt', async () => (await import('../../sync/testing/fakeMqttBroker')).fakeMqttModule);
 
 describe('party topic end-to-end encryption (ADR 0009)', () => {
   it('a new room gets a key and the broker sees only ciphertext; presence is not retained', async () => {

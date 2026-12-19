@@ -7,8 +7,7 @@
  * place that picks the transport per room, so another one (e.g. a WebRTC data channel) can be
  * swapped in without touching games.
  */
-import { MqttMailboxService } from '../sync/MqttMailboxService';
-import { getRoomKey } from '../sync/roomKeys';
+import { MqttMailboxService, getRoomKey } from '../sync';
 
 export interface RoomTransport {
   publish(channel: string, msg: unknown): void;

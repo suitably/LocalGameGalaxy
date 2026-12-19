@@ -3,10 +3,10 @@
  * [ID: LIB-CATALOG-VIEWS]
  */
 import { AREAS } from '../areas';
-import { piecePalette } from '../../themeTokens';
-import type { PartyGameType } from '../../features/party/logic/universalPartyManager';
-import { CATALOG, ROUTE_GAMES } from './entries';
-import type { CatalogEntry, Listing } from './types';
+import { piecePalette } from '../themeTokens';
+import type { PartyGameType, PartyRouteContext } from './partyTypes';
+import { CATALOG, ROUTE_GAMES, USER_GAME_SOURCES } from './entries';
+import type { CatalogEntry, Listing, UserGameSummary } from './types';
 
 const listed = (e: CatalogEntry) => e.listing !== 'hidden';
 /** Places (the Spieltisch) close their area, after its games. */
@@ -56,6 +56,17 @@ export function partyPickerEntries(tab: PartyPickerTab): CatalogEntry[] {
 export const launchablePartyTypes = (): PartyGameType[] =>
   ROUTE_GAMES.flatMap((g) => (g.party ? [g.party.gameType] : []));
 
+/**
+ * URL of the running party room of a game type: the entry's own `party.route`, else
+ * `<launch.route>?room=<roomId>`; `null` when no entry has the type.
+ */
+export function partyGameRoute(gameType: PartyGameType, ctx: PartyRouteContext): string | null {
+  const entry = CATALOG.find((e) => e.party?.gameType === gameType);
+  if (!entry?.party) return null;
+  if (entry.party.route) return entry.party.route(ctx);
+  return entry.launch.type === 'route' ? `${entry.launch.route}?room=${ctx.roomId}` : null;
+}
+
 /** The entry a party room plays: a Spieltisch game by `gameId`, else the route game of the type. */
 export function partyEntry(
   gameType: PartyGameType | null | undefined,
@@ -64,3 +75,7 @@ export function partyEntry(
   if (gameType === 'tabletop') return findEntry(gameId);
   return ROUTE_GAMES.find((g) => g.party?.gameType === gameType);
 }
+
+/** Saved user games of a party game type (empty when the type has no source). */
+export const listUserGames = async (gameType: PartyGameType): Promise<UserGameSummary[]> =>
+  (await USER_GAME_SOURCES.find((s) => s.gameType === gameType)?.list()) ?? [];
