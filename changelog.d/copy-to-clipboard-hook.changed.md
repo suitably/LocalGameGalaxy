@@ -1,0 +1,1 @@
+- **Copy buttons: shared hook** — all "copied" feedback now goes through one `useCopyToClipboard` hook (same 2.5 s duration everywhere, timer cleaned up, no error when the clipboard is unavailable).
