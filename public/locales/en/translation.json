@@ -2001,6 +2001,7 @@
     "open": "Open {{name}}"
   },
   "common": {
+    "loading": "Loading…",
     "add": "Add",
     "retry": "Retry",
     "start": "Start Game",

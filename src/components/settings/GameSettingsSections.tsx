@@ -1,5 +1,5 @@
 import React, { Suspense } from 'react';
-import { Box, CircularProgress } from '@mui/material';
+import { Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import {
   filterSectionsByAudience,
@@ -7,6 +7,7 @@ import {
   type GameSettingsViewer,
 } from '../../lib/gameSettingsTypes';
 import { SettingsSection } from './SettingsSection';
+import { LoadingState } from '../common/LoadingState';
 
 interface GameSettingsSectionsProps {
   sections: readonly GameSettingsSectionDefinition[];
@@ -24,13 +25,7 @@ export const GameSettingsSections: React.FC<GameSettingsSectionsProps> = ({
       {filterSectionsByAudience(sections, audience).map(
         ({ id, titleKey, icon, component: Section }) => (
           <SettingsSection key={id} id={id} title={t(titleKey)} icon={icon}>
-            <Suspense
-              fallback={
-                <Box display="flex" justifyContent="center" p={2}>
-                  <CircularProgress size={24} />
-                </Box>
-              }
-            >
+            <Suspense fallback={<LoadingState size={24} dense />}>
               <Section />
             </Suspense>
           </SettingsSection>

@@ -26,6 +26,7 @@ import { useTranslation } from 'react-i18next';
 import { settingsCardSx } from '../../../../components/settings/settingsStyles';
 import { ConfirmDialog } from '../../../../components/common/ConfirmDialog';
 import { useTabletopCompanion } from './useTabletopCompanion';
+import { LoadingState } from '../../../../components/common/LoadingState';
 
 export const TabletopCompanionConfig: React.FC = () => {
   const { t } = useTranslation();
@@ -169,9 +170,7 @@ export const TabletopCompanionConfig: React.FC = () => {
         </Box>
 
         {loading ? (
-          <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
-            <CircularProgress size={24} />
-          </Box>
+          <LoadingState size={24} dense />
         ) : (
           <List dense disablePadding>
             {directories.map((dir) => (

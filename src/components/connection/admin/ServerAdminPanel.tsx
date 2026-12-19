@@ -1,15 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  alpha,
-  Box,
-  Button,
-  Typography,
-  Paper,
-  TextField,
-  Alert,
-  CircularProgress,
-} from '@mui/material';
+import { alpha, Box, Button, Typography, Paper, TextField, Alert } from '@mui/material';
 import AddIcon from '@mui/icons-material/AddRounded';
 import RefreshIcon from '@mui/icons-material/RefreshRounded';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
@@ -20,6 +11,7 @@ import { CreateKeyDialog } from './CreateKeyDialog';
 import { EditKeyDialog } from './EditKeyDialog';
 import { QrCodeDialog } from './QrCodeDialog';
 import QRCode from 'qrcode';
+import { LoadingState } from '../../common/LoadingState';
 
 export const ServerAdminPanel: React.FC = () => {
   const { t } = useTranslation();
@@ -131,11 +123,7 @@ export const ServerAdminPanel: React.FC = () => {
         </Alert>
       )}
 
-      {loadStatus === 'loading' && (
-        <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
-          <CircularProgress size={32} />
-        </Box>
-      )}
+      {loadStatus === 'loading' && <LoadingState size={32} />}
 
       {loadStatus === 'error' && (
         <Alert

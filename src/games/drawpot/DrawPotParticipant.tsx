@@ -15,6 +15,7 @@ import { IdentityPicker } from './components/IdentityPicker';
 import { MyDrawsList } from './components/MyDrawsList';
 import { PotEntriesOverview } from './components/PotEntriesOverview';
 import { participantStatus } from './logic/participantStatus';
+import { LoadingState } from '../../components/common/LoadingState';
 
 export const DrawPotParticipant: React.FC = () => {
   const { potId = '' } = useParams();
@@ -23,12 +24,7 @@ export const DrawPotParticipant: React.FC = () => {
   const title = s.pot?.title ?? s.history?.title ?? t('games.drawpot.title');
   usePageTitle(title);
 
-  if (s.loading && !s.pot && !s.history)
-    return (
-      <Box display="flex" justifyContent="center" py={6}>
-        <CircularProgress />
-      </Box>
-    );
+  if (s.loading && !s.pot && !s.history) return <LoadingState />;
 
   const status = participantStatus(s);
   const needsIdentity = s.santa && s.draws.length === 0;

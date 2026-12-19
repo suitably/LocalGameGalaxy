@@ -1,15 +1,5 @@
 import React from 'react';
-import {
-  Alert,
-  Box,
-  Button,
-  Card,
-  CardActionArea,
-  Chip,
-  CircularProgress,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { Alert, Box, Button, Card, CardActionArea, Chip, Stack, Typography } from '@mui/material';
 import CategoryRoundedIcon from '@mui/icons-material/CategoryRounded';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import EditRoundedIcon from '@mui/icons-material/EditRounded';
@@ -19,6 +9,7 @@ import { getCategoryName, getWordDisplay } from '../logic/catalogueManager';
 import type { GuessArtRound, SelectWordPayload } from '../logic/types';
 import { ManualWordForm } from './ManualWordForm';
 import { useWordSelector } from './useWordSelector';
+import { LoadingState } from '../../../components/common/LoadingState';
 
 interface WordSelectorProps {
   currentRound?: GuessArtRound | null;
@@ -95,9 +86,7 @@ export const WordSelector: React.FC<WordSelectorProps> = ({
           onSubmit={sel.submitManualWord}
         />
       ) : sel.loading ? (
-        <Box display="flex" justifyContent="center" py={6}>
-          <CircularProgress />
-        </Box>
+        <LoadingState />
       ) : !selectedCategory ? (
         <Stack spacing={1.5}>
           {sel.categories.map((category) => (
