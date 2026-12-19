@@ -1,5 +1,4 @@
 import React from 'react';
-import { Box, CircularProgress } from '@mui/material';
 import { DrawingCanvas } from '../../../modules/drawing';
 import { WordSelector } from './WordSelector';
 import { GuessPanel } from './GuessPanel';
@@ -7,6 +6,7 @@ import { WaitingForDrawerView } from './WaitingForDrawerView';
 import { WaitingForGuesserView } from './WaitingForGuesserView';
 import { playerAssignment } from '../logic/playerAssignment';
 import type { GuessArtGameRecord, GuessArtRound } from '../logic/types';
+import { LoadingState } from '../../../components/common/LoadingState';
 
 type SelectWordPayload = Parameters<React.ComponentProps<typeof WordSelector>['onSelectWord']>[0];
 
@@ -26,12 +26,6 @@ interface GuessArtRoundBodyProps {
   triggerLocalUpdate: () => void;
   refresh: () => Promise<void>;
 }
-
-const Spinner: React.FC = () => (
-  <Box display="flex" justifyContent="center" alignItems="center" height="100%">
-    <CircularProgress />
-  </Box>
-);
 
 /** Picks the view for the current round status (word choice, drawing, guessing, waiting). */
 export const GuessArtRoundBody: React.FC<GuessArtRoundBodyProps> = ({
@@ -56,7 +50,7 @@ export const GuessArtRoundBody: React.FC<GuessArtRoundBodyProps> = ({
     await refresh();
   };
 
-  if (gameLoading && !round) return <Spinner />;
+  if (gameLoading && !round) return <LoadingState fullHeight />;
   if ((round?.status === 'selecting' || round?.status === 'drawing') && !isCurrentDrawerLocal) {
     return (
       <WaitingForDrawerView
@@ -107,5 +101,5 @@ export const GuessArtRoundBody: React.FC<GuessArtRoundBodyProps> = ({
       />
     );
   }
-  return <Spinner />;
+  return <LoadingState fullHeight />;
 };

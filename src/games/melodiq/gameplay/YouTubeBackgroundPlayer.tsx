@@ -182,7 +182,7 @@ export const YouTubeBackgroundPlayer: React.FC<YouTubeBackgroundPlayerProps> = (
           left: '50%',
           width: '100vw',
           height: '56.25vw', // 16:9 aspect ratio
-          minHeight: '100vh',
+          minHeight: '100dvh',
           minWidth: '177.78vh', // 16:9 aspect ratio
           transform: 'translate(-50%, -50%)',
           pointerEvents: 'none',

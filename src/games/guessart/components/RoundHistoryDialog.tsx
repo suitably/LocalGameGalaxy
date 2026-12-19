@@ -6,17 +6,15 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
-  IconButton,
   Stack,
   Typography,
 } from '@mui/material';
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import { useTranslation } from 'react-i18next';
 import { RoundHistoryItem } from './RoundHistoryItem';
 import { getRoundDrawerName, getRoundGuesserName, useRoundHistory } from './useRoundHistory';
 import type { PlayerIdentity } from '../logic/types';
+import { DialogTitleBar } from '../../../components/common/DialogTitleBar';
 
 interface RoundHistoryDialogProps {
   open: boolean;
@@ -44,24 +42,13 @@ export const RoundHistoryDialog: React.FC<RoundHistoryDialogProps> = ({
         sx: { borderRadius: 3, maxHeight: '90vh', display: 'flex', flexDirection: 'column' },
       }}
     >
-      <DialogTitle
-        sx={{ m: 0, p: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
-      >
-        <Box display="flex" alignItems="center" gap={1.2}>
-          <HistoryRoundedIcon color="primary" />
-          <Box>
-            <Typography variant="h6" fontWeight={800} component="div">
-              {t('guessart.historyTitle', 'Runden-Historie')}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              {t('guessart.historySubtitle', 'Vergangene Zeichnungen & Runden dieses Spiels')}
-            </Typography>
-          </Box>
-        </Box>
-        <IconButton aria-label={t('common.close', 'Schließen')} onClick={onClose} size="small">
-          <CloseRoundedIcon />
-        </IconButton>
-      </DialogTitle>
+      <DialogTitleBar
+        icon={<HistoryRoundedIcon color="primary" />}
+        title={t('guessart.historyTitle', 'Runden-Historie')}
+        subtitle={t('guessart.historySubtitle', 'Vergangene Zeichnungen & Runden dieses Spiels')}
+        sx={{ m: 0, p: 2 }}
+        onClose={onClose}
+      />
 
       <DialogContent dividers sx={{ p: { xs: 1.5, sm: 2.5 }, overflowY: 'auto' }}>
         {history.loading ? (

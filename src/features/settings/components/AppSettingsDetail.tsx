@@ -1,11 +1,11 @@
 import React, { lazy, Suspense } from 'react';
-import { Box, CircularProgress } from '@mui/material';
 import { GeneralSettings } from './GeneralSettings';
 import { AudioSettings } from './AudioSettings';
 import { IntegrationsSettings } from './IntegrationsSettings';
 import { AboutSettings } from './AboutSettings';
 import { useSettingsHighlight } from '../hooks/useSettingsHighlight';
 import type { AppSettingsSection, SettingsHighlight } from '../../../lib/settingsRoutes';
+import { LoadingState } from '../../../components/common/LoadingState';
 
 const ServerSettingsCategory = lazy(() =>
   import('./ServerSettingsCategory').then((m) => ({ default: m.ServerSettingsCategory })),
@@ -24,11 +24,7 @@ interface AppSettingsDetailProps {
 /** Detail pane of one fixed app settings group. */
 export const AppSettingsDetail: React.FC<AppSettingsDetailProps> = ({ section, highlight }) => {
   useSettingsHighlight(highlight, [section]);
-  const fallback = (
-    <Box display="flex" justifyContent="center" p={4}>
-      <CircularProgress />
-    </Box>
-  );
+  const fallback = <LoadingState />;
 
   switch (section) {
     case 'general':

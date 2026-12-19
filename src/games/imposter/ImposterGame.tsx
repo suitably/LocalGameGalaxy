@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { Box, CircularProgress } from '@mui/material';
+import { Box } from '@mui/material';
 import InfoOutlinedIcon from '@mui/icons-material/InfoRounded';
 import { useTranslation } from 'react-i18next';
 import { GameSetup } from './components/GameSetup';
@@ -15,6 +15,8 @@ import { useHeaderLayout } from '../../context/headerLayoutContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useLobbyPlayers } from '../../modules/player-management';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
+import { LoadingState } from '../../components/common/LoadingState';
+import { GameLayout } from '../../components/Layout/GameLayout';
 
 export const ImposterGame: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -74,11 +76,7 @@ export const ImposterGame: React.FC = () => {
     switch (gameState.phase) {
       case 'LOBBY':
         if (!isDbReady) {
-          return (
-            <Box display="flex" justifyContent="center" alignItems="center" py={10}>
-              <CircularProgress />
-            </Box>
-          );
+          return <LoadingState />;
         }
         return (
           <GameSetup
@@ -125,9 +123,9 @@ export const ImposterGame: React.FC = () => {
   };
 
   return (
-    <Box sx={{ p: 2, height: '100%', overflow: 'auto' }}>
+    <GameLayout maxWidth="sm">
       <Box sx={{ py: 2 }}>{renderPhase()}</Box>
       <GameInfoDialog open={infoOpen} onClose={handleCloseInfo} />
-    </Box>
+    </GameLayout>
   );
 };

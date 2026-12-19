@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Box, CircularProgress } from '@mui/material';
+import { Box } from '@mui/material';
 import { StoryWriterView } from './StoryWriterView';
 import { WaitingForStoryTurnView } from './WaitingForStoryTurnView';
 import { StoryReaderModal } from './StoryReaderModal';
@@ -9,6 +9,7 @@ import { LocalStoryEngine } from '../logic/engine';
 import { useStoryHeader } from '../hooks/useStoryHeader';
 import { PlayerJoinedSnackbar } from '../../../modules/player-management';
 import type { StoryEntry, StoryGameRecord } from '../types';
+import { LoadingState } from '../../../components/common/LoadingState';
 
 interface StoryActiveViewProps {
   game: StoryGameRecord;
@@ -68,9 +69,7 @@ export const StoryActiveView: React.FC<StoryActiveViewProps> = ({
     >
       <Box sx={{ flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         {gameLoading && !game ? (
-          <Box display="flex" justifyContent="center" alignItems="center" height="100%">
-            <CircularProgress />
-          </Box>
+          <LoadingState fullHeight />
         ) : !isCurrentTurnLocal ? (
           <WaitingForStoryTurnView
             game={game}

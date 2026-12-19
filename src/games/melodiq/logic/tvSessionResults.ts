@@ -1,4 +1,5 @@
 import type { ScoreBoardHistoryEntry, ScoreBoardPlayer } from '../gameplay/logic/scoreBoardRanking';
+import { sortByScoreDesc } from '../../../lib/utils/ranking';
 
 /**
  * Host → TV: the results of the session that just ended, so a TV (popup window or cast screen)
@@ -22,8 +23,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
 const toHistory = (history: readonly ScoreBoardHistoryEntry[]): ScoreBoardHistoryEntry[] =>
-  [...history]
-    .sort((a, b) => b.score - a.score)
+  sortByScoreDesc(history, (h) => h.score)
     .slice(0, TV_HISTORY_LIMIT)
     .map(({ score, date }) => ({ score, date }));
 

@@ -38,7 +38,6 @@ export const PartyRoomHeader: React.FC<{ lobby: PartyLobbyController }> = ({ lob
             <Tooltip title={t('party.editRoomCode', 'Eigenen Raum-Code festlegen')}>
               <IconButton
                 aria-label={t('party.editRoomCode', 'Eigenen Raum-Code festlegen')}
-                sx={{ width: 44, height: 44 }}
                 onClick={() => {
                   setCustomRoomInput(roomId);
                   setEditRoomOpen(true);
@@ -55,7 +54,7 @@ export const PartyRoomHeader: React.FC<{ lobby: PartyLobbyController }> = ({ lob
               color="primary"
               startIcon={<ShareRoundedIcon />}
               onClick={() => setShowQr(true)}
-              sx={{ fontWeight: 700, borderRadius: 2, minHeight: 44 }}
+              sx={{ fontWeight: 700, borderRadius: 2 }}
             >
               {t('party.shareLobby', 'Lobby teilen')}
             </Button>
@@ -66,7 +65,6 @@ export const PartyRoomHeader: React.FC<{ lobby: PartyLobbyController }> = ({ lob
                 color="error"
                 onClick={leaveParty}
                 aria-label={t('party.leave', 'Party verlassen')}
-                sx={{ width: 44, height: 44 }}
               >
                 <LogoutRoundedIcon fontSize="small" />
               </IconButton>

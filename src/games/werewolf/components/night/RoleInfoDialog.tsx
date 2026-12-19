@@ -1,15 +1,7 @@
 import React from 'react';
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  IconButton,
-  Typography,
-} from '@mui/material';
-import CloseIcon from '@mui/icons-material/CloseRounded';
+import { Button, Dialog, DialogActions, DialogContent, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { DialogTitleBar } from '../../../../components/common/DialogTitleBar';
 
 interface RoleInfoDialogProps {
   open: boolean;
@@ -27,12 +19,7 @@ export const RoleInfoDialog: React.FC<RoleInfoDialogProps> = ({
   const { t } = useTranslation();
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs">
-      <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        {title}
-        <IconButton onClick={onClose} size="small" aria-label={t('common.close')}>
-          <CloseIcon />
-        </IconButton>
-      </DialogTitle>
+      <DialogTitleBar title={title} onClose={onClose} />
       <DialogContent>
         <Typography variant="body1">{description}</Typography>
       </DialogContent>

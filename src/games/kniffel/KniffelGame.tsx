@@ -89,7 +89,7 @@ export const KniffelGame: React.FC = () => {
               startIcon={<CasinoIcon />}
               aria-pressed={showDice}
               onClick={() => setShowDice((prev) => !prev)}
-              sx={{ borderRadius: 999, fontWeight: 700, textTransform: 'none', minHeight: 44 }}
+              sx={{ borderRadius: 999, fontWeight: 700, textTransform: 'none' }}
             >
               {showDice
                 ? t('games.kniffel.hide_dice', 'Würfel ausblenden')
@@ -109,7 +109,6 @@ export const KniffelGame: React.FC = () => {
                 color="inherit"
                 sx={{
                   width: 44,
-                  height: 44,
                   border: (theme) => `1px solid ${alpha(theme.palette.text.primary, 0.15)}`,
                   '&.Mui-disabled': { opacity: 0.35 },
                 }}
@@ -124,7 +123,6 @@ export const KniffelGame: React.FC = () => {
               onClick={() => setResetDialogOpen(true)}
               color="inherit"
               aria-label={t('games.kniffel.new_game', 'Neues Spiel')}
-              sx={{ width: 44, height: 44 }}
             >
               <ReplayIcon />
             </IconButton>

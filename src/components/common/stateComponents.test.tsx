@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { EmptyState } from './EmptyState';
 import { ErrorState } from './ErrorState';
 import { ListSkeleton } from './ListSkeleton';
+import { LoadingState } from './LoadingState';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (_key: string, def?: string) => def ?? _key }),
@@ -47,5 +48,24 @@ describe('ListSkeleton', () => {
   it('renders the requested number of rows', () => {
     const html = renderToStaticMarkup(<ListSkeleton rows={4} />);
     expect(html.match(/list-skeleton-row/g)).toHaveLength(4);
+  });
+});
+
+describe('LoadingState', () => {
+  it('is a status region with a default accessible name', () => {
+    const html = renderToStaticMarkup(<LoadingState />);
+    expect(html).toContain('role="status"');
+    expect(html).toContain('aria-label="Loading…"');
+    expect(html).toContain('role="progressbar"');
+  });
+
+  it('shows and uses a custom label', () => {
+    const html = renderToStaticMarkup(<LoadingState label="Connecting" />);
+    expect(html).toContain('aria-label="Connecting"');
+    expect(html).toContain('>Connecting<');
+  });
+
+  it('shows no visible text without a label', () => {
+    expect(renderToStaticMarkup(<LoadingState />)).not.toContain('<p');
   });
 });

@@ -5,6 +5,7 @@
 import { Box, Button, CircularProgress, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { TableLoadView } from '../../logic/tabletopRoute';
+import { LoadingState } from '../../../../components/common/LoadingState';
 
 interface TableLoadScreenProps {
   view: Exclude<TableLoadView, 'table'>;
@@ -16,11 +17,7 @@ export function TableLoadScreen({ view, error, onBack }: TableLoadScreenProps) {
   const { t } = useTranslation();
 
   if (view === 'loading') {
-    return (
-      <Box display="flex" justifyContent="center" alignItems="center" height="100%">
-        <CircularProgress />
-      </Box>
-    );
+    return <LoadingState fullHeight />;
   }
 
   const waiting = view === 'waiting_for_host';

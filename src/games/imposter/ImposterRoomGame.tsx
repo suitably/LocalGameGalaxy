@@ -5,7 +5,7 @@
  * (`useImposterRoom`). A device without a seat is the table: phase, progress and the result.
  */
 import React, { useCallback } from 'react';
-import { Box, Button, CircularProgress, Typography } from '@mui/material';
+import { Box, Button, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
 import { PartyRoomConnecting } from '../../modules/party';
@@ -15,6 +15,8 @@ import { RoomCountdown } from './components/room/RoomCountdown';
 import { RoomResult } from './components/room/RoomResult';
 import { RoomVote } from './components/room/RoomVote';
 import { useImposterRoom } from './hooks/useImposterRoom';
+import { LoadingState } from '../../components/common/LoadingState';
+import { GameLayout } from '../../components/Layout/GameLayout';
 
 export const ImposterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
   const { t } = useTranslation();
@@ -36,9 +38,7 @@ export const ImposterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
         return dbReady ? (
           <GameSetup players={view.players} onStartGame={(setup) => void start(setup)} />
         ) : (
-          <Box display="flex" justifyContent="center" py={6}>
-            <CircularProgress />
-          </Box>
+          <LoadingState />
         );
       case 'REVEAL':
         return (
@@ -98,8 +98,8 @@ export const ImposterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
   };
 
   return (
-    <Box sx={{ p: 2, height: '100%', overflow: 'auto' }}>
-      <Box sx={{ maxWidth: 'sm', mx: 'auto', py: 2 }}>
+    <GameLayout maxWidth="sm">
+      <Box sx={{ py: 2 }}>
         {!me && view.phase !== 'SETUP' && (
           <Typography variant="overline" color="text.secondary" display="block" textAlign="center">
             {t('games.imposter.room.table_hint')}
@@ -107,6 +107,6 @@ export const ImposterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
         )}
         {body()}
       </Box>
-    </Box>
+    </GameLayout>
   );
 };

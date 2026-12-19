@@ -12,6 +12,7 @@ import { usePlaylists } from '../hooks/usePlaylists';
 import { HistorySessionItem } from './HistorySessionItem';
 import { normalizePlaylistName } from '../logic/playlistName';
 import { AddToPlaylistDialog } from './AddToPlaylistDialog';
+import { EmptyState } from '../../../components/common/EmptyState';
 
 interface HistoryDrawerProps {
   open: boolean;
@@ -110,10 +111,10 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({ open, onClose }) =
             {t('melodiq.session.loading')}
           </Typography>
         ) : history.length === 0 ? (
-          <Box sx={{ textAlign: 'center', mt: 8, opacity: 0.6 }}>
-            <HistoryIcon sx={{ fontSize: 64, mb: 2 }} />
-            <Typography variant="h6">{t('melodiq.no_history') || 'No History Yet'}</Typography>
-          </Box>
+          <EmptyState
+            icon={<HistoryIcon sx={{ fontSize: 64 }} />}
+            message={t('melodiq.no_history') || 'No History Yet'}
+          />
         ) : (
           history.map((session) => (
             <HistorySessionItem

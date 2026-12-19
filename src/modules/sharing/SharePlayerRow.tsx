@@ -123,7 +123,6 @@ export const SharePlayerRow: React.FC<SharePlayerRowProps> = ({
           sx={{
             alignSelf: 'flex-start',
             textTransform: 'none',
-            minHeight: 36,
             color: 'text.secondary',
           }}
         >

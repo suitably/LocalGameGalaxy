@@ -44,6 +44,7 @@
  *   node scripts/check-architecture.mjs --init-colors    # Write colour baselines from the current tree
  *   node scripts/check-architecture.mjs --update-ratchets # Lower back-icon / IconButton baselines (never raises them)
  *   node scripts/check-architecture.mjs --init-ratchets   # Write those baselines from the current tree
+ * 16. [CRITICAL] `100vh` in src .ts/.tsx: per-file count ratchet in scripts/viewport-unit-baselines.json (use 100dvh)
  */
 
 import fs from 'node:fs';
@@ -63,6 +64,7 @@ import {
 } from './lib/header-rules.mjs';
 import { countRawMediaQueries, isMediaQueryCheckedFile } from './lib/media-query.mjs';
 import { compareToBaseline, lowerBaseline, sortCounts } from './lib/lint-budget.mjs';
+import { count100vh } from './lib/viewport-units.mjs';
 import { catalogIds, findGameLists, isGameListCheckedFile } from './lib/game-lists.mjs';
 import { checkBaselineCount, findLayerViolations } from './lib/layer-rules.mjs';
 import { findImportSpecifiers } from './lib/import-specifiers.mjs';
@@ -78,6 +80,7 @@ const COLOR_BASELINE_FILE = path.join(__dirname, 'hardcoded-color-baselines.json
 const BACK_ICON_BASELINE_FILE = path.join(__dirname, 'back-icon-baselines.json');
 const ICON_BUTTON_BASELINE_FILE = path.join(__dirname, 'icon-button-label-baselines.json');
 const MEDIA_QUERY_BASELINE_FILE = path.join(__dirname, 'media-query-baselines.json');
+const VIEWPORT_BASELINE_FILE = path.join(__dirname, 'viewport-unit-baselines.json');
 
 const isStrict = process.argv.includes('--strict');
 /** Same limit as MAX_LINES in check-component-budget.js. */
@@ -198,6 +201,8 @@ const CATALOG_IDS = catalogIds(ROOT_DIR);
 /** Back-icon imports / unlabeled IconButtons per file (only files with at least one). */
 const backIconCounts = {};
 const iconButtonCounts = {};
+const viewportCounts = {};
+const viewportScanned = new Set();
 /** Files each ratchet looked at, so diff mode compares only those. */
 const backIconScanned = new Set();
 const iconButtonScanned = new Set();
@@ -320,6 +325,13 @@ for (const filePath of allFiles) {
     colorScanned.add(posixPath);
     const colorCount = countHardcodedColors(content);
     if (colorCount > 0) colorCounts[posixPath] = colorCount;
+  }
+
+  // Check 16: `100vh` ratchet (use 100dvh)
+  if (/\.(ts|tsx)$/.test(posixPath) && !/\.(test|spec)\./.test(posixPath)) {
+    viewportScanned.add(posixPath);
+    const n = count100vh(content);
+    if (n > 0) viewportCounts[posixPath] = n;
   }
 
   // Checks 7-10: header rules (second top bar, setHeaderHidden, back icons, unlabeled IconButtons)
@@ -720,6 +732,15 @@ const RATCHETS = [
     counts: mediaQueryCounts,
     scanned: mediaQueryScanned,
     rule: 'Use the shared breakpoint hooks from src/hooks/useBreakpoint.ts (useIsPhone, useIsDesktop) instead of calling MUI useMediaQuery. A genuine one-off query needs a baseline entry (npm run check:architecture -- --init-ratchets, then review the diff). Baselines are never raised silently.',
+  },
+  {
+    title: '100vh Uses Increased',
+    unit: '100vh use(s)',
+    file: VIEWPORT_BASELINE_FILE,
+    label: 'scripts/viewport-unit-baselines.json',
+    counts: viewportCounts,
+    scanned: viewportScanned,
+    rule: 'Use 100dvh (or 100%) instead of 100vh: phone browser bars otherwise cover content. Baselines are never raised.',
   },
 ];
 const readRatchetBaseline = (file) =>

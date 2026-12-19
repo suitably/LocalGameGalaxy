@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Box, CircularProgress, Stack, Typography } from '@mui/material';
+import { Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { InvitePlayersButton, useFollowPartyLobby } from '../../../modules/party';
@@ -10,6 +10,7 @@ import { useGuessArtRoom } from '../hooks/useGuessArtRoom';
 import { GuessArtRoundBody } from './GuessArtRoundBody';
 import { RoundSuccessModal } from './RoundSuccessModal';
 import { GuessArtSpectatorView } from './GuessArtSpectatorView';
+import { LoadingState } from '../../../components/common/LoadingState';
 
 const noop = async () => {};
 
@@ -45,14 +46,13 @@ export const GuessArtRoomGame: React.FC<{ roomId: string; language: string }> = 
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%' }}>
       <Box sx={{ flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', p: 1 }}>
         {waiting ? (
-          <Stack alignItems="center" gap={2} py={6}>
-            <CircularProgress />
-            <Typography color="text.secondary" textAlign="center">
-              {live.synced && live.isHost
+          <LoadingState
+            label={
+              live.synced && live.isHost
                 ? t('guessart.roomNeedTwo', 'Es werden mindestens 2 Spieler in der Lobby benötigt.')
-                : t('guessart.roomConnecting', 'Verbinde mit dem Raum …')}
-            </Typography>
-          </Stack>
+                : t('guessart.roomConnecting', 'Verbinde mit dem Raum …')
+            }
+          />
         ) : !game.players.some((p) => p.id === live.myId) ? (
           <GuessArtSpectatorView game={game} round={round} />
         ) : (

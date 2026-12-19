@@ -24,7 +24,7 @@ export const MainLayout: React.FC = () => {
           flexDirection: 'column',
           height: '100dvh',
           maxHeight: '100dvh',
-          width: '100vw',
+          width: '100%',
           overflow: 'hidden',
           pt: 'var(--safe-area-inset-top, env(safe-area-inset-top, 0px))',
           pb: 'var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))',
