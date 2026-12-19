@@ -10,6 +10,7 @@ import SwapHorizRoundedIcon from '@mui/icons-material/SwapHorizRounded';
 import QrCode2RoundedIcon from '@mui/icons-material/QrCode2Rounded';
 import { useTranslation } from 'react-i18next';
 import type { PlayMode } from '../../lib/catalog/tableCatalog';
+import { safeBottom } from '../../lib/safeArea';
 
 export const PlayModeSheet: React.FC<{
   gameTitle: string | null;
@@ -55,7 +56,7 @@ export const PlayModeSheet: React.FC<{
           borderTopLeftRadius: 20,
           borderTopRightRadius: 20,
           p: 2,
-          pb: 'max(16px, env(safe-area-inset-bottom))',
+          pb: safeBottom(16),
           maxWidth: 560,
           mx: 'auto',
         },

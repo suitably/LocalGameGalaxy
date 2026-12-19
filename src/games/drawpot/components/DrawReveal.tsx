@@ -5,8 +5,9 @@
  * motion the result shows at once.
  */
 import React, { useEffect, useState } from 'react';
-import { Box, Card, Typography, useMediaQuery } from '@mui/material';
+import { Box, Card, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { usePrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion';
 import { transitionOf } from '../../../lib/motion';
 
 const SHUFFLE_MS = 1200;
@@ -22,7 +23,7 @@ interface DrawRevealProps {
 
 export const DrawReveal: React.FC<DrawRevealProps> = ({ label, candidates, doneLabel }) => {
   const { t } = useTranslation();
-  const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const reduced = usePrefersReducedMotion();
   const [shown, setShown] = useState(reduced ? label : '?');
   const [done, setDone] = useState(reduced);
 

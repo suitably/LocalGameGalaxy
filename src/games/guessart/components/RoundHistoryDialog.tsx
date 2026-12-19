@@ -7,8 +7,8 @@ import {
   DialogActions,
   DialogContent,
   Stack,
-  Typography,
 } from '@mui/material';
+import { EmptyState } from '../../../components/common/EmptyState';
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import { useTranslation } from 'react-i18next';
 import { RoundHistoryItem } from './RoundHistoryItem';
@@ -56,11 +56,7 @@ export const RoundHistoryDialog: React.FC<RoundHistoryDialogProps> = ({
             <CircularProgress />
           </Box>
         ) : history.rounds.length === 0 ? (
-          <Box textAlign="center" py={6}>
-            <Typography color="text.secondary">
-              {t('guessart.noRoundsYet', 'Noch keine Runden gespielt.')}
-            </Typography>
-          </Box>
+          <EmptyState message={t('guessart.noRoundsYet', 'Noch keine Runden gespielt.')} />
         ) : (
           <Stack spacing={1.5}>
             {history.rounds.map((round) => (

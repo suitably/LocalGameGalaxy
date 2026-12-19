@@ -13,6 +13,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
+import { EmptyState } from '../../../../components/common/EmptyState';
 import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import DeleteIcon from '@mui/icons-material/DeleteOutlineRounded';
 import { useTranslation } from 'react-i18next';
@@ -68,9 +69,7 @@ export const SaveStateList: React.FC<Props> = ({
         )}
       </Box>
       {shown.length === 0 ? (
-        <Typography variant="body2" color="text.secondary">
-          {t('games.tabletop.saves.empty')}
-        </Typography>
+        <EmptyState dense message={t('games.tabletop.saves.empty')} />
       ) : (
         <List dense disablePadding>
           {shown.map((s) => (
