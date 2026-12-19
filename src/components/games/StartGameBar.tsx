@@ -1,0 +1,76 @@
+import React, { type ReactNode } from 'react';
+import { Box, Button, Typography } from '@mui/material';
+import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
+
+export interface StartGameBarProps {
+  label: ReactNode;
+  onClick: () => void;
+  disabled?: boolean;
+  /** Secondary text above the button, e.g. the minimum-player message while disabled. */
+  hint?: ReactNode;
+  icon?: ReactNode;
+  color?: 'primary' | 'secondary';
+  /** Keep the bar at the bottom of the scroll container (default). Needs a tall parent. */
+  sticky?: boolean;
+}
+
+const SAFE_BOTTOM = 'var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))';
+
+/**
+ * Primary "start game" action of setup and lobby screens. Sticky by default so the
+ * button stays reachable on phones when the player list pushes it below the fold.
+ */
+export const StartGameBar: React.FC<StartGameBarProps> = ({
+  label,
+  onClick,
+  disabled = false,
+  hint,
+  icon,
+  color = 'primary',
+  sticky = true,
+}) => (
+  <Box
+    data-testid="start-game-bar"
+    sx={{
+      mt: 2,
+      ...(sticky && {
+        position: 'sticky',
+        bottom: 0,
+        zIndex: 2,
+        bgcolor: 'background.default',
+        pt: 1.5,
+        // MainLayout already pads the viewport safe area; the max() only matters if that changes.
+        pb: `max(8px, ${SAFE_BOTTOM})`,
+        // Scrollers with bottom padding stop the bar short of their edge; cover that strip.
+        '&::after': {
+          content: '""',
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: '100%',
+          height: 16,
+          bgcolor: 'background.default',
+          pointerEvents: 'none',
+        },
+        boxShadow: (theme) => `0 -8px 8px -8px ${theme.palette.divider}`,
+      }),
+    }}
+  >
+    {hint && (
+      <Typography variant="body2" color="text.secondary" align="center" sx={{ mb: 1 }}>
+        {hint}
+      </Typography>
+    )}
+    <Button
+      variant="contained"
+      color={color}
+      size="large"
+      fullWidth
+      startIcon={icon ?? <PlayArrowIcon />}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {label}
+    </Button>
+  </Box>
+);

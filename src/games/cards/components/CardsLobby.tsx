@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
-import { alpha, Box, Button, Card, CardActionArea, Typography, useTheme } from '@mui/material';
+import { alpha, Box, Card, CardActionArea, Typography, useTheme } from '@mui/material';
 import { AreaSymbol } from '../../../components/brand/AreaSymbol';
-import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import { useTranslation } from 'react-i18next';
 import type { CardGameDefinition } from '../logic/types';
 import { getAllCardGames } from '../logic/gamesCatalogue';
 import { PlayerManagerCard, useLobbyPlayers } from '../../../modules/player-management';
 import { transitionOf } from '../../../lib/motion';
 import { STORAGE_KEYS } from '../../../lib/storage';
+import { StartGameBar } from '../../../components/games/StartGameBar';
 
 interface CardsLobbyProps {
   onStartGame: (game: CardGameDefinition, players: string[]) => void;
@@ -98,28 +98,16 @@ export const CardsLobby: React.FC<CardsLobbyProps> = ({ onStartGame }) => {
         sx={{ mb: 3 }}
       />
 
-      {/* Start Game Action Button */}
-      <Button
-        variant="contained"
-        color="primary"
-        size="large"
-        fullWidth
-        startIcon={<PlayArrowIcon />}
+      <StartGameBar
+        label={`${t('games.cards.start_session', 'Runde starten')} (${selectedGame.name})`}
+        disabled={!hasMinPlayers}
         onClick={() =>
           onStartGame(
             selectedGame,
             lobbyPlayers.map((p) => p.name),
           )
         }
-        disabled={!hasMinPlayers}
-        sx={{
-          py: 1.5,
-          fontWeight: 800,
-          fontSize: '1.1rem',
-        }}
-      >
-        {t('games.cards.start_session', 'Runde starten')} ({selectedGame.name})
-      </Button>
+      />
     </Box>
   );
 };

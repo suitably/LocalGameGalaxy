@@ -10,12 +10,12 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import RestoreIcon from '@mui/icons-material/RestoreRounded';
 import { useTranslation } from 'react-i18next';
 import type { DbCategory } from '../logic/types';
 import { PlayerManagerCard } from '../../../modules/player-management';
 import { useImposterSetupState, type ImposterStartOptions } from '../hooks/useImposterSetupState';
+import { StartGameBar } from '../../../components/games/StartGameBar';
 
 interface GameSetupProps {
   players: Array<{ name: string; isRemote?: boolean }>;
@@ -120,18 +120,11 @@ export const GameSetup: React.FC<GameSetupProps> = ({
         </Box>
       </Paper>
 
-      <Button
-        variant="contained"
-        size="large"
-        fullWidth
-        color="primary"
+      <StartGameBar
+        label={t('common.start')}
         disabled={players.length < 3 || settings.selectedCategoryIds.length === 0}
         onClick={setup.start}
-        startIcon={<PlayArrowIcon />}
-        sx={{ py: 2, borderRadius: 2, fontSize: '1.2rem', fontWeight: 'bold', mb: 4 }}
-      >
-        {t('common.start')}
-      </Button>
+      />
     </Box>
   );
 };

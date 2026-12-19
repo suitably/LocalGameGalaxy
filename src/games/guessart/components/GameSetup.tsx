@@ -23,6 +23,7 @@ import { PlayerManagerCard } from '../../../modules/player-management';
 import { PlayModeCard } from './PlayModeCard';
 import type { GuessArtGameRecord } from '../logic/types';
 import type { LobbyPlayerItem } from '../hooks/useGuessArtLobby';
+import { StartGameBar } from '../../../components/games/StartGameBar';
 
 interface GameSetupProps {
   players: LobbyPlayerItem[];
@@ -222,23 +223,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
         </CardContent>
       </Card>
 
-      {/* Start Button */}
-      <Button
-        variant="contained"
-        size="large"
-        fullWidth
-        startIcon={<PlayArrowRoundedIcon />}
-        onClick={handleStart}
-        sx={{
-          py: 1.5,
-          fontSize: '1.1rem',
-          fontWeight: 800,
-          borderRadius: 3,
-          boxShadow: 0,
-        }}
-      >
-        {t('guessart.startGame', 'Spiel starten')}
-      </Button>
+      <StartGameBar label={t('guessart.startGame', 'Spiel starten')} onClick={handleStart} />
     </Stack>
   );
 };
