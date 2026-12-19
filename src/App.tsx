@@ -8,7 +8,7 @@ import { gameRegistry } from './lib/gameRegistry';
 import { useServerUrlAutoConnect } from './hooks/useServerUrlAutoConnect';
 import { hasGitHubPAT } from './lib/github';
 import { runBackHandlers } from './lib/backButton';
-import { settingsPath } from './features/settings/settingsRoutes';
+import { settingsPath } from './lib/settingsRoutes';
 import { TV_START_PATH, useTvStartRedirect } from './features/tv/useTvStartRedirect';
 
 // Route-level code splitting: the hub and settings load on first visit (the party lobby is a

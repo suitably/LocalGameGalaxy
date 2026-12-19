@@ -3,7 +3,7 @@ import { Box, Button, CircularProgress, Stack, Typography } from '@mui/material'
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { InvitePlayersButton } from '../../../features/party/components/InvitePlayersButton';
+import { InvitePlayersButton, useFollowPartyLobby } from '../../../modules/party';
 import { usePageTitle } from '../../../context/titleContextCore';
 import { useHeaderLayout } from '../../../context/headerLayoutContextCore';
 import { useWakeLock } from '../../../hooks/useWakeLock';
@@ -11,7 +11,6 @@ import { useStoryRoom } from '../hooks/useStoryRoom';
 import { StoryWriterView } from './StoryWriterView';
 import { StoryReaderModal } from './StoryReaderModal';
 import { StorySpectatorView } from './StorySpectatorView';
-import { useFollowPartyLobby } from '../../../features/party/hooks/useFollowPartyLobby';
 
 /** Storyteller played live in a party room: the room's players write in turn. */
 export const StoryRoomGame: React.FC<{ roomId: string; language: string }> = ({

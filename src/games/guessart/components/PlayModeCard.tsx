@@ -1,7 +1,7 @@
 import React from 'react';
 import { Card, CardContent, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { InvitePlayersButton } from '../../../features/party/components/InvitePlayersButton';
+import { InvitePlayersButton } from '../../../modules/party';
 
 /** Setup header: play live in a party room, or ("Play over days") with the players below. */
 export const PlayModeCard: React.FC = () => {

@@ -9,7 +9,7 @@ import PauseCircleOutlineRoundedIcon from '@mui/icons-material/PauseCircleOutlin
 import PlayCircleOutlineRoundedIcon from '@mui/icons-material/PlayCircleOutlineRounded';
 import { useTranslation } from 'react-i18next';
 import type { SudokuDifficulty } from '../logic/types';
-import { scoreText } from '../../../themeTokens';
+import { scoreText } from '../../../lib/themeTokens';
 
 interface SudokuHeaderProps {
   difficulty: SudokuDifficulty;

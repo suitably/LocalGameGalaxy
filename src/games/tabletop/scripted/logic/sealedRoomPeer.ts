@@ -9,7 +9,7 @@ import {
   type SealedGame,
   type SealedPeerOptions,
   type SealedRoomMessage as GenericMessage,
-} from '../../../../modules/room-game/sealed/sealedRoomPeer';
+} from '../../../../modules/room-game/sealed';
 import { seatPacket, type SeatPacket } from './sealedViews';
 import { sessionAllows, sessionReducer, type SessionAction, type SessionState } from './session';
 

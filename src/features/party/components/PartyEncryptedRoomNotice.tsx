@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Alert } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { partyMailbox } from '../logic/partyMailbox';
+import { partyMailbox } from '../../../modules/party';
 
 /**
  * Shown when this device hears an end-to-end encrypted room it has no key for: it typed the

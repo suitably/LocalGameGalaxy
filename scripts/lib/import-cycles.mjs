@@ -20,7 +20,10 @@ function stripComments(source) {
 function isTypeOnlyClause(clause) {
   const m = clause.match(/^\{([\s\S]*)\}$/);
   if (!m) return false;
-  const names = m[1].split(',').map((s) => s.trim()).filter(Boolean);
+  const names = m[1]
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
   return names.length > 0 && names.every((n) => /^type\s/.test(n));
 }
 

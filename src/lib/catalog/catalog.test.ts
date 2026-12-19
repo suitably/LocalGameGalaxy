@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import deLocale from '../../../public/locales/de/translation.json';
 import enLocale from '../../../public/locales/en/translation.json';
-import type { PartyGameType } from '../../features/party/logic/universalPartyManager';
+import type { PartyGameType } from '../../modules/party';
 
 // Melodiq reads `window.location` at import time; the node test environment has no window.
 vi.stubGlobal('window', { location: { search: '' } });
@@ -10,7 +10,7 @@ const load = async () => ({
   ...(await import('./entries')),
   ...(await import('./views')),
   ...(await import('../../games/tabletop/scripted/logic/scriptRegistry')),
-  ...(await import('../../features/party/logic/partyRoutes')),
+  ...(await import('../../modules/party/logic/partyRoutes')),
 });
 
 const LOCALES = [deLocale, enLocale] as Record<string, unknown>[];

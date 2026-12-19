@@ -14,7 +14,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { useTranslation } from 'react-i18next';
 import { TvThemeProvider } from '../../components/common/TvThemeProvider';
 import { registerBackHandler } from '../../lib/backButton';
-import { formatPairingCode, pairingQrText } from './logic/tvPairing';
+import { formatPairingCode, pairingQrText } from '../../lib/tvPairing';
 import { useDpadFocus } from './useDpadFocus';
 import { useTvPairingReceiver } from './useTvPairingReceiver';
 

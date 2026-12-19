@@ -5,7 +5,7 @@
  * whose turn it is, or `'all'`). Pure rules: `logic/roomMarkers.ts`.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { useRoomEvents } from '../../../modules/room-game';
+import { useRoomEvents } from '../../room-game';
 import {
   applyMarkerEvent,
   MARKER_GAME_KEY,

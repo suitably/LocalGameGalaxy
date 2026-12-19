@@ -6,7 +6,7 @@ import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlineRounde
 import HelpOutlineIcon from '@mui/icons-material/HelpOutlineRounded';
 import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
 import { SettingsCardHeader } from './SettingsCardHeader';
-import { settingsCardSx } from '../../features/settings/settingsStyles';
+import { settingsCardSx } from '../settings/settingsStyles';
 import { UsdbMissingBanner } from './usdb/UsdbMissingBanner';
 import { UsdbPasswordField } from './usdb/UsdbPasswordField';
 import { useUsdbCredentials } from './usdb/useUsdbCredentials';

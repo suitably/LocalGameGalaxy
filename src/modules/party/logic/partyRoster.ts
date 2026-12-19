@@ -4,7 +4,7 @@
  * No storage, timers or transport — `UniversalPartyManager` does the I/O and calls these.
  */
 import { ensureUniquePlayerName } from '../../../lib/disambiguateName';
-import { PIECE_ORDER, piecePalette } from '../../../themeTokens';
+import { PIECE_ORDER, piecePalette } from '../../../lib/themeTokens';
 import type { PartyPlayer, PartyRoomState, PlayerHelpers } from './universalPartyManager';
 
 export const PLAYER_COLORS: readonly string[] = PIECE_ORDER.map((c) => piecePalette[c]);

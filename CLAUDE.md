@@ -27,6 +27,7 @@ Run gates only after code changes, not while researching. Prefer the narrowest c
 
 AGENTS.md covers code-vs-docs and secrets; these add to it.
 
+- One PR per feature: when a self-contained feature or slice passes the gates, push its branch and open a PR without being asked; do not collect several features in one PR. Never merge a PR or enable auto-merge until the maintainer allows it for that PR.
 - Keep changes to the requested scope; refactors, dependency bumps and formatting passes are separate PRs.
 - One task per session; write findings to `docs/` so a fresh session can continue instead of a long one growing.
 - Read the lines you need (`grep -n`, `sed -n 'a,bp'`), not whole files; never print lock files, `dist/` or full logs.

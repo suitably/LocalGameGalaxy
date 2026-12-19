@@ -1,5 +1,5 @@
 import type { CardGameDefinition } from './types';
-import { piecePalette } from '../../../themeTokens';
+import { piecePalette } from '../../../lib/themeTokens';
 
 export const BUILT_IN_CARD_GAMES: CardGameDefinition[] = [
   {

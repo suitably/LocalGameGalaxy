@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { parseSettingsLocation } from '../../settingsRoutes';
+import { parseSettingsLocation } from '../../../../lib/settingsRoutes';
 import {
   applyPairing,
   describeDevice,

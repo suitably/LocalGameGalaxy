@@ -1,8 +1,7 @@
 import { useCallback } from 'react';
 import LZString from 'lz-string';
 import { gameRelayStorage } from '../../lib/push/gameRelayStorage';
-import { inviteSeat, reclaimSeat } from '../player-management/seatActions';
-import type { SeatedPlayer } from '../player-management/playerSeats';
+import { inviteSeat, reclaimSeat, type SeatedPlayer } from '../player-management';
 import type { SessionPlayerItem } from './ShareSessionLinksDialog';
 import { buildSessionLink, pickQrLink } from './sessionLink';
 import { ensureRoomKey } from '../sync/roomKeys';
