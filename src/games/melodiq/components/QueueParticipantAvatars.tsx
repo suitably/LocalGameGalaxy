@@ -1,6 +1,7 @@
 import React from 'react';
-import { Box, Avatar } from '@mui/material';
+import { Box } from '@mui/material';
 import type { MelodiqParticipant } from '../types';
+import { PlayerAvatar } from '../../../components/common/PlayerAvatar';
 
 interface QueueParticipantAvatarsProps {
   participants: MelodiqParticipant[];
@@ -17,21 +18,20 @@ export const QueueParticipantAvatars: React.FC<QueueParticipantAvatarsProps> = (
 }) => (
   <Box sx={{ display: 'flex', gap: overlap === 'stack' ? 0 : overlap }}>
     {participants.map((p, i) => (
-      <Avatar
+      <PlayerAvatar
         key={i}
+        name={p.name}
+        color={`hsl(${p.hue || 0}, 80%, 40%)`}
+        size={size}
         sx={{
-          width: size,
-          height: size,
-          fontSize: size < 24 ? '0.75rem' : '0.75rem',
-          bgcolor: `hsl(${p.hue || 0}, 80%, 40%)`,
+          fontSize: '0.75rem',
+          fontWeight: 'normal',
           color: 'common.white',
           border: 2,
           borderColor: 'background.paper',
           ml: overlap === 'stack' && i > 0 ? -1 : 0,
         }}
-      >
-        {p.name ? p.name.charAt(0).toUpperCase() : '?'}
-      </Avatar>
+      />
     ))}
   </Box>
 );

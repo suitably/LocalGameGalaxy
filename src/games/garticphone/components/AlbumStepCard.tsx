@@ -1,8 +1,9 @@
 import React from 'react';
-import { Avatar, Box, Card, Paper, Typography } from '@mui/material';
+import { Box, Card, Paper, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { ExcalidrawViewer } from '../../../modules/drawing';
 import type { GarticGameState } from '../types';
+import { PlayerAvatar } from '../../../components/common/PlayerAvatar';
 
 type AlbumStep = GarticGameState['books'][number]['steps'][number];
 
@@ -25,9 +26,12 @@ export const AlbumStepCard: React.FC<AlbumStepCardProps> = ({ step, isInitial })
       {/* Tight on phones so text and drawing get the screen (#880). */}
       <Box sx={{ p: { xs: 1, sm: 2 } }}>
         <Box display="flex" alignItems="center" gap={1} mb={{ xs: 0.75, sm: 1.5 }}>
-          <Avatar sx={{ width: 24, height: 24, fontSize: '0.8rem', bgcolor: 'primary.main' }}>
-            {step.authorName.charAt(0).toUpperCase()}
-          </Avatar>
+          <PlayerAvatar
+            name={step.authorName}
+            color="primary.main"
+            size={24}
+            sx={{ fontSize: '0.8rem', fontWeight: 'normal' }}
+          />
           <Typography variant="subtitle2" fontWeight={800}>
             {step.authorName}
           </Typography>

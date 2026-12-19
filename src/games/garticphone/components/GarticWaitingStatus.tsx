@@ -1,7 +1,6 @@
 import React from 'react';
 import { pieceColorForSlot } from '../../../lib/themeTokens';
 import {
-  Avatar,
   Box,
   Card,
   CardContent,
@@ -19,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { isPlayerFinishedCurrentRound } from '../garticEngine';
 import type { GarticGameState } from '../types';
 import { transitionOf } from '../../../lib/motion';
+import { PlayerAvatar } from '../../../components/common/PlayerAvatar';
 
 interface GarticWaitingStatusProps {
   state: GarticGameState;
@@ -139,18 +139,12 @@ export const GarticWaitingStatus: React.FC<GarticWaitingStatusProps> = ({ state,
                   }
                 >
                   <ListItemAvatar>
-                    <Avatar
-                      sx={{
-                        bgcolor: pieceColorForSlot(idx),
-                        color: 'piece.contrastText',
-                        fontWeight: 800,
-                        width: 36,
-                        height: 36,
-                        fontSize: '0.95rem',
-                      }}
-                    >
-                      {player.name.charAt(0).toUpperCase()}
-                    </Avatar>
+                    <PlayerAvatar
+                      name={player.name}
+                      color={pieceColorForSlot(idx)}
+                      size={36}
+                      sx={{ color: 'piece.contrastText', fontWeight: 800, fontSize: '0.95rem' }}
+                    />
                   </ListItemAvatar>
                   <ListItemText
                     primary={

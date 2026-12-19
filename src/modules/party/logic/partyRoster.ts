@@ -4,12 +4,12 @@
  * No storage, timers or transport — `UniversalPartyManager` does the I/O and calls these.
  */
 import { ensureUniquePlayerName } from '../../../lib/disambiguateName';
-import { PIECE_ORDER, piecePalette } from '../../../lib/themeTokens';
+import { PIECE_ORDER, piecePalette, pieceColorForSlot } from '../../../lib/themeTokens';
 import type { PartyPlayer, PartyRoomState, PlayerHelpers } from './universalPartyManager';
 
 export const PLAYER_COLORS: readonly string[] = PIECE_ORDER.map((c) => piecePalette[c]);
 
-export const colorForSlot = (index: number): string => PLAYER_COLORS[index % PLAYER_COLORS.length];
+export const colorForSlot = (index: number): string => pieceColorForSlot(index);
 
 /**
  * Who is host: the host of the higher `hostEpoch` (a takeover); otherwise the room creator on

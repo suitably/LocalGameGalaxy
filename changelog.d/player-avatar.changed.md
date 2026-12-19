@@ -1,0 +1,1 @@
+- **Internal: shared player initials**: `initialOf()` and `PlayerAvatar` replace nine hand-rolled initial avatars; initials of names starting with an emoji are no longer split, and empty names show a fallback.

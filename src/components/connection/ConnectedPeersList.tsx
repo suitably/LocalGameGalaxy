@@ -2,6 +2,7 @@ import React from 'react';
 import { alpha, Box, Typography, Chip, Avatar } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { RemotePeerBase } from '../../lib/webrtc';
+import { initialOf } from '../../lib/utils/initials';
 
 export interface ConnectedPeersListProps<T extends RemotePeerBase = RemotePeerBase> {
   peers: T[];
@@ -47,7 +48,7 @@ export const ConnectedPeersList = <T extends RemotePeerBase = RemotePeerBase>({
             <Chip
               avatar={
                 <Avatar sx={{ bgcolor: peer.hue ? `hsl(${peer.hue}, 100%, 50%)` : undefined }}>
-                  {peer.name ? peer.name[0] : '?'}
+                  {initialOf(peer.name)}
                 </Avatar>
               }
               label={peer.name}
