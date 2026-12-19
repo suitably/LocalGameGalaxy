@@ -2,6 +2,7 @@ import React, { useState, useRef } from 'react';
 import { Box } from '@mui/material';
 import type { CardWidget } from '../../logic/types';
 import { PlayingCardFace } from '../widgets/PlayingCardFace';
+import { vibrate } from '../../../../lib/haptics';
 
 interface HandCardItemProps {
   card: CardWidget;
@@ -42,9 +43,7 @@ export const HandCardItem: React.FC<HandCardItemProps> = ({
       const isFlick = dragOffsetY < -100 || (dragOffsetY < -50 && elapsed < 250);
 
       if (isFlick) {
-        if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-          navigator.vibrate?.(25);
-        }
+        vibrate(25);
         onFlick(card.id);
       } else if (Math.abs(dragOffsetY) < 10) {
         onSelect(card.id);
