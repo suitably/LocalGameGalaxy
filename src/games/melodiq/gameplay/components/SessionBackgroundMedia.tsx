@@ -7,6 +7,7 @@ import { useYouTubeConsentGate } from '../hooks/useYouTubeConsentGate';
 import { YouTubeConsentDialog } from './YouTubeConsentDialog';
 import type { YouTubeConsent } from '../youtubeConsent';
 import { safeMediaSrc } from '../../../../lib/url/safeUrl';
+import { clickableProps } from '../../../../lib/a11y';
 
 export interface SessionBackgroundMediaProps {
   videoSrc?: string | null;
@@ -164,7 +165,7 @@ export const SessionBackgroundMedia: React.FC<SessionBackgroundMediaProps> = ({
 
       {passivePlayBlocked && isPassive && (
         <Box
-          onClick={onPassiveUnblock}
+          {...clickableProps(onPassiveUnblock)}
           sx={{
             position: 'absolute',
             top: 0,

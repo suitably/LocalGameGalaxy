@@ -22,6 +22,7 @@ import FlipIcon from '@mui/icons-material/FlipRounded';
 import { useTranslation } from 'react-i18next';
 import type { CardWidget } from '../../logic/types';
 import { HandCardItem } from './HandCardItem';
+import { clickableProps } from '../../../../lib/a11y';
 
 export type CardZoomTarget = { kind: 'card'; cardId: string } | { kind: 'hand' } | null;
 
@@ -96,14 +97,7 @@ export const CardZoomDialog: React.FC<CardZoomDialogProps> = ({
             }}
           >
             {cards.map((c) => (
-              <Box
-                key={c.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => setPicked(c.id)}
-                onKeyDown={(e) => e.key === 'Enter' && setPicked(c.id)}
-                sx={{ cursor: 'zoom-in' }}
-              >
+              <Box key={c.id} {...clickableProps(() => setPicked(c.id))} sx={{ cursor: 'zoom-in' }}>
                 <HandCardItem card={c} width={112} />
               </Box>
             ))}

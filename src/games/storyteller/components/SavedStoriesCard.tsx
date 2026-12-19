@@ -15,6 +15,7 @@ import DeleteRoundedIcon from '@mui/icons-material/DeleteRounded';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import type { StoryGameRecord } from '../types';
+import { clickableProps } from '../../../lib/a11y';
 
 interface SavedStoriesCardProps {
   games: StoryGameRecord[];
@@ -48,7 +49,7 @@ export const SavedStoriesCard: React.FC<SavedStoriesCardProps> = ({
                 cursor: 'pointer',
                 '&:hover': { bgcolor: 'action.selected' },
               }}
-              onClick={() => onResumeGame(g.id)}
+              {...clickableProps(() => onResumeGame(g.id))}
             >
               <ListItemText
                 primary={

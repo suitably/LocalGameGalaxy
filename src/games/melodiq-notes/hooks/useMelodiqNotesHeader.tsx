@@ -42,7 +42,10 @@ export function useMelodiqNotesHeader({
       <Box
         onClick={onOpenSongSelect}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') onOpenSongSelect();
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onOpenSongSelect();
+          }
         }}
         role="button"
         tabIndex={0}

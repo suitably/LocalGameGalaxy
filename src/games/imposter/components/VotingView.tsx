@@ -3,6 +3,7 @@ import { alpha, Box, Typography, Grid, Paper, Avatar } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import PersonIcon from '@mui/icons-material/PersonRounded';
 import { transitionOf } from '../../../lib/motion';
+import { clickableProps } from '../../../lib/a11y';
 
 interface VotingViewProps {
   players: { id: string; name: string; isKicked?: boolean }[];
@@ -44,7 +45,7 @@ export const VotingView: React.FC<VotingViewProps> = ({ players, onSelectPlayer 
                   borderColor: 'primary.main',
                 },
               }}
-              onClick={() => onSelectPlayer(player.id)}
+              {...clickableProps(() => onSelectPlayer(player.id))}
             >
               <Avatar sx={{ width: 56, height: 56, mb: 1, bgcolor: 'primary.main' }}>
                 <PersonIcon />

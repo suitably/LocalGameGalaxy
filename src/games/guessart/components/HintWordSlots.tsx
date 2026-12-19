@@ -1,6 +1,7 @@
 import React from 'react';
 import { Box } from '@mui/material';
 import { transitionOf } from '../../../lib/motion';
+import { clickableProps } from '../../../lib/a11y';
 
 interface HintWordSlotsProps {
   slotCount: number;
@@ -75,7 +76,7 @@ export const HintWordSlots: React.FC<HintWordSlotsProps> = ({
         return (
           <Box
             key={`slot-${index}`}
-            onClick={() => interactive && onSlotClick?.(index)}
+            {...(interactive ? clickableProps(() => onSlotClick?.(index)) : {})}
             sx={{
               width: 38,
               height: 48,

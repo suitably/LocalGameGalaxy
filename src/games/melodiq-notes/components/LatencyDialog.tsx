@@ -88,8 +88,14 @@ export const LatencyDialog: React.FC<LatencyDialogProps> = ({
           </Button>
           <Box
             role="button"
-            tabIndex={-1}
+            tabIndex={0}
             aria-label={k('pad')}
+            onKeyDown={(e) => {
+              if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
+                e.preventDefault();
+                tapNow();
+              }
+            }}
             onPointerDown={(e) => {
               e.preventDefault();
               tapNow();

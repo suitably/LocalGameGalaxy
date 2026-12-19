@@ -11,6 +11,7 @@ import { formatDuration } from '../utils';
 import { useTranslation } from 'react-i18next';
 import { SeparationFailedIcon } from './SeparationFailedIcon';
 import { aiJobKind, coverUrlOf, jobLabelKey, showsDownloadButton } from '../logic/songStatus';
+import { clickableProps } from '../../../lib/a11y';
 
 interface SongListItemProps {
   song: SongCardSong;
@@ -58,7 +59,7 @@ export const SongListItem: React.FC<SongListItemProps> = ({
         opacity: isDownloading ? 0.6 : 1,
         pointerEvents: isDownloading ? 'none' : 'auto',
       }}
-      onClick={onClick}
+      {...(isDownloading ? {} : clickableProps(onClick))}
     >
       {/* Cover Art */}
       <Box

@@ -27,7 +27,15 @@ export const ButtonWidgetView: React.FC<ButtonWidgetViewProps> = ({
   const view = (
     <Box
       role="button"
+      tabIndex={inert ? -1 : 0}
       aria-disabled={inert || undefined}
+      onKeyDown={(e) => {
+        if (!inert && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          e.stopPropagation();
+          onRun();
+        }
+      }}
       onPointerDown={onPointerDown}
       onClick={(e) => {
         e.stopPropagation();
