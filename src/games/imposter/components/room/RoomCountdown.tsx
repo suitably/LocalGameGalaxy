@@ -4,30 +4,24 @@
  * Each device counts down against its own clock; a few seconds of clock skew between phones is
  * accepted. The host starts the vote when the time is up.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { useCountdownTo } from '../../../../hooks/useCountdownTo';
 import { formatClock } from '../../../../lib/utils/formatClock';
-
-const format = (ms: number) => formatClock(Math.ceil(ms / 1000));
 
 export const RoomCountdown: React.FC<{ endsAt: number; onTimeUp?: () => void }> = ({
   endsAt,
   onTimeUp,
 }) => {
   const { t } = useTranslation();
-  const [now, setNow] = useState(() => Date.now());
+  const { secondsLeft, done } = useCountdownTo(endsAt, 500);
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 500);
-    return () => clearInterval(timer);
-  }, []);
-  const left = endsAt - now;
-  useEffect(() => {
-    if (left <= 0) onTimeUp?.();
-  }, [left, onTimeUp]);
+    if (done) onTimeUp?.();
+  }, [done, onTimeUp]);
   return (
     <Typography variant="h3" fontWeight={800} textAlign="center" sx={{ my: 2 }}>
-      {left > 0 ? format(left) : t('games.imposter.room.time_up')}
+      {!done ? formatClock(secondsLeft) : t('games.imposter.room.time_up')}
     </Typography>
   );
 };

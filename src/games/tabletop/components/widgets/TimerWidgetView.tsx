@@ -1,10 +1,11 @@
 /**
  * Countdown or stopwatch with start/pause and reset [ID: COMP-TABLETOP-TIMER-VIEW]
  */
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Box, IconButton, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { scoreText } from '../../../../lib/themeTokens';
+import { useNow } from '../../../../hooks/useNow';
 import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import PauseIcon from '@mui/icons-material/PauseRounded';
 import RestartAltIcon from '@mui/icons-material/RestartAltRounded';
@@ -30,12 +31,7 @@ export const TimerWidgetView: React.FC<TimerWidgetViewProps> = ({
 }) => {
   const { t } = useTranslation();
   const running = widget.runningSince !== undefined;
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => setNow(Date.now()), 250);
-    return () => clearInterval(id);
-  }, [running]);
+  const now = useNow(250, running);
 
   // `now` only matters while running; paused timers ignore it.
   const shown = timerDisplayMs(widget, now);
