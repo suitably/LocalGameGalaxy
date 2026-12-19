@@ -9,6 +9,7 @@ import {
   formFromWord,
   type WordFormValues,
 } from '../../logic/wordEditing';
+import { localId } from '../../../../lib/secureRandom';
 
 const ITEMS_PER_PAGE = 20;
 
@@ -50,9 +51,7 @@ export const useWordEditorState = (
   };
 
   const handleSave = () => {
-    const wordId = isNew
-      ? `w_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`
-      : editingWord?.id || `w_${Date.now()}`;
+    const wordId = isNew ? localId('w') : editingWord?.id || `w_${Date.now()}`;
     const updatedWord = buildWordFromForm(form, wordId);
     if (!updatedWord) {
       setFeedback(

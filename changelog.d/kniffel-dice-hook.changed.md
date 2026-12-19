@@ -1,0 +1,1 @@
+- **Kniffel dice roll honours reduced motion**: the roll animation (and its "Würfelt..." state) is skipped when the system asks for reduced motion, as already done in Knister and Qwixx. Kniffel now uses the shared `useDiceRollAnimation()` hook. Otherwise no visible change.

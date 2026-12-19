@@ -36,6 +36,7 @@ import { gestureOf } from './dragGesture';
 import type { HandRequestKind, HandRequestOp } from './handRequests';
 import { handRequestReducer } from './reducers/handRequestReducer';
 import type { AreaSeat, PlayerAreaMode } from './playerAreas';
+import { localId } from '../../../lib/secureRandom';
 
 export interface FlyingCardAnimation {
   id: string;
@@ -442,7 +443,7 @@ function applyAction(
     }
 
     case 'ANIMATE_CARD_TO_TABLE': {
-      const animId = `anim_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+      const animId = localId('anim', 6);
       const flying: FlyingCardAnimation = {
         id: animId,
         cardId: action.payload.cardId,
