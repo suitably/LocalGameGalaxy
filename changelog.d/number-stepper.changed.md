@@ -1,0 +1,1 @@
+- **Internal**: shared `NumberStepper` component for "− value +" controls; the Werewolf count stepper uses it.

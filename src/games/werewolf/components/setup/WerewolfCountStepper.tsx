@@ -4,11 +4,10 @@
 import React from 'react';
 import { Box, IconButton, Typography } from '@mui/material';
 import InfoIcon from '@mui/icons-material/InfoRounded';
-import AddIcon from '@mui/icons-material/AddRounded';
-import RemoveIcon from '@mui/icons-material/RemoveRounded';
 import { useTranslation } from 'react-i18next';
 import type { RoleDefinition } from '../../logic/types';
 import { DEFAULT_ROLES } from '../../logic/defaultRoles';
+import { NumberStepper } from '../../../../components/common/NumberStepper';
 import { RoleIcon } from '../RoleIcon';
 
 interface Props {
@@ -41,42 +40,13 @@ export const WerewolfCountStepper: React.FC<Props> = ({
           <InfoIcon fontSize="inherit" />
         </IconButton>
       </Typography>
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          border: '1px solid',
-          borderColor: 'divider',
-          borderRadius: 2,
-        }}
-      >
-        <IconButton
-          size="small"
-          aria-label={t('common.a11y.decrease', 'Decrease')}
-          onClick={() => onChange((prev) => Math.max(1, prev - 1))}
-          disabled={value <= 1}
-        >
-          <RemoveIcon />
-        </IconButton>
-        <Typography
-          sx={{
-            mx: 2,
-            minWidth: '1.5rem',
-            textAlign: 'center',
-            fontVariantNumeric: 'tabular-nums',
-          }}
-        >
-          {value}
-        </Typography>
-        <IconButton
-          size="small"
-          aria-label={t('common.a11y.increase', 'Increase')}
-          onClick={() => onChange((prev) => prev + 1)}
-          disabled={value >= playerCount - 1 && playerCount > 0}
-        >
-          <AddIcon />
-        </IconButton>
-      </Box>
+      <NumberStepper
+        variant="outlined"
+        value={value}
+        min={1}
+        max={playerCount > 0 ? playerCount - 1 : undefined}
+        onChange={(next) => onChange(() => next)}
+      />
     </Box>
   );
 };
