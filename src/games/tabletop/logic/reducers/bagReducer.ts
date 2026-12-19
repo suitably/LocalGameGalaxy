@@ -3,6 +3,7 @@
  */
 import type { TabletopWidget, HolderWidget, BagWidget } from '../types';
 import type { TabletopAction, TabletopGameState } from '../tabletopReducer';
+import { localId } from '../../../../lib/secureRandom';
 
 export type BagAction = Extract<TabletopAction, { type: 'DRAW_FROM_BAG' }>;
 
@@ -16,9 +17,7 @@ export function bagReducer(state: TabletopGameState, action: BagAction): Tableto
 
       if (bag.isInfinite && bag.templateWidget) {
         const template = bag.templateWidget;
-        const spawnedId =
-          action.payload.spawnedId ||
-          `tok_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 7)}`;
+        const spawnedId = action.payload.spawnedId || localId('tok');
 
         let nextX = bag.x + bag.width + 16;
         let nextY = bag.y;

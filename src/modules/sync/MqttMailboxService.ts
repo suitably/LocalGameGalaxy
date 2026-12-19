@@ -15,6 +15,7 @@ import mqtt, { type MqttClient } from 'mqtt';
 import LZString from 'lz-string';
 import { decryptPayload, encryptPayload, parseEncryptedEnvelope } from './roomCrypto';
 import { getRoomKey } from './roomKeys';
+import { localId } from '../../lib/secureRandom';
 
 export const DEFAULT_BROKER_URLS = [
   'wss://broker.hivemq.com:8884/mqtt',
@@ -76,7 +77,7 @@ export class MqttMailboxService<T> {
     this.keyFor = options.keyFor ?? getRoomKey;
     this.retainFor = options.retain ?? (() => false);
     const prefix = options.clientPrefix || 'lgg_sync';
-    this.clientId = `${prefix}_${Math.random().toString(36).substring(2, 10)}_${Date.now()}`;
+    this.clientId = `${localId(prefix)}_${Date.now()}`;
   }
 
   private getTopic(channelId: string): string {
