@@ -16,7 +16,7 @@
       </p>
       <h1>Privacy Notice</h1>
       <p class="meta">
-        for games.nexumia.de and the Nexumia Android app · Last updated: 22 November 2026
+        for games.nexumia.de and the Nexumia Android app · Last updated: 15 December 2026
       </p>
 
       <section class="summary" aria-labelledby="short">
@@ -109,8 +109,8 @@
         </li>
         <li>
           <strong>Transition:</strong> rooms from older invite links without a key still run
-          unencrypted for one release; there anyone who knows the room code can read the game
-          state. Do not enter real names or confidential content there.
+          unencrypted for one release; there anyone who knows the room code can read the game state.
+          Do not enter real names or confidential content there.
         </li>
       </ul>
 
@@ -124,6 +124,15 @@
         Data Privacy Framework). These services receive your IP address and a random party id.
         Connected devices see each other's IP addresses. In the connection settings you can add your
         own trackers and STUN servers and turn off the default ones.
+      </p>
+      <p>
+        <strong>Relay:</strong> if a phone cannot reach the host device directly (for example on
+        mobile data instead of the host's Wi-Fi), the connection is relayed through a TURN server of
+        Cloudflare, Inc., USA (Cloudflare Realtime). The app first asks our own server
+        (<code>/api/turn</code>) for short-lived credentials; nothing is stored there. The relay is
+        only used when a direct connection fails, receives your IP address and the amount of data
+        relayed, and cannot read the content: it is encrypted end-to-end between the devices (DTLS).
+        In the connection settings you can turn this relay off or enter your own TURN server.
       </p>
 
       <h3>4.3 Draw pot</h3>
@@ -189,9 +198,9 @@
           <tbody>
             <tr>
               <td>
-                Melodiq, when a song has a YouTube video as background and you allowed YouTube videos
-                (asked once before the first such song; the choice is stored on your device and can be
-                changed in the Melodiq game settings)
+                Melodiq, when a song has a YouTube video as background and you allowed YouTube
+                videos (asked once before the first such song; the choice is stored on your device
+                and can be changed in the Melodiq game settings)
               </td>
               <td>Google Ireland Ltd. / Google LLC (YouTube)</td>
               <td>
@@ -224,9 +233,9 @@
       <h2 id="self-configured">7. Services you set up yourself</h2>
       <p>
         Optional features connect your device directly to services you enter yourself: your own
-        companion server, signaling server, ntfy, STUN or TURN servers, a USDB account or a GitHub token
-        for feedback. You decide what is sent; their own privacy policies apply. Feedback you send
-        through GitHub is stored there as a publicly visible issue.
+        companion server, signaling server, ntfy, STUN or TURN servers, a USDB account or a GitHub
+        token for feedback. You decide what is sent; their own privacy policies apply. Feedback you
+        send through GitHub is stored there as a publicly visible issue.
       </p>
 
       <h2 id="android">8. Android app</h2>

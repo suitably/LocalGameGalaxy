@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import SimplePeer from 'simple-peer';
 import Client from 'bittorrent-tracker';
-import { getIceServers } from './iceServers';
+import { awaitTurnRelay, getIceServers } from './iceServers';
 import { RECONNECT_DELAY_MS, sendIdentity, startCandidatePeer } from './clientCandidatePeer';
 import {
   filterTrackerUrlsForPage,
@@ -97,6 +97,8 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
 
   const initiatedTrackersRef = useRef<Set<string>>(new Set());
   const discoveryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Counts connect() calls; an attempt that was overtaken while waiting for the TURN relay stops. */
+  const connectAttemptRef = useRef(0);
   const lastConnectAtRef = useRef(0);
 
   const stopDiscoveryRetry = useCallback(() => {
@@ -119,6 +121,7 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
   }, [stopDiscoveryRetry]);
 
   const cleanup = useCallback(() => {
+    connectAttemptRef.current++;
     stopDiscoveryRetry();
     if (peerRef.current) {
       peerRef.current.destroy();
@@ -230,9 +233,12 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
     if (!partyId || trackerUrls.length === 0) return;
 
     cleanup();
+    const attempt = ++connectAttemptRef.current;
     lastConnectAtRef.current = Date.now();
 
     try {
+      await awaitTurnRelay();
+      if (attempt !== connectAttemptRef.current) return;
       updateStatus('Connecting to party...', 'status-connecting');
 
       const infoHash = stringToInfoHash(partyId);
