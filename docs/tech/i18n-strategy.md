@@ -8,10 +8,10 @@ generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-11-16
-  method: 'read src/i18n.ts, src/games/*/i18n/index.ts, public/locales/*/translation.json top-level keys, scripts/check-repo-hygiene.mjs (parity check); 2026-11-16: Sudoku and Wordle bundle status re-checked with grep'
+  at: 2026-12-19
+  method: 'read src/lib/i18n.ts, src/games/*/i18n/index.ts, public/locales/*/translation.json top-level keys, scripts/check-repo-hygiene.mjs (parity check); 2026-11-16: Sudoku and Wordle bundle status re-checked with grep'
 sources:
-  - 'src/i18n.ts'
+  - 'src/lib/i18n.ts'
   - 'public/locales/'
   - 'scripts/check-repo-hygiene.mjs'
   - 'merged from: previous version of 2026-09-27'
@@ -35,7 +35,7 @@ sources:
 
 ---
 
-## 2. Initialization (`src/i18n.ts`)
+## 2. Initialization (`src/lib/i18n.ts`)
 
 - Initial language: `storage.get(STORAGE_KEYS.LANGUAGE)` (`lgg_language`), then the legacy key `language`, then `navigator.language` (`de*` → `de`, else `en`). Changes are written back to both keys.
 - `i18next-http-backend` loads `/locales/{{lng}}/{{ns}}.json`; `fallbackLng: 'en'`, `preload: ['en', 'de']`, default namespace `translation`, `useSuspense: false`.

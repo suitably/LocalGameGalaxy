@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useMelodiqSettings } from '../hooks/settingsContextCore';
 import { useWebRTC } from '../audio/webRTCContextCore';
 import { buildDeviceConnectionUrl } from '../../../components/connection/connectionUrl';
-import { isPartyRoomCode } from '../../../features/party/logic/partyRoom';
+import { isPartyRoomCode } from '../../../modules/party/logic/partyRoom';
 import { useTvScreenSession } from '../hooks/tvScreenSessionContext';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 

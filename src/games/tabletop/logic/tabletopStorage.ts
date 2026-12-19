@@ -1,11 +1,7 @@
 /**
  * Tabletop IndexedDB Storage Repository [ID: GAME-TABLETOP-STORAGE]
  */
-import {
-  requestToPromise,
-  runWithStore,
-  cursorCollect,
-} from '../../../modules/async-game/idbHelper';
+import { requestToPromise, runWithStore, cursorCollect } from '../../../modules/async-game';
 import type { TabletopGameDefinition, TabletopGameSummary } from './types';
 
 const DB_NAME = 'galaxy_tabletop_db';

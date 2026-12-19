@@ -17,9 +17,9 @@ sources:
   - 'src/features/hub/Hub.tsx'
   - 'src/games/tabletop/logic/tableCatalog.ts'
   - 'src/features/party/components/PartyGamePickerModal.tsx'
-  - 'src/features/party/logic/partyRoutes.ts'
+  - 'src/modules/party/logic/partyRoutes.ts'
   - 'src/features/party/logic/partyGameTitles.ts'
-  - 'src/features/party/logic/universalPartyManager.ts'
+  - 'src/modules/party/logic/universalPartyManager.ts'
   - 'src/App.tsx'
 ---
 

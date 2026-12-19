@@ -28,7 +28,7 @@ import { TabletopHostView } from './components/views/TabletopHostView';
 import { TabletopScreenView } from './components/views/TabletopScreenView';
 import { TableLoadScreen } from './components/views/TableLoadScreen';
 import type { TabletopGameDefinition } from './logic/types';
-import { useFollowPartyLobby } from '../../features/party/hooks/useFollowPartyLobby';
+import { useFollowPartyLobby } from '../../modules/party';
 
 export function TabletopGame() {
   const { t } = useTranslation();

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDownRounded';
 import { ScoreDisplay, type ScoreDisplayHandle } from '../ScoreDisplay';
 import { type PlayerRuntime } from '../hooks/PlayerRuntime';
-import { TV_GUTTER_PX } from '../../../../themeTv';
+import { TV_GUTTER_PX } from '../../../../lib/themeTv';
 
 export interface SessionTopControlsProps {
   artist: string;

@@ -98,10 +98,10 @@ export function setSignalingUrl(url: string): void {
 
 const disabledTrackersKey = (gameId: string) => `${gameId}_disabled_tracker_urls`;
 
-export function getDisabledTrackerUrls(gameId = 'melodiq'): string[] {
+export function getDisabledTrackerUrls(gameId: string): string[] {
   return storage.getJson<string[]>(disabledTrackersKey(gameId), []);
 }
 
-export function setDisabledTrackerUrls(urls: string[], gameId = 'melodiq'): void {
+export function setDisabledTrackerUrls(urls: string[], gameId: string): void {
   storage.setJson(disabledTrackersKey(gameId), urls);
 }

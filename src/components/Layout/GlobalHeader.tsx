@@ -26,7 +26,7 @@ import { BackgroundPlayerButton } from './BackgroundPlayerButton';
 import { useHomeNavigation } from './useHomeNavigation';
 import { PWAInstallDialog } from '../pwa/PWAInstallDialog';
 import { hasGitHubPAT } from '../../lib/github';
-import { settingsPath } from '../../features/settings/settingsRoutes';
+import { settingsPath } from '../../lib/settingsRoutes';
 
 export const GlobalHeader: React.FC = () => {
   const { t } = useTranslation();

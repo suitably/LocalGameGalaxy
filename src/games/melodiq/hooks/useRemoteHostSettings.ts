@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRoomEvents } from '../../../modules/room-game/useRoomEvents';
-import type { RoomTransport } from '../../../modules/room-game/roomTransport';
+import type { RoomTransport } from '../../../modules/room-game';
 import { parseHostSettingsState, type HostSettingsEvent } from '../logic/hostSettingsRpc';
 import type { HostSettings } from '../types';
 import { MELODIQ_GAME_KEY, type MelodiqRoomTransport } from './useMelodiqRoomTransport';

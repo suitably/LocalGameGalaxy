@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRoomEvents, useRoomReducer } from '../../../modules/room-game';
-import { universalPartyManager } from '../../../features/party/logic/universalPartyManager';
+import { universalPartyManager } from '../../../modules/party';
 import { useStage } from '../stage/useStage';
 import { addSample, clockSample, estimateOffset, type ClockSample } from './logic/clockSync';
 import {

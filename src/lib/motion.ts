@@ -1,5 +1,5 @@
 import type { Theme } from '@mui/material/styles';
-import { motion } from '../themeTokens';
+import { motion } from './themeTokens';
 
 /**
  * Explicit-property transition for `sx` (never `transition: all`), built on the theme motion

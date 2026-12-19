@@ -1,6 +1,6 @@
 /** The vocal lane under the player panels: lyrics, optionally with pitch bars; no seat, no judging. */
 import type { StageEngine } from '../engine/StageEngine';
-import { piecePalette } from '../../../../themeTokens';
+import { piecePalette } from '../../../../lib/themeTokens';
 import {
   laneFromScore,
   laneFromTxt,

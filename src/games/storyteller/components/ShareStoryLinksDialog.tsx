@@ -4,11 +4,13 @@ import type { StoryEntry, StoryGameRecord, StoryGameSnapshot } from '../types';
 import { playerAssignment } from '../logic/playerAssignment';
 import { LocalStoryEngine } from '../logic/engine';
 import { storytellerMailboxService } from '../logic/mailboxService';
-import { ShareSessionLinksDialog, type SessionPlayerItem } from '../../../modules/sharing';
+import { NotificationSettingsButton } from '../../../components/push/NotificationSettingsButton';
 import {
+  ShareSessionLinksDialog,
   useSessionSharing,
   buildShareSessionDialogProps,
-} from '../../../modules/sharing/useSessionSharing';
+  type SessionPlayerItem,
+} from '../../../modules/sharing';
 
 interface ShareStoryLinksDialogProps {
   open: boolean;
@@ -65,7 +67,7 @@ export const ShareStoryLinksDialog: React.FC<ShareStoryLinksDialogProps> = ({
         'storyteller.shareLinksDesc',
         'Sobald ein Link oder QR-Code geteilt wird, wird der Spieler als Remote markiert. Mitspieler spielen auf ihrem Smartphone mit und empfangen Push-Benachrichtigungen.',
       )}
-      enablePushBanner={true}
+      notificationSlot={<NotificationSettingsButton />}
     />
   );
 };

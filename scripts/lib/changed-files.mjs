@@ -79,12 +79,7 @@ export function getMergeBase(base, head = 'HEAD', cwd = process.cwd()) {
  * @returns {{ files: string[], baseRef: string, mergeBase: string | null }}
  */
 export function getChangedFiles(options = {}) {
-  const {
-    base,
-    cwd = process.cwd(),
-    includeWorkingTree = true,
-    absolute = false,
-  } = options;
+  const { base, cwd = process.cwd(), includeWorkingTree = true, absolute = false } = options;
 
   const isCI = process.env.CI === 'true' || process.env.GITHUB_ACTIONS === 'true';
   const resolvedBase = resolveBaseRef(base, cwd);
@@ -99,7 +94,7 @@ export function getChangedFiles(options = {}) {
   if (isCI && !mergeBase && resolvedBase && resolvedBase !== 'HEAD') {
     throw new Error(
       `[changed-files] Failed to find git merge-base between base '${resolvedBase}' and HEAD in CI. ` +
-      `Ensure full git history is fetched (fetch-depth: 0).`
+        `Ensure full git history is fetched (fetch-depth: 0).`,
     );
   }
 
@@ -118,7 +113,9 @@ export function getChangedFiles(options = {}) {
       }
     } catch (err) {
       if (isCI) {
-        throw new Error(`[changed-files] git diff against ${diffTarget}...HEAD failed in CI: ${err.message}`);
+        throw new Error(
+          `[changed-files] git diff against ${diffTarget}...HEAD failed in CI: ${err.message}`,
+        );
       }
     }
   }

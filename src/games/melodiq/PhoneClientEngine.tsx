@@ -13,10 +13,12 @@ import { PhoneRoomTransportProvider, usePhoneRoomTransport } from './hooks/useMe
 import { usePhoneMicStreaming } from './hooks/usePhoneMicStreaming';
 import { loadClientProfile, resolveTrackerUrls, type ClientProfile } from './logic/clientProfile';
 import { parseGameUrlParams } from '../../modules/sharing';
-import { isPartyRoomCode } from '../../features/party/logic/partyRoom';
-import { universalPartyManager } from '../../features/party/logic/universalPartyManager';
-import { getOrCreatePlayerName } from '../../features/party/logic/playerName';
-import { useFollowPartyLobby } from '../../features/party/hooks/useFollowPartyLobby';
+import { isPartyRoomCode } from '../../modules/party/logic/partyRoom';
+import {
+  universalPartyManager,
+  getOrCreatePlayerName,
+  useFollowPartyLobby,
+} from '../../modules/party';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { publishClientEngine } from './hooks/clientEngineStore';
 import type { ClientRole } from './types';

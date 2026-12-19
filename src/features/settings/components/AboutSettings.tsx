@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { SettingsSection } from '../../../components/settings';
 import { resolveGitHubConfig } from '../../../lib/github';
-import { settingsPath } from '../settingsRoutes';
+import { settingsPath } from '../../../lib/settingsRoutes';
 import { PrivacyNoticeLink } from './PrivacyNoticeLink';
 import { SourceCodeLink } from './SourceCodeLink';
 

@@ -9,7 +9,7 @@ generated:
   at: 2026-09-27T10:00:00Z
   by: previous-agent
 verified:
-  at: 2026-12-07
+  at: 2026-12-19
   method: '2026-12-07: TV app pairing room checked against src/features/tv and a two-browser pairing run over the public trackers; 2026-12-02: file layout, message types and symbol names re-read after the typing refactor (#849); 2026-10-18 audit: paths, links and identifiers resolved against code, content spot-checked; §6 checked against src/lib/webrtc/iceServers.ts on 2026-10-21; §3–§4 checked against useWebRTCClient.ts and a multi-browser run on 2026-11-06; §3–§5 and the built-in tracker checked against code and a host + 3 phones run on 2026-11-14'
 ---
 
@@ -120,7 +120,7 @@ When Melodiq is opened from the party lobby (`/games/melodiq?room=<CODE>`), `Web
 
 ### TV app pairing room (#917)
 
-The Nexumia app on an Android TV has no browser to open a screen URL in, so it gets the route over a short-lived WebRTC room (`src/features/tv/logic/tvPairing.ts`). The TV start page (`/tv`, `TvStartScreen.tsx`) draws a 6-character code (alphabet without 0/O/1/I) and runs a plain `WebRTCHostManager` in the room `nexumia-tv-pair-<CODE>` (`useTvPairingReceiver.ts`). The host phone types or scans the code in "Show on TV" (`src/components/common/TvAppPairing.tsx`) and joins that room with `useWebRTCClient` (`useTvAppPairing.ts`). Both sides use only `DEFAULT_PUBLIC_TRACKERS` (`PAIRING_TRACKERS`): the TV app knows nothing of the host's tracker settings. The screen route itself still carries the game's own trackers (Melodiq `tracker=`).
+The Nexumia app on an Android TV has no browser to open a screen URL in, so it gets the route over a short-lived WebRTC room (`src/lib/tvPairing.ts`). The TV start page (`/tv`, `TvStartScreen.tsx`) draws a 6-character code (alphabet without 0/O/1/I) and runs a plain `WebRTCHostManager` in the room `nexumia-tv-pair-<CODE>` (`useTvPairingReceiver.ts`). The host phone types or scans the code in "Show on TV" (`src/components/common/TvAppPairing.tsx`) and joins that room with `useWebRTCClient` (`useTvAppPairing.ts`). Both sides use only `DEFAULT_PUBLIC_TRACKERS` (`PAIRING_TRACKERS`): the TV app knows nothing of the host's tracker settings. The screen route itself still carries the game's own trackers (Melodiq `tracker=`).
 
 | Message                       | Direction  | Meaning                                                                                                                   |
 | ----------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------- |

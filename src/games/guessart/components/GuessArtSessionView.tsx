@@ -3,7 +3,7 @@ import { Box } from '@mui/material';
 import { GuessArtRoundBody } from './GuessArtRoundBody';
 import { RoundSuccessModal } from './RoundSuccessModal';
 import { useGuessArtHeader } from '../hooks/useGuessArtHeader';
-import { PlayerJoinedSnackbar } from '../../../modules/player-management/PlayerJoinedSnackbar';
+import { PlayerJoinedSnackbar } from '../../../modules/player-management';
 import type { useCompletedRound } from '../hooks/useCompletedRound';
 import type { useGuessArtGame } from '../hooks/useGuessArtGame';
 import type { useGuessArtTurnSeat } from '../hooks/useGuessArtTurnSeat';

@@ -23,14 +23,7 @@ test('extractValueImports: value imports and re-exports count, type-only and dyn
     "/* import y from './block'; */",
     'import {\n  m,\n  n,\n} from "./multi";',
   ].join('\n');
-  assert.deepEqual(extractValueImports(src), [
-    './a',
-    './b',
-    './g',
-    './side',
-    './ns',
-    './multi',
-  ]);
+  assert.deepEqual(extractValueImports(src), ['./a', './b', './g', './side', './ns', './multi']);
 });
 
 test('resolveImport: relative, alias, index files, packages', () => {

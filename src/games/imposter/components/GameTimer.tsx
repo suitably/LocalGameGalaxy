@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import PauseIcon from '@mui/icons-material/PauseRounded';
 import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import StopIcon from '@mui/icons-material/StopRounded';
-import { scoreText } from '../../../themeTokens';
+import { scoreText } from '../../../lib/themeTokens';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 
 interface GameTimerProps {
