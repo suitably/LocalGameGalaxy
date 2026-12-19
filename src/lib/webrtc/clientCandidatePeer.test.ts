@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 vi.mock('simple-peer', async () => ({ default: (await import('./fakePeers')).FakePeer }));
+vi.mock('./iceServers', () => ({ getIceServers: vi.fn(() => []) }));
 
 import { FakePeer } from './fakePeers';
+import { getIceServers } from './iceServers';
 import {
   connectionIds,
   sendIdentity,
@@ -16,7 +18,6 @@ function makeHost(overrides: Partial<CandidateHost> = {}) {
   let active: unknown = null;
   let connected = false;
   const host: CandidateHost = {
-    mediaStream: () => undefined,
     isConnected: () => connected,
     activePeer: () => active as never,
     candidates: new Set(),
@@ -156,11 +157,10 @@ describe('startCandidatePeer', () => {
   });
 
   it('reports a failing peer constructor as ended', () => {
-    const host = makeHost({
-      mediaStream: () => {
-        throw new Error('no stream');
-      },
+    vi.mocked(getIceServers).mockImplementationOnce(() => {
+      throw new Error('no ice servers');
     });
+    const host = makeHost();
     start(host);
     expect(host.onEnded).toHaveBeenCalledWith('tp');
   });

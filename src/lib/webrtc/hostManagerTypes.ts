@@ -41,7 +41,6 @@ export interface WebRTCHostManagerCallbacks<T extends RemotePeerBase> {
     deviceId?: string,
   ) => void;
   onMessage?: HostMessageListener;
-  onStream?: (peerId: string, stream: MediaStream) => void;
   createRemotePeer?: (
     peerId: string,
     connectionId: string,

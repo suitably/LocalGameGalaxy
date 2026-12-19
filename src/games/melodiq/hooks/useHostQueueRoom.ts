@@ -1,11 +1,18 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRoomEvents } from '../../../modules/room-game/useRoomEvents';
 import { useRoomReducer } from '../../../modules/room-game/useRoomReducer';
 import { useWebRTC } from '../audio/webRTCContextCore';
 import { getRoleForDevice } from '../logic/clientRoles';
 import { callRemoteSelectSong } from '../logic/playbackActions';
 import {
+  cachedPhoneThumbnail,
+  needsPhoneThumbnail,
+  phoneCoverOf,
+  phoneThumbnailFromUrl,
+} from '../logic/phoneCover';
+import {
   handleQueueEvent,
+  hostQueueActionForPhones,
   INITIAL_QUEUE_ROOM,
   QUEUE_ROOM_GAME_KEY,
   queueRoomAllows,
@@ -47,9 +54,23 @@ export function useHostQueueRoom(): void {
     keepAlive: false,
   });
 
+  // Phones get covers they can display; the now-playing cover URL becomes a thumbnail (#1025)
+  const [thumbnailsReady, setThumbnailsReady] = useState(0);
   useEffect(() => {
-    if (room) dispatch({ type: 'HOST_QUEUE', queue, nowPlaying });
-  }, [room, dispatch, queue, nowPlaying]);
+    if (room) dispatch(hostQueueActionForPhones(queue, nowPlaying));
+  }, [room, dispatch, queue, nowPlaying, thumbnailsReady]);
+  useEffect(() => {
+    const url =
+      nowPlaying && needsPhoneThumbnail(nowPlaying) ? phoneCoverOf(nowPlaying) : undefined;
+    if (!room || !url || cachedPhoneThumbnail(url)) return;
+    let active = true;
+    void phoneThumbnailFromUrl(url).then((thumb) => {
+      if (active && thumb) setThumbnailsReady((n) => n + 1);
+    });
+    return () => {
+      active = false;
+    };
+  }, [room, nowPlaying]);
 
   const latest = useRef({ queueApi, songs, manager });
   useEffect(() => {

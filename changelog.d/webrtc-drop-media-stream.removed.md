@@ -1,0 +1,1 @@
+- **WebRTC: unused microphone stream path**: `getMediaStream` (`useWebRTCClient`) and the `track`/`stream` handlers with `onStream` (`WebRTCHostManager`) are gone; phones send pitch frames as data only.
