@@ -30,12 +30,10 @@ export const CatalogueEditorTabs: React.FC<CatalogueEditorTabsProps> = ({
         scrollButtons="auto"
         allowScrollButtonsMobile
         sx={{
-          minHeight: 44,
           '& .MuiTab-root': {
             minWidth: { xs: 48, sm: 120 },
             px: { xs: 1, sm: 2 },
             py: 0.8,
-            minHeight: 44,
             textTransform: 'none',
             fontWeight: 700,
             fontSize: { xs: '0.75rem', sm: '0.875rem' },

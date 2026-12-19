@@ -8,10 +8,10 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
-  Typography,
 } from '@mui/material';
 import QueueMusicIcon from '@mui/icons-material/QueueMusicRounded';
 import AddIcon from '@mui/icons-material/AddRounded';
+import { EmptyState } from '../../../components/common/EmptyState';
 import { useTranslation } from 'react-i18next';
 import { PlaylistNameDialog } from './PlaylistNameDialog';
 
@@ -53,7 +53,7 @@ export const SongPlaylistDialogs: React.FC<SongPlaylistDialogsProps> = ({
         <DialogTitle>{t('melodiq.select_playlist')}</DialogTitle>
         <DialogContent>
           {playlists.length === 0 ? (
-            <Typography sx={{ p: 2 }}>{t('melodiq.no_playlists')}</Typography>
+            <EmptyState message={t('melodiq.no_playlists')} dense />
           ) : (
             <List>
               {playlists.map((p) => (

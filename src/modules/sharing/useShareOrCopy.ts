@@ -4,9 +4,7 @@
  * `copied` is true for a moment after the clipboard fallback was used.
  */
 import { useCallback } from 'react';
-import { COPIED_FEEDBACK_MS, useCopyToClipboard } from '../../hooks/useCopyToClipboard';
-
-export { COPIED_FEEDBACK_MS };
+import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 
 export function useShareOrCopy() {
   const { copied, copy } = useCopyToClipboard();

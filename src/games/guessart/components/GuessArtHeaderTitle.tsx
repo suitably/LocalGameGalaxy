@@ -1,10 +1,11 @@
 import React from 'react';
-import { alpha, Box, Chip, Tooltip, Typography, useMediaQuery, useTheme } from '@mui/material';
+import { alpha, Box, Chip, Tooltip, Typography } from '@mui/material';
 import BrushRoundedIcon from '@mui/icons-material/BrushRounded';
 import PsychologyRoundedIcon from '@mui/icons-material/PsychologyRounded';
 import LockRoundedIcon from '@mui/icons-material/LockRounded';
 import { useTranslation } from 'react-i18next';
 import type { GuessArtGameRecord, GuessArtRound } from '../logic/types';
+import { useIsDesktop, useIsPhone } from '../../../hooks/useBreakpoint';
 
 interface GuessArtHeaderTitleProps {
   game: GuessArtGameRecord;
@@ -26,9 +27,8 @@ export const GuessArtHeaderTitle: React.FC<GuessArtHeaderTitleProps> = ({
   effectiveGameName,
 }) => {
   const { t } = useTranslation();
-  const theme = useTheme();
-  const isSmallScreen = useMediaQuery(theme.breakpoints.down('sm'));
-  const isMediumUp = useMediaQuery(theme.breakpoints.up('md'));
+  const isSmallScreen = useIsPhone();
+  const isMediumUp = useIsDesktop();
 
   const isLocalDrawingActive =
     isDrawing && isCurrentTurnLocal && round.status === 'drawing' && Boolean(round.word);

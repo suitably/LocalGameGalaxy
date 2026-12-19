@@ -38,15 +38,10 @@ export function CatalogLibraryTabs(props: {
       variant="scrollable"
       scrollButtons={false}
       aria-label={t(k('tabs_label'))}
-      sx={{ minHeight: 40, borderBottom: 1, borderColor: 'divider' }}
+      sx={{ borderBottom: 1, borderColor: 'divider' }}
     >
       {LIBRARY_TABS.map((tab) => (
-        <Tab
-          key={tab}
-          value={tab}
-          label={t(k(`tab_${tab}`))}
-          sx={{ minHeight: 40, minWidth: 0, px: 1.5 }}
-        />
+        <Tab key={tab} value={tab} label={t(k(`tab_${tab}`))} sx={{ minWidth: 0, px: 1.5 }} />
       ))}
     </Tabs>
   );

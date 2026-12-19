@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Box, Typography, Button, List, Switch, FormControlLabel } from '@mui/material';
+import { Box, Button, List, Switch, FormControlLabel } from '@mui/material';
 import AddIcon from '@mui/icons-material/AddRounded';
 import PlaylistPlayIcon from '@mui/icons-material/PlaylistPlayRounded';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import { PlaylistRow } from './PlaylistRow';
 import { normalizePlaylistName } from '../logic/playlistName';
 import { PlaylistNameDialog } from './PlaylistNameDialog';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
+import { EmptyState } from '../../../components/common/EmptyState';
 
 interface MelodiqPlaylistsProps {
   onSelectPlaylist: (playlist: Playlist) => void;
@@ -90,10 +91,10 @@ export const MelodiqPlaylists: React.FC<MelodiqPlaylistsProps> = ({ onSelectPlay
 
       <Box sx={{ flexGrow: 1, overflow: 'auto' }}>
         {playlists.length === 0 ? (
-          <Box sx={{ textAlign: 'center', mt: 8, opacity: 0.6 }}>
-            <PlaylistPlayIcon sx={{ fontSize: 64, mb: 2 }} />
-            <Typography variant="h6">{t('melodiq.no_playlists')}</Typography>
-          </Box>
+          <EmptyState
+            icon={<PlaylistPlayIcon sx={{ fontSize: 64 }} />}
+            message={t('melodiq.no_playlists')}
+          />
         ) : (
           <List disablePadding>
             {playlists.map((playlist) => (

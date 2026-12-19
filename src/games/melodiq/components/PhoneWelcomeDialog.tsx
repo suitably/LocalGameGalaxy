@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
-import { Dialog, DialogContent, Typography, useMediaQuery, useTheme } from '@mui/material';
+import { Dialog, DialogContent, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { ClientSettings } from './ClientSettings';
 import { markClientWelcomed, needsClientWelcome } from '../logic/clientWelcome';
+import { useIsPhone } from '../../../hooks/useBreakpoint';
 
 /** First join of a phone: lets the player set name, colour and microphone once. */
 export const PhoneWelcomeDialog: React.FC = () => {
   const { t } = useTranslation();
-  const theme = useTheme();
-  const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
+  const fullScreen = useIsPhone();
   const [open, setOpen] = useState(needsClientWelcome);
 
   const close = () => {

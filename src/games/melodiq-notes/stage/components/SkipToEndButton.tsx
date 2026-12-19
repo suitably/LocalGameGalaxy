@@ -21,7 +21,6 @@ export function SkipToEndButton({ engine, floating }: { engine: StageEngine; flo
               // below the canvas header, clear of the fullscreen controls at the bottom
               top: 40,
               right: 12,
-              minHeight: 44,
               boxShadow: (theme) => `0 2px 12px ${alpha(theme.palette.common.black, 0.4)}`,
             }
           : undefined

@@ -1,20 +1,12 @@
 import React from 'react';
-import {
-  Box,
-  Button,
-  Dialog,
-  Drawer,
-  IconButton,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material';
+import { Box, Button, Dialog, Drawer, IconButton, Typography } from '@mui/material';
 import CloseIcon from '@mui/icons-material/CloseRounded';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { GameSettingsSectionDefinition } from '../../lib/gameSettingsTypes';
 import { GameSettingsSections } from './GameSettingsSections';
 import type { GameSettingsViewer } from '../../lib/gameSettingsTypes';
+import { useIsDesktop } from '../../hooks/useBreakpoint';
 
 export interface GameSettingsSheetProps {
   open: boolean;
@@ -34,8 +26,7 @@ export const GameSettingsSheet: React.FC<GameSettingsSheetProps> = ({
   audience = 'host',
 }) => {
   const { t } = useTranslation();
-  const theme = useTheme();
-  const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
+  const isDesktop = useIsDesktop();
   const navigate = useNavigate();
   const location = useLocation();
 

@@ -20,6 +20,7 @@
  *    src/components: per-file count in scripts/back-icon-baselines.json, may only go down
  * 10. [CRITICAL] IconButton without aria-label/title/Tooltip: per-file count ratchet in
  *    scripts/icon-button-label-baselines.json, may only go down
+ *    Raw useMediaQuery( calls outside src/hooks: per-file ratchet in scripts/media-query-baselines.json
  * 11. [CRITICAL] No hand-kept game lists outside the catalogue (ADR-0011, scripts/lib/game-lists.mjs)
  * 12. [CRITICAL] No import cycles: strongly connected components of the value-import graph of src
  *    (relative and @/ imports; `import type`, dynamic import() and tests skipped; scripts/lib/import-cycles.mjs).
@@ -61,6 +62,7 @@ import {
   isBackIconCheckedFile,
   isSetHeaderHiddenAllowed,
 } from './lib/header-rules.mjs';
+import { countRawMediaQueries, isMediaQueryCheckedFile } from './lib/media-query.mjs';
 import { compareToBaseline, lowerBaseline, sortCounts } from './lib/lint-budget.mjs';
 import { count100vh } from './lib/viewport-units.mjs';
 import { catalogIds, findGameLists, isGameListCheckedFile } from './lib/game-lists.mjs';
@@ -77,6 +79,7 @@ const BASELINE_FILE = path.join(__dirname, 'architecture-baseline.json');
 const COLOR_BASELINE_FILE = path.join(__dirname, 'hardcoded-color-baselines.json');
 const BACK_ICON_BASELINE_FILE = path.join(__dirname, 'back-icon-baselines.json');
 const ICON_BUTTON_BASELINE_FILE = path.join(__dirname, 'icon-button-label-baselines.json');
+const MEDIA_QUERY_BASELINE_FILE = path.join(__dirname, 'media-query-baselines.json');
 const VIEWPORT_BASELINE_FILE = path.join(__dirname, 'viewport-unit-baselines.json');
 
 const isStrict = process.argv.includes('--strict');
@@ -203,6 +206,9 @@ const viewportScanned = new Set();
 /** Files each ratchet looked at, so diff mode compares only those. */
 const backIconScanned = new Set();
 const iconButtonScanned = new Set();
+/** Raw useMediaQuery( calls per file (only files with at least one) and the files scanned. */
+const mediaQueryCounts = {};
+const mediaQueryScanned = new Set();
 /** Hard-coded colour count per checked file (only files with at least one). */
 const colorCounts = {};
 /** Files the colour rule looked at, so diff mode compares only those. */
@@ -346,6 +352,11 @@ for (const filePath of allFiles) {
     iconButtonScanned.add(posixPath);
     const n = findUnlabeledIconButtons(content).length;
     if (n > 0) iconButtonCounts[posixPath] = n;
+  }
+  if (isMediaQueryCheckedFile(posixPath)) {
+    mediaQueryScanned.add(posixPath);
+    const n = countRawMediaQueries(content);
+    if (n > 0) mediaQueryCounts[posixPath] = n;
   }
 
   // Check 11: hand-kept game lists outside the catalogue
@@ -712,6 +723,15 @@ const RATCHETS = [
     counts: iconButtonCounts,
     scanned: iconButtonScanned,
     rule: 'Every icon-only button needs a name for screen readers: add aria-label={t(...)} (or wrap it in <Tooltip title={t(...)}>). Baselines are never raised.',
+  },
+  {
+    title: 'Raw useMediaQuery Calls Increased',
+    unit: 'raw useMediaQuery call(s)',
+    file: MEDIA_QUERY_BASELINE_FILE,
+    label: 'scripts/media-query-baselines.json',
+    counts: mediaQueryCounts,
+    scanned: mediaQueryScanned,
+    rule: 'Use the shared breakpoint hooks from src/hooks/useBreakpoint.ts (useIsPhone, useIsDesktop) instead of calling MUI useMediaQuery. A genuine one-off query needs a baseline entry (npm run check:architecture -- --init-ratchets, then review the diff). Baselines are never raised silently.',
   },
   {
     title: '100vh Uses Increased',

@@ -50,17 +50,16 @@ export const SetupOneLinerTab: React.FC<SetupOneLinerTabProps> = ({ token }) => 
             onChange={(_e, val) => setSubTab(val)}
             textColor="primary"
             indicatorColor="primary"
-            sx={{ minHeight: 36 }}
           >
             <Tab
               label={t('server.setup.terminal.bash_tab', 'Linux / macOS (Bash)')}
               value="bash"
-              sx={{ minHeight: 36, py: 0.5, textTransform: 'none', fontSize: '0.85rem' }}
+              sx={{ py: 0.5, textTransform: 'none', fontSize: '0.85rem' }}
             />
             <Tab
               label={t('server.setup.terminal.ps_tab', 'Windows (PowerShell)')}
               value="powershell"
-              sx={{ minHeight: 36, py: 0.5, textTransform: 'none', fontSize: '0.85rem' }}
+              sx={{ py: 0.5, textTransform: 'none', fontSize: '0.85rem' }}
             />
           </Tabs>
           <Tooltip

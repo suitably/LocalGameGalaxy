@@ -4,6 +4,7 @@ import { Box, Paper, Typography } from '@mui/material';
 import HistoryIcon from '@mui/icons-material/HistoryRounded';
 import { pieceColorForHue } from '../../logic/singerColor';
 import type { HistoricalEntry } from '../logic/scoreBoardRanking';
+import { EmptyState } from '../../../../components/common/EmptyState';
 
 const tabularNums = { fontVariantNumeric: 'tabular-nums' } as const;
 
@@ -108,9 +109,7 @@ export const ScoreBoardHistory: React.FC<{ entries: HistoricalEntry[] }> = ({ en
 
       <Box sx={{ flex: 1, overflowY: 'auto' }}>
         {entries.length === 0 ? (
-          <Box sx={{ p: 4, textAlign: 'center' }}>
-            <Typography color="text.secondary">{t('melodiq.scoreboard.no_history')}</Typography>
-          </Box>
+          <EmptyState message={t('melodiq.scoreboard.no_history')} />
         ) : (
           entries.map((entry, index) => <HistoryRow key={index} entry={entry} rank={index + 1} />)
         )}

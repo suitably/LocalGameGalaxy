@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo } from 'react';
-import { useMediaQuery, useTheme } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { usePageTitle } from '../../context/titleContextCore';
@@ -11,12 +10,12 @@ import { SettingsPageLayout } from './SettingsPageLayout';
 import { SettingsRail } from './SettingsRail';
 import { isEntryActive, useSettingsNav } from './settingsNavModel';
 import { parseSettingsLocation, settingsPath, type SettingsTarget } from '../../lib/settingsRoutes';
+import { useIsDesktop } from '../../hooks/useBreakpoint';
 
 /** Master-detail settings page (rail + detail on `md`+, list page / detail page below). */
 export const Settings: React.FC = () => {
   const { t } = useTranslation();
-  const theme = useTheme();
-  const isWide = useMediaQuery(theme.breakpoints.up('md'));
+  const isWide = useIsDesktop();
   const location = useLocation();
   const navigate = useNavigate();
   const { setHomeAction } = useHeaderLayout();

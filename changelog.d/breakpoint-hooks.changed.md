@@ -1,0 +1,1 @@
+- **Internal: shared breakpoint hooks**: `useIsPhone()` and `useIsDesktop()` replace 18 ad-hoc `useMediaQuery` calls in hub, settings, GuessArt, Knister, Melodiq, Melodiq Notes, Qwixx and sharing; `check:architecture` now ratchets raw `useMediaQuery(` calls. No visible change.

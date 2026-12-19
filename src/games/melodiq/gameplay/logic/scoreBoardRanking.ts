@@ -1,4 +1,5 @@
 import type { UserProfile } from '../../types';
+import { sortByScoreDesc } from '../../../../lib/utils/ranking';
 
 export interface ScoreBoardHistoryEntry {
   score: number;
@@ -25,7 +26,7 @@ const HISTORY_LIMIT = 50;
 
 /** Current players, best score first. */
 export const rankSession = (players: ScoreBoardPlayer[]): ScoreBoardPlayer[] =>
-  [...players].sort((a, b) => b.score - a.score);
+  sortByScoreDesc(players, (p) => p.score);
 
 /**
  * All-time list across every player's stored history. Players without history
@@ -50,7 +51,7 @@ export const buildHistoricalRanking = (
       });
     }
   }
-  return entries.sort((a, b) => b.score - a.score).slice(0, HISTORY_LIMIT);
+  return sortByScoreDesc(entries, (e) => e.score).slice(0, HISTORY_LIMIT);
 };
 
 /** A scoreboard row without history (live scores, no stored results). */

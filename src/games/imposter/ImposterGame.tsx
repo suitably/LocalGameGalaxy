@@ -16,6 +16,7 @@ import { useWakeLock } from '../../hooks/useWakeLock';
 import { useLobbyPlayers } from '../../modules/player-management';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { LoadingState } from '../../components/common/LoadingState';
+import { GameLayout } from '../../components/Layout/GameLayout';
 
 export const ImposterGame: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -122,9 +123,9 @@ export const ImposterGame: React.FC = () => {
   };
 
   return (
-    <Box sx={{ p: 2, height: '100%', overflow: 'auto' }}>
+    <GameLayout maxWidth="sm">
       <Box sx={{ py: 2 }}>{renderPhase()}</Box>
       <GameInfoDialog open={infoOpen} onClose={handleCloseInfo} />
-    </Box>
+    </GameLayout>
   );
 };

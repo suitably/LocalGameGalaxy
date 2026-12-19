@@ -35,8 +35,6 @@ const stepperSx = {
   bgcolor: (theme: Theme) => alpha(theme.palette.text.primary, 0.08),
   '&:hover': { bgcolor: (theme: Theme) => alpha(theme.palette.text.primary, 0.15) },
   borderRadius: 2,
-  minWidth: 44,
-  minHeight: 44,
 } as const;
 
 export const ModernScoreAdjuster: React.FC<ModernScoreAdjusterProps> = ({
@@ -179,8 +177,6 @@ export const ModernScoreAdjuster: React.FC<ModernScoreAdjusterProps> = ({
               onClick={handleClear}
               aria-label={t('games.cards.reset_delta', 'Auf 0 zurücksetzen')}
               sx={{
-                minWidth: 44,
-                minHeight: 44,
                 bgcolor: (theme) => alpha(theme.palette.text.primary, 0.05),
                 color: 'text.secondary',
                 '&:hover': { bgcolor: (theme) => alpha(theme.palette.text.primary, 0.12) },

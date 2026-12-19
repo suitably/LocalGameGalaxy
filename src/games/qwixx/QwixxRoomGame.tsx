@@ -113,7 +113,6 @@ export const QwixxRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
             variant="contained"
             color="secondary"
             onClick={() => dispatch({ type: 'NEW_GAME', gameId: generateUUID() })}
-            sx={{ minHeight: 44 }}
           >
             {t('games.qwixx.new_game', 'Neues Spiel')}
           </Button>
