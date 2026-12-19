@@ -50,6 +50,15 @@ const defaultQueueContext: QueueContextValue = {
   reorderQueueParticipant: () => {},
 };
 
+/**
+ * The TV's queue value: the queue the host sent (`QUEUE_UPDATE`, empty until it arrives) and no
+ * mutations. The TV never runs the host queue (host storage, `QUEUE_SYNC`).
+ */
+export const readOnlyQueueValue = (queue: QueueItem[] | null): QueueContextValue => ({
+  ...defaultQueueContext,
+  queue: queue ?? [],
+});
+
 export const useQueue = (): QueueContextValue => {
   const ctx = useContext(QueueContext);
   return ctx || defaultQueueContext;

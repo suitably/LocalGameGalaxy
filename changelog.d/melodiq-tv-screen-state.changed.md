@@ -1,0 +1,1 @@
+- **Melodiq TV no longer uses the host's storage**: the TV page takes the party, trackers and join link only from its URL and the host's messages, and shows the queue the host sends (read-only). A TV window on the host device no longer overwrites the host's saved party, tracker list or base URL, and a TV on another device shows the right join QR code.

@@ -54,7 +54,7 @@ export const useTVMode = (sessionInfo?: TVModeOptions) => {
       (typeof window !== 'undefined' ? window.location.origin : '');
 
     return {
-      partyId: currentPartyId && currentPartyId !== 'TV-MODE' ? currentPartyId : '',
+      partyId: currentPartyId || '',
       trackerUrls: currentTrackers,
       baseUrl: currentBaseUrl,
     };

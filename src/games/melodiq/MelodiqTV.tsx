@@ -12,6 +12,7 @@ import { useScreenOrientation } from '../../hooks/useScreenOrientation';
 import { useTVReceiver } from './hooks/useTVReceiver';
 import { TvThemeProvider } from '../../components/common/TvThemeProvider';
 import { useIsTvMode } from '../../hooks/useIsTvMode';
+import { TvScreenSessionContext } from './hooks/tvScreenSessionContext';
 
 // Initialize i18n bundles at module load time to prevent setState side-effects during render
 initMelodiqI18n();
@@ -69,83 +70,89 @@ const MelodiqTVScreen: React.FC = () => {
 
   if (activeSong) {
     return (
-      <QueueProvider remoteQueue={queue}>
-        <WebRTCMockProvider
-          partyId={sessionInfo.partyId}
-          activeTrackerUrls={sessionInfo.activeTrackerUrls}
-        >
-          <Box sx={{ width: '100vw', height: '100vh', bgcolor: 'black', overflow: 'hidden' }}>
-            {reconnecting && (
-              <Chip
-                icon={<CircularProgress size={16} color="inherit" />}
-                label={t('melodiq.tv_menu.tv_screen_reconnecting')}
-                sx={{
-                  position: 'fixed',
-                  top: 16,
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  zIndex: 'snackbar',
-                }}
+      <TvScreenSessionContext.Provider value={sessionInfo}>
+        <QueueProvider remoteQueue={queue}>
+          <WebRTCMockProvider
+            partyId={sessionInfo.partyId}
+            activeTrackerUrls={sessionInfo.activeTrackerUrls}
+          >
+            <Box sx={{ width: '100vw', height: '100vh', bgcolor: 'black', overflow: 'hidden' }}>
+              {reconnecting && (
+                <Chip
+                  icon={<CircularProgress size={16} color="inherit" />}
+                  label={t('melodiq.tv_menu.tv_screen_reconnecting')}
+                  sx={{
+                    position: 'fixed',
+                    top: 16,
+                    left: '50%',
+                    transform: 'translateX(-50%)',
+                    zIndex: 'snackbar',
+                  }}
+                />
+              )}
+              <MelodiqSession
+                key={activeSong.id}
+                song={activeSong}
+                initialTime={activeSong.initialTime || 0}
+                isTVMode={isTvMode}
+                isPassive={true}
+                passiveState={passiveState}
+                passiveResults={
+                  sessionResults?.songId === activeSong.id ? sessionResults.results : undefined
+                }
+                onExit={() => setActiveSong(null)}
+                muteAudio={false}
+                uiScale={2.0}
               />
-            )}
-            <MelodiqSession
-              key={activeSong.id}
-              song={activeSong}
-              initialTime={activeSong.initialTime || 0}
-              isTVMode={isTvMode}
-              isPassive={true}
-              passiveState={passiveState}
-              passiveResults={
-                sessionResults?.songId === activeSong.id ? sessionResults.results : undefined
-              }
-              onExit={() => setActiveSong(null)}
-              muteAudio={false}
-              uiScale={2.0}
-            />
-          </Box>
-        </WebRTCMockProvider>
-      </QueueProvider>
+            </Box>
+          </WebRTCMockProvider>
+        </QueueProvider>
+      </TvScreenSessionContext.Provider>
     );
   }
 
   return (
-    <WebRTCMockProvider
-      partyId={sessionInfo.partyId}
-      activeTrackerUrls={sessionInfo.activeTrackerUrls}
-    >
-      <Box
-        sx={{
-          width: '100vw',
-          height: '100vh',
-          bgcolor: 'background.default',
-          color: 'text.primary',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 3,
-          p: 3,
-        }}
+    <TvScreenSessionContext.Provider value={sessionInfo}>
+      <WebRTCMockProvider
+        partyId={sessionInfo.partyId}
+        activeTrackerUrls={sessionInfo.activeTrackerUrls}
       >
-        <GamepadIcon sx={{ fontSize: 80, color: isConnected ? 'success.main' : 'text.disabled' }} />
-        <Typography variant="h2" fontWeight="bold">
-          {t('melodiq.tv_menu.tv_title')}
-        </Typography>
-        <Typography variant="h5" color="text.secondary" role="status">
-          {status}
-        </Typography>
+        <Box
+          sx={{
+            width: '100vw',
+            height: '100vh',
+            bgcolor: 'background.default',
+            color: 'text.primary',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 3,
+            p: 3,
+          }}
+        >
+          <GamepadIcon
+            sx={{ fontSize: 80, color: isConnected ? 'success.main' : 'text.disabled' }}
+          />
+          <Typography variant="h2" fontWeight="bold">
+            {t('melodiq.tv_menu.tv_title')}
+          </Typography>
+          <Typography variant="h5" color="text.secondary" role="status">
+            {status}
+          </Typography>
 
-        <ScoreBoardQrCode sx={{ maxWidth: 450, width: '100%', mt: 1 }} />
+          <ScoreBoardQrCode sx={{ maxWidth: 450, width: '100%', mt: 1 }} />
 
-        {!isConnected && (
-          <Box sx={{ mt: 1 }}>
-            <Typography variant="body2" color="text.secondary" sx={{ opacity: 0.7 }}>
-              {t('melodiq.tv_menu.tv_stuck')}
-            </Typography>
-          </Box>
-        )}
-      </Box>
-    </WebRTCMockProvider>
+          {!isConnected && (
+            <Box sx={{ mt: 1 }}>
+              <Typography variant="body2" color="text.secondary" sx={{ opacity: 0.7 }}>
+                {t('melodiq.tv_menu.tv_stuck')}
+              </Typography>
+            </Box>
+          )}
+        </Box>
+      </WebRTCMockProvider>
+    </TvScreenSessionContext.Provider>
   );
 };
 
