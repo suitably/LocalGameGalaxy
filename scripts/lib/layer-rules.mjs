@@ -47,6 +47,7 @@ export const DECLARED_SUB_ENTRIES = {
     'React-only hook; the barrel instantiates the MQTT room transport at module scope',
   'room-game/sealed': 'sealed (end-to-end encrypted) room peers and crypto',
   'sharing/useShareOrCopy': 'leaf hook; the barrel loads the QR-code dialogs',
+  'sharing/ShareLinkBlock': 'leaf QR + copy components; the barrel loads the QR-code dialogs',
   'audio/latency': 'sub-package with its own index',
   'audio/synth': 'sub-package with its own index',
   'audio/exactSeek': 'sub-package with its own index',

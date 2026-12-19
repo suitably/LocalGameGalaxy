@@ -6,10 +6,10 @@
 import React from 'react';
 import { Alert, Avatar, Box, Button, Chip, Collapse, Paper, Typography } from '@mui/material';
 import TransferWithinAStationRoundedIcon from '@mui/icons-material/TransferWithinAStationRounded';
-import { QRCodeSVG } from 'qrcode.react';
 import { useTranslation } from 'react-i18next';
 import { SeatStatusChip } from './SeatStatusChip';
 import { SharePlayerActions } from './SharePlayerActions';
+import { QrCodeBox } from './ShareLinkBlock';
 import { fitsQrCode } from './sessionLink';
 import type { SessionPlayerItem } from './ShareSessionLinksDialog';
 import { initialOf } from '../../lib/utils/initials';
@@ -85,17 +85,15 @@ export const SharePlayerRow: React.FC<SharePlayerRowProps> = ({
         <Collapse in={showQr} unmountOnExit>
           {fitsQrCode(qrLink) ? (
             <Box display="flex" flexDirection="column" alignItems="center" gap={1}>
-              <Paper sx={{ p: 1.5, bgcolor: 'common.white', borderRadius: 2, lineHeight: 0 }}>
-                <QRCodeSVG
-                  value={qrLink}
-                  size={220}
-                  style={{ maxWidth: '100%', height: 'auto' }}
-                  title={t('common.scanQrToPlayAs', {
-                    name: player.name,
-                    defaultValue: `Scanne diesen Code, um als ${player.name} mitzuspielen!`,
-                  })}
-                />
-              </Paper>
+              <QrCodeBox
+                value={qrLink}
+                size={220}
+                padding={1.5}
+                label={t('common.scanQrToPlayAs', {
+                  name: player.name,
+                  defaultValue: `Scanne diesen Code, um als ${player.name} mitzuspielen!`,
+                })}
+              />
               <Typography variant="caption" color="text.secondary" textAlign="center">
                 {t('common.scanQrToPlayAs', {
                   name: player.name,

@@ -22,7 +22,6 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
-  Paper,
   Typography,
 } from '@mui/material';
 import CastRoundedIcon from '@mui/icons-material/CastRounded';
@@ -30,7 +29,6 @@ import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
 import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
 import ScreenShareRoundedIcon from '@mui/icons-material/ScreenShareRounded';
 import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
-import { QRCodeSVG } from 'qrcode.react';
 import { copyText } from '../../hooks/useCopyToClipboard';
 import { useTranslation } from 'react-i18next';
 import {
@@ -41,6 +39,7 @@ import {
   screenOptions,
   type ScreenOption,
 } from '../../lib/secondScreen';
+import { QrCodeBox } from '../../modules/sharing/ShareLinkBlock';
 import { TvAppPairing } from './TvAppPairing';
 
 export interface ShowOnTvDialogProps {
@@ -131,9 +130,7 @@ export const ShowOnTvDialog: React.FC<ShowOnTvDialogProps> = ({
         <TvAppPairing screenRoute={screenRoute} />
         <Typography variant="body2">{otherDeviceText ?? t('secondScreen.otherDevice')}</Typography>
         <Box display="flex" justifyContent="center">
-          <Paper sx={{ p: 1.5, bgcolor: 'common.white', borderRadius: 2 }}>
-            <QRCodeSVG value={url} size={160} />
-          </Paper>
+          <QrCodeBox value={url} size={160} padding={1.5} />
         </Box>
         <Typography variant="body2" sx={{ wordBreak: 'break-all', fontFamily: 'monospace' }}>
           {url}
