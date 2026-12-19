@@ -5,7 +5,7 @@ import BrightnessAutoIcon from '@mui/icons-material/BrightnessAutoRounded';
 import DarkModeIcon from '@mui/icons-material/DarkModeRounded';
 import LightModeIcon from '@mui/icons-material/LightModeRounded';
 import { useTranslation } from 'react-i18next';
-import { settingsCardSx } from '../settingsStyles';
+import { settingsCardSx } from '../../../components/settings/settingsStyles';
 import { useColorModePreference } from '../../../context/colorModeContext';
 import { COLOR_MODE_PREFERENCES, type ColorModePreference } from '../../../lib/colorMode';
 

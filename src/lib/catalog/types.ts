@@ -8,7 +8,7 @@
 import type React from 'react';
 import type { AreaId } from '../areas';
 import type { PieceColor } from '../../themeTokens';
-import type { PartyGameType } from '../../features/party/logic/universalPartyManager';
+import type { PartyGameType, PartyRouteContext } from './partyTypes';
 import type { GameSettingsSectionDefinition } from '../gameSettingsTypes';
 
 /** How a game can be played. Independent of where it is listed. */
@@ -47,7 +47,15 @@ export interface CatalogEntry {
   /** Where a tile opens (usually its own page), or a Spieltisch game (rule script or preset) by id. */
   launch: { type: 'route'; route: string } | { type: 'tabletop' };
   /** Present when the party lobby can start it; tabletop entries start as `tabletop` + `gameId`. */
-  party?: { gameType: PartyGameType; descKey?: string };
+  party?: {
+    gameType: PartyGameType;
+    descKey?: string;
+    /**
+     * URL of the running party room. Default: `<launch.route>?room=<roomId>` for entries with
+     * `launch.type === 'route'`.
+     */
+    route?: (ctx: PartyRouteContext) => string;
+  };
 }
 
 export interface GameRouteDefinition {

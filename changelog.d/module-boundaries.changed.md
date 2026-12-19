@@ -1,0 +1,1 @@
+- Internal: the architecture gate now enforces the layer order and that shared modules are imported through their entry points; per-game party URLs moved into the catalogue.

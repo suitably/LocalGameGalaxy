@@ -1,4 +1,4 @@
-import { MqttMailboxService } from '../../../modules/sync/MqttMailboxService';
+import { MqttMailboxService } from '../../../modules/sync';
 import { getRoomKey } from '../../../modules/sync/roomKeys';
 import type { PartySyncEnvelope } from './universalPartyManager';
 

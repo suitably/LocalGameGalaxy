@@ -27,6 +27,13 @@
  * 13. [CRITICAL] Shared layers must not import from src/games (any file outside src/games; tests skipped).
  *    Allowed by design: SHARED_TO_GAMES_ALLOWED below (the catalogue, ADR-0011). Leftovers are
  *    listed with a reason in scripts/architecture-baseline.json (type `sharedImportsGames`).
+ * 14. [CRITICAL] Layer direction (first folder under src): lib/hooks/types must not import
+ *    modules/components/context/features; modules not components/context/features; components and
+ *    context not features. `import type` counts, tests skipped, src/lib/catalog/entries.ts exempt
+ *    (scripts/lib/layer-rules.mjs, baseline type `layerDirection`).
+ * 15. [CRITICAL] Module deep imports: code outside src/modules/<m>/ imports the module root or a
+ *    declared sub-entry only (DECLARED_SUB_ENTRIES in scripts/lib/layer-rules.mjs, baseline type
+ *    `moduleDeepImports`).
  *
  * Usage:
  *   node scripts/check-architecture.mjs           # Full audit with summary
@@ -55,6 +62,7 @@ import {
 } from './lib/header-rules.mjs';
 import { compareToBaseline, lowerBaseline, sortCounts } from './lib/lint-budget.mjs';
 import { catalogIds, findGameLists, isGameListCheckedFile } from './lib/game-lists.mjs';
+import { findLayerViolations } from './lib/layer-rules.mjs';
 import { buildImportGraph, cyclePath, findCycles } from './lib/import-cycles.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -166,6 +174,8 @@ const violations = {
   gameLists: [],
   importCycles: [],
   sharedImportsGames: [],
+  layerDirection: [],
+  moduleDeepImports: [],
 };
 
 /** Files outside src/games that may import game modules by design (ADR-0011: the catalogue lists every game). */
@@ -246,8 +256,14 @@ for (const filePath of allFiles) {
     }
   }
 
+  // Checks 14 and 15: layer direction and module deep imports
+  for (const v of findLayerViolations(posixRel, content)) {
+    violations[v.rule].push({ file: posixRel, line: v.line, snippet: v.snippet });
+  }
+
   // Check 2: Raw localStorage / sessionStorage outside storage.ts
-  const isStorageLib = relativePath === 'src/lib/storage.ts' || relativePath === 'src/lib/storageCore.ts';
+  const isStorageLib =
+    relativePath === 'src/lib/storage.ts' || relativePath === 'src/lib/storageCore.ts';
   const isTestFile = relativePath.endsWith('.test.ts') || relativePath.endsWith('.test.tsx');
 
   if (!isStorageLib && !isTestFile) {
@@ -432,6 +448,36 @@ if (violations.sharedImportsGames.length > 0) {
   console.log('');
 } else {
   console.log(`${GREEN}✔ Shared code does not import from src/games${RESET}`);
+}
+
+// Report layer direction and module deep imports (rules 14, 15)
+const LAYER_REPORTS = [
+  {
+    key: 'layerDirection',
+    title: 'Layer Direction',
+    ok: 'Layer direction respected (lib/hooks/types -> modules -> components/context -> features)',
+    rule: 'a lower layer must not import a higher one (order: lib, hooks, types -> modules -> components, context -> features -> games). Move the shared part down into a leaf file in the lower layer, or pass the higher-layer piece in as a prop/callback. By-design exception: src/lib/catalog/entries.ts. A justified leftover needs an entry with a reason in scripts/architecture-baseline.json.',
+  },
+  {
+    key: 'moduleDeepImports',
+    title: 'Module Deep Imports',
+    ok: 'Modules are imported through their entry points',
+    rule: 'import a module through src/modules/<m> (its index.ts) or a declared sub-entry, never an internal file. Export what you need from the module index, or declare a sub-entry with a reason in DECLARED_SUB_ENTRIES (scripts/lib/layer-rules.mjs). A justified leftover needs an entry with a reason in scripts/architecture-baseline.json.',
+  },
+];
+for (const { key, title, ok, rule } of LAYER_REPORTS) {
+  if (violations[key].length > 0) {
+    hasErrors = true;
+    console.log(`${RED}${BOLD}✖ ${title} (${violations[key].length})${RESET}`);
+    console.log(`  Rule: ${rule}`);
+    for (const v of violations[key]) {
+      console.log(`  ${RED}•${RESET} ${BOLD}${v.file}:${v.line}${RESET}`);
+      console.log(`    ${CYAN}${v.snippet}${RESET}`);
+    }
+    console.log('');
+  } else {
+    console.log(`${GREEN}✔ ${ok}${RESET}`);
+  }
 }
 
 // Report Raw Storage
@@ -734,6 +780,13 @@ const allCritical = [
     file: v.file,
     detail: `line ${v.line}: ${v.snippet}`,
   })),
+  ...['layerDirection', 'moduleDeepImports'].flatMap((type) =>
+    [...new Map(violations[type].map((v) => [v.file, v])).values()].map((v) => ({
+      type,
+      file: v.file,
+      detail: `line ${v.line}: ${v.snippet}`,
+    })),
+  ),
   ...violations.rawStorage.map((v) => ({ type: 'rawStorage', file: v.file, detail: v.snippet })),
   ...violations.nativeDialogs.map((v) => ({
     type: 'nativeDialogs',

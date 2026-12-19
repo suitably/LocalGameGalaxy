@@ -3,7 +3,7 @@
  */
 import { parseGameUrlParams } from '../../../modules/sharing';
 import { roomKeyParam } from '../../../modules/sync/roomKeys';
-import { launchablePartyTypes } from '../../../lib/catalog/views';
+import { launchablePartyTypes, partyGameRoute } from '../../../lib/catalog/views';
 import type { PartyGameType, RoomDiceGame } from './universalPartyManager';
 
 /** Wire values of the room dice games; the catalogue test checks they match the dice entries. */
@@ -59,7 +59,9 @@ export function buildInviteRoute(
   return `/party?${params.toString()}`;
 }
 
-/** Route of the active party game; tabletop opens as TV for the host and as a seat for players. */
+const FALLBACK_GAME_ROUTE = '/games/guessart';
+
+/** Route of the active party game; each game's catalogue entry knows its own URL (`party.route`). */
 export function getGameRoute({
   gameType,
   tabletopGameId,
@@ -79,30 +81,9 @@ export function getGameRoute({
   /** Melodiq phones: custom tracker URLs from the lobby link, passed on to the phone route. */
   trackers?: string[];
 }): string {
-  if (gameType === 'tabletop') {
-    const targetGame = tabletopGameId || 'standard-cards';
-    if (!isHost && spectator) {
-      return `/games/tabletop?room=${roomId}&gameId=${targetGame}&role=spectator`;
-    }
-    return isHost
-      ? `/games/tabletop?room=${roomId}&gameId=${targetGame}&role=tv`
-      : `/games/tabletop?room=${roomId}&gameId=${targetGame}&seat=${Math.max(0, seat)}`;
-  }
-  if (gameType === 'garticphone') return `/games/garticphone?room=${roomId}`;
-  if (gameType === 'guessart') return `/games/guessart?room=${roomId}`;
-  if (gameType === 'melodiq-notes') {
-    return isHost ? `/games/melodiq-notes?room=${roomId}` : `/games/melodiq-notes?pult=${roomId}`;
-  }
-  if (gameType === 'melodiq') {
-    if (isHost) return `/games/melodiq?room=${roomId}`;
-    const extra = trackers.map((t) => `&tracker=${encodeURIComponent(t)}`).join('');
-    return `/games/melodiq?role=client&party=${roomId}${extra}`;
-  }
-  if (gameType === 'storyteller') return `/games/storyteller?room=${roomId}`;
-  if (gameType === 'imposter') return `/games/imposter?room=${roomId}`;
-  if (gameType === 'werewolf') return `/games/werewolf?room=${roomId}`;
-  if (isRoomDiceGame(gameType)) return `/games/${gameType}?room=${roomId}`;
-  return '/games/guessart';
+  if (!gameType) return FALLBACK_GAME_ROUTE;
+  const ctx = { roomId, isHost, seat, spectator, trackers, tabletopGameId };
+  return partyGameRoute(gameType, ctx) ?? FALLBACK_GAME_ROUTE;
 }
 
 /**

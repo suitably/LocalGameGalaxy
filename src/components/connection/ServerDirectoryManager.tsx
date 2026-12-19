@@ -19,7 +19,7 @@ import AddIcon from '@mui/icons-material/AddRounded';
 import DeleteIcon from '@mui/icons-material/DeleteRounded';
 import DownloadIcon from '@mui/icons-material/DownloadRounded';
 import EditIcon from '@mui/icons-material/EditRounded';
-import { settingsCardSx } from '../../features/settings/settingsStyles';
+import { settingsCardSx } from '../settings/settingsStyles';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { ListSkeleton } from '../common/ListSkeleton';
 import { SettingsCardHeader } from './SettingsCardHeader';

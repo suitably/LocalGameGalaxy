@@ -1,0 +1,117 @@
+/**
+ * Layer rules of the architecture gate (rules 14 and 15 of scripts/check-architecture.mjs).
+ * Pure functions, no file access: callers pass the repo-relative path and the source text.
+ */
+import path from 'node:path';
+
+/** Same specifier pattern as rule 13 (`from '…'`, `import '…'`, `import('…')`). */
+export const IMPORT_SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"]([^'"]+)['"]/g;
+
+/**
+ * Rule 14: layer -> layers it must not import. Order: lib, hooks, types -> modules ->
+ * components, context -> features -> games (games are covered by rule 13).
+ */
+export const FORBIDDEN_LAYER_TARGETS = {
+  lib: ['modules', 'components', 'context', 'features'],
+  hooks: ['modules', 'components', 'context', 'features'],
+  types: ['modules', 'components', 'context', 'features'],
+  modules: ['components', 'context', 'features'],
+  components: ['features'],
+  context: ['features'],
+};
+
+/** Files exempt from rule 14 by design (the catalogue lists the party feature's definition). */
+export const LAYER_ALLOWED_FILES = new Set(['src/lib/catalog/entries.ts']);
+
+/**
+ * Rule 15: sub-entries of src/modules/<m>/ that outside code may import besides the module root
+ * (`modules/<m>` or `modules/<m>/index`). Key: `<module>/<path>`, value: why the barrel is not used.
+ */
+export const DECLARED_SUB_ENTRIES = {
+  'sync/roomKeys': 'dependency-free room key helpers; the barrel also loads the MQTT mailbox',
+  'room-game/useRoomEvents':
+    'React-only hook; the barrel instantiates the MQTT room transport at module scope',
+  'room-game/useRoomReducer':
+    'React-only hook; the barrel instantiates the MQTT room transport at module scope',
+  'room-game/sealed': 'sealed (end-to-end encrypted) room peers and crypto',
+  'sharing/useShareOrCopy': 'leaf hook; the barrel loads the QR-code dialogs',
+  'audio/latency': 'sub-package with its own index',
+  'audio/synth': 'sub-package with its own index',
+  'audio/exactSeek': 'sub-package with its own index',
+  'music-score/timing': 'pure timing maths; the barrel loads the score parsers (fflate)',
+};
+
+/** True for files the layer rules skip (tests). */
+export function isLayerTestFile(file) {
+  return /\.test\.tsx?$/.test(file);
+}
+
+/** Resolve an import specifier of `file` to a posix path relative to the repo root, or null for packages. */
+export function resolveSrcSpecifier(file, specifier) {
+  let resolved;
+  if (specifier.startsWith('.')) {
+    resolved = path.posix.normalize(path.posix.join(path.posix.dirname(file), specifier));
+  } else if (specifier.startsWith('@/')) {
+    resolved = `src/${specifier.slice(2)}`;
+  } else if (specifier.startsWith('src/')) {
+    resolved = specifier;
+  } else {
+    return null;
+  }
+  return resolved.replace(/\.(?:tsx?|jsx?|mjs)$/, '');
+}
+
+/** First folder under src of a repo-relative posix path, or null. */
+export function layerOf(file) {
+  const m = /^src\/([^/]+)\//.exec(file);
+  return m ? m[1] : null;
+}
+
+/** Module name when `p` lies inside src/modules/<m>/, else null. */
+function moduleOf(p) {
+  const m = /^src\/modules\/([^/]+)(?:\/|$)/.exec(p);
+  return m ? m[1] : null;
+}
+
+/** True when an import of `target` (resolved, no extension) from outside module `mod` is allowed. */
+export function isAllowedModuleImport(mod, target) {
+  const rest = target.slice(`src/modules/${mod}`.length).replace(/^\//, '');
+  if (rest === '' || rest === 'index') return true;
+  const sub = `${mod}/${rest.replace(/\/index$/, '')}`;
+  return Object.hasOwn(DECLARED_SUB_ENTRIES, sub);
+}
+
+/**
+ * Violations of rules 14 (`layerDirection`) and 15 (`moduleDeepImports`) in one file.
+ * @returns {{rule: 'layerDirection' | 'moduleDeepImports', line: number, snippet: string, target: string}[]}
+ */
+export function findLayerViolations(file, source) {
+  if (isLayerTestFile(file)) return [];
+  const layer = layerOf(file);
+  const forbidden = FORBIDDEN_LAYER_TARGETS[layer] ?? [];
+  const layerExempt = LAYER_ALLOWED_FILES.has(file);
+  const ownModule = moduleOf(file);
+  const found = [];
+  const lines = source.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const trimmed = lines[i].trim();
+    if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) continue;
+    for (const m of lines[i].matchAll(IMPORT_SPECIFIER)) {
+      const target = resolveSrcSpecifier(file, m[1]);
+      if (!target) continue;
+      const targetLayer = layerOf(`${target}/`);
+      if (!layerExempt && targetLayer && forbidden.includes(targetLayer)) {
+        found.push({ rule: 'layerDirection', line: i + 1, snippet: trimmed, target });
+      }
+      const targetModule = moduleOf(target);
+      if (
+        targetModule &&
+        targetModule !== ownModule &&
+        !isAllowedModuleImport(targetModule, target)
+      ) {
+        found.push({ rule: 'moduleDeepImports', line: i + 1, snippet: trimmed, target });
+      }
+    }
+  }
+  return found;
+}

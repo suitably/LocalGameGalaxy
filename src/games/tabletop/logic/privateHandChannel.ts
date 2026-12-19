@@ -22,10 +22,9 @@ import {
   withZoneVisibilityChanges,
   type BroadcastSecrets,
 } from './hiddenZoneRedaction';
-import { seal, unseal, type SealedBox } from '../../../modules/room-game/sealed/sealCrypto';
-import { SealChannel } from '../../../modules/room-game/sealed/sealChannel';
+import { seal, unseal, SealChannel, type SealedBox } from '../../../modules/room-game/sealed';
 
-export { isSealingSupported } from '../../../modules/room-game/sealed/sealChannel';
+export { isSealingSupported } from '../../../modules/room-game/sealed';
 
 export type SealedSecrets = Record<number, SealedBox>;
 

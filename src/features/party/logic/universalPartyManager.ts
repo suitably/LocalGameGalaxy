@@ -33,18 +33,8 @@ export interface PartyPlayer {
 /** `'all'`: every other player in the room may act for this player (`logic/partyHelp.ts`). */
 export type PlayerHelpers = 'all';
 
-/** Dice games played in the room, everyone on their own sheet (`modules/room-game`). */
-export type RoomDiceGame = 'knister' | 'kniffel' | 'qwixx';
-export type PartyGameType =
-  | 'guessart'
-  | 'garticphone'
-  | 'storyteller'
-  | 'melodiq-notes'
-  | 'melodiq'
-  | 'tabletop'
-  | 'imposter'
-  | 'werewolf'
-  | RoomDiceGame;
+export type { PartyGameType, RoomDiceGame } from '../../../lib/catalog/partyTypes';
+import type { PartyGameType } from '../../../lib/catalog/partyTypes';
 
 export interface PartyRoomState {
   type?: undefined;

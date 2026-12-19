@@ -6,6 +6,7 @@
  */
 import type { CatalogEntry } from '../../lib/catalog/types';
 import type { AreaId } from '../../lib/areas';
+import { tabletopPartyRoute } from './logic/partyRoute';
 import type { PieceColor } from '../../themeTokens';
 
 const TABLE_MODES = ['pass_and_play', 'party_room'] as const;
@@ -22,7 +23,7 @@ const starter = (id: string, i18n: string, title: string, area: AreaId, color: P
     modes: TABLE_MODES,
     listing: 'starters',
     launch: { type: 'tabletop' },
-    party: { gameType: 'tabletop' },
+    party: { gameType: 'tabletop', route: tabletopPartyRoute },
   }) satisfies CatalogEntry;
 
 const cardGame = (id: string, title: string, color: PieceColor) =>
@@ -37,7 +38,7 @@ const cardGame = (id: string, title: string, color: PieceColor) =>
     modes: TABLE_MODES,
     listing: 'cards',
     launch: { type: 'tabletop' },
-    party: { gameType: 'tabletop' },
+    party: { gameType: 'tabletop', route: tabletopPartyRoute },
   }) satisfies CatalogEntry;
 
 export const TABLETOP_ENTRIES: CatalogEntry[] = [

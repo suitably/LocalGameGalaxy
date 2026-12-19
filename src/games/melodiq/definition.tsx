@@ -23,7 +23,14 @@ export const definition = defineGame({
   area: 'music',
   modes: ['party_room'],
   listing: 'hub',
-  party: { gameType: 'melodiq', descKey: 'party.melodiq_desc' },
+  party: {
+    gameType: 'melodiq',
+    descKey: 'party.melodiq_desc',
+    route: ({ roomId, isHost, trackers }) =>
+      isHost
+        ? `/games/melodiq?room=${roomId}`
+        : `/games/melodiq?role=client&party=${roomId}${trackers.map((t) => `&tracker=${encodeURIComponent(t)}`).join('')}`,
+  },
   icon: <GraphicEqIcon sx={{ fontSize: 72, mb: 2 }} />,
   component: <MelodiqGame />,
   nestedRoutes: [

@@ -17,7 +17,12 @@ export const definition = defineGame({
   area: 'music',
   modes: ['solo', 'party_room'],
   listing: 'hub',
-  party: { gameType: 'melodiq-notes', descKey: 'party.melodiq_notes_desc' },
+  party: {
+    gameType: 'melodiq-notes',
+    descKey: 'party.melodiq_notes_desc',
+    route: ({ roomId, isHost }) =>
+      isHost ? `/games/melodiq-notes?room=${roomId}` : `/games/melodiq-notes?pult=${roomId}`,
+  },
   icon: <PianoIcon sx={{ fontSize: 72, mb: 2 }} />,
   component: <Page />,
 });

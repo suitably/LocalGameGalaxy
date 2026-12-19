@@ -3,7 +3,7 @@ import { Alert, Box, Button, Paper, Typography } from '@mui/material';
 import LinkIcon from '@mui/icons-material/LinkRounded';
 import OpenInNewIcon from '@mui/icons-material/OpenInNewRounded';
 import { useTranslation } from 'react-i18next';
-import { settingsCardSx } from '../../settingsStyles';
+import { settingsCardSx } from '../../../../components/settings/settingsStyles';
 import { isMixedContentBlocked } from '../../../../lib/companion/serverPairing';
 import { useServerPairing } from './useServerPairing';
 

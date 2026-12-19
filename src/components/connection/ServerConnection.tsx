@@ -19,7 +19,7 @@ import VisibilityOffIcon from '@mui/icons-material/VisibilityOffRounded';
 import AutoFixHighIcon from '@mui/icons-material/AutoFixHighRounded';
 import { ServerSetupDialog } from './setup/ServerSetupDialog';
 import { useServerConnectionState } from './hooks/useServerConnectionState';
-import { settingsCardSx } from '../../features/settings/settingsStyles';
+import { settingsCardSx } from '../settings/settingsStyles';
 
 /**
  * ServerConnection [ID: COMP-SERVER-CONN]
