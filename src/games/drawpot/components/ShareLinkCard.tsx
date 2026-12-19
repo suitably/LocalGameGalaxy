@@ -20,6 +20,7 @@ import QrCodeRoundedIcon from '@mui/icons-material/QrCodeRounded';
 import { QRCodeSVG } from 'qrcode.react';
 import { useTranslation } from 'react-i18next';
 import { useShareOrCopy } from '../../../modules/sharing';
+import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
 
 interface ShareLinkCardProps {
   label: string;
@@ -40,13 +41,11 @@ export const ShareLinkCard: React.FC<ShareLinkCardProps> = ({
 }) => {
   const { t } = useTranslation();
   const { copied, share } = useShareOrCopy();
-  const [justCopied, setJustCopied] = useState(false);
+  const { copied: justCopied, copy: copyUrl } = useCopyToClipboard();
   const [showQr, setShowQr] = useState(defaultQr);
 
   const copy = async () => {
-    await navigator.clipboard?.writeText(url).catch(() => undefined);
-    setJustCopied(true);
-    setTimeout(() => setJustCopied(false), 2000);
+    await copyUrl(url);
   };
   const done = copied || justCopied;
 

@@ -10,7 +10,6 @@ import {
   Box,
   Button,
   Chip,
-  CircularProgress,
   FormControlLabel,
   Stack,
   Switch,
@@ -20,6 +19,7 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import PersonAddAltRoundedIcon from '@mui/icons-material/PersonAddAltRounded';
 import { useTranslation } from 'react-i18next';
 import type { RoomPlayer } from '../../../../modules/party';
+import { LoadingState } from '../../../../components/common/LoadingState';
 import type { AnyGameScript, ScriptOptions } from '../logic/scriptTypes';
 import { ScriptOptionSwitches } from './ScriptOptionSwitches';
 import { seatPlayers, type SessionPlayer } from '../logic/session';
@@ -55,14 +55,7 @@ export const RoomSetup: React.FC<RoomSetupProps> = ({
   const players = seatPlayers(script.id, candidates);
 
   if (!isHost) {
-    return (
-      <Stack alignItems="center" gap={2} py={6} px={2}>
-        <CircularProgress />
-        <Typography color="text.secondary" textAlign="center">
-          {t('games.tabletop.scripted.setup.waitingForHost')}
-        </Typography>
-      </Stack>
-    );
+    return <LoadingState label={t('games.tabletop.scripted.setup.waitingForHost')} />;
   }
   return (
     <Box sx={{ width: '100%', maxWidth: 560, mx: 'auto', p: 2, overflowY: 'auto' }}>

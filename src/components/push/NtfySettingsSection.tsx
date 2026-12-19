@@ -20,12 +20,13 @@ import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
 import { useTranslation } from 'react-i18next';
 import { storage } from '../../lib/storage';
 import { pushClient } from '../../lib/push/pushClient';
+import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 
 export const NtfySettingsSection: React.FC = () => {
   const { t } = useTranslation();
   const [serverUrl, setServerUrl] = useState(() => storage.getNtfyServerUrl());
   const [userTopic, setUserTopic] = useState(() => storage.getUserNtfyTopic());
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyToClipboard();
   const [testStatus, setTestStatus] = useState<'idle' | 'testing' | 'success' | 'error'>('idle');
   const [testMsg, setTestMsg] = useState('');
 
@@ -51,11 +52,9 @@ export const NtfySettingsSection: React.FC = () => {
 
   const handleCopyTopic = useCallback(() => {
     if (userTopic) {
-      navigator.clipboard.writeText(userTopic);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      void copy(userTopic);
     }
-  }, [userTopic]);
+  }, [copy, userTopic]);
 
   const handleTestNtfy = useCallback(async () => {
     setTestStatus('testing');

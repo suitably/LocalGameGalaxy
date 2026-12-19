@@ -7,6 +7,7 @@ import {
   type FeedbackSubmitEvent,
 } from '../logic/feedbackRpc';
 import { MELODIQ_GAME_KEY, type MelodiqRoomTransport } from './useMelodiqRoomTransport';
+import { localId } from '../../../lib/secureRandom';
 
 const RESULT_TIMEOUT_MS = 20_000;
 
@@ -41,7 +42,7 @@ export function useFeedbackRelay(room: MelodiqRoomTransport | null): void {
     const unregister = registerFeedbackRelay(
       (title, body) =>
         new Promise<FeedbackResult>((resolve, reject) => {
-          const reqId = `fb_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+          const reqId = localId('fb', 6);
           const timer = setTimeout(() => {
             pendingMap.delete(reqId);
             reject(new Error('Host did not answer in time.'));

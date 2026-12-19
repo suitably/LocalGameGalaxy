@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { useHeaderLayout } from '../../../context/headerLayoutContextCore';
 import { useRoomMarkers } from '../hooks/useRoomMarkers';
 import { MARKER_ATTRIBUTE, markerSelector } from '../logic/roomMarkers';
+import { safeBottomPlus } from '../../../lib/safeArea';
 
 interface Props {
   roomId: string;
@@ -69,7 +70,7 @@ export const RoomMarkers: React.FC<Props> = ({ roomId, myId, to }) => {
               position: 'absolute',
               left: 16,
               right: 16,
-              bottom: 'calc(16px + env(safe-area-inset-bottom))',
+              bottom: safeBottomPlus(16),
               p: 1.5,
               display: 'flex',
               alignItems: 'center',

@@ -7,7 +7,7 @@
  * `key={gameId}`, so a new game starts a fresh sheet.
  */
 import React, { useEffect, useMemo } from 'react';
-import { Box, Button } from '@mui/material';
+import { Button } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { storage, STORAGE_PREFIXES } from '../../../lib/storage';
 import { useQwixxState } from '../useQwixxState';
@@ -22,6 +22,7 @@ import {
 import type { RowColor } from '../logic/types';
 import { QwixxDiceRoller } from './QwixxDiceRoller';
 import { QwixxSheet } from './QwixxSheet';
+import { QwixxStickyAction } from './QwixxStickyAction';
 
 interface Props {
   roomId: string;
@@ -102,16 +103,7 @@ export const QwixxRoomPlayer: React.FC<Props> = ({
         highlightedNumbers={game.highlightedNumbers}
       />
       {state.rolled && !state.done.includes(myId) && !state.isGameOver && (
-        <Box
-          sx={{
-            position: 'sticky',
-            bottom: 'max(12px, env(safe-area-inset-bottom))',
-            display: 'flex',
-            justifyContent: 'center',
-            mt: 2,
-            zIndex: 2,
-          }}
-        >
+        <QwixxStickyAction>
           <Button
             variant="contained"
             size="large"
@@ -121,7 +113,7 @@ export const QwixxRoomPlayer: React.FC<Props> = ({
           >
             {t('games.qwixx.room_done')}
           </Button>
-        </Box>
+        </QwixxStickyAction>
       )}
     </>
   );

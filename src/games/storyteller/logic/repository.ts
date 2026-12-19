@@ -4,6 +4,7 @@ import { DEFAULT_MODIFIER_SETTINGS } from './modifiers';
 import { getRandomWords } from './storyLexicon';
 import type { StoryEntry, StoryGameRecord, StoryModifierSettings, StoryPlayer } from '../types';
 import { seatNewGame } from '../../../modules/player-management';
+import { localId } from '../../../lib/secureRandom';
 
 export const createStoryGame = async (payload: {
   name?: string;
@@ -22,7 +23,7 @@ export const createStoryGame = async (payload: {
     (payload.players || []).map((p, index) => {
       const pName = typeof p === 'string' ? p.trim() : p.name.trim();
       return {
-        id: `player_${index + 1}_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        id: localId(`player_${index + 1}`),
         name: pName || `Spieler ${index + 1}`,
       };
     }),

@@ -11,6 +11,7 @@ import {
   DialogActions,
 } from '@mui/material';
 import ContentCopyIcon from '@mui/icons-material/ContentCopyRounded';
+import { copyText } from '../../../hooks/useCopyToClipboard';
 
 interface Props {
   open: boolean;
@@ -56,7 +57,7 @@ export const QrCodeDialog: React.FC<Props> = ({ open, onClose, dataUrl, keyName,
             <Button
               variant="outlined"
               startIcon={<ContentCopyIcon />}
-              onClick={() => navigator.clipboard.writeText(fullLink)}
+              onClick={() => void copyText(fullLink)}
               sx={{ whiteSpace: 'nowrap' }}
             >
               {t('common.copy', 'Copy')}

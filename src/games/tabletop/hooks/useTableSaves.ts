@@ -26,15 +26,13 @@ import {
 } from '../logic/tabletopServerApi';
 import { supportsLocalTemplate, type TableOrigin } from '../logic/gameSource';
 import type { TabletopGameDefinition } from '../logic/types';
+import { generateUUID } from '../../../lib/uuid';
 
 export type SaveTarget = 'local' | 'server';
 
 const NO_RIGHTS: ServerSavePermissions = { saveStates: false, saveTemplates: false };
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
-const newId = () =>
-  typeof crypto !== 'undefined' && 'randomUUID' in crypto
-    ? crypto.randomUUID()
-    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+const newId = generateUUID;
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string };
 interface SaveLists {

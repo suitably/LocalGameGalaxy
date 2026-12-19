@@ -7,6 +7,7 @@ import { FeedbackDialog } from '../feedback/FeedbackDialog';
 import { KeepAliveGames } from './KeepAliveGames';
 import { isKeepAlivePath } from './keepAliveRoutes';
 import { BackgroundPlayerProvider } from '../../context/BackgroundPlayerContext';
+import { SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP } from '../../lib/safeArea';
 
 export const MainLayout: React.FC = () => {
   const location = useLocation();
@@ -26,10 +27,10 @@ export const MainLayout: React.FC = () => {
           maxHeight: '100dvh',
           width: '100%',
           overflow: 'hidden',
-          pt: 'var(--safe-area-inset-top, env(safe-area-inset-top, 0px))',
-          pb: 'var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))',
-          pl: 'var(--safe-area-inset-left, env(safe-area-inset-left, 0px))',
-          pr: 'var(--safe-area-inset-right, env(safe-area-inset-right, 0px))',
+          pt: SAFE_TOP,
+          pb: SAFE_BOTTOM,
+          pl: SAFE_LEFT,
+          pr: SAFE_RIGHT,
         }}
       >
         {!headerHidden && <GlobalHeader />}
