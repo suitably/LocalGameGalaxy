@@ -11,7 +11,7 @@ import {
   generatePairingCode,
   PAIRING_TRACKERS,
   pairingRoomId,
-} from './logic/tvPairing';
+} from '../../lib/tvPairing';
 
 /** Time for the answer to leave the data channel before the page (and the link) goes away. */
 const OPEN_DELAY_MS = 400;

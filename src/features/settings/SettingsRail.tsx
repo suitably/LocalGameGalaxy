@@ -2,7 +2,7 @@ import React from 'react';
 import { List, ListItemButton, ListItemIcon, ListItemText, ListSubheader } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { isEntryActive, type SettingsNavEntry, type SettingsNavModel } from './settingsNavModel';
-import type { SettingsTarget } from './settingsRoutes';
+import type { SettingsTarget } from '../../lib/settingsRoutes';
 
 interface SettingsRailProps {
   nav: SettingsNavModel;

@@ -1,4 +1,4 @@
-import { piecePalette, type PieceColor } from '../../../themeTokens';
+import { piecePalette, type PieceColor } from '../../../lib/themeTokens';
 
 /** Anchor hue (degrees) per piece colour; blue and purple sit where the preset profile hues (240, 270) are. */
 export const PIECE_HUES: ReadonlyArray<readonly [PieceColor, number]> = [

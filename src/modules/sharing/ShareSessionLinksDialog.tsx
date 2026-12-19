@@ -14,7 +14,6 @@ import {
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
 import { useTranslation } from 'react-i18next';
-import { NotificationSettingsButton } from '../../components/push/NotificationSettingsButton';
 import type { PlayerSeat } from '../player-management';
 import { SharePlayerRow } from './SharePlayerRow';
 import { COPIED_FEEDBACK_MS } from './useShareOrCopy';
@@ -42,7 +41,8 @@ export interface ShareSessionLinksDialogProps {
   shareMessageTitle?: string;
   shareMessageText?: (player: SessionPlayerItem, link: string) => string;
   descriptionText?: string;
-  enablePushBanner?: boolean;
+  /** Rendered below the player list when a session id exists (e.g. a push-notification button). */
+  notificationSlot?: React.ReactNode;
 }
 
 export const ShareSessionLinksDialog: React.FC<ShareSessionLinksDialogProps> = ({
@@ -59,7 +59,7 @@ export const ShareSessionLinksDialog: React.FC<ShareSessionLinksDialogProps> = (
   shareMessageTitle,
   shareMessageText,
   descriptionText,
-  enablePushBanner = true,
+  notificationSlot,
 }) => {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -173,11 +173,7 @@ export const ShareSessionLinksDialog: React.FC<ShareSessionLinksDialogProps> = (
           })}
         </Box>
 
-        {enablePushBanner && sessionId && (
-          <Box mt={1.5}>
-            <NotificationSettingsButton />
-          </Box>
-        )}
+        {notificationSlot && sessionId && <Box mt={1.5}>{notificationSlot}</Box>}
       </DialogContent>
 
       {!phone && (

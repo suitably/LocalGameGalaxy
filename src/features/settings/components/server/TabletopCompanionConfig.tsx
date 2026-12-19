@@ -23,7 +23,7 @@ import CasinoIcon from '@mui/icons-material/CasinoRounded';
 import VpnLockIcon from '@mui/icons-material/VpnLockRounded';
 import PublicOffIcon from '@mui/icons-material/PublicOffRounded';
 import { useTranslation } from 'react-i18next';
-import { settingsCardSx } from '../../settingsStyles';
+import { settingsCardSx } from '../../../../components/settings/settingsStyles';
 import { ConfirmDialog } from '../../../../components/common/ConfirmDialog';
 import { useTabletopCompanion } from './useTabletopCompanion';
 

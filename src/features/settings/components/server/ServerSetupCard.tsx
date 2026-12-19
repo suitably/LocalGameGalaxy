@@ -3,8 +3,8 @@ import { Box, Button, Paper, Typography } from '@mui/material';
 import AutoFixHighIcon from '@mui/icons-material/AutoFixHighRounded';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router-dom';
-import { parseSettingsLocation } from '../../settingsRoutes';
-import { settingsCardSx } from '../../settingsStyles';
+import { parseSettingsLocation } from '../../../../lib/settingsRoutes';
+import { settingsCardSx } from '../../../../components/settings/settingsStyles';
 import { ServerSetupDialog } from '../../../../components/connection/setup/ServerSetupDialog';
 
 /** The one entry to setting up a companion server: app, Docker compose, Cloudflare or terminal. */

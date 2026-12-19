@@ -37,8 +37,8 @@ test('isColorCheckedFile applies to non-exempt src tsx files only', () => {
   assert.equal(isColorCheckedFile('src/games/uno/UnoGame.tsx'), true);
   assert.equal(isColorCheckedFile('src/games/uno/UnoGame.test.tsx'), false);
   assert.equal(isColorCheckedFile('src/games/uno/logic.ts'), false);
-  assert.equal(isColorCheckedFile('src/theme.ts'), false);
-  assert.equal(isColorCheckedFile('src/themeTokens.ts'), false);
+  assert.equal(isColorCheckedFile('src/lib/theme.ts'), false);
+  assert.equal(isColorCheckedFile('src/lib/themeTokens.ts'), false);
   assert.equal(isColorCheckedFile('src/games/tabletop/logic/x.tsx'), false);
   assert.equal(isColorCheckedFile('src/games/tabletop/components/widgets/Card.tsx'), false);
   assert.equal(isColorCheckedFile('src/games/tabletop/components/Board.tsx'), true);

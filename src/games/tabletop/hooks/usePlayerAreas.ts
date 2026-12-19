@@ -7,7 +7,7 @@
  */
 import { useEffect, useMemo } from 'react';
 import type { Dispatch } from 'react';
-import { usePartyRoomPlayers } from '../../../features/party/hooks/usePartyRoomPlayers';
+import { usePartyRoomPlayers } from '../../../modules/party';
 import type { TabletopAction } from '../logic/tabletopReducer';
 import type { TabletopGameDefinition } from '../logic/types';
 import { applyPlayerAreas, type AreaSeat, type PlayerAreaMode } from '../logic/playerAreas';

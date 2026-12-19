@@ -6,8 +6,8 @@
 
 /** Paths (POSIX, relative to the repo root) that may hold raw colours. Mirrors DESIGN.md §2.3 "Exempt". */
 const EXEMPT_PATTERNS = [
-  /^src\/themeTokens\.ts$/,
-  /^src\/theme\.ts$/,
+  /^src\/lib\/themeTokens\.ts$/,
+  /^src\/lib\/theme\.ts$/,
   /^src\/games\/tabletop\/logic\//,
   /^src\/games\/tabletop\/components\/widgets\//,
   /\.(test|spec)\.[cm]?[jt]sx?$/,

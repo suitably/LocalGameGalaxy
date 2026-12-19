@@ -20,7 +20,12 @@ export const definition = defineGame({
   listing: 'hub',
   // No page of its own outside a room: the tile opens the party lobby with the game chosen.
   opens: '/party?launch=garticphone',
-  party: { gameType: 'garticphone', descKey: 'party.gartic_desc' },
+  party: {
+    gameType: 'garticphone',
+    descKey: 'party.gartic_desc',
+    // `launch.route` is the lobby, so the room URL is explicit.
+    route: ({ roomId }) => `/games/garticphone?room=${roomId}`,
+  },
   icon: <PhoneForwardedIcon sx={{ fontSize: 72, mb: 2 }} />,
   component: <Page />,
 });

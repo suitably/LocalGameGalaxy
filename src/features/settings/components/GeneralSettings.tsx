@@ -4,7 +4,7 @@ import type { SelectChangeEvent } from '@mui/material';
 import LanguageIcon from '@mui/icons-material/LanguageRounded';
 import { useTranslation } from 'react-i18next';
 import { AppearanceSettings } from './AppearanceSettings';
-import { settingsCardSx } from '../settingsStyles';
+import { settingsCardSx } from '../../../components/settings/settingsStyles';
 
 /** General page: UI language and colour mode. */
 export const GeneralSettings: React.FC = () => {

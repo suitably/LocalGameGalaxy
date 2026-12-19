@@ -8,7 +8,7 @@ import SettingsRoundedIcon from '@mui/icons-material/SettingsRounded';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { PartyLobbyController } from '../hooks/usePartyLobbyController';
-import { settingsPath } from '../../settings/settingsRoutes';
+import { settingsPath } from '../../../lib/settingsRoutes';
 
 export const PartyServerInfoCard: React.FC<{ lobby: PartyLobbyController }> = ({ lobby }) => {
   const { t } = useTranslation();

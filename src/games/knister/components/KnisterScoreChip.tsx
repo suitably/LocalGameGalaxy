@@ -1,7 +1,7 @@
 import React from 'react';
 import { Box, Chip, Tooltip } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material';
-import { fontFamilies } from '../../../themeTokens';
+import { fontFamilies } from '../../../lib/themeTokens';
 
 interface KnisterScoreChipProps {
   title: string;

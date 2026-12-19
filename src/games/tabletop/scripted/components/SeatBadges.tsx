@@ -3,7 +3,7 @@
  */
 import React from 'react';
 import { alpha, Box, Chip, Stack, Typography } from '@mui/material';
-import { pieceColorForSlot } from '../../../../themeTokens';
+import { pieceColorForSlot } from '../../../../lib/themeTokens';
 import { transitionOf } from '../../../../lib/motion';
 import type { ScriptView, SlotRef } from '../logic/scriptTypes';
 import type { ScriptTextFn } from '../hooks/useScriptText';

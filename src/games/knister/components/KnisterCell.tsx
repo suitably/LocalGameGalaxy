@@ -1,7 +1,7 @@
 import React from 'react';
 import { alpha, Box, Paper, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/AddRounded';
-import { fontFamilies } from '../../../themeTokens';
+import { fontFamilies } from '../../../lib/themeTokens';
 
 interface KnisterCellProps {
   value: number | null;

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRoomReducer } from '../../../modules/room-game';
-import { usePartyRoomPlayers } from '../../../features/party/hooks/usePartyRoomPlayers';
+import { usePartyRoomPlayers } from '../../../modules/party';
 import {
   initialStoryRoom,
   storyActorId,
