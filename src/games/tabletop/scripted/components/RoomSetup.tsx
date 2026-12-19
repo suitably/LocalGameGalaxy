@@ -19,7 +19,7 @@ import {
 import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import PersonAddAltRoundedIcon from '@mui/icons-material/PersonAddAltRounded';
 import { useTranslation } from 'react-i18next';
-import type { RoomPlayer } from '../../../../features/party/hooks/usePartyRoomPlayers';
+import type { RoomPlayer } from '../../../../modules/party';
 import type { AnyGameScript, ScriptOptions } from '../logic/scriptTypes';
 import { ScriptOptionSwitches } from './ScriptOptionSwitches';
 import { seatPlayers, type SessionPlayer } from '../logic/session';

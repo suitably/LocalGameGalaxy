@@ -7,7 +7,7 @@
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { setRoomKey } from '../../../modules/sync/roomKeys';
-import { universalPartyManager } from '../logic/universalPartyManager';
+import { universalPartyManager } from '../../../modules/party';
 import type { StammtischRoom } from '../logic/stammtisch';
 
 export function useOpenStammtisch(): (room: StammtischRoom) => void {

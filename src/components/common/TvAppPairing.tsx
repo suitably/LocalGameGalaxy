@@ -17,8 +17,8 @@ import {
 import QrCodeScannerRoundedIcon from '@mui/icons-material/QrCodeScannerRounded';
 import { useTranslation } from 'react-i18next';
 import { QRScannerDialog } from '../connection/QRScannerDialog';
-import { parsePairingInput } from '../../features/tv/logic/tvPairing';
-import { useTvAppPairing, type TvAppPairingOutcome } from '../../features/tv/useTvAppPairing';
+import { parsePairingInput } from '../../lib/tvPairing';
+import { useTvAppPairing, type TvAppPairingOutcome } from '../../hooks/useTvAppPairing';
 
 /** Pairs with one code while mounted (the link closes on unmount). */
 const PairingProgress: React.FC<{

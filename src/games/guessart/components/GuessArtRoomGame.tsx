@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Box, CircularProgress, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { InvitePlayersButton } from '../../../features/party/components/InvitePlayersButton';
+import { InvitePlayersButton, useFollowPartyLobby } from '../../../modules/party';
 import { usePageTitle } from '../../../context/titleContextCore';
 import { useHeaderLayout } from '../../../context/headerLayoutContextCore';
 import { useWakeLock } from '../../../hooks/useWakeLock';
@@ -10,7 +10,6 @@ import { useGuessArtRoom } from '../hooks/useGuessArtRoom';
 import { GuessArtRoundBody } from './GuessArtRoundBody';
 import { RoundSuccessModal } from './RoundSuccessModal';
 import { GuessArtSpectatorView } from './GuessArtSpectatorView';
-import { useFollowPartyLobby } from '../../../features/party/hooks/useFollowPartyLobby';
 
 const noop = async () => {};
 

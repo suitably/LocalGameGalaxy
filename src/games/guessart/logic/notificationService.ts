@@ -7,6 +7,7 @@ import {
   type TurnDelivery,
 } from '../../../lib/notifications';
 import type { GuessArtGameRecord, GuessArtRound } from './types';
+import { guessartNotificationCopy } from './notificationCopy';
 
 export interface ShouldNotifyParams {
   game: GuessArtGameRecord;
@@ -208,6 +209,7 @@ class GuessArtNotificationService {
 
     const message = buildTurnNotificationMessage({
       gameType: 'guessart',
+      copy: guessartNotificationCopy,
       gameName: params.game.name,
       gameId,
       actionType: decision.actionType,

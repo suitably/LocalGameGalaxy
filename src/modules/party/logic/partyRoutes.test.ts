@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
+import type { PartyGameType } from './universalPartyManager';
 import {
   buildPartyShareUrl,
+  findGameRoute,
   getGameRoute,
   resolveLobbyEntry,
   resolvePendingLaunch,
@@ -74,8 +76,15 @@ describe('partyRoutes (#417)', () => {
         trackers: ['wss://t.example'],
       }),
     ).toBe('/games/melodiq?role=client&party=R1&tracker=wss%3A%2F%2Ft.example');
+  });
+
+  it('falls back to the room lobby without a known game', () => {
     expect(getGameRoute({ gameType: null, roomId: 'R1', isHost: true, seat: 0 })).toBe(
-      '/games/guessart',
+      '/party?room=R1',
+    );
+    const unknown = 'nope' as PartyGameType;
+    expect(getGameRoute({ gameType: unknown, roomId: 'R1', isHost: true, seat: 0 })).toBe(
+      '/party?room=R1',
     );
   });
 
@@ -166,5 +175,14 @@ describe('buildInviteRoute (#647 S2)', () => {
       gameType: 'tabletop',
       gameId: 'catan',
     });
+  });
+});
+
+describe('findGameRoute', () => {
+  it('is null without a game, otherwise the game route', () => {
+    expect(findGameRoute({ gameType: null, roomId: 'R1', isHost: true, seat: 0 })).toBeNull();
+    expect(findGameRoute({ gameType: 'guessart', roomId: 'R1', isHost: true, seat: 0 })).toBe(
+      getGameRoute({ gameType: 'guessart', roomId: 'R1', isHost: true, seat: 0 }),
+    );
   });
 });

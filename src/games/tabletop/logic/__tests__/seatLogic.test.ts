@@ -7,7 +7,7 @@ import {
   DEFAULT_SEAT_COLORS,
 } from '../seatLogic';
 import type { SeatWidget, TokenWidget, HolderWidget, TabletopWidget } from '../types';
-import { pieceNeutrals } from '../../../../themeTokens';
+import { pieceNeutrals } from '../../../../lib/themeTokens';
 
 describe('seatLogic', () => {
   it('extracts and sorts seat widgets by index', () => {

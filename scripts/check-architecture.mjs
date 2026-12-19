@@ -27,6 +27,13 @@
  * 13. [CRITICAL] Shared layers must not import from src/games (any file outside src/games; tests skipped).
  *    Allowed by design: SHARED_TO_GAMES_ALLOWED below (the catalogue, ADR-0011). Leftovers are
  *    listed with a reason in scripts/architecture-baseline.json (type `sharedImportsGames`).
+ * 14. [CRITICAL] Layer direction (first folder under src): lib/hooks/types must not import
+ *    modules/components/context/features; modules not components/context/features; components and
+ *    context not features. `import type` counts, tests skipped, src/lib/catalog/entries.ts exempt
+ *    (scripts/lib/layer-rules.mjs, baseline type `layerDirection`).
+ * 15. [CRITICAL] Module deep imports: code outside src/modules/<m>/ imports the module root or a
+ *    declared sub-entry only (DECLARED_SUB_ENTRIES in scripts/lib/layer-rules.mjs, baseline type
+ *    `moduleDeepImports`).
  *
  * Usage:
  *   node scripts/check-architecture.mjs           # Full audit with summary
@@ -55,6 +62,8 @@ import {
 } from './lib/header-rules.mjs';
 import { compareToBaseline, lowerBaseline, sortCounts } from './lib/lint-budget.mjs';
 import { catalogIds, findGameLists, isGameListCheckedFile } from './lib/game-lists.mjs';
+import { checkBaselineCount, findLayerViolations } from './lib/layer-rules.mjs';
+import { findImportSpecifiers } from './lib/import-specifiers.mjs';
 import { buildImportGraph, cyclePath, findCycles } from './lib/import-cycles.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -166,11 +175,14 @@ const violations = {
   gameLists: [],
   importCycles: [],
   sharedImportsGames: [],
+  layerDirection: [],
+  moduleDeepImports: [],
 };
 
+/** Rules 13-15: baseline entries may carry a `count` of accepted violating import statements. */
+const COUNTED_RULES = ['sharedImportsGames', 'layerDirection', 'moduleDeepImports'];
 /** Files outside src/games that may import game modules by design (ADR-0011: the catalogue lists every game). */
 const SHARED_TO_GAMES_ALLOWED = new Set(['src/lib/catalog/entries.ts']);
-const IMPORT_SPECIFIER = /(?:\bfrom\s*|\bimport\s*\(?\s*)['"]([^'"]+)['"]/g;
 /** True when an import specifier of `filePath` points into src/games. */
 function pointsIntoGames(filePath, specifier) {
   if (specifier.startsWith('.')) {
@@ -236,18 +248,24 @@ for (const filePath of allFiles) {
     !SHARED_TO_GAMES_ALLOWED.has(posixRel) &&
     !/\.test\.tsx?$/.test(posixRel)
   ) {
-    for (let i = 0; i < lines.length; i++) {
-      const trimmed = lines[i].trim();
-      if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) continue;
-      for (const m of lines[i].matchAll(IMPORT_SPECIFIER)) {
-        if (!pointsIntoGames(filePath, m[1])) continue;
-        violations.sharedImportsGames.push({ file: posixRel, line: i + 1, snippet: trimmed });
-      }
+    const reported = new Set();
+    for (const imp of findImportSpecifiers(content)) {
+      if (!pointsIntoGames(filePath, imp.specifier)) continue;
+      const key = `${imp.line}:${imp.specifier}`;
+      if (reported.has(key)) continue;
+      reported.add(key);
+      violations.sharedImportsGames.push({ file: posixRel, line: imp.line, snippet: imp.snippet });
     }
   }
 
+  // Checks 14 and 15: layer direction and module deep imports
+  for (const v of findLayerViolations(posixRel, content)) {
+    violations[v.rule].push({ file: posixRel, line: v.line, snippet: v.snippet });
+  }
+
   // Check 2: Raw localStorage / sessionStorage outside storage.ts
-  const isStorageLib = relativePath === 'src/lib/storage.ts' || relativePath === 'src/lib/storageCore.ts';
+  const isStorageLib =
+    relativePath === 'src/lib/storage.ts' || relativePath === 'src/lib/storageCore.ts';
   const isTestFile = relativePath.endsWith('.test.ts') || relativePath.endsWith('.test.tsx');
 
   if (!isStorageLib && !isTestFile) {
@@ -432,6 +450,36 @@ if (violations.sharedImportsGames.length > 0) {
   console.log('');
 } else {
   console.log(`${GREEN}✔ Shared code does not import from src/games${RESET}`);
+}
+
+// Report layer direction and module deep imports (rules 14, 15)
+const LAYER_REPORTS = [
+  {
+    key: 'layerDirection',
+    title: 'Layer Direction',
+    ok: 'Layer direction respected (lib/hooks/types -> modules -> components/context -> features)',
+    rule: 'a lower layer must not import a higher one (order: lib, hooks, types -> modules -> components, context -> features -> games). Move the shared part down into a leaf file in the lower layer, or pass the higher-layer piece in as a prop/callback. By-design exception: src/lib/catalog/entries.ts. A justified leftover needs an entry with a reason in scripts/architecture-baseline.json.',
+  },
+  {
+    key: 'moduleDeepImports',
+    title: 'Module Deep Imports',
+    ok: 'Modules are imported through their entry points',
+    rule: 'import a module through src/modules/<m> (its index.ts) or a declared sub-entry, never an internal file. Export what you need from the module index, or declare a sub-entry with a reason in DECLARED_SUB_ENTRIES (scripts/lib/layer-rules.mjs). A justified leftover needs an entry with a reason in scripts/architecture-baseline.json.',
+  },
+];
+for (const { key, title, ok, rule } of LAYER_REPORTS) {
+  if (violations[key].length > 0) {
+    hasErrors = true;
+    console.log(`${RED}${BOLD}✖ ${title} (${violations[key].length})${RESET}`);
+    console.log(`  Rule: ${rule}`);
+    for (const v of violations[key]) {
+      console.log(`  ${RED}•${RESET} ${BOLD}${v.file}:${v.line}${RESET}`);
+      console.log(`    ${CYAN}${v.snippet}${RESET}`);
+    }
+    console.log('');
+  } else {
+    console.log(`${GREEN}✔ ${ok}${RESET}`);
+  }
 }
 
 // Report Raw Storage
@@ -729,11 +777,14 @@ const allCritical = [
     file: v.file,
     detail: `${v.currentGame} -> ${v.targetGame}`,
   })),
-  ...[...new Map(violations.sharedImportsGames.map((v) => [v.file, v])).values()].map((v) => ({
-    type: 'sharedImportsGames',
-    file: v.file,
-    detail: `line ${v.line}: ${v.snippet}`,
-  })),
+  ...COUNTED_RULES.flatMap((type) =>
+    [...new Map(violations[type].map((v) => [v.file, v])).values()].map((v) => ({
+      type,
+      file: v.file,
+      detail: `line ${v.line}: ${v.snippet}`,
+      hits: violations[type].filter((o) => o.file === v.file).length,
+    })),
+  ),
   ...violations.rawStorage.map((v) => ({ type: 'rawStorage', file: v.file, detail: v.snippet })),
   ...violations.nativeDialogs.map((v) => ({
     type: 'nativeDialogs',
@@ -765,7 +816,19 @@ const allCritical = [
 const totalViolations = allCritical.length;
 
 // Check against baseline (ratchet mechanism)
-const freshViolations = allCritical.filter((v) => !baselineSet.has(`${v.type}:${v.file}`));
+// Rules 13-15: an entry may carry `count` (accepted import statements); more hits fail.
+const baselineByKey = new Map(
+  // A legacy string entry has no count, so it stays unlimited.
+  baselineEntries.map((e) => (typeof e === 'string' ? [e, {}] : [`${e.type}:${e.file}`, e])),
+);
+const freshViolations = allCritical.filter((v) => {
+  const key = `${v.type}:${v.file}`;
+  if (!baselineSet.has(key)) return true;
+  if (!COUNTED_RULES.includes(v.type)) return false;
+  const check = checkBaselineCount(v.hits, baselineByKey.get(key));
+  if (!check.ok) v.detail = `${check.message}; ${v.detail}`;
+  return !check.ok;
+});
 const currentKeys = new Set(allCritical.map((v) => `${v.type}:${v.file}`));
 const resolvedBaselineGaps = [...baselineSet].filter((key) => !currentKeys.has(key));
 

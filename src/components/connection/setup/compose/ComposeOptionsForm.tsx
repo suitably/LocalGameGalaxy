@@ -10,13 +10,12 @@ import {
 } from '@mui/material';
 import type { Theme } from '@mui/material/styles';
 import { useTranslation } from 'react-i18next';
+import { COMPOSE_PLUGINS_IN_FORM_ORDER } from './composePlugins';
 import type { ComposeHostPaths } from './composeYamlGenerator';
 import type { ComposeGeneratorState, ComposeToggle } from './useComposeGenerator';
 
 const SERVICE_TOGGLES: { key: ComposeToggle; label: string }[] = [
-  { key: 'melodiq', label: 'settings.compose_service_melodiq' },
-  { key: 'notes', label: 'settings.compose_service_notes' },
-  { key: 'tabletop', label: 'settings.compose_service_tabletop' },
+  ...COMPOSE_PLUGINS_IN_FORM_ORDER.map(({ id, label }) => ({ key: id, label })),
   { key: 'signaling', label: 'settings.compose_service_signaling' },
   { key: 'tunnel', label: 'settings.compose_service_tunnel' },
 ];
@@ -44,10 +43,9 @@ export const ComposeOptionsForm: React.FC<{ state: ComposeGeneratorState }> = ({
 
   const folders: { key: keyof ComposeHostPaths; label: string; show: boolean }[] = [
     { key: 'config', label: 'settings.compose_path_config', show: state.companion },
-    { key: 'music', label: 'settings.compose_path_music', show: options.melodiq },
-    { key: 'models', label: 'settings.compose_path_models', show: options.melodiq },
-    { key: 'notes', label: 'settings.compose_path_notes', show: options.notes },
-    { key: 'tabletop', label: 'settings.compose_path_tabletop', show: options.tabletop },
+    ...COMPOSE_PLUGINS_IN_FORM_ORDER.flatMap((plugin) =>
+      plugin.mounts.map((m) => ({ key: m.pathKey, label: m.label, show: options[plugin.id] })),
+    ),
   ];
   const visibleFolders = folders.filter((f) => f.show);
 

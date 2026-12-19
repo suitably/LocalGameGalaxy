@@ -10,8 +10,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useHeaderLayout } from '../../../context/headerLayoutContextCore';
 import { useWakeLock } from '../../../hooks/useWakeLock';
-import { getRoomTransport, retainRoomPeer } from '../../../modules/room-game';
-import { SealedRoomPeer, type SealedGame } from '../../../modules/room-game/sealed/sealedRoomPeer';
+import { getRoomTransport, retainRoomPeer } from '../../room-game';
+import { SealedRoomPeer, type SealedGame } from '../../room-game/sealed';
 import { useFollowPartyLobby } from './useFollowPartyLobby';
 import { usePartyRoomPlayers } from './usePartyRoomPlayers';
 

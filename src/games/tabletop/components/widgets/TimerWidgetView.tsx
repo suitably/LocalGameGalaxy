@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import { Box, IconButton, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { scoreText } from '../../../../themeTokens';
+import { scoreText } from '../../../../lib/themeTokens';
 import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import PauseIcon from '@mui/icons-material/PauseRounded';
 import RestartAltIcon from '@mui/icons-material/RestartAltRounded';

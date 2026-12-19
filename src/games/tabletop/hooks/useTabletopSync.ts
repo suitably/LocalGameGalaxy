@@ -5,10 +5,9 @@
  * feedback, send them as intents, and then take the host's deltas as the truth.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useMultiChannelSync } from '../../../modules/sync/useMultiChannelSync';
-import { MqttMailboxService } from '../../../modules/sync/MqttMailboxService';
+import { MqttMailboxService, useMultiChannelSync } from '../../../modules/sync';
 import { generateUUID } from '../../../lib/uuid';
-import { universalPartyManager } from '../../../features/party/logic/universalPartyManager';
+import { universalPartyManager } from '../../../modules/party';
 import {
   acceptIntent,
   classifyDelta,

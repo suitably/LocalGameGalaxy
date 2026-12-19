@@ -21,7 +21,7 @@ import { ListSkeleton } from '../../../../components/common/ListSkeleton';
 import { GameCardItem } from './GameCardItem';
 import { isServerUnreachable } from '../../logic/tabletopServerApi';
 import type { TabletopGameSummary } from '../../logic/types';
-import { settingsPath } from '../../../../features/settings/settingsRoutes';
+import { settingsPath } from '../../../../lib/settingsRoutes';
 
 interface InstalledGamesTabProps {
   games: TabletopGameSummary[];

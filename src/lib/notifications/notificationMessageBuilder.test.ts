@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest';
+import type { NotificationCopy } from './notificationTypes';
 import { buildGameDeepLink, buildTurnNotificationMessage } from './notificationMessageBuilder';
+
+const storyCopy: NotificationCopy = {
+  turnBody: (actor) =>
+    actor
+      ? `${actor} hat den Abschnitt beendet. Du bist jetzt am Zug!`
+      : 'Die Geschichte geht weiter – schreibe deinen Teil!',
+};
 
 describe('notificationMessageBuilder', () => {
   describe('buildGameDeepLink', () => {
@@ -12,7 +20,9 @@ describe('notificationMessageBuilder', () => {
         origin: 'https://app.localgamegalaxy.com',
       });
 
-      expect(link).toBe('https://app.localgamegalaxy.com#/games/guessart?gameId=game-123&player=player-abc&gameRelay=https%3A%2F%2Frelay.example.com');
+      expect(link).toBe(
+        'https://app.localgamegalaxy.com#/games/guessart?gameId=game-123&player=player-abc&gameRelay=https%3A%2F%2Frelay.example.com',
+      );
     });
 
     it('generates minimal link when only gameId is provided', () => {
@@ -100,6 +110,7 @@ describe('notificationMessageBuilder', () => {
       const msg = buildTurnNotificationMessage({
         gameType: 'storyteller',
         gameName: 'Geschichtenschreiber',
+        copy: storyCopy,
         gameId: 'story-123',
         actionType: 'turn',
         actorName: 'Charlie',
@@ -111,7 +122,9 @@ describe('notificationMessageBuilder', () => {
       expect(msg.title).toBe('Geschichtenschreiber: Du bist dran!');
       expect(msg.body).toBe('Charlie hat den Abschnitt beendet. Du bist jetzt am Zug!');
       expect(msg.tag).toBe('storyteller-story-123');
-      expect(msg.url).toBe('https://example.com#/games/storyteller?gameId=story-123&player=player-dave');
+      expect(msg.url).toBe(
+        'https://example.com#/games/storyteller?gameId=story-123&player=player-dave',
+      );
       expect(msg.action).toBe('turn');
     });
 
@@ -119,6 +132,7 @@ describe('notificationMessageBuilder', () => {
       const msg = buildTurnNotificationMessage({
         gameType: 'storyteller',
         gameName: 'Geschichtenschreiber',
+        copy: storyCopy,
         gameId: 'story-123',
         actionType: 'turn',
         origin: 'https://example.com',

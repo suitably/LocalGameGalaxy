@@ -86,7 +86,7 @@ export const KniffelDiceRoller: React.FC<KniffelDiceRollerProps> = ({
         }}
       >
         {dice.map((val, i) => (
-          // `data-room-target`: party "tap here" markers (features/party/RoomMarkers).
+          // `data-room-target`: party "tap here" markers (modules/party RoomMarkers).
           <Box key={i} data-room-target={`kniffel.die.${i}`} sx={{ display: 'inline-flex' }}>
             <Die3D
               value={val}

@@ -8,10 +8,10 @@ import { TitleProvider } from './context/TitleContext';
 import { LayoutProvider } from './context/LayoutContext';
 import { GameSettingsProvider } from './context/GameSettingsContext';
 import { gameRegistry } from './lib/gameRegistry';
-import { SettingsProvider } from './games/melodiq';
+import { GameAppProviders } from './components/Layout/GameAppProviders';
 import '@fontsource-variable/bricolage-grotesque/opsz.css';
 import '@fontsource-variable/figtree';
-import './i18n';
+import './lib/i18n';
 import './index.css';
 import { registerSW } from 'virtual:pwa-register';
 import { createLogger } from './lib/logger';
@@ -53,7 +53,7 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     <BrowserRouter>
       <ColorModeProvider>
         <CssBaseline />
-        <SettingsProvider>
+        <GameAppProviders>
           <TitleProvider>
             <LayoutProvider>
               <GameSettingsProvider resolveGame={(path) => gameRegistry.findGameByPath(path)}>
@@ -63,7 +63,7 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
               </GameSettingsProvider>
             </LayoutProvider>
           </TitleProvider>
-        </SettingsProvider>
+        </GameAppProviders>
       </ColorModeProvider>
     </BrowserRouter>
   </React.StrictMode>,

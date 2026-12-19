@@ -7,7 +7,7 @@
  * it is a read-only screen (`role=screen` under `/games/`), so a guessed code can never open
  * anything else on the TV.
  */
-import { DEFAULT_PUBLIC_TRACKERS } from '../../../lib/webrtc/trackerTypes';
+import { DEFAULT_PUBLIC_TRACKERS } from './webrtc/trackerTypes';
 
 /** Letters and digits without the look-alikes 0/O and 1/I. */
 export const PAIRING_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
