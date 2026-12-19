@@ -1,24 +1,18 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { getHelperToken, getHelperUrl } from '../../../lib/companion/companionSettings';
-import { canTryPresentation, currentScreenPlatform } from '../../../lib/secondScreen';
 import type { Song, SongMeta } from '../db';
-import { TvMediaSender, withAbsoluteMediaUrls } from '../logic/tvMediaTransfer';
-import type { PresentationConnection } from './presentationTypes';
+import { withAbsoluteMediaUrls } from '../logic/tvMediaTransfer';
 import { loadTvSettings, pickTvSettings, type SettingsState } from './settingsStorage';
 import { useMultiChannelSync } from '../../../modules/sync';
 import { TV_CONTROL_SYNC, type TvControlMessage } from '../logic/syncChannels';
-import { createLogger } from '../../../lib/logger';
 import { useWindowEventForward } from './useWindowEventForward';
 import { SESSION_RESULTS_EVENT, SESSION_RESULTS_MESSAGE } from '../logic/tvSessionResults';
 import type { TvQueueEntry } from '../logic/tvQueue';
 import { useTvQueueMirror } from './useTvQueueMirror';
 import { useTvScreenClients } from './useTvScreenClients';
 import type { TvRemoteCommand } from '../logic/tvCommands';
-import { usePresentationAvailability } from './usePresentationAvailability';
 import { COMPANION_SETTINGS_EVENT } from '../../../lib/companion/companionSettingsEvents';
-
-const log = createLogger('TVMode');
 
 export interface TVEvent {
   type: string;
@@ -37,16 +31,11 @@ interface TVModeOptions extends TVSessionInfo {
   queue?: readonly TvQueueEntry[];
 }
 
-export const useTVMode = (sessionInfo?: TVModeOptions, onCastFailed?: () => void) => {
+export const useTVMode = (sessionInfo?: TVModeOptions) => {
   const queue = sessionInfo?.queue;
-  const onCastFailedRef = useRef(onCastFailed);
-  useEffect(() => {
-    onCastFailedRef.current = onCastFailed;
-  }, [onCastFailed]);
-  /** A TV window on this device or a cast TV answered; network screens: `useTvScreenClients`. */
+  /** A TV window on this device answered; network screens: `useTvScreenClients`. */
   const [isLocalTvConnected, setIsTVConnected] = useState(false);
   const [lastEvent, setLastEvent] = useState<TVEvent | null>(null);
-  const isPresentationAvailable = usePresentationAvailability();
 
   const sessionInfoRef = useRef(sessionInfo);
   useEffect(() => {
@@ -65,15 +54,13 @@ export const useTVMode = (sessionInfo?: TVModeOptions, onCastFailed?: () => void
       (typeof window !== 'undefined' ? window.location.origin : '');
 
     return {
-      partyId: currentPartyId && currentPartyId !== 'TV-MODE' ? currentPartyId : '',
+      partyId: currentPartyId || '',
       trackerUrls: currentTrackers,
       baseUrl: currentBaseUrl,
     };
   }, []);
 
   // Transports
-  const presentationConnectionRef = useRef<PresentationConnection | null>(null);
-  const mediaSenderRef = useRef(new TvMediaSender());
   const tvWindowRef = useRef<Window | null>(null);
   /** Polls whether the popup TV window was closed; cleared on close, disconnect and unmount. */
   const tvWindowPollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -123,10 +110,6 @@ export const useTVMode = (sessionInfo?: TVModeOptions, onCastFailed?: () => void
         sendQueue();
       } else if (type === 'SONG_ENDED' && !fromScreen) {
         forgetScreenSong();
-      } else if (type === 'MEDIA_ACK') {
-        mediaSenderRef.current.onAck(
-          Number((payload as { received?: unknown } | undefined)?.received),
-        );
       }
     },
     [sendSessionInfo, sendQueue, forgetScreenSong],
@@ -147,24 +130,17 @@ export const useTVMode = (sessionInfo?: TVModeOptions, onCastFailed?: () => void
     publishLocal({ type: 'PING' });
   }, [publishLocal]);
 
-  // One fan-out for every TV transport: the local TV window (broadcast channel, optional), network
-  // screens and a cast PresentationConnection
+  // One fan-out for every TV transport: the local TV window (broadcast channel, optional) and
+  // network screens
   const fanOut = useCallback(
     (msg: { type: string; payload?: unknown }, { local }: { local: boolean }) => {
       if (local) publishLocal(msg);
       sendToScreens(msg);
-      const connection = presentationConnectionRef.current;
-      if (connection?.state !== 'connected') return;
-      try {
-        connection.send(JSON.stringify(msg));
-      } catch (err) {
-        console.error(`Failed to send ${msg.type} to PresentationConnection:`, err);
-      }
     },
     [publishLocal, sendToScreens],
   );
 
-  // Settings changes the TV uses go to a cast TV and network screens (a TV window shares this
+  // Settings changes the TV uses go to network screens (a TV window shares this
   // device's storage, so no local publish)
   useWindowEventForward(COMPANION_SETTINGS_EVENT, (detail) => {
     const payload = pickTvSettings((detail ?? {}) as Partial<SettingsState>);
@@ -194,62 +170,6 @@ export const useTVMode = (sessionInfo?: TVModeOptions, onCastFailed?: () => void
     }
   }, [isTVConnected, sendSessionInfo, sessionInfo?.partyId, sessionInfo?.activeTrackerUrls]);
 
-  const setupPresentationConnection = useCallback(
-    (connection: PresentationConnection) => {
-      mediaSenderRef.current.reset();
-      presentationConnectionRef.current = connection;
-
-      connection.onconnect = () => {
-        log.debug('Presentation connected');
-        setIsTVConnected(true);
-        sendSessionInfo();
-      };
-
-      connection.onclose = () => {
-        log.debug('Presentation closed');
-        mediaSenderRef.current.reset();
-        setIsTVConnected(false);
-        presentationConnectionRef.current = null;
-      };
-
-      connection.onterminate = () => {
-        log.debug('Presentation terminated');
-        mediaSenderRef.current.reset();
-        setIsTVConnected(false);
-        presentationConnectionRef.current = null;
-      };
-
-      connection.onmessage = (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          handleMessage(data.type, data.payload);
-        } catch (e) {
-          console.error('Failed to parse presentation message:', e);
-        }
-      };
-    },
-    [handleMessage, sendSessionInfo],
-  );
-
-  const startPresentation = useCallback(async () => {
-    if (!window.PresentationRequest || !canTryPresentation(currentScreenPlatform())) {
-      onCastFailedRef.current?.();
-      return;
-    }
-
-    try {
-      const request = new window.PresentationRequest(['/games/melodiq/tv']);
-      const connection = await request.start();
-      setupPresentationConnection(connection);
-    } catch (error) {
-      console.error('Presentation request failed:', error);
-      // A dismissed device picker is not an error worth a message
-      if (!(error instanceof DOMException && error.name === 'NotAllowedError')) {
-        onCastFailedRef.current?.();
-      }
-    }
-  }, [setupPresentationConnection]);
-
   const openTVWindow = useCallback(() => {
     if (tvWindowRef.current && !tvWindowRef.current.closed) {
       tvWindowRef.current.focus();
@@ -275,13 +195,7 @@ export const useTVMode = (sessionInfo?: TVModeOptions, onCastFailed?: () => void
     tvWindowPollRef.current = setInterval(() => {
       if (win?.closed) {
         stopTvWindowPoll();
-        // Only mark disconnected if NO presentation needs connection either
-        if (
-          !presentationConnectionRef.current ||
-          presentationConnectionRef.current.state !== 'connected'
-        ) {
-          setIsTVConnected(false);
-        }
+        setIsTVConnected(false);
         tvWindowRef.current = null;
       }
     }, 1000);
@@ -289,16 +203,8 @@ export const useTVMode = (sessionInfo?: TVModeOptions, onCastFailed?: () => void
 
   const playSongOnTV = useCallback(
     async (songId: string, song?: Song | SongMeta, currentTime?: number) => {
-      const connection = presentationConnectionRef.current;
-      const casting = !!song && connection?.state === 'connected';
-      // A cast TV and network screens cannot open this device's files, so they travel first
-      const toCast = casting
-        ? mediaSenderRef.current.send(song, (message) => connection.send(message))
-        : true;
-      const delivered = await Promise.all([toCast, song ? sendSongMediaToScreens(song) : true]);
-      if (delivered.includes(false)) return; // A newer song took over
-      // Screens that joined while the cast TV still loaded
-      if (casting && !(await sendSongMediaToScreens(song))) return;
+      // Network screens cannot open this device's files, so they travel first
+      if (song && !(await sendSongMediaToScreens(song))) return; // A newer song took over
       const songData = song && withAbsoluteMediaUrls(song, getHelperUrl(), getHelperToken());
       sendMessage('PLAY_SONG', {
         songId,
@@ -336,21 +242,13 @@ export const useTVMode = (sessionInfo?: TVModeOptions, onCastFailed?: () => void
       tvWindowRef.current = null;
     }
 
-    // 2. Terminate/Close Presentation
-    if (presentationConnectionRef.current) {
-      presentationConnectionRef.current.terminate(); // Terminate to stop receiver
-      presentationConnectionRef.current = null;
-    }
-
     setIsTVConnected(false);
   }, [stopTvWindowPoll, disconnectScreens]);
 
   return {
     isTVConnected,
-    isPresentationAvailable,
     lastEvent,
     openTVWindow,
-    startPresentation,
     playSongOnTV,
     stopSongOnTV,
     sendRemoteCommand,

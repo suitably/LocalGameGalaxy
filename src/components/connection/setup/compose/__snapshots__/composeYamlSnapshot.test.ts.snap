@@ -1,0 +1,429 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`generateComposeYaml full output > melodiq=false tabletop=false notes=false 1`] = `
+"services:
+  # WebRTC signaling (self-hosted tracker for all games)
+  signaling:
+    image: nexumia/galaxy-signaling:latest
+    container_name: galaxy-signaling
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - NODE_ENV=production
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Cloudflare quick tunnel (public HTTPS URL, see the container log)
+  signaling-tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: signaling-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://signaling:8000
+    depends_on:
+      - signaling
+"
+`;
+
+exports[`generateComposeYaml full output > melodiq=false tabletop=false notes=true 1`] = `
+"services:
+  # WebRTC signaling (self-hosted tracker for all games)
+  signaling:
+    image: nexumia/galaxy-signaling:latest
+    container_name: galaxy-signaling
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - NODE_ENV=production
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Companion server: one container, one plugin per game
+  companion:
+    image: nexumia/nexumia-server:latest
+    container_name: galaxy-companion
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - "./config:/app/config" # config.json with token and API keys
+      - "./notes:/app/notes" # old Melodiq Notes library (moved into song folders)
+    environment:
+      - PORT=3000
+      - NODE_ENV=production
+      - PLUGINS=relay,drawpot,notes
+      - NOTES_DIR=/app/notes
+      - CONFIG_PATH=/app/config/config.json
+      - SECURITY_TOKEN=tok
+      - ENABLE_TUNNEL=false
+      - ALLOWED_ORIGINS=*
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+
+  # Cloudflare quick tunnel (public HTTPS URL, see the container log)
+  companion-tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: companion-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://companion:3000
+    depends_on:
+      - companion
+"
+`;
+
+exports[`generateComposeYaml full output > melodiq=false tabletop=true notes=false 1`] = `
+"services:
+  # WebRTC signaling (self-hosted tracker for all games)
+  signaling:
+    image: nexumia/galaxy-signaling:latest
+    container_name: galaxy-signaling
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - NODE_ENV=production
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Companion server: one container, one plugin per game
+  companion:
+    image: nexumia/nexumia-server:latest
+    container_name: galaxy-companion
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - "./config:/app/config" # config.json with token and API keys
+      - "./tabletop:/app/tabletop" # Tabletop: games, saved ones in saved/
+    environment:
+      - PORT=3000
+      - NODE_ENV=production
+      - PLUGINS=relay,drawpot,tabletop
+      - TABLETOP_DIR=/app/tabletop
+      - CONFIG_PATH=/app/config/config.json
+      - SECURITY_TOKEN=tok
+      - ENABLE_TUNNEL=false
+      - ALLOWED_ORIGINS=*
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+
+  # Cloudflare quick tunnel (public HTTPS URL, see the container log)
+  companion-tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: companion-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://companion:3000
+    depends_on:
+      - companion
+"
+`;
+
+exports[`generateComposeYaml full output > melodiq=false tabletop=true notes=true 1`] = `
+"services:
+  # WebRTC signaling (self-hosted tracker for all games)
+  signaling:
+    image: nexumia/galaxy-signaling:latest
+    container_name: galaxy-signaling
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - NODE_ENV=production
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Companion server: one container, one plugin per game
+  companion:
+    image: nexumia/nexumia-server:latest
+    container_name: galaxy-companion
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - "./config:/app/config" # config.json with token and API keys
+      - "./tabletop:/app/tabletop" # Tabletop: games, saved ones in saved/
+      - "./notes:/app/notes" # old Melodiq Notes library (moved into song folders)
+    environment:
+      - PORT=3000
+      - NODE_ENV=production
+      - PLUGINS=relay,drawpot,tabletop,notes
+      - TABLETOP_DIR=/app/tabletop
+      - NOTES_DIR=/app/notes
+      - CONFIG_PATH=/app/config/config.json
+      - SECURITY_TOKEN=tok
+      - ENABLE_TUNNEL=false
+      - ALLOWED_ORIGINS=*
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+
+  # Cloudflare quick tunnel (public HTTPS URL, see the container log)
+  companion-tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: companion-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://companion:3000
+    depends_on:
+      - companion
+"
+`;
+
+exports[`generateComposeYaml full output > melodiq=true tabletop=false notes=false 1`] = `
+"services:
+  # WebRTC signaling (self-hosted tracker for all games)
+  signaling:
+    image: nexumia/galaxy-signaling:latest
+    container_name: galaxy-signaling
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - NODE_ENV=production
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Companion server: one container, one plugin per game
+  companion:
+    image: nexumia/nexumia-server:full
+    container_name: galaxy-companion
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - "./config:/app/config" # config.json with token and API keys
+      - "./music:/app/music" # Melodiq: UltraStar song library
+      - "./models:/app/models" # Melodiq: AI models
+    environment:
+      - PORT=3000
+      - NODE_ENV=production
+      - PLUGINS=relay,drawpot,melodiq
+      - MUSIC_DIR=/app/music
+      - CONFIG_PATH=/app/config/config.json
+      - SECURITY_TOKEN=tok
+      - ENABLE_TUNNEL=false
+      - ALLOWED_ORIGINS=*
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+
+  # Cloudflare quick tunnel (public HTTPS URL, see the container log)
+  companion-tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: companion-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://companion:3000
+    depends_on:
+      - companion
+"
+`;
+
+exports[`generateComposeYaml full output > melodiq=true tabletop=false notes=true 1`] = `
+"services:
+  # WebRTC signaling (self-hosted tracker for all games)
+  signaling:
+    image: nexumia/galaxy-signaling:latest
+    container_name: galaxy-signaling
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - NODE_ENV=production
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Companion server: one container, one plugin per game
+  companion:
+    image: nexumia/nexumia-server:full
+    container_name: galaxy-companion
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - "./config:/app/config" # config.json with token and API keys
+      - "./music:/app/music" # Melodiq: UltraStar song library
+      - "./models:/app/models" # Melodiq: AI models
+      - "./notes:/app/notes" # old Melodiq Notes library (moved into song folders)
+    environment:
+      - PORT=3000
+      - NODE_ENV=production
+      - PLUGINS=relay,drawpot,melodiq,notes
+      - MUSIC_DIR=/app/music
+      - NOTES_DIR=/app/notes
+      - CONFIG_PATH=/app/config/config.json
+      - SECURITY_TOKEN=tok
+      - ENABLE_TUNNEL=false
+      - ALLOWED_ORIGINS=*
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+
+  # Cloudflare quick tunnel (public HTTPS URL, see the container log)
+  companion-tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: companion-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://companion:3000
+    depends_on:
+      - companion
+"
+`;
+
+exports[`generateComposeYaml full output > melodiq=true tabletop=true notes=false 1`] = `
+"services:
+  # WebRTC signaling (self-hosted tracker for all games)
+  signaling:
+    image: nexumia/galaxy-signaling:latest
+    container_name: galaxy-signaling
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - NODE_ENV=production
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Companion server: one container, one plugin per game
+  companion:
+    image: nexumia/nexumia-server:full
+    container_name: galaxy-companion
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - "./config:/app/config" # config.json with token and API keys
+      - "./music:/app/music" # Melodiq: UltraStar song library
+      - "./models:/app/models" # Melodiq: AI models
+      - "./tabletop:/app/tabletop" # Tabletop: games, saved ones in saved/
+    environment:
+      - PORT=3000
+      - NODE_ENV=production
+      - PLUGINS=relay,drawpot,melodiq,tabletop
+      - MUSIC_DIR=/app/music
+      - TABLETOP_DIR=/app/tabletop
+      - CONFIG_PATH=/app/config/config.json
+      - SECURITY_TOKEN=tok
+      - ENABLE_TUNNEL=false
+      - ALLOWED_ORIGINS=*
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+
+  # Cloudflare quick tunnel (public HTTPS URL, see the container log)
+  companion-tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: companion-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://companion:3000
+    depends_on:
+      - companion
+"
+`;
+
+exports[`generateComposeYaml full output > melodiq=true tabletop=true notes=true 1`] = `
+"services:
+  # WebRTC signaling (self-hosted tracker for all games)
+  signaling:
+    image: nexumia/galaxy-signaling:latest
+    container_name: galaxy-signaling
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+      - NODE_ENV=production
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Companion server: one container, one plugin per game
+  companion:
+    image: nexumia/nexumia-server:full
+    container_name: galaxy-companion
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - "./config:/app/config" # config.json with token and API keys
+      - "./music:/app/music" # Melodiq: UltraStar song library
+      - "./models:/app/models" # Melodiq: AI models
+      - "./tabletop:/app/tabletop" # Tabletop: games, saved ones in saved/
+      - "./notes:/app/notes" # old Melodiq Notes library (moved into song folders)
+    environment:
+      - PORT=3000
+      - NODE_ENV=production
+      - PLUGINS=relay,drawpot,melodiq,tabletop,notes
+      - MUSIC_DIR=/app/music
+      - TABLETOP_DIR=/app/tabletop
+      - NOTES_DIR=/app/notes
+      - CONFIG_PATH=/app/config/config.json
+      - SECURITY_TOKEN=tok
+      - ENABLE_TUNNEL=false
+      - ALLOWED_ORIGINS=*
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+
+  # Cloudflare quick tunnel (public HTTPS URL, see the container log)
+  companion-tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: companion-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://companion:3000
+    depends_on:
+      - companion
+"
+`;

@@ -24,24 +24,24 @@ Do **not** copy types from here into code — import them from the source file. 
 
 ## 1. Where to look
 
-| Domain                    | File                                      | Main exports                                                                                                             |
-| ------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Game catalogue            | `src/lib/catalog/types.ts`                | `CatalogEntry`, `GameDefinition`, `Mode`, `Listing`, `GameRouteDefinition`                                               |
-| Player lobby              | `src/modules/player-management/types.ts`  | `LobbyPlayerItem`, `UseLobbyPlayersOptions`, `UseLobbyPlayersResult`, `PlayerManagerCardProps`                           |
-| MQTT sync                 | `src/modules/sync/MqttMailboxService.ts`  | `MqttEnvelope<T>`, `MqttMailboxOptions`, `MessageListener<T>`                                                            |
-| Multi-channel sync        | `src/modules/sync/useMultiChannelSync.ts` | `UseMultiChannelSyncOptions<T>`, `UseMultiChannelSyncReturn<T>`                                                          |
-| UltraStar song parsing    | `src/modules/music-score/ultrastar.ts`    | `UltraStarNote`, `UltraStarTrack`, `UltraStarSong`                                                                       |
-| Melodiq library / DB      | `src/games/melodiq/db.ts`                 | `Song`, `SongMeta`, `Score`, `Playlist`, `StoredDirectoryHandle`                                                         |
-| Melodiq runtime / network | `src/games/melodiq/types.ts`              | `UserProfile`, `ActivePlayer`, `PassiveGameState`, `MelodiqParticipant`, `MelodiqNetworkMessage`, Presentation API shims |
-| Tabletop                  | `src/games/tabletop/logic/types.ts`       | `WidgetType`, `TabletopWidget` (union of `CardWidget`, `DeckWidget`, …), `TabletopGameDefinition`, `HiddenZone`          |
-| Werewolf                  | `src/games/werewolf/logic/types.ts`       | `RoleDefinition`, `Role`, `Player`, `NightAction`, `GamePhase`, `GameState`                                              |
-| GuessArt                  | `src/games/guessart/logic/types.ts`       | `GuessArtGameRecord`, `GuessArtRound`, `GameSnapshot`, `CategoryItem`, `WordItem`, `MasterCatalogue`                     |
-| Storyteller               | `src/games/storyteller/types.ts`          | `StoryGameRecord`, `StoryEntry`, `StoryModifierSettings`, `StoryGameSnapshot`                                            |
-| Gartic Phone              | `src/games/garticphone/types.ts`          | `GarticPhase`, `GarticGameState`, `GarticAction`, `GarticBook`                                                           |
-| Imposter                  | `src/games/imposter/logic/types.ts`       | `GamePhase`, `Player`, `Category`, `WordPair`, `GameState`                                                               |
-| Whisperword               | `src/games/whisperword/logic/types.ts`    | `Role`, `WhisperwordPlayer`, `WhisperwordSettings`, `WhisperwordState`, `WhisperwordAction`                              |
-| Push                      | `src/lib/push/pushTypes.ts`               | `NotificationMethod`, `PushNotificationPayload`, `NotifyPushRequest`, …                                                  |
-| Server config             | `server/src/core/types.ts`                | `ServerConfigData`, `ApiKey`, `GalaxyPlugin`, `ServerConfig`                                                             |
+| Domain                    | File                                      | Main exports                                                                                                    |
+| ------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Game catalogue            | `src/lib/catalog/types.ts`                | `CatalogEntry`, `GameDefinition`, `Mode`, `Listing`, `GameRouteDefinition`                                      |
+| Player lobby              | `src/modules/player-management/types.ts`  | `LobbyPlayerItem`, `UseLobbyPlayersOptions`, `UseLobbyPlayersResult`, `PlayerManagerCardProps`                  |
+| MQTT sync                 | `src/modules/sync/MqttMailboxService.ts`  | `MqttEnvelope<T>`, `MqttMailboxOptions`, `MessageListener<T>`                                                   |
+| Multi-channel sync        | `src/modules/sync/useMultiChannelSync.ts` | `UseMultiChannelSyncOptions<T>`, `UseMultiChannelSyncReturn<T>`                                                 |
+| UltraStar song parsing    | `src/modules/music-score/ultrastar.ts`    | `UltraStarNote`, `UltraStarTrack`, `UltraStarSong`                                                              |
+| Melodiq library / DB      | `src/games/melodiq/db.ts`                 | `Song`, `SongMeta`, `Score`, `Playlist`, `StoredDirectoryHandle`                                                |
+| Melodiq runtime / network | `src/games/melodiq/types.ts`              | `UserProfile`, `ActivePlayer`, `PassiveGameState`, `MelodiqParticipant`, `MelodiqNetworkMessage`                |
+| Tabletop                  | `src/games/tabletop/logic/types.ts`       | `WidgetType`, `TabletopWidget` (union of `CardWidget`, `DeckWidget`, …), `TabletopGameDefinition`, `HiddenZone` |
+| Werewolf                  | `src/games/werewolf/logic/types.ts`       | `RoleDefinition`, `Role`, `Player`, `NightAction`, `GamePhase`, `GameState`                                     |
+| GuessArt                  | `src/games/guessart/logic/types.ts`       | `GuessArtGameRecord`, `GuessArtRound`, `GameSnapshot`, `CategoryItem`, `WordItem`, `MasterCatalogue`            |
+| Storyteller               | `src/games/storyteller/types.ts`          | `StoryGameRecord`, `StoryEntry`, `StoryModifierSettings`, `StoryGameSnapshot`                                   |
+| Gartic Phone              | `src/games/garticphone/types.ts`          | `GarticPhase`, `GarticGameState`, `GarticAction`, `GarticBook`                                                  |
+| Imposter                  | `src/games/imposter/logic/types.ts`       | `GamePhase`, `Player`, `Category`, `WordPair`, `GameState`                                                      |
+| Whisperword               | `src/games/whisperword/logic/types.ts`    | `Role`, `WhisperwordPlayer`, `WhisperwordSettings`, `WhisperwordState`, `WhisperwordAction`                     |
+| Push                      | `src/lib/push/pushTypes.ts`               | `NotificationMethod`, `PushNotificationPayload`, `NotifyPushRequest`, …                                         |
+| Server config             | `server/src/core/types.ts`                | `ServerConfigData`, `ApiKey`, `GalaxyPlugin`, `ServerConfig`                                                    |
 
 ## 2. Excerpts
 

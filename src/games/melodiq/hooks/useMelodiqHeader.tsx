@@ -9,7 +9,7 @@ import QueueMusicIcon from '@mui/icons-material/QueueMusicRounded';
 import QrCodeIcon from '@mui/icons-material/QrCodeRounded';
 import FolderOpenIcon from '@mui/icons-material/FolderOpenRounded';
 import GroupsIcon from '@mui/icons-material/GroupsRounded';
-import { universalPartyManager } from '../../../features/party/logic/universalPartyManager';
+import { universalPartyManager } from '../../../modules/party';
 import { parseGameUrlParams } from '../../../modules/sharing';
 
 import { type LoadingProgress } from './useSongsCore';
@@ -28,9 +28,7 @@ interface UseMelodiqHeaderProps {
   refreshSongs?: () => Promise<void>;
   isClient: boolean;
   isTVConnected: boolean;
-  isPresentationAvailable: boolean;
   openTVWindow: () => void;
-  startPresentation: () => void;
   disconnectTV: () => void;
   clientRole: string;
   onBackToHome?: () => void;
@@ -42,9 +40,7 @@ export const useMelodiqHeader = ({
   setCurrentView,
   isClient,
   isTVConnected,
-  isPresentationAvailable,
   openTVWindow,
-  startPresentation,
   disconnectTV,
   clientRole,
   onBackToHome,
@@ -60,7 +56,6 @@ export const useMelodiqHeader = ({
     setCurrentView,
     onBackToHome,
     openTVWindow,
-    startPresentation,
     disconnectTV,
     onOpenLocalFolder,
   });
@@ -69,7 +64,6 @@ export const useMelodiqHeader = ({
       setCurrentView,
       onBackToHome,
       openTVWindow,
-      startPresentation,
       disconnectTV,
       onOpenLocalFolder,
     };
@@ -108,14 +102,12 @@ export const useMelodiqHeader = ({
     return (
       <TVModeButton
         isTVConnected={isTVConnected}
-        isPresentationAvailable={isPresentationAvailable}
         onOpenTV={() => callbacksRef.current.openTVWindow()}
-        onStartPresentation={() => callbacksRef.current.startPresentation()}
         onDisconnect={() => callbacksRef.current.disconnectTV()}
         screenRoute={screenRoute}
       />
     );
-  }, [isClient, isTVConnected, isPresentationAvailable, screenRoute]);
+  }, [isClient, isTVConnected, screenRoute]);
 
   // Cleared on unmount and when another page takes the screen (runs before that page sets its own)
   useEffect(() => {

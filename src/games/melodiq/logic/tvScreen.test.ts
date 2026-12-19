@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   buildMelodiqScreenRoute,
   encodeTvScreenFrames,
+  mergeHostSessionInfo,
+  tvScreenSessionFromUrl,
   encodeTvScreenMediaFrame,
   parseMelodiqScreenRoute,
   readTvScreenMediaFrame,
@@ -100,5 +102,69 @@ describe('TV screen media frames', () => {
   it('is not read as a TV control message', () => {
     const frame = encodeTvScreenMediaFrame(encodeTvChunk(1, 0, new Uint8Array(4)));
     expect(new TvScreenFrameReader().read(frame)).toBeNull();
+  });
+});
+
+describe('TV screen session', () => {
+  const ORIGIN = 'http://tv.local:5173';
+
+  it('takes party and trackers from a screen route, the base from the page origin', () => {
+    const route = buildMelodiqScreenRoute('abc123', ['wss://a.example', 'wss://b.example']);
+    expect(tvScreenSessionFromUrl(paramsOf(route), ORIGIN)).toEqual({
+      partyId: 'ABC123',
+      activeTrackerUrls: ['wss://a.example', 'wss://b.example'],
+      baseUrl: ORIGIN,
+    });
+  });
+
+  it('reads a TV window URL (party, baseUrl) and an empty URL', () => {
+    const params = new URLSearchParams('party=XY12&baseUrl=http%3A%2F%2Fhost%3A5173');
+    expect(tvScreenSessionFromUrl(params, ORIGIN)).toEqual({
+      partyId: 'XY12',
+      activeTrackerUrls: [],
+      baseUrl: 'http://host:5173',
+    });
+    expect(tvScreenSessionFromUrl(new URLSearchParams(), ORIGIN)).toEqual({
+      partyId: '',
+      activeTrackerUrls: [],
+      baseUrl: ORIGIN,
+    });
+  });
+
+  const start = { partyId: 'P1', activeTrackerUrls: ['wss://a.example'], baseUrl: ORIGIN };
+
+  it('applies the host session info', () => {
+    expect(
+      mergeHostSessionInfo(start, {
+        partyId: 'P2',
+        trackerUrls: ['wss://b.example'],
+        baseUrl: 'http://host:5173',
+      }),
+    ).toEqual({
+      partyId: 'P2',
+      activeTrackerUrls: ['wss://b.example'],
+      baseUrl: 'http://host:5173',
+    });
+  });
+
+  it('keeps known values for missing, empty or malformed fields', () => {
+    const merged = mergeHostSessionInfo(start, {
+      partyId: '  ',
+      trackerUrls: [42, ''],
+      baseUrl: 7,
+    });
+    expect(merged).toBe(start);
+    expect(mergeHostSessionInfo(start, null)).toBe(start);
+    expect(mergeHostSessionInfo(start, 'P9')).toBe(start);
+  });
+
+  it('returns the same object when nothing changed', () => {
+    expect(
+      mergeHostSessionInfo(start, {
+        partyId: 'P1',
+        trackerUrls: ['wss://a.example'],
+        baseUrl: ORIGIN,
+      }),
+    ).toBe(start);
   });
 });

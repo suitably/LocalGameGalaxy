@@ -21,6 +21,8 @@ export const STORAGE_KEYS = {
   WEBRTC_STUN_PREFERENCES: 'galaxy_stun_preferences',
   /** Optional TURN relay `{ url, username, credential }`, off when absent (#652). */
   WEBRTC_TURN_SERVER: 'galaxy_turn_server',
+  /** Use the Nexumia TURN relay (worker `/api/turn`) when no own TURN is set; boolean, default on. */
+  WEBRTC_DEFAULT_RELAY: 'galaxy_default_relay',
 
   // Client connection states
   CLIENT_PROFILE: 'melodiq_client_profile',
@@ -184,7 +186,7 @@ export const STORAGE_KEYS = {
   /** Player name shared by the party lobby and party games (historical key name). */
   PARTY_PLAYER_NAME: 'guessart_player_name',
   HOST_ROOM_CODE: 'galaxy_host_room_code',
-  /** Saved Stammtisch rooms (`features/party/logic/stammtisch.ts`). */
+  /** Saved Stammtisch rooms (`src/features/party/logic/stammtisch.ts`). */
   STAMMTISCH_ROOMS: 'galaxy_stammtisch_rooms',
   /** Room id of the Stammtisch this device opens on app start. */
   STAMMTISCH_AUTO_OPEN: 'galaxy_stammtisch_auto_open',

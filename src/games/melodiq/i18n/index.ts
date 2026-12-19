@@ -1,4 +1,4 @@
-import i18n from '../../../i18n';
+import i18n from '../../../lib/i18n';
 
 export const melodiqResources = {
   en: {
@@ -318,9 +318,7 @@ export const melodiqResources = {
       },
       tv_menu: {
         connected: 'TV Connected',
-        connect: 'Connect to TV',
         open_window_tooltip: 'Open TV Window',
-        cast: 'Cast to TV',
         open_window: 'Open Window',
         disconnect: 'Disconnect',
         tv_title: 'Melodiq TV',
@@ -748,9 +746,7 @@ export const melodiqResources = {
       },
       tv_menu: {
         connected: 'TV verbunden',
-        connect: 'Mit TV verbinden',
         open_window_tooltip: 'TV-Fenster öffnen',
-        cast: 'Auf TV übertragen',
         open_window: 'Fenster öffnen',
         disconnect: 'Trennen',
         tv_title: 'Melodiq TV',

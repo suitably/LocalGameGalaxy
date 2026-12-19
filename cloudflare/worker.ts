@@ -1,7 +1,7 @@
 /**
  * Cloudflare Worker in front of the static app [ID: CF-APP-WORKER]
  *
- * Only `/api/steam/*`, `/api/push/*` and `/api/drawpot*` reach this code (`run_worker_first` in
+ * Only `/api/steam/*`, `/api/push/*`, `/api/turn` and `/api/drawpot*` reach this code (`run_worker_first` in
  * wrangler.jsonc); every other request is served from the static assets. `/api/push/*` is the
  * stateless Web Push sender (`webPushSend.ts`). `/api/drawpot*` is the draw pot (Lostopf) API
  * (`drawPot/routes.ts`), the only part that stores data (one Durable Object per pot). The Steam part exists because Steam's Web API sends no CORS
@@ -15,15 +15,17 @@
  *   (Steam CDN, imgur), only `image/*`, size-limited — the fallback when the browser cannot load
  *   it directly (no CORS). The browser caches it per device (#693, TTS plan D2/D3).
  *
- * Steam and push store nothing. Web Push needs the secrets `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`.
+ * `GET /api/turn` hands out short-lived Cloudflare TURN credentials (`turn.ts`, secrets
+ * `TURN_KEY_ID` / `TURN_KEY_API_TOKEN`). Steam, push and TURN store nothing. Web Push needs the secrets `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`.
  */
 import { handlePush, type PushEnv } from './webPushSend';
 import { handleDrawPot, type DrawPotEnv } from './drawPot/routes';
+import { handleTurn, type TurnEnv } from './turn';
 
 // Durable Object classes must be exported by the worker's main module (wrangler.jsonc).
 export { DrawPotObject } from './drawPot/routes';
 
-interface Env extends PushEnv, DrawPotEnv {
+interface Env extends PushEnv, DrawPotEnv, TurnEnv {
   ASSETS: { fetch: (request: Request) => Promise<Response> };
 }
 
@@ -126,6 +128,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/api/drawpot' || url.pathname.startsWith('/api/drawpot/'))
       return handleDrawPot(request, env);
+    if (url.pathname === '/api/turn') return handleTurn(request, env);
     if (url.pathname.startsWith('/api/push/')) {
       try {
         return await handlePush(request, env);

@@ -18,9 +18,11 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { InvitePlayersButton } from '../../../../features/party/components/InvitePlayersButton';
-import { usePartyRoomPlayers } from '../../../../features/party/hooks/usePartyRoomPlayers';
-import { universalPartyManager } from '../../../../features/party/logic/universalPartyManager';
+import {
+  InvitePlayersButton,
+  usePartyRoomPlayers,
+  universalPartyManager,
+} from '../../../../modules/party';
 import { NotesDialogFrame } from '../../components/NotesDialogFrame';
 import type { StageEngine } from '../../stage/engine/StageEngine';
 import { pultSongOf } from '../logic/pultSong';

@@ -22,8 +22,8 @@ import { definition as wordle } from '../../games/wordle/definition';
 import { definition as sudoku } from '../../games/sudoku/definition';
 import { definition as tabletop } from '../../games/tabletop/definition';
 import { definition as drawpot } from '../../games/drawpot/definition';
-import { TABLETOP_ENTRIES } from '../../games/tabletop/catalog';
-import type { CatalogEntry, GameDefinition } from './types';
+import { TABLETOP_ENTRIES, TABLETOP_USER_GAMES } from '../../games/tabletop/catalog';
+import type { CatalogEntry, GameDefinition, UserGameSource } from './types';
 
 /** Entries with a page of their own (routes in `App.tsx`). */
 export const ROUTE_GAMES: readonly GameDefinition[] = [
@@ -49,3 +49,6 @@ export const ROUTE_GAMES: readonly GameDefinition[] = [
 
 /** Every entry: route games first, then Spieltisch presets and rule scripts. */
 export const CATALOG: readonly CatalogEntry[] = [...ROUTE_GAMES, ...TABLETOP_ENTRIES];
+
+/** Sources of saved user games, per party game type. */
+export const USER_GAME_SOURCES: readonly UserGameSource[] = [TABLETOP_USER_GAMES];

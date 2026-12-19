@@ -7,7 +7,7 @@ import PauseIcon from '@mui/icons-material/PauseRounded';
 import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import CelebrationIcon from '@mui/icons-material/CelebrationRounded';
 import { useTranslation } from 'react-i18next';
-import { scoreText } from '../../../themeTokens';
+import { scoreText } from '../../../lib/themeTokens';
 import type { Answer, AnswerCounts } from '../logic/types';
 import { ANSWER_BUDGET, answersGiven } from '../logic/whisperword';
 import { useCountdown } from '../hooks/useCountdown';

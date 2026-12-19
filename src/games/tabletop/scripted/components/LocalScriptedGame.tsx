@@ -10,7 +10,7 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { STORAGE_KEYS } from '../../../../lib/storage';
-import { pieceColorForSlot } from '../../../../themeTokens';
+import { pieceColorForSlot } from '../../../../lib/themeTokens';
 import { HandoverCover } from '../../../../modules/pass-and-play';
 import { PlayerManagerCard, useLobbyPlayers } from '../../../../modules/player-management';
 import { newSeed } from '../../logic/rng';

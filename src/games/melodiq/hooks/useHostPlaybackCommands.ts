@@ -1,8 +1,12 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { type MelodiqSessionHandle } from '../gameplay/MelodiqSession';
+import { hostPlaybackActionFor } from '../logic/hostPlaybackCommand';
 import { registerHostCommand } from '../logic/playbackActions';
 
-/** Handles host commands (`callHostCommand`: phone remote commands) on the host device. */
+/**
+ * Handles host commands (`callHostCommand`: phone remote commands) on the host device. `play` and
+ * `pause` set that state, only `toggle` flips it (`hostPlaybackActionFor`, #1025).
+ */
 export function useHostPlaybackCommands(
   isClient: boolean,
   hasSelectedSong: boolean,
@@ -20,18 +24,16 @@ export function useHostPlaybackCommands(
   useEffect(() => {
     if (isClient) return; // Clients don't handle host commands locally
 
-    return registerHostCommand(({ command: rawCommand }) => {
-      const command = rawCommand.toLowerCase();
+    return registerHostCommand(({ command }) => {
       const current = latest.current;
-      if (command === 'play' || command === 'pause' || command === 'toggle') {
-        if (current.hasSelectedSong) {
-          sessionRef.current?.togglePlay();
-        } else if (current.queueLength > 0) {
-          current.playNext();
-        }
-      } else if (command === 'next') {
-        current.playNext();
-      }
+      const session = sessionRef.current;
+      const action = hostPlaybackActionFor(command, {
+        hasSelectedSong: current.hasSelectedSong,
+        isPlaying: Boolean(session?.isPlaying),
+        queueLength: current.queueLength,
+      });
+      if (action === 'toggle') session?.togglePlay();
+      else if (action === 'play_next') current.playNext();
     });
   }, [isClient, sessionRef]);
 }

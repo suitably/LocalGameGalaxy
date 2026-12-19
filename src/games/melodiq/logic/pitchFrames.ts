@@ -7,7 +7,7 @@
  * `arrival - rtt / 2 - dt` on its own clock (round trip from the heartbeat) and scores it against
  * the note that was due at that moment, so network delay and bundling do not shift the score.
  */
-import type { PitchResult } from '../../../modules/audio/AudioUtils';
+import type { PitchResult } from '../../../modules/audio';
 
 /** One detection; `note <= 0` is silence. */
 export interface PitchFrame {

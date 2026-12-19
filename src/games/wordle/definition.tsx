@@ -4,9 +4,14 @@
  * Importing this file pulls in no page code; the page loads lazily.
  */
 import AbcIcon from '@mui/icons-material/AbcRounded';
+import TuneIcon from '@mui/icons-material/TuneRounded';
 import { defineGame, lazyNamed } from '../../lib/catalog/defineGame';
 
 const Page = lazyNamed(() => import('./index'), 'WordleGame');
+const GameplaySection = lazyNamed(
+  () => import('./settings/WordleGameplaySection'),
+  'WordleGameplaySection',
+);
 
 export const definition = defineGame({
   id: 'wordle',
@@ -19,4 +24,14 @@ export const definition = defineGame({
   listing: 'hub',
   icon: <AbcIcon sx={{ fontSize: 72, mb: 2 }} />,
   component: <Page />,
+  settings: {
+    sections: [
+      {
+        id: 'gameplay',
+        titleKey: 'settings.sections.gameplay',
+        icon: <TuneIcon color="primary" />,
+        component: GameplaySection,
+      },
+    ],
+  },
 });

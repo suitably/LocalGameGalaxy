@@ -12,9 +12,11 @@ import { emptyGarticState, garticRoomAllows, garticRoomReducer } from '../logic/
 import type { GarticRoomAction } from '../logic/garticRoom';
 import { parseGameUrlParams } from '../../../modules/sharing';
 import { useRoomReducer } from '../../../modules/room-game';
-import { usePartyRoomPlayers } from '../../../features/party/hooks/usePartyRoomPlayers';
-import { universalPartyManager } from '../../../features/party/logic/universalPartyManager';
-import { getOrCreatePlayerName } from '../../../features/party/logic/playerName';
+import {
+  usePartyRoomPlayers,
+  universalPartyManager,
+  getOrCreatePlayerName,
+} from '../../../modules/party';
 import type { GarticGameState, GarticPlayer } from '../types';
 
 interface UseGarticGameStateOptions {

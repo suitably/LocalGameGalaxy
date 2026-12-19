@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { ScoreBoardQrCode } from './ScoreBoardQrCode';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import { TvScreenSessionContext } from '../hooks/tvScreenSessionContext';
 
 let mockPartyId = '';
 let mockActiveTrackerUrls: string[] = [];
@@ -40,12 +41,6 @@ describe('ScoreBoardQrCode', () => {
     storage.remove(STORAGE_KEYS.MELODIQ_PARTY_ID);
   });
 
-  it('returns null when partyId is TV-MODE and storage is empty', () => {
-    mockPartyId = 'TV-MODE';
-    const html = renderToString(<ScoreBoardQrCode />);
-    expect(html).toBe('');
-  });
-
   it('returns null when partyId is empty string', () => {
     mockPartyId = '';
     const html = renderToString(<ScoreBoardQrCode />);
@@ -63,14 +58,34 @@ describe('ScoreBoardQrCode', () => {
     mockPartyId = 'HOST123';
     const html = renderToString(<ScoreBoardQrCode />);
     expect(html).toContain('HOST123');
-    expect(html).not.toContain('TV-MODE');
   });
 
-  it('uses partyId from storage when webRTC partyId is TV-MODE', () => {
-    mockPartyId = 'TV-MODE';
+  it('uses the stored party on the host when the WebRTC party is not known yet', () => {
     storage.set(STORAGE_KEYS.MELODIQ_PARTY_ID, 'STORED99');
     const html = renderToString(<ScoreBoardQrCode />);
     expect(html).toContain('STORED99');
-    expect(html).not.toContain('TV-MODE');
+  });
+
+  it('on the TV page shows the host party it was sent and ignores storage', () => {
+    storage.set(STORAGE_KEYS.MELODIQ_PARTY_ID, 'STORED99');
+    const screen = { partyId: 'SENT42', activeTrackerUrls: [], baseUrl: 'http://host' };
+    const html = renderToString(
+      <TvScreenSessionContext.Provider value={screen}>
+        <ScoreBoardQrCode />
+      </TvScreenSessionContext.Provider>,
+    );
+    expect(html).toContain('SENT42');
+    expect(html).not.toContain('STORED99');
+  });
+
+  it('on the TV page shows nothing before the host sent its party', () => {
+    storage.set(STORAGE_KEYS.MELODIQ_PARTY_ID, 'STORED99');
+    const screen = { partyId: '', activeTrackerUrls: [], baseUrl: 'http://host' };
+    const html = renderToString(
+      <TvScreenSessionContext.Provider value={screen}>
+        <ScoreBoardQrCode />
+      </TvScreenSessionContext.Provider>,
+    );
+    expect(html).toBe('');
   });
 });

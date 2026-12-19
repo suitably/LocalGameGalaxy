@@ -9,7 +9,7 @@ generated:
   at: 2026-09-27T10:00:00Z
   by: previous-agent
 verified:
-  at: 2026-12-07
+  at: 2026-12-19
   method: '2026-12-07: TV app pairing room checked against src/features/tv and a two-browser pairing run over the public trackers; 2026-12-02: file layout, message types and symbol names re-read after the typing refactor (#849); 2026-10-18 audit: paths, links and identifiers resolved against code, content spot-checked; §6 checked against src/lib/webrtc/iceServers.ts on 2026-10-21; §3–§4 checked against useWebRTCClient.ts and a multi-browser run on 2026-11-06; §3–§5 and the built-in tracker checked against code and a host + 3 phones run on 2026-11-14'
 ---
 
@@ -59,7 +59,7 @@ Host: `WebRTCHostManager.ts` (peer bookkeeping, data peers, broadcast), `hostTra
 WebRTC negotiation utilizes two distinct connection types:
 
 1. **Tracker Peer (Signaling Channel)**: A virtual signaling connection established through the WebSocket tracker. This channel is used solely to exchange SDP signals (wrapped in `{ connectionId, signal }` JSON packages).
-2. **Data Peer (Application Channel)**: The actual peer-to-peer WebRTC connection created via `simple-peer` which streams raw microphone audio and exchanges high-frequency gameplay data.
+2. **Data Peer (Application Channel)**: The actual peer-to-peer WebRTC connection created via `simple-peer` which exchanges high-frequency gameplay data (DataChannel only).
 
 ```
        Host Browser                          BitTorrent Tracker                       Phone Client
@@ -83,7 +83,7 @@ WebRTC negotiation utilizes two distinct connection types:
             │                                         │                                    │
             │◄================== WebRTC ICE Candidate Exchange (STUN) ===================►│
             │                                         │                                    │
-            │◄================== Direct WebRTC P2P Data & Audio Stream Connected =======►│
+            │◄================== Direct WebRTC P2P Data Connected =======►│
 ```
 
 ---
@@ -93,11 +93,10 @@ WebRTC negotiation utilizes two distinct connection types:
 The phone client manages its connection via the `useWebRTCClient` React hook. The hook owns the state and refs; the work per tracker peer sits in `clientDiscovery.ts` (`probeTrackerPeer`: `client_probe`, wait for `host_hello`) and `clientCandidatePeer.ts` (`startCandidatePeer`: one candidate data peer with its signalling, heartbeat, timeout and close handling), `useRetryOnResume.ts` handles the foreground retry:
 
 - **State Gating**: A connection attempt is triggered automatically on mount if `autoConnect` is enabled, or manually via `reconnect()`.
-- **Media Acquisition**: The hook requests microphone permissions via `getMediaStream()` option and binds the returned `MediaStream` to the WebRTC connection before initiating negotiation.
+- **No media stream**: the phone sends only data (pitch frames, `src/games/melodiq/logic/pitchFrames.ts`); the hook requests no microphone and attaches no `MediaStream` to the peer.
 - **Race Condition Handling**: Multiple tracker peers might be returned. The client initiates up to `MAX_CANDIDATES` (4) connections concurrently. The first connection to fire the `connect` event "wins the race" and becomes the active peer (`peerRef.current`). The other candidates are immediately destroyed to conserve battery and CPU.
 - **Identification Handshake**: Upon connection, the client sends an `identify` message containing the player's profile (name, avatar color hue, and persistent device ID).
 - **Leaving the swarm**: once connected, the client stops and destroys its tracker client (`leaveSwarm`). A WebSocket tracker forwards each announce (at most 5 offers, `websocket-tracker.js`) to **random** peers of the swarm, so connected phones in the swarm would soak up the offers of later phones. With only the host and searching phones left, a new or returning phone reaches the host on its first announce. The tracker peer and the data peer stay open.
-- **One search at a time**: `connect()` waits for the microphone; a call that was overtaken by a newer one (or by unmount) stops there, so no second tracker client opens duplicate connections.
 - **Re-announce while searching**: until a host answers, the client calls `trackerClient.update()` after 3 s, then 1.5× longer, at most every 15 s (`discoveryRetryDelay` in `src/lib/webrtc/discoveryRetry.ts`); the tracker's own interval is 2 minutes.
 
 ---
@@ -120,7 +119,7 @@ When Melodiq is opened from the party lobby (`/games/melodiq?room=<CODE>`), `Web
 
 ### TV app pairing room (#917)
 
-The Nexumia app on an Android TV has no browser to open a screen URL in, so it gets the route over a short-lived WebRTC room (`src/features/tv/logic/tvPairing.ts`). The TV start page (`/tv`, `TvStartScreen.tsx`) draws a 6-character code (alphabet without 0/O/1/I) and runs a plain `WebRTCHostManager` in the room `nexumia-tv-pair-<CODE>` (`useTvPairingReceiver.ts`). The host phone types or scans the code in "Show on TV" (`src/components/common/TvAppPairing.tsx`) and joins that room with `useWebRTCClient` (`useTvAppPairing.ts`). Both sides use only `DEFAULT_PUBLIC_TRACKERS` (`PAIRING_TRACKERS`): the TV app knows nothing of the host's tracker settings. The screen route itself still carries the game's own trackers (Melodiq `tracker=`).
+The Nexumia app on an Android TV has no browser to open a screen URL in, so it gets the route over a short-lived WebRTC room (`src/lib/tvPairing.ts`). The TV start page (`/tv`, `TvStartScreen.tsx`) draws a 6-character code (alphabet without 0/O/1/I) and runs a plain `WebRTCHostManager` in the room `nexumia-tv-pair-<CODE>` (`useTvPairingReceiver.ts`). The host phone types or scans the code in "Show on TV" (`src/components/common/TvAppPairing.tsx`) and joins that room with `useWebRTCClient` (`useTvAppPairing.ts`). Both sides use only `DEFAULT_PUBLIC_TRACKERS` (`PAIRING_TRACKERS`): the TV app knows nothing of the host's tracker settings. The screen route itself still carries the game's own trackers (Melodiq `tracker=`).
 
 | Message                       | Direction  | Meaning                                                                                                                   |
 | ----------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -163,5 +162,6 @@ All four peer constructions (tracker client and data peer in `WebRTCHostManager.
 - **Custom servers**: `stun:`/`stuns:` URLs (`isValidStunUrl`), enabled when added.
 - **Persistence**: `STORAGE_KEYS.WEBRTC_STUN_CUSTOM_URLS` (`galaxy_stun_custom_urls`) and `WEBRTC_STUN_PREFERENCES` (`galaxy_stun_preferences`, explicit on/off per URL). Malformed stored values are ignored.
 - **All disabled** → empty `iceServers`: only host candidates, so connections work on the same LAN only.
-- **TURN (optional, #652)**: off by default. One relay per device (`TurnServer`: `turn:`/`turns:` URL checked by `isValidTurnUrl`, username, credential) in `STORAGE_KEYS.WEBRTC_TURN_SERVER` (`galaxy_turn_server`); `getIceServers()` appends it via `withTurn`. UI: `TurnServerSettings.tsx` below the STUN list.
+- **Nexumia relay (default on)**: phones off the host's Wi-Fi need a TURN relay. `src/lib/webrtc/turnRelay.ts` fetches short-lived Cloudflare TURN credentials from the hosted worker's `GET /api/turn` (`cloudflare/turn.ts`; base URL via `hostedApiOrigin()` in `src/lib/hostedApi.ts`, shared with the draw pot API so Capacitor and dev call the public site) and caches them in memory. Response `{ iceServers, expiresAt }` (`expiresAt` = ms epoch, TTL 24 h). `prefetchTurnRelay()` keeps one request in flight, refreshes within 1 h of expiry and swallows errors; `awaitTurnRelay()` (max 3 s) runs before peers are created in `WebRTCHostManager.start()` and `useWebRTCClient.connect()`, so `getIceServers()` stays synchronous. Switch: `STORAGE_KEYS.WEBRTC_DEFAULT_RELAY` (`galaxy_default_relay`, boolean, default true), UI in `TurnServerSettings.tsx`. The user's own TURN (below) wins. Route answers 503 without worker secrets (then STUN only); see [deployment §2](deployment.md#2-web-spa) and the [privacy notice](privacy-notice.md).
+- **Own TURN (optional, #652)**: off by default. One relay per device (`TurnServer`: `turn:`/`turns:` URL checked by `isValidTurnUrl`, username, credential) in `STORAGE_KEYS.WEBRTC_TURN_SERVER` (`galaxy_turn_server`); `getIceServers()` appends it via `withTurn`. UI: `TurnServerSettings.tsx` below the relay switch.
 - **Settings UI**: `src/components/connection/StunServerSettings.tsx` (state in `useStunServerSettings.ts`, edits via `addCustomStunUrl` / `removeCustomStunUrl`) below the tracker list in `DeviceConnection.tsx` and `SignalingSettingsCard.tsx`. Both lists render through the shared `ServerUrlList.tsx`. Changes apply to new peer connections.

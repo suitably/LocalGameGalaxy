@@ -35,8 +35,6 @@ export function sendIdentity(
 
 /** What a candidate peer needs from the `useWebRTCClient` that owns it. */
 export interface CandidateHost {
-  /** The microphone stream to attach to a new peer, if any. */
-  mediaStream: () => MediaStream | undefined;
   /** True once a candidate won the race. */
   isConnected: () => boolean;
   /** The winning peer, or null. */
@@ -71,7 +69,6 @@ export function startCandidatePeer(
       const peer = new SimplePeer({
         initiator: true,
         trickle: true,
-        stream: host.mediaStream(),
         config: {
           iceServers: getIceServers(),
         },

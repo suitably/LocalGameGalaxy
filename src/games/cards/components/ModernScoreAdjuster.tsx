@@ -1,5 +1,5 @@
 import React from 'react';
-import { piecePalette, scoreText } from '../../../themeTokens';
+import { piecePalette, scoreText } from '../../../lib/themeTokens';
 import { transitionOf } from '../../../lib/motion';
 import { ScoreQuickAmounts } from './ScoreQuickAmounts';
 import {

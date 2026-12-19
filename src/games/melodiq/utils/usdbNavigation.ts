@@ -1,5 +1,5 @@
 import type { NavigateFunction, Location } from 'react-router-dom';
-import { settingsPath } from '../../../features/settings/settingsRoutes';
+import { settingsPath } from '../../../lib/settingsRoutes';
 
 /**
  * Checks if an error indicates that USDB login credentials are required or failed.

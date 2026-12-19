@@ -9,6 +9,7 @@ import {
   Badge,
   useTheme,
   Chip,
+  Avatar,
 } from '@mui/material';
 import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import PauseIcon from '@mui/icons-material/PauseRounded';
@@ -17,9 +18,11 @@ import OpenInFullIcon from '@mui/icons-material/OpenInFullRounded';
 import QueueMusicIcon from '@mui/icons-material/QueueMusicRounded';
 import RestartAltIcon from '@mui/icons-material/RestartAltRounded';
 import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutlineRounded';
+import MusicNoteIcon from '@mui/icons-material/MusicNoteRounded';
 import { useTranslation } from 'react-i18next';
 import { MINI_PLAYER_OFFSET, SAFE_AREA_BOTTOM } from './miniPlayerLayout';
 import type { SongMeta, Song } from '../db';
+import { coverUrlOf } from '../logic/songStatus';
 import { CONTROLLER_TARGET } from '../../../lib/touchTarget';
 
 interface MiniPlayerProps {
@@ -94,6 +97,17 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({
           },
         }}
       />
+
+      {song && (
+        <Avatar
+          variant="rounded"
+          src={coverUrlOf(song) ?? undefined}
+          alt=""
+          sx={{ width: 40, height: 40, mr: 1.5, flexShrink: 0 }}
+        >
+          <MusicNoteIcon fontSize="small" />
+        </Avatar>
+      )}
 
       {/* Song Info */}
       <Box

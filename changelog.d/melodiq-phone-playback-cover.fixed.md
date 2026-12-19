@@ -1,0 +1,2 @@
+- **Melodiq: phone play button**: a connected phone no longer pauses a song the host just started; play and pause on a phone now set that state instead of flipping it, and a song the browser does not let start on its own shows as paused.
+- **Melodiq: covers on phones**: phones now show song covers, also in the mini player, when the cover file is only reachable from the host.
