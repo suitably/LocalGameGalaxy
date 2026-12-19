@@ -31,6 +31,7 @@ import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
 import ScreenShareRoundedIcon from '@mui/icons-material/ScreenShareRounded';
 import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
 import { QRCodeSVG } from 'qrcode.react';
+import { copyText } from '../../hooks/useCopyToClipboard';
 import { useTranslation } from 'react-i18next';
 import {
   buildScreenUrl,
@@ -96,7 +97,7 @@ export const ShowOnTvDialog: React.FC<ShowOnTvDialogProps> = ({
     mirror: undefined,
   };
   const copy = () => {
-    void navigator.clipboard?.writeText(url).then(() => setCopied(true));
+    void copyText(url).then((ok) => ok && setCopied(true));
   };
 
   return (

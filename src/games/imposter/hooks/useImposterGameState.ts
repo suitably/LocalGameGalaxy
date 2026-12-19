@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Player, GameState, DbCategory } from '../logic/types';
 import { pickWordPair } from '../logic/pickWordPair';
 import { shuffle } from '../../../lib/utils/shuffle';
+import { localId } from '../../../lib/secureRandom';
 
 const INITIAL_STATE: GameState = {
   phase: 'LOBBY',
@@ -30,7 +31,7 @@ export function useImposterGameState(lobbyPlayers: Array<{ name: string }>, lang
     const { word, hint } = drawn;
 
     const playerList: Player[] = lobbyPlayers.map((p, idx) => ({
-      id: `p_${idx}_${Math.random().toString(36).substring(2, 7)}`,
+      id: localId(`p_${idx}`, 5),
       name: p.name,
       isImposter: false,
       isKicked: false,

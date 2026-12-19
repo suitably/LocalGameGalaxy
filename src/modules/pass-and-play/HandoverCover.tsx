@@ -9,6 +9,7 @@ import { Box, Button, Chip, IconButton, Stack, Typography } from '@mui/material'
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import { useTranslation } from 'react-i18next';
 import type { HandoverPlayer } from './handover';
+import { safeBottom, safeTop } from '../../lib/safeArea';
 
 interface HandoverCoverProps {
   player: HandoverPlayer;
@@ -44,8 +45,8 @@ export const HandoverCover: React.FC<HandoverCoverProps> = ({
         justifyContent: 'center',
         gap: 3,
         px: 2,
-        pt: 'max(16px, env(safe-area-inset-top))',
-        pb: 'max(16px, env(safe-area-inset-bottom))',
+        pt: safeTop(16),
+        pb: safeBottom(16),
         textAlign: 'center',
       }}
     >
@@ -53,7 +54,7 @@ export const HandoverCover: React.FC<HandoverCoverProps> = ({
         <IconButton
           onClick={onCancel}
           aria-label={t('common.cancel', 'Abbrechen')}
-          sx={{ position: 'absolute', top: 'max(8px, env(safe-area-inset-top))', right: 8 }}
+          sx={{ position: 'absolute', top: safeTop(8), right: 8 }}
         >
           <CloseRoundedIcon />
         </IconButton>

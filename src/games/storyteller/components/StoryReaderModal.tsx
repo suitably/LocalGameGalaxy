@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   alpha,
   Box,
@@ -11,12 +11,14 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
+import { EmptyState } from '../../../components/common/EmptyState';
 import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import { useTranslation } from 'react-i18next';
 import type { StoryEntry, StoryGameRecord } from '../types';
 import { DialogTitleBar } from '../../../components/common/DialogTitleBar';
+import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
 
 interface StoryReaderModalProps {
   open: boolean;
@@ -32,7 +34,7 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
   entries,
 }) => {
   const { t } = useTranslation();
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyToClipboard();
 
   if (!game) return null;
 
@@ -44,9 +46,7 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
     const body = entries
       .map((entry) => `[Kapitel ${entry.turnNumber} - ${entry.authorName}]\n${entry.text}`)
       .join('\n\n');
-    navigator.clipboard.writeText(header + body);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    void copy(header + body);
   };
 
   return (
@@ -80,11 +80,9 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
 
       <DialogContent sx={{ p: { xs: 2, sm: 3 }, overflowY: 'auto' }}>
         {entries.length === 0 ? (
-          <Box py={6} textAlign="center">
-            <Typography variant="body1" sx={{ color: 'text.secondary' }}>
-              {t('storyteller.noEntriesYet', 'Es wurde noch kein Text geschrieben.')}
-            </Typography>
-          </Box>
+          <EmptyState
+            message={t('storyteller.noEntriesYet', 'Es wurde noch kein Text geschrieben.')}
+          />
         ) : (
           <Stack spacing={3}>
             {entries.map((entry) => (

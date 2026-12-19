@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React from 'react';
 import { alpha, Box, Paper, Button } from '@mui/material';
 import CasinoIcon from '@mui/icons-material/CasinoRounded';
 import { useTranslation } from 'react-i18next';
 import { Die3D } from '../../../components/games/Die3D';
+import { useDiceRollAnimation } from '../../../components/games/useDiceRollAnimation';
 
 interface KniffelDiceRollerProps {
   dice: number[];
@@ -22,30 +23,18 @@ export const KniffelDiceRoller: React.FC<KniffelDiceRollerProps> = ({
   disabled = false,
 }) => {
   const { t } = useTranslation();
-  const [animating, setAnimating] = useState(false);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    };
-  }, []);
+  const { animating, startRoll } = useDiceRollAnimation();
 
   const handleRollClick = () => {
     if (disabled || animating || rollCount >= 3) return;
 
-    setAnimating(true);
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-
-    timeoutRef.current = setTimeout(() => {
+    startRoll(() => {
       const newDice = dice.map((d, i) => {
         if (heldDice[i]) return d; // Keep held dice
         return Math.floor(Math.random() * 6) + 1; // Roll unheld
       });
-      setAnimating(false);
       onRoll(newDice);
-      timeoutRef.current = null;
-    }, 350);
+    });
   };
 
   const isRollDisabled = disabled || animating || rollCount >= 3;

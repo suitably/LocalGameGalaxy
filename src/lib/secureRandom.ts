@@ -42,3 +42,13 @@ export function randomString(length: number, alphabet: string): string {
   }
   return out;
 }
+
+/**
+ * Opaque short id for locally created records (players, tokens, words, request ids), e.g.
+ * `tok_k3j9x2ab`. Collision-resistant enough for one device or one room, not a secret: use
+ * `generateUUID()` or `randomHex` for tokens. Callers must not parse the result.
+ */
+export function localId(prefix?: string, length = 8): string {
+  const body = randomString(length, BASE36_ALPHABET);
+  return prefix ? `${prefix}_${body}` : body;
+}

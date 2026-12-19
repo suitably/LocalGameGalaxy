@@ -72,6 +72,8 @@ padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
 
 CSS variables are provided by `capacitor-plugin-safe-area` and injected into the document root at runtime.
 
+In `sx` and inline styles use the helpers from `src/lib/safeArea.ts` instead of spelling the string out: `SAFE_TOP`, `SAFE_BOTTOM`, `SAFE_LEFT`, `SAFE_RIGHT`, `safeTop(min)` / `safeBottom(min)` (`max(min, inset)`) and `safeBottomPlus(extra)` (`calc(extra + inset)`). The variables default to `env(safe-area-inset-*, 0px)` on `:root` (`src/index.css`), so on the web the result equals plain `env()`; on Android the plugin overrides them. `src/lib/theme.ts` (dialog papers) and `.css` files still spell the string out.
+
 ---
 
 ## 5. Mobile Web Native Feel

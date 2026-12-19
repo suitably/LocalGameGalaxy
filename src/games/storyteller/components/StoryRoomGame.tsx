@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Button, CircularProgress, Stack, Typography } from '@mui/material';
+import { Box, Button, Stack, Typography } from '@mui/material';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -91,12 +91,12 @@ export const StoryRoomGame: React.FC<{ roomId: string; language: string }> = ({
             onFinishStory={live.finishStory}
           />
         ) : (
-          <Stack alignItems="center" gap={1} py={6}>
-            <CircularProgress size={28} />
-            <Typography color="text.secondary" textAlign="center">
-              {t('storyteller.roomWaiting', '{{name}} schreibt gerade …', { name: writer?.name })}
-            </Typography>
-          </Stack>
+          <LoadingState
+            size={28}
+            label={t('storyteller.roomWaiting', '{{name}} schreibt gerade …', {
+              name: writer?.name,
+            })}
+          />
         )}
       </Box>
 

@@ -8,6 +8,7 @@ import { ConnectedPeersList } from './ConnectedPeersList';
 import { DeviceTrackerSettings } from './DeviceTrackerSettings';
 import { StunServerSettings } from './StunServerSettings';
 import type { DeviceConnectionProps } from './types';
+import { copyText } from '../../hooks/useCopyToClipboard';
 
 /**
  * QR code, connected peers and connection details for phone controllers. It renders no own top
@@ -128,7 +129,7 @@ export const DeviceConnection = <T extends RemotePeerBase = RemotePeerBase>({
                 onClick={(e) => {
                   const input = e.target as HTMLInputElement;
                   input.select();
-                  navigator.clipboard.writeText(input.value);
+                  void copyText(input.value);
                 }}
                 sx={{ cursor: 'pointer', fontFamily: 'monospace', fontSize: '0.85rem' }}
                 helperText={t('connection.click_to_copy', 'Click to copy URL to send manually')}

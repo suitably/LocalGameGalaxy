@@ -11,6 +11,7 @@ import { useEffect } from 'react';
 import { useState } from 'react';
 import TuneIcon from '@mui/icons-material/TuneRounded';
 import RestartAltIcon from '@mui/icons-material/RestartAltRounded';
+import { SAFE_BOTTOM } from '../../lib/safeArea';
 
 export function DartsGame() {
   const { t } = useTranslation();
@@ -63,7 +64,7 @@ export function DartsGame() {
             borderTop: 1,
             borderColor: 'divider',
             bgcolor: 'background.paper',
-            pb: 'env(safe-area-inset-bottom, 0px)',
+            pb: SAFE_BOTTOM,
           }}
         >
           <DartsInput state={gameState} />

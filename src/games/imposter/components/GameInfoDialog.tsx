@@ -1,20 +1,9 @@
 import React from 'react';
-import {
-  alpha,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
-  Typography,
-  List,
-  ListItem,
-  ListItemIcon,
-  ListItemText,
-} from '@mui/material';
+import { List, ListItem, ListItemIcon, ListItemText } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import InfoOutlinedIcon from '@mui/icons-material/InfoRounded';
 import CircleIcon from '@mui/icons-material/CircleRounded';
+import { InfoDialog } from '../../../components/common/InfoDialog';
 
 interface GameInfoDialogProps {
   open: boolean;
@@ -28,56 +17,31 @@ export const GameInfoDialog: React.FC<GameInfoDialogProps> = ({ open, onClose })
   const rules = t('games.imposter.info.rules', { returnObjects: true }) as string[];
 
   return (
-    <Dialog
+    <InfoDialog
       open={open}
       onClose={onClose}
-      maxWidth="sm"
-      fullWidth
-      PaperProps={{
-        sx: {},
-      }}
+      title={t('games.imposter.info.title', 'How to play')}
+      icon={<InfoOutlinedIcon color="primary" />}
     >
-      <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, pb: 1 }}>
-        <InfoOutlinedIcon color="primary" />
-        <Typography variant="h5" component="span" fontWeight="bold">
-          {t('games.imposter.info.title', 'How to play')}
-        </Typography>
-      </DialogTitle>
-      <DialogContent
-        dividers
-        sx={{ borderColor: (theme) => alpha(theme.palette.text.primary, 0.05) }}
-      >
-        <List sx={{ py: 0 }}>
-          {Array.isArray(rules)
-            ? rules.map((rule, idx) => (
-                <ListItem key={idx} alignItems="flex-start" sx={{ px: 0, py: 1 }}>
-                  <ListItemIcon sx={{ minWidth: 28, mt: 0.5 }}>
-                    <CircleIcon sx={{ fontSize: 8, color: 'primary.text' }} />
-                  </ListItemIcon>
-                  <ListItemText
-                    primary={rule}
-                    primaryTypographyProps={{
-                      variant: 'body1',
-                      color: 'text.primary',
-                      lineHeight: 1.6,
-                    }}
-                  />
-                </ListItem>
-              ))
-            : null}
-        </List>
-      </DialogContent>
-      <DialogActions sx={{ p: 2 }}>
-        <Button
-          onClick={onClose}
-          variant="contained"
-          size="large"
-          fullWidth
-          sx={{ borderRadius: 2 }}
-        >
-          {t('common.close')}
-        </Button>
-      </DialogActions>
-    </Dialog>
+      <List sx={{ py: 0 }}>
+        {Array.isArray(rules)
+          ? rules.map((rule, idx) => (
+              <ListItem key={idx} alignItems="flex-start" sx={{ px: 0, py: 1 }}>
+                <ListItemIcon sx={{ minWidth: 28, mt: 0.5 }}>
+                  <CircleIcon sx={{ fontSize: 8, color: 'primary.text' }} />
+                </ListItemIcon>
+                <ListItemText
+                  primary={rule}
+                  primaryTypographyProps={{
+                    variant: 'body1',
+                    color: 'text.primary',
+                    lineHeight: 1.6,
+                  }}
+                />
+              </ListItem>
+            ))
+          : null}
+      </List>
+    </InfoDialog>
   );
 };
