@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Dialog,
-  DialogTitle,
   DialogContent,
   DialogActions,
   Button,
@@ -12,17 +11,16 @@ import {
   ListItemText,
   Typography,
   Box,
-  IconButton,
 } from '@mui/material';
 import FolderIcon from '@mui/icons-material/FolderRounded';
 import FolderOpenIcon from '@mui/icons-material/FolderOpenRounded';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpwardRounded';
-import CloseIcon from '@mui/icons-material/CloseRounded';
 import { ErrorState } from '../common/ErrorState';
 import { ListSkeleton } from '../common/ListSkeleton';
 import { melodiqFetch } from '../../lib/companion/melodiqFetch';
 import { useAsyncResource } from '../../hooks/useAsyncResource';
 import type { BrowseResponse } from './serverConfigTypes';
+import { DialogTitleBar } from '../common/DialogTitleBar';
 
 export interface ServerDirectoryBrowserProps {
   open: boolean;
@@ -101,21 +99,12 @@ export const ServerDirectoryBrowser: React.FC<ServerDirectoryBrowserProps> = ({
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth disablePortal={disablePortal}>
-      <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <FolderOpenIcon color="primary" />
-          <Typography variant="h6">
-            {title || t('server.browser.title', 'Select Server Directory')}
-          </Typography>
-        </Box>
-        <IconButton
-          size="small"
-          onClick={onClose}
-          aria-label={t('server.browser.cancel', 'Cancel')}
-        >
-          <CloseIcon />
-        </IconButton>
-      </DialogTitle>
+      <DialogTitleBar
+        icon={<FolderOpenIcon color="primary" />}
+        title={title || t('server.browser.title', 'Select Server Directory')}
+        closeLabel={t('server.browser.cancel', 'Cancel')}
+        onClose={onClose}
+      />
 
       <DialogContent dividers sx={{ minHeight: 320, maxHeight: 480 }}>
         <Box

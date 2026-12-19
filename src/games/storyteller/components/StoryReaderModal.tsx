@@ -7,19 +7,16 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
   Divider,
-  IconButton,
   Stack,
-  Tooltip,
   Typography,
 } from '@mui/material';
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import { useTranslation } from 'react-i18next';
 import type { StoryEntry, StoryGameRecord } from '../types';
+import { DialogTitleBar } from '../../../components/common/DialogTitleBar';
 
 interface StoryReaderModalProps {
   open: boolean;
@@ -64,39 +61,22 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
         },
       }}
     >
-      <DialogTitle
+      <DialogTitleBar
+        icon={<MenuBookRoundedIcon sx={{ color: 'secondary.main' }} />}
+        title={title}
+        subtitle={
+          <>
+            {entries.length} {t('storyteller.chapters', 'Kapitel')} • {totalWords}{' '}
+            {t('storyteller.words', 'Wörter')}
+          </>
+        }
         sx={{
           m: 0,
           p: 2,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
           borderBottom: (theme) => `1px solid ${alpha(theme.palette.text.primary, 0.1)}`,
         }}
-      >
-        <Stack direction="row" spacing={1.5} alignItems="center">
-          <MenuBookRoundedIcon sx={{ color: 'secondary.main' }} />
-          <Box>
-            <Typography variant="h6" fontWeight={700}>
-              {title}
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'text.secondary' }}>
-              {entries.length} {t('storyteller.chapters', 'Kapitel')} • {totalWords}{' '}
-              {t('storyteller.words', 'Wörter')}
-            </Typography>
-          </Box>
-        </Stack>
-        <Tooltip title={t('common.close')}>
-          <IconButton
-            onClick={onClose}
-            aria-label={t('common.close')}
-            sx={{ color: 'text.secondary' }}
-            size="small"
-          >
-            <CloseRoundedIcon />
-          </IconButton>
-        </Tooltip>
-      </DialogTitle>
+        onClose={onClose}
+      />
 
       <DialogContent sx={{ p: { xs: 2, sm: 3 }, overflowY: 'auto' }}>
         {entries.length === 0 ? (

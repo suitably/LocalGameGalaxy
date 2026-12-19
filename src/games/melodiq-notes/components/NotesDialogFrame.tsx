@@ -2,16 +2,8 @@
  * Dark dialog frame with title and close button for Melodiq Notes [ID: COMP-NOTES-DIALOG-FRAME]
  */
 import React from 'react';
-import {
-  Dialog,
-  DialogTitle,
-  IconButton,
-  Typography,
-  type SxProps,
-  type Theme,
-} from '@mui/material';
-import { useTranslation } from 'react-i18next';
-import CloseIcon from '@mui/icons-material/CloseRounded';
+import { Dialog, type SxProps, type Theme } from '@mui/material';
+import { DialogTitleBar } from '../../../components/common/DialogTitleBar';
 
 interface NotesDialogFrameProps {
   open: boolean;
@@ -33,7 +25,6 @@ export const NotesDialogFrame: React.FC<NotesDialogFrameProps> = ({
   titleSx = { pb: 1 },
   children,
 }) => {
-  const { t } = useTranslation();
   return (
     <Dialog
       open={open}
@@ -45,19 +36,7 @@ export const NotesDialogFrame: React.FC<NotesDialogFrameProps> = ({
         sx: {},
       }}
     >
-      <DialogTitle
-        sx={[
-          { display: 'flex', alignItems: 'center', justifyContent: 'space-between' },
-          ...(Array.isArray(titleSx) ? titleSx : [titleSx]),
-        ]}
-      >
-        <Typography variant="h6" fontWeight={700}>
-          {title}
-        </Typography>
-        <IconButton aria-label={t('common.close')} size="small" onClick={onClose}>
-          <CloseIcon />
-        </IconButton>
-      </DialogTitle>
+      <DialogTitleBar title={title} sx={titleSx} onClose={onClose} />
       {children}
     </Dialog>
   );

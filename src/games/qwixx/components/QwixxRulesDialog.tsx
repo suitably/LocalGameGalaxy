@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   Dialog,
-  DialogTitle,
   DialogContent,
   DialogActions,
   Button,
@@ -9,11 +8,9 @@ import {
   Box,
   Chip,
   Divider,
-  IconButton,
   ToggleButtonGroup,
   ToggleButton,
 } from '@mui/material';
-import CloseIcon from '@mui/icons-material/CloseRounded';
 import InfoIcon from '@mui/icons-material/InfoRounded';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEventsRounded';
 import LightbulbIcon from '@mui/icons-material/LightbulbRounded';
@@ -22,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import type { QwixxSheetType } from '../logic/types';
 import { getSheetDefinition } from '../logic/sheetDefinitions';
 import { QwixxMiniSheet } from './QwixxMiniSheet';
+import { DialogTitleBar } from '../../../components/common/DialogTitleBar';
 
 interface QwixxRulesDialogProps {
   open: boolean;
@@ -54,21 +52,12 @@ export const QwixxRulesDialog: React.FC<QwixxRulesDialogProps> = ({
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle sx={{ pb: 1 }}>
-        <Box
-          sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}
-        >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <InfoIcon color="primary" />
-            <Typography variant="h6" fontWeight="bold">
-              {t(def.nameKey)}
-            </Typography>
-          </Box>
-          <IconButton onClick={onClose} size="small" aria-label={t('common.close', 'Schließen')}>
-            <CloseIcon />
-          </IconButton>
-        </Box>
-      </DialogTitle>
+      <DialogTitleBar
+        icon={<InfoIcon color="primary" />}
+        title={t(def.nameKey)}
+        sx={{ pb: 1 }}
+        onClose={onClose}
+      />
 
       <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
         {/* Variant Header & Badge */}
