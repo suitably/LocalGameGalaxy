@@ -1,4 +1,5 @@
 import React from 'react';
+import { sortByScoreDesc } from '../../../lib/utils/ranking';
 import {
   alpha,
   Dialog,
@@ -33,12 +34,13 @@ export const KnisterGameOverModal: React.FC<KnisterGameOverModalProps> = ({
 }) => {
   const { t } = useTranslation();
 
-  const rankedPlayers = players
-    .map((p) => ({
+  const rankedPlayers = sortByScoreDesc(
+    players.map((p) => ({
       player: p,
       scores: calculateBoardScores(p.grid),
-    }))
-    .sort((a, b) => b.scores.totalScore - a.scores.totalScore);
+    })),
+    (r) => r.scores.totalScore,
+  );
 
   const winner = rankedPlayers[0];
   const isNewHighScore =

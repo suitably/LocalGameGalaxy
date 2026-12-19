@@ -1,4 +1,5 @@
 import type { CardPlayer } from './types';
+import { sortByScoreDesc } from '../../../lib/utils/ranking';
 
 /** Fresh roster for a card session; ids are `p1`, `p2`, … in seat order. */
 export const createCardPlayers = (names: string[], lives = 0): CardPlayer[] =>
@@ -16,7 +17,7 @@ export const createCardPlayers = (names: string[], lives = 0): CardPlayer[] =>
 
 /** Players sorted by score, highest first (stable for ties). Does not mutate the input. */
 export const rankPlayersByScore = (players: CardPlayer[]): CardPlayer[] =>
-  [...players].sort((a, b) => b.score - a.score);
+  sortByScoreDesc(players, (p) => p.score);
 
 /** `+5` for zero and positive values, `-3` for negative ones. */
 export const formatSignedPoints = (value: number): string =>

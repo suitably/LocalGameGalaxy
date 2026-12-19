@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { PlayerRuntime } from './PlayerRuntime';
 import { type Song } from '../../db';
+import { sortByScoreDesc } from '../../../../lib/utils/ranking';
 import type { ScoreBoardPlayer } from '../logic/scoreBoardRanking';
 import { totalScore as sumTrackScores } from '../logic/noteScoring';
 import { isPersonalBest } from '../logic/personalBest';
@@ -69,7 +70,7 @@ export function useSessionEnd({
 
           const allScores = await getPlayerScores(song.id, p.config.id);
 
-          const sorted = allScores.sort((a, b) => b.score - a.score);
+          const sorted = sortByScoreDesc(allScores, (s) => s.score);
           const isRecord = isPersonalBest(totalScore, earlierScores);
 
           currentResults.push({

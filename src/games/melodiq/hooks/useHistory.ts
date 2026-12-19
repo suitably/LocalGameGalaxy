@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import db, { type SongMeta } from '../db';
 import { type UserProfile } from '../types';
+import { sortByScoreDesc } from '../../../lib/utils/ranking';
 
 export interface HistorySession {
   id: string; // generated id like `${date}-${songId}`
@@ -52,7 +53,7 @@ export async function loadHistorySessions(
 
   // Sort players in each session by score descending
   sortedHistory.forEach((session) => {
-    session.players.sort((a, b) => b.score - a.score);
+    session.players = sortByScoreDesc(session.players, (p) => p.score);
   });
 
   return sortedHistory;
