@@ -126,7 +126,7 @@ Details: [i18n-strategy.md](i18n-strategy.md).
 | werewolf      | `context/TitleContext`, `hooks/useWakeLock`, `lib/storage`, `lib/uuid`, `modules/player-management`, `modules/room-game/sealed`, `modules/party`, `features/party`                                                                                                                                                 |
 | wordle        | `components/Layout`, `context/TitleContext`, `lib/storage`, `modules/sharing`                                                                                                                                                                                                                                      |
 
-No game imports another game (`npm run check:architecture` is clean). Games import the party room engine through the `src/modules/party` barrel; only `imposter`, `werewolf`, `kniffel`, `knister` and `qwixx` still import `RoomMarkers`, `usePartyRoomGame` or `useSealedPartyGame` from `src/features/party` (they need `context/headerLayoutContextCore`, which a module may not import).
+No game imports another game (`npm run check:architecture` is clean). Games import the party room engine through the `src/modules/party` barrel; `usePartyRoomGame`, `useSealedPartyGame` and `RoomMarkers` are part of it too (the module may import the header leaf `context/headerLayoutContextCore`). Settings sections (`settings.sections`) and the optional app-wide `appProvider` (Melodiq's `SettingsProvider`) are declared in the definitions; saved tabletop games reach the party picker via `UserGameSource` (`TABLETOP_USER_GAMES`, `USER_GAME_SOURCES`, `listUserGames`).
 
 ## 6. Re-deriving this page
 

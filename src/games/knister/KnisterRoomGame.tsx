@@ -9,9 +9,10 @@ import { Box, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
 import { GameLayout } from '../../components/Layout/GameLayout';
-import { usePartyRoomGame } from '../../features/party/hooks/usePartyRoomGame';
 import {
   type RoomPlayer,
+  usePartyRoomGame,
+  RoomMarkers,
   PartyRoomConnecting,
   PartyRoomScoreboard,
   PartyHelpNotice,
@@ -30,7 +31,6 @@ import { KnisterBoard } from './components/KnisterBoard';
 import { KnisterDiceRoller } from './components/KnisterDiceRoller';
 import { KnisterGameOverModal } from './components/KnisterGameOverModal';
 import { KnisterSpectatorView } from './components/KnisterSpectatorView';
-import { RoomMarkers } from '../../features/party/components/RoomMarkers';
 
 initKnisterI18n();
 

@@ -143,7 +143,6 @@
   "exports:src/games/wordle/logic/wordleStorage.ts": 1,
   "exports:src/lib/companion/companionSettings.ts": 1,
   "exports:src/lib/companion/songScoresApi.ts": 1,
-  "exports:src/lib/gameSettingsRegistry.tsx": 1,
   "exports:src/lib/pieceTint.ts": 2,
   "exports:src/lib/push/pushSettings.ts": 1,
   "exports:src/lib/push/siteWebPush.ts": 2,

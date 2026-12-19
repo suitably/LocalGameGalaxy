@@ -23,6 +23,15 @@ export const FORBIDDEN_LAYER_TARGETS = {
   games: [ROOT_TARGET],
 };
 
+/**
+ * Files rule 14 allows as an import target from every layer: header integration hooks
+ * (AGENTS.md §4 Header). Leaf files that import nothing but react and types.
+ */
+export const LAYER_ALLOWED_TARGETS = new Set([
+  'src/context/headerLayoutContextCore',
+  'src/context/titleContextCore',
+]);
+
 /** Files exempt from rule 14 by design (the catalogue lists the party feature's definition). */
 export const LAYER_ALLOWED_FILES = new Set(['src/lib/catalog/entries.ts']);
 
@@ -108,7 +117,12 @@ export function findLayerViolations(file, source) {
     const target = resolveSrcSpecifier(file, imp.specifier);
     if (!target) continue;
     const targetLayer = /^src\/[^/]+$/.test(target) ? ROOT_TARGET : layerOf(`${target}/`);
-    if (!layerExempt && targetLayer && forbidden.includes(targetLayer)) {
+    if (
+      !layerExempt &&
+      targetLayer &&
+      forbidden.includes(targetLayer) &&
+      !LAYER_ALLOWED_TARGETS.has(target)
+    ) {
       add('layerDirection', imp, target);
     }
     const targetModule = moduleOf(target);

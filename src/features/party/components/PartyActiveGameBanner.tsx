@@ -14,7 +14,9 @@ import { CONTROLLER_TARGET } from '../../../lib/touchTarget';
 export const PartyActiveGameBanner: React.FC<{ lobby: PartyLobbyController }> = ({ lobby }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { roomState, getGameRoute, handleReturnToLobby, amIHost } = lobby;
+  const { roomState, findGameRoute, handleReturnToLobby, amIHost } = lobby;
+  // No known game: the lobby is this page, so there is nothing to go back to
+  const gameRoute = findGameRoute(roomState?.activeGame ?? null, roomState?.tabletopGameId);
   return (
     <>
       {/* Active Live Game Banner (when user returned to lobby while game is running) */}
@@ -83,25 +85,25 @@ export const PartyActiveGameBanner: React.FC<{ lobby: PartyLobbyController }> = 
                 {t('party.endGameForEveryone', 'Spiel beenden')}
               </Button>
             )}
-            <Button
-              variant="contained"
-              color="primary"
-              size="large"
-              startIcon={<PlayArrowRoundedIcon />}
-              onClick={() =>
-                navigate(getGameRoute(roomState?.activeGame ?? null, roomState?.tabletopGameId))
-              }
-              sx={{
-                fontWeight: 800,
-                borderRadius: 2,
-                flexGrow: { xs: 1, sm: 0 },
-                py: 1.2,
-                px: 3,
-                minHeight: CONTROLLER_TARGET,
-              }}
-            >
-              {t('party.rejoinGame', 'Spiel beitreten / fortsetzen')}
-            </Button>
+            {gameRoute && (
+              <Button
+                variant="contained"
+                color="primary"
+                size="large"
+                startIcon={<PlayArrowRoundedIcon />}
+                onClick={() => navigate(gameRoute)}
+                sx={{
+                  fontWeight: 800,
+                  borderRadius: 2,
+                  flexGrow: { xs: 1, sm: 0 },
+                  py: 1.2,
+                  px: 3,
+                  minHeight: CONTROLLER_TARGET,
+                }}
+              >
+                {t('party.rejoinGame', 'Spiel beitreten / fortsetzen')}
+              </Button>
+            )}
           </Box>
         </Card>
       )}

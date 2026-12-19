@@ -71,6 +71,11 @@ export interface GameDefinition extends CatalogEntry {
   icon: React.ReactNode;
   component: React.ReactNode;
   settings?: { sections: GameSettingsSectionDefinition[] };
+  /**
+   * Mounted once around the whole app; only for state that must live outside the game's routes
+   * (e.g. a TV sync that keeps running while the user is elsewhere).
+   */
+  appProvider?: React.ComponentType<{ children: React.ReactNode }>;
   nestedRoutes?: GameRouteDefinition[];
   standaloneRoutes?: GameRouteDefinition[];
   /**
@@ -78,4 +83,21 @@ export interface GameDefinition extends CatalogEntry {
    * running session (music, connected phones) goes on (`KeepAliveGames`, `useRouteActive`).
    */
   keepAlive?: boolean;
+}
+
+/** A game the user made or imported, as the party picker lists it. */
+export interface UserGameSummary {
+  id: string;
+  name: string;
+  minPlayers: number;
+  maxPlayers: number;
+  cardCount: number;
+  /** Play-mode ids; the picker keeps games that list `party_multi_device`. */
+  supportedModes: readonly string[];
+}
+
+/** Where saved user games of one party game type come from (a device-local store). */
+export interface UserGameSource {
+  gameType: PartyGameType;
+  list: () => Promise<UserGameSummary[]>;
 }

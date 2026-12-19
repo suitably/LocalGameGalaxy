@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { findImportSpecifiers } from './import-specifiers.mjs';
 import { checkBaselineCount, findLayerViolations } from './layer-rules.mjs';
 
@@ -93,4 +96,132 @@ test('a stray backtick does not hide later imports', () => {
   assert.deepEqual(specs("const t = `\n  import x from './no'\n`;\nimport d from './d';\n"), [
     './d',
   ]);
+});
+
+test('dynamic import inside a template expression is found, nesting works', () => {
+  assert.deepEqual(specs("const s = `${(await import('../games/x')).d}`;"), ['../games/x']);
+  assert.deepEqual(
+    specs("const s = `a ${ b ? `c ${ import('./d') }` : 'e' } f`;\nimport z from './z';"),
+    ['./d', './z'],
+  );
+  assert.deepEqual(specs("const s = `${ {a: 1}.a } import('./no') ${ import('./yes') }`;"), [
+    './yes',
+  ]);
+  assert.deepEqual(specs("const s = `${ '}' + \"`\" }`;\nimport q from './q';"), ['./q']);
+});
+
+test('regex literals do not open comments or strings', () => {
+  assert.deepEqual(specs("const r = /\\/*/;\nimport a from './a';\nimport b from './b';"), [
+    './a',
+    './b',
+  ]);
+  assert.deepEqual(specs("const r = /https?:\\/\\//; const m = import('./m');"), ['./m']);
+  assert.deepEqual(specs("const r = /[/]'\"`/g; import a from './a';"), ['./a']);
+  assert.deepEqual(specs("const r = x.replace(/\\/\\//g, ''); import a from './a';"), ['./a']);
+  assert.deepEqual(specs("if (x) return /`/.test(y);\nimport a from './a';"), ['./a']);
+  assert.deepEqual(specs("const r = /import 'no'/; import a from './a';"), ['./a']);
+});
+
+test('division and JSX closing tags are not regex literals', () => {
+  assert.deepEqual(specs("const a = x / 2; const b = y / 3; const m = import('./m');"), ['./m']);
+  assert.deepEqual(specs("const a = (x) / 2; const m = import('./m'); // c / d"), ['./m']);
+  assert.deepEqual(specs("const j = <div><b>x</b></div>;\nimport a from './a';"), ['./a']);
+  assert.deepEqual(specs("const j = <p>it's</p>; const k = <i>`</i>;\nimport a from './a';"), [
+    './a',
+  ]);
+});
+
+test('JSX text apostrophe does not hide later imports', () => {
+  assert.deepEqual(specs("const j = <p>don't</p>;\nimport a from './a';\nimport b from './b';"), [
+    './a',
+    './b',
+  ]);
+});
+
+test('template-literal specifier: plain is reported, interpolated is ignored', () => {
+  assert.deepEqual(specs('const m = import(`./a`);'), ['./a']);
+  assert.deepEqual(specs('const m = import(`./a/${name}`); import(`${x}`);'), []);
+});
+
+test('lines, snippets, comments and special forms still work', () => {
+  const src = [
+    "import /* c */ a from /* d */ './a';",
+    "import.meta.glob('./no');",
+    "export * as ns from './ns';",
+    "import j from './j.json' with { type: 'json' };",
+    "import './side';",
+  ].join('\n');
+  const found = findImportSpecifiers(src);
+  assert.deepEqual(
+    found.map((f) => [f.specifier, f.line]),
+    [
+      ['./a', 1],
+      ['./ns', 3],
+      ['./j.json', 4],
+      ['./side', 5],
+    ],
+  );
+  assert.equal(found[1].snippet, "export * as ns from './ns';");
+});
+
+test('performance smoke: 5000 lines scan quickly', () => {
+  const line = "const x = foo(a, b) / 2; const s = `v ${a + b}`; // import('./no')\n";
+  const src = "import a from './a';\n" + line.repeat(5000);
+  const t = performance.now();
+  assert.deepEqual(specs(src), ['./a']);
+  assert.ok(performance.now() - t < 500);
+});
+
+test('regression corpus: every specifier of a simple reference is also found', () => {
+  const REF =
+    /^\s*(?:import|export)\b[^'"\n]*\bfrom\s*['"]([^'"]+)['"]|^\s*import\s*['"]([^'"]+)['"]/gm;
+  const root = fileURLToPath(new URL('../../src', import.meta.url));
+  const files = [];
+  const walk = (dir) => {
+    let entries;
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (/\.tsx?$/.test(e.name)) files.push(p);
+    }
+  };
+  walk(root);
+  let scanned = 0;
+  let extracted = 0;
+  let reference = 0;
+  const bad = [];
+  for (const f of files) {
+    let source;
+    try {
+      source = readFileSync(f, 'utf8');
+    } catch {
+      continue;
+    }
+    scanned++;
+    const got = specs(source);
+    extracted += got.length;
+    const want = [...source.matchAll(REF)].map((m) => m[1] ?? m[2]);
+    reference += want.length;
+    const pool = [...got];
+    const missing = want.filter((w) => {
+      const k = pool.indexOf(w);
+      if (k === -1) return true;
+      pool.splice(k, 1);
+      return false;
+    });
+    if (missing.length) bad.push(`${f}: ${missing.join(', ')}`);
+  }
+  console.log(`corpus: ${scanned} files, extractor ${extracted}, reference ${reference}`);
+  assert.deepEqual(bad, []);
+});
+
+test('a division after } or ++ does not hide a dynamic import on the same line', () => {
+  const specs = (src) => findImportSpecifiers(src).map((f) => f.specifier);
+  assert.deepEqual(specs("const t = {} / 2; import('./y1');"), ['./y1']);
+  assert.deepEqual(specs("x = a++ / 2; foo(import('./d2'), 1 / 2);"), ['./d2']);
 });

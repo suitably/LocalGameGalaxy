@@ -104,3 +104,16 @@ test('layer direction: no layer imports the app shell', () => {
   assert.equal(rules('src/games/g/a.tsx', "import { App } from '../../App';").length, 1);
   assert.deepEqual(rules('src/games/g/a.tsx', "import { t } from '../../lib/themeTv';"), []);
 });
+
+test('layer direction: header core leaf files are allowed targets, other context files are not', () => {
+  const f = 'src/modules/m/a.ts';
+  assert.deepEqual(rules(f, "import { h } from '../../context/headerLayoutContextCore';"), []);
+  assert.deepEqual(rules(f, "import { h } from '@/context/titleContextCore';"), []);
+  assert.deepEqual(rules(f, "import { h } from '../../context/LayoutContext';"), [
+    'layerDirection',
+  ]);
+  assert.deepEqual(
+    rules('src/lib/a.ts', "import { h } from '../context/headerLayoutContextCore';"),
+    [],
+  );
+});

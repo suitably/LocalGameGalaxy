@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { PartyGameType } from './universalPartyManager';
 import {
   buildPartyShareUrl,
+  findGameRoute,
   getGameRoute,
   resolveLobbyEntry,
   resolvePendingLaunch,
@@ -174,5 +175,14 @@ describe('buildInviteRoute (#647 S2)', () => {
       gameType: 'tabletop',
       gameId: 'catan',
     });
+  });
+});
+
+describe('findGameRoute', () => {
+  it('is null without a game, otherwise the game route', () => {
+    expect(findGameRoute({ gameType: null, roomId: 'R1', isHost: true, seat: 0 })).toBeNull();
+    expect(findGameRoute({ gameType: 'guessart', roomId: 'R1', isHost: true, seat: 0 })).toBe(
+      getGameRoute({ gameType: 'guessart', roomId: 'R1', isHost: true, seat: 0 }),
+    );
   });
 });

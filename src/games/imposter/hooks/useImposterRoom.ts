@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSealedPartyGame } from '../../../features/party/hooks/useSealedPartyGame';
+import { useSealedPartyGame } from '../../../modules/party';
 import type { SealedGame } from '../../../modules/room-game/sealed';
 import { seedImposterDatabase } from '../logic/dbSeeder';
 import {

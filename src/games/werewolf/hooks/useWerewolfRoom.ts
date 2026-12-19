@@ -8,7 +8,7 @@
 import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { useSealedPartyGame } from '../../../features/party/hooks/useSealedPartyGame';
+import { useSealedPartyGame } from '../../../modules/party';
 import type { SealedGame } from '../../../modules/room-game/sealed';
 import type { NightAction, Role } from '../logic/types';
 import {

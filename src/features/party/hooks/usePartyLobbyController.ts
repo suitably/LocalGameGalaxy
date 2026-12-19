@@ -14,6 +14,7 @@ import {
   isSpectatorPlayer,
   seatOf,
   buildPartyShareUrl,
+  findGameRoute as resolveFindGameRoute,
   getGameRoute as resolveGameRoute,
   resolveLobbyEntry,
   resolvePendingLaunch,
@@ -80,17 +81,22 @@ export function usePartyLobbyController(initialRoomId?: string) {
   // The host took this device out of the room; it stays out until the player joins again.
   const [removed, setRemoved] = useState<boolean>(false);
 
-  const getGameRoute = (gameType: PartyGameType | null, tabletopGameId?: string | null) => {
+  const gameRouteParams = (gameType: PartyGameType | null, tabletopGameId?: string | null) => {
     const myId = universalPartyManager.getMyPlayerId();
-    return resolveGameRoute({
+    return {
       gameType,
       tabletopGameId,
       roomId,
       isHost: universalPartyManager.isHost(roomId),
       seat: seatOf(roomState?.players ?? [], myId),
       spectator: isSpectatorPlayer(roomState?.players ?? [], myId),
-    });
+    };
   };
+  const getGameRoute = (gameType: PartyGameType | null, tabletopGameId?: string | null) =>
+    resolveGameRoute(gameRouteParams(gameType, tabletopGameId));
+  /** Route of the game, or null when the room has no known game (nothing to go back to). */
+  const findGameRoute = (gameType: PartyGameType | null, tabletopGameId?: string | null) =>
+    resolveFindGameRoute(gameRouteParams(gameType, tabletopGameId));
 
   useEffect(() => {
     if (removed) return;
@@ -243,6 +249,7 @@ export function usePartyLobbyController(initialRoomId?: string) {
     pickerOpen,
     setPickerOpen,
     getGameRoute,
+    findGameRoute,
     handleSaveName,
     setWatching,
     setAcceptHelp,

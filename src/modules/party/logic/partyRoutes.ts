@@ -57,15 +57,7 @@ export function buildInviteRoute(
  * Route of the active party game; each game's catalogue entry knows its own URL (`party.route`).
  * Without a (known) game it is the lobby of the room: `/party?room=<roomId>`.
  */
-export function getGameRoute({
-  gameType,
-  tabletopGameId,
-  roomId,
-  isHost,
-  seat,
-  spectator = false,
-  trackers = parseGameUrlParams().getAll('tracker'),
-}: {
+type GameRouteParams = {
   gameType: PartyGameType | null;
   tabletopGameId?: string | null;
   roomId: string;
@@ -75,11 +67,26 @@ export function getGameRoute({
   spectator?: boolean;
   /** Melodiq phones: custom tracker URLs from the lobby link, passed on to the phone route. */
   trackers?: string[];
-}): string {
-  const lobbyRoute = `/party?${new URLSearchParams({ room: roomId }).toString()}`;
-  if (!gameType) return lobbyRoute;
-  const ctx = { roomId, isHost, seat, spectator, trackers, tabletopGameId };
-  return partyGameRoute(gameType, ctx) ?? lobbyRoute;
+};
+
+/** Route of the active party game, or null without a (known) game. */
+export function findGameRoute({
+  gameType,
+  tabletopGameId,
+  roomId,
+  isHost,
+  seat,
+  spectator = false,
+  trackers = parseGameUrlParams().getAll('tracker'),
+}: GameRouteParams): string | null {
+  if (!gameType) return null;
+  return partyGameRoute(gameType, { roomId, isHost, seat, spectator, trackers, tabletopGameId });
+}
+
+export function getGameRoute(params: GameRouteParams): string {
+  return (
+    findGameRoute(params) ?? `/party?${new URLSearchParams({ room: params.roomId }).toString()}`
+  );
 }
 
 /**

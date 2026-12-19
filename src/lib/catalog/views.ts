@@ -5,8 +5,8 @@
 import { AREAS } from '../areas';
 import { piecePalette } from '../themeTokens';
 import type { PartyGameType, PartyRouteContext } from './partyTypes';
-import { CATALOG, ROUTE_GAMES } from './entries';
-import type { CatalogEntry, Listing } from './types';
+import { CATALOG, ROUTE_GAMES, USER_GAME_SOURCES } from './entries';
+import type { CatalogEntry, Listing, UserGameSummary } from './types';
 
 const listed = (e: CatalogEntry) => e.listing !== 'hidden';
 /** Places (the Spieltisch) close their area, after its games. */
@@ -75,3 +75,7 @@ export function partyEntry(
   if (gameType === 'tabletop') return findEntry(gameId);
   return ROUTE_GAMES.find((g) => g.party?.gameType === gameType);
 }
+
+/** Saved user games of a party game type (empty when the type has no source). */
+export const listUserGames = async (gameType: PartyGameType): Promise<UserGameSummary[]> =>
+  (await USER_GAME_SOURCES.find((s) => s.gameType === gameType)?.list()) ?? [];

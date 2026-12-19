@@ -13,10 +13,8 @@ import {
 import StyleIcon from '@mui/icons-material/StyleRounded';
 import FolderOpenIcon from '@mui/icons-material/FolderOpenRounded';
 import { useTranslation } from 'react-i18next';
-import { listTabletopGames } from '../../../games/tabletop/logic/tabletopStorage';
-import type { TabletopGameSummary } from '../../../games/tabletop/logic/types';
-import { partyPickerEntries, type PartyPickerTab } from '../../../lib/catalog/views';
-import type { CatalogEntry } from '../../../lib/catalog/types';
+import { listUserGames, partyPickerEntries, type PartyPickerTab } from '../../../lib/catalog/views';
+import type { CatalogEntry, UserGameSummary } from '../../../lib/catalog/types';
 import type { PartyGameType } from '../../../modules/party';
 import { EmptyState } from '../../../components/common/EmptyState';
 import { ListSkeleton } from '../../../components/common/ListSkeleton';
@@ -36,13 +34,13 @@ export const PartyGamePickerModal: React.FC<PartyGamePickerModalProps> = ({
 }) => {
   const { t } = useTranslation();
   const [tabIndex, setTabIndex] = useState(0);
-  const [customGames, setCustomGames] = useState<TabletopGameSummary[]>([]);
+  const [customGames, setCustomGames] = useState<UserGameSummary[]>([]);
   const [loadingCustom, setLoadingCustom] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     if (open && tabIndex === 2) {
-      listTabletopGames()
+      listUserGames('tabletop')
         .then((games) => {
           if (!cancelled) {
             setCustomGames(games.filter((g) => g.supportedModes.includes('party_multi_device')));

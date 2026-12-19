@@ -18,6 +18,7 @@ Knowledge base: [`docs/`](docs/index.md) (Open Knowledge Format v0.2).
 - Node **24** (`.nvmrc`, `engines`). Three npm packages with own lockfiles: root, `server/`, `signaling/` — `npm ci` in the one you touch.
 - GitHub is primary; `main` is protected (PR required; required checks "Deterministic Prechecks (no install)" and "CI Quality Gate (Aggregator)"). GitLab (`gitlab` remote) mirrors it and runs the same `npm run ci:gates`.
 - Branches `feature/…`, `bugfix/…`, `docs/…`, `refactor/…`, `chore/…`; Conventional Commits ([CONTRIBUTING.md](CONTRIBUTING.md)). PR title prefix `chore|refactor|style|test|docs|perf:` bypasses the doc-sync gate.
+- One PR per feature: open it as soon as the feature passes the gates. Merge (or enable auto-merge) only when the maintainer allows it for that PR.
 - Husky runs gates on commit and push. Never bypass with `--no-verify`.
 - Changelog: add a fragment `changelog.d/<slug>.<added|changed|fixed|removed|…>.md`, never edit `CHANGELOG.md`; releases are cut by the release PR (`changelog-release.yml`) — [`changelog.d/README.md`](changelog.d/README.md).
 - Never edit generated or local-only paths: `dist/`, `dev-dist/`, `server/dist/`, `node_modules/`, `android/app/build/`, `android/local.properties`, `server/music/`.
@@ -34,7 +35,7 @@ Knowledge base: [`docs/`](docs/index.md) (Open Knowledge Format v0.2).
 Full rule set and what enforces each rule: [`docs/tech/coding-conventions.md`](docs/tech/coding-conventions.md). Essentials:
 
 - **No cross-game imports** (`src/games/<A>` → `src/games/<B>`). Shared code goes to `src/modules/`, `src/components/` or `src/lib/`. _(check:architecture fails)_
-- **Shared code never imports `src/games/**`** (components, lib, modules, hooks, context, features, `main.tsx`). Exception: the catalogue `src/lib/catalog/entries.ts`; a justified leftover needs a `reason` entry in `scripts/architecture-baseline.json`. _(check:architecture fails)_
+- **Shared code never imports `src/games/**`** (components, lib, modules, hooks, context, features, `main.tsx`). Exception: the catalogue `src/lib/catalog/entries.ts`; the baseline `scripts/architecture-baseline.json` is empty. _(check:architecture fails)_
 - **Layer order:** `lib`, `hooks`, `types` → `modules` → `components`, `context` → `features` → `games`; a lower layer never imports a higher one (exception: the catalogue `src/lib/catalog/entries.ts`). _(check:architecture fails)_
 - **Modules via their entry point:** import `src/modules/<m>` (its `index.ts`) or a sub-entry declared in `scripts/lib/layer-rules.mjs`, never an internal file. _(check:architecture fails)_
 - **Storage only via `src/lib/storage.ts`** (`storage`, `sessionStorageSafe`), keys registered in `STORAGE_KEYS` / `STORAGE_PREFIXES`. Never `localStorage.` / `sessionStorage.` directly. _(check:architecture fails on raw access; unregistered key strings are not checked)_

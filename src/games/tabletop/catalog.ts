@@ -4,7 +4,7 @@
  *
  * Pure data; ids match `scriptRegistry.ts` (card games) and the built-in presets.
  */
-import type { CatalogEntry } from '../../lib/catalog/types';
+import type { CatalogEntry, UserGameSource } from '../../lib/catalog/types';
 import type { AreaId } from '../../lib/areas';
 import { tabletopPartyRoute } from './logic/partyRoute';
 import type { PieceColor } from '../../lib/themeTokens';
@@ -55,3 +55,9 @@ export const TABLETOP_ENTRIES: CatalogEntry[] = [
   cardGame('golf', 'Golf', 'teal'),
   cardGame('cabo', 'Tiefstapler', 'purple'),
 ];
+
+/** Saved Spieltisch games; the Dexie store loads on first use, not with the catalogue. */
+export const TABLETOP_USER_GAMES: UserGameSource = {
+  gameType: 'tabletop',
+  list: () => import('./logic/tabletopStorage').then((m) => m.listTabletopGames()),
+};

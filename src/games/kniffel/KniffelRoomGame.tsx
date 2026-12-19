@@ -10,14 +10,14 @@ import { Box, Button, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
 import { GameLayout } from '../../components/Layout/GameLayout';
-import { usePartyRoomGame } from '../../features/party/hooks/usePartyRoomGame';
 import {
   type RoomPlayer,
+  usePartyRoomGame,
+  RoomMarkers,
   PartyRoomConnecting,
   PartyRoomScoreboard,
   PartyHelpNotice,
 } from '../../modules/party';
-import { RoomMarkers } from '../../features/party/components/RoomMarkers';
 import { initKniffelI18n } from './i18n';
 import {
   INITIAL_KNIFFEL_ROOM,
