@@ -2,16 +2,7 @@
  * Players in the room [ID: COMP-PARTY-PLAYER-ROSTER]
  */
 import React from 'react';
-import {
-  alpha,
-  Box,
-  Chip,
-  FormControlLabel,
-  Switch,
-  Tooltip,
-  Typography,
-  Avatar,
-} from '@mui/material';
+import { alpha, Box, Chip, FormControlLabel, Switch, Tooltip, Typography } from '@mui/material';
 import { EmptyState } from '../../../components/common/EmptyState';
 import StarsRoundedIcon from '@mui/icons-material/StarsRounded';
 import VolunteerActivismRoundedIcon from '@mui/icons-material/VolunteerActivismRounded';
@@ -22,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { universalPartyManager } from '../../../modules/party';
 import type { PartyLobbyController } from '../hooks/usePartyLobbyController';
 import { transitionOf } from '../../../lib/motion';
+import { PlayerAvatar } from '../../../components/common/PlayerAvatar';
 
 export const PartyPlayerRoster: React.FC<{ lobby: PartyLobbyController }> = ({ lobby }) => {
   const { t } = useTranslation();
@@ -48,11 +40,11 @@ export const PartyPlayerRoster: React.FC<{ lobby: PartyLobbyController }> = ({ l
               <Chip
                 key={p.id}
                 avatar={
-                  <Avatar
-                    sx={{ bgcolor: p.avatarColor, fontWeight: 'bold', color: 'text.primary' }}
-                  >
-                    {p.name.charAt(0).toUpperCase()}
-                  </Avatar>
+                  <PlayerAvatar
+                    name={p.name}
+                    color={p.avatarColor}
+                    sx={{ color: 'text.primary' }}
+                  />
                 }
                 label={
                   <Box component="span" display="inline-flex" alignItems="center" gap={0.6}>

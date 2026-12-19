@@ -12,6 +12,7 @@ import { SeatStatusChip } from './SeatStatusChip';
 import { SharePlayerActions } from './SharePlayerActions';
 import { fitsQrCode } from './sessionLink';
 import type { SessionPlayerItem } from './ShareSessionLinksDialog';
+import { initialOf } from '../../lib/utils/initials';
 
 export interface SharePlayerRowProps {
   player: SessionPlayerItem;
@@ -48,7 +49,7 @@ export const SharePlayerRow: React.FC<SharePlayerRowProps> = ({
     >
       <Box display="flex" alignItems="center" gap={1.5} minWidth={0}>
         <Avatar sx={{ bgcolor: 'primary.main', fontWeight: 'bold' }} aria-hidden>
-          {player.name.charAt(0).toUpperCase()}
+          {initialOf(player.name)}
         </Avatar>
         <Box minWidth={0} flex={1} display="flex" flexDirection="column" alignItems="flex-start">
           <Typography variant="subtitle1" fontWeight={700} noWrap sx={{ maxWidth: '100%' }}>

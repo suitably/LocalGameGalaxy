@@ -6,7 +6,6 @@ import {
   Typography,
   TextField,
   IconButton,
-  Avatar,
   Popover,
   Switch,
   FormControlLabel,
@@ -19,6 +18,7 @@ import { piecePalette } from '../../../lib/themeTokens';
 import { invisibleHitArea } from '../../../lib/touchTarget';
 import { hueForPieceColor, PIECE_HUES, pieceColorForHue, singerColor } from '../logic/singerColor';
 import type { UserProfile } from '../types';
+import { PlayerAvatar } from '../../../components/common/PlayerAvatar';
 
 interface UserProfilesManagerProps {
   profiles: UserProfile[];
@@ -83,9 +83,11 @@ export const UserProfilesManager: React.FC<UserProfilesManagerProps> = ({
               gap: 2,
             }}
           >
-            <Avatar sx={{ bgcolor: singerColor(profile.hue), color: piecePalette.contrastText }}>
-              {profile.name.charAt(0).toUpperCase()}
-            </Avatar>
+            <PlayerAvatar
+              name={profile.name}
+              color={singerColor(profile.hue)}
+              sx={{ color: piecePalette.contrastText, fontWeight: 'normal' }}
+            />
             <Box sx={{ flex: '1 1 140px', minWidth: 0 }}>
               <TextField
                 label={t('melodiq.profiles.name')}

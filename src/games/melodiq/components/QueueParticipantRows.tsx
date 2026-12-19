@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Avatar, Box, ListItem, ListItemAvatar, ListItemText, Switch } from '@mui/material';
+import { Box, ListItem, ListItemAvatar, ListItemText, Switch } from '@mui/material';
 import DragHandleIcon from '@mui/icons-material/DragHandleRounded';
 import MicIcon from '@mui/icons-material/MicRounded';
 import PersonIcon from '@mui/icons-material/PersonRounded';
@@ -14,6 +14,7 @@ import {
   type ParticipantEntry,
   type ParticipantProfile,
 } from './queueParticipantTypes';
+import { PlayerAvatar } from '../../../components/common/PlayerAvatar';
 
 export interface MicNames {
   slots: string[];
@@ -21,9 +22,7 @@ export interface MicNames {
   originalNames: Record<string, string>;
 }
 
-const avatarSx = (hue: number | undefined) => ({ bgcolor: `hsl(${hue || 0}, 80%, 40%)` });
-
-const initialOf = (name: string | undefined) => (name ? name.charAt(0).toUpperCase() : '?');
+const avatarColor = (hue: number | undefined) => `hsl(${hue || 0}, 80%, 40%)`;
 
 const Hint: React.FC<{ icon: React.ReactNode; text: string }> = ({ icon, text }) => (
   <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
@@ -89,7 +88,7 @@ export const ActiveParticipantRow: React.FC<ActiveRowProps> = ({
             <DragHandleIcon />
           </Box>
           <ListItemAvatar>
-            <Avatar sx={avatarSx(p.hue)}>{initialOf(p.name)}</Avatar>
+            <PlayerAvatar name={p.name} color={avatarColor(p.hue)} sx={{ fontWeight: 'normal' }} />
           </ListItemAvatar>
           <ListItemText
             primary={p.name || t('melodiq.participant_unknown')}
@@ -124,7 +123,11 @@ export const AvailableProfileRow: React.FC<AvailableRowProps> = ({ profile, onTo
     <ListItem>
       <Box sx={{ width: 40 }} /> {/* Spacer for drag handle alignment */}
       <ListItemAvatar>
-        <Avatar sx={avatarSx(profile.hue)}>{initialOf(profile.name)}</Avatar>
+        <PlayerAvatar
+          name={profile.name}
+          color={avatarColor(profile.hue)}
+          sx={{ fontWeight: 'normal' }}
+        />
       </ListItemAvatar>
       <ListItemText primary={profile.name} secondary={t(`melodiq.${kind}`)} />
       <Switch edge="end" checked={false} onChange={() => onToggle(profile.id, profile)} />

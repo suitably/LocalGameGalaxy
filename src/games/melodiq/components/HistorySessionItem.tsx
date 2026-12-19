@@ -12,6 +12,7 @@ import {
 import ExpandMoreIcon from '@mui/icons-material/ExpandMoreRounded';
 import MusicNoteIcon from '@mui/icons-material/MusicNoteRounded';
 import { type HistorySession } from '../hooks/useHistory';
+import { PlayerAvatar } from '../../../components/common/PlayerAvatar';
 
 interface HistorySessionItemProps {
   session: HistorySession;
@@ -67,19 +68,12 @@ export const HistorySessionItem: React.FC<HistorySessionItemProps> = ({
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Avatar
-              sx={{
-                width: 24,
-                height: 24,
-                bgcolor: player.profile
-                  ? `hsl(${player.profile.hue}, 80%, 40%)`
-                  : 'action.selected',
-                color: 'common.white',
-                fontSize: '0.8rem',
-              }}
-            >
-              {player.profile ? player.profile.name.charAt(0).toUpperCase() : '?'}
-            </Avatar>
+            <PlayerAvatar
+              name={player.profile?.name}
+              color={player.profile ? `hsl(${player.profile.hue}, 80%, 40%)` : 'action.selected'}
+              size={24}
+              sx={{ color: 'common.white', fontSize: '0.8rem', fontWeight: 'normal' }}
+            />
             <Typography variant="body2">{player.profile?.name || 'Unknown Player'}</Typography>
           </Box>
           <Typography variant="body2" fontWeight="bold" sx={{ fontVariantNumeric: 'tabular-nums' }}>
