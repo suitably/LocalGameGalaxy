@@ -1,11 +1,6 @@
 import React from 'react';
 import {
   alpha,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  Button,
   Table,
   TableBody,
   TableCell,
@@ -16,6 +11,7 @@ import {
   Box,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { InfoDialog } from '../../../components/common/InfoDialog';
 
 interface KnisterCombinationsLegendProps {
   open: boolean;
@@ -64,79 +60,63 @@ export const KnisterCombinationsLegend: React.FC<KnisterCombinationsLegendProps>
   ];
 
   return (
-    <Dialog
+    <InfoDialog
       open={open}
       onClose={onClose}
-      maxWidth="sm"
-      fullWidth
-      PaperProps={{
-        sx: {},
-      }}
+      title={t('games.knister.legend_title', 'Würfelgitter Punkteübersicht')}
     >
-      <DialogTitle sx={{ fontWeight: 800, fontSize: '1.25rem' }}>
-        {t('games.knister.legend_title', 'Würfelgitter Punkteübersicht')}
-      </DialogTitle>
+      <Box
+        sx={{
+          mb: 2,
+          p: 1.5,
+          bgcolor: (theme) => alpha(theme.palette.primary.main, 0.12),
+          borderRadius: 2,
+          border: 1,
+          borderColor: 'primary.main',
+        }}
+      >
+        <Typography variant="body2" sx={{ color: 'primary.text', fontWeight: 600 }}>
+          ★{' '}
+          {t(
+            'games.knister.diagonal_bonus_hint',
+            'Wichtig: Die beiden Diagonalen zählen jeweils DOPPELT (2x Punkte)!',
+          )}
+        </Typography>
+      </Box>
 
-      <DialogContent sx={{ px: { xs: 1.5, sm: 3 } }}>
-        <Box
-          sx={{
-            mb: 2,
-            p: 1.5,
-            bgcolor: (theme) => alpha(theme.palette.primary.main, 0.12),
-            borderRadius: 2,
-            border: 1,
-            borderColor: 'primary.main',
-          }}
-        >
-          <Typography variant="body2" sx={{ color: 'primary.text', fontWeight: 600 }}>
-            ★{' '}
-            {t(
-              'games.knister.diagonal_bonus_hint',
-              'Wichtig: Die beiden Diagonalen zählen jeweils DOPPELT (2x Punkte)!',
-            )}
-          </Typography>
-        </Box>
-
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell sx={{ fontWeight: 'bold' }}>
-                {t('games.knister.combination', 'Kombination')}
+      <Table size="small">
+        <TableHead>
+          <TableRow>
+            <TableCell sx={{ fontWeight: 'bold' }}>
+              {t('games.knister.combination', 'Kombination')}
+            </TableCell>
+            <TableCell sx={{ fontWeight: 'bold' }}>
+              {t('games.knister.example', 'Beispiel')}
+            </TableCell>
+            <TableCell align="right" sx={{ fontWeight: 'bold' }}>
+              {t('games.knister.points', 'Punkte')}
+            </TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {combinations.map((c) => (
+            <TableRow key={c.key} sx={{ '&:last-child td': { border: 0 } }}>
+              <TableCell sx={{ fontWeight: 600 }}>{t(c.key)}</TableCell>
+              <TableCell sx={{ color: 'text.secondary', fontSize: '0.85rem' }}>
+                {c.example}
               </TableCell>
-              <TableCell sx={{ fontWeight: 'bold' }}>
-                {t('games.knister.example', 'Beispiel')}
-              </TableCell>
-              <TableCell align="right" sx={{ fontWeight: 'bold' }}>
-                {t('games.knister.points', 'Punkte')}
+              <TableCell align="right">
+                <Chip
+                  label={`+${c.points}`}
+                  size="small"
+                  color="primary"
+                  sx={{ fontWeight: 700 }}
+                />
               </TableCell>
             </TableRow>
-          </TableHead>
-          <TableBody>
-            {combinations.map((c) => (
-              <TableRow key={c.key} sx={{ '&:last-child td': { border: 0 } }}>
-                <TableCell sx={{ fontWeight: 600 }}>{t(c.key)}</TableCell>
-                <TableCell sx={{ color: 'text.secondary', fontSize: '0.85rem' }}>
-                  {c.example}
-                </TableCell>
-                <TableCell align="right">
-                  <Chip
-                    label={`+${c.points}`}
-                    size="small"
-                    color="primary"
-                    sx={{ fontWeight: 700 }}
-                  />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </DialogContent>
-
-      <DialogActions sx={{ p: 2 }}>
-        <Button onClick={onClose} variant="contained" fullWidth sx={{ borderRadius: 999 }}>
-          {t('common.close', 'Schließen')}
-        </Button>
-      </DialogActions>
-    </Dialog>
+          ))}
+        </TableBody>
+      </Table>
+    </InfoDialog>
   );
 };
