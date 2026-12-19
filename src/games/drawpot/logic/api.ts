@@ -8,7 +8,7 @@
  * - `companion`: the user's Nexumia server (plugin `drawpot`). Creating needs its token; links
  *   carry the server address as `?server=` so participants reach the same server.
  */
-import { PUBLIC_APP_URL } from '../../../lib/publicAppUrl';
+import { hostedApiOrigin, isWorkerHost } from '../../../lib/hostedApi';
 import { getHelperToken } from '../../../lib/companion/companionSettings';
 import type {
   CreateDrawPotInput,
@@ -35,22 +35,10 @@ export type {
 export type DrawPotBackend = { kind: 'cloud' } | { kind: 'companion'; url: string };
 export const CLOUD_BACKEND: DrawPotBackend = { kind: 'cloud' };
 
-/** True when `hostname` serves the worker itself (production, workers.dev previews). */
-export const isWorkerHost = (hostname: string): boolean =>
-  hostname === 'nexumia.de' ||
-  hostname.endsWith('.nexumia.de') ||
-  hostname.endsWith('.workers.dev');
+export { isWorkerHost };
 
 export function apiOrigin(): string {
-  const override = import.meta.env.VITE_DRAWPOT_API as string | undefined;
-  if (override) return override.replace(/\/+$/, '');
-  if (
-    typeof window !== 'undefined' &&
-    window.location.protocol === 'https:' &&
-    isWorkerHost(window.location.hostname)
-  )
-    return window.location.origin;
-  return PUBLIC_APP_URL;
+  return hostedApiOrigin(import.meta.env.VITE_DRAWPOT_API as string | undefined);
 }
 
 const trimUrl = (url: string) => url.replace(/\/+$/, '');

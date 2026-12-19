@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import SimplePeer from 'simple-peer';
 import Client from 'bittorrent-tracker';
-import { getIceServers } from './iceServers';
+import { awaitTurnRelay, getIceServers } from './iceServers';
 import { RECONNECT_DELAY_MS, sendIdentity, startCandidatePeer } from './clientCandidatePeer';
 import {
   filterTrackerUrlsForPage,
@@ -40,8 +40,6 @@ export interface WebRTCClientOptions<TMessage extends WireMessage = WireMessage>
   onMessage?: (message: TMessage) => void;
   /** Whether to automatically connect to the party on mount or when partyId changes. */
   autoConnect?: boolean;
-  /** Async callback to request and return the microphone audio MediaStream. */
-  getMediaStream?: () => Promise<MediaStream | null>;
   /** Callback to obtain player identity info (name, color hue, persistent deviceId). */
   getIdentity?: () => ClientIdentity;
 }
@@ -81,7 +79,6 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
 
   const peerRef = useRef<SimplePeer.Instance | null>(null);
   const trackerClientRef = useRef<Client | null>(null);
-  const mediaStreamRef = useRef<MediaStream | null>(null);
 
   const handledTrackerPeersRef = useRef<Set<string>>(new Set());
   const candidatePeersRef = useRef<Set<SimplePeer.Instance>>(new Set());
@@ -100,7 +97,7 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
 
   const initiatedTrackersRef = useRef<Set<string>>(new Set());
   const discoveryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  /** Counts connect() calls; an attempt that was overtaken while waiting for the microphone stops. */
+  /** Counts connect() calls; an attempt that was overtaken while waiting for the TURN relay stops. */
   const connectAttemptRef = useRef(0);
   const lastConnectAtRef = useRef(0);
 
@@ -136,10 +133,6 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
       trackerClientRef.current.destroy();
       trackerClientRef.current = null;
     }
-    if (mediaStreamRef.current) {
-      mediaStreamRef.current.getTracks().forEach((track) => track.stop());
-      mediaStreamRef.current = null;
-    }
 
     handledTrackerPeersRef.current.clear();
     initiatedTrackersRef.current.clear();
@@ -164,7 +157,6 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
   const initiateConnection = useCallback(
     (trackerPeer: TrackerPeer, trackerPeerId: string) => {
       startCandidatePeer(trackerPeer, trackerPeerId, {
-        mediaStream: () => mediaStreamRef.current || undefined,
         isConnected: () => isWebRTCConnectedRef.current,
         activePeer: () => peerRef.current,
         candidates: candidatePeersRef.current,
@@ -245,19 +237,8 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
     lastConnectAtRef.current = Date.now();
 
     try {
-      updateStatus('Requesting permissions...', 'status-connecting');
-
-      if (optionsRef.current.getMediaStream) {
-        const stream = await optionsRef.current.getMediaStream();
-        if (attempt !== connectAttemptRef.current) {
-          // A newer connect() (or unmount) took over meanwhile; a second tracker client would
-          // open duplicate connections to the host.
-          stream?.getTracks().forEach((track) => track.stop());
-          return;
-        }
-        mediaStreamRef.current = stream;
-      }
-
+      await awaitTurnRelay();
+      if (attempt !== connectAttemptRef.current) return;
       updateStatus('Connecting to party...', 'status-connecting');
 
       const infoHash = stringToInfoHash(partyId);
