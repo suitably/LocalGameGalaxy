@@ -1,0 +1,1 @@
+- **Internal: one score-ranking helper**: `sortByScoreDesc` in `src/lib/utils/ranking.ts` replaces inline descending score sorts in Cards, Melodiq and Knister (no behaviour change).
