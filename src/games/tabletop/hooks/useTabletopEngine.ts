@@ -31,6 +31,7 @@ import { usePanPinch } from './usePanPinch';
 import { useCoalescedMove } from './useCoalescedMove';
 import { createDragFrameStore, type DragPosition } from './dragFrameStore';
 import { generateUUID } from '../../../lib/uuid';
+import { vibrate } from '../../../lib/haptics';
 export type { GridSnapDef };
 export type { TransformState } from './usePanPinch';
 export { snapToGridCoords };
@@ -129,7 +130,7 @@ export function useTabletopEngine(options: TabletopEngineOptions) {
       const start = dragStartRef.current;
       if (!start?.source || hasMovedRef.current) return;
       start.source.longPressed = true;
-      navigator.vibrate?.(15);
+      vibrate(15);
       // Lift the source under the finger as feedback.
       setIsDraggingActive(true);
       dragFrames.set({ pointer: { x: start.pointerX, y: start.pointerY }, position: null });

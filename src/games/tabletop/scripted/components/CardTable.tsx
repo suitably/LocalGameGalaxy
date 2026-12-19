@@ -15,6 +15,7 @@ import { RoundSummaryPanel } from './RoundSummaryPanel';
 import { SeatBadges } from './SeatBadges';
 import { SlotGrid } from './SlotGrid';
 import { TablePiles } from './TablePiles';
+import { vibrate } from '../../../../lib/haptics';
 
 interface CardTableProps {
   view: ScriptView;
@@ -44,7 +45,7 @@ export const CardTable: React.FC<CardTableProps> = ({
   const onSlot = (ref: SlotRef) => onMove({ kind: 'slot', ...ref });
 
   useEffect(() => {
-    if (myTurn && typeof navigator !== 'undefined') navigator.vibrate?.(40);
+    if (myTurn) vibrate(40);
   }, [myTurn]);
 
   const actions = (
