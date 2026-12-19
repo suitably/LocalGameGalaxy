@@ -20,7 +20,8 @@ import RestartAltIcon from '@mui/icons-material/RestartAltRounded';
 import PlayCircleOutlineIcon from '@mui/icons-material/PlayCircleOutlineRounded';
 import MusicNoteIcon from '@mui/icons-material/MusicNoteRounded';
 import { useTranslation } from 'react-i18next';
-import { MINI_PLAYER_OFFSET, SAFE_AREA_BOTTOM } from './miniPlayerLayout';
+import { MINI_PLAYER_OFFSET } from './miniPlayerLayout';
+import { SAFE_BOTTOM } from '../../../lib/safeArea';
 import type { SongMeta, Song } from '../db';
 import { coverUrlOf } from '../logic/songStatus';
 import { CONTROLLER_TARGET } from '../../../lib/touchTarget';
@@ -70,7 +71,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({
         left: 0,
         right: 0,
         height: MINI_PLAYER_OFFSET,
-        pb: SAFE_AREA_BOTTOM,
+        pb: SAFE_BOTTOM,
         display: 'flex',
         alignItems: 'center',
         px: 2,

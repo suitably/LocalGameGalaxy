@@ -14,7 +14,7 @@ import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
 import { useTranslation } from 'react-i18next';
 import type { PlayerSeat } from '../player-management';
 import { SharePlayerRow } from './SharePlayerRow';
-import { COPIED_FEEDBACK_MS } from './useShareOrCopy';
+import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { useIsPhone } from '../../hooks/useBreakpoint';
 
 export interface SessionPlayerItem {
@@ -62,7 +62,9 @@ export const ShareSessionLinksDialog: React.FC<ShareSessionLinksDialogProps> = (
 }) => {
   const { t } = useTranslation();
   const phone = useIsPhone();
-  const [copiedPlayerId, setCopiedPlayerId] = useState<string | null>(null);
+  const { copied, copy } = useCopyToClipboard();
+  const [lastCopiedPlayerId, setCopiedPlayerId] = useState<string | null>(null);
+  const copiedPlayerId = copied ? lastCopiedPlayerId : null;
   const [activeQrPlayerId, setActiveQrPlayerId] = useState<string | null>(null);
 
   const handleToggleQr = (playerId: string) => {
@@ -74,15 +76,8 @@ export const ShareSessionLinksDialog: React.FC<ShareSessionLinksDialogProps> = (
   };
 
   const copyForPlayer = async (playerId: string, text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch (e) {
-      // No clipboard access (insecure context or denied): no "copied" feedback.
-      console.warn('[ShareSessionLinksDialog] Copy failed:', e);
-      return;
-    }
-    setCopiedPlayerId(playerId);
-    setTimeout(() => setCopiedPlayerId(null), COPIED_FEEDBACK_MS);
+    // No clipboard access (insecure context or denied): no "copied" feedback.
+    if (await copy(text)) setCopiedPlayerId(playerId);
   };
 
   const handleCopyLink = (playerId: string) => {

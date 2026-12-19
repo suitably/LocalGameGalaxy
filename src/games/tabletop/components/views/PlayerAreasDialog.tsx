@@ -37,6 +37,7 @@ import {
 } from '../../logic/playerAreas';
 import type { PlayerAreaMode } from '../../logic/playerAreas';
 import { ConfirmDialog } from '../../../../components/common/ConfirmDialog';
+import { EmptyState } from '../../../../components/common/EmptyState';
 import type { AreaOverview } from '../../logic/playerAreas';
 import type { PlayerAreasMenu } from '../../hooks/usePlayerAreas';
 
@@ -113,11 +114,7 @@ export const PlayerAreasDialog: React.FC<PlayerAreasDialogProps> = ({ game, menu
         <ListSubheader disableGutters sx={{ mt: 1 }}>
           {k('list')}
         </ListSubheader>
-        {seats.length === 0 && (
-          <Typography variant="body2" color="text.secondary">
-            {k('empty')}
-          </Typography>
-        )}
+        {seats.length === 0 && <EmptyState dense message={k('empty')} />}
         {seats.map(({ seat, areas }) => (
           <List
             key={seat}

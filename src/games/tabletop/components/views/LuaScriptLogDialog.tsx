@@ -15,6 +15,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
+import { EmptyState } from '../../../../components/common/EmptyState';
 import { useTranslation } from 'react-i18next';
 import type { LuaRuntimeHost } from '../../logic/luaRuntimeHost';
 
@@ -35,7 +36,7 @@ export const LuaScriptLogDialog: React.FC<LuaScriptLogDialogProps> = ({ host, on
             {t(`games.tabletop.lua.status_${host.status}`)}
           </Typography>
           {host.log.length === 0 ? (
-            <Typography variant="body2">{t('games.tabletop.lua.log_empty')}</Typography>
+            <EmptyState dense message={t('games.tabletop.lua.log_empty')} />
           ) : (
             <Stack spacing={0.5} sx={{ fontFamily: 'monospace', fontSize: '0.85rem' }}>
               {host.log.map((line, i) => (

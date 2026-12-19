@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { alpha, Box, Button, Typography, Paper, IconButton, Tooltip } from '@mui/material';
 import CloudQueueIcon from '@mui/icons-material/CloudQueueRounded';
 import ContentCopyIcon from '@mui/icons-material/ContentCopyRounded';
@@ -6,19 +6,18 @@ import CheckIcon from '@mui/icons-material/CheckRounded';
 import LaunchIcon from '@mui/icons-material/LaunchRounded';
 import TerminalIcon from '@mui/icons-material/TerminalRounded';
 import { useTranslation } from 'react-i18next';
+import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
 
 export const SetupCloudflareTab: React.FC = () => {
   const { t } = useTranslation();
-  const [copiedCli, setCopiedCli] = useState(false);
+  const { copied: copiedCli, copy: copyCli } = useCopyToClipboard();
 
   const deployUrl =
     'https://deploy.workers.cloudflare.com/?url=https://github.com/suitably/LocalGameGalaxy/tree/main/server';
   const cliCmd = 'cd server && npx wrangler deploy';
 
   const handleCopyCli = () => {
-    navigator.clipboard.writeText(cliCmd);
-    setCopiedCli(true);
-    setTimeout(() => setCopiedCli(false), 2500);
+    void copyCli(cliCmd);
   };
 
   return (
