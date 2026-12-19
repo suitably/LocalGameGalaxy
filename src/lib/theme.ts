@@ -271,7 +271,7 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
             alignItems: 'stretch',
             gap: 8,
             padding: 16,
-            '& > .MuiButtonBase-root': { width: '100%', margin: 0 },
+            '& > .MuiButton-root': { width: '100%', margin: 0 },
           },
         }),
       },
