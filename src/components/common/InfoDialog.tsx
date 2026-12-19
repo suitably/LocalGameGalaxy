@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { Button, Dialog, DialogActions, DialogContent, useMediaQuery } from '@mui/material';
-import type { Breakpoint, Theme } from '@mui/material/styles';
+import { Button, Dialog, DialogActions, DialogContent } from '@mui/material';
+import type { Breakpoint } from '@mui/material/styles';
+import { useIsPhone } from '../../hooks/useBreakpoint';
 import { useTranslation } from 'react-i18next';
 import { DialogTitleBar } from './DialogTitleBar';
 
@@ -35,7 +36,7 @@ export function InfoDialog({
   fullScreenOnPhone = false,
 }: InfoDialogProps) {
   const { t } = useTranslation();
-  const isPhone = useMediaQuery((theme: Theme) => theme.breakpoints.down('sm'));
+  const isPhone = useIsPhone();
 
   return (
     <Dialog
