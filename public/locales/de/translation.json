@@ -443,6 +443,78 @@
         "table_hint": "Dieses Gerät zeigt den Tisch"
       }
     },
+    "whisperword": {
+      "title": "Flüsterwort",
+      "description": "Erratet das geheime Wort mit Ja/Nein-Fragen – während ein Fälscher euch heimlich in die Irre führt.",
+      "pass_to": "Gib das Handy an {{name}}",
+      "show": "Anzeigen",
+      "roles": {
+        "archivist": "Archivar",
+        "forger": "Fälscher",
+        "confidant": "Mitwisser",
+        "reader": "Leser"
+      },
+      "setup": {
+        "default_player": "Spieler {{n}}",
+        "difficulty": "Wörter",
+        "difficulty_easy": "Leicht",
+        "difficulty_medium": "Mittel",
+        "difficulty_hard": "Schwer",
+        "forgers": "Fälscher",
+        "timer": "Fragezeit",
+        "minutes_one": "{{count}} Min.",
+        "minutes_other": "{{count}} Min."
+      },
+      "pick": {
+        "public_hint": "{{name}} ist in dieser Runde der Archivar. Das dürfen alle wissen.",
+        "title": "Wähle das geheime Wort"
+      },
+      "reveal": {
+        "you_are": "Du bist",
+        "word_is": "Das Wort ist „{{word}}“",
+        "goal_forger": "Stelle Fragen, die vom Wort wegführen. Wird es trotzdem erraten, gewinnst du, wenn du den Mitwisser benennst.",
+        "goal_confidant": "Hilf der Runde, das Wort zu finden, aber lass dich nicht erwischen: Der Fälscher gewinnt, wenn er dich benennt.",
+        "goal_reader": "Du kennst das Wort nicht. Stelle Ja/Nein-Fragen und finde es.",
+        "hide": "Verstanden, verbergen"
+      },
+      "questions": {
+        "hint": "{{name}} hält das Handy und beantwortet jede Frage per Tipp – ohne zu sprechen.",
+        "answers_left_one": "Noch {{count}} Antwort",
+        "answers_left_other": "Noch {{count}} Antworten",
+        "yes": "Ja",
+        "no": "Nein",
+        "maybe": "Vielleicht",
+        "solved": "Wort erraten!",
+        "pause": "Pause",
+        "resume": "Weiter",
+        "peek": "Wort ansehen"
+      },
+      "accuse": {
+        "title_solved": "Das Wort wurde erraten!",
+        "title_time": "Die Zeit ist um",
+        "title_answers": "Keine Antworten mehr",
+        "find_confidant_one": "Fälscher {{names}}, gib dich zu erkennen und benenne den Mitwisser.",
+        "find_confidant_other": "Fälscher {{names}}, gebt euch zu erkennen und einigt euch auf den Mitwisser.",
+        "find_forger": "Das Wort bleibt geheim. Beratet euch und einigt euch auf eine Person: Wer ist ein Fälscher?"
+      },
+      "result": {
+        "readers_win": "Die Leser gewinnen!",
+        "forgers_win": "Die Fälscher gewinnen!",
+        "word_was": "Das Wort war „{{word}}“.",
+        "accused": "{{name}} wurde benannt: {{role}}",
+        "play_again": "Nochmal spielen"
+      },
+      "info": {
+        "title": "So wird gespielt",
+        "rules": [
+          "Eine Person ist der Archivar. Sie wählt ein geheimes Wort und beantwortet die Fragen der Runde nur per Tipp auf Ja, Nein oder Vielleicht.",
+          "Alle anderen sehen sich ihre Rolle geheim an. Leser kennen das Wort nicht. Der Fälscher kennt es und versucht, die Runde in die Irre zu führen. Der Mitwisser kennt es auch und hilft unauffällig.",
+          "Die Runde hat begrenzte Zeit und 30 Antworten, um das Wort zu finden.",
+          "Wort erraten: Der Fälscher gibt sich zu erkennen und benennt eine Person. Ist das der Mitwisser, gewinnen doch noch die Fälscher.",
+          "Wort nicht erraten: Die Runde einigt sich auf eine Person. Ist das ein Fälscher, gewinnen doch noch die Leser."
+        ]
+      }
+    },
     "qwixx": {
       "title": "Farbreihen",
       "description": "Taktischer Würfel-Klassiker. Kreuze Zahlen von links nach rechts an, schließe Reihen ab und sammle die meisten Punkte!"

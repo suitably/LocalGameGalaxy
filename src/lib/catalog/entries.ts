@@ -16,6 +16,7 @@ import { definition as melodiq } from '../../games/melodiq/definition';
 import { definition as melodiqNotes } from '../../games/melodiq-notes/definition';
 import { definition as werewolf } from '../../games/werewolf/definition';
 import { definition as imposter } from '../../games/imposter/definition';
+import { definition as whisperword } from '../../games/whisperword/definition';
 import { definition as party } from '../../features/party/definition';
 import { definition as wordle } from '../../games/wordle/definition';
 import { definition as sudoku } from '../../games/sudoku/definition';
@@ -38,6 +39,7 @@ export const ROUTE_GAMES: readonly GameDefinition[] = [
   melodiqNotes,
   werewolf,
   imposter,
+  whisperword,
   party,
   wordle,
   sudoku,

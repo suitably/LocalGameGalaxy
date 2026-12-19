@@ -94,6 +94,7 @@ describe('game catalogue', { timeout: 30000 }, () => {
       'melodiq-notes',
       'werewolf',
       'imposter',
+      'whisperword',
       'wordle',
       'sudoku',
       'standard-cards',
