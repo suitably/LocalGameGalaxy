@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { piecePalette } from '../../../themeTokens';
+import { piecePalette } from '../../../lib/themeTokens';
 import { hueForPieceColor, PIECE_HUES, pieceColorForHue, singerColor } from './singerColor';
 
 describe('pieceColorForHue', () => {

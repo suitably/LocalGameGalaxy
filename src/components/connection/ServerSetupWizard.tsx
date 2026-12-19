@@ -25,7 +25,7 @@ import { SetupBinaryTab } from './setup/SetupBinaryTab';
 import { SetupDockerTab } from './setup/SetupDockerTab';
 import { SetupCloudflareTab } from './setup/SetupCloudflareTab';
 import { SetupOneLinerTab } from './setup/SetupOneLinerTab';
-import { settingsCardSx } from '../../features/settings/settingsStyles';
+import { settingsCardSx } from '../settings/settingsStyles';
 
 type WizardTab = 'binary' | 'docker' | 'cloudflare' | 'terminal';
 

@@ -1,4 +1,4 @@
-import { MqttMailboxService } from '../../../modules/sync/MqttMailboxService';
+import { MqttMailboxService } from '../../../modules/sync';
 import type { GameSnapshot } from './types';
 
 export const guessArtMailbox = new MqttMailboxService<GameSnapshot>({

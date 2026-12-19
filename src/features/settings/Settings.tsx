@@ -10,7 +10,7 @@ import { GameSettingsDetail } from './components/GameSettingsDetail';
 import { SettingsPageLayout } from './SettingsPageLayout';
 import { SettingsRail } from './SettingsRail';
 import { isEntryActive, useSettingsNav } from './settingsNavModel';
-import { parseSettingsLocation, settingsPath, type SettingsTarget } from './settingsRoutes';
+import { parseSettingsLocation, settingsPath, type SettingsTarget } from '../../lib/settingsRoutes';
 
 /** Master-detail settings page (rail + detail on `md`+, list page / detail page below). */
 export const Settings: React.FC = () => {

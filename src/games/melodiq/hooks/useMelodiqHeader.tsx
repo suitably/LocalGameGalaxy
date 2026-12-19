@@ -9,7 +9,7 @@ import QueueMusicIcon from '@mui/icons-material/QueueMusicRounded';
 import QrCodeIcon from '@mui/icons-material/QrCodeRounded';
 import FolderOpenIcon from '@mui/icons-material/FolderOpenRounded';
 import GroupsIcon from '@mui/icons-material/GroupsRounded';
-import { universalPartyManager } from '../../../features/party/logic/universalPartyManager';
+import { universalPartyManager } from '../../../modules/party';
 import { parseGameUrlParams } from '../../../modules/sharing';
 
 import { type LoadingProgress } from './useSongsCore';

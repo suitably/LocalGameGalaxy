@@ -1,6 +1,6 @@
 # DESIGN.md — Nexumia visual system
 
-Status: **partly implemented.** Dark and light tokens (with the mode setting, §9), fonts, logo and app icons are live (`src/themeTokens.ts`, `src/theme.ts`); some games' hard-coded colours are not yet migrated (§10). This file is the target every new or changed screen follows; the migration steps are in §10. Covers the whole product: hub, game screens, phone controllers, TV mode and the Android app.
+Status: **partly implemented.** Dark and light tokens (with the mode setting, §9), fonts, logo and app icons are live (`src/lib/themeTokens.ts`, `src/lib/theme.ts`); some games' hard-coded colours are not yet migrated (§10). This file is the target every new or changed screen follows; the migration steps are in §10. Covers the whole product: hub, game screens, phone controllers, TV mode and the Android app.
 
 ## 1. Direction: "Game night on the couch"
 
@@ -68,7 +68,7 @@ Rules:
 - Colour is never the only signal: pair it with the player's name, initial, number or a shape (colour-blind players, glare on a TV).
 - Tints for large areas (a player's score column, a row background): the piece colour at 16 % opacity over `bg.surface`, text stays `text.primary`.
 - Game-specific needs that the palette cannot cover (e.g. Sudoku conflict highlights, Wordle letter states) map to roles first (`success`, `warning`, `error`, `accent`). Anything still missing is added here as a token, never inline.
-- In code: `theme.palette.piece.*` in components, `piecePalette`, `PIECE_ORDER`, `pieceColorForSlot()` and `pieceNeutrals` (white/black pieces) from `src/themeTokens.ts` in logic and canvas code. A game that offers a colour-blind palette for states (hit / miss …) takes it from `colorBlindPalette` (Okabe & Ito) in the same file, and still pairs it with a shape or word.
+- In code: `theme.palette.piece.*` in components, `piecePalette`, `PIECE_ORDER`, `pieceColorForSlot()` and `pieceNeutrals` (white/black pieces) from `src/lib/themeTokens.ts` in logic and canvas code. A game that offers a colour-blind palette for states (hit / miss …) takes it from `colorBlindPalette` (Okabe & Ito) in the same file, and still pairs it with a shape or word.
 - **Exempt — table content:** what a game _depicts_ keeps realistic or user-defined colours: playing-card faces and suits, wood holders, table felt, imported Tabletop widget colours (`src/games/tabletop/logic/*` parsers), MusicXML colours, the karaoke lyric highlight on video. Exempt colours never style UI chrome (buttons, dialogs, navigation, selection).
 
 ## 3. Typography
@@ -88,16 +88,16 @@ Numbers that change (scores, timers, dice totals) use `font-variant-numeric: tab
 
 Base 16px (`1rem`). Body text never below 16px; `caption` only for labels and metadata.
 
-| Token     | Size / line height                  | Weight                | Family  | MUI variant                                           |
-| --------- | ----------------------------------- | --------------------- | ------- | ----------------------------------------------------- |
-| `display` | 3.5rem / 1.05                       | 800                   | Display | `display`; `scoreText` (`themeTokens.ts`) for numbers |
-| `h1`      | 2.5rem / 1.1                        | 750                   | Display | `h1`                                                  |
-| `h2`      | 2rem / 1.15                         | 700                   | Display | `h2`                                                  |
-| `h3`      | 1.75rem / 1.2 (`h4`: 1.5rem / 1.25) | 700                   | Display | `h3`, `h4`                                            |
-| `title`   | 1.25rem / 1.3 (`h6`: 1.1rem)        | 650                   | Text    | `h5`, `h6`, dialog titles, card titles                |
-| `body`    | 1rem / 1.5                          | 400 (strong: 600)     | Text    | `body1`, `subtitle1` (600)                            |
-| `small`   | 0.875rem / 1.45                     | 400 / 600             | Text    | `body2`, `subtitle2`, `button` (600)                  |
-| `caption` | 0.75rem / 1.35                      | 600, +0.02em tracking | Text    | `caption`, `overline` (no uppercase)                  |
+| Token     | Size / line height                  | Weight                | Family  | MUI variant                                               |
+| --------- | ----------------------------------- | --------------------- | ------- | --------------------------------------------------------- |
+| `display` | 3.5rem / 1.05                       | 800                   | Display | `display`; `scoreText` (`lib/themeTokens.ts`) for numbers |
+| `h1`      | 2.5rem / 1.1                        | 750                   | Display | `h1`                                                      |
+| `h2`      | 2rem / 1.15                         | 700                   | Display | `h2`                                                      |
+| `h3`      | 1.75rem / 1.2 (`h4`: 1.5rem / 1.25) | 700                   | Display | `h3`, `h4`                                                |
+| `title`   | 1.25rem / 1.3 (`h6`: 1.1rem)        | 650                   | Text    | `h5`, `h6`, dialog titles, card titles                    |
+| `body`    | 1rem / 1.5                          | 400 (strong: 600)     | Text    | `body1`, `subtitle1` (600)                                |
+| `small`   | 0.875rem / 1.45                     | 400 / 600             | Text    | `body2`, `subtitle2`, `button` (600)                      |
+| `caption` | 0.75rem / 1.35                      | 600, +0.02em tracking | Text    | `caption`, `overline` (no uppercase)                      |
 
 Buttons use sentence case (no `textTransform`). Long text (rules, help) is capped at 68ch.
 
@@ -109,7 +109,7 @@ Buttons use sentence case (no `textTransform`). Long text (rules, help) is cappe
 | Host PC / laptop             | Scale as above.                                                                                |
 | TV mode (1080p+, 3 m away)   | Scale × 1.5 (body 24px, `display` 5.25rem); nothing smaller than 20px; max 3 actions per view. |
 
-Implementation: `createTvTheme()` in `src/themeTv.ts` (explicit ×1.5 sizes, min 20px, 32px icons, 48px container gutter, always dark), applied by `src/components/common/TvThemeProvider.tsx` around TV views. Inside it `useIsTvMode()` (`src/hooks/useIsTvMode.ts`) is true, the one TV check for components (#554); TV text uses typography variants, not hard-coded `fontSize`, so the floor applies.
+Implementation: `createTvTheme()` in `src/lib/themeTv.ts` (explicit ×1.5 sizes, min 20px, 32px icons, 48px container gutter, always dark), applied by `src/components/common/TvThemeProvider.tsx` around TV views. Inside it `useIsTvMode()` (`src/hooks/useIsTvMode.ts`) is true, the one TV check for components (#554); TV text uses typography variants, not hard-coded `fontSize`, so the floor applies.
 
 ## 4. Spacing and layout
 
@@ -216,13 +216,13 @@ Generated from `design/brand/nexumia-mark.svg`: `public/pwa/*.png` (any: mark on
 
 Both modes are first-class. Default follows the system (`prefers-color-scheme`); a user setting (system / dark / light, Settings → General → Appearance) overrides it. TV mode is always dark. Every token in §2 has both values; anything added must define both.
 
-Implementation: `appTheme` in `src/theme.ts` (MUI `colorSchemes` dark + light), `ColorModeProvider` in `src/context/ColorModeProvider.tsx` (mode from `STORAGE_KEYS.COLOR_MODE` via `src/lib/storage.ts`, never MUI's `mui-mode`; also sets `theme-color`), `TvThemeProvider` forces dark. Primary-coloured text uses `theme.palette.primary.text`. Canvas and video surfaces (Melodiq stage and lyrics, Melodiq Notes stage, Tabletop table content) stay dark by design. The hub uses the ink lock-up (`src/assets/nexumia-banner-ink.svg`) in light mode. Checked with `node scripts/a11y-audit.cjs --theme light` (0 violations on hub, settings and every game start screen).
+Implementation: `appTheme` in `src/lib/theme.ts` (MUI `colorSchemes` dark + light), `ColorModeProvider` in `src/context/ColorModeProvider.tsx` (mode from `STORAGE_KEYS.COLOR_MODE` via `src/lib/storage.ts`, never MUI's `mui-mode`; also sets `theme-color`), `TvThemeProvider` forces dark. Primary-coloured text uses `theme.palette.primary.text`. Canvas and video surfaces (Melodiq stage and lyrics, Melodiq Notes stage, Tabletop table content) stay dark by design. The hub uses the ink lock-up (`src/assets/nexumia-banner-ink.svg`) in light mode. Checked with `node scripts/a11y-audit.cjs --theme light` (0 violations on hub, settings and every game start screen).
 
 ## 10. Implementation and migration
 
 Order (each step its own PR):
 
-1. ~~**Tokens in code**~~ — done for dark (`src/themeTokens.ts` holds dark, light and piece tokens; `src/theme.ts` builds a dark-only MUI theme, no `colorSchemes`/CSS variables yet, because MUI would follow the system mode and keep its own `localStorage` key). Original plan: rewrite `src/theme.ts` with MUI `colorSchemes` (`dark` + `light`) and CSS variables (`cssVariables: true`), the piece palette as a custom palette key, typography (§3), `shape.borderRadius: 4`, component overrides (§6). Update `index.css`, `index.html` and the PWA manifest in `vite.config.ts` to `bg.canvas`.
+1. ~~**Tokens in code**~~ — done for dark (`src/lib/themeTokens.ts` holds dark, light and piece tokens; `src/lib/theme.ts` builds a dark-only MUI theme, no `colorSchemes`/CSS variables yet, because MUI would follow the system mode and keep its own `localStorage` key). Original plan: rewrite `src/lib/theme.ts` with MUI `colorSchemes` (`dark` + `light`) and CSS variables (`cssVariables: true`), the piece palette as a custom palette key, typography (§3), `shape.borderRadius: 4`, component overrides (§6). Update `index.css`, `index.html` and the PWA manifest in `vite.config.ts` to `bg.canvas`.
 2. ~~**Fonts**~~ — done: add both `@fontsource-variable` packages, import in `src/main.tsx`.
 3. ~~**Mode setting**~~ — done (§9, #499): `STORAGE_KEYS.COLOR_MODE`, Settings → General → Appearance, `colorSchemes` with `lightTokens`.
 4. ~~**Hub**~~ — done: tiles and filter use the areas (`src/lib/areas.ts`, `src/features/hub/HubGameCard.tsx`, `HubAreaFilter.tsx`). Areas are set per catalogue entry (`area` in `src/games/<id>/definition.tsx`, ADR-0011).

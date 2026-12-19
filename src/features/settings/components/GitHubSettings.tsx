@@ -19,7 +19,7 @@ import VisibilityOffIcon from '@mui/icons-material/VisibilityOffRounded';
 import OpenInNewIcon from '@mui/icons-material/OpenInNewRounded';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { testGitHubToken } from '../../../lib/github';
-import { settingsCardSx } from '../settingsStyles';
+import { settingsCardSx } from '../../../components/settings/settingsStyles';
 
 /**
  * GitHubSettings [ID: COMP-GITHUB-SETTINGS]

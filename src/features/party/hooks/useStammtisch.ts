@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { getRoomKey } from '../../../modules/sync/roomKeys';
-import { universalPartyManager, type PartyRoomState } from '../logic/universalPartyManager';
+import { universalPartyManager, type PartyRoomState } from '../../../modules/party';
 import {
   DEFAULT_STAMMTISCH_NAME,
   cleanStammtischName,

@@ -1,0 +1,32 @@
+/**
+ * Party room engine: room state and roster logic, the MQTT mailbox, the hooks every room game
+ * uses to follow the lobby, and the shared in-game widgets. The lobby screen itself lives in
+ * `src/features/party`. The room-game hooks (`usePartyRoomGame`, `useSealedPartyGame`) and `RoomMarkers`
+ * reach the header through `context/headerLayoutContextCore` (a declared layer exception).
+ */
+export {
+  universalPartyManager,
+  type PartyGameType,
+  type PartyRoomState,
+} from './logic/universalPartyManager';
+export { partyMailbox } from './logic/partyMailbox';
+export { getOrCreatePlayerName, savePlayerName } from './logic/playerName';
+export { isSpectatorPlayer, seatOf } from './logic/partyRoster';
+export {
+  buildInviteRoute,
+  buildPartyShareUrl,
+  findGameRoute,
+  getGameRoute,
+  resolveLobbyEntry,
+  resolvePendingLaunch,
+} from './logic/partyRoutes';
+export { shouldFollowIntoGame, visitedGameAt } from './logic/lobbyReturn';
+export { useFollowPartyLobby } from './hooks/useFollowPartyLobby';
+export { usePartyRoomPlayers, type RoomPlayer } from './hooks/usePartyRoomPlayers';
+export { usePartyRoomGame } from './hooks/usePartyRoomGame';
+export { useSealedPartyGame } from './hooks/useSealedPartyGame';
+export { InvitePlayersButton } from './components/InvitePlayersButton';
+export { RoomMarkers } from './components/RoomMarkers';
+export { PartyHelpNotice } from './components/PartyHelpNotice';
+export { PartyRoomConnecting, PartyRoomScoreboard } from './components/PartyRoomScoreboard';
+export { PartySheetPicker } from './components/PartySheetPicker';

@@ -2,15 +2,15 @@
 type: Styling Guide
 title: Styling, Theme & Multi-Device Layout Architecture
 description: MUI theming conventions, palette tokens, Capacitor safe area insets, and responsive layout guidelines.
-resource: src/theme.ts
+resource: src/lib/theme.ts
 tags: [styling, mui, theme, css, mobile, capacitor]
 status: stable
 generated:
   at: 2026-09-27T10:00:00Z
   by: previous-agent
 verified:
-  at: 2026-10-25
-  method: '2026-10-23: §1 and §6 checked against src/theme.ts, src/index.css, index.html and package.json'
+  at: 2026-12-19
+  method: '2026-10-23: §1 and §6 checked against src/lib/theme.ts, src/index.css, index.html and package.json'
 ---
 
 # Styling, Theme & Multi-Device Layout Architecture
@@ -21,8 +21,8 @@ verified:
 
 LocalGameGalaxy uses **Material UI (MUI) v7** for all UI components and theming.
 
-- The global theme is defined in `src/theme.ts`.
-- Dark and light mode: `src/theme.ts` builds `appTheme` with MUI `colorSchemes` (`dark` + `light`, no CSS variables) from `darkTokens` / `lightTokens` in `src/themeTokens.ts`; the `piece` palette is `theme.palette.piece`. `ColorModeProvider` (`src/context/ColorModeProvider.tsx`) picks the scheme from the user setting `STORAGE_KEYS.COLOR_MODE` (`system` default / `dark` / `light`, `src/lib/colorMode.ts`, Settings → General → Appearance); MUI's own `mui-mode` storage is disabled (`storageManager={null}`). TV views use `TvThemeProvider` (dark-only `baseTheme`) and stay dark. See [DESIGN.md](../../DESIGN.md) §9.
+- The global theme is defined in `src/lib/theme.ts`.
+- Dark and light mode: `src/lib/theme.ts` builds `appTheme` with MUI `colorSchemes` (`dark` + `light`, no CSS variables) from `darkTokens` / `lightTokens` in `src/lib/themeTokens.ts`; the `piece` palette is `theme.palette.piece`. `ColorModeProvider` (`src/context/ColorModeProvider.tsx`) picks the scheme from the user setting `STORAGE_KEYS.COLOR_MODE` (`system` default / `dark` / `light`, `src/lib/colorMode.ts`, Settings → General → Appearance); MUI's own `mui-mode` storage is disabled (`storageManager={null}`). TV views use `TvThemeProvider` (dark-only `baseTheme`) and stay dark. See [DESIGN.md](../../DESIGN.md) §9.
 - Primary-coloured text, icons and thin parts use `primary.text` (`theme.palette.primary.text`, sx `'primary.text'`); `primary.main` (sun-yellow) is the fill colour and is unreadable on paper. Theme overrides already map `Typography`/`SvgIcon` `color="primary"`, text/outlined buttons, links, outlined chips and selected toggle buttons/tabs.
 - The visual system (colors, type, spacing, radius, components) is defined in [DESIGN.md](../../DESIGN.md). Dark tokens, fonts and logo are implemented; the remaining migration order is in DESIGN.md §10.
 - Theme tokens (colors, typography, spacing) are accessed via `theme.palette.*` — **never hardcode hex color values**.

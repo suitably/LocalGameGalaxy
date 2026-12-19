@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Box, FormControlLabel, Stack, Switch, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { darkTokens } from '../../../themeTokens';
+import { darkTokens } from '../../../lib/themeTokens';
 import {
   getJudgementPalette,
   JUDGEMENT_PALETTES,

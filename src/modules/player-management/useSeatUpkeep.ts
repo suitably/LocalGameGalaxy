@@ -9,7 +9,7 @@
  *   also as a system notification while the app is in the background.
  */
 import { useCallback, useEffect, useState } from 'react';
-import i18n from '../../i18n';
+import i18n from '../../lib/i18n';
 import { localNotificationPresenter } from '../../lib/notifications';
 import { pushClient } from '../../lib/push/pushClient';
 import { getPushRelayUrl } from '../../lib/push/pushSettings';

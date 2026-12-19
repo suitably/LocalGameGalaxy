@@ -7,8 +7,8 @@
  */
 import type React from 'react';
 import type { AreaId } from '../areas';
-import type { PieceColor } from '../../themeTokens';
-import type { PartyGameType } from '../../features/party/logic/universalPartyManager';
+import type { PieceColor } from '../themeTokens';
+import type { PartyGameType, PartyRouteContext } from './partyTypes';
 import type { GameSettingsSectionDefinition } from '../gameSettingsTypes';
 
 /** How a game can be played. Independent of where it is listed. */
@@ -47,7 +47,15 @@ export interface CatalogEntry {
   /** Where a tile opens (usually its own page), or a Spieltisch game (rule script or preset) by id. */
   launch: { type: 'route'; route: string } | { type: 'tabletop' };
   /** Present when the party lobby can start it; tabletop entries start as `tabletop` + `gameId`. */
-  party?: { gameType: PartyGameType; descKey?: string };
+  party?: {
+    gameType: PartyGameType;
+    descKey?: string;
+    /**
+     * URL of the running party room. Default: `<launch.route>?room=<roomId>` for entries with
+     * `launch.type === 'route'`.
+     */
+    route?: (ctx: PartyRouteContext) => string;
+  };
 }
 
 export interface GameRouteDefinition {
@@ -63,6 +71,11 @@ export interface GameDefinition extends CatalogEntry {
   icon: React.ReactNode;
   component: React.ReactNode;
   settings?: { sections: GameSettingsSectionDefinition[] };
+  /**
+   * Mounted once around the whole app; only for state that must live outside the game's routes
+   * (e.g. a TV sync that keeps running while the user is elsewhere).
+   */
+  appProvider?: React.ComponentType<{ children: React.ReactNode }>;
   nestedRoutes?: GameRouteDefinition[];
   standaloneRoutes?: GameRouteDefinition[];
   /**
@@ -70,4 +83,21 @@ export interface GameDefinition extends CatalogEntry {
    * running session (music, connected phones) goes on (`KeepAliveGames`, `useRouteActive`).
    */
   keepAlive?: boolean;
+}
+
+/** A game the user made or imported, as the party picker lists it. */
+export interface UserGameSummary {
+  id: string;
+  name: string;
+  minPlayers: number;
+  maxPlayers: number;
+  cardCount: number;
+  /** Play-mode ids; the picker keeps games that list `party_multi_device`. */
+  supportedModes: readonly string[];
+}
+
+/** Where saved user games of one party game type come from (a device-local store). */
+export interface UserGameSource {
+  gameType: PartyGameType;
+  list: () => Promise<UserGameSummary[]>;
 }

@@ -4,7 +4,7 @@
 import React from 'react';
 import { alpha, Box } from '@mui/material';
 import type { SpinnerWidget } from '../../logic/types';
-import { PIECE_ORDER, piecePalette } from '../../../../themeTokens';
+import { PIECE_ORDER, piecePalette } from '../../../../lib/themeTokens';
 
 interface SpinnerWidgetViewProps {
   widget: SpinnerWidget;

@@ -1,5 +1,5 @@
 import { alpha, type SxProps, type Theme } from '@mui/material';
-import { fontFamilies } from '../../../themeTokens';
+import { fontFamilies } from '../../../lib/themeTokens';
 
 /** Scores: display face, tabular figures so columns don't jump (DESIGN.md §3). */
 export const scoreNumberSx: SxProps<Theme> = {

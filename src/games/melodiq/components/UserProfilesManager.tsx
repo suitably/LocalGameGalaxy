@@ -15,7 +15,7 @@ import DeleteIcon from '@mui/icons-material/DeleteRounded';
 import CheckIcon from '@mui/icons-material/CheckRounded';
 import PersonAddIcon from '@mui/icons-material/PersonAddRounded';
 import { useTranslation } from 'react-i18next';
-import { piecePalette } from '../../../themeTokens';
+import { piecePalette } from '../../../lib/themeTokens';
 import { hueForPieceColor, PIECE_HUES, pieceColorForHue, singerColor } from '../logic/singerColor';
 import type { UserProfile } from '../types';
 

@@ -10,7 +10,7 @@ import { Box } from '@mui/material';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { TvThemeProvider } from '../../../../components/common/TvThemeProvider';
 import { ShowOnTvDialog } from '../../../../components/common/ShowOnTvDialog';
-import { universalPartyManager } from '../../../../features/party/logic/universalPartyManager';
+import { universalPartyManager } from '../../../../modules/party';
 import type { TabletopAction, TabletopGameState } from '../../logic/tabletopReducer';
 import type { TabletopSyncAction } from '../../logic/syncProtocol';
 import { buildScreenRoute, hostSeatFromRoster, withHostSeat } from '../../logic/tabletopRoute';

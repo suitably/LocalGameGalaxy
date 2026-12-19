@@ -12,7 +12,7 @@ verified:
   method: 'Read src/features/party/hooks/{usePartyRoomGame,usePartyLobbyController,useFollowPartyLobby}.ts, src/features/party/logic/{universalPartyManager,partySession}.ts, src/modules/room-game/{roomSync,useRoomEvents,index}.ts, src/modules/sync/roomKeys.ts, src/games/kniffel/{KniffelRoomGame.tsx,logic/kniffelRoom.ts}, src/games/tabletop/scripted/logic/session.ts (sessionAllows).'
 sources:
   - 'src/features/party/hooks/usePartyRoomGame.ts'
-  - 'src/features/party/logic/universalPartyManager.ts'
+  - 'src/modules/party/logic/universalPartyManager.ts'
   - 'src/modules/room-game/useRoomEvents.ts'
   - 'src/games/kniffel/logic/kniffelRoom.ts'
 ---

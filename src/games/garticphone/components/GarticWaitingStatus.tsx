@@ -1,5 +1,5 @@
 import React from 'react';
-import { pieceColorForSlot } from '../../../themeTokens';
+import { pieceColorForSlot } from '../../../lib/themeTokens';
 import {
   Avatar,
   Box,
