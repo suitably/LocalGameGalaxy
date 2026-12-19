@@ -1,0 +1,1 @@
+export { WhisperwordGame } from './WhisperwordGame';
