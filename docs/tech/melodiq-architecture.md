@@ -242,6 +242,9 @@ Still direct WebRTC data channel messages (not room events, #813 decision 7): `i
 
 ## 3. Known Technical Debt & Refactoring Goals
 
+> [!NOTE]
+> **TV path and state stream (maintainer decision 2026-12-15):** only the network screen stays (§2.3); the popup TV window and the Cast path go, and every display renders from `logic/hostStateStream.ts`. PR plan: [tasks/melodiq-simplify-tv-and-state.md](../tasks/melodiq-simplify-tv-and-state.md). Until those PRs land, §2.3 describes the code as it is.
+
 To ensure Melodiq aligns perfectly with the SOLID principles outlined in the main architecture doc, the following areas are targeted for future refactoring:
 
 > [!WARNING]
