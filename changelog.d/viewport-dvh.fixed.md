@@ -1,0 +1,1 @@
+- **Phone layout**: the main layout and Melodiq screens now size to the visible viewport (`100dvh`, no `100vw`), so browser bars no longer cover content and desktop shows no horizontal overflow.
