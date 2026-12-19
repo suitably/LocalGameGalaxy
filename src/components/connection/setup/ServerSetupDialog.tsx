@@ -1,9 +1,9 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Box, Dialog, DialogContent, DialogTitle, IconButton, Typography } from '@mui/material';
+import { Dialog, DialogContent } from '@mui/material';
 import AutoFixHighIcon from '@mui/icons-material/AutoFixHighRounded';
-import CloseIcon from '@mui/icons-material/CloseRounded';
 import { ServerSetupWizard } from '../ServerSetupWizard';
+import { DialogTitleBar } from '../../common/DialogTitleBar';
 
 interface ServerSetupDialogProps {
   open: boolean;
@@ -14,19 +14,12 @@ export const ServerSetupDialog: React.FC<ServerSetupDialogProps> = ({ open, onCl
   const { t } = useTranslation();
   return (
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle
-        sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pb: 1 }}
-      >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-          <AutoFixHighIcon color="primary" />
-          <Typography variant="h6" sx={{ fontWeight: 700 }}>
-            {t('server.setup.dialog_title', 'Server einrichten & anpassen')}
-          </Typography>
-        </Box>
-        <IconButton onClick={onClose} size="small" aria-label={t('common.close', 'Close')}>
-          <CloseIcon fontSize="small" />
-        </IconButton>
-      </DialogTitle>
+      <DialogTitleBar
+        icon={<AutoFixHighIcon color="primary" />}
+        title={t('server.setup.dialog_title', 'Server einrichten & anpassen')}
+        sx={{ pb: 1 }}
+        onClose={onClose}
+      />
       <DialogContent dividers sx={{ p: { xs: 2, sm: 3 } }}>
         <ServerSetupWizard isDialog />
       </DialogContent>
