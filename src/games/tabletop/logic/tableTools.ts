@@ -4,6 +4,7 @@
  * Times are passed in (`now`), so the host's reducer stays deterministic for a given action.
  */
 import type { SpinnerWidget, TabletopWidget, TimerWidget, WidgetStateFace } from './types';
+import { formatClock } from '../../../lib/utils/formatClock';
 
 /** Milliseconds counted so far, including the running stretch. */
 export function timerElapsed(timer: TimerWidget, now: number): number {
@@ -20,11 +21,7 @@ export function timerDisplayMs(timer: TimerWidget, now: number): number {
 
 /** `m:ss` (or `h:mm:ss` from one hour). */
 export function formatTimer(ms: number): string {
-  const total = Math.floor(ms / 1000);
-  const h = Math.floor(total / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const s = String(total % 60).padStart(2, '0');
-  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+  return formatClock(ms / 1000, { hours: 'auto' });
 }
 
 export function toggleTimer(timer: TimerWidget, now: number): TimerWidget {

@@ -7,11 +7,9 @@
 import React, { useEffect, useState } from 'react';
 import { Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { formatClock } from '../../../../lib/utils/formatClock';
 
-const format = (ms: number) => {
-  const s = Math.max(0, Math.ceil(ms / 1000));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-};
+const format = (ms: number) => formatClock(Math.ceil(ms / 1000));
 
 export const RoomCountdown: React.FC<{ endsAt: number; onTimeUp?: () => void }> = ({
   endsAt,

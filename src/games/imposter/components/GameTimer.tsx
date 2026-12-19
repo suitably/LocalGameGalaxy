@@ -6,6 +6,7 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import StopIcon from '@mui/icons-material/StopRounded';
 import { scoreText } from '../../../lib/themeTokens';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
+import { formatClock } from '../../../lib/utils/formatClock';
 
 interface GameTimerProps {
   timerLength: number; // in seconds
@@ -36,12 +37,6 @@ export const GameTimer: React.FC<GameTimerProps> = ({ timerLength, onTimeUp, onE
     return () => clearInterval(interval);
   }, [isPaused, timeLeft, onTimeUp]);
 
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
-
   return (
     <Box sx={{ maxWidth: 'sm', mx: 'auto', textAlign: 'center', py: 5 }}>
       <Paper
@@ -65,7 +60,7 @@ export const GameTimer: React.FC<GameTimerProps> = ({ timerLength, onTimeUp, onE
             color: timeLeft < 30 ? 'error.main' : 'text.primary',
           }}
         >
-          {formatTime(timeLeft)}
+          {formatClock(timeLeft)}
         </Typography>
 
         <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2 }}>

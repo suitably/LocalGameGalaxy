@@ -12,9 +12,9 @@ import {
 import { useTranslation } from 'react-i18next';
 import { NotesDialogFrame } from '../../components/NotesDialogFrame';
 import type { PendingReview } from '../useBatchImport';
+import { formatClock } from '../../../../lib/utils/formatClock';
 
-const clock = (sec: number) =>
-  `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
+const clock = (sec: number) => formatClock(Math.round(sec));
 
 interface RecordingReviewDialogProps {
   review: PendingReview;

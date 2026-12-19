@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next';
 import { useShareOrCopy } from '../../../modules/sharing/useShareOrCopy';
 import { publicAppLink } from '../../../lib/publicAppUrl';
 import type { SudokuDifficulty } from '../logic/types';
+import { formatClock } from '../../../lib/utils/formatClock';
 
 interface SudokuVictoryModalProps {
   open: boolean;
@@ -35,11 +36,7 @@ interface SudokuVictoryModalProps {
   onNewGame: () => void;
 }
 
-function formatTime(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-}
+const formatTime = (seconds: number): string => formatClock(seconds, { padMinutes: true });
 
 export const SudokuVictoryModal: React.FC<SudokuVictoryModalProps> = ({
   open,
