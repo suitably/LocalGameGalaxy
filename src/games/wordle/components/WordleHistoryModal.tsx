@@ -10,6 +10,7 @@ import {
   Typography,
   Stack,
 } from '@mui/material';
+import { EmptyState } from '../../../components/common/EmptyState';
 import { useTranslation } from 'react-i18next';
 import { useWordleHistory } from '../hooks/useWordleHistory';
 import type { EvaluatedLetter } from '../logic/types';
@@ -43,9 +44,7 @@ export const WordleHistoryModal: React.FC<WordleHistoryModalProps> = ({
       </DialogTitle>
       <DialogContent sx={{ px: { xs: 2, sm: 3 }, py: 1 }}>
         {history.length === 0 ? (
-          <Typography variant="body1" sx={{ textAlign: 'center', my: 4, color: 'text.secondary' }}>
-            {t('wordle.history.empty', 'Noch keine Tagesrätsel gespielt.')}
-          </Typography>
+          <EmptyState message={t('wordle.history.empty', 'Noch keine Tagesrätsel gespielt.')} />
         ) : (
           <Stack spacing={3} sx={{ mt: 1 }}>
             {history.map((entry) => (

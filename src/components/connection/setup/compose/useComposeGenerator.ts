@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCopyToClipboard } from '../../../../hooks/useCopyToClipboard';
 import { storage, STORAGE_KEYS } from '../../../../lib/storage';
 import {
   setHelperActive,
@@ -38,7 +39,7 @@ export function useComposeGenerator(token: string) {
       ),
     ),
   );
-  const [copied, setCopied] = useState(false);
+  const { copied, copy: copyToClipboard } = useCopyToClipboard();
   // the choices last applied to this device; changing any of them clears the confirmation
   const [appliedFor, setAppliedFor] = useState<ComposeGeneratorOptions | null>(null);
 
@@ -64,15 +65,10 @@ export function useComposeGenerator(token: string) {
 
   const yaml = useMemo(() => generateComposeYaml({ ...options, token }), [options, token]);
 
+  // Clipboard blocked: the YAML stays selectable in the text field.
   const copy = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(yaml);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // clipboard blocked: the YAML stays selectable in the text field
-    }
-  }, [yaml]);
+    await copyToClipboard(yaml);
+  }, [copyToClipboard, yaml]);
 
   /** Points this device at the containers the YAML starts on this machine. */
   const applyToThisDevice = useCallback(() => {

@@ -13,6 +13,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
+import { EmptyState } from '../../../components/common/EmptyState';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
@@ -49,9 +50,7 @@ export const PotList: React.FC<PotListProps> = ({
         {title}
       </Typography>
       {items.length === 0 ? (
-        <Typography variant="body2" color="text.secondary" sx={{ px: 2, py: 1.5 }}>
-          {empty}
-        </Typography>
+        <EmptyState dense message={empty} />
       ) : (
         <List dense>
           {items.map((item) => (
