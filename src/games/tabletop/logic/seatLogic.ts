@@ -4,7 +4,7 @@
 import type { TabletopWidget, SeatWidget, TokenWidget, HolderWidget, CardWidget } from './types';
 import { isHandHolderWidget } from './handHolder';
 import { findPlayerHandHolder } from './boardFilter';
-import { PIECE_ORDER, pieceNeutrals, piecePalette } from '../../../themeTokens';
+import { PIECE_ORDER, pieceNeutrals, piecePalette } from '../../../lib/themeTokens';
 
 /** Seat 1..8 in palette order (DESIGN.md §2.3). */
 export const DEFAULT_SEAT_COLORS: Record<number, string> = Object.fromEntries(

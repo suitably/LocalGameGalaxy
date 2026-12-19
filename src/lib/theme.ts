@@ -15,7 +15,7 @@ import {
   type PiecePalette,
   type SchemeTokens,
 } from './themeTokens';
-import { TOUCH_TARGET, invisibleHitArea } from './lib/touchTarget';
+import { TOUCH_TARGET, invisibleHitArea } from './touchTarget';
 
 declare module '@mui/material/styles' {
   /** `primary.text`: primary-coloured text and thin parts (DESIGN.md §2.2); yellow fails on paper. */
@@ -258,7 +258,7 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
 };
 
 /**
- * Unwrapped dark-only theme (no `colorSchemes`). `src/themeTv.ts` derives the TV variant
+ * Unwrapped dark-only theme (no `colorSchemes`). `src/lib/themeTv.ts` derives the TV variant
  * from it, so TV views stay dark whatever the app mode is (DESIGN.md §9).
  */
 export const baseTheme = createTheme({ ...sharedOptions, palette: paletteFor('dark') });

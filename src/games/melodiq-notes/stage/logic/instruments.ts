@@ -1,6 +1,6 @@
 import type { InstrumentKind } from '../../../../modules/music-score';
 import type { InstrumentCategory } from '../../types';
-import { darkTokens, piecePalette } from '../../../../themeTokens';
+import { darkTokens, piecePalette } from '../../../../lib/themeTokens';
 
 export type StageView = 'keys' | 'strings' | 'drums' | 'pitch';
 

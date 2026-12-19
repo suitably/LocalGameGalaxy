@@ -13,6 +13,7 @@ import {
 } from '../../../lib/notifications';
 import { playerAssignment } from './playerAssignment';
 import type { GameSnapshot } from './types';
+import { guessartNotificationCopy } from './notificationCopy';
 
 export interface TurnPushParams {
   snap: GameSnapshot;
@@ -48,6 +49,7 @@ export async function sendTurnPush({
   const relayUrl = gameRelayStorage.getEffectiveRelay(game.id, target.relayUrl) || undefined;
   const message = buildTurnNotificationMessage({
     gameType: 'guessart',
+    copy: guessartNotificationCopy,
     gameName: game.name,
     gameId: game.id,
     actionType,

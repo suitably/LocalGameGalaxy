@@ -8,7 +8,7 @@
  */
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useRoomEvents, useRoomReducer } from '../../../modules/room-game';
-import { universalPartyManager } from '../../../features/party/logic/universalPartyManager';
+import { universalPartyManager } from '../../../modules/party';
 import type { StageEngine } from '../stage/engine/StageEngine';
 import { playCalibrationClicks } from '../stage/engine/calibrationClicks';
 import {

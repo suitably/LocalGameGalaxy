@@ -7,16 +7,15 @@
  */
 import { ROUTE_GAMES } from './catalog/entries';
 import type { GameDefinition } from './catalog/types';
-import { withGameSettings } from './gameSettingsRegistry';
 
 export type { GameDefinition, GameRouteDefinition } from './catalog/types';
 export type { GameSettingsAudience, GameSettingsSectionDefinition } from './gameSettingsTypes';
 
 class GameRegistry {
-  private games: GameDefinition[] = ROUTE_GAMES.map(withGameSettings);
+  private games: readonly GameDefinition[] = ROUTE_GAMES;
 
   /** Every game with a page, including those without a hub tile. */
-  getGames(): GameDefinition[] {
+  getGames(): readonly GameDefinition[] {
     return this.games;
   }
 

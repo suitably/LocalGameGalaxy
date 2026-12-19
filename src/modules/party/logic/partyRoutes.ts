@@ -1,18 +1,12 @@
 /**
  * Party lobby routing and share links [ID: LOGIC-PARTY-ROUTES]
  */
-import { parseGameUrlParams } from '../../../modules/sharing';
-import { roomKeyParam } from '../../../modules/sync/roomKeys';
-import { launchablePartyTypes } from '../../../lib/catalog/views';
-import type { PartyGameType, RoomDiceGame } from './universalPartyManager';
+import { parseGameUrlParams } from '../../sharing';
+import { roomKeyParam } from '../../sync/roomKeys';
+import { launchablePartyTypes, partyGameRoute } from '../../../lib/catalog/views';
+import type { PartyGameType } from './universalPartyManager';
 
-/** Wire values of the room dice games; the catalogue test checks they match the dice entries. */
-// game-list-ok
-export const ROOM_DICE_GAMES: readonly RoomDiceGame[] = ['knister', 'kniffel', 'qwixx'];
-
-/** Dice games that run in the party room with a sheet on every device. */
-export const isRoomDiceGame = (id: string | null | undefined): id is RoomDiceGame =>
-  ROOM_DICE_GAMES.includes(id as RoomDiceGame);
+export { ROOM_DICE_GAMES, isRoomDiceGame } from '../../../lib/catalog/partyTypes';
 
 export type LobbyEntry = { kind: 'join'; roomId: string } | { kind: 'create' };
 
@@ -59,16 +53,11 @@ export function buildInviteRoute(
   return `/party?${params.toString()}`;
 }
 
-/** Route of the active party game; tabletop opens as TV for the host and as a seat for players. */
-export function getGameRoute({
-  gameType,
-  tabletopGameId,
-  roomId,
-  isHost,
-  seat,
-  spectator = false,
-  trackers = parseGameUrlParams().getAll('tracker'),
-}: {
+/**
+ * Route of the active party game; each game's catalogue entry knows its own URL (`party.route`).
+ * Without a (known) game it is the lobby of the room: `/party?room=<roomId>`.
+ */
+type GameRouteParams = {
   gameType: PartyGameType | null;
   tabletopGameId?: string | null;
   roomId: string;
@@ -78,31 +67,26 @@ export function getGameRoute({
   spectator?: boolean;
   /** Melodiq phones: custom tracker URLs from the lobby link, passed on to the phone route. */
   trackers?: string[];
-}): string {
-  if (gameType === 'tabletop') {
-    const targetGame = tabletopGameId || 'standard-cards';
-    if (!isHost && spectator) {
-      return `/games/tabletop?room=${roomId}&gameId=${targetGame}&role=spectator`;
-    }
-    return isHost
-      ? `/games/tabletop?room=${roomId}&gameId=${targetGame}&role=tv`
-      : `/games/tabletop?room=${roomId}&gameId=${targetGame}&seat=${Math.max(0, seat)}`;
-  }
-  if (gameType === 'garticphone') return `/games/garticphone?room=${roomId}`;
-  if (gameType === 'guessart') return `/games/guessart?room=${roomId}`;
-  if (gameType === 'melodiq-notes') {
-    return isHost ? `/games/melodiq-notes?room=${roomId}` : `/games/melodiq-notes?pult=${roomId}`;
-  }
-  if (gameType === 'melodiq') {
-    if (isHost) return `/games/melodiq?room=${roomId}`;
-    const extra = trackers.map((t) => `&tracker=${encodeURIComponent(t)}`).join('');
-    return `/games/melodiq?role=client&party=${roomId}${extra}`;
-  }
-  if (gameType === 'storyteller') return `/games/storyteller?room=${roomId}`;
-  if (gameType === 'imposter') return `/games/imposter?room=${roomId}`;
-  if (gameType === 'werewolf') return `/games/werewolf?room=${roomId}`;
-  if (isRoomDiceGame(gameType)) return `/games/${gameType}?room=${roomId}`;
-  return '/games/guessart';
+};
+
+/** Route of the active party game, or null without a (known) game. */
+export function findGameRoute({
+  gameType,
+  tabletopGameId,
+  roomId,
+  isHost,
+  seat,
+  spectator = false,
+  trackers = parseGameUrlParams().getAll('tracker'),
+}: GameRouteParams): string | null {
+  if (!gameType) return null;
+  return partyGameRoute(gameType, { roomId, isHost, seat, spectator, trackers, tabletopGameId });
+}
+
+export function getGameRoute(params: GameRouteParams): string {
+  return (
+    findGameRoute(params) ?? `/party?${new URLSearchParams({ room: params.roomId }).toString()}`
+  );
 }
 
 /**

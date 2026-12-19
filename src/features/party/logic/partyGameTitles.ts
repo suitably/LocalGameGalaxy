@@ -3,7 +3,7 @@
  */
 import type { TFunction } from 'i18next';
 import { partyEntry } from '../../../lib/catalog/views';
-import type { PartyGameType } from './universalPartyManager';
+import type { PartyGameType } from '../../../modules/party';
 
 export function partyGameTitle(
   t: TFunction,

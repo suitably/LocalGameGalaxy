@@ -20,7 +20,7 @@ import { useNavigate } from 'react-router-dom';
 import { calculateCatalogueDiff, publishCatalogueToGit } from '../../logic/catalogueManager';
 import type { CategoryItem, WordItem } from '../../logic/types';
 import { hasGitHubPAT } from '../../../../lib/github';
-import { settingsPath } from '../../../../features/settings/settingsRoutes';
+import { settingsPath } from '../../../../lib/settingsRoutes';
 
 interface PublishCatalogueTabProps {
   categories: CategoryItem[];

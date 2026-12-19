@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { hasGitHubPAT } from '../../lib/github';
 import { hasFeedbackRelay } from '../../lib/feedbackRelay';
 import { FeedbackForm } from './FeedbackForm';
-import { settingsPath } from '../../features/settings/settingsRoutes';
+import { settingsPath } from '../../lib/settingsRoutes';
 
 export const FeedbackDialog: React.FC = () => {
   const { t } = useTranslation();

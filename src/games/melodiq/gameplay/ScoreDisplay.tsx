@@ -1,7 +1,7 @@
 import { useState, forwardRef, useImperativeHandle } from 'react';
 import { alpha, Box, Typography } from '@mui/material';
 import { keyframes } from '@emotion/react';
-import { piecePalette, scoreText } from '../../../themeTokens';
+import { piecePalette, scoreText } from '../../../lib/themeTokens';
 import { useIsTvMode } from '../../../hooks/useIsTvMode';
 
 // --- Types ---

@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { buildDeviceConnectionUrl } from './connectionUrl';
-import { isPartyRoomCode } from '../../features/party/logic/partyRoom';
+import { isPartyRoomCode } from '../../modules/party/logic/partyRoom';
 import { storage, STORAGE_PREFIXES } from '../../lib/storage';
 
 export interface UseDeviceConnectionSettingsOptions {

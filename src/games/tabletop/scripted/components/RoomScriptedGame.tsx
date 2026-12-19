@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { ShowOnTvDialog } from '../../../../components/common/ShowOnTvDialog';
 import { useWakeLock } from '../../../../hooks/useWakeLock';
 import { TvThemeProvider } from '../../../../components/common/TvThemeProvider';
-import { useFollowPartyLobby } from '../../../../features/party/hooks/useFollowPartyLobby';
+import { useFollowPartyLobby } from '../../../../modules/party';
 import { usePartyLobbyReturn } from '../../hooks/usePartyLobbyReturn';
 import { newSeed } from '../../logic/rng';
 import { buildScreenRoute } from '../../logic/tabletopRoute';
