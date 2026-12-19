@@ -12,7 +12,6 @@ import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
 import { useTranslation } from 'react-i18next';
 
 const buttonSx = {
-  minHeight: 44,
   minWidth: 0,
   px: 1,
   textTransform: 'none',

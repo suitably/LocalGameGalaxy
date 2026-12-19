@@ -46,11 +46,9 @@ export const CompanionPluginsSection: React.FC<CompanionPluginsSectionProps> = (
           bgcolor: (theme) => alpha(theme.palette.text.primary, 0.03),
           borderRadius: 2,
           p: 0.5,
-          minHeight: 44,
           '& .MuiTab-root': {
             textTransform: 'none',
             fontWeight: 600,
-            minHeight: 40,
             borderRadius: 2,
             px: 2,
             gap: 1,

@@ -9,6 +9,7 @@ import VisibilityIcon from '@mui/icons-material/VisibilityRounded';
 import { useTranslation } from 'react-i18next';
 import type { SeatWidget } from '../../logic/types';
 import { isSpectatorSeat, resolveSeatColor, SPECTATOR_SEAT_ID } from '../../logic/seatLogic';
+import { invisibleHitArea } from '../../../../lib/touchTarget';
 
 interface PlayerSeatSelectorProps {
   seats: SeatWidget[];
@@ -65,6 +66,7 @@ export const PlayerSeatSelector: React.FC<PlayerSeatSelectorProps> = ({
               sx={{
                 width: 28,
                 height: 28,
+                ...invisibleHitArea(),
                 borderRadius: '50%',
                 bgcolor: color,
                 display: 'flex',
