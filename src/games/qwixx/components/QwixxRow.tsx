@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Paper, useMediaQuery } from '@mui/material';
+import { Box, Paper } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import StarIcon from '@mui/icons-material/StarRounded';
 import type { RowColor, RowState, SheetRowDefinition, QwixxSheetType } from '../logic/types';
@@ -8,6 +8,7 @@ import { buildRowSegments, isCellClickable, splitSegmentsIntoLines } from '../lo
 import { QwixxCell } from './QwixxCell';
 import { QwixxLockButton } from './QwixxLockButton';
 import { getRowTone } from './rowTone';
+import { useIsPhone } from '../../../hooks/useBreakpoint';
 
 interface QwixxRowProps {
   color: RowColor;
@@ -63,7 +64,7 @@ export const QwixxRow: React.FC<QwixxRowProps> = ({
     getRowCrossCount(rowDef, rowState, sheetType) >= minCrosses &&
     lockNumbers.some((n) => rowState.crossed.includes(n)) &&
     !rowState.isLocked;
-  const isPhone = useMediaQuery(theme.breakpoints.down('sm'));
+  const isPhone = useIsPhone();
   const twoLines = isPhone && rowDef.cells.length + 1 > ONE_LINE_MAX_SLOTS;
   const allSegments = buildRowSegments(rowDef);
   const phoneHeight = phoneSlotHeight(twoLines, denseSheet);

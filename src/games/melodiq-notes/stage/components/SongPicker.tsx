@@ -1,12 +1,4 @@
-import {
-  Alert,
-  DialogContent,
-  Tab,
-  Tabs,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material';
+import { Alert, DialogContent, Tab, Tabs, Typography } from '@mui/material';
 import ServerIcon from '@mui/icons-material/CloudOutlined';
 import DeviceIcon from '@mui/icons-material/DevicesRounded';
 import { useState } from 'react';
@@ -17,6 +9,7 @@ import { useCatalogSearch } from '../useCatalogSearch';
 import type { StageSongState } from '../useStageSong';
 import { DeviceTab } from './DeviceTab';
 import { ScoreLibraryList } from './ScoreLibraryList';
+import { useIsPhone } from '../../../../hooks/useBreakpoint';
 
 interface SongPickerProps {
   open: boolean;
@@ -34,7 +27,7 @@ export function SongPicker({ open, onClose, state }: SongPickerProps) {
   const [tab, setTab] = useState<PickerTab>(() => (isCompanionEnabled() ? 'server' : 'device'));
   const search = useCatalogSearch();
   // a phone gets the whole screen for search, filters and results
-  const fullScreen = useMediaQuery(useTheme().breakpoints.down('sm'));
+  const fullScreen = useIsPhone();
   // the picker stays open when loading fails, so the error below is seen
   const closeIfLoaded = (load: Promise<boolean>) =>
     void load.then((ok) => {

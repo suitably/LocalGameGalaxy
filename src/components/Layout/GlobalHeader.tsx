@@ -1,14 +1,5 @@
 import React from 'react';
-import {
-  AppBar,
-  Toolbar,
-  Typography,
-  IconButton,
-  Box,
-  Tooltip,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material';
+import { AppBar, Toolbar, Typography, IconButton, Box, Tooltip } from '@mui/material';
 import HomeIcon from '@mui/icons-material/HomeRounded';
 import SettingsIcon from '@mui/icons-material/SettingsRounded';
 import FeedbackIcon from '@mui/icons-material/FeedbackRounded';
@@ -27,6 +18,7 @@ import { useHomeNavigation } from './useHomeNavigation';
 import { PWAInstallDialog } from '../pwa/PWAInstallDialog';
 import { hasGitHubPAT } from '../../lib/github';
 import { settingsPath } from '../../lib/settingsRoutes';
+import { useIsDesktop, useIsPhone } from '../../hooks/useBreakpoint';
 
 export const GlobalHeader: React.FC = () => {
   const { t } = useTranslation();
@@ -36,9 +28,8 @@ export const GlobalHeader: React.FC = () => {
   const { openGameSettings } = useGameSettings();
   const navigate = useNavigate();
   const location = useLocation();
-  const theme = useTheme();
-  const isLargeScreen = useMediaQuery(theme.breakpoints.up('md'));
-  const isSmallScreen = useMediaQuery(theme.breakpoints.down('sm'));
+  const isLargeScreen = useIsDesktop();
+  const isSmallScreen = useIsPhone();
   const activeGame = gameRegistry.findGameByPath(location.pathname);
   const isSettingsPage = location.pathname.startsWith('/settings');
   const { isStandalone, isInstallable, installApp, showIOSGuide, setShowIOSGuide } =

@@ -8,8 +8,6 @@ import {
   DialogTitle,
   IconButton,
   Typography,
-  useMediaQuery,
-  useTheme,
 } from '@mui/material';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
@@ -17,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import type { PlayerSeat } from '../player-management';
 import { SharePlayerRow } from './SharePlayerRow';
 import { COPIED_FEEDBACK_MS } from './useShareOrCopy';
+import { useIsPhone } from '../../hooks/useBreakpoint';
 
 export interface SessionPlayerItem {
   id: string;
@@ -62,8 +61,7 @@ export const ShareSessionLinksDialog: React.FC<ShareSessionLinksDialogProps> = (
   notificationSlot,
 }) => {
   const { t } = useTranslation();
-  const theme = useTheme();
-  const phone = useMediaQuery(theme.breakpoints.down('sm'));
+  const phone = useIsPhone();
   const [copiedPlayerId, setCopiedPlayerId] = useState<string | null>(null);
   const [activeQrPlayerId, setActiveQrPlayerId] = useState<string | null>(null);
 

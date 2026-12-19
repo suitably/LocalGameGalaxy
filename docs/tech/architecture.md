@@ -50,7 +50,7 @@ src/
 ├── context/         # TitleContext, HeaderLayoutContext, SettingsModeContext, GameSettingsContext, LayoutContext (composite adapter)
 ├── features/        # hub/, party/ (Universal Party lobby screen; the room engine is modules/party), settings/, tv/
 ├── games/           # 15 game folders — one self-contained domain each (see game-catalog)
-├── hooks/           # useAsyncResource, useCountdownTo, useIsTvMode, useNow, usePWAInstall, usePrefersReducedMotion, useScreenOrientation, useServerUrlAutoConnect, useSpectatorSelection, useStoredSettings, useTvAppPairing, useWakeLock
+├── hooks/           # useAsyncResource, useBreakpoint (`useIsPhone`, `useIsDesktop`), useCountdownTo, useIsTvMode, useNow, usePWAInstall, usePrefersReducedMotion, useScreenOrientation, useServerUrlAutoConnect, useSpectatorSelection, useStoredSettings, useTvAppPairing, useWakeLock
 ├── lib/             # storage.ts, catalog/ (game catalogue), gameRegistry.tsx (routes), theme.ts, themeTokens.ts, themeTv.ts, i18n.ts, tvPairing.ts, settingsRoutes.ts, gameSettingsTypes.ts, github.ts, companion/, push/, notifications/, webrtc/, utils/, url/ (safeUrl.ts), uuid.ts, secureRandom.ts, disambiguateName.ts
 ├── modules/         # shared cross-game modules (§3.2)
 └── types/

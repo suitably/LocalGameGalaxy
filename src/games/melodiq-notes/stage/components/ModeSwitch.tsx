@@ -1,18 +1,11 @@
 import { useState } from 'react';
-import {
-  Button,
-  Menu,
-  MenuItem,
-  ToggleButton,
-  ToggleButtonGroup,
-  useMediaQuery,
-  useTheme,
-} from '@mui/material';
+import { Button, Menu, MenuItem, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMoreRounded';
 import { useTranslation } from 'react-i18next';
 import { TOUCH_TARGET } from '../../../../lib/touchTarget';
 import type { StageEngine } from '../engine/StageEngine';
 import type { StageMode } from '../engine/types';
+import { useIsPhone } from '../../../../hooks/useBreakpoint';
 
 const MODES: StageMode[] = ['learn', 'practice', 'perform'];
 
@@ -20,7 +13,7 @@ const MODES: StageMode[] = ['learn', 'practice', 'perform'];
 export function ModeSwitch({ engine }: { engine: StageEngine }) {
   const { t } = useTranslation();
   const k = (key: string) => t(`games.melodiq_notes.stage.${key}`);
-  const narrow = useMediaQuery(useTheme().breakpoints.down('sm'));
+  const narrow = useIsPhone();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   // learn mode waits for its player: for practising alone
   const locked = (m: StageMode) => m === 'learn' && engine.players.length > 1;
