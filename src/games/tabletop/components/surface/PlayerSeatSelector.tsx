@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import type { SeatWidget } from '../../logic/types';
 import { isSpectatorSeat, resolveSeatColor, SPECTATOR_SEAT_ID } from '../../logic/seatLogic';
 import { invisibleHitArea } from '../../../../lib/touchTarget';
+import { clickableProps } from '../../../../lib/a11y';
 
 interface PlayerSeatSelectorProps {
   seats: SeatWidget[];
@@ -62,7 +63,7 @@ export const PlayerSeatSelector: React.FC<PlayerSeatSelectorProps> = ({
             title={`${seat.label || `Spieler ${seat.index}`} ${seat.player ? `(${seat.player})` : isCurrent ? '(Du)' : '- Klick zum Hinsetzen'}`}
           >
             <Box
-              onClick={() => onSelectSeat(seat.id)}
+              {...clickableProps(() => onSelectSeat(seat.id))}
               sx={{
                 width: 28,
                 height: 28,

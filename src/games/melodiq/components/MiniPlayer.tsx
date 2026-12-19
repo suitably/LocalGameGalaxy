@@ -24,6 +24,7 @@ import { MINI_PLAYER_OFFSET, SAFE_AREA_BOTTOM } from './miniPlayerLayout';
 import type { SongMeta, Song } from '../db';
 import { coverUrlOf } from '../logic/songStatus';
 import { CONTROLLER_TARGET } from '../../../lib/touchTarget';
+import { clickableProps } from '../../../lib/a11y';
 
 interface MiniPlayerProps {
   song: SongMeta | Song | null;
@@ -112,9 +113,7 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({
       {/* Song Info */}
       <Box
         sx={{ flexGrow: 1, overflow: 'hidden', mr: 2, cursor: song ? 'pointer' : 'default' }}
-        onClick={() => {
-          if (song && !isRestored) onMaximize();
-        }}
+        {...(song && !isRestored ? clickableProps(onMaximize) : {})}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <Typography variant="subtitle2" noWrap sx={{ fontWeight: 'bold', color: 'text.primary' }}>

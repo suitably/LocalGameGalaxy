@@ -2,6 +2,7 @@ import React from 'react';
 import { Paper, type SxProps, type Theme } from '@mui/material';
 import { PRESET_DIE_COLORS, type DieColorConfig } from './die3DCore';
 import { transitionOf } from '../../lib/motion';
+import { clickableProps } from '../../lib/a11y';
 
 export interface Die3DProps {
   value?: number | string;
@@ -30,7 +31,7 @@ export const Die3D: React.FC<Die3DProps> = ({
   return (
     <Paper
       elevation={isRolling ? 8 : isSelected ? 6 : 4}
-      onClick={isClickable ? onClick : undefined}
+      {...(isClickable && onClick ? clickableProps(onClick) : {})}
       sx={{
         width: { xs: 44, sm: 52 },
         height: { xs: 44, sm: 52 },
