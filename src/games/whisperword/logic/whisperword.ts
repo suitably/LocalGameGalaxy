@@ -16,7 +16,7 @@ export const MIN_PLAYERS = 4;
 export const MAX_PLAYERS = 12;
 /** Answers the archivist may give before the round is lost. */
 export const ANSWER_BUDGET = 30;
-export const WORD_OPTION_COUNT = 3;
+const WORD_OPTION_COUNT = 3;
 /** From this many players a second forger may join. */
 const TWO_FORGERS_FROM = 7;
 
@@ -89,7 +89,7 @@ export function accuseCandidates(
   return players.filter((p) => p.role !== 'archivist' && !(solved && p.role === 'forger'));
 }
 
-export function winnerOf(solved: boolean, accused: WhisperwordPlayer): Team {
+function winnerOf(solved: boolean, accused: WhisperwordPlayer): Team {
   if (solved) return accused.role === 'confidant' ? 'forgers' : 'readers';
   return accused.role === 'forger' ? 'readers' : 'forgers';
 }
