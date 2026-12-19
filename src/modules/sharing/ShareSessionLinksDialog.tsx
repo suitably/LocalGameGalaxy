@@ -129,7 +129,7 @@ export const ShareSessionLinksDialog: React.FC<ShareSessionLinksDialogProps> = (
           display: 'flex',
           alignItems: 'center',
           gap: 1,
-          pt: phone ? 'max(16px, env(safe-area-inset-top))' : 2,
+          pt: 2,
         }}
       >
         <ShareRoundedIcon color="primary" />

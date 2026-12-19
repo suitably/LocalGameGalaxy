@@ -239,7 +239,41 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
     },
     MuiDialog: {
       styleOverrides: {
-        paper: ({ theme }) => ({ borderRadius: 20, boxShadow: schemeTokens(theme).overlayShadow }),
+        paper: ({ theme }) => ({
+          borderRadius: 20,
+          boxShadow: schemeTokens(theme).overlayShadow,
+          // DESIGN.md §6: dialogs fit a phone. Margin and height cap only for non-fullScreen papers.
+          [theme.breakpoints.down('sm')]: {
+            '&:not(.MuiDialog-paperFullScreen)': {
+              margin: 16,
+              maxHeight: 'calc(100dvh - 32px)',
+            },
+            '&.MuiDialog-paperFullScreen': {
+              paddingTop: 'var(--safe-area-inset-top, env(safe-area-inset-top, 0px))',
+              paddingBottom: 'var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))',
+              boxSizing: 'border-box',
+            },
+          },
+        }),
+        paperFullWidth: ({ theme }) => ({
+          [theme.breakpoints.down('sm')]: {
+            '&:not(.MuiDialog-paperFullScreen)': { width: 'calc(100% - 32px)' },
+          },
+        }),
+      },
+    },
+    // DESIGN.md §6: primary action last; on phones the buttons stack full-width, primary on top.
+    MuiDialogActions: {
+      styleOverrides: {
+        root: ({ theme }) => ({
+          [theme.breakpoints.down('sm')]: {
+            flexDirection: 'column-reverse',
+            alignItems: 'stretch',
+            gap: 8,
+            padding: 16,
+            '& > .MuiButton-root': { width: '100%', margin: 0 },
+          },
+        }),
       },
     },
     MuiPopover: {
