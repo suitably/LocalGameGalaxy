@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatDate } from '../../../lib/utils/formatDate';
 import {
   Box,
   IconButton,
@@ -35,7 +36,7 @@ export const ApiKeyTable: React.FC<Props> = ({
   onCopyLink,
   onShowQR,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   return (
     <TableContainer>
@@ -89,7 +90,7 @@ export const ApiKeyTable: React.FC<Props> = ({
               </TableCell>
               <TableCell>
                 <Typography variant="caption" color="text.secondary">
-                  {new Date(key.createdAt).toLocaleDateString()}
+                  {formatDate(key.createdAt, i18n.language)}
                 </Typography>
               </TableCell>
               <TableCell align="right">

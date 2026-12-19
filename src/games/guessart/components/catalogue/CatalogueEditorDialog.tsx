@@ -2,7 +2,6 @@ import React from 'react';
 import {
   Box,
   Button,
-  CircularProgress,
   Dialog,
   DialogContent,
   DialogTitle,
@@ -17,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { CategoryEditorTab } from './CategoryEditorTab';
 import { WordEditorTab } from './WordEditorTab';
 import { PublishCatalogueTab } from './PublishCatalogueTab';
+import { LoadingState } from '../../../../components/common/LoadingState';
 import { ConfirmDialog } from '../../../../components/common/ConfirmDialog';
 import { CatalogueEditorTabs } from './CatalogueEditorTabs';
 import { useCatalogueEditor } from './useCatalogueEditor';
@@ -114,9 +114,7 @@ export const CatalogueEditorDialog: React.FC<CatalogueEditorDialogProps> = ({
 
         <DialogContent sx={{ p: { xs: 1.5, sm: 3 }, flexGrow: 1, overflowY: 'auto' }}>
           {loading ? (
-            <Box display="flex" justifyContent="center" alignItems="center" height="100%">
-              <CircularProgress />
-            </Box>
+            <LoadingState fullHeight />
           ) : tabIndex === 0 ? (
             <CategoryEditorTab
               categories={categories}

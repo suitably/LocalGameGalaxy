@@ -13,6 +13,7 @@ import {
 } from '@mui/material';
 import DeleteRoundedIcon from '@mui/icons-material/DeleteRounded';
 import { useTranslation } from 'react-i18next';
+import { formatDate } from '../../../lib/utils/formatDate';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import type { StoryGameRecord } from '../types';
 import { clickableProps } from '../../../lib/a11y';
@@ -28,7 +29,7 @@ export const SavedStoriesCard: React.FC<SavedStoriesCardProps> = ({
   onResumeGame,
   onDeleteGame,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [pendingDeleteId, setPendingDeleteId] = React.useState<string | null>(null);
 
   return (
@@ -69,7 +70,7 @@ export const SavedStoriesCard: React.FC<SavedStoriesCardProps> = ({
                     />
                   </Stack>
                 }
-                secondary={`${g.players.map((p) => p.name).join(', ')} • ${new Date(g.updatedAt).toLocaleDateString()}`}
+                secondary={`${g.players.map((p) => p.name).join(', ')} • ${formatDate(g.updatedAt, i18n.language)}`}
               />
               <ListItemSecondaryAction>
                 <IconButton

@@ -1,6 +1,7 @@
 import React, { type ReactNode } from 'react';
 import { Box, Button, Typography } from '@mui/material';
 import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
+import { safeBottom } from '../../lib/safeArea';
 
 export interface StartGameBarProps {
   label: ReactNode;
@@ -13,8 +14,6 @@ export interface StartGameBarProps {
   /** Keep the bar at the bottom of the scroll container (default). Needs a tall parent. */
   sticky?: boolean;
 }
-
-const SAFE_BOTTOM = 'var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))';
 
 /**
  * Primary "start game" action of setup and lobby screens. Sticky by default so the
@@ -40,7 +39,7 @@ export const StartGameBar: React.FC<StartGameBarProps> = ({
         bgcolor: 'background.default',
         pt: 1.5,
         // MainLayout already pads the viewport safe area; the max() only matters if that changes.
-        pb: `max(8px, ${SAFE_BOTTOM})`,
+        pb: safeBottom(8),
         // Scrollers with bottom padding stop the bar short of their edge; cover that strip.
         '&::after': {
           content: '""',
