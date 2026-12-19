@@ -7,19 +7,16 @@ import {
   Button,
   Card,
   IconButton,
-  Paper,
   Stack,
   TextField,
   Tooltip,
   Typography,
 } from '@mui/material';
-import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
 import QrCodeRoundedIcon from '@mui/icons-material/QrCodeRounded';
-import { QRCodeSVG } from 'qrcode.react';
 import { useTranslation } from 'react-i18next';
 import { useShareOrCopy } from '../../../modules/sharing';
+import { CopyLinkButton, QrCodeBox } from '../../../modules/sharing/ShareLinkBlock';
 import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
 
 interface ShareLinkCardProps {
@@ -75,15 +72,7 @@ export const ShareLinkCard: React.FC<ShareLinkCardProps> = ({
         onFocus={(e) => e.target.select()}
       />
       <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-        <Button
-          size="small"
-          variant="contained"
-          startIcon={done ? <CheckRoundedIcon /> : <ContentCopyRoundedIcon />}
-          color={done ? 'success' : 'primary'}
-          onClick={copy}
-        >
-          {done ? t('common.copied') : t('common.copyLink')}
-        </Button>
+        <CopyLinkButton url={url} size="small" copied={done} onCopy={copy} />
         <Button
           size="small"
           variant="outlined"
@@ -106,9 +95,7 @@ export const ShareLinkCard: React.FC<ShareLinkCardProps> = ({
       </Stack>
       {showQr && (
         <Box display="flex" justifyContent="center" py={1}>
-          <Paper sx={{ p: 2, bgcolor: 'common.white', borderRadius: 2 }}>
-            <QRCodeSVG value={url} size={180} />
-          </Paper>
+          <QrCodeBox value={url} size={180} />
         </Box>
       )}
     </Card>

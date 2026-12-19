@@ -1,0 +1,1 @@
+- **Internal: shared QR + link + copy block**: `ShareLinkBlock`, `QrCodeBox` and `CopyLinkButton` in the sharing module replace hand-rolled QR/copy markup in Gartic Phone, Wordle duel, Drawpot, party lobby, "Show on TV" and the player share rows. QR codes in the Wordle duel and party dialogs now always sit on a white background so they scan in light mode too.

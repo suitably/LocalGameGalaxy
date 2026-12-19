@@ -6,17 +6,13 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  Paper,
   Typography,
 } from '@mui/material';
 import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
-import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
-import { QRCodeSVG } from 'qrcode.react';
 import { useTranslation } from 'react-i18next';
 import { getRoomKey, roomKeyParam } from '../../../modules/sync/roomKeys';
 import { buildShareUrl } from '../logic/shareUrl';
-import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
+import { ShareLinkBlock } from '../../../modules/sharing/ShareLinkBlock';
 
 const shareUrlFor = (roomId: string) =>
   buildShareUrl(window.location, roomId, roomKeyParam(getRoomKey(roomId)));
@@ -29,12 +25,6 @@ interface GarticShareDialogProps {
 
 export const GarticShareDialog: React.FC<GarticShareDialogProps> = ({ open, roomId, onClose }) => {
   const { t } = useTranslation();
-  const { copied, copy } = useCopyToClipboard();
-
-  const handleCopyLink = () => {
-    void copy(shareUrlFor(roomId));
-  };
-
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
       <DialogTitle sx={{ fontWeight: 800, display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -50,27 +40,20 @@ export const GarticShareDialog: React.FC<GarticShareDialogProps> = ({ open, room
           )}
         </Typography>
 
-        <Paper sx={{ p: 2, bgcolor: 'common.white', borderRadius: 2 }}>
-          <QRCodeSVG value={shareUrlFor(roomId)} size={180} />
-        </Paper>
-
-        <Chip
-          label={`${t('party.room', 'Raum')}: ${roomId}`}
-          color="primary"
-          variant="filled"
-          sx={{ fontWeight: 800, fontSize: '1rem', px: 1, py: 2 }}
-        />
-
-        <Button
-          fullWidth
-          variant="contained"
-          color={copied ? 'success' : 'primary'}
-          startIcon={copied ? <CheckRoundedIcon /> : <ContentCopyRoundedIcon />}
-          onClick={handleCopyLink}
-          sx={{ fontWeight: 800, py: 1.2, borderRadius: 2 }}
+        <ShareLinkBlock
+          url={shareUrlFor(roomId)}
+          qrSize={180}
+          copyLabel={t('common.copyLink', 'Link kopieren')}
+          copiedLabel={t('common.copied', 'Link kopiert!')}
+          sx={{ width: '100%' }}
         >
-          {copied ? t('common.copied', 'Link kopiert!') : t('common.copyLink', 'Link kopieren')}
-        </Button>
+          <Chip
+            label={`${t('party.room', 'Raum')}: ${roomId}`}
+            color="primary"
+            variant="filled"
+            sx={{ fontWeight: 800, fontSize: '1rem', px: 1, py: 2 }}
+          />
+        </ShareLinkBlock>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>{t('common.close', 'Schließen')}</Button>

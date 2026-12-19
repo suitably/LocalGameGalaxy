@@ -10,19 +10,13 @@ import {
   DialogActions,
   Button,
   TextField,
-  Box,
   Typography,
-  IconButton,
-  InputAdornment,
   Alert,
-  Tooltip,
 } from '@mui/material';
-import ContentCopyRoundedIcon from '@mui/icons-material/ContentCopyRounded';
-import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
-import { QRCodeSVG } from 'qrcode.react';
 import { useTranslation } from 'react-i18next';
 import { wordleEngine } from '../logic/wordleEngine';
+import { ShareLinkBlock } from '../../../modules/sharing/ShareLinkBlock';
 import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
 
 interface WordleDuelModalProps {
@@ -107,36 +101,16 @@ export const WordleDuelModal: React.FC<WordleDuelModalProps> = ({ open, onClose 
         />
 
         {isValid && (
-          <Box
-            sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5, mt: 1 }}
-          >
-            <Box sx={{ p: 1.5, bgcolor: 'text.primary', borderRadius: 2 }}>
-              <QRCodeSVG value={duelLink} size={150} />
-            </Box>
-
-            <TextField
-              value={duelLink}
-              size="small"
-              fullWidth
-              InputProps={{
-                readOnly: true,
-                endAdornment: (
-                  <InputAdornment position="end">
-                    <Tooltip title={t('common.copy')}>
-                      <IconButton
-                        onClick={handleCopy}
-                        aria-label={t('common.copy')}
-                        edge="end"
-                        color={copied ? 'success' : 'primary'}
-                      >
-                        {copied ? <CheckRoundedIcon /> : <ContentCopyRoundedIcon />}
-                      </IconButton>
-                    </Tooltip>
-                  </InputAdornment>
-                ),
-              }}
-            />
-          </Box>
+          <ShareLinkBlock
+            url={duelLink}
+            qrSize={150}
+            qrPadding={1.5}
+            copyControl="field"
+            copied={copied}
+            onCopy={handleCopy}
+            copyLabel={t('common.copy')}
+            sx={{ gap: 1.5, mt: 1 }}
+          />
         )}
 
         {copied && (
