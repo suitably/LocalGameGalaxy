@@ -10,6 +10,7 @@ import PlayCircleOutlineRoundedIcon from '@mui/icons-material/PlayCircleOutlineR
 import { useTranslation } from 'react-i18next';
 import type { SudokuDifficulty } from '../logic/types';
 import { scoreText } from '../../../lib/themeTokens';
+import { formatClock } from '../../../lib/utils/formatClock';
 
 interface SudokuHeaderProps {
   difficulty: SudokuDifficulty;
@@ -21,11 +22,7 @@ interface SudokuHeaderProps {
   onTogglePause: () => void;
 }
 
-function formatTime(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-}
+const formatTime = (seconds: number): string => formatClock(seconds, { padMinutes: true });
 
 export const SudokuHeader: React.FC<SudokuHeaderProps> = ({
   difficulty,

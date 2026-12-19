@@ -2,6 +2,7 @@
  * Pausable countdown in seconds for the question round [ID: GAME-WHISPERWORD-COUNTDOWN]
  */
 import { useEffect, useState } from 'react';
+import { formatClock } from '../../../lib/utils/formatClock';
 
 export function useCountdown(seconds: number, onDone: () => void) {
   const [left, setLeft] = useState(seconds);
@@ -17,6 +18,6 @@ export function useCountdown(seconds: number, onDone: () => void) {
     return () => clearTimeout(id);
   }, [left, paused, onDone]);
 
-  const label = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+  const label = formatClock(left);
   return { left, label, paused, togglePaused: () => setPaused((p) => !p) };
 }

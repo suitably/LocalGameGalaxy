@@ -1,5 +1,6 @@
 import { type Note } from './logic/songVocals';
 import { createLogger } from '../../lib/logger';
+import { formatClock } from '../../lib/utils/formatClock';
 
 const log = createLogger('melodiq');
 
@@ -37,14 +38,7 @@ export const calculateSongDuration = (notes: Note[], bpm: number, gap: number): 
  * @returns Formatted string in MM:SS format
  */
 export const formatDuration = (seconds: number): string => {
-  if (!seconds || seconds < 0) {
-    return '0:00';
-  }
-
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = Math.floor(seconds % 60);
-
-  return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
+  return formatClock(seconds);
 };
 
 /**
