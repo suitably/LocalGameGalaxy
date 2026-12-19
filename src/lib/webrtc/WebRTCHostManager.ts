@@ -375,11 +375,12 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
     }
   }
 
-  broadcast(data: unknown): void {
+  /** Sends `data` to every connected peer, or only to those `include` accepts. */
+  broadcast(data: unknown, include?: (peer: T) => boolean): void {
     // Serialized once, not per peer: with many phones this runs 20 times a second
     let json: string | null = null;
     this.peers.forEach((p) => {
-      if (p.peer && p.peer.connected) {
+      if (p.peer && p.peer.connected && (!include || include(p))) {
         try {
           json ??= JSON.stringify(data);
           p.peer.send(json);

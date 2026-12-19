@@ -3,7 +3,10 @@ import type { SungSegment } from '../gameplay/PitchVisualizer';
 import type { PassivePlayerState } from '../types';
 import {
   applySungSegments,
+  buildHostState,
   createSegmentDeltaEncoder,
+  hostStopState,
+  materializeHostState,
   createStateStream,
   shouldRenderTvState,
   TV_KEYFRAME_MS,
@@ -111,6 +114,13 @@ describe('createStateStream', () => {
     expect(at(false, 50)).not.toBeNull();
   });
 
+  it('never drops a forced state (the stop state)', () => {
+    const stream = createStateStream(33);
+    stream.next(false, 0, () => ({ isPlaying: false }));
+    expect(stream.next(false, 5, () => ({ isPlaying: false }))).toBeNull();
+    expect(stream.next(false, 6, () => hostStopState(), true)).toEqual(hostStopState());
+  });
+
   it('builds the state only when it sends', () => {
     const stream = createStateStream(33);
     let builds = 0;
@@ -122,5 +132,60 @@ describe('createStateStream', () => {
     stream.next(true, 10, build);
     stream.next(true, 20, build);
     expect(builds).toBe(1);
+  });
+});
+
+describe('buildHostState', () => {
+  const song = { id: 's1', title: 'Song', artist: 'Band' };
+  const report = { isPlaying: true, currentTime: 12, duration: 100, progress: 12 };
+
+  it('adds the song, the consent and the session flags', () => {
+    expect(buildHostState(report, song, { isFinished: true }, 'granted')).toEqual({
+      ...report,
+      isFinished: true,
+      isPausedForScore: false,
+      activeSongId: 's1',
+      activeSong: { id: 's1', title: 'Song', artist: 'Band' },
+      youTubeConsent: 'granted',
+    });
+  });
+
+  it('sends both flags as false before the session mounted', () => {
+    const state = buildHostState(report, song, null, 'unset');
+    expect(state.isFinished).toBe(false);
+    expect(state.isPausedForScore).toBe(false);
+  });
+
+  it('sends no flags without a session (client mode)', () => {
+    const state = buildHostState(report, song, undefined, 'denied');
+    expect('isFinished' in state).toBe(false);
+    expect('isPausedForScore' in state).toBe(false);
+    expect(state.youTubeConsent).toBe('denied');
+  });
+
+  it('keeps the players lazy until the state is materialized', () => {
+    let calls = 0;
+    const getPlayers = () => {
+      calls += 1;
+      return [player({})];
+    };
+    const state = buildHostState({ ...report, getPlayers }, song, null, 'granted');
+    expect(calls).toBe(0);
+    const built = materializeHostState(state);
+    expect(calls).toBe(1);
+    expect(built.players).toHaveLength(1);
+    expect('getPlayers' in built).toBe(false);
+  });
+});
+
+describe('hostStopState', () => {
+  it('names no song and no players', () => {
+    expect(hostStopState()).toEqual({
+      isPlaying: false,
+      currentTime: 0,
+      activeSongId: null,
+      players: [],
+    });
+    expect(materializeHostState(hostStopState()).players).toEqual([]);
   });
 });

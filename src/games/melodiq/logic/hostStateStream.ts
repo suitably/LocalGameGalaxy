@@ -1,11 +1,14 @@
 import type { SungSegment } from '../gameplay/PitchVisualizer';
+import type { YouTubeConsent } from '../gameplay/youtubeConsent';
 import type { PassiveGameState, PassivePlayerState } from '../types';
 
 /**
  * Host game state streams to the TV and the phones [ID: LOGIC-MELODIQ-TV-STREAM]
  *
- * The host sends its game state to the TV (~30/s) and the phones (~20/s), each through a
- * `createStateStream`. Two things keep that cheap:
+ * `buildHostState` is the one place that assembles the host's game state from a playback report
+ * (`hostStopState` when no song runs); add a new field there. `hooks/useHostStateStream.ts` sends
+ * it to the TV (~30/s) and the phones (~20/s), each through a `createStateStream`. Two things
+ * keep that cheap:
  * - `createSegmentDeltaEncoder`: a player's sung segments grow over the whole song; sending them
  *   in full every time made each message bigger and the TV slower towards the end. Only notes
  *   whose segments changed are sent, plus a full keyframe every `TV_KEYFRAME_MS` (a TV or phone
@@ -79,12 +82,14 @@ export const PHONE_STATE_INTERVAL_MS = 50;
 export interface StateStream {
   /**
    * The state to send now, or null when throttled away; `build` runs only when one is sent, and
-   * a play/stop change is never dropped. Sung segments are encoded as deltas.
+   * a play/stop change (or a `force`d state, e.g. the stop state) is never dropped. Sung
+   * segments are encoded as deltas.
    */
   next<T extends Partial<PassiveGameState>>(
     isPlaying: boolean | undefined,
     now: number,
     build: () => T,
+    force?: boolean,
   ): T | null;
 }
 
@@ -94,13 +99,78 @@ export function createStateStream(intervalMs: number): StateStream {
   let lastSent = -Infinity;
   let lastPlaying: boolean | undefined;
   return {
-    next(isPlaying, now, build) {
-      if (isPlaying === lastPlaying && now - lastSent < intervalMs) return null;
+    next(isPlaying, now, build, force = false) {
+      if (!force && isPlaying === lastPlaying && now - lastSent < intervalMs) return null;
       lastPlaying = isPlaying;
       lastSent = now;
       return encoder.encode(build(), now);
     },
   };
+}
+
+/** The song a host state names (`activeSong`), for the phones' and the TV's "now playing". */
+export interface HostStateSong {
+  id: string;
+  title: string;
+  artist: string;
+}
+
+/** The host session's results screens, which the TV and the phones show too. */
+export interface HostSessionFlags {
+  /** The song is over (scoreboard). */
+  isFinished?: boolean;
+  /** "Next" during a song paused it for the scoreboard. */
+  isPausedForScore?: boolean;
+}
+
+/**
+ * One playback report of the host's scoring loop (every frame). `getPlayers` builds the player
+ * list only when a stream actually sends.
+ */
+export type HostStateUpdate = Partial<PassiveGameState> & {
+  getPlayers?: () => PassiveGameState['players'];
+  duration?: number;
+  progress?: number;
+  activeSong?: { id: string; title?: string; artist?: string } | null;
+};
+
+/** What goes on the wire: `GAME_STATE` to the TV, `game_state_update` `{state}` to the phones. */
+export type HostGameState = PassiveGameState & Omit<HostStateUpdate, 'getPlayers'>;
+
+/**
+ * Assembles the host game state from a playback report [ID: LOGIC-MELODIQ-HOST-STATE]. The one
+ * place to add a field. `flags` is the host session's (null before it mounted: both false) or
+ * undefined on a phone in client mode, which has no results screens to share (no flags sent).
+ */
+export function buildHostState(
+  report: HostStateUpdate,
+  song: HostStateSong,
+  flags: HostSessionFlags | null | undefined,
+  youTubeConsent: YouTubeConsent,
+): HostStateUpdate {
+  return {
+    ...report,
+    ...(flags !== undefined
+      ? {
+          isFinished: Boolean(flags?.isFinished),
+          isPausedForScore: Boolean(flags?.isPausedForScore),
+        }
+      : {}),
+    activeSongId: song.id,
+    activeSong: { id: song.id, title: song.title, artist: song.artist },
+    youTubeConsent,
+  };
+}
+
+/** The state the host sends when no song runs (deselected, ended, or the player unmounted). */
+export function hostStopState(): HostStateUpdate {
+  return { isPlaying: false, currentTime: 0, activeSongId: null, players: [] };
+}
+
+/** The full state of a report: `getPlayers` runs here, so only when a stream sends. */
+export function materializeHostState(update: HostStateUpdate): HostGameState {
+  const { getPlayers, ...rest } = update;
+  return { ...rest, players: rest.players ?? getPlayers?.() ?? [] } as HostGameState;
 }
 
 /** Applies received segments to the TV's copy: merged into it for a delta, replacing it otherwise. */

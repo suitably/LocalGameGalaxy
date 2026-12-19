@@ -25,7 +25,6 @@ import { useMelodiqNavigation } from './hooks/useMelodiqNavigation';
 import { useMelodiqPlayback } from './hooks/useMelodiqPlayback';
 import { useSongQueueDialog } from './hooks/useSongQueueDialog';
 import { useGuardedDownloads } from './hooks/useGuardedDownloads';
-import { useHostGameUpdate } from './hooks/useHostGameUpdate';
 import { PlaybackManager } from './components/PlaybackManager';
 import { HostQueueDrawer } from './components/HostQueueDrawer';
 import { SongActionDialogs } from './components/SongActionDialogs';
@@ -110,8 +109,6 @@ export const MelodiqGameContent: React.FC = () => {
     { addToQueue, setFeedbackMessage },
   );
 
-  const handleGameUpdate = useHostGameUpdate(sendGameUpdate, manager, isClient);
-
   if (currentView === 'DownloadWait') {
     return (
       <DownloadWaitScreen
@@ -170,7 +167,7 @@ export const MelodiqGameContent: React.FC = () => {
         sendRemoteCommand={sendRemoteCommand}
         setRemoteSong={playback.setRemoteSong}
         onShowQueue={() => setShowQueueDrawer(true)}
-        sendGameUpdate={handleGameUpdate}
+        sendTvState={sendGameUpdate}
         restoredSong={playback.restoredSong}
         onClearRestoredSong={() => playback.setRestoredSong(null)}
         isClient={isClient}
