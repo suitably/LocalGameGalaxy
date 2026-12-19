@@ -54,7 +54,6 @@ export type {
  * Created via `initDataPeer()` once a valid offer arrives on Channel 1.
  * This is the actual WebRTC connection carrying:
  * - DataChannel: JSON game messages (`identify`, `pitch`, queue updates, etc.)
- * - MediaStream track: Phone microphone audio for pitch detection.
  *
  * ## Peer Lifecycle
  * ```
@@ -72,7 +71,7 @@ export type {
  *       ↓
  * Phone sends `identify` message → name/hue/deviceId stored on remotePeer
  *       ↓
- * Application messages and audio stream flow over Data Peer
+ * Application messages flow over Data Peer
  *       ↓
  * Data Peer 'close'/'error' → removePeer() → onPeerDisconnected() callback
  * ```
@@ -307,15 +306,6 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
       } catch {
         // console.error('[WebRTCHostManager] Error parsing WebRTC data:', e);
       }
-    });
-
-    dataPeer.on('track', (track, stream) => {
-      log.debug('Received track from phone:', track.kind, stream.id, peerId);
-    });
-
-    dataPeer.on('stream', (stream) => {
-      log.debug('Received stream from phone:', peerId);
-      this.callbacks?.onStream?.(peerId, stream);
     });
 
     const forgetDataPeer = () => {
