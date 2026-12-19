@@ -9,7 +9,7 @@ generated:
   by: claude-code
 verified:
   at: 2026-12-19
-  method: 'read src/modules/sync/*.ts, src/lib/webrtc/*, src/games/melodiq/{PhoneClientEngine.tsx,hooks/usePhoneClientMessages.ts,hooks/usePhoneMicStreaming.ts,hooks/useTVMode.ts,hooks/useTVReceiver.ts,hooks/useTvScreenClients.ts,hooks/useTvScreenLink.ts,hooks/useTvScreenMedia.ts,logic/tvScreen.ts,logic/tvMediaTransfer.ts,hooks/useMelodiqGlobalEvents.tsx}, public/sw-push.js, server/cloudflare-push-relay/worker.ts, cloudflare/webPushSend.ts, src/lib/push/siteWebPush.ts'
+  method: 'notification copy parameter checked against src/lib/notifications/{notificationTypes,notificationMessageBuilder}.ts on 2026-12-19; read src/modules/sync/*.ts, src/lib/webrtc/*, src/games/melodiq/{PhoneClientEngine.tsx,hooks/usePhoneClientMessages.ts,hooks/usePhoneMicStreaming.ts,hooks/useTVMode.ts,hooks/useTVReceiver.ts,hooks/useTvScreenClients.ts,hooks/useTvScreenLink.ts,hooks/useTvScreenMedia.ts,logic/tvScreen.ts,logic/tvMediaTransfer.ts,hooks/useMelodiqGlobalEvents.tsx}, public/sw-push.js, server/cloudflare-push-relay/worker.ts, cloudflare/webPushSend.ts, src/lib/push/siteWebPush.ts'
 sources:
   - 'src/modules/sync/MqttMailboxService.ts'
   - 'src/modules/sync/useMultiChannelSync.ts'
@@ -178,7 +178,7 @@ The phone's API requests and replies (`api_request`, `api_response`) do not use 
 | `/notify`           | POST   | `{gameId, senderPlayerId, title, body, url, action, targetPlayerId, ntfyTopic}` → fan-out to Web Push and ntfy                    |
 
 - Subscriptions live in KV binding `PUSH_KV` if configured — the binding is **commented out** in `wrangler.toml`, so without dashboard configuration the relay uses in-memory storage that is lost on cold start.
-- Who is told about a turn: `src/lib/notifications/turnDelivery.ts` — `deliveryAfterOwnMove` (push the next player's device, notify here, or nothing) and `deliveryForIncomingMove` (notify on the receiving device). Pure; GuessArt (`logic/turnPush.ts`, `logic/notificationService.ts`) and Storyteller (`logic/storyTurnNotify.ts`) use it. Both games' `importSnapshot` take game content from the newer snapshot and each player's seat and channels from whichever side changed the seat last (`mergeSnapshotPlayers`), so an old link payload cannot undo a join.
+- Who is told about a turn: `src/lib/notifications/turnDelivery.ts` — `deliveryAfterOwnMove` (push the next player's device, notify here, or nothing) and `deliveryForIncomingMove` (notify on the receiving device). Pure; `buildTurnNotificationMessage` (`notificationMessageBuilder.ts`) takes game-specific texts from a `copy` object (`NotificationCopy`, `TurnNotificationParams.copy`) that the calling game passes, falling back to generic texts. GuessArt (`logic/turnPush.ts`, `logic/notificationService.ts`) and Storyteller (`logic/storyTurnNotify.ts`) use it. Both games' `importSnapshot` take game content from the newer snapshot and each player's seat and channels from whichever side changed the seat last (`mergeSnapshotPlayers`), so an old link payload cannot undo a join.
 - Service worker `public/sw-push.js`: payload `{title, body, icon, tag, url}`; defaults title `LocalGameGalaxy`, body `Du bist an der Reihe!`, tag `lgg-game-turn`; click opens/focuses `url`.
 
 ## 6. Storage keys involved
