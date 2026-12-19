@@ -28,10 +28,10 @@ export const KniffelRulesPicker: React.FC<{
           onChange(value);
         }}
       >
-        <ToggleButton value="kniffel" sx={{ minHeight: 44, px: 2 }}>
+        <ToggleButton value="kniffel" sx={{ px: 2 }}>
           {t('games.kniffel.rules_kniffel')}
         </ToggleButton>
-        <ToggleButton value="international" sx={{ minHeight: 44, px: 2 }}>
+        <ToggleButton value="international" sx={{ px: 2 }}>
           {t('games.kniffel.rules_international')}
         </ToggleButton>
       </ToggleButtonGroup>

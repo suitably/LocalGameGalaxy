@@ -36,7 +36,7 @@ export const PartyStammtischCard: React.FC<{ lobby: PartyLobbyController }> = ({
         {!s.saved && (
           <Button
             variant={s.isStammtisch ? 'contained' : 'outlined'}
-            sx={{ minHeight: 44, whiteSpace: 'nowrap' }}
+            sx={{ whiteSpace: 'nowrap' }}
             onClick={() => (s.isStammtisch ? s.save() : setNaming(DEFAULT_STAMMTISCH_NAME))}
           >
             {t(s.isStammtisch ? 'party.stammtisch.saveHere' : 'party.stammtisch.save')}
@@ -69,12 +69,12 @@ export const PartyStammtischCard: React.FC<{ lobby: PartyLobbyController }> = ({
             />
           )}
           {s.canClaimHost && (
-            <Button variant="outlined" sx={{ minHeight: 44 }} onClick={s.claimHost}>
+            <Button variant="outlined" onClick={s.claimHost}>
               {t('party.stammtisch.claimHost')}
             </Button>
           )}
           {s.saved && (
-            <Button color="inherit" sx={{ minHeight: 44 }} onClick={() => setForgetting(true)}>
+            <Button color="inherit" onClick={() => setForgetting(true)}>
               {t('party.stammtisch.forget')}
             </Button>
           )}

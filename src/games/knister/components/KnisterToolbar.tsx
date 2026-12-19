@@ -47,7 +47,7 @@ export const KnisterToolbar: React.FC<KnisterToolbarProps> = ({
           startIcon={<CasinoIcon />}
           aria-pressed={showDice}
           onClick={onToggleDice}
-          sx={{ borderRadius: 3, fontWeight: 700, textTransform: 'none', minHeight: 44 }}
+          sx={{ borderRadius: 3, fontWeight: 700, textTransform: 'none' }}
         >
           {showDice ? t('games.knister.hide_dice') : t('games.knister.show_dice')}
         </Button>
@@ -65,7 +65,6 @@ export const KnisterToolbar: React.FC<KnisterToolbarProps> = ({
             color="inherit"
             sx={{
               width: 44,
-              height: 44,
               border: 1,
               borderColor: 'divider',
               '&.Mui-disabled': { opacity: 0.35 },
@@ -88,7 +87,6 @@ export const KnisterToolbar: React.FC<KnisterToolbarProps> = ({
             textTransform: 'none',
             borderColor: 'divider',
             minWidth: 44,
-            minHeight: 44,
             // Phones: icon only, so the toolbar stays on one row.
             '& .MuiButton-startIcon': { mx: { xs: 0, sm: undefined } },
           }}
@@ -104,7 +102,6 @@ export const KnisterToolbar: React.FC<KnisterToolbarProps> = ({
           onClick={onReset}
           color="inherit"
           aria-label={t('games.knister.new_game', 'Neues Spiel')}
-          sx={{ width: 44, height: 44 }}
         >
           <ReplayIcon />
         </IconButton>

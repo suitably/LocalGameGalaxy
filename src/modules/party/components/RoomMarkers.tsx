@@ -34,7 +34,6 @@ export const RoomMarkers: React.FC<Props> = ({ roomId, myId, to }) => {
           aria-pressed={pointing}
           color={pointing ? 'warning' : 'inherit'}
           onClick={() => setPointing(!pointing)}
-          sx={{ width: 44, height: 44 }}
         >
           <TouchAppRoundedIcon />
         </IconButton>
@@ -80,9 +79,7 @@ export const RoomMarkers: React.FC<Props> = ({ roomId, myId, to }) => {
             <Typography variant="body2" flex={1}>
               {t('party.marker.hint')}
             </Typography>
-            <Button sx={{ minHeight: 44 }} onClick={() => setPointing(false)}>
-              {t('common.cancel', 'Abbrechen')}
-            </Button>
+            <Button onClick={() => setPointing(false)}>{t('common.cancel', 'Abbrechen')}</Button>
           </Paper>
         </Box>
       )}

@@ -20,14 +20,14 @@ export const LibraryTabs: React.FC<LibraryTabsProps> = ({ value, onChange, hidde
       variant="scrollable"
       scrollButtons={false}
       aria-label={t('melodiq.library.tabs_label')}
-      sx={{ px: { xs: 1, sm: 2 }, minHeight: 40, borderBottom: 1, borderColor: 'divider' }}
+      sx={{ px: { xs: 1, sm: 2 }, borderBottom: 1, borderColor: 'divider' }}
     >
       {LIBRARY_TABS.filter((tab) => !hidden.includes(tab)).map((tab) => (
         <Tab
           key={tab}
           value={tab}
           label={t(`melodiq.library.tab_${tab}`)}
-          sx={{ minHeight: 40, minWidth: 0, px: 1.5 }}
+          sx={{ minWidth: 0, px: 1.5 }}
         />
       ))}
     </Tabs>
