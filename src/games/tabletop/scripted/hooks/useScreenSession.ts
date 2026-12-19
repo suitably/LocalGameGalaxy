@@ -9,8 +9,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { getRoomTransport, retainRoomPeer } from '../../../../modules/room-game';
 import { SealedRoomPeer } from '../logic/sealedRoomPeer';
 import { emptySession } from '../logic/session';
+import { localId } from '../../../../lib/secureRandom';
 
-const randomId = () => `screen-${Math.random().toString(36).slice(2, 10)}`;
+const randomId = () => localId('screen');
 
 export function useScreenSession(scriptId: string, roomId: string) {
   const [screenId] = useState(randomId);
