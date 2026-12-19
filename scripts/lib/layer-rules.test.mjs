@@ -84,3 +84,23 @@ test('layer direction: the catalogue entries file is exempt', () => {
     'layerDirection',
   ]);
 });
+
+test('layer direction: the app shell (src/*.ts) is a forbidden target for lower layers', () => {
+  assert.deepEqual(rules('src/lib/a.ts', "import { t } from '../theme';"), ['layerDirection']);
+  assert.deepEqual(rules('src/hooks/a.ts', "import { t } from '@/themeTv';"), ['layerDirection']);
+  assert.deepEqual(rules('src/modules/m/a.ts', "import { t } from '../../App';"), [
+    'layerDirection',
+  ]);
+  assert.deepEqual(rules('src/features/f/a.tsx', "import { t } from '../../main';"), [
+    'layerDirection',
+  ]);
+  assert.deepEqual(rules('src/lib/a.ts', "import { t } from './themeTokens';"), []);
+  assert.deepEqual(rules('src/lib/a.ts', "import { t } from '../lib/theme/x';"), []);
+});
+
+test('layer direction: no layer imports the app shell', () => {
+  assert.equal(rules('src/components/a.tsx', "import { App } from '../App';").length, 1);
+  assert.equal(rules('src/context/a.tsx', "import { App } from '../App';").length, 1);
+  assert.equal(rules('src/games/g/a.tsx', "import { App } from '../../App';").length, 1);
+  assert.deepEqual(rules('src/games/g/a.tsx', "import { t } from '../../lib/themeTv';"), []);
+});

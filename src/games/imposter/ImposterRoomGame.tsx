@@ -8,7 +8,7 @@ import React, { useCallback } from 'react';
 import { Box, Button, CircularProgress, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
-import { PartyRoomConnecting } from '../../features/party/components/PartyRoomScoreboard';
+import { PartyRoomConnecting } from '../../modules/party';
 import { GameSetup } from './components/GameSetup';
 import { RoomCard } from './components/room/RoomCard';
 import { RoomCountdown } from './components/room/RoomCountdown';

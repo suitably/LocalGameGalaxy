@@ -7,7 +7,7 @@
 import type { CatalogEntry } from '../../lib/catalog/types';
 import type { AreaId } from '../../lib/areas';
 import { tabletopPartyRoute } from './logic/partyRoute';
-import type { PieceColor } from '../../themeTokens';
+import type { PieceColor } from '../../lib/themeTokens';
 
 const TABLE_MODES = ['pass_and_play', 'party_room'] as const;
 

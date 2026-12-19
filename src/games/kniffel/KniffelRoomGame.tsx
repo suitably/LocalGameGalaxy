@@ -11,12 +11,12 @@ import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
 import { GameLayout } from '../../components/Layout/GameLayout';
 import { usePartyRoomGame } from '../../features/party/hooks/usePartyRoomGame';
-import type { RoomPlayer } from '../../features/party/hooks/usePartyRoomPlayers';
 import {
+  type RoomPlayer,
   PartyRoomConnecting,
   PartyRoomScoreboard,
-} from '../../features/party/components/PartyRoomScoreboard';
-import { PartyHelpNotice } from '../../features/party/components/PartyHelpNotice';
+  PartyHelpNotice,
+} from '../../modules/party';
 import { RoomMarkers } from '../../features/party/components/RoomMarkers';
 import { initKniffelI18n } from './i18n';
 import {

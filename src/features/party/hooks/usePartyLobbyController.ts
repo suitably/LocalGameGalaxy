@@ -9,18 +9,19 @@ import {
   universalPartyManager,
   type PartyRoomState,
   type PartyGameType,
-} from '../logic/universalPartyManager';
-import { storage, STORAGE_KEYS } from '../../../lib/storage';
-import { captureInviteKey, ensureRoomKey, getRoomKey } from '../../../modules/sync/roomKeys';
-import { getOrCreatePlayerName, savePlayerName } from '../logic/playerName';
-import { isSpectatorPlayer, seatOf } from '../logic/partyRoster';
-import {
+  getOrCreatePlayerName,
+  savePlayerName,
+  isSpectatorPlayer,
+  seatOf,
   buildPartyShareUrl,
   getGameRoute as resolveGameRoute,
   resolveLobbyEntry,
   resolvePendingLaunch,
-} from '../logic/partyRoutes';
-import { shouldFollowIntoGame, visitedGameAt } from '../logic/lobbyReturn';
+  shouldFollowIntoGame,
+  visitedGameAt,
+} from '../../../modules/party';
+import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import { captureInviteKey, ensureRoomKey, getRoomKey } from '../../../modules/sync/roomKeys';
 import { useStammtisch } from './useStammtisch';
 
 export function usePartyLobbyController(initialRoomId?: string) {

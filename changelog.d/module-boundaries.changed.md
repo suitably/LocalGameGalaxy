@@ -1,1 +1,1 @@
-- Internal: the architecture gate now enforces the layer order and that shared modules are imported through their entry points; per-game party URLs moved into the catalogue.
+- Internal: the architecture gate now enforces the layer order and that shared modules are imported through their entry points; per-game party URLs moved into the catalogue; the party room engine is the module `src/modules/party`, TV pairing, theme tokens and i18n setup moved into `src/lib` / `src/hooks`, and lower layers may not import the app shell.

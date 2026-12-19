@@ -3,9 +3,9 @@
  * (server plugin names, `PLUGINS` env of `server/`) [ID: LIB-COMPOSE-PLUGINS]
  */
 
-export type ComposePluginId = 'melodiq' | 'tabletop' | 'notes';
+type ComposePluginId = 'melodiq' | 'tabletop' | 'notes';
 
-export interface ComposeMount {
+interface ComposeMount {
   /** Key in `ComposeHostPaths`. */
   pathKey: 'music' | 'models' | 'tabletop' | 'notes';
   target: string;

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { GlobalStyles } from '@mui/material';
 import { ThemeProvider } from '@mui/material/styles';
-import { tvTheme } from '../../themeTv';
+import { tvTheme } from '../../lib/themeTv';
 import { TvModeContext } from '../../hooks/useIsTvMode';
 
 const tvPageStyles = {

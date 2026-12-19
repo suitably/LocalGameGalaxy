@@ -13,7 +13,7 @@ import VolumeUpIcon from '@mui/icons-material/VolumeUpRounded';
 import VolumeOffIcon from '@mui/icons-material/VolumeOffRounded';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
-import { PartyRoomConnecting } from '../../features/party/components/PartyRoomScoreboard';
+import { PartyRoomConnecting } from '../../modules/party';
 import { GameOver } from './components/GameOver';
 import { RoomDay } from './components/room/RoomDay';
 import { RoomNight } from './components/room/RoomNight';

@@ -5,8 +5,18 @@
  * Works on the whole source, so imports split over several lines are found. A small scanner
  * blanks comments and remembers which characters lie inside string / template literals; an
  * `import` / `export` keyword inside a literal is not an import. Not a full tokenizer: regex
- * literals and `${}` nesting inside templates are not modelled.
+ * literals and `${}` nesting inside templates are not modelled. To keep a stray backtick (in a
+ * regex literal or JSX text) from hiding the rest of a file, an unindented line that starts an
+ * import / export statement always ends a template literal.
  */
+
+/** True when an unindented `import` / `export` statement starts at offset `i`. */
+function startsStatement(source, i) {
+  return (
+    (i === 0 || source[i - 1] === '\n') &&
+    /^(?:import|export)[\s{*('"]/.test(source.slice(i, i + 8))
+  );
+}
 
 const IMPORT_RE =
   /(?<![\w$.])(?:(?:import|export)\s+(?:type\s+)?[\w$\s,{}*]*?\bfrom\s*|import\s*\(?\s*)(['"])([^'"\n]+)\1/g;
@@ -22,6 +32,7 @@ function scan(source) {
   let quote = null;
   while (i < source.length) {
     const c = source[i];
+    if (quote === '`' && startsStatement(source, i)) quote = null;
     if (quote) {
       inString[i] = 1;
       if (c === '\\') {

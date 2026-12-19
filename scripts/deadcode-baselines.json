@@ -34,8 +34,8 @@
   "exports:src/components/settings/index.ts": 1,
   "exports:src/components/settings/SettingRow.tsx": 1,
   "exports:src/context/layoutContextCore.ts": 1,
-  "exports:src/features/party/logic/partyRoster.ts": 3,
-  "exports:src/features/party/logic/roomMarkers.ts": 1,
+  "exports:src/modules/party/logic/partyRoster.ts": 3,
+  "exports:src/modules/party/logic/roomMarkers.ts": 1,
   "exports:src/features/settings/components/SourceCodeLink.tsx": 1,
   "exports:src/lib/settingsRoutes.ts": 1,
   "exports:src/components/settings/settingsStyles.ts": 6,
@@ -165,8 +165,8 @@
   "exports:src/modules/sharing/useSessionSharing.ts": 2,
   "exports:src/modules/sync/MqttMailboxService.ts": 1,
   "exports:src/modules/sync/roomCrypto.ts": 2,
-  "exports:src/theme.ts": 2,
-  "exports:src/themeTv.ts": 1,
+  "exports:src/lib/theme.ts": 2,
+  "exports:src/lib/themeTv.ts": 1,
   "types:server/src/core/types.ts": 3,
   "types:server/src/plugins/melodiq/services/usdb.ts": 1,
   "types:server/src/utils/scoreFiles.ts": 2,
@@ -177,7 +177,7 @@
   "types:src/components/settings/SettingRow.tsx": 1,
   "types:src/context/layoutContextCore.ts": 1,
   "types:src/features/party/hooks/useStammtisch.ts": 1,
-  "types:src/features/party/logic/universalPartyManager.ts": 1,
+  "types:src/modules/party/logic/universalPartyManager.ts": 1,
   "types:src/features/settings/components/server/types.ts": 1,
   "types:src/games/cards/logic/types.ts": 2,
   "types:src/games/drawpot/components/PotList.tsx": 1,
@@ -246,5 +246,5 @@
   "types:src/modules/room-game/peerTransport.ts": 1,
   "types:src/modules/sharing/EditSessionDialog.tsx": 1,
   "types:src/modules/sync/MqttMailboxService.ts": 1,
-  "types:src/theme.ts": 1
+  "types:src/lib/theme.ts": 1
 }

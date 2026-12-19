@@ -10,10 +10,16 @@ import { useNavigate } from 'react-router-dom';
 import { useHeaderLayout } from '../../../context/headerLayoutContextCore';
 import { useWakeLock } from '../../../hooks/useWakeLock';
 import { useRoomEvents, useRoomReducer } from '../../../modules/room-game';
-import { HELP_GAME_KEY, mayHelp, withHelp, type HelpEvent } from '../logic/partyHelp';
-import { universalPartyManager } from '../logic/universalPartyManager';
-import { useFollowPartyLobby } from './useFollowPartyLobby';
-import { usePartyRoomPlayers, type RoomPlayer } from './usePartyRoomPlayers';
+import {
+  HELP_GAME_KEY,
+  mayHelp,
+  withHelp,
+  type HelpEvent,
+  universalPartyManager,
+  useFollowPartyLobby,
+  usePartyRoomPlayers,
+  type RoomPlayer,
+} from '../../../modules/party';
 
 interface Options<S, A> {
   gameKey: string;

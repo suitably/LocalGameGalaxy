@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ThemeProvider, useColorScheme, useTheme } from '@mui/material/styles';
-import { appTheme } from '../theme';
+import { appTheme } from '../lib/theme';
 import {
   loadColorModePreference,
   saveColorModePreference,

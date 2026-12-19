@@ -1,5 +1,5 @@
-import { MqttMailboxService } from '../../../modules/sync';
-import { getRoomKey } from '../../../modules/sync/roomKeys';
+import { MqttMailboxService } from '../../sync';
+import { getRoomKey } from '../../sync/roomKeys';
 import type { PartySyncEnvelope } from './universalPartyManager';
 
 const CHANNEL_PREFIX = 'party_';

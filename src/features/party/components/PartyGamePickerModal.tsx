@@ -17,7 +17,7 @@ import { listTabletopGames } from '../../../games/tabletop/logic/tabletopStorage
 import type { TabletopGameSummary } from '../../../games/tabletop/logic/types';
 import { partyPickerEntries, type PartyPickerTab } from '../../../lib/catalog/views';
 import type { CatalogEntry } from '../../../lib/catalog/types';
-import type { PartyGameType } from '../logic/universalPartyManager';
+import type { PartyGameType } from '../../../modules/party';
 import { EmptyState } from '../../../components/common/EmptyState';
 import { ListSkeleton } from '../../../components/common/ListSkeleton';
 import { PartyPickerCard } from './PartyPickerCard';

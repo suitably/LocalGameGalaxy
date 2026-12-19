@@ -19,7 +19,7 @@ import VisibilityRoundedIcon from '@mui/icons-material/VisibilityRounded';
 import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import PersonRemoveRoundedIcon from '@mui/icons-material/PersonRemoveRounded';
 import { useTranslation } from 'react-i18next';
-import { universalPartyManager } from '../logic/universalPartyManager';
+import { universalPartyManager } from '../../../modules/party';
 import type { PartyLobbyController } from '../hooks/usePartyLobbyController';
 import { transitionOf } from '../../../lib/motion';
 

@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MqttMailboxService, useMultiChannelSync } from '../../../modules/sync';
 import { generateUUID } from '../../../lib/uuid';
-import { universalPartyManager } from '../../../features/party/logic/universalPartyManager';
+import { universalPartyManager } from '../../../modules/party';
 import {
   acceptIntent,
   classifyDelta,

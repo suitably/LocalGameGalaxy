@@ -7,7 +7,7 @@
  */
 import type React from 'react';
 import type { AreaId } from '../areas';
-import type { PieceColor } from '../../themeTokens';
+import type { PieceColor } from '../themeTokens';
 import type { PartyGameType, PartyRouteContext } from './partyTypes';
 import type { GameSettingsSectionDefinition } from '../gameSettingsTypes';
 

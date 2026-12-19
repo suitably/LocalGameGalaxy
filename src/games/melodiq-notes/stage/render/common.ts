@@ -1,7 +1,7 @@
 import type { ScoreSong } from '../../../../modules/music-score';
 import { lowerBound, type StageNote } from '../logic/charts';
 import type { StagePlayer } from '../engine/types';
-import { darkTokens as t, fontFamilies } from '../../../../themeTokens';
+import { darkTokens as t, fontFamilies } from '../../../../lib/themeTokens';
 
 export type Ctx = CanvasRenderingContext2D;
 

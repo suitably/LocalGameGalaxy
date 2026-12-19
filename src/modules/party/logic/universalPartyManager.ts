@@ -1,8 +1,8 @@
 import { partyMailbox } from './partyMailbox';
 import { BASE36_ALPHABET, CODE_ALPHABET, randomString } from '../../../lib/secureRandom';
 import { storage, sessionStorageSafe, STORAGE_KEYS, STORAGE_PREFIXES } from '../../../lib/storage';
-import { MultiChannelSyncCoordinator, ensureRoomKey } from '../../../modules/sync';
-import { releaseRoomPeers } from '../../../modules/room-game';
+import { MultiChannelSyncCoordinator, ensureRoomKey } from '../../sync';
+import { releaseRoomPeers } from '../../room-game';
 import { addPresencePlayer, assignSlots, mergeIncomingState, removePlayer } from './partyRoster';
 import {
   createdState,
@@ -33,7 +33,7 @@ export interface PartyPlayer {
 /** `'all'`: every other player in the room may act for this player (`logic/partyHelp.ts`). */
 export type PlayerHelpers = 'all';
 
-export type { PartyGameType, RoomDiceGame } from '../../../lib/catalog/partyTypes';
+export type { PartyGameType } from '../../../lib/catalog/partyTypes';
 import type { PartyGameType } from '../../../lib/catalog/partyTypes';
 
 export interface PartyRoomState {

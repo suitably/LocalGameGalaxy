@@ -6,13 +6,13 @@
  * Mount it only while a code is being paired: unmounting closes the link.
  */
 import { useCallback, useEffect, useRef } from 'react';
-import { useWebRTCClient } from '../../lib/webrtc';
+import { useWebRTCClient } from '../lib/webrtc';
 import {
   PAIRING_TRACKERS,
   pairingRoomId,
   readResultMessage,
   type TvPairOpenMessage,
-} from './logic/tvPairing';
+} from '../lib/tvPairing';
 
 /** Without an answer by then, the code is most likely wrong or the TV app is closed. */
 const PAIRING_TIMEOUT_MS = 30_000;

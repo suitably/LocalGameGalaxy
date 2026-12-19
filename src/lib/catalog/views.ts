@@ -3,7 +3,7 @@
  * [ID: LIB-CATALOG-VIEWS]
  */
 import { AREAS } from '../areas';
-import { piecePalette } from '../../themeTokens';
+import { piecePalette } from '../themeTokens';
 import type { PartyGameType, PartyRouteContext } from './partyTypes';
 import { CATALOG, ROUTE_GAMES } from './entries';
 import type { CatalogEntry, Listing } from './types';

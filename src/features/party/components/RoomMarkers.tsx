@@ -10,8 +10,7 @@ import { alpha, Box, Button, IconButton, Paper, Tooltip, Typography } from '@mui
 import TouchAppRoundedIcon from '@mui/icons-material/TouchAppRounded';
 import { useTranslation } from 'react-i18next';
 import { useHeaderLayout } from '../../../context/headerLayoutContextCore';
-import { useRoomMarkers } from '../hooks/useRoomMarkers';
-import { MARKER_ATTRIBUTE, markerSelector } from '../logic/roomMarkers';
+import { useRoomMarkers, MARKER_ATTRIBUTE, markerSelector } from '../../../modules/party';
 
 interface Props {
   roomId: string;

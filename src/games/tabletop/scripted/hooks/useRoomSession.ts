@@ -7,7 +7,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { getRoomTransport, retainRoomPeer } from '../../../../modules/room-game';
-import { usePartyRoomPlayers } from '../../../../features/party/hooks/usePartyRoomPlayers';
+import { usePartyRoomPlayers } from '../../../../modules/party';
 import { SealedRoomPeer } from '../logic/sealedRoomPeer';
 import { allowedFromPacket } from '../logic/sealedViews';
 import { emptySession, type SessionAction } from '../logic/session';

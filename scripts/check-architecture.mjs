@@ -818,7 +818,8 @@ const totalViolations = allCritical.length;
 // Check against baseline (ratchet mechanism)
 // Rules 13-15: an entry may carry `count` (accepted import statements); more hits fail.
 const baselineByKey = new Map(
-  baselineEntries.filter((e) => typeof e !== 'string').map((e) => [`${e.type}:${e.file}`, e]),
+  // A legacy string entry has no count, so it stays unlimited.
+  baselineEntries.map((e) => (typeof e === 'string' ? [e, {}] : [`${e.type}:${e.file}`, e])),
 );
 const freshViolations = allCritical.filter((v) => {
   const key = `${v.type}:${v.file}`;

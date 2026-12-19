@@ -5,17 +5,22 @@
 import path from 'node:path';
 import { findImportSpecifiers } from './import-specifiers.mjs';
 
+/** Pseudo layer of the app shell: files directly in `src/` (App.tsx, main.tsx, theme.ts, ...). */
+export const ROOT_TARGET = '(root)';
+
 /**
  * Rule 14: layer -> layers it must not import. Order: lib, hooks, types -> modules ->
- * components, context -> features -> games (games are covered by rule 13).
+ * components, context -> features -> games. No layer imports the app shell (`(root)`: files directly in src/).
  */
 export const FORBIDDEN_LAYER_TARGETS = {
-  lib: ['modules', 'components', 'context', 'features'],
-  hooks: ['modules', 'components', 'context', 'features'],
-  types: ['modules', 'components', 'context', 'features'],
-  modules: ['components', 'context', 'features'],
-  components: ['features'],
-  context: ['features'],
+  lib: ['modules', 'components', 'context', 'features', ROOT_TARGET],
+  hooks: ['modules', 'components', 'context', 'features', ROOT_TARGET],
+  types: ['modules', 'components', 'context', 'features', ROOT_TARGET],
+  modules: ['components', 'context', 'features', ROOT_TARGET],
+  components: ['features', ROOT_TARGET],
+  context: ['features', ROOT_TARGET],
+  features: [ROOT_TARGET],
+  games: [ROOT_TARGET],
 };
 
 /** Files exempt from rule 14 by design (the catalogue lists the party feature's definition). */
@@ -36,6 +41,8 @@ export const DECLARED_SUB_ENTRIES = {
   'audio/latency': 'sub-package with its own index',
   'audio/synth': 'sub-package with its own index',
   'audio/exactSeek': 'sub-package with its own index',
+  'party/logic/partyRoom':
+    'room-code check only; the barrel also loads the party widgets (sharing, player-management, i18n)',
   'music-score/timing': 'pure timing maths; the barrel loads the score parsers (fflate)',
 };
 
@@ -100,7 +107,7 @@ export function findLayerViolations(file, source) {
   for (const imp of findImportSpecifiers(source)) {
     const target = resolveSrcSpecifier(file, imp.specifier);
     if (!target) continue;
-    const targetLayer = layerOf(`${target}/`);
+    const targetLayer = /^src\/[^/]+$/.test(target) ? ROOT_TARGET : layerOf(`${target}/`);
     if (!layerExempt && targetLayer && forbidden.includes(targetLayer)) {
       add('layerDirection', imp, target);
     }

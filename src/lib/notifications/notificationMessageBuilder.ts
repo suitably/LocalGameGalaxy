@@ -2,7 +2,7 @@
  * notificationMessageBuilder.ts - Single source of truth for constructing localized turn notification messages
  */
 
-import i18n from '../../i18n';
+import i18n from '../i18n';
 import type { NotificationMessagePayload, TurnNotificationParams } from './notificationTypes';
 
 export function buildGameDeepLink(params: {

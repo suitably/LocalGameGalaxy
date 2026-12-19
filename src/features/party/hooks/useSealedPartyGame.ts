@@ -12,8 +12,7 @@ import { useHeaderLayout } from '../../../context/headerLayoutContextCore';
 import { useWakeLock } from '../../../hooks/useWakeLock';
 import { getRoomTransport, retainRoomPeer } from '../../../modules/room-game';
 import { SealedRoomPeer, type SealedGame } from '../../../modules/room-game/sealed';
-import { useFollowPartyLobby } from './useFollowPartyLobby';
-import { usePartyRoomPlayers } from './usePartyRoomPlayers';
+import { useFollowPartyLobby, usePartyRoomPlayers } from '../../../modules/party';
 
 interface Options<S, A, V> {
   gameKey: string;

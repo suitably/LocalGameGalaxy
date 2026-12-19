@@ -11,7 +11,7 @@ import { gameRegistry } from './lib/gameRegistry';
 import { SettingsProvider } from './games/melodiq';
 import '@fontsource-variable/bricolage-grotesque/opsz.css';
 import '@fontsource-variable/figtree';
-import './i18n';
+import './lib/i18n';
 import './index.css';
 import { registerSW } from 'virtual:pwa-register';
 import { createLogger } from './lib/logger';

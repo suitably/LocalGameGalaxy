@@ -22,7 +22,7 @@ import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../../context/titleContextCore';
 import { useWakeLock } from '../../../hooks/useWakeLock';
 import { GameLayout } from '../../../components/Layout/GameLayout';
-import { getOrCreatePlayerName } from '../../../features/party/logic/playerName';
+import { getOrCreatePlayerName, useFollowPartyLobby } from '../../../modules/party';
 import { InputSourcePicker } from '../stage/components/InputSourcePicker';
 import { StageCanvas } from '../stage/components/StageCanvas';
 import { useStageInput } from '../stage/useStageInput';
@@ -30,7 +30,6 @@ import { useStageTexts } from '../stage/useStage';
 import { LatencyControl } from '../components/LatencyControl';
 import { usePult } from './usePult';
 import { PultLeaderboard } from './components/PultLeaderboard';
-import { useFollowPartyLobby } from '../../../features/party/hooks/useFollowPartyLobby';
 
 const noop = () => {};
 

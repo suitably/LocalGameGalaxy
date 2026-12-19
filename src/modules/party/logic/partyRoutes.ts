@@ -1,8 +1,8 @@
 /**
  * Party lobby routing and share links [ID: LOGIC-PARTY-ROUTES]
  */
-import { parseGameUrlParams } from '../../../modules/sharing';
-import { roomKeyParam } from '../../../modules/sync/roomKeys';
+import { parseGameUrlParams } from '../../sharing';
+import { roomKeyParam } from '../../sync/roomKeys';
 import { launchablePartyTypes, partyGameRoute } from '../../../lib/catalog/views';
 import type { PartyGameType } from './universalPartyManager';
 

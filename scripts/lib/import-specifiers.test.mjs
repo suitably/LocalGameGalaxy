@@ -86,3 +86,11 @@ test('baseline count: equal and fewer pass, more fails, missing entry fails', ()
   assert.equal(checkBaselineCount(1, undefined).ok, false);
   assert.equal(checkBaselineCount(9, { type: 'layerDirection', file: 'f' }).ok, true);
 });
+
+test('a stray backtick does not hide later imports', () => {
+  const specs = (src) => findImportSpecifiers(src).map((f) => f.specifier);
+  assert.deepEqual(specs("const r = /`/;\nimport a from './a';\n"), ['./a']);
+  assert.deepEqual(specs("const t = `\n  import x from './no'\n`;\nimport d from './d';\n"), [
+    './d',
+  ]);
+});

@@ -1,5 +1,5 @@
 /** Storyteller's own notification texts [ID: LOGIC-STORYTELLER-NOTIFICATION-COPY] */
-import i18n from '../../../i18n';
+import i18n from '../../../lib/i18n';
 import type { NotificationCopy } from '../../../lib/notifications/notificationTypes';
 
 export const storytellerNotificationCopy: NotificationCopy = {
