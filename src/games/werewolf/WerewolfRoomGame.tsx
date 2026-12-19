@@ -21,6 +21,7 @@ import { RoomRoles } from './components/room/RoomRoles';
 import { RoomRoleCard } from './components/room/RoomRoleCard';
 import { RoomSetup } from './components/room/RoomSetup';
 import { useWerewolfRoom } from './hooks/useWerewolfRoom';
+import { GameLayout } from '../../components/Layout/GameLayout';
 
 export const WerewolfRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
   const { t } = useTranslation();
@@ -83,8 +84,8 @@ export const WerewolfRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
 
   const inGame = view.phase !== 'SETUP' && view.phase !== 'ROLE_REVEAL';
   return (
-    <Box sx={{ p: 2, height: '100%', overflow: 'auto' }}>
-      <Box sx={{ maxWidth: 'sm', mx: 'auto', py: 2 }}>
+    <GameLayout maxWidth="sm">
+      <Box sx={{ py: 2 }}>
         {isHost && (
           <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
             <IconButton
@@ -108,6 +109,6 @@ export const WerewolfRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
           </Box>
         )}
       </Box>
-    </Box>
+    </GameLayout>
   );
 };
