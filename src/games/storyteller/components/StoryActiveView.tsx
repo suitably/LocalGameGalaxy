@@ -7,7 +7,7 @@ import { EditStoryDialog } from './EditStoryDialog';
 import { ShareStoryLinksDialog } from './ShareStoryLinksDialog';
 import { LocalStoryEngine } from '../logic/engine';
 import { useStoryHeader } from '../hooks/useStoryHeader';
-import { PlayerJoinedSnackbar } from '../../../modules/player-management/PlayerJoinedSnackbar';
+import { PlayerJoinedSnackbar } from '../../../modules/player-management';
 import type { StoryEntry, StoryGameRecord } from '../types';
 
 interface StoryActiveViewProps {

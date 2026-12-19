@@ -182,7 +182,7 @@ export const STORAGE_KEYS = {
   /** Player name shared by the party lobby and party games (historical key name). */
   PARTY_PLAYER_NAME: 'guessart_player_name',
   HOST_ROOM_CODE: 'galaxy_host_room_code',
-  /** Saved Stammtisch rooms (`features/party/logic/stammtisch.ts`). */
+  /** Saved Stammtisch rooms (`src/features/party/logic/stammtisch.ts`). */
   STAMMTISCH_ROOMS: 'galaxy_stammtisch_rooms',
   /** Room id of the Stammtisch this device opens on app start. */
   STAMMTISCH_AUTO_OPEN: 'galaxy_stammtisch_auto_open',

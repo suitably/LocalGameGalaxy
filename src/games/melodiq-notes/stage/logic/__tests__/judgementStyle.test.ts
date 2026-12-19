@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { storage, STORAGE_KEYS } from '../../../../../lib/storage';
-import { colorBlindPalette } from '../../../../../themeTokens';
+import { colorBlindPalette } from '../../../../../lib/themeTokens';
 import {
   getJudgementPalette,
   JUDGEMENT_GLYPHS,

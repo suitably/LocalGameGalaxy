@@ -1,4 +1,4 @@
-import { createDatabaseExports } from '../../../modules/async-game/idbHelper';
+import { createDatabaseExports } from '../../../modules/async-game';
 const DB_NAME = 'storyteller-local';
 const DB_VERSION = 1;
 

@@ -4,7 +4,7 @@ import BoltIcon from '@mui/icons-material/BoltRounded';
 import { useTranslation } from 'react-i18next';
 import { calculateBoardScores } from '../logic/knisterScoring';
 import type { KnisterGrid } from '../logic/types';
-import { fontFamilies } from '../../../themeTokens';
+import { fontFamilies } from '../../../lib/themeTokens';
 import { pieceTint } from '../../../lib/pieceTint';
 import { KnisterCell } from './KnisterCell';
 import { KnisterScoreChip } from './KnisterScoreChip';

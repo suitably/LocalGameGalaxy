@@ -5,7 +5,7 @@
  * replaces an entry only when it beats it.
  */
 import { useState } from 'react';
-import { getOrCreatePlayerName } from '../../../features/party/logic/playerName';
+import { getOrCreatePlayerName } from '../../../modules/party';
 import { songKeyOf } from '../pult/logic/pultSong';
 import type { StageEngine } from './engine/StageEngine';
 import { isFreshBest, practiceBests, type PracticeRow } from './logic/practiceBests';

@@ -7,7 +7,7 @@
 import React, { useState } from 'react';
 import { Alert, Snackbar } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { useRoomEvents } from '../../../modules/room-game';
+import { useRoomEvents } from '../../room-game';
 import type { RoomPlayer } from '../logic/partyRoster';
 import { HELP_GAME_KEY, type HelpEvent } from '../logic/partyHelp';
 

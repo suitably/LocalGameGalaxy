@@ -1,4 +1,4 @@
-// Design tokens from DESIGN.md §2–§5. The theme (src/theme.ts) is built from these;
+// Design tokens from DESIGN.md §2–§5. The theme (src/lib/theme.ts) is built from these;
 // components use theme.palette.*, never these values or raw hex directly.
 
 export interface SchemeTokens {
@@ -35,7 +35,7 @@ export const darkTokens: SchemeTokens = {
   overlayShadow: '0 12px 32px rgba(0, 0, 0, 0.5)',
 };
 
-// Light scheme of `appTheme` (src/theme.ts), selected by the colour mode setting (DESIGN.md §9).
+// Light scheme of `appTheme` (src/lib/theme.ts), selected by the colour mode setting (DESIGN.md §9).
 export const lightTokens: SchemeTokens = {
   bg: { canvas: '#FAF6F0', surface: '#FFFFFF', raised: '#F1EBE2' },
   border: { subtle: '#DDD3C5', strong: '#8C8291' },

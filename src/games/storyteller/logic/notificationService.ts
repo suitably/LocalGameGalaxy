@@ -5,6 +5,7 @@ import {
   localNotificationPresenter,
 } from '../../../lib/notifications';
 import type { StoryGameRecord, StoryPlayer } from '../types';
+import { storytellerNotificationCopy } from './notificationCopy';
 
 class StorytellerNotificationService {
   public isSupported(): boolean {
@@ -39,6 +40,7 @@ class StorytellerNotificationService {
 
     const message = buildTurnNotificationMessage({
       gameType: 'storyteller',
+      copy: storytellerNotificationCopy,
       gameName: game.name,
       gameId: game.id,
       actionType: 'turn',

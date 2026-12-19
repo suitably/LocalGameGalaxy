@@ -17,7 +17,7 @@ import {
 } from '../../../../lib/catalog/tableCatalog';
 import { TableGameCard } from './TableGameCard';
 import { PlayModeSheet } from '../../../../components/common/PlayModeSheet';
-import { piecePalette } from '../../../../themeTokens';
+import { piecePalette } from '../../../../lib/themeTokens';
 
 interface TabletopLobbyViewProps {
   /** Opens a route (local tabletop, party lobby with the game, or a dice game). */

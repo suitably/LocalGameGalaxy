@@ -1,5 +1,5 @@
 import { alpha, type Theme } from '@mui/material';
-import { PIECE_ORDER } from '../themeTokens';
+import { PIECE_ORDER } from './themeTokens';
 
 /** Opacity of a piece colour used as a large-area tint (DESIGN.md §2.3). */
 export const PIECE_TINT_OPACITY = 0.16;

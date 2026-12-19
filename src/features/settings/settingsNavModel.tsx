@@ -7,7 +7,7 @@ import NotificationsIcon from '@mui/icons-material/NotificationsActiveRounded';
 import GitHubIcon from '@mui/icons-material/GitHub';
 import InfoIcon from '@mui/icons-material/InfoRounded';
 import { gameRegistry } from '../../lib/gameRegistry';
-import type { AppSettingsSection, SettingsTarget } from './settingsRoutes';
+import type { AppSettingsSection, SettingsTarget } from '../../lib/settingsRoutes';
 
 export interface SettingsNavEntry {
   id: string;

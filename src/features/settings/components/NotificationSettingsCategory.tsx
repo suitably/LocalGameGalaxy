@@ -3,7 +3,7 @@ import { Box, Typography, Paper } from '@mui/material';
 import NotificationsActiveIcon from '@mui/icons-material/NotificationsActiveRounded';
 import { useTranslation } from 'react-i18next';
 import { NotificationSettings } from '../../../components/push/NotificationSettings';
-import { settingsCardSx } from '../settingsStyles';
+import { settingsCardSx } from '../../../components/settings/settingsStyles';
 
 export const NotificationSettingsCategory: React.FC = () => {
   const { t } = useTranslation();

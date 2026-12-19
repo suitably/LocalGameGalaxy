@@ -5,7 +5,7 @@ import { AudioSettings } from './AudioSettings';
 import { IntegrationsSettings } from './IntegrationsSettings';
 import { AboutSettings } from './AboutSettings';
 import { useSettingsHighlight } from '../hooks/useSettingsHighlight';
-import type { AppSettingsSection, SettingsHighlight } from '../settingsRoutes';
+import type { AppSettingsSection, SettingsHighlight } from '../../../lib/settingsRoutes';
 
 const ServerSettingsCategory = lazy(() =>
   import('./ServerSettingsCategory').then((m) => ({ default: m.ServerSettingsCategory })),

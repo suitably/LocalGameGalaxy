@@ -5,11 +5,13 @@ import type { GuessArtGameRecord, GuessArtRound } from '../logic/types';
 import { playerAssignment } from '../logic/playerAssignment';
 import { LocalGameEngine } from '../logic/engine';
 import { guessArtMailbox } from '../logic/guessArtMailbox';
-import { ShareSessionLinksDialog, type SessionPlayerItem } from '../../../modules/sharing';
+import { NotificationSettingsButton } from '../../../components/push/NotificationSettingsButton';
 import {
+  ShareSessionLinksDialog,
   useSessionSharing,
   buildShareSessionDialogProps,
-} from '../../../modules/sharing/useSessionSharing';
+  type SessionPlayerItem,
+} from '../../../modules/sharing';
 
 interface SharePlayerLinksDialogProps {
   open: boolean;
@@ -85,7 +87,7 @@ export const SharePlayerLinksDialog: React.FC<SharePlayerLinksDialogProps> = ({
         'guessart.shareLinksDesc',
         'Sobald ein Link oder QR-Code geteilt wird, wird der Spieler als Remote markiert. Mitspieler spielen auf ihrem Smartphone mit und empfangen Push-Benachrichtigungen.',
       )}
-      enablePushBanner={true}
+      notificationSlot={<NotificationSettingsButton />}
     />
   );
 };

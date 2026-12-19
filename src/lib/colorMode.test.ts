@@ -7,8 +7,8 @@ import {
   saveColorModePreference,
 } from './colorMode';
 import type { Palette, Theme } from '@mui/material/styles';
-import { appTheme, baseTheme } from '../theme';
-import { darkTokens, lightTokens } from '../themeTokens';
+import { appTheme, baseTheme } from './theme';
+import { darkTokens, lightTokens } from './themeTokens';
 
 describe('colour mode preference', () => {
   beforeEach(() => storage.remove(STORAGE_KEYS.COLOR_MODE));
