@@ -49,8 +49,8 @@ const MelodiqTVScreen: React.FC = () => {
     return (
       <Box
         sx={{
-          width: '100vw',
-          height: '100vh',
+          width: '100%',
+          height: '100dvh',
           bgcolor: 'background.default',
           color: 'text.primary',
           display: 'flex',
@@ -79,7 +79,7 @@ const MelodiqTVScreen: React.FC = () => {
             partyId={sessionInfo.partyId}
             activeTrackerUrls={sessionInfo.activeTrackerUrls}
           >
-            <Box sx={{ width: '100vw', height: '100vh', bgcolor: 'black', overflow: 'hidden' }}>
+            <Box sx={{ width: '100%', height: '100dvh', bgcolor: 'black', overflow: 'hidden' }}>
               {reconnecting && (
                 <Chip
                   icon={<CircularProgress size={16} color="inherit" />}
@@ -122,8 +122,8 @@ const MelodiqTVScreen: React.FC = () => {
       >
         <Box
           sx={{
-            width: '100vw',
-            height: '100vh',
+            width: '100%',
+            height: '100dvh',
             bgcolor: 'background.default',
             color: 'text.primary',
             display: 'flex',
