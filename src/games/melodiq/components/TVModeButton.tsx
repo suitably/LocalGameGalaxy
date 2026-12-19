@@ -11,18 +11,13 @@ import {
 } from '@mui/material';
 import TvIcon from '@mui/icons-material/TvRounded';
 import OpenInNewIcon from '@mui/icons-material/OpenInNewRounded';
-import CastIcon from '@mui/icons-material/CastRounded';
-import CastConnectedIcon from '@mui/icons-material/CastConnectedRounded';
 import CancelIcon from '@mui/icons-material/CancelRounded';
 import QrCodeIcon from '@mui/icons-material/QrCode2Rounded';
-import { canTryPresentation, currentScreenPlatform } from '../../../lib/secondScreen';
 import { ShowOnTvDialog } from '../../../components/common/ShowOnTvDialog';
 
 interface TVModeButtonProps {
   isTVConnected: boolean;
-  isPresentationAvailable: boolean;
   onOpenTV: () => void;
-  onStartPresentation: () => void;
   onDisconnect: () => void;
   /** Route a TV opens to join this party over the network (`logic/tvScreen.ts`); null without a party. */
   screenRoute: string | null;
@@ -30,9 +25,7 @@ interface TVModeButtonProps {
 
 export const TVModeButton: React.FC<TVModeButtonProps> = ({
   isTVConnected,
-  isPresentationAvailable,
   onOpenTV,
-  onStartPresentation,
   onDisconnect,
   screenRoute,
 }) => {
@@ -42,17 +35,11 @@ export const TVModeButton: React.FC<TVModeButtonProps> = ({
   const [showOnTvOpen, setShowOnTvOpen] = React.useState(false);
 
   const handleClick = (event: React.MouseEvent<HTMLElement>) => {
-    // Always show the menu to let the user select between Casting or Opening a Window
     setAnchorEl(event.currentTarget);
   };
 
   const handleClose = () => {
     setAnchorEl(null);
-  };
-
-  const handleCast = () => {
-    onStartPresentation();
-    handleClose();
   };
 
   const handleWindow = () => {
@@ -70,18 +57,11 @@ export const TVModeButton: React.FC<TVModeButtonProps> = ({
     handleClose();
   };
 
-  const hasPresentationAPI =
-    canTryPresentation(currentScreenPlatform()) && isPresentationAvailable !== false;
-
   return (
     <>
       <Tooltip
         title={
-          isTVConnected
-            ? t('melodiq.tv_menu.connected')
-            : hasPresentationAPI
-              ? t('melodiq.tv_menu.connect')
-              : t('melodiq.tv_menu.open_window_tooltip')
+          isTVConnected ? t('melodiq.tv_menu.connected') : t('melodiq.tv_menu.open_window_tooltip')
         }
       >
         <IconButton
@@ -90,20 +70,12 @@ export const TVModeButton: React.FC<TVModeButtonProps> = ({
           aria-label={t('melodiq.tv_menu.open_window_tooltip')}
         >
           <Badge color="success" variant="dot" invisible={!isTVConnected}>
-            {isTVConnected ? <CastConnectedIcon /> : hasPresentationAPI ? <CastIcon /> : <TvIcon />}
+            <TvIcon />
           </Badge>
         </IconButton>
       </Tooltip>
 
       <Menu anchorEl={anchorEl} open={open} onClose={handleClose}>
-        {!isTVConnected && hasPresentationAPI && (
-          <MenuItem onClick={handleCast}>
-            <ListItemIcon>
-              <CastIcon fontSize="small" />
-            </ListItemIcon>
-            <ListItemText>{t('melodiq.tv_menu.cast')}</ListItemText>
-          </MenuItem>
-        )}
         {!isTVConnected && (
           <MenuItem onClick={handleWindow}>
             <ListItemIcon>

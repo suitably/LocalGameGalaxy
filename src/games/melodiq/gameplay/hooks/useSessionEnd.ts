@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
 import { PlayerRuntime } from './PlayerRuntime';
 import { type Song } from '../../db';
-import type { NavigatorWithPresentation } from '../../types';
 import type { ScoreBoardPlayer } from '../logic/scoreBoardRanking';
 import { totalScore as sumTrackScores } from '../logic/noteScoring';
 import { isPersonalBest } from '../logic/personalBest';
@@ -111,26 +110,6 @@ export function useSessionEnd({
 
     if (tvLayout) {
       publishLocal({ type: 'SONG_ENDED' });
-
-      // Also notify via Presentation API if available
-      const nav = navigator as NavigatorWithPresentation;
-      if (nav.presentation?.receiver?.connectionList) {
-        nav.presentation.receiver.connectionList
-          .then((list) => {
-            if (list && list.connections) {
-              list.connections.forEach((conn) => {
-                try {
-                  conn.send(JSON.stringify({ type: 'SONG_ENDED' }));
-                } catch (e) {
-                  console.error('Failed to send SONG_ENDED to presentation connection:', e);
-                }
-              });
-            }
-          })
-          .catch((err: unknown) => {
-            console.error('Failed to get presentation connection list:', err);
-          });
-      }
     }
   }, [
     song.id,

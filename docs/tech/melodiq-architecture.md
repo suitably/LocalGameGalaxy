@@ -25,7 +25,7 @@ verified:
 Melodiq is a local karaoke/rhythm game that supports three distinct roles/views, communicating seamlessly:
 
 1.  **Host (PC/Laptop)**: The primary game engine. It manages the queue, downloads songs, plays the master audio, and calculates scores. Entry point: `MelodiqGame.tsx`.
-2.  **TV Mode (Presentation)**: A secondary display window or Chromecast target. It displays lyrics and visualizations, perfectly synchronized with the Host. Entry point: `MelodiqTV.tsx`.
+2.  **TV Mode**: A popup TV window on the host device or a network screen (a TV browser that joins the party, `?role=screen`). It displays lyrics and visualizations, perfectly synchronized with the Host. Entry point: `MelodiqTV.tsx`.
 3.  **Client/Singer (Smartphone)**: A mobile interface accessed via QR code. It allows players to search songs, add them to the queue, and stream microphone audio to the host via WebRTC. Entry point: `PhoneClientEngine.tsx`.
 
 ## 2. Component Structure (SOLID Overview)
@@ -54,7 +54,7 @@ Melodiq follows a strict separation of concerns, divided into domains:
 
 ### 2.3 Network & Synchronization
 
-- **TV Sync**: `useTVMode.ts` sends every message `{ type, payload }` through one `fanOut`: the local TV window (`BroadcastChannel`, `TV_CONTROL_SYNC`), network screens (`useTvScreenClients.ts`) and a cast `PresentationConnection`. Settings changes skip the local window (it shares this device's storage). `hooks/useTVReceiver.ts` is the TV side. Messages:
+- **TV Sync**: `useTVMode.ts` sends every message `{ type, payload }` through one `fanOut`: the local TV window (`BroadcastChannel`, `TV_CONTROL_SYNC`), network screens (`useTvScreenClients.ts`). Settings changes skip the local window (it shares this device's storage). `hooks/useTVReceiver.ts` is the TV side. Messages:
 
 | Message                                   | Direction  | Purpose                                                                                                                                                                                       |
 | ----------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -64,8 +64,8 @@ Melodiq follows a strict separation of concerns, divided into domains:
 | `SETTINGS_UPDATE`                         | host to TV | TV-relevant settings, on connect and when `melodiq_settings_updated` fires.                                                                                                                   |
 | `HOST_SESSION_INFO`                       | host to TV | Party id, tracker URLs and base URL, so the TV can show the join QR code.                                                                                                                     |
 | `SESSION_RESULTS`                         | host to TV | Scoreboard of the finished session.                                                                                                                                                           |
-| `MEDIA_START`, binary chunks, `MEDIA_END` | host to TV | Song media transfer (`logic/tvMediaTransfer.ts`); the chunks are binary, not JSON.                                                                                                            |
-| `MEDIA_ACK`                               | TV to host | Number of chunks received; the sender waits on it (flow control).                                                                                                                             |
+| `MEDIA_START`, binary chunks, `MEDIA_END` | host to TV | Network-screen song media transfer (`logic/tvMediaTransfer.ts`); the chunks travel base64-encoded on the data channel.                                                                        |
+| `MEDIA_ACK`                               | TV to host | Network screen to host: number of chunks received; the sender waits on it (flow control).                                                                                                     |
 | `REMOTE_COMMAND`                          | host to TV | `TvRemoteCommand` (`logic/tvCommands.ts`): `WAIT_FOR_DOWNLOAD` shows "downloading"; `PAUSE` / `RESUME` toggle the TV session like the space key; `NEXT` stops the TV song (host queue empty). |
 | `TV_READY`                                | TV to host | TV is open; the host replies with session info, settings and queue.                                                                                                                           |
 | `PING`, `PONG`                            | both       | Host asks whether a TV window is open on start; the TV answers `PONG` (host treats it like `TV_READY`). Not the phone `remote.command` PING of §2.15.                                         |

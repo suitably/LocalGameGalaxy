@@ -1,8 +1,8 @@
 /**
- * Moves a song's local media to a cast TV or a network screen. The TV runs in its own storage
- * partition or on another device, so file handles and `blob:` URLs mean nothing there and a JSON
- * message drops them. The bytes travel as chunks instead (binary over the PresentationConnection,
- * base64 frames over a screen's data channel, `tvScreen.ts`), and the TV rebuilds real Files.
+ * Moves a song's local media to a network screen. The TV runs on another device, so file handles
+ * and `blob:` URLs mean nothing there and a JSON message drops them. The bytes travel as chunks
+ * instead (base64 frames over a screen's data channel, `tvScreen.ts`), and the TV rebuilds real
+ * Files.
  */
 import type { Song } from '../db';
 
