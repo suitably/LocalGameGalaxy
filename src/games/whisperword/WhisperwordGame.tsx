@@ -10,6 +10,7 @@ import { useHeaderLayout } from '../../context/headerLayoutContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useLobbyPlayers } from '../../modules/player-management';
 import { STORAGE_KEYS } from '../../lib/storage';
+import { GameLayout } from '../../components/Layout/GameLayout';
 import { AccuseView } from './components/AccuseView';
 import { InfoDialog } from './components/InfoDialog';
 import { QuestionView } from './components/QuestionView';
@@ -106,9 +107,9 @@ export const WhisperwordGame: React.FC = () => {
   };
 
   return (
-    <Box sx={{ p: 2, height: '100%', overflow: 'auto' }}>
+    <GameLayout maxWidth="sm">
       <Box sx={{ py: 2 }}>{renderPhase()}</Box>
       <InfoDialog open={infoOpen} onClose={() => setInfoOpen(false)} />
-    </Box>
+    </GameLayout>
   );
 };

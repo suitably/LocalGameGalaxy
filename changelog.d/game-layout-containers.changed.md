@@ -1,0 +1,1 @@
+- **Games: shared page container** — Imposter, Imposter room, Werewolf room and Whisperword use `GameLayout` (`sm` width, centred) instead of hand-rolled page containers; Imposter and Whisperword content no longer depends on inner component widths.
