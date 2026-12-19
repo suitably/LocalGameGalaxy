@@ -4,7 +4,7 @@
   "server/src/plugins/melodiq/services/separator.ts": 1,
   "server/src/plugins/relay/index.ts": 2,
   "server/src/worker.ts": 2,
-  "src/features/party/logic/universalPartyManager.ts": 1,
+  "src/modules/party/logic/universalPartyManager.ts": 1,
   "src/features/settings/components/server/useSignalingTrackerState.ts": 1,
   "src/games/guessart/GuessArtGame.tsx": 1,
   "src/games/guessart/hooks/useGuessArtGame.ts": 2,

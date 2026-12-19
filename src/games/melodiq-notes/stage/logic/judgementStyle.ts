@@ -6,7 +6,7 @@
  * players, glare on a TV). The colour-blind palette (Okabe & Ito, `colorBlindPalette`) is an
  * opt-in setting of this device, read once and cached for the render loop.
  */
-import { colorBlindPalette, darkTokens } from '../../../../themeTokens';
+import { colorBlindPalette, darkTokens } from '../../../../lib/themeTokens';
 import { storage, STORAGE_KEYS } from '../../../../lib/storage';
 
 export type JudgementPalette = 'standard' | 'colorblind';

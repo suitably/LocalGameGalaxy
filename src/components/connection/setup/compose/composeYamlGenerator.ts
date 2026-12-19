@@ -1,3 +1,5 @@
+import { BASE_COMPOSE_PLUGINS, COMPOSE_PLUGINS } from './composePlugins';
+
 export interface ComposeHostPaths {
   config: string;
   music: string;
@@ -66,18 +68,14 @@ export function validPort(value: unknown): number | null {
 export const sanitizeToken = (token: string): string => token.replace(/[^A-Za-z0-9_-]/g, '');
 
 export function hasCompanion(options: ComposeGeneratorOptions): boolean {
-  return options.melodiq || options.tabletop || options.notes;
+  return COMPOSE_PLUGINS.some((plugin) => options[plugin.id]);
 }
 
 /** Companion server plugins for the selected games (`PLUGINS` env of `server/`). */
 export function companionPlugins(options: ComposeGeneratorOptions): string[] {
   return [
-    'relay',
-    // draw pot (Lostopf) needs no folder of its own: pots go to config/drawpots/
-    'drawpot',
-    ...(options.melodiq ? ['melodiq'] : []),
-    ...(options.tabletop ? ['tabletop'] : []),
-    ...(options.notes ? ['notes'] : []),
+    ...BASE_COMPOSE_PLUGINS,
+    ...COMPOSE_PLUGINS.filter((plugin) => options[plugin.id]).map((plugin) => plugin.id),
   ];
 }
 
@@ -114,25 +112,9 @@ function companionVolumes(options: ComposeGeneratorOptions): string[] {
   return [
     '    volumes:',
     mount(p.config, d.config, '/app/config', 'config.json with token and API keys'),
-    ...(options.melodiq
-      ? [
-          mount(p.music, d.music, '/app/music', 'Melodiq: UltraStar song library'),
-          mount(p.models, d.models, '/app/models', 'Melodiq: AI models'),
-        ]
-      : []),
-    ...(options.tabletop
-      ? [mount(p.tabletop, d.tabletop, '/app/tabletop', 'Tabletop: games, saved ones in saved/')]
-      : []),
-    ...(options.notes
-      ? [
-          mount(
-            p.notes,
-            d.notes,
-            '/app/notes',
-            'old Melodiq Notes library (moved into song folders)',
-          ),
-        ]
-      : []),
+    ...COMPOSE_PLUGINS.filter((plugin) => options[plugin.id]).flatMap((plugin) =>
+      plugin.mounts.map((m) => mount(p[m.pathKey], d[m.pathKey], m.target, m.comment)),
+    ),
   ];
 }
 
@@ -152,9 +134,9 @@ function companionService(options: ComposeGeneratorOptions): string[] {
     '      - PORT=3000',
     '      - NODE_ENV=production',
     `      - PLUGINS=${companionPlugins(options).join(',')}`,
-    ...(options.melodiq ? ['      - MUSIC_DIR=/app/music'] : []),
-    ...(options.tabletop ? ['      - TABLETOP_DIR=/app/tabletop'] : []),
-    ...(options.notes ? ['      - NOTES_DIR=/app/notes'] : []),
+    ...COMPOSE_PLUGINS.filter((plugin) => options[plugin.id]).map(
+      (plugin) => `      - ${plugin.dirEnv.name}=${plugin.dirEnv.value}`,
+    ),
     '      - CONFIG_PATH=/app/config/config.json',
     options.token
       ? `      - SECURITY_TOKEN=${sanitizeToken(options.token)}`

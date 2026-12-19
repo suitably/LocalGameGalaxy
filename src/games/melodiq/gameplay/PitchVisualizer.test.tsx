@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { createRef, type ReactElement } from 'react';
 import { ThemeProvider } from '@mui/material';
-import appTheme from '../../../theme';
+import appTheme from '../../../lib/theme';
 import { PitchVisualizer, type SongWithNotes, type SungSegment } from './PitchVisualizer';
 import { type PitchResult } from '../audio/MicrophoneManager';
 

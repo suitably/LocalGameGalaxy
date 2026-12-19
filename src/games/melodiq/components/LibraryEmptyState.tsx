@@ -5,7 +5,7 @@ import LockOpenIcon from '@mui/icons-material/LockOpenRounded';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useSongs } from '../hooks/useSongsCore';
-import { settingsPath } from '../../../features/settings/settingsRoutes';
+import { settingsPath } from '../../../lib/settingsRoutes';
 
 interface LibraryEmptyStateProps {
   hasConnectionError: boolean;

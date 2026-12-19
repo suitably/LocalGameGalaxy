@@ -1,4 +1,4 @@
-import type { PiecePalette } from '../themeTokens';
+import type { PiecePalette } from './themeTokens';
 
 /** Hub areas (DESIGN.md §8.2): the groups every catalogue entry belongs to. */
 export type AreaId = 'music' | 'dice' | 'cards' | 'party' | 'puzzle';

@@ -14,6 +14,7 @@ import {
 import { playerAssignment } from './playerAssignment';
 import { storytellerNotificationService } from './notificationService';
 import type { StoryEntry, StoryGameRecord } from '../types';
+import { storytellerNotificationCopy } from './notificationCopy';
 
 function turnOf(game: StoryGameRecord, entries: StoryEntry[]) {
   const next = game.players[game.currentPlayerIndex];
@@ -33,6 +34,7 @@ function turnOf(game: StoryGameRecord, entries: StoryEntry[]) {
 function showHere(game: StoryGameRecord, nextName: string, nextId: string, author?: string) {
   const msg = buildTurnNotificationMessage({
     gameType: 'storyteller',
+    copy: storytellerNotificationCopy,
     gameName: game.name,
     gameId: game.id,
     actionType: 'turn',

@@ -9,12 +9,15 @@ import { Box, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
 import { GameLayout } from '../../components/Layout/GameLayout';
-import { usePartyRoomGame } from '../../features/party/hooks/usePartyRoomGame';
-import type { RoomPlayer } from '../../features/party/hooks/usePartyRoomPlayers';
 import {
+  type RoomPlayer,
+  usePartyRoomGame,
+  RoomMarkers,
   PartyRoomConnecting,
   PartyRoomScoreboard,
-} from '../../features/party/components/PartyRoomScoreboard';
+  PartyHelpNotice,
+  PartySheetPicker,
+} from '../../modules/party';
 import { initKnisterI18n } from './i18n';
 import {
   INITIAL_KNISTER_ROOM,
@@ -28,9 +31,6 @@ import { KnisterBoard } from './components/KnisterBoard';
 import { KnisterDiceRoller } from './components/KnisterDiceRoller';
 import { KnisterGameOverModal } from './components/KnisterGameOverModal';
 import { KnisterSpectatorView } from './components/KnisterSpectatorView';
-import { PartyHelpNotice } from '../../features/party/components/PartyHelpNotice';
-import { PartySheetPicker } from '../../features/party/components/PartySheetPicker';
-import { RoomMarkers } from '../../features/party/components/RoomMarkers';
 
 initKnisterI18n();
 

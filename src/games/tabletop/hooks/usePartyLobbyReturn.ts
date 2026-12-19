@@ -3,7 +3,7 @@
  */
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { universalPartyManager } from '../../../features/party/logic/universalPartyManager';
+import { universalPartyManager } from '../../../modules/party';
 
 export function usePartyLobbyReturn(roomId: string | null) {
   const navigate = useNavigate();
