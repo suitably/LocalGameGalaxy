@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   alpha,
   Box,
@@ -17,6 +17,7 @@ import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import { useTranslation } from 'react-i18next';
 import type { StoryEntry, StoryGameRecord } from '../types';
 import { DialogTitleBar } from '../../../components/common/DialogTitleBar';
+import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
 
 interface StoryReaderModalProps {
   open: boolean;
@@ -32,7 +33,7 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
   entries,
 }) => {
   const { t } = useTranslation();
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyToClipboard();
 
   if (!game) return null;
 
@@ -44,9 +45,7 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
     const body = entries
       .map((entry) => `[Kapitel ${entry.turnNumber} - ${entry.authorName}]\n${entry.text}`)
       .join('\n\n');
-    navigator.clipboard.writeText(header + body);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    void copy(header + body);
   };
 
   return (

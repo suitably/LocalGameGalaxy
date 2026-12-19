@@ -24,6 +24,7 @@ import {
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { captureInviteKey, ensureRoomKey, getRoomKey } from '../../../modules/sync/roomKeys';
 import { useStammtisch } from './useStammtisch';
+import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
 
 export function usePartyLobbyController(initialRoomId?: string) {
   const navigate = useNavigate();
@@ -63,7 +64,7 @@ export function usePartyLobbyController(initialRoomId?: string) {
   );
   // Came here from a running game (#657): stay in the lobby until the host starts another one.
   const [visitedAt] = useState(() => visitedGameAt(universalPartyManager.getRoomState(), roomId));
-  const [copied, setCopied] = useState<boolean>(false);
+  const { copied, copy } = useCopyToClipboard();
   const [showQr, setShowQr] = useState<boolean>(false);
 
   // Edit Room Code Dialog State
@@ -202,9 +203,7 @@ export function usePartyLobbyController(initialRoomId?: string) {
     });
 
   const handleCopyLink = () => {
-    navigator.clipboard.writeText(buildShareUrl());
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    void copy(buildShareUrl());
   };
 
   const handleLaunchGame = (gameType: PartyGameType, tabletopGameId?: string) => {

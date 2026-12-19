@@ -23,6 +23,7 @@ import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
 import { QRCodeSVG } from 'qrcode.react';
 import { useTranslation } from 'react-i18next';
 import { wordleEngine } from '../logic/wordleEngine';
+import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
 
 interface WordleDuelModalProps {
   open: boolean;
@@ -32,7 +33,7 @@ interface WordleDuelModalProps {
 export const WordleDuelModal: React.FC<WordleDuelModalProps> = ({ open, onClose }) => {
   const { t } = useTranslation();
   const [customWord, setCustomWord] = useState('');
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyToClipboard();
 
   const cleanWord = customWord
     .trim()
@@ -47,9 +48,7 @@ export const WordleDuelModal: React.FC<WordleDuelModalProps> = ({ open, onClose 
 
   const handleCopy = () => {
     if (!duelLink) return;
-    navigator.clipboard.writeText(duelLink);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
+    void copy(duelLink);
   };
 
   const handleShare = async () => {

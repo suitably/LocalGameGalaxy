@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams, useLocation } from 'react-router-dom';
 import { storage } from '../../../lib/storage';
 import { notifyCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
+import { copyText } from '../../../hooks/useCopyToClipboard';
 
 export type ConnectionStatus = 'idle' | 'checking' | 'success' | 'error';
 
@@ -135,7 +136,7 @@ export function useServerConnectionState() {
     const cleanWeb = window.location.origin;
     const cleanServer = url.replace(/\/$/, '');
     const connectionLink = `${cleanWeb}/?serverUrl=${encodeURIComponent(cleanServer)}&token=${encodeURIComponent(token)}`;
-    navigator.clipboard.writeText(connectionLink);
+    void copyText(connectionLink);
   };
 
   return {

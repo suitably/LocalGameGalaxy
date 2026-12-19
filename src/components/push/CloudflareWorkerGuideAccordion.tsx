@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useCallback } from 'react';
 import {
   alpha,
   Accordion,
@@ -14,10 +14,11 @@ import CloudQueueRoundedIcon from '@mui/icons-material/CloudQueueRounded';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMoreRounded';
 import LaunchRoundedIcon from '@mui/icons-material/LaunchRounded';
 import { useTranslation } from 'react-i18next';
+import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 
 export const CloudflareWorkerGuideAccordion: React.FC = () => {
   const { t } = useTranslation();
-  const [copiedCommands, setCopiedCommands] = useState(false);
+  const { copied: copiedCommands, copy } = useCopyToClipboard();
 
   const workerDeployCommands = `# 1. In den Worker-Ordner wechseln
 cd server/cloudflare-push-relay
@@ -36,10 +37,8 @@ npx wrangler kv:namespace create PUSH_KV
 npx wrangler deploy`;
 
   const handleCopyCommands = useCallback(() => {
-    navigator.clipboard.writeText(workerDeployCommands);
-    setCopiedCommands(true);
-    setTimeout(() => setCopiedCommands(false), 2500);
-  }, [workerDeployCommands]);
+    void copy(workerDeployCommands);
+  }, [copy, workerDeployCommands]);
 
   return (
     <Box sx={{ mt: 1 }}>

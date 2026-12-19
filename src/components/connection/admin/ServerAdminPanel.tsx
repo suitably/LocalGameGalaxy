@@ -12,6 +12,7 @@ import { EditKeyDialog } from './EditKeyDialog';
 import { QrCodeDialog } from './QrCodeDialog';
 import QRCode from 'qrcode';
 import { LoadingState } from '../../common/LoadingState';
+import { copyText } from '../../../hooks/useCopyToClipboard';
 
 export const ServerAdminPanel: React.FC = () => {
   const { t } = useTranslation();
@@ -43,7 +44,7 @@ export const ServerAdminPanel: React.FC = () => {
   };
 
   const copyLink = (key: ApiKey) => {
-    navigator.clipboard.writeText(generateConnectionLink(key));
+    void copyText(generateConnectionLink(key));
   };
 
   const showQR = async (key: ApiKey) => {

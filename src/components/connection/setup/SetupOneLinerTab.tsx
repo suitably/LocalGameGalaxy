@@ -3,6 +3,7 @@ import { alpha, Box, Typography, Paper, Tabs, Tab, IconButton, Tooltip } from '@
 import ContentCopyIcon from '@mui/icons-material/ContentCopyRounded';
 import CheckIcon from '@mui/icons-material/CheckRounded';
 import { useTranslation } from 'react-i18next';
+import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
 
 interface SetupOneLinerTabProps {
   token: string;
@@ -11,7 +12,7 @@ interface SetupOneLinerTabProps {
 export const SetupOneLinerTab: React.FC<SetupOneLinerTabProps> = ({ token }) => {
   const { t } = useTranslation();
   const [subTab, setSubTab] = useState<'bash' | 'powershell'>('bash');
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyToClipboard();
 
   const bashCmd = `curl -fsSL https://raw.githubusercontent.com/suitably/LocalGameGalaxy/main/server/release-scripts/quick-install.sh | TOKEN="${token}" bash`;
   const psCmd = `$env:TOKEN="${token}"; iwr -useb https://raw.githubusercontent.com/suitably/LocalGameGalaxy/main/server/release-scripts/quick-install.ps1 | iex`;
@@ -19,9 +20,7 @@ export const SetupOneLinerTab: React.FC<SetupOneLinerTabProps> = ({ token }) => 
   const activeCmd = subTab === 'bash' ? bashCmd : psCmd;
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(activeCmd);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
+    void copy(activeCmd);
   };
 
   return (
