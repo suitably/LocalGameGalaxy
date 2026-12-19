@@ -8,7 +8,6 @@ import React, { useState } from 'react';
 import {
   Alert,
   Box,
-  Button,
   Chip,
   CircularProgress,
   FormControlLabel,
@@ -16,13 +15,13 @@ import {
   Switch,
   Typography,
 } from '@mui/material';
-import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import PersonAddAltRoundedIcon from '@mui/icons-material/PersonAddAltRounded';
 import { useTranslation } from 'react-i18next';
 import type { RoomPlayer } from '../../../../modules/party';
 import type { AnyGameScript, ScriptOptions } from '../logic/scriptTypes';
 import { ScriptOptionSwitches } from './ScriptOptionSwitches';
 import { seatPlayers, type SessionPlayer } from '../logic/session';
+import { StartGameBar } from '../../../../components/games/StartGameBar';
 
 interface RoomSetupProps {
   script: AnyGameScript;
@@ -112,16 +111,11 @@ export const RoomSetup: React.FC<RoomSetupProps> = ({
           {t('games.tabletop.scripted.setup.tooMany', { max: script.maxPlayers })}
         </Alert>
       )}
-      <Button
-        variant="contained"
-        size="large"
-        fullWidth
-        startIcon={<PlayArrowIcon />}
+      <StartGameBar
+        label={t('games.tabletop.scripted.setup.start')}
         disabled={!players}
         onClick={() => players && onStart(players)}
-      >
-        {t('games.tabletop.scripted.setup.start')}
-      </Button>
+      />
     </Box>
   );
 };

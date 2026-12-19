@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { StoryPlayModeCard } from './StoryPlayModeCard';
-import { Box, Button, Stack, TextField, Typography } from '@mui/material';
-import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
+import { Box, TextField, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { PlayerManagerCard } from '../../../modules/player-management';
 import type { StoryLobbyPlayerItem } from '../hooks/useStorytellerLobby';
 import { StoryModifierCard } from './StoryModifierCard';
 import { SavedStoriesCard } from './SavedStoriesCard';
 import type { StoryGameRecord, StoryModifierSettings } from '../types';
+import { StartGameBar } from '../../../components/games/StartGameBar';
 
 interface StoryLobbyProps {
   players: StoryLobbyPlayerItem[];
@@ -85,31 +85,20 @@ export const StoryLobby: React.FC<StoryLobbyProps> = ({
 
       <StoryModifierCard modifiers={modifiers} onUpdateModifier={onUpdateModifier} />
 
-      {/* Story Name & Launch */}
-      <Stack spacing={2}>
-        <TextField
-          size="small"
-          fullWidth
-          label={t('storyteller.storyTitleOptional', 'Titel der Geschichte (optional)')}
-          placeholder={t(
-            'storyteller.storyTitlePlaceholder',
-            'z.B. Die geheimnisvolle Schatzkarte',
-          )}
-          value={storyName}
-          onChange={(e) => setStoryName(e.target.value)}
-        />
+      <TextField
+        size="small"
+        fullWidth
+        label={t('storyteller.storyTitleOptional', 'Titel der Geschichte (optional)')}
+        placeholder={t('storyteller.storyTitlePlaceholder', 'z.B. Die geheimnisvolle Schatzkarte')}
+        value={storyName}
+        onChange={(e) => setStoryName(e.target.value)}
+      />
 
-        <Button
-          variant="contained"
-          size="large"
-          fullWidth
-          onClick={handleStart}
-          disabled={players.length < 2}
-          startIcon={<PlayArrowRoundedIcon />}
-        >
-          {t('storyteller.startStory', 'Geschichte beginnen')}
-        </Button>
-      </Stack>
+      <StartGameBar
+        label={t('storyteller.startStory', 'Geschichte beginnen')}
+        disabled={players.length < 2}
+        onClick={handleStart}
+      />
 
       {activeGames.length > 0 && (
         <SavedStoriesCard

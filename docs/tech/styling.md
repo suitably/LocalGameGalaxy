@@ -114,3 +114,7 @@ Pinch-zoom stays enabled app-wide (WCAG, #512). Game surfaces with their own ges
 ## 6. Typography
 
 Fonts are self-hosted via `@fontsource-variable/figtree` (text, `theme.typography.fontFamily`) and `@fontsource-variable/bricolage-grotesque` (opsz axis; `h1`–`h4`), imported in `src/main.tsx` and precached by the service worker. Scale and rules: [DESIGN.md](../../DESIGN.md) §3.
+
+## 7. Primary action of setup screens
+
+Setup and lobby screens render their "start game" button with `StartGameBar` (`src/components/games/StartGameBar.tsx`). It is sticky at the bottom of the scroll container, so it stays reachable on phones with long player lists. Keep it a direct child of the screen's root element (sticky is bounded by its parent). The viewport safe area is already padded by `MainLayout`; the bar only adds `max(8px, safe-area)` itself.

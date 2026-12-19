@@ -2,21 +2,13 @@
  * Lobby of Whisperword: players, difficulty, forgers and round length [ID: GAME-WHISPERWORD-SETUP]
  */
 import React from 'react';
-import {
-  Box,
-  Button,
-  Paper,
-  Stack,
-  ToggleButton,
-  ToggleButtonGroup,
-  Typography,
-} from '@mui/material';
-import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
+import { Box, Paper, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { PlayerManagerCard } from '../../../modules/player-management';
 import type { Difficulty, WhisperwordSettings } from '../logic/types';
 import { MAX_PLAYERS, MIN_PLAYERS, maxForgers } from '../logic/whisperword';
 import { TIMER_CHOICES } from '../hooks/useWhisperwordState';
+import { StartGameBar } from '../../../components/games/StartGameBar';
 
 interface SetupViewProps {
   players: Array<{ name: string }>;
@@ -113,17 +105,11 @@ export const SetupView: React.FC<SetupViewProps> = ({
           />
         </Stack>
       </Paper>
-      <Button
-        variant="contained"
-        size="large"
-        fullWidth
+      <StartGameBar
+        label={t('common.start')}
         disabled={players.length < MIN_PLAYERS}
         onClick={onStart}
-        startIcon={<PlayArrowIcon />}
-        sx={{ py: 2, borderRadius: 2, mb: 4 }}
-      >
-        {t('common.start')}
-      </Button>
+      />
     </Box>
   );
 };

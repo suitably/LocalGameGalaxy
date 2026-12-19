@@ -3,8 +3,7 @@
  * [ID: GAME-WEREWOLF-ROOM-SETUP]
  */
 import React, { useState } from 'react';
-import { Alert, Box, Button, Checkbox, FormControlLabel, Paper, Typography } from '@mui/material';
-import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
+import { Alert, Box, Checkbox, FormControlLabel, Paper, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { Role, RoleDefinition } from '../../logic/types';
 import {
@@ -17,6 +16,7 @@ import { useWerewolfSetup } from '../../hooks/useWerewolfSetup';
 import { RoleSelectionGrid } from '../setup/RoleSelectionGrid';
 import { RoleDescriptionDialog } from '../setup/RoleDescriptionDialog';
 import { WerewolfCountStepper } from '../setup/WerewolfCountStepper';
+import { StartGameBar } from '../../../../components/games/StartGameBar';
 
 interface Props {
   roster: RoomSeat[];
@@ -80,18 +80,12 @@ export const RoomSetup: React.FC<Props> = ({ roster, hostId, onStart }) => {
 
       <RoleDescriptionDialog role={info} onClose={() => setInfo(null)} />
 
-      <Button
-        variant="contained"
-        size="large"
-        fullWidth
+      <StartGameBar
+        label={t('common.start')}
         color="secondary"
         disabled={tooFew || setup.tooManyRoles || setup.tooManyWerewolves}
         onClick={setup.handleStart}
-        startIcon={<PlayArrowIcon />}
-        sx={{ minHeight: 48 }}
-      >
-        {t('common.start')}
-      </Button>
+      />
     </Box>
   );
 };

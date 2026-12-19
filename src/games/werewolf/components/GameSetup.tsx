@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Box, Button, Paper, Typography, Alert, Dialog } from '@mui/material';
-import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import SettingsIcon from '@mui/icons-material/SettingsRounded';
 import { useTranslation } from 'react-i18next';
 import type { Player, Role, RoleDefinition } from '../logic/types';
@@ -11,6 +10,7 @@ import { WerewolfCountStepper } from './setup/WerewolfCountStepper';
 import { DEFAULT_ROLES } from '../logic/defaultRoles';
 import { useWerewolfSetup } from '../hooks/useWerewolfSetup';
 import { PlayerManagerCard } from '../../../modules/player-management';
+import { StartGameBar } from '../../../components/games/StartGameBar';
 
 interface GameSetupProps {
   players: Player[];
@@ -116,17 +116,12 @@ export const GameSetup: React.FC<GameSetupProps> = ({
         onClose={() => setSelectedRoleForDesc(null)}
       />
 
-      <Button
-        variant="contained"
-        size="large"
-        fullWidth
+      <StartGameBar
+        label={t('common.start')}
         color="secondary"
         disabled={players.length < 3 || tooManyRoles || tooManyWerewolves}
         onClick={handleStart}
-        startIcon={<PlayArrowIcon />}
-      >
-        {t('common.start')}
-      </Button>
+      />
     </Box>
   );
 };
