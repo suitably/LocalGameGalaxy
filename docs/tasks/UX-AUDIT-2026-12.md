@@ -208,3 +208,12 @@ Method: static Capacitor review plus keyboard emulation; real contrast for axe's
 | S3  | Guests get no "host left" information                                                                 | party room games                    | open  |
 
 Not changed, needs a device or a decision: soft-keyboard overlap (A6), leave confirmation on back (A3), hover-only affordances (A9), and Q8 (the running Melodiq session covers the global header; see `docs/open-questions.md`).
+
+### Round 10 addendum: real-device run (Fairphone 6, Firefox 162, production site, 2026-12-20)
+
+- S1 and S2 reproduce on the real broker: Imposter with two guests fully worked in 1 of 3 runs; Werewolf with three guests gave 1 of 3 guests a role; a reloaded guest still showed "Connecting to the party room …" after 30 s.
+- P1: a DNS filter on the phone blocked `broker.hivemq.com`; the app never tried the second broker and showed nothing (room stays empty). Open, with S1–S3.
+- P2: a tab left open across a deploy failed with "error loading dynamically imported module". Fixed (#1089).
+- P3: invite links carried `gameRelay=http://localhost:3000`. Fixed (#1089).
+- With DNS working, guests joined in 3–10 s across 7 rooms without console errors (Wi-Fi, not pure mobile data).
+- Transport direction after this run: [ADR-0013](../adr/0013-host-device-as-default-transport.md) (proposed).
