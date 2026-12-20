@@ -16,7 +16,5 @@ This directory contains Architecture Decision Records (ADRs) for LocalGameGalaxy
 - [ADR-0010: Melodiq song library](0010-melodiq-song-library.md) - Library UI (artists, albums, favourites, playlists) over one store interface: per API user on the companion (shared playlists read-only for others) or local when a local folder is used; album from `#ALBUM` / `song.json`; old token-leaking `/api/playlists` removed. Resolves #636.
 - [ADR-0011: One game catalogue](0011-one-game-catalogue.md) - Every game declares one typed entry next to its code; hub, Spieltisch and party picker are views of `src/lib/catalog`; area, modes, listing and launch are separate fields; `PartyGameType` stays the wire contract, kept complete by a test; check:architecture rule 11 rejects hand-kept game lists.
 - [ADR-0012: Linux host app (Ludus)](0012-linux-host-app.md) - A GTK app in `linux/` runs the companion server on a Phosh phone; the games stay web code because WebKitGTK has no WebRTC.
-
-## Proposed Decisions
-
-- [ADR-0013: Host device as default transport](0013-host-device-as-default-transport.md) - Proposed: guests stay browsers and reach the host device (Linux/Android host app) over a WebRTC star; encrypted rendezvous for the handshake, no tunnel; public brokers and trackers are the fallback. Needs maintainer acceptance (Q30).
+- [ADR-0013: Host device as default transport](0013-host-device-as-default-transport.md) - Guests stay browsers and reach the host device over a WebRTC star with the host as hub; accepted as amended by ADR-0014 (no project-run rendezvous).
+- [ADR-0014: Party rooms without any server](0014-serverless-room-handshake.md) - QR handshake for the WebRTC star: one scan with a host app, two scans with a browser host, a participant can relay; internet services are only a fallback; lists what cannot work without a server.
