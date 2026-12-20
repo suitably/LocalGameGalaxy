@@ -40,7 +40,7 @@ export const QwixxGame: React.FC = () => {
     onToggleDice: useCallback(() => setShowDice(!showDice), [setShowDice, showDice]),
     onNewGame: useCallback(() => setResetDialogOpen(true), []),
     onPlayers: useCallback(() => setPlayersOpen(true), [setPlayersOpen]),
-    onRules: useCallback(() => setRulesOpen(true), []),
+    onRules: useCallback(() => setRulesOpen(true), [setRulesOpen]),
   });
 
   return (
