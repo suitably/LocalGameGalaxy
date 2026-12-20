@@ -48,7 +48,7 @@ const noop = () => {};
 
 export const KniffelRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
   const { t } = useTranslation();
-  usePageTitle(t('games.kniffel.title', 'Fünf Würfel'));
+  usePageTitle(t('games.kniffel.title'));
   const { room, state, dispatch, synced, canAct, actingFor } = usePartyRoomGame({
     gameKey: 'kniffel',
     roomId,
@@ -71,7 +71,7 @@ export const KniffelRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
   const rules = state.rules ?? 'kniffel';
   const myTurn = canAct;
   const status = state.isGameOver
-    ? t('games.kniffel.game_over', 'Spiel beendet!')
+    ? t('games.kniffel.game_over')
     : actingFor
       ? t('games.kniffel.room_playing_for', { name: active?.name ?? '' })
       : myTurn
@@ -131,7 +131,7 @@ export const KniffelRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
             color="primary"
             onClick={() => dispatch({ type: 'NEW_GAME' })}
           >
-            {t('games.kniffel.play_again', 'Nochmal spielen')}
+            {t('games.kniffel.play_again')}
           </Button>
         </Box>
       )}

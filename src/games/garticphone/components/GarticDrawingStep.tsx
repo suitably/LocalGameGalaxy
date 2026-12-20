@@ -53,7 +53,7 @@ export const GarticDrawingStep: React.FC<GarticDrawingStepProps> = ({
       >
         <BrushRoundedIcon sx={{ fontSize: 18, flexShrink: 0 }} />
         <Typography variant="body2" fontWeight={700} sx={{ flexShrink: 0, fontSize: '0.85rem' }}>
-          {t('guessart.drawWordPrompt', 'Zeichne:')}
+          {t('guessart.drawWordPrompt')}
         </Typography>
         <Box
           sx={{
@@ -95,7 +95,7 @@ export const GarticDrawingStep: React.FC<GarticDrawingStepProps> = ({
           noWrap
           sx={{ fontSize: '0.75rem', [SHORT_LANDSCAPE_MEDIA]: { whiteSpace: 'normal' } }}
         >
-          {t('guessart.secretWordOnlyYou', 'Nur für dich')} ({authorName})
+          {t('guessart.secretWordOnlyYou')} ({authorName})
         </Typography>
       </Box>
     </Paper>

@@ -24,7 +24,7 @@ import { playerAssignment } from './logic/playerAssignment';
 
 const GuessArtLocalGame: React.FC = () => {
   const { t, i18n } = useTranslation();
-  usePageTitle(t('games.guessart.title', 'GuessArt'));
+  usePageTitle(t('games.guessart.title'));
   const { setMenuItems } = useHeaderLayout();
 
   const { activeGameId, setActiveGameId } = useGuessArtUrlParam();
@@ -46,7 +46,7 @@ const GuessArtLocalGame: React.FC = () => {
   useEffect(() => {
     setMenuItems([
       {
-        label: t('common.a11y.info', 'Info'),
+        label: t('common.a11y.info'),
         icon: <InfoOutlinedIcon />,
         action: () => setInfoOpen(true),
         showAlways: true,

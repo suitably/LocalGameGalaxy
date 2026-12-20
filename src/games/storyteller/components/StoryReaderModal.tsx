@@ -38,7 +38,7 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
 
   if (!game) return null;
 
-  const title = game.name || t('games.storyteller.title', 'Geschichtenschreiber');
+  const title = game.name || t('games.storyteller.title');
   const totalWords = entries.reduce((sum, e) => sum + e.wordCount, 0);
 
   const handleCopyStory = () => {
@@ -66,8 +66,7 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
         title={title}
         subtitle={
           <>
-            {entries.length} {t('storyteller.chapters', 'Kapitel')} • {totalWords}{' '}
-            {t('storyteller.words', 'Wörter')}
+            {entries.length} {t('storyteller.chapters')} • {totalWords} {t('storyteller.words')}
           </>
         }
         sx={{
@@ -80,9 +79,7 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
 
       <DialogContent sx={{ p: { xs: 2, sm: 3 }, overflowY: 'auto' }}>
         {entries.length === 0 ? (
-          <EmptyState
-            message={t('storyteller.noEntriesYet', 'Es wurde noch kein Text geschrieben.')}
-          />
+          <EmptyState message={t('storyteller.noEntriesYet')} />
         ) : (
           <Stack spacing={3}>
             {entries.map((entry) => (
@@ -96,7 +93,7 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
                   }}
                 >
                   <Typography variant="subtitle2" fontWeight={700} sx={{ color: 'secondary.main' }}>
-                    {t('storyteller.chapter', 'Kapitel')} {entry.turnNumber}
+                    {t('storyteller.chapter')} {entry.turnNumber}
                   </Typography>
 
                   <Chip
@@ -151,13 +148,11 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
             color: copied ? 'success.main' : 'inherit',
           }}
         >
-          {copied
-            ? t('common.copied', 'Kopiert!')
-            : t('storyteller.copyStory', 'Geschichte kopieren')}
+          {copied ? t('common.copied') : t('storyteller.copyStory')}
         </Button>
 
         <Button variant="contained" size="small" onClick={onClose}>
-          {t('common.close', 'Schließen')}
+          {t('common.close')}
         </Button>
       </DialogActions>
     </Dialog>

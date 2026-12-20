@@ -37,64 +37,35 @@ export function buildTurnNotificationMessage(
   let body = '';
 
   if (actionType === 'draw') {
-    title = i18n.t('notifications.turnTitleDraw', {
-      gameName: defaultGameName,
-      defaultValue: `${defaultGameName}: Du bist am Zeichnen!`,
-    }) as string;
+    title = i18n.t('notifications.turnTitleDraw', { gameName: defaultGameName }) as string;
 
     if (actorName) {
-      body = i18n.t('notifications.turnBodyDrawWithActor', {
-        actor: actorName,
-        defaultValue: `${actorName} hat das Wort erraten! Du bist jetzt am Zeichnen.`,
-      }) as string;
+      body = i18n.t('notifications.turnBodyDrawWithActor', { actor: actorName }) as string;
     } else {
-      body = i18n.t('notifications.turnBodyDrawGeneric', {
-        defaultValue: 'Das Wort wurde erraten! Du bist jetzt am Zeichnen.',
-      }) as string;
+      body = i18n.t('notifications.turnBodyDrawGeneric') as string;
     }
   } else if (actionType === 'guess') {
-    title = i18n.t('notifications.turnTitleGuess', {
-      gameName: defaultGameName,
-      defaultValue: `${defaultGameName}: Du bist am Raten!`,
-    }) as string;
+    title = i18n.t('notifications.turnTitleGuess', { gameName: defaultGameName }) as string;
 
     if (actorName) {
-      body = i18n.t('notifications.turnBodyGuessWithActor', {
-        actor: actorName,
-        defaultValue: `${actorName} hat das Bild fertig gezeichnet. Du bist jetzt dran mit Raten!`,
-      }) as string;
+      body = i18n.t('notifications.turnBodyGuessWithActor', { actor: actorName }) as string;
     } else {
-      body = i18n.t('notifications.turnBodyGuessGeneric', {
-        defaultValue: 'Ein neues Bild wartet auf dich! Du bist am Raten.',
-      }) as string;
+      body = i18n.t('notifications.turnBodyGuessGeneric') as string;
     }
   } else if (actionType === 'turn') {
-    title = i18n.t('notifications.turnTitleGeneric', {
-      gameName: defaultGameName,
-      defaultValue: `${defaultGameName}: Du bist dran!`,
-    }) as string;
+    title = i18n.t('notifications.turnTitleGeneric', { gameName: defaultGameName }) as string;
 
     if (params.copy?.turnBody) {
       body = params.copy.turnBody(actorName);
     } else if (actorName) {
-      body = i18n.t('notifications.turnBodyGenericWithActor', {
-        actor: actorName,
-        defaultValue: `${actorName} hat den Zug beendet. Du bist dran!`,
-      }) as string;
+      body = i18n.t('notifications.turnBodyGenericWithActor', { actor: actorName }) as string;
     } else {
-      body = i18n.t('notifications.turnBodyGeneric', {
-        defaultValue: 'Du bist am Zug!',
-      }) as string;
+      body = i18n.t('notifications.turnBodyGeneric') as string;
     }
   } else if (actionType === 'game_start') {
-    title = i18n.t('notifications.turnTitleGameStart', {
-      gameName: defaultGameName,
-      defaultValue: `${defaultGameName}: Das Spiel beginnt!`,
-    }) as string;
+    title = i18n.t('notifications.turnTitleGameStart', { gameName: defaultGameName }) as string;
 
-    body = i18n.t('notifications.turnBodyGeneric', {
-      defaultValue: 'Du bist am Zug!',
-    }) as string;
+    body = i18n.t('notifications.turnBodyGeneric') as string;
   }
 
   const url = buildGameDeepLink({

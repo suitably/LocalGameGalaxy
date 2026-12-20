@@ -8,9 +8,9 @@ import {
 export const useKnisterHeaderActions = (options: DiceGameHeaderActionsOptions): void => {
   const { t } = useTranslation();
   useDiceGameHeaderActions(options, {
-    showDice: t('games.knister.show_dice', 'Würfel anzeigen'),
-    hideDice: t('games.knister.hide_dice', 'Würfel ausblenden'),
-    undo: t('games.knister.undo_tooltip', 'Letzten Eintrag rückgängig machen'),
-    newGame: t('games.knister.new_game', 'Neues Spiel'),
+    showDice: t('games.knister.show_dice'),
+    hideDice: t('games.knister.hide_dice'),
+    undo: t('games.knister.undo_tooltip'),
+    newGame: t('games.knister.new_game'),
   });
 };

@@ -38,7 +38,7 @@ export function TabletopGame() {
   const { roomId, gameId, isLocal, isHost, isScreen, isSpectator, seat } =
     parseTabletopRoute(searchParams);
 
-  usePageTitle(t('games.tabletop.title', 'Virtueller Spieltisch'));
+  usePageTitle(t('games.tabletop.title'));
 
   const [origin, setOrigin] = useState<TableOrigin | null>(null);
   const [tableSettingsOpen, setTableSettingsOpen] = useState(false);

@@ -16,7 +16,7 @@ export const ServerSetupDialog: React.FC<ServerSetupDialogProps> = ({ open, onCl
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
       <DialogTitleBar
         icon={<AutoFixHighIcon color="primary" />}
-        title={t('server.setup.dialog_title', 'Server einrichten & anpassen')}
+        title={t('server.setup.dialog_title')}
         sx={{ pb: 1 }}
         onClose={onClose}
       />

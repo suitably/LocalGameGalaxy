@@ -111,8 +111,8 @@ export const TabletopControllerView: React.FC<TabletopControllerViewProps> = ({
             color="primary"
             label={
               isSpectator
-                ? t('games.tabletop.spectator', 'Zuschauer')
-                : t('games.tabletop.playerN', 'Spieler {{n}}', { n: (mySeat ?? 0) + 1 })
+                ? t('games.tabletop.spectator')
+                : t('games.tabletop.playerN', { n: (mySeat ?? 0) + 1 })
             }
           />
           <HandRequestsLayer
@@ -135,10 +135,10 @@ export const TabletopControllerView: React.FC<TabletopControllerViewProps> = ({
           onChange={(_, next) => next && setViewMode(next)}
         >
           <ToggleButton value="hand">
-            <PanToolIcon sx={{ mr: 0.5, fontSize: 18 }} /> {t('games.tabletop.view_hand', 'Hand')}
+            <PanToolIcon sx={{ mr: 0.5, fontSize: 18 }} /> {t('games.tabletop.view_hand')}
           </ToggleButton>
           <ToggleButton value="board">
-            <MapIcon sx={{ mr: 0.5, fontSize: 18 }} /> {t('games.tabletop.view_board', 'Tisch')}
+            <MapIcon sx={{ mr: 0.5, fontSize: 18 }} /> {t('games.tabletop.view_board')}
           </ToggleButton>
           {!isSpectator && (
             <ToggleButton value="area">
@@ -179,10 +179,7 @@ export const TabletopControllerView: React.FC<TabletopControllerViewProps> = ({
               <TableCardPreview card={topDiscardCard} />
             ) : (
               <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
-                {t(
-                  'games.tabletop.flick_hint',
-                  'Wische eine Karte nach oben, um sie auf den TV zu werfen!',
-                )}
+                {t('games.tabletop.flick_hint')}
               </Typography>
             )}
 

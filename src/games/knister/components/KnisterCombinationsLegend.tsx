@@ -60,11 +60,7 @@ export const KnisterCombinationsLegend: React.FC<KnisterCombinationsLegendProps>
   ];
 
   return (
-    <InfoDialog
-      open={open}
-      onClose={onClose}
-      title={t('games.knister.legend_title', 'Würfelgitter Punkteübersicht')}
-    >
+    <InfoDialog open={open} onClose={onClose} title={t('games.knister.legend_title')}>
       <Box
         sx={{
           mb: 2,
@@ -76,25 +72,17 @@ export const KnisterCombinationsLegend: React.FC<KnisterCombinationsLegendProps>
         }}
       >
         <Typography variant="body2" sx={{ color: 'primary.text', fontWeight: 600 }}>
-          ★{' '}
-          {t(
-            'games.knister.diagonal_bonus_hint',
-            'Wichtig: Die beiden Diagonalen zählen jeweils DOPPELT (2x Punkte)!',
-          )}
+          ★ {t('games.knister.diagonal_bonus_hint')}
         </Typography>
       </Box>
 
       <Table size="small">
         <TableHead>
           <TableRow>
-            <TableCell sx={{ fontWeight: 'bold' }}>
-              {t('games.knister.combination', 'Kombination')}
-            </TableCell>
-            <TableCell sx={{ fontWeight: 'bold' }}>
-              {t('games.knister.example', 'Beispiel')}
-            </TableCell>
+            <TableCell sx={{ fontWeight: 'bold' }}>{t('games.knister.combination')}</TableCell>
+            <TableCell sx={{ fontWeight: 'bold' }}>{t('games.knister.example')}</TableCell>
             <TableCell align="right" sx={{ fontWeight: 'bold' }}>
-              {t('games.knister.points', 'Punkte')}
+              {t('games.knister.points')}
             </TableCell>
           </TableRow>
         </TableHead>

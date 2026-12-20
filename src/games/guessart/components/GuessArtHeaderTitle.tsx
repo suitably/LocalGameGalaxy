@@ -70,7 +70,7 @@ export const GuessArtHeaderTitle: React.FC<GuessArtHeaderTitleProps> = ({
               flexShrink: 0,
             }}
           >
-            {t('guessart.drawWordPrompt', 'Zeichne:')}
+            {t('guessart.drawWordPrompt')}
           </Typography>
           <Typography
             variant="body2"
@@ -87,16 +87,13 @@ export const GuessArtHeaderTitle: React.FC<GuessArtHeaderTitleProps> = ({
           >
             {round.word}
           </Typography>
-          <Tooltip title={t('guessart.secretWordOnlyYou', 'Nur für dich sichtbar')}>
+          <Tooltip title={t('guessart.secretWordOnlyYou')}>
             <LockRoundedIcon sx={{ fontSize: { xs: 13, sm: 15 }, opacity: 0.85, flexShrink: 0 }} />
           </Tooltip>
         </Box>
 
         <Chip
-          label={t('guessart.roundHeader', {
-            round: round.roundNumber,
-            defaultValue: `Runde ${round.roundNumber}`,
-          })}
+          label={t('guessart.roundHeader', { round: round.roundNumber })}
           size="small"
           variant="outlined"
           sx={{
@@ -143,10 +140,7 @@ export const GuessArtHeaderTitle: React.FC<GuessArtHeaderTitleProps> = ({
         label={
           isSmallScreen
             ? `R${round.roundNumber}`
-            : t('guessart.roundHeader', {
-                round: round.roundNumber,
-                defaultValue: `Runde ${round.roundNumber}`,
-              })
+            : t('guessart.roundHeader', { round: round.roundNumber })
         }
         size="small"
         variant="outlined"
@@ -174,16 +168,10 @@ export const GuessArtHeaderTitle: React.FC<GuessArtHeaderTitleProps> = ({
           isDrawing
             ? isSmallScreen
               ? currentDrawer
-              : t('guessart.drawerLabel', {
-                  name: currentDrawer,
-                  defaultValue: `Zeichnet: ${currentDrawer}`,
-                })
+              : t('guessart.drawerLabel', { name: currentDrawer })
             : isSmallScreen
               ? currentGuesser
-              : t('guessart.guesserLabel', {
-                  name: currentGuesser,
-                  defaultValue: `Rät: ${currentGuesser}`,
-                })
+              : t('guessart.guesserLabel', { name: currentGuesser })
         }
         color={isDrawing ? 'primary' : 'secondary'}
         size="small"

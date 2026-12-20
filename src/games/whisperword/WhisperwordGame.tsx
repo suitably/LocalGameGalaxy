@@ -40,7 +40,7 @@ export const WhisperwordGame: React.FC = () => {
   useEffect(() => {
     setMenuItems([
       {
-        label: t('common.a11y.info', 'Info'),
+        label: t('common.a11y.info'),
         icon: <InfoIcon />,
         action: () => setInfoOpen(true),
         showAlways: true,

@@ -76,7 +76,7 @@ export const ServerDirectoryBrowser: React.FC<ServerDirectoryBrowserProps> = ({
   const error = listing.error
     ? listing.error instanceof Error
       ? listing.error.message
-      : t('server.browser.error', 'Could not load directory contents.')
+      : t('server.browser.error')
     : null;
 
   const loadDirectory = (path: string) => {
@@ -101,8 +101,8 @@ export const ServerDirectoryBrowser: React.FC<ServerDirectoryBrowserProps> = ({
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth disablePortal={disablePortal}>
       <DialogTitleBar
         icon={<FolderOpenIcon color="primary" />}
-        title={title || t('server.browser.title', 'Select Server Directory')}
-        closeLabel={t('server.browser.cancel', 'Cancel')}
+        title={title || t('server.browser.title')}
+        closeLabel={t('server.browser.cancel')}
         onClose={onClose}
       />
 
@@ -119,7 +119,7 @@ export const ServerDirectoryBrowser: React.FC<ServerDirectoryBrowserProps> = ({
           }}
         >
           <Typography variant="caption" sx={{ fontWeight: 'bold', color: 'text.secondary' }}>
-            {t('server.browser.current_path', 'Current Path')}:
+            {t('server.browser.current_path')}:
           </Typography>
           <Typography
             variant="body2"
@@ -142,7 +142,7 @@ export const ServerDirectoryBrowser: React.FC<ServerDirectoryBrowserProps> = ({
                   <ListItemIcon sx={{ minWidth: 36 }}>
                     <ArrowUpwardIcon color="secondary" fontSize="small" />
                   </ListItemIcon>
-                  <ListItemText primary={t('server.browser.up', 'Parent Directory')} />
+                  <ListItemText primary={t('server.browser.up')} />
                 </ListItemButton>
               ))}
             {dirs
@@ -161,7 +161,7 @@ export const ServerDirectoryBrowser: React.FC<ServerDirectoryBrowserProps> = ({
                 color="text.secondary"
                 sx={{ py: 3, textAlign: 'center' }}
               >
-                {t('server.browser.empty_folder', 'No subdirectories found in this folder.')}
+                {t('server.browser.empty_folder')}
               </Typography>
             )}
           </List>
@@ -170,10 +170,10 @@ export const ServerDirectoryBrowser: React.FC<ServerDirectoryBrowserProps> = ({
 
       <DialogActions sx={{ px: 3, py: 2, justifyContent: 'space-between' }}>
         <Button onClick={onClose} color="inherit">
-          {t('server.browser.cancel', 'Cancel')}
+          {t('server.browser.cancel')}
         </Button>
         <Button onClick={handleConfirm} variant="contained" disabled={!currentPath || loading}>
-          {t('server.browser.select_current', 'Select This Directory')}
+          {t('server.browser.select_current')}
         </Button>
       </DialogActions>
     </Dialog>

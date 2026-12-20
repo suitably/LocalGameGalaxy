@@ -46,7 +46,7 @@ export const QrCodeBox: React.FC<QrCodeBoxProps> = ({
   return (
     <Paper
       role="img"
-      aria-label={label ?? t('common.qrCode', 'QR code')}
+      aria-label={label ?? t('common.qrCode')}
       sx={{ p: padding, bgcolor: 'common.white', borderRadius: 2, lineHeight: 0, ...sx }}
     >
       <QRCodeSVG
@@ -100,9 +100,7 @@ export const CopyLinkButton: React.FC<CopyLinkButtonProps> = ({
       startIcon={copied ? <CheckRoundedIcon /> : <ContentCopyRoundedIcon />}
       onClick={copy}
     >
-      {copied
-        ? (copiedLabel ?? t('common.copied', 'Copied!'))
-        : (copyLabel ?? t('common.copyLink', 'Copy link'))}
+      {copied ? (copiedLabel ?? t('common.copied')) : (copyLabel ?? t('common.copyLink'))}
     </Button>
   );
 };
@@ -136,7 +134,7 @@ export const ShareLinkBlock: React.FC<ShareLinkBlockProps> = ({
 }) => {
   const { t } = useTranslation();
   const { copied, copy } = useLinkCopy(url, copiedProp, onCopy);
-  const label = copyLabel ?? t('common.copy', 'Copy');
+  const label = copyLabel ?? t('common.copy');
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, ...sx }}>
       <QrCodeBox value={url} size={qrSize} padding={qrPadding} />
@@ -152,7 +150,7 @@ export const ShareLinkBlock: React.FC<ShareLinkBlockProps> = ({
               readOnly: true,
               endAdornment: (
                 <InputAdornment position="end">
-                  <Tooltip title={copied ? (copiedLabel ?? t('common.copied', 'Copied!')) : label}>
+                  <Tooltip title={copied ? (copiedLabel ?? t('common.copied')) : label}>
                     <IconButton
                       onClick={copy}
                       aria-label={label}

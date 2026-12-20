@@ -28,12 +28,12 @@ export const GarticStatusChips: React.FC<GarticStatusChipsProps> = ({
   const isGuessing = phase === 'guessing';
 
   const phaseLabel = isPrompt
-    ? t('gartic.phasePrompt', 'Satz schreiben')
+    ? t('gartic.phasePrompt')
     : isDrawing
-      ? t('gartic.phaseDrawing', 'Zeichnen')
+      ? t('gartic.phaseDrawing')
       : isGuessing
-        ? t('gartic.phaseGuessing', 'Zeichnung beschreiben')
-        : t('gartic.phaseReveal', 'Album-Show');
+        ? t('gartic.phaseGuessing')
+        : t('gartic.phaseReveal');
 
   const PhaseIcon = isPrompt
     ? CreateRoundedIcon
@@ -54,14 +54,9 @@ export const GarticStatusChips: React.FC<GarticStatusChipsProps> = ({
       flexWrap="wrap"
       sx={{ px: 1, py: 0.5, flexShrink: 0 }}
     >
+      <Chip label={playerName || t('common.you')} color="secondary" size="small" sx={chipSx} />
       <Chip
-        label={playerName || t('common.you', 'Du')}
-        color="secondary"
-        size="small"
-        sx={chipSx}
-      />
-      <Chip
-        label={`${t('guessart.roundHeader', { round: roundIndex + 1, defaultValue: `Runde ${roundIndex + 1}` })} / ${totalRounds}`}
+        label={`${t('guessart.roundHeader', { round: roundIndex + 1 })} / ${totalRounds}`}
         size="small"
         variant="outlined"
         sx={chipSx}

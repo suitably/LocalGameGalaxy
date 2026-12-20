@@ -20,7 +20,7 @@ export const RulesDialog: React.FC<RulesDialogProps> = ({ open, onClose, ruleTex
     <InfoDialog
       open={open}
       onClose={onClose}
-      title={t('games.tabletop.rulesDialogTitle', 'Spielregeln')}
+      title={t('games.tabletop.rulesDialogTitle')}
       maxWidth="md"
       fullScreenOnPhone
     >
@@ -82,9 +82,7 @@ export const RulesDialog: React.FC<RulesDialogProps> = ({ open, onClose, ruleTex
           }}
         />
       ) : (
-        <Typography color="text.secondary">
-          {t('games.tabletop.noRulesAvailable', 'Keine Regeln für dieses Spiel verfügbar.')}
-        </Typography>
+        <Typography color="text.secondary">{t('games.tabletop.noRulesAvailable')}</Typography>
       )}
     </InfoDialog>
   );

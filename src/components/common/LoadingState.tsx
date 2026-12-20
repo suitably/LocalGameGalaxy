@@ -25,7 +25,7 @@ export const LoadingState: React.FC<LoadingStateProps> = ({
   sx,
 }) => {
   const { t } = useTranslation();
-  const name = label ?? t('common.loading', 'Loading…');
+  const name = label ?? t('common.loading');
   return (
     <Box
       role="status"

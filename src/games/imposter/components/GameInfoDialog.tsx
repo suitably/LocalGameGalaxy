@@ -20,7 +20,7 @@ export const GameInfoDialog: React.FC<GameInfoDialogProps> = ({ open, onClose })
     <InfoDialog
       open={open}
       onClose={onClose}
-      title={t('games.imposter.info.title', 'How to play')}
+      title={t('games.imposter.info.title')}
       icon={<InfoOutlinedIcon color="primary" />}
     >
       <List sx={{ py: 0 }}>

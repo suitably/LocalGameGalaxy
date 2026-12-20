@@ -51,8 +51,8 @@ export const RoundHistoryItem: React.FC<RoundHistoryItemProps> = ({
   const roundTarget = isCompleted
     ? round.word
     : isCurrentGuessing
-      ? t('guessart.hiddenWord', 'Wird aktuell geraten...')
-      : round.word || t('guessart.selectingWord', 'Wortauswahl...');
+      ? t('guessart.hiddenWord')
+      : round.word || t('guessart.selectingWord');
 
   return (
     <Accordion
@@ -82,10 +82,7 @@ export const RoundHistoryItem: React.FC<RoundHistoryItemProps> = ({
         >
           <Box display="flex" alignItems="center" gap={1.2}>
             <Chip
-              label={t('guessart.roundHeader', {
-                round: round.roundNumber,
-                defaultValue: `Runde ${round.roundNumber}`,
-              })}
+              label={t('guessart.roundHeader', { round: round.roundNumber })}
               size="small"
               color={isCompleted ? 'success' : 'primary'}
               variant="filled"
@@ -123,10 +120,7 @@ export const RoundHistoryItem: React.FC<RoundHistoryItemProps> = ({
             {isCompleted && (
               <Chip
                 icon={<CheckCircleOutlineRoundedIcon fontSize="small" />}
-                label={t('guessart.attemptsCount', {
-                  count: round.guesses?.length || 1,
-                  defaultValue: `${round.guesses?.length || 1} Versuche`,
-                })}
+                label={t('guessart.attemptsCount', { count: round.guesses?.length || 1 })}
                 size="small"
                 color="success"
                 variant="outlined"
