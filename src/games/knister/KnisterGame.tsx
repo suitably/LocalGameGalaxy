@@ -16,7 +16,7 @@ import { KnisterNumberPickerModal } from './components/KnisterNumberPickerModal'
 import { KnisterCombinationsLegend } from './components/KnisterCombinationsLegend';
 import { KnisterGameOverModal } from './components/KnisterGameOverModal';
 import { usePassAndPlayTurns } from '../../modules/pass-and-play';
-import { useIsDesktop } from '../../hooks/useBreakpoint';
+import { useIsDesktop, useIsShortLandscape } from '../../hooks/useBreakpoint';
 import { canUndoLocal } from './logic/knisterLocal';
 
 // Initialize i18n bundles at module load time to prevent setState side-effects during render
@@ -28,6 +28,8 @@ export const KnisterGame: React.FC = () => {
   useWakeLock(true);
 
   const isDesktop = useIsDesktop();
+  const shortLandscape = useIsShortLandscape();
+  const twoColumns = isDesktop || shortLandscape;
   const game = useKnisterGameState();
   const { state, dispatch } = game;
   // One device for everyone: after placing, the cover asks for the next player of this roll.
@@ -82,11 +84,16 @@ export const KnisterGame: React.FC = () => {
 
       <Box
         sx={{
-          display: isDesktop ? 'grid' : 'block',
-          gridTemplateColumns: isDesktop ? 'minmax(320px, 440px) minmax(0, 520px)' : undefined,
-          gap: 3,
+          display: twoColumns ? 'grid' : 'block',
+          gridTemplateColumns: isDesktop
+            ? 'minmax(320px, 440px) minmax(0, 520px)'
+            : shortLandscape
+              ? 'minmax(0, 1fr) minmax(0, 300px)'
+              : undefined,
+          gap: shortLandscape ? 1.5 : 3,
           justifyContent: 'center',
           alignItems: 'start',
+          ...(shortLandscape && { maxHeight: 'calc(100dvh - 72px)', overflowY: 'auto' }),
         }}
       >
         <Box>

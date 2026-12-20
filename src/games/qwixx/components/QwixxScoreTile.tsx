@@ -9,6 +9,8 @@ interface QwixxScoreTileProps {
   color: string;
   icon?: React.ReactNode;
   minWidth?: number;
+  /** Short landscape: value only, like on phones, to save height. */
+  compact?: boolean;
 }
 
 /** One term of the score formula (row score, bonus or penalty). Phones: value only, colour-coded. */
@@ -18,22 +20,23 @@ export const QwixxScoreTile: React.FC<QwixxScoreTileProps> = ({
   color,
   icon,
   minWidth = 48,
+  compact = false,
 }) => (
   <Box
     title={label}
     aria-label={`${label}: ${value}`}
     sx={{
-      p: { xs: 0.5, sm: 1 },
+      p: compact ? 0.5 : { xs: 0.5, sm: 1 },
       borderRadius: 2,
       bgcolor: alpha(color, 0.16),
       border: `1px solid ${color}`,
       textAlign: 'center',
-      minWidth: { xs: 34, sm: minWidth },
+      minWidth: compact ? 34 : { xs: 34, sm: minWidth },
     }}
   >
     <Box
       sx={{
-        display: { xs: 'none', sm: 'flex' },
+        display: compact ? 'none' : { xs: 'none', sm: 'flex' },
         alignItems: 'center',
         justifyContent: 'center',
         gap: 0.25,
@@ -50,7 +53,7 @@ export const QwixxScoreTile: React.FC<QwixxScoreTileProps> = ({
         color: 'text.primary',
         fontWeight: 'bold',
         fontVariantNumeric: 'tabular-nums',
-        fontSize: { xs: '1rem', sm: undefined },
+        fontSize: compact ? '1rem' : { xs: '1rem', sm: undefined },
         lineHeight: 1.3,
       }}
     >

@@ -18,9 +18,11 @@ type DartsGameState = ReturnType<typeof useDartsGame>;
 
 interface Props {
   state: DartsGameState;
+  /** Short landscape: smaller score and padding, header not sticky. */
+  compact?: boolean;
 }
 
-export function DartsScoreboard({ state }: Props) {
+export function DartsScoreboard({ state, compact = false }: Props) {
   const { t } = useTranslation();
   const { players, currentPlayerIndex, getPlayerScore, currentTurnThrows, turns, winner } = state;
 
@@ -67,10 +69,10 @@ export function DartsScoreboard({ state }: Props) {
   return (
     <Box
       sx={{
-        p: 2,
+        p: compact ? 1 : 2,
         display: 'flex',
         flexDirection: { xs: 'column', md: 'row' },
-        gap: 2,
+        gap: compact ? 1 : 2,
         height: '100%',
       }}
     >
@@ -79,11 +81,11 @@ export function DartsScoreboard({ state }: Props) {
         elevation={0}
         sx={{
           flex: { xs: 'none', md: 1 },
-          p: { xs: 1.5, md: 3 },
+          p: compact ? 1 : { xs: 1.5, md: 3 },
           bgcolor: winner ? 'success.light' : 'primary.light',
           color: 'primary.contrastText',
-          position: { xs: 'sticky', md: 'relative' },
-          top: { xs: 0, md: 'auto' },
+          position: compact ? 'relative' : { xs: 'sticky', md: 'relative' },
+          top: compact ? 'auto' : { xs: 0, md: 'auto' },
           zIndex: { xs: 10, md: 1 },
           display: 'flex',
           flexDirection: 'column',
@@ -108,9 +110,9 @@ export function DartsScoreboard({ state }: Props) {
           variant="h1"
           sx={{
             ...scoreText,
-            my: { xs: 0.5, md: 2 },
+            my: compact ? 0 : { xs: 0.5, md: 2 },
             fontWeight: 800,
-            fontSize: { xs: '3.5rem', sm: '5rem', md: '6rem' },
+            fontSize: compact ? '3.5rem' : { xs: '3.5rem', sm: '5rem', md: '6rem' },
             lineHeight: 1,
           }}
         >

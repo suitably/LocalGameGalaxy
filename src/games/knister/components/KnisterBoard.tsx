@@ -86,6 +86,7 @@ export const KnisterBoard: React.FC<KnisterBoardProps> = ({
                   isTargetPicker={targetPickerCell?.row === rIdx && targetPickerCell?.col === cIdx}
                   onActivate={() => handleCellAction(rIdx, cIdx)}
                   target={`knister.cell.${rIdx}.${cIdx}`}
+                  ariaLabel={`${t('games.knister.cell_coordinates', { row: rIdx + 1, col: cIdx + 1 })}${cell === null ? '' : `: ${cell}`}`}
                 />
               );
             })}

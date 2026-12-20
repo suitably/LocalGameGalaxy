@@ -14,6 +14,7 @@ import {
   Stack,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { useIsShortLandscape } from '../../hooks/useBreakpoint';
 import { usePageTitle } from '../../context/titleContextCore';
 import { GameLayout } from '../../components/Layout/GameLayout';
 import { useSudoku } from './hooks/useSudoku';
@@ -30,6 +31,7 @@ export const SudokuGame: React.FC = () => {
   const { t } = useTranslation();
   usePageTitle(t('games.sudoku.title'));
 
+  const landscape = useIsShortLandscape();
   const [helpOpen, setHelpOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
   const [pendingDifficulty, setPendingDifficulty] = useState<SudokuDifficulty | null>(null);
@@ -58,28 +60,68 @@ export const SudokuGame: React.FC = () => {
     else startNewGame(diff);
   };
 
+  const headerEl = (
+    <SudokuHeader
+      difficulty={state.difficulty}
+      onChangeDifficulty={handleChangeDifficulty}
+      mistakes={state.mistakes}
+      maxMistakes={state.maxMistakes}
+      timeElapsed={state.timeElapsed}
+      isPaused={state.isPaused}
+      onTogglePause={togglePause}
+    />
+  );
+  const gridEl = (
+    <SudokuGrid
+      fitHeight={landscape}
+      grid={state.grid}
+      selectedCell={state.selectedCell}
+      onSelectCell={selectCell}
+      isPaused={state.isPaused}
+    />
+  );
+  const numpadEl = (
+    <SudokuNumpad
+      onNumber={inputNumber}
+      onErase={eraseCell}
+      onUndo={undo}
+      onHint={useHint}
+      isPencilMode={state.isPencilMode}
+      onTogglePencil={togglePencilMode}
+      remainingCounts={remainingCounts}
+      disabled={state.isPaused || state.isCompleted || state.isGameOver}
+    />
+  );
+
   return (
     <GameLayout maxWidth="sm" disablePadding>
       <Box
         sx={{
           width: '100%',
           display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
+          flexDirection: landscape ? 'row' : 'column',
+          alignItems: landscape ? 'flex-start' : 'center',
+          justifyContent: landscape ? 'center' : undefined,
+          gap: landscape ? 2 : 0,
           px: { xs: 1.5, sm: 2 },
           py: { xs: 1.5, sm: 2.5 },
         }}
       >
-        {/* Header & Status */}
-        <SudokuHeader
-          difficulty={state.difficulty}
-          onChangeDifficulty={handleChangeDifficulty}
-          mistakes={state.mistakes}
-          maxMistakes={state.maxMistakes}
-          timeElapsed={state.timeElapsed}
-          isPaused={state.isPaused}
-          onTogglePause={togglePause}
-        />
+        {landscape ? (
+          <>
+            {gridEl}
+            <Box sx={{ flex: '1 1 0', minWidth: 0, maxWidth: 360 }}>
+              {headerEl}
+              {numpadEl}
+            </Box>
+          </>
+        ) : (
+          <>
+            {headerEl}
+            {gridEl}
+            {numpadEl}
+          </>
+        )}
 
         <ConfirmDialog
           open={pendingDifficulty !== null}
@@ -94,26 +136,6 @@ export const SudokuGame: React.FC = () => {
             setPendingDifficulty(null);
           }}
           onCancel={() => setPendingDifficulty(null)}
-        />
-
-        {/* 9x9 Grid */}
-        <SudokuGrid
-          grid={state.grid}
-          selectedCell={state.selectedCell}
-          onSelectCell={selectCell}
-          isPaused={state.isPaused}
-        />
-
-        {/* Touch Number Pad & Toolbar */}
-        <SudokuNumpad
-          onNumber={inputNumber}
-          onErase={eraseCell}
-          onUndo={undo}
-          onHint={useHint}
-          isPencilMode={state.isPencilMode}
-          onTogglePencil={togglePencilMode}
-          remainingCounts={remainingCounts}
-          disabled={state.isPaused || state.isCompleted || state.isGameOver}
         />
 
         {/* Victory / Game Over Modal */}

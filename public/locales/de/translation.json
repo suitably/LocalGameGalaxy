@@ -558,7 +558,7 @@
       "inviteHelp": "Freunde verbinden: Scanne den QR-Code mit weiteren Smartphones oder teile den Link."
     },
     "party": {
-      "title": "Party-Modus",
+      "title": "Party-Raum",
       "description": "Gemeinsamer Party-Raum für synchronisierte Spiele wie Zeichen-Stille-Post."
     },
     "melodiq": {
@@ -2904,9 +2904,9 @@
     "endGameForEveryone": "Spiel für alle beenden",
     "endGameBtn": "Beenden",
     "confirmEndGameTitle": "Spiel beenden?",
-    "confirmEndGameDesc": "Möchtest du das aktuelle Spiel für alle verbundenen Spieler abbrechen und zur Party-Lobby zurückkehren?",
+    "confirmEndGameDesc": "Möchtest du das aktuelle Spiel für alle verbundenen Spieler abbrechen und zum Party-Raum zurückkehren?",
     "confirmEndTitle": "Spiel wirklich beenden?",
-    "confirmEndDesc": "Das aktuelle Zeichen-Stille-Post Spiel wird für alle verbundenen Spieler abgebrochen und alle kehren zur Party-Lobby zurück.",
+    "confirmEndDesc": "Das aktuelle Zeichen-Stille-Post Spiel wird für alle verbundenen Spieler abgebrochen und alle kehren zum Party-Raum zurück.",
     "shareLobby": "Party-Raum teilen",
     "shareLobbyTooltip": "Party-Raum teilen / Freunde einladen",
     "shareLobbyDesc": "Teile diesen Link oder scanne den QR-Code, um weitere Freunde ins Spiel einzuladen:",
@@ -3060,6 +3060,9 @@
     }
   },
   "sudoku": {
+    "paused": "Pausiert",
+    "cell": "Zeile {{row}}, Spalte {{col}}, {{value}}",
+    "cellEmpty": "Zeile {{row}}, Spalte {{col}}, leer",
     "difficulty": {
       "easy": "Leicht",
       "medium": "Mittel",

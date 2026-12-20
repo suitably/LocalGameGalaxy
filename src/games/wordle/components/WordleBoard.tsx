@@ -9,11 +9,19 @@ import type { EvaluatedLetter, LetterStatus } from '../logic/types';
 import { statusLabelKey, tileStyle } from './tileStyles';
 import { transitionOf } from '../../../lib/motion';
 
+/** Six rows + five 4px gaps + header and padding come out of the viewport height. */
+/** Regular layout: never taller than what is left of the viewport after header, toggle and keyboard. */
+const fit = (px: number) => `min(${px}px, max(28px, calc((100dvh - 440px) / 6)))`;
+const TILE = { xs: fit(52), sm: fit(60), md: fit(64) };
+const COMPACT_TILE = 'max(28px, calc((100dvh - 108px) / 6))';
+
 interface WordleBoardProps {
   guesses: string[];
   evaluations: EvaluatedLetter[][];
   currentInput: string;
   isShaking?: boolean;
+  /** Short landscape: tiles sized from the viewport height so all 6 rows fit. */
+  compact?: boolean;
 }
 
 export const WordleBoard: React.FC<WordleBoardProps> = ({
@@ -21,6 +29,7 @@ export const WordleBoard: React.FC<WordleBoardProps> = ({
   evaluations,
   currentInput,
   isShaking = false,
+  compact = false,
 }) => {
   const { t } = useTranslation();
   const rows = Array.from({ length: 6 });
@@ -30,10 +39,10 @@ export const WordleBoard: React.FC<WordleBoardProps> = ({
       sx={{
         display: 'flex',
         flexDirection: 'column',
-        gap: 1,
+        gap: compact ? 0.5 : 1,
         alignItems: 'center',
         justifyContent: 'center',
-        my: 2,
+        my: compact ? 0 : 2,
       }}
     >
       {rows.map((_, rowIndex) => {
@@ -59,7 +68,7 @@ export const WordleBoard: React.FC<WordleBoardProps> = ({
             key={rowIndex}
             sx={{
               display: 'flex',
-              gap: 1,
+              gap: compact ? 0.5 : 1,
               animation: isCurrentRow && isShaking ? 'shake 0.5s ease-in-out' : undefined,
               '@keyframes shake': {
                 '0%, 100%': { transform: 'translateX(0)' },
@@ -78,12 +87,12 @@ export const WordleBoard: React.FC<WordleBoardProps> = ({
                   role="img"
                   aria-label={`${tile.char || '-'}: ${t(statusLabelKey(tile.status))}`}
                   sx={{
-                    width: { xs: 52, sm: 60, md: 64 },
-                    height: { xs: 52, sm: 60, md: 64 },
+                    width: compact ? COMPACT_TILE : TILE,
+                    height: compact ? COMPACT_TILE : TILE,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    fontSize: { xs: '1.6rem', sm: '1.85rem', md: '2rem' },
+                    fontSize: compact ? '1.4rem' : { xs: '1.6rem', sm: '1.85rem', md: '2rem' },
                     fontWeight: 800,
                     textTransform: 'uppercase',
                     userSelect: 'none',

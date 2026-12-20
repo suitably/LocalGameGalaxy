@@ -5,7 +5,7 @@ import { usePageTitle } from '../../context/titleContextCore';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { GameLayout } from '../../components/Layout/GameLayout';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
-import { useIsDesktop } from '../../hooks/useBreakpoint';
+import { useIsDesktop, useIsShortLandscape } from '../../hooks/useBreakpoint';
 import { usePassAndPlayTurns } from '../../modules/pass-and-play';
 
 import { kniffelReducer, INITIAL_KNIFFEL_STATE } from './logic/kniffelReducer';
@@ -34,7 +34,8 @@ export const KniffelGame: React.FC = () => {
     () => storage.get(STORAGE_KEYS.KNIFFEL_SHOW_DICE, 'true') === 'true',
   );
   const isDesktop = useIsDesktop();
-  const sideBySide = isDesktop && showDice;
+  const shortLandscape = useIsShortLandscape();
+  const sideBySide = (isDesktop || shortLandscape) && showDice;
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
 
   useEffect(() => {
@@ -83,8 +84,10 @@ export const KniffelGame: React.FC = () => {
           ...(isDesktop && { width: '100%', maxWidth: 1000, mx: 'auto' }),
           ...(sideBySide && {
             display: 'grid',
-            gridTemplateColumns: 'minmax(260px, 340px) minmax(0, 1fr)',
-            gap: 2,
+            gridTemplateColumns: shortLandscape
+              ? 'minmax(200px, 280px) minmax(0, 1fr)'
+              : 'minmax(260px, 340px) minmax(0, 1fr)',
+            gap: shortLandscape ? 1 : 2,
             alignItems: 'start',
           }),
         }}
@@ -104,7 +107,12 @@ export const KniffelGame: React.FC = () => {
         )}
 
         {/* Score Board */}
-        <Box sx={{ minWidth: 0 }}>
+        <Box
+          sx={{
+            minWidth: 0,
+            ...(shortLandscape && { maxHeight: 'calc(100dvh - 72px)', overflowY: 'auto' }),
+          }}
+        >
           <KniffelBoard
             players={state.players}
             activePlayerIndex={state.activePlayerIndex}

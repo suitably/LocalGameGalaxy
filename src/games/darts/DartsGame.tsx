@@ -12,12 +12,15 @@ import { useState } from 'react';
 import TuneIcon from '@mui/icons-material/TuneRounded';
 import RestartAltIcon from '@mui/icons-material/RestartAltRounded';
 import { SAFE_BOTTOM } from '../../lib/safeArea';
+import { useIsShortLandscape } from '../../hooks/useBreakpoint';
 
 export function DartsGame() {
   const { t } = useTranslation();
   usePageTitle(t('games.darts.title'));
   const { setMenuItems } = useHeaderLayout();
   const gameState = useDartsGame();
+  // Phone held sideways: scoreboard left, input pad right, so both stay visible.
+  const sideBySide = useIsShortLandscape();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirmRestartOpen, setConfirmRestartOpen] = useState(false);
 
@@ -50,24 +53,30 @@ export function DartsGame() {
         bgcolor: 'background.default',
       }}
     >
-      <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-        <Box sx={{ flex: 1, minHeight: '30dvh' }}>
-          <DartsScoreboard state={gameState} />
+      <Box sx={{ flex: 1, display: 'flex', flexDirection: sideBySide ? 'row' : 'column' }}>
+        <Box
+          sx={{
+            flex: 1,
+            minHeight: sideBySide ? 0 : '30dvh',
+            minWidth: 0,
+            ...(sideBySide && { overflowY: 'auto' }),
+          }}
+        >
+          <DartsScoreboard state={gameState} compact={sideBySide} />
         </Box>
 
         <Box
           sx={{
-            position: 'sticky',
-            bottom: 0,
-            zIndex: 11,
+            ...(sideBySide
+              ? { width: 460, overflowY: 'auto', borderLeft: 1 }
+              : { position: 'sticky', bottom: 0, zIndex: 11, borderTop: 1 }),
             flexShrink: 0,
-            borderTop: 1,
             borderColor: 'divider',
             bgcolor: 'background.paper',
             pb: SAFE_BOTTOM,
           }}
         >
-          <DartsInput state={gameState} />
+          <DartsInput state={gameState} compact={sideBySide} />
         </Box>
       </Box>
 

@@ -16,6 +16,7 @@ import { useQwixxHeaderActions } from './useQwixxHeaderActions';
 import { useQwixxLocalTable } from './useQwixxLocalTable';
 import { QwixxTableBar, QwixxTableSwitch } from './components/QwixxTableBar';
 import { LocalPlayersDialog } from '../../modules/pass-and-play';
+import { useIsShortLandscape } from '../../hooks/useBreakpoint';
 
 // Initialize i18n bundles at module load time to prevent setState side-effects during render
 initQwixxI18n();
@@ -31,6 +32,8 @@ export const QwixxGame: React.FC = () => {
   const [sheetSelectorOpen, setSheetSelectorOpen] = useState(false);
   const currentSheetDef = getSheetDefinition(state.mySheet.sheetType || 'classic');
   const { showDice, setShowDice } = game;
+  // Phone held sideways: the dice sit in the score column beside the sheet, not above it.
+  const sideBySide = useIsShortLandscape();
   // One device for everyone: a sheet per player, passed on with "<name> fertig".
   const table = useQwixxLocalTable(state.mySheet, game.loadSheet);
   const [playersOpen, setPlayersOpen] = useState(false);
@@ -43,20 +46,22 @@ export const QwixxGame: React.FC = () => {
     onRules: useCallback(() => setRulesOpen(true), [setRulesOpen]),
   });
 
+  const dice = game.showDice && (
+    <QwixxDiceRoller
+      dice={state.dice}
+      isRolling={state.isRolling}
+      onRoll={game.roll}
+      onDieClick={game.clickDie}
+      selectedDie={game.selectedDie}
+      maxDieValue={state.mySheet.sheetType === 'longo' ? 8 : 6}
+      removedDice={game.removedDice}
+    />
+  );
+
   return (
     <GameLayout maxWidth="md">
       <QwixxTableBar table={table} />
-      {game.showDice && (
-        <QwixxDiceRoller
-          dice={state.dice}
-          isRolling={state.isRolling}
-          onRoll={game.roll}
-          onDieClick={game.clickDie}
-          selectedDie={game.selectedDie}
-          maxDieValue={state.mySheet.sheetType === 'longo' ? 8 : 6}
-          removedDice={game.removedDice}
-        />
-      )}
+      {!sideBySide && dice}
 
       <QwixxSheet
         sheet={state.mySheet}
@@ -66,6 +71,7 @@ export const QwixxGame: React.FC = () => {
         onAddMiss={game.addMiss}
         onRemoveMiss={game.removeMiss}
         highlightedNumbers={game.highlightedNumbers}
+        aside={dice}
         sheetChips={
           <QwixxSheetChips
             sheetName={t(currentSheetDef.nameKey)}

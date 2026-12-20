@@ -17,6 +17,8 @@ interface QwixxScoreSummaryProps {
   disabled?: boolean;
   /** Sheet name / random chips for the top line. */
   sheetChips?: ReactNode;
+  /** Short landscape: tighter padding and gaps so the sheet fits the height. */
+  compact?: boolean;
 }
 
 const ROW_COLORS: RowColor[] = ['red', 'yellow', 'green', 'blue'];
@@ -33,6 +35,7 @@ export const QwixxScoreSummary: React.FC<QwixxScoreSummaryProps> = ({
   onRemoveMiss,
   disabled = false,
   sheetChips,
+  compact = false,
 }) => {
   const { t } = useTranslation();
   const { palette } = useTheme();
@@ -48,15 +51,15 @@ export const QwixxScoreSummary: React.FC<QwixxScoreSummaryProps> = ({
     <Paper
       elevation={0}
       sx={{
-        p: { xs: 1, sm: 2 },
+        p: compact ? 1 : { xs: 1, sm: 2 },
         borderRadius: 3,
         border: '1px solid',
         borderColor: 'divider',
-        mt: { xs: 0, sm: 2 },
+        mt: compact ? 0 : { xs: 0, sm: 2 },
         // Phones: compact so the whole sheet incl. score and misses fits one screen.
         display: 'flex',
         flexDirection: 'column',
-        gap: { xs: 0.75, sm: 1.5 },
+        gap: compact ? 0.5 : { xs: 0.75, sm: 1.5 },
       }}
     >
       <Box
@@ -122,6 +125,7 @@ export const QwixxScoreSummary: React.FC<QwixxScoreSummaryProps> = ({
                 label={labels[color]}
                 value={scores[color]}
                 color={palette.piece[color]}
+                compact={compact}
               />
             </React.Fragment>
           ))}
@@ -134,6 +138,7 @@ export const QwixxScoreSummary: React.FC<QwixxScoreSummaryProps> = ({
                 value={scores.stairsBonus}
                 color={palette.primary.main}
                 minWidth={52}
+                compact={compact}
                 icon={<EmojiEventsIcon sx={{ fontSize: '0.85rem', color: 'primary.text' }} />}
               />
             </>
@@ -144,13 +149,14 @@ export const QwixxScoreSummary: React.FC<QwixxScoreSummaryProps> = ({
             label={t('games.qwixx.misses')}
             value={scores.missesPenalty}
             color={palette.error.main}
+            compact={compact}
           />
 
           <Operator>=</Operator>
           <Box
             sx={{
-              p: { xs: 0.5, sm: 1 },
-              px: { xs: 1.5, sm: 2 },
+              p: compact ? 0.5 : { xs: 0.5, sm: 1 },
+              px: compact ? 1.5 : { xs: 1.5, sm: 2 },
               borderRadius: 2,
               bgcolor: 'primary.main',
               color: 'primary.contrastText',
@@ -163,7 +169,7 @@ export const QwixxScoreSummary: React.FC<QwixxScoreSummaryProps> = ({
               variant="caption"
               sx={{
                 color: 'primary.contrastText',
-                display: { xs: 'none', sm: 'block' },
+                display: compact ? 'none' : { xs: 'none', sm: 'block' },
                 fontWeight: 'bold',
               }}
             >
@@ -175,7 +181,7 @@ export const QwixxScoreSummary: React.FC<QwixxScoreSummaryProps> = ({
                 color: 'primary.contrastText',
                 fontWeight: 800,
                 fontVariantNumeric: 'tabular-nums',
-                fontSize: { xs: '1.25rem', sm: undefined },
+                fontSize: compact ? '1.25rem' : { xs: '1.25rem', sm: undefined },
                 lineHeight: 1.3,
               }}
             >
@@ -189,6 +195,7 @@ export const QwixxScoreSummary: React.FC<QwixxScoreSummaryProps> = ({
           onAddMiss={onAddMiss}
           onRemoveMiss={onRemoveMiss}
           disabled={disabled}
+          compact={compact}
         />
       </Box>
     </Paper>

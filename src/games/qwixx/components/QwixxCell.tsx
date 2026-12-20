@@ -27,6 +27,8 @@ interface QwixxCellProps {
   isBonusRow: boolean;
   /** Height on phones (48 default; smaller for long or many rows). The hit area stays 48px. */
   phoneHeight?: number;
+  /** Short landscape: 32px tall slots (see QwixxRow). */
+  compact?: boolean;
   onTap: () => void;
 }
 
@@ -52,6 +54,7 @@ export const QwixxCell: React.FC<QwixxCellProps> = ({
   isLastNumber,
   isBonusRow,
   phoneHeight = 48,
+  compact = false,
   onTap,
 }) => {
   const theme = useTheme();
@@ -69,9 +72,9 @@ export const QwixxCell: React.FC<QwixxCellProps> = ({
         position: 'relative',
         gap: 0.25,
         // Phones: cells share the row width (see QwixxRow), capped at 48px.
-        flex: { xs: 1, sm: 'none' },
+        flex: compact ? 1 : { xs: 1, sm: 'none' },
         minWidth: 0,
-        maxWidth: { xs: 48, sm: 'none' },
+        maxWidth: compact ? 40 : { xs: 48, sm: 'none' },
       }}
     >
       <ButtonBase
@@ -81,13 +84,16 @@ export const QwixxCell: React.FC<QwixxCellProps> = ({
         disabled={disabled || !isClickable}
         sx={{
           ...invisibleHitArea(48, 'y'),
-          width: { xs: '100%', sm: 36, md: 44 },
-          height: { xs: phoneHeight, sm: 40, md: 48 },
+          width: compact ? '100%' : { xs: '100%', sm: 36, md: 44 },
+          height: compact ? 32 : { xs: phoneHeight, sm: 40, md: 48 },
           borderRadius: 2,
           bgcolor: isCrossed ? tone.buttonCrossed : tone.button,
           color: isCrossed ? 'common.white' : tone.ink,
           fontWeight: 800,
-          fontSize: { xs: '0.85rem', sm: '1.1rem', md: '1.25rem' },
+          // min(): the number never outgrows its slot when the root font is enlarged.
+          fontSize: compact
+            ? 'min(1rem, 4.4vw)'
+            : { xs: 'min(0.85rem, 4.4vw)', sm: '1.1rem', md: '1.25rem' },
           fontVariantNumeric: 'tabular-nums',
           position: 'relative',
           display: 'flex',

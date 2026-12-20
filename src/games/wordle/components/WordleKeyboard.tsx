@@ -12,6 +12,9 @@ import { statusLabelKey, tileStyle } from './tileStyles';
 /** Row height incl. the 2px face margins; keeps every key >= 48px tall in portrait and landscape. */
 const KEY_HEIGHT = 56;
 
+/** Short landscape (844x390): 3 rows of 48px keep the touch minimum and leave room for the toggle. */
+const COMPACT_KEY_HEIGHT = 48;
+
 interface WordleKeyboardProps {
   onChar: (char: string) => void;
   onDelete: () => void;
@@ -19,6 +22,8 @@ interface WordleKeyboardProps {
   keyStatuses: Record<string, LetterStatus>;
   language?: string;
   disabled?: boolean;
+  /** Short landscape: shorter keys, no outer margins. */
+  compact?: boolean;
 }
 
 export const WordleKeyboard: React.FC<WordleKeyboardProps> = ({
@@ -28,6 +33,7 @@ export const WordleKeyboard: React.FC<WordleKeyboardProps> = ({
   keyStatuses,
   language = 'de',
   disabled = false,
+  compact = false,
 }) => {
   const { t } = useTranslation();
   const isGerman = language.startsWith('de');
@@ -77,8 +83,8 @@ export const WordleKeyboard: React.FC<WordleKeyboardProps> = ({
         width: '100%',
         maxWidth: 500,
         mx: 'auto',
-        mt: 2,
-        mb: 3,
+        mt: compact ? 0 : 2,
+        mb: compact ? 0 : 3,
         userSelect: 'none',
       }}
     >
@@ -118,7 +124,7 @@ export const WordleKeyboard: React.FC<WordleKeyboardProps> = ({
                 sx={{
                   flex: isSpecial ? 1.5 : 1,
                   minWidth: 0,
-                  height: KEY_HEIGHT,
+                  height: compact ? COMPACT_KEY_HEIGHT : KEY_HEIGHT,
                   p: 0,
                   '&:active .key-face': { transform: 'scale(0.95)' },
                   '&:hover .key-face': {
