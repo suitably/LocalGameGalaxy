@@ -2037,6 +2037,8 @@
     "open": "{{name}} öffnen"
   },
   "common": {
+    "updateAvailable": "Eine neue Version ist verfügbar. Zum Fortfahren neu laden.",
+    "reloadPage": "Neu laden",
     "defaultPlayerName": "Spieler {{no}}",
     "loading": "Wird geladen …",
     "add": "Hinzufügen",
