@@ -26,9 +26,11 @@ import { SettingsCardHeader } from './SettingsCardHeader';
 import { ServerDirectoryBrowser } from './ServerDirectoryBrowser';
 import { useServerDirectories } from './useServerDirectories';
 import { DataFolderWarning } from './DataFolderWarning';
+import { useServerCanManage } from '../../lib/companion/useServerCanManage';
 
 export const ServerDirectoryManager: React.FC = () => {
   const { t } = useTranslation();
+  const canManage = useServerCanManage();
   const {
     isServerActive,
     directories,
@@ -62,6 +64,7 @@ export const ServerDirectoryManager: React.FC = () => {
           <Button
             variant="contained"
             size="small"
+            disabled={!canManage}
             startIcon={<AddIcon />}
             onClick={() => setBrowserMode('library')}
           >
@@ -69,6 +72,12 @@ export const ServerDirectoryManager: React.FC = () => {
           </Button>
         }
       />
+
+      {!canManage && (
+        <Alert severity="info" sx={{ my: 1.5 }}>
+          {t('server.directories.owner_only')}
+        </Alert>
+      )}
 
       {error && (
         <Alert severity="error" sx={{ my: 1.5 }}>
@@ -100,6 +109,7 @@ export const ServerDirectoryManager: React.FC = () => {
                       edge="end"
                       size="small"
                       color="error"
+                      disabled={!canManage}
                       onClick={() => setDirToDelete(dir)}
                     >
                       <DeleteIcon fontSize="small" />
@@ -144,6 +154,7 @@ export const ServerDirectoryManager: React.FC = () => {
         <Button
           variant="outlined"
           size="small"
+          disabled={!canManage}
           startIcon={<EditIcon />}
           onClick={() => setBrowserMode('download')}
         >
