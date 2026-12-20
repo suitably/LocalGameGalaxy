@@ -11,6 +11,8 @@ interface QwixxMissBoxesProps {
   onAddMiss: () => void;
   onRemoveMiss: () => void;
   disabled?: boolean;
+  /** Short landscape: smaller boxes, no text label (the score tile names the penalty). */
+  compact?: boolean;
 }
 
 const MAX_MISSES = 4;
@@ -21,6 +23,7 @@ export const QwixxMissBoxes: React.FC<QwixxMissBoxesProps> = ({
   onAddMiss,
   onRemoveMiss,
   disabled = false,
+  compact = false,
 }) => {
   const { t } = useTranslation();
 
@@ -32,9 +35,11 @@ export const QwixxMissBoxes: React.FC<QwixxMissBoxesProps> = ({
 
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-      <Typography variant="body2" color="text.secondary" fontWeight="bold">
-        {t('games.qwixx.misses_label')}
-      </Typography>
+      {!compact && (
+        <Typography variant="body2" color="text.secondary" fontWeight="bold">
+          {t('games.qwixx.misses_label')}
+        </Typography>
+      )}
       <Box sx={{ display: 'flex', gap: 0.75 }}>
         {Array.from({ length: MAX_MISSES }, (_, i) => i + 1).map((index) => {
           const isMissed = misses >= index;
@@ -47,8 +52,8 @@ export const QwixxMissBoxes: React.FC<QwixxMissBoxesProps> = ({
               disabled={disabled}
               sx={{
                 ...invisibleHitArea(48, 'y'),
-                width: { xs: 40, sm: 34 },
-                height: { xs: 40, sm: 34 },
+                width: compact ? 28 : { xs: 40, sm: 34 },
+                height: compact ? 28 : { xs: 40, sm: 34 },
                 borderRadius: 2,
                 border: '2px solid',
                 borderColor: isMissed ? 'error.main' : 'divider',

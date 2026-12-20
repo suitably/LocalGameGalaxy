@@ -8,9 +8,12 @@ type DartsGameState = ReturnType<typeof useDartsGame>;
 
 interface Props {
   state: DartsGameState;
+  /** Short landscape: 40px keys so the pad fits the 390px height beside the scoreboard. */
+  compact?: boolean;
 }
 
-export function DartsInput({ state }: Props) {
+export function DartsInput({ state, compact = false }: Props) {
+  const keyHeight = compact ? 40 : 48;
   const { t } = useTranslation();
   const { addThrow, undoThrow, winner } = state;
   const [multiplier, setMultiplier] = useState<ThrowMultiplier>(1);
@@ -58,6 +61,7 @@ export function DartsInput({ state }: Props) {
     }
   };
 
+  const toggleY = compact ? 0.75 : 1.5;
   const numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
 
   return (
@@ -75,21 +79,21 @@ export function DartsInput({ state }: Props) {
           <ToggleButton
             value={1}
             aria-label={t('games.darts.single')}
-            sx={{ flex: 1, py: 1.5, fontWeight: 'bold' }}
+            sx={{ flex: 1, py: toggleY, fontWeight: 'bold' }}
           >
             {t('games.darts.single')}
           </ToggleButton>
           <ToggleButton
             value={2}
             aria-label={t('games.darts.double')}
-            sx={{ flex: 1, py: 1.5, fontWeight: 'bold' }}
+            sx={{ flex: 1, py: toggleY, fontWeight: 'bold' }}
           >
             {t('games.darts.double')}
           </ToggleButton>
           <ToggleButton
             value={3}
             aria-label={t('games.darts.triple')}
-            sx={{ flex: 1, py: 1.5, fontWeight: 'bold' }}
+            sx={{ flex: 1, py: toggleY, fontWeight: 'bold' }}
           >
             {t('games.darts.triple')}
           </ToggleButton>
@@ -121,7 +125,7 @@ export function DartsInput({ state }: Props) {
               color="inherit"
               onClick={() => handleNumberClick(num as unknown as ThrowValue)}
               sx={{
-                height: 48,
+                height: keyHeight,
                 fontSize: '1.25rem',
                 fontWeight: 'bold',
                 bgcolor: 'background.paper',
@@ -144,7 +148,7 @@ export function DartsInput({ state }: Props) {
             variant="contained"
             color="success"
             onClick={() => handleNumberClick(25)}
-            sx={{ height: 48, fontWeight: 'bold' }}
+            sx={{ height: keyHeight, fontWeight: 'bold' }}
             disabled={!!winner || multiplier === 3} // No triple bull
           >
             {multiplier === 2 ? t('games.darts.bullseye') : t('games.darts.bull')}
@@ -156,7 +160,7 @@ export function DartsInput({ state }: Props) {
             variant="contained"
             color="error"
             onClick={() => handleNumberClick(0)}
-            sx={{ height: 48, fontWeight: 'bold' }}
+            sx={{ height: keyHeight, fontWeight: 'bold' }}
             disabled={!!winner}
           >
             {t('games.darts.miss')}

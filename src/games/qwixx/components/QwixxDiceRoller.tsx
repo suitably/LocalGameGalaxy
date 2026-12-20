@@ -4,6 +4,7 @@ import CasinoIcon from '@mui/icons-material/CasinoRounded';
 import { useTranslation } from 'react-i18next';
 import { Die3D } from '../../../components/games/Die3D';
 import { PRESET_DIE_COLORS } from '../../../components/games/die3DCore';
+import { useIsShortLandscape } from '../../../hooks/useBreakpoint';
 import { useDiceRollAnimation } from '../../../components/games/useDiceRollAnimation';
 import type { DiceValues, RowColor } from '../logic/types';
 import type { DieKey } from '../logic/diceHighlight';
@@ -43,6 +44,9 @@ export const QwixxDiceRoller: React.FC<QwixxDiceRollerProps> = ({
 }) => {
   const { t } = useTranslation();
   const { animating, startRoll } = useDiceRollAnimation();
+  // Short landscape shows the dice in a 250px side column: phone-sized dice, icon-only roll button.
+  const compact = useIsShortLandscape();
+  const pick = <T,>(xs: T, sm: T) => (compact ? xs : { xs, sm });
 
   const handleRollClick = () => {
     if (disabled || isRolling || animating) return;
@@ -75,9 +79,9 @@ export const QwixxDiceRoller: React.FC<QwixxDiceRollerProps> = ({
         isSelected={isSelected}
         onClick={isClickable ? () => onDieClick(key) : undefined}
         sx={{
-          width: { xs: 30, sm: 52 },
-          height: { xs: 30, sm: 52 },
-          fontSize: { xs: '1rem', sm: '1.6rem' },
+          width: pick(30, 52),
+          height: pick(30, 52),
+          fontSize: pick('1rem', '1.6rem'),
           borderRadius: 2,
         }}
       />
@@ -88,11 +92,11 @@ export const QwixxDiceRoller: React.FC<QwixxDiceRollerProps> = ({
     <Paper
       elevation={0}
       sx={{
-        p: { xs: 1, sm: 2 },
+        p: pick(1, 2),
         borderRadius: 3,
         bgcolor: (theme) => alpha(theme.palette.text.primary, 0.05),
         border: (theme) => `1px solid ${alpha(theme.palette.text.primary, 0.1)}`,
-        mb: { xs: 1, sm: 2 },
+        mb: compact ? 0 : { xs: 1, sm: 2 },
         touchAction: 'manipulation',
       }}
     >
@@ -102,14 +106,14 @@ export const QwixxDiceRoller: React.FC<QwixxDiceRollerProps> = ({
           flexWrap: 'wrap',
           justifyContent: 'space-between',
           alignItems: 'center',
-          gap: { xs: 1, sm: 2 },
+          gap: pick(1, 2),
         }}
       >
         {/* Dice Row (phones: dice, white sum and an icon-only roll button share one line) */}
         <Box
           sx={{
             display: 'flex',
-            gap: { xs: 0.5, sm: 1.5 },
+            gap: pick(0.5, 1.5),
             alignItems: 'center',
             flexWrap: 'wrap',
           }}
@@ -117,7 +121,7 @@ export const QwixxDiceRoller: React.FC<QwixxDiceRollerProps> = ({
           <Box
             sx={{
               display: 'flex',
-              gap: { xs: 0.5, sm: 1 },
+              gap: pick(0.5, 1),
               p: 0.5,
               alignItems: 'center',
               bgcolor: (theme) => alpha(theme.palette.text.primary, 0.08),
@@ -131,7 +135,7 @@ export const QwixxDiceRoller: React.FC<QwixxDiceRollerProps> = ({
               fontWeight="bold"
               color="primary"
               sx={{
-                display: { xs: 'block', sm: 'none' },
+                display: compact ? 'block' : { xs: 'block', sm: 'none' },
                 px: 0.25,
                 fontVariantNumeric: 'tabular-nums',
               }}
@@ -139,7 +143,7 @@ export const QwixxDiceRoller: React.FC<QwixxDiceRollerProps> = ({
               ={whiteSum}
             </Typography>
           </Box>
-          <Box sx={{ display: 'flex', gap: { xs: 0.5, sm: 1 } }}>
+          <Box sx={{ display: 'flex', gap: pick(0.5, 1) }}>
             {COLORED_DICE.filter((key) => !removedDice.includes(key)).map((key) =>
               renderDie(key, dice[key]),
             )}
@@ -151,7 +155,7 @@ export const QwixxDiceRoller: React.FC<QwixxDiceRollerProps> = ({
           <Box
             sx={{
               textAlign: 'right',
-              display: { xs: 'none', sm: 'flex' },
+              display: compact ? 'none' : { xs: 'none', sm: 'flex' },
               flexDirection: { xs: 'row', sm: 'column' },
               alignItems: { xs: 'baseline', sm: 'flex-end' },
               gap: { xs: 1, sm: 0 },
@@ -175,15 +179,17 @@ export const QwixxDiceRoller: React.FC<QwixxDiceRollerProps> = ({
             data-room-target="qwixx.roll"
             sx={{
               fontWeight: 'bold',
-              px: { xs: 1, sm: 3 },
-              py: { xs: 0.75, sm: 1 },
+              px: pick(1, 3),
+              py: pick(0.75, 1),
               minWidth: 48,
               minHeight: 48,
               borderRadius: 2,
-              '& .MuiButton-startIcon': { mx: { xs: 0 }, ml: { sm: -0.5 }, mr: { sm: 1 } },
+              '& .MuiButton-startIcon': compact
+                ? { mx: 0 }
+                : { mx: { xs: 0 }, ml: { sm: -0.5 }, mr: { sm: 1 } },
             }}
           >
-            <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+            <Box component="span" sx={{ display: compact ? 'none' : { xs: 'none', sm: 'inline' } }}>
               {animating ? t('games.qwixx.rolling') : t('games.qwixx.roll')}
             </Box>
           </Button>

@@ -20,3 +20,10 @@ export const useIsPhone = (): boolean =>
 /** Desktop layout: viewport at least 900px wide (`theme.breakpoints.up('md')`). */
 export const useIsDesktop = (): boolean =>
   useMediaQuery((theme: Theme) => theme.breakpoints.up('md'));
+
+/**
+ * Phone held sideways: wider than tall and at most 500px high. Games use it to put the board
+ * and its controls side by side instead of stacking them below the fold.
+ */
+export const useIsShortLandscape = (): boolean =>
+  useMediaQuery('(orientation: landscape) and (max-height: 500px)');

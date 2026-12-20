@@ -17,6 +17,7 @@ import { WordleDuelModal } from './components/WordleDuelModal';
 import { WordleHistoryModal } from './components/WordleHistoryModal';
 import { WordleHelpDialog } from './components/WordleHelpDialog';
 import { WordleToast } from './components/WordleToast';
+import { useIsShortLandscape } from '../../hooks/useBreakpoint';
 import { useWordleHeaderActions } from './hooks/useWordleHeaderActions';
 
 export const WordleGame: React.FC = () => {
@@ -43,68 +44,89 @@ export const WordleGame: React.FC = () => {
   useWordleHeaderActions(open);
 
   const finished = state.status !== 'playing';
+  // Phone held sideways: board left, controls and keyboard right, no page scroll.
+  const sideBySide = useIsShortLandscape();
+
+  const board = (
+    <WordleBoard
+      guesses={state.guesses}
+      evaluations={state.evaluations}
+      currentInput={state.currentInput}
+      isShaking={state.invalidWordShake}
+      compact={sideBySide}
+    />
+  );
 
   return (
-    <GameLayout maxWidth="sm" disablePadding>
+    <GameLayout maxWidth={sideBySide ? 'md' : 'sm'} disablePadding>
       <Box
         sx={{
           width: '100%',
           display: 'flex',
-          flexDirection: 'column',
+          flexDirection: sideBySide ? 'row' : 'column',
           alignItems: 'center',
-          py: { xs: 1.5, sm: 2.5 },
+          justifyContent: sideBySide ? 'center' : undefined,
+          gap: sideBySide ? 2 : 0,
+          py: sideBySide ? 0.5 : { xs: 1.5, sm: 2.5 },
         }}
       >
-        <ButtonGroup size="small" variant="outlined" sx={{ mb: 1.5 }}>
-          <Button
-            variant={state.mode === 'daily' ? 'contained' : 'outlined'}
-            onClick={() => switchMode('daily')}
-          >
-            {t('wordle.mode.daily')}
-          </Button>
-          <Button
-            variant={state.mode === 'practice' ? 'contained' : 'outlined'}
-            onClick={() => switchMode('practice')}
-          >
-            {t('wordle.mode.practice')}
-          </Button>
-        </ButtonGroup>
+        {sideBySide && board}
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            width: '100%',
+            ...(sideBySide && { flex: 1, minWidth: 0, maxWidth: 500 }),
+          }}
+        >
+          <ButtonGroup size="small" variant="outlined" sx={{ mb: 1.5 }}>
+            <Button
+              variant={state.mode === 'daily' ? 'contained' : 'outlined'}
+              onClick={() => switchMode('daily')}
+            >
+              {t('wordle.mode.daily')}
+            </Button>
+            <Button
+              variant={state.mode === 'practice' ? 'contained' : 'outlined'}
+              onClick={() => switchMode('practice')}
+            >
+              {t('wordle.mode.practice')}
+            </Button>
+          </ButtonGroup>
 
-        {state.mode === 'duel' && (
-          <Alert severity="info" sx={{ width: '100%', mb: 1.5, py: 0.2 }}>
-            {t('wordle.duel.active_banner')}
-          </Alert>
-        )}
+          {state.mode === 'duel' && (
+            <Alert severity="info" sx={{ width: '100%', mb: 1.5, py: 0.2 }}>
+              {t('wordle.duel.active_banner')}
+            </Alert>
+          )}
 
-        {state.message && <WordleToast message={state.message} status={state.status} />}
+          {state.message && <WordleToast message={state.message} status={state.status} />}
 
-        <WordleBoard
-          guesses={state.guesses}
-          evaluations={state.evaluations}
-          currentInput={state.currentInput}
-          isShaking={state.invalidWordShake}
-        />
+          {!sideBySide && board}
 
-        {finished && state.mode !== 'daily' && (
-          <Button
-            variant="contained"
-            startIcon={<ReplayRoundedIcon />}
-            onClick={() => startNewGame('practice')}
-            sx={{ mb: 1, fontWeight: 700 }}
-          >
-            {t('wordle.new_word')}
-          </Button>
-        )}
+          {finished && state.mode !== 'daily' && (
+            <Button
+              variant="contained"
+              startIcon={<ReplayRoundedIcon />}
+              onClick={() => startNewGame('practice')}
+              sx={{ mb: 1, fontWeight: 700 }}
+            >
+              {t('wordle.new_word')}
+            </Button>
+          )}
 
-        <Box sx={{ mt: 'auto', width: '100%' }}>
-          <WordleKeyboard
-            onChar={addLetter}
-            onDelete={removeLetter}
-            onEnter={submitGuess}
-            keyStatuses={keyStatuses}
-            language={language}
-            disabled={finished}
-          />
+          <Box sx={{ mt: 'auto', width: '100%' }}>
+            <WordleKeyboard
+              onChar={addLetter}
+              onDelete={removeLetter}
+              onEnter={submitGuess}
+              keyStatuses={keyStatuses}
+              language={language}
+              disabled={finished}
+              compact={sideBySide}
+            />
+          </Box>
         </Box>
 
         <WordleStatsModal

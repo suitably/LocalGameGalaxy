@@ -8,7 +8,7 @@ import { buildRowSegments, isCellClickable, splitSegmentsIntoLines } from '../lo
 import { QwixxCell } from './QwixxCell';
 import { QwixxLockButton } from './QwixxLockButton';
 import { getRowTone } from './rowTone';
-import { useIsPhone } from '../../../hooks/useBreakpoint';
+import { useIsPhone, useIsShortLandscape } from '../../../hooks/useBreakpoint';
 
 interface QwixxRowProps {
   color: RowColor;
@@ -31,14 +31,19 @@ interface QwixxRowProps {
  * 48px, so the whole sheet with dice and score fits one phone screen. Cells keep a 48px hit area.
  */
 const phoneSlotHeight = (twoLines: boolean, dense: boolean) => (twoLines || dense ? 36 : 48);
-const slotSize = (phoneHeight: number) => ({
-  flex: { xs: 1, sm: 'none' },
-  minWidth: 0,
-  width: { xs: 'auto', sm: 38, md: 46 },
-  maxWidth: { xs: 48, sm: 'none' },
-  height: { xs: phoneHeight, sm: 40, md: 48 },
-});
+const slotSize = (phoneHeight: number, compact: boolean) =>
+  compact
+    ? { flex: 1, minWidth: 0, maxWidth: 40, height: COMPACT_SLOT_HEIGHT }
+    : {
+        flex: { xs: 1, sm: 'none' },
+        minWidth: 0,
+        width: { xs: 'auto', sm: 38, md: 46 },
+        maxWidth: { xs: 48, sm: 'none' },
+        height: { xs: phoneHeight, sm: 40, md: 48 },
+      };
 const ONE_LINE_MAX_SLOTS = 12;
+/** Phone held sideways (844x390): slots shrink so the four rows fit the height. */
+const COMPACT_SLOT_HEIGHT = 32;
 
 export const QwixxRow: React.FC<QwixxRowProps> = ({
   color,
@@ -65,12 +70,13 @@ export const QwixxRow: React.FC<QwixxRowProps> = ({
     lockNumbers.some((n) => rowState.crossed.includes(n)) &&
     !rowState.isLocked;
   const isPhone = useIsPhone();
+  const compact = useIsShortLandscape();
   const twoLines = isPhone && rowDef.cells.length + 1 > ONE_LINE_MAX_SLOTS;
   const allSegments = buildRowSegments(rowDef);
   const phoneHeight = phoneSlotHeight(twoLines, denseSheet);
   const lines = twoLines ? splitSegmentsIntoLines(allSegments) : [allSegments];
-  const pad = { xs: twoLines ? 0.5 : 0.75, sm: 1.25 };
-  const modifierPad = { xs: 1.2, sm: 1.5 };
+  const pad = compact ? 0.5 : { xs: twoLines ? 0.5 : 0.75, sm: 1.25 };
+  const modifierPad = compact ? 1.1 : { xs: 1.2, sm: 1.5 };
 
   let background: string = getRowTone(theme, color).fill;
   let border = `2px solid ${background}`;
@@ -147,6 +153,7 @@ export const QwixxRow: React.FC<QwixxRowProps> = ({
                         isLastNumber={lockNumbers.includes(num)}
                         isBonusRow={isBonusRow}
                         phoneHeight={phoneHeight}
+                        compact={compact}
                         onTap={() => onCrossNumber(color, num, isBonusRow, rowDef.id)}
                       />
                     );
@@ -159,6 +166,7 @@ export const QwixxRow: React.FC<QwixxRowProps> = ({
                       hasBonus={hasLockBonus(rowDef, rowState, sheetType)}
                       disabled={disabled}
                       phoneHeight={phoneHeight}
+                      compact={compact}
                       canLock={canLock}
                       onLock={() => onLockRow(color)}
                       onUnlock={() => onUnlockRow(color)}
@@ -169,7 +177,7 @@ export const QwixxRow: React.FC<QwixxRowProps> = ({
                   {seg.isLastSegment && isBonusRow && (
                     <Box
                       sx={{
-                        ...slotSize(phoneHeight),
+                        ...slotSize(phoneHeight, compact),
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',

@@ -16,6 +16,8 @@ interface KnisterCellProps {
   onActivate: () => void;
   /** Name for party "tap here" markers (`data-room-target`). */
   target?: string;
+  /** Accessible name: position plus value. */
+  ariaLabel: string;
 }
 
 export const KnisterCell: React.FC<KnisterCellProps> = ({
@@ -28,6 +30,7 @@ export const KnisterCell: React.FC<KnisterCellProps> = ({
   isTargetPicker,
   onActivate,
   target,
+  ariaLabel,
 }) => {
   const isEmpty = value === null;
   const offersPlacement = hasActiveSum && interactive;
@@ -35,10 +38,19 @@ export const KnisterCell: React.FC<KnisterCellProps> = ({
 
   return (
     <Paper
+      component="button"
+      type="button"
       elevation={0}
       data-room-target={target}
+      aria-label={ariaLabel}
+      disabled={!interactive}
       onClick={() => interactive && onActivate()}
       sx={{
+        p: 0,
+        m: 0,
+        width: '100%',
+        appearance: 'none',
+        '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
         aspectRatio: '1',
         display: 'flex',
         alignItems: 'center',

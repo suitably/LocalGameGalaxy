@@ -2,7 +2,7 @@
  * SudokuGrid.tsx - 9x9 Interactive Grid with 3x3 Block Borders and Smart Highlighting
  */
 
-import React from 'react';
+import React, { useRef } from 'react';
 import { alpha, Box, Typography, useTheme } from '@mui/material';
 import type { SudokuGridData } from '../logic/types';
 
@@ -11,6 +11,8 @@ interface SudokuGridProps {
   selectedCell: { row: number; col: number } | null;
   onSelectCell: (row: number, col: number) => void;
   isPaused?: boolean;
+  /** Short landscape: size the board from the available height. */
+  fitHeight?: boolean;
 }
 
 export const SudokuGrid: React.FC<SudokuGridProps> = ({
@@ -18,19 +20,51 @@ export const SudokuGrid: React.FC<SudokuGridProps> = ({
   selectedCell,
   onSelectCell,
   isPaused = false,
+  fitHeight = false,
 }) => {
   const theme = useTheme();
   const { palette } = theme;
+  const gridRef = useRef<HTMLDivElement>(null);
+  const tabStop = selectedCell ?? { row: 0, col: 0 };
+
+  const handleCellKeyDown = (e: React.KeyboardEvent, row: number, col: number) => {
+    const delta: Record<string, [number, number]> = {
+      ArrowUp: [-1, 0],
+      ArrowDown: [1, 0],
+      ArrowLeft: [0, -1],
+      ArrowRight: [0, 1],
+    };
+    const d = delta[e.key];
+    if (!d) return;
+    e.preventDefault();
+    const nr = Math.min(8, Math.max(0, row + d[0]));
+    const nc = Math.min(8, Math.max(0, col + d[1]));
+    onSelectCell(nr, nc);
+    gridRef.current?.querySelector<HTMLElement>(`[data-cell="${nr}-${nc}"]`)?.focus();
+  };
+
   const selectedValue = selectedCell ? grid[selectedCell.row][selectedCell.col].value : 0;
 
   return (
     <Box
+      ref={gridRef}
+      role="grid"
+      aria-rowcount={9}
+      aria-colcount={9}
       sx={{
+        containerType: 'inline-size',
         display: 'grid',
         gridTemplateColumns: 'repeat(9, 1fr)',
         gap: '1px',
-        width: '100%',
-        maxWidth: { xs: 360, sm: 440, md: 480 },
+        width: fitHeight ? 'min(100%, calc(100dvh - 96px))' : '100%',
+        maxWidth: fitHeight
+          ? 'none'
+          : {
+              xs: 360,
+              sm: 'min(440px, calc(100dvh - 440px))',
+              md: 'min(480px, calc(100dvh - 440px))',
+            },
+        flexShrink: 0,
         aspectRatio: '1 / 1',
         bgcolor: 'background.paper',
         border: (theme) => `3px solid ${theme.palette.secondary.main}`,
@@ -91,8 +125,24 @@ export const SudokuGrid: React.FC<SudokuGridProps> = ({
           return (
             <Box
               key={`${rIdx}-${cIdx}`}
+              role="gridcell"
+              data-cell={`${rIdx}-${cIdx}`}
+              aria-rowindex={rIdx + 1}
+              aria-colindex={cIdx + 1}
+              aria-selected={isSelected}
+              tabIndex={tabStop.row === rIdx && tabStop.col === cIdx ? 0 : -1}
               onClick={() => onSelectCell(rIdx, cIdx)}
+              onFocus={() => {
+                if (!isSelected) onSelectCell(rIdx, cIdx);
+              }}
+              onKeyDown={(e) => handleCellKeyDown(e, rIdx, cIdx)}
               sx={{
+                outline: 'none',
+                '&:focus-visible': {
+                  outline: (th) => `3px solid ${th.palette.primary.main}`,
+                  outlineOffset: '-3px',
+                  zIndex: 1,
+                },
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -109,7 +159,8 @@ export const SudokuGrid: React.FC<SudokuGridProps> = ({
               {cell.value > 0 ? (
                 <Typography
                   sx={{
-                    fontSize: { xs: '1.25rem', sm: '1.5rem', md: '1.75rem' },
+                    fontSize: 'clamp(0.75rem, 5.6cqw, 1.9rem)',
+                    lineHeight: 1,
                     fontWeight: cell.isInitial ? 800 : 600,
                     color: cell.isError
                       ? 'error.main'
@@ -137,7 +188,8 @@ export const SudokuGrid: React.FC<SudokuGridProps> = ({
                     <Typography
                       key={noteNum}
                       sx={{
-                        fontSize: { xs: '0.75rem', sm: '0.75rem' },
+                        fontSize: 'clamp(0.4rem, 2.3cqw, 0.8rem)',
+                        lineHeight: 1,
                         fontWeight: 700,
                         textAlign: 'center',
                         color: isSelected ? 'secondary.contrastText' : 'text.secondary',

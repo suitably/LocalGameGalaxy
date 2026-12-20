@@ -60,7 +60,7 @@ export const KniffelBoard: React.FC<KniffelBoardProps> = ({
     onScoreCategory,
   });
 
-  const renderCell = (category: KniffelCategory, playerIdx: number) => {
+  const renderCell = (category: KniffelCategory, playerIdx: number, label: string) => {
     const score = players[playerIdx].scores[category];
     const isScored = score !== null;
     const isClickable =
@@ -74,6 +74,7 @@ export const KniffelBoard: React.FC<KniffelBoardProps> = ({
         highlight={highlight}
         onClick={() => board.handleCellClick(category, playerIdx)}
         target={`kniffel.score.${category}.${playerIdx}`}
+        label={label}
       />
     );
   };
@@ -105,8 +106,21 @@ export const KniffelBoard: React.FC<KniffelBoardProps> = ({
           return (
             <Box
               key={p.id}
+              component="button"
+              type="button"
+              aria-current={isActive ? 'true' : undefined}
               onClick={() => onSwitchPlayer(idx)}
               sx={{
+                appearance: 'none',
+                border: 0,
+                m: 0,
+                font: 'inherit',
+                color: 'inherit',
+                '&:focus-visible': {
+                  outline: '2px solid',
+                  outlineColor: 'primary.main',
+                  outlineOffset: -2,
+                },
                 flex: 1,
                 minWidth: 50,
                 textAlign: 'center',

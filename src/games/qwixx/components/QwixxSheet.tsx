@@ -8,6 +8,7 @@ import { QwixxChainOverlay } from './QwixxChainOverlay';
 import { QwixxBonusLegend } from './QwixxBonusLegend';
 import type { PlayerSheet, RowColor, RowState } from '../logic/types';
 import { getSheetDefinition, getSheetRows } from '../logic/sheetDefinitions';
+import { useIsShortLandscape } from '../../../hooks/useBreakpoint';
 
 interface QwixxSheetProps {
   sheet: PlayerSheet;
@@ -20,6 +21,8 @@ interface QwixxSheetProps {
   highlightedNumbers?: Partial<Record<RowColor, number[]>> | null;
   /** Sheet name / random chips, shown in the score panel's top line. */
   sheetChips?: React.ReactNode;
+  /** Phone held sideways: shown in a column beside the rows and score panel. */
+  aside?: React.ReactNode;
 }
 
 const EMPTY_ROW: RowState = { crossed: [], isLocked: false };
@@ -35,7 +38,9 @@ export const QwixxSheet: React.FC<QwixxSheetProps> = ({
   readOnly = false,
   highlightedNumbers = null,
   sheetChips,
+  aside,
 }) => {
+  const sideBySide = useIsShortLandscape();
   const { t } = useTranslation();
   const rowsContainerRef = useRef<HTMLDivElement>(null);
   const sheetDef = getSheetDefinition(sheet.sheetType || 'classic');
@@ -88,40 +93,49 @@ export const QwixxSheet: React.FC<QwixxSheetProps> = ({
     );
   };
 
+  const gap = sideBySide ? 0.75 : GAP;
+  const summary = (
+    <QwixxScoreSummary
+      sheet={sheet}
+      onAddMiss={onAddMiss}
+      onRemoveMiss={onRemoveMiss}
+      disabled={readOnly}
+      sheetChips={sheetChips}
+      compact={sideBySide}
+    />
+  );
+
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: GAP }}>
-      <Box
-        ref={rowsContainerRef}
-        sx={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: GAP }}
-      >
-        {sheet.sheetType === 'connected_chains' && (
-          <QwixxChainOverlay containerRef={rowsContainerRef} />
-        )}
+    <Box sx={{ display: 'flex', flexDirection: sideBySide ? 'row' : 'column', gap }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap, flex: 1, minWidth: 0 }}>
+        <Box
+          ref={rowsContainerRef}
+          sx={{ position: 'relative', display: 'flex', flexDirection: 'column', gap }}
+        >
+          {sheet.sheetType === 'connected_chains' && (
+            <QwixxChainOverlay containerRef={rowsContainerRef} />
+          )}
 
-        {rows.slice(0, 4).map((rowDef, index) => (
-          <React.Fragment key={rowDef.id}>
-            <QwixxRow
-              color={rowDef.defaultColor}
-              rowDef={rowDef}
-              rowState={sheet[rowDef.defaultColor]}
-              disabled={readOnly}
-              highlightedNumbers={highlightedNumbers?.[rowDef.defaultColor]}
-              {...rowHandlers}
-            />
-            {renderBonusRow(index)}
-          </React.Fragment>
-        ))}
+          {rows.slice(0, 4).map((rowDef, index) => (
+            <React.Fragment key={rowDef.id}>
+              <QwixxRow
+                color={rowDef.defaultColor}
+                rowDef={rowDef}
+                rowState={sheet[rowDef.defaultColor]}
+                disabled={readOnly}
+                highlightedNumbers={highlightedNumbers?.[rowDef.defaultColor]}
+                {...rowHandlers}
+              />
+              {renderBonusRow(index)}
+            </React.Fragment>
+          ))}
+        </Box>
+
+        {sheet.sheetType === 'bonus' && <QwixxBonusLegend shields={sheet.shields} />}
+
+        {summary}
       </Box>
-
-      {sheet.sheetType === 'bonus' && <QwixxBonusLegend shields={sheet.shields} />}
-
-      <QwixxScoreSummary
-        sheet={sheet}
-        onAddMiss={onAddMiss}
-        onRemoveMiss={onRemoveMiss}
-        disabled={readOnly}
-        sheetChips={sheetChips}
-      />
+      {sideBySide && aside && <Box sx={{ width: 200, flexShrink: 0 }}>{aside}</Box>}
     </Box>
   );
 };

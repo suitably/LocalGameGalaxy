@@ -66,6 +66,8 @@ interface ScoreCellProps {
   onClick: () => void;
   /** Name for party "tap here" markers (`data-room-target`). */
   target?: string;
+  /** Accessible name: category and player. */
+  label: string;
 }
 
 export const KniffelScoreCell: React.FC<ScoreCellProps> = ({
@@ -75,19 +77,33 @@ export const KniffelScoreCell: React.FC<ScoreCellProps> = ({
   highlight,
   onClick,
   target,
+  label,
 }) => {
   const scored = value !== null;
   return (
     <Box
+      component="button"
+      type="button"
       data-room-target={target}
+      aria-label={value === null ? label : `${label}: ${value}`}
+      disabled={!clickable}
       onClick={onClick}
       sx={{
+        appearance: 'none',
+        border: 0,
+        borderLeft: gridLine,
+        m: 0,
+        font: 'inherit',
+        '&:focus-visible': {
+          outline: '2px solid',
+          outlineColor: 'primary.main',
+          outlineOffset: -2,
+        },
         flex: 1,
         minWidth: 50,
         p: 1,
         py: { md: 0.125 },
         textAlign: 'center',
-        borderLeft: gridLine,
         cursor: clickable ? 'pointer' : 'default',
         fontWeight: scored ? 'bold' : 'normal',
         color: highlight ? 'warning.main' : scored ? 'text.primary' : 'text.disabled',
@@ -105,20 +121,23 @@ export const KniffelScoreCell: React.FC<ScoreCellProps> = ({
 interface RowProps {
   def: KniffelRowDef;
   players: KniffelPlayer[];
-  renderCell: (cat: KniffelCategory, idx: number) => React.ReactNode;
+  renderCell: (cat: KniffelCategory, idx: number, label: string) => React.ReactNode;
 }
 
 export const KniffelRow: React.FC<RowProps> = ({ def, players, renderCell }) => {
   const { t } = useTranslation();
+  const label = t(`games.kniffel.cat.${def.category}`, def.label);
   return (
     <Box sx={rowSx}>
       <KniffelLabelCell
-        label={t(`games.kniffel.cat.${def.category}`, def.label)}
+        label={label}
         hint={t(`games.kniffel.hint.${def.category}`, def.hint)}
         dieFace={def.dieFace}
       />
       {players.map((p, idx) => (
-        <React.Fragment key={p.id}>{renderCell(def.category, idx)}</React.Fragment>
+        <React.Fragment key={p.id}>
+          {renderCell(def.category, idx, `${label}, ${p.name}`)}
+        </React.Fragment>
       ))}
     </Box>
   );
@@ -187,6 +206,7 @@ export const KniffelBonusRow: React.FC<BonusRowProps> = ({
             clickable={can}
             highlight={can}
             onClick={() => onClick(idx)}
+            label={`${t('games.kniffel.cat.kniffel_bonus')}, ${p.name}`}
           />
         );
       })}
