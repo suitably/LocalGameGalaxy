@@ -37,8 +37,8 @@ export const RoundHistoryDialog: React.FC<RoundHistoryDialogProps> = ({
     >
       <DialogTitleBar
         icon={<HistoryRoundedIcon color="primary" />}
-        title={t('guessart.historyTitle', 'Runden-Historie')}
-        subtitle={t('guessart.historySubtitle', 'Vergangene Zeichnungen & Runden dieses Spiels')}
+        title={t('guessart.historyTitle')}
+        subtitle={t('guessart.historySubtitle')}
         sx={{ m: 0, p: 2 }}
         onClose={onClose}
       />
@@ -47,7 +47,7 @@ export const RoundHistoryDialog: React.FC<RoundHistoryDialogProps> = ({
         {history.loading ? (
           <LoadingState sx={{ py: 6 }} />
         ) : history.rounds.length === 0 ? (
-          <EmptyState message={t('guessart.noRoundsYet', 'Noch keine Runden gespielt.')} />
+          <EmptyState message={t('guessart.noRoundsYet')} />
         ) : (
           <Stack spacing={1.5}>
             {history.rounds.map((round) => (
@@ -70,7 +70,7 @@ export const RoundHistoryDialog: React.FC<RoundHistoryDialogProps> = ({
 
       <DialogActions sx={{ p: 2 }}>
         <Button onClick={onClose} variant="outlined" color="primary">
-          {t('common.close', 'Schließen')}
+          {t('common.close')}
         </Button>
       </DialogActions>
     </Dialog>

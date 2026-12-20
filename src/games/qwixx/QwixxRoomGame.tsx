@@ -48,7 +48,7 @@ const noop = () => {};
 
 export const QwixxRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
   const { t } = useTranslation();
-  usePageTitle(t('games.qwixx.title', 'Farbreihen'));
+  usePageTitle(t('games.qwixx.title'));
   const { room, state, dispatch, synced, actingFor } = usePartyRoomGame({
     gameKey: 'qwixx',
     roomId,
@@ -114,7 +114,7 @@ export const QwixxRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
             color="primary"
             onClick={() => dispatch({ type: 'NEW_GAME', gameId: generateUUID() })}
           >
-            {t('games.qwixx.new_game', 'Neues Spiel')}
+            {t('games.qwixx.new_game')}
           </Button>
         </Box>
       )}

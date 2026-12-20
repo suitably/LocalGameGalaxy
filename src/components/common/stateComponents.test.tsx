@@ -5,9 +5,10 @@ import { ErrorState } from './ErrorState';
 import { ListSkeleton } from './ListSkeleton';
 import { LoadingState } from './LoadingState';
 
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (_key: string, def?: string) => def ?? _key }),
-}));
+vi.mock('react-i18next', async () => {
+  const { localeT } = await import('../../lib/testing/localeT');
+  return { useTranslation: () => ({ t: localeT('en') }) };
+});
 
 describe('EmptyState', () => {
   it('renders message and the single action', () => {

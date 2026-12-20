@@ -1,0 +1,1 @@
+Interface texts use sentence case and a calmer tone (fewer exclamation marks, consistent terms such as "Start game", "Party room", "Game server") in German and English; texts now come only from the locale files, and two Werewolf labels that showed raw keys are fixed.

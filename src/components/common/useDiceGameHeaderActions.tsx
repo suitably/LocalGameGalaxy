@@ -59,7 +59,7 @@ export const useDiceGameHeaderActions = (
       },
       ...(extra ? [{ ...extra }] : []),
       {
-        label: t('common.passAndPlay.players', 'Spieler'),
+        label: t('common.passAndPlay.players'),
         icon: <GroupRoundedIcon />,
         action: onPlayers,
       },

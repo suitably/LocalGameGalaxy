@@ -3,12 +3,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { GarticAlbumReveal } from './GarticAlbumReveal';
 import type { GarticBook, GarticGameState } from '../types';
 
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string, opts?: string | { defaultValue?: string }) =>
-      (typeof opts === 'string' ? opts : opts?.defaultValue) ?? key,
-  }),
-}));
+vi.mock('react-i18next', async () => {
+  const { localeT } = await import('../../../lib/testing/localeT');
+  return { useTranslation: () => ({ t: localeT('de') }) };
+});
 vi.mock('../../../modules/drawing', () => ({
   ExcalidrawViewer: ({ height }: { height: string }) => <div data-viewer-height={height} />,
 }));

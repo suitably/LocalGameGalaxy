@@ -129,10 +129,7 @@ export const HostQueueDrawer: React.FC<HostQueueDrawerProps> = ({
 
           <Box sx={{ px: 2.5, pt: 2, pb: 0.5 }}>
             <Typography variant="overline" sx={{ color: 'text.secondary', letterSpacing: 1.5 }}>
-              {t('melodiq.queue_drawer.up_next', {
-                count: queue.length,
-                defaultValue: 'Up Next · {{count}}',
-              })}
+              {t('melodiq.queue_drawer.up_next', { count: queue.length })}
             </Typography>
           </Box>
 

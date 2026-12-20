@@ -80,7 +80,7 @@ export const WaitingForGuesserView: React.FC<WaitingForGuesserViewProps> = ({
           }}
         >
           <Typography variant="caption" fontWeight={700} color="text.secondary">
-            {t('guessart.guessesHistoryLabel', 'Bisherige Versuche:')}
+            {t('guessart.guessesHistoryLabel')}
           </Typography>
           <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
             {round.guesses.map((g, idx) => (
@@ -114,22 +114,19 @@ export const WaitingForGuesserView: React.FC<WaitingForGuesserViewProps> = ({
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <PsychologyRoundedIcon color="secondary" sx={{ fontSize: 22 }} />
           <Typography variant="body2" fontWeight={600}>
-            {t('guessart.waitingForGuesserDesc', {
-              name: guesserName,
-              defaultValue: `${guesserName} rät gerade...`,
-            })}
+            {t('guessart.waitingForGuesserDesc', { name: guesserName })}
           </Typography>
         </Box>
 
         {isHost && (
           <Stack direction="row" spacing={1} alignItems="center">
             {onOpenShareLinks && (
-              <Tooltip title={t('guessart.shareLinksTitle', 'Mitspieler-Links')}>
+              <Tooltip title={t('guessart.shareLinksTitle')}>
                 <IconButton
                   size="small"
                   color="primary"
                   onClick={onOpenShareLinks}
-                  aria-label={t('guessart.shareLinksTitle', 'Mitspieler-Links')}
+                  aria-label={t('guessart.shareLinksTitle')}
                   sx={{
                     bgcolor: 'action.hover',
                     border: '1px solid',
@@ -151,10 +148,7 @@ export const WaitingForGuesserView: React.FC<WaitingForGuesserViewProps> = ({
                 onClick={handleClaim}
                 sx={{ fontWeight: 700 }}
               >
-                {t('guessart.guessHereInstead', {
-                  name: guesserName,
-                  defaultValue: `Hier als ${guesserName} raten`,
-                })}
+                {t('guessart.guessHereInstead', { name: guesserName })}
               </Button>
             )}
           </Stack>

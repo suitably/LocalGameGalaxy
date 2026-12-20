@@ -36,7 +36,7 @@ export const AlbumRevealControls: React.FC<AlbumRevealControlsProps> = ({
       {revealedStepsCount} / {totalSteps}
       <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
         {' '}
-        {t('guessart.steps', 'Schritte')}
+        {t('guessart.steps')}
       </Box>
     </Typography>
   );
@@ -61,14 +61,14 @@ export const AlbumRevealControls: React.FC<AlbumRevealControlsProps> = ({
         <>
           <Button
             variant="outlined"
-            aria-label={t('gartic.stepBack', 'Schritt zurück')}
+            aria-label={t('gartic.stepBack')}
             onClick={onPrev}
             disabled={bookIndex === 0 && revealedStepsCount === 1}
             sx={{ minWidth: 48, px: { xs: 1, sm: 2 }, gap: 1 }}
           >
             <ArrowBackRoundedIcon />
             <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
-              {t('common.back', 'Zurück')}
+              {t('common.back')}
             </Box>
           </Button>
 
@@ -81,7 +81,7 @@ export const AlbumRevealControls: React.FC<AlbumRevealControlsProps> = ({
               startIcon={<ReplayRoundedIcon />}
               onClick={onRestartGame}
             >
-              {t('guessart.newGarticGame', 'Neues Spiel')}
+              {t('guessart.newGarticGame')}
             </Button>
           ) : (
             <Button
@@ -91,9 +91,7 @@ export const AlbumRevealControls: React.FC<AlbumRevealControlsProps> = ({
               onClick={onNext}
               sx={{ fontWeight: 700 }}
             >
-              {isBookFullyRevealed
-                ? t('guessart.nextAlbum', 'Nächstes Album')
-                : t('guessart.revealNext', 'Weiter aufdecken')}
+              {isBookFullyRevealed ? t('guessart.nextAlbum') : t('guessart.revealNext')}
             </Button>
           )}
         </>
@@ -101,7 +99,7 @@ export const AlbumRevealControls: React.FC<AlbumRevealControlsProps> = ({
         <>
           <Chip
             icon={<SlideshowRoundedIcon />}
-            label={t('gartic.hostControlsShow', 'Der Host steuert die Album-Show')}
+            label={t('gartic.hostControlsShow')}
             color="secondary"
             variant="outlined"
             sx={{ fontWeight: 700, minWidth: 0 }}

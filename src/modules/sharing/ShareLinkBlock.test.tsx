@@ -2,9 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CopyLinkButton, QrCodeBox, ShareLinkBlock } from './ShareLinkBlock';
 
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (_key: string, def?: string) => def ?? _key }),
-}));
+vi.mock('react-i18next', async () => {
+  const { localeT } = await import('../../lib/testing/localeT');
+  return { useTranslation: () => ({ t: localeT('en') }) };
+});
 
 const URL = 'https://example.test/#/join?room=AB';
 
@@ -24,7 +25,7 @@ describe('QrCodeBox', () => {
 describe('CopyLinkButton', () => {
   it('shows the copy label, or the copied label when copied', () => {
     expect(renderToStaticMarkup(<CopyLinkButton url={URL} />)).toContain('Copy link');
-    expect(renderToStaticMarkup(<CopyLinkButton url={URL} copied />)).toContain('Copied!');
+    expect(renderToStaticMarkup(<CopyLinkButton url={URL} copied />)).toContain('Copied');
   });
 });
 

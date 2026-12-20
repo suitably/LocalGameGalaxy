@@ -56,11 +56,9 @@ export function useSignalingTrackerState() {
       ? 'idle'
       : health.data.status;
   const healthDetails = health.loading
-    ? t('settings.signaling_checking', 'Checking status…')
+    ? t('settings.signaling_checking')
     : health.data.details ||
-      (health.data.status === 'offline'
-        ? t('settings.signaling_no_response', 'No response (server offline or unreachable)')
-        : '');
+      (health.data.status === 'offline' ? t('settings.signaling_no_response') : '');
 
   const [trackerUrls, setTrackerUrls] = useState<string[]>(() => {
     return storage.getJson<string[]>('global_tracker_urls', []);

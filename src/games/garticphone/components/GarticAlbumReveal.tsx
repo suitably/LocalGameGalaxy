@@ -66,14 +66,7 @@ export const GarticAlbumReveal: React.FC<GarticAlbumRevealProps> = ({
           <Chip
             key={b.ownerId}
             ref={idx === bookIndex ? keepInView : undefined}
-            label={
-              idx === bookIndex
-                ? t('guessart.albumOf', {
-                    name: b.ownerName,
-                    defaultValue: `Album von ${b.ownerName}`,
-                  })
-                : b.ownerName
-            }
+            label={idx === bookIndex ? t('guessart.albumOf', { name: b.ownerName }) : b.ownerName}
             size="small"
             color={idx === bookIndex ? 'secondary' : 'default'}
             variant={idx === bookIndex ? 'filled' : 'outlined'}

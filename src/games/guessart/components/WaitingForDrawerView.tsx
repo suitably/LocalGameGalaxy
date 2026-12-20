@@ -81,22 +81,15 @@ export const WaitingForDrawerView: React.FC<WaitingForDrawerViewProps> = ({
         </Box>
 
         <Typography variant="h5" fontWeight={800} gutterBottom>
-          {t('guessart.waitingForDrawerTitle', {
-            name: drawerName,
-            defaultValue: `${drawerName} zeichnet gerade...`,
-          })}
+          {t('guessart.waitingForDrawerTitle', { name: drawerName })}
         </Typography>
 
         <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
           {isLocalGuesser
-            ? t('guessart.waitingForDrawerDescLocalGuesser', {
-                name: drawerName,
-                defaultValue: `Sobald ${drawerName} fertig gezeichnet hat, startet hier direkt deine Raterunde!`,
-              })
+            ? t('guessart.waitingForDrawerDescLocalGuesser', { name: drawerName })
             : t('guessart.waitingForDrawerDescSpectator', {
                 drawer: drawerName,
                 guesser: guesserName,
-                defaultValue: `${drawerName} zeichnet gerade für ${guesserName}. Sobald die Zeichnung fertig ist, geht es weiter.`,
               })}
         </Typography>
 
@@ -111,11 +104,11 @@ export const WaitingForDrawerView: React.FC<WaitingForDrawerViewProps> = ({
         {isHost && (
           <Box display="flex" justifyContent="center" alignItems="center" gap={1.5} mt={3}>
             {onOpenShareLinks && (
-              <Tooltip title={t('guessart.shareLinksTitle', 'Mitspieler-Links')}>
+              <Tooltip title={t('guessart.shareLinksTitle')}>
                 <IconButton
                   color="primary"
                   onClick={onOpenShareLinks}
-                  aria-label={t('guessart.shareLinksTitle', 'Mitspieler-Links')}
+                  aria-label={t('guessart.shareLinksTitle')}
                   sx={{
                     bgcolor: 'action.hover',
                     border: '1px solid',
@@ -129,19 +122,11 @@ export const WaitingForDrawerView: React.FC<WaitingForDrawerViewProps> = ({
             )}
 
             {onClaimPlayer && (
-              <Tooltip
-                title={t('guessart.drawHereInstead', {
-                  name: drawerName,
-                  defaultValue: `Hier als ${drawerName} zeichnen`,
-                })}
-              >
+              <Tooltip title={t('guessart.drawHereInstead', { name: drawerName })}>
                 <IconButton
                   color="primary"
                   onClick={handleClaim}
-                  aria-label={t('guessart.drawHereInstead', {
-                    name: drawerName,
-                    defaultValue: `Hier als ${drawerName} zeichnen`,
-                  })}
+                  aria-label={t('guessart.drawHereInstead', { name: drawerName })}
                   sx={{
                     bgcolor: 'action.hover',
                     border: '1px solid',

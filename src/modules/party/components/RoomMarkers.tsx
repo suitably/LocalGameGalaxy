@@ -80,7 +80,7 @@ export const RoomMarkers: React.FC<Props> = ({ roomId, myId, to }) => {
             <Typography variant="body2" flex={1}>
               {t('party.marker.hint')}
             </Typography>
-            <Button onClick={() => setPointing(false)}>{t('common.cancel', 'Abbrechen')}</Button>
+            <Button onClick={() => setPointing(false)}>{t('common.cancel')}</Button>
           </Paper>
         </Box>
       )}

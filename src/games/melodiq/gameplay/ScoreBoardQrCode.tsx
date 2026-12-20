@@ -144,7 +144,7 @@ export const ScoreBoardQrCode: React.FC<ScoreBoardQrCodeProps> = ({
         </Typography>
         {partyId && (
           <Chip
-            label={t('melodiq.party_id_badge', { partyId, defaultValue: `Party ID: ${partyId}` })}
+            label={t('melodiq.party_id_badge', { partyId })}
             size="small"
             sx={{
               height: 22,

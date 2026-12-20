@@ -22,7 +22,7 @@ export function GameHelp({ i18nKey }: GameHelpProps) {
   useEffect(() => {
     setMenuItems([
       {
-        label: t('common.a11y.info', 'Info'),
+        label: t('common.a11y.info'),
         icon: <InfoOutlinedIcon />,
         action: () => setOpen(true),
         showAlways: true,

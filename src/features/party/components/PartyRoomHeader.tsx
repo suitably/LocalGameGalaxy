@@ -13,7 +13,7 @@ import type { PartyLobbyController } from '../hooks/usePartyLobbyController';
 export const PartyRoomHeader: React.FC<{ lobby: PartyLobbyController }> = ({ lobby }) => {
   const { t } = useTranslation();
   // The page title lives in the global header, not in the content (DESIGN.md §6).
-  usePageTitle(t('party.lobbyTitle', 'Party-Lobby'));
+  usePageTitle(t('party.lobbyTitle'));
   const { roomId, setShowQr, setEditRoomOpen, setCustomRoomInput, amIHost, leaveParty } = lobby;
   return (
     <>
@@ -28,16 +28,16 @@ export const PartyRoomHeader: React.FC<{ lobby: PartyLobbyController }> = ({ lob
       >
         <Box display="flex" alignItems="center" gap={0.8} flexWrap="wrap">
           <Chip
-            label={`${t('party.room', 'Raum')}: ${roomId}`}
+            label={`${t('party.room')}: ${roomId}`}
             color="primary"
             variant="filled"
             sx={{ fontWeight: 'bold', fontSize: '0.95rem' }}
           />
           {/* A Stammtisch keeps its code: saved entries and links point to it. */}
           {amIHost && !lobby.stammtisch.isStammtisch && (
-            <Tooltip title={t('party.editRoomCode', 'Eigenen Raum-Code festlegen')}>
+            <Tooltip title={t('party.editRoomCode')}>
               <IconButton
-                aria-label={t('party.editRoomCode', 'Eigenen Raum-Code festlegen')}
+                aria-label={t('party.editRoomCode')}
                 onClick={() => {
                   setCustomRoomInput(roomId);
                   setEditRoomOpen(true);
@@ -48,7 +48,7 @@ export const PartyRoomHeader: React.FC<{ lobby: PartyLobbyController }> = ({ lob
             </Tooltip>
           )}
           <Box display="flex" alignItems="center" gap={0.5} flexWrap="nowrap">
-            <Tooltip title={t('party.shareLobbyTooltip', 'Lobby teilen / QR-Code anzeigen')}>
+            <Tooltip title={t('party.shareLobbyTooltip')}>
               <Button
                 size="small"
                 variant="outlined"
@@ -57,16 +57,12 @@ export const PartyRoomHeader: React.FC<{ lobby: PartyLobbyController }> = ({ lob
                 onClick={() => setShowQr(true)}
                 sx={{ fontWeight: 700, borderRadius: 2 }}
               >
-                {t('party.shareLobby', 'Lobby teilen')}
+                {t('party.shareLobby')}
               </Button>
             </Tooltip>
             {!amIHost && (
-              <Tooltip title={t('party.leave', 'Party verlassen')}>
-                <IconButton
-                  color="error"
-                  onClick={leaveParty}
-                  aria-label={t('party.leave', 'Party verlassen')}
-                >
+              <Tooltip title={t('party.leave')}>
+                <IconButton color="error" onClick={leaveParty} aria-label={t('party.leave')}>
                   <LogoutRoundedIcon fontSize="small" />
                 </IconButton>
               </Tooltip>

@@ -72,7 +72,7 @@ function MyComponent() {
 
 1. Find where the surrounding component's strings live (§3).
 2. Add the key to **both** `en` and `de` in that place (`public/locales/*/translation.json`, or both objects of the game's `i18n/index.ts`).
-3. Use it via `t('namespace.key')`. A default value as second argument (`t('connection.party_id', 'Party ID')`) is used in a few places as fallback; it does not replace the entries.
+3. Use it via `t('namespace.key')`. Do not pass a default string as second argument: the entries in both locale files are the only source of text. Tests that need real strings use `localeT` from `src/lib/testing/localeT.ts`.
 4. Run `npm run check:hygiene` for the `public/locales` parity check.
 
 New game: the hub renders `games.<id>.title` / `.description` before any game bundle is initialised, so these two keys always go into `public/locales/*/translation.json` — also for games that keep the rest of their strings in a bundle (qwixx, cards, kniffel do this).

@@ -38,9 +38,9 @@ export const AlbumStepCard: React.FC<AlbumStepCardProps> = ({ step, isInitial })
           <Typography variant="caption" color="text.secondary">
             {step.type === 'prompt'
               ? isInitial
-                ? `• ${t('guessart.originalPrompt', 'Original-Satz')}`
-                : `• ${t('guessart.guess', 'Tipp')}`
-              : `• ${t('guessart.drawing', 'Zeichnung')}`}
+                ? `• ${t('guessart.originalPrompt')}`
+                : `• ${t('guessart.guess')}`
+              : `• ${t('guessart.drawing')}`}
           </Typography>
         </Box>
 

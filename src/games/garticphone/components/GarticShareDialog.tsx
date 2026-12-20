@@ -28,27 +28,24 @@ export const GarticShareDialog: React.FC<GarticShareDialogProps> = ({ open, room
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
       <DialogTitle sx={{ fontWeight: 800, display: 'flex', alignItems: 'center', gap: 1 }}>
-        <ShareRoundedIcon color="primary" /> {t('party.shareLobby', 'Lobby teilen')}
+        <ShareRoundedIcon color="primary" /> {t('party.shareLobby')}
       </DialogTitle>
       <DialogContent
         sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, pt: 1 }}
       >
         <Typography variant="body2" color="text.secondary" textAlign="center">
-          {t(
-            'party.shareLobbyDesc',
-            'Teile diesen Link oder scanne den QR-Code, um weitere Freunde ins Spiel einzuladen:',
-          )}
+          {t('party.shareLobbyDesc')}
         </Typography>
 
         <ShareLinkBlock
           url={shareUrlFor(roomId)}
           qrSize={180}
-          copyLabel={t('common.copyLink', 'Link kopieren')}
-          copiedLabel={t('common.copied', 'Link kopiert!')}
+          copyLabel={t('common.copyLink')}
+          copiedLabel={t('common.copied')}
           sx={{ width: '100%' }}
         >
           <Chip
-            label={`${t('party.room', 'Raum')}: ${roomId}`}
+            label={`${t('party.room')}: ${roomId}`}
             color="primary"
             variant="filled"
             sx={{ fontWeight: 800, fontSize: '1rem', px: 1, py: 2 }}
@@ -56,7 +53,7 @@ export const GarticShareDialog: React.FC<GarticShareDialogProps> = ({ open, room
         </ShareLinkBlock>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{t('common.close', 'Schließen')}</Button>
+        <Button onClick={onClose}>{t('common.close')}</Button>
       </DialogActions>
     </Dialog>
   );
