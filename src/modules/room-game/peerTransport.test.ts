@@ -28,6 +28,7 @@ function fakeClient() {
 function fakeHost(peers: { peerId: string; deviceId?: string }[]) {
   const toPeer: Record<string, unknown[]> = Object.fromEntries(peers.map((p) => [p.peerId, []]));
   const listeners = new Set<(peerId: string, data: unknown) => void>();
+  const connectListeners = new Set<(peerId: string) => void>();
   const manager: PeerHostLike = {
     on: (_event, fn) => {
       listeners.add(fn);
@@ -36,10 +37,20 @@ function fakeHost(peers: { peerId: string; deviceId?: string }[]) {
     sendToPeer: (peerId, data) => toPeer[peerId]?.push(data),
     broadcast: (data) => peers.forEach((p) => toPeer[p.peerId].push(data)),
     getConnectedPeers: () => peers,
+    onPeerConnected: (fn) => {
+      connectListeners.add(fn);
+      return () => connectListeners.delete(fn);
+    },
   };
   const received = (peerId: string, data: unknown) =>
     [...listeners].forEach((fn) => fn(peerId, data));
-  return { manager, toPeer, received };
+  /** A phone's channel opens: it joins `peers` and the manager announces it. */
+  const connect = (peer: { peerId: string; deviceId?: string }) => {
+    peers.push(peer);
+    toPeer[peer.peerId] = [];
+    [...connectListeners].forEach((fn) => fn(peer.peerId));
+  };
+  return { manager, toPeer, received, connect };
 }
 
 const room = (msg: unknown, channel = 'c') => ({ type: 'room', channel, msg });
@@ -181,5 +192,58 @@ describe('room state over a fake WebRTC star (#814)', () => {
     // The host's authorize sees the stamped device id, so a foreign action is refused.
     guest.dispatch({ player: 'host' });
     expect(host.current.rev).toBe(1);
+  });
+});
+
+describe('host peer transport as a room (ADR-0014)', () => {
+  const state = (n: number) => ({ kind: 'state', from: 'host', n });
+
+  it('sends the last state of every channel to a phone that connects later', () => {
+    const { manager, toPeer, connect } = fakeHost([{ peerId: 'p1', deviceId: 'anna' }]);
+    const transport = createHostPeerTransport(manager, { selfId: 'host' });
+    transport.publish('game', state(1));
+    transport.publish('game', state(2));
+    transport.publish('lobby', state(7));
+    transport.publish('game', { kind: 'event', n: 3 });
+    transport.publish('game', { kind: 'state', to: 'anna', n: 4 });
+
+    connect({ peerId: 'p2', deviceId: 'ben' });
+    expect(toPeer.p2).toEqual([room(state(2), 'game'), room(state(7), 'lobby')]);
+
+    transport.dispose();
+    connect({ peerId: 'p3' });
+    expect(toPeer.p3).toEqual([]);
+  });
+
+  it('does not relay a phone publish unless asked to', () => {
+    const { manager, toPeer, received } = fakeHost([{ peerId: 'p1' }, { peerId: 'p2' }]);
+    createHostPeerTransport(manager);
+    received('p1', room({ kind: 'event', from: 'p1' }));
+    expect(toPeer).toEqual({ p1: [], p2: [] });
+  });
+
+  it('relays a phone publish to the other phones with the stamped sender', () => {
+    const peers = [
+      { peerId: 'p1', deviceId: 'anna' },
+      { peerId: 'p2', deviceId: 'ben' },
+      { peerId: 'p3', deviceId: 'cleo' },
+    ];
+    const { manager, toPeer, received } = fakeHost(peers);
+    const transport = createHostPeerTransport(manager, { selfId: 'host', relay: true });
+    const seen: unknown[] = [];
+    transport.subscribe('c', (msg) => seen.push(msg));
+
+    received('p1', room({ kind: 'ping', from: 'spoofed' }));
+    const stamped = room({ kind: 'ping', from: 'anna' });
+    expect(toPeer).toEqual({ p1: [], p2: [stamped], p3: [stamped] });
+
+    received('p1', room({ kind: 'whisper', from: 'anna', to: 'cleo' }));
+    expect(toPeer.p2).toHaveLength(1);
+    expect(toPeer.p3).toHaveLength(2);
+
+    received('p1', room({ kind: 'action', from: 'anna', to: 'host' }));
+    expect(toPeer.p2).toHaveLength(1);
+    expect(toPeer.p3).toHaveLength(2);
+    expect(seen).toHaveLength(3);
   });
 });

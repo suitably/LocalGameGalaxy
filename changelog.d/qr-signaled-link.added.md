@@ -1,0 +1,1 @@
+- **Serverless party rooms, groundwork** (ADR-0014): host and guest side of a WebRTC connection that is set up with two QR codes instead of a server (`src/lib/webrtc/qrLink/`). Not used by any screen yet.

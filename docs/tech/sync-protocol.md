@@ -39,8 +39,9 @@ Which game uses which channel: [game-catalog §3](game-catalog.md#3-sync-and-mul
 ### Brokers and connection
 
 - `DEFAULT_BROKER_URLS`: `wss://broker.hivemq.com:8884/mqtt`, then `wss://test.mosquitto.org:8081` (EU fallback since #645, replaced `broker.emqx.io`). Override per instance via `brokerUrls`.
-- One lazily created client per service instance; client id `<clientPrefix|lgg_sync>_<random>_<timestamp>`.
-- `reconnectPeriod` 5 s (fixed, no exponential backoff), `keepalive` 60 s, `connectTimeout` 10 s. On `error` the service rotates to the next broker URL.
+- One lazily created client **per broker URL** per service instance, all connected at the same time, with the same client id `<clientPrefix|lgg_sync>_<random>_<timestamp>`.
+- **Failover:** every publish goes to each connected broker and every channel is subscribed on each. A message that arrives twice (once per shared broker, or again as a retained message after a reconnect) is dropped by comparing it with the last 64 messages of its channel (`recentMessages.ts`). Two devices reach each other as long as they share one reachable broker. With no broker connected a publish waits for the first one; a broker that was down gets the last retained message per topic when it connects. `disconnectedSince` is set only while no broker is connected.
+- `reconnectPeriod` 5 s (fixed, no exponential backoff), `keepalive` 60 s, `connectTimeout` 10 s. Each client reconnects to its own broker.
 - On (re)connect it re-subscribes every channel in `subscribedChannels`.
 
 ### Topics

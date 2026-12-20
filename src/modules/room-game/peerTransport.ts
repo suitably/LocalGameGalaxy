@@ -4,11 +4,16 @@
  * One host (e.g. `WebRTCHostManager`) and its phones (e.g. `useWebRTCClient`). Room messages
  * travel on the data channel as `{ type: 'room', channel, msg }`; every other data-channel
  * message is ignored. Host publishes go to every phone (or only to the phone named in `to`);
- * phone publishes go to the host only, and the host never relays them. On the host, an incoming
- * message's `from` is overwritten with the sender's `deviceId ?? peerId`, so a phone cannot act
- * as someone else. Both sides also deliver their own publishes locally (room semantics).
+ * phone publishes go to the host only. On the host, an incoming message's `from` is overwritten
+ * with the sender's `deviceId ?? peerId`, so a phone cannot act as someone else. Both sides also
+ * deliver their own publishes locally (room semantics).
+ *
+ * Two host options make the star behave like the MQTT room it can replace (ADR-0014): `relay`
+ * forwards a phone's publish to the other phones, and a manager with `onPeerConnected` gets the
+ * last state message of every channel sent to each phone that connects (late joiners, reconnects),
+ * as the broker's retained message did.
  */
-import type { RoomTransport } from './roomTransport';
+import { isStateMessage, type RoomTransport } from './roomTransport';
 
 /** What the host transport needs from a WebRTC host manager. */
 export interface PeerHostLike {
@@ -16,6 +21,15 @@ export interface PeerHostLike {
   sendToPeer(peerId: string, data: unknown): void;
   broadcast(data: unknown): void;
   getConnectedPeers(): { peerId: string; deviceId?: string }[];
+  /** Optional: called when a phone's channel opens. Enables the late-joiner state. */
+  onPeerConnected?(listener: (peerId: string) => void): () => void;
+}
+
+export interface HostPeerTransportOptions {
+  /** The host's own player id: a message addressed to it stays off the wire. */
+  selfId?: string;
+  /** Forward a phone's publish to the other phones (or to the one named in `to`). */
+  relay?: boolean;
 }
 
 /** What the phone transport needs from a WebRTC client link to the host. */
@@ -80,31 +94,50 @@ const peerAddress = (peer: { peerId: string; deviceId?: string }) => peer.device
  */
 export function createHostPeerTransport(
   manager: PeerHostLike,
-  opts: { selfId?: string } = {},
+  opts: HostPeerTransportOptions = {},
 ): DisposableRoomTransport {
   const hub = createLocalHub();
+  /** Last state broadcast per channel, for phones that connect later. */
+  const lastState = new Map<string, RoomEnvelope>();
+
+  /** Sends to every phone, or only to the one addressed; never back to `exceptPeerId`. */
+  const sendOut = (envelope: RoomEnvelope, exceptPeerId?: string) => {
+    const to = targetOf(envelope.msg);
+    if (to === opts.selfId && to !== undefined) return;
+    if (to === undefined && exceptPeerId === undefined) {
+      manager.broadcast(envelope);
+      return;
+    }
+    for (const peer of manager.getConnectedPeers()) {
+      if (peer.peerId === exceptPeerId) continue;
+      if (to === undefined || peerAddress(peer) === to) manager.sendToPeer(peer.peerId, envelope);
+    }
+  };
+
   const stopListening = manager.on('message', (peerId, data) => {
     const envelope = parseRoomEnvelope(data);
     if (!envelope) return;
     const peer = manager.getConnectedPeers().find((p) => p.peerId === peerId);
-    hub.deliver(envelope.channel, stampSender(envelope.msg, peer ? peerAddress(peer) : peerId));
+    const msg = stampSender(envelope.msg, peer ? peerAddress(peer) : peerId);
+    if (opts.relay) sendOut({ type: 'room', channel: envelope.channel, msg }, peerId);
+    hub.deliver(envelope.channel, msg);
+  });
+  const stopWelcoming = manager.onPeerConnected?.((peerId) => {
+    for (const envelope of lastState.values()) manager.sendToPeer(peerId, envelope);
   });
 
   return {
     publish(channel, msg) {
       const envelope: RoomEnvelope = { type: 'room', channel, msg };
-      const to = targetOf(msg);
-      if (to === undefined) manager.broadcast(envelope);
-      else if (to !== opts.selfId) {
-        for (const peer of manager.getConnectedPeers()) {
-          if (peerAddress(peer) === to) manager.sendToPeer(peer.peerId, envelope);
-        }
-      }
+      if (isStateMessage(msg) && targetOf(msg) === undefined) lastState.set(channel, envelope);
+      sendOut(envelope);
       hub.deliver(channel, msg);
     },
     subscribe: hub.subscribe,
     dispose() {
       stopListening();
+      stopWelcoming?.();
+      lastState.clear();
       hub.clear();
     },
   };

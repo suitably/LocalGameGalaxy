@@ -66,7 +66,7 @@ Needs a WebRTC stack in the host app that supports this (open point 1) and a spi
 For any host that is only the web app (laptop, tablet, phone, the Android app's web view until path A exists).
 
 1. **Host shows the join QR:** invite link plus a packed offer in the fragment. Packed = fingerprint, ICE user name and password, host candidates; everything else of the SDP is rebuilt from a fixed template on the other side. Measured: 95 characters instead of 560.
-2. **Guest scans it with the camera app.** The page opens, creates the answer and shows it as a full-screen QR ("show this to the host"). Measured: 86 characters; the answer needs no candidates.
+2. **Guest scans it with the camera app.** The page opens, creates the answer and shows it as a full-screen QR ("show this to the host"). Measured: 86 characters without candidates. The answer works without candidates, but the implementation includes the guest's host candidates (95 characters), so the host can reach a guest even when the guest cannot resolve the host's mDNS names.
 3. **Host scans the answer** with its camera (`QRScannerDialog`). The channel opens; the host QR switches to a fresh offer for the next guest.
 4. **Host without a camera, or host screen out of reach — a participant relays.** A connected participant taps "Add a player": the phone gets a fresh offer from the host over its data channel and shows it as QR; the new guest scans it; the participant scans the guest's answer QR in the app; the answer goes to the host over the participant's channel. Both phones are held next to each other; several participants can add players at the same time.
 5. An offer is single-use. If two guests scan the same QR, the second answer fails and that guest is asked to scan again.
@@ -83,7 +83,7 @@ MQTT mailbox and tracker signaling as today. It stays as an automatic fallback w
 - **Party lobby too.** The `lgg/party` mailbox gets the same switch as `getRoomTransport()`, otherwise the lobby still needs a broker.
 - **Late joiners.** The host transport keeps the last `kind: 'state'` message per channel and sends it to every peer that connects. This mirrors today's `retain: isStateMessage` and needs no change per game.
 - **No STUN in the QR paths.** Peer connections are created with `iceServers: []` and a short gathering timeout (see verification), so a party without internet does not wait for STUN timeouts.
-- **Local addresses.** Desktop Chrome hides LAN addresses behind mDNS names unless the page has camera or microphone permission. The host asks for the camera when the room opens (it scans anyway), so its offers carry real addresses. One reachable side is enough; the answer carries no candidates.
+- **Local addresses.** Desktop Chrome hides LAN addresses behind mDNS names unless the page has camera or microphone permission. The host asks for the camera when the room opens (it scans anyway), so its offers carry real addresses. One reachable side is enough.
 - **Security.** DTLS encrypts the channel; the fingerprint in the QR authenticates the host to the guest. The room key stays in the link. A relaying participant (path B step 4) could swap in its own answer and sit between guest and host; this is the same trust every participant already has with the shared room key (ADR-0009). A scan by the host camera has no such risk.
 
 ### Reload and reconnect
