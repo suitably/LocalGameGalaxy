@@ -50,12 +50,12 @@ export const GameSetup: React.FC<GameSetupProps> = ({
       )}
 
       <Paper variant="outlined" sx={{ p: 4, mb: 4, borderRadius: 2 }}>
-        <Typography variant="h6" gutterBottom>
+        <Typography variant="h6" fontWeight={700} gutterBottom>
           {t('games.imposter.setup.title')}
         </Typography>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <Box>
-            <Typography variant="subtitle1" gutterBottom>
+            <Typography variant="subtitle2" gutterBottom>
               {t('games.imposter.setup.select_category')}
             </Typography>
             <Box sx={{ mb: 1, display: 'flex', gap: 1, alignItems: 'center' }}>

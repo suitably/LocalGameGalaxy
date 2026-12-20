@@ -70,7 +70,7 @@ export const StoryModifierCard: React.FC<StoryModifierCardProps> = ({
       <CardContent sx={{ p: 2.5 }}>
         <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
           <TuneRoundedIcon sx={{ color: 'piece.pink' }} />
-          <Typography variant="subtitle1" fontWeight={700}>
+          <Typography variant="h6" fontWeight={700}>
             {t('storyteller.modifiersTitle', 'Modifikatoren (Baukasten)')}
           </Typography>
         </Stack>

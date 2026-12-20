@@ -27,3 +27,15 @@ export function invisibleHitArea(size: number = TOUCH_TARGET, axis: 'both' | 'y'
     },
   };
 }
+
+/** Touch screens: deletable chips grow to the touch target and the X gets a full-size hit area. */
+export const coarseDeletableChip = {
+  '@media (pointer: coarse)': {
+    minHeight: 44,
+    '& .MuiChip-deleteIcon': {
+      boxSizing: 'content-box',
+      padding: 11,
+      margin: '0 -8px 0 -17px',
+    },
+  },
+} as const;

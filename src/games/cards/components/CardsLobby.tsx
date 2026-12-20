@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { defaultPlayerNames } from '../../../lib/defaultPlayerName';
 import { alpha, Box, Card, CardActionArea, Typography, useTheme } from '@mui/material';
 import { AreaSymbol } from '../../../components/brand/AreaSymbol';
 import { useTranslation } from 'react-i18next';
@@ -27,7 +28,7 @@ export const CardsLobby: React.FC<CardsLobbyProps> = ({ onStartGame }) => {
     hasMinPlayers,
   } = useLobbyPlayers({
     storageKey: STORAGE_KEYS.CARDS_LOBBY_PLAYERS,
-    defaultPlayers: ['Spieler 1', 'Spieler 2', 'Spieler 3'],
+    defaultPlayers: defaultPlayerNames(3),
     minPlayers: 2,
     maxPlayers: 10,
   });

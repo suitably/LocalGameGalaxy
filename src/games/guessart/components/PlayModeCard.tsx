@@ -10,7 +10,7 @@ export const PlayModeCard: React.FC = () => {
     <Card variant="outlined" sx={{ borderRadius: 3 }}>
       <CardContent>
         <Stack spacing={1.5}>
-          <Typography variant="subtitle1" fontWeight={800}>
+          <Typography variant="h6" fontWeight={700}>
             {t('guessart.liveTitle', 'Live mit anderen Geräten')}
           </Typography>
           <Typography variant="body2" color="text.secondary">

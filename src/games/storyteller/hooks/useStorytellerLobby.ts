@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { defaultPlayerNames } from '../../../lib/defaultPlayerName';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { useAsyncResource } from '../../../hooks/useAsyncResource';
 import { ensureRoomKey } from '../../../modules/sync/roomKeys';
@@ -20,7 +21,7 @@ export const useStorytellerLobby = () => {
     hasMinPlayers,
   } = useLobbyPlayers({
     storageKey: STORAGE_KEYS.STORYTELLER_LOBBY_PLAYERS,
-    defaultPlayers: [{ name: 'Spieler 1' }, { name: 'Spieler 2' }],
+    defaultPlayers: defaultPlayerNames(2).map((name) => ({ name })),
     minPlayers: 2,
   });
 

@@ -1,0 +1,1 @@
+- **More consistent setup screens on laptop and phone**: segmented controls share one corner style, player chips are easier to remove on touch screens, default player names follow the app language, section titles use one size, and GuessArt and Storyteller ask about notifications when a game starts instead of on opening the screen.

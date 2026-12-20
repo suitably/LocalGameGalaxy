@@ -1,14 +1,14 @@
 ---
 type: Howto
 title: 'Multi-agent workflow for lower token use'
-description: 'When and how a Claude Code session splits work into scout, slice-implementer and gate-runner subagents so the main context stays small and bulk work runs on cheaper models; worked example issue #539.'
+description: 'When and how a Claude Code session splits work into scout, slice-implementer and gate-runner subagents so the main context stays small and bulk work runs on cheaper models; worked example issue #539; audit flow with a strong orchestrator and cheap implementers.'
 tags: [agents, claude-code, tokens, workflow, subagents]
 status: draft
 generated:
   at: 2026-10-24T18:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-10-24
+  at: 2026-12-20
   method: 'Compared runs A/B on #539 with scripts/token-usage.mjs; ran scripts/token-usage.mjs on this session; checked .claude/agents/*.md, AGENTS.md §3 and §8, docs/tasks/ layout; example symbols grepped in src/games/tabletop.'
 sources:
   - '.claude/agents/scout.md'
@@ -106,3 +106,13 @@ Results:
 | B — inline, no subagents                  | 29 calls, 3.32 M cache read, ≈ $1.98 | —                                                             | **≈ $1.98** | 1 commit, fewer reducer tests           |
 
 Single data point; B's cost computed by hand from its token columns. Next comparison: the inline default with Sonnet as the session model.
+
+## 8. Audit flow: strong orchestrator, cheap implementers
+
+Maintainer preference (2026-12-20) for audits and other work that yields several small, independent fixes (first use: [UX audit December 2026](../tasks/UX-AUDIT-2026-12.md)). It overrides the inline default of §3 for this kind of work.
+
+1. **Orchestrator (strongest model) analyses once.** Collect evidence mechanically, not by reading code: one script that screenshots every route at laptop and phone size and dumps DOM metrics (control sizes, font sizes, radii, overflow); look at contact sheets, not single screenshots.
+2. **Findings into one short spec** in `docs/tasks/`: a table (finding, where, viewport, slice) plus one paragraph per slice. Spot-check each cause with one grep before delegating.
+3. **Delegate every fix** to the cheapest capable model: `slice-implementer` (Sonnet) per slice, all started in one message so they run in parallel; `gate-runner` (Haiku) once at the end. Slices must have disjoint files — name the files a slice may edit and the ones it must not.
+4. **Keep every text short** to save tokens: prompts are the spec path, the slice id, a start grep and the file fence (≤ 8 lines); reports are capped at 10 lines; no chat history in prompts.
+5. **Orchestrator reviews** `git diff --stat` plus one re-run of the screenshot script, then commits. Findings that need a layout or product decision stay in the spec as follow-ups.
