@@ -89,7 +89,7 @@ export const LocalStoryEngine = {
         return {
           ...existingPlayer,
           ...match,
-          name: match.name !== undefined ? match.name.trim() : existingPlayer.name,
+          name: match.name?.trim() || existingPlayer.name,
         };
       });
     }

@@ -510,6 +510,10 @@ export function qwixxReducer(state: QwixxGameState, action: QwixxAction): QwixxG
                     crossed: [...targetRowState.crossed, nextTargetNum],
                     isLocked: isTargetLock ? true : targetRowState.isLocked,
                   },
+                  partnerCrosses: {
+                    ...updatedSheet.partnerCrosses,
+                    [`${color}:${number}`]: nextTargetNum,
+                  },
                 };
               }
             }
@@ -532,15 +536,21 @@ export function qwixxReducer(state: QwixxGameState, action: QwixxAction): QwixxG
             shields: Math.max(0, (updatedSheet.shields || 0) - 1),
           };
         } else if (effect?.type === 'partner_cross') {
-          const target = updatedSheet[effect.targetColor];
-          if (target.crossed.length > 0) {
+          const key = `${color}:${number}`;
+          const added = updatedSheet.partnerCrosses?.[key];
+          if (added !== undefined) {
+            const target = updatedSheet[effect.targetColor];
+            const rest = Object.fromEntries(
+              Object.entries(updatedSheet.partnerCrosses ?? {}).filter(([k]) => k !== key),
+            );
             updatedSheet = {
               ...updatedSheet,
               [effect.targetColor]: {
                 ...target,
-                crossed: target.crossed.slice(0, -1),
+                crossed: target.crossed.filter((n) => n !== added),
                 isLocked: false,
               },
+              partnerCrosses: rest,
             };
           }
         }

@@ -12,6 +12,7 @@ export { ENGLISH_TARGET_WORDS, GERMAN_TARGET_WORDS };
 
 export function normalizeWord(word: string): string {
   return word
+    .normalize('NFC')
     .trim()
     .toUpperCase()
     .replace(/Ä/g, 'AE')

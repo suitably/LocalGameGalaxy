@@ -19,6 +19,8 @@ export type RoomMessage<S, A> =
 export interface RoomHost<S> {
   state: S;
   rev: number;
+  /** Snapshots only: the newest host run (epoch) the copy came from, so a resuming host starts above it. */
+  epoch?: number;
 }
 
 /** Host side: applies a guest's action if allowed; returns the next host state or `null`. */
@@ -47,32 +49,32 @@ export interface RoomRevision {
 
 let lastEpoch = 0;
 
-/** A new host run's epoch: its start time, strictly rising within this app session. */
-export function nextHostEpoch(now: number = Date.now()): number {
-  lastEpoch = Math.max(now, lastEpoch + 1);
+/**
+ * A new host run's epoch: its start time, strictly rising within this app session and above every
+ * epoch this device has seen (`noteSeenEpoch`, or `seen` from a resumed snapshot). So a host that
+ * takes over with a clock behind the old host's still starts a newer run, and an older epoch never
+ * has to win.
+ */
+export function nextHostEpoch(now: number = Date.now(), seen?: number): number {
+  lastEpoch = Math.max(now, lastEpoch + 1, seen === undefined ? 0 : seen + 1);
   return lastEpoch;
+}
+
+/** Guest side: remembers a host run it followed, so a later host run of this device starts above it. */
+export function noteSeenEpoch(epoch?: number): void {
+  if (epoch !== undefined && epoch > lastEpoch) lastEpoch = epoch;
 }
 
 /**
  * Guest side: whether `incoming` is newer (1), the same (0) or older (-1) than `current`. Within
- * one host run (or without epochs) the rev decides. A different run is newer when it started
- * later, or carries a higher rev (a host that took over with a clock behind the old one's), but
- * never once this guest has left it (`retired`): late states of a replaced run stay rejected.
+ * one host run (or when either side has no epoch: older clients) the rev decides. Between runs the
+ * later epoch always wins, whatever the revs: a restarted host at rev 0 is followed, and late
+ * states of a replaced run are rejected. Hosts never start below a run they saw (`nextHostEpoch`).
  */
-export function revisionOrder(
-  current: RoomRevision,
-  incoming: RoomRevision,
-  retired: ReadonlySet<number>,
-): -1 | 0 | 1 {
+export function revisionOrder(current: RoomRevision, incoming: RoomRevision): -1 | 0 | 1 {
   const { epoch } = incoming;
   if (epoch === undefined || current.epoch === undefined || epoch === current.epoch) {
     return incoming.rev > current.rev ? 1 : incoming.rev === current.rev ? 0 : -1;
   }
-  if (retired.has(epoch)) return -1;
-  return epoch > current.epoch || incoming.rev > current.rev ? 1 : -1;
-}
-
-/** Guest side: the retired runs after moving from `from` to `to` (the run left behind joins). */
-export function retireEpoch(retired: Set<number>, from?: number, to?: number): void {
-  if (from !== undefined && to !== undefined && from !== to) retired.add(from);
+  return epoch > current.epoch ? 1 : -1;
 }

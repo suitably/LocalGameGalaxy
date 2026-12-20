@@ -110,7 +110,16 @@ const ESCAPES: Record<string, string> = {
 export function decodeLuaString(raw: string): string {
   const long = /^\[(=*)\[\n?([\s\S]*)\]\1\]$/.exec(raw);
   if (long) return long[2];
-  return raw.slice(1, -1).replace(/\\(.)/g, (_, c: string) => ESCAPES[c] ?? c);
+  return raw
+    .slice(1, -1)
+    .replace(
+      /\\(?:x([0-9a-fA-F]{2})|(\d{1,3})|(.))/g,
+      (_, hex?: string, dec?: string, c?: string) => {
+        if (hex) return String.fromCharCode(parseInt(hex, 16));
+        if (dec) return String.fromCharCode(Math.min(parseInt(dec, 10), 255));
+        return ESCAPES[c ?? ''] ?? c ?? '';
+      },
+    );
 }
 
 /** TTS API namespaces; any other capitalised base (`DeckOBJ.shuffle()`) is a script variable. */

@@ -15,7 +15,7 @@ import {
 } from '@mui/material';
 import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
 import { useTranslation } from 'react-i18next';
-import { wordleEngine } from '../logic/wordleEngine';
+import { normalizeWord, wordleEngine } from '../logic/wordleEngine';
 import { ShareLinkBlock } from '../../../modules/sharing/ShareLinkBlock';
 import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
 
@@ -29,11 +29,7 @@ export const WordleDuelModal: React.FC<WordleDuelModalProps> = ({ open, onClose 
   const [customWord, setCustomWord] = useState('');
   const { copied, copy } = useCopyToClipboard();
 
-  const cleanWord = customWord
-    .trim()
-    .toUpperCase()
-    .replace(/[^A-Z]/g, '')
-    .substring(0, 5);
+  const cleanWord = normalizeWord(customWord);
   const isValid = cleanWord.length === 5;
 
   const duelLink = isValid

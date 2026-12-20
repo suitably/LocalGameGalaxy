@@ -50,7 +50,7 @@ export const INITIAL_QWIXX_ROOM: QwixxRoomState = {
   isGameOver: false,
 };
 
-const isDie = (n: unknown) => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 6;
+const isDie = (n: unknown) => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 8; // Longo rolls d8
 const isCount = (n: unknown) => Number.isInteger(n) && (n as number) >= 0;
 
 const COLORS: RowColor[] = ['red', 'yellow', 'green', 'blue'];

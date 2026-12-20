@@ -79,16 +79,8 @@ export function kniffelReducer(state: KniffelState, action: KniffelAction): Knif
       const currentPlayer = state.players[state.activePlayerIndex];
       if (!currentPlayer) return state;
       const isBonus = action.category === 'kniffel_bonus';
-      // One roll pays the bonus once (a manual entry without a roll may repeat).
-      const last = state.moveHistory[state.moveHistory.length - 1];
-      if (
-        isBonus &&
-        state.rollCount > 0 &&
-        last?.category === 'kniffel_bonus' &&
-        last.playerIndex === state.activePlayerIndex &&
-        last.previousRollCount === state.rollCount
-      )
-        return state;
+      // The bonus is paid once per turn (a manual entry without a roll may repeat).
+      if (isBonus && state.rollCount > 0 && state.bonusTaken) return state;
 
       let newScoreValue: number;
       const previousScore = currentPlayer.scores[action.category];
@@ -127,6 +119,7 @@ export function kniffelReducer(state: KniffelState, action: KniffelAction): Knif
         heldDice: isBonus ? state.heldDice : [false, false, false, false, false],
         rollCount: isBonus ? state.rollCount : 0,
         isGameOver: isOver,
+        bonusTaken: isBonus ? state.bonusTaken || state.rollCount > 0 : false,
         moveHistory: [
           ...state.moveHistory,
           {
@@ -137,6 +130,7 @@ export function kniffelReducer(state: KniffelState, action: KniffelAction): Knif
             previousDice: [...state.dice],
             previousHeldDice: [...state.heldDice],
             previousRollCount: state.rollCount,
+            previousBonusTaken: !!state.bonusTaken,
           },
         ],
       };
@@ -165,6 +159,7 @@ export function kniffelReducer(state: KniffelState, action: KniffelAction): Knif
         dice: lastMove.previousDice,
         heldDice: lastMove.previousHeldDice,
         rollCount: lastMove.previousRollCount,
+        bonusTaken: !!lastMove.previousBonusTaken,
         isGameOver: false, // if we undo, the game cannot be over
         moveHistory: newHistory,
       };
@@ -182,6 +177,7 @@ export function kniffelReducer(state: KniffelState, action: KniffelAction): Knif
         dice: [1, 2, 3, 4, 5],
         heldDice: [false, false, false, false, false],
         rollCount: 0,
+        bonusTaken: false,
         isGameOver: false,
         moveHistory: [],
       };
@@ -191,6 +187,7 @@ export function kniffelReducer(state: KniffelState, action: KniffelAction): Knif
       return {
         ...state,
         activePlayerIndex: action.index,
+        bonusTaken: false,
       };
     }
 
@@ -205,6 +202,7 @@ export function kniffelReducer(state: KniffelState, action: KniffelAction): Knif
         dice: [1, 2, 3, 4, 5],
         heldDice: [false, false, false, false, false],
         rollCount: 0,
+        bonusTaken: false,
         isGameOver: false,
         moveHistory: [],
       };

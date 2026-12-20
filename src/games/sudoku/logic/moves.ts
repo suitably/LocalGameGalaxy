@@ -1,0 +1,61 @@
+/**
+ * moves.ts - Pure rules for Sudoku stats, undo history and resuming a saved game.
+ */
+
+import type {
+  SudokuDifficulty,
+  SudokuGridData,
+  SudokuMove,
+  SudokuState,
+  SudokuStats,
+} from './types';
+
+/** A saved state can be resumed only while it is still running. */
+export function isResumableState(saved: SudokuState | null): saved is SudokuState {
+  return !!saved && !!saved.grid && !saved.isCompleted && !saved.isGameOver;
+}
+
+/** Stats at app start: a freshly generated first puzzle counts as played. */
+export function initialStats(stored: SudokuStats, resuming: boolean): SudokuStats {
+  return resuming ? stored : { ...stored, played: stored.played + 1 };
+}
+
+/** Records a finished game (by input or by the last hint). */
+export function recordCompletion(
+  stats: SudokuStats,
+  difficulty: SudokuDifficulty,
+  timeElapsed: number,
+): SudokuStats {
+  const best = stats.bestTime[difficulty];
+  return {
+    ...stats,
+    completed: stats.completed + 1,
+    bestTime: {
+      ...stats.bestTime,
+      [difficulty]: best === null ? timeElapsed : Math.min(best, timeElapsed),
+    },
+  };
+}
+
+/** Undo is only allowed while the game is running. */
+export function canUndo(
+  state: Pick<SudokuState, 'isPaused' | 'isCompleted' | 'isGameOver'>,
+  history: SudokuMove[],
+): boolean {
+  return history.length > 0 && !state.isPaused && !state.isCompleted && !state.isGameOver;
+}
+
+/** A hint overwrites the cell, so earlier history entries for it must not be replayed. */
+export function dropMovesForCell(history: SudokuMove[], row: number, col: number): SudokuMove[] {
+  return history.filter((m) => m.row !== row || m.col !== col);
+}
+
+export function applyUndo(grid: SudokuGridData, move: SudokuMove): SudokuGridData {
+  return grid.map((r, rIdx) =>
+    r.map((c, cIdx) =>
+      rIdx === move.row && cIdx === move.col
+        ? { ...c, value: move.prevValue, notes: move.prevNotes, isError: false }
+        : c,
+    ),
+  );
+}

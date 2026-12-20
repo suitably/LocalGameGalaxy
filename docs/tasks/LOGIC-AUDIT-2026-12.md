@@ -123,6 +123,33 @@ Room games noted without a test: Werewolf and Imposter rooms wait forever for a 
 
 Server items noted without a test (not fixed unless listed above): `/tabletop/proxy-image` follows redirects past the host allow-list; `isPublicImageUrl` does not resolve DNS; signaling health handler may answer twice.
 
+## Round 3 findings
+
+Last unread areas (LX) and a regression review of the fixes of rounds 1–2 (LV).
+
+| Id    | Sev | Where                                        | Finding                                                                          | Status |
+| ----- | --- | -------------------------------------------- | -------------------------------------------------------------------------------- | ------ |
+| LV-1  | H   | `modules/room-game/roomSync.ts` (LG-2 fix)   | One late state of an old host run made a guest leave the live run for good       | fixed  |
+| LV-2  | H   | `kniffel/logic/kniffelReducer.ts` (LA-1 fix) | Bonus could be repeated by holding all dice and rolling again; now once per turn | fixed  |
+| LV-3  | M   | `qwixx/logic/qwixxRoom.ts` (LR-7 fix)        | Dice validation rejected 7 and 8 on the d8 Longo sheet                           | fixed  |
+| LV-4  | M   | `qwixx/logic/qwixxReducer.ts` (LA-5 fix)     | Undo of a partner trigger removed the wrong cross                                | fixed  |
+| LV-5  | M   | `modules/audio/AudioUtils.ts` (LL-1 fix)     | Low voice with a weak fundamental detected an octave too high                    | fixed  |
+| LX-4  | M   | `tabletop/logic/ttsParser.ts`                | Two objects with the same GUID: states attached to the wrong one                 | fixed  |
+| LX-5  | M   | `sudoku/hooks/useSudoku.ts`                  | Finishing with the last hint not counted as completed                            | fixed  |
+| LX-6  | M   | `useSudoku.ts`                               | Undo after a hint emptied the hinted cell                                        | fixed  |
+| LX-7  | M   | `useSudoku.ts`                               | Undo worked while paused, completed or game over                                 | fixed  |
+| LX-9  | M   | `wordle/hooks/useWordle.ts`                  | Practice mode kept the old-language word after a language switch                 | fixed  |
+| LX-1  | L   | `tabletop/logic/ttsFidelity.ts`              | Seat assigned beyond `maxPlayers`                                                | fixed  |
+| LX-2  | L   | `tabletop/logic/luaValues.ts`                | Decimal and hex string escapes not decoded                                       | fixed  |
+| LX-3  | L   | `tabletop/logic/luaControl.ts`               | `pairs`/`ipairs` visited nil fields                                              | fixed  |
+| LX-8  | L   | `useSudoku.ts`                               | First puzzle never counted as played                                             | fixed  |
+| LX-11 | L   | `wordle/logic/wordleEngine.ts`               | Decomposed umlaut not folded; duel word dropped umlauts                          | fixed  |
+| LX-12 | L   | `storyteller/logic/modifiers.ts`             | Two-word roulette word missed with a hyphen or double space                      | fixed  |
+| LX-13 | L   | `storyteller/logic/engine.ts`                | Blank rename stored an empty name                                                | fixed  |
+| LX-15 | L   | `melodiq/hooks/settingsStorage.ts`           | Stored `null` layouts not replaced by the defaults                               | fixed  |
+
+Suspected by the review, not proven and not changed: songs inside a symlinked folder of a library are listed but no longer served (LS-15 side effect); the song-merge lock covers only the target folder; a storage key whose write failed ignores later writes from other tabs.
+
 ## Slices
 
 Each slice: make its audit tests pass by fixing the code (never by weakening a test), keep existing tests green, touch only its files.

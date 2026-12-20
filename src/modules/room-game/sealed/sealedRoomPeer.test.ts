@@ -103,4 +103,42 @@ describe('SealedRoomPeer', () => {
     expect(guest.current?.players).toHaveLength(0);
     expect(views.at(-1)).toBe(0);
   });
+
+  it('a device that saw a run ahead of its clock hosts a newer run; late views stay rejected', async () => {
+    const t = createMemoryTransport();
+    const ahead = Date.now() + 3e9;
+    const guest = (id: string) =>
+      new SealedRoomPeer(GAME, {
+        transport: t,
+        channel: 'c',
+        playerId: id,
+        isHost: false,
+        initialState: { ids: [] },
+        onChange: () => {},
+        supported: false,
+      });
+    const other = guest('o');
+    const next = guest('n');
+    other.start();
+    next.start();
+    const old = (rev: number, ids: string[]) => ({
+      kind: 'views',
+      from: 'h',
+      rev,
+      epoch: ahead,
+      table: { players: ids.map((id) => ({ id })), seat: null },
+      seats: {},
+    });
+    t.publish('c', old(9, ['h']));
+    await settle(other, next);
+    expect(other.current?.players).toHaveLength(1);
+    next.stop();
+    const host = peer(t, 'n', true); // takes over at rev 0 with a clock behind the old host's
+    host.start();
+    await settle(host, other);
+    expect(other.current?.players).toHaveLength(0);
+    t.publish('c', old(10, ['h', 'x']));
+    await settle(host, other);
+    expect(other.current?.players).toHaveLength(0);
+  });
 });

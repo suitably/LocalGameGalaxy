@@ -8,7 +8,7 @@
 import {
   hostApply,
   nextHostEpoch,
-  retireEpoch,
+  noteSeenEpoch,
   revisionOrder,
   type RoomHost,
   type RoomMessage,
@@ -38,14 +38,16 @@ export class RoomStatePeer<S, A> {
   private unsubscribe: (() => void) | null = null;
   /** Host: this run's epoch. Guest: the epoch of the shown state (if its host sent one). */
   private epoch: number | undefined;
-  /** Guest: host runs it has moved on from; their late states are ignored. */
-  private readonly retired = new Set<number>();
 
   constructor(opts: RoomPeerOptions<S, A>) {
     this.opts = opts;
-    this.host = (opts.isHost && opts.initialHost) || { state: opts.initialState, rev: 0 };
+    const resumed = opts.isHost ? opts.initialHost : null;
+    this.host = resumed
+      ? { state: resumed.state, rev: resumed.rev }
+      : { state: opts.initialState, rev: 0 };
     this.synced = opts.isHost;
-    if (opts.isHost) this.epoch = nextHostEpoch();
+    // A resumed run starts above the run its snapshot came from (clock-behind takeover).
+    if (opts.isHost) this.epoch = nextHostEpoch(Date.now(), resumed?.epoch);
   }
 
   get current(): RoomHost<S> {
@@ -103,9 +105,14 @@ export class RoomStatePeer<S, A> {
     const next = hostApply(this.host, action, from, this.opts.reducer, this.opts.authorize);
     if (!next) return;
     this.host = next;
-    this.opts.persist?.(next);
+    this.persist();
     this.opts.onChange(next, true);
     this.publishState();
+  }
+
+  /** Snapshot with the run's epoch, so a device resuming from it starts a newer run. */
+  private persist(): void {
+    this.opts.persist?.(this.epoch === undefined ? this.host : { ...this.host, epoch: this.epoch });
   }
 
   private receive(msg: RoomMessage<S, A> | null | undefined): void {
@@ -115,13 +122,13 @@ export class RoomStatePeer<S, A> {
       else if (msg.kind === 'action') this.applyAsHost(msg.action, msg.from);
     } else if (
       msg.kind === 'state' &&
-      revisionOrder({ rev: this.host.rev, epoch: this.epoch }, msg, this.retired) > 0
+      revisionOrder({ rev: this.host.rev, epoch: this.epoch }, msg) > 0
     ) {
-      retireEpoch(this.retired, this.epoch, msg.epoch);
       if (msg.epoch !== undefined) this.epoch = msg.epoch;
+      noteSeenEpoch(msg.epoch);
       this.host = { state: msg.state, rev: msg.rev };
       this.synced = true;
-      this.opts.persist?.(this.host);
+      this.persist();
       this.opts.onChange(this.host, true);
     }
   }

@@ -3,7 +3,7 @@
  */
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { wordleEngine } from '../logic/wordleEngine';
+import { normalizeWord, wordleEngine } from '../logic/wordleEngine';
 import { isDictionaryWord } from '../logic/dictionary';
 import { loadFullDictionary } from '../logic/fullDictionary';
 import {
@@ -93,6 +93,17 @@ export function useWordle(
     setPrevLanguage(language);
     if (state.mode === 'daily') {
       setState(loadDailyGameState(language, getTodayDateKey()));
+    } else if (state.mode === 'practice') {
+      const fresh: WordleState = {
+        ...state,
+        targetWord: wordleEngine.getRandomTargetWord(language),
+        guesses: [],
+        evaluations: [],
+        currentInput: '',
+        status: 'playing',
+        message: null,
+      };
+      setState(fresh);
     }
   }
 
@@ -133,14 +144,11 @@ export function useWordle(
       if (prev.status !== 'playing' || prev.currentInput.length >= 5) {
         return prev;
       }
-      const cleanChar = letter
-        .toUpperCase()
-        .replace(/[^A-Z]/g, '')
-        .substring(0, 1);
-      if (!cleanChar) return prev;
+      const clean = normalizeWord(letter);
+      if (!clean) return prev;
       return {
         ...prev,
-        currentInput: prev.currentInput + cleanChar,
+        currentInput: (prev.currentInput + clean).substring(0, 5),
         message: null,
       };
     });

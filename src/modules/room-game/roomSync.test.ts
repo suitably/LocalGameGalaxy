@@ -18,15 +18,14 @@ describe('room game sync', () => {
   });
 
   it('orders host runs by epoch, keeps rev order within one run and for old clients', () => {
-    const none = new Set<number>();
-    expect(revisionOrder({ rev: 5, epoch: 1 }, { rev: 5, epoch: 1 }, none)).toBe(0);
-    expect(revisionOrder({ rev: 5, epoch: 1 }, { rev: 4, epoch: 1 }, none)).toBe(-1);
-    expect(revisionOrder({ rev: 5, epoch: 1 }, { rev: 0, epoch: 2 }, none)).toBe(1);
-    expect(revisionOrder({ rev: 5, epoch: 2 }, { rev: 9, epoch: 1 }, new Set([1]))).toBe(-1);
-    // A takeover host whose clock is behind still wins with the rev it continued from.
-    expect(revisionOrder({ rev: 5, epoch: 2 }, { rev: 6, epoch: 1 }, none)).toBe(1);
-    expect(revisionOrder({ rev: 5 }, { rev: 4, epoch: 3 }, none)).toBe(-1);
-    expect(revisionOrder({ rev: 5, epoch: 3 }, { rev: 6 }, none)).toBe(1);
+    expect(revisionOrder({ rev: 5, epoch: 1 }, { rev: 5, epoch: 1 })).toBe(0);
+    expect(revisionOrder({ rev: 5, epoch: 1 }, { rev: 4, epoch: 1 })).toBe(-1);
+    expect(revisionOrder({ rev: 5, epoch: 1 }, { rev: 0, epoch: 2 })).toBe(1);
+    expect(revisionOrder({ rev: 5, epoch: 2 }, { rev: 9, epoch: 1 })).toBe(-1);
+    // (a) An older run never wins, whatever its rev: takeover hosts start above runs they saw.
+    expect(revisionOrder({ rev: 5, epoch: 2 }, { rev: 6, epoch: 1 })).toBe(-1);
+    expect(revisionOrder({ rev: 5 }, { rev: 4, epoch: 3 })).toBe(-1);
+    expect(revisionOrder({ rev: 5, epoch: 3 }, { rev: 6 })).toBe(1);
   });
 
   it('host epochs rise even when two runs start in the same millisecond', () => {

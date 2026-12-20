@@ -32,5 +32,11 @@ describe('autoCorrelate sweep', () => {
       const r = autoCorrelate(synth(f, sampleRate, [1, 0.6, 0.4]), sampleRate);
       expect(Math.abs(r / f - 1)).toBeLessThan(0.01);
     });
+
+    // Low voice on a phone microphone: the 2nd harmonic dominates the weak fundamental.
+    it.each([98, 147, 220])('detects a weak-fundamental voice at %i Hz', (f) => {
+      const r = autoCorrelate(synth(f, sampleRate, [0.15, 1, 0.3]), sampleRate);
+      expect(Math.abs(r / f - 1)).toBeLessThan(0.01);
+    });
   }
 });

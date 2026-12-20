@@ -5,3 +5,4 @@
 - `docs/open-questions.md`: Q36 points to the audit's question list.
 - Round 2 added to the spec: 32 findings (companion server, room variants, shared library code), all fixed; questions list now 17 items.
 - `docs/tech/server-security.md`: `/api/config/*` writes need management rights; upload and symlink rules.
+- Round 3 added: 13 findings in the last unread areas and 5 regressions of earlier fixes found by a review (room epoch rule redesigned: later epoch always wins).

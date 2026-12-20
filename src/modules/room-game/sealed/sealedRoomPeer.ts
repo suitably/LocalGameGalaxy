@@ -7,7 +7,7 @@
  * player's view sealed with the key it shares with that device (`SealChannel`). Without WebCrypto
  * (plain-HTTP origins) a player's view goes unsealed, still only its own.
  */
-import { nextHostEpoch, retireEpoch, revisionOrder } from '../roomSync';
+import { nextHostEpoch, noteSeenEpoch, revisionOrder } from '../roomSync';
 import type { RoomTransport } from '../roomTransport';
 import type { SealedBox } from './sealCrypto';
 import { SealChannel, isSealingSupported } from './sealChannel';
@@ -56,9 +56,8 @@ export class SealedRoomPeer<S, A, V> {
   private readonly game: SealedGame<S, A, V>;
   private state: S;
   private rev = 0;
-  /** Host: this run's epoch. Guest: the epoch of the shown view; `retired`: runs it left. */
+  /** Host: this run's epoch (above every run this device saw). Guest: the epoch of the shown view. */
   private epoch: number | undefined;
-  private readonly retired = new Set<number>();
   private view: V | null = null;
   private readonly channel: SealChannel;
   private readonly sealing: boolean;
@@ -200,7 +199,7 @@ export class SealedRoomPeer<S, A, V> {
       return;
     }
     if (msg.kind !== 'views') return;
-    if (revisionOrder({ rev: this.rev, epoch: this.epoch }, msg, this.retired) < 0) return;
+    if (revisionOrder({ rev: this.rev, epoch: this.epoch }, msg) < 0) return;
     await this.channel.acceptHostKey(msg.hostKey);
     const mine = msg.seats[this.opts.playerId];
     let view: V | null = null;
@@ -217,8 +216,8 @@ export class SealedRoomPeer<S, A, V> {
       return;
     }
     this.askedRev = -1;
-    retireEpoch(this.retired, this.epoch, msg.epoch);
     if (msg.epoch !== undefined) this.epoch = msg.epoch;
+    noteSeenEpoch(msg.epoch);
     this.rev = msg.rev;
     this.view = view;
     this.opts.onChange(view, msg.rev);
