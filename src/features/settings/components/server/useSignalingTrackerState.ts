@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAsyncResource } from '../../../../hooks/useAsyncResource';
 import { storage } from '../../../../lib/storage';
 import {
@@ -35,11 +36,12 @@ async function fetchSignalingHealth(): Promise<SignalingHealth> {
     }
     return { status: 'offline', details: `HTTP ${res.status}` };
   } catch {
-    return { status: 'offline', details: 'Keine Antwort (Server offline oder nicht erreichbar)' };
+    return { status: 'offline', details: '' };
   }
 }
 
 export function useSignalingTrackerState() {
+  const { t } = useTranslation();
   const [customSignalingUrl, setCustomSignalingUrl] = useState(() => storage.getSignalingUrl());
   // A changed URL shows "idle" until the next check; the check itself is derived (#846).
   const [urlChanged, setUrlChanged] = useState(false);
@@ -53,7 +55,12 @@ export function useSignalingTrackerState() {
     : urlChanged
       ? 'idle'
       : health.data.status;
-  const healthDetails = health.loading ? 'Prüfe Status...' : health.data.details;
+  const healthDetails = health.loading
+    ? t('settings.signaling_checking', 'Checking status…')
+    : health.data.details ||
+      (health.data.status === 'offline'
+        ? t('settings.signaling_no_response', 'No response (server offline or unreachable)')
+        : '');
 
   const [trackerUrls, setTrackerUrls] = useState<string[]>(() => {
     return storage.getJson<string[]>('global_tracker_urls', []);

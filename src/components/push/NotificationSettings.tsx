@@ -105,13 +105,6 @@ export const NotificationSettings: React.FC = () => {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-      <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-        {t(
-          'settings.notifications_desc',
-          'Push-Benachrichtigungen informieren dich, wenn du in einem Spiel (z.B. GuessArt, Geschichtenschreiber) an der Reihe bist.',
-        )}
-      </Typography>
-
       {/* Notification Method Selector */}
       <FormControl size="small" fullWidth>
         <InputLabel id="notif-method-label">

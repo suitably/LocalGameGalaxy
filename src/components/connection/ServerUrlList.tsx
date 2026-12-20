@@ -127,6 +127,7 @@ export const ServerUrlList: React.FC<ServerUrlListProps> = ({
               size="small"
               fullWidth
               variant="standard"
+              sx={{ minWidth: 0 }}
               InputProps={{
                 readOnly: true,
                 disableUnderline: true,
@@ -134,8 +135,10 @@ export const ServerUrlList: React.FC<ServerUrlListProps> = ({
                   fontFamily: 'monospace',
                   fontSize: '0.85rem',
                   color: item.enabled ? 'text.primary' : 'text.disabled',
+                  '& input': { textOverflow: 'ellipsis' },
                 },
               }}
+              inputProps={{ title: item.url }}
             />
 
             <Chip

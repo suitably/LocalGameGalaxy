@@ -118,7 +118,6 @@ export const GameSetup: React.FC<GameSetupProps> = ({
 
       <StartGameBar
         label={t('common.start')}
-        color="secondary"
         disabled={players.length < 3 || tooManyRoles || tooManyWerewolves}
         onClick={handleStart}
       />

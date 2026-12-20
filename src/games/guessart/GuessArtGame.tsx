@@ -192,7 +192,7 @@ const GuessArtLocalGame: React.FC = () => {
   // Active Game Session View
   return (
     <>
-      <NotificationChoiceDialog />
+      {game.players.some((p) => p.isRemote) && <NotificationChoiceDialog />}
       <GuessArtSessionView
         game={game}
         round={round}

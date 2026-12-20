@@ -185,7 +185,7 @@ const StorytellerLocalGame: React.FC = () => {
 
   return (
     <>
-      <NotificationChoiceDialog />
+      {game.players.some((p) => p.isRemote) && <NotificationChoiceDialog />}
       <StoryActiveView
         game={game}
         entries={entries}

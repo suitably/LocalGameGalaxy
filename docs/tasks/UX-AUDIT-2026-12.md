@@ -61,3 +61,30 @@ F10 is mechanical (use `defaultPlayerName`). F6–F9 need layout decisions per g
 - **R3 — F6 + F7 Dice Grid** (`src/games/knister` only): desktop: dice/roll/manual-number controls left, grid right, grid fully visible at 1366×768. Phone: the manual number buttons (2–12) wrap into two rows so each is ≥ 44 px wide.
 - **R4 — F8 + F9 setup consistency**: one help pattern = the header info icon used by Imposter and Whisperword. Move GuessArt's in-body info icon there; add the header icon to other games only where a rules/help text already exists in the locales (no new copy). Draw Pot's column uses the same max width as the setup screens (Imposter). Game Table and Party lobby stay wider on purpose (catalogue grid, dashboard).
 - **F7 Color Rows — accepted**: 12 cells per row cannot reach 44 px at 390 px width; the cells are 48 px high and mirror the paper score sheet. No change.
+
+## Round 3 (screens behind the setup pages, settings sub-pages, dark mode, German)
+
+Captured: first in-game screen of 11 games, 4 settings sub-pages, hub; dark + German for hub, Five Dice, Whisperword. Dark mode and German showed no new issue.
+
+| #   | Finding                                                                                                             | Where                    | Slice |
+| --- | ------------------------------------------------------------------------------------------------------------------- | ------------------------ | ----- |
+| G1  | Handover card shows the raw placeholder `{{name}} is the Archivist this round`                                      | Whisperword              | T1    |
+| G2  | The notification dialog covers the first game screen even in a one-device (pass-and-play) game where nobody is away | GuessArt, Storyteller    | T2    |
+| G3  | German status text "Keine Antwort (Server offline oder nicht erreichbar)" in the English UI, clipped on phones      | Settings › Connectivity  | T3    |
+| G4  | The intro sentence appears twice (page header and first paragraph)                                                  | Settings › Notifications | T3    |
+
+- **T1** (`src/games/whisperword` only): find the string, pass the missing interpolation value (or fix the variable name) in de and en; add/adjust a test if a logic function builds it.
+- **T2** (`src/games/guessart/GuessArtGame.tsx`, `src/games/storyteller/StorytellerGame.tsx`, `src/components/push/NotificationChoiceDialog.tsx` if needed): ask only when the game is played across devices (remote/live session or per-player links), not in a local one-device game. If the game state cannot tell the modes apart, change nothing and report.
+- **T3** (`src/features/settings/**` or wherever Settings › Connectivity and › Notifications live; locales): translate the status text (de + en) and let it wrap instead of clipping; remove the duplicated intro paragraph.
+
+## Round 4 (deeper game states, tablet 820×1180)
+
+Round-3 fixes re-measured: no dialog in local games, no raw placeholders, status text translated and wrapping.
+
+| #   | Finding                                                                                                   | Where                   | Slice |
+| --- | --------------------------------------------------------------------------------------------------------- | ----------------------- | ----- |
+| H1  | "Start Game" is teal; every other setup screen uses the primary (sun) button                              | Werewolf                | U1    |
+| H2  | The filter chip row is centred while it overflows, so its first chip is cut off and cannot be scrolled to | Hub, 820 px wide        | U1    |
+| H3  | Tracker URLs are cut off without an ellipsis                                                              | Settings › Connectivity | U1    |
+
+- **U1** (one implementer, three small fixes): Werewolf start button → same component/props as Imposter's start bar; hub filter row → start-aligned when it overflows (e.g. `justifyContent: 'safe center'` or auto margins on first/last child), centred when it fits; tracker URL → `text-overflow: ellipsis` with the full URL as `title`.
