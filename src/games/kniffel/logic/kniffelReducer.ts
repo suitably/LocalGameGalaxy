@@ -68,6 +68,7 @@ export function kniffelReducer(state: KniffelState, action: KniffelAction): Knif
 
     case 'TOGGLE_HOLD_DIE': {
       if (state.rollCount === 0 || state.rollCount >= 3) return state;
+      if (!Number.isInteger(action.index) || action.index < 0 || action.index > 4) return state;
       const newHeld = [...state.heldDice];
       newHeld[action.index] = !newHeld[action.index];
       return { ...state, heldDice: newHeld };
@@ -76,7 +77,18 @@ export function kniffelReducer(state: KniffelState, action: KniffelAction): Knif
     case 'SCORE_CATEGORY': {
       // Removed rollCount === 0 check to allow manual entry
       const currentPlayer = state.players[state.activePlayerIndex];
+      if (!currentPlayer) return state;
       const isBonus = action.category === 'kniffel_bonus';
+      // One roll pays the bonus once (a manual entry without a roll may repeat).
+      const last = state.moveHistory[state.moveHistory.length - 1];
+      if (
+        isBonus &&
+        state.rollCount > 0 &&
+        last?.category === 'kniffel_bonus' &&
+        last.playerIndex === state.activePlayerIndex &&
+        last.previousRollCount === state.rollCount
+      )
+        return state;
 
       let newScoreValue: number;
       const previousScore = currentPlayer.scores[action.category];

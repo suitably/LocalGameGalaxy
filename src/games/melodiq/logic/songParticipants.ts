@@ -137,5 +137,11 @@ export function handleParticipantsEvent(event: unknown, deps: ParticipantsHostDe
   }
   const isSelf = req.deviceId === req.from || req.deviceId === peer.peerId;
   if (!isSelf && !mayEdit) return deps.onDenied?.(req, role);
-  deps.toggle(target, req.deviceId, req.profile ?? { name: peer.name, hue: peer.hue });
+  const profile = req.profile ?? { name: peer.name, hue: peer.hue };
+  // Without edit rights the sender may only toggle itself: never trust a foreign peerId
+  deps.toggle(
+    target,
+    req.deviceId,
+    mayEdit || !profile.peerId ? profile : { ...profile, peerId: peer.peerId },
+  );
 }

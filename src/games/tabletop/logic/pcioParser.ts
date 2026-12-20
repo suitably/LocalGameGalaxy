@@ -41,7 +41,7 @@ export function pickStateJson(filenames: string[]): string | null {
   return variants[0]?.f ?? json[0] ?? null;
 }
 
-/** Name, rules and player range from VirtualTabletop's `_meta.info` (`players: "2-6"`). */
+/** Name, rules and player range from VirtualTabletop's `_meta.info` (`players: "2-6"`, hyphen or en dash). */
 export function readVttMeta(rawMeta: unknown): {
   name?: string;
   ruleText?: string;
@@ -51,7 +51,7 @@ export function readVttMeta(rawMeta: unknown): {
   const info = (rawMeta as { info?: Record<string, unknown> } | undefined)?.info;
   if (!info || typeof info !== 'object') return {};
   const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
-  const range = /^(\d+)\s*(?:-\s*(\d+))?/.exec(String(info.players ?? ''));
+  const range = /^(\d+)\s*(?:[-\u2013\u2014]\s*(\d+))?/.exec(String(info.players ?? ''));
   const min = range ? Number(range[1]) : undefined;
   return {
     name: str(info.name),

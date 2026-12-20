@@ -80,6 +80,49 @@ Severity: H = wrong game result or stuck game, M = wrong in a reachable case, L 
 
 Not fixed in this round, noted: MQTT message handler can deliver out of order (`MqttMailboxService.ts:92`; transport is owned by the ADR-0013 work); Qwixx room REPORT carries no game id; Darts `updateSettings` calls `resetGame()` inside a state updater.
 
+## Round 2 findings
+
+Areas not covered in round 1: companion server, shared library code, feature logic, importers.
+
+| Id    | Sev | Where                                                    | Finding                                                                                    | Slice | Status |
+| ----- | --- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------ | ----- | ------ |
+| LS-01 | H   | `server/src/plugins/drawpot/index.ts`                    | `POST /api/drawpot/` (trailing slash) creates a pot without a token                        | SV    | fixed  |
+| LS-05 | H   | `server/src/plugins/melodiq/routes/config.ts`            | A guest key may change library directories, download dir, preferences, USDB credentials    | SV    | fixed  |
+| LS-07 | H   | `server/src/plugins/melodiq/routes/songs.ts`             | Library root with a trailing slash: deleting a loose song removes the whole library folder | SV    | fixed  |
+| LS-08 | H   | `songs.ts` video upload                                  | Upload extension unchecked; `clip.txt` overwrites the lyrics file                          | SV    | fixed  |
+| LS-09 | H   | `server/src/plugins/melodiq/services/songFileCopy.ts`    | Files over 32 MiB with equal size count as identical; a merge deletes the different source | SV    | fixed  |
+| LS-03 | M   | `server/src/plugins/relay/index.ts`                      | Second create call on an existing room makes the caller a host                             | SV    | fixed  |
+| LS-06 | M   | `melodiq/routes/media.ts`, `tabletop/routes/media.ts`    | Range end not clamped; suffix range fails                                                  | SV    | fixed  |
+| LS-10 | M   | `melodiq/routes/songFiles.ts` meta                       | Concurrent meta updates lose changes                                                       | SV    | fixed  |
+| LS-11 | M   | `songFiles.ts` upload                                    | Concurrent uploads with the same name overwrite each other                                 | SV    | fixed  |
+| LS-13 | M   | `server/src/plugins/tabletop/services/workshopAssets.ts` | IPv6 link-local filter covers only `fe80:`, not `fe80::/10`                                | SV    | fixed  |
+| LS-15 | M   | `server/src/utils/helpers.ts` `resolveSecurePath`        | Symlink inside a library pointing outside is served                                        | SV    | fixed  |
+| LS-02 | L   | `server/src/plugins/drawpot/core/logic.ts`               | Identity id `toString` hits the object prototype (500 instead of 400)                      | SV    | fixed  |
+| LS-04 | L   | `relay/index.ts`                                         | JSON body `null` gives 500                                                                 | SV    | fixed  |
+| LS-12 | L   | `server/src/plugins/tabletop/routes/saves.ts`            | Concurrent saves with the same name all succeed                                            | SV    | fixed  |
+| LS-14 | L   | `helpers.ts` `resolveSecurePath`                         | Library at `/` rejects every file                                                          | SV    | fixed  |
+| LT-1  | M   | `src/games/melodiq/logic/songParticipants.ts`            | A guest phone can remove any singer via a foreign `peerId`                                 | C1    | fixed  |
+| LT-2  | L   | `src/games/tabletop/logic/pcioParser.ts`                 | "2–6" players (en dash) read as 2–2                                                        | C1    | fixed  |
+| LL-2  | L   | `src/lib/webrtc/trackerProtocol.ts` `isLocalTracker`     | Substring match treats public hosts/ports as local                                         | C1    | fixed  |
+| LL-U1 | L   | `src/hooks/useWakeLock.ts`                               | Interaction listeners never removed; double wake-lock request                              | C1    | fixed  |
+| LL-1  | M   | `src/modules/audio/AudioUtils.ts` `autoCorrelate`        | High notes (G#6, A7, C8) detected one octave too low                                       | C2    | fixed  |
+| LR-2  | H   | `kniffel/logic/kniffelRoom.ts` SCORE                     | After LA-1 the same five of a kind can score the bonus repeatedly                          | RM1   | fixed  |
+| LR-5  | H   | `knister/logic/knisterRoom.ts` PLACE                     | Row/column out of range throws inside the host reducer                                     | RM1   | fixed  |
+| LR-6  | H   | `knisterRoom.ts` PLACE                                   | Guest can pass its own `value` instead of the roll sum                                     | RM1   | fixed  |
+| LR-4  | M   | `kniffelRoom.ts` SCORE                                   | Reported score not checked against the dice                                                | RM1   | fixed  |
+| LR-7  | M   | `qwixx/logic/qwixxRoom.ts` ROLL                          | Dice values not validated                                                                  | RM1   | fixed  |
+| LR-3  | L   | `kniffelRoom.ts` HOLD                                    | Index out of range grows `heldDice`                                                        | RM1   | fixed  |
+| LR-8  | L   | `qwixxRoom.ts` REPORT                                    | NaN / negative summary stored                                                              | RM1   | fixed  |
+| LR-1  | M   | `werewolf/logic/werewolfRoom.ts` LINK_LOVERS             | One target accepted; Cupid's turn used up without lovers                                   | RM2   | fixed  |
+| LR-9  | M   | `guessart/logic/guessartRoom.ts` selectWord              | Blank word starts the drawing phase                                                        | RM2   | fixed  |
+| LR-10 | M   | `guessart` `applyHint`                                   | Hint after a blank word throws in the host reducer                                         | RM2   | fixed  |
+| LR-12 | M   | `melodiq-notes/pult/logic/protocol.ts` STAGE             | Members keep the old instrument after a song change                                        | RM2   | fixed  |
+| LR-11 | L   | `protocol.ts` JOIN                                       | Instrument not checked against the part                                                    | RM2   | fixed  |
+
+Room games noted without a test: Werewolf and Imposter rooms wait forever for a player who left (no host skip); Qwixx REPORT/DONE and Gartic Phone submits carry no game id, so a late message can hit a new game.
+
+Server items noted without a test (not fixed unless listed above): `/tabletop/proxy-image` follows redirects past the host allow-list; `isPublicImageUrl` does not resolve DNS; signaling health handler may answer twice.
+
 ## Slices
 
 Each slice: make its audit tests pass by fixing the code (never by weakening a test), keep existing tests green, touch only its files.
@@ -95,6 +138,11 @@ Each slice: make its audit tests pass by fixing the code (never by weakening a t
 - **T2** `src/games/tabletop/scripted/logic` (Cabo, Golf), `src/games/tabletop/logic/gameValidator.ts`.
 - **M1** `src/games/melodiq`, `src/modules/music-score`, `src/modules/song-library`.
 - **R1** `src/modules/party`, `src/modules/room-game`: host restart must not freeze guests (e.g. a host epoch in the state message that resets the guest's revision); no transport change.
+- **SV** `server/src`, `server/test` (one agent, builds are not parallel-safe).
+- **C1** `src/games/melodiq/logic/songParticipants.ts` and `queueParticipantUtils.ts`, `src/games/tabletop/logic/pcioParser.ts`, `src/lib/webrtc/trackerProtocol.ts`, `src/hooks/useWakeLock.ts`.
+- **C2** `src/modules/audio/AudioUtils.ts`.
+- **RM1** room files of `src/games/kniffel`, `src/games/knister`, `src/games/qwixx`.
+- **RM2** `src/games/werewolf/logic/werewolfRoom.ts`, `src/games/guessart/logic`, `src/games/melodiq-notes/pult/logic`.
 - **R2** `src/lib/storageCore.ts`, `src/modules/sharing`, `src/modules/player-management`.
 
 ## Questions for the maintainer
@@ -114,4 +162,7 @@ Product rules the finders could not decide; nothing here was changed.
 11. Melodiq: support `B` BPM-change lines and `#RELATIVE:YES`? Rap notes are unscored — intended? Notes mode: combo ×2 from the 8th hit, section score can go negative — intended?
 12. Game Table: moving a card that is still in a deck leaves it in the deck list; card rotation is not normalised; a player may show other hand cards than asked — intended?
 13. Skat: in a hand game, do matadors count over hand plus skat (12 cards) or only the 10 dealt cards? Golf and Cabo name only the first of several tied winners in the end text — share the win?
-14. Party room: a merged roster keeps the highest score, so a score reset never spreads; two guests can briefly share a name — change?
+14. Server: relay routes have no auth and any caller may overwrite a room's state; lyrics edit, video upload and library refresh need only a guest key; a signaling peer id can be taken over by a second connection; stored SVG assets are served inline — intended?
+15. Melodiq Notes practice ladder: a pass slower than 25 % resets the ladder although it "does not count" — intended?
+16. Hidden information: Draw & Guess sends the word and Gartic Phone sends all books to every device (readable with dev tools) — accept, or seal like Werewolf? Werewolf room: should the host get a "skip this player" control when someone drops out? Duplicate single roles (two seers) — allowed?
+17. Party room: a merged roster keeps the highest score, so a score reset never spreads; two guests can briefly share a name — change?

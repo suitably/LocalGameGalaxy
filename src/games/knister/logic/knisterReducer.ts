@@ -47,7 +47,9 @@ export function knisterReducer(state: KnisterState, action: KnisterAction): Knis
       if (playerIndex < 0 || playerIndex >= state.players.length) return state;
       const player = state.players[playerIndex];
 
-      // If cell is already filled, ignore
+      // Outside the 5x5 grid or already filled: ignore
+      if (!Number.isInteger(action.row) || !Number.isInteger(action.col)) return state;
+      if (action.row < 0 || action.row > 4 || action.col < 0 || action.col > 4) return state;
       if (player.grid[action.row][action.col] !== null) return state;
 
       const newGrid = player.grid.map((rowArr, rIdx) =>

@@ -50,6 +50,9 @@ export const INITIAL_QWIXX_ROOM: QwixxRoomState = {
   isGameOver: false,
 };
 
+const isDie = (n: unknown) => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 6;
+const isCount = (n: unknown) => Number.isInteger(n) && (n as number) >= 0;
+
 const COLORS: RowColor[] = ['red', 'yellow', 'green', 'blue'];
 
 /** The player closed this row on their own sheet (locked with a lock number crossed). */
@@ -109,6 +112,8 @@ export function qwixxRoomReducer(state: QwixxRoomState, action: QwixxRoomAction)
       };
     case 'ROLL':
       if (state.rolled || state.isGameOver || state.players.length === 0) return state;
+      if (!Object.values(action.dice).every(isDie) || Object.keys(action.dice).length !== 6)
+        return state;
       return { ...state, dice: action.dice, rolled: true, done: [] };
     case 'DONE': {
       if (!state.rolled || state.done.includes(action.playerId)) return state;
@@ -122,6 +127,14 @@ export function qwixxRoomReducer(state: QwixxRoomState, action: QwixxRoomAction)
       };
     }
     case 'REPORT': {
+      const { total, misses, locked } = action.summary;
+      if (
+        !Number.isFinite(total) ||
+        !isCount(misses) ||
+        !Array.isArray(locked) ||
+        !locked.every((c) => COLORS.includes(c))
+      )
+        return state;
       const boards = { ...state.boards, [action.playerId]: action.summary };
       return { ...state, boards, isGameOver: state.isGameOver || gameOver(boards) };
     }

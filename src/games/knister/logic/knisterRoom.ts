@@ -54,7 +54,9 @@ export function knisterRoomReducer(
     case 'PLACE': {
       const roll = state.currentRoll;
       if (!roll || state.isGameOver || state.placed.includes(action.playerId)) return state;
-      const next = knisterReducer(state, { ...action, type: 'PLACE_NUMBER' });
+      // Only the roll sum is written; a message cannot bring its own value.
+      const { row, col, playerId } = action;
+      const next = knisterReducer(state, { type: 'PLACE_NUMBER', row, col, playerId });
       if (next === state) return state;
       const placed = [...state.placed, action.playerId];
       const everyone = state.players.every((p) => placed.includes(p.id));

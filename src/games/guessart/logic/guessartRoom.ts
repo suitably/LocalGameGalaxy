@@ -109,6 +109,7 @@ export function guessArtRoomReducer(
 
   switch (action.type) {
     case 'selectWord': {
+      if (!action.payload.word?.trim()) return state;
       const picked = applyWordSelection(
         game,
         round,

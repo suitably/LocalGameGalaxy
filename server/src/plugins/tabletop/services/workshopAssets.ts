@@ -96,7 +96,7 @@ export function isPublicImageUrl(raw: string): boolean {
     return !(
       host === '::1' ||
       host === '::' ||
-      /^(fc|fd|fe80)/.test(host) ||
+      /^(fc|fd|fe[89ab])/.test(host) || // unique local fc00::/7, link-local fe80::/10
       host.startsWith('::ffff:')
     );
   }

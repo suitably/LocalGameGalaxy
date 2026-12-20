@@ -52,6 +52,8 @@ const MIN_FREQUENCY_HZ = 40;
 const MAX_FREQUENCY_HZ = 4200;
 /** Normalized autocorrelation at the period needed to count as a pitched (voiced) frame. */
 const MIN_CLARITY = 0.5;
+/** A earlier peak counts as the period when it reaches this share of the global maximum. */
+const PEAK_TOLERANCE = 0.9;
 
 /**
  * Detects the fundamental frequency of a PCM audio buffer using autocorrelation
@@ -130,6 +132,16 @@ export const autoCorrelate = (buffer: Float32Array, sampleRate: number): number 
     }
   }
   if (maxpos < 1) return -1;
+
+  // Octave-error fix: the global maximum can sit at a multiple of the true period (sampling
+  // phase at short lags). Prefer the first local peak close to the global maximum.
+  for (let i = Math.max(d, 1); i < maxpos; i++) {
+    if (c[i] >= c[i - 1] && c[i] > c[i + 1] && c[i] >= PEAK_TOLERANCE * maxval) {
+      maxval = c[i];
+      maxpos = i;
+      break;
+    }
+  }
 
   // Normalized by the overlap length, so long periods (low notes) are not penalized
   const clarity = (maxval / c[0]) * (n / (n - maxpos));
