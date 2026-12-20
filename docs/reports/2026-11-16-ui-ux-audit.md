@@ -95,7 +95,7 @@ No `aria-label` or Tooltip: `melodiq-notes/components/NotesDialogFrame.tsx:54` (
 
 - English literals: Melodiq (about 20: `TVModeButton.tsx`, `UserProfilesManager.tsx`, `YouTubeSearchDialog.tsx`, `MelodiqConnection.tsx:37,58`, `SessionFolderPrompt.tsx`, scoreboard), Darts (`DartsInput.tsx:70-134`), aria-labels in `GuessArtHeader.tsx:138`, `GuessArtHeaderMenu.tsx:60`, `ServerSetupDialog.tsx:26`, `PWAInstallBanner.tsx:105`, `tabletop/.../PlayingCardFace.tsx:57`.
 - German literals: `features/party/components/PartyGameSelection.tsx:61,64`, `garticphone/components/GarticPromptStep.tsx:15-22` (prompt ideas shown in every language).
-- Close wording differs: "Schließen", "Verstanden", "Zurück", "Abbrechen", "Close"; Werewolf uses `common.back` for skipping an ability (`CustomRoleNight.tsx:143`, `WitchView.tsx:60`); Knister tooltip "Punkteübersicht" vs button "Regeln" (`KnisterToolbar.tsx:71-81`); Kniffel dice toggle has the same label in both states.
+- Close wording differs: "Schließen", "Verstanden", "Zurück", "Abbrechen", "Close"; Werewolf uses `common.back` for skipping an ability (`CustomRoleNight.tsx:143`, `WitchView.tsx:60`); Knister tooltip "Punkteübersicht" vs button "Regeln" (`the header actions (`useKnisterHeaderActions`).tsx:71-81`); Kniffel dice toggle has the same label in both states.
 
 ## P7 — Layout and safe areas
 

@@ -1,15 +1,12 @@
 import React, { useCallback, useReducer, useEffect, useState } from 'react';
-import { alpha, Box, Typography, Button, IconButton, Tooltip } from '@mui/material';
-import ReplayIcon from '@mui/icons-material/ReplayRounded';
-import CasinoIcon from '@mui/icons-material/CasinoRounded';
+import { Box, Typography, Button } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { GameLayout } from '../../components/Layout/GameLayout';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
-import UndoIcon from '@mui/icons-material/UndoRounded';
 import { useIsDesktop } from '../../hooks/useBreakpoint';
-import { LocalPlayersButton, usePassAndPlayTurns } from '../../modules/pass-and-play';
+import { usePassAndPlayTurns } from '../../modules/pass-and-play';
 
 import { kniffelReducer, INITIAL_KNIFFEL_STATE } from './logic/kniffelReducer';
 import { evaluatePossibleScores } from './logic/kniffelScoring';
@@ -17,6 +14,7 @@ import type { KniffelState, KniffelCategory } from './logic/types';
 import { KniffelBoard } from './components/KniffelBoard';
 import { KniffelDiceRoller } from './components/KniffelDiceRoller';
 import { initKniffelI18n } from './i18n';
+import { useKniffelHeaderActions } from './useKniffelHeaderActions';
 
 initKniffelI18n();
 
@@ -69,70 +67,17 @@ export const KniffelGame: React.FC = () => {
     onSetPlayers: useCallback((names: string[]) => dispatch({ type: 'SET_PLAYERS', names }), []),
   });
 
+  useKniffelHeaderActions({
+    showDice,
+    canUndo: !!state.moveHistory && state.moveHistory.length > 0 && !state.isGameOver,
+    onToggleDice: useCallback(() => setShowDice((prev) => !prev), []),
+    onUndo: useCallback(() => dispatch({ type: 'UNDO_MOVE' }), []),
+    onNewGame: useCallback(() => setResetDialogOpen(true), []),
+    onPlayers: turns.openPlayers,
+  });
+
   return (
     <GameLayout maxWidth={isDesktop ? false : 'md'}>
-      {/* Header controls */}
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'flex-end',
-          mb: { xs: 1, sm: 1.5 },
-          flexWrap: 'wrap',
-          gap: 1,
-        }}
-      >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <LocalPlayersButton onClick={turns.openPlayers} />
-          <Tooltip title={t('games.kniffel.show_dice_tooltip', 'Virtuelle Würfel ein-/ausblenden')}>
-            <Button
-              variant={showDice ? 'contained' : 'outlined'}
-              size="small"
-              color="primary"
-              startIcon={<CasinoIcon />}
-              aria-pressed={showDice}
-              onClick={() => setShowDice((prev) => !prev)}
-              sx={{ borderRadius: 999, fontWeight: 700, textTransform: 'none' }}
-            >
-              {showDice
-                ? t('games.kniffel.hide_dice', 'Würfel ausblenden')
-                : t('games.kniffel.show_dice', 'Würfel anzeigen')}
-            </Button>
-          </Tooltip>
-
-          <Tooltip
-            title={t('games.kniffel.undo_tooltip', 'Letzten Eintrag rückgängig machen')}
-            describeChild
-          >
-            <span>
-              <IconButton
-                aria-label={t('games.kniffel.undo_tooltip', 'Letzten Eintrag rückgängig machen')}
-                onClick={() => dispatch({ type: 'UNDO_MOVE' })}
-                disabled={!state.moveHistory || state.moveHistory.length === 0 || state.isGameOver}
-                color="inherit"
-                sx={{
-                  width: 44,
-                  border: (theme) => `1px solid ${alpha(theme.palette.text.primary, 0.15)}`,
-                  '&.Mui-disabled': { opacity: 0.35 },
-                }}
-              >
-                <UndoIcon fontSize="small" />
-              </IconButton>
-            </span>
-          </Tooltip>
-
-          <Tooltip title={t('games.kniffel.new_game', 'Neues Spiel')}>
-            <IconButton
-              onClick={() => setResetDialogOpen(true)}
-              color="inherit"
-              aria-label={t('games.kniffel.new_game', 'Neues Spiel')}
-            >
-              <ReplayIcon />
-            </IconButton>
-          </Tooltip>
-        </Box>
-      </Box>
-
       <Box
         sx={{
           ...(isDesktop && { width: '100%', maxWidth: 1000, mx: 'auto' }),

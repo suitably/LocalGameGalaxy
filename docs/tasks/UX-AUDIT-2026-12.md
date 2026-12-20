@@ -115,3 +115,40 @@ Captured on a phone: Imposter to the vote, Werewolf role reveal, Card scores to 
 | K1  | Game actions (players, show/hide dice, undo, restart, score guide) sit in a toolbar row in the body; Color Rows, Sudoku, Word Guess, Darts and the others register them in the global header | Five Dice, Dice Grid | Y1    |
 
 - **Y1** (`src/games/kniffel`, `src/games/knister`; one implementer): move the toolbar actions into the header with `useHeaderLayout().setMenuItems`, following `src/games/qwixx/useQwixxHeaderActions.tsx` (same icons and order where the action exists there: dice toggle, undo, restart, players). Remove the in-body toolbar row; local and room variants both. Labels via existing keys.
+
+### Round 6 inventory: game-level actions in the body (scout, all games)
+
+Rule applied: actions that concern the whole game (undo, restart, players, rules/help, settings, history, share) live in the header; actions of the current step stay in the body (play again on a result screen, show/hide a secret card, numpad undo, player transport controls, "send this link" on a waiting screen, admin page of a draw pot, Melodiq Notes stage bar, Game Table surface tools).
+
+| #   | Finding                                                                                            | Where      | Slice |
+| --- | -------------------------------------------------------------------------------------------------- | ---------- | ----- |
+| K2  | Rules open from an info icon on the sheet card; every other game uses the header info item         | Color Rows | Y2    |
+| K3  | "Manage Games" (settings icon) is a body button in the lobby and may duplicate the header settings | Game Table | Y2    |
+
+Accepted as contextual: Party lobby room card (code, share, leave — the lobby's content), GuessArt/Storyteller share buttons on waiting screens (also in the header), result-screen "play again" buttons.
+
+- **Y2** (`src/games/qwixx`, `src/games/tabletop`; one implementer): Color Rows — add the header info item (`common.a11y.info`, same as Imposter) opening the existing rules dialog and remove the in-body icon. Game Table — if the lobby's "Manage Games" button and the header settings action open the same thing, keep only the header one; if they differ, change nothing and report.
+
+## Round 7: copy quirks (scout inventory over all locale files, 2026-12-20)
+
+Measured: 2930 keys per language in `public/locales`, about 600 in the five game bundles.
+
+| #   | Finding                                                                                                                                    | Count                               | Slice |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------- | ----- |
+| L1  | English titles, buttons and labels mix Title Case and sentence case, often on one screen                                                   | 137 Title Case vs 113 sentence case | C1    |
+| L2  | Descriptions and titles end in "!" and use hype words ("hilarious", "ultimate", "geniale")                                                 | 41 en, similar de; 7 + 3 hype       | C1    |
+| L3  | One action, several labels: "Start Game" / "Start New Game" / "Let's go"; "Party Lobby" vs "Party room"                                    | —                                   | C1    |
+| L4  | Developer jargon as headings for players ("WebRTC Signaling Service (Platform Infrastructure)", "Host Backend Connection", "STUN servers") | 60 en / 40 de strings               | C1    |
+| L5  | Game bundles: 11 keys only in English, 1 only in German; 5 English values are German                                                       | 17                                  | C1    |
+| L6  | `t('key', 'German fallback')` in code — the source of the "Spieler 1" and "Keine Antwort" leaks                                            | 305 of 1064 fallbacks               | C2    |
+
+Decisions (orchestrator):
+
+- **Sentence case** for every English title, button, label, tab and menu item. Proper nouns keep capitals: game names as shown on the hub (Dart Checker, Word Guess, Color Rows, Five Dice, …), Nexumia, Melodiq, role names in Werewolf, card game names. German is unaffected.
+- **No "!"** in descriptions, titles, hints and success messages; keep it only for in-game calls (Blitz!, Busted!, Game Over!, new high score). Replace hype adjectives with a plain description of what the game does.
+- **Terms:** start button of a setup screen = "Start game" (de "Spiel starten"); the shared multi-device room = "Party room" (de "Party-Raum") everywhere, including the header title and "Back to …"; a single game's waiting screen stays "lobby". "Players" for people who play; "participants" only in Draw Pot.
+- **Jargon:** headings and labels in plain words, the technical term at most once in the description: "Connection service" (signaling), "Game server" (host backend), "Fallback connection servers (STUN)". Server setup instructions and the GitHub token page keep their terms.
+- Numbered steps in install/setup instructions and the arrows in three hints stay (they are steps).
+
+- **C1** (one implementer, locale files only: `public/locales/{de,en}/translation.json`, the five `src/games/*/i18n/index.ts`): L1–L5. Work with a script that lists candidates, then edit; never rename keys. After editing: `npm test` (tests may assert English strings — update those assertions), `npx tsc -b`.
+- **C2** (separate PR, after C1): for every `t('key', 'fallback')` whose key exists in both locale sources, remove the fallback argument (scripted); where the key is missing, add it to both locales and remove the fallback. Tests with a `t` mock that returns the fallback need the key mapped instead.

@@ -8,7 +8,8 @@ import { GameLayout } from '../../components/Layout/GameLayout';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { useKnisterGameState } from './useKnisterGameState';
 import { KnisterBoard } from './components/KnisterBoard';
-import { KnisterToolbar } from './components/KnisterToolbar';
+import HelpOutlineIcon from '@mui/icons-material/HelpOutlineRounded';
+import { useKnisterHeaderActions } from './useKnisterHeaderActions';
 import { KnisterDiceRoller } from './components/KnisterDiceRoller';
 import { KnisterNumberBar } from './components/KnisterNumberBar';
 import { KnisterNumberPickerModal } from './components/KnisterNumberPickerModal';
@@ -43,18 +44,23 @@ export const KnisterGame: React.FC = () => {
     ),
   });
 
+  const { setLegendOpen, setResetDialogOpen } = game;
+  useKnisterHeaderActions({
+    showDice: game.showDice,
+    canUndo: canUndoLocal(state),
+    onToggleDice: game.toggleDice,
+    onUndo: game.handleUndo,
+    onNewGame: useCallback(() => setResetDialogOpen(true), [setResetDialogOpen]),
+    onPlayers: turns.openPlayers,
+    extra: {
+      label: t('games.knister.show_legend', 'Punkteübersicht'),
+      icon: <HelpOutlineIcon />,
+      action: () => setLegendOpen(true),
+    },
+  });
+
   return (
     <GameLayout maxWidth={isDesktop ? 'lg' : 'md'}>
-      <KnisterToolbar
-        showDice={game.showDice}
-        canUndo={canUndoLocal(state)}
-        onToggleDice={game.toggleDice}
-        onUndo={game.handleUndo}
-        onOpenLegend={() => game.setLegendOpen(true)}
-        onReset={() => game.setResetDialogOpen(true)}
-        onPlayers={turns.openPlayers}
-      />
-
       {state.players.length > 1 && (
         <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 1 }}>
           <Tabs

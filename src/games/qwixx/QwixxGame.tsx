@@ -8,6 +8,7 @@ import { GameLayout } from '../../components/Layout/GameLayout';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { QwixxSheet } from './components/QwixxSheet';
 import { QwixxDiceRoller } from './components/QwixxDiceRoller';
+import { QwixxRulesDialog } from './components/QwixxRulesDialog';
 import { QwixxSheetSelector } from './components/QwixxSheetSelector';
 import { QwixxSheetChips } from './components/QwixxSheetChips';
 import { useQwixxState } from './useQwixxState';
@@ -33,11 +34,13 @@ export const QwixxGame: React.FC = () => {
   // One device for everyone: a sheet per player, passed on with "<name> fertig".
   const table = useQwixxLocalTable(state.mySheet, game.loadSheet);
   const [playersOpen, setPlayersOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
   useQwixxHeaderActions({
     showDice,
     onToggleDice: useCallback(() => setShowDice(!showDice), [setShowDice, showDice]),
     onNewGame: useCallback(() => setResetDialogOpen(true), []),
     onPlayers: useCallback(() => setPlayersOpen(true), [setPlayersOpen]),
+    onRules: useCallback(() => setRulesOpen(true), []),
   });
 
   return (
@@ -95,6 +98,13 @@ export const QwixxGame: React.FC = () => {
           table.setPlayers(names);
         }}
         onClose={() => setPlayersOpen(false)}
+      />
+
+      <QwixxRulesDialog
+        open={rulesOpen}
+        sheetType={state.mySheet.sheetType || 'classic'}
+        presetIndex={state.mySheet.presetIndex ?? 0}
+        onClose={() => setRulesOpen(false)}
       />
 
       <QwixxSheetSelector
