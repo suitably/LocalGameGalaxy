@@ -1,10 +1,10 @@
 ---
 type: ADR
 title: 'ADR-0013: The host device is the default transport; public brokers and trackers are the fallback'
-description: 'Proposed: the host device (Linux or Android host app) is the hub of a WebRTC star for room sync; guests stay plain browsers on the hosted HTTPS page; an encrypted rendezvous carries only the handshake; public brokers and trackers are the fallback.'
+description: 'Accepted as amended by ADR-0014: the host device (Linux or Android host app) is the hub of a WebRTC star for room sync; guests stay plain browsers on the hosted HTTPS page; an encrypted rendezvous carries only the handshake; public brokers and trackers are the fallback.'
 resource: src/modules/room-game/roomTransport.ts
-tags: [adr, transport, mqtt, webrtc, signaling, android, linux, companion-server, proposed]
-status: draft
+tags: [adr, transport, mqtt, webrtc, signaling, android, linux, companion-server]
+status: active
 generated:
   at: 2026-12-20T12:00:00+01:00
   by: claude-code
@@ -24,7 +24,7 @@ sources:
 
 ## Status
 
-**Proposed** 2026-12-20. The maintainer has to accept it ([open-questions Q30](../open-questions.md)). [ADR-0014](0014-serverless-room-handshake.md) (also proposed) replaces decision 2(b) and decision 3 with a handshake that needs no server and answers open point 1. It states the maintainer's goal of 2026-12-20: in the end the host is an Android or Linux device running the host app, and the standard connection path goes through it. Docker Compose stays as an offer for people who run their own server, not as the default. Constraints set the same day: no Cloudflare tunnel in the default path, and a guest is a browser on the hosted HTTPS page, never forced to install an app.
+**Accepted as amended by [ADR-0014](0014-serverless-room-handshake.md)** on 2026-12-20: the star with the host as hub and browser guests are accepted; decision 2(b) (project-run rendezvous) and decision 3 (fallback order) are replaced by ADR-0014, which also answers open point 1. It states the maintainer's goal of 2026-12-20: in the end the host is an Android or Linux device running the host app, and the standard connection path goes through it. Docker Compose stays as an offer for people who run their own server, not as the default. Constraints set the same day: no Cloudflare tunnel in the default path, and a guest is a browser on the hosted HTTPS page, never forced to install an app.
 
 ## Context
 
@@ -38,7 +38,7 @@ sources:
 - **Late joiners today** get state from MQTT retained messages: `roomMailbox` retains only the host's last state (`retain: isStateMessage`).
 - **Existing host RPC.** Melodiq already has request/response logic that does not need HTTP to the LAN: `src/games/melodiq/logic/hostSettingsRpc.ts` (via `useHostSettingsRpc.ts`) and `feedbackRpc.ts` (via `useFeedbackRelay.ts`). **Unverified:** that both travel over the data channel; only the file names were checked.
 
-## Decision (proposed)
+## Decision (2(b) and 3 replaced by ADR-0014)
 
 1. **One server, three packagings:** Linux host app, Android host app (open), Docker Compose for self-hosters. One protocol for all.
 2. **When a room has a host device, room and game sync default to the WebRTC star transport** (`peerTransport.ts`, selected in `getRoomTransport()`), with the host as hub. The ADR-0009 end-to-end encryption stays. WebRTC data channels are allowed from HTTPS pages, are encrypted, run directly on the LAN and need no certificate on the host.

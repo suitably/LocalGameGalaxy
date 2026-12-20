@@ -1,10 +1,10 @@
 ---
 type: ADR
 title: 'ADR-0014: Party rooms without any server — QR handshake for the WebRTC star'
-description: 'Proposed: the WebRTC star of ADR-0013 is set up without a rendezvous server. A host app answers a one-scan QR; a plain browser host needs two scans (offer QR, answer QR), and a connected participant can do the second scan for a host without a camera. Lists what cannot work without a server.'
+description: 'Accepted: the WebRTC star of ADR-0013 is set up without a rendezvous server. A host app answers a one-scan QR; a plain browser host needs two scans (offer QR, answer QR), and a connected participant can do the second scan for a host without a camera. Lists what cannot work without a server.'
 resource: src/modules/room-game/peerTransport.ts
-tags: [adr, transport, webrtc, qr, signaling, offline, party, proposed]
-status: draft
+tags: [adr, transport, webrtc, qr, signaling, offline, party]
+status: active
 generated:
   at: 2026-12-20T23:30:00+01:00
   by: claude-code
@@ -26,7 +26,13 @@ sources:
 
 ## Status
 
-**Proposed** 2026-12-20. The maintainer has to accept it ([open-questions Q31–Q35](../open-questions.md)). It amends [ADR-0013](0013-host-device-as-default-transport.md): the star topology, the host as hub and "guests are browsers" stay; ADR-0013's decision 2(b) (a rendezvous the project operates) and its fallback order (decision 3) are replaced by this ADR, and its open point 1 is answered here. No transport code changes before acceptance.
+**Accepted** by the maintainer on 2026-12-20 (answers to the former open questions Q31–Q34), with these decisions:
+
+- Paths A and B are both accepted. Path B is built in slices now; path A starts with a spike in parallel (open point 1).
+- Path C stays as an automatic fallback when a device is online, never as the default; broker failover gets fixed.
+- The Cloudflare worker routes (`cloudflare/turn.ts`, web push, DrawPot) stay as optional extras; no party-room path depends on them.
+
+It amends [ADR-0013](0013-host-device-as-default-transport.md): the star topology, the host as hub and "guests are browsers" stay; ADR-0013's decision 2(b) (a rendezvous the project operates) and its fallback order (decision 3) are replaced by this ADR, and its open point 1 is answered here. Still open: [Q35](../open-questions.md) (app over plain HTTP on the LAN).
 
 ## Context
 
@@ -39,7 +45,7 @@ Facts the design rests on:
 - **What exists.** `peerTransport.ts` is a `RoomTransport` over a star, with `PeerHostLike` / `PeerClientLike` as the only things it needs from a connection. The only implementation is `WebRTCHostManager` / `useWebRTCClient`, bound to tracker signaling (`simple-peer`, `trickle: true`). QR display (`qrcode.react` in `ShareLinkBlock.tsx`) and camera scanning (`html5-qrcode` in `QRScannerDialog.tsx`) exist. The party lobby itself (roster, presence) uses its own MQTT mailbox `lgg/party` (`partyMailbox.ts`), not `getRoomTransport()`.
 - **Constraints from ADR-0013:** an HTTPS page cannot open `ws://` / `http://` to the LAN; `http://<LAN-IP>` is not a secure context.
 
-## Decision (proposed)
+## Decision
 
 Three connection paths, chosen automatically. All end in the same star transport behind `getRoomTransport()`; games do not know which one was used.
 
@@ -69,7 +75,7 @@ Cost: about 15–20 s per guest (**assumption**, not timed with people). This is
 
 ### Path C — internet services (existing code)
 
-MQTT mailbox and tracker signaling as today. Whether this stays as an automatic fallback is the maintainer's decision (Q32). Proposed: keep it as a fallback when the device is online, for the cases path A and B cannot cover (see limits), and fix broker failover (ADR-0013 context). Not the default.
+MQTT mailbox and tracker signaling as today. It stays as an automatic fallback when the device is online, for the cases path A and B cannot cover (see limits), and fix broker failover (ADR-0013 context). Not the default.
 
 ### Common rules
 
@@ -99,7 +105,7 @@ A browser cannot keep or resume a peer connection across a reload: ports are new
 4. **Browser host without a camera and without the host app: the first guest.** Nothing can carry the answer to the host. Needs path A or path C. From the second guest on, a participant relays.
 5. **Silent reconnect after a reload on a browser host** (table above).
 6. **Games played over days** (`lgg/ga`, `lgg/storyteller/v1`): players are not online together, so something has to store messages.
-7. **Push notifications, the TURN relay (`cloudflare/turn.ts`), the hosted DrawPot API:** servers by nature. They stay optional extras or go (Q33).
+7. **Push notifications, the TURN relay (`cloudflare/turn.ts`), the hosted DrawPot API:** servers by nature. They stay as optional extras.
 8. **Song library and stems:** need the host's server; that is the host device, not a third party (ADR-0013 open point 3).
 
 ## Verification
