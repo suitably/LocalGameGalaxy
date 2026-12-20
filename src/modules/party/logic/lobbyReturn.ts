@@ -40,3 +40,15 @@ export function shouldFollowIntoGame(
   if (next.status !== 'in_game' || !next.activeGame) return false;
   return visitedAt === null || (next.statusAt ?? 0) > visitedAt;
 }
+
+/** The game a page last saw in a room: `statusAt` changes with every launch and lobby return. */
+export type SeenGame = Pick<PartyRoomState, 'roomId' | 'statusAt'>;
+
+/**
+ * True when the room peers kept for `next.roomId` end: a launch or a return to the lobby since
+ * `seen`. The first state a page sees (`seen` null) ends nothing: a game page opened by a reload
+ * already runs its peer for the current game and must keep it.
+ */
+export function endsKeptGame(seen: SeenGame | null, next: SeenGame): boolean {
+  return seen !== null && (seen.roomId !== next.roomId || seen.statusAt !== next.statusAt);
+}

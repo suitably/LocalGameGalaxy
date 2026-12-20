@@ -8,7 +8,7 @@ import React, { useCallback } from 'react';
 import { Box, Button, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
-import { PartyRoomConnecting } from '../../modules/party';
+import { PartyRoomConnecting, PartyRoomNotices } from '../../modules/party';
 import { GameSetup } from './components/GameSetup';
 import { RoomCard } from './components/room/RoomCard';
 import { RoomCountdown } from './components/room/RoomCountdown';
@@ -21,10 +21,17 @@ import { GameLayout } from '../../components/Layout/GameLayout';
 export const ImposterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
   const { t } = useTranslation();
   usePageTitle(t('games.imposter.title'));
-  const { view, dispatch, synced, isHost, dbReady, start, room } = useImposterRoom(roomId);
+  const { view, dispatch, synced, retry, isHost, dbReady, start, room } = useImposterRoom(roomId);
   const startVote = useCallback(() => dispatch({ type: 'START_VOTE' }), [dispatch]);
 
-  if (!synced || !view) return <PartyRoomConnecting label={t('games.imposter.room.connecting')} />;
+  if (!synced || !view)
+    return (
+      <PartyRoomConnecting
+        label={t('games.imposter.room.connecting')}
+        roomId={roomId}
+        onRetry={retry}
+      />
+    );
   const me = view.me;
   const progress = (count: number) => ({ count, total: view.players.length });
 
@@ -100,6 +107,7 @@ export const ImposterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
   return (
     <GameLayout maxWidth="sm">
       <Box sx={{ py: 2 }}>
+        <PartyRoomNotices roomId={roomId} hostId={view.hostId} />
         {!me && view.phase !== 'SETUP' && (
           <Typography variant="overline" color="text.secondary" display="block" textAlign="center">
             {t('games.imposter.room.table_hint')}

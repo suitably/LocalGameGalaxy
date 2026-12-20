@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { shouldFollowIntoGame, shouldFollowToLobby, visitedGameAt } from './lobbyReturn';
+import {
+  endsKeptGame,
+  shouldFollowIntoGame,
+  shouldFollowToLobby,
+  visitedGameAt,
+} from './lobbyReturn';
 
 describe('shouldFollowToLobby (#647)', () => {
   it('follows the change from a running game to the lobby', () => {
@@ -35,5 +40,17 @@ describe('a visit to the lobby during a game (#657)', () => {
     expect(visitedGameAt({ ...running, status: 'lobby' }, 'R')).toBeNull();
     expect(shouldFollowIntoGame(null, running)).toBe(true);
     expect(shouldFollowIntoGame(null, { ...running, status: 'lobby' })).toBe(false);
+  });
+});
+
+describe('endsKeptGame', () => {
+  it('a launch or a lobby return ends the kept game', () => {
+    expect(endsKeptGame({ roomId: 'R', statusAt: 1 }, { roomId: 'R', statusAt: 2 })).toBe(true);
+    expect(endsKeptGame({ roomId: 'R', statusAt: 1 }, { roomId: 'S', statusAt: 1 })).toBe(true);
+    expect(endsKeptGame({ roomId: 'R', statusAt: 1 }, { roomId: 'R', statusAt: 1 })).toBe(false);
+  });
+
+  it('the first state a reloaded game page sees keeps its peer', () => {
+    expect(endsKeptGame(null, { roomId: 'R', statusAt: 5 })).toBe(false);
   });
 });

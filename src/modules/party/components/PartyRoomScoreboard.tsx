@@ -1,18 +1,11 @@
 /**
- * Shared pieces of dice games in a party room [ID: PARTY-ROOM-SCOREBOARD]
+ * Shared scoreboard of dice games in a party room [ID: PARTY-ROOM-SCOREBOARD]
  *
- * `PartyRoomConnecting` while the host's state is on its way; `PartyRoomScoreboard` is the
- * shared scoreboard every device shows (own entry filled, players still to act highlighted).
+ * Every device shows it (own entry filled, players still to act highlighted). The connecting
+ * state lives in `PartyRoomStatus`.
  */
 import React from 'react';
-import { Chip, CircularProgress, Stack, Typography } from '@mui/material';
-
-export const PartyRoomConnecting: React.FC<{ label: string }> = ({ label }) => (
-  <Stack alignItems="center" gap={2} py={6}>
-    <CircularProgress />
-    <Typography color="text.secondary">{label}</Typography>
-  </Stack>
-);
+import { Chip, Stack } from '@mui/material';
 
 export interface ScoreboardEntry {
   id: string;

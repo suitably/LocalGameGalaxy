@@ -3,6 +3,7 @@ import { BASE36_ALPHABET, CODE_ALPHABET, randomString } from '../../../lib/secur
 import { storage, sessionStorageSafe, STORAGE_KEYS, STORAGE_PREFIXES } from '../../../lib/storage';
 import { MultiChannelSyncCoordinator, ensureRoomKey } from '../../sync';
 import { releaseRoomPeers } from '../../room-game';
+import { endsKeptGame, type SeenGame } from './lobbyReturn';
 import { addPresencePlayer, assignSlots, mergeIncomingState, removePlayer } from './partyRoster';
 import {
   createdState,
@@ -80,8 +81,8 @@ class UniversalPartyManager {
   private hearing = { since: 0, last: 0 };
   /** Ids heard within `AWAY_AFTER_MS` at the last check; a change notifies the listeners. */
   private presentKey = '';
-  /** `statusAt` of the game whose room peers are kept (#657); a change ends that game here. */
-  private gameStatusAt: number | undefined;
+  /** Room and `statusAt` of the game whose room peers are kept (#657); a change ends it here. */
+  private gameSeen: SeenGame | null = null;
 
   public getRoomId(): string | null {
     return this.currentRoomState?.roomId || this.currentRoomId;
@@ -113,6 +114,19 @@ class UniversalPartyManager {
     if (playerId === this.getMyPlayerId()) return true;
     const seen = this.lastSeen.get(playerId);
     return seen !== undefined && Date.now() - seen < AWAY_AFTER_MS;
+  }
+
+  /**
+   * When this device last heard the host of `roomId` — or `hostId`, the device running a game,
+   * which stays its host after a takeover in the lobby — by its presence ping (before the first
+   * one: since this device listens). `null` when this device is that host or not in the room.
+   */
+  public hostHeardAt(roomId: string, hostId?: string): number | null {
+    const state = this.currentRoomState;
+    if (!state || state.roomId !== roomId) return null;
+    const host = hostId || state.hostId;
+    if (host === this.getMyPlayerId() || (!hostId && this.isHost(roomId))) return null;
+    return this.lastSeen.get(host) ?? (this.listeningSince || null);
   }
 
   /** Marks the current room as a Stammtisch with this name (published to every member). */
@@ -435,11 +449,11 @@ class UniversalPartyManager {
 
   private notifyListeners(): void {
     const state = this.currentRoomState;
-    if (state && state.statusAt !== this.gameStatusAt) {
+    if (state && endsKeptGame(this.gameSeen, state)) {
       // A launch or a return to the lobby: the previous game's kept state ends.
-      this.gameStatusAt = state.statusAt;
       releaseRoomPeers(state.roomId);
     }
+    if (state) this.gameSeen = { roomId: state.roomId, statusAt: state.statusAt };
     if (this.currentRoomState) {
       this.updateListeners.forEach((cb) => cb(this.currentRoomState!));
     }

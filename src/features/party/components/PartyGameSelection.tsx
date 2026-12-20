@@ -18,9 +18,12 @@ export const PartyGameSelection: React.FC<{ lobby: PartyLobbyController }> = ({ 
           <Typography variant="h6" fontWeight={800} color="text.primary">
             {t('party.categoryAvailableGames')}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
-            {amIHost ? t('party.hostSelectPrompt') : t('party.guestWaitingPrompt')}
-          </Typography>
+          {/* Guests read the waiting prompt on the card below. */}
+          {amIHost && (
+            <Typography variant="body2" color="text.secondary">
+              {t('party.hostSelectPrompt')}
+            </Typography>
+          )}
         </Box>
 
         <Box

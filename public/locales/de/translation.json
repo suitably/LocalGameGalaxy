@@ -2889,6 +2889,12 @@
     "needMin2": "Mind. 2 Spieler nötig",
     "ready": "Bereit",
     "backToLobby": "Zurück zum Party-Raum",
+    "status": {
+      "noAnswer": "Der Host antwortet noch nicht. Prüfe, ob das Gerät des Hosts noch im Party-Raum ist.",
+      "offline": "Der Verbindungsdienst ist nicht erreichbar. Prüfe dein Netzwerk oder deinen DNS-Filter.",
+      "retry": "Erneut versuchen",
+      "hostAway": "Warte, bis der Host wieder verbunden ist …"
+    },
     "editRoomCode": "Eigenen Raum-Code festlegen",
     "backendUrlLabel": "Spielserver:",
     "defaultCloudRelay": "Öffentlicher Cloud-Server (Standard)",
