@@ -15,6 +15,9 @@ import './lib/i18n';
 import './index.css';
 import { registerSW } from 'virtual:pwa-register';
 import { createLogger } from './lib/logger';
+import { installChunkErrorRecovery } from './lib/chunkReload';
+
+installChunkErrorRecovery();
 
 const log = createLogger('PWA');
 

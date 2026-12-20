@@ -2,6 +2,7 @@
  * Party lobby routing and share links [ID: LOGIC-PARTY-ROUTES]
  */
 import { parseGameUrlParams } from '../../sharing';
+import { isShareableRelayUrl } from '../../../lib/shareableRelay';
 import { roomKeyParam } from '../../sync/roomKeys';
 import { launchablePartyTypes, partyGameRoute } from '../../../lib/catalog/views';
 import type { PartyGameType } from './universalPartyManager';
@@ -107,5 +108,5 @@ export function buildPartyShareUrl({
   relayUrl?: string | null;
 }): string {
   const url = `${origin}${pathname}#/party?room=${roomId}${roomKeyParam(roomKey)}`;
-  return relayUrl ? `${url}&gameRelay=${encodeURIComponent(relayUrl)}` : url;
+  return isShareableRelayUrl(relayUrl) ? `${url}&gameRelay=${encodeURIComponent(relayUrl)}` : url;
 }

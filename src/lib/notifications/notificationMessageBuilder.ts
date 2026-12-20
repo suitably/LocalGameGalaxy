@@ -3,6 +3,7 @@
  */
 
 import i18n from '../i18n';
+import { isShareableRelayUrl } from '../shareableRelay';
 import type { NotificationMessagePayload, TurnNotificationParams } from './notificationTypes';
 
 export function buildGameDeepLink(params: {
@@ -19,7 +20,7 @@ export function buildGameDeepLink(params: {
   if (params.playerId) {
     url += `&player=${encodeURIComponent(params.playerId)}`;
   }
-  if (params.relayUrl) {
+  if (isShareableRelayUrl(params.relayUrl)) {
     url += `&gameRelay=${encodeURIComponent(params.relayUrl)}`;
   }
   return url;

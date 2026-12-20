@@ -2037,6 +2037,8 @@
     "open": "Open {{name}}"
   },
   "common": {
+    "updateAvailable": "A new version is available. Reload to continue.",
+    "reloadPage": "Reload",
     "defaultPlayerName": "Player {{no}}",
     "loading": "Loading…",
     "add": "Add",

@@ -12,6 +12,7 @@ export const QR_LINK_MAX_LENGTH = 700;
 /** Byte capacity of the largest QR code (version 40, error correction L). */
 export const QR_CAPACITY = 2953;
 
+import { isShareableRelayUrl } from '../../lib/shareableRelay';
 import { roomKeyParam } from '../sync/roomKeys';
 
 export interface SessionLinkParts {
@@ -39,7 +40,7 @@ export function buildSessionLink({
 }: SessionLinkParts): string {
   let link = `${appUrl}#${basePath}?gameId=${gameId}&player=${playerId}`;
   if (data) link += `&data=${data}`;
-  if (relay) link += `&gameRelay=${encodeURIComponent(relay)}`;
+  if (isShareableRelayUrl(relay)) link += `&gameRelay=${encodeURIComponent(relay)}`;
   link += roomKeyParam(roomKey);
   return link;
 }
