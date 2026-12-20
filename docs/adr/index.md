@@ -20,3 +20,4 @@ This directory contains Architecture Decision Records (ADRs) for LocalGameGalaxy
 ## Proposed Decisions
 
 - [ADR-0013: Host device as default transport](0013-host-device-as-default-transport.md) - Proposed: guests stay browsers and reach the host device (Linux/Android host app) over a WebRTC star; encrypted rendezvous for the handshake, no tunnel; public brokers and trackers are the fallback. Needs maintainer acceptance (Q30).
+- [ADR-0014: Party rooms without any server](0014-serverless-room-handshake.md) - Proposed: QR handshake for the WebRTC star instead of a rendezvous server; one scan with a host app, two scans with a browser host, a participant can relay; lists what cannot work without a server. Needs maintainer acceptance (Q31–Q35).

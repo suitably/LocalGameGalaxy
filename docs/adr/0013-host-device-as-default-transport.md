@@ -24,7 +24,7 @@ sources:
 
 ## Status
 
-**Proposed** 2026-12-20. The maintainer has to accept it ([open-questions Q30](../open-questions.md)). It states the maintainer's goal of 2026-12-20: in the end the host is an Android or Linux device running the host app, and the standard connection path goes through it. Docker Compose stays as an offer for people who run their own server, not as the default. Constraints set the same day: no Cloudflare tunnel in the default path, and a guest is a browser on the hosted HTTPS page, never forced to install an app.
+**Proposed** 2026-12-20. The maintainer has to accept it ([open-questions Q30](../open-questions.md)). [ADR-0014](0014-serverless-room-handshake.md) (also proposed) replaces decision 2(b) and decision 3 with a handshake that needs no server and answers open point 1. It states the maintainer's goal of 2026-12-20: in the end the host is an Android or Linux device running the host app, and the standard connection path goes through it. Docker Compose stays as an offer for people who run their own server, not as the default. Constraints set the same day: no Cloudflare tunnel in the default path, and a guest is a browser on the hosted HTTPS page, never forced to install an app.
 
 ## Context
 
