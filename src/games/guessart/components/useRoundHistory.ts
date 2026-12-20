@@ -1,3 +1,4 @@
+import { defaultPlayerName } from '../../../lib/defaultPlayerName';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LocalGameEngine } from '../logic/engine';
@@ -7,16 +8,16 @@ import type { GuessArtRound, PlayerIdentity } from '../logic/types';
 export const getRoundDrawerName = (round: GuessArtRound, players: PlayerIdentity[]): string => {
   if (round.drawnByName) return round.drawnByName;
   const player = players.find((p) => p.id === round.drawnById);
-  return player?.name || round.drawnById || 'Spieler 1';
+  return player?.name || round.drawnById || defaultPlayerName(1);
 };
 
 export const getRoundGuesserName = (round: GuessArtRound, players: PlayerIdentity[]): string => {
   if (round.guesserName) return round.guesserName;
   const drawerIdx = players.findIndex((p) => p.id === round.drawnById);
   if (drawerIdx >= 0 && players.length > 0) {
-    return players[(drawerIdx + 1) % players.length]?.name || 'Spieler 2';
+    return players[(drawerIdx + 1) % players.length]?.name || defaultPlayerName(2);
   }
-  return round.guesserId || 'Spieler 2';
+  return round.guesserId || defaultPlayerName(2);
 };
 
 /** Loads the rounds of a game and tracks which accordion is open, replayed or synonym-extended. */

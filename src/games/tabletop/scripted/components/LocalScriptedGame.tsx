@@ -4,6 +4,7 @@
  * The screen is covered whenever another player has to act, so nobody sees a hand that is
  * not theirs; the round result is public.
  */
+import { defaultPlayerNames } from '../../../../lib/defaultPlayerName';
 import React, { useEffect, useReducer, useState } from 'react';
 import { Box, Button } from '@mui/material';
 import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
@@ -34,7 +35,7 @@ export const LocalScriptedGame: React.FC<{ scriptId: string }> = ({ scriptId }) 
 
   const lobby = useLobbyPlayers({
     storageKey: STORAGE_KEYS.TABLETOP_CARD_PLAYERS,
-    defaultPlayers: ['Spieler 1', 'Spieler 2', 'Spieler 3'],
+    defaultPlayers: defaultPlayerNames(3),
     minPlayers: script.minPlayers,
     maxPlayers: script.maxPlayers,
   });

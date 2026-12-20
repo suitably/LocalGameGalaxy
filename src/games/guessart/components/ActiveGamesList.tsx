@@ -1,3 +1,4 @@
+import { defaultPlayerName } from '../../../lib/defaultPlayerName';
 import React from 'react';
 import {
   Box,
@@ -74,9 +75,9 @@ export const ActiveGamesList: React.FC<ActiveGamesListProps> = ({
           game.status === 'guessing'
             ? (game.currentPlayerIndex - 1 + game.players.length) % (game.players.length || 1)
             : game.currentPlayerIndex % (game.players.length || 1);
-        const drawerName = game.players[drawerIdx]?.name || 'Spieler 1';
+        const drawerName = game.players[drawerIdx]?.name || defaultPlayerName(1);
         const guesserName =
-          game.players[(drawerIdx + 1) % (game.players.length || 1)]?.name || 'Spieler 2';
+          game.players[(drawerIdx + 1) % (game.players.length || 1)]?.name || defaultPlayerName(2);
         const isGameHost = game.players[0]
           ? playerAssignment.isLocal(game, game.players[0].id)
           : false;

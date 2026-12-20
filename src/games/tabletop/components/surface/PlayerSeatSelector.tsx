@@ -1,6 +1,7 @@
 /**
  * Floating TTS-style player seat selector [ID: GAME-TABLETOP-SEAT-SELECTOR]
  */
+import { defaultPlayerName } from '../../../../lib/defaultPlayerName';
 import React from 'react';
 import { alpha, Box, Tooltip, IconButton, Typography } from '@mui/material';
 import DashboardCustomizeIcon from '@mui/icons-material/DashboardCustomizeRounded';
@@ -60,7 +61,7 @@ export const PlayerSeatSelector: React.FC<PlayerSeatSelectorProps> = ({
         return (
           <Tooltip
             key={seat.id}
-            title={`${seat.label || `Spieler ${seat.index}`} ${seat.player ? `(${seat.player})` : isCurrent ? '(Du)' : '- Klick zum Hinsetzen'}`}
+            title={`${seat.label || defaultPlayerName(seat.index)} ${seat.player ? `(${seat.player})` : isCurrent ? '(Du)' : '- Klick zum Hinsetzen'}`}
           >
             <Box
               {...clickableProps(() => onSelectSeat(seat.id))}

@@ -1,3 +1,4 @@
+import { defaultPlayerName } from '../../../lib/defaultPlayerName';
 import React from 'react';
 import {
   Alert,
@@ -165,7 +166,7 @@ export const EditGameDialog: React.FC<EditGameDialogProps> = ({
                     isHost
                       ? t('guessart.playerNumber', {
                           number: index + 1,
-                          defaultValue: `Spieler ${index + 1}`,
+                          defaultValue: defaultPlayerName(index + 1),
                         })
                       : t('guessart.yourName', 'Dein Spielername')
                   }

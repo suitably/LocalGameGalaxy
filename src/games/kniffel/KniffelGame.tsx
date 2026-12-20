@@ -8,6 +8,7 @@ import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { GameLayout } from '../../components/Layout/GameLayout';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import UndoIcon from '@mui/icons-material/UndoRounded';
+import { useIsDesktop } from '../../hooks/useBreakpoint';
 import { LocalPlayersButton, usePassAndPlayTurns } from '../../modules/pass-and-play';
 
 import { kniffelReducer, INITIAL_KNIFFEL_STATE } from './logic/kniffelReducer';
@@ -34,6 +35,8 @@ export const KniffelGame: React.FC = () => {
   const [showDice, setShowDice] = useState<boolean>(
     () => storage.get(STORAGE_KEYS.KNIFFEL_SHOW_DICE, 'true') === 'true',
   );
+  const isDesktop = useIsDesktop();
+  const sideBySide = isDesktop && showDice;
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
 
   useEffect(() => {
@@ -67,7 +70,7 @@ export const KniffelGame: React.FC = () => {
   });
 
   return (
-    <GameLayout maxWidth="md">
+    <GameLayout maxWidth={isDesktop ? false : 'md'}>
       {/* Header controls */}
       <Box
         sx={{
@@ -130,29 +133,45 @@ export const KniffelGame: React.FC = () => {
         </Box>
       </Box>
 
-      {/* Dice Roller */}
-      {showDice && (
-        <KniffelDiceRoller
-          dice={state.dice}
-          heldDice={state.heldDice}
-          rollCount={state.rollCount}
-          onRoll={handleRollDice}
-          onToggleHold={handleToggleHold}
-          disabled={state.isGameOver}
-        />
-      )}
+      <Box
+        sx={{
+          ...(isDesktop && { width: '100%', maxWidth: 1000, mx: 'auto' }),
+          ...(sideBySide && {
+            display: 'grid',
+            gridTemplateColumns: 'minmax(260px, 340px) minmax(0, 1fr)',
+            gap: 2,
+            alignItems: 'start',
+          }),
+        }}
+      >
+        {/* Dice Roller (sticky left column on desktop) */}
+        {showDice && (
+          <Box sx={{ position: sideBySide ? 'sticky' : 'static', top: 8, zIndex: 3 }}>
+            <KniffelDiceRoller
+              dice={state.dice}
+              heldDice={state.heldDice}
+              rollCount={state.rollCount}
+              onRoll={handleRollDice}
+              onToggleHold={handleToggleHold}
+              disabled={state.isGameOver}
+            />
+          </Box>
+        )}
 
-      {/* Score Board */}
-      <KniffelBoard
-        players={state.players}
-        activePlayerIndex={state.activePlayerIndex}
-        possibleScores={possibleScores}
-        rollCount={state.rollCount}
-        onScoreCategory={handleScoreCategory}
-        onSwitchPlayer={turns.switchTo}
-        disabled={state.isGameOver}
-        showDice={showDice}
-      />
+        {/* Score Board */}
+        <Box sx={{ minWidth: 0 }}>
+          <KniffelBoard
+            players={state.players}
+            activePlayerIndex={state.activePlayerIndex}
+            possibleScores={possibleScores}
+            rollCount={state.rollCount}
+            onScoreCategory={handleScoreCategory}
+            onSwitchPlayer={turns.switchTo}
+            disabled={state.isGameOver}
+            showDice={showDice}
+          />
+        </Box>
+      </Box>
 
       {/* Game Over Message */}
       {state.isGameOver && (

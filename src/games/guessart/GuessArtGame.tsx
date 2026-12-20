@@ -1,5 +1,7 @@
 import { NotificationChoiceDialog } from '../../components/push/NotificationChoiceDialog';
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
+import InfoOutlinedIcon from '@mui/icons-material/InfoRounded';
+import { useHeaderLayout } from '../../context/headerLayoutContextCore';
 import { Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
@@ -23,6 +25,7 @@ import { playerAssignment } from './logic/playerAssignment';
 const GuessArtLocalGame: React.FC = () => {
   const { t, i18n } = useTranslation();
   usePageTitle(t('games.guessart.title', 'GuessArt'));
+  const { setMenuItems } = useHeaderLayout();
 
   const { activeGameId, setActiveGameId } = useGuessArtUrlParam();
   const {
@@ -40,6 +43,17 @@ const GuessArtLocalGame: React.FC = () => {
     handleOpenEdit,
     handleCloseInfo,
   } = useGuessArtDialogState();
+  useEffect(() => {
+    setMenuItems([
+      {
+        label: t('common.a11y.info', 'Info'),
+        icon: <InfoOutlinedIcon />,
+        action: () => setInfoOpen(true),
+        showAlways: true,
+      },
+    ]);
+    return () => setMenuItems([]);
+  }, [t, setMenuItems, setInfoOpen]);
   const language = i18n.language.startsWith('de') ? 'de' : 'en';
 
   const {
@@ -159,7 +173,6 @@ const GuessArtLocalGame: React.FC = () => {
           onEditGame={handleOpenEdit}
           onOpenShareLinks={(g) => handleOpenShareLinks(g, null)}
           onOpenCatalogue={() => setCatalogueEditorOpen(true)}
-          onOpenInfo={() => setInfoOpen(true)}
         />
         <GuessArtDialogs
           {...dialogProps}

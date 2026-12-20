@@ -1,3 +1,4 @@
+import { defaultPlayerName } from '../../../lib/defaultPlayerName';
 import React from 'react';
 import { Box, Button, Chip, IconButton, Paper, Stack, Tooltip, Typography } from '@mui/material';
 import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
@@ -26,7 +27,7 @@ export const WaitingForGuesserView: React.FC<WaitingForGuesserViewProps> = ({
 }) => {
   const { t } = useTranslation();
   const { guesser: guesserPlayer } = getTurnPlayers(game, round);
-  const guesserName = guesserPlayer?.name || round.guesserName || 'Spieler 2';
+  const guesserName = guesserPlayer?.name || round.guesserName || defaultPlayerName(2);
 
   const handleClaim = () => {
     if (guesserPlayer) {

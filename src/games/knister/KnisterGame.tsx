@@ -15,6 +15,7 @@ import { KnisterNumberPickerModal } from './components/KnisterNumberPickerModal'
 import { KnisterCombinationsLegend } from './components/KnisterCombinationsLegend';
 import { KnisterGameOverModal } from './components/KnisterGameOverModal';
 import { usePassAndPlayTurns } from '../../modules/pass-and-play';
+import { useIsDesktop } from '../../hooks/useBreakpoint';
 import { canUndoLocal } from './logic/knisterLocal';
 
 // Initialize i18n bundles at module load time to prevent setState side-effects during render
@@ -25,6 +26,7 @@ export const KnisterGame: React.FC = () => {
   usePageTitle(t('games.knister.title', 'Würfelgitter'));
   useWakeLock(true);
 
+  const isDesktop = useIsDesktop();
   const game = useKnisterGameState();
   const { state, dispatch } = game;
   // One device for everyone: after placing, the cover asks for the next player of this roll.
@@ -42,7 +44,7 @@ export const KnisterGame: React.FC = () => {
   });
 
   return (
-    <GameLayout maxWidth="md">
+    <GameLayout maxWidth={isDesktop ? 'lg' : 'md'}>
       <KnisterToolbar
         showDice={game.showDice}
         canUndo={canUndoLocal(state)}
@@ -72,37 +74,48 @@ export const KnisterGame: React.FC = () => {
         </Box>
       )}
 
-      {game.showDice && (
-        <Box sx={{ display: 'flex', justifyContent: 'center', mb: 1 }}>
-          <KnisterDiceRoller
-            currentRoll={state.currentRoll}
-            rollCount={state.rollCount}
-            rollHistory={state.rollHistory}
-            onRoll={game.handleRollDice}
-            disabled={state.isGameOver}
-          />
-        </Box>
-      )}
+      <Box
+        sx={{
+          display: isDesktop ? 'grid' : 'block',
+          gridTemplateColumns: isDesktop ? 'minmax(320px, 440px) minmax(0, 520px)' : undefined,
+          gap: 3,
+          justifyContent: 'center',
+          alignItems: 'start',
+        }}
+      >
+        <Box>
+          {game.showDice && (
+            <Box sx={{ display: 'flex', justifyContent: 'center', mb: 1 }}>
+              <KnisterDiceRoller
+                currentRoll={state.currentRoll}
+                rollCount={state.rollCount}
+                rollHistory={state.rollHistory}
+                onRoll={game.handleRollDice}
+                disabled={state.isGameOver}
+              />
+            </Box>
+          )}
 
-      {/* Number selection bar (2 to 12) for custom/physical dice */}
-      <Box sx={{ display: 'flex', justifyContent: 'center', mb: { xs: 0.5, sm: 1.5 } }}>
-        <KnisterNumberBar
+          {/* Number selection bar (2 to 12) for custom/physical dice */}
+          <Box sx={{ display: 'flex', justifyContent: 'center', mb: { xs: 0.5, sm: 1.5 } }}>
+            <KnisterNumberBar
+              selectedNumber={game.selectedNumber}
+              onSelectNumber={game.setSelectedNumber}
+              disabled={state.isGameOver}
+            />
+          </Box>
+        </Box>
+        <KnisterBoard
+          grid={game.activePlayer.grid}
+          currentSum={state.currentRoll ? state.currentRoll.sum : null}
           selectedNumber={game.selectedNumber}
-          onSelectNumber={game.setSelectedNumber}
+          targetPickerCell={game.pickerTargetCell}
+          onCellClick={game.handleCellClick}
+          onCellOpenPicker={game.hasActiveSum ? undefined : game.handleOpenPicker}
           disabled={state.isGameOver}
+          playerSlot={state.activePlayerIndex}
         />
       </Box>
-
-      <KnisterBoard
-        grid={game.activePlayer.grid}
-        currentSum={state.currentRoll ? state.currentRoll.sum : null}
-        selectedNumber={game.selectedNumber}
-        targetPickerCell={game.pickerTargetCell}
-        onCellClick={game.handleCellClick}
-        onCellOpenPicker={game.hasActiveSum ? undefined : game.handleOpenPicker}
-        disabled={state.isGameOver}
-        playerSlot={state.activePlayerIndex}
-      />
 
       <KnisterNumberPickerModal
         open={game.pickerTargetCell !== null}
