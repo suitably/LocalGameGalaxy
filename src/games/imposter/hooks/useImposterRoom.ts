@@ -31,7 +31,7 @@ const GAME: SealedGame<ImposterRoomState, ImposterRoomAction, ImposterRoomView> 
 
 export function useImposterRoom(roomId: string) {
   const { i18n } = useTranslation();
-  const { room, view, dispatch, synced } = useSealedPartyGame({
+  const { room, view, dispatch, synced, retry } = useSealedPartyGame({
     gameKey: 'imposter',
     roomId,
     game: GAME,
@@ -74,5 +74,5 @@ export function useImposterRoom(roomId: string) {
     [view, i18n.language, dispatch],
   );
 
-  return { room, view, dispatch, synced, isHost, dbReady, start };
+  return { room, view, dispatch, synced, retry, isHost, dbReady, start };
 }

@@ -59,12 +59,15 @@ export function useSealedPartyGame<S, A, V>({
   }, [peer]);
 
   const synced = peer.isSynced;
-  // A guest keeps asking until the host's first views arrive (the broker may still connect).
+  // A guest keeps asking until the host sent its own view (the broker may still connect, or its
+  // first hello went out before the host listened: then it already shows the table).
   useEffect(() => {
-    if (room.isHost || synced) return;
-    const timer = setInterval(() => void peer.hello(), 2000);
+    if (room.isHost) return;
+    const timer = setInterval(() => {
+      if (peer.needsHello) void peer.hello();
+    }, 2000);
     return () => clearInterval(timer);
-  }, [room.isHost, synced, peer]);
+  }, [room.isHost, peer]);
 
   // Header back arrow = party lobby; the game goes on while this device visits it (#657).
   const { setHomeAction } = useHeaderLayout();
@@ -74,5 +77,7 @@ export function useSealedPartyGame<S, A, V>({
   }, [navigate, roomId, setHomeAction]);
 
   const dispatch = useCallback((action: A) => peer.dispatch(action), [peer]);
-  return { room, view: peer.current, dispatch, synced };
+  /** "Try again" while connecting: ask the host once more right away. */
+  const retry = useCallback(() => void peer.hello(), [peer]);
+  return { room, view: peer.current, dispatch, synced, retry };
 }

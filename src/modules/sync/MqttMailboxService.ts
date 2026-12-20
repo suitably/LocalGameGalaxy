@@ -64,6 +64,8 @@ export class MqttMailboxService<T> {
   private lockedListeners: Set<(channelId: string) => void> = new Set();
   /** Keeps encryption (async) in publish order. */
   private sealQueue: Promise<unknown> = Promise.resolve();
+  /** Since when no broker is connected (`null`: connected, or not trying yet). */
+  private downSince: number | null = null;
 
   constructor(options: MqttMailboxOptions<T>) {
     this.topicPrefix = options.topicPrefix.endsWith('/')
@@ -105,12 +107,16 @@ export class MqttMailboxService<T> {
       reconnectPeriod: 5000,
     });
 
+    this.downSince = Date.now();
     client.on('connect', () => {
+      this.setConnected(true);
       for (const channelId of this.subscribedChannels) {
         const topic = this.getTopic(channelId);
         client.subscribe(topic, { qos: 1 });
       }
     });
+
+    client.on('close', () => this.setConnected(false));
 
     client.on('error', (err) => {
       console.warn(`[MqttMailbox:${this.topicPrefix}] Broker error (${brokerUrl}):`, err);
@@ -195,6 +201,22 @@ export class MqttMailboxService<T> {
       return null;
     }
     return wire;
+  }
+
+  private setConnected(connected: boolean): void {
+    // While down, `downSince` stays at the first failure: retries do not restart the clock.
+    if (connected) this.downSince = null;
+    else this.downSince ??= Date.now();
+  }
+
+  /** Since when no broker answers (ms), or `null` while connected or before the first use. */
+  public get disconnectedSince(): number | null {
+    return this.client ? this.downSince : null;
+  }
+
+  /** Tries the broker again now instead of at the next automatic reconnect. */
+  public reconnect(): void {
+    if (this.client && !this.client.connected) this.client.reconnect();
   }
 
   /** Called when an encrypted message arrives on a channel this device has no key for. */
@@ -327,5 +349,6 @@ export class MqttMailboxService<T> {
     this.listeners.clear();
     this.globalListeners.clear();
     this.lockedListeners.clear();
+    this.downSince = null;
   }
 }

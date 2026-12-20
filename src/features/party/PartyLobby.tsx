@@ -13,6 +13,7 @@ import { PartyStammtischCard } from './components/PartyStammtischCard';
 import { PartyPlayerRoster } from './components/PartyPlayerRoster';
 import { PartyGameSelection } from './components/PartyGameSelection';
 import { usePartyLobbyController } from './hooks/usePartyLobbyController';
+import { PartyRoomNotices } from '../../modules/party';
 
 interface PartyLobbyProps {
   initialRoomId?: string;
@@ -62,6 +63,8 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({ initialRoomId }) => {
             <PartyRemovedNotice lobby={lobby} />
           ) : (
             <>
+              <PartyRoomNotices roomId={lobby.roomId} showHostAway={false} />
+
               <PartyEncryptedRoomNotice roomId={lobby.roomId} />
 
               <PartyActiveGameBanner lobby={lobby} />

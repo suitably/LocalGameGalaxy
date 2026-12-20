@@ -2889,6 +2889,12 @@
     "needMin2": "At least 2 players needed",
     "ready": "Ready",
     "backToLobby": "Back to party room",
+    "status": {
+      "noAnswer": "The host does not answer yet. Check that the host's device is still in the party room.",
+      "offline": "Cannot reach the connection service. Check your network or DNS filter.",
+      "retry": "Try again",
+      "hostAway": "Waiting for the host to reconnect …"
+    },
     "editRoomCode": "Set custom room code",
     "backendUrlLabel": "Game server:",
     "defaultCloudRelay": "Public cloud server (default)",

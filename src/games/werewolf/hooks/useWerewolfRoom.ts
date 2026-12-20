@@ -54,7 +54,7 @@ function narration(view: WerewolfRoomView, t: TFunction) {
 
 export function useWerewolfRoom(roomId: string) {
   const { t } = useTranslation();
-  const { room, view, dispatch, synced } = useSealedPartyGame({
+  const { room, view, dispatch, synced, retry } = useSealedPartyGame({
     gameKey: 'werewolf',
     roomId,
     game: GAME,
@@ -111,5 +111,18 @@ export function useWerewolfRoom(roomId: string) {
     [dispatch, myId],
   );
 
-  return { room, view, dispatch, synced, isHost, myId, line, tts, start, nightAction, nightSkip };
+  return {
+    room,
+    view,
+    dispatch,
+    synced,
+    retry,
+    isHost,
+    myId,
+    line,
+    tts,
+    start,
+    nightAction,
+    nightSkip,
+  };
 }

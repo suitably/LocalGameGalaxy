@@ -60,6 +60,10 @@ export class SealedRoomPeer<S, A, V> {
   private readonly registered = new Map<number, string>();
   private unsubscribe: (() => void) | null = null;
   private chain: Promise<void> = Promise.resolve();
+  /** Guest: seated in the last views, but nothing in them this device could open. */
+  private seatMissing = false;
+  /** Guest: the rev it last asked about since its last view (one ask per rev, the hook retries). */
+  private askedRev = -1;
 
   constructor(game: SealedGame<S, A, V>, opts: SealedPeerOptions<S, V>) {
     this.game = game;
@@ -76,6 +80,14 @@ export class SealedRoomPeer<S, A, V> {
 
   get isSynced(): boolean {
     return this.view !== null;
+  }
+
+  /**
+   * Guest: the host has to hear this device's `hello` — no view yet, or the host seated it without
+   * its key (its first hello went out before the host listened, or the host restarted).
+   */
+  get needsHello(): boolean {
+    return !this.opts.isHost && (this.view === null || this.seatMissing);
   }
 
   update(opts: Partial<Pick<SealedPeerOptions<S, V>, 'onChange' | 'onState'>>): void {
@@ -184,7 +196,16 @@ export class SealedRoomPeer<S, A, V> {
     if (mine && 'clear' in mine) view = mine.clear;
     else if (mine) view = await this.channel.openFromHost<V>(mine.sealed);
     else if (!this.isSeated(msg)) view = msg.table;
-    if (!view) return;
+    this.seatMissing = !view;
+    if (!view) {
+      // Seated without a box this device can open: the host lacks its key, so say hello again.
+      if (this.askedRev !== msg.rev) {
+        this.askedRev = msg.rev;
+        await this.hello();
+      }
+      return;
+    }
+    this.askedRev = -1;
     this.rev = msg.rev;
     this.view = view;
     this.opts.onChange(view, msg.rev);

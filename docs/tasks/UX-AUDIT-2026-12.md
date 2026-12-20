@@ -208,3 +208,20 @@ Method: static Capacitor review plus keyboard emulation; real contrast for axe's
 | S3  | Guests get no "host left" information                                                                 | party room games                    | open  |
 
 Not changed, needs a device or a decision: soft-keyboard overlap (A6), leave confirmation on back (A3), hover-only affordances (A9), and Q8 (the running Melodiq session covers the global header; see `docs/open-questions.md`).
+
+### Round 10 addendum: real-device run (Fairphone 6, Firefox 162, production site, 2026-12-20)
+
+- S1 and S2 reproduce on the real broker: Imposter with two guests fully worked in 1 of 3 runs; Werewolf with three guests gave 1 of 3 guests a role; a reloaded guest still showed "Connecting to the party room …" after 30 s.
+- P1: a DNS filter on the phone blocked `broker.hivemq.com`; the app never tried the second broker and showed nothing (room stays empty). Open, with S1–S3.
+- P2: a tab left open across a deploy failed with "error loading dynamically imported module". Fixed (#1089).
+- P3: invite links carried `gameRelay=http://localhost:3000`. Fixed (#1089).
+- With DNS working, guests joined in 3–10 s across 7 rooms without console errors (Wi-Fi, not pure mobile data).
+- Transport direction after this run: [ADR-0013](../adr/0013-host-device-as-default-transport.md) (proposed).
+
+### Round 10: synced-play fixes
+
+- S1 root cause: the guest opens before the host's sealed peer listens, its hello is lost, and the hello retry stopped as soon as the guest saw the host's first table view (`useSealedPartyGame.ts`). The host never got the guest's key and sealed nothing for it. Fix: a seated guest without a box it can open sends hello again (`sealedRoomPeer.ts` `needsHello`, regression test). Harness: Imposter 0/10 → 5/5, Werewolf 0/5 → 5/5.
+- S2 root cause: on a fresh page the first party state released the room peers (`gameStatusAt` undefined ≠ `statusAt`); pure `endsKeptGame()` in `lobbyReturn.ts`. A reloaded guest is back on its card within 3 s; after 10 s of connecting the page offers "Try again" and "Back to party room".
+- S3: presence pings serve as heartbeat; after 10 s without the game's host the guest sees "Waiting for the host to reconnect …".
+- P1: visible state after 8 s without a broker connection ("Cannot reach the connection service …" with retry). Broker failover itself is not built: the current `brokerIndex` rotation never takes effect because the client reconnects to its first URL. Design for a later pass: connect to all listed brokers, publish and subscribe on each, de-duplicate by an envelope id (cannot split a room while both sides share one reachable broker); superseded by ADR-0013 if accepted.
+- Not verified: the real HiveMQ broker after the fix (phone re-run pending), host reload mid-game (host state is in memory only), the tabletop game's own `SealedRoomPeer`, which may have the same hello gap.

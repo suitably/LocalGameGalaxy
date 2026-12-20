@@ -28,5 +28,6 @@ export { useSealedPartyGame } from './hooks/useSealedPartyGame';
 export { InvitePlayersButton } from './components/InvitePlayersButton';
 export { RoomMarkers } from './components/RoomMarkers';
 export { PartyHelpNotice } from './components/PartyHelpNotice';
-export { PartyRoomConnecting, PartyRoomScoreboard } from './components/PartyRoomScoreboard';
+export { PartyRoomScoreboard } from './components/PartyRoomScoreboard';
+export { PartyRoomConnecting, PartyRoomNotices } from './components/PartyRoomStatus';
 export { PartySheetPicker } from './components/PartySheetPicker';
