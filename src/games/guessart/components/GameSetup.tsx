@@ -7,14 +7,12 @@ import {
   Card,
   CardContent,
   FormControlLabel,
-  IconButton,
   Stack,
   Switch,
   TextField,
   Typography,
 } from '@mui/material';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
-import InfoOutlinedIcon from '@mui/icons-material/InfoRounded';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import PhoneIphoneRoundedIcon from '@mui/icons-material/PhoneIphoneRounded';
 import { useTranslation } from 'react-i18next';
@@ -38,7 +36,6 @@ interface GameSetupProps {
   onEditGame?: (game: GuessArtGameRecord) => void;
   onOpenShareLinks?: (game: GuessArtGameRecord) => void;
   onOpenCatalogue?: () => void;
-  onOpenInfo: () => void;
   onOpenGartic?: () => void;
 }
 
@@ -55,7 +52,6 @@ export const GameSetup: React.FC<GameSetupProps> = ({
   onEditGame,
   onOpenShareLinks,
   onOpenCatalogue,
-  onOpenInfo,
   onOpenGartic,
 }) => {
   const { t, i18n } = useTranslation();
@@ -92,9 +88,6 @@ export const GameSetup: React.FC<GameSetupProps> = ({
               {t('guessart.catalogueButton', 'Wortkatalog')}
             </Button>
           )}
-          <IconButton size="small" onClick={onOpenInfo} aria-label={t('common.info', 'Info')}>
-            <InfoOutlinedIcon />
-          </IconButton>
         </Box>
       </Box>
 

@@ -1,3 +1,4 @@
+import { defaultPlayerName } from '../../../lib/defaultPlayerName';
 import { v4 as uuidv4 } from 'uuid';
 import { deleteByKey, getAll, getByKey, putItem, STORE_ENTRIES, STORE_GAMES } from './db';
 import { DEFAULT_MODIFIER_SETTINGS } from './modifiers';
@@ -24,7 +25,7 @@ export const createStoryGame = async (payload: {
       const pName = typeof p === 'string' ? p.trim() : p.name.trim();
       return {
         id: localId(`player_${index + 1}`),
-        name: pName || `Spieler ${index + 1}`,
+        name: pName || defaultPlayerName(index + 1),
       };
     }),
   );

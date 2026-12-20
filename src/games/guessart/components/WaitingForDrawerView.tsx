@@ -1,3 +1,4 @@
+import { defaultPlayerName } from '../../../lib/defaultPlayerName';
 import React from 'react';
 import { Box, CircularProgress, IconButton, Paper, Tooltip, Typography } from '@mui/material';
 import BrushRoundedIcon from '@mui/icons-material/BrushRounded';
@@ -26,8 +27,8 @@ export const WaitingForDrawerView: React.FC<WaitingForDrawerViewProps> = ({
 }) => {
   const { t } = useTranslation();
   const { drawer, guesser } = getTurnPlayers(game, round);
-  const drawerName = drawer?.name || round.drawnByName || 'Spieler 1';
-  const guesserName = guesser?.name || round.guesserName || 'Spieler 2';
+  const drawerName = drawer?.name || round.drawnByName || defaultPlayerName(1);
+  const guesserName = guesser?.name || round.guesserName || defaultPlayerName(2);
 
   const isLocalGuesser = guesser ? playerAssignment.isLocal(game, guesser.id) : false;
 

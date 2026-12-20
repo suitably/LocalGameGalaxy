@@ -4,6 +4,7 @@ import CloseIcon from '@mui/icons-material/CloseRounded';
 import TouchAppIcon from '@mui/icons-material/TouchAppRounded';
 import { useTranslation } from 'react-i18next';
 import { transitionOf } from '../../../lib/motion';
+import { useIsPhone } from '../../../hooks/useBreakpoint';
 
 const KNISTER_NUMBERS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
@@ -19,6 +20,7 @@ export const KnisterNumberBar: React.FC<KnisterNumberBarProps> = ({
   disabled = false,
 }) => {
   const { t } = useTranslation();
+  const isPhone = useIsPhone();
 
   return (
     <Paper
@@ -88,8 +90,8 @@ export const KnisterNumberBar: React.FC<KnisterNumberBarProps> = ({
       <Box
         sx={{
           display: 'grid',
-          // One line on phones too: buttons share the width and stay 48px tall.
-          gridTemplateColumns: 'repeat(11, 1fr)',
+          // Phones: two rows of 6 so each button is wider than 44px; otherwise one row of 11.
+          gridTemplateColumns: isPhone ? 'repeat(6, 1fr)' : 'repeat(11, 1fr)',
           gap: { xs: '2px', sm: 0.8 },
         }}
       >
@@ -106,8 +108,8 @@ export const KnisterNumberBar: React.FC<KnisterNumberBarProps> = ({
                 onSelectNumber(isSelected ? null : num);
               }}
               sx={{
-                aspectRatio: { xs: 'auto', sm: '1' },
-                height: { xs: 48, sm: 'auto' },
+                aspectRatio: isPhone ? 'auto' : '1',
+                height: isPhone ? 48 : 'auto',
                 minWidth: 0,
                 borderRadius: 2,
                 display: 'flex',

@@ -53,3 +53,11 @@ Rules for every slice: AGENTS.md §4; legacy files must not grow; strings in de 
 ## Follow-ups (not in this change)
 
 F10 is mechanical (use `defaultPlayerName`). F6–F9 need layout decisions per game (two-column desktop score sheets, landscape hint or larger cells on phones, one help pattern, one setup width token) and are separate PRs.
+
+## Round 2 (maintainer: continue until no findings remain; decisions by the orchestrator)
+
+- **R1 — F10**: every `'Spieler N'` / `` `Spieler ${n}` `` fallback in `src/games/guessart`, `src/games/storyteller/logic/repository.ts`, `src/games/tabletop/components/surface/PlayerSeatSelector.tsx`, `src/games/tabletop/scripted/components/LocalScriptedGame.tsx` → `defaultPlayerName(n)` from `src/lib/defaultPlayerName.ts`. Hooks/logic may call it directly (it uses the i18n instance).
+- **R2 — F6 Five Dice** (`src/games/kniffel` only): from the desktop breakpoint (`useIsDesktop()`) show dice tray and score sheet side by side (tray left, sticky; sheet right), container up to ~1000 px, so the full sheet is visible at 1366×768 without scrolling where it fits. Phone layout unchanged.
+- **R3 — F6 + F7 Dice Grid** (`src/games/knister` only): desktop: dice/roll/manual-number controls left, grid right, grid fully visible at 1366×768. Phone: the manual number buttons (2–12) wrap into two rows so each is ≥ 44 px wide.
+- **R4 — F8 + F9 setup consistency**: one help pattern = the header info icon used by Imposter and Whisperword. Move GuessArt's in-body info icon there; add the header icon to other games only where a rules/help text already exists in the locales (no new copy). Draw Pot's column uses the same max width as the setup screens (Imposter). Game Table and Party lobby stay wider on purpose (catalogue grid, dashboard).
+- **F7 Color Rows — accepted**: 12 cells per row cannot reach 44 px at 390 px width; the cells are 48 px high and mirror the paper score sheet. No change.

@@ -4,6 +4,7 @@
  * Back arrow = leave the game (homeAction), title = players/round or the secret word,
  * game actions = header menu items (phones: toggle stays visible, the rest in the burger menu).
  */
+import { defaultPlayerName } from '../../../lib/defaultPlayerName';
 import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
@@ -54,8 +55,8 @@ export function useGuessArtHeader(options: GuessArtHeaderOptions): void {
   }, [setHomeAction, setCustomHeaderTitle, setCustomHeaderActions, setMenuItems]);
 
   const { drawer, guesser } = getTurnPlayers(game, round);
-  const currentDrawer = drawer?.name || round?.drawnByName || 'Spieler 1';
-  const currentGuesser = guesser?.name || round?.guesserName || 'Spieler 2';
+  const currentDrawer = drawer?.name || round?.drawnByName || defaultPlayerName(1);
+  const currentGuesser = guesser?.name || round?.guesserName || defaultPlayerName(2);
   const isDrawing = round?.status === 'drawing' || round?.status === 'selecting';
   const switchName = isDrawing ? currentDrawer : currentGuesser;
 
