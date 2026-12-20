@@ -110,9 +110,10 @@ export function kniffelReducer(state: KniffelState, action: KniffelAction): Knif
         ...state,
         players: newPlayers,
         activePlayerIndex: nextPlayerIndex,
-        dice: [1, 2, 3, 4, 5],
-        heldDice: [false, false, false, false, false],
-        rollCount: 0,
+        // A bonus keeps the roll: the same dice must still fill a box.
+        dice: isBonus ? state.dice : [1, 2, 3, 4, 5],
+        heldDice: isBonus ? state.heldDice : [false, false, false, false, false],
+        rollCount: isBonus ? state.rollCount : 0,
         isGameOver: isOver,
         moveHistory: [
           ...state.moveHistory,

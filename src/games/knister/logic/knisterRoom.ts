@@ -47,6 +47,8 @@ export function knisterRoomReducer(
       return { ...state, ...knisterReducer(state, { type: 'NEW_GAME' }), placed: [] };
     case 'ROLL': {
       if (state.isGameOver || state.currentRoll || state.players.length === 0) return state;
+      const isDie = (d: number) => Number.isInteger(d) && d >= 1 && d <= 6;
+      if (!isDie(action.die1) || !isDie(action.die2)) return state;
       return { ...state, ...knisterReducer(state, { ...action, type: 'ROLL_DICE' }) };
     }
     case 'PLACE': {

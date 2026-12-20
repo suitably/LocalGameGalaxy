@@ -104,13 +104,17 @@ function endTurn(s: CaboState): CaboState {
 
 function takeFromStock(s: CaboState, rng: Rng): CaboState | null {
   let { stock, discard } = s;
+  let base = s;
   if (stock.length === 0) {
     if (discard.length <= 1) return null;
-    stock = shuffled(discard.slice(0, -1), rng);
+    const pool = discard.slice(0, -1);
+    stock = shuffled(pool, rng);
     discard = discard.slice(-1);
+    // Reshuffled cards may land anywhere: what seats remembered about them is stale.
+    base = { ...s, seen: s.seen.map((list) => list.filter((c) => !pool.includes(c))) };
   }
   const drawn = { card: stock[0], fromStock: true };
-  const seen = remember(s, s.turn, stock[0]);
+  const seen = remember(base, s.turn, stock[0]);
   return { ...s, stock: stock.slice(1), discard, drawn, seen, phase: 'drawn' };
 }
 
@@ -150,7 +154,8 @@ function swapIn(s: CaboState, slot: number, card: CardId): CaboState {
 }
 
 function onSlot(s: CaboState, ref: SlotRef): CaboState {
-  if (ref.slot < 0 || ref.slot >= HAND || !s.hands[ref.seat]) return s;
+  if (!Number.isInteger(ref.slot) || ref.slot < 0 || ref.slot >= HAND || !s.hands[ref.seat])
+    return s;
   const own = ref.seat === s.turn;
   if (s.phase === 'drawn' && s.drawn && own) return swapIn(s, ref.slot, s.drawn.card);
   if (s.phase !== 'power') return s;

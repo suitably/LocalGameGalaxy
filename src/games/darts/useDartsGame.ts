@@ -75,7 +75,7 @@ export function calculatePlayerScore(
   turns: Turn[],
   currentTurnThrows: DartThrow[],
   currentPlayerId: string | null,
-  targetPlayerId: string
+  targetPlayerId: string,
 ): number {
   const isCountDown = mode === '301' || mode === '501';
   let score = isCountDown ? calculateStartingScore(mode) : 0;
@@ -105,7 +105,7 @@ export function calculatePlayerScore(
 export function evaluateThrow(
   currentScore: number,
   throwData: DartThrow,
-  settings: GameSettings
+  settings: GameSettings,
 ): { newScore: number; isBusted: boolean; isWinner: boolean } {
   const isCountDown = settings.mode === '301' || settings.mode === '501';
   const newScore = isCountDown ? currentScore - throwData.score : currentScore + throwData.score;
@@ -142,7 +142,12 @@ export function parseDartsState(raw: unknown): PersistedState | null {
     players: parsed.players,
     turns: Array.isArray(parsed.turns) ? parsed.turns : [],
     currentPlayerIndex:
-      typeof parsed.currentPlayerIndex === 'number' ? parsed.currentPlayerIndex : 0,
+      typeof parsed.currentPlayerIndex === 'number' &&
+      Number.isInteger(parsed.currentPlayerIndex) &&
+      parsed.currentPlayerIndex >= 0 &&
+      parsed.currentPlayerIndex < parsed.players.length
+        ? parsed.currentPlayerIndex
+        : 0,
     currentTurnThrows: Array.isArray(parsed.currentTurnThrows) ? parsed.currentTurnThrows : [],
     winner: parsed.winner ?? null,
   };
@@ -188,10 +193,10 @@ export function useDartsGame() {
         turns,
         currentTurnThrows,
         currentPlayerId,
-        playerId
+        playerId,
       );
     },
-    [turns, currentTurnThrows, currentPlayerIndex, players, settings.mode]
+    [turns, currentTurnThrows, currentPlayerIndex, players, settings.mode],
   );
 
   const addThrow = useCallback(
@@ -232,7 +237,7 @@ export function useDartsGame() {
         setCurrentTurnThrows(updatedThrows);
       }
     },
-    [currentTurnThrows, currentPlayerIndex, players, settings, getPlayerScore, winner]
+    [currentTurnThrows, currentPlayerIndex, players, settings, getPlayerScore, winner],
   );
 
   const undoThrow = useCallback(() => {
@@ -269,7 +274,7 @@ export function useDartsGame() {
         return { ...prev, ...newSettings };
       });
     },
-    [resetGame]
+    [resetGame],
   );
 
   const updatePlayers = useCallback(
@@ -282,7 +287,7 @@ export function useDartsGame() {
         return newPlayers;
       });
     },
-    [resetGame]
+    [resetGame],
   );
 
   return {

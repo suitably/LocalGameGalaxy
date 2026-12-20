@@ -523,6 +523,43 @@ export function qwixxReducer(state: QwixxGameState, action: QwixxAction): QwixxG
         }
       }
 
+      // 3. Uncross: revert bonus-variant effects so they cannot be farmed
+      if (currentSheetType === 'bonus' && isAlreadyCrossed) {
+        const effect = cell?.bonusEffect;
+        if (effect?.type === 'shield') {
+          updatedSheet = {
+            ...updatedSheet,
+            shields: Math.max(0, (updatedSheet.shields || 0) - 1),
+          };
+        } else if (effect?.type === 'partner_cross') {
+          const target = updatedSheet[effect.targetColor];
+          if (target.crossed.length > 0) {
+            updatedSheet = {
+              ...updatedSheet,
+              [effect.targetColor]: {
+                ...target,
+                crossed: target.crossed.slice(0, -1),
+                isLocked: false,
+              },
+            };
+          }
+        }
+      }
+
+      // 4. Big Points: drop bonus crosses that lost their supporting cell
+      if (currentSheetType === 'big_points' && isAlreadyCrossed && updatedSheet.bonusRows) {
+        const bonusRows = { ...updatedSheet.bonusRows };
+        for (const id of Object.keys(bonusRows)) {
+          const kept = bonusRows[id].crossed.filter((n) => {
+            const pair: RowColor[] =
+              id === 'bonus_red_yellow' ? ['red', 'yellow'] : ['green', 'blue'];
+            return pair.some((c) => updatedSheet[c].crossed.includes(n));
+          });
+          bonusRows[id] = { ...bonusRows[id], crossed: kept };
+        }
+        updatedSheet = { ...updatedSheet, bonusRows };
+      }
+
       return {
         ...state,
         mySheet: updatedSheet,

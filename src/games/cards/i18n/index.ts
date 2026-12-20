@@ -54,6 +54,7 @@ export const initCardsI18n = () => {
             tricks_label: 'Stiche',
             continue_to_tricks: 'Ansagen fixieren & Runde spielen',
             complete_round: 'Runde abschließen',
+            game_finished: 'Spiel beendet',
             score_table: 'Punktetabelle',
             add_round_points: 'Rundenpunkte eintragen',
             schwimmen: {
@@ -142,6 +143,7 @@ export const initCardsI18n = () => {
             tricks_label: 'Tricks',
             continue_to_tricks: 'Lock bids & play round',
             complete_round: 'Complete round',
+            game_finished: 'Game finished',
             score_table: 'Score table',
             add_round_points: 'Add round points',
             schwimmen: {

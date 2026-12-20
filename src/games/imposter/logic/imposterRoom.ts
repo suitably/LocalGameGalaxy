@@ -81,6 +81,12 @@ export function mostVoted(votes: Record<string, string>): string | null {
   return ranked[0][0];
 }
 
+/** Clamps an imposter count to 1..players-1 (NaN counts as 1). */
+export function clampImposterCount(count: number, playerCount: number): number {
+  const n = Number.isFinite(count) ? Math.floor(count) : 1;
+  return Math.max(1, Math.min(n, Math.max(1, playerCount - 1)));
+}
+
 /** Picks `count` distinct imposters (host side; `random` for tests). */
 export function drawImposters(ids: string[], count: number, random = Math.random): string[] {
   const pool = [...ids];
@@ -88,7 +94,7 @@ export function drawImposters(ids: string[], count: number, random = Math.random
     const j = Math.floor(random() * (i + 1));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  return pool.slice(0, Math.max(1, Math.min(count, ids.length - 1)));
+  return pool.slice(0, clampImposterCount(count, ids.length));
 }
 
 export function imposterRoomReducer(
@@ -104,7 +110,7 @@ export function imposterRoomReducer(
       return { ...state, hostId: action.hostId, players: action.players };
     case 'START': {
       if (state.phase !== 'SETUP' || state.players.length < 3) return state;
-      const imposterIds = action.imposterIds.filter((id) => seated(state, id));
+      const imposterIds = [...new Set(action.imposterIds)].filter((id) => seated(state, id));
       if (imposterIds.length === 0 || imposterIds.length >= state.players.length) return state;
       return {
         ...state,

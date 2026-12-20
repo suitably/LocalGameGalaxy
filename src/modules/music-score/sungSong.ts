@@ -32,6 +32,14 @@ const US_UNITS_PER_QUARTER = 4;
 export function sungParts(song: ScoreSong, partIds?: string[]): ScorePart[] {
   const vocal = exportableVocalParts(song);
   if (partIds) return vocal.filter((p) => partIds.includes(p.id));
+  // a karaoke duet keeps its tracks in place, even a track that only has line breaks
+  const karaoke = song.parts.filter((p) => p.guess === 'vocals' && !p.isDrum && p.phraseBreaks);
+  if (
+    karaoke.length > 1 &&
+    karaoke.length === song.parts.filter((p) => p.guess === 'vocals' && !p.isDrum).length
+  ) {
+    return karaoke;
+  }
   if (vocal.length > 0 && vocal.every((p) => p.phraseBreaks)) return vocal;
   return vocal.length === 2 ? vocal : vocal.slice(0, 1);
 }

@@ -6,6 +6,7 @@
  * Every device shows the shared dice and the whole score sheet (its own column highlighted).
  */
 import { createEmptyScores, kniffelReducer, INITIAL_KNIFFEL_STATE } from './kniffelReducer';
+import { calculateKniffel } from './kniffelScoring';
 import type { KniffelCategory, KniffelRules, KniffelState } from './types';
 
 export interface KniffelRoomState extends KniffelState {
@@ -74,6 +75,11 @@ export function kniffelRoomReducer(
       const scores = state.players[state.activePlayerIndex]?.scores;
       // A category is written once (the bonus counts up instead).
       if (!scores || (action.category !== 'kniffel_bonus' && scores[action.category] !== null))
+        return state;
+      if (
+        action.category === 'kniffel_bonus' &&
+        (!(scores.kniffel != null && scores.kniffel > 0) || calculateKniffel(state.dice) === 0)
+      )
         return state;
       return { ...state, ...kniffelReducer(state, { ...action, type: 'SCORE_CATEGORY' }) };
     }

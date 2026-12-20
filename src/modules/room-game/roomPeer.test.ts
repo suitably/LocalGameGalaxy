@@ -56,6 +56,32 @@ describe('RoomStatePeer over an in-memory RoomTransport (#647 S4)', () => {
     expect(guest.p.current).toEqual({ state: { h: 3 }, rev: 3 });
   });
 
+  it('after a host restart, late states of the old run stay rejected and duplicates ignored', () => {
+    const t = createMemoryTransport();
+    const sent: unknown[] = [];
+    t.subscribe('test_R1', (msg) => sent.push(msg));
+    const host1 = peer(t, 'h', true);
+    host1.p.start();
+    const guest = peer(t, 'g', false);
+    guest.p.start();
+    host1.p.dispatch({ player: 'h', n: 1 });
+    host1.p.dispatch({ player: 'h', n: 1 });
+    const late = sent.at(-1); // host1's rev 2, delivered again after the restart
+    host1.p.stop();
+
+    const host2 = peer(t, 'h', true);
+    host2.p.start(); // fresh run: rev 0, empty sheet
+    expect(guest.p.current).toEqual({ state: {}, rev: 0 });
+    host2.p.dispatch({ player: 'h', n: 7 });
+    t.publish('test_R1', late);
+    expect(guest.p.current).toEqual({ state: { h: 7 }, rev: 1 });
+
+    const seenBefore = guest.seen.length;
+    t.publish('test_R1', { kind: 'hello', from: 'x' }); // host2 re-sends rev 1: a duplicate
+    t.publish('test_R1', late);
+    expect(guest.seen.length).toBe(seenBefore);
+  });
+
   it('getRoomTransport follows the factory and can be restored', () => {
     const t = createMemoryTransport();
     const before = getRoomTransport('R1');

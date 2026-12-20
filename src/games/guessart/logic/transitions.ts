@@ -154,7 +154,7 @@ export function applyWordSelection(
     throw new Error('Word selection only allowed during selecting phase');
   }
   const word = payload.word.trim();
-  const mask = buildWordMask(payload.word);
+  const mask = buildWordMask(word);
   return {
     ...round,
     status: 'drawing',

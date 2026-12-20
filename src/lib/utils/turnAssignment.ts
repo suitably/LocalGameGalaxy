@@ -60,6 +60,10 @@ export const isGameBaseSnapshotNewer = <TPlayer extends ComparablePlayer>(
   existingGame: ComparableGame<TPlayer>,
   options: { comparePlayers?: boolean } = {},
 ): boolean | null => {
+  const snapTime = new Date(snapshotGame.updatedAt || 0).getTime();
+  const existTime = new Date(existingGame.updatedAt || 0).getTime();
+  // A strictly older snapshot is never newer, whatever differs (e.g. a later rename).
+  if (snapTime < existTime) return null;
   if (snapshotGame.name !== existingGame.name) return true;
   if (
     options.comparePlayers !== false &&
@@ -87,8 +91,6 @@ export const isGameBaseSnapshotNewer = <TPlayer extends ComparablePlayer>(
     return true;
   }
 
-  const snapTime = new Date(snapshotGame.updatedAt || 0).getTime();
-  const existTime = new Date(existingGame.updatedAt || 0).getTime();
   if (snapTime > existTime) return true;
   return null;
 };

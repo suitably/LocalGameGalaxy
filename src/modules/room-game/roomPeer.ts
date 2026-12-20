@@ -5,7 +5,14 @@
  * `{kind: 'state', rev}`; guests send actions and keep the newest state; a guest says hello
  * until the first state arrives, and the host answers a hello with its current state.
  */
-import { guestAccept, hostApply, type RoomHost, type RoomMessage } from './roomSync';
+import {
+  hostApply,
+  nextHostEpoch,
+  retireEpoch,
+  revisionOrder,
+  type RoomHost,
+  type RoomMessage,
+} from './roomSync';
 import type { RoomTransport } from './roomTransport';
 
 export interface RoomPeerOptions<S, A> {
@@ -29,11 +36,16 @@ export class RoomStatePeer<S, A> {
   private host: RoomHost<S>;
   private synced: boolean;
   private unsubscribe: (() => void) | null = null;
+  /** Host: this run's epoch. Guest: the epoch of the shown state (if its host sent one). */
+  private epoch: number | undefined;
+  /** Guest: host runs it has moved on from; their late states are ignored. */
+  private readonly retired = new Set<number>();
 
   constructor(opts: RoomPeerOptions<S, A>) {
     this.opts = opts;
     this.host = (opts.isHost && opts.initialHost) || { state: opts.initialState, rev: 0 };
     this.synced = opts.isHost;
+    if (opts.isHost) this.epoch = nextHostEpoch();
   }
 
   get current(): RoomHost<S> {
@@ -83,6 +95,7 @@ export class RoomStatePeer<S, A> {
       from: this.opts.playerId,
       rev: this.host.rev,
       state: this.host.state,
+      epoch: this.epoch,
     });
   }
 
@@ -100,7 +113,12 @@ export class RoomStatePeer<S, A> {
     if (this.opts.isHost) {
       if (msg.kind === 'hello') this.publishState();
       else if (msg.kind === 'action') this.applyAsHost(msg.action, msg.from);
-    } else if (msg.kind === 'state' && guestAccept(this.host.rev, msg.rev)) {
+    } else if (
+      msg.kind === 'state' &&
+      revisionOrder({ rev: this.host.rev, epoch: this.epoch }, msg, this.retired) > 0
+    ) {
+      retireEpoch(this.retired, this.epoch, msg.epoch);
+      if (msg.epoch !== undefined) this.epoch = msg.epoch;
       this.host = { state: msg.state, rev: msg.rev };
       this.synced = true;
       this.opts.persist?.(this.host);

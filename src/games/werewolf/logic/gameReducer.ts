@@ -1,5 +1,5 @@
 import { INITIAL_STATE, getNextPhase } from './types';
-import type { GameState, Role, Action, PlayerPowerState } from './types';
+import type { GameState, Player, Role, Action, PlayerPowerState } from './types';
 import { generateUUID } from '../../../lib/uuid';
 import { shuffle } from '../../../lib/utils/shuffle';
 import { getDeathCascade, getWinningFaction, isWerewolfRole } from './utils';
@@ -125,6 +125,7 @@ export const gameReducer = (state: GameState, action: Action): GameState => {
       const { phase, incrementRound } = getNextPhase(state.phase);
       let newPlayers = state.players;
       let victims: string[] = [];
+      let nightLog = state.nightActionLog;
 
       // Process deaths from night action log when transitioning to day
       if (phase === 'DAY') {
@@ -133,7 +134,7 @@ export const gameReducer = (state: GameState, action: Action): GameState => {
           victims.includes(p.id) ? { ...p, isAlive: false } : p,
         );
         // Update log to include cascade victims
-        state.nightActionLog = victims;
+        nightLog = victims;
 
         // Clear temporary night flags
         newPlayers = newPlayers.map((p) => ({
@@ -152,18 +153,19 @@ export const gameReducer = (state: GameState, action: Action): GameState => {
         players: newPlayers,
         phase,
         round: incrementRound ? state.round + 1 : state.round,
-        nightActionLog: phase === 'NIGHT' ? [] : state.nightActionLog, // Clear log at start of night
+        nightActionLog: phase === 'NIGHT' ? [] : nightLog, // Clear log at start of night
         nightDecisions: phase === 'NIGHT' ? [] : state.nightDecisions, // Clear decisions at start of night
       };
 
-      // Angel Transformation: If Angel survives the first day, they become a Villager
-      if (state.phase === 'VOTING' && state.round === 1 && phase === 'NIGHT') {
-        newState.players = newState.players.map((p) =>
-          p.role === 'ANGEL' && p.isAlive ? { ...p, role: 'VILLAGER' } : p,
-        );
-      }
+      if (phase === 'NIGHT') newState.players = transformAngel(state, newState.players, phase);
 
-      return phase === 'DAY' ? checkHunterDeath(newState, victims) : newState;
+      if (phase !== 'DAY') return newState;
+
+      // Hunter shot first (the win check runs after the shot); otherwise check daybreak win
+      const afterHunter = checkHunterDeath(newState, victims);
+      if (afterHunter.phase === 'HUNTER_SHOT') return afterHunter;
+      const winner = getWinningFaction(newPlayers, [...DEFAULT_ROLES, ...state.customRoles]);
+      return winner ? { ...afterHunter, phase: 'GAME_OVER', winner } : afterHunter;
     }
 
     case 'KILL_PLAYER': {
@@ -193,10 +195,11 @@ export const gameReducer = (state: GameState, action: Action): GameState => {
       const { phase, incrementRound } = getNextPhase(state.phase);
       const finalState = {
         ...state,
-        players: newPlayers,
-        nightActionLog: [...(state.nightActionLog || []), ...victims].filter(
-          (v, i, a) => a.indexOf(v) === i,
-        ),
+        players: phase === 'NIGHT' ? transformAngel(state, newPlayers, phase) : newPlayers,
+        nightActionLog:
+          phase === 'NIGHT'
+            ? []
+            : [...(state.nightActionLog || []), ...victims].filter((v, i, a) => a.indexOf(v) === i),
         phase,
         round: incrementRound ? state.round + 1 : state.round,
       };
@@ -318,13 +321,17 @@ export const gameReducer = (state: GameState, action: Action): GameState => {
         case 'HEAL':
           // Witch heals
           newPlayers = newPlayers.map((p) => {
-            if (p.id === nightAction.targetId) {
-              return { ...p, powerState: { ...p.powerState, isDeadSoon: false } };
-            }
-            if (role === 'WITCH') {
-              return { ...p, powerState: { ...p.powerState, hasHealPotion: false } };
-            }
-            return p;
+            const healed = p.id === nightAction.targetId;
+            const spends = role === 'WITCH' && p.role === 'WITCH';
+            if (!healed && !spends) return p;
+            return {
+              ...p,
+              powerState: {
+                ...p.powerState,
+                ...(healed ? { isDeadSoon: false } : {}),
+                ...(spends ? { hasHealPotion: false } : {}),
+              },
+            };
           });
           // Remove from log if it was there
           newNightActionLog = newNightActionLog.filter((id) => id !== nightAction.targetId);
@@ -333,19 +340,18 @@ export const gameReducer = (state: GameState, action: Action): GameState => {
           // Guardian or Survivor protects
           newPlayers = newPlayers.map((p) => {
             const targetId = nightAction.targetId || (p.role === 'SURVIVOR' ? p.id : null);
-            if (p.id === targetId) {
-              return { ...p, powerState: { ...p.powerState, isProtected: true } };
-            }
-            if (p.role === 'SURVIVOR' && nightAction.targetId === '') {
-              return {
-                ...p,
-                powerState: {
-                  ...p.powerState,
-                  protectionsLeft: (p.powerState.protectionsLeft || 0) - 1,
-                },
-              };
-            }
-            return p;
+            const selfProtect = p.role === 'SURVIVOR' && nightAction.targetId === '';
+            if (p.id !== targetId && !selfProtect) return p;
+            return {
+              ...p,
+              powerState: {
+                ...p.powerState,
+                ...(p.id === targetId ? { isProtected: true } : {}),
+                ...(selfProtect
+                  ? { protectionsLeft: (p.powerState.protectionsLeft || 0) - 1 }
+                  : {}),
+              },
+            };
           });
           break;
         case 'LINK_LOVERS':
@@ -379,7 +385,7 @@ export const gameReducer = (state: GameState, action: Action): GameState => {
         case 'CHOOSE_CAMP':
           newPlayers = newPlayers.map((p) =>
             p.role === 'WOLFDOG'
-              ? { ...p, powerState: { ...p.powerState, camp: nightAction.camp } }
+              ? { ...p, powerState: { ...p.powerState, chosenCamp: nightAction.camp } }
               : p,
           );
           break;
@@ -570,6 +576,12 @@ export const gameReducer = (state: GameState, action: Action): GameState => {
       return state;
   }
 };
+
+/** Angel who survives the first day's vote becomes a Villager. */
+const transformAngel = (state: GameState, players: Player[], next: GameState['phase']): Player[] =>
+  state.phase === 'VOTING' && state.round === 1 && next === 'NIGHT'
+    ? players.map((p) => (p.role === 'ANGEL' && p.isAlive ? { ...p, role: 'VILLAGER' } : p))
+    : players;
 
 const checkHunterDeath = (state: GameState, newVictimIds: string[]): GameState => {
   const newlyDeadHunters = state.players

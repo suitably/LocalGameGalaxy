@@ -1,0 +1,5 @@
+## 2026-12-20 — Logic audit round 1 (agent)
+
+- New `docs/tasks/LOGIC-AUDIT-2026-12.md`: 52 findings with a failing `*.audit.test.ts` each, fix slices, and 14 rule questions for the maintainer.
+- `docs/tech/sync-protocol.md`: room-game state messages carry an optional host `epoch`; a restarted host is followed instead of ignored.
+- `docs/open-questions.md`: Q31 points to the audit's question list.

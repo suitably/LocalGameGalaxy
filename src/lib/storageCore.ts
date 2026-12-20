@@ -243,11 +243,14 @@ export const STORAGE_PREFIXES = {
 } as const;
 
 const memoryFallback = new Map<string, string>();
+/** Keys whose last write to localStorage failed (quota): the memory copy is the newer one. */
+const memoryOnlyKeys = new Set<string>();
 
 function parseJsonOr<T>(val: string | null | undefined, fallback: T): T {
   if (!val) return fallback;
   try {
-    return JSON.parse(val) as T;
+    const parsed = JSON.parse(val) as T | null;
+    return parsed === null ? fallback : parsed;
   } catch {
     return fallback;
   }
@@ -256,6 +259,7 @@ function parseJsonOr<T>(val: string | null | undefined, fallback: T): T {
 export const storage = {
   get(key: string, fallback = ''): string {
     try {
+      if (memoryOnlyKeys.has(key)) return memoryFallback.get(key) ?? fallback;
       if (typeof localStorage !== 'undefined') {
         return localStorage.getItem(key) ?? fallback;
       }
@@ -266,35 +270,38 @@ export const storage = {
   },
 
   set(key: string, value: string): void {
+    memoryFallback.set(key, value);
     try {
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem(key, value);
       }
-      memoryFallback.set(key, value);
+      memoryOnlyKeys.delete(key);
     } catch {
-      memoryFallback.set(key, value);
+      memoryOnlyKeys.add(key);
     }
   },
 
   remove(key: string): void {
+    memoryFallback.delete(key);
+    memoryOnlyKeys.delete(key);
     try {
       if (typeof localStorage !== 'undefined') {
         localStorage.removeItem(key);
       }
-      memoryFallback.delete(key);
     } catch {
-      memoryFallback.delete(key);
+      // memory copy already removed
     }
   },
 
   clear(): void {
+    memoryFallback.clear();
+    memoryOnlyKeys.clear();
     try {
       if (typeof localStorage !== 'undefined') {
         localStorage.clear();
       }
-      memoryFallback.clear();
     } catch {
-      memoryFallback.clear();
+      // memory copy already cleared
     }
   },
 

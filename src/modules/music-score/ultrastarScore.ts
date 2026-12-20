@@ -31,7 +31,9 @@ function syllable(note: UltraStarNote, next: UltraStarNote | undefined): string 
     !/\s$/.test(note.text) &&
     !/^\s/.test(next.text) &&
     next.text.trim() !== '';
-  return continues && text ? `${text}-` : text;
+  if (continues && text) return `${text}-`;
+  // a literal trailing hyphen of a finished word: a trailing space keeps it apart from a continuation
+  return text.endsWith('-') ? `${text} ` : text;
 }
 
 function toPart(track: { name: string; notes: UltraStarNote[] }, index: number): ScorePart {
@@ -72,7 +74,13 @@ export function ultraStarToScore(
   parsed: UltraStarSong,
   source = 'song.txt',
 ): { song: ScoreSong; marks: BarMark[] } {
-  const parts = parsed.tracks.map(toPart).filter((p) => p.notes.length > 0);
+  const all = parsed.tracks.map(toPart);
+  // keep empty tracks before the last singing one, so a later track keeps its index (duet)
+  let lastSung = -1;
+  all.forEach((p, i) => {
+    if (p.notes.length > 0) lastSung = i;
+  });
+  const parts = all.slice(0, lastSung + 1);
   const lastEnd = Math.max(0, ...parts.flatMap((p) => p.notes.map((n) => n.t + n.dur)));
   const bars = Math.max(1, Math.ceil(lastEnd / BAR_BEATS));
   const measureStarts = Array.from({ length: bars }, (_, i) => i * BAR_BEATS);
