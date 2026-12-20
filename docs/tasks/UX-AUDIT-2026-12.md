@@ -152,3 +152,11 @@ Decisions (orchestrator):
 
 - **C1** (one implementer, locale files only: `public/locales/{de,en}/translation.json`, the five `src/games/*/i18n/index.ts`): L1–L5. Work with a script that lists candidates, then edit; never rename keys. After editing: `npm test` (tests may assert English strings — update those assertions), `npx tsc -b`.
 - **C2** (separate PR, after C1): for every `t('key', 'fallback')` whose key exists in both locale sources, remove the fallback argument (scripted); where the key is missing, add it to both locales and remove the fallback. Tests with a `t` mock that returns the fallback need the key mapped instead.
+
+## Round 8: header on phones
+
+| #   | Finding                                                                                                                                      | Where                                              | Slice |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ----- |
+| M1  | With three or more always-visible game actions plus settings and feedback, the page title is cut to "Five…", "Dice…", "Col…" at 390 px width | Five Dice, Dice Grid, Color Rows, Card game scores | H1    |
+
+- **H1** (shared header, e.g. `src/components/layout/GlobalHeader*` and the menu-item rendering; one implementer): on phones (`useIsPhone()`) show at most two always-visible game actions, in registration order; further `showAlways` items move into the existing overflow menu with icon and label. Tablet and desktop unchanged. No change to the games' registrations. Add a unit test for the split function (pure, in `logic/` or next to the header).
