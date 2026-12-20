@@ -1,10 +1,10 @@
 ---
 type: ADR
 title: 'ADR-0013: The host device is the default transport; public brokers and trackers are the fallback'
-description: 'Proposed: the host device (Linux or Android host app) is the hub of a WebRTC star for room sync; guests stay plain browsers on the hosted HTTPS page; an encrypted rendezvous carries only the handshake; public brokers and trackers are the fallback.'
+description: 'Accepted as amended by ADR-0014: the host device (Linux or Android host app) is the hub of a WebRTC star for room sync; guests stay plain browsers on the hosted HTTPS page; an encrypted rendezvous carries only the handshake; public brokers and trackers are the fallback.'
 resource: src/modules/room-game/roomTransport.ts
-tags: [adr, transport, mqtt, webrtc, signaling, android, linux, companion-server, proposed]
-status: draft
+tags: [adr, transport, mqtt, webrtc, signaling, android, linux, companion-server]
+status: active
 generated:
   at: 2026-12-20T12:00:00+01:00
   by: claude-code
@@ -24,12 +24,12 @@ sources:
 
 ## Status
 
-**Proposed** 2026-12-20. The maintainer has to accept it ([open-questions Q30](../open-questions.md)). It states the maintainer's goal of 2026-12-20: in the end the host is an Android or Linux device running the host app, and the standard connection path goes through it. Docker Compose stays as an offer for people who run their own server, not as the default. Constraints set the same day: no Cloudflare tunnel in the default path, and a guest is a browser on the hosted HTTPS page, never forced to install an app.
+**Accepted as amended by [ADR-0014](0014-serverless-room-handshake.md)** on 2026-12-20: the star with the host as hub and browser guests are accepted; decision 2(b) (project-run rendezvous) and decision 3 (fallback order) are replaced by ADR-0014, which also answers open point 1. It states the maintainer's goal of 2026-12-20: in the end the host is an Android or Linux device running the host app, and the standard connection path goes through it. Docker Compose stays as an offer for people who run their own server, not as the default. Constraints set the same day: no Cloudflare tunnel in the default path, and a guest is a browser on the hosted HTTPS page, never forced to install an app.
 
 ## Context
 
 - **Today.** Party rooms and synced games use MQTT over public brokers (`DEFAULT_BROKER_URLS` in `src/modules/sync/MqttMailboxService.ts`: `broker.hivemq.com`, then `test.mosquitto.org`), end-to-end encrypted per [ADR-0009](0009-mqtt-end-to-end-encryption.md), behind the `RoomTransport` interface in `src/modules/room-game/roomTransport.ts`. Melodiq phone clients (microphone, remote, TV) use WebRTC data channels (`simple-peer`, `src/lib/webrtc/useWebRTCClient.ts`) with BitTorrent-tracker signaling ([ADR-0002](0002-bittorrent-tracker-signaling.md)). The companion server serves songs and the push relay.
-- **Broker failover is weak.** `MqttMailboxService` advances its broker index in the `error` handler, but the already created `mqtt` client keeps reconnecting to the first URL, so a blocked first broker does not lead to the second one in a running session. Read from the code, not run.
+- **Broker failover is weak.** `MqttMailboxService` advances its broker index in the `error` handler, but the already created `mqtt` client keeps reconnecting to the first URL, so a blocked first broker does not lead to the second one in a running session. Read from the code, not run. _Fixed after this ADR: the service now uses all listed brokers at once ([sync-protocol](../tech/sync-protocol.md#brokers-and-connection))._
 - **Evidence ([UX audit round 10](../tasks/UX-AUDIT-2026-12.md)).** On a real phone a DNS filter blocked the first broker and the room silently stayed empty. All party games were tested against a small local MQTT-over-WebSocket broker in a test harness. An "offline-first" app's party room currently needs an internet broker. **Unverified:** the DNS-filter finding is not written in the audit file as such; it is the maintainer's account.
 - **Constraint: secure context.** The hosted web app is an HTTPS page; browsers block `ws://` and `http://` to a LAN address from it (mixed content). A page served from `http://<LAN-IP>` is not a secure context: no microphone, service worker or wake lock ([secrets-management §4](../tech/secrets-management.md#4-https-for-phones)). The server has no TLS; the documented ways are a Cloudflare quick tunnel or a reverse proxy (neither is acceptable as the default path, see constraints above) ([server-runbook §5](../operations/server-runbook.md#5-https), [webrtc-tracker §4](../operations/webrtc-tracker.md#4-security--mixed-content-restrictions)).
 - **Hosts.** The Linux host app (Ludus) exists and starts the server as a child process ([ADR-0012](0012-linux-host-app.md), `linux/ludus/server/supervisor.py`). The Android host is open work ([LINUX-HOST-APP, later Android host](../tasks/LINUX-HOST-APP.md#later-android-host-without-the-helper)).
@@ -38,7 +38,7 @@ sources:
 - **Late joiners today** get state from MQTT retained messages: `roomMailbox` retains only the host's last state (`retain: isStateMessage`).
 - **Existing host RPC.** Melodiq already has request/response logic that does not need HTTP to the LAN: `src/games/melodiq/logic/hostSettingsRpc.ts` (via `useHostSettingsRpc.ts`) and `feedbackRpc.ts` (via `useFeedbackRelay.ts`). **Unverified:** that both travel over the data channel; only the file names were checked.
 
-## Decision (proposed)
+## Decision (2(b) and 3 replaced by ADR-0014)
 
 1. **One server, three packagings:** Linux host app, Android host app (open), Docker Compose for self-hosters. One protocol for all.
 2. **When a room has a host device, room and game sync default to the WebRTC star transport** (`peerTransport.ts`, selected in `getRoomTransport()`), with the host as hub. The ADR-0009 end-to-end encryption stays. WebRTC data channels are allowed from HTTPS pages, are encrypted, run directly on the LAN and need no certificate on the host.

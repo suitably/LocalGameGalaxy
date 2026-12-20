@@ -1,0 +1,1 @@
+- **Serverless party rooms, groundwork** (ADR-0014): compact encoding of a WebRTC handshake (`src/lib/webrtc/logic/compactSdp.ts`) so it fits into a QR code. Not used by any screen yet.

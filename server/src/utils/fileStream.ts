@@ -7,7 +7,7 @@ import type { Context } from 'hono';
  * understand (multi-range, other units; the full file is sent, as RFC 9110 allows) and
  * `'unsatisfiable'` for a range outside the file.
  */
-export function parseRange(
+function parseRange(
   header: string,
   fileSize: number,
 ): { start: number; end: number } | 'unsatisfiable' | null {
