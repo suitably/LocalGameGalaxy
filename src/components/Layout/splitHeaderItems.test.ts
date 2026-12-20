@@ -21,4 +21,20 @@ describe('splitHeaderItems', () => {
     expect(labels(r.toolbar)).toEqual(['a', 'b']);
     expect(labels(r.overflow)).toEqual(['c', 'd']);
   });
+  it('maxPhoneItems lowers the phone cap', () => {
+    const r = splitHeaderItems(items, { isDesktop: false, isPhone: true, maxPhoneItems: 1 });
+    expect(labels(r.toolbar)).toEqual(['a']);
+    expect(labels(r.overflow)).toEqual(['b', 'c', 'd']);
+  });
+  it('maxPhoneItems does not affect tablet or desktop', () => {
+    const t = splitHeaderItems(items, { isDesktop: false, isPhone: false, maxPhoneItems: 1 });
+    expect(labels(t.toolbar)).toEqual(['a', 'b', 'd']);
+    const d = splitHeaderItems(items, { isDesktop: true, isPhone: false, maxPhoneItems: 0 });
+    expect(labels(d.toolbar)).toEqual(['a', 'b', 'c', 'd']);
+  });
+  it('maxPhoneItems 0 moves every action to overflow', () => {
+    const r = splitHeaderItems(items, { isDesktop: false, isPhone: true, maxPhoneItems: 0 });
+    expect(r.toolbar).toEqual([]);
+    expect(labels(r.overflow)).toEqual(['a', 'b', 'c', 'd']);
+  });
 });
