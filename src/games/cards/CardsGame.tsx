@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 
 import { useTranslation } from 'react-i18next';
 import { GameLayout } from '../../components/Layout/GameLayout';
+import { GameHelp } from '../../components/common/GameHelp';
 import { initCardsI18n } from './i18n';
 import { usePageTitle } from '../../context/titleContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
@@ -35,7 +36,10 @@ export const CardsGame: React.FC = () => {
   return (
     <GameLayout maxWidth="md">
       {!activeSession ? (
-        <CardsLobby onStartGame={handleStartGame} />
+        <>
+          <GameHelp i18nKey="games.cards.help" />
+          <CardsLobby onStartGame={handleStartGame} />
+        </>
       ) : activeSession.game.trackerType === 'lives_elimination' ? (
         <SchwimmenGameView
           initialPlayers={activeSession.players}

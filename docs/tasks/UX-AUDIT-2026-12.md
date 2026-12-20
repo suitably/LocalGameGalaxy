@@ -88,3 +88,22 @@ Round-3 fixes re-measured: no dialog in local games, no raw placeholders, status
 | H3  | Tracker URLs are cut off without an ellipsis                                                              | Settings › Connectivity | U1    |
 
 - **U1** (one implementer, three small fixes): Werewolf start button → same component/props as Imposter's start bar; hub filter row → start-aligned when it overflows (e.g. `justifyContent: 'safe center'` or auto margins on first/last child), centred when it fits; tracker URL → `text-overflow: ellipsis` with the full URL as `title`.
+
+## Round 5 (maintainer 2026-12-20: continue with everything, do not wait between rounds)
+
+- **V1 — Five Dice sheet height** (`src/games/kniffel` only): from the desktop breakpoint use compact rows (hide or inline the per-row hint line, smaller row padding) so upper and lower section fit at 1366×768 without scrolling; phone and tablet unchanged.
+- **V2 — help for games without one** (Werewolf, Storyteller, Cards, Draw Pot; one implementer): header info icon exactly like Imposter (`useHeaderLayout().setMenuItems`, label `common.a11y.info`), opening a dialog with 3–5 short sentences on how the game works, in de and en, placed where the game keeps its strings. Reuse Imposter's dialog component if it is shared; otherwise a plain MUI `Dialog`. Text describes only what the code does (read the game's logic and hub description first).
+
+### Round 5 audit: late-game states, TV, Melodiq, two-device party
+
+Captured on a phone: Imposter to the vote, Werewolf role reveal, Card scores to the winner, Word Guess lost, Darts mid-leg, Color Rows with crosses; on a laptop: `/tv`, Melodiq TV, Melodiq, queue, party host, game picker. The companion server and tracker ran locally. **Not verified:** the guest phone never connected to the host in headless Chromium (both showed one player), so synced game screens are still unaudited.
+
+| #   | Finding                                                                                                                              | Where                                         | Slice |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- | ----- |
+| J1  | "Connected Players" and its caption share one row and wrap into each other; the leave icon stands alone on its own row               | Party lobby, phone                            | W1    |
+| J2  | Action buttons and selected toggles are teal (`color="secondary"`); DESIGN.md §2.2 reserves the accent for focus, "you" and the turn | Werewolf "Next", "Hide dice", Color Rows mode | W2    |
+| J3  | Header title is "Nexumia" instead of the page name                                                                                   | Melodiq song queue                            | W3    |
+
+- **W1** (`src/features/party/**` lobby components): on phones stack the caption under the "Connected Players" title; put the leave action next to "Share Lobby" (same row, labelled button or icon with aria-label); no behaviour change.
+- **W2** (`src/games/werewolf`, `kniffel`, `knister`, `qwixx`): buttons, toggle buttons and selectable chips that use `color="secondary"` for an action or a selected state → primary (contained primary for the main action, like "Reveal Role"). Leave turn/"you" markers and status colours alone. List every place changed.
+- **W3** (`src/games/melodiq` queue route): set the page title via `usePageTitle` like the other Melodiq screens (existing translation key if there is one, else add de + en).

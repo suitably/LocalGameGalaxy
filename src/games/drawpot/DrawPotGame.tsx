@@ -9,6 +9,7 @@ import { Button, Stack, Typography } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
+import { GameHelp } from '../../components/common/GameHelp';
 import { GameLayout } from '../../components/Layout/GameLayout';
 import { loadHistory, loadHosted, removeHistory, removeHosted } from './logic/localStore';
 import { PotList } from './components/PotList';
@@ -25,6 +26,7 @@ export const DrawPotGame: React.FC = () => {
 
   return (
     <GameLayout maxWidth="sm">
+      <GameHelp i18nKey="games.drawpot.help" />
       <Stack spacing={3}>
         <Stack spacing={1}>
           <Typography color="text.secondary">{t('drawpot.home.intro')}</Typography>

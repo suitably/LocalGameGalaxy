@@ -1,0 +1,1 @@
+- **"How to play" in Werewolf, Storyteller, Card game scores and Draw Pot**: the info icon in the header opens a short explanation, as in Imposter and GuessArt. On laptops the whole Five Dice score sheet fits on the screen.

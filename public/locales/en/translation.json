@@ -358,6 +358,15 @@
         "not_ready": "Not ready yet",
         "ready_waiting": "{{count}} of {{total}} are ready. The vote starts when more than half are.",
         "pack_time_left": "{{count}} s left – then the most picked player dies (a tie: nobody)."
+      },
+      "help": {
+        "title": "How to play",
+        "rules": [
+          "One device is passed around: each player secretly looks at their role card, then hands it on.",
+          "Night: the narrator calls the roles one by one; werewolves pick a victim and special roles use their power.",
+          "Day: everyone discusses who the werewolves are and the village votes someone out.",
+          "The village wins when all werewolves are gone; the werewolves win when they match the villagers in number."
+        ]
       }
     },
     "imposter": {
@@ -525,7 +534,16 @@
     },
     "storyteller": {
       "title": "Storyteller",
-      "description": "Collaborative story writing game! Write stories turn by turn with modular modifiers like Blind Mode, Time Attack, and Word Roulette."
+      "description": "Collaborative story writing game! Write stories turn by turn with modular modifiers like Blind Mode, Time Attack, and Word Roulette.",
+      "help": {
+        "title": "How to play",
+        "rules": [
+          "Add the players and start a story; everyone writes one contribution per turn.",
+          "The next player continues where the last one stopped. Players marked as remote get their own turn link.",
+          "Optional modifiers: Blind Mode (only the last words are visible), Time Attack (countdown) and Word Roulette (required words).",
+          "When the story is finished you can read it in full and copy it."
+        ]
+      }
     },
     "garticphone": {
       "title": "Drawing Telephone",
@@ -1982,7 +2000,16 @@
     },
     "drawpot": {
       "title": "Draw Pot",
-      "description": "Draw names, teams or secret santa partners via a shared link"
+      "description": "Draw names, teams or secret santa partners via a shared link",
+      "help": {
+        "title": "How to play",
+        "rules": [
+          "Create a pot with names, teams or any entries, one per line; \"Name *3\" puts an entry in three times.",
+          "Send the link: everyone opens it on their own phone and draws. Results stay on each device.",
+          "Choose Draw pot (random draws) or Secret santa (everyone draws exactly one other person).",
+          "Only the host link can change or delete the pot; it is deleted automatically after 60 days."
+        ]
+      }
     }
   },
   "lobby": {

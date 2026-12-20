@@ -10,7 +10,7 @@ import { gridLine, potentialFill, scoreNumberSx } from './kniffelBoardStyles';
 const rowSx = { display: 'flex', alignItems: 'center', borderBottom: gridLine } as const;
 
 export const KniffelSectionLabel: React.FC<{ label: string }> = ({ label }) => (
-  <Box sx={{ px: 1, py: 0.5, bgcolor: 'action.hover' }}>
+  <Box sx={{ px: 1, py: { xs: 0.5, md: 0.25 }, bgcolor: 'action.hover' }}>
     <Typography
       variant="caption"
       sx={{ letterSpacing: 2, textTransform: 'uppercase', color: 'text.secondary' }}
@@ -27,9 +27,20 @@ interface LabelCellProps {
 }
 
 const KniffelLabelCell: React.FC<LabelCellProps> = ({ label, hint, dieFace }) => (
-  <Box sx={{ flex: 2, display: 'flex', alignItems: 'center', gap: 1, p: 1 }}>
+  <Box
+    sx={{ flex: 2, display: 'flex', alignItems: 'center', gap: 1, p: 1, py: { md: 0 } }}
+    title={hint}
+  >
     {dieFace && (
-      <Die3D value={dieFace} sx={{ width: 24, height: 24, fontSize: '1rem', minWidth: 24 }} />
+      <Die3D
+        value={dieFace}
+        sx={{
+          width: { xs: 24, md: 20 },
+          height: { xs: 24, md: 20 },
+          fontSize: { xs: '1rem', md: '0.8rem' },
+          minWidth: { xs: 24, md: 20 },
+        }}
+      />
     )}
     <Box>
       <Typography variant="body2" fontWeight="bold">
@@ -38,7 +49,7 @@ const KniffelLabelCell: React.FC<LabelCellProps> = ({ label, hint, dieFace }) =>
       <Typography
         variant="caption"
         color="text.secondary"
-        sx={{ display: { xs: 'none', sm: 'block' } }}
+        sx={{ display: { xs: 'none', sm: 'block', md: 'none' } }}
       >
         {hint}
       </Typography>
@@ -74,6 +85,7 @@ export const KniffelScoreCell: React.FC<ScoreCellProps> = ({
         flex: 1,
         minWidth: 50,
         p: 1,
+        py: { md: 0.125 },
         textAlign: 'center',
         borderLeft: gridLine,
         cursor: clickable ? 'pointer' : 'default',
@@ -117,7 +129,7 @@ export const KniffelSumRow: React.FC<{ label: string; values: (number | string)[
   values,
 }) => (
   <Box sx={{ ...rowSx, bgcolor: 'action.hover' }}>
-    <Box sx={{ flex: 2, p: 1 }}>
+    <Box sx={{ flex: 2, p: 1, py: { md: 0.125 } }}>
       <Typography variant="body2" fontWeight="bold">
         {label}
       </Typography>
@@ -130,6 +142,7 @@ export const KniffelSumRow: React.FC<{ label: string; values: (number | string)[
           minWidth: 50,
           textAlign: 'center',
           p: 1,
+          py: { md: 0.125 },
           borderLeft: gridLine,
           fontWeight: 'bold',
           ...scoreNumberSx,
