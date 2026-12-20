@@ -15,7 +15,7 @@ import {
   type PiecePalette,
   type SchemeTokens,
 } from './themeTokens';
-import { TOUCH_TARGET, invisibleHitArea } from './touchTarget';
+import { TOUCH_TARGET, coarseDeletableChip, invisibleHitArea } from './touchTarget';
 
 declare module '@mui/material/styles' {
   /** `primary.text`: primary-coloured text and thin parts (DESIGN.md §2.2); yellow fails on paper. */
@@ -161,7 +161,7 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
       styleOverrides: { root: { minWidth: TOUCH_TARGET, minHeight: TOUCH_TARGET } },
     },
     MuiToggleButton: {
-      styleOverrides: { root: { minHeight: TOUCH_TARGET } },
+      styleOverrides: { root: { minHeight: TOUCH_TARGET, borderRadius: 12 } },
       variants: [
         {
           props: { color: 'primary' },
@@ -221,6 +221,7 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
           ...invisibleHitArea(TOUCH_TARGET, 'y'),
           // The overlay must not cover the X, or a tap removes nothing (#798).
           '& .MuiChip-deleteIcon': { position: 'relative', zIndex: 1 },
+          ...coarseDeletableChip,
         },
         outlinedPrimary: ({ theme }) => ({ color: primaryText(theme) }),
       },

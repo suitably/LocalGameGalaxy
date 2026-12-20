@@ -168,7 +168,6 @@ const StorytellerLocalGame: React.FC = () => {
   if (!game) {
     return (
       <Box sx={{ width: '100%', height: '100%', overflowY: 'auto' }}>
-        <NotificationChoiceDialog />
         <StoryLobby
           players={lobbyPlayers}
           modifiers={modifiers}

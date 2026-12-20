@@ -145,7 +145,6 @@ const GuessArtLocalGame: React.FC = () => {
   if (!activeGameId || !game) {
     return (
       <Box sx={{ width: '100%', height: '100%', overflowY: 'auto' }}>
-        <NotificationChoiceDialog />
         <JoinLinkNotice status={joinStatus} />
         <GameSetup
           players={lobbyPlayers}

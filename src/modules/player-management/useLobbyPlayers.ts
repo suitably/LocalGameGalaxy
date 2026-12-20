@@ -1,10 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { storage } from '../../lib/storage';
-import type {
-  LobbyPlayerItem,
-  UseLobbyPlayersOptions,
-  UseLobbyPlayersResult,
-} from './types';
+import { defaultPlayerNames } from '../../lib/defaultPlayerName';
+import type { LobbyPlayerItem, UseLobbyPlayersOptions, UseLobbyPlayersResult } from './types';
 import {
   addPlayerToLobby,
   normalizePlayerItem,
@@ -15,7 +12,7 @@ import {
 export const useLobbyPlayers = (options: UseLobbyPlayersOptions): UseLobbyPlayersResult => {
   const {
     storageKey,
-    defaultPlayers = [{ name: 'Spieler 1' }, { name: 'Spieler 2' }],
+    defaultPlayers = defaultPlayerNames(2).map((name) => ({ name })),
     minPlayers = 2,
     maxPlayers,
     legacyStorageKeys = [],

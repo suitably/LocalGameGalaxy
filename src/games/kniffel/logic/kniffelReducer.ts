@@ -1,5 +1,6 @@
 import type { KniffelAction, KniffelState, KniffelPlayer, KniffelScores } from './types';
 import { generateUUID } from '../../../lib/uuid';
+import { defaultPlayerName } from '../../../lib/defaultPlayerName';
 
 export const createEmptyScores = (): KniffelScores => ({
   ones: null,
@@ -20,8 +21,8 @@ export const createEmptyScores = (): KniffelScores => ({
 
 export const INITIAL_KNIFFEL_STATE: KniffelState = {
   players: [
-    { id: generateUUID(), name: 'Spieler 1', scores: createEmptyScores() },
-    { id: generateUUID(), name: 'Spieler 2', scores: createEmptyScores() },
+    { id: generateUUID(), name: defaultPlayerName(1), scores: createEmptyScores() },
+    { id: generateUUID(), name: defaultPlayerName(2), scores: createEmptyScores() },
   ],
   activePlayerIndex: 0,
   dice: [1, 2, 3, 4, 5], // Initial display state

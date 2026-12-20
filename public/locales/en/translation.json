@@ -2001,6 +2001,7 @@
     "open": "Open {{name}}"
   },
   "common": {
+    "defaultPlayerName": "Player {{no}}",
     "loading": "Loading…",
     "add": "Add",
     "retry": "Retry",

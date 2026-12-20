@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
+import { defaultPlayerNames } from '../../lib/defaultPlayerName';
 import { Box } from '@mui/material';
 import InfoOutlinedIcon from '@mui/icons-material/InfoRounded';
 import { useTranslation } from 'react-i18next';
@@ -30,7 +31,7 @@ export const ImposterGame: React.FC = () => {
     removePlayer,
   } = useLobbyPlayers({
     storageKey: STORAGE_KEYS.IMPOSTER_SETUP_PLAYERS,
-    defaultPlayers: ['Spieler 1', 'Spieler 2', 'Spieler 3'],
+    defaultPlayers: defaultPlayerNames(3),
     minPlayers: 3,
     maxPlayers: 20,
   });

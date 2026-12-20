@@ -1,0 +1,55 @@
+---
+type: Spec
+title: 'UX/UI audit December 2026: laptop and phone'
+description: 'Findings from a screenshot and metric pass over hub, settings, party lobby and all 16 game entry screens at 1366x768 and 390x844, with the slices delegated to implementer subagents and the open follow-ups.'
+tags: [ux, ui, audit, consistency, spec]
+status: draft
+generated:
+  at: 2026-12-20T15:00:00+01:00
+  by: claude-code
+verified:
+  at: 2026-12-20
+  method: 'Playwright screenshots and DOM metrics (control sizes, font sizes, radii, overflow) of 19 routes in two viewports on the dev server, locale en-US; F2 and F3 sources confirmed with grep.'
+sources:
+  - 'src/lib/theme.ts'
+  - 'src/modules/player-management/useLobbyPlayers.ts'
+  - 'src/components/push/NotificationChoiceDialog.tsx'
+  - 'DESIGN.md'
+---
+
+# UX/UI audit December 2026
+
+Method: 19 routes × 2 viewports (laptop 1366×768, phone 390×844), fresh profile, English locale. Flow: [multi-agent-token-strategy.md §8](../workflows/multi-agent-token-strategy.md).
+
+What already holds everywhere: one header (57 px laptop, 49 px phone), no horizontal overflow, no unnamed buttons, no text under 12 px, sticky primary "Start" bar on setup screens.
+
+## Findings
+
+| #   | Finding                                                                                                                  | Where                                          | Viewport | Slice     |
+| --- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- | -------- | --------- |
+| F1  | Segmented controls have three corner styles: square (0 px), 4 px, 12 px                                                  | Whisperword, Darts, Settings vs Sudoku, Wordle | both     | S1        |
+| F2  | Player chips are 35 px high; the remove icon is below the 44 px touch target                                             | all setup screens with a roster                | phone    | S1        |
+| F3  | Default player names are German ("Spieler 1") in the English UI; other games show "Player 1"                             | Cards, Imposter, Storyteller, Five Dice        | both     | S2        |
+| F4  | The notification-channel dialog opens on entering the setup screen and covers it before the user did anything            | GuessArt, Storyteller                          | both     | S3        |
+| F5  | Section titles inside setup cards mix 14, 16 and 18 px on one screen                                                     | GuessArt, Storyteller, Imposter, Whisperword   | both     | S4        |
+| F6  | Score sheet and grid stay a ~330 px column and need scrolling at 768 px height although two thirds of the width is empty | Dice Grid, Five Dice                           | laptop   | follow-up |
+| F7  | Number cells are 28–31 px wide                                                                                           | Color Rows, Dice Grid                          | phone    | follow-up |
+| F8  | Help entry differs: header info icon (Imposter, Whisperword), in-body icon (GuessArt), none (Werewolf)                   | setup screens                                  | both     | follow-up |
+| F9  | Setup column width differs per screen (≈ 570 / 600 / 840 / 900 px)                                                       | Draw Pot, setup screens, Game Table, Party     | laptop   | follow-up |
+
+| F10 | German `Spieler N` fallbacks remain outside the lobby defaults (GuessArt waiting views and header, Tabletop seat selector and scripted games, Storyteller repository) | GuessArt, Game Table, Storyteller | both | follow-up |
+
+Status 2026-12-20: S1–S4 implemented and re-measured (12 px segmented corners, 44 px chips on touch, "Player N", no dialog on setup, 18/17 px card titles). S2 added `src/lib/defaultPlayerName.ts` with the key `common.defaultPlayerName`.
+
+## Slices (one implementer each, disjoint files)
+
+- **S1 — theme** (`src/lib/theme.ts`, `src/lib/touchTarget.ts`): one radius for `ToggleButtonGroup` / `ToggleButton` (12 px outer corners, like buttons and the Sudoku/Wordle groups; find where those two set it and why the others end at 0/4 px). Deletable `Chip`: on `@media (pointer: coarse)` min-height 44 px and a delete-icon hit area ≥ 44 px, without changing the hub filter chips' look.
+- **S2 — default names**: `useLobbyPlayers` defaults (`'Spieler 1'`, `'Spieler 2'`) and callers that pass German defaults → translated `common.player` + number, de and en. Stored rosters stay untouched.
+- **S3 — notification prompt** (`src/games/guessart/GuessArtGame.tsx`, `src/games/storyteller/StorytellerGame.tsx`, shared push code if needed): do not open the dialog on mount; open it once when the user starts the game or creates/joins a live session. Keep the "ask once" persistence.
+- **S4 — section titles**: setup section titles use the same Typography variant as the title in `src/modules/player-management/PlayerManagerCard.tsx`; option-group labels (Words, Forgers, …) one common smaller variant. Not in the two files of S3.
+
+Rules for every slice: AGENTS.md §4; legacy files must not grow; strings in de and en; run only the narrowest check (`npx vitest run <file>`, `npx tsc -b` once); no commit; report ≤ 10 lines (files, what changed, anything skipped).
+
+## Follow-ups (not in this change)
+
+F10 is mechanical (use `defaultPlayerName`). F6–F9 need layout decisions per game (two-column desktop score sheets, landscape hint or larger cells on phones, one help pattern, one setup width token) and are separate PRs.
