@@ -50,7 +50,7 @@ describe('MqttMailboxService', () => {
     service.disconnect();
   });
 
-  it('handles broker failover on error', () => {
+  it('survives a broker error', () => {
     const listener = vi.fn();
     service.subscribe('channel-123', listener);
 
@@ -63,9 +63,8 @@ describe('MqttMailboxService', () => {
     // Trigger error callback to simulate broker failure
     errorCallback(new Error('Broker connection failed'));
 
-    // Verify brokerIndex logic by testing if reconnect to next URL would happen
-    // In our MqttMailboxService, brokerIndex is internal. But we can ensure no crash happens
-    expect(mockClient.on).toHaveBeenCalled();
+    // Failover itself: MqttMailboxService.failover.test.ts
+    expect(mockConnect).toHaveBeenCalledTimes(2);
   });
 
   it('handles message decompression, invalid JSON, and echo prevention', async () => {

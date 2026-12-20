@@ -3,7 +3,8 @@
  *
  * `vi.mock('mqtt', async () => (await import('…/fakeMqttBroker')).fakeMqttModule)` makes every
  * `MqttMailboxService` talk to `fakeBroker`, which records the raw wire payloads a broker-side
- * subscriber would see and can deliver them to every client (other "devices").
+ * subscriber would see and can deliver them to every client (other "devices"). It is one broker:
+ * the first URL a test connects to. Every other URL of the service's list is unreachable.
  */
 import { parseEncryptedEnvelope } from '../roomCrypto';
 
@@ -16,9 +17,12 @@ export interface BrokerMessage {
 type Handler = (...args: unknown[]) => void;
 
 class FakeMqttClient {
-  connected = true;
+  readonly connected: boolean;
   private handlers = new Map<string, Handler[]>();
 
+  constructor(connected: boolean) {
+    this.connected = connected;
+  }
   on(event: string, handler: Handler): this {
     this.handlers.set(event, [...(this.handlers.get(event) ?? []), handler]);
     return this;
@@ -48,6 +52,7 @@ class FakeMqttClient {
 export const fakeBroker = {
   published: [] as BrokerMessage[],
   clients: [] as FakeMqttClient[],
+  url: null as string | null,
   reset(): void {
     this.published = [];
   },
@@ -63,9 +68,10 @@ export const fakeBroker = {
 
 export const fakeMqttModule = {
   default: {
-    connect: () => {
-      const client = new FakeMqttClient();
-      fakeBroker.clients.push(client);
+    connect: (url: string) => {
+      fakeBroker.url ??= url;
+      const client = new FakeMqttClient(url === fakeBroker.url);
+      if (client.connected) fakeBroker.clients.push(client);
       return client;
     },
   },
