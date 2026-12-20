@@ -4,8 +4,7 @@
  * Applying the list starts a new game, so the dialog says so on its button.
  */
 import React, { useState } from 'react';
-import { Button, Dialog, DialogActions, DialogContent, IconButton } from '@mui/material';
-import GroupRoundedIcon from '@mui/icons-material/GroupRounded';
+import { Button, Dialog, DialogActions, DialogContent } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import {
   addPlayerToLobby,
@@ -76,18 +75,3 @@ export const LocalPlayersDialog: React.FC<LocalPlayersDialogProps> = ({ open, ..
     {open && <LocalPlayersForm {...props} />}
   </Dialog>
 );
-
-/** Opens the player list; for a game's toolbar. */
-export const LocalPlayersButton: React.FC<{ onClick: () => void }> = ({ onClick }) => {
-  const { t } = useTranslation();
-  return (
-    <IconButton
-      onClick={onClick}
-      color="inherit"
-      aria-label={t('common.passAndPlay.players', 'Spieler')}
-      sx={{ width: 44, height: 44 }}
-    >
-      <GroupRoundedIcon />
-    </IconButton>
-  );
-};
