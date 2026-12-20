@@ -1,5 +1,6 @@
 import React from 'react';
 import { Box } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useHeaderLayout } from '../../context/headerLayoutContextCore';
 import { GlobalHeader } from './GlobalHeader';
@@ -11,6 +12,7 @@ import { SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP } from '../../lib/safeArea
 
 export const MainLayout: React.FC = () => {
   const location = useLocation();
+  const { t } = useTranslation();
   const { headerHidden } = useHeaderLayout();
   // Prefix match: `/settings/games/<id>` is a scrolling settings page, not a game route.
   const isGame = location.pathname.startsWith('/games/') || location.pathname.startsWith('/party');
@@ -33,29 +35,68 @@ export const MainLayout: React.FC = () => {
           pr: SAFE_RIGHT,
         }}
       >
+        <Box
+          component="a"
+          href="#main-content"
+          onClick={(e: React.MouseEvent) => {
+            e.preventDefault();
+            document.getElementById('main-content')?.focus();
+          }}
+          sx={{
+            position: 'absolute',
+            left: 8,
+            top: 8,
+            zIndex: 'tooltip',
+            px: 2,
+            py: 1,
+            borderRadius: 1,
+            bgcolor: 'primary.main',
+            color: 'primary.contrastText',
+            fontWeight: 700,
+            textDecoration: 'none',
+            transform: 'translateY(-200%)',
+            '&:focus': { transform: 'none' },
+          }}
+        >
+          {t('common.a11y.skipToContent')}
+        </Box>
         {!headerHidden && <GlobalHeader />}
 
-        <KeepAliveGames />
-        {isKeptGame ? null : isGame ? (
-          <Box sx={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-            <Outlet />
-          </Box>
-        ) : (
-          <Box
-            sx={{
-              flex: 1,
-              overflowY: 'auto',
-              overflowX: 'hidden',
-              WebkitOverflowScrolling: 'touch',
-              // Hub and settings use the full width (#923): page gutter only (DESIGN.md §4).
-              px: { xs: 1.5, sm: 3 },
-              py: { xs: 2, sm: 3, md: 4 },
-              width: '100%',
-            }}
-          >
-            <Outlet />
-          </Box>
-        )}
+        <Box
+          component="main"
+          id="main-content"
+          tabIndex={-1}
+          sx={{
+            flex: 1,
+            minHeight: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+            outline: 'none',
+          }}
+        >
+          <KeepAliveGames />
+          {isKeptGame ? null : isGame ? (
+            <Box sx={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+              <Outlet />
+            </Box>
+          ) : (
+            <Box
+              sx={{
+                flex: 1,
+                overflowY: 'auto',
+                overflowX: 'hidden',
+                WebkitOverflowScrolling: 'touch',
+                // Hub and settings use the full width (#923): page gutter only (DESIGN.md §4).
+                px: { xs: 1.5, sm: 3 },
+                py: { xs: 2, sm: 3, md: 4 },
+                width: '100%',
+              }}
+            >
+              <Outlet />
+            </Box>
+          )}
+        </Box>
       </Box>
       <FeedbackDialog />
     </BackgroundPlayerProvider>

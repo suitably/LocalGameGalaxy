@@ -32,6 +32,6 @@ export const SettingsPageLayout: React.FC<SettingsPageLayoutProps> = ({
     }}
   >
     {(isWide || !showDetail) && <Box component="aside">{rail}</Box>}
-    {(isWide || showDetail) && <Box component="main">{detail}</Box>}
+    {(isWide || showDetail) && <Box component="section">{detail}</Box>}
   </Box>
 );

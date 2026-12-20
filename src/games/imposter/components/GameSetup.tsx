@@ -66,7 +66,13 @@ export const GameSetup: React.FC<GameSetupProps> = ({
                 {t('games.imposter.setup.select_none')}
               </Button>
             </Box>
-            <FormGroup sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}>
+            <FormGroup
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(9.5rem, 1fr))',
+                gap: 1,
+              }}
+            >
               {allCategories.map((category: DbCategory) => (
                 <FormControlLabel
                   key={category.id}

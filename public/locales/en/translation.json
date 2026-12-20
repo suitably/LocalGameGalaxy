@@ -2076,6 +2076,7 @@
     "seatInvited": "Invited – link not opened yet",
     "seatJoined": "Joined",
     "a11y": {
+      "skipToContent": "Skip to content",
       "show_password": "Show",
       "hide_password": "Hide",
       "undo": "Undo",

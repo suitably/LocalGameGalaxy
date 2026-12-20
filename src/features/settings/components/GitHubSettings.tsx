@@ -19,6 +19,7 @@ import VisibilityOffIcon from '@mui/icons-material/VisibilityOffRounded';
 import OpenInNewIcon from '@mui/icons-material/OpenInNewRounded';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { testGitHubToken } from '../../../lib/github';
+import { getPrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion';
 import { settingsCardSx } from '../../../components/settings/settingsStyles';
 
 /**
@@ -49,7 +50,10 @@ export const GitHubSettings: React.FC<GitHubSettingsProps> = ({ autoFocusPat, on
   React.useEffect(() => {
     if (autoFocusPat && inputRef.current) {
       inputRef.current.focus();
-      inputRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      inputRef.current.scrollIntoView({
+        behavior: getPrefersReducedMotion() ? 'auto' : 'smooth',
+        block: 'center',
+      });
     }
   }, [autoFocusPat]);
 

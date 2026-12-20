@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { storage } from '../../../lib/storage';
 import { melodiqFetch } from '../../../lib/companion/melodiqFetch';
+import { getPrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion';
 import type { UsdbCredentialsResponse } from '../serverConfigTypes';
 
 export interface UsdbFeedback {
@@ -89,7 +90,10 @@ export function useUsdbCredentials(showMissingBanner: boolean) {
         const targetRef = username ? passwordInputRef : usernameInputRef;
         if (targetRef.current) {
           targetRef.current.focus();
-          targetRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          targetRef.current.scrollIntoView({
+            behavior: getPrefersReducedMotion() ? 'auto' : 'smooth',
+            block: 'center',
+          });
         }
       }, 150);
       return () => clearTimeout(timer);

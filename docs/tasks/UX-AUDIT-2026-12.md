@@ -160,3 +160,27 @@ Decisions (orchestrator):
 | M1  | With three or more always-visible game actions plus settings and feedback, the page title is cut to "Five…", "Dice…", "Col…" at 390 px width | Five Dice, Dice Grid, Color Rows, Card game scores | H1    |
 
 - **H1** (shared header, e.g. `src/components/layout/GlobalHeader*` and the menu-item rendering; one implementer): on phones (`useIsPhone()`) show at most two always-visible game actions, in registration order; further `showAlways` items move into the existing overflow menu with icon and label. Tablet and desktop unchanged. No change to the games' registrations. Add a unit test for the split function (pure, in `logic/` or next to the header).
+
+## Round 9: accessibility, landscape, large text (two audit agents, 2026-12-20)
+
+Method: axe in dark and light on all routes; phone landscape 844 × 390; 130 % root font and 320 × 568; Tab walk at 1366 × 768.
+No dark-mode defects and no horizontal overflow were found. `prefers-reduced-motion` is guarded globally (`src/index.css`).
+
+| #   | Finding                                                                                          | Where                                             | Slice |
+| --- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------- | ----- |
+| N1  | No `<main>` landmark; no skip link (about 5 Tabs to reach content)                               | all routes                                        | P1    |
+| N2  | Heading in `primary.main` on white, contrast 1.61:1                                              | Party lobby, light mode                           | P1    |
+| N3  | Group card: name cut to "Sta…", description one word per line at 320 px / 130 % text             | Party lobby                                       | P1    |
+| N4  | Board cells are clickable boxes without role or tabindex; the games cannot be played by keyboard | Sudoku, Dice Grid, Five Dice                      | P2,P3 |
+| N5  | Landscape phone: board cut off, controls below the fold                                          | Sudoku, Word Guess, Darts, dice games, Color Rows | P2–P4 |
+| N6  | Header takes 57 of 390 px in landscape; titles cut to "F…" at 320 px / 130 % text                | header                                            | P5    |
+| N7  | Digits in rem collide with cell borders at 130 % text                                            | Sudoku                                            | P2    |
+| N8  | Two-column checkbox grid clips labels at 130 % text / 320 px                                     | Imposter setup                                    | P6    |
+| N9  | Right lock cell clipped at 130 % text                                                            | Color Rows                                        | P4    |
+| N10 | JS `behavior: 'smooth'` scrolls ignore reduced motion                                            | GitHub settings, USDB credentials                 | P6    |
+
+Accepted, not changed: Color Rows cells and Word Guess keys under 40 px on narrow phones (dense grids by design).
+
+Shared rule for N5: use `useIsShortLandscape()` from `src/hooks/useBreakpoint.ts`; in that mode put board and controls side by side so the whole game fits 844 × 390 without page scroll where possible. Portrait and desktop stay unchanged.
+
+Slices (file fences): P1 `src/components/Layout/MainLayout.tsx`, `src/features/party/components/{PartyGameSelection,PartyStammtischCard}.tsx` · P2 `src/games/sudoku/**` · P3 `src/games/kniffel/**`, `src/games/knister/**` · P4 `src/games/wordle/**`, `src/games/darts/**`, `src/games/qwixx/**` · P5 `src/components/Layout/GlobalHeader*`, `splitHeaderItems*` · P6 `src/games/imposter/**`, the two smooth-scroll call sites.
