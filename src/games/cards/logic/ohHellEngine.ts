@@ -56,3 +56,7 @@ export const processOhHellRound = (
     playerDeltas,
   };
 };
+
+/** A round may only be completed while the game is not finished. */
+export const canCompleteOhHellRound = (completedRounds: number, totalRounds: number): boolean =>
+  completedRounds < totalRounds;

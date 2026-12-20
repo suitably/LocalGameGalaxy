@@ -215,7 +215,8 @@ function draw(
     if (mine.length > 0)
       return { status: 200, body: { draw: mine[0], pot: publicView(state, participantId) } };
     if (state.closed) return fail(409, { error: 'closed' });
-    if (!identityId || !state.assignments[identityId])
+    // own keys only: an id like "toString" must not hit the object prototype
+    if (!identityId || !Object.prototype.hasOwnProperty.call(state.assignments, identityId))
       return fail(400, { error: 'identity_required' });
     if (state.draws.some((d) => d.identityId === identityId))
       return fail(409, { error: 'identity_taken' });

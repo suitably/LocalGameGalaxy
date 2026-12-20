@@ -74,7 +74,7 @@ export interface UltraStarSong {
  * @returns Fully structured `UltraStarSong` with headers, tracks, and derived BPM/GAP.
  */
 export const parseUltraStarTxt = (content: string): UltraStarSong => {
-  const lines = content.split(/\r?\n/);
+  const lines = content.replace(/^\uFEFF/, '').split(/\r?\n/);
   const headers: Record<string, string> = {};
 
   // Track management
@@ -113,7 +113,7 @@ export const parseUltraStarTxt = (content: string): UltraStarSong => {
       let playerNum = NaN;
 
       if (line.includes(' ')) {
-        const parts = line.split(' ');
+        const parts = line.trim().split(/\s+/);
         if (parts.length >= 2) {
           playerNum = parseInt(parts[1], 10);
         }
@@ -139,7 +139,7 @@ export const parseUltraStarTxt = (content: string): UltraStarSong => {
     ) {
       // Basic note parsing: TYPE START LENGTH PITCH LYRICS
       const parts = line.split(' ');
-      if (parts.length >= 5) {
+      if (parts.length >= 4) {
         const note = {
           type: parts[0],
           start: parseInt(parts[1], 10),

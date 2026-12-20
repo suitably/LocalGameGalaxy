@@ -87,7 +87,8 @@ export const evaluatePossibleScores = (
 ): Record<KniffelCategory, number> => {
   const fiveOfAKind = calculateKniffel(dice) > 0;
   const joker = rules === 'international' && fiveOfAKind && scores?.kniffel != null;
-  const bonusAllowed = rules !== 'international' || scores?.kniffel == null || scores.kniffel > 0;
+  const bonusAllowed =
+    rules !== 'international' || !scores || (scores.kniffel != null && scores.kniffel > 0);
   return {
     ones: calculateUpperScore(dice, 1),
     twos: calculateUpperScore(dice, 2),

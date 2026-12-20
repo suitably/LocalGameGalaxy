@@ -2,6 +2,31 @@ import fs from 'node:fs';
 import type { Context } from 'hono';
 
 /**
+ * Parses a single `bytes=` range against a file size: `start-end` (end clamped to the last
+ * byte), `start-` and the suffix form `-length`. Returns `null` for a header it does not
+ * understand (multi-range, other units; the full file is sent, as RFC 9110 allows) and
+ * `'unsatisfiable'` for a range outside the file.
+ */
+function parseRange(
+  header: string,
+  fileSize: number,
+): { start: number; end: number } | 'unsatisfiable' | null {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
+  if (!match) return null;
+  const [, rawStart, rawEnd] = match;
+  if (!rawStart && !rawEnd) return null;
+  if (!rawStart) {
+    const length = parseInt(rawEnd, 10);
+    if (length <= 0 || fileSize === 0) return 'unsatisfiable';
+    return { start: Math.max(0, fileSize - length), end: fileSize - 1 };
+  }
+  const start = parseInt(rawStart, 10);
+  const end = rawEnd ? Math.min(parseInt(rawEnd, 10), fileSize - 1) : fileSize - 1;
+  if (start >= fileSize || start > end) return 'unsatisfiable';
+  return { start, end };
+}
+
+/**
  * Streams a file with HTTP range support (audio seeking). The caller has already checked
  * that `filePath` is allowed; this only reads it.
  */
@@ -16,13 +41,12 @@ export async function streamFile(
   const fileSize = stat.size;
   const range = c.req.header('range');
 
-  if (range) {
-    const [rawStart, rawEnd] = range.replace(/bytes=/, '').split('-');
-    const start = parseInt(rawStart, 10);
-    const end = rawEnd ? Math.min(parseInt(rawEnd, 10), fileSize - 1) : fileSize - 1;
-    if (!Number.isFinite(start) || start < 0 || start > end) {
-      return c.body(null, 416, { 'Content-Range': `bytes */${fileSize}` });
-    }
+  const parsed = range ? parseRange(range, fileSize) : null;
+  if (parsed === 'unsatisfiable') {
+    return c.body(null, 416, { 'Content-Range': `bytes */${fileSize}` });
+  }
+  if (parsed) {
+    const { start, end } = parsed;
     const nodeStream = fs.createReadStream(filePath, { start, end });
     return c.body(nodeStream as unknown as ReadableStream, 206, {
       'Content-Range': `bytes ${start}-${end}/${fileSize}`,

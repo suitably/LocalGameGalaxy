@@ -128,10 +128,13 @@ export function parseTtsSaveFile(
     if (!guidIds.has(guid)) guidIds.set(guid, id);
   };
   /** Top-level widgets whose id is their GUID; repeats get `guid~2`, … */
+  const claimedByObject = new Map<TTSObjectState, string>();
+  let current: TTSObjectState = save.ObjectStates[0];
   const putClaimed = (w: TabletopWidget) => {
     const id = claimId(w.id);
     widgets[id] = { ...w, id };
     track(w.id, id);
+    claimedByObject.set(current, id);
   };
 
   /** Objects inside bags: cards, dice and tiles keep their kind, the rest become tokens. */
@@ -155,6 +158,7 @@ export function parseTtsSaveFile(
 
   // Process all top-level objects
   for (const obj of save.ObjectStates) {
+    current = obj;
     const pos = projectPosition(obj, bounds, margin);
     const name = obj.Name;
 
@@ -288,10 +292,11 @@ export function parseTtsSaveFile(
 
   // TTS States → switchable looks on the converted widget
   for (const obj of save.ObjectStates) {
-    const w = widgets[obj.GUID];
+    const id = claimedByObject.get(obj) ?? obj.GUID;
+    const w = widgets[id];
     if (w && obj.States) {
       const pos = projectPosition(obj, bounds, margin);
-      widgets[obj.GUID] = attachStates(w, obj, (state) => convertChild(state, pos));
+      widgets[id] = attachStates(w, obj, (state) => convertChild(state, pos));
     }
   }
 

@@ -13,11 +13,12 @@ import type { ApiKey, ApiKeyPermission, HonoEnv } from '../../../core/types';
 export const configRouter = new Hono<HonoEnv>();
 
 // --- DIRECTORIES ---
+// Changing server settings needs the master token or a management key (like tabletop's config).
 configRouter.get('/api/config/directories', (c) => {
   return c.json(serverConfig.directories);
 });
 
-configRouter.post('/api/config/directories', async (c) => {
+configRouter.post('/api/config/directories', requireMasterToken, async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as { path?: string };
   const newPath = body.path;
   if (newPath && fs.existsSync(newPath)) {
@@ -30,7 +31,7 @@ configRouter.post('/api/config/directories', async (c) => {
   }
 });
 
-configRouter.delete('/api/config/directories', async (c) => {
+configRouter.delete('/api/config/directories', requireMasterToken, async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as { path?: string };
   if (body.path) {
     serverConfig.removeDirectory(body.path);
@@ -69,7 +70,7 @@ configRouter.get('/api/config/download-dir', (c) => {
   return c.json({ downloadDir: serverConfig.downloadDir || serverConfig.directories[0] || null });
 });
 
-configRouter.post('/api/config/download-dir', async (c) => {
+configRouter.post('/api/config/download-dir', requireMasterToken, async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as { dir?: string; path?: string };
   const dir = body.dir || body.path;
   if (!dir || !fs.existsSync(dir)) return c.json({ error: 'Directory does not exist' }, 400);
@@ -92,7 +93,7 @@ configRouter.get('/api/config/preferences', (c) => {
   });
 });
 
-configRouter.post('/api/config/preferences', async (c) => {
+configRouter.post('/api/config/preferences', requireMasterToken, async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as {
     defaultDownloadMode?: 'stream' | 'mp4' | 'none';
     autoVocalSeparation?: boolean;
@@ -114,7 +115,7 @@ configRouter.get('/api/config/usdb-credentials', (c) => {
   });
 });
 
-configRouter.post('/api/config/usdb-credentials', async (c) => {
+configRouter.post('/api/config/usdb-credentials', requireMasterToken, async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as { username?: string; password?: string };
   const { username, password } = body;
   if (!username) return c.json({ error: 'username required' }, 400);

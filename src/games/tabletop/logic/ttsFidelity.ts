@@ -76,7 +76,7 @@ export function assignSeats(
     return i < 0 ? FOG_COLOR_ORDER.length : i;
   };
   colors.sort((a, b) => rank(a) - rank(b));
-  const byColor = new Map(colors.map((c, i) => [c, i]));
+  const byColor = new Map(colors.map((c, i) => [c, i] as const).filter(([, i]) => i < maxPlayers));
   let next = colors.length;
   const byGuid = new Map<string, number>();
   for (const h of hands) {

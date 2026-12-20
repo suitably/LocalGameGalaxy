@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  clampImposterCount,
   INITIAL_IMPOSTER_ROOM,
   drawImposters,
   imposterRoomAllows,
@@ -94,5 +95,14 @@ describe('imposter room', () => {
     expect(drawImposters(['a', 'b', 'c'], 5, () => 0)).toHaveLength(2);
     expect(new Set(drawImposters(['a', 'b', 'c', 'd'], 2)).size).toBe(2);
     expect(mostVoted({})).toBeNull();
+  });
+});
+
+describe('clampImposterCount', () => {
+  it('clamps to 1..players-1 and treats NaN as 1', () => {
+    expect(clampImposterCount(0, 5)).toBe(1);
+    expect(clampImposterCount(5, 5)).toBe(4);
+    expect(clampImposterCount(2, 5)).toBe(2);
+    expect(clampImposterCount(NaN, 5)).toBe(1);
   });
 });

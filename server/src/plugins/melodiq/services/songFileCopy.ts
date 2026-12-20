@@ -7,13 +7,32 @@ import { RECORDING_EXTENSIONS, type SongRecordingFile } from './songFolder';
  * Copying scores (with their bar marks) and recordings into a song folder: the migration of the
  * old Notes library and moving a song's files into another song (#563) share it.
  */
+const CHUNK = 1024 * 1024;
+
+/** Byte-wise comparison in chunks, so large recordings are compared without loading them whole. */
+async function sameBytes(a: string, b: string, size: number): Promise<boolean> {
+  const [fa, fb] = await Promise.all([fs.promises.open(a, 'r'), fs.promises.open(b, 'r')]);
+  try {
+    const ba = Buffer.alloc(CHUNK);
+    const bb = Buffer.alloc(CHUNK);
+    for (let pos = 0; pos < size; pos += CHUNK) {
+      const len = Math.min(CHUNK, size - pos);
+      const [ra, rb] = await Promise.all([fa.read(ba, 0, len, pos), fb.read(bb, 0, len, pos)]);
+      if (ra.bytesRead !== len || rb.bytesRead !== len) return false;
+      if (!ba.subarray(0, len).equals(bb.subarray(0, len))) return false;
+    }
+    return true;
+  } finally {
+    await Promise.all([fa.close(), fb.close()]);
+  }
+}
+
+/** True only when both files exist and hold the same bytes; any doubt counts as different. */
 async function sameContent(a: string, b: string): Promise<boolean> {
   try {
     const [sa, sb] = await Promise.all([fs.promises.stat(a), fs.promises.stat(b)]);
     if (sa.size !== sb.size) return false;
-    if (sa.size > 32 * 1024 * 1024) return true;
-    const [ba, bb] = await Promise.all([fs.promises.readFile(a), fs.promises.readFile(b)]);
-    return ba.equals(bb);
+    return await sameBytes(a, b, sa.size);
   } catch {
     return false;
   }

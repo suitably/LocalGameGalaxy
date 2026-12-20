@@ -52,6 +52,19 @@ const MIN_FREQUENCY_HZ = 40;
 const MAX_FREQUENCY_HZ = 4200;
 /** Normalized autocorrelation at the period needed to count as a pitched (voiced) frame. */
 const MIN_CLARITY = 0.5;
+/**
+ * An earlier peak counts as the period when its overlap-normalised, interpolated height reaches
+ * this share of the global maximum's.
+ */
+const PEAK_TOLERANCE = 0.9;
+
+/** Peak height per overlapping sample, refined by parabolic interpolation (sub-sample peak). */
+const normalisedPeak = (c: Float64Array, i: number, n: number): number => {
+  const a = (c[i - 1] + c[i + 1] - 2 * c[i]) / 2;
+  const b = (c[i + 1] - c[i - 1]) / 2;
+  const height = a < 0 ? c[i] - (b * b) / (4 * a) : c[i];
+  return height / (n - i);
+};
 
 /**
  * Detects the fundamental frequency of a PCM audio buffer using autocorrelation
@@ -130,6 +143,19 @@ export const autoCorrelate = (buffer: Float32Array, sampleRate: number): number 
     }
   }
   if (maxpos < 1) return -1;
+
+  // Octave-error fix: the global maximum can sit at a multiple of the true period (sampling
+  // phase at short lags). Prefer the first local peak close to the global maximum. Heights are
+  // compared per overlapping sample and interpolated: raw sums shrink with the lag, which would
+  // let a strong 2nd harmonic's peak at T/2 pass for the period of a weak fundamental.
+  const best = normalisedPeak(c, maxpos, n);
+  for (let i = Math.max(d, 1); i < maxpos; i++) {
+    if (c[i] >= c[i - 1] && c[i] > c[i + 1] && normalisedPeak(c, i, n) >= PEAK_TOLERANCE * best) {
+      maxval = c[i];
+      maxpos = i;
+      break;
+    }
+  }
 
   // Normalized by the overlap length, so long periods (low notes) are not penalized
   const clarity = (maxval / c[0]) * (n / (n - maxpos));

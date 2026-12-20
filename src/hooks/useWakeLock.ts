@@ -46,6 +46,8 @@ export function useWakeLock(enabled: boolean = true) {
     }
 
     let isMounted = true;
+    let requesting = false;
+    let removeInteractionListeners = () => {};
 
     // 1. Fallback Video Setup (for iOS WebKit / non-native WakeLock browsers)
     const setupVideoFallback = () => {
@@ -100,8 +102,10 @@ export function useWakeLock(enabled: boolean = true) {
         const interactionEvents = ['touchstart', 'touchend', 'click', 'pointerdown', 'keydown'];
         const handleUserInteraction = () => {
           playVideo();
-          interactionEvents.forEach((ev) => window.removeEventListener(ev, handleUserInteraction));
+          removeInteractionListeners();
         };
+        removeInteractionListeners = () =>
+          interactionEvents.forEach((ev) => window.removeEventListener(ev, handleUserInteraction));
 
         interactionEvents.forEach((ev) =>
           window.addEventListener(ev, handleUserInteraction, { passive: true }),
@@ -113,6 +117,15 @@ export function useWakeLock(enabled: boolean = true) {
 
     // 2. Native WakeLock with graceful fallback
     const requestWakeLock = async () => {
+      if (requesting) return;
+      requesting = true;
+      try {
+        await acquireWakeLock();
+      } finally {
+        requesting = false;
+      }
+    };
+    const acquireWakeLock = async () => {
       if ('wakeLock' in navigator) {
         try {
           const lock = await navigator.wakeLock.request('screen');
@@ -154,6 +167,7 @@ export function useWakeLock(enabled: boolean = true) {
 
     return () => {
       isMounted = false;
+      removeInteractionListeners();
       document.removeEventListener('visibilitychange', handleVisibilityChange);
 
       releaseAll();

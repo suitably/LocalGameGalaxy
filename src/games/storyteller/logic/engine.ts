@@ -89,7 +89,7 @@ export const LocalStoryEngine = {
         return {
           ...existingPlayer,
           ...match,
-          name: match.name !== undefined ? match.name.trim() : existingPlayer.name,
+          name: match.name?.trim() || existingPlayer.name,
         };
       });
     }
@@ -229,10 +229,16 @@ export const LocalStoryEngine = {
     if (isNewer) {
       const game = { ...snapshot.game, players: merged.players };
       await upsertGame(game);
-      for (const entry of snapshot.entries || []) {
+      // Reuse the id of an existing entry for the same turn so no turn is stored twice.
+      const idByTurn = new Map(existingEntries.map((e) => [e.turnNumber, e.id]));
+      const entries = (snapshot.entries || []).map((e) => ({
+        ...e,
+        id: idByTurn.get(e.turnNumber) ?? e.id,
+      }));
+      for (const entry of entries) {
         await upsertEntry(entry);
       }
-      return { game, entries: snapshot.entries || [], updated: true, joined: merged.joined };
+      return { game, entries, updated: true, joined: merged.joined };
     }
     if (merged.changed) {
       // An older snapshot may still carry a newer seat (a player joined or was invited).

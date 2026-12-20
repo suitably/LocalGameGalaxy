@@ -175,7 +175,9 @@ function move(s: GolfState, seat: number, m: ScriptMove, rng: Rng): GolfState {
   }
   if (seat !== s.turn) return s;
   if (m.kind === 'slot') {
-    return m.seat === seat && m.slot >= 0 && m.slot < SLOTS ? onSlot(s, m.slot) : s;
+    return m.seat === seat && Number.isInteger(m.slot) && m.slot >= 0 && m.slot < SLOTS
+      ? onSlot(s, m.slot)
+      : s;
   }
   return m.kind === 'action' ? onAction(s, m.id, rng) : s;
 }

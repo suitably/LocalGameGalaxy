@@ -26,6 +26,10 @@ export const drawPotPlugin: GalaxyPlugin = {
     timer.unref();
 
     app.post('/api/drawpot', requireAuth, (c) => handleDrawPotRequest(c.req.raw, store.executor));
+    // "/api/drawpot/" and "/api/drawpot//" reach the same create handler, so they need the same auth
+    app.post('/api/drawpot/*', (c, next) =>
+      /^\/api\/drawpot\/+$/.test(c.req.path) ? requireAuth(c, next) : next(),
+    );
     app.all('/api/drawpot/*', (c) => handleDrawPotRequest(c.req.raw, store.executor));
   },
 };

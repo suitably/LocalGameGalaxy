@@ -510,6 +510,10 @@ export function qwixxReducer(state: QwixxGameState, action: QwixxAction): QwixxG
                     crossed: [...targetRowState.crossed, nextTargetNum],
                     isLocked: isTargetLock ? true : targetRowState.isLocked,
                   },
+                  partnerCrosses: {
+                    ...updatedSheet.partnerCrosses,
+                    [`${color}:${number}`]: nextTargetNum,
+                  },
                 };
               }
             }
@@ -521,6 +525,49 @@ export function qwixxReducer(state: QwixxGameState, action: QwixxAction): QwixxG
             };
           }
         }
+      }
+
+      // 3. Uncross: revert bonus-variant effects so they cannot be farmed
+      if (currentSheetType === 'bonus' && isAlreadyCrossed) {
+        const effect = cell?.bonusEffect;
+        if (effect?.type === 'shield') {
+          updatedSheet = {
+            ...updatedSheet,
+            shields: Math.max(0, (updatedSheet.shields || 0) - 1),
+          };
+        } else if (effect?.type === 'partner_cross') {
+          const key = `${color}:${number}`;
+          const added = updatedSheet.partnerCrosses?.[key];
+          if (added !== undefined) {
+            const target = updatedSheet[effect.targetColor];
+            const rest = Object.fromEntries(
+              Object.entries(updatedSheet.partnerCrosses ?? {}).filter(([k]) => k !== key),
+            );
+            updatedSheet = {
+              ...updatedSheet,
+              [effect.targetColor]: {
+                ...target,
+                crossed: target.crossed.filter((n) => n !== added),
+                isLocked: false,
+              },
+              partnerCrosses: rest,
+            };
+          }
+        }
+      }
+
+      // 4. Big Points: drop bonus crosses that lost their supporting cell
+      if (currentSheetType === 'big_points' && isAlreadyCrossed && updatedSheet.bonusRows) {
+        const bonusRows = { ...updatedSheet.bonusRows };
+        for (const id of Object.keys(bonusRows)) {
+          const kept = bonusRows[id].crossed.filter((n) => {
+            const pair: RowColor[] =
+              id === 'bonus_red_yellow' ? ['red', 'yellow'] : ['green', 'blue'];
+            return pair.some((c) => updatedSheet[c].crossed.includes(n));
+          });
+          bonusRows[id] = { ...bonusRows[id], crossed: kept };
+        }
+        updatedSheet = { ...updatedSheet, bonusRows };
       }
 
       return {

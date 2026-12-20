@@ -4,6 +4,7 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { getRequestToken } from '../../../core/auth';
 import { resolveSecurePath } from '../../../utils/helpers';
+import { withKeyLock } from '../../../utils/keyedLock';
 import {
   MAX_SCORE_BYTES,
   SCORE_EXTENSIONS,
@@ -84,6 +85,13 @@ songFilesRouter.post('/api/songs', async (c) => {
   }
 });
 
+/**
+ * Serialises read-modify-write work on one song folder (`song.json` merges, picking a free file
+ * name), so concurrent requests cannot lose each other's changes or overwrite a file.
+ */
+const inFolder = <T>(folder: string, fn: () => Promise<T>): Promise<T> =>
+  withKeyLock(`song-folder:${path.resolve(folder)}`, fn);
+
 // PUT /api/songs/:id/meta — `song.json`: title and artist (used without `.txt`), score labels
 songFilesRouter.put('/api/songs/:id/meta', async (c) => {
   const found = findSong(c);
@@ -94,7 +102,9 @@ songFilesRouter.put('/api/songs/:id/meta', async (c) => {
   const unknown = Object.keys(input.labels ?? {}).find((f) => !scoreOf(song, f));
   if (unknown) return c.json({ error: `Unknown score file: ${unknown}` }, 400);
   try {
-    await writeSongMeta(song.folder, mergeSongMeta(await songMetaOf(song), input));
+    await inFolder(song.folder, async () =>
+      writeSongMeta(song.folder, mergeSongMeta(await songMetaOf(song), input)),
+    );
     return c.json(client(c, await refreshed(song)));
   } catch (e: unknown) {
     return c.json({ error: `Failed to update song: ${errorText(e)}` }, 500);
@@ -121,22 +131,24 @@ songFilesRouter.post('/api/songs/:id/files', async (c) => {
     }
     const limit = kind.kind === 'score' ? MAX_SCORE_BYTES : MAX_RECORDING_BYTES;
     if (upload.size > limit) return c.json({ error: 'File is too large' }, 413);
-    // never overwrites: replacing a file is a delete (with its permission check) plus an upload
-    const target = uniqueFileName(
-      song.folder,
-      kind.name,
-      kind.kind === 'score' ? SCORE_EXTENSIONS : RECORDING_EXTENSIONS,
-    );
-    await fs.promises.writeFile(
-      path.join(song.folder, target),
-      Buffer.from(await upload.arrayBuffer()),
-    );
-    // optional free-text name of a score (#563), stored in `song.json`
+    const bytes = Buffer.from(await upload.arrayBuffer());
     const label = typeof body['label'] === 'string' ? body['label'].trim() : '';
-    if (label && kind.kind === 'score') {
-      const meta = mergeSongMeta(await songMetaOf(song), { labels: { [target]: label } });
-      await writeSongMeta(song.folder, meta);
-    }
+    const target = await inFolder(song.folder, async () => {
+      // never overwrites: replacing a file is a delete (with its permission check) plus an
+      // upload; the lock and the exclusive create keep concurrent uploads apart
+      const name = uniqueFileName(
+        song.folder,
+        kind.name,
+        kind.kind === 'score' ? SCORE_EXTENSIONS : RECORDING_EXTENSIONS,
+      );
+      await fs.promises.writeFile(path.join(song.folder, name), bytes, { flag: 'wx' });
+      // optional free-text name of a score (#563), stored in `song.json`
+      if (label && kind.kind === 'score') {
+        const meta = mergeSongMeta(await songMetaOf(song), { labels: { [name]: label } });
+        await writeSongMeta(song.folder, meta);
+      }
+      return name;
+    });
     return c.json({
       success: true,
       file: target,
@@ -160,7 +172,7 @@ songFilesRouter.post('/api/songs/:id/merge', async (c) => {
   const refusal = mergeRefusal(found.value, target);
   if (refusal) return c.json({ error: refusal }, 400);
   try {
-    const names = await mergeSongInto(found.value, target);
+    const names = await inFolder(target.folder, () => mergeSongInto(found.value, target));
     await refreshSongFolder(found.value.folder);
     return c.json({ song: client(c, await refreshed(target)), files: Object.fromEntries(names) });
   } catch (e: unknown) {
@@ -211,11 +223,13 @@ songFilesRouter.delete('/api/songs/:id/files/:file', async (c) => {
     await fs.promises.rm(filePath, { force: true });
     if (score) {
       await fs.promises.rm(marksPathFor(filePath), { force: true });
-      const meta = await readSongMeta(song.folder);
-      if (meta && (meta.labels[file] || meta.parts[file])) {
-        const cleared = mergeSongMeta(meta, { labels: { [file]: '' } });
-        await writeSongMeta(song.folder, withScoreParts(cleared, file, {}));
-      }
+      await inFolder(song.folder, async () => {
+        const meta = await readSongMeta(song.folder);
+        if (meta && (meta.labels[file] || meta.parts[file])) {
+          const cleared = mergeSongMeta(meta, { labels: { [file]: '' } });
+          await writeSongMeta(song.folder, withScoreParts(cleared, file, {}));
+        }
+      });
     }
     await refreshed(song);
     return c.json({ success: true });
@@ -251,7 +265,9 @@ songFilesRouter.put('/api/songs/:id/scores/:file/parts', async (c) => {
   const parts = parsePartSettings(body?.parts);
   if (typeof parts === 'string') return c.json({ error: parts }, 400);
   try {
-    await writeSongMeta(song.folder, withScoreParts(await songMetaOf(song), score.file, parts));
+    await inFolder(song.folder, async () =>
+      writeSongMeta(song.folder, withScoreParts(await songMetaOf(song), score.file, parts)),
+    );
     return c.json(client(c, await refreshed(song)));
   } catch (e: unknown) {
     return c.json({ error: `Failed to store part settings: ${errorText(e)}` }, 500);

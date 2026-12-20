@@ -2437,6 +2437,7 @@
     },
     "directories": {
       "title": "Library directories",
+      "owner_only": "Only the server owner can change this.",
       "desc": "Manage local directories on your server scanned for song files (.txt, .mp3, etc.).",
       "add_btn": "Add directory",
       "remove": "Remove",

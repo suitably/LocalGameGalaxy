@@ -7,6 +7,7 @@
  * player's view sealed with the key it shares with that device (`SealChannel`). Without WebCrypto
  * (plain-HTTP origins) a player's view goes unsealed, still only its own.
  */
+import { nextHostEpoch, noteSeenEpoch, revisionOrder } from '../roomSync';
 import type { RoomTransport } from '../roomTransport';
 import type { SealedBox } from './sealCrypto';
 import { SealChannel, isSealingSupported } from './sealChannel';
@@ -29,6 +30,8 @@ export type SealedRoomMessage<A, V> =
       kind: 'views';
       from: string;
       rev: number;
+      /** The host run (`roomSync.ts`); absent from older clients. */
+      epoch?: number;
       hostKey?: JsonWebKey;
       table: V;
       /** By player id: sealed, or the view itself when sealing is unavailable. */
@@ -53,6 +56,8 @@ export class SealedRoomPeer<S, A, V> {
   private readonly game: SealedGame<S, A, V>;
   private state: S;
   private rev = 0;
+  /** Host: this run's epoch (above every run this device saw). Guest: the epoch of the shown view. */
+  private epoch: number | undefined;
   private view: V | null = null;
   private readonly channel: SealChannel;
   private readonly sealing: boolean;
@@ -71,7 +76,10 @@ export class SealedRoomPeer<S, A, V> {
     this.state = opts.initialState;
     this.sealing = opts.supported ?? isSealingSupported();
     this.channel = new SealChannel(this.sealing);
-    if (opts.isHost) this.view = this.ownView();
+    if (opts.isHost) {
+      this.view = this.ownView();
+      this.epoch = nextHostEpoch();
+    }
   }
 
   get current(): V | null {
@@ -162,6 +170,7 @@ export class SealedRoomPeer<S, A, V> {
       kind: 'views',
       from: this.opts.playerId,
       rev: this.rev,
+      epoch: this.epoch,
       hostKey: await this.channel.publicKey(),
       table: this.game.viewFor(this.state, null),
       seats,
@@ -189,7 +198,8 @@ export class SealedRoomPeer<S, A, V> {
       }
       return;
     }
-    if (msg.kind !== 'views' || msg.rev < this.rev) return;
+    if (msg.kind !== 'views') return;
+    if (revisionOrder({ rev: this.rev, epoch: this.epoch }, msg) < 0) return;
     await this.channel.acceptHostKey(msg.hostKey);
     const mine = msg.seats[this.opts.playerId];
     let view: V | null = null;
@@ -206,6 +216,8 @@ export class SealedRoomPeer<S, A, V> {
       return;
     }
     this.askedRev = -1;
+    if (msg.epoch !== undefined) this.epoch = msg.epoch;
+    noteSeenEpoch(msg.epoch);
     this.rev = msg.rev;
     this.view = view;
     this.opts.onChange(view, msg.rev);

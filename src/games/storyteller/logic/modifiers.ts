@@ -76,8 +76,11 @@ export const extractPrecedingContext = (
 export const checkWordInText = (text: string, targetWord: string): boolean => {
   if (!text || !targetWord) return false;
 
-  const normalizedText = text.toLowerCase();
-  const normalizedTarget = targetWord.toLowerCase().trim();
+  const normalizedText = text.toLowerCase().replace(/[\s-]+/g, ' ');
+  const normalizedTarget = targetWord
+    .toLowerCase()
+    .trim()
+    .replace(/[\s-]+/g, ' ');
 
   // Direct match or standard word boundary match
   const escaped = normalizedTarget.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -87,8 +90,8 @@ export const checkWordInText = (text: string, targetWord: string): boolean => {
   }
 
   // Handle hyphenated words (e.g. "U-Boot" / "uboot")
-  const strippedText = normalizedText.replace(/[-_]/g, '');
-  const strippedTarget = normalizedTarget.replace(/[-_]/g, '');
+  const strippedText = text.toLowerCase().replace(/[-_]/g, '');
+  const strippedTarget = targetWord.toLowerCase().trim().replace(/[-_]/g, '');
   if (strippedTarget.length > 2 && strippedText.includes(strippedTarget)) {
     return true;
   }

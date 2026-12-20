@@ -14,6 +14,7 @@ import {
 } from '../services/saveStore';
 import { parseGameBody } from './library';
 import type { HonoEnv } from '../../../core/types';
+import { withKeyLock } from '../../../utils/keyedLock';
 
 /**
  * Named table states (save games) and default templates.
@@ -56,6 +57,8 @@ function parseSaveBody(body: unknown): SaveBody | string {
   return { name, gameId, json: parsed.json };
 }
 
+const saveLockKey = (gameId: string) => `tabletop-save:${gameId}`;
+
 /** 409 with a free alternative when another save of this game already uses the name. */
 async function nameConflict(c: Context<HonoEnv>, save: SaveBody, exceptId?: string) {
   const others = (await listSaves(save.gameId)).filter((s) => s.id !== exceptId);
@@ -88,18 +91,21 @@ tabletopSavesRouter.post('/api/tabletop/saves', async (c) => {
   }
   const body = parseSaveBody(await c.req.json().catch(() => null));
   if (typeof body === 'string') return c.json({ error: body }, 400);
-  const conflict = await nameConflict(c, body);
-  if (conflict) return conflict;
-  try {
-    const owner = getRequester(c);
-    const meta = await writeSave(
-      { gameId: body.gameId, name: body.name, ownerId: owner.id, ownerName: owner.name },
-      JSON.parse(body.json),
-    );
-    return c.json(toClient(c, meta), 201);
-  } catch (e: unknown) {
-    return c.json({ error: `Failed to save table state: ${errorText(e)}` }, 500);
-  }
+  // name check and write under one lock, so two saves with the same name cannot both pass
+  return withKeyLock(saveLockKey(body.gameId), async () => {
+    const conflict = await nameConflict(c, body);
+    if (conflict) return conflict;
+    try {
+      const owner = getRequester(c);
+      const meta = await writeSave(
+        { gameId: body.gameId, name: body.name, ownerId: owner.id, ownerName: owner.name },
+        JSON.parse(body.json),
+      );
+      return c.json(toClient(c, meta), 201);
+    } catch (e: unknown) {
+      return c.json({ error: `Failed to save table state: ${errorText(e)}` }, 500);
+    }
+  });
 });
 
 // PUT /api/tabletop/saves/:id — overwrite (or rename) one's own save
@@ -115,23 +121,25 @@ tabletopSavesRouter.put('/api/tabletop/saves/:id', async (c) => {
   }
   const body = parseSaveBody(await c.req.json().catch(() => null));
   if (typeof body === 'string') return c.json({ error: body }, 400);
-  const conflict = await nameConflict(c, body, existing.id);
-  if (conflict) return conflict;
-  try {
-    const meta = await writeSave(
-      {
-        id: existing.id,
-        gameId: body.gameId,
-        name: body.name,
-        ownerId: owner.id,
-        ownerName: owner.name,
-      },
-      JSON.parse(body.json),
-    );
-    return c.json(toClient(c, meta));
-  } catch (e: unknown) {
-    return c.json({ error: `Failed to save table state: ${errorText(e)}` }, 500);
-  }
+  return withKeyLock(saveLockKey(body.gameId), async () => {
+    const conflict = await nameConflict(c, body, existing.id);
+    if (conflict) return conflict;
+    try {
+      const meta = await writeSave(
+        {
+          id: existing.id,
+          gameId: body.gameId,
+          name: body.name,
+          ownerId: owner.id,
+          ownerName: owner.name,
+        },
+        JSON.parse(body.json),
+      );
+      return c.json(toClient(c, meta));
+    } catch (e: unknown) {
+      return c.json({ error: `Failed to save table state: ${errorText(e)}` }, 500);
+    }
+  });
 });
 
 // DELETE /api/tabletop/saves/:id — owner (or master token) only

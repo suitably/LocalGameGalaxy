@@ -42,7 +42,7 @@ Band stage on one screen (up to 4 players, `stage/engine/players.ts:7`, canvas r
 
 ### 1.3 Makes no sense / half-finished
 
-- **Microphone is onset-blind**: a hit fires only when the rounded pitch *changes* (`stage/useStageInput.ts:72`) → repeated notes never register; cents are lost while `PITCH_TOLERANCE` is 0.8 (`advance.ts:12`); `autoCorrelate` is basic (`modules/audio/AudioUtils.ts:62`).
+- **Microphone is onset-blind**: a hit fires only when the rounded pitch _changes_ (`stage/useStageInput.ts:72`) → repeated notes never register; cents are lost while `PITCH_TOLERANCE` is 0.8 (`advance.ts:12`); `autoCorrelate` is basic (`modules/audio/AudioUtils.ts:62`).
 - OSMD-era leftovers: `logic/musicXmlParser.ts` (regex parser, still used by folder sync `logic/folderSync.ts`, hex palette `:128`), `extractPartsFromXml`, unused `DemoSong.difficulty/stems/sync_offset_ms` (`types.ts:5-11`), `useAudioSynth.ts` (second AudioContext for a settings preview).
 - 64 of 73 `games.melodiq_notes.*` locale keys unused; `MELODIQ_NOTES_VIEW_MODE` / `_SHEET_RENDER_MODE` registered but unused (`src/lib/storage.ts:94-95`).
 - Hub description names competitors ("Yousician/Flowkey practice modes") and ignores band, pults, guitar/bass/drums/vocals.
@@ -55,18 +55,18 @@ Band stage on one screen (up to 4 players, `stage/engine/players.ts:7`, canvas r
 
 ### 1.4 Extend (prioritised)
 
-| # | Recommendation | Effort | Risk |
-|---|---|---|---|
-| 1 | Rewrite hub description (en/de); drop competitor names | S | none |
-| 2 | Delete legacy parser + test, unused `DemoSong` fields, unused locale and storage keys | S | low |
-| 3 | Route folder/device import through `readScoreFile` with its own `SongOrigin` (fixes "last song", adds .mid/.gp) | S–M | low |
-| 4 | Mic: RMS onset gating + fractional pitch → real guitar/ukulele via microphone | M | medium |
-| 5 | `docs/tech/melodiq-notes-architecture.md` (engine, latency, pult protocol); fix catalog counts | S | none |
-| 6 | Stage wake lock + back button; verify Web MIDI / BLE MIDI in the WebView | S | low |
-| 7 | Batch import: confirmation or duration-match heuristic before storing a YouTube hit | S | low |
-| 8 | Move synth / soundfont / sound settings / `useMidiInput` to `src/modules/` (Melodiq calibrators build their own oscillators) | M | medium |
-| 9 | Parser: multi-verse lyrics, D.C./D.S./coda, `<harmony>` chords (→ chord/strum mode) | M | medium |
-| 10 | Persisted per-song results + party leaderboard; colour-blind palette and shape coding | M–L | medium |
+| #   | Recommendation                                                                                                               | Effort | Risk   |
+| --- | ---------------------------------------------------------------------------------------------------------------------------- | ------ | ------ |
+| 1   | Rewrite hub description (en/de); drop competitor names                                                                       | S      | none   |
+| 2   | Delete legacy parser + test, unused `DemoSong` fields, unused locale and storage keys                                        | S      | low    |
+| 3   | Route folder/device import through `readScoreFile` with its own `SongOrigin` (fixes "last song", adds .mid/.gp)              | S–M    | low    |
+| 4   | Mic: RMS onset gating + fractional pitch → real guitar/ukulele via microphone                                                | M      | medium |
+| 5   | `docs/tech/melodiq-notes-architecture.md` (engine, latency, pult protocol); fix catalog counts                               | S      | none   |
+| 6   | Stage wake lock + back button; verify Web MIDI / BLE MIDI in the WebView                                                     | S      | low    |
+| 7   | Batch import: confirmation or duration-match heuristic before storing a YouTube hit                                          | S      | low    |
+| 8   | Move synth / soundfont / sound settings / `useMidiInput` to `src/modules/` (Melodiq calibrators build their own oscillators) | M      | medium |
+| 9   | Parser: multi-verse lyrics, D.C./D.S./coda, `<harmony>` chords (→ chord/strum mode)                                          | M      | medium |
+| 10  | Persisted per-song results + party leaderboard; colour-blind palette and shape coding                                        | M–L    | medium |
 
 Further ideas: metronome-only mode (clicks exist, `players.ts:88-91`), alternate tunings/capo/left-handed (`modules/music-score/instruments.ts:11`), offline Workbox cache for `/media` + marks, teacher mode (demo-play + per-bar error heatmap), IMSLP/OpenScore as legal catalog sources (MuseScore has no public API — keep links).
 
@@ -92,18 +92,18 @@ Further ideas: metronome-only mode (clicks exist, `players.ts:88-91`), alternate
 
 ### 2.3 Top 10
 
-| # | Recommendation | Effort | Risk |
-|---|---|---|---|
-| 1 | Coalesce `MOVE_WIDGET`: one undo step per drag, one delta per ~50 ms | S | low |
-| 2 | Precompute in-deck/in-hand/in-bag sets once per `filterBoardWidgets`; `React.memo` on widget views | S | low |
-| 3 | Fix `useTabletopCompanion.ts` (`publicUrl`, reuse `companionHttp`), controller strings, German errors | S | low |
-| 4 | Redact hands whenever sealing is possible, not only after a seat key; spectators always blanked | S | low |
-| 5 | Per-seat intent authorization in `acceptIntent`: editor actions host-only, draws only into own hand, reject `ownerSeat` patches | M | medium |
-| 6 | Wire or remove `table.gridSnap`; update `game-catalog.md:45` | S | low |
-| 7 | Multi-select move/flip/rotate/delete via batched `PATCH_WIDGETS` | M | low |
-| 8 | Replace GitHub-PR publishing with export + server library / share link | M | medium |
-| 9 | Turn order (`NEXT_TURN`, `seat.turn`) + roll-all routine templates | M | low |
-| 10 | Card-on-card piles and peek/request-hand protocol with redaction rules (after 5) | L | medium |
+| #   | Recommendation                                                                                                                  | Effort | Risk   |
+| --- | ------------------------------------------------------------------------------------------------------------------------------- | ------ | ------ |
+| 1   | Coalesce `MOVE_WIDGET`: one undo step per drag, one delta per ~50 ms                                                            | S      | low    |
+| 2   | Precompute in-deck/in-hand/in-bag sets once per `filterBoardWidgets`; `React.memo` on widget views                              | S      | low    |
+| 3   | Fix `useTabletopCompanion.ts` (`publicUrl`, reuse `companionHttp`), controller strings, German errors                           | S      | low    |
+| 4   | Redact hands whenever sealing is possible, not only after a seat key; spectators always blanked                                 | S      | low    |
+| 5   | Per-seat intent authorization in `acceptIntent`: editor actions host-only, draws only into own hand, reject `ownerSeat` patches | M      | medium |
+| 6   | Wire or remove `table.gridSnap`; update `game-catalog.md:45`                                                                    | S      | low    |
+| 7   | Multi-select move/flip/rotate/delete via batched `PATCH_WIDGETS`                                                                | M      | low    |
+| 8   | Replace GitHub-PR publishing with export + server library / share link                                                          | M      | medium |
+| 9   | Turn order (`NEXT_TURN`, `seat.turn`) + roll-all routine templates                                                              | M      | low    |
+| 10  | Card-on-card piles and peek/request-hand protocol with redaction rules (after 5)                                                | L      | medium |
 
 ## 3. Running Workshop scripts — research and recommendation
 
@@ -154,17 +154,17 @@ Nothing of the script layer survives; the parser cannot even tell the user a mod
 
 ### 4.6 Top 10 for the importer
 
-| # | Recommendation | Effort |
-|---|---|---|
-| 1 | Unique ids per converted object (`GUID` + suffix on repeat) in `convertCard`/`convertBag` | S |
-| 2 | `Custom_Model`: `CustomMesh.DiffuseURL` as image, else labelled token; same rule top-level and in bags | S |
-| 3 | `3DText` → label widget, `ScriptingTrigger` → drop or invisible zone, Tablet/Notecard → rule text | S |
-| 4 | Face from `rotZ`, rotation from `rotY` | S |
-| 5 | Rewrite `http://i.imgur.com` → https; flag unreachable hosts; optionally cache images to `assetFiles` via `/tabletop/proxy-image` | S–M |
-| 6 | Dense seat numbering (FogColor order, clamp to `maxPlayers`) for hands and fog zones | S |
-| 7 | Labels via `labelKey`, no German literals; description from `Note` only | S |
-| 8 | Import report in the dialog (converted/degraded/dropped per TTS type, scripts present, image hosts) | S–M |
-| 9 | Script sidecar + viewer; label-only buttons from `createButton` | M |
-| 10 | Lua-idiom → `RoutineStep` translator with new ops; host-only Lua VM only as a later flagged experiment | M → L |
+| #   | Recommendation                                                                                                                    | Effort |
+| --- | --------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 1   | Unique ids per converted object (`GUID` + suffix on repeat) in `convertCard`/`convertBag`                                         | S      |
+| 2   | `Custom_Model`: `CustomMesh.DiffuseURL` as image, else labelled token; same rule top-level and in bags                            | S      |
+| 3   | `3DText` → label widget, `ScriptingTrigger` → drop or invisible zone, Tablet/Notecard → rule text                                 | S      |
+| 4   | Face from `rotZ`, rotation from `rotY`                                                                                            | S      |
+| 5   | Rewrite `http://i.imgur.com` → https; flag unreachable hosts; optionally cache images to `assetFiles` via `/tabletop/proxy-image` | S–M    |
+| 6   | Dense seat numbering (FogColor order, clamp to `maxPlayers`) for hands and fog zones                                              | S      |
+| 7   | Labels via `labelKey`, no German literals; description from `Note` only                                                           | S      |
+| 8   | Import report in the dialog (converted/degraded/dropped per TTS type, scripts present, image hosts)                               | S–M    |
+| 9   | Script sidecar + viewer; label-only buttons from `createButton`                                                                   | M      |
+| 10  | Lua-idiom → `RoutineStep` translator with new ops; host-only Lua VM only as a later flagged experiment                            | M → L  |
 
 Also: server Path A should download assets or leave the TTS flow; `serverGameSnapshot.ts` inlines images as data URLs = redistribution on the companion server — prefer per-device IndexedDB caching at import.

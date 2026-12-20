@@ -37,10 +37,29 @@ export function createdState(
   roomId: string,
   hostId: string,
   hostName: string,
-  previous: Pick<PartyRoomState, 'status' | 'activeGame' | 'players' | 'hostEpoch'> | null,
+  previous: Pick<
+    PartyRoomState,
+    | 'status'
+    | 'activeGame'
+    | 'players'
+    | 'hostEpoch'
+    | 'statusAt'
+    | 'gameId'
+    | 'tabletopGameId'
+    | 'left'
+    | 'stammtisch'
+  > | null,
   now: number,
 ): { state: PartyRoomState; host: PartyPlayer } {
   const { players, host } = upsertHost(previous?.players ?? [], { hostId, name: hostName, now });
+  // A reload keeps the running room: when its status changed, which game runs, who left and the
+  // Stammtisch name; dropping them would let stale guest states win merges or re-add departures.
+  const kept: Partial<PartyRoomState> = {};
+  if (previous?.statusAt !== undefined) kept.statusAt = previous.statusAt;
+  if (previous?.gameId !== undefined) kept.gameId = previous.gameId;
+  if (previous?.tabletopGameId !== undefined) kept.tabletopGameId = previous.tabletopGameId;
+  if (previous?.left !== undefined) kept.left = previous.left;
+  if (previous?.stammtisch !== undefined) kept.stammtisch = previous.stammtisch;
   return {
     host,
     state: {
@@ -49,6 +68,7 @@ export function createdState(
       hostEpoch: previous?.hostEpoch ?? 0,
       status: previous?.status || 'lobby',
       activeGame: previous?.activeGame || null,
+      ...kept,
       players,
       updatedAt: now,
     },

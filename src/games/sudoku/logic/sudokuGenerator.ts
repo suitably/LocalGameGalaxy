@@ -5,6 +5,8 @@
 import type { SudokuDifficulty, SudokuGridData } from './types';
 import { shuffle } from '../../../lib/utils/shuffle';
 
+const countHoles = (m: number[][]): number => m.flat().filter((v) => v === 0).length;
+
 export const sudokuGenerator = {
   /**
    * Checks if placing a number at grid[row][col] is valid in a raw 9x9 number matrix.
@@ -55,6 +57,34 @@ export const sudokuGenerator = {
   },
 
   /**
+   * Counts solutions of a 9x9 matrix (MRV backtracking), stopping at `limit`.
+   * The matrix is restored before returning.
+   */
+  countSolutions(matrix: number[][], limit = 2): number {
+    let best: { r: number; c: number; cands: number[] } | null = null;
+    for (let r = 0; r < 9 && best?.cands.length !== 0; r++) {
+      for (let c = 0; c < 9; c++) {
+        if (matrix[r][c] !== 0) continue;
+        const cands: number[] = [];
+        for (let n = 1; n <= 9; n++) {
+          if (this.isValidPlacement(matrix, r, c, n)) cands.push(n);
+        }
+        if (!best || cands.length < best.cands.length) best = { r, c, cands };
+        if (cands.length === 0) break;
+      }
+    }
+    if (!best) return 1;
+    let total = 0;
+    for (const n of best.cands) {
+      matrix[best.r][best.c] = n;
+      total += this.countSolutions(matrix, limit - total);
+      matrix[best.r][best.c] = 0;
+      if (total >= limit) break;
+    }
+    return total;
+  },
+
+  /**
    * Generates a completed 9x9 solution matrix.
    */
   generateSolutionMatrix(): number[][] {
@@ -64,36 +94,49 @@ export const sudokuGenerator = {
   },
 
   /**
-   * Creates a playable Sudoku grid with holes according to difficulty.
+   * Removes up to `holes` cells from a copy of `solution`, keeping the solution unique.
    */
-  generatePuzzle(difficulty: SudokuDifficulty): { grid: SudokuGridData; solution: number[][] } {
-    const solution = this.generateSolutionMatrix();
+  digHoles(solution: number[][], holes: number): number[][] {
     const puzzleMatrix = solution.map((row) => [...row]);
-
-    const cluesTarget = {
-      easy: 38,
-      medium: 32,
-      hard: 28,
-      expert: 24,
-    }[difficulty] || 32;
-
-    const holesToDig = 81 - cluesTarget;
     let holesDug = 0;
-
     const positions: { row: number; col: number }[] = [];
     for (let r = 0; r < 9; r++) {
       for (let c = 0; c < 9; c++) {
         positions.push({ row: r, col: c });
       }
     }
-    const shuffledPositions = shuffle(positions);
-
-    for (const { row, col } of shuffledPositions) {
-      if (holesDug >= holesToDig) break;
-      if (puzzleMatrix[row][col] !== 0) {
-        puzzleMatrix[row][col] = 0;
+    for (const { row, col } of shuffle(positions)) {
+      if (holesDug >= holes) break;
+      const original = puzzleMatrix[row][col];
+      puzzleMatrix[row][col] = 0;
+      // Keep the hole only when the puzzle stays uniquely solvable.
+      if (this.countSolutions(puzzleMatrix, 2) === 1) {
         holesDug++;
+      } else {
+        puzzleMatrix[row][col] = original;
       }
+    }
+    return puzzleMatrix;
+  },
+
+  /**
+   * Creates a playable Sudoku grid with holes according to difficulty.
+   */
+  generatePuzzle(difficulty: SudokuDifficulty): { grid: SudokuGridData; solution: number[][] } {
+    const solution = this.generateSolutionMatrix();
+    const cluesTarget =
+      {
+        easy: 38,
+        medium: 32,
+        hard: 28,
+        expert: 24,
+      }[difficulty] || 32;
+
+    // Digging keeps uniqueness, so the target can fall short; retry a few times and keep the best.
+    let puzzleMatrix = this.digHoles(solution, 81 - cluesTarget);
+    for (let attempt = 1; attempt < 4 && countHoles(puzzleMatrix) < 81 - cluesTarget; attempt++) {
+      const next = this.digHoles(solution, 81 - cluesTarget);
+      if (countHoles(next) > countHoles(puzzleMatrix)) puzzleMatrix = next;
     }
 
     const grid: SudokuGridData = Array.from({ length: 9 }, (_, r) =>
@@ -105,7 +148,7 @@ export const sudokuGenerator = {
         isInitial: puzzleMatrix[r][c] !== 0,
         notes: [],
         isError: false,
-      }))
+      })),
     );
 
     return { grid, solution };
@@ -116,7 +159,15 @@ export const sudokuGenerator = {
    */
   getRemainingCounts(grid: SudokuGridData): Record<number, number> {
     const counts: Record<number, number> = {
-      1: 9, 2: 9, 3: 9, 4: 9, 5: 9, 6: 9, 7: 9, 8: 9, 9: 9,
+      1: 9,
+      2: 9,
+      3: 9,
+      4: 9,
+      5: 9,
+      6: 9,
+      7: 9,
+      8: 9,
+      9: 9,
     };
 
     for (let r = 0; r < 9; r++) {

@@ -317,6 +317,15 @@ function applyAction(
       const { widgetId, holderId } = action.payload;
       const targetWidget = state.game.widgets[holderId];
       if (!targetWidget) return state;
+      // Unknown ids are only valid as card ids still listed in a deck.
+      if (
+        !state.game.widgets[widgetId] &&
+        !Object.values(state.game.widgets).some(
+          (w) => w.type === 'deck' && (w as DeckWidget).cardIds.includes(widgetId),
+        )
+      ) {
+        return state;
+      }
       // Dropped on a loose card: both become a stack.
       if (targetWidget.type === 'card') {
         return stackReducer(state, {
@@ -401,6 +410,7 @@ function applyAction(
       if (!counterWidget || counterWidget.type !== 'counter') return state;
       const counter = counterWidget as CounterWidget;
 
+      if (!Number.isFinite(action.payload.delta)) return state;
       const newVal = counter.value + action.payload.delta;
       const clamped = Math.min(counter.max ?? Infinity, Math.max(counter.min ?? -Infinity, newVal));
 

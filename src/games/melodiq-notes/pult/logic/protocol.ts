@@ -140,7 +140,8 @@ export function pultRoomReducer(state: PultRoomState, action: PultRoomAction): P
   switch (action.type) {
     case 'JOIN': {
       const m = action.member;
-      if (!state.song?.parts.some((p) => p.id === m.partId)) return state;
+      const part = state.song?.parts.find((p) => p.id === m.partId);
+      if (!part || part.inst !== m.inst) return state;
       const others = state.members.filter((x) => x.id !== m.id);
       // a part is played by one pult; the first one keeps it
       if (others.some((x) => x.partId === m.partId) || others.length >= PULT_MAX_MEMBERS)
@@ -156,7 +157,12 @@ export function pultRoomReducer(state: PultRoomState, action: PultRoomAction): P
     case 'STAGE': {
       if (state.play === action.play && same(state.song, action.song)) return state;
       const parts = new Set(action.song?.parts.map((p) => p.id) ?? []);
-      const members = state.members.filter((m) => parts.has(m.partId));
+      const members = state.members
+        .filter((m) => parts.has(m.partId))
+        .map((m) => {
+          const inst = action.song?.parts.find((p) => p.id === m.partId)?.inst ?? m.inst;
+          return inst === m.inst ? m : { ...m, inst };
+        });
       const board = state.board?.songKey === action.song?.key ? state.board : null;
       return { ...state, song: action.song, play: action.play, members, board };
     }

@@ -62,11 +62,13 @@ const GAME_FORMATS: readonly TabletopGameFormat[] = [
 ];
 
 export function validateAndSanitizeGame(raw: RawTabletopGameInput): TabletopGameDefinition {
-  const name = (raw.name || 'Unbenanntes Spiel').trim();
-  const id = (raw.id || sanitizeGameSlug(name)).trim();
+  const name = (raw.name || '').trim() || 'Unbenanntes Spiel';
+  const id = (raw.id || '').trim() || sanitizeGameSlug(name);
 
-  const minPlayers = Math.max(1, typeof raw.minPlayers === 'number' ? raw.minPlayers : 1);
-  const maxPlayers = Math.max(minPlayers, typeof raw.maxPlayers === 'number' ? raw.maxPlayers : 6);
+  const count = (v: unknown, fallback: number): number =>
+    typeof v === 'number' && Number.isInteger(v) ? v : fallback;
+  const minPlayers = Math.max(1, count(raw.minPlayers, 1));
+  const maxPlayers = Math.max(minPlayers, count(raw.maxPlayers, 6));
 
   const rawWidgets = raw.widgets && typeof raw.widgets === 'object' ? raw.widgets : {};
   const cleanWidgets: Record<string, TabletopWidget> = {};
@@ -115,6 +117,16 @@ export function validateAndSanitizeGame(raw: RawTabletopGameInput): TabletopGame
     }
 
     const widgetCopy = { ...w, ...base } as Record<string, unknown>;
+    for (const key of ['frontContent', 'backContent'] as const) {
+      const c = widgetCopy[key];
+      if (c && typeof c === 'object') {
+        const copy = { ...(c as Record<string, unknown>) };
+        if (copy.spriteSheet && typeof copy.spriteSheet === 'object') {
+          copy.spriteSheet = { ...(copy.spriteSheet as Record<string, unknown>) };
+        }
+        widgetCopy[key] = copy;
+      }
+    }
     if (typeof widgetCopy.image === 'string') {
       widgetCopy.image = sanitizeLegacyUrl(widgetCopy.image);
     }

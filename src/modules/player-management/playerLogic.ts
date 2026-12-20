@@ -7,9 +7,10 @@ export const normalizePlayerItem = (
   if (typeof item === 'string') {
     return { name: item.trim(), isRemote: defaultRemote };
   }
+  if (!item || typeof item !== 'object') return { name: '', isRemote: defaultRemote };
   return {
-    name: (item.name || '').trim(),
-    isRemote: item.isRemote ?? defaultRemote,
+    name: (typeof item.name === 'string' ? item.name : '').trim(),
+    isRemote: typeof item.isRemote === 'boolean' ? item.isRemote : defaultRemote,
   };
 };
 
@@ -81,5 +82,6 @@ export const localPlayerIdsForDevice = (
     const lobbyMatch = lobbyPlayers[index];
     return lobbyMatch ? !lobbyMatch.isRemote : !p.isRemote;
   });
-  return local.length > 0 ? local.map((p) => p.id) : [gamePlayers[0].id];
+  if (local.length > 0) return local.map((p) => p.id);
+  return gamePlayers.length > 0 ? [gamePlayers[0].id] : [];
 };

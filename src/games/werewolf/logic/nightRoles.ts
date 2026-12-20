@@ -7,6 +7,7 @@ export const NIGHT_ROLE_ORDER: Role[] = [
   'THIEF',
   'WOLFDOG',
   'GUARDIAN',
+  'SURVIVOR',
   'DORFMATRATZE',
   'WEREWOLF',
   'BLACK_WEREWOLF',
@@ -18,7 +19,6 @@ export const NIGHT_ROLE_ORDER: Role[] = [
   'EASTER_BUNNY',
   'PYROMANIAC',
   'RIPPER',
-  'SURVIVOR',
 ];
 
 const FIRST_NIGHT_ONLY: Role[] = ['THIEF', 'CUPID', 'WOLFDOG'];
