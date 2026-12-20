@@ -21,9 +21,15 @@ export const PartyStammtischCard: React.FC<{ lobby: PartyLobbyController }> = ({
 
   return (
     <Card variant="outlined" sx={{ p: 2, mb: 2, borderRadius: 3 }}>
-      <Box display="flex" alignItems="center" gap={1.5} mb={s.isStammtisch ? 1.5 : 0}>
+      <Box
+        display="flex"
+        flexWrap="wrap"
+        alignItems="center"
+        gap={1.5}
+        mb={s.isStammtisch ? 1.5 : 0}
+      >
         <TableBarRoundedIcon color="primary" />
-        <Box flex={1} minWidth={0}>
+        <Box flex={1} minWidth={{ xs: 'calc(100% - 48px)', sm: 0 }}>
           <Typography variant="subtitle1" fontWeight={800} noWrap>
             {s.name ?? t('party.stammtisch.title')}
           </Typography>
@@ -36,7 +42,7 @@ export const PartyStammtischCard: React.FC<{ lobby: PartyLobbyController }> = ({
         {!s.saved && (
           <Button
             variant={s.isStammtisch ? 'contained' : 'outlined'}
-            sx={{ whiteSpace: 'nowrap' }}
+            sx={{ whiteSpace: 'nowrap', ml: { xs: 'auto', sm: 0 } }}
             onClick={() => (s.isStammtisch ? s.save() : setNaming(DEFAULT_STAMMTISCH_NAME))}
           >
             {t(s.isStammtisch ? 'party.stammtisch.saveHere' : 'party.stammtisch.save')}

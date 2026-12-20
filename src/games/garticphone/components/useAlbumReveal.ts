@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GarticGameState } from '../types';
+import { getPrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion';
 
 interface UseAlbumRevealArgs {
   state: GarticGameState;
@@ -31,17 +32,21 @@ export const useAlbumReveal = ({ state, isHost, onRevealStateChange }: UseAlbumR
     if (prevBookIndexRef.current !== bookIndex) {
       prevBookIndexRef.current = bookIndex;
       if (scrollContainerRef.current) {
-        scrollContainerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+        scrollContainerRef.current.scrollTo({
+          top: 0,
+          behavior: getPrefersReducedMotion() ? 'auto' : 'smooth',
+        });
       }
     } else if (revealedStepsCount > 1) {
       // Delay slightly so the new step's DOM is rendered
       const timer = setTimeout(() => {
+        const behavior = getPrefersReducedMotion() ? 'auto' : 'smooth';
         if (bottomAnchorRef.current) {
-          bottomAnchorRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          bottomAnchorRef.current.scrollIntoView({ behavior, block: 'nearest' });
         } else if (scrollContainerRef.current) {
           scrollContainerRef.current.scrollTo({
             top: scrollContainerRef.current.scrollHeight,
-            behavior: 'smooth',
+            behavior,
           });
         }
       }, 100);

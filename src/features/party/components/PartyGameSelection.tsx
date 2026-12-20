@@ -15,7 +15,7 @@ export const PartyGameSelection: React.FC<{ lobby: PartyLobbyController }> = ({ 
       {/* Game Selection Section */}
       <Box>
         <Box mb={2}>
-          <Typography variant="h6" fontWeight={800} color="primary.main">
+          <Typography variant="h6" fontWeight={800} color="text.primary">
             {t('party.categoryAvailableGames')}
           </Typography>
           <Typography variant="body2" color="text.secondary">

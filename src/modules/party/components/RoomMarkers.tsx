@@ -13,6 +13,7 @@ import { useHeaderLayout } from '../../../context/headerLayoutContextCore';
 import { useRoomMarkers } from '../hooks/useRoomMarkers';
 import { MARKER_ATTRIBUTE, markerSelector } from '../logic/roomMarkers';
 import { safeBottomPlus } from '../../../lib/safeArea';
+import { getPrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion';
 
 interface Props {
   roomId: string;
@@ -107,7 +108,10 @@ const MarkerRing: React.FC<{ target: string; onTap: () => void }> = ({ target, o
   const [rect, setRect] = useState<DOMRect | null>(null);
   useEffect(() => {
     const find = () => document.querySelector(markerSelector(target));
-    find()?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    find()?.scrollIntoView({
+      block: 'center',
+      behavior: getPrefersReducedMotion() ? 'auto' : 'smooth',
+    });
     const update = () => setRect(find()?.getBoundingClientRect() ?? null);
     update();
     const timer = setInterval(update, 200);
