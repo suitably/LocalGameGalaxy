@@ -31,6 +31,8 @@ describe('QR-signaled link', () => {
     anna.onState((state) => states.push(state));
     const peerEvents: [string, boolean][] = [];
     host.on('peer', (peerId, connected) => peerEvents.push([peerId, connected]));
+    const welcomed = vi.fn();
+    host.onPeerConnected(welcomed);
 
     const offer = await host.createOffer();
     expect(offer!.packed).toMatch(/^[A-Za-z0-9_-]+$/);
@@ -41,6 +43,7 @@ describe('QR-signaled link', () => {
 
     expect(states).toEqual(['connecting', 'open']);
     expect(peerEvents).toEqual([[offer!.offerId, true]]);
+    expect(welcomed.mock.calls).toEqual([[offer!.offerId]]);
     expect(host.getConnectedPeers()).toEqual([{ peerId: offer!.offerId, deviceId: 'anna' }]);
   });
 

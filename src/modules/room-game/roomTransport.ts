@@ -18,7 +18,8 @@ export interface RoomTransport {
 /** Room of each channel used through `getRoomTransport(roomId)`: its key encrypts the channel. */
 const channelRooms = new Map<string, string>();
 
-const isStateMessage = (msg: unknown): boolean =>
+/** A host-run state message: the only kind a late joiner needs (retained on MQTT). */
+export const isStateMessage = (msg: unknown): boolean =>
   typeof msg === 'object' && msg !== null && (msg as { kind?: unknown }).kind === 'state';
 
 // One mailbox per message type would be equal; the payload is untyped on the wire anyway.
