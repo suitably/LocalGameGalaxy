@@ -73,7 +73,7 @@ export const HubAreaFilter: React.FC<HubAreaFilterProps> = ({
         mb: 3.5,
         overflowX: 'auto',
         pb: 1,
-        justifyContent: { xs: 'flex-start', sm: 'center' },
+        justifyContent: 'safe center',
         px: { xs: 1, sm: 0 },
         scrollbarWidth: 'none',
         '&::-webkit-scrollbar': { display: 'none' },

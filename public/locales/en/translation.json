@@ -2093,6 +2093,8 @@
     "signaling_url_label": "Signaling Server WebSocket URL",
     "signaling_url_hint": "Leave empty to automatically derive port 8000 from the connected host.",
     "signaling_test": "Check Status",
+    "signaling_checking": "Checking status…",
+    "signaling_no_response": "No response (server offline or unreachable)",
     "companion_plugins_title": "Game Companion Services (Plugins)",
     "companion_plugins_desc": "Optional server containers for game-specific features like AI audio, asset streaming, and playlists.",
     "companion_melodiq_name": "MelodiQ Media & AI Companion",

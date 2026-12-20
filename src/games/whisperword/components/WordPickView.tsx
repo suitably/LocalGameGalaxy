@@ -15,7 +15,10 @@ interface WordPickViewProps {
 export const WordPickView: React.FC<WordPickViewProps> = ({ archivistName, options, onPick }) => {
   const { t } = useTranslation();
   return (
-    <SecretCard playerName={archivistName} hint={t('games.whisperword.pick.public_hint')}>
+    <SecretCard
+      playerName={archivistName}
+      hint={t('games.whisperword.pick.public_hint', { name: archivistName })}
+    >
       <Typography variant="overline" color="primary">
         {t('games.whisperword.roles.archivist')}
       </Typography>

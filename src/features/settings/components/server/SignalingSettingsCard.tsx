@@ -10,6 +10,12 @@ import { DeviceTrackerSettings } from '../../../../components/connection/DeviceT
 import { StunServerSettings } from '../../../../components/connection/StunServerSettings';
 import { settingsCardSx } from '../../../../components/settings/settingsStyles';
 
+const chipWrapSx = {
+  height: 'auto',
+  maxWidth: '100%',
+  '& .MuiChip-label': { whiteSpace: 'normal', py: 0.5 },
+} as const;
+
 export const SignalingSettingsCard: React.FC = () => {
   const { t } = useTranslation();
   const {
@@ -79,6 +85,7 @@ export const SignalingSettingsCard: React.FC = () => {
                 color="success"
                 size="small"
                 variant="outlined"
+                sx={chipWrapSx}
               />
             )}
             {healthStatus === 'offline' && (
@@ -88,6 +95,7 @@ export const SignalingSettingsCard: React.FC = () => {
                 color="error"
                 size="small"
                 variant="outlined"
+                sx={chipWrapSx}
               />
             )}
             {healthStatus === 'checking' && (
