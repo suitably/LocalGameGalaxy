@@ -45,12 +45,15 @@ export function useRoomSession(scriptId: string, roomId: string) {
 
   const packet = peer.current;
   const synced = peer.isSynced;
-  // A guest keeps asking until the host's first views arrive (the broker may still connect).
+  // A guest keeps asking until the host sealed its seat (the broker may still connect, or its first
+  // hello went out before the host listened: then the public table already shows).
   useEffect(() => {
-    if (room.isHost || synced) return;
-    const timer = setInterval(() => void peer.hello(), 2000);
+    if (room.isHost) return;
+    const timer = setInterval(() => {
+      if (peer.needsHello) void peer.hello();
+    }, 2000);
     return () => clearInterval(timer);
-  }, [room.isHost, synced, peer]);
+  }, [room.isHost, peer]);
 
   const players = packet?.players ?? [];
   const seat = players.findIndex((p) => p.id === room.myId);
