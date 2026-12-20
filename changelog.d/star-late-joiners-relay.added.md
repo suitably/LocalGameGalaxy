@@ -1,0 +1,1 @@
+- **Serverless party rooms, groundwork** (ADR-0014): the WebRTC star transport can now send the last game state to a player who connects later and forward one phone's messages to the other phones (`src/modules/room-game/peerTransport.ts`). Melodiq, its only user so far, is unchanged.

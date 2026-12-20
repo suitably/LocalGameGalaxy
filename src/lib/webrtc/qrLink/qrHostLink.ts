@@ -125,6 +125,13 @@ export class QrHostLink {
     };
   }
 
+  /** Called when a guest's channel opens (`PeerHostLike.onPeerConnected`). */
+  onPeerConnected(listener: (peerId: string) => void): () => void {
+    return this.on('peer', (peerId, connected) => {
+      if (connected) listener(peerId);
+    });
+  }
+
   sendToPeer(peerId: string, data: unknown): void {
     const peer = this.peers.get(peerId);
     if (peer?.state === 'open' && !sendJson(peer.channel, data)) {
