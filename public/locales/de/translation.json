@@ -358,6 +358,15 @@
         "not_ready": "Doch noch nicht bereit",
         "ready_waiting": "{{count}} von {{total}} sind bereit. Abgestimmt wird, sobald mehr als die Hälfte bereit ist.",
         "pack_time_left": "Noch {{count}} s – dann stirbt, wer die meisten Stimmen hat (bei Gleichstand niemand)."
+      },
+      "help": {
+        "title": "So funktioniert es",
+        "rules": [
+          "Ein Gerät wird herumgereicht: Jeder sieht heimlich seine Rollenkarte an und gibt es weiter.",
+          "Nacht: Der Erzähler ruft die Rollen nacheinander auf; die Werwölfe wählen ein Opfer, Sonderrollen setzen ihre Fähigkeit ein.",
+          "Tag: Alle diskutieren, wer die Werwölfe sind, und das Dorf wählt jemanden aus.",
+          "Das Dorf gewinnt, wenn alle Werwölfe weg sind; die Werwölfe gewinnen, wenn sie so viele sind wie die Dorfbewohner."
+        ]
       }
     },
     "imposter": {
@@ -525,7 +534,16 @@
     },
     "storyteller": {
       "title": "Geschichtenschreiber",
-      "description": "Schreibt gemeinsam eine Geschichte – Zug um Zug mit modularen Spielregeln wie Blind Mode, Time Attack und Word Roulette!"
+      "description": "Schreibt gemeinsam eine Geschichte – Zug um Zug mit modularen Spielregeln wie Blind Mode, Time Attack und Word Roulette!",
+      "help": {
+        "title": "So funktioniert es",
+        "rules": [
+          "Spieler hinzufügen und eine Geschichte starten; jeder schreibt pro Runde einen Beitrag.",
+          "Der nächste Spieler setzt dort fort, wo der letzte aufgehört hat. Fernspieler bekommen einen eigenen Zug-Link.",
+          "Optionale Modifikatoren: Blindmodus (nur die letzten Wörter sichtbar), Zeitdruck (Countdown) und Wortroulette (Pflichtwörter).",
+          "Ist die Geschichte beendet, kannst du sie ganz lesen und kopieren."
+        ]
+      }
     },
     "garticphone": {
       "title": "Zeichen-Stille-Post",
@@ -1982,7 +2000,16 @@
     },
     "drawpot": {
       "title": "Lostopf",
-      "description": "Namen, Teams oder Wichtelpartner per Link auslosen"
+      "description": "Namen, Teams oder Wichtelpartner per Link auslosen",
+      "help": {
+        "title": "So funktioniert es",
+        "rules": [
+          "Lege einen Lostopf mit Namen, Teams oder beliebigen Einträgen an, einer pro Zeile; \"Name *3\" legt einen Eintrag dreimal hinein.",
+          "Schick den Link: Alle öffnen ihn auf dem eigenen Handy und ziehen. Die Ergebnisse bleiben auf dem jeweiligen Gerät.",
+          "Wähle Lostopf (zufälliges Ziehen) oder Wichteln (jeder zieht genau eine andere Person).",
+          "Nur der Host-Link kann den Topf ändern oder löschen; er wird nach 60 Tagen automatisch gelöscht."
+        ]
+      }
     }
   },
   "lobby": {

@@ -139,7 +139,7 @@ export const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({
         <Box sx={{ display: 'flex', gap: 2, justifyContent: 'center', flexWrap: 'wrap' }}>
           <Button
             variant="outlined"
-            color="secondary"
+            color="primary"
             onClick={() =>
               // Settings → Server opens the setup wizard (OS download + auto-pairing).
               navigate(settingsPath({ kind: 'app', section: 'connectivity', highlight: 'setup' }), {

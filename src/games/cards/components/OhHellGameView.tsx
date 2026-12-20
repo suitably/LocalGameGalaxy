@@ -161,7 +161,7 @@ export const OhHellGameView: React.FC<OhHellGameViewProps> = ({
       {phase === 'bidding' ? (
         <Button
           variant="contained"
-          color="secondary"
+          color="primary"
           size="large"
           fullWidth
           onClick={() => setPhase('tricks')}

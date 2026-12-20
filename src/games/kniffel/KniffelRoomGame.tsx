@@ -128,7 +128,7 @@ export const KniffelRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
         <Box sx={{ mt: 3, textAlign: 'center' }}>
           <Button
             variant="contained"
-            color="secondary"
+            color="primary"
             onClick={() => dispatch({ type: 'NEW_GAME' })}
           >
             {t('games.kniffel.play_again', 'Nochmal spielen')}

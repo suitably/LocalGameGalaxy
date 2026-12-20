@@ -82,7 +82,7 @@ export const RoomSetup: React.FC<Props> = ({ roster, hostId, onStart }) => {
 
       <StartGameBar
         label={t('common.start')}
-        color="secondary"
+        color="primary"
         disabled={tooFew || setup.tooManyRoles || setup.tooManyWerewolves}
         onClick={setup.handleStart}
       />

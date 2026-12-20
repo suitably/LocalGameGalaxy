@@ -25,7 +25,7 @@ export const QwixxPresetSwitcher: React.FC<QwixxPresetSwitcherProps> = ({
         <Button
           size="small"
           variant="text"
-          color="secondary"
+          color="primary"
           startIcon={<CasinoIcon sx={{ fontSize: 13 }} />}
           onClick={(e) => {
             e.stopPropagation();

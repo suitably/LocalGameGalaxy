@@ -88,7 +88,7 @@ export const KniffelGame: React.FC = () => {
             <Button
               variant={showDice ? 'contained' : 'outlined'}
               size="small"
-              color="secondary"
+              color="primary"
               startIcon={<CasinoIcon />}
               aria-pressed={showDice}
               onClick={() => setShowDice((prev) => !prev)}
@@ -181,7 +181,7 @@ export const KniffelGame: React.FC = () => {
           </Typography>
           <Button
             variant="contained"
-            color="secondary"
+            color="primary"
             onClick={() => dispatch({ type: 'NEW_GAME' })}
             sx={{ mt: 2 }}
           >

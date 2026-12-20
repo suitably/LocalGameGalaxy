@@ -15,6 +15,7 @@ import { parseGameUrlParams } from '../../modules/sharing';
 import { StoryRoomGame } from './components/StoryRoomGame';
 import type { StoryEntry, StoryGameRecord, StoryGameSnapshot } from './types';
 import { useStoryJoinLink } from './hooks/useStoryJoinLink';
+import { GameHelp } from '../../components/common/GameHelp';
 import { useStorySeats } from './hooks/useStorySeats';
 import { notifyAfterOwnTurn, notifyIncomingTurn } from './logic/storyTurnNotify';
 
@@ -168,6 +169,7 @@ const StorytellerLocalGame: React.FC = () => {
   if (!game) {
     return (
       <Box sx={{ width: '100%', height: '100%', overflowY: 'auto' }}>
+        <GameHelp i18nKey="games.storyteller.help" />
         <StoryLobby
           players={lobbyPlayers}
           modifiers={modifiers}

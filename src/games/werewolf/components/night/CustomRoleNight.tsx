@@ -101,7 +101,7 @@ export const CustomRoleNight: React.FC<CustomRoleNightProps> = ({
             );
           })}
         </Paper>
-        <Button variant="outlined" color="secondary" onClick={onNext} sx={{ mt: 3 }} fullWidth>
+        <Button variant="outlined" color="primary" onClick={onNext} sx={{ mt: 3 }} fullWidth>
           {t('common.skip')} / {t('common.done', 'Done')}
         </Button>
       </Box>

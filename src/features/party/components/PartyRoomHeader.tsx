@@ -47,29 +47,31 @@ export const PartyRoomHeader: React.FC<{ lobby: PartyLobbyController }> = ({ lob
               </IconButton>
             </Tooltip>
           )}
-          <Tooltip title={t('party.shareLobbyTooltip', 'Lobby teilen / QR-Code anzeigen')}>
-            <Button
-              size="small"
-              variant="outlined"
-              color="primary"
-              startIcon={<ShareRoundedIcon />}
-              onClick={() => setShowQr(true)}
-              sx={{ fontWeight: 700, borderRadius: 2 }}
-            >
-              {t('party.shareLobby', 'Lobby teilen')}
-            </Button>
-          </Tooltip>
-          {!amIHost && (
-            <Tooltip title={t('party.leave', 'Party verlassen')}>
-              <IconButton
-                color="error"
-                onClick={leaveParty}
-                aria-label={t('party.leave', 'Party verlassen')}
+          <Box display="flex" alignItems="center" gap={0.5} flexWrap="nowrap">
+            <Tooltip title={t('party.shareLobbyTooltip', 'Lobby teilen / QR-Code anzeigen')}>
+              <Button
+                size="small"
+                variant="outlined"
+                color="primary"
+                startIcon={<ShareRoundedIcon />}
+                onClick={() => setShowQr(true)}
+                sx={{ fontWeight: 700, borderRadius: 2 }}
               >
-                <LogoutRoundedIcon fontSize="small" />
-              </IconButton>
+                {t('party.shareLobby', 'Lobby teilen')}
+              </Button>
             </Tooltip>
-          )}
+            {!amIHost && (
+              <Tooltip title={t('party.leave', 'Party verlassen')}>
+                <IconButton
+                  color="error"
+                  onClick={leaveParty}
+                  aria-label={t('party.leave', 'Party verlassen')}
+                >
+                  <LogoutRoundedIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            )}
+          </Box>
         </Box>
       </Box>
     </>

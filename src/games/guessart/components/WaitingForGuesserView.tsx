@@ -146,7 +146,7 @@ export const WaitingForGuesserView: React.FC<WaitingForGuesserViewProps> = ({
               <Button
                 size="small"
                 variant="outlined"
-                color="secondary"
+                color="primary"
                 startIcon={<TransferWithinAStationRoundedIcon />}
                 onClick={handleClaim}
                 sx={{ fontWeight: 700 }}

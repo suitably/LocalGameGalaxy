@@ -31,7 +31,7 @@ export const QwixxSheetChips: React.FC<QwixxSheetChipsProps> = ({
       <Chip
         icon={<StyleIcon />}
         label={sheetName}
-        color="secondary"
+        color="primary"
         onClick={onOpenSheetSelector}
         size="small"
         clickable
@@ -43,7 +43,7 @@ export const QwixxSheetChips: React.FC<QwixxSheetChipsProps> = ({
           label={randomLabel}
           aria-label={randomLabel}
           variant="outlined"
-          color="secondary"
+          color="primary"
           onClick={onPickRandomSheet}
           size="small"
           clickable

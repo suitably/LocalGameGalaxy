@@ -83,7 +83,7 @@ export const PlayerSelectionView: React.FC<PlayerSelectionViewProps> = ({
       </Paper>
 
       {onSkip && (
-        <Button variant="outlined" color="secondary" onClick={onSkip} sx={{ mt: 2 }} fullWidth>
+        <Button variant="outlined" color="primary" onClick={onSkip} sx={{ mt: 2 }} fullWidth>
           {skipLabel}
         </Button>
       )}

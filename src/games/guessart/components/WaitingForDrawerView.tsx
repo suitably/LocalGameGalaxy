@@ -136,7 +136,7 @@ export const WaitingForDrawerView: React.FC<WaitingForDrawerViewProps> = ({
                 })}
               >
                 <IconButton
-                  color="secondary"
+                  color="primary"
                   onClick={handleClaim}
                   aria-label={t('guessart.drawHereInstead', {
                     name: drawerName,

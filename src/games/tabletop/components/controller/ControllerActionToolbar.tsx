@@ -54,7 +54,7 @@ export const ControllerActionToolbar: React.FC<ControllerActionToolbarProps> = (
       {dice.length > 0 && (
         <Button
           variant="contained"
-          color="secondary"
+          color="primary"
           size="medium"
           startIcon={<CasinoIcon />}
           onClick={() => onRollDice(dice.map((d) => d.id))}

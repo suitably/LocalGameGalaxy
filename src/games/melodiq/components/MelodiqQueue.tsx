@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { alpha, Box, Typography, Grid, Snackbar, Alert } from '@mui/material';
 import PlaylistPlayIcon from '@mui/icons-material/PlaylistPlayRounded';
 import { useTranslation } from 'react-i18next';
+import { usePageTitle } from '../../../context/titleContextCore';
 import { useQueue } from '../hooks/useQueue';
 import { useSongs } from '../hooks/useSongsCore';
 import { useDownloads } from '../hooks/useDownloads';
@@ -18,6 +19,7 @@ import { IconButton, Tooltip } from '@mui/material';
 
 export const MelodiqQueue: React.FC = () => {
   const { t } = useTranslation();
+  usePageTitle(t('melodiq.song_queue'));
   const { queue, nowPlaying, removeFromQueue, moveItem, clearQueue, addToQueue } = useQueue();
   const { songs } = useSongs();
   const { jobs } = useDownloads();

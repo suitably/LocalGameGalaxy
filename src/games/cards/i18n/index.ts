@@ -13,6 +13,15 @@ export const initCardsI18n = () => {
         games: {
           cards: {
             title: 'Kartenspiele',
+            help: {
+              title: 'So funktioniert es',
+              rules: [
+                'Wähle ein Kartenspiel und trage die Mitspieler ein.',
+                'Schwimmen: Jeder startet mit Leben; wer die Runde verliert, verliert ein Leben und scheidet bei null aus.',
+                'Oh Hell / Wizard: Vor jeder Runde Stiche ansagen, danach die tatsächlichen Stiche eintragen; die Punkte werden berechnet.',
+                'Mit dem universellen Zähler führst du Punkte für jedes andere Kartenspiel.',
+              ],
+            },
             description:
               'Digitale Punktezähler, Lebensverwaltung (Schwimmen) und Stichrechner (Oh Hell) für echte Kartenspiele.',
             select_game: 'Kartenspiel wählen',
@@ -92,6 +101,15 @@ export const initCardsI18n = () => {
         games: {
           cards: {
             title: 'Card Games',
+            help: {
+              title: 'How to play',
+              rules: [
+                'Pick a card game and add the players.',
+                'Schwimmen: everyone starts with lives; whoever loses a round loses a life and is out at zero.',
+                'Oh Hell / Wizard: enter the bids before each round and the actual tricks afterwards; the scores are calculated.',
+                'The universal counter keeps the score for any other card game.',
+              ],
+            },
             description:
               'Digital scorekeepers, life tracking (Schwimmen), and trick predictors (Oh Hell) for physical card games.',
             select_game: 'Select Card Game',

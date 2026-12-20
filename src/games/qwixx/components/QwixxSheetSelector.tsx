@@ -74,7 +74,7 @@ export const QwixxSheetSelector: React.FC<QwixxSheetSelectorProps> = ({
 
             <Button
               variant="contained"
-              color="secondary"
+              color="primary"
               size="small"
               startIcon={<CasinoIcon />}
               onClick={state.handleGlobalRandom}

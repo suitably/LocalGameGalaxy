@@ -24,7 +24,14 @@ export const PartyPlayerRoster: React.FC<{ lobby: PartyLobbyController }> = ({ l
     <>
       {/* Connected Players Roster */}
       <Box mb={3.5}>
-        <Box display="flex" justifyContent="space-between" alignItems="center" mb={1.5}>
+        <Box
+          display="flex"
+          justifyContent="space-between"
+          alignItems={{ xs: 'flex-start', sm: 'center' }}
+          flexDirection={{ xs: 'column', sm: 'row' }}
+          columnGap={1}
+          mb={1.5}
+        >
           <Typography variant="subtitle2" color="text.secondary" fontWeight={700}>
             {t('party.connectedPlayers', 'Verbundene Spieler')} ({players.length})
           </Typography>
