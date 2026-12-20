@@ -203,9 +203,9 @@ Method: static Capacitor review plus keyboard emulation; real contrast for axe's
 | Q4  | "Library is empty" shown while songs load; empty-state button under the mini-player in landscape      | Melodiq library                     | fixed |
 | N1  | Transport toggles 36 px wide                                                                          | Melodiq Notes                       | fixed |
 | N5b | Color Rows bonus-row sheets, Five Dice sheet, Darts end states in landscape                           | round 9 leftovers                   | fixed |
-| S1  | Sealed games: guests stay on the waiting text after the host starts                                   | Werewolf, Imposter (party room)     | open  |
-| S2  | Guest reload during a game: endless "Connecting to the room …"                                        | party room games                    | open  |
-| S3  | Guests get no "host left" information                                                                 | party room games                    | open  |
+| S1  | Sealed games: guests stay on the waiting text after the host starts                                   | Werewolf, Imposter (party room)     | fixed |
+| S2  | Guest reload during a game: endless "Connecting to the room …"                                        | party room games                    | fixed |
+| S3  | Guests get no "host left" information                                                                 | party room games                    | fixed |
 
 Not changed, needs a device or a decision: soft-keyboard overlap (A6), leave confirmation on back (A3), hover-only affordances (A9), and Q8 (the running Melodiq session covers the global header; see `docs/open-questions.md`).
 
