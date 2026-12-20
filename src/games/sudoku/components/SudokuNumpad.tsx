@@ -139,7 +139,7 @@ export const SudokuNumpad: React.FC<SudokuNumpadProps> = ({
                 justifyContent: 'center',
                 alignItems: 'center',
                 bgcolor: isDone ? 'background.default' : 'background.paper',
-                color: isDone ? 'text.disabled' : 'primary.main',
+                color: isDone ? 'text.disabled' : 'primary.text',
                 border: (theme) => `1px solid ${alpha(theme.palette.text.primary, 0.1)}`,
                 borderRadius: 2,
                 '&:hover': {

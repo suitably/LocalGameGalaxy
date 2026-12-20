@@ -1,6 +1,7 @@
 import React from 'react';
 import { Box, Paper, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { useIsShortLandscape } from '../../../hooks/useBreakpoint';
 import type { KniffelPlayer, KniffelCategory, KniffelRules, KniffelScores } from '../logic/types';
 import {
   getUpperSectionSum,
@@ -50,6 +51,7 @@ export const KniffelBoard: React.FC<KniffelBoardProps> = ({
   rules = 'kniffel',
 }) => {
   const { t } = useTranslation();
+  const shortLandscape = useIsShortLandscape();
   const board = useKniffelBoardState({
     players,
     activePlayerIndex,
@@ -98,8 +100,21 @@ export const KniffelBoard: React.FC<KniffelBoardProps> = ({
     ));
 
   return (
-    <Paper sx={{ borderRadius: 2, overflow: 'hidden' }}>
-      <Box sx={{ display: 'flex', borderBottom: gridLine }}>
+    // `clip` (not `hidden`) keeps the rounded corners without making the Paper the sticky scroll root.
+    <Paper sx={{ borderRadius: 2, overflow: 'clip' }}>
+      <Box
+        sx={{
+          display: 'flex',
+          borderBottom: gridLine,
+          // Sideways phone: the board scrolls in its own column, keep the player columns in view.
+          ...(shortLandscape && {
+            position: 'sticky',
+            top: 0,
+            zIndex: 2,
+            bgcolor: 'background.paper',
+          }),
+        }}
+      >
         <Box sx={{ flex: 2, p: 1 }} />
         {players.map((p, idx) => {
           const isActive = idx === activePlayerIndex;

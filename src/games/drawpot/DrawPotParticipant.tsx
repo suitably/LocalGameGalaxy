@@ -7,6 +7,7 @@ import { Alert, Box, Button, CircularProgress, Stack, Typography } from '@mui/ma
 import CasinoRoundedIcon from '@mui/icons-material/CasinoRounded';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
+import { useWakeLock } from '../../hooks/useWakeLock';
 import { GameLayout } from '../../components/Layout/GameLayout';
 import { ErrorState } from '../../components/common/ErrorState';
 import { useParticipantPot } from './hooks/useParticipantPot';
@@ -23,6 +24,7 @@ export const DrawPotParticipant: React.FC = () => {
   const s = useParticipantPot(potId);
   const title = s.pot?.title ?? s.history?.title ?? t('games.drawpot.title');
   usePageTitle(title);
+  useWakeLock(s.revealing !== null);
 
   if (s.loading && !s.pot && !s.history) return <LoadingState />;
 

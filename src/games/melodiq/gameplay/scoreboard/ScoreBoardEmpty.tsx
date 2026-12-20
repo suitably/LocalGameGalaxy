@@ -34,10 +34,7 @@ export const ScoreBoardEmpty: React.FC<ScoreBoardEmptyProps> = ({ next }) => {
             borderColor: 'divider',
           }}
         >
-          <Typography
-            variant="h6"
-            sx={{ color: 'text.secondary', mb: 2, textTransform: 'uppercase' }}
-          >
+          <Typography variant="h6" sx={{ color: 'text.secondary', mb: 2 }}>
             {t('melodiq.scoreboard.up_next')}
           </Typography>
           <Typography variant="h2" sx={{ color: 'primary.text', mb: 1 }}>

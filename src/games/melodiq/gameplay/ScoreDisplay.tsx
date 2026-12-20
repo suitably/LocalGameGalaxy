@@ -1,6 +1,7 @@
 import { useState, forwardRef, useImperativeHandle } from 'react';
 import { alpha, Box, Typography } from '@mui/material';
 import { keyframes } from '@emotion/react';
+import { useTranslation } from 'react-i18next';
 import { piecePalette, scoreText } from '../../../lib/themeTokens';
 import { useIsTvMode } from '../../../hooks/useIsTvMode';
 
@@ -27,11 +28,11 @@ interface PlayerVisualState {
 // --- Rankings Logic ---
 // We can define ranks based on score thresholds (assuming max score ~1000 per song)
 const RANKS = [
-  { threshold: 0, title: 'Beginner', color: piecePalette.teal },
-  { threshold: 200, title: 'Wannabe', color: piecePalette.green },
-  { threshold: 500, title: 'Rising Star', color: piecePalette.blue },
-  { threshold: 800, title: 'Rockstar', color: piecePalette.purple },
-  { threshold: 950, title: 'Legend', color: piecePalette.yellow },
+  { threshold: 0, key: 'beginner', color: piecePalette.teal },
+  { threshold: 200, key: 'wannabe', color: piecePalette.green },
+  { threshold: 500, key: 'rising_star', color: piecePalette.blue },
+  { threshold: 800, key: 'rockstar', color: piecePalette.purple },
+  { threshold: 950, key: 'legend', color: piecePalette.yellow },
 ];
 
 const getRank = (score: number) => {
@@ -58,6 +59,7 @@ const PlayerScoreDisplay = ({
   config: { name: string; hue: number };
 }) => {
   // TV: read from ~3 m, so the variants step up and the theme's 20px floor applies (DESIGN.md §3.3)
+  const { t } = useTranslation();
   const isTv = useIsTvMode();
   const rank = getRank(state.score);
   // Calculate progress to next rank
@@ -95,7 +97,7 @@ const PlayerScoreDisplay = ({
                 ? 'primary.main'
                 : state.lastRating === 'Good'
                   ? 'success.main'
-                  : 'text.primary',
+                  : 'common.white',
             textShadow: '0 0 5px rgba(0,0,0,0.8)',
             animation: `${floatUp} 0.6s ease-out forwards`,
             whiteSpace: 'nowrap',
@@ -103,7 +105,7 @@ const PlayerScoreDisplay = ({
             fontStyle: 'italic',
           }}
         >
-          {state.lastRating}!
+          {t(`melodiq.score_rating.${state.lastRating.toLowerCase()}`)}
         </Typography>
       )}
 
@@ -128,7 +130,7 @@ const PlayerScoreDisplay = ({
               sx={{
                 ...scoreText,
                 fontWeight: 800,
-                color: 'text.primary',
+                color: 'common.white',
                 textShadow: '0 0 4px rgba(0,0,0,0.8)',
                 lineHeight: 1,
               }}
@@ -143,7 +145,7 @@ const PlayerScoreDisplay = ({
               sx={{
                 height: 3,
                 width: '100%',
-                bgcolor: (theme) => alpha(theme.palette.text.primary, 0.2),
+                bgcolor: (theme) => alpha(theme.palette.common.white, 0.2),
                 borderRadius: 2,
                 overflow: 'hidden',
               }}
@@ -169,7 +171,7 @@ const PlayerScoreDisplay = ({
                 mt: 0.2,
               }}
             >
-              {rank.title}
+              {t(`melodiq.score_rank.${rank.key}`)}
             </Typography>
           </Box>
         </Box>

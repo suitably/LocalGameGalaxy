@@ -7,6 +7,7 @@ import {
   buildInitialConfigs,
   isWantedByHost,
   loadSessionInputs,
+  singersWithoutMic,
 } from './sessionRoster';
 import type { ActivePlayer } from '../../types';
 
@@ -58,6 +59,14 @@ describe('sessionRoster (#418)', () => {
     expect(assignMicSlots([local('a'), local('b')], ['', 'mic2'])).toEqual([
       local('b', { deviceId: 'mic2' }),
     ]);
+  });
+
+  it('singersWithoutMic lists local singers whose slot is empty, ignoring phones and the bot', () => {
+    const session = [local('a'), local('phone', { isRemote: true }), local('BOT'), local('b')];
+    expect(singersWithoutMic(session, ['mic1'])).toEqual([3]);
+    expect(singersWithoutMic(session, [])).toEqual([0, 3]);
+    expect(singersWithoutMic(session, ['', 'mic2'])).toEqual([0]);
+    expect(singersWithoutMic(session, ['mic1', 'mic2'])).toEqual([]);
   });
 
   it('buildInitialConfigs skips missing profiles and adds the bot', () => {

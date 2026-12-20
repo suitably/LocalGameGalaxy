@@ -41,7 +41,7 @@ export const SongBrowseList: React.FC<SongBrowseListProps> = ({
   );
 
   return (
-    <Box sx={{ flexGrow: 1, minHeight: 0, px: { xs: 1, sm: 2 }, pb: 2 }}>
+    <Box sx={{ flex: '1 1 0', minHeight: 0, position: 'relative', px: { xs: 1, sm: 2 }, pb: 2 }}>
       {viewMode === 'grid' ? (
         <VirtuosoGrid
           style={{ height: '100%', width: '100%' }}

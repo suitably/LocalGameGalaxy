@@ -103,7 +103,7 @@ export const ScoreBoardHistory: React.FC<{ entries: HistoricalEntry[] }> = ({ en
         }}
       >
         <HistoryIcon sx={{ color: 'text.secondary' }} />
-        <Typography variant="h6" sx={{ color: 'text.secondary', textTransform: 'uppercase' }}>
+        <Typography variant="h6" sx={{ color: 'text.secondary' }}>
           {t('melodiq.scoreboard.all_time_best')}
         </Typography>
       </Box>

@@ -69,7 +69,8 @@
       "setup_reset_confirm": "Zurücksetzen",
       "restart_desc": "Bist du sicher? Der aktuelle Spielstand geht verloren.",
       "score_label": "Punktestand",
-      "last_turn_label": "Letzter Zug"
+      "last_turn_label": "Letzter Zug",
+      "new_game": "Neues Spiel"
     },
     "wordle": {
       "title": "Wortraten",

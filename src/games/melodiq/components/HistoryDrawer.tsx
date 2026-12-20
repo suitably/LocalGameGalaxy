@@ -5,6 +5,7 @@ import HistoryIcon from '@mui/icons-material/HistoryRounded';
 import PlaylistAddIcon from '@mui/icons-material/PlaylistAddRounded';
 import { useTranslation } from 'react-i18next';
 import { MINI_PLAYER_OFFSET } from './miniPlayerLayout';
+import { SAFE_RIGHT, SAFE_TOP } from '../../../lib/safeArea';
 import { useHistory } from '../hooks/useHistory';
 import { useSongs } from '../hooks/useSongsCore';
 import { useProfiles } from '../hooks/useProfiles';
@@ -74,6 +75,9 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({ open, onClose }) =
           bgcolor: 'background.paper',
           display: 'flex',
           flexDirection: 'column',
+          boxSizing: 'border-box',
+          pt: SAFE_TOP,
+          pr: SAFE_RIGHT,
         },
       }}
     >

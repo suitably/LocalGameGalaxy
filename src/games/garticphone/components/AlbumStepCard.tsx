@@ -56,7 +56,7 @@ export const AlbumStepCard: React.FC<AlbumStepCardProps> = ({ step, isInitial })
             <Typography
               variant="body1"
               fontWeight={700}
-              color={isInitial ? 'primary.main' : 'text.primary'}
+              color={isInitial ? 'primary.text' : 'text.primary'}
             >
               "{step.content}"
             </Typography>

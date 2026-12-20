@@ -184,3 +184,27 @@ Accepted, not changed: Color Rows cells and Word Guess keys under 40 px on narro
 Shared rule for N5: use `useIsShortLandscape()` from `src/hooks/useBreakpoint.ts`; in that mode put board and controls side by side so the whole game fits 844 × 390 without page scroll where possible. Portrait and desktop stay unchanged.
 
 Slices (file fences): P1 `src/components/Layout/MainLayout.tsx`, `src/features/party/components/{PartyGameSelection,PartyStammtischCard}.tsx` · P2 `src/games/sudoku/**` · P3 `src/games/kniffel/**`, `src/games/knister/**` · P4 `src/games/wordle/**`, `src/games/darts/**`, `src/games/qwixx/**` · P5 `src/components/Layout/GlobalHeader*`, `splitHeaderItems*` · P6 `src/games/imposter/**`, the two smooth-scroll call sites.
+
+## Round 10: Android, contrast, Melodiq with songs, synced play (four audit agents, 2026-12-20)
+
+Method: static Capacitor review plus keyboard emulation; real contrast for axe's undecided nodes; Melodiq against a test server with three synthetic songs (`CONFIG_PATH`/`PORT` instance, client keys `melodiq_helper_url`, `melodiq_helper_token`, `melodiq_enable_helper`); synced play with one browser context per device and the public MQTT broker hosts bridged to a local broker via Playwright `routeWebSocket`.
+
+| #   | Finding                                                                                               | Where                               | State |
+| --- | ----------------------------------------------------------------------------------------------------- | ----------------------------------- | ----- |
+| A1  | Android back does nothing while a dialog, menu or drawer is open (synthetic Escape never reaches MUI) | `src/App.tsx`                       | fixed |
+| A2  | Android back ignores the header home action                                                           | `src/App.tsx`                       | fixed |
+| A4  | Full-screen Melodiq layers and top snackbars ignore safe-area insets                                  | Melodiq stage, score board, drawers | fixed |
+| A7  | No wake lock in Sudoku, Word Guess, Darts, Draw Pot, Drawing Telephone                                | single-device games                 | fixed |
+| K1  | Numpad digits in `primary.main` on white, 1.61:1                                                      | Sudoku, light mode                  | fixed |
+| K2  | Number chip at 3.77:1                                                                                 | Dice Grid, light mode               | fixed |
+| Q1  | "Add songs" list has height 0                                                                         | Melodiq queue page                  | fixed |
+| Q2  | Score digits dark on the black stage; hardcoded English ratings, ranks and footer; all-caps labels    | Melodiq player and results          | fixed |
+| Q3  | Singer without an enabled microphone is dropped without a hint                                        | Melodiq singers dialog              | fixed |
+| Q4  | "Library is empty" shown while songs load; empty-state button under the mini-player in landscape      | Melodiq library                     | fixed |
+| N1  | Transport toggles 36 px wide                                                                          | Melodiq Notes                       | fixed |
+| N5b | Color Rows bonus-row sheets, Five Dice sheet, Darts end states in landscape                           | round 9 leftovers                   | fixed |
+| S1  | Sealed games: guests stay on the waiting text after the host starts                                   | Werewolf, Imposter (party room)     | open  |
+| S2  | Guest reload during a game: endless "Connecting to the room …"                                        | party room games                    | open  |
+| S3  | Guests get no "host left" information                                                                 | party room games                    | open  |
+
+Not changed, needs a device or a decision: soft-keyboard overlap (A6), leave confirmation on back (A3), hover-only affordances (A9), and Q8 (the running Melodiq session covers the global header; see `docs/open-questions.md`).

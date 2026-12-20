@@ -69,7 +69,8 @@
       "setup_reset_confirm": "Reset",
       "restart_desc": "Are you sure you want to restart? All current scores and throws will be lost.",
       "score_label": "Score",
-      "last_turn_label": "Last turn"
+      "last_turn_label": "Last turn",
+      "new_game": "New game"
     },
     "wordle": {
       "title": "Word Guess",

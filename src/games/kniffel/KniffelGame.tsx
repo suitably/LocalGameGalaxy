@@ -110,7 +110,10 @@ export const KniffelGame: React.FC = () => {
         <Box
           sx={{
             minWidth: 0,
-            ...(shortLandscape && { maxHeight: 'calc(100dvh - 72px)', overflowY: 'auto' }),
+            ...(shortLandscape && {
+              maxHeight: { xs: 'calc(100dvh - 72px)', sm: 'calc(100dvh - 97px)' },
+              overflowY: 'auto',
+            }),
           }}
         >
           <KniffelBoard

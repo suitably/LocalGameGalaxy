@@ -1,5 +1,6 @@
 import {
   Box,
+  Button,
   Typography,
   Paper,
   Table,
@@ -13,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { useDartsGame } from '../useDartsGame';
 import { scoreText } from '../../../lib/themeTokens';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEventsRounded';
+import ReplayIcon from '@mui/icons-material/ReplayRounded';
 
 type DartsGameState = ReturnType<typeof useDartsGame>;
 
@@ -122,6 +124,18 @@ export function DartsScoreboard({ state, compact = false }: Props) {
         <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2, height: 32, width: '100%' }}>
           {renderPlayerHistory(focusPlayer.id, winner === focusPlayer.id)}
         </Box>
+
+        {winner && (
+          <Button
+            variant="contained"
+            color="inherit"
+            startIcon={<ReplayIcon />}
+            onClick={state.resetGame}
+            sx={{ mt: 1, bgcolor: 'background.paper', color: 'text.primary' }}
+          >
+            {t('games.darts.new_game')}
+          </Button>
+        )}
       </Paper>
 
       {/* Right Side: Other Players */}

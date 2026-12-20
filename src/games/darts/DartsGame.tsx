@@ -13,12 +13,14 @@ import TuneIcon from '@mui/icons-material/TuneRounded';
 import RestartAltIcon from '@mui/icons-material/RestartAltRounded';
 import { SAFE_BOTTOM } from '../../lib/safeArea';
 import { useIsShortLandscape } from '../../hooks/useBreakpoint';
+import { useWakeLock } from '../../hooks/useWakeLock';
 
 export function DartsGame() {
   const { t } = useTranslation();
   usePageTitle(t('games.darts.title'));
   const { setMenuItems } = useHeaderLayout();
   const gameState = useDartsGame();
+  useWakeLock(gameState.winner === null);
   // Phone held sideways: scoreboard left, input pad right, so both stay visible.
   const sideBySide = useIsShortLandscape();
   const [settingsOpen, setSettingsOpen] = useState(false);

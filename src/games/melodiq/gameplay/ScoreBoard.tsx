@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Box, Grid, Typography } from '@mui/material';
+import { SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP } from '../../../lib/safeArea';
 import { useQueue } from '../hooks/useQueue';
 import { useMelodiqSettings } from '../hooks/settingsContextCore';
 import { ScoreBoardQrCode } from './ScoreBoardQrCode';
@@ -57,6 +58,10 @@ export const ScoreBoard: React.FC<ScoreBoardProps> = ({
         zIndex: 2000,
         overflow: 'hidden',
         p: { xs: 2, md: 4 },
+        pt: { xs: `calc(16px + ${SAFE_TOP})`, md: `calc(32px + ${SAFE_TOP})` },
+        pb: { xs: `calc(16px + ${SAFE_BOTTOM})`, md: `calc(32px + ${SAFE_BOTTOM})` },
+        pl: { xs: `calc(16px + ${SAFE_LEFT})`, md: `calc(32px + ${SAFE_LEFT})` },
+        pr: { xs: `calc(16px + ${SAFE_RIGHT})`, md: `calc(32px + ${SAFE_RIGHT})` },
       }}
     >
       {players.length > 0 && (

@@ -1,5 +1,8 @@
-import { Suspense, lazy, useEffect } from 'react';
-import { Routes, Route, useNavigate } from 'react-router-dom';
+import { Suspense, lazy, useEffect, useRef } from 'react';
+import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
+import { useHeaderLayout } from './context/headerLayoutContextCore';
+import { useHomeNavigation } from './components/Layout/useHomeNavigation';
+import { closeTopModal, findOpenModal, resolveBackAction } from './lib/backNavigation';
 import { App as CapacitorApp } from '@capacitor/app';
 import { MainLayout } from './components/Layout/MainLayout';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -44,38 +47,40 @@ function FeedbackRedirect() {
 
 // Inner component to use navigation hook
 function AppRoutes() {
-  const navigate = useNavigate();
+  const location = useLocation();
   useServerUrlAutoConnect();
   useTvStartRedirect();
 
+  const { homeAction } = useHeaderLayout();
+  const headerArrow = useHomeNavigation(homeAction, location.pathname.startsWith('/settings'));
+  const headerArrowRef = useRef(headerArrow);
+  const homeActionPresent = homeAction !== null;
+  const homeActionPresentRef = useRef(homeActionPresent);
+  useEffect(() => {
+    headerArrowRef.current = headerArrow;
+    homeActionPresentRef.current = homeActionPresent;
+  }, [headerArrow, homeActionPresent]);
+
   useEffect(() => {
     const handleBackButton = () => {
-      // If a modal, dialog or drawer is currently open, close it first via Escape
-      const openModal = document.querySelector(
-        'dialog[open], .MuiDialog-root, .MuiModal-root:not([aria-hidden="true"])',
-      );
-      if (openModal) {
-        window.dispatchEvent(
-          new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }),
-        );
-        return;
-      }
-
-      // a mounted screen (e.g. the Melodiq Notes stage) may take the press before the default
-      if (runBackHandlers()) return;
-
-      if (window.location.pathname === '/') {
-        CapacitorApp.exitApp();
-      } else {
-        navigate(-1);
-      }
+      // same outcome as the header arrow; a mounted screen (e.g. the Melodiq Notes stage) may take
+      // the press via registerBackHandler, and open dialogs/menus/drawers close first
+      const action = resolveBackAction({
+        modalOpen: findOpenModal() !== null,
+        runHandlers: runBackHandlers,
+        homeActionPresent: homeActionPresentRef.current,
+        pathname: window.location.pathname,
+      });
+      if (action === 'close-modal') closeTopModal();
+      else if (action === 'exit-app') CapacitorApp.exitApp();
+      else if (action === 'home-action' || action === 'header-default') headerArrowRef.current();
     };
 
     const listener = CapacitorApp.addListener('backButton', handleBackButton);
     return () => {
       listener.then((l) => l.remove());
     };
-  }, [navigate]);
+  }, []);
 
   return (
     <Routes>

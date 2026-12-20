@@ -16,6 +16,7 @@ import {
   type SchemeTokens,
 } from './themeTokens';
 import { TOUCH_TARGET, coarseDeletableChip, invisibleHitArea } from './touchTarget';
+import { snackbarSafeAreaOverrides } from './snackbarSafeArea';
 
 declare module '@mui/material/styles' {
   /** `primary.text`: primary-coloured text and thin parts (DESIGN.md §2.2); yellow fails on paper. */
@@ -235,9 +236,8 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
         }),
       },
     },
-    MuiPaper: {
-      styleOverrides: { root: { backgroundImage: 'none' } },
-    },
+    MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
+    MuiSnackbar: { styleOverrides: snackbarSafeAreaOverrides },
     MuiDialog: {
       styleOverrides: {
         paper: ({ theme }) => ({

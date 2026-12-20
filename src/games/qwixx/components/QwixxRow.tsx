@@ -31,9 +31,14 @@ interface QwixxRowProps {
  * 48px, so the whole sheet with dice and score fits one phone screen. Cells keep a 48px hit area.
  */
 const phoneSlotHeight = (twoLines: boolean, dense: boolean) => (twoLines || dense ? 36 : 48);
-const slotSize = (phoneHeight: number, compact: boolean) =>
+const slotSize = (phoneHeight: number, compact: boolean, dense: boolean) =>
   compact
-    ? { flex: 1, minWidth: 0, maxWidth: 40, height: COMPACT_SLOT_HEIGHT }
+    ? {
+        flex: 1,
+        minWidth: 0,
+        maxWidth: 40,
+        height: dense ? DENSE_COMPACT_SLOT_HEIGHT : COMPACT_SLOT_HEIGHT,
+      }
     : {
         flex: { xs: 1, sm: 'none' },
         minWidth: 0,
@@ -44,6 +49,8 @@ const slotSize = (phoneHeight: number, compact: boolean) =>
 const ONE_LINE_MAX_SLOTS = 12;
 /** Phone held sideways (844x390): slots shrink so the four rows fit the height. */
 const COMPACT_SLOT_HEIGHT = 32;
+/** Sheets with bonus rows (six rows) sideways: smallest tappable slot, the rest scrolls. */
+const DENSE_COMPACT_SLOT_HEIGHT = 28;
 
 export const QwixxRow: React.FC<QwixxRowProps> = ({
   color,
@@ -177,7 +184,7 @@ export const QwixxRow: React.FC<QwixxRowProps> = ({
                   {seg.isLastSegment && isBonusRow && (
                     <Box
                       sx={{
-                        ...slotSize(phoneHeight, compact),
+                        ...slotSize(phoneHeight, compact, denseSheet),
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',

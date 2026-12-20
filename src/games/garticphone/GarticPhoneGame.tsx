@@ -1,6 +1,7 @@
 import React from 'react';
 import { Box } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
+import { useWakeLock } from '../../hooks/useWakeLock';
 import { useFollowPartyLobby } from '../../modules/party';
 import { GarticPromptStep } from './components/GarticPromptStep';
 import { GarticDrawingStep } from './components/GarticDrawingStep';
@@ -44,6 +45,7 @@ export const GarticPhoneGame: React.FC<GarticPhoneGameProps> = ({
 
   // Not in the game (watching, or joined after the deal): follow a player's round (#659).
   const playing = gameState.phase !== 'reveal' && gameState.phase !== 'finished';
+  useWakeLock(playing && gameState.phase !== 'lobby');
   const spectating = !myPlayer && playing && gameState.players.length > 0;
 
   const handleEndGame = () => {

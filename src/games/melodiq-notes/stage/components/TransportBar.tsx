@@ -103,7 +103,12 @@ export function TransportBar({
           onChange={(_, v: StageDisplay | null) => v && onDisplay(v)}
         >
           {VIEWS.map(({ value, Icon, label }) => (
-            <ToggleButton key={value} value={value} aria-label={k(label)}>
+            <ToggleButton
+              key={value}
+              value={value}
+              aria-label={k(label)}
+              sx={{ minWidth: { xs: 44, md: 0 }, minHeight: { xs: 44, md: 0 } }}
+            >
               <Tooltip title={k(label)}>
                 <Icon fontSize="small" />
               </Tooltip>
