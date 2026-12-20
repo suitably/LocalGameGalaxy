@@ -70,7 +70,7 @@ export const RoomRoleCard: React.FC<Props> = ({ view, me, onSeen }) => {
           {shown ? t('games.werewolf.room.hide_role') : t('games.werewolf.reveal_role')}
         </Button>
         {onSeen && shown && !me.seen && (
-          <Button variant="contained" color="secondary" onClick={onSeen} sx={{ minHeight: 48 }}>
+          <Button variant="contained" color="primary" onClick={onSeen} sx={{ minHeight: 48 }}>
             {t('games.werewolf.room.seen')}
           </Button>
         )}

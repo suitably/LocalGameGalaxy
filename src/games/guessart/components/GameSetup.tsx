@@ -139,7 +139,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
 
             <Button
               variant="contained"
-              color="secondary"
+              color="primary"
               startIcon={<PlayArrowRoundedIcon />}
               onClick={onOpenGartic}
               sx={{ fontWeight: 700, borderRadius: 2 }}

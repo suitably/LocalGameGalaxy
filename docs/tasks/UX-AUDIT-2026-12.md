@@ -107,3 +107,11 @@ Captured on a phone: Imposter to the vote, Werewolf role reveal, Card scores to 
 - **W1** (`src/features/party/**` lobby components): on phones stack the caption under the "Connected Players" title; put the leave action next to "Share Lobby" (same row, labelled button or icon with aria-label); no behaviour change.
 - **W2** (`src/games/werewolf`, `kniffel`, `knister`, `qwixx`): buttons, toggle buttons and selectable chips that use `color="secondary"` for an action or a selected state → primary (contained primary for the main action, like "Reveal Role"). Leave turn/"you" markers and status colours alone. List every place changed.
 - **W3** (`src/games/melodiq` queue route): set the page title via `usePageTitle` like the other Melodiq screens (existing translation key if there is one, else add de + en).
+
+## Round 6 (maintainer feedback 2026-12-20)
+
+| #   | Finding                                                                                                                                                                                      | Where                | Slice |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- | ----- |
+| K1  | Game actions (players, show/hide dice, undo, restart, score guide) sit in a toolbar row in the body; Color Rows, Sudoku, Word Guess, Darts and the others register them in the global header | Five Dice, Dice Grid | Y1    |
+
+- **Y1** (`src/games/kniffel`, `src/games/knister`; one implementer): move the toolbar actions into the header with `useHeaderLayout().setMenuItems`, following `src/games/qwixx/useQwixxHeaderActions.tsx` (same icons and order where the action exists there: dice toggle, undo, restart, players). Remove the in-body toolbar row; local and room variants both. Labels via existing keys.

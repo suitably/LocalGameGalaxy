@@ -1,0 +1,1 @@
+- **One colour for actions**: buttons and selected toggles that were teal (for example "Next" in Werewolf, "Hide dice", the Color Rows mode chip) now use the same yellow as every other action; teal stays for markers such as "you" and the current turn. The party lobby header no longer wraps awkwardly on phones, and the Melodiq song queue shows its own page title.

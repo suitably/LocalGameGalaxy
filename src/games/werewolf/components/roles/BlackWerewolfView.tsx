@@ -40,7 +40,7 @@ export const BlackWerewolfView: React.FC<RoleViewProps> = ({
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Button
           variant="contained"
-          color="secondary"
+          color="primary"
           size="large"
           onClick={() => onAction({ type: 'INFECT', targetId: victim.id })}
         >

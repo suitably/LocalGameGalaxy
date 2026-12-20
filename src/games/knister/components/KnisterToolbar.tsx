@@ -43,7 +43,7 @@ export const KnisterToolbar: React.FC<KnisterToolbarProps> = ({
         <Button
           variant={showDice ? 'contained' : 'outlined'}
           size="small"
-          color="secondary"
+          color="primary"
           startIcon={<CasinoIcon />}
           aria-pressed={showDice}
           onClick={onToggleDice}

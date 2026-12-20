@@ -156,12 +156,7 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
             : t('storyteller.copyStory', 'Geschichte kopieren')}
         </Button>
 
-        <Button
-          variant="contained"
-          size="small"
-          onClick={onClose}
-          sx={{ bgcolor: 'secondary.main', color: 'secondary.contrastText' }}
-        >
+        <Button variant="contained" size="small" onClick={onClose}>
           {t('common.close', 'Schließen')}
         </Button>
       </DialogActions>

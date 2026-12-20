@@ -175,7 +175,7 @@ export const QwixxSheetCard: React.FC<QwixxSheetCardProps> = ({
             <Button
               size="small"
               variant="outlined"
-              color="secondary"
+              color="primary"
               fullWidth
               startIcon={<CasinoIcon />}
               onClick={onReroll}

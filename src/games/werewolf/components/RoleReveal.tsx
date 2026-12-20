@@ -83,7 +83,7 @@ export const RoleReveal: React.FC<RoleRevealProps> = ({ players, onComplete }) =
           size="large"
           onClick={handleNext}
           startIcon={<VisibilityOffIcon />}
-          color="secondary"
+          color="primary"
         >
           {currentIndex < players.length - 1 ? t('common.next') : t('games.werewolf.start_night')}
         </Button>

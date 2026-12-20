@@ -126,7 +126,7 @@ export const EditGameDialog: React.FC<EditGameDialogProps> = ({
                   <Button
                     size="small"
                     variant="text"
-                    color="secondary"
+                    color="primary"
                     startIcon={<RestartAltRoundedIcon fontSize="small" />}
                     onClick={form.resetLocalAlias}
                     sx={{ textTransform: 'none', py: 0, px: 1, fontSize: '0.75rem' }}
