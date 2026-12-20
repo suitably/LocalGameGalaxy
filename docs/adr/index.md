@@ -19,4 +19,4 @@ This directory contains Architecture Decision Records (ADRs) for LocalGameGalaxy
 
 ## Proposed Decisions
 
-- [ADR-0013: Host device as default transport](0013-host-device-as-default-transport.md) - Proposed: one companion server (Linux app, Android app, Docker Compose); a paired client uses it for room sync and signaling; public MQTT brokers and trackers are the fallback. Needs maintainer acceptance (Q27).
+- [ADR-0013: Host device as default transport](0013-host-device-as-default-transport.md) - Proposed: guests stay browsers and reach the host device (Linux/Android host app) over a WebRTC star; encrypted rendezvous for the handshake, no tunnel; public brokers and trackers are the fallback. Needs maintainer acceptance (Q30).
