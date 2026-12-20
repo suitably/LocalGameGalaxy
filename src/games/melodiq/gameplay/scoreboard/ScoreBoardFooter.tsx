@@ -54,9 +54,9 @@ export const ScoreBoardFooter: React.FC<ScoreBoardFooterProps> = ({
 
   const countdownLabel = countdown !== null ? ` (${countdown}s)` : '';
   const primaryLabel =
-    queueLength > 0
-      ? `NEXT: ${nextTitle ?? ''}${countdownLabel}`.toUpperCase()
-      : `CONTINUE${countdownLabel}`;
+    (queueLength > 0
+      ? t('melodiq.scoreboard_next_song', { title: nextTitle ?? '' })
+      : t('melodiq.scoreboard_continue')) + countdownLabel;
 
   return (
     <Box

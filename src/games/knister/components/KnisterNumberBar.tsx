@@ -123,7 +123,7 @@ export const KnisterNumberBar: React.FC<KnisterNumberBarProps> = ({
                 color: isSelected
                   ? 'warning.contrastText'
                   : isSeven
-                    ? 'warning.main'
+                    ? (theme) => (theme.palette.mode === 'dark' ? 'warning.main' : 'warning.dark')
                     : 'text.primary',
                 border: '1.5px solid',
                 borderColor: (theme) =>

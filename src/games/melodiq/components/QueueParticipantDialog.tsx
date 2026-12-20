@@ -1,7 +1,9 @@
 import React from 'react';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import {
+  Alert,
   Box,
   Button,
   Dialog,
@@ -15,6 +17,7 @@ import { DragDropContext, Droppable, type DropResult } from '@hello-pangea/dnd';
 import type { SongParticipantsApi } from '../hooks/useSongParticipants';
 import type { SongTarget } from '../logic/songParticipants';
 import { ActiveParticipantRow, AvailableProfileRow, type MicNames } from './QueueParticipantRows';
+import { singersWithoutMic } from '../gameplay/logic/sessionRoster';
 import { BOT_HUE } from '../logic/botProfile';
 import {
   BOT_PROFILE_ID,
@@ -48,6 +51,7 @@ export const QueueParticipantDialog: React.FC<QueueParticipantDialogProps> = ({
   songParticipants,
 }) => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { participantsOf, toggleSongParticipant, reorderSongParticipant, selectableProfiles } =
     songParticipants;
   const participants: ParticipantEntry[] | undefined = target ? participantsOf(target) : undefined;
@@ -84,10 +88,25 @@ export const QueueParticipantDialog: React.FC<QueueParticipantDialogProps> = ({
     ),
   });
 
+  const micMissing = singersWithoutMic(participants, readMics().slots).length > 0;
+
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
       <DialogTitle>{t('melodiq.manage_participants')}</DialogTitle>
       <DialogContent dividers sx={{ p: 0 }}>
+        {micMissing && (
+          <Alert
+            severity="warning"
+            sx={{ borderRadius: 0 }}
+            action={
+              <Button color="inherit" size="small" onClick={() => navigate('/settings')}>
+                {t('melodiq.participant_open_settings')}
+              </Button>
+            }
+          >
+            {t('melodiq.participant_mic_off_summary')}
+          </Alert>
+        )}
         <SectionLabel>{t('melodiq.participants_active')}</SectionLabel>
         <DragDropContext onDragEnd={handleDragEnd}>
           <Droppable droppableId="participants-list">

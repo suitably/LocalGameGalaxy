@@ -64,7 +64,11 @@ export const MelodiqQueue: React.FC = () => {
         </Tooltip>
       </Box>
 
-      <Grid container spacing={4} sx={{ flexGrow: 1, overflow: 'hidden' }}>
+      <Grid
+        container
+        spacing={4}
+        sx={{ flexGrow: 1, minHeight: 0, overflowY: { xs: 'auto', md: 'hidden' } }}
+      >
         {/* Left Side: Current Queue */}
         <Grid
           size={{ xs: 12, md: 6 }}
@@ -98,7 +102,16 @@ export const MelodiqQueue: React.FC = () => {
           </Box>
 
           {/* Song Lists */}
-          <Box sx={{ height: { xs: '60vh', md: 'auto' }, flexGrow: 1, overflow: 'hidden' }}>
+          <Box
+            sx={{
+              height: { xs: 'max(60dvh, 320px)', md: 'auto' },
+              flexGrow: 1,
+              minHeight: { xs: 320, md: 0 },
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+            }}
+          >
             {isOnlineSearch ? (
               <OnlineSongsView
                 isSearchingOnline={isSearchingOnline}

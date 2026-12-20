@@ -41,7 +41,7 @@ export const ScoreBoardSessionRow: React.FC<ScoreBoardSessionRowProps> = ({ play
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          mr: 2,
+          mr: { xs: 1, md: 2 },
         }}
       >
         {isWinner ? (
@@ -82,7 +82,9 @@ export const ScoreBoardSessionRow: React.FC<ScoreBoardSessionRowProps> = ({ play
               bgcolor: 'primary.main',
               color: 'primary.contrastText',
               fontWeight: 700,
-              textTransform: 'uppercase',
+              maxWidth: '100%',
+              height: 'auto',
+              '& .MuiChip-label': { whiteSpace: 'normal', py: 0.25 },
               '& .MuiChip-icon': { color: 'primary.contrastText' },
             }}
           />
@@ -96,7 +98,12 @@ export const ScoreBoardSessionRow: React.FC<ScoreBoardSessionRowProps> = ({ play
 
       <Typography
         variant={isWinner ? 'h2' : 'h3'}
-        sx={{ color: isWinner ? 'primary.main' : 'text.primary', ...tabularNums }}
+        sx={{
+          color: isWinner ? 'primary.main' : 'text.primary',
+          flexShrink: 0,
+          ml: 1,
+          ...tabularNums,
+        }}
       >
         {Math.round(player.score).toLocaleString()}
       </Typography>

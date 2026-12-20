@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Box, Typography } from '@mui/material';
 import StarIcon from '@mui/icons-material/StarRounded';
 import { useTranslation } from 'react-i18next';
@@ -27,6 +27,41 @@ interface QwixxSheetProps {
 
 const EMPTY_ROW: RowState = { crossed: [], isLocked: false };
 const GAP = { xs: 0.75, sm: 1.5 };
+const BOTTOM_PAD = 24; // GameLayout container bottom padding (sm: py 3)
+
+function scrollParent(el: HTMLElement | null): HTMLElement | null {
+  for (let node = el?.parentElement; node; node = node.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(node).overflowY)) return node;
+  }
+  return null;
+}
+
+/** Height from the element's top edge to the bottom of its scroll parent (no page scroll). */
+function useHeightToViewportBottom(active: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState<number>();
+  useLayoutEffect(() => {
+    if (!active) return undefined;
+    const measure = () => {
+      const el = ref.current;
+      const parent = scrollParent(el);
+      if (!el || !parent) return;
+      const top = el.getBoundingClientRect().top - parent.getBoundingClientRect().top;
+      setHeight(
+        Math.max(160, Math.floor(parent.clientHeight - top - parent.scrollTop - BOTTOM_PAD)),
+      );
+    };
+    measure();
+    // Content above the sheet (table bar, fonts) can still settle after the first layout.
+    const frame = requestAnimationFrame(measure);
+    window.addEventListener('resize', measure);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', measure);
+    };
+  }, [active]);
+  return [ref, active ? height : undefined] as const;
+}
 
 export const QwixxSheet: React.FC<QwixxSheetProps> = ({
   sheet,
@@ -43,10 +78,11 @@ export const QwixxSheet: React.FC<QwixxSheetProps> = ({
   const sideBySide = useIsShortLandscape();
   const { t } = useTranslation();
   const rowsContainerRef = useRef<HTMLDivElement>(null);
+  const [fillRef, fillHeight] = useHeightToViewportBottom(sideBySide);
   const sheetDef = getSheetDefinition(sheet.sheetType || 'classic');
   const rows = getSheetRows(sheet.sheetType || 'classic', sheet.presetIndex, sheet.customRows);
   // Sheets with bonus rows have six rows: compact cells on phones so they fit the screen.
-  const dense = !!sheetDef.hasBonusRows;
+  const dense = !!sheetDef.hasBonusRows || (sideBySide && sheet.sheetType === 'bonus');
   const rowHandlers = {
     sheetType: sheet.sheetType,
     onCrossNumber,
@@ -106,11 +142,26 @@ export const QwixxSheet: React.FC<QwixxSheetProps> = ({
   );
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: sideBySide ? 'row' : 'column', gap }}>
+    <Box
+      ref={fillRef}
+      sx={{
+        display: 'flex',
+        flexDirection: sideBySide ? 'row' : 'column',
+        gap,
+        height: fillHeight,
+      }}
+    >
       <Box sx={{ display: 'flex', flexDirection: 'column', gap, flex: 1, minWidth: 0 }}>
         <Box
           ref={rowsContainerRef}
-          sx={{ position: 'relative', display: 'flex', flexDirection: 'column', gap }}
+          sx={{
+            position: 'relative',
+            display: 'flex',
+            flexDirection: 'column',
+            gap,
+            // Sideways: rows that do not fit scroll here, dice and score stay in view.
+            ...(sideBySide && { flex: '0 1 auto', minHeight: 0, overflowY: 'auto' }),
+          }}
         >
           {sheet.sheetType === 'connected_chains' && (
             <QwixxChainOverlay containerRef={rowsContainerRef} />
@@ -129,13 +180,14 @@ export const QwixxSheet: React.FC<QwixxSheetProps> = ({
               {renderBonusRow(index)}
             </React.Fragment>
           ))}
+          {sheet.sheetType === 'bonus' && <QwixxBonusLegend shields={sheet.shields} />}
         </Box>
 
-        {sheet.sheetType === 'bonus' && <QwixxBonusLegend shields={sheet.shields} />}
-
-        {summary}
+        <Box sx={{ flexShrink: 0 }}>{summary}</Box>
       </Box>
-      {sideBySide && aside && <Box sx={{ width: 200, flexShrink: 0 }}>{aside}</Box>}
+      {sideBySide && aside && (
+        <Box sx={{ width: 200, flexShrink: 0, minHeight: 0, overflowY: 'auto' }}>{aside}</Box>
+      )}
     </Box>
   );
 };

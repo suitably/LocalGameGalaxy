@@ -7,6 +7,7 @@ import { QueueProvider } from './hooks/useQueue';
 import { ScoreBoardQrCode } from './gameplay/ScoreBoardQrCode';
 import { useTranslation } from 'react-i18next';
 import { initMelodiqI18n } from './i18n';
+import { SAFE_TOP } from '../../lib/safeArea';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useScreenOrientation } from '../../hooks/useScreenOrientation';
 import { useTVReceiver } from './hooks/useTVReceiver';
@@ -86,7 +87,7 @@ const MelodiqTVScreen: React.FC = () => {
                   label={t('melodiq.tv_menu.tv_screen_reconnecting')}
                   sx={{
                     position: 'fixed',
-                    top: 16,
+                    top: `calc(16px + ${SAFE_TOP})`,
                     left: '50%',
                     transform: 'translateX(-50%)',
                     zIndex: 'snackbar',

@@ -66,7 +66,16 @@ export const ActiveParticipantRow: React.FC<ActiveRowProps> = ({
     const micName =
       (deviceId && (mics.names[deviceId] || mics.originalNames[deviceId])) ||
       t('melodiq.participant_mic', { n: slot + 1 });
-    secondary = <Hint icon={<MicIcon sx={iconSx} />} text={micName} />;
+    secondary = (
+      <>
+        <Hint icon={<MicIcon sx={iconSx} />} text={micName} />
+        {!deviceId && (
+          <Box component="span" sx={{ display: 'block', color: 'warning.main' }}>
+            {t('melodiq.participant_mic_off', { n: slot + 1 })}
+          </Box>
+        )}
+      </>
+    );
   }
 
   const id = p.profileId || p.deviceId || `temp-${index}`;

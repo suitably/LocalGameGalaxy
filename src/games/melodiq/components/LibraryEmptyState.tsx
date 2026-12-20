@@ -1,5 +1,5 @@
 import React from 'react';
-import { alpha, Box, Typography, Button, Alert } from '@mui/material';
+import { alpha, Box, Typography, Button, Alert, CircularProgress } from '@mui/material';
 import FolderOpenIcon from '@mui/icons-material/FolderOpenRounded';
 import LockOpenIcon from '@mui/icons-material/LockOpenRounded';
 import { useTranslation } from 'react-i18next';
@@ -27,6 +27,8 @@ const EmptyPanel: React.FC<{ wide?: boolean; children: React.ReactNode }> = ({
       py: wide ? 6 : 8,
       px: 2,
       flexGrow: 1,
+      minHeight: 0,
+      overflowY: 'auto',
       maxWidth: wide ? 650 : 600,
       mx: 'auto',
     }}
@@ -46,6 +48,7 @@ const RetryButton: React.FC<{ onClick: () => void }> = ({ onClick }) => {
 
 export const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({
   hasConnectionError,
+  isLoading,
   songsLength,
   isOnlineSearch,
   refreshSongs,
@@ -55,6 +58,17 @@ export const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({
   const { localLibrary } = useSongs();
   const navigate = useNavigate();
   const location = useLocation();
+
+  if (isLoading && songsLength === 0 && !hasConnectionError && !isOnlineSearch) {
+    return (
+      <EmptyPanel wide={false}>
+        <CircularProgress size={32} aria-label={t('melodiq.loading_library')} />
+        <Typography sx={{ mt: 2, color: 'text.secondary' }}>
+          {t('melodiq.loading_library')}
+        </Typography>
+      </EmptyPanel>
+    );
+  }
 
   if (isClient) {
     if (hasConnectionError) {

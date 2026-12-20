@@ -15,6 +15,7 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useIsShortLandscape } from '../../hooks/useBreakpoint';
+import { useWakeLock } from '../../hooks/useWakeLock';
 import { usePageTitle } from '../../context/titleContextCore';
 import { GameLayout } from '../../components/Layout/GameLayout';
 import { useSudoku } from './hooks/useSudoku';
@@ -53,6 +54,7 @@ export const SudokuGame: React.FC = () => {
     togglePencilMode,
     togglePause,
   } = useSudoku('medium');
+  useWakeLock(!state.isPaused && !state.isCompleted && !state.isGameOver);
 
   // Switching difficulty starts a new board; ask first when that would discard progress.
   const handleChangeDifficulty = (diff: SudokuDifficulty) => {

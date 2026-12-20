@@ -19,8 +19,8 @@ describe('ScoreBoardFooter', () => {
     const html = renderToString(<ScoreBoardFooter {...base} isPassive onMainMenu={() => {}} />);
     expect(html).toContain('melodiq.scoreboard_waiting_host');
     expect(html).toContain('melodiq.scoreboard_main_menu');
-    expect(html).not.toContain('NEXT');
-    expect(html).not.toContain('CONTINUE');
+    expect(html).not.toContain('melodiq.scoreboard_next_song');
+    expect(html).not.toContain('melodiq.scoreboard_continue');
   });
 
   it('shows no main menu button on a passive screen without one (TV)', () => {
@@ -30,6 +30,6 @@ describe('ScoreBoardFooter', () => {
 
   it('lets the host continue to the next song', () => {
     const html = renderToString(<ScoreBoardFooter {...base} />);
-    expect(html).toContain('NEXT: NEXT SONG');
+    expect(html).toContain('melodiq.scoreboard_next_song');
   });
 });

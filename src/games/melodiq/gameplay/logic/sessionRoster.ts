@@ -51,7 +51,9 @@ export function loadSessionInputs(override?: MelodiqParticipant[] | null): Sessi
   return { profiles, activeSession, micSlots };
 }
 
-const usesLocalMic = (p: MelodiqParticipant) => !p.isRemote && p.profileId !== BOT_PROFILE_ID;
+type RosterEntry = Partial<Pick<MelodiqParticipant, 'isRemote' | 'profileId'>>;
+
+const usesLocalMic = (p: RosterEntry) => !p.isRemote && p.profileId !== BOT_PROFILE_ID;
 
 /**
  * Gives local singers the mic slots in order; local singers without a slot are dropped.
@@ -65,6 +67,19 @@ export function assignMicSlots(
   return activeSession
     .map((p) => (usesLocalMic(p) ? { ...p, deviceId: micSlots[slot++] || '' } : p))
     .filter((p) => !usesLocalMic(p) || p.deviceId !== '');
+}
+
+/**
+ * Local singers that `assignMicSlots` would drop because their mic slot is empty, as 0-based
+ * indices into `activeSession` (the UI warns about them).
+ */
+export function singersWithoutMic(activeSession: RosterEntry[], micSlots: string[]): number[] {
+  let slot = 0;
+  const missing: number[] = [];
+  activeSession.forEach((p, index) => {
+    if (usesLocalMic(p) && !micSlots[slot++]) missing.push(index);
+  });
+  return missing;
 }
 
 /** Player configs for the session start; participants without a saved profile are skipped. */
