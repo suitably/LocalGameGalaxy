@@ -558,7 +558,7 @@
       "inviteHelp": "Invite friends: Scan the QR code with other smartphones or share the link."
     },
     "party": {
-      "title": "Party Mode",
+      "title": "Party room",
       "description": "Shared party room for synchronized party games such as Drawing Telephone."
     },
     "melodiq": {
@@ -2902,9 +2902,9 @@
     "endGameForEveryone": "End game for everyone",
     "endGameBtn": "End game",
     "confirmEndGameTitle": "End game?",
-    "confirmEndGameDesc": "Do you want to cancel the current game for all connected players and return to the party lobby?",
+    "confirmEndGameDesc": "Do you want to cancel the current game for all connected players and return to the party room?",
     "confirmEndTitle": "Really end game?",
-    "confirmEndDesc": "The current Drawing Telephone match will be cancelled for all connected players and everyone returns to the party lobby.",
+    "confirmEndDesc": "The current Drawing Telephone match will be cancelled for all connected players and everyone returns to the party room.",
     "shareLobby": "Share party room",
     "shareLobbyTooltip": "Share party room / invite friends",
     "shareLobbyDesc": "Share this link or scan the QR code to invite more friends to the game:",
@@ -3060,6 +3060,9 @@
     }
   },
   "sudoku": {
+    "paused": "Paused",
+    "cell": "Row {{row}}, column {{col}}, {{value}}",
+    "cellEmpty": "Row {{row}}, column {{col}}, empty",
     "difficulty": {
       "easy": "Easy",
       "medium": "Medium",

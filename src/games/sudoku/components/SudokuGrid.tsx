@@ -4,6 +4,7 @@
 
 import React, { useRef } from 'react';
 import { alpha, Box, Typography, useTheme } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import type { SudokuGridData } from '../logic/types';
 
 interface SudokuGridProps {
@@ -22,6 +23,7 @@ export const SudokuGrid: React.FC<SudokuGridProps> = ({
   isPaused = false,
   fitHeight = false,
 }) => {
+  const { t } = useTranslation();
   const theme = useTheme();
   const { palette } = theme;
   const gridRef = useRef<HTMLDivElement>(null);
@@ -87,8 +89,11 @@ export const SudokuGrid: React.FC<SudokuGridProps> = ({
             justifyContent: 'center',
           }}
         >
-          <Typography variant="h5" sx={{ fontWeight: 800, color: 'secondary.main' }}>
-            PAUSE
+          <Typography
+            variant="h5"
+            sx={{ fontWeight: 800, color: 'secondary.main', textTransform: 'uppercase' }}
+          >
+            {t('sudoku.paused')}
           </Typography>
         </Box>
       )}
@@ -130,6 +135,11 @@ export const SudokuGrid: React.FC<SudokuGridProps> = ({
               aria-rowindex={rIdx + 1}
               aria-colindex={cIdx + 1}
               aria-selected={isSelected}
+              aria-label={
+                cell.value > 0
+                  ? t('sudoku.cell', { row: rIdx + 1, col: cIdx + 1, value: cell.value })
+                  : t('sudoku.cellEmpty', { row: rIdx + 1, col: cIdx + 1 })
+              }
               tabIndex={tabStop.row === rIdx && tabStop.col === cIdx ? 0 : -1}
               onClick={() => onSelectCell(rIdx, cIdx)}
               onFocus={() => {
