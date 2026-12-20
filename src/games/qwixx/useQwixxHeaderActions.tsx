@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import ReplayIcon from '@mui/icons-material/ReplayRounded';
 import CasinoIcon from '@mui/icons-material/CasinoRounded';
 import CasinoOutlinedIcon from '@mui/icons-material/CasinoOutlined';
+import InfoOutlinedIcon from '@mui/icons-material/InfoRounded';
 import GroupRoundedIcon from '@mui/icons-material/GroupRounded';
 import { useHeaderLayout } from '../../context/headerLayoutContextCore';
 
@@ -11,6 +12,7 @@ interface QwixxHeaderActionsOptions {
   onToggleDice: () => void;
   onNewGame: () => void;
   onPlayers: () => void;
+  onRules: () => void;
 }
 
 /** Dice toggle and new game live in the global header, so the sheet keeps the vertical space. */
@@ -19,6 +21,7 @@ export const useQwixxHeaderActions = ({
   onToggleDice,
   onNewGame,
   onPlayers,
+  onRules,
 }: QwixxHeaderActionsOptions): void => {
   const { t } = useTranslation();
   const { setMenuItems } = useHeaderLayout();
@@ -34,6 +37,12 @@ export const useQwixxHeaderActions = ({
         showAlways: true,
       },
       {
+        label: t('common.a11y.info', 'Info'),
+        icon: <InfoOutlinedIcon />,
+        action: onRules,
+        showAlways: true,
+      },
+      {
         label: t('common.passAndPlay.players', 'Spieler'),
         icon: <GroupRoundedIcon />,
         action: onPlayers,
@@ -45,7 +54,7 @@ export const useQwixxHeaderActions = ({
         showAlways: true,
       },
     ]);
-  }, [t, setMenuItems, showDice, onToggleDice, onNewGame, onPlayers]);
+  }, [t, setMenuItems, showDice, onToggleDice, onNewGame, onPlayers, onRules]);
 
   useEffect(() => () => setMenuItems([]), [setMenuItems]);
 };
