@@ -9,11 +9,15 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { PartyLobbyController } from '../hooks/usePartyLobbyController';
 import { settingsPath } from '../../../lib/settingsRoutes';
+import { isShareableRelayUrl } from '../../../lib/shareableRelay';
 
 export const PartyServerInfoCard: React.FC<{ lobby: PartyLobbyController }> = ({ lobby }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { serverUrl, isServerActive, amIHost } = lobby;
+  // A localhost address is the untouched default (or a server guests cannot reach),
+  // so the room runs over the default relay and the card must say so.
+  const usesOwnServer = isServerActive && isShareableRelayUrl(serverUrl);
   return (
     <>
       {/* Backend / Server URL Connection Info Card (Host Only) */}
@@ -34,16 +38,13 @@ export const PartyServerInfoCard: React.FC<{ lobby: PartyLobbyController }> = ({
           }}
         >
           <Box display="flex" alignItems="center" gap={1} minWidth={0} mr={1}>
-            <DnsRoundedIcon
-              fontSize="small"
-              color={isServerActive && serverUrl ? 'success' : 'action'}
-            />
+            <DnsRoundedIcon fontSize="small" color={usesOwnServer ? 'success' : 'action'} />
             <Box minWidth={0}>
               <Typography variant="caption" color="text.secondary" display="block">
                 {t('party.backendUrlLabel')}
               </Typography>
               <Typography variant="body2" fontWeight={700} noWrap>
-                {isServerActive && serverUrl ? serverUrl : t('party.defaultCloudRelay')}
+                {usesOwnServer ? serverUrl : t('party.defaultCloudRelay')}
               </Typography>
             </Box>
           </Box>
