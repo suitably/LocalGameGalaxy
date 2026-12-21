@@ -48,6 +48,13 @@ The second command drops the packages npm installs on other platforms
 only (native TypeScript and esbuild builds for Windows, macOS, ...);
 without it the app's source bundle grows by about 260 MB.
 
+CI (workflow "Linux app") fails when the two files do not match. The same
+check runs locally, without network:
+
+```sh
+python3 linux/flatpak/check-npm-sources.py
+```
+
 ## Support
 
 Development is supported through [Liberapay](https://liberapay.com/suitably).
