@@ -22,7 +22,7 @@ export interface SocketLike {
 
 export type ListenerHostState = 'idle' | 'connecting' | 'open' | 'waiting' | 'closed';
 
-export const LISTENER_RETRY_MS = [500, 1000, 2000, 5000];
+const LISTENER_RETRY_MS = [500, 1000, 2000, 5000];
 
 export interface ListenerHostLinkOptions {
   /** `controlUrl` of `GET /api/room-listener`; holds the host token. */

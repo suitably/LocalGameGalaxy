@@ -5,6 +5,8 @@ import {
   formatDirectJoin,
   icePasswordOf,
   parseDirectJoin,
+  readDirectJoin,
+  withDirectJoin,
   type DirectJoin,
 } from './directJoin';
 
@@ -54,6 +56,25 @@ describe('formatDirectJoin / parseDirectJoin', () => {
     `192.168.1.20\r\na=evil:47800:${HASH}`,
   ])('rejects %j', (value) => {
     expect(parseDirectJoin(value)).toBeNull();
+  });
+});
+
+describe('withDirectJoin / readDirectJoin', () => {
+  it('adds the join data to an invite link and reads it back', () => {
+    const url = withDirectJoin('https://games.example/#/party/join?r=abc&k=key', JOIN);
+    expect(url).toBe(
+      `https://games.example/#/party/join?r=abc&k=key&wd=192.168.1.20:47800:${HASH}`,
+    );
+    const params = new URLSearchParams(url.slice(url.indexOf('?') + 1));
+    expect(readDirectJoin(params)).toEqual(JOIN);
+    expect(params.get('r')).toBe('abc');
+  });
+
+  it('leaves the link alone without usable join data', () => {
+    expect(withDirectJoin('https://games.example/#/x?r=1', { ...JOIN, addresses: [] })).toBe(
+      'https://games.example/#/x?r=1',
+    );
+    expect(readDirectJoin(new URLSearchParams('r=1'))).toBeNull();
   });
 });
 

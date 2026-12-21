@@ -25,10 +25,10 @@ const log = createLogger('DirectClientLink');
 /** `waiting`: the connection failed or was lost, the next attempt is scheduled. */
 export type DirectClientState = 'idle' | 'connecting' | 'open' | 'waiting' | 'closed';
 
-export const DIRECT_RETRY_MS = [1000, 2000, 4000, 8000];
-export const DIRECT_CONNECT_TIMEOUT_MS = 10000;
+const DIRECT_RETRY_MS = [1000, 2000, 4000, 8000];
+const DIRECT_CONNECT_TIMEOUT_MS = 10000;
 /** The listener closes a guest whose hello is longer (docs/tasks/ROOM-LISTENER.md §3). */
-export const MAX_HELLO_CHARS = 2000;
+const MAX_HELLO_CHARS = 2000;
 
 export interface DirectClientLinkOptions {
   join: DirectJoin;

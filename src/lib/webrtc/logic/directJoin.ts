@@ -6,9 +6,9 @@
  * host before the connection. Protocol: docs/tasks/ROOM-LISTENER.md §2.
  */
 
-export const DIRECT_JOIN_PARAM = 'wd';
+const DIRECT_JOIN_PARAM = 'wd';
 /** Prefix of the listener's ICE user name; the rest is the guest's own ICE password. */
-export const HOST_NAME_PREFIX = 'wd1/';
+const HOST_NAME_PREFIX = 'wd1/';
 
 export interface DirectJoin {
   /** IPv4 addresses of the host device, the most likely one first. */
@@ -42,6 +42,20 @@ export function parseDirectJoin(value: string | null | undefined): DirectJoin | 
     return null;
   }
   return { addresses, port, certHash: match[3] };
+}
+
+/** The join data in an opened invite link's parameters, or null. */
+export const readDirectJoin = (params: URLSearchParams): DirectJoin | null =>
+  parseDirectJoin(params.get(DIRECT_JOIN_PARAM));
+
+/**
+ * The invite link with the listener's join data; `shareUrl` already has a fragment query.
+ * Unchanged if `join` cannot be expressed.
+ */
+export function withDirectJoin(shareUrl: string, join: DirectJoin): string {
+  const value = formatDirectJoin(join);
+  // `,` and `:` are safe in a fragment and keep the QR code small; nothing else needs escaping.
+  return value ? `${shareUrl}&${DIRECT_JOIN_PARAM}=${value}` : shareUrl;
 }
 
 /** `AA:BB:…` as SDP wants it, from the base64url hash; null if it is not 32 bytes. */
