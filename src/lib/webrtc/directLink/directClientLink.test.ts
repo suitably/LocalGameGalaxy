@@ -204,6 +204,37 @@ describe('DirectClientLink', () => {
     link.close();
   });
 
+  it('slows down, without giving up, when the host was never reached', async () => {
+    const { link, peers } = guestSetup();
+    link.start();
+    await vi.advanceTimersByTimeAsync(0);
+    peers[0].fail();
+    await vi.advanceTimersByTimeAsync(100);
+    peers[1].fail();
+    await vi.advanceTimersByTimeAsync(200);
+    peers[2].fail();
+    expect(link.failures).toBe(3);
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(peers).toHaveLength(3);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(peers).toHaveLength(4);
+    expect(link.everOpen).toBe(false);
+
+    // Once open, a lost connection is retried quickly again, however often it fails.
+    peers[3].connect();
+    peers[3].listener.send(WELCOME);
+    expect(link.everOpen).toBe(true);
+    peers[3].fail();
+    await vi.advanceTimersByTimeAsync(100);
+    peers[4].fail();
+    await vi.advanceTimersByTimeAsync(200);
+    peers[5].fail();
+    expect(link.failures).toBe(3);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(peers).toHaveLength(7);
+    link.close();
+  });
+
   it('stops for good on close()', async () => {
     const { link, peers } = guestSetup();
     link.start();
