@@ -1,12 +1,12 @@
 ---
 type: ADR
 title: 'ADR-0011: One game catalogue; hub, Spieltisch and party picker are views of it'
-description: 'Every game, tool and place declares one typed catalogue entry next to its code (definition.tsx); src/lib/catalog collects them and derives every list a screen shows. Area, play modes, listing and launch are separate fields. PartyGameType stays the wire contract, kept complete by a test. The hub becomes a party-room entry plus all games grouped by area, with tools apart.'
+description: 'Every game, tool and place declares one typed catalogue entry next to its code (definition.tsx); src/lib/catalog collects them and derives every list a screen shows. Area, play modes, listing and launch are separate fields. PartyGameType stays the wire contract, kept complete by a test. The hub shows all games grouped by area, with tools apart; the party room is one tile among them (amended 2026-12-21).'
 resource: src/lib/catalog/
 tags: [adr, catalog, registry, hub, party, tabletop, navigation]
 status: stable
 generated:
-  at: 2026-11-22T20:00:00+01:00
+  at: 2026-12-21T18:00:00+01:00
   by: claude-code
 verified:
   at: 2026-11-22
@@ -18,13 +18,14 @@ sources:
   - 'src/lib/catalog/catalog.test.ts'
   - 'scripts/lib/game-lists.mjs'
   - '../tasks/GAME-CATALOG-RESTRUCTURE.md'
+  - '../tasks/HUB-PLAY-MODES.md'
 ---
 
 # ADR-0011: One game catalogue
 
 ## Status
 
-Accepted 2026-11-22. The maintainer asked for the restructuring in [GAME-CATALOG-RESTRUCTURE](../tasks/GAME-CATALOG-RESTRUCTURE.md) to be carried out by agents end to end.
+Accepted 2026-11-22; item 6 (navigation) amended 2026-12-21. The maintainer asked for the restructuring in [GAME-CATALOG-RESTRUCTURE](../tasks/GAME-CATALOG-RESTRUCTURE.md) to be carried out by agents end to end.
 
 ## Context
 
@@ -37,7 +38,12 @@ Five hand-kept lists described the same games: the hub registry (plus `extraGame
 3. **Views, not lists.** Hub tiles, Spieltisch sections, party picker tabs, party titles and the `launch=` allow-list are functions in `src/lib/catalog/views.ts`. `gameRegistry` only registers routes and finds a game by path.
 4. **Wire contract stays explicit.** `PartyGameType` and `ROOM_DICE_GAMES` are protocol values stored in rooms and links, so they stay hand-written; `catalog.test.ts` fails unless every `PartyGameType` has exactly one way to start and the room dice games equal the catalogue's dice entries with a party mode.
 5. **Guards.** `catalog.test.ts` checks unique ids, translated keys, party launch and script ids, and pins what each screen lists (a change to a screen updates the test on purpose). `check:architecture` rule 11 fails on a string array naming two or more catalogue ids outside `src/lib/catalog/` and `src/games/`.
-6. **Navigation**: the hub opens with a party-room entry (create or join a room); below it every game, including the Spieltisch card, dice and board games and Gartic Phone, grouped by area, with an area filter and a "with own devices" filter; tools in their own section at the end; the Spieltisch stays reachable as the place for imported and own games. Spieltisch games open from the hub through the same play-mode sheet as on the Spieltisch. Joining stays by QR code or link (ADR-0009: typed room codes need the link's key). Old routes and `/party?launch=` links keep working; storage keys never change.
+6. **Navigation** (amended 2026-12-21, maintainer decision): the game comes first, the party room on demand.
+   - The hub shows saved rooms, then every game grouped by area (including the Spieltisch card, dice and board games and Gartic Phone), with an area filter and a "shared room" filter; tools in their own section at the end.
+   - The party room is an ordinary tile in the Party area, not a card above the games. Guests join by QR code or link (ADR-0009: typed room codes need the link's key); a game that needs a room opens the lobby from its own tile.
+   - A tile opens the game on this device. Only games of the tabletop engine ask how to play (play-mode sheet: "on this device" or "shared room"), because hidden hands depend on it. A local game with a room mode offers "Invite players" in its header menu.
+   - The Spieltisch stays reachable as the place for imported and own games. Old routes and `/party?launch=` links keep working; storage keys never change.
+   - Until [HUB-PLAY-MODES](../tasks/HUB-PLAY-MODES.md) is built (#1176–#1180), the code still follows the first version: the hub opens with a party-room card, and Spieltisch games with two modes open through the play-mode sheet.
 7. **Sync.** Live games use `useRoomReducer` / `useRoomEvents` of `src/modules/room-game`. The transport is chosen per game through their `transport` option: `getRoomTransport` (MQTT, BroadcastChannel on the same device) by default, `peerTransport.ts` over the game's WebRTC connection for Melodiq (host stamps `from`, `to` addresses one phone, no relay between phones; #813). WebRTC media (microphones) and the song/helper proxy stay direct data channels; Melodiq's own live logic (feedback, host settings, queue, library search, remote commands) is room events and state. Details: [melodiq-architecture §2.16](../tech/melodiq-architecture.md#216-room-protocol-at-a-glance-813).
 
 ## Consequences
