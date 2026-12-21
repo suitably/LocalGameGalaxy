@@ -96,10 +96,12 @@ export class DirectClientLink {
     void this.connect();
   }
 
-  send(data: unknown): void {
-    if (this.currentState !== 'open' || !this.channel || !sendJson(this.channel, data)) {
-      log.warn('Message not sent (not connected or message too large)');
-    }
+  /** False if the message was refused (see `sendJson`). */
+  send(data: unknown): boolean {
+    const channel = this.currentState === 'open' ? this.channel : null;
+    const result = channel ? sendJson(channel, data) : 'closed';
+    if (result !== 'sent') log.warn(`Message not sent (${result})`);
+    return result !== 'refused';
   }
 
   /** Every JSON message from the host page; returns unsubscribe. */

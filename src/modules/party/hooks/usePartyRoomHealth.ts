@@ -8,7 +8,7 @@
  * and room mailboxes at once instead of at their next automatic attempt.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { isRoomStarConnected, roomMailbox } from '../../room-game';
+import { isRoomStarConnected, isRoomStarRefusing, roomMailbox } from '../../room-game';
 import { partyMailbox } from '../logic/partyMailbox';
 import { lostPartyQrLink } from '../logic/partyQrLinks';
 import { universalPartyManager } from '../logic/universalPartyManager';
@@ -30,6 +30,8 @@ export function usePartyRoomHealth(roomId: string | null, hostId?: string) {
 
   return {
     now,
+    /** A message over the direct link was too large and did not arrive. */
+    tooLarge: roomId !== null && isRoomStarRefusing(roomId),
     // A room on the QR-signaled star needs no broker (ADR-0014).
     brokerDown:
       !(roomId !== null && isRoomStarConnected(roomId)) &&

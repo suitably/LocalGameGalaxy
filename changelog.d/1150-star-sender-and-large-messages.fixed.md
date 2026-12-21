@@ -1,0 +1,2 @@
+- **Party rooms, direct connection** (#1150): a phone can no longer send markers or "I played for you" notices in another player's name.
+- **Party rooms, direct connection** (#1150): a change too large to be sent (for example a huge Gartic Phone album) now shows a notice instead of being lost silently.
