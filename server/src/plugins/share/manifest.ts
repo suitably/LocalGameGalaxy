@@ -23,7 +23,7 @@ interface ShareFile {
   mtimeMs: number;
 }
 
-interface ShareFileWithHash extends ShareFile {
+export interface ShareFileWithHash extends ShareFile {
   /** SHA-256 of the file content, hex. */
   sha256: string;
 }

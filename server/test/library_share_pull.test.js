@@ -8,7 +8,6 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 
 const {
-  isSafeRelativeName,
   parseItemDetail,
   parseManifest,
   partPath,
@@ -18,10 +17,11 @@ const {
 const HASH = 'a'.repeat(64);
 
 test('pull plan: names and answers of the other server are checked', async (t) => {
-  await t.test('isSafeRelativeName', () => {
-    for (const name of ['Song.mp3', 'stems/vocals.mp3', 'assets/a b/ä.png']) {
-      assert.strictEqual(isSafeRelativeName(name), true, name);
-    }
+  await t.test('file names must stay inside the item folder', () => {
+    const item = { kind: 'song', id: 'a', title: 'T', creator: null, folder: 'F', bytes: 3 };
+    const names = (list) =>
+      parseItemDetail({ ...item, files: list.map((name) => ({ name, size: 1, sha256: HASH })) });
+    assert.strictEqual(names(['Song.mp3', 'stems/vocals.mp3', 'assets/a b/ä.png']).files.length, 3);
     for (const name of [
       '',
       '../x',
@@ -38,7 +38,7 @@ test('pull plan: names and answers of the other server are checked', async (t) =
       5,
       null,
     ]) {
-      assert.strictEqual(isSafeRelativeName(name), false, String(name));
+      assert.strictEqual(typeof names([name]), 'string', String(name));
     }
   });
 

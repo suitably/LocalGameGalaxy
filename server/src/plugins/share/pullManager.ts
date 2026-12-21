@@ -54,7 +54,7 @@ export interface PullSelection {
 }
 
 /** Where an item's files go; null when this server has no place for that kind. */
-export function targetRoot(kind: ShareItemKind): string | null {
+function targetRoot(kind: ShareItemKind): string | null {
   if (kind === 'song') return songCreationRoot();
   ensureScanned();
   return savedGamesRoot();

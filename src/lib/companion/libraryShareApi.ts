@@ -5,7 +5,7 @@
  */
 import { companionRequest, jsonBody } from './companionHttp';
 
-export type ShareItemKind = 'song' | 'tabletop';
+type ShareItemKind = 'song' | 'tabletop';
 
 export interface ShareStatus {
   active: boolean;
