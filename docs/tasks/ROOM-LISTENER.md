@@ -75,7 +75,7 @@ Host page ↔ listener (WebSocket `ws://127.0.0.1:<control port>/host?token=<hos
 Rules:
 
 - One host page at a time; a new WebSocket replaces the old one. While no host page is connected, guests stay connected and their frames are dropped.
-- The hello carries what the host page needs to decide: room id, device id and a proof of the room key (slice 3 defines it with the party code).
+- The hello carries what the host page needs to decide: `{ room, id, proof }`. `id` is the party player id (the star routes by it). `proof` is a short text encrypted with the room key (`encryptPayload` in `src/modules/sync/roomCrypto.ts`); the host page decrypts it with the key of that room. `src/lib` may not import `src/modules`, so the party wiring passes both functions into the links (slice 5).
 - Limits: 64 connections, 16 of them not yet admitted; a frame is at most 65,536 bytes (larger game messages are split by `src/lib/webrtc/qrLink/chunking.ts` before they reach the link).
 - The late-joiner state stays in the host page (`peerTransport.ts`, `onPeerConnected`). The spike's state cache in the listener is not built: a guest that reloads while the host page is reloading gets the state when the host page is back.
 
@@ -84,6 +84,7 @@ Rules:
 - `nexumia-listener --udp 47800 --control 0 --data <dir>`: `--control 0` picks a free loopback port. The certificate (`listener-cert.pem`, ECDSA P-256, 10 years) is created in `<dir>` on first start.
 - On start it prints one JSON line to stdout: `{"ready":true,"udp":47800,"control":41234,"certHash":"…","hostToken":"…"}`. The host token is random per start. It exits when stdin closes, so it never outlives the server.
 - Companion server: `roomListener: { enabled, binary, udpPort }` in the config (`NEXUMIA_LISTENER_BIN` overrides the path). When enabled and the binary exists, the server starts it, restarts it after a crash with a delay, and serves `GET /api/room-listener` (API key required): `{ available, udpPort, certHash, addresses, controlUrl }`. `addresses` are the server's LAN addresses; `controlUrl` contains the host token and is only useful on the same device.
+- The host page's WebSocket to `127.0.0.1` falls under Chrome's Local Network Access check: Chromium 158 refused it from a page that is not local (`ERR_BLOCKED_BY_LOCAL_NETWORK_ACCESS_CHECKS`) and allowed it from a `localhost` page. The hosted page needs the same browser permission it already needs for the paired server at `http://localhost`; **Unverified** whether one grant covers both. Fallback if it does not work in a browser: the host page connects to the listener as a WebRTC peer. The guest's WebRTC connection was not blocked.
 - The UDP port must be reachable from the Wi-Fi. A firewall on the host device needs a rule for it (**Unverified** for postmarketOS).
 
 ## 5. Slices (one PR each)
@@ -92,12 +93,12 @@ Rules:
 2. **Listener**: `listener/` with the handshake, the protocol of §3, limits, tests (Go, a pion client as the guest), CI job that tests and builds linux x64 and arm64.
 3. **Server**: start and supervise the listener, `GET /api/room-listener`, config, tests with a fake binary.
 4. **Web links**: pure logic for the join data and the answer (`src/lib/webrtc/logic/`), `DirectClientLink` (`PeerClientLike`, reconnect with backoff, join data in session storage) and `ListenerHostLink` (`PeerHostLike` over the WebSocket), tests against fakes.
-5. **Party wiring**: the host asks the paired server for a listener, puts `wd=` into the invite link and QR, admits guests by room key; the guest connects from the link and registers with `setRoomStar`. Path B stays for hosts without a listener. Run end to end in Chromium against the real binary.
+5. **Party wiring**: the host asks the paired server for a listener, puts `wd=` into the invite link and QR, admits guests by room key and adds its link with `addRoomStarHost` (`roomStar.ts`, so path B guests and listener guests share one star); the guest connects from the link and registers with `setRoomStar`. Path B stays for hosts without a listener. Run end to end in Chromium against the real binary.
 6. **Ludus**: ship the binary with the app and switch the listener on in the server it starts; show the state in the window.
 7. **Android**: the same Go code behind a Capacitor plugin. Not started; needs a device.
-8. **Tabletop on the star**: `useTabletopSync.ts` uses its own `lgg/tabletop` MQTT mailbox with the party room id, so Tabletop still needs a broker. Give it the room star when one exists. Applies to path B too.
+8. _(done by the path B work, PR #1118)_ **Tabletop on the star**: `createStarAwareMailbox` (`src/modules/room-game/starAwareMailbox.ts`) gives `useTabletopSync.ts` the room star when one exists; tracked in [SERVERLESS-ROOMS](SERVERLESS-ROOMS.md).
 9. **Melodiq (karaoke) on the star**: phone pairing is tracker-based today (ADR-0014 open point 4). Move it to the listener link, including the microphone stream.
 
-Scope until slice 6: the party lobby and the room games on `getRoomTransport()`. Tabletop and Melodiq are slices 8 and 9.
+Scope until slice 6: the party lobby and the room games on `getRoomTransport()`. Tabletop rides on the same star (slice 8); Melodiq is slice 9.
 
 Open for all slices: the device run on a real Wi-Fi (Android Chrome, iOS Safari, Firefox, the Phosh phone), shared with path B ([SERVERLESS-ROOMS](SERVERLESS-ROOMS.md) slice 7).
