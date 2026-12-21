@@ -7,3 +7,4 @@ export * from './roomPeerRegistry';
 export * from './roomSnapshot';
 export * from './peerTransport';
 export * from './authorize';
+export { createStarAwareTransport, isRoomStarConnected, setRoomStar } from './roomStar';

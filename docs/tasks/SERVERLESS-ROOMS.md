@@ -34,7 +34,7 @@ Background and decisions: [ADR-0014](../adr/0014-serverless-room-handshake.md). 
 | #1100 | `peerTransport.ts`: last state per channel for phones that connect later (`onPeerConnected`), `relay` option.                          |
 | #1097 | `MqttMailboxService`: all brokers at once (path C fallback works when one broker is blocked).                                          |
 
-Also done: frames for large messages (`qrLink/chunking.ts`, #1108) and the star-aware room transport (`room-game/roomStar.ts`, `setRoomStar`): open slices 1 and 2 below. No screen names a star yet, so nothing in the app uses it. Not tested: phones, Firefox, Safari, a real Wi-Fi.
+Also done: frames for large messages (`qrLink/chunking.ts`, #1108) and the star-aware room transport (`room-game/roomStar.ts`, `setRoomStar`): open slices 1 and 2 below. The lobby seam is done too (`party/logic/partyLobbyLink.ts`, open slice 3). No screen names a star yet, so nothing in the app uses it. Not tested: phones, Firefox, Safari, a real Wi-Fi.
 
 ## Findings for the switch (scout, 2026-12-21)
 
@@ -50,7 +50,7 @@ Also done: frames for large messages (`qrLink/chunking.ts`, #1108) and the star-
 
 1. _(done, #1108)_ **Chunking for large messages** in `src/lib/webrtc/qrLink/` (split above a safe size, reassemble, tests). Before any game runs on the star, or Gartic Phone breaks silently.
 2. _(done)_ **Room link registry and switch for room games.** A small registry in `src/modules/room-game/` (room id → host link or guest link). The factory behind `getRoomTransport()` returns: guest with an open link → `createClientPeerTransport`; host with a link → a transport that publishes to the star (`relay: true`, `selfId`) **and** to the existing BroadcastChannel + MQTT transport, and forwards between the two, so QR guests and broker guests can share a room (ADR-0014 path C as fallback); otherwise today's transport. Tests with `createMemoryTransport` and the fake peers. Watch for duplicates when a guest has both a link and a broker.
-3. **Lobby seam.** Give `MultiChannelSyncCoordinator` the same choice (an adapter with the mailbox's `publish` / `subscribe` over the room transport of slice 2), and make `usePartyRoomHealth` treat an open link as "connected".
+3. _(done)_ **Lobby seam.** Give `MultiChannelSyncCoordinator` the same choice (an adapter with the mailbox's `publish` / `subscribe` over the room transport of slice 2), and make `usePartyRoomHealth` treat an open link as "connected".
 4. **Screens:** offer QR in the host's invite block (`ShareLinkBlock.tsx`), answer QR page for the guest, host scanner (`QRScannerDialog.tsx`). Strings in `de` and `en`.
 5. **"Add a player" on a participant's phone** (the participant relays offer and answer over its channel).
 6. **Reconnect screens** for a guest that lost its link, and a leave warning on the host.

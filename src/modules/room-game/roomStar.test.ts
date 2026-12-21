@@ -181,4 +181,25 @@ describe('star-aware room transport', () => {
     host.transport.publish('game', state(2));
     expect(host.got).toEqual([state(1)]);
   });
+
+  it('leaves a linked guest’s own publishes to the caller when guestEcho is off', () => {
+    const sent: unknown[] = [];
+    const link = { send: (data: unknown) => sent.push(data), onMessage: () => () => undefined };
+    const none = { publish: () => undefined, subscribe: () => () => undefined };
+    rooms += 1;
+    const roomId = `R${rooms}#echo`;
+    const quiet = createStarAwareTransport(roomId, none, none, { guestEcho: false });
+    const loud = createStarAwareTransport(roomId, none, none);
+    const quietGot: unknown[] = [];
+    const loudGot: unknown[] = [];
+    quiet.subscribe('lobby', (msg) => quietGot.push(msg));
+    loud.subscribe('game', (msg) => loudGot.push(msg));
+    setRoomStar(roomId, { role: 'guest', link, selfId: 'anna', isOpen: () => true });
+
+    quiet.publish('lobby', { n: 1 });
+    loud.publish('game', { n: 2 });
+    expect(sent).toHaveLength(2);
+    expect(quietGot).toEqual([]);
+    expect(loudGot).toEqual([{ n: 2 }]);
+  });
 });

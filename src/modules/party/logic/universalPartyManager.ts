@@ -1,4 +1,4 @@
-import { partyMailbox } from './partyMailbox';
+import { partyLobbyLink } from './partyLobbyLink';
 import { BASE36_ALPHABET, CODE_ALPHABET, randomString } from '../../../lib/secureRandom';
 import { storage, sessionStorageSafe, STORAGE_KEYS, STORAGE_PREFIXES } from '../../../lib/storage';
 import { MultiChannelSyncCoordinator, ensureRoomKey } from '../../sync';
@@ -340,7 +340,7 @@ class UniversalPartyManager {
     this.sync = new MultiChannelSyncCoordinator<PartySyncEnvelope>({
       channelId,
       broadcastPrefix: 'galaxy',
-      mailbox: partyMailbox,
+      mailbox: partyLobbyLink,
       onMessage: (incoming) => this.handleEnvelope(incoming, roomId),
     });
     this.sync.start();

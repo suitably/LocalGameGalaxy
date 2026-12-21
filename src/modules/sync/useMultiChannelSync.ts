@@ -13,10 +13,14 @@
 import { useEffect, useCallback, useState } from 'react';
 import type { MqttMailboxService } from './MqttMailboxService';
 
+/** What the coordinator needs from its remote transport. */
+export type SyncMailbox<T> = Pick<MqttMailboxService<T>, 'publish' | 'subscribe'>;
+
 export interface UseMultiChannelSyncOptions<T> {
   channelId: string | null | undefined;
   broadcastPrefix: string;
-  mailbox?: MqttMailboxService<T>;
+  /** The remote side: an MQTT mailbox, or anything that publishes and subscribes like one. */
+  mailbox?: SyncMailbox<T>;
   onMessage: (payload: T, source: 'broadcast' | 'mqtt') => Promise<void> | void;
   /**
    * When false, no listener is opened. `publish` still sends (publish-only use): via a transient
