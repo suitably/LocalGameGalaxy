@@ -32,7 +32,7 @@ Why it exists and why it is built this way: [ADR-0012](../adr/0012-linux-host-ap
 
 ## 1. What it does
 
-One window (`ludus/window.py`): a "Run Server" switch with the state, the server's address in the local network, the server log (pushed page, `log_page.py`), the song folder, and the bottom button **Open Game**. The app starts the server when its window first opens and stops it when the app ends (also on SIGTERM, SIGINT and SIGHUP).
+One window (`ludus/window.py`): a "Run Server" switch with the state, the server's address in the local network, a "Direct Party Rooms" row while the server runs (`GET /api/room-listener`: "On (UDP <port>)", "Off: helper not installed", or "Off: helper not running" after 10 tries), the server log (pushed page, `log_page.py`), the song folder, and the bottom button **Open Game**. The app starts the server when its window first opens and stops it when the app ends (also on SIGTERM, SIGINT and SIGHUP).
 
 ## 2. Running the server
 

@@ -1,0 +1,1 @@
+- **Party: a guest without a direct connection to the host is told why** (#1136): after three failed attempts the lobby says that the phone is probably not in the host's Wi-Fi and that the party works over the internet; the phone then retries only once a minute. A lost direct connection is reported too.

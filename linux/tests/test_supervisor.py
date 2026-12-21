@@ -18,7 +18,7 @@ def free_port():
         return probe.getsockname()[1]
 
 
-def make_supervisor(tmp_path, mode=""):
+def make_supervisor(tmp_path, mode="", env=None):
     def make_launch():
         launch = command.build(
             tmp_path / "data",
@@ -26,7 +26,7 @@ def make_supervisor(tmp_path, mode=""):
             port=free_port(),
             environ={"LUDUS_NODE": sys.executable, "LUDUS_SERVER_ENTRY": str(FAKE)},
         )
-        launch.env["FAKE_MODE"] = mode
+        launch.env.update(env or {}, FAKE_MODE=mode)
         return launch
 
     return Supervisor(make_launch)
@@ -53,8 +53,8 @@ def run_until(supervisor, wanted, timeout=20, also=lambda: True):
 def supervisor(tmp_path):
     made = []
 
-    def make(mode=""):
-        made.append(make_supervisor(tmp_path, mode))
+    def make(mode="", env=None):
+        made.append(make_supervisor(tmp_path, mode, env))
         return made[-1]
 
     yield make
@@ -69,6 +69,26 @@ def test_start_reaches_running_and_serves_pairing_codes(supervisor):
     run_until(sup, {State.RUNNING, State.FAILED})
     assert sup.state is State.RUNNING and sup.error == ""
     assert client.pairing_code(sup.launch.port, sup.launch.token) == "c0ffee"
+
+
+@pytest.mark.parametrize(
+    "env, expected",
+    [
+        ({"FAKE_ROOM_LISTENER": "1"}, {"available": True, "udp_port": 47800}),
+        ({}, {"available": False, "udp_port": None}),
+    ],
+)
+def test_room_listener_state(supervisor, env, expected):
+    sup = supervisor(env=env)
+    sup.start()
+    run_until(sup, {State.RUNNING, State.FAILED})
+    port, token = sup.launch.port, sup.launch.token
+    assert client.room_listener(port, token) == expected
+    assert client.room_listener(port, "wrong") == {"available": False, "udp_port": None}
+
+
+def test_room_listener_without_a_server_is_not_available():
+    assert client.room_listener(free_port(), "token") == {"available": False, "udp_port": None}
 
 
 def test_log_never_holds_the_token(supervisor):
