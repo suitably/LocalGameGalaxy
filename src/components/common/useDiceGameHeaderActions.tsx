@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import ReplayIcon from '@mui/icons-material/ReplayRounded';
 import CasinoIcon from '@mui/icons-material/CasinoRounded';
 import CasinoOutlinedIcon from '@mui/icons-material/CasinoOutlined';
+import GroupAddRoundedIcon from '@mui/icons-material/GroupAddRounded';
 import GroupRoundedIcon from '@mui/icons-material/GroupRounded';
 import UndoIcon from '@mui/icons-material/UndoRounded';
 import { useHeaderLayout } from '../../context/headerLayoutContextCore';
@@ -14,6 +15,8 @@ export interface DiceGameHeaderActionsOptions {
   onUndo: () => void;
   onNewGame: () => void;
   onPlayers: () => void;
+  /** Local game only: opens the party lobby with this game preselected. */
+  onInvite?: () => void;
   /** Optional extra action (e.g. score guide), placed after undo. */
   extra?: { label: string; icon: ReactNode; action: () => void };
 }
@@ -34,6 +37,7 @@ export const useDiceGameHeaderActions = (
     onUndo,
     onNewGame,
     onPlayers,
+    onInvite,
     extra,
   }: DiceGameHeaderActionsOptions,
   labels: Labels,
@@ -63,6 +67,9 @@ export const useDiceGameHeaderActions = (
         icon: <GroupRoundedIcon />,
         action: onPlayers,
       },
+      ...(onInvite
+        ? [{ label: t('party.invite_players'), icon: <GroupAddRoundedIcon />, action: onInvite }]
+        : []),
       { label: newGame, icon: <ReplayIcon />, action: onNewGame, showAlways: true },
     ]);
   }, [
@@ -74,6 +81,7 @@ export const useDiceGameHeaderActions = (
     onUndo,
     onNewGame,
     onPlayers,
+    onInvite,
     extra,
     showLabel,
     hideDice,

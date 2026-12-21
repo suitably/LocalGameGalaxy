@@ -1,0 +1,1 @@
+- **Dice games: "Invite players"** (#1177): the header menu of local Kniffel, Knister and Qwixx opens the party lobby with the game preselected.
