@@ -467,7 +467,6 @@
         "reader": "Leser"
       },
       "setup": {
-        "default_player": "Spieler {{n}}",
         "difficulty": "Wörter",
         "difficulty_easy": "Leicht",
         "difficulty_medium": "Mittel",
