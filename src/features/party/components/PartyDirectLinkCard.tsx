@@ -7,6 +7,7 @@ import { Alert, Box, Button, Card, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { QrCodeBox } from '../../../modules/sharing/ShareLinkBlock';
 import { usePartyDirectGuest, usePartyQrGuest } from '../../../modules/party';
+import { listenerNotice } from './listenerNotice';
 
 export const PartyDirectLinkCard: React.FC<{ roomId: string; isHost: boolean }> = ({
   roomId,
@@ -16,30 +17,23 @@ export const PartyDirectLinkCard: React.FC<{ roomId: string; isHost: boolean }> 
   // Join data of a room listener in the invite link wins: one scan is enough then (path A).
   const viaListener = usePartyDirectGuest(roomId, isHost);
   const link = usePartyQrGuest(roomId, isHost || viaListener.wanted);
-  const [dismissed, setDismissed] = useState(false);
-  if (dismissed) return null;
+  // What was closed: an alert's text key, or `card`. A later, different message still shows.
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  const alert = (severity: 'success' | 'info', key: string) =>
+    dismissed === key ? null : (
+      <Alert severity={severity} onClose={() => setDismissed(key)} sx={{ mb: 2 }}>
+        {t(key)}
+      </Alert>
+    );
   if (viaListener.wanted) {
-    return viaListener.link?.state === 'open' ? (
-      <Alert severity="success" onClose={() => setDismissed(true)} sx={{ mb: 2 }}>
-        {t('party.direct.guestConnected')}
-      </Alert>
-    ) : null;
+    const notice = listenerNotice(viaListener.link);
+    return notice && alert(notice.severity, notice.key);
   }
-  if (!link) return null;
+  if (!link || dismissed === 'card') return null;
 
-  if (link.state === 'open') {
-    return (
-      <Alert severity="success" onClose={() => setDismissed(true)} sx={{ mb: 2 }}>
-        {t('party.direct.guestConnected')}
-      </Alert>
-    );
-  }
+  if (link.state === 'open') return alert('success', 'party.direct.guestConnected');
   if (link.state === 'failed' || link.state === 'closed') {
-    return (
-      <Alert severity="info" onClose={() => setDismissed(true)} sx={{ mb: 2 }}>
-        {t(`party.direct.guest_${link.state}`)}
-      </Alert>
-    );
+    return alert('info', `party.direct.guest_${link.state}`);
   }
   if (!link.answerText) return null;
 
@@ -64,7 +58,7 @@ export const PartyDirectLinkCard: React.FC<{ roomId: string; isHost: boolean }> 
         {t('party.direct.guestHint')}
       </Typography>
       <Box>
-        <Button size="small" onClick={() => setDismissed(true)}>
+        <Button size="small" onClick={() => setDismissed('card')}>
           {t('party.direct.notNow')}
         </Button>
       </Box>

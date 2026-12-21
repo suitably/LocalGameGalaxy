@@ -2939,7 +2939,8 @@
       "notNow": "Jetzt nicht",
       "guestConnected": "Direkt mit dem Host verbunden – funktioniert ohne Internet.",
       "guest_failed": "Die direkte Verbindung konnte nicht vorbereitet werden. Scanne den QR-Code des Hosts noch einmal oder mach über das Internet weiter.",
-      "guest_closed": "Die direkte Verbindung zum Host ist abgebrochen. Scanne den QR-Code des Hosts noch einmal oder mach über das Internet weiter."
+      "guest_closed": "Die direkte Verbindung zum Host ist abgebrochen. Scanne den QR-Code des Hosts noch einmal oder mach über das Internet weiter.",
+      "listenerUnreachable": "Keine direkte Verbindung zum Host: Dieses Handy ist wahrscheinlich nicht im WLAN des Hosts. Die Party läuft über das Internet."
     },
     "enterName": "Wie heißt du für diesen Spieleabend?",
     "yourName": "Dein Spielername",
