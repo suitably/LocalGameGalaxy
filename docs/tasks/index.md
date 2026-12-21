@@ -5,7 +5,7 @@ Agent-ready specs for **open** work. Each mirrors a GitHub issue in `suitably/Lo
 | Spec                                                                                      | Issue | State on `main`                                                                      |
 | ----------------------------------------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------ |
 | [Eliminate `any` in Melodiq](ISSUE-SOLID-13-eliminate-typescript-any-types-in-melodiq.md) | —     | open (see [warning budget](../tech/coding-conventions.md#eslint-warning-budget))     |
-| [Melodiq: one TV path and one host state stream](melodiq-simplify-tv-and-state.md)        | —     | plan (maintainer decision 2026-12-15); PR 1 next                                     |
+| [Melodiq: one TV path and one host state stream](melodiq-simplify-tv-and-state.md)        | —     | done (PRs 1–4c; #1153–#1157)                                                         |
 | [Classic card games: Cabo, Golf, Mau-Mau, Schwarzer Peter](CARD-CLASSICS.md)              | —     | done (PR #784)                                                                       |
 | [Card games onto the Spieltisch](CARD-GAMES-TO-SPIELTISCH.md)                             | —     | done (PRs #788–#792)                                                                 |
 | [One game catalogue: hub, Spieltisch, party picker](GAME-CATALOG-RESTRUCTURE.md)          | —     | phases 0–4.2 done (4.3 optional); 5.1 next                                           |

@@ -3,7 +3,7 @@ type: Task
 title: 'Melodiq: one TV path (network screen) and one host state stream'
 description: 'Plan for the maintainer decision of 2026-12-15: remove the popup TV window and the Cast/Presentation API path, keep only the network screen (`?role=screen`), make every display render from one host state stream, then merge thin hooks. Independent PRs in dependency order.'
 tags: [melodiq, tv, network-screen, sync, refactor, plan]
-status: draft
+status: stable
 generated:
   at: 2026-12-15T12:00:00+01:00
   by: claude-code
@@ -116,7 +116,7 @@ All **sonnet**, mechanical (move + re-export removal, no behaviour change). Each
 
 - **4a (done: #1155)** `refactor/melodiq-merge-tv-and-queue-hooks`, `refactor(melodiq): merge the TV and queue provider hooks`: `hooks/useTvQueueMirror.ts` and `hooks/useWindowEventForward.ts` (only user: `useTVMode`) into `hooks/useTVMode.ts`; `hooks/HostQueueProvider.tsx`, `hooks/TvQueueProvider.tsx`, `hooks/PhoneQueueProvider.tsx` into `hooks/useQueue.ts` → `hooks/QueueProvider.tsx`.
 - **4b (done: #1156)** `refactor/melodiq-merge-host-room-hooks`, `refactor(melodiq): merge host room handler hooks`: `hooks/useHostPlaybackCommands.ts` into `hooks/useHostRemoteCommands.ts`; `hooks/useHostFeedback.ts` + `hooks/useHostSettingsRpc.ts` + `hooks/useHostLibrarySearch.ts` + `hooks/useHelperConfigBroadcast.ts` → `hooks/useHostRoomServices.ts` (their bridges `components/HostFeedbackBridge.tsx`, `components/HostSettingsRpcBridge.tsx`, `components/PhoneQueueBridge.tsx` collapse to one); `hooks/useGuardedDownloads.ts` into `hooks/useDownloads.ts`; `hooks/connectedSingerIds.ts`, `hooks/startingParticipants.ts` (no hooks) → `logic/`.
-- **4c** `refactor/melodiq-merge-session-hooks`, `refactor(melodiq): merge thin session hooks`: `gameplay/hooks/useAudioPositionTracking.ts` + `useAudioResumeOnSourceChange.ts` + `useSessionVolumeSync.ts` (only user: `useSessionAudioController.ts`) → `gameplay/hooks/useSessionAudioElement.ts`; `usePhoneScreen.ts` + `useStackedStage.ts` → `gameplay/hooks/useStageLayout.ts`; `useSessionResultsBroadcast.ts` + `useBroadcastSongInfo.ts` → `gameplay/hooks/useHostSessionBroadcasts.ts`; `gameplay/hooks/helperServer.ts` deleted in favour of `src/lib/companion/companionSettings.ts` (`getHelperUrl`, `getHelperToken`; check the `localhost:3000` default first).
+- **4c (done: #1157)** `refactor/melodiq-merge-session-hooks`, `refactor(melodiq): merge thin session hooks`: `gameplay/hooks/useAudioPositionTracking.ts` + `useAudioResumeOnSourceChange.ts` + `useSessionVolumeSync.ts` (only user: `useSessionAudioController.ts`) → `gameplay/hooks/useSessionAudioElement.ts`; `usePhoneScreen.ts` + `useStackedStage.ts` → `gameplay/hooks/useStageLayout.ts`; `useSessionResultsBroadcast.ts` + `useBroadcastSongInfo.ts` → `gameplay/hooks/useHostSessionBroadcasts.ts`; `gameplay/hooks/helperServer.ts` deleted in favour of `src/lib/companion/companionSettings.ts`: the new `getHelperBaseUrl()` (trailing slash stripped) and `getHelperToken`. `getHelperUrl()` keeps the slash, because the connection settings write and re-read the URL on every keystroke.
 - Docs per PR: the hook names in melodiq-architecture §2.1-§2.3, §2.9, §2.13-§2.15 and `src/games/melodiq/README.md`.
 
 ## 5. Dead after the plan
