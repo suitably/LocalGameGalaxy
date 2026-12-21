@@ -76,6 +76,7 @@ Rules:
 
 - One host page at a time; a new WebSocket replaces the old one. While no host page is connected, guests stay connected and their frames are dropped.
 - The hello carries what the host page needs to decide: `{ room, id, proof }`. `id` is the party player id (the star routes by it). `proof` is a short text encrypted with the room key (`encryptPayload` in `src/modules/sync/roomCrypto.ts`); the host page decrypts it with the key of that room. `src/lib` may not import `src/modules`, so the party wiring passes both functions into the links (slice 5).
+- A guest retries a failed or lost connection after 1, 2, 4, 8 s, then every 8 s. A link that was never open slows to one attempt per 60 s after 3 failures, without giving up, and the lobby says the host is probably not in this Wi-Fi (`listenerNotice.ts`). A wrong room key looks the same to the guest.
 - Limits: 64 connections, 16 of them not yet admitted; a frame is at most 65,536 bytes (larger game messages are split by `src/lib/webrtc/qrLink/chunking.ts` before they reach the link).
 - The late-joiner state stays in the host page (`peerTransport.ts`, `onPeerConnected`). The spike's state cache in the listener is not built: a guest that reloads while the host page is reloading gets the state when the host page is back.
 
