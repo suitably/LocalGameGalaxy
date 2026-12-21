@@ -98,6 +98,12 @@ describe('hiddenZoneLogic', () => {
     expect(zone.revealed).toBe(false);
     expect(zone.width).toBeGreaterThan(0);
     expect(zone.height).toBeGreaterThan(0);
+    expect(zone.label).toBeUndefined();
+  });
+
+  it('keeps a given label on a default hidden zone', () => {
+    const zone = createDefaultHiddenZone('zone_named', 1600, 1000, { label: 'Cup' });
+    expect(zone.label).toBe('Cup');
   });
 
   describe('getHiddenWidgetIds', () => {
