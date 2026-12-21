@@ -4,6 +4,7 @@ import ReplayIcon from '@mui/icons-material/ReplayRounded';
 import CasinoIcon from '@mui/icons-material/CasinoRounded';
 import CasinoOutlinedIcon from '@mui/icons-material/CasinoOutlined';
 import InfoOutlinedIcon from '@mui/icons-material/InfoRounded';
+import GroupAddRoundedIcon from '@mui/icons-material/GroupAddRounded';
 import GroupRoundedIcon from '@mui/icons-material/GroupRounded';
 import { useHeaderLayout } from '../../context/headerLayoutContextCore';
 
@@ -12,6 +13,8 @@ interface QwixxHeaderActionsOptions {
   onToggleDice: () => void;
   onNewGame: () => void;
   onPlayers: () => void;
+  /** Opens the party lobby with Qwixx preselected. */
+  onInvite?: () => void;
   onRules: () => void;
 }
 
@@ -21,6 +24,7 @@ export const useQwixxHeaderActions = ({
   onToggleDice,
   onNewGame,
   onPlayers,
+  onInvite,
   onRules,
 }: QwixxHeaderActionsOptions): void => {
   const { t } = useTranslation();
@@ -45,6 +49,9 @@ export const useQwixxHeaderActions = ({
         icon: <GroupRoundedIcon />,
         action: onPlayers,
       },
+      ...(onInvite
+        ? [{ label: t('party.invite_players'), icon: <GroupAddRoundedIcon />, action: onInvite }]
+        : []),
       {
         label: t('games.qwixx.new_game'),
         icon: <ReplayIcon />,
@@ -52,7 +59,7 @@ export const useQwixxHeaderActions = ({
         showAlways: true,
       },
     ]);
-  }, [t, setMenuItems, showDice, onToggleDice, onNewGame, onPlayers, onRules]);
+  }, [t, setMenuItems, showDice, onToggleDice, onNewGame, onPlayers, onInvite, onRules]);
 
   useEffect(() => () => setMenuItems([]), [setMenuItems]);
 };

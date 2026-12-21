@@ -22,6 +22,7 @@ export {
 } from './logic/partyRoutes';
 export { shouldFollowIntoGame, visitedGameAt } from './logic/lobbyReturn';
 export { useFollowPartyLobby } from './hooks/useFollowPartyLobby';
+export { useInvitePlayers } from './hooks/useInvitePlayers';
 export { usePartyRoomPlayers, type RoomPlayer } from './hooks/usePartyRoomPlayers';
 export { usePartyRoomGame } from './hooks/usePartyRoomGame';
 export { useSealedPartyGame } from './hooks/useSealedPartyGame';

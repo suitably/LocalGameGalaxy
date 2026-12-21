@@ -1,6 +1,7 @@
 import React, { useCallback } from 'react';
 import { Box, Tabs, Tab } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { useInvitePlayers } from '../../modules/party';
 import { initKnisterI18n } from './i18n';
 import { usePageTitle } from '../../context/titleContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
@@ -32,7 +33,7 @@ export const KnisterGame: React.FC = () => {
   const twoColumns = isDesktop || shortLandscape;
   const game = useKnisterGameState();
   const { state, dispatch } = game;
-  // One device for everyone: after placing, the cover asks for the next player of this roll.
+  // On this device (no connection): after placing, the cover asks for the next player of this roll.
   const turns = usePassAndPlayTurns({
     players: state.players,
     activeIndex: state.activePlayerIndex,
@@ -47,7 +48,9 @@ export const KnisterGame: React.FC = () => {
   });
 
   const { setLegendOpen, setResetDialogOpen } = game;
+  const onInvite = useInvitePlayers('knister');
   useKnisterHeaderActions({
+    onInvite,
     showDice: game.showDice,
     canUndo: canUndoLocal(state),
     onToggleDice: game.toggleDice,
