@@ -1,0 +1,92 @@
+---
+type: ADR
+title: 'ADR-0015: Two host-capable devices in one party — handover, shared history, library sharing'
+description: 'Accepted direction: one active host per room; a second device with the host app is a standby host. Host handover over the room star, a synced "played tonight" list (recipes, not files), and explicit library sharing server to server on the LAN. Built in this order after ADR-0014 path A.'
+resource: docs/tasks/TWO-HOSTS.md
+tags: [adr, party, host, handover, library, sharing, companion-server, transport]
+status: active
+generated:
+  at: 2026-12-21T12:40:00+01:00
+  by: claude-code
+verified:
+  at: 2026-12-21
+  method: 'Design only. Grepped the files named below for existence (`server/src/core/pairing.ts`, `roomStar.ts`, `universalPartyManager.ts`); nothing was run. Every mechanism below is a plan.'
+sources:
+  - '0014-serverless-room-handshake.md'
+  - '../tasks/ROOM-LISTENER.md'
+  - 'server/src/core/pairing.ts'
+  - 'src/modules/room-game/roomStar.ts'
+  - 'src/modules/party/logic/universalPartyManager.ts'
+---
+
+# ADR-0015: Two host-capable devices in one party
+
+## Status
+
+**Accepted** by the maintainer on 2026-12-21 as direction and build order ("Ja passt", then "auch umsetzen lassen"). The mechanisms are not built or tested; each slice verifies its part and corrects this ADR where the code disagrees. Depends on [ADR-0014](0014-serverless-room-handshake.md) path A (the host app's listener).
+
+## Context
+
+The maintainer's question: what if two devices in a party both run the host app (Linux or Android)? Can one copy things from the other, and can what was just played end up in the second device's own backend?
+
+- A party room has one star with the host as hub (ADR-0013, ADR-0014). Host takeover does not work on the star: without the host the guests have no connection to each other (ADR-0014, status).
+- With path A a guest needs only address, port and certificate hash of a host's listener to connect, and nothing has to travel from guest to host first ([spike report](../reports/2026-12-20-webrtc-direct-listener-spike.md)).
+- Each host app has its own companion server with its own library (songs, stems, tabletop games). Two servers on one LAN can reach each other over plain HTTP; the mixed-content rule only binds browsers.
+- The server already has one-time pairing codes (`POST /api/pair`, `POST /api/pair/code` in `server/src/core/pairing.ts`).
+
+## Decision
+
+### 1. One active host per room; the second device is a standby host
+
+Two hubs in one room would split it (two game states, two stars). A second device with the host app joins as a normal player and announces in its lobby presence that it could host ("standby host", with its listener's join data). Nothing else changes for it.
+
+### 2. Host handover instead of takeover
+
+The active host hands the room over on purpose (button in the lobby), or a standby host asks for it when the host is gone.
+
+1. The old host sends the room state and the new host's join data (`wd=` address, port, certificate hash) to every device over the existing star, then stops.
+2. Guests connect to the new host's listener with that data, without a new scan.
+3. The new host becomes `hostId` (higher epoch, as the lobby's takeover does today on the brokers).
+
+- **Planned handover** works with no internet as long as the old host is still there to send step 1.
+- **Host gone without warning:** guests already know the standby host's join data from its presence, so they can connect to it; the standby host takes over with the last lobby state it has. A running game's state lives only in the old host's memory today and is lost, unless that game's host state was mirrored to the standby host. Mirroring is a later slice, per game.
+- Path B guests (QR handshake with a browser host) cannot be handed over silently: they scan again or use the brokers.
+
+### 3. "Played tonight": recipes are synced, files are not
+
+While both are in the room, hosts keep one small shared list of what was used: song (id, title, artist, source reference), tabletop game definition (id, version), playlists touched, scores. It travels over the room transport like any room message and is merged by item id (append-only, union).
+
+- Afterwards a host can add an item to its own backend. **Default: its own server fetches the media from the original source** using the recipe.
+- A file copy from the other host is a deliberate action (decision 4), for sources that are gone.
+- Own content (self-made tabletop games, note charts, playlists, Stammtisch statistics) has no such limit and can be copied directly.
+
+### 4. Library sharing: explicit, server to server, on the LAN
+
+- **Not over the room star.** It carries small messages; media goes server to server over HTTP on the LAN.
+- **Explicit consent, pull only.** The owner opens a share for one other device ("Share my library with this device", one-time code, time-limited, read-only). The other device's server then lists and pulls. Nothing is pushed, nothing is shared by default.
+- **Manifest first.** The sharing server lists items with content hashes and sizes; the puller chooses items or collections, downloads with resume, verifies the hash, and skips what it already has.
+- **Copyright stays with the user.** The app copies only what a user picked; it never copies foreign media automatically, and the UI says once that sharing recordings is the user's responsibility.
+
+## Alternatives considered
+
+- **Two active hosts with merged state:** needs conflict-free merging for every game; no gain for a party in one room. Rejected.
+- **Automatic full library sync between paired hosts:** large, slow, and copies copyrighted media without anyone choosing it. Rejected.
+- **Media over the WebRTC star:** blocks game traffic and the microphone stream; chunking exists for large states, not for hundreds of megabytes. Rejected.
+- **Sharing through a cloud relay:** contradicts "no server" (ADR-0014).
+
+## Consequences
+
+- Host handover gives serverless rooms the resilience the broker rooms have through takeover, for parties with two host-app devices.
+- The companion server gets read-only share routes and a pull client; the server-security doc has to cover them (token scope, time limit, LAN only).
+- The lobby presence message gains optional host capability data; older clients must ignore it.
+
+## Open points
+
+1. **Mirroring a running game's host state** to the standby host (which games, how often, size). Without it an unplanned host loss ends the running game.
+2. **Which sources a recipe can name** and whether the other server can always fetch them. **Unverified:** the song source fields in the server's library were not read for this ADR.
+3. **Share token scope:** reuse `/api/pair` keys with a read-only scope, or a separate share token. **Unverified:** whether API keys have scopes today.
+4. **Android:** both mechanisms need the Android host (ADR-0014 path A, later).
+
+## Slices
+
+In [TWO-HOSTS](../tasks/TWO-HOSTS.md). Order accepted by the maintainer: path A first, then host handover, then the "played tonight" list, then library sharing.
