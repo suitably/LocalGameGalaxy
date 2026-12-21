@@ -1,0 +1,164 @@
+/**
+ * The direct (QR-signaled) connections of a party room [ID: LOGIC-PARTY-QR-LINKS] (ADR-0014)
+ *
+ * One per device and room, kept outside React so they survive the way from the lobby into a
+ * game: `PartyQrHost` on the host (shows offers, takes scanned answers), `PartyQrGuest` on a
+ * guest (answers the offer from the invite QR). Each names itself as the room's star
+ * (`setRoomStar`), so lobby and games use it as soon as it is open and the brokers otherwise.
+ */
+import { QrClientLink, type QrClientState } from '../../../lib/webrtc/qrLink/qrClientLink';
+import { QrHostLink } from '../../../lib/webrtc/qrLink/qrHostLink';
+import type { PeerConnectionFactory } from '../../../lib/webrtc/qrLink/peerConnectionLike';
+import { setRoomStar } from '../../room-game';
+import { formatAnswer, parseAnswer, type QrHandshake } from './qrJoin';
+
+type Listener = () => void;
+
+class Store<T> {
+  private readonly listeners = new Set<Listener>();
+  private value: T;
+  constructor(initial: T) {
+    this.value = initial;
+  }
+  getSnapshot = (): T => this.value;
+  subscribe = (listener: Listener): (() => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+  protected set(next: T): void {
+    this.value = next;
+    for (const listener of [...this.listeners]) listener();
+  }
+}
+
+export interface PartyQrHostSnapshot {
+  /** The offer to put into the invite QR, or null while it is being made (or WebRTC is missing). */
+  offer: QrHandshake | null;
+  /** Guests connected directly right now. */
+  guests: number;
+}
+
+/** `accepted`: the connection attempt started; the guest counts once its channel is open. */
+export type ScanResult = 'accepted' | 'not-an-answer' | 'refused';
+
+export class PartyQrHost extends Store<PartyQrHostSnapshot> {
+  readonly roomId: string;
+  private readonly link: QrHostLink;
+  private disposed = false;
+
+  constructor(roomId: string, selfId: string, createPeer?: PeerConnectionFactory) {
+    super({ offer: null, guests: 0 });
+    this.roomId = roomId;
+    this.link = new QrHostLink({ createPeer });
+    this.link.on('peer', () => this.update(this.getSnapshot().offer));
+    setRoomStar(roomId, { role: 'host', manager: this.link, selfId });
+    void this.renewOffer();
+  }
+
+  /** Takes the text of a scanned QR code (or one relayed by a participant). */
+  async acceptScan(text: string): Promise<ScanResult> {
+    const answer = parseAnswer(text);
+    if (!answer) return 'not-an-answer';
+    const accepted = await this.link.acceptAnswer(answer.offerId, answer.packed);
+    // The shown offer is used up: the next guest needs a fresh one.
+    if (answer.offerId === this.getSnapshot().offer?.offerId) void this.renewOffer();
+    return accepted ? 'accepted' : 'refused';
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.link.dispose();
+    setRoomStar(this.roomId, null);
+  }
+
+  private async renewOffer(): Promise<void> {
+    const previous = this.getSnapshot().offer;
+    if (previous) this.link.cancelOffer(previous.offerId);
+    this.update(null);
+    const offer = await this.link.createOffer();
+    if (!this.disposed) this.update(offer);
+  }
+
+  private update(offer: QrHandshake | null): void {
+    this.set({ offer, guests: this.link.getConnectedPeers().length });
+  }
+}
+
+export interface PartyQrGuestSnapshot {
+  /** `failed`: the offer could not be answered (used up, malformed, no WebRTC). */
+  state: QrClientState | 'failed';
+  /** Text of the QR code to show to the host, once the answer exists. */
+  answerText: string | null;
+}
+
+export class PartyQrGuest extends Store<PartyQrGuestSnapshot> {
+  readonly roomId: string;
+  private readonly link: QrClientLink;
+
+  constructor(
+    roomId: string,
+    selfId: string,
+    offer: QrHandshake,
+    createPeer?: PeerConnectionFactory,
+  ) {
+    super({ state: 'idle', answerText: null });
+    this.roomId = roomId;
+    const link = new QrClientLink({ deviceId: selfId, createPeer });
+    this.link = link;
+    link.onState((state) => this.set({ ...this.getSnapshot(), state }));
+    // Named before the link opens, so the state the host sends on open is heard.
+    setRoomStar(roomId, { role: 'guest', link, selfId, isOpen: () => link.state === 'open' });
+    void link.answer(offer.packed).then((packed) => {
+      if (packed) {
+        const answerText = formatAnswer({ offerId: offer.offerId, packed });
+        this.set({ ...this.getSnapshot(), answerText });
+      } else this.set({ state: 'failed', answerText: null });
+    });
+  }
+
+  dispose(): void {
+    this.link.close();
+    setRoomStar(this.roomId, null);
+  }
+}
+
+let host: PartyQrHost | null = null;
+let guest: PartyQrGuest | null = null;
+
+/** The host side for `roomId`; created on first use, replaces the one of another room. */
+export function openPartyQrHost(
+  roomId: string,
+  selfId: string,
+  createPeer?: PeerConnectionFactory,
+): PartyQrHost {
+  if (host?.roomId !== roomId) {
+    host?.dispose();
+    host = new PartyQrHost(roomId, selfId, createPeer);
+  }
+  return host;
+}
+
+/** Answers `offer` for `roomId`; an earlier attempt of this device is dropped. */
+export function startPartyQrGuest(
+  roomId: string,
+  selfId: string,
+  offer: QrHandshake,
+  createPeer?: PeerConnectionFactory,
+): PartyQrGuest {
+  guest?.dispose();
+  guest = new PartyQrGuest(roomId, selfId, offer, createPeer);
+  return guest;
+}
+
+export const currentPartyQrGuest = (roomId: string): PartyQrGuest | null =>
+  guest?.roomId === roomId ? guest : null;
+
+/** Ends this device's direct connections (leaving the party). */
+export function closePartyQrLinks(): void {
+  host?.dispose();
+  guest?.dispose();
+  host = null;
+  guest = null;
+}
