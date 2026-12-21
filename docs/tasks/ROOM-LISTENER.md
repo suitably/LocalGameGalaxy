@@ -95,5 +95,9 @@ Rules:
 5. **Party wiring**: the host asks the paired server for a listener, puts `wd=` into the invite link and QR, admits guests by room key; the guest connects from the link and registers with `setRoomStar`. Path B stays for hosts without a listener. Run end to end in Chromium against the real binary.
 6. **Ludus**: ship the binary with the app and switch the listener on in the server it starts; show the state in the window.
 7. **Android**: the same Go code behind a Capacitor plugin. Not started; needs a device.
+8. **Tabletop on the star**: `useTabletopSync.ts` uses its own `lgg/tabletop` MQTT mailbox with the party room id, so Tabletop still needs a broker. Give it the room star when one exists. Applies to path B too.
+9. **Melodiq (karaoke) on the star**: phone pairing is tracker-based today (ADR-0014 open point 4). Move it to the listener link, including the microphone stream.
+
+Scope until slice 6: the party lobby and the room games on `getRoomTransport()`. Tabletop and Melodiq are slices 8 and 9.
 
 Open for all slices: the device run on a real Wi-Fi (Android Chrome, iOS Safari, Firefox, the Phosh phone), shared with path B ([SERVERLESS-ROOMS](SERVERLESS-ROOMS.md) slice 7).
