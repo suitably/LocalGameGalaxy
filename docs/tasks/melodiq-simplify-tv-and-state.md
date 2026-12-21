@@ -100,7 +100,9 @@ Each PR: Conventional Commit, `changelog.d` fragment where user-visible, `docs/l
 - Docs: melodiq-architecture §2.9 L137 and §4 rule 2 (name `logic/hostStateStream.ts` as the only place to add a field); sync-protocol §4.3 `GAME_STATE` paragraph.
 - Risks: keep TV ~30/s and phones ~20/s (`TV_STATE_INTERVAL_MS`, `PHONE_STATE_INTERVAL_MS`) and the 2 s keyframe. **Unverified:** whether `manager.broadcast` of `game_state_update` also reaches screen peers (double traffic); check `isScreenPeer` filtering and skip screens there.
 
-### PR 3b — one receiver for phone, TV and mirror
+### PR 3b — one receiver for phone, TV and mirror (done: #1153, #1154)
+
+Built as `createHostStateReceiver` plus `hooks/useHostStateReceiver.ts`; the text below is the original plan.
 
 - Branch `refactor/melodiq-host-state-receiver`; title `refactor(melodiq): render phones, TV and mirror from one host state receiver`; model **opus**; depends on PR 3a and #1025.
 - Replace: a pure `createHostStateReceiver()` in `logic/hostStateStream.ts` (wraps `shouldRenderTvState`, derives `isPlaying` / `activeSongId` changes) and one hook using it, called by `useTVReceiver.ts` L199-209 and `usePhoneClientMessages.ts` L55-65, L70-92. The phone engine's own `isSessionPlaying` (`PhoneClientEngine.tsx` L86, L130, L137, L158; `phoneClientContext.ts` L12, L34; `components/PlaybackManager.tsx` L95-101; `hooks/usePhoneMicStreaming.ts` L14, L30, L47) becomes the receiver's value. `gameplay/hooks/usePassiveSync.ts` stays the single consumer of the fast path (`TV_GAME_STATE_EVENT`, L205-211).

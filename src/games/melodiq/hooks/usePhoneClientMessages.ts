@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   deliverPhoneHostResponse,
   type PhoneApiResponse,
 } from '../../../lib/companion/phoneHostLink';
-import { TV_GAME_STATE_EVENT } from '../gameplay/logic/windowEvents';
 import { parseAssignedTrack } from '../gameplay/logic/trackChoice';
 import { reportTrackAssignment } from '../gameplay/hooks/usePhoneTrackChoice';
 import { callClientSessionSync } from '../logic/playbackActions';
@@ -11,6 +10,7 @@ import { ApiChunkBuffer } from '../logic/apiChunkBuffer';
 import { isPhoneSinging, type HostStatePlayer } from '../logic/phoneSinging';
 import type { ClientProfile } from '../logic/clientProfile';
 import { normalizeRole } from '../logic/clientRoles';
+import { useHostStateReceiver } from './useHostStateReceiver';
 import type {
   ClientRole,
   MelodiqNetworkMessage,
@@ -29,9 +29,6 @@ interface HostPlayer {
   hue?: number;
   config?: MelodiqProfile;
 }
-
-const emit = (name: string, detail?: unknown) =>
-  window.dispatchEvent(new CustomEvent(name, { detail }));
 
 interface Options {
   getDeviceId: () => string;
@@ -55,15 +52,7 @@ export const usePhoneClientMessages = ({
   const [isSessionPlaying, setIsSessionPlaying] = useState(false);
   const [activeSongId, setActiveSongId] = useState<string | null>(null);
 
-  const playingRef = useRef(isSessionPlaying);
-  const activeSongRef = useRef(activeSongId);
-  useEffect(() => {
-    playingRef.current = isSessionPlaying;
-  }, [isSessionPlaying]);
-  useEffect(() => {
-    activeSongRef.current = activeSongId;
-  }, [activeSongId]);
-
+  const hostState = useHostStateReceiver();
   const chunkBufferRef = useRef(new ApiChunkBuffer());
   const lastSyncedSongIdRef = useRef<string | null>(null);
 
@@ -79,18 +68,10 @@ export const usePhoneClientMessages = ({
         if (singing !== null) setSinging(singing);
       }
 
-      if (state.isPlaying !== playingRef.current) {
-        setIsSessionPlaying(state.isPlaying);
-        playingRef.current = state.isPlaying;
-      }
-      const activeId = state.activeSongId || null;
-      if (activeId !== activeSongRef.current) {
-        setActiveSongId(activeId);
-        activeSongRef.current = activeId;
-      }
-
-      // Full game state for lightweight event listeners (lyrics, etc.)
-      emit(TV_GAME_STATE_EVENT, state);
+      const received = hostState.receive(state);
+      const activeId = received.activeSongId;
+      if (received.playingChanged) setIsSessionPlaying(received.isPlaying);
+      if (received.songChanged) setActiveSongId(activeId);
 
       // Auto-sync session view if the phone joined late, reloaded, or a new song started
       const activeSong = state.activeSong || (activeId ? { id: activeId } : null);
@@ -114,7 +95,7 @@ export const usePhoneClientMessages = ({
         callClientSessionSync({ activeSong: null, participants });
       }
     },
-    [getDeviceId, setSinging],
+    [getDeviceId, hostState, setSinging],
   );
 
   const handleSessionSync = useCallback(
