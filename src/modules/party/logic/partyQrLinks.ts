@@ -56,6 +56,7 @@ export class PartyQrHost extends Store<PartyQrHostSnapshot> {
   readonly roomId: string;
   private readonly link: QrHostLink;
   private disposed = false;
+  private warning = false;
   private readonly stopRelay: () => void;
 
   constructor(
@@ -93,6 +94,7 @@ export class PartyQrHost extends Store<PartyQrHostSnapshot> {
   dispose(): void {
     this.disposed = true;
     this.stopRelay();
+    this.warnBeforeLeaving(false);
     this.link.dispose();
     setRoomStar(this.roomId, null);
   }
@@ -106,9 +108,26 @@ export class PartyQrHost extends Store<PartyQrHostSnapshot> {
   }
 
   private update(offer: QrHandshake | null): void {
-    this.set({ offer, guests: this.link.getConnectedPeers().length });
+    const guests = this.link.getConnectedPeers().length;
+    this.set({ offer, guests });
+    this.warnBeforeLeaving(guests > 0);
+  }
+
+  /**
+   * A reload or closed tab on the host drops every direct guest, and each has to be scanned
+   * again: while guests are connected the browser asks before leaving the page.
+   */
+  private warnBeforeLeaving(on: boolean): void {
+    if (typeof window === 'undefined' || on === this.warning) return;
+    this.warning = on;
+    if (on) window.addEventListener('beforeunload', askBeforeUnload);
+    else window.removeEventListener('beforeunload', askBeforeUnload);
   }
 }
+
+const askBeforeUnload = (event: BeforeUnloadEvent): void => {
+  event.preventDefault();
+};
 
 export interface PartyQrGuestSnapshot {
   /** `failed`: the offer could not be answered (used up, malformed, no WebRTC). */
@@ -218,3 +237,7 @@ export function closePartyQrLinks(): void {
   guest = null;
   changed();
 }
+
+/** True when this device had a direct connection to the room's host and lost it. */
+export const lostPartyQrLink = (roomId: string): boolean =>
+  currentPartyQrGuest(roomId)?.getSnapshot().state === 'closed';

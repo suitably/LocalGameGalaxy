@@ -53,7 +53,7 @@ Also done: frames for large messages (`qrLink/chunking.ts`, #1108) and the star-
 3. _(done)_ **Lobby seam.** Give `MultiChannelSyncCoordinator` the same choice (an adapter with the mailbox's `publish` / `subscribe` over the room transport of slice 2), and make `usePartyRoomHealth` treat an open link as "connected".
 4. _(done; run end to end in Chromium only)_ **Screens:** offer QR in the host's invite block (`ShareLinkBlock.tsx`), answer QR page for the guest, host scanner (`QRScannerDialog.tsx`). Strings in `de` and `en`.
 5. _(done; run end to end in Chromium only)_ **"Add a player" on a participant's phone** (the participant relays offer and answer over its channel).
-6. **Reconnect screens** for a guest that lost its link, and a leave warning on the host.
+6. _(done: notice above a running game when the direct link is lost and no broker answers; the browser asks before the host leaves the page while direct guests are connected)_ **Reconnect screens** for a guest that lost its link, and a leave warning on the host.
 7. **Device run** (Android Chrome, iOS Safari, Firefox; home Wi-Fi and phone hotspot), written up in `docs/reports/`.
 
 ## Decided (maintainer, 2026-12-21)

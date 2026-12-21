@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { isRoomStarConnected, roomMailbox } from '../../room-game';
 import { partyMailbox } from '../logic/partyMailbox';
+import { lostPartyQrLink } from '../logic/partyQrLinks';
 import { universalPartyManager } from '../logic/universalPartyManager';
 import { BROKER_DOWN_AFTER_MS, HOST_AWAY_AFTER_MS, waitedTooLong } from '../logic/roomHealth';
 
@@ -33,6 +34,8 @@ export function usePartyRoomHealth(roomId: string | null, hostId?: string) {
     brokerDown:
       !(roomId !== null && isRoomStarConnected(roomId)) &&
       waitedTooLong(partyMailbox.disconnectedSince, now, BROKER_DOWN_AFTER_MS),
+    /** This guest was connected directly to the host (QR) and is not any more. */
+    directLost: roomId !== null && lostPartyQrLink(roomId),
     hostAway:
       roomId !== null &&
       waitedTooLong(universalPartyManager.hostHeardAt(roomId, hostId), now, HOST_AWAY_AFTER_MS),

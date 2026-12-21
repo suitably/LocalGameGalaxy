@@ -3,8 +3,8 @@
  *
  * `PartyRoomConnecting`: the spinner while the host's state is on its way; after
  * `CONNECTING_TOO_LONG_MS` it says so and offers "Try again" and the way back to the party room.
- * `PartyRoomNotices`: above a running game (or the lobby) when no broker answers or the host
- * stopped pinging.
+ * `PartyRoomNotices`: above a running game (or the lobby) when no broker answers, a direct (QR)
+ * connection to the host was lost, or the host stopped pinging.
  */
 import React, { useState } from 'react';
 import { Alert, Button, CircularProgress, Stack, Typography } from '@mui/material';
@@ -73,7 +73,15 @@ export const PartyRoomNotices: React.FC<{
   showHostAway?: boolean;
 }> = ({ roomId, hostId, showHostAway = true }) => {
   const { t } = useTranslation();
-  const { brokerDown, hostAway, retry } = usePartyRoomHealth(roomId, hostId);
+  const { brokerDown, directLost, hostAway, retry } = usePartyRoomHealth(roomId, hostId);
+  if (brokerDown && directLost) {
+    // No internet and the direct link is gone: only a new scan in the party room helps.
+    return (
+      <Alert severity="error" sx={{ mb: 2 }} action={<BackToRoom roomId={roomId} />}>
+        {t('party.status.directLost')}
+      </Alert>
+    );
+  }
   if (brokerDown) {
     return (
       <Alert
