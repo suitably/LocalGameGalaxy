@@ -13,7 +13,7 @@
  * last state message of every channel sent to each phone that connects (late joiners, reconnects),
  * as the broker's retained message did.
  */
-import { isStateMessage, type RoomTransport } from './roomTransport';
+import { isStateMessage, targetOf, type RoomTransport } from './roomMessages';
 
 /** What the host transport needs from a WebRTC host manager. */
 export interface PeerHostLike {
@@ -30,6 +30,10 @@ export interface HostPeerTransportOptions {
   selfId?: string;
   /** Forward a phone's publish to the other phones (or to the one named in `to`). */
   relay?: boolean;
+  /** False: a host publish is not delivered to the host's own subscribers (default true). */
+  localEcho?: boolean;
+  /** Called for every room message from a phone, after stamping (bridge to another transport). */
+  onIncoming?: (channel: string, msg: unknown) => void;
 }
 
 /** What the phone transport needs from a WebRTC client link to the host. */
@@ -55,10 +59,6 @@ export function parseRoomEnvelope(data: unknown): RoomEnvelope | null {
   if (!isRecord(data) || data.type !== 'room' || typeof data.channel !== 'string') return null;
   return { type: 'room', channel: data.channel, msg: data.msg };
 }
-
-/** The `to` address of a message, if it has one. */
-const targetOf = (msg: unknown): string | undefined =>
-  isRecord(msg) && typeof msg.to === 'string' ? msg.to : undefined;
 
 /** `msg` with `from` replaced by `sender` when it carries a `from` field; otherwise unchanged. */
 export function stampSender(msg: unknown, sender: string): unknown {
@@ -120,6 +120,7 @@ export function createHostPeerTransport(
     const peer = manager.getConnectedPeers().find((p) => p.peerId === peerId);
     const msg = stampSender(envelope.msg, peer ? peerAddress(peer) : peerId);
     if (opts.relay) sendOut({ type: 'room', channel: envelope.channel, msg }, peerId);
+    opts.onIncoming?.(envelope.channel, msg);
     hub.deliver(envelope.channel, msg);
   });
   const stopWelcoming = manager.onPeerConnected?.((peerId) => {
@@ -131,7 +132,7 @@ export function createHostPeerTransport(
       const envelope: RoomEnvelope = { type: 'room', channel, msg };
       if (isStateMessage(msg) && targetOf(msg) === undefined) lastState.set(channel, envelope);
       sendOut(envelope);
-      hub.deliver(channel, msg);
+      if (opts.localEcho !== false) hub.deliver(channel, msg);
     },
     subscribe: hub.subscribe,
     dispose() {
