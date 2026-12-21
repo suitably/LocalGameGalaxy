@@ -1,8 +1,8 @@
 /**
  * How to play a table game: one shared device or everyone on their own [ID: GAME-TABLETOP-PLAY-MODE-SHEET]
  *
- * Bottom sheet with two large targets (thumb reach on phones). Only shown when a game supports
- * both modes; otherwise the game opens directly.
+ * Bottom sheet with two large targets (thumb reach on phones). Only shown for tabletop-engine
+ * games that support both modes (`directModeOf` is null); dice games and single-mode games open directly.
  */
 import React from 'react';
 import { Box, Button, Drawer, Typography } from '@mui/material';
