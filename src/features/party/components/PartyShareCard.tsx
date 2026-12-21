@@ -6,7 +6,7 @@ import { Box, Card, IconButton, Tooltip, Typography } from '@mui/material';
 import QrCodeRoundedIcon from '@mui/icons-material/QrCodeRounded';
 import { useTranslation } from 'react-i18next';
 import { CopyLinkButton, QrCodeBox } from '../../../modules/sharing/ShareLinkBlock';
-import { usePartyQrHost, withOffer } from '../../../modules/party';
+import { usePartyQrHost, usePartyQrRelay, withOffer } from '../../../modules/party';
 import type { PartyLobbyController } from '../hooks/usePartyLobbyController';
 import { PartyDirectScan } from './PartyDirectScan';
 
@@ -15,7 +15,10 @@ export const PartyShareCard: React.FC<{ lobby: PartyLobbyController }> = ({ lobb
   const { copied, showQr, setShowQr, handleCopyLink, shareUrl, amIHost, roomId } = lobby;
   // The host's QR code also carries an offer for a direct connection (ADR-0014); the copied
   // link does not, because an offer works once and only on the same network.
-  const direct = usePartyQrHost(roomId, amIHost && showQr);
+  const asHost = usePartyQrHost(roomId, amIHost && showQr);
+  // A directly connected guest can add players for the host: its QR carries a host offer too.
+  const asRelay = usePartyQrRelay(roomId, !amIHost && showQr);
+  const direct = amIHost ? asHost : asRelay;
   const qrValue = direct.offer ? withOffer(shareUrl, direct.offer) : shareUrl;
   return (
     <>
@@ -63,7 +66,11 @@ export const PartyShareCard: React.FC<{ lobby: PartyLobbyController }> = ({ lobb
           <Box display="flex" flexDirection="column" alignItems="center" gap={1.5} py={1.5}>
             <QrCodeBox value={qrValue} size={direct.offer ? 260 : 160} />
             {direct.started && (
-              <PartyDirectScan guests={direct.guests} acceptScan={direct.acceptScan} />
+              <PartyDirectScan
+                guests={direct.guests}
+                acceptScan={direct.acceptScan}
+                hint={t(amIHost ? 'party.direct.hostHint' : 'party.direct.relayHint')}
+              />
             )}
           </Box>
         )}

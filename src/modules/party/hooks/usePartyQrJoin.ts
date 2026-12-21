@@ -3,9 +3,10 @@
  *
  * Host: `usePartyQrHost` gives the offer for the invite QR and takes scanned answer codes.
  * Guest: `usePartyQrGuest` answers the offer of the invite link it was opened with and gives the
- * code to show to the host. The connections themselves live in `partyQrLinks.ts` (ADR-0014).
+ * code to show to the host. A guest with an open link can add further players for the host
+ * (`usePartyQrRelay`). The connections themselves live in `partyQrLinks.ts` (ADR-0014).
  */
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { parseGameUrlParams } from '../../sharing';
 import {
   currentPartyQrGuest,
@@ -17,7 +18,7 @@ import {
   type PartyQrHostSnapshot,
   type ScanResult,
 } from '../logic/partyQrLinks';
-import { readOffer, withoutOffer } from '../logic/qrJoin';
+import { readOffer, withoutOffer, type QrHandshake } from '../logic/qrJoin';
 import { universalPartyManager } from '../logic/universalPartyManager';
 
 const NO_HOST: PartyQrHostSnapshot = { offer: null, guests: 0 };
@@ -73,4 +74,47 @@ export function usePartyQrGuest(roomId: string, isHost: boolean): PartyQrGuestSn
     guest?.subscribe ?? noSubscription,
     guest?.getSnapshot ?? (() => null),
   );
+}
+
+const currentHostId = (): string | null => universalPartyManager.getRoomState()?.hostId ?? null;
+
+/**
+ * A directly connected guest adds a player for the host (host without a camera, or out of
+ * reach): while `active`, it holds a fresh offer of the host and passes scanned answer codes on.
+ */
+export function usePartyQrRelay(roomId: string, active: boolean) {
+  const guest = useSyncExternalStore(subscribePartyQrLinks, () => currentPartyQrGuest(roomId));
+  const link = useSyncExternalStore(
+    guest?.subscribe ?? noSubscription,
+    guest?.getSnapshot ?? (() => null),
+  );
+  const started = active && guest !== null && link?.state === 'open';
+  const [offer, setOffer] = useState<QrHandshake | null>(null);
+  /** Raised after each scan: the shown offer is used up then. */
+  const [round, setRound] = useState(0);
+
+  useEffect(() => {
+    if (!started || !guest) return;
+    let current = true;
+    void guest
+      .relay(currentHostId)
+      .requestOffer()
+      .then((next) => {
+        if (current) setOffer(next);
+      });
+    return () => {
+      current = false;
+    };
+  }, [started, guest, round]);
+
+  const acceptScan = useCallback(
+    async (text: string): Promise<ScanResult> => {
+      if (!guest) return 'refused';
+      const result = await guest.relay(currentHostId).sendAnswer(text);
+      if (result !== 'not-an-answer') setRound((n) => n + 1);
+      return result;
+    },
+    [guest],
+  );
+  return { started, offer: started ? offer : null, guests: 0, acceptScan };
 }
