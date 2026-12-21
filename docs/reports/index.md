@@ -2,6 +2,7 @@
 
 Dated snapshots, audits and evaluations. Not maintained after writing (only corrections are added as notes). Living docs link here for evidence. Name files `YYYY-MM-DD-topic.md`, newest first.
 
+- [2026-12-20 WebRTC direct listener spike](2026-12-20-webrtc-direct-listener-spike.md) — ADR-0014 path A: a host-side listener on one UDP port accepts a browser after one QR scan with no signaling; two working Linux prototypes (node-datachannel, pion), stack comparison for Linux and Android, what is untested, recommendation.
 - [2026-12-19 UI unification and phone/desktop audit](2026-12-19-ui-unification-audit.md) — UI building blocks, hooks and helpers built more than once (dialog headers, spinners, share blocks, steppers, countdowns, formatters) and the remaining phone/desktop gaps (dvh, dialogs on phones, touch minimums, hover), with the PR order.
 - [2026-11-27 Melodiq TV lag analysis](2026-11-27-melodiq-tv-lag-analysis.md) — why the TV lags: the GAME_STATE stream grows with every sung segment and is sent ~60×/s, the TV re-renders per message, YouTube drift correction rounds to rate 1 and falls back to seeks, the host keeps rendering its hidden session; ranked fixes.
 - [2026-11-16 UI/UX audit](2026-11-16-ui-ux-audit.md) — second top bars, own back buttons, settings containers, missing confirmations, icon-button labels, i18n literals and safe areas across all games; Melodiq Notes settings pilot; PR sequence and open decisions.

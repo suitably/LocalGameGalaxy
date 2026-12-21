@@ -1,0 +1,15 @@
+{
+  "name": "webrtc-direct-listener-spike",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "description": "Spike for ADR-0014 path A. Not product code, not part of any build.",
+  "scripts": {
+    "start": "node listener.mjs",
+    "test": "node ../test/run.mjs node"
+  },
+  "dependencies": {
+    "node-datachannel": "0.33.7",
+    "ws": "8.23.1"
+  }
+}
