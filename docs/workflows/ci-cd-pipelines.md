@@ -189,6 +189,8 @@ Added for #593. Replaces hand-cut releases; the pattern follows phosh-toolkit's 
 
 **`RELEASE_TOKEN`:** fine-grained personal access token for this repository with **Contents** and **Pull requests** read/write, stored as an Actions secret. Not configured yet: both jobs fail with an error until the maintainer creates it. Without it, a release can still be cut by running the commands locally and pushing the tag by hand.
 
+**Linux app Flatpak modules** are kept current by `linux-update-check.yml` (weekly and by hand), which passes `RELEASE_TOKEN` to phosh-toolkit's `update-check.yml` ([linux-host-app §6](../tech/linux-host-app.md#module-updates)).
+
 ### 2.7 Local Git Hooks & Quality Gate Lifecycle
 
 The project divides developer validation by cost into tiered stages to ensure rapid local iteration:
@@ -219,18 +221,18 @@ Removed on 2026-10-21; see [archive/jules-pipeline-workflow.md](../archive/jules
 
 The following secrets are used across repository pipelines. Configure them under **GitHub Repository Settings $\rightarrow$ Secrets and variables $\rightarrow$ Actions**:
 
-| Secret Name                 | Consumed By                       | Description                                                                                                       | Mandatory?                                 |
-| :-------------------------- | :-------------------------------- | :---------------------------------------------------------------------------------------------------------------- | :----------------------------------------- |
-| `CLOUDFLARE_API_TOKEN`      | `ci.yml`, `deploy-push-relay.yml` | API token with Cloudflare Pages & Workers deployment permissions                                                  | Required for web preview/prod & push relay |
-| `CLOUDFLARE_ACCOUNT_ID`     | `ci.yml`, `deploy-push-relay.yml` | Cloudflare Account Identifier                                                                                     | Required for Cloudflare deployment         |
-| `DOCKERHUB_USERNAME`        | `docker-publish.yml`              | Docker Hub account username                                                                                       | Required for Docker Hub image publishing   |
-| `DOCKERHUB_TOKEN`           | `docker-publish.yml`              | Docker Hub personal access token                                                                                  | Required for Docker Hub image publishing   |
-| `ANDROID_KEYSTORE_BASE64`   | `release.yml`                     | Base64-encoded release `.jks` Android signing keystore                                                            | Optional; without it no APK is released    |
-| `ANDROID_KEYSTORE_PASSWORD` | `release.yml`                     | Keystore password for Android release signing                                                                     | Optional                                   |
-| `ANDROID_KEY_ALIAS`         | `release.yml`                     | Key alias in Android keystore (defaults to `nexumia`)                                                             | Optional                                   |
-| `ANDROID_KEY_PASSWORD`      | `release.yml`                     | Key password for Android release signing                                                                          | Optional                                   |
-| `RELEASE_TOKEN`             | `changelog-release.yml`           | Fine-grained token (contents + pull-requests write): pushes the release branch, opens the release PR, pushes tags | Required for the release PR flow (#593)    |
-| `GITHUB_TOKEN`              | All workflows                     | Automatically provided; also pushes images to GHCR                                                                | Automatic                                  |
+| Secret Name                 | Consumed By                                                            | Description                                                                                                       | Mandatory?                                 |
+| :-------------------------- | :--------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------- | :----------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`      | `ci.yml`, `deploy-push-relay.yml`                                      | API token with Cloudflare Pages & Workers deployment permissions                                                  | Required for web preview/prod & push relay |
+| `CLOUDFLARE_ACCOUNT_ID`     | `ci.yml`, `deploy-push-relay.yml`                                      | Cloudflare Account Identifier                                                                                     | Required for Cloudflare deployment         |
+| `DOCKERHUB_USERNAME`        | `docker-publish.yml`                                                   | Docker Hub account username                                                                                       | Required for Docker Hub image publishing   |
+| `DOCKERHUB_TOKEN`           | `docker-publish.yml`                                                   | Docker Hub personal access token                                                                                  | Required for Docker Hub image publishing   |
+| `ANDROID_KEYSTORE_BASE64`   | `release.yml`                                                          | Base64-encoded release `.jks` Android signing keystore                                                            | Optional; without it no APK is released    |
+| `ANDROID_KEYSTORE_PASSWORD` | `release.yml`                                                          | Keystore password for Android release signing                                                                     | Optional                                   |
+| `ANDROID_KEY_ALIAS`         | `release.yml`                                                          | Key alias in Android keystore (defaults to `nexumia`)                                                             | Optional                                   |
+| `ANDROID_KEY_PASSWORD`      | `release.yml`                                                          | Key password for Android release signing                                                                          | Optional                                   |
+| `RELEASE_TOKEN`             | `changelog-release.yml`, `linux-release.yml`, `linux-update-check.yml` | Fine-grained token (contents + pull-requests write): pushes the release branch, opens the release PR, pushes tags | Required for the release PR flow (#593)    |
+| `GITHUB_TOKEN`              | All workflows                                                          | Automatically provided; also pushes images to GHCR                                                                | Automatic                                  |
 
 ---
 

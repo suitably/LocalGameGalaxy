@@ -21,6 +21,7 @@ sources:
   - 'linux/de.nexumia.Ludus.yml'
   - '.github/workflows/linux-flatpak.yml'
   - '.github/workflows/linux-release.yml'
+  - '.github/workflows/linux-update-check.yml'
   - 'linux/release.toml'
   - 'server/src/core/configSources.ts'
   - 'server/src/core/pairing.ts'
@@ -90,6 +91,13 @@ A failed start or a crash shows an `AdwBanner` with the reason (missing Node, mi
 
 **Unverified:** the bundle was not installed or run on the phone; a YouTube download inside the sandbox (yt-dlp with Node as runtime, the runtime's ffmpeg and its codecs) was not tried.
 
+### Module updates
+
+The workflow "Linux app update check" (`.github/workflows/linux-update-check.yml`, Mondays and by hand) calls the toolkit's `update-check.yml`. It reads the `x-checker-data` blocks of the manifest and opens one pull request with the new URLs and checksums; a second job opens an issue when Flathub has a newer GNOME runtime.
+
+- **Token.** `RELEASE_TOKEN` is passed as `UPDATE_TOKEN`, so CI runs on the pull request. Without the secret the workflow falls back to `GITHUB_TOKEN`: the pull request then starts no workflow and needs the repository setting _Allow GitHub Actions to create and approve pull requests_.
+- **Reviewing the pull request.** Update the versions in [dependencies §5](dependencies.md#5-modules-bundled-in-the-linux-app-flatpak). The check "Changelog" asks for a `linux/changelog.d/` fragment (or the label `no-changelog`). A `phosh-toolkit` module update must move the workflows' pinned toolkit commit too. Check that `yt-dlp-ejs` is the version the new `yt-dlp` expects: the checker updates each on its own and the build installs with `--no-deps`.
+
 ## 7. Releases and the app repository
 
 The app reaches the phone through the shared Flatpak repository `flatpak.nexumia.de` ([nexumia-de/phosh-apps](https://github.com/nexumia-de/phosh-apps), line `suitably/LocalGameGalaxy ludus-v*` in its `apps.txt`), as two apps side by side:
@@ -105,8 +113,8 @@ The app reaches the phone through the shared Flatpak repository `flatpak.nexumia
 - **Nightly variant.** `-Dprofile=development` (meson) builds the app as `de.nexumia.Ludus.Devel` with its own desktop file, metainfo and icon name (`linux/build-aux/nightly.py`) and a striped header bar. Stable and nightly keep separate settings and server data, but both use port 3000, so run one at a time.
 - **With every Nexumia release.** The Nexumia release pull request (`changelog-release.yml`, job `release-pr`) adds the fragment "The built-in Nexumia server is updated to version X.Y.Z." and runs `release.py prepare` for `linux/`, so merging it also tags `ludus-v<version>` (patch bump, or minor when `feature` fragments are waiting). "Linux app release" by hand stays for releases in between and for a version chosen by hand.
 - **Latest release.** A published `ludus-v*` release would become GitHub's "latest" release and break `releases/latest/download/nexumia-server-*`; the job `keep-nexumia-latest` (`linux-flatpak.yml`, tag runs only) marks the newest `v*` release as latest again.
-- **Secrets** (repository settings): `RELEASE_TOKEN` (shared with `changelog-release.yml`; release pull request and tag) and `PUBLISH_TOKEN` (tells phosh-apps to publish at once; without it its daily run does).
+- **Secrets** (repository settings): `RELEASE_TOKEN` (shared with `changelog-release.yml`; release pull request and tag, update pull request) and `PUBLISH_TOKEN` (tells phosh-apps to publish at once; without it its daily run does).
 
 ## 8. Not built yet
 
-No screenshots in the metainfo (the release tooling can take them from the built Flatpak once the app has demo data), no update check for the manifest's modules. Order and details: [task spec](../tasks/LINUX-HOST-APP.md).
+No screenshots in the metainfo (the release tooling can take them from the built Flatpak once the app has demo data), no check that `flatpak/server-npm-sources.json` matches `server/package-lock.json`. Order and details: [task spec](../tasks/LINUX-HOST-APP.md).
