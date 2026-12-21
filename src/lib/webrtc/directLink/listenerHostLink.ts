@@ -79,7 +79,7 @@ export class ListenerHostLink {
   private failedAttempts = 0;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   /** Admitted guests and the reader that joins the frames of their large messages. */
-  private readonly peers = new Map<string, (received: string) => string | null>();
+  private readonly peers = new Map<string, { read: (received: string) => string | null }>();
   private readonly messageListeners = new Set<MessageListener>();
   private readonly peerListeners = new Set<PeerListener>();
   private readonly stateListeners = new Set<(state: ListenerHostState) => void>();
@@ -224,8 +224,10 @@ export class ListenerHostLink {
         return;
       }
       case 'msg': {
-        const text = this.peers.get(frame.from)?.(frame.data);
-        const data = text === null || text === undefined ? undefined : parseJson(text);
+        const peer = this.peers.get(frame.from);
+        if (!peer) return;
+        const text = peer.read(frame.data);
+        const data = text === null ? undefined : parseJson(text);
         if (data === undefined) return;
         for (const listener of [...this.messageListeners]) listener(frame.from, data);
         return;
@@ -236,7 +238,7 @@ export class ListenerHostLink {
   }
 
   private addPeer(peerId: string): void {
-    if (!this.peers.has(peerId)) this.peers.set(peerId, createFrameReader());
+    if (!this.peers.has(peerId)) this.peers.set(peerId, { read: createFrameReader() });
     for (const listener of [...this.peerListeners]) listener(peerId, true);
   }
 
