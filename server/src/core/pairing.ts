@@ -25,7 +25,8 @@ export interface PairingStoreOptions {
   now?: () => number;
 }
 
-const safeEqual = (a: string, b: string): boolean => {
+/** Constant-time string comparison for secrets. */
+export const safeEqual = (a: string, b: string): boolean => {
   const bufA = Buffer.from(a);
   const bufB = Buffer.from(b);
   return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
@@ -94,21 +95,26 @@ export const buildPairingUrl = (appUrl: string, serverUrl: string, code: string)
 
 type CreatePairedKey = (name: string) => ApiKey;
 
-const clientIdOf = (c: Context<HonoEnv>): string => {
+/** The caller's socket address (`unknown` when there is none, e.g. in `app.request` tests). */
+export const clientIdOf = (c: Context<HonoEnv>): string => {
   const incoming = (c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined)
     ?.incoming;
   return incoming?.socket?.remoteAddress || 'unknown';
 };
 
+/** A device name from a request body without control characters, at most 60 chars ('' if none). */
+export const sanitizeDeviceLabel = (raw: unknown): string =>
+  typeof raw === 'string'
+    ? [...raw]
+        .filter((ch) => ch.charCodeAt(0) >= 0x20)
+        .join('')
+        .trim()
+        .slice(0, 60)
+    : '';
+
 const sanitizeDeviceName = (raw: unknown): string => {
-  const name =
-    typeof raw === 'string'
-      ? [...raw]
-          .filter((ch) => ch.charCodeAt(0) >= 0x20)
-          .join('')
-          .trim()
-      : '';
-  return name ? `Paired: ${name.slice(0, 60)}` : 'Paired device';
+  const name = sanitizeDeviceLabel(raw);
+  return name ? `Paired: ${name}` : 'Paired device';
 };
 
 /**
