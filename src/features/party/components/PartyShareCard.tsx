@@ -6,7 +6,13 @@ import { Box, Card, IconButton, Tooltip, Typography } from '@mui/material';
 import QrCodeRoundedIcon from '@mui/icons-material/QrCodeRounded';
 import { useTranslation } from 'react-i18next';
 import { CopyLinkButton, QrCodeBox } from '../../../modules/sharing/ShareLinkBlock';
-import { usePartyQrHost, usePartyQrRelay, withOffer } from '../../../modules/party';
+import {
+  usePartyDirectHost,
+  usePartyQrHost,
+  usePartyQrRelay,
+  withOffer,
+} from '../../../modules/party';
+import { withDirectJoin } from '../../../lib/webrtc/logic/directJoin';
 import type { PartyLobbyController } from '../hooks/usePartyLobbyController';
 import { PartyDirectScan } from './PartyDirectScan';
 
@@ -15,11 +21,20 @@ export const PartyShareCard: React.FC<{ lobby: PartyLobbyController }> = ({ lobb
   const { copied, showQr, setShowQr, handleCopyLink, shareUrl, amIHost, roomId } = lobby;
   // The host's QR code also carries an offer for a direct connection (ADR-0014); the copied
   // link does not, because an offer works once and only on the same network.
-  const asHost = usePartyQrHost(roomId, amIHost && showQr);
+  // With a room listener on the host device (ADR-0014 path A) the QR code carries the listener's
+  // join data instead: one scan, no answer code, and the same QR code for every guest.
+  const listener = usePartyDirectHost(roomId, amIHost, showQr);
+  const twoScans = showQr && listener.checked && !listener.join;
+  const asHost = usePartyQrHost(roomId, amIHost && twoScans);
   // A directly connected guest can add players for the host: its QR carries a host offer too.
-  const asRelay = usePartyQrRelay(roomId, !amIHost && showQr);
+  const asRelay = usePartyQrRelay(roomId, !amIHost && twoScans);
   const direct = amIHost ? asHost : asRelay;
-  const qrValue = direct.offer ? withOffer(shareUrl, direct.offer) : shareUrl;
+  const qrValue = listener.join
+    ? withDirectJoin(shareUrl, listener.join)
+    : direct.offer
+      ? withOffer(shareUrl, direct.offer)
+      : shareUrl;
+  const qrSize = listener.join ? 220 : direct.offer ? 260 : 160;
   return (
     <>
       {/* Share Link & QR Card */}
@@ -64,8 +79,15 @@ export const PartyShareCard: React.FC<{ lobby: PartyLobbyController }> = ({ lobb
 
         {showQr && (
           <Box display="flex" flexDirection="column" alignItems="center" gap={1.5} py={1.5}>
-            <QrCodeBox value={qrValue} size={direct.offer ? 260 : 160} />
-            {direct.started && (
+            <QrCodeBox value={qrValue} size={qrSize} />
+            {listener.join && (
+              <Typography variant="body2" color="text.secondary" textAlign="center">
+                {t('party.direct.listenerHint')}
+                {listener.guests > 0 &&
+                  ` ${t('party.direct.guestsConnected', { count: listener.guests })}`}
+              </Typography>
+            )}
+            {!listener.join && direct.started && (
               <PartyDirectScan
                 guests={direct.guests}
                 acceptScan={direct.acceptScan}

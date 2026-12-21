@@ -32,5 +32,6 @@ export { PartyRoomScoreboard } from './components/PartyRoomScoreboard';
 export { PartyRoomConnecting, PartyRoomNotices } from './components/PartyRoomStatus';
 export { PartySheetPicker } from './components/PartySheetPicker';
 export { usePartyQrGuest, usePartyQrHost, usePartyQrRelay } from './hooks/usePartyQrJoin';
+export { usePartyDirectGuest, usePartyDirectHost } from './hooks/usePartyDirectJoin';
 export { withOffer } from './logic/qrJoin';
 export type { ScanResult } from './logic/partyQrLinks';

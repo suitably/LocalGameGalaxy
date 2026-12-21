@@ -2882,6 +2882,7 @@
       "scan_accepted": "Code accepted – connecting …",
       "scan_refused": "That code is no longer valid. Let your guest scan your QR code again.",
       "scan_other": "That is not a guest's code.",
+      "listenerHint": "Guests on your Wi-Fi join with this one scan, even without internet.",
       "guestsConnected_one": "{{count}} guest connected directly",
       "guestsConnected_other": "{{count}} guests connected directly",
       "guestTitle": "Show this code to the host",
