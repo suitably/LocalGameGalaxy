@@ -2939,7 +2939,8 @@
       "notNow": "Not now",
       "guestConnected": "Connected directly to the host – works without internet.",
       "guest_failed": "The direct connection could not be prepared. Scan the host's QR code again, or go on over the internet.",
-      "guest_closed": "The direct connection to the host was lost. Scan the host's QR code again, or go on over the internet."
+      "guest_closed": "The direct connection to the host was lost. Scan the host's QR code again, or go on over the internet.",
+      "listenerUnreachable": "No direct connection to the host: this phone is probably not in the host's Wi-Fi. The party works over the internet."
     },
     "enterName": "What is your name for this game night?",
     "yourName": "Your player name",
