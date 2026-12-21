@@ -6,10 +6,11 @@
  * `PartyRoomNotices`: above a running game (or the lobby) when no broker answers, a direct (QR)
  * connection to the host was lost, or the host stopped pinging.
  */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, Button, CircularProgress, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { startPartyHostHandover } from '../logic/partyHostHandover';
 import { universalPartyManager } from '../logic/universalPartyManager';
 import { CONNECTING_TOO_LONG_MS, waitedTooLong } from '../logic/roomHealth';
 import { usePartyRoomHealth } from '../hooks/usePartyRoomHealth';
@@ -74,6 +75,9 @@ export const PartyRoomNotices: React.FC<{
 }> = ({ roomId, hostId, showHostAway = true }) => {
   const { t } = useTranslation();
   const { brokerDown, directLost, hostAway, retry } = usePartyRoomHealth(roomId, hostId);
+  // Every page of a room shows these notices, so this is where a device starts following host
+  // changes and announces itself as a standby host (ADR-0015).
+  useEffect(() => startPartyHostHandover(), []);
   if (brokerDown && directLost) {
     // No internet and the direct link is gone: only a new scan in the party room helps.
     return (

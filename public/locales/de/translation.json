@@ -2873,6 +2873,13 @@
     "lobbyTitle": "Party-Raum",
     "room": "Party-Raum",
     "invitePrompt": "Freunde einladen: 1× scannen für den ganzen Abend.",
+    "handover": {
+      "hint": "Ein anderes Gerät in diesem Raum könnte auch Host sein. Übergib den Raum, wenn du gehen willst oder dein Akku leer wird; alle bleiben verbunden.",
+      "button": "An {{name}} übergeben",
+      "confirmTitle": "Raum übergeben?",
+      "confirmMessage": "{{name}} wird Host. Die Spieler verbinden sich von selbst mit diesem Gerät. Ein gerade laufendes Spiel muss eventuell neu gestartet werden.",
+      "confirm": "Übergeben"
+    },
     "direct": {
       "hostHint": "Kein Internet? Nach dem Scannen zeigt das Handy deines Gastes einen Code. Scanne ihn hier, um euch direkt zu verbinden.",
       "relayHint": "Du bist direkt verbunden. Füge für den Host einen Spieler hinzu: Lass ihn diesen QR-Code scannen und scanne dann den Code, den sein Handy zeigt.",

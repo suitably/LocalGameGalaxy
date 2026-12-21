@@ -199,6 +199,27 @@ export const currentPartyDirectHost = (roomId: string): PartyDirectHost | null =
 export const currentPartyDirectGuest = (roomId: string): PartyDirectGuest | null =>
   guest?.roomId === roomId ? guest : null;
 
+/**
+ * Ends only this device's host side for `roomId` (it handed the room over, ADR-0015); the server
+ * may be asked again later.
+ */
+export function closePartyDirectHost(roomId: string): void {
+  askedAsHost.delete(roomId);
+  if (host?.roomId !== roomId) return;
+  host.dispose();
+  host = null;
+  changed();
+}
+
+/** Ends only this device's guest connection for `roomId` and forgets its join data. */
+export function closePartyDirectGuest(roomId: string): void {
+  sessionStorageSafe.remove(joinKey(roomId));
+  if (guest?.roomId !== roomId) return;
+  guest.dispose();
+  guest = null;
+  changed();
+}
+
 /** Ends this device's listener connections and forgets the join data (leaving the party). */
 export function closePartyDirectLinks(): void {
   if (guest) sessionStorageSafe.remove(joinKey(guest.roomId));

@@ -1,0 +1,1 @@
+- **Hand the party room over to another host device** (ADR-0015): when a second device in the room runs the host app, the host sees "Hand over to …" in the party room. After the handover the players' devices connect to the new host by themselves. If the host disappears, such a device is preferred as the new host.

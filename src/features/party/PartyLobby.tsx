@@ -9,6 +9,7 @@ import { PartyRoomHeader } from './components/PartyRoomHeader';
 import { PartyRemovedNotice } from './components/PartyRemovedNotice';
 import { PartyServerInfoCard } from './components/PartyServerInfoCard';
 import { PartyShareCard } from './components/PartyShareCard';
+import { PartyHostHandover } from './components/PartyHostHandover';
 import { PartyDirectLinkCard } from './components/PartyDirectLinkCard';
 import { PartyStammtischCard } from './components/PartyStammtischCard';
 import { PartyPlayerRoster } from './components/PartyPlayerRoster';
@@ -79,6 +80,8 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({ initialRoomId }) => {
               <PartyStammtischCard lobby={lobby} />
 
               <PartyServerInfoCard lobby={lobby} />
+
+              <PartyHostHandover lobby={lobby} />
 
               <PartyShareCard lobby={lobby} />
 
