@@ -23,7 +23,7 @@ sources:
 
 # Party rooms without a server: remaining slices
 
-Background and decisions: [ADR-0014](../adr/0014-serverless-room-handshake.md). No GitHub issues exist for these slices yet. Path A (listener in the host app) is not part of this file: its spike is done ([report](../reports/2026-12-20-webrtc-direct-listener-spike.md)); the maintainer chose the pion (Go) helper, Linux first (ADR-0014 status).
+Background and decisions: [ADR-0014](../adr/0014-serverless-room-handshake.md). No GitHub issues exist for these slices yet. Path A (listener in the host app) has its own file: [ROOM-LISTENER](ROOM-LISTENER.md).
 
 ## Done (merged)
 

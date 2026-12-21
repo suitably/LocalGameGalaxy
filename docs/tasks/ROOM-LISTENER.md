@@ -1,0 +1,99 @@
+---
+type: Task
+title: 'Room listener (ADR-0014 path A): design and slices'
+description: 'Design of the room listener, the Go helper a guest reaches after one QR scan: handshake, channel protocol between guests, listener and host page, how the companion server starts it, and the slices to build it.'
+tags: [party, webrtc, qr, transport, listener, go, spec]
+status: draft
+generated:
+  at: 2026-12-21T12:00:00+01:00
+  by: claude-code
+verified:
+  at: 2026-12-21
+  method: 'Design. The handshake was run in the spike (report 2026-12-20, Chromium 158, one machine); the protocol below is new and not built. File names of existing code were grepped on main.'
+sources:
+  - '../adr/0014-serverless-room-handshake.md'
+  - '../reports/2026-12-20-webrtc-direct-listener-spike.md'
+  - 'tools/spikes/webrtc-direct-listener/go/main.go'
+  - 'src/modules/room-game/peerTransport.ts'
+  - 'src/modules/room-game/roomStar.ts'
+  - 'server/src/core/pairing.ts'
+  - 'linux/ludus/server/command.py'
+---
+
+# Room listener (ADR-0014 path A)
+
+Decisions: [ADR-0014](../adr/0014-serverless-room-handshake.md) (path A, stack: pion helper, Linux first). Evidence: [spike report](../reports/2026-12-20-webrtc-direct-listener-spike.md). Path B and the star transport it plugs into: [SERVERLESS-ROOMS](SERVERLESS-ROOMS.md).
+
+## 1. Parts
+
+| Part             | Where                                     | Job                                                                                                              |
+| ---------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Room listener    | `listener/` (Go, pion), one static binary | Owns the UDP port and the certificate, accepts guests, forwards between guests and the host page. No game logic. |
+| Companion server | `server/`                                 | Starts the listener as a child process when configured and tells a paired host page how to reach it.             |
+| Host page        | web app on the host device                | Connects to the listener over a WebSocket on `localhost`, admits guests, is the star's hub (`PeerHostLike`).     |
+| Guest page       | web app on a phone                        | Builds the listener's description from the invite link and connects (`PeerClientLike`).                          |
+
+The listener is not bound to Ludus: any device that runs the companion server with the binary gets path A. Ludus ships the binary (slice 5). Android gets the same Go code behind a Capacitor plugin later; the WebSocket is then replaced by the plugin bridge.
+
+## 2. Handshake (guest ↔ listener)
+
+Version 2 of libp2p's `webrtc-direct` handshake without its Noise step, as run in the spike:
+
+1. Join data in the invite link's fragment query: `wd=<address>:<port>:<base64url sha-256 of the certificate>`, 62 characters for IPv4. Several addresses: repeat the address part separated by `,` before the port (`wd=192.168.1.20,10.42.0.1:47800:<hash>`).
+2. The guest creates a data channel and an offer and applies the offer unchanged.
+3. It builds the answer itself: the address(es) as host candidates, the fingerprint, `a=setup:passive`, `a=ice-lite`, and as ICE user name and password of the host `wd1/<guest's own ICE password>`.
+4. The listener reads `USERNAME = <host name>:<guest name>` from the first STUN packet, derives the guest's password from the host name and creates the connection. It does not check the guest's fingerprint.
+
+No STUN or TURN server, no SDP rewriting, nothing travels from guest to host before the connection.
+
+## 3. Channel protocol
+
+All frames are text. The listener does not read game messages.
+
+Guest ↔ listener (data channel):
+
+| Direction        | Frame                                 | Meaning                                                                    |
+| ---------------- | ------------------------------------- | -------------------------------------------------------------------------- |
+| guest → listener | first frame, at most 2,000 characters | The hello. Opaque to the listener; handed to the host page, which decides. |
+| listener → guest | `{"t":"welcome"}`                     | Always the first frame the guest receives: the host page admitted it.      |
+| both             | any text                              | After the welcome: forwarded unchanged to or from the host page.           |
+
+A guest that is not admitted within 20 s, or whose hello the host page rejects, is closed. A closed guest's ICE user name is ignored for 60 s (browsers keep sending STUN).
+
+Host page ↔ listener (WebSocket `ws://127.0.0.1:<control port>/host?token=<host token>`, JSON frames):
+
+| Direction       | Frame                                       | Meaning                                                                                 |
+| --------------- | ------------------------------------------- | --------------------------------------------------------------------------------------- |
+| listener → host | `{"t":"hello","peer":7,"data":"…"}`         | A guest sent its hello. Pending hellos are sent again when a host page connects.        |
+| host → listener | `{"t":"admit","peer":7,"id":"<device id>"}` | Admit under this id. A connected guest with the same id is closed first (guest reload). |
+| host → listener | `{"t":"drop","peer":7}`                     | Reject.                                                                                 |
+| listener → host | `{"t":"roster","ids":["…"]}`                | Sent when a host page connects: the admitted guests (host page reload).                 |
+| listener → host | `{"t":"left","id":"…"}`                     | An admitted guest is gone.                                                              |
+| listener → host | `{"t":"msg","from":"<id>","data":"…"}`      | A frame from an admitted guest.                                                         |
+| host → listener | `{"t":"send","to":["<id>"],"data":"…"}`     | A frame for these guests; without `to` for all admitted guests.                         |
+
+Rules:
+
+- One host page at a time; a new WebSocket replaces the old one. While no host page is connected, guests stay connected and their frames are dropped.
+- The hello carries what the host page needs to decide: room id, device id and a proof of the room key (slice 3 defines it with the party code).
+- Limits: 64 connections, 16 of them not yet admitted; a frame is at most 65,536 bytes (larger game messages are split by `src/lib/webrtc/qrLink/chunking.ts` before they reach the link).
+- The late-joiner state stays in the host page (`peerTransport.ts`, `onPeerConnected`). The spike's state cache in the listener is not built: a guest that reloads while the host page is reloading gets the state when the host page is back.
+
+## 4. Process and configuration
+
+- `nexumia-listener --udp 47800 --control 0 --data <dir>`: `--control 0` picks a free loopback port. The certificate (`listener-cert.pem`, ECDSA P-256, 10 years) is created in `<dir>` on first start.
+- On start it prints one JSON line to stdout: `{"ready":true,"udp":47800,"control":41234,"certHash":"…","hostToken":"…"}`. The host token is random per start. It exits when stdin closes, so it never outlives the server.
+- Companion server: `roomListener: { enabled, binary, udpPort }` in the config (`NEXUMIA_LISTENER_BIN` overrides the path). When enabled and the binary exists, the server starts it, restarts it after a crash with a delay, and serves `GET /api/room-listener` (API key required): `{ available, udpPort, certHash, addresses, controlUrl }`. `addresses` are the server's LAN addresses; `controlUrl` contains the host token and is only useful on the same device.
+- The UDP port must be reachable from the Wi-Fi. A firewall on the host device needs a rule for it (**Unverified** for postmarketOS).
+
+## 5. Slices (one PR each)
+
+1. _(this PR)_ ADR-0014 update and this file.
+2. **Listener**: `listener/` with the handshake, the protocol of §3, limits, tests (Go, a pion client as the guest), CI job that tests and builds linux x64 and arm64.
+3. **Server**: start and supervise the listener, `GET /api/room-listener`, config, tests with a fake binary.
+4. **Web links**: pure logic for the join data and the answer (`src/lib/webrtc/logic/`), `DirectClientLink` (`PeerClientLike`, reconnect with backoff, join data in session storage) and `ListenerHostLink` (`PeerHostLike` over the WebSocket), tests against fakes.
+5. **Party wiring**: the host asks the paired server for a listener, puts `wd=` into the invite link and QR, admits guests by room key; the guest connects from the link and registers with `setRoomStar`. Path B stays for hosts without a listener. Run end to end in Chromium against the real binary.
+6. **Ludus**: ship the binary with the app and switch the listener on in the server it starts; show the state in the window.
+7. **Android**: the same Go code behind a Capacitor plugin. Not started; needs a device.
+
+Open for all slices: the device run on a real Wi-Fi (Android Chrome, iOS Safari, Firefox, the Phosh phone), shared with path B ([SERVERLESS-ROOMS](SERVERLESS-ROOMS.md) slice 7).
