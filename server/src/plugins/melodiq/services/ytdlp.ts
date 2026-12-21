@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
 
-export function findYtDlpBin(): string | null {
+function findYtDlpBin(): string | null {
   const candidates = [
     'yt-dlp',
     path.join(__dirname, '../../../../yt-dlp'),
@@ -26,7 +26,7 @@ export function findYtDlpBin(): string | null {
   return null;
 }
 
-export function downloadYtDlpFile(dest: string, url: string): Promise<boolean> {
+function downloadYtDlpFile(dest: string, url: string): Promise<boolean> {
   return new Promise((resolve) => {
     const curl = spawn('curl', ['-L', url, '-o', dest]);
     curl.on('close', (code) => {
@@ -106,7 +106,7 @@ async function downloadYtDlpBinary(job: { log: string[] }): Promise<boolean> {
   return false;
 }
 
-export function installYtDlp(job: { log: string[] }): Promise<boolean> {
+function installYtDlp(job: { log: string[] }): Promise<boolean> {
   return new Promise((resolve) => {
     job.log.push('Attempting to install yt-dlp via pip3...');
     const proc = spawn(

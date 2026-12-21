@@ -4,7 +4,6 @@
  * and starter games, as this device's default template (#547) [ID: HOOK-TABLETOP-SAVES]
  */
 import { useCallback, useEffect, useState } from 'react';
-import { storage } from '../../../lib/storage';
 import {
   deleteLocalTemplate,
   deleteNamedSave,
@@ -27,6 +26,7 @@ import {
 import { supportsLocalTemplate, type TableOrigin } from '../logic/gameSource';
 import type { TabletopGameDefinition } from '../logic/types';
 import { generateUUID } from '../../../lib/uuid';
+import { isHelperActive } from '../../../lib/companion/companionSettings';
 
 export type SaveTarget = 'local' | 'server';
 
@@ -71,7 +71,7 @@ export function useTableSaves(
   active: boolean,
 ) {
   const gameId = game.id;
-  const serverAvailable = storage.isHelperActive();
+  const serverAvailable = isHelperActive();
   const localTemplateAllowed = supportsLocalTemplate(origin);
   const [hasLocalTemplate, setHasLocalTemplate] = useState(false);
   const [localSaves, setLocalSaves] = useState<TabletopNamedSaveMeta[]>([]);

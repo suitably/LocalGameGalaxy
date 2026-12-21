@@ -3,6 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { serverConfig } from '../../../config';
 import { cleanUploadName, findScoreFiles, isScoreFileName } from '../../../utils/scoreFiles';
+import { withKeyLock } from '../../../utils/keyedLock';
 import { readParts } from './partSettings';
 import type { ScorePartSettings, Song } from '../../../core/types';
 
@@ -24,7 +25,7 @@ export const RECORDING_EXTENSIONS = [
   '.aac',
 ];
 export const MAX_RECORDING_BYTES = 300 * 1024 * 1024;
-export const SONG_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+const SONG_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_TEXT = 200;
 const MAX_LABEL = 100;
 
@@ -58,9 +59,9 @@ export interface SongRecordingFile {
 
 export type UploadKind = 'score' | 'recording';
 
-export const newSongId = (): string => crypto.randomBytes(12).toString('hex');
+const newSongId = (): string => crypto.randomBytes(12).toString('hex');
 
-export function isRecordingFileName(name: string): boolean {
+function isRecordingFileName(name: string): boolean {
   const lower = name.toLowerCase();
   return !name.startsWith('.') && RECORDING_EXTENSIONS.some((e) => lower.endsWith(e));
 }
@@ -336,4 +337,39 @@ export function songCreationRoot(): string | null {
   const download = serverConfig.downloadDir;
   if (download && libraryFor(download)) return download;
   return serverConfig.directories?.[0] ?? null;
+}
+
+/**
+ * Serialises read-modify-write work on one song folder (`song.json` merges, picking a free file
+ * name), so concurrent requests cannot lose each other's changes or overwrite a file.
+ */
+export const inSongFolder = <T>(folder: string, fn: () => Promise<T>): Promise<T> =>
+  withKeyLock(`song-folder:${path.resolve(folder)}`, fn);
+
+/**
+ * Removes a song from disk. A song sitting directly in a library root only loses its own files
+ * (the root must survive); any other song loses its whole folder.
+ */
+export async function deleteSongFromDisk(
+  song: Song,
+  safeFolder: string,
+  isLibraryRoot: boolean,
+): Promise<void> {
+  await inSongFolder(safeFolder, async () => {
+    if (!isLibraryRoot) {
+      await fs.promises.rm(safeFolder, { recursive: true, force: true });
+      return;
+    }
+    const files = [song.txtPath, song.audio, song.video, song.cover, song.background];
+    for (const file of files) {
+      if (file && fs.existsSync(file)) await fs.promises.unlink(file);
+    }
+  });
+}
+
+/** Overwrites a song's karaoke `.txt`. */
+export function writeSongTxt(safePath: string, txtContent: string): Promise<void> {
+  return inSongFolder(path.dirname(safePath), () =>
+    fs.promises.writeFile(safePath, txtContent, 'utf-8'),
+  );
 }

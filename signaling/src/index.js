@@ -5,9 +5,9 @@ const PORT = Number(process.env.PORT || process.env.TRACKER_PORT || 8000);
 const HOST = process.env.HOST || process.env.TRACKER_HOST || '0.0.0.0';
 
 const server = new Server({
-  udp: false,  // UDP not needed for WebRTC browser signaling
+  udp: false, // UDP not needed for WebRTC browser signaling
   http: true, // HTTP enabled for health checks, stats, and HTTP trackers
-  ws: true,   // WebSockets enabled for WebRTC peer signaling
+  ws: true, // WebSockets enabled for WebRTC peer signaling
   stats: true, // Built-in /stats endpoint
 });
 
@@ -27,7 +27,7 @@ if (server.http) {
           service: 'galaxy-signaling',
           uptime: Math.floor(process.uptime()),
           torrents: Object.keys(server.torrents || {}).length,
-        })
+        }),
       );
       return;
     }
@@ -46,8 +46,9 @@ if (server.http) {
             health: '/health',
             stats: '/stats',
           },
-        })
+        }),
       );
+      return;
     }
   });
 }

@@ -137,17 +137,3 @@ export function findLayerViolations(file, source) {
   }
   return found;
 }
-
-/**
- * Baseline count check of rules 13-15. `entry` is the baseline entry of the file (undefined when
- * none); `count` is the number of accepted violating import statements (missing = unlimited, the
- * legacy file-level behaviour). Fewer hits than `count` pass (ratchet down is free).
- * @returns {{ok: boolean, message?: string}}
- */
-export function checkBaselineCount(hits, entry) {
-  if (!entry) return { ok: false, message: `${hits} import(s), not in baseline` };
-  if (typeof entry.count === 'number' && hits > entry.count) {
-    return { ok: false, message: `${hits} import(s), baseline allows ${entry.count}` };
-  }
-  return { ok: true };
-}

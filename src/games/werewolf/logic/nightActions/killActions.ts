@@ -1,0 +1,135 @@
+import { DEFAULT_ROLES } from '../defaultRoles';
+import { isWerewolfRole } from '../utils';
+import type { NightActionOf, NightHandler } from './types';
+
+type Handler<K extends NightActionOf['type']> = NightHandler<NightActionOf<K>>;
+
+export const handleKill: Handler<'KILL'> = (draft, nightAction, role, state) => {
+  // Add to night action log to be processed in morning
+  if (!nightAction.targetId) return;
+  const targetPlayer = state.players.find((p) => p.id === nightAction.targetId);
+  if (targetPlayer?.powerState?.isProtected) {
+    // Target is protected, kill fails
+    return;
+  }
+
+  // Dorfmatratze Survival Check
+  // If Dorfmatratze is not home (has sleepingAt set to someone else) AND is the target
+  if (
+    targetPlayer?.role === 'DORFMATRATZE' &&
+    targetPlayer.powerState.sleepingAt &&
+    targetPlayer.powerState.sleepingAt !== targetPlayer.id
+  ) {
+    // She is not home, so she survives
+    return;
+  }
+
+  // Wise Elder Survival Check
+  const allRoles = [...DEFAULT_ROLES, ...state.customRoles];
+  if (
+    targetPlayer?.role === 'WISE' &&
+    targetPlayer.powerState.canSurviveWerewolf &&
+    isWerewolfRole(role, allRoles)
+  ) {
+    // Use up survival and don't kill
+    draft.players = draft.players.map((p) =>
+      p.id === targetPlayer.id
+        ? { ...p, powerState: { ...p.powerState, canSurviveWerewolf: false } }
+        : p,
+    );
+    // Also add a special decision so it shows in summary
+    draft.nightDecisions.push({ role: 'WISE', action: { type: 'SURVIVE' } });
+    return;
+  }
+
+  draft.nightActionLog.push(nightAction.targetId);
+
+  // Linked Death: Check if any Dorfmatratze is sleeping at the target's house
+  const linkedMatratzen = state.players.filter(
+    (p) =>
+      p.role === 'DORFMATRATZE' && p.powerState.sleepingAt === nightAction.targetId && p.isAlive,
+  );
+
+  linkedMatratzen.forEach((matratze) => {
+    if (!draft.nightActionLog.includes(matratze.id)) {
+      draft.nightActionLog.push(matratze.id);
+      // Mark Matratze as dead soon too
+      draft.players = draft.players.map((p) =>
+        p.id === matratze.id ? { ...p, powerState: { ...p.powerState, isDeadSoon: true } } : p,
+      );
+    }
+  });
+
+  // Mark as dead soon for witch to see
+  draft.players = draft.players.map((p) =>
+    p.id === nightAction.targetId ? { ...p, powerState: { ...p.powerState, isDeadSoon: true } } : p,
+  );
+};
+
+export const handleInfect: Handler<'INFECT'> = (draft, nightAction, _role, state) => {
+  // Black Werewolf infects a player - they join the werewolf pack
+  const infectedTargetId = nightAction.targetId;
+
+  // Identify collateral victims who were supposed to die with this target (e.g. Dorfmatratze)
+  const collateralVictimIds = state.players
+    .filter(
+      (p) => p.role === 'DORFMATRATZE' && p.powerState.sleepingAt === infectedTargetId && p.isAlive,
+    )
+    .map((p) => p.id);
+
+  draft.players = draft.players.map((p) => {
+    if (p.id === infectedTargetId) {
+      return {
+        ...p,
+        role: 'WEREWOLF',
+        powerState: { ...p.powerState, isInfected: true, isDeadSoon: false },
+      };
+    }
+    if (collateralVictimIds.includes(p.id)) {
+      return { ...p, powerState: { ...p.powerState, isDeadSoon: false } };
+    }
+    if (p.role === 'BLACK_WEREWOLF') {
+      return { ...p, powerState: { ...p.powerState, hasInfected: false } };
+    }
+    return p;
+  });
+
+  // Remove from death log since they are now infected instead of killed
+  const victimsToRemove = [infectedTargetId, ...collateralVictimIds];
+  draft.nightActionLog = draft.nightActionLog.filter((id) => !victimsToRemove.includes(id));
+};
+
+export const handleHeal: Handler<'HEAL'> = (draft, nightAction, role) => {
+  // Witch heals
+  draft.players = draft.players.map((p) => {
+    const healed = p.id === nightAction.targetId;
+    const spends = role === 'WITCH' && p.role === 'WITCH';
+    if (!healed && !spends) return p;
+    return {
+      ...p,
+      powerState: {
+        ...p.powerState,
+        ...(healed ? { isDeadSoon: false } : {}),
+        ...(spends ? { hasHealPotion: false } : {}),
+      },
+    };
+  });
+  // Remove from log if it was there
+  draft.nightActionLog = draft.nightActionLog.filter((id) => id !== nightAction.targetId);
+};
+
+export const handleBurn: Handler<'BURN'> = (draft, _action, _role, state) => {
+  // Burn all oiled players: add them to the night log so they die in the morning
+  const oiledPlayerIds = state.players.filter((p) => p.powerState.isOiled).map((p) => p.id);
+
+  oiledPlayerIds.forEach((id) => {
+    if (!draft.nightActionLog.includes(id)) {
+      draft.nightActionLog.push(id);
+    }
+  });
+
+  // Also mark them dead soon for visibility, though they will die at daybreak
+  draft.players = draft.players.map((p) =>
+    oiledPlayerIds.includes(p.id) ? { ...p, powerState: { ...p.powerState, isDeadSoon: true } } : p,
+  );
+};

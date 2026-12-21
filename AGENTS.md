@@ -35,20 +35,20 @@ Knowledge base: [`docs/`](docs/index.md) (Open Knowledge Format v0.2).
 Full rule set and what enforces each rule: [`docs/tech/coding-conventions.md`](docs/tech/coding-conventions.md). Essentials:
 
 - **No cross-game imports** (`src/games/<A>` → `src/games/<B>`). Shared code goes to `src/modules/`, `src/components/` or `src/lib/`. _(check:architecture fails)_
-- **Shared code never imports `src/games/**`** (components, lib, modules, hooks, context, features, `main.tsx`). Exception: the catalogue `src/lib/catalog/entries.ts`; the baseline `scripts/architecture-baseline.json` is empty. _(check:architecture fails)_
+- **Shared code never imports `src/games/**`** (components, lib, modules, hooks, context, features, `main.tsx`). Exception: the catalogue `src/lib/catalog/entries.ts`; no baseline, any occurrence fails. _(check:architecture fails)_
 - **Layer order:** `lib`, `hooks`, `types` → `modules` → `components`, `context` → `features` → `games`; a lower layer never imports a higher one (exception: the catalogue `src/lib/catalog/entries.ts`). _(check:architecture fails)_
 - **Modules via their entry point:** import `src/modules/<m>` (its `index.ts`) or a sub-entry declared in `scripts/lib/layer-rules.mjs`, never an internal file. _(check:architecture fails)_
 - **Storage only via `src/lib/storage.ts`** (`storage`, `sessionStorageSafe`), keys registered in `STORAGE_KEYS` / `STORAGE_PREFIXES`. Never `localStorage.` / `sessionStorage.` directly. _(check:architecture fails on raw access; unregistered key strings are not checked)_
 - **No import cycles** in `src` (value imports; `import type` is fine). Move the shared part into a leaf file both sides import. _(check:architecture fails)_
 - **No native dialogs** (`confirm`, `prompt`, `alert`). Use [`ConfirmDialog`](src/components/common/ConfirmDialog.tsx) or MUI `<Dialog>`. _(ESLint + check:architecture fail)_
-- **Component budget:** new `.tsx` files ≤ 250 lines (orchestrators ideally < 160); files in `scripts/legacy-component-baselines.json` must never grow; when one shrinks, lock it in with `npm run check:budget -- --update` (fails otherwise). Split into a `use<Feature>State.ts` hook, focused sub-components and a co-located `types.ts`. _(check:budget fails)_
+- **Component budget:** new `.tsx` files ≤ 250 lines (orchestrators ideally < 160); no legacy exceptions. Split into a `use<Feature>State.ts` hook, focused sub-components and a co-located `types.ts`. _(check:budget fails)_
 - **Game logic** pure, in `logic/*.ts`, with Vitest tests; components hold no game rules.
 - **Discriminated unions**, not contradictory boolean flags.
 - **No `any`** in new or changed code — generics, interfaces or `unknown` with guards. _(ESLint warning; `check:lint-budget` fails if a file gains warnings)_
 - **No inline `BroadcastChannel`** in games — use `useMultiChannelSync()`. _(review only)_
 - **No hardcoded UI strings** (§6).
-- **Header:** integrate with `GlobalHeader` via `TitleContext` / `HeaderLayoutContext` (`usePageTitle`, `useHeaderLayout`); `LayoutContext` is the backward-compatible composite. No second top bar, no floating hub-exit buttons, no in-body back buttons: back/exit is the header arrow (`useHeaderLayout().setHomeAction`). A running game never hides the header; the only exception is Melodiq Notes immersive mode (`src/games/melodiq-notes/stage/useImmersive.ts`). _(check:architecture fails on `AppBar` imports in `src/games`, on `setHeaderHidden(` outside its allowlist, and when a file gains back-arrow icon imports (`scripts/back-icon-baselines.json`; dialog pager arrows need a baseline entry) or unnamed `IconButton`s (`scripts/icon-button-label-baselines.json`); decreases never fail)_
-- **CSS:** theme tokens (no hard-coded hex or non-black `rgb()`/`rgba()` in `.tsx`; per-file count ratchet in `scripts/hardcoded-color-baselines.json`, _check:architecture fails when a count rises_), Grid/Flexbox, `100dvh` (never `100vh`; per-file ratchet in `scripts/viewport-unit-baselines.json`, empty); breakpoint questions via `useIsPhone()` / `useIsDesktop()` from `src/hooks/useBreakpoint.ts`, no raw `useMediaQuery(` (per-file ratchet `scripts/media-query-baselines.json`, _check:architecture fails when a count rises_). Visual system (colors, type, spacing, components): [`DESIGN.md`](DESIGN.md).
+- **Header:** integrate with `GlobalHeader` via `TitleContext` / `HeaderLayoutContext` (`usePageTitle`, `useHeaderLayout`); `LayoutContext` is the backward-compatible composite. No second top bar, no floating hub-exit buttons, no in-body back buttons: back/exit is the header arrow (`useHeaderLayout().setHomeAction`). A running game never hides the header; the only exception is Melodiq Notes immersive mode (`src/games/melodiq-notes/stage/useImmersive.ts`). _(check:architecture fails on `AppBar` imports in `src/games`, on `setHeaderHidden(` outside its allowlist, and when a file gains back-arrow icon imports (`scripts/back-icon-baselines.json`; dialog pager arrows need a baseline entry) ; any unnamed `IconButton` or `100vh` fails, no baseline)_
+- **CSS:** theme tokens (no hard-coded hex or non-black `rgb()`/`rgba()` in `.tsx`; per-file count ratchet in `scripts/hardcoded-color-baselines.json`, _check:architecture fails when a count rises_), Grid/Flexbox, `100dvh` (never `100vh`; fails on any occurrence); breakpoint questions via `useIsPhone()` / `useIsDesktop()` from `src/hooks/useBreakpoint.ts`, no raw `useMediaQuery(` (per-file ratchet `scripts/media-query-baselines.json`, _check:architecture fails when a count rises_). Visual system (colors, type, spacing, components): [`DESIGN.md`](DESIGN.md).
 - **Never commit media** under `server/music/` (songs, stems). _(check:architecture fails)_
 - **No copy-paste** blocks; `jscpd` fails above 2.5 % duplication (clones from 12 lines). _(check:duplicates)_
 
@@ -85,7 +85,7 @@ npm run quality-gates           # hygiene + architecture:diff + budget + duplica
 cd server && npm run build && npm test   # when server/ changed (tests run against dist/)
 ```
 
-Hooks: pre-commit = `lint-staged` + `check:hygiene` + `check:architecture:diff`; pre-push = `check:budget` + `check:duplicates` + `check:lint-budget` + `npm test`.
+Hooks: pre-commit = `lint-staged` + `check:hygiene` + `check:architecture:diff`; pre-push = `check:budget` + `check:duplicates` + `check:lint-budget` + `check:changelog` + `npm test`.
 
 ## 9. Keeping the knowledge bundle correct (OKF v0.2)
 
@@ -104,7 +104,6 @@ grep -n "^  [a-zA-Z]*,$" src/lib/catalog/entries.ts         # catalogue order (A
 grep -rn "topicPrefix:" src                               # MQTT topic prefixes
 grep -rn -E "new Dexie\(|DB_NAME =|super\('" src/games    # IndexedDB databases
 sed -n '/STORAGE_KEYS = {/,/} as const/p' src/lib/storage.ts
-cat scripts/legacy-component-baselines.json               # components allowed over 250 lines
 node scripts/check-architecture.mjs                       # full boundary report (no changes)
 gh issue list --state open; gh pr list                    # open work
 ```

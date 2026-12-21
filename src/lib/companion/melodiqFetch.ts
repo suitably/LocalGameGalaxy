@@ -1,12 +1,12 @@
-import { storage } from '../storage';
 import { requestViaPhoneHost, waitForPhoneHostConnection } from './phoneHostLink';
+import { getHelperToken, getHelperUrl } from './companionSettings';
 
 export const melodiqFetchDirect = async <T = any>(
   path: string,
   options: RequestInit = {},
 ): Promise<T> => {
-  const baseUrl = storage.getHelperUrl();
-  const token = storage.getHelperToken();
+  const baseUrl = getHelperUrl();
+  const token = getHelperToken();
   const cleanBaseUrl = baseUrl.replace(/\/$/, '');
 
   const headers: Record<string, string> = {

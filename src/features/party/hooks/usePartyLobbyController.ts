@@ -25,6 +25,7 @@ import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { captureInviteKey, ensureRoomKey, getRoomKey } from '../../../modules/sync/roomKeys';
 import { useStammtisch } from './useStammtisch';
 import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
+import { getHelperUrl, isHelperActive } from '../../../lib/companion/companionSettings';
 
 export function usePartyLobbyController(initialRoomId?: string) {
   const navigate = useNavigate();
@@ -75,8 +76,8 @@ export function usePartyLobbyController(initialRoomId?: string) {
   const [editNameOpen, setEditNameOpen] = useState<boolean>(false);
   const [editNameInput, setEditNameInput] = useState<string>(playerName);
 
-  const serverUrl = storage.getHelperUrl();
-  const isServerActive = storage.isHelperActive();
+  const serverUrl = getHelperUrl();
+  const isServerActive = isHelperActive();
 
   const [pickerOpen, setPickerOpen] = useState<boolean>(false);
   // The host took this device out of the room; it stays out until the player joins again.

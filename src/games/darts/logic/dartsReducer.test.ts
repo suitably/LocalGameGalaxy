@@ -1,0 +1,207 @@
+import { describe, it, expect } from 'vitest';
+import { dartsReducer, createInitialState, type DartsState } from './dartsReducer';
+import { parseDartsState } from './dartsStorage';
+import type { DartThrow, GameMode } from './dartsTypes';
+
+const t = (value: DartThrow['value'], multiplier: DartThrow['multiplier'] = 1): DartThrow => ({
+  value,
+  multiplier,
+  score: value * multiplier,
+});
+
+function start(mode: GameMode, doubleOut = true): DartsState {
+  const s = createInitialState(null);
+  return { ...s, settings: { mode, doubleOut } };
+}
+
+function throwAll(state: DartsState, throws: DartThrow[]): DartsState {
+  return throws.reduce((s, throwData) => dartsReducer(s, { type: 'addThrow', throwData }), state);
+}
+
+function remaining(score: number, doubleOut = true): DartsState {
+  return {
+    ...start('301', doubleOut),
+    turns: [
+      {
+        playerId: '1',
+        throws: [{ value: 0, multiplier: 1, score: 301 - score }],
+        scoreBefore: 301,
+        scoreAfter: score,
+        busted: false,
+      },
+    ],
+  };
+}
+
+describe('dartsReducer', () => {
+  it('ends a turn after three throws and rotates the player', () => {
+    const s = throwAll(start('501'), [t(20), t(20), t(20)]);
+    expect(s.turns).toHaveLength(1);
+    expect(s.turns[0]).toMatchObject({ playerId: '1', scoreBefore: 501, scoreAfter: 441 });
+    expect(s.currentPlayerIndex).toBe(1);
+    expect(s.currentTurnThrows).toEqual([]);
+  });
+
+  it('busts below zero and keeps the score before the turn', () => {
+    const after = dartsReducer(remaining(10), { type: 'addThrow', throwData: t(20) });
+    expect(after.turns.at(-1)).toMatchObject({ busted: true, scoreBefore: 10, scoreAfter: 10 });
+    expect(after.currentPlayerIndex).toBe(1);
+    expect(after.winner).toBeNull();
+  });
+
+  it('busts on remaining 1 with double-out', () => {
+    const after = dartsReducer(remaining(21), { type: 'addThrow', throwData: t(20) });
+    expect(after.turns.at(-1)).toMatchObject({ busted: true, scoreAfter: 21 });
+  });
+
+  it('declares the winner on a double-out finish and on bull (50)', () => {
+    const mk = (remaining: number): DartsState => ({
+      ...start('301'),
+      turns: [
+        {
+          playerId: '1',
+          throws: [{ value: 0, multiplier: 1, score: 301 - remaining }],
+          scoreBefore: 301,
+          scoreAfter: remaining,
+          busted: false,
+        },
+      ],
+    });
+    const dbl = dartsReducer(mk(40), { type: 'addThrow', throwData: t(20, 2) });
+    expect(dbl.winner).toBe('1');
+    expect(dbl.currentPlayerIndex).toBe(0);
+    const bull = dartsReducer(mk(50), { type: 'addThrow', throwData: t(50) });
+    expect(bull.winner).toBe('1');
+    const single = dartsReducer(mk(20), { type: 'addThrow', throwData: t(20) });
+    expect(single.winner).toBeNull();
+    expect(single.turns.at(-1)?.busted).toBe(true);
+    const locked = dartsReducer(dbl, { type: 'addThrow', throwData: t(1) });
+    expect(locked).toBe(dbl);
+  });
+
+  it('finishes on a single when double-out is off', () => {
+    const s: DartsState = {
+      ...start('301', false),
+      turns: [
+        {
+          playerId: '1',
+          throws: [{ value: 0, multiplier: 1, score: 281 }],
+          scoreBefore: 301,
+          scoreAfter: 20,
+          busted: false,
+        },
+      ],
+    };
+    expect(dartsReducer(s, { type: 'addThrow', throwData: t(20) }).winner).toBe('1');
+  });
+
+  it('count-up adds scores and never busts or wins', () => {
+    const s = throwAll(start('count_up'), [t(20, 3), t(20, 3), t(20, 3), t(1)]);
+    expect(s.turns[0]).toMatchObject({ scoreBefore: 0, scoreAfter: 180, busted: false });
+    expect(s.winner).toBeNull();
+    expect(s.currentPlayerIndex).toBe(1);
+    expect(s.currentTurnThrows).toEqual([t(1)]);
+  });
+
+  it('undo removes a throw within a turn', () => {
+    const s = dartsReducer(throwAll(start('501'), [t(20), t(5)]), { type: 'undo' });
+    expect(s.currentTurnThrows).toEqual([t(20)]);
+  });
+
+  it('undo across a turn boundary restores the previous player and throws', () => {
+    const done = throwAll(start('501'), [t(20), t(20), t(20)]);
+    const s = dartsReducer(done, { type: 'undo' });
+    expect(s.turns).toHaveLength(0);
+    expect(s.currentPlayerIndex).toBe(0);
+    expect(s.currentTurnThrows).toEqual([t(20), t(20)]);
+  });
+
+  it('undo after a win clears the winner', () => {
+    const s: DartsState = {
+      ...start('301'),
+      turns: [
+        {
+          playerId: '1',
+          throws: [{ value: 0, multiplier: 1, score: 261 }],
+          scoreBefore: 301,
+          scoreAfter: 40,
+          busted: false,
+        },
+      ],
+    };
+    const won = dartsReducer(s, { type: 'addThrow', throwData: t(20, 2) });
+    const undone = dartsReducer(won, { type: 'undo' });
+    expect(undone.winner).toBeNull();
+    expect(undone.currentPlayerIndex).toBe(0);
+    expect(undone.turns).toHaveLength(1);
+    expect(undone.currentTurnThrows).toEqual([]);
+  });
+
+  it('undo on an empty game is a no-op', () => {
+    const s = start('501');
+    expect(dartsReducer(s, { type: 'undo' })).toEqual(s);
+  });
+
+  it('updateSettings resets progress only when the mode changes', () => {
+    const played = throwAll(start('501'), [t(20)]);
+    const same = dartsReducer(played, { type: 'updateSettings', settings: { doubleOut: false } });
+    expect(same.currentTurnThrows).toHaveLength(1);
+    expect(same.settings).toEqual({ mode: '501', doubleOut: false });
+    const changed = dartsReducer(played, { type: 'updateSettings', settings: { mode: '301' } });
+    expect(changed.currentTurnThrows).toEqual([]);
+    expect(changed.settings.mode).toBe('301');
+  });
+
+  it('updatePlayers resets progress only when the roster ids change', () => {
+    const played = throwAll(start('501'), [t(20)]);
+    const renamed = dartsReducer(played, {
+      type: 'updatePlayers',
+      players: [
+        { id: '1', name: 'A' },
+        { id: '2', name: 'B' },
+      ],
+    });
+    expect(renamed.currentTurnThrows).toHaveLength(1);
+    expect(renamed.players[0].name).toBe('A');
+    const added = dartsReducer(played, {
+      type: 'updatePlayers',
+      players: [...played.players, { id: '3', name: 'C' }],
+    });
+    expect(added.currentTurnThrows).toEqual([]);
+    expect(added.players).toHaveLength(3);
+  });
+
+  it('reset clears progress but keeps settings and players', () => {
+    const played = throwAll(start('501'), [t(20), t(20), t(20), t(5)]);
+    const s = dartsReducer(played, { type: 'reset' });
+    expect(s).toEqual(start('501'));
+  });
+});
+
+describe('parseDartsState (corrupt state)', () => {
+  it('rejects non-objects, missing settings and empty rosters', () => {
+    expect(parseDartsState(null)).toBeNull();
+    expect(parseDartsState('x')).toBeNull();
+    expect(parseDartsState({ players: [{ id: '1', name: 'A' }] })).toBeNull();
+    expect(parseDartsState({ settings: {}, players: [] })).toBeNull();
+    expect(parseDartsState({ settings: {}, players: 'no' })).toBeNull();
+  });
+
+  it('fills defaults and clamps an invalid current player index', () => {
+    const s = parseDartsState({
+      settings: {},
+      players: [{ id: '1', name: 'A' }],
+      turns: 'bad',
+      currentPlayerIndex: 5,
+      currentTurnThrows: null,
+    });
+    expect(s).toEqual({
+      settings: { mode: '501', doubleOut: true },
+      players: [{ id: '1', name: 'A' }],
+      turns: [],
+      currentPlayerIndex: 0,
+      currentTurnThrows: [],
+      winner: null,
+    });
+  });
+});

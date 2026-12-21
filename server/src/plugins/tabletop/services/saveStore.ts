@@ -10,7 +10,7 @@ import { serverConfig } from '../../../config';
  * never show up as games. Saves: `saves/<id>.json` (meta + game). Templates:
  * `templates/<gameId>.json` (the game JSON a new table of that game starts from).
  */
-export const STATES_FOLDER = '.states';
+const STATES_FOLDER = '.states';
 const statesRoot = (): string => path.join(serverConfig.tabletopSaveRoot, STATES_FOLDER);
 const savesDir = (): string => path.join(statesRoot(), 'saves');
 const templatesDir = (): string => path.join(statesRoot(), 'templates');
@@ -29,7 +29,7 @@ interface TabletopSaveFile extends TabletopSaveMeta {
 }
 
 const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
-export const isSafeId = (id: string): boolean => SAFE_ID.test(id);
+const isSafeId = (id: string): boolean => SAFE_ID.test(id);
 
 /** Names compare trimmed and case-insensitive, so "Round 1" and "round 1 " collide. */
 export const normalizeSaveName = (name: string): string => name.trim().toLocaleLowerCase();

@@ -80,7 +80,7 @@ tabletopWorkshopRouter.get('/api/tabletop/workshop/:workshopId/meta', async (c) 
 });
 
 /** Largest save file the companion passes through (Steam saves are a few MB at most). */
-export const MAX_WORKSHOP_SAVE_BYTES = 50 * 1024 * 1024;
+const MAX_WORKSHOP_SAVE_BYTES = 50 * 1024 * 1024;
 
 /**
  * Whether the bytes look like a TTS save: JSON (`{` after whitespace) or a BSON document, whose

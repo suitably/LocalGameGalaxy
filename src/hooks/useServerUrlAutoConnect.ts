@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
-import { storage } from '../lib/storage';
 import { notifyCompanionSettingsChanged } from '../lib/companion/companionSettingsEvents';
 import { normalizeServerUrl } from '../lib/url/safeUrl';
+import { setHelperActive, setHelperToken, setHelperUrl } from '../lib/companion/companionSettings';
 
 /**
  * useServerUrlAutoConnect [ID: HOOK-SERVER-AUTO-CONNECT]
@@ -24,8 +24,8 @@ export function useServerUrlAutoConnect() {
       if (serverUrl) {
         const cleanUrl = normalizeServerUrl(serverUrl);
         if (cleanUrl) {
-          storage.setHelperUrl(cleanUrl);
-          storage.setHelperActive(true);
+          setHelperUrl(cleanUrl);
+          setHelperActive(true);
         } else {
           console.warn('[AutoConnect] Ignored a server URL that is not http(s).');
         }
@@ -37,7 +37,7 @@ export function useServerUrlAutoConnect() {
 
       if (token) {
         const cleanToken = token.trim();
-        storage.setHelperToken(cleanToken);
+        setHelperToken(cleanToken);
         params.delete('token');
         params.delete('apiKey');
         updated = true;

@@ -46,7 +46,7 @@ export async function checkIsInstalled(): Promise<boolean> {
   });
 }
 
-export async function checkBreakSystemPackagesSupport(): Promise<boolean> {
+async function checkBreakSystemPackagesSupport(): Promise<boolean> {
   return new Promise((resolve) => {
     exec('pip3 install --help', (err, stdout) => {
       if (!err && stdout.includes('--break-system-packages')) {
@@ -58,7 +58,7 @@ export async function checkBreakSystemPackagesSupport(): Promise<boolean> {
   });
 }
 
-export async function runInstallJob(job: SeparatorJob): Promise<void> {
+async function runInstallJob(job: SeparatorJob): Promise<void> {
   job.log.push('Starting installation...');
   job.progress = 10;
 
@@ -140,7 +140,7 @@ export async function runInstallJob(job: SeparatorJob): Promise<void> {
   }
 }
 
-export function findVocalsFile(
+function findVocalsFile(
   songDir: string,
   txtPath?: string | null,
   explicitVocals?: string | null,
@@ -186,7 +186,7 @@ export function findVocalsFile(
   return null;
 }
 
-export async function runFullSyncJob(job: SeparatorJob): Promise<void> {
+async function runFullSyncJob(job: SeparatorJob): Promise<void> {
   try {
     job.status = 'running';
     const { songDir, audioFile, txtFile, safeName } = job;
@@ -496,5 +496,7 @@ export function enqueueSeparatorJobs(jobs: SeparatorJob[]): void {
     separatorQueue.push(job);
   }
   persistJobs();
-  void processSeparatorQueue();
+  processSeparatorQueue().catch((e: unknown) =>
+    console.error('[Separator] Queue processing failed:', e),
+  );
 }

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { playerAssignment } from './playerAssignment';
 import { storage } from '../../../lib/storage';
+import { setUserNtfyTopic } from '../../../lib/push/pushSettings';
 
 describe('playerAssignment', () => {
   const testGameId = 'game_test_123';
@@ -39,7 +40,7 @@ describe('playerAssignment', () => {
 
   it('preserves remote player ID on the remote device and only purges foreign ntfy topics', () => {
     const ownTopic = 'lgg-user-deviceB';
-    storage.setUserNtfyTopic(ownTopic);
+    setUserNtfyTopic(ownTopic);
 
     // Device B is playing as p2 (which is isRemote: true in game)
     playerAssignment.setLocalPlayerIds(testGameId, ['p2']);

@@ -98,11 +98,15 @@ export function useLuaRuntime(
     [host, dispatch],
   );
 
+  const onRef = useRef(on);
+  useEffect(() => {
+    onRef.current = on;
+  }, [on]);
   const toggle = useCallback(() => {
-    setOn((was) => {
-      storage.set(STORAGE_KEYS.TABLETOP_LUA_RUNTIME, was ? '0' : '1');
-      return !was;
-    });
+    const next = !onRef.current;
+    onRef.current = next;
+    storage.set(STORAGE_KEYS.TABLETOP_LUA_RUNTIME, next ? '1' : '0');
+    setOn(next);
   }, []);
 
   return { dispatch: observed, lua: scripted ? { on, toggle, host } : undefined };

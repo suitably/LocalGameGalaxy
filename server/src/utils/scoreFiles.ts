@@ -4,7 +4,7 @@ import path from 'node:path';
 /** Sheet-music files a song folder may hold next to its UltraStar .txt. */
 export const SCORE_EXTENSIONS = ['.mxl', '.musicxml', '.xml', '.mid', '.midi', '.gp'];
 /** Bar marks (score ↔ recording alignment) are stored next to the score as `<score file>.marks.json`. */
-export const MARKS_SUFFIX = '.marks.json';
+const MARKS_SUFFIX = '.marks.json';
 export const MAX_SCORE_BYTES = 20 * 1024 * 1024;
 const MAX_MARKS = 20000;
 const SNIFF_BYTES = 4096;
@@ -16,7 +16,7 @@ export interface SongScoreFile {
   mtimeMs: number;
 }
 
-export interface BarMark {
+interface BarMark {
   beat: number;
   sec: number;
 }
@@ -36,8 +36,8 @@ export interface StoredMarks {
   updatedAt: string;
 }
 
-export const MARKS_MODES = ['bars', 'steady', 'off'] as const;
-export type MarksMode = (typeof MARKS_MODES)[number];
+const MARKS_MODES = ['bars', 'steady', 'off'] as const;
+type MarksMode = (typeof MARKS_MODES)[number];
 
 export function isScoreFileName(name: string): boolean {
   const lower = name.toLowerCase();

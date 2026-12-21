@@ -19,7 +19,7 @@ import type { HonoEnv, TabletopGameEntry } from '../../../core/types';
 /** Save, overwrite and delete games from the client (see `savedGamesRoot`). */
 export const tabletopLibraryRouter = new Hono<HonoEnv>();
 
-export const MAX_GAME_BYTES = 50 * 1024 * 1024;
+const MAX_GAME_BYTES = 50 * 1024 * 1024;
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 

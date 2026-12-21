@@ -2,13 +2,12 @@ import { Hono } from 'hono';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serverConfig } from '../../../config';
-import { resolveSecurePath } from '../../../utils/helpers';
-import { streamFile } from '../../../utils/fileStream';
+import { serveMedia } from '../../../utils/serveMedia';
 import type { HonoEnv } from '../../../core/types';
 
 export const tabletopMediaRouter = new Hono<HonoEnv>();
 
-export async function detectMimeFromFile(filePath: string): Promise<string> {
+async function detectMimeFromFile(filePath: string): Promise<string> {
   const ext = path.extname(filePath).toLowerCase();
   const EXT_MAP: Record<string, string> = {
     '.jpg': 'image/jpeg',
@@ -40,30 +39,11 @@ export async function detectMimeFromFile(filePath: string): Promise<string> {
   return 'application/octet-stream';
 }
 
-tabletopMediaRouter.get('/tabletop/media', async (c) => {
-  const targetPath = c.req.query('path');
-  if (!targetPath) {
-    return c.text('Missing path', 400);
-  }
-
-  // Remote web URLs are not served through /tabletop/media
-  if (targetPath.startsWith('http://') || targetPath.startsWith('https://')) {
-    return c.text('Remote URLs are not supported via /tabletop/media', 400);
-  }
-
-  // Token is enforced by requireAuth (see plugins/tabletop/index.ts)
-
-  // Verify targetPath is securely within tabletopDirectories
-  const safePath = resolveSecurePath(targetPath, serverConfig.tabletopDirectories);
-  if (!safePath) {
-    return c.text('Access Denied or File Not Found', 403);
-  }
-
-  try {
-    const mimeType = await detectMimeFromFile(safePath);
-    return await streamFile(c, safePath, mimeType, 'public, max-age=604800, immutable');
-  } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : String(e);
-    return c.text(`File error: ${msg}`, 500);
-  }
-});
+// Token is enforced by requireAuth (see plugins/tabletop/index.ts)
+tabletopMediaRouter.get('/tabletop/media', (c) =>
+  serveMedia(c, {
+    route: '/tabletop/media',
+    roots: serverConfig.tabletopDirectories,
+    mimeFor: detectMimeFromFile,
+  }),
+);

@@ -1,6 +1,10 @@
 import { useEffect } from 'react';
 import { useAsyncResource } from '../../../hooks/useAsyncResource';
-import { storage } from '../../../lib/storage';
+import {
+  getHelperToken,
+  getHelperUrl,
+  isHelperActive,
+} from '../../../lib/companion/companionSettings';
 
 /** Capability flags of an API key (server `ApiKeyPermission`); older servers omit the tabletop ones. */
 export interface ApiKeyPermissions {
@@ -23,8 +27,8 @@ type LoadStatus = 'idle' | 'loading' | 'loaded' | 'forbidden' | 'error';
 type KeysResult = { status: 'loaded'; keys: ApiKey[] } | { status: 'forbidden' };
 
 async function fetchKeyList(): Promise<KeysResult> {
-  const helperUrl = storage.getHelperUrl();
-  const helperToken = storage.getHelperToken();
+  const helperUrl = getHelperUrl();
+  const helperToken = getHelperToken();
   const cleanUrl = helperUrl.replace(/\/$/, '');
   const res = await fetch(`${cleanUrl}/api/config/apikeys`, {
     headers: { Authorization: `Bearer ${helperToken}` },
@@ -46,7 +50,7 @@ const NO_KEYS: ApiKey[] = [];
 
 export function useServerApiKeys() {
   // Read on every render; `server_connection_updated` re-renders through `reload` (#846).
-  const active = storage.isHelperActive() && Boolean(storage.getHelperToken());
+  const active = isHelperActive() && Boolean(getHelperToken());
   const keyList = useAsyncResource<KeysResult | null>(active ? fetchKeyList : null, null);
   const { reload: fetchApiKeys } = keyList;
 
@@ -66,8 +70,8 @@ export function useServerApiKeys() {
       : '';
 
   const createKey = async (name: string, permissions: ApiKeyPermissions) => {
-    const helperUrl = storage.getHelperUrl();
-    const helperToken = storage.getHelperToken();
+    const helperUrl = getHelperUrl();
+    const helperToken = getHelperToken();
     if (!helperUrl || !helperToken) throw new Error('Missing URL or token');
 
     const cleanUrl = helperUrl.replace(/\/$/, '');
@@ -85,8 +89,8 @@ export function useServerApiKeys() {
   };
 
   const updateKey = async (id: string, permissions: ApiKeyPermissions) => {
-    const helperUrl = storage.getHelperUrl();
-    const helperToken = storage.getHelperToken();
+    const helperUrl = getHelperUrl();
+    const helperToken = getHelperToken();
     if (!helperUrl || !helperToken) throw new Error('Missing URL or token');
 
     const cleanUrl = helperUrl.replace(/\/$/, '');
@@ -104,8 +108,8 @@ export function useServerApiKeys() {
   };
 
   const deleteKey = async (id: string) => {
-    const helperUrl = storage.getHelperUrl();
-    const helperToken = storage.getHelperToken();
+    const helperUrl = getHelperUrl();
+    const helperToken = getHelperToken();
     if (!helperUrl || !helperToken) throw new Error('Missing URL or token');
 
     const cleanUrl = helperUrl.replace(/\/$/, '');

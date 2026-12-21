@@ -1,10 +1,18 @@
 import React from 'react';
 import { parseGameUrlParams } from '../../../modules/sharing';
-import { WebRTCHostProvider, WebRTCHostContext } from '../../../lib/webrtc';
+import {
+  WebRTCHostProvider,
+  WebRTCHostContext,
+  type WebRTCHostManagerCallbacks,
+} from '../../../lib/webrtc';
 import { clientRolesStore } from '../logic/clientRolesStore';
 import { WebRTCMicManager, type MicRemotePeer } from './WebRTCMicManager';
 
-const createMicManager = (partyId: string, trackerUrls: string[], callbacks: any) => {
+const createMicManager = (
+  partyId: string,
+  trackerUrls: string[],
+  callbacks: WebRTCHostManagerCallbacks<MicRemotePeer>,
+) => {
   return new WebRTCMicManager(partyId, trackerUrls, callbacks);
 };
 

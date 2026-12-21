@@ -12,6 +12,7 @@
     "bundle": "esbuild src/index.ts --bundle --platform=node --target=node24 --format=cjs --outfile=dist/nexumia-server.cjs",
     "package": "npm run bundle && pkg dist/nexumia-server.cjs --targets node24-linux-x64,node24-win-x64,node24-macos-x64 --output dist/nexumia-server",
     "start": "node dist/index.js",
+    "pretest": "npm run build",
     "test": "node --require ./test-support/isolated-config.cjs --test"
   },
   "dependencies": {

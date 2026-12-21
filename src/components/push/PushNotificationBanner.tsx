@@ -3,7 +3,6 @@ import { Alert, Button } from '@mui/material';
 import NotificationsOffRoundedIcon from '@mui/icons-material/NotificationsOffRounded';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import { useTranslation } from 'react-i18next';
-import { storage } from '../../lib/storage';
 import { pushClient } from '../../lib/push/pushClient';
 import { localNotificationPresenter } from '../../lib/notifications';
 import { ensureSiteWebPush, needsHomeScreenInstall } from '../../lib/push/siteWebPush';
@@ -14,6 +13,7 @@ import {
   type NotificationPermissionState as PushPermissionState,
 } from '../../lib/push/notificationChannels';
 import { NotificationChannelChooser } from './NotificationChannelChooser';
+import { getNotificationMethod, setNotificationMethod } from '../../lib/push/pushSettings';
 
 /** On a narrow screen the action button wraps below the text instead of squeezing it. */
 const alertSx = {
@@ -46,14 +46,14 @@ export const PushNotificationBanner: React.FC<PushNotificationBannerProps> = ({
   const { t } = useTranslation();
   const [state, setState] = useState<PushPermissionState>(getPermissionState);
   const [installFirst] = useState(needsHomeScreenInstall);
-  const [method, setMethod] = useState(() => storage.getNotificationMethod());
+  const [method, setMethod] = useState(() => getNotificationMethod());
   const [dismissed, setDismissed] = useState(false);
   const status = getDeviceChannelStatus(state, installFirst);
 
   const choose = useCallback(
     (choice: 'device' | 'ntfy') => {
-      const next = methodForChoice(choice, storage.getNotificationMethod());
-      storage.setNotificationMethod(next);
+      const next = methodForChoice(choice, getNotificationMethod());
+      setNotificationMethod(next);
       setMethod(next);
       onChosen?.();
     },

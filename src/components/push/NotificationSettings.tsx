@@ -15,31 +15,36 @@ import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import ErrorRoundedIcon from '@mui/icons-material/ErrorRounded';
 import SyncRoundedIcon from '@mui/icons-material/SyncRounded';
 import { useTranslation } from 'react-i18next';
-import { storage } from '../../lib/storage';
 import type { NotificationMethod } from '../../lib/push/pushTypes';
 import { PushNotificationBanner } from './PushNotificationBanner';
 import { NtfySettingsSection } from './NtfySettingsSection';
 import { CloudflareWorkerGuideAccordion } from './CloudflareWorkerGuideAccordion';
+import {
+  getNotificationMethod,
+  getPushRelayUrl,
+  setNotificationMethod,
+  setPushRelayUrl,
+} from '../../lib/push/pushSettings';
 
 type RelayStatus = 'idle' | 'checking' | 'connected' | 'error';
 
 export const NotificationSettings: React.FC = () => {
   const { t } = useTranslation();
-  const [relayUrl, setRelayUrl] = useState(() => storage.getPushRelayUrl());
-  const [method, setMethod] = useState<NotificationMethod>(() => storage.getNotificationMethod());
+  const [relayUrl, setRelayUrl] = useState(() => getPushRelayUrl());
+  const [method, setMethod] = useState<NotificationMethod>(() => getNotificationMethod());
   const [relayStatus, setRelayStatus] = useState<RelayStatus>('idle');
   const [relayStatusMsg, setRelayStatusMsg] = useState('');
 
   const handleMethodChange = useCallback((e: SelectChangeEvent<NotificationMethod>) => {
     const val = e.target.value as NotificationMethod;
     setMethod(val);
-    storage.setNotificationMethod(val);
+    setNotificationMethod(val);
   }, []);
 
   const handleRelayUrlChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     setRelayUrl(val);
-    storage.setPushRelayUrl(val);
+    setPushRelayUrl(val);
     setRelayStatus('idle');
   }, []);
 
@@ -75,7 +80,7 @@ export const NotificationSettings: React.FC = () => {
         if (data.publicKey) {
           setRelayStatus('connected');
           setRelayStatusMsg(t('settings.relay_connected'));
-          storage.setPushRelayUrl(cleanUrl);
+          setPushRelayUrl(cleanUrl);
         } else {
           setRelayStatus('error');
           setRelayStatusMsg(t('settings.relay_no_vapid'));

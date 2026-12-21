@@ -61,19 +61,18 @@ export const PhoneClientEngine: React.FC<{ children: React.ReactNode }> = ({ chi
   const [promptedSongId, setPromptedSongId] = useState<string | null>(null);
   const [isHostSettingsOpen, setHostSettingsOpen] = useState(false);
 
-  const updateClientProfile = useCallback((updates: Partial<ClientProfile>) => {
-    setClientProfile((prev) => {
-      const next = { ...prev, ...updates };
-      storage.setJson(STORAGE_KEYS.CLIENT_PROFILE, next);
-      return next;
-    });
-  }, []);
-
   // Ref so stable callbacks always see the latest profile
   const clientProfileRef = useRef(clientProfile);
   useEffect(() => {
     clientProfileRef.current = clientProfile;
   }, [clientProfile]);
+
+  const updateClientProfile = useCallback((updates: Partial<ClientProfile>) => {
+    const next = { ...clientProfileRef.current, ...updates };
+    clientProfileRef.current = next;
+    storage.setJson(STORAGE_KEYS.CLIENT_PROFILE, next);
+    setClientProfile(next);
+  }, []);
 
   const getDeviceId = useCallback(() => clientProfileRef.current.deviceId, []);
   const getIdentity = useCallback(
@@ -151,7 +150,7 @@ export const PhoneClientEngine: React.FC<{ children: React.ReactNode }> = ({ chi
       resendIdentity();
       sendClientCommand('UPDATE_PROFILE', { latency: clientProfile.latency || 0 });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sendClientCommand is rebuilt every render; re-send only on these changes
   }, [clientProfile.name, clientProfile.hue, clientProfile.latency, isConnected, resendIdentity]);
 
   const value: ClientEngineContextType = {

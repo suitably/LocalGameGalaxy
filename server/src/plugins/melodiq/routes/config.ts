@@ -6,6 +6,7 @@ import { serverConfig } from '../../../config';
 import { scanSongs } from '../services/scanner';
 import { usdbLogin, setUsdbSessionCookie } from '../services/usdb';
 import { requireMasterToken } from '../middleware/auth';
+import { readJsonObject } from '../../../utils/body';
 import { resolveSecurePath } from '../../../utils/helpers';
 import { checkDataFolders, warnUnmountedDataFolders } from '../../../core/dataFolders';
 import type { ApiKey, ApiKeyPermission, HonoEnv } from '../../../core/types';
@@ -19,7 +20,7 @@ configRouter.get('/api/config/directories', (c) => {
 });
 
 configRouter.post('/api/config/directories', requireMasterToken, async (c) => {
-  const body = (await c.req.json().catch(() => ({}))) as { path?: string };
+  const body = await readJsonObject<{ path?: string }>(c);
   const newPath = body.path;
   if (newPath && fs.existsSync(newPath)) {
     serverConfig.addDirectory(newPath);
@@ -32,7 +33,7 @@ configRouter.post('/api/config/directories', requireMasterToken, async (c) => {
 });
 
 configRouter.delete('/api/config/directories', requireMasterToken, async (c) => {
-  const body = (await c.req.json().catch(() => ({}))) as { path?: string };
+  const body = await readJsonObject<{ path?: string }>(c);
   if (body.path) {
     serverConfig.removeDirectory(body.path);
     scanSongs();
@@ -71,7 +72,7 @@ configRouter.get('/api/config/download-dir', (c) => {
 });
 
 configRouter.post('/api/config/download-dir', requireMasterToken, async (c) => {
-  const body = (await c.req.json().catch(() => ({}))) as { dir?: string; path?: string };
+  const body = await readJsonObject<{ dir?: string; path?: string }>(c);
   const dir = body.dir || body.path;
   if (!dir || !fs.existsSync(dir)) return c.json({ error: 'Directory does not exist' }, 400);
   serverConfig.downloadDir = dir;
@@ -94,10 +95,10 @@ configRouter.get('/api/config/preferences', (c) => {
 });
 
 configRouter.post('/api/config/preferences', requireMasterToken, async (c) => {
-  const body = (await c.req.json().catch(() => ({}))) as {
+  const body = await readJsonObject<{
     defaultDownloadMode?: 'stream' | 'mp4' | 'none';
     autoVocalSeparation?: boolean;
-  };
+  }>(c);
   if (body.defaultDownloadMode) {
     serverConfig.defaultDownloadMode = body.defaultDownloadMode;
   }
@@ -116,7 +117,7 @@ configRouter.get('/api/config/usdb-credentials', (c) => {
 });
 
 configRouter.post('/api/config/usdb-credentials', requireMasterToken, async (c) => {
-  const body = (await c.req.json().catch(() => ({}))) as { username?: string; password?: string };
+  const body = await readJsonObject<{ username?: string; password?: string }>(c);
   const { username, password } = body;
   if (!username) return c.json({ error: 'username required' }, 400);
 
@@ -144,7 +145,7 @@ configRouter.get('/api/config/apikeys', requireMasterToken, (c) => {
 });
 
 configRouter.post('/api/config/apikeys', requireMasterToken, async (c) => {
-  const body = (await c.req.json().catch(() => ({}))) as ApiKeyBody;
+  const body = await readJsonObject<ApiKeyBody>(c);
   const {
     name,
     allowManagement,
@@ -163,7 +164,7 @@ configRouter.post('/api/config/apikeys', requireMasterToken, async (c) => {
 
 configRouter.put('/api/config/apikeys/:id', requireMasterToken, async (c) => {
   const id = c.req.param('id');
-  const body = (await c.req.json().catch(() => ({}))) as ApiKeyBody;
+  const body = await readJsonObject<ApiKeyBody>(c);
   const updatedKey = serverConfig.updateApiKey(id, body);
   if (updatedKey) {
     return c.json(updatedKey);
@@ -184,11 +185,11 @@ configRouter.delete('/api/config/apikeys/:id', requireMasterToken, (c) => {
 
 // --- FEEDBACK / ISSUE SUBMISSION ---
 configRouter.post('/api/feedback', async (c) => {
-  const body = (await c.req.json().catch(() => ({}))) as {
+  const body = await readJsonObject<{
     title?: string;
     body?: string;
     type?: string;
-  };
+  }>(c);
   const { title, body: issueBody, type } = body;
   if (!title || !issueBody) {
     return c.json({ error: 'Missing title or body' }, 400);

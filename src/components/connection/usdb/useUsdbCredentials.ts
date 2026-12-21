@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { storage } from '../../../lib/storage';
 import { melodiqFetch } from '../../../lib/companion/melodiqFetch';
 import { getPrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion';
 import type { UsdbCredentialsResponse } from '../serverConfigTypes';
+import { isHelperActive } from '../../../lib/companion/companionSettings';
 
 export interface UsdbFeedback {
   type: 'success' | 'error';
@@ -13,7 +13,7 @@ export interface UsdbFeedback {
 /** Loads, edits and saves the UltraStar DB credentials stored on the companion server. */
 export function useUsdbCredentials(showMissingBanner: boolean) {
   const { t } = useTranslation();
-  const [isServerActive, setIsServerActive] = useState(() => storage.isHelperActive());
+  const [isServerActive, setIsServerActive] = useState(() => isHelperActive());
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [hasPassword, setHasPassword] = useState(false);
@@ -24,7 +24,7 @@ export function useUsdbCredentials(showMissingBanner: boolean) {
   const passwordInputRef = useRef<HTMLInputElement>(null);
 
   const loadCredentials = useCallback(async () => {
-    if (!storage.isHelperActive()) return;
+    if (!isHelperActive()) return;
     setLoading(true);
     try {
       const data = await melodiqFetch<UsdbCredentialsResponse>('/api/config/usdb-credentials');
@@ -40,7 +40,7 @@ export function useUsdbCredentials(showMissingBanner: boolean) {
 
   useEffect(() => {
     const handleUpdate = () => {
-      const active = storage.isHelperActive();
+      const active = isHelperActive();
       setIsServerActive(active);
       if (active) {
         loadCredentials();

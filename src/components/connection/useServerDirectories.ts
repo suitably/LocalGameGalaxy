@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { storage } from '../../lib/storage';
 import { melodiqFetch } from '../../lib/companion/melodiqFetch';
 import type { DownloadDirResponse } from './serverConfigTypes';
+import { isHelperActive } from '../../lib/companion/companionSettings';
 
 type DirectoriesResponse = string[] | { directories?: string[] };
 
@@ -12,7 +12,7 @@ const toList = (res: DirectoriesResponse | undefined): string[] =>
 /** Library directories and the download directory of the companion server. */
 export function useServerDirectories() {
   const { t } = useTranslation();
-  const [isServerActive, setIsServerActive] = useState(() => storage.isHelperActive());
+  const [isServerActive, setIsServerActive] = useState(() => isHelperActive());
   const [directories, setDirectories] = useState<string[]>([]);
   const [downloadDir, setDownloadDir] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -25,7 +25,7 @@ export function useServerDirectories() {
   );
 
   const loadData = useCallback(async () => {
-    if (!storage.isHelperActive()) return;
+    if (!isHelperActive()) return;
     setLoading(true);
     setError(null);
     try {
@@ -44,7 +44,7 @@ export function useServerDirectories() {
 
   useEffect(() => {
     const handleUpdate = () => {
-      const active = storage.isHelperActive();
+      const active = isHelperActive();
       setIsServerActive(active);
       if (active) {
         loadData();

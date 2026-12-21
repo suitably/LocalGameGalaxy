@@ -1,7 +1,7 @@
 /** Feedback submission: Melodiq host relay, this device's PAT, or the Nexumia Server proxy. */
-import { storage } from './storage';
 import { getFeedbackRelay, type FeedbackResult } from './feedbackRelay';
 import { createGitHubIssue, hasGitHubPAT, resolveGitHubConfig } from './github';
+import { getHelperToken, getHelperUrl } from './companion/companionSettings';
 
 /**
  * Submits feedback as a GitHub issue using only this device's own PAT.
@@ -71,8 +71,8 @@ export async function submitFeedback(title: string, body: string): Promise<Feedb
     }
   } else if (source === 'server') {
     // Proxy through Nexumia Server
-    const baseUrl = storage.getHelperUrl();
-    const token = storage.getHelperToken();
+    const baseUrl = getHelperUrl();
+    const token = getHelperToken();
     const cleanBaseUrl = baseUrl.replace(/\/$/, '');
 
     try {

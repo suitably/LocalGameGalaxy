@@ -6,7 +6,6 @@
  */
 
 import { gameRelayStorage } from './gameRelayStorage';
-import { storage } from '../storage';
 import { createLogger } from '../logger';
 import type {
   NotificationMethod,
@@ -14,6 +13,7 @@ import type {
   StoredPushSubscription,
 } from './pushTypes';
 import { sendSitePush, subscribeWithKey } from './siteWebPush';
+import { getNotificationMethod, getNtfyServerUrl, getUserNtfyTopic } from './pushSettings';
 
 const log = createLogger('PushClient');
 
@@ -40,7 +40,7 @@ export const pushClient = {
    */
   getNtfyTopic(gameId?: string, playerId?: string): string {
     if (!gameId && !playerId) {
-      return storage.getUserNtfyTopic();
+      return getUserNtfyTopic();
     }
     const cleanG = sanitizeTopicPart(gameId || 'game');
     const cleanP = playerId ? `-${sanitizeTopicPart(playerId)}` : '';
@@ -51,16 +51,16 @@ export const pushClient = {
    * Returns the user's personal ntfy topic for this device.
    */
   getUserNtfyTopic(): string {
-    return storage.getUserNtfyTopic();
+    return getUserNtfyTopic();
   },
 
   /**
    * Generates the web URL to subscribe/view a game or personal topic on an ntfy instance.
    */
   getNtfyUrl(topicOrGameId?: string, playerId?: string, customServer?: string): string {
-    const server = (customServer || storage.getNtfyServerUrl()).replace(/\/$/, '');
+    const server = (customServer || getNtfyServerUrl()).replace(/\/$/, '');
     if (!topicOrGameId) {
-      return `${server}/${storage.getUserNtfyTopic()}`;
+      return `${server}/${getUserNtfyTopic()}`;
     }
     if (topicOrGameId.startsWith('lgg-user-')) {
       return `${server}/${sanitizeTopicPart(topicOrGameId)}`;
@@ -72,19 +72,19 @@ export const pushClient = {
    * Generates the web URL for the user's personal ntfy topic on this device.
    */
   getUserNtfyUrl(customServer?: string): string {
-    const server = (customServer || storage.getNtfyServerUrl()).replace(/\/$/, '');
-    return `${server}/${storage.getUserNtfyTopic()}`;
+    const server = (customServer || getNtfyServerUrl()).replace(/\/$/, '');
+    return `${server}/${getUserNtfyTopic()}`;
   },
 
   /**
    * Generates the app intent URI for opening the ntfy Android app directly.
    */
   getNtfyAppScheme(topicOrGameId?: string, playerId?: string, customServer?: string): string {
-    const server = (customServer || storage.getNtfyServerUrl())
+    const server = (customServer || getNtfyServerUrl())
       .replace(/^https?:\/\//, '')
       .replace(/\/$/, '');
     if (!topicOrGameId) {
-      return `ntfy://${server}/${storage.getUserNtfyTopic()}`;
+      return `ntfy://${server}/${getUserNtfyTopic()}`;
     }
     if (topicOrGameId.startsWith('lgg-user-')) {
       return `ntfy://${server}/${sanitizeTopicPart(topicOrGameId)}`;
@@ -96,22 +96,22 @@ export const pushClient = {
    * Generates the app intent URI for opening the personal topic directly in the ntfy Android app.
    */
   getUserNtfyAppScheme(customServer?: string): string {
-    const server = (customServer || storage.getNtfyServerUrl())
+    const server = (customServer || getNtfyServerUrl())
       .replace(/^https?:\/\//, '')
       .replace(/\/$/, '');
-    return `ntfy://${server}/${storage.getUserNtfyTopic()}`;
+    return `ntfy://${server}/${getUserNtfyTopic()}`;
   },
 
   /**
    * Sends a notification directly to the configured ntfy server via HTTP POST (CORS-friendly).
    */
   async sendDirectNtfyNotification(payload: PushNotificationPayload): Promise<boolean> {
-    const server = storage.getNtfyServerUrl().replace(/\/$/, '');
+    const server = getNtfyServerUrl().replace(/\/$/, '');
     const topic =
       payload.ntfyTopic ||
       (payload.gameId && payload.targetPlayerId
         ? this.getNtfyTopic(payload.gameId, payload.targetPlayerId)
-        : storage.getUserNtfyTopic());
+        : getUserNtfyTopic());
 
     try {
       const res = await fetch(`${server}/${topic}`, {
@@ -142,8 +142,8 @@ export const pushClient = {
     if (!gameId || !playerId) return false;
 
     const relayUrl = preferredRelayUrl || gameRelayStorage.getGameRelay(gameId);
-    const prefMethod: NotificationMethod = storage.getNotificationMethod();
-    const ntfyTopic = storage.getUserNtfyTopic();
+    const prefMethod: NotificationMethod = getNotificationMethod();
+    const ntfyTopic = getUserNtfyTopic();
 
     if (!relayUrl) {
       return false;
@@ -283,7 +283,7 @@ export const pushClient = {
     }
 
     // Never dispatch if target ntfyTopic matches this device's own personal topic!
-    const ownUserTopic = storage.getUserNtfyTopic();
+    const ownUserTopic = getUserNtfyTopic();
     if (payload.ntfyTopic && ownUserTopic && payload.ntfyTopic === ownUserTopic) {
       log.debug('Suppressing push notification to self (target ntfyTopic === own user topic)');
       return false;

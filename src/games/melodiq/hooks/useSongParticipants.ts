@@ -31,6 +31,7 @@ import {
   usePendingSingers,
 } from './singerPendingStore';
 import { useQueue } from './useQueue';
+import { createActiveSingersList } from './activeSingersList';
 
 const isClient = new URLSearchParams(window.location.search).get('role') === 'client';
 
@@ -64,19 +65,18 @@ export interface SongParticipantsApi {
  */
 export function useSongParticipants() {
   const { queue, toggleQueueParticipant, reorderQueueParticipant } = useQueue();
-  const [activeParticipants, setActiveParticipants] = useState<MelodiqParticipant[] | null>(() =>
+  const [activeParticipants, publishActive] = useState<MelodiqParticipant[] | null>(() =>
     storage.getJson<MelodiqParticipant[] | null>(STORAGE_KEYS.CURRENT_SONG_PARTICIPANTS, null),
   );
 
-  const updateCurrent = useCallback(
-    (change: (list: MelodiqParticipant[]) => MelodiqParticipant[]) => {
-      setActiveParticipants((prev) => {
-        const next = change(prev ?? defaultSingers());
-        storage.setJson(STORAGE_KEYS.CURRENT_SONG_PARTICIPANTS, next);
-        return next;
-      });
-    },
-    [],
+  // Ref written synchronously, so a toggle right after a handed-out write sees the new list.
+  const [{ set: setActiveParticipants, update: updateCurrent }] = useState(() =>
+    createActiveSingersList(
+      activeParticipants,
+      publishActive,
+      (next) => storage.setJson(STORAGE_KEYS.CURRENT_SONG_PARTICIPANTS, next),
+      defaultSingers,
+    ),
   );
 
   const toggleOnHost = useCallback(

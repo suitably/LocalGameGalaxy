@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from 'child_process';
 
-export class CloudflareTunnel {
+class CloudflareTunnel {
   private process: ChildProcess | null = null;
   private tunnelUrl: string | null = null;
 

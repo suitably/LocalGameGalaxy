@@ -10,6 +10,7 @@ import {
   scanSongs,
   addOrUpdateSongInCache,
 } from '../services/scanner';
+import { deleteSongFromDisk, writeSongTxt } from '../services/songFolder';
 import type { HonoEnv, Song, ClientSong } from '../../../core/types';
 import { getRequestToken } from '../../../core/auth';
 
@@ -121,18 +122,7 @@ songsRouter.delete('/api/songs/:id', async (c) => {
     if (!isRootConfigDir && holdsLibraryRoot) {
       return c.json({ error: 'The song folder contains a library root' }, 400);
     }
-    if (isRootConfigDir) {
-      // Root config directory - delete individual files to avoid deleting the library root folder
-      if (fs.existsSync(song.txtPath)) await fs.promises.unlink(song.txtPath);
-      if (song.audio && fs.existsSync(song.audio)) await fs.promises.unlink(song.audio);
-      if (song.video && fs.existsSync(song.video)) await fs.promises.unlink(song.video);
-      if (song.cover && fs.existsSync(song.cover)) await fs.promises.unlink(song.cover);
-      if (song.background && fs.existsSync(song.background))
-        await fs.promises.unlink(song.background);
-    } else {
-      // Delete the full song directory
-      await fs.promises.rm(safeFolder, { recursive: true, force: true });
-    }
+    await deleteSongFromDisk(song, safeFolder, isRootConfigDir);
 
     // Immediately remove deleted song from in-memory cache
     setSongCache(getSongCache().filter((s) => s.id !== songId));
@@ -162,7 +152,7 @@ songsRouter.put('/api/songs/:id/txt', async (c) => {
   }
 
   try {
-    await fs.promises.writeFile(safePath, txtContent, 'utf-8');
+    await writeSongTxt(safePath, txtContent);
     await addOrUpdateSongInCache(safePath);
     return c.json({ success: true });
   } catch (e: unknown) {

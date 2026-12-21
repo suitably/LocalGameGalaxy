@@ -198,7 +198,7 @@ function enqueueAutoSeparation(
   enqueueSeparatorJobs([sepJob]);
 }
 
-export async function runDownloadJob(job: DownloadJob): Promise<void> {
+async function runDownloadJob(job: DownloadJob): Promise<void> {
   try {
     job.status = 'running';
     const ytBin = await ensureYtDlp(job);
@@ -313,5 +313,5 @@ export function enqueueDownloadJobs(jobs: DownloadJob[]): void {
     jobQueue.push(job);
   }
   persistJobs();
-  void processJobQueue();
+  processJobQueue().catch((e: unknown) => console.error('[Download] Queue processing failed:', e));
 }

@@ -66,7 +66,7 @@ function MyComponent() {
 
 ### Parity gate
 
-`npm run check:hygiene` (pre-commit and CI) flattens both `public/locales` files and fails on **new** keys missing in either language; known gaps are listed in `scripts/i18n-parity-baseline.json` (currently empty) and must be removed from it when fixed. Per-game bundles in `src/games/*/i18n/` are **not** covered by this check.
+`npm run check:hygiene` (pre-commit and CI) flattens both `public/locales` files and fails on any key missing in either language (no baseline). Per-game bundles in `src/games/*/i18n/` are **not** covered by this check.
 
 ## 5. Adding new translation keys
 

@@ -19,6 +19,11 @@ import {
 import type { WorkshopItemDetails } from '../logic/steamWorkshopApi';
 import type { TabletopGameDefinition } from '../logic/types';
 import type { TTSSaveFile } from '../logic/ttsTypes';
+import {
+  getHelperToken,
+  getHelperUrl,
+  isHelperActive,
+} from '../../../lib/companion/companionSettings';
 
 export type WorkshopImportStatus =
   | 'idle'
@@ -66,7 +71,7 @@ export function useWorkshopImport() {
     meta: null,
     game: null,
     error: null,
-    serverAvailable: storage.isHelperActive(),
+    serverAvailable: isHelperActive(),
     progress: null,
     storedOnServer: false,
     serverError: null,
@@ -88,7 +93,7 @@ export function useWorkshopImport() {
    */
   const storeOnCompanion = useCallback(
     async (workshopId: string, parsed: TabletopGameDefinition) => {
-      if (!storage.isHelperActive()) return parsed;
+      if (!isHelperActive()) return parsed;
       setState((s) => ({ ...s, status: 'storing' }));
       try {
         const entry = await storeWorkshopGameOnServer(workshopId, parsed);
@@ -109,7 +114,7 @@ export function useWorkshopImport() {
       meta: null,
       game: null,
       error: null,
-      serverAvailable: storage.isHelperActive(),
+      serverAvailable: isHelperActive(),
       progress: null,
       storedOnServer: false,
       serverError: null,
@@ -140,10 +145,8 @@ export function useWorkshopImport() {
       }));
 
       try {
-        const baseUrl = storage.isHelperActive()
-          ? storage.getHelperUrl().replace(/\/$/, '')
-          : undefined;
-        const token = storage.isHelperActive() ? storage.getHelperToken() : undefined;
+        const baseUrl = isHelperActive() ? getHelperUrl().replace(/\/$/, '') : undefined;
+        const token = isHelperActive() ? getHelperToken() : undefined;
         // An unreachable server at the default address means "no companion", not an error.
         const configured = Boolean(storage.get(STORAGE_KEYS.HELPER_URL));
         const meta = await fetchWorkshopDetails(workshopId, baseUrl, token, configured);
@@ -169,10 +172,10 @@ export function useWorkshopImport() {
       let save: TTSSaveFile | null = null;
 
       // Path A: the companion only fetches the save file (JSON or BSON) and stores nothing (#702)
-      if (storage.isHelperActive()) {
+      if (isHelperActive()) {
         try {
-          const baseUrl = storage.getHelperUrl().replace(/\/$/, '');
-          save = await downloadWorkshopMod(state.meta.id, baseUrl, storage.getHelperToken());
+          const baseUrl = getHelperUrl().replace(/\/$/, '');
+          save = await downloadWorkshopMod(state.meta.id, baseUrl, getHelperToken());
         } catch {
           // Companion server failed/unreachable - fall through to direct browser download
         }

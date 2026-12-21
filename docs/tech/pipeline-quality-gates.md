@@ -16,7 +16,7 @@ The following deterministic tools have been evaluated and integrated into our pi
 
 To prevent "spaghetti code" and enforce our Anti-God-Component Architecture, we utilize custom scripts:
 
-- **Architecture Check (`check-architecture.mjs`)**: Enforces strict boundary rules. It explicitly prevents cross-game imports (e.g., `src/games/wordle` importing from `src/games/sudoku`). This guarantees that each module remains isolated and decoupled. It also enforces the layer order (rule 14) and that modules are imported through their `index.ts` or a declared sub-entry (rule 15), see `scripts/lib/layer-rules.mjs`. Baseline entries of rules 13-15 in `scripts/architecture-baseline.json` carry a `count` (accepted import statements in that file); more hits fail, and `count` may only be lowered, by hand.
+- **Architecture Check (`check-architecture.mjs`)**: Enforces strict boundary rules. It explicitly prevents cross-game imports (e.g., `src/games/wordle` importing from `src/games/sudoku`). This guarantees that each module remains isolated and decoupled. It also enforces the layer order (rule 14) and that modules are imported through their `index.ts` or a declared sub-entry (rule 15), see `scripts/lib/layer-rules.mjs`. Rules 13-15 have no baseline: any occurrence fails.
 - **Component Budget Check (`check-component-budget.js`)**: Enforces the Anti-God-Component rule by strictly rejecting any React component (`.tsx`) that exceeds 250 lines of code. This forces developers to decompose complex logic into smaller sub-components and custom hooks (`useFeatureLogic`), maintaining readability and testability.
 
 ### Code Reusability & Duplication Prevention

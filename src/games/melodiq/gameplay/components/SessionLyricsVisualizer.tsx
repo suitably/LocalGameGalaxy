@@ -19,11 +19,16 @@ const STACKED_CENTER_LYRICS_SCALE = 1.2;
 /** TV lyrics relative to the x2 TV UI (`uiScale`, only set by MelodiqTV): 54px instead of 72px on 1080p. */
 const TV_LYRICS_SCALE = 0.75;
 
+/** The audio clock the stage reads: the fields of an audio element the lyrics and lanes use. */
+type TimeProxy = Pick<HTMLAudioElement, 'currentTime' | 'paused' | 'ended' | 'readyState'> & {
+  isFinished: boolean;
+};
+
 export interface SessionLyricsVisualizerProps {
   visiblePlayers: PlayerRuntime[];
   allPlayers: PlayerRuntime[];
   parsedSong: SongWithNotes;
-  timeProxyRef: React.RefObject<any>;
+  timeProxyRef: React.RefObject<TimeProxy>;
   lyricsUiScale: number;
   activeLyricsZoom: boolean;
   activeLyricsLines?: number;
@@ -37,7 +42,7 @@ export interface SessionLyricsVisualizerProps {
 
 interface LyricsBarProps {
   song: SongWithNotes;
-  audioRef: SessionLyricsVisualizerProps['timeProxyRef'];
+  audioRef: React.RefObject<HTMLAudioElement | null>;
   uiScale: number;
   enableZoom: boolean;
   lyricsLines?: number;
@@ -80,7 +85,7 @@ export const SessionLyricsVisualizer: React.FC<SessionLyricsVisualizerProps> = (
   visiblePlayers,
   allPlayers,
   parsedSong,
-  timeProxyRef,
+  timeProxyRef: timeProxy,
   lyricsUiScale,
   activeLyricsZoom,
   activeLyricsLines,
@@ -92,6 +97,8 @@ export const SessionLyricsVisualizer: React.FC<SessionLyricsVisualizerProps> = (
   onSwitchTrack,
 }) => {
   const { settings } = useMelodiqSettings();
+  // The proxy stands in for the audio element; consumers read only the fields in TimeProxy.
+  const timeProxyRef = timeProxy as unknown as React.RefObject<HTMLAudioElement | null>;
   const { lyricsRows, lyricsMinFit } = settings;
   const stacked = useStackedStage();
   const trackNames = (parsedSong.tracks ?? []).map((t) => t.name);

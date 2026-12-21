@@ -4,7 +4,6 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { getRequestToken } from '../../../core/auth';
 import { resolveSecurePath } from '../../../utils/helpers';
-import { withKeyLock } from '../../../utils/keyedLock';
 import {
   MAX_SCORE_BYTES,
   SCORE_EXTENSIONS,
@@ -20,6 +19,7 @@ import {
   RECORDING_EXTENSIONS,
   classifyUpload,
   createSongFolder,
+  inSongFolder,
   mergeSongMeta,
   parseSongMetaBody,
   readSongMeta,
@@ -89,8 +89,7 @@ songFilesRouter.post('/api/songs', async (c) => {
  * Serialises read-modify-write work on one song folder (`song.json` merges, picking a free file
  * name), so concurrent requests cannot lose each other's changes or overwrite a file.
  */
-const inFolder = <T>(folder: string, fn: () => Promise<T>): Promise<T> =>
-  withKeyLock(`song-folder:${path.resolve(folder)}`, fn);
+const inFolder = inSongFolder;
 
 // PUT /api/songs/:id/meta — `song.json`: title and artist (used without `.txt`), score labels
 songFilesRouter.put('/api/songs/:id/meta', async (c) => {

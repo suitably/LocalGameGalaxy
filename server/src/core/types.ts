@@ -176,14 +176,14 @@ export interface SongScore {
   mtimeMs: number;
 }
 
-export interface SongRecording {
+interface SongRecording {
   file: string;
   path: string;
   mtimeMs: number;
 }
 
 /** A score in the song folder as clients see it. */
-export interface ClientSongScore {
+interface ClientSongScore {
   file: string;
   /** Media URL of the score file. */
   url: string | null;

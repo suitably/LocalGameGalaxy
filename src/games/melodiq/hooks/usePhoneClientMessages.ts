@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { storage } from '../../../lib/storage';
 import {
   deliverPhoneHostResponse,
   type PhoneApiResponse,
@@ -21,6 +20,7 @@ import type {
 } from '../types';
 import { notifyCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
 import { normalizeServerUrl } from '../../../lib/url/safeUrl';
+import { setHelperActive, setHelperUrl } from '../../../lib/companion/companionSettings';
 
 interface HostPlayer {
   id?: string;
@@ -183,8 +183,8 @@ export const usePhoneClientMessages = ({
         case 'helper_config': {
           const helperUrl = normalizeServerUrl(typeof data.url === 'string' ? data.url : null);
           if (helperUrl) {
-            storage.setHelperUrl(helperUrl);
-            storage.setHelperActive(true);
+            setHelperUrl(helperUrl);
+            setHelperActive(true);
             notifyCompanionSettingsChanged();
           }
           break;
