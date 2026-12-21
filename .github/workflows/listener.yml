@@ -1,0 +1,37 @@
+name: Room listener
+on:
+  push:
+    branches: [main]
+    paths: ['listener/**', '.github/workflows/listener.yml']
+  pull_request:
+    paths: ['listener/**', '.github/workflows/listener.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Room listener tests and builds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: listener
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The runner's Go fetches the toolchain go.mod names (GOTOOLCHAIN=auto).
+      - name: Go version
+        run: go version
+      - name: Format and vet
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+          go vet ./...
+      - name: Test
+        run: go test -race -count=1 ./...
+      - name: Build (linux x64, linux arm64)
+        run: |
+          for arch in amd64 arm64; do
+            CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -ldflags "-s -w" -o "dist/nexumia-listener-linux-$arch" .
+          done
+          ls -l dist
