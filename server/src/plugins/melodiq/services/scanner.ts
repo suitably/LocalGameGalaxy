@@ -226,6 +226,7 @@ export async function parseSongFile(txtPath: string, libraryPath?: string): Prom
     recordings,
     labels: meta?.labels ?? {},
     partSettings: meta?.parts ?? {},
+    ...(meta?.source ? { source: meta.source } : {}),
     searchString:
       `${headers['TITLE']} ${headers['ARTIST']} ${headers['GENRE']} ${headers['LANGUAGE']}`.toLowerCase(),
   };

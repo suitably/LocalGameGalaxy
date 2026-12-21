@@ -5,7 +5,8 @@ import { serverConfig } from '../../../config';
 import { cleanUploadName, findScoreFiles, isScoreFileName } from '../../../utils/scoreFiles';
 import { withKeyLock } from '../../../utils/keyedLock';
 import { readParts } from './partSettings';
-import type { ScorePartSettings, Song } from '../../../core/types';
+import { sourceField } from './songSource';
+import type { ScorePartSettings, Song, SongSource } from '../../../core/types';
 
 /**
  * A song folder is the only store for Melodiq and Melodiq Notes (#568): the karaoke `.txt` with
@@ -41,6 +42,7 @@ export interface SongMeta {
   labels: Record<string, string>;
   /** Hidden and renamed parts per score file (#564). */
   parts: Record<string, ScorePartSettings>;
+  source?: SongSource;
 }
 
 /** Update body of `PUT /api/songs/:id/meta`; fields left out stay as they are. */
@@ -134,6 +136,7 @@ export async function readSongMeta(folder: string): Promise<SongMeta | null> {
       ...(text(raw.album) ? { album: text(raw.album) } : {}),
       labels: typeof labels === 'string' ? {} : labels,
       parts: readParts(raw.parts),
+      ...sourceField(raw.source),
     };
   } catch {
     return null;
@@ -365,11 +368,4 @@ export async function deleteSongFromDisk(
       if (file && fs.existsSync(file)) await fs.promises.unlink(file);
     }
   });
-}
-
-/** Overwrites a song's karaoke `.txt`. */
-export function writeSongTxt(safePath: string, txtContent: string): Promise<void> {
-  return inSongFolder(path.dirname(safePath), () =>
-    fs.promises.writeFile(safePath, txtContent, 'utf-8'),
-  );
 }

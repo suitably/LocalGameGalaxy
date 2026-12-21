@@ -83,7 +83,7 @@ While both are in the room, hosts keep one small shared list of what was used: s
 ## Open points
 
 1. **Mirroring a running game's host state** to the standby host (which games, how often, size). Without it an unplanned host loss ends the running game.
-2. **Which sources a recipe can name** and whether the other server can always fetch them. **Unverified:** the song source fields in the server's library were not read for this ADR.
+2. ~~Which sources a recipe can name~~ **Answered (slice 5, 2026-12-21):** the server kept no USDB id, so a song recipe could only name a USDB search by artist and title and the stream URL in `#VIDEO`; the other server cannot always fetch from that. Maintainer decision 2026-12-21: a download now stores `source` (`usdbId`, `youtubeUrl`) in `song.json` and recipes carry it; songs downloaded earlier stay with the search. Stored Workshop games carry `workshopId`; other tabletop games are own content. Recipe ids come from content names, not server ids. [sync-protocol](../tech/sync-protocol.md), [song-pipeline §4](../tech/song-pipeline.md)
 3. ~~Share token scope~~ **Decided (slice 7, 2026-12-21):** a separate share token, in memory only and bound to the redeeming device's address. API keys have no read-only scope (any valid key may create songs and upload files), so `/api/pair` keys are not reused. [server-security §3b](../tech/server-security.md#3b-library-share-for-one-other-device-adr-0015-two-hosts-slice-7)
 4. **Android:** both mechanisms need the Android host (ADR-0014 path A, later).
 

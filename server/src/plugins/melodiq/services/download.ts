@@ -7,6 +7,7 @@ import { scanSongs, addOrUpdateSongInCache } from './scanner';
 import { enqueueSeparatorJobs } from './separator';
 import { DOWNLOAD_JOBS, persistJobs } from './jobStore';
 import { downloadTarget } from './downloadTarget';
+import { rememberSource } from './downloadSource';
 import { ensureYtDlp, spawnYtDlp } from './ytdlp';
 import {
   buildMinimalTxt,
@@ -271,7 +272,10 @@ async function runDownloadJob(job: DownloadJob): Promise<void> {
     } catch (e) {
       console.warn('[Download] Failed to instantly index song:', e);
     }
-    if (indexedSong) job.songId = indexedSong.id;
+    if (indexedSong) {
+      job.songId = indexedSong.id;
+      await rememberSource(job, indexedSong, url);
+    }
     // done only now, so a client polling the status gets the song id with it
     job.progress = 100;
     job.status = 'done';

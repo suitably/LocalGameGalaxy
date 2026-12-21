@@ -149,6 +149,19 @@ export interface Song {
   labels: Record<string, string>;
   /** Hidden and renamed parts per score file, from `song.json` (#564). */
   partSettings: Record<string, ScorePartSettings>;
+  /** Where a download on this server fetched the song from, from `song.json`. */
+  source?: SongSource;
+}
+
+/**
+ * Origin of a downloaded song (ADR-0015, Q41), kept in `song.json`; each field only when the
+ * download had it. Missing for songs that were not downloaded on this server.
+ */
+export interface SongSource {
+  /** USDB song id of the karaoke `.txt`. */
+  usdbId?: string;
+  /** YouTube page the audio (and video) came from. */
+  youtubeUrl?: string;
 }
 
 /** How one part of a score shows on the Notes stage (#564); defaults are left out. */
