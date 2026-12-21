@@ -201,6 +201,8 @@ export const createInitialSheet = (
     blue: { crossed: [], isLocked: false, subCrossed: [] },
     misses: 0,
     shields: 0,
+    // Missing only on sheets saved before the field existed.
+    partnerCrosses: {},
     luckyNumbers:
       sheetType === 'longo' ? LONGO_PRESET_LUCKY_NUMBERS[presetIndex || 0] || [7, 11] : undefined,
   };
@@ -491,7 +493,10 @@ export function qwixxReducer(state: QwixxGameState, action: QwixxAction): QwixxG
             const targetColor = bonusCell.bonusEffect.targetColor;
             const targetRowDef = rows.find((r) => r.id === targetColor);
             const targetRowState = updatedSheet[targetColor];
-            if (targetRowDef && !targetRowState.isLocked) {
+            // Legacy sheets (no map): an already crossed partner cell counts as applied.
+            const legacyApplied =
+              updatedSheet.partnerCrosses === undefined && targetRowState.crossed.length > 0;
+            if (targetRowDef && !targetRowState.isLocked && !legacyApplied) {
               const targetNumbers = targetRowDef.cells.map((c) => c.number);
               const nextTargetNum = targetNumbers.find((n) =>
                 canCrossNumber(targetNumbers, targetRowState.crossed, n),

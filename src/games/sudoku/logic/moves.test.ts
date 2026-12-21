@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { applyUndo, canUndo, dropMovesForCell, initialStats, recordCompletion } from './moves';
-import type { SudokuMove, SudokuStats } from './types';
+import {
+  applyUndo,
+  canUndo,
+  isUntouched,
+  dropMovesForCell,
+  initialStats,
+  recordCompletion,
+} from './moves';
+import type { SudokuState, SudokuMove, SudokuStats } from './types';
 
 const stats: SudokuStats = {
   played: 2,
@@ -49,5 +56,26 @@ describe('sudoku moves', () => {
       [{ row: 0, col: 0, value: 5, solution: 5, isInitial: false, notes: [], isError: true }],
     ];
     expect(applyUndo(grid, move(0, 0))[0][0]).toMatchObject({ value: 0, isError: false });
+  });
+});
+
+describe('isUntouched', () => {
+  const cell = (value: number, isInitial: boolean) => ({
+    row: 0,
+    col: 0,
+    value,
+    solution: 1,
+    isInitial,
+    notes: [],
+  });
+  const st = (c: ReturnType<typeof cell>, hintsUsed = 0) =>
+    ({ grid: [[cell(3, true), c]], hintsUsed }) as unknown as SudokuState;
+
+  it('is true with only given digits', () => {
+    expect(isUntouched(st(cell(0, false)))).toBe(true);
+  });
+  it('is false after an entered digit or a hint', () => {
+    expect(isUntouched(st(cell(4, false)))).toBe(false);
+    expect(isUntouched(st(cell(0, false), 1))).toBe(false);
   });
 });

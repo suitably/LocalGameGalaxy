@@ -150,6 +150,24 @@ Last unread areas (LX) and a regression review of the fixes of rounds 1–2 (LV)
 
 Suspected by the review, not proven and not changed: songs inside a symlinked folder of a library are listed but no longer served (LS-15 side effect); the song-merge lock covers only the target folder; a storage key whose write failed ignores later writes from other tabs.
 
+## Round 4 findings
+
+Second regression review of the round 1–3 fixes (`*.audit4.test.ts`), plus one bug noted during the Darts refactor.
+
+| ID   | Sev | File                              | Problem                                                                                     | Status |
+| ---- | --- | --------------------------------- | ------------------------------------------------------------------------------------------- | ------ |
+| LW-1 | H   | `kniffel/logic/kniffelReducer.ts` | Bonus-taken marker was cleared on player switch and re-roll, so the bonus could repeat      | fixed  |
+| LW-2 | M   | `kniffel/logic/kniffelReducer.ts` | Saved games without the marker lost track of a bonus already taken                          | fixed  |
+| LW-3 | M   | `qwixx/logic/qwixxReducer.ts`     | Sheets saved before `partnerCrosses` allowed uncross + re-cross to gain extra crosses       | fixed  |
+| LW-4 | H   | `modules/audio/AudioUtils.ts`     | Pitch detection reported octave errors for low notes and weak fundamentals                  | fixed  |
+| LW-5 | M   | `wordle/hooks/useWordle.ts`       | Practice state of one language was restored after switching to another                      | fixed  |
+| LW-6 | L   | `wordle/hooks/useWordle.ts`       | Keys that do not fit the word's alphabet were added to the row                              | fixed  |
+| LW-7 | M   | `sudoku/hooks/useSudoku.ts`       | A board touched only by a hint still counted as untouched                                   | fixed  |
+| LW-8 | L   | `tabletop/logic/luaValues.ts`     | Lua byte escapes were decoded per byte instead of as UTF-8                                  | fixed  |
+| LW-9 | L   | `darts/logic/dartsReducer.ts`     | Undo after a player was removed can set the current player index to -1 (not proven by test) | open   |
+
+LW-4 replaced the autocorrelation with a normalised square difference function (McLeod) and removes a constant offset first. Tested with synthetic tones from E1 (41 Hz) to C8 at 44.1 and 48 kHz; not tested with a real microphone.
+
 ## Slices
 
 Each slice: make its audit tests pass by fixing the code (never by weakening a test), keep existing tests green, touch only its files.
