@@ -62,7 +62,7 @@ export const LUA_HOST_METHODS = [
 ];
 
 /** Largest JSON text `JSON.decode` accepts. */
-export const MAX_LUA_JSON = 1_000_000;
+const MAX_LUA_JSON = 1_000_000;
 
 function objectCall(host: LuaShimHost, guid: string, method: string, args: unknown[]) {
   const game = host.game();

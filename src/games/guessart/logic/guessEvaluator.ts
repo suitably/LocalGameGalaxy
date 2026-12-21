@@ -1,7 +1,7 @@
 import { generateVariants, levenshtein, normalize, normalizeTokens } from './lingo';
 import type { WordTranslationEntry } from './types';
 
-export const isAnagram = (a: string, b: string): boolean => {
+const isAnagram = (a: string, b: string): boolean => {
   const cleanA = a.replace(/\s+/g, '');
   const cleanB = b.replace(/\s+/g, '');
   if (cleanA.length !== cleanB.length || cleanA.length === 0) {
@@ -11,12 +11,12 @@ export const isAnagram = (a: string, b: string): boolean => {
   return sortChars(cleanA) === sortChars(cleanB);
 };
 
-export interface CandidateSets {
+interface CandidateSets {
   exactCandidates: Map<string, string>;
   fuzzyCandidates: Map<string, string>;
 }
 
-export const buildCandidateSets = (
+const buildCandidateSets = (
   translations?: Record<string, WordTranslationEntry> | null,
   fallbackWord?: string,
 ): CandidateSets => {
@@ -80,22 +80,14 @@ export const buildCandidateSets = (
   return { exactCandidates, fuzzyCandidates };
 };
 
-export const buildCandidateSet = (
-  translations?: Record<string, WordTranslationEntry> | null,
-  fallbackWord?: string,
-): Map<string, string> => {
-  const { exactCandidates } = buildCandidateSets(translations, fallbackWord);
-  return exactCandidates;
-};
-
-export const fuzzyThreshold = (length: number): number => {
+const fuzzyThreshold = (length: number): number => {
   if (length <= 4) return 0;
   if (length <= 6) return 1;
   if (length <= 9) return 2;
   return 3;
 };
 
-export const shareToken = (a: string[], b: string[]): boolean => {
+const shareToken = (a: string[], b: string[]): boolean => {
   if (!Array.isArray(a) || !Array.isArray(b) || !a.length || !b.length) {
     return false;
   }

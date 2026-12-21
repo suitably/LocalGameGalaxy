@@ -18,7 +18,7 @@ import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 
-export interface PotListItem {
+interface PotListItem {
   id: string;
   primary: string;
   secondary: string;

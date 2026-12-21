@@ -1,6 +1,6 @@
 import type { FeedbackResult } from '../../../lib/feedbackRelay';
 
-export const FEEDBACK_TITLE_MAX = 200;
+const FEEDBACK_TITLE_MAX = 200;
 export const FEEDBACK_BODY_MAX = 5000;
 /** Minimum gap between two feedback submissions from the same phone. */
 export const FEEDBACK_MIN_INTERVAL_MS = 10_000;

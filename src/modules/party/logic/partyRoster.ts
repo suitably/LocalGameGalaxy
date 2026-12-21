@@ -51,7 +51,7 @@ export function markHost(players: PartyPlayer[], hostId: string): PartyPlayer[] 
 const changedAt = (p: PartyPlayer): number => p.updatedAt ?? p.joinedAt ?? 0;
 
 /** Departures of both states; the later one wins per player. */
-export function mergeDepartures(
+function mergeDepartures(
   a: Record<string, number> = {},
   b: Record<string, number> = {},
 ): Record<string, number> {
@@ -61,7 +61,7 @@ export function mergeDepartures(
 }
 
 /** A player is gone when they left (or were removed) after their last join or rename. */
-export const hasLeft = (player: PartyPlayer, left: Record<string, number> = {}): boolean =>
+const hasLeft = (player: PartyPlayer, left: Record<string, number> = {}): boolean =>
   (left[player.id] ?? -1) >= changedAt(player);
 
 /**
@@ -191,10 +191,6 @@ export function removePlayer(state: PartyRoomState, playerId: string, now: numbe
     updatedAt: now,
   };
 }
-
-/** True when another device removed this player from the room. */
-export const wasRemoved = (state: PartyRoomState, playerId: string, joinedAt: number): boolean =>
-  (state.left?.[playerId] ?? -1) >= joinedAt;
 
 /**
  * Adds a player announced by a presence ping, or takes their newer name; `null` if nothing

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { SettingsSection } from '../../../components/settings';
 
 /** Public repository; AGPL-3.0-or-later §13 asks that network users be offered the source. */
-export const SOURCE_CODE_URL = 'https://github.com/suitably/LocalGameGalaxy';
+const SOURCE_CODE_URL = 'https://github.com/suitably/LocalGameGalaxy';
 
 /** About page: licence note and link to the source code. */
 export const SourceCodeLink: React.FC = () => {

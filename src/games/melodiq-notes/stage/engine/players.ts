@@ -54,7 +54,7 @@ export function nextSeat(song: ScoreSong, seats: PlayerSeat[]): PlayerSeat | nul
 }
 
 /** Drum options of this screen; a pult seat always has one tom pad and no percussion pad. */
-export const DEFAULT_DRUM_OPTIONS: DrumKitOptions = { judgePercussion: false, mergeToms: false };
+const DEFAULT_DRUM_OPTIONS: DrumKitOptions = { judgePercussion: false, mergeToms: false };
 
 const seatDrumOptions = (seat: PlayerSeat, drums: DrumKitOptions): DrumKitOptions =>
   seat.remoteId || drums.mergeToms ? { judgePercussion: false, mergeToms: true } : drums;
@@ -106,7 +106,7 @@ export const playersFor = (e: StageEngine, song: ScoreSong) =>
 /** A stage song may carry hidden parts the synth plays as backing (#564, `stageView`). */
 export type StageScoreSong = ScoreSong & { backing?: ScorePart[] };
 
-export const backingOf = (song: ScoreSong): ScorePart[] => (song as StageScoreSong).backing ?? [];
+const backingOf = (song: ScoreSong): ScorePart[] => (song as StageScoreSong).backing ?? [];
 
 /**
  * Count-in clicks before `fromBeat` plus the notes from there on the synth plays for the band mode.

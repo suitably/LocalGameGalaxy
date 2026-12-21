@@ -45,7 +45,7 @@ export interface SeatView {
   slotColumns?: number;
 }
 
-export interface PileCard {
+interface PileCard {
   id: CardId;
   /** Card lying on top of it (a beaten attack). */
   cover?: CardId;
@@ -69,7 +69,7 @@ export interface ActionView {
   tone?: 'primary' | 'danger';
 }
 
-export interface SummaryRow {
+interface SummaryRow {
   seat: number;
   cards?: CardId[];
   value: Text;

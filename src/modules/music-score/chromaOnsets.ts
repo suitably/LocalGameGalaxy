@@ -1,7 +1,7 @@
 import { ALIGN_SAMPLE_RATE, fft, frameCentre, frameCount, hann } from './dsp';
 import { pitchClassOf } from './tuning';
 
-export const CHROMA_ONSET_HOP_SEC = 0.01;
+const CHROMA_ONSET_HOP_SEC = 0.01;
 const FFT_SIZE = 1024;
 /** Below this a 1024-point bin is wider than a semitone; low notes still show up through their overtones. */
 const MIN_HZ = 180;

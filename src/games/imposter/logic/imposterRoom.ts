@@ -7,13 +7,13 @@
  * discussion → everyone votes → the most votes is kicked (a tie kicks nobody: imposters win).
  */
 import { isHostSender } from '../../../modules/room-game';
-export interface ImposterRoomPlayer {
+interface ImposterRoomPlayer {
   id: string;
   name: string;
 }
 
-export type ImposterRoomPhase = 'SETUP' | 'REVEAL' | 'DISCUSS' | 'VOTING' | 'RESULT';
-export type ImposterWinner = 'IMPOSTERS' | 'NORMAL';
+type ImposterRoomPhase = 'SETUP' | 'REVEAL' | 'DISCUSS' | 'VOTING' | 'RESULT';
+type ImposterWinner = 'IMPOSTERS' | 'NORMAL';
 
 export interface ImposterRoomState {
   hostId: string;
@@ -69,7 +69,7 @@ const samePlayers = (a: ImposterRoomPlayer[], b: ImposterRoomPlayer[]) =>
   a.length === b.length && a.every((p, i) => p.id === b[i].id && p.name === b[i].name);
 
 /** Votes per player id. */
-export function tallyVotes(votes: Record<string, string>): Record<string, number> {
+function tallyVotes(votes: Record<string, string>): Record<string, number> {
   const tally: Record<string, number> = {};
   for (const target of Object.values(votes)) tally[target] = (tally[target] ?? 0) + 1;
   return tally;

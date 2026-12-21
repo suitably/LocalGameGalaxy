@@ -23,10 +23,8 @@ export interface LuaVm {
   close(): void;
 }
 
-export type LuaVmFactory = () => Promise<LuaVm>;
-
 /** Deepest table nesting copied across the boundary; deeper parts are dropped. */
-export const MAX_LUA_VALUE_DEPTH = 16;
+const MAX_LUA_VALUE_DEPTH = 16;
 
 /**
  * A JS value as plain Lua data: `null`, `undefined`, functions and non-finite numbers are dropped

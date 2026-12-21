@@ -50,13 +50,13 @@ export function advanceSinging(
 }
 
 /** Keeps the sung pitch trail of the last beats (also for a pult's player, judged on the pult). */
-export function trackVoice(p: StagePlayer, beat: number) {
+function trackVoice(p: StagePlayer, beat: number) {
   p.history.push({ beat, pitch: p.voice.singing ? p.voice.pitch : null });
   while (p.history.length && p.history[0].beat < beat - HISTORY_BEATS) p.history.shift();
 }
 
 /** Learn mode, pitch view: the song may go on once the player sings the awaited note. */
-export function startAwaitedNote(p: StagePlayer) {
+function startAwaitedNote(p: StagePlayer) {
   const n = p.pending[0];
   if (n && p.voice.singing && onPitch(p.voice.pitch, n.pitch)) n.started = true;
 }

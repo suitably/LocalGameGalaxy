@@ -3,7 +3,7 @@
  */
 import { storage, STORAGE_KEYS } from '../storageCore';
 
-export const DEFAULT_HELPER_URL = 'http://localhost:3000';
+const DEFAULT_HELPER_URL = 'http://localhost:3000';
 
 export function getHelperUrl(): string {
   return storage.get(STORAGE_KEYS.HELPER_URL, DEFAULT_HELPER_URL);

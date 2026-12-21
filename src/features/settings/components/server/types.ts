@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export type CompanionPluginStatus = 'connected' | 'available' | 'planned';
+type CompanionPluginStatus = 'connected' | 'available' | 'planned';
 
 export interface CompanionPluginDefinition {
   id: string;

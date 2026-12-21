@@ -37,7 +37,7 @@ export const CLOUD_BACKEND: DrawPotBackend = { kind: 'cloud' };
 
 export { isWorkerHost };
 
-export function apiOrigin(): string {
+function apiOrigin(): string {
   return hostedApiOrigin(import.meta.env.VITE_DRAWPOT_API as string | undefined);
 }
 

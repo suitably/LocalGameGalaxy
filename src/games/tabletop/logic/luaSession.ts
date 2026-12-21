@@ -37,7 +37,7 @@ export interface LuaSessionOptions {
   maxIntents?: number;
 }
 
-export const DEFAULT_MAX_INTENTS_PER_ENTRY = 2000;
+const DEFAULT_MAX_INTENTS_PER_ENTRY = 2000;
 
 export interface LuaSession {
   /** Loads every script, then runs `onLoad(script_state)` (objects first, Global last). */

@@ -41,7 +41,7 @@ export interface RoutineContext {
  * A deck by id, or the pile deck of a holder (VirtualTabletop holders with a pile child): the
  * deck whose `parent` is the holder, else the one whose centre lies on it (imports drop `parent`).
  */
-export function resolveDeckId(widgets: Widgets, id: string): string | undefined {
+function resolveDeckId(widgets: Widgets, id: string): string | undefined {
   const w = widgets[id];
   if (w?.type === 'deck') return id;
   if (w?.type !== 'holder') return undefined;

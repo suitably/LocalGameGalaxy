@@ -76,7 +76,7 @@ export const defaultImportApi: ImportApi = {
   wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 };
 
-export const POLL_MS = 1500;
+const POLL_MS = 1500;
 
 export const aborted = () => new DOMException('cancelled', 'AbortError');
 

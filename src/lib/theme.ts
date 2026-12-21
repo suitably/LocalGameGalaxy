@@ -46,10 +46,10 @@ declare module '@mui/material/Typography' {
   }
 }
 
-export type ColorScheme = 'dark' | 'light';
+type ColorScheme = 'dark' | 'light';
 
 /** Tokens of the scheme a theme is currently rendering (DESIGN.md §2, §9). */
-export const schemeTokens = (theme: Pick<Theme, 'palette'>): SchemeTokens =>
+const schemeTokens = (theme: Pick<Theme, 'palette'>): SchemeTokens =>
   theme.palette.mode === 'light' ? lightTokens : darkTokens;
 
 const paletteFor = (mode: ColorScheme): PaletteOptions => {
@@ -79,7 +79,7 @@ const paletteFor = (mode: ColorScheme): PaletteOptions => {
 const display = { fontFamily: fontFamilies.display };
 
 /** Colour for primary-coloured text on surfaces; `primary.main` stays the fill colour. */
-export const primaryText = (theme: Pick<Theme, 'palette'>): string =>
+const primaryText = (theme: Pick<Theme, 'palette'>): string =>
   theme.palette.primary.text ?? theme.palette.primary.main;
 
 const focusRing = (theme: Theme) => ({

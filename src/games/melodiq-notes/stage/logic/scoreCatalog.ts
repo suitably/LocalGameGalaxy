@@ -84,13 +84,13 @@ export function scoreFormatOf(file: string): ScoreFormat {
  * The instruments a score's label or file name mentions ("Bass.mxl", "Piano Vocal").
  * Song title and artist are left out first, so "Arctic Monkeys" is no keyboard.
  */
-export function scoreInstruments(score: CatalogScore, title: string, artist: string) {
+function scoreInstruments(score: CatalogScore, title: string, artist: string) {
   const name = normaliseCatalogText(score.label ?? score.file.replace(/\.[^.]+$/, ''));
   const unrelated = [title, artist].map(normaliseCatalogText).filter(Boolean);
   return instrumentsInName(unrelated.reduce((n, words) => n.split(words).join(' '), name));
 }
 
-export function catalogEntry(song: CompanionSong): CatalogEntry {
+function catalogEntry(song: CompanionSong): CatalogEntry {
   const scores: CatalogScore[] = (song.scores ?? []).map((score) => ({
     file: score.file,
     label: score.label || null,

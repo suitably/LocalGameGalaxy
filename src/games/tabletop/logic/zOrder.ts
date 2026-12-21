@@ -10,8 +10,6 @@ import type { TabletopWidget } from './types';
 
 export type ZOrderOp = 'front' | 'forward' | 'backward' | 'back';
 
-export const Z_ORDER_OPS: readonly ZOrderOp[] = ['front', 'forward', 'backward', 'back'];
-
 /** Above this the stack is renumbered, so z never reaches overlays such as hidden zones (4000). */
 export const Z_RENUMBER_LIMIT = 1000;
 

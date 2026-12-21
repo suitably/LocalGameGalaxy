@@ -23,8 +23,6 @@ export interface ServerPreferencesResponse {
   error?: string;
 }
 
-export type ConfigLoadStatus = 'idle' | 'loading' | 'loaded' | 'error';
-
 /** What a server data folder holds (`server/src/core/dataFolders.ts`). */
 export type DataFolderKind =
   'library' | 'download' | 'notes' | 'tabletop' | 'models' | 'config' | 'drawpot';

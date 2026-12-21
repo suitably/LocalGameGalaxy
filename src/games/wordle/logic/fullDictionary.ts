@@ -5,13 +5,13 @@
  * curated lists (see dictionary.ts).
  */
 
-export type WordleDictLang = 'de' | 'en';
+type WordleDictLang = 'de' | 'en';
 
 const WORD_LENGTH = 5;
 const cache = new Map<WordleDictLang, ReadonlySet<string>>();
 const pending = new Map<WordleDictLang, Promise<ReadonlySet<string>>>();
 
-export function toDictLang(lang: string): WordleDictLang {
+function toDictLang(lang: string): WordleDictLang {
   return lang.startsWith('de') ? 'de' : 'en';
 }
 

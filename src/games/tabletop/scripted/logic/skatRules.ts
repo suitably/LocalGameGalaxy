@@ -23,14 +23,14 @@ const NULL_ORDER: readonly string[] = RANKS_32;
 export const BASE_VALUE: Record<Suit | 'grand', number> = { D: 9, H: 10, S: 11, C: 12, grand: 24 };
 const POINTS: Record<string, number> = { A: 11, '10': 10, K: 4, Q: 3, J: 2 };
 
-export const cardPoints = (cards: readonly CardId[]): number =>
+const cardPoints = (cards: readonly CardId[]): number =>
   cards.reduce((sum, c) => sum + (POINTS[rankOf(c)] ?? 0), 0);
 
-export const isTrump = (card: CardId, type: SkatGameType): boolean =>
+const isTrump = (card: CardId, type: SkatGameType): boolean =>
   type !== 'null' && (rankOf(card) === 'J' || suitOf(card) === type);
 
 /** The suit a card counts as when following: trumps form their own suit. */
-export const followSuit = (card: CardId, type: SkatGameType): Suit | 'trump' =>
+const followSuit = (card: CardId, type: SkatGameType): Suit | 'trump' =>
   isTrump(card, type) ? 'trump' : suitOf(card);
 
 /** Higher beats lower within the same `followSuit`. */
@@ -59,7 +59,7 @@ export function trickWinner(cards: readonly CardId[], type: SkatGameType): numbe
 }
 
 /** Trumps from the top down. */
-export function trumpSequence(type: Suit | 'grand'): CardId[] {
+function trumpSequence(type: Suit | 'grand'): CardId[] {
   if (type === 'grand') return [...JACKS];
   return [...JACKS, ...[...PLAIN_ORDER].reverse().map((rank) => `${type}${rank}`)];
 }

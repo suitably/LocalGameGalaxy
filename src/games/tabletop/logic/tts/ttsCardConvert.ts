@@ -6,7 +6,7 @@ import { resolveCardSprite, resolveBackSprite } from '../ttsSpritesheet';
 import { sanitizeTtsUrl } from './ttsUrl';
 import { getCardShapeAndSize, topLeft } from './ttsGeometry';
 
-export function buildCardFrontContent(
+function buildCardFrontContent(
   cardId: number,
   customDecks: Record<string, TTSCustomDeckEntry>,
 ): CardContent {
@@ -25,7 +25,7 @@ export function buildCardFrontContent(
   };
 }
 
-export function buildCardBackContent(
+function buildCardBackContent(
   cardId: number,
   customDecks: Record<string, TTSCustomDeckEntry>,
 ): CardContent {
@@ -66,7 +66,7 @@ export function nextId(prefix: string): string {
   return `${prefix}_${++widgetIdCounter}`;
 }
 
-export function sanitizeCustomDecks(
+function sanitizeCustomDecks(
   decks?: Record<string, TTSCustomDeckEntry>,
 ): Record<string, TTSCustomDeckEntry> {
   if (!decks) return {};

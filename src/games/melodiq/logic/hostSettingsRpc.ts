@@ -58,13 +58,13 @@ export const canEditHostSettings = (role: string | undefined): boolean =>
   can(role, 'edit_host_settings');
 
 /** Phone to host: ask for the host's current settings. `from` is stamped by the host transport. */
-export interface HostSettingsGetEvent {
+interface HostSettingsGetEvent {
   type: 'settings.get';
   from: string;
 }
 
 /** Phone to host: change host settings (admins only). `patch` passes the patch guard on receipt. */
-export interface HostSettingsSetEvent {
+interface HostSettingsSetEvent {
   type: 'settings.set';
   from: string;
   patch: Partial<HostSettings>;

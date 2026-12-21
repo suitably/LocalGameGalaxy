@@ -121,7 +121,7 @@ export type PultEvent =
   | { kind: 'click-request'; from: string; id: number }
   | { kind: 'click-plan'; from: string; to: string; id: number; times: number[] };
 
-export const PULT_MAX_MEMBERS = 4;
+const PULT_MAX_MEMBERS = 4;
 /** Rows of the leaderboard the stage shares; keeps the room state small. */
 export const PULT_BOARD_ROWS = 10;
 export const PULT_GAME_KEY = 'melodiq-notes-pult';

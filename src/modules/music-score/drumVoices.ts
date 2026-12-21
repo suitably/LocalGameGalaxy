@@ -24,10 +24,10 @@ export const DRUM_VOICES = [
 ] as const;
 export type DrumVoice = (typeof DRUM_VOICES)[number];
 
-export type DrumFamily = 'kick' | 'snare' | 'hihat' | 'tom' | 'cymbal' | 'other';
+type DrumFamily = 'kick' | 'snare' | 'hihat' | 'tom' | 'cymbal' | 'other';
 
-export const GM_DRUM_MIN = 35;
-export const GM_DRUM_MAX = 81;
+const GM_DRUM_MIN = 35;
+const GM_DRUM_MAX = 81;
 
 const GM_VOICES: Record<number, DrumVoice> = {
   35: 'kick',
@@ -84,7 +84,7 @@ export function drumVoiceOfKey(key: number): DrumVoice {
   return GM_VOICES[key] ?? 'other';
 }
 
-export function drumFamilyOf(voice: DrumVoice): DrumFamily {
+function drumFamilyOf(voice: DrumVoice): DrumFamily {
   switch (voice) {
     case 'kick':
       return 'kick';

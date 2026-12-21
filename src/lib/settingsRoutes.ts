@@ -11,7 +11,7 @@ export type ParsedSettingsLocation = SettingsTarget & {
   pairing?: { serverUrl: string; code: string };
 };
 
-export const APP_SETTINGS_SECTIONS: readonly AppSettingsSection[] = [
+const APP_SETTINGS_SECTIONS: readonly AppSettingsSection[] = [
   'general',
   'audio',
   'connectivity',

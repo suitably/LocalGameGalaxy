@@ -1,5 +1,5 @@
 /** Which font a header text is drawn with; the renderer sets it before measuring. */
-export type HeaderRole = 'label' | 'part' | 'score';
+type HeaderRole = 'label' | 'part' | 'score';
 
 export type MeasureText = (text: string, role: HeaderRole) => number;
 
@@ -28,7 +28,7 @@ export interface HeaderLayout {
 }
 
 export const HEADER_LEFT_X = 22;
-export const HEADER_RIGHT_PAD = 10;
+const HEADER_RIGHT_PAD = 10;
 const GAP = 12;
 const PART_GAP = 8;
 const SEP = ' · ';

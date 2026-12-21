@@ -19,7 +19,7 @@ export type SaveNameCheck =
   | { kind: 'own'; id: string; suggestion: string }
   | { kind: 'taken'; suggestion: string };
 
-export const normalizeSaveName = (name: string): string => name.trim().toLocaleLowerCase();
+const normalizeSaveName = (name: string): string => name.trim().toLocaleLowerCase();
 
 /** The name itself if free, else the first free "name (n)" (an existing " (n)" is replaced). */
 export function suggestUniqueName(name: string, taken: Iterable<string>): string {

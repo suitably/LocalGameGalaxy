@@ -4,9 +4,9 @@ export interface LineBounds {
 }
 
 /** How long a finished line stays visible (seconds). */
-export const LINGER_SECONDS = 0.8;
+const LINGER_SECONDS = 0.8;
 /** How long before the next line starts it replaces the finished one (seconds). */
-export const NEXT_LINE_LEAD_SECONDS = 0.3;
+const NEXT_LINE_LEAD_SECONDS = 0.3;
 
 /**
  * Beat after which line `index` is no longer the active line.
@@ -14,7 +14,7 @@ export const NEXT_LINE_LEAD_SECONDS = 0.3;
  * line starts (so the next line's first syllable is never sung while the old
  * line is still shown). Never earlier than the line's own end.
  */
-export function getLineSwitchBeat(
+function getLineSwitchBeat(
   lines: readonly LineBounds[],
   index: number,
   lingerBeats: number,

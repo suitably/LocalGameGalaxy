@@ -23,10 +23,7 @@ export const micGainFactor = (percent: number | undefined): number => {
   return Math.min(MIC_GAIN_MAX, Math.max(MIC_GAIN_MIN, percent)) / 100;
 };
 
-export const DEFAULT_TRACKER_URLS = [
-  'wss://tracker.openwebtorrent.com',
-  'wss://tracker.webtorrent.dev',
-];
+const DEFAULT_TRACKER_URLS = ['wss://tracker.openwebtorrent.com', 'wss://tracker.webtorrent.dev'];
 
 /** Tracker URLs: `?tracker=` query params win, then stored settings, then the public defaults. */
 export const resolveTrackerUrls = (search: string): string[] => {

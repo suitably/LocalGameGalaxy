@@ -65,7 +65,7 @@ export function isBlockedMixedContent(
 }
 
 /** Calls the companion server; returns the response or why it failed. */
-export async function callCompanion(
+async function callCompanion(
   url: string,
   serverBaseUrl: string,
   token?: string,
@@ -266,7 +266,7 @@ export async function downloadWorkshopMod(
 }
 
 /** Decodes a downloaded save (JSON or BSON) and checks that it is a TTS save. */
-export function decodeTtsSave(buffer: ArrayBuffer): TTSSaveFile {
+function decodeTtsSave(buffer: ArrayBuffer): TTSSaveFile {
   let decoded: unknown;
   try {
     decoded = decodeModBuffer(buffer);

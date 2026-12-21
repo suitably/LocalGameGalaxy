@@ -18,7 +18,7 @@ export interface ViewPoint {
 export const MIN_ZOOM = 0.1;
 export const MAX_ZOOM = 3;
 
-export const clampZoom = (scale: number): number => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, scale));
+const clampZoom = (scale: number): number => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, scale));
 
 /** Zooms to `scale` so that the board point under `anchor` (container px) stays under it. */
 export function zoomAt(view: ViewTransform, anchor: ViewPoint, scale: number): ViewTransform {

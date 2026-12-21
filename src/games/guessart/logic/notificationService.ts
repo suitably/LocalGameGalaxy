@@ -9,7 +9,7 @@ import {
 import type { GuessArtGameRecord, GuessArtRound } from './types';
 import { guessartNotificationCopy } from './notificationCopy';
 
-export interface ShouldNotifyParams {
+interface ShouldNotifyParams {
   game: GuessArtGameRecord;
   round: GuessArtRound | null;
   isRemoteEvent: boolean;
@@ -18,7 +18,7 @@ export interface ShouldNotifyParams {
   isDocumentVisible?: boolean;
 }
 
-export interface TurnNotificationDecision {
+interface TurnNotificationDecision {
   shouldNotify: boolean;
   reason: string;
   activePlayerName?: string;

@@ -47,7 +47,7 @@ export interface StrumSetting {
 /** Part settings of one score, by part id. */
 export type ScorePartSettings = Record<string, PartSetting>;
 
-export interface SongRecording {
+interface SongRecording {
   file: string;
   /** Server-relative media URL with token. */
   url: string;
@@ -92,9 +92,6 @@ export interface StoredBarMarks {
 }
 
 export const isCompanionEnabled = () => isHelperActive() && !!getHelperUrl();
-
-/** Karaoke songs only (what Melodiq lists). */
-export const listCompanionSongs = () => request<CompanionSong[]>('/api/songs');
 
 /** Every song folder, also those without `.txt`: the Melodiq Notes library. */
 export const listLibrarySongs = () => request<CompanionSong[]>('/api/songs?all=1');

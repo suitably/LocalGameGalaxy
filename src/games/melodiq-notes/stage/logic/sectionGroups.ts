@@ -2,7 +2,7 @@ import type { Section } from './sections';
 import type { SectionStat } from './judging';
 
 /** A strip row shows at most this many cells; each stands for a run of bars. */
-export const MAX_SECTION_GROUPS = 5;
+const MAX_SECTION_GROUPS = 5;
 
 export interface SectionGroup {
   /** Index range into the section list (inclusive). */

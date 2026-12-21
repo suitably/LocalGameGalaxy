@@ -8,13 +8,6 @@
  */
 import type { TTSSpriteRef } from './ttsTypes';
 
-export interface SpriteSheetStyle {
-  backgroundImage: string;
-  backgroundSize: string;
-  backgroundPosition: string;
-  backgroundRepeat: string;
-}
-
 /**
  * Resolves a TTS CardID into a spritesheet reference.
  *
@@ -40,27 +33,6 @@ export function resolveCardSprite(
     row,
     numWidth: deck.NumWidth,
     numHeight: deck.NumHeight,
-  };
-}
-
-/**
- * Generates CSS styles to display a single card from a spritesheet.
- *
- * Uses background-position percentage to select the correct cell.
- * The percentage formula for N cells: position = (index / (N - 1)) * 100%
- * For a single-column/row, position is 0%.
- */
-export function getSpriteSheetStyle(sprite: TTSSpriteRef): SpriteSheetStyle {
-  const { url, col, row, numWidth, numHeight } = sprite;
-
-  const posX = numWidth > 1 ? (col / (numWidth - 1)) * 100 : 0;
-  const posY = numHeight > 1 ? (row / (numHeight - 1)) * 100 : 0;
-
-  return {
-    backgroundImage: `url(${url})`,
-    backgroundSize: `${numWidth * 100}% ${numHeight * 100}%`,
-    backgroundPosition: `${posX}% ${posY}%`,
-    backgroundRepeat: 'no-repeat',
   };
 }
 

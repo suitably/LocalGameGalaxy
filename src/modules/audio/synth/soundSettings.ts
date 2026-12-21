@@ -22,7 +22,7 @@ export const SOUNDFONT_BASE_URLS: Record<SoundfontProvider, string> = {
 /**
  * Maps General MIDI program number (1-based) to soundfont filename slug
  */
-export const GM_PROGRAM_TO_SOUNDFONT: Record<number, string> = {
+const GM_PROGRAM_TO_SOUNDFONT: Record<number, string> = {
   // Piano
   1: 'acoustic_grand_piano',
   2: 'bright_acoustic_piano',
@@ -62,7 +62,7 @@ export const GM_PROGRAM_TO_SOUNDFONT: Record<number, string> = {
 /**
  * Fallback mapping from instrument category to default soundfont slug
  */
-export const CATEGORY_TO_SOUNDFONT: Record<InstrumentCategory, string> = {
+const CATEGORY_TO_SOUNDFONT: Record<InstrumentCategory, string> = {
   flute: 'flute',
   guitar: 'electric_guitar_clean',
   bass: 'electric_bass_finger',

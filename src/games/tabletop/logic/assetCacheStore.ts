@@ -9,13 +9,13 @@ import type { CachedAsset } from './assetCache';
 import type { AssetStore } from './assetPrefetch';
 import { openTabletopDb, STORE_ASSET_CACHE } from './tabletopStorage';
 
-export async function getCachedAsset(url: string): Promise<CachedAsset | undefined> {
+async function getCachedAsset(url: string): Promise<CachedAsset | undefined> {
   return runWithStore(openTabletopDb, STORE_ASSET_CACHE, 'readonly', (store) =>
     requestToPromise<CachedAsset | undefined>(store.get(url)),
   );
 }
 
-export async function putCachedAsset(entry: CachedAsset): Promise<void> {
+async function putCachedAsset(entry: CachedAsset): Promise<void> {
   await runWithStore(openTabletopDb, STORE_ASSET_CACHE, 'readwrite', (store) => {
     store.put(entry);
   });

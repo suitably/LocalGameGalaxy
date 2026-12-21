@@ -37,13 +37,13 @@ export function isProxyImageHost(hostname: string): boolean {
 /** A failed URL is tried again after a week (hosts come back, imgur purges do not). */
 export const RETRY_FAILED_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 /** Larger downloads are not cached (TTS sheets are ≤ 10k px; 25 MB is generous). */
-export const MAX_ASSET_BYTES = 25 * 1024 * 1024;
+const MAX_ASSET_BYTES = 25 * 1024 * 1024;
 
 export type CachedAsset =
   | { url: string; status: 'ok'; blob: Blob; host: string; fetchedAt: number }
   | { url: string; status: 'failed'; host: string; fetchedAt: number; reason: string };
 
-export type FetchRoute = 'stored' | 'direct' | 'worker' | 'companion';
+type FetchRoute = 'stored' | 'direct' | 'worker' | 'companion';
 
 export interface FetchCandidate {
   via: FetchRoute;
