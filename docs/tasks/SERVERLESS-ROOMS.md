@@ -1,0 +1,64 @@
+---
+type: Task
+title: 'Party rooms without a server (ADR-0014): remaining slices'
+description: 'State of the QR-signaled WebRTC star for party rooms: what is merged (handshake codec, host and guest link, late-joiner state, relay, broker failover), what the scout found in the party sync code, and the open slices (transport switch, large messages, QR screens, relay by a participant, device tests).'
+tags: [party, webrtc, qr, transport, sync, spec]
+status: draft
+generated:
+  at: 2026-12-21T00:45:00+01:00
+  by: claude-code
+verified:
+  at: 2026-12-21
+  method: 'Done slices: merged PRs and their tests, run in Chromium 158 on one machine. Findings: read-only scout of origin/main on 2026-12-21, line numbers from that state. Open slices are plans.'
+sources:
+  - '../adr/0014-serverless-room-handshake.md'
+  - 'src/lib/webrtc/logic/compactSdp.ts'
+  - 'src/lib/webrtc/qrLink/qrHostLink.ts'
+  - 'src/lib/webrtc/qrLink/qrClientLink.ts'
+  - 'src/modules/room-game/peerTransport.ts'
+  - 'src/modules/room-game/roomTransport.ts'
+  - 'src/modules/party/logic/universalPartyManager.ts'
+  - 'src/modules/sync/useMultiChannelSync.ts'
+---
+
+# Party rooms without a server: remaining slices
+
+Background and decisions: [ADR-0014](../adr/0014-serverless-room-handshake.md). No GitHub issues exist for these slices yet. Path A (listener in the host app) is a separate spike and not part of this file.
+
+## Done (merged)
+
+| PR    | What                                                                                                                                   |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| #1094 | `src/lib/webrtc/logic/compactSdp.ts`: handshake packed into about 95 base64url characters.                                             |
+| #1098 | `src/lib/webrtc/qrLink/`: `QrHostLink` (`createOffer`, `acceptAnswer`), `QrClientLink` (`answer`), no STUN, lost-connection detection. |
+| #1100 | `peerTransport.ts`: last state per channel for phones that connect later (`onPeerConnected`), `relay` option.                          |
+| #1097 | `MqttMailboxService`: all brokers at once (path C fallback works when one broker is blocked).                                          |
+
+Nothing in the app uses the star for party rooms yet. Not tested: phones, Firefox, Safari, a real Wi-Fi.
+
+## Findings for the switch (scout, 2026-12-21)
+
+- **Room games** have one switch point: `getRoomTransport()` / `setRoomTransportFactory` in `roomTransport.ts`. `hello` and `action` go guest → host, `state` and sealed `views` go host → all. Phone-to-phone traffic exists only in `useRoomEvents`: marker events (addressed with `to`) and help events (field `for`, read by all phones). So the host transport needs `relay: true`.
+- **The lobby has no switch point.** `universalPartyManager.subscribeToParty` builds a `MultiChannelSyncCoordinator` with `mailbox: partyMailbox` (`universalPartyManager.ts`, about line 343). `partyMailbox` is also used directly in `usePartyRoomHealth.ts` (`reconnect`, `disconnectedSince`) and `PartyEncryptedRoomNotice.tsx` (`onLockedChannel`).
+- **The lobby is a mesh.** Every device reads every device's messages; presence pings every 3 s feed `lastSeen` and host takeover (`checkHostTakeover`). Over the star this needs the relay, and host takeover cannot work: when the host is gone, the star is gone. Decide what the lobby shows then (see open questions).
+- **Sender stamping.** The host stamps `from` only when the message has a `from` field. Marker and help events use `by`, so they are not stamped.
+- **Ids.** `QrClientLink` takes a `deviceId`; it must be the party player id (`universalPartyManager.getMyPlayerId()`), because the star routes `to` by it.
+- **Large messages.** `sendJson` does not send more than 65,536 characters. Gartic Phone keeps every drawing as Excalidraw JSON in the room state (`garticphone/types.ts`, `content`) and runs on `useRoomReducer`; GuessArt is a second suspect (**Unverified**). Not measured.
+- **Other mailboxes in a party room.** Tabletop uses its own `lgg/tabletop` mailbox with the party room id (`useTabletopSync.ts`); GuessArt and Storyteller use their mailboxes for join links besides `useRoomReducer`. These stay on MQTT until someone moves them.
+
+## Open slices (one PR each, in this order)
+
+1. **Chunking for large messages** in `src/lib/webrtc/qrLink/` (split above a safe size, reassemble, tests). Before any game runs on the star, or Gartic Phone breaks silently.
+2. **Room link registry and switch for room games.** A small registry in `src/modules/room-game/` (room id → host link or guest link). The factory behind `getRoomTransport()` returns: guest with an open link → `createClientPeerTransport`; host with a link → a transport that publishes to the star (`relay: true`, `selfId`) **and** to the existing BroadcastChannel + MQTT transport, and forwards between the two, so QR guests and broker guests can share a room (ADR-0014 path C as fallback); otherwise today's transport. Tests with `createMemoryTransport` and the fake peers. Watch for duplicates when a guest has both a link and a broker.
+3. **Lobby seam.** Give `MultiChannelSyncCoordinator` the same choice (an adapter with the mailbox's `publish` / `subscribe` over the room transport of slice 2), and make `usePartyRoomHealth` treat an open link as "connected".
+4. **Screens:** offer QR in the host's invite block (`ShareLinkBlock.tsx`), answer QR page for the guest, host scanner (`QRScannerDialog.tsx`). Strings in `de` and `en`.
+5. **"Add a player" on a participant's phone** (the participant relays offer and answer over its channel).
+6. **Reconnect screens** for a guest that lost its link, and a leave warning on the host.
+7. **Device run** (Android Chrome, iOS Safari, Firefox; home Wi-Fi and phone hotspot), written up in `docs/reports/`.
+
+## Open questions
+
+Both are [open-questions Q36](../open-questions.md) (maintainer):
+
+- What does a guest see when the host of a star room is gone? Host takeover is not possible on the star. Proposal: the existing "Waiting for the host to reconnect …" state, no takeover. Maintainer decision if takeover matters.
+- Should a room that has QR guests still publish to the brokers when the host is online (mixed room), or only when no guest is linked? Slice 2 assumes mixed.

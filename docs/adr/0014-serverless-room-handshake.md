@@ -79,7 +79,7 @@ MQTT mailbox and tracker signaling as today. It stays as an automatic fallback w
 
 ### Common rules
 
-- **Star only.** Phones talk to the host; the host forwards. `createHostPeerTransport` does not relay a phone's publish to other phones today; room games that need it get a relay option in the host transport (open point 3).
+- **Star only.** Phones talk to the host; the host forwards. `createHostPeerTransport` relays a phone's publish to the other phones when its `relay` option is set (marker and help events, lobby presence need it).
 - **Party lobby too.** The `lgg/party` mailbox gets the same switch as `getRoomTransport()`, otherwise the lobby still needs a broker.
 - **Late joiners.** The host transport keeps the last `kind: 'state'` message per channel and sends it to every peer that connects. This mirrors today's `retain: isStateMessage` and needs no change per game.
 - **No STUN in the QR paths.** Peer connections are created with `iceServers: []` and a short gathering timeout (see verification), so a party without internet does not wait for STUN timeouts.
@@ -149,11 +149,6 @@ Run on 2026-12-20: headless Chromium 158, two separate browser contexts on one m
 3. **Which room games need phone-to-phone messages** (grep `useRoomEvents` users); decides the relay option.
 4. **Melodiq** keeps its tracker-based pairing for now; moving it to the QR-signaled link is a later slice (its microphone stream uses the same data channel).
 
-## Suggested slices after acceptance (one PR each)
+## Slices
 
-1. Pure logic: pack / unpack / template SDP with tests (`src/lib/webrtc/logic/`).
-2. QR-signaled host and client link implementing `PeerHostLike` / `PeerClientLike`; state cache for late joiners in the host transport.
-3. Switch: party lobby and `getRoomTransport()` use the star when a link exists, else path C.
-4. UI: offer QR on the host, answer QR on the guest, host scanner; then "Add a player" on participants; then reconnect screens.
-5. Device matrix run (open point 2), documented in `docs/reports/`.
-6. Spike for path A (open point 1), then its own ADR update.
+Slices 1 and 2, the late-joiner state and the relay option are merged. State and the remaining slices: [SERVERLESS-ROOMS](../tasks/SERVERLESS-ROOMS.md). Path A starts with a spike (open point 1).
