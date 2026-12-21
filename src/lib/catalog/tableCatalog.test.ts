@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { playModesOf, routeFor, spieltischSection, tableModesOf } from './tableCatalog';
+import {
+  directModeOf,
+  playModesOf,
+  routeFor,
+  spieltischSection,
+  tableModesOf,
+} from './tableCatalog';
 
 describe('table catalog', () => {
   it('maps tabletop modes to shared device / own devices', () => {
@@ -41,5 +47,19 @@ describe('table catalog', () => {
     const knister = spieltischSection('dice').find((g) => g.id === 'knister')!;
     expect(knister.modes).toEqual(['shared_device', 'own_devices']);
     expect(routeFor(knister, 'own_devices')).toBe('/party?launch=knister');
+  });
+});
+
+describe('directModeOf', () => {
+  it('returns the only mode', () => {
+    expect(directModeOf({ kind: 'tabletop', modes: ['own_devices'] })).toBe('own_devices');
+  });
+  it('opens route games with both modes on the shared device', () => {
+    expect(directModeOf({ kind: 'route', modes: ['shared_device', 'own_devices'] })).toBe(
+      'shared_device',
+    );
+  });
+  it('asks for tabletop games with both modes', () => {
+    expect(directModeOf({ kind: 'tabletop', modes: ['shared_device', 'own_devices'] })).toBeNull();
   });
 });
