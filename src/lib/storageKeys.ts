@@ -108,6 +108,12 @@ export const STORAGE_KEYS = {
   /** Whether the drum percussion lane is judged ('1'); default display-only (#571). */
   MELODIQ_NOTES_JUDGE_PERCUSSION: 'melodiq_notes_judge_percussion',
 
+  /**
+   * Players entered on this device, shared by the setup screens of all games
+   * (`RosterPlayer[]` JSON, `src/modules/player-management/localRoster.ts`).
+   */
+  LOCAL_ROSTER: 'galaxy_local_roster',
+
   // Werewolf game state
   WEREWOLF_STATE: 'werewolf-game-state',
   WEREWOLF_SETUP_PLAYERS: 'werewolf-setup-players',
