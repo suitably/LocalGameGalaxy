@@ -8,6 +8,25 @@ import {
   removePlayerFromLobby,
   togglePlayerRemoteInLobby,
 } from './playerLogic';
+import { openSharedLobby } from './sharedLobby';
+
+/** The game's own saved list; the first non-empty legacy key wins when it has none. */
+const readSavedPlayers = (
+  storageKey: string,
+  legacyStorageKeys: string[],
+): LobbyPlayerItem[] | null => {
+  const raw = storage.getJson<unknown>(storageKey, null);
+  if (Array.isArray(raw) && raw.length > 0) {
+    return raw.map((p) => normalizePlayerItem(p as string | LobbyPlayerItem));
+  }
+  for (const legacyKey of legacyStorageKeys) {
+    const legacyRaw = storage.getJson<unknown>(legacyKey, null);
+    if (Array.isArray(legacyRaw) && legacyRaw.length > 0) {
+      return legacyRaw.map((p, idx) => normalizePlayerItem(p as string | LobbyPlayerItem, idx > 0));
+    }
+  }
+  return null;
+};
 
 export const useLobbyPlayers = (options: UseLobbyPlayersOptions): UseLobbyPlayersResult => {
   const {
@@ -16,33 +35,35 @@ export const useLobbyPlayers = (options: UseLobbyPlayersOptions): UseLobbyPlayer
     minPlayers = 2,
     maxPlayers,
     legacyStorageKeys = [],
+    shared = false,
   } = options;
 
-  const [players, setPlayers] = useState<LobbyPlayerItem[]>(() => {
-    // 1. Primary storage check
-    const raw = storage.getJson<unknown>(storageKey, null);
-    if (Array.isArray(raw) && raw.length > 0) {
-      return raw.map((p) => normalizePlayerItem(p as string | LobbyPlayerItem));
-    }
+  const [sharedLobby] = useState(() =>
+    shared
+      ? openSharedLobby(
+          {
+            minPlayers,
+            maxPlayers,
+            defaults: defaultPlayers.map((p) => normalizePlayerItem(p)),
+            scope: storageKey,
+          },
+          readSavedPlayers(storageKey, legacyStorageKeys),
+        )
+      : null,
+  );
 
-    // 2. Legacy fallback check
-    for (const legacyKey of legacyStorageKeys) {
-      const legacyRaw = storage.getJson<unknown>(legacyKey, null);
-      if (Array.isArray(legacyRaw) && legacyRaw.length > 0) {
-        return legacyRaw.map((p, idx) =>
-          normalizePlayerItem(p as string | LobbyPlayerItem, idx > 0),
-        );
-      }
-    }
-
-    // 3. Default fallback
-    return defaultPlayers.map((p) => normalizePlayerItem(p));
-  });
+  const [players, setPlayers] = useState<LobbyPlayerItem[]>(
+    () =>
+      sharedLobby?.players ??
+      readSavedPlayers(storageKey, legacyStorageKeys) ??
+      defaultPlayers.map((p) => normalizePlayerItem(p)),
+  );
 
   // Persist whenever players or storageKey changes
   useEffect(() => {
-    storage.setJson(storageKey, players);
-  }, [players, storageKey]);
+    if (sharedLobby) sharedLobby.save(players);
+    else storage.setJson(storageKey, players);
+  }, [players, storageKey, sharedLobby]);
 
   const addPlayer = useCallback(
     (name: string, isRemote = false): boolean => {
