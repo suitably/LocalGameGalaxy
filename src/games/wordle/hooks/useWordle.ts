@@ -34,7 +34,7 @@ export function useWordle(
   }, [dictionaryOnly, language]);
 
   // Cached state for practice mode so switching between modes doesn't lose practice progress
-  const practiceStateRef = useRef<WordleState | null>(null);
+  const practiceStateRef = useRef<{ language: string; state: WordleState } | null>(null);
 
   const [state, setState] = useState<WordleState>(() => {
     const mode = customWord ? 'duel' : initialMode;
@@ -145,10 +145,10 @@ export function useWordle(
         return prev;
       }
       const clean = normalizeWord(letter);
-      if (!clean) return prev;
+      if (!clean || prev.currentInput.length + clean.length > 5) return prev;
       return {
         ...prev,
-        currentInput: (prev.currentInput + clean).substring(0, 5),
+        currentInput: prev.currentInput + clean,
         message: null,
       };
     });
@@ -243,7 +243,7 @@ export function useWordle(
 
         // Cache practice state if switching away from practice
         if (prev.mode === 'practice') {
-          practiceStateRef.current = prev;
+          practiceStateRef.current = { language, state: prev };
         }
 
         if (newMode === 'daily') {
@@ -253,8 +253,9 @@ export function useWordle(
 
         if (newMode === 'practice') {
           // Restore cached in-progress practice state if available
-          if (practiceStateRef.current && practiceStateRef.current.status === 'playing') {
-            return practiceStateRef.current;
+          const cached = practiceStateRef.current;
+          if (cached && cached.language === language && cached.state.status === 'playing') {
+            return cached.state;
           }
           // Otherwise start a new practice game
           return {
@@ -311,7 +312,7 @@ export function useWordle(
           invalidWordShake: false,
           message: null,
         };
-        practiceStateRef.current = newState;
+        practiceStateRef.current = { language, state: newState };
         setState(newState);
       }
     },

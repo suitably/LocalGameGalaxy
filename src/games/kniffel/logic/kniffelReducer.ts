@@ -61,6 +61,8 @@ export function kniffelReducer(state: KniffelState, action: KniffelAction): Knif
       if (state.rollCount >= 3) return state;
       return {
         ...state,
+        // Re-rolling with every die held yields the same dice: still the same roll.
+        bonusTaken: action.dice.every((d, i) => d === state.dice[i]) ? state.bonusTaken : false,
         dice: action.dice,
         rollCount: state.rollCount + 1,
       };
@@ -80,7 +82,15 @@ export function kniffelReducer(state: KniffelState, action: KniffelAction): Knif
       if (!currentPlayer) return state;
       const isBonus = action.category === 'kniffel_bonus';
       // The bonus is paid once per turn (a manual entry without a roll may repeat).
-      if (isBonus && state.rollCount > 0 && state.bonusTaken) return state;
+      const last = state.moveHistory[state.moveHistory.length - 1];
+      // Saves from before `bonusTaken` existed: derive it from the last move.
+      const bonusTaken =
+        state.bonusTaken ??
+        (!!last &&
+          last.category === 'kniffel_bonus' &&
+          last.playerIndex === state.activePlayerIndex &&
+          last.previousRollCount === state.rollCount);
+      if (isBonus && state.rollCount > 0 && bonusTaken) return state;
 
       let newScoreValue: number;
       const previousScore = currentPlayer.scores[action.category];
@@ -119,7 +129,7 @@ export function kniffelReducer(state: KniffelState, action: KniffelAction): Knif
         heldDice: isBonus ? state.heldDice : [false, false, false, false, false],
         rollCount: isBonus ? state.rollCount : 0,
         isGameOver: isOver,
-        bonusTaken: isBonus ? state.bonusTaken || state.rollCount > 0 : false,
+        bonusTaken: isBonus ? bonusTaken || state.rollCount > 0 : false,
         moveHistory: [
           ...state.moveHistory,
           {
@@ -130,7 +140,7 @@ export function kniffelReducer(state: KniffelState, action: KniffelAction): Knif
             previousDice: [...state.dice],
             previousHeldDice: [...state.heldDice],
             previousRollCount: state.rollCount,
-            previousBonusTaken: !!state.bonusTaken,
+            previousBonusTaken: bonusTaken,
           },
         ],
       };
@@ -187,7 +197,6 @@ export function kniffelReducer(state: KniffelState, action: KniffelAction): Knif
       return {
         ...state,
         activePlayerIndex: action.index,
-        bonusTaken: false,
       };
     }
 

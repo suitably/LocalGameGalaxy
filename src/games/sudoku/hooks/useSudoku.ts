@@ -11,6 +11,7 @@ import {
   dropMovesForCell,
   initialStats,
   isResumableState,
+  isUntouched,
   recordCompletion,
 } from '../logic/moves';
 import type { SudokuDifficulty, SudokuMove, SudokuState, SudokuStats } from '../logic/types';
@@ -100,9 +101,9 @@ export function useSudoku(initialDifficulty: SudokuDifficulty = 'medium') {
         isGameOver: false,
         hintsUsed: 0,
       });
-      setStats((prev) => ({ ...prev, played: prev.played + 1 }));
+      if (!isUntouched(state)) setStats((prev) => ({ ...prev, played: prev.played + 1 }));
     },
-    [state.difficulty],
+    [state],
   );
 
   const selectCell = useCallback((row: number, col: number) => {

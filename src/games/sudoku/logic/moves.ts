@@ -20,6 +20,13 @@ export function initialStats(stored: SudokuStats, resuming: boolean): SudokuStat
   return resuming ? stored : { ...stored, played: stored.played + 1 };
 }
 
+/** True while the puzzle has no entered digits and no hints, so a new game need not count again. */
+export function isUntouched(state: SudokuState): boolean {
+  return (
+    state.hintsUsed === 0 && state.grid.every((r) => r.every((c) => c.isInitial || c.value === 0))
+  );
+}
+
 /** Records a finished game (by input or by the last hint). */
 export function recordCompletion(
   stats: SudokuStats,

@@ -110,16 +110,29 @@ const ESCAPES: Record<string, string> = {
 export function decodeLuaString(raw: string): string {
   const long = /^\[(=*)\[\n?([\s\S]*)\]\1\]$/.exec(raw);
   if (long) return long[2];
-  return raw
-    .slice(1, -1)
-    .replace(
-      /\\(?:x([0-9a-fA-F]{2})|(\d{1,3})|(.))/g,
-      (_, hex?: string, dec?: string, c?: string) => {
-        if (hex) return String.fromCharCode(parseInt(hex, 16));
-        if (dec) return String.fromCharCode(Math.min(parseInt(dec, 10), 255));
-        return ESCAPES[c ?? ''] ?? c ?? '';
-      },
-    );
+  const bytes: number[] = [];
+  const flush = (): string => {
+    if (!bytes.length) return '';
+    const arr = Uint8Array.from(bytes);
+    bytes.length = 0;
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(arr);
+    } catch {
+      return Array.from(arr, (b) => String.fromCharCode(b)).join('');
+    }
+  };
+  let out = '';
+  const body = raw.slice(1, -1);
+  const re = /\\(?:x([0-9a-fA-F]{2})|(\d{1,3})|([\s\S]))|([^\\]+)/g;
+  for (const m of body.matchAll(re)) {
+    if (m[1] || m[2]) {
+      bytes.push(m[1] ? parseInt(m[1], 16) : Math.min(parseInt(m[2], 10), 255));
+      continue;
+    }
+    out += flush();
+    out += m[4] ?? ESCAPES[m[3] ?? ''] ?? m[3] ?? '';
+  }
+  return out + flush();
 }
 
 /** TTS API namespaces; any other capitalised base (`DeckOBJ.shuffle()`) is a script variable. */
