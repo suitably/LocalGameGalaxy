@@ -8,6 +8,8 @@ export const STORAGE_KEYS = {
   HELPER_URL: 'melodiq_helper_url',
   HELPER_TOKEN: 'melodiq_helper_token',
   HELPER_ACTIVE: 'melodiq_enable_helper',
+  /** '1' once the user confirmed the copyright note of library sharing (ADR-0015). */
+  LIBRARY_SHARE_NOTE_SEEN: 'galaxy_library_share_note_seen',
   /** Docker compose generator choices in Settings → Server. */
   COMPOSE_GENERATOR: 'galaxy_compose_generator',
   SIGNALING_URL: 'galaxy_signaling_url',

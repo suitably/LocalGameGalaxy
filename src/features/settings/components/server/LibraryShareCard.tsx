@@ -1,0 +1,65 @@
+import React from 'react';
+import { Alert, Box, Divider, Paper, Typography } from '@mui/material';
+import LibraryIcon from '@mui/icons-material/LibraryMusicRounded';
+import { useTranslation } from 'react-i18next';
+import { settingsCardSx } from '../../../../components/settings/settingsStyles';
+import { ConfirmDialog } from '../../../../components/common/ConfirmDialog';
+import { useLibraryShare } from './useLibraryShare';
+import { useLibraryPull } from './useLibraryPull';
+import { useCopyrightNote } from './useCopyrightNote';
+import { LibraryShareGive } from './LibraryShareGive';
+import { LibraryPullConnect } from './LibraryPullConnect';
+import { LibraryPullList } from './LibraryPullList';
+
+/**
+ * Library sharing between two companion servers on one network (ADR-0015 decision 4): this
+ * server shares with one device, or copies chosen items from another server's share.
+ * Hidden when the server has no share routes or this key may not manage it.
+ */
+export const LibraryShareCard: React.FC = () => {
+  const { t } = useTranslation();
+  const share = useLibraryShare();
+  const pull = useLibraryPull();
+  const note = useCopyrightNote();
+  if (!share.status && !pull.status) return null;
+
+  const error = share.error ?? pull.error;
+  return (
+    <Paper id="settings-section-library-share" sx={settingsCardSx}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.5 }}>
+        <LibraryIcon color="primary" sx={{ fontSize: 28 }} />
+        <Typography variant="h6" fontWeight={700}>
+          {t('server.library_share.title')}
+        </Typography>
+      </Box>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+        {t('server.library_share.desc')}
+      </Typography>
+      {error && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {error}
+        </Alert>
+      )}
+
+      {share.status && (
+        <LibraryShareGive share={share} onOpen={() => note.guard(() => void share.open())} />
+      )}
+      {share.status && pull.status && <Divider sx={{ my: 3 }} />}
+      {pull.status &&
+        (pull.status.connected ? (
+          <LibraryPullList pull={pull} onStart={() => note.guard(() => void pull.start())} />
+        ) : (
+          <LibraryPullConnect busy={pull.busy} onConnect={pull.connect} />
+        ))}
+
+      <ConfirmDialog
+        open={note.open}
+        title={t('server.library_share.note_title')}
+        message={t('server.library_share.note_text')}
+        confirmText={t('server.library_share.note_confirm')}
+        onConfirm={note.confirm}
+        onCancel={note.cancel}
+      />
+    </Paper>
+  );
+};

@@ -1,0 +1,179 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Alert,
+  Box,
+  Button,
+  Checkbox,
+  Chip,
+  LinearProgress,
+  List,
+  ListItem,
+  ListItemButton,
+  ListItemIcon,
+  ListItemText,
+  TextField,
+  Typography,
+} from '@mui/material';
+import { useTranslation } from 'react-i18next';
+import type { PullItemState } from '../../../../lib/companion/libraryShareApi';
+import {
+  filterItems,
+  formatBytes,
+  itemKey,
+  pullProgress,
+} from '../../../../lib/companion/libraryShareLogic';
+import type { LibraryPullState } from './useLibraryPull';
+
+const pillSx = { borderRadius: 999, textTransform: 'none' } as const;
+const STATUS_COLOR = {
+  pending: 'default',
+  running: 'info',
+  done: 'success',
+  present: 'default',
+  error: 'error',
+  cancelled: 'warning',
+} as const;
+
+interface LibraryPullListProps {
+  pull: LibraryPullState;
+  /** Starts the copy (the card asks for the copyright note first). */
+  onStart: () => void;
+}
+
+/** The other server's items with checkboxes, the copy button and the job's progress. */
+export const LibraryPullList: React.FC<LibraryPullListProps> = ({ pull, onStart }) => {
+  const { t, i18n } = useTranslation();
+  const [query, setQuery] = useState('');
+  const { status, items, selected, selection, busy } = pull;
+  const listed = useMemo(() => filterItems(items, query), [items, query]);
+  const jobByKey = useMemo(
+    () => new Map<string, PullItemState>((status?.items ?? []).map((i) => [itemKey(i), i])),
+    [status],
+  );
+  const progress = pullProgress(status?.items ?? []);
+  const running = status?.running === true;
+  const size = (bytes: number) => formatBytes(bytes, i18n.language);
+
+  return (
+    <Box>
+      <Typography variant="subtitle1" fontWeight={700}>
+        {t('server.library_share.take_title')}
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 2, wordBreak: 'break-all' }}>
+        {t('server.library_share.take_connected', { url: status?.source?.url ?? '' })}
+      </Typography>
+
+      {(running || progress.finished) && (
+        <Box sx={{ mb: 2 }}>
+          <LinearProgress
+            variant="determinate"
+            value={progress.percent}
+            aria-label={t('server.library_share.progress')}
+          />
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+            {t('server.library_share.summary', {
+              copied: progress.counts.done,
+              present: progress.counts.present,
+              failed: progress.counts.error,
+              open: progress.counts.pending + progress.counts.running + progress.counts.cancelled,
+            })}
+          </Typography>
+        </Box>
+      )}
+
+      {items.length === 0 ? (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          {t('server.library_share.empty')}
+        </Alert>
+      ) : (
+        <>
+          <TextField
+            size="small"
+            fullWidth
+            label={t('server.library_share.search')}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            sx={{ mb: 1 }}
+          />
+          <List dense sx={{ maxHeight: '22rem', overflowY: 'auto', mb: 2 }}>
+            {listed.map((item) => {
+              const key = itemKey(item);
+              const job = jobByKey.get(key);
+              return (
+                <ListItem
+                  key={key}
+                  disablePadding
+                  secondaryAction={
+                    job ? (
+                      <Chip
+                        size="small"
+                        color={STATUS_COLOR[job.status]}
+                        label={t(`server.library_share.status.${job.status}`)}
+                      />
+                    ) : item.folderExists ? (
+                      <Chip size="small" label={t('server.library_share.folder_exists')} />
+                    ) : null
+                  }
+                >
+                  <ListItemButton onClick={() => pull.toggle(item)} disabled={running} dense>
+                    <ListItemIcon sx={{ minWidth: 36 }}>
+                      <Checkbox
+                        edge="start"
+                        size="small"
+                        checked={selected.has(key)}
+                        tabIndex={-1}
+                        disableRipple
+                      />
+                    </ListItemIcon>
+                    <ListItemText
+                      primary={item.creator ? `${item.creator} – ${item.title}` : item.title}
+                      secondary={
+                        job?.error ??
+                        `${t(`server.library_share.kind.${item.kind}`)} · ${size(item.bytes)}`
+                      }
+                      slotProps={{ secondary: { color: job?.error ? 'error' : undefined } }}
+                      sx={{ pr: 10 }}
+                    />
+                  </ListItemButton>
+                </ListItem>
+              );
+            })}
+          </List>
+        </>
+      )}
+
+      <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
+        {running ? (
+          <Button variant="outlined" onClick={pull.cancel} sx={pillSx}>
+            {t('server.library_share.cancel_copy')}
+          </Button>
+        ) : (
+          <>
+            <Button
+              variant="contained"
+              onClick={onStart}
+              disabled={busy || selection.items.length === 0}
+              sx={pillSx}
+            >
+              {t('server.library_share.copy', {
+                count: selection.items.length,
+                size: size(selection.bytes),
+              })}
+            </Button>
+            <Button
+              variant="outlined"
+              onClick={() => pull.toggleListed(listed)}
+              disabled={listed.length === 0}
+              sx={pillSx}
+            >
+              {t('server.library_share.toggle_all')}
+            </Button>
+          </>
+        )}
+        <Button variant="text" onClick={pull.disconnect} disabled={busy} sx={pillSx}>
+          {t('server.library_share.disconnect')}
+        </Button>
+      </Box>
+    </Box>
+  );
+};
