@@ -1,1 +1,0 @@
-- Internal: Melodiq empty lists (history, playlists, playlist songs, scoreboard history, playlist picker) use the shared `EmptyState` instead of inline text placeholders.

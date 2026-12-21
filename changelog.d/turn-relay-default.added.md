@@ -1,1 +1,0 @@
-- **Connection:** phones off the host's Wi-Fi now connect through the Nexumia TURN relay (Cloudflare) when a direct connection fails. It can be turned off in the connection settings; your own TURN server still takes precedence.

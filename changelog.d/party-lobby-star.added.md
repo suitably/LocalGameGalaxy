@@ -1,1 +1,0 @@
-- **Serverless party rooms, groundwork** (ADR-0014): the party lobby (player list, presence) can now run over the QR-signaled WebRTC star as well, and a room on the star no longer reports the connection service as unreachable. No screen switches it on yet.

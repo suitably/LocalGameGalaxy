@@ -1,1 +1,0 @@
-Party room: guests no longer stay on the waiting text after the host starts Werewolf or Imposter; a guest who reloads rejoins the running game; guests see when the host is gone or the connection service is unreachable, with "Try again" and a way back to the party room.

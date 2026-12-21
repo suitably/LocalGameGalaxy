@@ -1,1 +1,0 @@
-- **Start button stays reachable:** the "start game" button of Cards, Imposter, Werewolf (local and room), Whisperword, Storyteller, GuessArt and scripted tabletop setups is now one shared sticky bar at the bottom of the screen, so phones with long player lists no longer need scrolling to start.

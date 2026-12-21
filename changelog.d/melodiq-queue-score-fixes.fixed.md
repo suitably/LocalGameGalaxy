@@ -1,1 +1,0 @@
-Melodiq: the "Add songs" list on the queue page is visible again; score digits are readable on the stage; ratings, ranks and result labels are translated and in sentence case; the library shows a loading state; singers whose microphone is off get a hint.

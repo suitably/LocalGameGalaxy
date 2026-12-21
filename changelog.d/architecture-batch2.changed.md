@@ -1,1 +1,0 @@
-Internal clean-up: room games share one set of host-permission helpers and must state their permission rule, Word Guess no longer risks counting a finished game twice, the Qwixx rules are split into smaller files, and seven games check saved data before using it, so a damaged save falls back to a fresh start instead of an error.

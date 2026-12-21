@@ -1,1 +1,0 @@
-- **Melodiq: Presentation API cast removed**: the "Cast to TV" menu item and the cast receiver path are gone (it never worked on Chrome for Android or in the app). Show the TV on another device with "Show on another TV" (link or QR code), or open the TV window on the same device.

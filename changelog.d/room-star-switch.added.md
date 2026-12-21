@@ -1,1 +1,0 @@
-- **Serverless party rooms, groundwork** (ADR-0014): the transport of party-room games can now carry a room over the QR-signaled WebRTC star, with the connection services as fallback and for guests outside the Wi-Fi. No screen switches it on yet.

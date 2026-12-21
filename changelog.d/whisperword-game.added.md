@@ -1,1 +1,0 @@
-- **Flüsterwort (Whisperword)**: new social deduction game for 4–12 players on one phone. The table finds a secret word with yes/no questions, the Archivist answers by tapping, a hidden Forger leads astray and a hidden Confidant helps.

@@ -1,1 +1,0 @@
-- **Five Dice and Dice Grid use the width of a laptop screen**: dice and controls sit beside the score sheet or grid instead of above it. On phones the manual number buttons of Dice Grid are larger, GuessArt's help moved to the info icon in the header, and leftover German fallback names ("Spieler 1") follow the app language.

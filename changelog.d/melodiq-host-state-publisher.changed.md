@@ -1,1 +1,0 @@
-- **Melodiq host state from one place**: the game state the host sends to the TV and the phones is built and sent by one publisher. TVs that joined over the network no longer receive the phones' copy of it as well (less traffic during a song), and the "song stopped" state is never throttled away.

@@ -1,1 +1,0 @@
-- **Imposter and Werewolf: unbiased shuffle**: player and role assignment used `sort(() => Math.random() - 0.5)`, which is biased; both now use the shared Fisher-Yates `shuffle()`.

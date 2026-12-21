@@ -1,1 +1,0 @@
-- **Log messages**: room and instrument names are passed to the console as arguments instead of being part of the format string (soundfont loader, MQTT mailbox).

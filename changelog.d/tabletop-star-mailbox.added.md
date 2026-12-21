@@ -1,1 +1,0 @@
-- **Tabletop in a party room without internet** (ADR-0014): tabletop games now also use the direct connection of a party room when it exists, like the lobby and the other room games. Over the internet nothing changes.

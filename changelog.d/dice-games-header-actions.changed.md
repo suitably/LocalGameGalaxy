@@ -1,1 +1,0 @@
-- **Five Dice and Dice Grid: actions moved into the header**: show/hide dice, undo, players, restart and the score guide sit in the top bar like in every other game; the toolbar row above the dice is gone. Color Rows opens its rules from the info icon in the header.

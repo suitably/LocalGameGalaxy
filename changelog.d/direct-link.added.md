@@ -1,1 +1,0 @@
-- **Direct party rooms, guest and host link** (ADR-0014 path A): `src/lib/webrtc/directLink/` connects a guest to the host device's room listener from the invite link alone and reconnects by itself; the host app reaches the listener over a local socket. Not wired into the party lobby yet.
