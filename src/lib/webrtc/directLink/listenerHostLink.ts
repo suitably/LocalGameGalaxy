@@ -27,8 +27,8 @@ const LISTENER_RETRY_MS = [500, 1000, 2000, 5000];
 export interface ListenerHostLinkOptions {
   /** `controlUrl` of `GET /api/room-listener`; holds the host token. */
   controlUrl: string;
-  /** Decides about a guest: its device id to admit it, null to reject it. */
-  admit: (hello: unknown) => string | null;
+  /** Decides about a guest: its device id to admit it, null to reject it. May be async. */
+  admit: (hello: unknown) => string | null | Promise<string | null>;
   createSocket?: (url: string) => SocketLike;
   retryMs?: number[];
 }
@@ -84,7 +84,7 @@ export class ListenerHostLink {
   private readonly peerListeners = new Set<PeerListener>();
   private readonly stateListeners = new Set<(state: ListenerHostState) => void>();
   private readonly controlUrl: string;
-  private readonly admit: (hello: unknown) => string | null;
+  private readonly admit: ListenerHostLinkOptions['admit'];
   private readonly createSocket: (url: string) => SocketLike;
   private readonly retryMs: number[];
 
@@ -206,23 +206,9 @@ export class ListenerHostLink {
         for (const peerId of frame.ids) this.addPeer(peerId);
         return;
       }
-      case 'hello': {
-        let peerId: string | null = null;
-        try {
-          peerId = this.admit(parseJson(frame.data));
-        } catch (err) {
-          log.warn('Admission check failed:', err);
-        }
-        if (!peerId) {
-          this.sendControl({ t: 'drop', peer: frame.peer });
-          return;
-        }
-        this.sendControl({ t: 'admit', peer: frame.peer, id: peerId });
-        // A reload reuses the id: start with a fresh reader and announce the guest again.
-        this.peers.delete(peerId);
-        this.addPeer(peerId);
+      case 'hello':
+        void this.decide(frame.peer, frame.data);
         return;
-      }
       case 'msg': {
         const peer = this.peers.get(frame.from);
         if (!peer) return;
@@ -235,6 +221,26 @@ export class ListenerHostLink {
       case 'left':
         this.removePeer(frame.id);
     }
+  }
+
+  private async decide(peer: number, hello: string): Promise<void> {
+    const { socket } = this;
+    let peerId: string | null = null;
+    try {
+      peerId = await this.admit(parseJson(hello));
+    } catch (err) {
+      log.warn('Admission check failed:', err);
+    }
+    // The answer belongs to the socket the hello came from; after a reconnect it comes again.
+    if (this.socket !== socket) return;
+    if (!peerId) {
+      this.sendControl({ t: 'drop', peer });
+      return;
+    }
+    this.sendControl({ t: 'admit', peer, id: peerId });
+    // A reload reuses the id: start with a fresh reader and announce the guest again.
+    this.peers.delete(peerId);
+    this.addPeer(peerId);
   }
 
   private addPeer(peerId: string): void {

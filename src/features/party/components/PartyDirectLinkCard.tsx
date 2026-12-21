@@ -6,16 +6,26 @@ import React, { useState } from 'react';
 import { Alert, Box, Button, Card, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { QrCodeBox } from '../../../modules/sharing/ShareLinkBlock';
-import { usePartyQrGuest } from '../../../modules/party';
+import { usePartyDirectGuest, usePartyQrGuest } from '../../../modules/party';
 
 export const PartyDirectLinkCard: React.FC<{ roomId: string; isHost: boolean }> = ({
   roomId,
   isHost,
 }) => {
   const { t } = useTranslation();
-  const link = usePartyQrGuest(roomId, isHost);
+  // Join data of a room listener in the invite link wins: one scan is enough then (path A).
+  const viaListener = usePartyDirectGuest(roomId, isHost);
+  const link = usePartyQrGuest(roomId, isHost || viaListener.wanted);
   const [dismissed, setDismissed] = useState(false);
-  if (!link || dismissed) return null;
+  if (dismissed) return null;
+  if (viaListener.wanted) {
+    return viaListener.link?.state === 'open' ? (
+      <Alert severity="success" onClose={() => setDismissed(true)} sx={{ mb: 2 }}>
+        {t('party.direct.guestConnected')}
+      </Alert>
+    ) : null;
+  }
+  if (!link) return null;
 
   if (link.state === 'open') {
     return (

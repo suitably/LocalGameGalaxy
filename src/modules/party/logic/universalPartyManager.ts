@@ -1,5 +1,6 @@
 import { partyLobbyLink } from './partyLobbyLink';
 import { closePartyQrLinks } from './partyQrLinks';
+import { closePartyDirectLinks, resumePartyDirectLinks } from './partyDirectLinks';
 import { BASE36_ALPHABET, CODE_ALPHABET, randomString } from '../../../lib/secureRandom';
 import { storage, sessionStorageSafe, STORAGE_KEYS, STORAGE_PREFIXES } from '../../../lib/storage';
 import { MultiChannelSyncCoordinator, ensureRoomKey } from '../../sync';
@@ -340,6 +341,8 @@ class UniversalPartyManager {
   }
 
   public subscribeToParty(roomId: string): void {
+    // A room listener on the host device (ADR-0014 path A): take the connection up again.
+    resumePartyDirectLinks(roomId, this.getMyPlayerId(), this.isHost(roomId));
     const channelId = this.channelOf(roomId);
     if (this.sync && this.syncChannelId === channelId) return;
     this.sync?.stop();
@@ -521,6 +524,7 @@ class UniversalPartyManager {
     this.syncChannelId = null;
     // After the farewell above, which still travels over a direct connection.
     closePartyQrLinks();
+    closePartyDirectLinks();
     storage.remove(`${STORAGE_PREFIXES.PARTY_STATE}${roomId}`);
     sessionStorageSafe.remove(`${STORAGE_PREFIXES.PARTY_HOST_ID}${roomId}`);
   }
