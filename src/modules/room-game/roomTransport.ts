@@ -4,23 +4,17 @@
  * Every room message — host-run state (`useRoomReducer`) and live events (`useRoomEvents`) —
  * goes through a `RoomTransport`. The default sends over BroadcastChannel (same device,
  * channel `room_<channel>`) and the MQTT mailbox `lgg/room`. `getRoomTransport()` is the one
- * place that picks the transport per room, so another one (e.g. a WebRTC data channel) can be
- * swapped in without touching games.
+ * place that picks the transport per room. Its default also carries a room over the QR-signaled
+ * WebRTC star when one is registered for the room (`roomStar.ts`, ADR-0014).
  */
 import { MqttMailboxService, getRoomKey } from '../sync';
+import { isStateMessage, type RoomTransport } from './roomMessages';
+import { createStarAwareTransport } from './roomStar';
 
-export interface RoomTransport {
-  publish(channel: string, msg: unknown): void;
-  /** Delivers every message on `channel` (possibly the sender's own); returns unsubscribe. */
-  subscribe(channel: string, fn: (msg: unknown) => void): () => void;
-}
+export type { RoomTransport };
 
 /** Room of each channel used through `getRoomTransport(roomId)`: its key encrypts the channel. */
 const channelRooms = new Map<string, string>();
-
-/** A host-run state message: the only kind a late joiner needs (retained on MQTT). */
-export const isStateMessage = (msg: unknown): boolean =>
-  typeof msg === 'object' && msg !== null && (msg as { kind?: unknown }).kind === 'state';
 
 // One mailbox per message type would be equal; the payload is untyped on the wire anyway.
 export const roomMailbox = new MqttMailboxService<unknown>({
@@ -104,6 +98,19 @@ export function createMemoryTransport(): RoomTransport {
   };
 }
 
+/** The MQTT mailbox alone: what the star's host uses to pass messages to and from broker guests. */
+const brokerOnlyTransport: RoomTransport = {
+  publish(channel, msg) {
+    roomMailbox.publish(channel, msg).catch((err) => {
+      console.warn('[RoomTransport] MQTT publish failed:', err);
+    });
+  },
+  subscribe: (channel, fn) =>
+    roomMailbox.subscribe(channel, (payload) => {
+      if (payload) fn(payload);
+    }),
+};
+
 type RoomTransportFactory = (roomId: string) => RoomTransport;
 
 let defaultTransport: RoomTransport | null = null;
@@ -111,7 +118,12 @@ const boundTransports = new Map<string, RoomTransport>();
 const defaultFactory: RoomTransportFactory = (roomId) => {
   let bound = boundTransports.get(roomId);
   if (!bound) {
-    bound = bindTransportToRoom((defaultTransport ??= createBroadcastMqttTransport()), roomId);
+    // BroadcastChannel + brokers, and the QR-signaled star once `setRoomStar` names one (ADR-0014).
+    bound = createStarAwareTransport(
+      roomId,
+      bindTransportToRoom((defaultTransport ??= createBroadcastMqttTransport()), roomId),
+      bindTransportToRoom(brokerOnlyTransport, roomId),
+    );
     boundTransports.set(roomId, bound);
   }
   return bound;
