@@ -36,14 +36,14 @@ All slices are behaviour-neutral unless marked. Status: open / fixed / decision.
 
 | Id    | Sev | Finding                                                                                              | Slice | Status   |
 | ----- | --- | ---------------------------------------------------------------------------------------------------- | ----- | -------- |
-| AR-1  | H   | Side effects inside `setState` updaters (6 sites; Word Guess can count a game twice)                 | C3    | partly   |
+| AR-1  | H   | Side effects inside `setState` updaters (6 sites; Word Guess can count a game twice)                 | C3    | done     |
 | AR-2  | H   | Deprecated `storage.*` wrappers still used 112 times                                                 | C1    | done     |
-| AR-3  | H   | Host check and `*RoomAllows` hand-written per game; `authorize` defaults to "allow everything"       | C6    | open     |
+| AR-3  | H   | Host check and `*RoomAllows` hand-written per game; `authorize` defaults to "allow everything"       | C6    | done     |
 | AR-4  | M   | Two party share-link builders (party module and Gartic Phone)                                        | C2    | done     |
-| AR-5  | M   | Persisted state parsed per game, 13 unchecked casts                                                  | C8    | open     |
+| AR-5  | M   | Persisted state parsed per game, 13 unchecked casts                                                  | C8    | partly   |
 | AR-6  | M   | Game rules in hooks: Darts, Word Guess, Draw & Guess, Melodiq scoring                                | C4/C7 | partly   |
 | AR-7  | M   | Game Table reducer calls `Math.random()` / `Date.now()` although a context with rng and clock exists | C2    | done     |
-| AR-8  | M   | `qwixxReducer.ts` 717 lines: scoring, rules and reducer in one file                                  | C7    | open     |
+| AR-8  | M   | `qwixxReducer.ts` 717 lines: scoring, rules and reducer in one file                                  | C7    | done     |
 | AR-9  | M   | Werewolf `gameReducer.ts` 599 lines, one 290-line case                                               | C5    | done     |
 | AR-10 | L   | `storageCore.ts`: key registry and engine in one file                                                | C1    | done     |
 | AR-11 | M   | Stale-closure risks behind `exhaustive-deps` disables (Melodiq sync effects) — may change behaviour  | C3    | done     |

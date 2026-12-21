@@ -1,6 +1,7 @@
 import { useReducer, useEffect, useState, useCallback } from 'react';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { INITIAL_KNISTER_STATE } from './logic/knisterReducer';
+import { isSavedKnisterState } from './logic/persistedState';
 import { knisterLocalReducer, type KnisterLocalState } from './logic/knisterLocal';
 
 interface Cell {
@@ -9,8 +10,8 @@ interface Cell {
 }
 
 const loadInitialState = (initial: KnisterLocalState): KnisterLocalState => {
-  const saved = storage.getJson<KnisterLocalState | null>(STORAGE_KEYS.KNISTER_CURRENT_GAME, null);
-  if (saved && Array.isArray(saved.players) && saved.players.length > 0) {
+  const saved = storage.getValidated(STORAGE_KEYS.KNISTER_CURRENT_GAME, isSavedKnisterState, null);
+  if (saved) {
     return {
       ...initial,
       ...saved,

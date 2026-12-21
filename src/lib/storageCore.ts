@@ -73,6 +73,15 @@ export const storage = {
     return parseJsonOr(this.get(key), fallback);
   },
 
+  /**
+   * Like `getJson`, but the parsed value must pass `guard`; a missing key, malformed JSON or a
+   * wrong shape returns `fallback`. Use this for persisted state instead of an unchecked cast.
+   */
+  getValidated<T, F = T>(key: string, guard: (value: unknown) => value is T, fallback: F): T | F {
+    const parsed = parseJsonOr<unknown>(this.get(key), undefined);
+    return guard(parsed) ? parsed : fallback;
+  },
+
   setJson<T>(key: string, value: T): void {
     this.set(key, JSON.stringify(value));
   },

@@ -1,3 +1,4 @@
+import { allowAll } from './authorize';
 import { describe, expect, it } from 'vitest';
 import { RoomStatePeer } from './roomPeer';
 import { createMemoryTransport } from './roomTransport';
@@ -36,6 +37,7 @@ describe('room game resume after a host change', () => {
       isHost: false,
       reducer,
       initialState: { hostId: '', n: 0 },
+      authorize: allowAll,
       onChange: () => {},
       persist: (h) => saved.push(h.rev),
     });
@@ -48,6 +50,7 @@ describe('room game resume after a host change', () => {
       reducer,
       initialState: { hostId: '', n: 0 },
       initialHost: { state: { hostId: 'g', n: 2 }, rev: 5 },
+      authorize: allowAll,
       onChange: () => {},
     });
     host.start();

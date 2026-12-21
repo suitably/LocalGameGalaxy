@@ -29,7 +29,7 @@ export function hostApply<S, A>(
   action: A,
   from: string,
   reducer: (state: S, action: A) => S,
-  authorize: (state: S, action: A, from: string) => boolean = () => true,
+  authorize: (state: S, action: A, from: string) => boolean,
 ): RoomHost<S> | null {
   if (!authorize(host.state, action, from)) return null;
   const next = reducer(host.state, action);

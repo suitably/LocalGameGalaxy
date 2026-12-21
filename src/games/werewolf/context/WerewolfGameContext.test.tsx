@@ -9,6 +9,10 @@ vi.mock('../../../lib/storage', async (importOriginal) => ({
     get: (key: string, fallback = '') => stored.get(key) ?? fallback,
     getJson: (key: string, fallback: unknown) =>
       stored.has(key) ? JSON.parse(stored.get(key)!) : fallback,
+    getValidated: (key: string, guard: (v: unknown) => boolean, fallback: unknown) => {
+      const value = stored.has(key) ? JSON.parse(stored.get(key)!) : undefined;
+      return guard(value) ? value : fallback;
+    },
     setJson: (key: string, value: unknown) => stored.set(key, JSON.stringify(value)),
     remove: (key: string) => stored.delete(key),
   },

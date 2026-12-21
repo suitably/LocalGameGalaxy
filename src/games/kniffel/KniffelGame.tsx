@@ -9,8 +9,9 @@ import { useIsDesktop, useIsShortLandscape } from '../../hooks/useBreakpoint';
 import { usePassAndPlayTurns } from '../../modules/pass-and-play';
 
 import { kniffelReducer, INITIAL_KNIFFEL_STATE } from './logic/kniffelReducer';
+import { isSavedKniffelState } from './logic/persistedState';
 import { evaluatePossibleScores } from './logic/kniffelScoring';
-import type { KniffelState, KniffelCategory } from './logic/types';
+import type { KniffelCategory } from './logic/types';
 import { KniffelBoard } from './components/KniffelBoard';
 import { KniffelDiceRoller } from './components/KniffelDiceRoller';
 import { initKniffelI18n } from './i18n';
@@ -23,8 +24,12 @@ export const KniffelGame: React.FC = () => {
   usePageTitle(t('games.kniffel.title'));
 
   const [state, dispatch] = useReducer(kniffelReducer, INITIAL_KNIFFEL_STATE, (initial) => {
-    const saved = storage.getJson<KniffelState | null>(STORAGE_KEYS.KNIFFEL_CURRENT_GAME, null);
-    if (saved && Array.isArray(saved.players) && saved.players.length > 0) {
+    const saved = storage.getValidated(
+      STORAGE_KEYS.KNIFFEL_CURRENT_GAME,
+      isSavedKniffelState,
+      null,
+    );
+    if (saved) {
       return { ...initial, ...saved };
     }
     return initial;

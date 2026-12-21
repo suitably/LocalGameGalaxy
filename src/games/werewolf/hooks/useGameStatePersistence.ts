@@ -1,19 +1,15 @@
 import { useCallback } from 'react';
 import type { GameState } from '../logic/types';
+import { isSavedGameData, type SavedGameData } from '../logic/persistedGame';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 
 const STORAGE_KEY = STORAGE_KEYS.WEREWOLF_STATE;
 
 export interface SavedGameInfo {
-    round: number;
-    phase: string;
-    playerCount: number;
-    savedAt: string;
-}
-
-interface SavedGameData {
-    state: GameState;
-    savedAt: string;
+  round: number;
+  phase: string;
+  playerCount: number;
+  savedAt: string;
 }
 
 /**
@@ -26,53 +22,53 @@ interface SavedGameData {
  * to avoid persisting pre-game configuration.
  */
 export const useGameStatePersistence = () => {
-    const saveGameState = useCallback((state: GameState) => {
-        // Only save if game has started (not in SETUP phase)
-        if (state.phase !== 'SETUP') {
-            const dataToSave: SavedGameData = {
-                state,
-                savedAt: new Date().toISOString()
-            };
-            storage.setJson(STORAGE_KEY, dataToSave);
-        } else {
-            storage.remove(STORAGE_KEY);
-        }
-    }, []);
+  const saveGameState = useCallback((state: GameState) => {
+    // Only save if game has started (not in SETUP phase)
+    if (state.phase !== 'SETUP') {
+      const dataToSave: SavedGameData = {
+        state,
+        savedAt: new Date().toISOString(),
+      };
+      storage.setJson(STORAGE_KEY, dataToSave);
+    } else {
+      storage.remove(STORAGE_KEY);
+    }
+  }, []);
 
-    const loadGameState = useCallback((): GameState | null => {
-        const parsed = storage.getJson<SavedGameData | null>(STORAGE_KEY, null);
-        if (parsed && parsed.state) {
-            return parsed.state;
-        }
-        return null;
-    }, []);
+  const loadGameState = useCallback((): GameState | null => {
+    const parsed = storage.getValidated(STORAGE_KEY, isSavedGameData, null);
+    if (parsed && parsed.state) {
+      return parsed.state;
+    }
+    return null;
+  }, []);
 
-    const getSavedGameInfo = useCallback((): SavedGameInfo | null => {
-        const parsed = storage.getJson<SavedGameData | null>(STORAGE_KEY, null);
-        if (parsed && parsed.state) {
-            return {
-                round: parsed.state.round,
-                phase: parsed.state.phase,
-                playerCount: parsed.state.players.length,
-                savedAt: parsed.savedAt
-            };
-        }
-        return null;
-    }, []);
+  const getSavedGameInfo = useCallback((): SavedGameInfo | null => {
+    const parsed = storage.getValidated(STORAGE_KEY, isSavedGameData, null);
+    if (parsed && parsed.state) {
+      return {
+        round: parsed.state.round,
+        phase: parsed.state.phase,
+        playerCount: parsed.state.players.length,
+        savedAt: parsed.savedAt,
+      };
+    }
+    return null;
+  }, []);
 
-    const clearSavedGame = useCallback(() => {
-        storage.remove(STORAGE_KEY);
-    }, []);
+  const clearSavedGame = useCallback(() => {
+    storage.remove(STORAGE_KEY);
+  }, []);
 
-    const hasSavedGame = useCallback((): boolean => {
-        return Boolean(storage.get(STORAGE_KEY, ''));
-    }, []);
+  const hasSavedGame = useCallback((): boolean => {
+    return storage.getValidated(STORAGE_KEY, isSavedGameData, null) !== null;
+  }, []);
 
-    return {
-        saveGameState,
-        loadGameState,
-        getSavedGameInfo,
-        clearSavedGame,
-        hasSavedGame
-    };
+  return {
+    saveGameState,
+    loadGameState,
+    getSavedGameInfo,
+    clearSavedGame,
+    hasSavedGame,
+  };
 };

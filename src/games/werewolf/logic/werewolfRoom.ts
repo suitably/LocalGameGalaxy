@@ -54,6 +54,7 @@ export type {
   WerewolfRoomState,
 } from './werewolfRoomTypes';
 import type { RoomSeat, WerewolfRoomAction, WerewolfRoomState } from './werewolfRoomTypes';
+import { isHostSender } from '../../../modules/room-game';
 
 export const INITIAL_WEREWOLF_ROOM: WerewolfRoomState = {
   hostId: '',
@@ -350,5 +351,5 @@ export function werewolfRoomAllows(
 ): boolean {
   if ('playerId' in action) return action.playerId === from;
   if (action.type === 'NEW_GAME') return true;
-  return from === hostId;
+  return isHostSender(hostId, from);
 }

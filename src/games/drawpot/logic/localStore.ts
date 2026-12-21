@@ -6,6 +6,7 @@
  *   visit, even offline or after the pot expired.
  */
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import { sanitizeHostedPots, sanitizePotHistory } from './persistedLists';
 import type { DrawPotMode, DrawRecord } from './api';
 
 export interface HostedPot {
@@ -35,7 +36,7 @@ const MAX_HOSTED = 50;
 const MAX_HISTORY = 100;
 
 export const loadHosted = (): HostedPot[] =>
-  storage.getJson<HostedPot[]>(STORAGE_KEYS.DRAWPOT_HOSTED, []);
+  sanitizeHostedPots(storage.getJson<unknown>(STORAGE_KEYS.DRAWPOT_HOSTED, []));
 
 export function saveHosted(pot: HostedPot): HostedPot[] {
   const next = [pot, ...loadHosted().filter((p) => p.id !== pot.id)].slice(0, MAX_HOSTED);
@@ -53,7 +54,7 @@ export const findHosted = (potId: string): HostedPot | undefined =>
   loadHosted().find((p) => p.id === potId);
 
 export const loadHistory = (): PotHistory[] =>
-  storage.getJson<PotHistory[]>(STORAGE_KEYS.DRAWPOT_HISTORY, []);
+  sanitizePotHistory(storage.getJson<unknown>(STORAGE_KEYS.DRAWPOT_HISTORY, []));
 
 export const findHistory = (potId: string): PotHistory | undefined =>
   loadHistory().find((h) => h.potId === potId);

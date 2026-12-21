@@ -6,3 +6,4 @@ export * from './roomTransport';
 export * from './roomPeerRegistry';
 export * from './roomSnapshot';
 export * from './peerTransport';
+export * from './authorize';

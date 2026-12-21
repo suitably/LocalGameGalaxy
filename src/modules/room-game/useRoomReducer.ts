@@ -22,7 +22,7 @@ export interface UseRoomReducerOptions<S, A> {
   isHost: boolean;
   reducer: (state: S, action: A) => S;
   /** Host-side check that `from` may perform `action` (e.g. only on their own sheet). */
-  authorize?: (state: S, action: A, from: string) => boolean;
+  authorize: (state: S, action: A, from: string) => boolean;
   initialState: S;
   /** Defaults to `getRoomTransport(roomId)`. */
   transport?: RoomTransport;

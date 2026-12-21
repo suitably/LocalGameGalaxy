@@ -7,6 +7,7 @@
 import { DEFAULT_MODIFIER_SETTINGS, evaluateRouletteWords } from './modifiers';
 import { getRandomWords } from './storyLexicon';
 import type { StoryEntry, StoryGameRecord } from '../types';
+import { isHostSender } from '../../../modules/room-game';
 
 export interface StoryRoomState {
   hostId: string;
@@ -38,12 +39,13 @@ export function storyRoomAllows(
 ): boolean {
   switch (action.type) {
     case 'start':
-      return from === state.hostId && action.players.length >= 2;
+      return isHostSender(state.hostId, from) && action.players.length >= 2;
     case 'submit':
       return storyActorId(state) === from;
     case 'finish':
       return (
-        state.game?.status === 'writing' && (storyActorId(state) === from || from === state.hostId)
+        state.game?.status === 'writing' &&
+        (storyActorId(state) === from || isHostSender(state.hostId, from))
       );
   }
 }

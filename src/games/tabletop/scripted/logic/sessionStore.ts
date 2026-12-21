@@ -6,17 +6,13 @@
  */
 import { storage, STORAGE_PREFIXES } from '../../../../lib/storage';
 import { emptySession, type SessionState } from './session';
+import { isSavedSession, type SavedSession } from './savedSession';
 import type { ScriptOptions } from './scriptTypes';
-
-interface Saved {
-  scope: string;
-  state: SessionState;
-}
 
 const keyOf = (scriptId: string) => `${STORAGE_PREFIXES.TABLETOP_SCRIPTED}${scriptId}`;
 
 export function loadSession(scriptId: string, scope: string): SessionState {
-  const saved = storage.getJson<Saved | null>(keyOf(scriptId), null);
+  const saved = storage.getValidated(keyOf(scriptId), isSavedSession, null);
   const state = saved?.scope === scope ? saved.state : null;
   const valid =
     state && state.scriptId === scriptId && Array.isArray(state.players) && state.game !== null;
@@ -25,7 +21,7 @@ export function loadSession(scriptId: string, scope: string): SessionState {
 
 export function saveSession(scope: string, state: SessionState): void {
   if (state.game === null) storage.remove(keyOf(state.scriptId));
-  else storage.setJson<Saved>(keyOf(state.scriptId), { scope, state });
+  else storage.setJson<SavedSession>(keyOf(state.scriptId), { scope, state });
 }
 
 const optionsKey = (scriptId: string) => `${STORAGE_PREFIXES.TABLETOP_SCRIPT_OPTIONS}${scriptId}`;
