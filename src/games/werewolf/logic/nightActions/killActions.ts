@@ -120,7 +120,9 @@ export const handleHeal: Handler<'HEAL'> = (draft, nightAction, role) => {
 
 export const handleBurn: Handler<'BURN'> = (draft, _action, _role, state) => {
   // Burn all oiled players: add them to the night log so they die in the morning
-  const oiledPlayerIds = state.players.filter((p) => p.powerState.isOiled).map((p) => p.id);
+  const oiledPlayerIds = state.players
+    .filter((p) => p.isAlive && p.powerState.isOiled)
+    .map((p) => p.id);
 
   oiledPlayerIds.forEach((id) => {
     if (!draft.nightActionLog.includes(id)) {
