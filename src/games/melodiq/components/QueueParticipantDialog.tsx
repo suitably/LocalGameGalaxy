@@ -1,5 +1,5 @@
 import React from 'react';
-import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import { STORAGE_KEYS } from '../../../lib/storage';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -25,6 +25,7 @@ import {
   type ParticipantEntry,
   type ParticipantProfile,
 } from './queueParticipantTypes';
+import { readSlotList, readStringMap } from '../logic/persistedState';
 
 interface QueueParticipantDialogProps {
   open: boolean;
@@ -80,12 +81,9 @@ export const QueueParticipantDialog: React.FC<QueueParticipantDialogProps> = ({
   };
 
   const readMics = (): MicNames => ({
-    slots: storage.getJson<string[]>(STORAGE_KEYS.MELODIQ_MIC_SLOTS, []),
-    names: storage.getJson<Record<string, string>>(STORAGE_KEYS.MELODIQ_MIC_NAMES, {}),
-    originalNames: storage.getJson<Record<string, string>>(
-      STORAGE_KEYS.MELODIQ_MIC_ORIGINAL_NAMES,
-      {},
-    ),
+    slots: readSlotList(STORAGE_KEYS.MELODIQ_MIC_SLOTS),
+    names: readStringMap(STORAGE_KEYS.MELODIQ_MIC_NAMES),
+    originalNames: readStringMap(STORAGE_KEYS.MELODIQ_MIC_ORIGINAL_NAMES),
   });
 
   const micMissing = singersWithoutMic(participants, readMics().slots).length > 0;

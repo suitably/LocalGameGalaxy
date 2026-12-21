@@ -1,0 +1,1 @@
+Internal clean-up: Melodiq, Werewolf setup, Draw & Guess and Storyteller check saved data before using it, so a damaged queue or now-playing entry no longer stops Melodiq from opening; 15 more rule files have tests.

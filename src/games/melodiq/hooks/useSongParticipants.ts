@@ -13,7 +13,7 @@ import {
   type SongTarget,
 } from '../logic/songParticipants';
 import { applyPendingToggles, prunePending } from '../logic/singerTarget';
-import { type MelodiqParticipant, type MelodiqProfile } from '../types';
+import { type MelodiqParticipant } from '../types';
 import { useWebRTC } from '../audio/webRTCContextCore';
 import {
   buildSelectableProfiles,
@@ -32,6 +32,7 @@ import {
 } from './singerPendingStore';
 import { useQueue } from './useQueue';
 import { createActiveSingersList } from './activeSingersList';
+import { isProfileEntry, isSingerEntry, readList } from '../logic/persistedState';
 
 const isClient = new URLSearchParams(window.location.search).get('role') === 'client';
 
@@ -39,7 +40,7 @@ const isClient = new URLSearchParams(window.location.search).get('role') === 'cl
 const defaultSingers = (): MelodiqParticipant[] =>
   enrichQueueParticipants(
     loadStartingSingers(),
-    storage.getJson<MelodiqProfile[]>(STORAGE_KEYS.PROFILES, []),
+    readList(STORAGE_KEYS.PROFILES, isProfileEntry) ?? [],
   );
 
 /** What the singer dialog and the queue drawer need to show and change a song's singers. */
@@ -66,7 +67,7 @@ export interface SongParticipantsApi {
 export function useSongParticipants() {
   const { queue, toggleQueueParticipant, reorderQueueParticipant } = useQueue();
   const [activeParticipants, publishActive] = useState<MelodiqParticipant[] | null>(() =>
-    storage.getJson<MelodiqParticipant[] | null>(STORAGE_KEYS.CURRENT_SONG_PARTICIPANTS, null),
+    readList(STORAGE_KEYS.CURRENT_SONG_PARTICIPANTS, isSingerEntry),
   );
 
   // Ref written synchronously, so a toggle right after a handed-out write sees the new list.
@@ -122,7 +123,7 @@ export function useSongParticipants() {
       isClient
         ? []
         : buildSelectableProfiles(
-            storage.getJson<ParticipantProfile[]>(STORAGE_KEYS.PROFILES, []),
+            readList(STORAGE_KEYS.PROFILES, isProfileEntry) ?? [],
             activePeers,
           ),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- hostParticipants triggers a re-read

@@ -4,10 +4,7 @@ import { DEFAULT_ROLES } from '../logic/defaultRoles';
 import { isWerewolfRole } from '../logic/utils';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 
-interface WerewolfSetupSettings {
-  enabledRoles?: Role[];
-  numWerewolves?: number;
-}
+import { isWerewolfSetupSettings } from '../logic/persistedSetup';
 
 export function useWerewolfSetup(
   /** Only the count matters. */
@@ -18,15 +15,17 @@ export function useWerewolfSetup(
   allowedRoles?: Role[],
 ) {
   const [enabledRoles, setEnabledRoles] = useState<Role[]>(() => {
-    const parsed = storage.getJson<WerewolfSetupSettings | null>(
+    const parsed = storage.getValidated(
       STORAGE_KEYS.WEREWOLF_SETTINGS,
+      isWerewolfSetupSettings,
       null,
     );
     return parsed?.enabledRoles ?? ['WITCH', 'SEER'];
   });
   const [numWerewolves, setNumWerewolves] = useState(() => {
-    const parsed = storage.getJson<WerewolfSetupSettings | null>(
+    const parsed = storage.getValidated(
       STORAGE_KEYS.WEREWOLF_SETTINGS,
+      isWerewolfSetupSettings,
       null,
     );
     return parsed?.numWerewolves ?? 1;

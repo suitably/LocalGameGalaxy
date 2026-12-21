@@ -6,6 +6,7 @@ import { ensureRoomKey } from '../../../modules/sync/roomKeys';
 import { LocalStoryEngine } from '../logic/engine';
 import { deleteStoryGame } from '../logic/repository';
 import { DEFAULT_MODIFIER_SETTINGS } from '../logic/modifiers';
+import { isStoredModifiers } from '../logic/persistedModifiers';
 import { useLobbyPlayers } from '../../../modules/player-management';
 import type { LobbyPlayerItem } from '../../../modules/player-management';
 import type { StoryGameRecord, StoryModifierSettings } from '../types';
@@ -26,8 +27,9 @@ export const useStorytellerLobby = () => {
   });
 
   const [modifiers, setModifiers] = useState<StoryModifierSettings>(() => {
-    const raw = storage.getJson<StoryModifierSettings>(
+    const raw = storage.getValidated(
       STORAGE_KEYS.STORYTELLER_LOBBY_MODIFIERS,
+      isStoredModifiers,
       DEFAULT_MODIFIER_SETTINGS,
     );
     return {

@@ -11,11 +11,11 @@ import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import type { ActivePlayer, MelodiqParticipant, UserProfile } from '../types';
 import { BOT_PROFILE_ID } from './botProfile';
 import { STORED_SINGER_VOLUME } from './singerDefaults';
+import { isProfileEntry, isSingerEntry, readList } from './persistedState';
 
 /** The remembered list, or null when nothing was stored (or the stored value is no list). */
 export function readLastSingers(): ActivePlayer[] | null {
-  const stored = storage.getJson<ActivePlayer[] | null>(STORAGE_KEYS.ACTIVE_SESSION, null);
-  return Array.isArray(stored) ? stored : null;
+  return readList(STORAGE_KEYS.ACTIVE_SESSION, isSingerEntry);
 }
 
 export function writeLastSingers(players: ActivePlayer[]): void {
@@ -68,6 +68,6 @@ export function startingSingers(
 export function loadStartingSingers(
   connectedIds: ReadonlySet<string> | null = null,
 ): ActivePlayer[] {
-  const profiles = storage.getJson<UserProfile[] | null>(STORAGE_KEYS.PROFILES, null);
+  const profiles = readList(STORAGE_KEYS.PROFILES, isProfileEntry);
   return startingSingers(readLastSingers(), profiles ?? [], connectedIds);
 }

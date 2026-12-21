@@ -1,5 +1,6 @@
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { generateUUID } from '../../../lib/uuid';
+import { isStoredClientProfile, readStringList } from './persistedState';
 
 export interface ClientProfile {
   name: string;
@@ -31,8 +32,8 @@ export const DEFAULT_TRACKER_URLS = [
 export const resolveTrackerUrls = (search: string): string[] => {
   const fromUrl = new URLSearchParams(search).getAll('tracker');
   if (fromUrl.length > 0) return fromUrl;
-  const stored = storage.getJson<string[]>(STORAGE_KEYS.MELODIQ_TRACKER_URLS, []);
-  if (Array.isArray(stored) && stored.length > 0) return stored;
+  const stored = readStringList(STORAGE_KEYS.MELODIQ_TRACKER_URLS);
+  if (stored.length > 0) return stored;
   return DEFAULT_TRACKER_URLS;
 };
 
@@ -49,7 +50,7 @@ export const loadClientProfile = (party?: PartyIdentity | null): ClientProfile =
 };
 
 const loadStoredProfile = (): ClientProfile => {
-  const parsed = storage.getJson<ClientProfile | null>(STORAGE_KEYS.CLIENT_PROFILE, null);
+  const parsed = storage.getValidated(STORAGE_KEYS.CLIENT_PROFILE, isStoredClientProfile, null);
   if (parsed) {
     if (!parsed.displayMode) parsed.displayMode = 'lyrics';
     if (!parsed.deviceId) {

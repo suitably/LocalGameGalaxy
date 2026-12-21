@@ -17,6 +17,7 @@ import type { ToggleParticipantProfile } from '../logic/queueParticipantUtils';
 import type { QueueContextValue, QueueItem } from './queueContext';
 import { useEnsureProfilesStored } from './useProfiles';
 import { createPlaylistItems, createQueueItem, recordSongToHistory } from './queueItems';
+import { isQueueEntry, readList, readNowPlaying } from '../logic/persistedState';
 
 /** Queue sync message between host tabs of this device. */
 type QueueSyncMessage =
@@ -28,14 +29,12 @@ export function useHostQueueValue(): QueueContextValue {
   // New entries start with the first profile when nobody sang yet: it must exist in storage
   useEnsureProfilesStored();
   const [queue, setQueue] = useState<QueueItem[]>(() => {
-    const stored = storage.get(STORAGE_KEYS.QUEUE);
-    return stored ? JSON.parse(stored) : [];
+    return readList(STORAGE_KEYS.QUEUE, isQueueEntry) ?? [];
   });
   const queueRef = useRef(queue);
 
   const [nowPlaying, setNowPlayingState] = useState<SongMeta | null>(() => {
-    const stored = storage.get(STORAGE_KEYS.NOW_PLAYING);
-    return stored ? JSON.parse(stored) : null;
+    return readNowPlaying(STORAGE_KEYS.NOW_PLAYING);
   });
 
   // The channel lives with the provider; publishes while it is closed fall back to a transient

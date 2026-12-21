@@ -8,6 +8,7 @@ import { buildDeviceConnectionUrl } from '../../../components/connection/connect
 import { isPartyRoomCode } from '../../../modules/party/logic/partyRoom';
 import { useTvScreenSession } from '../hooks/tvScreenSessionContext';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import { readStringList } from '../logic/persistedState';
 
 interface ScoreBoardQrCodeProps {
   sx?: SxProps<Theme>;
@@ -44,7 +45,7 @@ export const ScoreBoardQrCode: React.FC<ScoreBoardQrCodeProps> = ({
       screenTrackers ??
       (activeTrackerUrls.length > 0
         ? activeTrackerUrls
-        : storage.getJson<string[]>(STORAGE_KEYS.MELODIQ_TRACKER_URLS, []));
+        : readStringList(STORAGE_KEYS.MELODIQ_TRACKER_URLS));
 
     const url = buildDeviceConnectionUrl({
       baseUrl,
