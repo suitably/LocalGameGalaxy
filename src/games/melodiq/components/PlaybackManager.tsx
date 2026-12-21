@@ -6,7 +6,7 @@ import { PlaybackFeedback } from './PlaybackFeedback';
 import { useRestoredResume } from '../hooks/useRestoredResume';
 import type { RestoredSong } from '../logic/savedPlayback';
 import { MiniPlayer } from './MiniPlayer';
-import { useQueue } from '../hooks/useQueue';
+import { useQueue } from '../hooks/queueContext';
 import { usePlaybackReporting } from '../hooks/usePlaybackReporting';
 import { useHostStateStream } from '../hooks/useHostStateStream';
 import type { HostGameState } from '../logic/hostStateStream';

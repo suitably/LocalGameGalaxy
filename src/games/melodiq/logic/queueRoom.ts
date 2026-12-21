@@ -9,7 +9,7 @@
  * are changed by the `participants.*` requests of `songParticipants.ts`.
  */
 import type { SongMeta } from '../db';
-import type { QueueItem } from '../hooks/useQueue';
+import type { QueueItem } from '../hooks/queueContext';
 import type { ToggleParticipantProfile } from './queueParticipantUtils';
 import { can } from './permissions';
 import {

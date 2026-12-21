@@ -30,7 +30,7 @@ import {
   songTargetKey,
   usePendingSingers,
 } from './singerPendingStore';
-import { useQueue } from './useQueue';
+import { useQueue } from './queueContext';
 import { createActiveSingersList } from './activeSingersList';
 import { isProfileEntry, isSingerEntry, readList } from '../logic/persistedState';
 
