@@ -24,6 +24,16 @@ Start the app (Node.js and PyGObject with GTK4/libadwaita installed):
 cd linux && PYTHONPATH=../../phosh-toolkit/lib:. /usr/bin/python3 -m ludus
 ```
 
+## Screenshots
+
+`LUDUS_DEMO=screenshots` starts the app with fixed demo data and without
+a server; `release.toml` lists the shots that CI takes this way:
+
+```sh
+LUDUS_DEMO=screenshots ../phosh-toolkit/scripts/screenshot.sh -i de.nexumia.Ludus \
+  -a app.server-log -o shot.png -- env PYTHONPATH=linux:../phosh-toolkit/lib /usr/bin/python3 -m ludus
+```
+
 ## Tests
 
 ```sh
