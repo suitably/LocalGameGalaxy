@@ -126,6 +126,16 @@ export class PartyQrGuest extends Store<PartyQrGuestSnapshot> {
 
 let host: PartyQrHost | null = null;
 let guest: PartyQrGuest | null = null;
+const changeListeners = new Set<Listener>();
+const changed = () => [...changeListeners].forEach((listener) => listener());
+
+/** Tells when this device's host or guest link object is created or dropped. */
+export function subscribePartyQrLinks(listener: Listener): () => void {
+  changeListeners.add(listener);
+  return () => {
+    changeListeners.delete(listener);
+  };
+}
 
 /** The host side for `roomId`; created on first use, replaces the one of another room. */
 export function openPartyQrHost(
@@ -136,6 +146,7 @@ export function openPartyQrHost(
   if (host?.roomId !== roomId) {
     host?.dispose();
     host = new PartyQrHost(roomId, selfId, createPeer);
+    changed();
   }
   return host;
 }
@@ -149,16 +160,22 @@ export function startPartyQrGuest(
 ): PartyQrGuest {
   guest?.dispose();
   guest = new PartyQrGuest(roomId, selfId, offer, createPeer);
+  changed();
   return guest;
 }
+
+export const currentPartyQrHost = (roomId: string): PartyQrHost | null =>
+  host?.roomId === roomId ? host : null;
 
 export const currentPartyQrGuest = (roomId: string): PartyQrGuest | null =>
   guest?.roomId === roomId ? guest : null;
 
 /** Ends this device's direct connections (leaving the party). */
 export function closePartyQrLinks(): void {
+  if (!host && !guest) return;
   host?.dispose();
   guest?.dispose();
   host = null;
   guest = null;
+  changed();
 }

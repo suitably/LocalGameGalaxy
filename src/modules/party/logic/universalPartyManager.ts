@@ -1,4 +1,5 @@
 import { partyLobbyLink } from './partyLobbyLink';
+import { closePartyQrLinks } from './partyQrLinks';
 import { BASE36_ALPHABET, CODE_ALPHABET, randomString } from '../../../lib/secureRandom';
 import { storage, sessionStorageSafe, STORAGE_KEYS, STORAGE_PREFIXES } from '../../../lib/storage';
 import { MultiChannelSyncCoordinator, ensureRoomKey } from '../../sync';
@@ -481,6 +482,8 @@ class UniversalPartyManager {
     this.sync?.stop();
     this.sync = null;
     this.syncChannelId = null;
+    // After the farewell above, which still travels over a direct connection.
+    closePartyQrLinks();
     storage.remove(`${STORAGE_PREFIXES.PARTY_STATE}${roomId}`);
     sessionStorageSafe.remove(`${STORAGE_PREFIXES.PARTY_HOST_ID}${roomId}`);
   }
