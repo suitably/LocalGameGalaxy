@@ -6,7 +6,7 @@ resource: src/modules/room-game/peerTransport.ts
 tags: [adr, transport, webrtc, qr, signaling, offline, party]
 status: active
 generated:
-  at: 2026-12-20T23:30:00+01:00
+  at: 2026-12-21T12:00:00+01:00
   by: claude-code
 verified:
   at: 2026-12-20
@@ -52,17 +52,16 @@ Facts the design rests on:
 
 Three connection paths, chosen automatically. All end in the same star transport behind `getRoomTransport()`; games do not know which one was used.
 
-### Path A — host app answers one scan (standard path, to be built)
+### Path A — host app answers one scan (standard path, being built)
 
-For the Linux and Android host app (the maintainer's standard host).
+For the Linux and Android host app (the maintainer's standard host). Design, protocol and slices: [ROOM-LISTENER](../tasks/ROOM-LISTENER.md).
 
-1. The host app runs a WebRTC listener next to its server: fixed UDP port, a certificate created once, no check of the peer's fingerprint.
-2. The join QR is the normal invite link plus, in the fragment: host LAN address(es), port, certificate hash (about 45 bytes). It never changes during a party and can stay on screen.
-3. The guest scans it with the phone's camera app, the hosted page opens, builds the host's description locally from the QR and connects. No second scan, no host camera, no internet (if the page is cached, see limits).
+1. A helper program, the room listener (Go, pion), runs next to the companion server, which starts it: fixed UDP port, a certificate created once, no check of the peer's fingerprint.
+2. The join QR is the normal invite link plus `wd=<address>:<port>:<certificate hash>` in the fragment (62 characters for IPv4). It never changes during a party and can stay on screen.
+3. The guest scans it with the phone's camera app, the hosted page opens, builds the host's description locally from the QR and connects. It does not change its own offer: it names the host `wd1/<its own ICE password>`, and the listener reads that from the first packet. No second scan, no host camera, no internet (if the page is cached, see limits).
 4. Reload: the guest keeps the join data in session storage and reconnects silently. A late joiner scans the same QR.
-5. The guest proves it belongs to the room with the room key from the link (ADR-0009 key, checked in the first message), because the listener accepts any certificate.
-
-Needs a WebRTC stack in the host app that supports this (open point 1) and a spike before any commitment.
+5. The guest proves it belongs to the room with the room key from the link (ADR-0009 key, checked in the first message), because the listener accepts any certificate. The host page does the check; the listener only forwards.
+6. The host page reaches the listener over a WebSocket on `localhost` (the paired companion server tells it where) and is the hub of the star, as in path B.
 
 ### Path B — browser host, two scans (works with what exists)
 
@@ -91,12 +90,12 @@ MQTT mailbox and tracker signaling as today. It stays as an automatic fallback w
 
 ### Reload and reconnect
 
-| Case                    | Path A (host app)                                                                                      | Path B (browser host)                                                                                                                                  |
-| ----------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Guest reloads or sleeps | Silent reconnect from stored join data.                                                                | Connection is gone. The page shows "ask the host or a player to add you again" and the two scans repeat (path C if allowed and online).                |
-| Late joiner             | Same QR.                                                                                               | Host QR or "Add a player" on any participant.                                                                                                          |
-| Host page reloads       | Listener lives in the server process; guests stay connected (**assumption**, depends on open point 1). | All guests are disconnected and must be scanned again; host game state is in memory only (UX audit round 10). Mitigations: wake lock, a leave warning. |
-| Host address changes    | Guests need the new QR.                                                                                | As guest reload.                                                                                                                                       |
+| Case                    | Path A (host app)                                                                                                                                      | Path B (browser host)                                                                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Guest reloads or sleeps | Silent reconnect from stored join data.                                                                                                                | Connection is gone. The page shows "ask the host or a player to add you again" and the two scans repeat (path C if allowed and online).                |
+| Late joiner             | Same QR.                                                                                                                                               | Host QR or "Add a player" on any participant.                                                                                                          |
+| Host page reloads       | The listener is its own process; guests stay connected (run in the spike). The host page gets the roster again and must restore its game state itself. | All guests are disconnected and must be scanned again; host game state is in memory only (UX audit round 10). Mitigations: wake lock, a leave warning. |
+| Host address changes    | Guests need the new QR.                                                                                                                                | As guest reload.                                                                                                                                       |
 
 A browser cannot keep or resume a peer connection across a reload: ports are new on every connection and peer connections do not exist in service workers.
 
@@ -147,11 +146,11 @@ Run on 2026-12-20: headless Chromium 158, two separate browser contexts on one m
 
 ## Open points
 
-1. **Listener stack for path A** (Linux: inside the Node server or beside it; Android). It must take the peer's ICE user name from the first packet or run ICE-lite, and skip the fingerprint check. **Unverified:** which library does this on both platforms. Spike first.
+1. _(answered)_ **Listener stack for path A**: pion (Go), see status and the [spike report](../reports/2026-12-20-webrtc-direct-listener-spike.md). Still **Unverified:** Firefox, Safari, real phones and Wi-Fi, Android.
 2. **Device matrix for path B** before UI work: Android Chrome, iOS Safari, Firefox; laptop host and phone host; home Wi-Fi and phone hotspot.
 3. **Which room games need phone-to-phone messages** (grep `useRoomEvents` users); decides the relay option.
 4. **Melodiq** keeps its tracker-based pairing for now; moving it to the QR-signaled link is a later slice (its microphone stream uses the same data channel).
 
 ## Slices
 
-Slices 1 and 2, the late-joiner state and the relay option are merged. State and the remaining slices: [SERVERLESS-ROOMS](../tasks/SERVERLESS-ROOMS.md). Path A starts with a spike (open point 1).
+Slices 1 and 2, the late-joiner state and the relay option are merged. State and the remaining slices: [SERVERLESS-ROOMS](../tasks/SERVERLESS-ROOMS.md). Path A: [ROOM-LISTENER](../tasks/ROOM-LISTENER.md).

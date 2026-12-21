@@ -24,8 +24,8 @@ Decisions: [ADR-0015](../adr/0015-two-host-devices.md). No GitHub issues exist f
 
 ## A. Host handover
 
-1. **Standby host in presence** (logic + tests): optional `hostCapable: { wd: … }` on the lobby's presence message; older clients ignore it. Pure helpers in `src/modules/party/logic/`.
-2. **Handover protocol** (logic + tests): messages `handover-offer` (old host → all: room state, new host id, its join data, epoch) and `handover-done`; guest side re-links to the new listener and names the new star (`setRoomStar`); host side `addRoomStarHost`. Fake links from `src/lib/webrtc/qrLink/fakePeerConnection.ts` or the path A equivalents.
+1. _(done: `PartyPlayer.hostJoin`, `universalPartyManager.setHostJoin`, `logic/hostJoin.ts`)_ **Standby host in presence** (logic + tests): optional `hostCapable: { wd: … }` on the lobby's presence message; older clients ignore it. Pure helpers in `src/modules/party/logic/`.
+2. _(logic done: `logic/hostHandover.ts`, `universalPartyManager.handOverHost`; simpler than planned — no extra messages, the room state with the new `hostId` and a higher `hostEpoch` is the handover, and the new host's join data is already in its player entry. The reaction of the connections, `hostChangeFor`, is wired with path A's party wiring.)_ **Handover protocol** (logic + tests): messages `handover-offer` (old host → all: room state, new host id, its join data, epoch) and `handover-done`; guest side re-links to the new listener and names the new star (`setRoomStar`); host side `addRoomStarHost`. Fake links from `src/lib/webrtc/qrLink/fakePeerConnection.ts` or the path A equivalents.
 3. **Lobby UI:** "Hand over host" on the host for a standby host; "Take over" on a standby host when the host is gone (`usePartyRoomHealth` `hostAway`). Strings in `de` and `en`.
 4. **Unplanned loss:** guests connect to the standby host from its presence data; it takes over with its last lobby state. Running game state is lost (ADR-0015 open point 1); say so in the UI.
 

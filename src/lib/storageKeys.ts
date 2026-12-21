@@ -214,6 +214,8 @@ export const STORAGE_KEYS = {
 export const STORAGE_PREFIXES = {
   PARTY_STATE: 'galaxy_party_state_',
   PARTY_HOST_ID: 'party_host_id_',
+  /** Join data of the host's room listener per party room (session storage; ADR-0014 path A). */
+  PARTY_DIRECT_JOIN: 'party_direct_join_',
   /**
    * MQTT end-to-end key per party room (session storage) or per "play over days" game id
    * (local storage), base64url AES-GCM 256 (`src/modules/sync/roomKeys.ts`, ADR 0009).

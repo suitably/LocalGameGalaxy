@@ -1,0 +1,1 @@
+- **Party room: join with one scan, without internet** (ADR-0014 path A): when the host's device runs the Nexumia server with the room listener, the invite QR code connects guests on the same Wi-Fi directly to it. No second scan, no connection service; a guest that reloads reconnects by itself, and guests stay connected while the host's page reloads.

@@ -55,18 +55,22 @@ function hostSetup() {
   return { link, sockets, messages, peerEvents };
 }
 
+/** Lets the (async) admission decisions finish. */
+const settle = () => vi.advanceTimersByTimeAsync(0);
+
 const hello = (peer: number, body: unknown) => ({ t: 'hello', peer, data: JSON.stringify(body) });
 
 describe('ListenerHostLink', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it('admits a guest with the right hello and rejects others', () => {
+  it('admits a guest with the right hello and rejects others', async () => {
     const { link, sockets, peerEvents } = hostSetup();
     sockets[0].emit('message', { t: 'roster', ids: [] });
     sockets[0].emit('message', hello(1, { id: 'anna', key: 'k' }));
     sockets[0].emit('message', hello(2, { id: 'eve', key: 'wrong' }));
     sockets[0].emit('message', { t: 'hello', peer: 3, data: 'not json' });
+    await settle();
     expect(sockets[0].sent).toEqual([
       { t: 'admit', peer: 1, id: 'anna' },
       { t: 'drop', peer: 2 },
@@ -76,9 +80,10 @@ describe('ListenerHostLink', () => {
     expect(peerEvents).toEqual([['anna', true]]);
   });
 
-  it('delivers guest messages, also in several frames, and reports a guest that left', () => {
+  it('delivers guest messages, also in several frames, and reports a guest that left', async () => {
     const { link, sockets, messages, peerEvents } = hostSetup();
     sockets[0].emit('message', hello(1, { id: 'anna', key: 'k' }));
+    await settle();
     sockets[0].emit('message', { t: 'msg', from: 'anna', data: '{"move":7}' });
     sockets[0].emit('message', { t: 'msg', from: 'nobody', data: '{"move":8}' });
     const text = JSON.stringify({ big: 'y'.repeat(CHUNK_CHARS + 5) });
@@ -104,10 +109,11 @@ describe('ListenerHostLink', () => {
     ]);
   });
 
-  it('sends to one guest or to all, large messages in frames', () => {
+  it('sends to one guest or to all, large messages in frames', async () => {
     const { link, sockets } = hostSetup();
     sockets[0].emit('message', hello(1, { id: 'anna', key: 'k' }));
     sockets[0].emit('message', hello(2, { id: 'ben', key: 'k' }));
+    await settle();
     sockets[0].sent.length = 0;
     link.sendToPeer('ben', { n: 1 });
     link.sendToPeer('nobody', { n: 2 });
@@ -126,6 +132,7 @@ describe('ListenerHostLink', () => {
     const { link, sockets, peerEvents } = hostSetup();
     sockets[0].emit('message', hello(1, { id: 'anna', key: 'k' }));
     sockets[0].emit('message', hello(2, { id: 'ben', key: 'k' }));
+    await settle();
     sockets[0].emit('close');
     expect(link.state).toBe('waiting');
     await vi.advanceTimersByTimeAsync(100);
@@ -141,10 +148,11 @@ describe('ListenerHostLink', () => {
     ]);
   });
 
-  it('announces a guest again when it reconnects under the same id', () => {
+  it('announces a guest again when it reconnects under the same id', async () => {
     const { sockets, peerEvents } = hostSetup();
     sockets[0].emit('message', hello(1, { id: 'anna', key: 'k' }));
     sockets[0].emit('message', hello(4, { id: 'anna', key: 'k' }));
+    await settle();
     expect(peerEvents).toEqual([
       ['anna', true],
       ['anna', true],

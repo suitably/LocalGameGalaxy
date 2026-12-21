@@ -23,27 +23,7 @@ import {
   type ScanResult,
 } from './partyQrRelay';
 import { formatAnswer, parseAnswer, type QrHandshake } from './qrJoin';
-
-type Listener = () => void;
-
-class Store<T> {
-  private readonly listeners = new Set<Listener>();
-  private value: T;
-  constructor(initial: T) {
-    this.value = initial;
-  }
-  getSnapshot = (): T => this.value;
-  subscribe = (listener: Listener): (() => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-  protected set(next: T): void {
-    this.value = next;
-    for (const listener of [...this.listeners]) listener();
-  }
-}
+import { SnapshotStore, type StoreListener } from './snapshotStore';
 
 export interface PartyQrHostSnapshot {
   /** The offer to put into the invite QR, or null while it is being made (or WebRTC is missing). */
@@ -57,7 +37,7 @@ export type { ScanResult };
 /** An offer made for a relaying participant is dropped when nobody answers it in this time. */
 const RELAY_OFFER_TTL_MS = 3 * 60 * 1000;
 
-export class PartyQrHost extends Store<PartyQrHostSnapshot> {
+export class PartyQrHost extends SnapshotStore<PartyQrHostSnapshot> {
   readonly roomId: string;
   private readonly link: QrHostLink;
   private disposed = false;
@@ -142,7 +122,7 @@ export interface PartyQrGuestSnapshot {
   answerText: string | null;
 }
 
-export class PartyQrGuest extends Store<PartyQrGuestSnapshot> {
+export class PartyQrGuest extends SnapshotStore<PartyQrGuestSnapshot> {
   readonly roomId: string;
   private readonly selfId: string;
   private readonly link: QrClientLink;
@@ -190,11 +170,11 @@ export class PartyQrGuest extends Store<PartyQrGuestSnapshot> {
 
 let host: PartyQrHost | null = null;
 let guest: PartyQrGuest | null = null;
-const changeListeners = new Set<Listener>();
+const changeListeners = new Set<StoreListener>();
 const changed = () => [...changeListeners].forEach((listener) => listener());
 
 /** Tells when this device's host or guest link object is created or dropped. */
-export function subscribePartyQrLinks(listener: Listener): () => void {
+export function subscribePartyQrLinks(listener: StoreListener): () => void {
   changeListeners.add(listener);
   return () => {
     changeListeners.delete(listener);
