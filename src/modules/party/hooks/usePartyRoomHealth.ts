@@ -1,13 +1,14 @@
 /**
  * Whether the broker and the host of a party room can still be heard [ID: HOOK-PARTY-ROOM-HEALTH]
  *
- * Checked every 2 s: no broker connected (`partyMailbox`) for `BROKER_DOWN_AFTER_MS`, and — on a
+ * Checked every 2 s: no broker connected (`partyMailbox`) for `BROKER_DOWN_AFTER_MS` while the
+ * room is not on the QR-signaled star, and — on a
  * guest — no presence ping from the host (of the room, or `hostId`: the device running the game)
  * for `HOST_AWAY_AFTER_MS`. `retry` reconnects the party
  * and room mailboxes at once instead of at their next automatic attempt.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { roomMailbox } from '../../room-game';
+import { isRoomStarConnected, roomMailbox } from '../../room-game';
 import { partyMailbox } from '../logic/partyMailbox';
 import { universalPartyManager } from '../logic/universalPartyManager';
 import { BROKER_DOWN_AFTER_MS, HOST_AWAY_AFTER_MS, waitedTooLong } from '../logic/roomHealth';
@@ -28,7 +29,10 @@ export function usePartyRoomHealth(roomId: string | null, hostId?: string) {
 
   return {
     now,
-    brokerDown: waitedTooLong(partyMailbox.disconnectedSince, now, BROKER_DOWN_AFTER_MS),
+    // A room on the QR-signaled star needs no broker (ADR-0014).
+    brokerDown:
+      !(roomId !== null && isRoomStarConnected(roomId)) &&
+      waitedTooLong(partyMailbox.disconnectedSince, now, BROKER_DOWN_AFTER_MS),
     hostAway:
       roomId !== null &&
       waitedTooLong(universalPartyManager.hostHeardAt(roomId, hostId), now, HOST_AWAY_AFTER_MS),

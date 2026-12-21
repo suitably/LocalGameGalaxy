@@ -34,6 +34,8 @@ export interface HostPeerTransportOptions {
   localEcho?: boolean;
   /** Called for every room message from a phone, after stamping (bridge to another transport). */
   onIncoming?: (channel: string, msg: unknown) => void;
+  /** Which broadcasts a phone that connects later gets (last one per channel); default states. */
+  retain?: (channel: string, msg: unknown) => boolean;
 }
 
 /** What the phone transport needs from a WebRTC client link to the host. */
@@ -130,7 +132,8 @@ export function createHostPeerTransport(
   return {
     publish(channel, msg) {
       const envelope: RoomEnvelope = { type: 'room', channel, msg };
-      if (isStateMessage(msg) && targetOf(msg) === undefined) lastState.set(channel, envelope);
+      const keep = opts.retain ? opts.retain(channel, msg) : isStateMessage(msg);
+      if (keep && targetOf(msg) === undefined) lastState.set(channel, envelope);
       sendOut(envelope);
       if (opts.localEcho !== false) hub.deliver(channel, msg);
     },
@@ -147,7 +150,7 @@ export function createHostPeerTransport(
 /** Phone side. `selfId` is the phone's device id; events addressed to others are dropped. */
 export function createClientPeerTransport(
   link: PeerClientLike,
-  opts: { selfId: string },
+  opts: { selfId: string; localEcho?: boolean },
 ): DisposableRoomTransport {
   const hub = createLocalHub();
   const stopListening = link.onMessage((data) => {
@@ -161,7 +164,7 @@ export function createClientPeerTransport(
   return {
     publish(channel, msg) {
       link.send({ type: 'room', channel, msg } satisfies RoomEnvelope);
-      hub.deliver(channel, msg);
+      if (opts.localEcho !== false) hub.deliver(channel, msg);
     },
     subscribe: hub.subscribe,
     dispose() {

@@ -2,8 +2,9 @@
  * A party room over the QR-signaled WebRTC star, with the brokers as fallback
  * [ID: MOD-ROOM-GAME-STAR] (ADR-0014)
  *
- * `createStarAwareTransport` wraps a room's usual transport (BroadcastChannel + MQTT). Nothing
- * changes until `setRoomStar(roomId, …)` names a star for the room:
+ * `createStarAwareTransport` wraps a usual transport of a room (BroadcastChannel + MQTT for room
+ * games, the party mailbox for the lobby). Nothing changes until `setRoomStar(roomId, …)` names a
+ * star for the room:
  *
  * - **Guest with an open link to the host:** publishes and receives over the star only. While
  *   the link is not open (not scanned yet, connection lost) it uses the usual transport.
@@ -11,7 +12,8 @@
  *   two (mixed room): a star guest's message goes to the brokers, a broker guest's message to the
  *   star. So a guest outside the Wi-Fi can play in the same room.
  *
- * The transport object of a room never changes, because games keep it (`RoomStatePeer`,
+ * A room has one star and any number of wrapped transports on it ("views"), each with its own
+ * channels. A transport object never changes, because games keep it (`RoomStatePeer`,
  * `useRoomEvents`); only where it sends and listens changes.
  */
 import {
@@ -37,48 +39,75 @@ export type RoomStar =
       isOpen: () => boolean;
     };
 
+export interface StarAwareOptions {
+  /**
+   * False: a linked guest does not hear its own publishes from this transport, because the
+   * caller delivers them itself (the lobby's BroadcastChannel). Default true, as the room
+   * transport's BroadcastChannel does.
+   */
+  guestEcho?: boolean;
+  /** Which broadcasts a guest that links later gets (last per channel); default state messages. */
+  retain?: (msg: unknown) => boolean;
+}
+
+type Fn = (msg: unknown) => void;
+
 interface Subscription {
   channel: string;
-  fn: (msg: unknown) => void;
+  fn: Fn;
   stopStar?: () => void;
 }
 
-class StarAwareTransport implements RoomTransport {
-  private star: {
-    role: RoomStar['role'];
-    transport: DisposableRoomTransport;
-    isOpen: () => boolean;
-  } | null = null;
-  private readonly subscriptions = new Set<Subscription>();
-  /** Channels this device uses, with the stop function of the host's broker-to-star forwarding. */
-  private readonly channels = new Map<string, (() => void) | null>();
-  /** Last state this device published per channel: a host star created later starts with it. */
-  private readonly lastState = new Map<string, unknown>();
-  private readonly base: RoomTransport;
-  private readonly brokers: RoomTransport;
+interface ActiveStar {
+  role: RoomStar['role'];
+  transport: DisposableRoomTransport;
+  isOpen: () => boolean;
+}
 
-  constructor(base: RoomTransport, brokers: RoomTransport) {
+/** One wrapped transport of a room. */
+class StarView implements RoomTransport {
+  readonly subscriptions = new Set<Subscription>();
+  /** Channels used here, with the stop function of the host's broker-to-star forwarding. */
+  readonly channels = new Map<string, (() => void) | null>();
+  /** Last retained broadcast per channel: a host star created later starts with it. */
+  readonly lastRetained = new Map<string, unknown>();
+  private readonly hub: RoomStarHub;
+  private readonly base: RoomTransport;
+  readonly brokers: RoomTransport;
+  private readonly options: StarAwareOptions;
+
+  constructor(hub: RoomStarHub, base: RoomTransport, brokers: RoomTransport, o: StarAwareOptions) {
+    this.hub = hub;
     this.base = base;
     this.brokers = brokers;
+    this.options = o;
+  }
+
+  retains(msg: unknown): boolean {
+    return (this.options.retain ?? isStateMessage)(msg) && targetOf(msg) === undefined;
   }
 
   publish(channel: string, msg: unknown): void {
     this.touch(channel);
-    if (isStateMessage(msg) && targetOf(msg) === undefined) this.lastState.set(channel, msg);
-    if (this.linkedGuest()) {
-      this.star?.transport.publish(channel, msg);
+    if (this.retains(msg)) this.lastRetained.set(channel, msg);
+    const star = this.hub.star;
+    if (star && this.hub.linkedGuest()) {
+      star.transport.publish(channel, msg);
+      if (this.options.guestEcho !== false) {
+        for (const s of [...this.subscriptions]) if (s.channel === channel) s.fn(msg);
+      }
       return;
     }
-    if (this.star?.role === 'host') this.star.transport.publish(channel, msg);
+    if (star?.role === 'host') star.transport.publish(channel, msg);
     this.base.publish(channel, msg);
   }
 
-  subscribe(channel: string, fn: (msg: unknown) => void): () => void {
+  subscribe(channel: string, fn: Fn): () => void {
     this.touch(channel);
     const subscription: Subscription = { channel, fn };
     // A linked guest hears everything from the host; the same message from a broker is a copy.
     const stopBase = this.base.subscribe(channel, (msg) => {
-      if (!this.linkedGuest()) fn(msg);
+      if (!this.hub.linkedGuest()) fn(msg);
     });
     this.subscriptions.add(subscription);
     this.attach(subscription);
@@ -89,37 +118,25 @@ class StarAwareTransport implements RoomTransport {
     };
   }
 
-  setStar(star: RoomStar | null): void {
-    this.detachStar();
-    if (!star) return;
-    if (star.role === 'guest') {
-      const transport = createClientPeerTransport(star.link, { selfId: star.selfId });
-      this.star = { role: 'guest', transport, isOpen: star.isOpen };
-    } else {
-      const { manager, selfId } = star;
-      const transport = createHostPeerTransport(manager, {
-        selfId,
-        relay: true,
-        // The usual transport already delivers the host's own publishes to its subscribers.
-        localEcho: false,
-        onIncoming: (channel, msg) => {
-          const to = targetOf(msg);
-          const staysOnStar =
-            to !== undefined &&
-            (to === selfId ||
-              manager.getConnectedPeers().some((p) => (p.deviceId ?? p.peerId) === to));
-          if (!staysOnStar) this.brokers.publish(channel, msg);
-        },
-      });
-      this.star = { role: 'host', transport, isOpen: () => true };
-      for (const [channel, msg] of this.lastState) transport.publish(channel, msg);
+  /** Connects this view to the hub's current star. */
+  attachAll(): void {
+    const star = this.hub.star;
+    if (star?.role === 'host') {
+      for (const [channel, msg] of this.lastRetained) star.transport.publish(channel, msg);
       for (const channel of this.channels.keys()) this.forwardFromBrokers(channel);
     }
     for (const subscription of this.subscriptions) this.attach(subscription);
   }
 
-  private linkedGuest(): boolean {
-    return this.star?.role === 'guest' && this.star.isOpen();
+  detachAll(): void {
+    for (const subscription of this.subscriptions) {
+      subscription.stopStar?.();
+      subscription.stopStar = undefined;
+    }
+    for (const [channel, stop] of this.channels) {
+      stop?.();
+      this.channels.set(channel, null);
+    }
   }
 
   private touch(channel: string): void {
@@ -130,7 +147,7 @@ class StarAwareTransport implements RoomTransport {
 
   /** Host only: what a broker guest publishes on `channel` also goes to the star's phones. */
   private forwardFromBrokers(channel: string): void {
-    const star = this.star;
+    const star = this.hub.star;
     if (star?.role !== 'host' || this.channels.get(channel)) return;
     this.channels.set(
       channel,
@@ -139,38 +156,97 @@ class StarAwareTransport implements RoomTransport {
   }
 
   private attach(subscription: Subscription): void {
-    subscription.stopStar = this.star?.transport.subscribe(subscription.channel, subscription.fn);
-  }
-
-  private detachStar(): void {
-    for (const subscription of this.subscriptions) {
-      subscription.stopStar?.();
-      subscription.stopStar = undefined;
-    }
-    for (const [channel, stop] of this.channels) {
-      stop?.();
-      this.channels.set(channel, null);
-    }
-    this.star?.transport.dispose();
-    this.star = null;
+    subscription.stopStar = this.hub.star?.transport.subscribe(
+      subscription.channel,
+      subscription.fn,
+    );
   }
 }
 
-const transports = new Map<string, StarAwareTransport>();
-/** Stars named before the room's transport was first asked for. */
-const pendingStars = new Map<string, RoomStar>();
+/** The star of one room and the transports that use it. */
+class RoomStarHub {
+  star: ActiveStar | null = null;
+  private readonly views = new Set<StarView>();
+  private named: RoomStar | null = null;
 
-/** `base`: the room's usual transport; `brokers`: the MQTT mailbox alone (no BroadcastChannel). */
+  addView(base: RoomTransport, brokers: RoomTransport, options: StarAwareOptions): StarView {
+    const view = new StarView(this, base, brokers, options);
+    this.views.add(view);
+    view.attachAll();
+    return view;
+  }
+
+  linkedGuest(): boolean {
+    return this.star?.role === 'guest' && this.star.isOpen();
+  }
+
+  /** True while this device reaches the room without a broker. */
+  connected(): boolean {
+    return this.star?.role === 'host' || this.linkedGuest();
+  }
+
+  setStar(star: RoomStar | null): void {
+    if (star === this.named) return;
+    this.named = star;
+    for (const view of this.views) view.detachAll();
+    this.star?.transport.dispose();
+    this.star = star && this.open(star);
+    for (const view of this.views) view.attachAll();
+  }
+
+  private viewOf(channel: string): StarView | undefined {
+    return [...this.views].find((view) => view.channels.has(channel));
+  }
+
+  private open(star: RoomStar): ActiveStar {
+    if (star.role === 'guest') {
+      const { link, selfId, isOpen } = star;
+      // Views echo a guest's own publishes themselves, each as it needs.
+      const transport = createClientPeerTransport(link, { selfId, localEcho: false });
+      return { role: 'guest', transport, isOpen };
+    }
+    const { manager, selfId } = star;
+    const reachesStarPeer = (to: string) =>
+      to === selfId || manager.getConnectedPeers().some((p) => (p.deviceId ?? p.peerId) === to);
+    const transport = createHostPeerTransport(manager, {
+      selfId,
+      relay: true,
+      // The usual transport already delivers the host's own publishes to its subscribers.
+      localEcho: false,
+      retain: (channel, msg) => this.viewOf(channel)?.retains(msg) ?? false,
+      onIncoming: (channel, msg) => {
+        const to = targetOf(msg);
+        if (to === undefined || !reachesStarPeer(to)) {
+          this.viewOf(channel)?.brokers.publish(channel, msg);
+        }
+      },
+    });
+    return { role: 'host', transport, isOpen: () => true };
+  }
+}
+
+const hubs = new Map<string, RoomStarHub>();
+
+function hubOf(roomId: string): RoomStarHub {
+  let hub = hubs.get(roomId);
+  if (!hub) {
+    hub = new RoomStarHub();
+    hubs.set(roomId, hub);
+  }
+  return hub;
+}
+
+/**
+ * `base`: a usual transport of the room; `brokers`: its part that reaches other devices without
+ * delivering to this one (the MQTT mailbox alone).
+ */
 export function createStarAwareTransport(
   roomId: string,
   base: RoomTransport,
   brokers: RoomTransport,
+  options: StarAwareOptions = {},
 ): RoomTransport {
-  const transport = new StarAwareTransport(base, brokers);
-  transports.set(roomId, transport);
-  const pending = pendingStars.get(roomId);
-  if (pending) transport.setStar(pending);
-  return transport;
+  return hubOf(roomId).addView(base, brokers, options);
 }
 
 /**
@@ -179,7 +255,10 @@ export function createStarAwareTransport(
  * accepting QR guests.
  */
 export function setRoomStar(roomId: string, star: RoomStar | null): void {
-  if (star) pendingStars.set(roomId, star);
-  else pendingStars.delete(roomId);
-  transports.get(roomId)?.setStar(star);
+  hubOf(roomId).setStar(star);
+}
+
+/** True while this device reaches the room over the star (host of one, or guest with a link). */
+export function isRoomStarConnected(roomId: string): boolean {
+  return hubs.get(roomId)?.connected() ?? false;
 }
