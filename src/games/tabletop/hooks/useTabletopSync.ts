@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MqttMailboxService, useMultiChannelSync } from '../../../modules/sync';
 import { generateUUID } from '../../../lib/uuid';
 import { universalPartyManager } from '../../../modules/party';
+import { createStarAwareMailbox } from '../../../modules/room-game';
 import {
   acceptIntent,
   classifyDelta,
@@ -18,6 +19,7 @@ import {
   type RosterEntry,
   type TabletopSyncEnvelope,
   type TabletopSyncAction,
+  isTabletopSyncEnvelope,
 } from '../logic/syncProtocol';
 import { diffGame } from '../logic/stateDelta';
 import { authorizeSeatIntent } from '../logic/intentAuthorization';
@@ -100,8 +102,14 @@ export function useTabletopSync({
 
   const mailbox = useMemo(
     // Channel = room code, so the party room's key encrypts it (ADR 0009). Nothing is
-    // retained: a joining seat asks the host for a snapshot.
-    () => new MqttMailboxService<TabletopSyncEnvelope>({ topicPrefix: 'lgg/tabletop' }),
+    // retained: a joining seat asks the host for a snapshot. Over the room's QR-signaled star
+    // when it has one (ADR-0014), else over the brokers as before.
+    () =>
+      createStarAwareMailbox<TabletopSyncEnvelope>({
+        mailbox: new MqttMailboxService<TabletopSyncEnvelope>({ topicPrefix: 'lgg/tabletop' }),
+        roomOf: (channelId) => channelId,
+        isMessage: isTabletopSyncEnvelope,
+      }),
     [],
   );
   const broadcastActionRef = useRef<(action: TabletopSyncAction) => void>(() => {});
