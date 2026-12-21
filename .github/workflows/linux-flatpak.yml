@@ -5,9 +5,9 @@ on:
     # ludus-v<version> publishes the stable app; the repository's own
     # v* tags are the Nexumia releases (release.yml) and start nothing here.
     tags: ['ludus-v*']
-    paths: ['linux/**', 'server/**', '.github/workflows/linux-flatpak.yml']
+    paths: ['linux/**', 'server/**', 'listener/**', '.github/workflows/linux-flatpak.yml']
   pull_request:
-    paths: ['linux/**', 'server/**', '.github/workflows/linux-flatpak.yml']
+    paths: ['linux/**', 'server/**', 'listener/**', '.github/workflows/linux-flatpak.yml']
   workflow_dispatch:
 
 permissions:

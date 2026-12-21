@@ -4,6 +4,9 @@ id: de.nexumia.Ludus
 runtime: org.gnome.Platform
 runtime-version: '51'
 sdk: org.gnome.Sdk
+# Go, to build the room listener.
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.golang
 command: ludus
 finish-args:
   - --share=ipc
@@ -138,6 +141,42 @@ modules:
       - type: file
         path: flatpak/collect-node-licences.sh
       - flatpak/server-npm-sources.json
+
+  # The room listener from this repository (listener/, Go), next to the
+  # server's entry file, where the app looks for it (find_listener). Go
+  # works offline from flatpak/listener-go-sources.json, a module proxy on
+  # disk generated from listener/go.sum (regenerate it whenever that file
+  # changes, linux/README.md).
+  - name: nexumia-listener
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/golang/bin
+      env:
+        CGO_ENABLED: '0'
+        GOCACHE: /run/build/nexumia-listener/go-cache
+        GOMODCACHE: /run/build/nexumia-listener/go-mod
+        GOFLAGS: -modcacherw
+        GOPROXY: file:///run/build/nexumia-listener/go-proxy
+        # No checksum server offline; go.sum still verifies every module.
+        GOSUMDB: 'off'
+        GOTOOLCHAIN: local
+    build-commands:
+      - go build -trimpath -ldflags "-s -w" -o nexumia-listener .
+      - install -Dm755 -t ${FLATPAK_DEST}/lib/nexumia-server/dist nexumia-listener
+      - sh collect-go-licences.sh ${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}/nexumia-listener
+      - install -Dm644 -t ${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}/nexumia-listener LICENSE
+    sources:
+      - type: dir
+        path: ../listener
+        skip:
+          - nexumia-listener
+          - listener-cert.pem
+          - dist
+      - type: file
+        path: ../LICENSE
+      - type: file
+        path: flatpak/collect-go-licences.sh
+      - flatpak/listener-go-sources.json
 
   - name: ludus
     buildsystem: meson
