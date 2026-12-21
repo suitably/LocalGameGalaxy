@@ -1,0 +1,107 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Path A spike: guest</title>
+<pre id="log"></pre>
+<script>
+  // Stand-in for the hosted page. Everything it knows about the host comes
+  // from the link: ?key=<room key>#wd=<address>:<port>:<base64url sha-256>.
+  // The join data is kept in sessionStorage, so a reload reconnects silently.
+  const log = (line) => (document.getElementById('log').textContent += line + '\n');
+  const state = (window.spike = { status: 'idle', received: [], connectMs: null });
+
+  const fromLink = () => {
+    const wd = new URLSearchParams(location.hash.slice(1)).get('wd');
+    const key = new URLSearchParams(location.search).get('key');
+    return wd && key ? { wd, key } : null;
+  };
+  const join = fromLink() ?? JSON.parse(sessionStorage.getItem('spike.join') ?? 'null');
+  if (join) sessionStorage.setItem('spike.join', JSON.stringify(join));
+  const id = sessionStorage.getItem('spike.id') ?? crypto.randomUUID().slice(0, 8);
+  sessionStorage.setItem('spike.id', id);
+
+  const randomToken = () =>
+    Array.from(
+      crypto.getRandomValues(new Uint8Array(24)),
+      (b) => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36],
+    ).join('');
+
+  function hostAnswer({ wd }, token) {
+    // `token` is the host's ICE user name and password.
+    const cut = wd.lastIndexOf(':');
+    const cut2 = wd.lastIndexOf(':', cut - 1);
+    const [address, port, hash] = [wd.slice(0, cut2), wd.slice(cut2 + 1, cut), wd.slice(cut + 1)];
+    const bytes = Uint8Array.from(atob(hash.replace(/-/g, '+').replace(/_/g, '/')), (c) =>
+      c.charCodeAt(0),
+    );
+    const fingerprint = Array.from(bytes, (b) =>
+      b.toString(16).padStart(2, '0').toUpperCase(),
+    ).join(':');
+    const ip = address.includes(':') ? 'IP6' : 'IP4';
+    return [
+      'v=0',
+      `o=- 0 0 IN ${ip} ${address}`,
+      's=-',
+      't=0 0',
+      ...(new URLSearchParams(location.search).has('lite') ? ['a=ice-lite'] : []),
+      `m=application ${port} UDP/DTLS/SCTP webrtc-datachannel`,
+      `c=IN ${ip} ${address}`,
+      'a=mid:0',
+      `a=ice-ufrag:${token}`,
+      `a=ice-pwd:${token}`,
+      `a=fingerprint:sha-256 ${fingerprint}`,
+      'a=setup:passive',
+      'a=sctp-port:5000',
+      'a=max-message-size:262144',
+      `a=candidate:1 1 UDP 2130706431 ${address} ${port} typ host`,
+      'a=end-of-candidates',
+      '',
+    ].join('\r\n');
+  }
+
+  async function connect() {
+    if (!join) return (state.status = 'no-join-data');
+    const started = performance.now();
+    state.status = 'connecting';
+    const pc = (state.pc = new RTCPeerConnection({ iceServers: [] }));
+    const dc = (state.dc = pc.createDataChannel('room'));
+    pc.onconnectionstatechange = () => {
+      log(`pc ${pc.connectionState}`);
+      if (pc.connectionState === 'failed') state.status = 'failed';
+    };
+    dc.onopen = () => {
+      state.connectMs = Math.round(performance.now() - started);
+      dc.send(JSON.stringify({ t: 'hello', key: join.key, id }));
+    };
+    dc.onclose = () => (state.status = 'closed');
+    dc.onmessage = (e) => {
+      const msg = JSON.parse(e.data);
+      if (msg.t === 'welcome') {
+        state.status = 'joined';
+        state.welcome = msg;
+        log(`joined as ${id} in ${state.connectMs} ms`);
+      } else state.received.push(msg);
+    };
+    const offer = await pc.createOffer();
+    let token;
+    if (new URLSearchParams(location.search).has('munge')) {
+      // v1: rewrite our own ICE credentials (Chrome plans to forbid this).
+      token = randomToken();
+      const sdp = offer.sdp
+        .replace(/a=ice-ufrag:.*\r\n/, `a=ice-ufrag:${token}\r\n`)
+        .replace(/a=ice-pwd:.*\r\n/, `a=ice-pwd:${token}\r\n`);
+      await pc.setLocalDescription({ type: 'offer', sdp });
+    } else {
+      // v2: offer untouched; the host's user name carries our ICE password.
+      await pc.setLocalDescription(offer);
+      token = `wd1/${/a=ice-pwd:(.*)\r\n/.exec(pc.localDescription.sdp)[1]}`;
+    }
+    state.variant = token.startsWith('wd1/') ? 'v2' : 'v1';
+    await pc.setRemoteDescription({ type: 'answer', sdp: hostAnswer(join, token) });
+  }
+  window.send = (data) => state.dc.send(JSON.stringify(data));
+  connect().catch((err) => {
+    state.status = 'error';
+    state.error = String(err);
+    log(state.error);
+  });
+</script>

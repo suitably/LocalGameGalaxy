@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Path A spike: host page</title>
+<pre id="log"></pre>
+<script>
+  // Stand-in for the host's game page. It talks to the listener on the same
+  // device over a local WebSocket; the guests' connections live in the listener.
+  const log = (line) => (document.getElementById('log').textContent += line + '\n');
+  const state = (window.spike = { open: false, roster: [], received: [] });
+  const ws = new WebSocket(`ws://${location.host}/host`);
+  ws.onopen = () => (state.open = true);
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    if (msg.roster) state.roster = msg.roster;
+    if (msg.t === 'msg') state.received.push(msg);
+    log(e.data);
+  };
+  window.publish = (data, opts = {}) => ws.send(JSON.stringify({ ...opts, data }));
+</script>
