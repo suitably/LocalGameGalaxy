@@ -24,6 +24,7 @@ import {
   type LeaderboardRow,
   type SongResult,
 } from '../../stage/logic/songResults';
+import { isHostSender } from '../../../../modules/room-game';
 
 /** A part of the stage's song as a pult can pick it. */
 export interface PultPart {
@@ -206,8 +207,8 @@ export function parsePultBoard(raw: unknown): PultBoard | null {
 /** A pult may only join or leave as itself; song, play state and leaderboard belong to the stage. */
 export function pultRoomAllows(state: PultRoomState, action: PultRoomAction, from: string) {
   if (action.type === 'JOIN') return action.member.id === from;
-  if (action.type === 'LEAVE') return action.id === from || from === state.hostId;
-  return from === state.hostId;
+  if (action.type === 'LEAVE') return action.id === from || isHostSender(state.hostId, from);
+  return isHostSender(state.hostId, from);
 }
 
 /** A free part for a pult: the wanted one if nobody else has it, else the first free one. */

@@ -15,6 +15,7 @@ import {
   createEmptyRound,
 } from './transitions';
 import type { GuessArtGameRecord, GuessArtRound, SelectWordPayload } from './types';
+import { isHostSender } from '../../../modules/room-game';
 
 export interface GuessArtRoomState {
   hostId: string;
@@ -70,7 +71,8 @@ export function guessArtRoomAllows(
   action: GuessArtRoomAction,
   from: string,
 ): boolean {
-  if (action.type === 'start') return from === state.hostId && action.players.length >= 2;
+  if (action.type === 'start')
+    return isHostSender(state.hostId, from) && action.players.length >= 2;
   const phase = state.game?.status;
   switch (action.type) {
     case 'selectWord':

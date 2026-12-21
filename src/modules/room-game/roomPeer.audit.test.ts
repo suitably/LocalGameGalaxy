@@ -1,3 +1,4 @@
+import { allowAll } from './authorize';
 import { describe, expect, it } from 'vitest';
 import { RoomStatePeer } from './roomPeer';
 import { createMemoryTransport } from './roomTransport';
@@ -16,6 +17,7 @@ describe('RoomStatePeer after the host restarts without a snapshot', () => {
         isHost,
         reducer,
         initialState,
+        authorize: allowAll,
         onChange: (h) => seen.push(h.state),
       });
       peer.start();

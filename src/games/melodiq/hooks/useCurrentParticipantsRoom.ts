@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useRoomEvents } from '../../../modules/room-game/useRoomEvents';
-import { useRoomReducer } from '../../../modules/room-game/useRoomReducer';
+import { denyAll, useRoomReducer } from '../../../modules/room-game';
 import { useWebRTC } from '../audio/webRTCContextCore';
 import { getRoleForDevice } from '../logic/clientRoles';
 import {
@@ -50,7 +50,7 @@ export function useCurrentParticipantsRoom(
   const selfId = room?.selfId ?? '';
   const isHost = !isClient;
   const authorize = useMemo(
-    () => (isHost ? currentParticipantsAllows(selfId) : undefined),
+    () => (isHost ? currentParticipantsAllows(selfId) : denyAll),
     [isHost, selfId],
   );
   const { state, dispatch } = useRoomReducer<CurrentParticipantsState, CurrentParticipantsAction>({

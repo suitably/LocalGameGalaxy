@@ -19,6 +19,7 @@ import {
 } from './songRequestOutcome';
 import { moveEntryById } from './queueOps';
 import { songForPhone } from './phoneCover';
+import { isHostSender } from '../../../modules/room-game';
 
 /** Room game key of the queue state channel (`melodiq-queue_<roomId>`). */
 export const QUEUE_ROOM_GAME_KEY = 'melodiq-queue';
@@ -63,7 +64,7 @@ export function hostQueueActionForPhones(
 export const queueRoomAllows =
   (hostId: string) =>
   (_state: QueueRoomState, action: QueueRoomAction, from: string): boolean =>
-    action.type === 'HOST_QUEUE' && hostId !== '' && from === hostId;
+    action.type === 'HOST_QUEUE' && hostId !== '' && isHostSender(hostId, from);
 
 /** Phone to host requests; `from` is stamped by the host transport (the phone's device id). */
 export type QueueRequest =

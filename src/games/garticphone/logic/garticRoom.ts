@@ -11,6 +11,7 @@ import {
   submitPlayerGarticStep,
 } from '../garticEngine';
 import type { GarticGameState, GarticPlayer } from '../types';
+import { isHostSender } from '../../../modules/room-game';
 
 export type GarticRoomAction =
   | { type: 'join'; player: GarticPlayer }
@@ -56,10 +57,10 @@ export function garticRoomAllows(
 ): boolean {
   switch (action.type) {
     case 'join':
-      return action.player.id === from || from === state.hostId;
+      return action.player.id === from || isHostSender(state.hostId, from);
     case 'stepSubmit':
       return action.playerId === from;
     default:
-      return from === state.hostId;
+      return isHostSender(state.hostId, from);
   }
 }

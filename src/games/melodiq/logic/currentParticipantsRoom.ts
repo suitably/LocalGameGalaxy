@@ -8,6 +8,7 @@
  */
 import type { ParticipantProfile } from '../components/queueParticipantTypes';
 import type { MelodiqParticipant } from '../types';
+import { isHostSender } from '../../../modules/room-game';
 
 /** Room game key of the state channel (`melodiq-current-participants_<roomId>`). */
 export const CURRENT_PARTICIPANTS_ROOM_GAME_KEY = 'melodiq-current-participants';
@@ -41,4 +42,4 @@ export function currentParticipantsReducer(
 export const currentParticipantsAllows =
   (hostId: string) =>
   (_state: CurrentParticipantsState, action: CurrentParticipantsAction, from: string): boolean =>
-    action.type === 'HOST_CURRENT_PARTICIPANTS' && hostId !== '' && from === hostId;
+    action.type === 'HOST_CURRENT_PARTICIPANTS' && hostId !== '' && isHostSender(hostId, from);

@@ -68,7 +68,9 @@ describe('wordleStorage', () => {
 
     it('constructs predictable localStorage key', () => {
       expect(getDailyStorageKey('de', '2026-09-03')).toBe(`${DAILY_STORAGE_PREFIX}de_2026-09-03`);
-      expect(getDailyStorageKey('en-US', '2026-09-03')).toBe(`${DAILY_STORAGE_PREFIX}en_2026-09-03`);
+      expect(getDailyStorageKey('en-US', '2026-09-03')).toBe(
+        `${DAILY_STORAGE_PREFIX}en_2026-09-03`,
+      );
     });
   });
 
@@ -182,7 +184,9 @@ describe('wordleStorage', () => {
 
       saveDailyGameState('de', yesterday, {
         guesses: ['APFEL'],
-        evaluations: [wordleEngine.evaluateGuess('APFEL', wordleEngine.getDailyTargetWord('de', yesterday))],
+        evaluations: [
+          wordleEngine.evaluateGuess('APFEL', wordleEngine.getDailyTargetWord('de', yesterday)),
+        ],
         status: 'won',
       });
 

@@ -21,7 +21,7 @@ export interface RoomPeerOptions<S, A> {
   playerId: string;
   isHost: boolean;
   reducer: (state: S, action: A) => S;
-  authorize?: (state: S, action: A, from: string) => boolean;
+  authorize: (state: S, action: A, from: string) => boolean;
   initialState: S;
   /** Called with every state this peer shows (host: after each applied action). */
   onChange: (host: RoomHost<S>, synced: boolean) => void;

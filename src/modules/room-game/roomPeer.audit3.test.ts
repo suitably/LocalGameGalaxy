@@ -1,3 +1,4 @@
+import { allowAll } from './authorize';
 import { describe, expect, it } from 'vitest';
 import { RoomStatePeer } from './roomPeer';
 import { createMemoryTransport, type RoomTransport } from './roomTransport';
@@ -18,6 +19,7 @@ const make = (
     reducer,
     initialState: 0,
     initialHost,
+    authorize: allowAll,
     onChange: () => {},
   });
 const state = (rev: number, epoch?: number) => ({
@@ -38,6 +40,7 @@ describe('RoomStatePeer epochs (audit 3)', () => {
       isHost: false,
       reducer,
       initialState: 0,
+      authorize: allowAll,
       onChange: () => {},
     });
     guest.start();

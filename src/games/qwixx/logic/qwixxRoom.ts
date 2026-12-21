@@ -10,6 +10,7 @@
 import { calculateTotalScore, getLockNumbers, INITIAL_DICE } from './qwixxReducer';
 import { getSheetRows } from './sheetDefinitions';
 import type { DiceValues, PlayerSheet, RowColor } from './types';
+import { isHostOrUnclaimed } from '../../../modules/room-game';
 
 export interface QwixxBoardSummary {
   total: number;
@@ -152,7 +153,7 @@ export function qwixxRoomAllows(
   switch (action.type) {
     case 'START':
     case 'NEW_GAME':
-      return from === state.hostId || !state.hostId;
+      return isHostOrUnclaimed(state.hostId, from);
     case 'ROLL':
       return state.players[state.rollerIndex]?.id === from;
     default:

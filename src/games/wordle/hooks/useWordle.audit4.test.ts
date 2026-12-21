@@ -70,3 +70,14 @@ describe('useWordle (audit 4)', () => {
     expect(h.ref.current.state.currentInput).toBe('ABCD');
   });
 });
+
+describe('useWordle (batched calls)', () => {
+  it('5 letters + submitGuess in one tick submits the guess', () => {
+    const h = mount('de', 'practice');
+    const { addLetter, submitGuess } = h.ref.current;
+    for (const l of h.ref.current.state.targetWord) addLetter(l);
+    submitGuess();
+    expect(h.ref.current.state.guesses).toHaveLength(1);
+    expect(h.ref.current.state.status).toBe('won');
+  });
+});

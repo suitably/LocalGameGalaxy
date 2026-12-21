@@ -4,7 +4,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { normalizeWord, wordleEngine } from '../logic/wordleEngine';
-import { isDictionaryWord } from '../logic/dictionary';
+import { applyWordleRecord, submitWordleGuess } from '../logic/wordleSubmit';
 import { loadFullDictionary } from '../logic/fullDictionary';
 import {
   getTodayDateKey,
@@ -139,142 +139,92 @@ export function useWordle(
     };
   }, [state.mode, state.dateKey, language]);
 
-  const addLetter = useCallback((letter: string) => {
-    setState((prev) => {
-      if (prev.status !== 'playing' || prev.currentInput.length >= 5) {
-        return prev;
-      }
-      const clean = normalizeWord(letter);
-      if (!clean || prev.currentInput.length + clean.length > 5) return prev;
-      return {
-        ...prev,
-        currentInput: prev.currentInput + clean,
-        message: null,
-      };
-    });
+  // Source of truth for every transition: advanced synchronously by `commit` so several calls in
+  // one batch (5x addLetter + submitGuess) each see the previous result; re-synced after commit
+  // for the render-phase language reset.
+  const stateRef = useRef(state);
+  useEffect(() => {
+    stateRef.current = state;
+  });
+  const commit = useCallback((next: WordleState) => {
+    stateRef.current = next;
+    setState(next);
   }, []);
+
+  const addLetter = useCallback(
+    (letter: string) => {
+      const prev = stateRef.current;
+      if (prev.status !== 'playing' || prev.currentInput.length >= 5) return;
+      const clean = normalizeWord(letter);
+      if (!clean || prev.currentInput.length + clean.length > 5) return;
+      commit({ ...prev, currentInput: prev.currentInput + clean, message: null });
+    },
+    [commit],
+  );
 
   const removeLetter = useCallback(() => {
-    setState((prev) => {
-      if (prev.status !== 'playing' || prev.currentInput.length === 0) {
-        return prev;
-      }
-      return {
-        ...prev,
-        currentInput: prev.currentInput.slice(0, -1),
-        message: null,
-      };
-    });
-  }, []);
+    const prev = stateRef.current;
+    if (prev.status !== 'playing' || prev.currentInput.length === 0) return;
+    commit({ ...prev, currentInput: prev.currentInput.slice(0, -1), message: null });
+  }, [commit]);
 
   const submitGuess = useCallback(() => {
-    setState((prev) => {
-      if (prev.status !== 'playing') return prev;
-
-      if (prev.currentInput.length !== 5) {
-        return {
-          ...prev,
-          invalidWordShake: true,
-          message: 'wordle.not_enough_letters',
-        };
-      }
-
-      const guess = prev.currentInput.toUpperCase();
-
-      // Unknown word: shake and hint, keep the typed letters, no attempt used.
-      if (dictionaryOnly && !isDictionaryWord(guess, language, prev.targetWord)) {
-        return {
-          ...prev,
-          invalidWordShake: true,
-          message: 'wordle.not_in_dictionary',
-        };
-      }
-
-      const evaluation = wordleEngine.evaluateGuess(guess, prev.targetWord);
-      const newGuesses = [...prev.guesses, guess];
-      const newEvaluations = [...prev.evaluations, evaluation];
-
-      const won = guess === prev.targetWord;
-      const lost = !won && newGuesses.length >= 6;
-      const newStatus = won ? 'won' : lost ? 'lost' : 'playing';
-
-      if (newStatus !== 'playing') {
-        setJustFinished(true);
-        setStats((prevStats) => {
-          // Prevent double-counting if daily game on this dateKey was already recorded
-          if (prev.mode === 'daily' && prevStats.lastCompletedDate === prev.dateKey) {
-            return prevStats;
-          }
-          return wordleEngine.updateStats(
-            prevStats,
-            won,
-            newGuesses.length,
-            prev.mode === 'daily' ? prev.dateKey : undefined,
-          );
-        });
-      }
-
-      return {
-        ...prev,
-        guesses: newGuesses,
-        evaluations: newEvaluations,
-        currentInput: '',
-        status: newStatus,
-        invalidWordShake: false,
-        message: won ? 'wordle.congratulations' : lost ? 'wordle.game_over' : null,
-      };
-    });
-  }, [dictionaryOnly, language]);
+    const current = stateRef.current;
+    const result = submitWordleGuess(current, dictionaryOnly, language);
+    if (result.state === current) return;
+    commit(result.state);
+    const { record } = result;
+    if (record) {
+      setJustFinished(true);
+      setStats((prevStats) => applyWordleRecord(prevStats, record));
+    }
+  }, [dictionaryOnly, language, commit]);
 
   const switchMode = useCallback(
     (newMode: WordleGameMode) => {
       setJustFinished(false);
-      setState((prev) => {
-        if (prev.mode === newMode) {
-          // If already in daily mode, check if date rolled over past midnight
-          if (newMode === 'daily') {
-            const today = getTodayDateKey();
-            if (prev.dateKey !== today) {
-              return loadDailyGameState(language, today);
-            }
-          }
-          return prev;
-        }
-
-        // Cache practice state if switching away from practice
-        if (prev.mode === 'practice') {
-          practiceStateRef.current = { language, state: prev };
-        }
-
+      const prev = stateRef.current;
+      if (prev.mode === newMode) {
+        // If already in daily mode, check if date rolled over past midnight
         if (newMode === 'daily') {
           const today = getTodayDateKey();
-          return loadDailyGameState(language, today);
+          if (prev.dateKey !== today) commit(loadDailyGameState(language, today));
         }
+        return;
+      }
 
-        if (newMode === 'practice') {
-          // Restore cached in-progress practice state if available
-          const cached = practiceStateRef.current;
-          if (cached && cached.language === language && cached.state.status === 'playing') {
-            return cached.state;
-          }
-          // Otherwise start a new practice game
-          return {
-            targetWord: wordleEngine.getRandomTargetWord(language),
-            guesses: [],
-            evaluations: [],
-            currentInput: '',
-            status: 'playing',
-            mode: 'practice',
-            dateKey: getTodayDateKey(),
-            invalidWordShake: false,
-            message: null,
-          };
+      // Cache practice state if switching away from practice
+      if (prev.mode === 'practice') {
+        practiceStateRef.current = { language, state: prev };
+      }
+
+      if (newMode === 'daily') {
+        commit(loadDailyGameState(language, getTodayDateKey()));
+        return;
+      }
+
+      if (newMode === 'practice') {
+        // Restore cached in-progress practice state if available
+        const cached = practiceStateRef.current;
+        if (cached && cached.language === language && cached.state.status === 'playing') {
+          commit(cached.state);
+          return;
         }
-
-        return prev;
-      });
+        // Otherwise start a new practice game
+        commit({
+          targetWord: wordleEngine.getRandomTargetWord(language),
+          guesses: [],
+          evaluations: [],
+          currentInput: '',
+          status: 'playing',
+          mode: 'practice',
+          dateKey: getTodayDateKey(),
+          invalidWordShake: false,
+          message: null,
+        });
+      }
     },
-    [language],
+    [language, commit],
   );
 
   const startNewGame = useCallback(
@@ -283,7 +233,7 @@ export function useWordle(
       const today = getTodayDateKey();
 
       if (mode === 'duel' && customWord) {
-        setState({
+        commit({
           targetWord: customWord.toUpperCase(),
           guesses: [],
           evaluations: [],
@@ -297,12 +247,11 @@ export function useWordle(
       } else if (mode === 'daily') {
         // NEVER overwrite today's daily puzzle if one exists!
         // Load current daily state for today
-        setState(loadDailyGameState(language, today));
+        commit(loadDailyGameState(language, today));
       } else {
         // Practice mode: generate new target word
-        const target = wordleEngine.getRandomTargetWord(language);
         const newState: WordleState = {
-          targetWord: target,
+          targetWord: wordleEngine.getRandomTargetWord(language),
           guesses: [],
           evaluations: [],
           currentInput: '',
@@ -313,15 +262,16 @@ export function useWordle(
           message: null,
         };
         practiceStateRef.current = { language, state: newState };
-        setState(newState);
+        commit(newState);
       }
     },
-    [language],
+    [language, commit],
   );
 
   const clearShake = useCallback(() => {
-    setState((prev) => (prev.invalidWordShake ? { ...prev, invalidWordShake: false } : prev));
-  }, []);
+    const prev = stateRef.current;
+    if (prev.invalidWordShake) commit({ ...prev, invalidWordShake: false });
+  }, [commit]);
 
   const keyStatuses: Record<string, LetterStatus> = useMemo(() => {
     return wordleEngine.getKeyStatuses(state.evaluations);

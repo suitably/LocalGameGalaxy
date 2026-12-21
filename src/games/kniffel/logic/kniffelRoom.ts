@@ -8,6 +8,7 @@
 import { createEmptyScores, kniffelReducer, INITIAL_KNIFFEL_STATE } from './kniffelReducer';
 import { calculateKniffel, evaluatePossibleScores } from './kniffelScoring';
 import type { KniffelCategory, KniffelRules, KniffelState } from './types';
+import { isHostOrUnclaimed } from '../../../modules/room-game';
 
 export interface KniffelRoomState extends KniffelState {
   /** Party host's player id; only the host starts or restarts. */
@@ -106,6 +107,6 @@ export function kniffelRoomAllows(
   from: string,
 ): boolean {
   if (action.type === 'START' || action.type === 'NEW_GAME' || action.type === 'RULES')
-    return from === state.hostId || !state.hostId;
+    return isHostOrUnclaimed(state.hostId, from);
   return state.players[state.activePlayerIndex]?.id === from;
 }

@@ -4,6 +4,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { sudokuGenerator } from '../logic/sudokuGenerator';
+import { isSudokuStats } from '../logic/persistedStats';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import {
   applyUndo,
@@ -30,7 +31,7 @@ const defaultStats: SudokuStats = {
 export function useSudoku(initialDifficulty: SudokuDifficulty = 'medium') {
   const [stats, setStats] = useState<SudokuStats>(() =>
     initialStats(
-      storage.getJson<SudokuStats>(STORAGE_KEYS.SUDOKU_STATS, defaultStats),
+      storage.getValidated(STORAGE_KEYS.SUDOKU_STATS, isSudokuStats, defaultStats),
       isResumableState(storage.getJson<SudokuState | null>(STORAGE_KEYS.SUDOKU_STATE, null)),
     ),
   );

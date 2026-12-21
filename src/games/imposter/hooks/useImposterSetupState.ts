@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import type { DbCategory } from '../logic/types';
 import { getImposterCategories } from '../logic/imposterRepository';
+import { isImposterSettings } from '../logic/persistedSettings';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 
 export interface ImposterSetupSettings {
@@ -32,7 +33,7 @@ export function useImposterSetupState(
 ) {
   const [allCategories, setAllCategories] = useState<DbCategory[]>([]);
   const [settings, setSettings] = useState<ImposterSetupSettings>(() =>
-    storage.getJson<ImposterSetupSettings>(STORAGE_KEYS.IMPOSTER_SETTINGS, DEFAULT_SETTINGS),
+    storage.getValidated(STORAGE_KEYS.IMPOSTER_SETTINGS, isImposterSettings, DEFAULT_SETTINGS),
   );
 
   useEffect(() => {

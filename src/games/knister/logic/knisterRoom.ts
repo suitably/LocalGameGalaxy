@@ -8,6 +8,7 @@
 import { createEmptyGrid } from './knisterScoring';
 import { knisterReducer, INITIAL_KNISTER_STATE } from './knisterReducer';
 import type { KnisterState } from './types';
+import { isHostOrUnclaimed } from '../../../modules/room-game';
 
 export interface KnisterRoomState extends KnisterState {
   /** Players who already placed the current roll. */
@@ -82,6 +83,6 @@ export function knisterRoomAllows(
 ): boolean {
   if (action.type === 'PLACE') return action.playerId === from;
   if (action.type === 'START' || action.type === 'NEW_GAME')
-    return from === state.hostId || !state.hostId;
+    return isHostOrUnclaimed(state.hostId, from);
   return state.players.some((p) => p.id === from);
 }

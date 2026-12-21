@@ -1,3 +1,4 @@
+import { allowAll } from './authorize';
 import { describe, expect, it } from 'vitest';
 import { RoomStatePeer } from './roomPeer';
 import { createMemoryTransport } from './roomTransport';
@@ -12,6 +13,7 @@ const make = (transport: ReturnType<typeof createMemoryTransport>, isHost: boole
     isHost,
     reducer: (s, a) => ({ n: s.n + a }),
     initialState: { n: 0 },
+    authorize: allowAll,
     onChange: () => {},
   });
 

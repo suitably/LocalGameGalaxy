@@ -6,6 +6,7 @@
  * unless it may see them. Flow: host sets up → everyone reads their card and confirms → timed
  * discussion → everyone votes → the most votes is kicked (a tie kicks nobody: imposters win).
  */
+import { isHostSender } from '../../../modules/room-game';
 export interface ImposterRoomPlayer {
   id: string;
   name: string;
@@ -161,7 +162,7 @@ export function imposterRoomAllows(
   hostId: string,
 ): boolean {
   if (action.type === 'SEEN' || action.type === 'VOTE') return action.playerId === from;
-  return from === hostId;
+  return isHostSender(hostId, from);
 }
 
 export interface ImposterRoomView {

@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useRoomEvents } from '../../../modules/room-game/useRoomEvents';
-import { useRoomReducer } from '../../../modules/room-game/useRoomReducer';
+import { denyAll, useRoomReducer } from '../../../modules/room-game';
 import {
   INITIAL_QUEUE_ROOM,
   QUEUE_ROOM_GAME_KEY,
@@ -53,6 +53,7 @@ export function usePhoneQueueRoom(): {
     playerId: room?.selfId ?? '',
     isHost: false,
     reducer: queueRoomReducer,
+    authorize: denyAll,
     initialState: INITIAL_QUEUE_ROOM,
     transport: room?.transport,
     enabled: !!room,
