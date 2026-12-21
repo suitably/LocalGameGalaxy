@@ -4,6 +4,8 @@ import { BASE36_ALPHABET, CODE_ALPHABET, randomString } from '../../../lib/secur
 import { storage, sessionStorageSafe, STORAGE_KEYS, STORAGE_PREFIXES } from '../../../lib/storage';
 import { MultiChannelSyncCoordinator, ensureRoomKey } from '../../sync';
 import { releaseRoomPeers } from '../../room-game';
+import { handOverHost } from './hostHandover';
+import { isHostJoin } from './hostJoin';
 import { endsKeptGame, type SeenGame } from './lobbyReturn';
 import { addPresencePlayer, assignSlots, mergeIncomingState, removePlayer } from './partyRoster';
 import {
@@ -30,6 +32,11 @@ export interface PartyPlayer {
   spectator?: boolean;
   /** Who may play for this player (granted on the player's own device): everyone in the room. */
   helpers?: PlayerHelpers;
+  /**
+   * Set by a device that could host the room itself: the join data of its host-app listener
+   * (ADR-0014 path A `wd` value). Makes it a standby host for a handover (ADR-0015).
+   */
+  hostJoin?: string;
 }
 
 /** `'all'`: every other player in the room may act for this player (`logic/partyHelp.ts`). */
@@ -74,6 +81,8 @@ class UniversalPartyManager {
   private presenceInterval: ReturnType<typeof setInterval> | null = null;
   /** BroadcastChannel (other tabs) + MQTT (other devices) for the current room. */
   private sync: MultiChannelSyncCoordinator<PartySyncEnvelope> | null = null;
+  /** This device's own listener join data while it could host (`setHostJoin`). */
+  private hostJoin: string | null = null;
   private syncChannelId: string | null = null;
   /** Last presence ping per player, and since when this device listens (host takeover). */
   private lastSeen = new Map<string, number>();
@@ -409,6 +418,33 @@ class UniversalPartyManager {
     this.publishPartyState(takeOverHost(state, myId, Date.now()));
   }
 
+  /**
+   * Announces (or withdraws, with `null`) that this device could host: the join data of its
+   * host-app listener. Sent with the next presence ping.
+   */
+  public setHostJoin(join: string | null): void {
+    this.hostJoin = join && isHostJoin(join) ? join : null;
+  }
+
+  /**
+   * The host hands the room to `targetId` (ADR-0015): everyone, this device included, learns the
+   * new host from the published state. False if this device is not the host or the target
+   * cannot take the room.
+   */
+  public handOverHost(roomId: string, targetId: string): boolean {
+    const state = this.currentRoomState;
+    if (!state || state.roomId !== roomId || !this.isHost(roomId)) return false;
+    const next = handOverHost(state, this.getMyPlayerId(), targetId, Date.now());
+    if (!next) return false;
+    sessionStorageSafe.remove(`${STORAGE_PREFIXES.PARTY_HOST_ID}${roomId}`);
+    this.currentRoomState = next;
+    storage.setJson(`${STORAGE_PREFIXES.PARTY_STATE}${roomId}`, next);
+    this.subscribeToParty(roomId);
+    this.sync?.publish(next);
+    this.notifyListeners();
+    return true;
+  }
+
   public publishPartyState(state: PartyRoomState): void {
     // The host owns seat numbers: every state it sends carries a slot for each player.
     const published = this.isHost(state.roomId)
@@ -428,7 +464,8 @@ class UniversalPartyManager {
 
     const sendPing = () => {
       this.subscribeToParty(roomId);
-      this.sync?.publish({ type: 'PARTY_PRESENCE', roomId, player });
+      const hostJoin = this.hostJoin ?? undefined;
+      this.sync?.publish({ type: 'PARTY_PRESENCE', roomId, player: { ...player, hostJoin } });
       this.checkHostTakeover(roomId);
       this.checkPresence();
     };
