@@ -1,0 +1,306 @@
+package main
+
+import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/base64"
+	"encoding/pem"
+	"fmt"
+	"log"
+	"math/big"
+	"net"
+	"net/netip"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/pion/ice/v4"
+	"github.com/pion/stun/v4"
+	"github.com/pion/webrtc/v4"
+)
+
+const (
+	// hostNamePrefix marks the handshake version in the host's ICE user name:
+	// "wd1/<guest's ICE password>".
+	hostNamePrefix = "wd1/"
+	minIcePwdChars = 22
+	denyFor        = 60 * time.Second
+	certFileName   = "listener-cert.pem"
+)
+
+// loadCertificate returns the listener's certificate and the base64url
+// SHA-256 of it. The file is created on first use and reused afterwards, so
+// the join data in an invite link stays valid.
+func loadCertificate(dir string) (webrtc.Certificate, string, error) {
+	file := filepath.Join(dir, certFileName)
+	if raw, err := os.ReadFile(file); err == nil {
+		cert, err := webrtc.CertificateFromPEM(string(raw))
+		if err != nil {
+			return webrtc.Certificate{}, "", fmt.Errorf("%s: %w", file, err)
+		}
+		block, _ := pem.Decode(raw)
+		return *cert, hashOf(block.Bytes), nil
+	}
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		return webrtc.Certificate{}, "", err
+	}
+	serial, _ := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), 62))
+	tpl := &x509.Certificate{
+		SerialNumber: serial, Subject: pkix.Name{CommonName: "nexumia-listener"},
+		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().AddDate(10, 0, 0),
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tpl, tpl, &key.PublicKey, key)
+	if err != nil {
+		return webrtc.Certificate{}, "", err
+	}
+	parsed, err := x509.ParseCertificate(der)
+	if err != nil {
+		return webrtc.Certificate{}, "", err
+	}
+	cert := webrtc.CertificateFromX509(key, parsed)
+	pemText, err := cert.PEM()
+	if err != nil {
+		return webrtc.Certificate{}, "", err
+	}
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return webrtc.Certificate{}, "", err
+	}
+	if err := os.WriteFile(file, []byte(pemText), 0o600); err != nil {
+		return webrtc.Certificate{}, "", err
+	}
+	return cert, hashOf(der), nil
+}
+
+func hashOf(der []byte) string {
+	sum := sha256.Sum256(der)
+	return base64.RawURLEncoding.EncodeToString(sum[:])
+}
+
+// guestPassword derives the guest's ICE password from the host name the guest
+// chose ("wd1/<password>"), or "" if the packet is not from our handshake.
+func guestPassword(hostName string) string {
+	pwd, ok := strings.CutPrefix(hostName, hostNamePrefix)
+	if !ok || len(pwd) < minIcePwdChars || len(pwd) > 256 {
+		return ""
+	}
+	for _, c := range pwd {
+		isIceChar := c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '+' || c == '/'
+		if !isIceChar {
+			return ""
+		}
+	}
+	return pwd
+}
+
+// stunNames reads "<host name>:<guest name>" from a STUN binding request.
+func stunNames(packet []byte) (hostName, guestName string, ok bool) {
+	if !stun.IsMessage(packet) {
+		return "", "", false
+	}
+	m := &stun.Message{Raw: append([]byte{}, packet...)}
+	if m.Decode() != nil || m.Type != stun.BindingRequest {
+		return "", "", false
+	}
+	var user stun.Username
+	if user.GetFrom(m) != nil {
+		return "", "", false
+	}
+	hostName, guestName, ok = strings.Cut(user.String(), ":")
+	return hostName, guestName, ok && guestName != "" && !strings.ContainsAny(guestName, " \r\n")
+}
+
+// Acceptor turns first packets of unknown guests into peer connections.
+type Acceptor struct {
+	hub  *Hub
+	cert webrtc.Certificate
+	mux  *ice.UDPMuxDefault
+	conn *net.UDPConn
+
+	mu      sync.Mutex
+	started map[string]bool      // host names with a connection in progress or open
+	denied  map[string]time.Time // host names of closed guests, until this time
+}
+
+// NewAcceptor binds the UDP port (0 picks a free one) and starts accepting.
+func NewAcceptor(hub *Hub, cert webrtc.Certificate, port int) (*Acceptor, error) {
+	conn, err := net.ListenUDP("udp4", &net.UDPAddr{Port: port})
+	if err != nil {
+		return nil, err
+	}
+	a := &Acceptor{hub: hub, cert: cert, conn: conn, started: map[string]bool{}, denied: map[string]time.Time{}}
+	// The callback can fire before NewUDPMuxDefault returns: a.mux is read
+	// and written under the lock.
+	mux := ice.NewUDPMuxDefault(ice.UDPMuxParams{
+		UDPConn: conn,
+		// Called for packets no connection claims. Must not block; the slice is reused.
+		OnUnhandledPacket: func(packet []byte, from netip.AddrPort) {
+			hostName, guestName, ok := stunNames(packet)
+			if !ok {
+				return
+			}
+			pwd := guestPassword(hostName)
+			if pwd == "" || !a.claim(hostName) {
+				return
+			}
+			go a.accept(hostName, guestName, pwd, from)
+		},
+	})
+	a.mu.Lock()
+	a.mux = mux
+	a.mu.Unlock()
+	return a, nil
+}
+
+// Port is the bound UDP port.
+func (a *Acceptor) Port() int { return a.conn.LocalAddr().(*net.UDPAddr).Port }
+
+// Close stops accepting and releases the port.
+func (a *Acceptor) Close() { _ = a.mux.Close() }
+
+// claim reserves a host name; false if it is known, denied, or the hub is full.
+func (a *Acceptor) claim(hostName string) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	now := time.Now()
+	for name, until := range a.denied {
+		if now.After(until) {
+			delete(a.denied, name)
+		}
+	}
+	if a.started[hostName] || len(a.started) >= maxGuests {
+		return false
+	}
+	if _, denied := a.denied[hostName]; denied || !a.hub.HasRoom() {
+		return false
+	}
+	a.started[hostName] = true
+	return true
+}
+
+// release forgets a host name and ignores its packets for a while: a browser
+// keeps sending STUN for a closed connection.
+func (a *Acceptor) release(hostName string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.started[hostName] {
+		delete(a.started, hostName)
+		a.denied[hostName] = time.Now().Add(denyFor)
+	}
+}
+
+type channelConn struct {
+	dc *webrtc.DataChannel
+	pc *webrtc.PeerConnection
+}
+
+func (c channelConn) Send(text string) error { return c.dc.SendText(text) }
+func (c channelConn) Close()                 { _ = c.pc.Close() }
+
+func (a *Acceptor) accept(hostName, guestName, guestPwd string, from netip.AddrPort) {
+	se := webrtc.SettingEngine{}
+	a.mu.Lock()
+	mux := a.mux
+	a.mu.Unlock()
+	se.SetICEUDPMux(mux)
+	se.SetLite(true)
+	se.SetICECredentials(hostName, hostName)
+	se.DisableCertificateFingerprintVerification(true)
+	se.SetNetworkTypes([]webrtc.NetworkType{webrtc.NetworkTypeUDP4})
+	se.SetIncludeLoopbackCandidate(true)
+	_ = se.SetAnsweringDTLSRole(webrtc.DTLSRoleServer)
+	pc, err := webrtc.NewAPI(webrtc.WithSettingEngine(se)).NewPeerConnection(webrtc.Configuration{
+		Certificates: []webrtc.Certificate{a.cert},
+	})
+	if err != nil {
+		a.release(hostName)
+		return
+	}
+	var once sync.Once
+	peer := 0
+	var peerMu sync.Mutex
+	end := func() {
+		once.Do(func() {
+			a.release(hostName)
+			peerMu.Lock()
+			p := peer
+			peerMu.Unlock()
+			if p != 0 {
+				a.hub.GuestClosed(p)
+			}
+			_ = pc.Close()
+		})
+	}
+	pc.OnConnectionStateChange(func(s webrtc.PeerConnectionState) {
+		if s == webrtc.PeerConnectionStateFailed || s == webrtc.PeerConnectionStateClosed || s == webrtc.PeerConnectionStateDisconnected {
+			end()
+		}
+	})
+	pc.OnDataChannel(func(dc *webrtc.DataChannel) {
+		peerMu.Lock()
+		taken := peer != 0
+		peerMu.Unlock()
+		if taken {
+			return // one channel per guest
+		}
+		dc.OnOpen(func() {
+			p, ok := a.hub.AddGuest(channelConn{dc: dc, pc: pc})
+			if !ok {
+				end()
+				return
+			}
+			peerMu.Lock()
+			peer = p
+			peerMu.Unlock()
+		})
+		dc.OnMessage(func(m webrtc.DataChannelMessage) {
+			peerMu.Lock()
+			p := peer
+			peerMu.Unlock()
+			if p != 0 && m.IsString {
+				a.hub.GuestFrame(p, string(m.Data))
+			}
+		})
+		dc.OnClose(end)
+	})
+
+	// The guest's offer never arrives; it is rebuilt from its first packet.
+	ip := from.Addr().Unmap().String()
+	offer := strings.Join([]string{
+		"v=0", "o=- 0 0 IN IP4 " + ip, "s=-", "t=0 0",
+		fmt.Sprintf("m=application %d UDP/DTLS/SCTP webrtc-datachannel", from.Port()), "c=IN IP4 " + ip,
+		"a=mid:0", "a=ice-ufrag:" + guestName, "a=ice-pwd:" + guestPwd,
+		"a=fingerprint:sha-256 " + strings.TrimSuffix(strings.Repeat("00:", 32), ":"),
+		"a=setup:active", "a=sctp-port:5000", "a=max-message-size:262144",
+		fmt.Sprintf("a=candidate:1 1 UDP 2130706431 %s %d typ host", ip, from.Port()), "",
+	}, "\r\n")
+	if err := pc.SetRemoteDescription(webrtc.SessionDescription{Type: webrtc.SDPTypeOffer, SDP: offer}); err != nil {
+		log.Printf("guest offer rejected: %v", err)
+		end()
+		return
+	}
+	answer, err := pc.CreateAnswer(nil)
+	if err == nil {
+		err = pc.SetLocalDescription(answer)
+	}
+	if err != nil {
+		log.Printf("answer failed: %v", err)
+		end()
+		return
+	}
+	// A guest that never opens its channel does not hold a slot for long.
+	time.AfterFunc(admitTimeout, func() {
+		peerMu.Lock()
+		p := peer
+		peerMu.Unlock()
+		if p == 0 {
+			end()
+		}
+	})
+}
