@@ -1,6 +1,7 @@
 import React, { useCallback, useReducer, useEffect, useState } from 'react';
 import { Box, Typography, Button } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { useInvitePlayers } from '../../modules/party';
 import { usePageTitle } from '../../context/titleContextCore';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { GameLayout } from '../../components/Layout/GameLayout';
@@ -73,7 +74,9 @@ export const KniffelGame: React.FC = () => {
     onSetPlayers: useCallback((names: string[]) => dispatch({ type: 'SET_PLAYERS', names }), []),
   });
 
+  const onInvite = useInvitePlayers('kniffel');
   useKniffelHeaderActions({
+    onInvite,
     showDice,
     canUndo: !!state.moveHistory && state.moveHistory.length > 0 && !state.isGameOver,
     onToggleDice: useCallback(() => setShowDice((prev) => !prev), []),
