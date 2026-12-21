@@ -1,7 +1,9 @@
-"""The main window: server state, song folder and the Open Game button."""
-from gi.repository import Adw, Gdk, Gio, Gtk
+"""The main window: server state, songs and the Open Game button."""
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
-from ludus import NAME, game_launcher, library
+from ludus import NAME, downloads, game_launcher, library
+from ludus.downloads_monitor import DownloadsMonitor
+from ludus.downloads_page import DownloadsPage
 from ludus.log_page import LogPage
 from ludus.server import links
 from ludus.server.supervisor import State
@@ -45,11 +47,16 @@ class Window(Adw.ApplicationWindow):
         for row in (self._switch, self._address, log_row):
             server.add(row)
 
-        self._folder = Adw.ActionRow(title="Song Folder", activatable=True)
+        # No markup: a folder name may hold "&".
+        self._folder = Adw.ActionRow(title="Song Folder", activatable=True, use_markup=False)
         self._folder.add_suffix(Gtk.Image(icon_name="folder-open-symbolic"))
         self._folder.connect("activated", self._on_choose_folder)
+        self._downloads = Adw.ActionRow(title="Downloads", activatable=True)
+        self._downloads.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+        self._downloads.connect("activated", self._on_show_downloads)
         songs = Adw.PreferencesGroup(title="Songs")
-        songs.add(self._folder)
+        for row in (self._folder, self._downloads):
+            songs.add(row)
 
         page = Adw.PreferencesPage()
         page.add(server)
@@ -86,6 +93,8 @@ class Window(Adw.ApplicationWindow):
         self._toasts = Adw.ToastOverlay(child=self._navigation)
         self.set_content(self._toasts)
 
+        self._monitor = DownloadsMonitor(self, supervisor)
+        self._monitor.connect("changed", lambda *_: self._refresh_songs())
         supervisor.connect("changed", lambda *_: self._refresh())
         self._refresh()
 
@@ -106,7 +115,27 @@ class Window(Adw.ApplicationWindow):
         self._open.set_sensitive(running)
         self._banner.set_title(supervisor.error)
         self._banner.set_revealed(state is State.FAILED)
-        self._folder.set_subtitle(str(library.music_dir()))
+        self._refresh_songs()
+
+    def _refresh_songs(self):
+        folder = library.music_dir()
+        free = library.free_space(folder)
+        space = "" if free is None else f"\n{GLib.format_size(free)} free"
+        self._folder.set_subtitle(f"{folder}{space}")
+        running = self._supervisor.state is State.RUNNING
+        if not running:
+            text = "The server is not running"
+        elif self._monitor.jobs is not None:
+            text = downloads.summary_text(self._monitor.jobs)
+        elif self._monitor.failed:
+            text = "Could not read the downloads"
+        else:
+            text = "Loading…"
+        self._downloads.set_subtitle(text)
+        self._downloads.set_sensitive(running)
+
+    def _on_show_downloads(self, *_):
+        self._navigation.push(DownloadsPage(self._monitor))
 
     def _on_switch(self, row, _pspec):
         if row.get_active():
@@ -136,7 +165,7 @@ class Window(Adw.ApplicationWindow):
             if not path or path == str(library.music_dir()):
                 return
             library.set_music_dir(path)
-            self._refresh()
+            self._refresh_songs()
             # The server reads its folders at start.
             if self._supervisor.state in (State.STARTING, State.RUNNING):
                 self._supervisor.restart()

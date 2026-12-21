@@ -32,7 +32,13 @@ Why it exists and why it is built this way: [ADR-0012](../adr/0012-linux-host-ap
 
 ## 1. What it does
 
-One window (`ludus/window.py`): a "Run Server" switch with the state, the server's address in the local network, the server log (pushed page, `log_page.py`), the song folder, and the bottom button **Open Game**. The app starts the server when its window first opens and stops it when the app ends (also on SIGTERM, SIGINT and SIGHUP).
+One window (`ludus/window.py`): a "Run Server" switch with the state, the server's address in the local network, the server log (pushed page, `log_page.py`), the song folder with its free space, the downloads (row with counts; §1a), and the bottom button **Open Game**. The app starts the server when its window first opens and stops it when the app ends (also on SIGTERM, SIGINT and SIGHUP).
+
+## 1a. Downloads
+
+The "Downloads" row of the "Songs" group shows the counts (e.g. "1 running, 2 waiting") and opens a page (`ludus/downloads_page.py`) with one row per job: "Artist – Title", its status, a progress bar for the running one, the error of a failed one; running first, then waiting, failed, done. Search and start stay in the web app. While the server is not running the row is insensitive and says so.
+
+`ludus/downloads_monitor.py` asks `GET /api/usdb/jobs` every 3 s through `phosh_toolkit.tasks`, only while the server is running and the window is mapped and not suspended; the row and the open page share that one poll. After a failed request the last list stays.
 
 ## 2. Running the server
 
