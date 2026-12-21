@@ -1,0 +1,1 @@
+- **Server: room listener** (ADR-0014 path A): the companion server starts the helper `nexumia-listener` when it is installed and tells the paired host app how to reach it (`GET /api/room-listener`). Off when the helper is missing or with `ROOM_LISTENER=off`.

@@ -8,6 +8,7 @@ import {
   resolveSenderSeat,
   seatKeyMissing,
   senderIsSpectator,
+  isTabletopSyncEnvelope,
 } from '../syncProtocol';
 
 const game = { widgets: {}, hiddenZones: {} };
@@ -112,5 +113,27 @@ describe('syncProtocol (#449)', () => {
     expect(resolveSenderSeat(1, 0)).toBe(1);
     expect(resolveSenderSeat(undefined, 0)).toBe(0);
     expect(resolveSenderSeat(undefined, undefined)).toBeNull();
+  });
+});
+
+describe('isTabletopSyncEnvelope', () => {
+  const envelope = {
+    type: 'TABLETOP_SYNC',
+    roomId: 'ROOM',
+    senderId: 'p1',
+    action: { type: 'RETURN_TO_LOBBY' },
+    timestamp: 1,
+  };
+
+  it('accepts a tabletop envelope', () => {
+    expect(isTabletopSyncEnvelope(envelope)).toBe(true);
+  });
+
+  it('rejects other shapes that could arrive over the room star', () => {
+    expect(isTabletopSyncEnvelope(null)).toBe(false);
+    expect(isTabletopSyncEnvelope('TABLETOP_SYNC')).toBe(false);
+    expect(isTabletopSyncEnvelope({ ...envelope, type: 'PARTY_PRESENCE' })).toBe(false);
+    expect(isTabletopSyncEnvelope({ ...envelope, senderId: 7 })).toBe(false);
+    expect(isTabletopSyncEnvelope({ ...envelope, action: 'x' })).toBe(false);
   });
 });

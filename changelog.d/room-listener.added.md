@@ -1,0 +1,1 @@
+- **Room listener** (ADR-0014 path A): new Go helper `listener/` that lets a guest's browser connect to the host device after one QR scan, without a signaling server. Not started by the server yet.
