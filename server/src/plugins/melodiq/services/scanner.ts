@@ -237,7 +237,7 @@ const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
  * The songs of one folder: one per valid karaoke `.txt`; without one, a song of its sheet music
  * and `song.json`, unless the folder is a library root (loose files there are not a song).
  */
-export async function readSongFolder(dir: string, libraryPath?: string): Promise<Song[]> {
+async function readSongFolder(dir: string, libraryPath?: string): Promise<Song[]> {
   const dirFiles = await fs.promises.readdir(dir).catch(() => null);
   if (!dirFiles) return [];
   const library = libraryPath ?? libraryFor(dir) ?? undefined;

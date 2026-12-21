@@ -5,6 +5,7 @@ import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import type { SongScore } from '../../../lib/companion/songScoresApi';
 import { isSingableServerSong } from './scoreVocals';
 import { parseSeparationFailure } from './separationFailure';
+import { isHelperActive } from '../../../lib/companion/companionSettings';
 
 export interface HelperConfig {
   url: string;
@@ -15,7 +16,7 @@ export interface HelperConfig {
 export const getHelperConfig = (): HelperConfig => ({
   url: storage.get(STORAGE_KEYS.HELPER_URL, 'http://localhost:3000'),
   token: storage.get(STORAGE_KEYS.HELPER_TOKEN, ''),
-  enabled: storage.isHelperActive(),
+  enabled: isHelperActive(),
 });
 
 /**

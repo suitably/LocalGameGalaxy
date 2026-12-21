@@ -4,7 +4,7 @@ import zlib from 'node:zlib';
 import type { IncomingMessage, IncomingHttpHeaders } from 'node:http';
 import type { Readable } from 'node:stream';
 
-export function decompressResponse(res: IncomingMessage): Readable {
+function decompressResponse(res: IncomingMessage): Readable {
   const enc = res.headers['content-encoding'];
   if (enc === 'gzip') return res.pipe(zlib.createGunzip());
   if (enc === 'deflate') return res.pipe(zlib.createInflate());
@@ -14,7 +14,7 @@ export function decompressResponse(res: IncomingMessage): Readable {
 
 export function httpsGetFollow(
   url: string,
-  reqHeaders?: Record<string, string>
+  reqHeaders?: Record<string, string>,
 ): Promise<{ status?: number; body: string; headers: IncomingHttpHeaders }> {
   return new Promise((resolve, reject) => {
     const doReq = (u: string, redirects: number) => {
@@ -27,7 +27,12 @@ export function httpsGetFollow(
       };
       lib
         .get(u, { headers }, (res) => {
-          if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+          if (
+            res.statusCode &&
+            res.statusCode >= 300 &&
+            res.statusCode < 400 &&
+            res.headers.location
+          ) {
             const next = res.headers.location.startsWith('http')
               ? res.headers.location
               : new URL(res.headers.location, u).href;
@@ -42,7 +47,7 @@ export function httpsGetFollow(
               status: res.statusCode,
               body: Buffer.concat(chunks).toString('utf-8'),
               headers: res.headers,
-            })
+            }),
           );
           stream.on('error', reject);
         })
@@ -55,7 +60,7 @@ export function httpsGetFollow(
 export function httpsPost(
   url: string,
   bodyStr: string,
-  extraHeaders?: Record<string, string>
+  extraHeaders?: Record<string, string>,
 ): Promise<{ status?: number; body: string; cookies: string[] }> {
   return new Promise((resolve, reject) => {
     const parsedUrl = new URL(url);
@@ -82,7 +87,7 @@ export function httpsPost(
           status: res.statusCode,
           body: Buffer.concat(chunks).toString('utf-8'),
           cookies,
-        })
+        }),
       );
       stream.on('error', reject);
     });

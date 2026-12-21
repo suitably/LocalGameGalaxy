@@ -434,7 +434,7 @@ function applyAction(
       if (!dieWidget || dieWidget.type !== 'die') return state;
       const die = dieWidget as DieWidget;
 
-      const value = action.payload.value ?? Math.floor(Math.random() * die.sides) + 1;
+      const value = action.payload.value ?? Math.floor(ctx.rng() * die.sides) + 1;
 
       return {
         ...state,
@@ -458,7 +458,7 @@ function applyAction(
         id: animId,
         cardId: action.payload.cardId,
         targetHolderId: action.payload.targetHolderId,
-        startTime: Date.now(),
+        startTime: ctx.now,
       };
 
       // Also snap to holder immediately in state

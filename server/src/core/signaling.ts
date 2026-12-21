@@ -11,7 +11,7 @@ import { WebSocketServer } from 'ws';
 
 export const SIGNALING_PATH = '/signaling';
 /** Re-announce interval told to clients, in seconds. */
-export const ANNOUNCE_INTERVAL_S = 60;
+const ANNOUNCE_INTERVAL_S = 60;
 /** WebSocket ping interval; keeps idle sockets alive behind proxies (Cloudflare closes after 100 s). */
 const KEEPALIVE_MS = 30_000;
 const MAX_PAYLOAD_BYTES = 256 * 1024;

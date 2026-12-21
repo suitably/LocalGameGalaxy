@@ -4,10 +4,10 @@ import type { ApiKey, HonoEnv } from './types';
 import { requireAuth, requireMasterToken } from './auth';
 
 /** How long a pairing code stays valid. */
-export const PAIRING_CODE_TTL_MS = 10 * 60 * 1000;
+const PAIRING_CODE_TTL_MS = 10 * 60 * 1000;
 /** Failed redemptions allowed per client in one window before it gets 429. */
-export const PAIRING_MAX_ATTEMPTS = 5;
-export const PAIRING_WINDOW_MS = 60 * 1000;
+const PAIRING_MAX_ATTEMPTS = 5;
+const PAIRING_WINDOW_MS = 60 * 1000;
 /** Default web app that the pairing URL points to (override with APP_URL). */
 export const DEFAULT_APP_URL = 'https://games.nexumia.de';
 

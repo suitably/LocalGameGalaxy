@@ -1,4 +1,3 @@
-import { storage } from '../../../lib/storage';
 import { melodiqFetchDirect } from '../api/melodiqFetch';
 import { type Song, type SongMeta } from '../db';
 import {
@@ -7,11 +6,25 @@ import {
   phoneCoverOf,
   phoneThumbnailFromUrl,
 } from '../logic/phoneCover';
+import { isHelperActive } from '../../../lib/companion/companionSettings';
+
+/** The part of the host manager this handler uses. */
+interface ApiResponseSink {
+  sendToPeer(peerId: string, data: unknown): void;
+}
+
+/** An `api_request` message from a phone. */
+interface HostApiRequestData {
+  type?: string;
+  path?: string;
+  options?: RequestInit;
+  reqId?: unknown;
+}
 
 interface HostApiRequestOptions {
-  manager: any;
+  manager: ApiResponseSink;
   peerId: string;
-  data: any;
+  data: HostApiRequestData;
   songs: SongMeta[];
   getSongById: (id: string) => Promise<Song | undefined>;
 }
@@ -55,9 +68,9 @@ export async function handleHostApiRequest({
             video: typeof s.video === 'string' ? s.video : undefined,
           };
         });
-      } else if (storage.isHelperActive()) {
+      } else if (isHelperActive()) {
         try {
-          resData = await melodiqFetchDirect(data.path, data.options);
+          resData = await melodiqFetchDirect(data.path as string, data.options);
         } catch {
           resData = [];
         }
@@ -107,9 +120,9 @@ export async function handleHostApiRequest({
       }
     }
 
-    if (!resData && storage.isHelperActive()) {
+    if (!resData && isHelperActive()) {
       try {
-        resData = await melodiqFetchDirect(data.path, data.options);
+        resData = await melodiqFetchDirect(data.path as string, data.options);
       } catch (e) {
         if (isSongList) resData = [];
         else throw e;

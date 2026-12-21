@@ -7,13 +7,18 @@ import { resolveSiblingMediaUrl, withHelperToken } from '../logic/mediaUrls';
 import { sessionFlags, type SessionRole } from '../logic/sessionRole';
 import { getHelperToken, getHelperUrl } from './helperServer';
 import { useFolderMediaFallback } from './useFolderMediaFallback';
-import { useVideoSource } from './useVideoSource';
+import { useVideoSource, type ParsedSongMediaHeaders } from './useVideoSource';
 
 const log = createLogger('MelodiqSession');
 
+/** The parsed-song header fields the loaders read. */
+type LoadersParsedSong = ParsedSongMediaHeaders & {
+  headers?: { VOCALS?: string; INSTRUMENTAL?: string; MP3?: string; ORIGINAL?: string };
+};
+
 export function useMediaLoaders(
   song: Song,
-  parsedSong: any,
+  parsedSong: LoadersParsedSong | null | undefined,
   role: SessionRole,
   audioPlaybackMode: 'separated' | 'original' = 'separated',
 ) {
@@ -53,7 +58,6 @@ export function useMediaLoaders(
 
     if (mediaTarget && typeof mediaTarget !== 'string') {
       try {
-        // @ts-ignore
         const file = await mediaTarget.getFile();
         return URL.createObjectURL(file);
       } catch {

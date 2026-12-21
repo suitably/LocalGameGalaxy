@@ -12,8 +12,8 @@ import { serverConfig } from '../../../config';
  * folders): `<sha256(url)>` holds the bytes, `<sha256(url)>.json` the URL and content type.
  * Game JSON keeps the original URLs; clients ask `/tabletop/stored-asset?url=` first.
  */
-export const ASSETS_FOLDER = '.assets';
-export const MAX_STORED_ASSET_BYTES = 25 * 1024 * 1024;
+const ASSETS_FOLDER = '.assets';
+const MAX_STORED_ASSET_BYTES = 25 * 1024 * 1024;
 const FETCH_TIMEOUT_MS = 30_000;
 const CONCURRENCY = 4;
 
@@ -43,7 +43,7 @@ const isRemote = (v: unknown): v is string => typeof v === 'string' && /^https?:
  * Remote image URLs a game renders: `image`, `previewImage`, `spriteSheet.url`, image values and
  * the table background (same fields as the app's `collectGameImageUrls`).
  */
-export function collectImageUrls(game: unknown): string[] {
+function collectImageUrls(game: unknown): string[] {
   const urls = new Set<string>();
   const add = (v: unknown) => {
     if (isRemote(v)) urls.add(v);
@@ -138,7 +138,7 @@ async function fetchPublic(url: string): Promise<Response | null> {
 }
 
 /** Downloads one image into the store; true when it is stored (now or before). */
-export async function storeAsset(url: string): Promise<boolean> {
+async function storeAsset(url: string): Promise<boolean> {
   if (await readStoredAsset(url)) return true;
   try {
     const res = await fetchPublic(url);

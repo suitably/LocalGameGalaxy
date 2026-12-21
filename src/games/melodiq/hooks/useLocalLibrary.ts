@@ -77,7 +77,6 @@ export function useLocalLibrary(): UseLocalLibraryResult {
         setFolderHandle(stored.handle);
         setFolderName(stored.name);
 
-        // @ts-ignore - queryPermission is standard on FileSystemHandle
         const perm: PermissionState = await stored.handle.queryPermission({ mode: 'read' });
         if (!mounted) return;
         setPermissionStatus(perm as FolderPermissionStatus);
@@ -104,7 +103,6 @@ export function useLocalLibrary(): UseLocalLibraryResult {
     }
 
     try {
-      // @ts-ignore - showDirectoryPicker on window
       const handle: FileSystemDirectoryHandle = await window.showDirectoryPicker({
         id: 'melodiq_local_songs',
         mode: 'read',
@@ -138,7 +136,6 @@ export function useLocalLibrary(): UseLocalLibraryResult {
     if (!folderHandle) return false;
 
     try {
-      // @ts-ignore - requestPermission on FileSystemHandle
       const perm: PermissionState = await folderHandle.requestPermission({ mode: 'read' });
       setPermissionStatus(perm as FolderPermissionStatus);
 

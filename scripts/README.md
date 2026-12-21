@@ -21,7 +21,7 @@ Starts a local BitTorrent-based WebRTC signaling tracker on port 8000. Used for 
 
 ### `check-architecture.mjs`
 
-Enforces game boundary isolation, zero cross-game imports, no imports from `src/games` in shared code (leftovers need a reason in `architecture-baseline.json`, which is empty today; its entries carry a `count` that may never rise), the layer order and module entry points (rules 14-15: logic in `scripts/lib/layer-rules.mjs`, import extraction in `scripts/lib/import-specifiers.mjs`), and prohibits raw `localStorage` or blocking `window.confirm`, and ratchets hard-coded colours in `src/**/*.tsx` per file via `hardcoded-color-baselines.json` (`--update-colors` lowers it), plus a per-file `100vh` ratchet via `viewport-unit-baselines.json` (use `100dvh`; `--update-ratchets` lowers it).
+Enforces game boundary isolation, zero cross-game imports, no imports from `src/games` in shared code (no exceptions), the layer order and module entry points (rules 14-15: logic in `scripts/lib/layer-rules.mjs`, import extraction in `scripts/lib/import-specifiers.mjs`), and prohibits raw `localStorage` or blocking `window.confirm`, and ratchets hard-coded colours in `src/**/*.tsx` per file via `hardcoded-color-baselines.json` (`--update-colors` lowers it), plus a hard `100vh` ban (use `100dvh`) and a hard ban on unnamed `IconButton`s.
 
 - **Execution**:
   ```bash
@@ -30,7 +30,7 @@ Enforces game boundary isolation, zero cross-game imports, no imports from `src/
 
 ### `check-component-budget.js`
 
-Enforces maximum 250 lines per component and ratchets legacy component baselines via `legacy-component-baselines.json`.
+Enforces maximum 250 lines per component with no baseline: any larger file fails.
 
 - **Execution**:
   ```bash

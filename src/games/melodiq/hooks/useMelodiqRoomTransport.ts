@@ -49,7 +49,7 @@ export function usePhoneRoomTransport({
   const transport = useMemo(
     () => (active ? createClientPeerTransport(link, { selfId }) : null),
     // `link` is rebuilt every render by the caller; its methods are stable callbacks.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- link object is unstable, its methods are the real deps
     [active, selfId, link.send, link.onMessage],
   );
   useEffect(() => () => transport?.dispose(), [transport]);

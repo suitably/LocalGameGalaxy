@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAsyncResource } from '../../../../hooks/useAsyncResource';
 import { storage } from '../../../../lib/storage';
@@ -8,6 +8,7 @@ import {
   setTrackerPreference,
 } from '../../../../lib/webrtc/trackerLogic';
 import { DEFAULT_PUBLIC_TRACKERS, type TrackerItem } from '../../../../lib/webrtc';
+import { getSignalingUrl, setSignalingUrl } from '../../../../lib/webrtc/signalingSettings';
 
 type SignalingHealthStatus = 'idle' | 'checking' | 'online' | 'offline';
 
@@ -17,7 +18,7 @@ interface SignalingHealth {
 }
 
 async function fetchSignalingHealth(): Promise<SignalingHealth> {
-  const rawUrl = storage.getSignalingUrl() || 'ws://localhost:8000';
+  const rawUrl = getSignalingUrl() || 'ws://localhost:8000';
   try {
     const parsed = new URL(rawUrl.replace(/^wss?:/i, 'http:'));
     const healthUrl = `${parsed.protocol}//${parsed.hostname}${parsed.port ? `:${parsed.port}` : ''}/health`;
@@ -42,7 +43,7 @@ async function fetchSignalingHealth(): Promise<SignalingHealth> {
 
 export function useSignalingTrackerState() {
   const { t } = useTranslation();
-  const [customSignalingUrl, setCustomSignalingUrl] = useState(() => storage.getSignalingUrl());
+  const [customSignalingUrl, setCustomSignalingUrl] = useState(() => getSignalingUrl());
   // A changed URL shows "idle" until the next check; the check itself is derived (#846).
   const [urlChanged, setUrlChanged] = useState(false);
   const health = useAsyncResource<SignalingHealth>(fetchSignalingHealth, {
@@ -69,7 +70,7 @@ export function useSignalingTrackerState() {
   });
 
   const backendTrackerUrl = useMemo(() => {
-    return storage.getSignalingUrl() || null;
+    return getSignalingUrl() || null;
   }, [customSignalingUrl]);
 
   const allTrackers = useMemo<TrackerItem[]>(() => {
@@ -87,20 +88,24 @@ export function useSignalingTrackerState() {
 
   const handleSignalingUrlChange = useCallback((url: string) => {
     setCustomSignalingUrl(url);
-    storage.setSignalingUrl(url.trim());
+    setSignalingUrl(url.trim());
     setUrlChanged(true);
     window.dispatchEvent(new Event('server_connection_updated'));
   }, []);
+
+  const prefsRef = useRef(trackerPreferences);
+  useEffect(() => {
+    prefsRef.current = trackerPreferences;
+  }, [trackerPreferences]);
 
   const toggleTrackerActive = useCallback(
     (url: string, enabled?: boolean) => {
       const target = allTrackers.find((t) => t.url === url);
       const newActive = enabled !== undefined ? enabled : !target?.enabled;
-      setTrackerPreferences((prev) => {
-        const next = setTrackerPreference(prev, url, newActive);
-        storage.setJson('global_tracker_preferences', next);
-        return next;
-      });
+      const next = setTrackerPreference(prefsRef.current, url, newActive);
+      prefsRef.current = next;
+      storage.setJson('global_tracker_preferences', next);
+      setTrackerPreferences(next);
     },
     [allTrackers],
   );

@@ -155,7 +155,6 @@ export async function scanLocalDirectory(
     const lowerFiles = new Map<string, FileSystemFileHandle>();
     const subDirs: Array<{ name: string; handle: FileSystemDirectoryHandle }> = [];
 
-    // @ts-ignore - entries() is standard on FileSystemDirectoryHandle in DOM
     for await (const [name, handle] of currentDir.entries()) {
       if (name.startsWith('.') || name.startsWith('$')) continue; // Skip hidden / system files
 

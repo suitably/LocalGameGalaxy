@@ -18,23 +18,20 @@
  * 8. [CRITICAL] setHeaderHidden( only in the allowlist of scripts/lib/header-rules.mjs
  * 9. [CRITICAL] Back-icon ratchet (ArrowBack*, ChevronLeft*, KeyboardBackspace* imports) in src/games and
  *    src/components: per-file count in scripts/back-icon-baselines.json, may only go down
- * 10. [CRITICAL] IconButton without aria-label/title/Tooltip: per-file count ratchet in
- *    scripts/icon-button-label-baselines.json, may only go down
+ * 10. [CRITICAL] IconButton without aria-label/title/Tooltip: any occurrence fails
  *    Raw useMediaQuery( calls outside src/hooks: per-file ratchet in scripts/media-query-baselines.json
  * 11. [CRITICAL] No hand-kept game lists outside the catalogue (ADR-0011, scripts/lib/game-lists.mjs)
  * 12. [CRITICAL] No import cycles: strongly connected components of the value-import graph of src
  *    (relative and @/ imports; `import type`, dynamic import() and tests skipped; scripts/lib/import-cycles.mjs).
  *    Always scans all of src, also with --diff, since a cycle runs through unchanged files.
  * 13. [CRITICAL] Shared layers must not import from src/games (any file outside src/games; tests skipped).
- *    Allowed by design: SHARED_TO_GAMES_ALLOWED below (the catalogue, ADR-0011). Leftovers are
- *    listed with a reason in scripts/architecture-baseline.json (type `sharedImportsGames`).
+ *    Allowed by design: SHARED_TO_GAMES_ALLOWED below (the catalogue, ADR-0011).
  * 14. [CRITICAL] Layer direction (first folder under src): lib/hooks/types must not import
  *    modules/components/context/features; modules not components/context/features; components and
  *    context not features. `import type` counts, tests skipped, src/lib/catalog/entries.ts exempt
- *    (scripts/lib/layer-rules.mjs, baseline type `layerDirection`).
+ *    (scripts/lib/layer-rules.mjs).
  * 15. [CRITICAL] Module deep imports: code outside src/modules/<m>/ imports the module root or a
- *    declared sub-entry only (DECLARED_SUB_ENTRIES in scripts/lib/layer-rules.mjs, baseline type
- *    `moduleDeepImports`).
+ *    declared sub-entry only (DECLARED_SUB_ENTRIES in scripts/lib/layer-rules.mjs).
  *
  * Usage:
  *   node scripts/check-architecture.mjs           # Full audit with summary
@@ -44,7 +41,7 @@
  *   node scripts/check-architecture.mjs --init-colors    # Write colour baselines from the current tree
  *   node scripts/check-architecture.mjs --update-ratchets # Lower back-icon / IconButton baselines (never raises them)
  *   node scripts/check-architecture.mjs --init-ratchets   # Write those baselines from the current tree
- * 16. [CRITICAL] `100vh` in src .ts/.tsx: per-file count ratchet in scripts/viewport-unit-baselines.json (use 100dvh)
+ * 16. [CRITICAL] `100vh` in src .ts/.tsx: any occurrence fails (use 100dvh)
  */
 
 import fs from 'node:fs';
@@ -66,7 +63,7 @@ import { countRawMediaQueries, isMediaQueryCheckedFile } from './lib/media-query
 import { compareToBaseline, lowerBaseline, sortCounts } from './lib/lint-budget.mjs';
 import { count100vh } from './lib/viewport-units.mjs';
 import { catalogIds, findGameLists, isGameListCheckedFile } from './lib/game-lists.mjs';
-import { checkBaselineCount, findLayerViolations } from './lib/layer-rules.mjs';
+import { findLayerViolations } from './lib/layer-rules.mjs';
 import { findImportSpecifiers } from './lib/import-specifiers.mjs';
 import { buildImportGraph, cyclePath, findCycles } from './lib/import-cycles.mjs';
 
@@ -75,12 +72,9 @@ const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 const SRC_DIR = path.join(ROOT_DIR, 'src');
 const GAMES_DIR = path.join(SRC_DIR, 'games');
-const BASELINE_FILE = path.join(__dirname, 'architecture-baseline.json');
 const COLOR_BASELINE_FILE = path.join(__dirname, 'hardcoded-color-baselines.json');
 const BACK_ICON_BASELINE_FILE = path.join(__dirname, 'back-icon-baselines.json');
-const ICON_BUTTON_BASELINE_FILE = path.join(__dirname, 'icon-button-label-baselines.json');
 const MEDIA_QUERY_BASELINE_FILE = path.join(__dirname, 'media-query-baselines.json');
-const VIEWPORT_BASELINE_FILE = path.join(__dirname, 'viewport-unit-baselines.json');
 
 const isStrict = process.argv.includes('--strict');
 /** Same limit as MAX_LINES in check-component-budget.js. */
@@ -96,18 +90,6 @@ const ratchetMode = process.argv.includes('--init-ratchets')
   : process.argv.includes('--update-ratchets')
     ? 'update'
     : 'check';
-
-let baselineEntries = [];
-if (fs.existsSync(BASELINE_FILE)) {
-  try {
-    baselineEntries = JSON.parse(fs.readFileSync(BASELINE_FILE, 'utf-8'));
-  } catch (e) {
-    console.error(`Failed to parse ${BASELINE_FILE}:`, e.message);
-  }
-}
-const baselineSet = new Set(
-  baselineEntries.map((e) => (typeof e === 'string' ? e : `${e.type}:${e.file}`)),
-);
 
 // ANSI Colors
 const RED = '\x1b[31m';
@@ -185,7 +167,7 @@ const violations = {
   moduleDeepImports: [],
 };
 
-/** Rules 13-15: baseline entries may carry a `count` of accepted violating import statements. */
+/** Rules 13-15: one violation entry per offending file. */
 const COUNTED_RULES = ['sharedImportsGames', 'layerDirection', 'moduleDeepImports'];
 /** Files outside src/games that may import game modules by design (ADR-0011: the catalogue lists every game). */
 const SHARED_TO_GAMES_ALLOWED = new Set(['src/lib/catalog/entries.ts']);
@@ -464,7 +446,7 @@ if (violations.sharedImportsGames.length > 0) {
     `${RED}${BOLD}✖ Shared Code Imports From src/games (${violations.sharedImportsGames.length})${RESET}`,
   );
   console.log(
-    `  Rule: files outside src/games must not import from src/games. Move the shared part to src/lib, src/modules, src/components or src/context; the catalogue (src/lib/catalog/entries.ts) is the only by-design exception. A justified leftover needs an entry with a reason in scripts/architecture-baseline.json (docs/tech/coding-conventions.md §2).`,
+    `  Rule: files outside src/games must not import from src/games. Move the shared part to src/lib, src/modules, src/components or src/context; the catalogue (src/lib/catalog/entries.ts) is the only by-design exception. (docs/tech/coding-conventions.md §2).`,
   );
   for (const v of violations.sharedImportsGames) {
     console.log(`  ${RED}•${RESET} ${BOLD}${v.file}:${v.line}${RESET}`);
@@ -481,13 +463,13 @@ const LAYER_REPORTS = [
     key: 'layerDirection',
     title: 'Layer Direction',
     ok: 'Layer direction respected (lib/hooks/types -> modules -> components/context -> features)',
-    rule: 'a lower layer must not import a higher one (order: lib, hooks, types -> modules -> components, context -> features -> games). Move the shared part down into a leaf file in the lower layer, or pass the higher-layer piece in as a prop/callback. By-design exception: src/lib/catalog/entries.ts. A justified leftover needs an entry with a reason in scripts/architecture-baseline.json.',
+    rule: 'a lower layer must not import a higher one (order: lib, hooks, types -> modules -> components, context -> features -> games). Move the shared part down into a leaf file in the lower layer, or pass the higher-layer piece in as a prop/callback. By-design exception: src/lib/catalog/entries.ts.',
   },
   {
     key: 'moduleDeepImports',
     title: 'Module Deep Imports',
     ok: 'Modules are imported through their entry points',
-    rule: 'import a module through src/modules/<m> (its index.ts) or a declared sub-entry, never an internal file. Export what you need from the module index, or declare a sub-entry with a reason in DECLARED_SUB_ENTRIES (scripts/lib/layer-rules.mjs). A justified leftover needs an entry with a reason in scripts/architecture-baseline.json.',
+    rule: 'import a module through src/modules/<m> (its index.ts) or a declared sub-entry, never an internal file. Export what you need from the module index, or declare a sub-entry with a reason in DECLARED_SUB_ENTRIES (scripts/lib/layer-rules.mjs).',
   },
 ];
 for (const { key, title, ok, rule } of LAYER_REPORTS) {
@@ -718,11 +700,11 @@ const RATCHETS = [
   {
     title: 'IconButtons Without An Accessible Name Increased',
     unit: 'unlabeled IconButton(s)',
-    file: ICON_BUTTON_BASELINE_FILE,
-    label: 'scripts/icon-button-label-baselines.json',
+    file: null,
+    label: 'unlabeled IconButtons',
     counts: iconButtonCounts,
     scanned: iconButtonScanned,
-    rule: 'Every icon-only button needs a name for screen readers: add aria-label={t(...)} (or wrap it in <Tooltip title={t(...)}>). Baselines are never raised.',
+    rule: 'Every icon-only button needs a name for screen readers: add aria-label={t(...)} (or wrap it in <Tooltip title={t(...)}>). No exceptions.',
   },
   {
     title: 'Raw useMediaQuery Calls Increased',
@@ -736,15 +718,15 @@ const RATCHETS = [
   {
     title: '100vh Uses Increased',
     unit: '100vh use(s)',
-    file: VIEWPORT_BASELINE_FILE,
-    label: 'scripts/viewport-unit-baselines.json',
+    file: null,
+    label: '100vh uses',
     counts: viewportCounts,
     scanned: viewportScanned,
-    rule: 'Use 100dvh (or 100%) instead of 100vh: phone browser bars otherwise cover content. Baselines are never raised.',
+    rule: 'Use 100dvh (or 100%) instead of 100vh: phone browser bars otherwise cover content. No exceptions.',
   },
 ];
 const readRatchetBaseline = (file) =>
-  fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf-8')) : {};
+  file && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf-8')) : {};
 
 if (ratchetMode === 'init' || ratchetMode === 'update') {
   if (isDiff) {
@@ -753,7 +735,7 @@ if (ratchetMode === 'init' || ratchetMode === 'update') {
     );
     process.exit(1);
   }
-  for (const r of RATCHETS) {
+  for (const r of RATCHETS.filter((x) => x.file)) {
     const existing = readRatchetBaseline(r.file);
     const { increased } = compareToBaseline(r.counts, existing);
     if (ratchetMode === 'update' && increased.length > 0) {
@@ -789,7 +771,9 @@ for (const r of RATCHETS) {
     console.log('');
   } else {
     console.log(
-      `${GREEN}✔ ${r.unit} not above baseline (${total} in ${Object.keys(r.counts).length} file(s))${RESET}`,
+      r.file
+        ? `${GREEN}✔ ${r.unit} not above baseline (${total} in ${Object.keys(r.counts).length} file(s))${RESET}`
+        : `${GREEN}✔ no ${r.unit} found (${total})${RESET}`,
     );
   }
   if (stale.length > 0) {
@@ -856,28 +840,7 @@ const allCritical = [
 
 const totalViolations = allCritical.length;
 
-// Check against baseline (ratchet mechanism)
-// Rules 13-15: an entry may carry `count` (accepted import statements); more hits fail.
-const baselineByKey = new Map(
-  // A legacy string entry has no count, so it stays unlimited.
-  baselineEntries.map((e) => (typeof e === 'string' ? [e, {}] : [`${e.type}:${e.file}`, e])),
-);
-const freshViolations = allCritical.filter((v) => {
-  const key = `${v.type}:${v.file}`;
-  if (!baselineSet.has(key)) return true;
-  if (!COUNTED_RULES.includes(v.type)) return false;
-  const check = checkBaselineCount(v.hits, baselineByKey.get(key));
-  if (!check.ok) v.detail = `${check.message}; ${v.detail}`;
-  return !check.ok;
-});
-const currentKeys = new Set(allCritical.map((v) => `${v.type}:${v.file}`));
-const resolvedBaselineGaps = [...baselineSet].filter((key) => !currentKeys.has(key));
-
-if (!isDiff && resolvedBaselineGaps.length > 0) {
-  console.log(
-    `${YELLOW}ℹ Fixed ${resolvedBaselineGaps.length} architecture baseline gap(s) - remove them from scripts/architecture-baseline.json to lock in progress.${RESET}`,
-  );
-}
+const freshViolations = allCritical;
 
 if (totalViolations === 0) {
   console.log(`${GREEN}${BOLD}🎉 Architecture Audit Passed! All boundaries respected.${RESET}\n`);

@@ -18,7 +18,7 @@ export const tabletopWorkshopLibraryRouter = new Hono<HonoEnv>();
 const WORKSHOP_ID = /^\d{1,20}$/;
 
 /** Folder of a stored Workshop game; a re-import of the same item overwrites it. */
-export const workshopGameFolder = (workshopId: string): string =>
+const workshopGameFolder = (workshopId: string): string =>
   path.join(savedGamesRoot(), `workshop-${workshopId}`);
 
 // POST /api/tabletop/workshop/:workshopId/import — store a converted Workshop game ({ game })
@@ -42,7 +42,9 @@ tabletopWorkshopLibraryRouter.post('/api/tabletop/workshop/:workshopId/import', 
     );
     if (!entry) return c.json({ error: 'Not a recognised tabletop game definition' }, 400);
     // images download in the background; progress via GET .../assets/:gameId
-    void storeGameAssets(entry.id, game);
+    storeGameAssets(entry.id, game).catch((e: unknown) =>
+      console.error('[Workshop] Asset download failed:', e),
+    );
     const assets = ASSET_JOBS.get(entry.id);
     return c.json({ ...toClientGameEntry(entry), assets }, 201);
   } catch (e: unknown) {

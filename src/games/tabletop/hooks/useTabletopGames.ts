@@ -3,12 +3,12 @@
  */
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { storage } from '../../../lib/storage';
 import { useAsyncResource } from '../../../hooks/useAsyncResource';
 import { companionRequest } from '../../../lib/companion/companionHttp';
 import { loadServerGame, type ServerGameEntry } from '../logic/tabletopServerApi';
 import { pickAndLoadGameFolder, supportsLocalFolderImport } from '../logic/localFolderImport';
 import type { TabletopGameDefinition, TabletopGameSummary } from '../logic/types';
+import { isHelperActive } from '../../../lib/companion/companionSettings';
 
 const NO_GAMES: TabletopGameSummary[] = [];
 
@@ -35,7 +35,7 @@ export function useTabletopGames() {
   const { t } = useTranslation();
   const [supportsLocalFolder] = useState<boolean>(() => supportsLocalFolderImport());
   // Read on every render; `server_connection_updated` re-renders through `reload` (#846).
-  const helperActive = storage.isHelperActive();
+  const helperActive = isHelperActive();
 
   /** HTTP failures get a localised text; browser network errors stay raw (see isServerUnreachable). */
   const describeError = useCallback(
@@ -81,7 +81,7 @@ export function useTabletopGames() {
   }, []);
 
   const refresh = useCallback(async () => {
-    if (storage.isHelperActive()) {
+    if (isHelperActive()) {
       try {
         await companionRequest('/api/tabletop/games/refresh', { method: 'POST' });
       } catch (err) {

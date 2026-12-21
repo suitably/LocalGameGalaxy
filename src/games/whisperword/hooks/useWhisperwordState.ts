@@ -1,7 +1,7 @@
 /**
  * Round state and stored settings of Whisperword (Flüsterwort) [ID: GAME-WHISPERWORD-STATE]
  */
-import { useCallback, useReducer, useState } from 'react';
+import { useCallback, useReducer, useRef, useState } from 'react';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import type { Answer, Difficulty, WhisperwordSettings } from '../logic/types';
 import {
@@ -38,12 +38,13 @@ export function useWhisperwordState(lobbyPlayers: Array<{ name: string }>, langu
   const [state, dispatch] = useReducer(whisperwordReducer, INITIAL_STATE);
   const [settings, setSettings] = useState(loadSettings);
 
+  const settingsRef = useRef(settings);
+
   const changeSettings = useCallback((patch: Partial<WhisperwordSettings>) => {
-    setSettings((prev) => {
-      const next = { ...prev, ...patch };
-      storage.setJson(STORAGE_KEYS.WHISPERWORD_SETTINGS, next);
-      return next;
-    });
+    const next = { ...settingsRef.current, ...patch };
+    settingsRef.current = next;
+    storage.setJson(STORAGE_KEYS.WHISPERWORD_SETTINGS, next);
+    setSettings(next);
   }, []);
 
   const playerCount = lobbyPlayers.length;

@@ -91,8 +91,8 @@ export const YouTubeSearchDialog: React.FC<YouTubeSearchDialogProps> = ({
     try {
       const data = await melodiqFetch(`/api/youtube/search?q=${encodeURIComponent(q)}&limit=5`);
       setResults(data);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : String(err));
     } finally {
       setLoading(false);
     }

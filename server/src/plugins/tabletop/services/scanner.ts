@@ -16,7 +16,7 @@ export const setGameCache = (val: TabletopGameEntry[]): void => {
 export const isScanning = (): boolean => IS_SCANNING;
 
 /** Games saved from the client go to `<first tabletop directory>/saved/<name>/game.json`. */
-export const SAVED_FOLDER = 'saved';
+const SAVED_FOLDER = 'saved';
 export const savedGamesRoot = (): string => path.join(serverConfig.tabletopSaveRoot, SAVED_FOLDER);
 
 /** Only saved games may be overwritten or deleted; the rest of the library stays read-only. */

@@ -2,7 +2,7 @@ import { serverConfig } from '../../../config';
 import { httpsPost } from '../../../utils/http';
 import { htmlToText } from './htmlText';
 
-export interface UsdbSongResult {
+interface UsdbSongResult {
   usdbId: string;
   artist: string;
   title: string;

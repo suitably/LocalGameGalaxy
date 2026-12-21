@@ -13,6 +13,7 @@ import { QrCodeDialog } from './QrCodeDialog';
 import QRCode from 'qrcode';
 import { LoadingState } from '../../common/LoadingState';
 import { copyText } from '../../../hooks/useCopyToClipboard';
+import { getHelperUrl, isHelperActive } from '../../../lib/companion/companionSettings';
 
 export const ServerAdminPanel: React.FC = () => {
   const { t } = useTranslation();
@@ -38,7 +39,7 @@ export const ServerAdminPanel: React.FC = () => {
 
   const generateConnectionLink = (key: ApiKey): string => {
     const cleanWeb = webAppUrl.trim().replace(/\/$/, '');
-    const helperUrl = storage.getHelperUrl();
+    const helperUrl = getHelperUrl();
     const cleanServer = helperUrl.trim().replace(/\/$/, '');
     return `${cleanWeb}/?serverUrl=${encodeURIComponent(cleanServer)}&token=${encodeURIComponent(key.token)}`;
   };
@@ -60,7 +61,7 @@ export const ServerAdminPanel: React.FC = () => {
     }
   };
 
-  if (!storage.isHelperActive()) return null;
+  if (!isHelperActive()) return null;
 
   return (
     <Paper sx={settingsCardSx}>

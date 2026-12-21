@@ -1,9 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams, useLocation } from 'react-router-dom';
-import { storage } from '../../../lib/storage';
 import { notifyCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
 import { copyText } from '../../../hooks/useCopyToClipboard';
+import {
+  getHelperToken,
+  getHelperUrl,
+  isHelperActive,
+  setHelperActive,
+  setHelperToken,
+  setHelperUrl,
+} from '../../../lib/companion/companionSettings';
 
 export type ConnectionStatus = 'idle' | 'checking' | 'success' | 'error';
 
@@ -18,9 +25,9 @@ export function useServerConnectionState() {
   const setupParam =
     searchParams.get('setup') || (typeof state.setup === 'string' ? state.setup : '');
 
-  const [url, setUrl] = useState(() => storage.getHelperUrl());
-  const [token, setToken] = useState(() => storage.getHelperToken());
-  const [enabled, setEnabled] = useState(() => storage.isHelperActive());
+  const [url, setUrl] = useState(() => getHelperUrl());
+  const [token, setToken] = useState(() => getHelperToken());
+  const [enabled, setEnabled] = useState(() => isHelperActive());
   const [showToken, setShowToken] = useState(false);
   const wantsSetup = sectionParam === 'setup' || setupParam === '1';
   const [setupDialogOpen, setSetupDialogOpen] = useState(wantsSetup);
@@ -42,9 +49,9 @@ export function useServerConnectionState() {
       return;
     }
 
-    storage.setHelperUrl(url);
-    storage.setHelperToken(token);
-    storage.setHelperActive(enabled);
+    setHelperUrl(url);
+    setHelperToken(token);
+    setHelperActive(enabled);
 
     // Notify listeners (Melodiq settings, Admin Panel, etc.)
     notifyCompanionSettingsChanged();
@@ -55,9 +62,9 @@ export function useServerConnectionState() {
   // or the card would test and later re-save its stale URL and token.
   useEffect(() => {
     const reload = () => {
-      setUrl(storage.getHelperUrl());
-      setToken(storage.getHelperToken());
-      setEnabled(storage.isHelperActive());
+      setUrl(getHelperUrl());
+      setToken(getHelperToken());
+      setEnabled(isHelperActive());
     };
     window.addEventListener('server_connection_updated', reload);
     return () => window.removeEventListener('server_connection_updated', reload);

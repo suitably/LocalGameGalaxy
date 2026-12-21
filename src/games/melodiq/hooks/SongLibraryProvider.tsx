@@ -20,8 +20,9 @@ import {
   type SongLibraryStoreKind,
 } from '../../../modules/song-library';
 import { onCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
+import { getHelperUrl, isHelperActive } from '../../../lib/companion/companionSettings';
 
-const companionActive = () => storage.isHelperActive() && Boolean(storage.getHelperUrl());
+const companionActive = () => isHelperActive() && Boolean(getHelperUrl());
 
 function createStore(kind: SongLibraryStoreKind): SongLibraryStore {
   if (kind === 'companion') return createCompanionLibraryStore(melodiqFetch);

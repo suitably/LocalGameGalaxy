@@ -10,12 +10,17 @@ import {
 } from '@mui/material';
 import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
 import { useTranslation } from 'react-i18next';
-import { getRoomKey, roomKeyParam } from '../../../modules/sync/roomKeys';
-import { buildShareUrl } from '../logic/shareUrl';
+import { getRoomKey } from '../../../modules/sync/roomKeys';
+import { buildPartyShareUrl } from '../../../modules/party';
 import { ShareLinkBlock } from '../../../modules/sharing/ShareLinkBlock';
 
 const shareUrlFor = (roomId: string) =>
-  buildShareUrl(window.location, roomId, roomKeyParam(getRoomKey(roomId)));
+  buildPartyShareUrl({
+    origin: window.location.origin,
+    pathname: window.location.pathname,
+    roomId,
+    roomKey: getRoomKey(roomId),
+  });
 
 interface GarticShareDialogProps {
   open: boolean;

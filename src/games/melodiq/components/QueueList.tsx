@@ -19,10 +19,11 @@ import ArrowDownwardIcon from '@mui/icons-material/ArrowDownwardRounded';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '../../../components/common/EmptyState';
 import { type SongMeta } from '../db';
+import { type QueueItem } from '../hooks/useQueue';
 
 interface QueueListProps {
   nowPlaying: SongMeta | null;
-  queue: any[];
+  queue: QueueItem[];
   clearQueue: () => void;
   removeFromQueue: (id: string) => void;
   moveItem: (oldIndex: number, newIndex: number) => void;

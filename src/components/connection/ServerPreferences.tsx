@@ -14,17 +14,17 @@ import {
   FormHelperText,
 } from '@mui/material';
 import CheckCircleIcon from '@mui/icons-material/CheckCircleRounded';
-import { storage } from '../../lib/storage';
 import { SettingsCardHeader } from './SettingsCardHeader';
 import { settingsCardSx } from '../settings/settingsStyles';
 import { melodiqFetch } from '../../lib/companion/melodiqFetch';
 import { useServerCanManage } from '../../lib/companion/useServerCanManage';
 import type { ServerPreferencesResponse, DownloadMode } from './serverConfigTypes';
 import { LoadingState } from '../common/LoadingState';
+import { isHelperActive } from '../../lib/companion/companionSettings';
 
 export const ServerPreferences: React.FC = () => {
   const { t } = useTranslation();
-  const [isServerActive, setIsServerActive] = useState(() => storage.isHelperActive());
+  const [isServerActive, setIsServerActive] = useState(() => isHelperActive());
   const [downloadMode, setDownloadMode] = useState<DownloadMode>('stream');
   const [autoSeparation, setAutoSeparation] = useState(false);
 
@@ -35,7 +35,7 @@ export const ServerPreferences: React.FC = () => {
   const canManage = useServerCanManage();
 
   const loadPreferences = useCallback(async () => {
-    if (!storage.isHelperActive()) return;
+    if (!isHelperActive()) return;
     setLoading(true);
     setError(null);
     try {
@@ -55,7 +55,7 @@ export const ServerPreferences: React.FC = () => {
 
   useEffect(() => {
     const handleUpdate = () => {
-      const active = storage.isHelperActive();
+      const active = isHelperActive();
       setIsServerActive(active);
       if (active) {
         loadPreferences();

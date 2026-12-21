@@ -18,14 +18,20 @@ import SendRoundedIcon from '@mui/icons-material/SendRounded';
 import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded';
 import ShieldRoundedIcon from '@mui/icons-material/ShieldRounded';
 import { useTranslation } from 'react-i18next';
-import { storage } from '../../lib/storage';
 import { pushClient } from '../../lib/push/pushClient';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
+import {
+  getNtfyServerUrl,
+  getUserNtfyTopic,
+  regenerateUserNtfyTopic,
+  setNtfyServerUrl,
+  setUserNtfyTopic,
+} from '../../lib/push/pushSettings';
 
 export const NtfySettingsSection: React.FC = () => {
   const { t } = useTranslation();
-  const [serverUrl, setServerUrl] = useState(() => storage.getNtfyServerUrl());
-  const [userTopic, setUserTopic] = useState(() => storage.getUserNtfyTopic());
+  const [serverUrl, setServerUrl] = useState(() => getNtfyServerUrl());
+  const [userTopic, setUserTopic] = useState(() => getUserNtfyTopic());
   const { copied, copy } = useCopyToClipboard();
   const [testStatus, setTestStatus] = useState<'idle' | 'testing' | 'success' | 'error'>('idle');
   const [testMsg, setTestMsg] = useState('');
@@ -33,19 +39,19 @@ export const NtfySettingsSection: React.FC = () => {
   const handleServerChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     setServerUrl(val);
-    storage.setNtfyServerUrl(val);
+    setNtfyServerUrl(val);
     setTestStatus('idle');
   }, []);
 
   const handleTopicChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     setUserTopic(val);
-    storage.setUserNtfyTopic(val);
+    setUserNtfyTopic(val);
     setTestStatus('idle');
   }, []);
 
   const handleRegenerateTopic = useCallback(() => {
-    const newTopic = storage.regenerateUserNtfyTopic();
+    const newTopic = regenerateUserNtfyTopic();
     setUserTopic(newTopic);
     setTestStatus('idle');
   }, []);
@@ -60,7 +66,7 @@ export const NtfySettingsSection: React.FC = () => {
     setTestStatus('testing');
     setTestMsg(t('settings.ntfy_testing'));
 
-    const effectiveTopic = userTopic.trim() || storage.getUserNtfyTopic();
+    const effectiveTopic = userTopic.trim() || getUserNtfyTopic();
     const success = await pushClient.sendDirectNtfyNotification({
       gameId: 'test',
       ntfyTopic: effectiveTopic,

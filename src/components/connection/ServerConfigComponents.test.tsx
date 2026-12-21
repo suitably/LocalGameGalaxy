@@ -4,8 +4,8 @@ import { ServerDirectoryBrowser } from './ServerDirectoryBrowser';
 import { ServerDirectoryManager } from './ServerDirectoryManager';
 import { ServerUsdbConfig } from './ServerUsdbConfig';
 import { ServerPreferences } from './ServerPreferences';
-import { storage } from '../../lib/storage';
 import { localeT } from '../../lib/testing/localeT';
+import { setHelperActive, setHelperToken } from '../../lib/companion/companionSettings';
 
 const en = localeT('en');
 
@@ -24,8 +24,8 @@ vi.mock('../../lib/companion/melodiqFetch', () => ({
 describe('Server Config Components', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    storage.setHelperActive(true);
-    storage.setHelperToken('test-token');
+    setHelperActive(true);
+    setHelperToken('test-token');
   });
 
   afterEach(() => {
@@ -64,46 +64,46 @@ describe('Server Config Components', () => {
 
   describe('Visibility based on storage.isHelperActive()', () => {
     it('renders ServerDirectoryManager when helper is active', () => {
-      storage.setHelperActive(true);
+      setHelperActive(true);
       const html = renderToString(<ServerDirectoryManager />);
       expect(html).toContain(en('server.directories.title'));
       expect(html).toContain(en('server.directories.download_dir_title'));
     });
 
     it('renders null for ServerDirectoryManager when helper is inactive', () => {
-      storage.setHelperActive(false);
+      setHelperActive(false);
       const html = renderToString(<ServerDirectoryManager />);
       expect(html).toBe('');
     });
 
     it('renders ServerUsdbConfig when helper is active', () => {
-      storage.setHelperActive(true);
+      setHelperActive(true);
       const html = renderToString(<ServerUsdbConfig />);
       expect(html).toContain(en('server.usdb.title'));
     });
 
     it('renders missing credentials alert when autoFocusUsdb is true and not configured', () => {
-      storage.setHelperActive(true);
+      setHelperActive(true);
       const html = renderToString(<ServerUsdbConfig autoFocusUsdb={true} />);
       expect(html).toContain(en('server.usdb.title'));
       expect(html).toContain(en('server.usdb.missing_title'));
     });
 
     it('renders null for ServerUsdbConfig when helper is inactive', () => {
-      storage.setHelperActive(false);
+      setHelperActive(false);
       const html = renderToString(<ServerUsdbConfig />);
       expect(html).toBe('');
     });
 
     it('renders ServerPreferences when helper is active', () => {
-      storage.setHelperActive(true);
+      setHelperActive(true);
       const html = renderToString(<ServerPreferences />);
       expect(html).toContain(en('server.preferences.title'));
       expect(html).toContain(en('server.preferences.download_mode'));
     });
 
     it('renders null for ServerPreferences when helper is inactive', () => {
-      storage.setHelperActive(false);
+      setHelperActive(false);
       const html = renderToString(<ServerPreferences />);
       expect(html).toBe('');
     });

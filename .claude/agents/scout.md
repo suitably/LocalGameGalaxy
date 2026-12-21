@@ -20,6 +20,6 @@ Return exactly this, at most 40 lines, no file dumps, no code over 5 lines:
 ## Files (path:line-range — role — lines total)
 ## Symbols (name — path:line — what it does in one clause)
 ## Reuse candidates (existing code the change should extend)
-## Budget/ratchet risks (files near 250 lines or in scripts/legacy-component-baselines.json)
+## Budget/ratchet risks (files near 250 lines)
 ## Open questions (what the code cannot answer)
 ```

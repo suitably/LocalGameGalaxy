@@ -9,6 +9,7 @@ import { DEFAULT_PUBLIC_TRACKERS, type TrackerItem } from './trackerTypes';
 import { storage, STORAGE_PREFIXES } from '../storage';
 import { detectHelperSignaling, SIGNALING_DETECTED_EVENT } from './signalingSettings';
 import { onCompanionSettingsChanged } from '../companion/companionSettingsEvents';
+import { getSignalingUrl } from './signalingSettings';
 
 /** Persisted tracker configuration (custom URLs, per-URL enabled preferences) and its actions. */
 export function useTrackerConfig(gameId: string) {
@@ -48,7 +49,7 @@ export function useTrackerConfig(gameId: string) {
   // Self-hosted backend tracker URL if helper is enabled or custom signaling is configured;
   // null when this page cannot reach it (see usableBackendTrackerUrl)
   const backendTrackerUrl = useMemo(() => {
-    return usableBackendTrackerUrl(storage.getSignalingUrl(), {
+    return usableBackendTrackerUrl(getSignalingUrl(), {
       isSecure: window.location.protocol === 'https:',
       hostname: window.location.hostname,
     });

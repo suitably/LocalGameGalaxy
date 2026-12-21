@@ -1,8 +1,13 @@
 import { useState, useCallback } from 'react';
 import { useAsyncResource } from '../../../hooks/useAsyncResource';
-import { storage } from '../../../lib/storage';
 import { randomHex } from '../../../lib/secureRandom';
 import { notifyCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
+import {
+  getHelperToken,
+  setHelperActive,
+  setHelperToken,
+  setHelperUrl,
+} from '../../../lib/companion/companionSettings';
 
 export type DetectedOS = 'win' | 'mac' | 'linux';
 /** `unpaired`: a server answers, but not to this browser's token, so connecting would not work. */
@@ -66,12 +71,12 @@ async function probeLocalhost(token: string): Promise<LocalServer> {
 export function useServerAutoDetect() {
   const [os] = useState<DetectedOS>(detectOS);
   const [token, setToken] = useState<string>(() => {
-    const existing = storage.getHelperToken();
+    const existing = getHelperToken();
     if (existing && existing.length >= 8) {
       return existing;
     }
     const fresh = generateSecureToken();
-    storage.setHelperToken(fresh);
+    setHelperToken(fresh);
     return fresh;
   });
 
@@ -105,15 +110,15 @@ export function useServerAutoDetect() {
     const fresh = generateSecureToken();
     setConnected(false);
     setToken(fresh);
-    storage.setHelperToken(fresh);
+    setHelperToken(fresh);
     window.dispatchEvent(new Event('server_connection_updated'));
   }, []);
 
   const autoConnect = useCallback(() => {
     const urlToUse = detectedUrl || 'http://localhost:3000';
-    storage.setHelperUrl(urlToUse);
-    storage.setHelperToken(token);
-    storage.setHelperActive(true);
+    setHelperUrl(urlToUse);
+    setHelperToken(token);
+    setHelperActive(true);
 
     setConnected(true);
     window.dispatchEvent(new Event('server_connection_updated'));
@@ -138,9 +143,9 @@ export function useServerAutoDetect() {
     URL.revokeObjectURL(downloadUrl);
 
     // Also save to current storage
-    storage.setHelperToken(token);
-    storage.setHelperUrl('http://localhost:3000');
-    storage.setHelperActive(true);
+    setHelperToken(token);
+    setHelperUrl('http://localhost:3000');
+    setHelperActive(true);
     window.dispatchEvent(new Event('server_connection_updated'));
   }, [token]);
 

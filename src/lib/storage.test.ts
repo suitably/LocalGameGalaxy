@@ -1,5 +1,20 @@
 import { describe, it, expect, beforeEach, vi, afterEach, beforeAll } from 'vitest';
 import { storage, sessionStorageSafe, STORAGE_KEYS, generateUserNtfyTopic } from './storage';
+import {
+  getHelperToken,
+  getHelperUrl,
+  isHelperActive,
+  setHelperActive,
+  setHelperToken,
+  setHelperUrl,
+} from './companion/companionSettings';
+import {
+  getDisabledTrackerUrls,
+  getSignalingUrl,
+  setDisabledTrackerUrls,
+  setSignalingUrl,
+} from './webrtc/signalingSettings';
+import * as push from './push/pushSettings';
 
 describe('storage lib', () => {
   let mockLocalStorageStore: Record<string, string> = {};
@@ -162,62 +177,62 @@ describe('storage lib', () => {
 
   describe('Accessor helpers', () => {
     it('manages Helper config correctly', () => {
-      expect(storage.getHelperUrl()).toBe('http://localhost:3000');
-      storage.setHelperUrl('http://192.168.1.50:3000');
-      expect(storage.getHelperUrl()).toBe('http://192.168.1.50:3000');
+      expect(getHelperUrl()).toBe('http://localhost:3000');
+      setHelperUrl('http://192.168.1.50:3000');
+      expect(getHelperUrl()).toBe('http://192.168.1.50:3000');
 
-      expect(storage.getHelperToken()).toBe('');
-      storage.setHelperToken('secret123');
-      expect(storage.getHelperToken()).toBe('secret123');
+      expect(getHelperToken()).toBe('');
+      setHelperToken('secret123');
+      expect(getHelperToken()).toBe('secret123');
 
-      expect(storage.isHelperActive()).toBe(true);
-      storage.setHelperActive(false);
-      expect(storage.isHelperActive()).toBe(false);
-      storage.setHelperActive(true);
-      expect(storage.isHelperActive()).toBe(true);
+      expect(isHelperActive()).toBe(true);
+      setHelperActive(false);
+      expect(isHelperActive()).toBe(false);
+      setHelperActive(true);
+      expect(isHelperActive()).toBe(true);
     });
 
     it('manages Signaling URL & Tracker URLs correctly', () => {
-      expect(storage.getSignalingUrl()).toBe('ws://localhost:8000');
+      expect(getSignalingUrl()).toBe('ws://localhost:8000');
 
-      storage.setSignalingUrl('wss://custom-signal.com');
-      expect(storage.getSignalingUrl()).toBe('wss://custom-signal.com');
+      setSignalingUrl('wss://custom-signal.com');
+      expect(getSignalingUrl()).toBe('wss://custom-signal.com');
 
       storage.remove(STORAGE_KEYS.SIGNALING_URL);
-      storage.setHelperActive(false);
-      expect(storage.getSignalingUrl()).toBe('');
+      setHelperActive(false);
+      expect(getSignalingUrl()).toBe('');
 
-      expect(storage.getDisabledTrackerUrls('game1')).toEqual([]);
-      storage.setDisabledTrackerUrls(['tracker1', 'tracker2'], 'game1');
-      expect(storage.getDisabledTrackerUrls('game1')).toEqual(['tracker1', 'tracker2']);
+      expect(getDisabledTrackerUrls('game1')).toEqual([]);
+      setDisabledTrackerUrls(['tracker1', 'tracker2'], 'game1');
+      expect(getDisabledTrackerUrls('game1')).toEqual(['tracker1', 'tracker2']);
 
       // Invalid JSON handling for disabled tracker URLs
       storage.set('game1_disabled_tracker_urls', '{ invalid json');
-      expect(storage.getDisabledTrackerUrls('game1')).toEqual([]);
+      expect(getDisabledTrackerUrls('game1')).toEqual([]);
     });
 
     it('manages Push Relay & Notification Method & Ntfy Topic', () => {
-      expect(storage.getPushRelayUrl()).toBe('');
-      storage.setPushRelayUrl('https://relay.example.com/');
-      expect(storage.getPushRelayUrl()).toBe('https://relay.example.com');
+      expect(push.getPushRelayUrl()).toBe('');
+      push.setPushRelayUrl('https://relay.example.com/');
+      expect(push.getPushRelayUrl()).toBe('https://relay.example.com');
 
-      expect(storage.getNotificationMethod()).toBe('auto');
-      storage.setNotificationMethod('ntfy');
-      expect(storage.getNotificationMethod()).toBe('ntfy');
-      storage.setNotificationMethod('invalid' as any);
-      expect(storage.getNotificationMethod()).toBe('auto');
+      expect(push.getNotificationMethod()).toBe('auto');
+      push.setNotificationMethod('ntfy');
+      expect(push.getNotificationMethod()).toBe('ntfy');
+      push.setNotificationMethod('invalid' as never);
+      expect(push.getNotificationMethod()).toBe('auto');
 
-      expect(storage.getNtfyServerUrl()).toBe('https://ntfy.sh');
-      storage.setNtfyServerUrl('https://custom.ntfy.sh/');
-      expect(storage.getNtfyServerUrl()).toBe('https://custom.ntfy.sh');
+      expect(push.getNtfyServerUrl()).toBe('https://ntfy.sh');
+      push.setNtfyServerUrl('https://custom.ntfy.sh/');
+      expect(push.getNtfyServerUrl()).toBe('https://custom.ntfy.sh');
 
-      const topic = storage.getUserNtfyTopic();
+      const topic = push.getUserNtfyTopic();
       expect(topic).toMatch(/^lgg-user-/);
 
-      storage.setUserNtfyTopic('my-custom-topic!@#$');
-      expect(storage.getUserNtfyTopic()).toBe('my-custom-topic____');
+      push.setUserNtfyTopic('my-custom-topic!@#$');
+      expect(push.getUserNtfyTopic()).toBe('my-custom-topic____');
 
-      const newTopic = storage.regenerateUserNtfyTopic();
+      const newTopic = push.regenerateUserNtfyTopic();
       expect(newTopic).toMatch(/^lgg-user-/);
       expect(newTopic).not.toBe('my-custom-topic____');
     });
@@ -327,18 +342,18 @@ describe('generateUserNtfyTopic', () => {
     });
 
     it('getUserNtfyTopic generates and stores a new topic if none exists', () => {
-      const topic = storage.getUserNtfyTopic();
+      const topic = push.getUserNtfyTopic();
       expect(topic).toMatch(/^lgg-user-[a-z0-9]{16}$/);
       expect(storage.get(STORAGE_KEYS.NTFY_TOPIC)).toBe(topic);
     });
 
     it('regenerateUserNtfyTopic creates a new topic and replaces existing one', () => {
-      const firstTopic = storage.getUserNtfyTopic();
-      const newTopic = storage.regenerateUserNtfyTopic();
+      const firstTopic = push.getUserNtfyTopic();
+      const newTopic = push.regenerateUserNtfyTopic();
 
       expect(newTopic).toMatch(/^lgg-user-[a-z0-9]{16}$/);
       expect(newTopic).not.toBe(firstTopic);
-      expect(storage.getUserNtfyTopic()).toBe(newTopic);
+      expect(push.getUserNtfyTopic()).toBe(newTopic);
     });
   });
 });

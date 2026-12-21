@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { HTTPException } from 'hono/http-exception';
 import { logger } from 'hono/logger';
 import type { ServerConfig, HonoEnv } from './types';
 import { loadPlugins } from './pluginLoader';
@@ -54,6 +55,13 @@ export async function createGalaxyServer(config: ServerConfig): Promise<Hono<Hon
       maxAge: 86400,
     }),
   );
+
+  // Last-resort handler: generic JSON body, details only in the server log
+  app.onError((err, c) => {
+    if (err instanceof HTTPException) return err.getResponse();
+    console.error(`[Server] Unhandled error on ${c.req.method} ${c.req.path}:`, err);
+    return c.json({ error: 'Internal Server Error' }, 500);
+  });
 
   // Health & Server Info
   app.get('/health', (c) => c.json({ status: 'ok', uptime: process.uptime() }));

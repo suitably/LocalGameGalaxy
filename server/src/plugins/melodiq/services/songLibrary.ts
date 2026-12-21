@@ -25,7 +25,7 @@ interface LibraryFile {
   playlists: StoredPlaylist[];
 }
 
-export const LIBRARY_FILE = 'melodiq-library.json';
+const LIBRARY_FILE = 'melodiq-library.json';
 const LEGACY_PLAYLISTS_FILE = 'playlists.json';
 const MAX_SONGS = 10000;
 const MAX_NAME = 120;

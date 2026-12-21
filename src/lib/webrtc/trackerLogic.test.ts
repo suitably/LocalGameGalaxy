@@ -7,6 +7,8 @@ import {
   usableBackendTrackerUrl,
 } from './trackerLogic';
 import { DEFAULT_PUBLIC_TRACKERS } from './webRTCHostContextCore';
+import { getSignalingUrl, setSignalingUrl } from './signalingSettings';
+import { setHelperActive, setHelperUrl } from '../companion/companionSettings';
 
 describe('WebRTC Tracker Logic', () => {
   it('isTrackerEnabledByDefault respects backend presence', () => {
@@ -132,24 +134,24 @@ describe('WebRTC Tracker Logic', () => {
     const { storage, STORAGE_KEYS } = await import('../storage');
 
     // Case 1: Helper active, default derived to port 8000
-    storage.setHelperActive(true);
-    storage.setHelperUrl('http://192.168.1.50:3000');
+    setHelperActive(true);
+    setHelperUrl('http://192.168.1.50:3000');
     storage.remove(STORAGE_KEYS.SIGNALING_URL);
-    expect(storage.getSignalingUrl()).toBe('ws://192.168.1.50:8000');
+    expect(getSignalingUrl()).toBe('ws://192.168.1.50:8000');
 
     // Case 2: Custom signaling URL override takes precedence
-    storage.setSignalingUrl('wss://custom-tracker.galaxy.org:8443');
-    expect(storage.getSignalingUrl()).toBe('wss://custom-tracker.galaxy.org:8443');
+    setSignalingUrl('wss://custom-tracker.galaxy.org:8443');
+    expect(getSignalingUrl()).toBe('wss://custom-tracker.galaxy.org:8443');
 
     // Case 3: Helper disabled and no custom URL
     storage.remove(STORAGE_KEYS.SIGNALING_URL);
-    storage.setHelperActive(false);
-    expect(storage.getSignalingUrl()).toBe('');
+    setHelperActive(false);
+    expect(getSignalingUrl()).toBe('');
 
     // Cleanup
     storage.remove(STORAGE_KEYS.SIGNALING_URL);
-    storage.setHelperActive(true);
-    storage.setHelperUrl('http://localhost:3000');
+    setHelperActive(true);
+    setHelperUrl('http://localhost:3000');
   });
 
   describe('usableBackendTrackerUrl', () => {

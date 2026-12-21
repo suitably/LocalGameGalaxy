@@ -60,7 +60,7 @@ This bundle describes **one code base**: the GitHub repository `suitably/LocalGa
 1. **No cross-game imports** (`src/games/<A>` → `src/games/<B>`). Shared code goes to `src/modules/`, `src/components/` or `src/lib/`.
 2. **No raw `localStorage` / `sessionStorage`.** Use `storage` / `sessionStorageSafe` from `src/lib/storage.ts` with a key registered in `STORAGE_KEYS`.
 3. **No `window.confirm` / `prompt` / `alert`.** Use `ConfirmDialog` or MUI `<Dialog>`.
-4. **Never grow a component listed in `scripts/legacy-component-baselines.json`**, and never create a new `.tsx` file over 250 lines.
+4. **Never create or grow a `.tsx` file over 250 lines** (no legacy baseline, any larger file fails).
 5. **Never commit songs, stems or other media** under `server/music/`.
 6. **Never push to `main` directly** — it is protected; work goes through PRs.
 

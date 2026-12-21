@@ -10,6 +10,7 @@
  */
 
 import { storage, STORAGE_PREFIXES } from '../storage';
+import { getPushRelayUrl } from './pushSettings';
 
 const STORAGE_PREFIX = STORAGE_PREFIXES.GAME_RELAY;
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
@@ -69,7 +70,7 @@ export const gameRelayStorage = {
     }
 
     // 2. Fallback to global push relay URL (configured in Settings → Notifications)
-    return storage.getPushRelayUrl();
+    return getPushRelayUrl();
   },
 
   /**

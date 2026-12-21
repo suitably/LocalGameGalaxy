@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findImportSpecifiers } from './import-specifiers.mjs';
-import { checkBaselineCount, findLayerViolations } from './layer-rules.mjs';
+import { findLayerViolations } from './layer-rules.mjs';
 
 const specs = (src) => findImportSpecifiers(src).map((i) => i.specifier);
 
@@ -77,17 +77,6 @@ test('layer rules see multi-line imports, report once and ignore a trailing slas
   assert.equal(findLayerViolations(f, "import a from '@/modules/sync/internal/';").length, 1);
   const twice = "import a from '@/modules/sync/internal'; export * from '@/modules/sync/internal';";
   assert.equal(findLayerViolations(f, twice).length, 1);
-});
-
-test('baseline count: equal and fewer pass, more fails, missing entry fails', () => {
-  const entry = { type: 'layerDirection', file: 'f', count: 2 };
-  assert.equal(checkBaselineCount(2, entry).ok, true);
-  assert.equal(checkBaselineCount(1, entry).ok, true);
-  const more = checkBaselineCount(3, entry);
-  assert.equal(more.ok, false);
-  assert.match(more.message, /3 import\(s\), baseline allows 2/);
-  assert.equal(checkBaselineCount(1, undefined).ok, false);
-  assert.equal(checkBaselineCount(9, { type: 'layerDirection', file: 'f' }).ok, true);
 });
 
 test('a stray backtick does not hide later imports', () => {

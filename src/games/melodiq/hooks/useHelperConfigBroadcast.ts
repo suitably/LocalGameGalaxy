@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { storage } from '../../../lib/storage';
 import type { WebRTCMicManager } from '../audio/WebRTCMicManager';
 import { onCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
+import { getHelperToken, getHelperUrl } from '../../../lib/companion/companionSettings';
 
 interface HelperConfig {
   url: string;
@@ -9,8 +9,8 @@ interface HelperConfig {
 }
 
 const readHelperConfig = (): HelperConfig => ({
-  url: storage.getHelperUrl(),
-  token: storage.getHelperToken() || null,
+  url: getHelperUrl(),
+  token: getHelperToken() || null,
 });
 
 /**

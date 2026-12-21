@@ -8,6 +8,7 @@ import {
   type GitHubConfig,
 } from './github';
 import { storage, STORAGE_KEYS } from './storage';
+import { setHelperActive } from './companion/companionSettings';
 
 describe('GitHub Client Service (src/lib/github.ts)', () => {
   const dummyConfig: GitHubConfig = {
@@ -69,14 +70,14 @@ describe('GitHub Client Service (src/lib/github.ts)', () => {
     });
 
     it('returns server source when no local token and helper is active', () => {
-      storage.setHelperActive(true);
+      setHelperActive(true);
       const resolved = resolveGitHubConfig();
       expect(resolved.source).toBe('server');
       expect(resolved.config).toBeNull();
     });
 
     it('returns none source when no local token and helper is inactive', () => {
-      storage.setHelperActive(false);
+      setHelperActive(false);
       const resolved = resolveGitHubConfig();
       expect(resolved.source).toBe('none');
       expect(resolved.config).toBeNull();
@@ -153,7 +154,10 @@ describe('GitHub Client Service (src/lib/github.ts)', () => {
       const mockResponse = {
         ok: true,
         status: 201,
-        json: async () => ({ html_url: 'https://github.com/test-owner/test-repo/issues/42', number: 42 }),
+        json: async () => ({
+          html_url: 'https://github.com/test-owner/test-repo/issues/42',
+          number: 42,
+        }),
       };
       vi.spyOn(globalThis, 'fetch').mockResolvedValue(mockResponse as Response);
 
@@ -218,7 +222,10 @@ describe('GitHub Client Service (src/lib/github.ts)', () => {
         }
         // 3. Get ref
         if (urlStr.includes('/git/ref/heads/main')) {
-          return { ok: true, json: async () => ({ object: { sha: 'base-commit-sha' } }) } as Response;
+          return {
+            ok: true,
+            json: async () => ({ object: { sha: 'base-commit-sha' } }),
+          } as Response;
         }
         // 4. Get current file
         if (urlStr.includes('/contents/test.txt?ref=main')) {
@@ -234,7 +241,10 @@ describe('GitHub Client Service (src/lib/github.ts)', () => {
         }
         // 7. Create PR
         if (urlStr.endsWith('/pulls')) {
-          return { ok: true, json: async () => ({ html_url: 'https://github.com/pr/1', number: 101 }) } as Response;
+          return {
+            ok: true,
+            json: async () => ({ html_url: 'https://github.com/pr/1', number: 101 }),
+          } as Response;
         }
 
         return { ok: false, json: async () => ({ message: 'Not found' }) } as Response;

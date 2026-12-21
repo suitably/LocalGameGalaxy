@@ -9,6 +9,7 @@
  * The token never leaves the device except for direct GitHub API calls.
  */
 import { storage, STORAGE_KEYS } from './storage';
+import { isHelperActive } from './companion/companionSettings';
 
 const GITHUB_API = 'https://api.github.com';
 
@@ -45,7 +46,7 @@ export function resolveGitHubConfig(): { config: GitHubConfig | null; source: Gi
   }
 
   // 2. Server proxy (check if helper is active)
-  if (storage.isHelperActive()) {
+  if (isHelperActive()) {
     return { config: null, source: 'server' };
   }
 

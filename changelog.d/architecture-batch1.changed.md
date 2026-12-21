@@ -1,0 +1,1 @@
+Internal clean-up without intended behaviour change: old storage helper wrappers removed, Darts and Werewolf rules split into smaller logic files, companion server answers unhandled errors as JSON and no longer includes internal error text in media errors; five empty exception lists of the quality gates were removed, so those rules now fail on any occurrence.
