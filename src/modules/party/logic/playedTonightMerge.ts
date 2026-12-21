@@ -63,6 +63,9 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
 
 function parseSource(raw: unknown): PlayedSource | null {
   if (!isRecord(raw)) return null;
+  if (raw.type === 'usdb' && isText(raw.usdbId) && /^\d{1,12}$/.test(raw.usdbId)) {
+    return { type: 'usdb', usdbId: raw.usdbId };
+  }
   if (raw.type === 'usdb-search' && isName(raw.artist) && isName(raw.title)) {
     return { type: 'usdb-search', artist: raw.artist, title: raw.title };
   }

@@ -4,13 +4,17 @@
  * the content's own names, not from a server's ids, so two hosts name the same item alike.
  *
  * Sources follow what the companion server really stores (read 2026-12-21):
- * - A song has no USDB id on disk. It has title and artist, and its `#VIDEO` header may be a
- *   stream URL. So a karaoke song can be searched on USDB again and a video URL re-used; a song
- *   with neither can only be copied from the other host (library share).
+ * - A song downloaded on the server carries `source` (`usdbId`, `youtubeUrl`) from its
+ *   `song.json`; that is the exact source. Older and hand-copied songs have none: they have
+ *   title and artist, and their `#VIDEO` header may be a stream URL, so a karaoke song can be
+ *   searched on USDB again. A song with nothing of that can only be copied from the other host
+ *   (library share).
  * - A stored Workshop game carries `workshopId`; any other tabletop game is own content.
  */
 
 export type PlayedSource =
+  /** The exact USDB song the server downloaded. */
+  | { type: 'usdb'; usdbId: string }
   /** Search USDB for artist and title (needs the fetching server's own USDB account). */
   | { type: 'usdb-search'; artist: string; title: string }
   /** The stream URL from the song's `#VIDEO` header. */
@@ -99,14 +103,19 @@ export interface SongInput {
   video?: string | null;
   /** True when the song has a karaoke `.txt` (then USDB may have it). */
   karaoke?: boolean;
+  /** Where the server's download fetched the song from (`song.json`). */
+  source?: { usdbId?: string; youtubeUrl?: string } | null;
 }
 
 export function songRecipe(song: SongInput, stamp: PlayedStamp): PlayedSong {
+  // best first: the exact USDB song, then a search, then the video addresses
   const sources: PlayedSource[] = [];
+  if (song.source?.usdbId) sources.push({ type: 'usdb', usdbId: song.source.usdbId });
   if (song.karaoke !== false) {
     sources.push({ type: 'usdb-search', artist: song.artist.trim(), title: song.title.trim() });
   }
-  if (isHttpUrl(song.video)) sources.push({ type: 'video-url', url: song.video });
+  const urls = [song.source?.youtubeUrl, song.video].filter(isHttpUrl);
+  for (const url of new Set(urls)) sources.push({ type: 'video-url', url });
   return {
     type: 'song',
     id: songId(song.artist, song.title),

@@ -61,6 +61,35 @@ describe('recipes name sources the server really has', () => {
     expect(acquisitionOf(stream)).toBe('source');
   });
 
+  it('a song the server downloaded names its exact USDB id and YouTube address first', () => {
+    const url = 'https://www.youtube.com/watch?v=abc';
+    const recipe = songRecipe(
+      { title: 'Song', artist: 'Band', video: url, source: { usdbId: '12345', youtubeUrl: url } },
+      A,
+    );
+    expect(recipe.sources).toEqual([
+      { type: 'usdb', usdbId: '12345' },
+      { type: 'usdb-search', artist: 'Band', title: 'Song' },
+      { type: 'video-url', url },
+    ]);
+    expect(parsePlayedItem(JSON.parse(JSON.stringify(recipe)))).toEqual(recipe);
+    expect(
+      parsePlayedItem({ ...recipe, sources: [{ type: 'usdb', usdbId: '1;drop' }] }),
+    ).toMatchObject({
+      sources: [],
+    });
+    const other = songRecipe(
+      {
+        title: 'S',
+        artist: 'B',
+        video: '/local.mp4',
+        source: { youtubeUrl: 'https://y.example/1' },
+      },
+      A,
+    );
+    expect(other.sources.at(-1)).toEqual({ type: 'video-url', url: 'https://y.example/1' });
+  });
+
   it('a song without karaoke text and stream URL can only be copied from the other host', () => {
     const notes = songRecipe({ title: 'Etude', artist: 'Me', karaoke: false, video: null }, A);
     expect(notes.sources).toEqual([]);
