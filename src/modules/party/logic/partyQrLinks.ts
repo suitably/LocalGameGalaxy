@@ -9,7 +9,12 @@
 import { QrClientLink, type QrClientState } from '../../../lib/webrtc/qrLink/qrClientLink';
 import { QrHostLink } from '../../../lib/webrtc/qrLink/qrHostLink';
 import type { PeerConnectionFactory } from '../../../lib/webrtc/qrLink/peerConnectionLike';
-import { getRoomTransport, setRoomStar, type RoomTransport } from '../../room-game';
+import {
+  addRoomStarHost,
+  getRoomTransport,
+  setRoomStar,
+  type RoomTransport,
+} from '../../room-game';
 import { localId } from '../../../lib/secureRandom';
 import {
   createPartyQrRelayClient,
@@ -58,6 +63,7 @@ export class PartyQrHost extends Store<PartyQrHostSnapshot> {
   private disposed = false;
   private warning = false;
   private readonly stopRelay: () => void;
+  private readonly leaveStar: () => void;
 
   constructor(
     roomId: string,
@@ -69,7 +75,7 @@ export class PartyQrHost extends Store<PartyQrHostSnapshot> {
     this.roomId = roomId;
     this.link = new QrHostLink({ createPeer });
     this.link.on('peer', () => this.update(this.getSnapshot().offer));
-    setRoomStar(roomId, { role: 'host', manager: this.link, selfId });
+    this.leaveStar = addRoomStarHost(roomId, selfId, this.link);
     this.stopRelay = servePartyQrRelay(roomId, selfId, this, transport);
     void this.renewOffer();
   }
@@ -96,7 +102,7 @@ export class PartyQrHost extends Store<PartyQrHostSnapshot> {
     this.stopRelay();
     this.warnBeforeLeaving(false);
     this.link.dispose();
-    setRoomStar(this.roomId, null);
+    this.leaveStar();
   }
 
   private async renewOffer(): Promise<void> {
