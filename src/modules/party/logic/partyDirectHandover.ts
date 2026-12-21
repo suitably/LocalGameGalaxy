@@ -11,6 +11,9 @@
  * - this device was the host: it closes its host side (listener link and two-scan handshake)
  *   `HANDOVER_GRACE_MS` after the change, then follows like everyone else.
  *
+ * A device that was offline or reloading during a handover sees no change. It compares its
+ * remembered join data with the host's first announcement and reconnects if they differ.
+ *
  * The party manager starts this for the room it is subscribed to and passes what is needed, so
  * this file does not import the manager.
  */
@@ -21,6 +24,7 @@ import {
   type DirectJoin,
 } from '../../../lib/webrtc/logic/directJoin';
 import { hostChangeFor } from './hostHandover';
+import { isHostJoin } from './hostJoin';
 import {
   dropPartyDirectGuest,
   dropPartyDirectHost,
@@ -97,13 +101,36 @@ export function watchPartyDirectHandover(options: PartyDirectHandoverOptions): (
     startPartyDirectGuest(roomId, myId, join);
   };
 
+  // A handover this device missed shows as no change (#1137). Open until the host announces a
+  // listener: its states may arrive before the presence ping that carries `hostJoin`.
+  let checkMissed = canLink;
+  const followMissed = (state: PartyRoomState) => {
+    if (!checkMissed || !state.hostId) return;
+    // Only a guest that has join data: joining is the invite link's job.
+    if (state.hostId === myId || !recallPartyDirectJoin(roomId)) {
+      checkMissed = false;
+      return;
+    }
+    const announced = state.players.find((p) => p.id === state.hostId)?.hostJoin;
+    // No (usable) announcement keeps the connection as it is.
+    if (!isHostJoin(announced) || !parseDirectJoin(announced)) return;
+    checkMissed = false;
+    follow(announced);
+  };
+
+  // `onState` replays the cached state while subscribing; its announcement may be stale.
+  let replaying = true;
   const unsubscribe = onState((state) => {
     if (stopped || state.roomId !== roomId) return;
     const change = hostChangeFor(previousHostId, state, myId);
-    // The first state only tells who hosts; joining then is the invite link's job.
+    // The first state only tells who hosts, it is no handover.
     const isHandover = previousHostId !== null;
     previousHostId = state.hostId;
-    if (change.kind === 'none' || !isHandover || !canLink) return;
+    if (change.kind === 'none' || !isHandover || !canLink) {
+      if (!replaying) followMissed(state);
+      return;
+    }
+    checkMissed = false;
     cancelClose?.();
     cancelClose = null;
     if (change.kind === 'became-host') {
@@ -127,6 +154,7 @@ export function watchPartyDirectHandover(options: PartyDirectHandoverOptions): (
       follow(joinValue);
     }, HANDOVER_GRACE_MS);
   });
+  replaying = false;
 
   return () => {
     stopped = true;

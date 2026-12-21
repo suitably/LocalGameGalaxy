@@ -165,6 +165,69 @@ describe('watchPartyDirectHandover', () => {
     expect(currentPartyDirectGuest('room1')).toBeNull();
   });
 
+  describe('a handover missed while offline or reloading', () => {
+    it('reconnects to the listener the host announces on the first state', async () => {
+      const watch = setup('cleo', null, null);
+      const old = startPartyDirectGuest('room1', 'cleo', MINE);
+      watch.emit(state('ben', { ben: THEIRS }));
+      await settle();
+      expect(recallPartyDirectJoin('room1')).toEqual(THEIRS);
+      expect(currentPartyDirectGuest('room1')).not.toBe(old);
+    });
+
+    it('waits for the announcement of a host that has none yet', async () => {
+      const watch = setup('cleo', null, null);
+      const old = startPartyDirectGuest('room1', 'cleo', MINE);
+      watch.emit(state('ben'));
+      await settle();
+      expect(currentPartyDirectGuest('room1')).toBe(old);
+      expect(recallPartyDirectJoin('room1')).toEqual(MINE);
+
+      watch.emit(state('ben', { ben: THEIRS }));
+      await settle();
+      expect(recallPartyDirectJoin('room1')).toEqual(THEIRS);
+    });
+
+    it('keeps the connection when the host announces the same listener', async () => {
+      const watch = setup('cleo', null, null);
+      const link = startPartyDirectGuest('room1', 'cleo', THEIRS);
+      watch.emit(state('ben', { ben: THEIRS }));
+      await settle();
+      expect(currentPartyDirectGuest('room1')).toBe(link);
+    });
+
+    it('ignores the cached state replayed while subscribing', async () => {
+      startPartyDirectGuest('room1', 'cleo', MINE);
+      const stop = watchPartyDirectHandover({
+        roomId: 'room1',
+        myId: 'cleo',
+        hostId: 'ben',
+        onState: (listener) => {
+          listener(state('ben', { ben: THEIRS }));
+          return () => undefined;
+        },
+        setHostJoin: () => undefined,
+        findListener: () => Promise.resolve(null),
+        schedule: () => () => undefined,
+      });
+      await settle();
+      expect(recallPartyDirectJoin('room1')).toEqual(MINE);
+      stop();
+    });
+
+    it('does not connect without remembered join data, also not later', async () => {
+      const watch = setup('cleo', null, null);
+      watch.emit(state('ben', { ben: THEIRS }));
+      await settle();
+      expect(currentPartyDirectGuest('room1')).toBeNull();
+
+      const link = startPartyDirectGuest('room1', 'cleo', MINE);
+      watch.emit(state('ben', { ben: THEIRS }));
+      await settle();
+      expect(currentPartyDirectGuest('room1')).toBe(link);
+    });
+  });
+
   it('stops reacting after stop()', async () => {
     const watch = setup('cleo', 'anna', null);
     watch.stop();

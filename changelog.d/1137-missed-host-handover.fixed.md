@@ -1,0 +1,1 @@
+- **Party rooms: reconnect after a missed host change** (#1137): a guest that was offline or reloading while another device took over as host now connects to the new host's room listener instead of retrying the old one.
