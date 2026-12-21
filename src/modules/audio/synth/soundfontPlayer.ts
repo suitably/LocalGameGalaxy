@@ -5,7 +5,7 @@ import { playSynthesizedNote, type ActiveVoice } from './instrumentSynth';
 // Pitch number to MIDI note name (e.g. 60 -> "C4", 61 -> "Db4", 69 -> "A4")
 const NOTE_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 
-export function midiToNoteName(midi: number): string {
+function midiToNoteName(midi: number): string {
   const octave = Math.floor(midi / 12) - 1;
   const name = NOTE_NAMES[midi % 12];
   return `${name}${octave}`;

@@ -26,7 +26,7 @@ interface SelectionFloatingBarProps {
 }
 
 /** Distance of one nudge, in table pixels. */
-export const MOVE_STEP = 40;
+const MOVE_STEP = 40;
 const ARROWS = [
   { key: 'moveLeft', Icon: ArrowBackIcon, dx: -1, dy: 0 },
   { key: 'moveUp', Icon: ArrowUpIcon, dx: 0, dy: -1 },

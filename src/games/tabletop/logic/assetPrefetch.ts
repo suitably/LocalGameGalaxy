@@ -20,7 +20,7 @@ export interface AssetStore {
   put: (entry: CachedAsset) => Promise<void>;
 }
 
-export type AssetFetch = (url: string) => Promise<Response>;
+type AssetFetch = (url: string) => Promise<Response>;
 
 export interface CacheAssetsOptions {
   store: AssetStore;

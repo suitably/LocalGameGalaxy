@@ -44,7 +44,7 @@ Also done: frames for large messages (`qrLink/chunking.ts`, #1108) and the star-
 - **Sender stamping.** The host stamps `from` only when the message has a `from` field. Marker and help events use `by`, so they are not stamped.
 - **Ids.** `QrClientLink` takes a `deviceId`; it must be the party player id (`universalPartyManager.getMyPlayerId()`), because the star routes `to` by it.
 - **Large messages.** `sendJson` does not send more than 65,536 characters. Gartic Phone keeps every drawing as Excalidraw JSON in the room state (`garticphone/types.ts`, `content`) and runs on `useRoomReducer`; GuessArt is a second suspect (**Unverified**). Not measured.
-- **Other mailboxes in a party room.** Tabletop uses its own `lgg/tabletop` mailbox with the party room id (`useTabletopSync.ts`); GuessArt and Storyteller use their mailboxes for join links besides `useRoomReducer`. These stay on MQTT until someone moves them.
+- **Other mailboxes in a party room.** Tabletop uses its own `lgg/tabletop` mailbox with the party room id (`useTabletopSync.ts`); GuessArt and Storyteller use their mailboxes for join links besides `useRoomReducer`. Done since: tabletop goes through `createStarAwareMailbox`. GuessArt's and Storyteller's own mailboxes serve only the "play over days" flow and join links, where players are not online together; they stay on the brokers by nature (ADR-0014, limits).
 
 ## Open slices (one PR each, in this order)
 

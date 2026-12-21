@@ -44,7 +44,7 @@ import {
 } from './luaValues';
 
 /** How deep helper functions are inlined into a click function or `onLoad`. */
-export const MAX_INLINE_DEPTH = 4;
+const MAX_INLINE_DEPTH = 4;
 
 /** Chat output and vector paint: nothing of it exists on the 2D table. */
 const NO_TABLE_EFFECT = new Set([

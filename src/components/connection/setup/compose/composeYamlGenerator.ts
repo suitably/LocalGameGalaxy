@@ -59,13 +59,13 @@ export function normalizeComposeOptions(
   };
 }
 
-export function validPort(value: unknown): number | null {
+function validPort(value: unknown): number | null {
   const n = Number(value);
   return Number.isInteger(n) && n > 0 && n < 65536 ? n : null;
 }
 
 /** Tokens go into an env line, so only plain characters are kept. */
-export const sanitizeToken = (token: string): string => token.replace(/[^A-Za-z0-9_-]/g, '');
+const sanitizeToken = (token: string): string => token.replace(/[^A-Za-z0-9_-]/g, '');
 
 export function hasCompanion(options: ComposeGeneratorOptions): boolean {
   return COMPOSE_PLUGINS.some((plugin) => options[plugin.id]);

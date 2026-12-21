@@ -285,7 +285,7 @@ export interface TabletopTableConfig {
   gridSnap?: number;
 }
 
-export interface TabletopGameMetadata {
+interface TabletopGameMetadata {
   id: string;
   name: string;
   description?: string;

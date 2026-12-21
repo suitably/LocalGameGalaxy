@@ -18,7 +18,7 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import DeleteIcon from '@mui/icons-material/DeleteOutlineRounded';
 import { useTranslation } from 'react-i18next';
 
-export interface SaveListEntry {
+interface SaveListEntry {
   id: string;
   name: string;
   savedAt: number;

@@ -13,7 +13,7 @@ import { parseCondition } from './routineConditions';
 export const MAX_ROUTINE_STEPS = 50;
 export const MAX_DRAW_COUNT = 60;
 /** `IF` inside `IF` … at most this deep. */
-export const MAX_ROUTINE_DEPTH = 3;
+const MAX_ROUTINE_DEPTH = 3;
 export const MAX_TRIGGERS = 8;
 const FORBIDDEN_PROPS = new Set(['id', 'type', 'routine', 'triggers']);
 

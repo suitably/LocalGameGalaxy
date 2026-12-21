@@ -14,7 +14,7 @@ import { LUA_RUNTIME_BUTTON_PREFIX, type LuaObjectCall } from './luaShimTypes';
 import { refGuid } from './luaShimWrite';
 
 /** Buttons one object may carry (TTS has no limit; runaway loops do). */
-export const MAX_LUA_BUTTONS_PER_OBJECT = 32;
+const MAX_LUA_BUTTONS_PER_OBJECT = 32;
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 

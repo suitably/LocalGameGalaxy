@@ -102,25 +102,6 @@ export interface UsdbSongItem {
   jobId?: string;
 }
 
-export interface MelodiqHostStateUpdate {
-  songId?: string;
-  status?: 'idle' | 'playing' | 'paused' | 'ended';
-  currentTime?: number;
-  players?: Array<{
-    config?: MelodiqProfile;
-    id?: string;
-    deviceId?: string;
-    name?: string;
-    hue?: number;
-  }>;
-  activeSongId?: string | null;
-  activeSong?: { id: string; title?: string; artist?: string } | null;
-  isPlaying?: boolean;
-  isFinished?: boolean;
-  isPausedForScore?: boolean;
-  hostTimestamp?: number;
-}
-
 export interface MelodiqRosterMember {
   deviceId: string;
   peerId?: string;

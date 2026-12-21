@@ -37,7 +37,7 @@ export interface TvMediaSenderOptions {
   maxVideoBytes?: number;
 }
 
-export interface TvMediaFile {
+interface TvMediaFile {
   /** Fields this file fills; `audio` and `originalAudio` usually share one. */
   fields: MediaField[];
   name: string;

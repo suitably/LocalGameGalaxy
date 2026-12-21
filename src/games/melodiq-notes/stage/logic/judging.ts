@@ -1,7 +1,7 @@
 import { drumMatchRank, type DrumVoice } from '../../../../modules/music-score';
 import { lowerBound, type Judgement, type StageNote } from './charts';
 
-export const PERFECT_SEC = 0.06;
+const PERFECT_SEC = 0.06;
 export const GOOD_SEC = 0.14;
 /** Learn mode: how early a hit may come, and how long the song runs on past a note before it waits. */
 export const LEARN_EARLY_SEC = 0.25;

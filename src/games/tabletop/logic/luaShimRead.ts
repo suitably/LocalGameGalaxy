@@ -13,7 +13,7 @@ import { objectRef, type LuaObjectCall } from './luaShimTypes';
 type Widgets = Record<string, TabletopWidget>;
 
 /** TTS `tag` (object type name) of a widget. */
-export function ttsTag(w: TabletopWidget): string {
+function ttsTag(w: TabletopWidget): string {
   switch (w.type) {
     case 'card':
       return 'Card';
@@ -35,7 +35,7 @@ export function ttsTag(w: TabletopWidget): string {
 }
 
 /** Display name: label, else a label/text widget's text. */
-export function widgetName(w: TabletopWidget): string {
+function widgetName(w: TabletopWidget): string {
   if (w.label) return w.label;
   if (w.type === 'label' || w.type === 'button') return w.text;
   return '';
@@ -79,7 +79,7 @@ function contents(widgets: Widgets, ids: string[]): LuaValue {
   });
 }
 
-export function scriptTags(game: TabletopGameDefinition, guid: string): string[] {
+function scriptTags(game: TabletopGameDefinition, guid: string): string[] {
   return game.scripts?.objects[guid]?.tags ?? [];
 }
 

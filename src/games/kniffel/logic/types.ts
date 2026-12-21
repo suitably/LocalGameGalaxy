@@ -44,7 +44,7 @@ export interface KniffelPlayer {
   scores: KniffelScores;
 }
 
-export interface KniffelMoveHistoryEntry {
+interface KniffelMoveHistoryEntry {
   playerIndex: number;
   category: KniffelCategory;
   previousScore: number | null;

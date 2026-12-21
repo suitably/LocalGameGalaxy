@@ -6,7 +6,7 @@ export type RecordingStatus =
   | { kind: 'unaligned' }
   | { kind: 'aligned' };
 
-export const ALIGN_STAGES = ['analyse', 'match', 'refine'] as const;
+const ALIGN_STAGES = ['analyse', 'match', 'refine'] as const;
 export type AlignStage = (typeof ALIGN_STAGES)[number];
 
 type AlignInput =

@@ -89,5 +89,3 @@ export function useStammtisch(roomId: string, roomState: PartyRoomState | null) 
     claimHost: () => universalPartyManager.claimHost(roomId),
   };
 }
-
-export type StammtischLobby = ReturnType<typeof useStammtisch>;

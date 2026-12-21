@@ -17,7 +17,7 @@ import { dealActions } from './dealCards';
 import { handOfColor } from './luaShimPlayers';
 
 /** Most cards one `deal` call moves. */
-export const MAX_LUA_DEAL = 200;
+const MAX_LUA_DEAL = 200;
 
 /** A `{__obj = guid}` argument (an object proxy passed back from Lua). */
 export const refGuid = (v: unknown): string | undefined => {

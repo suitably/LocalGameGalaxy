@@ -29,7 +29,7 @@ export function seatColor(game: Pick<TabletopGameDefinition, 'scripts'>, index: 
   return game.scripts?.seatColors?.[index] || FOG_COLOR_ORDER[index] || `Seat${index + 1}`;
 }
 
-export function seatOfColor(game: TabletopGameDefinition, color: string): number | undefined {
+function seatOfColor(game: TabletopGameDefinition, color: string): number | undefined {
   const lower = color.toLowerCase();
   return tableSeats(game.widgets).find((s) => seatColor(game, s.index).toLowerCase() === lower)
     ?.index;

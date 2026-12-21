@@ -2,7 +2,7 @@
  * notificationTypes.ts - Types for unified notification formatting and presentation
  */
 
-export type TurnActionType = 'draw' | 'guess' | 'turn' | 'game_start';
+type TurnActionType = 'draw' | 'guess' | 'turn' | 'game_start';
 
 /** Copy a game supplies for its own notifications; the builder falls back to generic texts. */
 export interface NotificationCopy {

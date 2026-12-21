@@ -114,5 +114,3 @@ export function useParticipantPot(potId: string) {
     refresh,
   };
 }
-
-export type ParticipantPot = ReturnType<typeof useParticipantPot>;

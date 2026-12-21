@@ -13,7 +13,7 @@ export const MARKER_ATTRIBUTE = 'data-room-target';
 /** A marker disappears after this long (or when its element is tapped). */
 export const MARKER_TTL_MS = 15_000;
 /** Older events (MQTT redelivers the last one on join) are ignored. */
-export const MARKER_MAX_AGE_MS = 30_000;
+const MARKER_MAX_AGE_MS = 30_000;
 
 export type MarkerEvent =
   | { type: 'marker'; to: string; target: string; by: string; at: number }

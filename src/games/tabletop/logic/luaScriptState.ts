@@ -11,7 +11,7 @@ import type { LuaRuntimeMeta } from './luaShimTypes';
 import { MAX_LUA_SOURCE } from './luaValues';
 
 /** Owner key of the Global script (TTS `Global.guid`). */
-export const LUA_GLOBAL_OWNER = '-1';
+const LUA_GLOBAL_OWNER = '-1';
 
 const runnable = (e: ScriptEntry | undefined) =>
   typeof e?.lua === 'string' && e.lua.trim().length > 0 && e.lua.length <= MAX_LUA_SOURCE;
@@ -51,7 +51,7 @@ export function initialMeta(game: TabletopGameDefinition): LuaRuntimeMeta {
 }
 
 /** Longest `onSave` string kept per script (TTS has none; a save file should stay small). */
-export const MAX_LUA_STATE = 256 * 1024;
+const MAX_LUA_STATE = 256 * 1024;
 
 const withEntry = (entry: ScriptEntry | undefined, changes: Partial<ScriptEntry>): ScriptEntry => {
   const next: ScriptEntry = { ...entry };

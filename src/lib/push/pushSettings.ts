@@ -7,7 +7,7 @@ import type { StoredPushSubscription } from './pushTypes';
 
 export type NotificationMethod = 'auto' | 'webpush' | 'ntfy' | 'both';
 
-export const DEFAULT_NTFY_SERVER_URL = 'https://ntfy.sh';
+const DEFAULT_NTFY_SERVER_URL = 'https://ntfy.sh';
 
 const trimUrl = (url: string) => url.trim().replace(/\/$/, '');
 

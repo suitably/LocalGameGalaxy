@@ -20,7 +20,7 @@ import type {
 import { runRoutine, type ApplyAction, type RoutineContext } from './routineRunner';
 import { turnSeatIndex } from './turnOrder';
 
-export const MAX_TRIGGER_DEPTH = 3;
+const MAX_TRIGGER_DEPTH = 3;
 export const MAX_TRIGGER_RUNS = 10;
 
 type Widgets = Record<string, TabletopWidget>;
@@ -59,7 +59,7 @@ function enteredZone(
 }
 
 /** Whether this trigger's event happened between the two tables. */
-export function triggerFired(
+function triggerFired(
   trigger: RoutineTrigger,
   before: TabletopGameDefinition,
   after: TabletopGameDefinition,

@@ -15,7 +15,7 @@ import { cacheAssets, type CacheAssetsOptions } from './assetPrefetch';
 import type { TabletopGameDefinition } from './types';
 
 /** Worker route always (it fails quietly where absent), companion only when active. */
-export function currentProxyConfig(): ProxyConfig {
+function currentProxyConfig(): ProxyConfig {
   return {
     worker: true,
     ...(isHelperActive()

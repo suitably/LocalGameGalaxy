@@ -89,12 +89,12 @@ Rules:
 
 ## 5. Slices (one PR each)
 
-1. _(this PR)_ ADR-0014 update and this file.
-2. **Listener**: `listener/` with the handshake, the protocol of §3, limits, tests (Go, a pion client as the guest), CI job that tests and builds linux x64 and arm64.
-3. **Server**: start and supervise the listener, `GET /api/room-listener`, config, tests with a fake binary.
-4. **Web links**: pure logic for the join data and the answer (`src/lib/webrtc/logic/`), `DirectClientLink` (`PeerClientLike`, reconnect with backoff, join data in session storage) and `ListenerHostLink` (`PeerHostLike` over the WebSocket), tests against fakes.
+1. _(done, #1120)_ ADR-0014 update and this file.
+2. _(done, #1121)_ **Listener**: `listener/` with the handshake, the protocol of §3, limits, tests (Go, a pion client as the guest), CI job that tests and builds linux x64 and arm64.
+3. _(done, #1122)_ **Server**: start and supervise the listener, `GET /api/room-listener`, config, tests with a fake binary.
+4. _(done, #1125; run in Chromium against the real binary)_ **Web links**: pure logic for the join data and the answer (`src/lib/webrtc/logic/`), `DirectClientLink` (`PeerClientLike`, reconnect with backoff, join data in session storage) and `ListenerHostLink` (`PeerHostLike` over the WebSocket), tests against fakes.
 5. **Party wiring**: the host asks the paired server for a listener, puts `wd=` into the invite link and QR, admits guests by room key and adds its link with `addRoomStarHost` (`roomStar.ts`, so path B guests and listener guests share one star); the guest connects from the link and registers with `setRoomStar`. Path B stays for hosts without a listener. Run end to end in Chromium against the real binary.
-6. **Ludus**: ship the binary with the app and switch the listener on in the server it starts; show the state in the window.
+6. _(partly, #1127: the app passes the binary to the server; the Flatpak module is open, see [LINUX-HOST-APP](LINUX-HOST-APP.md) step 7)_ **Ludus**: ship the binary with the app and switch the listener on in the server it starts; show the state in the window.
 7. **Android**: the same Go code behind a Capacitor plugin. Not started; needs a device.
 8. _(done by the path B work, PR #1118)_ **Tabletop on the star**: `createStarAwareMailbox` (`src/modules/room-game/starAwareMailbox.ts`) gives `useTabletopSync.ts` the room star when one exists; tracked in [SERVERLESS-ROOMS](SERVERLESS-ROOMS.md).
 9. **Melodiq (karaoke) on the star**: phone pairing is tracker-based today (ADR-0014 open point 4). Move it to the listener link, including the microphone stream.

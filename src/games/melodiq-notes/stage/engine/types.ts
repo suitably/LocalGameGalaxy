@@ -29,7 +29,7 @@ export interface PlayerSeat {
  */
 export type BandMode = 'all' | 'others' | 'none';
 
-export interface FxEvent {
+interface FxEvent {
   kind: Judgement | 'wrong';
   note: StageNote;
   /** Lane that was played (differs from the note's lane for a wrong note). */

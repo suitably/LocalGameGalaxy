@@ -10,7 +10,7 @@ import { LUA_HOST_METHODS } from './luaShim';
 import { LUA_PLAYER_METHODS } from './luaShimPlayers';
 
 /** Known TTS libraries without a shim: every call reports instead of failing. */
-export const LUA_STUB_LIBS = [
+const LUA_STUB_LIBS = [
   'WebRequest',
   'UI',
   'Physics',
@@ -21,7 +21,7 @@ export const LUA_STUB_LIBS = [
   'Grid',
 ];
 /** Known TTS global functions without a shim. */
-export const LUA_STUB_FUNCTIONS = [
+const LUA_STUB_FUNCTIONS = [
   'spawnObject',
   'spawnObjectJSON',
   'spawnObjectData',

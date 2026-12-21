@@ -4,8 +4,8 @@
  * Frontend-only: no server or asset store. Images are scaled down because the whole game state
  * travels through the sync channel (see sync-protocol).
  */
-export const MAX_IMAGE_EDGE = 512;
-export const IMAGE_QUALITY = 0.8;
+const MAX_IMAGE_EDGE = 512;
+const IMAGE_QUALITY = 0.8;
 
 /** Size that fits within `max` on both edges, keeping the aspect ratio; never upscales. */
 export function fitWithin(

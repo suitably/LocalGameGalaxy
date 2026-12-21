@@ -18,7 +18,7 @@ import {
   type Ladder,
 } from './logic/practiceLadder';
 
-export type LadderPhase = 'running' | 'bar_done' | 'all_done';
+type LadderPhase = 'running' | 'bar_done' | 'all_done';
 
 export interface LadderState {
   ladder: Ladder;

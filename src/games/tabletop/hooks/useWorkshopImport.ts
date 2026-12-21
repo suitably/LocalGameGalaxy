@@ -25,7 +25,7 @@ import {
   isHelperActive,
 } from '../../../lib/companion/companionSettings';
 
-export type WorkshopImportStatus =
+type WorkshopImportStatus =
   | 'idle'
   | 'loading_meta'
   | 'meta_loaded'

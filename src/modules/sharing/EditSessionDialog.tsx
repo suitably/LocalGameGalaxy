@@ -15,7 +15,7 @@ import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import SaveRoundedIcon from '@mui/icons-material/SaveRounded';
 import { useTranslation } from 'react-i18next';
 
-export interface EditableSessionPlayer {
+interface EditableSessionPlayer {
   id: string;
   name: string;
 }

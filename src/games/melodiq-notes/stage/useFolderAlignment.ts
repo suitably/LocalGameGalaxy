@@ -131,5 +131,3 @@ export function useFolderAlignment(song: CompanionSong) {
     savePending,
   };
 }
-
-export type FolderAlignment = ReturnType<typeof useFolderAlignment>;

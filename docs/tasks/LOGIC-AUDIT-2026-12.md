@@ -154,19 +154,19 @@ Suspected by the review, not proven and not changed: songs inside a symlinked fo
 
 Second regression review of the round 1–3 fixes (`*.audit4.test.ts`), plus one bug noted during the Darts refactor.
 
-| ID    | Sev | File                                         | Problem                                                                                    | Status |
-| ----- | --- | -------------------------------------------- | ------------------------------------------------------------------------------------------ | ------ |
-| LW-1  | H   | `kniffel/logic/kniffelReducer.ts`            | Bonus-taken marker was cleared on player switch and re-roll, so the bonus could repeat     | fixed  |
-| LW-2  | M   | `kniffel/logic/kniffelReducer.ts`            | Saved games without the marker lost track of a bonus already taken                         | fixed  |
-| LW-3  | M   | `qwixx/logic/qwixxReducer.ts`                | Sheets saved before `partnerCrosses` allowed uncross + re-cross to gain extra crosses      | fixed  |
-| LW-4  | H   | `modules/audio/AudioUtils.ts`                | Pitch detection reported octave errors for low notes and weak fundamentals                 | fixed  |
-| LW-5  | M   | `wordle/hooks/useWordle.ts`                  | Practice state of one language was restored after switching to another                     | fixed  |
-| LW-6  | L   | `wordle/hooks/useWordle.ts`                  | Keys that do not fit the word's alphabet were added to the row                             | fixed  |
-| LW-7  | M   | `sudoku/hooks/useSudoku.ts`                  | A board touched only by a hint still counted as untouched                                  | fixed  |
-| LW-8  | L   | `tabletop/logic/luaValues.ts`                | Lua byte escapes were decoded per byte instead of as UTF-8                                 | fixed  |
-| LW-9  | L   | `darts/logic/dartsReducer.ts`                | Undo after a player was removed — not reachable: removing a player clears the turn history | closed |
-| LW-10 | M   | `werewolf/logic/nightActions/killActions.ts` | An oiled player who was voted out was burned again and announced dead twice                | fixed  |
-| LW-11 | M   | `werewolf` room play                         | Suspected: a Survivor sending their own id as target never uses up a protection (no test)  | open   |
+| ID    | Sev | File                                         | Problem                                                                                    | Status                                                                                                               |
+| ----- | --- | -------------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| LW-1  | H   | `kniffel/logic/kniffelReducer.ts`            | Bonus-taken marker was cleared on player switch and re-roll, so the bonus could repeat     | fixed                                                                                                                |
+| LW-2  | M   | `kniffel/logic/kniffelReducer.ts`            | Saved games without the marker lost track of a bonus already taken                         | fixed                                                                                                                |
+| LW-3  | M   | `qwixx/logic/qwixxReducer.ts`                | Sheets saved before `partnerCrosses` allowed uncross + re-cross to gain extra crosses      | fixed                                                                                                                |
+| LW-4  | H   | `modules/audio/AudioUtils.ts`                | Pitch detection reported octave errors for low notes and weak fundamentals                 | fixed                                                                                                                |
+| LW-5  | M   | `wordle/hooks/useWordle.ts`                  | Practice state of one language was restored after switching to another                     | fixed                                                                                                                |
+| LW-6  | L   | `wordle/hooks/useWordle.ts`                  | Keys that do not fit the word's alphabet were added to the row                             | fixed                                                                                                                |
+| LW-7  | M   | `sudoku/hooks/useSudoku.ts`                  | A board touched only by a hint still counted as untouched                                  | fixed                                                                                                                |
+| LW-8  | L   | `tabletop/logic/luaValues.ts`                | Lua byte escapes were decoded per byte instead of as UTF-8                                 | fixed                                                                                                                |
+| LW-9  | L   | `darts/logic/dartsReducer.ts`                | Undo after a player was removed — not reachable: removing a player clears the turn history | closed                                                                                                               |
+| LW-10 | M   | `werewolf/logic/nightActions/killActions.ts` | An oiled player who was voted out was burned again and announced dead twice                | fixed                                                                                                                |
+| LW-11 | M   | `werewolf` room play                         | Suspected: a Survivor sending their own id as target never uses up a protection (no test)  | closed (not reachable: SURVIVOR not in ROOM_ROLES/NIGHT_MOVES, werewolfRoom.ts:26-46; room start rejects it at :247) |
 
 LW-4 replaced the autocorrelation with a normalised square difference function (McLeod) and removes a constant offset first. Tested with synthetic tones from E1 (41 Hz) to C8 at 44.1 and 48 kHz; not tested with a real microphone.
 

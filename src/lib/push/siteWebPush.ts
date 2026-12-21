@@ -20,11 +20,11 @@ export function onSiteSubscription(listener: (sub: StoredPushSubscription) => vo
   return () => listeners.delete(listener);
 }
 
-export function getSiteSubscription(): StoredPushSubscription | null {
+function getSiteSubscription(): StoredPushSubscription | null {
   return storage.getJson<StoredPushSubscription | null>(STORAGE_KEYS.PUSH_SITE_SUBSCRIPTION, null);
 }
 
-export function base64UrlToBytes(value: string): Uint8Array {
+function base64UrlToBytes(value: string): Uint8Array {
   const padded = (value + '='.repeat((4 - (value.length % 4)) % 4))
     .replace(/-/g, '+')
     .replace(/_/g, '/');

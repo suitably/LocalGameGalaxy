@@ -35,7 +35,7 @@ export interface LibrarySearchEvent {
   filters: LibrarySearchFilters;
 }
 
-export interface LibraryResultsEvent {
+interface LibraryResultsEvent {
   type: 'library.results';
   /** Host id. */
   from: string;
@@ -112,7 +112,7 @@ export function parseLibrarySearch(data: unknown): LibrarySearchEvent | null {
 }
 
 /** Narrows a received room event to a search reply, or null. */
-export function parseLibraryResults(data: unknown): LibraryResultsEvent | null {
+function parseLibraryResults(data: unknown): LibraryResultsEvent | null {
   if (!data || typeof data !== 'object') return null;
   const msg = data as Record<string, unknown>;
   if (msg.type !== 'library.results') return null;

@@ -65,7 +65,7 @@ export const runWithStore = async <T>(
   });
 };
 
-export const createIdbStoreOperations = (openDatabase: () => Promise<IDBDatabase>) => {
+const createIdbStoreOperations = (openDatabase: () => Promise<IDBDatabase>) => {
   const withStore = <T>(
     storeName: string,
     mode: IDBTransactionMode,
@@ -112,7 +112,7 @@ export const createIdbStoreOperations = (openDatabase: () => Promise<IDBDatabase
   };
 };
 
-export const createOpenDatabase = (
+const createOpenDatabase = (
   dbName: string,
   dbVersion: number,
   createUpgradeHandler: (event: IDBVersionChangeEvent) => void,

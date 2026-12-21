@@ -30,7 +30,7 @@ export interface ServerUrlItem {
   removable: boolean;
 }
 
-export interface ServerUrlListLabels {
+interface ServerUrlListLabels {
   title: string;
   restoreDefaults: string;
   enable: string;

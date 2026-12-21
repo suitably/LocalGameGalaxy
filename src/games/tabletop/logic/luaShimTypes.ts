@@ -6,7 +6,7 @@ import type { TabletopGameDefinition, TabletopWidget } from './types';
 import type { LuaProjection } from './luaProjection';
 
 /** A button a script created (`createButton`); the click calls `fn` in `owner`'s script. */
-export interface LuaButtonRef {
+interface LuaButtonRef {
   /** Object (TTS GUID) the button sits on. */
   target: string;
   /** Script that holds the click function (`function_owner`, TTS default Global = `-1`). */

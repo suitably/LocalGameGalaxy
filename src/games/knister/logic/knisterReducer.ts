@@ -2,7 +2,7 @@ import type { KnisterAction, KnisterPlayer, KnisterState, KnisterMoveHistoryEntr
 import { createEmptyGrid, calculateBoardScores } from './knisterScoring';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 
-export const INITIAL_PLAYER: KnisterPlayer = {
+const INITIAL_PLAYER: KnisterPlayer = {
   id: 'p1',
   name: 'Player 1',
   grid: createEmptyGrid(),

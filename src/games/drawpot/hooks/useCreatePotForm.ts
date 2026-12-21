@@ -21,8 +21,7 @@ import {
 import { duplicateLabels, MAX_ENTRIES, parseEntries } from '../logic/entries';
 import { saveHosted } from '../logic/localStore';
 
-export type CreateFormProblem =
-  'title' | 'entries' | 'tooMany' | 'santaMin' | 'santaDuplicates' | null;
+type CreateFormProblem = 'title' | 'entries' | 'tooMany' | 'santaMin' | 'santaDuplicates' | null;
 
 /** Where the pot is stored: Nexumia cloud (Cloudflare) or the user's own Nexumia server. */
 export type PotTarget = 'cloud' | 'companion';

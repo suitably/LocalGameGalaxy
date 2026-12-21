@@ -33,7 +33,7 @@ export interface MoveCoalescer {
 }
 
 /** Network and undo budget for drags: at most one delta per 50 ms (TTS plan, slice 5). */
-export const MOVE_COALESCE_MS = 50;
+const MOVE_COALESCE_MS = 50;
 
 const sameMove = (a: CoalescedMove | null, b: CoalescedMove) =>
   a !== null && a.id === b.id && a.x === b.x && a.y === b.y;

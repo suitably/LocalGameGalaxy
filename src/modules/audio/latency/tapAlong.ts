@@ -8,7 +8,7 @@
  * calibration of rhythm games, the first clicks are a warm-up and inconsistent tapping fails.
  */
 
-export const TAP_ALONG_CLICKS = 12;
+const TAP_ALONG_CLICKS = 12;
 export const TAP_ALONG_INTERVAL_MS = 600;
 /** Clicks before this many are only for finding the beat. */
 const WARM_UP = 3;

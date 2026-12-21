@@ -1,7 +1,7 @@
 import type { CardGameDefinition } from './types';
 import { piecePalette } from '../../../lib/themeTokens';
 
-export const BUILT_IN_CARD_GAMES: CardGameDefinition[] = [
+const BUILT_IN_CARD_GAMES: CardGameDefinition[] = [
   {
     id: 'schwimmen',
     name: 'Schwimmen (31)',

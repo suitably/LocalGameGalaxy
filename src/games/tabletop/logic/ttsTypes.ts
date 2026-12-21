@@ -19,7 +19,7 @@ export interface TTSTransform {
 }
 
 /** RGBA color (0.0–1.0 range) */
-export interface TTSColorDiffuse {
+interface TTSColorDiffuse {
   r: number;
   g: number;
   b: number;
@@ -38,7 +38,7 @@ export interface TTSCustomDeckEntry {
 }
 
 /** Custom image for figurines, tokens, boards */
-export interface TTSCustomImage {
+interface TTSCustomImage {
   ImageURL: string;
   ImageSecondaryURL?: string;
   ImageScalar?: number;
@@ -48,7 +48,7 @@ export interface TTSCustomImage {
 }
 
 /** Custom 3D mesh */
-export interface TTSCustomMesh {
+interface TTSCustomMesh {
   MeshURL: string;
   DiffuseURL: string;
   NormalURL?: string;
@@ -105,7 +105,7 @@ export interface TTSObjectState {
 }
 
 /** Tab state for rules/notes panels */
-export interface TTSTabState {
+interface TTSTabState {
   title: string;
   body: string;
   color: string;

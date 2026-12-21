@@ -19,7 +19,7 @@ export type Mode =
   | 'async'; // turns over hours or days
 
 /** `game`: something to play. `tool`: helps a real-world game (scores, draws). `place`: opens a hub of its own. */
-export type EntryKind = 'game' | 'tool' | 'place';
+type EntryKind = 'game' | 'tool' | 'place';
 
 /** Spieltisch sections, in display order. */
 export const SPIELTISCH_SECTIONS = ['starters', 'cards', 'dice', 'trackers'] as const;

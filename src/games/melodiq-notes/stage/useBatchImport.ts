@@ -114,5 +114,3 @@ export function useBatchImport() {
 
   return { items, running, changed, review, resolveReview, start, cancel };
 }
-
-export type BatchImportState = ReturnType<typeof useBatchImport>;

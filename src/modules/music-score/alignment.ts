@@ -71,7 +71,7 @@ export interface AlignResult {
  * (frames the score lacks) or stands still (score frames the recording lacks) for at least
  * GAP_MIN_SEC. Per score frame, the first and last frame of its piece.
  */
-export function warpSegments(at: Float64Array): { start: Int32Array; end: Int32Array } {
+function warpSegments(at: Float64Array): { start: Int32Array; end: Int32Array } {
   const n = at.length;
   const start = new Int32Array(n);
   const end = new Int32Array(n);
@@ -104,7 +104,7 @@ export function warpSegments(at: Float64Array): { start: Int32Array; end: Int32A
 }
 
 /** Turns the frame warp into one mark per bar (median-smoothed, strictly increasing) plus one at the end. */
-export function marksFromWarp(song: ScoreSong, audioAt: Float64Array): BarMark[] {
+function marksFromWarp(song: ScoreSong, audioAt: Float64Array): BarMark[] {
   const n = audioAt.length;
   // Local straight-line fit of the warp path around each bar start: robust against
   // single-frame jumps and unbiased when the tempo drifts.

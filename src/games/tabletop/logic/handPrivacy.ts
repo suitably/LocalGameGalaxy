@@ -18,7 +18,7 @@ import { isHandHolder } from './handHolder';
 import { revealGrants } from './handRequests';
 
 /** The parts of a card that reveal its face. */
-export interface CardSecret {
+interface CardSecret {
   frontContent: CardContent;
   faceObjects?: FaceObject[];
   label?: string;
@@ -45,7 +45,7 @@ export function privateCardOwners(widgets: Record<string, TabletopWidget>): Map<
 const HIDDEN_FRONT: CardContent = { type: 'text', value: '' };
 
 /** The card as other seats may see it: the back on both sides, no label. */
-export function redactCard(card: CardWidget): CardWidget {
+function redactCard(card: CardWidget): CardWidget {
   return {
     ...card,
     frontContent: card.backContent ?? HIDDEN_FRONT,

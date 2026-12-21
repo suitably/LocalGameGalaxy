@@ -3,7 +3,7 @@ import { DRUM_KICK_LANE, STRING_TUNINGS } from '../../../../modules/music-score'
 import { DEFAULT_DRUM_PADS } from '../logic/drumLanes';
 import { clamp, playLineX } from './common';
 
-export const isBlackKey = (m: number) => [1, 3, 6, 8, 10].includes(((m % 12) + 12) % 12);
+const isBlackKey = (m: number) => [1, 3, 6, 8, 10].includes(((m % 12) + 12) % 12);
 
 export interface KeyGeometry {
   lo: number;

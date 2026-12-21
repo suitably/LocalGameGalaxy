@@ -2,11 +2,6 @@ import { type PitchResult, computeRMS, detectPitch } from './AudioUtils';
 
 export { type PitchResult };
 
-export interface AudioStats {
-  volume: number;
-  contextState: string;
-}
-
 /**
  * `MicrophoneManager` — Local Microphone Audio Capture & Pitch Detection
  *

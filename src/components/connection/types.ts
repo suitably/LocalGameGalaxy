@@ -1,10 +1,7 @@
 import type React from 'react';
 import type { TrackerItem, RemotePeerBase } from '../../lib/webrtc';
 
-export type ConnectedPeer = RemotePeerBase;
-export type WebRTCPeerInfo = RemotePeerBase;
-
-export interface WebRTCConnectionData<T extends RemotePeerBase = RemotePeerBase> {
+interface WebRTCConnectionData<T extends RemotePeerBase = RemotePeerBase> {
   peers: T[];
   partyId: string;
   regeneratePartyId: () => void;

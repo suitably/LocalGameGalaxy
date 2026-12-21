@@ -34,7 +34,6 @@ export const DRUM_LANES = [
   'percussion',
   'kick',
 ] as const;
-export type DrumLane = (typeof DRUM_LANES)[number];
 
 export const DRUM_TOM_LANES: readonly number[] = [3, 4, 5, 6];
 /** Tambourine, cowbell, clap and every other non-kit sound; judged only when the player wants it. */

@@ -36,9 +36,9 @@ export interface MicOnsetResult {
 }
 
 /** Gate opens above this RMS (≈ −34 dBFS) … */
-export const GATE_ON_RMS = 0.02;
+const GATE_ON_RMS = 0.02;
 /** … and closes below this one (MicrophoneManager's own silence gate). */
-export const GATE_OFF_RMS = 0.01;
+const GATE_OFF_RMS = 0.01;
 /**
  * A frame this many times louder than the quieter of the last two frames is a new attack (≈ +2 dB).
  * A guitar string decays ~15 dB/s; an equally strong re-pluck an eighth note later (0.3 s at
@@ -47,11 +47,11 @@ export const GATE_OFF_RMS = 0.01;
  */
 export const RISE_RATIO = 1.25;
 /** An energy jump right after an onset belongs to the same attack (a frame straddling it). */
-export const RISE_REFRACTORY_FRAMES = 2;
+const RISE_REFRACTORY_FRAMES = 2;
 /** Semitones the pitch must move from the onset's pitch to count as a new note while sounding. */
-export const PITCH_CHANGE_SEMITONES = 0.6;
+const PITCH_CHANGE_SEMITONES = 0.6;
 /** Frames an attack without a clear pitch waits for one before it is dropped. */
-export const PENDING_FRAMES = 2;
+const PENDING_FRAMES = 2;
 
 export const initialMicOnsetState = (): MicOnsetState => ({
   sounding: false,
