@@ -5,6 +5,7 @@ import { serverConfig } from '../../../config';
 import { cleanUploadName, findScoreFiles, isScoreFileName } from '../../../utils/scoreFiles';
 import { withKeyLock } from '../../../utils/keyedLock';
 import { readParts } from './partSettings';
+import { readSource } from './songSource';
 import type { ScorePartSettings, Song, SongSource } from '../../../core/types';
 
 /**
@@ -44,20 +45,6 @@ export interface SongMeta {
   /** Where a download fetched the song from; missing for songs that were not downloaded here. */
   source?: SongSource;
 }
-
-const readSource = (raw: unknown): SongSource | null => {
-  if (!raw || typeof raw !== 'object') return null;
-  const { usdbId, youtubeUrl } = raw as Record<string, unknown>;
-  const source: SongSource = {
-    ...(typeof usdbId === 'string' && /^\d{1,12}$/.test(usdbId) ? { usdbId } : {}),
-    ...(typeof youtubeUrl === 'string' &&
-    /^https?:\/\//i.test(youtubeUrl) &&
-    youtubeUrl.length <= 500
-      ? { youtubeUrl }
-      : {}),
-  };
-  return source.usdbId || source.youtubeUrl ? source : null;
-};
 
 /** Update body of `PUT /api/songs/:id/meta`; fields left out stay as they are. */
 export interface SongMetaInput {
@@ -134,6 +121,11 @@ export function parseSongMetaBody(body: unknown): SongMetaInput | string {
   return input;
 }
 
+const sourceField = (raw: unknown): Pick<SongMeta, 'source'> => {
+  const source = readSource(raw);
+  return source ? { source } : {};
+};
+
 /** The folder's `song.json`, or null when it is missing or unreadable. */
 export async function readSongMeta(folder: string): Promise<SongMeta | null> {
   try {
@@ -150,7 +142,7 @@ export async function readSongMeta(folder: string): Promise<SongMeta | null> {
       ...(text(raw.album) ? { album: text(raw.album) } : {}),
       labels: typeof labels === 'string' ? {} : labels,
       parts: readParts(raw.parts),
-      ...(readSource(raw.source) ? { source: readSource(raw.source) as SongSource } : {}),
+      ...sourceField(raw.source),
     };
   } catch {
     return null;
@@ -188,20 +180,6 @@ export async function writeSongMeta(folder: string, meta: SongMeta): Promise<voi
     await fs.promises.rm(temp, { force: true });
     throw e;
   }
-}
-
-/**
- * Remembers in `song.json` where a download fetched the song from (USDB id, YouTube URL), so a
- * "played tonight" recipe can name the exact source (ADR-0015, Q41). Values of an earlier
- * download stay unless this one has its own; other fields of the file are kept.
- */
-export async function recordSongSource(song: Song, source: SongSource): Promise<void> {
-  const clean = readSource(source);
-  if (!clean) return;
-  await inSongFolder(song.folder, async () => {
-    const meta = await songMetaOf(song);
-    await writeSongMeta(song.folder, { ...meta, source: { ...meta.source, ...clean } });
-  });
 }
 
 /** Applies an update to the stored meta (labels are merged; an empty label removes it). */

@@ -17,10 +17,13 @@ test('song source in song.json', async (t) => {
   } = require('../dist/plugins/melodiq/services/scanner.js');
   const {
     readSongMeta,
-    recordSongSource,
     writeSongMeta,
     mergeSongMeta,
   } = require('../dist/plugins/melodiq/services/songFolder.js');
+  const { rememberSource } = require('../dist/plugins/melodiq/services/downloadSource.js');
+  /** As a finished download job does it. */
+  const recordSongSource = (song, { usdbId = null, youtubeUrl }) =>
+    rememberSource({ usdbId }, song, youtubeUrl);
 
   const library = fs.mkdtempSync(path.join(os.tmpdir(), 'song-source-'));
   const folder = path.join(library, 'Band - Song');

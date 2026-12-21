@@ -7,8 +7,7 @@ import { scanSongs, addOrUpdateSongInCache } from './scanner';
 import { enqueueSeparatorJobs } from './separator';
 import { DOWNLOAD_JOBS, persistJobs } from './jobStore';
 import { downloadTarget } from './downloadTarget';
-import { recordSongSource } from './songFolder';
-import { isLibraryRoot } from './songArchive';
+import { rememberSource } from './downloadSource';
 import { ensureYtDlp, spawnYtDlp } from './ytdlp';
 import {
   buildMinimalTxt,
@@ -198,20 +197,6 @@ function enqueueAutoSeparation(
     error: null,
   };
   enqueueSeparatorJobs([sepJob]);
-}
-
-/**
- * Writes the download's origin into `song.json` and the cached song. A loose song in a library
- * root has no folder of its own and gets none; a failure here never fails the download.
- */
-async function rememberSource(job: DownloadJob, song: Song, youtubeUrl: string): Promise<void> {
-  if (isLibraryRoot(song.folder)) return;
-  try {
-    await recordSongSource(song, { ...(job.usdbId ? { usdbId: job.usdbId } : {}), youtubeUrl });
-    await addOrUpdateSongInCache(song.txtPath);
-  } catch (e) {
-    console.warn('[Download] Could not store the song source:', e);
-  }
 }
 
 async function runDownloadJob(job: DownloadJob): Promise<void> {
