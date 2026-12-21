@@ -36,7 +36,7 @@ Decisions: [ADR-0015](../adr/0015-two-host-devices.md). No GitHub issues exist f
 
 ## C. Library sharing
 
-7. **Server:** read-only share (one-time code, time limit, LAN only), manifest route with hashes and sizes, ranged file download. Server tests; update `docs/tech/server-security.md`. Decide the token scope (ADR-0015 open point 3). **Built** (PR #1126): `server/src/plugins/share/`, routes and decisions in [server-security §3b](../tech/server-security.md#3b-library-share-for-one-other-device-adr-0015-two-hosts-slice-7); open: Q40.
+7. **Server:** read-only share (one-time code, time limit, LAN only), manifest route with hashes and sizes, ranged file download. Server tests; update `docs/tech/server-security.md`. Decide the token scope (ADR-0015 open point 3). **Built** (PR #1126): `server/src/plugins/share/`, routes and decisions in [server-security §3b](../tech/server-security.md#3b-library-share-for-one-other-device-adr-0015-two-hosts-slice-7).
 8. **Server pull client and UI:** list the other server's manifest, choose, download with resume and hash check, skip existing. The copyright note in the UI.
 
 ## Later
