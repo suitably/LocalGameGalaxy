@@ -8,6 +8,7 @@ import { withKeyLock } from '../../utils/keyedLock';
 // Paths from `src/`: the client's cross-game lint rule matches `../melodiq/**` by name.
 import { getSongCache } from '../../plugins/melodiq/services/scanner';
 import { isLibraryRoot, songArchiveEntries } from '../../plugins/melodiq/services/songArchive';
+import { hashFile } from './hash';
 import { getGameCache } from '../../plugins/tabletop/services/scanner';
 
 export type ShareItemKind = 'song' | 'tabletop';
@@ -170,9 +171,7 @@ async function sha256Of(file: LocalFile): Promise<string> {
   const key = `${file.path}\0${file.size}\0${file.mtimeMs}`;
   const cached = hashCache.get(key);
   if (cached) return cached;
-  const hash = crypto.createHash('sha256');
-  for await (const chunk of fs.createReadStream(file.path)) hash.update(chunk as Buffer);
-  const digest = hash.digest('hex');
+  const digest = await hashFile(file.path);
   if (hashCache.size >= MAX_CACHED_HASHES) hashCache.clear();
   hashCache.set(key, digest);
   return digest;

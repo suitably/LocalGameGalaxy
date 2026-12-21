@@ -2,12 +2,17 @@ import type { Context, Hono, MiddlewareHandler } from 'hono';
 import type { HonoEnv } from '../../core/types';
 import { requireAuth, requireMasterToken } from '../../core/auth';
 import { clientIdOf, sanitizeDeviceLabel } from '../../core/pairing';
+import { serverConfig } from '../../config';
 import { streamFile } from '../../utils/fileStream';
+import { getLocalIp } from '../../utils/helpers';
 import { isForwarded, isLanAddress } from './lan';
 import { buildManifest, describeItem, isShareItemKind, resolveItemFile } from './manifest';
 import type { ShareStore } from './store';
 
 const LAN_ONLY = 'Library sharing works only on the local network, without a proxy or tunnel.';
+
+/** What the other device enters to reach this server: its first LAN address and port. */
+const lanAddress = (): string => `${getLocalIp()}:${serverConfig.port}`;
 
 /** `Authorization: Bearer` only: a share token never travels in a URL (logs, history). */
 const bearerOf = (c: Context<HonoEnv>): string | null => {
@@ -42,10 +47,12 @@ export function registerShareRoutes(app: Hono<HonoEnv>, store: ShareStore): void
 
   app.post('/api/share/open', requireAuth, requireMasterToken, (c) => {
     c.header('Cache-Control', 'no-store');
-    return c.json(store.open());
+    return c.json({ ...store.open(), address: lanAddress() });
   });
 
-  app.get('/api/share/status', requireAuth, requireMasterToken, (c) => c.json(store.status()));
+  app.get('/api/share/status', requireAuth, requireMasterToken, (c) =>
+    c.json({ ...store.status(), address: lanAddress() }),
+  );
 
   app.post('/api/share/close', requireAuth, requireMasterToken, (c) => {
     store.close();

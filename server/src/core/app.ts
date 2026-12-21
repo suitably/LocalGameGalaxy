@@ -9,6 +9,8 @@ import { serverConfig } from '../config';
 import { SIGNALING_PATH } from './signaling';
 import { registerShareRoutes } from '../plugins/share';
 import { shareStore } from '../plugins/share/store';
+import { registerSharePullRoutes } from '../plugins/share/pullRoutes';
+import { pullManager } from '../plugins/share/pullManager';
 
 export async function createGalaxyServer(config: ServerConfig): Promise<Hono<HonoEnv>> {
   const app = new Hono<HonoEnv>();
@@ -93,6 +95,7 @@ export async function createGalaxyServer(config: ServerConfig): Promise<Hono<Hon
   // Library sharing with one other device on the LAN (ADR-0015); only where a library exists.
   if (config.activePlugins.some((p) => ['melodiq', 'tabletop'].includes(p.trim().toLowerCase()))) {
     registerShareRoutes(app, config.shareStore ?? shareStore);
+    registerSharePullRoutes(app, pullManager);
   }
 
   return app;
