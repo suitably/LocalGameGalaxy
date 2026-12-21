@@ -1,11 +1,38 @@
 """Stands in for the Nexumia server in tests: prints its start lines and
-answers /health and /api/pair/code. FAKE_MODE=crash exits at once."""
+answers /health, /api/pair/code and /api/usdb/jobs. FAKE_MODE=crash exits
+at once."""
 import json
 import os
 import sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 TOKEN = os.environ.get("SECURITY_TOKEN", "")
+JOBS = [
+    {
+        "jobId": "a1",
+        "usdbId": "1",
+        "artist": "Queen",
+        "title": "Bohemian Rhapsody",
+        "videoMode": "stream",
+        "songId": None,
+        "status": "running",
+        "progress": 55,
+        "error": None,
+        "log": ["Writing to /home/me/Music"],
+    },
+    {
+        "jobId": "b2",
+        "usdbId": "2",
+        "artist": "ABBA",
+        "title": "Waterloo",
+        "videoMode": "stream",
+        "songId": None,
+        "status": "pending",
+        "progress": 0,
+        "error": None,
+        "log": [],
+    },
+]
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -17,15 +44,24 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _authorized(self):
+        if self.headers.get("Authorization") == f"Bearer {TOKEN}":
+            return True
+        self._send(401, {"error": "Unauthorized"})
+        return False
+
     def do_GET(self):
-        self._send(200, {"status": "ok"}) if self.path == "/health" else self._send(404, {})
+        if self.path == "/health":
+            self._send(200, {"status": "ok"})
+        elif self.path != "/api/usdb/jobs":
+            self._send(404, {})
+        elif self._authorized():
+            self._send(200, JOBS)
 
     def do_POST(self):
         if self.path != "/api/pair/code":
             self._send(404, {})
-        elif self.headers.get("Authorization") != f"Bearer {TOKEN}":
-            self._send(401, {"error": "Unauthorized"})
-        else:
+        elif self._authorized():
             self._send(200, {"code": "c0ffee", "expiresAt": 0})
 
     def log_message(self, *_):
