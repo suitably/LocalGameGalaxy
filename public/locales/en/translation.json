@@ -2919,6 +2919,13 @@
     "lobbyTitle": "Party room",
     "room": "Party room",
     "invitePrompt": "Invite friends: Scan once for the entire game night.",
+    "handover": {
+      "hint": "Another device in this room could host too. Hand the room over if you want to leave or your battery runs low; everyone stays connected.",
+      "button": "Hand over to {{name}}",
+      "confirmTitle": "Hand over the room?",
+      "confirmMessage": "{{name}} becomes the host. Players reconnect to that device by themselves. A game that is running right now may have to be started again.",
+      "confirm": "Hand over"
+    },
     "direct": {
       "hostHint": "No internet? After scanning, your guest's phone shows a code. Scan it here to connect directly.",
       "relayHint": "You are connected directly. Add a player for the host: let them scan this QR code, then scan the code their phone shows.",

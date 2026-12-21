@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DirectJoin } from '../../../lib/webrtc/logic/directJoin';
 import { formatDirectJoin } from '../../../lib/webrtc/logic/directJoin';
-import { watchPartyDirectHandover } from './partyDirectHandover';
+import {
+  HANDOVER_GRACE_MS,
+  LISTENER_RETRY_MS,
+  watchPartyDirectHandover,
+} from './partyDirectHandover';
 import {
   closePartyDirectLinks,
   currentPartyDirectGuest,
@@ -40,6 +44,10 @@ const state = (hostId: string, hostJoins: Record<string, DirectJoin> = {}): Part
 function setup(myId: string, hostId: string | null, access: typeof ACCESS | null) {
   let listener: ((s: PartyRoomState) => void) | null = null;
   const setHostJoin = vi.fn();
+  /** Scheduled delays; the old host's grace period runs at once, a retry only by `retry()`. */
+  const delays: number[] = [];
+  const retries: (() => void)[] = [];
+  const found = { access };
   const stop = watchPartyDirectHandover({
     roomId: 'room1',
     myId,
@@ -51,9 +59,22 @@ function setup(myId: string, hostId: string | null, access: typeof ACCESS | null
       };
     },
     setHostJoin,
-    findListener: () => Promise.resolve(access),
+    findListener: () => Promise.resolve(found.access),
+    schedule: (run, ms) => {
+      delays.push(ms);
+      if (ms === HANDOVER_GRACE_MS) run();
+      else retries.push(run);
+      return () => undefined;
+    },
   });
-  return { stop, setHostJoin, emit: (next: PartyRoomState) => listener?.(next) };
+  return {
+    stop,
+    setHostJoin,
+    delays,
+    found,
+    retry: () => retries.splice(0).forEach((run) => run()),
+    emit: (next: PartyRoomState) => listener?.(next),
+  };
 }
 
 beforeEach(() => {
@@ -99,6 +120,29 @@ describe('watchPartyDirectHandover', () => {
     expect(currentPartyDirectHost('room1')).toBeNull();
     expect(recallPartyDirectJoin('room1')).toEqual(THEIRS);
     expect(currentPartyDirectGuest('room1')).not.toBeNull();
+    // The old host closed its side only after the grace period.
+    expect(watch.delays).toEqual([HANDOVER_GRACE_MS]);
+  });
+
+  it('keeps a guest connection that already goes to the new host listener', async () => {
+    const watch = setup('cleo', 'anna', null);
+    const link = startPartyDirectGuest('room1', 'cleo', THEIRS);
+    watch.emit(state('ben', { ben: THEIRS }));
+    await settle();
+    expect(currentPartyDirectGuest('room1')).toBe(link);
+  });
+
+  it('asks the server again later while it has no listener', async () => {
+    const watch = setup('ben', 'anna', null);
+    await settle();
+    expect(watch.setHostJoin).toHaveBeenLastCalledWith(null);
+    expect(watch.delays).toEqual([LISTENER_RETRY_MS]);
+
+    watch.found.access = ACCESS;
+    watch.retry();
+    await settle();
+    expect(watch.setHostJoin).toHaveBeenLastCalledWith(formatDirectJoin(MINE));
+    expect(watch.delays).toEqual([LISTENER_RETRY_MS]);
   });
 
   it('drops the direct connection when the new host has no listener', async () => {

@@ -35,3 +35,4 @@ export { usePartyQrGuest, usePartyQrHost, usePartyQrRelay } from './hooks/usePar
 export { usePartyDirectGuest, usePartyDirectHost } from './hooks/usePartyDirectJoin';
 export { withOffer } from './logic/qrJoin';
 export type { ScanResult } from './logic/partyQrLinks';
+export { standbyHosts } from './logic/hostHandover';
