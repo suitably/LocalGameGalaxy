@@ -1,13 +1,15 @@
 import { storage, STORAGE_PREFIXES } from '../../../lib/storage';
 import { pushClient } from '../../../lib/push/pushClient';
 import { createSeatedAssignment } from '../../../modules/player-management';
+import { isClaimList, onlyStrings } from './persistedClaims';
 
 const tempClaims = (gameId: string): string[] => {
-  const list = storage.getJson<string[]>(
+  const list = storage.getValidated(
     `${STORAGE_PREFIXES.GUESSART_TEMP_LOCAL_PLAYERS}${gameId}`,
+    isClaimList,
     [],
   );
-  return Array.isArray(list) ? list : [];
+  return onlyStrings(list);
 };
 
 // `isLocal(game, id)` follows the player's seat; a turn claimed with "play here" counts as local.

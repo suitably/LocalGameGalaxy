@@ -12,8 +12,9 @@ import { useTranslation } from 'react-i18next';
 import { useMelodiqSettings } from '../hooks/settingsContextCore';
 import { clampMicLatency } from '../logic/micLatency';
 import { AudioInputSelect } from '../../../modules/audio';
-import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import { STORAGE_KEYS } from '../../../lib/storage';
 import { createLocalBeepSampler, LatencyCalibratorPanel } from '../../../modules/audio/latency';
+import { readSlotList } from '../logic/persistedState';
 
 interface LatencyCalibratorDialogProps {
   open: boolean;
@@ -31,7 +32,7 @@ export const LatencyCalibratorDialog: React.FC<LatencyCalibratorDialogProps> = (
   const [deviceId, setDeviceId] = useState('');
   // The microphone Melodiq sings with for the first local singer is the first enabled slot.
   const currentMic = useMemo(
-    () => storage.getJson<string[]>(STORAGE_KEYS.MELODIQ_MIC_SLOTS, []).find(Boolean) ?? '',
+    () => readSlotList(STORAGE_KEYS.MELODIQ_MIC_SLOTS).find(Boolean) ?? '',
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [open],
   );

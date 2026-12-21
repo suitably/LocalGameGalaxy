@@ -1,5 +1,4 @@
 import type { SongMeta } from '../db';
-import type { MelodiqProfile } from '../types';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { generateUUID } from '../../../lib/uuid';
 import { loadStartingSingers } from '../logic/lastSingers';
@@ -7,10 +6,11 @@ import { getConnectedSingerIds } from './connectedSingerIds';
 import { withRequesterSinger } from '../logic/queueParticipantUtils';
 import { enrichQueueParticipants } from '../logic/queueParticipantUtils';
 import type { QueueItem } from './queueContext';
+import { isHistoryEntry, isProfileEntry, readList } from '../logic/persistedState';
 
 export function recordSongToHistory(song: SongMeta) {
   try {
-    const history = storage.getJson<Array<{ id: string }>>(STORAGE_KEYS.SONG_HISTORY, []);
+    const history = readList(STORAGE_KEYS.SONG_HISTORY, isHistoryEntry) ?? [];
     const filtered = history.filter((item) => item.id !== song.id);
     const updated = [
       {
@@ -36,7 +36,7 @@ export function createQueueItem(
 ): QueueItem {
   const connectedIds = getConnectedSingerIds();
   const activeSession = loadStartingSingers(connectedIds);
-  const storedProfiles = storage.getJson<MelodiqProfile[]>(STORAGE_KEYS.PROFILES, []);
+  const storedProfiles = readList(STORAGE_KEYS.PROFILES, isProfileEntry) ?? [];
   return {
     id: generateUUID(),
     song,
@@ -55,7 +55,7 @@ export function createQueueItem(
 /** Queue entries for a whole playlist; all start with the last singers. */
 export function createPlaylistItems(songs: SongMeta[], requester?: string): QueueItem[] {
   const activeSession = loadStartingSingers(getConnectedSingerIds());
-  const storedProfiles = storage.getJson<MelodiqProfile[]>(STORAGE_KEYS.PROFILES, []);
+  const storedProfiles = readList(STORAGE_KEYS.PROFILES, isProfileEntry) ?? [];
   const enrichedSession = enrichQueueParticipants(activeSession, storedProfiles);
   return songs.map((song) => ({
     id: generateUUID(),

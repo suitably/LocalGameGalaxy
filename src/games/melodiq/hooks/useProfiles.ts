@@ -6,6 +6,7 @@ import { COLOR_PRESETS } from '../types';
 import { generateUUID } from '../../../lib/uuid';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { readLastSingers, withoutProfile, writeLastSingers } from '../logic/lastSingers';
+import { isProfileEntry, readList } from '../logic/persistedState';
 
 interface ProfilesState {
   profiles: UserProfile[];
@@ -14,9 +15,9 @@ interface ProfilesState {
 }
 
 const loadInitialData = (t: TFunction): ProfilesState => {
-  const storedProfiles = storage.getJson<UserProfile[] | null>(STORAGE_KEYS.PROFILES, null);
+  const storedProfiles = readList(STORAGE_KEYS.PROFILES, isProfileEntry);
 
-  if (Array.isArray(storedProfiles)) {
+  if (storedProfiles) {
     return { profiles: storedProfiles, unsaved: false };
   }
 

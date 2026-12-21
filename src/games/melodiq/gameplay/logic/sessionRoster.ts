@@ -4,12 +4,13 @@
  * Which participants become players and which microphone each local singer gets.
  * No audio, WebRTC or React — `useSessionPlayers` turns these configs into `PlayerRuntime`s.
  */
-import { storage, STORAGE_KEYS } from '../../../../lib/storage';
+import { STORAGE_KEYS } from '../../../../lib/storage';
 import { loadStartingSingers } from '../../logic/lastSingers';
 import { newPhoneParticipant } from '../../logic/queueParticipantUtils';
 import { BOT_HUE, BOT_NAME, BOT_PROFILE_ID } from '../../logic/botProfile';
 import { STORED_SINGER_VOLUME, RUNTIME_SINGER_VOLUME } from '../../logic/singerDefaults';
 import type { MelodiqParticipant, UserProfile } from '../../types';
+import { isProfileEntry, readList, readSlotList } from '../../logic/persistedState';
 
 export { BOT_PROFILE_ID };
 
@@ -45,9 +46,9 @@ export interface SessionInputs {
 
 /** Reads profiles, the singers (unless overridden; else the last singers) and mic slots from storage. */
 export function loadSessionInputs(override?: MelodiqParticipant[] | null): SessionInputs {
-  const profiles = storage.getJson<UserProfile[] | null>(STORAGE_KEYS.PROFILES, null);
+  const profiles = readList(STORAGE_KEYS.PROFILES, isProfileEntry);
   const activeSession = override ?? loadStartingSingers();
-  const micSlots = storage.getJson<string[]>(STORAGE_KEYS.MELODIQ_MIC_SLOTS, []);
+  const micSlots = readSlotList(STORAGE_KEYS.MELODIQ_MIC_SLOTS);
   return { profiles, activeSession, micSlots };
 }
 

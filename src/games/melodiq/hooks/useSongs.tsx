@@ -18,8 +18,9 @@ import {
   onCompanionSettingsChanged,
   type CompanionSettingsChange,
 } from '../../../lib/companion/companionSettingsEvents';
+import { isSongMetaEntry, readList } from '../logic/persistedState';
 
-const readMetaCache = () => storage.getJson<SongMeta[]>(STORAGE_KEYS.MELODIQ_META_CACHE, []);
+const readMetaCache = () => readList(STORAGE_KEYS.MELODIQ_META_CACHE, isSongMetaEntry) ?? [];
 const isPhoneClient = () => new URLSearchParams(window.location.search).get('role') === 'client';
 /** A phone always asks its host; the host needs the helper enabled. */
 const usesServerLibrary = () => isPhoneClient() || getHelperConfig().enabled;

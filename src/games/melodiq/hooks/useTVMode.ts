@@ -11,6 +11,7 @@ import { useTvQueueMirror } from './useTvQueueMirror';
 import { useTvScreenClients } from './useTvScreenClients';
 import type { TvRemoteCommand } from '../logic/tvCommands';
 import { COMPANION_SETTINGS_EVENT } from '../../../lib/companion/companionSettingsEvents';
+import { readStringList } from '../logic/persistedState';
 
 export interface TVEvent {
   type: string;
@@ -43,7 +44,7 @@ export const useTVMode = (sessionInfo?: TVModeOptions) => {
       sessionInfoRef.current?.partyId || storage.get(STORAGE_KEYS.MELODIQ_PARTY_ID);
     const currentTrackers = sessionInfoRef.current?.activeTrackerUrls?.length
       ? sessionInfoRef.current.activeTrackerUrls
-      : storage.getJson<string[]>(STORAGE_KEYS.MELODIQ_TRACKER_URLS, []);
+      : readStringList(STORAGE_KEYS.MELODIQ_TRACKER_URLS);
     const currentBaseUrl =
       sessionInfoRef.current?.baseUrl ||
       storage.get(STORAGE_KEYS.MELODIQ_HOST_BASE_URL) ||

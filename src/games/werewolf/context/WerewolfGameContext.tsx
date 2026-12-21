@@ -4,6 +4,7 @@ import { INITIAL_STATE } from '../logic/types';
 import type { Role, RoleDefinition, NightAction, PlayerId } from '../logic/types';
 import { useGameStatePersistence, type SavedGameInfo } from '../hooks/useGameStatePersistence';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import { isArray, isCustomRole, isSetupPlayer } from '../logic/persistedSetup';
 import { WerewolfGameContext, type WerewolfContextType } from './werewolfGameContextCore';
 
 export const WerewolfGameProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -18,8 +19,10 @@ export const WerewolfGameProvider: React.FC<{ children: React.ReactNode }> = ({ 
   // Initialize game state with persisted setup players directly in initializer function (Fix N1 as well)
   const [gameState, dispatch] = useReducer(gameReducer, INITIAL_STATE, (initial) => {
     try {
-      const savedPlayers = storage.getJson(STORAGE_KEYS.WEREWOLF_SETUP_PLAYERS, null);
-      const savedCustomRoles = storage.getJson(STORAGE_KEYS.WEREWOLF_CUSTOM_ROLES, null);
+      const rawPlayers = storage.getValidated(STORAGE_KEYS.WEREWOLF_SETUP_PLAYERS, isArray, null);
+      const rawRoles = storage.getValidated(STORAGE_KEYS.WEREWOLF_CUSTOM_ROLES, isArray, null);
+      const savedPlayers = rawPlayers && rawPlayers.filter(isSetupPlayer);
+      const savedCustomRoles = rawRoles && rawRoles.filter(isCustomRole);
       return {
         ...initial,
         ...(savedPlayers ? { players: savedPlayers } : {}),
