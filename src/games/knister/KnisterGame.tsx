@@ -32,7 +32,7 @@ export const KnisterGame: React.FC = () => {
   const twoColumns = isDesktop || shortLandscape;
   const game = useKnisterGameState();
   const { state, dispatch } = game;
-  // One device for everyone: after placing, the cover asks for the next player of this roll.
+  // On this device (no connection): after placing, the cover asks for the next player of this roll.
   const turns = usePassAndPlayTurns({
     players: state.players,
     activeIndex: state.activePlayerIndex,

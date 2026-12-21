@@ -1,0 +1,1 @@
+- **Play modes: clearer names** (#1176): "Ein Gerät für alle" is now "Auf diesem Gerät" (no connection needed) and "Jeder am eigenen Gerät" is now "Gemeinsamer Raum" (players join with their own devices). The hub filter follows: "Mit gemeinsamem Raum".
