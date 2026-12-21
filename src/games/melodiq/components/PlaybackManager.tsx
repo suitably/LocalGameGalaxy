@@ -10,7 +10,7 @@ import { useQueue } from '../hooks/queueContext';
 import { usePlaybackReporting } from '../hooks/usePlaybackReporting';
 import { useHostStateStream } from '../hooks/useHostStateStream';
 import type { HostGameState } from '../logic/hostStateStream';
-import { useHostPlaybackCommands } from '../hooks/useHostPlaybackCommands';
+import { useHostPlaybackCommands } from '../hooks/useHostRemoteCommands';
 import { createMiniPlayerNextHandler, playNextOrExit } from '../hooks/miniPlayerNext';
 import { createMiniPlayerToggleHandler } from '../hooks/miniPlayerToggle';
 import { useMelodiqBackgroundPlayer } from '../hooks/useMelodiqBackgroundPlayer';

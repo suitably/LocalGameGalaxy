@@ -22,7 +22,7 @@ import {
 } from '../components/queueParticipantTypes';
 import { loadStartingSingers, nextLastSingers, writeLastSingers } from '../logic/lastSingers';
 import { enrichQueueParticipants } from '../logic/queueParticipantUtils';
-import { setConnectedSingerIds } from './connectedSingerIds';
+import { setConnectedSingerIds } from '../logic/connectedSingerIds';
 import { useCurrentParticipantsRoom } from './useCurrentParticipantsRoom';
 import {
   addPendingSinger,

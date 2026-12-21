@@ -10,10 +10,8 @@ import { useSongs } from './hooks/useSongsCore';
 import { SongsProvider } from './hooks/useSongs';
 import { QueueProvider } from './hooks/QueueProvider';
 import { useQueue } from './hooks/queueContext';
-import { useDownloads } from './hooks/useDownloads';
-import { PhoneQueueBridge } from './components/PhoneQueueBridge';
-import { HostSettingsRpcBridge } from './components/HostSettingsRpcBridge';
-import { HostFeedbackBridge } from './components/HostFeedbackBridge';
+import { useDownloads, useGuardedDownloads } from './hooks/useDownloads';
+import { HostRoomBridge } from './components/HostRoomBridge';
 import { PhoneClientEngine } from './PhoneClientEngine';
 import { useClientEngine } from './phoneClientContext';
 import { useTVMode } from './hooks/useTVMode';
@@ -25,7 +23,6 @@ import { useGameSettingsHost } from '../../context/GameSettingsContext';
 import { useMelodiqNavigation } from './hooks/useMelodiqNavigation';
 import { useMelodiqPlayback } from './hooks/useMelodiqPlayback';
 import { useSongQueueDialog } from './hooks/useSongQueueDialog';
-import { useGuardedDownloads } from './hooks/useGuardedDownloads';
 import { PlaybackManager } from './components/PlaybackManager';
 import { HostQueueDrawer } from './components/HostQueueDrawer';
 import { SongActionDialogs } from './components/SongActionDialogs';
@@ -214,9 +211,7 @@ export const MelodiqGame: React.FC = () => {
       <SongsProvider>
         <QueueProvider>
           <MelodiqGameContent />
-          <PhoneQueueBridge />
-          <HostSettingsRpcBridge />
-          <HostFeedbackBridge />
+          <HostRoomBridge />
         </QueueProvider>
       </SongsProvider>
     </WebRTCProvider>
