@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { packHandshake } from '../logic/compactSdp';
 import { FakeNetwork } from './fakePeerConnection';
-import { MAX_MESSAGE_CHARS, waitForCandidates } from './peerConnectionLike';
+import { CHUNK_CHARS, MAX_CHUNKS } from './chunking';
+import { waitForCandidates } from './peerConnectionLike';
 import { QrClientLink } from './qrClientLink';
 import { QrHostLink } from './qrHostLink';
 
@@ -142,14 +143,23 @@ describe('QR-signaled link', () => {
     expect(await host.createOffer()).toBeNull();
   });
 
-  it('does not send a message that is too large', async () => {
+  it('carries a message larger than one frame, and refuses one beyond the limit', async () => {
     const { host, guest } = setup();
     const anna = guest('anna');
     const got = vi.fn();
     anna.onMessage(got);
+    const fromAnna = vi.fn();
+    host.on('message', fromAnna);
     const annaId = await join(host, anna);
-    host.sendToPeer(annaId, { big: 'x'.repeat(MAX_MESSAGE_CHARS) });
-    expect(got).not.toHaveBeenCalled();
+
+    const big = { drawing: 'x'.repeat(CHUNK_CHARS * 3) };
+    host.sendToPeer(annaId, big);
+    anna.send(big);
+    expect(got.mock.calls).toEqual([[big]]);
+    expect(fromAnna.mock.calls).toEqual([[annaId, big]]);
+
+    host.sendToPeer(annaId, { drawing: 'x'.repeat(CHUNK_CHARS * MAX_CHUNKS) });
+    expect(got).toHaveBeenCalledTimes(1);
   });
 
   it('rejects an answer whose packed form is valid but belongs to nobody', async () => {

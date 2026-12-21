@@ -13,7 +13,7 @@ import {
   DEFAULT_GATHER_TIMING,
   createLanPeerConnection,
   describeLocal,
-  parseMessage,
+  createMessageReader,
   sendJson,
   watchConnectionLost,
   type DataChannelLike,
@@ -133,8 +133,9 @@ export class QrClientLink {
     channel.addEventListener('close', () => {
       if (this.channel === channel) this.close();
     });
+    const read = createMessageReader();
     channel.addEventListener('message', (event) => {
-      const data = parseMessage(event);
+      const data = read(event);
       if (data === undefined) return;
       for (const listener of [...this.messageListeners]) listener(data);
     });
