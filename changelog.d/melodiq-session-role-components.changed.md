@@ -1,1 +1,0 @@
-- Melodiq: session components read the derived session role flags (`core.flags`) instead of the four raw booleans; internal, no behaviour change.

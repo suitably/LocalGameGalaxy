@@ -1,1 +1,0 @@
-Sudoku, Five Dice and Dice Grid can be played with the keyboard; Sudoku, Word Guess, Darts, Five Dice, Dice Grid and Color Rows have a side-by-side layout on phones held sideways, and Sudoku and Word Guess fit a 1366 × 768 laptop screen without scrolling.

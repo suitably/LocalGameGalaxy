@@ -1,1 +1,0 @@
-- **Melodiq**: the `melodiq_settings_updated` window event is sent and received through one typed helper (`companionSettingsEvents`) instead of string literals.

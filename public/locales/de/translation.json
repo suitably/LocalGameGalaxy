@@ -25,13 +25,8 @@
       "social_deduction": "Social Deduction",
       "party": "Party"
     },
-    "party_room": {
-      "title": "Party-Raum",
-      "desc": "Ein Raum für den ganzen Abend: Alle treten per QR-Code mit dem eigenen Handy bei, der Fernseher zeigt das Spiel.",
-      "open": "Raum öffnen"
-    },
     "filter": {
-      "own_devices": "Mit eigenen Handys"
+      "own_devices": "Mit gemeinsamem Raum"
     },
     "sections": {
       "tools": "Helfer"
@@ -560,7 +555,7 @@
     },
     "party": {
       "title": "Party-Raum",
-      "description": "Gemeinsamer Party-Raum für synchronisierte Spiele wie Zeichen-Stille-Post."
+      "description": "Ein Raum für den ganzen Abend: Alle treten per QR-Code bei, der Host wählt die Spiele."
     },
     "melodiq": {
       "title": "Melodiq",
@@ -1593,10 +1588,10 @@
         "stored_on_server": "Auf dem Companion-Server gespeichert: Alle, die ihn nutzen, können dieses Spiel spielen. Der Server lädt die Bilder im Hintergrund herunter.",
         "store_failed": "Speichern auf dem Companion-Server fehlgeschlagen ({{error}}). Das Spiel wurde nur auf diesem Gerät gespeichert."
       },
-      "mode_shared_device": "Ein Gerät für alle",
-      "mode_shared_device_hint": "Reihum weitergeben – Handkarten bleiben beim Wechsel verdeckt.",
-      "mode_own_devices": "Jeder am eigenen Gerät",
-      "mode_own_devices_hint": "Session öffnen, Mitspieler treten per QR-Code oder Link bei.",
+      "mode_shared_device": "Auf diesem Gerät",
+      "mode_shared_device_hint": "Ohne Verbindung. Beim Herumreichen bleiben Hände verdeckt.",
+      "mode_own_devices": "Gemeinsamer Raum",
+      "mode_own_devices_hint": "Jeder am eigenen Gerät – Beitritt per QR-Code oder Link.",
       "dice_games": "Würfelspiele",
       "score_trackers": "Punktezähler",
       "custom_game_meta": "{{min}}–{{max}} Spieler",

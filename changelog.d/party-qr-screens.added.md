@@ -1,1 +1,0 @@
-- **Party room without internet** (ADR-0014): the host's invite QR code now also prepares a direct connection. After scanning it, the guest's phone shows a code; the host taps "Scan guest's code" and both are connected directly over the local network, with no connection service. With internet everything works as before, and guests outside the Wi-Fi can still join the same room.

@@ -9,6 +9,7 @@ import { GameManagerDialog } from '../manager/GameManagerDialog';
 import type { TabletopGameSummary } from '../../logic/types';
 import { listTabletopGames } from '../../logic/tabletopStorage';
 import {
+  directModeOf,
   playModesOf,
   spieltischSection,
   routeFor,
@@ -37,9 +38,12 @@ export const TabletopLobbyView: React.FC<TabletopLobbyViewProps> = ({ onOpen }) 
   }, [managerOpen]);
 
   const titleOf = (g: TableGameEntry) => t(g.titleKey, g.title);
-  // One mode: open straight away (fewest taps); two: ask how to play.
-  const play = (g: TableGameEntry) =>
-    g.modes.length === 1 ? onOpen(routeFor(g, g.modes[0])) : setChoosing(g);
+  // Open straight away when there is nothing to ask (`directModeOf`); else ask how to play.
+  const play = (g: TableGameEntry) => {
+    const mode = directModeOf(g);
+    if (mode) onOpen(routeFor(g, mode));
+    else setChoosing(g);
+  };
   const custom: TableGameEntry[] = installedGames.map((g) => ({
     id: g.id,
     kind: 'tabletop',

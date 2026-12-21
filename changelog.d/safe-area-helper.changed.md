@@ -1,1 +1,0 @@
-- **Internal: one safe-area helper**: `src/lib/safeArea.ts` replaces five spellings of the safe-area inset in `sx`; bottom sheets and docks in a few games now also follow the Android edge-to-edge inset variable. No visible change on the web.

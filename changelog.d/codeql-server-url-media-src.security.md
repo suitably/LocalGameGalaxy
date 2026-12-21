@@ -1,1 +1,0 @@
-- **Server link and media sources**: a server address from a connection link (`?serverUrl=…`) or from the host's phone hand-over is only stored when it is a plain `http://` or `https://` address; anything else is dropped. Melodiq's audio and video elements only load `http:`, `https:` and `blob:` sources.

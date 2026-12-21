@@ -5,6 +5,7 @@
  * Spieltisch's two play modes, named by whether the device is shared (usually a phone in both):
  * - `shared_device`: one device for everyone, passed around (pass and play, or solo);
  * - `own_devices`: a party session that everyone joins with their own device.
+ * Games with their own page (dice) open on the shared device without asking (`directModeOf`).
  */
 import type { AreaId } from '../areas';
 import type { CatalogEntry, Mode, SpieltischSection } from './types';
@@ -62,6 +63,16 @@ export function toTableEntry(entry: CatalogEntry): TableGameEntry {
 /** One Spieltisch section, in catalogue order. */
 export const spieltischSection = (section: SpieltischSection): TableGameEntry[] =>
   entriesIn(section).map(toTableEntry);
+
+/**
+ * The mode to open without asking, or null to ask (play-mode sheet): the only mode, or the
+ * shared device for games with their own page (dice games: the room is optional, reachable via
+ * "Invite players"). Tabletop-engine games with both modes keep the choice (hidden hands).
+ */
+export function directModeOf(entry: Pick<TableGameEntry, 'kind' | 'modes'>): PlayMode | null {
+  if (entry.modes.length === 1) return entry.modes[0];
+  return entry.kind === 'route' && entry.modes.includes('shared_device') ? 'shared_device' : null;
+}
 
 /** Where a game in a mode opens; `own_devices` goes through the party lobby. */
 export function routeFor(

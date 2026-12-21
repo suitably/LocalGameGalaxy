@@ -41,15 +41,16 @@ Numbers below are a snapshot (2026-10-18). Re-derive them before relying on them
 
 Catalogue order = display order.
 
-**Hub** (`src/features/hub/`; planned change: [HUB-PLAY-MODES](../tasks/HUB-PLAY-MODES.md))
+**Hub** (`src/features/hub/`; spec: [HUB-PLAY-MODES](../archive/HUB-PLAY-MODES.md))
 
-- Opens with the party-room entry, then every entry except `hidden` ones (the party room), grouped by area, places last.
+- Opens with the saved Stammtisch rooms, then every entry except `hidden` ones, grouped by area, places last; the party room is an ordinary place tile of the Party area (`listing: 'hub'` in `src/features/party/definition.tsx`).
 - Tools (`kind: 'tool'`: Darts, the card score tracker, Drawpot) have their own section.
-- Filters: by area, and "with own phones" (`party_room` in `modes`).
-- Entries in a Spieltisch section (dice games, presets, card scripts, score tracker) are on the Spieltisch too and open from the hub through the same play-mode sheet.
+- Filters: by area, and "Mit gemeinsamem Raum" (`party_room` in `modes`).
+- Entries in a Spieltisch section (dice games, presets, card scripts, score tracker) are on the Spieltisch too (`useHubOpen`): they open directly when `directModeOf` gives a mode (a single mode, or the shared device for the dice games), otherwise `PlayModeSheet` asks ("Auf diesem Gerät" or "Gemeinsamer Raum").
+- Local Kniffel, Knister, Qwixx, Werewolf and Imposter have "Invite players" in their header menu (`useInvitePlayers`, opens `/party?launch=<id>`).
 - Gartic Phone's tile opens `/party?launch=garticphone` (`opens` in its definition).
 
-**Dice games with everyone on their own device** (`/party?launch=<id>`, then `?room=`; `<Game>Entry` → `<Game>RoomGame` on `usePartyRoomGame`; #467 slice 5)
+**Dice games with everyone on their own device** (reached through "Invite players" in the game's header menu, `useInvitePlayers` from `src/modules/party`, which opens `/party?launch=<id>`, then `?room=`; `<Game>Entry` → `<Game>RoomGame` on `usePartyRoomGame`; #467 slice 5)
 
 - Knister (`logic/knisterRoom.ts`): one roll for everyone, the next roll once all placed it.
 - Kniffel (`logic/kniffelRoom.ts`): shared dice and sheet, only the active player acts.

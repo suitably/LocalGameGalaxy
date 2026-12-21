@@ -1,1 +1,0 @@
-- **Room games: unified waiting indicators**: the "waiting for the other player" block of the Storyteller room and the "waiting for the host" screen of scripted tabletop games now use the shared loading component, so they look the same as the other loading screens.

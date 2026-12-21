@@ -1,11 +1,12 @@
 /**
- * Opens a hub tile: Spieltisch games ask how to play when they offer both ways, everything else
- * opens its page [ID: HOOK-HUB-OPEN]
+ * Opens a hub tile: Spieltisch games ask how to play only for tabletop-engine games offering both ways; dice games and everything
+ * else open their page [ID: HOOK-HUB-OPEN]
  */
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SPIELTISCH_SECTIONS, type CatalogEntry } from '../../lib/catalog/types';
 import {
+  directModeOf,
   routeFor,
   toTableEntry,
   type PlayMode,
@@ -22,8 +23,9 @@ export function useHubOpen() {
   const open = (entry: CatalogEntry) => {
     if (onSpieltisch(entry)) {
       const table = toTableEntry(entry);
-      // One mode: open straight away (fewest taps); two: ask how to play.
-      if (table.modes.length === 1) navigate(routeFor(table, table.modes[0]));
+      // Open straight away when there is nothing to ask (`directModeOf`); else ask how to play.
+      const mode = directModeOf(table);
+      if (mode) navigate(routeFor(table, mode));
       else setChoosing(table);
       return;
     }

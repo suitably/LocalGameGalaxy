@@ -1,1 +1,0 @@
-- **Melodiq: session role (internal)**: who a session screen is (host, TV mirror, phone client) is derived once instead of from four booleans in many places. No behaviour change.

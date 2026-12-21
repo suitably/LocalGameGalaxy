@@ -1,1 +1,0 @@
-- **Serverless party rooms, groundwork** (ADR-0014): a party host can reach guests through several connections in one room (`addRoomStarHost`), so the QR handshake and the coming host-app listener can be used together.

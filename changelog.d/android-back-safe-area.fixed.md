@@ -1,1 +1,0 @@
-Android: the back button closes open dialogs, menus and drawers and otherwise does what the header arrow does; snackbars and the Melodiq stage respect safe areas; Sudoku, Word Guess, Darts, Draw Pot and Drawing Telephone keep the screen on while playing.

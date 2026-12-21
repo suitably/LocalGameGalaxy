@@ -1,1 +1,0 @@
-- **Melodiq: playlist dialogs**: the "add to playlist" dialog in the history no longer shows the previously typed name or playlist after adding songs. Enter now behaves the same in every playlist name dialog (create, rename, add song): it confirms a non-empty name and does nothing on an empty one.

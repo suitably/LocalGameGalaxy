@@ -1,1 +1,0 @@
-- **Melodiq**: the direct volume, TV pause/resume and client session sync hand-offs between hooks use typed handler registries instead of window events.

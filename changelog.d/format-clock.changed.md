@@ -1,1 +1,0 @@
-- **Shared clock formatter:** `formatClock` (`src/lib/utils/formatClock.ts`) replaces eight copies of m:ss / mm:ss / h:mm:ss formatting in Imposter, Whisperword, Sudoku, Melodiq, Melodiq Notes and Tabletop.

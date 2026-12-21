@@ -1,6 +1,7 @@
 import React, { useCallback, useReducer, useEffect, useState } from 'react';
 import { Box, Typography, Button } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { useInvitePlayers } from '../../modules/party';
 import { usePageTitle } from '../../context/titleContextCore';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { GameLayout } from '../../components/Layout/GameLayout';
@@ -65,7 +66,7 @@ export const KniffelGame: React.FC = () => {
 
   const possibleScores = evaluatePossibleScores(state.dice);
 
-  // One device for everyone: the turn moves on after scoring, the cover asks for the next player.
+  // On this device (no connection): the turn moves on after scoring, the cover asks for the next player.
   const turns = usePassAndPlayTurns({
     players: state.players,
     activeIndex: state.activePlayerIndex,
@@ -73,7 +74,9 @@ export const KniffelGame: React.FC = () => {
     onSetPlayers: useCallback((names: string[]) => dispatch({ type: 'SET_PLAYERS', names }), []),
   });
 
+  const onInvite = useInvitePlayers('kniffel');
   useKniffelHeaderActions({
+    onInvite,
     showDice,
     canUndo: !!state.moveHistory && state.moveHistory.length > 0 && !state.isGameOver,
     onToggleDice: useCallback(() => setShowDice((prev) => !prev), []),

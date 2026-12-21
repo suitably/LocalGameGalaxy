@@ -8,9 +8,8 @@ import React from 'react';
 import { Button, IconButton, Tooltip } from '@mui/material';
 import GroupAddRoundedIcon from '@mui/icons-material/GroupAddRounded';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
-import { universalPartyManager, type PartyGameType } from '../logic/universalPartyManager';
-import { buildInviteRoute } from '../logic/partyRoutes';
+import type { PartyGameType } from '../logic/universalPartyManager';
+import { useInvitePlayers } from '../hooks/useInvitePlayers';
 
 export interface InvitePlayersButtonProps {
   game: PartyGameType;
@@ -25,12 +24,8 @@ export const InvitePlayersButton: React.FC<InvitePlayersButtonProps> = ({
   variant = 'button',
 }) => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const label = t('party.invite_players');
-  const open = () =>
-    navigate(
-      buildInviteRoute(game, { gameId, roomId: universalPartyManager.getRoomState()?.roomId }),
-    );
+  const open = useInvitePlayers(game, gameId);
 
   if (variant === 'icon') {
     return (

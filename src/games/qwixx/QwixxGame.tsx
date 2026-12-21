@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useInvitePlayers } from '../../modules/party';
 import { initQwixxI18n } from './i18n';
 import { usePageTitle } from '../../context/titleContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
@@ -34,11 +35,13 @@ export const QwixxGame: React.FC = () => {
   const { showDice, setShowDice } = game;
   // Phone held sideways: the dice sit in the score column beside the sheet, not above it.
   const sideBySide = useIsShortLandscape();
-  // One device for everyone: a sheet per player, passed on with "<name> fertig".
+  // On this device (no connection): a sheet per player, passed on with "<name> fertig".
   const table = useQwixxLocalTable(state.mySheet, game.loadSheet);
   const [playersOpen, setPlayersOpen] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
+  const onInvite = useInvitePlayers('qwixx');
   useQwixxHeaderActions({
+    onInvite,
     showDice,
     onToggleDice: useCallback(() => setShowDice(!showDice), [setShowDice, showDice]),
     onNewGame: useCallback(() => setResetDialogOpen(true), []),

@@ -1,1 +1,0 @@
-- **Internal: shared countdown hooks**: the imposter room countdown, the werewolf pack countdown and the tabletop timer widget share `useNow` / `useCountdownTo`; no visible change.

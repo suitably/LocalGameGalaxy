@@ -1,1 +1,0 @@
-- **Desktop layout**: the Storyteller writing view and the Guess-the-Art word picker keep a centred, readable column on wide screens instead of stretching across the window.

@@ -25,13 +25,8 @@
       "social_deduction": "Social deduction",
       "party": "Party"
     },
-    "party_room": {
-      "title": "Party room",
-      "desc": "One room for the whole evening: everyone joins with their own phone by QR code, the TV shows the game.",
-      "open": "Open room"
-    },
     "filter": {
-      "own_devices": "With own phones"
+      "own_devices": "With a shared room"
     },
     "sections": {
       "tools": "Helpers"
@@ -560,7 +555,7 @@
     },
     "party": {
       "title": "Party room",
-      "description": "Shared party room for synchronized party games such as Drawing Telephone."
+      "description": "One room for the whole evening: everyone joins by QR code, the host picks the games."
     },
     "melodiq": {
       "title": "Melodiq",
@@ -1593,10 +1588,10 @@
         "stored_on_server": "Saved on the companion server: everyone who uses it can play this game. The server downloads its images in the background.",
         "store_failed": "Saving on the companion server failed ({{error}}). The game was saved on this device only."
       },
-      "mode_shared_device": "One device for everyone",
-      "mode_shared_device_hint": "Pass it around – hands stay hidden when switching.",
-      "mode_own_devices": "Everyone on their own device",
-      "mode_own_devices_hint": "Open a session, players join with a QR code or link.",
+      "mode_shared_device": "On this device",
+      "mode_shared_device_hint": "No connection. Hands stay hidden when you pass it on.",
+      "mode_own_devices": "Shared room",
+      "mode_own_devices_hint": "Everyone on their own device – join by QR code or link.",
       "dice_games": "Dice games",
       "score_trackers": "Score trackers",
       "custom_game_meta": "{{min}}–{{max}} players",
