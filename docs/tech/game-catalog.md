@@ -56,6 +56,7 @@ Catalogue order = display order.
 - Kniffel (`logic/kniffelRoom.ts`): shared dice and sheet, only the active player acts.
 - Qwixx (`logic/qwixxRoom.ts`): own sheet per device, shared dice, "done" per roll and the scoreboard; a row one player closes is locked on every sheet (`rowsToLock`).
 - A device without a seat shows the table: scoreboard and dice.
+- Their own routes (`games/kniffel`, `games/knister`, `games/qwixx`) stay; the Spieltisch lobby lists them too.
 
 **Dice games on one device** (`modules/pass-and-play`, #467 slice 4; players are set in each game's "Spieler" dialog)
 
