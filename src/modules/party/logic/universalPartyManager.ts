@@ -1,6 +1,7 @@
 import { partyLobbyLink } from './partyLobbyLink';
 import { closePartyQrLinks } from './partyQrLinks';
 import { closePartyDirectLinks, resumePartyDirectLinks } from './partyDirectLinks';
+import { watchPartyDirectHandover } from './partyDirectHandover';
 import { BASE36_ALPHABET, CODE_ALPHABET, randomString } from '../../../lib/secureRandom';
 import { storage, sessionStorageSafe, STORAGE_KEYS, STORAGE_PREFIXES } from '../../../lib/storage';
 import { MultiChannelSyncCoordinator, ensureRoomKey } from '../../sync';
@@ -84,6 +85,7 @@ class UniversalPartyManager {
   private sync: MultiChannelSyncCoordinator<PartySyncEnvelope> | null = null;
   /** This device's own listener join data while it could host (`setHostJoin`). */
   private hostJoin: string | null = null;
+  private directHandover: { roomId: string; stop: () => void } | null = null;
   private syncChannelId: string | null = null;
   /** Last presence ping per player, and since when this device listens (host takeover). */
   private lastSeen = new Map<string, number>();
@@ -340,9 +342,24 @@ class UniversalPartyManager {
     return `party_${roomId}`;
   }
 
+  /** Reacts to a host change with this device's listener connections (ADR-0015). */
+  private watchDirectHandover(roomId: string): void {
+    if (this.directHandover?.roomId === roomId) return;
+    this.directHandover?.stop();
+    const stop = watchPartyDirectHandover({
+      roomId,
+      myId: this.getMyPlayerId(),
+      hostId: this.currentRoomState?.roomId === roomId ? this.currentRoomState.hostId : null,
+      onState: (listener) => this.onPartyUpdate(listener),
+      setHostJoin: (join) => this.setHostJoin(join),
+    });
+    this.directHandover = { roomId, stop };
+  }
+
   public subscribeToParty(roomId: string): void {
     // A room listener on the host device (ADR-0014 path A): take the connection up again.
     resumePartyDirectLinks(roomId, this.getMyPlayerId(), this.isHost(roomId));
+    this.watchDirectHandover(roomId);
     const channelId = this.channelOf(roomId);
     if (this.sync && this.syncChannelId === channelId) return;
     this.sync?.stop();
@@ -523,6 +540,8 @@ class UniversalPartyManager {
     this.sync = null;
     this.syncChannelId = null;
     // After the farewell above, which still travels over a direct connection.
+    this.directHandover?.stop();
+    this.directHandover = null;
     closePartyQrLinks();
     closePartyDirectLinks();
     storage.remove(`${STORAGE_PREFIXES.PARTY_STATE}${roomId}`);

@@ -1,0 +1,138 @@
+/**
+ * What a device does with its listener connections when the room's host changes
+ * [ID: LOGIC-PARTY-DIRECT-HANDOVER] (ADR-0015 part A on ADR-0014 path A)
+ *
+ * Every device whose paired server runs a room listener announces its join data as a standby
+ * host (`setHostJoin`). When the room state names another host (`hostChangeFor`):
+ * - this device became the host: it opens its own listener for the room;
+ * - another device hosts and announces a listener: this device connects to that one;
+ * - another device hosts without a listener: the direct connection is dropped and the
+ *   connection services carry the room;
+ * - this device was the host: it closes its host side (listener link and two-scan handshake)
+ *   `HANDOVER_GRACE_MS` after the change, then follows like everyone else.
+ *
+ * The party manager starts this for the room it is subscribed to and passes what is needed, so
+ * this file does not import the manager.
+ */
+import { fetchRoomListener } from '../../../lib/companion/roomListenerApi';
+import {
+  formatDirectJoin,
+  parseDirectJoin,
+  type DirectJoin,
+} from '../../../lib/webrtc/logic/directJoin';
+import { hostChangeFor } from './hostHandover';
+import {
+  dropPartyDirectGuest,
+  dropPartyDirectHost,
+  openPartyDirectHost,
+  recallPartyDirectJoin,
+  startPartyDirectGuest,
+} from './partyDirectLinks';
+import { closePartyQrLinks } from './partyQrLinks';
+import type { PartyRoomState } from './universalPartyManager';
+
+/**
+ * The old host keeps its connections this long after the handover was published, so the state
+ * that announced it still reaches the guests over them.
+ */
+export const HANDOVER_GRACE_MS = 1500;
+/** The paired server may start its listener later: without one, ask again after this time. */
+export const LISTENER_RETRY_MS = 60_000;
+
+type Schedule = (run: () => void, ms: number) => () => void;
+const withTimeout: Schedule = (run, ms) => {
+  const timer = setTimeout(run, ms);
+  return () => clearTimeout(timer);
+};
+
+type ListenerAccess = { join: DirectJoin; controlUrl: string };
+
+export interface PartyDirectHandoverOptions {
+  roomId: string;
+  myId: string;
+  /** The host this device knows when the watch starts (null before the first room state). */
+  hostId: string | null;
+  /** Calls back with every room state; returns unsubscribe. */
+  onState: (listener: (state: PartyRoomState) => void) => () => void;
+  /** Announces this device as a standby host, or takes the announcement back. */
+  setHostJoin: (join: string | null) => void;
+  findListener?: () => Promise<ListenerAccess | null>;
+  /** Runs `run` after `ms`; returns cancel. For tests. */
+  schedule?: Schedule;
+}
+
+/** Starts the reaction for one room; the returned function ends it. */
+export function watchPartyDirectHandover(options: PartyDirectHandoverOptions): () => void {
+  const { roomId, myId, onState, setHostJoin } = options;
+  const canLink = typeof RTCPeerConnection !== 'undefined';
+  let stopped = false;
+  let previousHostId = options.hostId;
+  const schedule = options.schedule ?? withTimeout;
+  const findListener = options.findListener ?? fetchRoomListener;
+  let cancelRetry: (() => void) | null = null;
+  let cancelClose: (() => void) | null = null;
+  // The answer also says whether this device can host through a listener. A found listener is
+  // kept; without one the server is asked again later.
+  let listener: Promise<ListenerAccess | null> = Promise.resolve(null);
+  const askListener = () => {
+    listener = canLink ? findListener() : Promise.resolve(null);
+    void listener.then((access) => {
+      if (stopped) return;
+      setHostJoin(access ? formatDirectJoin(access.join) : null);
+      if (!access && canLink) cancelRetry = schedule(askListener, LISTENER_RETRY_MS);
+    });
+  };
+  askListener();
+
+  /** Connects to the new host's listener, or drops the direct connection if it has none. */
+  const follow = (joinValue: string | null) => {
+    const join = parseDirectJoin(joinValue);
+    if (!join) {
+      dropPartyDirectGuest();
+      return;
+    }
+    // Already connected to that listener (the invite link named it): keep the connection.
+    const current = recallPartyDirectJoin(roomId);
+    if (current && formatDirectJoin(current) === joinValue) return;
+    startPartyDirectGuest(roomId, myId, join);
+  };
+
+  const unsubscribe = onState((state) => {
+    if (stopped || state.roomId !== roomId) return;
+    const change = hostChangeFor(previousHostId, state, myId);
+    // The first state only tells who hosts; joining then is the invite link's job.
+    const isHandover = previousHostId !== null;
+    previousHostId = state.hostId;
+    if (change.kind === 'none' || !isHandover || !canLink) return;
+    cancelClose?.();
+    cancelClose = null;
+    if (change.kind === 'became-host') {
+      dropPartyDirectGuest();
+      void listener.then((access) => {
+        if (!stopped && access && previousHostId === myId)
+          openPartyDirectHost(roomId, myId, access);
+      });
+      return;
+    }
+    const joinValue = change.kind === 'relink' ? change.join : null;
+    if (!change.stoppedHosting) {
+      follow(joinValue);
+      return;
+    }
+    cancelClose = schedule(() => {
+      if (stopped || previousHostId === myId) return;
+      // Both host sides: the listener link and the two-scan handshake (ADR-0014 path B).
+      dropPartyDirectHost();
+      closePartyQrLinks();
+      follow(joinValue);
+    }, HANDOVER_GRACE_MS);
+  });
+
+  return () => {
+    stopped = true;
+    cancelRetry?.();
+    cancelClose?.();
+    unsubscribe();
+    setHostJoin(null);
+  };
+}
