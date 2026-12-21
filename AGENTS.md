@@ -4,6 +4,8 @@
 
 Knowledge base: [`docs/`](docs/index.md) (Open Knowledge Format v0.2).
 
+`listener/` is the room listener (Go, ADR-0014 path A; `go test ./...` in that directory, CI job `listener.yml`), see [`listener/README.md`](listener/README.md).
+
 `linux/` is a separate Python/GTK app (Ludus, the host app for Phosh phones) with its own rules in [`linux/AGENTS.md`](linux/AGENTS.md); the rules below are for the web app and servers.
 
 ## 1. Before you act

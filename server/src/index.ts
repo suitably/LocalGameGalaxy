@@ -9,6 +9,7 @@ import { getLocalIp } from './utils/helpers';
 import { buildPairingUrl, DEFAULT_APP_URL, pairingStore } from './core/pairing';
 import { canOpenBrowser, openBrowser } from './utils/openBrowser';
 import { warnUnmountedDataFolders } from './core/dataFolders';
+import { RoomListener, roomListenerSettings } from './core/roomListener';
 
 const port = serverConfig.port;
 const activePlugins = (process.env.PLUGINS || 'relay,melodiq,tabletop,notes,drawpot')
@@ -16,8 +17,13 @@ const activePlugins = (process.env.PLUGINS || 'relay,melodiq,tabletop,notes,draw
   .map((s) => s.trim());
 const enableTunnel = process.env.ENABLE_TUNNEL === 'true' || process.argv.includes('--tunnel');
 
+// Room listener (ADR-0014 path A): runs only when the helper binary is installed.
+const listenerSettings = roomListenerSettings();
+const roomListener = listenerSettings ? new RoomListener(listenerSettings) : null;
+
 const config: ServerConfig = {
   port,
+  roomListenerInfo: () => roomListener?.info ?? null,
   activePlugins,
   enableTunnel,
   musicDir: process.env.MUSIC_DIR,
@@ -37,6 +43,9 @@ async function main(): Promise<void> {
     console.log(`🔑 Security Token:  ${serverConfig.token}`);
     console.log(`🧩 Active Plugins:  ${config.activePlugins.join(', ')}`);
     console.log(`🛰️  Signaling:       ws://${localIp}:${info.port}${SIGNALING_PATH}`);
+    if (listenerSettings) {
+      console.log(`📡 Room listener:   UDP ${listenerSettings.udpPort} (direct party rooms)`);
+    }
     console.log(`======================================================`);
 
     // One-time pairing link: opens the app's server settings, which trade the code for an API key.
@@ -72,6 +81,8 @@ async function main(): Promise<void> {
       );
     }
   });
+
+  roomListener?.start();
 
   // WebRTC signaling tracker on the same port, so one public URL covers API and signaling.
   attachSignaling(server as HttpServer);

@@ -11,6 +11,12 @@ DEFAULT_PORT = 3000
 _SOURCE_TREE_ENTRY = Path(__file__).resolve().parents[3] / "server" / "dist" / "index.js"
 
 
+# The room listener (direct party rooms, ADR-0014 path A) built in the
+# source tree (listener/).
+_LISTENER_NAME = "nexumia-listener"
+_SOURCE_TREE_LISTENER = Path(__file__).resolve().parents[3] / "listener" / _LISTENER_NAME
+
+
 class ServerNotFound(Exception):
     """Node or the built server is missing; `kind` names which."""
 
@@ -49,6 +55,23 @@ def find_node(environ=None):
     return node
 
 
+def find_listener(entry, environ=None):
+    """The room listener binary, or None: $LUDUS_LISTENER, next to the
+    server's entry file, on PATH, else listener/ of the source tree.
+    Without it the server runs as before and rooms use the other paths."""
+    environ = os.environ if environ is None else environ
+    candidates = [
+        environ.get("LUDUS_LISTENER", ""),
+        str(Path(entry).parent / _LISTENER_NAME),
+        shutil.which(_LISTENER_NAME, path=environ.get("PATH")) or "",
+        str(_SOURCE_TREE_LISTENER),
+    ]
+    for candidate in candidates:
+        if candidate and Path(candidate).is_file() and os.access(candidate, os.X_OK):
+            return Path(candidate)
+    return None
+
+
 def build(data_dir, music_dir, port=DEFAULT_PORT, installed="", environ=None):
     """The launch for one server run. `data_dir` holds the server's
     config.json and state files, `music_dir` the song library."""
@@ -65,8 +88,14 @@ def build(data_dir, music_dir, port=DEFAULT_PORT, installed="", environ=None):
         "NO_BROWSER": "true",
         "NODE_ENV": "production",
     }
+    entry = find_entry(installed, environ)
+    listener = find_listener(entry, environ)
+    if listener:
+        # The server starts and supervises the listener itself.
+        env["ROOM_LISTENER_BIN"] = str(listener)
+        env["ROOM_LISTENER_DIR"] = str(data_dir / "room-listener")
     return Launch(
-        argv=[find_node(environ), str(find_entry(installed, environ))],
+        argv=[find_node(environ), str(entry)],
         env=env,
         cwd=data_dir,
         port=port,

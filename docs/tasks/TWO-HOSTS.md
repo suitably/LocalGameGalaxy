@@ -1,0 +1,45 @@
+---
+type: Task
+title: 'Two host-capable devices (ADR-0015): slices'
+description: 'Build order for host handover between two host-app devices, the synced "played tonight" list and explicit library sharing server to server. Nothing is built yet; starts after ADR-0014 path A.'
+tags: [party, host, handover, library, sharing, spec]
+status: draft
+generated:
+  at: 2026-12-21T12:40:00+01:00
+  by: claude-code
+verified:
+  at: 2026-12-21
+  method: 'Plan only; nothing built. Depends on docs/tasks/ROOM-LISTENER.md.'
+sources:
+  - '../adr/0015-two-host-devices.md'
+  - 'ROOM-LISTENER.md'
+  - 'SERVERLESS-ROOMS.md'
+---
+
+# Two host-capable devices: slices
+
+Decisions: [ADR-0015](../adr/0015-two-host-devices.md). No GitHub issues exist for these slices yet. One PR per slice (AGENTS.md §3); each slice first reads the code it touches and corrects the ADR where it is wrong.
+
+**Blocked by:** [ROOM-LISTENER](ROOM-LISTENER.md) (ADR-0014 path A) up to the guest's `DirectClientLink` and the host's listener link. Slices 5–8 need only the companion server and can start earlier.
+
+## A. Host handover
+
+1. **Standby host in presence** (logic + tests): optional `hostCapable: { wd: … }` on the lobby's presence message; older clients ignore it. Pure helpers in `src/modules/party/logic/`.
+2. **Handover protocol** (logic + tests): messages `handover-offer` (old host → all: room state, new host id, its join data, epoch) and `handover-done`; guest side re-links to the new listener and names the new star (`setRoomStar`); host side `addRoomStarHost`. Fake links from `src/lib/webrtc/qrLink/fakePeerConnection.ts` or the path A equivalents.
+3. **Lobby UI:** "Hand over host" on the host for a standby host; "Take over" on a standby host when the host is gone (`usePartyRoomHealth` `hostAway`). Strings in `de` and `en`.
+4. **Unplanned loss:** guests connect to the standby host from its presence data; it takes over with its last lobby state. Running game state is lost (ADR-0015 open point 1); say so in the UI.
+
+## B. "Played tonight"
+
+5. **Recipe model** (logic + tests): item types (song, tabletop game, playlist, score), ids, merge by union. Read the server's song and tabletop metadata first (ADR-0015 open point 2).
+6. **Sync and screen:** hosts publish additions over the room transport; a "Played tonight" list on host devices with "Add to my library" (own server fetches from the source).
+
+## C. Library sharing
+
+7. **Server:** read-only share (one-time code, time limit, LAN only), manifest route with hashes and sizes, ranged file download. Server tests; update `docs/tech/server-security.md`. Decide the token scope (ADR-0015 open point 3). **Built** (PR #1126): `server/src/plugins/share/`, routes and decisions in [server-security §3b](../tech/server-security.md#3b-library-share-for-one-other-device-adr-0015-two-hosts-slice-7); open: Q40.
+8. **Server pull client and UI:** list the other server's manifest, choose, download with resume and hash check, skip existing. The copyright note in the UI.
+
+## Later
+
+- Mirroring a running game's host state to the standby host (per game).
+- Android host.
