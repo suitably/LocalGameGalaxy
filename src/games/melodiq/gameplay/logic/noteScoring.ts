@@ -3,13 +3,18 @@ import type { Note } from '../../logic/songVocals';
 /** Points a track sung perfectly is worth (UltraStar uses 10,000; Melodiq caps a track at 1,000). */
 export const TRACK_MAX_POINTS = 1000;
 
-/** Notes the scoring engine scores: not line breaks (`-`) and not rap (`R`, `G`). */
+/** Notes the scoring engine scores: not line breaks (`-`), freestyle (`F`) or rap (`R`, `G`). */
 export const isScoredNote = (n: Note): boolean =>
-  n.type !== '-' && n.type !== 'R' && n.type !== 'G';
+  n.type !== '-' && n.type !== 'F' && n.type !== 'R' && n.type !== 'G';
 
-/** Index of the scored note sounding at `beat`, or -1. */
-export const activeNoteIndex = (notes: readonly Note[], beat: number): number =>
-  notes.findIndex((n) => isScoredNote(n) && beat >= n.start && beat <= n.start + n.duration);
+/** Index of the scored note sounding at `beat` (end inclusive; at a shared boundary the later note), or -1. */
+export function activeNoteIndex(notes: readonly Note[], beat: number): number {
+  for (let i = notes.length - 1; i >= 0; i--) {
+    const n = notes[i];
+    if (isScoredNote(n) && beat >= n.start && beat <= n.start + n.duration) return i;
+  }
+  return -1;
+}
 
 /** Points per beat so a perfectly sung track gives `TRACK_MAX_POINTS`; golden beats (`*`) count `golden` times. */
 export function pointsPerBeat(notes: readonly Note[], golden: number): number {

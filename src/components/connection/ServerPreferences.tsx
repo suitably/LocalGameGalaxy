@@ -18,6 +18,7 @@ import { storage } from '../../lib/storage';
 import { SettingsCardHeader } from './SettingsCardHeader';
 import { settingsCardSx } from '../settings/settingsStyles';
 import { melodiqFetch } from '../../lib/companion/melodiqFetch';
+import { useServerCanManage } from '../../lib/companion/useServerCanManage';
 import type { ServerPreferencesResponse, DownloadMode } from './serverConfigTypes';
 import { LoadingState } from '../common/LoadingState';
 
@@ -31,6 +32,7 @@ export const ServerPreferences: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const canManage = useServerCanManage();
 
   const loadPreferences = useCallback(async () => {
     if (!storage.isHelperActive()) return;
@@ -118,6 +120,12 @@ export const ServerPreferences: React.FC = () => {
         }
       />
 
+      {!canManage && (
+        <Alert severity="info" sx={{ my: 1.5 }}>
+          {t('server.directories.owner_only')}
+        </Alert>
+      )}
+
       {error && (
         <Alert severity="error" sx={{ my: 1.5 }}>
           {error}
@@ -130,7 +138,7 @@ export const ServerPreferences: React.FC = () => {
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, mt: 1 }}>
           {/* Video Download Mode */}
           <Box>
-            <FormControl fullWidth size="small" disabled={saving}>
+            <FormControl fullWidth size="small" disabled={saving || !canManage}>
               <InputLabel id="download-mode-label">
                 {t('server.preferences.download_mode')}
               </InputLabel>
@@ -155,7 +163,7 @@ export const ServerPreferences: React.FC = () => {
                 <Switch
                   checked={autoSeparation}
                   onChange={(e) => handleAutoSeparationChange(e.target.checked)}
-                  disabled={saving}
+                  disabled={saving || !canManage}
                   color="primary"
                 />
               }

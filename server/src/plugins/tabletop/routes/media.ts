@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serverConfig } from '../../../config';
 import { resolveSecurePath } from '../../../utils/helpers';
+import { streamFile } from '../../../utils/fileStream';
 import type { HonoEnv } from '../../../core/types';
 
 export const tabletopMediaRouter = new Hono<HonoEnv>();
@@ -59,38 +60,8 @@ tabletopMediaRouter.get('/tabletop/media', async (c) => {
   }
 
   try {
-    const stat = await fs.promises.stat(safePath);
-    if (stat.isDirectory()) {
-      return c.text('Path is a directory', 400);
-    }
-
-    const fileSize = stat.size;
     const mimeType = await detectMimeFromFile(safePath);
-    const range = c.req.header('range');
-
-    if (range) {
-      const parts = range.replace(/bytes=/, '').split('-');
-      const start = parseInt(parts[0], 10);
-      const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
-      const chunkSize = end - start + 1;
-      const nodeStream = fs.createReadStream(safePath, { start, end });
-
-      return c.body(nodeStream as unknown as ReadableStream, 206, {
-        'Content-Range': `bytes ${start}-${end}/${fileSize}`,
-        'Accept-Ranges': 'bytes',
-        'Content-Length': String(chunkSize),
-        'Content-Type': mimeType,
-        'Cache-Control': 'public, max-age=604800, immutable',
-      });
-    }
-
-    const nodeStream = fs.createReadStream(safePath);
-    return c.body(nodeStream as unknown as ReadableStream, 200, {
-      'Accept-Ranges': 'bytes',
-      'Content-Length': String(fileSize),
-      'Content-Type': mimeType,
-      'Cache-Control': 'public, max-age=604800, immutable',
-    });
+    return await streamFile(c, safePath, mimeType, 'public, max-age=604800, immutable');
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
     return c.text(`File error: ${msg}`, 500);

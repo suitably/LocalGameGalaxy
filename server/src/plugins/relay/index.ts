@@ -1,4 +1,4 @@
-import type { Hono } from 'hono';
+import type { Context, Hono } from 'hono';
 import type { GalaxyPlugin, ServerConfig, HonoEnv } from '../../core/types';
 
 interface RoomSession {
@@ -14,14 +14,17 @@ interface RoomSession {
 const activeRooms = new Map<string, RoomSession>();
 
 // Cleanup stale rooms (inactive > 4 hours)
-const cleanupInterval = setInterval(() => {
-  const now = Date.now();
-  for (const [roomId, room] of activeRooms.entries()) {
-    if (now - room.updatedAt > 4 * 60 * 60 * 1000) {
-      activeRooms.delete(roomId);
+const cleanupInterval = setInterval(
+  () => {
+    const now = Date.now();
+    for (const [roomId, room] of activeRooms.entries()) {
+      if (now - room.updatedAt > 4 * 60 * 60 * 1000) {
+        activeRooms.delete(roomId);
+      }
     }
-  }
-}, 30 * 60 * 1000);
+  },
+  30 * 60 * 1000,
+);
 cleanupInterval.unref();
 
 export const relayPlugin: GalaxyPlugin = {
@@ -42,12 +45,28 @@ export const relayPlugin: GalaxyPlugin = {
       return defaultVal;
     };
 
+    // JSON body as an object; `null`, arrays, primitives and invalid JSON become `{}`
+    const readBody = async (c: Context<HonoEnv>): Promise<Record<string, unknown>> => {
+      const body: unknown = await c.req.json().catch(() => ({}));
+      return body && typeof body === 'object' && !Array.isArray(body)
+        ? (body as Record<string, unknown>)
+        : {};
+    };
+
     // Create or get room
     app.post('/api/relay/rooms', async (c) => {
-      const body = await c.req.json().catch(() => ({}));
+      const body = await readBody(c);
 
-      const roomId = sanitizeStr(body.roomId, 32, Math.random().toString(36).substring(2, 9).toUpperCase());
-      const hostId = sanitizeStr(body.hostId, 64, `host_${Math.random().toString(36).substring(2, 8)}`);
+      const roomId = sanitizeStr(
+        body.roomId,
+        32,
+        Math.random().toString(36).substring(2, 9).toUpperCase(),
+      );
+      const hostId = sanitizeStr(
+        body.hostId,
+        64,
+        `host_${Math.random().toString(36).substring(2, 8)}`,
+      );
       const gameType = sanitizeStr(body.gameType, 64, 'generic');
       const hostName = sanitizeStr(body.hostName, 64, '');
 
@@ -66,11 +85,12 @@ export const relayPlugin: GalaxyPlugin = {
       }
 
       if (hostName) {
+        // a create call on an existing room only joins it; the host stays the room's creator
         room.players.set(hostId, {
           id: hostId,
           name: hostName,
           joinedAt: Date.now(),
-          isHost: true,
+          isHost: hostId === room.hostId,
         });
       }
 
@@ -103,9 +123,13 @@ export const relayPlugin: GalaxyPlugin = {
     // Join room
     app.post('/api/relay/rooms/:roomId/join', async (c) => {
       const roomId = c.req.param('roomId');
-      const body = await c.req.json().catch(() => ({}));
+      const body = await readBody(c);
 
-      const playerId = sanitizeStr(body.playerId, 64, `p_${Math.random().toString(36).substring(2, 8)}`);
+      const playerId = sanitizeStr(
+        body.playerId,
+        64,
+        `p_${Math.random().toString(36).substring(2, 8)}`,
+      );
       const playerName = sanitizeStr(body.playerName, 64, 'Player');
 
       const room = activeRooms.get(roomId);
@@ -133,7 +157,7 @@ export const relayPlugin: GalaxyPlugin = {
     // Leave room
     app.post('/api/relay/rooms/:roomId/leave', async (c) => {
       const roomId = c.req.param('roomId');
-      const body = await c.req.json().catch(() => ({}));
+      const body = await readBody(c);
 
       const playerId = sanitizeStr(body.playerId, 64, '');
 
@@ -149,7 +173,7 @@ export const relayPlugin: GalaxyPlugin = {
     // Sync state
     app.post('/api/relay/rooms/:roomId/state', async (c) => {
       const roomId = c.req.param('roomId');
-      const body = await c.req.json().catch(() => ({}));
+      const body = await readBody(c);
       const room = activeRooms.get(roomId);
       if (!room) {
         return c.json({ error: 'Room not found' }, 404);

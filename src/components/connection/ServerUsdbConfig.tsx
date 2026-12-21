@@ -11,6 +11,7 @@ import { UsdbMissingBanner } from './usdb/UsdbMissingBanner';
 import { UsdbPasswordField } from './usdb/UsdbPasswordField';
 import { useUsdbCredentials } from './usdb/useUsdbCredentials';
 import { LoadingState } from '../common/LoadingState';
+import { useServerCanManage } from '../../lib/companion/useServerCanManage';
 
 export interface ServerUsdbConfigProps {
   autoFocusUsdb?: boolean;
@@ -22,6 +23,7 @@ export const ServerUsdbConfig: React.FC<ServerUsdbConfigProps> = ({
   onBackToGame,
 }) => {
   const { t } = useTranslation();
+  const canManage = useServerCanManage();
   const isMissingUsdbParam =
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('missing_usdb') === '1';
@@ -86,6 +88,7 @@ export const ServerUsdbConfig: React.FC<ServerUsdbConfigProps> = ({
           <TextField
             size="small"
             fullWidth
+            disabled={!canManage}
             inputRef={usernameInputRef}
             label={t('server.usdb.username')}
             value={username}
@@ -99,6 +102,8 @@ export const ServerUsdbConfig: React.FC<ServerUsdbConfigProps> = ({
             inputRef={passwordInputRef}
             onChange={setPassword}
           />
+
+          {!canManage && <Alert severity="info">{t('server.directories.owner_only')}</Alert>}
 
           {feedback && (
             <Alert severity={feedback.type} sx={{ mt: 1 }}>
@@ -122,7 +127,7 @@ export const ServerUsdbConfig: React.FC<ServerUsdbConfigProps> = ({
             <Button
               variant="contained"
               onClick={saveAndTest}
-              disabled={!username.trim() || testing}
+              disabled={!canManage || !username.trim() || testing}
               startIcon={testing ? <CircularProgress size={16} color="inherit" /> : undefined}
             >
               {testing ? t('server.usdb.testing') : t('server.usdb.save_and_test')}

@@ -87,7 +87,9 @@ const DESCRIPTORS: SettingDescriptors = {
     parse: (raw) => {
       if (!raw) return { ...DEFAULT_CUSTOM_LAYOUTS };
       try {
-        return JSON.parse(raw) as Record<number, string>;
+        const parsed: unknown = JSON.parse(raw);
+        if (parsed === null || typeof parsed !== 'object') return { ...DEFAULT_CUSTOM_LAYOUTS };
+        return parsed as Record<number, string>;
       } catch {
         return { ...DEFAULT_CUSTOM_LAYOUTS };
       }

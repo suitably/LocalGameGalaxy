@@ -36,10 +36,13 @@ export function applyMarkerEvent(
 ): Marker | null {
   if (!event || typeof event.at !== 'number' || now - event.at > MARKER_MAX_AGE_MS) return current;
   if (!isFor(event.to, event.by, myId)) return current;
-  if (current && event.at < current.at) return current;
+  // A sender whose clock runs ahead would stamp a marker that never expires here and outranks
+  // every later one: an event counts as sent no later than it arrived.
+  const at = Math.min(event.at, now);
+  if (current && at < current.at) return current;
   if (event.type === 'clear') return null;
   if (event.type !== 'marker' || typeof event.target !== 'string' || !event.target) return current;
-  return { target: event.target, by: event.by, at: event.at };
+  return { target: event.target, by: event.by, at };
 }
 
 /** Whether a shown marker has run out. */

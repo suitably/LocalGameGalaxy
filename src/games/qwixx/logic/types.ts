@@ -73,6 +73,8 @@ export interface PlayerSheet {
   misses: number; // 0 to 4
   shields?: number; // Active shields from bonus icons
   luckyNumbers?: [number, number]; // For Qwixx Longo
+  /** Bonus variant: `trigger color:number` -> the target number its partner effect crossed. */
+  partnerCrosses?: Record<string, number>;
 }
 
 export interface DiceValues {

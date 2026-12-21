@@ -89,10 +89,14 @@ export function genericForEntries(
   if (!call || call.receiver || (call.name !== 'pairs' && call.name !== 'ipairs')) return null;
   const table = call.args.length === 1 ? evalLua(call.args[0], scope) : null;
   if (table?.k !== 'table' || table.fields.size > MAX_LOOP_ITERATIONS) return null;
-  if (call.name === 'pairs') return [...table.fields].map(([k, v]) => [keyValue(k), v]);
+  if (call.name === 'pairs') {
+    return [...table.fields].filter(([, v]) => v.k !== 'nil').map(([k, v]) => [keyValue(k), v]);
+  }
   const entries: [LuaValue, LuaValue][] = [];
   for (let i = 1; table.fields.has(String(i)); i++) {
-    entries.push([{ k: 'num', v: i }, table.fields.get(String(i)) as LuaValue]);
+    const v = table.fields.get(String(i)) as LuaValue;
+    if (v.k === 'nil') break;
+    entries.push([{ k: 'num', v: i }, v]);
   }
   return entries;
 }

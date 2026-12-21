@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Player, GameState, DbCategory } from '../logic/types';
 import { pickWordPair } from '../logic/pickWordPair';
+import { clampImposterCount } from '../logic/imposterRoom';
 import { shuffle } from '../../../lib/utils/shuffle';
 import { localId } from '../../../lib/secureRandom';
 
@@ -37,8 +38,9 @@ export function useImposterGameState(lobbyPlayers: Array<{ name: string }>, lang
       isKicked: false,
     }));
 
+    const imposterCount = clampImposterCount(setup.imposterCount, playerList.length);
     const shuffled = shuffle(playerList);
-    const imposterIds = new Set(shuffled.slice(0, setup.imposterCount).map((p) => p.id));
+    const imposterIds = new Set(shuffled.slice(0, imposterCount).map((p) => p.id));
 
     const updatedPlayers = playerList.map((p) => ({
       ...p,
@@ -53,7 +55,7 @@ export function useImposterGameState(lobbyPlayers: Array<{ name: string }>, lang
       selectedCategories: setup.categories,
       selectedWord: word,
       selectedHint: hint,
-      imposterCount: setup.imposterCount,
+      imposterCount,
       timerLength: setup.timerLength,
       remainingTime: setup.timerLength,
       currentPlayerIndex: 0,

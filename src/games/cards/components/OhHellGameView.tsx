@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Box, Button, Chip, Paper, Stack, TextField, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { processOhHellRound } from '../logic/ohHellEngine';
+import { canCompleteOhHellRound, processOhHellRound } from '../logic/ohHellEngine';
 import {
   createCardPlayers,
   formatSignedPoints,
@@ -33,6 +33,7 @@ export const OhHellGameView: React.FC<OhHellGameViewProps> = ({
   const [currentBids, setCurrentBids] = useState<Record<string, string>>({});
   const [currentTricks, setCurrentTricks] = useState<Record<string, string>>({});
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [finished, setFinished] = useState(false);
 
   const cardsThisRound = roundsSequence[roundIdx] || 1;
   const isLastRound = roundIdx >= roundsSequence.length - 1;
@@ -40,6 +41,7 @@ export const OhHellGameView: React.FC<OhHellGameViewProps> = ({
   const cardsLabel = t('games.cards.cards_count');
 
   const handleCompleteRound = () => {
+    if (finished || !canCompleteOhHellRound(roundIdx, roundsSequence.length)) return;
     const result = processOhHellRound(players, {
       bids: toCountMap(players, currentBids),
       tricks: toCountMap(players, currentTricks),
@@ -50,12 +52,14 @@ export const OhHellGameView: React.FC<OhHellGameViewProps> = ({
     setCurrentBids({});
     setCurrentTricks({});
     setPhase('bidding');
-    if (!isLastRound) setRoundIdx((r) => r + 1);
+    if (isLastRound) setFinished(true);
+    else setRoundIdx((r) => r + 1);
   };
 
   const handleRestart = () => {
     setPlayers(createCardPlayers(initialPlayers));
     setRoundIdx(0);
+    setFinished(false);
     setPhase('bidding');
     setCurrentBids({});
     setCurrentTricks({});
@@ -176,9 +180,10 @@ export const OhHellGameView: React.FC<OhHellGameViewProps> = ({
           size="large"
           fullWidth
           onClick={handleCompleteRound}
+          disabled={finished}
           sx={{ py: 1.5 }}
         >
-          {t('games.cards.complete_round')}
+          {finished ? t('games.cards.game_finished') : t('games.cards.complete_round')}
         </Button>
       )}
 

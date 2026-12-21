@@ -99,6 +99,7 @@ export function deckReducer(state: TabletopGameState, action: DeckAction): Table
       if (deck.cardIds.length === 0) return state;
 
       const drawnCardId = action.payload.cardId || deck.cardIds[deck.cardIds.length - 1];
+      if (!deck.cardIds.includes(drawnCardId)) return state;
       const remainingDeckIds = deck.cardIds.filter((id) => id !== drawnCardId);
 
       const widgets: Record<string, TabletopWidget> = { ...state.game.widgets };

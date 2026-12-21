@@ -28,6 +28,7 @@ export function saveRoomSnapshot<S>(
     tag,
     rev: host.rev,
     state: host.state,
+    ...(host.epoch === undefined ? {} : { epoch: host.epoch }),
   });
 }
 
@@ -38,7 +39,9 @@ export function loadRoomSnapshot<S>(
 ): RoomHost<S> | null {
   const snap = storage.getJson<RoomSnapshot<S> | null>(keyOf(roomId), null);
   if (!snap || snap.channel !== channel || snap.tag !== tag || !(snap.rev > 0)) return null;
-  return { state: snap.state, rev: snap.rev };
+  return typeof snap.epoch === 'number'
+    ? { state: snap.state, rev: snap.rev, epoch: snap.epoch }
+    : { state: snap.state, rev: snap.rev };
 }
 
 /** The newest of the known copies (highest `rev`, only started games), adopted by the new host. */
@@ -46,8 +49,11 @@ export function resumeFrom<S>(
   copies: (RoomHost<S> | null | undefined)[],
   adopt: (state: S) => S = (s) => s,
 ): RoomHost<S> | null {
-  const newest = copies
-    .filter((c): c is RoomHost<S> => Boolean(c) && (c as RoomHost<S>).rev > 0)
-    .sort((a, b) => b.rev - a.rev)[0];
-  return newest ? { state: adopt(newest.state), rev: newest.rev } : null;
+  const started = copies.filter((c): c is RoomHost<S> => Boolean(c) && (c as RoomHost<S>).rev > 0);
+  const newest = [...started].sort((a, b) => b.rev - a.rev)[0];
+  if (!newest) return null;
+  // The new run must start above every run any copy came from, not only the newest copy's.
+  const epochs = started.flatMap((c) => (c.epoch === undefined ? [] : [c.epoch]));
+  const resumed = { state: adopt(newest.state), rev: newest.rev };
+  return epochs.length ? { ...resumed, epoch: Math.max(...epochs) } : resumed;
 }

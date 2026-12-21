@@ -12,6 +12,7 @@ export { ENGLISH_TARGET_WORDS, GERMAN_TARGET_WORDS };
 
 export function normalizeWord(word: string): string {
   return word
+    .normalize('NFC')
     .trim()
     .toUpperCase()
     .replace(/Ä/g, 'AE')
@@ -158,7 +159,11 @@ export const wordleEngine = {
   ): string {
     const countStr = won ? `${evaluations.length}/6` : 'X/6';
     const header =
-      mode === 'daily' ? `Word Guess (${dateKey}) ${countStr}` : `Word Guess Duel ${countStr}`;
+      mode === 'daily'
+        ? `Word Guess (${dateKey}) ${countStr}`
+        : mode === 'practice'
+          ? `Word Guess ${countStr}`
+          : `Word Guess Duel ${countStr}`;
 
     const grid = evaluations
       .map((row) =>
@@ -192,7 +197,7 @@ export const wordleEngine = {
         ? Math.max(prevStats.maxStreak, prevStats.currentStreak + 1)
         : prevStats.maxStreak,
       guessDistribution: { ...prevStats.guessDistribution },
-      lastCompletedDate: dateKey,
+      lastCompletedDate: dateKey ?? prevStats.lastCompletedDate,
     };
 
     if (won && guessCount >= 1 && guessCount <= 6) {

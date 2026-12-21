@@ -3,7 +3,7 @@
  */
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { wordleEngine } from '../logic/wordleEngine';
+import { normalizeWord, wordleEngine } from '../logic/wordleEngine';
 import { isDictionaryWord } from '../logic/dictionary';
 import { loadFullDictionary } from '../logic/fullDictionary';
 import {
@@ -34,7 +34,7 @@ export function useWordle(
   }, [dictionaryOnly, language]);
 
   // Cached state for practice mode so switching between modes doesn't lose practice progress
-  const practiceStateRef = useRef<WordleState | null>(null);
+  const practiceStateRef = useRef<{ language: string; state: WordleState } | null>(null);
 
   const [state, setState] = useState<WordleState>(() => {
     const mode = customWord ? 'duel' : initialMode;
@@ -93,6 +93,17 @@ export function useWordle(
     setPrevLanguage(language);
     if (state.mode === 'daily') {
       setState(loadDailyGameState(language, getTodayDateKey()));
+    } else if (state.mode === 'practice') {
+      const fresh: WordleState = {
+        ...state,
+        targetWord: wordleEngine.getRandomTargetWord(language),
+        guesses: [],
+        evaluations: [],
+        currentInput: '',
+        status: 'playing',
+        message: null,
+      };
+      setState(fresh);
     }
   }
 
@@ -133,14 +144,11 @@ export function useWordle(
       if (prev.status !== 'playing' || prev.currentInput.length >= 5) {
         return prev;
       }
-      const cleanChar = letter
-        .toUpperCase()
-        .replace(/[^A-Z]/g, '')
-        .substring(0, 1);
-      if (!cleanChar) return prev;
+      const clean = normalizeWord(letter);
+      if (!clean || prev.currentInput.length + clean.length > 5) return prev;
       return {
         ...prev,
-        currentInput: prev.currentInput + cleanChar,
+        currentInput: prev.currentInput + clean,
         message: null,
       };
     });
@@ -235,7 +243,7 @@ export function useWordle(
 
         // Cache practice state if switching away from practice
         if (prev.mode === 'practice') {
-          practiceStateRef.current = prev;
+          practiceStateRef.current = { language, state: prev };
         }
 
         if (newMode === 'daily') {
@@ -245,8 +253,9 @@ export function useWordle(
 
         if (newMode === 'practice') {
           // Restore cached in-progress practice state if available
-          if (practiceStateRef.current && practiceStateRef.current.status === 'playing') {
-            return practiceStateRef.current;
+          const cached = practiceStateRef.current;
+          if (cached && cached.language === language && cached.state.status === 'playing') {
+            return cached.state;
           }
           // Otherwise start a new practice game
           return {
@@ -303,7 +312,7 @@ export function useWordle(
           invalidWordShake: false,
           message: null,
         };
-        practiceStateRef.current = newState;
+        practiceStateRef.current = { language, state: newState };
         setState(newState);
       }
     },

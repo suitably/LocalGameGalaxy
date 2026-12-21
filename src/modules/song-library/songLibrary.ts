@@ -62,7 +62,7 @@ const compareNames = (a: string, b: string): number => {
   return collator.compare(a, b);
 };
 
-/** Albums (per artist) sorted by artist, then album; songs inside sorted by title. */
+/** Albums (per artist) sorted by album name (unknown album last), then artist; songs inside sorted by title. */
 export function groupByAlbum<S extends LibrarySong>(songs: readonly S[]): AlbumGroup<S>[] {
   const groups = new Map<string, AlbumGroup<S>>();
   for (const song of songs) {

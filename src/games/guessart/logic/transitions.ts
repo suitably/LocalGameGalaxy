@@ -154,7 +154,7 @@ export function applyWordSelection(
     throw new Error('Word selection only allowed during selecting phase');
   }
   const word = payload.word.trim();
-  const mask = buildWordMask(payload.word);
+  const mask = buildWordMask(word);
   return {
     ...round,
     status: 'drawing',
@@ -193,7 +193,8 @@ export function applyHint(
     round.wordLanguageCode,
     round.word,
   );
-  if (!artifacts) throw new Error('No hint data available');
+  // no hint data (e.g. blank word): nothing to reveal, leave the round unchanged
+  if (!artifacts) return { exhausted: true };
 
   const letters = nextLevel >= 2 ? artifacts.letters : [];
   return {

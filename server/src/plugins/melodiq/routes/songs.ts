@@ -15,6 +15,8 @@ import { getRequestToken } from '../../../core/auth';
 
 export const songsRouter = new Hono<HonoEnv>();
 
+const VIDEO_EXTENSIONS = ['.mp4', '.webm', '.mkv', '.avi', '.mov', '.m4v'];
+
 // `token` is the caller's own token; media URLs must never carry the master token.
 export const toClientSong = (s: Song, token: string): ClientSong => {
   const secureUrl = (absPath: string | null): string | null => {
@@ -107,11 +109,17 @@ songsRouter.delete('/api/songs/:id', async (c) => {
   }
 
   try {
-    const isRootConfigDir = serverConfig.directories.some(
-      (dir) => path.normalize(dir) === safeFolder,
-    );
+    // resolve() drops a trailing slash, so "/music/" matches the folder "/music" (LS-07)
+    const libraryRoots = serverConfig.directories.map((dir) => path.resolve(dir));
+    const isRootConfigDir = libraryRoots.includes(safeFolder);
     if (isRootConfigDir && !song.txtPath) {
       return c.json({ error: 'A library root is not a song folder' }, 400);
+    }
+    const holdsLibraryRoot = libraryRoots.some((root) =>
+      root.startsWith(safeFolder.endsWith(path.sep) ? safeFolder : safeFolder + path.sep),
+    );
+    if (!isRootConfigDir && holdsLibraryRoot) {
+      return c.json({ error: 'The song folder contains a library root' }, 400);
     }
     if (isRootConfigDir) {
       // Root config directory - delete individual files to avoid deleting the library root folder
@@ -184,9 +192,17 @@ songsRouter.post('/api/songs/:id/video', async (c) => {
     const txtFilename = path.basename(song.txtPath);
     const safeName = txtFilename.substring(0, txtFilename.lastIndexOf('.'));
     const originalName = uploadedFile instanceof File ? uploadedFile.name : 'video.mp4';
-    const ext = path.extname(originalName) || '.mp4';
+    const ext = (path.extname(originalName) || '.mp4').toLowerCase();
+    if (!VIDEO_EXTENSIONS.includes(ext)) {
+      return c.json({ error: `Unsupported video type: ${ext}` }, 400);
+    }
     const videoFilename = `${safeName}${ext}`;
     const targetPath = path.join(safeFolder, videoFilename);
+    // never overwrite the song's other files (e.g. a .webm used as its audio)
+    const otherFiles = [song.txtPath, song.audio, song.cover, song.background];
+    if (otherFiles.some((f) => f && path.resolve(f) === path.resolve(targetPath))) {
+      return c.json({ error: 'The video name clashes with another song file' }, 409);
+    }
 
     let buffer: Buffer;
     if (uploadedFile instanceof File) {

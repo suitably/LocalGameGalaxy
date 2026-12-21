@@ -5,12 +5,16 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { sudokuGenerator } from '../logic/sudokuGenerator';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
-import type {
-  SudokuDifficulty,
-  SudokuMove,
-  SudokuState,
-  SudokuStats,
-} from '../logic/types';
+import {
+  applyUndo,
+  canUndo,
+  dropMovesForCell,
+  initialStats,
+  isResumableState,
+  isUntouched,
+  recordCompletion,
+} from '../logic/moves';
+import type { SudokuDifficulty, SudokuMove, SudokuState, SudokuStats } from '../logic/types';
 
 const defaultStats: SudokuStats = {
   played: 0,
@@ -24,15 +28,18 @@ const defaultStats: SudokuStats = {
 };
 
 export function useSudoku(initialDifficulty: SudokuDifficulty = 'medium') {
-  const [stats, setStats] = useState<SudokuStats>(() => 
-    storage.getJson<SudokuStats>(STORAGE_KEYS.SUDOKU_STATS, defaultStats)
+  const [stats, setStats] = useState<SudokuStats>(() =>
+    initialStats(
+      storage.getJson<SudokuStats>(STORAGE_KEYS.SUDOKU_STATS, defaultStats),
+      isResumableState(storage.getJson<SudokuState | null>(STORAGE_KEYS.SUDOKU_STATE, null)),
+    ),
   );
 
   const [history, setHistory] = useState<SudokuMove[]>([]);
 
   const [state, setState] = useState<SudokuState>(() => {
     const saved = storage.getJson<SudokuState | null>(STORAGE_KEYS.SUDOKU_STATE, null);
-    if (saved && saved.grid && !saved.isCompleted && !saved.isGameOver) {
+    if (isResumableState(saved)) {
       return saved;
     }
 
@@ -77,24 +84,27 @@ export function useSudoku(initialDifficulty: SudokuDifficulty = 'medium') {
     storage.setJson(STORAGE_KEYS.SUDOKU_STATS, stats);
   }, [stats]);
 
-  const startNewGame = useCallback((difficulty: SudokuDifficulty = state.difficulty) => {
-    const { grid } = sudokuGenerator.generatePuzzle(difficulty);
-    setHistory([]);
-    setState({
-      grid,
-      difficulty,
-      selectedCell: null,
-      isPencilMode: false,
-      mistakes: 0,
-      maxMistakes: 3,
-      timeElapsed: 0,
-      isPaused: false,
-      isCompleted: false,
-      isGameOver: false,
-      hintsUsed: 0,
-    });
-    setStats((prev) => ({ ...prev, played: prev.played + 1 }));
-  }, [state.difficulty]);
+  const startNewGame = useCallback(
+    (difficulty: SudokuDifficulty = state.difficulty) => {
+      const { grid } = sudokuGenerator.generatePuzzle(difficulty);
+      setHistory([]);
+      setState({
+        grid,
+        difficulty,
+        selectedCell: null,
+        isPencilMode: false,
+        mistakes: 0,
+        maxMistakes: 3,
+        timeElapsed: 0,
+        isPaused: false,
+        isCompleted: false,
+        isGameOver: false,
+        hintsUsed: 0,
+      });
+      if (!isUntouched(state)) setStats((prev) => ({ ...prev, played: prev.played + 1 }));
+    },
+    [state],
+  );
 
   const selectCell = useCallback((row: number, col: number) => {
     setState((prev) => {
@@ -125,7 +135,7 @@ export function useSudoku(initialDifficulty: SudokuDifficulty = 'medium') {
           : [...targetCell.notes, num].sort((a, b) => a - b);
 
         const newGrid = prev.grid.map((r, rIdx) =>
-          r.map((c, cIdx) => (rIdx === row && cIdx === col ? { ...c, notes: newNotes } : c))
+          r.map((c, cIdx) => (rIdx === row && cIdx === col ? { ...c, notes: newNotes } : c)),
         );
 
         return { ...prev, grid: newGrid };
@@ -171,21 +181,13 @@ export function useSudoku(initialDifficulty: SudokuDifficulty = 'medium') {
             }
           }
           return c;
-        })
+        }),
       );
 
       const isCompleted = isCorrect && sudokuGenerator.isBoardComplete(newGrid);
 
       if (isCompleted) {
-        setStats((prevStats) => {
-          const currentBest = prevStats.bestTime[prev.difficulty];
-          const newBest = currentBest === null ? prev.timeElapsed : Math.min(currentBest, prev.timeElapsed);
-          return {
-            ...prevStats,
-            completed: prevStats.completed + 1,
-            bestTime: { ...prevStats.bestTime, [prev.difficulty]: newBest },
-          };
-        });
+        setStats((s) => recordCompletion(s, prev.difficulty, prev.timeElapsed));
       }
 
       return {
@@ -206,7 +208,9 @@ export function useSudoku(initialDifficulty: SudokuDifficulty = 'medium') {
       if (target.isInitial) return prev;
 
       const newGrid = prev.grid.map((r, rIdx) =>
-        r.map((c, cIdx) => (rIdx === row && cIdx === col ? { ...c, value: 0, isError: false, notes: [] } : c))
+        r.map((c, cIdx) =>
+          rIdx === row && cIdx === col ? { ...c, value: 0, isError: false, notes: [] } : c,
+        ),
       );
 
       return { ...prev, grid: newGrid };
@@ -214,21 +218,11 @@ export function useSudoku(initialDifficulty: SudokuDifficulty = 'medium') {
   }, []);
 
   const undo = useCallback(() => {
-    if (history.length === 0) return;
+    if (!canUndo(state, history)) return;
     const lastMove = history[history.length - 1];
     setHistory((prev) => prev.slice(0, -1));
-
-    setState((prev) => {
-      const newGrid = prev.grid.map((r, rIdx) =>
-        r.map((c, cIdx) =>
-          rIdx === lastMove.row && cIdx === lastMove.col
-            ? { ...c, value: lastMove.prevValue, notes: lastMove.prevNotes, isError: false }
-            : c
-        )
-      );
-      return { ...prev, grid: newGrid };
-    });
-  }, [history]);
+    setState((prev) => ({ ...prev, grid: applyUndo(prev.grid, lastMove) }));
+  }, [history, state]);
 
   const useHint = useCallback(() => {
     setState((prev) => {
@@ -239,13 +233,15 @@ export function useSudoku(initialDifficulty: SudokuDifficulty = 'medium') {
 
       const newGrid = prev.grid.map((r, rIdx) =>
         r.map((c, cIdx) =>
-          rIdx === row && cIdx === col
-            ? { ...c, value: c.solution, isError: false, notes: [] }
-            : c
-        )
+          rIdx === row && cIdx === col ? { ...c, value: c.solution, isError: false, notes: [] } : c,
+        ),
       );
 
       const isCompleted = sudokuGenerator.isBoardComplete(newGrid);
+      setHistory((h) => dropMovesForCell(h, row, col));
+      if (isCompleted) {
+        setStats((s) => recordCompletion(s, prev.difficulty, prev.timeElapsed));
+      }
 
       return {
         ...prev,

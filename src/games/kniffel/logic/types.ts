@@ -52,6 +52,7 @@ export interface KniffelMoveHistoryEntry {
   previousDice: number[];
   previousHeldDice: boolean[];
   previousRollCount: number;
+  previousBonusTaken?: boolean;
 }
 
 export interface KniffelState {
@@ -62,6 +63,8 @@ export interface KniffelState {
   rollCount: number;
   isGameOver: boolean;
   moveHistory: KniffelMoveHistoryEntry[];
+  /** The extra-Kniffel bonus was taken this turn (reset when a category is scored). */
+  bonusTaken?: boolean;
 }
 
 export type KniffelAction =

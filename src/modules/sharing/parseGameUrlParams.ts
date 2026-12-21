@@ -8,11 +8,13 @@
 
 export function parseGameUrlParams(
   search = typeof window !== 'undefined' ? window.location.search : '',
-  hash = typeof window !== 'undefined' ? window.location.hash : ''
+  hash = typeof window !== 'undefined' ? window.location.hash : '',
 ): URLSearchParams {
   const hashQuery = hash.includes('?') ? hash.substring(hash.indexOf('?')) : '';
-  const effectiveQuery = search || hashQuery;
-  return new URLSearchParams(effectiveQuery);
+  const params = new URLSearchParams(hashQuery);
+  // Page query wins on conflicts; hash-route params stay readable next to e.g. `?utm_…`.
+  new URLSearchParams(search).forEach((value, key) => params.set(key, value));
+  return params;
 }
 
 /**
@@ -20,7 +22,9 @@ export function parseGameUrlParams(
  */
 export function cleanWindowUrlQuery(defaultHashPath?: string): void {
   if (typeof window === 'undefined' || !window.history?.replaceState) return;
-  const cleanHash = window.location.hash ? window.location.hash.split('?')[0] : (defaultHashPath || '');
+  const cleanHash = window.location.hash
+    ? window.location.hash.split('?')[0]
+    : defaultHashPath || '';
   const cleanPath = window.location.pathname + cleanHash;
   window.history.replaceState({}, document.title, cleanPath);
 }

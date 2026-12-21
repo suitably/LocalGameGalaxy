@@ -6,6 +6,7 @@
  * Every device shows the shared dice and the whole score sheet (its own column highlighted).
  */
 import { createEmptyScores, kniffelReducer, INITIAL_KNIFFEL_STATE } from './kniffelReducer';
+import { calculateKniffel, evaluatePossibleScores } from './kniffelScoring';
 import type { KniffelCategory, KniffelRules, KniffelState } from './types';
 
 export interface KniffelRoomState extends KniffelState {
@@ -65,6 +66,7 @@ export function kniffelRoomReducer(
       return { ...state, ...kniffelReducer(state, { type: 'ROLL_DICE', dice }) };
     }
     case 'HOLD':
+      if (!Number.isInteger(action.index) || action.index < 0 || action.index > 4) return state;
       return {
         ...state,
         ...kniffelReducer(state, { type: 'TOGGLE_HOLD_DIE', index: action.index }),
@@ -75,6 +77,17 @@ export function kniffelRoomReducer(
       // A category is written once (the bonus counts up instead).
       if (!scores || (action.category !== 'kniffel_bonus' && scores[action.category] !== null))
         return state;
+      if (
+        action.category === 'kniffel_bonus' &&
+        (!(scores.kniffel != null && scores.kniffel > 0) || calculateKniffel(state.dice) === 0)
+      )
+        return state;
+      if (action.category !== 'kniffel_bonus') {
+        // The score must be what the dice give under the room's rules; 0 is a strike.
+        const possible = evaluatePossibleScores(state.dice, state.rules, scores)[action.category];
+        if (possible === undefined || (action.score !== possible && action.score !== 0))
+          return state;
+      }
       return { ...state, ...kniffelReducer(state, { ...action, type: 'SCORE_CATEGORY' }) };
     }
     default:

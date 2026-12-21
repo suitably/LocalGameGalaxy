@@ -126,7 +126,7 @@ function nightMoveValid(state: WerewolfRoomState, playerId: string, action: Nigh
   const me = state.game.players.find((p) => p.id === playerId);
   switch (action.type) {
     case 'LINK_LOVERS':
-      return targets[0] !== targets[1];
+      return targets.length === 2 && targets[0] !== targets[1];
     case 'HEAL': {
       const target = state.game.players.find((p) => p.id === action.targetId);
       return !!me?.powerState.hasHealPotion && !!target?.powerState.isDeadSoon;

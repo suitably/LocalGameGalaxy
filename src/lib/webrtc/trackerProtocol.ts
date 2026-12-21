@@ -65,8 +65,14 @@ export function decodeNdjsonChunk(
   return messages;
 }
 
-const isLocalTracker = (url: string) =>
-  url.includes('localhost') || url.includes('127.0.0.1') || url.includes(':8000');
+const isLocalTracker = (url: string) => {
+  try {
+    const { hostname, port } = new URL(url);
+    return hostname === 'localhost' || hostname === '127.0.0.1' || port === '8000';
+  } catch {
+    return false;
+  }
+};
 
 /**
  * Trackers usable from the current page: `ws:` is upgraded to `wss:` on https pages, local

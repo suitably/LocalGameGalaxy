@@ -2437,6 +2437,7 @@
     },
     "directories": {
       "title": "Library-Verzeichnisse",
+      "owner_only": "Das kann nur der Server-Besitzer ändern.",
       "desc": "Verwalte lokale Ordner auf deinem Server, die nach Songs durchsucht werden (.txt, .mp3, etc.).",
       "add_btn": "Ordner hinzufügen",
       "remove": "Entfernen",

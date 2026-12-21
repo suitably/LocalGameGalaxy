@@ -69,4 +69,76 @@ describe('SealedRoomPeer', () => {
     expect(guest.current?.seat).toBe(1);
     expect(guest.needsHello).toBe(false);
   });
+
+  it('ignores late views of the replaced host run and duplicates after a restart', async () => {
+    const t = createMemoryTransport();
+    const sent: unknown[] = [];
+    t.subscribe('c', (msg) => sent.push(msg));
+    const host = peer(t, 'h', true);
+    const views: number[] = [];
+    const guest = new SealedRoomPeer(GAME, {
+      transport: t,
+      channel: 'c',
+      playerId: 'g',
+      isHost: false,
+      initialState: { ids: [] },
+      onChange: (_view, rev) => views.push(rev),
+      supported: false,
+    });
+    host.start();
+    guest.start();
+    host.dispatch({ type: 'SEAT', ids: ['h', 'x'] });
+    host.dispatch({ type: 'SEAT', ids: ['h', 'x', 'y'] });
+    await settle(host, guest);
+    const late = sent.filter((m) => (m as { kind: string }).kind === 'views').at(-1);
+    expect(guest.current?.players).toHaveLength(3);
+
+    host.stop();
+    const restarted = peer(t, 'h', true);
+    restarted.start(); // fresh run at rev 0
+    await settle(restarted, guest);
+    expect(guest.current?.players).toHaveLength(0);
+    t.publish('c', late);
+    await settle(restarted, guest);
+    expect(guest.current?.players).toHaveLength(0);
+    expect(views.at(-1)).toBe(0);
+  });
+
+  it('a device that saw a run ahead of its clock hosts a newer run; late views stay rejected', async () => {
+    const t = createMemoryTransport();
+    const ahead = Date.now() + 3e9;
+    const guest = (id: string) =>
+      new SealedRoomPeer(GAME, {
+        transport: t,
+        channel: 'c',
+        playerId: id,
+        isHost: false,
+        initialState: { ids: [] },
+        onChange: () => {},
+        supported: false,
+      });
+    const other = guest('o');
+    const next = guest('n');
+    other.start();
+    next.start();
+    const old = (rev: number, ids: string[]) => ({
+      kind: 'views',
+      from: 'h',
+      rev,
+      epoch: ahead,
+      table: { players: ids.map((id) => ({ id })), seat: null },
+      seats: {},
+    });
+    t.publish('c', old(9, ['h']));
+    await settle(other, next);
+    expect(other.current?.players).toHaveLength(1);
+    next.stop();
+    const host = peer(t, 'n', true); // takes over at rev 0 with a clock behind the old host's
+    host.start();
+    await settle(host, other);
+    expect(other.current?.players).toHaveLength(0);
+    t.publish('c', old(10, ['h', 'x']));
+    await settle(host, other);
+    expect(other.current?.players).toHaveLength(0);
+  });
 });

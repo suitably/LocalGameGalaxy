@@ -7,7 +7,7 @@
  * ## Algorithm Overview
  * 1. **RMS (Root Mean Square)**: Measures signal volume. Used as a gate to avoid
  *    detecting pitch in silence.
- * 2. **Autocorrelation**: Computes the lag at which the waveform best repeats
+ * 2. **NSDF (normalised autocorrelation, McLeod)**: Computes the lag at which the waveform best repeats
  *    itself. The period `T0` corresponds to the fundamental frequency `f = sampleRate / T0`.
  * 3. **Parabolic Interpolation**: Refines the integer-lag autocorrelation peak
  *    to sub-sample accuracy, reducing frequency estimation error.
@@ -47,31 +47,97 @@ export const computeRMS = (buffer: Float32Array): number => {
  * clarity check below rejects noise instead.
  */
 export const MIN_PITCH_RMS = 0.003;
-/** Lowest / highest detected fundamental: voices, and instruments in Melodiq Notes (bass E1 to piano C8). */
+/**
+ * Lowest / highest detected fundamental: voices, and instruments in Melodiq Notes (bass E1 to piano C8).
+ * With the 2048-sample analyser frame a period fits twice only down to ~43 Hz (44.1 kHz) / ~47 Hz
+ * (48 kHz); below that the NSDF still works on the shorter overlap, but less reliably.
+ */
 const MIN_FREQUENCY_HZ = 40;
 const MAX_FREQUENCY_HZ = 4200;
-/** Normalized autocorrelation at the period needed to count as a pitched (voiced) frame. */
+/** NSDF height at the period needed to count as a pitched (voiced) frame. */
 const MIN_CLARITY = 0.5;
+/**
+ * The period is the smallest-lag key maximum whose NSDF height reaches this share of the highest
+ * key maximum (McLeod's "k"): prefers the fundamental over its multiples, while a strong 2nd
+ * harmonic's peak at T/2 (clearly lower in the normalised function) does not win.
+ */
+const PEAK_TOLERANCE = 0.9;
+
+/** Sub-sample peak of `f` around index `i` by parabolic interpolation: `[lag, height]`. */
+const interpolatePeak = (f: Float64Array, i: number): [number, number] => {
+  const a = (f[i - 1] + f[i + 1] - 2 * f[i]) / 2;
+  const b = (f[i + 1] - f[i - 1]) / 2;
+  if (a >= 0) return [i, f[i]];
+  return [i - b / (2 * a), f[i] - (b * b) / (4 * a)];
+};
 
 /**
- * Detects the fundamental frequency of a PCM audio buffer using autocorrelation
- * with parabolic interpolation for sub-sample accuracy.
+ * Normalised square difference function (McLeod & Wyvill): `2 r(τ) / m(τ)` with `r` the
+ * autocorrelation and `m` the energy of both overlapping parts. Lies in [-1, 1] at every lag, so
+ * peaks at different lags compare fairly (no bias towards short lags or loud frame parts).
+ */
+const computeNsdf = (x: Float32Array, maxLag: number): Float64Array => {
+  const n = x.length;
+  const nsdf = new Float64Array(maxLag + 1);
+  let m = 0;
+  for (let j = 0; j < n; j++) m += 2 * x[j] * x[j];
+  for (let lag = 0; lag <= maxLag; lag++) {
+    let r = 0;
+    for (let j = 0; j < n - lag; j++) r += x[j] * x[j + lag];
+    nsdf[lag] = m > 0 ? (2 * r) / m : 0;
+    m -= x[n - 1 - lag] * x[n - 1 - lag] + x[lag] * x[lag];
+  }
+  return nsdf;
+};
+
+/**
+ * Key maxima of the NSDF: the highest index of every positive region between zero crossings,
+ * skipping the region around lag 0. A region still open at `maxLag` counts only if its maximum
+ * is a real peak (falls off again before `maxLag`).
+ */
+const keyMaxima = (nsdf: Float64Array): number[] => {
+  const last = nsdf.length - 1;
+  const peaks: number[] = [];
+  let i = 1;
+  while (i < last && nsdf[i] > 0) i++; // skip the lag-0 lobe
+  let best = -1;
+  for (; i < last; i++) {
+    if (nsdf[i] > 0) {
+      if (best < 0 || nsdf[i] > nsdf[best]) best = i;
+    } else if (best >= 0) {
+      peaks.push(best);
+      best = -1;
+    }
+  }
+  if (best >= 0 && best < last && nsdf[best] > nsdf[best + 1]) peaks.push(best);
+  return peaks;
+};
+
+/**
+ * Detects the fundamental frequency of a PCM audio buffer with the McLeod pitch method (NSDF).
  *
  * **Algorithm**:
- * 1. Rejects frames with RMS below `MIN_PITCH_RMS` (silence gate).
- * 2. Trims leading/trailing samples above 20 % of the frame's own peak, so quiet and loud
- *    signals are treated alike (the volume of a microphone does not change the result).
- * 3. Computes the autocorrelation `c[lag]` for lags up to the period of `MIN_FREQUENCY_HZ`.
- * 4. Finds the highest peak of `c` after the initial descent (`d`): the fundamental's period.
- * 5. Rejects the frame when that peak is weak relative to `c[0]` (noise, breath, consonants).
- * 6. Applies parabolic interpolation around the peak and returns `sampleRate / T0` in Hz.
+ * 1. Removes the frame's mean (DC offset), then rejects frames with RMS below `MIN_PITCH_RMS`
+ *    (silence gate; a constant offset alone counts as silence).
+ * 2. Trims leading/trailing samples above 20 % of the frame's own peak.
+ * 3. Computes the NSDF for lags up to the period of `MIN_FREQUENCY_HZ`.
+ * 4. Collects all key maxima, interpolates each, and takes the smallest lag whose height is
+ *    within `PEAK_TOLERANCE` of the highest one (no octave-up / octave-down errors).
+ * 5. Rejects the frame when that height is below `MIN_CLARITY` (noise, breath, consonants).
  *
- * @param buffer - Float32Array of PCM samples (typically 2048 samples from AnalyserNode).
+ * @param input - Float32Array of PCM samples (typically 2048 samples from AnalyserNode); not modified.
  * @param sampleRate - The AudioContext sample rate in Hz (e.g., 44100, 48000).
  * @returns Detected frequency in Hz, or `-1` if the signal is too quiet or unpitched.
  */
-export const autoCorrelate = (buffer: Float32Array, sampleRate: number): number => {
-  const SIZE = buffer.length;
+export const autoCorrelate = (input: Float32Array, sampleRate: number): number => {
+  const SIZE = input.length;
+  if (SIZE === 0) return -1;
+  // Remove the frame's mean (DC offset of cheap microphones) on a copy: the caller's buffer stays intact
+  let mean = 0;
+  for (let i = 0; i < SIZE; i++) mean += input[i];
+  mean /= SIZE;
+  const buffer = new Float32Array(SIZE);
+  for (let i = 0; i < SIZE; i++) buffer[i] = input[i] - mean;
   let sumOfSquares = 0;
   let peak = 0;
   for (let i = 0; i < SIZE; i++) {
@@ -80,16 +146,11 @@ export const autoCorrelate = (buffer: Float32Array, sampleRate: number): number 
     const abs = Math.abs(val);
     if (abs > peak) peak = abs;
   }
-
-  const rootMeanSquare = Math.sqrt(sumOfSquares / SIZE);
-  if (rootMeanSquare < MIN_PITCH_RMS) {
-    return -1; // Not enough signal
-  }
+  if (Math.sqrt(sumOfSquares / SIZE) < MIN_PITCH_RMS) return -1; // Not enough signal
 
   let r1 = 0;
   let r2 = SIZE - 1;
   const threshold = 0.2 * peak;
-
   // Trim buffer to meaningful signal start/end
   for (let i = 0; i < SIZE / 2; i++) {
     if (Math.abs(buffer[i]) < threshold) {
@@ -105,47 +166,18 @@ export const autoCorrelate = (buffer: Float32Array, sampleRate: number): number 
   }
 
   const trimmed = buffer.subarray(r1, r2);
-  const n = trimmed.length;
   // Longer lags than the lowest note's period are never the answer: skip them (CPU on phones)
-  const maxLag = Math.min(n - 2, Math.ceil(sampleRate / MIN_FREQUENCY_HZ));
-  if (maxLag < 2) return -1;
-  const c = new Float64Array(maxLag + 2);
-  for (let lag = 0; lag <= maxLag + 1; lag++) {
-    let sum = 0;
-    for (let j = 0; j < n - lag; j++) sum += trimmed[j] * trimmed[j + lag];
-    c[lag] = sum;
-  }
-  if (c[0] <= 0) return -1;
+  const maxLag = Math.min(trimmed.length - 2, Math.ceil(sampleRate / MIN_FREQUENCY_HZ) + 1);
+  if (maxLag < 3) return -1;
+  const nsdf = computeNsdf(trimmed, maxLag);
+  const candidates = keyMaxima(nsdf).map((i) => interpolatePeak(nsdf, i));
+  if (candidates.length === 0) return -1;
 
-  // Find start of first peak (skip initial descent)
-  let d = 0;
-  while (d < maxLag && c[d] > c[d + 1]) d++;
+  const best = Math.max(...candidates.map(([, h]) => h));
+  const chosen = candidates.find(([, h]) => h >= PEAK_TOLERANCE * best);
+  if (!chosen || chosen[1] < MIN_CLARITY) return -1;
 
-  let maxval = -Infinity;
-  let maxpos = -1;
-  for (let i = Math.max(d, 1); i <= maxLag; i++) {
-    if (c[i] > maxval) {
-      maxval = c[i];
-      maxpos = i;
-    }
-  }
-  if (maxpos < 1) return -1;
-
-  // Normalized by the overlap length, so long periods (low notes) are not penalized
-  const clarity = (maxval / c[0]) * (n / (n - maxpos));
-  if (clarity < MIN_CLARITY) return -1;
-
-  let T0 = maxpos;
-
-  // Parabolic interpolation for sub-sample accuracy
-  const x1 = c[T0 - 1];
-  const x2 = c[T0];
-  const x3 = c[T0 + 1];
-  const a = (x1 + x3 - 2 * x2) / 2;
-  const b = (x3 - x1) / 2;
-  if (a) T0 = T0 - b / (2 * a);
-
-  const frequency = sampleRate / T0;
+  const frequency = sampleRate / chosen[0];
   if (!Number.isFinite(frequency) || frequency < MIN_FREQUENCY_HZ || frequency > MAX_FREQUENCY_HZ) {
     return -1;
   }

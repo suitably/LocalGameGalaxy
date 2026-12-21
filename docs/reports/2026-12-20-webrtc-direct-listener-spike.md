@@ -29,7 +29,7 @@ Answers open point 1 of [ADR-0014](../adr/0014-serverless-room-handshake.md#open
 - **Guest reload:** reconnects silently from session storage (70–75 ms to an open channel on one machine).
 - **Host page reload:** guests stay connected; the listener keeps their connections and the last state message.
 - **No SDP rewriting is needed** (variant v2 below). ADR-0014 assumed the guest must change its ICE user name; Chrome plans to forbid that (§4).
-- **Recommendation:** build path A on **pion (Go)** as one small helper for Linux and Android (§5). Decisions for the maintainer: [Q36, Q37](../open-questions.md).
+- **Recommendation:** build path A on **pion (Go)** as one small helper for Linux and Android (§5). Decisions for the maintainer: [Q37, Q38](../open-questions.md).
 
 ## 2. What was run
 
@@ -115,8 +115,8 @@ Browser side:
 - One implementation of the listener and its channel protocol for Linux and Android. With node-datachannel on Linux, Android needs a second stack anyway, because the Android app has no Node server and `org.webrtc` cannot listen.
 - The server stays free of native addons (the `pkg` bundle and the Docker image do not change). On Linux the helper is a child process, started like the server by Ludus' supervisor or by the server itself.
 - ICE-lite and static linking; the licence is MIT.
-- Cost: Go becomes a fourth toolchain in the repository and CI (build for linux x64/arm64 and android arm64). This is the maintainer's call (Q36).
-- If the Android host is not wanted soon, node-datachannel inside `server/` is the smaller step for Linux alone: no new language, about 130 lines in the prototype. It would be replaced or duplicated when Android comes (Q37).
+- Cost: Go becomes a fourth toolchain in the repository and CI (build for linux x64/arm64 and android arm64). This is the maintainer's call (Q37).
+- If the Android host is not wanted soon, node-datachannel inside `server/` is the smaller step for Linux alone: no new language, about 130 lines in the prototype. It would be replaced or duplicated when Android comes (Q38).
 
 Design points for the build (not decisions for the maintainer):
 

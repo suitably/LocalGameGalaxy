@@ -7,7 +7,7 @@
 export const MAX_ENTRIES = 500;
 export const MAX_COPIES = 100;
 
-const COUNT_SUFFIX = /\s*[*x×]\s*(\d{1,3})$/i;
+const COUNT_SUFFIX = /(?:\s+[x×]|\s*\*)\s*(\d{1,3})$/i;
 
 /** Expands the text area into the list sent to the server. */
 export function parseEntries(text: string): string[] {

@@ -56,7 +56,7 @@ export function searchLibrary(
   query: string,
   filters: LibrarySearchFilters = {},
 ): LibrarySearchResult[] {
-  const q = (query || '').toLowerCase();
+  const words = (query || '').toLowerCase().split(/\s+/).filter(Boolean);
   let results = songs;
 
   if (filters.genre && filters.genre !== 'All') {
@@ -77,10 +77,11 @@ export function searchLibrary(
     const language = filters.language.toLowerCase();
     results = results.filter((s) => s.language && s.language.toLowerCase() === language);
   }
-  if (q) {
-    results = results.filter(
-      (s) => s.title.toLowerCase().includes(q) || s.artist.toLowerCase().includes(q),
-    );
+  if (words.length > 0) {
+    results = results.filter((s) => {
+      const hay = `${s.title} ${s.artist}`.toLowerCase();
+      return words.every((w) => hay.includes(w));
+    });
   }
 
   return results.slice(0, LIBRARY_SEARCH_LIMIT).map((s) => ({

@@ -83,7 +83,14 @@ export function moveParticipant(
   startIndex: number,
   endIndex: number,
 ): MelodiqParticipant[] {
-  if (startIndex >= participants.length || endIndex >= participants.length) return participants;
+  if (
+    startIndex < 0 ||
+    endIndex < 0 ||
+    startIndex >= participants.length ||
+    endIndex >= participants.length
+  ) {
+    return participants;
+  }
   const next = [...participants];
   const [moved] = next.splice(startIndex, 1);
   next.splice(endIndex, 0, moved);
