@@ -5,6 +5,8 @@
  * might not have. A real `RTCPeerConnection` / `RTCDataChannel` satisfies these types as is.
  */
 import { parseSdp, type HandshakeDescription } from '../logic/compactSdp';
+import { localId } from '../../secureRandom';
+import { createFrameReader, toFrames } from './chunking';
 
 export interface DataChannelLike {
   readonly readyState: string;
@@ -100,27 +102,33 @@ export function watchConnectionLost(pc: PeerConnectionLike, onLost: () => void):
 const messageText = (event: Event): string | null =>
   'data' in event && typeof event.data === 'string' ? event.data : null;
 
-/** JSON of a data-channel message, or `undefined` if it is not JSON. */
-export function parseMessage(event: Event): unknown {
-  const text = messageText(event);
-  if (text === null) return undefined;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
+/**
+ * A reader for one data channel: gives the JSON of each complete message, or `undefined` for a
+ * frame of a message that is not complete yet and for anything that is not JSON.
+ */
+export function createMessageReader(): (event: Event) => unknown {
+  const readFrame = createFrameReader();
+  return (event) => {
+    const received = messageText(event);
+    const text = received === null ? null : readFrame(received);
+    if (text === null) return undefined;
+    try {
+      return JSON.parse(text);
+    } catch {
+      return undefined;
+    }
+  };
 }
 
-/** Largest message the template SDP announces (`a=max-message-size`). */
-export const MAX_MESSAGE_CHARS = 262144 / 4;
-
-/** Sends `data` as JSON if the channel is open and the message is not too large. */
+/**
+ * Sends `data` as JSON, in several frames if it is large. False if the channel is not open or
+ * the message exceeds `MAX_CHUNKS` frames.
+ */
 export function sendJson(channel: DataChannelLike, data: unknown): boolean {
   if (channel.readyState !== 'open') return false;
-  const text = JSON.stringify(data);
-  // Up to 4 UTF-8 bytes per character; larger states need chunking, which is not built.
-  if (text.length > MAX_MESSAGE_CHARS) return false;
-  channel.send(text);
+  const frames = toFrames(JSON.stringify(data), localId());
+  if (!frames) return false;
+  for (const frame of frames) channel.send(frame);
   return true;
 }
 

@@ -1,0 +1,1 @@
+- **Serverless party rooms, groundwork** (ADR-0014): the QR-signaled WebRTC link now splits large messages (for example game states with drawings) into frames and puts them together on the other device, instead of dropping them.

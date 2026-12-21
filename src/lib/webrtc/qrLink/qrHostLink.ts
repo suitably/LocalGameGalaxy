@@ -16,7 +16,7 @@ import {
   createLanPeerConnection,
   describeLocal,
   isQrIdentify,
-  parseMessage,
+  createMessageReader,
   sendJson,
   watchConnectionLost,
   type DataChannelLike,
@@ -76,7 +76,8 @@ export class QrHostLink {
     });
     channel.addEventListener('close', () => this.drop(offerId));
     watchConnectionLost(pc, () => this.drop(offerId));
-    channel.addEventListener('message', (event) => this.onMessage(offerId, peer, event));
+    const read = createMessageReader();
+    channel.addEventListener('message', (event) => this.onMessage(offerId, peer, read(event)));
 
     try {
       const description = await describeLocal(pc, this.gatherTiming);
@@ -155,8 +156,7 @@ export class QrHostLink {
     this.peerListeners.clear();
   }
 
-  private onMessage(peerId: string, peer: HostPeer, event: Event): void {
-    const data = parseMessage(event);
+  private onMessage(peerId: string, peer: HostPeer, data: unknown): void {
     if (data === undefined) return;
     if (isQrIdentify(data)) {
       this.replaceEarlierConnection(peerId, data.deviceId);
