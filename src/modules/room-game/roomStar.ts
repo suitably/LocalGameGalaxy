@@ -23,6 +23,7 @@ import {
   type PeerClientLike,
   type PeerHostLike,
 } from './peerTransport';
+import { createCombinedPeerHost, type CombinedPeerHost } from './combinedPeerHost';
 import { isStateMessage, targetOf, type RoomTransport } from './roomMessages';
 
 export type RoomStar =
@@ -168,6 +169,8 @@ class RoomStarHub {
   star: ActiveStar | null = null;
   private readonly views = new Set<StarView>();
   private named: RoomStar | null = null;
+  /** The host's managers while this device hosts the star (`addHost`). */
+  private hosts: CombinedPeerHost | null = null;
 
   addView(base: RoomTransport, brokers: RoomTransport, options: StarAwareOptions): StarView {
     const view = new StarView(this, base, brokers, options);
@@ -192,6 +195,26 @@ class RoomStarHub {
     this.star?.transport.dispose();
     this.star = star && this.open(star);
     for (const view of this.views) view.attachAll();
+  }
+
+  /**
+   * This device hosts the room's star and reaches guests through `manager` (too). The star is
+   * created with the first manager and ends when the last one is removed.
+   */
+  addHost(selfId: string, manager: PeerHostLike): () => void {
+    if (!this.hosts) {
+      this.hosts = createCombinedPeerHost();
+      this.setStar({ role: 'host', manager: this.hosts, selfId });
+    }
+    const hosts = this.hosts;
+    const remove = hosts.add(manager);
+    return () => {
+      remove();
+      if (hosts.size === 0 && this.hosts === hosts) {
+        this.hosts = null;
+        this.setStar(null);
+      }
+    };
   }
 
   private viewOf(channel: string): StarView | undefined {
@@ -250,12 +273,20 @@ export function createStarAwareTransport(
 }
 
 /**
- * Names the star of a room, or `null` to forget it (guest: left the room or scans again; host:
- * room closed). A guest calls it after answering the host's offer, the host when it starts
- * accepting QR guests.
+ * Names the star of a room, or `null` to forget it (guest: left the room or scans again). A guest
+ * calls it after answering the host's offer. A host uses `addRoomStarHost` instead.
  */
 export function setRoomStar(roomId: string, star: RoomStar | null): void {
   hubOf(roomId).setStar(star);
+}
+
+/**
+ * The host's side: this device hosts the room's star and reaches guests through `manager`. Several
+ * managers can be added (QR handshake from the browser, the host app's listener); they form one
+ * star. The returned function removes the manager; the star ends with the last one.
+ */
+export function addRoomStarHost(roomId: string, selfId: string, manager: PeerHostLike): () => void {
+  return hubOf(roomId).addHost(selfId, manager);
 }
 
 /** True while this device reaches the room over the star (host of one, or guest with a link). */

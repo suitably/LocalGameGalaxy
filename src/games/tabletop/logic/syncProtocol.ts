@@ -53,6 +53,14 @@ export interface TabletopSyncEnvelope {
   timestamp: number;
 }
 
+/** True for a tabletop envelope; guards what arrives over the room's WebRTC star. */
+export const isTabletopSyncEnvelope = (msg: unknown): msg is TabletopSyncEnvelope =>
+  typeof msg === 'object' &&
+  msg !== null &&
+  (msg as { type?: unknown }).type === 'TABLETOP_SYNC' &&
+  typeof (msg as { senderId?: unknown }).senderId === 'string' &&
+  typeof (msg as { action?: unknown }).action === 'object';
+
 /** Actions that stay on the device: loading, remote state and the card-flight animation. */
 const LOCAL_ONLY_ACTIONS = new Set<TabletopAction['type']>([
   'LOAD_GAME',
