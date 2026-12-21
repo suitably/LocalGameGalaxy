@@ -1,0 +1,1 @@
+- **Party room without internet: clearer when the direct connection breaks** (ADR-0014): a guest whose direct connection to the host was lost, with no internet to fall back on, is told to scan the host's QR code again. The host's browser asks before the page is closed or reloaded while guests are connected directly.

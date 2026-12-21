@@ -4,6 +4,7 @@ import { isRoomStarConnected } from '../../room-game';
 import {
   closePartyQrLinks,
   currentPartyQrGuest,
+  lostPartyQrLink,
   openPartyQrHost,
   startPartyQrGuest,
 } from './partyQrLinks';
@@ -82,5 +83,26 @@ describe('party QR links', () => {
     const other = openPartyQrHost('QRH5', 'host', network.createPeer);
     expect(other).not.toBe(host);
     expect(isRoomStarConnected('QRH4')).toBe(false);
+  });
+
+  it('asks before the host leaves the page while guests are connected, and tells a lost link', async () => {
+    const listeners = new Set<unknown>();
+    vi.stubGlobal('window', {
+      addEventListener: (_type: string, fn: unknown) => listeners.add(fn),
+      removeEventListener: (_type: string, fn: unknown) => listeners.delete(fn),
+    });
+    const network = new FakeNetwork();
+    const host = openPartyQrHost('QRH6', 'host', network.createPeer);
+    const guest = startPartyQrGuest('QRG6', 'anna', await offerOf(host), network.createPeer);
+    await vi.waitFor(() => expect(guest.getSnapshot().answerText).not.toBeNull());
+    expect(listeners.size).toBe(0);
+    await host.acceptScan(guest.getSnapshot().answerText!);
+    expect(listeners.size).toBe(1);
+    expect(lostPartyQrLink('QRG6')).toBe(false);
+
+    network.peers[1].loseConnection(); // the guest's side fails without a close
+    expect(lostPartyQrLink('QRG6')).toBe(true);
+    expect(listeners.size).toBe(0);
+    vi.unstubAllGlobals();
   });
 });

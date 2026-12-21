@@ -2913,6 +2913,7 @@
       "noAnswer": "Der Host antwortet noch nicht. Prüfe, ob das Gerät des Hosts noch im Party-Raum ist.",
       "offline": "Der Verbindungsdienst ist nicht erreichbar. Prüfe dein Netzwerk oder deinen DNS-Filter.",
       "retry": "Erneut versuchen",
+      "directLost": "Die direkte Verbindung zum Host ist abgebrochen, und ohne Internet gibt es keinen Ersatz. Geh in den Party-Raum und scanne den QR-Code des Hosts noch einmal.",
       "hostAway": "Warte, bis der Host wieder verbunden ist …"
     },
     "editRoomCode": "Eigenen Raum-Code festlegen",
