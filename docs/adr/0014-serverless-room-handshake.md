@@ -31,6 +31,9 @@ sources:
 - Paths A and B are both accepted. Path B is built in slices now; path A starts with a spike in parallel (open point 1).
 - Path C stays as an automatic fallback when a device is online, never as the default; broker failover gets fixed.
 - The Cloudflare worker routes (`cloudflare/turn.ts`, web push, DrawPot) stay as optional extras; no party-room path depends on them.
+- **Path A stack** (2026-12-21, former Q37 and Q38, after the [spike](../reports/2026-12-20-webrtc-direct-listener-spike.md)): one helper program on pion (Go) for both host apps; Go becomes a fourth toolchain. Linux (Ludus) is built first, Android later with the same helper.
+- **Host gone in a QR-linked room** (2026-12-21, former Q39): no host takeover; guests see the existing "Waiting for the host to reconnect …" state. Takeover stays for rooms on the brokers.
+- **Mixed rooms** (2026-12-21, former Q39): while the host is online it also publishes to the brokers and forwards between both, so guests outside the Wi-Fi can play in the same room.
 
 It amends [ADR-0013](0013-host-device-as-default-transport.md): the star topology, the host as hub and "guests are browsers" stay; ADR-0013's decision 2(b) (a rendezvous the project operates) and its fallback order (decision 3) are replaced by this ADR, and its open point 1 is answered here. Still open: [Q35](../open-questions.md) (app over plain HTTP on the LAN).
 
