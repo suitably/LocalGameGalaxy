@@ -27,3 +27,5 @@ On start it prints one JSON line to stdout (`ready`, `udp`, `control`, `certHash
 | `*_test.go` | Protocol tests with fakes; end-to-end tests with a pion guest on loopback |
 
 IPv4 only for now.
+
+Shipped in the companion server's Docker image and x64 release archives ([deployment §4](../docs/tech/deployment.md#4-companion-server)). `notices.sh` prints the licence texts that go with the binary.

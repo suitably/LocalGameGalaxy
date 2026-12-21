@@ -83,7 +83,7 @@ Rules:
 
 - `nexumia-listener --udp 47800 --control 0 --data <dir>`: `--control 0` picks a free loopback port. The certificate (`listener-cert.pem`, ECDSA P-256, 10 years) is created in `<dir>` on first start.
 - On start it prints one JSON line to stdout: `{"ready":true,"udp":47800,"control":41234,"certHash":"…","hostToken":"…"}`. The host token is random per start. It exits when stdin closes, so it never outlives the server.
-- Companion server: `roomListener: { enabled, binary, udpPort }` in the config (`NEXUMIA_LISTENER_BIN` overrides the path). When enabled and the binary exists, the server starts it, restarts it after a crash with a delay, and serves `GET /api/room-listener` (API key required): `{ available, udpPort, certHash, addresses, controlUrl }`. `addresses` are the server's LAN addresses; `controlUrl` contains the host token and is only useful on the same device.
+- Companion server: the environment variables `ROOM_LISTENER` (`off` disables), `ROOM_LISTENER_BIN` (path; default next to the server or in the working directory), `ROOM_LISTENER_UDP_PORT` and `ROOM_LISTENER_DIR`. When the binary exists, the server starts it, restarts it after a crash with a delay, and serves `GET /api/room-listener` (API key required): `{ available, udpPort, certHash, addresses, controlUrl }`. `addresses` are the server's LAN addresses; `controlUrl` contains the host token and is only useful on the same device.
 - The host page's WebSocket to `127.0.0.1` falls under Chrome's Local Network Access check: Chromium 158 refused it from a page that is not local (`ERR_BLOCKED_BY_LOCAL_NETWORK_ACCESS_CHECKS`) and allowed it from a `localhost` page. The hosted page needs the same browser permission it already needs for the paired server at `http://localhost`; **Unverified** whether one grant covers both. Fallback if it does not work in a browser: the host page connects to the listener as a WebRTC peer. The guest's WebRTC connection was not blocked.
 - The UDP port must be reachable from the Wi-Fi. A firewall on the host device needs a rule for it (**Unverified** for postmarketOS).
 
@@ -99,6 +99,8 @@ Rules:
 7. **Android**: the same Go code behind a Capacitor plugin. Not started; needs a device.
 8. _(done by the path B work, PR #1118)_ **Tabletop on the star**: `createStarAwareMailbox` (`src/modules/room-game/starAwareMailbox.ts`) gives `useTabletopSync.ts` the room star when one exists; tracked in [SERVERLESS-ROOMS](SERVERLESS-ROOMS.md).
 9. **Melodiq (karaoke) on the star**: phone pairing is tracker-based today (ADR-0014 open point 4). Move it to the listener link, including the microphone stream.
+
+Shipping (#1138): the server's Docker image and its x64 release archives contain the listener ([deployment §4](../tech/deployment.md#4-companion-server)); the ARM64 archives do not yet.
 
 Scope until slice 6: the party lobby and the room games on `getRoomTransport()`. Tabletop rides on the same star (slice 8); Melodiq is slice 9.
 
