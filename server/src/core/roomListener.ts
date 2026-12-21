@@ -33,7 +33,7 @@ export interface RoomListenerSettings {
 }
 
 /** Parses the helper's ready line; null for anything else. */
-export function parseReadyLine(line: string): RoomListenerInfo | null {
+function parseReadyLine(line: string): RoomListenerInfo | null {
   let data: unknown;
   try {
     data = JSON.parse(line);
@@ -85,7 +85,7 @@ export function roomListenerSettings(
 }
 
 /** This device's IPv4 addresses in local networks (the listener is IPv4 only). */
-export function lanAddresses(
+function lanAddresses(
   interfaces: ReturnType<typeof os.networkInterfaces> = os.networkInterfaces(),
 ): string[] {
   const found: string[] = [];
@@ -207,7 +207,7 @@ export class RoomListener {
 }
 
 /** What `GET /api/room-listener` answers. */
-export type RoomListenerResponse =
+type RoomListenerResponse =
   | { available: false }
   | {
       available: true;
@@ -218,7 +218,7 @@ export type RoomListenerResponse =
       controlUrl: string;
     };
 
-export function roomListenerResponse(
+function roomListenerResponse(
   info: RoomListenerInfo | null,
   addresses: string[] = lanAddresses(),
 ): RoomListenerResponse {

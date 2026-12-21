@@ -5,13 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 
-const {
-  RoomListener,
-  lanAddresses,
-  parseReadyLine,
-  roomListenerResponse,
-  roomListenerSettings,
-} = require('../dist/core/roomListener.js');
+const { RoomListener, roomListenerSettings } = require('../dist/core/roomListener.js');
 
 const FAKE = path.join(__dirname, '..', 'test-support', 'fake-listener.cjs');
 const READY = {
@@ -37,32 +31,6 @@ const runFake =
       stdio: ['pipe', 'pipe', 'pipe'],
       env: { ...process.env, ...env },
     });
-
-test('parseReadyLine', async (t) => {
-  await t.test('reads a ready line', () => {
-    assert.deepStrictEqual(parseReadyLine(JSON.stringify(READY)), {
-      udpPort: 47800,
-      controlPort: 41234,
-      certHash: READY.certHash,
-      hostToken: READY.hostToken,
-    });
-  });
-
-  await t.test('rejects anything else', () => {
-    for (const line of [
-      'listening',
-      '[]',
-      'null',
-      JSON.stringify({ ...READY, ready: false }),
-      JSON.stringify({ ...READY, udp: 0 }),
-      JSON.stringify({ ...READY, control: 70000 }),
-      JSON.stringify({ ...READY, certHash: 'short' }),
-      JSON.stringify({ ...READY, hostToken: 'has space in it, not a token' }),
-    ]) {
-      assert.strictEqual(parseReadyLine(line), null, line);
-    }
-  });
-});
 
 test('roomListenerSettings', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'room-listener-'));
@@ -106,17 +74,6 @@ test('roomListenerSettings', async (t) => {
   });
 });
 
-test('lanAddresses keeps external IPv4 addresses', () => {
-  const addresses = lanAddresses({
-    lo: [{ family: 'IPv4', internal: true, address: '127.0.0.1' }],
-    wlan0: [
-      { family: 'IPv4', internal: false, address: '192.168.1.20' },
-      { family: 'IPv6', internal: false, address: 'fe80::1' },
-    ],
-  });
-  assert.deepStrictEqual(addresses, ['192.168.1.20']);
-});
-
 test('RoomListener', async (t) => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'room-listener-data-'));
   t.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
@@ -132,6 +89,34 @@ test('RoomListener', async (t) => {
     assert.ok(fs.statSync(settings.dataDir).isDirectory());
     listener.stop();
     assert.strictEqual(listener.info, null);
+  });
+
+  await t.test('ignores a first line that is not a valid ready line', async () => {
+    for (const line of [
+      'listening',
+      '[]',
+      'null',
+      JSON.stringify({ ...READY, ready: false }),
+      JSON.stringify({ ...READY, udp: 0 }),
+      JSON.stringify({ ...READY, control: 70000 }),
+      JSON.stringify({ ...READY, certHash: 'short' }),
+      JSON.stringify({ ...READY, hostToken: 'has space in it, not a token' }),
+    ]) {
+      let exited = false;
+      const run = runFake({ FAKE_LISTENER_LINE: line });
+      const listener = new RoomListener(settings, {
+        log: quiet,
+        spawnProcess: (binary, args) => {
+          const child = run(binary, args);
+          child.stdout.once('data', () => setTimeout(() => (exited = true), 20));
+          return child;
+        },
+      });
+      listener.start();
+      await until(() => exited);
+      assert.strictEqual(listener.info, null, line);
+      listener.stop();
+    }
   });
 
   await t.test('restarts the helper after it exits', async () => {
@@ -202,6 +187,11 @@ test('GET /api/room-listener', async (t) => {
     assert.strictEqual(body.udpPort, 47800);
     assert.strictEqual(body.certHash, info.certHash);
     assert.ok(Array.isArray(body.addresses));
+    assert.ok(
+      body.addresses.every(
+        (address) => /^\d+\.\d+\.\d+\.\d+$/.test(address) && address !== '127.0.0.1',
+      ),
+    );
     assert.strictEqual(body.controlUrl, `ws://127.0.0.1:41234/host?token=${info.hostToken}`);
   });
 
@@ -209,6 +199,5 @@ test('GET /api/room-listener', async (t) => {
     const app = await createGalaxyServer({ port: 3000, activePlugins: [] });
     const body = await (await app.request('/api/room-listener', { headers: auth })).json();
     assert.deepStrictEqual(body, { available: false });
-    assert.deepStrictEqual(roomListenerResponse(null), { available: false });
   });
 });
