@@ -181,7 +181,13 @@ test('Download and separator job queues survive a server restart (#943)', async 
   });
 
   await t.test('interrupted downloads removed their partial files, nothing else', () => {
-    assert.deepStrictEqual(fs.readdirSync(songDir).sort(), [...kept, 'Band - running.txt'].sort());
+    // song.json: the finished download stored where it fetched the song from (Q41)
+    assert.deepStrictEqual(
+      fs.readdirSync(songDir).sort(),
+      [...kept, 'Band - running.txt', 'song.json'].sort(),
+    );
+    const { source } = JSON.parse(fs.readFileSync(path.join(songDir, 'song.json'), 'utf-8'));
+    assert.match(source.youtubeUrl, /^https?:\/\//);
     assert.match(queue.getDownloadJob('running').log.join('\n'), /Removed partial files/);
     assert.deepStrictEqual(fs.readdirSync(loopingDir), []);
   });
