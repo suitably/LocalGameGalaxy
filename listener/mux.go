@@ -38,7 +38,9 @@ func (m *familyMux) RemoveConnByUfrag(ufrag string) {
 }
 
 // GetListenAddresses returns this device's current addresses. The IPv6 mux
-// lists the IPv4 ones too, which its socket cannot serve.
+// lists the IPv4 ones too, which its socket cannot serve, and leaves out ::1,
+// which pion never collects; without it a guest on this device could not
+// connect over loopback.
 func (m *familyMux) GetListenAddresses() []net.Addr {
 	addrs := m.v4.GetListenAddresses()
 	if m.v6 == nil {
@@ -49,7 +51,8 @@ func (m *familyMux) GetListenAddresses() []net.Addr {
 			addrs = append(addrs, addr)
 		}
 	}
-	return addrs
+	port := m.v6.LocalAddr().(*net.UDPAddr).Port
+	return append(addrs, &net.UDPAddr{IP: net.IPv6loopback, Port: port})
 }
 
 func (m *familyMux) Close() error {
