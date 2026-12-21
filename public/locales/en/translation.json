@@ -2963,7 +2963,8 @@
       "offline": "Cannot reach the connection service. Check your network or DNS filter.",
       "retry": "Try again",
       "directLost": "The direct connection to the host was lost, and there is no internet to fall back on. Go to the party room and scan the host's QR code again.",
-      "hostAway": "Waiting for the host to reconnect …"
+      "hostAway": "Waiting for the host to reconnect …",
+      "hostLost": "The host device is gone. {{name}} hosts now; the running game could not be saved."
     },
     "editRoomCode": "Set custom room code",
     "backendUrlLabel": "Game server:",

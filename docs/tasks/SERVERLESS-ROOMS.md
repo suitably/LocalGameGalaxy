@@ -58,5 +58,5 @@ Also done: frames for large messages (`qrLink/chunking.ts`, #1108) and the star-
 
 ## Decided (maintainer, 2026-12-21)
 
-- Host gone in a QR-linked room: no takeover, guests see "Waiting for the host to reconnect …".
+- Host gone in a QR-linked room: no takeover, guests see "Waiting for the host to reconnect …". Rooms with a standby host differ since #1146 ([TWO-HOSTS](TWO-HOSTS.md) slice 4).
 - Mixed rooms: the host also publishes to the brokers while online and forwards between star and brokers (slice 2 as written).

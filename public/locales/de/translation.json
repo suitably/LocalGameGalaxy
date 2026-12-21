@@ -2963,7 +2963,8 @@
       "offline": "Der Verbindungsdienst ist nicht erreichbar. Prüfe dein Netzwerk oder deinen DNS-Filter.",
       "retry": "Erneut versuchen",
       "directLost": "Die direkte Verbindung zum Host ist abgebrochen, und ohne Internet gibt es keinen Ersatz. Geh in den Party-Raum und scanne den QR-Code des Hosts noch einmal.",
-      "hostAway": "Warte, bis der Host wieder verbunden ist …"
+      "hostAway": "Warte, bis der Host wieder verbunden ist …",
+      "hostLost": "Das Host-Gerät ist weg. {{name}} ist jetzt Host; das laufende Spiel konnte nicht gerettet werden."
     },
     "editRoomCode": "Eigenen Raum-Code festlegen",
     "backendUrlLabel": "Spielserver:",

@@ -1,0 +1,1 @@
+- **Party room: a newly joined player no longer drops the direct connection** (#1146) on the first room state from a host that announces no listener of its own.
