@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Box } from '@mui/material';
 import type { Player } from './logic/types';
 import { GameSetup } from './components/GameSetup';
@@ -15,10 +15,22 @@ import { WerewolfGameProvider } from './context/WerewolfGameContext';
 import { useWerewolfGame } from './context/werewolfGameContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { safeBottomPlus } from '../../lib/safeArea';
+import { useHeaderLayout } from '../../context/headerLayoutContextCore';
+import { useInvitePlayers } from '../../modules/party';
+import GroupAddRoundedIcon from '@mui/icons-material/GroupAddRounded';
 
 const WerewolfGameContent: React.FC = () => {
   const { t } = useTranslation();
   usePageTitle(t('games.werewolf.title'));
+
+  const { setMenuItems } = useHeaderLayout();
+  const onInvite = useInvitePlayers('werewolf');
+  useEffect(() => {
+    setMenuItems([
+      { label: t('party.invite_players'), icon: <GroupAddRoundedIcon />, action: onInvite },
+    ]);
+    return () => setMenuItems([]);
+  }, [t, setMenuItems, onInvite]);
 
   const {
     gameState,

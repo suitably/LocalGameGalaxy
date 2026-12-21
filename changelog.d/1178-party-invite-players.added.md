@@ -1,0 +1,1 @@
+- **Imposter and Werewolf: "Invite players"** (#1178): the local games' header menu opens the party lobby with the game preselected.
