@@ -25,11 +25,6 @@
       "social_deduction": "Social deduction",
       "party": "Party"
     },
-    "party_room": {
-      "title": "Party room",
-      "desc": "One room for the whole evening: everyone joins with their own phone by QR code, the TV shows the game.",
-      "open": "Open room"
-    },
     "filter": {
       "own_devices": "With own phones"
     },
@@ -560,7 +555,7 @@
     },
     "party": {
       "title": "Party room",
-      "description": "Shared party room for synchronized party games such as Drawing Telephone."
+      "description": "One room for the whole evening: everyone joins by QR code, the host picks the games."
     },
     "melodiq": {
       "title": "Melodiq",

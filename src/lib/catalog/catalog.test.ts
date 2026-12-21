@@ -108,6 +108,7 @@ describe('game catalogue', { timeout: 30000 }, () => {
       'schwarzer-peter',
       'golf',
       'cabo',
+      'party',
       'tabletop',
     ]);
     expect(hubTools().map((e) => e.id)).toEqual(['darts', 'cards', 'drawpot']);
@@ -129,7 +130,7 @@ describe('game catalogue', { timeout: 30000 }, () => {
     ]);
     expect(ids('dice')).toEqual(['kniffel', 'knister', 'qwixx']);
     expect(ids('trackers')).toEqual(['cards']);
-    expect(ids('hidden')).toEqual(['party']);
+    expect(ids('hidden')).toEqual([]);
   });
 
   it('lists the party picker tabs', async () => {

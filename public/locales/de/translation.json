@@ -25,11 +25,6 @@
       "social_deduction": "Social Deduction",
       "party": "Party"
     },
-    "party_room": {
-      "title": "Party-Raum",
-      "desc": "Ein Raum für den ganzen Abend: Alle treten per QR-Code mit dem eigenen Handy bei, der Fernseher zeigt das Spiel.",
-      "open": "Raum öffnen"
-    },
     "filter": {
       "own_devices": "Mit eigenen Handys"
     },
@@ -560,7 +555,7 @@
     },
     "party": {
       "title": "Party-Raum",
-      "description": "Gemeinsamer Party-Raum für synchronisierte Spiele wie Zeichen-Stille-Post."
+      "description": "Ein Raum für den ganzen Abend: Alle treten per QR-Code bei, der Host wählt die Spiele."
     },
     "melodiq": {
       "title": "Melodiq",

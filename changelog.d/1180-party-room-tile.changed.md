@@ -1,0 +1,1 @@
+- **Hub: the party room is an ordinary tile** (#1180): the large "Party-Raum" card above the games is gone; the party room is the last tile of the Party section and opens `/party`.
