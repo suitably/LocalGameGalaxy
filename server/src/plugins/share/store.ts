@@ -3,7 +3,7 @@ import { PairingStore, safeEqual, type PairingStoreOptions } from '../../core/pa
 import { normalizeAddress } from './lan';
 
 /** How long an opened share lasts, from opening it (the one-time code has its own, shorter TTL). */
-export const SHARE_TTL_MS = 2 * 60 * 60 * 1000;
+const SHARE_TTL_MS = 2 * 60 * 60 * 1000;
 
 export interface ShareStoreOptions extends Omit<PairingStoreOptions, 'ttlMs'> {
   /** Lifetime of the one-time code (default: the pairing code's 10 minutes). */

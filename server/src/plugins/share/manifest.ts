@@ -16,13 +16,13 @@ export const isShareItemKind = (value: string): value is ShareItemKind =>
   value === 'song' || value === 'tabletop';
 
 /** One file of a shared item; `name` is relative to the item's folder, with forward slashes. */
-export interface ShareFile {
+interface ShareFile {
   name: string;
   size: number;
   mtimeMs: number;
 }
 
-export interface ShareFileWithHash extends ShareFile {
+interface ShareFileWithHash extends ShareFile {
   /** SHA-256 of the file content, hex. */
   sha256: string;
 }
@@ -179,7 +179,7 @@ async function sha256Of(file: LocalFile): Promise<string> {
 }
 
 /** The content hash of an item from its files' names and hashes (order-independent). */
-export function itemHash(files: Pick<ShareFileWithHash, 'name' | 'sha256'>[]): string {
+function itemHash(files: Pick<ShareFileWithHash, 'name' | 'sha256'>[]): string {
   const hash = crypto.createHash('sha256');
   for (const f of [...files].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
     hash.update(`${f.name}\0${f.sha256}\n`);
