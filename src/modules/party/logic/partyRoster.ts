@@ -5,6 +5,7 @@
  */
 import { ensureUniquePlayerName } from '../../../lib/disambiguateName';
 import { PIECE_ORDER, piecePalette, pieceColorForSlot } from '../../../lib/themeTokens';
+import { isHostJoin } from './hostJoin';
 import type { PartyPlayer, PartyRoomState, PlayerHelpers } from './universalPartyManager';
 
 export const PLAYER_COLORS: readonly string[] = PIECE_ORDER.map((c) => piecePalette[c]);
@@ -209,7 +210,14 @@ export function addPresencePlayer(
       player.name === known.name &&
       Boolean(player.spectator) === Boolean(known.spectator) &&
       player.helpers === known.helpers;
-    if (changedAt(player) <= changedAt(known) || unchanged) return null;
+    // Whether a device could host changes without a rename; it is taken from every ping.
+    const hostJoin = isHostJoin(player.hostJoin) ? player.hostJoin : undefined;
+    if (changedAt(player) <= changedAt(known) || unchanged) {
+      if (hostJoin === known.hostJoin) return null;
+      const updated = [...state.players];
+      updated[index] = { ...known, hostJoin };
+      return { ...state, players: updated, updatedAt: now };
+    }
     const players = [...state.players];
     const name = ensureUniquePlayerName(player.name, state.players, player.id);
     players[index] = {
@@ -218,6 +226,7 @@ export function addPresencePlayer(
       spectator: player.spectator,
       helpers: player.helpers,
       slot: player.spectator ? undefined : known.slot,
+      hostJoin,
       updatedAt: changedAt(player),
     };
     return { ...state, players, updatedAt: now };

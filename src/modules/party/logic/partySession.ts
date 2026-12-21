@@ -14,6 +14,7 @@
  * replaced; a host that left the roster is.
  */
 import { markHost, resolveHostId, seatOf, upsertHost, upsertJoiningPlayer } from './partyRoster';
+import { isHostJoin } from './hostJoin';
 import type { PartyPlayer, PartyRoomState, PlayerHelpers } from './universalPartyManager';
 
 export const HOST_TIMEOUT_MS = 20_000;
@@ -144,8 +145,12 @@ export function shouldTakeOverHost(
   // needs to be heard before this device takes over a silent host.
   if (host && !heardOther && !state.stammtisch) return false;
   const candidates = state.players.filter((p) => p.id !== state.hostId && alive(p.id));
-  const seated = candidates.filter((p) => !p.spectator);
-  const pool = seated.length > 0 ? seated : candidates;
+  // A device with the host app (standby host, ADR-0015) is the better host: on a room without a
+  // server the others can reach it without a new scan.
+  const standby = candidates.filter((p) => isHostJoin(p.hostJoin));
+  const eligible = standby.length > 0 ? standby : candidates;
+  const seated = eligible.filter((p) => !p.spectator);
+  const pool = seated.length > 0 ? seated : eligible;
   const order = (p: PartyPlayer) => seatOf(state.players, p.id);
   const next = [...pool].sort((a, b) => order(a) - order(b) || a.id.localeCompare(b.id))[0];
   return next?.id === myId;

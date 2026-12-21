@@ -44,7 +44,7 @@ Two hubs in one room would split it (two game states, two stars). A second devic
 
 The active host hands the room over on purpose (button in the lobby), or a standby host asks for it when the host is gone.
 
-1. The old host sends the room state and the new host's join data (`wd=` address, port, certificate hash) to every device over the existing star, then stops.
+1. The old host publishes the room state with the new `hostId` and a higher `hostEpoch` (`handOverHost` in `src/modules/party/logic/hostHandover.ts`), then stops hosting. The new host's join data (`wd` value: address, port, certificate hash) is already known to everyone from its presence (`PartyPlayer.hostJoin`), so no extra message is needed.
 2. Guests connect to the new host's listener with that data, without a new scan.
 3. The new host becomes `hostId` (higher epoch, as the lobby's takeover does today on the brokers).
 
