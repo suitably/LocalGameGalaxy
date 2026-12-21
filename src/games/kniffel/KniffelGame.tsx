@@ -65,7 +65,7 @@ export const KniffelGame: React.FC = () => {
 
   const possibleScores = evaluatePossibleScores(state.dice);
 
-  // One device for everyone: the turn moves on after scoring, the cover asks for the next player.
+  // On this device (no connection): the turn moves on after scoring, the cover asks for the next player.
   const turns = usePassAndPlayTurns({
     players: state.players,
     activeIndex: state.activePlayerIndex,
