@@ -21,6 +21,7 @@ export const useStorytellerLobby = () => {
     togglePlayerRemote,
     hasMinPlayers,
   } = useLobbyPlayers({
+    shared: true,
     storageKey: STORAGE_KEYS.STORYTELLER_LOBBY_PLAYERS,
     defaultPlayers: defaultPlayerNames(2).map((name) => ({ name })),
     minPlayers: 2,
