@@ -1,7 +1,7 @@
 import type { InstrumentCategory } from './types';
 
 /** Converts MIDI note number to Hz frequency */
-export const midiToFreq = (midi: number): number => {
+const midiToFreq = (midi: number): number => {
   return 440 * Math.pow(2, (midi - 69) / 12);
 };
 

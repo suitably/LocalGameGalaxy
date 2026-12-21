@@ -22,7 +22,7 @@ import {
 } from './scriptTypes';
 
 export const SLOTS = 6;
-export const HOLES = 9;
+const HOLES = 9;
 const START_FLIPS = 2;
 
 export interface GolfState {

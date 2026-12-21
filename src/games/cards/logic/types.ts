@@ -1,4 +1,4 @@
-export type CardTrackerType = 'lives_elimination' | 'bids_and_tricks' | 'score_accumulator';
+type CardTrackerType = 'lives_elimination' | 'bids_and_tricks' | 'score_accumulator';
 
 export interface CardGameDefinition {
   id: string;
@@ -33,30 +33,4 @@ export interface CardPlayer {
   roundScores: number[];
   bids: number[];
   tricksWon: number[];
-}
-
-export interface CardGameState {
-  selectedGameId: string;
-  gameDefinition: CardGameDefinition;
-  players: CardPlayer[];
-  roundNumber: number;
-  currentPhase: 'bidding' | 'scoring' | 'round_over' | 'game_over';
-  currentRoundBids: Record<string, number>;
-  currentRoundScoresOrTricks: Record<string, number>;
-  currentRoundCardsCount: number;
-  history: Array<{
-    round: number;
-    cardsCount?: number;
-    results: Array<{
-      playerId: string;
-      name: string;
-      value: number; // points or tricks
-      bid?: number;
-      deltaScore?: number;
-      livesLost?: boolean;
-      status: 'active' | 'swimming' | 'eliminated';
-    }>;
-  }>;
-  isGameOver: boolean;
-  winner: CardPlayer | null;
 }

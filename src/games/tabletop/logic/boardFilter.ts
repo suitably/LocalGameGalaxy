@@ -297,7 +297,7 @@ export function findStackTargetAt(
 }
 
 /** Most cards a fanned stack draws (the top ones; the rest only count). */
-export const FAN_MAX_CARDS = 8;
+const FAN_MAX_CARDS = 8;
 
 /** A deck as the board draws it: a fanned stack also carries its top cards (never stored). */
 export type BoardDeck = StackDeck & { fanCards?: CardWidget[] };

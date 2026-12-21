@@ -39,57 +39,6 @@ export function isActionCard(card: CardWidget): boolean {
 }
 
 /**
- * Checks whether a card is considered an open resource card (e.g. Wood, Brick, Wool, Ore, Wheat, etc.)
- */
-export function isResourceCard(card: CardWidget): boolean {
-  const deckId = (card.deckId || '').toLowerCase();
-  const cardType = (card.cardType || '').toLowerCase();
-  const label = (card.label || '').toLowerCase();
-
-  if (deckId.includes('resource') || deckId.includes('rohstoff')) {
-    if (isActionCard(card)) return false;
-    return true;
-  }
-
-  const resourceNames = [
-    'wood',
-    'brick',
-    'wool',
-    'wheat',
-    'ore',
-    'grain',
-    'sheep',
-    'lumber',
-    'clay',
-    'stone',
-    'gold',
-    'iron',
-    'coal',
-    'food',
-    'water',
-    'holz',
-    'lehm',
-    'wolle',
-    'getreide',
-    'erz',
-    'stein',
-    'rohstoff',
-    'resource',
-  ];
-
-  if (
-    resourceNames.some(
-      (r) => cardType === r || cardType.includes(r) || label === r || label.includes(r),
-    )
-  ) {
-    if (isActionCard(card)) return false;
-    return true;
-  }
-
-  return false;
-}
-
-/**
  * Calculates optimal positions, stacking offsets, and quantity badges for cards in a hand holder.
  *
  * 1. Groups cards by type (e.g. Wood, Bricks, Wool, Ore, Wheat, Knight, etc.).

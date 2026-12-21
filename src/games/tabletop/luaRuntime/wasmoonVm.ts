@@ -9,7 +9,7 @@ import { LuaFactory } from 'wasmoon';
 import type { LuaHostFunction, LuaValue, LuaVm } from '../logic/luaVm';
 
 /** Lua heap limit per VM. */
-export const LUA_MEMORY_LIMIT_BYTES = 64 * 1024 * 1024;
+const LUA_MEMORY_LIMIT_BYTES = 64 * 1024 * 1024;
 
 interface MemoryLimited {
   setMemoryMax?: (bytes: number | undefined) => void;

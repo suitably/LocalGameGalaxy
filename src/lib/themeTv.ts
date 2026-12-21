@@ -3,7 +3,7 @@ import { baseTheme } from './theme';
 
 // TV mode (DESIGN.md §3.3, §4, §9): 1080p+, ~3 m away. Type x1.5, nothing under 20px,
 // 48px page gutter, 32px icons, always dark.
-export const TV_TYPE_SCALE = 1.5;
+const TV_TYPE_SCALE = 1.5;
 export const TV_MIN_FONT_PX = 20;
 export const TV_GUTTER_PX = 48;
 export const TV_ICON_PX = 32;

@@ -160,7 +160,7 @@ export const ODE_TO_JOY_XML = `<?xml version="1.0" encoding="UTF-8"?>
  * Takt 5-8:  G G F F | E E D - | G G F F | E E D -
  * Takt 9-12: C C G G | A A G - | F F E E | D D C -
  */
-export const TWINKLE_TWINKLE_XML = `<?xml version="1.0" encoding="UTF-8"?>
+const TWINKLE_TWINKLE_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 3.1 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
 <score-partwise version="3.1">
   <work>
@@ -280,7 +280,7 @@ export const TWINKLE_TWINKLE_XML = `<?xml version="1.0" encoding="UTF-8"?>
  * Takt 5-6: G/8 A/8 G/8 F/8 E C | G/8 A/8 G/8 F/8 E C
  * Takt 7-8: C G(3) C - | C G(3) C -
  */
-export const FRERE_JACQUES_XML = `<?xml version="1.0" encoding="UTF-8"?>
+const FRERE_JACQUES_XML = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 3.1 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
 <score-partwise version="3.1">
   <work>

@@ -93,5 +93,3 @@ export function useAdminPot(potId: string) {
 
   return { pot, backend, adminKey, error, busy, refresh, act, remove };
 }
-
-export type AdminPot = ReturnType<typeof useAdminPot>;

@@ -7,7 +7,7 @@ import { wordleEngine } from './wordleEngine';
 import type { WordleState, WordleStats } from './types';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 
-export const STATS_STORAGE_KEY = STORAGE_KEYS.WORDLE_STATS;
+const STATS_STORAGE_KEY = STORAGE_KEYS.WORDLE_STATS;
 export const DAILY_STORAGE_PREFIX = 'galaxy_wordle_daily_';
 
 export function getTodayDateKey(date = new Date()): string {

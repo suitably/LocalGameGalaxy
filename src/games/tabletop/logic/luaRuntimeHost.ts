@@ -49,13 +49,13 @@ export interface LuaHostDeps {
 }
 
 /** Lines kept in the script log; events queued while hidden. */
-export const MAX_LUA_LOG = 200;
-export const MAX_LUA_QUEUE = 500;
+const MAX_LUA_LOG = 200;
+const MAX_LUA_QUEUE = 500;
 /** `onSave` is collected this often while running. */
-export const LUA_SAVE_EVERY_MS = 10_000;
+const LUA_SAVE_EVERY_MS = 10_000;
 
 /** The report with the unshimmed names added, or the same object when none are new. */
-export function withUnshimmed(report: ImportReport | undefined, names: string[]) {
+function withUnshimmed(report: ImportReport | undefined, names: string[]) {
   const known = new Set(report?.unshimmed ?? []);
   const fresh = names.filter((n) => !known.has(n));
   if (!report || fresh.length === 0) return report;
@@ -66,7 +66,7 @@ export function withUnshimmed(report: ImportReport | undefined, names: string[])
  * Back to the static table when the runtime stops: script buttons go, the translator's buttons
  * (hidden while scripts ran, `luaSession.ts`) come back.
  */
-export function runtimeButtonCleanup(game: TabletopGameDefinition): TabletopAction[] {
+function runtimeButtonCleanup(game: TabletopGameDefinition): TabletopAction[] {
   const ids = Object.keys(game.widgets);
   const runtime = ids.filter((id) => id.startsWith(LUA_RUNTIME_BUTTON_PREFIX));
   const hidden = ids.filter(

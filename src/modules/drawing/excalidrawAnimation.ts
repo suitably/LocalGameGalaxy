@@ -8,7 +8,7 @@ export interface DrawingElement {
   [key: string]: unknown;
 }
 
-export interface AnimationEntry {
+interface AnimationEntry {
   element: DrawingElement;
   segments: number;
   start: number;

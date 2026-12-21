@@ -76,7 +76,7 @@ export const nextOctaveShift = (
   return errorCurrent - errorIdeal > 3 ? idealShift : currentShift;
 };
 
-export const CURSOR_FADE_MS = 300;
+const CURSOR_FADE_MS = 300;
 
 export interface DisplayedPitch {
   pitch: number | null;

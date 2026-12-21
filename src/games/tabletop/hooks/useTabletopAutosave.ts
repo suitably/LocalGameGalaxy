@@ -7,7 +7,7 @@ import { useEffect } from 'react';
 import { saveTabletopSession } from '../logic/tabletopStorage';
 import type { TabletopGameDefinition } from '../logic/types';
 
-export const AUTOSAVE_DELAY_MS = 1000;
+const AUTOSAVE_DELAY_MS = 1000;
 
 export function useTabletopAutosave(
   key: string,

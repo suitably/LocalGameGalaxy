@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useEffect, type ReactNode } from 'react';
+import { useCallback, useMemo, type ReactNode } from 'react';
 import { useTitle } from './titleContextCore';
 import { useHeaderLayout, type MenuItem } from './headerLayoutContextCore';
 import { useSettingsMode } from './settingsModeContextCore';
@@ -113,16 +113,4 @@ export const useLayout = (): LayoutContextType => {
       setIsSettingsMode,
     ],
   );
-};
-
-// Hook for components to register their header configuration
-export const useHeader = (title: string, items: MenuItem[] = []) => {
-  const { setHeader } = useLayout();
-
-  useEffect(() => {
-    setHeader(title, items);
-    return () => {
-      setHeader(null, []);
-    };
-  }, [title, setHeader, items]);
 };

@@ -52,7 +52,7 @@ export function classifyTtsObject(name: string): ImportOutcome {
 }
 
 /** Depth-first walk over objects, their bag/deck contents and their alternative states. */
-export function* walkTtsObjects(objects: TTSObjectState[] | undefined): Generator<TTSObjectState> {
+function* walkTtsObjects(objects: TTSObjectState[] | undefined): Generator<TTSObjectState> {
   for (const obj of objects ?? []) {
     yield obj;
     yield* walkTtsObjects(obj.ContainedObjects);
@@ -61,7 +61,7 @@ export function* walkTtsObjects(objects: TTSObjectState[] | undefined): Generato
 }
 
 /** Image URLs of one object (deck sheets, board/tile image, mesh diffuse). */
-export function ttsImageUrls(obj: TTSObjectState): string[] {
+function ttsImageUrls(obj: TTSObjectState): string[] {
   const urls: (string | undefined)[] = [];
   for (const d of Object.values(obj.CustomDeck ?? {})) urls.push(d.FaceURL, d.BackURL);
   if (obj.CustomImage) urls.push(obj.CustomImage.ImageURL, obj.CustomImage.ImageSecondaryURL);

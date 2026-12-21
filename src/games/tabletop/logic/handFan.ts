@@ -8,7 +8,7 @@
 import type { CardWidget } from './types';
 import type { HandCardGroup } from './handLayout';
 
-export interface FanSlot {
+interface FanSlot {
   /** Left edge of the card inside the fan, px. */
   x: number;
   /** Rotation in degrees (negative = tilted left). */

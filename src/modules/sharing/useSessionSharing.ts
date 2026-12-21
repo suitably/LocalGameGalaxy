@@ -134,33 +134,6 @@ export function useSessionSharing<TGame, TSnapshot, TPlayer extends SeatedPlayer
   };
 }
 
-export const createIsPlayerLocalHelper = (
-  game: { id: string } | null,
-  isLocalImpl: (gameId: string, playerId: string) => boolean,
-) => {
-  return (playerId: string) => {
-    if (!game) return true;
-    return isLocalImpl(game.id, playerId);
-  };
-};
-
-export const buildShareSessionProps = <TGame extends { id: string }>(
-  game: TGame | null,
-  isPlayerLocal: (playerId: string) => boolean,
-  buildPlayerLink: (playerId: string) => string,
-  markPlayerRemote: (playerId: string) => void,
-  markPlayerLocal: (playerId: string) => void,
-) => {
-  if (!game) return null;
-  return {
-    sessionId: game.id,
-    isPlayerLocal,
-    buildLink: buildPlayerLink,
-    onMarkPlayerRemote: markPlayerRemote,
-    onMarkPlayerLocal: markPlayerLocal,
-  };
-};
-
 export const buildShareSessionDialogProps = <
   TGame extends { id: string; players: SessionPlayerItem[]; name?: string },
 >(

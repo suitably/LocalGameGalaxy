@@ -23,7 +23,7 @@ export function beatToSec(tempoMap: TempoEvent[], beat: number): number {
   return sec;
 }
 
-export function secToBeat(tempoMap: TempoEvent[], sec: number): number {
+function secToBeat(tempoMap: TempoEvent[], sec: number): number {
   const first = tempoMap[0]?.bpm ?? 120;
   if (sec <= 0) return (sec * first) / 60;
   let acc = 0;

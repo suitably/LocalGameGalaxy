@@ -34,7 +34,7 @@ export interface LuaTranslation {
 }
 
 /** Report entries kept per game (the list is for people, not a full dump). */
-export const MAX_UNTRANSLATED_ENTRIES = 200;
+const MAX_UNTRANSLATED_ENTRIES = 200;
 const EVENT_NAME = /^(on|try|filter)[A-Z]/;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));

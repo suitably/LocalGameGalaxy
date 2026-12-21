@@ -102,14 +102,6 @@ export const fetchEntriesForGame = async (gameId: string): Promise<StoryEntry[]>
   return entries.sort((a, b) => a.turnNumber - b.turnNumber);
 };
 
-export const getEntryByTurnNumber = async (
-  gameId: string,
-  turnNumber: number,
-): Promise<StoryEntry | null> => {
-  const entries = await fetchEntriesForGame(gameId);
-  return entries.find((e) => e.turnNumber === turnNumber) || null;
-};
-
 export const appendEntry = async (
   gameId: string,
   entryData: Omit<StoryEntry, 'id'>,

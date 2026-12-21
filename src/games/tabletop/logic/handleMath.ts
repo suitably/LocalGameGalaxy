@@ -2,7 +2,7 @@
  * Geometry for the editor's resize and rotate handles [ID: LOGIC-TABLETOP-HANDLE-MATH]
  */
 export const MIN_WIDGET_SIZE = 20;
-export const ROTATION_SNAP_DEG = 15;
+const ROTATION_SNAP_DEG = 15;
 
 /** New size after dragging the bottom-right handle by (`dx`, `dy`) table units. */
 export function resizeBy(

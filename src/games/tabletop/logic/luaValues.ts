@@ -40,7 +40,7 @@ export type LuaValue =
 export const UNKNOWN: LuaValue = { k: 'unknown' };
 
 /** A copy that shares no table with `value` (TTS copies tables across scripts). */
-export function cloneLua(value: LuaValue): LuaValue {
+function cloneLua(value: LuaValue): LuaValue {
   if (value.k !== 'table') return value;
   return { k: 'table', fields: new Map([...value.fields].map(([k, v]) => [k, cloneLua(v)])) };
 }

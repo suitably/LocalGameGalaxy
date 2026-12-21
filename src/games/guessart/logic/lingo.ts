@@ -14,7 +14,7 @@ const whitespaceRegex = /\s+/g;
 export const transliterateUmlauts = (value: string): string =>
   value.replace(umlautRegex, (match) => UMLAUT_MAP[match] || match);
 
-export const stripDiacritics = (value: string): string =>
+const stripDiacritics = (value: string): string =>
   value.normalize('NFD').replace(diacriticRegex, '').normalize('NFC');
 
 export const normalize = (input?: string | null): string => {
@@ -41,7 +41,7 @@ export const normalizeTokens = (input?: string | null): string[] => {
   return normalized.split(' ').filter(Boolean);
 };
 
-export const isUpper = (value: string): boolean => {
+const isUpper = (value: string): boolean => {
   let hasLetters = false;
   for (let i = 0; i < value.length; i += 1) {
     const ch = value[i];
@@ -55,7 +55,7 @@ export const isUpper = (value: string): boolean => {
   return hasLetters;
 };
 
-export const isTitle = (value: string): boolean => {
+const isTitle = (value: string): boolean => {
   if (!value) {
     return false;
   }
@@ -63,7 +63,7 @@ export const isTitle = (value: string): boolean => {
   return first === first.toUpperCase() && first !== first.toLowerCase();
 };
 
-export const isConsonant = (char: string): boolean => {
+const isConsonant = (char: string): boolean => {
   const lower = char.toLowerCase();
   if (!/[a-zäöü]/.test(lower)) {
     return false;
@@ -71,7 +71,7 @@ export const isConsonant = (char: string): boolean => {
   return !['a', 'e', 'i', 'o', 'u', 'ä', 'ö', 'ü'].includes(lower);
 };
 
-export const applyCase = (original: string, candidate: string): string => {
+const applyCase = (original: string, candidate: string): string => {
   if (!original) {
     return candidate;
   }
@@ -84,7 +84,7 @@ export const applyCase = (original: string, candidate: string): string => {
   return candidate;
 };
 
-export const englishPluralForms = (word: string): string[] => {
+const englishPluralForms = (word: string): string[] => {
   const lower = word.trim().toLowerCase();
   if (!lower) {
     return [];
@@ -104,7 +104,7 @@ export const englishPluralForms = (word: string): string[] => {
   return [`${word}s`];
 };
 
-export const genericPluralForms = (word: string): string[] => {
+const genericPluralForms = (word: string): string[] => {
   const trimmed = word.trim();
   if (!trimmed) {
     return [];
@@ -147,7 +147,7 @@ export const germanGenderForms = (word: string): string[] => {
   ];
 };
 
-export const deduplicate = (values: string[]): string[] => {
+const deduplicate = (values: string[]): string[] => {
   if (!Array.isArray(values)) {
     return [];
   }

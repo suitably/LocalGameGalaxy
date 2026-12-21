@@ -7,7 +7,7 @@ import type { SpinnerWidget, TabletopWidget, TimerWidget, WidgetStateFace } from
 import { formatClock } from '../../../lib/utils/formatClock';
 
 /** Milliseconds counted so far, including the running stretch. */
-export function timerElapsed(timer: TimerWidget, now: number): number {
+function timerElapsed(timer: TimerWidget, now: number): number {
   return (
     timer.elapsedMs + (timer.runningSince !== undefined ? Math.max(0, now - timer.runningSince) : 0)
   );

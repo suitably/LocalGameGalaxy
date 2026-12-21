@@ -37,7 +37,7 @@ export function sanitizeGameSlug(name: string): string {
   return base || `game-${Date.now()}`;
 }
 
-export function sanitizeLegacyUrl(url?: string): string | undefined {
+function sanitizeLegacyUrl(url?: string): string | undefined {
   if (!url) return undefined;
   return url
     .replace(

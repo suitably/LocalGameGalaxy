@@ -96,7 +96,7 @@ export interface MauMauState {
 }
 
 export const HAND_SIZE = 5;
-export const SEVEN_PENALTY = 2;
+const SEVEN_PENALTY = 2;
 
 const topCard = (s: MauMauState): CardId => s.discard[s.discard.length - 1];
 

@@ -7,7 +7,7 @@
 import type { GameSnapshot } from './types';
 
 /** How long a short link waits for the game's mailbox snapshot. */
-export const MAILBOX_WAIT_MS = 15000;
+const MAILBOX_WAIT_MS = 15000;
 
 export interface JoinMailboxDeps {
   subscribe: (

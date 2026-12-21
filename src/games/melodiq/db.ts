@@ -85,7 +85,7 @@ export interface Score {
   difficulty?: string;
 }
 
-export interface StoredDirectoryHandle {
+interface StoredDirectoryHandle {
   id: string;
   handle: FileSystemDirectoryHandle;
   name: string;

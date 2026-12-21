@@ -35,7 +35,7 @@ import { PhoneWelcomeDialog } from './components/PhoneWelcomeDialog';
 // Initialize i18n bundles at module load time to prevent setState side-effects during render
 initMelodiqI18n();
 
-export const MelodiqGameContent: React.FC = () => {
+const MelodiqGameContent: React.FC = () => {
   const [searchParams] = useSearchParams();
   const isClient = searchParams.get('role') === 'client';
   const { songs, refreshSongs, getSongById, isLoading, hasConnectionError, localLibrary } =

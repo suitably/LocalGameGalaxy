@@ -67,7 +67,7 @@ export const toggleValue = <T>(list: readonly T[], value: T): T[] =>
 export const activeFilterCount = (f: CatalogFilters) =>
   f.formats.length + f.instruments.length + f.languages.length + f.genres.length;
 
-export const itemMatches = (item: CatalogItem, f: CatalogFilters) =>
+const itemMatches = (item: CatalogItem, f: CatalogFilters) =>
   anyOf(f.formats, [item.format]) && anyOf(f.instruments, item.instruments);
 
 const itemName = (item: CatalogItem) =>

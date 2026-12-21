@@ -1,4 +1,4 @@
-export type CombinationType =
+type CombinationType =
   | 'none'
   | 'pair'
   | 'two_pairs'

@@ -10,7 +10,7 @@ import { createLogger } from '../../../lib/logger';
 
 const log = createLogger('useLocalLibrary');
 
-export type FolderPermissionStatus = 'granted' | 'prompt' | 'denied' | 'none';
+type FolderPermissionStatus = 'granted' | 'prompt' | 'denied' | 'none';
 
 export interface UseLocalLibraryResult {
   isSupported: boolean;

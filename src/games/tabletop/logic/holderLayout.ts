@@ -8,20 +8,20 @@ import { calculateHandLayout } from './handLayout';
 import { isHandHolder } from './handHolder';
 import type { CardWidget, HolderWidget, TabletopWidget } from './types';
 
-export const DEFAULT_CHILD_WIDTH = 80;
-export const DEFAULT_CHILD_HEIGHT = 120;
+const DEFAULT_CHILD_WIDTH = 80;
+const DEFAULT_CHILD_HEIGHT = 120;
 /** Diagonal offset per card in a `stack` holder. */
 export const STACK_OFFSET = 2;
-export const FAN_CARD_WIDTH = 80;
+const FAN_CARD_WIDTH = 80;
 export const FAN_PADDING = 16;
-export const FAN_MIN_SPREAD = 36;
-export const FAN_MIN_TOP = 4;
+const FAN_MIN_SPREAD = 36;
+const FAN_MIN_TOP = 4;
 export const GRID_CELL_WIDTH = 84;
 export const GRID_CELL_HEIGHT = 124;
 /** Children are drawn this far above their holder. */
 export const CHILD_Z_OFFSET = 10;
 
-export interface ChildPosition {
+interface ChildPosition {
   x: number;
   y: number;
   zIndex: number;

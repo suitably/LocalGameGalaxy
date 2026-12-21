@@ -28,7 +28,7 @@ import {
 } from './luaValues';
 
 /** Iterations one loop may unroll into a routine. */
-export const MAX_LOOP_ITERATIONS = 100;
+const MAX_LOOP_ITERATIONS = 100;
 
 /** Whether an object by GUID is on the table; undefined when that is not known. */
 export type ObjectExists = (guid: string) => boolean | undefined;

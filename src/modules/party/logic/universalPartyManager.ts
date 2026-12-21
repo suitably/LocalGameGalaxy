@@ -58,7 +58,7 @@ export interface PartyRoomState {
   updatedAt: number;
 }
 
-export interface PartyPresenceMessage {
+interface PartyPresenceMessage {
   type: 'PARTY_PRESENCE';
   roomId: string;
   player: PartyPlayer;

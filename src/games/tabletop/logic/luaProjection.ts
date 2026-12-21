@@ -24,8 +24,8 @@ export interface LuaVector {
 }
 
 /** The importer's scale (`TTS_SCALE`) and margin. */
-export const DEFAULT_TTS_SCALE = 50;
-export const DEFAULT_TTS_MARGIN = 80;
+const DEFAULT_TTS_SCALE = 50;
+const DEFAULT_TTS_MARGIN = 80;
 
 export function projectionOf(game: Pick<TabletopGameDefinition, 'table' | 'scripts'>) {
   const stored = game.scripts?.projection;

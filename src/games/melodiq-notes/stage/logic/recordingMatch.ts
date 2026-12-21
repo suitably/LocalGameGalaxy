@@ -6,10 +6,10 @@ import type { YouTubeResult } from '../../../../lib/companion/songDownloadApi';
  * of silence or an intro, so ~10 % covers the same take; live cuts, extended mixes, covers with a
  * different arrangement and "1 hour" loops fall outside and need a person to look at them.
  */
-export const DURATION_TOLERANCE_MIN_SEC = 8;
-export const DURATION_TOLERANCE_RATIO = 0.1;
+const DURATION_TOLERANCE_MIN_SEC = 8;
+const DURATION_TOLERANCE_RATIO = 0.1;
 /** How many non-matching hits a person is shown to pick from. */
-export const REVIEW_CANDIDATES = 5;
+const REVIEW_CANDIDATES = 5;
 
 export const durationTolerance = (scoreSec: number) =>
   Math.max(DURATION_TOLERANCE_MIN_SEC, scoreSec * DURATION_TOLERANCE_RATIO);

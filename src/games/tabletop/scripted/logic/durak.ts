@@ -44,7 +44,7 @@ import {
 
 export { rulesOf, transferCards, type DurakRules } from './durakRules';
 
-export interface DurakPair {
+interface DurakPair {
   attack: CardId;
   defense: CardId | null;
 }

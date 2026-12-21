@@ -673,7 +673,7 @@ export const LONGO_PRESET_LUCKY_NUMBERS: [number, number][] = [
   [5, 13],
 ];
 
-export const SHEET_DEFINITIONS: Record<QwixxSheetType, SheetDefinition> = {
+const SHEET_DEFINITIONS: Record<QwixxSheetType, SheetDefinition> = {
   classic: {
     id: 'classic',
     nameKey: 'games.qwixx.sheets.classic.name',

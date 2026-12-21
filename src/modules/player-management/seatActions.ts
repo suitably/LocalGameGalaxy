@@ -40,11 +40,7 @@ export function inviteSeat<T extends SeatedPlayer>(players: T[], playerId: strin
 }
 
 /** This device opened a player's link: it plays that player from now on. */
-export function joinSeat<T extends SeatedPlayer>(
-  players: T[],
-  playerId: string,
-  linkRelay?: string,
-): T[] {
+function joinSeat<T extends SeatedPlayer>(players: T[], playerId: string, linkRelay?: string): T[] {
   return takeSeat(players, playerId, getDeviceId(), now(), {
     remote: true,
     channels: getDeviceChannels(linkRelay),

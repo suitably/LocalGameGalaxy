@@ -26,7 +26,7 @@ export type LuaRuntimeEvent =
 /** A drag counts as dropped this long after its last move. */
 export const DROP_IDLE_MS = 300;
 /** TTS colour of a sender without seat. */
-export const NO_SEAT_COLOR = 'Grey';
+const NO_SEAT_COLOR = 'Grey';
 
 type Game = Pick<TabletopGameDefinition, 'widgets' | 'scripts' | 'scriptZones'>;
 
@@ -41,7 +41,7 @@ const pickUp = (color: string, id: string): LuaRuntimeEvent[] => [
   { kind: 'event', name: 'onPickUp', args: [color], owner: id },
 ];
 
-export const dropEvents = (color: string, id: string): LuaRuntimeEvent[] => [
+const dropEvents = (color: string, id: string): LuaRuntimeEvent[] => [
   { kind: 'event', name: 'onObjectDrop', args: [color, objectRef(id)] },
   { kind: 'event', name: 'onDrop', args: [color], owner: id },
 ];

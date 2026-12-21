@@ -8,9 +8,9 @@
 import { sectionScore } from './judging';
 import type { SectionStat } from './judging';
 
-export const LADDER_SPEEDS = [0.25, 0.5, 0.75, 1] as const;
+const LADDER_SPEEDS = [0.25, 0.5, 0.75, 1] as const;
 /** Share of a pass that must be right for it to count: three stars (`stars`). */
-export const PASS_SCORE = 0.9;
+const PASS_SCORE = 0.9;
 /** Passes in a row needed to move one step up. */
 export const PASSES_PER_STEP = 3;
 /** Bars scoring below this in the performance get practised. */

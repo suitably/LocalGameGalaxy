@@ -5,7 +5,7 @@
  * handy for group sizes ("Team Red *4").
  */
 export const MAX_ENTRIES = 500;
-export const MAX_COPIES = 100;
+const MAX_COPIES = 100;
 
 const COUNT_SUFFIX = /(?:\s+[x×]|\s*\*)\s*(\d{1,3})$/i;
 

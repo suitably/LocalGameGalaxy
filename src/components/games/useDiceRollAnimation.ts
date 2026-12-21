@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 
-export const DICE_ROLL_ANIMATION_MS = 350;
+const DICE_ROLL_ANIMATION_MS = 350;
 
 export function useDiceRollAnimation(durationMs = DICE_ROLL_ANIMATION_MS) {
   const reducedMotion = usePrefersReducedMotion();
