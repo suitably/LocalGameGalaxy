@@ -26,6 +26,8 @@ Background: [ADR-0012](../adr/0012-linux-host-app.md), current state: [linux-hos
 - **Slice 2 (2026-12-11):** Flatpak manifest with Node, the server, yt-dlp; CI builds for x86_64 and aarch64 ([linux-host-app §6](../tech/linux-host-app.md#6-flatpak)).
 - **Slice 3 (2026-12-11):** release channel: tags `ludus-v*`, nightly app, changelog fragments, publishing through nexumia-de/phosh-apps ([linux-host-app §7](../tech/linux-host-app.md#7-releases-and-the-app-repository)).
 
+- **Room listener in the Flatpak (2026-12-21, #1139):** module `nexumia-listener` ([linux-host-app §6](../tech/linux-host-app.md#6-flatpak)).
+
 ## Next
 
 1. **On the phone.** Install Party Games from the `nexumia` Flatpak remote, pair the browser, download a song, sing with a second phone. Record which browsers work (WebRTC, `http://localhost` from the HTTPS page), memory use, and whether the server survives the screen locking.
@@ -34,7 +36,7 @@ Background: [ADR-0012](../adr/0012-linux-host-app.md), current state: [linux-hos
 4. **Game inside the app window** (proposed in ADR-0012): `RTCPeerConnection` bridge to the Node server; decide after step 1.
 5. **Screenshots:** `[[screenshots.shot]]` in `linux/release.toml` with demo data (fixed address and folder), so the metainfo shows the app and the release run smoke-tests the built Flatpak.
 6. **Module updates:** the toolkit's `update-check.yml` for the manifest's `x-checker-data`, and a check that `server-npm-sources.json` matches `server/package-lock.json`.
-7. **Room listener in the Flatpak:** a manifest module that builds `listener/` (Go; `org.freedesktop.Sdk.Extension.golang`, modules vendored for the offline build) and installs `nexumia-listener` next to the server's entry file, where the app already looks for it (`find_listener`). Open the UDP port in the phone's firewall if it has one, and check it on the phone with step 1.
+7. **Room listener on the phone** (with step 1): check that the log shows `[RoomListener] ready on UDP 47800` and that a guest reaches the room directly. Open UDP 47800 in the phone's firewall if it has one.
 
 ## Later: Android host without the helper
 
