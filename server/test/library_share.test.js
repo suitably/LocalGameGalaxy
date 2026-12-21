@@ -7,9 +7,16 @@ const path = require('node:path');
 
 const { ShareStore } = require('../dist/plugins/share/store.js');
 const { isLanAddress, isForwarded } = require('../dist/plugins/share/lan.js');
-const { itemHash } = require('../dist/plugins/share/manifest.js');
 
 const sha256 = (text) => crypto.createHash('sha256').update(text).digest('hex');
+/** The item hash as documented: SHA-256 over the sorted `name\0sha256\n` lines. */
+const itemHash = (files) =>
+  sha256(
+    files
+      .map((f) => `${f.name}\0${f.sha256}\n`)
+      .sort()
+      .join(''),
+  );
 
 test('isLanAddress / isForwarded', () => {
   for (const a of ['127.0.0.1', '10.1.2.3', '172.16.0.9', '172.31.255.1', '192.168.178.20']) {
@@ -300,7 +307,6 @@ test('Library share routes', async (t) => {
       ],
     );
     assert.strictEqual(detail.hash, itemHash(detail.files));
-    assert.strictEqual(detail.hash, itemHash([...detail.files].reverse()));
     assert.strictEqual(detail.bytes, song.bytes);
 
     const game = items.find((i) => i.kind === 'tabletop');
