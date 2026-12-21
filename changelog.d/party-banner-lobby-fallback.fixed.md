@@ -1,1 +1,0 @@
-- Party: the "back to the game" banner opens the room lobby when the room has no known active game, instead of GuessArt. The banner hides the button when there is no known game to go back to, since the lobby is the page you are already on.

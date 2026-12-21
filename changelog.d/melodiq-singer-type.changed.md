@@ -1,1 +1,0 @@
-- **Melodiq: one singer type** (internal): `ActivePlayer`, `MelodiqParticipant` and `ParticipantEntry` now derive from one interface, and the singer volume defaults are named constants; no behaviour change.

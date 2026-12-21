@@ -1,1 +1,0 @@
-- **Melodiq**: the session audio controller is split into focused hooks (position tracking, source-switch resume, keyboard shortcuts, autostart, volume sync); no behaviour change.

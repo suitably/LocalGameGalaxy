@@ -35,6 +35,14 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="1.1.0" date="2026-12-21">
+      <description>
+        <ul>
+          <li>Direct party rooms: when the room listener is installed, Party Games starts it with the server, so guests on the same Wi-Fi can join with one scan and no internet.</li>
+          <li>The built-in Nexumia server is updated to version 1.5.0.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-12-12">
       <description>
         <ul>

@@ -1,1 +1,0 @@
-- **Keyboard access**: custom clickable elements (Melodiq song rows and mini player, Melodiq Notes latency pad and song title, imposter voting, Storyteller saved games, Guess-the-Art letter slots, dice, tabletop seats, card picker and button widgets) can be reached with Tab and activated with Enter or Space.

@@ -1,1 +1,0 @@
-- **Touch targets**: buttons, tabs and toggles that were shorter than the 48 px minimum now use the theme size, and the small sub-48 px tap areas in the shared button, party and game toolbars now reach 48 px again.

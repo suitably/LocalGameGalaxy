@@ -1,1 +1,0 @@
-- **Companion server: downloaded songs remember their source**: a song downloaded on the server now stores its USDB id and the YouTube address it came from in its `song.json`. A later feature ("played tonight", ADR-0015) uses this so a second server can fetch exactly the same song.

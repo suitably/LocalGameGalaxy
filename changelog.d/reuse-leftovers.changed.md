@@ -1,1 +1,0 @@
-Remaining empty-list placeholders, the compose generator and Show-on-TV copy buttons, and two reduced-motion/desktop media queries now use the shared `EmptyState`, `copyText`/`useCopyToClipboard`, `usePrefersReducedMotion` and `useIsDesktop`.

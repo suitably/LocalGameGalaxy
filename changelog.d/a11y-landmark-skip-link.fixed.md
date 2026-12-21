@@ -1,1 +1,0 @@
-Accessibility: every page has a main landmark and a "Skip to content" link; the party lobby heading is readable in light mode; group cards and Imposter categories no longer clip at large text sizes; smooth scrolling respects the reduced-motion setting.

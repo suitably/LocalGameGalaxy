@@ -1,1 +1,0 @@
-- **Haptics:** all haptic feedback goes through one shared `vibrate()` helper that ignores platforms without the Vibration API and never throws; feedback strength is unchanged.

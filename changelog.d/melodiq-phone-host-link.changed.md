@@ -1,1 +1,0 @@
-- **Melodiq**: the phone's companion API requests and its connection state now go through one typed module instead of `window` events; no behaviour change.

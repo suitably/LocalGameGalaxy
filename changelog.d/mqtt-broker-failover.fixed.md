@@ -1,1 +1,0 @@
-- **Party rooms when a connection service is blocked**: the app now uses all its MQTT brokers at the same time instead of only the first one, so a DNS filter or outage that blocks one broker no longer leaves the room empty.

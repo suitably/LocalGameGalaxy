@@ -1,1 +1,0 @@
-- **Internal: one helper for short local ids**: `localId()` replaces ten inline `Math.random().toString(36)` id builders in tabletop, Imposter, Storyteller, GuessArt, Melodiq and the MQTT mailbox; new ids come from Web Crypto, existing ids stay valid. No visible change.

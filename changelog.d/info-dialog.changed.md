@@ -1,1 +1,0 @@
-- **Rules/help dialogs: shared frame** — rules, help and info dialogs (Wordle, Whisperword, GuessArt, Imposter, Knister, Tabletop, Werewolf roles) now share one `InfoDialog` with a close X and footer button; the Tabletop rules dialog is full screen on phones.

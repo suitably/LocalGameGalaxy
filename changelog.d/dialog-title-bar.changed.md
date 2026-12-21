@@ -1,1 +1,0 @@
-- **Dialogs: shared header** — dialogs with a close button now share one `DialogTitleBar` (consistent title weight and close label).

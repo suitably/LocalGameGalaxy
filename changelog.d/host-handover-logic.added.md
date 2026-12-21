@@ -1,1 +1,0 @@
-- **Two host devices, groundwork** (ADR-0015): a device with the host app can announce itself as a standby host, the host can hand the room over to another player, and when the host is gone a standby host is preferred for the takeover. No button yet.

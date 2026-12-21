@@ -1,1 +1,0 @@
-- Loading placeholders in app shell, settings, Imposter, DrawPot, GuessArt and Storyteller share one `LoadingState` component with an accessible status label.

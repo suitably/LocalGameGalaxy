@@ -1,1 +1,0 @@
-- **Serverless party rooms, groundwork** (ADR-0014): texts of the two join QR codes and the host and guest side of a direct connection for a party room (`src/modules/party/logic/qrJoin.ts`, `partyQrLinks.ts`). The screens follow.
