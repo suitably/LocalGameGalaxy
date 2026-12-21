@@ -1,0 +1,1 @@
+- **Companion server: share the library with one other device** (ADR-0015): the owner can open a read-only, time-limited share for one device on the local network (one-time code). The other server gets a list of songs and own tabletop games with sizes and content hashes and can download files, also in parts. Server routes only; the app screen follows.

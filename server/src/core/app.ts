@@ -8,6 +8,8 @@ import { pairingStore, registerPairingRoutes } from './pairing';
 import { registerRoomListenerRoutes } from './roomListener';
 import { serverConfig } from '../config';
 import { SIGNALING_PATH } from './signaling';
+import { registerShareRoutes } from '../plugins/share';
+import { shareStore } from '../plugins/share/store';
 
 export async function createGalaxyServer(config: ServerConfig): Promise<Hono<HonoEnv>> {
   const app = new Hono<HonoEnv>();
@@ -91,6 +93,11 @@ export async function createGalaxyServer(config: ServerConfig): Promise<Hono<Hon
 
   // Load requested plugins
   await loadPlugins(app, config);
+
+  // Library sharing with one other device on the LAN (ADR-0015); only where a library exists.
+  if (config.activePlugins.some((p) => ['melodiq', 'tabletop'].includes(p.trim().toLowerCase()))) {
+    registerShareRoutes(app, config.shareStore ?? shareStore);
+  }
 
   return app;
 }

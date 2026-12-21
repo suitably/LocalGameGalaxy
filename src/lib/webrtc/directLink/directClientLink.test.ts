@@ -185,6 +185,25 @@ describe('DirectClientLink', () => {
     expect(link.failures).toBe(1);
   });
 
+  it('keeps retrying when no peer connection can be created', async () => {
+    let attempts = 0;
+    const link = new DirectClientLink({
+      join: JOIN,
+      hello: {},
+      retryMs: [100],
+      createPeer: () => {
+        attempts += 1;
+        throw new Error('no WebRTC');
+      },
+    });
+    link.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(link.state).toBe('waiting');
+    await vi.advanceTimersByTimeAsync(100);
+    expect(attempts).toBe(2);
+    link.close();
+  });
+
   it('stops for good on close()', async () => {
     const { link, peers } = guestSetup();
     link.start();

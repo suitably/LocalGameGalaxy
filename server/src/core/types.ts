@@ -1,6 +1,7 @@
 import type { RoomListenerInfo } from './roomListener';
 import type { Hono } from 'hono';
 import type { PairingStore } from './pairing';
+import type { ShareStore } from '../plugins/share/store';
 
 export interface ApiKey {
   id: string;
@@ -42,6 +43,8 @@ export interface ServerConfig {
   modelsDir?: string;
   /** Pairing code store; defaults to the process-wide one (tests inject their own). */
   pairingStore?: PairingStore;
+  /** Library share store; defaults to the process-wide one (tests inject their own). */
+  shareStore?: ShareStore;
   /** Room listener state (ADR-0014 path A); absent when no helper runs. */
   roomListenerInfo?: () => RoomListenerInfo | null;
 }

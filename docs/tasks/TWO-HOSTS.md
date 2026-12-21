@@ -31,12 +31,12 @@ Decisions: [ADR-0015](../adr/0015-two-host-devices.md). No GitHub issues exist f
 
 ## B. "Played tonight"
 
-5. **Recipe model** (logic + tests): item types (song, tabletop game, playlist, score), ids, merge by union. Read the server's song and tabletop metadata first (ADR-0015 open point 2).
+5. **Recipe model** (logic + tests): item types (song, tabletop game, playlist, score), ids, merge by union. Read the server's song and tabletop metadata first (ADR-0015 open point 2). **Built** (PR #1130): `src/modules/party/logic/playedTonight.ts` and `playedTonightMerge.ts`. Finding: the server stores no USDB id, so song recipes name a USDB search and the stream URL only; decided 2026-12-21: the download stores the USDB id in `song.json` (own server PR, open); details in [sync-protocol](../tech/sync-protocol.md).
 6. **Sync and screen:** hosts publish additions over the room transport; a "Played tonight" list on host devices with "Add to my library" (own server fetches from the source).
 
 ## C. Library sharing
 
-7. **Server:** read-only share (one-time code, time limit, LAN only), manifest route with hashes and sizes, ranged file download. Server tests; update `docs/tech/server-security.md`. Decide the token scope (ADR-0015 open point 3).
+7. **Server:** read-only share (one-time code, time limit, LAN only), manifest route with hashes and sizes, ranged file download. Server tests; update `docs/tech/server-security.md`. Decide the token scope (ADR-0015 open point 3). **Built** (PR #1126): `server/src/plugins/share/`, routes and decisions in [server-security §3b](../tech/server-security.md#3b-library-share-for-one-other-device-adr-0015-two-hosts-slice-7).
 8. **Server pull client and UI:** list the other server's manifest, choose, download with resume and hash check, skip existing. The copyright note in the UI.
 
 ## Later
