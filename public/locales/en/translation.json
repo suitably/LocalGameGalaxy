@@ -2908,6 +2908,13 @@
     "addWordShort": "Word +"
   },
   "party": {
+    "playedTonight": {
+      "title": "Played tonight",
+      "add": "Add to my library",
+      "started": "Download started",
+      "owned": "In your library",
+      "failed": "Your server could not fetch it."
+    },
     "hubBannerTitle": "Party room (multiplayer)",
     "hubBannerSubtitle": "One party room for the whole evening: Connect friends & play Drawing Telephone together.",
     "openLobby": "Open party room ➔",

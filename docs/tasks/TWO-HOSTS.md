@@ -32,7 +32,7 @@ Decisions: [ADR-0015](../adr/0015-two-host-devices.md). No GitHub issues exist f
 ## B. "Played tonight"
 
 5. **Recipe model** (logic + tests): item types (song, tabletop game, playlist, score), ids, merge by union. Read the server's song and tabletop metadata first (ADR-0015 open point 2). **Built** (PR #1130): `src/modules/party/logic/playedTonight.ts` and `playedTonightMerge.ts`. Finding: the server stores no USDB id, so a download now writes `source` into `song.json` and recipes name the exact USDB id (PR #1134); older songs keep the USDB search; details in [sync-protocol](../tech/sync-protocol.md).
-6. **Sync and screen:** hosts publish additions over the room transport; a "Played tonight" list on host devices with "Add to my library" (own server fetches from the source).
+6. **Sync and screen:** hosts publish additions over the room transport; a "Played tonight" list on host devices with "Add to my library" (own server fetches from the source). **Built** (#1148): [sync-protocol](../tech/sync-protocol.md). Not yet collected: playlists and scores (the model supports both). Not tried on two real host phones.
 
 ## C. Library sharing
 
