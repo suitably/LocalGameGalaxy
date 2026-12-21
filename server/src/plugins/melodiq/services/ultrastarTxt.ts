@@ -1,3 +1,7 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { inSongFolder } from './songFolder';
+
 /**
  * Pure UltraStar .txt helpers used by the download pipeline [ID: SERVER-MELODIQ-ULTRASTAR-TXT]
  */
@@ -91,4 +95,11 @@ export function extractYouTubeId(str?: string | null): string | null {
     return trimmed;
   }
   return null;
+}
+
+/** Overwrites a song's karaoke `.txt`. */
+export function writeSongTxt(safePath: string, txtContent: string): Promise<void> {
+  return inSongFolder(path.dirname(safePath), () =>
+    fs.promises.writeFile(safePath, txtContent, 'utf-8'),
+  );
 }

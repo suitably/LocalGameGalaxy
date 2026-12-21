@@ -10,7 +10,8 @@ import {
   scanSongs,
   addOrUpdateSongInCache,
 } from '../services/scanner';
-import { deleteSongFromDisk, writeSongTxt } from '../services/songFolder';
+import { deleteSongFromDisk } from '../services/songFolder';
+import { writeSongTxt } from '../services/ultrastarTxt';
 import type { HonoEnv, Song, ClientSong } from '../../../core/types';
 import { getRequestToken } from '../../../core/auth';
 

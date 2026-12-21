@@ -5,7 +5,7 @@ import { serverConfig } from '../../../config';
 import { cleanUploadName, findScoreFiles, isScoreFileName } from '../../../utils/scoreFiles';
 import { withKeyLock } from '../../../utils/keyedLock';
 import { readParts } from './partSettings';
-import { readSource } from './songSource';
+import { sourceField } from './songSource';
 import type { ScorePartSettings, Song, SongSource } from '../../../core/types';
 
 /**
@@ -42,7 +42,6 @@ export interface SongMeta {
   labels: Record<string, string>;
   /** Hidden and renamed parts per score file (#564). */
   parts: Record<string, ScorePartSettings>;
-  /** Where a download fetched the song from; missing for songs that were not downloaded here. */
   source?: SongSource;
 }
 
@@ -120,11 +119,6 @@ export function parseSongMetaBody(body: unknown): SongMetaInput | string {
   }
   return input;
 }
-
-const sourceField = (raw: unknown): Pick<SongMeta, 'source'> => {
-  const source = readSource(raw);
-  return source ? { source } : {};
-};
 
 /** The folder's `song.json`, or null when it is missing or unreadable. */
 export async function readSongMeta(folder: string): Promise<SongMeta | null> {
@@ -374,11 +368,4 @@ export async function deleteSongFromDisk(
       if (file && fs.existsSync(file)) await fs.promises.unlink(file);
     }
   });
-}
-
-/** Overwrites a song's karaoke `.txt`. */
-export function writeSongTxt(safePath: string, txtContent: string): Promise<void> {
-  return inSongFolder(path.dirname(safePath), () =>
-    fs.promises.writeFile(safePath, txtContent, 'utf-8'),
-  );
 }

@@ -150,7 +150,10 @@ export interface Song {
   source?: SongSource;
 }
 
-/** Origin of a downloaded song (ADR-0015, Q41); each field only when the download had it. */
+/**
+ * Origin of a downloaded song (ADR-0015, Q41), kept in `song.json`; each field only when the
+ * download had it. Missing for songs that were not downloaded on this server.
+ */
 export interface SongSource {
   /** USDB song id of the karaoke `.txt`. */
   usdbId?: string;

@@ -14,3 +14,9 @@ export const readSource = (raw: unknown): SongSource | null => {
   };
   return source.usdbId || source.youtubeUrl ? source : null;
 };
+
+/** The `source` field of a `song.json` for spreading into its meta; empty when there is none. */
+export const sourceField = (raw: unknown): { source?: SongSource } => {
+  const source = readSource(raw);
+  return source ? { source } : {};
+};
