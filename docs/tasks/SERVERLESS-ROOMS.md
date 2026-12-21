@@ -23,7 +23,7 @@ sources:
 
 # Party rooms without a server: remaining slices
 
-Background and decisions: [ADR-0014](../adr/0014-serverless-room-handshake.md). No GitHub issues exist for these slices yet. Path A (listener in the host app) is not part of this file: its spike is done ([report](../reports/2026-12-20-webrtc-direct-listener-spike.md)) and waits for the maintainer's answers to Q37 and Q38.
+Background and decisions: [ADR-0014](../adr/0014-serverless-room-handshake.md). No GitHub issues exist for these slices yet. Path A (listener in the host app) is not part of this file: its spike is done ([report](../reports/2026-12-20-webrtc-direct-listener-spike.md)); the maintainer chose the pion (Go) helper, Linux first (ADR-0014 status).
 
 ## Done (merged)
 
@@ -56,9 +56,7 @@ Nothing in the app uses the star for party rooms yet. Not tested: phones, Firefo
 6. **Reconnect screens** for a guest that lost its link, and a leave warning on the host.
 7. **Device run** (Android Chrome, iOS Safari, Firefox; home Wi-Fi and phone hotspot), written up in `docs/reports/`.
 
-## Open questions
+## Decided (maintainer, 2026-12-21)
 
-Both are [open-questions Q39](../open-questions.md) (maintainer):
-
-- What does a guest see when the host of a star room is gone? Host takeover is not possible on the star. Proposal: the existing "Waiting for the host to reconnect …" state, no takeover. Maintainer decision if takeover matters.
-- Should a room that has QR guests still publish to the brokers when the host is online (mixed room), or only when no guest is linked? Slice 2 assumes mixed.
+- Host gone in a QR-linked room: no takeover, guests see "Waiting for the host to reconnect …".
+- Mixed rooms: the host also publishes to the brokers while online and forwards between star and brokers (slice 2 as written).
