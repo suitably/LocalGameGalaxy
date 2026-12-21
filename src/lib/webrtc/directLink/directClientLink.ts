@@ -127,7 +127,14 @@ export class DirectClientLink {
 
   private async connect(): Promise<void> {
     this.setState('connecting');
-    const pc = this.createPeer();
+    let pc: PeerConnectionLike;
+    try {
+      pc = this.createPeer();
+    } catch (err) {
+      log.warn('No peer connection could be created:', err);
+      this.lost();
+      return;
+    }
     this.pc = pc;
     const lost = () => {
       if (this.pc === pc) this.lost();

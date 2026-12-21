@@ -1,0 +1,1 @@
+- **Party room: the direct connection follows the host** (ADR-0015): when the host role moves to another device with the Nexumia server and room listener, that device opens its listener and the other players connect to it by themselves.
