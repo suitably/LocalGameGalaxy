@@ -1,0 +1,63 @@
+/**
+ * Guest: the code the host scans for a direct connection [ID: COMP-PARTY-DIRECT-LINK-CARD]
+ * (ADR-0014 path B). The lobby below keeps working over the connection services meanwhile.
+ */
+import React, { useState } from 'react';
+import { Alert, Box, Button, Card, Typography } from '@mui/material';
+import { useTranslation } from 'react-i18next';
+import { QrCodeBox } from '../../../modules/sharing/ShareLinkBlock';
+import { usePartyQrGuest } from '../../../modules/party';
+
+export const PartyDirectLinkCard: React.FC<{ roomId: string; isHost: boolean }> = ({
+  roomId,
+  isHost,
+}) => {
+  const { t } = useTranslation();
+  const link = usePartyQrGuest(roomId, isHost);
+  const [dismissed, setDismissed] = useState(false);
+  if (!link || dismissed) return null;
+
+  if (link.state === 'open') {
+    return (
+      <Alert severity="success" onClose={() => setDismissed(true)} sx={{ mb: 2 }}>
+        {t('party.direct.guestConnected')}
+      </Alert>
+    );
+  }
+  if (link.state === 'failed' || link.state === 'closed') {
+    return (
+      <Alert severity="info" onClose={() => setDismissed(true)} sx={{ mb: 2 }}>
+        {t(`party.direct.guest_${link.state}`)}
+      </Alert>
+    );
+  }
+  if (!link.answerText) return null;
+
+  return (
+    <Card
+      variant="outlined"
+      sx={{
+        p: 2,
+        mb: 2,
+        borderRadius: 3,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: 1.5,
+      }}
+    >
+      <Typography variant="subtitle1" fontWeight={700} textAlign="center">
+        {t('party.direct.guestTitle')}
+      </Typography>
+      <QrCodeBox value={link.answerText} size={240} label={t('party.direct.guestQrLabel')} />
+      <Typography variant="body2" color="text.secondary" textAlign="center">
+        {t('party.direct.guestHint')}
+      </Typography>
+      <Box>
+        <Button size="small" onClick={() => setDismissed(true)}>
+          {t('party.direct.notNow')}
+        </Button>
+      </Box>
+    </Card>
+  );
+};

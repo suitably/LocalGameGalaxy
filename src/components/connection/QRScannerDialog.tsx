@@ -20,6 +20,10 @@ export interface QRScannerDialogProps {
   onClose: () => void;
   /** Called with the raw decoded text when a QR code is successfully scanned */
   onScan: (decodedText: string) => void;
+  /** Replaces the default title (translated by the caller). */
+  title?: string;
+  /** Replaces the default hint about what to scan (translated by the caller). */
+  description?: string;
 }
 
 /**
@@ -27,7 +31,13 @@ export interface QRScannerDialogProps {
  * Uses the html5-qrcode library which works both in the browser and inside a
  * Capacitor Android WebView (requires android.permission.CAMERA in manifest).
  */
-export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({ open, onClose, onScan }) => {
+export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
+  open,
+  onClose,
+  onScan,
+  title,
+  description,
+}) => {
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isStarting, setIsStarting] = useState(false);
@@ -129,13 +139,14 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({ open, onClose,
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1.5, pb: 1 }}>
         <QrCodeScannerIcon sx={{ color: 'secondary.main' }} />
         <Typography variant="h6" component="span" sx={{ fontWeight: 700 }}>
-          Scan QR Code
+          {title ?? 'Scan QR Code'}
         </Typography>
       </DialogTitle>
 
       <DialogContent>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Point your camera at the QR code on the Host screen to join automatically.
+          {description ??
+            'Point your camera at the QR code on the Host screen to join automatically.'}
         </Typography>
 
         {/* Camera viewfinder – html5-qrcode mounts into this div */}
