@@ -2528,6 +2528,52 @@
     "error_failed": "Connection failed. Check the URL or CORS.",
     "connection": {
       "status_disconnected": "Not connected"
+    },
+    "library_share": {
+      "title": "Share library between two servers",
+      "desc": "Two Nexumia servers on the same network can copy songs and own tabletop games from each other. Nothing is shared until you open a share, and the other device can only read.",
+      "note_title": "Your responsibility",
+      "note_text": "Only what you choose is copied. Recordings, videos and song texts are often protected by copyright. Whether you may pass them on or copy them is your responsibility.",
+      "note_confirm": "Understood",
+      "address": "Address",
+      "code": "Code",
+      "give_title": "Share my library",
+      "give_desc": "Opens the library of this server for one other device, read-only and for two hours.",
+      "give_open": "Share with one device",
+      "give_new_code": "New code (ends the current share)",
+      "give_stop": "Stop sharing",
+      "give_enter": "Enter this on the other device under “Copy from another device”:",
+      "give_joined": "{{name}} ({{address}}) is connected and can read the library.",
+      "give_code_gone": "The code has expired or was shown in another window. Create a new code if no device has joined.",
+      "give_ends_one": "The share ends in {{count}} minute.",
+      "give_ends_other": "The share ends in {{count}} minutes.",
+      "take_title": "Copy from another device",
+      "take_desc": "Open “Share my library” on the other device and enter its address and code here.",
+      "take_connected": "Connected to {{url}}. Choose what to copy to this server.",
+      "connect": "Connect",
+      "connecting": "Connecting…",
+      "disconnect": "Disconnect",
+      "empty": "The other server shares no items.",
+      "search": "Search",
+      "folder_exists": "Folder exists",
+      "copy_one": "Copy {{count}} item ({{size}})",
+      "copy_other": "Copy {{count}} items ({{size}})",
+      "toggle_all": "Select all / none",
+      "cancel_copy": "Cancel",
+      "progress": "Copy progress",
+      "summary": "Copied: {{copied}} · already here: {{present}} · failed: {{failed}} · open: {{open}}",
+      "kind": {
+        "song": "Song",
+        "tabletop": "Tabletop game"
+      },
+      "status": {
+        "pending": "Waiting",
+        "running": "Copying",
+        "done": "Copied",
+        "present": "Already here",
+        "error": "Failed",
+        "cancelled": "Cancelled"
+      }
     }
   },
   "connection": {

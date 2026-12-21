@@ -2528,6 +2528,52 @@
     "error_failed": "Verbindung fehlgeschlagen. URL oder CORS prüfen.",
     "connection": {
       "status_disconnected": "Nicht verbunden"
+    },
+    "library_share": {
+      "title": "Bibliothek zwischen zwei Servern teilen",
+      "desc": "Zwei Nexumia-Server im selben Netzwerk können Songs und eigene Tabletop-Spiele voneinander kopieren. Nichts wird geteilt, bis du eine Freigabe öffnest, und das andere Gerät kann nur lesen.",
+      "note_title": "Deine Verantwortung",
+      "note_text": "Kopiert wird nur, was du auswählst. Aufnahmen, Videos und Songtexte sind oft urheberrechtlich geschützt. Ob du sie weitergeben oder kopieren darfst, liegt in deiner Verantwortung.",
+      "note_confirm": "Verstanden",
+      "address": "Adresse",
+      "code": "Code",
+      "give_title": "Meine Bibliothek teilen",
+      "give_desc": "Öffnet die Bibliothek dieses Servers für ein anderes Gerät, nur lesend und für zwei Stunden.",
+      "give_open": "Mit einem Gerät teilen",
+      "give_new_code": "Neuer Code (beendet die laufende Freigabe)",
+      "give_stop": "Freigabe beenden",
+      "give_enter": "Gib das auf dem anderen Gerät unter „Von einem anderen Gerät kopieren“ ein:",
+      "give_joined": "{{name}} ({{address}}) ist verbunden und kann die Bibliothek lesen.",
+      "give_code_gone": "Der Code ist abgelaufen oder wurde in einem anderen Fenster angezeigt. Erzeuge einen neuen Code, falls noch kein Gerät verbunden ist.",
+      "give_ends_one": "Die Freigabe endet in {{count}} Minute.",
+      "give_ends_other": "Die Freigabe endet in {{count}} Minuten.",
+      "take_title": "Von einem anderen Gerät kopieren",
+      "take_desc": "Öffne auf dem anderen Gerät „Meine Bibliothek teilen“ und gib hier dessen Adresse und Code ein.",
+      "take_connected": "Verbunden mit {{url}}. Wähle aus, was auf diesen Server kopiert werden soll.",
+      "connect": "Verbinden",
+      "connecting": "Verbinde…",
+      "disconnect": "Trennen",
+      "empty": "Der andere Server teilt keine Einträge.",
+      "search": "Suchen",
+      "folder_exists": "Ordner vorhanden",
+      "copy_one": "{{count}} Eintrag kopieren ({{size}})",
+      "copy_other": "{{count}} Einträge kopieren ({{size}})",
+      "toggle_all": "Alle / keine auswählen",
+      "cancel_copy": "Abbrechen",
+      "progress": "Kopierfortschritt",
+      "summary": "Kopiert: {{copied}} · schon vorhanden: {{present}} · fehlgeschlagen: {{failed}} · offen: {{open}}",
+      "kind": {
+        "song": "Song",
+        "tabletop": "Tabletop-Spiel"
+      },
+      "status": {
+        "pending": "Wartet",
+        "running": "Kopiert",
+        "done": "Kopiert",
+        "present": "Schon vorhanden",
+        "error": "Fehlgeschlagen",
+        "cancelled": "Abgebrochen"
+      }
     }
   },
   "connection": {
