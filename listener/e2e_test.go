@@ -4,7 +4,9 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http/httptest"
+	"net/netip"
 	"regexp"
 	"strings"
 	"testing"
@@ -26,9 +28,18 @@ type testGuest struct {
 
 func dialGuest(t *testing.T, port int, certHash string) *testGuest {
 	t.Helper()
+	return dialGuestAt(t, "127.0.0.1", port, certHash)
+}
+
+func dialGuestAt(t *testing.T, address string, port int, certHash string) *testGuest {
+	t.Helper()
+	family, network := "IP4", webrtc.NetworkTypeUDP4
+	if strings.Contains(address, ":") {
+		family, network = "IP6", webrtc.NetworkTypeUDP6
+	}
 	se := webrtc.SettingEngine{}
 	se.SetIncludeLoopbackCandidate(true)
-	se.SetNetworkTypes([]webrtc.NetworkType{webrtc.NetworkTypeUDP4})
+	se.SetNetworkTypes([]webrtc.NetworkType{network})
 	pc, err := webrtc.NewAPI(webrtc.WithSettingEngine(se)).NewPeerConnection(webrtc.Configuration{})
 	if err != nil {
 		t.Fatal(err)
@@ -58,12 +69,12 @@ func dialGuest(t *testing.T, port int, certHash string) *testGuest {
 	}
 	hostName := hostNamePrefix + pwd
 	answer := strings.Join([]string{
-		"v=0", "o=- 0 0 IN IP4 127.0.0.1", "s=-", "t=0 0", "a=ice-lite",
-		fmt.Sprintf("m=application %d UDP/DTLS/SCTP webrtc-datachannel", port), "c=IN IP4 127.0.0.1",
+		"v=0", fmt.Sprintf("o=- 0 0 IN %s %s", family, address), "s=-", "t=0 0", "a=ice-lite",
+		fmt.Sprintf("m=application %d UDP/DTLS/SCTP webrtc-datachannel", port), fmt.Sprintf("c=IN %s %s", family, address),
 		"a=mid:0", "a=ice-ufrag:" + hostName, "a=ice-pwd:" + hostName,
 		"a=fingerprint:sha-256 " + strings.Join(hex, ":"), "a=setup:passive",
 		"a=sctp-port:5000", "a=max-message-size:262144",
-		fmt.Sprintf("a=candidate:1 1 UDP 2130706431 127.0.0.1 %d typ host", port), "a=end-of-candidates", "",
+		fmt.Sprintf("a=candidate:1 1 UDP 2130706431 %s %d typ host", address, port), "a=end-of-candidates", "",
 	}, "\r\n")
 	if err := pc.SetRemoteDescription(webrtc.SessionDescription{Type: webrtc.SDPTypeAnswer, SDP: answer}); err != nil {
 		t.Fatal(err)
@@ -197,6 +208,68 @@ func TestGuestJoinsWithAddressPortAndHashOnly(t *testing.T) {
 	_ = ben.pc.Close()
 	if f := host.next(t); f.T != "left" || f.ID != "ben" {
 		t.Fatalf("left: %+v", f)
+	}
+}
+
+// One guest per family on the same port, both in the same room.
+func TestGuestsJoinOverIPv6AndIPv4(t *testing.T) {
+	probe, err := net.ListenPacket("udp6", "[::1]:0")
+	if err != nil {
+		t.Skipf("no IPv6 on this machine: %v", err)
+	}
+	_ = probe.Close()
+	port, certHash, hostURL := startListener(t)
+	host := dialHost(t, hostURL+"secret")
+	host.next(t)
+	for _, address := range []string{"::1", "127.0.0.1"} {
+		guest := dialGuestAt(t, address, port, certHash)
+		guest.waitOpen(t)
+		_ = guest.dc.SendText("hello")
+		hello := host.next(t)
+		if hello.T != "hello" {
+			t.Fatalf("%s: hello: %+v", address, hello)
+		}
+		host.send(t, hostFrame{T: "admit", Peer: hello.Peer, ID: address})
+		if f := guest.next(t); f != welcomeFrame {
+			t.Fatalf("%s: welcome: %q", address, f)
+		}
+		_ = guest.dc.SendText("move")
+		if f := host.next(t); f.T != "msg" || f.From != address || f.Data != "move" {
+			t.Fatalf("%s: msg: %+v", address, f)
+		}
+	}
+}
+
+func TestIPv6PortTakenKeepsIPv4(t *testing.T) {
+	taken, err := net.ListenUDP("udp6", &net.UDPAddr{})
+	if err != nil {
+		t.Skipf("no IPv6 on this machine: %v", err)
+	}
+	defer taken.Close()
+	cert, certHash, err := loadCertificate(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	port := taken.LocalAddr().(*net.UDPAddr).Port
+	acceptor, err := NewAcceptor(NewHub(), cert, port)
+	if err != nil {
+		t.Fatalf("IPv4 did not start: %v", err)
+	}
+	t.Cleanup(acceptor.Close)
+	dialGuest(t, port, certHash).waitOpen(t)
+}
+
+func TestGuestOfferNamesTheAddressFamily(t *testing.T) {
+	for from, want := range map[string]string{
+		"192.168.1.5:4000":          "IN IP4 192.168.1.5\r\n",
+		"[::ffff:192.168.1.5]:4000": "IN IP4 192.168.1.5\r\n",
+		"[fd00::5]:4000":            "IN IP6 fd00::5\r\n",
+	} {
+		offer := guestOffer("name", "password", netip.MustParseAddrPort(from))
+		address := strings.TrimSpace(want[len("IN IP4 "):])
+		if strings.Count(offer, want) != 2 || !strings.Contains(offer, " "+address+" 4000 typ host\r\n") {
+			t.Errorf("%s: %q", from, offer)
+		}
 	}
 }
 
