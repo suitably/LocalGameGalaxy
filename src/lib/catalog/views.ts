@@ -20,10 +20,6 @@ export const hubGames = (): CatalogEntry[] =>
 /** Tool tiles of the hub (score keepers, draws), shown apart from the games. */
 export const hubTools = (): CatalogEntry[] => CATALOG.filter((e) => listed(e) && e.kind === 'tool');
 
-/** The page of a route entry by id (the party room's entry, for the hub's room button). */
-export const routeOf = (id: string): string | undefined =>
-  ROUTE_GAMES.find((g) => g.id === id)?.launch.route;
-
 /** Entries listed in one place (a Spieltisch section, the hub, or hidden ones). */
 export const entriesIn = (listing: Listing): CatalogEntry[] =>
   CATALOG.filter((e) => e.listing === listing);
