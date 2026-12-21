@@ -10,7 +10,7 @@ generated:
   by: claude-code
 verified:
   at: 2026-12-21
-  method: 'Design only. Grepped the files named below for existence (`server/src/core/pairing.ts`, `roomStar.ts`, `universalPartyManager.ts`); nothing was run. Every mechanism below is a plan.'
+  method: 'Decision 4 "Manifest first" and open point 3 corrected against server/src/plugins/share/ (slice 7, built and tested). The rest: design only. Grepped the files named below for existence (`server/src/core/pairing.ts`, `roomStar.ts`, `universalPartyManager.ts`); nothing was run. Every mechanism below is a plan.'
 sources:
   - '0014-serverless-room-handshake.md'
   - '../tasks/ROOM-LISTENER.md'
@@ -64,7 +64,7 @@ While both are in the room, hosts keep one small shared list of what was used: s
 
 - **Not over the room star.** It carries small messages; media goes server to server over HTTP on the LAN.
 - **Explicit consent, pull only.** The owner opens a share for one other device ("Share my library with this device", one-time code, time-limited, read-only). The other device's server then lists and pulls. Nothing is pushed, nothing is shared by default.
-- **Manifest first.** The sharing server lists items with content hashes and sizes; the puller chooses items or collections, downloads with resume, verifies the hash, and skips what it already has.
+- **Manifest first.** The sharing server lists items with file counts and sizes; an item's files with content hashes (SHA-256) come from a route per item, because hashing a whole library for one list would read every media file. The puller chooses items, downloads with resume, verifies the hash, and skips what it already has.
 - **Copyright stays with the user.** The app copies only what a user picked; it never copies foreign media automatically, and the UI says once that sharing recordings is the user's responsibility.
 
 ## Alternatives considered
@@ -84,7 +84,7 @@ While both are in the room, hosts keep one small shared list of what was used: s
 
 1. **Mirroring a running game's host state** to the standby host (which games, how often, size). Without it an unplanned host loss ends the running game.
 2. **Which sources a recipe can name** and whether the other server can always fetch them. **Unverified:** the song source fields in the server's library were not read for this ADR.
-3. **Share token scope:** reuse `/api/pair` keys with a read-only scope, or a separate share token. **Unverified:** whether API keys have scopes today.
+3. ~~Share token scope~~ **Decided (slice 7, 2026-12-21):** a separate share token, in memory only and bound to the redeeming device's address. API keys have no read-only scope (any valid key may create songs and upload files), so `/api/pair` keys are not reused. [server-security §3b](../tech/server-security.md#3b-library-share-for-one-other-device-adr-0015-two-hosts-slice-7)
 4. **Android:** both mechanisms need the Android host (ADR-0014 path A, later).
 
 ## Slices
