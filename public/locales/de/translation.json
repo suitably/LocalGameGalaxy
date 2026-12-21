@@ -2875,6 +2875,7 @@
     "invitePrompt": "Freunde einladen: 1× scannen für den ganzen Abend.",
     "direct": {
       "hostHint": "Kein Internet? Nach dem Scannen zeigt das Handy deines Gastes einen Code. Scanne ihn hier, um euch direkt zu verbinden.",
+      "relayHint": "Du bist direkt verbunden. Füge für den Host einen Spieler hinzu: Lass ihn diesen QR-Code scannen und scanne dann den Code, den sein Handy zeigt.",
       "scanGuest": "Code des Gastes scannen",
       "scanTitle": "Code des Gastes scannen",
       "scanDescription": "Richte die Kamera auf den Code auf dem Handy deines Gastes. Halte es so, dass der ganze Code in den Rahmen passt.",

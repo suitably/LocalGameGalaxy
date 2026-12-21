@@ -12,11 +12,13 @@ import type { ScanResult } from '../../../modules/party';
 interface Props {
   guests: number;
   acceptScan: (text: string) => Promise<ScanResult>;
+  /** What scanning does here (host, or a participant adding a player for the host). */
+  hint: string;
 }
 
 const SEVERITY = { accepted: 'success', refused: 'warning', 'not-an-answer': 'warning' } as const;
 
-export const PartyDirectScan: React.FC<Props> = ({ guests, acceptScan }) => {
+export const PartyDirectScan: React.FC<Props> = ({ guests, acceptScan, hint }) => {
   const { t } = useTranslation();
   const [scannerOpen, setScannerOpen] = useState(false);
   const [result, setResult] = useState<ScanResult | null>(null);
@@ -29,7 +31,7 @@ export const PartyDirectScan: React.FC<Props> = ({ guests, acceptScan }) => {
   return (
     <Box display="flex" flexDirection="column" alignItems="center" gap={1}>
       <Typography variant="caption" color="text.secondary" textAlign="center">
-        {t('party.direct.hostHint')}
+        {hint}
       </Typography>
       <Button
         size="small"

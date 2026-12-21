@@ -1,0 +1,1 @@
+- **Party room without internet: add players from any connected phone** (ADR-0014): a guest who is connected directly can show the invite QR code and scan the new player's code for the host. Useful when the host has no camera or its screen is out of reach.

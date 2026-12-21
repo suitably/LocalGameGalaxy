@@ -9,7 +9,14 @@
 import { QrClientLink, type QrClientState } from '../../../lib/webrtc/qrLink/qrClientLink';
 import { QrHostLink } from '../../../lib/webrtc/qrLink/qrHostLink';
 import type { PeerConnectionFactory } from '../../../lib/webrtc/qrLink/peerConnectionLike';
-import { setRoomStar } from '../../room-game';
+import { getRoomTransport, setRoomStar, type RoomTransport } from '../../room-game';
+import { localId } from '../../../lib/secureRandom';
+import {
+  createPartyQrRelayClient,
+  servePartyQrRelay,
+  type RelayClient,
+  type ScanResult,
+} from './partyQrRelay';
 import { formatAnswer, parseAnswer, type QrHandshake } from './qrJoin';
 
 type Listener = () => void;
@@ -40,21 +47,37 @@ export interface PartyQrHostSnapshot {
   guests: number;
 }
 
-/** `accepted`: the connection attempt started; the guest counts once its channel is open. */
-export type ScanResult = 'accepted' | 'not-an-answer' | 'refused';
+export type { ScanResult };
+
+/** An offer made for a relaying participant is dropped when nobody answers it in this time. */
+const RELAY_OFFER_TTL_MS = 3 * 60 * 1000;
 
 export class PartyQrHost extends Store<PartyQrHostSnapshot> {
   readonly roomId: string;
   private readonly link: QrHostLink;
   private disposed = false;
+  private readonly stopRelay: () => void;
 
-  constructor(roomId: string, selfId: string, createPeer?: PeerConnectionFactory) {
+  constructor(
+    roomId: string,
+    selfId: string,
+    createPeer?: PeerConnectionFactory,
+    transport: RoomTransport = getRoomTransport(roomId),
+  ) {
     super({ offer: null, guests: 0 });
     this.roomId = roomId;
     this.link = new QrHostLink({ createPeer });
     this.link.on('peer', () => this.update(this.getSnapshot().offer));
     setRoomStar(roomId, { role: 'host', manager: this.link, selfId });
+    this.stopRelay = servePartyQrRelay(roomId, selfId, this, transport);
     void this.renewOffer();
+  }
+
+  /** A fresh offer for a participant who adds a player (`partyQrRelay.ts`). */
+  async createRelayOffer(): Promise<QrHandshake | null> {
+    const offer = await this.link.createOffer();
+    if (offer) setTimeout(() => this.link.cancelOffer(offer.offerId), RELAY_OFFER_TTL_MS);
+    return offer;
   }
 
   /** Takes the text of a scanned QR code (or one relayed by a participant). */
@@ -69,6 +92,7 @@ export class PartyQrHost extends Store<PartyQrHostSnapshot> {
 
   dispose(): void {
     this.disposed = true;
+    this.stopRelay();
     this.link.dispose();
     setRoomStar(this.roomId, null);
   }
@@ -95,7 +119,9 @@ export interface PartyQrGuestSnapshot {
 
 export class PartyQrGuest extends Store<PartyQrGuestSnapshot> {
   readonly roomId: string;
+  private readonly selfId: string;
   private readonly link: QrClientLink;
+  private relayClient: RelayClient | null = null;
 
   constructor(
     roomId: string,
@@ -105,6 +131,7 @@ export class PartyQrGuest extends Store<PartyQrGuestSnapshot> {
   ) {
     super({ state: 'idle', answerText: null });
     this.roomId = roomId;
+    this.selfId = selfId;
     const link = new QrClientLink({ deviceId: selfId, createPeer });
     this.link = link;
     link.onState((state) => this.set({ ...this.getSnapshot(), state }));
@@ -118,7 +145,19 @@ export class PartyQrGuest extends Store<PartyQrGuestSnapshot> {
     });
   }
 
+  /** For adding a player on the host's behalf; `hostId` gives the room's current host. */
+  relay(
+    hostId: () => string | null,
+    transport: RoomTransport = getRoomTransport(this.roomId),
+  ): RelayClient {
+    this.relayClient ??= createPartyQrRelayClient(this.roomId, this.selfId, hostId, transport, () =>
+      localId('rq'),
+    );
+    return this.relayClient;
+  }
+
   dispose(): void {
+    this.relayClient?.stop();
     this.link.close();
     setRoomStar(this.roomId, null);
   }
