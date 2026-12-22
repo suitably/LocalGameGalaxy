@@ -401,6 +401,28 @@ class UniversalPartyManager {
     this.hostLoss.watch.tick(state, this.hostHeardAt(roomId), Date.now());
   }
 
+  /**
+   * A game page opened without a visit to the party page (a reload): a device that is in the
+   * stored room pings again, or the others take it as gone. `joinParty` starts it otherwise.
+   */
+  public resumePresence(roomId: string): void {
+    if (this.presenceInterval) return;
+    const state =
+      this.currentRoomState?.roomId === roomId
+        ? this.currentRoomState
+        : storage.getJson<PartyRoomState | null>(`${STORAGE_PREFIXES.PARTY_STATE}${roomId}`, null);
+    const myId = this.getMyPlayerId();
+    const me = Array.isArray(state?.players) ? state.players.find((p) => p.id === myId) : null;
+    if (!state || !me) return;
+    // The page has just made its peer for this very game: not a game change that ends it.
+    this.gameSeen = { roomId, statusAt: state.statusAt };
+    this.currentRoomId = roomId;
+    this.currentRoomState = state;
+    this.subscribeToParty(roomId);
+    this.startPresenceHeartbeat(roomId, me);
+    this.notifyListeners();
+  }
+
   public subscribeToParty(roomId: string): void {
     // A room listener on the host device (ADR-0014 path A): take the connection up again.
     resumePartyDirectLinks(roomId, this.getMyPlayerId(), this.isHost(roomId));

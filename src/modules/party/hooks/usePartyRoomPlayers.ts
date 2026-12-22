@@ -28,6 +28,7 @@ export function usePartyRoomPlayers(roomId: string, { liveHost = false } = {}) {
 
   useEffect(() => {
     universalPartyManager.subscribeToParty(roomId);
+    universalPartyManager.resumePresence(roomId);
     return universalPartyManager.onPartyUpdate((state) => {
       // A copy: the manager may hand out the same object again after changing it.
       if (state.roomId === roomId) setParty({ ...state });
