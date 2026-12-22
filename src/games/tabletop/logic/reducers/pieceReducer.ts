@@ -11,6 +11,7 @@ import type {
 import { snapToGridCoords } from '../gridLogic';
 import { findSnapTargetAt } from '../boardFilter';
 import { removeFromHolderAndUpdateHand } from './holderMembership';
+import { removeFromDecks } from './deckMembership';
 import type { TabletopAction, TabletopGameState } from '../tabletopReducer';
 
 export type PieceAction = Extract<
@@ -58,6 +59,7 @@ export function pieceReducer(
       const { x: posX, y: posY, targetId: targetHolderId } = drop;
 
       const updatedWidgets = { ...state.game.widgets };
+      removeFromDecks(updatedWidgets, pieceId);
       if (
         piece.parent &&
         updatedWidgets[piece.parent] &&
@@ -84,7 +86,7 @@ export function pieceReducer(
       const previousParent = piece.parent || piece.supplyHolderId;
 
       updatedWidgets[pieceId] = {
-        ...piece,
+        ...updatedWidgets[pieceId],
         parent: undefined,
         supplyHolderId: previousParent,
         x: posX,
@@ -111,8 +113,9 @@ export function pieceReducer(
 
       const widgets = { ...state.game.widgets };
 
-      // Remove from any hand or parent holder
+      // Remove from any hand, parent holder or deck
       removeFromHolderAndUpdateHand(widgets, cardId);
+      removeFromDecks(widgets, cardId);
 
       if (targetId) {
         return root(

@@ -101,7 +101,7 @@ GuessArt's payload type, for example, is `GameSnapshot { game: GuessArtGameRecor
 // src/modules/music-score/ultrastar.ts (the parsed `.txt`; Melodiq sings it through ScoreSong, #604)
 export interface UltraStarNote {
   type: string; // ':' normal, '*' golden, 'F' freestyle, 'R' rap, 'G' golden rap, '-' line break
-  start: number; // beats after GAP
+  start: number; // beats after GAP at the header BPM; fractional after a `B` tempo change
   duration: number; // beats
   pitch: number; // MIDI number (0 for line breaks)
   text: string; // syllable

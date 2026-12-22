@@ -13,9 +13,11 @@ import {
 import { deleteSongFromDisk } from '../services/songFolder';
 import { writeSongTxt } from '../services/ultrastarTxt';
 import type { HonoEnv, Song, ClientSong } from '../../../core/types';
-import { getRequestToken } from '../../../core/auth';
+import { getRequestToken, hasPermission } from '../../../core/auth';
 
 export const songsRouter = new Hono<HonoEnv>();
+
+const EDIT_DENIED = { error: 'Permission denied: song editing not allowed' };
 
 const VIDEO_EXTENSIONS = ['.mp4', '.webm', '.mkv', '.avi', '.mov', '.m4v'];
 
@@ -137,6 +139,7 @@ songsRouter.delete('/api/songs/:id', async (c) => {
 
 // PUT /api/songs/:id/txt — Update lyrics
 songsRouter.put('/api/songs/:id/txt', async (c) => {
+  if (!hasPermission(c, 'allowSongEditing')) return c.json(EDIT_DENIED, 403);
   const songId = c.req.param('id');
   const body = await c.req.json().catch(() => ({}));
   const { txtContent } = body as { txtContent?: string };
@@ -164,6 +167,7 @@ songsRouter.put('/api/songs/:id/txt', async (c) => {
 
 // POST /api/songs/:id/video — Upload video file
 songsRouter.post('/api/songs/:id/video', async (c) => {
+  if (!hasPermission(c, 'allowSongEditing')) return c.json(EDIT_DENIED, 403);
   const songId = c.req.param('id');
   const song = getSongCache().find((s) => s.id === songId);
   if (!song || !song.txtPath) return c.json({ error: 'Song not found' }, 404);
@@ -246,6 +250,7 @@ const getScanStatusHandler = (c: Context<HonoEnv>) => {
     isAdmin,
     allowManagement: isAdmin,
     allowSongDeletion,
+    allowSongEditing: hasPermission(c, 'allowSongEditing'),
     role: isAdmin ? 'admin' : 'guest',
     name: apiKey ? apiKey.name : 'Master',
   });

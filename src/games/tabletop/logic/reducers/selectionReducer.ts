@@ -7,6 +7,8 @@
  * the host-only `DELETE_WIDGETS`.
  */
 import { isWidgetLocked } from '../hiddenZoneLogic';
+import { normalizeDeg } from '../angle';
+import { removeFromDecks } from './deckMembership';
 import type { TabletopAction, TabletopGameState } from '../tabletopReducer';
 import type { CardWidget, TabletopWidget } from '../types';
 
@@ -71,7 +73,10 @@ export function selectionReducer(
       const members = movableOnTable(widgets, action.payload.ids);
       const { dx, dy } = groupOffset(members, table, action.payload.dx, action.payload.dy);
       if (dx === 0 && dy === 0) return state;
-      for (const w of members) set({ ...w, x: w.x + dx, y: w.y + dy });
+      for (const w of members) {
+        set({ ...w, x: w.x + dx, y: w.y + dy });
+        if (w.type === 'card') removeFromDecks(next, w.id);
+      }
       break;
     }
     case 'FLIP_WIDGETS': {
@@ -92,7 +97,7 @@ export function selectionReducer(
         const w = widgets[id];
         if (!w || (w.type !== 'card' && w.type !== 'token' && w.type !== 'holder')) continue;
         const current = typeof w.rotation === 'number' ? w.rotation : 0;
-        set({ ...w, rotation: (current + deltaDegrees) % 360 });
+        set({ ...w, rotation: normalizeDeg(current + deltaDegrees) });
       }
       break;
     }

@@ -69,35 +69,43 @@ export const extractPrecedingContext = (
   };
 };
 
+/** A compound part counts only if it is long enough and follows a real first part. */
+const MIN_COMPOUND_PART = 5;
+const MIN_COMPOUND_PREFIX = 3;
+
+const countLetters = (value: string): number => value.match(/\p{L}/gu)?.length ?? 0;
+
+/** True if `target` starts a word in `text`, or is a later part of a compound. */
+const occursAsWordPart = (text: string, target: string): boolean => {
+  if (!target) return false;
+  const longEnough = countLetters(target) >= MIN_COMPOUND_PART;
+  for (let i = text.indexOf(target); i !== -1; i = text.indexOf(target, i + 1)) {
+    // Unicode classes: `\b` is ASCII only and would split words at umlauts.
+    const before = text.slice(0, i).match(/[\p{L}\p{N}]*$/u)?.[0] ?? '';
+    if (!before || (longEnough && countLetters(before) >= MIN_COMPOUND_PREFIX)) return true;
+  }
+  return false;
+};
+
 /**
- * Checks if a specific word (or its root) exists within the input text.
- * Robust to hyphens, spaces, and grammatical inflections.
+ * Checks if a specific word (or an inflection / compound of it) exists within the input text.
+ * Robust to hyphens and spaces; accidental hits inside a word ("ring" in "string") do not count.
  */
 export const checkWordInText = (text: string, targetWord: string): boolean => {
   if (!text || !targetWord) return false;
 
-  const normalizedText = text.toLowerCase().replace(/[\s-]+/g, ' ');
-  const normalizedTarget = targetWord
-    .toLowerCase()
-    .trim()
-    .replace(/[\s-]+/g, ' ');
+  const lowerText = text.normalize('NFC').toLowerCase();
+  const lowerTarget = targetWord.normalize('NFC').toLowerCase().trim();
 
-  // Direct match or standard word boundary match
-  const escaped = normalizedTarget.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const regex = new RegExp(`(^|\\b|\\s)${escaped}`, 'i');
-  if (regex.test(normalizedText)) {
-    return true;
-  }
+  // Hyphens and runs of spaces count as one space ("rubber-duck" / "rubber duck")
+  const spaced = (value: string) => value.replace(/[\s_-]+/g, ' ');
+  // Hyphens dropped ("U-Boot" / "uboot")
+  const joined = (value: string) => value.replace(/[-_]/g, '');
 
-  // Handle hyphenated words (e.g. "U-Boot" / "uboot")
-  const strippedText = text.toLowerCase().replace(/[-_]/g, '');
-  const strippedTarget = targetWord.toLowerCase().trim().replace(/[-_]/g, '');
-  if (strippedTarget.length > 2 && strippedText.includes(strippedTarget)) {
-    return true;
-  }
-
-  // Substring match for compound words (especially common in German like "Piratenschiffskapitän")
-  return normalizedText.includes(normalizedTarget);
+  return (
+    occursAsWordPart(spaced(lowerText), spaced(lowerTarget)) ||
+    occursAsWordPart(joined(lowerText), joined(lowerTarget))
+  );
 };
 
 /**

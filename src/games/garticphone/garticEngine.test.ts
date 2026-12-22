@@ -5,6 +5,8 @@ import {
   submitPlayerGarticStep,
   isPlayerFinishedCurrentRound,
   addPlayerToGarticGame,
+  isPlayingGartic,
+  startGarticGame,
 } from './garticEngine';
 
 describe('garticEngine', () => {
@@ -80,43 +82,41 @@ describe('garticEngine', () => {
     expect(state.books.every((b) => b.steps.length === 3)).toBe(true);
   });
 
-  it('allows a new player to join mid-game without resetting existing tasks', () => {
-    const players = [
+  const twoPlayers = () =>
+    createInitialGarticState('p1', 'Player 1', 'ROOM1', [
       { id: 'p1', name: 'Player 1', ready: true },
       { id: 'p2', name: 'Player 2', ready: true },
-    ];
-    let state = createInitialGarticState('p1', 'Player 1', 'ROOM1', players);
+    ]);
 
-    // Round 0: P1 and P2 submit prompts
-    state = submitPlayerGarticStep(state, 'p1', 'Prompt von P1');
-    state = submitPlayerGarticStep(state, 'p2', 'Prompt von P2');
+  it('seats a player who joins before the first step', () => {
+    const state = addPlayerToGarticGame(twoPlayers(), { id: 'p3', name: 'Player 3' });
+    expect(isPlayingGartic(state, 'p3')).toBe(true);
+    expect(state.totalRounds).toBe(3);
+    expect(getPlayerTaskForRound(state, 'p3').taskType).toBe('prompt');
+  });
 
-    // Round 1: Drawing phase
-    expect(state.roundIndex).toBe(1);
-    const p1Round1TaskBefore = getPlayerTaskForRound(state, 'p1');
-    expect(p1Round1TaskBefore.previousStep?.content).toBe('Prompt von P2');
-
-    // Player 3 joins mid-game during Round 1!
+  it('lets a late joiner wait for the next game', () => {
+    let state = submitPlayerGarticStep(twoPlayers(), 'p1', 'Prompt von P1');
     state = addPlayerToGarticGame(state, { id: 'p3', name: 'Player 3' });
 
-    // Existing P1 task must remain completely intact and undisturbed
-    const p1Round1TaskAfter = getPlayerTaskForRound(state, 'p1');
-    expect(p1Round1TaskAfter.taskType).toBe('drawing');
-    expect(p1Round1TaskAfter.previousStep?.content).toBe('Prompt von P2');
-
-    // P3 gets assigned their new book in prompt mode
-    const p3Task = getPlayerTaskForRound(state, 'p3');
-    expect(p3Task.taskType).toBe('prompt');
-    expect(p3Task.hasSubmitted).toBe(false);
-
-    // All 3 players submit their round 1 steps
-    state = submitPlayerGarticStep(state, 'p1', 'P1 drawing of P2 prompt');
-    state = submitPlayerGarticStep(state, 'p2', 'P2 drawing of P1 prompt');
-    state = submitPlayerGarticStep(state, 'p3', 'P3 brand new prompt');
-
-    // Advances to Round 2!
-    expect(state.roundIndex).toBe(2);
     expect(state.players).toHaveLength(3);
-    expect(state.books).toHaveLength(3);
+    expect(state.books).toHaveLength(2);
+    expect(state.totalRounds).toBe(2);
+    expect(getPlayerTaskForRound(state, 'p3')).toMatchObject({ taskType: 'waiting', book: null });
+    expect(submitPlayerGarticStep(state, 'p3', 'x')).toBe(state);
+
+    // The round completes without them and they are not rotated in.
+    state = submitPlayerGarticStep(state, 'p2', 'Prompt von P2');
+    expect(state.roundIndex).toBe(1);
+    expect(state.assignments?.p3).toBeUndefined();
+    expect(getPlayerTaskForRound(state, 'p1').previousStep?.content).toBe('Prompt von P2');
+    state = submitPlayerGarticStep(state, 'p1', '{}');
+    state = submitPlayerGarticStep(state, 'p2', '{}');
+    expect(state.phase).toBe('reveal');
+
+    const next = startGarticGame(state);
+    expect(isPlayingGartic(next, 'p3')).toBe(true);
+    expect(next.books).toHaveLength(3);
+    expect(next.totalRounds).toBe(3);
   });
 });
