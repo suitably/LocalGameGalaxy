@@ -1,0 +1,27 @@
+# Update check of the Linux app's Flatpak modules: the toolkit's workflow reads
+# the x-checker-data in linux/de.nexumia.Ludus.yml, opens one pull request with
+# new versions and checksums, and opens an issue for a newer GNOME runtime
+# (docs/tech/linux-host-app.md §6).
+name: Linux app update check
+
+on:
+  schedule:
+    - cron: '41 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update-check:
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    uses: nexumia-de/phosh-toolkit/.github/workflows/update-check.yml@8ce45addcb6f717e48f46230443a6bb15eadc98a # v0.15.0
+    with:
+      manifest: linux/de.nexumia.Ludus.yml
+    secrets:
+      # A pull request opened with GITHUB_TOKEN starts no workflow, so CI
+      # would not build the update.
+      UPDATE_TOKEN: ${{ secrets.RELEASE_TOKEN }}

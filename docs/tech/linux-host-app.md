@@ -25,6 +25,7 @@ sources:
   - '.github/workflows/linux-app.yml'
   - '.github/workflows/linux-flatpak.yml'
   - '.github/workflows/linux-release.yml'
+  - '.github/workflows/linux-update-check.yml'
   - 'linux/release.toml'
   - 'server/src/core/configSources.ts'
   - 'server/src/core/pairing.ts'
@@ -80,13 +81,13 @@ A failed start or a crash shows an `AdwBanner` with the reason (missing Node, mi
 
 ## 5. Run, test, build
 
-- From the source tree and tests: `linux/README.md`. Tests use a stand-in server (`linux/tests/fake_server.py`) on a real GLib main loop; CI job "Linux app tests" (`.github/workflows/linux-app.yml`, phosh-toolkit pinned to v0.10.0).
+- From the source tree and tests: `linux/README.md`. Tests use a stand-in server (`linux/tests/fake_server.py`) on a real GLib main loop; CI job "Linux app tests" (`.github/workflows/linux-app.yml`, phosh-toolkit pinned to v0.15.0).
 - `meson setup build linux && meson install -C build` installs the package, launcher, desktop file, metainfo and icon.
 - Design: libadwaita defaults; accent "Sun" `#ffc233` with `#17141c` text ([DESIGN.md](../../DESIGN.md)), set in `ludus/style.css`.
 
 ## 6. Flatpak
 
-`linux/de.nexumia.Ludus.yml` (GNOME runtime 51), built for x86_64 and aarch64 by the workflow "Linux app Flatpak" (`.github/workflows/linux-flatpak.yml`, phosh-toolkit's reusable workflow v0.10.0; runs when `linux/**`, `server/**` or `listener/**` changes). The bundles are workflow artifacts `de.nexumia.Ludus-<arch>`; published builds: §7.
+`linux/de.nexumia.Ludus.yml` (GNOME runtime 51), built for x86_64 and aarch64 by the workflow "Linux app Flatpak" (`.github/workflows/linux-flatpak.yml`, phosh-toolkit's reusable workflow v0.15.0; runs when `linux/**`, `server/**` or `listener/**` changes). The bundles are workflow artifacts `de.nexumia.Ludus-<arch>`; published builds: §7.
 
 | Module             | What it puts into the bundle                                                                                                                                                                            |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -105,6 +106,13 @@ A failed start or a crash shows an `AdwBanner` with the reason (missing Node, mi
 
 **Unverified:** the bundle was not installed or run on the phone (the phone's firewall may need a rule for UDP 47800); a YouTube download inside the sandbox (yt-dlp with Node as runtime, the runtime's ffmpeg and its codecs) was not tried.
 
+### Module updates
+
+The workflow "Linux app update check" (`.github/workflows/linux-update-check.yml`, Mondays and by hand) calls the toolkit's `update-check.yml`. It reads the `x-checker-data` blocks of the manifest and opens one pull request with the new URLs and checksums; a second job opens an issue when Flathub has a newer GNOME runtime.
+
+- **Token.** `RELEASE_TOKEN` is passed as `UPDATE_TOKEN`, so CI runs on the pull request. Without the secret the workflow falls back to `GITHUB_TOKEN`: the pull request then starts no workflow and needs the repository setting _Allow GitHub Actions to create and approve pull requests_.
+- **Reviewing the pull request.** Update the versions in [dependencies §5](dependencies.md#5-modules-bundled-in-the-linux-app-flatpak). The check "Changelog" asks for a `linux/changelog.d/` fragment (or the label `no-changelog`). A `phosh-toolkit` module update must move the workflows' pinned toolkit commit too. Check that `yt-dlp-ejs` is the version the new `yt-dlp` expects: the checker updates each on its own and the build installs with `--no-deps`.
+
 ## 7. Releases and the app repository
 
 The app reaches the phone through the shared Flatpak repository `flatpak.nexumia.de` ([nexumia-de/phosh-apps](https://github.com/nexumia-de/phosh-apps), line `suitably/LocalGameGalaxy ludus-v*` in its `apps.txt`), as two apps side by side:
@@ -122,8 +130,8 @@ The app reaches the phone through the shared Flatpak repository `flatpak.nexumia
 - **Screenshots.** `linux/release.toml` lists two shots, the main window and the server log (opened by the action `app.server-log`, Ctrl+L). "Linux app Flatpak" takes them from the built x86_64 stable app (artifact `de.nexumia.Ludus-screenshots`), which is also its smoke test; a pull request takes each once at phone size. `release.py prepare` writes the `<screenshots>` element with the captions and the tag's asset URLs into the metainfo, so the metainfo lists none until the next release pull request.
 - **Demo mode.** The shots set `LUDUS_DEMO=screenshots` (`ludus/demo.py`): fixed address, song folder, free space and downloads (never polled), direct party rooms shown as on, a server shown as running that is never started, no token or pairing code, no settings written (`settings_file.py`), Open Game and the folder chooser disabled. Only that exact value switches it on.
 - **Latest release.** A published `ludus-v*` release would become GitHub's "latest" release and break `releases/latest/download/nexumia-server-*`; the job `keep-nexumia-latest` (`linux-flatpak.yml`, tag runs only) marks the newest `v*` release as latest again.
-- **Secrets** (repository settings): `RELEASE_TOKEN` (shared with `changelog-release.yml`; release pull request and tag) and `PUBLISH_TOKEN` (tells phosh-apps to publish at once; without it its daily run does).
+- **Secrets** (repository settings): `RELEASE_TOKEN` (shared with `changelog-release.yml`; release pull request and tag, update pull request) and `PUBLISH_TOKEN` (tells phosh-apps to publish at once; without it its daily run does).
 
 ## 8. Not built yet
 
-No update check for the manifest's modules. Order and details: [task spec](../tasks/LINUX-HOST-APP.md).
+No slice is waiting to be built; the checks on the phone are open: [task spec](../tasks/LINUX-HOST-APP.md).
