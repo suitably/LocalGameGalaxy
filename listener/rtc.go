@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/pion/ice/v4"
@@ -262,17 +263,11 @@ func (a *Acceptor) accept(hostName, guestName, guestPwd string, from netip.AddrP
 		return
 	}
 	var once sync.Once
-	peer := 0
-	var peerMu sync.Mutex
+	seat := &guestSeat{hub: a.hub}
 	end := func() {
 		once.Do(func() {
 			a.release(hostName)
-			peerMu.Lock()
-			p := peer
-			peerMu.Unlock()
-			if p != 0 {
-				a.hub.GuestClosed(p)
-			}
+			seat.leave()
 			_ = pc.Close()
 		})
 	}
@@ -281,29 +276,20 @@ func (a *Acceptor) accept(hostName, guestName, guestPwd string, from netip.AddrP
 			end()
 		}
 	})
+	var taken atomic.Bool
 	pc.OnDataChannel(func(dc *webrtc.DataChannel) {
-		peerMu.Lock()
-		taken := peer != 0
-		peerMu.Unlock()
-		if taken {
+		if taken.Swap(true) {
 			return // one channel per guest
 		}
+		conn := channelConn{dc: dc, pc: pc}
 		dc.OnOpen(func() {
-			p, ok := a.hub.AddGuest(channelConn{dc: dc, pc: pc})
-			if !ok {
+			if !seat.take(conn) {
 				end()
-				return
 			}
-			peerMu.Lock()
-			peer = p
-			peerMu.Unlock()
 		})
 		dc.OnMessage(func(m webrtc.DataChannelMessage) {
-			peerMu.Lock()
-			p := peer
-			peerMu.Unlock()
-			if p != 0 && m.IsString {
-				a.hub.GuestFrame(p, string(m.Data))
+			if m.IsString && !seat.frame(conn, string(m.Data)) {
+				end()
 			}
 		})
 		dc.OnClose(end)
@@ -327,10 +313,7 @@ func (a *Acceptor) accept(hostName, guestName, guestPwd string, from netip.AddrP
 	}
 	// A guest that never opens its channel does not hold a slot for long.
 	time.AfterFunc(admitTimeout, func() {
-		peerMu.Lock()
-		p := peer
-		peerMu.Unlock()
-		if p == 0 {
+		if !seat.taken() {
 			end()
 		}
 	})
