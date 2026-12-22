@@ -3,10 +3,14 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      additional_contexts:
+        listener: ../listener
     container_name: nexumia-server-dev
     restart: 'no'
     ports:
       - '3000:3000'
+      # Room listener; reachable for guests only with `network_mode: host`
+      - '47800:47800/udp'
     volumes:
       - ./config:/app/config:z
       - ./models:/app/models:z

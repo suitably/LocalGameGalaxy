@@ -3,7 +3,7 @@
  *
  * Connects to the host device's listener with the join data from the invite link, sends the
  * hello and is open once the host page admitted it. A lost connection is retried with a growing
- * pause until `close()`; the join data stays valid for the life of the listener's certificate.
+ * pause until `close()`, rarely once it is clear the host is out of reach; the join data stays valid for the life of the listener's certificate.
  *
  * The object has the shape `createClientPeerTransport` needs (`PeerClientLike` in
  * `src/modules/room-game/peerTransport.ts`). Protocol: docs/tasks/ROOM-LISTENER.md.
@@ -27,6 +27,10 @@ export type DirectClientState = 'idle' | 'connecting' | 'open' | 'waiting' | 'cl
 
 const DIRECT_RETRY_MS = [1000, 2000, 4000, 8000];
 const DIRECT_CONNECT_TIMEOUT_MS = 10000;
+/** Failed attempts after which a link that was never open counts as unreachable. */
+export const DIRECT_UNREACHABLE_FAILURES = 3;
+/** Pause once unreachable: not given up, the guest may walk into the host's Wi-Fi later. */
+const DIRECT_UNREACHABLE_RETRY_MS = 60000;
 /** The listener closes a guest whose hello is longer (docs/tasks/ROOM-LISTENER.md §3). */
 const MAX_HELLO_CHARS = 2000;
 
@@ -55,6 +59,7 @@ export class DirectClientLink {
   private channel: DataChannelLike | null = null;
   private currentState: DirectClientState = 'idle';
   private failedAttempts = 0;
+  private wasOpen = false;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private connectTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly messageListeners = new Set<(data: unknown) => void>();
@@ -85,6 +90,11 @@ export class DirectClientLink {
     return this.failedAttempts;
   }
 
+  /** True once the host page admitted this link at least once. */
+  get everOpen(): boolean {
+    return this.wasOpen;
+  }
+
   /** Starts connecting. No effect while the link is running or after `close()`. */
   start(): void {
     if (this.currentState !== 'idle') return;
@@ -96,10 +106,12 @@ export class DirectClientLink {
     void this.connect();
   }
 
-  send(data: unknown): void {
-    if (this.currentState !== 'open' || !this.channel || !sendJson(this.channel, data)) {
-      log.warn('Message not sent (not connected or message too large)');
-    }
+  /** False if the message was refused (see `sendJson`). */
+  send(data: unknown): boolean {
+    const channel = this.currentState === 'open' ? this.channel : null;
+    const result = channel ? sendJson(channel, data) : 'closed';
+    if (result !== 'sent') log.warn(`Message not sent (${result})`);
+    return result !== 'refused';
   }
 
   /** Every JSON message from the host page; returns unsubscribe. */
@@ -173,6 +185,7 @@ export class DirectClientLink {
         if (!isWelcome(event)) return;
         welcomed = true;
         this.failedAttempts = 0;
+        this.wasOpen = true;
         if (this.connectTimer) clearTimeout(this.connectTimer);
         this.connectTimer = null;
         this.setState('open');
@@ -187,8 +200,10 @@ export class DirectClientLink {
   private lost(): void {
     this.closePeer();
     if (this.currentState === 'closed') return;
-    const pause = this.retryMs[Math.min(this.failedAttempts, this.retryMs.length - 1)];
+    const shortPause = this.retryMs[Math.min(this.failedAttempts, this.retryMs.length - 1)];
     this.failedAttempts += 1;
+    const unreachable = !this.wasOpen && this.failedAttempts >= DIRECT_UNREACHABLE_FAILURES;
+    const pause = unreachable ? DIRECT_UNREACHABLE_RETRY_MS : shortPause;
     this.setState('waiting');
     this.retryTimer = setTimeout(() => {
       this.retryTimer = null;

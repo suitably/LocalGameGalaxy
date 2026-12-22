@@ -467,7 +467,6 @@
         "reader": "Reader"
       },
       "setup": {
-        "default_player": "Player {{n}}",
         "difficulty": "Words",
         "difficulty_easy": "Easy",
         "difficulty_medium": "Medium",
@@ -2908,6 +2907,13 @@
     "addWordShort": "Word +"
   },
   "party": {
+    "playedTonight": {
+      "title": "Played tonight",
+      "add": "Add to my library",
+      "started": "Download started",
+      "owned": "In your library",
+      "failed": "Your server could not fetch it."
+    },
     "hubBannerTitle": "Party room (multiplayer)",
     "hubBannerSubtitle": "One party room for the whole evening: Connect friends & play Drawing Telephone together.",
     "openLobby": "Open party room ➔",
@@ -2939,7 +2945,8 @@
       "notNow": "Not now",
       "guestConnected": "Connected directly to the host – works without internet.",
       "guest_failed": "The direct connection could not be prepared. Scan the host's QR code again, or go on over the internet.",
-      "guest_closed": "The direct connection to the host was lost. Scan the host's QR code again, or go on over the internet."
+      "guest_closed": "The direct connection to the host was lost. Scan the host's QR code again, or go on over the internet.",
+      "listenerUnreachable": "No direct connection to the host: this phone is probably not in the host's Wi-Fi. The party works over the internet."
     },
     "enterName": "What is your name for this game night?",
     "yourName": "Your player name",
@@ -2962,6 +2969,7 @@
       "noAnswer": "The host does not answer yet. Check that the host's device is still in the party room.",
       "offline": "Cannot reach the connection service. Check your network or DNS filter.",
       "retry": "Try again",
+      "tooLarge": "The last change was too large for the direct connection and did not arrive. Try a smaller drawing without pictures.",
       "directLost": "The direct connection to the host was lost, and there is no internet to fall back on. Go to the party room and scan the host's QR code again.",
       "hostAway": "Waiting for the host to reconnect …"
     },

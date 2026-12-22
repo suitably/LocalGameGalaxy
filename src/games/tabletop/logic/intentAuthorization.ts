@@ -166,6 +166,8 @@ export function authorizeSeatIntent(
 ): boolean {
   if (sender.spectator || isHostOnlyAction(action)) return false;
   if (usesPlayerLock(action, game)) return false;
+  // Dealing reaches every hand by design (#956); it gives the sender no say over which cards.
+  if (action.type === 'DEAL') return sender.seat !== null;
   const zone = zoneAllowed(action, game, sender.seat);
   if (zone !== undefined) return zone;
   const request = handRequestAllowed(action, sender.seat);

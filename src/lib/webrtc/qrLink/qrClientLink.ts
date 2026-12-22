@@ -95,10 +95,11 @@ export class QrClientLink {
     return null;
   }
 
-  send(data: unknown): void {
-    if (!this.channel || !sendJson(this.channel, data)) {
-      log.warn('Message not sent (not connected or message too large)');
-    }
+  /** False if the message was refused (see `sendJson`). */
+  send(data: unknown): boolean {
+    const result = this.channel ? sendJson(this.channel, data) : 'closed';
+    if (result !== 'sent') log.warn(`Message not sent (${result})`);
+    return result !== 'refused';
   }
 
   /** Every JSON message from the host; returns unsubscribe. */

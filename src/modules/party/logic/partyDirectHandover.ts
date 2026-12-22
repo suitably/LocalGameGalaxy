@@ -12,7 +12,8 @@
  *   `HANDOVER_GRACE_MS` after the change, then follows like everyone else.
  *
  * A device that was offline or reloading during a handover sees no change. It compares its
- * remembered join data with the host's first announcement and reconnects if they differ.
+ * remembered join data with the first one the host announces in a live presence ping and
+ * reconnects if they differ. Room states do not count: they may come from storage.
  *
  * The party manager starts this for the room it is subscribed to and passes what is needed, so
  * this file does not import the manager.
@@ -58,6 +59,8 @@ export interface PartyDirectHandoverOptions {
   hostId: string | null;
   /** Calls back with every room state; returns unsubscribe. */
   onState: (listener: (state: PartyRoomState) => void) => () => void;
+  /** Calls back with the `hostJoin` of every presence ping the host sends; returns unsubscribe. */
+  onHostPing: (listener: (hostJoin: string | undefined) => void) => () => void;
   /** Announces this device as a standby host, or takes the announcement back. */
   setHostJoin: (join: string | null) => void;
   findListener?: () => Promise<ListenerAccess | null>;
@@ -67,7 +70,7 @@ export interface PartyDirectHandoverOptions {
 
 /** Starts the reaction for one room; the returned function ends it. */
 export function watchPartyDirectHandover(options: PartyDirectHandoverOptions): () => void {
-  const { roomId, myId, onState, setHostJoin } = options;
+  const { roomId, myId, onState, onHostPing, setHostJoin } = options;
   const canLink = typeof RTCPeerConnection !== 'undefined';
   let stopped = false;
   let previousHostId = options.hostId;
@@ -102,34 +105,29 @@ export function watchPartyDirectHandover(options: PartyDirectHandoverOptions): (
   };
 
   // A handover this device missed shows as no change (#1137). Open until the host announces a
-  // listener: its states may arrive before the presence ping that carries `hostJoin`.
+  // listener. Only a presence ping counts, it is never cached or retained.
   let checkMissed = canLink;
-  const followMissed = (state: PartyRoomState) => {
-    if (!checkMissed || !state.hostId) return;
+  const unsubscribePing = onHostPing((announced) => {
+    if (stopped || !checkMissed) return;
     // Only a guest that has join data: joining is the invite link's job.
-    if (state.hostId === myId || !recallPartyDirectJoin(roomId)) {
+    if (!recallPartyDirectJoin(roomId)) {
       checkMissed = false;
       return;
     }
-    const announced = state.players.find((p) => p.id === state.hostId)?.hostJoin;
     // No (usable) announcement keeps the connection as it is.
     if (!isHostJoin(announced) || !parseDirectJoin(announced)) return;
     checkMissed = false;
     follow(announced);
-  };
+  });
 
-  // `onState` replays the cached state while subscribing; its announcement may be stale.
-  let replaying = true;
   const unsubscribe = onState((state) => {
     if (stopped || state.roomId !== roomId) return;
     const change = hostChangeFor(previousHostId, state, myId);
-    // The first state only tells who hosts, it is no handover.
-    const isHandover = previousHostId !== null;
-    previousHostId = state.hostId;
-    if (change.kind === 'none' || !isHandover || !canLink) {
-      if (!replaying) followMissed(state);
-      return;
-    }
+    // The first host named only tells who hosts; joining then is the invite link's job. A guest
+    // that just arrived has states with an empty host id before that, which name nobody.
+    const isHandover = Boolean(previousHostId);
+    previousHostId = state.hostId || previousHostId;
+    if (change.kind === 'none' || !isHandover || !canLink) return;
     checkMissed = false;
     cancelClose?.();
     cancelClose = null;
@@ -154,13 +152,13 @@ export function watchPartyDirectHandover(options: PartyDirectHandoverOptions): (
       follow(joinValue);
     }, HANDOVER_GRACE_MS);
   });
-  replaying = false;
 
   return () => {
     stopped = true;
     cancelRetry?.();
     cancelClose?.();
     unsubscribe();
+    unsubscribePing();
     setHostJoin(null);
   };
 }

@@ -48,6 +48,7 @@ function setup(myId: string, hostId: string | null, access: typeof ACCESS | null
   const delays: number[] = [];
   const retries: (() => void)[] = [];
   const found = { access };
+  let pingListener: ((hostJoin: string | undefined) => void) | null = null;
   const stop = watchPartyDirectHandover({
     roomId: 'room1',
     myId,
@@ -56,6 +57,12 @@ function setup(myId: string, hostId: string | null, access: typeof ACCESS | null
       listener = next;
       return () => {
         listener = null;
+      };
+    },
+    onHostPing: (next) => {
+      pingListener = next;
+      return () => {
+        pingListener = null;
       };
     },
     setHostJoin,
@@ -74,6 +81,8 @@ function setup(myId: string, hostId: string | null, access: typeof ACCESS | null
     found,
     retry: () => retries.splice(0).forEach((run) => run()),
     emit: (next: PartyRoomState) => listener?.(next),
+    ping: (join?: DirectJoin) =>
+      pingListener?.(join ? (formatDirectJoin(join) ?? undefined) : undefined),
   };
 }
 
@@ -100,6 +109,18 @@ describe('watchPartyDirectHandover', () => {
     const without = setup('ben', 'anna', null);
     await settle();
     expect(without.setHostJoin).toHaveBeenCalledWith(null);
+  });
+
+  it('keeps the invite link connection when the first state named no host yet', async () => {
+    // A guest joining by QR code starts with an empty host id; the first state from the host
+    // fills it in, possibly before the host announced its listener. That is not a handover.
+    const watch = setup('ben', null, null);
+    const guest = startPartyDirectGuest('room1', 'ben', THEIRS);
+    watch.emit(state(''));
+    watch.emit(state('anna'));
+    await settle();
+    expect(currentPartyDirectGuest('room1')).toBe(guest);
+    expect(recallPartyDirectJoin('room1')).toEqual(THEIRS);
   });
 
   it('opens its own listener when it becomes the host', async () => {
@@ -166,63 +187,52 @@ describe('watchPartyDirectHandover', () => {
   });
 
   describe('a handover missed while offline or reloading', () => {
-    it('reconnects to the listener the host announces on the first state', async () => {
+    it('reconnects to the listener the host pings', async () => {
       const watch = setup('cleo', null, null);
       const old = startPartyDirectGuest('room1', 'cleo', MINE);
-      watch.emit(state('ben', { ben: THEIRS }));
+      watch.ping(THEIRS);
       await settle();
       expect(recallPartyDirectJoin('room1')).toEqual(THEIRS);
       expect(currentPartyDirectGuest('room1')).not.toBe(old);
     });
 
-    it('waits for the announcement of a host that has none yet', async () => {
+    it('waits for a host that announces no listener yet', async () => {
       const watch = setup('cleo', null, null);
       const old = startPartyDirectGuest('room1', 'cleo', MINE);
-      watch.emit(state('ben'));
+      watch.ping();
       await settle();
       expect(currentPartyDirectGuest('room1')).toBe(old);
       expect(recallPartyDirectJoin('room1')).toEqual(MINE);
 
-      watch.emit(state('ben', { ben: THEIRS }));
+      watch.ping(THEIRS);
       await settle();
       expect(recallPartyDirectJoin('room1')).toEqual(THEIRS);
     });
 
-    it('keeps the connection when the host announces the same listener', async () => {
+    it('keeps the connection when the host pings the same listener', async () => {
       const watch = setup('cleo', null, null);
       const link = startPartyDirectGuest('room1', 'cleo', THEIRS);
+      watch.ping(THEIRS);
+      await settle();
+      expect(currentPartyDirectGuest('room1')).toBe(link);
+    });
+
+    it('does not take the announcement from a room state', async () => {
+      const watch = setup('cleo', 'ben', null);
+      const link = startPartyDirectGuest('room1', 'cleo', MINE);
       watch.emit(state('ben', { ben: THEIRS }));
       await settle();
       expect(currentPartyDirectGuest('room1')).toBe(link);
     });
 
-    it('ignores the cached state replayed while subscribing', async () => {
-      startPartyDirectGuest('room1', 'cleo', MINE);
-      const stop = watchPartyDirectHandover({
-        roomId: 'room1',
-        myId: 'cleo',
-        hostId: 'ben',
-        onState: (listener) => {
-          listener(state('ben', { ben: THEIRS }));
-          return () => undefined;
-        },
-        setHostJoin: () => undefined,
-        findListener: () => Promise.resolve(null),
-        schedule: () => () => undefined,
-      });
-      await settle();
-      expect(recallPartyDirectJoin('room1')).toEqual(MINE);
-      stop();
-    });
-
     it('does not connect without remembered join data, also not later', async () => {
       const watch = setup('cleo', null, null);
-      watch.emit(state('ben', { ben: THEIRS }));
+      watch.ping(THEIRS);
       await settle();
       expect(currentPartyDirectGuest('room1')).toBeNull();
 
       const link = startPartyDirectGuest('room1', 'cleo', MINE);
-      watch.emit(state('ben', { ben: THEIRS }));
+      watch.ping(THEIRS);
       await settle();
       expect(currentPartyDirectGuest('room1')).toBe(link);
     });

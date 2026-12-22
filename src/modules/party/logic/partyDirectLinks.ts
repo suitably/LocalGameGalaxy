@@ -78,6 +78,10 @@ export class PartyDirectHost extends SnapshotStore<PartyDirectHostSnapshot> {
 
 export interface PartyDirectGuestSnapshot {
   state: DirectClientState;
+  /** Failed attempts since the connection was last open. */
+  failures: number;
+  /** True once this connection was open. */
+  everOpen: boolean;
 }
 
 export class PartyDirectGuest extends SnapshotStore<PartyDirectGuestSnapshot> {
@@ -91,13 +95,15 @@ export class PartyDirectGuest extends SnapshotStore<PartyDirectGuestSnapshot> {
     join: DirectJoin,
     createPeer?: PeerConnectionFactory,
   ) {
-    super({ state: 'connecting' });
+    super({ state: 'connecting', failures: 0, everOpen: false });
     this.roomId = roomId;
     void createDirectHello(roomId, selfId, getRoomKey(roomId)).then((hello) => {
       if (this.disposed) return;
       const link = new DirectClientLink({ join, hello, createPeer });
       this.link = link;
-      link.onState((state) => this.set({ state }));
+      link.onState((state) =>
+        this.set({ state, failures: link.failures, everOpen: link.everOpen }),
+      );
       // Named before the link opens, so the state the host sends on open is heard.
       setRoomStar(roomId, { role: 'guest', link, selfId, isOpen: () => link.state === 'open' });
       link.start();

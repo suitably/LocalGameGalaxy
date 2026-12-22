@@ -467,7 +467,6 @@
         "reader": "Leser"
       },
       "setup": {
-        "default_player": "Spieler {{n}}",
         "difficulty": "Wörter",
         "difficulty_easy": "Leicht",
         "difficulty_medium": "Mittel",
@@ -2908,6 +2907,13 @@
     "addWordShort": "Wort +"
   },
   "party": {
+    "playedTonight": {
+      "title": "Heute Abend gespielt",
+      "add": "Zu meiner Bibliothek",
+      "started": "Download gestartet",
+      "owned": "In deiner Bibliothek",
+      "failed": "Dein Server konnte es nicht laden."
+    },
     "hubBannerTitle": "Party-Raum (Mehrspieler)",
     "hubBannerSubtitle": "Ein Party-Raum für den ganzen Abend: Freunde verbinden & gemeinsam Zeichen-Stille-Post spielen.",
     "openLobby": "Party-Raum öffnen ➔",
@@ -2939,7 +2945,8 @@
       "notNow": "Jetzt nicht",
       "guestConnected": "Direkt mit dem Host verbunden – funktioniert ohne Internet.",
       "guest_failed": "Die direkte Verbindung konnte nicht vorbereitet werden. Scanne den QR-Code des Hosts noch einmal oder mach über das Internet weiter.",
-      "guest_closed": "Die direkte Verbindung zum Host ist abgebrochen. Scanne den QR-Code des Hosts noch einmal oder mach über das Internet weiter."
+      "guest_closed": "Die direkte Verbindung zum Host ist abgebrochen. Scanne den QR-Code des Hosts noch einmal oder mach über das Internet weiter.",
+      "listenerUnreachable": "Keine direkte Verbindung zum Host: Dieses Handy ist wahrscheinlich nicht im WLAN des Hosts. Die Party läuft über das Internet."
     },
     "enterName": "Wie heißt du für diesen Spieleabend?",
     "yourName": "Dein Spielername",
@@ -2962,6 +2969,7 @@
       "noAnswer": "Der Host antwortet noch nicht. Prüfe, ob das Gerät des Hosts noch im Party-Raum ist.",
       "offline": "Der Verbindungsdienst ist nicht erreichbar. Prüfe dein Netzwerk oder deinen DNS-Filter.",
       "retry": "Erneut versuchen",
+      "tooLarge": "Die letzte Änderung war zu groß für die Direktverbindung und ist nicht angekommen. Versuche eine kleinere Zeichnung ohne Bilder.",
       "directLost": "Die direkte Verbindung zum Host ist abgebrochen, und ohne Internet gibt es keinen Ersatz. Geh in den Party-Raum und scanne den QR-Code des Hosts noch einmal.",
       "hostAway": "Warte, bis der Host wieder verbunden ist …"
     },

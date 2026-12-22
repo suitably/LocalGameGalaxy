@@ -243,6 +243,17 @@ jobs:
       - name: Smoke-Test Linux x64 Binary
         run: scripts/pipeline/smoke-health.sh 3917 server/dist/nexumia-server-linux
 
+      # Room listener (ADR-0014 path A), x64 for each archive, with the runner's Go
+      - name: Build Room Listener
+        working-directory: ./listener
+        run: |
+          build() {
+            CGO_ENABLED=0 GOOS="$1" GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o "../release/$2" .
+          }
+          build linux linux/nexumia-listener
+          build windows windows/nexumia-listener.exe
+          build darwin macos/nexumia-listener
+
       - name: Prepare Release Artifacts
         run: |
           mkdir -p release/linux/scripts release/windows/scripts release/macos/scripts
@@ -273,6 +284,7 @@ jobs:
       - name: Add Licence Notices
         run: |
           node scripts/check-licences.mjs --notice server --out THIRD_PARTY_LICENSES.txt
+          sh listener/notices.sh >> THIRD_PARTY_LICENSES.txt
           for os in linux windows macos; do
             cp LICENSE THIRD_PARTY_LICENSES.txt "release/$os/"
           done
@@ -282,6 +294,10 @@ jobs:
           cd release/linux && tar -czf ../../nexumia-server-linux.tar.gz ./* && cd ../..
           cd release/windows && zip -r ../../nexumia-server-win.zip ./* && cd ../..
           cd release/macos && tar -czf ../../nexumia-server-macos.tar.gz ./* && cd ../..
+
+      # as the user gets it: the packaged server finds the listener in its working directory
+      - name: Smoke-Test Linux Room Listener
+        run: scripts/pipeline/smoke-room-listener.sh 3918 nexumia-server-linux.tar.gz
 
       - name: Keep Archives for the Smoke Tests
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -308,10 +324,12 @@ jobs:
             runner: windows-2022
             archive: nexumia-server-win.zip
             binary: nexumia-server-win.exe
+            listener: nexumia-listener.exe
           - os: macos-x64
             runner: macos-15-intel
             archive: nexumia-server-macos.tar.gz
             binary: nexumia-server-macos
+            listener: nexumia-listener
     steps:
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -336,6 +354,15 @@ jobs:
             *) tar -xzf "$ARCHIVE" -C unpacked ;;
           esac
           scripts/pipeline/smoke-health.sh 3917 "unpacked/$BINARY"
+
+      # the cross-built listener prints its ready line, then exits because stdin is closed
+      - name: Smoke-Test Room Listener
+        shell: bash
+        env:
+          LISTENER: ${{ matrix.listener }}
+        run: |
+          "./unpacked/$LISTENER" --udp 0 --data unpacked --exit-on-stdin-close </dev/null | grep '"ready":true' >/dev/null
+          echo "room listener ready"
 
   publish-server-binaries:
     name: Attach Server Binaries

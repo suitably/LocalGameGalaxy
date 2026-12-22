@@ -1,9 +1,10 @@
 """The main window: server state, song folder and the Open Game button."""
-from gi.repository import Adw, Gdk, Gio, Gtk
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk
+from phosh_toolkit import tasks
 
 from ludus import NAME, game_launcher, library
 from ludus.log_page import LogPage
-from ludus.server import links
+from ludus.server import client, links
 from ludus.server.supervisor import State
 
 _STATUS = {
@@ -12,6 +13,9 @@ _STATUS = {
     State.RUNNING: "Running",
     State.FAILED: "Stopped after an error",
 }
+# The server answers /health before its room listener helper has reported.
+_ROOMS_RETRY_MS = 1000
+_ROOMS_ATTEMPTS = 10
 
 
 class Window(Adw.ApplicationWindow):
@@ -20,6 +24,7 @@ class Window(Adw.ApplicationWindow):
         self.set_default_size(360, 720)
         self.set_size_request(360, 294)
         self._supervisor = supervisor
+        self._rooms_launch = None  # the server run whose rooms were asked for
 
         self._switch = Adw.SwitchRow(title="Run Server")
         self._switch_handler = self._switch.connect("notify::active", self._on_switch)
@@ -35,6 +40,7 @@ class Window(Adw.ApplicationWindow):
         copy.update_property([Gtk.AccessibleProperty.LABEL], ["Copy Address"])
         copy.connect("clicked", self._on_copy_address)
         self._address.add_suffix(copy)
+        self._rooms = Adw.ActionRow(title="Direct Party Rooms", visible=False)
         log_row = Adw.ActionRow(title="Server Log", activatable=True)
         log_row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
         log_row.connect("activated", lambda *_: self._navigation.push(LogPage(supervisor)))
@@ -42,7 +48,7 @@ class Window(Adw.ApplicationWindow):
             title="Server",
             description="Games in the browser use the server on this phone for songs and files.",
         )
-        for row in (self._switch, self._address, log_row):
+        for row in (self._switch, self._address, self._rooms, log_row):
             server.add(row)
 
         self._folder = Adw.ActionRow(title="Song Folder", activatable=True)
@@ -107,6 +113,40 @@ class Window(Adw.ApplicationWindow):
         self._banner.set_title(supervisor.error)
         self._banner.set_revealed(state is State.FAILED)
         self._folder.set_subtitle(str(library.music_dir()))
+        self._refresh_rooms(running)
+
+    def _refresh_rooms(self, running):
+        """Ask the server once per run whether direct party rooms work."""
+        launch = self._supervisor.launch if running else None
+        if launch is self._rooms_launch:
+            return
+        self._rooms_launch = launch
+        self._rooms.set_visible(launch is not None)
+        if launch is not None:
+            self._rooms.set_subtitle("Checking…")
+            self._ask_rooms(launch, _ROOMS_ATTEMPTS)
+
+    def _ask_rooms(self, launch, attempts_left):
+        if launch is not self._rooms_launch:  # stopped or restarted meanwhile
+            return GLib.SOURCE_REMOVE
+        # Set by command.build when it found the helper.
+        installed = "ROOM_LISTENER_BIN" in launch.env
+
+        def answered(rooms, _error):
+            if launch is not self._rooms_launch:
+                return
+            if rooms and rooms["available"]:
+                port = rooms["udp_port"]
+                self._rooms.set_subtitle(f"On (UDP {port})" if port else "On")
+            elif not installed:
+                self._rooms.set_subtitle("Off: helper not installed")
+            elif attempts_left > 1:
+                GLib.timeout_add(_ROOMS_RETRY_MS, self._ask_rooms, launch, attempts_left - 1)
+            else:
+                self._rooms.set_subtitle("Off: helper not running")
+
+        tasks.run(client.room_listener, answered, launch.port, launch.token)
+        return GLib.SOURCE_REMOVE
 
     def _on_switch(self, row, _pspec):
         if row.get_active():

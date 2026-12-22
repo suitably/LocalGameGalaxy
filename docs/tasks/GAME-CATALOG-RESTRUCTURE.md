@@ -159,4 +159,7 @@ Snapshot tests must still pass unchanged at the end of phase 2.
 | 3.1–3.6                    | done: party-room entry, all games by area, own-phones filter, tools section, Gartic tile, Spieltisch as place (one PR)                                                 |
 | 4.2                        | done: Imposter party room on the shared `SealedRoomPeer` (moved from the tabletop to `src/modules/room-game/sealed/`, used through `useSealedPartyGame`)               |
 | 4.1                        | done: Werewolf party room on `useSealedPartyGame` (roles, night turns, votes and hunter shot per phone; host narrates; subset of roles, see werewolf-architecture §6a) |
-| 5.1–7.1                    | open                                                                                                                                                                   |
+| 5.1                        | done: shared local roster `LOCAL_ROSTER` in all `useLobbyPlayers` callers; one device only, not fed by a live party room; Werewolf keeps its own setup list            |
+| 6.1                        | done (2026-11-22, #813)                                                                                                                                                |
+| 6.2                        | open                                                                                                                                                                   |
+| 7.1                        | nothing left in code: `src/lib/extraGameEntries.ts` is gone and `src/lib/gameRegistry.tsx` is the 36-line route registry that ADR-0011 item 3 keeps                    |
