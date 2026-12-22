@@ -2,7 +2,8 @@
  * Deal cards from a deck into every player's hand [ID: LOGIC-TABLETOP-DEAL]
  *
  * Round robin in seat order (`ownerSeat`), one card per hand per round, as ordinary
- * `DRAW_CARD` actions so dealing syncs and animates like a single draw.
+ * `DRAW_CARD` actions. The table menu sends one `DEAL` action, which the reducer expands with
+ * this, so a phone's deal runs on the host (#956).
  */
 import type { DeckWidget, HolderWidget, TabletopWidget } from './types';
 import type { TabletopAction } from './tabletopReducer';
