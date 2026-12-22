@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { alpha, Box, Typography, Button, Paper } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import PauseIcon from '@mui/icons-material/PauseRounded';
@@ -6,6 +6,7 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import StopIcon from '@mui/icons-material/StopRounded';
 import { scoreText } from '../../../lib/themeTokens';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
+import { usePausableCountdown } from '../../../hooks/usePausableCountdown';
 import { formatClock } from '../../../lib/utils/formatClock';
 
 interface GameTimerProps {
@@ -16,26 +17,12 @@ interface GameTimerProps {
 
 export const GameTimer: React.FC<GameTimerProps> = ({ timerLength, onTimeUp, onEndEarly }) => {
   const { t } = useTranslation();
-  const [timeLeft, setTimeLeft] = useState(timerLength);
-  const [isPaused, setIsPaused] = useState(false);
+  const {
+    left: timeLeft,
+    paused: isPaused,
+    togglePaused,
+  } = usePausableCountdown(timerLength, onTimeUp);
   const [showConfirm, setShowConfirm] = useState(false);
-
-  useEffect(() => {
-    if (isPaused || timeLeft <= 0) return;
-
-    const interval = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          onTimeUp();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [isPaused, timeLeft, onTimeUp]);
 
   return (
     <Box sx={{ maxWidth: 'sm', mx: 'auto', textAlign: 'center', py: 5 }}>
@@ -68,7 +55,7 @@ export const GameTimer: React.FC<GameTimerProps> = ({ timerLength, onTimeUp, onE
             variant="outlined"
             size="large"
             startIcon={isPaused ? <PlayArrowIcon /> : <PauseIcon />}
-            onClick={() => setIsPaused(!isPaused)}
+            onClick={togglePaused}
           >
             {isPaused ? t('games.imposter.game.resume') : t('games.imposter.game.pause')}
           </Button>

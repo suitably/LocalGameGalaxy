@@ -93,6 +93,7 @@ export const StoryLobby: React.FC<StoryLobbyProps> = ({
 
       <StartGameBar
         label={t('storyteller.startStory')}
+        hint={players.length < 2 ? t('lobby.minPlayers', { min: 2 }) : undefined}
         disabled={players.length < 2}
         onClick={handleStart}
       />

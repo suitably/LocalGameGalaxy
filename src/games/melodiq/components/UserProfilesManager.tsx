@@ -19,6 +19,7 @@ import { invisibleHitArea } from '../../../lib/touchTarget';
 import { hueForPieceColor, PIECE_HUES, pieceColorForHue, singerColor } from '../logic/singerColor';
 import type { UserProfile } from '../types';
 import { PlayerAvatar } from '../../../components/common/PlayerAvatar';
+import { onHover } from '../../../lib/hover';
 
 interface UserProfilesManagerProps {
   profiles: UserProfile[];
@@ -109,7 +110,7 @@ export const UserProfilesManager: React.FC<UserProfilesManagerProps> = ({
                   cursor: 'pointer',
                   border: '2px solid white',
                   transition: 'transform 0.2s',
-                  '&:hover': { transform: 'scale(1.1)' },
+                  ...onHover({ transform: 'scale(1.1)' }),
                 }}
                 role="button"
                 tabIndex={0}
@@ -184,7 +185,10 @@ export const UserProfilesManager: React.FC<UserProfilesManagerProps> = ({
                     color: piecePalette.contrastText,
                     border: (theme) =>
                       `2px solid ${selected ? theme.palette.text.primary : 'transparent'}`,
-                    '&:hover': { bgcolor: piecePalette[color], opacity: 0.85 },
+                    ...onHover(
+                      { bgcolor: piecePalette[color], opacity: 0.85 },
+                      { bgcolor: piecePalette[color] },
+                    ),
                   }}
                 >
                   {selected ? <CheckIcon fontSize="small" /> : null}

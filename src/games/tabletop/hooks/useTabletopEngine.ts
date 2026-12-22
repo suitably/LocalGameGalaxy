@@ -32,6 +32,7 @@ import { useCoalescedMove } from './useCoalescedMove';
 import { createDragFrameStore, type DragPosition } from './dragFrameStore';
 import { generateUUID } from '../../../lib/uuid';
 import { vibrate } from '../../../lib/haptics';
+import { useDockBounds } from './useDockBounds';
 export type { GridSnapDef };
 export type { TransformState } from './usePanPinch';
 export { snapToGridCoords };
@@ -74,13 +75,11 @@ interface DragStart {
 
 export type { DragPosition };
 
-/** Height of the hand dock below the table: dropping there puts a widget in the hand. */
-const DOCK_HEIGHT = 156;
-
 const isMovable = (w?: TabletopWidget) => Boolean(w && !w.pinned && w.movable !== false);
 
 export function useTabletopEngine(options: TabletopEngineOptions) {
   const view = usePanPinch(options.containerRef);
+  const { dockTop } = useDockBounds();
   const { transform, endPan } = view;
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
   const [isDraggingActive, setIsDraggingActive] = useState(false);
@@ -299,9 +298,7 @@ export function useTabletopEngine(options: TabletopEngineOptions) {
       else if (source) tapSource(options, source);
     } else if (isClick) {
       registerClick(dragId);
-    } else if (!(
-      e.clientY >= window.innerHeight - DOCK_HEIGHT && dropOnDock(dragId, start.gesture)
-    )) {
+    } else if (!(e.clientY >= dockTop && dropOnDock(dragId, start.gesture))) {
       dropOnTable(dragId, start.gesture, drop);
     }
     endDrag();

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { AreaSymbol } from '../../components/brand/AreaSymbol';
 import type { AreaDefinition } from '../../lib/areas';
 import type { CatalogEntry } from '../../lib/catalog/types';
+import { onHover } from '../../lib/hover';
 
 interface HubGameCardProps {
   /** A catalogue entry; entries with a page bring their own icon, Spieltisch games show the area symbol. */
@@ -24,7 +25,7 @@ export const HubGameCard: React.FC<HubGameCardProps> = ({ game, area, onOpen }) 
       sx={{
         height: '100%',
         transition: 'transform 150ms, border-color 150ms',
-        '&:hover': { transform: 'translateY(-2px)', borderColor: fill },
+        ...onHover({ transform: 'translateY(-2px)', borderColor: fill }),
         '&:active': { transform: 'translateY(0)' },
       }}
     >
