@@ -27,7 +27,7 @@ import { EarlyMoves, HandledMoves, type EarlyMove } from './earlyMoves';
 import { SealChannel, isSealingSupported } from './sealChannel';
 import { SeatSealer } from './seatSealer';
 import { helpBoxes, openHelp, ownHelpedViews } from './sealedHelp';
-import { openView } from './sealedMessages';
+import { openView, seatView } from './sealedMessages';
 import type {
   Mirror,
   SealedGame,
@@ -83,6 +83,7 @@ export class SealedRoomPeer<S, A, V> {
     this.channel = new SealChannel(this.sealing);
     this.seats = new SeatSealer(this.channel, this.sealing);
     this.mirrorChannel = new SealChannel(this.sealing, opts.keyPair);
+    for (const id of opts.initialHandled ?? []) this.handled.note(id);
     if (opts.isHost) {
       this.view = this.ownView();
       this.helpedViews = ownHelpedViews(this.game, this.state, this.opts.playerId);
@@ -253,7 +254,7 @@ export class SealedRoomPeer<S, A, V> {
     this.epoch = nextHostEpoch(Date.now(), Math.max(epoch, this.epoch ?? 0));
     this.view = this.ownView();
     this.helpedViews = ownHelpedViews(this.game, this.state, this.opts.playerId);
-    this.opts.onState?.(this.state);
+    this.opts.onState?.(this.state, this.handled.list);
     this.opts.onChange(this.view, this.rev);
     if (this.unsubscribe) await this.publish();
   }
@@ -321,8 +322,7 @@ export class SealedRoomPeer<S, A, V> {
 
   /** The host's own picture: its seat if it has one, else the table. */
   private ownView(): V {
-    const seat = this.game.playerIds(this.state).indexOf(this.opts.playerId);
-    return this.game.viewFor(this.state, seat >= 0 ? seat : null);
+    return seatView(this.game, this.state, this.opts.playerId);
   }
 
   private async applyAsHost(action: A, from: string): Promise<void> {
@@ -331,7 +331,7 @@ export class SealedRoomPeer<S, A, V> {
     if (next === this.state) return;
     this.state = next;
     this.rev += 1;
-    this.opts.onState?.(next);
+    this.opts.onState?.(next, this.handled.list);
     this.view = this.ownView();
     this.helpedViews = ownHelpedViews(this.game, this.state, this.opts.playerId);
     this.opts.onChange(this.view, this.rev);

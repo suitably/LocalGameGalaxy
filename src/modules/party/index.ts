@@ -52,3 +52,4 @@ export {
   ownSongIds,
 } from './logic/playedTonightAcquire';
 export type { PlayedSong, PlayedTabletopGame } from './logic/playedTonight';
+export type { SealedKeep } from './logic/sealedGameKeep';
