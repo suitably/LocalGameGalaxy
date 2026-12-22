@@ -5,21 +5,24 @@
  * table, spectators) shows the public table, made for casting to the TV.
  */
 import React from 'react';
-import { CircularProgress, Stack } from '@mui/material';
+import { Box, CircularProgress, Stack } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ShowOnTvDialog } from '../../../../components/common/ShowOnTvDialog';
 import { useWakeLock } from '../../../../hooks/useWakeLock';
 import { TvThemeProvider } from '../../../../components/common/TvThemeProvider';
-import { useFollowPartyLobby } from '../../../../modules/party';
+import { PartyHelpNotice, useFollowPartyLobby } from '../../../../modules/party';
 import { usePartyLobbyReturn } from '../../hooks/usePartyLobbyReturn';
 import { newSeed } from '../../logic/rng';
 import { buildScreenRoute } from '../../logic/tabletopRoute';
 import { getScript } from '../logic/scriptRegistry';
 import { useRoomSession } from '../hooks/useRoomSession';
+import { useCardHelp } from '../hooks/useCardHelp';
 import { useScriptedHeader } from '../hooks/useScriptedHeader';
 import { useTablePreset, useTableSettings } from '../hooks/useTableSettings';
 import type { ScriptOptions } from '../logic/scriptTypes';
+import { CardHelpBar } from './CardHelpBar';
+import { CardHelpDialog } from './CardHelpDialog';
 import { CardTable } from './CardTable';
 import { RoomSetup } from './RoomSetup';
 
@@ -33,7 +36,9 @@ export const RoomScriptedGame: React.FC<{ scriptId: string; roomId: string }> = 
   useWakeLock(true);
   useFollowPartyLobby(roomId);
   const { returnToLobby } = usePartyLobbyReturn(roomId);
-  const { room, packet, dispatch, synced, seat, allowed } = useRoomSession(scriptId, roomId);
+  const session = useRoomSession(scriptId, roomId);
+  const { room, packet, dispatch, synced, seat } = session;
+  const help = useCardHelp(roomId, session);
   const view = packet?.view ?? null;
   const running = view !== null;
   const [tvOpen, setTvOpen] = React.useState(false);
@@ -58,6 +63,7 @@ export const RoomScriptedGame: React.FC<{ scriptId: string; roomId: string }> = 
     onRestart: room.isHost && running ? () => dispatch({ type: 'END' }) : undefined,
     onOpenSettings: settings.open,
     onShowOnTv: room.isHost ? () => setTvOpen(true) : undefined,
+    onOpenHelp: seat !== null && running ? help.openDialog : undefined,
   });
   const header = (
     <>
@@ -68,9 +74,17 @@ export const RoomScriptedGame: React.FC<{ scriptId: string; roomId: string }> = 
           open={tvOpen}
           onClose={() => setTvOpen(false)}
           screenRoute={buildScreenRoute(roomId, scriptId)}
-          mirrorSafe={seat === null}
+          mirrorSafe={seat === null && help.helpedId === null}
         />
       )}
+      <PartyHelpNotice roomId={roomId} myId={room.myId} players={room.members} />
+      <CardHelpDialog
+        open={help.dialogOpen}
+        onClose={help.closeDialog}
+        players={room.members.filter((p) => p.id !== room.myId)}
+        helperId={help.helperId}
+        onChoose={help.grant}
+      />
     </>
   );
 
@@ -99,23 +113,27 @@ export const RoomScriptedGame: React.FC<{ scriptId: string; roomId: string }> = 
       </>
     );
   }
-  // A table without a seat acts for seat 0 where the script lets anyone (next round).
-  const actor = seat ?? 0;
   const table = (
     <CardTable
-      view={view}
+      key={help.shown.seat}
+      view={help.shown.view ?? view}
       names={packet.players.map((p) => p.name)}
-      viewer={seat}
-      step={packet.step}
-      allowed={allowed}
-      onMove={(move) => dispatch({ type: 'MOVE', seat: actor, move })}
+      viewer={help.shown.seat}
+      step={help.shown.step}
+      allowed={help.shown.allowed}
+      onMove={help.move}
       tableHint={t('games.tabletop.scripted.tableHint')}
     />
   );
   return (
     <>
       {header}
-      {seat === null ? <TvThemeProvider>{table}</TvThemeProvider> : table}
+      <Stack sx={{ height: '100%', minHeight: 0 }}>
+        <CardHelpBar help={help} seated={seat !== null} />
+        <Box sx={{ flex: 1, minHeight: 0 }}>
+          {help.shown.seat === null ? <TvThemeProvider>{table}</TvThemeProvider> : table}
+        </Box>
+      </Stack>
     </>
   );
 };

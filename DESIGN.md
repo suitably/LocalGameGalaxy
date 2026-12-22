@@ -218,6 +218,8 @@ Both modes are first-class. Default follows the system (`prefers-color-scheme`);
 
 Implementation: `appTheme` in `src/lib/theme.ts` (MUI `colorSchemes` dark + light), `ColorModeProvider` in `src/context/ColorModeProvider.tsx` (mode from `STORAGE_KEYS.COLOR_MODE` via `src/lib/storage.ts`, never MUI's `mui-mode`; also sets `theme-color`), `TvThemeProvider` forces dark. Primary-coloured text uses `theme.palette.primary.text`. Canvas and video surfaces (Melodiq stage and lyrics, Melodiq Notes stage, Tabletop table content) stay dark by design. The hub uses the ink lock-up (`src/assets/nexumia-banner-ink.svg`) in light mode. Checked with `node scripts/a11y-audit.cjs --theme light` (0 violations on hub, settings and every game start screen).
 
+**Text size.** Settings → General → Appearance also sets the text size of the device: Standard, Large (115 %), Extra large (130 %). `src/lib/textSize.ts` scales the root font size, so write text sizes in `rem` (or theme variants), never in `px`; sizes computed in pixels (playing cards) multiply by `currentTextScale()`. Icons and layout spacing stay as they are.
+
 ## 10. Implementation and migration
 
 Order (each step its own PR):

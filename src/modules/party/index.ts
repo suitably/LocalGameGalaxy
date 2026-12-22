@@ -26,6 +26,7 @@ export { useInvitePlayers } from './hooks/useInvitePlayers';
 export { usePartyRoomPlayers, type RoomPlayer } from './hooks/usePartyRoomPlayers';
 export { usePartyRoomGame } from './hooks/usePartyRoomGame';
 export { useSealedPartyGame } from './hooks/useSealedPartyGame';
+export { useHelpAnnouncer } from './hooks/useHelpAnnouncer';
 export { InvitePlayersButton } from './components/InvitePlayersButton';
 export { RoomMarkers } from './components/RoomMarkers';
 export { PartyHelpNotice } from './components/PartyHelpNotice';

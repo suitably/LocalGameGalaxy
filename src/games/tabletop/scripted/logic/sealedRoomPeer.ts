@@ -21,6 +21,7 @@ const SCRIPTED_GAME: SealedGame<SessionState, SessionAction, SeatPacket> = {
   allows: sessionAllows,
   playerIds: (state) => state.players.map((p) => p.id),
   viewFor: seatPacket,
+  helpersOf: (state) => state.helpers ?? {},
 };
 
 export class SealedRoomPeer extends GenericSealedRoomPeer<SessionState, SessionAction, SeatPacket> {

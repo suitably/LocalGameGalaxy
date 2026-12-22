@@ -8,7 +8,7 @@ Agent-ready specs for **open** work. Each mirrors a GitHub issue in `suitably/Lo
 | [Classic card games: Cabo, Golf, Mau-Mau, Schwarzer Peter](CARD-CLASSICS.md)       | —     | done (PR #784)                                                                       |
 | [Card games onto the Spieltisch](CARD-GAMES-TO-SPIELTISCH.md)                      | —     | done (PRs #788–#792)                                                                 |
 | [One game catalogue: hub, Spieltisch, party picker](GAME-CATALOG-RESTRUCTURE.md)   | —     | phases 0–4.2 done (4.3 optional); 5.1 next                                           |
-| [Stammtisch: saved party room with remote help](STAMMTISCH.md)                     | —     | slices 1–5 done; slice 6 open                                                        |
+| [Stammtisch: saved party room with remote help](STAMMTISCH.md)                     | —     | all six slices done                                                                  |
 | [Linux host app (Ludus): remaining slices](LINUX-HOST-APP.md)                      | —     | slice 1 done; Flatpak next                                                           |
 | [Party rooms without a server (ADR-0014): remaining slices](SERVERLESS-ROOMS.md)   | —     | codec, link, late-joiner state merged; transport switch next                         |
 | [Room listener (ADR-0014 path A): design and slices](ROOM-LISTENER.md)             | —     | party lobby and room games work in Chromium; Flatpak, Android, Melodiq, devices open |

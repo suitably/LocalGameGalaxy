@@ -32,6 +32,9 @@ export const PartyServerInfoCard: React.FC<{ lobby: PartyLobbyController }> = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            // Large text: the button moves below the address instead of covering it.
+            flexWrap: 'wrap',
+            gap: 1,
             bgcolor: 'action.selected',
             border: '1px solid',
             borderColor: 'divider',

@@ -15,6 +15,7 @@ import { RoundSummaryPanel } from './RoundSummaryPanel';
 import { SeatBadges } from './SeatBadges';
 import { SlotGrid } from './SlotGrid';
 import { TablePiles } from './TablePiles';
+import { currentTextScale } from '../../../../lib/textSize';
 import { vibrate } from '../../../../lib/haptics';
 import { safeBottomPlus } from '../../../../lib/safeArea';
 
@@ -41,6 +42,7 @@ export const CardTable: React.FC<CardTableProps> = ({
   const text = useScriptText(names);
   const selection = useCardSelection(view, step, allowed, onMove);
   const isTable = viewer === null;
+  const scale = currentTextScale();
   const myTurn = viewer !== null && view.active.includes(viewer);
   const mySlots = viewer === null ? undefined : view.seats[viewer]?.slots;
   const onSlot = (ref: SlotRef) => onMove({ kind: 'slot', ...ref });
@@ -131,7 +133,7 @@ export const CardTable: React.FC<CardTableProps> = ({
             target={selection.sel.target}
             onTarget={selection.tapTarget}
             text={text}
-            cardWidth={isTable ? 104 : 64}
+            cardWidth={Math.round((isTable ? 104 : 64) * scale)}
           />
         )}
         {myTurn && !view.summary && <Chip color="primary" label={text({ key: 'yourTurn' })} />}
@@ -165,7 +167,7 @@ export const CardTable: React.FC<CardTableProps> = ({
             columns={view.seats[viewer].slotColumns}
             targets={view.slotTargets}
             onTap={onSlot}
-            width={64}
+            width={Math.round(64 * scale)}
             text={text}
           />
         )}

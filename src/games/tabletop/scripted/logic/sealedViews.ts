@@ -7,7 +7,13 @@
  * the host refuses illegal ones (`sessionAllows` + the script's `move`).
  */
 import type { ScriptMove, ScriptOptions, ScriptView } from './scriptTypes';
-import { moveAllowed, sessionView, type SessionPlayer, type SessionState } from './session';
+import {
+  moveAllowed,
+  sessionView,
+  type SessionHelpers,
+  type SessionPlayer,
+  type SessionState,
+} from './session';
 
 /** One seat's (or the table's) picture of the game. */
 export interface SeatPacket {
@@ -19,6 +25,8 @@ export interface SeatPacket {
   hints: string[];
   /** Table settings of the running match, shown read-only on the guests. */
   options?: ScriptOptions;
+  /** Who helps whom; public, so the whole table sees it. */
+  helpers?: SessionHelpers;
 }
 
 const hintKey = (card: string, target?: string) => (target ? `${card}>${target}` : card);
@@ -51,6 +59,7 @@ export function seatPacket(state: SessionState, viewer: number | null): SeatPack
     view,
     hints,
     ...(state.options ? { options: state.options } : {}),
+    ...(state.helpers ? { helpers: state.helpers } : {}),
   };
 }
 

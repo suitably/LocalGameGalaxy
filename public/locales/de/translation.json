@@ -1922,6 +1922,19 @@
           "appliesNow": "Änderungen gelten sofort im laufenden Spiel.",
           "appliesAll": "Änderungen gelten sofort für alle Geräte am Tisch.",
           "hostOnly": "Nur der Gastgeber kann die Einstellungen ändern."
+        },
+        "help": {
+          "menu": "Jemand soll mir helfen",
+          "explain": "Die gewählte Person sieht deine Karten auf ihrem eigenen Gerät und kann für dich spielen, bis du es abschaltest oder dieses Spiel endet. Alle am Tisch können erfahren, wer dir hilft.",
+          "nobody": "Niemand",
+          "granted": "{{name}} sieht deine Karten und kann für dich spielen",
+          "stop": "Beenden",
+          "switch": "Wessen Karten anzeigen",
+          "mine": "Meine Karten",
+          "table": "Tisch",
+          "hand": "Karten von {{name}}",
+          "handTurn": "Karten von {{name}} – ist dran",
+          "helping": "Du hilfst {{name}}: Das sind fremde Karten"
         }
       },
       "showOnTv": "Auf dem TV anzeigen",
@@ -2177,7 +2190,7 @@
     "language_preferences": "Spracheinstellungen",
     "ui_language": "Sprache der Benutzeroberfläche",
     "appearance_title": "Darstellung",
-    "appearance_desc": "Farbmodus der App. Der TV-Modus ist immer dunkel.",
+    "appearance_desc": "Farbmodus und Schriftgröße auf diesem Gerät. Der TV-Modus ist immer dunkel.",
     "color_mode_system": "System",
     "color_mode_dark": "Dunkel",
     "color_mode_light": "Hell",
@@ -2324,7 +2337,11 @@
     "source_title": "Quellcode",
     "source_desc": "Nexumia ist freie Software unter der GNU AGPL v3.0 oder später. Den Quellcode gibt es auf GitHub.",
     "source_open": "Quellcode",
-    "notify_open": "Benachrichtigungen einrichten"
+    "notify_open": "Benachrichtigungen einrichten",
+    "text_size_title": "Schriftgröße",
+    "text_size_standard": "Standard",
+    "text_size_large": "Groß",
+    "text_size_xlarge": "Sehr groß"
   },
   "server": {
     "title": "Nexumia Server Verbindung",
