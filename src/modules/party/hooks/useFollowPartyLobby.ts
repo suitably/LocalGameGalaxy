@@ -12,7 +12,9 @@ import { shouldFollowToLobby } from '../logic/lobbyReturn';
 export function useFollowPartyLobby(roomId: string | null | undefined, enabled = true): void {
   const navigate = useNavigate();
   useEffect(() => {
-    if (!roomId || !enabled || universalPartyManager.isHost(roomId)) return;
+    if (!roomId || !enabled) return;
+    universalPartyManager.resumePresence(roomId);
+    if (universalPartyManager.isHost(roomId)) return;
     let last: PartyRoomState['status'] | undefined;
     universalPartyManager.subscribeToParty(roomId);
     return universalPartyManager.onPartyUpdate((state) => {
