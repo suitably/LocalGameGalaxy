@@ -73,10 +73,13 @@ describe('on the device of the host', () => {
       statusAt: Date.now() + 1,
     } as PartyRoomState;
     await mallory.state(claim);
-    await pass(60, async () => {
+    const all = async () => {
       await ben.ping({ host: { id: hostId, epoch: state.hostEpoch ?? 0 } });
       await mallory.pingAsHost(claim);
-    });
+    };
+    await pass(27, all);
+    expect(manager.contestedHost(room)).toBeNull();
+    await pass(33, all);
     expect(now()).toMatchObject({ hostId, status: 'in_game', activeGame: 'werewolf' });
     expect(manager.isHost(room)).toBe(true);
     expect(stop).not.toHaveBeenCalled();
@@ -86,6 +89,21 @@ describe('on the device of the host', () => {
     await mallory.state(claim);
     await pass(33, () => mallory.pingAsHost(claim));
     expect(manager.contestedHost(room)).toBeNull();
+    expect(now().hostId).toBe(hostId);
+  });
+
+  it('invented players cannot go on asking', async () => {
+    const { hostId } = await hosting();
+    const state = now();
+    for (const id of ['x1', 'x2', 'x3', 'x4']) {
+      const claim = { ...state, hostId: id, hostEpoch: (state.hostEpoch ?? 0) + 1 };
+      const eve = await device(id);
+      await eve.pingAsHost(claim);
+      await eve.state(claim);
+      await pass(33, () => eve.pingAsHost(claim));
+      expect(manager.contestedHost(room)?.id).toBe(id === 'x4' ? undefined : id);
+      manager.decideHost(room, id, false);
+    }
     expect(now().hostId).toBe(hostId);
   });
 
@@ -117,8 +135,8 @@ describe('on the device of the host', () => {
     const asBen = { as: 'ben', player: { name: 'Not Ben', updatedAt: Date.now() + 5 } };
     // With the own keys, with Ben's public ones, without any, and with Ben's signature on it.
     await mallory.ping(asBen);
-    await mallory.ping({ ...asBen, keys: ben.identity });
-    await mallory.ping({ ...asBen, keys: { seal: ben.identity.seal } });
+    await mallory.ping({ ...asBen, keys: await ben.identity() });
+    await mallory.ping({ ...asBen, keys: { seal: ben.seal } });
     await mallory.ping({ player: { id: 'ben', name: 'Not Ben', updatedAt: Date.now() + 5 } });
     await mallory.ping({ ...asBen, forge: (m) => ({ ...m, proof: undefined }) });
     await ben.ping({ forge: (m) => ({ ...m, player: { id: 'ben', name: 'Not Ben' } }) });
@@ -188,19 +206,32 @@ describe('on the device of a guest', () => {
   it('follows its host, not a member who claims the room', async () => {
     const { anna, state, claimAll } = await guest();
     await claimAll();
-    await pass(27, async () => {
+    await pass(3, async () => {
       await anna.pingAsHost(state);
       await claimAll();
     });
     expect(now().hostId).toBe('anna');
     expect(manager.contestedHost(room)).toBeNull();
-    await pass(6, async () => {
+    // Soon, because this device knows Anna only since it came.
+    await pass(3, async () => {
       await anna.pingAsHost(state);
       await claimAll();
     });
     expect(manager.contestedHost(room)).toEqual({ id: 'mallory', name: 'mallory' });
     manager.decideHost(room, 'mallory', true);
     expect(now().hostId).toBe('mallory');
+  });
+
+  it('does not believe that somebody signs with the device of a player it never met', async () => {
+    const { mallory, state } = await guest();
+    const cleo = await device('cleo');
+    // Cleo's public key is known to everybody; the signing key is Mallory's.
+    await mallory.ping({ as: 'cleo', keys: { seal: cleo.seal } });
+    await mallory.state({ ...state, hostId: 'cleo' }, { as: 'cleo', keys: { seal: cleo.seal } });
+    expect(names()).not.toContain('cleo');
+    expect(manager.isPresent('cleo')).toBe(false);
+    await cleo.ping();
+    expect(names()).toContain('cleo');
   });
 
   it('is shown no game but that of its host', async () => {
@@ -241,5 +272,47 @@ describe('on the device of a guest', () => {
       await mallory.ping();
     });
     expect(now()).toMatchObject({ hostId: me, hostEpoch: 8 });
+  });
+});
+
+describe('on a device that has just come', () => {
+  const running = (hostId: string, hostEpoch: number): PartyRoomState => ({
+    roomId: room,
+    hostId,
+    hostEpoch,
+    status: 'lobby',
+    statusAt: 5,
+    activeGame: null,
+    players: [player('anna', 0), player('mallory', 1)],
+    updatedAt: 1,
+  });
+
+  it('a recording of a host that is gone does not make it the host', async () => {
+    ensureRoomKey(room, 'session');
+    manager.joinParty(room, 'Me');
+    const anna = await device('anna');
+    anna.isGone = true;
+    await anna.state(running('anna', 7));
+    await anna.pingAsHost({ hostEpoch: 7 });
+    expect(now().hostId).toBe('');
+    expect(manager.isPresent('anna')).toBe(false);
+  });
+
+  it('the user chooses when a second host is heard, whatever the epochs say', async () => {
+    ensureRoomKey(room, 'session');
+    manager.joinParty(room, 'Me');
+    const [anna, mallory] = [await device('anna'), await device('mallory')];
+    const fake = running('mallory', 900);
+    await mallory.state(fake);
+    expect(now().hostId).toBe('mallory');
+    await pass(9, async () => {
+      await mallory.pingAsHost(fake);
+      await anna.pingAsHost({ hostEpoch: 7 });
+      await anna.state(running('anna', 7));
+    });
+    expect(now().hostId).toBe('mallory');
+    expect(manager.contestedHost(room)).toEqual({ id: 'anna', name: 'anna' });
+    manager.decideHost(room, 'anna', true);
+    expect(now()).toMatchObject({ hostId: 'anna', hostEpoch: 7 });
   });
 });

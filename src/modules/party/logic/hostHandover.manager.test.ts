@@ -69,7 +69,7 @@ describe('universalPartyManager host handover (ADR-0015)', () => {
     expect(universalPartyManager.chooseStandby(roomId, 'ben')).toBe(true);
     expect(roles.at(-1)).toMatchObject({
       standbyId: 'ben',
-      mirrorTo: { id: 'ben', key: ben.identity.seal },
+      mirrorTo: { id: 'ben', key: ben.seal },
     });
     // A handover in a game: Ben gets the game first, and the room once the game is out.
     universalPartyManager.chooseStandby(roomId, null);

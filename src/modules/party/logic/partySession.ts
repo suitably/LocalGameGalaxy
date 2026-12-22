@@ -155,17 +155,22 @@ export function shouldTakeOverHost(
 
 /**
  * `candidates` in the order in which they should host, the same on every device: the standby the
- * host chose first (only it holds a game with secrets), then a device with the host app (standby host, ADR-0015: on a room without a server the others can reach it
- * without a new scan), then seated players before spectators, then by seat and id.
+ * host chose first (only it holds a game with secrets), then seated players before spectators, then by
+ * seat and id. In a room whose host uses a room listener, devices with one go before those without
+ * (standby hosts, ADR-0015): the others may not reach anybody else. Elsewhere that would only let a
+ * device put itself first, because it says so about itself (ADR-0017).
  */
 export function rankHosts(
   state: Parameters<typeof chosenStandbyId>[0],
   candidates: PartyPlayer[],
 ): PartyPlayer[] {
-  const { players } = state;
+  const { players, hostId } = state;
+  const usesListener = isHostJoin(players.find((p) => p.id === hostId)?.hostJoin);
   const chosen = chosenStandbyId(state);
   const rank = (p: PartyPlayer) =>
-    p.id === chosen ? -1 : (isHostJoin(p.hostJoin) ? 0 : 2) + (p.spectator ? 1 : 0);
+    p.id === chosen
+      ? -1
+      : (usesListener && !isHostJoin(p.hostJoin) ? 2 : 0) + (p.spectator ? 1 : 0);
   return [...candidates].sort(
     (a, b) =>
       rank(a) - rank(b) ||

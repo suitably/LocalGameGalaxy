@@ -3498,7 +3498,7 @@
       "oldAppTitle": "Another app version in the room",
       "oldApp": "This game needs the same app version on all devices. Reload or update the app on every device.",
       "outdatedTitle": "An older app in the room",
-      "outdated": "This room needs the current app on every device. Reload the page on the device of: {{names}}.",
+      "outdated": "This room needs the current app on every device. Update the app or reload the page on the device of: {{names}}.",
       "contestedTitle": "{{name}} says they host this room now",
       "contested": "This device still hears {{host}} as the host. Maybe a connection was lost for a while, but it can also be someone taking over the room. Ask the others before you switch.",
       "contestedOwn": "But you are the host. Maybe your connection was lost for a while, but it can also be someone taking over the room. Ask {{name}} before you hand it over.",

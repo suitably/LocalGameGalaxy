@@ -191,8 +191,6 @@ export const STORAGE_KEYS = {
 
   // Universal Party
   PARTY_MY_PLAYER_ID: 'party_my_player_id',
-  /** Counter of this tab's last signed party message (session storage; `partyWire.ts`). */
-  PARTY_SIGN_COUNT: 'party_sign_count',
   /** Player name shared by the party lobby and party games (historical key name). */
   PARTY_PLAYER_NAME: 'guessart_player_name',
   HOST_ROOM_CODE: 'galaxy_host_room_code',
@@ -240,12 +238,8 @@ export const STORAGE_PREFIXES = {
   PARTY_DEVICE_KEYS: 'party_device_keys_',
   /** The same for the members of a saved Stammtisch, kept for good (`partyDeviceKeys.ts`). */
   STAMMTISCH_MEMBER_KEYS: 'galaxy_stammtisch_member_keys_',
-  /** The signing keys of the members' devices (`partyDeviceKeys.ts`, ADR-0017). */
-  STAMMTISCH_MEMBER_SIGN_KEYS: 'galaxy_stammtisch_member_sign_keys_',
   /** This device's own key pair per player id where IndexedDB fails (session storage; `deviceSealKey.ts`). */
   DEVICE_KEY_PAIR: 'party_device_key_pair_',
-  /** Likewise its signing key pair, by player id (ADR-0017). */
-  DEVICE_SIGN_PAIR: 'party_device_sign_pair_',
   /**
    * MQTT end-to-end key per party room (session storage) or per "play over days" game id
    * (local storage), base64url AES-GCM 256 (`src/modules/sync/roomKeys.ts`, ADR 0009).

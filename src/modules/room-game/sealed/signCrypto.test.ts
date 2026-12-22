@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { generateSealKeyPair, packPublicKey } from './sealCrypto';
-import {
-  canonicalJson,
-  generateSignKeyPair,
-  hasProof,
-  importSignKeyPair,
-  nextCount,
-  openProof,
-  signMessage,
-} from './signCrypto';
+import { canonicalJson, generateSignKeyPair, hasProof, openProof, signMessage } from './signCrypto';
 
 async function device() {
   const { publicKey, privateKey } = await generateSignKeyPair();
@@ -58,29 +50,10 @@ describe('signed room messages (ADR-0017)', () => {
     expect([hasProof(signed), hasProof(message)]).toEqual([true, false]);
   });
 
-  it('a key kept as text in the tab signs like the original', async () => {
-    const pair = await generateSignKeyPair(true);
-    const copy = await importSignKeyPair(await crypto.subtle.exportKey('jwk', pair.privateKey));
-    expect(copy.privateKey.extractable).toBe(false);
-    const { identity } = await device();
-    const sign = await packPublicKey(copy.publicKey);
-    const signed = await signMessage('party', message, copy.privateKey, {
-      by: 'a',
-      seal: identity.seal,
-      sign,
-      at: 1,
-    });
-    expect(await openProof('party', signed)).toMatchObject({ sign });
-  });
-
   it('writes the same text for the same content', () => {
     const a = { b: [1, undefined, null], a: { y: 'ü', x: undefined }, __proto__x: true };
     expect(canonicalJson(a)).toBe('{"__proto__x":true,"a":{"y":"ü"},"b":[1,null,null]}');
     expect(canonicalJson(JSON.parse(JSON.stringify(a)))).toBe(canonicalJson(a));
     expect(canonicalJson({ n: NaN, t: 0.1 })).toBe('{"n":null,"t":0.1}');
-  });
-
-  it('counts on when the clock stands or goes back', () => {
-    expect([nextCount(0, 100), nextCount(100, 100), nextCount(100, 50)]).toEqual([100, 101, 101]);
   });
 });

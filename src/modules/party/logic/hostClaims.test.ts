@@ -32,7 +32,7 @@ const seen = (extra: Partial<RoomEvidence> = {}): RoomEvidence => ({
   now: NOW,
   hearing: { since: NOW - 600_000, last: NOW - 1000 },
   hostHeardAt: NOW - 1000,
-  hostGaveUp: false,
+  hostLeft: false,
   isPresent: () => true,
   claimedAt: NOW,
   ...extra,
@@ -53,10 +53,16 @@ describe('what the host says', () => {
 
   it('a handover names a player of the room and a later epoch', () => {
     expect(judge('host', claim('stranger'))).toBe('drop');
-    expect(judge('host', claim('ben', 5))).toBe('drop');
+    for (const epoch of [5, 7]) expect(judge('host', claim('ben', epoch))).toBe('drop');
   });
 
-  it('on first contact whoever hosts is believed', () => {
+  it('cannot end the counting', () => {
+    expect(judge('host', room({ hostEpoch: 2000 }))).toBe('apply');
+    expect(judge('host', room({ hostEpoch: 2001 }))).toBe('drop');
+  });
+
+  it('on first contact whoever hosts is believed, but nobody who names another host', () => {
+    expect(judgeRoomState(null, claim('ben'), 'host', seen())).toBe('drop');
     expect(judgeRoomState(null, room(), 'host', seen())).toBe('apply');
     expect(judge('host', room(), seen(), room({ hostId: '' }))).toBe('apply');
     expect(judgeRoomState(null, room({ hostId: '' }), 'ben', seen())).toBe('drop');
@@ -73,14 +79,14 @@ describe('what a member says', () => {
   it('does not take the room from a host that is heard', () => {
     expect(judge('mallory', claim('mallory'))).toBe('hold');
     expect(judge('mallory', claim('mallory', 5))).toBe('hold');
-    expect(judge('mallory', claim('mallory', 4), silentFor(60_000))).toBe('drop');
     expect(judge('mallory', claim('mallory'), silentFor(19_000))).toBe('hold');
     expect(judge('mallory', claim('mallory'), silentFor(20_000))).toBe('apply');
   });
 
   it('cannot raise the epoch so far that nobody can follow it', () => {
     const gone = silentFor(60_000);
-    for (const epoch of [Number.MAX_SAFE_INTEGER, Infinity, NaN, -1, 1.5])
+    expect(judge('mallory', claim('mallory', 2000), gone)).toBe('apply');
+    for (const epoch of [2001, Number.MAX_SAFE_INTEGER, Infinity, NaN, -1, 1.5])
       expect(judge('mallory', claim('mallory', epoch), gone)).toBe('drop');
   });
 });
@@ -92,7 +98,7 @@ describe('whether the host is gone', () => {
     expect(gone({})).toBe(false);
     expect(gone({ hostHeardAt: NOW - 20_000 })).toBe(true);
     // The old host itself says so.
-    expect(gone({ hostGaveUp: true })).toBe(true);
+    expect(gone({ hostLeft: true })).toBe(true);
   });
 
   it('does not follow from this device being cut off', () => {
@@ -138,16 +144,56 @@ describe('the backup the host named', () => {
   });
 });
 
-it('of two takeovers at the same time the better-ranked one wins, but not later', () => {
+it('a claim counts at once when the old host follows exactly that one', () => {
+  const judgeWhen = (id: string, epoch: number) =>
+    judge('ben', claim('ben'), seen({ hostFollows: { id, epoch } }));
+  expect(judgeWhen('ben', 6)).toBe('apply');
+  // From an earlier change of the host, or for somebody else.
+  expect(judgeWhen('ben', 4)).toBe('hold');
+  expect(judgeWhen('mallory', 6)).toBe('hold');
+});
+
+describe('two devices that took over from the same host', () => {
   const ranking = hostRanking(room());
+  const present = ['me', 'ben', 'mallory'];
   const following = (id: string, ago: number, extra: Partial<RoomEvidence> = {}) =>
-    [seen({ followed: { at: NOW - ago, ranking }, ...extra }), claim(id)] as const;
-  expect(judge('ben', claim('ben'), ...following('mallory', 5000))).toBe('apply');
-  expect(judge('mallory', claim('mallory'), ...following('ben', 5000))).toBe('hold');
-  expect(judge('ben', claim('ben'), ...following('mallory', 20_000))).toBe('hold');
-  // The same on a device that took over itself.
-  expect(judge('me', claim('me'), ...following('ben', 5000, { myId: 'ben' }))).toBe('apply');
-  expect(judge('ben', claim('ben'), ...following('me', 5000))).toBe('hold');
+    [seen({ takeover: { at: NOW - ago, ranking, present }, ...extra }), claim(id)] as const;
+
+  it('the better-ranked one wins, but not later', () => {
+    expect(judge('ben', claim('ben'), ...following('mallory', 5000))).toBe('apply');
+    expect(judge('mallory', claim('mallory'), ...following('ben', 5000))).toBe('hold');
+    expect(judge('ben', claim('ben'), ...following('mallory', 20_000))).toBe('hold');
+    // The same on a device that took over itself.
+    expect(judge('me', claim('me'), ...following('ben', 5000, { myId: 'ben' }))).toBe('apply');
+    expect(judge('ben', claim('ben'), ...following('me', 5000))).toBe('hold');
+  });
+
+  it('later too, when they did not hear each other then', () => {
+    const takeover = { at: NOW - 600_000, ranking, present: ['ben'] };
+    const onBen = seen({ myId: 'ben', takeover });
+    expect(judge('me', claim('me'), onBen, claim('ben'))).toBe('apply');
+    expect(judge('mallory', claim('mallory'), onBen, claim('ben'))).toBe('hold');
+    // The guests wait for their host to yield.
+    expect(judge('me', claim('me'), { ...onBen, myId: 'cleo' }, claim('ben'))).toBe('hold');
+  });
+});
+
+describe('a replaced host that was there all the time', () => {
+  const judgeOld = (evidence: Partial<RoomEvidence>) =>
+    judge('host', room(), seen(evidence), claim('ben'));
+
+  it('gets the room back from the one that replaced it, after 10 s', () => {
+    const onBen = { myId: 'ben', replaced: 'host' };
+    expect(judgeOld({ ...onBen, claimedAt: NOW - 9000 })).toBe('hold');
+    expect(judgeOld({ ...onBen, claimedAt: NOW - 10_000 })).toBe('apply');
+    expect(judgeOld({ myId: 'ben', claimedAt: NOW - 10_000 })).toBe('hold');
+  });
+
+  it('and from the guests once that one follows it, or is gone', () => {
+    expect(judgeOld({})).toBe('hold');
+    expect(judgeOld({ hostFollows: { id: 'host', epoch: 5 } })).toBe('apply');
+    expect(judgeOld({ hostHeardAt: NOW - 20_000 })).toBe('apply');
+  });
 });
 
 describe('on the host itself', () => {

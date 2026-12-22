@@ -3,17 +3,17 @@
  *
  * It has its own keys and sends what a test wants over `fakeBroker` (the test mocks `mqtt` with it),
  * signed like the real app does, or by an attacker with a modified one: `as` claims another player,
- * `keys` borrows another device's public key.
+ * `keys` borrows another device's public key. It answers questions about its signing keys unless it
+ * is `isGone`.
  */
 import { vi } from 'vitest';
 import {
-  DeviceSeals,
-  SealChannel,
+  SigningKeys,
   generateSealKeyPair,
-  generateSignKeyPair,
   packPublicKey,
   signMessage,
   type DeviceIdentity,
+  type KeyQuestion,
 } from '../../room-game/sealed';
 import { MqttMailboxService } from '../../sync';
 import { getRoomKey } from '../../sync/roomKeys';
@@ -36,8 +36,6 @@ interface Broker {
   deliver: (topic: string, payload: string) => void;
 }
 
-let count = 0;
-
 interface SendOptions {
   /** Player id the message is signed as; default: this device's. */
   as?: string;
@@ -49,32 +47,39 @@ interface SendOptions {
 type PingOptions = SendOptions & {
   player?: Partial<PartyPlayer>;
   host?: PartyPresenceMessage['host'];
-} & Pick<PartyPresenceMessage, 'leaving' | 'stammtisch' | 'asks'>;
+} & Pick<PartyPresenceMessage, 'leaving' | 'stammtisch'>;
+
+/** The open page of the device as one player. */
+interface Page {
+  keys: SigningKeys;
+  sent: Record<string, number>;
+}
 
 export class PartyTestDevice {
   readonly id: string;
-  readonly identity: DeviceIdentity;
+  /** Packed public device key. */
+  readonly seal: string;
+  /** The device answers nobody any more; what it sent before can still be delivered. */
+  isGone = false;
   private readonly broker: Broker;
   private readonly roomId: string;
-  private readonly seal: CryptoKeyPair;
-  private readonly signKey: CryptoKey;
+  private readonly keyPair: CryptoKeyPair;
   private readonly mailbox: MqttMailboxService<PartyMessage>;
   private readonly joinedAt = Date.now();
+  private readonly pages = new Map<string, Page>();
 
   private constructor(
     broker: Broker,
     roomId: string,
     id: string,
-    seal: CryptoKeyPair,
-    signKey: CryptoKey,
-    identity: DeviceIdentity,
+    keyPair: CryptoKeyPair,
+    seal: string,
   ) {
     this.broker = broker;
     this.roomId = roomId;
     this.id = id;
+    this.keyPair = keyPair;
     this.seal = seal;
-    this.signKey = signKey;
-    this.identity = identity;
     this.mailbox = new MqttMailboxService<PartyMessage>({
       topicPrefix: 'lgg/party',
       keyFor: () => getRoomKey(roomId),
@@ -82,35 +87,45 @@ export class PartyTestDevice {
   }
 
   static async open(broker: Broker, roomId: string, id: string): Promise<PartyTestDevice> {
-    const seal = await generateSealKeyPair();
-    const sign = await generateSignKeyPair();
-    const identity = {
-      seal: await packPublicKey(seal.publicKey),
-      sign: await packPublicKey(sign.publicKey),
-    };
-    return new PartyTestDevice(broker, roomId, id, seal, sign.privateKey, identity);
+    const pair = await generateSealKeyPair();
+    return new PartyTestDevice(broker, roomId, id, pair, await packPublicKey(pair.publicKey));
   }
 
-  /** The same device after it got a new signing key (an app from before ADR-0017 was updated). */
-  async withNewSignKey(): Promise<PartyTestDevice> {
-    const sign = await generateSignKeyPair();
-    const identity = { ...this.identity, sign: await packPublicKey(sign.publicKey) };
-    return new PartyTestDevice(
-      this.broker,
-      this.roomId,
-      this.id,
-      this.seal,
-      sign.privateKey,
-      identity,
-    );
+  /** Its page is loaded anew: a new signing key, the same device key. */
+  reload(): void {
+    this.pages.clear();
+  }
+
+  private pageOf(id: string): Page {
+    let page = this.pages.get(id);
+    if (!page) {
+      const keyPair = Promise.resolve(this.keyPair);
+      page = { keys: new SigningKeys(id, `party_${this.roomId}`, keyPair), sent: {} };
+      this.pages.set(id, page);
+    }
+    return page;
+  }
+
+  /** The public keys it signs with as player `id`. */
+  async identity(id = this.id): Promise<DeviceIdentity> {
+    return (await this.pageOf(id).keys.signer)!.identity;
+  }
+
+  /** Answers what the device under test asked while it judged the last message. */
+  private async answer(question: KeyQuestion): Promise<void> {
+    const page = this.pages.get(question.to);
+    const answer = this.isGone ? null : await page?.keys.answer(question, page.sent, Date.now());
+    if (answer) await this.raw({ type: 'PARTY_KEY_PROOF', roomId: this.roomId, ...answer });
   }
 
   /** Sends exactly this and waits until the device under test has judged it. */
   async raw(message: object): Promise<void> {
     const topic = `lgg/party/party_${this.roomId}`;
     const receive = vi.spyOn(PartyWire.prototype, 'receive');
+    const ask = vi.spyOn(SigningKeys.prototype, 'ask');
     const before = this.broker.on(topic).length;
     receive.mockClear();
+    ask.mockClear();
     await this.mailbox.publish(`party_${this.roomId}`, message as PartyMessage);
     const text = JSON.stringify(message);
     // Repeated: the device under test may still be subscribing.
@@ -121,19 +136,27 @@ export class PartyTestDevice {
       if (!got) throw new Error('The message has not arrived yet.');
     });
     await judged(receive);
+    const questions = await Promise.all(
+      ask.mock.results.map((r) => r.value as ReturnType<SigningKeys['ask']>),
+    );
+    for (const question of questions) if (question) await this.answer(question);
   }
 
   async send(message: object, { as, keys, forge }: SendOptions = {}): Promise<object> {
-    count = Math.max(count + 1, Date.now());
-    const by = { by: as ?? this.id, ...this.identity, ...keys, at: count };
-    const signed = await signMessage('party', message, this.signKey, by);
+    const by = as ?? this.id;
+    const { keys: page, sent: counts } = this.pageOf(by);
+    const { privateKey, identity } = (await page.signer)!;
+    const kind = (message as { type?: string }).type ?? 'STATE';
+    const at = (counts[kind] = (counts[kind] ?? 0) + 1);
+    const sender = { by, ...identity, ...keys, at };
+    const signed = await signMessage('party', message, privateKey, sender);
     const sent = forge?.(signed) ?? signed;
     await this.raw(sent);
     return sent;
   }
 
   ping(options: PingOptions = {}): Promise<object> {
-    const { player, host = { id: '', epoch: 0 }, leaving, stammtisch, asks, ...how } = options;
+    const { player, host = { id: '', epoch: 0 }, leaving, stammtisch, ...how } = options;
     const id = how.as ?? this.id;
     const base = { id, name: id, avatarColor: '#000', isHost: false, score: 0 };
     return this.send(
@@ -144,7 +167,6 @@ export class PartyTestDevice {
         host,
         leaving,
         stammtisch,
-        asks,
       },
       how,
     );
@@ -157,22 +179,6 @@ export class PartyTestDevice {
 
   state(state: PartyRoomState, options: SendOptions = {}): Promise<object> {
     return this.send(state, options);
-  }
-
-  /** Vouches for this device's signing key (or `sign`) to player `to`. */
-  async vouch(
-    to: string,
-    toKey: string,
-    { sign = this.identity.sign, as: from = this.id }: { sign?: string; as?: string } = {},
-  ): Promise<void> {
-    const { roomId } = this;
-    const seals = new DeviceSeals({
-      seals: new SealChannel(true, Promise.resolve(this.seal)),
-      myId: from,
-      channel: `party_${roomId}`,
-    });
-    const box = await seals.seal('signing-key', to, { sign, at: Date.now() }, toKey);
-    await this.raw({ type: 'PARTY_KEY_PROOF', roomId, from, to, box });
   }
 
   close(): void {

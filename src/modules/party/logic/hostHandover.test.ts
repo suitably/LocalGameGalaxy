@@ -112,9 +112,9 @@ describe('standby host in presence and takeover', () => {
     ).toBeNull();
   });
 
-  it('prefers a standby host over a lower seat when the host is gone', () => {
+  it('prefers a standby host over a lower seat when the host is gone, on a room listener', () => {
     const state = room([
-      player('host', { slot: 0 }),
+      player('host', { slot: 0, hostJoin: WD }),
       player('anna', { slot: 1 }),
       player('ben', { slot: 2, hostJoin: WD }),
     ]);
@@ -129,6 +129,9 @@ describe('standby host in presence and takeover', () => {
       player('ben', { slot: 2 }),
     ]);
     expect(shouldTakeOverHost(noStandby, 'anna', seenAt, 100_000)).toBe(true);
+    // Without one, saying that it has a listener puts nobody first (ADR-0017).
+    const boasting = room([...noStandby.players.slice(0, 2), state.players[2]]);
+    expect(shouldTakeOverHost(boasting, 'anna', seenAt, 100_000)).toBe(true);
   });
 });
 

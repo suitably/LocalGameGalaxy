@@ -95,6 +95,21 @@ describe('a guest', () => {
     expect(now().hostId).toBe('anna');
   });
 
+  it('goes back with the device that replaced a host by mistake', async () => {
+    const { anna, ben, state, taken } = await guest();
+    await ben.state(taken);
+    await pass(24, () => ben.pingAsHost(taken));
+    expect(now().hostId).toBe('ben');
+    await anna.pingAsHost(state);
+    await anna.state(state);
+    expect(now().hostId).toBe('ben');
+    // An earlier change of the host says nothing about this one.
+    await ben.ping({ host: { id: 'anna', epoch: 5 } });
+    expect(now().hostId).toBe('ben');
+    await ben.ping({ host: { id: 'anna', epoch: 7 } });
+    expect(now()).toMatchObject({ hostId: 'anna', hostEpoch: 7 });
+  });
+
   it('tells the host about itself by ping, and never states the room', async () => {
     const { anna, me } = await guest();
     const sent: { type?: string }[] = [];
@@ -148,6 +163,7 @@ describe('the host', () => {
     vi.setSystemTime(Date.now() + 60_000);
     const taken = { ...before, hostId: 'ben', hostEpoch: (before.hostEpoch ?? 0) + 1 };
     await ben.state(taken);
+    await ben.pingAsHost(taken);
     expect(now().hostId).toBe('ben');
     expect(manager.isHost(room)).toBe(false);
     expect(hostId).not.toBe('ben');
@@ -169,12 +185,12 @@ describe('the host', () => {
     { others: ['ben', 'cleo'], hosts: 'ben' },
     // Ben alone may have been the one who was away, and only Ben would say otherwise.
     { others: ['ben'], hosts: null },
-  ])('after hearing nobody for 20 s with $others here: $hosts', async ({ others, hosts }) => {
+  ])('after hearing nobody for 15 s with $others here: $hosts', async ({ others, hosts }) => {
     const { hostId } = manager.createParty('Me', room);
     const devices = await Promise.all(others.map(device));
     for (const d of devices) await d.ping();
     const before = now();
-    await pass(24);
+    await pass(15);
     const taken = { ...before, hostId: 'ben', hostEpoch: (before.hostEpoch ?? 0) + 1 };
     await devices[0].pingAsHost(taken);
     await devices[0].state(taken);
@@ -191,10 +207,50 @@ describe('the host', () => {
     await pass(30, () => ben.ping({ host: { id: 'anna', epoch: 7 } }));
     expect(now()).toMatchObject({ hostId: me, hostEpoch: 8 });
     // Anna never noticed anything and goes on hosting.
-    await pass(15, () => anna.pingAsHost(state));
-    expect(now()).toMatchObject({ hostId: 'anna', hostEpoch: 9 });
-    await anna.state(state);
+    const annaHosts = async () => {
+      await anna.pingAsHost(state);
+      await anna.state(state);
+    };
+    await pass(9, annaHosts);
+    expect(now().hostId).toBe(me);
+    await pass(6, annaHosts);
     expect(now()).toMatchObject({ hostId: 'anna', hostEpoch: 7 });
+    expect(manager.isHost(room)).toBe(false);
+  });
+
+  it('of two devices that took over at once, the later one in the order yields', async () => {
+    const me = manager.getMyPlayerId();
+    manager.joinParty(room, 'Me');
+    const [anna, ben, cleo] = [await device('anna'), await device('ben'), await device('cleo')];
+    const state = lobby('anna', 7, ['anna', 'ben', me, 'cleo']);
+    await anna.state(state);
+    await anna.pingAsHost(state);
+    // Ben cannot be heard, or this device would leave it to him.
+    await pass(30, () => cleo.ping({ host: { id: 'anna', epoch: 7 } }));
+    expect(now()).toMatchObject({ hostId: me, hostEpoch: 8 });
+    await pass(60, () => cleo.ping({ host: { id: me, epoch: 8 } }));
+    const taken = { ...state, hostId: 'ben', hostEpoch: 8 };
+    await ben.state(taken);
+    await ben.pingAsHost(taken);
+    expect(now()).toMatchObject({ hostId: 'ben', hostEpoch: 8 });
+  });
+
+  it.each([
+    { away: 14, hosts: 'me' },
+    { away: 15, hosts: 'ben' },
+  ])('reloaded after $away s without the room: $hosts', async ({ away, hosts }) => {
+    const me = manager.getMyPlayerId();
+    const last = lobby(me, 8, [me, 'ben']);
+    storage.setJson(`${STORAGE_PREFIXES.PARTY_STATE}${room}`, last);
+    const aliveAt = Date.now() - away * 1000;
+    sessionStorageSafe.set(`${STORAGE_PREFIXES.PARTY_HOST_ID}${room}`, me);
+    sessionStorageSafe.set(`${STORAGE_PREFIXES.PARTY_ALIVE_AT}${room}`, String(aliveAt));
+    manager.createParty('Me', room);
+    const ben = await device('ben');
+    const taken = { ...last, hostId: 'ben', hostEpoch: 9 };
+    await ben.pingAsHost(taken);
+    await ben.state(taken);
+    expect(now().hostId).toBe(hosts === 'me' ? me : hosts);
   });
 
   it('re-opening a room that somebody else hosts now, it follows that host', async () => {
@@ -205,33 +261,25 @@ describe('the host', () => {
     expect(now()).toMatchObject({ hostId: me, hostEpoch: 8 });
     const ben = await device('ben');
     await ben.state(last);
+    await ben.pingAsHost(last);
     expect(now().hostId).toBe('ben');
   });
 });
 
 describe('devices', () => {
-  it('a new signing key counts after the known device has vouched for it', async () => {
-    const { hostId } = manager.createParty('Me', room);
+  it('a device that reloaded signs with a new key and is asked again', async () => {
+    manager.createParty('Me', room);
     const ben = await device('ben');
     await ben.ping();
-    const updated = await ben.withNewSignKey();
-    open.push(updated);
+    const before = await ben.ping();
+    ben.reload();
     await pass(18);
-    const publish = vi.spyOn((await import('./partyWire')).PartyWire.prototype, 'publish');
-    await updated.ping();
+    // What it signed before does not count a second time.
+    await ben.raw({ ...before });
     expect(manager.isPresent('ben')).toBe(false);
-    await pass(3);
-    expect(publish.mock.lastCall?.[0]).toMatchObject({ asks: ['ben'] });
-    publish.mockRestore();
-    const mine = partyDeviceKeys.keyOf(room, hostId)!;
-    // Somebody else's box does not do.
-    const mallory = await device('mallory');
-    await mallory.vouch(hostId, mine, { sign: updated.identity.sign, as: 'ben' });
-    await updated.ping();
-    expect(manager.isPresent('ben')).toBe(false);
-    await updated.vouch(hostId, mine);
-    await updated.ping();
+    await ben.ping();
     expect(manager.isPresent('ben')).toBe(true);
+    expect(manager.unknownDevices(room)).toEqual([]);
   });
 
   it('names the player of an older app, which does not join', async () => {

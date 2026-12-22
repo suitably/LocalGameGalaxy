@@ -22,19 +22,14 @@ async function host(roomId: string, devices = new Map<string, PartyTestDevice>()
     if (!devices.has(tag)) devices.set(tag, await PartyTestDevice.open(fakeBroker, roomId, tag));
   const ping = (id: string, tag: string, name = id, options = {}) =>
     devices.get(tag)!.ping({ as: id, player: { name }, ...options });
-  const key = (tag: string) => devices.get(tag)!.identity.seal;
+  const key = (tag: string) => devices.get(tag)!.seal;
   end = () => {
     partyDeviceKeys.forgetMembers(roomId);
     manager.leaveParty(roomId);
     devices.forEach((d) => d.close());
   };
   const keys = () => setKnownKeys.mock.lastCall?.[0] as Record<string, string>;
-  /** The device `tag` answers this one's question for its signing key. */
-  const vouch = (tag: string) => {
-    const me = manager.getMyPlayerId();
-    return devices.get(tag)!.vouch(me, partyDeviceKeys.keyOf(roomId, me)!, { as: 'ben' });
-  };
-  return { ping, keys, key, vouch, devices };
+  return { ping, keys, key, devices };
 }
 const nameOf = (id: string) => manager.getRoomState()?.players.find((p) => p.id === id)?.name;
 
@@ -101,7 +96,7 @@ describe('an absent Stammtisch member (Q47)', () => {
 
   it('comes back with a new device once the host allows it', async () => {
     const room = 'DEVICES6';
-    const { ping, key, vouch } = await host(room);
+    const { ping, key } = await host(room);
     manager.markStammtisch(room, 'Friday');
     partyDeviceKeys.keepMembers(room, manager.getMyPlayerId());
     partyDeviceKeys.learn(room, 'ben', key('b'));
@@ -110,10 +105,6 @@ describe('an absent Stammtisch member (Q47)', () => {
     const [asked] = manager.unknownDevices(room);
     expect(asked).toMatchObject({ id: 'ben', name: 'Ben' });
     manager.decideDevice(room, asked, true);
-    // Which signing key belongs to it only the allowed device can say.
-    await ping('ben', 'x', 'Ben');
-    expect(nameOf('ben')).toBeUndefined();
-    await vouch('x');
     await ping('ben', 'x', 'Ben');
     expect([manager.isPresent('ben'), nameOf('ben')]).toEqual([true, 'Ben']);
     // The old device is the unknown one now.
