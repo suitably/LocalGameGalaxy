@@ -55,10 +55,14 @@ describe('the key of a device where only writing fails', () => {
     };
     vi.doMock('../../async-game', () => ({ createDatabaseExports: () => db }));
     try {
-      expect(await (await page()).devicePublicKey('p1')).toBe(await packPublicKey(pair.publicKey));
+      const stored = await page();
+      expect(await stored.devicePublicKey('p1')).toBe(await packPublicKey(pair.publicKey));
+      expect(stored.isDeviceKeyTemporary('p1')).toBe(false);
       expect(tab.size).toBe(0);
 
-      const inTab = await (await page()).devicePublicKey('p2');
+      const second = await page();
+      const inTab = await second.devicePublicKey('p2');
+      expect(second.isDeviceKeyTemporary('p2')).toBe(true);
       expect(tab.size).toBe(1);
       db.putItem.mockResolvedValue(undefined as never);
       expect(await (await page()).devicePublicKey('p2')).toBe(inTab);

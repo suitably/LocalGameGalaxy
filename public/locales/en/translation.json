@@ -3449,6 +3449,7 @@
       "question": "A device this room does not know says it is {{name}}. That happens after the app data was cleared or in another browser, but it can also be someone else. Compare the code with {{name}}: it is {{code}} (on their device: tap the own name in the party room).",
       "refuse": "Keep the known device",
       "allow": "This is {{name}}: allow",
+      "temporary": "This browser keeps the device key only for this tab (private mode, for example). Keep the tab open, or the host has to allow this device again.",
       "oldAppTitle": "Another app version in the room",
       "oldApp": "This game needs the same app version on all devices. Reload or update the app on every device.",
       "refusedTitle": "The host does not recognize this device",

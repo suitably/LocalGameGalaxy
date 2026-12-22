@@ -31,6 +31,12 @@ const db = createDatabaseExports(DB_NAME, 1, (event) => {
   (event.target as IDBOpenDBRequest).result.createObjectStore(STORE, { keyPath: 'id' });
 });
 
+/** Players whose pair lives in this tab only, because IndexedDB does not work here. */
+const tabOnly = new Set<string>();
+
+/** Whether player `playerId` is a new device to the others once this tab is closed. */
+export const isDeviceKeyTemporary = (playerId: string): boolean => tabOnly.has(playerId);
+
 const pairs = new Map<string, Promise<CryptoKeyPair | null>>();
 
 const sessionKey = (id: string) => `${STORAGE_PREFIXES.DEVICE_KEY_PAIR}${id}`;
@@ -60,6 +66,7 @@ async function loadPair(id: string): Promise<CryptoKeyPair | null> {
 
 /** The pair kept in the tab's session storage, or a new one put there. */
 async function sessionPair(id: string): Promise<CryptoKeyPair> {
+  tabOnly.add(id);
   const key = sessionKey(id);
   const stored = sessionStorageSafe.get(key);
   if (stored) return importSealKeyPair(JSON.parse(stored) as JsonWebKey);

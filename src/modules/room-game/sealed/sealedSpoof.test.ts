@@ -1,6 +1,7 @@
 /** A modified client that holds the room key and claims to be another player (#1228). */
 import { describe, expect, it } from 'vitest';
 import { DeviceSeals } from './deviceSeals';
+import { MAX_ONLOOKERS } from './deviceViews';
 import { SealChannel } from './sealChannel';
 import { generateSealKeyPair, packPublicKey } from './sealCrypto';
 import { SealedRoomPeer } from './sealedRoomPeer';
@@ -255,5 +256,47 @@ it('a TV shows the public table without a key and is no player', async () => {
   expect(tv.current).toMatchObject({
     secret: null,
     players: [{ id: 'h' }, { id: 'a' }, { id: 'b' }],
+  });
+});
+
+describe('help and a new host', () => {
+  it('the helper still sees the hand after a host change, and nobody else does', async () => {
+    const { h, a, b, make, settle, keys } = await room();
+    const m = make('m');
+    a.dispatch({ type: 'HELP', player: 'a', helper: 'm' });
+    await settle(m);
+    expect(m.helped.a?.secret).toBe('secret of a');
+    const everyone = [h, a, b, m];
+    const before = { hostId: 'h', standbyId: 'b' };
+    for (const p of everyone) p.setRoomRole(before);
+    h.setRoomRole({ ...before, mirrorTo: { id: 'b', key: keys.b } });
+    b.setRoomRole({ ...before, mirrorFrom: { id: 'h', key: keys.h } });
+    await settle(m);
+    h.stop();
+    const after = { hostId: 'b', standbyId: null, hostBefore: 'h' };
+    for (const p of everyone) p.setRoomRole(after);
+    await settle(m);
+    expect(b.isHost).toBe(true);
+    b.dispatch(move('b'));
+    await settle(m);
+    expect(m.current?.moves).toEqual(['b']);
+    expect(m.helped.a).toMatchObject({ secret: 'secret of a', moves: ['b'] });
+    expect([b.helped, a.helped]).toEqual([{}, {}]);
+  });
+});
+
+describe('invented player ids', () => {
+  it('make the views message longer up to a limit only; players and helpers keep their box', async () => {
+    const { h, a, settle, keys, views } = await room();
+    const invented = Object.fromEntries(
+      Array.from({ length: 60 }, (_, i) => [`x${i}`, keys.m] as const),
+    );
+    // The invented ones first: they must not take the place of who plays or helps.
+    h.setKnownKeys({ ...invented, ...keys });
+    a.dispatch({ type: 'HELP', player: 'a', helper: 'm' });
+    await settle();
+    const boxes = Object.keys(views().seats);
+    expect(boxes).toHaveLength(3 + MAX_ONLOOKERS);
+    expect(boxes).toEqual(expect.arrayContaining(['a', 'b', 'm']));
   });
 });

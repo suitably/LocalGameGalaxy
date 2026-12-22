@@ -21,7 +21,20 @@ export function viewsOf<S, A, V>(game: SealedGame<S, A, V>, state: S, id: string
 type Run = { rev: number; epoch?: number };
 type Seats<A, V> = SealedMessageOf<'views', A, V>['seats'];
 
-/** Every known player's views, sealed for that player's device. */
+/** Boxes for people who only watch; anyone can invent ids, and each box makes the message longer. */
+export const MAX_ONLOOKERS = 20;
+
+/** Who gets a box: everyone who plays or helps, and the onlookers known longest. */
+function receivers<S, A, V>(game: SealedGame<S, A, V>, state: S, known: string[]): string[] {
+  const playing = new Set([
+    ...game.playerIds(state),
+    ...Object.values(game.helpersOf?.(state) ?? {}),
+  ]);
+  const onlookers = known.filter((id) => !playing.has(id)).slice(0, MAX_ONLOOKERS);
+  return [...known.filter((id) => playing.has(id)), ...onlookers];
+}
+
+/** The views of every player who gets a box, sealed for that player's device. */
 async function sealSeats<S, A, V>(
   game: SealedGame<S, A, V>,
   state: S,
@@ -30,7 +43,7 @@ async function sealSeats<S, A, V>(
   handled: HandledMoves,
 ): Promise<Seats<A, V>> {
   const seats: Seats<A, V> = {};
-  for (const id of devices.others()) {
+  for (const id of receivers(game, state, devices.others())) {
     const body: SealedViews<V> = { ...viewsOf(game, state, id), ...run, handled: handled.by(id) };
     const box = await devices.seal('views', id, body);
     if (box) seats[id] = { sealed: box };
