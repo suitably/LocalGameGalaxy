@@ -78,8 +78,6 @@ const GuessArtLocalGame: React.FC = () => {
     requestHint,
     updateGameDetails: updateGameDetailsActive,
     refresh,
-    joinedNames,
-    clearJoined,
   } = useGuessArtGame(activeGameId, language);
   const seat = useGuessArtTurnSeat(game, round, refresh);
   const { triggerLocalUpdate } = seat;
@@ -201,8 +199,6 @@ const GuessArtLocalGame: React.FC = () => {
         seat={seat}
         completedRound={completedRound}
         actions={{ selectWord, submitDrawing, requestHint, refresh }}
-        joinedNames={joinedNames}
-        onClearJoined={clearJoined}
         onExit={handleExitActiveGame}
         onOpenHistory={() => handleOpenHistory(activeGameId)}
         onEditGame={() => handleOpenEdit(game)}

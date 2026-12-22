@@ -3265,6 +3265,7 @@
     "gameWait": {
       "text": "You host now, but the running game has not arrived from the previous host. The app keeps asking for it.",
       "restart": "Start again",
+      "confirmTitle": "Start the game again?",
       "confirm": "End it and start again",
       "confirmMessage": "The running game ends for everyone, also if the previous host still has it."
     },
