@@ -28,3 +28,5 @@ On start it prints one JSON line to stdout (`ready`, `udp`, `control`, `certHash
 | `*_test.go` | Protocol tests with fakes; end-to-end tests with a pion guest on loopback |
 
 The port is bound for IPv4 and IPv6 (two sockets). Without IPv6, or when the IPv6 port is taken, the listener logs a warning and serves IPv4 only. The IPv6 tests are skipped on a machine without IPv6.
+
+Shipped in the companion server's Docker image and x64 release archives ([deployment §4](../docs/tech/deployment.md#4-companion-server)). `notices.sh` prints the licence texts that go with the binary.
