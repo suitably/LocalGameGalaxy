@@ -924,11 +924,9 @@ class UniversalPartyManager {
     if (!state?.hostId) return;
     // Not settled yet: the games follow nobody and send no moves.
     const nobody = { hostId: '', hostBefore: null, standbyId: null };
-    const isUnsettled = this.isUnsettled(state.roomId);
-    setRoomRole(
-      state.roomId,
-      isUnsettled ? nobody : partyStandby.roleFor(state, this.getMyPlayerId()),
-    );
+    // Asked in any case: it notes who hosts, and a next host takes the game from that device.
+    const role = partyStandby.roleFor(state, this.getMyPlayerId());
+    setRoomRole(state.roomId, this.isUnsettled(state.roomId) ? nobody : role);
   }
 
   /**

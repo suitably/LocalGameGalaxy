@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { retainRoomPeer, setRoomStar, type RoomStar } from '../../room-game';
 import { fakeBroker } from '../../sync/testing/fakeMqttBroker';
-import { begin, deviceIn, end, now, pass, player } from '../testing/managerRoom';
+import { begin, deviceIn, end, lobbyOf, now, pass, player } from '../testing/managerRoom';
 import { universalPartyManager as manager, type PartyRoomState } from './universalPartyManager';
 
 vi.mock('mqtt', async () => (await import('../../sync/testing/fakeMqttBroker')).fakeMqttModule);
@@ -83,6 +83,30 @@ describe('on a device that has just come', () => {
     expect(manager.hostChoice(room)).toEqual([]);
     expect(roles).toHaveBeenLastCalledWith(expect.objectContaining({ hostId: 'anna' }));
     expect(keys).toHaveBeenLastCalledWith(expect.objectContaining({ anna: anna.seal }));
+  });
+});
+
+describe('a handover to a device that has just come', () => {
+  it('tells its game from whom the table comes', async () => {
+    manager.joinParty(room, 'Me');
+    const me = manager.getMyPlayerId();
+    const anna = await device('anna');
+    const running: PartyRoomState = {
+      ...lobbyOf(room, 'anna', 7, ['anna', me]),
+      status: 'in_game',
+      activeGame: 'tabletop',
+    };
+    await anna.state(running);
+    const roles = vi.fn();
+    retainRoomPeer('game', room, () => ({ stop: () => {}, setRoomRole: roles }));
+    // Within the first seconds, in which its games follow nobody yet.
+    expect(roles).toHaveBeenLastCalledWith(expect.objectContaining({ hostId: '' }));
+    await anna.state({ ...running, hostId: me, hostEpoch: 8, updatedAt: 2 });
+    expect(now().hostId).toBe(me);
+    expect(roles).toHaveBeenLastCalledWith(
+      expect.objectContaining({ hostId: me, mirrorFrom: { id: 'anna', key: anna.seal } }),
+    );
+    expect(manager.inheritsGame(room)).toBe(true);
   });
 });
 
