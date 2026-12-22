@@ -117,3 +117,35 @@ test('layer direction: header core leaf files are allowed targets, other context
     [],
   );
 });
+
+test('layer direction: the UI primitives are allowed targets for every layer', () => {
+  for (const name of ['ConfirmDialog', 'DialogTitleBar', 'EmptyState', 'LoadingState']) {
+    const src = `import { x } from '@/components/common/${name}';`;
+    assert.deepEqual(rules('src/modules/m/a.tsx', src), [], name);
+    assert.deepEqual(rules('src/lib/a.ts', src), [], name);
+  }
+  assert.deepEqual(
+    rules('src/modules/m/a.tsx', "import { x } from '@/components/common/InfoDialog';"),
+    ['layerDirection'],
+  );
+});
+
+test('layer direction: a UI primitive stays a leaf file', () => {
+  const f = 'src/components/common/LoadingState.tsx';
+  const ok = [
+    "import React from 'react';",
+    "import { Box } from '@mui/material';",
+    "import { useTranslation } from 'react-i18next';",
+    "import { safeBottom } from '../../lib/safeArea';",
+    "import { DialogTitleBar } from './DialogTitleBar';",
+  ].join('\n');
+  assert.deepEqual(rules(f, ok), []);
+  for (const bad of [
+    "import { x } from '../../modules/sync';",
+    "import { x } from './InfoDialog';",
+    "import { x } from '../../hooks/useBreakpoint';",
+    "import mqtt from 'mqtt';",
+  ]) {
+    assert.deepEqual(rules(f, bad), ['layerDirection'], bad);
+  }
+});

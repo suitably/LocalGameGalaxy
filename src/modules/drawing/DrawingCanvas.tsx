@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Box, Button, CircularProgress } from '@mui/material';
 import SendRoundedIcon from '@mui/icons-material/SendRounded';
 import { useTranslation } from 'react-i18next';
+import { LoadingState } from '../../components/common/LoadingState';
 import { ensureDrawMetadata, parseSceneData, type ExcalidrawScenePayload } from './excalidrawScene';
 import { ExcalidrawLazy } from './ExcalidrawLazy';
 import {
@@ -150,21 +151,7 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
         }}
       >
         <Box sx={{ position: 'absolute', inset: 0 }}>
-          <React.Suspense
-            fallback={
-              <Box
-                sx={{
-                  width: '100%',
-                  height: '100%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <CircularProgress size={32} />
-              </Box>
-            }
-          >
+          <React.Suspense fallback={<LoadingState size={32} fullHeight />}>
             <ExcalidrawLazy
               excalidrawAPI={handleExcalidrawInit}
               initialData={initialScene as unknown as Record<string, unknown>}

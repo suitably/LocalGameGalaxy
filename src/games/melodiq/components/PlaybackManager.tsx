@@ -1,8 +1,8 @@
-import { useState, useRef, forwardRef, useImperativeHandle, useEffect } from 'react';
+import { useRef, forwardRef, useImperativeHandle, useEffect } from 'react';
 import { type Song, type SongMeta } from '../db';
 import { type MelodiqSessionHandle } from '../gameplay/MelodiqSession';
 import { PersistentSessionLayer } from './PersistentSessionLayer';
-import { PlaybackFeedback } from './PlaybackFeedback';
+import { useNotify } from '../../../hooks/notifyContextCore';
 import { useRestoredResume } from '../hooks/useRestoredResume';
 import type { RestoredSong } from '../logic/savedPlayback';
 import { MiniPlayer } from './MiniPlayer';
@@ -85,7 +85,7 @@ export const PlaybackManager = forwardRef<PlaybackManagerHandle, PlaybackManager
       selectedSong,
       publishState,
     );
-    const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+    const setFeedbackMessage = useNotify();
 
     const { initialTime, handleResume, resetResume } = useRestoredResume({
       selectedSong,
@@ -235,8 +235,6 @@ export const PlaybackManager = forwardRef<PlaybackManagerHandle, PlaybackManager
             canControlPlayback={canControlPlayback}
           />
         )}
-
-        <PlaybackFeedback message={feedbackMessage} onClose={() => setFeedbackMessage(null)} />
       </>
     );
   },

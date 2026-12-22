@@ -35,7 +35,7 @@ sources:
 - **Host gone in a QR-linked room** (2026-12-21, former Q39): no host takeover; guests see the existing "Waiting for the host to reconnect …" state. Takeover stays for rooms on the brokers.
 - **Mixed rooms** (2026-12-21, former Q39): while the host is online it also publishes to the brokers and forwards between both, so guests outside the Wi-Fi can play in the same room.
 
-It amends [ADR-0013](0013-host-device-as-default-transport.md): the star topology, the host as hub and "guests are browsers" stay; ADR-0013's decision 2(b) (a rendezvous the project operates) and its fallback order (decision 3) are replaced by this ADR, and its open point 1 is answered here. Still open: [Q35](../open-questions.md) (app over plain HTTP on the LAN).
+It amends [ADR-0013](0013-host-device-as-default-transport.md): the star topology, the host as hub and "guests are browsers" stay; ADR-0013's decision 2(b) (a rendezvous the project operates) and its fallback order (decision 3) are replaced by this ADR, and its open point 1 is answered here. The former Q35 (app over plain HTTP on the LAN) is decided: no, [ADR-0016](0016-one-web-origin.md).
 
 ## Context
 
@@ -103,7 +103,7 @@ A browser cannot keep or resume a peer connection across a reload: ports are new
 
 1. **Guests outside the host's network** (mobile data, another Wi-Fi). Their phone cannot reach a private address. STUN is a server and fails for carrier NAT; TURN is a relay server.
 2. **Wi-Fi with client isolation** (guest networks, hotels, many public hotspots): devices cannot reach each other. A phone hotspot should work (**Unverified**).
-3. **A guest who has never opened the app, with no internet at all.** The hosted page has to load once (mobile data is enough); afterwards the PWA cache serves it. Only path A could later serve the app from the host over `http://<LAN-IP>` (no microphone, no install; Q35).
+3. **A guest who has never opened the app, with no internet at all.** The hosted page has to load once (mobile data is enough); afterwards the PWA cache serves it. The host does not serve the app over `http://<LAN-IP>`: such a page has no WebCrypto and could not join the encrypted room ([ADR-0016](0016-one-web-origin.md)).
 4. **Browser host without a camera and without the host app: the first guest.** Nothing can carry the answer to the host. Needs path A or path C. From the second guest on, a participant relays.
 5. **Silent reconnect after a reload on a browser host** (table above).
 6. **Games played over days** (`lgg/ga`, `lgg/storyteller/v1`): players are not online together, so something has to store messages.
