@@ -9,3 +9,5 @@ export * from './peerTransport';
 export * from './authorize';
 export { addRoomStarHost, isRoomStarConnected, isRoomStarRefusing, setRoomStar } from './roomStar';
 export { createStarAwareMailbox } from './starAwareMailbox';
+export * from './roomBlobs';
+export * from './useRoomBlobs';

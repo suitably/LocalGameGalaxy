@@ -3385,6 +3385,7 @@
     }
   },
   "gartic": {
+    "drawingLoading": "Zeichnung wird geladen …",
     "waitingHeader": "Warte auf die anderen Spieler...",
     "waitingProgress": "{{done}} von {{total}} Spielern fertig",
     "playerDone": "Fertig",

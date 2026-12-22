@@ -59,7 +59,7 @@ Method: `DrawingCanvas` in Chromium 159, pencil strokes of 40 mouse moves each, 
 | 40 strokes  | 1,675  | 95 k                    |
 | 150 strokes | 6,282  | 350 k                   |
 
-Gartic Phone keeps all drawings in the state: N players give N × floor(N/2) drawings by the last round. Calculated from the table:
+Until #1229, Gartic Phone kept all drawings in the state: N players give N × floor(N/2) drawings by the last round. Calculated from the table:
 
 | Players (drawings) | 40 strokes each | 150 strokes each |
 | ------------------ | --------------- | ---------------- |
@@ -72,7 +72,7 @@ So a Gartic Phone state can exceed the limit. The canvas also offers Excalidraw'
 
 Time over a data channel (`sendJson` to `createMessageReader`, two peers in one Chromium, no real Wi-Fi): 0.1 M 2 ms, 1 M 22 ms, 2 M 40 ms, 4 M 76 ms. Sending 4 M messages back to back throws `OperationError` at the fifth (send buffer full); `sendJson` reports that as `refused`.
 
-Decision: the limit stays. A refused message shows a notice (`party.status.tooLarge`, `usePartyRoomHealth`) in the lobby, Gartic Phone, GuessArt, Imposter and Werewolf. Sending drawings once and referencing them is a follow-up PR (design note in #1150).
+Decision: the limit stays. A refused message shows a notice (`party.status.tooLarge`, `usePartyRoomHealth`) in the lobby, Gartic Phone, GuessArt, Imposter and Werewolf. Gartic Phone sends its drawings by reference since #1229 (`roomBlobs.ts`, [sync-protocol](../tech/sync-protocol.md)): the state holds only names, and each drawing travels on its own, in parts, so the sizes above no longer apply to it. GuessArt still keeps its one drawing in the state.
 
 ## Open slices (one PR each, in this order)
 
@@ -83,7 +83,7 @@ Decision: the limit stays. A refused message shows a notice (`party.status.tooLa
 5. _(done; run end to end in Chromium only)_ **"Add a player" on a participant's phone** (the participant relays offer and answer over its channel).
 6. _(done: notice above a running game when the direct link is lost and no broker answers; the browser asks before the host leaves the page while direct guests are connected)_ **Reconnect screens** for a guest that lost its link, and a leave warning on the host.
 7. **Device run** (Android Chrome, iOS Safari, Firefox; home Wi-Fi and phone hotspot), written up in `docs/reports/`.
-8. **Drawings by reference** (from #1150, design note in that issue): Gartic Phone sends each drawing once and the state only names it.
+8. _(done, #1229)_ **Drawings by reference**: Gartic Phone sends each drawing once and the state only names it.
 
 ## Decided (maintainer, 2026-12-21)
 

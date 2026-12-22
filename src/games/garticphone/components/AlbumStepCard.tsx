@@ -3,6 +3,7 @@ import { Box, Card, Paper, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { ExcalidrawViewer } from '../../../modules/drawing';
 import type { GarticGameState } from '../types';
+import { GarticDrawingPending } from './GarticDrawingPending';
 import { PlayerAvatar } from '../../../components/common/PlayerAvatar';
 
 type AlbumStep = GarticGameState['books'][number]['steps'][number];
@@ -71,7 +72,11 @@ export const AlbumStepCard: React.FC<AlbumStepCardProps> = ({ step, isInitial })
               bgcolor: 'background.paper',
             }}
           >
-            <ExcalidrawViewer data={step.content} animate={false} height={DRAWING_HEIGHT} />
+            {step.content ? (
+              <ExcalidrawViewer data={step.content} animate={false} height={DRAWING_HEIGHT} />
+            ) : (
+              <GarticDrawingPending height={DRAWING_HEIGHT} />
+            )}
           </Box>
         )}
       </Box>

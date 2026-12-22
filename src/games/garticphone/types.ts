@@ -12,7 +12,8 @@ export interface GarticStep {
   type: 'prompt' | 'drawing';
   authorId: string;
   authorName: string;
-  content: string; // text string for prompt/guess, or Excalidraw JSON string for drawing
+  /** Text for prompt/guess. A drawing: in the room state its blob reference, on screen its JSON. */
+  content: string;
   timestamp: number;
   roundIndex?: number;
 }
