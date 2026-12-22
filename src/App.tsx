@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef } from 'react';
-import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { useHeaderLayout } from './context/headerLayoutContextCore';
 import { useHomeNavigation } from './components/Layout/useHomeNavigation';
 import { closeTopModal, findOpenModal, resolveBackAction } from './lib/backNavigation';
@@ -7,6 +7,7 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { MainLayout } from './components/Layout/MainLayout';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { gameRegistry } from './lib/gameRegistry';
+import { hashRouteTarget } from './lib/hashRoute';
 import { useServerUrlAutoConnect } from './hooks/useServerUrlAutoConnect';
 import { hasGitHubPAT } from './lib/github';
 import { runBackHandlers } from './lib/backButton';
@@ -82,6 +83,10 @@ function AppRoutes() {
       listener.then((l) => l.remove());
     };
   }, []);
+
+  // An invite link opened or scanned in the app: `/#/party?room=…` (before the hub mounts)
+  const linkTarget = hashRouteTarget(location, (path) => !!gameRegistry.findGameByPath(path));
+  if (linkTarget) return <Navigate to={linkTarget} replace />;
 
   return (
     <Routes>

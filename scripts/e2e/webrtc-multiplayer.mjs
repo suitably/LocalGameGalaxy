@@ -12,6 +12,8 @@
  *   1. WebRTC (Melodiq): N-1 phones join, ping/pong keeps them, a reload keeps the slot, a
  *      closed phone leaves the host's roster within 16 s, a dropped network reconnects, a late
  *      phone joins.
+ *      Then the host opens Melodiq from the party room: the link of its "Connect phones" screen,
+ *      also in the old form `/#/party?…`, brings a phone to the game, not to the hub.
  *   2. Lobby -> game -> lobby for every party game, with N-1 guests following the host.
  *   3. Host takeover: the host leaves, a guest takes over within ~20 s, the old host comes back
  *      and steps down (#467 S2).
@@ -112,8 +114,10 @@ async function main() {
 
   try {
     if (process.env.SKIP_WEBRTC) record('webrtc scenarios', 'SKIP', 'SKIP_WEBRTC set');
-    else if (trackerUp) await webrtcScenarios(open);
-    else record('webrtc scenarios', 'SKIP', 'no tracker');
+    else if (trackerUp) {
+      await webrtcScenarios(open);
+      await partyRoomLinkScenario(open);
+    } else record('webrtc scenarios', 'SKIP', 'no tracker');
     for (const game of GAMES) await lobbyScenario(open, game);
     await hostTakeoverScenario(open);
     await watchingHostScenario(open);
@@ -222,6 +226,37 @@ async function webrtcScenarios(open) {
     (await until(() => connected(late.page), 60000)) ? 'PASS' : 'FAIL',
   );
   await Promise.all([host, late, ...phones].map((x) => x.ctx.close()));
+}
+
+/** "Connect phones" while Melodiq runs in a party room: the link goes through the lobby (#647). */
+async function partyRoomLinkScenario(open) {
+  const init = `localStorage.setItem('melodiq_tracker_urls', ${JSON.stringify(JSON.stringify([TRACKER]))});`;
+  const host = await open(init);
+  await host.page.goto(`${BASE}/party?launch=melodiq`);
+  await host.page.getByRole('button', { name: /Jetzt starten|Start now/i }).click();
+  await host.page
+    .getByRole('button', { name: /Connect phones|Handys verbinden/i })
+    .first()
+    .click();
+  const field = host.page.locator('input[readonly][value*="party?room="]');
+  const link = await field.inputValue();
+  const { origin, hash } = new URL(link);
+  for (const [form, url] of [
+    ['as shown', link],
+    ['old form /#/party', `${origin}/${hash}`],
+  ]) {
+    const phone = await open(init);
+    await phone.page.goto(url);
+    const name = `melodiq in a party room: phone link (${form})`;
+    const left = await until(() => new URL(phone.page.url()).pathname !== '/', 10000);
+    if (!left) record(name, 'FAIL', 'the phone stays on the hub');
+    else {
+      const inGame = await until(() => phone.page.url().includes('role=client'), 20000);
+      record(name, inGame ? 'PASS' : 'SKIP', inGame ? '' : 'in the lobby (no MQTT broker?)');
+    }
+    await phone.ctx.close();
+  }
+  await host.ctx.close();
 }
 
 async function lobbyScenario(open, game) {

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useMelodiqSettings } from '../hooks/settingsContextCore';
 import { useWebRTC } from '../audio/webRTCContextCore';
 import { buildDeviceConnectionUrl } from '../../../components/connection/connectionUrl';
-import { isPartyRoomCode } from '../../../modules/party/logic/partyRoom';
+import { canInviteToRoom } from '../../../modules/party/logic/partyRoom';
 import { useLobbyDirectJoin } from '../../../components/connection/useLobbyDirectJoin';
 import { useTvScreenSession } from '../hooks/tvScreenSessionContext';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
@@ -54,7 +54,7 @@ export const ScoreBoardQrCode: React.FC<ScoreBoardQrCodeProps> = ({
       clientPath: '/games/melodiq?role=client',
       partyId,
       trackerUrls: trackers,
-      lobby: isPartyRoomCode(partyId),
+      lobby: canInviteToRoom(partyId),
       directJoin,
     });
 
