@@ -4217,7 +4217,6 @@
     },
     "session": {
       "loading": "Wird geladen...",
-      "go_back": "Zurück",
       "parse_failed": "Das Songformat konnte nicht gelesen werden.",
       "no_lyrics": "Dieser Song hat weder eine Karaoke-Datei noch Noten.",
       "no_vocal_part": "Die Noten dieses Songs haben keine Gesangsstimme.",
@@ -4261,8 +4260,7 @@
       "stop_singing": "Nicht mehr mitsingen",
       "move_down": "Nach unten",
       "remove": "Entfernen",
-      "clear_search": "Suche löschen",
-      "minimise": "Minimieren"
+      "clear_search": "Suche löschen"
     },
     "full_sync_title": "KI Full-Sync (Komplette Lyrics)",
     "full_sync_desc": "Alle Wörter mit Whisper AI auf das Audio synchronisieren",
