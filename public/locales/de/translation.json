@@ -3319,8 +3319,8 @@
         "knister": "{{name}} bekommt diesen Wurf nicht.",
         "qwixx": "{{name}} bekommt diesen Wurf nicht oder würfelt in diesem Zug nicht.",
         "kniffel": "Der Zug von {{name}} verfällt ohne Punkte. Hat sonst niemand mehr ein freies Feld, endet das Spiel.",
-        "skat": "Das Spiel macht den nächsten Zug für {{name}}: passen oder die erste erlaubte Karte. Nach gewonnenem Reizen wird der Skat aufgenommen und das günstigste Spiel für diese Person angesagt. Die Handkarten bleiben verdeckt.",
-        "cabo": "Das Spiel macht den nächsten Zug für {{name}}. Wird zu Beginn einer Runde übersprungen, sieht diese Person ihre zwei Karten nicht an. Die Handkarten bleiben verdeckt."
+        "skat": "Das Spiel macht den nächsten Zug für {{name}}: passen oder die erste erlaubte Karte. Nach gewonnenem Reizen wird der Skat aufgenommen, zwei Karten werden gedrückt und das günstigste Spiel für diese Person angesagt. Die Handkarten bleiben verdeckt.",
+        "cabo": "Das Spiel macht den nächsten Zug für {{name}}: eine Karte ziehen und ablegen, ohne ihre Fähigkeit zu nutzen und ohne Cabo anzusagen. Wird zu Beginn einer Runde übersprungen, sieht diese Person ihre zwei Karten nicht an. Die Handkarten bleiben verdeckt."
       }
     },
     "gameWait": {
