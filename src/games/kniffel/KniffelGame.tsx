@@ -15,10 +15,7 @@ import { evaluatePossibleScores } from './logic/kniffelScoring';
 import type { KniffelCategory } from './logic/types';
 import { KniffelBoard } from './components/KniffelBoard';
 import { KniffelDiceRoller } from './components/KniffelDiceRoller';
-import { initKniffelI18n } from './i18n';
 import { useKniffelHeaderActions } from './useKniffelHeaderActions';
-
-initKniffelI18n();
 
 export const KniffelGame: React.FC = () => {
   const { t } = useTranslation();

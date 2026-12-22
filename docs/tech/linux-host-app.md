@@ -14,6 +14,7 @@ verified:
 sources:
   - 'linux/ludus/main.py'
   - 'linux/ludus/window.py'
+  - 'linux/ludus/demo.py'
   - 'linux/ludus/server/command.py'
   - 'linux/ludus/server/supervisor.py'
   - 'linux/ludus/server/output.py'
@@ -106,9 +107,11 @@ The app reaches the phone through the shared Flatpak repository `flatpak.nexumia
 - **Releasing.** Actions → "Linux app release" → Run workflow opens the pull request "Release ludus-v<version>" (version bump in `linux/meson.build` and `ludus/__init__.py`, `<release>` in the metainfo, fragments deleted). Merging it tags the commit; the tag build publishes the stable app. Until the first release the version is `0.0.0` and the metainfo has an empty `<releases/>`.
 - **Nightly variant.** `-Dprofile=development` (meson) builds the app as `de.nexumia.Ludus.Devel` with its own desktop file, metainfo and icon name (`linux/build-aux/nightly.py`) and a striped header bar. Stable and nightly keep separate settings and server data, but both use port 3000, so run one at a time.
 - **With every Nexumia release.** The Nexumia release pull request (`changelog-release.yml`, job `release-pr`) adds the fragment "The built-in Nexumia server is updated to version X.Y.Z." and runs `release.py prepare` for `linux/`, so merging it also tags `ludus-v<version>` (patch bump, or minor when `feature` fragments are waiting). "Linux app release" by hand stays for releases in between and for a version chosen by hand.
+- **Screenshots.** `linux/release.toml` lists two shots, the main window and the server log (opened by the action `app.server-log`, Ctrl+L). "Linux app Flatpak" takes them from the built x86_64 stable app (artifact `de.nexumia.Ludus-screenshots`), which is also its smoke test; a pull request takes each once at phone size. `release.py prepare` writes the `<screenshots>` element with the captions and the tag's asset URLs into the metainfo, so the metainfo lists none until the next release pull request.
+- **Demo mode.** The shots set `LUDUS_DEMO=screenshots` (`ludus/demo.py`): fixed address and song folder, direct party rooms shown as on, a server shown as running that is never started, no token or pairing code, no settings written (`settings_file.py`), Open Game and the folder chooser disabled. Only that exact value switches it on.
 - **Latest release.** A published `ludus-v*` release would become GitHub's "latest" release and break `releases/latest/download/nexumia-server-*`; the job `keep-nexumia-latest` (`linux-flatpak.yml`, tag runs only) marks the newest `v*` release as latest again.
 - **Secrets** (repository settings): `RELEASE_TOKEN` (shared with `changelog-release.yml`; release pull request and tag) and `PUBLISH_TOKEN` (tells phosh-apps to publish at once; without it its daily run does).
 
 ## 8. Not built yet
 
-No screenshots in the metainfo (the release tooling can take them from the built Flatpak once the app has demo data), no update check for the manifest's modules. Order and details: [task spec](../tasks/LINUX-HOST-APP.md).
+No update check for the manifest's modules. Order and details: [task spec](../tasks/LINUX-HOST-APP.md).

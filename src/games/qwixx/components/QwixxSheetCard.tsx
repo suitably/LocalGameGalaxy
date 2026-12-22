@@ -29,6 +29,7 @@ import type { QwixxSheetType, SheetRowDefinition } from '../logic/types';
 import { getSheetDefinition } from '../logic/sheetDefinitions';
 import { QwixxMiniSheet } from './QwixxMiniSheet';
 import { QwixxPresetSwitcher } from './QwixxPresetSwitcher';
+import { onHover } from '../../../lib/hover';
 
 /** Phones show a compact two-column card: no description, no select button (the card is the button). */
 const hideOnPhone = { display: { xs: 'none', sm: 'flex' } };
@@ -86,7 +87,7 @@ export const QwixxSheetCard: React.FC<QwixxSheetCardProps> = ({
         borderColor: isCurrent ? 'primary.main' : 'divider',
         bgcolor: isCurrent ? 'action.selected' : 'background.paper',
         transition: transitionOf(['border-color', 'background-color'], 'standard'),
-        '&:hover': { borderColor: 'primary.light' },
+        ...onHover({ borderColor: 'primary.light' }),
       }}
     >
       <CardActionArea

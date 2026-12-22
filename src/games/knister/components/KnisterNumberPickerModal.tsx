@@ -13,6 +13,7 @@ import {
 import CloseIcon from '@mui/icons-material/CloseRounded';
 import { useTranslation } from 'react-i18next';
 import { transitionOf } from '../../../lib/motion';
+import { onHover } from '../../../lib/hover';
 
 interface TargetCell {
   row: number;
@@ -130,12 +131,12 @@ export const KnisterNumberPickerModal: React.FC<KnisterNumberPickerModalProps> =
                     'transform',
                     'box-shadow',
                   ]),
-                  '&:hover': {
+                  ...onHover({
                     bgcolor: 'warning.main',
                     color: 'warning.contrastText',
                     transform: 'scale(1.05)',
                     borderColor: 'warning.light',
-                  },
+                  }),
                   '&:active': {
                     transform: 'scale(0.95)',
                   },
@@ -167,10 +168,10 @@ export const KnisterNumberPickerModal: React.FC<KnisterNumberPickerModalProps> =
                 'transform',
                 'box-shadow',
               ]),
-              '&:hover': {
+              ...onHover({
                 bgcolor: (theme) => alpha(theme.palette.text.primary, 0.1),
                 color: 'text.primary',
-              },
+              }),
               '&:active': {
                 transform: 'scale(0.95)',
               },

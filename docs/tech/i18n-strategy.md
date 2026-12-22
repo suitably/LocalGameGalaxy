@@ -1,15 +1,15 @@
 ---
 type: Reference
 title: 'i18n strategy (de/en)'
-description: 'How translations are loaded (i18next HTTP backend + per-game resource bundles), where a string must be added, the 17 top-level namespaces, interpolation/plural conventions, and the parity ratchet in the hygiene check.'
+description: 'How translations are loaded (i18next HTTP backend), the one place where a string must be added (public/locales), the 26 top-level namespaces, interpolation/plural conventions, and the parity gate in the hygiene check.'
 tags: [i18n, localization, react-i18next, translation]
 status: stable
 generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-12-19
-  method: 'read src/lib/i18n.ts, src/games/*/i18n/index.ts, public/locales/*/translation.json top-level keys, scripts/check-repo-hygiene.mjs (parity check); 2026-11-16: Sudoku and Wordle bundle status re-checked with grep'
+  at: 2026-12-22
+  method: 'read src/lib/i18n.ts, public/locales/*/translation.json top-level keys, scripts/check-repo-hygiene.mjs (parity and addResourceBundle checks); grep for addResourceBundle in src finds nothing'
 sources:
   - 'src/lib/i18n.ts'
   - 'public/locales/'
@@ -40,18 +40,13 @@ sources:
 - Initial language: `storage.get(STORAGE_KEYS.LANGUAGE)` (`lgg_language`), then the legacy key `language`, then `navigator.language` (`de*` → `de`, else `en`). Changes are written back to both keys.
 - `i18next-http-backend` loads `/locales/{{lng}}/{{ns}}.json`; `fallbackLng: 'en'`, `preload: ['en', 'de']`, default namespace `translation`, `useSuspense: false`.
 
-## 3. Two places where strings live
+## 3. One place where strings live
 
-| Source                                    | Who uses it                                                                                                                                                                                   | How it is loaded                                                                                                                                  |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `public/locales/{en,de}/translation.json` | app shell, hub, settings, party, connection, notifications, and the games darts, guessart, storyteller, melodiq-notes, werewolf, imposter, whisperword, tabletop, garticphone, sudoku, wordle | HTTP backend at start-up                                                                                                                          |
-| `src/games/<id>/i18n/index.ts`            | cards, kniffel, knister, melodiq, qwixx                                                                                                                                                       | the game calls its `init<Game>I18n()` which runs `i18next.addResourceBundle(lang, 'translation', …, deep=true, overwrite=true)` for `en` and `de` |
-
-Rule: add a string **where its game already keeps its strings**, in both languages. Do not move a game between the two systems as a side effect.
+Every string, of the app shell and of every game, is in `public/locales/{en,de}/translation.json`, loaded by the HTTP backend at start-up. There are no per-game bundles (`addResourceBundle`); `npm run check:hygiene` fails when one is added. Decision and reasons: [ADR-0011 item 8](../adr/0011-one-game-catalogue.md#decision).
 
 ## 4. Namespaces in `translation.json`
 
-Top-level keys (identical in `en` and `de`): `app`, `common`, `connection`, `games`, `gartic`, `github`, `guessart`, `hub`, `lobby`, `notifications`, `party`, `server`, `settings`, `signaling`, `storyteller`, `sudoku`, `wordle`. Game titles/descriptions for the hub are under `games.<id>.title` / `.description` (the keys referenced by `gameRegistry.tsx`).
+Top-level keys (identical in `en` and `de`): `app`, `background_player`, `common`, `connection`, `drawpot`, `games`, `gartic`, `github`, `guessart`, `hub`, `latencyCalibrator`, `lobby`, `melodiq`, `notifications`, `party`, `playingCards`, `secondScreen`, `server`, `settings`, `signaling`, `storyteller`, `stun`, `sudoku`, `turn`, `tvApp`, `wordle`. Most games keep their strings under `games.<id>`; Melodiq uses the top-level `melodiq`. Game titles/descriptions for the hub are under `games.<id>.title` / `.description` (the keys referenced by `gameRegistry.tsx`).
 
 ### Example
 
@@ -66,16 +61,15 @@ function MyComponent() {
 
 ### Parity gate
 
-`npm run check:hygiene` (pre-commit and CI) flattens both `public/locales` files and fails on any key missing in either language (no baseline). Per-game bundles in `src/games/*/i18n/` are **not** covered by this check.
+`npm run check:hygiene` (pre-commit and CI) flattens both `public/locales` files and fails on any key missing in either language (no baseline).
 
 ## 5. Adding new translation keys
 
-1. Find where the surrounding component's strings live (§3).
-2. Add the key to **both** `en` and `de` in that place (`public/locales/*/translation.json`, or both objects of the game's `i18n/index.ts`).
-3. Use it via `t('namespace.key')`. Do not pass a default string as second argument: the entries in both locale files are the only source of text. Tests that need real strings use `localeT` from `src/lib/testing/localeT.ts`.
-4. Run `npm run check:hygiene` for the `public/locales` parity check.
+1. Add the key to **both** `public/locales/en/translation.json` and `public/locales/de/translation.json`, next to the strings of the surrounding component.
+2. Use it via `t('namespace.key')`. Do not pass a default string as second argument: the entries in both locale files are the only source of text. Tests that need real strings use `localeT` from `src/lib/testing/localeT.ts`.
+3. Run `npm run check:hygiene` for the parity check.
 
-New game: the hub renders `games.<id>.title` / `.description` before any game bundle is initialised, so these two keys always go into `public/locales/*/translation.json` — also for games that keep the rest of their strings in a bundle (qwixx, cards, kniffel do this).
+New game: `scripts/scaffold-game.mjs` adds `games.<id>.title` / `.description` and the first UI strings to both files.
 
 ## 6. Interpolation and Pluralization
 

@@ -18,6 +18,7 @@ import AddIcon from '@mui/icons-material/AddRounded';
 import RemoveIcon from '@mui/icons-material/RemoveRounded';
 import RestartAltIcon from '@mui/icons-material/RestartAltRounded';
 import { useTranslation } from 'react-i18next';
+import { onHover } from '../../../lib/hover';
 
 interface ModernScoreAdjusterProps {
   playerName: string;
@@ -33,7 +34,10 @@ const QUICK_NEGATIVE = [-1, -5, -10, -20, -50];
 /** -1 / +1 steppers: at least 44px touch targets. */
 const stepperSx = {
   bgcolor: (theme: Theme) => alpha(theme.palette.text.primary, 0.08),
-  '&:hover': { bgcolor: (theme: Theme) => alpha(theme.palette.text.primary, 0.15) },
+  ...onHover(
+    { bgcolor: (theme: Theme) => alpha(theme.palette.text.primary, 0.15) },
+    { bgcolor: (theme: Theme) => alpha(theme.palette.text.primary, 0.08) },
+  ),
   borderRadius: 2,
 } as const;
 
@@ -179,7 +183,10 @@ export const ModernScoreAdjuster: React.FC<ModernScoreAdjusterProps> = ({
               sx={{
                 bgcolor: (theme) => alpha(theme.palette.text.primary, 0.05),
                 color: 'text.secondary',
-                '&:hover': { bgcolor: (theme) => alpha(theme.palette.text.primary, 0.12) },
+                ...onHover(
+                  { bgcolor: (theme) => alpha(theme.palette.text.primary, 0.12) },
+                  { bgcolor: (theme) => alpha(theme.palette.text.primary, 0.05) },
+                ),
                 borderRadius: 2,
               }}
             >

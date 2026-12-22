@@ -67,7 +67,7 @@ export const ShareLinkCard: React.FC<ShareLinkCardProps> = ({
         fullWidth
         slotProps={{
           htmlInput: { readOnly: true, 'aria-label': label },
-          input: { sx: { fontFamily: 'monospace', fontSize: 13 } },
+          input: { sx: { fontFamily: 'monospace', fontSize: '0.8125rem' } },
         }}
         onFocus={(e) => e.target.select()}
       />

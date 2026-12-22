@@ -7,7 +7,7 @@ import AbcIcon from '@mui/icons-material/AbcRounded';
 import TuneIcon from '@mui/icons-material/TuneRounded';
 import { defineGame, lazyNamed } from '../../lib/catalog/defineGame';
 
-const Page = lazyNamed(() => import('./index'), 'WordleGame');
+const Page = lazyNamed(() => import('./index'), 'WordleEntry');
 const GameplaySection = lazyNamed(
   () => import('./settings/WordleGameplaySection'),
   'WordleGameplaySection',
@@ -20,8 +20,9 @@ export const definition = defineGame({
   title: 'Wortraten',
   kind: 'game',
   area: 'puzzle',
-  modes: ['solo'],
+  modes: ['solo', 'party_room'],
   listing: 'hub',
+  party: { gameType: 'wordle', descKey: 'games.wordle.party_description' },
   icon: <AbcIcon sx={{ fontSize: 72, mb: 2 }} />,
   component: <Page />,
   settings: {
