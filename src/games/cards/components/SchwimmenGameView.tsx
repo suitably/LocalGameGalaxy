@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Box, Button, Paper, Stack, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import EmojiEventsRoundedIcon from '@mui/icons-material/EmojiEventsRounded';
 import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded';
 import { useTranslation } from 'react-i18next';
+import { GameOverBanner } from '../../../components/games/GameOverBanner';
 import { useSchwimmenState } from '../hooks/useSchwimmenState';
 import { CardGameHeader } from './common/CardGameHeader';
 import { SchwimmenBlitzDialog, SchwimmenHistoryDialog } from './SchwimmenDialogs';
@@ -99,16 +99,18 @@ export const SchwimmenGameView: React.FC<SchwimmenGameViewProps> = ({
             borderRadius: 5,
           }}
         >
-          <EmojiEventsRoundedIcon sx={{ fontSize: 64, color: piece.yellow, mb: 1 }} />
-          <Typography variant="h5" component="p" sx={{ fontWeight: 800 }}>
-            {winner.name} {t('games.cards.has_won')}
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
-            {t('games.cards.survived_all')}
-          </Typography>
-          <Button variant="contained" onClick={game.restart} startIcon={<ReplayRoundedIcon />}>
-            {t('games.cards.play_again')}
-          </Button>
+          <GameOverBanner
+            trophy={{ size: 64, color: piece.yellow }}
+            title={`${winner.name} ${t('games.cards.has_won')}`}
+            titleProps={{ component: 'p', sx: { fontWeight: 800 } }}
+          >
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
+              {t('games.cards.survived_all')}
+            </Typography>
+            <Button variant="contained" onClick={game.restart} startIcon={<ReplayRoundedIcon />}>
+              {t('games.cards.play_again')}
+            </Button>
+          </GameOverBanner>
         </Paper>
       )}
 

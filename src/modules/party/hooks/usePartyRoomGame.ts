@@ -9,10 +9,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useHeaderLayout } from '../../../context/headerLayoutContextCore';
 import { useWakeLock } from '../../../hooks/useWakeLock';
-import { adoptHost, useRoomEvents, useRoomReducer } from '../../room-game';
-import { HELP_GAME_KEY, mayHelp, withHelp, type HelpEvent } from '../logic/partyHelp';
+import { adoptHost, useRoomReducer } from '../../room-game';
+import { mayHelp, withHelp } from '../logic/partyHelp';
 import { universalPartyManager } from '../logic/universalPartyManager';
 import { useFollowPartyLobby } from './useFollowPartyLobby';
+import { useHelpAnnouncer } from './useHelpAnnouncer';
 import { usePartyRoomPlayers, type RoomPlayer } from './usePartyRoomPlayers';
 
 interface Options<S, A> {
@@ -83,13 +84,13 @@ export function usePartyRoomGame<S, A>({
   // Playing for someone else: their device is told who did it (`PartyHelpNotice`).
   const actor = actorOf?.(state) ?? null;
   const actingFor = actor && mayHelp(room.players, myId, actor) ? actor : null;
-  const { send } = useRoomEvents<HelpEvent>({ gameKey: HELP_GAME_KEY, roomId, onEvent: () => {} });
+  const announce = useHelpAnnouncer(roomId, myId);
   const dispatchFor = useCallback(
     (playerId: string, action: A) => {
-      if (playerId !== myId) send({ type: 'helped', by: myId, for: playerId, at: Date.now() });
+      announce(playerId);
       dispatch(action);
     },
-    [send, myId, dispatch],
+    [announce, dispatch],
   );
   const playerDispatch = useCallback(
     (action: A) => dispatchFor(actingFor ?? myId, action),

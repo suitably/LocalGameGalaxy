@@ -14,6 +14,7 @@ export type PartyGameType =
   | 'tabletop'
   | 'imposter'
   | 'werewolf'
+  | 'wordle'
   | RoomDiceGame;
 
 /** Wire values of the room dice games; the catalogue test checks they match the dice entries. */

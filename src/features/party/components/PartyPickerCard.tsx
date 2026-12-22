@@ -3,6 +3,7 @@
  */
 import React from 'react';
 import { Box, Card, CardActionArea, Chip, Typography } from '@mui/material';
+import { onHover } from '../../../lib/hover';
 
 export const PartyPickerCard: React.FC<{
   icon: React.ReactNode;
@@ -11,7 +12,7 @@ export const PartyPickerCard: React.FC<{
   chip?: string;
   onClick: () => void;
 }> = ({ icon, title, desc, chip, onClick }) => (
-  <Card variant="outlined" sx={{ borderRadius: 3, '&:hover': { borderColor: 'primary.main' } }}>
+  <Card variant="outlined" sx={{ borderRadius: 3, ...onHover({ borderColor: 'primary.main' }) }}>
     <CardActionArea onClick={onClick} sx={{ p: 2, display: 'flex', gap: 2, alignItems: 'center' }}>
       <Box sx={{ fontSize: 32, lineHeight: 1, display: 'flex' }}>{icon}</Box>
       <Box flex={1} minWidth={0}>

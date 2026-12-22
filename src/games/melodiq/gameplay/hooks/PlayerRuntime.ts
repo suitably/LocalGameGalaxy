@@ -151,9 +151,9 @@ export class PlayerRuntime {
   attachRemotePeer(manager: WebRTCMicManager, peerId: string) {
     this.webRtcManager = manager;
     this.remotePeerId = peerId;
-    // Stop local mic if it was running
-    if (this.mic && this.mic.isActive) {
-      this.mic.stop();
+    // Stop the local mic, also one that is still starting
+    if (this.mic) {
+      void this.mic.stop();
       this.mic = null; // Disable local mic effectively
     }
   }

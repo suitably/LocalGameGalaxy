@@ -3,6 +3,7 @@
  *
  * Types only; the protocol is `sealedRoomPeer.ts`, the boxes are made by `deviceSeals.ts`.
  */
+import type { RoomTransport } from '../roomTransport';
 import type { SealedBox } from './sealCrypto';
 
 /** What a game supplies: its rules and what each player (or the table, `null`) may see. */
@@ -70,9 +71,21 @@ export interface Mirror<S> {
 
 export type SealedMessageOf<K, A, V> = Extract<SealedRoomMessage<A, V>, { kind: K }>;
 
-/** A device whose id has a seat waits for its own view instead of showing the table. */
-export function isSeated<A, V>(msg: SealedMessageOf<'views', A, V>, playerId: string): boolean {
-  if (Object.hasOwn(msg.seats, playerId)) return true;
-  const players = (msg.table as { players?: { id: string }[] } | null)?.players;
-  return Array.isArray(players) && players.some((p) => p.id === playerId);
+export interface SealedPeerOptions<S, V> {
+  transport: RoomTransport;
+  channel: string;
+  playerId: string;
+  isHost: boolean;
+  initialState: S;
+  /** Every view this device shows (host: for its own seat or the table). */
+  onChange: (view: V, rev: number) => void;
+  /** Host only: called after each applied action and after taking over (persistence). */
+  onState?: (state: S) => void;
+  supported?: boolean;
+  /** This device's lasting key pair, the one the room knows it by (`deviceSealKeys`). */
+  keyPair?: Promise<CryptoKeyPair | null>;
+  /** A device announced this key for a player; the party decides whether it counts. */
+  onKey?: (id: string, key: string) => void;
+  /** A TV that is no player: shows the public table, unproven, and announces no key. */
+  watchOnly?: boolean;
 }

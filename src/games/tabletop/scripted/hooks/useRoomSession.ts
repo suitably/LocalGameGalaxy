@@ -69,6 +69,7 @@ export function useRoomSession(scriptId: string, roomId: string) {
   }, [peer]);
 
   const players = packet?.players ?? [];
+  const helped = peer.helped;
   const seat = players.findIndex((p) => p.id === myId);
   const allowed = useMemo(() => (packet ? allowedFromPacket(packet) : () => false), [packet]);
   return {
@@ -79,5 +80,7 @@ export function useRoomSession(scriptId: string, roomId: string) {
     synced,
     seat: seat >= 0 ? seat : null,
     allowed,
+    /** Packets of the players this device helps, by their player id. */
+    helped,
   };
 }

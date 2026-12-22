@@ -8,6 +8,7 @@ import BackspaceOutlinedIcon from '@mui/icons-material/BackspaceRounded';
 import { useTranslation } from 'react-i18next';
 import type { LetterStatus } from '../logic/types';
 import { statusLabelKey, tileStyle } from './tileStyles';
+import { onHover } from '../../../lib/hover';
 
 /** Row height incl. the 2px face margins; keeps every key >= 48px tall in portrait and landscape. */
 const KEY_HEIGHT = 56;
@@ -127,9 +128,13 @@ export const WordleKeyboard: React.FC<WordleKeyboardProps> = ({
                   height: compact ? COMPACT_KEY_HEIGHT : KEY_HEIGHT,
                   p: 0,
                   '&:active .key-face': { transform: 'scale(0.95)' },
-                  '&:hover .key-face': {
-                    bgcolor: isSpecial || status === 'empty' ? 'action.hover' : style.bgcolor,
-                  },
+                  ...onHover(
+                    {
+                      bgcolor: isSpecial || status === 'empty' ? 'action.hover' : style.bgcolor,
+                    },
+                    undefined,
+                    ' .key-face',
+                  ),
                 }}
               >
                 <Box

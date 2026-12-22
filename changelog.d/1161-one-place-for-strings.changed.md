@@ -1,0 +1,1 @@
+- **One place for translations** (#1161): the texts of Card game scores, Five Dice, Dice Grid, Color Rows and Melodiq are stored like those of all other games. The Color Rows description now stays the same in the hub after opening the game.

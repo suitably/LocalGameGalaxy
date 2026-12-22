@@ -6,25 +6,13 @@
  * the way in for somebody posing as them, so the text asks to compare the device code.
  * On the device that is refused: why the game does not show, its code and what to do.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Alert, AlertTitle, Button, Stack } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { isRefusedInRoom } from '../../room-game';
+import { useOwnDeviceCode } from '../hooks/useOwnDeviceCode';
 import { usePartyRoomHealth } from '../hooks/usePartyRoomHealth';
 import { universalPartyManager, type UnknownDevice } from '../logic/universalPartyManager';
-
-/** This device's code, `null` until it is known (or without WebCrypto). */
-export function useOwnDeviceCode(): string | null {
-  const [code, setCode] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    void universalPartyManager.ownDeviceCode().then((own) => live && setCode(own));
-    return () => {
-      live = false;
-    };
-  }, []);
-  return code;
-}
 
 export const PartyDeviceNotice: React.FC<{ roomId: string | null }> = ({ roomId }) => {
   // Checks again every 2 s.

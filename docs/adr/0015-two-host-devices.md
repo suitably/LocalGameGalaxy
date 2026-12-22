@@ -67,7 +67,37 @@ While both are in the room, hosts keep one small shared list of what was used: s
 - **Manifest first.** The sharing server lists items with file counts and sizes; an item's files with content hashes (SHA-256) come from a route per item, because hashing a whole library for one list would read every media file. The puller chooses items, downloads with resume, verifies the hash, and skips what it already has.
 - **Copyright stays with the user.** The app copies only what a user picked; it never copies foreign media automatically, and the UI says once that sharing recordings is the user's responsibility.
 
+### 5. A device is known by its key
+
+Decided with #1228 (2026-12-22, by the agent on the maintainer's instruction). Every message in a room only claims a player id. In games with secrets the claim has to be proven:
+
+- Each device has one lasting key pair per player id (built for the mirror, open point 1). The others keep the first public key they hear for an id (`src/modules/party/logic/partyDeviceKeys.ts`). There is no second key system.
+- **Host side:** a view, a mirror and a card help view are sealed for the known device of the player. An action or help grant counts only if that device sealed it, for the running host run, once.
+- **Guest side:** only the known device of the party's host can show a guest a game.
+- **Stammtisch:** a device that saved the Stammtisch keeps the members' keys for good, so another device cannot pose as an absent member: it does not count as present, gets no view and no mirror.
+- **A second key for an id changes nothing** until a person decides. The host (about the host: each guest) sees who claims to be whom, with an eight-letter device code to compare. "Allow" puts the new device in the place of the old one, "Keep the known device" ends the question. The default button is the refusal.
+
+What a user meets:
+
+| Event                                                   | Effect                                                                                                                   |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Reload                                                  | Nothing: the key pair is in IndexedDB, or in session storage where IndexedDB fails                                       |
+| New tab, other browser, reinstall, all app data cleared | The device gets a new player id and joins as a new player. In a Stammtisch the old entry stays until the host removes it |
+| Only the key is lost, the player id is not              | The device says that the host does not recognize it and shows its code; the host allows it                               |
+| The host's key is lost                                  | Each guest is asked once                                                                                                 |
+
+What stays open, on purpose:
+
+- **First contact.** Whoever announces a key for an id first is that player to this device. A second key then makes it visible. A member who saves the Stammtisch today knows only the devices met since then.
+- **Whoever hosts sees everything**, and any member can still take the host role **under their own name**: the room state (roster, host, names) and presence pings are not signed. That does not hand over a running game's secrets, but players see and decide whom they let host. Someone who repeats a member's public key can make them look present; they can neither read nor play.
+- **Pages without WebCrypto** (plain HTTP) prove nothing, as before.
+- **The free Spieltisch** (hands of imported games, `privateHandChannel.ts`) has its own protocol and still takes the key a device announces for a seat.
+
 ## Alternatives considered
+
+- **Signatures (ECDSA) on every message:** would also prove the public table and the room state, but needs a second key per device. Rejected for now.
+- **Let the newest key win:** a lost key would repair itself, and so would an impersonation. Rejected.
+- **Block a player while two keys claim the id:** anyone could lock out anyone. Rejected; only the mirror waits.
 
 - **Two active hosts with merged state:** needs conflict-free merging for every game; no gain for a party in one room. Rejected.
 - **Automatic full library sync between paired hosts:** large, slow, and copies copyrighted media without anyone choosing it. Rejected.

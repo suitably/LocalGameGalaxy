@@ -336,6 +336,17 @@ export interface RoomPlayer {
   helpers?: PlayerHelpers;
 }
 
+/** Everyone in the room, watchers included (for choosing a helper). */
+export function roomMembersOf(
+  state: PartyRoomState | null,
+  isPresent: (playerId: string) => boolean = () => true,
+): { id: string; name: string }[] {
+  if (!state) return [];
+  return state.players
+    .filter((p) => !state.stammtisch || isPresent(p.id))
+    .map(({ id, name }) => ({ id, name }));
+}
+
 /** Seated players in seat order; spectators are left out. */
 export function roomPlayersOf(
   state: PartyRoomState | null,
