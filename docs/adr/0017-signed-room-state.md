@@ -87,7 +87,7 @@ Every party message except the two above carries `proof: { by, seal, sign, at, s
 1. the old host's own live ping says that it follows exactly this claimant at exactly this `hostEpoch`, or that it left the room at the epoch this device knows;
 2. this device heard no signed ping of the old host for `HOST_TIMEOUT_MS` (20 s) while it heard others. After this device's own outage the time starts again. On a device that has just opened the room and never heard that host, 10 s are enough, so a Stammtisch evening does not wait long.
 
-Until then the claim is held, and the device keeps following the host it knows. Consequences:
+Until then the claim is held, and the device keeps following the host it knows. A claim with a lower `hostEpoch` is no exception: an old state cannot pass for a live one (§1), and a host that was there all the time must be able to get its guests back. Consequences:
 
 - **A member cannot take the room from a host that is heard.** Silence is evidence, not proof: see Limits.
 - **The backup the host named** (`standby` in the state the host signed) goes first: while it is heard, a claim by anybody else is held for another 20 s. Without a named backup the order is seated players before spectators, then seat, because otherwise closing the host's tab would end every room without a backup. The host assigns the seats. `hostJoin` is self-declared, so it puts a player first only in a room whose host itself uses a room listener (the signed state says so): there the others may not reach anybody else.
@@ -95,10 +95,10 @@ Until then the claim is held, and the device keeps following the host it knows. 
 
 **A device that knows no host yet** follows the first live one, provisionally. If a second live device says that it hosts, neither the epoch nor the order decides: the person sees both names after 5 s and chooses.
 
-**Two hosts at the same time heal** without a person where it is clear who yields.:
+**Two hosts at the same time heal** without a person where it is clear who yields. That one follows the other, and its ping says so, so its guests follow too (rule 1):
 
-- _The replaced host is still hosting._ Example: its internet connection dropped, the guests on the direct connection still heard it, and the others took over. When the new host hears the live pings of the replaced one for 10 s, it hands the room back, however long ago the takeover was. It signs that handover, so everybody who followed it comes along. A host that was really away steps down before that.
-- _Two devices took over from the same host_ (same `hostEpoch`). The one later in the order above yields: within 20 s, or whenever it first hears the other if it did not hear it when it took over. Its ping then says whom it follows, and so its guests follow too (rule 1).
+- _The replaced host is still hosting._ Example: its internet connection dropped, the guests on the direct connection still heard it, and the others took over. When the new host hears the live pings of the replaced one for 10 s, it follows that one again, however long ago the takeover was. A host that was really away steps down before that.
+- _Two devices took over from the same host_ (same `hostEpoch`). The one later in the order above yields: within 20 s, or whenever it first hears the other if it did not hear it when it took over.
 
 **In every other case the person decides.** When a claim is held for 30 s although its device and the host are here, the room shows a line with an action ("follow"), not a dialog; doing nothing means staying. Turning it down counts for that device, and after three refusals no more are shown for this host, because invented players cost nothing. A majority vote is no option for the same reason.
 
