@@ -33,3 +33,21 @@ describe('storyteller (audit3)', () => {
     expect(snap.game.players[0].name).toBe('Alice');
   });
 });
+
+describe('checkWordInText word starts and compounds (#1175)', () => {
+  it('does not accept a word hidden inside another word', () => {
+    expect(checkWordInText('He pulled the string', 'ring')).toBe(false);
+    expect(checkWordInText('Ein Ei', 'Bei')).toBe(false);
+    expect(checkWordInText('Die Bärenhöhle', 'höhle')).toBe(true);
+    expect(checkWordInText('Die Bärenhöhle', 'renhöhle')).toBe(false);
+    expect(checkWordInText('Das Öhrchen', 'hrchen')).toBe(false);
+  });
+
+  it('keeps inflections and long compound parts', () => {
+    expect(checkWordInText('Two rings', 'ring')).toBe(true);
+    expect(checkWordInText('Das Piratenschiff sank', 'Schiff')).toBe(true);
+    expect(checkWordInText('Ein Dampf-Schiff', 'Schiff')).toBe(true);
+    expect(checkWordInText('Die Haustür', 'Tür')).toBe(false);
+    expect(checkWordInText('Die Äpfel', 'Äpfel')).toBe(true);
+  });
+});

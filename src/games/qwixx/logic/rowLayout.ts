@@ -1,5 +1,5 @@
-import type { RowColor, RowState, SheetCell, SheetRowDefinition } from './types';
-import { canCrossNumber, canUncrossNumber } from './qwixxReducer';
+import type { QwixxSheetType, RowColor, RowState, SheetCell, SheetRowDefinition } from './types';
+import { canCrossInRow, canUncrossNumber } from './qwixxReducer';
 
 export interface RowSegment {
   color: RowColor;
@@ -56,15 +56,13 @@ export const splitSegmentsIntoLines = (segments: RowSegment[]): RowSegment[][] =
  */
 export const isCellClickable = (
   cell: SheetCell,
-  rowNumbers: number[],
+  rowDef: SheetRowDefinition,
   rowState: RowState,
+  sheetType?: QwixxSheetType,
 ): boolean => {
   const num = cell.number;
-  const isCrossed = rowState.crossed.includes(num);
-  if (cell.hasSubBox) {
-    return isCrossed ? true : canCrossNumber(rowNumbers, rowState.crossed, num);
+  if (rowState.crossed.includes(num)) {
+    return !!cell.hasSubBox || canUncrossNumber(rowState.crossed, num);
   }
-  return isCrossed
-    ? canUncrossNumber(rowState.crossed, num)
-    : canCrossNumber(rowNumbers, rowState.crossed, num);
+  return canCrossInRow(rowDef, rowState, num, sheetType);
 };

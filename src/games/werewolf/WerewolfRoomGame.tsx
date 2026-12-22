@@ -20,6 +20,7 @@ import { RoomNight } from './components/room/RoomNight';
 import { RoomRoles } from './components/room/RoomRoles';
 import { RoomRoleCard } from './components/room/RoomRoleCard';
 import { RoomSetup } from './components/room/RoomSetup';
+import { RoomSkip } from './components/room/RoomSkip';
 import { useWerewolfRoom } from './hooks/useWerewolfRoom';
 import { GameLayout } from '../../components/Layout/GameLayout';
 
@@ -111,6 +112,13 @@ export const WerewolfRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
           </Typography>
         )}
         {body()}
+        {isHost && (
+          <RoomSkip
+            key={`${view.phase}-${view.round}-${view.callIndex}-${view.hunter}`}
+            view={view}
+            onSkip={(target) => dispatch({ type: 'SKIP_PLAYER', target })}
+          />
+        )}
         {me && inGame && view.phase !== 'GAME_OVER' && !me.turn && (
           <Box sx={{ mt: 4 }}>
             <RoomRoleCard view={view} me={me} />

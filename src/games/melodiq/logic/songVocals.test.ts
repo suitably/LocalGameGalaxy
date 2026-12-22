@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { parseUltraStarTxt, type ScoreSong } from '../../../modules/music-score';
 import { groupNotesIntoLines } from '../gameplay/logic/lyricsLines';
-import { activeNoteIndex, isScoredNote, pointsPerBeat } from '../gameplay/logic/noteScoring';
+import {
+  activeNoteIndex,
+  isGoldenNote,
+  isScoredNote,
+  pointsPerBeat,
+} from '../gameplay/logic/noteScoring';
 import { songVocals, txtHasNotes, type Note, type SongTrack } from './songVocals';
 
 // Hand-written fixtures (no real lyrics). Mixed word-boundary styles: leading and trailing spaces.
@@ -97,7 +102,7 @@ function perfectScore(notes: Note[], golden = 2): number {
   let points = 0;
   for (let beat = 0.125; beat < end; beat += 0.25) {
     const i = activeNoteIndex(notes, beat);
-    if (i !== -1) points += 0.25 * perBeat * (notes[i].type === '*' ? golden : 1);
+    if (i !== -1) points += 0.25 * perBeat * (isGoldenNote(notes[i]) ? golden : 1);
   }
   return Math.round(points * 1e6) / 1e6;
 }
@@ -127,7 +132,7 @@ describe('songVocals (#604): the same .txt through ParsedSong and through ScoreS
     expect(kinds(GOLDEN)).toEqual([':', '*', '-', '*', ':']);
     expect(kinds(FREESTYLE)).toEqual([':', 'F', '-', 'F', ':']);
     expect(kinds(RAP)).toEqual(['R', 'R', 'G', '-', ':', 'R']);
-    expect(songVocals({ txtContent: RAP }).tracks[0].notes.filter(isScoredNote)).toHaveLength(1);
+    expect(songVocals({ txtContent: RAP }).tracks[0].notes.filter(isScoredNote)).toHaveLength(5);
   });
 
   it('starts lines without a leading space and keeps word boundaries', () => {

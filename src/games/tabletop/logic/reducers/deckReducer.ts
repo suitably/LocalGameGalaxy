@@ -6,6 +6,7 @@ import type { TabletopWidget, CardWidget, DeckWidget, HolderWidget } from '../ty
 import { applyLayout, layoutHand } from '../holderLayout';
 import { isHandHolderWidget } from '../handHolder';
 import { removeFromHolderAndUpdateHand } from './holderMembership';
+import { removeFromDecks, withCardIds } from './deckMembership';
 import type { TabletopAction, TabletopGameState } from '../tabletopReducer';
 
 export type DeckAction = Extract<
@@ -23,6 +24,7 @@ export function placeCardInDeck(
   card: CardWidget,
   cardId: string,
 ) {
+  removeFromDecks(widgets, cardId, deck.id);
   const newCardIds = deck.cardIds.includes(cardId) ? deck.cardIds : [...deck.cardIds, cardId];
 
   widgets[deck.id] = {
@@ -104,37 +106,7 @@ export function deckReducer(state: TabletopGameState, action: DeckAction): Table
 
       const widgets: Record<string, TabletopWidget> = { ...state.game.widgets };
 
-      // Update remaining deck / pile state
-      let updatedTopFront = deck.frontContent;
-      let updatedTopBack = deck.backContent;
-      let updatedFaceObjects = deck.faceObjects;
-      let updatedBackFaceObjects = deck.backFaceObjects;
-
-      if (deck.isPile) {
-        if (remainingDeckIds.length > 0) {
-          const nextTopId = remainingDeckIds[remainingDeckIds.length - 1];
-          const nextTopCard = widgets[nextTopId] as CardWidget | undefined;
-          if (nextTopCard) {
-            updatedTopFront = nextTopCard.frontContent;
-            updatedTopBack = nextTopCard.backContent;
-            updatedFaceObjects = nextTopCard.faceObjects;
-            updatedBackFaceObjects = nextTopCard.backFaceObjects;
-          }
-        } else {
-          updatedTopFront = undefined;
-          updatedFaceObjects = undefined;
-        }
-      }
-
-      widgets[deck.id] = {
-        ...deck,
-        cardIds: remainingDeckIds,
-        cardCount: remainingDeckIds.length,
-        frontContent: updatedTopFront,
-        backContent: updatedTopBack,
-        faceObjects: updatedFaceObjects,
-        backFaceObjects: updatedBackFaceObjects,
-      };
+      widgets[deck.id] = withCardIds(deck, remainingDeckIds, widgets);
 
       const card = widgets[drawnCardId] as CardWidget | undefined;
       const cardWidth = card?.width || 80;

@@ -3,7 +3,7 @@ import { Box, Paper } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import StarIcon from '@mui/icons-material/StarRounded';
 import type { RowColor, RowState, SheetRowDefinition, QwixxSheetType } from '../logic/types';
-import { getLockNumbers, getRowCrossCount, hasLockBonus } from '../logic/qwixxReducer';
+import { getLockNumbers, hasLockBonus } from '../logic/qwixxReducer';
 import { buildRowSegments, isCellClickable, splitSegmentsIntoLines } from '../logic/rowLayout';
 import { QwixxCell } from './QwixxCell';
 import { QwixxLockButton } from './QwixxLockButton';
@@ -68,14 +68,12 @@ export const QwixxRow: React.FC<QwixxRowProps> = ({
   const isBonusRow = !!rowDef.isBonusRow;
   const isMulti = new Set(rowDef.cells.map((c) => c.color)).size > 1;
   const hasModifier = rowDef.cells.some((c) => !!c.bonusEffect || !!c.isDouble || !!c.chainId);
-  const numbers = rowDef.cells.map((c) => c.number);
-  const minCrosses = sheetType === 'longo' ? 6 : 5;
   const lockNumbers = getLockNumbers(rowDef);
+  // Unlocked again after crossing the lock number: tapping the lock still earns the bonus.
   const canLock =
     !isBonusRow &&
-    getRowCrossCount(rowDef, rowState, sheetType) >= minCrosses &&
-    lockNumbers.some((n) => rowState.crossed.includes(n)) &&
-    !rowState.isLocked;
+    !rowState.isLocked &&
+    hasLockBonus(rowDef, { ...rowState, isLocked: true }, sheetType);
   const isPhone = useIsPhone();
   const compact = useIsShortLandscape();
   const twoLines = isPhone && rowDef.cells.length + 1 > ONE_LINE_MAX_SLOTS;
@@ -154,7 +152,7 @@ export const QwixxRow: React.FC<QwixxRowProps> = ({
                         target={`qwixx.cell.${rowDef.id}.${num}`}
                         isCrossed={isCrossed}
                         isSubCrossed={!!rowState.subCrossed?.includes(num)}
-                        isClickable={isCellClickable(cell, numbers, rowState)}
+                        isClickable={isCellClickable(cell, rowDef, rowState, sheetType)}
                         disabled={disabled || rowState.isLocked}
                         isHighlighted={!isCrossed && !!highlightedNumbers?.includes(num)}
                         isLastNumber={lockNumbers.includes(num)}

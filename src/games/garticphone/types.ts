@@ -24,11 +24,6 @@ export interface GarticBook {
   steps: GarticStep[];
 }
 
-interface GarticSettings {
-  drawTimeSeconds: number;
-  guessTimeSeconds: number;
-}
-
 export interface GarticGameState {
   id: string;
   roomId: string;
@@ -41,5 +36,4 @@ export interface GarticGameState {
   assignments?: Record<string, string>;
   currentRevealBookIndex: number;
   currentRevealStepIndex: number;
-  settings: GarticSettings;
 }
