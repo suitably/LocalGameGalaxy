@@ -66,7 +66,7 @@ export function usePlaybackControls({
         await new Promise<void>((resolve) => {
           const vocal = vocalsRef.current;
           if (!vocal) return resolve();
-          let timeoutId: any = null;
+          let timeoutId: ReturnType<typeof setTimeout> | undefined = undefined;
           const onSeeked = () => {
             clearTimeout(timeoutId);
             vocal.removeEventListener('seeked', onSeeked);
