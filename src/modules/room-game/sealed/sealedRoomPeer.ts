@@ -23,7 +23,7 @@ import {
 } from '../roomSync';
 import type { RoomRole } from '../roomPeerRegistry';
 import { adoptHost } from '../roomSnapshot';
-import { EarlyMoves, HandledMoves } from './earlyMoves';
+import { EarlyMoves, HandledMoves, type EarlyMove } from './earlyMoves';
 import { SealChannel, isSealingSupported } from './sealChannel';
 import { SeatSealer } from './seatSealer';
 import { helpBoxes, openHelp, ownHelpedViews } from './sealedHelp';
@@ -184,10 +184,8 @@ export class SealedRoomPeer<S, A, V> {
 
   dispatch(action: A): void {
     if (this.hosting) this.enqueue(() => this.applyAsHost(action, this.opts.playerId));
-    else if (this.hostsRoom) {
-      this.early.add(action);
-      this.sendEarly();
-    } else this.send({ kind: 'action', from: this.opts.playerId, action });
+    else if (this.hostsRoom) this.sendEarly(this.early.add(action));
+    else this.send({ kind: 'action', from: this.opts.playerId, action });
   }
 
   /** Resolves when everything received or dispatched so far has been handled. */
@@ -232,15 +230,18 @@ export class SealedRoomPeer<S, A, V> {
   private async takeOver(): Promise<void> {
     if (this.hosting || !this.mirror || !this.canContinue) return;
     const { state, rev, epoch, handled } = this.mirror;
+    // First: `hostFrom` sends the game on, and a late copy of a move must not count there either.
+    for (const id of handled ?? []) this.handled.note(id);
     await this.hostFrom(adoptHost(state, this.opts.playerId), rev + 1, epoch);
-    for (const action of this.early.takeMissing(handled)) {
-      await this.applyAsHost(action, this.opts.playerId);
+    for (const { id, action } of this.early.take()) {
+      if (this.handled.note(id)) await this.applyAsHost(action, this.opts.playerId);
     }
   }
 
   /** The moves kept for the takeover also go to the old host, which may still run the game. */
-  private sendEarly(): void {
-    for (const move of this.early.messages(this.opts.playerId)) this.send(move);
+  private sendEarly(moves: readonly EarlyMove<A>[] = this.early.toRepeat): void {
+    const from = this.opts.playerId;
+    for (const { id, action } of moves) this.send({ kind: 'action', from, action, id });
   }
 
   private async hostFrom(state: S, rev: number, epoch = 0): Promise<void> {

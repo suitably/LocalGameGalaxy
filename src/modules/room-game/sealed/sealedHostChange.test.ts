@@ -213,4 +213,56 @@ describe('sealed game: mirror to the standby host (ADR-0015)', () => {
     expect(g.isHost).toBe(true);
     expect(g.current?.moves).toBe(1);
   });
+
+  it('makes such a move once when the game passes through a third device', async () => {
+    const { h, s, g, all, roleOf } = await running();
+    // `g` already knows that it is the last of two new hosts.
+    g.setRoomRole(await roleOf('g', 'g', null, 's'));
+    g.dispatch({ type: 'MOVE' });
+    await settle(...all);
+    expect(h.current?.moves).toBe(2);
+    h.setRoomRole(await roleOf('h', 's', null, 'h'));
+    s.setRoomRole(await roleOf('s', 's', 'g', 'h'));
+    await settle(...all);
+    s.setRoomRole(await roleOf('s', 'g', null, 's'));
+    await settle(...all);
+    expect(all.map((p) => p.isHost)).toEqual([false, false, true]);
+    expect(g.current?.moves).toBe(2);
+  });
+
+  it('ignores a late copy of such a move also at the next host', async () => {
+    const { t, sent, h, s, g, all, roles, roleOf } = await running();
+    h.setRoomRole({ ...(await roleOf('h', 'g', null, 'h')), mirrorTo: null });
+    await roles('g', null, 'h', 'sg');
+    h.stop();
+    g.dispatch({ type: 'MOVE' });
+    await settle(...all);
+    const copy = sent.filter((m) => m.kind === 'action').at(-1);
+    h.setRoomRole(await roleOf('h', 'g', null, 'h'));
+    h.start();
+    await settle(...all);
+    await roles('s', null, 'g');
+    await settle(...all);
+    expect(s.isHost).toBe(true);
+    t.publish('c', copy);
+    await settle(...all);
+    expect(s.current?.moves).toBe(2);
+  });
+
+  it('sends each move once to a host with an app version that knows no ids', async () => {
+    const { t, h, g, all, roles, roleOf } = await running();
+    const publish = t.publish.bind(t);
+    t.publish = (channel, msg) =>
+      publish(channel, { ...(msg as object), id: undefined, handled: undefined });
+    h.setRoomRole({ ...(await roleOf('h', 'g', null, 'h')), mirrorTo: null });
+    await roles('g', null, 'h', 'sg');
+    void g.hello();
+    await settle(...all);
+    for (const moves of [2, 3]) {
+      g.dispatch({ type: 'MOVE' });
+      for (let i = 0; i < 3; i++) void g.hello();
+      await settle(...all);
+      expect(h.current?.moves).toBe(moves);
+    }
+  });
 });

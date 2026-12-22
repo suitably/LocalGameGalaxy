@@ -57,8 +57,8 @@ export type SealedRoomMessage<A, V> =
       seats: Record<string, { sealed: SealedBox } | { clear: V }>;
       /** By helped player id: that player's view for the helper `by` (no box: key missing). */
       help?: Record<string, { by: string; sealed?: SealedBox; clear?: V }>;
-      /** Ids of the early moves this host handled. */
-      handled?: string[];
+      /** Ids of the early moves this host handled; absent from app versions without them. */
+      handled?: readonly string[];
     }
   /** The host's whole state (`Mirror`) for the device `to` only, in case it has to take over. */
   | { kind: 'mirror'; from: string; to: string; box: SealedBox };
@@ -75,7 +75,7 @@ export interface Mirror<S> {
   epoch?: number;
   state: S;
   /** Ids of the early moves (`earlyMoves.ts`) that `state` contains. */
-  handled?: string[];
+  handled?: readonly string[];
 }
 
 export type SealedMessageOf<K, A, V> = Extract<SealedRoomMessage<A, V>, { kind: K }>;
