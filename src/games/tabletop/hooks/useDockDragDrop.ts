@@ -5,6 +5,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import type { TabletopAction } from '../logic/tabletopReducer';
 import type { CardWidget, TokenWidget } from '../logic/types';
 import type { DockDragItem } from '../components/surface/DockDragOverlay';
+import { useDockBounds } from './useDockBounds';
 
 interface UseDockDragDropOptions {
   tableWidth: number;
@@ -13,6 +14,7 @@ interface UseDockDragDropOptions {
 }
 
 export function useDockDragDrop({ tableWidth, tableHeight, dispatch }: UseDockDragDropOptions) {
+  const { dockTop } = useDockBounds();
   const [draggingItem, setDraggingItem] = useState<DockDragItem | null>(null);
   const [pointerPos, setPointerPos] = useState<{ x: number; y: number } | null>(null);
   const [grabOffset, setGrabOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -50,7 +52,7 @@ export function useDockDragDrop({ tableWidth, tableHeight, dispatch }: UseDockDr
       if (!hasMoved) {
         onClick?.();
       } else {
-        const isOverBoard = e.clientY < window.innerHeight - 140;
+        const isOverBoard = e.clientY < dockTop;
         if (isOverBoard) {
           const boardEl = document.getElementById('tabletop-board-canvas');
           if (boardEl) {
@@ -107,7 +109,7 @@ export function useDockDragDrop({ tableWidth, tableHeight, dispatch }: UseDockDr
       setBoardScale(1);
       setIsDragging(false);
     },
-    [tableWidth, tableHeight, dispatch],
+    [tableWidth, tableHeight, dispatch, dockTop],
   );
 
   useEffect(() => {

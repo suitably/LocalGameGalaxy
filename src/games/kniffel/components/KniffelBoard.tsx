@@ -22,6 +22,7 @@ import {
 import { KniffelScoreModal } from './KniffelScoreModal';
 import { gridLine, scoreNumberSx } from './kniffelBoardStyles';
 import { useKniffelBoardState } from './useKniffelBoardState';
+import { onHover } from '../../../lib/hover';
 
 interface KniffelBoardProps {
   players: KniffelPlayer[];
@@ -145,7 +146,7 @@ export const KniffelBoard: React.FC<KniffelBoardProps> = ({
                 cursor: 'pointer',
                 borderBottom: 2,
                 borderBottomColor: isActive ? 'primary.main' : 'transparent',
-                '&:hover': { bgcolor: (theme) => pieceTint(theme, idx, 0.28) },
+                ...onHover({ bgcolor: (theme) => pieceTint(theme, idx, 0.28) }),
               }}
             >
               <Typography variant="subtitle2" fontWeight="bold">

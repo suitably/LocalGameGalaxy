@@ -10,7 +10,8 @@ import { useTranslation } from 'react-i18next';
 import { scoreText } from '../../../lib/themeTokens';
 import type { Answer, AnswerCounts } from '../logic/types';
 import { ANSWER_BUDGET, answersGiven } from '../logic/whisperword';
-import { useCountdown } from '../hooks/useCountdown';
+import { usePausableCountdown } from '../../../hooks/usePausableCountdown';
+import { formatClock } from '../../../lib/utils/formatClock';
 
 interface QuestionViewProps {
   archivistName: string;
@@ -38,7 +39,7 @@ export const QuestionView: React.FC<QuestionViewProps> = ({
   onTimeUp,
 }) => {
   const { t } = useTranslation();
-  const timer = useCountdown(timerSeconds, onTimeUp);
+  const timer = usePausableCountdown(timerSeconds, onTimeUp);
   const [wordShown, setWordShown] = useState(false);
 
   return (
@@ -51,7 +52,7 @@ export const QuestionView: React.FC<QuestionViewProps> = ({
           variant="h2"
           sx={{ ...scoreText, color: timer.left < 30 ? 'error.main' : 'text.primary' }}
         >
-          {timer.label}
+          {formatClock(timer.left)}
         </Typography>
         <Typography>
           {t('games.whisperword.questions.answers_left', {

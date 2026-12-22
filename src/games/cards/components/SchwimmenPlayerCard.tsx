@@ -11,6 +11,7 @@ import RemoveRoundedIcon from '@mui/icons-material/RemoveRounded';
 import { useTranslation } from 'react-i18next';
 import type { CardPlayer } from '../logic/types';
 import { CardPlayerScoreRow, type CardPlayerRowTone } from './common/CardPlayerScoreRow';
+import { onHover } from '../../../lib/hover';
 
 interface SchwimmenPlayerCardProps {
   player: CardPlayer;
@@ -105,7 +106,7 @@ export const SchwimmenPlayerCard: React.FC<SchwimmenPlayerCardProps> = ({
                 color: piece.contrastText,
                 fontWeight: 800,
                 px: 1.5,
-                '&:hover': { bgcolor: piece.yellow, filter: 'brightness(0.92)' },
+                ...onHover({ bgcolor: piece.yellow, filter: 'brightness(0.92)' }),
               }}
             >
               {t('games.cards.schwimmen.blitz_btn')}

@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import { STORAGE_KEYS } from '../../../lib/storage';
+import { createStoredFlag } from '../../../lib/storedScalar';
 import { useMidiInput, lostMidiInstrument, midiInstrument } from '../../../modules/audio/synth';
 import { useMicPitch, type MicHeard } from '../hooks/useMicPitch';
 import type { StageEngine } from './engine/StageEngine';
 import { GM_DRUM_CHANNEL } from './engine/players';
 
 export type StageInputSource = 'keys' | 'midi' | 'mic';
+
+const storedMidiSound = createStoredFlag(STORAGE_KEYS.MELODIQ_NOTES_MIDI_SOUND);
 
 /**
  * Routes a MIDI device or the microphone to the highlighted player (the computer keyboard always
@@ -17,14 +20,12 @@ export function useStageInput(engine: StageEngine) {
   // null: automatic (MIDI with an instrument, else the computer keys)
   const [chosen, setChosen] = useState<StageInputSource | null>(null);
   const sourceRef = useRef<StageInputSource>(chosen ?? 'keys');
-  const [midiSound, setMidiSoundState] = useState(
-    () => storage.get(STORAGE_KEYS.MELODIQ_NOTES_MIDI_SOUND) === '1',
-  );
+  const [midiSound, setMidiSoundState] = useState(storedMidiSound.get);
   const midiSoundRef = useRef(midiSound);
   const setMidiSound = (on: boolean) => {
     midiSoundRef.current = on;
     setMidiSoundState(on);
-    storage.set(STORAGE_KEYS.MELODIQ_NOTES_MIDI_SOUND, on ? '1' : '0');
+    storedMidiSound.set(on);
   };
   // Hits go straight to the engine, without a render per note.
   const [midiLost, setMidiLost] = useState<string | null>(null);

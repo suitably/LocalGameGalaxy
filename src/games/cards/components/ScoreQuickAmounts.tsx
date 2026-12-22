@@ -1,6 +1,7 @@
 import React from 'react';
 import { Box, Button, alpha } from '@mui/material';
 import { transitionOf } from '../../../lib/motion';
+import { onHover } from '../../../lib/hover';
 
 interface ScoreQuickAmountsProps {
   amounts: number[];
@@ -29,10 +30,10 @@ export const ScoreQuickAmounts: React.FC<ScoreQuickAmountsProps> = ({ amounts, t
           borderRadius: 2,
           textTransform: 'none',
           transition: transitionOf(['background-color', 'border-color']),
-          '&:hover': {
+          ...onHover({
             borderColor: `${tone}.main`,
             bgcolor: (theme) => alpha(theme.palette[tone].main, 0.15),
-          },
+          }),
         }}
       >
         {amt > 0 ? `+${amt}` : amt}
