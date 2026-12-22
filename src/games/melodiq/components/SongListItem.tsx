@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { SeparationFailedIcon } from './SeparationFailedIcon';
 import { aiJobKind, coverUrlOf, jobLabelKey, showsDownloadButton } from '../logic/songStatus';
 import { clickableProps } from '../../../lib/a11y';
+import { onHover } from '../../../lib/hover';
 
 interface SongListItemProps {
   song: SongCardSong;
@@ -50,9 +51,9 @@ export const SongListItem: React.FC<SongListItemProps> = ({
         borderRadius: 2,
         cursor: 'pointer',
         transition: 'background-color 0.2s',
-        '&:hover': {
+        ...onHover({
           bgcolor: 'action.hover',
-        },
+        }),
         '&:active': {
           bgcolor: 'action.selected',
         },

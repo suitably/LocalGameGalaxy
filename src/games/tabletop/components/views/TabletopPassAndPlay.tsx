@@ -23,6 +23,7 @@ import {
 } from '../../logic/seatLogic';
 import { seatIndexOf } from '../../logic/turnOrder';
 import { HandRequestsLayer } from '../requests/HandRequestsLayer';
+import { onHover } from '../../../../lib/hover';
 
 export const TabletopPassAndPlay: React.FC<{
   state: TabletopGameState;
@@ -107,7 +108,7 @@ export const TabletopPassAndPlay: React.FC<{
             zIndex: 1100,
             bgcolor: 'background.paper',
             boxShadow: 3,
-            '&:hover': { bgcolor: 'background.paper' },
+            ...onHover({ bgcolor: 'background.paper' }),
           }}
         />
       )}

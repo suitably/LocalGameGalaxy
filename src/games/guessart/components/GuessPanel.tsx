@@ -10,6 +10,7 @@ import { normalize } from '../logic/lingo';
 import type { GuessArtRound, HintResult } from '../logic/types';
 import { useGuessArtHints } from '../hooks/useGuessArtHints';
 import { keepPoolLetters } from '../logic/hintLetters';
+import { onHover } from '../../../lib/hover';
 
 interface GuessPanelProps {
   currentRound: GuessArtRound | null;
@@ -107,7 +108,17 @@ export const GuessPanel: React.FC<GuessPanelProps> = ({
 
   return (
     <Box
-      sx={{ flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', height: '100%' }}
+      sx={{
+        flexGrow: 1,
+        minHeight: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        // Desktop: the input row and the hints stay together instead of spanning the window.
+        width: '100%',
+        maxWidth: 'md',
+        mx: 'auto',
+      }}
     >
       <Box sx={{ flexGrow: 1, minHeight: 0, height: '100%', position: 'relative' }}>
         <ExcalidrawViewer data={currentRound?.canvasData} />
@@ -191,7 +202,7 @@ export const GuessPanel: React.FC<GuessPanelProps> = ({
             height: 52,
             bgcolor: 'primary.main',
             color: 'primary.contrastText',
-            '&:hover': { bgcolor: 'primary.dark' },
+            ...onHover({ bgcolor: 'primary.dark' }, { bgcolor: 'primary.main' }),
             '&.Mui-disabled': { bgcolor: 'action.disabledBackground', color: 'action.disabled' },
           }}
         >

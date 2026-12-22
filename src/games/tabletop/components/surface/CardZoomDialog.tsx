@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next';
 import type { CardWidget } from '../../logic/types';
 import { HandCardItem } from './HandCardItem';
 import { clickableProps } from '../../../../lib/a11y';
+import { useDockBounds } from '../../hooks/useDockBounds';
 
 export type CardZoomTarget = { kind: 'card'; cardId: string } | { kind: 'hand' } | null;
 
@@ -36,9 +37,6 @@ interface CardZoomDialogProps {
   onReturnToDeck?: (cardId: string, deckId: string) => void;
 }
 
-const singleWidth = () =>
-  Math.round(Math.min(260, (typeof window !== 'undefined' ? window.innerWidth : 360) * 0.66));
-
 export const CardZoomDialog: React.FC<CardZoomDialogProps> = ({
   target,
   cards,
@@ -48,6 +46,8 @@ export const CardZoomDialog: React.FC<CardZoomDialogProps> = ({
   onReturnToDeck,
 }) => {
   const { t } = useTranslation();
+  const { width } = useDockBounds();
+  const singleWidth = Math.round(Math.min(260, width * 0.66));
   // A card picked inside the hand view; the hand view stays underneath for "back".
   const [picked, setPicked] = useState<string | null>(null);
   const close = () => {
@@ -85,7 +85,7 @@ export const CardZoomDialog: React.FC<CardZoomDialogProps> = ({
       </DialogTitle>
       <DialogContent sx={{ display: 'flex', justifyContent: 'center' }}>
         {card ? (
-          <HandCardItem card={card} width={singleWidth()} />
+          <HandCardItem card={card} width={singleWidth} />
         ) : showHand ? (
           <Box
             sx={{

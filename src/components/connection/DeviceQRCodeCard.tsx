@@ -3,6 +3,7 @@ import { alpha, Box, Button, Tooltip } from '@mui/material';
 import QrCodeScannerIcon from '@mui/icons-material/QrCodeScannerRounded';
 import { useTranslation } from 'react-i18next';
 import { QRScannerDialog } from './QRScannerDialog';
+import { onHover } from '../../lib/hover';
 
 export interface DeviceQRCodeCardProps {
   qrCodeDataUrl: string;
@@ -24,7 +25,7 @@ export const DeviceQRCodeCard: React.FC<DeviceQRCodeCardProps> = ({
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
       {qrCodeDataUrl && (
-        <Box sx={{ p: 2, bgcolor: 'text.primary', borderRadius: 2, boxShadow: 0 }}>
+        <Box sx={{ p: 2, bgcolor: 'common.white', borderRadius: 2, boxShadow: 0 }}>
           <img
             src={qrCodeDataUrl}
             alt={t('common.qrCode')}
@@ -45,10 +46,10 @@ export const DeviceQRCodeCard: React.FC<DeviceQRCodeCardProps> = ({
             py: 1,
             borderColor: (theme) => alpha(theme.palette.secondary.main, 0.5),
             color: 'secondary.main',
-            '&:hover': {
+            ...onHover({
               borderColor: 'secondary.main',
               bgcolor: (theme) => alpha(theme.palette.secondary.main, 0.08),
-            },
+            }),
           }}
         >
           {t('connection.scan_to_join')}

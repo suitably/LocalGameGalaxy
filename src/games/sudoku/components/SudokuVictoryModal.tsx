@@ -133,7 +133,18 @@ export const SudokuVictoryModal: React.FC<SudokuVictoryModalProps> = ({
         )}
       </DialogContent>
 
-      <DialogActions sx={{ p: 2, gap: 1, justifyContent: 'space-between' }}>
+      {/* Direct children, primary last: on phones the theme stacks them with the primary on top */}
+      <DialogActions sx={{ p: 2, gap: 1 }}>
+        <Button onClick={onClose}>{t('common.close')}</Button>
+        {isWon && (
+          <Button
+            variant="outlined"
+            startIcon={copied ? <CheckRoundedIcon /> : <ShareRoundedIcon />}
+            onClick={handleShare}
+          >
+            {copied ? t('common.copied') : t('common.share')}
+          </Button>
+        )}
         <Button
           variant="contained"
           color="primary"
@@ -145,19 +156,6 @@ export const SudokuVictoryModal: React.FC<SudokuVictoryModalProps> = ({
         >
           {t('sudoku.new_game')}
         </Button>
-
-        <Box sx={{ display: 'flex', gap: 1 }}>
-          {isWon && (
-            <Button
-              variant="outlined"
-              startIcon={copied ? <CheckRoundedIcon /> : <ShareRoundedIcon />}
-              onClick={handleShare}
-            >
-              {copied ? t('common.copied') : t('common.share')}
-            </Button>
-          )}
-          <Button onClick={onClose}>{t('common.close')}</Button>
-        </Box>
       </DialogActions>
     </Dialog>
   );

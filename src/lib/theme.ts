@@ -17,6 +17,8 @@ import {
 } from './themeTokens';
 import { TOUCH_TARGET, coarseDeletableChip, invisibleHitArea } from './touchTarget';
 import { snackbarSafeAreaOverrides } from './snackbarSafeArea';
+import { onHover } from './hover';
+import { raisedButton } from './raisedButton';
 
 declare module '@mui/material/styles' {
   /** `primary.text`: primary-coloured text and thin parts (DESIGN.md §2.2); yellow fails on paper. */
@@ -125,22 +127,13 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
       defaultProps: { disableElevation: true },
       styleOverrides: {
         root: { borderRadius: 12, minHeight: TOUCH_TARGET },
-        // Tactile "edge" under the main action (DESIGN.md §5)
-        containedPrimary: ({ theme }) => {
-          const t = schemeTokens(theme);
-          return {
-            boxShadow: `0 4px 0 ${t.primary.edge}`,
-            '&:hover': { backgroundColor: t.primary.hover, boxShadow: `0 4px 0 ${t.primary.edge}` },
-            '&:active': { transform: 'translateY(2px)', boxShadow: `0 2px 0 ${t.primary.edge}` },
-            '&.Mui-disabled': { boxShadow: 'none' },
-          };
-        },
+        containedPrimary: ({ theme }) => raisedButton(schemeTokens(theme).primary),
         // Yellow is unreadable on paper: primary-coloured text uses `primary.text` (DESIGN.md §2.2).
         textPrimary: ({ theme }) => ({ color: primaryText(theme) }),
         outlinedPrimary: ({ theme }) => ({ color: primaryText(theme) }),
         outlined: ({ theme }) => {
           const t = schemeTokens(theme);
-          return { borderColor: t.border.subtle, '&:hover': { borderColor: t.border.strong } };
+          return { borderColor: t.border.subtle, ...onHover({ borderColor: t.border.strong }) };
         },
       },
     },

@@ -48,7 +48,9 @@ export const GuessArtRoomGame: React.FC<{ roomId: string; language: string }> = 
         {waiting ? (
           <LoadingState
             label={
-              live.synced && live.isHost ? t('guessart.roomNeedTwo') : t('guessart.roomConnecting')
+              live.synced && live.isHost
+                ? t('lobby.minPlayers', { min: 2 })
+                : t('guessart.roomConnecting')
             }
           />
         ) : !game.players.some((p) => p.id === live.myId) ? (

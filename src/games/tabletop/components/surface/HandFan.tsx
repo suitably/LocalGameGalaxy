@@ -10,6 +10,7 @@ import type { CardWidget } from '../../logic/types';
 import { fanLayout, type HandSlotItem } from '../../logic/handFan';
 import { useElementWidth } from '../../hooks/useElementWidth';
 import { HandCardItem, CARD_W, CARD_H } from './HandCardItem';
+import { onHover } from '../../../../lib/hover';
 
 /** Arc depth; keeps the fan inside the 156 px dock. */
 const MAX_DROP = 6;
@@ -54,7 +55,8 @@ export const HandFan: React.FC<HandFanProps> = ({ slots, onCardPointerDown }) =>
                 transform: `rotate(${pos.rotate}deg)`,
                 transformOrigin: '50% 120%',
                 transition: 'left 0.18s ease, top 0.18s ease, transform 0.18s ease',
-                '&:hover, &:focus-within': { zIndex: 100 },
+                '&:focus-within': { zIndex: 100 },
+                ...onHover({ zIndex: 100 }),
               }}
             >
               <HandCardItem
