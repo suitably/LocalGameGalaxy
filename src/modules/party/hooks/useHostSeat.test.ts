@@ -38,6 +38,12 @@ describe('useHostSeat', () => {
     expect(seat).toBe('self');
     hostedBy('them');
     expect(seat).toBe('other');
+    // The former host leaves the party: the state is gone without a word
+    act(() => {
+      state = null;
+      root.render(createElement(Page));
+    });
+    expect(seat).toBe('other');
     act(() => root.unmount());
   });
 });

@@ -84,7 +84,9 @@ export function useRoomReducer<S, A>({
       let initialHost = null;
       if (isHost) {
         const guest = drop(false);
-        const snapshot = resumeTag ? loadRoomSnapshot<S>(roomId, channel, resumeTag) : null;
+        const snapshot = resumeTag
+          ? loadRoomSnapshot<S>(roomId, channel, resumeTag, resumeSlot)
+          : null;
         initialHost = resumeFrom([guest?.current, snapshot], adoptState);
       }
       return new RoomStatePeer<S, A>({

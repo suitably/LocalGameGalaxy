@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { allowAll } from './authorize';
 import { RoomStatePeer } from './roomPeer';
 import { forgetRoomRole, releaseRoomPeers, retainRoomPeer, setRoomRole } from './roomPeerRegistry';
-import { adoptHost } from './roomSnapshot';
+import { adoptHost, saveRoomSnapshot } from './roomSnapshot';
 import { useRoomReducer } from './useRoomReducer';
 
 const bus = vi.hoisted(() => ({ transport: null as unknown }));
@@ -94,3 +94,26 @@ it.each(['opens the game as a guest', 'stays in the lobby'])(
     expect([openOnA(true).state.n, guest.current.state.n, b3.current.state.n]).toEqual([5, 5, 5]);
   },
 );
+
+it('resumes a new host from the slot it saves to (#1241)', () => {
+  const slot = { prefix: 'test_resume_slot_', maxChars: 1000 };
+  saveRoomSnapshot('S', 'g_S', 'tag', { state: { hostId: 'b', n: 5 }, rev: 4 }, slot);
+  let shown = -1;
+  const Page = () => {
+    shown = useRoomReducer<S, number>({
+      gameKey: 'g',
+      roomId: 'S',
+      playerId: 'a',
+      isHost: true,
+      reducer,
+      authorize: allowAll,
+      initialState,
+      resumeTag: 'tag',
+      resumeSlot: slot,
+    }).state.n;
+    return null;
+  };
+  renderToStaticMarkup(<Page />);
+  expect(shown).toBe(5);
+  releaseRoomPeers('S');
+});
