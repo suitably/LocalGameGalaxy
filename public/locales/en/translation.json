@@ -1,4 +1,8 @@
 {
+  "notify": {
+    "more_one": "+{{count}} more message",
+    "more_other": "+{{count}} more messages"
+  },
   "app": {
     "title": "Nexumia",
     "welcome": "Welcome to the Hub",

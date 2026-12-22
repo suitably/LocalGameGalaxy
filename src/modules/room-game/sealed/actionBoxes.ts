@@ -17,7 +17,7 @@ export class ActionBoxes<A> {
   /** The run can raise its epoch (`rivalRun`), so what counts is where it began. */
   private runStart = 0;
   private readonly taken = new Set<string>();
-  /** Host: the early moves of a new host that this device made in its game. */
+  /** Host: the early moves in its game; they outlive a run, a new host passes them on. */
   readonly handled = new HandledMoves();
 
   constructor(devices: DeviceSeals, sealing: boolean) {
@@ -29,7 +29,6 @@ export class ActionBoxes<A> {
   startRun(epoch: number): number {
     this.runStart = epoch;
     this.taken.clear();
-    this.handled.clear();
     return epoch;
   }
 

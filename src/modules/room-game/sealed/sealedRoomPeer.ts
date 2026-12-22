@@ -26,7 +26,7 @@
 import { nextHostEpoch, noteSeenEpoch, revisionOrder, rivalRun } from '../roomSync';
 import type { RoomRole } from '../roomPeerRegistry';
 import { adoptHost } from '../roomSnapshot';
-import { EarlyMoves } from './earlyMoves';
+import { EarlyMoves, type EarlyMove } from './earlyMoves';
 import { SealChannel, isSealingSupported } from './sealChannel';
 import { DeviceSeals } from './deviceSeals';
 import { ActionBoxes } from './actionBoxes';
@@ -195,10 +195,8 @@ export class SealedRoomPeer<S, A, V> {
 
   dispatch(action: A): void {
     if (this.hosting) this.enqueue(() => this.applyAsHost(action, this.opts.playerId));
-    else if (this.room.hostsRoom) {
-      this.early.add(action);
-      this.sendEarly();
-    } else this.enqueue(() => this.sendAction(action));
+    else if (this.room.hostsRoom) this.sendEarly(this.early.add(action));
+    else this.enqueue(() => this.sendAction(action));
   }
 
   /** Resolves when everything received or dispatched so far has been handled. */
@@ -249,15 +247,18 @@ export class SealedRoomPeer<S, A, V> {
     const { held } = this.mirrors;
     if (this.hosting || !held || !this.canContinue) return;
     const { state, rev, epoch, handled } = held;
-    await this.hostFrom(adoptHost(state, this.opts.playerId), rev + 1, epoch);
-    for (const action of this.early.takeMissing(handled)) {
-      await this.applyAsHost(action, this.opts.playerId);
+    const me = this.opts.playerId;
+    // First: `hostFrom` sends the game on, and a late copy of a move must not count there either.
+    this.actions.handled.adopt(handled);
+    await this.hostFrom(adoptHost(state, me), rev + 1, epoch);
+    for (const { id, action } of this.early.take()) {
+      if (this.actions.handled.note(me, id)) await this.applyAsHost(action, me);
     }
   }
 
   /** The moves kept for the takeover also go to the old host, which may still run the game. */
-  private sendEarly(): void {
-    for (const { action, id } of this.early.open) this.enqueue(() => this.sendAction(action, id));
+  private sendEarly(moves: readonly EarlyMove<A>[] = this.early.toRepeat): void {
+    for (const { action, id } of moves) this.enqueue(() => this.sendAction(action, id));
   }
 
   private async hostFrom(state: S, rev: number, epoch = 0): Promise<void> {
@@ -280,6 +281,7 @@ export class SealedRoomPeer<S, A, V> {
     this.hosting = false;
     this.state = this.opts.initialState;
     this.forgetRun();
+    this.actions.handled.clear();
     this.mirrors.sendAgain();
     if (this.view !== null) this.opts.onChange(this.view, this.rev);
   }
@@ -311,8 +313,8 @@ export class SealedRoomPeer<S, A, V> {
   private async publishMirror(): Promise<void> {
     if (!this.sealing) return;
     const { rev, epoch, state } = this;
-    const handled = this.actions.handled.by(this.room.role?.mirrorTo?.id ?? '');
-    const msg = await this.mirrors.seal(() => this.room.role, { rev, epoch, state, handled });
+    const mirror = { rev, epoch, state, handled: this.actions.handled.all };
+    const msg = await this.mirrors.seal(() => this.room.role, mirror);
     if (msg) this.send(msg);
   }
 

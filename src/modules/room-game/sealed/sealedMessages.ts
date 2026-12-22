@@ -27,7 +27,7 @@ export interface DeviceViews<V> {
   view: V;
   help?: Record<string, V>;
   /** Ids of this player's early moves (`earlyMoves.ts`) that the host handled. */
-  handled?: string[];
+  handled?: readonly string[];
 }
 
 export type SealedRoomMessage<A, V> =
@@ -73,8 +73,8 @@ export interface Mirror<S> {
   rev: number;
   epoch?: number;
   state: S;
-  /** Ids of the receiver's early moves (`earlyMoves.ts`) that `state` contains. */
-  handled?: string[];
+  /** By player id: the early moves (`earlyMoves.ts`) that `state` contains. */
+  handled?: Readonly<Record<string, readonly string[]>>;
 }
 
 export type SealedMessageOf<K, A, V> = Extract<SealedRoomMessage<A, V>, { kind: K }>;
