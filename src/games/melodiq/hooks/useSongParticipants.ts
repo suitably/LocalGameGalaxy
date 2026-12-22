@@ -22,7 +22,7 @@ import {
 } from '../components/queueParticipantTypes';
 import { loadStartingSingers, nextLastSingers, writeLastSingers } from '../logic/lastSingers';
 import { enrichQueueParticipants } from '../logic/queueParticipantUtils';
-import { setConnectedSingerIds } from './connectedSingerIds';
+import { setConnectedSingerIds } from '../logic/connectedSingerIds';
 import { useCurrentParticipantsRoom } from './useCurrentParticipantsRoom';
 import {
   addPendingSinger,
@@ -30,7 +30,7 @@ import {
   songTargetKey,
   usePendingSingers,
 } from './singerPendingStore';
-import { useQueue } from './useQueue';
+import { useQueue } from './queueContext';
 import { createActiveSingersList } from './activeSingersList';
 import { isProfileEntry, isSingerEntry, readList } from '../logic/persistedState';
 

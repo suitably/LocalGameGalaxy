@@ -5,7 +5,7 @@ import { exactSeekUrl } from '../../../../modules/audio/exactSeek';
 import { isInstrumentalName } from '../logic/mediaTargets';
 import { resolveSiblingMediaUrl, withHelperToken } from '../logic/mediaUrls';
 import { sessionFlags, type SessionRole } from '../logic/sessionRole';
-import { getHelperToken, getHelperUrl } from './helperServer';
+import { getHelperBaseUrl, getHelperToken } from '../../../../lib/companion/companionSettings';
 import { useFolderMediaFallback } from './useFolderMediaFallback';
 import { useVideoSource, type ParsedSongMediaHeaders } from './useVideoSource';
 
@@ -73,7 +73,7 @@ export function useMediaLoaders(
         const resolved = resolveSiblingMediaUrl(
           song.audio,
           fallbackHeaderFilename,
-          getHelperUrl(),
+          getHelperBaseUrl(),
           window.location.origin,
         );
         if (resolved) targetStr = resolved;
@@ -90,7 +90,7 @@ export function useMediaLoaders(
         targetStr.startsWith('/')
       ) {
         if (targetStr.startsWith('/') && !window.location.origin.includes('3000')) {
-          return withHelperToken(`${getHelperUrl()}${targetStr}`, getHelperToken());
+          return withHelperToken(`${getHelperBaseUrl()}${targetStr}`, getHelperToken());
         }
         return targetStr;
       }

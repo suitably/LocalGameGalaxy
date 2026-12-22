@@ -4,7 +4,7 @@ import { getYouTubeVideoId } from '../youtubeApi';
 import { createLogger } from '../../../../lib/logger';
 import { cleanMediaName } from '../logic/mediaTargets';
 import { isAviMedia, resolveSiblingMediaUrl, withHelperToken } from '../logic/mediaUrls';
-import { getHelperToken, getHelperUrl } from './helperServer';
+import { getHelperBaseUrl, getHelperToken } from '../../../../lib/companion/companionSettings';
 
 const log = createLogger('MelodiqSession');
 
@@ -69,7 +69,7 @@ export function useVideoSource({ song, parsedSong, isClient, setVideoSrc }: UseV
             cleanVideo.startsWith('blob:')
           ) {
             if (cleanVideo.startsWith('/') && !window.location.origin.includes('3000')) {
-              activeUrl = withHelperToken(`${getHelperUrl()}${cleanVideo}`, getHelperToken());
+              activeUrl = withHelperToken(`${getHelperBaseUrl()}${cleanVideo}`, getHelperToken());
             } else {
               activeUrl = cleanVideo;
             }
@@ -83,7 +83,7 @@ export function useVideoSource({ song, parsedSong, isClient, setVideoSrc }: UseV
                 resolveSiblingMediaUrl(
                   song.audio,
                   cleanVideo,
-                  getHelperUrl(),
+                  getHelperBaseUrl(),
                   window.location.origin,
                 ) ?? cleanVideo;
             } catch {

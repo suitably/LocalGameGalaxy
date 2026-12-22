@@ -1,6 +1,10 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { melodiqFetch } from '../api/melodiqFetch';
+import { can } from '../logic/permissions';
 import type { SeparationFailure } from '../logic/separationFailure';
+import { type UsdbSongItem } from '../types';
+import { useSongDownloader } from './useSongDownloader';
 
 export interface DownloadJob {
   jobId: string;
@@ -65,4 +69,32 @@ export function useDownloads(pollingIntervalMs: number = 2000) {
   }, [pollingIntervalMs]);
 
   return { jobs };
+}
+
+type DownloaderArgs = Parameters<typeof useSongDownloader>[0];
+
+/** Song download handlers that clients may only use as admin / queue manager. */
+export function useGuardedDownloads(
+  isClient: boolean,
+  clientRole: string | null | undefined,
+  args: DownloaderArgs,
+) {
+  const { t } = useTranslation();
+  const { handleDownloadOnly, handleDownloadAndQueue } = useSongDownloader(args);
+  const canDownload = !isClient || can(clientRole ?? undefined, 'download');
+
+  const guard =
+    (run: (song: UsdbSongItem) => Promise<unknown>) => async (usdbSong: UsdbSongItem) => {
+      if (!canDownload) {
+        args.setFeedbackMessage(t('melodiq.download_manager_only'));
+        return;
+      }
+      return run(usdbSong);
+    };
+
+  return {
+    canDownload,
+    handleDownloadOnly: guard(handleDownloadOnly),
+    handleDownloadAndQueue: guard(handleDownloadAndQueue),
+  };
 }
