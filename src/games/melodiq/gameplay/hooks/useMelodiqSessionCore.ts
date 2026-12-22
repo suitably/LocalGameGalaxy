@@ -10,7 +10,7 @@ import { usePassiveSync } from './usePassiveSync';
 import { useSessionAudioController } from './useSessionAudioController';
 import { useSessionScoringController } from './useSessionScoringController';
 import { useSongVocals } from './useSongVocals';
-import { useSessionResultsBroadcast } from './useSessionResultsBroadcast';
+import { useSessionResultsBroadcast } from './useHostSessionBroadcasts';
 import type { MelodiqSessionHandle, MelodiqSessionProps } from '../types';
 import { deriveSessionRole, sessionFlags } from '../logic/sessionRole';
 import type { PlayerRuntime } from './PlayerRuntime';

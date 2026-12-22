@@ -3,7 +3,7 @@ import { Box, Typography, CircularProgress, Chip } from '@mui/material';
 import GamepadIcon from '@mui/icons-material/GamepadRounded';
 import { MelodiqSession } from './gameplay/MelodiqSession';
 import { WebRTCMockProvider } from './audio/WebRTCContext';
-import { QueueProvider } from './hooks/useQueue';
+import { QueueProvider } from './hooks/QueueProvider';
 import { ScoreBoardQrCode } from './gameplay/ScoreBoardQrCode';
 import { useTranslation } from 'react-i18next';
 import { initMelodiqI18n } from './i18n';

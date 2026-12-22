@@ -7,7 +7,7 @@ import { useSongLyricsFit } from './lyrics/useSongLyricsFit';
 import { useLyricsPartChoice } from './lyrics/LyricsPartContext';
 import { PartMicButton } from './lyrics/PartMicButton';
 import { DuetPart } from './lyrics/DuetPart';
-import { useStackedStage } from './hooks/useStackedStage';
+import { useStackedStage } from './hooks/useStageLayout';
 import { DEFAULT_LYRICS_MIN_FIT, type LyricsRows } from './logic/lyricsFit';
 
 export interface LyricsDisplayProps {

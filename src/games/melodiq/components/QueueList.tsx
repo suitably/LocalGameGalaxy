@@ -19,7 +19,7 @@ import ArrowDownwardIcon from '@mui/icons-material/ArrowDownwardRounded';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '../../../components/common/EmptyState';
 import { type SongMeta } from '../db';
-import { type QueueItem } from '../hooks/useQueue';
+import type { QueueItem } from '../hooks/queueContext';
 
 interface QueueListProps {
   nowPlaying: SongMeta | null;
