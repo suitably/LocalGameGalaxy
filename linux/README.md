@@ -5,6 +5,10 @@ phone running [Phosh](https://phosh.mobi/). The app runs the Nexumia
 companion server on the phone, so songs are downloaded to and played from
 the phone itself; the games open in the web browser.
 
+Playing without internet: open the game once with internet, on this phone
+and on every guest's phone. After that the browser keeps the game and
+starts it offline. Downloading songs always needs internet.
+
 Built with [phosh-toolkit](https://github.com/nexumia-de/phosh-toolkit)
 (GTK4, libadwaita, Python). Status, design and open work:
 [docs/tech/linux-host-app.md](../docs/tech/linux-host-app.md).

@@ -1,7 +1,7 @@
 ---
 type: Task
 title: 'Linux host app (Ludus): remaining slices'
-description: 'Open work for the Phosh host app in linux/: Flatpak with Node, server, yt-dlp and ffmpeg, release channel, checks on the phone, download UI, offline web app, the WebRTC bridge for an in-app game view, and the later Android variant.'
+description: 'Open work for the Phosh host app in linux/: Flatpak with Node, server, yt-dlp and ffmpeg, release channel, checks on the phone, download UI, and the later Android variant.'
 tags: [linux, phosh, flatpak, melodiq, spec]
 status: draft
 generated:
@@ -30,10 +30,10 @@ Background: [ADR-0012](../adr/0012-linux-host-app.md), current state: [linux-hos
 
 ## Next
 
-1. **On the phone.** Install Party Games from the `nexumia` Flatpak remote, pair the browser, download a song, sing with a second phone. Record which browsers work (WebRTC, `http://localhost` from the HTTPS page), memory use, and whether the server survives the screen locking.
+1. **On the phone.** Install Party Games from the `nexumia` Flatpak remote, pair the browser, download a song, sing with a second phone. Record which browsers work (WebRTC, `http://localhost` from the HTTPS page), memory use, and whether the server survives the screen locking. Also open the game once, switch off internet access (keep the Wi-Fi), and check that Open Game still loads the app and connects ([ADR-0016](../adr/0016-one-web-origin.md)).
 2. **Downloads in the app** (after 1): list of download jobs (`GET /api/usdb/jobs`) and free space; search and start stay in the web app.
-3. **Offline web app:** the server serves the built SPA, so hosting needs no internet for the app itself (songs still do). Needs a server change and a decision on CORS/origin for the pairing link.
-4. **Game inside the app window** (proposed in ADR-0012): `RTCPeerConnection` bridge to the Node server; decide after step 1.
+3. _(rejected 2026-12-22, #1167)_ **Offline web app** served by the companion server: a browser that opened the game once already hosts without internet ([ADR-0016](../adr/0016-one-web-origin.md)).
+4. _(rejected 2026-12-22, #1168)_ **Game inside the app window** through a WebRTC bridge ([ADR-0016](../adr/0016-one-web-origin.md)).
 5. **Screenshots:** `[[screenshots.shot]]` in `linux/release.toml` with demo data (fixed address and folder), so the metainfo shows the app and the release run smoke-tests the built Flatpak.
 6. **Module updates:** the toolkit's `update-check.yml` for the manifest's `x-checker-data`, and a check that `server-npm-sources.json` matches `server/package-lock.json`.
 7. **Room listener on the phone** (with step 1): check that the log shows `[RoomListener] ready on UDP 47800` and that a guest reaches the room directly. Open UDP 47800 in the phone's firewall if it has one.
