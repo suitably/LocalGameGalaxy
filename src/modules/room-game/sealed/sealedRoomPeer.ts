@@ -21,6 +21,11 @@ export interface SealedGame<S, A, V> {
   playerIds: (state: S) => string[];
   /** The view of one seat, or of the table (`null`: devices without a seat). */
   viewFor: (state: S, seat: number | null) => V;
+  /**
+   * Players who let someone see their view: helper id by helped player id. Each helper then also
+   * gets the helped player's view, sealed for the helper's device.
+   */
+  helpersOf?: (state: S) => Record<string, string>;
 }
 
 export type SealedRoomMessage<A, V> =
@@ -36,6 +41,8 @@ export type SealedRoomMessage<A, V> =
       table: V;
       /** By player id: sealed, or the view itself when sealing is unavailable. */
       seats: Record<string, { sealed: SealedBox } | { clear: V }>;
+      /** By helped player id: that player's view for the helper `by` (no box: key missing). */
+      help?: Record<string, { by: string; sealed?: SealedBox; clear?: V }>;
     };
 
 export interface SealedPeerOptions<S, V> {
@@ -62,7 +69,11 @@ export class SealedRoomPeer<S, A, V> {
   private readonly channel: SealChannel;
   private readonly sealing: boolean;
   private readonly keys = new Map<string, string>();
+  /** Host: one key slot per device (a seat, or a helper without one). */
+  private readonly slots = new Map<string, number>();
   private readonly registered = new Map<number, string>();
+  /** The views this device may see as a helper, by helped player id. */
+  private helpedViews: Record<string, V> = {};
   private unsubscribe: (() => void) | null = null;
   private chain: Promise<void> = Promise.resolve();
   /** Guest: seated in the last views, but nothing in them this device could open. */
@@ -78,12 +89,18 @@ export class SealedRoomPeer<S, A, V> {
     this.channel = new SealChannel(this.sealing);
     if (opts.isHost) {
       this.view = this.ownView();
+      this.helpedViews = this.ownHelpedViews();
       this.epoch = nextHostEpoch();
     }
   }
 
   get current(): V | null {
     return this.view;
+  }
+
+  /** Other players' views this device was asked to help with, by their player id. */
+  get helped(): Readonly<Record<string, V>> {
+    return this.helpedViews;
   }
 
   get isSynced(): boolean {
@@ -145,6 +162,17 @@ export class SealedRoomPeer<S, A, V> {
     return this.game.viewFor(this.state, seat >= 0 ? seat : null);
   }
 
+  private ownHelpedViews(): Record<string, V> {
+    const ids = this.game.playerIds(this.state);
+    const views: Record<string, V> = {};
+    for (const [helped, by] of Object.entries(this.game.helpersOf?.(this.state) ?? {})) {
+      const seat = ids.indexOf(helped);
+      if (by === this.opts.playerId && seat >= 0)
+        views[helped] = this.game.viewFor(this.state, seat);
+    }
+    return views;
+  }
+
   private async applyAsHost(action: A, from: string): Promise<void> {
     if (!this.game.allows(this.state, action, from, this.opts.playerId)) return;
     const next = this.game.reducer(this.state, action);
@@ -153,6 +181,7 @@ export class SealedRoomPeer<S, A, V> {
     this.rev += 1;
     this.opts.onState?.(next);
     this.view = this.ownView();
+    this.helpedViews = this.ownHelpedViews();
     this.opts.onChange(this.view, this.rev);
     await this.publish();
   }
@@ -162,10 +191,11 @@ export class SealedRoomPeer<S, A, V> {
     for (const [seat, id] of this.game.playerIds(this.state).entries()) {
       if (id === this.opts.playerId) continue;
       const mine = this.game.viewFor(this.state, seat);
-      const box = await this.sealFor(seat, id, mine);
+      const box = await this.sealFor(id, mine);
       if (box) seats[id] = { sealed: box };
       else if (!this.sealing) seats[id] = { clear: mine };
     }
+    const help = await this.helpBoxes();
     this.send({
       kind: 'views',
       from: this.opts.playerId,
@@ -174,12 +204,28 @@ export class SealedRoomPeer<S, A, V> {
       hostKey: await this.channel.publicKey(),
       table: this.game.viewFor(this.state, null),
       seats,
+      ...(help ? { help } : {}),
     });
   }
 
-  private async sealFor(seat: number, id: string, view: V): Promise<SealedBox | undefined> {
+  private async helpBoxes() {
+    const ids = this.game.playerIds(this.state);
+    const help: NonNullable<Extract<SealedRoomMessage<A, V>, { kind: 'views' }>['help']> = {};
+    for (const [helped, by] of Object.entries(this.game.helpersOf?.(this.state) ?? {})) {
+      const seat = ids.indexOf(helped);
+      if (seat < 0 || by === this.opts.playerId) continue;
+      const view = this.game.viewFor(this.state, seat);
+      if (!this.sealing) help[helped] = { by, clear: view };
+      else help[helped] = { by, sealed: await this.sealFor(by, view) };
+    }
+    return Object.keys(help).length > 0 ? help : undefined;
+  }
+
+  private async sealFor(id: string, view: V): Promise<SealedBox | undefined> {
     const jwk = this.keys.get(id);
     if (!jwk) return undefined;
+    const seat = this.slots.get(id) ?? this.slots.size;
+    this.slots.set(id, seat);
     if (this.registered.get(seat) !== jwk) {
       await this.channel.registerSeat(seat, JSON.parse(jwk) as JsonWebKey);
       this.registered.set(seat, jwk);
@@ -206,21 +252,36 @@ export class SealedRoomPeer<S, A, V> {
     if (mine && 'clear' in mine) view = mine.clear;
     else if (mine) view = await this.channel.openFromHost<V>(mine.sealed);
     else if (!this.isSeated(msg)) view = msg.table;
-    this.seatMissing = !view;
+    const { helped, missing } = await this.openHelp(msg);
+    this.seatMissing = !view || missing;
+    if (this.seatMissing && this.askedRev !== msg.rev) {
+      // Seated or helping without a box this device can open: the host lacks its key.
+      this.askedRev = msg.rev;
+      await this.hello();
+    }
     if (!view) {
-      // Seated without a box this device can open: the host lacks its key, so say hello again.
-      if (this.askedRev !== msg.rev) {
-        this.askedRev = msg.rev;
-        await this.hello();
-      }
       return;
     }
-    this.askedRev = -1;
+    if (!missing) this.askedRev = -1;
+    this.helpedViews = helped;
     if (msg.epoch !== undefined) this.epoch = msg.epoch;
     noteSeenEpoch(msg.epoch);
     this.rev = msg.rev;
     this.view = view;
     this.opts.onChange(view, msg.rev);
+  }
+
+  private async openHelp(msg: Extract<SealedRoomMessage<A, V>, { kind: 'views' }>) {
+    const helped: Record<string, V> = {};
+    let missing = false;
+    for (const [id, entry] of Object.entries(msg.help ?? {})) {
+      if (entry.by !== this.opts.playerId) continue;
+      const view =
+        entry.clear ?? (entry.sealed ? await this.channel.openFromHost<V>(entry.sealed) : null);
+      if (view) helped[id] = view;
+      else missing = true;
+    }
+    return { helped, missing };
   }
 
   /** A device whose id has a seat waits for its own view instead of showing the table. */

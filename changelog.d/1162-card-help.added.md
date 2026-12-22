@@ -1,0 +1,1 @@
+- Card games in a party room: a player can let one person help them ("Let someone help me" in the menu). That person sees the cards on their own device and can play for them until the player stops it or the game ends.

@@ -162,7 +162,7 @@ export const SongListItem: React.FC<SongListItemProps> = ({
               icon={
                 <AutoAwesomeIcon
                   sx={{
-                    fontSize: 16,
+                    fontSize: '1rem',
                     color: (theme) => `${theme.palette.primary.main} !important`,
                   }}
                 />

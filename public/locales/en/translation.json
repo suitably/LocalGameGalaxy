@@ -2247,6 +2247,20 @@
           "appliesNow": "Changes apply to the running game at once.",
           "appliesAll": "Changes apply at once for every device at the table.",
           "hostOnly": "Only the host can change the settings."
+        },
+        "help": {
+          "menu": "Let someone help me",
+          "explain": "The person you choose sees your cards on their own device and can play for you, until you turn it off or this game ends. Everyone at the table can find out who helps you.",
+          "nobody": "Nobody",
+          "granted": "{{name}} sees your cards and can play for you",
+          "stop": "Stop",
+          "switch": "Whose cards to show",
+          "mine": "My cards",
+          "table": "Table",
+          "hand": "{{name}}'s cards",
+          "handTurn": "{{name}} – their turn",
+          "helping": "You are helping {{name}}: these are their cards",
+          "helpedBy": "Helped by {{name}}"
         }
       },
       "showOnTv": "Show on TV",
@@ -2502,7 +2516,7 @@
     "language_preferences": "Language preferences",
     "ui_language": "UI language",
     "appearance_title": "Appearance",
-    "appearance_desc": "Colour mode of the app. TV mode is always dark.",
+    "appearance_desc": "Colour mode and text size on this device. TV mode is always dark.",
     "color_mode_system": "System",
     "color_mode_dark": "Dark",
     "color_mode_light": "Light",
@@ -2649,7 +2663,11 @@
     "source_title": "Source code",
     "source_desc": "Nexumia is free software under the GNU AGPL v3.0 or later. Get the source code on GitHub.",
     "source_open": "Source code",
-    "notify_open": "Set up notifications"
+    "notify_open": "Set up notifications",
+    "text_size_title": "Text size",
+    "text_size_standard": "Standard",
+    "text_size_large": "Large",
+    "text_size_xlarge": "Extra large"
   },
   "server": {
     "title": "Nexumia server connection",
