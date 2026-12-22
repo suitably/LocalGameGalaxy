@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDartsGame, type ThrowMultiplier, type ThrowValue } from '../useDartsGame';
 import BackspaceIcon from '@mui/icons-material/BackspaceRounded';
+import { onHover } from '../../../lib/hover';
 
 type DartsGameState = ReturnType<typeof useDartsGame>;
 
@@ -133,7 +134,7 @@ export function DartsInput({ state, compact = false }: Props) {
                 color: 'text.primary',
                 border: 1,
                 borderColor: 'divider',
-                '&:hover': { bgcolor: 'action.hover' },
+                ...onHover({ bgcolor: 'action.hover' }),
               }}
               disabled={isOver}
             >

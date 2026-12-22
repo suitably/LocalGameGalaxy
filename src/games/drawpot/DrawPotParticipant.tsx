@@ -86,7 +86,7 @@ export const DrawPotParticipant: React.FC = () => {
             }
             disabled={s.drawing || (needsIdentity && !s.identityId)}
             onClick={() => void s.draw()}
-            sx={{ py: 1.75, fontSize: 18, fontWeight: 800, borderRadius: 3 }}
+            sx={{ py: 1.75, fontSize: '1.125rem', fontWeight: 800, borderRadius: 3 }}
           >
             {s.draws.length > 0
               ? t('drawpot.participant.drawAgain')

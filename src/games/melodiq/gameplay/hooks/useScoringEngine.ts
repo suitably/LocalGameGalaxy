@@ -44,7 +44,6 @@ export type { PlaybackUpdateState } from './scoringEngineTypes';
  */
 export function useScoringEngine({
   players,
-  ready,
   audioRef,
   vocalsRef: _vocalsRef,
   videoRef: _videoRef,
@@ -314,8 +313,6 @@ export function useScoringEngine({
 
   useEffect(() => {
     lastTimeRef.current = performance.now();
-    if (!ready) return;
-
     requestRef.current = requestAnimationFrame(() => updateLoopRef.current?.());
 
     // The host scores and feeds the TV from this loop. A minimized or covered host window gets no
@@ -332,5 +329,5 @@ export function useScoringEngine({
       stopTicker?.();
       cancelAnimationFrame(requestRef.current);
     };
-  }, [ready, isPassive]);
+  }, [isPassive]);
 }

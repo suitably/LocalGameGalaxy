@@ -173,6 +173,8 @@ export function mergeIncomingState(
     ...game,
     // A room stays a Stammtisch: a copy from a device that does not know it yet keeps the name.
     stammtisch: incoming.stammtisch ?? current.stammtisch,
+    // Likewise the note that a game was lost with its host (it names the game it belongs to).
+    lostHost: incoming.lostHost ?? current.lostHost,
     hostId,
     hostEpoch,
     left,
@@ -310,6 +312,17 @@ export interface RoomPlayer {
   isHost: boolean;
   /** Who may play for this player (`logic/partyHelp.ts`). */
   helpers?: PlayerHelpers;
+}
+
+/** Everyone in the room, watchers included (for choosing a helper). */
+export function roomMembersOf(
+  state: PartyRoomState | null,
+  isPresent: (playerId: string) => boolean = () => true,
+): { id: string; name: string }[] {
+  if (!state) return [];
+  return state.players
+    .filter((p) => !state.stammtisch || isPresent(p.id))
+    .map(({ id, name }) => ({ id, name }));
 }
 
 /** Seated players in seat order; spectators are left out. */

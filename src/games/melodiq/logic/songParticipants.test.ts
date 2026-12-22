@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { QueueItem } from '../hooks/useQueue';
+import type { QueueItem } from '../hooks/queueContext';
 import {
   canEditParticipants,
   CURRENT_SONG,

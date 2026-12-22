@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../../context/titleContextCore';
 import { useHeaderLayout } from '../../../context/headerLayoutContextCore';
 import { TOUCH_TARGET } from '../../../lib/touchTarget';
+import { onHover } from '../../../lib/hover';
 
 interface UseMelodiqNotesHeaderOptions {
   currentTitle: string | null;
@@ -62,7 +63,7 @@ export function useMelodiqNotesHeader({
           px: 1,
           borderRadius: 2,
           transition: 'background-color 0.2s',
-          '&:hover': { bgcolor: (theme) => alpha(theme.palette.text.primary, 0.08) },
+          ...onHover({ bgcolor: (theme) => alpha(theme.palette.text.primary, 0.08) }),
         }}
       >
         <MusicNoteIcon

@@ -4,6 +4,7 @@ import MicIcon from '@mui/icons-material/MicRounded';
 import MicNoneIcon from '@mui/icons-material/MicNoneRounded';
 import { useTranslation } from 'react-i18next';
 import { TOUCH_TARGET } from '../../../../lib/touchTarget';
+import { onHover } from '../../../../lib/hover';
 
 interface PartMicButtonProps {
   /** Lane colour of the part (duet blue / pink, solo teal). */
@@ -38,7 +39,10 @@ export const PartMicButton: React.FC<PartMicButtonProps> = ({
         bgcolor: active ? color : alpha(color, 0.12),
         border: 2,
         borderColor: color,
-        '&:hover': { bgcolor: active ? color : alpha(color, 0.24) },
+        ...onHover(
+          { bgcolor: active ? color : alpha(color, 0.24) },
+          { bgcolor: active ? color : alpha(color, 0.12) },
+        ),
       }}
     >
       {active ? <MicIcon /> : <MicNoneIcon />}

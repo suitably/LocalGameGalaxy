@@ -1,9 +1,9 @@
 import React from 'react';
 import { Button, Paper, Typography } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import EmojiEventsRoundedIcon from '@mui/icons-material/EmojiEventsRounded';
 import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded';
 import { useTranslation } from 'react-i18next';
+import { GameOverBanner } from '../../../components/games/GameOverBanner';
 import type { SchwimmenOutcome } from '../logic/schwimmenEngine';
 
 interface SchwimmenResultProps {
@@ -30,18 +30,22 @@ export const SchwimmenResult: React.FC<SchwimmenResultProps> = ({ outcome, onRes
         borderRadius: 5,
       }}
     >
-      {won && <EmojiEventsRoundedIcon sx={{ fontSize: 64, color: piece.yellow, mb: 1 }} />}
-      <Typography variant="h5" component="p" sx={{ fontWeight: 800 }}>
-        {outcome.kind === 'won'
-          ? `${outcome.winner.name} ${t('games.cards.has_won')}`
-          : t('games.cards.schwimmen.draw_title')}
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
-        {t(won ? 'games.cards.survived_all' : 'games.cards.schwimmen.draw_desc')}
-      </Typography>
-      <Button variant="contained" onClick={onRestart} startIcon={<ReplayRoundedIcon />}>
-        {t('games.cards.play_again')}
-      </Button>
+      <GameOverBanner
+        trophy={won ? { size: 64, color: piece.yellow } : undefined}
+        title={
+          outcome.kind === 'won'
+            ? `${outcome.winner.name} ${t('games.cards.has_won')}`
+            : t('games.cards.schwimmen.draw_title')
+        }
+        titleProps={{ component: 'p', sx: { fontWeight: 800 } }}
+      >
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
+          {t(won ? 'games.cards.survived_all' : 'games.cards.schwimmen.draw_desc')}
+        </Typography>
+        <Button variant="contained" onClick={onRestart} startIcon={<ReplayRoundedIcon />}>
+          {t('games.cards.play_again')}
+        </Button>
+      </GameOverBanner>
     </Paper>
   );
 };

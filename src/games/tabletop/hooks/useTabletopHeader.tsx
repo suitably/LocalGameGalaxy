@@ -17,6 +17,7 @@ import TableRestaurantIcon from '@mui/icons-material/TableRestaurantRounded';
 import CastIcon from '@mui/icons-material/CastRounded';
 import PersonIcon from '@mui/icons-material/PersonRounded';
 import TvIcon from '@mui/icons-material/TvRounded';
+import SupportIcon from '@mui/icons-material/VolunteerActivismRounded';
 import DownloadIcon from '@mui/icons-material/DownloadRounded';
 import CodeIcon from '@mui/icons-material/CodeRounded';
 import CodeOffIcon from '@mui/icons-material/CodeOffRounded';
@@ -37,6 +38,7 @@ const ICONS: Record<HeaderMenuKey, ReactNode> = {
   onPlayAlong: <PersonIcon />,
   onShowTableOnly: <TvIcon />,
   onOpenRules: <MenuBookIcon />,
+  onOpenHelp: <SupportIcon />,
   onOpenSettings: <TuneIcon />,
   onOpenSaves: <SaveIcon />,
   onOpenTableSettings: <TableRestaurantIcon />,

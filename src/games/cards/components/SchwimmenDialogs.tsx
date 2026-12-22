@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import type { SchwimmenHistoryEntry } from '../hooks/useSchwimmenState';
 import type { CardPlayer } from '../logic/types';
 import { CardScoreHistoryDialog } from './common/CardScoreHistoryDialog';
+import { onHover } from '../../../lib/hover';
 
 interface SchwimmenBlitzDialogProps {
   player: CardPlayer | null;
@@ -51,7 +52,7 @@ export const SchwimmenBlitzDialog: React.FC<SchwimmenBlitzDialogProps> = ({
             bgcolor: piece.yellow,
             color: piece.contrastText,
             fontWeight: 800,
-            '&:hover': { bgcolor: piece.yellow, filter: 'brightness(0.92)' },
+            ...onHover({ bgcolor: piece.yellow, filter: 'brightness(0.92)' }),
           }}
         >
           {t('games.cards.schwimmen.confirm_blitz')}

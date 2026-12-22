@@ -1,5 +1,6 @@
 import React from 'react';
 import { Box, Button } from '@mui/material';
+import { onHover } from '../../../../lib/hover';
 
 interface HostPartToggleProps {
   trackNames: string[];
@@ -31,9 +32,9 @@ export const HostPartToggle: React.FC<HostPartToggleProps> = ({
             fontSize: '0.75rem',
             bgcolor: value === tIdx ? `hsl(${hue}, 80%, 40%)` : 'transparent',
             color: 'text.primary',
-            '&:hover': {
+            ...onHover({
               bgcolor: value === tIdx ? `hsl(${hue}, 80%, 50%)` : 'action.hover',
-            },
+            }),
           }}
           onClick={() => onChange(tIdx)}
         >

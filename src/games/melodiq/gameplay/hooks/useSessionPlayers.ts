@@ -9,10 +9,23 @@ import { assignMicSlots, buildInitialConfigs, loadSessionInputs } from '../logic
 import { useSessionOverrideSync } from './useSessionOverrideSync';
 import { usePeerRosterSync } from './usePeerRosterSync';
 import { usePeerSessionMessages } from './usePeerSessionMessages';
-import { useBroadcastSongInfo } from './useBroadcastSongInfo';
+import { useBroadcastSongInfo } from './useHostSessionBroadcasts';
 import { createLogger } from '../../../../lib/logger';
 
 const log = createLogger('MelodiqSession');
+
+/** Players from the stored (or overridden) session. Opens no microphone. */
+function buildSessionPlayers(override?: MelodiqParticipant[] | null): PlayerRuntime[] {
+  const { profiles, activeSession, micSlots } = loadSessionInputs(override);
+  const session = assignMicSlots(activeSession, micSlots);
+  if (!profiles || session.length === 0) {
+    console.warn('No dynamic settings found, falling back to empty session.');
+    return [];
+  }
+  const players = buildInitialConfigs(session, profiles).map((c) => new PlayerRuntime(c));
+  log.debug('Initialized players:', players.length);
+  return players;
+}
 
 interface UseSessionPlayersProps {
   manager: WebRTCMicManager | null;
@@ -28,7 +41,7 @@ interface UseSessionPlayersProps {
   role: SessionRole;
 }
 
-/** Owns the session's `players` and `ready`; roster sync, phone messages and song info are delegated. */
+/** Owns the session's `players`; roster sync, phone messages and song info are delegated. */
 export function useSessionPlayers({
   manager,
   activePeers,
@@ -42,34 +55,19 @@ export function useSessionPlayers({
   activeSessionOverride,
   role,
 }: UseSessionPlayersProps) {
-  const [players, setPlayers] = useState<PlayerRuntime[]>([]);
-  const [ready, setReady] = useState(false);
-  const playersRef = useRef<PlayerRuntime[]>([]);
+  const [players, setPlayers] = useState(() => buildSessionPlayers(activeSessionOverride));
+  const playersRef = useRef<PlayerRuntime[]>(players);
 
   useEffect(() => {
     playersRef.current = players;
   }, [players]);
 
-  // Initialization: players from the stored (or overridden) session, local singers get mics
+  // Local singers' mics are open while the session is mounted. StrictMode runs this twice on the
+  // same players: `MicrophoneManager` cancels a start that a stop overtakes.
   useEffect(() => {
-    const { profiles, activeSession, micSlots } = loadSessionInputs(activeSessionOverride);
-    const session = assignMicSlots(activeSession, micSlots);
-
-    if (profiles && session.length > 0) {
-      const newPlayers = buildInitialConfigs(session, profiles).map((c) => new PlayerRuntime(c));
-      for (const p of newPlayers) {
-        if (!p.config.isRemote) {
-          p.start().catch((e) => console.warn('[Session] Failed to start player mic:', e));
-        }
-      }
-      log.debug('Initialized players:', newPlayers.length);
-      setPlayers(newPlayers);
-      playersRef.current = newPlayers;
-    } else {
-      console.warn('No dynamic settings found, falling back to empty session.');
+    for (const p of playersRef.current) {
+      p.start().catch((e) => console.warn('[Session] Failed to start player mic:', e));
     }
-    setReady(true);
-
     return () => {
       log.debug('Cleaning up players on unmount...');
       // Copy first: the ref may change while players stop
@@ -77,15 +75,12 @@ export function useSessionPlayers({
         p.stop().catch((e) => console.warn('Error stopping player:', e));
       }
     };
-    // Runs once per session mount; later override changes go through useSessionOverrideSync.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useSessionOverrideSync({
     manager,
     activePeers,
     activeSessionOverride,
-    ready,
     role,
     setPlayers,
     playersRef,
@@ -104,5 +99,5 @@ export function useSessionPlayers({
   });
   useBroadcastSongInfo({ manager, parsedSong, song, players });
 
-  return { players, setPlayers, playersRef, ready };
+  return { players, setPlayers, playersRef };
 }

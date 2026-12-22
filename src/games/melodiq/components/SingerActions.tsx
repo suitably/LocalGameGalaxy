@@ -7,6 +7,7 @@ import MicOffIcon from '@mui/icons-material/MicOffRounded';
 import { useSingerActions } from '../hooks/useSingerActions';
 import type { SongParticipantsApi } from '../hooks/useSongParticipants';
 import type { SongTarget } from '../logic/songParticipants';
+import { onHover } from '../../../lib/hover';
 
 interface SingerActionsProps {
   target: SongTarget;
@@ -42,7 +43,10 @@ export const SingerActions: React.FC<SingerActionsProps> = ({
           sx={{
             bgcolor: isSelfIn ? 'primary.main' : 'action.selected',
             color: isSelfIn ? 'primary.contrastText' : 'text.primary',
-            '&:hover': { bgcolor: isSelfIn ? 'primary.dark' : 'action.focus' },
+            ...onHover(
+              { bgcolor: isSelfIn ? 'primary.dark' : 'action.focus' },
+              { bgcolor: isSelfIn ? 'primary.main' : 'action.selected' },
+            ),
           }}
         >
           {isSelfIn ? <MicIcon fontSize="small" /> : <MicOffIcon fontSize="small" />}
@@ -57,7 +61,7 @@ export const SingerActions: React.FC<SingerActionsProps> = ({
             e.stopPropagation();
             onManage();
           }}
-          sx={{ color: 'text.secondary', '&:hover': { color: 'text.primary' } }}
+          sx={{ color: 'text.secondary', ...onHover({ color: 'text.primary' }) }}
         >
           <EditIcon fontSize="small" />
         </IconButton>

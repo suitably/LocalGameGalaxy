@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { alpha, TextField, Button, CircularProgress, Alert, Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { submitFeedback } from '../../lib/feedbackSubmit';
+import { onHover } from '../../lib/hover';
 
 export interface FeedbackFormProps {
   onClose?: () => void;
@@ -118,7 +119,7 @@ export const FeedbackForm: React.FC<FeedbackFormProps> = ({
                 sx={{
                   alignSelf: 'flex-start',
                   borderColor: (theme) => alpha(theme.palette.text.primary, 0.5),
-                  '&:hover': { borderColor: 'text.primary' },
+                  ...onHover({ borderColor: 'text.primary' }),
                 }}
               >
                 {t('settings.view_issue')}

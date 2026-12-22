@@ -5,6 +5,7 @@ import React from 'react';
 import { Button, List, ListItem, ListItemText, Paper, Stack, Typography } from '@mui/material';
 import ReplayIcon from '@mui/icons-material/ReplayRounded';
 import { useTranslation } from 'react-i18next';
+import { GameOverBanner } from '../../../components/games/GameOverBanner';
 import type { Team, WhisperwordPlayer } from '../logic/types';
 
 interface ResultViewProps {
@@ -35,18 +36,20 @@ export const ResultView: React.FC<ResultViewProps> = ({
           color: 'piece.contrastText',
         }}
       >
-        <Typography variant="h4" gutterBottom sx={{ fontWeight: 'bold' }}>
-          {t(`games.whisperword.result.${winner}_win`)}
-        </Typography>
-        <Typography variant="h6">{t('games.whisperword.result.word_was', { word })}</Typography>
-        {accused && (
-          <Typography>
-            {t('games.whisperword.result.accused', {
-              name: accused.name,
-              role: t(`games.whisperword.roles.${accused.role}`),
-            })}
-          </Typography>
-        )}
+        <GameOverBanner
+          title={t(`games.whisperword.result.${winner}_win`)}
+          titleProps={{ variant: 'h4', gutterBottom: true, sx: { fontWeight: 'bold' } }}
+        >
+          <Typography variant="h6">{t('games.whisperword.result.word_was', { word })}</Typography>
+          {accused && (
+            <Typography>
+              {t('games.whisperword.result.accused', {
+                name: accused.name,
+                role: t(`games.whisperword.roles.${accused.role}`),
+              })}
+            </Typography>
+          )}
+        </GameOverBanner>
       </Paper>
       <Paper variant="outlined" sx={{ borderRadius: 3 }}>
         <List dense>
