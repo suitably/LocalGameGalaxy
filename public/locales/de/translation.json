@@ -3265,6 +3265,7 @@
     "gameWait": {
       "text": "Du bist jetzt Host, aber das laufende Spiel ist noch nicht vom vorherigen Host angekommen. Die App fragt weiter danach.",
       "restart": "Neu starten",
+      "confirmTitle": "Spiel neu starten?",
       "confirm": "Beenden und neu starten",
       "confirmMessage": "Das laufende Spiel endet für alle, auch wenn der vorherige Host es noch hat."
     },
