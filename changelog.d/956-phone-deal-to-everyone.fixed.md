@@ -1,0 +1,1 @@
+- **Tabletop: dealing to everyone from a phone** (#956): "Deal cards to everyone" now gives every player their cards, not only the player who chose it.

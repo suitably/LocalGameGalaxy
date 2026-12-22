@@ -11,7 +11,7 @@ import { areaDropPosition, movableToArea } from '../../logic/playerAreas';
 import { useTranslation } from 'react-i18next';
 import { flipActionFor, flipTopActionFor, shakeActionFor } from '../../logic/tableGestures';
 import { useZOrderShortcuts } from '../../hooks/useZOrderShortcuts';
-import { dealActions, handsInSeatOrder } from '../../logic/dealCards';
+import { handsInSeatOrder } from '../../logic/dealCards';
 import { WidgetContextMenu, type WidgetContextMenuPosition } from './WidgetContextMenu';
 
 interface SurfaceContextMenuProps {
@@ -92,7 +92,7 @@ export const SurfaceContextMenu: React.FC<SurfaceContextMenuProps> = ({
       }}
       onDeal={
         handHolderId && handsInSeatOrder(widgets).length > 1
-          ? (deckId, perHand) => dealActions(widgets, deckId, perHand).forEach(dispatch)
+          ? (deckId, perHand) => dispatch({ type: 'DEAL', payload: { deckId, perHand } })
           : undefined
       }
     />
