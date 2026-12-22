@@ -1,99 +1,10 @@
 /** A modified client that holds the room key and claims to be another player (#1228). */
 import { describe, expect, it } from 'vitest';
-import { createMemoryTransport } from '../roomTransport';
 import { DeviceSeals } from './deviceSeals';
 import { SealChannel } from './sealChannel';
-import { generateSealKeyPair, packPublicKey, type SealedBox } from './sealCrypto';
-import { SealedRoomPeer, type SealedGame } from './sealedRoomPeer';
-
-interface State {
-  ids: string[];
-  helpers: Record<string, string>;
-  moves: string[];
-}
-type Action =
-  | { type: 'DEAL'; ids: string[] }
-  | { type: 'MOVE'; player: string }
-  | { type: 'HELP'; player: string; helper: string };
-interface View {
-  players: { id: string }[];
-  secret: string | null;
-  moves: string[];
-}
-interface Wire {
-  kind: string;
-  from: string;
-  rev: number;
-  epoch: number;
-  hostKey: string;
-  table: View;
-  seats: Record<string, { sealed: SealedBox }>;
-  box?: SealedBox;
-}
-
-const GAME: SealedGame<State, Action, View> = {
-  reducer: (state, action) => {
-    if (action.type === 'DEAL') return { ...state, ids: action.ids };
-    if (action.type === 'MOVE') return { ...state, moves: [...state.moves, action.player] };
-    return { ...state, helpers: { ...state.helpers, [action.player]: action.helper } };
-  },
-  allows: (_state, action, from, hostId) =>
-    action.type === 'DEAL' ? from === hostId : action.player === from,
-  playerIds: (state) => state.ids,
-  viewFor: ({ ids, moves }, seat) => ({
-    players: ids.map((id) => ({ id })),
-    secret: seat === null ? null : `secret of ${ids[seat]}`,
-    moves,
-  }),
-  helpersOf: (state) => state.helpers,
-};
-type Peer = SealedRoomPeer<State, Action, View>;
-
-/** Host `h`, players `a` and `b`, and `m`: a member of the room who cheats. */
-async function room(channel = 'c') {
-  const t = createMemoryTransport();
-  const wire: Wire[] = [];
-  t.subscribe(channel, (msg) => wire.push(msg as Wire));
-  const pairs: Record<string, Promise<CryptoKeyPair>> = {};
-  const keys: Record<string, string> = {};
-  for (const id of ['h', 'a', 'b', 'm']) {
-    pairs[id] = generateSealKeyPair();
-    keys[id] = await packPublicKey((await pairs[id]).publicKey);
-  }
-  const heard: [string, string][] = [];
-  const make = (id: string, isHost = false, keyPair = pairs[id], known = keys): Peer => {
-    const peer = new SealedRoomPeer(GAME, {
-      transport: t,
-      channel,
-      playerId: id,
-      isHost,
-      initialState: { ids: [], helpers: {}, moves: [] },
-      onChange: () => {},
-      keyPair,
-      onKey: (player, key) => heard.push([player, key]),
-    });
-    peer.setKnownKeys(known);
-    peer.start();
-    return peer;
-  };
-  const peers = [make('h', true), make('a'), make('b')];
-  const [h, a, b] = peers;
-  const settle = async (...more: Peer[]) => {
-    for (let i = 0; i < 10; i++) for (const p of [...peers, ...more]) await p.idle();
-  };
-  h.dispatch({ type: 'DEAL', ids: ['h', 'a', 'b'] });
-  await settle();
-  /** What the cheater can seal and open, saying it is `from`. */
-  const cheat = (from: string) => {
-    const seals = new DeviceSeals({ seals: new SealChannel(true, pairs.m), myId: from, channel });
-    seals.setKnownKeys(keys);
-    return seals;
-  };
-  const views = () => wire.filter((w) => w.kind === 'views').at(-1)!;
-  const actions = () => wire.filter((w) => w.kind === 'action');
-  return { t, h, a, b, make, settle, cheat, keys, pairs, heard, views, actions };
-}
-const move = (player: string): Action => ({ type: 'MOVE', player });
+import { generateSealKeyPair, packPublicKey } from './sealCrypto';
+import { SealedRoomPeer } from './sealedRoomPeer';
+import { GAME, move, room, type Peer } from './testing/spoofRoom';
 
 describe('a device that says hello as another player', () => {
   it('gets no view it can open, and the player keeps theirs', async () => {
@@ -162,6 +73,29 @@ describe('a forged action', () => {
     a.dispatch(move('a'));
     await settle(next);
     expect(next.current?.moves).toEqual(['a']);
+  });
+
+  it('cannot use up the id of an early move of another player, or read it', async () => {
+    const { t, h, settle, cheat, keys, pairs, views, actions } = await room();
+    const { epoch } = views();
+    const early = async (from: string, seals: DeviceSeals, id: string) => {
+      const body = { action: move(from), epoch, id, early: 'early-1' };
+      t.publish('c', { kind: 'action', from, box: await seals.seal('action', 'h', body) });
+      await settle();
+    };
+    const own = new DeviceSeals({ seals: new SealChannel(true, pairs.a), myId: 'a', channel: 'c' });
+    own.setKnownKeys(keys);
+    await early('m', cheat('m'), 'x1');
+    await early('a', cheat('a'), 'x2');
+    expect(h.current?.moves).toEqual(['m']);
+    // The player's own move counts, once, however often it is sent.
+    await early('a', own, 'x3');
+    await early('a', own, 'x4');
+    expect(h.current?.moves).toEqual(['m', 'a']);
+    expect(JSON.stringify([views(), actions()])).not.toContain('early-1');
+    expect(await own.open('views', 'h', views().seats.a.sealed)).toMatchObject({
+      handled: ['early-1'],
+    });
   });
 
   it('a box from another game of the room is refused', async () => {

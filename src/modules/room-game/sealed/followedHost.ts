@@ -5,6 +5,7 @@
  * follow the room's host, the host before it and the device it already follows, nobody else.
  */
 import type { RoomRole } from '../roomPeerRegistry';
+import { RIVAL_ANSWER_MS } from '../roomSync';
 
 export class FollowedHost {
   /** Who hosts the party room; unknown outside a party. */
@@ -13,6 +14,7 @@ export class FollowedHost {
   runner: string | null = null;
   /** Since when this device hosts the room. */
   hostsRoomSince: number | null = null;
+  private rivalAnsweredAt = 0;
   private readonly myId: string;
 
   constructor(myId: string) {
@@ -42,6 +44,13 @@ export class FollowedHost {
   /** Whether a game run by player `id` may be followed. */
   mayRun(id: string): boolean {
     return !this.role || id === this.runner || this.isRoomHost(id);
+  }
+
+  /** Host: true at most once per `RIVAL_ANSWER_MS`, so two hosts do not answer each other forever. */
+  mayAnswerRival(): boolean {
+    if (Date.now() - this.rivalAnsweredAt < RIVAL_ANSWER_MS) return false;
+    this.rivalAnsweredAt = Date.now();
+    return true;
   }
 
   private isRoomHost(id: string | null): boolean {

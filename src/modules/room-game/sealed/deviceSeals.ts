@@ -40,6 +40,10 @@ export class DeviceSeals {
     this.opts = opts;
   }
 
+  get myId(): string {
+    return this.opts.myId;
+  }
+
   /** The party's keys by player id; from now on only the party adds or changes one. */
   setKnownKeys(keys: Readonly<Record<string, string>>): void {
     this.keys = new Map(Object.entries(keys));

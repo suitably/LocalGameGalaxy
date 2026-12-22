@@ -2,6 +2,7 @@
  * Which device sees what in a sealed game [ID: MODULE-ROOM-DEVICE-VIEWS]
  */
 import type { DeviceSeals } from './deviceSeals';
+import type { HandledMoves } from './earlyMoves';
 import type { DeviceViews, SealedGame, SealedMessageOf, SealedViews } from './sealedMessages';
 
 /** What player `id` may see: its seat if it has one, else the table, and whom it helps. */
@@ -17,6 +18,7 @@ export function viewsOf<S, A, V>(game: SealedGame<S, A, V>, state: S, id: string
   return Object.keys(help).length > 0 ? { view, help } : { view };
 }
 
+type Run = { rev: number; epoch?: number };
 type Seats<A, V> = SealedMessageOf<'views', A, V>['seats'];
 
 /** Every known player's views, sealed for that player's device. */
@@ -24,11 +26,12 @@ async function sealSeats<S, A, V>(
   game: SealedGame<S, A, V>,
   state: S,
   devices: DeviceSeals,
-  run: { rev: number; epoch?: number },
+  run: Run,
+  handled: HandledMoves,
 ): Promise<Seats<A, V>> {
   const seats: Seats<A, V> = {};
   for (const id of devices.others()) {
-    const body: SealedViews<V> = { ...viewsOf(game, state, id), ...run };
+    const body: SealedViews<V> = { ...viewsOf(game, state, id), ...run, handled: handled.by(id) };
     const box = await devices.seal('views', id, body);
     if (box) seats[id] = { sealed: box };
   }
@@ -36,10 +39,16 @@ async function sealSeats<S, A, V>(
 }
 
 /** Without sealing: the views of the players who see more than the table, but the host's own. */
-function clearSeats<S, A, V>(game: SealedGame<S, A, V>, state: S, hostId: string): Seats<A, V> {
+function clearSeats<S, A, V>(
+  game: SealedGame<S, A, V>,
+  state: S,
+  hostId: string,
+  handled: HandledMoves,
+): Seats<A, V> {
   const ids = [...game.playerIds(state), ...Object.values(game.helpersOf?.(state) ?? {})];
   const others = ids.filter((id) => id !== hostId);
-  return Object.fromEntries(others.map((id) => [id, { clear: viewsOf(game, state, id) }]));
+  const views = (id: string) => ({ ...viewsOf(game, state, id), handled: handled.by(id) });
+  return Object.fromEntries(others.map((id) => [id, { clear: views(id) }]));
 }
 
 /** Host `from`: the message with every device's views; `devices` is `null` where it cannot seal. */
@@ -48,11 +57,12 @@ export async function sealViews<S, A, V>(
   state: S,
   from: string,
   devices: DeviceSeals | null,
-  run: { rev: number; epoch?: number },
+  run: Run,
+  handled: HandledMoves,
 ): Promise<SealedMessageOf<'views', A, V>> {
   const seats = devices
-    ? await sealSeats(game, state, devices, run)
-    : clearSeats(game, state, from);
+    ? await sealSeats(game, state, devices, run, handled)
+    : clearSeats(game, state, from, handled);
   return { kind: 'views', from, ...run, table: game.viewFor(state, null), seats };
 }
 

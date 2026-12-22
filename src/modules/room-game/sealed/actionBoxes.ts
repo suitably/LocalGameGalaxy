@@ -6,37 +6,61 @@
  */
 import { localId } from '../../../lib/secureRandom';
 import type { DeviceSeals } from './deviceSeals';
-import type { SealedBox } from './sealCrypto';
-import type { SealedAction } from './sealedMessages';
+import { HandledMoves } from './earlyMoves';
+import type { SealedAction, SealedMessageOf } from './sealedMessages';
+
+type ActionMessage<A> = SealedMessageOf<'action', A, never>;
 
 export class ActionBoxes<A> {
   private readonly devices: DeviceSeals;
+  private readonly sealing: boolean;
   /** The run can raise its epoch (`rivalRun`), so what counts is where it began. */
   private runStart = 0;
   private readonly taken = new Set<string>();
+  /** Host: the early moves of a new host that this device made in its game. */
+  readonly handled = new HandledMoves();
 
-  constructor(devices: DeviceSeals) {
+  constructor(devices: DeviceSeals, sealing: boolean) {
     this.devices = devices;
+    this.sealing = sealing;
   }
 
   /** Host: the run `epoch` begins; boxes meant for an older one do not count. */
   startRun(epoch: number): number {
     this.runStart = epoch;
     this.taken.clear();
+    this.handled.clear();
     return epoch;
   }
 
-  /** Guest: `action` for the run `epoch` of player `host`; `undefined` without the host's key. */
-  seal(host: string, action: A, epoch: number): Promise<SealedBox | undefined> {
-    const body: SealedAction<A> = { action, epoch, id: localId(undefined, 16) };
-    return this.devices.seal('action', host, body);
+  /**
+   * Guest: the message for the run `epoch` of player `host`; `null` if this host would not
+   * believe it. `early`: the id of an early move (`earlyMoves.ts`), which is sent more than once.
+   */
+  async message(
+    host: string,
+    epoch: number,
+    action: A,
+    early?: string,
+  ): Promise<ActionMessage<A> | null> {
+    const from = this.devices.myId;
+    // Only a host that cannot seal believes an action in clear.
+    if (!this.sealing || !this.devices.keyOf(host)) return { kind: 'action', from, action, early };
+    const body: SealedAction<A> = { action, epoch, id: localId(undefined, 16), early };
+    const box = await this.devices.seal('action', host, body);
+    return box ? { kind: 'action', from, box } : null;
   }
 
-  /** Host: the action player `from` sent, or `undefined` if it is not proven or a repeat. */
-  async open(from: string, box: SealedBox | undefined): Promise<A | undefined> {
+  /** Host: the action in `msg`, or `undefined` if it is not proven or a repeat. */
+  async open(msg: ActionMessage<A>): Promise<A | undefined> {
+    const sent = this.sealing ? await this.unbox(msg) : msg;
+    return sent && this.handled.note(msg.from, sent.early) ? sent.action : undefined;
+  }
+
+  private async unbox({ from, box }: ActionMessage<A>): Promise<SealedAction<A> | undefined> {
     const sent = await this.devices.open<SealedAction<A>>('action', from, box);
     if (!sent || !(sent.epoch >= this.runStart) || this.taken.has(sent.id)) return undefined;
     this.taken.add(sent.id);
-    return sent.action;
+    return sent;
   }
 }

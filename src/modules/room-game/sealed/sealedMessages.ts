@@ -26,13 +26,15 @@ export interface SealedGame<S, A, V> {
 export interface DeviceViews<V> {
   view: V;
   help?: Record<string, V>;
+  /** Ids of this player's early moves (`earlyMoves.ts`) that the host handled. */
+  handled?: string[];
 }
 
 export type SealedRoomMessage<A, V> =
   /** Asks the host for the views; proves nothing. `key`: the sender's packed public key. */
   | { kind: 'hello'; from: string; key?: string }
   /** `box` holds `SealedAction`; `action` in clear only where the host cannot seal. */
-  | { kind: 'action'; from: string; box?: SealedBox; action?: A }
+  | { kind: 'action'; from: string; box?: SealedBox; action?: A; early?: string }
   | {
       kind: 'views';
       from: string;
@@ -55,11 +57,15 @@ export interface SealedViews<V> extends DeviceViews<V> {
   epoch?: number;
 }
 
-/** In an `action` box: `epoch` is the run it is meant for, `id` lets the host take it only once. */
+/**
+ * In an `action` box: `epoch` is the run it is meant for, `id` lets the host take the box only once.
+ * `early`: the id of an early move of a new host (`earlyMoves.ts`), sent in more than one box.
+ */
 export interface SealedAction<A> {
   action: A;
   epoch: number;
   id: string;
+  early?: string;
 }
 
 /** In a `mirror` box. */
@@ -67,6 +73,8 @@ export interface Mirror<S> {
   rev: number;
   epoch?: number;
   state: S;
+  /** Ids of the receiver's early moves (`earlyMoves.ts`) that `state` contains. */
+  handled?: string[];
 }
 
 export type SealedMessageOf<K, A, V> = Extract<SealedRoomMessage<A, V>, { kind: K }>;
