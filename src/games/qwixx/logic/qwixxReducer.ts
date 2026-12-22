@@ -1,17 +1,17 @@
 import type { QwixxGameState, QwixxAction } from './types';
 import { getSheetRows } from './sheetDefinitions';
 import { crossNumber } from './qwixxCross';
+import { lacksCrossesForLock } from './qwixxRules';
 import { createInitialSheet, INITIAL_STATE } from './qwixxSheet';
 
 export {
   calculateRowScore,
   calculateTotalScore,
   getLockNumbers,
-  getRowCrossCount,
   getRowNumbersForSheet,
   hasLockBonus,
 } from './qwixxScoring';
-export { canCrossNumber, canUncrossNumber } from './qwixxRules';
+export { canCrossInRow, canCrossNumber, canUncrossNumber } from './qwixxRules';
 export { createInitialSheet, INITIAL_DICE, INITIAL_STATE } from './qwixxSheet';
 
 export function qwixxReducer(state: QwixxGameState, action: QwixxAction): QwixxGameState {
@@ -34,14 +34,17 @@ export function qwixxReducer(state: QwixxGameState, action: QwixxAction): QwixxG
         ? subCrossed.filter((n) => n !== number)
         : [...subCrossed, number];
 
+      const rowDef = rows.find((r) => r.id === color);
+      const next = { ...currentRow, subCrossed: newSubCrossed };
+      if (isSubCrossed && rowDef && lacksCrossesForLock(rowDef, next, currentSheetType)) {
+        return state;
+      }
+
       return {
         ...state,
         mySheet: {
           ...state.mySheet,
-          [color]: {
-            ...currentRow,
-            subCrossed: newSubCrossed,
-          },
+          [color]: next,
         },
       };
     }

@@ -139,7 +139,7 @@ Agents (Claude Code, Copilot) follow [AGENTS.md](AGENTS.md); Claude Code loads i
 
 ## 8. Licence
 
-LocalGameGalaxy (web app, Android app, companion server and signaling tracker) is free software under the [GNU Affero General Public License v3.0 or later](LICENSE) (`AGPL-3.0-or-later`). You may use, change and share it; if you distribute a changed version or run it as a service for others, you must publish your source code under the same licence.
+LocalGameGalaxy (web app, Android app, companion server and signaling tracker) is free software under the [GNU Affero General Public License v3.0 or later](LICENSE) (`AGPL-3.0-or-later`). You may use, change and share it; if you distribute a changed version or run it as a service for others, you must publish your source code under the same licence. Copyright for the project's own files: LocalGameGalaxy contributors.
 
 Exceptions: dependencies and a few third-party files in this repository keep their own licences. Every file's licence is recorded in [`REUSE.toml`](REUSE.toml) and [`LICENSES/`](LICENSES/); details in [docs/tech/dependencies.md](docs/tech/dependencies.md). The licence does not grant the right to use the name Nexumia or its logo for other projects.
 

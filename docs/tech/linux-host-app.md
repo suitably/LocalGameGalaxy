@@ -14,11 +14,15 @@ verified:
 sources:
   - 'linux/ludus/main.py'
   - 'linux/ludus/window.py'
+  - 'linux/ludus/demo.py'
   - 'linux/ludus/server/command.py'
   - 'linux/ludus/server/supervisor.py'
   - 'linux/ludus/server/output.py'
   - 'linux/ludus/game_launcher.py'
   - 'linux/de.nexumia.Ludus.yml'
+  - 'linux/flatpak/check-npm-sources.py'
+  - 'linux/flatpak/npm_platforms.py'
+  - '.github/workflows/linux-app.yml'
   - '.github/workflows/linux-flatpak.yml'
   - '.github/workflows/linux-release.yml'
   - 'linux/release.toml'
@@ -62,6 +66,8 @@ A failed start or a crash shows an `AdwBanner` with the reason (missing Node, mi
 
 `ludus/game_launcher.py`: every **Open Game** asks the server for a one-time code (`POST /api/pair/code` with the master token) and opens `https://games.nexumia.de/settings/connectivity?pair=http://localhost:<port>&code=…` in the default browser. The web app decides what the link means ([server-security §3a](server-security.md#3a-one-time-pairing-148)): a browser that already holds a key the server accepts goes straight to the hub and the code expires unused; any other browser trades the code for an API key without asking, because the server is on the same device, and then goes to the hub as well. The app therefore keeps no "paired" state (0.1.0–0.1.2 did, and a browser that lost or never got its key stayed unpaired until "Pair Browser Again").
 
+**Without internet.** The page comes from the browser's service worker cache, so Open Game works offline once the game was opened in that browser with internet; the companion server does not serve the web app ([ADR-0016](../adr/0016-one-web-origin.md), `npm run e2e:offline-host`). **Unverified:** measured only in desktop Chromium with a `localhost` page as the hosted site, not on the phone or with the real one.
+
 **Unverified:** pairing from a browser on the phone itself (the page is HTTPS, the server `http://localhost`); browsers treat `localhost` as secure, but this was not tried on the phone.
 
 ## 4. Files
@@ -91,7 +97,7 @@ A failed start or a crash shows an `AdwBanner` with the reason (missing Node, mi
 | `nexumia-listener` | `listener/` built with the SDK extension `golang` (`CGO_ENABLED=0`), installed as `nexumia-listener` next to the server's `dist/index.js`, where `find_listener` looks                                  |
 | `ludus`            | the app, with `-Dserver_entry=/app/lib/nexumia-server/dist/index.js`                                                                                                                                    |
 
-- **Offline npm.** The sandbox has no network during the build; `linux/flatpak/server-npm-sources.json` lists the packages of `server/package-lock.json` that Linux on x86_64 or aarch64 installs. **Regenerate it whenever that lockfile changes** (two commands in `linux/README.md`); a stale file fails the `nexumia-server` build. The second command, `linux/flatpak/trim-npm-sources.py`, removes the optional packages of other platforms: untrimmed, each source bundle was 315 MB, about 260 MB of it such packages, and with stable and nightly for two architectures that pushed the shared Flatpak site past what GitHub Pages deploys (publish run of 2026-12-11).
+- **Offline npm.** The sandbox has no network during the build; `linux/flatpak/server-npm-sources.json` lists the packages of `server/package-lock.json` that Linux on x86_64 or aarch64 installs. **Regenerate it whenever that lockfile changes** (two commands in `linux/README.md`); a stale file fails the `nexumia-server` build. The second command, `linux/flatpak/trim-npm-sources.py`, removes the optional packages of other platforms: untrimmed, each source bundle was 315 MB, about 260 MB of it such packages, and with stable and nightly for two architectures that pushed the shared Flatpak site past what GitHub Pages deploys (publish run of 2026-12-11). `linux/flatpak/check-npm-sources.py` (a step of the CI job "Linux app tests", also run when only `server/package-lock.json` changes) fails when the two files differ and prints the missing and extra downloads; which packages count as another platform's is decided for both scripts by `linux/flatpak/npm_platforms.py`.
 - **Offline Go.** `linux/flatpak/listener-go-sources.json` lays out the modules of `listener/go.sum` as a module proxy on disk (`GOPROXY=file://…`; `go.sum` verifies them). **Regenerate it whenever `listener/go.sum` changes** (`linux/README.md`; `linux/tests/test_flatpak_sources.py` checks it). `linux/flatpak/collect-go-licences.sh` copies the licence files of Go and the linked modules.
 - **Permissions:** network (phones reach the server, song downloads, the listener's UDP port 47800), `xdg-music` (song library), Wayland/X11, DRI. A song folder chosen elsewhere reaches the sandbox through the file chooser portal.
 - **Licences:** inventory in [dependencies §5](dependencies.md#5-modules-bundled-in-the-linux-app-flatpak); `linux/flatpak/collect-node-licences.sh` copies the npm packages' licence files.
@@ -113,9 +119,11 @@ The app reaches the phone through the shared Flatpak repository `flatpak.nexumia
 - **Releasing.** Actions → "Linux app release" → Run workflow opens the pull request "Release ludus-v<version>" (version bump in `linux/meson.build` and `ludus/__init__.py`, `<release>` in the metainfo, fragments deleted). Merging it tags the commit; the tag build publishes the stable app. Until the first release the version is `0.0.0` and the metainfo has an empty `<releases/>`.
 - **Nightly variant.** `-Dprofile=development` (meson) builds the app as `de.nexumia.Ludus.Devel` with its own desktop file, metainfo and icon name (`linux/build-aux/nightly.py`) and a striped header bar. Stable and nightly keep separate settings and server data, but both use port 3000, so run one at a time.
 - **With every Nexumia release.** The Nexumia release pull request (`changelog-release.yml`, job `release-pr`) adds the fragment "The built-in Nexumia server is updated to version X.Y.Z." and runs `release.py prepare` for `linux/`, so merging it also tags `ludus-v<version>` (patch bump, or minor when `feature` fragments are waiting). "Linux app release" by hand stays for releases in between and for a version chosen by hand.
+- **Screenshots.** `linux/release.toml` lists two shots, the main window and the server log (opened by the action `app.server-log`, Ctrl+L). "Linux app Flatpak" takes them from the built x86_64 stable app (artifact `de.nexumia.Ludus-screenshots`), which is also its smoke test; a pull request takes each once at phone size. `release.py prepare` writes the `<screenshots>` element with the captions and the tag's asset URLs into the metainfo, so the metainfo lists none until the next release pull request.
+- **Demo mode.** The shots set `LUDUS_DEMO=screenshots` (`ludus/demo.py`): fixed address, song folder, free space and downloads (never polled), direct party rooms shown as on, a server shown as running that is never started, no token or pairing code, no settings written (`settings_file.py`), Open Game and the folder chooser disabled. Only that exact value switches it on.
 - **Latest release.** A published `ludus-v*` release would become GitHub's "latest" release and break `releases/latest/download/nexumia-server-*`; the job `keep-nexumia-latest` (`linux-flatpak.yml`, tag runs only) marks the newest `v*` release as latest again.
 - **Secrets** (repository settings): `RELEASE_TOKEN` (shared with `changelog-release.yml`; release pull request and tag) and `PUBLISH_TOKEN` (tells phosh-apps to publish at once; without it its daily run does).
 
 ## 8. Not built yet
 
-No screenshots in the metainfo (the release tooling can take them from the built Flatpak once the app has demo data), no update check for the manifest's modules. Order and details: [task spec](../tasks/LINUX-HOST-APP.md).
+No update check for the manifest's modules. Order and details: [task spec](../tasks/LINUX-HOST-APP.md).

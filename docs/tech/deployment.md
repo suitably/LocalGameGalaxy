@@ -45,13 +45,17 @@ npm run preview    # serve dist/ locally
 
 ## 3. Android (Capacitor)
 
-`capacitor.config.ts`: `appId` `com.localgamegalaxy.melodiq`, `appName` `Nexumia`, `webDir` `dist`, plugins `SplashScreen`, `StatusBar`; safe areas via `capacitor-plugin-safe-area` (see [styling](styling.md)). `android/app/build.gradle`: `versionName` `1.1.0`, `versionCode` 2.
+`capacitor.config.ts`: `appId` `com.localgamegalaxy.melodiq`, `appName` `Nexumia`, `webDir` `dist`, plugins `SystemBars` (`insetsHandling: 'css'`), `SplashScreen`, `StatusBar`; safe areas via `capacitor-plugin-safe-area` (see [styling](styling.md)). `android/app/build.gradle`: `versionName` `1.1.0`, `versionCode` 2.
 
 ```bash
 npm run build
 npx cap sync android
 cd android && ./gradlew assembleDebug        # local; needs Android SDK (android/local.properties → sdk.dir)
 ```
+
+**Toolchain (Capacitor 9, #965).** `minSdk` 26 (Android 8), `compileSdk` / `targetSdk` 37, AGP 9.4, Gradle 9.8, JDK 21, Node 24 (`android/variables.gradle`). Release builds run R8 (`minifyEnabled true`; Capacitor's consumer rules keep the plugin classes). `android.yml` builds the debug APK and a debug-signed release APK (`-PdebugSignedRelease`, artifact `nexumia-test-apks`) on pull requests that touch `android/`, `capacitor.config.ts` or `package-lock.json`.
+
+**Local network (Android 17).** `ACCESS_LOCAL_NETWORK` is a runtime permission from API 37. `LocalNetworkPrompt` (`src/features/localNetwork/`) explains it once at app start, then `LocalNetworkPlugin.java` requests it (`src/lib/localNetwork.ts`).
 
 **Android TV (#917).** The same APK installs on Android TV: `AndroidManifest.xml` adds the `LEANBACK_LAUNCHER` category, `android:banner` (`res/drawable-xhdpi/banner.png`, 320×180, the lock-up on ink) and declares `android.software.leanback`, touchscreen, camera and microphone as not required. `TvDevicePlugin.java` (registered in `MainActivity`) tells the web layer whether it runs on a TV (`src/lib/tvDevice.ts`); then the app starts on the "Use as screen" page (`/tv`) and pairs with a host phone ([webrtc-signaling](webrtc-signaling.md#tv-app-pairing-room-917)). There is no store listing; sideloading: [operations/android-release.md §6](../operations/android-release.md#6-install-on-an-android-tv-sideload).
 
@@ -70,7 +74,9 @@ Env: see [architecture §3.6](architecture.md#36-companion-server-server-optiona
 
 ### 4b. Docker
 
-`server/Dockerfile` stages: `builder` (tsc), `base` (`node:24-slim` + ffmpeg, python3, `yt-dlp`; port 3000), `full` (`base` + CPU PyTorch, `audio-separator`, `whisper-timestamped` for separation/alignment). One volume per plugin: `/app/config`, `/app/music` + `/app/models` (melodiq), `/app/tabletop` (tabletop, saved games in `saved/`), `/app/notes` (notes); `PLUGINS` defaults to all four.
+`server/Dockerfile` stages: `listener-build` (`golang:1.24`, cross-compiles the room listener), `builder` (tsc), `base` (`node:24-slim` + ffmpeg, python3, `yt-dlp`, `dist/nexumia-listener`; ports 3000/tcp and 47800/udp), `full` (`base` + CPU PyTorch, `audio-separator`, `whisper-timestamped` for separation/alignment). One volume per plugin: `/app/config`, `/app/music` + `/app/models` (melodiq), `/app/tabletop` (tabletop, saved games in `saved/`), `/app/notes` (notes); `PLUGINS` defaults to all four.
+
+**Room listener in the image (#1138).** `listener/` lies outside the build context `server/`, so every build passes it as the named context `listener`: `docker build --build-context listener=../listener .` in `server/`, `additional_contexts` in `docker-compose.dev.yml`, `build-contexts` in `docker-publish.yml` (which also runs on `listener/**` changes and requires the listener to be ready in its smoke test). The licence texts of the Go binary are in `dist/nexumia-listener.LICENSES.txt` (`listener/notices.sh`). In a bridge network the listener reports the container's addresses: direct party rooms need `network_mode: host`, otherwise `ROOM_LISTENER=off` ([server README](../../server/README.md)). The compose generator in the app does not publish UDP 47800.
 
 **Data folders off a volume (#942).** In a container (`/.dockerenv` or `/run/.containerenv`) the server checks every folder it writes to (`directories`, `downloadDir`, notes, tabletop folders and save root, models, the `config.json` folder, the draw pot folder `drawPotDir()`) against `/proc/self/mountinfo` (`server/src/core/dataFolders.ts`, list in `ConfigManager.dataFolders`). A folder whose deepest mount is the container root `/` or a `tmpfs` lives in the writable layer and is lost when the container is recreated (image update, compose change), e.g. a stale `config.json` with `"downloadDir": "/music"` while compose mounts `/app/music`. The server logs a warning per such folder at start and when a library folder, tabletop folder or `downloadDir` is set; `GET /api/config/data-folders` returns `{ container, unmounted: [{ kind, path }] }`, which Settings → Server (library card) and Melodiq's online search (download folder only, host) show as a warning (`src/components/connection/DataFolderWarning.tsx`). Such folders are not refused; outside a container nothing is checked.
 
@@ -91,7 +97,7 @@ npm run bundle     # esbuild src/index.ts → dist/nexumia-server.cjs (CJS bundl
 npm run package    # bundle + @yao-pkg/pkg → dist/nexumia-server-{linux,win.exe,macos} (node24-*-x64)
 ```
 
-`release.yml` → `build-server-binaries` runs `npm run package` (x64) and packs each binary with its launcher from `server/release-scripts/` (`start-server.sh` + `NexumiaServer.desktop`, `start-server.bat`, `start-server.command`) and `scripts/align_lyrics.py`. The launchers `cd` into their folder, so the binary finds `config.json`, `scripts/` and the empty data folders `music/`, `tabletop/`, `notes/` there. `build-server-binaries-arm64` builds `nexumia-server-{linux,macos}-arm64.tar.gz` natively on `ubuntu-24.04-arm` and `macos-15` (pkg cannot cross-compile bytecode); the binary keeps the x64 file name so the launchers work unchanged. `quick-install.sh` picks the ARM archive from `uname -m`; the setup dialog's binary tab links it for macOS and Linux. **Unverified:** the ARM jobs have not run yet. Separation/alignment still need Python and `ffmpeg` on the host.
+`release.yml` → `build-server-binaries` runs `npm run package` (x64) and packs each binary with its launcher from `server/release-scripts/` (`start-server.sh` + `NexumiaServer.desktop`, `start-server.bat`, `start-server.command`) and `scripts/align_lyrics.py`. It also builds the room listener for the three x64 targets with the runner's Go (`CGO_ENABLED=0`) and puts `nexumia-listener(.exe)` next to each server binary, its licences appended to `THIRD_PARTY_LICENSES.txt`; the ARM64 archives do not ship it. The launchers `cd` into their folder, so the binary finds `config.json`, `scripts/` and the empty data folders `music/`, `tabletop/`, `notes/` there. `build-server-binaries-arm64` builds `nexumia-server-{linux,macos}-arm64.tar.gz` natively on `ubuntu-24.04-arm` and `macos-15` (pkg cannot cross-compile bytecode); the binary keeps the x64 file name so the launchers work unchanged. `quick-install.sh` picks the ARM archive from `uname -m`; the setup dialog's binary tab links it for macOS and Linux. **Unverified:** the ARM jobs have not run yet. Separation/alignment still need Python and `ffmpeg` on the host.
 
 First start without `config.json`: the server generates its token, prints a one-time pairing link and opens it in the browser, which pairs the app automatically (Settings → Server, [server-security §3a](server-security.md#3a-one-time-pairing-148)). Melodiq's "set up server" button opens Settings → Server with the setup wizard (`section=setup`), whose binary tab detects the OS and links the matching release archive.
 
@@ -105,6 +111,8 @@ Restored in PR #394 (the `package` script had been removed on 2026-09-13).
 | Linux arm64, macOS arm64                      | `build-server-binaries-arm64` (`ubuntu-24.04-arm`, `macos-15`)   |
 | Windows x64, macOS x64 (cross-built on Linux) | `smoke-server-binaries-cross` (`windows-2022`, `macos-15-intel`) |
 | Docker base image                             | `docker-publish.yml`, before the push                            |
+
+The room listener is checked too: `scripts/pipeline/smoke-room-listener.sh <port> <archive>` unpacks the Linux x64 archive, starts the server in it and needs `"available":true` from `GET /api/room-listener`; `smoke-server-binaries-cross` requires the ready line of the Windows and macOS listener.
 
 `build-server-binaries` keeps the x64 archives as a workflow artifact; `publish-server-binaries` attests and uploads them only after `smoke-server-binaries-cross` passed. `ci.yml` → `deploy-cloudflare` requests the deployed URL after the deploy and fails without the app root (`id="root"`). **Unverified:** these jobs have not run yet (the script was checked locally against `node dist/nexumia-server.cjs`).
 

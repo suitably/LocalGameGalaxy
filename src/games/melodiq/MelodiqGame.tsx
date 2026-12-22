@@ -1,39 +1,36 @@
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Box } from '@mui/material';
-import { initMelodiqI18n } from './i18n';
 import { can } from './logic/permissions';
 import { WebRTCProvider, WebRTCMockProvider } from './audio/WebRTCContext';
 import { useWebRTC } from './audio/webRTCContextCore';
 import { useMelodiqSettings } from './hooks/settingsContextCore';
 import { useSongs } from './hooks/useSongsCore';
 import { SongsProvider } from './hooks/useSongs';
-import { useQueue, QueueProvider } from './hooks/useQueue';
-import { useDownloads } from './hooks/useDownloads';
-import { PhoneQueueBridge } from './components/PhoneQueueBridge';
-import { HostSettingsRpcBridge } from './components/HostSettingsRpcBridge';
-import { HostFeedbackBridge } from './components/HostFeedbackBridge';
+import { QueueProvider } from './hooks/QueueProvider';
+import { useQueue } from './hooks/queueContext';
+import { useDownloads, useGuardedDownloads } from './hooks/useDownloads';
+import { HostRoomBridge } from './components/HostRoomBridge';
 import { PhoneClientEngine } from './PhoneClientEngine';
 import { useClientEngine } from './phoneClientContext';
 import { useTVMode } from './hooks/useTVMode';
 import { useSearchFilters } from './hooks/useSearchFilters';
 import { MelodiqHomeView } from './components/MelodiqHomeView';
 import { MelodiqSubViews } from './components/MelodiqSubViews';
-import { PlaybackFeedback } from './components/PlaybackFeedback';
+import { useNotify } from '../../hooks/notifyContextCore';
 import { useGameSettingsHost } from '../../context/GameSettingsContext';
 import { useMelodiqNavigation } from './hooks/useMelodiqNavigation';
 import { useMelodiqPlayback } from './hooks/useMelodiqPlayback';
 import { useSongQueueDialog } from './hooks/useSongQueueDialog';
-import { useGuardedDownloads } from './hooks/useGuardedDownloads';
 import { PlaybackManager } from './components/PlaybackManager';
 import { HostQueueDrawer } from './components/HostQueueDrawer';
 import { SongActionDialogs } from './components/SongActionDialogs';
 import { useMelodiqHeader } from './hooks/useMelodiqHeader';
+import { usePlayedTonightSong } from './hooks/usePlayedTonightSong';
 import { DownloadWaitScreen } from './components/DownloadWaitScreen';
 import { PhoneWelcomeDialog } from './components/PhoneWelcomeDialog';
 
 // Initialize i18n bundles at module load time to prevent setState side-effects during render
-initMelodiqI18n();
 
 const MelodiqGameContent: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -43,7 +40,7 @@ const MelodiqGameContent: React.FC = () => {
   const { queue, popNext, setNowPlaying, addToQueue, addNext, nowPlaying, replaceItem } =
     useQueue();
   const { jobs } = useDownloads(isClient ? 0 : 2000);
-  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+  const setFeedbackMessage = useNotify();
 
   const { manager, partyId, activeTrackerUrls } = useWebRTC();
   const {
@@ -87,6 +84,7 @@ const MelodiqGameContent: React.FC = () => {
     currentView,
   });
   const { selectedSong, remoteSong, handleSelectSong } = playback;
+  usePlayedTonightSong(isClient, selectedSong);
 
   useMelodiqHeader({
     currentView,
@@ -194,12 +192,6 @@ const MelodiqGameContent: React.FC = () => {
         isClient={isClient}
         clientRole={clientRole}
       />
-
-      <PlaybackFeedback
-        message={feedbackMessage}
-        onClose={() => setFeedbackMessage(null)}
-        anchorVertical="top"
-      />
     </Box>
   );
 };
@@ -213,9 +205,7 @@ export const MelodiqGame: React.FC = () => {
       <SongsProvider>
         <QueueProvider>
           <MelodiqGameContent />
-          <PhoneQueueBridge />
-          <HostSettingsRpcBridge />
-          <HostFeedbackBridge />
+          <HostRoomBridge />
         </QueueProvider>
       </SongsProvider>
     </WebRTCProvider>

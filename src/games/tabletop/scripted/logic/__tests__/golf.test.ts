@@ -92,3 +92,14 @@ describe('Golf', () => {
     expect(golf.view(s, null).summary?.rows).toHaveLength(2);
   });
 });
+
+describe('Golf winners', () => {
+  it('names every seat with the lowest total', () => {
+    const over = table({ totals: [7, 7, 9], phase: 'matchEnd', grids: [[], [], []], up: [] });
+    expect(golf.view(over, null).status).toEqual({ key: 'golf.wonShared', seats: [0, 1] });
+    expect(golf.view({ ...over, totals: [7, 8, 9] }, null).status).toMatchObject({
+      key: 'golf.won',
+      seat: 0,
+    });
+  });
+});

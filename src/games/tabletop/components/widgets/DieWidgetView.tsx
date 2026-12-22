@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Box } from '@mui/material';
 import type { DieWidget } from '../../logic/types';
 import { DRAG_THRESHOLD_PX } from '../../logic/tableGestures';
+import { onHover } from '../../../../lib/hover';
 
 interface DieWidgetViewProps {
   widget: DieWidget;
@@ -114,9 +115,9 @@ export const DieWidgetView: React.FC<DieWidgetViewProps> = ({
         boxSizing: 'border-box',
         transition: 'transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
         transform: rolling ? 'rotate(360deg) scale(1.2)' : isDragging ? 'scale(1.1)' : 'none',
-        '&:hover': {
+        ...onHover({
           boxShadow: 6,
-        },
+        }),
       }}
     >
       {[0, 1, 2].map((r) =>

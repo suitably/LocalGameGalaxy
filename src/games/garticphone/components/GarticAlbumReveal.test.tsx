@@ -32,7 +32,6 @@ const stateAt = (bookIndex: number, stepIndex: number): GarticGameState => ({
   books: [book('a', 'Anna'), book('b', 'Ben')],
   currentRevealBookIndex: bookIndex,
   currentRevealStepIndex: stepIndex,
-  settings: { drawTimeSeconds: 60, guessTimeSeconds: 60 },
 });
 
 const render = (state: GarticGameState, isHost: boolean) =>

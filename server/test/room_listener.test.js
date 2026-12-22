@@ -1,10 +1,12 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
+const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 
+const { lanAddresses } = require('../dist/core/lanAddresses.js');
 const { RoomListener, roomListenerSettings } = require('../dist/core/roomListener.js');
 
 const FAKE = path.join(__dirname, '..', 'test-support', 'fake-listener.cjs');
@@ -71,6 +73,56 @@ test('roomListenerSettings', async (t) => {
       47800,
     );
     assert.strictEqual(roomListenerSettings({ ROOM_LISTENER: 'off' }, [dir]), null);
+  });
+});
+
+test('lanAddresses', async (t) => {
+  const entry = (address, internal = false) => ({
+    address,
+    internal,
+    family: address.includes(':') ? 'IPv6' : 'IPv4',
+  });
+  const interfaces = {
+    lo: [entry('127.0.0.1', true), entry('::1', true)],
+    wlan0: [
+      entry('2001:db8::20'),
+      entry('2001:db8::bad:1'),
+      entry('fd00::20'),
+      entry('fe80::20'),
+      entry('192.168.1.20'),
+    ],
+    ap0: [entry('10.42.0.1')],
+  };
+
+  await t.test('IPv4 first, then unique local, then global; no loopback or link-local', () => {
+    assert.deepStrictEqual(lanAddresses(interfaces, ''), [
+      '192.168.1.20',
+      '10.42.0.1',
+      'fd00::20',
+      '2001:db8::20',
+      '2001:db8::bad:1',
+    ]);
+  });
+
+  await t.test('leaves out what Linux marks as temporary or deprecated', () => {
+    const table = [
+      '20010db8000000000000000000000020 03 40 00 00    wlan0',
+      '20010db800000000000000000bad0001 03 40 00 01    wlan0',
+      'fd000000000000000000000000000020 03 40 00 a0    wlan0',
+      'garbage',
+      '',
+    ].join('\n');
+    assert.deepStrictEqual(lanAddresses(interfaces, table), [
+      '192.168.1.20',
+      '10.42.0.1',
+      '2001:db8::20',
+    ]);
+  });
+
+  await t.test('an IPv6-only network', () => {
+    assert.deepStrictEqual(lanAddresses({ wlan0: [entry('fe80::1'), entry('fd00::1')] }, ''), [
+      'fd00::1',
+    ]);
   });
 });
 
@@ -189,7 +241,8 @@ test('GET /api/room-listener', async (t) => {
     assert.ok(Array.isArray(body.addresses));
     assert.ok(
       body.addresses.every(
-        (address) => /^\d+\.\d+\.\d+\.\d+$/.test(address) && address !== '127.0.0.1',
+        (address) =>
+          net.isIP(address) && address !== '127.0.0.1' && !/^(::1$|fe[89ab])/.test(address),
       ),
     );
     assert.strictEqual(body.controlUrl, `ws://127.0.0.1:41234/host?token=${info.hostToken}`);

@@ -1,7 +1,7 @@
 ---
 type: Task
 title: 'Two host-capable devices (ADR-0015): slices'
-description: 'Build order for host handover between two host-app devices, the synced "played tonight" list and explicit library sharing server to server. Nothing is built yet; starts after ADR-0014 path A.'
+description: 'Build order for host handover between two host-app devices, the synced "played tonight" list and explicit library sharing server to server.'
 tags: [party, host, handover, library, sharing, spec]
 status: draft
 generated:
@@ -9,7 +9,7 @@ generated:
   by: claude-code
 verified:
   at: 2026-12-21
-  method: 'Plan only; nothing built. Depends on docs/tasks/ROOM-LISTENER.md.'
+  method: 'Slices 1-4 checked against src/modules/party/logic (unit tests, no device run). The other slices keep the notes of the changes that built them.'
 sources:
   - '../adr/0015-two-host-devices.md'
   - 'ROOM-LISTENER.md'
@@ -26,13 +26,13 @@ Decisions: [ADR-0015](../adr/0015-two-host-devices.md). No GitHub issues exist f
 
 1. _(done: `PartyPlayer.hostJoin`, `universalPartyManager.setHostJoin`, `logic/hostJoin.ts`)_ **Standby host in presence** (logic + tests): optional `hostCapable: { wd: … }` on the lobby's presence message; older clients ignore it. Pure helpers in `src/modules/party/logic/`.
 2. _(logic done: `logic/hostHandover.ts`, `universalPartyManager.handOverHost`; simpler than planned — no extra messages, the room state with the new `hostId` and a higher `hostEpoch` is the handover, and the new host's join data is already in its player entry. The reaction of the connections, `hostChangeFor`, is wired with path A's party wiring.)_ **Handover protocol** (logic + tests): messages `handover-offer` (old host → all: room state, new host id, its join data, epoch) and `handover-done`; guest side re-links to the new listener and names the new star (`setRoomStar`); host side `addRoomStarHost`. Fake links from `src/lib/webrtc/qrLink/fakePeerConnection.ts` or the path A equivalents.
-3. _(done for the planned handover: `PartyHostHandover.tsx`, connections follow through `logic/partyDirectHandover.ts` (built by the path A session; grace period, relink skip and listener retry added here); a "Take over" button was not needed, the automatic takeover already prefers a standby host)_ **Lobby UI:** "Hand over host" on the host for a standby host; "Take over" on a standby host when the host is gone (`usePartyRoomHealth` `hostAway`). Strings in `de` and `en`.
-4. **Unplanned loss:** guests connect to the standby host from its presence data; it takes over with its last lobby state. Running game state is lost (ADR-0015 open point 1); say so in the UI.
+3. _(done for the planned handover: `PartyHostHandover.tsx`, connections follow through `logic/partyDirectHandover.ts` (built by the path A session; grace period, relink skip and listener retry added here); a "Take over" button was not needed, the automatic takeover already prefers a standby host; the planned handover runs in the browser test `scripts/e2e/room-listener.mjs`)_ **Lobby UI:** "Hand over host" on the host for a standby host; "Take over" on a standby host when the host is gone (`usePartyRoomHealth` `hostAway`). Strings in `de` and `en`.
+4. _(done, #1146; unit tests only, not run on two real devices)_ **Unplanned loss:** `logic/partyHostLoss.ts`: after `HOST_TIMEOUT_MS` of host silence with the direct connection down for `LINK_DOWN_MS` (10 s), every directly connected device goes through the same steps of `RELINK_STEP_MS` (30 s): each standby host in `rankHosts` order (the order `shouldTakeOverHost` uses), then the old host. The standby opens its listener on its step and takes over by the takeover rule once it hears a player who came over, so a standby that is itself cut off takes nothing; a room of only host and standby is not taken over (as on the brokers). Rooms without a standby host are left alone. Running game state is lost (ADR-0015 open point 1): a takeover during a game sets `PartyRoomState.lostHost`, and `PartyRoomNotices` (lobby, Imposter, Werewolf) says so (Gartic Phone, GuessArt and Storyteller only say the game may not continue); the room dice games go on from the new host's copy. Open: a device run with two host apps; `scripts/e2e/room-listener.mjs` exists but does not cover unplanned host loss.
 
 ## B. "Played tonight"
 
 5. **Recipe model** (logic + tests): item types (song, tabletop game, playlist, score), ids, merge by union. Read the server's song and tabletop metadata first (ADR-0015 open point 2). **Built** (PR #1130): `src/modules/party/logic/playedTonight.ts` and `playedTonightMerge.ts`. Finding: the server stores no USDB id, so a download now writes `source` into `song.json` and recipes name the exact USDB id (PR #1134); older songs keep the USDB search; details in [sync-protocol](../tech/sync-protocol.md).
-6. **Sync and screen:** hosts publish additions over the room transport; a "Played tonight" list on host devices with "Add to my library" (own server fetches from the source).
+6. **Sync and screen:** hosts publish additions over the room transport; a "Played tonight" list on host devices with "Add to my library" (own server fetches from the source). **Built** (#1148): [sync-protocol](../tech/sync-protocol.md). Not yet collected: playlists and scores (the model supports both). Not tried on two real host phones.
 
 ## C. Library sharing
 

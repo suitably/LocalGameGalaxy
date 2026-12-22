@@ -72,7 +72,8 @@ export function stepAt(speed: number): number {
 
 /**
  * The ladder after one pass that scored `score` at `speed`. A pass at another step's speed (set
- * by hand) starts the count at that step; one slower than the slowest step does not count.
+ * by hand) starts the count at that step; one slower than the slowest step does not count and
+ * leaves the ladder as it is.
  */
 export function afterPass(
   ladder: Ladder,
@@ -80,8 +81,9 @@ export function afterPass(
   speed: number,
 ): { ladder: Ladder; outcome: PassOutcome } {
   const step = stepAt(speed);
-  const l = step === ladder.step ? ladder : { ...ladder, step: Math.max(0, step), streak: 0 };
-  if (step < 0 || score < PASS_SCORE) return { ladder: { ...l, streak: 0 }, outcome: 'again' };
+  if (step < 0) return { ladder, outcome: 'again' };
+  const l = step === ladder.step ? ladder : { ...ladder, step, streak: 0 };
+  if (score < PASS_SCORE) return { ladder: { ...l, streak: 0 }, outcome: 'again' };
   const streak = l.streak + 1;
   if (streak < PASSES_PER_STEP) return { ladder: { ...l, streak }, outcome: 'again' };
   if (l.step + 1 < LADDER_SPEEDS.length)

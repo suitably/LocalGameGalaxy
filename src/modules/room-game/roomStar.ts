@@ -38,6 +38,8 @@ export type RoomStar =
        * it opens, and only a star that is already named hears it.
        */
       isOpen: () => boolean;
+      /** Tells when the link opened or closed (`followRoomStar`); returns unsubscribe. */
+      onOpenChange?: (listener: () => void) => () => void;
     };
 
 export interface StarAwareOptions {
@@ -167,8 +169,11 @@ class StarView implements RoomTransport {
 /** The star of one room and the transports that use it. */
 class RoomStarHub {
   star: ActiveStar | null = null;
+  /** Channels whose latest message the star refused (too large for the link). */
+  readonly refused = new Set<string>();
   private readonly views = new Set<StarView>();
   private named: RoomStar | null = null;
+  private readonly followers = new Set<(star: RoomStar | null) => void>();
   /** The host's managers while this device hosts the star (`addHost`). */
   private hosts: CombinedPeerHost | null = null;
 
@@ -193,8 +198,19 @@ class RoomStarHub {
     this.named = star;
     for (const view of this.views) view.detachAll();
     this.star?.transport.dispose();
+    this.refused.clear();
     this.star = star && this.open(star);
     for (const view of this.views) view.attachAll();
+    for (const follower of [...this.followers]) follower(star);
+  }
+
+  /** Calls `follower` with the current star now and with every later one. */
+  follow(follower: (star: RoomStar | null) => void): () => void {
+    this.followers.add(follower);
+    follower(this.named);
+    return () => {
+      this.followers.delete(follower);
+    };
   }
 
   /**
@@ -221,11 +237,20 @@ class RoomStarHub {
     return [...this.views].find((view) => view.channels.has(channel));
   }
 
+  private readonly noteSend = (channel: string, ok: boolean): void => {
+    if (ok) this.refused.delete(channel);
+    else this.refused.add(channel);
+  };
+
   private open(star: RoomStar): ActiveStar {
     if (star.role === 'guest') {
       const { link, selfId, isOpen } = star;
       // Views echo a guest's own publishes themselves, each as it needs.
-      const transport = createClientPeerTransport(link, { selfId, localEcho: false });
+      const transport = createClientPeerTransport(link, {
+        selfId,
+        localEcho: false,
+        onSendResult: this.noteSend,
+      });
       return { role: 'guest', transport, isOpen };
     }
     const { manager, selfId } = star;
@@ -236,6 +261,7 @@ class RoomStarHub {
       relay: true,
       // The usual transport already delivers the host's own publishes to its subscribers.
       localEcho: false,
+      onSendResult: this.noteSend,
       retain: (channel, msg) => this.viewOf(channel)?.retains(msg) ?? false,
       onIncoming: (channel, msg) => {
         const to = targetOf(msg);
@@ -289,7 +315,20 @@ export function addRoomStarHost(roomId: string, selfId: string, manager: PeerHos
   return hubOf(roomId).addHost(selfId, manager);
 }
 
+/** Calls `follower` with the room's star now and whenever another one (or none) is named. */
+export function followRoomStar(
+  roomId: string,
+  follower: (star: RoomStar | null) => void,
+): () => void {
+  return hubOf(roomId).follow(follower);
+}
+
 /** True while this device reaches the room over the star (host of one, or guest with a link). */
 export function isRoomStarConnected(roomId: string): boolean {
   return hubs.get(roomId)?.connected() ?? false;
+}
+
+/** True while the star's latest message of a channel was too large to be sent (not delivered). */
+export function isRoomStarRefusing(roomId: string): boolean {
+  return (hubs.get(roomId)?.refused.size ?? 0) > 0;
 }

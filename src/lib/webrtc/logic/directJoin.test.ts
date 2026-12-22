@@ -35,7 +35,42 @@ describe('formatDirectJoin / parseDirectJoin', () => {
     expect(parseDirectJoin(formatDirectJoin(join))).toEqual(join);
   });
 
-  it('drops addresses that are not IPv4 and refuses an empty list', () => {
+  it('puts IPv6 addresses in brackets and round-trips them', () => {
+    const join = { ...JOIN, addresses: ['192.168.1.20', 'fd00::1', '2001:db8:1:2:3:4:5:6'] };
+    const value = formatDirectJoin(join);
+    expect(value).toBe(`192.168.1.20,[fd00::1],[2001:db8:1:2:3:4:5:6]:47800:${HASH}`);
+    expect(parseDirectJoin(value)).toEqual(join);
+  });
+
+  it('round-trips the longest value: four full IPv6 addresses', () => {
+    const address = '2001:0db8:1111:2222:3333:4444:5555:6666';
+    const join = { ...JOIN, addresses: [address, address, address, address] };
+    expect(parseDirectJoin(formatDirectJoin(join))).toEqual(join);
+  });
+
+  it.each(['::1', 'fd00::', '1:2:3:4:5:6:7::', '::2:3:4:5:6:7:8'])('accepts IPv6 %s', (address) => {
+    expect(parseDirectJoin(`[${address}]:47800:${HASH}`)?.addresses).toEqual([address]);
+  });
+
+  it.each([
+    'fd00::1',
+    '[fd00::1',
+    '[]',
+    '[192.168.1.20]',
+    '[fe80::1]',
+    '[fd00::1::2]',
+    '[fd00:::1]',
+    '[1:2:3:4:5:6:7]',
+    '[1:2:3:4:5:6:7:8:9]',
+    '[1:2:3:4::5:6:7:8]',
+    '[:1:2:3:4:5:6:7]',
+    '[fd00::12345]',
+    '[fd00::1],',
+  ])('rejects the address list %s', (list) => {
+    expect(parseDirectJoin(`${list}:47800:${HASH}`)).toBeNull();
+  });
+
+  it('drops unusable addresses (names, link-local IPv6) and refuses an empty list', () => {
     expect(formatDirectJoin({ ...JOIN, addresses: ['fe80::1', '10.0.0.5'] })).toBe(
       `10.0.0.5:47800:${HASH}`,
     );
@@ -109,6 +144,17 @@ describe('buildListenerAnswer', () => {
       OFFER,
     );
     expect(answer).toContain('a=candidate:2 1 UDP 2130706430 10.42.0.1 47800 typ host\r\n');
+  });
+
+  it('names the family of the first address and lists candidates of both', () => {
+    const both = buildListenerAnswer({ ...JOIN, addresses: ['192.168.1.20', 'fd00::1'] }, OFFER);
+    expect(both).toContain('c=IN IP4 192.168.1.20\r\n');
+    expect(both).toContain('a=candidate:2 1 UDP 2130706430 fd00::1 47800 typ host\r\n');
+    const only6 = buildListenerAnswer({ ...JOIN, addresses: ['fe80::1', 'fd00::1'] }, OFFER);
+    expect(only6).toContain('o=- 0 0 IN IP6 fd00::1\r\n');
+    expect(only6).toContain('c=IN IP6 fd00::1\r\n');
+    expect(only6).toContain('a=candidate:1 1 UDP 2130706431 fd00::1 47800 typ host\r\n');
+    expect(only6).not.toContain('fe80');
   });
 
   it('returns null without a usable password or join data', () => {

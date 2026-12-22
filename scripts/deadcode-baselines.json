@@ -29,7 +29,6 @@
   "exports:src/games/melodiq-notes/stage/logic/partSettings.ts": 1,
   "exports:src/games/melodiq-notes/stage/logic/songResults.ts": 1,
   "exports:src/games/melodiq/hooks/settingsContextCore.ts": 1,
-  "exports:src/games/qwixx/i18n/index.ts": 1,
   "exports:src/games/tabletop/components/widgets/CardWidgetView.tsx": 1,
   "exports:src/games/tabletop/logic/editHistory.ts": 1,
   "exports:src/games/tabletop/logic/luaShimRead.ts": 1,

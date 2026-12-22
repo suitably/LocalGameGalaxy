@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { buildDeviceConnectionUrl } from './connectionUrl';
+import { useLobbyDirectJoin } from './useLobbyDirectJoin';
 import { isPartyRoomCode } from '../../modules/party/logic/partyRoom';
 import { storage, STORAGE_PREFIXES } from '../../lib/storage';
 
@@ -89,6 +90,7 @@ export function useDeviceConnectionSettings({
     storage.set(`${gameId}${STORAGE_PREFIXES.HOST_BASE_URL}`, baseUrl);
   }, [baseUrl, gameId]);
 
+  const directJoin = useLobbyDirectJoin(partyId);
   const connectionUrl = useMemo(() => {
     return buildDeviceConnectionUrl({
       baseUrl,
@@ -97,8 +99,9 @@ export function useDeviceConnectionSettings({
       trackerUrls: activeTrackerUrls,
       // a party code that is a lobby room: phones join through the lobby (#647)
       lobby: isPartyRoomCode(partyId),
+      directJoin,
     });
-  }, [baseUrl, clientPath, partyId, activeTrackerUrls]);
+  }, [baseUrl, clientPath, partyId, activeTrackerUrls, directJoin]);
 
   // Generate QR Code data URL when connectionUrl changes
   useEffect(() => {

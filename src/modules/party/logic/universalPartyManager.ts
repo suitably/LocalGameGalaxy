@@ -2,6 +2,7 @@ import { partyLobbyLink } from './partyLobbyLink';
 import { closePartyQrLinks } from './partyQrLinks';
 import { closePartyDirectLinks, resumePartyDirectLinks } from './partyDirectLinks';
 import { watchPartyDirectHandover } from './partyDirectHandover';
+import { createPartyHostLossWatch, type PartyHostLossWatch } from './partyHostLoss';
 import { BASE36_ALPHABET, CODE_ALPHABET, randomString } from '../../../lib/secureRandom';
 import { storage, sessionStorageSafe, STORAGE_KEYS, STORAGE_PREFIXES } from '../../../lib/storage';
 import { MultiChannelSyncCoordinator, ensureRoomKey } from '../../sync';
@@ -64,6 +65,11 @@ export interface PartyRoomState {
   left?: Record<string, number>;
   /** Name of the Stammtisch when the room is a saved, persistent one (`logic/stammtisch.ts`). */
   stammtisch?: string;
+  /**
+   * Set by a takeover while a game ran: the host that is gone and that game's `statusAt`
+   * (`lostHostNotice`). A planned handover does not set it.
+   */
+  lostHost?: { id: string; game: number };
   updatedAt: number;
 }
 
@@ -79,6 +85,7 @@ class UniversalPartyManager {
   private currentRoomId: string | null = null;
   private currentRoomState: PartyRoomState | null = null;
   private updateListeners: ((state: PartyRoomState) => void)[] = [];
+  private hostPingListeners = new Set<(hostJoin: string | undefined) => void>();
   private myPlayerId: string | null = null;
   private presenceInterval: ReturnType<typeof setInterval> | null = null;
   /** BroadcastChannel (other tabs) + MQTT (other devices) for the current room. */
@@ -86,6 +93,7 @@ class UniversalPartyManager {
   /** This device's own listener join data while it could host (`setHostJoin`). */
   private hostJoin: string | null = null;
   private directHandover: { roomId: string; stop: () => void } | null = null;
+  private hostLoss: { roomId: string; watch: PartyHostLossWatch } | null = null;
   private syncChannelId: string | null = null;
   /** Last presence ping per player, and since when this device listens (host takeover). */
   private lastSeen = new Map<string, number>();
@@ -351,9 +359,22 @@ class UniversalPartyManager {
       myId: this.getMyPlayerId(),
       hostId: this.currentRoomState?.roomId === roomId ? this.currentRoomState.hostId : null,
       onState: (listener) => this.onPartyUpdate(listener),
+      onHostPing: (listener) => this.onHostPing(listener),
       setHostJoin: (join) => this.setHostJoin(join),
     });
     this.directHandover = { roomId, stop };
+  }
+
+  /** A host device that is gone: this device goes over to a standby host (ADR-0015). */
+  private checkHostLoss(roomId: string): void {
+    const state = this.currentRoomState;
+    if (!state || state.roomId !== roomId) return;
+    if (this.hostLoss?.roomId !== roomId) {
+      this.hostLoss?.watch.stop();
+      const watch = createPartyHostLossWatch({ roomId, myId: this.getMyPlayerId() });
+      this.hostLoss = { roomId, watch };
+    }
+    this.hostLoss.watch.tick(state, this.hostHeardAt(roomId), Date.now());
   }
 
   public subscribeToParty(roomId: string): void {
@@ -386,6 +407,9 @@ class UniversalPartyManager {
       this.hearing = { since: hearingSince(this.hearing.since, this.hearing.last, now), last: now };
       this.lastSeen.set(incoming.player.id, now);
       if (this.currentRoomState && this.currentRoomState.roomId === roomId) {
+        if (incoming.player.id === this.currentRoomState.hostId) {
+          this.hostPingListeners.forEach((cb) => cb(incoming.player.hostJoin));
+        }
         const updated = addPresencePlayer(this.currentRoomState, incoming.player, Date.now());
         if (updated) {
           this.currentRoomState = updated;
@@ -487,12 +511,21 @@ class UniversalPartyManager {
       const hostJoin = this.hostJoin ?? undefined;
       this.sync?.publish({ type: 'PARTY_PRESENCE', roomId, player: { ...player, hostJoin } });
       this.checkHostTakeover(roomId);
+      this.checkHostLoss(roomId);
       this.checkPresence();
     };
 
     // Send immediately and recurring every 3 seconds for snappy updates
     sendPing();
     this.presenceInterval = setInterval(sendPing, 3000);
+  }
+
+  /** The `hostJoin` of each presence ping received from the current host. */
+  private onHostPing(callback: (hostJoin: string | undefined) => void): () => void {
+    this.hostPingListeners.add(callback);
+    return () => {
+      this.hostPingListeners.delete(callback);
+    };
   }
 
   public onPartyUpdate(callback: (state: PartyRoomState) => void): () => void {
@@ -542,6 +575,8 @@ class UniversalPartyManager {
     // After the farewell above, which still travels over a direct connection.
     this.directHandover?.stop();
     this.directHandover = null;
+    this.hostLoss?.watch.stop();
+    this.hostLoss = null;
     closePartyQrLinks();
     closePartyDirectLinks();
     storage.remove(`${STORAGE_PREFIXES.PARTY_STATE}${roomId}`);

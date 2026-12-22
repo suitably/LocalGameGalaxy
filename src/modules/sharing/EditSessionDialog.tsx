@@ -5,15 +5,13 @@ import {
   Dialog,
   DialogActions,
   DialogContent,
-  DialogTitle,
-  IconButton,
   Stack,
   TextField,
   Typography,
 } from '@mui/material';
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import SaveRoundedIcon from '@mui/icons-material/SaveRounded';
 import { useTranslation } from 'react-i18next';
+import { DialogTitleBar } from '../../components/common/DialogTitleBar';
 
 interface EditableSessionPlayer {
   id: string;
@@ -76,14 +74,7 @@ export const EditSessionDialog: React.FC<EditSessionDialogProps> = ({
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
-      <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Typography variant="h6" fontWeight={700}>
-          {title || t('common.editSession')}
-        </Typography>
-        <IconButton size="small" onClick={onClose} aria-label={t('common.close')}>
-          <CloseRoundedIcon fontSize="small" />
-        </IconButton>
-      </DialogTitle>
+      <DialogTitleBar title={title || t('common.editSession')} onClose={onClose} />
 
       <DialogContent dividers>
         <Stack spacing={2.5}>

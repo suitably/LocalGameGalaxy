@@ -5,6 +5,7 @@ import http.client
 from gi.repository import GLib, GObject
 from phosh_toolkit import tasks
 
+from ludus import demo
 from ludus.server import client
 from ludus.server.supervisor import State
 
@@ -33,7 +34,8 @@ class DownloadsMonitor(GObject.Object):
         super().__init__()
         self._window = window
         self._supervisor = supervisor
-        self.jobs = None
+        # Demo mode has fixed downloads and no server to ask.
+        self.jobs = list(demo.JOBS) if demo.active() else None
         self.failed = False
         self._timer = 0
         self._asking = False
@@ -48,6 +50,8 @@ class DownloadsMonitor(GObject.Object):
         """Whether there is a server to ask: running, and started by us
         (without a `launch` there is no port and token)."""
         supervisor = self._supervisor
+        if demo.active():
+            return True
         return supervisor.state is State.RUNNING and supervisor.launch is not None
 
     @property
@@ -55,6 +59,8 @@ class DownloadsMonitor(GObject.Object):
         return bool(self._timer)
 
     def _update(self):
+        if demo.active():
+            return
         available = self.available
         wanted = available and self._window.get_mapped() and not self._window.is_suspended()
         if not available and (self.jobs is not None or self.failed):

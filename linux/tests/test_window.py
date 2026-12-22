@@ -6,7 +6,7 @@ import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, GLib, GObject  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GLib, GObject  # noqa: E402
 from test_supervisor import make_supervisor, run_until  # noqa: E402
 
 from ludus.server import command  # noqa: E402
@@ -17,6 +17,10 @@ pytestmark = pytest.mark.skipif(Gdk.Display.get_default() is None, reason="no di
 
 def _fail():
     raise command.ServerNotFound("node", "Node.js is not installed")
+
+
+def _no_process(*_args):
+    raise AssertionError("demo mode started a process")
 
 
 def test_a_failed_start_shows_the_reason_and_blocks_open_game(tmp_path, monkeypatch):
@@ -106,6 +110,45 @@ def test_the_downloads_page_says_when_there_are_none():
     assert page.status.get_title() == "Could Not Read the Downloads"
 
 
+def test_demo_mode_shows_fixed_data_and_starts_no_process(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    monkeypatch.setenv("LUDUS_DEMO", "screenshots")
+    monkeypatch.setattr(Gio.SubprocessLauncher, "new", _no_process)
+    Adw.init()
+    from ludus import demo, library
+    from ludus.window import Window
+
+    supervisor = demo.supervisor(_fail)
+    window = Window(None, supervisor)
+    supervisor.start()
+    supervisor.restart()
+
+    assert supervisor.state is State.RUNNING
+    assert window._address.get_subtitle() == "http://192.168.1.20:3000"
+    assert window._folder.get_subtitle() == "~/Music/Party Games\n24.0\xa0GB free"
+    assert window._downloads.get_sensitive()
+    assert window._downloads.get_subtitle() == "1 running, 1 waiting, 1 done"
+    assert not window._monitor.polling
+    assert window._rooms.get_visible()
+    assert window._rooms.get_subtitle() == "On (UDP 47800)"
+    assert window._open.get_sensitive()
+    library.set_music_dir(tmp_path / "elsewhere")
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("value", [None, "", "0", "1", "true"])
+def test_only_the_exact_value_switches_demo_mode_on(value, monkeypatch):
+    from ludus import demo
+
+    if value is None:
+        monkeypatch.delenv("LUDUS_DEMO", raising=False)
+    else:
+        monkeypatch.setenv("LUDUS_DEMO", value)
+
+    assert not demo.active()
+    assert type(demo.supervisor(_fail)) is Supervisor
+
+
 def _rooms_window(tmp_path, monkeypatch, answers, env):
     """A window whose server is "running" and answers from `answers`."""
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
@@ -155,7 +198,7 @@ def test_direct_party_rooms_off_when_the_helper_never_reports(tmp_path, monkeypa
 
 
 def test_a_running_state_without_a_server_process_is_not_polled():
-    """Demo mode (#1189): "running" with no launch, so no port and token."""
+    """A "running" state with no launch: no port and token to ask with."""
     Adw.init()
     from ludus.downloads_monitor import DownloadsMonitor
 

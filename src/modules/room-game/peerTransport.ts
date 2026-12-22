@@ -4,9 +4,10 @@
  * One host (e.g. `WebRTCHostManager`) and its phones (e.g. `useWebRTCClient`). Room messages
  * travel on the data channel as `{ type: 'room', channel, msg }`; every other data-channel
  * message is ignored. Host publishes go to every phone (or only to the phone named in `to`);
- * phone publishes go to the host only. On the host, an incoming message's `from` is overwritten
- * with the sender's `deviceId ?? peerId`, so a phone cannot act as someone else. Both sides also
- * deliver their own publishes locally (room semantics).
+ * phone publishes go to the host only. On the host, an incoming message's `from` and `by` (the
+ * sender of marker and help events) are overwritten with the sender's `deviceId ?? peerId`, so a
+ * phone cannot act as someone else. Both sides also deliver their own publishes locally (room
+ * semantics).
  *
  * Two host options make the star behave like the MQTT room it can replace (ADR-0014): `relay`
  * forwards a phone's publish to the other phones, and a manager with `onPeerConnected` gets the
@@ -18,11 +19,14 @@ import { isStateMessage, targetOf, type RoomTransport } from './roomMessages';
 /** What the host transport needs from a WebRTC host manager. */
 export interface PeerHostLike {
   on(event: 'message', listener: (peerId: string, data: unknown) => void): () => void;
-  sendToPeer(peerId: string, data: unknown): void;
-  broadcast(data: unknown): void;
+  /** `false`: the message was refused (too large for the link). Same for `broadcast`. */
+  sendToPeer(peerId: string, data: unknown): unknown;
+  broadcast(data: unknown): unknown;
   getConnectedPeers(): { peerId: string; deviceId?: string }[];
   /** Optional: called when a phone's channel opens. Enables the late-joiner state. */
   onPeerConnected?(listener: (peerId: string) => void): () => void;
+  /** Optional: called when a phone's channel is gone. */
+  onPeerDisconnected?(listener: (peerId: string) => void): () => void;
 }
 
 export interface HostPeerTransportOptions {
@@ -34,13 +38,16 @@ export interface HostPeerTransportOptions {
   localEcho?: boolean;
   /** Called for every room message from a phone, after stamping (bridge to another transport). */
   onIncoming?: (channel: string, msg: unknown) => void;
+  /** Called for every send to phones; `ok` false when the link refused the message. */
+  onSendResult?: (channel: string, ok: boolean) => void;
   /** Which broadcasts a phone that connects later gets (last one per channel); default states. */
   retain?: (channel: string, msg: unknown) => boolean;
 }
 
 /** What the phone transport needs from a WebRTC client link to the host. */
 export interface PeerClientLike {
-  send(data: unknown): void;
+  /** `false`: the message was refused (too large for the link). */
+  send(data: unknown): unknown;
   /** Registers a listener for every data-channel message from the host; returns unsubscribe. */
   onMessage(listener: (data: unknown) => void): () => void;
 }
@@ -62,9 +69,15 @@ export function parseRoomEnvelope(data: unknown): RoomEnvelope | null {
   return { type: 'room', channel: data.channel, msg: data.msg };
 }
 
-/** `msg` with `from` replaced by `sender` when it carries a `from` field; otherwise unchanged. */
+/** The fields that name a message's sender: `from`, and `by` in marker and help events. */
+const SENDER_FIELDS = ['from', 'by'] as const;
+
+/** `msg` with every sender field it carries replaced by `sender`; otherwise unchanged. */
 export function stampSender(msg: unknown, sender: string): unknown {
-  return isRecord(msg) && 'from' in msg ? { ...msg, from: sender } : msg;
+  if (!isRecord(msg)) return msg;
+  const present = SENDER_FIELDS.filter((field) => field in msg);
+  if (present.length === 0) return msg;
+  return { ...msg, ...Object.fromEntries(present.map((field) => [field, sender])) };
 }
 
 /** Local subscribers per channel, shared by both factories. */
@@ -102,17 +115,22 @@ export function createHostPeerTransport(
   /** Last state broadcast per channel, for phones that connect later. */
   const lastState = new Map<string, RoomEnvelope>();
 
+  const report = (envelope: RoomEnvelope, result: unknown) =>
+    opts.onSendResult?.(envelope.channel, result !== false);
+  const sendTo = (peerId: string, envelope: RoomEnvelope) =>
+    report(envelope, manager.sendToPeer(peerId, envelope));
+
   /** Sends to every phone, or only to the one addressed; never back to `exceptPeerId`. */
   const sendOut = (envelope: RoomEnvelope, exceptPeerId?: string) => {
     const to = targetOf(envelope.msg);
     if (to === opts.selfId && to !== undefined) return;
     if (to === undefined && exceptPeerId === undefined) {
-      manager.broadcast(envelope);
+      report(envelope, manager.broadcast(envelope));
       return;
     }
     for (const peer of manager.getConnectedPeers()) {
       if (peer.peerId === exceptPeerId) continue;
-      if (to === undefined || peerAddress(peer) === to) manager.sendToPeer(peer.peerId, envelope);
+      if (to === undefined || peerAddress(peer) === to) sendTo(peer.peerId, envelope);
     }
   };
 
@@ -126,7 +144,7 @@ export function createHostPeerTransport(
     hub.deliver(envelope.channel, msg);
   });
   const stopWelcoming = manager.onPeerConnected?.((peerId) => {
-    for (const envelope of lastState.values()) manager.sendToPeer(peerId, envelope);
+    for (const envelope of lastState.values()) sendTo(peerId, envelope);
   });
 
   return {
@@ -150,7 +168,11 @@ export function createHostPeerTransport(
 /** Phone side. `selfId` is the phone's device id; events addressed to others are dropped. */
 export function createClientPeerTransport(
   link: PeerClientLike,
-  opts: { selfId: string; localEcho?: boolean },
+  opts: {
+    selfId: string;
+    localEcho?: boolean;
+    onSendResult?: (channel: string, ok: boolean) => void;
+  },
 ): DisposableRoomTransport {
   const hub = createLocalHub();
   const stopListening = link.onMessage((data) => {
@@ -163,7 +185,8 @@ export function createClientPeerTransport(
 
   return {
     publish(channel, msg) {
-      link.send({ type: 'room', channel, msg } satisfies RoomEnvelope);
+      const result = link.send({ type: 'room', channel, msg } satisfies RoomEnvelope);
+      opts.onSendResult?.(channel, result !== false);
       if (opts.localEcho !== false) hub.deliver(channel, msg);
     },
     subscribe: hub.subscribe,

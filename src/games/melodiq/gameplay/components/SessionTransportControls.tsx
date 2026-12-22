@@ -4,6 +4,7 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import PauseIcon from '@mui/icons-material/PauseRounded';
 import SkipNextIcon from '@mui/icons-material/SkipNextRounded';
 import { useTranslation } from 'react-i18next';
+import { onHover } from '../../../../lib/hover';
 
 export interface SessionTransportControlsProps {
   visible: boolean;
@@ -19,7 +20,7 @@ const buttonSx = {
   bgcolor: 'rgba(0,0,0,0.55)',
   // Outline keeps the button readable over a dark frame or the black stage
   border: (theme: Theme) => `1px solid ${alpha(theme.palette.common.white, 0.35)}`,
-  '&:hover': { bgcolor: 'rgba(0,0,0,0.7)' },
+  ...onHover({ bgcolor: 'rgba(0,0,0,0.7)' }, { bgcolor: 'rgba(0,0,0,0.55)' }),
 } as const;
 
 /** Play/pause and next, centred on the stage; shown with the rest of the stage chrome. */

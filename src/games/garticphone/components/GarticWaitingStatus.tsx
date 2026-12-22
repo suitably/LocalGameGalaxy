@@ -15,7 +15,7 @@ import {
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import HourglassTopRoundedIcon from '@mui/icons-material/HourglassTopRounded';
 import { useTranslation } from 'react-i18next';
-import { isPlayerFinishedCurrentRound } from '../garticEngine';
+import { getGarticParticipants, isPlayerFinishedCurrentRound } from '../garticEngine';
 import type { GarticGameState } from '../types';
 import { transitionOf } from '../../../lib/motion';
 import { PlayerAvatar } from '../../../components/common/PlayerAvatar';
@@ -28,10 +28,9 @@ interface GarticWaitingStatusProps {
 export const GarticWaitingStatus: React.FC<GarticWaitingStatusProps> = ({ state, myPlayerId }) => {
   const { t } = useTranslation();
 
-  const finishedCount = state.players.filter((p) =>
-    isPlayerFinishedCurrentRound(state, p.id),
-  ).length;
-  const totalCount = state.players.length;
+  const players = getGarticParticipants(state);
+  const finishedCount = players.filter((p) => isPlayerFinishedCurrentRound(state, p.id)).length;
+  const totalCount = players.length;
 
   return (
     <Box
@@ -81,7 +80,7 @@ export const GarticWaitingStatus: React.FC<GarticWaitingStatusProps> = ({ state,
 
           {/* Players Status List */}
           <List disablePadding>
-            {state.players.map((player, idx) => {
+            {players.map((player, idx) => {
               const isDone = isPlayerFinishedCurrentRound(state, player.id);
               const isMe = player.id === myPlayerId;
 

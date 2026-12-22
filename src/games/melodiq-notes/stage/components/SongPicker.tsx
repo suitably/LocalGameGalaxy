@@ -1,4 +1,4 @@
-import { Alert, DialogContent, Tab, Tabs, Typography } from '@mui/material';
+import { DialogContent, Tab, Tabs, Typography } from '@mui/material';
 import ServerIcon from '@mui/icons-material/CloudOutlined';
 import DeviceIcon from '@mui/icons-material/DevicesRounded';
 import { useState } from 'react';
@@ -10,6 +10,7 @@ import type { StageSongState } from '../useStageSong';
 import { DeviceTab } from './DeviceTab';
 import { ScoreLibraryList } from './ScoreLibraryList';
 import { useIsPhone } from '../../../../hooks/useBreakpoint';
+import { ErrorAlert } from '../../components/ErrorAlert';
 
 interface SongPickerProps {
   open: boolean;
@@ -62,11 +63,12 @@ export function SongPicker({ open, onClose, state }: SongPickerProps) {
             onPlay={(song) => closeIfLoaded(state.loadDeviceSong(song))}
           />
         )}
-        {state.error && (
-          <Alert severity="error" sx={{ mt: 2 }} onClose={state.clearError}>
-            {k('load_error', { error: state.error })}
-          </Alert>
-        )}
+        <ErrorAlert
+          error={state.error}
+          messageKey="load_error"
+          onClose={state.clearError}
+          sx={{ mt: 2 }}
+        />
       </DialogContent>
     </NotesDialogFrame>
   );
