@@ -172,6 +172,8 @@ export function mergeIncomingState(
     ...game,
     // A room stays a Stammtisch: a copy from a device that does not know it yet keeps the name.
     stammtisch: incoming.stammtisch ?? current.stammtisch,
+    // Likewise the note that a game was lost with its host (it names the game it belongs to).
+    lostHost: incoming.lostHost ?? current.lostHost,
     hostId,
     hostEpoch,
     left,

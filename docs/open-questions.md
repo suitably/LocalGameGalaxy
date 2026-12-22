@@ -15,6 +15,7 @@ Found by the [2026-10-18 docs-vs-code audit](reports/2026-10-18-docs-vs-code-aud
 ## Resolved 2026-12-22
 
 - Q25 copyright holder wording for own files → decided by best practice, as the maintainer delegated it (2026-12-22, #1173): `LocalGameGalaxy contributors`. The repository names no legal person and none is invented; the copyright owner can replace the line with their legal name. Brand and icon images stay under the default annotation (own work, not separately confirmed). [dependencies](tech/dependencies.md)
+- One place for game strings (GAME-CATALOG-RESTRUCTURE 6.2, #1161) → decided by the implementing agent on the maintainer's authorisation (option B): all strings in `public/locales`, the five per-game bundles are gone. [ADR-0011 item 8](adr/0011-one-game-catalogue.md#decision), [i18n-strategy](tech/i18n-strategy.md)
 
 ## Resolved 2026-12-15
 

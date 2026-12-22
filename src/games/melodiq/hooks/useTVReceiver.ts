@@ -4,9 +4,7 @@ import { type PassiveGameState } from '../types';
 import { useMelodiqSettings } from './settingsContextCore';
 import { TvMediaAssembler, type TvMediaManifest } from '../logic/tvMediaTransfer';
 import type { TvControlMessage } from '../logic/syncChannels';
-import { shouldRenderTvState } from '../logic/hostStateStream';
 import { parseTvQueue, QUEUE_UPDATE_MESSAGE, type TvQueueEntry } from '../logic/tvQueue';
-import { TV_GAME_STATE_EVENT } from '../gameplay/logic/windowEvents';
 import { callTvPlaybackCommand, registerTvSongEnded } from '../logic/playbackActions';
 import { parseTvRemoteCommand } from '../logic/tvCommands';
 import {
@@ -14,6 +12,7 @@ import {
   SESSION_RESULTS_MESSAGE,
   type TvSessionResults,
 } from '../logic/tvSessionResults';
+import { useHostStateReceiver } from './useHostStateReceiver';
 import { useTvScreenLink } from './useTvScreenLink';
 import {
   mergeHostSessionInfo,
@@ -37,10 +36,7 @@ export const useTVReceiver = () => {
 
   const [activeSong, setActiveSong] = useState<(Song & { initialTime?: number }) | null>(null);
   const [passiveState, setPassiveState] = useState<PassiveGameState | null>(null);
-  const renderedStateRef = useRef<{ state: PassiveGameState | null; at: number }>({
-    state: null,
-    at: 0,
-  });
+  const hostState = useHostStateReceiver();
   const [downloadingSong, setDownloadingSong] = useState<{ title: string; artist: string } | null>(
     null,
   );
@@ -82,7 +78,7 @@ export const useTVReceiver = () => {
       setDownloadingSong(null);
       setActiveSong(null);
       setPassiveState(null);
-      renderedStateRef.current = { state: null, at: 0 };
+      hostState.reset();
       setSessionResults(null);
     };
 
@@ -132,15 +128,8 @@ export const useTVReceiver = () => {
         applyRemoteSettings(payload);
       } else if (type === 'GAME_STATE' && payload) {
         const state = payload as unknown as PassiveGameState;
-        // usePassiveSync takes every state from the event; React re-renders only for visible
-        // changes (logic/hostStateStream.ts), not ~30 times a second
-        window.dispatchEvent(new CustomEvent(TV_GAME_STATE_EVENT, { detail: payload }));
-        const now = performance.now();
-        const last = renderedStateRef.current;
-        if (shouldRenderTvState(last.state, state, now - last.at)) {
-          renderedStateRef.current = { state, at: now };
-          setPassiveState(state);
-        }
+        // React re-renders only for visible changes, not ~30 times a second
+        if (hostState.receive(state).render) setPassiveState(state);
       }
     };
 
@@ -154,7 +143,7 @@ export const useTVReceiver = () => {
       handleMessageRef.current = () => {};
       unregisterSongEnded();
     };
-  }, [applyRemoteSettings, updateSessionInfo]);
+  }, [applyRemoteSettings, hostState, updateSessionInfo]);
 
   return {
     activeSong,

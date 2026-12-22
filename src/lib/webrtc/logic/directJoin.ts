@@ -73,8 +73,11 @@ export const readDirectJoin = (params: URLSearchParams): DirectJoin | null =>
  */
 export function withDirectJoin(shareUrl: string, join: DirectJoin): string {
   const value = formatDirectJoin(join);
-  // `,`, `:` and brackets are safe in a fragment and keep the QR code small; nothing else needs escaping.
-  return value ? `${shareUrl}&${DIRECT_JOIN_PARAM}=${value}` : shareUrl;
+  if (!value) return shareUrl;
+  // `,` and `:` are safe in a fragment and keep the QR code small. The brackets of IPv6 addresses
+  // are escaped: messengers may cut a link there. Reading the parameters decodes them again.
+  const escaped = value.replace(/\[/g, '%5B').replace(/\]/g, '%5D');
+  return `${shareUrl}&${DIRECT_JOIN_PARAM}=${escaped}`;
 }
 
 /** `AA:BB:…` as SDP wants it, from the base64url hash; null if it is not 32 bytes. */

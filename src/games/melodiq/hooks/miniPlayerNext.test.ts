@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { SongMeta } from '../db';
 import { advanceQueue, decideQueueAdvance, type AdvanceArgs } from './miniPlayerNext';
 import { IDLE_PLAYBACK_STATE } from './usePlaybackReporting';
-import type { QueueItem } from './useQueue';
+import type { QueueItem } from './queueContext';
 
 const item = (isDownloading = false): QueueItem =>
   ({

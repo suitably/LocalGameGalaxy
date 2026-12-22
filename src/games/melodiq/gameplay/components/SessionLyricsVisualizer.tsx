@@ -7,7 +7,7 @@ import { useMelodiqSettings } from '../../hooks/settingsContextCore';
 import type { LyricsRows } from '../logic/lyricsFit';
 import { lyricsOnlyLineCount } from '../logic/lyricsLines';
 import { HostPartToggle } from './HostPartToggle';
-import { useStackedStage } from '../hooks/useStackedStage';
+import { useStackedStage } from '../hooks/useStageLayout';
 
 /** Wide enough that each duet lane keeps a readable font on a 1080p TV. */
 const LYRICS_MAX_WIDTH = '1800px';
