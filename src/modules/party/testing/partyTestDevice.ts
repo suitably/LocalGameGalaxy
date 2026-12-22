@@ -42,6 +42,8 @@ interface SendOptions {
   keys?: Partial<DeviceIdentity>;
   /** Changes the message after it was signed. */
   forge?: (message: object) => object;
+  /** Sent before the device under test came: only signed here. */
+  isEarlier?: boolean;
 }
 
 type PingOptions = SendOptions & {
@@ -142,7 +144,7 @@ export class PartyTestDevice {
     for (const question of questions) if (question) await this.answer(question);
   }
 
-  async send(message: object, { as, keys, forge }: SendOptions = {}): Promise<object> {
+  async send(message: object, { as, keys, forge, isEarlier }: SendOptions = {}): Promise<object> {
     const by = as ?? this.id;
     const { keys: page, sent: counts } = this.pageOf(by);
     const { privateKey, identity } = (await page.signer)!;
@@ -151,7 +153,7 @@ export class PartyTestDevice {
     const sender = { by, ...identity, ...keys, at };
     const signed = await signMessage('party', message, privateKey, sender);
     const sent = forge?.(signed) ?? signed;
-    await this.raw(sent);
+    if (!isEarlier) await this.raw(sent);
     return sent;
   }
 

@@ -298,6 +298,21 @@ describe('on a device that has just come', () => {
     expect(manager.isPresent('anna')).toBe(false);
   });
 
+  it('a recording from before it came does not count, only the last state', async () => {
+    ensureRoomKey(room, 'session');
+    manager.joinParty(room, 'Me');
+    const anna = await device('anna');
+    const old = await anna.state({ ...running('anna', 7), statusAt: 4 }, { isEarlier: true });
+    const last = await anna.state(running('anna', 7), { isEarlier: true });
+    // Anna answers the question that the recording raises, but says how far she is.
+    await anna.raw({ ...old });
+    expect(now().hostId).toBe('');
+    await anna.raw({ ...old });
+    expect(now().hostId).toBe('');
+    await anna.raw(last);
+    expect(now()).toMatchObject({ hostId: 'anna', statusAt: 5 });
+  });
+
   it('the user chooses when a second host is heard, whatever the epochs say', async () => {
     ensureRoomKey(room, 'session');
     manager.joinParty(room, 'Me');

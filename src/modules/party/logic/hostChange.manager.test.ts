@@ -69,6 +69,17 @@ describe('a guest', () => {
     return { me, anna, ben, state, taken: { ...state, hostId: 'ben', hostEpoch: 8 } };
   }
 
+  it('a repeated state of the host is no news', async () => {
+    const { anna, state } = await guest();
+    const signed = await anna.state(state);
+    const news = vi.fn();
+    const stop = manager.onPartyUpdate(news);
+    news.mockClear();
+    await anna.raw({ ...signed });
+    expect(news).not.toHaveBeenCalled();
+    stop();
+  });
+
   it('follows a handover signed by the host at once', async () => {
     const { anna, taken } = await guest();
     await anna.state(taken);
@@ -93,6 +104,18 @@ describe('a guest', () => {
     expect(now().players.map((p) => p.id)).not.toContain('ben');
     await anna.state({ ...state, hostEpoch: 9 });
     expect(now().hostId).toBe('anna');
+  });
+
+  it('judges a claim again that was forgotten while its device was away', async () => {
+    const { anna, ben, state, taken } = await guest();
+    // A host that has no news repeats the same signed state.
+    const signed = await ben.state(taken);
+    await pass(18, () => anna.pingAsHost(state));
+    await pass(24, async () => {
+      await ben.pingAsHost(taken);
+      await ben.raw({ ...signed });
+    });
+    expect(now().hostId).toBe('ben');
   });
 
   it('goes back with the device that replaced a host by mistake', async () => {
@@ -216,6 +239,35 @@ describe('the host', () => {
     await pass(6, annaHosts);
     expect(now()).toMatchObject({ hostId: 'anna', hostEpoch: 7 });
     expect(manager.isHost(room)).toBe(false);
+  });
+
+  it('notes when it last heard the room, for the time after a reload', async () => {
+    manager.createParty('Me', room);
+    const [ben, cleo] = [await device('ben'), await device('cleo')];
+    await ben.ping();
+    await cleo.ping();
+    const last = Date.now();
+    const aliveAt = () =>
+      Number(sessionStorageSafe.get(`${STORAGE_PREFIXES.PARTY_ALIVE_AT}${room}`)) - last;
+    await pass(12);
+    expect(aliveAt()).toBeGreaterThan(9000);
+    await pass(12);
+    expect(aliveAt()).toBeLessThanOrEqual(12_000);
+  });
+
+  it('says in the room state whether it uses a room listener', async () => {
+    const { hostId } = manager.createParty('Me', room);
+    const ben = await device('ben');
+    const own = () => now().players.find((p) => p.id === hostId)?.hostJoin;
+    await ben.ping();
+    expect(own()).toBeUndefined();
+    const join = '192.168.1.20:47800:AbC-_0123456789';
+    manager.setHostJoin(join);
+    await ben.ping();
+    expect(own()).toBe(join);
+    manager.setHostJoin(null);
+    await ben.ping();
+    expect(own()).toBeUndefined();
   });
 
   it('of two devices that took over at once, the later one in the order yields', async () => {

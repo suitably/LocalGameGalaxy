@@ -144,6 +144,11 @@ describe('the backup the host named', () => {
   });
 });
 
+it('a claim waits while its device is not heard: it may be a recording of its last state', () => {
+  const evidence = silentFor(60_000, { isPresent: (id) => id !== 'ben' });
+  expect(judge('ben', claim('ben'), evidence)).toBe('hold');
+});
+
 it('a claim counts at once when the old host follows exactly that one', () => {
   const judgeWhen = (id: string, epoch: number) =>
     judge('ben', claim('ben'), seen({ hostFollows: { id, epoch } }));
