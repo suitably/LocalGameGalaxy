@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useRoomReducer } from '../../../modules/room-game';
+import { useCallback, useEffect, useMemo } from 'react';
+import { adoptHost, useRoomReducer } from '../../../modules/room-game';
 import { usePartyRoomPlayers } from '../../../modules/party';
 import {
   guessArtActor,
@@ -17,10 +17,11 @@ import type { HintResult, SelectWordPayload } from '../logic/types';
  * (`guessartRoom.ts`), everyone sends their own moves; the roster is the room's players.
  */
 export function useGuessArtRoom(roomId: string, language: string, manualWordMode: boolean) {
-  const room = usePartyRoomPlayers(roomId);
-  const [initialState] = useState<GuessArtRoomState>(() =>
-    initialGuessArtRoom(room.isHost ? room.myId : ''),
-  );
+  // Every device holds the whole state, so a new host goes on from its own copy (ADR-0015).
+  const room = usePartyRoomPlayers(roomId, { liveHost: true });
+  const { myId, isHost } = room;
+  const initialState = useMemo(() => initialGuessArtRoom(isHost ? myId : ''), [isHost, myId]);
+  const adoptState = useCallback((s: GuessArtRoomState) => adoptHost(s, myId), [myId]);
   const { state, dispatch, synced } = useRoomReducer<GuessArtRoomState, GuessArtRoomAction>({
     gameKey: 'guessart',
     roomId,
@@ -29,6 +30,7 @@ export function useGuessArtRoom(roomId: string, language: string, manualWordMode
     reducer: guessArtRoomReducer,
     authorize: guessArtRoomAllows,
     initialState,
+    adoptState,
   });
 
   // The host deals the game once at least two players are in the room.
@@ -85,5 +87,7 @@ export function useGuessArtRoom(roomId: string, language: string, manualWordMode
     submitDrawing,
     submitGuess,
     requestHint,
+    actorId: actor,
+    skipPlayer: (playerId: string) => dispatch({ type: 'skip', playerId }),
   };
 }

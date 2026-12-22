@@ -6,7 +6,7 @@ resource: docs/tasks/TWO-HOSTS.md
 tags: [adr, party, host, handover, library, sharing, companion-server, transport]
 status: active
 generated:
-  at: 2026-12-21T12:40:00+01:00
+  at: 2026-12-22T00:30:00+01:00
   by: claude-code
 verified:
   at: 2026-12-21
@@ -49,7 +49,7 @@ The active host hands the room over on purpose (button in the lobby), or a stand
 3. The new host becomes `hostId` (higher epoch, as the lobby's takeover does today on the brokers).
 
 - **Planned handover** works with no internet as long as the old host is still there to send step 1.
-- **Host gone without warning:** guests already know the standby host's join data from its presence, so they can connect to it; the standby host takes over with the last lobby state it has. A running game's state lives only in the old host's memory today and is lost, unless that game's host state was mirrored to the standby host. Mirroring is a later slice, per game.
+- **Host gone without warning:** guests already know the standby host's join data from its presence, so they can connect to it; the standby host takes over with the last lobby state it has. A running room game goes on from the new host's copy of the state: every device has one in games without secrets, the standby host the host chose gets a sealed mirror in games with secrets (open point 1). Melodiq and Melodiq Notes restart in the lobby (Melodiq's queue can be taken over, #1241).
 - Path B guests (QR handshake with a browser host) cannot be handed over silently: they scan again or use the brokers.
 
 ### 3. "Played tonight": recipes are synced, files are not
@@ -67,7 +67,42 @@ While both are in the room, hosts keep one small shared list of what was used: s
 - **Manifest first.** The sharing server lists items with file counts and sizes; an item's files with content hashes (SHA-256) come from a route per item, because hashing a whole library for one list would read every media file. The puller chooses items, downloads with resume, verifies the hash, and skips what it already has.
 - **Copyright stays with the user.** The app copies only what a user picked; it never copies foreign media automatically, and the UI says once that sharing recordings is the user's responsibility.
 
+### 5. A device is known by its key
+
+Decided with #1228 (2026-12-22, by the agent on the maintainer's instruction). Every message in a room only claims a player id. In games with secrets the claim has to be proven:
+
+- Each device has one lasting key pair per player id (built for the mirror, open point 1). The others keep the first public key they hear for an id (`src/modules/party/logic/partyDeviceKeys.ts`). There is no second key system.
+- **Host side:** a view, a mirror and a card help view are sealed for the known device of the player. An action or help grant counts only if that device sealed it, for the running host run, once.
+- **Guest side:** only the known device of the party's host can show a guest a game.
+- **Stammtisch:** a device that saved the Stammtisch keeps the members' keys for good, so another device cannot pose as an absent member: it does not count as present, gets no view and no mirror.
+- **A second key for an id changes nothing** until a person decides. The host (about the host: each guest) sees who claims to be whom, with a twelve-letter device code to compare (`deviceCode.ts`: a slow hash over room, player and key, so that nobody can search for a key with the code of another one). The question stays the same until it is answered, and after five refusals nobody is asked about that player again (see below). "Allow" puts the new device in the place of the old one, "Keep the known device" ends the question. The default button is the refusal.
+
+What a user meets:
+
+| Event                                                   | Effect                                                                                                                   |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Reload                                                  | Nothing: the key pair is in IndexedDB, or in session storage where IndexedDB fails                                       |
+| New tab, other browser, reinstall, all app data cleared | The device gets a new player id and joins as a new player. In a Stammtisch the old entry stays until the host removes it |
+| Only the key is lost, the player id is not              | The device says that the host does not recognize it and shows its code; the host allows it                               |
+| The host's key is lost                                  | Each guest is asked once. Until they answer, the host's pings count, so nobody takes the room over                       |
+| An app in the room is older than the device keys        | The game does not start there; the updated devices say that all need the same version                                    |
+
+What stays open, on purpose ([ADR-0017](0017-signed-room-state.md) closes the points about room state, presence, the free Spieltisch and the notices; not built yet):
+
+- **First contact.** Whoever announces a key for an id first is that player to this device. A second key then makes it visible. A member who saves the Stammtisch today knows only the devices met since then.
+- **Whoever hosts sees everything**, and any member can still take the host role **under their own name**: the room state (roster, host, names) and presence pings are not signed. That does not hand over a running game's secrets, but it can **end the running game**: the real host gives way to the claimed one and drops its state, the others see whatever table the new host shows, and moves they make then are sealed for that host. Players see who hosts. Someone who repeats a member's public key can make them look present; they can neither read nor play.
+- **Each device decides for itself.** A new device the host allowed is still unknown to the other guests of a Stammtisch, who show the player as away. They are asked when that player hosts.
+- **The code shows which device it is, not who holds it.** If the real player is away, an impostor's screen shows the matching code, so the question also asks to check who holds the device, and that all twelve characters match.
+- **Five refusals are final for that player id on that device**, so nobody can be asked without end. A player who then really loses the key stays out until the host removes them and they join again; a guest who refused the host five times has to leave the room and join again. Nobody with a working key is locked out.
+- **Nuisance a member can cause:** ask the host up to five times about a player (which pauses that player's backup copies while a question is open), show another device the note that the host does not recognize it, show a page that has just reloaded an older view of the same game until the next one arrives, or cause the note about another app version (it goes away 30 s after the last such message). Invented player ids make the `views` message longer by at most 20 boxes (`MAX_ONLOOKERS`); a real onlooker who joins after them sees nothing then, players and helpers always do.
+- **Pages without WebCrypto** (plain HTTP) prove nothing, as before.
+- **The free Spieltisch** (hands of imported games, `privateHandChannel.ts`) has its own protocol and still takes the key a device announces for a seat.
+
 ## Alternatives considered
+
+- **Signatures (ECDSA) on every message:** would also prove the public table and the room state, but needs a second key per device. Rejected for now; since decided for the room state in [ADR-0017](0017-signed-room-state.md).
+- **Let the newest key win:** a lost key would repair itself, and so would an impersonation. Rejected.
+- **Block a player while two keys claim the id:** anyone could lock out anyone. Rejected; only the mirror waits.
 
 - **Two active hosts with merged state:** needs conflict-free merging for every game; no gain for a party in one room. Rejected.
 - **Automatic full library sync between paired hosts:** large, slow, and copies copyrighted media without anyone choosing it. Rejected.
@@ -82,7 +117,7 @@ While both are in the room, hosts keep one small shared list of what was used: s
 
 ## Open points
 
-1. **Mirroring a running game's host state** to the standby host (which games, how often, size). Without it an unplanned host loss ends the running game.
+1. ~~Mirroring a running game's host state~~ **Decided and built (#1147, 2026-12-22, by the agent on the maintainer's instruction):** all games on the shared room engine survive a host change. Games without secrets need no mirror, because every guest already receives the whole state. Games with secrets (Imposter, Werewolf, scripted cards) send it after each action to **one** device, the standby the host's player chose (or the player the host hands the room to), sealed for that device's known key and kept in memory only. **Accepted trade-off:** the app never shows the copy, but the owner of that device can read every role, word and hand with developer tools, as can whoever hosts; the lobby says so before the host confirms the choice. In games without secrets the new host's own copy becomes authoritative without a check. States are 0.6 to 2.1 thousand characters, so there is no debounce. Melodiq and Melodiq Notes restart in the lobby (a Melodiq phone that becomes host can take the queue over, #1241); the free Spieltisch does not any more (#1214, 2026-12-22): the backup or handover target gets the whole table once, then changes. Reasons, sizes and limits: [HOST-STATE-MIRROR](../tasks/HOST-STATE-MIRROR.md).
 2. ~~Which sources a recipe can name~~ **Answered (slice 5, 2026-12-21):** the server kept no USDB id, so a song recipe could only name a USDB search by artist and title and the stream URL in `#VIDEO`; the other server cannot always fetch from that. Maintainer decision 2026-12-21: a download now stores `source` (`usdbId`, `youtubeUrl`) in `song.json` and recipes carry it; songs downloaded earlier stay with the search. Stored Workshop games carry `workshopId`; other tabletop games are own content. Recipe ids come from content names, not server ids. [sync-protocol](../tech/sync-protocol.md), [song-pipeline §4](../tech/song-pipeline.md)
 3. ~~Share token scope~~ **Decided (slice 7, 2026-12-21):** a separate share token, in memory only and bound to the redeeming device's address. API keys have no read-only scope (any valid key may create songs and upload files), so `/api/pair` keys are not reused. [server-security §3b](../tech/server-security.md#3b-library-share-for-one-other-device-adr-0015-two-hosts-slice-7)
 4. **Android:** both mechanisms need the Android host (ADR-0014 path A, later).

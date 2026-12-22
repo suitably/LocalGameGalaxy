@@ -214,6 +214,12 @@ tabletopWorkshopRouter.get('/tabletop/proxy-image', async (c) => {
     c.header('Content-Type', contentType);
     c.header('Cache-Control', 'public, max-age=604800, immutable');
     c.header('Access-Control-Allow-Origin', '*');
+    // the type comes from the remote host: never let the answer run scripts on this origin
+    c.header(
+      'Content-Security-Policy',
+      "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox",
+    );
+    c.header('X-Content-Type-Options', 'nosniff');
 
     return c.body(new Uint8Array(arrayBuffer));
   } catch {

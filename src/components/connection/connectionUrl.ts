@@ -11,7 +11,7 @@ export interface BuildDeviceConnectionUrlOptions {
   partyId: string;
   trackerUrls?: string[];
   /**
-   * The party code is a party-lobby room (#647): the link opens the lobby (`/#/party?room=`)
+   * The party code is a party-lobby room (#647): the link opens the lobby (`/party#/party?room=`)
    * and the lobby forwards the phone to the game; trackers ride along in the link.
    */
   lobby?: boolean;
@@ -48,7 +48,8 @@ export function buildDeviceConnectionUrl({
   }
 
   if (lobby && partyId) {
-    url = new URL(`${url.origin}/`);
+    // The path opens the page; the parameters stay in the fragment (room key, ADR 0009).
+    url = new URL(`${url.origin}/party`);
     url.hash = `/party?room=${encodeURIComponent(partyId)}${roomKeyParam(roomKey)}`;
   } else if (partyId) {
     url.searchParams.set('party', partyId);

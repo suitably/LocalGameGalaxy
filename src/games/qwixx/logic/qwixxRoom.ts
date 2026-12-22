@@ -7,10 +7,10 @@
  * A row a player closes (crossing its lock number) is closed for everybody: the other sheets lock
  * it too (`rowsToLock`); two closed rows or four misses end the game.
  */
-import { calculateTotalScore, getLockNumbers, INITIAL_DICE } from './qwixxReducer';
+import { calculateTotalScore, hasLockBonus, INITIAL_DICE } from './qwixxReducer';
 import { getSheetRows } from './sheetDefinitions';
 import type { DiceValues, PlayerSheet, RowColor } from './types';
-import { isHostOrUnclaimed } from '../../../modules/room-game';
+import { isHostOrUnclaimed, isHostSender } from '../../../modules/room-game';
 
 export interface QwixxBoardSummary {
   total: number;
@@ -37,7 +37,9 @@ export type QwixxRoomAction =
   | { type: 'ROLL'; dice: DiceValues }
   | { type: 'DONE'; playerId: string }
   | { type: 'REPORT'; playerId: string; summary: QwixxBoardSummary }
-  | { type: 'NEW_GAME'; gameId: string };
+  | { type: 'NEW_GAME'; gameId: string }
+  /** The host: an away player passes the roll, or their turn to roll. */
+  | { type: 'SKIP'; playerId: string };
 
 export const INITIAL_QWIXX_ROOM: QwixxRoomState = {
   hostId: '',
@@ -56,13 +58,12 @@ const isCount = (n: unknown) => Number.isInteger(n) && (n as number) >= 0;
 
 const COLORS: RowColor[] = ['red', 'yellow', 'green', 'blue'];
 
-/** The player closed this row on their own sheet (locked with a lock number crossed). */
+/** The player closed this row on their own sheet (not just locked because another player did). */
 function closedOnSheet(sheet: PlayerSheet, color: RowColor): boolean {
   const row = sheet[color];
-  if (!row.isLocked) return false;
   const rows = getSheetRows(sheet.sheetType || 'classic', sheet.presetIndex, sheet.customRows);
   const def = rows.find((r) => r.id === color) ?? rows.find((r) => r.defaultColor === color);
-  return !!def && getLockNumbers(def).some((n) => row.crossed.includes(n));
+  return !!def && hasLockBonus(def, row, sheet.sheetType);
 }
 
 /**
@@ -116,6 +117,13 @@ export function qwixxRoomReducer(state: QwixxRoomState, action: QwixxRoomAction)
       if (!Object.values(action.dice).every(isDie) || Object.keys(action.dice).length !== 6)
         return state;
       return { ...state, dice: action.dice, rolled: true, done: [] };
+    case 'SKIP': {
+      const { playerId } = action;
+      if (state.isGameOver || !state.players.some((p) => p.id === playerId)) return state;
+      if (state.rolled) return qwixxRoomReducer(state, { type: 'DONE', playerId });
+      if (state.players[state.rollerIndex]?.id !== playerId) return state;
+      return { ...state, rollerIndex: (state.rollerIndex + 1) % state.players.length };
+    }
     case 'DONE': {
       if (!state.rolled || state.done.includes(action.playerId)) return state;
       const done = [...state.done, action.playerId];
@@ -156,6 +164,8 @@ export function qwixxRoomAllows(
       return isHostOrUnclaimed(state.hostId, from);
     case 'ROLL':
       return state.players[state.rollerIndex]?.id === from;
+    case 'SKIP':
+      return isHostSender(state.hostId, from);
     default:
       return action.playerId === from && state.players.some((p) => p.id === from);
   }

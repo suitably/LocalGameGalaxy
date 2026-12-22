@@ -26,4 +26,14 @@ describe('party help', () => {
     expect(authorize({ active: 'c' }, 'roll', 'a')).toBe(false);
     expect(authorize({ active: 'a' }, 'roll', 'a')).toBe(true);
   });
+
+  it('never carries a skip of an away player, even for a helper of the host', () => {
+    const hostOnly = (s: S, _a: { type: string }, from: string) => s.active === from;
+    const authorize = withHelp(hostOnly, () => players);
+    const helped = players.find((p) => p.helpers === 'all')!.id;
+    const helper = players.find((p) => p.id !== helped)!.id;
+    for (const type of ['SKIP', 'skip'])
+      expect(authorize({ active: helped }, { type }, helper)).toBe(false);
+    expect(authorize({ active: helped }, { type: 'ROLL' }, helper)).toBe(true);
+  });
 });

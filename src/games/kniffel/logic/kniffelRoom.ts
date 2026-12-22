@@ -5,10 +5,15 @@
  * who may act: only the player whose turn it is rolls, holds and scores, only the host deals.
  * Every device shows the shared dice and the whole score sheet (its own column highlighted).
  */
-import { createEmptyScores, kniffelReducer, INITIAL_KNIFFEL_STATE } from './kniffelReducer';
+import {
+  createEmptyScores,
+  kniffelReducer,
+  INITIAL_KNIFFEL_STATE,
+  checkGameOver,
+} from './kniffelReducer';
 import { calculateKniffel, evaluatePossibleScores } from './kniffelScoring';
 import type { KniffelCategory, KniffelRules, KniffelState } from './types';
-import { isHostOrUnclaimed } from '../../../modules/room-game';
+import { isHostOrUnclaimed, isHostSender } from '../../../modules/room-game';
 
 export interface KniffelRoomState extends KniffelState {
   /** Party host's player id; only the host starts or restarts. */
@@ -28,6 +33,8 @@ export type KniffelRoomAction =
   | { type: 'HOLD'; index: number }
   | { type: 'SCORE'; category: KniffelCategory; score: number }
   | { type: 'NEW_GAME' }
+  /** The host: an away player passes their turn without scoring. */
+  | { type: 'SKIP'; playerId: string }
   | { type: 'RULES'; rules: KniffelRules };
 
 export const INITIAL_KNIFFEL_ROOM: KniffelRoomState = {
@@ -37,6 +44,16 @@ export const INITIAL_KNIFFEL_ROOM: KniffelRoomState = {
 };
 
 const isDie = (n: number) => Number.isInteger(n) && n >= 1 && n <= 6;
+
+/** The next seat after `from` that still has a box to fill. */
+function openPlayerAfter(state: KniffelRoomState, from: number): number {
+  const count = state.players.length;
+  for (let step = 1; step <= count; step++) {
+    const index = (from + step) % count;
+    if (!checkGameOver([state.players[index]])) return index;
+  }
+  return from;
+}
 
 export function kniffelRoomReducer(
   state: KniffelRoomState,
@@ -89,12 +106,35 @@ export function kniffelRoomReducer(
         if (possible === undefined || (action.score !== possible && action.score !== 0))
           return state;
       }
-      return { ...state, ...kniffelReducer(state, { ...action, type: 'SCORE_CATEGORY' }) };
+      const next = { ...state, ...kniffelReducer(state, { ...action, type: 'SCORE_CATEGORY' }) };
+      // A skipped turn leaves boxes open: players who have none left do not get the next turn.
+      if (next.isGameOver || action.category === 'kniffel_bonus') return next;
+      if (!checkGameOver([next.players[next.activePlayerIndex]])) return next;
+      return { ...next, activePlayerIndex: openPlayerAfter(next, state.activePlayerIndex) };
+    }
+    case 'SKIP': {
+      const current = state.activePlayerIndex;
+      if (state.isGameOver || state.players[current]?.id !== action.playerId) return state;
+      // With nobody else left to score, the game ends; open boxes count nothing.
+      const others = state.players.filter((_, i) => i !== current);
+      if (checkGameOver(others)) return { ...state, isGameOver: true };
+      return {
+        ...state,
+        activePlayerIndex: openPlayerAfter(state, current),
+        dice: [1, 2, 3, 4, 5],
+        heldDice: [false, false, false, false, false],
+        rollCount: 0,
+        bonusTaken: false,
+      };
     }
     default:
       return state;
   }
 }
+
+/** Boxes written on all sheets; it grows with every scored turn. */
+export const filledBoxes = (players: KniffelRoomState['players']): number =>
+  players.reduce((n, p) => n + Object.values(p.scores).filter((v) => v !== null).length, 0);
 
 /** Whether the host may still switch the rules (no score written yet, or the game is over). */
 export const rulesChangeable = (state: KniffelRoomState): boolean =>
@@ -108,5 +148,6 @@ export function kniffelRoomAllows(
 ): boolean {
   if (action.type === 'START' || action.type === 'NEW_GAME' || action.type === 'RULES')
     return isHostOrUnclaimed(state.hostId, from);
+  if (action.type === 'SKIP') return isHostSender(state.hostId, from);
   return state.players[state.activePlayerIndex]?.id === from;
 }

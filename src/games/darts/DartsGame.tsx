@@ -20,7 +20,7 @@ export function DartsGame() {
   usePageTitle(t('games.darts.title'));
   const { setMenuItems } = useHeaderLayout();
   const gameState = useDartsGame();
-  useWakeLock(gameState.winner === null);
+  useWakeLock(gameState.result.status === 'running');
   // Phone held sideways: scoreboard left, input pad right, so both stay visible.
   const sideBySide = useIsShortLandscape();
   const [settingsOpen, setSettingsOpen] = useState(false);

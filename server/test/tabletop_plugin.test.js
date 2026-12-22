@@ -182,6 +182,18 @@ test('Tabletop Plugin - Endpoints, Scanner & Media Serving', async (t) => {
     });
     assert.strictEqual(resPostInvalid.status, 400);
 
+    // A missing, malformed or non-object body -> 400, never a 500
+    for (const method of ['POST', 'DELETE']) {
+      for (const body of [undefined, '{bad', 'null', '[]', '"text"']) {
+        const res = await app.request('/api/tabletop/config/directories', {
+          method,
+          headers: { 'Content-Type': 'application/json', ...auth },
+          body,
+        });
+        assert.strictEqual(res.status, 400, `${method} with body ${body}`);
+      }
+    }
+
     // POST valid directory
     const newDir = path.join(tempDir, 'AnotherDir');
     fs.mkdirSync(newDir, { recursive: true });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyWordleRecord, submitWordleGuess } from './wordleSubmit';
+import { applyWordleRecord, displayedStreak, submitWordleGuess } from './wordleSubmit';
 import type { WordleState, WordleStats } from './types';
 
 const base = (over: Partial<WordleState> = {}): WordleState => ({
@@ -85,10 +85,49 @@ describe('applyWordleRecord', () => {
     expect(twice).toBe(once);
   });
 
-  it('records a practice game without a date', () => {
-    const rec = { won: false, guessCount: 6, mode: 'practice' as const, dateKey: '2026-01-01' };
-    const s = applyWordleRecord(emptyStats(), rec);
-    expect(s.played).toBe(1);
-    expect(s.lastCompletedDate).toBeUndefined();
+  const daily = (dateKey: string, won = true) => ({
+    won,
+    guessCount: 3,
+    mode: 'daily' as const,
+    dateKey,
+  });
+
+  it.each(['practice', 'duel'] as const)('ignores a %s game', (mode) => {
+    const stats = emptyStats();
+    expect(applyWordleRecord(stats, { ...daily('2026-01-01'), mode })).toBe(stats);
+  });
+
+  it('continues the streak from the day before, also across months and years', () => {
+    let s = applyWordleRecord(emptyStats(), daily('2025-12-31'));
+    s = applyWordleRecord(s, daily('2026-01-01'));
+    expect(s.currentStreak).toBe(2);
+    expect(s.maxStreak).toBe(2);
+  });
+
+  it('a skipped day restarts the streak', () => {
+    let s = applyWordleRecord(emptyStats(), daily('2026-01-01'));
+    s = applyWordleRecord(s, daily('2026-01-02'));
+    s = applyWordleRecord(s, daily('2026-01-04'));
+    expect(s.currentStreak).toBe(1);
+    expect(s.maxStreak).toBe(2);
+  });
+
+  it('ignores a date earlier than the last completed one', () => {
+    const s = applyWordleRecord(emptyStats(), daily('2026-01-05'));
+    expect(applyWordleRecord(s, daily('2026-01-04'))).toBe(s);
+  });
+});
+
+describe('displayedStreak', () => {
+  const stats = { ...emptyStats(), currentStreak: 4, lastCompletedDate: '2026-02-28' };
+
+  it('shows the streak on the completion day and the day after', () => {
+    expect(displayedStreak(stats, '2026-02-28')).toBe(4);
+    expect(displayedStreak(stats, '2026-03-01')).toBe(4);
+  });
+
+  it('shows 0 once a day was skipped or without a completed daily', () => {
+    expect(displayedStreak(stats, '2026-03-02')).toBe(0);
+    expect(displayedStreak({ ...stats, lastCompletedDate: undefined }, '2026-03-01')).toBe(0);
   });
 });

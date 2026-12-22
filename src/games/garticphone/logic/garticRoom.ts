@@ -7,18 +7,27 @@
 import {
   addPlayerToGarticGame,
   createInitialGarticState,
+  getPlayerTaskForRound,
   startGarticGame,
   submitPlayerGarticStep,
+  isPlayingGartic,
 } from '../garticEngine';
 import type { GarticGameState, GarticPlayer } from '../types';
 import { isHostSender } from '../../../modules/room-game';
 
 export type GarticRoomAction =
   | { type: 'join'; player: GarticPlayer }
-  | { type: 'stepSubmit'; playerId: string; content: string }
+  /** `roundIndex` drops a submit that arrives after its round (older apps send none). */
+  | { type: 'stepSubmit'; playerId: string; content: string; roundIndex?: number }
   | { type: 'reveal'; bookIndex: number; stepIndex: number }
   | { type: 'restart' }
-  | { type: 'forceEnd' };
+  | { type: 'forceEnd' }
+  /** The host: hands in an empty step for an away player, so the round can end. */
+  | { type: 'skip'; playerId: string };
+
+/** What a skipped step holds: a dash, or a drawing without a stroke. */
+const SKIPPED_TEXT = '—';
+const SKIPPED_DRAWING = JSON.stringify({ elements: [] });
 
 /** Guest placeholder until the host's first state arrives. */
 export function emptyGarticState(roomId: string): GarticGameState {
@@ -33,6 +42,7 @@ export function garticRoomReducer(
     case 'join':
       return addPlayerToGarticGame(state, action.player);
     case 'stepSubmit':
+      if (action.roundIndex !== undefined && action.roundIndex !== state.roundIndex) return state;
       return submitPlayerGarticStep(state, action.playerId, action.content);
     case 'reveal':
       return state.currentRevealBookIndex === action.bookIndex &&
@@ -47,6 +57,13 @@ export function garticRoomReducer(
       return startGarticGame({ ...state, phase: 'prompt', roundIndex: 0, books: [] });
     case 'forceEnd':
       return state.phase === 'lobby' ? state : { ...state, phase: 'lobby' };
+    case 'skip': {
+      // A late joiner waits for the next game: nothing is owed.
+      if (!isPlayingGartic(state, action.playerId)) return state;
+      const { taskType } = getPlayerTaskForRound(state, action.playerId);
+      const content = taskType === 'drawing' ? SKIPPED_DRAWING : SKIPPED_TEXT;
+      return submitPlayerGarticStep(state, action.playerId, content);
+    }
   }
 }
 

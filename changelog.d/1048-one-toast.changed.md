@@ -1,0 +1,1 @@
+- **One kind of toast** (#1048): all short notices look and behave the same: top centre, one after the other instead of on top of each other, 5 seconds, announced by screen readers, and a tap elsewhere no longer dismisses them.

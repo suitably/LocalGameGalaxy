@@ -4,6 +4,7 @@ import path from 'node:path';
 import { serverConfig } from '../../../config';
 import { scanGames } from '../services/scanner';
 import { warnUnmountedDataFolders } from '../../../core/dataFolders';
+import { readJsonObject } from '../../../utils/body';
 import type { HonoEnv } from '../../../core/types';
 
 export const tabletopConfigRouter = new Hono<HonoEnv>();
@@ -15,7 +16,7 @@ tabletopConfigRouter.get('/api/tabletop/config', (c) => {
 
 // POST /api/tabletop/config/directories — Add directory and trigger scan
 tabletopConfigRouter.post('/api/tabletop/config/directories', async (c) => {
-  const body = await c.req.json().catch(() => ({}));
+  const body = await readJsonObject(c);
   const rawPath = typeof body.path === 'string' ? body.path.trim() : '';
 
   if (!rawPath) {
@@ -41,7 +42,7 @@ tabletopConfigRouter.post('/api/tabletop/config/directories', async (c) => {
 
 // DELETE /api/tabletop/config/directories — Remove directory and trigger scan
 tabletopConfigRouter.delete('/api/tabletop/config/directories', async (c) => {
-  const body = await c.req.json().catch(() => ({}));
+  const body = await readJsonObject(c);
   const rawPath = typeof body.path === 'string' ? body.path.trim() : '';
 
   if (!rawPath) {

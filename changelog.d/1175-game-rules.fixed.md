@@ -1,0 +1,2 @@
+- **Game Table** (#1175): a card moved out of a deck leaves the deck's list, and rotations stay between 0 and 359 degrees.
+- **Party room** (#1175): a score that is reset is no longer raised again by an older copy.

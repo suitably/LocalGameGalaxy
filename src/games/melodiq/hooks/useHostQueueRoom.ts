@@ -57,7 +57,7 @@ export function useHostQueueRoom(): void {
   // Phones get covers they can display; the now-playing cover URL becomes a thumbnail (#1025)
   const [thumbnailsReady, setThumbnailsReady] = useState(0);
   useEffect(() => {
-    if (room) dispatch(hostQueueActionForPhones(queue, nowPlaying));
+    if (room) dispatch(hostQueueActionForPhones(queue, nowPlaying, Date.now()));
   }, [room, dispatch, queue, nowPlaying, thumbnailsReady]);
   useEffect(() => {
     const url =

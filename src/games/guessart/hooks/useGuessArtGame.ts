@@ -32,9 +32,6 @@ export interface UseGuessArtGameResult {
     name?: string;
     players?: { id: string; name: string }[];
   }) => Promise<void>;
-  /** Names of players who just joined from another device (cleared by `clearJoined`). */
-  joinedNames: string[];
-  clearJoined: () => void;
 }
 
 export const useGuessArtGame = (gameId: string | null, language: string): UseGuessArtGameResult => {
@@ -80,7 +77,7 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
     },
     [setSnapshot],
   );
-  const { joinedNames, noteJoined, clearJoined } = useGuessArtSeats(game, applySnapshot);
+  const { noteJoined } = useGuessArtSeats(game, applySnapshot);
 
   // Subscribe to ephemeral mailbox and track active screen game
   useEffect(() => {
@@ -303,7 +300,5 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
     submitGuess,
     requestHint,
     updateGameDetails,
-    joinedNames,
-    clearJoined,
   };
 };

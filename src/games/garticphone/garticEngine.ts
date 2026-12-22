@@ -45,10 +45,6 @@ export const createInitialGarticState = (
     assignments,
     currentRevealBookIndex: 0,
     currentRevealStepIndex: 0,
-    settings: {
-      drawTimeSeconds: 75,
-      guessTimeSeconds: 35,
-    },
   };
 };
 
@@ -79,8 +75,17 @@ export const startGarticGame = (state: GarticGameState): GarticGameState => {
   };
 };
 
+/** A player takes part in the running game if they own a book; everyone else waits. */
+export const isPlayingGartic = (state: GarticGameState, playerId: string): boolean =>
+  state.books.some((b) => b.ownerId === playerId);
+
+/** The players of the running game. */
+export const getGarticParticipants = (state: GarticGameState): GarticPlayer[] =>
+  state.players.filter((p) => isPlayingGartic(state, p.id));
+
 /**
- * Adds a new player seamlessly to an active or ongoing match without disturbing existing assignments.
+ * Adds a player. Before the first step is submitted they are seated with their own book;
+ * later they have none and wait for the next game (`startGarticGame`).
  */
 export const addPlayerToGarticGame = (
   state: GarticGameState,
@@ -95,26 +100,18 @@ export const addPlayerToGarticGame = (
     ...player,
     name: uniqueName,
   };
+  const players = [...state.players, newPlayer];
 
-  const newBook: GarticBook = {
-    ownerId: newPlayer.id,
-    ownerName: newPlayer.name,
-    steps: [],
-  };
+  const notStarted = state.phase === 'prompt' && state.books.every((b) => b.steps.length === 0);
+  if (!notStarted) return { ...state, players };
 
-  const updatedPlayers = [...state.players, newPlayer];
-  const updatedBooks = [...state.books, newBook];
-  const updatedAssignments: Record<string, string> = {
-    ...(state.assignments || {}),
-    [newPlayer.id]: newPlayer.id,
-  };
-
+  const books = [...state.books, { ownerId: newPlayer.id, ownerName: newPlayer.name, steps: [] }];
   return {
     ...state,
-    players: updatedPlayers,
-    books: updatedBooks,
-    assignments: updatedAssignments,
-    totalRounds: Math.max(state.totalRounds, updatedPlayers.length),
+    players,
+    books,
+    assignments: { ...(state.assignments || {}), [newPlayer.id]: newPlayer.id },
+    totalRounds: books.length,
   };
 };
 
@@ -125,15 +122,9 @@ export const getPlayerAssignedBook = (
   state: GarticGameState,
   playerId: string,
 ): GarticBook | null => {
-  if (state.assignments?.[playerId] === '') return null;
+  if (!isPlayingGartic(state, playerId) || state.assignments?.[playerId] === '') return null;
   const assignedOwnerId = state.assignments?.[playerId] || playerId;
-  const found = state.books.find((b) => b.ownerId === assignedOwnerId);
-  if (found) return found;
-  const pIndex = state.players.findIndex((p) => p.id === playerId);
-  if (pIndex >= 0 && state.books[pIndex]) {
-    return state.books[pIndex];
-  }
-  return state.books[0] || null;
+  return state.books.find((b) => b.ownerId === assignedOwnerId) ?? null;
 };
 
 /**
@@ -145,6 +136,14 @@ export const isPlayerFinishedCurrentRound = (state: GarticGameState, playerId: s
     b.steps.some((s) => s.authorId === playerId && s.roundIndex === state.roundIndex),
   );
 };
+
+/** The players the running round still waits for (not late joiners, not who sits it out). */
+export const getGarticWaitingFor = (state: GarticGameState): GarticPlayer[] =>
+  state.phase === 'lobby' || state.phase === 'reveal' || state.phase === 'finished'
+    ? []
+    : getGarticParticipants(state).filter(
+        (p) => state.assignments?.[p.id] !== '' && !isPlayerFinishedCurrentRound(state, p.id),
+      );
 
 /**
  * Returns the assigned task for a specific player in the current round.
@@ -218,8 +217,9 @@ export const submitPlayerGarticStep = (
     books: updatedBooks,
   };
 
-  // Check if all players have completed their task for this round
-  const allCompleted = state.players.every(
+  // Check if all participants have completed their task for this round
+  const participants = getGarticParticipants(tempState);
+  const allCompleted = participants.every(
     (p) => state.assignments?.[p.id] === '' || isPlayerFinishedCurrentRound(tempState, p.id),
   );
 
@@ -237,23 +237,23 @@ export const submitPlayerGarticStep = (
       };
     }
 
-    // Rotate assignments among all active players
+    // Rotate assignments among the participants
     const nextAssignments: Record<string, string> = {};
-    const numPlayers = state.players.length;
+    const numPlayers = participants.length;
     const taken = new Set<string>();
     const wrote = (owner: string, pid: string) =>
       updatedBooks.find((b) => b.ownerId === owner)?.steps.some((s) => s.authorId === pid) ?? false;
-    const preferred = state.players.map((_p, idx) => {
-      const prevPlayer = state.players[(idx - 1 + numPlayers) % numPlayers];
+    const preferred = participants.map((_p, idx) => {
+      const prevPlayer = participants[(idx - 1 + numPlayers) % numPlayers];
       return state.assignments?.[prevPlayer.id] || prevPlayer.id;
     });
-    // '' = no book left that this player has not written in (late joiner): sits the round out.
+    // '' = no book left that this player has not written in: sits the round out.
     const pick = (pid: string, want: string): string => {
       if (!taken.has(want) && !wrote(want, pid)) return want;
       const alt = updatedBooks.find((b) => !taken.has(b.ownerId) && !wrote(b.ownerId, pid));
       return alt ? alt.ownerId : '';
     };
-    state.players.forEach((p, idx) => {
+    participants.forEach((p, idx) => {
       const owner = pick(p.id, preferred[idx]);
       if (owner) taken.add(owner);
       nextAssignments[p.id] = owner;

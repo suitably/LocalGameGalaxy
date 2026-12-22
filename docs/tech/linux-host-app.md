@@ -25,6 +25,7 @@ sources:
   - '.github/workflows/linux-app.yml'
   - '.github/workflows/linux-flatpak.yml'
   - '.github/workflows/linux-release.yml'
+  - '.github/workflows/linux-update-check.yml'
   - 'linux/release.toml'
   - 'server/src/core/configSources.ts'
   - 'server/src/core/pairing.ts'
@@ -36,18 +37,25 @@ Why it exists and why it is built this way: [ADR-0012](../adr/0012-linux-host-ap
 
 ## 1. What it does
 
-One window (`ludus/window.py`): a "Run Server" switch with the state, the server's address in the local network, a "Direct Party Rooms" row while the server runs (`GET /api/room-listener`: "On (UDP <port>)", "Off: helper not installed", or "Off: helper not running" after 10 tries), the server log (pushed page, `log_page.py`), the song folder, and the bottom button **Open Game**. The app starts the server when its window first opens and stops it when the app ends (also on SIGTERM, SIGINT and SIGHUP).
+One window (`ludus/window.py`): a "Run Server" switch with the state, the server's address in the local network, a "Direct Party Rooms" row while the server runs (`GET /api/room-listener`: "On (UDP <port>)", "Off: helper not installed", or "Off: helper not running" after 10 tries), the server log (pushed page, `log_page.py`), the song folder with its free space, the downloads (row with counts; §1a), and the bottom button **Open Game**. The app starts the server when its window first opens and stops it when the app ends (also on SIGTERM, SIGINT and SIGHUP).
+
+## 1a. Downloads
+
+The "Downloads" row of the "Songs" group shows the counts (e.g. "1 running, 2 waiting") and opens a page (`ludus/downloads_page.py`) with one row per job: "Artist – Title", its status, a progress bar for the running one, the error of a failed one; running first, then waiting, failed, done. Search and start stay in the web app. While the server is not running the row is insensitive and says so.
+
+`ludus/downloads_monitor.py` asks `GET /api/usdb/jobs` every 3 s through `phosh_toolkit.tasks`, only while the server is running and the window is mapped and not suspended; the row and the open page share that one poll. After a failed request the last list stays.
 
 ## 2. Running the server
 
-| Job                      | File                         | Notes                                                                                                                                                                                                                                                                                                                                                      |
-| ------------------------ | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| What to run              | `ludus/server/command.py`    | `node <entry>`; entry is `$LUDUS_SERVER_ENTRY`, else meson option `server_entry`, else `server/dist/index.js` of the source tree; node is `$LUDUS_NODE`, else `node` in `PATH`                                                                                                                                                                             |
-| Room listener            | `ludus/server/command.py`    | `find_listener`: `$LUDUS_LISTENER`, else `nexumia-listener` next to the server's entry file, in `PATH`, or `listener/` of the source tree. When found, the server gets `ROOM_LISTENER_BIN` and starts it (direct party rooms, [ROOM-LISTENER](../tasks/ROOM-LISTENER.md)); without it nothing changes. The Flatpak installs it next to the entry file (§6) |
-| Process and state        | `ludus/server/supervisor.py` | `Gio.Subprocess`; states `stopped`, `starting`, `running`, `failed`; `running` after `GET /health` answers `ok` (polled every 0.5 s, 120 tries)                                                                                                                                                                                                            |
-| Log lines                | `ludus/server/output.py`     | last 500 lines; token line, `code=` / `token=` / `apiKey=` in links and the run's token are replaced by `[hidden]`                                                                                                                                                                                                                                         |
-| HTTP calls to the server | `ludus/server/client.py`     | `127.0.0.1`, never through a proxy                                                                                                                                                                                                                                                                                                                         |
-| Addresses                | `ludus/server/links.py`      | pairing link, LAN address                                                                                                                                                                                                                                                                                                                                  |
+| Job                      | File                                     | Notes                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------ | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What to run              | `ludus/server/command.py`                | `node <entry>`; entry is `$LUDUS_SERVER_ENTRY`, else meson option `server_entry`, else `server/dist/index.js` of the source tree; node is `$LUDUS_NODE`, else `node` in `PATH`                                                                                                                                                                             |
+| Room listener            | `ludus/server/command.py`                | `find_listener`: `$LUDUS_LISTENER`, else `nexumia-listener` next to the server's entry file, in `PATH`, or `listener/` of the source tree. When found, the server gets `ROOM_LISTENER_BIN` and starts it (direct party rooms, [ROOM-LISTENER](../tasks/ROOM-LISTENER.md)); without it nothing changes. The Flatpak installs it next to the entry file (§6) |
+| Process and state        | `ludus/server/supervisor.py`             | `Gio.Subprocess`; states `stopped`, `starting`, `running`, `failed`; `running` after `GET /health` answers `ok` (polled every 0.5 s, 120 tries)                                                                                                                                                                                                            |
+| Log lines                | `ludus/server/output.py`                 | last 500 lines; token line, `code=` / `token=` / `apiKey=` in links and the run's token are replaced by `[hidden]`                                                                                                                                                                                                                                         |
+| HTTP calls to the server | `ludus/server/client.py`                 | `127.0.0.1`, never through a proxy: health, pairing code, room listener state, download jobs (`download_jobs`, without the jobs' log lines, error texts redacted)                                                                                                                                                                                          |
+| Downloads and space      | `ludus/downloads.py`, `ludus/library.py` | counts per status and the running job (`summary`); bytes free for the song folder (`free_space`)                                                                                                                                                                                                                                                           |
+| Addresses                | `ludus/server/links.py`                  | pairing link, LAN address                                                                                                                                                                                                                                                                                                                                  |
 
 Environment of the server process ([config sources](../../server/src/core/configSources.ts)): `PORT` (3000), `SECURITY_TOKEN`, `CONFIG_PATH` and `MODELS_DIR` in the app's data folder, `MUSIC_DIR` (song folder), `NO_BROWSER=true`, `NODE_ENV=production`. The working directory is the data folder.
 
@@ -58,6 +66,8 @@ A failed start or a crash shows an `AdwBanner` with the reason (missing Node, mi
 ## 3. Opening the game
 
 `ludus/game_launcher.py`: every **Open Game** asks the server for a one-time code (`POST /api/pair/code` with the master token) and opens `https://games.nexumia.de/settings/connectivity?pair=http://localhost:<port>&code=…` in the default browser. The web app decides what the link means ([server-security §3a](server-security.md#3a-one-time-pairing-148)): a browser that already holds a key the server accepts goes straight to the hub and the code expires unused; any other browser trades the code for an API key without asking, because the server is on the same device, and then goes to the hub as well. The app therefore keeps no "paired" state (0.1.0–0.1.2 did, and a browser that lost or never got its key stayed unpaired until "Pair Browser Again").
+
+**Without internet.** The page comes from the browser's service worker cache, so Open Game works offline once the game was opened in that browser with internet; the companion server does not serve the web app ([ADR-0016](../adr/0016-one-web-origin.md), `npm run e2e:offline-host`). **Unverified:** measured only in desktop Chromium with a `localhost` page as the hosted site, not on the phone or with the real one.
 
 **Unverified:** pairing from a browser on the phone itself (the page is HTTPS, the server `http://localhost`); browsers treat `localhost` as secure, but this was not tried on the phone.
 
@@ -71,13 +81,13 @@ A failed start or a crash shows an `AdwBanner` with the reason (missing Node, mi
 
 ## 5. Run, test, build
 
-- From the source tree and tests: `linux/README.md`. Tests use a stand-in server (`linux/tests/fake_server.py`) on a real GLib main loop; CI job "Linux app tests" (`.github/workflows/linux-app.yml`, phosh-toolkit pinned to v0.10.0).
+- From the source tree and tests: `linux/README.md`. Tests use a stand-in server (`linux/tests/fake_server.py`) on a real GLib main loop; CI job "Linux app tests" (`.github/workflows/linux-app.yml`, phosh-toolkit pinned to v0.15.0).
 - `meson setup build linux && meson install -C build` installs the package, launcher, desktop file, metainfo and icon.
 - Design: libadwaita defaults; accent "Sun" `#ffc233` with `#17141c` text ([DESIGN.md](../../DESIGN.md)), set in `ludus/style.css`.
 
 ## 6. Flatpak
 
-`linux/de.nexumia.Ludus.yml` (GNOME runtime 51), built for x86_64 and aarch64 by the workflow "Linux app Flatpak" (`.github/workflows/linux-flatpak.yml`, phosh-toolkit's reusable workflow v0.10.0; runs when `linux/**`, `server/**` or `listener/**` changes). The bundles are workflow artifacts `de.nexumia.Ludus-<arch>`; published builds: §7.
+`linux/de.nexumia.Ludus.yml` (GNOME runtime 51), built for x86_64 and aarch64 by the workflow "Linux app Flatpak" (`.github/workflows/linux-flatpak.yml`, phosh-toolkit's reusable workflow v0.15.0; runs when `linux/**`, `server/**` or `listener/**` changes). The bundles are workflow artifacts `de.nexumia.Ludus-<arch>`; published builds: §7.
 
 | Module             | What it puts into the bundle                                                                                                                                                                            |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -96,6 +106,13 @@ A failed start or a crash shows an `AdwBanner` with the reason (missing Node, mi
 
 **Unverified:** the bundle was not installed or run on the phone (the phone's firewall may need a rule for UDP 47800); a YouTube download inside the sandbox (yt-dlp with Node as runtime, the runtime's ffmpeg and its codecs) was not tried.
 
+### Module updates
+
+The workflow "Linux app update check" (`.github/workflows/linux-update-check.yml`, Mondays and by hand) calls the toolkit's `update-check.yml`. It reads the `x-checker-data` blocks of the manifest and opens one pull request with the new URLs and checksums; a second job opens an issue when Flathub has a newer GNOME runtime.
+
+- **Token.** `RELEASE_TOKEN` is passed as `UPDATE_TOKEN`, so CI runs on the pull request. Without the secret the workflow falls back to `GITHUB_TOKEN`: the pull request then starts no workflow and needs the repository setting _Allow GitHub Actions to create and approve pull requests_.
+- **Reviewing the pull request.** Update the versions in [dependencies §5](dependencies.md#5-modules-bundled-in-the-linux-app-flatpak). The check "Changelog" asks for a `linux/changelog.d/` fragment (or the label `no-changelog`). A `phosh-toolkit` module update must move the workflows' pinned toolkit commit too. Check that `yt-dlp-ejs` is the version the new `yt-dlp` expects: the checker updates each on its own and the build installs with `--no-deps`.
+
 ## 7. Releases and the app repository
 
 The app reaches the phone through the shared Flatpak repository `flatpak.nexumia.de` ([nexumia-de/phosh-apps](https://github.com/nexumia-de/phosh-apps), line `suitably/LocalGameGalaxy ludus-v*` in its `apps.txt`), as two apps side by side:
@@ -111,10 +128,10 @@ The app reaches the phone through the shared Flatpak repository `flatpak.nexumia
 - **Nightly variant.** `-Dprofile=development` (meson) builds the app as `de.nexumia.Ludus.Devel` with its own desktop file, metainfo and icon name (`linux/build-aux/nightly.py`) and a striped header bar. Stable and nightly keep separate settings and server data, but both use port 3000, so run one at a time.
 - **With every Nexumia release.** The Nexumia release pull request (`changelog-release.yml`, job `release-pr`) adds the fragment "The built-in Nexumia server is updated to version X.Y.Z." and runs `release.py prepare` for `linux/`, so merging it also tags `ludus-v<version>` (patch bump, or minor when `feature` fragments are waiting). "Linux app release" by hand stays for releases in between and for a version chosen by hand.
 - **Screenshots.** `linux/release.toml` lists two shots, the main window and the server log (opened by the action `app.server-log`, Ctrl+L). "Linux app Flatpak" takes them from the built x86_64 stable app (artifact `de.nexumia.Ludus-screenshots`), which is also its smoke test; a pull request takes each once at phone size. `release.py prepare` writes the `<screenshots>` element with the captions and the tag's asset URLs into the metainfo, so the metainfo lists none until the next release pull request.
-- **Demo mode.** The shots set `LUDUS_DEMO=screenshots` (`ludus/demo.py`): fixed address and song folder, direct party rooms shown as on, a server shown as running that is never started, no token or pairing code, no settings written (`settings_file.py`), Open Game and the folder chooser disabled. Only that exact value switches it on.
+- **Demo mode.** The shots set `LUDUS_DEMO=screenshots` (`ludus/demo.py`): fixed address, song folder, free space and downloads (never polled), direct party rooms shown as on, a server shown as running that is never started, no token or pairing code, no settings written (`settings_file.py`), Open Game and the folder chooser disabled. Only that exact value switches it on.
 - **Latest release.** A published `ludus-v*` release would become GitHub's "latest" release and break `releases/latest/download/nexumia-server-*`; the job `keep-nexumia-latest` (`linux-flatpak.yml`, tag runs only) marks the newest `v*` release as latest again.
-- **Secrets** (repository settings): `RELEASE_TOKEN` (shared with `changelog-release.yml`; release pull request and tag) and `PUBLISH_TOKEN` (tells phosh-apps to publish at once; without it its daily run does).
+- **Secrets** (repository settings): `RELEASE_TOKEN` (shared with `changelog-release.yml`; release pull request and tag, update pull request) and `PUBLISH_TOKEN` (tells phosh-apps to publish at once; without it its daily run does).
 
 ## 8. Not built yet
 
-No update check for the manifest's modules. Order and details: [task spec](../tasks/LINUX-HOST-APP.md).
+No slice is waiting to be built; the checks on the phone are open: [task spec](../tasks/LINUX-HOST-APP.md).

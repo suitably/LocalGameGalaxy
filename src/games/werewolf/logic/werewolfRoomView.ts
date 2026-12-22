@@ -13,6 +13,7 @@ import {
   currentNightRole,
   nightActorIds,
   tallyRoomVotes,
+  waitingIds,
   type RoomInsight,
   type RoomSeat,
   type WerewolfRoomState,
@@ -52,6 +53,8 @@ export interface WerewolfRoomView {
   packEndsAt: number | null;
   /** Living players ready to vote (day). */
   readyCount: number;
+  /** Players the host may skip by day; always empty at night. */
+  waiting: string[];
   /** Who died last night (day only). */
   victims: string[];
   /** The hunter who has to shoot now. */
@@ -137,6 +140,7 @@ export function werewolfRoomView(state: WerewolfRoomState, seat: number | null):
     callIndex: state.nightStep,
     packEndsAt: state.packEndsAt,
     readyCount: state.ready.length,
+    waiting: waitingIds(state),
     victims: game.phase === 'DAY' ? game.nightActionLog : [],
     hunter: game.phase === 'HUNTER_SHOT' ? (game.pendingHunterIds[0] ?? null) : null,
     winner: game.winner,

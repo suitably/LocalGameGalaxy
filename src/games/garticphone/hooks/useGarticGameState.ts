@@ -3,19 +3,26 @@
  *
  * Runs the game on the shared room transport (`useRoomReducer`, gameKey `garticphone`): the
  * party host applies every action, guests send theirs and render the host's state. The roster
- * comes from `usePartyRoomPlayers`.
+ * comes from `usePartyRoomPlayers`. Drawings travel beside the state (`useRoomBlobs`): the state
+ * names them, and the returned `gameState` has them put back.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { createInitialGarticState, getPlayerTaskForRound } from '../garticEngine';
 import { emptyGarticState, garticRoomAllows, garticRoomReducer } from '../logic/garticRoom';
 import type { GarticRoomAction } from '../logic/garticRoom';
+import {
+  garticDrawingContent,
+  garticDrawingRefs,
+  withGarticDrawings,
+} from '../logic/garticDrawings';
 import { parseGameUrlParams } from '../../../modules/sharing';
-import { useRoomReducer } from '../../../modules/room-game';
+import { adoptHost, useRoomBlobs, useRoomReducer } from '../../../modules/room-game';
 import {
   usePartyRoomPlayers,
   universalPartyManager,
   getOrCreatePlayerName,
+  useOnPlayerReturn,
 } from '../../../modules/party';
 import type { GarticGameState, GarticPlayer } from '../types';
 
@@ -33,13 +40,14 @@ export function useGarticGameState({ initialRoomId }: UseGarticGameStateOptions 
     return room?.toUpperCase().trim() || universalPartyManager.getRoomState()?.roomId || LOCAL_ROOM;
   }, [initialRoomId]);
 
-  const room = usePartyRoomPlayers(roomId);
+  // Every device holds the whole state, so a new host goes on from its own copy (ADR-0015).
+  const room = usePartyRoomPlayers(roomId, { liveHost: true });
   const myPlayerId = room.myId;
   const myPlayerName = room.me?.name ?? getOrCreatePlayerName();
   const isHost = roomId === LOCAL_ROOM || room.isHost;
 
-  // The host's roster is read once; later arrivals are joined below.
-  const [initialState] = useState<GarticGameState>(() => {
+  // The host's roster is read when this device becomes host; later arrivals are joined below.
+  const initialState = useMemo<GarticGameState>(() => {
     if (!isHost) return emptyGarticState(roomId);
     const roster: GarticPlayer[] = room.players.map((p) => ({
       id: p.id,
@@ -49,10 +57,13 @@ export function useGarticGameState({ initialRoomId }: UseGarticGameStateOptions 
     }));
     const activeGameId = universalPartyManager.getRoomState()?.gameId || undefined;
     return createInitialGarticState(myPlayerId, myPlayerName, roomId, roster, activeGameId);
-  });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost, roomId]);
+
+  const adoptState = useCallback((s: GarticGameState) => adoptHost(s, myPlayerId), [myPlayerId]);
 
   const {
-    state: gameState,
+    state: roomState,
     rev,
     dispatch,
     synced,
@@ -64,9 +75,35 @@ export function useGarticGameState({ initialRoomId }: UseGarticGameStateOptions 
     reducer: garticRoomReducer,
     authorize: garticRoomAllows,
     initialState,
+    adoptState,
     // A party game goes on while players visit the lobby (#657); a local one ends with its page.
     keepAlive: roomId !== LOCAL_ROOM,
   });
+
+  const { blobs, version } = useRoomBlobs({
+    gameKey: 'garticphone',
+    roomId,
+    playerId: myPlayerId,
+    isHost,
+    keepAlive: roomId !== LOCAL_ROOM,
+  });
+  useEffect(() => {
+    // Not the placeholder before the first real state: it names nothing and would release all.
+    if (rev > 0) blobs.need(garticDrawingRefs(roomState));
+  }, [blobs, roomState, rev]);
+  // A given-up drawing is asked for again once someone who may hold it is back.
+  useOnPlayerReturn(roomId, () => blobs.retryLost());
+  const gameState = useMemo(
+    () =>
+      withGarticDrawings(
+        roomState,
+        (ref) => blobs.get(ref),
+        (ref) => blobs.isLost(ref),
+      ),
+    // `version` changes when a drawing arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [roomState, blobs, version],
+  );
 
   // The host's first action: it gives the state revision 1, which guests then accept. A host
   // that comes back from the lobby finds its running game (rev > 0) and must not deal again.
@@ -105,7 +142,17 @@ export function useGarticGameState({ initialRoomId }: UseGarticGameStateOptions 
     previousStep,
     hasSubmitted,
     submitStep: (content: string) =>
-      dispatch({ type: 'stepSubmit', playerId: myPlayerId, content }),
+      dispatch({
+        type: 'stepSubmit',
+        playerId: myPlayerId,
+        // A drawing goes out first, on its own; the state only names it.
+        content: taskType === 'drawing' ? garticDrawingContent(blobs.put(content)) : content,
+        roundIndex: gameState.roundIndex,
+      }),
+    /** A room's host; on a single device everyone is at the screen. */
+    isPartyHost: roomId !== LOCAL_ROOM && room.isHost,
+    /** Host: goes on without a player who is away. */
+    skipPlayer: (playerId: string) => dispatch({ type: 'skip', playerId }),
     restartGame: () => dispatch({ type: 'restart' }),
     updateRevealState: (bookIndex: number, stepIndex: number) =>
       dispatch({ type: 'reveal', bookIndex, stepIndex }),

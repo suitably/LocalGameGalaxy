@@ -125,6 +125,16 @@ export const processSchwimmenRound = (
   };
 };
 
+/** How a match stands: `draw` when the last players all went under in the same round. */
+export type SchwimmenOutcome = { kind: 'won'; winner: CardPlayer } | { kind: 'draw' } | null;
+
+export const schwimmenOutcome = (
+  result: Pick<SchwimmenRoundResult, 'isGameOver' | 'winner'>,
+): SchwimmenOutcome => {
+  if (!result.isGameOver) return null;
+  return result.winner ? { kind: 'won', winner: result.winner } : { kind: 'draw' };
+};
+
 /**
  * Helper to manually adjust a player's lives (e.g. +1 life undo or manual life change)
  */

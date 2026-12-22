@@ -91,3 +91,17 @@ describe('GuessArt round over RoomStatePeer', () => {
     expect(b.current.state.round?.drawnById).toBe('a');
   });
 });
+
+describe('guessart with an away player', () => {
+  it('deals the next round, on the host word only', () => {
+    const s = guessArtRoomReducer(initialGuessArtRoom('h'), start);
+    expect(guessArtRoomAllows(s, { type: 'skip', playerId: 'h' }, 'a')).toBe(false);
+    expect(guessArtRoomAllows(s, { type: 'skip', playerId: 'h' }, 'h')).toBe(true);
+    // Not the one the game waits on: nothing happens.
+    expect(guessArtRoomReducer(s, { type: 'skip', playerId: 'b' })).toBe(s);
+    const next = guessArtRoomReducer(s, { type: 'skip', playerId: 'h' });
+    expect(next.game?.status).toBe('selecting');
+    expect(next.round?.drawnById).toBe('a');
+    expect(next.round?.roundNumber).toBe((s.round?.roundNumber ?? 0) + 1);
+  });
+});

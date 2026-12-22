@@ -1,4 +1,8 @@
 {
+  "notify": {
+    "more_one": "+{{count}} more message",
+    "more_other": "+{{count}} more messages"
+  },
   "app": {
     "title": "Nexumia",
     "welcome": "Welcome to the Hub",
@@ -65,7 +69,9 @@
       "restart_desc": "Are you sure you want to restart? All current scores and throws will be lost.",
       "score_label": "Score",
       "last_turn_label": "Last turn",
-      "new_game": "New game"
+      "new_game": "New game",
+      "round": "Round {{current}}/{{total}}",
+      "draw": "Draw"
     },
     "wordle": {
       "title": "Word Guess",
@@ -318,6 +324,7 @@
         "skip": "Skip vote / no elimination"
       },
       "game_over": "Game over",
+      "winner_nobody": "nobody",
       "winner_label": "Winner: {{winner}}",
       "werewolves_win": "The werewolves win!",
       "villagers_win": "The villagers win!",
@@ -357,6 +364,14 @@
         "ready": "Ready to vote",
         "not_ready": "Not ready yet",
         "ready_waiting": "{{count}} of {{total}} are ready. The vote starts when more than half are.",
+        "skip_call": "Skip the current call",
+        "skip_call_confirm": "End the current call? Whoever is up loses this turn.",
+        "skip_player": "Skip {{name}}",
+        "skip_player_confirm": "Skip {{name}}? Only use this if their phone has dropped out.",
+        "skip_hunter": "Skip the hunter's shot",
+        "skip_hunter_confirm": "Continue without the last shot?",
+        "skip_confirm": "Skip",
+        "skip_title": "Lost a phone?",
         "pack_time_left": "{{count}} s left – then the most picked player dies (a tie: nobody)."
       },
       "help": {
@@ -365,7 +380,7 @@
           "One device is passed around: each player secretly looks at their role card, then hands it on.",
           "Night: the narrator calls the roles one by one; werewolves pick a victim and special roles use their power.",
           "Day: everyone discusses who the werewolves are and the village votes someone out.",
-          "The village wins when all werewolves are gone; the werewolves win when they match the villagers in number."
+          "The village wins when all werewolves are gone; the werewolves win when they match the villagers in number. Lovers from different camps win as the last two, the White Werewolf as the only survivor."
         ]
       },
       "editor": {
@@ -597,7 +612,7 @@
       "double_banner_title": "Double numbers mode:",
       "double_banner_desc": "Golden-bordered 2× boxes count as 2 crosses (XX) immediately when crossed!",
       "longo_title": "Color Rows XL (D8 Dice 1–8, Numbers 2–16):",
-      "longo_desc": "Requires 6 crosses to lock (+1 bonus). White dice sum = Lucky Number ➔ Free cross in row with fewest crosses!",
+      "longo_desc": "Lock numbers need 6 crosses before them (+1 bonus). White dice sum = Lucky Number ➔ Free cross in row with fewest crosses!",
       "longo_short_desc": "White dice sum = Lucky Number ➔ Free cross in row with fewest crosses",
       "lucky_numbers": "Lucky numbers",
       "chains_title": "Chains mode:",
@@ -606,7 +621,7 @@
         "default": {
           "crossing": "Cross numbers from left to right. White sum can be used in any row, colored dice only in matching color.",
           "scoring": "Row score increases with total crosses: 1=1, 2=3, 3=6, ..., 12=78 pts. Misses: -5 pts each.",
-          "tip": "Focus on 2 main rows and prepare 5 crosses to unlock the row lock."
+          "tip": "Focus on 2 main rows and collect 5 crosses before the lock number."
         },
         "classic": {
           "crossing": "Standard left-to-right crossing. White dice sum applies to any row; colored die plus white die applies to that color row only.",
@@ -620,7 +635,7 @@
         },
         "gemixxt_b": {
           "crossing": "Row colors are uniform, but numbers are scrambled! Cross strictly from left to right according to the printed layout.",
-          "scoring": "Rows are locked with their rightmost number once at least 5 crosses are placed.",
+          "scoring": "Rows are locked with their rightmost number once at least 5 crosses are already placed before it.",
           "tip": "Check ahead carefully: numbers jump around unpredictably, so plan your jumps wisely."
         },
         "big_points": {
@@ -646,7 +661,7 @@
         "double_numbers": {
           "crossing": "Designated boxes contain double numbers that count as 2 crosses immediately when marked.",
           "scoring": "Standard scoring with accelerated row count progression.",
-          "tip": "Prioritize double number boxes to quickly reach the 5 crosses needed to lock."
+          "tip": "Prioritize double number boxes to quickly reach the 5 crosses needed before the lock number."
         },
         "bonus": {
           "crossing": "Special bonus icons grant instant perks when crossed (extra crosses, shields against misses, or doubling).",
@@ -655,7 +670,7 @@
         },
         "longo": {
           "crossing": "Cross numbers from left to right (2–16 / 16–2). When the white dice roll your Lucky Number, cross the next free number in the row with the fewest crosses!",
-          "scoring": "Standard triangular scoring for up to 16 crosses (up to 136 pts per row). Locking requires 6 crosses and one of the last two numbers (15/16 or 3/2).",
+          "scoring": "Standard triangular scoring for up to 16 crosses (up to 136 pts per row). Locking requires one of the last two numbers (15/16 or 3/2) with 6 crosses already before it.",
           "tip": "Watch the white dice rolls for your lucky numbers to gain extra crosses in your lagging rows."
         },
         "random_mix": {
@@ -720,7 +735,8 @@
           "badge": "Dynamic",
           "desc": "Generates a fresh, balanced scrambled layout for all four rows with a single tap."
         }
-      }
+      },
+      "rules_lock": "The lock number can only be crossed once the row already has {{count}} crosses."
     },
     "guessart": {
       "title": "GuessArt",
@@ -867,6 +883,28 @@
         "show_debug": "Show debug overlay",
         "show_dev_slider": "Show tech/dev slider",
         "show_video_errors": "Show video error messages"
+      },
+      "queue_carry": {
+        "title": "Take over the queue?",
+        "message_one": "The previous host had {{count}} song in the queue that is in this library. It is added behind your own queue.",
+        "message_other": "The previous host had {{count}} songs in the queue that are in this library. They are added behind your own queue.",
+        "none_one": "The previous host had {{count}} song in the queue, and it is not in this library.",
+        "none_other": "The previous host had {{count}} songs in the queue, and none of them is in this library.",
+        "missing_one": "{{count}} song is not in this library (yet). It is offered again once it is:",
+        "missing_other": "{{count}} songs are not in this library (yet). They are offered again once they are:",
+        "stays": "Scores, the playback position and song files stay on the previous host.",
+        "take": "Take over",
+        "later": "Ask later",
+        "discard": "Discard",
+        "more_one": "and {{count}} more song",
+        "more_other": "and {{count}} more songs"
+      },
+      "host_change": {
+        "title": "You are the host now",
+        "message": "Open Melodiq as host on this device. If the previous host had songs in the queue, you are asked whether to take them over.",
+        "open": "Open as host",
+        "later": "Not now",
+        "elsewhere": "Another device hosts this room now. Phones and screens are no longer connected to this one."
       }
     },
     "melodiq_notes": {
@@ -1529,7 +1567,9 @@
         "lives_deducted": "lives deducted",
         "minus_life": "Deduct life",
         "plus_life": "Add life",
-        "lost_life_desc": "loses 1 life"
+        "lost_life_desc": "loses 1 life",
+        "draw_title": "Draw",
+        "draw_desc": "Everyone went under in the same round – nobody wins."
       },
       "ohell": {
         "title": "Oh Hell / Wizard",
@@ -2030,6 +2070,7 @@
         "yourTurn": "Your turn",
         "roundOver": "Round over",
         "matchWon": "{{name}} wins the game",
+        "matchDraw": "Draw – nobody wins",
         "nextRound": "Next round",
         "newMatch": "New game",
         "play": "Play",
@@ -2206,6 +2247,7 @@
           "flipOne": "{{name}} flips a card",
           "drawn": "Drawn",
           "won": "{{name}} wins with the fewest points",
+          "wonShared": "{{name}} share the win",
           "holeOver": "Hole {{hole}} finished",
           "nextHole": "Next hole"
         },
@@ -2237,6 +2279,7 @@
           "drew": "Drawn: {{card}}",
           "lastLap": "{{name}} knocked – last lap",
           "won": "{{name}} wins with the fewest points",
+          "wonShared": "{{name}} share the win with the fewest points",
           "penalty": "{{name}} knocked but was not strictly lowest: +{{points}}",
           "reset": "{{name}} had exactly 100 – back to {{points}}",
           "option": {
@@ -2752,6 +2795,7 @@
       "key_actions": "Actions",
       "perm_manage": "Admin",
       "perm_delete": "Delete songs",
+      "perm_edit_songs": "Change song files (lyrics, video)",
       "perm_tabletop_saves": "Store save games on the server (Tabletop)",
       "perm_tabletop_templates": "Change default game templates (Tabletop)",
       "perm_tabletop_delete": "Delete saved games on the server (Tabletop)",
@@ -3262,12 +3306,54 @@
     "lobbyTitle": "Party room",
     "room": "Party room",
     "invitePrompt": "Invite friends: Scan once for the entire game night.",
+    "away": {
+      "skip": "Skip {{name}}",
+      "text": "{{name}} is away. If the game is waiting for them, you can go on without them.",
+      "confirm": "Skip",
+      "effect": {
+        "cards": "The game makes the next move for {{name}}: pass, draw or take where the rules allow it, otherwise the first allowed card. The hand stays hidden.",
+        "imposter": "{{name}}'s card counts as read, or their vote counts for nobody.",
+        "gartic": "{{name}} hands in nothing for this round: a dash or an empty drawing.",
+        "storyteller": "{{name}}'s turn passes without a sentence.",
+        "guessart": "This round is discarded and the next one starts.",
+        "knister": "{{name}} does not get this roll.",
+        "qwixx": "{{name}} does not get this roll, or does not roll this turn.",
+        "kniffel": "{{name}}'s turn passes without a score. If nobody else has a box left, the game ends.",
+        "skat": "The game makes the next move for {{name}}: pass, or the first allowed card. If they won the bidding, the skat is picked up, two cards are discarded and the cheapest contract is declared for them. The hand stays hidden.",
+        "cabo": "The game makes the next move for {{name}}: draw a card and discard it without using its power, without calling Cabo. Skipped at the start of a round, they do not get to see their two cards. The hand stays hidden."
+      }
+    },
+    "gameWait": {
+      "text": "You host now, but the running game has not arrived from the previous host. The app keeps asking for it.",
+      "restart": "Start again",
+      "confirmTitle": "Start the game again?",
+      "confirm": "End it and start again",
+      "confirmMessage": "The running game ends for everyone, also if the previous host still has it."
+    },
+    "standby": {
+      "hostNoKey": "This device cannot make copies of the game: the app has no encryption here. Open it over https.",
+      "hostDisputed": "Two devices claim to be you, or this device lost its key. The others are asked which device is yours; until then the backup does not work.",
+      "notWorking": "{{name}}'s device is not getting a copy of the game right now.",
+      "noKey": "This device cannot be the backup yet: it has not sent an encryption key. If this stays, open the app there over https or update it.",
+      "disputed": "Two devices claim to be {{name}}, so none of them gets a copy. Decide in the notice above which one it is.",
+      "hint": "A backup device lets Imposter, Werewolf, Word Guess, the card games with rules and the free game table go on if this device fails.",
+      "tableTooLargeTitle": "No backup for this table",
+      "tableTooLarge": "This table is too large to be copied to the backup device. If this device fails, the table is lost.",
+      "switch": "{{name}}'s device is the backup",
+      "confirmTitle": "Use as backup device?",
+      "confirmMessage": "While a game runs, {{name}}'s device gets a copy of the whole game: every role, word and hand. The app never shows it, but someone with technical skills could read it on that device. Only choose a player you trust with it.",
+      "confirm": "Use as backup"
+    },
     "handover": {
       "hint": "Another device in this room could host too. Hand the room over if you want to leave or your battery runs low; everyone stays connected.",
       "button": "Hand over to {{name}}",
       "confirmTitle": "Hand over the room?",
-      "confirmMessage": "{{name}} becomes the host. Players reconnect to that device by themselves. A game that is running right now may have to be started again.",
-      "confirm": "Hand over"
+      "confirmMessage": "{{name}} becomes the host. Players reconnect to that device by themselves. A running game goes on there, and that device then holds everyone's secret cards and roles. Melodiq and Melodiq Notes have to be started again.",
+      "confirm": "Hand over",
+      "music": {
+        "melodiq": "Melodiq: if {{name}} has Melodiq open as a phone, that device can take over the queue, as far as its library has the songs. The playing song starts from the beginning; scores stay here.",
+        "melodiq-notes": "Melodiq Notes starts again on {{name}}'s device: open the song and seat the players there. Saved results stay here."
+      }
     },
     "direct": {
       "hostHint": "No internet? After scanning, your guest's phone shows a code. Scan it here to connect directly.",
@@ -3314,8 +3400,7 @@
       "tooLarge": "The last change was too large for the direct connection and did not arrive. Try a smaller drawing without pictures.",
       "directLost": "The direct connection to the host was lost, and there is no internet to fall back on. Go to the party room and scan the host's QR code again.",
       "hostAway": "Waiting for the host to reconnect …",
-      "hostLost": "The host device is gone. {{name}} hosts now; the running game could not be saved.",
-      "hostChanged": "The host device is gone. {{name}} hosts now; this game may not be able to continue."
+      "hostLost": "The host device is gone. {{name}} hosts now; the running game could not be saved."
     },
     "editRoomCode": "Set custom room code",
     "backendUrlLabel": "Game server:",
@@ -3403,9 +3488,24 @@
     "marker": {
       "show": "Show where to tap",
       "hint": "Tap the spot you want to show."
+    },
+    "device": {
+      "questionTitle": "Unknown device for {{name}}",
+      "question": "A device this room does not know says it is {{name}}. That happens after the app data was cleared or in another browser, but it can also be someone else. Check who is holding the device and compare the code with {{name}}: all twelve characters have to be {{code}} (on their device: tap the own name in the party room).",
+      "refuse": "Keep the known device",
+      "allow": "This is {{name}}: allow",
+      "temporary": "This browser keeps the device key only for this tab (private mode, for example). Keep the tab open, or the host has to allow this device again.",
+      "oldAppTitle": "Another app version in the room",
+      "oldApp": "This game needs the same app version on all devices. Reload or update the app on every device.",
+      "refusedTitle": "The host does not recognize this device",
+      "refused": "So your view of the game stays locked. The app data here was probably cleared. Ask the host to allow this device; your code is {{code}}.",
+      "ownCode": "Your device code: {{code}}. The host may ask for it if this device is not recognized."
     }
   },
   "gartic": {
+    "drawingUnavailable": "This drawing is not available",
+    "drawingLoading": "Loading drawing …",
+    "waitingNextGame": "You joined a running game. You will play from the next game on.",
     "waitingHeader": "Waiting for other players...",
     "waitingProgress": "{{done}} of {{total}} players ready",
     "playerDone": "Ready",
@@ -4198,7 +4298,6 @@
     },
     "session": {
       "loading": "Loading...",
-      "go_back": "Go back",
       "parse_failed": "Failed to parse song format.",
       "no_lyrics": "This song has neither a karaoke file nor sheet music.",
       "no_vocal_part": "This song's sheet music has no vocal part to sing.",
@@ -4242,8 +4341,7 @@
       "stop_singing": "Stop singing",
       "move_down": "Move down",
       "remove": "Remove",
-      "clear_search": "Clear search",
-      "minimise": "Minimise"
+      "clear_search": "Clear search"
     },
     "full_sync_title": "AI full-sync (entire lyrics)",
     "full_sync_desc": "Align all words and notes to vocal/audio stem using Whisper AI",

@@ -1,6 +1,7 @@
-import React, { useMemo, useState, useCallback } from 'react';
-import { Box, Typography, Snackbar, Alert } from '@mui/material';
+import React, { useMemo, useState, useCallback, useEffect } from 'react';
+import { Box, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { useNotify } from '../../../../hooks/notifyContextCore';
 import { YouTubeBackgroundPlayer } from '../YouTubeBackgroundPlayer';
 import { getYouTubeVideoId } from '../youtubeApi';
 import { useYouTubeConsentGate } from '../hooks/useYouTubeConsentGate';
@@ -52,6 +53,10 @@ export const SessionBackgroundMedia: React.FC<SessionBackgroundMediaProps> = ({
     isPassive,
     hostConsent: hostYouTubeConsent,
   });
+  const notify = useNotify();
+  useEffect(() => {
+    if (showVideoErrors) notify(videoError, 'warning');
+  }, [videoError, showVideoErrors, notify]);
   const youTubeAllowed = youTubeConsent.allowed;
   // without consent a YouTube background is skipped like a failed one: the fallback shows
   const youTubeBlocked = !!youTubeVideoId && (youTubeFailed || !youTubeAllowed);
@@ -151,17 +156,6 @@ export const SessionBackgroundMedia: React.FC<SessionBackgroundMediaProps> = ({
             alt={t('melodiq.session.background_alt')}
           />
         ))}
-
-      <Snackbar
-        open={!!videoError && showVideoErrors}
-        autoHideDuration={6000}
-        onClose={() => setVideoError(null)}
-        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-      >
-        <Alert onClose={() => setVideoError(null)} severity="warning" sx={{ width: '100%' }}>
-          {videoError}
-        </Alert>
-      </Snackbar>
 
       {passivePlayBlocked && isPassive && (
         <Box

@@ -1,11 +1,27 @@
 # Browser end-to-end tests
 
-Manual Playwright runs. **None of them is part of the CI gates.** Both need `playwright` (`npm i --no-save playwright`, or `NODE_PATH` to a global install) and a Chromium (`CHROME`, or Playwright's own).
+Manual Playwright runs. **None of them is part of the CI gates.** All need `playwright` (`npm i --no-save playwright`, or `NODE_PATH` to a global install) and a Chromium (`CHROME`, or Playwright's own).
 
 | Script                   | Command                     | Covers                                                                    |
 | ------------------------ | --------------------------- | ------------------------------------------------------------------------- |
 | `webrtc-multiplayer.mjs` | `npm run e2e:multiplayer`   | Melodiq phone pairing and lobby ↔ game over the brokers; see its header   |
+| `offline-host.mjs`       | `npm run e2e:offline-host`  | Hosting with the web host gone; what a `http://<LAN-IP>` page lacks       |
 | `room-listener.mjs`      | `npm run e2e:room-listener` | Party rooms over the room listener, including a host handover (see below) |
+
+## Offline host
+
+The measurements behind [ADR-0016](../../docs/adr/0016-one-web-origin.md); run it after a change to the PWA settings in `vite.config.ts`. It uses the built app and the built server, starts both itself (ports 4973 and 3979) and takes a few seconds.
+
+```sh
+npm run build
+cd server && npm ci && npm run build && cd ..
+npm run e2e:offline-host
+```
+
+1. **LAN page:** `http://<LAN-IP>` has no secure context, service worker, microphone or WebCrypto, but opens a data channel. Needs a non-loopback IPv4 address.
+2. **Web host gone:** after one visit the web host is stopped; the pairing link still opens, pairs with the companion server, and games load from the precache.
+
+The hosted origin is a `localhost` page here, so Local Network Access is not covered. `SHOTS=<folder>` saves screenshots, `CHROME` sets the browser.
 
 ## Room listener
 
@@ -22,12 +38,18 @@ It builds `listener/`, starts one server per host device (ports 3977 / UDP 47840
 1. **Lobby:** the host's QR code carries `wd=`, a guest connects directly; guest reload (also without `wd=` in the address) and host page reload.
 2. **Room game** (Dice Grid): the guest rolls and places, both see the state; the guest reloads inside the game and gets it back.
 3. **Host handover** (ADR-0015): a second device with its own server joins as a guest, the host hands over, and the old host and a third guest follow to the new listener.
+4. **Handover in a running game** (#1147): Imposter runs, the host hands over, and the game goes on on the second device with every card and move kept.
+5. **Host lost in a running game** (#1146, #1147): the same, but the host chose the second device as backup first, and then its browser and server are gone; the third guest moves over by itself (takes about a minute).
+6. **Host lost in a card game** (#1147): the same with Schwimmen, device A only showing the table: the hands stay the same and the next move goes through.
+7. **Lost device key** (#1228): during Imposter a guest's key is deleted; it gets no card and says why, the host is asked with the same code, allows the device, and the guest plays on.
+8. **Handover on the free Spieltisch** (#1214): a guest draws cards, the host hands over from its lobby, and the second device runs the table with the same draw pile and hand.
+9. **Host lost on the free Spieltisch** (#1214): the same with the second device as backup and the first one gone.
 
 No host name except `localhost` resolves in the test browser, so neither a broker nor a relay can carry the room. The devices are browser contexts on one machine: it says nothing about Wi-Fi, firewalls or phone browsers. The machine needs a non-loopback IPv4 address.
 
 | Variable       | Default                 | Meaning                                                    |
 | -------------- | ----------------------- | ---------------------------------------------------------- |
-| `SCENARIOS`    | `1,2,3`                 | Scenarios to run; 2 plays in the room of scenario 1        |
+| `SCENARIOS`    | `1,2,3,4,5,6,7,8,9`     | Scenarios to run; 2 plays in the room of scenario 1        |
 | `LISTENER_BIN` | built from `listener/`  | A prebuilt `nexumia-listener` (then Go is not needed)      |
 | `BASE_URL`     | `http://localhost:5173` | The app; must be a `localhost` page (Local Network Access) |
 | `CHROME`       | Playwright's Chromium   | Path of the browser                                        |

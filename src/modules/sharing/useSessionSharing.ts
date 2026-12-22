@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import LZString from 'lz-string';
+import { shareOrigin } from '../../lib/secondScreen';
 import { gameRelayStorage } from '../../lib/push/gameRelayStorage';
 import { inviteSeat, reclaimSeat, type SeatedPlayer } from '../player-management';
 import type { SessionPlayerItem } from './ShareSessionLinksDialog';
@@ -46,7 +47,7 @@ export function useSessionSharing<TGame, TSnapshot, TPlayer extends SeatedPlayer
       if (!game) return '';
       const playerObj = game.players.find((p) => p.id === playerId);
       return buildSessionLink({
-        appUrl: `${window.location.origin}${window.location.pathname}`,
+        appUrl: `${shareOrigin()}${window.location.pathname}`,
         basePath,
         gameId: game.id,
         playerId,

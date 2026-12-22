@@ -101,6 +101,7 @@ export function useSongActions({
         setFeedbackMessage(t('melodiq.song_deleted'));
         try {
           storage.remove(STORAGE_KEYS.MELODIQ_META_CACHE);
+          storage.remove(STORAGE_KEYS.MELODIQ_PHONE_META_CACHE);
           if (window.caches) {
             await window.caches.delete('melodiq-api-cache');
           }

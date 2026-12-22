@@ -13,6 +13,7 @@ import {
   type ScriptOptions,
   type ScriptView,
 } from './scriptTypes';
+import { skipCandidates } from './skipMoves';
 
 export interface SessionPlayer {
   id: string;
@@ -54,6 +55,8 @@ export type SessionAction =
       options?: ScriptOptions;
     }
   | { type: 'MOVE'; seat: number; move: ScriptMove }
+  /** The host: one decision for the seat of an away player (`skipMoves.ts`). */
+  | { type: 'SKIP'; seat: number }
   /** The seated `playerId` lets one person help them; `null` takes it back. */
   | { type: 'HELP'; playerId: string; helper: SessionHelper | null }
   /** New table settings for the running match (host only). */
@@ -71,6 +74,16 @@ export const emptySession = (scriptId: string): SessionState => ({
 
 const rngFor = (seed: number, step: number): Rng =>
   seededRng((seed ^ Math.imul(step + 1, 0x9e3779b1)) >>> 0);
+
+/** What a skip plays for `seat`: one decision, chosen from that seat's own view. */
+export function skipMoveFor(state: SessionState, seat: number): ScriptMove | null {
+  const script = getScript(state.scriptId);
+  const view = sessionView(state, seat);
+  if (!script || !view?.active.includes(seat)) return null;
+  const own = script.skipMove?.(state.game, seat);
+  const moves = own ? [own, ...skipCandidates(view)] : skipCandidates(view);
+  return moves.find((m) => moveAllowed(state, seat, m)) ?? null;
+}
 
 export function sessionReducer(state: SessionState, action: SessionAction): SessionState {
   switch (action.type) {
@@ -98,6 +111,11 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
         rngFor(state.seed, state.step),
       );
       return game === state.game ? state : { ...state, game, step: state.step + 1 };
+    }
+    case 'SKIP': {
+      const { seat } = action;
+      const move = skipMoveFor(state, seat);
+      return move ? sessionReducer(state, { type: 'MOVE', seat, move }) : state;
     }
     case 'HELP': {
       const { playerId, helper } = action;

@@ -1,0 +1,1 @@
+- **Drawing Telephone: large games no longer stall on the direct connection** (#1229): drawings are sent once, on their own, instead of with every game update. A device on an older version shows "update the app" instead of the drawing. A drawing that no device in the room can send is shown as not available, and is asked for again when a player comes back.

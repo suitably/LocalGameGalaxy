@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createCardPlayers } from '../logic/cardPlayers';
-import { adjustPlayerLives, processSchwimmenRound } from '../logic/schwimmenEngine';
+import {
+  adjustPlayerLives,
+  processSchwimmenRound,
+  schwimmenOutcome,
+  type SchwimmenOutcome,
+} from '../logic/schwimmenEngine';
 import type { CardPlayer } from '../logic/types';
 
 export interface SchwimmenHistoryEntry {
@@ -25,7 +30,7 @@ export const useSchwimmenState = (initialPlayers: string[], defaultLives: number
   const [roundNumber, setRoundNumber] = useState(1);
   const [selectedLoserIds, setSelectedLoserIds] = useState<string[]>([]);
   const [roundHistory, setRoundHistory] = useState<SchwimmenHistoryEntry[]>([]);
-  const [winner, setWinner] = useState<CardPlayer | null>(null);
+  const [outcome, setOutcome] = useState<SchwimmenOutcome>(null);
   const [blitzConfirmPlayer, setBlitzConfirmPlayer] = useState<CardPlayer | null>(null);
 
   const activePlayers = players.filter((p) => !p.isEliminated);
@@ -38,7 +43,7 @@ export const useSchwimmenState = (initialPlayers: string[], defaultLives: number
     setPlayers(result.updatedPlayers);
     setSelectedLoserIds([]);
     setRoundNumber((r) => r + 1);
-    if (result.isGameOver && result.winner) setWinner(result.winner);
+    setOutcome(schwimmenOutcome(result));
   };
 
   const toggleLoser = (playerId: string) => {
@@ -79,7 +84,7 @@ export const useSchwimmenState = (initialPlayers: string[], defaultLives: number
     setRoundHistory((prev) => prev.slice(1));
     setRoundNumber((r) => Math.max(1, r - 1));
     setSelectedLoserIds([]);
-    setWinner(null);
+    setOutcome(null);
   };
 
   const adjustLife = (playerId: string, delta: number) => {
@@ -91,7 +96,7 @@ export const useSchwimmenState = (initialPlayers: string[], defaultLives: number
     setRoundNumber(1);
     setSelectedLoserIds([]);
     setRoundHistory([]);
-    setWinner(null);
+    setOutcome(null);
     setBlitzConfirmPlayer(null);
   };
 
@@ -101,7 +106,7 @@ export const useSchwimmenState = (initialPlayers: string[], defaultLives: number
     roundNumber,
     selectedLoserIds,
     roundHistory,
-    winner,
+    outcome,
     blitzConfirmPlayer,
     setBlitzConfirmPlayer,
     toggleLoser,

@@ -11,7 +11,13 @@ import { useTranslation } from 'react-i18next';
 import { ShowOnTvDialog } from '../../../../components/common/ShowOnTvDialog';
 import { useWakeLock } from '../../../../hooks/useWakeLock';
 import { TvThemeProvider } from '../../../../components/common/TvThemeProvider';
-import { PartyHelpNotice, useFollowPartyLobby } from '../../../../modules/party';
+import {
+  PartyDeviceNotice,
+  PartyGameWait,
+  PartyHelpNotice,
+  SkipAwayPlayers,
+  useFollowPartyLobby,
+} from '../../../../modules/party';
 import { usePartyLobbyReturn } from '../../hooks/usePartyLobbyReturn';
 import { newSeed } from '../../logic/rng';
 import { buildScreenRoute } from '../../logic/tabletopRoute';
@@ -69,6 +75,8 @@ export const RoomScriptedGame: React.FC<{ scriptId: string; roomId: string }> = 
   const header = (
     <>
       {rules}
+      <PartyGameWait roomId={roomId} />
+      <PartyDeviceNotice roomId={roomId} />
       {settings.dialog}
       {room.isHost && (
         <ShowOnTvDialog
@@ -131,6 +139,20 @@ export const RoomScriptedGame: React.FC<{ scriptId: string; roomId: string }> = 
     <>
       {header}
       <Stack sx={{ height: '100%', minHeight: 0 }}>
+        {room.isHost && (
+          <SkipAwayPlayers
+            roomId={roomId}
+            players={view.active.map((s) => ({
+              ...packet.players[s],
+              helperId: packet.helpers?.[packet.players[s].id]?.id,
+            }))}
+            step={String(packet.step)}
+            effect={scriptId === 'skat' || scriptId === 'cabo' ? scriptId : 'cards'}
+            onSkip={(id) =>
+              dispatch({ type: 'SKIP', seat: packet.players.findIndex((p) => p.id === id) })
+            }
+          />
+        )}
         <CardHelpBar help={help} seated={seat !== null} />
         <Box sx={{ flex: 1, minHeight: 0 }}>
           {help.shown.seat === null ? <TvThemeProvider>{table}</TvThemeProvider> : table}

@@ -16,6 +16,7 @@ import {
   type SkatGame,
 } from './skatRules';
 import type { GameScript, ScriptMove } from './scriptTypes';
+import { skatSkipMove } from './skatSkip';
 import { SEATS, type Bidding, type SkatState } from './skatTypes';
 import { skatView } from './skatView';
 
@@ -189,4 +190,5 @@ export const skat: GameScript<SkatState> = {
   start: (_count, rng) => deal(Math.floor(rng() * SEATS), rng, [0, 0, 0], 0),
   move,
   view: skatView,
+  skipMove: skatSkipMove,
 };

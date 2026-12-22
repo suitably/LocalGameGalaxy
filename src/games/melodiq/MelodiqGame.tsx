@@ -11,13 +11,15 @@ import { QueueProvider } from './hooks/QueueProvider';
 import { useQueue } from './hooks/queueContext';
 import { useDownloads, useGuardedDownloads } from './hooks/useDownloads';
 import { HostRoomBridge } from './components/HostRoomBridge';
+import { HostedElsewhereNote } from './components/HostedElsewhereNote';
+import { PhoneHostOffer } from './components/PhoneHostOffer';
 import { PhoneClientEngine } from './PhoneClientEngine';
 import { useClientEngine } from './phoneClientContext';
 import { useTVMode } from './hooks/useTVMode';
 import { useSearchFilters } from './hooks/useSearchFilters';
 import { MelodiqHomeView } from './components/MelodiqHomeView';
 import { MelodiqSubViews } from './components/MelodiqSubViews';
-import { PlaybackFeedback } from './components/PlaybackFeedback';
+import { useNotify } from '../../hooks/notifyContextCore';
 import { useGameSettingsHost } from '../../context/GameSettingsContext';
 import { useMelodiqNavigation } from './hooks/useMelodiqNavigation';
 import { useMelodiqPlayback } from './hooks/useMelodiqPlayback';
@@ -40,7 +42,7 @@ const MelodiqGameContent: React.FC = () => {
   const { queue, popNext, setNowPlaying, addToQueue, addNext, nowPlaying, replaceItem } =
     useQueue();
   const { jobs } = useDownloads(isClient ? 0 : 2000);
-  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+  const setFeedbackMessage = useNotify();
 
   const { manager, partyId, activeTrackerUrls } = useWebRTC();
   const {
@@ -89,6 +91,7 @@ const MelodiqGameContent: React.FC = () => {
   useMelodiqHeader({
     currentView,
     setCurrentView: handleSetCurrentView,
+    sessionTitle: selectedSong ? `${selectedSong.title} · ${selectedSong.artist}` : undefined,
     isClient,
     isTVConnected,
     disconnectTV,
@@ -120,6 +123,8 @@ const MelodiqGameContent: React.FC = () => {
   return (
     <Box
       sx={{
+        // Anchor of the session layer
+        position: 'relative',
         width: '100%',
         height: '100%',
         overflow: 'hidden',
@@ -192,12 +197,6 @@ const MelodiqGameContent: React.FC = () => {
         isClient={isClient}
         clientRole={clientRole}
       />
-
-      <PlaybackFeedback
-        message={feedbackMessage}
-        onClose={() => setFeedbackMessage(null)}
-        anchorVertical="top"
-      />
     </Box>
   );
 };
@@ -210,6 +209,7 @@ export const MelodiqGame: React.FC = () => {
     <WebRTCProvider>
       <SongsProvider>
         <QueueProvider>
+          <HostedElsewhereNote />
           <MelodiqGameContent />
           <HostRoomBridge />
         </QueueProvider>
@@ -218,6 +218,7 @@ export const MelodiqGame: React.FC = () => {
   ) : (
     <PhoneClientEngine>
       <PhoneWelcomeDialog />
+      <PhoneHostOffer />
       <WebRTCMockProvider>
         <SongsProvider>
           <QueueProvider>

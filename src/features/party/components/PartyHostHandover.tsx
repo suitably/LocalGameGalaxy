@@ -1,5 +1,5 @@
 /**
- * Host: hand the room over to a standby host [ID: COMP-PARTY-HOST-HANDOVER] (ADR-0015)
+ * Host: hand the room over to a standby host, or choose the backup device [ID: COMP-PARTY-HOST-HANDOVER] (ADR-0015)
  *
  * Shown to the host while another player's device could host too (it runs the host app and
  * announces its listener). After the handover every device connects to the new host by itself.
@@ -11,14 +11,22 @@ import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { standbyHosts, universalPartyManager } from '../../../modules/party';
 import type { PartyLobbyController } from '../hooks/usePartyLobbyController';
+import { PartyStandbyChoice } from './PartyStandbyChoice';
 
 export const PartyHostHandover: React.FC<{ lobby: PartyLobbyController }> = ({ lobby }) => {
   const { t } = useTranslation();
   const { amIHost, roomId, roomState } = lobby;
   const [targetId, setTargetId] = useState<string | null>(null);
   const candidates = amIHost && roomState ? standbyHosts(roomState) : [];
-  if (candidates.length === 0) return null;
+  if (!roomState || candidates.length === 0) return null;
   const target = candidates.find((p) => p.id === targetId);
+  const name = target?.name ?? '';
+  // The music games keep their own state on the host device (#1241): say what a handover loses.
+  const game = roomState.status === 'in_game' ? roomState.activeGame : null;
+  const musicNote =
+    game === 'melodiq' || game === 'melodiq-notes'
+      ? ` ${t(`party.handover.music.${game}`, { name })}`
+      : '';
 
   return (
     <Card
@@ -50,10 +58,11 @@ export const PartyHostHandover: React.FC<{ lobby: PartyLobbyController }> = ({ l
           </Button>
         ))}
       </Box>
+      <PartyStandbyChoice room={roomState} candidates={candidates} />
       <ConfirmDialog
         open={target !== undefined}
         title={t('party.handover.confirmTitle')}
-        message={t('party.handover.confirmMessage', { name: target?.name ?? '' })}
+        message={t('party.handover.confirmMessage', { name }) + musicNote}
         confirmText={t('party.handover.confirm')}
         cancelText={t('common.cancel')}
         onConfirm={() => {

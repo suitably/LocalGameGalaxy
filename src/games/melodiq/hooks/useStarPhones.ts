@@ -16,6 +16,7 @@ export function useStarPhones(): void {
   useEffect(() => {
     if (!manager || !isPartyRoomCode(partyId)) return;
     // After a reload of this page nothing else takes the room's connections up again.
+    universalPartyManager.resumePresence(partyId);
     universalPartyManager.subscribeToParty(partyId);
     return followStarHostLines(partyId, MELODIQ_GAME_KEY, (lines) => manager.serveLink(lines));
   }, [manager, partyId]);

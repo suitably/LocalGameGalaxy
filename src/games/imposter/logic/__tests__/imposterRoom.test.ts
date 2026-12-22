@@ -106,3 +106,41 @@ describe('clampImposterCount', () => {
     expect(clampImposterCount(NaN, 5)).toBe(1);
   });
 });
+
+describe('imposter room with an away player', () => {
+  it('goes on without their SEEN and vote, and only the host may say so', () => {
+    expect(imposterRoomAllows(started(), { type: 'SKIP', playerId: 'c' }, 'a', 'h')).toBe(false);
+    expect(imposterRoomAllows(started(), { type: 'SKIP', playerId: 'c' }, 'h', 'h')).toBe(true);
+    const seen = run(
+      started(),
+      ...['h', 'a', 'b'].map((id) => ({ type: 'SEEN', playerId: id }) as const),
+      { type: 'SKIP', playerId: 'c' },
+      { type: 'DISCUSS', at: 0 },
+    );
+    expect(seen.phase).toBe('DISCUSS');
+    const voted = run(
+      seen,
+      { type: 'START_VOTE' },
+      { type: 'VOTE', playerId: 'h', target: 'b' },
+      { type: 'VOTE', playerId: 'a', target: 'b' },
+      { type: 'VOTE', playerId: 'b', target: 'a' },
+      { type: 'SKIP', playerId: 'c' },
+    );
+    expect(voted.phase).toBe('RESULT');
+  });
+
+  it('names who the round still waits for', () => {
+    const read = run(started(), { type: 'SEEN', playerId: 'a' });
+    expect(imposterRoomView(read, null).waitingFor).toEqual(['h', 'b', 'c']);
+    const voting = run(discussing(), { type: 'START_VOTE' }, { type: 'SKIP', playerId: 'c' });
+    expect(imposterRoomView(voting, null).waitingFor).toEqual(['h', 'a', 'b']);
+    expect(imposterRoomView(discussing(), null).waitingFor).toEqual([]);
+  });
+
+  it('lets a skipped voter still vote when they are back in time', () => {
+    const s = run(discussing(), { type: 'START_VOTE' }, { type: 'SKIP', playerId: 'c' });
+    expect(imposterRoomView(s, 3).me?.vote).toBeNull();
+    const back = run(s, { type: 'VOTE', playerId: 'c', target: 'b' });
+    expect(back.votes.c).toBe('b');
+  });
+});

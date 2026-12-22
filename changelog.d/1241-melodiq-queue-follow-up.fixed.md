@@ -1,0 +1,1 @@
+- **Melodiq: taking over the queue after a host change** (#1241): "Ask later" asks again once more songs are loaded, the new host's phone page keeps an "Open as host" button after "Not now", and a former host that leaves the party does not serve the old room again.
