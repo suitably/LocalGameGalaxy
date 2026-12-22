@@ -3,9 +3,9 @@
  * [ID: LOGIC-PARTY-DIRECT-LINKS] (ADR-0014 path A)
  *
  * One per device, kept outside React like the QR-signaled links (`partyQrLinks.ts`):
- * `PartyDirectHost` on a host whose paired server runs a listener, `PartyDirectGuest` on a guest
- * that opened an invite link with join data. Both join the room's star, so lobby and games use
- * the connection while it is open and the connection services otherwise.
+ * `PartyDirectHost` on a host whose paired server or app runs a listener, `PartyDirectGuest` on a
+ * guest that opened an invite link with join data. Both join the room's star, so lobby and games
+ * use the connection while it is open and the connection services otherwise.
  *
  * The guest keeps the join data in session storage: after a reload it reconnects without the
  * link. Leaving the party forgets it.
@@ -26,6 +26,7 @@ import {
 } from '../../../lib/webrtc/logic/directJoin';
 import type { PeerConnectionFactory } from '../../../lib/webrtc/qrLink/peerConnectionLike';
 import { fetchRoomListener } from '../../../lib/companion/roomListenerApi';
+import type { RoomListenerAccess } from '../../../lib/companion/roomListenerJoin';
 import { sessionStorageSafe, STORAGE_PREFIXES } from '../../../lib/storage';
 import { addRoomStarHost, isRoomStarConnected, setRoomStar } from '../../room-game';
 import { getRoomKey } from '../../sync';
@@ -49,8 +50,8 @@ export class PartyDirectHost extends SnapshotStore<PartyDirectHostSnapshot> {
   constructor(
     roomId: string,
     selfId: string,
-    access: { join: DirectJoin; controlUrl: string },
-    createSocket?: (url: string) => SocketLike,
+    access: RoomListenerAccess,
+    createSocket: ((url: string) => SocketLike) | undefined = access.createSocket,
   ) {
     super({ state: 'idle', guests: 0 });
     this.roomId = roomId;
@@ -141,7 +142,7 @@ export function subscribePartyDirectLinks(listener: StoreListener): () => void {
 export function openPartyDirectHost(
   roomId: string,
   selfId: string,
-  access: { join: DirectJoin; controlUrl: string },
+  access: RoomListenerAccess,
   createSocket?: (url: string) => SocketLike,
 ): PartyDirectHost {
   if (host?.roomId !== roomId) {
@@ -195,7 +196,7 @@ export function resumePartyDirectLinks(
   roomId: string,
   selfId: string,
   isHost: boolean,
-  findListener: () => Promise<{ join: DirectJoin; controlUrl: string } | null> = fetchRoomListener,
+  findListener: () => Promise<RoomListenerAccess | null> = fetchRoomListener,
 ): void {
   if (typeof RTCPeerConnection === 'undefined') return;
   if (!isHost) {

@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="room_channel">Party-Raum</string>
+    <string name="room_open">Party-Raum geöffnet</string>
+    <string name="room_open_text">Gäste im selben WLAN sind mit diesem Gerät verbunden.</string>
+</resources>
