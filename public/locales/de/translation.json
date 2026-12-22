@@ -3446,6 +3446,7 @@
     }
   },
   "gartic": {
+    "drawingUnavailable": "Diese Zeichnung ist nicht verfügbar",
     "drawingLoading": "Zeichnung wird geladen …",
     "waitingNextGame": "Du bist einem laufenden Spiel beigetreten. Ab dem nächsten Spiel bist du dabei.",
     "waitingHeader": "Warte auf die anderen Spieler...",

@@ -4,6 +4,7 @@ import { blobRef } from '../../../modules/room-game';
 import { createInitialGarticState, submitPlayerGarticStep } from '../garticEngine';
 import type { GarticGameState } from '../types';
 import {
+  DRAWING_UNAVAILABLE,
   OUTDATED_APP_NOTICE,
   garticDrawingContent,
   garticDrawingRefs,
@@ -35,6 +36,16 @@ describe('Gartic drawings by reference', () => {
     expect(drawings(pending).sort()).toEqual(['', '{"inline":true}']);
     const loaded = withGarticDrawings(state(), () => 'loaded');
     expect(drawings(loaded).sort()).toEqual(['loaded', '{"inline":true}']);
+  });
+
+  it('marks a given-up drawing', () => {
+    const lost = withGarticDrawings(
+      state(),
+      () => undefined,
+      () => true,
+    );
+    const contents = lost.books.flatMap((b) => b.steps.map((s) => s.content));
+    expect(contents).toContain(DRAWING_UNAVAILABLE);
   });
 
   it('shows an app from before the references an update notice', () => {

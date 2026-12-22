@@ -8,17 +8,18 @@
  * a reference (late joiner, reload) asks for it with `need`, one at a time, which keeps the send
  * buffer small. The host answers the first request. A repeat is answered to the whole room by the
  * host, else by the holder whose random delay ends first; the others stay quiet. Content that
- * nobody sends is given up after `BLOB_MAX_REQUESTS`. The reference is a hash of the content,
- * so a part cannot replace other content. Content lives in memory until the state stops naming
- * it or the game ends.
+ * nobody sends is given up (`isLost`) after `BLOB_MAX_REQUESTS`; `retryLost` asks again (a
+ * player is back, the host changed). The reference is a hash of the content, so a part cannot
+ * replace other content. Content lives in memory until the state stops naming it or the game
+ * ends. What a peer can make this device buffer is bounded (answers: `blobAnswerLimit.ts`).
  */
 import type { RoomTransport } from './roomMessages';
 import type { RoomRole } from './roomPeerRegistry';
+import { createAnswerLimit } from './blobAnswerLimit';
+import { BlobAssembly } from './blobAssembly';
 
 /** Far below the direct link's limit, also with JSON escaping. */
 export const BLOB_PART_CHARS = 200_000;
-/** Bounds what a peer can make this device buffer (40 million characters). */
-const MAX_BLOB_PARTS = 200;
 /** A state can overtake its content, so the first request waits. */
 export const BLOB_REQUEST_DELAY_MS = 1000;
 /** Time without a part before the request is repeated; grows with each repeat. */
@@ -29,8 +30,12 @@ export const BLOB_MAX_REQUESTS = 12;
 /** A holder other than the host waits this long at least, plus up to the spread. */
 export const BLOB_REPLY_DELAY_MS = 500;
 export const BLOB_REPLY_SPREAD_MS = 2500;
-/** Bounds the number of items that are still missing parts. */
-export const BLOB_MAX_UNFINISHED = 32;
+/**
+ * Bounds complete content from others that no state names. A device whose page is closed hears
+ * a whole game this way, so this is far above a large one (10 players: 50 drawings).
+ */
+export const BLOB_MAX_UNNAMED = 256;
+const BLOB_MAX_UNNAMED_CHARS = 50_000_000;
 
 type BlobMessage =
   | {
@@ -78,7 +83,11 @@ export class RoomBlobs {
   private readonly playerId: string;
   private isHost: boolean;
   private readonly held = new Map<string, string>();
-  private readonly incoming = new Map<string, { parts: string[]; count: number }>();
+  private readonly incoming = new BlobAssembly();
+  /** Held content from others that no `need` has named, oldest first. */
+  private readonly unnamed = new Set<string>();
+  private readonly mayAnswer = createAnswerLimit();
+  private hostId: string | null = null;
   /** Missing references in request order, with the number of requests sent for each. */
   private readonly missing = new Map<string, number>();
   /** What the last `need` named, and of that what was given up. */
@@ -108,6 +117,23 @@ export class RoomBlobs {
   /** From the party (kept peers): a device that becomes host answers as one, page open or not. */
   setRoomRole(role: RoomRole): void {
     this.isHost = role.hostId === this.playerId;
+    const changed = this.hostId !== null && this.hostId !== role.hostId;
+    this.hostId = role.hostId;
+    if (changed) this.retryLost();
+  }
+
+  /** True once this device stopped asking for `ref`. */
+  isLost(ref: string): boolean {
+    return this.lost.has(ref);
+  }
+
+  /** Asks again for what was given up: who holds it may be back. */
+  retryLost(): void {
+    if (this.lost.size === 0) return;
+    for (const ref of this.lost) this.missing.set(ref, 0);
+    this.lost.clear();
+    this.changed();
+    this.schedule();
   }
 
   start(): void {
@@ -134,7 +160,7 @@ export class RoomBlobs {
   /** Keeps `content`, sends it to the room and returns its reference. */
   put(content: string): string {
     const ref = blobRef(content);
-    this.keep(ref, content);
+    this.keep(ref, content, true);
     this.send(ref, content);
     return ref;
   }
@@ -149,6 +175,7 @@ export class RoomBlobs {
     for (const ref of this.named) if (!next.has(ref)) this.forget(ref);
     this.named = next;
     for (const ref of next) {
+      this.unnamed.delete(ref);
       if (!this.held.has(ref) && !this.missing.has(ref) && !this.lost.has(ref)) {
         this.missing.set(ref, 0);
       }
@@ -161,6 +188,7 @@ export class RoomBlobs {
     this.missing.delete(ref);
     this.lost.delete(ref);
     this.incoming.delete(ref);
+    this.unnamed.delete(ref);
     this.cancelReply(ref);
     if (this.asking !== ref) return;
     clearTimeout(this.timer);
@@ -198,10 +226,20 @@ export class RoomBlobs {
     }
   }
 
-  private keep(ref: string, content: string): void {
+  private changed(): void {
+    this.changes++;
+    for (const listener of [...this.listeners]) listener();
+  }
+
+  private keep(ref: string, content: string, own: boolean): void {
     this.incoming.delete(ref);
+    if (own) this.unnamed.delete(ref);
     if (this.held.has(ref)) return;
     this.held.set(ref, content);
+    if (!own && !this.named.has(ref)) {
+      this.unnamed.add(ref);
+      this.trimUnnamed();
+    }
     this.missing.delete(ref);
     this.lost.delete(ref);
     const answered = this.asking === ref;
@@ -210,8 +248,7 @@ export class RoomBlobs {
       this.timer = undefined;
       this.asking = null;
     }
-    this.changes++;
-    for (const listener of [...this.listeners]) listener();
+    this.changed();
     // After an answer the next request goes at once: a late joiner misses dozens.
     this.schedule(answered ? 0 : BLOB_REQUEST_DELAY_MS);
   }
@@ -226,11 +263,23 @@ export class RoomBlobs {
     }
   }
 
+  private trimUnnamed(): void {
+    let chars = 0;
+    for (const ref of this.unnamed) chars += this.held.get(ref)?.length ?? 0;
+    for (const ref of this.unnamed) {
+      if (this.unnamed.size <= BLOB_MAX_UNNAMED && chars <= BLOB_MAX_UNNAMED_CHARS) return;
+      chars -= this.held.get(ref)?.length ?? 0;
+      this.held.delete(ref);
+      this.unnamed.delete(ref);
+    }
+  }
+
   private answer({ from, id, retry }: Extract<BlobMessage, { kind: 'want' }>): void {
     const content = this.held.get(id);
     if (content === undefined) return;
-    if (this.isHost) this.send(id, content, retry > 0 ? undefined : from);
-    else if (retry > 0 && !this.replies.has(id)) {
+    if (this.isHost) {
+      if (this.mayAnswer(from, id)) this.send(id, content, retry > 0 ? undefined : from);
+    } else if (retry > 0 && !this.replies.has(id) && this.mayAnswer(from, id)) {
       // To the whole room, so that the other holders see it and stay quiet.
       this.replies.set(
         id,
@@ -252,30 +301,11 @@ export class RoomBlobs {
 
   private collect({ id, index, total, data }: Extract<BlobMessage, { kind: 'part' }>): void {
     if (this.held.has(id) || typeof data !== 'string' || data.length > BLOB_PART_CHARS) return;
-    if (!(total >= 1 && total <= MAX_BLOB_PARTS && index >= 0 && index < total)) return;
-    let entry = this.incoming.get(id);
-    if (!entry || entry.parts.length !== total) {
-      if (!entry) this.makeRoom();
-      entry = { parts: new Array<string>(total), count: 0 };
-      this.incoming.set(id, entry);
-    }
-    if (entry.parts[index] === undefined) entry.count++;
-    entry.parts[index] = data;
-    if (entry.count < total) {
-      // Parts are still coming: give them time before asking again.
+    const content = this.incoming.add(id, index, total, data, this.asking);
+    // Parts are still coming: give them time before asking again.
+    if (content === undefined) {
       if (this.asking === id) this.wait(id);
-      return;
-    }
-    const content = entry.parts.join('');
-    this.incoming.delete(id);
-    if (blobRef(content) === id) this.keep(id, content);
-  }
-
-  /** Drops the oldest unfinished item, except the one asked for, when too many are open. */
-  private makeRoom(): void {
-    if (this.incoming.size < BLOB_MAX_UNFINISHED) return;
-    const oldest = [...this.incoming.keys()].find((id) => id !== this.asking);
-    if (oldest !== undefined) this.incoming.delete(oldest);
+    } else if (blobRef(content) === id) this.keep(id, content, false);
   }
 
   /** Plans the next request, if something is missing and none is planned or open. */
@@ -305,7 +335,10 @@ export class RoomBlobs {
         this.asking = null;
         this.missing.delete(id);
         if (retries < BLOB_MAX_REQUESTS) this.missing.set(id, retries);
-        else this.lost.add(id);
+        else {
+          this.lost.add(id);
+          this.changed();
+        }
         this.ask();
       },
       Math.min(BLOB_RETRY_MS * retries, BLOB_RETRY_MAX_MS),

@@ -36,6 +36,7 @@ vi.mock('../../../modules/party', () => ({
   }),
   universalPartyManager: { getRoomState: () => null },
   getOrCreatePlayerName: () => 'A',
+  useOnPlayerReturn: () => {},
 }));
 
 const seat = (id: string) => ({ id, name: id.toUpperCase(), seat: 0, isHost: id === 'h' });

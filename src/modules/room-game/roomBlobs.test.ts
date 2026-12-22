@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BLOB_MAX_REQUESTS,
-  BLOB_MAX_UNFINISHED,
+  BLOB_MAX_UNNAMED,
   BLOB_PART_CHARS,
   BLOB_REPLY_DELAY_MS,
   BLOB_REPLY_SPREAD_MS,
@@ -11,6 +11,8 @@ import {
   blobRef,
   isBlobRef,
 } from './roomBlobs';
+import { BLOB_MAX_UNFINISHED } from './blobAssembly';
+import { BLOB_ANSWERS_PER_WINDOW, BLOB_ANSWER_COOLDOWN_MS } from './blobAnswerLimit';
 import { createMemoryTransport } from './roomTransport';
 
 const big = 'drawing😀'.repeat(BLOB_PART_CHARS / 4);
@@ -176,5 +178,85 @@ describe('RoomBlobs', () => {
     late.need([ref]);
     vi.advanceTimersByTime(BLOB_REQUEST_DELAY_MS + 10);
     expect(late.get(ref)).toBe('kept');
+  });
+
+  const whole = (content: string) => ({
+    kind: 'part',
+    from: 'x',
+    id: blobRef(content),
+    index: 0,
+    total: 1,
+    data: content,
+  });
+
+  it('keeps only so much that no state names, but all it put or was asked to need', () => {
+    const { join, transport } = room();
+    const device = join('a');
+    const own = device.put('own drawing');
+    device.need([blobRef('named')]);
+    transport.publish('c', whole('named'));
+    for (let n = 0; n <= BLOB_MAX_UNNAMED; n++) transport.publish('c', whole(`flood ${n}`));
+    expect(device.get(blobRef('flood 0'))).toBeUndefined();
+    expect(device.get(blobRef(`flood ${BLOB_MAX_UNNAMED}`))).toBeDefined();
+    expect([device.get(own), device.get(blobRef('named'))]).toEqual(['own drawing', 'named']);
+  });
+
+  it('ignores a part whose numbers are not whole', () => {
+    const { join, transport } = room();
+    const late = join('late');
+    for (const bad of [{ total: 1.5 }, { index: 0.5 }]) {
+      expect(() => transport.publish('c', { ...whole('x'), ...bad })).not.toThrow();
+    }
+    expect(late.get(blobRef('x'))).toBeUndefined();
+  });
+
+  it('does not answer a requester without end', () => {
+    const { sent, join, transport } = room();
+    const host = join('h', true);
+    const ref = host.put('asked a lot');
+    const want = (from: string) =>
+      transport.publish('c', { kind: 'want', from, id: ref, retry: 0 });
+    const parts = () => sent.filter((m) => m.kind === 'part').length;
+    sent.length = 0;
+    for (let i = 0; i < 50; i++) want('greedy');
+    expect(parts()).toBe(1);
+    want('other');
+    expect(parts()).toBe(2);
+    vi.advanceTimersByTime(BLOB_ANSWER_COOLDOWN_MS);
+    want('greedy');
+    expect(parts()).toBe(3);
+
+    const many = Array.from({ length: BLOB_ANSWERS_PER_WINDOW + 5 }, (_, i) => host.put(`${i}`));
+    sent.length = 0;
+    for (const id of many) transport.publish('c', { kind: 'want', from: 'all', id, retry: 0 });
+    expect(parts()).toBe(BLOB_ANSWERS_PER_WINDOW);
+  });
+
+  it('says what it gave up, and asks again on a retry or a new host', () => {
+    const { join } = room();
+    const late = join('late');
+    const ref = blobRef('comes back');
+    late.setRoomRole({ hostId: 'h', standbyId: null });
+    late.need([ref]);
+    const changes = vi.fn();
+    late.onChange(changes);
+    vi.advanceTimersByTime(30 * 60_000);
+    expect(late.isLost(ref)).toBe(true);
+    expect(changes).toHaveBeenCalled();
+
+    const holder = join('h', true);
+    holder.need([ref]);
+    holder.put('comes back');
+    expect(late.get(ref)).toBe('comes back');
+    expect(late.isLost(ref)).toBe(false);
+
+    const gone = blobRef('gone');
+    late.need([gone]);
+    vi.advanceTimersByTime(30 * 60_000);
+    late.retryLost();
+    expect(late.isLost(gone)).toBe(false);
+    vi.advanceTimersByTime(30 * 60_000);
+    late.setRoomRole({ hostId: 'b', standbyId: null });
+    expect(late.isLost(gone)).toBe(false);
   });
 });

@@ -22,6 +22,7 @@ import {
   usePartyRoomPlayers,
   universalPartyManager,
   getOrCreatePlayerName,
+  useOnPlayerReturn,
 } from '../../../modules/party';
 import type { GarticGameState, GarticPlayer } from '../types';
 
@@ -90,8 +91,15 @@ export function useGarticGameState({ initialRoomId }: UseGarticGameStateOptions 
     // Not the placeholder before the first real state: it names nothing and would release all.
     if (rev > 0) blobs.need(garticDrawingRefs(roomState));
   }, [blobs, roomState, rev]);
+  // A given-up drawing is asked for again once someone who may hold it is back.
+  useOnPlayerReturn(roomId, () => blobs.retryLost());
   const gameState = useMemo(
-    () => withGarticDrawings(roomState, (ref) => blobs.get(ref)),
+    () =>
+      withGarticDrawings(
+        roomState,
+        (ref) => blobs.get(ref),
+        (ref) => blobs.isLost(ref),
+      ),
     // `version` changes when a drawing arrives.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [roomState, blobs, version],

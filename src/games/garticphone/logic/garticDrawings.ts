@@ -5,13 +5,17 @@
  * (`modules/room-game/roomBlobs`). The stand-in is itself a drawable scene: an app version from
  * before the references shows it as it is, so its player reads "update the app" instead of
  * seeing an empty canvas. The screens get a copy of the state with the drawings put back; one
- * that has not arrived yet is `''`. Inline drawings (older app version) pass through.
+ * that has not arrived yet is `''`, one that was given up `DRAWING_UNAVAILABLE`. Inline drawings
+ * (older app version) pass through.
  */
 import { isBlobRef } from '../../../modules/room-game';
 import type { GarticGameState, GarticStep } from '../types';
 
 /** Read by players of an old version, which has no string for it: both app languages. */
 export const OUTDATED_APP_NOTICE = 'Bitte App aktualisieren\nPlease update the app';
+
+/** In place of a drawing no device in the room sent. */
+export const DRAWING_UNAVAILABLE = 'unavailable';
 
 const PREFIX = '{"drawingRef":"';
 
@@ -69,6 +73,7 @@ export function garticDrawingRefs(state: GarticGameState): string[] {
 export function withGarticDrawings(
   state: GarticGameState,
   get: (ref: string) => string | undefined,
+  isLost: (ref: string) => boolean = () => false,
 ): GarticGameState {
   return {
     ...state,
@@ -76,7 +81,8 @@ export function withGarticDrawings(
       ...book,
       steps: book.steps.map((step) => {
         const ref = refOf(step);
-        return ref === null ? step : { ...step, content: get(ref) ?? '' };
+        if (ref === null) return step;
+        return { ...step, content: get(ref) ?? (isLost(ref) ? DRAWING_UNAVAILABLE : '') };
       }),
     })),
   };
