@@ -2,7 +2,7 @@ import type { SongMeta } from '../db';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { generateUUID } from '../../../lib/uuid';
 import { loadStartingSingers } from '../logic/lastSingers';
-import { getConnectedSingerIds } from './connectedSingerIds';
+import { getConnectedSingerIds } from '../logic/connectedSingerIds';
 import { withRequesterSinger } from '../logic/queueParticipantUtils';
 import { enrichQueueParticipants } from '../logic/queueParticipantUtils';
 import type { QueueItem } from './queueContext';

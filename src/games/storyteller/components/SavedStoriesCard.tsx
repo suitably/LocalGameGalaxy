@@ -17,6 +17,7 @@ import { formatDate } from '../../../lib/utils/formatDate';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import type { StoryGameRecord } from '../types';
 import { clickableProps } from '../../../lib/a11y';
+import { onHover } from '../../../lib/hover';
 
 interface SavedStoriesCardProps {
   games: StoryGameRecord[];
@@ -48,7 +49,7 @@ export const SavedStoriesCard: React.FC<SavedStoriesCardProps> = ({
                 borderRadius: 2,
                 mb: 1,
                 cursor: 'pointer',
-                '&:hover': { bgcolor: 'action.selected' },
+                ...onHover({ bgcolor: 'action.selected' }),
               }}
               {...clickableProps(() => onResumeGame(g.id))}
             >

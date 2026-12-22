@@ -3,8 +3,8 @@
  *
  * ECDH (P-256) between the host and each seat's device gives a shared AES-GCM key; the public
  * keys travel over the normal sync channel, the derived key never does. This keeps hands
- * private from other players listening on the channel. It does not authenticate devices: an
- * active participant could still claim a seat that is not theirs.
+ * private from other players listening on the channel. By itself it does not authenticate
+ * devices: sealed room games bind each key to a player (`deviceSeals.ts`, `deviceSealKey.ts`).
  */
 export interface SealedBox {
   iv: string;
@@ -22,12 +22,37 @@ const toB64 = (buf: ArrayBuffer | Uint8Array): string => {
 
 const fromB64 = (b64: string): Uint8Array => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 
-export async function generateSealKeyPair(): Promise<CryptoKeyPair> {
-  return crypto.subtle.generateKey(ECDH, false, ['deriveKey']);
+export async function generateSealKeyPair(extractable = false): Promise<CryptoKeyPair> {
+  return crypto.subtle.generateKey(ECDH, extractable, ['deriveKey']);
+}
+
+/** The pair of an exported private key. */
+export async function importSealKeyPair(jwk: JsonWebKey): Promise<CryptoKeyPair> {
+  const { kty, crv, x, y } = jwk;
+  const load = (key: JsonWebKey, extractable: boolean, uses: KeyUsage[]) =>
+    crypto.subtle.importKey('jwk', key, ECDH, extractable, uses);
+  const privateKey = await load({ ...jwk, key_ops: ['deriveKey'] }, false, ['deriveKey']);
+  return { privateKey, publicKey: await load({ kty, crv, x, y }, true, []) };
 }
 
 export async function exportPublicKey(key: CryptoKey): Promise<JsonWebKey> {
   return crypto.subtle.exportKey('jwk', key);
+}
+
+const PACKED_KEY = /^[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43}$/;
+
+/** A public key as short text (`x.y`), the same for the same key on every device. */
+export async function packPublicKey(key: CryptoKey): Promise<string> {
+  const { x, y } = await exportPublicKey(key);
+  return `${x}.${y}`;
+}
+
+export const isPackedPublicKey = (value: unknown): value is string =>
+  typeof value === 'string' && PACKED_KEY.test(value);
+
+export function unpackPublicKey(packed: string): JsonWebKey {
+  const [x, y] = packed.split('.');
+  return { kty: 'EC', crv: 'P-256', x, y };
 }
 
 /** AES-GCM key shared between this device's private key and the other side's public key. */

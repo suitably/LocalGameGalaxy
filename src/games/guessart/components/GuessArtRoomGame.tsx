@@ -2,7 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { InvitePlayersButton, useFollowPartyLobby } from '../../../modules/party';
+import {
+  InvitePlayersButton,
+  PartyRoomNotices,
+  useFollowPartyLobby,
+  SkipAwayPlayers,
+} from '../../../modules/party';
 import { usePageTitle } from '../../../context/titleContextCore';
 import { useHeaderLayout } from '../../../context/headerLayoutContextCore';
 import { useWakeLock } from '../../../hooks/useWakeLock';
@@ -45,10 +50,22 @@ export const GuessArtRoomGame: React.FC<{ roomId: string; language: string }> = 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%' }}>
       <Box sx={{ flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', p: 1 }}>
+        <PartyRoomNotices roomId={roomId} hostId={live.state.hostId} />
+        {live.isHost && !waiting && (
+          <SkipAwayPlayers
+            roomId={roomId}
+            players={game.players.filter((p) => p.id === live.actorId)}
+            step={`${round.roundNumber}:${game.status}`}
+            effect="guessart"
+            onSkip={live.skipPlayer}
+          />
+        )}
         {waiting ? (
           <LoadingState
             label={
-              live.synced && live.isHost ? t('guessart.roomNeedTwo') : t('guessart.roomConnecting')
+              live.synced && live.isHost
+                ? t('lobby.minPlayers', { min: 2 })
+                : t('guessart.roomConnecting')
             }
           />
         ) : !game.players.some((p) => p.id === live.myId) ? (

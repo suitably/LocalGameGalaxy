@@ -10,6 +10,7 @@ import {
   replaceEntrySong,
   toggleEntryParticipant,
 } from '../logic/queueOps';
+import { appendCarried } from '../logic/queueCarry';
 import { callPlayPlaylistSong } from '../logic/playbackActions';
 import { useMultiChannelSync } from '../../../modules/sync';
 import { QUEUE_SYNC } from '../logic/syncChannels';
@@ -155,6 +156,11 @@ export function useHostQueueValue(): QueueContextValue {
     [commitQueue],
   );
 
+  const appendCarriedItems = useCallback(
+    (items: QueueItem[]) => commitQueue((prev) => appendCarried(prev, items)),
+    [commitQueue],
+  );
+
   return useMemo<QueueContextValue>(
     () => ({
       queue,
@@ -170,6 +176,7 @@ export function useHostQueueValue(): QueueContextValue {
       reorderQueueParticipant,
       setNowPlaying,
       playPlaylistNow,
+      appendCarriedItems,
     }),
     [
       queue,
@@ -185,6 +192,7 @@ export function useHostQueueValue(): QueueContextValue {
       reorderQueueParticipant,
       setNowPlaying,
       playPlaylistNow,
+      appendCarriedItems,
     ],
   );
 }

@@ -1,12 +1,12 @@
 import React from 'react';
-import { Box, Button, Dialog, Drawer, IconButton, Typography } from '@mui/material';
-import CloseIcon from '@mui/icons-material/CloseRounded';
+import { Button } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { GameSettingsSectionDefinition } from '../../lib/gameSettingsTypes';
 import { GameSettingsSections } from './GameSettingsSections';
 import type { GameSettingsViewer } from '../../lib/gameSettingsTypes';
 import { useIsDesktop } from '../../hooks/useBreakpoint';
+import { SheetFrame } from '../common/SheetFrame';
 
 export interface GameSettingsSheetProps {
   open: boolean;
@@ -36,54 +36,21 @@ export const GameSettingsSheet: React.FC<GameSettingsSheetProps> = ({
     navigate('/settings', { state: { from } });
   };
 
-  const body = (
-    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%' }}>
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1,
-          px: 2,
-          py: 1,
-          borderBottom: 1,
-          borderColor: 'divider',
-        }}
-      >
-        <Typography variant="h6" component="h2" noWrap sx={{ flexGrow: 1, fontWeight: 700 }}>
-          {t('settings.game_sheet_title', { game: t(titleKey) })}
-        </Typography>
-        <IconButton aria-label={t('common.close')} onClick={onClose} edge="end">
-          <CloseIcon />
-        </IconButton>
-      </Box>
-      <Box sx={{ flexGrow: 1, overflowY: 'auto', p: 2 }}>
-        <GameSettingsSections sections={sections} audience={audience} />
-      </Box>
-      <Box sx={{ borderTop: 1, borderColor: 'divider', p: 1.5 }}>
+  return (
+    <SheetFrame
+      anchor={isDesktop ? 'right' : 'fullScreen'}
+      open={open}
+      onClose={onClose}
+      title={t('settings.game_sheet_title', { game: t(titleKey) })}
+      // Modal layer like the phone Dialog, so in-game bars (e.g. Melodiq's mini player) never cover it.
+      aboveBars
+      footer={
         <Button onClick={openAppSettings} fullWidth>
           {t('settings.app_settings_link')}
         </Button>
-      </Box>
-    </Box>
-  );
-
-  if (isDesktop) {
-    return (
-      <Drawer
-        anchor="right"
-        open={open}
-        onClose={onClose}
-        // Modal layer like the phone Dialog, so in-game bars (e.g. Melodiq's mini player) never cover it.
-        sx={{ zIndex: (t) => t.zIndex.modal }}
-        PaperProps={{ sx: { width: 420, maxWidth: '100vw' } }}
-      >
-        {body}
-      </Drawer>
-    );
-  }
-  return (
-    <Dialog fullScreen open={open} onClose={onClose}>
-      {body}
-    </Dialog>
+      }
+    >
+      <GameSettingsSections sections={sections} audience={audience} />
+    </SheetFrame>
   );
 };

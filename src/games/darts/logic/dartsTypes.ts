@@ -50,6 +50,11 @@ export interface GameSettings {
   doubleOut: boolean;
 }
 
+export type DartsResult =
+  | { status: 'running' }
+  | { status: 'won'; winnerId: string }
+  | { status: 'draw'; playerIds: string[] };
+
 export interface PersistedState {
   settings: GameSettings;
   players: Player[];

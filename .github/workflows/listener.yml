@@ -28,10 +28,15 @@ jobs:
           test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
           go vet ./...
       - name: Test
-        run: go test -race -count=1 ./...
-      - name: Build (linux x64, linux arm64)
+        # -v shows whether the IPv6 tests ran or were skipped.
+        run: go test -race -count=1 -v ./...
+      - name: Build (linux x64/arm64, Windows x64, macOS x64)
         run: |
           for arch in amd64 arm64; do
             CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -ldflags "-s -w" -o "dist/nexumia-listener-linux-$arch" .
           done
+          for os in windows darwin; do
+            CGO_ENABLED=0 GOOS=$os GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o "dist/nexumia-listener-$os-amd64" .
+          done
+          sh notices.sh > dist/LICENSES.txt
           ls -l dist

@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { type Song, type SongMeta } from '../db';
-import { type QueueItem } from './useQueue';
+import type { QueueItem } from './queueContext';
 import { useSongParticipants } from './useSongParticipants';
 import { useDownloadSync } from './useDownloadSync';
 import { advanceQueue } from './miniPlayerNext';

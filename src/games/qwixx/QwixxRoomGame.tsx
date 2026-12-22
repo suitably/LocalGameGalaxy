@@ -17,9 +17,9 @@ import {
   PartyRoomConnecting,
   PartyRoomScoreboard,
   PartyHelpNotice,
+  SkipAwayPlayers,
 } from '../../modules/party';
 import { generateUUID } from '../../lib/uuid';
-import { initQwixxI18n } from './i18n';
 import {
   closedRows,
   INITIAL_QWIXX_ROOM,
@@ -31,8 +31,6 @@ import {
 import { QwixxDiceRoller } from './components/QwixxDiceRoller';
 import { QwixxRoomPlayer } from './components/QwixxRoomPlayer';
 import { useQwixxRoomStatus } from './useQwixxRoomStatus';
-
-initQwixxI18n();
 
 const start = (hostId: string, players: RoomPlayer[]): QwixxRoomAction => ({
   type: 'START',
@@ -73,6 +71,18 @@ export const QwixxRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
   const isPlayer = state.players.some((p) => p.id === room.myId);
   return (
     <GameLayout maxWidth="md">
+      {room.isHost && !state.isGameOver && (
+        <SkipAwayPlayers
+          roomId={roomId}
+          // Waited for: everyone who has not marked the roll, else whoever rolls next.
+          players={state.players.filter((p, i) =>
+            state.rolled ? !state.done.includes(p.id) : i === state.rollerIndex,
+          )}
+          step={`${state.rollerIndex}:${state.rolled}:${Object.values(state.dice).join('')}`}
+          effect="qwixx"
+          onSkip={(playerId) => dispatch({ type: 'SKIP', playerId })}
+        />
+      )}
       <PartyHelpNotice roomId={roomId} myId={room.myId} players={room.players} />
       <RoomMarkers roomId={roomId} myId={room.myId} to={actingFor ?? 'all'} />
       <PartyRoomScoreboard

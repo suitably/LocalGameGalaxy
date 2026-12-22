@@ -9,6 +9,7 @@ import {
   Button,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { useOwnDeviceCode } from '../../../modules/party';
 
 export interface EditPlayerNameDialogProps {
   open: boolean;
@@ -24,6 +25,8 @@ interface SingleFieldDialogProps extends EditPlayerNameDialogProps {
   label: string;
   maxLength: number;
   transform?: (value: string) => string;
+  /** Below the text field. */
+  footnote?: string;
 }
 
 /** Shared frame: title, hint, one text field and cancel/save actions. */
@@ -38,6 +41,7 @@ const SingleFieldDialog: React.FC<SingleFieldDialogProps> = ({
   label,
   maxLength,
   transform,
+  footnote,
 }) => {
   const { t } = useTranslation();
 
@@ -57,6 +61,11 @@ const SingleFieldDialog: React.FC<SingleFieldDialogProps> = ({
           inputProps={{ maxLength }}
           onKeyDown={(e) => e.key === 'Enter' && onSave()}
         />
+        {footnote && (
+          <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1.5 }}>
+            {footnote}
+          </Typography>
+        )}
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>{t('common.cancel')}</Button>
@@ -70,6 +79,7 @@ const SingleFieldDialog: React.FC<SingleFieldDialogProps> = ({
 
 export const EditPlayerNameDialog: React.FC<EditPlayerNameDialogProps> = (props) => {
   const { t } = useTranslation();
+  const code = useOwnDeviceCode();
 
   return (
     <SingleFieldDialog
@@ -78,6 +88,7 @@ export const EditPlayerNameDialog: React.FC<EditPlayerNameDialogProps> = (props)
       description={t('party.editNameDesc')}
       label={t('party.nameInputLabel')}
       maxLength={20}
+      footnote={code ? t('party.device.ownCode', { code }) : undefined}
     />
   );
 };

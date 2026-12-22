@@ -1,5 +1,4 @@
 import {
-  Alert,
   Button,
   DialogActions,
   DialogContent,
@@ -20,6 +19,7 @@ import { canHide, hiddenCount, type PartPlayback } from '../logic/partSettings';
 import { isStrummed } from '../logic/strumDirection';
 import { StrumSettings } from './StrumSettings';
 import type { StageParts } from '../useStageParts';
+import { ErrorAlert } from '../../components/ErrorAlert';
 
 interface PartSettingsButtonProps {
   /** The full score on stage, hidden parts included. */
@@ -110,9 +110,7 @@ export function PartSettingsButton({ song, parts }: PartSettingsButtonProps) {
         <NotesDialogFrame open onClose={() => setOpen(false)} maxWidth="sm" title={k('parts_edit')}>
           <DialogContent>
             <Stack spacing={1}>
-              {parts.error && (
-                <Alert severity="error">{k('action_error', { error: parts.error })}</Alert>
-              )}
+              <ErrorAlert error={parts.error} />
               {song.parts.map(row)}
               <Typography variant="caption" color="text.secondary">
                 {k(parts.persistent ? 'parts_stored' : 'parts_session')}

@@ -122,6 +122,17 @@ describe('party direct host', () => {
   });
 });
 
+describe('listener of the Android app', () => {
+  it('uses the connection the listener brings instead of a WebSocket', () => {
+    const socket = new FakeSocket();
+    const createSocket = vi.fn(() => socket);
+    openPartyDirectHost('room1', 'host', { ...ACCESS, createSocket });
+    expect(createSocket).toHaveBeenCalledWith(ACCESS.controlUrl);
+    closePartyDirectLinks();
+    expect(socket.closed).toBe(true);
+  });
+});
+
 describe('party direct guest', () => {
   it('remembers the join data for a reload and forgets it on leaving', async () => {
     expect(recallPartyDirectJoin('room1')).toBeNull();
@@ -136,6 +147,15 @@ describe('party direct guest', () => {
     expect(currentPartyDirectGuest('room1')).toBeNull();
     expect(recallPartyDirectJoin('room1')).toBeNull();
     expect(guest.getSnapshot().state).toBe('closed');
+  });
+
+  it('counts failed attempts in its snapshot', async () => {
+    const broken = (): PeerConnectionLike => {
+      throw new Error('no WebRTC');
+    };
+    const guest = startPartyDirectGuest('room1', 'anna', JOIN, broken);
+    await settle();
+    expect(guest.getSnapshot()).toEqual({ state: 'waiting', failures: 1, everOpen: false });
   });
 
   it('follows the host to another listener', async () => {

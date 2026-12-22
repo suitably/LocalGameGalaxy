@@ -14,6 +14,7 @@ export type PartyGameType =
   | 'tabletop'
   | 'imposter'
   | 'werewolf'
+  | 'wordle'
   | RoomDiceGame;
 
 /** Wire values of the room dice games; the catalogue test checks they match the dice entries. */
@@ -23,6 +24,21 @@ export const ROOM_DICE_GAMES: readonly RoomDiceGame[] = ['knister', 'kniffel', '
 /** Dice games that run in the party room with a sheet on every device. */
 export const isRoomDiceGame = (id: string | null | undefined): id is RoomDiceGame =>
   ROOM_DICE_GAMES.includes(id as RoomDiceGame);
+
+/**
+ * Room games whose whole state every device holds, so whoever becomes host goes on from its own
+ * copy (ADR-0015). The games with secrets go on only from a mirror (`room-game/sealed`).
+ */
+// game-list-ok
+const OPEN_STATE_ROOM_GAMES: readonly PartyGameType[] = [
+  ...ROOM_DICE_GAMES,
+  'guessart',
+  'garticphone',
+  'storyteller',
+];
+
+export const isOpenStateRoomGame = (id: PartyGameType | null | undefined): boolean =>
+  id != null && OPEN_STATE_ROOM_GAMES.includes(id);
 
 /** What a game needs to build the URL of its running party room. */
 export interface PartyRouteContext {

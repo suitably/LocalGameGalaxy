@@ -12,6 +12,7 @@ import type { SeatWidget } from '../../logic/types';
 import { isSpectatorSeat, resolveSeatColor, SPECTATOR_SEAT_ID } from '../../logic/seatLogic';
 import { invisibleHitArea } from '../../../../lib/touchTarget';
 import { clickableProps } from '../../../../lib/a11y';
+import { onHover } from '../../../../lib/hover';
 
 interface PlayerSeatSelectorProps {
   seats: SeatWidget[];
@@ -80,10 +81,10 @@ export const PlayerSeatSelector: React.FC<PlayerSeatSelectorProps> = ({
                 boxShadow: isCurrent ? 'none' : '0 2px 4px rgba(0,0,0,0.4)',
                 transform: isCurrent ? 'scale(1.15)' : 'scale(1)',
                 transition: 'transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease',
-                '&:hover': {
+                ...onHover({
                   transform: 'scale(1.2)',
                   borderColor: 'text.primary',
-                },
+                }),
               }}
             >
               {isCurrent ? (
@@ -132,10 +133,10 @@ export const PlayerSeatSelector: React.FC<PlayerSeatSelectorProps> = ({
               ml: 0.5,
               color: 'text.secondary',
               p: 0.5,
-              '&:hover': {
+              ...onHover({
                 bgcolor: (theme) => alpha(theme.palette.text.primary, 0.15),
                 color: 'text.primary',
-              },
+              }),
             }}
           >
             <DashboardCustomizeIcon sx={{ fontSize: 18 }} />

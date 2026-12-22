@@ -21,6 +21,7 @@ import type { StageDisplay } from '../render/stageRenderer';
 import { BackingMenu } from './BackingMenu';
 import { FirstNoteButton, SeekBar } from './SeekBar';
 import { SpeedButton } from './SpeedButton';
+import { onHover } from '../../../../lib/hover';
 
 interface TransportBarProps {
   engine: StageEngine;
@@ -65,7 +66,7 @@ export function TransportBar({
           height: TOUCH_TARGET,
           bgcolor: 'primary.main',
           color: 'primary.contrastText',
-          '&:hover': { bgcolor: 'primary.dark' },
+          ...onHover({ bgcolor: 'primary.dark' }, { bgcolor: 'primary.main' }),
         }}
       >
         {playing ? <PauseIcon /> : <PlayIcon />}

@@ -145,6 +145,48 @@ describe('client peer transport (#814)', () => {
   });
 });
 
+describe('sender stamping of marker and help events', () => {
+  it('delivers a phone’s event with a forged `by` under the real sender, also when relayed', () => {
+    const h = fakeHost([
+      { peerId: 'p1', deviceId: 'mallory' },
+      { peerId: 'p2', deviceId: 'ben' },
+    ]);
+    const t = createHostPeerTransport(h.manager, { selfId: 'host', relay: true });
+    const local = collect(t);
+    const marker = { type: 'marker', to: 'ben', target: 'x', by: 'ben', at: 1 };
+    const helped = { type: 'helped', by: 'host', for: 'ben', at: 2 };
+
+    h.received('p1', room(marker));
+    h.received('p1', room(helped));
+
+    const stamped = [
+      { ...marker, by: 'mallory' },
+      { ...helped, by: 'mallory' },
+    ];
+    expect(local.seen).toEqual(stamped);
+    expect(h.toPeer.p2).toEqual(stamped.map((msg) => room(msg)));
+  });
+});
+
+describe('refused messages', () => {
+  it('reports each send to phones, `ok` false when the link refused it', () => {
+    const h = fakeHost([{ peerId: 'p1' }]);
+    h.manager.broadcast = () => false;
+    const results: [string, boolean][] = [];
+    const onSendResult = (channel: string, ok: boolean) => results.push([channel, ok]);
+    createHostPeerTransport(h.manager, { onSendResult }).publish('c', { kind: 'state' });
+
+    const c = fakeClient();
+    c.link.send = () => false;
+    createClientPeerTransport(c.link, { selfId: 'me', onSendResult }).publish('d', {});
+
+    expect(results).toEqual([
+      ['c', false],
+      ['d', false],
+    ]);
+  });
+});
+
 describe('room state over a fake WebRTC star (#814)', () => {
   type Counter = Record<string, number>;
   type Bump = { player: string };
@@ -245,5 +287,37 @@ describe('host peer transport as a room (ADR-0014)', () => {
     expect(toPeer.p2).toHaveLength(1);
     expect(toPeer.p3).toHaveLength(2);
     expect(seen).toHaveLength(3);
+  });
+});
+
+describe('markers addressed to all', () => {
+  const marker = { type: 'marker', to: 'all', target: 'x', by: 'host', at: 1 };
+
+  it('sends a host marker to every phone', () => {
+    const h = fakeHost([
+      { peerId: 'p1', deviceId: 'ann' },
+      { peerId: 'p2', deviceId: 'ben' },
+    ]);
+    createHostPeerTransport(h.manager, { selfId: 'host' }).publish('c', marker);
+    expect(h.toPeer.p1).toEqual([room(marker)]);
+    expect(h.toPeer.p2).toEqual([room(marker)]);
+  });
+
+  it('relays a phone’s marker to the other phones', () => {
+    const h = fakeHost([
+      { peerId: 'p1', deviceId: 'ann' },
+      { peerId: 'p2', deviceId: 'ben' },
+    ]);
+    createHostPeerTransport(h.manager, { selfId: 'host', relay: true });
+    h.received('p1', room(marker));
+    expect(h.toPeer.p1).toEqual([]);
+    expect(h.toPeer.p2).toEqual([room({ ...marker, by: 'ann' })]);
+  });
+
+  it('is delivered on a phone', () => {
+    const c = fakeClient();
+    const seen = collect(createClientPeerTransport(c.link, { selfId: 'ann' })).seen;
+    c.deliver(room(marker));
+    expect(seen).toEqual([marker]);
   });
 });

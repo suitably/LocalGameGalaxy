@@ -98,10 +98,28 @@ describe('qwixx with everyone on their own device', () => {
     const locked = { ...sheet, misses: 2, red: { crossed: [2, 3], isLocked: true } };
     // locked without its lock number: someone else closed it, not this player
     expect(summarizeSheet(locked).locked).toEqual([]);
+    // lock number crossed under the old rule with too few crosses, then closed by someone else
+    const short = { ...locked, red: { crossed: [2, 3, 12], isLocked: true } };
+    expect(summarizeSheet(short).locked).toEqual([]);
     const closed = { ...locked, red: { crossed: [2, 3, 4, 5, 6, 12], isLocked: true } };
     const summary = summarizeSheet(closed);
     expect(summary).toMatchObject({ misses: 2, locked: ['red'] });
     expect(sameSummary(summary, { ...summary, locked: ['red'] })).toBe(true);
     expect(sameSummary(undefined, summary)).toBe(false);
+  });
+});
+
+describe('qwixx with an away player', () => {
+  it('passes the dice on and does not wait for their cross, on the host word only', () => {
+    const s = started();
+    expect(qwixxRoomAllows(s, { type: 'SKIP', playerId: 'b' }, 'b')).toBe(false);
+    expect(qwixxRoomAllows(s, { type: 'SKIP', playerId: 'a' }, 'a')).toBe(true);
+    // Before the roll only the roller is waited for.
+    expect(qwixxRoomReducer(s, { type: 'SKIP', playerId: 'b' })).toBe(s);
+    expect(qwixxRoomReducer(s, { type: 'SKIP', playerId: 'a' }).rollerIndex).toBe(1);
+    let rolled = qwixxRoomReducer(s, { type: 'ROLL', dice });
+    rolled = qwixxRoomReducer(rolled, { type: 'DONE', playerId: 'a' });
+    rolled = qwixxRoomReducer(rolled, { type: 'SKIP', playerId: 'b' });
+    expect(rolled).toMatchObject({ rolled: false, done: [], rollerIndex: 1 });
   });
 });

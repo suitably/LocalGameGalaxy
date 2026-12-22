@@ -1,5 +1,5 @@
 project('ludus',
-  version: '1.1.0',
+  version: '1.2.0',
   meson_version: '>= 1.0',
   license: 'AGPL-3.0-or-later',
 )
@@ -15,6 +15,10 @@ pythondir = python.get_install_dir()
 python.install_sources(
   'ludus/__init__.py',
   'ludus/__main__.py',
+  'ludus/demo.py',
+  'ludus/downloads.py',
+  'ludus/downloads_monitor.py',
+  'ludus/downloads_page.py',
   'ludus/game_launcher.py',
   'ludus/library.py',
   'ludus/log_page.py',

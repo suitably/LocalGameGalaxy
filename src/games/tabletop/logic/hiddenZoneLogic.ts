@@ -164,10 +164,6 @@ export function createDefaultHiddenZone(
     color: options?.color || '#212121',
     ownerSeat: options?.ownerSeat,
     revealed: false,
-    label:
-      options?.label ||
-      (options?.ownerSeat !== undefined
-        ? `Verdeckt (Spieler ${options.ownerSeat + 1})`
-        : 'Verdeckter Bereich'),
+    label: options?.label,
   };
 }

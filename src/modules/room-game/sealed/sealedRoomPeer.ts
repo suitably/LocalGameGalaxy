@@ -2,88 +2,122 @@
  * Host-run room game where each device sees only its own view [ID: MODULE-ROOM-SEALED-PEER]
  *
  * Replaces `useRoomReducer` for games with secrets (hands, roles, words). The host runs the
- * reducer and keeps the only copy of the state. Guests send `hello` (with their public key) and
- * `action`; the host answers with `views`: the public view in clear and, per player, that
- * player's view sealed with the key it shares with that device (`SealChannel`). Without WebCrypto
- * (plain-HTTP origins) a player's view goes unsealed, still only its own.
+ * reducer and keeps the only copy of the state. A guest sends `hello` and `action`; the host
+ * answers with `views`: the public view in clear and, for every player whose device it knows, that
+ * player's view sealed for that device.
+ *
+ * Nothing is believed because of the `from` it carries (#1228, `deviceSeals.ts`):
+ * - A view is sealed with the key the party knows for the player, never with one from a `hello`. So
+ *   a device that says hello as someone else gets nothing it can open.
+ * - An action counts only in a box from the known device of `from`, for this host run, and once.
+ * - A guest that knows the host's key shows only views from a box of that device, and follows only
+ *   the party's host, the one before it or the device whose game it already follows.
+ * Without WebCrypto (plain-HTTP origins) nothing of this is possible: the host then sends each
+ * player's view in clear, still only under its own id, and believes the sender.
+ *
+ * Host change (ADR-0015): the host also sends its whole state (`mirror`) to the one device it
+ * decided on (`RoomRole.mirrorTo`: the standby device its player chose, or the device it hands the
+ * room to), sealed for that device's known key, never unsealed. The standby takes a mirror only
+ * if the known key of the room's host opens it (`mirrorFrom`), keeps it in memory only, shows
+ * nothing of it and drops it when it is no longer the standby. When the party makes it host, its
+ * peer goes on from the mirror with a newer run, and the old host's peer, if it is still there,
+ * becomes a guest.
  */
-import { nextHostEpoch, noteSeenEpoch, revisionOrder } from '../roomSync';
-import type { RoomTransport } from '../roomTransport';
-import type { SealedBox } from './sealCrypto';
+import { nextHostEpoch, noteSeenEpoch, revisionOrder, rivalRun } from '../roomSync';
+import type { RoomRole } from '../roomPeerRegistry';
+import { adoptHost } from '../roomSnapshot';
+import { EarlyMoves, type EarlyMove } from './earlyMoves';
 import { SealChannel, isSealingSupported } from './sealChannel';
+import { DeviceSeals } from './deviceSeals';
+import { ActionBoxes } from './actionBoxes';
+import { MirrorBoxes } from './mirrorBoxes';
+import { FollowedHost } from './followedHost';
+import { isForOtherDevice, openViews, sealViews, viewsOf } from './deviceViews';
+import type {
+  SealedGame,
+  SealedPeerOptions,
+  SealedMessageOf as Message,
+  SealedRoomMessage,
+} from './sealedMessages';
 
-/** What a game supplies: its rules and what each player (or the table, `null`) may see. */
-export interface SealedGame<S, A, V> {
-  reducer: (state: S, action: A) => S;
-  /** Host-side rule; `hostId` is the device running the game. */
-  allows: (state: S, action: A, from: string, hostId: string) => boolean;
-  /** Player ids in seat order. */
-  playerIds: (state: S) => string[];
-  /** The view of one seat, or of the table (`null`: devices without a seat). */
-  viewFor: (state: S, seat: number | null) => V;
-}
-
-export type SealedRoomMessage<A, V> =
-  | { kind: 'hello'; from: string; key?: JsonWebKey }
-  | { kind: 'action'; from: string; action: A }
-  | {
-      kind: 'views';
-      from: string;
-      rev: number;
-      /** The host run (`roomSync.ts`); absent from older clients. */
-      epoch?: number;
-      hostKey?: JsonWebKey;
-      table: V;
-      /** By player id: sealed, or the view itself when sealing is unavailable. */
-      seats: Record<string, { sealed: SealedBox } | { clear: V }>;
-    };
-
-export interface SealedPeerOptions<S, V> {
-  transport: RoomTransport;
-  channel: string;
-  playerId: string;
-  isHost: boolean;
-  initialState: S;
-  /** Every view this device shows (host: for its own seat or the table). */
-  onChange: (view: V, rev: number) => void;
-  /** Host only: called after each applied action (persistence). */
-  onState?: (state: S) => void;
-  supported?: boolean;
-}
+export type { SealedGame, SealedPeerOptions, SealedRoomMessage } from './sealedMessages';
 
 export class SealedRoomPeer<S, A, V> {
   private opts: SealedPeerOptions<S, V>;
   private readonly game: SealedGame<S, A, V>;
   private state: S;
+  private hosting: boolean;
+  private readonly room: FollowedHost;
+  private readonly mirrors: MirrorBoxes<S>;
+  /** New host: moves of its own player made before the game arrived from the old host. */
+  private readonly early = new EarlyMoves<A>();
   private rev = 0;
   /** Host: this run's epoch (above every run this device saw). Guest: the epoch of the shown view. */
   private epoch: number | undefined;
   private view: V | null = null;
-  private readonly channel: SealChannel;
+  /** The views this device may see as a helper, by helped player id. */
+  private helpedViews: Record<string, V> = {};
+  private readonly seals: SealChannel;
+  private readonly devices: DeviceSeals;
   private readonly sealing: boolean;
-  private readonly keys = new Map<string, string>();
-  private readonly registered = new Map<number, string>();
+  private readonly actions: ActionBoxes<A>;
   private unsubscribe: (() => void) | null = null;
   private chain: Promise<void> = Promise.resolve();
   /** Guest: seated in the last views, but nothing in them this device could open. */
   private seatMissing = false;
   /** Guest: the rev it last asked about since its last view (one ask per rev, the hook retries). */
   private askedRev = -1;
+  private refused = false;
 
   constructor(game: SealedGame<S, A, V>, opts: SealedPeerOptions<S, V>) {
     this.game = game;
     this.opts = opts;
     this.state = opts.initialState;
+    this.hosting = opts.isHost;
     this.sealing = opts.supported ?? isSealingSupported();
-    this.channel = new SealChannel(this.sealing);
+    this.seals = new SealChannel(this.sealing, opts.keyPair);
+    const { playerId: myId, channel, onKey } = opts;
+    this.room = new FollowedHost(myId);
+    this.devices = new DeviceSeals({ seals: this.seals, myId, channel, onKey });
+    this.actions = new ActionBoxes(this.devices, this.sealing, opts.initialHandled);
+    this.mirrors = new MirrorBoxes(this.devices, myId);
     if (opts.isHost) {
-      this.view = this.ownView();
-      this.epoch = nextHostEpoch();
+      this.showOwn();
+      this.epoch = this.actions.startRun(nextHostEpoch());
     }
   }
 
   get current(): V | null {
     return this.view;
+  }
+
+  /** Other players' views this device was asked to help with, by their player id. */
+  get helped(): Readonly<Record<string, V>> {
+    return this.helpedViews;
+  }
+
+  /**
+   * Guest: the host seals this player's view for another device, i.e. it does not accept this one
+   * as that player (its key was lost, or another device was here first).
+   */
+  get isRefused(): boolean {
+    return !this.hosting && this.refused;
+  }
+
+  /** Somebody's app is from before the device boxes: the two cannot play together. */
+  get hearsOldApp(): boolean {
+    return this.devices.hearsOldApp;
+  }
+
+  /** Whether this device runs the game (it can change with the room's host). */
+  get isHost(): boolean {
+    return this.hosting;
+  }
+
+  /** This device runs the game, or holds a copy it can go on from. */
+  get canContinue(): boolean {
+    const { rev, epoch } = this;
+    return this.hosting || this.mirrors.fits(this.view === null ? null : { rev, epoch });
   }
 
   get isSynced(): boolean {
@@ -92,41 +126,80 @@ export class SealedRoomPeer<S, A, V> {
 
   /**
    * Guest: the host has to hear this device's `hello` — no view yet, or the host seated it without
-   * its key (its first hello went out before the host listened, or the host restarted).
+   * its key (its first hello went out before the host listened, or the host restarted), or this
+   * device hosts the room now and still waits for the game.
    */
   get needsHello(): boolean {
-    return !this.opts.isHost && (this.view === null || this.seatMissing);
+    return !this.hosting && (this.view === null || this.seatMissing || this.room.hostsRoom);
+  }
+
+  /** A new host without the game does not start one by itself: the old host may still run it. */
+  get waitingSince(): number | null {
+    return this.hosting ? null : this.room.hostsRoomSince;
+  }
+
+  /** This device hosts the room and its player gave up on the running game. */
+  startAgain(): void {
+    this.enqueue(async () => {
+      if (this.hosting || !this.room.hostsRoom) return;
+      this.early.clear();
+      await this.hostFrom(this.opts.initialState, 0);
+    });
   }
 
   update(opts: Partial<Pick<SealedPeerOptions<S, V>, 'onChange' | 'onState'>>): void {
     this.opts = { ...this.opts, ...opts };
   }
 
+  /** The party's word on which key belongs to which player. */
+  setKnownKeys(keys: Readonly<Record<string, string>>): void {
+    if (this.opts.watchOnly) return;
+    this.devices.setKnownKeys(keys);
+    if (!this.unsubscribe) return;
+    this.enqueue(() => (this.hosting ? this.publish() : this.hello()));
+  }
+
+  setRoomRole(role: RoomRole): void {
+    if (!this.room.setRole(role) && !this.hosting) this.forgetRun();
+    if (!this.room.hostsRoom) {
+      this.sendEarly();
+      this.early.clear();
+    }
+    if (!this.room.mayHoldMirror) this.mirrors.held = null;
+    this.enqueue(() => this.followRoom());
+  }
+
   start(): void {
-    this.stop();
-    const { transport, channel, isHost } = this.opts;
+    this.unsubscribe?.();
+    const { transport, channel } = this.opts;
     this.unsubscribe = transport.subscribe(channel, (msg) =>
       this.enqueue(() => this.receive(msg as SealedRoomMessage<A, V>)),
     );
-    if (isHost) this.enqueue(() => this.publish());
+    if (this.hosting) this.enqueue(() => this.publish());
     else this.enqueue(() => this.hello());
   }
 
   stop(): void {
     this.unsubscribe?.();
     this.unsubscribe = null;
+    this.mirrors.held = null;
+    this.early.clear();
   }
 
   async hello(): Promise<void> {
-    this.send({ kind: 'hello', from: this.opts.playerId, key: await this.channel.publicKey() });
+    // Those sent before may not have arrived.
+    this.sendEarly();
+    const key = this.opts.watchOnly ? undefined : await this.seals.packedPublicKey();
+    this.send({ kind: 'hello', from: this.opts.playerId, key });
   }
 
   dispatch(action: A): void {
-    if (this.opts.isHost) this.enqueue(() => this.applyAsHost(action, this.opts.playerId));
-    else this.send({ kind: 'action', from: this.opts.playerId, action });
+    if (this.hosting) this.enqueue(() => this.applyAsHost(action, this.opts.playerId));
+    else if (this.room.hostsRoom) this.sendEarly(this.early.add(action));
+    else this.enqueue(() => this.sendAction(action));
   }
 
-  /** Resolves when everything received or dispatched so far has been handled (tests). */
+  /** Resolves when everything received or dispatched so far has been handled. */
   idle(): Promise<void> {
     return this.chain;
   }
@@ -139,10 +212,127 @@ export class SealedRoomPeer<S, A, V> {
     this.opts.transport.publish(this.opts.channel, msg);
   }
 
-  /** The host's own picture: its seat if it has one, else the table. */
-  private ownView(): V {
-    const seat = this.game.playerIds(this.state).indexOf(this.opts.playerId);
-    return this.game.viewFor(this.state, seat >= 0 ? seat : null);
+  private async sendAction(action: A, early?: string): Promise<void> {
+    const { runner } = this.room;
+    // Without the host's views there is nothing to act on.
+    if (!runner || this.epoch === undefined) return;
+    const msg = await this.actions.message(runner, this.epoch, action, early);
+    if (msg) this.send(msg);
+  }
+
+  private async receiveAction(msg: Message<'action', A, V>): Promise<void> {
+    const action = await this.actions.open(msg);
+    if (action !== undefined) await this.applyAsHost(action, msg.from);
+  }
+
+  /** The room's host or its standby host changed. */
+  private async followRoom(): Promise<void> {
+    if (!this.hosting) {
+      if (this.room.hostsRoom) await this.takeOver();
+      // A mirror sent before this device knew its role was refused: the host sends it again.
+      // So were the views of a new host the party had not named yet.
+      const lacksMirror = this.room.mayHoldMirror && !this.mirrors.held;
+      const newHost = !this.room.hostsRoom && this.room.role?.hostId !== this.room.runner;
+      if (!this.hosting && this.unsubscribe && (lacksMirror || newHost)) await this.hello();
+      return;
+    }
+    if (!this.unsubscribe) return;
+    // Another device hosts the room: ask whether it runs the game already.
+    if (!this.room.hostsRoom) await this.hello();
+    await this.publishMirror();
+  }
+
+  /** Goes on from the mirror as the game's host. */
+  private async takeOver(): Promise<void> {
+    const { held } = this.mirrors;
+    if (this.hosting || !held || !this.canContinue) return;
+    const { state, rev, epoch, handled } = held;
+    const me = this.opts.playerId;
+    // First: `hostFrom` sends the game on, and a late copy of a move must not count there either.
+    this.actions.handled.adopt(handled);
+    await this.hostFrom(adoptHost(state, me), rev + 1, epoch);
+    for (const { id, action } of this.early.take()) {
+      if (this.actions.handled.note(me, id)) await this.applyAsHost(action, me);
+    }
+  }
+
+  /** The moves kept for the takeover also go to the old host, which may still run the game. */
+  private sendEarly(moves: readonly EarlyMove<A>[] = this.early.toRepeat): void {
+    for (const { action, id } of moves) this.enqueue(() => this.sendAction(action, id));
+  }
+
+  private async hostFrom(state: S, rev: number, epoch = 0): Promise<void> {
+    this.hosting = true;
+    this.mirrors.held = null;
+    this.seatMissing = false;
+    this.state = state;
+    this.rev = rev;
+    const next = nextHostEpoch(Date.now(), Math.max(epoch, this.epoch ?? 0));
+    this.epoch = this.actions.startRun(next);
+    this.room.runner = null;
+    this.refused = false;
+    this.opts.onState?.(this.state, this.actions.handled.all);
+    this.opts.onChange(this.showOwn(), this.rev);
+    if (this.unsubscribe) await this.publish();
+  }
+
+  /** Another device runs the game now: this one follows it as a guest. */
+  private stepDown(): void {
+    this.hosting = false;
+    this.state = this.opts.initialState;
+    this.forgetRun();
+    this.actions.handled.clear();
+    this.mirrors.sendAgain();
+    if (this.view !== null) this.opts.onChange(this.view, this.rev);
+  }
+
+  /** Guest: the next views count, whatever run they are from. */
+  private forgetRun(): void {
+    this.room.runner = null;
+    this.rev = 0;
+    this.epoch = undefined;
+    this.askedRev = -1;
+  }
+
+  /** Host: proven views of another run. Returns true when this device now follows that run. */
+  private async meetRival(msg: Message<'views', A, V>): Promise<boolean> {
+    if (!this.room.hostsRoom) {
+      if (msg.from !== this.room.role?.hostId && (msg.epoch ?? 0) <= (this.epoch ?? 0))
+        return false;
+      this.stepDown();
+      return true;
+    }
+    const next = rivalRun(this.epoch, msg.epoch);
+    if (next === null) return false;
+    this.epoch = next;
+    if (this.room.mayAnswerRival()) await this.publish();
+    return false;
+  }
+
+  /** The state, sealed for the device this host decided on. */
+  private async publishMirror(): Promise<void> {
+    if (!this.sealing) return;
+    const { rev, epoch, state } = this;
+    const mirror = { rev, epoch, state, handled: this.actions.handled.all };
+    const msg = await this.mirrors.seal(() => this.room.role, mirror);
+    if (msg) this.send(msg);
+  }
+
+  private async receiveMirror(msg: Message<'mirror', A, V>): Promise<void> {
+    if (this.hosting) return;
+    // The role can end, or this peer stop, while the box is opened.
+    const wanted = () => this.room.mayHoldMirror && !!this.unsubscribe;
+    await this.mirrors.receive(this.room.role, msg, wanted);
+    // A handover can be faster than the last mirror.
+    if (this.room.hostsRoom) await this.takeOver();
+  }
+
+  /** Host: shows this device its own picture. */
+  private showOwn(): V {
+    const { view, help } = viewsOf(this.game, this.state, this.opts.playerId);
+    this.view = view;
+    this.helpedViews = help ?? {};
+    return view;
   }
 
   private async applyAsHost(action: A, from: string): Promise<void> {
@@ -151,85 +341,67 @@ export class SealedRoomPeer<S, A, V> {
     if (next === this.state) return;
     this.state = next;
     this.rev += 1;
-    this.opts.onState?.(next);
-    this.view = this.ownView();
-    this.opts.onChange(this.view, this.rev);
+    this.opts.onState?.(next, this.actions.handled.all);
+    this.opts.onChange(this.showOwn(), this.rev);
     await this.publish();
   }
 
   private async publish(): Promise<void> {
-    const seats: Extract<SealedRoomMessage<A, V>, { kind: 'views' }>['seats'] = {};
-    for (const [seat, id] of this.game.playerIds(this.state).entries()) {
-      if (id === this.opts.playerId) continue;
-      const mine = this.game.viewFor(this.state, seat);
-      const box = await this.sealFor(seat, id, mine);
-      if (box) seats[id] = { sealed: box };
-      else if (!this.sealing) seats[id] = { clear: mine };
-    }
-    this.send({
-      kind: 'views',
-      from: this.opts.playerId,
-      rev: this.rev,
-      epoch: this.epoch,
-      hostKey: await this.channel.publicKey(),
-      table: this.game.viewFor(this.state, null),
-      seats,
-    });
-  }
-
-  private async sealFor(seat: number, id: string, view: V): Promise<SealedBox | undefined> {
-    const jwk = this.keys.get(id);
-    if (!jwk) return undefined;
-    if (this.registered.get(seat) !== jwk) {
-      await this.channel.registerSeat(seat, JSON.parse(jwk) as JsonWebKey);
-      this.registered.set(seat, jwk);
-    }
-    return this.channel.sealFor(seat, view);
+    // First, so a host lost in between never leaves views newer than the mirror.
+    await this.publishMirror();
+    const { rev, epoch, game, state } = this;
+    const devices = this.sealing ? this.devices : null;
+    const from = this.opts.playerId;
+    const shown = await sealViews(game, state, from, devices, { rev, epoch }, this.actions.handled);
+    this.send({ ...shown, hostKey: await this.seals.packedPublicKey() });
   }
 
   private async receive(msg: SealedRoomMessage<A, V> | null | undefined): Promise<void> {
     if (!msg || msg.from === this.opts.playerId) return;
-    if (this.opts.isHost) {
-      if (msg.kind === 'hello') {
-        if (msg.key) this.keys.set(msg.from, JSON.stringify(msg.key));
-        await this.publish();
-      } else if (msg.kind === 'action') {
-        await this.applyAsHost(msg.action, msg.from);
-      }
-      return;
+    if (msg.kind === 'views') await this.receiveViews(msg);
+    else if (msg.kind === 'mirror') await this.receiveMirror(msg);
+    else if (this.hosting && msg.kind === 'action') await this.receiveAction(msg);
+    else if (this.hosting && msg.kind === 'hello') {
+      this.devices.heard(msg.from, msg.key);
+      // It asks because it lacks something: send its mirror again too.
+      if (msg.from === this.room.role?.mirrorTo?.id) this.mirrors.sendAgain();
+      await this.publish();
     }
-    if (msg.kind !== 'views') return;
-    if (revisionOrder({ rev: this.rev, epoch: this.epoch }, msg) < 0) return;
-    await this.channel.acceptHostKey(msg.hostKey);
-    const mine = msg.seats[this.opts.playerId];
-    let view: V | null = null;
-    if (mine && 'clear' in mine) view = mine.clear;
-    else if (mine) view = await this.channel.openFromHost<V>(mine.sealed);
-    else if (!this.isSeated(msg)) view = msg.table;
-    this.seatMissing = !view;
-    if (!view) {
-      // Seated without a box this device can open: the host lacks its key, so say hello again.
+  }
+
+  private async receiveViews(msg: Message<'views', A, V>): Promise<void> {
+    if (!this.room.mayRun(msg.from)) return;
+    if (!this.opts.watchOnly) this.devices.heard(msg.from, msg.hostKey);
+    if (!this.hosting && this.isOld(msg)) return;
+    const { playerId, watchOnly } = this.opts;
+    const devices = this.sealing && !watchOnly ? this.devices : null;
+    const mine = await openViews(msg, playerId, devices);
+    if (!mine && isForOtherDevice(msg, playerId, devices)) this.refused = true;
+    if (this.hosting && !(mine && (await this.meetRival(msg)))) return;
+    this.seatMissing = !mine;
+    if (!mine) {
+      // The host has no box for this device, or one it cannot open: say hello again.
       if (this.askedRev !== msg.rev) {
         this.askedRev = msg.rev;
         await this.hello();
       }
       return;
     }
+    // Another host, or this device's role, can have come in while the box was opened.
+    if (!this.room.mayRun(msg.from) || this.isOld(msg)) return;
+    this.room.runner = msg.from;
     this.askedRev = -1;
+    this.refused = false;
+    this.early.noteHandled(mine.handled);
     if (msg.epoch !== undefined) this.epoch = msg.epoch;
     noteSeenEpoch(msg.epoch);
     this.rev = msg.rev;
-    this.view = view;
-    this.opts.onChange(view, msg.rev);
+    this.view = mine.view;
+    this.helpedViews = mine.help ?? {};
+    this.opts.onChange(mine.view, msg.rev);
   }
 
-  /** A device whose id has a seat waits for its own view instead of showing the table. */
-  private isSeated(msg: Extract<SealedRoomMessage<A, V>, { kind: 'views' }>): boolean {
-    return Object.hasOwn(msg.seats, this.opts.playerId) || this.seatedIn(msg.table);
-  }
-
-  private seatedIn(table: V): boolean {
-    const players = (table as { players?: { id: string }[] } | null)?.players;
-    return Array.isArray(players) && players.some((p) => p.id === this.opts.playerId);
+  private isOld(msg: Message<'views', A, V>): boolean {
+    return revisionOrder({ rev: this.rev, epoch: this.epoch }, msg) < 0;
   }
 }

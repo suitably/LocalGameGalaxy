@@ -3,7 +3,7 @@ import { FakeNetwork } from '../../lib/webrtc/qrLink/fakePeerConnection';
 import { QrClientLink } from '../../lib/webrtc/qrLink/qrClientLink';
 import { QrHostLink } from '../../lib/webrtc/qrLink/qrHostLink';
 import type { RoomTransport } from './roomMessages';
-import { createStarAwareTransport, setRoomStar } from './roomStar';
+import { createStarAwareTransport, isRoomStarRefusing, setRoomStar } from './roomStar';
 
 type Fn = (msg: unknown) => void;
 
@@ -158,6 +158,17 @@ describe('star-aware room transport', () => {
     expect(anna.got).toEqual([state(2)]);
   });
 
+  it('gives a guest that links later the last views of a sealed game, but no mirror', async () => {
+    const { host, device, openStar, linkGuest } = setup();
+    openStar();
+    const views = { kind: 'views', from: 'host', rev: 4 };
+    host.transport.publish('game', views);
+    host.transport.publish('game', { kind: 'mirror', from: 'host', to: 'ben', rev: 4 });
+    const anna = device('anna');
+    await linkGuest(anna);
+    await expect.poll(() => anna.got).toEqual([views]);
+  });
+
   it('falls back to the brokers when the guest loses its link, without a new subscribe', async () => {
     const { host, device, openStar, linkGuest } = setup();
     const anna = device('anna');
@@ -201,5 +212,23 @@ describe('star-aware room transport', () => {
     expect(sent).toHaveLength(2);
     expect(quietGot).toEqual([]);
     expect(loudGot).toEqual([{ n: 2 }]);
+  });
+
+  it('is refusing until the refused channel gets a message through again', () => {
+    let accept = false;
+    const link = { send: () => accept, onMessage: () => () => undefined };
+    const none = { publish: () => undefined, subscribe: () => () => undefined };
+    rooms += 1;
+    const roomId = `R${rooms}#refused`;
+    const t = createStarAwareTransport(roomId, none, none);
+    setRoomStar(roomId, { role: 'guest', link, selfId: 'anna', isOpen: () => true });
+
+    t.publish('game', { n: 1 });
+    expect(isRoomStarRefusing(roomId)).toBe(true);
+    accept = true;
+    t.publish('game_live', { n: 2 });
+    expect(isRoomStarRefusing(roomId)).toBe(true);
+    t.publish('game', { n: 3 });
+    expect(isRoomStarRefusing(roomId)).toBe(false);
   });
 });

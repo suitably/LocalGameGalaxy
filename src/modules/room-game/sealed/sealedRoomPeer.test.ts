@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createMemoryTransport } from '../roomTransport';
+import { generateSealKeyPair } from './sealCrypto';
 import { SealedRoomPeer, type SealedGame } from './sealedRoomPeer';
 
 interface State {
@@ -19,7 +20,12 @@ const GAME: SealedGame<State, Action, View> = {
 };
 
 type Peer = SealedRoomPeer<State, Action, View>;
-const peer = (t: ReturnType<typeof createMemoryTransport>, id: string, isHost: boolean): Peer =>
+const peer = (
+  t: ReturnType<typeof createMemoryTransport>,
+  id: string,
+  isHost: boolean,
+  keyPair?: Promise<CryptoKeyPair>,
+): Peer =>
   new SealedRoomPeer(GAME, {
     transport: t,
     channel: 'c',
@@ -27,6 +33,7 @@ const peer = (t: ReturnType<typeof createMemoryTransport>, id: string, isHost: b
     isHost,
     initialState: { ids: [] },
     onChange: () => {},
+    keyPair,
   });
 const settle = async (...peers: Peer[]) => {
   for (let i = 0; i < 6; i++) for (const p of peers) await p.idle();
@@ -51,9 +58,10 @@ describe('SealedRoomPeer', () => {
     expect(guest.needsHello).toBe(false);
   });
 
-  it('asks again after the host restarted with a new key', async () => {
+  it('follows a host that restarted, because it has the same key', async () => {
     const t = createMemoryTransport();
-    const host = peer(t, 'h', true);
+    const pair = generateSealKeyPair();
+    const host = peer(t, 'h', true, pair);
     const guest = peer(t, 'a', false);
     host.start();
     guest.start();
@@ -62,7 +70,7 @@ describe('SealedRoomPeer', () => {
     expect(guest.current?.seat).toBe(1);
 
     host.stop();
-    const restarted = peer(t, 'h', true);
+    const restarted = peer(t, 'h', true, pair);
     restarted.start();
     restarted.dispatch({ type: 'SEAT', ids: ['h', 'a'] });
     await settle(restarted, guest);
@@ -77,6 +85,7 @@ describe('SealedRoomPeer', () => {
     const host = peer(t, 'h', true);
     const views: number[] = [];
     const guest = new SealedRoomPeer(GAME, {
+      keyPair: undefined,
       transport: t,
       channel: 'c',
       playerId: 'g',
@@ -109,6 +118,7 @@ describe('SealedRoomPeer', () => {
     const ahead = Date.now() + 3e9;
     const guest = (id: string) =>
       new SealedRoomPeer(GAME, {
+        keyPair: undefined,
         transport: t,
         channel: 'c',
         playerId: id,

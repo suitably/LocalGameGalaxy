@@ -18,14 +18,14 @@ const MelodiqSessionContent = forwardRef(
     const core = useMelodiqSessionCore(props, ref);
     const { isPassive } = core.flags;
     const { parsedSong, contentLoading, loadError, needsFolderAccess, folderInputRef } = core;
-    const { handleFolderInputChange, audioCtrl, players, ready, results } = core;
+    const { handleFolderInputChange, audioCtrl, players, results } = core;
 
     if (loadError) {
       return (
         <Box
           sx={{
             bgcolor: 'black',
-            height: '100dvh',
+            height: '100%',
             color: 'white',
             display: 'flex',
             flexDirection: 'column',
@@ -39,18 +39,18 @@ const MelodiqSessionContent = forwardRef(
             {t(loadError)}
           </Typography>
           <Button variant="contained" onClick={() => onExit(true)}>
-            {t('melodiq.session.go_back')}
+            {t('melodiq.session.exit')}
           </Button>
         </Box>
       );
     }
 
-    if (!audioCtrl.isPausedForScore && (!ready || contentLoading || !parsedSong)) {
+    if (!audioCtrl.isPausedForScore && (contentLoading || !parsedSong)) {
       return (
         <Box
           sx={{
             bgcolor: 'black',
-            height: '100dvh',
+            height: '100%',
             color: 'white',
             display: 'flex',
             alignItems: 'center',
@@ -98,7 +98,7 @@ const SessionCrashed: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     <Box
       sx={{
         bgcolor: 'black',
-        height: '100dvh',
+        height: '100%',
         color: 'white',
         display: 'flex',
         flexDirection: 'column',

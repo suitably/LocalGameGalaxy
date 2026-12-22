@@ -77,18 +77,6 @@ describe('partyRoster (#415)', () => {
     expect(markHost(players, '').map((p) => p.isHost)).toEqual([true, false]);
   });
 
-  it('mergeRoster keeps local-only players and never lowers a score', () => {
-    const merged = mergeRoster(
-      [player('a', { score: 5 }), player('local')],
-      [player('a', { score: 3, name: 'A renamed' }), player('new', { score: 2 })],
-    );
-    expect(merged.map((p) => [p.id, p.name, p.score])).toEqual([
-      ['a', 'A renamed', 5],
-      ['local', 'local', 0],
-      ['new', 'new', 2],
-    ]);
-  });
-
   describe('mergeIncomingState', () => {
     it('joiner without local state takes the incoming roster and host', () => {
       const incoming = room({ hostId: 'h', players: [player('h'), player('me')], updatedAt: 7 });
@@ -119,7 +107,10 @@ describe('partyRoster (#415)', () => {
     });
 
     it('merges rosters and scores when we already know the room', () => {
-      const current = room({ hostId: 'h', players: [player('h'), player('a', { score: 4 })] });
+      const current = room({
+        hostId: 'h',
+        players: [player('h'), player('a', { score: 4, updatedAt: 4 })],
+      });
       const incoming = room({
         hostId: 'h',
         players: [player('h'), player('a', { score: 1 }), player('b')],
@@ -129,6 +120,7 @@ describe('partyRoster (#415)', () => {
         isRoomCreator: false,
         now: 5,
       });
+      // the newer copy is ours
       expect(state.players.map((p) => [p.id, p.score])).toEqual([
         ['h', 0],
         ['a', 4],

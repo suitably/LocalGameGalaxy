@@ -1,0 +1,1 @@
+- **One frame for sheets and side panels** (#1049): in-game settings, play-mode choice, Melodiq queue and history and the Melodiq Notes panels share the same header, close button and safe-area padding; bottom sheets can be pulled down by their handle on phones.

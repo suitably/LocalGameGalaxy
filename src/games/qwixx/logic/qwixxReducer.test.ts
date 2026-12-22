@@ -68,23 +68,23 @@ describe('Qwixx Logic - Longo locks with the last two numbers', () => {
     numbers.reduce((s, number) => qwixxReducer(s, { type: 'CROSS_NUMBER', color, number }), state);
 
   it('locks red with 15 and counts the bonus', () => {
-    const locked = cross(longo, 'red', [2, 3, 4, 5, 6, 15]);
+    const locked = cross(longo, 'red', [2, 3, 4, 5, 6, 7, 15]);
     expect(locked.mySheet.red.isLocked).toBe(true);
-    // 6 crosses + 1 lock cross = 7 -> 28 points
-    expect(calculateTotalScore(locked.mySheet).red).toBe(28);
+    // 7 crosses + 1 lock cross = 8 -> 36 points
+    expect(calculateTotalScore(locked.mySheet).red).toBe(36);
   });
 
   it('locks green with 3', () => {
-    const locked = cross(longo, 'green', [16, 15, 14, 13, 12, 3]);
+    const locked = cross(longo, 'green', [16, 15, 14, 13, 12, 11, 3]);
     expect(locked.mySheet.green.isLocked).toBe(true);
-    expect(calculateTotalScore(locked.mySheet).green).toBe(28);
+    expect(calculateTotalScore(locked.mySheet).green).toBe(36);
   });
 
-  it('does not lock with 15 before six crosses, and a later manual close gives no bonus', () => {
+  it('refuses 15 before six crosses, and a later manual close gives no bonus', () => {
     const crossed = cross(longo, 'yellow', [2, 3, 15]);
-    expect(crossed.mySheet.yellow.isLocked).toBe(false);
+    expect(crossed.mySheet.yellow.crossed).toEqual([2, 3]);
     const closed = qwixxReducer(crossed, { type: 'LOCK_ROW', color: 'yellow' });
-    expect(calculateTotalScore(closed.mySheet).yellow).toBe(6);
+    expect(calculateTotalScore(closed.mySheet).yellow).toBe(3);
   });
 
   it('keeps Classic rows locking only with 12 or 2', () => {

@@ -27,6 +27,7 @@ export const CardsLobby: React.FC<CardsLobbyProps> = ({ onStartGame }) => {
     removePlayer,
     hasMinPlayers,
   } = useLobbyPlayers({
+    shared: true,
     storageKey: STORAGE_KEYS.CARDS_LOBBY_PLAYERS,
     defaultPlayers: defaultPlayerNames(3),
     minPlayers: 2,

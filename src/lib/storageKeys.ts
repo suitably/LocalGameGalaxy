@@ -58,7 +58,11 @@ export const STORAGE_KEYS = {
   // Melodiq Playlists & Session
   /** Favourite song ids (JSON array) when the song library is stored on this device (#636). */
   MELODIQ_FAVORITES: 'melodiq_favorites',
-  MELODIQ_META_CACHE: 'melodiq_meta_cache',
+  MELODIQ_META_CACHE: 'melodiq_library_cache',
+  /** Before #1241 one key held a phone's copy of its host's list too; removed on sight. */
+  MELODIQ_META_CACHE_LEGACY: 'melodiq_meta_cache',
+  /** A phone's copy of its host's song list, apart from this device's own library (#1241). */
+  MELODIQ_PHONE_META_CACHE: 'melodiq_phone_meta_cache',
 
   // Melodiq Settings
   MELODIQ_SHOW_OVERLAY: 'melodiq_show_overlay',
@@ -107,6 +111,12 @@ export const STORAGE_KEYS = {
   MELODIQ_NOTES_VOCAL_LANE: 'melodiq_notes_vocal_lane',
   /** Whether the drum percussion lane is judged ('1'); default display-only (#571). */
   MELODIQ_NOTES_JUDGE_PERCUSSION: 'melodiq_notes_judge_percussion',
+
+  /**
+   * Players entered on this device, shared by the setup screens of all games
+   * (`RosterPlayer[]` JSON, `src/modules/player-management/localRoster.ts`).
+   */
+  LOCAL_ROSTER: 'galaxy_local_roster',
 
   // Werewolf game state
   WEREWOLF_STATE: 'werewolf-game-state',
@@ -204,11 +214,15 @@ export const STORAGE_KEYS = {
   LANGUAGE_LEGACY: 'language',
   /** Colour mode setting: `system` | `dark` | `light` (src/lib/colorMode.ts, DESIGN.md §9). */
   COLOR_MODE: 'lgg_color_mode',
+  /** Text size of this device (`lib/textSize.ts`). */
+  TEXT_SIZE: 'lgg_text_size',
   EXCALIDRAW_LIBRARY: 'guessart_excalidraw_library',
   /** Switches `debug`/`info` log output on: `1` (all scopes) or a comma-separated scope list (src/lib/logger.ts). */
   DEBUG_LOG: 'lgg_debug_log',
   /** Timestamp of the last automatic reload after a failed lazy chunk load (src/lib/chunkReload.ts). */
   CHUNK_RELOAD_AT: 'lgg_chunk_reload_at',
+  /** 'true' once the Android local network permission was explained (src/lib/localNetwork.ts). */
+  LOCAL_NETWORK_PROMPTED: 'lgg_local_network_prompted',
 } as const;
 
 export const STORAGE_PREFIXES = {
@@ -216,6 +230,14 @@ export const STORAGE_PREFIXES = {
   PARTY_HOST_ID: 'party_host_id_',
   /** Join data of the host's room listener per party room (session storage; ADR-0014 path A). */
   PARTY_DIRECT_JOIN: 'party_direct_join_',
+  /** The chosen standby per party room (session storage; `partyStandby.ts`). */
+  PARTY_STANDBY: 'party_standby_',
+  /** Public device keys by player id per party room (session storage; `partyDeviceKeys.ts`). */
+  PARTY_DEVICE_KEYS: 'party_device_keys_',
+  /** The same for the members of a saved Stammtisch, kept for good (`partyDeviceKeys.ts`). */
+  STAMMTISCH_MEMBER_KEYS: 'galaxy_stammtisch_member_keys_',
+  /** This device's own key pair per player id where IndexedDB fails (session storage; `deviceSealKey.ts`). */
+  DEVICE_KEY_PAIR: 'party_device_key_pair_',
   /**
    * MQTT end-to-end key per party room (session storage) or per "play over days" game id
    * (local storage), base64url AES-GCM 256 (`src/modules/sync/roomKeys.ts`, ADR 0009).
@@ -223,6 +245,12 @@ export const STORAGE_PREFIXES = {
   ROOM_KEY: 'galaxy_room_key_',
   /** Last state of a room game per party room (Stammtisch resume, `modules/room-game/roomSnapshot.ts`). */
   ROOM_GAME_SNAPSHOT: 'galaxy_room_game_snapshot_',
+  /** A Melodiq phone's copy of its host's queue, for a host change (#1241). */
+  MELODIQ_QUEUE_CARRY: 'melodiq_queue_carry_',
+  /** State of a sealed room game on its host, per channel (session storage; `sealedGameKeep.ts`). */
+  SEALED_GAME: 'galaxy_sealed_game_',
+  /** "Played tonight" list per party room (`modules/party/logic/playedTonightStore.ts`). */
+  PLAYED_TONIGHT: 'galaxy_played_tonight_',
   GAME_RELAY: 'galaxy_game_relay_',
   /** Running scripted card game per game id (local table or the room this device hosts). */
   TABLETOP_SCRIPTED: 'tabletop_scripted_',

@@ -1,9 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MicrophoneManager } from '../audio/MicrophoneManager';
 import { startSteadyTicker } from '../../../lib/utils/steadyTicker';
 import { createLogger } from '../../../lib/logger';
 import { micGainFactor } from '../logic/clientProfile';
-import { createPitchBundler } from '../logic/pitchFrames';
+import { createPitchBundler, createPitchSequence } from '../logic/pitchFrames';
 import { LOCAL_PITCH_EVENT, type LocalPitchDetail } from '../gameplay/logic/windowEvents';
 
 const log = createLogger('PhoneClientEngine');
@@ -33,6 +33,8 @@ export const usePhoneMicStreaming = ({
   micGain,
   sendData,
 }: Options) => {
+  // Lasts for all songs of this phone, not one per song (see `createPitchSequence`).
+  const [nextSeq] = useState(createPitchSequence);
   const lastSendRef = useRef(0);
   const micRef = useRef<MicrophoneManager | null>(null);
   const gainRef = useRef(micGainFactor(micGain));
@@ -49,7 +51,7 @@ export const usePhoneMicStreaming = ({
     let mounted = true;
     let mic: MicrophoneManager | null = null;
     let stopTicker: (() => void) | null = null;
-    const bundler = createPitchBundler((message) => sendData({ ...message }));
+    const bundler = createPitchBundler((message) => sendData({ ...message }), nextSeq);
 
     const tick = (active: MicrophoneManager) => {
       if (!mounted) return;
@@ -87,5 +89,5 @@ export const usePhoneMicStreaming = ({
       if (micRef.current === mic) micRef.current = null;
       mic?.stop();
     };
-  }, [isSessionPlaying, sendData, micDeviceId, isSinging]);
+  }, [isSessionPlaying, sendData, micDeviceId, isSinging, nextSeq]);
 };

@@ -7,6 +7,7 @@ import ReplyIcon from '@mui/icons-material/ReplyRounded';
 import { useTranslation } from 'react-i18next';
 import type { CardWidget } from '../../logic/types';
 import { CardFaceContent } from '../widgets/CardFaceContent';
+import { onHover } from '../../../../lib/hover';
 
 export const CARD_W = 72;
 export const CARD_H = 108;
@@ -56,12 +57,12 @@ export const HandCardItem: React.FC<HandCardItemProps> = ({
         filter: isUnstyled ? 'drop-shadow(0 4px 10px rgba(0,0,0,0.5))' : 'none',
         touchAction: 'none',
         transition: 'transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease',
-        '&:hover': {
+        ...onHover({
           transform: 'translateY(-4px)',
           boxShadow: isUnstyled ? 'none' : '0 8px 18px rgba(0,0,0,0.7)',
           filter: isUnstyled ? 'drop-shadow(0 8px 18px rgba(0,0,0,0.7))' : 'none',
           borderColor: 'primary.light',
-        },
+        }),
       }}
     >
       <Box
@@ -93,7 +94,7 @@ export const HandCardItem: React.FC<HandCardItemProps> = ({
               bgcolor: 'rgba(0,0,0,0.65)',
               color: 'common.white',
               zIndex: 25,
-              '&:hover': { bgcolor: 'rgba(0,0,0,0.9)' },
+              ...onHover({ bgcolor: 'rgba(0,0,0,0.9)' }, { bgcolor: 'rgba(0,0,0,0.65)' }),
             }}
           >
             <ReplyIcon sx={{ fontSize: 13 }} />

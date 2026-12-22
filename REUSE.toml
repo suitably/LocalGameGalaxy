@@ -6,14 +6,15 @@ SPDX-PackageDownloadLocation = "https://github.com/suitably/LocalGameGalaxy"
 # docs/tech/dependencies.md. Later annotations win over earlier ones.
 
 # Own code, docs and assets. "closest": a file's own SPDX/copyright header wins (gradlew).
-# Holder wording follows the repository (`author: "LocalGameGalaxy"`); see open question Q25.
+# Holder: the collective form (Q25, docs/tech/dependencies.md §1). The copyright owner may replace
+# it with a legal name, here and in the combined annotation below.
 [[annotations]]
 path = "**"
 precedence = "closest"
-SPDX-FileCopyrightText = "LocalGameGalaxy"
+SPDX-FileCopyrightText = "LocalGameGalaxy contributors"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
 
-# Unchanged files of the Capacitor Android template
+# Files of the Capacitor Android template, unchanged except for the app id in ExampleInstrumentedTest.java
 # (node_modules/@capacitor/cli/assets/android-template.tar.gz, MIT, LICENSE: Drifty Co.)
 # and the files `cap sync` generates from it.
 [[annotations]]
@@ -52,7 +53,7 @@ path = [
   "android/app/src/main/res/values/strings.xml",
 ]
 precedence = "override"
-SPDX-FileCopyrightText = ["2017-present Drifty Co.", "LocalGameGalaxy"]
+SPDX-FileCopyrightText = ["2017-present Drifty Co.", "LocalGameGalaxy contributors"]
 SPDX-License-Identifier = "MIT AND AGPL-3.0-or-later"
 
 # Gradle wrapper binary (identical to the Capacitor template's copy; META-INF/LICENSE: Apache-2.0).

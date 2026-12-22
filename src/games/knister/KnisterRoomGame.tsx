@@ -17,8 +17,8 @@ import {
   PartyRoomScoreboard,
   PartyHelpNotice,
   PartySheetPicker,
+  SkipAwayPlayers,
 } from '../../modules/party';
-import { initKnisterI18n } from './i18n';
 import {
   INITIAL_KNISTER_ROOM,
   knisterRoomAllows,
@@ -31,8 +31,6 @@ import { KnisterBoard } from './components/KnisterBoard';
 import { KnisterDiceRoller } from './components/KnisterDiceRoller';
 import { KnisterGameOverModal } from './components/KnisterGameOverModal';
 import { KnisterSpectatorView } from './components/KnisterSpectatorView';
-
-initKnisterI18n();
 
 const start = (hostId: string, players: RoomPlayer[]): KnisterRoomAction => ({
   type: 'START',
@@ -83,6 +81,15 @@ export const KnisterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
         <KnisterSpectatorView state={state} />
       ) : (
         <>
+          {room.isHost && roll && (
+            <SkipAwayPlayers
+              roomId={roomId}
+              players={state.players.filter((p) => !state.placed.includes(p.id))}
+              step={String(state.rollCount)}
+              effect="knister"
+              onSkip={(playerId) => dispatch({ type: 'SKIP', playerId })}
+            />
+          )}
           <PartyHelpNotice roomId={roomId} myId={room.myId} players={room.players} />
           <RoomMarkers roomId={roomId} myId={room.myId} to={forOther ? me.id : 'all'} />
           <PartySheetPicker

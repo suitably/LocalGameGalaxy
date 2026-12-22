@@ -67,6 +67,27 @@ describe('MqttMailboxService', () => {
     expect(mockConnect).toHaveBeenCalledTimes(2);
   });
 
+  it('tells nobody the ids it is connected with', async () => {
+    service.subscribe('channel-123', vi.fn());
+    await service.publish('channel-123', { text: 'hello' });
+    const mockConnect = mqtt.connect as unknown as ReturnType<typeof vi.fn>;
+    const ids = mockConnect.mock.calls.map(
+      ([, options]) => (options as { clientId: string }).clientId,
+    );
+    const clients = mockConnect.mock.results.map(
+      ({ value }) => value as Record<'publish' | 'subscribe', ReturnType<typeof vi.fn>>,
+    );
+    expect(clients).toHaveLength(2);
+    for (const { publish, subscribe } of clients) {
+      const sent = JSON.stringify([publish.mock.calls, subscribe.mock.calls]);
+      expect(sent).toContain('senderClientId');
+      ids.forEach((id) => expect(sent).not.toContain(id));
+    }
+    expect(new Set(ids).size).toBe(2);
+    ids.forEach((id) => expect(id).toMatch(/^[0-9a-z]{23}$/));
+    service.disconnect();
+  });
+
   it('handles message decompression, invalid JSON, and echo prevention', async () => {
     const listener = vi.fn();
     service.subscribe('channel-123', listener);
@@ -79,7 +100,7 @@ describe('MqttMailboxService', () => {
 
     expect(messageCallback).toBeDefined();
 
-    const ownClientId = (service as any).clientId;
+    const ownClientId = (service as any).senderId;
     const otherClientId = 'other_client';
 
     const validPayload = { text: 'hello' };

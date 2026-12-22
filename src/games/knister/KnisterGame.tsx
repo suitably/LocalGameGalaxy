@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react';
 import { Box, Tabs, Tab } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { initKnisterI18n } from './i18n';
+import { useInvitePlayers } from '../../modules/party';
 import { usePageTitle } from '../../context/titleContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { GameLayout } from '../../components/Layout/GameLayout';
@@ -20,7 +20,6 @@ import { useIsDesktop, useIsShortLandscape } from '../../hooks/useBreakpoint';
 import { canUndoLocal } from './logic/knisterLocal';
 
 // Initialize i18n bundles at module load time to prevent setState side-effects during render
-initKnisterI18n();
 
 export const KnisterGame: React.FC = () => {
   const { t } = useTranslation();
@@ -32,7 +31,7 @@ export const KnisterGame: React.FC = () => {
   const twoColumns = isDesktop || shortLandscape;
   const game = useKnisterGameState();
   const { state, dispatch } = game;
-  // One device for everyone: after placing, the cover asks for the next player of this roll.
+  // On this device (no connection): after placing, the cover asks for the next player of this roll.
   const turns = usePassAndPlayTurns({
     players: state.players,
     activeIndex: state.activePlayerIndex,
@@ -47,7 +46,9 @@ export const KnisterGame: React.FC = () => {
   });
 
   const { setLegendOpen, setResetDialogOpen } = game;
+  const onInvite = useInvitePlayers('knister');
   useKnisterHeaderActions({
+    onInvite,
     showDice: game.showDice,
     canUndo: canUndoLocal(state),
     onToggleDice: game.toggleDice,

@@ -22,7 +22,7 @@ import {
 } from '../components/queueParticipantTypes';
 import { loadStartingSingers, nextLastSingers, writeLastSingers } from '../logic/lastSingers';
 import { enrichQueueParticipants } from '../logic/queueParticipantUtils';
-import { setConnectedSingerIds } from './connectedSingerIds';
+import { setConnectedSingerIds } from '../logic/connectedSingerIds';
 import { useCurrentParticipantsRoom } from './useCurrentParticipantsRoom';
 import {
   addPendingSinger,
@@ -30,11 +30,10 @@ import {
   songTargetKey,
   usePendingSingers,
 } from './singerPendingStore';
-import { useQueue } from './useQueue';
+import { useQueue } from './queueContext';
+import { useIsPhoneClient } from './useIsPhoneClient';
 import { createActiveSingersList } from './activeSingersList';
 import { isProfileEntry, isSingerEntry, readList } from '../logic/persistedState';
-
-const isClient = new URLSearchParams(window.location.search).get('role') === 'client';
 
 /** A song without its own list starts with the last singers. */
 const defaultSingers = (): MelodiqParticipant[] =>
@@ -65,6 +64,7 @@ export interface SongParticipantsApi {
  * until the host confirms them or the 3 s timeout reverts a denied one.
  */
 export function useSongParticipants() {
+  const isClient = useIsPhoneClient();
   const { queue, toggleQueueParticipant, reorderQueueParticipant } = useQueue();
   const [activeParticipants, publishActive] = useState<MelodiqParticipant[] | null>(() =>
     readList(STORAGE_KEYS.CURRENT_SONG_PARTICIPANTS, isSingerEntry),
@@ -104,7 +104,7 @@ export function useSongParticipants() {
   // The playing song's list on the host is what the next entries start with
   useEffect(() => {
     if (!isClient && activeParticipants) writeLastSingers(nextLastSingers(activeParticipants));
-  }, [activeParticipants]);
+  }, [isClient, activeParticipants]);
 
   // Re-read when phones come or go and when the list changes (profiles have no change event)
   const { activePeers } = useWebRTC();
@@ -117,7 +117,7 @@ export function useSongParticipants() {
         ),
       ),
     );
-  }, [activePeers]);
+  }, [isClient, activePeers]);
   const hostSelectable = useMemo(
     () =>
       isClient
@@ -127,7 +127,7 @@ export function useSongParticipants() {
             activePeers,
           ),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- hostParticipants triggers a re-read
-    [activePeers, hostParticipants],
+    [isClient, activePeers, hostParticipants],
   );
 
   const room = useCurrentParticipantsRoom(isClient, {
@@ -188,7 +188,7 @@ export function useSongParticipants() {
       });
       sendRequest(toggleRequest(target, deviceId, profile));
     },
-    [toggleOnHost, sendRequest, participantsOf],
+    [isClient, toggleOnHost, sendRequest, participantsOf],
   );
 
   const reorderSongParticipant = useCallback<SongParticipantsApi['reorderSongParticipant']>(
@@ -196,7 +196,7 @@ export function useSongParticipants() {
       if (!isClient) return reorderOnHost(target, startIndex, endIndex);
       sendRequest(reorderRequest(target, startIndex, endIndex));
     },
-    [reorderOnHost, sendRequest],
+    [isClient, reorderOnHost, sendRequest],
   );
 
   const songParticipants = useMemo<SongParticipantsApi>(
@@ -207,6 +207,7 @@ export function useSongParticipants() {
       selectableProfiles: isClient ? room.selectable : hostSelectable,
     }),
     [
+      isClient,
       participantsOf,
       toggleSongParticipant,
       reorderSongParticipant,

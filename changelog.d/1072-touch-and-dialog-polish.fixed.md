@@ -1,0 +1,4 @@
+- Highlights no longer stay stuck on a button or card after tapping it on a touch screen (#1072).
+- Tabletop: the hand-dock drop zone follows the visible screen, and the drag preview and the drop agree on where it starts (#1072).
+- Sudoku and Wordle result dialogs put the main action on top on phones; GuessArt's guess screen has a readable width on desktop; the device pairing QR code sits on white so it scans in dark mode (#1072).
+- GuessArt and Storytelling show the minimum-player hint above the disabled start button (#1072).

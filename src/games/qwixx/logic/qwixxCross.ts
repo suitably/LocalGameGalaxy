@@ -6,7 +6,13 @@ import type {
   RowColor,
   SheetRowDefinition,
 } from './types';
-import { canCrossBigPointsBonus, canCrossNumber, canLockRow, canUncrossNumber } from './qwixxRules';
+import {
+  canCrossBigPointsBonus,
+  canCrossInRow,
+  canLockRow,
+  canUncrossNumber,
+  lacksCrossesForLock,
+} from './qwixxRules';
 
 type CrossNumberAction = Extract<QwixxAction, { type: 'CROSS_NUMBER' }>;
 export function crossNumber(
@@ -64,7 +70,7 @@ export function crossNumber(
   if (currentSheetType === 'double_sub' && cell?.hasSubBox) {
     if (!isAlreadyCrossed) {
       // Tap 1: Cross main box
-      if (!canCrossNumber(rowNumbers, currentRow.crossed, number)) {
+      if (!canCrossInRow(rowDef, currentRow, number, currentSheetType)) {
         return state;
       }
       const isLock = canLockRow(rowDef, currentRow, number, currentSheetType);
@@ -108,16 +114,12 @@ export function crossNumber(
           },
         };
       } else {
-        return {
-          ...state,
-          mySheet: {
-            ...state.mySheet,
-            [color]: {
-              ...currentRow,
-              subCrossed: subCrossed.filter((n) => n !== number),
-            },
-          },
+        const withoutSub = {
+          ...currentRow,
+          subCrossed: subCrossed.filter((n) => n !== number),
         };
+        if (lacksCrossesForLock(rowDef, withoutSub, currentSheetType)) return state;
+        return { ...state, mySheet: { ...state.mySheet, [color]: withoutSub } };
       }
     }
   }
@@ -131,7 +133,7 @@ export function crossNumber(
     }
     newCrossed = currentRow.crossed.slice(0, -1);
   } else {
-    if (!canCrossNumber(rowNumbers, currentRow.crossed, number)) {
+    if (!canCrossInRow(rowDef, currentRow, number, currentSheetType)) {
       return state;
     }
 
@@ -161,11 +163,10 @@ export function crossNumber(
         if (partnerCell) {
           const partnerColor = otherRowDef.defaultColor;
           const partnerRow = updatedSheet[partnerColor];
-          const partnerNumbers = otherRowDef.cells.map((c) => c.number);
 
           if (
             !partnerRow.isLocked &&
-            canCrossNumber(partnerNumbers, partnerRow.crossed, partnerCell.number)
+            canCrossInRow(otherRowDef, partnerRow, partnerCell.number, currentSheetType)
           ) {
             const partnerIsLock = canLockRow(
               otherRowDef,
@@ -194,7 +195,7 @@ export function crossNumber(
       if (bonusCell.bonusEffect.type === 'self_cross') {
         // Auto-cross next eligible number in the same row
         const nextNum = rowNumbers.find((n) =>
-          canCrossNumber(rowNumbers, updatedSheet[color].crossed, n),
+          canCrossInRow(rowDef, updatedSheet[color], n, currentSheetType),
         );
         if (nextNum !== undefined) {
           const isNextLock = canLockRow(rowDef, updatedSheet[color], nextNum, currentSheetType);
@@ -216,10 +217,9 @@ export function crossNumber(
         const legacyApplied =
           updatedSheet.partnerCrosses === undefined && targetRowState.crossed.length > 0;
         if (targetRowDef && !targetRowState.isLocked && !legacyApplied) {
-          const targetNumbers = targetRowDef.cells.map((c) => c.number);
-          const nextTargetNum = targetNumbers.find((n) =>
-            canCrossNumber(targetNumbers, targetRowState.crossed, n),
-          );
+          const nextTargetNum = targetRowDef.cells
+            .map((c) => c.number)
+            .find((n) => canCrossInRow(targetRowDef, targetRowState, n, currentSheetType));
           if (nextTargetNum !== undefined) {
             const isTargetLock = canLockRow(
               targetRowDef,
@@ -264,6 +264,10 @@ export function crossNumber(
       const added = updatedSheet.partnerCrosses?.[key];
       if (added !== undefined) {
         const target = updatedSheet[effect.targetColor];
+        const targetCrossed = target.crossed.filter((n) => n !== added);
+        const targetDef = rows.find((r) => r.id === effect.targetColor);
+        const left = { ...target, crossed: targetCrossed };
+        if (targetDef && lacksCrossesForLock(targetDef, left, currentSheetType)) return state;
         const rest = Object.fromEntries(
           Object.entries(updatedSheet.partnerCrosses ?? {}).filter(([k]) => k !== key),
         );
@@ -271,7 +275,7 @@ export function crossNumber(
           ...updatedSheet,
           [effect.targetColor]: {
             ...target,
-            crossed: target.crossed.filter((n) => n !== added),
+            crossed: targetCrossed,
             isLocked: false,
           },
           partnerCrosses: rest,

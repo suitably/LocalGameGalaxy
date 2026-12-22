@@ -6,7 +6,12 @@
 import { ensureUniquePlayerName } from '../../../lib/disambiguateName';
 import { PIECE_ORDER, piecePalette, pieceColorForSlot } from '../../../lib/themeTokens';
 import { isHostJoin } from './hostJoin';
-import type { PartyPlayer, PartyRoomState, PlayerHelpers } from './universalPartyManager';
+import type {
+  PartyPlayer,
+  PartyRoomState,
+  PlayerHelpers,
+  StandbyChoice,
+} from './universalPartyManager';
 
 export const PLAYER_COLORS: readonly string[] = PIECE_ORDER.map((c) => piecePalette[c]);
 
@@ -48,8 +53,8 @@ export function markHost(players: PartyPlayer[], hostId: string): PartyPlayer[] 
   return players.map((p) => ({ ...p, isHost: p.id === hostId || Boolean(p.isHost && !hostId) }));
 }
 
-/** Last change of a player's own entry (join or rename); older records fall back to `joinedAt`. */
-const changedAt = (p: PartyPlayer): number => p.updatedAt ?? p.joinedAt ?? 0;
+/** Last change of a player's entry (join, rename or score); older records fall back to `joinedAt`. */
+export const changedAt = (p: PartyPlayer): number => p.updatedAt ?? p.joinedAt ?? 0;
 
 /** Departures of both states; the later one wins per player. */
 function mergeDepartures(
@@ -62,13 +67,14 @@ function mergeDepartures(
 }
 
 /** A player is gone when they left (or were removed) after their last join or rename. */
-const hasLeft = (player: PartyPlayer, left: Record<string, number> = {}): boolean =>
+export const hasLeft = (player: PartyPlayer, left: Record<string, number> = {}): boolean =>
   (left[player.id] ?? -1) >= changedAt(player);
 
 /**
  * Union of both rosters by id. The newer copy of a player wins (so a rename is not undone by a
- * stale state), the score never decreases and a known slot is kept when the winning copy has none
- * (only the host assigns slots). Players in `left` are dropped.
+ * stale state) with its score, so a reset spreads (#1175): whoever writes a score also sets
+ * `updatedAt`. A known slot is kept when the winning copy has none (only the host assigns
+ * slots). Players in `left` are dropped.
  */
 export function mergeRoster(
   local: PartyPlayer[],
@@ -81,7 +87,7 @@ export function mergeRoster(
     const winner = existing && changedAt(existing) > changedAt(p) ? existing : p;
     merged.set(p.id, {
       ...winner,
-      score: Math.max(existing?.score ?? 0, p.score || 0),
+      score: winner.score || 0,
       // A spectator has no seat; otherwise a known slot survives a copy without one.
       slot: winner.spectator ? undefined : (winner.slot ?? p.slot ?? existing?.slot),
     });
@@ -140,6 +146,23 @@ export const isSpectatorPlayer = (players: PartyPlayer[], playerId: string): boo
   Boolean(players.find((p) => p.id === playerId)?.spectator);
 
 /**
+ * The standby choice after a merge. The newer one wins, because copies from guests may carry an
+ * older one. The host only knows its own: a newer one from elsewhere is wrong, and the host's goes
+ * above it, so the others follow the host again with its next state.
+ */
+function mergeStandby(
+  current: PartyRoomState,
+  incoming: PartyRoomState,
+  isHost: boolean,
+): StandbyChoice | undefined {
+  const own = current.standby;
+  if (!incoming.standby || incoming.standby.at <= (own?.at ?? 0)) return own;
+  if (!isHost) return incoming.standby;
+  const mine = own ?? { id: null, epoch: current.hostEpoch ?? 0 };
+  return { ...mine, at: incoming.standby.at + 1 };
+}
+
+/**
  * Room state after receiving `incoming` from another device. `current` is our state for the
  * same room, or `null` if we have none (then the incoming roster is taken as is).
  */
@@ -172,6 +195,9 @@ export function mergeIncomingState(
     ...game,
     // A room stays a Stammtisch: a copy from a device that does not know it yet keeps the name.
     stammtisch: incoming.stammtisch ?? current.stammtisch,
+    // Likewise the note that a game was lost with its host (it names the game it belongs to).
+    lostHost: incoming.lostHost ?? current.lostHost,
+    standby: mergeStandby(current, incoming, hostId === myId && current.hostId === myId),
     hostId,
     hostEpoch,
     left,
@@ -309,6 +335,17 @@ export interface RoomPlayer {
   isHost: boolean;
   /** Who may play for this player (`logic/partyHelp.ts`). */
   helpers?: PlayerHelpers;
+}
+
+/** Everyone in the room, watchers included (for choosing a helper). */
+export function roomMembersOf(
+  state: PartyRoomState | null,
+  isPresent: (playerId: string) => boolean = () => true,
+): { id: string; name: string }[] {
+  if (!state) return [];
+  return state.players
+    .filter((p) => !state.stammtisch || isPresent(p.id))
+    .map(({ id, name }) => ({ id, name }));
 }
 
 /** Seated players in seat order; spectators are left out. */

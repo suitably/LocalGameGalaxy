@@ -4,6 +4,7 @@ import PhoneIphoneIcon from '@mui/icons-material/PhoneIphoneRounded';
 import { useTranslation } from 'react-i18next';
 import { AreaSymbol } from '../../components/brand/AreaSymbol';
 import type { AreaDefinition, AreaId } from '../../lib/areas';
+import { onHover } from '../../lib/hover';
 
 export type AreaFilter = AreaId | 'all';
 
@@ -59,7 +60,10 @@ export const HubAreaFilter: React.FC<HubAreaFilterProps> = ({
           bgcolor: isSelected ? fill : 'transparent',
           color: isSelected ? ink : 'text.primary',
           transition: 'background-color 150ms, border-color 150ms',
-          '&:hover': { bgcolor: isSelected ? fill : 'action.hover' },
+          ...onHover(
+            { bgcolor: isSelected ? fill : 'action.hover' },
+            { bgcolor: isSelected ? fill : 'transparent' },
+          ),
         }}
       />
     );

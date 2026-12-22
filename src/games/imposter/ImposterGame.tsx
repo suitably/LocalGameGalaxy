@@ -2,6 +2,7 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { defaultPlayerNames } from '../../lib/defaultPlayerName';
 import { Box } from '@mui/material';
 import InfoOutlinedIcon from '@mui/icons-material/InfoRounded';
+import GroupAddRoundedIcon from '@mui/icons-material/GroupAddRounded';
 import { useTranslation } from 'react-i18next';
 import { GameSetup } from './components/GameSetup';
 import { HandoverView } from './components/HandoverView';
@@ -18,6 +19,7 @@ import { useLobbyPlayers } from '../../modules/player-management';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { LoadingState } from '../../components/common/LoadingState';
 import { GameLayout } from '../../components/Layout/GameLayout';
+import { useInvitePlayers } from '../../modules/party';
 
 export const ImposterGame: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -30,6 +32,7 @@ export const ImposterGame: React.FC = () => {
     addPlayer,
     removePlayer,
   } = useLobbyPlayers({
+    shared: true,
     storageKey: STORAGE_KEYS.IMPOSTER_SETUP_PLAYERS,
     defaultPlayers: defaultPlayerNames(3),
     minPlayers: 3,
@@ -51,8 +54,14 @@ export const ImposterGame: React.FC = () => {
 
   // Rules / info live in the global header, not floating over the phase content.
   const { setMenuItems } = useHeaderLayout();
+  const onInvite = useInvitePlayers('imposter');
   useEffect(() => {
     setMenuItems([
+      {
+        label: t('party.invite_players'),
+        icon: <GroupAddRoundedIcon />,
+        action: onInvite,
+      },
       {
         label: t('common.a11y.info'),
         icon: <InfoOutlinedIcon />,
@@ -61,7 +70,7 @@ export const ImposterGame: React.FC = () => {
       },
     ]);
     return () => setMenuItems([]);
-  }, [t, setMenuItems]);
+  }, [t, setMenuItems, onInvite]);
 
   const handleCloseInfo = useCallback(() => {
     setInfoOpen(false);

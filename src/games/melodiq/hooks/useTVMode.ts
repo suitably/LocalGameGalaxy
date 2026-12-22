@@ -1,13 +1,11 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, type RefObject } from 'react';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { getHelperToken, getHelperUrl } from '../../../lib/companion/companionSettings';
 import type { Song, SongMeta } from '../db';
 import { withAbsoluteMediaUrls } from '../logic/tvMediaTransfer';
 import { loadTvSettings, pickTvSettings, type SettingsState } from './settingsStorage';
-import { useWindowEventForward } from './useWindowEventForward';
 import { SESSION_RESULTS_EVENT, SESSION_RESULTS_MESSAGE } from '../logic/tvSessionResults';
-import type { TvQueueEntry } from '../logic/tvQueue';
-import { useTvQueueMirror } from './useTvQueueMirror';
+import { QUEUE_UPDATE_MESSAGE, toTvQueue, type TvQueueEntry } from '../logic/tvQueue';
 import { useTvScreenClients } from './useTvScreenClients';
 import type { TvRemoteCommand } from '../logic/tvCommands';
 import { COMPANION_SETTINGS_EVENT } from '../../../lib/companion/companionSettingsEvents';
@@ -28,6 +26,47 @@ interface TVSessionInfo {
 interface TVModeOptions extends TVSessionInfo {
   /** The host's song queue, mirrored to the TV (it shows the next song). */
   queue?: readonly TvQueueEntry[];
+}
+
+/**
+ * Mirrors the host's queue to the TV: on every change while a TV is connected, and through the
+ * returned `sendQueue` when a TV (re)announces itself. A cast TV shares neither this device's
+ * storage nor its channels, so this is how it learns the next song.
+ */
+function useTvQueueMirror(
+  queue: readonly TvQueueEntry[] | undefined,
+  isTVConnected: boolean,
+  sendRef: RefObject<(type: string, payload?: unknown) => void>,
+): () => void {
+  const queueRef = useRef(queue);
+  useEffect(() => {
+    queueRef.current = queue;
+  }, [queue]);
+
+  const sendQueue = useCallback(() => {
+    if (queueRef.current) {
+      sendRef.current(QUEUE_UPDATE_MESSAGE, { queue: toTvQueue(queueRef.current) });
+    }
+  }, [sendRef]);
+
+  useEffect(() => {
+    if (isTVConnected) sendQueue();
+  }, [isTVConnected, queue, sendQueue]);
+
+  return sendQueue;
+}
+
+/** Calls `forward` with the `detail` of every `eventName` CustomEvent on `window`. */
+function useWindowEventForward(eventName: string, forward: (detail: unknown) => void): void {
+  const forwardRef = useRef(forward);
+  useEffect(() => {
+    forwardRef.current = forward;
+  });
+  useEffect(() => {
+    const handle = (e: Event) => forwardRef.current((e as CustomEvent<unknown>).detail);
+    window.addEventListener(eventName, handle);
+    return () => window.removeEventListener(eventName, handle);
+  }, [eventName]);
 }
 
 export const useTVMode = (sessionInfo?: TVModeOptions) => {

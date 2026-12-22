@@ -14,23 +14,13 @@ const load = async () => ({
 });
 
 const LOCALES = [deLocale, enLocale] as Record<string, unknown>[];
-/** Sources of the per-game bundles (`src/games/<id>/i18n/index.ts`). */
-const BUNDLES = import.meta.glob<string>('../../games/*/i18n/index.ts', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-});
 
 const lookup = (tree: Record<string, unknown>, key: string): unknown =>
   key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], tree);
 
-/** A key is translated in both public locales, or the game's own bundle names it. */
-function translated(key: string): boolean {
-  if (LOCALES.every((tree) => typeof lookup(tree, key) === 'string')) return true;
-  const [, gameId, ...rest] = key.split('.');
-  const bundle = BUNDLES[`../../games/${gameId}/i18n/index.ts`];
-  return bundle !== undefined && bundle.includes(`${rest.at(-1)}:`);
-}
+/** A key is translated in both public locales. */
+const translated = (key: string): boolean =>
+  LOCALES.every((tree) => typeof lookup(tree, key) === 'string');
 
 describe('game catalogue', { timeout: 30000 }, () => {
   afterAll(() => vi.unstubAllGlobals());
@@ -59,6 +49,7 @@ describe('game catalogue', { timeout: 30000 }, () => {
       tabletop: true,
       imposter: true,
       werewolf: true,
+      wordle: true,
       knister: true,
       kniffel: true,
       qwixx: true,
@@ -108,6 +99,7 @@ describe('game catalogue', { timeout: 30000 }, () => {
       'schwarzer-peter',
       'golf',
       'cabo',
+      'party',
       'tabletop',
     ]);
     expect(hubTools().map((e) => e.id)).toEqual(['darts', 'cards', 'drawpot']);
@@ -129,7 +121,7 @@ describe('game catalogue', { timeout: 30000 }, () => {
     ]);
     expect(ids('dice')).toEqual(['kniffel', 'knister', 'qwixx']);
     expect(ids('trackers')).toEqual(['cards']);
-    expect(ids('hidden')).toEqual(['party']);
+    expect(ids('hidden')).toEqual([]);
   });
 
   it('lists the party picker tabs', async () => {
@@ -142,6 +134,7 @@ describe('game catalogue', { timeout: 30000 }, () => {
       'melodiq-notes',
       'werewolf',
       'imposter',
+      'wordle',
     ]);
     expect(partyPickerEntries('table').map((e) => e.id)).toEqual([
       'standard-cards',
@@ -173,6 +166,9 @@ describe('game catalogue', { timeout: 30000 }, () => {
       gameType: 'tabletop',
       gameId: 'skat',
     });
-    expect(resolvePendingLaunch(new URLSearchParams('launch=wordle'))).toBeNull();
+    expect(resolvePendingLaunch(new URLSearchParams('launch=wordle'))).toEqual({
+      gameType: 'wordle',
+    });
+    expect(resolvePendingLaunch(new URLSearchParams('launch=sudoku'))).toBeNull();
   });
 });

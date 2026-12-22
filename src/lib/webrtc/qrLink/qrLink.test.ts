@@ -158,8 +158,12 @@ describe('QR-signaled link', () => {
     expect(got.mock.calls).toEqual([[big]]);
     expect(fromAnna.mock.calls).toEqual([[annaId, big]]);
 
-    host.sendToPeer(annaId, { drawing: 'x'.repeat(CHUNK_CHARS * MAX_CHUNKS) });
+    const tooLarge = { drawing: 'x'.repeat(CHUNK_CHARS * MAX_CHUNKS) };
+    expect(host.sendToPeer(annaId, tooLarge)).toBe(false);
+    expect(host.broadcast(tooLarge)).toBe(false);
+    expect(anna.send(tooLarge)).toBe(false);
     expect(got).toHaveBeenCalledTimes(1);
+    expect(host.broadcast(big)).toBe(true);
   });
 
   it('rejects an answer whose packed form is valid but belongs to nobody', async () => {

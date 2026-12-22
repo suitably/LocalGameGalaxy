@@ -1,0 +1,124 @@
+name: Android Build
+
+# Builds and tests the APKs when the native project, the room listener or the Capacitor packages
+# change; release.yml only builds them at release time, too late to catch a broken setup.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'listener/**'
+      - 'capacitor.config.ts'
+      - 'package-lock.json'
+      - 'src/lib/companion/nativeRoomListener.ts'
+      - 'scripts/pipeline/*android*'
+      - 'scripts/pipeline/check-apk-listener.sh'
+      - '.github/workflows/android.yml'
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'listener/**'
+      - 'capacitor.config.ts'
+      - 'package-lock.json'
+      - 'src/lib/companion/nativeRoomListener.ts'
+      - 'scripts/pipeline/*android*'
+      - 'scripts/pipeline/check-apk-listener.sh'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  app:
+    name: Build APKs (debug and release), unit and emulator tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: 'npm'
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Web app into the Android project
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+
+      # The runner's Go fetches the toolchain go.mod names; the NDK is part of the runner.
+      - name: Room listener for Android
+        run: listener/build-android.sh
+
+      - name: Room listener for the unit tests
+        working-directory: listener
+        run: CGO_ENABLED=0 go build -o "$RUNNER_TEMP/nexumia-listener" .
+
+      # The release APK (R8) is signed with the throwaway debug key, only for device tests.
+      - name: Unit tests and APKs
+        working-directory: android
+        run: |
+          NEXUMIA_LISTENER_BIN="$RUNNER_TEMP/nexumia-listener" \
+            ./gradlew --no-daemon -PdebugSignedRelease :app:testDebugUnitTest assembleDebug assembleRelease \
+            :app:assembleDebugAndroidTest
+          ../scripts/pipeline/check-apk-listener.sh app/build/outputs/apk/debug/app-debug.apk
+          ../scripts/pipeline/check-apk-listener.sh app/build/outputs/apk/release/app-release.apk
+
+      - name: Upload APKs for device testing
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nexumia-test-apks
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Allow KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Emulator test (host, listener process and guest on Android 14)
+        timeout-minutes: 15
+        working-directory: android
+        run: |
+          ../scripts/pipeline/with-android-emulator.sh 34 ./gradlew --no-daemon :app:connectedDebugAndroidTest
+          ../scripts/pipeline/check-android-tests.py 34 \
+            guestJoinsAndTheServiceRunsWhileTheRoomIsOpen \
+            serviceSurvivesACrashAndAFailedReconnect
+
+      # Android 17 enforces the local network permission (targetSdk 37).
+      - name: Emulator test (the same on Android 17, without and with the local network permission)
+        timeout-minutes: 15
+        working-directory: android
+        run: |
+          ../scripts/pipeline/with-android-emulator.sh 37 ./gradlew --no-daemon :app:connectedDebugAndroidTest
+          ../scripts/pipeline/check-android-tests.py 37 \
+            guestJoinsAndTheServiceRunsWhileTheRoomIsOpen \
+            serviceSurvivesACrashAndAFailedReconnect \
+            deniedLocalNetworkMeansNoListener
+
+      - name: Test report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-test-report
+          path: |
+            android/app/build/reports
+            android/app/build/outputs/androidTest-results

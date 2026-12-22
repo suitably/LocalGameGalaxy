@@ -18,7 +18,9 @@ export interface StoryRoomState {
 export type StoryRoomAction =
   | { type: 'start'; players: { id: string; name: string }[]; language: string }
   | { type: 'submit'; text: string; timeSpentSeconds?: number }
-  | { type: 'finish' };
+  | { type: 'finish' }
+  /** The host: passes the turn of an away player on. */
+  | { type: 'skip'; playerId: string };
 
 export const initialStoryRoom = (hostId: string): StoryRoomState => ({
   hostId,
@@ -42,6 +44,8 @@ export function storyRoomAllows(
       return isHostSender(state.hostId, from) && action.players.length >= 2;
     case 'submit':
       return storyActorId(state) === from;
+    case 'skip':
+      return isHostSender(state.hostId, from);
     case 'finish':
       return (
         state.game?.status === 'writing' &&
@@ -78,6 +82,12 @@ export function storyRoomReducer(state: StoryRoomState, action: StoryRoomAction)
 
   if (action.type === 'finish') {
     return { ...state, game: { ...game, status: 'completed' } };
+  }
+
+  if (action.type === 'skip') {
+    if (storyActorId(state) !== action.playerId) return state;
+    const currentPlayerIndex = (game.currentPlayerIndex + 1) % game.players.length;
+    return { ...state, game: { ...game, currentPlayerIndex } };
   }
 
   const text = action.text.trim();

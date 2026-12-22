@@ -14,7 +14,7 @@
  * replaced; a host that left the roster is.
  */
 import { markHost, resolveHostId, seatOf, upsertHost, upsertJoiningPlayer } from './partyRoster';
-import { isHostJoin } from './hostJoin';
+import { chosenStandbyId, isHostJoin } from './hostJoin';
 import type { PartyPlayer, PartyRoomState, PlayerHelpers } from './universalPartyManager';
 
 export const HOST_TIMEOUT_MS = 20_000;
@@ -49,6 +49,8 @@ export function createdState(
     | 'tabletopGameId'
     | 'left'
     | 'stammtisch'
+    | 'lostHost'
+    | 'standby'
   > | null,
   now: number,
 ): { state: PartyRoomState; host: PartyPlayer } {
@@ -61,6 +63,8 @@ export function createdState(
   if (previous?.tabletopGameId !== undefined) kept.tabletopGameId = previous.tabletopGameId;
   if (previous?.left !== undefined) kept.left = previous.left;
   if (previous?.stammtisch !== undefined) kept.stammtisch = previous.stammtisch;
+  if (previous?.lostHost !== undefined) kept.lostHost = previous.lostHost;
+  if (previous?.standby !== undefined) kept.standby = previous.standby;
   return {
     host,
     state: {
@@ -145,24 +149,50 @@ export function shouldTakeOverHost(
   // needs to be heard before this device takes over a silent host.
   if (host && !heardOther && !state.stammtisch) return false;
   const candidates = state.players.filter((p) => p.id !== state.hostId && alive(p.id));
-  // A device with the host app (standby host, ADR-0015) is the better host: on a room without a
-  // server the others can reach it without a new scan.
-  const standby = candidates.filter((p) => isHostJoin(p.hostJoin));
-  const eligible = standby.length > 0 ? standby : candidates;
-  const seated = eligible.filter((p) => !p.spectator);
-  const pool = seated.length > 0 ? seated : eligible;
-  const order = (p: PartyPlayer) => seatOf(state.players, p.id);
-  const next = [...pool].sort((a, b) => order(a) - order(b) || a.id.localeCompare(b.id))[0];
-  return next?.id === myId;
+  return rankHosts(state, candidates)[0]?.id === myId;
 }
 
-/** This device becomes host with a higher epoch than the one it replaces. */
-export function takeOverHost(state: PartyRoomState, myId: string, now: number): PartyRoomState {
+/**
+ * `candidates` in the order in which they should host, the same on every device: the standby the
+ * host chose first (only it holds a game with secrets), then a device with the host app (standby host, ADR-0015: on a room without a server the others can reach it
+ * without a new scan), then seated players before spectators, then by seat and id.
+ */
+export function rankHosts(
+  state: Parameters<typeof chosenStandbyId>[0],
+  candidates: PartyPlayer[],
+): PartyPlayer[] {
+  const { players } = state;
+  const chosen = chosenStandbyId(state);
+  const rank = (p: PartyPlayer) =>
+    p.id === chosen ? -1 : (isHostJoin(p.hostJoin) ? 0 : 2) + (p.spectator ? 1 : 0);
+  return [...candidates].sort(
+    (a, b) =>
+      rank(a) - rank(b) ||
+      seatOf(players, a.id) - seatOf(players, b.id) ||
+      a.id.localeCompare(b.id),
+  );
+}
+
+/**
+ * This device becomes host with a higher epoch than the one it replaces. The old host did not
+ * hand over, so a game that is running is noted as lost with it (`lostHostNotice`), unless this
+ * device can go on from a mirror of it (`gameContinues`).
+ */
+export function takeOverHost(
+  state: PartyRoomState,
+  myId: string,
+  now: number,
+  gameContinues = false,
+): PartyRoomState {
   return {
     ...state,
     hostId: myId,
     hostEpoch: (state.hostEpoch ?? 0) + 1,
+    replaces: { id: state.hostId, epoch: state.hostEpoch ?? 0 },
     players: markHost(state.players, myId),
+    ...(state.status === 'in_game' && !gameContinues
+      ? { lostHost: { id: state.hostId, game: state.statusAt ?? 0 } }
+      : {}),
     updatedAt: now,
   };
 }

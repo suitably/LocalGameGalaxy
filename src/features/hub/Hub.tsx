@@ -1,18 +1,16 @@
 /**
- * The hub: saved Stammtisch rooms and the party room first, then every game grouped by area, tools last (ADR-0011) [ID: COMP-HUB]
+ * The hub: saved Stammtisch rooms first, then every game (the party room is a tile of the Party area) grouped by area, tools last (ADR-0011) [ID: COMP-HUB]
  */
 import React, { useState } from 'react';
 import { Typography, Box, useTheme } from '@mui/material';
-import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { hubGames, hubTools, routeOf } from '../../lib/catalog/views';
+import { hubGames, hubTools } from '../../lib/catalog/views';
 import { areasFor } from '../../lib/areas';
 import { PWAInstallBanner } from '../../components/pwa';
 import { PlayModeSheet } from '../../components/common/PlayModeSheet';
 import nexumiaBanner from '../../assets/nexumia-banner.svg';
 import nexumiaBannerInk from '../../assets/nexumia-banner-ink.svg';
 import { HubAreaFilter, type AreaFilter } from './HubAreaFilter';
-import { HubPartyRoom } from './HubPartyRoom';
 import { HubSection } from './HubSection';
 import { HubStammtische } from './HubStammtische';
 import { hubSections } from './hubSections';
@@ -24,7 +22,6 @@ const AREAS_WITH_GAMES = areasFor([...GAMES, ...TOOLS]);
 
 export const Hub: React.FC = () => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   // Colour marks sit on dark surfaces; light mode uses the ink lock-up (DESIGN.md §8.1).
   const isLight = useTheme().palette.mode === 'light';
   const [selectedArea, setSelectedArea] = useState<AreaFilter>('all');
@@ -68,8 +65,6 @@ export const Hub: React.FC = () => {
       <PWAInstallBanner />
 
       <HubStammtische />
-
-      <HubPartyRoom onOpen={() => navigate(routeOf('party') ?? '/party')} />
 
       <HubAreaFilter
         areas={AREAS_WITH_GAMES}

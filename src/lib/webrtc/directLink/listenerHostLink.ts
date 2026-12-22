@@ -122,6 +122,13 @@ export class ListenerHostLink {
     });
   }
 
+  /** Called when a guest is gone (`PeerHostLike.onPeerDisconnected`). */
+  onPeerDisconnected(listener: (peerId: string) => void): () => void {
+    return this.on('peer', (peerId, connected) => {
+      if (!connected) listener(peerId);
+    });
+  }
+
   onState(listener: (state: ListenerHostState) => void): () => void {
     this.stateListeners.add(listener);
     return () => {
@@ -129,12 +136,13 @@ export class ListenerHostLink {
     };
   }
 
-  sendToPeer(peerId: string, data: unknown): void {
-    if (this.peers.has(peerId)) this.sendFrames(data, [peerId]);
+  /** False if the message was refused as too large. */
+  sendToPeer(peerId: string, data: unknown): boolean {
+    return !this.peers.has(peerId) || this.sendFrames(data, [peerId]);
   }
 
-  broadcast(data: unknown): void {
-    if (this.peers.size > 0) this.sendFrames(data, undefined);
+  broadcast(data: unknown): boolean {
+    return this.peers.size === 0 || this.sendFrames(data, undefined);
   }
 
   getConnectedPeers(): { peerId: string; deviceId?: string }[] {
@@ -253,13 +261,14 @@ export class ListenerHostLink {
     for (const listener of [...this.peerListeners]) listener(peerId, false);
   }
 
-  private sendFrames(data: unknown, to: string[] | undefined): void {
+  private sendFrames(data: unknown, to: string[] | undefined): boolean {
     const frames = toFrames(JSON.stringify(data), localId());
     if (!frames) {
       log.warn('Message not sent (too large)');
-      return;
+      return false;
     }
     for (const frame of frames) this.sendControl({ t: 'send', to, data: frame });
+    return true;
   }
 
   private sendControl(frame: Record<string, unknown>): void {

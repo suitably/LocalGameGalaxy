@@ -15,6 +15,8 @@ export interface ApiKey {
   allowTabletopTemplates?: boolean;
   /** Tabletop: delete saved games. Missing in older configs; loading copies `allowSongDeletion`. */
   allowTabletopGameDeletion?: boolean;
+  /** Replace a song's lyrics or video. Missing in older configs; loading copies `allowSongDeletion`. */
+  allowSongEditing?: boolean;
   createdAt: string;
 }
 
@@ -24,7 +26,8 @@ export type ApiKeyPermission =
   | 'allowSongDeletion'
   | 'allowTabletopSaves'
   | 'allowTabletopTemplates'
-  | 'allowTabletopGameDeletion';
+  | 'allowTabletopGameDeletion'
+  | 'allowSongEditing';
 
 export type HonoEnv = {
   Variables: {

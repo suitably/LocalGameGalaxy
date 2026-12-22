@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useRoomReducer } from '../../../modules/room-game';
+import { useCallback, useEffect, useMemo } from 'react';
+import { adoptHost, useRoomReducer } from '../../../modules/room-game';
 import { usePartyRoomPlayers } from '../../../modules/party';
 import {
   initialStoryRoom,
@@ -15,10 +15,11 @@ import {
  * (`storyRoom.ts`), writers follow the room's seat order.
  */
 export function useStoryRoom(roomId: string, language: string) {
-  const room = usePartyRoomPlayers(roomId);
-  const [initialState] = useState<StoryRoomState>(() =>
-    initialStoryRoom(room.isHost ? room.myId : ''),
-  );
+  // Every device holds the whole state, so a new host goes on from its own copy (ADR-0015).
+  const room = usePartyRoomPlayers(roomId, { liveHost: true });
+  const { myId, isHost } = room;
+  const initialState = useMemo(() => initialStoryRoom(isHost ? myId : ''), [isHost, myId]);
+  const adoptState = useCallback((s: StoryRoomState) => adoptHost(s, myId), [myId]);
   const { state, dispatch, synced } = useRoomReducer<StoryRoomState, StoryRoomAction>({
     gameKey: 'storyteller',
     roomId,
@@ -27,6 +28,7 @@ export function useStoryRoom(roomId: string, language: string) {
     reducer: storyRoomReducer,
     authorize: storyRoomAllows,
     initialState,
+    adoptState,
   });
 
   // The host starts the story once at least two players are in the room.
@@ -54,5 +56,6 @@ export function useStoryRoom(roomId: string, language: string) {
     isMyTurn: storyActorId(state) === room.myId,
     submitTurn,
     finishStory,
+    skipPlayer: (playerId: string) => dispatch({ type: 'skip', playerId }),
   };
 }

@@ -10,7 +10,7 @@ let mockShowScoreboardQrCode = true;
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string, options?: any) => {
+    t: (key: string, options?: Record<string, unknown>) => {
       if (options && options.partyId) return `Party-ID: ${options.partyId}`;
       if (options && options.defaultValue) return options.defaultValue;
       return key;
@@ -31,6 +31,10 @@ vi.mock('../audio/webRTCContextCore', () => ({
     partyId: mockPartyId,
     activeTrackerUrls: mockActiveTrackerUrls,
   }),
+}));
+
+vi.mock('../../../components/connection/useLobbyDirectJoin', () => ({
+  useLobbyDirectJoin: () => null,
 }));
 
 describe('ScoreBoardQrCode', () => {

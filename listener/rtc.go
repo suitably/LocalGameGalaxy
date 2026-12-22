@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/pion/ice/v4"
@@ -120,27 +121,48 @@ func stunNames(packet []byte) (hostName, guestName string, ok bool) {
 type Acceptor struct {
 	hub  *Hub
 	cert webrtc.Certificate
-	mux  *ice.UDPMuxDefault
-	conn *net.UDPConn
+	mux  *familyMux
+	port int
 
 	mu      sync.Mutex
 	started map[string]bool      // host names with a connection in progress or open
 	denied  map[string]time.Time // host names of closed guests, until this time
 }
 
-// NewAcceptor binds the UDP port (0 picks a free one) and starts accepting.
+// NewAcceptor binds the UDP port (0 picks a free one) for IPv4 and IPv6 and
+// starts accepting. A machine without IPv6 serves IPv4 only.
 func NewAcceptor(hub *Hub, cert webrtc.Certificate, port int) (*Acceptor, error) {
 	conn, err := net.ListenUDP("udp4", &net.UDPAddr{Port: port})
 	if err != nil {
 		return nil, err
 	}
-	a := &Acceptor{hub: hub, cert: cert, conn: conn, started: map[string]bool{}, denied: map[string]time.Time{}}
-	// The callback can fire before NewUDPMuxDefault returns: a.mux is read
-	// and written under the lock.
-	mux := ice.NewUDPMuxDefault(ice.UDPMuxParams{
+	port = conn.LocalAddr().(*net.UDPAddr).Port
+	a := &Acceptor{hub: hub, cert: cert, port: port, started: map[string]bool{}, denied: map[string]time.Time{}}
+	// The callback can fire before a.mux is complete; it waits for the lock in claim.
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.mux = &familyMux{v4: a.newMux(conn)}
+	// Two sockets instead of a dual-stack one: "udp6" is IPv6 only, so both can
+	// have the same port, and a failure here leaves IPv4 working.
+	conn6, err := net.ListenUDP("udp6", &net.UDPAddr{Port: port})
+	if err != nil {
+		log.Printf("warning: no IPv6 on udp port %d, serving IPv4 only: %v", port, err)
+	} else {
+		a.mux.v6 = a.newMux(conn6)
+	}
+	return a, nil
+}
+
+func (a *Acceptor) newMux(conn *net.UDPConn) *ice.UDPMuxDefault {
+	return ice.NewUDPMuxDefault(ice.UDPMuxParams{
 		UDPConn: conn,
 		// Called for packets no connection claims. Must not block; the slice is reused.
 		OnUnhandledPacket: func(packet []byte, from netip.AddrPort) {
+			// A link-local sender needs a zone, which SDP cannot carry. The join
+			// data has no link-local address either.
+			if from.Addr().Zone() != "" {
+				return
+			}
 			hostName, guestName, ok := stunNames(packet)
 			if !ok {
 				return
@@ -152,16 +174,12 @@ func NewAcceptor(hub *Hub, cert webrtc.Certificate, port int) (*Acceptor, error)
 			go a.accept(hostName, guestName, pwd, from)
 		},
 	})
-	a.mu.Lock()
-	a.mux = mux
-	a.mu.Unlock()
-	return a, nil
 }
 
 // Port is the bound UDP port.
-func (a *Acceptor) Port() int { return a.conn.LocalAddr().(*net.UDPAddr).Port }
+func (a *Acceptor) Port() int { return a.port }
 
-// Close stops accepting and releases the port.
+// Close stops accepting and releases the port in both families.
 func (a *Acceptor) Close() { _ = a.mux.Close() }
 
 // claim reserves a host name; false if it is known, denied, or the hub is full.
@@ -203,6 +221,24 @@ type channelConn struct {
 func (c channelConn) Send(text string) error { return c.dc.SendText(text) }
 func (c channelConn) Close()                 { _ = c.pc.Close() }
 
+// guestOffer rebuilds the offer of a guest from the sender of its first packet.
+func guestOffer(guestName, guestPwd string, from netip.AddrPort) string {
+	addr := from.Addr().Unmap()
+	family := "IP4"
+	if addr.Is6() {
+		family = "IP6"
+	}
+	return strings.Join([]string{
+		"v=0", fmt.Sprintf("o=- 0 0 IN %s %s", family, addr), "s=-", "t=0 0",
+		fmt.Sprintf("m=application %d UDP/DTLS/SCTP webrtc-datachannel", from.Port()),
+		fmt.Sprintf("c=IN %s %s", family, addr),
+		"a=mid:0", "a=ice-ufrag:" + guestName, "a=ice-pwd:" + guestPwd,
+		"a=fingerprint:sha-256 " + strings.TrimSuffix(strings.Repeat("00:", 32), ":"),
+		"a=setup:active", "a=sctp-port:5000", "a=max-message-size:262144",
+		fmt.Sprintf("a=candidate:1 1 UDP 2130706431 %s %d typ host", addr, from.Port()), "",
+	}, "\r\n")
+}
+
 func (a *Acceptor) accept(hostName, guestName, guestPwd string, from netip.AddrPort) {
 	se := webrtc.SettingEngine{}
 	a.mu.Lock()
@@ -212,7 +248,11 @@ func (a *Acceptor) accept(hostName, guestName, guestPwd string, from netip.AddrP
 	se.SetLite(true)
 	se.SetICECredentials(hostName, hostName)
 	se.DisableCertificateFingerprintVerification(true)
-	se.SetNetworkTypes([]webrtc.NetworkType{webrtc.NetworkTypeUDP4})
+	networks := []webrtc.NetworkType{webrtc.NetworkTypeUDP4}
+	if mux.v6 != nil {
+		networks = append(networks, webrtc.NetworkTypeUDP6)
+	}
+	se.SetNetworkTypes(networks)
 	se.SetIncludeLoopbackCandidate(true)
 	_ = se.SetAnsweringDTLSRole(webrtc.DTLSRoleServer)
 	pc, err := webrtc.NewAPI(webrtc.WithSettingEngine(se)).NewPeerConnection(webrtc.Configuration{
@@ -223,17 +263,11 @@ func (a *Acceptor) accept(hostName, guestName, guestPwd string, from netip.AddrP
 		return
 	}
 	var once sync.Once
-	peer := 0
-	var peerMu sync.Mutex
+	seat := &guestSeat{hub: a.hub}
 	end := func() {
 		once.Do(func() {
 			a.release(hostName)
-			peerMu.Lock()
-			p := peer
-			peerMu.Unlock()
-			if p != 0 {
-				a.hub.GuestClosed(p)
-			}
+			seat.leave()
 			_ = pc.Close()
 		})
 	}
@@ -242,44 +276,27 @@ func (a *Acceptor) accept(hostName, guestName, guestPwd string, from netip.AddrP
 			end()
 		}
 	})
+	var taken atomic.Bool
 	pc.OnDataChannel(func(dc *webrtc.DataChannel) {
-		peerMu.Lock()
-		taken := peer != 0
-		peerMu.Unlock()
-		if taken {
+		if taken.Swap(true) {
 			return // one channel per guest
 		}
+		conn := channelConn{dc: dc, pc: pc}
 		dc.OnOpen(func() {
-			p, ok := a.hub.AddGuest(channelConn{dc: dc, pc: pc})
-			if !ok {
+			if !seat.take(conn) {
 				end()
-				return
 			}
-			peerMu.Lock()
-			peer = p
-			peerMu.Unlock()
 		})
 		dc.OnMessage(func(m webrtc.DataChannelMessage) {
-			peerMu.Lock()
-			p := peer
-			peerMu.Unlock()
-			if p != 0 && m.IsString {
-				a.hub.GuestFrame(p, string(m.Data))
+			if m.IsString && !seat.frame(conn, string(m.Data)) {
+				end()
 			}
 		})
 		dc.OnClose(end)
 	})
 
 	// The guest's offer never arrives; it is rebuilt from its first packet.
-	ip := from.Addr().Unmap().String()
-	offer := strings.Join([]string{
-		"v=0", "o=- 0 0 IN IP4 " + ip, "s=-", "t=0 0",
-		fmt.Sprintf("m=application %d UDP/DTLS/SCTP webrtc-datachannel", from.Port()), "c=IN IP4 " + ip,
-		"a=mid:0", "a=ice-ufrag:" + guestName, "a=ice-pwd:" + guestPwd,
-		"a=fingerprint:sha-256 " + strings.TrimSuffix(strings.Repeat("00:", 32), ":"),
-		"a=setup:active", "a=sctp-port:5000", "a=max-message-size:262144",
-		fmt.Sprintf("a=candidate:1 1 UDP 2130706431 %s %d typ host", ip, from.Port()), "",
-	}, "\r\n")
+	offer := guestOffer(guestName, guestPwd, from)
 	if err := pc.SetRemoteDescription(webrtc.SessionDescription{Type: webrtc.SDPTypeOffer, SDP: offer}); err != nil {
 		log.Printf("guest offer rejected: %v", err)
 		end()
@@ -296,10 +313,7 @@ func (a *Acceptor) accept(hostName, guestName, guestPwd string, from netip.AddrP
 	}
 	// A guest that never opens its channel does not hold a slot for long.
 	time.AfterFunc(admitTimeout, func() {
-		peerMu.Lock()
-		p := peer
-		peerMu.Unlock()
-		if p == 0 {
+		if !seat.taken() {
 			end()
 		}
 	})

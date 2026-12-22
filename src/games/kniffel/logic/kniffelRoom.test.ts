@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   INITIAL_KNIFFEL_ROOM,
+  filledBoxes,
   kniffelRoomAllows,
   kniffelRoomReducer,
   type KniffelRoomState,
@@ -46,5 +47,26 @@ describe('kniffel with everyone on their own device', () => {
     const s = started();
     expect(kniffelRoomReducer(s, { type: 'ROLL', dice: [7, 1, 1, 1, 1] })).toBe(s);
     expect(kniffelRoomReducer(s, { type: 'ROLL', dice: [1, 1] })).toBe(s);
+  });
+});
+
+describe('kniffel with an away player', () => {
+  it('passes their turn without writing a score, on the host word only', () => {
+    const s = started();
+    expect(kniffelRoomAllows(s, { type: 'SKIP', playerId: 'b' }, 'b')).toBe(false);
+    expect(kniffelRoomAllows(s, { type: 'SKIP', playerId: 'a' }, 'a')).toBe(true);
+    expect(kniffelRoomReducer(s, { type: 'SKIP', playerId: 'b' })).toBe(s);
+    const next = kniffelRoomReducer(s, { type: 'SKIP', playerId: 'a' });
+    expect(next.activePlayerIndex).toBe(1);
+    expect(next.players[0].scores).toEqual(s.players[0].scores);
+  });
+
+  it('counts the written boxes of all sheets, which a skip leaves as they are', () => {
+    const s = started();
+    expect(filledBoxes(s.players)).toBe(0);
+    const players = s.players.map((p) => ({ ...p, scores: { ...p.scores, chance: 12 } }));
+    expect(filledBoxes(players)).toBe(players.length);
+    const next = kniffelRoomReducer(s, { type: 'SKIP', playerId: 'a' });
+    expect(filledBoxes(next.players)).toBe(0);
   });
 });

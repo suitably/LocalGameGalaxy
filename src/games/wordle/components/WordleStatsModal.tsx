@@ -22,6 +22,8 @@ import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded';
 import { useTranslation } from 'react-i18next';
 import { useShareOrCopy } from '../../../modules/sharing/useShareOrCopy';
 import { wordleEngine } from '../logic/wordleEngine';
+import { displayedStreak } from '../logic/wordleSubmit';
+import { getTodayDateKey } from '../logic/wordleStorage';
 import type { EvaluatedLetter, WordleGameMode, WordleStats } from '../logic/types';
 
 interface WordleStatsModalProps {
@@ -112,7 +114,7 @@ export const WordleStatsModal: React.FC<WordleStatsModalProps> = ({
           </Box>
           <Box sx={{ textAlign: 'center', flex: 1 }}>
             <Typography variant="h4" sx={{ fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
-              {stats.currentStreak}
+              {displayedStreak(stats, getTodayDateKey())}
             </Typography>
             <Typography variant="caption" color="text.secondary">
               {t('wordle.stats.current_streak')}
@@ -137,7 +139,8 @@ export const WordleStatsModal: React.FC<WordleStatsModalProps> = ({
           {([1, 2, 3, 4, 5, 6] as const).map((num) => {
             const count = stats.guessDistribution[num] || 0;
             const percentage = (count / maxGuessCount) * 100;
-            const isCurrentWinningRow = gameStatus === 'won' && evaluations.length === num;
+            const isCurrentWinningRow =
+              mode === 'daily' && gameStatus === 'won' && evaluations.length === num;
 
             return (
               <Box key={num} sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
@@ -183,7 +186,9 @@ export const WordleStatsModal: React.FC<WordleStatsModalProps> = ({
         )}
       </DialogContent>
 
-      <DialogActions sx={{ p: 2, gap: 1, justifyContent: 'space-between' }}>
+      {/* Direct children, primary last: on phones the theme stacks them with the primary on top */}
+      <DialogActions sx={{ p: 2, gap: 1 }}>
+        <Button onClick={onClose}>{t('common.close')}</Button>
         {onPlayAgain && mode !== 'daily' && (
           <Button
             variant="outlined"
@@ -196,20 +201,16 @@ export const WordleStatsModal: React.FC<WordleStatsModalProps> = ({
             {t('wordle.play_again')}
           </Button>
         )}
-
-        <Box sx={{ display: 'flex', gap: 1, ml: 'auto' }}>
-          {gameStatus !== 'playing' && (
-            <Button
-              variant="contained"
-              color="success"
-              startIcon={copied ? <CheckRoundedIcon /> : <ShareRoundedIcon />}
-              onClick={handleShare}
-            >
-              {copied ? t('common.copied') : t('common.share')}
-            </Button>
-          )}
-          <Button onClick={onClose}>{t('common.close')}</Button>
-        </Box>
+        {gameStatus !== 'playing' && (
+          <Button
+            variant="contained"
+            color="success"
+            startIcon={copied ? <CheckRoundedIcon /> : <ShareRoundedIcon />}
+            onClick={handleShare}
+          >
+            {copied ? t('common.copied') : t('common.share')}
+          </Button>
+        )}
       </DialogActions>
     </Dialog>
   );

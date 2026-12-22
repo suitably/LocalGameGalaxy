@@ -34,9 +34,9 @@ export const calculateFullHouse = (dice: number[]): number => {
   const counts = getCounts(dice);
   const hasThree = counts.some((c) => c === 3);
   const hasTwo = counts.some((c) => c === 2);
-  const hasFive = counts.some((c) => c === 5); // 5 of a kind also counts as full house optionally, or 3+2
 
-  if ((hasThree && hasTwo) || hasFive) {
+  // Five of a kind is no Full House; only the `international` joker scores it (below).
+  if (hasThree && hasTwo) {
     return 25;
   }
   return 0;

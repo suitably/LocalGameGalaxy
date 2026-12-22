@@ -20,10 +20,6 @@ export const hubGames = (): CatalogEntry[] =>
 /** Tool tiles of the hub (score keepers, draws), shown apart from the games. */
 export const hubTools = (): CatalogEntry[] => CATALOG.filter((e) => listed(e) && e.kind === 'tool');
 
-/** The page of a route entry by id (the party room's entry, for the hub's room button). */
-export const routeOf = (id: string): string | undefined =>
-  ROUTE_GAMES.find((g) => g.id === id)?.launch.route;
-
 /** Entries listed in one place (a Spieltisch section, the hub, or hidden ones). */
 export const entriesIn = (listing: Listing): CatalogEntry[] =>
   CATALOG.filter((e) => e.listing === listing);
@@ -38,14 +34,14 @@ export function entryColor(entry: Pick<CatalogEntry, 'area' | 'color'>): string 
 }
 
 /**
- * Party picker tabs: `party` = games made for a room (party and music areas),
+ * Party picker tabs: `party` = games made for a room (the hub games: party, music, puzzles),
  * `table` = card, board and dice games.
  */
 export type PartyPickerTab = 'party' | 'table';
 
 export function partyPickerEntries(tab: PartyPickerTab): CatalogEntry[] {
-  const inTab = (e: CatalogEntry) =>
-    (e.area === 'party' || e.area === 'music') === (tab === 'party');
+  // Hub games (party, music, puzzles) on the party tab; what the Spieltisch lists on the table tab.
+  const inTab = (e: CatalogEntry) => (e.listing === 'hub') === (tab === 'party');
   // The table tab follows the Spieltisch order (starters, cards, dice), like the Spieltisch.
   const order = (e: CatalogEntry) => ['starters', 'cards', 'dice'].indexOf(e.listing);
   const entries = CATALOG.filter((e) => e.party && inTab(e));

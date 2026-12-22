@@ -9,10 +9,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useHeaderLayout } from '../../../context/headerLayoutContextCore';
 import { useWakeLock } from '../../../hooks/useWakeLock';
-import { useRoomEvents, useRoomReducer } from '../../room-game';
-import { HELP_GAME_KEY, mayHelp, withHelp, type HelpEvent } from '../logic/partyHelp';
+import { adoptHost, useRoomReducer } from '../../room-game';
+import { mayHelp, withHelp } from '../logic/partyHelp';
 import { universalPartyManager } from '../logic/universalPartyManager';
 import { useFollowPartyLobby } from './useFollowPartyLobby';
+import { useHelpAnnouncer } from './useHelpAnnouncer';
 import { usePartyRoomPlayers, type RoomPlayer } from './usePartyRoomPlayers';
 
 interface Options<S, A> {
@@ -27,12 +28,6 @@ interface Options<S, A> {
   start: (hostId: string, players: RoomPlayer[]) => A;
   /** Whose turn it is (turn-based games): a helper may play that turn (`logic/partyHelp.ts`). */
   actorOf?: (state: S) => string | null;
-}
-
-/** A resumed state names the new host where the game keeps one (`hostId`: deal, restart). */
-function withHost<S>(state: S, hostId: string): S {
-  const s = state as S & { hostId?: unknown };
-  return typeof s?.hostId === 'string' ? { ...s, hostId } : state;
 }
 
 export function usePartyRoomGame<S, A>({
@@ -55,7 +50,7 @@ export function usePartyRoomGame<S, A>({
     return party?.roomId === roomId && party.stammtisch ? String(party.statusAt ?? 0) : undefined;
   });
   const myId = room.myId;
-  const adoptState = useCallback((state: S) => withHost(state, myId), [myId]);
+  const adoptState = useCallback((state: S) => adoptHost(state, myId), [myId]);
   // The host also accepts actions from players someone allowed to help them.
   const players = room.players;
   const helpedAuthorize = useMemo(() => withHelp(authorize, () => players), [authorize, players]);
@@ -89,13 +84,13 @@ export function usePartyRoomGame<S, A>({
   // Playing for someone else: their device is told who did it (`PartyHelpNotice`).
   const actor = actorOf?.(state) ?? null;
   const actingFor = actor && mayHelp(room.players, myId, actor) ? actor : null;
-  const { send } = useRoomEvents<HelpEvent>({ gameKey: HELP_GAME_KEY, roomId, onEvent: () => {} });
+  const announce = useHelpAnnouncer(roomId, myId);
   const dispatchFor = useCallback(
     (playerId: string, action: A) => {
-      if (playerId !== myId) send({ type: 'helped', by: myId, for: playerId, at: Date.now() });
+      announce(playerId);
       dispatch(action);
     },
-    [send, myId, dispatch],
+    [announce, dispatch],
   );
   const playerDispatch = useCallback(
     (action: A) => dispatchFor(actingFor ?? myId, action),

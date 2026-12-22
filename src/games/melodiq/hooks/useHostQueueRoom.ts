@@ -24,7 +24,7 @@ import {
 } from '../logic/queueRoom';
 import type { SongRequestResultEvent } from '../logic/songRequestOutcome';
 import { MELODIQ_GAME_KEY, useMelodiqRoomTransport } from './useMelodiqRoomTransport';
-import { useQueue } from './useQueue';
+import { useQueue } from './queueContext';
 import { useSongs } from './useSongsCore';
 
 /**
@@ -57,7 +57,7 @@ export function useHostQueueRoom(): void {
   // Phones get covers they can display; the now-playing cover URL becomes a thumbnail (#1025)
   const [thumbnailsReady, setThumbnailsReady] = useState(0);
   useEffect(() => {
-    if (room) dispatch(hostQueueActionForPhones(queue, nowPlaying));
+    if (room) dispatch(hostQueueActionForPhones(queue, nowPlaying, Date.now()));
   }, [room, dispatch, queue, nowPlaying, thumbnailsReady]);
   useEffect(() => {
     const url =

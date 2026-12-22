@@ -3,11 +3,10 @@ import { Box, Typography, CircularProgress, Chip } from '@mui/material';
 import GamepadIcon from '@mui/icons-material/GamepadRounded';
 import { MelodiqSession } from './gameplay/MelodiqSession';
 import { WebRTCMockProvider } from './audio/WebRTCContext';
-import { QueueProvider } from './hooks/useQueue';
+import { QueueProvider } from './hooks/QueueProvider';
 import { ScoreBoardQrCode } from './gameplay/ScoreBoardQrCode';
 import { useTranslation } from 'react-i18next';
-import { initMelodiqI18n } from './i18n';
-import { SAFE_TOP } from '../../lib/safeArea';
+import { SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP } from '../../lib/safeArea';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useScreenOrientation } from '../../hooks/useScreenOrientation';
 import { useTVReceiver } from './hooks/useTVReceiver';
@@ -16,7 +15,6 @@ import { useIsTvMode } from '../../hooks/useIsTvMode';
 import { TvScreenSessionContext } from './hooks/tvScreenSessionContext';
 
 // Initialize i18n bundles at module load time to prevent setState side-effects during render
-initMelodiqI18n();
 
 const MelodiqTVScreen: React.FC = () => {
   const { t } = useTranslation();
@@ -80,7 +78,20 @@ const MelodiqTVScreen: React.FC = () => {
             partyId={sessionInfo.partyId}
             activeTrackerUrls={sessionInfo.activeTrackerUrls}
           >
-            <Box sx={{ width: '100%', height: '100dvh', bgcolor: 'black', overflow: 'hidden' }}>
+            {/* No header on this route: the stage gets the whole screen */}
+            <Box
+              sx={{
+                width: '100%',
+                height: '100dvh',
+                boxSizing: 'border-box',
+                pt: SAFE_TOP,
+                pb: SAFE_BOTTOM,
+                pl: SAFE_LEFT,
+                pr: SAFE_RIGHT,
+                bgcolor: 'black',
+                overflow: 'hidden',
+              }}
+            >
               {reconnecting && (
                 <Chip
                   icon={<CircularProgress size={16} color="inherit" />}
@@ -94,20 +105,31 @@ const MelodiqTVScreen: React.FC = () => {
                   }}
                 />
               )}
-              <MelodiqSession
-                key={activeSong.id}
-                song={activeSong}
-                initialTime={activeSong.initialTime || 0}
-                isTVMode={isTvMode}
-                isPassive={true}
-                passiveState={passiveState}
-                passiveResults={
-                  sessionResults?.songId === activeSong.id ? sessionResults.results : undefined
-                }
-                onExit={() => setActiveSong(null)}
-                muteAudio={false}
-                uiScale={2.0}
-              />
+              {/* Positioned: the score board covers this box, inside the safe areas */}
+              <Box
+                sx={{
+                  position: 'relative',
+                  zIndex: 0,
+                  height: '100%',
+                  display: 'flex',
+                  flexDirection: 'column',
+                }}
+              >
+                <MelodiqSession
+                  key={activeSong.id}
+                  song={activeSong}
+                  initialTime={activeSong.initialTime || 0}
+                  isTVMode={isTvMode}
+                  isPassive={true}
+                  passiveState={passiveState}
+                  passiveResults={
+                    sessionResults?.songId === activeSong.id ? sessionResults.results : undefined
+                  }
+                  onExit={() => setActiveSong(null)}
+                  muteAudio={false}
+                  uiScale={2.0}
+                />
+              </Box>
             </Box>
           </WebRTCMockProvider>
         </QueueProvider>

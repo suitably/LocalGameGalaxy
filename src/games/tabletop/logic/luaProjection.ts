@@ -6,6 +6,7 @@
  * importer stores the bounds it used in `scripts.projection`; games without them get a
  * projection centred on the table.
  */
+import { normalizeDeg } from './angle';
 import type { TabletopGameDefinition, TabletopWidget } from './types';
 
 export interface LuaProjection {
@@ -73,8 +74,6 @@ export function readVector(value: unknown): Partial<LuaVector> {
   const v = value as Record<string, unknown>;
   return { x: num(v.x), y: num(v.y), z: num(v.z) };
 }
-
-const normalizeDeg = (deg: number) => ((Math.round(deg) % 360) + 360) % 360;
 
 /** TTS rotation of a widget: `y` is the turn on the table, `z` 180 for a face-down card. */
 export function widgetRotation(w: TabletopWidget): LuaVector {

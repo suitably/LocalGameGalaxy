@@ -4,6 +4,7 @@
 
 import { wordleEngine } from './wordleEngine';
 import { isDictionaryWord } from './dictionary';
+import { getTodayDateKey } from './wordleStorage';
 import type { WordleState, WordleStats } from './types';
 
 /** Result of a finished game that the caller records exactly once. */
@@ -68,13 +69,29 @@ export function submitWordleGuess(
   };
 }
 
-/** Stats after recording a finished game; a daily date already recorded is not counted again. */
+function previousDateKey(dateKey: string): string {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  return getTodayDateKey(new Date(year, month - 1, day - 1));
+}
+
+/**
+ * Stats after recording a finished game. Only daily puzzles count, each date once and in
+ * order; the streak continues only from the day before.
+ */
 export function applyWordleRecord(prevStats: WordleStats, record: WordleRecord): WordleStats {
-  if (record.mode === 'daily' && prevStats.lastCompletedDate === record.dateKey) return prevStats;
+  const last = prevStats.lastCompletedDate;
+  if (record.mode !== 'daily' || (last && record.dateKey <= last)) return prevStats;
+  const continues = last === previousDateKey(record.dateKey);
   return wordleEngine.updateStats(
-    prevStats,
+    continues ? prevStats : { ...prevStats, currentStreak: 0 },
     record.won,
     record.guessCount,
-    record.mode === 'daily' ? record.dateKey : undefined,
+    record.dateKey,
   );
+}
+
+/** The streak to show: 0 once the last completed daily is older than yesterday. */
+export function displayedStreak(stats: WordleStats, todayKey: string): number {
+  const last = stats.lastCompletedDate;
+  return last && last >= previousDateKey(todayKey) ? stats.currentStreak : 0;
 }

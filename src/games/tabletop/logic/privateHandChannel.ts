@@ -33,6 +33,14 @@ export class PrivateHandChannel extends SealChannel {
   // ─── Host ─────────────────────────────────────────────────────────────
 
   /**
+   * This device no longer hosts: the keys the seats gave it go stale (a phone may reload), and a
+   * later turn as host asks for them again.
+   */
+  forgetSeatKeys(): void {
+    this.seatKeys.clear();
+  }
+
+  /**
    * Hands are redacted whenever sealing works, also before (or without) any seat key, so a
    * spectator-only room never gets faces in clear (#685).
    */

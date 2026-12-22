@@ -17,6 +17,8 @@ verified:
 
 This document details the WebRTC peer-to-peer communication stack, signaling flow, peer discovery, connection establishment, and retry/recovery mechanics utilized in LocalGameGalaxy.
 
+Melodiq phones in a party room with a direct connection to the host do not use any of this: [sync-protocol §4.1](sync-protocol.md#41-signaling-handshake-tracker-peer-srclibwebrtc).
+
 ---
 
 ## 1. Signaling & Discovery Layer
@@ -115,7 +117,7 @@ Local WebRTC connections can drop due to phone sleep states, network switches, o
 
 ### Party code from the lobby (#647)
 
-When Melodiq is opened from the party lobby (`/games/melodiq?room=<CODE>`), `WebRTCHostProvider` gets `fixedPartyId` and uses the room code as `partyId` instead of the stored one (not stored, not regenerated; `initialPartyId.ts`). The QR codes then open the lobby (`/#/party?room=<CODE>&tracker=…`, `buildDeviceConnectionUrl({lobby: true})`, localhost trackers rewritten as before), and the lobby sends a guest to `/games/melodiq?role=client&party=<CODE>[&tracker=…]` (`getGameRoute`). `PhoneClientEngine` then plays under the party's name and device id (`isPartyRoomCode`). Melodiq started from the hub keeps its stored party id and the direct phone link.
+When Melodiq is opened from the party lobby (`/games/melodiq?room=<CODE>`), `WebRTCHostProvider` gets `fixedPartyId` and uses the room code as `partyId` instead of the stored one (not stored, not regenerated; `initialPartyId.ts`). The QR codes then open the lobby (`/party#/party?room=<CODE>&tracker=…`, `buildDeviceConnectionUrl({lobby: true})`; the old form `/#/party?…` works too, `App.tsx` opens the page a fragment names at `/`, `src/lib/hashRoute.ts`; localhost trackers rewritten as before), and the lobby sends a guest to `/games/melodiq?role=client&party=<CODE>[&tracker=…]` (`getGameRoute`). `PhoneClientEngine` then plays under the party's name and device id (`isPartyRoomCode`). Melodiq started from the hub keeps its stored party id and the direct phone link. So does a host page reopened in a new session: its room key is gone, so the link is the direct one with the room code (`canInviteToRoom`, `modules/party/logic/partyRoom.ts`).
 
 ### TV app pairing room (#917)
 

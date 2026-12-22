@@ -1,20 +1,12 @@
 import React from 'react';
 import { Box, Typography, Button, Paper } from '@mui/material';
-import EmojiEventsIcon from '@mui/icons-material/EmojiEventsRounded';
 import { useTranslation } from 'react-i18next';
 import { RoleIcon } from './RoleIcon';
+import { GameOverBanner } from '../../../components/games/GameOverBanner';
+import type { GameState } from '../logic/types';
 
 interface GameOverProps {
-  winner:
-    | 'VILLAGERS'
-    | 'WEREWOLVES'
-    | 'WHITE_WEREWOLF'
-    | 'LOVERS'
-    | 'ANGEL'
-    | 'RIPPER'
-    | 'SURVIVOR'
-    | 'PYROMANIAC'
-    | 'EASTER_BUNNY';
+  winner: NonNullable<GameState['winner']>;
   /** Without it there is no play-again button (room guests). */
   onPlayAgain?: () => void;
   children?: React.ReactNode;
@@ -48,10 +40,17 @@ export const GameOver: React.FC<GameOverProps> = ({ winner, onPlayAgain, childre
         };
       case 'LOVERS':
         return {
-          color: 'pink.main',
-          bgColor: 'pink.dark',
+          color: 'secondary.main',
+          bgColor: 'secondary.dark',
           icon: 'LOVERS',
           label: t('games.werewolf.ui.lovers.label'),
+        };
+      case 'NOBODY':
+        return {
+          color: 'text.secondary',
+          bgColor: 'grey.700',
+          icon: 'NOBODY',
+          label: t('games.werewolf.winner_nobody'),
         };
       case 'ANGEL':
         return {
@@ -97,35 +96,35 @@ export const GameOver: React.FC<GameOverProps> = ({ winner, onPlayAgain, childre
 
   return (
     <Box maxWidth="sm" mx="auto" textAlign="center" mt={4}>
-      <EmojiEventsIcon sx={{ fontSize: 80, color: info.color, mb: 2 }} />
-
-      <Typography variant="h3" gutterBottom sx={{ color: info.color }}>
-        {t('games.werewolf.game_over')}
-      </Typography>
-
-      <Paper
-        sx={{
-          p: 4,
-          mb: 3,
-          bgcolor: info.bgColor,
-          color: 'common.white',
-        }}
+      <GameOverBanner
+        trophy={{ size: 80, color: info.color, gap: 2 }}
+        title={t('games.werewolf.game_over')}
+        titleProps={{ variant: 'h3', gutterBottom: true, sx: { color: info.color } }}
       >
-        <Typography variant="h4" gutterBottom>
-          <RoleIcon icon={info.icon} fontSize={48} />
-        </Typography>
-        <Typography variant="h5">
-          {t('games.werewolf.winner_label', { winner: info.label })}
-        </Typography>
-      </Paper>
+        <Paper
+          sx={{
+            p: 4,
+            mb: 3,
+            bgcolor: info.bgColor,
+            color: 'common.white',
+          }}
+        >
+          <Typography variant="h4" gutterBottom>
+            <RoleIcon icon={info.icon} fontSize={48} />
+          </Typography>
+          <Typography variant="h5">
+            {t('games.werewolf.winner_label', { winner: info.label })}
+          </Typography>
+        </Paper>
 
-      {children}
+        {children}
 
-      {onPlayAgain && (
-        <Button variant="contained" size="large" fullWidth onClick={onPlayAgain} sx={{ mt: 2 }}>
-          {t('games.werewolf.play_again')}
-        </Button>
-      )}
+        {onPlayAgain && (
+          <Button variant="contained" size="large" fullWidth onClick={onPlayAgain} sx={{ mt: 2 }}>
+            {t('games.werewolf.play_again')}
+          </Button>
+        )}
+      </GameOverBanner>
     </Box>
   );
 };

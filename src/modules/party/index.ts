@@ -7,8 +7,10 @@
 export {
   universalPartyManager,
   type PartyGameType,
+  type PartyPlayer,
   type PartyRoomState,
 } from './logic/universalPartyManager';
+export { partyDeviceKeys } from './logic/partyDeviceKeys';
 export { partyMailbox } from './logic/partyMailbox';
 export { getOrCreatePlayerName, savePlayerName } from './logic/playerName';
 export { isSpectatorPlayer, seatOf } from './logic/partyRoster';
@@ -22,17 +24,38 @@ export {
 } from './logic/partyRoutes';
 export { shouldFollowIntoGame, visitedGameAt } from './logic/lobbyReturn';
 export { useFollowPartyLobby } from './hooks/useFollowPartyLobby';
+export { useHostSeat } from './hooks/useHostSeat';
+export { useGameArrived, useStartsGame } from './hooks/useInheritedGame';
+export { useOwnDeviceCode } from './hooks/useDeviceCode';
+export { useInvitePlayers } from './hooks/useInvitePlayers';
 export { usePartyRoomPlayers, type RoomPlayer } from './hooks/usePartyRoomPlayers';
 export { usePartyRoomGame } from './hooks/usePartyRoomGame';
 export { useSealedPartyGame } from './hooks/useSealedPartyGame';
+export { useHelpAnnouncer } from './hooks/useHelpAnnouncer';
 export { InvitePlayersButton } from './components/InvitePlayersButton';
 export { RoomMarkers } from './components/RoomMarkers';
 export { PartyHelpNotice } from './components/PartyHelpNotice';
 export { PartyRoomScoreboard } from './components/PartyRoomScoreboard';
+export { PartyDeviceNotice } from './components/PartyDeviceNotice';
+export { PartyGameWait } from './components/PartyGameWait';
+export { SkipAwayPlayers } from './components/SkipAwayPlayers';
 export { PartyRoomConnecting, PartyRoomNotices } from './components/PartyRoomStatus';
 export { PartySheetPicker } from './components/PartySheetPicker';
 export { usePartyQrGuest, usePartyQrHost, usePartyQrRelay } from './hooks/usePartyQrJoin';
 export { usePartyDirectGuest, usePartyDirectHost } from './hooks/usePartyDirectJoin';
-export { withOffer } from './logic/qrJoin';
+export { expectsPartyStar } from './logic/partyDirectLinks';
+export { inviteUrlFor } from './logic/inviteUrl';
 export type { ScanResult } from './logic/partyQrLinks';
 export { standbyHosts } from './logic/hostHandover';
+export { chosenStandbyId } from './logic/hostJoin';
+export { usePlayedTonight } from './hooks/usePlayedTonight';
+export { recordPlayedSong, recordPlayedTabletop } from './logic/playedTonightCollect';
+export {
+  downloadPlayedSong,
+  hasPairedServer,
+  libraryActionOf,
+  ownSongIds,
+} from './logic/playedTonightAcquire';
+export type { PlayedSong, PlayedTabletopGame } from './logic/playedTonight';
+export * from './hooks/useOnPlayerReturn';
+export type { SealedKeep } from './logic/sealedGameKeep';

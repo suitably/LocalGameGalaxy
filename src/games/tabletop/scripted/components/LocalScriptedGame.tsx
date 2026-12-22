@@ -34,6 +34,7 @@ export const LocalScriptedGame: React.FC<{ scriptId: string }> = ({ scriptId }) 
   useEffect(() => saveSession(SCOPE, state), [state]);
 
   const lobby = useLobbyPlayers({
+    shared: true,
     storageKey: STORAGE_KEYS.TABLETOP_CARD_PLAYERS,
     defaultPlayers: defaultPlayerNames(3),
     minPlayers: script.minPlayers,

@@ -26,6 +26,7 @@ import { captureInviteKey, ensureRoomKey, getRoomKey } from '../../../modules/sy
 import { useStammtisch } from './useStammtisch';
 import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
 import { getHelperUrl, isHelperActive } from '../../../lib/companion/companionSettings';
+import { shareOrigin } from '../../../lib/secondScreen';
 
 export function usePartyLobbyController(initialRoomId?: string) {
   const navigate = useNavigate();
@@ -196,15 +197,16 @@ export function usePartyLobbyController(initialRoomId?: string) {
 
   const buildShareUrl = () =>
     buildPartyShareUrl({
-      origin: window.location.origin,
+      origin: shareOrigin(),
       pathname: window.location.pathname,
       roomId,
       roomKey: getRoomKey(roomId),
       relayUrl: isServerActive ? serverUrl : null,
     });
 
-  const handleCopyLink = () => {
-    void copy(buildShareUrl());
+  /** `url`: the share URL with the connection data the lobby card knows (ADR-0014). */
+  const handleCopyLink = (url: string = buildShareUrl()) => {
+    void copy(url);
   };
 
   const handleLaunchGame = (gameType: PartyGameType, tabletopGameId?: string) => {

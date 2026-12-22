@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import PersonIcon from '@mui/icons-material/PersonRounded';
 import { transitionOf } from '../../../lib/motion';
 import { clickableProps } from '../../../lib/a11y';
+import { onHover } from '../../../lib/hover';
 
 interface VotingViewProps {
   players: { id: string; name: string; isKicked?: boolean }[];
@@ -38,12 +39,12 @@ export const VotingView: React.FC<VotingViewProps> = ({ players, onSelectPlayer 
                   ['background-color', 'border-color', 'transform', 'box-shadow'],
                   'standard',
                 ),
-                '&:hover': {
+                ...onHover({
                   bgcolor: (theme) => alpha(theme.palette.success.main, 0.9),
                   transform: 'scale(1.05)',
                   boxShadow: 0,
                   borderColor: 'primary.main',
-                },
+                }),
               }}
               {...clickableProps(() => onSelectPlayer(player.id))}
             >

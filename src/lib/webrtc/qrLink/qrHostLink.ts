@@ -133,15 +133,25 @@ export class QrHostLink {
     });
   }
 
-  sendToPeer(peerId: string, data: unknown): void {
-    const peer = this.peers.get(peerId);
-    if (peer?.state === 'open' && !sendJson(peer.channel, data)) {
-      log.warn('Message not sent (channel closed or message too large) to', peerId);
-    }
+  /** Called when a guest is gone (`PeerHostLike.onPeerDisconnected`). */
+  onPeerDisconnected(listener: (peerId: string) => void): () => void {
+    return this.on('peer', (peerId, connected) => {
+      if (!connected) listener(peerId);
+    });
   }
 
-  broadcast(data: unknown): void {
-    for (const { peerId } of this.getConnectedPeers()) this.sendToPeer(peerId, data);
+  /** False if the message was refused (see `sendJson`). */
+  sendToPeer(peerId: string, data: unknown): boolean {
+    const peer = this.peers.get(peerId);
+    if (peer?.state !== 'open') return true;
+    const result = sendJson(peer.channel, data);
+    if (result !== 'sent') log.warn(`Message not sent (${result}) to`, peerId);
+    return result !== 'refused';
+  }
+
+  broadcast(data: unknown): boolean {
+    const sent = this.getConnectedPeers().map(({ peerId }) => this.sendToPeer(peerId, data));
+    return !sent.includes(false);
   }
 
   getConnectedPeers(): { peerId: string; deviceId?: string }[] {
