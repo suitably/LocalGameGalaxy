@@ -2,6 +2,7 @@
  * Builds the full client connection URL for a phone to scan and join via WebRTC.
  * Swaps localhost/127.0.0.1 tracker IPs with the actual reachable host domain/IP if available.
  */
+import { withDirectJoin, type DirectJoin } from '../../lib/webrtc/logic/directJoin';
 import { getRoomKey, roomKeyParam } from '../../modules/sync/roomKeys';
 
 export interface BuildDeviceConnectionUrlOptions {
@@ -16,6 +17,8 @@ export interface BuildDeviceConnectionUrlOptions {
   lobby?: boolean;
   /** Lobby links: the room's end-to-end key for the fragment (ADR 0009); default: stored key. */
   roomKey?: string | null;
+  /** Lobby links: join data of the host's room listener (ADR-0014), so one scan needs no server. */
+  directJoin?: DirectJoin | null;
 }
 
 export function buildDeviceConnectionUrl({
@@ -25,6 +28,7 @@ export function buildDeviceConnectionUrl({
   trackerUrls = [],
   lobby = false,
   roomKey = lobby ? getRoomKey(partyId) : null,
+  directJoin = null,
 }: BuildDeviceConnectionUrlOptions): string {
   const defaultOrigin =
     typeof window !== 'undefined' && window.location?.origin
@@ -68,5 +72,6 @@ export function buildDeviceConnectionUrl({
     }
   });
 
-  return url.toString();
+  const link = url.toString();
+  return lobby && partyId && directJoin ? withDirectJoin(link, directJoin) : link;
 }
