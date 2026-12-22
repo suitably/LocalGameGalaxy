@@ -3446,7 +3446,7 @@
     },
     "device": {
       "questionTitle": "Unbekanntes Gerät für {{name}}",
-      "question": "Ein Gerät, das dieser Raum nicht kennt, gibt sich als {{name}} aus. Das passiert nach dem Löschen der App-Daten oder in einem anderen Browser, es kann aber auch jemand anderes sein. Vergleicht den Code: Er muss bei {{name}} {{code}} lauten (dort im Party-Raum auf den eigenen Namen tippen).",
+      "question": "Ein Gerät, das dieser Raum nicht kennt, gibt sich als {{name}} aus. Das passiert nach dem Löschen der App-Daten oder in einem anderen Browser, es kann aber auch jemand anderes sein. Schau nach, wer das Gerät in der Hand hat, und vergleicht den Code: Bei {{name}} müssen alle zwölf Zeichen {{code}} lauten (dort im Party-Raum auf den eigenen Namen tippen).",
       "refuse": "Beim bekannten Gerät bleiben",
       "allow": "Das ist {{name}}: zulassen",
       "temporary": "Dieser Browser speichert den Geräteschlüssel nur für diesen Tab (z. B. im privaten Modus). Lass den Tab offen, sonst muss der Host dieses Gerät neu zulassen.",

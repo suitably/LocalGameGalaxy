@@ -186,14 +186,15 @@ class UniversalPartyManager {
     if (!state || state.roomId !== roomId) return null;
     const host = hostId || state.hostId;
     if (host === this.getMyPlayerId() || (!hostId && this.isHost(roomId))) return null;
-    return this.heardAt(roomId, host) ?? (this.listeningSince || null);
+    return this.hostLastHeard(roomId, host) ?? (this.listeningSince || null);
   }
 
   /**
-   * When player `id` was last heard. While it is open whether an unknown device is the player, its
-   * pings count here: a Stammtisch host with a new key must not lose the room before the answer.
+   * When the host `id` was last heard. While it is open whether an unknown device is the host, its
+   * pings count: a Stammtisch host with a new key must not lose the room before the answer. Not for
+   * other players: a stranger posing as an absent member would stop every takeover.
    */
-  private heardAt(roomId: string, id: string): number | undefined {
+  private hostLastHeard(roomId: string, id: string): number | undefined {
     const claim = partyDeviceKeys.rivalOf(roomId, id) && this.claims.get(id);
     return claim ? Math.max(claim.at, this.lastSeen.get(id) ?? 0) : this.lastSeen.get(id);
   }
@@ -603,8 +604,10 @@ class UniversalPartyManager {
     if (!state || state.roomId !== roomId) return;
     const myId = this.getMyPlayerId();
     // Silence during this device's own outage does not count against anyone.
-    const seenAt = (id: string) =>
-      Math.max(this.heardAt(roomId, id) ?? this.listeningSince, this.hearing.since);
+    const seenAt = (id: string) => {
+      const heard = id === state.hostId ? this.hostLastHeard(roomId, id) : this.lastSeen.get(id);
+      return Math.max(heard ?? this.listeningSince, this.hearing.since);
+    };
     if (!shouldTakeOverHost(state, myId, seenAt, Date.now())) return;
     sessionStorageSafe.set(`${STORAGE_PREFIXES.PARTY_HOST_ID}${roomId}`, myId);
     this.publishPartyState(takeOverHost(state, myId, Date.now(), canContinueRoomGame(roomId)));
