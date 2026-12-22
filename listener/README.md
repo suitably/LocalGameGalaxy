@@ -23,7 +23,8 @@ On start it prints one JSON line to stdout (`ready`, `udp`, `control`, `certHash
 | ----------- | ------------------------------------------------------------------------- |
 | `hub.go`    | Channel protocol: hello, admit, drop, forwarding, limits                  |
 | `rtc.go`    | Certificate, first-packet handshake (`wd1/`), one UDP port for all guests |
+| `mux.go`    | The IPv4 and the IPv6 socket behind one ICE mux                           |
 | `main.go`   | Flags, ready line, the host page's WebSocket                              |
 | `*_test.go` | Protocol tests with fakes; end-to-end tests with a pion guest on loopback |
 
-IPv4 only for now.
+The port is bound for IPv4 and IPv6 (two sockets). Without IPv6, or when the IPv6 port is taken, the listener logs a warning and serves IPv4 only. The IPv6 tests are skipped on a machine without IPv6.

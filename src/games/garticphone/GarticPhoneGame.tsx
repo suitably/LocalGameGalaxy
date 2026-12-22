@@ -2,7 +2,7 @@ import React from 'react';
 import { Box } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { useWakeLock } from '../../hooks/useWakeLock';
-import { useFollowPartyLobby } from '../../modules/party';
+import { useFollowPartyLobby, PartyRoomNotices } from '../../modules/party';
 import { GarticPromptStep } from './components/GarticPromptStep';
 import { GarticDrawingStep } from './components/GarticDrawingStep';
 import { GarticGuessingStep } from './components/GarticGuessingStep';
@@ -72,6 +72,8 @@ export const GarticPhoneGame: React.FC<GarticPhoneGameProps> = ({
         minHeight: 0,
       }}
     >
+      <PartyRoomNotices roomId={roomId} hostId={gameState.hostId} />
+
       {/* The album show names its album itself; the screen belongs to the album (#880). */}
       {playing && (
         <GarticStatusChips

@@ -8,8 +8,8 @@ generated:
   at: 2026-12-15T12:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-15
-  method: 'Every file, symbol and line range below checked with grep / sed on origin/main 53fb7f1 (hooks/useTVMode.ts, hooks/useTVReceiver.ts, hooks/useTvScreen*.ts, logic/tvMediaTransfer.ts, logic/syncChannels.ts, logic/hostStateStream.ts, hooks/usePlaybackReporting.ts, hooks/useHostGameUpdate.ts, hooks/usePhoneClientMessages.ts, gameplay/hooks/usePassiveSync.ts, gameplay/hooks/useSessionEnd.ts, components/TVModeButton.tsx, MelodiqTV.tsx). Line numbers drift: re-grep before editing.'
+  at: 2026-12-21
+  method: 'Progress table (§4) checked against git log and the file tree on main fec0217; line references in the open sections were not re-checked. Original check of 2026-12-15: Every file, symbol and line range below checked with grep / sed on origin/main 53fb7f1 (hooks/useTVMode.ts, hooks/useTVReceiver.ts, hooks/useTvScreen*.ts, logic/tvMediaTransfer.ts, logic/syncChannels.ts, logic/hostStateStream.ts, hooks/usePlaybackReporting.ts, hooks/useHostGameUpdate.ts, hooks/usePhoneClientMessages.ts, gameplay/hooks/usePassiveSync.ts, gameplay/hooks/useSessionEnd.ts, components/TVModeButton.tsx, MelodiqTV.tsx). Line numbers drift: re-grep before editing.'
 sources:
   - 'src/games/melodiq/hooks/useTVMode.ts'
   - 'src/games/melodiq/hooks/useTVReceiver.ts'
@@ -42,9 +42,24 @@ Issue #1025 (phone pauses host playback; phone shows no cover) is fixed in a sep
 
 ## 4. PRs in dependency order
 
+### Progress
+
+| PR  | State | Commit     |
+| --- | ----- | ---------- |
+| 1   | done  | `534d9384` |
+| 2a  | done  | `c3f20273` |
+| 2b  | done  | `6c18dc71` |
+| 3a  | done  | `96220044` |
+| 3b  | open  |            |
+| 4a  | open  |            |
+| 4b  | open  |            |
+| 4c  | open  |            |
+
+The sections of merged PRs are kept as written: their file and line references describe the code before the change (for example `hooks/usePresentationAvailability.ts` is deleted and `hooks/useHostGameUpdate.ts` became `hooks/useHostStateStream.ts`).
+
 Each PR: Conventional Commit, `changelog.d` fragment where user-visible, `docs/log.d` fragment for doc changes, gates per AGENTS.md §8 plus `npm run check:deadcode` (code is removed in every PR).
 
-### PR 1 — remove the Cast / Presentation API path ⟵ **start here, right after this plan merges**
+### PR 1 — remove the Cast / Presentation API path
 
 - Branch `refactor/melodiq-remove-cast-path`; title `refactor(melodiq): remove the Presentation API cast path`; model **sonnet**; depends on #1025 only.
 - Files:

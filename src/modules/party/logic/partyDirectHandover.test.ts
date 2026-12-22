@@ -102,6 +102,18 @@ describe('watchPartyDirectHandover', () => {
     expect(without.setHostJoin).toHaveBeenCalledWith(null);
   });
 
+  it('keeps the invite link connection when the first state named no host yet', async () => {
+    // A guest joining by QR code starts with an empty host id; the first state from the host
+    // fills it in, possibly before the host announced its listener. That is not a handover.
+    const watch = setup('ben', null, null);
+    const guest = startPartyDirectGuest('room1', 'ben', THEIRS);
+    watch.emit(state(''));
+    watch.emit(state('anna'));
+    await settle();
+    expect(currentPartyDirectGuest('room1')).toBe(guest);
+    expect(recallPartyDirectJoin('room1')).toEqual(THEIRS);
+  });
+
   it('opens its own listener when it becomes the host', async () => {
     const watch = setup('ben', 'anna', ACCESS);
     startPartyDirectGuest('room1', 'ben', THEIRS);
@@ -163,14 +175,6 @@ describe('watchPartyDirectHandover', () => {
     fresh.emit({ ...state('ben', { ben: THEIRS }), roomId: 'other' });
     await settle();
     expect(currentPartyDirectGuest('room1')).toBeNull();
-  });
-
-  it('keeps the connection when a fresh guest, knowing no host yet, hears the first state', async () => {
-    const watch = setup('cleo', '', null);
-    const link = startPartyDirectGuest('room1', 'cleo', THEIRS);
-    watch.emit(state('anna'));
-    await settle();
-    expect(currentPartyDirectGuest('room1')).toBe(link);
   });
 
   it('stops reacting after stop()', async () => {

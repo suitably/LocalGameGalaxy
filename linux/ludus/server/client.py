@@ -1,5 +1,6 @@
 """HTTP calls to the server on this phone. Blocking: call them through
 phosh_toolkit.tasks."""
+import http.client
 import json
 import urllib.error
 import urllib.request
@@ -19,6 +20,24 @@ def healthy(port, timeout=2):
             return json.load(response).get("status") == "ok"
     except (OSError, ValueError, AttributeError):
         return False
+
+
+def room_listener(port, token, timeout=2):
+    """Whether direct party rooms are available (GET /api/room-listener,
+    master token), as {"available": bool, "udp_port": int | None}. An
+    error counts as not available. The answer also holds the listener's
+    host token (controlUrl), which is dropped here."""
+    request = urllib.request.Request(
+        _url(port, "/api/room-listener"), headers={"Authorization": f"Bearer {token}"}
+    )
+    try:
+        with _opener.open(request, timeout=timeout) as response:
+            answer = json.load(response)
+        available = answer.get("available") is True
+        udp_port = answer.get("udpPort") if available else None
+    except (OSError, ValueError, AttributeError, http.client.HTTPException):
+        available, udp_port = False, None
+    return {"available": available, "udp_port": udp_port if type(udp_port) is int else None}
 
 
 def pairing_code(port, token, timeout=5):

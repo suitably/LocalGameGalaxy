@@ -1,0 +1,1 @@
+- Game Table: a new hidden zone is now named in each device's own language instead of carrying a German label.
