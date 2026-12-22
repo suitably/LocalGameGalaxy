@@ -463,7 +463,7 @@ const LAYER_REPORTS = [
     key: 'layerDirection',
     title: 'Layer Direction',
     ok: 'Layer direction respected (lib/hooks/types -> modules -> components/context -> features)',
-    rule: 'a lower layer must not import a higher one (order: lib, hooks, types -> modules -> components, context -> features -> games). Move the shared part down into a leaf file in the lower layer, or pass the higher-layer piece in as a prop/callback. By-design exception: src/lib/catalog/entries.ts.',
+    rule: 'a lower layer must not import a higher one (order: lib, hooks, types -> modules -> components, context -> features -> games). Move the shared part down into a leaf file in the lower layer, or pass the higher-layer piece in as a prop/callback. By-design exception: src/lib/catalog/entries.ts. The UI primitives every layer may import (LEAF_UI_PRIMITIVES) import only react, MUI, react-i18next, src/lib and each other.',
   },
   {
     key: 'moduleDeepImports',

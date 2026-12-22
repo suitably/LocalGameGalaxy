@@ -3,7 +3,6 @@ import { Box } from '@mui/material';
 import { GuessArtRoundBody } from './GuessArtRoundBody';
 import { RoundSuccessModal } from './RoundSuccessModal';
 import { useGuessArtHeader } from '../hooks/useGuessArtHeader';
-import { PlayerJoinedSnackbar } from '../../../modules/player-management';
 import type { useCompletedRound } from '../hooks/useCompletedRound';
 import type { useGuessArtGame } from '../hooks/useGuessArtGame';
 import type { useGuessArtTurnSeat } from '../hooks/useGuessArtTurnSeat';
@@ -19,8 +18,6 @@ interface GuessArtSessionViewProps {
   seat: ReturnType<typeof useGuessArtTurnSeat>;
   completedRound: ReturnType<typeof useCompletedRound>;
   actions: Pick<GameApi, 'selectWord' | 'submitDrawing' | 'requestHint' | 'refresh'>;
-  joinedNames: string[];
-  onClearJoined: () => void;
   onExit: () => void;
   onOpenHistory: () => void;
   onEditGame: () => void;
@@ -39,8 +36,6 @@ export const GuessArtSessionView: React.FC<GuessArtSessionViewProps> = ({
   seat,
   completedRound,
   actions,
-  joinedNames,
-  onClearJoined,
   onExit,
   onOpenHistory,
   onEditGame,
@@ -113,7 +108,6 @@ export const GuessArtSessionView: React.FC<GuessArtSessionViewProps> = ({
         onNextRound={completedRound.handleNextRound}
       />
 
-      <PlayerJoinedSnackbar names={joinedNames} onClose={onClearJoined} />
       {children}
     </Box>
   );

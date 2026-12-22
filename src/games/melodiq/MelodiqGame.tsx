@@ -17,7 +17,7 @@ import { useTVMode } from './hooks/useTVMode';
 import { useSearchFilters } from './hooks/useSearchFilters';
 import { MelodiqHomeView } from './components/MelodiqHomeView';
 import { MelodiqSubViews } from './components/MelodiqSubViews';
-import { PlaybackFeedback } from './components/PlaybackFeedback';
+import { useNotify } from '../../hooks/notifyContextCore';
 import { useGameSettingsHost } from '../../context/GameSettingsContext';
 import { useMelodiqNavigation } from './hooks/useMelodiqNavigation';
 import { useMelodiqPlayback } from './hooks/useMelodiqPlayback';
@@ -40,7 +40,7 @@ const MelodiqGameContent: React.FC = () => {
   const { queue, popNext, setNowPlaying, addToQueue, addNext, nowPlaying, replaceItem } =
     useQueue();
   const { jobs } = useDownloads(isClient ? 0 : 2000);
-  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+  const setFeedbackMessage = useNotify();
 
   const { manager, partyId, activeTrackerUrls } = useWebRTC();
   const {
@@ -194,12 +194,6 @@ const MelodiqGameContent: React.FC = () => {
         setFeedbackMessage={setFeedbackMessage}
         isClient={isClient}
         clientRole={clientRole}
-      />
-
-      <PlaybackFeedback
-        message={feedbackMessage}
-        onClose={() => setFeedbackMessage(null)}
-        anchorVertical="top"
       />
     </Box>
   );
