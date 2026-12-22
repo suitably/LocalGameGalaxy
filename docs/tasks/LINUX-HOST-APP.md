@@ -25,7 +25,7 @@ Background: [ADR-0012](../adr/0012-linux-host-app.md), current state: [linux-hos
 - **Slice 1 (2026-12-11):** app skeleton, server supervisor, pairing and Open Game, song folder, log page, tests, CI test job.
 - **Slice 2 (2026-12-11):** Flatpak manifest with Node, the server, yt-dlp; CI builds for x86_64 and aarch64 ([linux-host-app §6](../tech/linux-host-app.md#6-flatpak)).
 - **Slice 3 (2026-12-11):** release channel: tags `ludus-v*`, nightly app, changelog fragments, publishing through nexumia-de/phosh-apps ([linux-host-app §7](../tech/linux-host-app.md#7-releases-and-the-app-repository)).
-
+- **Screenshots (2026-12-21, #1169):** demo mode and `[[screenshots.shot]]` in `linux/release.toml` ([linux-host-app §7](../tech/linux-host-app.md#7-releases-and-the-app-repository)).
 - **Room listener in the Flatpak (2026-12-21, #1139):** module `nexumia-listener` ([linux-host-app §6](../tech/linux-host-app.md#6-flatpak)).
 
 ## Next
@@ -34,9 +34,8 @@ Background: [ADR-0012](../adr/0012-linux-host-app.md), current state: [linux-hos
 2. **Downloads in the app** (after 1): list of download jobs (`GET /api/usdb/jobs`) and free space; search and start stay in the web app.
 3. **Offline web app:** the server serves the built SPA, so hosting needs no internet for the app itself (songs still do). Needs a server change and a decision on CORS/origin for the pairing link.
 4. **Game inside the app window** (proposed in ADR-0012): `RTCPeerConnection` bridge to the Node server; decide after step 1.
-5. **Screenshots:** `[[screenshots.shot]]` in `linux/release.toml` with demo data (fixed address and folder), so the metainfo shows the app and the release run smoke-tests the built Flatpak.
-6. **Module updates:** the toolkit's `update-check.yml` for the manifest's `x-checker-data`, and a check that `server-npm-sources.json` matches `server/package-lock.json`.
-7. **Room listener on the phone** (with step 1): check that the log shows `[RoomListener] ready on UDP 47800` and that a guest reaches the room directly. Open UDP 47800 in the phone's firewall if it has one.
+5. **Module updates:** the toolkit's `update-check.yml` for the manifest's `x-checker-data`, and a check that `server-npm-sources.json` matches `server/package-lock.json`.
+6. **Room listener on the phone** (with step 1): check that the log shows `[RoomListener] ready on UDP 47800` and that a guest reaches the room directly. Open UDP 47800 in the phone's firewall if it has one.
 
 ## Later: Android host without the helper
 

@@ -47,3 +47,10 @@ export interface Mirror<S> {
 }
 
 export type SealedMessageOf<K, A, V> = Extract<SealedRoomMessage<A, V>, { kind: K }>;
+
+/** A device whose id has a seat waits for its own view instead of showing the table. */
+export function isSeated<A, V>(msg: SealedMessageOf<'views', A, V>, playerId: string): boolean {
+  if (Object.hasOwn(msg.seats, playerId)) return true;
+  const players = (msg.table as { players?: { id: string }[] } | null)?.players;
+  return Array.isArray(players) && players.some((p) => p.id === playerId);
+}

@@ -129,4 +129,37 @@ describe('sealed game: mirror to the standby host (ADR-0015)', () => {
     expect(fresh).not.toBe(guest);
     expect(fresh.isHost).toBe(true);
   });
+
+  it('keeps the moves of its own player until the game arrives', async () => {
+    const { h, g, all, roles, roleOf } = await running();
+    h.setRoomRole({ ...(await roleOf('h', 'g', null, 'h')), mirrorTo: null });
+    await roles('g', null, 'h', 'sg');
+    // The old host has sent the game already, or is out of reach while the links change.
+    h.stop();
+    g.dispatch({ type: 'MOVE' });
+    await settle(...all);
+    expect(g.isHost).toBe(false);
+    h.setRoomRole(await roleOf('h', 'g', null, 'h'));
+    h.start();
+    await settle(...all);
+    expect(g.isHost).toBe(true);
+    expect(g.current?.moves).toBe(2);
+  });
+
+  it('gives those moves to the old host if that one keeps the game', async () => {
+    const { h, g, all, roles, roleOf } = await running();
+    h.setRoomRole({ ...(await roleOf('h', 'g', null, 'h')), mirrorTo: null });
+    await roles('g', null, 'h', 'sg');
+    await settle(...all);
+    g.dispatch({ type: 'MOVE' });
+    await settle(...all);
+    // The page asks for the game every 2 s; the old host answers with views only.
+    void g.hello();
+    await settle(...all);
+    expect(h.isHost).toBe(true);
+    expect(g.current?.moves).toBe(2);
+    void g.hello();
+    await settle(...all);
+    expect(g.current?.moves).toBe(2);
+  });
 });
