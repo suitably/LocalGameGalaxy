@@ -1,6 +1,6 @@
 import { useState, useReducer, type ReactNode } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Alert, Box } from '@mui/material';
+import { Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
 import { tabletopReducer } from './logic/tabletopReducer';
@@ -25,6 +25,7 @@ import type { TabletopGameDefinition } from './logic/types';
 import { useFollowPartyLobby, PartyGameWait } from '../../modules/party';
 import { useTableHost } from './hooks/useTableHost';
 import { useTableLoad } from './hooks/useTableLoad';
+import { BackupTooLargeNotice } from './components/BackupTooLargeNotice';
 
 export function TabletopGame() {
   const { t } = useTranslation();
@@ -92,18 +93,15 @@ export function TabletopGame() {
   // this device's cached copies of the game's images (#693)
   const resolveAsset = useAssetUrls(gameState.game);
   // A new host waiting for the table of the old one gets a way to start again (ADR-0015).
-  const wait = roomId && (!isHost || tooLarge) && (
+  const wait = roomId && !isHost && (
     <Box position="absolute" top={8} left={8} right={8} zIndex="modal">
-      {isHost ? (
-        <Alert severity="warning">{t('party.standby.tableTooLarge')}</Alert>
-      ) : (
-        <PartyGameWait roomId={roomId} />
-      )}
+      <PartyGameWait roomId={roomId} />
     </Box>
   );
   const withAssets = (node: ReactNode) => (
     <AssetUrlContext.Provider value={resolveAsset}>
       {wait}
+      {isHost && tooLarge && <BackupTooLargeNotice />}
       {node}
     </AssetUrlContext.Provider>
   );

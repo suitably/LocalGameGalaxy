@@ -3298,6 +3298,7 @@
       "noKey": "Dieses Gerät kann noch nicht der Ersatz sein: Es hat keinen Schlüssel geschickt. Bleibt das so, öffne die App dort über https oder aktualisiere sie.",
       "disputed": "Zwei Geräte geben sich als {{name}} aus, deshalb bekommt keines eine Kopie. Wurden auf dem Gerät die App-Daten gelöscht, entferne {{name}} aus dem Raum und lass neu beitreten.",
       "hint": "Mit einem Ersatzgerät gehen Imposter, Werwolf, Wortraten, die Kartenspiele mit Regeln und der freie Spieltisch weiter, wenn dieses Gerät ausfällt.",
+      "tableTooLargeTitle": "Keine Sicherung für diesen Tisch",
       "tableTooLarge": "Dieser Tisch ist zu groß, um ihn auf das Ersatzgerät zu kopieren. Fällt dieses Gerät aus, ist der Tisch verloren.",
       "switch": "Das Gerät von {{name}} ist der Ersatz",
       "confirmTitle": "Als Ersatzgerät verwenden?",

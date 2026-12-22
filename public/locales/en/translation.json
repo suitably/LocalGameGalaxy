@@ -3298,6 +3298,7 @@
       "noKey": "This device cannot be the backup yet: it has not sent an encryption key. If this stays, open the app there over https or update it.",
       "disputed": "Two devices claim to be {{name}}, so none of them gets a copy. If the app data on that device was cleared, remove {{name}} from the room and let them join again.",
       "hint": "A backup device lets Imposter, Werewolf, Word Guess, the card games with rules and the free game table go on if this device fails.",
+      "tableTooLargeTitle": "No backup for this table",
       "tableTooLarge": "This table is too large to be copied to the backup device. If this device fails, the table is lost.",
       "switch": "{{name}}'s device is the backup",
       "confirmTitle": "Use as backup device?",

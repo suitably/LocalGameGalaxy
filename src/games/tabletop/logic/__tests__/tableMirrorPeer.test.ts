@@ -234,24 +234,53 @@ describe('TableMirrorPeer', () => {
     expect(x(h)).toBe(7);
   });
 
-  it('does not send a table too large for one message, and says so once', async () => {
-    const r = room();
-    const h = r.make('h', true);
-    const s = r.make('s', false);
-    await r.roles('h', 's', undefined, 'hs');
-    // A large Workshop import: images inlined into the widgets.
-    const large = table(1);
-    large.widgets.secret = {
-      ...large.widgets.secret,
-      text: `data:image/png;base64,${'A'.repeat(3_200_000)}`,
-    } as (typeof large.widgets)[string];
-    h.setTable(large);
-    await r.settle();
-    s.hello();
-    await r.settle();
-    expect(r.mirrors()).toHaveLength(0);
+  it('keeps its table when the old host reloads and offers a stale one', async () => {
+    const { h, s, make, roles, settle } = await running();
+    h.stop();
+    await roles('s', null, 'h', 's');
+    await settle();
+    s.setTable(table(7));
+    // The reloaded page still believes it hosts, with `s` as its backup: a later run, old table.
+    const again = make('h', true);
+    await roles('h', 's', undefined, 'h');
+    again.setTable(table(1));
+    await settle();
+    expect(s.isHost).toBe(true);
+    expect(x(s)).toBe(7);
+  });
+
+  /** A large Workshop import: images inlined into the widgets. */
+  const large = (at: number) => {
+    const game = table(at);
+    const text = `data:image/png;base64,${'A'.repeat(3_200_000)}`;
+    game.widgets.secret = { ...game.widgets.secret, text } as (typeof game.widgets)[string];
+    return game;
+  };
+
+  it('backs up no table too large for one message, and resumes once it fits', async () => {
+    const { h, s, roles, settle, mirrors } = await running();
+    h.setTable(large(2));
+    await settle();
     expect(h.tooLarge).toBe(true);
-    await r.roles('h', null, undefined, 'h');
+    // Only the word to drop the old copy went out.
+    expect(JSON.stringify(mirrors().at(-1)).length).toBeLessThan(2000);
+    expect(s.canContinue).toBe(false);
+    h.setTable(table(3));
+    await settle();
     expect(h.tooLarge).toBe(false);
+    h.stop();
+    await roles('s', null, 'h', 's');
+    await settle();
+    expect(x(s)).toBe(3);
+  });
+
+  it('does not continue from a copy older than a table that no longer fitted', async () => {
+    const { h, s, roles, settle } = await running();
+    h.setTable(large(2));
+    await settle();
+    h.stop();
+    await roles('s', null, 'h', 's');
+    await settle();
+    expect(s.isHost).toBe(false);
   });
 });

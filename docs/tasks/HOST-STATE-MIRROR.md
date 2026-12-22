@@ -94,8 +94,8 @@ Checked over two real room listeners in headless Chromium (`scripts/e2e/room-lis
 Limits around the change:
 
 - Moves made while the host changes can be lost: those the old host takes after the new one adopted the copy, those of the new host's own player before the table arrives, and, with a lost host, those made while waiting. The tabletop intents carry no move ids (`EarlyMoves` / `HandledMoves` of the room games are not used here), so nothing is sent again; a lost move is made again by hand. None is applied twice.
-- A table whose sealed copy exceeds one message of the direct connection (4,096,000 characters) is not backed up; the host page says so. It is not split into several messages.
-- A host that missed that another device took over notices it by the higher run of that device's copy and drops its own table.
+- A table whose sealed copy exceeds one message of the direct connection (4,096,000 characters) is not backed up, and is not split into several messages. The receiver drops the copy it had, so a lost host then means a lost table; the host is told. The backup resumes once the table fits again.
+- A host takes over another device's table only after the room has named another host and then this one again, and only from a later run; a reloaded old host cannot overwrite it by being newer. A host that the room no longer names drops its table when the named host sends one.
 
 ## Limits
 

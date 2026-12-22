@@ -32,7 +32,10 @@ type Body = {
   /** The host run (`nextHostEpoch`), so an older host's copy never replaces a newer one. */
   run: number;
   seq: number;
-} & ({ table: TabletopGameDefinition } | { delta: GameDelta });
+} & Content;
+
+/** `drop`: the table no longer fits into a message, so the receiver's copy is out of date. */
+type Content = { table: TabletopGameDefinition } | { delta: GameDelta } | { drop: true };
 
 export interface TableMirrorOptions {
   transport: RoomTransport;
@@ -82,8 +85,11 @@ export class TableMirrorPeer {
   private copy: { table: TabletopGameDefinition; run: number; seq: number } | null = null;
   /** Follower: a delta was missed, so the copy waits for a full table. */
   private behind = false;
-  /** Host: id of a table found too large to send; it is not tried again. */
-  private oversize: string | null = null;
+  /** Host: the last change did not fit into a message. */
+  private oversize = false;
+  private reported = false;
+  /** Host: the room has named another device host since this one took the table. */
+  private superseded = false;
   /** Counts the tables this device took over, for the page to load them. */
   adopted = 0;
 
@@ -111,7 +117,7 @@ export class TableMirrorPeer {
 
   /** Host: a backup is wanted, but this table is too large to be copied to it. */
   get tooLarge(): boolean {
-    return this.hosting && Boolean(this.role?.mirrorTo) && this.oversize === this.current?.id;
+    return this.hosting && Boolean(this.role?.mirrorTo) && this.oversize;
   }
 
   get waitingSince(): number | null {
@@ -157,6 +163,7 @@ export class TableMirrorPeer {
     // After a host change the receiver may have missed everything: send it the whole table again.
     if (this.role && this.role.hostId !== role.hostId) this.sent = null;
     this.role = role;
+    if (this.hosting && !this.hostsRoom) this.superseded = true;
     this.hostsRoomSince = this.hostsRoom ? (this.hostsRoomSince ?? Date.now()) : null;
     if (!this.mayHoldCopy) this.copy = null;
     this.enqueue(() => this.followRoom());
@@ -206,6 +213,8 @@ export class TableMirrorPeer {
 
   private async becomeHost(table: TabletopGameDefinition | null, after: number): Promise<void> {
     this.hosting = true;
+    this.superseded = false;
+    this.oversize = false;
     this.adopted++;
     this.current = table;
     this.copy = null;
@@ -224,13 +233,21 @@ export class TableMirrorPeer {
   }
 
   private async sendTable(): Promise<void> {
+    await this.transmit();
+    // The page shows whether the table is backed up.
+    if (this.tooLarge !== this.reported) {
+      this.reported = this.tooLarge;
+      this.onChange();
+    }
+  }
+
+  private async transmit(): Promise<void> {
     const to = this.role?.mirrorTo;
     const table = this.current;
     const { playerId: from, channel } = this.opts;
     if (!this.hosting || !this.sealing || !to || to.id === from || !table) return;
-    if (this.oversize === table.id) return this.onChange();
     const known = this.sent?.key === to.key && this.sent.table.id === table.id ? this.sent : null;
-    let content: { table: TabletopGameDefinition } | { delta: GameDelta };
+    let content: Content;
     if (known) {
       const delta = diffGame(known.table, table);
       if (!delta) return;
@@ -239,16 +256,15 @@ export class TableMirrorPeer {
     } else {
       content = { table: withoutAssets(table) };
     }
-    const body: Body = { from, to: to.id, channel, run: this.run, seq: ++this.seq, ...content };
-    if (!fitsMessage(body)) {
-      this.oversize = table.id;
-      this.sent = null;
-      return this.onChange();
-    }
+    const head = { from, to: to.id, channel, run: this.run, seq: ++this.seq };
+    let body: Body = { ...head, ...content };
+    this.oversize = !fitsMessage(body);
+    // Nothing is better than an old table that looks like the current one.
+    if (this.oversize) body = { ...head, drop: true };
     const box = await this.sealChannel.sealForDevice(to.key, body);
     // The choice can change while sealing.
     if (!box || this.role?.mirrorTo?.key !== to.key) return;
-    this.sent = { key: to.key, table };
+    this.sent = this.oversize ? null : { key: to.key, table };
     this.send({ kind: 'mirror', from, to: to.id, box });
   }
 
@@ -278,19 +294,25 @@ export class TableMirrorPeer {
     if (!this.unsubscribe) return;
     const { run, seq } = body;
     if (this.hosting) {
-      // A later run than this device's own: another one ran the table meanwhile, and this
-      // device missed it (`running` lost). What it still holds is old.
-      if (run <= this.run) return;
+      // The sender is what the room names: the host, or the host before this device.
       if (this.hostsRoom) {
+        // Only the room moving away and back lets the host before replace this table, and only
+        // with a later run: a reloaded old host has a later run too, but the room never left.
+        if (!this.superseded || run <= this.run) return;
         if ('table' in body) await this.becomeHost(body.table, run);
         else this.hello();
         return;
       }
+      // The room's host runs a table and this device missed it (`running` lost).
       this.stepDown();
     }
     if (!this.mayHoldCopy) return;
     const held = this.copy;
     if (held && (run < held.run || (run === held.run && seq <= held.seq))) return;
+    if ('drop' in body) {
+      this.copy = null;
+      return;
+    }
     if ('table' in body) {
       this.copy = { table: body.table, run, seq };
       this.behind = false;
