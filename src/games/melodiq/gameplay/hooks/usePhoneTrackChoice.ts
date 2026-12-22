@@ -3,6 +3,7 @@ import { useClientEngine } from '../../phoneClientContext';
 import type { MelodiqParticipant } from '../../types';
 import { isWantedByHost } from '../logic/sessionRoster';
 import {
+  mustReportMicOff,
   trackSelectValue,
   pendingTrackRequest,
   TRACK_ASSIGNED_EVENT,
@@ -30,12 +31,15 @@ interface Args {
  * (`usePeerSessionMessages`) or first adds the phone to its singer list (`useHostPhoneJoin`). The
  * wanted part is asked for again until the host's `songInfo` reports it, because a joining phone
  * gets its singer (on P1) only after the list change. Re-sent after a reconnect, too.
+ *
+ * `leave` turns the phone's mic off (`micOff` of the engine, which closes the microphone at once)
+ * and tells the host with `session.join_mode`, so the lane disappears there; the score so far stays.
  */
 export function usePhoneTrackChoice({
   clientDeviceId,
   activeSessionOverride,
 }: Args): LyricsPartChoice {
-  const { sendClientCommand, isConnected } = useClientEngine();
+  const { sendClientCommand, isConnected, micOff, setMicOff } = useClientEngine();
   const [assignment, setAssignment] = useState<TrackAssignment | null>(() => lastAssignment);
   const desiredRef = useRef<number | null>(null);
   // `sendClientCommand` is new on every render; the effects below must not re-run for that
@@ -52,6 +56,7 @@ export function usePhoneTrackChoice({
 
   // `songInfo` means the host has a player for this phone; it sings unless hidden or unlisted.
   const singing =
+    !micOff &&
     !!assignment?.singing &&
     (!activeSessionOverride || isWantedByHost(activeSessionOverride, [clientDeviceId]));
   const current = singing ? assignment : null;
@@ -64,6 +69,7 @@ export function usePhoneTrackChoice({
   const select = useCallback(
     (index: number, trackCount: number) => {
       desiredRef.current = index;
+      setMicOff(false);
       if (singing) {
         setAssignment((prev) => {
           lastAssignment = prev && { ...prev, trackIndex: index };
@@ -72,8 +78,19 @@ export function usePhoneTrackChoice({
       }
       send(index, trackCount);
     },
-    [send, singing],
+    [send, setMicOff, singing],
   );
+
+  const leave = useCallback(() => {
+    desiredRef.current = null;
+    setMicOff(true);
+  }, [setMicOff]);
+
+  const reportMicOff = isConnected && mustReportMicOff(micOff, assignment);
+  useEffect(() => {
+    if (reportMicOff) commandRef.current('session.join_mode', { mode: 'spectator' });
+    // `assignment`: a host that reports this phone singing once more is told again
+  }, [reportMicOff, assignment]);
 
   // A joining phone first gets a singer on the host's default part: ask for the wanted one again.
   useEffect(() => {
@@ -90,5 +107,5 @@ export function usePhoneTrackChoice({
     wasConnectedRef.current = isConnected;
   }, [isConnected, current, send]);
 
-  return { activeTrack: current ? current.trackIndex : null, select };
+  return { activeTrack: current ? current.trackIndex : null, select, leave };
 }

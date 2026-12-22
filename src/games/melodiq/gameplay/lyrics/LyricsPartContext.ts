@@ -6,6 +6,8 @@ export interface LyricsPartChoice {
   activeTrack: number | null;
   /** Sing `trackIndex`: switches the part, or joins the song as a singer first. */
   select: (trackIndex: number, trackCount: number) => void;
+  /** Stop singing: this phone's mic goes off and it only watches. */
+  leave: () => void;
 }
 
 /** Provided only on phones; the host and the TV render the lyrics without part mics. */

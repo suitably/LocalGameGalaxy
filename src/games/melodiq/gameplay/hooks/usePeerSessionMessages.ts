@@ -56,9 +56,11 @@ export function usePeerSessionMessages(props: UsePeerSessionMessagesProps) {
   /** Mutates the phone's player config in place (phone = peer id or device id); re-renders only when it changed. */
   const updatePhonePlayer = (id: string, apply: (p: PlayerRuntime) => boolean) => {
     const { setPlayers, playersRef } = propsRef.current;
+    // Applied once, outside the updater: React may run an updater twice (StrictMode), and the
+    // second run would find nothing left to change and drop the re-render.
+    const player = playersRef.current.find((p) => senderMatchesPlayer(id, p));
+    if (!player || !apply(player)) return;
     setPlayers((prev) => {
-      const idx = prev.findIndex((p) => senderMatchesPlayer(id, p));
-      if (idx === -1 || !apply(prev[idx])) return prev;
       const next = [...prev];
       playersRef.current = next;
       return next;

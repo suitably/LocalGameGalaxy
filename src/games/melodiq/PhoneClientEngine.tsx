@@ -61,6 +61,8 @@ export const PhoneClientEngine: React.FC<{ children: React.ReactNode }> = ({ chi
   );
   const [clientRole, setClientRole] = useState<ClientRole>(DEFAULT_CLIENT_ROLE);
   const [isSinging, setSinging] = useState(false);
+  const [micOff, setMicOff] = useState(false);
+  const micOpen = isSinging && !micOff;
   const [promptedSongId, setPromptedSongId] = useState<string | null>(null);
   const [isHostSettingsOpen, setHostSettingsOpen] = useState(false);
 
@@ -128,13 +130,13 @@ export const PhoneClientEngine: React.FC<{ children: React.ReactNode }> = ({ chi
 
   usePhoneMicStreaming({
     isSessionPlaying,
-    isSinging,
+    isSinging: micOpen,
     micDeviceId: clientProfile.micDeviceId,
     micGain: clientProfile.micGain,
     sendData,
   });
   // A locked screen suspends the browser and with it the microphone and the connection.
-  useWakeLock(isConnected && isSessionPlaying && isSinging);
+  useWakeLock(isConnected && isSessionPlaying && micOpen);
 
   const sendRoomCommand = usePhoneRemoteCommands(roomTransport);
   const sendClientCommand = (command: string, data: Record<string, unknown> = {}) => {
@@ -167,6 +169,8 @@ export const PhoneClientEngine: React.FC<{ children: React.ReactNode }> = ({ chi
     setClientRole,
     isSinging,
     setSinging,
+    micOff,
+    setMicOff,
     promptedSongId,
     setPromptedSongId,
   };

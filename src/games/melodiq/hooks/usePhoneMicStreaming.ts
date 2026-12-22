@@ -12,7 +12,7 @@ const SEND_INTERVAL_MS = 33;
 
 interface Options {
   isSessionPlaying: boolean;
-  /** The host scores this phone in the running song (see `logic/phoneSinging.ts`). */
+  /** The host scores this phone in the running song (`logic/phoneSinging.ts`) and its mic is on. */
   isSinging: boolean;
   micDeviceId?: string;
   /** Input gain in percent (see `ClientProfile.micGain`). */

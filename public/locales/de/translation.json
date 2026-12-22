@@ -4276,8 +4276,8 @@
     "select_song_hint": "Song auswählen oder aus der Warteschlange starten",
     "resume_song": "Song fortsetzen",
     "sing_part": "{{part}} singen",
-    "singing_part": "Du singst {{part}}",
-    "solo_part": "den Song",
+    "sing_along": "Mitsingen",
+    "mic_turn_off": "Mikro ausschalten",
     "remote_host": {
       "title": "Host-Einstellungen",
       "loading": "Host-Einstellungen werden geladen..."

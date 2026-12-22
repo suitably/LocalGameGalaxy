@@ -23,6 +23,12 @@ export interface ClientEngineContextType {
   /** The host scores this phone in the running song, so its microphone streams pitch. */
   isSinging: boolean;
   setSinging: (singing: boolean) => void;
+  /**
+   * The user turned this phone's microphone off: it stays closed, whatever the host reports, also
+   * in the next songs, until the user picks a part again. Not stored (gone after a reload).
+   */
+  micOff: boolean;
+  setMicOff: (off: boolean) => void;
   promptedSongId: string | null;
   setPromptedSongId: (id: string | null) => void;
   updateClientProfile: (updates: Partial<ClientProfile>) => void;
@@ -42,6 +48,8 @@ const DEFAULT_CLIENT_ENGINE: ClientEngineContextType = {
   setClientRole: () => {},
   isSinging: false,
   setSinging: () => {},
+  micOff: false,
+  setMicOff: () => {},
   promptedSongId: null,
   setPromptedSongId: () => {},
   updateClientProfile: () => {},

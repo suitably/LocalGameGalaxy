@@ -54,6 +54,15 @@ export const buildHistoricalRanking = (
   return sortByScoreDesc(entries, (e) => e.score).slice(0, HISTORY_LIMIT);
 };
 
+/**
+ * Whether a singer gets a scoreboard row. A phone that only watches (hidden: its mic is off, or the
+ * host does not list it) has one only for points it sang before, never a row with 0 points.
+ */
+export const isOnScoreBoard = (
+  config: { isRemote?: boolean; hidePitch?: boolean },
+  score: number,
+): boolean => score > 0 || !(config.isRemote && config.hidePitch);
+
 /** A scoreboard row without history (live scores, no stored results). */
 export const toScoreBoardRow = (
   p: { config: ScoreBoardPlayer['config'] & { isRemote?: boolean }; score: number },

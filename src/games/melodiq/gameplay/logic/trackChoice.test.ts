@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { trackSelectValue, isDuet, parseAssignedTrack, pendingTrackRequest } from './trackChoice';
+import {
+  trackSelectValue,
+  isDuet,
+  mustReportMicOff,
+  parseAssignedTrack,
+  pendingTrackRequest,
+} from './trackChoice';
 
 describe('trackChoice', () => {
   it('detects duets', () => {
@@ -45,5 +51,13 @@ describe('trackChoice', () => {
     expect(pendingTrackRequest(1, on(0, false))).toBe(1);
     expect(pendingTrackRequest(1, on(0))).toBe(1);
     expect(pendingTrackRequest(1, on(1))).toBeNull();
+  });
+
+  it('reports the mic off only while the host still has the phone singing', () => {
+    const on = (singing: boolean) => ({ tracks: ['A'], trackIndex: 0, singing });
+    expect(mustReportMicOff(true, on(true))).toBe(true);
+    expect(mustReportMicOff(true, on(false))).toBe(false);
+    expect(mustReportMicOff(true, null)).toBe(false);
+    expect(mustReportMicOff(false, on(true))).toBe(false);
   });
 });
