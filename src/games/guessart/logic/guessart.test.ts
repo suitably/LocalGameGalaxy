@@ -55,7 +55,7 @@ describe('GuessArt Guess Evaluator', () => {
   });
 
   it('matches fuzzy typos within threshold', () => {
-    // 'fahrrad' length 7 -> threshold 2
+    // 'fahrrad' length 7 -> 1 typo allowed
     expect(evaluateGuess(translations, 'Fahrrad', 'Farad')).toBe(false);
     expect(evaluateGuess(translations, 'Fahrrad', 'Fahrrrad')).toBe(true);
   });

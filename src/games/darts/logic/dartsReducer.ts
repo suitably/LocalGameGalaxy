@@ -88,11 +88,20 @@ export function countUpRound(state: DartsState): number {
   return Math.min(Math.floor(state.turns.length / state.players.length) + 1, COUNT_UP_ROUNDS);
 }
 
+/**
+ * Count-up ends after COUNT_UP_ROUNDS, but only on a full round: games saved before the limit
+ * existed can be longer and stop mid-round, and they first finish that round.
+ */
+function countUpOver({ players, turns, currentTurnThrows }: DartsState): boolean {
+  const fullRound = turns.length % players.length === 0 && currentTurnThrows.length === 0;
+  return fullRound && turns.length >= COUNT_UP_ROUNDS * players.length;
+}
+
 /** Derived from the turns, so saved games need no extra field and undo reopens a game. */
 export function getDartsResult(state: DartsState): DartsResult {
   const { settings, players, turns, winner } = state;
   if (winner) return { status: 'won', winnerId: winner };
-  if (settings.mode !== 'count_up' || turns.length < COUNT_UP_ROUNDS * players.length) {
+  if (settings.mode !== 'count_up' || !countUpOver(state)) {
     return { status: 'running' };
   }
   const totals = players.map((p) => calculatePlayerScore(settings.mode, turns, [], null, p.id));

@@ -7,7 +7,7 @@ import {
   type DartsState,
 } from './dartsReducer';
 import { parseDartsState } from './dartsStorage';
-import type { DartThrow, GameMode } from './dartsTypes';
+import type { DartThrow, GameMode, Turn } from './dartsTypes';
 
 const t = (value: DartThrow['value'], multiplier: DartThrow['multiplier'] = 1): DartThrow => ({
   value,
@@ -237,6 +237,25 @@ describe('count-up', () => {
 
   it('is a draw on equal totals', () => {
     expect(getDartsResult(play(8, 20, 20))).toEqual({ status: 'draw', playerIds: ['1', '2'] });
+  });
+
+  it('lets a longer game saved before the limit finish its round first', () => {
+    const saved = play(8, 20, 19);
+    const extra: Turn = {
+      playerId: '1',
+      throws: [t(1), t(0), t(0)],
+      scoreBefore: 160,
+      scoreAfter: 161,
+      busted: false,
+    };
+    const midRound = { ...saved, turns: [...saved.turns, extra], currentPlayerIndex: 1 };
+    expect(getDartsResult(midRound)).toEqual({ status: 'running' });
+    // Player 2 catches up in the turn that was still owed: 152 + 20 against 161.
+    const done = throwAll(midRound, turn(20));
+    expect(getDartsResult(done)).toEqual({ status: 'won', winnerId: '2' });
+    // Saved in the middle of a turn: that turn goes on, too.
+    const midTurn = { ...saved, currentTurnThrows: [t(5)] };
+    expect(getDartsResult(midTurn)).toEqual({ status: 'running' });
   });
 
   it('undo reopens a finished game', () => {

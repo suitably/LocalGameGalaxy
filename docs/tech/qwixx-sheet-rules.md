@@ -61,7 +61,7 @@ Dieses Dokument ist das verbindliche **Regelwerk und die Spezifikation aller Qwi
 #### 3. Reihe abschließen (Lock)
 
 - Um eine Reihe abzuschließen, muss der Spieler die **letzte Zahl ganz rechts** (12 bei Rot/Gelb, 2 bei Grün/Blau) ankreuzen.
-- **Bedingung**: Der Spieler - **Bedingung** (offizielle Regel, seit #1175): Vor der letzten Zahl müssen in dieser Reihe schon mindestens **5 Kreuze** stehen, die letzte Zahl nicht mitgezählt. Vorher lässt sie sich nicht ankreuzen (`canCrossInRow` in `logic/qwixxRules.ts`). mindestens **5 Kreuze** vorweisen können (inklusive der letzten Zahl).
+- **Bedingung** (offizielle Regel, seit #1175): Vor der letzten Zahl müssen in dieser Reihe schon mindestens **5 Kreuze** stehen, die letzte Zahl nicht mitgezählt. Vorher lässt sie sich nicht ankreuzen (`canCrossInRow` in `logic/qwixxRules.ts`).
 - Beim Abschließen wird zusätzlich das **Schlosssymbol** angekreuzt (zählt als weiteres reguläres Kreuz für die Endwertung).
 - Der entsprechende Farbwürfel wird für alle Spieler entfernt und die Reihe ist für alle gesperrt.
 - **In der App**: Ankreuzen der letzten Zahl sperrt die Reihe automatisch mit Bonus-Kreuz. Hat ein anderer Spieler die Reihe geschlossen, tippt man selbst auf das Schloss: die Reihe ist gesperrt, aber **ohne** Bonus-Kreuz (gestrichelter Rahmen). Der Bonus zählt nur, wenn eine Schlusszahl mit genug Kreuzen angekreuzt ist (`hasLockBonus` in `logic/qwixxScoring.ts`). **Longo**: Rot/Gelb schließen mit 15 oder 16, Grün/Blau mit 3 oder 2 (`lockNumbers` in `sheetDefinitions.ts`, mindestens 6 Kreuze davor); erneutes Tippen entsperrt die Reihe.
