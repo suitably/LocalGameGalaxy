@@ -14,6 +14,7 @@ import { universalPartyManager } from '../../../modules/party';
 import type { PartyLobbyController } from '../hooks/usePartyLobbyController';
 import { transitionOf } from '../../../lib/motion';
 import { PlayerAvatar } from '../../../components/common/PlayerAvatar';
+import { onHover } from '../../../lib/hover';
 
 export const PartyPlayerRoster: React.FC<{ lobby: PartyLobbyController }> = ({ lobby }) => {
   const { t } = useTranslation();
@@ -122,11 +123,19 @@ export const PartyPlayerRoster: React.FC<{ lobby: PartyLobbyController }> = ({ l
                   cursor: isMe ? 'pointer' : 'default',
                   opacity: lobby.stammtisch.isAway(p.id) ? 0.55 : 1,
                   transition: transitionOf(['background-color', 'border-color', 'box-shadow']),
-                  '&:hover': isMe
-                    ? {
-                        bgcolor: 'primary.main' + '28',
-                      }
-                    : {},
+                  ...onHover(
+                    isMe
+                      ? {
+                          bgcolor: (theme) => alpha(theme.palette.primary.main, 0.16),
+                        }
+                      : {},
+                    {
+                      bgcolor: (theme) =>
+                        isMe
+                          ? alpha(theme.palette.primary.main, 0.1)
+                          : theme.palette.background.default,
+                    },
+                  ),
                 }}
               />
             );

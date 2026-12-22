@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, Box, Typography, useMediaQuery } from '@mui/material';
+import { Box, Typography, useMediaQuery } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { bpmAt } from '../../modules/music-score';
@@ -28,6 +28,7 @@ import { universalPartyManager, buildInviteRoute } from '../../modules/party';
 import { playCalibrationClicks } from './stage/engine/calibrationClicks';
 import { usePracticeLadder } from './stage/usePracticeLadder';
 import { LadderPanel } from './stage/components/LadderPanel';
+import { ErrorAlert } from './components/ErrorAlert';
 
 /**
  * Melodiq Notes: learn and play songs on keyboard, guitar, bass, drums, ukulele or voice, alone or
@@ -161,11 +162,11 @@ export const MelodiqNotesGame: React.FC<{ roomId?: string | null }> = ({ roomId 
           trail={immersive.active && <RecordingButton state={songState} onOpen={openRecording} />}
           playersExtra={<PartSettingsButton song={songState.song} parts={songState.parts} />}
         />
-        {songState.error && !pickerOpen && (
-          <Alert severity="error" onClose={songState.clearError} sx={{ mx: 1, mb: 1 }}>
-            {k('action_error', { error: songState.error })}
-          </Alert>
-        )}
+        <ErrorAlert
+          error={pickerOpen ? null : songState.error}
+          onClose={songState.clearError}
+          sx={{ mx: 1, mb: 1 }}
+        />
         <Box sx={{ flex: 1, minHeight: 120, position: 'relative' }}>
           <StageCanvas
             engine={engine}

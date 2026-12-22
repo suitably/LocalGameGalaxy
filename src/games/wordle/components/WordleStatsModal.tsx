@@ -183,7 +183,9 @@ export const WordleStatsModal: React.FC<WordleStatsModalProps> = ({
         )}
       </DialogContent>
 
-      <DialogActions sx={{ p: 2, gap: 1, justifyContent: 'space-between' }}>
+      {/* Direct children, primary last: on phones the theme stacks them with the primary on top */}
+      <DialogActions sx={{ p: 2, gap: 1 }}>
+        <Button onClick={onClose}>{t('common.close')}</Button>
         {onPlayAgain && mode !== 'daily' && (
           <Button
             variant="outlined"
@@ -196,20 +198,16 @@ export const WordleStatsModal: React.FC<WordleStatsModalProps> = ({
             {t('wordle.play_again')}
           </Button>
         )}
-
-        <Box sx={{ display: 'flex', gap: 1, ml: 'auto' }}>
-          {gameStatus !== 'playing' && (
-            <Button
-              variant="contained"
-              color="success"
-              startIcon={copied ? <CheckRoundedIcon /> : <ShareRoundedIcon />}
-              onClick={handleShare}
-            >
-              {copied ? t('common.copied') : t('common.share')}
-            </Button>
-          )}
-          <Button onClick={onClose}>{t('common.close')}</Button>
-        </Box>
+        {gameStatus !== 'playing' && (
+          <Button
+            variant="contained"
+            color="success"
+            startIcon={copied ? <CheckRoundedIcon /> : <ShareRoundedIcon />}
+            onClick={handleShare}
+          >
+            {copied ? t('common.copied') : t('common.share')}
+          </Button>
+        )}
       </DialogActions>
     </Dialog>
   );

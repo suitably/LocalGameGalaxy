@@ -29,7 +29,21 @@ export interface SessionState {
   game: unknown | null;
   /** Table settings of the running match (missing in sessions saved before they existed). */
   options?: ScriptOptions;
+  /**
+   * Who may see a player's hand and play for them in this match, by helped player id. Only the
+   * helped player sets it, on their own device; a new match starts without help.
+   */
+  helpers?: SessionHelpers;
 }
+
+/** The chosen helper; the name travels along so every table (the TV too) can show it. */
+interface SessionHelper {
+  id: string;
+  name: string;
+}
+
+/** Helper by helped player id. */
+export type SessionHelpers = Record<string, SessionHelper>;
 
 export type SessionAction =
   | {
@@ -40,6 +54,8 @@ export type SessionAction =
       options?: ScriptOptions;
     }
   | { type: 'MOVE'; seat: number; move: ScriptMove }
+  /** The seated `playerId` lets one person help them; `null` takes it back. */
+  | { type: 'HELP'; playerId: string; helper: SessionHelper | null }
   /** New table settings for the running match (host only). */
   | { type: 'OPTIONS'; options: ScriptOptions }
   /** Back to the setup (new players, other seats). */
@@ -83,6 +99,16 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
       );
       return game === state.game ? state : { ...state, game, step: state.step + 1 };
     }
+    case 'HELP': {
+      const { playerId, helper } = action;
+      if (state.game === null || !state.players.some((p) => p.id === playerId)) return state;
+      const current = state.helpers?.[playerId]?.id ?? null;
+      if (helper?.id === playerId || current === (helper?.id ?? null)) return state;
+      const helpers = { ...state.helpers };
+      if (helper) helpers[playerId] = { id: helper.id, name: helper.name };
+      else delete helpers[playerId];
+      return { ...state, helpers };
+    }
     case 'OPTIONS': {
       const script = getScript(state.scriptId);
       if (!script || state.game === null) return state;
@@ -96,15 +122,21 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
   }
 }
 
-/** The host may do everything; a player only moves for the own seat. */
+/**
+ * The host may run the table; a player moves for the own seat, and a helper for the seat of the
+ * player who asked for help. A help grant is the helped player's alone: not even the host's.
+ */
 export function sessionAllows(
   state: SessionState,
   action: SessionAction,
   from: string,
   hostId: string,
 ): boolean {
+  if (action.type === 'HELP') return action.playerId === from;
   if (from === hostId) return true;
-  return action.type === 'MOVE' && state.players[action.seat]?.id === from;
+  if (action.type !== 'MOVE') return false;
+  const owner = state.players[action.seat]?.id;
+  return owner !== undefined && (owner === from || state.helpers?.[owner]?.id === from);
 }
 
 /** Whether `move` would be accepted now (the script is pure, so trying it is free). */

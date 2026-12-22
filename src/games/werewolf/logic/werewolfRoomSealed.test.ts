@@ -21,6 +21,7 @@ const players = ['h', 'a', 'b', 'c', 'd'].map((id) => ({ id, name: id }));
 
 const peer = (t: ReturnType<typeof createMemoryTransport>, id: string, isHost: boolean): Peer =>
   new SealedRoomPeer(GAME, {
+    keyPair: undefined,
     transport: t,
     channel: 'ww',
     playerId: id,

@@ -9,6 +9,7 @@ import BackspaceOutlinedIcon from '@mui/icons-material/BackspaceRounded';
 import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbRounded';
 import { useTranslation } from 'react-i18next';
+import { onHover } from '../../../lib/hover';
 
 interface SudokuNumpadProps {
   onNumber: (num: number) => void;
@@ -142,10 +143,10 @@ export const SudokuNumpad: React.FC<SudokuNumpadProps> = ({
                 color: isDone ? 'text.disabled' : 'primary.text',
                 border: (theme) => `1px solid ${alpha(theme.palette.text.primary, 0.1)}`,
                 borderRadius: 2,
-                '&:hover': {
+                ...onHover({
                   bgcolor: 'primary.main',
                   color: 'primary.contrastText',
-                },
+                }),
               }}
             >
               <Typography

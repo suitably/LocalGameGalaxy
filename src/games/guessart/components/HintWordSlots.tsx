@@ -64,7 +64,7 @@ export const HintWordSlots: React.FC<HintWordSlotsProps> = ({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontSize: 20,
+                fontSize: '1.25rem',
                 color: 'text.secondary',
               }}
             >
@@ -88,7 +88,7 @@ export const HintWordSlots: React.FC<HintWordSlotsProps> = ({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: 22,
+              fontSize: '1.375rem',
               fontWeight: 700,
               userSelect: 'none',
               transition: transitionOf([

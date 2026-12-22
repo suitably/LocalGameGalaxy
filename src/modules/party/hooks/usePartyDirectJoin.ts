@@ -36,7 +36,8 @@ export interface PartyDirectHostView extends PartyDirectHostSnapshot {
 }
 
 /**
- * Host side. Asks once per room while `active`; the listener connection then stays for the room.
+ * Host side. Asks once per room while `active`, and again when `askAgain` changes (the server
+ * may have started meanwhile); the listener connection then stays for the room.
  * On a guest (`isHost` false) nothing is asked: `join` is the data the guest itself joined with,
  * so its invite QR lets the next player join the same way.
  */
@@ -44,6 +45,7 @@ export function usePartyDirectHost(
   roomId: string,
   isHost: boolean,
   active: boolean,
+  askAgain?: boolean,
 ): PartyDirectHostView {
   const host = useSyncExternalStore(subscribePartyDirectLinks, () =>
     currentPartyDirectHost(roomId),
@@ -60,7 +62,7 @@ export function usePartyDirectHost(
     return () => {
       cancelled = true;
     };
-  }, [active, isHost, roomId]);
+  }, [active, isHost, roomId, askAgain]);
 
   const guest = useSyncExternalStore(subscribePartyDirectLinks, () =>
     currentPartyDirectGuest(roomId),
