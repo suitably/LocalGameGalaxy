@@ -72,6 +72,11 @@ export const HiddenZoneLayer: React.FC<HiddenZoneLayerProps> = ({
         // A zone you can see into must not cover its pieces: labels go to the top edge and
         // clicks pass through to the widgets (except in edit mode, where the zone is dragged).
         const seeThrough = isOwner || isRevealed;
+        // A zone without a label of its own is named in the viewer's language, with its seat.
+        const fallback = (key: string) =>
+          zone.ownerSeat === undefined || isOwner
+            ? t(key)
+            : `${t(key)} · ${t('games.tabletop.playerN', { n: zone.ownerSeat + 1 })}`;
 
         return (
           <Box
@@ -121,7 +126,7 @@ export const HiddenZoneLayer: React.FC<HiddenZoneLayerProps> = ({
                 <>
                   <VisibilityIcon fontSize="small" sx={{ color: 'success.main' }} />
                   <Typography variant="caption" sx={{ fontWeight: 'bold' }}>
-                    {zone.label || t('games.tabletop.zoneRevealed')}
+                    {zone.label || fallback('games.tabletop.zoneRevealed')}
                   </Typography>
                 </>
               ) : isOwner ? (
@@ -135,7 +140,7 @@ export const HiddenZoneLayer: React.FC<HiddenZoneLayerProps> = ({
                 <>
                   <VisibilityOffIcon fontSize="small" sx={{ color: 'warning.main' }} />
                   <Typography variant="caption" sx={{ fontWeight: 'bold' }}>
-                    {zone.label || t('games.tabletop.zoneHidden')}
+                    {zone.label || fallback('games.tabletop.zoneHidden')}
                   </Typography>
                 </>
               )}

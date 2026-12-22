@@ -32,7 +32,8 @@ PHOSH_TOOLKIT=../phosh-toolkit /usr/bin/python3 -m pytest -q linux/tests
 
 ## Flatpak
 
-`de.nexumia.Ludus.yml` bundles the app, Node.js, the server and yt-dlp;
+`de.nexumia.Ludus.yml` bundles the app, Node.js, the server, the room
+listener and yt-dlp;
 CI builds it for x86_64 and aarch64 (workflow "Linux app Flatpak"). The
 sandboxed build has no network, so the server's npm packages are listed
 in `flatpak/server-npm-sources.json`. Regenerate it after every change
@@ -53,6 +54,14 @@ check runs locally, without network:
 
 ```sh
 python3 linux/flatpak/check-npm-sources.py
+```
+
+The room listener's Go modules are listed in
+`flatpak/listener-go-sources.json`. Regenerate it after every change of
+`listener/go.sum` (a test checks it):
+
+```sh
+python3 linux/flatpak/generate-listener-go-sources.py listener/go.sum linux/flatpak/listener-go-sources.json
 ```
 
 ## Support

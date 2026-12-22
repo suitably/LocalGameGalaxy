@@ -1,4 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { beforeEach, describe, it, expect } from 'vitest';
+import { storage, STORAGE_KEYS } from '../../lib/storage';
+import { openSharedLobby } from './sharedLobby';
+import type { LobbyPlayerItem, UseLobbyPlayersOptions } from './types';
+import { useLobbyPlayers } from './useLobbyPlayers';
 import {
   addPlayerToLobby,
   removePlayerFromLobby,
@@ -14,7 +20,10 @@ describe('Player Management Logic', () => {
     });
 
     it('cleans existing LobbyPlayerItem object', () => {
-      expect(normalizePlayerItem({ name: ' Charlie ' })).toEqual({ name: 'Charlie', isRemote: false });
+      expect(normalizePlayerItem({ name: ' Charlie ' })).toEqual({
+        name: 'Charlie',
+        isRemote: false,
+      });
       expect(normalizePlayerItem({ name: 'David', isRemote: true })).toEqual({
         name: 'David',
         isRemote: true,
@@ -113,5 +122,115 @@ describe('Player Management Logic', () => {
       const toggledBob = togglePlayerRemoteInLobby(initialPlayers, 'Bob');
       expect(toggledBob[1].isRemote).toBe(false);
     });
+  });
+});
+
+/** First render of the hook; the tests run without a DOM, so effects do not run here. */
+const firstPlayers = (options: UseLobbyPlayersOptions): LobbyPlayerItem[] => {
+  let players: LobbyPlayerItem[] = [];
+  const Probe = () => {
+    players = useLobbyPlayers(options).players;
+    return null;
+  };
+  renderToStaticMarkup(createElement(Probe));
+  return players;
+};
+
+const OLD_KEY = STORAGE_KEYS.IMPOSTER_SETUP_PLAYERS;
+const LEGACY_KEY = STORAGE_KEYS.GUESSART_LOBBY_PLAYERS_LEGACY;
+const names = (players: LobbyPlayerItem[]) => players.map((p) => p.name);
+const local = (...list: string[]) => list.map((name) => ({ name, isRemote: false }));
+
+describe('useLobbyPlayers', () => {
+  beforeEach(() => {
+    [STORAGE_KEYS.LOCAL_ROSTER, OLD_KEY, LEGACY_KEY].forEach((key) => storage.remove(key));
+  });
+
+  it('without the option reads its own key and ignores the shared roster', () => {
+    storage.setJson(STORAGE_KEYS.LOCAL_ROSTER, [{ name: 'Shared' }]);
+    const options = { storageKey: OLD_KEY, legacyStorageKeys: [LEGACY_KEY], defaultPlayers: ['X'] };
+    expect(firstPlayers(options)).toEqual(local('X'));
+    storage.setJson(LEGACY_KEY, ['Me', 'Friend']);
+    expect(firstPlayers(options)).toEqual([
+      { name: 'Me', isRemote: false },
+      { name: 'Friend', isRemote: true },
+    ]);
+    storage.setJson(OLD_KEY, local('Ada'));
+    expect(firstPlayers(options)).toEqual(local('Ada'));
+  });
+
+  it('shared mode shows the shared roster, else the old list, else the defaults', () => {
+    const options = { storageKey: OLD_KEY, defaultPlayers: ['X', 'Y', 'Z'], shared: true };
+    expect(names(firstPlayers(options))).toEqual(['X', 'Y', 'Z']);
+    storage.setJson(OLD_KEY, local('Ada', 'Bob'));
+    expect(names(firstPlayers(options))).toEqual(['Ada', 'Bob']);
+    storage.setJson(STORAGE_KEYS.LOCAL_ROSTER, [{ name: 'Cleo' }, { name: 'Dan' }]);
+    expect(names(firstPlayers(options))).toEqual(['Cleo', 'Dan']);
+  });
+});
+
+describe('openSharedLobby', () => {
+  const view = {
+    minPlayers: 2,
+    maxPlayers: 3,
+    defaults: local('Player 1', 'Player 2'),
+    scope: OLD_KEY,
+  };
+  const stored = () => storage.getJson<unknown>(STORAGE_KEYS.LOCAL_ROSTER, null);
+
+  beforeEach(() => {
+    [STORAGE_KEYS.LOCAL_ROSTER, OLD_KEY].forEach((key) => storage.remove(key));
+  });
+
+  it('takes the old list over once, in full, and leaves the old key alone', () => {
+    const old = local('Ada', 'Bob', 'Cleo', 'Dan');
+    storage.setJson(OLD_KEY, old);
+    const lobby = openSharedLobby(view, old);
+    expect(stored()).toBeNull();
+    lobby.save(lobby.players);
+    expect(stored()).toEqual([{ name: 'Ada' }, { name: 'Bob' }, { name: 'Cleo' }, { name: 'Dan' }]);
+    lobby.save(local('Ada'));
+    expect(storage.getJson(OLD_KEY, null)).toEqual(old);
+    expect(names(openSharedLobby(view, old).players)).toEqual(['Ada', 'Dan']);
+  });
+
+  it('does not bring the old list back after the roster was cleared', () => {
+    const lobby = openSharedLobby(view, local('Ada', 'Bob'));
+    lobby.save([]);
+    expect(stored()).toEqual([]);
+    expect(names(openSharedLobby(view, local('Ada', 'Bob')).players)).toEqual([
+      'Player 1',
+      'Player 2',
+    ]);
+  });
+
+  it('opening a game stores neither defaults nor an old list made of defaults', () => {
+    const fresh = openSharedLobby(view, null);
+    fresh.save(fresh.players);
+    const onlyDefaults = openSharedLobby(view, local('Spieler 1', 'Spieler 2', 'Spieler 3'));
+    expect(names(onlyDefaults.players)).toEqual(['Spieler 1', 'Spieler 2', 'Spieler 3']);
+    onlyDefaults.save(onlyDefaults.players);
+    expect(stored()).toBeNull();
+  });
+
+  it('keeps hidden players over several edits', () => {
+    storage.setJson(
+      STORAGE_KEYS.LOCAL_ROSTER,
+      ['Ada', 'Bob', 'Cleo', 'Dan'].map((name) => ({ name })),
+    );
+    const lobby = openSharedLobby(view, null);
+    lobby.save(local('Ada', 'Bob'));
+    lobby.save(local('Ada', 'Bob', 'Eve'));
+    expect(stored()).toEqual(['Ada', 'Bob', 'Eve', 'Dan'].map((name) => ({ name })));
+  });
+
+  it('stores a remote flag for its own game only', () => {
+    const lobby = openSharedLobby(view, null);
+    lobby.save([
+      { name: 'Ada', isRemote: false },
+      { name: 'Bob', isRemote: true },
+    ]);
+    expect(openSharedLobby(view, null).players[1]).toEqual({ name: 'Bob', isRemote: true });
+    expect(openSharedLobby({ ...view, scope: 'other' }, null).players).toEqual(local('Ada', 'Bob'));
   });
 });

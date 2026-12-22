@@ -28,6 +28,12 @@ export interface UseLobbyPlayersOptions {
    * Optional legacy storage keys to migrate from if storageKey is empty.
    */
   legacyStorageKeys?: string[];
+  /**
+   * Use the player list all games on this device share (`STORAGE_KEYS.LOCAL_ROSTER`).
+   * `storageKey` and `legacyStorageKeys` are then only read, to take over the game's old list,
+   * and `storageKey` names the game for its remote flags. Fixed for the lifetime of the hook.
+   */
+  shared?: boolean;
 }
 
 export interface UseLobbyPlayersResult {
