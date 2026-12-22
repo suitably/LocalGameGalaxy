@@ -21,11 +21,11 @@ from ludus import (  # noqa: E402
     SUPPORT_URL,
     USER_AGENT,
     VERSION_LABEL,
+    demo,
     library,
 )
 from ludus.preferences import STYLE_KEY, PreferencesDialog  # noqa: E402
 from ludus.server import command  # noqa: E402
-from ludus.server.supervisor import Supervisor  # noqa: E402
 from ludus.settings_file import load_string  # noqa: E402
 from ludus.window import Window  # noqa: E402
 
@@ -39,10 +39,11 @@ def make_launch():
 class Application(Adw.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
-        self.supervisor = Supervisor(make_launch)
+        self.supervisor = demo.supervisor(make_launch)
         for name, handler in (
             ("about", self._on_about),
             ("preferences", lambda *_: PreferencesDialog().present(self.props.active_window)),
+            ("server-log", lambda *_: self._on_server_log()),
             ("quit", lambda *_: self.quit()),
         ):
             action = Gio.SimpleAction.new(name, None)
@@ -63,6 +64,7 @@ class Application(Adw.Application):
             GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, number, self._on_signal)
         self.set_accels_for_action("app.quit", ["<Control>q"])
         self.set_accels_for_action("app.preferences", ["<Control>comma"])
+        self.set_accels_for_action("app.server-log", ["<Control>l"])
 
     def do_startup(self):
         Adw.Application.do_startup(self)
@@ -91,6 +93,10 @@ class Application(Adw.Application):
     def do_shutdown(self):
         self.supervisor.stop_now()
         Adw.Application.do_shutdown(self)
+
+    def _on_server_log(self):
+        if self.props.active_window is not None:
+            self.props.active_window.show_log()
 
     def _on_signal(self):
         self.quit()
