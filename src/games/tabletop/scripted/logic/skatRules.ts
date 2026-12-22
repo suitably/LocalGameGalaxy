@@ -23,10 +23,10 @@ const NULL_ORDER: readonly string[] = RANKS_32;
 export const BASE_VALUE: Record<Suit | 'grand', number> = { D: 9, H: 10, S: 11, C: 12, grand: 24 };
 const POINTS: Record<string, number> = { A: 11, '10': 10, K: 4, Q: 3, J: 2 };
 
-const cardPoints = (cards: readonly CardId[]): number =>
+export const cardPoints = (cards: readonly CardId[]): number =>
   cards.reduce((sum, c) => sum + (POINTS[rankOf(c)] ?? 0), 0);
 
-const isTrump = (card: CardId, type: SkatGameType): boolean =>
+export const isTrump = (card: CardId, type: SkatGameType): boolean =>
   type !== 'null' && (rankOf(card) === 'J' || suitOf(card) === type);
 
 /** The suit a card counts as when following: trumps form their own suit. */

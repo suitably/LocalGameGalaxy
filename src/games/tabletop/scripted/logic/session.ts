@@ -55,7 +55,7 @@ export type SessionAction =
       options?: ScriptOptions;
     }
   | { type: 'MOVE'; seat: number; move: ScriptMove }
-  /** The host: the seat of an away player gets its turn over with (`skipMoves.ts`). */
+  /** The host: one decision for the seat of an away player (`skipMoves.ts`). */
   | { type: 'SKIP'; seat: number }
   /** The seated `playerId` lets one person help them; `null` takes it back. */
   | { type: 'HELP'; playerId: string; helper: SessionHelper | null }
@@ -75,20 +75,14 @@ export const emptySession = (scriptId: string): SessionState => ({
 const rngFor = (seed: number, step: number): Rng =>
   seededRng((seed ^ Math.imul(step + 1, 0x9e3779b1)) >>> 0);
 
-/** A turn is a few moves at most (pick up, declare, play). */
-const MAX_SKIP_MOVES = 8;
-
-/** Plays for `seat` until the game no longer waits for it. */
-function skipTurn(state: SessionState, seat: number): SessionState {
-  let next = state;
-  for (let i = 0; i < MAX_SKIP_MOVES; i++) {
-    const view = sessionView(next, seat);
-    if (!view?.active.includes(seat)) break;
-    const move = skipCandidates(view).find((m) => moveAllowed(next, seat, m));
-    if (!move) break;
-    next = sessionReducer(next, { type: 'MOVE', seat, move });
-  }
-  return next;
+/** What a skip plays for `seat`: one decision, chosen from that seat's own view. */
+export function skipMoveFor(state: SessionState, seat: number): ScriptMove | null {
+  const script = getScript(state.scriptId);
+  const view = sessionView(state, seat);
+  if (!script || !view?.active.includes(seat)) return null;
+  const own = script.skipMove?.(state.game, seat);
+  const moves = own ? [own, ...skipCandidates(view)] : skipCandidates(view);
+  return moves.find((m) => moveAllowed(state, seat, m)) ?? null;
 }
 
 export function sessionReducer(state: SessionState, action: SessionAction): SessionState {
@@ -118,8 +112,11 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
       );
       return game === state.game ? state : { ...state, game, step: state.step + 1 };
     }
-    case 'SKIP':
-      return skipTurn(state, action.seat);
+    case 'SKIP': {
+      const { seat } = action;
+      const move = skipMoveFor(state, seat);
+      return move ? sessionReducer(state, { type: 'MOVE', seat, move }) : state;
+    }
     case 'HELP': {
       const { playerId, helper } = action;
       if (state.game === null || !state.players.some((p) => p.id === playerId)) return state;

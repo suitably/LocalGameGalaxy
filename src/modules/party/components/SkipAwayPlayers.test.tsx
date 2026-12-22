@@ -62,6 +62,25 @@ describe('SkipAwayPlayers', () => {
     expect(button('party.away.skip Ben')).toBeUndefined();
   });
 
+  it('leaves out a player whose helper is there', () => {
+    act(() =>
+      root.render(
+        <SkipAwayPlayers
+          roomId="ROOM"
+          players={[
+            { id: 'a', name: 'Anna', helperId: 'b' },
+            { id: 'c', name: 'Cleo', helperId: 'd' },
+          ]}
+          step="1"
+          effect="cards"
+          onSkip={onSkip}
+        />,
+      ),
+    );
+    expect(button('party.away.skip Anna')).toBeUndefined();
+    expect(button('party.away.skip Cleo')).toBeDefined();
+  });
+
   it('says what the skip costs and waits for the answer', () => {
     render();
     press('party.away.skip Anna');

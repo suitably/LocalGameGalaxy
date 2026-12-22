@@ -17,12 +17,24 @@ export const LISTEN_FIRST_MS = 6000;
 
 /** What a skip costs, said before it happens (`party.away.effect.<game>`). */
 type SkipEffect =
-  'imposter' | 'gartic' | 'storyteller' | 'guessart' | 'knister' | 'qwixx' | 'kniffel' | 'cards';
+  | 'imposter'
+  | 'gartic'
+  | 'storyteller'
+  | 'guessart'
+  | 'knister'
+  | 'qwixx'
+  | 'kniffel'
+  | 'cards'
+  | 'skat'
+  | 'cabo';
 
 interface Props {
   roomId: string;
-  /** The players the game is waiting for. */
-  players: readonly { id: string; name: string }[];
+  /**
+   * The players the game is waiting for. `helperId`: who may move for them; while that person
+   * is present, the game is not waiting for an away player.
+   */
+  players: readonly { id: string; name: string; helperId?: string }[];
   /** What the game waits on right now; a skip pressed for it is not offered again. */
   step: string;
   effect: SkipEffect;
@@ -60,7 +72,12 @@ export const SkipAwayPlayers: React.FC<Props> = ({ roomId, players, step, effect
   const since = Math.max(awakeSince, offlineAt, universalPartyManager.hearingRoomSince());
   const listening = !offline && now - since >= LISTEN_FIRST_MS;
   const away = listening
-    ? players.filter((p) => !universalPartyManager.isPresent(p.id) && !done.ids.includes(p.id))
+    ? players.filter(
+        (p) =>
+          !universalPartyManager.isPresent(p.id) &&
+          !(p.helperId && universalPartyManager.isPresent(p.helperId)) &&
+          !done.ids.includes(p.id),
+      )
     : [];
   // A question about a player who came back is over; it does not return by itself.
   if (asked && !away.some((p) => p.id === asked)) setAsked(null);

@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { getScript, SCRIPTED_GAME_IDS } from '../scriptRegistry';
-import { emptySession, sessionAllows, sessionReducer, type SessionState } from '../session';
+import {
+  emptySession,
+  sessionAllows,
+  sessionReducer,
+  skipMoveFor,
+  type SessionState,
+} from '../session';
+import type { ScriptMove } from '../scriptTypes';
+import { isTrump } from '../skatRules';
+import type { SkatState } from '../skatTypes';
+import { rankIndex } from '../cardDeck';
+import type { ArschlochState } from '../arschloch';
+import type { CaboState } from '../cabo';
+import type { MauMauState } from '../maumau';
 import type { SchwimmenState } from '../schwimmen';
 
 const seated = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
@@ -61,5 +74,87 @@ describe('skipping an away player in the card games (#1247)', () => {
     const skip = { type: 'SKIP', seat: active } as const;
     expect(sessionAllows(state, skip, 'p1', 'p0')).toBe(false);
     expect(sessionAllows(state, skip, 'p0', 'p0')).toBe(true);
+  });
+
+  const moved = (s: SessionState, seat: number, move: ScriptMove) => {
+    const next = sessionReducer(s, { type: 'MOVE', seat, move });
+    expect(next).not.toBe(s);
+    return next;
+  };
+  const patched = <G>(s: SessionState, patch: (game: G) => Partial<G>): SessionState => ({
+    ...s,
+    game: { ...(s.game as G), ...patch(s.game as G) },
+  });
+
+  it('keeps the loss of an away Skat declarer small, one decision per skip', () => {
+    let state = started('skat', 3, 1);
+    const declarer = view(state, null).active[0];
+    state = moved(state, declarer, { kind: 'action', id: 'bid', arg: 18 });
+    while ((state.game as SkatState).phase === 'bidding') {
+      state = sessionReducer(state, { type: 'SKIP', seat: view(state, null).active[0] });
+    }
+    const seat = (state.game as SkatState).declarer!;
+    expect(skipMoveFor(state, seat)).toEqual({ kind: 'action', id: 'pickup' });
+    state = sessionReducer(state, { type: 'SKIP', seat });
+    expect((state.game as SkatState).phase).toBe('discard');
+
+    const discard = skipMoveFor(state, seat) as Extract<ScriptMove, { kind: 'cards' }>;
+    state = sessionReducer(state, { type: 'SKIP', seat });
+    const declare = skipMoveFor(state, seat) as Extract<ScriptMove, { kind: 'action' }>;
+    const type = declare.arg as 'D';
+    expect(declare.id).toBe('declare');
+    expect(discard.cards.some((c) => isTrump(c, type))).toBe(false);
+    expect(discard.cards.some((c) => /(A|10)$/.test(c))).toBe(false);
+    state = sessionReducer(state, { type: 'SKIP', seat });
+    expect((state.game as SkatState).game).toMatchObject({ type, hand: false });
+  });
+
+  it('plays one card per skip, also for the seat that takes the trick', () => {
+    let state = started('skat', 3, 7);
+    state = moved(state, view(state, null).active[0], { kind: 'action', id: 'bid', arg: 18 });
+    for (let i = 0; i < 40 && (state.game as SkatState).phase !== 'play'; i++) {
+      state = sessionReducer(state, { type: 'SKIP', seat: view(state, null).active[0] });
+    }
+    for (let i = 0; i < 9; i++) {
+      const before = (state.game as SkatState).hands.flat().length;
+      state = sessionReducer(state, { type: 'SKIP', seat: view(state, null).active[0] });
+      expect((state.game as SkatState).hands.flat()).toHaveLength(before - 1);
+    }
+  });
+
+  it('wishes the first suit in Mau-Mau', () => {
+    const state = patched<MauMauState>(started('maumau', 3, 7), () => ({ phase: 'wish' }));
+    const seat = view(state, null).active[0];
+    expect(skipMoveFor(state, seat)).toEqual({ kind: 'action', id: 'wish', arg: 'C' });
+  });
+
+  it('passes on a Cabo power and ends a Cabo look', () => {
+    const power = patched<CaboState>(started('cabo', 3, 7), () => ({
+      phase: 'power',
+      power: 'peekOwn',
+    }));
+    const seat = view(power, null).active[0];
+    expect(skipMoveFor(power, seat)).toMatchObject({ kind: 'action', id: 'skip' });
+    const reveal = patched<CaboState>(power, () => ({
+      phase: 'reveal',
+      power: null,
+      revealed: { seat, slot: 0 },
+    }));
+    expect(skipMoveFor(reveal, seat)).toMatchObject({ kind: 'action', id: 'endTurn' });
+  });
+
+  it('gives back the two lowest cards in the Arschloch exchange', () => {
+    const state = patched<ArschlochState>(started('arschloch', 4, 7), () => ({
+      phase: 'exchange',
+      exchange: [{ from: 0, to: 3, count: 2 }],
+      order: [0, 1, 2, 3],
+      turn: 0,
+    }));
+    const { hands, ranks } = state.game as ArschlochState;
+    const low = hands[0].map((c) => rankIndex(c, ranks)).sort((a, b) => a - b);
+    const move = skipMoveFor(state, 0) as Extract<ScriptMove, { kind: 'cards' }>;
+    expect(move.cards.map((c) => rankIndex(c, ranks)).sort((a, b) => a - b)).toEqual(
+      low.slice(0, 2),
+    );
   });
 });

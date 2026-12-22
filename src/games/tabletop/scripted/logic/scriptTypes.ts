@@ -162,6 +162,11 @@ export interface GameScript<G> {
   move(state: G, seat: number, move: ScriptMove, rng: Rng): G;
   /** What `viewer` sees (`null`: a spectator). */
   view(state: G, viewer: number | null): ScriptView;
+  /**
+   * The cheapest move for an away `seat` where the generic choice (`skipMoves.ts`) would cost
+   * them; `null`: take the generic one.
+   */
+  skipMove?(state: G, seat: number): ScriptMove | null;
 }
 
 /** A script with its state type erased, as the registry and the session keep it. */

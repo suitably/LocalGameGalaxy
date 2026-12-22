@@ -142,9 +142,12 @@ export const RoomScriptedGame: React.FC<{ scriptId: string; roomId: string }> = 
         {room.isHost && (
           <SkipAwayPlayers
             roomId={roomId}
-            players={view.active.map((s) => packet.players[s])}
+            players={view.active.map((s) => ({
+              ...packet.players[s],
+              helperId: packet.helpers?.[packet.players[s].id]?.id,
+            }))}
             step={String(packet.step)}
-            effect="cards"
+            effect={scriptId === 'skat' || scriptId === 'cabo' ? scriptId : 'cards'}
             onSkip={(id) =>
               dispatch({ type: 'SKIP', seat: packet.players.findIndex((p) => p.id === id) })
             }
