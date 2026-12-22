@@ -1,0 +1,1 @@
+- **Android app: a party room needs one scan** (#1144): the app now contains the room listener. Guests in the same Wi-Fi scan the QR code once and are connected directly to the phone, without internet. A notification shows while the room is open.

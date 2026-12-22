@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(TvDevicePlugin.class);
+        registerPlugin(RoomListenerPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

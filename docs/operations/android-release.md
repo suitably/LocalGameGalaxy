@@ -43,6 +43,9 @@ npm run build
 
 # Step 2: Sync web assets and plugin bindings to the android folder
 npx cap sync
+
+# Step 3: Room listener (Go, Android NDK in ANDROID_NDK_HOME); again only when listener/ changed
+listener/build-android.sh
 ```
 
 _Note: Run `npx cap sync` every time you modify files in `src/` to ensure changes compile in Android._
@@ -108,6 +111,19 @@ Android devices have a hardware back button (or gesture navigation swipe). In `C
      // Close modal or router back
    });
    ```
+
+### Testing the room listener (#1144)
+
+`nexumia-debug-apk` of the workflow run "Android app" is an installable debug build. Phone A has the app, phone B only its browser; both in the same Wi-Fi.
+
+1. A: open a party room and show the QR code. **Expected:** the QR content contains `wd=<A's Wi-Fi address>:47800:` and starts with `https://games.nexumia.de`; the notification "Party room open" appears if notifications are allowed for the app.
+2. B: scan it with the camera app. **Expected:** B is in the lobby after one scan. Start a game and make moves on both.
+3. A and B without internet (router without uplink, page already cached on B): repeat 1 and 2.
+4. B: reload the page. **Expected:** B is back within seconds. A: swipe to another app for 5 minutes, then screen off for 5 minutes. **Expected:** B stays connected, or reconnects when A is back.
+5. A as hotspot, B in it: repeat 1 and 2.
+6. A: leave the room. **Expected:** the notification disappears. Open a room again and swipe the app away. **Expected:** it disappears too.
+7. Log: `adb logcat -s RoomListener RoomListenerService`; process: `adb shell ps -A | grep nexumia_listener`.
+8. Install the same APK on a 32-bit Android TV. **Expected:** it installs and starts.
 
 ---
 

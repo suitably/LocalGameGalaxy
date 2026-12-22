@@ -1,0 +1,1 @@
+- **Android app: invite links to a party room** (#1144) named an address inside the phone (`https://localhost`) that no guest could open; they now open the hosted app.

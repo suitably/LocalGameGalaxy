@@ -50,10 +50,13 @@ npm run preview    # serve dist/ locally
 ```bash
 npm run build
 npx cap sync android
+listener/build-android.sh                     # room listener for all ABIs; needs Go and the Android NDK (ANDROID_NDK_HOME)
 cd android && ./gradlew assembleDebug        # local; needs Android SDK (android/local.properties → sdk.dir)
 ```
 
 **Android TV (#917).** The same APK installs on Android TV: `AndroidManifest.xml` adds the `LEANBACK_LAUNCHER` category, `android:banner` (`res/drawable-xhdpi/banner.png`, 320×180, the lock-up on ink) and declares `android.software.leanback`, touchscreen, camera and microphone as not required. `TvDevicePlugin.java` (registered in `MainActivity`) tells the web layer whether it runs on a TV (`src/lib/tvDevice.ts`); then the app starts on the "Use as screen" page (`/tv`) and pairs with a host phone ([webrtc-signaling](webrtc-signaling.md#tv-app-pairing-room-917)). There is no store listing; sideloading: [operations/android-release.md §6](../operations/android-release.md#6-install-on-an-android-tv-sideload).
+
+**Room listener (#1144).** `listener/build-android.sh` puts the helper of [ADR-0014](../adr/0014-serverless-room-handshake.md) path A for `arm64-v8a`, `armeabi-v7a` and `x86_64` into `android/app/src/main/jniLibs/` (git-ignored). Without that step the app builds and runs, but it hosts rooms like a browser (two scans). `scripts/pipeline/check-apk-listener.sh` fails a release or CI build whose APK lacks an ABI: with only some of them the APK would not install on the other devices. Design: [ROOM-LISTENER §6](../tasks/ROOM-LISTENER.md).
 
 Release signing (CI): secret `ANDROID_KEYSTORE_BASE64` is decoded to `android/app/release.jks`; `build.gradle` signs with it when `ANDROID_KEYSTORE_PASSWORD` is set (`ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` optional). Without the secret the release is published without `nexumia.apk` (warning in the run); the job then builds `nexumia-debug.apk` as a workflow artifact only, never as a release asset (#590). Keystores (`*.jks`, `*.keystore`, `*.p12`, `keystore.properties`) are blocked by `scripts/check-repo-hygiene.mjs`. Runbook: [operations/android-release.md](../operations/android-release.md).
 

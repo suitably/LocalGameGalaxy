@@ -16,6 +16,14 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    packagingOptions {
+        jniLibs {
+            // The room listener is an executable (listener/build-android.sh): Android must unpack
+            // it at install, and there are no debug symbols to strip.
+            useLegacyPackaging = true
+            keepDebugSymbols += "**/libnexumia_listener.so"
+        }
+    }
     signingConfigs {
         release {
             def keystoreFile = file("release.jks")
