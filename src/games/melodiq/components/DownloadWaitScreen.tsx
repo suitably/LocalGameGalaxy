@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Box, Typography, Button, CircularProgress } from '@mui/material';
 import SkipNextIcon from '@mui/icons-material/SkipNextRounded';
 import { ScoreBoardQrCode } from '../gameplay/ScoreBoardQrCode';
+import { onHover } from '../../../lib/hover';
 
 interface DownloadWaitScreenProps {
   songTitle: string;
@@ -56,9 +57,9 @@ export const DownloadWaitScreen: React.FC<DownloadWaitScreenProps> = ({
           px: 4,
           py: 1.25,
           borderWidth: 2,
-          '&:hover': {
+          ...onHover({
             borderWidth: 2,
-          },
+          }),
         }}
       >
         {t('melodiq.download_wait.skip')}

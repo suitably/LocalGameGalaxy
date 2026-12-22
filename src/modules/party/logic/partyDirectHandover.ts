@@ -11,6 +11,10 @@
  * - this device was the host: it closes its host side (listener link and two-scan handshake)
  *   `HANDOVER_GRACE_MS` after the change, then follows like everyone else.
  *
+ * A device that was offline or reloading during a handover sees no change. It compares its
+ * remembered join data with the first one the host announces in a live presence ping and
+ * reconnects if they differ. Room states do not count: they may come from storage.
+ *
  * The party manager starts this for the room it is subscribed to and passes what is needed, so
  * this file does not import the manager.
  */
@@ -18,6 +22,7 @@ import { fetchRoomListener } from '../../../lib/companion/roomListenerApi';
 import type { RoomListenerAccess } from '../../../lib/companion/roomListenerJoin';
 import { formatDirectJoin, parseDirectJoin } from '../../../lib/webrtc/logic/directJoin';
 import { hostChangeFor } from './hostHandover';
+import { isHostJoin } from './hostJoin';
 import {
   dropPartyDirectGuest,
   dropPartyDirectHost,
@@ -49,6 +54,8 @@ export interface PartyDirectHandoverOptions {
   hostId: string | null;
   /** Calls back with every room state; returns unsubscribe. */
   onState: (listener: (state: PartyRoomState) => void) => () => void;
+  /** Calls back with the `hostJoin` of every presence ping the host sends; returns unsubscribe. */
+  onHostPing: (listener: (hostJoin: string | undefined) => void) => () => void;
   /** Announces this device as a standby host, or takes the announcement back. */
   setHostJoin: (join: string | null) => void;
   findListener?: () => Promise<RoomListenerAccess | null>;
@@ -58,7 +65,7 @@ export interface PartyDirectHandoverOptions {
 
 /** Starts the reaction for one room; the returned function ends it. */
 export function watchPartyDirectHandover(options: PartyDirectHandoverOptions): () => void {
-  const { roomId, myId, onState, setHostJoin } = options;
+  const { roomId, myId, onState, onHostPing, setHostJoin } = options;
   const canLink = typeof RTCPeerConnection !== 'undefined';
   let stopped = false;
   let previousHostId = options.hostId;
@@ -92,6 +99,22 @@ export function watchPartyDirectHandover(options: PartyDirectHandoverOptions): (
     startPartyDirectGuest(roomId, myId, join);
   };
 
+  // A handover this device missed shows as no change (#1137). Open until the host announces a
+  // listener. Only a presence ping counts, it is never cached or retained.
+  let checkMissed = canLink;
+  const unsubscribePing = onHostPing((announced) => {
+    if (stopped || !checkMissed) return;
+    // Only a guest that has join data: joining is the invite link's job.
+    if (!recallPartyDirectJoin(roomId)) {
+      checkMissed = false;
+      return;
+    }
+    // No (usable) announcement keeps the connection as it is.
+    if (!isHostJoin(announced) || !parseDirectJoin(announced)) return;
+    checkMissed = false;
+    follow(announced);
+  });
+
   const unsubscribe = onState((state) => {
     if (stopped || state.roomId !== roomId) return;
     const change = hostChangeFor(previousHostId, state, myId);
@@ -100,6 +123,7 @@ export function watchPartyDirectHandover(options: PartyDirectHandoverOptions): (
     const isHandover = Boolean(previousHostId);
     previousHostId = state.hostId || previousHostId;
     if (change.kind === 'none' || !isHandover || !canLink) return;
+    checkMissed = false;
     cancelClose?.();
     cancelClose = null;
     if (change.kind === 'became-host') {
@@ -129,6 +153,7 @@ export function watchPartyDirectHandover(options: PartyDirectHandoverOptions): (
     cancelRetry?.();
     cancelClose?.();
     unsubscribe();
+    unsubscribePing();
     setHostJoin(null);
   };
 }

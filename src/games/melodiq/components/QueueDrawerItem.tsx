@@ -19,6 +19,7 @@ import type { SongParticipantsApi } from '../hooks/useSongParticipants';
 import { queuedSong } from '../logic/songParticipants';
 import { SingerActions } from './SingerActions';
 import { QueueParticipantAvatars } from './QueueParticipantAvatars';
+import { onHover } from '../../../lib/hover';
 
 interface QueueDrawerItemProps {
   item: QueueItem;
@@ -58,7 +59,7 @@ export const QueueDrawerItem: React.FC<QueueDrawerItemProps> = ({
               ? (theme) => alpha(theme.palette.primary.main, 0.16)
               : 'background.paper',
             boxShadow: snapshot.isDragging ? 4 : 0,
-            '&:hover': { bgcolor: 'action.hover' },
+            ...onHover({ bgcolor: 'action.hover' }),
           }}
         >
           {draggable && (
@@ -130,7 +131,7 @@ export const QueueDrawerItem: React.FC<QueueDrawerItemProps> = ({
                   onRemove();
                 }}
                 size="small"
-                sx={{ color: 'text.secondary', '&:hover': { color: 'error.main' } }}
+                sx={{ color: 'text.secondary', ...onHover({ color: 'error.main' }) }}
               >
                 <DeleteIcon fontSize="small" />
               </IconButton>

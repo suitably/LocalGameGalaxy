@@ -46,6 +46,12 @@ window.roomTest = (() => {
     }
   };
 
+  // Android 17 without the local network permission.
+  test.describeUnavailable = async () => {
+    const info = await plugin.describe();
+    if (info.available !== false) throw new Error(`describe: ${JSON.stringify(info)}`);
+  };
+
   test.hostAndJoin = async () => {
     await connect('first');
     await frame('roster');

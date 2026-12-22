@@ -6,6 +6,7 @@ import React, { useRef } from 'react';
 import { alpha, Box, Typography, useTheme } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { SudokuGridData } from '../logic/types';
+import { onHover } from '../../../lib/hover';
 
 interface SudokuGridProps {
   grid: SudokuGridData;
@@ -161,9 +162,9 @@ export const SudokuGrid: React.FC<SudokuGridProps> = ({
                 borderBottom,
                 cursor: 'pointer',
                 transition: 'background-color 0.1s ease',
-                '&:hover': {
+                ...onHover({
                   filter: 'brightness(1.2)',
-                },
+                }),
               }}
             >
               {cell.value > 0 ? (

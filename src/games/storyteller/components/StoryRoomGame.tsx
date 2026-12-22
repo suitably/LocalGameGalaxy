@@ -65,7 +65,7 @@ export const StoryRoomGame: React.FC<{ roomId: string; language: string }> = ({
           <LoadingState
             label={
               live.synced && live.isHost
-                ? t('storyteller.roomNeedTwo')
+                ? t('lobby.minPlayers', { min: 2 })
                 : t('storyteller.roomConnecting')
             }
           />

@@ -23,7 +23,7 @@ This runbook outlines the workflow for compiling, signing, testing, and releasin
 
 Before building the Android package, ensure the host machine has the following dependencies:
 
-1. **Java Development Kit (JDK)**: JDK 17 (required by Android Gradle Plugin).
+1. **Java Development Kit (JDK)**: JDK 21 (required by Capacitor 9).
    - Check version: `java -version`
 2. **Android Studio & SDK**: Install Android Studio and compile-tools. Ensure `$ANDROID_HOME` is exported in your environment:
    ```bash
@@ -114,7 +114,7 @@ Android devices have a hardware back button (or gesture navigation swipe). In `C
 
 ### Testing the room listener (#1144)
 
-`nexumia-debug-apk` of the workflow run "Android app" is an installable debug build. Phone A has the app, phone B only its browser; both in the same Wi-Fi.
+Artifact `nexumia-test-apks` of the workflow run "Android Build": install `app-release.apk` (R8, debug-signed); `app-debug.apk` for debugging. On Android 17 allow the local network when the app asks at its start. Phone A has the app, phone B only its browser; both in the same Wi-Fi.
 
 1. A: open a party room and show the QR code. **Expected:** the QR content contains `wd=<A's Wi-Fi address>:47800:` and starts with `https://games.nexumia.de`; the notification "Party room open" appears if notifications are allowed for the app.
 2. B: scan it with the camera app. **Expected:** B is in the lobby after one scan. Start a game and make moves on both.

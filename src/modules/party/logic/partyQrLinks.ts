@@ -141,7 +141,13 @@ export class PartyQrGuest extends SnapshotStore<PartyQrGuestSnapshot> {
     this.link = link;
     link.onState((state) => this.set({ ...this.getSnapshot(), state }));
     // Named before the link opens, so the state the host sends on open is heard.
-    setRoomStar(roomId, { role: 'guest', link, selfId, isOpen: () => link.state === 'open' });
+    setRoomStar(roomId, {
+      role: 'guest',
+      link,
+      selfId,
+      isOpen: () => link.state === 'open',
+      onOpenChange: (listener) => link.onState(listener),
+    });
     void link.answer(offer.packed).then((packed) => {
       if (packed) {
         const answerText = formatAnswer({ offerId: offer.offerId, packed });

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createMemoryTransport } from '../../../../../modules/room-game';
 import { SealedRoomPeer } from '../sealedRoomPeer';
-import { allowedFromPacket, seatPacket } from '../sealedViews';
-import { emptySession, sessionReducer, type SessionState } from '../session';
+import { allowedFromPacket, helperNamesBySeat, seatPacket } from '../sealedViews';
+import { emptySession, sessionAllows, sessionReducer, type SessionState } from '../session';
 
 const players = [
   { id: 'h', name: 'Host' },
@@ -90,5 +90,75 @@ describe('SealedRoomPeer', () => {
     const one = { ...packet, view: { select: 'one' } as never };
     expect(allowedFromPacket(one)({ kind: 'cards', cards: ['x'] })).toBe(true);
     expect(allowedFromPacket(one)({ kind: 'cards', cards: ['y'] })).toBe(false);
+  });
+});
+
+describe('help for one player (issue #1162)', () => {
+  const table = async (supported = true) => {
+    const t = createMemoryTransport();
+    const wire: string[] = [];
+    t.subscribe('c', (m) => wire.push(JSON.stringify(m)));
+    const host = peer(t, 'h', true, supported);
+    host.start();
+    const a = peer(t, 'a', false, supported);
+    const b = peer(t, 'b', false, supported);
+    /** A family member without a seat. */
+    const c = peer(t, 'c', false, supported);
+    for (const p of [a, b, c]) p.start();
+    await settle(host, a, b, c);
+    const all = () => settle(host, a, b, c);
+    return { host, a, b, c, wire, all };
+  };
+  const grant = (playerId: string, id: string | null) =>
+    ({ type: 'HELP', playerId, helper: id ? { id, name: id.toUpperCase() } : null }) as const;
+
+  it('gives the helper, and nobody else, the helped hand until it is taken back', async () => {
+    const { a, b, c, host, wire, all } = await table();
+    a.dispatch(grant('a', 'c'));
+    await all();
+    expect(c.helped.a?.view?.hand).toEqual(handOf(started(), 1));
+    expect(b.helped).toEqual({});
+    expect(host.helped).toEqual({});
+    expect(b.current?.helpers).toEqual({ a: { id: 'c', name: 'C' } });
+    expect(helperNamesBySeat(players, b.current?.helpers)).toEqual([undefined, 'C', undefined]);
+    for (const card of handOf(started(), 1)) {
+      expect(wire.join('')).not.toContain(`"${card}"`);
+    }
+    a.dispatch(grant('a', null));
+    await all();
+    expect(c.helped).toEqual({});
+  });
+
+  it('works for the host as helper and without sealing', async () => {
+    const { a, host, b, all } = await table(false);
+    a.dispatch(grant('a', 'h'));
+    b.dispatch(grant('b', 'a'));
+    await all();
+    expect(host.helped.a?.view?.hand).toEqual(handOf(started(), 1));
+    expect(a.helped.b?.view?.hand).toEqual(handOf(started(), 2));
+  });
+
+  it('only the helped player grants help', () => {
+    const state = started();
+    expect(sessionAllows(state, grant('a', 'h'), 'h', 'h')).toBe(false);
+    expect(sessionAllows(state, grant('a', 'b'), 'b', 'h')).toBe(false);
+    expect(sessionAllows(state, grant('a', 'b'), 'a', 'h')).toBe(true);
+  });
+
+  it('lets the helper move for that seat only', () => {
+    const helped = sessionReducer(started(), grant('a', 'c'));
+    const move = (seat: number) =>
+      ({ type: 'MOVE', seat, move: { kind: 'action', id: 'x' } }) as const;
+    expect(sessionAllows(started(), move(1), 'c', 'h')).toBe(false);
+    expect(sessionAllows(helped, move(1), 'c', 'h')).toBe(true);
+    expect(sessionAllows(helped, move(2), 'c', 'h')).toBe(false);
+  });
+
+  it('ends with the match and never names the player themselves', () => {
+    const state = started();
+    expect(sessionReducer(state, grant('a', 'a'))).toBe(state);
+    expect(sessionReducer(state, grant('zz', 'a'))).toBe(state);
+    const helped = sessionReducer(state, grant('a', 'c'));
+    expect(sessionReducer(helped, { type: 'END' }).helpers).toBeUndefined();
   });
 });

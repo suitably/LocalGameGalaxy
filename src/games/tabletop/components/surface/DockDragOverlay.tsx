@@ -8,6 +8,7 @@ import type { CardWidget, TokenWidget } from '../../logic/types';
 import { CardWidgetView } from '../widgets/CardWidgetView';
 import { TokenWidgetView } from '../widgets/TokenWidgetView';
 import { ObscuredPlaceholder } from './ObscuredPlaceholder';
+import { useDockBounds } from '../../hooks/useDockBounds';
 
 export type DockDragItem =
   { type: 'card'; card: CardWidget } | { type: 'piece'; piece: TokenWidget; groupName: string };
@@ -28,9 +29,10 @@ export const DockDragOverlay: React.FC<DockDragOverlayProps> = ({
   scale = 1,
   obscured = false,
 }) => {
+  const { dockTop } = useDockBounds();
   if (!item || !pointerPos) return null;
 
-  const isOverDock = pointerPos.y >= window.innerHeight - 156;
+  const isOverDock = pointerPos.y >= dockTop;
   const effectiveScale = isOverDock ? Math.max(scale, 0.85) : scale;
   const left = pointerPos.x - grabOffset.x * (effectiveScale / (scale || 1));
   const top = pointerPos.y - grabOffset.y * (effectiveScale / (scale || 1));

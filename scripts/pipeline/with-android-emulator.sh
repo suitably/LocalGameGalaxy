@@ -9,13 +9,23 @@ shift
 : "${ANDROID_HOME:?ANDROID_HOME missing}"
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
 export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"
-image="system-images;android-$api;google_apis;x86_64"
 name="nexumia-test-$api"
 log="$(mktemp)"
 
 mkdir -p "$ANDROID_AVD_HOME"
 # yes ends with SIGPIPE when sdkmanager has read enough
-{ yes || true; } | sdkmanager --install emulator platform-tools "$image" >/dev/null
+{ yes || true; } | sdkmanager --install emulator platform-tools >/dev/null
+# From API 37 the images carry a minor version (android-37.0) and may exist only with 16 KB pages.
+available="$(sdkmanager --list | grep -oE 'system-images;android-[0-9.]+;google_apis(_ps16k)?;x86_64' | sort -uV)"
+image="$(grep -E "android-$api(\.[0-9]+)?;google_apis;" <<<"$available" | tail -n 1 || true)"
+[ -n "$image" ] || image="$(grep -E "android-$api(\.[0-9]+)?;" <<<"$available" | tail -n 1 || true)"
+if [ -z "$image" ]; then
+  echo "with-android-emulator: no image for API $api; available:" >&2
+  echo "$available" >&2
+  exit 1
+fi
+echo "with-android-emulator: $image"
+{ yes || true; } | sdkmanager --install "$image" >/dev/null
 echo no | avdmanager create avd --force --name "$name" --package "$image" --device pixel_6 >/dev/null
 
 emulator -avd "$name" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \

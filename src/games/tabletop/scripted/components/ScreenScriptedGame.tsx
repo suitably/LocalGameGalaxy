@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { useWakeLock } from '../../../../hooks/useWakeLock';
 import { TvThemeProvider } from '../../../../components/common/TvThemeProvider';
 import { useScreenSession } from '../hooks/useScreenSession';
+import { helperNamesBySeat } from '../logic/sealedViews';
 import { CardTable } from './CardTable';
 import { LoadingState } from '../../../../components/common/LoadingState';
 
@@ -30,6 +31,7 @@ export const ScreenScriptedGame: React.FC<{ scriptId: string; roomId: string }> 
         <CardTable
           view={packet.view}
           names={packet.players.map((p) => p.name)}
+          helperNames={helperNamesBySeat(packet.players, packet.helpers)}
           viewer={null}
           step={packet.step}
           allowed={never}

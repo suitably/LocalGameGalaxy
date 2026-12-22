@@ -1,2 +1,2 @@
-export { WordleGame } from './WordleGame';
+export { WordleEntry } from './WordleEntry';
 export { WordleGameplaySection } from './settings/WordleGameplaySection';

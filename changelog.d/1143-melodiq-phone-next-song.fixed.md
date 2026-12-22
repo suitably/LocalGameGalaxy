@@ -1,0 +1,1 @@
+- **Melodiq: phone singers are heard in every song** (#1143): a phone that stayed connected could go unheard in its next song, because it numbered its microphone messages from 0 again and the host skipped them as outdated.

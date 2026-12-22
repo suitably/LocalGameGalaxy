@@ -289,3 +289,35 @@ describe('host peer transport as a room (ADR-0014)', () => {
     expect(seen).toHaveLength(3);
   });
 });
+
+describe('markers addressed to all', () => {
+  const marker = { type: 'marker', to: 'all', target: 'x', by: 'host', at: 1 };
+
+  it('sends a host marker to every phone', () => {
+    const h = fakeHost([
+      { peerId: 'p1', deviceId: 'ann' },
+      { peerId: 'p2', deviceId: 'ben' },
+    ]);
+    createHostPeerTransport(h.manager, { selfId: 'host' }).publish('c', marker);
+    expect(h.toPeer.p1).toEqual([room(marker)]);
+    expect(h.toPeer.p2).toEqual([room(marker)]);
+  });
+
+  it('relays a phone’s marker to the other phones', () => {
+    const h = fakeHost([
+      { peerId: 'p1', deviceId: 'ann' },
+      { peerId: 'p2', deviceId: 'ben' },
+    ]);
+    createHostPeerTransport(h.manager, { selfId: 'host', relay: true });
+    h.received('p1', room(marker));
+    expect(h.toPeer.p1).toEqual([]);
+    expect(h.toPeer.p2).toEqual([room({ ...marker, by: 'ann' })]);
+  });
+
+  it('is delivered on a phone', () => {
+    const c = fakeClient();
+    const seen = collect(createClientPeerTransport(c.link, { selfId: 'ann' })).seen;
+    c.deliver(room(marker));
+    expect(seen).toEqual([marker]);
+  });
+});

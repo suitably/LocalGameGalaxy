@@ -69,7 +69,8 @@
     },
     "wordle": {
       "title": "Word Guess",
-      "description": "Guess the hidden 5-letter word in 6 attempts. Play the daily challenge or duel friends."
+      "description": "Guess the hidden 5-letter word in 6 attempts. Play the daily challenge or duel friends.",
+      "party_description": "Everyone races to guess the same word, each on their own phone."
     },
     "sudoku": {
       "title": "Sudoku",
@@ -2246,6 +2247,20 @@
           "appliesNow": "Changes apply to the running game at once.",
           "appliesAll": "Changes apply at once for every device at the table.",
           "hostOnly": "Only the host can change the settings."
+        },
+        "help": {
+          "menu": "Let someone help me",
+          "explain": "The person you choose sees your cards on their own device and can play for you, until you turn it off or this game ends. Everyone at the table can find out who helps you.",
+          "nobody": "Nobody",
+          "granted": "{{name}} sees your cards and can play for you",
+          "stop": "Stop",
+          "switch": "Whose cards to show",
+          "mine": "My cards",
+          "table": "Table",
+          "hand": "{{name}}'s cards",
+          "handTurn": "{{name}} – their turn",
+          "helping": "You are helping {{name}}: these are their cards",
+          "helpedBy": "Helped by {{name}}"
         }
       },
       "showOnTv": "Show on TV",
@@ -2501,7 +2516,7 @@
     "language_preferences": "Language preferences",
     "ui_language": "UI language",
     "appearance_title": "Appearance",
-    "appearance_desc": "Colour mode of the app. TV mode is always dark.",
+    "appearance_desc": "Colour mode and text size on this device. TV mode is always dark.",
     "color_mode_system": "System",
     "color_mode_dark": "Dark",
     "color_mode_light": "Light",
@@ -2648,7 +2663,11 @@
     "source_title": "Source code",
     "source_desc": "Nexumia is free software under the GNU AGPL v3.0 or later. Get the source code on GitHub.",
     "source_open": "Source code",
-    "notify_open": "Set up notifications"
+    "notify_open": "Set up notifications",
+    "text_size_title": "Text size",
+    "text_size_standard": "Standard",
+    "text_size_large": "Large",
+    "text_size_xlarge": "Extra large"
   },
   "server": {
     "title": "Nexumia server connection",
@@ -2977,7 +2996,6 @@
     "playersSubtitle": "Add at least 2 players for a game of GuessArt.",
     "playerNamePlaceholder": "Enter name...",
     "duplicatePlayer": "Player already exists",
-    "minPlayers": "At least 2 players required",
     "optionsTitle": "Options",
     "hintFailed": "Hint failed",
     "guessFailed": "Guess failed",
@@ -3046,12 +3064,10 @@
     "temporaryTurnChip": "One-time turn",
     "temporaryTurnShort": "1x turn",
     "temporaryTurnDesc": "Local only for this turn – reverts to remote afterwards",
-    "playersSetupDesc": "Add at least 2 players. You can play together on one device or join with individual links.",
     "asyncMultiplayerHint": "Multiple games playable in parallel",
     "statusDrawing": "Drawing",
     "statusGuessing": "Guessing",
     "garticDesc": "Telephone drawing game. Write phrase ➔ Draw ➔ Guess ➔ Draw ➔ Album reveal.",
-    "roomNeedTwo": "At least 2 players are needed in the lobby.",
     "roomConnecting": "Connecting to the room …",
     "liveTitle": "Live on several devices",
     "liveDesc": "Everyone plays at the same time: invite players to the lobby, the host starts.",
@@ -3103,7 +3119,6 @@
     "yourName": "Your player name",
     "joinLobbyButton": "Join lobby",
     "joinedPlayers": "Joined players",
-    "minPlayersReq": "At least 2 players required",
     "waitingForPlayers": "Waiting for players...",
     "needMorePlayersToStart": "Waiting for at least 2 players",
     "waitingForHostToStart": "Waiting for host to start the game...",
@@ -3470,6 +3485,25 @@
       "won": "Won",
       "lost": "Lost",
       "playing": "In progress"
+    },
+    "room": {
+      "connecting": "Connecting to the room …",
+      "rules": "Everyone guesses the same word. Fewest guesses wins, a tie goes to the faster time.",
+      "start": "Start round",
+      "next_round": "Next round",
+      "end_round": "End round",
+      "waiting_start": "The host is about to start the round.",
+      "table_hint": "You are watching and join from the next round.",
+      "host_hint": "You are hosting this round without playing.",
+      "already_guessed": "Already guessed",
+      "solved_waiting": "Solved! Waiting for the others.",
+      "out_waiting": "No attempts left. Waiting for the others.",
+      "guessing": "still guessing …",
+      "not_solved": "Not solved",
+      "solved_in_one": "{{count}} guess · {{seconds}} s",
+      "solved_in_other": "{{count}} guesses · {{seconds}} s",
+      "winner": "{{name}} wins the round!",
+      "no_winner": "Nobody guessed the word."
     }
   },
   "sudoku": {
@@ -3563,7 +3597,6 @@
     "finishStory": "Finish story",
     "submitTurn": "Submit contribution",
     "roomRead": "Read",
-    "roomNeedTwo": "At least 2 players are needed in the lobby.",
     "roomConnecting": "Connecting to the room …",
     "roomDone": "The story is finished",
     "roomWaiting": "{{name}} is writing …",
@@ -4228,5 +4261,11 @@
     "re_separate_confirm_title": "Separate vocals again?",
     "re_separate_confirm_desc": "A separated vocal track already exists for this song. Do you really want to restart the vocal separation?",
     "re_separate_confirm_btn": "Separate again"
+  },
+  "localNetwork": {
+    "title": "Allow local network access",
+    "message": "Nexumia needs access to your local network to reach the companion server, other players’ devices and a TV. You can change this later in the Android settings for Nexumia, under Permissions > Nearby devices.",
+    "allow": "Allow",
+    "later": "Not now"
   }
 }

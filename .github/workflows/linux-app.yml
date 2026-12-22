@@ -2,9 +2,11 @@ name: Linux app
 on:
   push:
     branches: [main]
-    paths: ['linux/**', 'listener/go.sum', '.github/workflows/linux-app.yml']
+    paths:
+      ['linux/**', 'server/package-lock.json', 'listener/go.sum', '.github/workflows/linux-app.yml']
   pull_request:
-    paths: ['linux/**', 'listener/go.sum', '.github/workflows/linux-app.yml']
+    paths:
+      ['linux/**', 'server/package-lock.json', 'listener/go.sum', '.github/workflows/linux-app.yml']
   workflow_dispatch:
 
 permissions:
@@ -17,6 +19,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check the Flatpak's npm sources against server/package-lock.json
+        run: python3 linux/flatpak/check-npm-sources.py
       - name: Check out phosh-toolkit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
