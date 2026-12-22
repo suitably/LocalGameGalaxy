@@ -16,6 +16,8 @@ interface GameManagerDialogProps {
   onClose: () => void;
   onPlayParty: (id: string) => void;
   onPlayLocal: (id: string) => void;
+  /** Opens the Workshop import with this item filled in. */
+  initialWorkshopId?: string | null;
 }
 
 export const GameManagerDialog: React.FC<GameManagerDialogProps> = ({
@@ -23,11 +25,12 @@ export const GameManagerDialog: React.FC<GameManagerDialogProps> = ({
   onClose,
   onPlayParty,
   onPlayLocal,
+  initialWorkshopId,
 }) => {
   const { t } = useTranslation();
   const manager = useGameManager(open);
   const { server } = manager;
-  const [workshopOpen, setWorkshopOpen] = useState(false);
+  const [workshopOpen, setWorkshopOpen] = useState(Boolean(initialWorkshopId));
 
   const noticeText = (n: ManagerNotice) => {
     if (n.kind === 'error') return t('games.tabletop.server_save_failed', { error: n.error });
@@ -132,6 +135,7 @@ export const GameManagerDialog: React.FC<GameManagerDialogProps> = ({
 
       <ImportWorkshopDialog
         open={workshopOpen}
+        initialUrl={initialWorkshopId ?? ''}
         onClose={() => {
           setWorkshopOpen(false);
           void server.refresh();
