@@ -167,6 +167,8 @@ class StarView implements RoomTransport {
 /** The star of one room and the transports that use it. */
 class RoomStarHub {
   star: ActiveStar | null = null;
+  /** Channels whose latest message the star refused (too large for the link). */
+  readonly refused = new Set<string>();
   private readonly views = new Set<StarView>();
   private named: RoomStar | null = null;
   /** The host's managers while this device hosts the star (`addHost`). */
@@ -193,6 +195,7 @@ class RoomStarHub {
     this.named = star;
     for (const view of this.views) view.detachAll();
     this.star?.transport.dispose();
+    this.refused.clear();
     this.star = star && this.open(star);
     for (const view of this.views) view.attachAll();
   }
@@ -221,11 +224,20 @@ class RoomStarHub {
     return [...this.views].find((view) => view.channels.has(channel));
   }
 
+  private readonly noteSend = (channel: string, ok: boolean): void => {
+    if (ok) this.refused.delete(channel);
+    else this.refused.add(channel);
+  };
+
   private open(star: RoomStar): ActiveStar {
     if (star.role === 'guest') {
       const { link, selfId, isOpen } = star;
       // Views echo a guest's own publishes themselves, each as it needs.
-      const transport = createClientPeerTransport(link, { selfId, localEcho: false });
+      const transport = createClientPeerTransport(link, {
+        selfId,
+        localEcho: false,
+        onSendResult: this.noteSend,
+      });
       return { role: 'guest', transport, isOpen };
     }
     const { manager, selfId } = star;
@@ -236,6 +248,7 @@ class RoomStarHub {
       relay: true,
       // The usual transport already delivers the host's own publishes to its subscribers.
       localEcho: false,
+      onSendResult: this.noteSend,
       retain: (channel, msg) => this.viewOf(channel)?.retains(msg) ?? false,
       onIncoming: (channel, msg) => {
         const to = targetOf(msg);
@@ -292,4 +305,9 @@ export function addRoomStarHost(roomId: string, selfId: string, manager: PeerHos
 /** True while this device reaches the room over the star (host of one, or guest with a link). */
 export function isRoomStarConnected(roomId: string): boolean {
   return hubs.get(roomId)?.connected() ?? false;
+}
+
+/** True while the star's latest message of a channel was too large to be sent (not delivered). */
+export function isRoomStarRefusing(roomId: string): boolean {
+  return (hubs.get(roomId)?.refused.size ?? 0) > 0;
 }

@@ -3286,6 +3286,7 @@
       "noAnswer": "The host does not answer yet. Check that the host's device is still in the party room.",
       "offline": "Cannot reach the connection service. Check your network or DNS filter.",
       "retry": "Try again",
+      "tooLarge": "The last change was too large for the direct connection and did not arrive. Try a smaller drawing without pictures.",
       "directLost": "The direct connection to the host was lost, and there is no internet to fall back on. Go to the party room and scan the host's QR code again.",
       "hostAway": "Waiting for the host to reconnect …"
     },
