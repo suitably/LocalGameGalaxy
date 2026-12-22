@@ -19,6 +19,10 @@ export class MicrophoneManager {
   private gain = 1;
   /** Removes the pending "resume on next tap" listeners, if any. */
   private disarmGestureResume: (() => void) | null = null;
+  /** The `start()` still waiting for the microphone, so a second call does not open another one. */
+  private pendingStart: Promise<void> | null = null;
+  /** Counts `stop()` calls: a start that was waiting across one gives its stream back. */
+  private stopCount = 0;
 
   constructor() {}
 
@@ -27,10 +31,24 @@ export class MicrophoneManager {
     return devices.filter((d) => d.kind === 'audioinput');
   }
 
-  public async start(deviceId?: string, gain = this.gain): Promise<void> {
-    if (this.audioContext) return;
+  /**
+   * Opens the microphone. Safe against `stop()` while the permission or device is still pending:
+   * the start then resolves without opening anything (check `isActive`).
+   */
+  public start(deviceId?: string, gain = this.gain): Promise<void> {
+    if (this.audioContext) return Promise.resolve();
     this.gain = gain;
+    if (this.pendingStart) return this.pendingStart;
+    const pending = this.open(deviceId).finally(() => {
+      if (this.pendingStart === pending) this.pendingStart = null;
+    });
+    this.pendingStart = pending;
+    return pending;
+  }
 
+  private async open(deviceId?: string): Promise<void> {
+    const stopsBefore = this.stopCount;
+    let stream: MediaStream;
     try {
       const audioConstraints: MediaTrackConstraints = {
         deviceId: deviceId ? { exact: deviceId } : undefined,
@@ -39,7 +57,7 @@ export class MicrophoneManager {
         noiseSuppression: false,
       };
       try {
-        this.mediaStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
+        stream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints });
       } catch (constraintErr: unknown) {
         const isOverconstrained =
           constraintErr instanceof DOMException && constraintErr.name === 'OverconstrainedError';
@@ -47,7 +65,7 @@ export class MicrophoneManager {
           console.warn(
             `[MicrophoneManager] Device "${deviceId}" not found, falling back to default mic.`,
           );
-          this.mediaStream = await navigator.mediaDevices.getUserMedia({
+          stream = await navigator.mediaDevices.getUserMedia({
             audio: { echoCancellation: false, autoGainControl: false, noiseSuppression: false },
           });
         } else {
@@ -55,6 +73,11 @@ export class MicrophoneManager {
         }
       }
 
+      if (stopsBefore !== this.stopCount) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      this.mediaStream = stream;
       this.audioContext = new AudioContext({ latencyHint: 'interactive' });
 
       // A context made outside a tap starts suspended on many phones, and an analyser of a
@@ -80,6 +103,8 @@ export class MicrophoneManager {
 
       this.buffer = new Float32Array(this.analyser.fftSize);
     } catch (err) {
+      // A stopped start has nothing left to report
+      if (stopsBefore !== this.stopCount) return;
       console.error('Error initializing microphone:', err);
       throw err;
     }
@@ -110,26 +135,28 @@ export class MicrophoneManager {
   }
 
   public async stop(): Promise<void> {
+    this.stopCount++;
+    this.pendingStart = null;
     this.disarmGestureResume?.();
-    if (this.mediaStream) {
-      this.mediaStream.getTracks().forEach((track) => track.stop());
-      this.mediaStream = null;
-    }
-    if (this.audioContext) {
-      this.audioContext.onstatechange = null;
-      if (this.audioContext.state !== 'closed') {
-        try {
-          await this.audioContext.close();
-        } catch (e) {
-          console.warn('[MicrophoneManager] Error closing AudioContext:', e);
-        }
-      }
-      this.audioContext = null;
-    }
+    this.mediaStream?.getTracks().forEach((track) => track.stop());
+    const context = this.audioContext;
+    // Cleared before the await: a start() during close() must open afresh, not return early
+    this.mediaStream = null;
+    this.audioContext = null;
     this.analyser = null;
     this.source = null;
     this.gainNode = null;
     this.buffer = null;
+    if (context) {
+      context.onstatechange = null;
+      if (context.state !== 'closed') {
+        try {
+          await context.close();
+        } catch (e) {
+          console.warn('[MicrophoneManager] Error closing AudioContext:', e);
+        }
+      }
+    }
   }
 
   /** Changes the input gain, also while running (e.g. from a settings slider). */
