@@ -4,14 +4,15 @@
  * `PartyRoomConnecting`: the spinner while the host's state is on its way; after
  * `CONNECTING_TOO_LONG_MS` it says so and offers "Try again" and the way back to the party room.
  * `PartyRoomNotices`: above a running game (or the lobby) when no broker answers, a direct (QR)
- * connection to the host was lost, a message was too large for the direct connection, the host
- * device is gone and took the running game with it, or the host stopped pinging.
+ * connection to the host was lost, the host device is gone and took the running game with it, a
+ * message was too large for the direct connection, or the host stopped pinging.
  */
 import React, { useState } from 'react';
 import { Alert, Button, Stack } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { LoadingState } from '../../../components/common/LoadingState';
+import { PartyGameWait } from './PartyGameWait';
 import { universalPartyManager } from '../logic/universalPartyManager';
 import { CONNECTING_TOO_LONG_MS, waitedTooLong } from '../logic/roomHealth';
 import { useLostHostNotice } from '../hooks/useLostHostNotice';
@@ -51,6 +52,7 @@ export const PartyRoomConnecting: React.FC<{
   };
   return (
     <Stack alignItems="center" gap={2} py={6}>
+      <PartyGameWait roomId={room} />
       <Alert severity="warning" sx={{ width: '100%' }}>
         {t(health.brokerDown ? 'party.status.offline' : 'party.status.noAnswer')}
       </Alert>
@@ -64,12 +66,22 @@ export const PartyRoomConnecting: React.FC<{
   );
 };
 
-export const PartyRoomNotices: React.FC<{
+interface NoticesProps {
   roomId: string | null;
   /** The device running the game (it stays the game's host after a takeover in the lobby). */
   hostId?: string;
+  /** Off in the lobby. */
   showHostAway?: boolean;
-}> = ({ roomId, hostId, showHostAway = true }) => {
+}
+
+export const PartyRoomNotices: React.FC<NoticesProps> = (props) => (
+  <>
+    {props.showHostAway !== false && <PartyGameWait roomId={props.roomId} />}
+    <ConnectionNotice {...props} />
+  </>
+);
+
+const ConnectionNotice: React.FC<NoticesProps> = ({ roomId, hostId, showHostAway = true }) => {
   const { t } = useTranslation();
   const { brokerDown, directLost, hostAway, tooLarge, retry } = usePartyRoomHealth(roomId, hostId);
   const lost = useLostHostNotice(roomId, hostId);
@@ -104,9 +116,7 @@ export const PartyRoomNotices: React.FC<{
         // In the lobby (`showHostAway` off) there is no way back to offer.
         action={showHostAway ? <BackToRoom roomId={roomId} /> : undefined}
       >
-        {t(lost.mayContinue ? 'party.status.hostChanged' : 'party.status.hostLost', {
-          name: lost.name,
-        })}
+        {t('party.status.hostLost', { name: lost.name })}
       </Alert>
     );
   }

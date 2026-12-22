@@ -142,8 +142,8 @@ describe('lostHostNotice', () => {
   const taken = takeOverHost(running, 'ben', 10);
 
   it('names the new host after a takeover during a game', () => {
-    expect(lostHostNotice(taken)).toEqual({ name: 'ben', mayContinue: false });
-    expect(lostHostNotice(taken, 'host')).toEqual({ name: 'ben', mayContinue: false });
+    expect(lostHostNotice(taken)).toEqual({ name: 'ben' });
+    expect(lostHostNotice(taken, 'host')).toEqual({ name: 'ben' });
   });
 
   it('is silent after a planned handover, in the lobby and for the next game', () => {
@@ -154,16 +154,12 @@ describe('lostHostNotice', () => {
     expect(lostHostNotice({ ...taken, statusAt: 11 })).toBeNull();
   });
 
-  it('is silent when the game goes on: another game host, or a room dice game', () => {
+  it('is silent when the game goes on: another game host, an open-state game or a mirror', () => {
     expect(lostHostNotice(taken, 'anna')).toBeNull();
-    expect(lostHostNotice({ ...taken, activeGame: 'kniffel' })).toBeNull();
-  });
-
-  it('does not call a game lost that the new host may continue', () => {
-    expect(lostHostNotice({ ...taken, activeGame: 'guessart' })).toEqual({
-      name: 'ben',
-      mayContinue: true,
-    });
+    for (const activeGame of ['kniffel', 'guessart', 'garticphone', 'storyteller'] as const) {
+      expect(lostHostNotice({ ...taken, activeGame })).toBeNull();
+    }
+    expect(lostHostNotice(takeOverHost(running, 'ben', 10, true))).toBeNull();
   });
 
   it('survives a late copy from the old host', () => {
@@ -172,6 +168,6 @@ describe('lostHostNotice', () => {
       isRoomCreator: false,
       now: 20,
     });
-    expect(lostHostNotice(merged)).toEqual({ name: 'ben', mayContinue: false });
+    expect(lostHostNotice(merged)).toEqual({ name: 'ben' });
   });
 });

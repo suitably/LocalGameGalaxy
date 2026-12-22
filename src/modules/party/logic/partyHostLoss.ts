@@ -50,7 +50,7 @@ export function hostLossSteps(
   myId: string,
   original: string,
 ): HostLossStep[] {
-  const standbys = rankHosts(state.players, standbyHosts(state));
+  const standbys = rankHosts(state, standbyHosts(state));
   if (standbys.length === 0) return [];
   const steps: HostLossStep[] = standbys.map((p) =>
     p.id === myId ? { kind: 'host' } : { kind: 'connect', join: p.hostJoin as string },

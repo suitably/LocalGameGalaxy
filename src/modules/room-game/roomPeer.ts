@@ -9,10 +9,14 @@ import {
   hostApply,
   nextHostEpoch,
   noteSeenEpoch,
+  RIVAL_ANSWER_MS,
+  rivalRun,
   revisionOrder,
   type RoomHost,
   type RoomMessage,
 } from './roomSync';
+import { adoptHost } from './roomSnapshot';
+import type { RoomRole } from './roomPeerRegistry';
 import type { RoomTransport } from './roomTransport';
 
 export interface RoomPeerOptions<S, A> {
@@ -38,6 +42,11 @@ export class RoomStatePeer<S, A> {
   private unsubscribe: (() => void) | null = null;
   /** Host: this run's epoch. Guest: the epoch of the shown state (if its host sent one). */
   private epoch: number | undefined;
+  /** The device the party names as the room's host; unknown outside a party. */
+  private roomHostId: string | null = null;
+  /** Host: the newest state of the run that replaced this one while another device hosts the room. */
+  private followedRun: RoomHost<S> | null = null;
+  private rivalAnsweredAt = 0;
 
   constructor(opts: RoomPeerOptions<S, A>) {
     this.opts = opts;
@@ -61,6 +70,25 @@ export class RoomStatePeer<S, A> {
   /** Reducer, authorize and callback may change on every render; ids and roles may not. */
   update(opts: Partial<Pick<RoomPeerOptions<S, A>, 'reducer' | 'authorize' | 'onChange'>>): void {
     this.opts = { ...this.opts, ...opts };
+  }
+
+  setRoomRole(role: RoomRole): void {
+    this.roomHostId = role.hostId;
+    if (this.hostsRoom && this.followedRun) this.hostAgain(this.followedRun);
+  }
+
+  /** The room came back to this device: go on from the run it followed, not from its old state. */
+  private hostAgain(run: RoomHost<S>): void {
+    this.followedRun = null;
+    this.host = { state: adoptHost(run.state, this.opts.playerId), rev: run.rev };
+    this.epoch = nextHostEpoch(Date.now(), run.epoch);
+    this.persist();
+    this.opts.onChange(this.host, true);
+    if (this.unsubscribe) this.publishState();
+  }
+
+  private get hostsRoom(): boolean {
+    return this.roomHostId === this.opts.playerId;
   }
 
   start(): void {
@@ -115,11 +143,34 @@ export class RoomStatePeer<S, A> {
     this.opts.persist?.(this.epoch === undefined ? this.host : { ...this.host, epoch: this.epoch });
   }
 
+  /** An old host came back with its own run: this one goes on above it. */
+  private answerRival(epoch: number | undefined): void {
+    const next = rivalRun(this.epoch, epoch);
+    if (next === null) return;
+    this.epoch = next;
+    if (Date.now() - this.rivalAnsweredAt < RIVAL_ANSWER_MS) return;
+    this.rivalAnsweredAt = Date.now();
+    this.publishState();
+  }
+
+  /** The room's new host runs the game: remember its state in case this device hosts again. */
+  private followRun(msg: Extract<RoomMessage<S, A>, { kind: 'state' }>): void {
+    const { rev, state, epoch } = msg;
+    const known = this.followedRun ?? { rev: this.host.rev, epoch: this.epoch };
+    if (revisionOrder(known, msg) <= 0) return;
+    noteSeenEpoch(epoch);
+    this.followedRun = { state, rev, epoch };
+    this.opts.persist?.(this.followedRun);
+  }
+
   private receive(msg: RoomMessage<S, A> | null | undefined): void {
     if (!msg || msg.from === this.opts.playerId) return;
     if (this.opts.isHost) {
-      if (msg.kind === 'hello') this.publishState();
+      if (msg.kind === 'state' && msg.from === this.roomHostId) this.followRun(msg);
+      else if (this.followedRun) return;
+      else if (msg.kind === 'hello') this.publishState();
       else if (msg.kind === 'action') this.applyAsHost(msg.action, msg.from);
+      else if (this.hostsRoom) this.answerRival(msg.epoch);
     } else if (
       msg.kind === 'state' &&
       revisionOrder({ rev: this.host.rev, epoch: this.epoch }, msg) > 0

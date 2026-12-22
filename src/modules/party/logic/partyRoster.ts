@@ -6,7 +6,12 @@
 import { ensureUniquePlayerName } from '../../../lib/disambiguateName';
 import { PIECE_ORDER, piecePalette, pieceColorForSlot } from '../../../lib/themeTokens';
 import { isHostJoin } from './hostJoin';
-import type { PartyPlayer, PartyRoomState, PlayerHelpers } from './universalPartyManager';
+import type {
+  PartyPlayer,
+  PartyRoomState,
+  PlayerHelpers,
+  StandbyChoice,
+} from './universalPartyManager';
 
 export const PLAYER_COLORS: readonly string[] = PIECE_ORDER.map((c) => piecePalette[c]);
 
@@ -141,6 +146,23 @@ export const isSpectatorPlayer = (players: PartyPlayer[], playerId: string): boo
   Boolean(players.find((p) => p.id === playerId)?.spectator);
 
 /**
+ * The standby choice after a merge. The newer one wins, because copies from guests may carry an
+ * older one. The host only knows its own: a newer one from elsewhere is wrong, and the host's goes
+ * above it, so the others follow the host again with its next state.
+ */
+function mergeStandby(
+  current: PartyRoomState,
+  incoming: PartyRoomState,
+  isHost: boolean,
+): StandbyChoice | undefined {
+  const own = current.standby;
+  if (!incoming.standby || incoming.standby.at <= (own?.at ?? 0)) return own;
+  if (!isHost) return incoming.standby;
+  const mine = own ?? { id: null, epoch: current.hostEpoch ?? 0 };
+  return { ...mine, at: incoming.standby.at + 1 };
+}
+
+/**
  * Room state after receiving `incoming` from another device. `current` is our state for the
  * same room, or `null` if we have none (then the incoming roster is taken as is).
  */
@@ -175,6 +197,7 @@ export function mergeIncomingState(
     stammtisch: incoming.stammtisch ?? current.stammtisch,
     // Likewise the note that a game was lost with its host (it names the game it belongs to).
     lostHost: incoming.lostHost ?? current.lostHost,
+    standby: mergeStandby(current, incoming, hostId === myId && current.hostId === myId),
     hostId,
     hostEpoch,
     left,

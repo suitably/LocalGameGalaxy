@@ -18,6 +18,14 @@ export const useAlbumReveal = ({ state, isHost, onRevealStateChange }: UseAlbumR
     (state.currentRevealStepIndex || 0) + 1,
   );
 
+  // This device became the host in the middle of a reveal: go on from what everyone sees.
+  const [wasHost, setWasHost] = useState(isHost);
+  if (isHost !== wasHost) {
+    setWasHost(isHost);
+    setLocalBookIndex(state.currentRevealBookIndex || 0);
+    setLocalRevealedStepsCount((state.currentRevealStepIndex || 0) + 1);
+  }
+
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const bottomAnchorRef = useRef<HTMLDivElement | null>(null);
 

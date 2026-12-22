@@ -97,13 +97,22 @@ jobs:
       - name: Emulator test (host, listener process and guest on Android 14)
         timeout-minutes: 15
         working-directory: android
-        run: ../scripts/pipeline/with-android-emulator.sh 34 ./gradlew --no-daemon :app:connectedDebugAndroidTest
+        run: |
+          ../scripts/pipeline/with-android-emulator.sh 34 ./gradlew --no-daemon :app:connectedDebugAndroidTest
+          ../scripts/pipeline/check-android-tests.py 34 \
+            guestJoinsAndTheServiceRunsWhileTheRoomIsOpen \
+            serviceSurvivesACrashAndAFailedReconnect
 
       # Android 17 enforces the local network permission (targetSdk 37).
       - name: Emulator test (the same on Android 17, without and with the local network permission)
         timeout-minutes: 15
         working-directory: android
-        run: ../scripts/pipeline/with-android-emulator.sh 37 ./gradlew --no-daemon :app:connectedDebugAndroidTest
+        run: |
+          ../scripts/pipeline/with-android-emulator.sh 37 ./gradlew --no-daemon :app:connectedDebugAndroidTest
+          ../scripts/pipeline/check-android-tests.py 37 \
+            guestJoinsAndTheServiceRunsWhileTheRoomIsOpen \
+            serviceSurvivesACrashAndAFailedReconnect \
+            deniedLocalNetworkMeansNoListener
 
       - name: Test report
         if: failure()

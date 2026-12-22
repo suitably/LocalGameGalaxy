@@ -44,6 +44,12 @@ export function loadRoomSnapshot<S>(
     : { state: snap.state, rev: snap.rev };
 }
 
+/** A resumed state names the new host where the game keeps one (`hostId`: deal, restart). */
+export function adoptHost<S>(state: S, hostId: string): S {
+  const s = state as S & { hostId?: unknown };
+  return typeof s?.hostId === 'string' ? { ...s, hostId } : state;
+}
+
 /** The newest of the known copies (highest `rev`, only started games), adopted by the new host. */
 export function resumeFrom<S>(
   copies: (RoomHost<S> | null | undefined)[],

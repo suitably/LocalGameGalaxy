@@ -21,6 +21,7 @@ const GAME: SealedGame<State, Action, View> = {
 type Peer = SealedRoomPeer<State, Action, View>;
 const peer = (t: ReturnType<typeof createMemoryTransport>, id: string, isHost: boolean): Peer =>
   new SealedRoomPeer(GAME, {
+    keyPair: undefined,
     transport: t,
     channel: 'c',
     playerId: id,
@@ -77,6 +78,7 @@ describe('SealedRoomPeer', () => {
     const host = peer(t, 'h', true);
     const views: number[] = [];
     const guest = new SealedRoomPeer(GAME, {
+      keyPair: undefined,
       transport: t,
       channel: 'c',
       playerId: 'g',
@@ -109,6 +111,7 @@ describe('SealedRoomPeer', () => {
     const ahead = Date.now() + 3e9;
     const guest = (id: string) =>
       new SealedRoomPeer(GAME, {
+        keyPair: undefined,
         transport: t,
         channel: 'c',
         playerId: id,
