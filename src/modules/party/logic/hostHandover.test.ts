@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { handOverHost, hostChangeFor, standbyHosts } from './hostHandover';
+import { handOverHost, hostChangeFor, lostHostNotice, standbyHosts } from './hostHandover';
 import { isHostJoin } from './hostJoin';
-import { addPresencePlayer } from './partyRoster';
-import { shouldTakeOverHost } from './partySession';
+import { addPresencePlayer, mergeIncomingState } from './partyRoster';
+import { shouldTakeOverHost, takeOverHost } from './partySession';
 import type { PartyPlayer, PartyRoomState } from './universalPartyManager';
 
 const WD = '192.168.1.20:47800:AbC-_0123456789';
@@ -129,5 +129,49 @@ describe('standby host in presence and takeover', () => {
       player('ben', { slot: 2 }),
     ]);
     expect(shouldTakeOverHost(noStandby, 'anna', seenAt, 100_000)).toBe(true);
+  });
+});
+
+describe('lostHostNotice', () => {
+  const running: PartyRoomState = {
+    ...room([player('host'), player('ben', { hostJoin: WD })]),
+    status: 'in_game',
+    statusAt: 5,
+    activeGame: 'werewolf',
+  };
+  const taken = takeOverHost(running, 'ben', 10);
+
+  it('names the new host after a takeover during a game', () => {
+    expect(lostHostNotice(taken)).toEqual({ name: 'ben', mayContinue: false });
+    expect(lostHostNotice(taken, 'host')).toEqual({ name: 'ben', mayContinue: false });
+  });
+
+  it('is silent after a planned handover, in the lobby and for the next game', () => {
+    const handed = handOverHost(running, 'host', 'ben', 10) as PartyRoomState;
+    expect(lostHostNotice(handed)).toBeNull();
+    expect(lostHostNotice(takeOverHost({ ...running, status: 'lobby' }, 'ben', 10))).toBeNull();
+    expect(lostHostNotice({ ...taken, status: 'lobby' })).toBeNull();
+    expect(lostHostNotice({ ...taken, statusAt: 11 })).toBeNull();
+  });
+
+  it('is silent when the game goes on: another game host, or a room dice game', () => {
+    expect(lostHostNotice(taken, 'anna')).toBeNull();
+    expect(lostHostNotice({ ...taken, activeGame: 'kniffel' })).toBeNull();
+  });
+
+  it('does not call a game lost that the new host may continue', () => {
+    expect(lostHostNotice({ ...taken, activeGame: 'guessart' })).toEqual({
+      name: 'ben',
+      mayContinue: true,
+    });
+  });
+
+  it('survives a late copy from the old host', () => {
+    const merged = mergeIncomingState(taken, running, {
+      myId: 'cleo',
+      isRoomCreator: false,
+      now: 20,
+    });
+    expect(lostHostNotice(merged)).toEqual({ name: 'ben', mayContinue: false });
   });
 });

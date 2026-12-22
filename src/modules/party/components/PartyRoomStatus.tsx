@@ -4,8 +4,8 @@
  * `PartyRoomConnecting`: the spinner while the host's state is on its way; after
  * `CONNECTING_TOO_LONG_MS` it says so and offers "Try again" and the way back to the party room.
  * `PartyRoomNotices`: above a running game (or the lobby) when no broker answers, a direct (QR)
- * connection to the host was lost, a message was too large for the direct connection, or the host
- * stopped pinging.
+ * connection to the host was lost, a message was too large for the direct connection, the host
+ * device is gone and took the running game with it, or the host stopped pinging.
  */
 import React, { useState } from 'react';
 import { Alert, Button, CircularProgress, Stack, Typography } from '@mui/material';
@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { universalPartyManager } from '../logic/universalPartyManager';
 import { CONNECTING_TOO_LONG_MS, waitedTooLong } from '../logic/roomHealth';
+import { useLostHostNotice } from '../hooks/useLostHostNotice';
 import { usePartyRoomHealth } from '../hooks/usePartyRoomHealth';
 
 const BackToRoom: React.FC<{ roomId: string | null }> = ({ roomId }) => {
@@ -75,6 +76,7 @@ export const PartyRoomNotices: React.FC<{
 }> = ({ roomId, hostId, showHostAway = true }) => {
   const { t } = useTranslation();
   const { brokerDown, directLost, hostAway, tooLarge, retry } = usePartyRoomHealth(roomId, hostId);
+  const lost = useLostHostNotice(roomId, hostId);
   if (brokerDown && directLost) {
     // No internet and the direct link is gone: only a new scan in the party room helps.
     return (
@@ -95,6 +97,20 @@ export const PartyRoomNotices: React.FC<{
         }
       >
         {t('party.status.offline')}
+      </Alert>
+    );
+  }
+  if (lost) {
+    return (
+      <Alert
+        severity="warning"
+        sx={{ mb: 2 }}
+        // In the lobby (`showHostAway` off) there is no way back to offer.
+        action={showHostAway ? <BackToRoom roomId={roomId} /> : undefined}
+      >
+        {t(lost.mayContinue ? 'party.status.hostChanged' : 'party.status.hostLost', {
+          name: lost.name,
+        })}
       </Alert>
     );
   }
