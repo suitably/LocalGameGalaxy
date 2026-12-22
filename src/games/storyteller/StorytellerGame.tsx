@@ -105,14 +105,10 @@ const StorytellerLocalGame: React.FC = () => {
     [publish],
   );
 
-  const {
-    joinedNames,
-    noteJoined,
-    clearJoined,
-    isCurrentTurnLocal,
-    claimPlayer,
-    toggleCurrentTurn,
-  } = useStorySeats(game, broadcastSnapshot);
+  const { noteJoined, isCurrentTurnLocal, claimPlayer, toggleCurrentTurn } = useStorySeats(
+    game,
+    broadcastSnapshot,
+  );
 
   const handleStartGame = async (options: {
     name?: string;
@@ -194,8 +190,6 @@ const StorytellerLocalGame: React.FC = () => {
         gameLoading={gameLoading}
         readerOpen={readerOpen}
         setReaderOpen={setReaderOpen}
-        joinedNames={joinedNames}
-        clearJoined={clearJoined}
         isCurrentTurnLocal={isCurrentTurnLocal}
         claimPlayer={claimPlayer}
         toggleCurrentTurn={toggleCurrentTurn}

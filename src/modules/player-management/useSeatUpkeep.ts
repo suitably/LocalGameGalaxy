@@ -5,11 +5,12 @@
  *   with the site's sender when notifications are allowed (`siteWebPush.ts`),
  * - converts records from before seats (`legacyLocalIds`) and writes this device's
  *   notification channels onto its players, then calls `persist` (save + publish),
- * - collects players who joined from another device (`noteJoined`) for a short notice,
+ * - shows a toast for players who joined from another device (`noteJoined`),
  *   also as a system notification while the app is in the background.
  */
 import { useCallback, useEffect, useState } from 'react';
 import i18n from '../../lib/i18n';
+import { useNotify } from '../../hooks/notifyContextCore';
 import { localNotificationPresenter } from '../../lib/notifications';
 import { pushClient } from '../../lib/push/pushClient';
 import { getPushRelayUrl } from '../../lib/push/pushSettings';
@@ -28,7 +29,7 @@ export function useSeatUpkeep<P extends SeatedPlayer>({
   legacyLocalIds: string[];
   persist: (players: P[]) => Promise<void>;
 }) {
-  const [joinedNames, setJoinedNames] = useState<string[]>([]);
+  const notify = useNotify();
   // Bumped when this device gets a (new) push subscription, so its seats carry it.
   const [pushEndpoint, setPushEndpoint] = useState<string | null>(null);
   const gameId = game?.id ?? null;
@@ -62,20 +63,20 @@ export function useSeatUpkeep<P extends SeatedPlayer>({
     (players: SeatedPlayer[] | undefined) => {
       if (!players?.length) return;
       const names = players.map((p) => p.name || '?');
-      setJoinedNames((prev) => [...prev, ...names]);
+      const message = i18n.t('common.playerJoined', { names: names.join(', ') });
+      notify(message, 'success');
       if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
         localNotificationPresenter
           .showNotification({
             title: gameName || 'Nexumia',
-            body: i18n.t('common.playerJoined', { names: names.join(', ') }),
+            body: message,
             tag: `joined-${gameId}`,
           })
           .catch(() => {});
       }
     },
-    [gameName, gameId],
+    [gameName, gameId, notify],
   );
 
-  const clearJoined = useCallback(() => setJoinedNames([]), []);
-  return { joinedNames, noteJoined, clearJoined };
+  return { noteJoined };
 }
