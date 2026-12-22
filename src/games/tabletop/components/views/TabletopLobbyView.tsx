@@ -23,11 +23,13 @@ import { piecePalette } from '../../../../lib/themeTokens';
 interface TabletopLobbyViewProps {
   /** Opens a route (local tabletop, party lobby with the game, or a dice game). */
   onOpen: (route: string) => void;
+  /** Workshop item to import, from "played tonight" (`?workshop=`): opens the import dialog. */
+  workshopId?: string | null;
 }
 
-export const TabletopLobbyView: React.FC<TabletopLobbyViewProps> = ({ onOpen }) => {
+export const TabletopLobbyView: React.FC<TabletopLobbyViewProps> = ({ onOpen, workshopId }) => {
   const { t } = useTranslation();
-  const [managerOpen, setManagerOpen] = useState(false);
+  const [managerOpen, setManagerOpen] = useState(Boolean(workshopId));
   const [installedGames, setInstalledGames] = useState<TabletopGameSummary[]>([]);
   const [choosing, setChoosing] = useState<TableGameEntry | null>(null);
 
@@ -135,6 +137,7 @@ export const TabletopLobbyView: React.FC<TabletopLobbyViewProps> = ({ onOpen }) 
 
       <GameManagerDialog
         open={managerOpen}
+        initialWorkshopId={workshopId}
         onClose={() => setManagerOpen(false)}
         onPlayParty={(id) => onOpen(routeFor(byId(id), 'own_devices'))}
         onPlayLocal={(id) => onOpen(routeFor(byId(id), 'shared_device'))}

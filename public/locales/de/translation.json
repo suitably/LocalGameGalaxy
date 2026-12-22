@@ -2922,6 +2922,13 @@
     "addWordShort": "Wort +"
   },
   "party": {
+    "playedTonight": {
+      "title": "Heute Abend gespielt",
+      "add": "Zu meiner Bibliothek",
+      "started": "Download gestartet",
+      "owned": "In deiner Bibliothek",
+      "failed": "Dein Server konnte es nicht laden."
+    },
     "hubBannerTitle": "Party-Raum (Mehrspieler)",
     "hubBannerSubtitle": "Ein Party-Raum für den ganzen Abend: Freunde verbinden & gemeinsam Zeichen-Stille-Post spielen.",
     "openLobby": "Party-Raum öffnen ➔",

@@ -1,0 +1,1 @@
+- **Server: the room listener is included** (#1138): the Docker image and the x64 release archives for Linux, Windows and macOS now ship `nexumia-listener` for direct party rooms. In Docker it needs `network_mode: host`; otherwise set `ROOM_LISTENER=off`.
