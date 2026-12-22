@@ -47,7 +47,8 @@ describe('buildDeviceConnectionUrl for a party lobby (#647)', () => {
     });
     const url = new URL(result);
     expect(url.origin).toBe('http://192.168.1.50:3000');
-    expect(url.pathname).toBe('/');
+    // the app routes by path: a link to `/` would show the hub
+    expect(url.pathname).toBe('/party');
     const hash = new URLSearchParams(url.hash.slice(url.hash.indexOf('?') + 1));
     expect(url.hash.startsWith('#/party?')).toBe(true);
     expect(hash.get('room')).toBe('ABC123');

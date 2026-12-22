@@ -25,7 +25,7 @@ sources:
 
 **Accepted** 2026-12-22. The maintainer delegated the decisions of [#1258](https://github.com/suitably/LocalGameGalaxy/issues/1258) to the agent ("by best practice"). Not built yet; each slice below corrects this ADR where the code disagrees. It extends [ADR-0015 §5](0015-two-host-devices.md#5-a-device-is-known-by-its-key) and replaces its rejection of signatures.
 
-Four defaults wait for the maintainer's word and are built so that they are easy to change ([Q51](../open-questions.md)): a contested host shows a line with an action, not a dialog (§4); an older app is shut out with a note (§5); invite links carry no key of the host (out of scope); a silent host is replaced by its named backup without a question, by anybody else only after that person confirms (§4).
+The maintainer accepted these four defaults on 2026-12-22 (former Q51): a contested host shows a line with an action, not a dialog (§4); an older app is shut out with a note (§5); invite links carry no key of the host (out of scope); a silent host is replaced by its named backup without a question, by anybody else only after that person confirms (§4).
 
 ## Context
 
