@@ -42,7 +42,7 @@ export const ModifierTimerBar: React.FC<ModifierTimerBarProps> = ({
             <HourglassBottomRoundedIcon
               sx={{
                 color,
-                fontSize: 20,
+                fontSize: '1.25rem',
                 animation: 'pulse 1s infinite',
                 '@keyframes pulse': {
                   '0%, 100%': { opacity: 1 },

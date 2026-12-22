@@ -28,6 +28,7 @@ export { useInvitePlayers } from './hooks/useInvitePlayers';
 export { usePartyRoomPlayers, type RoomPlayer } from './hooks/usePartyRoomPlayers';
 export { usePartyRoomGame } from './hooks/usePartyRoomGame';
 export { useSealedPartyGame } from './hooks/useSealedPartyGame';
+export { useHelpAnnouncer } from './hooks/useHelpAnnouncer';
 export { InvitePlayersButton } from './components/InvitePlayersButton';
 export { RoomMarkers } from './components/RoomMarkers';
 export { PartyHelpNotice } from './components/PartyHelpNotice';
@@ -38,7 +39,8 @@ export { PartyRoomConnecting, PartyRoomNotices } from './components/PartyRoomSta
 export { PartySheetPicker } from './components/PartySheetPicker';
 export { usePartyQrGuest, usePartyQrHost, usePartyQrRelay } from './hooks/usePartyQrJoin';
 export { usePartyDirectGuest, usePartyDirectHost } from './hooks/usePartyDirectJoin';
-export { withOffer } from './logic/qrJoin';
+export { expectsPartyStar } from './logic/partyDirectLinks';
+export { inviteUrlFor } from './logic/inviteUrl';
 export type { ScanResult } from './logic/partyQrLinks';
 export { standbyHosts } from './logic/hostHandover';
 export { chosenStandbyId } from './logic/hostJoin';

@@ -13,7 +13,6 @@ export { computeGridLayout, filterVisiblePlayers };
 
 export interface UseSessionScoringControllerOptions {
   players: PlayerRuntime[];
-  ready: boolean;
   audioRef: React.RefObject<HTMLAudioElement | null>;
   vocalsRef: React.RefObject<HTMLAudioElement | null>;
   videoRef: React.RefObject<HTMLVideoElement | null>;
@@ -39,7 +38,6 @@ export interface UseSessionScoringControllerOptions {
 
 export function useSessionScoringController({
   players,
-  ready,
   audioRef,
   vocalsRef,
   videoRef,
@@ -75,7 +73,6 @@ export function useSessionScoringController({
 
   useScoringEngine({
     players,
-    ready,
     audioRef,
     vocalsRef,
     videoRef,

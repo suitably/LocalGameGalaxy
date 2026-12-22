@@ -1,0 +1,1 @@
+- **Melodiq:** a microphone no longer stays open when you leave a song, or a phone takes over a singer, while that microphone is still starting (#948).

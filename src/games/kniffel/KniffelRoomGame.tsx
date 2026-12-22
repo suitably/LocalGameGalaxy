@@ -19,7 +19,6 @@ import {
   PartyHelpNotice,
   SkipAwayPlayers,
 } from '../../modules/party';
-import { initKniffelI18n } from './i18n';
 import {
   INITIAL_KNIFFEL_ROOM,
   kniffelRoomAllows,
@@ -33,8 +32,6 @@ import { KniffelBoard } from './components/KniffelBoard';
 import { KniffelDiceRoller } from './components/KniffelDiceRoller';
 import { KniffelRulesPicker } from './components/KniffelRulesPicker';
 import { loadKniffelRoomRules } from './components/kniffelRulesStorage';
-
-initKniffelI18n();
 
 const start = (hostId: string, players: RoomPlayer[]): KniffelRoomAction => ({
   type: 'START',

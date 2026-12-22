@@ -89,14 +89,24 @@ export interface PitchBundler {
 }
 
 /**
+ * Numbers a phone's messages. The host skips numbers it has passed for as long as the phone stays
+ * connected, so one sequence has to last for all its songs: a new one per song would leave the
+ * phone unheard until it catches up with the song before.
+ */
+export function createPitchSequence(): () => number {
+  let next = 0;
+  return () => next++;
+}
+
+/**
  * Phone side: collects voiced detections and sends them `maxFrames` at a time, or after
  * `maxWaitMs`; the first silence after singing flushes and sends one silence frame.
  */
 export function createPitchBundler(
   send: (message: PitchMessage) => void,
+  nextSeq: () => number,
   { maxFrames = 3, maxWaitMs = 100 }: { maxFrames?: number; maxWaitMs?: number } = {},
 ): PitchBundler {
-  let seq = 0;
   let pending: { at: number; frame: Omit<PitchFrame, 'dt'> }[] = [];
   let silent = true;
 
@@ -104,7 +114,7 @@ export function createPitchBundler(
     if (pending.length === 0) return;
     const frames = pending.map(({ at, frame }) => ({ dt: Math.round(now - at), ...frame }));
     pending = [];
-    send({ type: 'pitch', seq: seq++, frames });
+    send({ type: 'pitch', seq: nextSeq(), frames });
   };
 
   return {

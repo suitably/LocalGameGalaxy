@@ -6,6 +6,7 @@ import { alpha, Box, Typography, Tooltip } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { TokenWidget } from '../../logic/types';
 import { TokenWidgetView } from '../widgets/TokenWidgetView';
+import { onHover } from '../../../../lib/hover';
 
 interface SupplyPieceItemProps {
   groupName: string;
@@ -44,10 +45,10 @@ export const SupplyPieceItem: React.FC<SupplyPieceItemProps> = ({
           cursor: 'grab',
           touchAction: 'none',
           transition: 'transform 0.15s ease, border-color 0.15s ease',
-          '&:hover': {
+          ...onHover({
             transform: 'translateY(-3px)',
             borderColor: 'primary.light',
-          },
+          }),
         }}
       >
         {/* Count badge */}

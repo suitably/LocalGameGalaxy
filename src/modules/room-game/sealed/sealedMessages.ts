@@ -1,8 +1,9 @@
 /**
  * What a sealed room game supplies and what its devices send [ID: MODULE-ROOM-SEALED-MESSAGES]
  *
- * Types only; the protocol is `sealedRoomPeer.ts`.
+ * The protocol is `sealedRoomPeer.ts`.
  */
+import type { RoomTransport } from '../roomTransport';
 import type { SealedBox } from './sealCrypto';
 
 /** What a game supplies: its rules and what each player (or the table, `null`) may see. */
@@ -14,6 +15,29 @@ export interface SealedGame<S, A, V> {
   playerIds: (state: S) => string[];
   /** The view of one seat, or of the table (`null`: devices without a seat). */
   viewFor: (state: S, seat: number | null) => V;
+  /**
+   * Players who let someone see their view: helper id by helped player id. Each helper then also
+   * gets the helped player's view, sealed for the helper's device.
+   */
+  helpersOf?: (state: S) => Record<string, string>;
+}
+
+export interface SealedPeerOptions<S, V> {
+  transport: RoomTransport;
+  channel: string;
+  playerId: string;
+  isHost: boolean;
+  initialState: S;
+  /** Every view this device shows (host: for its own seat or the table). */
+  onChange: (view: V, rev: number) => void;
+  /** Host only: called after each applied action and after taking over (persistence). */
+  onState?: (state: S) => void;
+  supported?: boolean;
+  /**
+   * This device's lasting key pair, the one the room knows it by (`deviceSealKeys`). Without it no
+   * mirror can be opened, so leaving it out has to be said: `undefined`, e.g. for a pure observer.
+   */
+  keyPair: Promise<CryptoKeyPair | null> | undefined;
 }
 
 export type SealedRoomMessage<A, V> =
@@ -29,6 +53,8 @@ export type SealedRoomMessage<A, V> =
       table: V;
       /** By player id: sealed, or the view itself when sealing is unavailable. */
       seats: Record<string, { sealed: SealedBox } | { clear: V }>;
+      /** By helped player id: that player's view for the helper `by` (no box: key missing). */
+      help?: Record<string, { by: string; sealed?: SealedBox; clear?: V }>;
     }
   /** The host's whole state (`Mirror`) for the device `to` only, in case it has to take over. */
   | { kind: 'mirror'; from: string; to: string; box: SealedBox };

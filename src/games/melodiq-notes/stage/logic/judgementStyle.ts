@@ -7,7 +7,8 @@
  * opt-in setting of this device, read once and cached for the render loop.
  */
 import { colorBlindPalette, darkTokens } from '../../../../lib/themeTokens';
-import { storage, STORAGE_KEYS } from '../../../../lib/storage';
+import { STORAGE_KEYS } from '../../../../lib/storage';
+import { createStoredScalar } from '../../../../lib/storedScalar';
 
 export type JudgementPalette = 'standard' | 'colorblind';
 /** What the canvas shows a word for: the four judgements and a wrong note. */
@@ -52,22 +53,16 @@ export const judgementLabel = (kind: ShownJudgement, word: string) =>
 export const parseJudgementPalette = (raw: string | null): JudgementPalette =>
   raw === 'colorblind' ? 'colorblind' : 'standard';
 
-let cached: JudgementPalette | null = null;
+const stored = createStoredScalar(
+  STORAGE_KEYS.MELODIQ_NOTES_JUDGEMENT_PALETTE,
+  parseJudgementPalette,
+);
 
-export function getJudgementPalette(): JudgementPalette {
-  cached ??= parseJudgementPalette(storage.get(STORAGE_KEYS.MELODIQ_NOTES_JUDGEMENT_PALETTE));
-  return cached;
-}
-
-export function setJudgementPalette(palette: JudgementPalette) {
-  cached = palette;
-  storage.set(STORAGE_KEYS.MELODIQ_NOTES_JUDGEMENT_PALETTE, palette);
-}
+export const getJudgementPalette = stored.get;
+export const setJudgementPalette = stored.set;
 
 /** Colours of this device's chosen palette. */
 export const judgementColors = (): JudgementColors => JUDGEMENT_PALETTES[getJudgementPalette()];
 
 /** Forgets the cached choice (tests). */
-export const resetJudgementPaletteCache = () => {
-  cached = null;
-};
+export const resetJudgementPaletteCache = stored.reset;

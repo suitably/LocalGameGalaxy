@@ -6,6 +6,7 @@ import type { KniffelRowDef } from '../logic/kniffelRows';
 import { Die3D } from '../../../components/games/Die3D';
 import { pieceTint } from '../../../lib/pieceTint';
 import { gridLine, potentialFill, scoreNumberSx } from './kniffelBoardStyles';
+import { onHover } from '../../../lib/hover';
 
 const rowSx = { display: 'flex', alignItems: 'center', borderBottom: gridLine } as const;
 
@@ -109,7 +110,7 @@ export const KniffelScoreCell: React.FC<ScoreCellProps> = ({
         color: highlight ? 'warning.main' : scored ? 'text.primary' : 'text.disabled',
         bgcolor: (theme) =>
           highlight ? potentialFill(theme) : scored ? pieceTint(theme, playerIdx) : 'transparent',
-        '&:hover': clickable ? { bgcolor: 'action.hover' } : {},
+        ...onHover(clickable ? { bgcolor: 'action.hover' } : {}),
         ...scoreNumberSx,
       }}
     >

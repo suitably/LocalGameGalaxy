@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Box } from '@mui/material';
-import { initMelodiqI18n } from './i18n';
 import { can } from './logic/permissions';
 import { WebRTCProvider, WebRTCMockProvider } from './audio/WebRTCContext';
 import { useWebRTC } from './audio/webRTCContextCore';
@@ -18,7 +17,7 @@ import { useTVMode } from './hooks/useTVMode';
 import { useSearchFilters } from './hooks/useSearchFilters';
 import { MelodiqHomeView } from './components/MelodiqHomeView';
 import { MelodiqSubViews } from './components/MelodiqSubViews';
-import { PlaybackFeedback } from './components/PlaybackFeedback';
+import { useNotify } from '../../hooks/notifyContextCore';
 import { useGameSettingsHost } from '../../context/GameSettingsContext';
 import { useMelodiqNavigation } from './hooks/useMelodiqNavigation';
 import { useMelodiqPlayback } from './hooks/useMelodiqPlayback';
@@ -32,7 +31,6 @@ import { DownloadWaitScreen } from './components/DownloadWaitScreen';
 import { PhoneWelcomeDialog } from './components/PhoneWelcomeDialog';
 
 // Initialize i18n bundles at module load time to prevent setState side-effects during render
-initMelodiqI18n();
 
 const MelodiqGameContent: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -42,7 +40,7 @@ const MelodiqGameContent: React.FC = () => {
   const { queue, popNext, setNowPlaying, addToQueue, addNext, nowPlaying, replaceItem } =
     useQueue();
   const { jobs } = useDownloads(isClient ? 0 : 2000);
-  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+  const setFeedbackMessage = useNotify();
 
   const { manager, partyId, activeTrackerUrls } = useWebRTC();
   const {
@@ -193,12 +191,6 @@ const MelodiqGameContent: React.FC = () => {
         setFeedbackMessage={setFeedbackMessage}
         isClient={isClient}
         clientRole={clientRole}
-      />
-
-      <PlaybackFeedback
-        message={feedbackMessage}
-        onClose={() => setFeedbackMessage(null)}
-        anchorVertical="top"
       />
     </Box>
   );

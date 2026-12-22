@@ -10,6 +10,7 @@ import { ModifierTimerBar } from './ModifierTimerBar';
 import { extractPrecedingContext, evaluateRouletteWords } from '../logic/modifiers';
 import { useTurnTimer } from '../hooks/useTurnTimer';
 import type { StoryEntry, StoryGameRecord } from '../types';
+import { onHover } from '../../../lib/hover';
 
 interface StoryWriterViewProps {
   game: StoryGameRecord;
@@ -163,7 +164,11 @@ export const StoryWriterView: React.FC<StoryWriterViewProps> = ({
                   lineHeight: 1.6,
                   fontFamily: 'Georgia, serif',
                   '& fieldset': { borderColor: (theme) => alpha(theme.palette.text.primary, 0.15) },
-                  '&:hover fieldset': { borderColor: 'secondary.main' },
+                  ...onHover(
+                    { borderColor: 'secondary.main' },
+                    { borderColor: (theme) => alpha(theme.palette.text.primary, 0.15) },
+                    ' fieldset',
+                  ),
                   '&.Mui-focused fieldset': { borderColor: 'secondary.main' },
                 },
               }}

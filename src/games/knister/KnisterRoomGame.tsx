@@ -19,7 +19,6 @@ import {
   PartySheetPicker,
   SkipAwayPlayers,
 } from '../../modules/party';
-import { initKnisterI18n } from './i18n';
 import {
   INITIAL_KNISTER_ROOM,
   knisterRoomAllows,
@@ -32,8 +31,6 @@ import { KnisterBoard } from './components/KnisterBoard';
 import { KnisterDiceRoller } from './components/KnisterDiceRoller';
 import { KnisterGameOverModal } from './components/KnisterGameOverModal';
 import { KnisterSpectatorView } from './components/KnisterSpectatorView';
-
-initKnisterI18n();
 
 const start = (hostId: string, players: RoomPlayer[]): KnisterRoomAction => ({
   type: 'START',

@@ -100,7 +100,7 @@ export function useMelodiqSessionCore(
     onPlaybackUpdate,
   });
 
-  const { players, setPlayers, playersRef, ready } = useSessionPlayers({
+  const { players, setPlayers, playersRef } = useSessionPlayers({
     manager,
     activePeers,
     parsedSong,
@@ -130,7 +130,6 @@ export function useMelodiqSessionCore(
 
   const scoringCtrl = useSessionScoringController({
     players,
-    ready,
     audioRef: audioCtrl.audioRef,
     vocalsRef: audioCtrl.vocalsRef,
     videoRef: audioCtrl.videoRef,
@@ -213,7 +212,6 @@ export function useMelodiqSessionCore(
     switchTrack,
     audioCtrl,
     players,
-    ready,
     results,
     scoringCtrl,
     handleSongEndBound,

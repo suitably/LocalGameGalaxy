@@ -16,6 +16,7 @@ import PhoneIphoneIcon from '@mui/icons-material/PhoneIphoneRounded';
 import { useTranslation } from 'react-i18next';
 import type { TabletopGameSummary } from '../../logic/types';
 import { GameCardActions, type GameCardActionsProps } from './GameCardActions';
+import { onHover } from '../../../../lib/hover';
 
 interface GameCardItemProps extends GameCardActionsProps {
   game: TabletopGameSummary;
@@ -55,7 +56,7 @@ export const GameCardItem: React.FC<GameCardItemProps> = ({
   return (
     <Card
       variant="outlined"
-      sx={{ borderRadius: 3, p: 1, '&:hover': { borderColor: 'primary.main' } }}
+      sx={{ borderRadius: 3, p: 1, ...onHover({ borderColor: 'primary.main' }) }}
     >
       <CardContent sx={{ pb: 1 }}>
         <Box display="flex" justifyContent="space-between" alignItems="flex-start" gap={1}>

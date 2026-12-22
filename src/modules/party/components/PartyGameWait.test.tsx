@@ -1,8 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
+import type { ConfirmDialogProps } from '../../../components/common/ConfirmDialog';
 import { releaseRoomPeers, retainRoomPeer } from '../../room-game';
-import { GameWaitNotice, PartyGameWait } from './PartyGameWait';
+import { PartyGameWait } from './PartyGameWait';
 
+const shownDialog = vi.hoisted(() => vi.fn<(props: ConfirmDialogProps) => null>(() => null));
+vi.mock('../../../components/common/ConfirmDialog', () => ({ ConfirmDialog: shownDialog }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
 afterEach(() => releaseRoomPeers('R'));
@@ -20,18 +23,14 @@ it.each([
   expect(startAgain).not.toHaveBeenCalled();
 });
 
-it('a double tap cannot confirm: Cancel takes the place of the first button', () => {
-  const slots = (asking: boolean) => {
-    const html = renderToStaticMarkup(
-      <GameWaitNotice asking={asking} onToggle={() => {}} onConfirm={() => {}} />,
-    );
-    // The first button sits in the alert's action slot, the confirm button in its message.
-    const at = html.lastIndexOf('MuiAlert-action');
-    return { message: html.slice(0, at), action: html.slice(at) };
-  };
-  expect(slots(false).action).toContain('party.gameWait.restart');
-  expect(slots(false).message).not.toContain('<button');
-  expect(slots(true).action).toContain('common.cancel');
-  expect(slots(true).action).not.toContain('party.gameWait.confirm');
-  expect(slots(true).message).toMatch(/<button.*party\.gameWait\.confirm</s);
+it('starts again only after the dialog was confirmed', () => {
+  const startAgain = vi.fn();
+  const waitingSince = Date.now() - 6000;
+  retainRoomPeer('game', 'R', () => ({ stop: () => {}, waitingSince, startAgain }));
+  renderToStaticMarkup(<PartyGameWait roomId="R" />);
+  const dialog = shownDialog.mock.lastCall![0];
+  expect(dialog).toMatchObject({ open: false, message: 'party.gameWait.confirmMessage' });
+  expect(startAgain).not.toHaveBeenCalled();
+  dialog.onConfirm();
+  expect(startAgain).toHaveBeenCalledOnce();
 });

@@ -5,6 +5,7 @@ import TouchAppIcon from '@mui/icons-material/TouchAppRounded';
 import { useTranslation } from 'react-i18next';
 import { transitionOf } from '../../../lib/motion';
 import { useIsPhone } from '../../../hooks/useBreakpoint';
+import { onHover } from '../../../lib/hover';
 
 const KNISTER_NUMBERS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
@@ -75,7 +76,7 @@ export const KnisterNumberBar: React.FC<KnisterNumberBarProps> = ({
             <IconButton
               size="small"
               onClick={() => onSelectNumber(null)}
-              sx={{ color: 'text.secondary', '&:hover': { color: 'error.main' } }}
+              sx={{ color: 'text.secondary', ...onHover({ color: 'error.main' }) }}
             >
               <CloseIcon fontSize="small" />
             </IconButton>
@@ -138,16 +139,18 @@ export const KnisterNumberBar: React.FC<KnisterNumberBarProps> = ({
                   'box-shadow',
                 ]),
                 cursor: disabled ? 'default' : 'pointer',
-                '&:hover': !disabled
-                  ? {
-                      bgcolor: (theme) =>
-                        isSelected
-                          ? theme.palette.warning.main
-                          : alpha(theme.palette.warning.main, 0.25),
-                      borderColor: 'warning.main',
-                      transform: 'scale(1.05)',
-                    }
-                  : {},
+                ...onHover(
+                  !disabled
+                    ? {
+                        bgcolor: (theme) =>
+                          isSelected
+                            ? theme.palette.warning.main
+                            : alpha(theme.palette.warning.main, 0.25),
+                        borderColor: 'warning.main',
+                        transform: 'scale(1.05)',
+                      }
+                    : {},
+                ),
                 '&:active': !disabled ? { transform: 'scale(0.95)' } : {},
               }}
             >

@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Button, CircularProgress } from '@mui/material';
+import { Box, Button } from '@mui/material';
 import FastForwardRoundedIcon from '@mui/icons-material/FastForwardRounded';
 import { useTranslation } from 'react-i18next';
+import { LoadingState } from '../../components/common/LoadingState';
 import { buildSceneFingerprint, getOrderedElements, parseSceneData } from './excalidrawScene';
 import { ExcalidrawLazy } from './ExcalidrawLazy';
 import {
@@ -12,6 +13,7 @@ import {
 } from './excalidrawAnimation';
 import { hiddenExcalidrawChromeSx } from './excalidrawViewerStyles';
 import { useViewerFit, type ExcalidrawViewerApi } from './useViewerFit';
+import { onHover } from '../../lib/hover';
 
 interface ExcalidrawViewerProps {
   data: string | null | undefined;
@@ -170,20 +172,14 @@ export const ExcalidrawViewer: React.FC<ExcalidrawViewerProps> = ({
             borderRadius: 5,
             textTransform: 'none',
             bgcolor: 'rgba(0,0,0,0.6)',
-            '&:hover': { bgcolor: 'rgba(0,0,0,0.8)' },
+            ...onHover({ bgcolor: 'rgba(0,0,0,0.8)' }),
           }}
         >
           {t('guessart.skipAnimation')}
         </Button>
       )}
 
-      <React.Suspense
-        fallback={
-          <Box display="flex" alignItems="center" justifyContent="center" height="100%">
-            <CircularProgress size={32} />
-          </Box>
-        }
-      >
+      <React.Suspense fallback={<LoadingState size={32} fullHeight />}>
         <ExcalidrawLazy
           initialData={
             {

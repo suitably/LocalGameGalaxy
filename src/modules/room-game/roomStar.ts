@@ -38,6 +38,8 @@ export type RoomStar =
        * it opens, and only a star that is already named hears it.
        */
       isOpen: () => boolean;
+      /** Tells when the link opened or closed (`followRoomStar`); returns unsubscribe. */
+      onOpenChange?: (listener: () => void) => () => void;
     };
 
 export interface StarAwareOptions {
@@ -171,6 +173,7 @@ class RoomStarHub {
   readonly refused = new Set<string>();
   private readonly views = new Set<StarView>();
   private named: RoomStar | null = null;
+  private readonly followers = new Set<(star: RoomStar | null) => void>();
   /** The host's managers while this device hosts the star (`addHost`). */
   private hosts: CombinedPeerHost | null = null;
 
@@ -198,6 +201,16 @@ class RoomStarHub {
     this.refused.clear();
     this.star = star && this.open(star);
     for (const view of this.views) view.attachAll();
+    for (const follower of [...this.followers]) follower(star);
+  }
+
+  /** Calls `follower` with the current star now and with every later one. */
+  follow(follower: (star: RoomStar | null) => void): () => void {
+    this.followers.add(follower);
+    follower(this.named);
+    return () => {
+      this.followers.delete(follower);
+    };
   }
 
   /**
@@ -300,6 +313,14 @@ export function setRoomStar(roomId: string, star: RoomStar | null): void {
  */
 export function addRoomStarHost(roomId: string, selfId: string, manager: PeerHostLike): () => void {
   return hubOf(roomId).addHost(selfId, manager);
+}
+
+/** Calls `follower` with the room's star now and whenever another one (or none) is named. */
+export function followRoomStar(
+  roomId: string,
+  follower: (star: RoomStar | null) => void,
+): () => void {
+  return hubOf(roomId).follow(follower);
 }
 
 /** True while this device reaches the room over the star (host of one, or guest with a link). */

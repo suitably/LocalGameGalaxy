@@ -18,6 +18,29 @@ sources:
 
 Each section belongs to a closed issue. Everything that works without a device, an account, a secret or an upstream release is done in code, tests and docs; the boxes below were **not** run by an agent. Tick a box (or delete the section) when done; open a new issue if a check fails.
 
+## #965 — Capacitor 9 on real devices
+
+Done without a device: migration against the `@capacitor/cli` 9.2 Android template, web build, `cap sync`, unit tests, and the APK build in CI (`android.yml`). The app was never started on Android.
+
+Test build: artifact `nexumia-test-apks` of the `Android Build` run on the PR (`app-release.apk` is R8-shrunk and debug-signed). Locally, from the repo root with the Android SDK:
+
+```bash
+npm ci && npm run build && npx cap sync android
+cd android && ./gradlew assembleRelease -PdebugSignedRelease   # app/build/outputs/apk/release/app-release.apk
+```
+
+A debug-signed APK cannot update an installed release build: uninstall that first (this deletes its local data).
+
+- [ ] Install the **release** APK (R8) on a phone: splash screen, start, status bar and navigation bar readable in light and dark system theme.
+- [ ] Safe areas in portrait and landscape, including one device on Android 14 or older if available; keyboard does not cover inputs.
+- [ ] Android 17: the local network explanation appears once; after "Allow", LAN play with the companion server works. After "Not now", the Android settings path works.
+- [ ] Back button: closes dialogs, then navigates, then exits. Closing the local network explanation with back or a tap outside shows it again on the next start.
+- [ ] Wake lock: the screen stays on during a game.
+- [ ] Device-to-device play without the companion server (WebRTC peers), on Android 17 after "Allow" and after "Not now".
+- [ ] Room listener on the LAN: join a room hosted by it, on Android 17 after "Allow" and after "Not now".
+- [ ] Android 14 or older: status bar colour, icon contrast and padding, also with the in-app theme opposite to the system theme; the splash screen fades out.
+- [ ] Android TV: the checks under #917 with this build.
+
 ## #917 — Nexumia app on an Android TV
 
 Done without a TV: manifest, banner and `TvDevicePlugin` (debug APK built with `@capacitor/cli` 8; `aapt2 dump badging` shows a leanback-launchable activity, the banner and no required features), and the pairing between a TV page and a phone page in two browsers over the public trackers. `main` is back on `@capacitor/cli` 8 (#946).
@@ -102,7 +125,7 @@ Parity tests (solo, duet, golden, freestyle, rap fixtures) show identical notes,
 
 `reuse lint` (REUSE 3.3) passes for all files and `npm run check:licences` allows every production dependency of root, `server/` and `signaling/`; release archives get `THIRD_PARTY_LICENSES.txt`.
 
-- [ ] Answer Q25 in `docs/open-questions.md`: the real copyright holder line for own files (today `REUSE.toml` uses "LocalGameGalaxy", the only author wording in the repo) and confirm the brand/icon PNGs are own work.
+- [ ] Confirm that the brand and icon images are own work (list in [dependencies §1](tech/dependencies.md#1-reuse-compliance)). Optionally, replace `LocalGameGalaxy contributors` (chosen by an agent for Q25, #1173) with your legal name in `REUSE.toml`, README §8 and [dependencies §1](tech/dependencies.md#1-reuse-compliance).
 - [ ] After the next release, open a server archive and check `THIRD_PARTY_LICENSES.txt` and `LICENSE` are inside.
 
 ## #634 — guitar strum direction
