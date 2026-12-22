@@ -17,7 +17,7 @@ mkdir -p "$ANDROID_AVD_HOME"
 { yes || true; } | sdkmanager --install emulator platform-tools >/dev/null
 # From API 37 the images carry a minor version (android-37.0) and may exist only with 16 KB pages.
 available="$(sdkmanager --list | grep -oE 'system-images;android-[0-9.]+;google_apis(_ps16k)?;x86_64' | sort -uV)"
-image="$(grep -E "android-$api(\.[0-9]+)?;google_apis;" <<<"$available" | tail -n 1 || true)"
+image="${EMULATOR_IMAGE:-$(grep -E "android-$api(\.[0-9]+)?;google_apis;" <<<"$available" | tail -n 1 || true)}"
 [ -n "$image" ] || image="$(grep -E "android-$api(\.[0-9]+)?;" <<<"$available" | tail -n 1 || true)"
 if [ -z "$image" ]; then
   echo "with-android-emulator: no image for API $api; available:" >&2
@@ -28,8 +28,8 @@ echo "with-android-emulator: $image"
 { yes || true; } | sdkmanager --install "$image" >/dev/null
 echo no | avdmanager create avd --force --name "$name" --package "$image" --device pixel_6 >/dev/null
 
-emulator -avd "$name" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
-  -camera-back none -memory 4096 >"$log" 2>&1 &
+emulator -avd "$name" -no-window -no-audio -no-boot-anim -no-snapshot -gpu "${EMULATOR_GPU:-swiftshader_indirect}" ${EMULATOR_ARGS:-} \
+  -camera-back none -memory "${EMULATOR_MEMORY:-4096}" >"$log" 2>&1 &
 pid=$!
 # The emulator does not always end when asked; the next one must not find it still attached.
 cleanup() {
@@ -46,6 +46,10 @@ trap cleanup EXIT
 
 # sys.boot_completed alone is too early: on Android 17 the system process can restart after it, and
 # then nothing can be installed. Booted means: the same system process answers for 20 seconds.
+system_crashes() {
+  timeout 30 adb logcat -b all -d 2>/dev/null |
+    grep -E -A30 "FATAL EXCEPTION IN SYSTEM|WATCHDOG KILLING|Fatal signal|>>> system_server <<<|Exit zygote" | head -n "$1" >&2 || true
+}
 device() { timeout 10 adb shell "$@" 2>/dev/null | tr -d '\r' || true; }
 system="" stable=0
 for _ in $(seq 1 200); do
@@ -67,6 +71,7 @@ done
 if [ "$stable" -lt 10 ]; then
   echo "with-android-emulator: the emulator did not boot" >&2
   tail -n 40 "$log" >&2
+  system_crashes 200
   exit 1
 fi
 adb shell input keyevent 82
@@ -75,7 +80,7 @@ status=0
 # Gradle reports success even if the APK could not be installed; this shows why.
 if [ "$(device pidof system_server)" != "$system" ]; then
   echo "with-android-emulator: the system process restarted during the command" >&2
-  timeout 20 adb logcat -d 2>/dev/null | grep -E -A25 "FATAL EXCEPTION IN SYSTEM|WATCHDOG KILLING|Fatal signal" | head -n 80 >&2 || true
+  system_crashes 100
   [ "$status" -ne 0 ] || status=1
 fi
 exit "$status"

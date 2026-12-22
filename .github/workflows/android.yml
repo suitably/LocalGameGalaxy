@@ -122,3 +122,34 @@ jobs:
           path: |
             android/app/build/reports
             android/app/build/outputs/androidTest-results
+
+  # TEMPORARY (#1144): finds out why the Android 17 emulator does not stay up; removed before the merge.
+  diagnose:
+    name: Android 17 emulator (${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: default }
+          - { name: api 37.0, image: 'system-images;android-37.0;google_apis;x86_64' }
+          - { name: 16 KB pages, image: 'system-images;android-37.0;google_apis_ps16k;x86_64' }
+          - { name: swiftshader, gpu: swiftshader }
+          - { name: guest graphics, gpu: guest }
+          - { name: no vulkan, args: '-feature -Vulkan' }
+          - { name: 6 GB, memory: '6144' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Boot
+        env:
+          EMULATOR_IMAGE: ${{ matrix.image }}
+          EMULATOR_GPU: ${{ matrix.gpu }}
+          EMULATOR_ARGS: ${{ matrix.args }}
+          EMULATOR_MEMORY: ${{ matrix.memory }}
+        run: |
+          sudo chmod 666 /dev/kvm
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list | grep -E 'images;android-3[67].*x86_64|^ *emulator ' || true
+          scripts/pipeline/with-android-emulator.sh 37 sh -c 'adb shell getprop ro.build.fingerprint; sleep 30'
