@@ -103,9 +103,9 @@ Rules:
 6. _(partly, #1127: the app passes the binary to the server; the Flatpak module is open, see [LINUX-HOST-APP](LINUX-HOST-APP.md) step 7)_ **Ludus**: ship the binary with the app and switch the listener on in the server it starts; show the state in the window.
 7. **Android**: the same Go code behind a Capacitor plugin. Not started; needs a device.
 8. _(done by the path B work, PR #1118)_ **Tabletop on the star**: `createStarAwareMailbox` (`src/modules/room-game/starAwareMailbox.ts`) gives `useTabletopSync.ts` the room star when one exists; tracked in [SERVERLESS-ROOMS](SERVERLESS-ROOMS.md).
-9. **Melodiq (karaoke) on the star**: phone pairing is tracker-based today (ADR-0014 open point 4). Move it to the listener link, including the microphone stream.
+9. _(done, #1143)_ **Melodiq (karaoke) on the star**: phones, including their microphone pitch, use the room's star; no change to the listener was needed. [MELODIQ-ON-THE-STAR](MELODIQ-ON-THE-STAR.md).
 
-Scope until slice 6: the party lobby and the room games on `getRoomTransport()`. Tabletop rides on the same star (slice 8); Melodiq is slice 9.
+Scope until slice 6: the party lobby and the room games on `getRoomTransport()`. Tabletop rides on the same star (slice 8); Melodiq phones too (slice 9).
 
 End-to-end run of slice 5 (2026-12-21, headless Chromium 158, Vite dev server, the built server with the real listener, host and guest in separate browser contexts, both public brokers unreachable): the QR carries `wd=` and no offer; the guest is connected and both lobbies list both players; guest reload reconnects, also without `wd=` in the address bar; after a host page reload the guest is still counted and listed. 10 of 10 checks.
 

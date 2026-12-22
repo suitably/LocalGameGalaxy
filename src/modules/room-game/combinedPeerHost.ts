@@ -9,7 +9,7 @@
 import type { PeerHostLike } from './peerTransport';
 
 type MessageListener = (peerId: string, data: unknown) => void;
-type ConnectListener = (peerId: string) => void;
+type PeerListener = (peerId: string) => void;
 
 export interface CombinedPeerHost extends Required<PeerHostLike> {
   /** Adds a manager; the returned function removes it again. */
@@ -21,7 +21,8 @@ export interface CombinedPeerHost extends Required<PeerHostLike> {
 export function createCombinedPeerHost(): CombinedPeerHost {
   const members = new Map<string, { manager: PeerHostLike; stop: () => void }>();
   const messageListeners = new Set<MessageListener>();
-  const connectListeners = new Set<ConnectListener>();
+  const connectListeners = new Set<PeerListener>();
+  const disconnectListeners = new Set<PeerListener>();
   let next = 0;
 
   /** `<member>:<peer id of that member>` */
@@ -42,9 +43,13 @@ export function createCombinedPeerHost(): CombinedPeerHost {
       const stopConnects = manager.onPeerConnected?.((peerId) => {
         for (const listener of [...connectListeners]) listener(`${key}:${peerId}`);
       });
+      const stopDisconnects = manager.onPeerDisconnected?.((peerId) => {
+        for (const listener of [...disconnectListeners]) listener(`${key}:${peerId}`);
+      });
       const stop = () => {
         stopMessages();
         stopConnects?.();
+        stopDisconnects?.();
         members.delete(key);
       };
       members.set(key, { manager, stop });
@@ -60,6 +65,12 @@ export function createCombinedPeerHost(): CombinedPeerHost {
       connectListeners.add(listener);
       return () => {
         connectListeners.delete(listener);
+      };
+    },
+    onPeerDisconnected(listener) {
+      disconnectListeners.add(listener);
+      return () => {
+        disconnectListeners.delete(listener);
       };
     },
     sendToPeer(peerId, data) {

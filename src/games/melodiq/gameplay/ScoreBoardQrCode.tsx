@@ -6,6 +6,7 @@ import { useMelodiqSettings } from '../hooks/settingsContextCore';
 import { useWebRTC } from '../audio/webRTCContextCore';
 import { buildDeviceConnectionUrl } from '../../../components/connection/connectionUrl';
 import { isPartyRoomCode } from '../../../modules/party/logic/partyRoom';
+import { useLobbyDirectJoin } from '../../../components/connection/useLobbyDirectJoin';
 import { useTvScreenSession } from '../hooks/tvScreenSessionContext';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { readStringList } from '../logic/persistedState';
@@ -33,6 +34,7 @@ export const ScoreBoardQrCode: React.FC<ScoreBoardQrCodeProps> = ({
     (screen ? screen.partyId : webrtcPartyId || storage.get(STORAGE_KEYS.MELODIQ_PARTY_ID));
   const screenBaseUrl = screen?.baseUrl;
   const screenTrackers = screen?.activeTrackerUrls;
+  const directJoin = useLobbyDirectJoin(partyId ?? '');
 
   useEffect(() => {
     if (!settings.showScoreboardQrCode || !partyId) return;
@@ -53,12 +55,20 @@ export const ScoreBoardQrCode: React.FC<ScoreBoardQrCodeProps> = ({
       partyId,
       trackerUrls: trackers,
       lobby: isPartyRoomCode(partyId),
+      directJoin,
     });
 
     QRCode.toDataURL(url, { width: 250, margin: 1 })
       .then((dataUrl) => setQrDataUrl(dataUrl))
       .catch((err) => console.error('[ScoreBoardQrCode] Failed to generate QR code:', err));
-  }, [settings.showScoreboardQrCode, partyId, activeTrackerUrls, screenBaseUrl, screenTrackers]);
+  }, [
+    settings.showScoreboardQrCode,
+    partyId,
+    activeTrackerUrls,
+    screenBaseUrl,
+    screenTrackers,
+    directJoin,
+  ]);
 
   if (!settings.showScoreboardQrCode || !partyId) {
     return null;

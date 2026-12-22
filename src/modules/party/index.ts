@@ -34,6 +34,7 @@ export { PartyRoomConnecting, PartyRoomNotices } from './components/PartyRoomSta
 export { PartySheetPicker } from './components/PartySheetPicker';
 export { usePartyQrGuest, usePartyQrHost, usePartyQrRelay } from './hooks/usePartyQrJoin';
 export { usePartyDirectGuest, usePartyDirectHost } from './hooks/usePartyDirectJoin';
+export { expectsPartyStar } from './logic/partyDirectLinks';
 export { withOffer } from './logic/qrJoin';
 export type { ScanResult } from './logic/partyQrLinks';
 export { standbyHosts } from './logic/hostHandover';

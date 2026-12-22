@@ -13,6 +13,10 @@ Found by the [2026-10-18 docs-vs-code audit](reports/2026-10-18-docs-vs-code-aud
 - Q42 **[user]** Stammtisch help grant: the decision of 2026-11-22 ([STAMMTISCH](tasks/STAMMTISCH.md) §5) lets a player narrow a grant to chosen players, but the code only knows everyone (`PlayerHelpers = 'all'` in `src/modules/party/logic/universalPartyManager.ts`). Build the narrowing, or keep all-or-nothing and change the decision.
 - Q43 **[user]** resuming sealed games: [STAMMTISCH](tasks/STAMMTISCH.md) §5 says a sealed match continues when the old host returns with its persisted state. The Spieltisch host saves it (`useRoomSession.ts`), but Werewolf and Imposter (`useSealedPartyGame`) store nothing, so a reload of the host page loses the match. Persist their state on the host, or accept the loss.
 
+## Resolved 2026-12-22
+
+- Melodiq over the party room's direct connection (#1143, ADR-0014 open point 4) → decided by the agent on the maintainer's instruction: phones send pitch data, not audio, as text messages over the star; the listener stays as it is and no second peer connection is opened (the extra hop costs 0.3 ms round trip on one machine); the tracker stays as fallback. [tasks/MELODIQ-ON-THE-STAR.md](tasks/MELODIQ-ON-THE-STAR.md). This extends Q26 below: the Melodiq room transport now runs over either connection.
+
 ## Resolved 2026-12-15
 
 - Q28 Melodiq TV paths → maintainer decision (2026-12-15): Melodiq keeps one TV path, the network screen (`/games/melodiq/tv?role=screen`, WebRTC, #915/#916). The popup TV window (BroadcastChannel `melodiq_tv_control`) and the Cast/Presentation API path are removed; phones, TV and mirror render from one host state stream (`logic/hostStateStream.ts`). Plan: [melodiq-simplify-tv-and-state](tasks/melodiq-simplify-tv-and-state.md). This narrows Q4 and Q27 below; Q26 (room transport over WebRTC) is unaffected.
