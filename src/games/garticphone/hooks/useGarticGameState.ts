@@ -11,7 +11,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createInitialGarticState, getPlayerTaskForRound } from '../garticEngine';
 import { emptyGarticState, garticRoomAllows, garticRoomReducer } from '../logic/garticRoom';
 import type { GarticRoomAction } from '../logic/garticRoom';
-import { garticDrawingRefs, withGarticDrawings } from '../logic/garticDrawings';
+import {
+  garticDrawingContent,
+  garticDrawingRefs,
+  withGarticDrawings,
+} from '../logic/garticDrawings';
 import { parseGameUrlParams } from '../../../modules/sharing';
 import { useRoomBlobs, useRoomReducer } from '../../../modules/room-game';
 import {
@@ -78,8 +82,9 @@ export function useGarticGameState({ initialRoomId }: UseGarticGameStateOptions 
     keepAlive: roomId !== LOCAL_ROOM,
   });
   useEffect(() => {
-    blobs.need(garticDrawingRefs(roomState));
-  }, [blobs, roomState]);
+    // Not the placeholder before the first real state: it names nothing and would release all.
+    if (rev > 0) blobs.need(garticDrawingRefs(roomState));
+  }, [blobs, roomState, rev]);
   const gameState = useMemo(
     () => withGarticDrawings(roomState, (ref) => blobs.get(ref)),
     // `version` changes when a drawing arrives.
@@ -128,7 +133,7 @@ export function useGarticGameState({ initialRoomId }: UseGarticGameStateOptions 
         type: 'stepSubmit',
         playerId: myPlayerId,
         // A drawing goes out first, on its own; the state only names it.
-        content: taskType === 'drawing' ? blobs.put(content) : content,
+        content: taskType === 'drawing' ? garticDrawingContent(blobs.put(content)) : content,
       }),
     restartGame: () => dispatch({ type: 'restart' }),
     updateRevealState: (bookIndex: number, stepIndex: number) =>

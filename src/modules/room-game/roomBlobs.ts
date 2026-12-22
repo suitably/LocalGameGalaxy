@@ -6,9 +6,11 @@
  * in parts of `BLOB_PART_CHARS`, on its own channel and returns a reference for the state. Every
  * device keeps what it hears, so a device that becomes host already has it. A device that misses
  * a reference (late joiner, reload) asks for it with `need`, one at a time, which keeps the send
- * buffer small. The host answers the first request; if it does not have the content, everyone
- * who does answers the repeats. The reference is a hash of the content, so a part cannot
- * replace other content. Content lives in memory and ends with the game.
+ * buffer small. The host answers the first request. A repeat is answered to the whole room by the
+ * host, else by the holder whose random delay ends first; the others stay quiet. Content that
+ * nobody sends is given up after `BLOB_MAX_REQUESTS`. The reference is a hash of the content,
+ * so a part cannot replace other content. Content lives in memory until the state stops naming
+ * it or the game ends.
  */
 import type { RoomTransport } from './roomMessages';
 
@@ -21,6 +23,13 @@ export const BLOB_REQUEST_DELAY_MS = 1000;
 /** Time without a part before the request is repeated; grows with each repeat. */
 export const BLOB_RETRY_MS = 4000;
 const BLOB_RETRY_MAX_MS = 20_000;
+/** About three minutes; content sent later is still taken. */
+export const BLOB_MAX_REQUESTS = 12;
+/** A holder other than the host waits this long at least, plus up to the spread. */
+export const BLOB_REPLY_DELAY_MS = 500;
+export const BLOB_REPLY_SPREAD_MS = 2500;
+/** Bounds the number of items that are still missing parts. */
+export const BLOB_MAX_UNFINISHED = 32;
 
 type BlobMessage =
   | {
@@ -58,6 +67,8 @@ export interface RoomBlobsOptions {
   channel: string;
   playerId: string;
   isHost: boolean;
+  /** For the reply delay (tests); default `Math.random`. */
+  random?: () => number;
 }
 
 export class RoomBlobs {
@@ -69,13 +80,20 @@ export class RoomBlobs {
   private readonly incoming = new Map<string, { parts: string[]; count: number }>();
   /** Missing references in request order, with the number of requests sent for each. */
   private readonly missing = new Map<string, number>();
+  /** What the last `need` named, and of that what was given up. */
+  private named = new Set<string>();
+  private readonly lost = new Set<string>();
+  /** Delayed answers to repeated requests. */
+  private readonly replies = new Map<string, ReturnType<typeof setTimeout>>();
+  private readonly random: () => number;
   private readonly listeners = new Set<() => void>();
   private unsubscribe: (() => void) | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private asking: string | null = null;
   private changes = 0;
 
-  constructor({ transport, channel, playerId, isHost }: RoomBlobsOptions) {
+  constructor({ transport, channel, playerId, isHost, random = Math.random }: RoomBlobsOptions) {
+    this.random = random;
     this.transport = transport;
     this.channel = channel;
     this.playerId = playerId;
@@ -100,6 +118,7 @@ export class RoomBlobs {
     clearTimeout(this.timer);
     this.timer = undefined;
     this.asking = null;
+    for (const id of [...this.replies.keys()]) this.cancelReply(id);
   }
 
   get(ref: string): string | undefined {
@@ -114,12 +133,33 @@ export class RoomBlobs {
     return ref;
   }
 
-  /** Asks the room for every reference this device does not have yet. */
+  /**
+   * `refs` is everything the current state names: asks the room for what this device does not
+   * have, and releases what an earlier call named and this one does not (a new round of the
+   * game). Content no call has named yet stays: it can arrive before the state that names it.
+   */
   need(refs: readonly string[]): void {
-    for (const ref of refs) {
-      if (!this.held.has(ref) && !this.missing.has(ref)) this.missing.set(ref, 0);
+    const next = new Set(refs);
+    for (const ref of this.named) if (!next.has(ref)) this.forget(ref);
+    this.named = next;
+    for (const ref of next) {
+      if (!this.held.has(ref) && !this.missing.has(ref) && !this.lost.has(ref)) {
+        this.missing.set(ref, 0);
+      }
     }
     this.schedule();
+  }
+
+  private forget(ref: string): void {
+    this.held.delete(ref);
+    this.missing.delete(ref);
+    this.lost.delete(ref);
+    this.incoming.delete(ref);
+    this.cancelReply(ref);
+    if (this.asking !== ref) return;
+    clearTimeout(this.timer);
+    this.timer = undefined;
+    this.asking = null;
   }
 
   /** For `useSyncExternalStore`: `version` rises whenever content arrives. */
@@ -157,6 +197,7 @@ export class RoomBlobs {
     if (this.held.has(ref)) return;
     this.held.set(ref, content);
     this.missing.delete(ref);
+    this.lost.delete(ref);
     const answered = this.asking === ref;
     if (answered) {
       clearTimeout(this.timer);
@@ -171,12 +212,36 @@ export class RoomBlobs {
 
   private receive(msg: BlobMessage | null | undefined): void {
     if (!msg || msg.from === this.playerId || typeof msg.id !== 'string') return;
-    if (msg.kind === 'want') {
-      const content = this.held.get(msg.id);
-      if (content !== undefined && (this.isHost || msg.retry > 0)) {
-        this.send(msg.id, content, msg.from);
-      }
-    } else if (msg.kind === 'part') this.collect(msg);
+    if (msg.kind === 'want') this.answer(msg);
+    else if (msg.kind === 'part') {
+      // Someone is sending it: no second copy from here.
+      this.cancelReply(msg.id);
+      this.collect(msg);
+    }
+  }
+
+  private answer({ from, id, retry }: Extract<BlobMessage, { kind: 'want' }>): void {
+    const content = this.held.get(id);
+    if (content === undefined) return;
+    if (this.isHost) this.send(id, content, retry > 0 ? undefined : from);
+    else if (retry > 0 && !this.replies.has(id)) {
+      // To the whole room, so that the other holders see it and stay quiet.
+      this.replies.set(
+        id,
+        setTimeout(
+          () => {
+            this.replies.delete(id);
+            this.send(id, content);
+          },
+          BLOB_REPLY_DELAY_MS + this.random() * BLOB_REPLY_SPREAD_MS,
+        ),
+      );
+    }
+  }
+
+  private cancelReply(id: string): void {
+    clearTimeout(this.replies.get(id));
+    this.replies.delete(id);
   }
 
   private collect({ id, index, total, data }: Extract<BlobMessage, { kind: 'part' }>): void {
@@ -184,6 +249,7 @@ export class RoomBlobs {
     if (!(total >= 1 && total <= MAX_BLOB_PARTS && index >= 0 && index < total)) return;
     let entry = this.incoming.get(id);
     if (!entry || entry.parts.length !== total) {
+      if (!entry) this.makeRoom();
       entry = { parts: new Array<string>(total), count: 0 };
       this.incoming.set(id, entry);
     }
@@ -197,6 +263,13 @@ export class RoomBlobs {
     const content = entry.parts.join('');
     this.incoming.delete(id);
     if (blobRef(content) === id) this.keep(id, content);
+  }
+
+  /** Drops the oldest unfinished item, except the one asked for, when too many are open. */
+  private makeRoom(): void {
+    if (this.incoming.size < BLOB_MAX_UNFINISHED) return;
+    const oldest = [...this.incoming.keys()].find((id) => id !== this.asking);
+    if (oldest !== undefined) this.incoming.delete(oldest);
   }
 
   /** Plans the next request, if something is missing and none is planned or open. */
@@ -225,7 +298,8 @@ export class RoomBlobs {
         this.timer = undefined;
         this.asking = null;
         this.missing.delete(id);
-        this.missing.set(id, retries);
+        if (retries < BLOB_MAX_REQUESTS) this.missing.set(id, retries);
+        else this.lost.add(id);
         this.ask();
       },
       Math.min(BLOB_RETRY_MS * retries, BLOB_RETRY_MAX_MS),

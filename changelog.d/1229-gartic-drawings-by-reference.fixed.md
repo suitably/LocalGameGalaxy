@@ -1,1 +1,1 @@
-- **Drawing Telephone: large games no longer stall on the direct connection** (#1229): drawings are sent once, on their own, instead of with every game update. All devices in a room need this version to see each other's drawings.
+- **Drawing Telephone: large games no longer stall on the direct connection** (#1229): drawings are sent once, on their own, instead of with every game update. A device on an older version shows "update the app" instead of the drawing.
