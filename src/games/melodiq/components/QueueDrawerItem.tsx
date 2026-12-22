@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 import DeleteIcon from '@mui/icons-material/DeleteRounded';
 import DragHandleIcon from '@mui/icons-material/DragHandleRounded';
 import MusicNoteIcon from '@mui/icons-material/MusicNoteRounded';
-import type { QueueItem } from '../hooks/useQueue';
+import type { QueueItem } from '../hooks/queueContext';
 import type { SongParticipantsApi } from '../hooks/useSongParticipants';
 import { queuedSong } from '../logic/songParticipants';
 import { SingerActions } from './SingerActions';

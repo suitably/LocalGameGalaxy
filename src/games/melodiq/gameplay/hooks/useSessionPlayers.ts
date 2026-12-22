@@ -9,7 +9,7 @@ import { assignMicSlots, buildInitialConfigs, loadSessionInputs } from '../logic
 import { useSessionOverrideSync } from './useSessionOverrideSync';
 import { usePeerRosterSync } from './usePeerRosterSync';
 import { usePeerSessionMessages } from './usePeerSessionMessages';
-import { useBroadcastSongInfo } from './useBroadcastSongInfo';
+import { useBroadcastSongInfo } from './useHostSessionBroadcasts';
 import { createLogger } from '../../../../lib/logger';
 
 const log = createLogger('MelodiqSession');
