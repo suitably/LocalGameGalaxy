@@ -3,7 +3,7 @@
  * [ID: LOGIC-PARTY-HOST-LOSS] (ADR-0015 part A on ADR-0014 path A)
  *
  * On a room without a connection service nothing reaches the other players once the host is gone,
- * so the takeover rule (`shouldTakeOverHost`) has nobody to hear. This brings them together
+ * so the takeover rule (`hostWatch.ts`) has nobody to hear. This brings them together
  * again: when the host has been silent for `HOST_TIMEOUT_MS` and the direct connection to it has
  * been down for `LINK_DOWN_MS` (a phone that was just locked gets the time to reconnect), every
  * device goes through the same list in steps of `RELINK_STEP_MS` — each standby

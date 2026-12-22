@@ -29,15 +29,15 @@ sources:
 
 ## 2. Facts (what exists — reuse, never re-implement)
 
-| Need                       | Exists                                                                                                                                                                                                                                     |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Remote room                | Party room over `getRoomTransport(roomId)` (BroadcastChannel + MQTT `lgg/room`), encrypted with the room key (`src/modules/sync/roomKeys.ts`: `getRoomKey`, `setRoomKey`, `ensureRoomKey`); the share link carries code + key.             |
-| Guests follow the host     | Into a game: `usePartyLobbyController.ts` (`shouldFollowIntoGame` → `resolveGameRoute`). Back to the lobby: `useFollowPartyLobby`. A guest never has to pick a game.                                                                       |
-| Host comes and goes        | Host id is per tab (`sessionStorageSafe`, `STORAGE_PREFIXES.PARTY_HOST_ID`); a guest takes over after `HOST_TIMEOUT_MS` (20 s) without the host (`partySession.ts`: `shouldTakeOverHost`, `takeOverHost`, `hostEpoch`).                    |
-| Room state on this device  | `STORAGE_PREFIXES.PARTY_STATE + roomId` (last roster); `STORAGE_KEYS.HOST_ROOM_CODE` (code this device hosted last).                                                                                                                       |
-| Host-run dice games        | `usePartyRoomGame` (`features/party/hooks`) for Knister, Kniffel, Qwixx: `useRoomReducer` with a per-game `authorize(state, action, from)`. Kniffel: `kniffelRoomAllows` lets only the active player roll/hold/score, only the host start. |
-| Live, short-lived messages | `useRoomEvents` (`modules/room-game`, channel `<gameKey>_<roomId>_live`): every device gets each event once, nothing is kept, no ordering guarantee.                                                                                       |
-| Spieltisch host override   | `sessionAllows` (`tabletop/scripted/logic/session.ts`) already accepts **every** action from the host — but the host cannot see a sealed hand of another seat, so acting for a seat there needs the seat's packet (phase 4).               |
+| Need                       | Exists                                                                                                                                                                                                                                       |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Remote room                | Party room over `getRoomTransport(roomId)` (BroadcastChannel + MQTT `lgg/room`), encrypted with the room key (`src/modules/sync/roomKeys.ts`: `getRoomKey`, `setRoomKey`, `ensureRoomKey`); the share link carries code + key.               |
+| Guests follow the host     | Into a game: `usePartyLobbyController.ts` (`shouldFollowIntoGame` → `resolveGameRoute`). Back to the lobby: `useFollowPartyLobby`. A guest never has to pick a game.                                                                         |
+| Host comes and goes        | Host id is per tab (`sessionStorageSafe`, `STORAGE_PREFIXES.PARTY_HOST_ID`); a guest takes over after `HOST_TIMEOUT_MS` (20 s) without the host, the named backup by itself, anybody else after confirming (`hostWatch.ts`, `takeOverHost`). |
+| Room state on this device  | `STORAGE_PREFIXES.PARTY_STATE + roomId` (last roster); `STORAGE_KEYS.HOST_ROOM_CODE` (code this device hosted last).                                                                                                                         |
+| Host-run dice games        | `usePartyRoomGame` (`features/party/hooks`) for Knister, Kniffel, Qwixx: `useRoomReducer` with a per-game `authorize(state, action, from)`. Kniffel: `kniffelRoomAllows` lets only the active player roll/hold/score, only the host start.   |
+| Live, short-lived messages | `useRoomEvents` (`modules/room-game`, channel `<gameKey>_<roomId>_live`): every device gets each event once, nothing is kept, no ordering guarantee.                                                                                         |
+| Spieltisch host override   | `sessionAllows` (`tabletop/scripted/logic/session.ts`) already accepts **every** action from the host — but the host cannot see a sealed hand of another seat, so acting for a seat there needs the seat's packet (phase 4).                 |
 
 ## 3. Decisions
 

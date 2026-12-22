@@ -82,6 +82,47 @@ describe('the named backup', () => {
     // Everybody is silent: its person may still decide, the device does not.
     expect(watch.mustTakeOver(known, at(33))).toBe(false);
     expect(watch.mayTakeOver(known, at(33))).toBe(true);
+    expect(watch.mayClaim(known, at(24))).toBe(false);
+    expect(watch.mayClaim(known, at(33))).toBe(true);
+  });
+
+  it('alone with the host: its person may take over after 20 s, not 40', () => {
+    const { watch, at, hearAll, known } = watching('me', room({ standby }));
+    hearAll(0, 3, ['host']);
+    expect(watch.mayClaim(known, at(22))).toBe(false);
+    expect(watch.mustTakeOver(known, at(23))).toBe(false);
+    expect(watch.mayClaim(known, at(23))).toBe(true);
+  });
+});
+
+describe('anybody but the named backup', () => {
+  const known = room({ standby: { id: 'ben', epoch: 5, at: 1 } });
+
+  it('waits 20 s more while the backup is here, also when the host left the room', () => {
+    const { watch, at, hear, hearAll } = watching('me', known);
+    hearAll(0, 9, ['host', 'ben']);
+    watch.heardFarewell(known, { by: 'host', page: 'host' }, term('host'), at(10));
+    hearAll(12, 27, ['ben']);
+    expect(watch.mayTakeOver(known, at(12))).toBe(true);
+    expect(watch.mayClaim(known, at(12))).toBe(false);
+    expect(watch.mayClaim(known, at(29))).toBe(false);
+    hear(30, 'ben');
+    expect(watch.mayClaim(known, at(30))).toBe(true);
+  });
+
+  it('may take over at once when the backup is gone, too', () => {
+    const { watch, at, hearAll } = watching('me', known);
+    hearAll(0, 9, ['host', 'ben']);
+    watch.heardFarewell(known, { by: 'host', page: 'host' }, term('host'), at(10));
+    expect(watch.mayClaim(known, at(25))).toBe(true);
+  });
+
+  it('waits 40 s when the host fell silent and the backup is here', () => {
+    const { watch, at, hearAll } = watching('me', known);
+    hearAll(0, 0, ['host']);
+    hearAll(3, 42, ['ben']);
+    expect(watch.mayClaim(known, at(39))).toBe(false);
+    expect(watch.mayClaim(known, at(42))).toBe(true);
   });
 });
 

@@ -272,6 +272,20 @@ export class HostWatch {
     );
   }
 
+  /**
+   * The same for the user's own decision: while the named backup is here, it goes first. The user of
+   * the backup itself is asked only when it does not take over by itself.
+   */
+  mayClaim(room: PartyRoomState, now: number): boolean {
+    if (!this.mayTakeOver(room, now)) return false;
+    const backup = chosenStandbyId(room);
+    if (backup === this.myId()) return !this.mustTakeOver(room, now);
+    if (!backup || !this.isPresent(backup, now)) return true;
+    return this.hostLeftAt !== undefined
+      ? now - this.hostLeftAt >= HOST_TIMEOUT_MS
+      : hostSilence(this.evidence(room, now)) >= 2 * HOST_TIMEOUT_MS;
+  }
+
   /** Whether this device takes over by itself: as the named backup, unless it may be cut off. */
   mustTakeOver(room: PartyRoomState, now: number): boolean {
     if (chosenStandbyId(room) !== this.myId() || !this.mayTakeOver(room, now)) return false;

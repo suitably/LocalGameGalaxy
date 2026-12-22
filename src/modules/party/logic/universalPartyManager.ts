@@ -19,7 +19,7 @@ import { devicePublicKey, isSealingSupported } from '../../room-game/sealed';
 import { handOverHost } from './hostHandover';
 import { termOf, type HostTerm } from './hostClaims';
 import { HostWatch, PROVISIONAL_MS, type RivalHost, type Speaker } from './hostWatch';
-import { chosenStandbyId, isHostJoin } from './hostJoin';
+import { isHostJoin } from './hostJoin';
 import { endsKeptGame, type SeenGame } from './lobbyReturn';
 import { deviceCode } from './deviceCode';
 import { partyDeviceKeys } from './partyDeviceKeys';
@@ -27,8 +27,14 @@ import { PartyWire, type PartyMessage } from './partyWire';
 import { partyStandby, type StandbyStatus } from './partyStandby';
 import { forgetSealedGame } from './sealedGameKeep';
 import { addPresencePlayer, assignSlots, removePlayer } from './partyRoster';
-import { adoptState, compareOwnStates, nextUpdate, withoutFutureTimes } from './partyStates';
-import { HOST_TIMEOUT_MS, createdState, joinedState, takeOverHost } from './partySession';
+import {
+  adoptState,
+  compareOwnStates,
+  isRoomState,
+  nextUpdate,
+  withoutFutureTimes,
+} from './partyStates';
+import { createdState, joinedState, takeOverHost } from './partySession';
 
 export interface PartyPlayer {
   id: string;
@@ -37,7 +43,7 @@ export interface PartyPlayer {
   isHost: boolean;
   score: number;
   joinedAt: number;
-  /** Last join or rename of this entry; the newer copy wins when rosters merge. */
+  /** Last join or rename of this entry; the host takes the newer one from a ping. */
   updatedAt?: number;
   /** Stable seat number assigned by the host (`assignSlots`); tabletop seat of this player. */
   slot?: number;
@@ -62,10 +68,10 @@ export interface PartyRoomState {
   type?: undefined;
   roomId: string;
   hostId: string;
-  /** Raised by each host takeover (`partySession.ts`); the higher epoch's host wins a merge. */
+  /** Raised by each host takeover (`partySession.ts`); who is followed: `hostClaims.ts`. */
   hostEpoch?: number;
   status: 'lobby' | 'in_game';
-  /** When the host last changed `status`/`activeGame`; the newer one wins a merge. */
+  /** When the host last changed `status`/`activeGame`. */
   statusAt?: number;
   activeGame: PartyGameType | null;
   gameId?: string | null;
@@ -226,11 +232,7 @@ class UniversalPartyManager {
   public canClaimHost(roomId: string): boolean {
     const state = this.currentRoomState;
     if (state?.roomId !== roomId || !this.speaker) return false;
-    const now = Date.now();
-    if (!this.watch.mayTakeOver(state, now)) return false;
-    const backup = chosenStandbyId(state);
-    if (!backup || !this.watch.isPresent(backup, now)) return true;
-    return now - (this.watch.hostHeardAt(state) ?? 0) >= 2 * HOST_TIMEOUT_MS;
+    return this.watch.mayClaim(state, Date.now());
   }
 
   /** The user takes over from a host that is gone. */
@@ -706,7 +708,7 @@ class UniversalPartyManager {
     from: Speaker | null,
     isRepeat: boolean,
   ): void {
-    if (!Array.isArray(incoming.players)) return;
+    if (!isRoomState(incoming)) return;
     const room = this.currentRoomState?.roomId === roomId ? this.currentRoomState : null;
     if (from === null) {
       const [known, next] = [room?.hostEpoch ?? 0, incoming.hostEpoch ?? 0];

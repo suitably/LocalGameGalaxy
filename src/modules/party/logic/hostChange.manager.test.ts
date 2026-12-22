@@ -78,6 +78,33 @@ describe('a guest', () => {
     expect(now().hostId).toBe('ben');
   });
 
+  it('lets the named backup go first when the host leaves', async () => {
+    const { anna, ben, state } = await guest();
+    const players = state.players.map((p) =>
+      p.id === 'ben' ? { ...p, hostJoin: '192.168.1.20:47800:AbC-_0123456789' } : p,
+    );
+    const named = { ...state, players, standby: { id: 'ben', epoch: 7, at: 1 }, updatedAt: 2 };
+    await anna.state(named);
+    await anna.pingAsHost(named, { leaving: Date.now() });
+    expect(manager.canClaimHost(room)).toBe(false);
+    await pass(21, () => ben.ping());
+    expect(manager.canClaimHost(room)).toBe(true);
+  });
+
+  it('takes over by itself as the named backup, also after it joined again', async () => {
+    const { me, anna, ben, state } = await guest();
+    const players = state.players.map((p) =>
+      p.id === me ? { ...p, hostJoin: '192.168.1.20:47800:AbC-_0123456789' } : p,
+    );
+    // The same name as before is no news for the host, so its entry for this player stays older.
+    manager.joinParty(room, 'Me');
+    const named = { ...state, players, standby: { id: me, epoch: 7, at: 1 }, updatedAt: 2 };
+    await anna.state(named);
+    await anna.pingAsHost(named, { leaving: Date.now() });
+    await pass(4, () => ben.ping());
+    expect(now().hostId).toBe(me);
+  });
+
   it('goes back with the device that replaced a host by mistake', async () => {
     const { anna, ben, state, taken } = await guest();
     await ben.state(taken);

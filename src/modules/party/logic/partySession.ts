@@ -72,7 +72,8 @@ export function createdState(
       status: previous?.status || 'lobby',
       activeGame: previous?.activeGame || null,
       ...kept,
-      players,
+      // Somebody else may have hosted it before.
+      players: markHost(players, hostId),
       updatedAt: now,
     },
   };

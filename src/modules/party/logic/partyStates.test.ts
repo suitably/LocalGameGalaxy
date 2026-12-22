@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { handOverHost } from './hostHandover';
-import { adoptState, compareOwnStates, nextUpdate, withoutFutureTimes } from './partyStates';
+import {
+  adoptState,
+  compareOwnStates,
+  isRoomState,
+  nextUpdate,
+  withoutFutureTimes,
+} from './partyStates';
 import { takeOverHost } from './partySession';
 import type { PartyPlayer, PartyRoomState } from './universalPartyManager';
 
@@ -26,6 +32,26 @@ const room = (extra: Partial<PartyRoomState> = {}): PartyRoomState => ({
   ...extra,
 });
 
+describe('isRoomState', () => {
+  it('accepts what a host sends, also without the optional fields', () => {
+    expect(isRoomState(room())).toBe(true);
+    expect(isRoomState(room({ left: { ben: 3 }, stammtisch: 'Friday' }))).toBe(true);
+  });
+
+  it('refuses fields that would break whoever reads them', () => {
+    const wrong = [
+      { hostId: 1 },
+      { updatedAt: '1' },
+      { stammtisch: {} },
+      { left: null },
+      { players: {} },
+      { players: [null] },
+    ];
+    for (const extra of wrong)
+      expect(isRoomState({ ...room(), ...extra } as unknown as PartyRoomState)).toBe(false);
+  });
+});
+
 describe('adoptState', () => {
   it('replaces what the device knew, however new that looks', () => {
     const known = room({
@@ -47,6 +73,14 @@ describe('adoptState', () => {
     expect(me(room({ players: [player('host')] }))).toMatchObject({ name: 'New', slot: undefined });
     const heard = player('me', { name: 'New (2)', updatedAt: 20, slot: 1, score: 3 });
     expect(me(room({ players: [heard] }))).toEqual(heard);
+  });
+
+  it('takes from the host whether this device could host, like every other device', () => {
+    // Joined again under the same name: the host sees no change and keeps its older entry.
+    const known = room({ players: [player('host'), player('me', { updatedAt: 20 })] });
+    const listed = room({ players: [player('host'), player('me', { hostJoin: 'join-data' })] });
+    const me = adoptState(known, listed, 'me').players.find((p) => p.id === 'me');
+    expect(me).toMatchObject({ updatedAt: 20, hostJoin: 'join-data' });
   });
 
   it('believes the host that removed this player', () => {
