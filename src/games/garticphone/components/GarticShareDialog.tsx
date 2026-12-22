@@ -10,13 +10,14 @@ import {
 } from '@mui/material';
 import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
 import { useTranslation } from 'react-i18next';
+import { shareOrigin } from '../../../lib/secondScreen';
 import { getRoomKey } from '../../../modules/sync/roomKeys';
 import { buildPartyShareUrl } from '../../../modules/party';
 import { ShareLinkBlock } from '../../../modules/sharing/ShareLinkBlock';
 
 const shareUrlFor = (roomId: string) =>
   buildPartyShareUrl({
-    origin: window.location.origin,
+    origin: shareOrigin(),
     pathname: window.location.pathname,
     roomId,
     roomKey: getRoomKey(roomId),

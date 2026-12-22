@@ -2,7 +2,7 @@
 // plugin and joins as a guest over WebRTC, as src/lib/webrtc/logic/directJoin.ts does.
 window.roomTest = (() => {
   const plugin = window.Capacitor.registerPlugin('RoomListener');
-  const test = { result: 'running' };
+  const test = { result: 'running', closed: false };
   const frames = [];
   let guest = null;
   let connection = null;
@@ -25,6 +25,10 @@ window.roomTest = (() => {
 
   void plugin.addListener('frame', (event) => {
     if (event.connection === connection) frames.push(JSON.parse(event.data));
+  });
+
+  void plugin.addListener('closed', (event) => {
+    if (event.connection === connection) test.closed = true;
   });
 
   test.start = (step) => {
@@ -93,6 +97,15 @@ window.roomTest = (() => {
     await connect('second');
     const roster = await frame('roster');
     if (roster.ids.join() !== 'anna') throw new Error(`roster: ${roster.ids}`);
+  };
+
+  test.reconnectFails = async () => {
+    try {
+      await connect('while the port is in use');
+    } catch {
+      return;
+    }
+    throw new Error('connected');
   };
 
   test.leave = async () => {

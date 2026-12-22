@@ -1,1 +1,1 @@
-- **Android app: invite links to a party room** (#1144) named an address inside the phone (`https://localhost`) that no guest could open; they now open the hosted app.
+- **Android app: links for others** (#1144) (party room, shared sessions, Gartic Phone, word duel) named an address inside the phone (`https://localhost`) that nobody else could open; they now open the hosted app.

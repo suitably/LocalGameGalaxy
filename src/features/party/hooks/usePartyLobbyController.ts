@@ -26,7 +26,7 @@ import { captureInviteKey, ensureRoomKey, getRoomKey } from '../../../modules/sy
 import { useStammtisch } from './useStammtisch';
 import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
 import { getHelperUrl, isHelperActive } from '../../../lib/companion/companionSettings';
-import { currentScreenPlatform, screenOrigin } from '../../../lib/secondScreen';
+import { shareOrigin } from '../../../lib/secondScreen';
 
 export function usePartyLobbyController(initialRoomId?: string) {
   const navigate = useNavigate();
@@ -197,8 +197,7 @@ export function usePartyLobbyController(initialRoomId?: string) {
 
   const buildShareUrl = () =>
     buildPartyShareUrl({
-      // The Android app runs on its own localhost; its guests open the hosted app.
-      origin: screenOrigin(currentScreenPlatform()),
+      origin: shareOrigin(),
       pathname: window.location.pathname,
       roomId,
       roomKey: getRoomKey(roomId),

@@ -6,14 +6,18 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.ActivityManager;
 import android.content.Context;
+import android.os.Process;
 import android.os.SystemClock;
 import android.webkit.WebView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.DatagramSocket;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -30,6 +34,7 @@ import org.junit.runner.RunWith;
 public class RoomListenerDeviceTest {
 
     private static final long WAIT_MS = 60_000;
+    private static final int PORT = 47800;
 
     private ActivityScenario<MainActivity> app;
 
@@ -51,22 +56,57 @@ public class RoomListenerDeviceTest {
 
     @Test
     public void guestJoinsAndTheServiceRunsWhileTheRoomIsOpen() throws Exception {
-        evaluate("roomTest.start(() => roomTest.describeOnly())");
-        waitFor("roomTest.result", "\"ok\"");
+        step("describeOnly");
         assertFalse("runs only for asking", serviceInForeground());
 
-        evaluate("roomTest.start(() => roomTest.hostAndJoin())");
-        waitFor("roomTest.result", "\"ok\"");
+        step("hostAndJoin");
         assertTrue("no foreground service", serviceInForeground());
 
-        evaluate("roomTest.start(() => roomTest.reconnectHost())");
-        waitFor("roomTest.result", "\"ok\"");
+        step("reconnectHost");
+        leave();
+    }
 
-        evaluate("roomTest.start(() => roomTest.leave())");
+    /** A crash in the background: Android would not let a stopped service start again there. */
+    @Test
+    public void serviceSurvivesACrashAndAFailedReconnect() throws Exception {
+        step("describeOnly");
+        step("hostAndJoin");
+
+        Process.killProcess(listenerPid());
+        waitFor("roomTest.closed", "true");
+        try (DatagramSocket portInUse = new DatagramSocket(PORT)) {
+            step("reconnectFails");
+        }
+        assertTrue("service gone after a failed reconnect", serviceInForeground());
+
+        step("hostAndJoin");
+        assertTrue("service gone after the reconnect", serviceInForeground());
+        leave();
+    }
+
+    private void step(String name) throws InterruptedException {
+        evaluate("roomTest.start(() => roomTest." + name + "())");
         waitFor("roomTest.result", "\"ok\"");
+    }
+
+    private void leave() throws InterruptedException {
+        step("leave");
         long end = SystemClock.elapsedRealtime() + WAIT_MS;
         while (serviceRunning() && SystemClock.elapsedRealtime() < end) SystemClock.sleep(200);
         assertFalse("service still runs", serviceRunning());
+    }
+
+    /** The app sees only its own processes in /proc. */
+    private static int listenerPid() throws IOException {
+        File[] entries = new File("/proc").listFiles((dir, name) -> name.matches("\\d+"));
+        for (File entry : entries == null ? new File[0] : entries) {
+            try (InputStream in = new FileInputStream(new File(entry, "cmdline"))) {
+                if (readAll(in).contains("libnexumia_listener.so")) return Integer.parseInt(entry.getName());
+            } catch (IOException e) {
+                // ended meanwhile
+            }
+        }
+        throw new IOException("no listener process");
     }
 
     private String evaluate(String script) throws InterruptedException {

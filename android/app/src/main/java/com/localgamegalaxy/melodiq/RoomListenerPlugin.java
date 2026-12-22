@@ -1,6 +1,7 @@
 package com.localgamegalaxy.melodiq;
 
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.os.Build;
 import android.util.Log;
 import com.getcapacitor.JSArray;
@@ -38,6 +39,10 @@ public class RoomListenerPlugin extends Plugin implements RoomListenerHelper.Eve
     /** How long guests wait for the host page after it reloaded or the listener crashed. */
     private static final long IDLE_STOP_MS = 60_000;
 
+    /** From Android 17 an app that targets it needs this permission to reach guests in the LAN. */
+    private static final int LOCAL_NETWORK_API = 37;
+    private static final String LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK";
+
     /** Everything about the process happens on this thread, in the order of the page's calls. */
     private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor();
 
@@ -57,6 +62,8 @@ public class RoomListenerPlugin extends Plugin implements RoomListenerHelper.Eve
             JSObject result = new JSObject();
             boolean startedHere = false;
             try {
+                // Otherwise the QR code would offer a connection that cannot work.
+                if (!mayReachGuests()) throw new IOException("no permission for the local network");
                 if (ready == null) startedHere = launch();
                 result.put("available", true);
                 result.put("udpPort", ready.getInt("udp"));
@@ -81,16 +88,20 @@ public class RoomListenerPlugin extends Plugin implements RoomListenerHelper.Eve
             return;
         }
         run(() -> {
-            cancelIdleStop();
             try {
                 launch();
                 connection = name;
                 helper.send("{\"t\":\"connect\"}");
             } catch (IOException e) {
-                stopHosting();
+                // The page tries again. After a crash the service is still there and has to stay for
+                // that (see onExit); the first failure starts the clock, later ones do not reset it.
+                connection = null;
+                stopHelper();
+                if (idleStop == null) stopWhenIdle();
                 call.reject("room listener: " + e.getMessage());
                 return;
             }
+            cancelIdleStop();
             RoomListenerService.start(getContext());
             call.resolve();
         });
@@ -174,6 +185,15 @@ public class RoomListenerPlugin extends Plugin implements RoomListenerHelper.Eve
         return new JSObject().put("connection", connection);
     }
 
+    private boolean mayReachGuests() {
+        Context context = getContext();
+        return (
+            Build.VERSION.SDK_INT < LOCAL_NETWORK_API ||
+            context.getApplicationInfo().targetSdkVersion < LOCAL_NETWORK_API ||
+            context.checkSelfPermission(LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED
+        );
+    }
+
     /** Starts the listener if it does not run; true if this call started it. */
     private boolean launch() throws IOException {
         if (helper != null) return false;
@@ -230,6 +250,7 @@ public class RoomListenerPlugin extends Plugin implements RoomListenerHelper.Eve
         cancelIdleStop();
         idleStop = worker.schedule(
             () -> {
+                idleStop = null;
                 if (connection == null) stopHosting();
             },
             IDLE_STOP_MS,
