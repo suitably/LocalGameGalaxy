@@ -3,7 +3,7 @@ import { createMemoryTransport } from '../../../modules/room-game/roomTransport'
 import { RoomStatePeer } from '../../../modules/room-game/roomPeer';
 import { stampSender } from '../../../modules/room-game/peerTransport';
 import type { SongMeta } from '../db';
-import type { QueueItem } from '../hooks/useQueue';
+import type { QueueItem } from '../hooks/queueContext';
 import {
   canEditQueueItem,
   canForcePlay,
