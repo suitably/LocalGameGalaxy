@@ -87,6 +87,8 @@ export class TableMirrorPeer {
   private behind = false;
   /** Host: the last change did not fit into a message. */
   private oversize = false;
+  /** Host: that revision, so a repeated `hello` does not serialize it again. */
+  private oversizeTable: TabletopGameDefinition | null = null;
   private reported = false;
   /** Host: the room has named another device host since this one took the table. */
   private superseded = false;
@@ -155,6 +157,8 @@ export class TableMirrorPeer {
   /** Host: the table after a change. */
   setTable(table: TabletopGameDefinition): void {
     if (!this.hosting) return;
+    // Played on as the room's host: what the host before still holds is no longer newer.
+    if (this.hostsRoom && this.current && this.current !== table) this.superseded = false;
     this.current = table;
     this.enqueue(() => this.sendTable());
   }
@@ -258,7 +262,8 @@ export class TableMirrorPeer {
     }
     const head = { from, to: to.id, channel, run: this.run, seq: ++this.seq };
     let body: Body = { ...head, ...content };
-    this.oversize = !fitsMessage(body);
+    this.oversize = table === this.oversizeTable || !fitsMessage(body);
+    this.oversizeTable = this.oversize ? table : null;
     // Nothing is better than an old table that looks like the current one.
     if (this.oversize) body = { ...head, drop: true };
     const box = await this.sealChannel.sealForDevice(to.key, body);

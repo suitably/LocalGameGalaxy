@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { createMemoryTransport, type RoomRole } from '../../../../modules/room-game';
 import { generateSealKeyPair, packPublicKey } from '../../../../modules/room-game/sealed';
 import { TableMirrorPeer, type TableMirrorMessage } from '../tableMirrorPeer';
@@ -249,6 +249,23 @@ describe('TableMirrorPeer', () => {
     expect(x(s)).toBe(7);
   });
 
+  it('keeps what the returned host played over a later copy of the one in between', async () => {
+    const { h, s, link, roles, settle } = await running();
+    link.down = true;
+    await roles('s', 'h', 'h'); // `running` is lost, and `s` drops out.
+    await settle();
+    await roles('h', null, 's', 'h');
+    await settle();
+    h.setTable(table(50));
+    await settle();
+    link.down = false;
+    await roles('h', null, 's', 's');
+    await settle();
+    // It offered its old table first, then learned that h runs the table.
+    expect(s.isHost).toBe(false);
+    expect(x(h)).toBe(50);
+  });
+
   /** A large Workshop import: images inlined into the widgets. */
   const large = (at: number) => {
     const game = table(at);
@@ -265,6 +282,12 @@ describe('TableMirrorPeer', () => {
     // Only the word to drop the old copy went out.
     expect(JSON.stringify(mirrors().at(-1)).length).toBeLessThan(2000);
     expect(s.canContinue).toBe(false);
+    // Asked again, the host does not serialize the same table a second time.
+    const encode = vi.spyOn(TextEncoder.prototype, 'encode');
+    s.hello();
+    await settle();
+    expect(encode.mock.calls.filter(([text]) => (text?.length ?? 0) > 1_000_000)).toHaveLength(0);
+    encode.mockRestore();
     h.setTable(table(3));
     await settle();
     expect(h.tooLarge).toBe(false);
