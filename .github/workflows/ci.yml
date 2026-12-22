@@ -130,6 +130,9 @@ jobs:
       - name: Run Unit Tests
         run: npm test -- --reporter=default --reporter=github-actions
 
+      - name: Run Tabletop Simulator compatibility harness tests
+        run: npm run test:tts-compat
+
   # Not in ci-ok `needs` (coverage roughly doubles the Vitest time, #850): informational for now.
   coverage-ratchet:
     name: Coverage Ratchet (logic/)

@@ -30,34 +30,29 @@ test('analyzeLua: reports syntax errors instead of throwing', () => {
 });
 
 test('fixture: parsed by the real importer, tier A, scripts and hosts reported', async () => {
-  const parser = await loadParser();
-  try {
-    const { parseTtsSaveFile, sanitizeTtsUrl, classifyTtsObject } = parser.mod;
-    const r = analyzeSave(fixture(), {
-      parse: parseTtsSaveFile,
-      classify: classifyTtsObject,
-      sanitizeUrl: sanitizeTtsUrl,
-    });
-    assert.equal(r.tier, 'A');
-    assert.deepEqual(r.objects, {
-      ...r.objects,
-      total: 5,
-      converted: 4,
-      degraded: 1,
-      dropped: 0,
-    });
-    assert.deepEqual(r.decks, [{ guid: 'deck01', expected: 3, actual: 3 }]);
-    assert.equal(r.images.insecure, 0);
-    assert.ok(r.images.hosts['steamusercontent-a.akamaihd.net']);
-    assert.equal(r.scripts.global, true);
-    assert.equal(r.scripts.objects, 1);
-    assert.ok(r.scripts.calls.includes('Wait.time'));
-    assert.deepEqual(r.projection, { B: false, C: true });
-    // Global `self.createButton` has no object to sit on and `dealCards` calls Wait.time.
-    assert.deepEqual(r.scripts.buttons, { total: 1, translated: 0 });
-  } finally {
-    parser.cleanup();
-  }
+  const { parseTtsSaveFile, sanitizeTtsUrl, classifyTtsObject } = await loadParser();
+  const r = analyzeSave(fixture(), {
+    parse: parseTtsSaveFile,
+    classify: classifyTtsObject,
+    sanitizeUrl: sanitizeTtsUrl,
+  });
+  assert.equal(r.tier, 'A');
+  assert.deepEqual(r.objects, {
+    ...r.objects,
+    total: 5,
+    converted: 4,
+    degraded: 1,
+    dropped: 0,
+  });
+  assert.deepEqual(r.decks, [{ guid: 'deck01', expected: 3, actual: 3 }]);
+  assert.equal(r.images.insecure, 0);
+  assert.ok(r.images.hosts['steamusercontent-a.akamaihd.net']);
+  assert.equal(r.scripts.global, true);
+  assert.equal(r.scripts.objects, 1);
+  assert.ok(r.scripts.calls.includes('Wait.time'));
+  assert.deepEqual(r.projection, { B: false, C: true });
+  // Global `self.createButton` has no object to sit on and `dealCards` calls Wait.time.
+  assert.deepEqual(r.scripts.buttons, { total: 1, translated: 0 });
 });
 
 test('tier: parse error, GUID collision, http image, assetbundle', () => {
