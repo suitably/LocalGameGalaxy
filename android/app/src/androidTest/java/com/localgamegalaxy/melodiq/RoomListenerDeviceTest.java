@@ -3,7 +3,6 @@ package com.localgamegalaxy.melodiq;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assume.assumeTrue;
 
 import android.app.ActivityManager;
 import android.app.Instrumentation;
@@ -15,6 +14,7 @@ import android.os.SystemClock;
 import android.webkit.WebView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -65,8 +65,8 @@ public class RoomListenerDeviceTest {
 
     /** Runs first (name order): a granted permission cannot be taken back without ending the app. */
     @Test
+    @SdkSuppress(minSdkVersion = LOCAL_NETWORK_API)
     public void deniedLocalNetworkMeansNoListener() throws Exception {
-        assumeTrue("no such permission before Android 17", Build.VERSION.SDK_INT >= LOCAL_NETWORK_API);
         assertFalse("already allowed", localNetworkAllowed());
         step("describeUnavailable");
 

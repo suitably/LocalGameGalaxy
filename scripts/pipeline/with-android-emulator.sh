@@ -29,7 +29,7 @@ echo "with-android-emulator: $image"
 echo no | avdmanager create avd --force --name "$name" --package "$image" --device pixel_6 >/dev/null
 
 emulator -avd "$name" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
-  -camera-back none -memory 3072 >"$log" 2>&1 &
+  -camera-back none -memory 4096 >"$log" 2>&1 &
 pid=$!
 # The emulator does not always end when asked; the next one must not find it still attached.
 cleanup() {
@@ -44,17 +44,38 @@ cleanup() {
 }
 trap cleanup EXIT
 
-booted=""
-for _ in $(seq 1 150); do
+# sys.boot_completed alone is too early: on Android 17 the system process can restart after it, and
+# then nothing can be installed. Booted means: the same system process answers for 20 seconds.
+device() { timeout 10 adb shell "$@" 2>/dev/null | tr -d '\r' || true; }
+system="" stable=0
+for _ in $(seq 1 200); do
   kill -0 "$pid" 2>/dev/null || break
-  booted="$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
-  [ "$booted" = 1 ] && break
+  now=""
+  if [ "$(device getprop sys.boot_completed)" = 1 ] && [ -n "$(device pm path android)" ]; then
+    now="$(device pidof system_server)"
+  fi
+  if [ -n "$now" ] && [ "$now" = "$system" ]; then
+    stable=$((stable + 1))
+  else
+    [ -z "$system" ] || echo "with-android-emulator: the system process restarted"
+    stable=0
+  fi
+  system="$now"
+  [ "$stable" -ge 10 ] && break
   sleep 2
 done
-if [ "$booted" != 1 ]; then
+if [ "$stable" -lt 10 ]; then
   echo "with-android-emulator: the emulator did not boot" >&2
   tail -n 40 "$log" >&2
   exit 1
 fi
 adb shell input keyevent 82
-"$@"
+status=0
+"$@" || status=$?
+# Gradle reports success even if the APK could not be installed; this shows why.
+if [ "$(device pidof system_server)" != "$system" ]; then
+  echo "with-android-emulator: the system process restarted during the command" >&2
+  timeout 20 adb logcat -d 2>/dev/null | grep -E -A25 "FATAL EXCEPTION IN SYSTEM|WATCHDOG KILLING|Fatal signal" | head -n 80 >&2 || true
+  [ "$status" -ne 0 ] || status=1
+fi
+exit "$status"
