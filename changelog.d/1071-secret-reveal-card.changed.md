@@ -1,0 +1,1 @@
+- One shared "pass the phone, tap to reveal" card for Imposter, Werewolf and Whisperword: the closed and open cards now look the same in all three games (Imposter keeps its red and green open cards). (#1071)
