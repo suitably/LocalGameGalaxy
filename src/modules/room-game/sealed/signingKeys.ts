@@ -19,14 +19,14 @@ import { isPackedPublicKey, packPublicKey, type SealedBox } from './sealCrypto';
 import { generateSignKeyPair, type DeviceIdentity } from './signCrypto';
 
 /** Asks devices which signing key their open page uses. */
-export interface KeyQuestion {
+interface KeyQuestion {
   nonce: string;
   /** The player ids that shall answer; everybody without it. */
   to?: readonly string[];
 }
 
 /** The answer to one question, for the device that asked it. */
-export interface KeyBox {
+interface KeyBox {
   to: string;
   nonce: string;
   box: SealedBox;
@@ -44,7 +44,7 @@ export interface KeyTalk {
 /** The last counter by kind of message. */
 export type Counters = Readonly<Record<string, number>>;
 
-export interface VouchedKey {
+interface VouchedKey {
   id: string;
   identity: DeviceIdentity;
   last: Counters;
@@ -55,7 +55,7 @@ interface Signer {
   identity: DeviceIdentity;
 }
 
-export interface SigningKeysOptions {
+interface SigningKeysOptions {
   /** This device's key pair as player `myId`. */
   keyPair: Promise<CryptoKeyPair | null>;
   myId: string;
