@@ -106,8 +106,6 @@ jobs:
       # Android 17 enforces the local network permission (targetSdk 37).
       - name: Emulator test (the same on Android 17, without and with the local network permission)
         timeout-minutes: 15
-        env:
-          EMULATOR_IMAGE: system-images;android-37.2;google_atd;x86_64
         working-directory: android
         run: |
           ../scripts/pipeline/with-android-emulator.sh 37 ./gradlew --no-daemon :app:connectedDebugAndroidTest
@@ -124,34 +122,3 @@ jobs:
           path: |
             android/app/build/reports
             android/app/build/outputs/androidTest-results
-
-  # TEMPORARY (#1144): finds out why the Android 17 emulator does not stay up; removed before the merge.
-  diagnose:
-    name: Android 17 emulator (${{ matrix.name }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: google_atd, image: 'system-images;android-37.2;google_atd;x86_64' }
-          - { name: aosp_atd, image: 'system-images;android-37.2;aosp_atd;x86_64' }
-          - { name: aosp, image: 'system-images;android-37.2;default;x86_64' }
-          - { name: no GLDMA, args: '-feature -GLDMA,-GLDMA2' }
-          - { name: no direct memory, args: '-feature -GLDirectMem' }
-          - { name: no ReadColorBufferDma, args: '-feature -ReadColorBufferDma' }
-          - { name: hardware keys, args: '-prop qemu.hw.mainkeys=1' }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Boot
-        env:
-          EMULATOR_IMAGE: ${{ matrix.image }}
-          EMULATOR_GPU: ${{ matrix.gpu }}
-          EMULATOR_ARGS: ${{ matrix.args }}
-          EMULATOR_MEMORY: ${{ matrix.memory }}
-        run: |
-          sudo chmod 666 /dev/kvm
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list | grep -E 'images;android-3[67].*x86_64|^ *emulator ' || true
-          scripts/pipeline/with-android-emulator.sh 37 sh -c 'adb shell getprop ro.build.fingerprint; adb shell dumpsys webviewupdate | head -8; sleep 60'

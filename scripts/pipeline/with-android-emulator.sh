@@ -15,12 +15,15 @@ log="$(mktemp)"
 mkdir -p "$ANDROID_AVD_HOME"
 # yes ends with SIGPIPE when sdkmanager has read enough
 { yes || true; } | sdkmanager --install emulator platform-tools >/dev/null
-# From API 37 the images carry a minor version (android-37.0) and may exist only with 16 KB pages.
-available="$(sdkmanager --list | grep -oE 'system-images;android-[0-9.]+;google_apis(_ps16k)?;x86_64' | sort -uV)"
-image="${EMULATOR_IMAGE:-$(grep -E "android-$api(\.[0-9]+)?;google_apis;" <<<"$available" | tail -n 1 || true)}"
-[ -n "$image" ] || image="$(grep -E "android-$api(\.[0-9]+)?;" <<<"$available" | tail -n 1 || true)"
+# From API 37 the images carry a minor version (android-37.2). Their normal google_apis image keeps
+# crashing under emulator 37.3 (surfaceflinger: "!hasReadColorBufferDma", while it samples the
+# colour behind the navigation bar); google_atd, made for automated tests, does not.
+kind=google_apis
+[ "$api" -lt 37 ] || kind=google_atd
+available="$(sdkmanager --list | grep -oE 'system-images;android-[0-9.]+;[a-z0-9_]+;x86_64' | sort -uV)"
+image="$(grep -E "android-$api(\.[0-9]+)?;$kind;" <<<"$available" | tail -n 1 || true)"
 if [ -z "$image" ]; then
-  echo "with-android-emulator: no image for API $api; available:" >&2
+  echo "with-android-emulator: no $kind image for API $api; available:" >&2
   echo "$available" >&2
   exit 1
 fi
@@ -28,8 +31,8 @@ echo "with-android-emulator: $image"
 { yes || true; } | sdkmanager --install "$image" >/dev/null
 echo no | avdmanager create avd --force --name "$name" --package "$image" --device pixel_6 >/dev/null
 
-emulator -avd "$name" -no-window -no-audio -no-boot-anim -no-snapshot -gpu "${EMULATOR_GPU:-swiftshader_indirect}" ${EMULATOR_ARGS:-} \
-  -camera-back none -memory "${EMULATOR_MEMORY:-4096}" >"$log" 2>&1 &
+emulator -avd "$name" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
+  -camera-back none -memory 4096 >"$log" 2>&1 &
 pid=$!
 # The emulator does not always end when asked; the next one must not find it still attached.
 cleanup() {
