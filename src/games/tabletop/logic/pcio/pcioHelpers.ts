@@ -1,4 +1,5 @@
 /** Shared helpers for the PlayingCards.io normalizer [ID: GAME-TABLETOP-NORMALIZER] */
+import { normalizeDeg } from '../angle';
 import type { FaceObject } from '../types';
 import { resolveAssetUrl } from '../pcioAssetUtils';
 
@@ -62,9 +63,9 @@ export function resolveRotation(
 ): number {
   const w = rawWidgets[id];
   if (!w || typeof w !== 'object') return 0;
-  if (typeof w.rotation === 'number') return w.rotation;
+  if (typeof w.rotation === 'number') return normalizeDeg(w.rotation);
   const inherited = resolveInheritedProperty(w, 'rotation', rawWidgets);
-  return typeof inherited === 'number' ? inherited : 0;
+  return typeof inherited === 'number' ? normalizeDeg(inherited) : 0;
 }
 
 export function resolveGlobalPosition(

@@ -1,0 +1,2 @@
+- **Werewolf room: skip a player** (#1175): the host can skip whoever the room is waiting for.
+- **Melodiq: old UltraStar songs** (#1175): tempo changes (`B` lines) and `#RELATIVE:YES` are timed correctly.

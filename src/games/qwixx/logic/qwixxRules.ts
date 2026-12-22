@@ -29,17 +29,54 @@ export function canUncrossNumber(crossed: number[], num: number): boolean {
   return crossed.length > 0 && crossed[crossed.length - 1] === num;
 }
 
+/** Crossing `number` closes the row: a lock number with enough crosses already before it. */
 export function canLockRow(
   rowDef: SheetRowDefinition,
   rowState: RowState,
-  numToCross: number,
+  number: number,
   sheetType?: QwixxSheetType,
 ): boolean {
-  if (!getLockNumbers(rowDef).includes(numToCross)) return false;
-  const lockCell = rowDef.cells.find((c) => c.number === numToCross);
-  const lockBonus = lockCell?.isDouble && sheetType === 'double_numbers' ? 2 : 1;
-  const currentCount = getRowCrossCount(rowDef, rowState, sheetType);
-  return currentCount + lockBonus >= minLockCrosses(sheetType);
+  return (
+    getLockNumbers(rowDef).includes(number) &&
+    getRowCrossCount(rowDef, rowState, sheetType) >= minLockCrosses(sheetType)
+  );
+}
+
+/**
+ * The one rule for a new cross in a row: left to right, and a lock number only with enough
+ * crosses before it. Bonus rows have no lock.
+ */
+export function canCrossInRow(
+  rowDef: SheetRowDefinition,
+  rowState: RowState,
+  number: number,
+  sheetType?: QwixxSheetType,
+): boolean {
+  const rowNumbers = rowDef.cells.map((c) => c.number);
+  if (!canCrossNumber(rowNumbers, rowState.crossed, number)) return false;
+  if (rowDef.isBonusRow || !getLockNumbers(rowDef).includes(number)) return true;
+  return canLockRow(rowDef, rowState, number, sheetType);
+}
+
+/**
+ * Whether a row has a crossed lock number with too few crosses before it. Removing a sub-box or
+ * an earlier cross must not lead there; the lock number has to be uncrossed first.
+ */
+export function lacksCrossesForLock(
+  rowDef: SheetRowDefinition,
+  rowState: RowState,
+  sheetType?: QwixxSheetType,
+): boolean {
+  const lockNumbers = getLockNumbers(rowDef);
+  const first = rowState.crossed.findIndex((n) => lockNumbers.includes(n));
+  if (first === -1) return false;
+  const before = rowState.crossed.slice(0, first);
+  const state = {
+    ...rowState,
+    crossed: before,
+    subCrossed: rowState.subCrossed?.filter((n) => before.includes(n)),
+  };
+  return getRowCrossCount(rowDef, state, sheetType) < minLockCrosses(sheetType);
 }
 
 export function canCrossBigPointsBonus(

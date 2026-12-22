@@ -16,7 +16,9 @@ export function useScriptText(names: readonly string[]): ScriptTextFn {
         : String(
             t(`games.tabletop.scripted.${text.key}`, {
               ...text.params,
-              name: text.seat === undefined ? '' : (names[text.seat] ?? ''),
+              name: (text.seats ?? (text.seat === undefined ? [] : [text.seat]))
+                .map((seat) => names[seat] ?? '')
+                .join(', '),
             }),
           ),
     [t, names],
