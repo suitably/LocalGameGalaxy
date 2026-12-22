@@ -23,7 +23,7 @@ It builds `listener/`, starts one server per host device (ports 3977 / UDP 47840
 2. **Room game** (Dice Grid): the guest rolls and places, both see the state; the guest reloads inside the game and gets it back.
 3. **Host handover** (ADR-0015): a second device with its own server joins as a guest, the host hands over, and the old host and a third guest follow to the new listener.
 4. **Handover in a running game** (#1147): Imposter runs, the host hands over, and the game goes on on the second device with every card and move kept.
-5. **Host lost in a running game** (#1146, #1147): the same, but the host's browser and server are gone; the third guest moves over by itself (takes about a minute).
+5. **Host lost in a running game** (#1146, #1147): the same, but the host chose the second device as backup first, and then its browser and server are gone; the third guest moves over by itself (takes about a minute).
 
 No host name except `localhost` resolves in the test browser, so neither a broker nor a relay can carry the room. The devices are browser contexts on one machine: it says nothing about Wi-Fi, firewalls or phone browsers. The machine needs a non-loopback IPv4 address.
 

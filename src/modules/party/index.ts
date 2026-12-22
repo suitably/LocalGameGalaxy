@@ -7,6 +7,7 @@
 export {
   universalPartyManager,
   type PartyGameType,
+  type PartyPlayer,
   type PartyRoomState,
 } from './logic/universalPartyManager';
 export { partyMailbox } from './logic/partyMailbox';
@@ -37,6 +38,7 @@ export { usePartyDirectGuest, usePartyDirectHost } from './hooks/usePartyDirectJ
 export { withOffer } from './logic/qrJoin';
 export type { ScanResult } from './logic/partyQrLinks';
 export { standbyHosts } from './logic/hostHandover';
+export { chosenStandbyId } from './logic/hostJoin';
 export { usePlayedTonight } from './hooks/usePlayedTonight';
 export { recordPlayedSong, recordPlayedTabletop } from './logic/playedTonightCollect';
 export {

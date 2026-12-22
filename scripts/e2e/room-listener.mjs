@@ -378,11 +378,20 @@ async function runningGameScenario({ browser, devices, lost }) {
   await third.page.goto(invite);
   await check(
     `${label}: two guests are connected to A`,
-    all(connectedDirectly(standby), connectedDirectly(third)),
+    all(connectedDirectly(standby), connectedDirectly(third), guestCount(host, 2)),
     RECONNECT,
   );
   const handOver = host.page.getByRole('button', { name: `Hand over to ${standby.name}` });
   await check(`${label}: B is a standby host`, () => handOver.isVisible());
+  // An unplanned change needs the host's choice of a backup device; a handover is one itself.
+  if (lost) {
+    const backup = host.page.getByRole('switch', {
+      name: `${standby.name}'s device is the backup`,
+    });
+    await backup.click();
+    await host.page.getByRole('dialog').getByRole('button', { name: 'Use as backup' }).click();
+    await check(`${label}: B is the backup device`, () => backup.isChecked());
+  }
 
   await host.page.getByRole('button', { name: 'Choose game & start' }).click();
   await host.page.getByRole('dialog').getByText('Imposter', { exact: true }).click();

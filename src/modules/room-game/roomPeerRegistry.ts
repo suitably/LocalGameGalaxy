@@ -11,18 +11,31 @@
  * host change while no page shows it (ADR-0015).
  */
 
-/** Who hosts a party room, and which devices could take over (they run the host app). */
+/** A device and the public key it is known by in this room (`sealed/deviceSealKey.ts`). */
+export interface KnownDevice {
+  id: string;
+  key: string;
+}
+
+/** Who hosts a party room, and which device may hold a copy of a game with secrets. */
 export interface RoomRole {
   hostId: string;
-  standbyIds: string[];
+  /** The one standby device the host chose, if any: only it may keep a mirror. */
+  standbyId: string | null;
+  /** Set only on the device that runs the room, by its own decision: who gets the mirror. */
+  mirrorTo?: KnownDevice | null;
+  /** The host (on a new host: the one before it): only a mirror sealed by it is accepted. */
+  mirrorFrom?: KnownDevice | null;
 }
 
 interface KeptPeer {
   stop(): void;
-  /** The room's host or its standby hosts changed. */
+  /** The room's host or its standby host changed. */
   setRoomRole?(role: RoomRole): void;
   /** Whether this device could run the game on from here (it runs it, or holds a fresh mirror). */
   readonly canContinue?: boolean;
+  /** Resolves when everything this peer had to send so far is out; only peers that send later. */
+  idle?(): Promise<void>;
 }
 
 interface Entry {
@@ -51,7 +64,7 @@ export function retainRoomPeer<P extends KeptPeer>(
 /** The party's word on who hosts `roomId`; kept for peers created later. Repeats are ignored. */
 export function setRoomRole(roomId: string, role: RoomRole): void {
   const known = roles.get(roomId);
-  if (known?.hostId === role.hostId && known.standbyIds.join() === role.standbyIds.join()) return;
+  if (known && JSON.stringify(known) === JSON.stringify(role)) return;
   roles.set(roomId, role);
   for (const { roomId: id, peer } of peers.values()) if (id === roomId) peer.setRoomRole?.(role);
 }
@@ -64,6 +77,14 @@ export function forgetRoomRole(roomId: string): void {
 /** Whether a game with secrets kept here for `roomId` could go on if this device became host. */
 export function canContinueRoomGame(roomId: string): boolean {
   return [...peers.values()].some((e) => e.roomId === roomId && e.peer.canContinue === true);
+}
+
+/** Until the kept peers of `roomId` have sent what they had to; `null` if none sends later. */
+export function roomPeersIdle(roomId: string): Promise<unknown> | null {
+  const busy = [...peers.values()].flatMap(({ roomId: id, peer }) =>
+    id === roomId && peer.idle ? [peer.idle()] : [],
+  );
+  return busy.length > 0 ? Promise.all(busy) : null;
 }
 
 /** Removes the kept peer for `key` from the registry and returns it (the caller stops it). */

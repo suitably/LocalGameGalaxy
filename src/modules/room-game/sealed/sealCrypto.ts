@@ -4,7 +4,8 @@
  * ECDH (P-256) between the host and each seat's device gives a shared AES-GCM key; the public
  * keys travel over the normal sync channel, the derived key never does. This keeps hands
  * private from other players listening on the channel. It does not authenticate devices: an
- * active participant could still claim a seat that is not theirs.
+ * active participant could still claim a seat that is not theirs. The mirror of a whole game is
+ * bound to a known device key instead (`deviceSealKey.ts`).
  */
 export interface SealedBox {
   iv: string;
@@ -28,6 +29,22 @@ export async function generateSealKeyPair(): Promise<CryptoKeyPair> {
 
 export async function exportPublicKey(key: CryptoKey): Promise<JsonWebKey> {
   return crypto.subtle.exportKey('jwk', key);
+}
+
+const PACKED_KEY = /^[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43}$/;
+
+/** A public key as short text (`x.y`), the same for the same key on every device. */
+export async function packPublicKey(key: CryptoKey): Promise<string> {
+  const { x, y } = await exportPublicKey(key);
+  return `${x}.${y}`;
+}
+
+export const isPackedPublicKey = (value: unknown): value is string =>
+  typeof value === 'string' && PACKED_KEY.test(value);
+
+export function unpackPublicKey(packed: string): JsonWebKey {
+  const [x, y] = packed.split('.');
+  return { kty: 'EC', crv: 'P-256', x, y };
 }
 
 /** AES-GCM key shared between this device's private key and the other side's public key. */

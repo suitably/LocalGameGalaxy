@@ -2920,11 +2920,18 @@
     "lobbyTitle": "Party room",
     "room": "Party room",
     "invitePrompt": "Invite friends: Scan once for the entire game night.",
+    "standby": {
+      "hint": "A backup device lets Imposter, Werewolf and the card games with rules go on if this device fails.",
+      "switch": "{{name}}'s device is the backup",
+      "confirmTitle": "Use as backup device?",
+      "confirmMessage": "While a game runs, {{name}}'s device gets a copy of the whole game: every role, word and hand. The app never shows it, but someone with technical skills could read it on that device. Only choose a player you trust with it.",
+      "confirm": "Use as backup"
+    },
     "handover": {
       "hint": "Another device in this room could host too. Hand the room over if you want to leave or your battery runs low; everyone stays connected.",
       "button": "Hand over to {{name}}",
       "confirmTitle": "Hand over the room?",
-      "confirmMessage": "{{name}} becomes the host. Players reconnect to that device by themselves. A game that is running right now may have to be started again.",
+      "confirmMessage": "{{name}} becomes the host. Players reconnect to that device by themselves. A running game goes on there, and that device then holds everyone's secret cards and roles. The free tabletop and Melodiq have to be started again.",
       "confirm": "Hand over"
     },
     "direct": {

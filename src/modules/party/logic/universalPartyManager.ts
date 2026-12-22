@@ -10,11 +10,14 @@ import {
   canContinueRoomGame,
   forgetRoomRole,
   releaseRoomPeers,
+  roomPeersIdle,
   setRoomRole,
 } from '../../room-game';
-import { handOverHost, standbyHosts } from './hostHandover';
+import { devicePublicKey } from '../../room-game/sealed';
+import { handOverHost } from './hostHandover';
 import { isHostJoin } from './hostJoin';
 import { endsKeptGame, type SeenGame } from './lobbyReturn';
+import { partyStandby } from './partyStandby';
 import { addPresencePlayer, assignSlots, mergeIncomingState, removePlayer } from './partyRoster';
 import {
   createdState,
@@ -75,16 +78,30 @@ export interface PartyRoomState {
    * (`lostHostNotice`). A planned handover does not set it.
    */
   lostHost?: { id: string; game: number };
+  /** The standby device the host chose (`chosenStandbyId`); `at` orders the host's changes. */
+  standby?: StandbyChoice;
   updatedAt: number;
+}
+
+/** Valid only for the host of `epoch` (`hostEpoch`): a new host chooses again. */
+export interface StandbyChoice {
+  id: string | null;
+  epoch: number;
+  at: number;
 }
 
 interface PartyPresenceMessage {
   type: 'PARTY_PRESENCE';
   roomId: string;
   player: PartyPlayer;
+  /** Public key of the sending device (`room-game/sealed/deviceSealKey.ts`). */
+  sealKey?: string;
 }
 
 export type PartySyncEnvelope = PartyPresenceMessage | PartyRoomState;
+
+/** Longest wait of a handover for the running game to be sent to the new host. */
+const HANDOVER_WAIT_MS = 1000;
 
 class UniversalPartyManager {
   private currentRoomId: string | null = null;
@@ -96,6 +113,8 @@ class UniversalPartyManager {
   private sync: MultiChannelSyncCoordinator<PartySyncEnvelope> | null = null;
   /** This device's own listener join data while it could host (`setHostJoin`). */
   private hostJoin: string | null = null;
+  /** This device's public key as its current player (`devicePublicKey`), once it is loaded. */
+  private sealKey: { id: string; key: string } | null = null;
   private directHandover: { roomId: string; stop: () => void } | null = null;
   private hostLoss: { roomId: string; watch: PartyHostLossWatch } | null = null;
   private syncChannelId: string | null = null;
@@ -409,6 +428,7 @@ class UniversalPartyManager {
       const now = Date.now();
       this.hearing = { since: hearingSince(this.hearing.since, this.hearing.last, now), last: now };
       this.lastSeen.set(incoming.player.id, now);
+      if (partyStandby.learnKey(roomId, incoming.player.id, incoming.sealKey)) this.shareRoomRole();
       if (this.currentRoomState && this.currentRoomState.roomId === roomId) {
         const updated = addPresencePlayer(this.currentRoomState, incoming.player, Date.now());
         if (updated) {
@@ -472,14 +492,29 @@ class UniversalPartyManager {
 
   /**
    * The host hands the room to `targetId` (ADR-0015): everyone, this device included, learns the
-   * new host from the published state. False if this device is not the host or the target
-   * cannot take the room.
+   * new host from the published state. A running game with secrets goes first, because the new
+   * host drops its direct connection to this device as soon as it hears that it hosts. False if
+   * this device is not the host or the target cannot take the room.
    */
   public handOverHost(roomId: string, targetId: string): boolean {
     const state = this.currentRoomState;
     if (!state || state.roomId !== roomId || !this.isHost(roomId)) return false;
+    if (!handOverHost(state, this.getMyPlayerId(), targetId, Date.now())) return false;
+    if (state.status === 'in_game') this.chooseStandby(roomId, targetId);
+    const gameSent = roomPeersIdle(roomId);
+    if (!gameSent) return this.finishHandover(roomId, targetId);
+    const late = new Promise((resolve) => setTimeout(resolve, HANDOVER_WAIT_MS));
+    void Promise.race([gameSent, late]).then(() => this.finishHandover(roomId, targetId));
+    return true;
+  }
+
+  private finishHandover(roomId: string, targetId: string): boolean {
+    const state = this.currentRoomState;
+    if (!state || state.roomId !== roomId || !this.isHost(roomId)) return false;
     const next = handOverHost(state, this.getMyPlayerId(), targetId, Date.now());
     if (!next) return false;
+    // The new host may still ask this device for the game.
+    partyStandby.handTo(roomId, targetId);
     sessionStorageSafe.remove(`${STORAGE_PREFIXES.PARTY_HOST_ID}${roomId}`);
     this.currentRoomState = next;
     storage.setJson(`${STORAGE_PREFIXES.PARTY_STATE}${roomId}`, next);
@@ -509,7 +544,12 @@ class UniversalPartyManager {
     const sendPing = () => {
       this.subscribeToParty(roomId);
       const hostJoin = this.hostJoin ?? undefined;
-      this.sync?.publish({ type: 'PARTY_PRESENCE', roomId, player: { ...player, hostJoin } });
+      this.sync?.publish({
+        type: 'PARTY_PRESENCE',
+        roomId,
+        player: { ...player, hostJoin },
+        ...(this.sealKey?.id === player.id ? { sealKey: this.sealKey.key } : {}),
+      });
       this.checkHostTakeover(roomId);
       this.checkHostLoss(roomId);
       this.checkPresence();
@@ -517,7 +557,15 @@ class UniversalPartyManager {
 
     // Send immediately and recurring every 3 seconds for snappy updates
     sendPing();
-    this.presenceInterval = setInterval(sendPing, 3000);
+    const interval = setInterval(sendPing, 3000);
+    this.presenceInterval = interval;
+    if (this.sealKey?.id === player.id) return;
+    void devicePublicKey(player.id).then((key) => {
+      if (!key) return;
+      this.sealKey = { id: player.id, key };
+      // The others learn it right away, not with the next ping.
+      if (this.presenceInterval === interval) sendPing();
+    });
   }
 
   public onPartyUpdate(callback: (state: PartyRoomState) => void): () => void {
@@ -537,19 +585,36 @@ class UniversalPartyManager {
       releaseRoomPeers(state.roomId);
     }
     if (state) this.gameSeen = { roomId: state.roomId, statusAt: state.statusAt };
-    // Kept games follow the room's host and mirror themselves to the standby hosts (ADR-0015).
-    if (state?.hostId) {
-      const standbyIds = standbyHosts(state).map((p) => p.id);
-      setRoomRole(state.roomId, { hostId: state.hostId, standbyIds: standbyIds.sort() });
-    }
+    // Kept games follow the room's host and mirror themselves to its standby host (ADR-0015).
+    this.shareRoomRole();
     if (this.currentRoomState) {
       this.updateListeners.forEach((cb) => cb(this.currentRoomState!));
     }
   }
 
+  private shareRoomRole(): void {
+    const state = this.currentRoomState;
+    if (state?.hostId) setRoomRole(state.roomId, partyStandby.roleFor(state, this.getMyPlayerId()));
+  }
+
+  /**
+   * The host chooses the one device that gets a copy of a running game with secrets and takes the
+   * room if this device is lost, or none (`null`). The choice is made here only: no message from
+   * another device can change who gets the copy (ADR-0015).
+   */
+  public chooseStandby(roomId: string, playerId: string | null): boolean {
+    const state = this.currentRoomState;
+    if (state?.roomId !== roomId || state.hostId !== this.getMyPlayerId()) return false;
+    const standby = partyStandby.choose(state, playerId, Date.now());
+    this.publishPartyState({ ...state, standby, updatedAt: Date.now() });
+    return true;
+  }
+
   /** The host takes a player out of the room (e.g. a phone that went away). */
   public removeFromParty(roomId: string, playerId: string): PartyRoomState | null {
     if (this.currentRoomState?.roomId !== roomId || playerId === this.getMyPlayerId()) return null;
+    // A removed standby host is not one any more, also if it joins again.
+    if (partyStandby.chosen(roomId) === playerId) this.chooseStandby(roomId, null);
     const updated = removePlayer(this.currentRoomState, playerId, Date.now());
     this.publishPartyState(updated);
     return updated;
@@ -576,7 +641,10 @@ class UniversalPartyManager {
     this.hostLoss = null;
     closePartyQrLinks();
     closePartyDirectLinks();
+    // Also drops a mirror this device held as standby host.
+    releaseRoomPeers(roomId);
     forgetRoomRole(roomId);
+    partyStandby.forget(roomId);
     storage.remove(`${STORAGE_PREFIXES.PARTY_STATE}${roomId}`);
     sessionStorageSafe.remove(`${STORAGE_PREFIXES.PARTY_HOST_ID}${roomId}`);
   }

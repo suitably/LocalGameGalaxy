@@ -2920,11 +2920,18 @@
     "lobbyTitle": "Party-Raum",
     "room": "Party-Raum",
     "invitePrompt": "Freunde einladen: 1× scannen für den ganzen Abend.",
+    "standby": {
+      "hint": "Mit einem Ersatzgerät gehen Imposter, Werwolf und die Kartenspiele mit Regeln weiter, wenn dieses Gerät ausfällt.",
+      "switch": "Das Gerät von {{name}} ist der Ersatz",
+      "confirmTitle": "Als Ersatzgerät verwenden?",
+      "confirmMessage": "Während ein Spiel läuft, bekommt das Gerät von {{name}} eine Kopie des ganzen Spiels: alle Rollen, Wörter und Karten. Die App zeigt sie nie an, aber jemand mit Technikkenntnissen könnte sie auf dem Gerät auslesen. Wähle nur jemanden, dem du das zutraust.",
+      "confirm": "Als Ersatz verwenden"
+    },
     "handover": {
       "hint": "Ein anderes Gerät in diesem Raum könnte auch Host sein. Übergib den Raum, wenn du gehen willst oder dein Akku leer wird; alle bleiben verbunden.",
       "button": "An {{name}} übergeben",
       "confirmTitle": "Raum übergeben?",
-      "confirmMessage": "{{name}} wird Host. Die Spieler verbinden sich von selbst mit diesem Gerät. Ein gerade laufendes Spiel muss eventuell neu gestartet werden.",
+      "confirmMessage": "{{name}} wird Host. Die Spieler verbinden sich von selbst mit diesem Gerät. Ein laufendes Spiel geht dort weiter, und das Gerät hat dann die geheimen Karten und Rollen von allen. Der freie Spieltisch und Melodiq müssen neu gestartet werden.",
       "confirm": "Übergeben"
     },
     "direct": {

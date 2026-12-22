@@ -174,6 +174,9 @@ export function mergeIncomingState(
     stammtisch: incoming.stammtisch ?? current.stammtisch,
     // Likewise the note that a game was lost with its host (it names the game it belongs to).
     lostHost: incoming.lostHost ?? current.lostHost,
+    // Copies from guests may carry an older choice of the host.
+    standby:
+      (incoming.standby?.at ?? 0) > (current.standby?.at ?? 0) ? incoming.standby : current.standby,
     hostId,
     hostEpoch,
     left,

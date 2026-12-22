@@ -76,6 +76,7 @@ describe('unplanned host loss on a standby host (ADR-0015)', () => {
       hostId: 'anna',
       status: 'in_game',
       statusAt: 7,
+      standby: { id: myId, epoch: 0, at: 1 },
       activeGame: 'werewolf',
       players: [
         player('anna', 0),
@@ -89,7 +90,9 @@ describe('unplanned host loss on a standby host (ADR-0015)', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(universalPartyManager.getRoomState()?.hostId).toBe('anna');
     retainRoomPeer('game', roomId, () => game);
-    expect(setRoomRole).toHaveBeenLastCalledWith({ hostId: 'anna', standbyIds: [myId] });
+    expect(setRoomRole).toHaveBeenLastCalledWith(
+      expect.objectContaining({ hostId: 'anna', standbyId: myId }),
+    );
 
     // The host device dies: nobody is heard until the guest connects to this listener.
     await vi.advanceTimersByTimeAsync(24_000);
@@ -103,7 +106,9 @@ describe('unplanned host loss on a standby host (ADR-0015)', () => {
     const state = universalPartyManager.getRoomState()!;
     expect(state.hostId).toBe(myId);
     expect(state.lostHost).toEqual(canContinue ? undefined : { id: 'anna', game: 7 });
-    expect(setRoomRole).toHaveBeenLastCalledWith({ hostId: myId, standbyIds: [] });
+    expect(setRoomRole).toHaveBeenLastCalledWith(
+      expect.objectContaining({ hostId: myId, standbyId: null }),
+    );
     other.disconnect();
   });
 });

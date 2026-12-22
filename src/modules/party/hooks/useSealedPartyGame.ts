@@ -12,7 +12,12 @@ import { useNavigate } from 'react-router-dom';
 import { useHeaderLayout } from '../../../context/headerLayoutContextCore';
 import { useWakeLock } from '../../../hooks/useWakeLock';
 import { getRoomTransport } from '../../room-game';
-import { SealedRoomPeer, retainSealedPeer, type SealedGame } from '../../room-game/sealed';
+import {
+  SealedRoomPeer,
+  deviceSealKeys,
+  retainSealedPeer,
+  type SealedGame,
+} from '../../room-game/sealed';
 import { useFollowPartyLobby } from './useFollowPartyLobby';
 import { usePartyRoomPlayers } from './usePartyRoomPlayers';
 
@@ -50,6 +55,7 @@ export function useSealedPartyGame<S, A, V>({
           isHost: openedAsHost,
           initialState,
           onChange: () => {},
+          keyPair: deviceSealKeys(myId),
         }),
     );
   }, [gameKey, roomId, myId, openedAsHost, game, initialState]);

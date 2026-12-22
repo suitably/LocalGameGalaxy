@@ -2,11 +2,51 @@ import { describe, expect, it, vi } from 'vitest';
 import { MqttMailboxService } from '../../sync';
 import { fakeBroker } from '../../sync/testing/fakeMqttBroker';
 import { getRoomKey } from '../../sync/roomKeys';
+import { releaseRoomPeers, retainRoomPeer, type RoomRole } from '../../room-game';
 import { universalPartyManager, type PartySyncEnvelope } from './universalPartyManager';
 
 vi.mock('mqtt', async () => (await import('../../sync/testing/fakeMqttBroker')).fakeMqttModule);
 
 const WD = '192.168.1.20:47800:AbC-_0123456789';
+
+/** This device hosts `roomId`; Ben and Cleo run the host app too. */
+async function roomWithTwoStandbys(roomId: string) {
+  const topic = `lgg/party/party_${roomId}`;
+  fakeBroker.reset();
+  universalPartyManager.createParty('Hostina', roomId);
+  const roles: RoomRole[] = [];
+  const stop = vi.fn();
+  retainRoomPeer('game', roomId, () => ({ stop, setRoomRole: (r) => void roles.push(r) }));
+  const other = new MqttMailboxService<PartySyncEnvelope>({
+    topicPrefix: 'lgg/party',
+    keyFor: () => getRoomKey(roomId),
+  });
+  const key = (c: string) => `${c.repeat(43)}.${c.repeat(43)}`;
+  const ping = async (id: string, sealKey: string) => {
+    const player = { id, name: id, avatarColor: '#000', isHost: false, score: 0 };
+    const before = fakeBroker.on(topic).length;
+    await other.publish(`party_${roomId}`, {
+      type: 'PARTY_PRESENCE',
+      roomId,
+      player: { ...player, joinedAt: Date.now() + 1, hostJoin: WD },
+      sealKey,
+    });
+    // Repeated: this device may still be subscribing, and publishes on the same topic itself.
+    await vi.waitFor(() => {
+      fakeBroker
+        .on(topic)
+        .slice(before)
+        .forEach((m) => fakeBroker.deliver(topic, m.payload));
+      const state = universalPartyManager.getRoomState();
+      expect(state?.players.some((p) => p.id === id)).toBe(true);
+    });
+  };
+  await ping('ben', key('b'));
+  await ping('cleo', key('c'));
+  // Someone else claims to be Ben.
+  await ping('ben', key('x'));
+  return { roles, stop, ping, key, done: () => other.disconnect() };
+}
 
 describe('universalPartyManager host handover (ADR-0015)', () => {
   it('announces a standby host in presence and hands the room over to it', async () => {
@@ -53,5 +93,53 @@ describe('universalPartyManager host handover (ADR-0015)', () => {
     universalPartyManager.setHostJoin(null);
     universalPartyManager.leaveParty(roomId);
     ben.disconnect();
+  });
+
+  it('mirrors to the one device the host chose, and to the new host before a handover', async () => {
+    const roomId = 'STANDBY1';
+    const { roles, key, done } = await roomWithTwoStandbys(roomId);
+    expect(roles.at(-1)).toMatchObject({ standbyId: null, mirrorTo: null });
+
+    expect(universalPartyManager.chooseStandby(roomId, 'ben')).toBe(true);
+    expect(roles.at(-1)).toMatchObject({
+      standbyId: 'ben',
+      mirrorTo: { id: 'ben', key: key('b') },
+    });
+    // A handover in a game: Ben gets the game first, and the room once the game is out.
+    universalPartyManager.chooseStandby(roomId, null);
+    universalPartyManager.launchGame(roomId, 'werewolf');
+    let sent = () => {};
+    const idle = () => new Promise<void>((resolve) => (sent = resolve));
+    const sealed = { stop: () => {}, setRoomRole: vi.fn(), idle };
+    retainRoomPeer('sealed', roomId, () => sealed);
+    expect(universalPartyManager.handOverHost(roomId, 'ben')).toBe(true);
+    expect(sealed.setRoomRole.mock.lastCall?.[0]).toMatchObject({ mirrorTo: { id: 'ben' } });
+    expect(universalPartyManager.isHost(roomId)).toBe(true);
+    sent();
+    await vi.waitFor(() => expect(universalPartyManager.isHost(roomId)).toBe(false));
+    expect(sealed.setRoomRole.mock.lastCall?.[0]).toMatchObject({
+      hostId: 'ben',
+      mirrorTo: { id: 'ben' },
+    });
+    universalPartyManager.leaveParty(roomId);
+    done();
+  });
+
+  it('a removed standby host is none any more, and leaving stops the kept games', async () => {
+    const roomId = 'STANDBY2';
+    const { roles, stop, ping, key, done } = await roomWithTwoStandbys(roomId);
+    universalPartyManager.chooseStandby(roomId, 'cleo');
+    expect(roles.at(-1)?.mirrorTo?.id).toBe('cleo');
+    universalPartyManager.removeFromParty(roomId, 'cleo');
+    expect(roles.at(-1)).toMatchObject({ standbyId: null, mirrorTo: null });
+    await ping('cleo', key('c'));
+    expect(roles.at(-1)?.mirrorTo).toBeNull();
+
+    expect(stop).not.toHaveBeenCalled();
+    universalPartyManager.leaveParty(roomId);
+    expect(stop).toHaveBeenCalled();
+    expect(universalPartyManager.chooseStandby(roomId, 'ben')).toBe(false);
+    releaseRoomPeers(roomId);
+    done();
   });
 });

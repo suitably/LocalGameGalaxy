@@ -69,12 +69,18 @@ export function useRoomReducer<S, A>({
     const channel = `${gameKey}_${roomId}`;
     const kept = keepAlive && !transport;
     const keyOf = (host: boolean) => `${channel}|${playerId}|${host ? 'host' : 'guest'}`;
+    const drop = (host: boolean) => {
+      const old = kept ? takeRoomPeer<RoomStatePeer<S, A>>(keyOf(host)) : null;
+      old?.stop();
+      return old;
+    };
+    // Another device hosts now: this one's old run must not come back when it hosts again.
+    if (!isHost) drop(true);
     const create = () => {
       // A device that becomes host goes on from the newest state it knows (host change).
       let initialHost = null;
       if (isHost) {
-        const guest = kept ? takeRoomPeer<RoomStatePeer<S, A>>(keyOf(false)) : null;
-        guest?.stop();
+        const guest = drop(false);
         const snapshot = resumeTag ? loadRoomSnapshot<S>(roomId, channel, resumeTag) : null;
         initialHost = resumeFrom([guest?.current, snapshot], adoptState);
       }

@@ -76,7 +76,7 @@ describe('room game resume after a host change', () => {
       });
     const host = make('s', true);
     const guest = make('g', false);
-    host.setRoomRole({ hostId: 's', standbyIds: [] });
+    host.setRoomRole({ hostId: 's', standbyId: null });
     host.start();
     guest.start();
     host.dispatch(4);
