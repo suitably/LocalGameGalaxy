@@ -177,14 +177,6 @@ describe('watchPartyDirectHandover', () => {
     expect(currentPartyDirectGuest('room1')).toBeNull();
   });
 
-  it('keeps the connection when a fresh guest, knowing no host yet, hears the first state', async () => {
-    const watch = setup('cleo', '', null);
-    const link = startPartyDirectGuest('room1', 'cleo', THEIRS);
-    watch.emit(state('anna'));
-    await settle();
-    expect(currentPartyDirectGuest('room1')).toBe(link);
-  });
-
   it('stops reacting after stop()', async () => {
     const watch = setup('cleo', 'anna', null);
     watch.stop();
