@@ -2,6 +2,7 @@ import React from 'react';
 import { Box, Button, Paper, Typography } from '@mui/material';
 import ReplayIcon from '@mui/icons-material/ReplayRounded';
 import { useTranslation } from 'react-i18next';
+import { GameOverBanner } from '../../../components/games/GameOverBanner';
 import type { GameState } from '../logic/types';
 
 interface ImposterResultViewProps {
@@ -35,14 +36,18 @@ export const ImposterResultView: React.FC<ImposterResultViewProps> = ({
           color: 'piece.contrastText',
         }}
       >
-        <Typography variant="h3" gutterBottom sx={{ fontWeight: 'bold' }}>
-          {innocentsWon
-            ? t('games.imposter.result.innocents_win')
-            : t('games.imposter.result.imposters_win')}
-        </Typography>
-        <Typography variant="h6">
-          {t('games.imposter.result.revealed_role', { name: kickedOne?.name, role: roleText })}
-        </Typography>
+        <GameOverBanner
+          title={
+            innocentsWon
+              ? t('games.imposter.result.innocents_win')
+              : t('games.imposter.result.imposters_win')
+          }
+          titleProps={{ variant: 'h3', gutterBottom: true, sx: { fontWeight: 'bold' } }}
+        >
+          <Typography variant="h6">
+            {t('games.imposter.result.revealed_role', { name: kickedOne?.name, role: roleText })}
+          </Typography>
+        </GameOverBanner>
       </Paper>
 
       {/* The hub exit is the GlobalHeader's home button; play again is the one action here. */}
