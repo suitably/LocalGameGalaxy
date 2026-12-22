@@ -22,7 +22,6 @@ export interface UseScoringEngineProps {
   /** All connected players (local + remote) with their `MicrophoneManager` / `WebRTCMicManager` references. */
   players: PlayerRuntime[];
   /** Set to `true` once audio is loaded and playback can begin. Gates the rAF loop. */
-  ready: boolean;
   /** Ref to the main mixed audio element (used for `currentTime` as the timing source of truth). */
   audioRef: React.RefObject<HTMLAudioElement | null>;
   /** Ref to the optional vocals-only audio element (played/muted alongside the main track). */

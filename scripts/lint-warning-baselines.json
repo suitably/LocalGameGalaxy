@@ -16,7 +16,6 @@
   "src/games/melodiq/gameplay/hooks/usePassiveSync.ts": 1,
   "src/games/melodiq/gameplay/hooks/useSessionAudioController.ts": 5,
   "src/games/melodiq/gameplay/hooks/useSessionEnd.ts": 1,
-  "src/games/melodiq/gameplay/hooks/useSessionPlayers.ts": 1,
   "src/games/melodiq/gameplay/YouTubeBackgroundPlayer.tsx": 4,
   "src/games/melodiq/hooks/useDownloadSync.ts": 1,
   "src/games/melodiq/i18n/index.ts": 1,
