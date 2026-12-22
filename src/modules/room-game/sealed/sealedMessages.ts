@@ -4,6 +4,7 @@
  * The protocol is `sealedRoomPeer.ts`.
  */
 import type { RoomTransport } from '../roomTransport';
+import type { SealChannel } from './sealChannel';
 import type { SealedBox } from './sealCrypto';
 
 /** What a game supplies: its rules and what each player (or the table, `null`) may see. */
@@ -42,7 +43,8 @@ export interface SealedPeerOptions<S, V> {
 
 export type SealedRoomMessage<A, V> =
   | { kind: 'hello'; from: string; key?: JsonWebKey }
-  | { kind: 'action'; from: string; action: A }
+  /** `id`: an early move of a new host (`earlyMoves.ts`), which may arrive more than once. */
+  | { kind: 'action'; from: string; action: A; id?: string }
   | {
       kind: 'views';
       from: string;
@@ -55,6 +57,8 @@ export type SealedRoomMessage<A, V> =
       seats: Record<string, { sealed: SealedBox } | { clear: V }>;
       /** By helped player id: that player's view for the helper `by` (no box: key missing). */
       help?: Record<string, { by: string; sealed?: SealedBox; clear?: V }>;
+      /** Ids of the early moves this host handled. */
+      handled?: string[];
     }
   /** The host's whole state (`Mirror`) for the device `to` only, in case it has to take over. */
   | { kind: 'mirror'; from: string; to: string; box: SealedBox };
@@ -70,13 +74,26 @@ export interface Mirror<S> {
   rev: number;
   epoch?: number;
   state: S;
+  /** Ids of the early moves (`earlyMoves.ts`) that `state` contains. */
+  handled?: string[];
 }
 
 export type SealedMessageOf<K, A, V> = Extract<SealedRoomMessage<A, V>, { kind: K }>;
 
 /** A device whose id has a seat waits for its own view instead of showing the table. */
-export function isSeated<A, V>(msg: SealedMessageOf<'views', A, V>, playerId: string): boolean {
+function isSeated<A, V>(msg: SealedMessageOf<'views', A, V>, playerId: string): boolean {
   if (Object.hasOwn(msg.seats, playerId)) return true;
   const players = (msg.table as { players?: { id: string }[] } | null)?.players;
   return Array.isArray(players) && players.some((p) => p.id === playerId);
+}
+
+/** What this device shows of the host's views, or null: its box is missing or cannot be opened. */
+export async function openView<A, V>(
+  msg: SealedMessageOf<'views', A, V>,
+  playerId: string,
+  channel: SealChannel,
+): Promise<V | null> {
+  const mine = msg.seats[playerId];
+  if (!mine) return isSeated(msg, playerId) ? null : msg.table;
+  return 'clear' in mine ? mine.clear : channel.openFromHost<V>(mine.sealed);
 }
