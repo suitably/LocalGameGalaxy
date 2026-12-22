@@ -4261,5 +4261,11 @@
     "re_separate_confirm_title": "Separate vocals again?",
     "re_separate_confirm_desc": "A separated vocal track already exists for this song. Do you really want to restart the vocal separation?",
     "re_separate_confirm_btn": "Separate again"
+  },
+  "localNetwork": {
+    "title": "Allow local network access",
+    "message": "Nexumia needs access to your local network to reach the companion server, other players’ devices and a TV. You can change this later in the Android settings for Nexumia, under Permissions > Nearby devices.",
+    "allow": "Allow",
+    "later": "Not now"
   }
 }

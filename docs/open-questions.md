@@ -6,7 +6,6 @@ Found by the [2026-10-18 docs-vs-code audit](reports/2026-10-18-docs-vs-code-aud
 
 ## Open
 
-- Q25 **[user]** copyright holder wording for own files (#594). `REUSE.toml` names `LocalGameGalaxy` as holder of everything that is not third-party, because the repository has no copyright line anywhere (LICENSE is the bare AGPL text, `package.json` files have no `author`, README §8 names no holder) and `LocalGameGalaxy` is the only author wording in use (`public/games/tabletop/manifest.json`). A project name is not a legal person. Resolve: the maintainer picks the holder line (e.g. their name, or "<name> and LocalGameGalaxy contributors") and confirms that the brand and icon images (`design/`, `public/pwa/`, `public/og-image.png`, Android launcher/splash PNGs) are own work; then update the default annotation in `REUSE.toml`. [dependencies](tech/dependencies.md)
 - Q29 **[user]** Melodiq session covers the global header (UX audit round 10, 2026-12-20). `src/games/melodiq/gameplay/components/SessionStage.tsx` is a fixed overlay above the header, so a running karaoke session has no header title or back arrow (only a minimise chevron). AGENTS.md §4 allows a hidden header only for Melodiq Notes immersive mode. Resolve by either naming the Melodiq stage as a second exception in AGENTS.md §4, or rendering the stage below the header.
 - Q35 **[user]** may a host app later serve the web app over `http://<LAN-IP>` to a guest who has no internet and never opened the app? It is not a secure context (no microphone, no install, separate storage). Only relevant with path A. [ADR-0014 limits](adr/0014-serverless-room-handshake.md#what-cannot-work-without-any-server)
 - Q36 **[user]** game-rule questions from the logic audit (Word Guess streak, Schwimmen draw, Werewolf factions, Kniffel/Qwixx/Skat rule variants and others): 17 items, nothing changed until decided. [tasks/LOGIC-AUDIT-2026-12.md](tasks/LOGIC-AUDIT-2026-12.md#questions-for-the-maintainer)
@@ -22,7 +21,12 @@ Found by the [2026-10-18 docs-vs-code audit](reports/2026-10-18-docs-vs-code-aud
 
 ## Resolved 2026-12-22
 
+- Q25 copyright holder wording for own files → decided by best practice, as the maintainer delegated it (2026-12-22, #1173): `LocalGameGalaxy contributors`. The repository names no legal person and none is invented; the copyright owner can replace the line with their legal name. Brand and icon images stay under the default annotation (own work, not separately confirmed). [dependencies](tech/dependencies.md)
 - One place for game strings (GAME-CATALOG-RESTRUCTURE 6.2, #1161) → decided by the implementing agent on the maintainer's authorisation (option B): all strings in `public/locales`, the five per-game bundles are gone. [ADR-0011 item 8](adr/0011-one-game-catalogue.md#decision), [i18n-strategy](tech/i18n-strategy.md)
+
+## Resolved 2026-12-22
+
+- Melodiq over the party room's direct connection (#1143, ADR-0014 open point 4) → decided by the agent on the maintainer's instruction: phones send pitch data, not audio, as text messages over the star; the listener stays as it is and no second peer connection is opened (the extra hop costs 0.3 ms round trip on one machine); the tracker stays as fallback. [tasks/MELODIQ-ON-THE-STAR.md](tasks/MELODIQ-ON-THE-STAR.md). This extends Q26 below: the Melodiq room transport now runs over either connection.
 
 ## Resolved 2026-12-15
 

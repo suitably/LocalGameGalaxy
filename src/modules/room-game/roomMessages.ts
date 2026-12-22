@@ -15,8 +15,9 @@ export interface RoomTransport {
 export const isStateMessage = (msg: unknown): boolean =>
   typeof msg === 'object' && msg !== null && (msg as { kind?: unknown }).kind === 'state';
 
-/** The `to` address of a message, if it has one. */
-export const targetOf = (msg: unknown): string | undefined =>
-  typeof msg === 'object' && msg !== null && typeof (msg as { to?: unknown }).to === 'string'
-    ? (msg as { to: string }).to
-    : undefined;
+/** The one device a message is addressed to; none without a `to` or with `to: 'all'`. */
+export const targetOf = (msg: unknown): string | undefined => {
+  if (typeof msg !== 'object' || msg === null) return undefined;
+  const { to } = msg as { to?: unknown };
+  return typeof to === 'string' && to !== 'all' ? to : undefined;
+};

@@ -20,7 +20,9 @@ import {
 } from './logic/messageRouting';
 import { encodeLine, wrapSignal, type WrappedSignal } from './logic/wireMessages';
 import type { TrackerPeer } from './trackerTypes';
+import { serveLinkedPhones, type HostLineLink } from './logic/lineLink';
 import type {
+  DataPeer,
   HostMessageListener,
   RemotePeerBase,
   WebRTCHostManagerCallbacks,
@@ -85,6 +87,9 @@ export type {
  * - `handleCustomWebRTCMessage()`: Override to process DataChannel messages before generic dispatch.
  * - `createRemotePeer` callback: Override to inject subclass-specific peer state.
  *
+ * ## Without a tracker
+ * `serveLink()` adds phones that reach this device over the party room's star (ADR-0014).
+ *
  * @see {@link WebRTCMicManager} for the Melodiq audio-streaming specialization.
  */
 export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
@@ -114,12 +119,8 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
   }
 
   on(event: 'message', listener: HostMessageListener): () => void {
-    if (event === 'message') {
-      this.messageListeners.add(listener);
-    }
-    return () => {
-      this.off(event, listener);
-    };
+    if (event === 'message') this.messageListeners.add(listener);
+    return () => this.off(event, listener);
   }
 
   off(event: 'message', listener: HostMessageListener): void {
@@ -134,6 +135,8 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
   }
 
   async start(): Promise<void> {
+    // Without trackers phones can still come in over a link (`serveLink`)
+    if (this.trackerUrls.length === 0) return;
     await awaitTurnRelay();
     const infoHash = this.stringToInfoHash(this.partyId);
     const peerId = this.generatePeerId();
@@ -238,22 +241,7 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
 
     trackerPeer._audioPeerInstance = dataPeer;
 
-    const name = `Phone ${this.peers.size + 1}`;
-    let remotePeer: T;
-    if (this.callbacks?.createRemotePeer) {
-      remotePeer = this.callbacks.createRemotePeer(peerId, connectionId, name, dataPeer);
-    } else {
-      remotePeer = {
-        peer: dataPeer,
-        peerId,
-        connectionId,
-        name,
-      } as T;
-    }
-
-    this.peers.set(peerId, remotePeer);
-    this.heartbeat.track(peerId);
-    this.callbacks?.onPeerCreated?.(peerId, remotePeer);
+    const remotePeer = this.addPeer(peerId, connectionId, dataPeer);
 
     dataPeer.on('signal', (data) => {
       if (trackerPeer.connected) {
@@ -267,45 +255,10 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
 
     dataPeer.on('connect', () => {
       log.debug('Data Peer connected:', peerId);
-      // Some peers might just be data
-      this.callbacks?.onPeerConnected?.(
-        peerId,
-        remotePeer.name,
-        remotePeer.hue,
-        remotePeer.connectionId,
-        remotePeer.deviceId,
-      );
+      this.announceConnected(remotePeer);
     });
 
-    dataPeer.on('data', (data) => {
-      try {
-        for (const message of decodeNdjsonChunk(data)) {
-          this.heartbeat.heardFrom(peerId);
-
-          const routed = classifyHostDataMessage(message);
-          switch (routed.kind) {
-            case 'pong':
-              this.heartbeat.recordPong(peerId, routed.t);
-              break; // games never see ping/pong
-            case 'heartbeat':
-              break;
-            case 'identify':
-              this.applyIdentity(remotePeer, routed.msg, 'WebRTC');
-              break;
-            case 'app':
-              // Pass to subclass handles or generic listeners
-              if (!this.handleCustomWebRTCMessage(routed.msg, remotePeer)) {
-                this.callbacks?.onMessage?.(peerId, routed.msg);
-                this.messageListeners.forEach((listener) => listener(peerId, routed.msg));
-                this.onMessage?.(peerId, routed.msg); // New dynamic callback
-              }
-              break;
-          }
-        }
-      } catch {
-        // console.error('[WebRTCHostManager] Error parsing WebRTC data:', e);
-      }
-    });
+    dataPeer.on('data', (data) => this.receive(peerId, data));
 
     const forgetDataPeer = () => {
       this.removePeer(peerId);
@@ -323,6 +276,72 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
     dataPeer.on('error', (e) => {
       console.error('[WebRTCHostManager] Data Peer error:', peerId, e);
       forgetDataPeer();
+    });
+  }
+
+  /** Registers a phone; its connection may still be opening. */
+  private addPeer(peerId: string, connectionId: string, peer: DataPeer): T {
+    const name = `Phone ${this.peers.size + 1}`;
+    const remotePeer =
+      this.callbacks?.createRemotePeer?.(peerId, connectionId, name, peer) ??
+      ({ peer, peerId, connectionId, name } as T);
+    this.peers.set(peerId, remotePeer);
+    this.heartbeat.track(peerId);
+    this.callbacks?.onPeerCreated?.(peerId, remotePeer);
+    return remotePeer;
+  }
+
+  private announceConnected({ peerId, name, hue, connectionId, deviceId }: T): void {
+    this.callbacks?.onPeerConnected?.(peerId, name, hue, connectionId, deviceId);
+  }
+
+  /** Everything a phone sends, over whichever connection. */
+  private receive(peerId: string, data: Uint8Array | string): void {
+    const remotePeer = this.peers.get(peerId);
+    if (!remotePeer) return;
+    try {
+      for (const message of decodeNdjsonChunk(data)) {
+        this.heartbeat.heardFrom(peerId);
+
+        const routed = classifyHostDataMessage(message);
+        switch (routed.kind) {
+          case 'pong':
+            this.heartbeat.recordPong(peerId, routed.t);
+            break; // games never see ping/pong
+          case 'heartbeat':
+            break;
+          case 'identify':
+            this.applyIdentity(remotePeer, routed.msg, 'WebRTC');
+            break;
+          case 'app':
+            // Pass to subclass handles or generic listeners
+            if (!this.handleCustomWebRTCMessage(routed.msg, remotePeer)) {
+              this.callbacks?.onMessage?.(peerId, routed.msg);
+              this.messageListeners.forEach((listener) => listener(peerId, routed.msg));
+              this.onMessage?.(peerId, routed.msg); // New dynamic callback
+            }
+            break;
+        }
+      }
+    } catch {
+      // console.error('[WebRTCHostManager] Error parsing WebRTC data:', e);
+    }
+  }
+
+  /**
+   * Also serves the phones on `link`, a connection that already exists (the party room's star);
+   * they need no tracker and are peers like any other. The returned function lets go of them.
+   */
+  serveLink(link: HostLineLink): () => void {
+    return serveLinkedPhones(link, {
+      partyId: this.partyId,
+      addPeer: (peer) => {
+        const remotePeer = this.addPeer(this.generatePeerId(), 'link', peer);
+        this.announceConnected(remotePeer);
+        return remotePeer.peerId;
+      },
+      receive: (peerId, line) => this.receive(peerId, line),
+      removePeer: (peerId) => this.removePeer(peerId),
     });
   }
 

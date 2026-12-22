@@ -17,6 +17,8 @@ verified:
 
 This document details the WebRTC peer-to-peer communication stack, signaling flow, peer discovery, connection establishment, and retry/recovery mechanics utilized in LocalGameGalaxy.
 
+Melodiq phones in a party room with a direct connection to the host do not use any of this: [sync-protocol §4.1](sync-protocol.md#41-signaling-handshake-tracker-peer-srclibwebrtc).
+
 ---
 
 ## 1. Signaling & Discovery Layer

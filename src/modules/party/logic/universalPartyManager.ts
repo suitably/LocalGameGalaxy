@@ -85,6 +85,7 @@ class UniversalPartyManager {
   private currentRoomId: string | null = null;
   private currentRoomState: PartyRoomState | null = null;
   private updateListeners: ((state: PartyRoomState) => void)[] = [];
+  private hostPingListeners = new Set<(hostJoin: string | undefined) => void>();
   private myPlayerId: string | null = null;
   private presenceInterval: ReturnType<typeof setInterval> | null = null;
   /** BroadcastChannel (other tabs) + MQTT (other devices) for the current room. */
@@ -358,6 +359,7 @@ class UniversalPartyManager {
       myId: this.getMyPlayerId(),
       hostId: this.currentRoomState?.roomId === roomId ? this.currentRoomState.hostId : null,
       onState: (listener) => this.onPartyUpdate(listener),
+      onHostPing: (listener) => this.onHostPing(listener),
       setHostJoin: (join) => this.setHostJoin(join),
     });
     this.directHandover = { roomId, stop };
@@ -405,6 +407,9 @@ class UniversalPartyManager {
       this.hearing = { since: hearingSince(this.hearing.since, this.hearing.last, now), last: now };
       this.lastSeen.set(incoming.player.id, now);
       if (this.currentRoomState && this.currentRoomState.roomId === roomId) {
+        if (incoming.player.id === this.currentRoomState.hostId) {
+          this.hostPingListeners.forEach((cb) => cb(incoming.player.hostJoin));
+        }
         const updated = addPresencePlayer(this.currentRoomState, incoming.player, Date.now());
         if (updated) {
           this.currentRoomState = updated;
@@ -513,6 +518,14 @@ class UniversalPartyManager {
     // Send immediately and recurring every 3 seconds for snappy updates
     sendPing();
     this.presenceInterval = setInterval(sendPing, 3000);
+  }
+
+  /** The `hostJoin` of each presence ping received from the current host. */
+  private onHostPing(callback: (hostJoin: string | undefined) => void): () => void {
+    this.hostPingListeners.add(callback);
+    return () => {
+      this.hostPingListeners.delete(callback);
+    };
   }
 
   public onPartyUpdate(callback: (state: PartyRoomState) => void): () => void {

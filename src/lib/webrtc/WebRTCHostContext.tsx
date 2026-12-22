@@ -77,7 +77,8 @@ export function WebRTCHostProvider<T extends RemotePeerBase, M extends WebRTCHos
   // 3. Manager Lifecycle
   const activeTrackersKey = activeTrackerUrls.join(',');
   useEffect(() => {
-    if (!partyId || activeTrackerUrls.length === 0) return;
+    // In a party room phones also come over the room's star, so no tracker is needed there
+    if (!partyId || (activeTrackerUrls.length === 0 && !fixedPartyId)) return;
 
     let managerInstance: M | null = null;
     let isCleanedUp = false;
@@ -148,7 +149,7 @@ export function WebRTCHostProvider<T extends RemotePeerBase, M extends WebRTCHos
         setPeers([]);
       }
     };
-  }, [partyId, activeTrackersKey, gameId]);
+  }, [partyId, activeTrackersKey, gameId, fixedPartyId]);
 
   // 4. Actions
   const regeneratePartyId = useCallback(() => {
