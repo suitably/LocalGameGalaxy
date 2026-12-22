@@ -3319,8 +3319,8 @@
         "knister": "{{name}} does not get this roll.",
         "qwixx": "{{name}} does not get this roll, or does not roll this turn.",
         "kniffel": "{{name}}'s turn passes without a score. If nobody else has a box left, the game ends.",
-        "skat": "The game makes the next move for {{name}}: pass, or the first allowed card. If they won the bidding, the skat is picked up and the cheapest contract is declared for them. The hand stays hidden.",
-        "cabo": "The game makes the next move for {{name}}. Skipped at the start of a round, they do not get to see their two cards. The hand stays hidden."
+        "skat": "The game makes the next move for {{name}}: pass, or the first allowed card. If they won the bidding, the skat is picked up, two cards are discarded and the cheapest contract is declared for them. The hand stays hidden.",
+        "cabo": "The game makes the next move for {{name}}: draw a card and discard it without using its power, without calling Cabo. Skipped at the start of a round, they do not get to see their two cards. The hand stays hidden."
       }
     },
     "gameWait": {

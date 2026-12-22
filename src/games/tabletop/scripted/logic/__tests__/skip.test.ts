@@ -101,12 +101,41 @@ describe('skipping an away player in the card games (#1247)', () => {
     const discard = skipMoveFor(state, seat) as Extract<ScriptMove, { kind: 'cards' }>;
     state = sessionReducer(state, { type: 'SKIP', seat });
     const declare = skipMoveFor(state, seat) as Extract<ScriptMove, { kind: 'action' }>;
-    const type = declare.arg as 'D';
-    expect(declare.id).toBe('declare');
+    // Seed 1: diamonds is the lowest value this hand can declare over a bid of 18.
+    const type = 'D';
+    expect(declare).toEqual({ kind: 'action', id: 'declare', arg: type });
     expect(discard.cards.some((c) => isTrump(c, type))).toBe(false);
     expect(discard.cards.some((c) => /(A|10)$/.test(c))).toBe(false);
     state = sessionReducer(state, { type: 'SKIP', seat });
     expect((state.game as SkatState).game).toMatchObject({ type, hand: false });
+  });
+
+  const declarer = (patch: Partial<SkatState>) =>
+    patched<SkatState>(started('skat', 3, 1), (g) => ({
+      declarer: 0,
+      turn: 0,
+      bidding: { ...g.bidding, value: 18 },
+      ...patch,
+    }));
+
+  it('prices a contract after "hand" as it is declared', () => {
+    // With one jack: diamonds hand is 27, null hand 35 (not the 23 of a null after a pickup).
+    const state = declarer({
+      phase: 'declare',
+      bidding: { ...(started('skat', 3, 1).game as SkatState).bidding, value: 20 },
+      game: { type: 'grand', hand: true, ouvert: false },
+      hands: [['CJ', 'H7', 'H8', 'H9', 'S7', 'S8', 'S9', 'C7', 'C8', 'D7'], [], []],
+      skat: ['HQ', 'SQ'],
+    });
+    expect(skipMoveFor(state, 0)).toEqual({ kind: 'action', id: 'declare', arg: 'D' });
+  });
+
+  it('puts away the high cards for a null game', () => {
+    // No jack: every suit starts at 45, so null (23) is the cheapest.
+    const cards = ['C7', 'C8', 'C9', 'S7', 'S8', 'S9', 'H7', 'H8', 'HA', 'DA', 'D7', 'D8'];
+    const state = declarer({ phase: 'discard', hands: [cards, [], []], skat: [] });
+    const move = skipMoveFor(state, 0) as Extract<ScriptMove, { kind: 'cards' }>;
+    expect([...move.cards].sort()).toEqual(['DA', 'HA']);
   });
 
   it('plays one card per skip, also for the seat that takes the trick', () => {
