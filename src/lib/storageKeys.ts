@@ -217,6 +217,8 @@ export const STORAGE_KEYS = {
   DEBUG_LOG: 'lgg_debug_log',
   /** Timestamp of the last automatic reload after a failed lazy chunk load (src/lib/chunkReload.ts). */
   CHUNK_RELOAD_AT: 'lgg_chunk_reload_at',
+  /** 'true' once the Android local network permission was explained (src/lib/localNetwork.ts). */
+  LOCAL_NETWORK_PROMPTED: 'lgg_local_network_prompted',
 } as const;
 
 export const STORAGE_PREFIXES = {

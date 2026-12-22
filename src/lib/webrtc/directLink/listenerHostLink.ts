@@ -122,6 +122,13 @@ export class ListenerHostLink {
     });
   }
 
+  /** Called when a guest is gone (`PeerHostLike.onPeerDisconnected`). */
+  onPeerDisconnected(listener: (peerId: string) => void): () => void {
+    return this.on('peer', (peerId, connected) => {
+      if (!connected) listener(peerId);
+    });
+  }
+
   onState(listener: (state: ListenerHostState) => void): () => void {
     this.stateListeners.add(listener);
     return () => {

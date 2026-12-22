@@ -13,6 +13,7 @@ import { runBackHandlers } from './lib/backButton';
 import { settingsPath } from './lib/settingsRoutes';
 import { TV_START_PATH, useTvStartRedirect } from './features/tv/useTvStartRedirect';
 import { LoadingState } from './components/common/LoadingState';
+import { LocalNetworkPrompt } from './features/localNetwork/LocalNetworkPrompt';
 
 // Route-level code splitting: the hub and settings load on first visit (the party lobby is a
 // catalogue entry like the games, see src/lib/catalog/entries.ts).
@@ -166,6 +167,7 @@ function App() {
     <ErrorBoundary componentName="App Root">
       <Suspense fallback={<LoadingFallback />}>
         <AppRoutes />
+        <LocalNetworkPrompt />
       </Suspense>
     </ErrorBoundary>
   );
