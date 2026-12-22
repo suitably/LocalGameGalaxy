@@ -11,6 +11,10 @@ Found by the [2026-10-18 docs-vs-code audit](reports/2026-10-18-docs-vs-code-aud
 - Q35 **[user]** may a host app later serve the web app over `http://<LAN-IP>` to a guest who has no internet and never opened the app? It is not a secure context (no microphone, no install, separate storage). Only relevant with path A. [ADR-0014 limits](adr/0014-serverless-room-handshake.md#what-cannot-work-without-any-server)
 - Q36 **[user]** game-rule questions from the logic audit (Word Guess streak, Schwimmen draw, Werewolf factions, Kniffel/Qwixx/Skat rule variants and others): 17 items, nothing changed until decided. [tasks/LOGIC-AUDIT-2026-12.md](tasks/LOGIC-AUDIT-2026-12.md#questions-for-the-maintainer)
 
+## Resolved 2026-12-22
+
+- Q37 which running games survive a host change, and may a standby host hold a game's secrets (ADR-0015 open point 1, #1147) → decided by the agent on the maintainer's instruction (by best practice, 2026-12-22): every game on the shared room engine survives; the free Spieltisch, Melodiq and Melodiq Notes restart in the lobby. A standby host gets the secrets of a sealed game, sealed for its device, in memory only. [HOST-STATE-MIRROR](tasks/HOST-STATE-MIRROR.md)
+
 ## Resolved 2026-12-15
 
 - Q28 Melodiq TV paths → maintainer decision (2026-12-15): Melodiq keeps one TV path, the network screen (`/games/melodiq/tv?role=screen`, WebRTC, #915/#916). The popup TV window (BroadcastChannel `melodiq_tv_control`) and the Cast/Presentation API path are removed; phones, TV and mirror render from one host state stream (`logic/hostStateStream.ts`). Plan: [melodiq-simplify-tv-and-state](tasks/melodiq-simplify-tv-and-state.md). This narrows Q4 and Q27 below; Q26 (room transport over WebRTC) is unaffected.

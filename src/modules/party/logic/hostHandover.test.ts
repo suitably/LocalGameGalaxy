@@ -154,9 +154,12 @@ describe('lostHostNotice', () => {
     expect(lostHostNotice({ ...taken, statusAt: 11 })).toBeNull();
   });
 
-  it('is silent when the game goes on: another game host, or a room dice game', () => {
+  it('is silent when the game goes on: another game host, an open-state game or a mirror', () => {
     expect(lostHostNotice(taken, 'anna')).toBeNull();
-    expect(lostHostNotice({ ...taken, activeGame: 'kniffel' })).toBeNull();
+    for (const activeGame of ['kniffel', 'guessart', 'garticphone', 'storyteller'] as const) {
+      expect(lostHostNotice({ ...taken, activeGame })).toBeNull();
+    }
+    expect(lostHostNotice(takeOverHost(running, 'ben', 10, true))).toBeNull();
   });
 
   it('survives a late copy from the old host', () => {

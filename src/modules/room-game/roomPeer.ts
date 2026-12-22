@@ -9,10 +9,13 @@ import {
   hostApply,
   nextHostEpoch,
   noteSeenEpoch,
+  RIVAL_ANSWER_MS,
+  rivalRun,
   revisionOrder,
   type RoomHost,
   type RoomMessage,
 } from './roomSync';
+import type { RoomRole } from './roomPeerRegistry';
 import type { RoomTransport } from './roomTransport';
 
 export interface RoomPeerOptions<S, A> {
@@ -38,6 +41,9 @@ export class RoomStatePeer<S, A> {
   private unsubscribe: (() => void) | null = null;
   /** Host: this run's epoch. Guest: the epoch of the shown state (if its host sent one). */
   private epoch: number | undefined;
+  /** The party names this device as the room's host. */
+  private hostsRoom = false;
+  private rivalAnsweredAt = 0;
 
   constructor(opts: RoomPeerOptions<S, A>) {
     this.opts = opts;
@@ -61,6 +67,10 @@ export class RoomStatePeer<S, A> {
   /** Reducer, authorize and callback may change on every render; ids and roles may not. */
   update(opts: Partial<Pick<RoomPeerOptions<S, A>, 'reducer' | 'authorize' | 'onChange'>>): void {
     this.opts = { ...this.opts, ...opts };
+  }
+
+  setRoomRole(role: RoomRole): void {
+    this.hostsRoom = role.hostId === this.opts.playerId;
   }
 
   start(): void {
@@ -115,11 +125,22 @@ export class RoomStatePeer<S, A> {
     this.opts.persist?.(this.epoch === undefined ? this.host : { ...this.host, epoch: this.epoch });
   }
 
+  /** An old host came back with its own run: this one goes on above it. */
+  private answerRival(epoch: number | undefined): void {
+    const next = rivalRun(this.epoch, epoch);
+    if (next === null) return;
+    this.epoch = next;
+    if (Date.now() - this.rivalAnsweredAt < RIVAL_ANSWER_MS) return;
+    this.rivalAnsweredAt = Date.now();
+    this.publishState();
+  }
+
   private receive(msg: RoomMessage<S, A> | null | undefined): void {
     if (!msg || msg.from === this.opts.playerId) return;
     if (this.opts.isHost) {
       if (msg.kind === 'hello') this.publishState();
       else if (msg.kind === 'action') this.applyAsHost(msg.action, msg.from);
+      else if (this.hostsRoom) this.answerRival(msg.epoch);
     } else if (
       msg.kind === 'state' &&
       revisionOrder({ rev: this.host.rev, epoch: this.epoch }, msg) > 0

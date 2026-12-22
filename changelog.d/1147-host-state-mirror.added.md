@@ -1,0 +1,1 @@
+- **Party room: a running game goes on when the host changes** (#1147): GuessArt, Storyteller and Gartic Phone go on from the new host's own copy, like the dice games. Imposter, Werewolf and the card games with rules go on when the new host is a second device with the host app: it receives the game encrypted for that device only and never shows it.

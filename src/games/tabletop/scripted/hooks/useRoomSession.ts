@@ -3,10 +3,12 @@
  *
  * The party host runs `sessionReducer` in a `SealedRoomPeer` and keeps the game across reloads
  * and lobby visits (`retainRoomPeer`). Every other device sends its moves and only ever holds
- * the packet the host sealed for its seat (Q24), never the whole state.
+ * the packet the host sealed for its seat (Q24); a standby host also gets the whole state to go on
+ * from if the host is lost (ADR-0015), and never shows it.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { getRoomTransport, retainRoomPeer } from '../../../../modules/room-game';
+import { getRoomTransport } from '../../../../modules/room-game';
+import { retainSealedPeer } from '../../../../modules/room-game/sealed';
 import { usePartyRoomPlayers } from '../../../../modules/party';
 import { SealedRoomPeer } from '../logic/sealedRoomPeer';
 import { allowedFromPacket } from '../logic/sealedViews';
@@ -14,52 +16,53 @@ import { emptySession, type SessionAction } from '../logic/session';
 import { loadSession, saveSession } from '../logic/sessionStore';
 
 export function useRoomSession(scriptId: string, roomId: string) {
-  const room = usePartyRoomPlayers(roomId);
+  const party = usePartyRoomPlayers(roomId);
+  const { myId, isHost: openedAsHost } = party;
   const [, setTick] = useState(0);
   const peer = useMemo(() => {
     const channel = `cards-${scriptId}_${roomId}`;
-    return retainRoomPeer(
-      `${channel}|${room.myId}|${room.isHost ? 'host' : 'guest'}|sealed`,
+    return retainSealedPeer(
+      `${channel}|${myId}|sealed`,
       roomId,
+      openedAsHost,
       () =>
         new SealedRoomPeer({
           transport: getRoomTransport(roomId),
           channel,
-          playerId: room.myId,
-          isHost: room.isHost,
-          initialState: room.isHost ? loadSession(scriptId, roomId) : emptySession(scriptId),
+          playerId: myId,
+          isHost: openedAsHost,
+          initialState: openedAsHost ? loadSession(scriptId, roomId) : emptySession(scriptId),
           onChange: () => {},
+          // Only the device that runs the game calls it.
+          onState: (state) => saveSession(roomId, state),
         }),
     );
-  }, [scriptId, roomId, room.myId, room.isHost]);
+  }, [scriptId, roomId, myId, openedAsHost]);
 
   useEffect(() => {
-    peer.update({
-      onChange: () => setTick((n) => n + 1),
-      onState: room.isHost ? (state) => saveSession(roomId, state) : undefined,
-    });
+    peer.update({ onChange: () => setTick((n) => n + 1) });
     peer.start();
     // A kept peer goes on without this page (`releaseRoomPeers` ends it).
     return () => peer.update({ onChange: () => {} });
-  }, [peer, room.isHost, roomId]);
+  }, [peer]);
 
   const packet = peer.current;
   const synced = peer.isSynced;
   // A guest keeps asking until the host sealed its seat (the broker may still connect, or its first
   // hello went out before the host listened: then the public table already shows).
   useEffect(() => {
-    if (room.isHost) return;
     const timer = setInterval(() => {
       if (peer.needsHello) void peer.hello();
     }, 2000);
     return () => clearInterval(timer);
-  }, [room.isHost, peer]);
+  }, [peer]);
 
   const players = packet?.players ?? [];
-  const seat = players.findIndex((p) => p.id === room.myId);
+  const seat = players.findIndex((p) => p.id === myId);
   const allowed = useMemo(() => (packet ? allowedFromPacket(packet) : () => false), [packet]);
   return {
-    room,
+    // The device that runs the game, which a host change can move.
+    room: { ...party, isHost: peer.isHost },
     packet,
     dispatch: (action: SessionAction) => peer.dispatch(action),
     synced,

@@ -4,14 +4,15 @@
  * The sealed counterpart of `usePartyRoomGame`: the host runs the game in a `SealedRoomPeer`
  * (kept across lobby visits by `retainRoomPeer`), guests send actions and receive the view sealed
  * for their seat. Shares the roster, following the host to the lobby, the wake lock and the
- * header back arrow with the other room games.
+ * header back arrow with the other room games. Which device runs the game can change with the
+ * room's host (`room.isHost`): a standby host goes on from the mirrored state (ADR-0015).
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useHeaderLayout } from '../../../context/headerLayoutContextCore';
 import { useWakeLock } from '../../../hooks/useWakeLock';
-import { getRoomTransport, retainRoomPeer } from '../../room-game';
-import { SealedRoomPeer, type SealedGame } from '../../room-game/sealed';
+import { getRoomTransport } from '../../room-game';
+import { SealedRoomPeer, retainSealedPeer, type SealedGame } from '../../room-game/sealed';
 import { useFollowPartyLobby } from './useFollowPartyLobby';
 import { usePartyRoomPlayers } from './usePartyRoomPlayers';
 
@@ -31,25 +32,27 @@ export function useSealedPartyGame<S, A, V>({
   const navigate = useNavigate();
   useFollowPartyLobby(roomId);
   useWakeLock(true);
-  const room = usePartyRoomPlayers(roomId);
+  const party = usePartyRoomPlayers(roomId);
+  const { myId, isHost: openedAsHost } = party;
   const [, setTick] = useState(0);
 
   const peer = useMemo(() => {
     const channel = `${gameKey}-sealed_${roomId}`;
-    return retainRoomPeer(
-      `${channel}|${room.myId}|${room.isHost ? 'host' : 'guest'}|sealed`,
+    return retainSealedPeer(
+      `${channel}|${myId}|sealed`,
       roomId,
+      openedAsHost,
       () =>
         new SealedRoomPeer<S, A, V>(game, {
           transport: getRoomTransport(roomId),
           channel,
-          playerId: room.myId,
-          isHost: room.isHost,
+          playerId: myId,
+          isHost: openedAsHost,
           initialState,
           onChange: () => {},
         }),
     );
-  }, [gameKey, roomId, room.myId, room.isHost, game, initialState]);
+  }, [gameKey, roomId, myId, openedAsHost, game, initialState]);
 
   useEffect(() => {
     peer.update({ onChange: () => setTick((n) => n + 1) });
@@ -62,12 +65,11 @@ export function useSealedPartyGame<S, A, V>({
   // A guest keeps asking until the host sent its own view (the broker may still connect, or its
   // first hello went out before the host listened: then it already shows the table).
   useEffect(() => {
-    if (room.isHost) return;
     const timer = setInterval(() => {
       if (peer.needsHello) void peer.hello();
     }, 2000);
     return () => clearInterval(timer);
-  }, [room.isHost, peer]);
+  }, [peer]);
 
   // Header back arrow = party lobby; the game goes on while this device visits it (#657).
   const { setHomeAction } = useHeaderLayout();
@@ -79,5 +81,7 @@ export function useSealedPartyGame<S, A, V>({
   const dispatch = useCallback((action: A) => peer.dispatch(action), [peer]);
   /** "Try again" while connecting: ask the host once more right away. */
   const retry = useCallback(() => void peer.hello(), [peer]);
+  // The device that runs the game, which a host change can move.
+  const room = { ...party, isHost: peer.isHost };
   return { room, view: peer.current, dispatch, synced, retry };
 }

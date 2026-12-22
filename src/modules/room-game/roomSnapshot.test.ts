@@ -60,4 +60,29 @@ describe('room game resume after a host change', () => {
     expect(guest.current.state.n).toBe(5);
     expect(saved).toEqual([5, 6]);
   });
+
+  it('the party host stays above an old host that comes back with a fresh game', () => {
+    const t = createMemoryTransport();
+    const make = (playerId: string, isHost: boolean) =>
+      new RoomStatePeer<S, number>({
+        transport: t,
+        channel: 'c',
+        playerId,
+        isHost,
+        reducer,
+        authorize: allowAll,
+        initialState: { hostId: '', n: 0 },
+        onChange: () => {},
+      });
+    const host = make('s', true);
+    const guest = make('g', false);
+    host.setRoomRole({ hostId: 's', standbyIds: [] });
+    host.start();
+    guest.start();
+    host.dispatch(4);
+    make('h', true).start(); // a later run at rev 0
+    expect(guest.current.state.n).toBe(4);
+    host.dispatch(1);
+    expect(guest.current.state.n).toBe(5);
+  });
 });

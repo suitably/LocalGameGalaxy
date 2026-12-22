@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MqttMailboxService } from '../../sync';
 import { fakeBroker } from '../../sync/testing/fakeMqttBroker';
+import { releaseRoomPeers, retainRoomPeer } from '../../room-game';
 import { formatDirectJoin, type DirectJoin } from '../../../lib/webrtc/logic/directJoin';
 import { currentPartyDirectHost, startPartyDirectGuest } from './partyDirectLinks';
 import {
@@ -39,13 +40,19 @@ const player = (id: string, slot: number): PartyPlayer => ({
 });
 
 afterEach(() => {
+  releaseRoomPeers(roomId);
   universalPartyManager.leaveParty(roomId);
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
 describe('unplanned host loss on a standby host (ADR-0015)', () => {
-  it('opens its listener, hears the guest that came over and takes the room', async () => {
+  it.each([
+    { name: 'without a mirror the game is noted as lost', canContinue: false },
+    { name: 'with a mirror of the game it goes on', canContinue: true },
+  ])('opens its listener, hears a guest and takes the room; $name', async ({ canContinue }) => {
+    const setRoomRole = vi.fn();
+    const game = { stop: () => {}, setRoomRole, canContinue };
     vi.useFakeTimers();
     vi.stubGlobal('RTCPeerConnection', function RTCPeerConnection() {
       throw new Error('no WebRTC in this test');
@@ -81,6 +88,8 @@ describe('unplanned host loss on a standby host (ADR-0015)', () => {
     await ping('cleo', 2);
     await vi.advanceTimersByTimeAsync(0);
     expect(universalPartyManager.getRoomState()?.hostId).toBe('anna');
+    retainRoomPeer('game', roomId, () => game);
+    expect(setRoomRole).toHaveBeenLastCalledWith({ hostId: 'anna', standbyIds: [myId] });
 
     // The host device dies: nobody is heard until the guest connects to this listener.
     await vi.advanceTimersByTimeAsync(24_000);
@@ -93,7 +102,8 @@ describe('unplanned host loss on a standby host (ADR-0015)', () => {
     }
     const state = universalPartyManager.getRoomState()!;
     expect(state.hostId).toBe(myId);
-    expect(state.lostHost).toEqual({ id: 'anna', game: 7 });
+    expect(state.lostHost).toEqual(canContinue ? undefined : { id: 'anna', game: 7 });
+    expect(setRoomRole).toHaveBeenLastCalledWith({ hostId: myId, standbyIds: [] });
     other.disconnect();
   });
 });

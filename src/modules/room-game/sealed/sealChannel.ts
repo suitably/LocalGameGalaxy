@@ -21,6 +21,8 @@ export const isSealingSupported = (): boolean =>
 export class SealChannel {
   protected readonly keyPair: Promise<CryptoKeyPair | null>;
   protected readonly seatKeys = new Map<number, CryptoKey>();
+  /** Keys for whole devices (`sealForDevice`), by their public key. */
+  protected readonly deviceKeys = new Map<string, CryptoKey>();
   protected hostKey: { jwk: string; key: CryptoKey } | null = null;
   protected readonly supported: boolean;
 
@@ -51,6 +53,22 @@ export class SealChannel {
   async sealFor(seat: number, value: unknown): Promise<SealedBox | undefined> {
     const key = this.seatKeys.get(seat);
     return key ? seal(key, value) : undefined;
+  }
+
+  /** Any JSON value sealed for the device with this public key, whatever its seat. */
+  async sealForDevice(theirPublic: string, value: unknown): Promise<SealedBox | undefined> {
+    try {
+      let key = this.deviceKeys.get(theirPublic);
+      if (!key) {
+        const pair = await this.keyPair;
+        if (!pair) return undefined;
+        key = await deriveSealKey(pair.privateKey, JSON.parse(theirPublic) as JsonWebKey);
+        this.deviceKeys.set(theirPublic, key);
+      }
+      return await seal(key, value);
+    } catch {
+      return undefined;
+    }
   }
 
   // ─── Seat device ──────────────────────────────────────────────────────

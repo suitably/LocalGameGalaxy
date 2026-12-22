@@ -6,8 +6,13 @@ import { createPartyHostLossWatch, type PartyHostLossWatch } from './partyHostLo
 import { BASE36_ALPHABET, CODE_ALPHABET, randomString } from '../../../lib/secureRandom';
 import { storage, sessionStorageSafe, STORAGE_KEYS, STORAGE_PREFIXES } from '../../../lib/storage';
 import { MultiChannelSyncCoordinator, ensureRoomKey } from '../../sync';
-import { releaseRoomPeers } from '../../room-game';
-import { handOverHost } from './hostHandover';
+import {
+  canContinueRoomGame,
+  forgetRoomRole,
+  releaseRoomPeers,
+  setRoomRole,
+} from '../../room-game';
+import { handOverHost, standbyHosts } from './hostHandover';
 import { isHostJoin } from './hostJoin';
 import { endsKeptGame, type SeenGame } from './lobbyReturn';
 import { addPresencePlayer, assignSlots, mergeIncomingState, removePlayer } from './partyRoster';
@@ -454,7 +459,7 @@ class UniversalPartyManager {
       Math.max(this.lastSeen.get(id) ?? this.listeningSince, this.hearing.since);
     if (!shouldTakeOverHost(state, myId, seenAt, Date.now())) return;
     sessionStorageSafe.set(`${STORAGE_PREFIXES.PARTY_HOST_ID}${roomId}`, myId);
-    this.publishPartyState(takeOverHost(state, myId, Date.now()));
+    this.publishPartyState(takeOverHost(state, myId, Date.now(), canContinueRoomGame(roomId)));
   }
 
   /**
@@ -532,6 +537,11 @@ class UniversalPartyManager {
       releaseRoomPeers(state.roomId);
     }
     if (state) this.gameSeen = { roomId: state.roomId, statusAt: state.statusAt };
+    // Kept games follow the room's host and mirror themselves to the standby hosts (ADR-0015).
+    if (state?.hostId) {
+      const standbyIds = standbyHosts(state).map((p) => p.id);
+      setRoomRole(state.roomId, { hostId: state.hostId, standbyIds: standbyIds.sort() });
+    }
     if (this.currentRoomState) {
       this.updateListeners.forEach((cb) => cb(this.currentRoomState!));
     }
@@ -566,6 +576,7 @@ class UniversalPartyManager {
     this.hostLoss = null;
     closePartyQrLinks();
     closePartyDirectLinks();
+    forgetRoomRole(roomId);
     storage.remove(`${STORAGE_PREFIXES.PARTY_STATE}${roomId}`);
     sessionStorageSafe.remove(`${STORAGE_PREFIXES.PARTY_HOST_ID}${roomId}`);
   }

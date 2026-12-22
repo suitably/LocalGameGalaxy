@@ -167,15 +167,21 @@ export function rankHosts(players: PartyPlayer[], candidates: PartyPlayer[]): Pa
 
 /**
  * This device becomes host with a higher epoch than the one it replaces. The old host did not
- * hand over, so a game that is running is noted as lost with it (`lostHostNotice`).
+ * hand over, so a game that is running is noted as lost with it (`lostHostNotice`), unless this
+ * device can go on from a mirror of it (`gameContinues`).
  */
-export function takeOverHost(state: PartyRoomState, myId: string, now: number): PartyRoomState {
+export function takeOverHost(
+  state: PartyRoomState,
+  myId: string,
+  now: number,
+  gameContinues = false,
+): PartyRoomState {
   return {
     ...state,
     hostId: myId,
     hostEpoch: (state.hostEpoch ?? 0) + 1,
     players: markHost(state.players, myId),
-    ...(state.status === 'in_game'
+    ...(state.status === 'in_game' && !gameContinues
       ? { lostHost: { id: state.hostId, game: state.statusAt ?? 0 } }
       : {}),
     updatedAt: now,
