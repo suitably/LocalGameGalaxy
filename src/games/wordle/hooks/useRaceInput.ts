@@ -5,7 +5,7 @@
  * row, so nothing is lost when a message is. Words are always checked against the dictionary here,
  * the same for everyone, whatever each device's solo setting says.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { isDictionaryWord } from '../logic/dictionary';
 import { loadFullDictionary } from '../logic/fullDictionary';
 import type { RaceLang } from '../logic/wordleRace';
@@ -24,11 +24,6 @@ export function useRaceInput({ lang, round, guesses, onGuess }: Options) {
   const input = typed.rowKey === rowKey ? typed.text : '';
   // Keys can arrive faster than a render.
   const current = useRef(typed);
-
-  useEffect(() => {
-    // Offline or a missing chunk: the curated lists still work (`isDictionaryWord`).
-    void loadFullDictionary(lang).catch(() => {});
-  }, [lang]);
 
   const edit = useCallback(
     (change: (text: string) => string) => {
@@ -50,6 +45,7 @@ export function useRaceInput({ lang, round, guesses, onGuess }: Options) {
     const reject = (message: string) => setProblem({ rowKey, message });
     if (word.length !== 5) return reject('wordle.not_enough_letters');
     if (guesses.includes(word)) return reject('wordle.room.already_guessed');
+    // Offline or a missing chunk: the curated lists still work (`isDictionaryWord`).
     await loadFullDictionary(lang).catch(() => {});
     if (!isDictionaryWord(word, lang)) return reject('wordle.not_in_dictionary');
     onGuess(word);

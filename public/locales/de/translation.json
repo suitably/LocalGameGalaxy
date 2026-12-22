@@ -3154,6 +3154,7 @@
       "end_round": "Runde beenden",
       "waiting_start": "Der Gastgeber startet gleich die Runde.",
       "table_hint": "Du schaust zu und spielst ab der nächsten Runde mit.",
+      "host_hint": "Du leitest die Runde, ohne mitzuspielen.",
       "already_guessed": "Schon geraten",
       "solved_waiting": "Gelöst! Warte auf die anderen.",
       "out_waiting": "Keine Versuche mehr. Warte auf die anderen.",

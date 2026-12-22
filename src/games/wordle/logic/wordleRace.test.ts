@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { loadFullDictionary } from './fullDictionary';
 import {
   INITIAL_RACE_STATE,
   rankRace,
@@ -62,6 +63,13 @@ describe('wordle race', () => {
     expect(guess(s, 'x', 'APPLE', 1200)).toBe(s);
     s = guess(s, 'a', 'APPLE', 1300);
     expect(guess(s, 'a', 'PLANE', 1400)).toBe(s);
+  });
+
+  it('refuses a word the dictionary does not know', async () => {
+    await loadFullDictionary('en');
+    const s = start();
+    expect(guess(s, 'a', 'QQQQQ', 1100)).toBe(s);
+    expect(guess(s, 'a', 'CRANE', 1100).players[0].guesses).toEqual(['CRANE']);
   });
 
   it('ends when all six attempts are used, without a winner', () => {

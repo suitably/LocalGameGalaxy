@@ -8,6 +8,7 @@ import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSealedPartyGame } from '../../../modules/party';
 import type { SealedGame } from '../../../modules/room-game/sealed';
+import { loadFullDictionary } from '../logic/fullDictionary';
 import { wordleEngine } from '../logic/wordleEngine';
 import {
   INITIAL_RACE_STATE,
@@ -40,6 +41,13 @@ export function useWordleRoom(roomId: string) {
   useEffect(() => {
     if (isHost && players.length > 0) dispatch({ type: 'SETUP', hostId: myId, players });
   }, [isHost, myId, players, dispatch]);
+
+  // The host checks guesses against it, also one without a seat or one that took over.
+  const roundLang = view && view.phase !== 'lobby' ? view.lang : null;
+  useEffect(() => {
+    // Offline or a missing chunk: the sender's check stands alone.
+    if (roundLang) void loadFullDictionary(roundLang).catch(() => {});
+  }, [roundLang]);
 
   const start = useCallback(() => {
     const lang = i18n.language.startsWith('de') ? 'de' : 'en';

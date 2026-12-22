@@ -3154,6 +3154,7 @@
       "end_round": "End round",
       "waiting_start": "The host is about to start the round.",
       "table_hint": "You are watching and join from the next round.",
+      "host_hint": "You are hosting this round without playing.",
       "already_guessed": "Already guessed",
       "solved_waiting": "Solved! Waiting for the others.",
       "out_waiting": "No attempts left. Waiting for the others.",

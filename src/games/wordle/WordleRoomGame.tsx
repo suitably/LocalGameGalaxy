@@ -78,7 +78,7 @@ export const WordleRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
             ) : (
               <>
                 <Typography color="text.secondary" textAlign="center" mb={2}>
-                  {t('wordle.room.table_hint')}
+                  {t(room.isHost ? 'wordle.room.host_hint' : 'wordle.room.table_hint')}
                 </Typography>
                 <RaceStandings view={view} />
               </>

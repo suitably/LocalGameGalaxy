@@ -5,6 +5,8 @@
  * faster player (host clock). The host keeps the only copy of the state; `wordleRaceView` hides
  * the word and the other players' letters until the round is over.
  */
+import { isDictionaryWord } from './dictionary';
+import { getLoadedFullDictionary } from './fullDictionary';
 import { wordleEngine } from './wordleEngine';
 import type { EvaluatedLetter, LetterStatus } from './types';
 
@@ -87,6 +89,13 @@ function finishRound(state: RaceState): RaceState {
   };
 }
 
+/**
+ * The host checks the word too, not only the sender. Until it has the full list (`useWordleRoom`
+ * loads it) it takes the sender's check: the small lists alone would refuse valid words.
+ */
+const isRaceWord = (guess: string, lang: RaceLang) =>
+  /^[A-Z]{5}$/.test(guess) && (!getLoadedFullDictionary(lang) || isDictionaryWord(guess, lang));
+
 export function wordleRaceReducer(state: RaceState, action: RaceAction, now: number): RaceState {
   switch (action.type) {
     case 'SETUP': {
@@ -112,7 +121,7 @@ export function wordleRaceReducer(state: RaceState, action: RaceAction, now: num
         players: seatPlayers(action.players, state.players),
       };
     case 'GUESS': {
-      if (state.phase !== 'playing' || !/^[A-Z]{5}$/.test(action.guess)) return state;
+      if (state.phase !== 'playing' || !isRaceWord(action.guess, state.lang)) return state;
       const player = state.players.find((p) => p.id === action.playerId);
       // A repeated word is a double tap or a resent message: it costs no attempt.
       if (!player || isDone(player) || player.guesses.includes(action.guess)) return state;
