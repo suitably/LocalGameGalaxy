@@ -93,16 +93,6 @@ describe('the standby host', () => {
     expect(chosenStandbyId(room({ ...state, players: [player('a'), player('b')] }))).toBeNull();
   });
 
-  it('a late copy with an older choice does not win a merge', () => {
-    const now = room({ standby: { id: null, epoch: 1, at: 6 } });
-    const late = room({ standby: { id: 'b', epoch: 1, at: 5 } });
-    const merge = (current: PartyRoomState, incoming: PartyRoomState) =>
-      mergeIncomingState(current, incoming, { myId: 'c', isRoomCreator: false, now: 9 }).standby;
-    expect(merge(now, late)?.id).toBeNull();
-    expect(merge(late, now)?.id).toBeNull();
-    expect(merge(late, room())?.id).toBe('b');
-  });
-
   it('a handover sends the game to the new host only, which takes it from the old one', () => {
     learn();
     const state = room();
@@ -129,17 +119,12 @@ describe('the standby host', () => {
     expect(partyStandby.roleFor(takeOverHost(chosen, 'c', 9), 'a').mirrorTo).toBeNull();
   });
 
-  it('the host keeps its own choice, above any choice the room claims', () => {
-    const merge = (current: PartyRoomState, incoming: PartyRoomState, myId: string) =>
-      mergeIncomingState(current, incoming, { myId, isRoomCreator: myId === 'a', now: 9 }).standby;
-    const mine = room({ standby: { id: 'b', epoch: 1, at: 5 } });
-    const forged = room({ standby: { id: 'c', epoch: 1, at: 99 } });
-    const answer = merge(mine, forged, 'a');
-    expect(answer).toEqual({ id: 'b', epoch: 1, at: 100 });
-    // A guest that believed the forged one follows the host again.
-    expect(merge(forged, room({ standby: answer }), 'c')?.id).toBe('b');
-    // Also when the host chose nobody.
-    expect(merge(room(), forged, 'a')).toEqual({ id: null, epoch: 1, at: 100 });
+  it('the others know the choice that the host states', () => {
+    const before = room({ standby: { id: 'c', epoch: 1, at: 5 } });
+    const next = (standby?: PartyRoomState['standby']) =>
+      mergeIncomingState(before, room({ standby }), 9).standby;
+    expect(next({ id: 'b', epoch: 1, at: 6 })?.id).toBe('b');
+    expect(next()).toBeUndefined();
   });
 
   it('knows a running game this device got with the room, until it runs it', () => {

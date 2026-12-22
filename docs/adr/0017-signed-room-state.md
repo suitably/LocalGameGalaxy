@@ -10,7 +10,7 @@ generated:
   by: claude-code
 verified:
   at: 2026-12-22
-  method: 'Design only, nothing built yet. The current behaviour was read in universalPartyManager.ts, partyRoster.ts, partySession.ts, partyDeviceKeys.ts, src/modules/room-game/sealed/, useTabletopSync.ts and privateHandChannel.ts. Signature size and time measured once with Node 24 on a desktop CPU, not on a phone.'
+  method: 'Sections 1 to 6 compared with partyWire.ts, hostWatch.ts, hostClaims.ts and universalPartyManager.ts; each attack of the Context on room state and presence has a test in partyAttacks.manager.test.ts that fails on the code before. Sections 2 (fingerprint) and 8 are not built yet. The behaviour before was read in universalPartyManager.ts, partyRoster.ts, partySession.ts, partyDeviceKeys.ts, src/modules/room-game/sealed/, useTabletopSync.ts and privateHandChannel.ts. Signature size and time measured once with Node 24 on a desktop CPU, not on a phone.'
 sources:
   - '0015-two-host-devices.md'
   - '../tasks/HOST-STATE-MIRROR.md'
@@ -23,7 +23,7 @@ sources:
 
 ## Status
 
-**Accepted** 2026-12-22. The maintainer delegated the decisions of [#1258](https://github.com/suitably/LocalGameGalaxy/issues/1258) to the agent ("by best practice"). Not built yet; each slice below corrects this ADR where the code disagrees. It extends [ADR-0015 §5](0015-two-host-devices.md#5-a-device-is-known-by-its-key) and replaces its rejection of signatures.
+**Accepted** 2026-12-22. The maintainer delegated the decisions of [#1258](https://github.com/suitably/LocalGameGalaxy/issues/1258) to the agent ("by best practice"). Slices 1 to 3 are built; each slice below corrects this ADR where the code disagrees. It extends [ADR-0015 §5](0015-two-host-devices.md#5-a-device-is-known-by-its-key) and replaces its rejection of signatures.
 
 ## Context
 
@@ -83,7 +83,8 @@ Until then the claim is held, and the device keeps following the host it knows. 
 - **A member cannot take the room from a host that is there.**
 - **The backup the host named** (`standby` in the state the host signed) goes first: while it is heard, a claim by anybody else is held for another 20 s. Without a named backup the order of `rankHosts` applies as before, because otherwise closing the host's tab would end every room without a backup.
 - **Two claims at the same time:** within 20 s the better-ranked one wins, later the first one stays.
-- **The old host itself** steps down only if it knows that it was away: its page was suspended or heard nobody for 20 s, and the claimant was in the room before that. A quick reload is not enough. Otherwise it goes on hosting.
+- **The old host itself** steps down only if it knows that it was away: its page was suspended or heard nobody for 20 s, and the claimant was in the room before that. A quick reload is not enough. Hearing nobody counts only if at least two others had been here: with one, that one may have been away, and only its word would say otherwise. Otherwise it goes on hosting.
+- **A device that took over by mistake** (only it stopped hearing the host) hands the room back when the old host still says, 10 s after the takeover, that it hosts. The others need no decision then.
 - **When devices disagree** (a claim is held for more than 30 s because the host is still heard), the person sees who claims the room and decides, with "stay" as the default. A majority vote is no option: a member can invent players. The answer is remembered for that device.
 
 **Stammtisch:** the members' keys saved on a device decide who is who, including the signing key once it is proven. An unknown device is not a member, and what the host decided about a device is still not adopted by the others (ADR-0015 §5). "Take over hosting" is offered only while the host is away; a host who is there hands over.
@@ -111,7 +112,7 @@ It uses the same keys and signatures. The host seals a hand for the device it kn
 
 ## Out of scope
 
-- **First contact.** Whoever announces a key for an id first is that player. An invite link could name the host's key, but links and printed codes outlive hosts.
+- **First contact.** Whoever announces a key for an id first is that player, and a device that has just opened the room for the first time follows the first host it hears, also one a member made up on the broker. An invite link could name the host's key, but links and printed codes outlive hosts.
 - **What a host may do.** Whoever hosts sees everything, decides the game and can lie about it.
 - **Games without secrets** (dice, drawing) on the shared room engine: their game messages still only claim a sender (`roomPeer.ts`). A member can disturb such a game without being host. Noted in [open questions](../open-questions.md).
 - **Flooding, and closing connections on the star.** A member can always disturb a room; removing them and a new room key are the answer.

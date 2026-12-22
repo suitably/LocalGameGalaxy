@@ -191,6 +191,8 @@ export const STORAGE_KEYS = {
 
   // Universal Party
   PARTY_MY_PLAYER_ID: 'party_my_player_id',
+  /** Counter of this tab's last signed party message (session storage; `partyWire.ts`). */
+  PARTY_SIGN_COUNT: 'party_sign_count',
   /** Player name shared by the party lobby and party games (historical key name). */
   PARTY_PLAYER_NAME: 'guessart_player_name',
   HOST_ROOM_CODE: 'galaxy_host_room_code',
@@ -232,6 +234,8 @@ export const STORAGE_PREFIXES = {
   PARTY_DIRECT_JOIN: 'party_direct_join_',
   /** The chosen standby per party room (session storage; `partyStandby.ts`). */
   PARTY_STANDBY: 'party_standby_',
+  /** When this device last pinged in a party room (session storage; `universalPartyManager.ts`). */
+  PARTY_ALIVE_AT: 'party_alive_at_',
   /** Public device keys by player id per party room (session storage; `partyDeviceKeys.ts`). */
   PARTY_DEVICE_KEYS: 'party_device_keys_',
   /** The same for the members of a saved Stammtisch, kept for good (`partyDeviceKeys.ts`). */

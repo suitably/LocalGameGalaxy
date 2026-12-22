@@ -9,12 +9,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getRoomTransport } from '../../../../modules/room-game';
 import { deviceSealKeys, retainSealedPeer } from '../../../../modules/room-game/sealed';
-import {
-  universalPartyManager,
-  useGameArrived,
-  usePartyRoomPlayers,
-  useStartsGame,
-} from '../../../../modules/party';
+import { useGameArrived, usePartyRoomPlayers, useStartsGame } from '../../../../modules/party';
 import { SealedRoomPeer } from '../logic/sealedRoomPeer';
 import { allowedFromPacket } from '../logic/sealedViews';
 import { emptySession, type SessionAction } from '../logic/session';
@@ -41,7 +36,6 @@ export function useRoomSession(scriptId: string, roomId: string) {
           initialState: openedAsHost ? loadSession(scriptId, roomId) : emptySession(scriptId),
           onChange: () => {},
           keyPair: deviceSealKeys(myId),
-          onKey: (id, key) => universalPartyManager.learnDeviceKey(roomId, id, key),
           // Only the device that runs the game calls it.
           onState: (state) => saveSession(roomId, state),
         }),

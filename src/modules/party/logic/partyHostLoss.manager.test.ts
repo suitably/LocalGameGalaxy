@@ -1,14 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MqttMailboxService } from '../../sync';
 import { fakeBroker } from '../../sync/testing/fakeMqttBroker';
 import { releaseRoomPeers, retainRoomPeer } from '../../room-game';
 import { formatDirectJoin, type DirectJoin } from '../../../lib/webrtc/logic/directJoin';
 import { currentPartyDirectHost, startPartyDirectGuest } from './partyDirectLinks';
-import {
-  universalPartyManager,
-  type PartyPlayer,
-  type PartySyncEnvelope,
-} from './universalPartyManager';
+import { PartyTestDevice } from '../testing/partyTestDevice';
+import { universalPartyManager, type PartyPlayer } from './universalPartyManager';
 
 vi.mock('mqtt', async () => (await import('../../sync/testing/fakeMqttBroker')).fakeMqttModule);
 
@@ -28,7 +24,6 @@ class QuietSocket {
 }
 
 const roomId = 'LOSS01';
-const topic = `lgg/party/party_${roomId}`;
 const player = (id: string, slot: number): PartyPlayer => ({
   id,
   name: id,
@@ -59,19 +54,14 @@ describe('unplanned host loss on a standby host (ADR-0015)', () => {
     });
     vi.stubGlobal('WebSocket', QuietSocket);
     fakeBroker.reset();
-    const other = new MqttMailboxService<PartySyncEnvelope>({ topicPrefix: 'lgg/party' });
-    const send = async (message: PartySyncEnvelope) => {
-      await other.publish(`party_${roomId}`, message);
-      fakeBroker.deliver(topic, fakeBroker.on(topic).at(-1)!.payload);
-    };
-    const ping = (id: string, slot: number) =>
-      send({ type: 'PARTY_PRESENCE', roomId, player: player(id, slot) });
+    const anna = await PartyTestDevice.open(fakeBroker, roomId, 'anna');
+    const cleo = await PartyTestDevice.open(fakeBroker, roomId, 'cleo');
 
     universalPartyManager.joinParty(roomId, 'Ben');
     const myId = universalPartyManager.getMyPlayerId();
     startPartyDirectGuest(roomId, myId, HOST);
     await vi.advanceTimersByTimeAsync(100);
-    await send({
+    await anna.state({
       roomId,
       hostId: 'anna',
       status: 'in_game',
@@ -85,8 +75,8 @@ describe('unplanned host loss on a standby host (ADR-0015)', () => {
       ],
       updatedAt: Date.now(),
     });
-    await ping('anna', 0);
-    await ping('cleo', 2);
+    await anna.pingAsHost({}, { player: player('anna', 0) });
+    await cleo.ping({ player: player('cleo', 2) });
     await vi.advanceTimersByTimeAsync(0);
     expect(universalPartyManager.getRoomState()?.hostId).toBe('anna');
     retainRoomPeer('game', roomId, () => game);
@@ -100,7 +90,7 @@ describe('unplanned host loss on a standby host (ADR-0015)', () => {
     expect(universalPartyManager.getRoomState()?.hostId).toBe('anna');
 
     for (let i = 0; i < 10; i++) {
-      await ping('cleo', 2);
+      await cleo.ping({ player: player('cleo', 2) });
       await vi.advanceTimersByTimeAsync(3000);
     }
     const state = universalPartyManager.getRoomState()!;
@@ -109,6 +99,7 @@ describe('unplanned host loss on a standby host (ADR-0015)', () => {
     expect(setRoomRole).toHaveBeenLastCalledWith(
       expect.objectContaining({ hostId: myId, standbyId: null }),
     );
-    other.disconnect();
+    anna.close();
+    cleo.close();
   });
 });

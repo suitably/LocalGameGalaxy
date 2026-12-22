@@ -95,7 +95,7 @@ export function useStammtisch(roomId: string, roomState: PartyRoomState | null) 
     /** In a Stammtisch: whether a member is here now (the roster also lists absent members). */
     isAway: (playerId: string) => Boolean(roomName) && !present.has(playerId),
     othersHere: players.some((p) => p.id !== myId && present.has(p.id)),
-    canClaimHost: Boolean(roomName) && roomState?.status === 'lobby' && roomState.hostId !== myId,
+    canClaimHost: universalPartyManager.canClaimHost(roomId),
     claimHost: () => universalPartyManager.claimHost(roomId),
   };
 }

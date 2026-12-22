@@ -67,7 +67,7 @@ A deliberate trade-off, not a protection against a determined player:
 
 ## How it works
 
-1. Each device has a lasting key pair (`sealed/deviceSealKey.ts`, IndexedDB, private key not extractable) and announces the public key with its presence ping (`sealKey`). The others keep the first key per player id (`partyDeviceKeys.ts`, session storage; for a saved Stammtisch local storage).
+1. Each device has a lasting key pair (`sealed/deviceSealKey.ts`, IndexedDB, private key not extractable) and announces the public key with its signed presence ping ([ADR-0017](../adr/0017-signed-room-state.md)). The others keep the first key per player id (`partyDeviceKeys.ts`, session storage; for a saved Stammtisch local storage).
 2. The host chooses the standby (`chooseStandby`). The choice stays on the host's device; the room is only told its result (`PartyRoomState.standby`), which no other device can turn into a mirror; if a room message claims another choice, the host puts its own above it (`mergeStandby`). It ends with the host change, when the player is removed and while the device announces no listener. The chosen device is also first in the takeover order (`rankHosts`).
 3. `universalPartyManager` tells the kept room peers who hosts, who the standby is, and on this device to whom or from whom mirrors go (`setRoomRole`, `partyStandby.roleFor`). This also works while no page shows the game.
 4. The sealed host sends `{kind: 'mirror', from, to, box}`. Sender, receiver, channel, `rev` and `epoch` are inside the box, so an old, returned or foreign box is refused.

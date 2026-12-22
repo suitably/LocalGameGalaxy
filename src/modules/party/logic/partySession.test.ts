@@ -81,8 +81,7 @@ describe('partySession (#467 S2)', () => {
   it('keeps the Stammtisch name when a copy without it arrives', () => {
     const named = room([p('h', 0), p('a', 1)], { stammtisch: 'Familie' });
     const plain = room([p('h', 0), p('a', 1)]);
-    const opts = { myId: 'a', isRoomCreator: false, now: NOW };
-    expect(mergeIncomingState(named, plain, opts).stammtisch).toBe('Familie');
+    expect(mergeIncomingState(named, plain, NOW).stammtisch).toBe('Familie');
   });
 
   it('the live player with the lowest seat takes over a silent host', () => {
@@ -133,35 +132,26 @@ describe('partySession (#467 S2)', () => {
     expect(shouldTakeOverHost(state, 'a', seenAt, NOW + 1000)).toBe(false);
   });
 
-  it('a takeover raises the epoch and beats the old host on merge', () => {
-    const before = room([p('h', 0), p('a', 1)]);
-    const after = takeOverHost(before, 'a', NOW);
+  it('a takeover raises the epoch', () => {
+    const after = takeOverHost(room([p('h', 0), p('a', 1)]), 'a', NOW);
     expect(after).toMatchObject({ hostId: 'a', hostEpoch: 1 });
     expect(after.players.find((x) => x.id === 'a')?.isHost).toBe(true);
-    // The old host comes back still claiming the room: the higher epoch wins on its device …
-    const onOldHost = mergeIncomingState(before, after, {
-      myId: 'h',
-      isRoomCreator: true,
-      now: NOW,
-    });
-    expect(onOldHost.hostId).toBe('a');
-    // … and its stale state does not undo the takeover on the new host.
-    const onNewHost = mergeIncomingState(after, before, {
-      myId: 'a',
-      isRoomCreator: true,
-      now: NOW,
-    });
-    expect(onNewHost).toMatchObject({ hostId: 'a', hostEpoch: 1 });
+  });
+
+  it('a new host that missed the last launch says what runs', () => {
+    const players = [p('h', 0), p('a', 1), p('me', 2)];
+    const here = room(players, { status: 'in_game', statusAt: 20, activeGame: 'guessart' });
+    const lobby = takeOverHost(room(players, { status: 'lobby', statusAt: 10 }), 'a', NOW);
+    expect(mergeIncomingState(here, lobby, NOW)).toMatchObject({ status: 'lobby', statusAt: 10 });
   });
 
   it('a late copy of an older state does not undo the return to the lobby', () => {
     const players = [p('h', 0), p('me', 1)];
     const back = room(players, { status: 'lobby', statusAt: 20 });
     const stale = room(players, { status: 'in_game', statusAt: 10, activeGame: 'guessart' });
-    const opts = { myId: 'me', isRoomCreator: false, now: NOW };
-    expect(mergeIncomingState(back, stale, opts)).toMatchObject({ status: 'lobby', statusAt: 20 });
+    expect(mergeIncomingState(back, stale, NOW)).toMatchObject({ status: 'lobby', statusAt: 20 });
     // A newer launch still comes through.
     const launch = { ...stale, statusAt: 30 };
-    expect(mergeIncomingState(back, launch, opts)).toMatchObject({ status: 'in_game' });
+    expect(mergeIncomingState(back, launch, NOW)).toMatchObject({ status: 'in_game' });
   });
 });

@@ -7,17 +7,17 @@
  */
 import { createStarAwareMailbox } from '../../room-game';
 import { partyMailbox } from './partyMailbox';
-import type { PartySyncEnvelope } from './universalPartyManager';
+import type { PartyMessage } from './partyWire';
 
 const CHANNEL_PREFIX = 'party_';
 
-const isEnvelope = (msg: unknown): msg is PartySyncEnvelope =>
+const isEnvelope = (msg: unknown): msg is PartyMessage =>
   typeof msg === 'object' && msg !== null && 'roomId' in msg;
 
-export const partyLobbyLink = createStarAwareMailbox<PartySyncEnvelope>({
+export const partyLobbyLink = createStarAwareMailbox<PartyMessage>({
   mailbox: partyMailbox,
   roomOf: (channelId) => channelId.slice(CHANNEL_PREFIX.length),
   isMessage: isEnvelope,
-  // As on the brokers: the last room state is kept for late joiners, presence pings are not.
-  retain: (msg) => msg.type !== 'PARTY_PRESENCE',
+  // As on the brokers: the last room state is kept for late joiners, nothing else is.
+  retain: (msg) => msg.type === undefined,
 });

@@ -1,0 +1,2 @@
+- **Nobody can take over a party room any more** (#1258): what a device says in a room is now signed. A member with a modified app can no longer make itself host, end or fake the running game, remove or rename players, or pretend that somebody who left is still there. When the host is lost, another device still takes over. If two devices claim to host the room, you are asked which one to follow.
+- **All devices need the current app** (#1258): a device with an older app cannot take part; the room names the player so that the page can be reloaded there.

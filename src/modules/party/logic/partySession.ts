@@ -13,7 +13,7 @@
  * hearing everyone at once, and must not make itself host of a room the others still play in. So in a room of just the host and one guest, a silent host is never
  * replaced; a host that left the roster is.
  */
-import { markHost, resolveHostId, seatOf, upsertHost, upsertJoiningPlayer } from './partyRoster';
+import { markHost, seatOf, upsertHost, upsertJoiningPlayer } from './partyRoster';
 import { chosenStandbyId, isHostJoin } from './hostJoin';
 import type { PartyPlayer, PartyRoomState, PlayerHelpers } from './universalPartyManager';
 
@@ -32,6 +32,9 @@ export const AWAY_AFTER_MS = 15_000;
 export function hearingSince(previous: number, lastHeard: number, now: number): number {
   return now - lastHeard > HEARING_GAP_MS ? now : previous;
 }
+
+/** The `hostEpoch` a new room starts with. */
+const newEpoch = (now: number): number => Math.floor(now / 1000);
 
 /** State after this device creates (or re-opens) its room as host. */
 export function createdState(
@@ -70,7 +73,8 @@ export function createdState(
     state: {
       roomId,
       hostId,
-      hostEpoch: previous?.hostEpoch ?? 0,
+      // From the clock, so that a recording from an earlier room with this code is always lower.
+      hostEpoch: previous?.hostEpoch ?? newEpoch(now),
       status: previous?.status || 'lobby',
       activeGame: previous?.activeGame || null,
       ...kept,
@@ -87,11 +91,7 @@ export function joinedState(
   known: PartyRoomState | null,
   now: number,
 ): { state: PartyRoomState; player: PartyPlayer } {
-  const hostId = known
-    ? resolveHostId({ isRoomCreator, myId, incoming: known })
-    : isRoomCreator
-      ? myId
-      : '';
+  const hostId = known?.hostId || (isRoomCreator ? myId : '');
   const base: PartyRoomState =
     known && known.roomId === roomId
       ? known
@@ -104,7 +104,8 @@ export function joinedState(
     helpers,
     now,
   });
-  return { player, state: { ...base, players, hostId, updatedAt: now } };
+  const hostEpoch = base.hostEpoch ?? (hostId === myId ? newEpoch(now) : undefined);
+  return { player, state: { ...base, players, hostId, hostEpoch, updatedAt: now } };
 }
 
 interface JoinOptions {

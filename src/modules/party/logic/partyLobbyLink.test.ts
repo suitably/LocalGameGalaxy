@@ -6,15 +6,15 @@ import { isRoomStarConnected, setRoomStar } from '../../room-game';
 import { MqttMailboxService } from '../../sync';
 import { fakeBroker } from '../../sync/testing/fakeMqttBroker';
 import { partyLobbyLink } from './partyLobbyLink';
-import type { PartySyncEnvelope } from './universalPartyManager';
+import type { PartyMessage } from './partyWire';
 
 vi.mock('mqtt', async () => (await import('../../sync/testing/fakeMqttBroker')).fakeMqttModule);
 
 const timing = { settleMs: 1, maxMs: 5 };
 const ping = (roomId: string, id: string) =>
-  ({ type: 'PARTY_PRESENCE', roomId, player: { id, name: id } }) as PartySyncEnvelope;
+  ({ type: 'PARTY_PRESENCE', roomId, player: { id, name: id } }) as PartyMessage;
 const roomState = (roomId: string, n: number) =>
-  ({ roomId, hostId: 'host', players: [], n }) as unknown as PartySyncEnvelope;
+  ({ roomId, hostId: 'host', players: [], n }) as unknown as PartyMessage;
 
 /** This device is the host of `roomId`; guests link over fake peer connections. */
 function hostOf(roomId: string) {
@@ -22,7 +22,7 @@ function hostOf(roomId: string) {
   const topic = `lgg/party/${channel}`;
   const network = new FakeNetwork();
   const hostLink = new QrHostLink({ createPeer: network.createPeer, gatherTiming: timing });
-  const heard: PartySyncEnvelope[] = [];
+  const heard: PartyMessage[] = [];
   partyLobbyLink.subscribe(channel, (msg) => void heard.push(msg));
 
   const linkGuest = async (deviceId: string) => {
@@ -89,7 +89,7 @@ describe('party lobby over the QR-signaled star', () => {
     const anna = await linkGuest('anna');
 
     // Another device publishes on the brokers; the fake broker hands its wire message to all.
-    const cleo = new MqttMailboxService<PartySyncEnvelope>({
+    const cleo = new MqttMailboxService<PartyMessage>({
       topicPrefix: 'lgg/party',
       keyFor: () => null,
     });

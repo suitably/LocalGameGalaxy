@@ -23,7 +23,7 @@ const MAX_HOST_EPOCH = 2 ** 40;
 export type ClaimVerdict = 'apply' | 'hold' | 'drop';
 
 /** This device's own absence as host: who was in the room when it began. */
-interface HostAbsence {
+export interface HostAbsence {
   endedAt: number;
   members: readonly string[];
 }
@@ -103,7 +103,7 @@ function judgeTakeover(
       absence !== undefined &&
       now - absence.endedAt < RETURN_WINDOW_MS &&
       absence.members.includes(claimant);
-    return replaced && epochOf(incoming) > epochOf(room) ? 'apply' : 'hold';
+    return replaced ? 'apply' : 'hold';
   }
   return hostIsGone(seen) && !waitsForStandby(room, claimant, seen) ? 'apply' : 'hold';
 }

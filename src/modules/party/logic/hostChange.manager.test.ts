@@ -1,0 +1,251 @@
+/** How the room gets another host, and what a device needs for believing it (ADR-0017 §4). */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { STORAGE_PREFIXES, sessionStorageSafe, storage } from '../../../lib/storage';
+import { ensureRoomKey } from '../../sync/roomKeys';
+import { fakeBroker } from '../../sync/testing/fakeMqttBroker';
+import { PartyTestDevice } from '../testing/partyTestDevice';
+import { partyDeviceKeys } from './partyDeviceKeys';
+import { universalPartyManager as manager, type PartyRoomState } from './universalPartyManager';
+
+vi.mock('mqtt', async () => (await import('../../sync/testing/fakeMqttBroker')).fakeMqttModule);
+
+let rooms = 0;
+let room = '';
+const open: PartyTestDevice[] = [];
+const device = async (id: string) => {
+  const d = await PartyTestDevice.open(fakeBroker, room, id);
+  open.push(d);
+  return d;
+};
+const now = () => manager.getRoomState()!;
+const player = (id: string, slot: number) => ({
+  id,
+  name: id,
+  avatarColor: '#000',
+  isHost: slot === 0,
+  score: 0,
+  joinedAt: 1,
+  slot,
+});
+async function pass(seconds: number, pings: () => Promise<unknown> = async () => {}) {
+  for (let s = 0; s < seconds; s += 3) {
+    await vi.advanceTimersByTimeAsync(3000);
+    await pings();
+  }
+}
+const lobby = (hostId: string, hostEpoch: number, ids: string[]): PartyRoomState => ({
+  roomId: room,
+  hostId,
+  hostEpoch,
+  status: 'lobby',
+  statusAt: 5,
+  activeGame: null,
+  players: ids.map(player),
+  updatedAt: 1,
+});
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: Date.now() + 1000 });
+  fakeBroker.reset();
+  room = `CHANGE${++rooms}`;
+  ensureRoomKey(room, 'session');
+});
+afterEach(() => {
+  partyDeviceKeys.forgetMembers(room);
+  manager.leaveParty(room);
+  open.splice(0).forEach((d) => d.close());
+  vi.useRealTimers();
+});
+
+describe('a guest', () => {
+  async function guest() {
+    const me = manager.getMyPlayerId();
+    manager.joinParty(room, 'Me');
+    const [anna, ben] = [await device('anna'), await device('ben')];
+    const state = lobby('anna', 7, ['anna', 'ben', me]);
+    await anna.state(state);
+    await anna.pingAsHost(state);
+    await ben.ping();
+    return { me, anna, ben, state, taken: { ...state, hostId: 'ben', hostEpoch: 8 } };
+  }
+
+  it('follows a handover signed by the host at once', async () => {
+    const { anna, taken } = await guest();
+    await anna.state(taken);
+    expect(now()).toMatchObject({ hostId: 'ben', hostEpoch: 8 });
+  });
+
+  it('follows a takeover once it has not heard the host itself for 20 s', async () => {
+    const { ben, taken } = await guest();
+    await ben.state(taken);
+    expect(now().hostId).toBe('anna');
+    await pass(24, () => ben.pingAsHost(taken));
+    expect(now()).toMatchObject({ hostId: 'ben', hostEpoch: 8 });
+  });
+
+  it('follows it at once when the host left or says that it follows somebody else', async () => {
+    const { anna, ben, state, taken } = await guest();
+    await ben.state(taken);
+    await anna.ping({ host: { id: 'ben', epoch: 8 } });
+    await pass(3);
+    expect(now().hostId).toBe('ben');
+    await ben.pingAsHost(taken, { leaving: Date.now() });
+    expect(now().players.map((p) => p.id)).not.toContain('ben');
+    await anna.state({ ...state, hostEpoch: 9 });
+    expect(now().hostId).toBe('anna');
+  });
+
+  it('tells the host about itself by ping, and never states the room', async () => {
+    const { anna, me } = await guest();
+    const sent: { type?: string }[] = [];
+    const { PartyWire } = await import('./partyWire');
+    const publish = vi.spyOn(PartyWire.prototype, 'publish');
+    manager.setHelpers(room, 'all');
+    manager.updatePlayerName(room, 'Renamed');
+    manager.markStammtisch(room, 'Friday');
+    expect(manager.launchGame(room, 'kniffel')).toBeNull();
+    expect(manager.returnToLobby(room)).toBeNull();
+    expect(manager.removeFromParty(room, 'ben')).toBeNull();
+    sent.push(...publish.mock.calls.map(([message]) => message));
+    expect(sent.every((m) => m.type === 'PARTY_PRESENCE')).toBe(true);
+    expect(sent.at(-1)).toMatchObject({
+      stammtisch: 'Friday',
+      player: { id: me, name: 'Renamed', helpers: 'all' },
+      host: { id: 'anna', epoch: 7 },
+    });
+    // The host shows the name: said often enough.
+    await anna.state({ ...now(), stammtisch: 'Friday' });
+    await pass(3);
+    expect(publish.mock.lastCall?.[0]).toMatchObject({ stammtisch: undefined });
+    manager.leaveParty(room);
+    expect(publish.mock.lastCall?.[0]).toMatchObject({ leaving: expect.any(Number) as number });
+    publish.mockRestore();
+  });
+
+  it('opening an old Stammtisch, it follows the new host after 10 s', async () => {
+    const me = manager.getMyPlayerId();
+    const old = { ...lobby('anna', 7, ['anna', 'ben', me]), stammtisch: 'Friday' };
+    storage.setJson(`${STORAGE_PREFIXES.PARTY_STATE}${room}`, old);
+    manager.joinParty(room, 'Me');
+    expect(manager.canClaimHost(room)).toBe(false);
+    const ben = await device('ben');
+    const taken = { ...old, hostId: 'ben', hostEpoch: 8 };
+    await ben.pingAsHost(taken);
+    await ben.state(taken);
+    expect(now().hostId).toBe('anna');
+    await pass(12, () => ben.pingAsHost(taken));
+    expect(now().hostId).toBe('ben');
+  });
+});
+
+describe('the host', () => {
+  it('steps down for a member who replaced it while its page was asleep', async () => {
+    const { hostId } = manager.createParty('Me', room);
+    const ben = await device('ben');
+    await ben.ping();
+    const before = now();
+    // Asleep: the clock goes on, no timer runs.
+    vi.setSystemTime(Date.now() + 60_000);
+    const taken = { ...before, hostId: 'ben', hostEpoch: (before.hostEpoch ?? 0) + 1 };
+    await ben.state(taken);
+    expect(now().hostId).toBe('ben');
+    expect(manager.isHost(room)).toBe(false);
+    expect(hostId).not.toBe('ben');
+  });
+
+  it('does not step down after a quick reload', async () => {
+    const { hostId } = manager.createParty('Me', room);
+    const ben = await device('ben');
+    await ben.ping();
+    await pass(6, () => ben.ping());
+    const before = now();
+    sessionStorageSafe.set(`${STORAGE_PREFIXES.PARTY_HOST_ID}${room}`, hostId);
+    manager.createParty('Me', room);
+    await ben.state({ ...before, hostId: 'ben', hostEpoch: (before.hostEpoch ?? 0) + 1 });
+    expect(now().hostId).toBe(hostId);
+  });
+
+  it.each([
+    { others: ['ben', 'cleo'], hosts: 'ben' },
+    // Ben alone may have been the one who was away, and only Ben would say otherwise.
+    { others: ['ben'], hosts: null },
+  ])('after hearing nobody for 20 s with $others here: $hosts', async ({ others, hosts }) => {
+    const { hostId } = manager.createParty('Me', room);
+    const devices = await Promise.all(others.map(device));
+    for (const d of devices) await d.ping();
+    const before = now();
+    await pass(24);
+    const taken = { ...before, hostId: 'ben', hostEpoch: (before.hostEpoch ?? 0) + 1 };
+    await devices[0].pingAsHost(taken);
+    await devices[0].state(taken);
+    expect(now().hostId).toBe(hosts ?? hostId);
+  });
+
+  it('gets the room back from a device that alone did not hear it', async () => {
+    const me = manager.getMyPlayerId();
+    manager.joinParty(room, 'Me');
+    const [anna, ben] = [await device('anna'), await device('ben')];
+    const state = lobby('anna', 7, ['anna', me, 'ben']);
+    await anna.state(state);
+    await anna.pingAsHost(state);
+    await pass(30, () => ben.ping({ host: { id: 'anna', epoch: 7 } }));
+    expect(now()).toMatchObject({ hostId: me, hostEpoch: 8 });
+    // Anna never noticed anything and goes on hosting.
+    await pass(15, () => anna.pingAsHost(state));
+    expect(now()).toMatchObject({ hostId: 'anna', hostEpoch: 9 });
+    await anna.state(state);
+    expect(now()).toMatchObject({ hostId: 'anna', hostEpoch: 7 });
+  });
+
+  it('re-opening a room that somebody else hosts now, it follows that host', async () => {
+    const me = manager.getMyPlayerId();
+    const last = lobby('ben', 8, ['ben', me]);
+    storage.setJson(`${STORAGE_PREFIXES.PARTY_STATE}${room}`, last);
+    manager.createParty('Me', room);
+    expect(now()).toMatchObject({ hostId: me, hostEpoch: 8 });
+    const ben = await device('ben');
+    await ben.state(last);
+    expect(now().hostId).toBe('ben');
+  });
+});
+
+describe('devices', () => {
+  it('a new signing key counts after the known device has vouched for it', async () => {
+    const { hostId } = manager.createParty('Me', room);
+    const ben = await device('ben');
+    await ben.ping();
+    const updated = await ben.withNewSignKey();
+    open.push(updated);
+    await pass(18);
+    const publish = vi.spyOn((await import('./partyWire')).PartyWire.prototype, 'publish');
+    await updated.ping();
+    expect(manager.isPresent('ben')).toBe(false);
+    await pass(3);
+    expect(publish.mock.lastCall?.[0]).toMatchObject({ asks: ['ben'] });
+    publish.mockRestore();
+    const mine = partyDeviceKeys.keyOf(room, hostId)!;
+    // Somebody else's box does not do.
+    const mallory = await device('mallory');
+    await mallory.vouch(hostId, mine, { sign: updated.identity.sign, as: 'ben' });
+    await updated.ping();
+    expect(manager.isPresent('ben')).toBe(false);
+    await updated.vouch(hostId, mine);
+    await updated.ping();
+    expect(manager.isPresent('ben')).toBe(true);
+  });
+
+  it('names the player of an older app, which does not join', async () => {
+    manager.createParty('Me', room);
+    const [ben, old] = [await device('ben'), await device('old')];
+    await ben.ping();
+    const unsigned = { forge: (m: object) => ({ ...m, proof: undefined }) };
+    await old.ping({ ...unsigned, player: { name: 'Olga' } });
+    await ben.ping(unsigned);
+    expect(manager.outdatedApps(room)).toEqual(['Olga']);
+    expect(now().players.map((p) => p.id)).not.toContain('old');
+    await pass(60);
+    expect(manager.outdatedApps(room)).toEqual(['Olga']);
+    await pass(33);
+    expect(manager.outdatedApps(room)).toEqual([]);
+  });
+});

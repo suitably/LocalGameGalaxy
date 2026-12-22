@@ -9,7 +9,6 @@ import {
   mergeIncomingState,
   mergeRoster,
   removePlayer,
-  resolveHostId,
   seatOf,
   upsertHost,
   upsertJoiningPlayer,
@@ -37,40 +36,6 @@ const room = (fields: Partial<PartyRoomState> = {}): PartyRoomState => ({
 });
 
 describe('partyRoster (#415)', () => {
-  describe('resolveHostId', () => {
-    it('the room creator on this device is always host', () => {
-      expect(
-        resolveHostId({ isRoomCreator: true, myId: 'me', incoming: room({ hostId: 'other' }) }),
-      ).toBe('me');
-    });
-
-    it('prefers incoming hostId, then ours, then isHost flags', () => {
-      const incoming = room({ hostId: '', players: [player('a', { isHost: true })] });
-      const current = room({ hostId: 'h', players: [player('b', { isHost: true })] });
-      expect(
-        resolveHostId({
-          isRoomCreator: false,
-          myId: 'me',
-          incoming: room({ hostId: 'x' }),
-          current,
-        }),
-      ).toBe('x');
-      expect(resolveHostId({ isRoomCreator: false, myId: 'me', incoming, current })).toBe('h');
-      expect(resolveHostId({ isRoomCreator: false, myId: 'me', incoming, current: room() })).toBe(
-        'a',
-      );
-      expect(
-        resolveHostId({
-          isRoomCreator: false,
-          myId: 'me',
-          incoming: room(),
-          current: room({ players: [player('b', { isHost: true })] }),
-        }),
-      ).toBe('b');
-      expect(resolveHostId({ isRoomCreator: false, myId: 'me', incoming: room() })).toBe('');
-    });
-  });
-
   it('markHost sets the resolved host and keeps flags only when no host is known', () => {
     const players = [player('a', { isHost: true }), player('b')];
     expect(markHost(players, 'b').map((p) => p.isHost)).toEqual([false, true]);
@@ -80,30 +45,18 @@ describe('partyRoster (#415)', () => {
   describe('mergeIncomingState', () => {
     it('joiner without local state takes the incoming roster and host', () => {
       const incoming = room({ hostId: 'h', players: [player('h'), player('me')], updatedAt: 7 });
-      const state = mergeIncomingState(null, incoming, {
-        myId: 'me',
-        isRoomCreator: false,
-        now: 99,
-      });
+      const state = mergeIncomingState(null, incoming, 99);
       expect(state.hostId).toBe('h');
       expect(state.players.find((p) => p.id === 'h')?.isHost).toBe(true);
       expect(state.updatedAt).toBe(7);
     });
 
-    it('a reloaded host stays host even if a stale state names someone else', () => {
+    it('follows the host that the state names, also on the device that hosted', () => {
       const current = room({ hostId: 'me', players: [player('me', { isHost: true })] });
-      const incoming = room({
-        hostId: 'p1',
-        players: [player('me'), player('p1', { isHost: true })],
-      });
-      const state = mergeIncomingState(current, incoming, {
-        myId: 'me',
-        isRoomCreator: true,
-        now: 99,
-      });
-      expect(state.hostId).toBe('me');
-      expect(state.players.filter((p) => p.isHost).map((p) => p.id)).toEqual(['me']);
-      expect(state.updatedAt).toBe(99);
+      const incoming = room({ hostId: 'p1', hostEpoch: 1, players: [player('me'), player('p1')] });
+      const state = mergeIncomingState(current, incoming, 99);
+      expect(state).toMatchObject({ hostId: 'p1', hostEpoch: 1, updatedAt: 99 });
+      expect(state.players.filter((p) => p.isHost).map((p) => p.id)).toEqual(['p1']);
     });
 
     it('merges rosters and scores when we already know the room', () => {
@@ -115,11 +68,7 @@ describe('partyRoster (#415)', () => {
         hostId: 'h',
         players: [player('h'), player('a', { score: 1 }), player('b')],
       });
-      const state = mergeIncomingState(current, incoming, {
-        myId: 'a',
-        isRoomCreator: false,
-        now: 5,
-      });
+      const state = mergeIncomingState(current, incoming, 5);
       // the newer copy is ours
       expect(state.players.map((p) => [p.id, p.score])).toEqual([
         ['h', 0],
@@ -220,8 +169,6 @@ describe('party seats (slots)', () => {
   });
 });
 
-const opts = { myId: 'h', isRoomCreator: true, now: 100 };
-
 describe('leaving, removing and renaming (#467)', () => {
   it('a newer rename wins over a stale copy, in either order', () => {
     const renamed = player('b', { name: 'Bea', updatedAt: 20 });
@@ -236,10 +183,10 @@ describe('leaving, removing and renaming (#467)', () => {
     expect(afterRemove.players.map((p) => p.id)).toEqual(['h']);
 
     const staleGuest = room({ players: [player('h'), player('b', { updatedAt: 5 })], left: {} });
-    const merged = mergeIncomingState(afterRemove, staleGuest, opts);
+    const merged = mergeIncomingState(afterRemove, staleGuest, 11);
     expect(merged.players.map((p) => p.id)).toEqual(['h']);
     // …and the guest learns about the removal from the host's state.
-    expect(mergeIncomingState(staleGuest, afterRemove, opts).left).toEqual({ b: 10 });
+    expect(mergeIncomingState(staleGuest, afterRemove, 11).left).toEqual({ b: 10 });
   });
 
   it('a late presence ping does not bring a removed player back; a new join does', () => {

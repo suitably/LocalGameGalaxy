@@ -171,6 +171,9 @@ export const partyDeviceKeys = {
 
   keyOf: (roomId: string, id: string): string | undefined => own(read(roomId).keys, id),
 
+  /** Whether player `id` ever signed a message here. */
+  signs: (roomId: string, id: string): boolean => own(read(roomId).signing, id) !== undefined,
+
   /** A second key for `id` that waits for a decision. */
   rivalOf: (roomId: string, id: string): string | undefined => own(read(roomId).rivals, id),
 

@@ -6,47 +6,11 @@
 import { ensureUniquePlayerName } from '../../../lib/disambiguateName';
 import { PIECE_ORDER, piecePalette, pieceColorForSlot } from '../../../lib/themeTokens';
 import { isHostJoin } from './hostJoin';
-import type {
-  PartyPlayer,
-  PartyRoomState,
-  PlayerHelpers,
-  StandbyChoice,
-} from './universalPartyManager';
+import type { PartyPlayer, PartyRoomState, PlayerHelpers } from './universalPartyManager';
 
 export const PLAYER_COLORS: readonly string[] = PIECE_ORDER.map((c) => piecePalette[c]);
 
 export const colorForSlot = (index: number): string => pieceColorForSlot(index);
-
-/**
- * Who is host: the host of the higher `hostEpoch` (a takeover); otherwise the room creator on
- * this device; otherwise the first known hint — incoming hostId, our hostId, an incoming player
- * flagged isHost, one of ours flagged isHost.
- */
-export function resolveHostId({
-  isRoomCreator,
-  myId,
-  incoming,
-  current,
-}: {
-  isRoomCreator: boolean;
-  myId: string;
-  incoming: Pick<PartyRoomState, 'hostId' | 'players' | 'hostEpoch'>;
-  current?: Pick<PartyRoomState, 'hostId' | 'players' | 'hostEpoch'> | null;
-}): string {
-  // A takeover (higher epoch) beats everything, also this device's own creator claim.
-  const incomingEpoch = incoming.hostEpoch ?? 0;
-  const currentEpoch = current?.hostEpoch ?? 0;
-  if (incoming.hostId && incomingEpoch > currentEpoch) return incoming.hostId;
-  if (current?.hostId && currentEpoch > incomingEpoch) return current.hostId;
-  if (isRoomCreator) return myId;
-  return (
-    incoming.hostId ||
-    current?.hostId ||
-    incoming.players.find((p) => p.isHost)?.id ||
-    current?.players.find((p) => p.isHost)?.id ||
-    ''
-  );
-}
 
 /** Sets `isHost` from the resolved host; without a known host the players' own flags stay. */
 export function markHost(players: PartyPlayer[], hostId: string): PartyPlayer[] {
@@ -146,42 +110,25 @@ export const isSpectatorPlayer = (players: PartyPlayer[], playerId: string): boo
   Boolean(players.find((p) => p.id === playerId)?.spectator);
 
 /**
- * The standby choice after a merge. The newer one wins, because copies from guests may carry an
- * older one. The host only knows its own: a newer one from elsewhere is wrong, and the host's goes
- * above it, so the others follow the host again with its next state.
- */
-function mergeStandby(
-  current: PartyRoomState,
-  incoming: PartyRoomState,
-  isHost: boolean,
-): StandbyChoice | undefined {
-  const own = current.standby;
-  if (!incoming.standby || incoming.standby.at <= (own?.at ?? 0)) return own;
-  if (!isHost) return incoming.standby;
-  const mine = own ?? { id: null, epoch: current.hostEpoch ?? 0 };
-  return { ...mine, at: incoming.standby.at + 1 };
-}
-
-/**
- * Room state after receiving `incoming` from another device. `current` is our state for the
- * same room, or `null` if we have none (then the incoming roster is taken as is).
+ * Room state after the host's word `incoming` (`hostClaims.ts` decided that it counts). `current` is
+ * our state for the same room, or `null` if we have none (then the incoming roster is taken as is).
  */
 export function mergeIncomingState(
   current: PartyRoomState | null,
   incoming: PartyRoomState,
-  { myId, isRoomCreator, now }: { myId: string; isRoomCreator: boolean; now: number },
+  now: number,
 ): PartyRoomState {
-  const hostId = resolveHostId({ isRoomCreator, myId, incoming, current });
-  const hostEpoch = Math.max(incoming.hostEpoch ?? 0, current?.hostEpoch ?? 0);
-
+  const { hostId, hostEpoch = 0 } = incoming;
   if (!current) {
     const players = incoming.players.filter((p) => !hasLeft(p, incoming.left));
-    return { ...incoming, hostId, hostEpoch, players: markHost(players, hostId) };
+    return { ...incoming, hostEpoch, players: markHost(players, hostId) };
   }
   const left = mergeDepartures(current.left, incoming.left);
-  // A late copy of an older state must not undo a newer launch or return to the lobby.
+  // A late copy of an older state of the same host must not undo its launch or return to the lobby.
+  // A new host may have missed the last one of its predecessor: then its word counts.
+  const sameHost = current.hostId === hostId && (current.hostEpoch ?? 0) === hostEpoch;
   const game =
-    (current.statusAt ?? 0) > (incoming.statusAt ?? 0)
+    sameHost && (current.statusAt ?? 0) > (incoming.statusAt ?? 0)
       ? {
           status: current.status,
           statusAt: current.statusAt,
@@ -193,12 +140,10 @@ export function mergeIncomingState(
   return {
     ...incoming,
     ...game,
-    // A room stays a Stammtisch: a copy from a device that does not know it yet keeps the name.
+    // A room stays a Stammtisch: a host that does not know it yet keeps the name.
     stammtisch: incoming.stammtisch ?? current.stammtisch,
     // Likewise the note that a game was lost with its host (it names the game it belongs to).
     lostHost: incoming.lostHost ?? current.lostHost,
-    standby: mergeStandby(current, incoming, hostId === myId && current.hostId === myId),
-    hostId,
     hostEpoch,
     left,
     players: markHost(mergeRoster(current.players, incoming.players, left), hostId),
@@ -258,7 +203,9 @@ export function addPresencePlayer(
     return { ...state, players, updatedAt: now };
   }
   const name = ensureUniquePlayerName(player.name, state.players, player.id);
-  return { ...state, players: [...state.players, { ...player, name }], updatedAt: now };
+  // A ping speaks for the player only: seat, score and host are the host's word.
+  const added = { ...player, name, isHost: false, score: 0, slot: undefined };
+  return { ...state, players: [...state.players, added], updatedAt: now };
 }
 
 /** Roster when this device creates (or re-creates) the party as host. */

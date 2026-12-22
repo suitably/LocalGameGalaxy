@@ -162,12 +162,8 @@ describe('lostHostNotice', () => {
     expect(lostHostNotice(takeOverHost(running, 'ben', 10, true))).toBeNull();
   });
 
-  it('survives a late copy from the old host', () => {
-    const merged = mergeIncomingState(taken, running, {
-      myId: 'cleo',
-      isRoomCreator: false,
-      now: 20,
-    });
+  it('survives a state of the new host without it', () => {
+    const merged = mergeIncomingState(taken, { ...taken, lostHost: undefined }, 20);
     expect(lostHostNotice(merged)).toEqual({ name: 'ben' });
   });
 });
