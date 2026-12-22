@@ -6,11 +6,11 @@ import React from 'react';
 import { Alert } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useHostSeat } from '../../../modules/party';
-import { usePartyRoomParam } from '../hooks/usePartyRoomParam';
+import { useHostRoom } from '../hooks/useHostRoom';
 
 export const HostedElsewhereNote: React.FC = () => {
   const { t } = useTranslation();
-  const seat = useHostSeat(usePartyRoomParam('room'));
+  const seat = useHostSeat(useHostRoom());
   if (seat !== 'other') return null;
   return <Alert severity="warning">{t('games.melodiq.host_change.elsewhere')}</Alert>;
 };

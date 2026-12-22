@@ -10,6 +10,8 @@ import type SimplePeer from 'simple-peer';
 export interface HostHelloMessage {
   type: 'host_hello';
   partyId: string;
+  /** Set when the host left `partyId` for this code: join there instead (`hostForwarding.ts`). */
+  movedTo?: string;
 }
 
 /** Phone → host on the tracker channel: asks the host to send `host_hello` again. */
@@ -45,7 +47,11 @@ export interface ClientIdentity {
 /** One NDJSON line: the JSON text of `message` plus the line terminator. */
 export const encodeLine = (message: object): string => JSON.stringify(message) + '\n';
 
-export const hostHello = (partyId: string): HostHelloMessage => ({ type: 'host_hello', partyId });
+export const hostHello = (partyId: string, movedTo?: string): HostHelloMessage => ({
+  type: 'host_hello',
+  partyId,
+  ...(movedTo ? { movedTo } : {}),
+});
 
 export const clientProbe = (
   partyId: string | null,

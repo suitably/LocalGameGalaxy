@@ -7,7 +7,7 @@ Karaoke game of Nexumia: the host plays songs and scores singers, phones join ov
 - `MelodiqGame.tsx`: host view (library, queue, session).
 - `MelodiqTV.tsx`: TV screen.
 - `PhoneClientEngine.tsx`: phone client.
-- `MelodiqConnection.tsx`: connection setup for phones and TV.
+- `MelodiqConnection.tsx`: "Connect phones": opens the party room and shows its invite (parts in `components/connect/`).
 - `definition.tsx`, `index.ts`: game registration and exports.
 - `db.ts`, `types.ts`: local database and shared types.
 

@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { useSignalingTrackerState } from './useSignalingTrackerState';
 import { DeviceTrackerSettings } from '../../../../components/connection/DeviceTrackerSettings';
 import { StunServerSettings } from '../../../../components/connection/StunServerSettings';
+import { InviteAddressField } from './InviteAddressField';
 import { settingsCardSx } from '../../../../components/settings/settingsStyles';
 
 const chipWrapSx = {
@@ -99,6 +100,8 @@ export const SignalingSettingsCard: React.FC = () => {
             )}
           </Box>
         </Box>
+
+        <InviteAddressField />
 
         {/* All Trackers & Fallbacks */}
         <Box sx={{ mt: 1 }}>

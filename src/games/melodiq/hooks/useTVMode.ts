@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef, type RefObject } from 'react';
-import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import { inviteOrigin } from '../../../lib/inviteOrigin';
+import { STORAGE_KEYS } from '../../../lib/storage';
 import { getHelperToken, getHelperUrl } from '../../../lib/companion/companionSettings';
 import type { Song, SongMeta } from '../db';
 import { withAbsoluteMediaUrls } from '../logic/tvMediaTransfer';
@@ -79,20 +80,13 @@ export const useTVMode = (sessionInfo?: TVModeOptions) => {
   }, [sessionInfo]);
 
   const getLatestSessionInfo = useCallback(() => {
-    const currentPartyId =
-      sessionInfoRef.current?.partyId || storage.get(STORAGE_KEYS.MELODIQ_PARTY_ID);
     const currentTrackers = sessionInfoRef.current?.activeTrackerUrls?.length
       ? sessionInfoRef.current.activeTrackerUrls
       : readStringList(STORAGE_KEYS.MELODIQ_TRACKER_URLS);
-    const currentBaseUrl =
-      sessionInfoRef.current?.baseUrl ||
-      storage.get(STORAGE_KEYS.MELODIQ_HOST_BASE_URL) ||
-      (typeof window !== 'undefined' ? window.location.origin : '');
-
     return {
-      partyId: currentPartyId || '',
+      partyId: sessionInfoRef.current?.partyId || '',
       trackerUrls: currentTrackers,
-      baseUrl: currentBaseUrl,
+      baseUrl: sessionInfoRef.current?.baseUrl || inviteOrigin(),
     };
   }, []);
 

@@ -38,7 +38,9 @@ export const STORAGE_KEYS = {
   MELODIQ_MIC_ORIGINAL_NAMES: 'melodiq_mic_original_names',
   MELODIQ_CLIENT_ROLES: 'melodiq_client_roles',
   MELODIQ_SAVED_TIME: 'melodiq_saved_time',
+  /** Melodiq's own phone code until #1268; only read, to forward old links (`logic/hostCode.ts`). */
   MELODIQ_PARTY_ID: 'melodiq_party_id',
+  /** Address for invite links set in Settings > Connectivity (`lib/inviteOrigin.ts`). */
   MELODIQ_HOST_BASE_URL: 'melodiq_host_base_url',
   DARTS_GAME_STATE: 'darts_game_state',
 
@@ -264,10 +266,8 @@ export const STORAGE_PREFIXES = {
   GUESSART_LOCAL_PLAYERS: 'guessart_local_players_',
   GUESSART_TEMP_LOCAL_PLAYERS: 'guessart_temp_local_players_',
   STORYTELLER_LOCAL_PLAYERS: 'storyteller_local_players_',
-  WEBRTC_PARTY_ID: '_party_id',
   WEBRTC_TRACKER_URLS: '_tracker_urls',
   WEBRTC_TRACKER_PREF: '_tracker_preferences',
   WEBRTC_ACTIVE_PEERS: '_active_peer_ids',
-  HOST_BASE_URL: '_host_base_url',
   ENABLE_HELPER: '_enable_helper',
 } as const;

@@ -42,6 +42,8 @@ export interface WebRTCClientOptions<TMessage extends WireMessage = WireMessage>
   autoConnect?: boolean;
   /** Callback to obtain player identity info (name, color hue, persistent deviceId). */
   getIdentity?: () => ClientIdentity;
+  /** The host left this party for another code; `followMovedHost` goes there. */
+  onHostMoved?: (partyId: string) => void;
 }
 
 /**
@@ -213,6 +215,9 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
       probeTrackerPeer(trackerPeer, trackerPeerId, {
         partyId,
         getIdentity: () => optionsRef.current.getIdentity?.(),
+        onHostMoved: (movedTo) => {
+          if (!isWebRTCConnectedRef.current) optionsRef.current.onHostMoved?.(movedTo);
+        },
         onHostFound: () => {
           if (isWebRTCConnectedRef.current || initiatedTrackersRef.current.has(trackerPeerId)) {
             return;

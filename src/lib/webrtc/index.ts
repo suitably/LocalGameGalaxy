@@ -1,7 +1,6 @@
 export {
   useWebRTCHost,
   WebRTCHostContext,
-  DEFAULT_PUBLIC_TRACKERS,
   type WebRTCHostContextType,
   type TrackerItem,
 } from './webRTCHostContextCore';
@@ -11,7 +10,9 @@ export {
   type RemotePeerBase,
   type WebRTCHostManagerCallbacks,
 } from './WebRTCHostManager';
+export { useTrackerConfig } from './useTrackerConfig';
 export { useWebRTCClient } from './useWebRTCClient';
+export { followMovedHost } from './hostForwarding';
 export { connectLinkedHost, type LinkedHost } from './logic/lineLink';
 export {
   DEFAULT_STUN_SERVERS,

@@ -6,18 +6,20 @@
  */
 import { useEffect } from 'react';
 import { universalPartyManager } from '../../../modules/party';
-import { isPartyRoomCode } from '../../../modules/party/logic/partyRoom';
 import { followStarHostLines } from '../../../modules/room-game';
 import { useWebRTC } from '../audio/webRTCContextCore';
+import { useHostRoom } from './useHostRoom';
 import { MELODIQ_GAME_KEY } from './useMelodiqRoomTransport';
 
 export function useStarPhones(): void {
-  const { manager, partyId } = useWebRTC();
+  const { manager } = useWebRTC();
+  // Only once the room is open: before, Melodiq asks no party service for anything (Q26)
+  const room = useHostRoom();
   useEffect(() => {
-    if (!manager || !isPartyRoomCode(partyId)) return;
+    if (!manager || !room) return;
     // After a reload of this page nothing else takes the room's connections up again.
-    universalPartyManager.resumePresence(partyId);
-    universalPartyManager.subscribeToParty(partyId);
-    return followStarHostLines(partyId, MELODIQ_GAME_KEY, (lines) => manager.serveLink(lines));
-  }, [manager, partyId]);
+    universalPartyManager.resumePresence(room);
+    universalPartyManager.subscribeToParty(room);
+    return followStarHostLines(room, MELODIQ_GAME_KEY, (lines) => manager.serveLink(lines));
+  }, [manager, room]);
 }

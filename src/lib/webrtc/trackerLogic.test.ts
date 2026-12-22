@@ -6,7 +6,7 @@ import {
   isTrackerEnabledByDefault,
   usableBackendTrackerUrl,
 } from './trackerLogic';
-import { DEFAULT_PUBLIC_TRACKERS } from './webRTCHostContextCore';
+import { DEFAULT_PUBLIC_TRACKERS } from './trackerTypes';
 import { getSignalingUrl, setSignalingUrl } from './signalingSettings';
 import { setHelperActive, setHelperUrl } from '../companion/companionSettings';
 

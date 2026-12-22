@@ -2713,7 +2713,9 @@
     "text_size_title": "Schriftgröße",
     "text_size_standard": "Standard",
     "text_size_large": "Groß",
-    "text_size_xlarge": "Sehr groß"
+    "text_size_xlarge": "Sehr groß",
+    "invite_address_label": "Einladungsadresse",
+    "invite_address_hint": "Mit dieser Adresse beginnen QR-Codes und Einladungslinks. Leer lassen für die Adresse dieser App; ändere sie, wenn andere Geräte diese nicht öffnen können."
   },
   "server": {
     "title": "Nexumia Server Verbindung",
@@ -2961,21 +2963,7 @@
     }
   },
   "connection": {
-    "default_title": "Geräte verbinden",
-    "default_description": "Verbinde dein Telefon, um es als Controller zu nutzen. Scanne den QR-Code unten.",
-    "scan_to_join": "QR scannen, um anderem Host beizutreten",
-    "scan_tooltip": "Kamera öffnen, um den QR-Code eines anderen Hosts zu scannen und als Client beizutreten",
-    "devices_connected": "{{count}} Gerät(e) verbunden",
-    "waiting_for_connections": "Warte auf Verbindungen...",
-    "details_title": "Verbindungsdetails",
-    "host_base_url": "Host Basis-URL",
-    "host_base_url_desc": "Ändere dies, falls dein Telefon die Standardadresse nicht erreichen kann (z. B. LAN-IP nutzen).",
-    "party_id": "Party-ID",
-    "regenerate": "Neu generieren",
-    "manual_url": "Manuelle URL",
-    "click_to_copy": "Klicken, um die URL zum manuellen Senden zu kopieren",
-    "copy_link": "Link kopieren",
-    "copied": "Kopiert"
+    "scan_to_join": "QR scannen, um anderem Host beizutreten"
   },
   "signaling": {
     "title": "Verbindungsserver",
@@ -4257,7 +4245,7 @@
     "search_online": "Online suchen",
     "vocal_separation_active": "Vokaltrennung...",
     "delete_playlist": "Playlist löschen",
-    "connection_description": "Verbinde dein Smartphone als Mikrofon. Scanne dazu den QR-Code unten.",
+    "connection_description": "Verbinde Handys als Mikrofone und für Songwünsche. Sie bleiben auch für das nächste Spiel in deinem Partyraum.",
     "downloading": "Wird heruntergeladen...",
     "processing": "Wird verarbeitet...",
     "join_session": "Sitzung beitreten",
@@ -4377,7 +4365,14 @@
     "separation_failed_oom": "Vokaltrennung wurde vom System beendet (wahrscheinlich zu wenig Arbeitsspeicher, braucht ca. 4 GB RAM)",
     "re_separate_confirm_title": "Gesangsspur erneut trennen?",
     "re_separate_confirm_desc": "Für diesen Song existiert bereits eine getrennte Gesangsspur. Möchtest du die Vokaltrennung wirklich erneut starten?",
-    "re_separate_confirm_btn": "Erneut trennen"
+    "re_separate_confirm_btn": "Erneut trennen",
+    "connect": {
+      "role_of": "Rolle von {{name}}",
+      "in_room_only": "Im Partyraum, noch nicht in Melodiq",
+      "direct_title": "Kein Internet oder ein Handy kommt nicht weiter?",
+      "direct_desc": "Dieser Code führt direkt zu Melodiq. Er funktioniert ohne Internet, wenn dein Server im selben WLAN einen Verbindungsdienst anbietet. Handys, die so beitreten, wechseln nicht mit ins nächste Spiel.",
+      "settings": "Verbindungseinstellungen"
+    }
   },
   "localNetwork": {
     "title": "Zugriff auf das lokale Netzwerk erlauben",

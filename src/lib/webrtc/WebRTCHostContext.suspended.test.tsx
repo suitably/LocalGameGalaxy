@@ -29,7 +29,7 @@ describe('WebRTCHostProvider suspended (#1241)', () => {
         }) as never,
     );
     const view = (suspended: boolean) => (
-      <WebRTCHostProvider createManager={createManager} fixedPartyId="ABCD" suspended={suspended}>
+      <WebRTCHostProvider createManager={createManager} partyId="ABCD" suspended={suspended}>
         x
       </WebRTCHostProvider>
     );

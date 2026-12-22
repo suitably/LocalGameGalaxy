@@ -147,12 +147,12 @@ Details and sequence diagram: [webrtc-signaling.md](webrtc-signaling.md).
 
 **Without a tracker (#1143).** In a party room the same messages travel over the room's star as `{ type: 'lines', app: 'melodiq', line }` (`src/modules/room-game/starLines.ts`; `line` is one message as JSON text). Room transports ignore them and the host never relays them. `src/lib/webrtc/logic/lineLink.ts` pairs both sides: the phone sends `client_probe` every second until `host_hello`, then `identify`; a host that starts sends `host_hello` to everyone, so its phones identify again; whoever leaves sends `bye`, and the ping / pong timeout notices a side that vanished. The host takes the phone's device id from the connection, not from `identify`.
 
-| Message                                                    | Direction    | Purpose                                               |
-| ---------------------------------------------------------- | ------------ | ----------------------------------------------------- |
-| `host_hello` `{partyId}`                                   | host → phone | host announces itself on a tracker peer               |
-| `client_probe`                                             | phone → host | phone checks whether a tracker peer is the right host |
-| `{connectionId, signal}` (signal `offer` / `answer` / ICE) | both         | wrapped SDP exchange for the data peer                |
-| `identify` `{connectionId, profile…}`                      | phone → host | binds the data peer to a device/profile               |
+| Message                                                    | Direction    | Purpose                                                                                         |
+| ---------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------- |
+| `host_hello` `{partyId, movedTo?}`                         | host → phone | host announces itself on a tracker peer; with `movedTo` it left `partyId` for that code (#1268) |
+| `client_probe`                                             | phone → host | phone checks whether a tracker peer is the right host                                           |
+| `{connectionId, signal}` (signal `offer` / `answer` / ICE) | both         | wrapped SDP exchange for the data peer                                                          |
+| `identify` `{connectionId, profile…}`                      | phone → host | binds the data peer to a device/profile                                                         |
 
 ### 4.2 Data channel (host ↔ phone)
 
@@ -211,15 +211,15 @@ The phone's API requests and replies (`api_request`, `api_response`) do not use 
 
 ## 6. Storage keys involved
 
-| Key                                                                                                                               | Purpose                                |
-| --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| `STORAGE_KEYS.ACTIVE_SESSION` (`melodiq_active_session`)                                                                          | Melodiq singers of the last song       |
-| `STORAGE_KEYS.MELODIQ_PARTY_ID`, `STORAGE_PREFIXES.WEBRTC_PARTY_ID`                                                               | WebRTC party / info-hash id            |
-| `STORAGE_KEYS.MELODIQ_TRACKER_URLS`, `MELODIQ_DISABLED_TRACKER_URLS`, `MELODIQ_TRACKER_PREFERENCES`, prefix `WEBRTC_TRACKER_PREF` | tracker list and per-tracker overrides |
-| `STORAGE_KEYS.SIGNALING_URL`                                                                                                      | explicit self-hosted tracker URL       |
-| `STORAGE_KEYS.PUSH_RELAY_URL`, `PUSH_SITE_SUBSCRIPTION`, `NOTIFICATION_METHOD`, `NTFY_SERVER_URL`, `NTFY_TOPIC`                   | notifications                          |
-| `STORAGE_PREFIXES.GAME_RELAY` (`galaxy_game_relay_`)                                                                              | per-game relay URL from a share link   |
-| `STORAGE_PREFIXES.PARTY_STATE`, `PARTY_HOST_ID`, `STORAGE_KEYS.PARTY_MY_PLAYER_ID`, `HOST_ROOM_CODE`, `STAMMTISCH_*`              | party room                             |
-| `STORAGE_PREFIXES.ROOM_KEY` (`galaxy_room_key_`)                                                                                  | MQTT end-to-end key (room / game id)   |
+| Key                                                                                                                               | Purpose                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `STORAGE_KEYS.ACTIVE_SESSION` (`melodiq_active_session`)                                                                          | Melodiq singers of the last song                               |
+| `STORAGE_KEYS.MELODIQ_PARTY_ID`                                                                                                   | Melodiq's own code until #1268, only read to forward old links |
+| `STORAGE_KEYS.MELODIQ_TRACKER_URLS`, `MELODIQ_DISABLED_TRACKER_URLS`, `MELODIQ_TRACKER_PREFERENCES`, prefix `WEBRTC_TRACKER_PREF` | tracker list and per-tracker overrides                         |
+| `STORAGE_KEYS.SIGNALING_URL`                                                                                                      | explicit self-hosted tracker URL                               |
+| `STORAGE_KEYS.PUSH_RELAY_URL`, `PUSH_SITE_SUBSCRIPTION`, `NOTIFICATION_METHOD`, `NTFY_SERVER_URL`, `NTFY_TOPIC`                   | notifications                                                  |
+| `STORAGE_PREFIXES.GAME_RELAY` (`galaxy_game_relay_`)                                                                              | per-game relay URL from a share link                           |
+| `STORAGE_PREFIXES.PARTY_STATE`, `PARTY_HOST_ID`, `STORAGE_KEYS.PARTY_MY_PLAYER_ID`, `HOST_ROOM_CODE`, `STAMMTISCH_*`              | party room                                                     |
+| `STORAGE_PREFIXES.ROOM_KEY` (`galaxy_room_key_`)                                                                                  | MQTT end-to-end key (room / game id)                           |
 
 All keys: [persistence.md](persistence.md).

@@ -1,6 +1,6 @@
 import { createLogger } from '../logger';
 import { decodeNdjsonChunk } from './trackerProtocol';
-import { isHostHelloFor } from './logic/messageRouting';
+import { isHostHelloFor, movedHostOf } from './logic/messageRouting';
 import { clientProbe, encodeLine, type ClientIdentity } from './logic/wireMessages';
 import type { TrackerPeer } from './trackerTypes';
 
@@ -18,6 +18,8 @@ export function probeTrackerPeer(
     partyId: string | null;
     getIdentity: () => ClientIdentity | undefined;
     onHostFound: () => void;
+    /** The host serves another code now (`hostForwarding.ts`). */
+    onHostMoved?: (partyId: string) => void;
   },
 ): void {
   log.debug('Tracker discovered peer, sending client probe...', trackerPeerId);
@@ -44,6 +46,8 @@ export function probeTrackerPeer(
         try {
           // If peer identifies as Host with matching partyId
           if (isHostHelloFor(message, options.partyId)) options.onHostFound();
+          const movedTo = movedHostOf(message, options.partyId);
+          if (movedTo) options.onHostMoved?.(movedTo);
         } catch {
           // Malformed message in the discovery stream; ignore it and keep listening
         }

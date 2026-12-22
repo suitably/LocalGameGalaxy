@@ -8,7 +8,7 @@
  * (`useWebRTCClient`); `TV_READY` after every connect makes the host send its state again.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useWebRTCClient } from '../../../lib/webrtc';
+import { followMovedHost, useWebRTCClient } from '../../../lib/webrtc';
 import { screenDeviceId } from '../../../lib/webrtc/logic/screenPeer';
 import { generateUUID } from '../../../lib/uuid';
 import { parseGameUrlParams } from '../../../modules/sharing';
@@ -59,6 +59,7 @@ export function useTvScreenLink(
     autoConnect: screen !== null,
     onMessage: handleWire,
     getIdentity,
+    onHostMoved: (code) => followMovedHost(screen?.partyId ?? null, code),
   });
 
   const send = useCallback(

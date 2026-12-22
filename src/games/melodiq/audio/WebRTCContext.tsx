@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useHostSeat } from '../../../modules/party';
-import { usePartyRoomParam } from '../hooks/usePartyRoomParam';
+import { useHostRoom } from '../hooks/useHostRoom';
+import { formerHostCodes, ownHostCode } from '../logic/hostCode';
 import {
   WebRTCHostProvider,
   WebRTCHostContext,
@@ -18,7 +19,10 @@ const createMicManager = (
 };
 
 export const WebRTCProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const room = usePartyRoomParam('room');
+  const room = useHostRoom();
+  // Fixed while the page lives: a new party code must not move phones that are connected
+  const [ownCode] = useState(ownHostCode);
+  const partyId = room ?? ownCode;
   // Two devices must not serve one room code: a former host stops (#1241)
   const hostedElsewhere = useHostSeat(room) === 'other';
   return (
@@ -26,7 +30,8 @@ export const WebRTCProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       gameId="melodiq"
       createManager={createMicManager}
       rosterRoles={clientRolesStore}
-      fixedPartyId={room}
+      partyId={partyId}
+      formerPartyIds={formerHostCodes(partyId, ownCode)}
       suspended={hostedElsewhere}
     >
       {children}
@@ -49,15 +54,7 @@ export const WebRTCMockProvider: React.FC<{
         inactivePeers: [],
         togglePeerActive: () => {},
         partyId,
-        regeneratePartyId: () => {},
-        trackerUrls: activeTrackerUrls,
         activeTrackerUrls,
-        disabledTrackerUrls: [],
-        allTrackers: [],
-        toggleTrackerActive: () => {},
-        addTrackerUrl: () => {},
-        removeTrackerUrl: () => {},
-        restoreDefaultTrackers: () => {},
       }}
     >
       {children}

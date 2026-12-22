@@ -1,11 +1,12 @@
 import SimplePeer from 'simple-peer';
-import Client from 'bittorrent-tracker';
+import type Client from 'bittorrent-tracker';
 import { attachTrackerChannel } from './hostTrackerChannel';
+import { forwardTrackerPeer } from './hostForwarding';
+import { startHostTracker } from './hostTracker';
 import { createLogger } from '../logger';
 import { awaitTurnRelay, getIceServers } from './iceServers';
 import {
   decodeNdjsonChunk,
-  filterTrackerUrlsForPage,
   generatePeerId as createPeerId,
   stringToInfoHash as partyIdToInfoHash,
   type WireMessage,
@@ -104,7 +105,9 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
   // Dynamic callback for session
   public onMessage?: HostMessageListener;
 
-  private trackerClient: Client | null = null;
+  /** One per code: the party's own, then the former ones that are only forwarded. */
+  private trackerClients: Client[] = [];
+  private stopped = false;
   protected partyId: string;
   protected trackerUrls: string[];
 
@@ -134,41 +137,27 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
     this.onMessage = undefined;
   }
 
-  async start(): Promise<void> {
+  /** `formerPartyIds`: codes this host used before; phones that come there are sent to `partyId`. */
+  async start(formerPartyIds: string[] = []): Promise<void> {
     // Without trackers phones can still come in over a link (`serveLink`)
     if (this.trackerUrls.length === 0) return;
     await awaitTurnRelay();
-    const infoHash = this.stringToInfoHash(this.partyId);
-    const peerId = this.generatePeerId();
-    const finalTrackers = filterTrackerUrlsForPage(this.trackerUrls);
-    log.debug('Using trackers:', finalTrackers);
+    if (this.stopped) return;
+    this.announce(this.partyId, (peer) => this.handleTrackerPeer(peer));
+    for (const former of formerPartyIds) {
+      this.announce(former, (peer) => forwardTrackerPeer(peer, former, this.partyId));
+    }
+  }
 
-    if (finalTrackers.length === 0)
-      console.warn('[WebRTCHostManager] No trackers provided. Connection will not be possible.');
-
-    this.trackerClient = new Client({
-      infoHash,
-      peerId,
-      announce: finalTrackers,
-      port: 0,
-      rtcConfig: {
-        iceServers: getIceServers(),
-      },
-    });
-
-    this.trackerClient.on('peer', (peer) => {
-      this.handleTrackerPeer(peer);
-    });
-
-    this.trackerClient.on('warning', (err) => {
-      log.debug('Tracker warning:', err);
-    });
-
-    this.trackerClient.on('error', (err) => {
-      console.error('[WebRTCHostManager] Tracker error:', err);
-    });
-
-    this.trackerClient.start();
+  private announce(partyId: string, onPeer: (peer: TrackerPeer) => void): void {
+    this.trackerClients.push(
+      startHostTracker({
+        infoHash: this.stringToInfoHash(partyId),
+        peerId: this.generatePeerId(),
+        trackerUrls: this.trackerUrls,
+        onPeer,
+      }),
+    );
   }
 
   private handleTrackerPeer(trackerPeer: TrackerPeer): void {
@@ -364,11 +353,12 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
   stop(): void {
     this.heartbeat.stop();
     this.removeAllListeners();
-    if (this.trackerClient) {
-      this.trackerClient.stop();
-      this.trackerClient.destroy();
-      this.trackerClient = null;
+    this.stopped = true;
+    for (const trackerClient of this.trackerClients) {
+      trackerClient.stop();
+      trackerClient.destroy();
     }
+    this.trackerClients = [];
     this.peers.forEach((p) => {
       p.peer.destroy();
       this.callbacks?.onPeerRemoved?.(p.peerId, p);
