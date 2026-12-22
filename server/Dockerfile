@@ -1,3 +1,18 @@
+# ===== Stage 0: Room listener (Go helper, ADR-0014 path A) =====
+# Its source lies outside this build context and comes in as the named context "listener":
+#   docker build --build-context listener=../listener .
+# Cross-compiles on the build machine, so no emulated Go build for another platform.
+FROM --platform=$BUILDPLATFORM golang:1.24 AS listener-build
+
+ARG TARGETOS
+ARG TARGETARCH
+WORKDIR /src
+COPY --from=listener go.mod go.sum ./
+RUN go mod download
+COPY --from=listener *.go notices.sh ./
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags "-s -w" -o /out/nexumia-listener . \
+    && sh notices.sh > /out/nexumia-listener.LICENSES.txt
+
 # ===== Stage 1: Build TypeScript =====
 FROM node:24-slim AS builder
 
@@ -36,6 +51,9 @@ RUN npm ci --omit=dev && npm cache clean --force
 # Copy built server from builder stage
 COPY --from=builder /app/dist ./dist
 
+# Room listener next to dist/index.js, where the server looks for it
+COPY --from=listener-build /out/ ./dist/
+
 # Copy Python helper scripts (e.g. lyrics alignment)
 COPY src/scripts ./src/scripts
 COPY src/scripts ./dist/scripts
@@ -61,6 +79,8 @@ ENV PORT=3000 \
     WHISPER_MODELS_DIR=/app/models
 
 EXPOSE 3000
+# Room listener (ROOM_LISTENER_UDP_PORT); guests reach it only with host networking
+EXPOSE 47800/udp
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
     CMD curl -f http://localhost:3000/health || exit 1

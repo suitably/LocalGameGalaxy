@@ -229,6 +229,8 @@ export const STORAGE_PREFIXES = {
   ROOM_KEY: 'galaxy_room_key_',
   /** Last state of a room game per party room (Stammtisch resume, `modules/room-game/roomSnapshot.ts`). */
   ROOM_GAME_SNAPSHOT: 'galaxy_room_game_snapshot_',
+  /** "Played tonight" list per party room (`modules/party/logic/playedTonightStore.ts`). */
+  PLAYED_TONIGHT: 'galaxy_played_tonight_',
   GAME_RELAY: 'galaxy_game_relay_',
   /** Running scripted card game per game id (local table or the room this device hosts). */
   TABLETOP_SCRIPTED: 'tabletop_scripted_',
