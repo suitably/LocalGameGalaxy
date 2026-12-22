@@ -6,7 +6,7 @@
  */
 import { localId } from '../../../lib/secureRandom';
 import type { DeviceSeals } from './deviceSeals';
-import { HandledMoves } from './earlyMoves';
+import { HandledMoves, type HandledIds } from './earlyMoves';
 import type { SealedAction, SealedMessageOf } from './sealedMessages';
 
 type ActionMessage<A> = SealedMessageOf<'action', A, never>;
@@ -20,7 +20,9 @@ export class ActionBoxes<A> {
   /** Host: the early moves in its game; they outlive a run, a new host passes them on. */
   readonly handled = new HandledMoves();
 
-  constructor(devices: DeviceSeals, sealing: boolean) {
+  /** `handled`: the ids that go with a restored game. */
+  constructor(devices: DeviceSeals, sealing: boolean, handled?: HandledIds) {
+    this.handled.adopt(handled);
     this.devices = devices;
     this.sealing = sealing;
   }

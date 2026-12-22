@@ -4,6 +4,7 @@
  * Types only; the protocol is `sealedRoomPeer.ts`, the boxes are made by `deviceSeals.ts`.
  */
 import type { RoomTransport } from '../roomTransport';
+import type { HandledIds } from './earlyMoves';
 import type { SealedBox } from './sealCrypto';
 
 /** What a game supplies: its rules and what each player (or the table, `null`) may see. */
@@ -74,7 +75,7 @@ export interface Mirror<S> {
   epoch?: number;
   state: S;
   /** By player id: the early moves (`earlyMoves.ts`) that `state` contains. */
-  handled?: Readonly<Record<string, readonly string[]>>;
+  handled?: HandledIds;
 }
 
 export type SealedMessageOf<K, A, V> = Extract<SealedRoomMessage<A, V>, { kind: K }>;
@@ -88,7 +89,9 @@ export interface SealedPeerOptions<S, V> {
   /** Every view this device shows (host: for its own seat or the table). */
   onChange: (view: V, rev: number) => void;
   /** Host only: called after each applied action and after taking over (persistence). */
-  onState?: (state: S) => void;
+  onState?: (state: S, handled: HandledIds) => void;
+  /** With a restored `initialState`: the ids of the early moves it contains. */
+  initialHandled?: HandledIds;
   supported?: boolean;
   /**
    * This device's lasting key pair, the one the room knows it by (`deviceSealKeys`). Without it the

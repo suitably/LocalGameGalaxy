@@ -79,7 +79,7 @@ export class SealedRoomPeer<S, A, V> {
     const { playerId: myId, channel, onKey } = opts;
     this.room = new FollowedHost(myId);
     this.devices = new DeviceSeals({ seals: this.seals, myId, channel, onKey });
-    this.actions = new ActionBoxes(this.devices, this.sealing);
+    this.actions = new ActionBoxes(this.devices, this.sealing, opts.initialHandled);
     this.mirrors = new MirrorBoxes(this.devices, myId);
     if (opts.isHost) {
       this.showOwn();
@@ -271,7 +271,7 @@ export class SealedRoomPeer<S, A, V> {
     this.epoch = this.actions.startRun(next);
     this.room.runner = null;
     this.refused = false;
-    this.opts.onState?.(this.state);
+    this.opts.onState?.(this.state, this.actions.handled.all);
     this.opts.onChange(this.showOwn(), this.rev);
     if (this.unsubscribe) await this.publish();
   }
@@ -341,7 +341,7 @@ export class SealedRoomPeer<S, A, V> {
     if (next === this.state) return;
     this.state = next;
     this.rev += 1;
-    this.opts.onState?.(next);
+    this.opts.onState?.(next, this.actions.handled.all);
     this.opts.onChange(this.showOwn(), this.rev);
     await this.publish();
   }

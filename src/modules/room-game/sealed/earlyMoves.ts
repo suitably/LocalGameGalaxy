@@ -13,6 +13,9 @@ export const MAX_EARLY_MOVES = 20;
 /** Handled ids an old host remembers: more than a new host keeps. */
 const MAX_HANDLED = 3 * MAX_EARLY_MOVES;
 
+/** Handled ids by the player who made the moves. */
+export type HandledIds = Readonly<Record<string, readonly string[]>>;
+
 export interface EarlyMove<A> {
   id: string;
   action: A;
@@ -85,12 +88,12 @@ export class HandledMoves {
   }
 
   /** Those of all players, for the device that may go on with the game. */
-  get all(): Readonly<Record<string, readonly string[]>> {
+  get all(): HandledIds {
     return Object.fromEntries(this.byPlayer);
   }
 
   /** The game of another host arrived, with the ids it contains. */
-  adopt(all: Readonly<Record<string, readonly string[]>> = {}): void {
+  adopt(all: HandledIds = {}): void {
     this.byPlayer = new Map(Object.entries(all));
   }
 
