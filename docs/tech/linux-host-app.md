@@ -81,13 +81,13 @@ A failed start or a crash shows an `AdwBanner` with the reason (missing Node, mi
 
 ## 5. Run, test, build
 
-- From the source tree and tests: `linux/README.md`. Tests use a stand-in server (`linux/tests/fake_server.py`) on a real GLib main loop; CI job "Linux app tests" (`.github/workflows/linux-app.yml`, phosh-toolkit pinned to v0.10.0).
+- From the source tree and tests: `linux/README.md`. Tests use a stand-in server (`linux/tests/fake_server.py`) on a real GLib main loop; CI job "Linux app tests" (`.github/workflows/linux-app.yml`, phosh-toolkit pinned to v0.15.0).
 - `meson setup build linux && meson install -C build` installs the package, launcher, desktop file, metainfo and icon.
 - Design: libadwaita defaults; accent "Sun" `#ffc233` with `#17141c` text ([DESIGN.md](../../DESIGN.md)), set in `ludus/style.css`.
 
 ## 6. Flatpak
 
-`linux/de.nexumia.Ludus.yml` (GNOME runtime 51), built for x86_64 and aarch64 by the workflow "Linux app Flatpak" (`.github/workflows/linux-flatpak.yml`, phosh-toolkit's reusable workflow v0.10.0; runs when `linux/**`, `server/**` or `listener/**` changes). The bundles are workflow artifacts `de.nexumia.Ludus-<arch>`; published builds: §7.
+`linux/de.nexumia.Ludus.yml` (GNOME runtime 51), built for x86_64 and aarch64 by the workflow "Linux app Flatpak" (`.github/workflows/linux-flatpak.yml`, phosh-toolkit's reusable workflow v0.15.0; runs when `linux/**`, `server/**` or `listener/**` changes). The bundles are workflow artifacts `de.nexumia.Ludus-<arch>`; published builds: §7.
 
 | Module             | What it puts into the bundle                                                                                                                                                                            |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
