@@ -13,7 +13,7 @@ interface State {
   helpers: Record<string, string>;
   moves: string[];
 }
-type Action =
+export type Action =
   | { type: 'DEAL'; ids: string[] }
   | { type: 'MOVE'; player: string }
   | { type: 'HELP'; player: string; helper: string };
@@ -22,7 +22,7 @@ interface View {
   secret: string | null;
   moves: string[];
 }
-interface Wire {
+export interface Wire {
   kind: string;
   from: string;
   rev: number;

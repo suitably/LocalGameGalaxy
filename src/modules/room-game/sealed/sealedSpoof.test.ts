@@ -4,7 +4,7 @@ import { DeviceSeals } from './deviceSeals';
 import { SealChannel } from './sealChannel';
 import { generateSealKeyPair, packPublicKey } from './sealCrypto';
 import { SealedRoomPeer } from './sealedRoomPeer';
-import { GAME, move, room, type Peer } from './testing/spoofRoom';
+import { GAME, move, room, type Action, type Peer, type Wire } from './testing/spoofRoom';
 
 describe('a device that says hello as another player', () => {
   it('gets no view it can open, and the player keeps theirs', async () => {
