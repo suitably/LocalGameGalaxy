@@ -33,6 +33,10 @@ vi.mock('../audio/webRTCContextCore', () => ({
   }),
 }));
 
+vi.mock('../../../components/connection/useLobbyDirectJoin', () => ({
+  useLobbyDirectJoin: () => null,
+}));
+
 describe('ScoreBoardQrCode', () => {
   beforeEach(() => {
     mockPartyId = '';

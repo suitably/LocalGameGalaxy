@@ -149,7 +149,7 @@ Run on 2026-12-20: headless Chromium 158, two separate browser contexts on one m
 1. _(answered)_ **Listener stack for path A**: pion (Go), see status and the [spike report](../reports/2026-12-20-webrtc-direct-listener-spike.md). Still **Unverified:** Firefox, Safari, real phones and Wi-Fi, Android.
 2. **Device matrix for path B** before UI work: Android Chrome, iOS Safari, Firefox; laptop host and phone host; home Wi-Fi and phone hotspot.
 3. **Which room games need phone-to-phone messages** (grep `useRoomEvents` users); decides the relay option.
-4. **Melodiq** keeps its tracker-based pairing for now; moving it to the QR-signaled link is a later slice (its microphone stream uses the same data channel).
+4. _(answered 2026-12-22, #1143)_ **Melodiq** phones in a party room use the star, microphone pitch included; the tracker is the fallback. Design and measurements: [MELODIQ-ON-THE-STAR](../tasks/MELODIQ-ON-THE-STAR.md). The network TV screen still pairs over the tracker.
 
 ## Slices
 

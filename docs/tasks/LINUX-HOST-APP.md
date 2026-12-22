@@ -34,7 +34,7 @@ Background: [ADR-0012](../adr/0012-linux-host-app.md), current state: [linux-hos
 2. **Downloads in the app** (after 1): list of download jobs (`GET /api/usdb/jobs`) and free space; search and start stay in the web app.
 3. _(rejected 2026-12-22, #1167)_ **Offline web app** served by the companion server: a browser that opened the game once already hosts without internet ([ADR-0016](../adr/0016-one-web-origin.md)).
 4. _(rejected 2026-12-22, #1168)_ **Game inside the app window** through a WebRTC bridge ([ADR-0016](../adr/0016-one-web-origin.md)).
-5. **Module updates:** the toolkit's `update-check.yml` for the manifest's `x-checker-data`, and a check that `server-npm-sources.json` matches `server/package-lock.json`.
+5. **Module updates:** the toolkit's `update-check.yml` for the manifest's `x-checker-data` (the check that `server-npm-sources.json` matches `server/package-lock.json` exists, [linux-host-app §6](../tech/linux-host-app.md#6-flatpak)).
 6. **Room listener on the phone** (with step 1): check that the log shows `[RoomListener] ready on UDP 47800` and that a guest reaches the room directly. Open UDP 47800 in the phone's firewall if it has one.
 
 ## Later: Android host without the helper

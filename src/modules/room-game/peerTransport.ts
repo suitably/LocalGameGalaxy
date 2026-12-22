@@ -25,6 +25,8 @@ export interface PeerHostLike {
   getConnectedPeers(): { peerId: string; deviceId?: string }[];
   /** Optional: called when a phone's channel opens. Enables the late-joiner state. */
   onPeerConnected?(listener: (peerId: string) => void): () => void;
+  /** Optional: called when a phone's channel is gone. */
+  onPeerDisconnected?(listener: (peerId: string) => void): () => void;
 }
 
 export interface HostPeerTransportOptions {

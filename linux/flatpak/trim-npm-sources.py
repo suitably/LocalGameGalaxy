@@ -13,14 +13,7 @@ for those on Linux, but as sources they made the app's source bundle about
 import json
 import sys
 
-CPUS = {"x64", "arm64"}
-
-
-def foreign(package: dict) -> bool:
-    """Whether npm skips this lockfile package on every platform we build for."""
-    systems = package.get("os")
-    cpus = package.get("cpu")
-    return bool(systems and "linux" not in systems) or bool(cpus and not CPUS & set(cpus))
+from npm_platforms import foreign
 
 
 def main(lock_path: str, sources_path: str) -> None:

@@ -20,6 +20,9 @@ sources:
   - 'linux/ludus/server/output.py'
   - 'linux/ludus/game_launcher.py'
   - 'linux/de.nexumia.Ludus.yml'
+  - 'linux/flatpak/check-npm-sources.py'
+  - 'linux/flatpak/npm_platforms.py'
+  - '.github/workflows/linux-app.yml'
   - '.github/workflows/linux-flatpak.yml'
   - '.github/workflows/linux-release.yml'
   - 'linux/release.toml'
@@ -70,7 +73,7 @@ A failed start or a crash shows an `AdwBanner` with the reason (missing Node, mi
 
 ## 5. Run, test, build
 
-- From the source tree and tests: `linux/README.md`. Tests use a stand-in server (`linux/tests/fake_server.py`) on a real GLib main loop; CI job "Linux app tests" (`.github/workflows/linux-app.yml`, phosh-toolkit pinned to v0.9.1).
+- From the source tree and tests: `linux/README.md`. Tests use a stand-in server (`linux/tests/fake_server.py`) on a real GLib main loop; CI job "Linux app tests" (`.github/workflows/linux-app.yml`, phosh-toolkit pinned to v0.10.0).
 - `meson setup build linux && meson install -C build` installs the package, launcher, desktop file, metainfo and icon.
 - Design: libadwaita defaults; accent "Sun" `#ffc233` with `#17141c` text ([DESIGN.md](../../DESIGN.md)), set in `ludus/style.css`.
 
@@ -87,7 +90,7 @@ A failed start or a crash shows an `AdwBanner` with the reason (missing Node, mi
 | `nexumia-listener` | `listener/` built with the SDK extension `golang` (`CGO_ENABLED=0`), installed as `nexumia-listener` next to the server's `dist/index.js`, where `find_listener` looks                                  |
 | `ludus`            | the app, with `-Dserver_entry=/app/lib/nexumia-server/dist/index.js`                                                                                                                                    |
 
-- **Offline npm.** The sandbox has no network during the build; `linux/flatpak/server-npm-sources.json` lists the packages of `server/package-lock.json` that Linux on x86_64 or aarch64 installs. **Regenerate it whenever that lockfile changes** (two commands in `linux/README.md`); a stale file fails the `nexumia-server` build. The second command, `linux/flatpak/trim-npm-sources.py`, removes the optional packages of other platforms: untrimmed, each source bundle was 315 MB, about 260 MB of it such packages, and with stable and nightly for two architectures that pushed the shared Flatpak site past what GitHub Pages deploys (publish run of 2026-12-11).
+- **Offline npm.** The sandbox has no network during the build; `linux/flatpak/server-npm-sources.json` lists the packages of `server/package-lock.json` that Linux on x86_64 or aarch64 installs. **Regenerate it whenever that lockfile changes** (two commands in `linux/README.md`); a stale file fails the `nexumia-server` build. The second command, `linux/flatpak/trim-npm-sources.py`, removes the optional packages of other platforms: untrimmed, each source bundle was 315 MB, about 260 MB of it such packages, and with stable and nightly for two architectures that pushed the shared Flatpak site past what GitHub Pages deploys (publish run of 2026-12-11). `linux/flatpak/check-npm-sources.py` (a step of the CI job "Linux app tests", also run when only `server/package-lock.json` changes) fails when the two files differ and prints the missing and extra downloads; which packages count as another platform's is decided for both scripts by `linux/flatpak/npm_platforms.py`.
 - **Offline Go.** `linux/flatpak/listener-go-sources.json` lays out the modules of `listener/go.sum` as a module proxy on disk (`GOPROXY=file://…`; `go.sum` verifies them). **Regenerate it whenever `listener/go.sum` changes** (`linux/README.md`; `linux/tests/test_flatpak_sources.py` checks it). `linux/flatpak/collect-go-licences.sh` copies the licence files of Go and the linked modules.
 - **Permissions:** network (phones reach the server, song downloads, the listener's UDP port 47800), `xdg-music` (song library), Wayland/X11, DRI. A song folder chosen elsewhere reaches the sandbox through the file chooser portal.
 - **Licences:** inventory in [dependencies §5](dependencies.md#5-modules-bundled-in-the-linux-app-flatpak); `linux/flatpak/collect-node-licences.sh` copies the npm packages' licence files.
