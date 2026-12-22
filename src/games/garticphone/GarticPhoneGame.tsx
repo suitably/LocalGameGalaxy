@@ -4,11 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useFollowPartyLobby, PartyRoomNotices, SkipAwayPlayers } from '../../modules/party';
-import {
-  getGarticParticipants,
-  isPlayerFinishedCurrentRound,
-  isPlayingGartic,
-} from './garticEngine';
+import { getGarticWaitingFor, isPlayingGartic } from './garticEngine';
 import { GarticPromptStep } from './components/GarticPromptStep';
 import { GarticDrawingStep } from './components/GarticDrawingStep';
 import { GarticGuessingStep } from './components/GarticGuessingStep';
@@ -85,13 +81,12 @@ export const GarticPhoneGame: React.FC<GarticPhoneGameProps> = ({
     >
       <PartyRoomNotices roomId={roomId} hostId={gameState.hostId} />
 
-      {isPartyHost && (gameState.phase === 'drawing' || gameState.phase === 'guessing') && (
+      {isPartyHost && (
         <SkipAwayPlayers
           roomId={roomId}
-          players={getGarticParticipants(gameState).filter(
-            (p) => !isPlayerFinishedCurrentRound(gameState, p.id),
-          )}
+          players={getGarticWaitingFor(gameState)}
           step={String(gameState.roundIndex)}
+          effect="gartic"
           onSkip={skipPlayer}
         />
       )}

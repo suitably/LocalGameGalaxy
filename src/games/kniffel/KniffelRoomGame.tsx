@@ -26,6 +26,7 @@ import {
   rulesChangeable,
   type KniffelRoomAction,
   type KniffelRoomState,
+  filledBoxes,
 } from './logic/kniffelRoom';
 import { evaluatePossibleScores, getTotalScore } from './logic/kniffelScoring';
 import { KniffelBoard } from './components/KniffelBoard';
@@ -82,7 +83,8 @@ export const KniffelRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
         <SkipAwayPlayers
           roomId={roomId}
           players={[active]}
-          step={`${state.activePlayerIndex}:${Object.keys(active.scores).length}`}
+          step={`${state.activePlayerIndex}:${filledBoxes(state.players)}`}
+          effect="kniffel"
           onSkip={(playerId) => dispatch({ type: 'SKIP', playerId })}
         />
       )}

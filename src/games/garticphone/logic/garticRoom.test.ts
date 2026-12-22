@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RoomStatePeer, createMemoryTransport } from '../../../modules/room-game';
-import { createInitialGarticState } from '../garticEngine';
+import { createInitialGarticState, getGarticWaitingFor } from '../garticEngine';
 import type { GarticGameState } from '../types';
 import {
   emptyGarticState,
@@ -81,6 +81,31 @@ describe('Gartic round over RoomStatePeer', () => {
 });
 
 describe('gartic phone with an away player', () => {
+  it('waits for the sentences of the first round, but not for who handed one in or joined late', () => {
+    let s = garticRoomReducer(start(), { type: 'restart' });
+    expect(s.phase).toBe('prompt');
+    expect(getGarticWaitingFor(s).map((p) => p.id)).toEqual(['h', 'a']);
+    s = garticRoomReducer(s, { type: 'stepSubmit', playerId: 'h', content: 'x', roundIndex: 0 });
+    s = garticRoomReducer(s, { type: 'join', player: players[2] });
+    expect(getGarticWaitingFor(s).map((p) => p.id)).toEqual(['a']);
+    const sitsOut = { ...s, assignments: { ...s.assignments, a: '' } };
+    expect(getGarticWaitingFor(sitsOut)).toEqual([]);
+  });
+
+  it('drops a submit that arrives after its round was skipped', () => {
+    let s = garticRoomReducer(start(), { type: 'restart' });
+    s = garticRoomReducer(s, { type: 'stepSubmit', playerId: 'h', content: 'x', roundIndex: 0 });
+    s = garticRoomReducer(s, { type: 'skip', playerId: 'a' });
+    expect(s.roundIndex).toBe(1);
+    const late: GarticRoomAction = {
+      type: 'stepSubmit',
+      playerId: 'a',
+      content: 'a sentence',
+      roundIndex: 0,
+    };
+    expect(garticRoomReducer(s, late)).toBe(s);
+  });
+
   it('ignores a skip for a late joiner, who has no book', () => {
     let s = garticRoomReducer(start(), { type: 'stepSubmit', playerId: 'h', content: 'x' });
     s = garticRoomReducer(s, { type: 'join', player: players[2] });

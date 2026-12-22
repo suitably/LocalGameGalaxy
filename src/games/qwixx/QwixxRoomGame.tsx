@@ -78,7 +78,8 @@ export const QwixxRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
           players={state.players.filter((p, i) =>
             state.rolled ? !state.done.includes(p.id) : i === state.rollerIndex,
           )}
-          step={`${state.rollerIndex}:${state.rolled}`}
+          step={`${state.rollerIndex}:${state.rolled}:${Object.values(state.dice).join('')}`}
+          effect="qwixx"
           onSkip={(playerId) => dispatch({ type: 'SKIP', playerId })}
         />
       )}

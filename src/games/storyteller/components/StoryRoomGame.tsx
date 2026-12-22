@@ -65,7 +65,8 @@ export const StoryRoomGame: React.FC<{ roomId: string; language: string }> = ({
           <SkipAwayPlayers
             roomId={roomId}
             players={[writer]}
-            step={String(game.currentPlayerIndex)}
+            step={`${game.turnNumber}:${game.currentPlayerIndex}`}
+            effect="storyteller"
             onSkip={live.skipPlayer}
           />
         )}

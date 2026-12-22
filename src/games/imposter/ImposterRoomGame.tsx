@@ -111,8 +111,9 @@ export const ImposterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
         {isHost && (view.phase === 'REVEAL' || view.phase === 'VOTING') && (
           <SkipAwayPlayers
             roomId={roomId}
-            players={view.players}
+            players={view.players.filter((p) => view.waitingFor.includes(p.id))}
             step={view.phase}
+            effect="imposter"
             onSkip={(playerId) => dispatch({ type: 'SKIP', playerId })}
           />
         )}

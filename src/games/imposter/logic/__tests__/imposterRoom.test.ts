@@ -129,6 +129,14 @@ describe('imposter room with an away player', () => {
     expect(voted.phase).toBe('RESULT');
   });
 
+  it('names who the round still waits for', () => {
+    const read = run(started(), { type: 'SEEN', playerId: 'a' });
+    expect(imposterRoomView(read, null).waitingFor).toEqual(['h', 'b', 'c']);
+    const voting = run(discussing(), { type: 'START_VOTE' }, { type: 'SKIP', playerId: 'c' });
+    expect(imposterRoomView(voting, null).waitingFor).toEqual(['h', 'a', 'b']);
+    expect(imposterRoomView(discussing(), null).waitingFor).toEqual([]);
+  });
+
   it('lets a skipped voter still vote when they are back in time', () => {
     const s = run(discussing(), { type: 'START_VOTE' }, { type: 'SKIP', playerId: 'c' });
     expect(imposterRoomView(s, 3).me?.vote).toBeNull();

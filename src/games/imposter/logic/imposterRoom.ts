@@ -188,6 +188,8 @@ export interface ImposterRoomView {
   discussEndsAt: number | null;
   seenCount: number;
   votedCount: number;
+  /** Who has not read their card (REVEAL) or voted (VOTING) yet; no roles. */
+  waitingFor: string[];
   /** The viewer's own card and moves; `null` for a device without a seat or before a round. */
   me: {
     id: string;
@@ -208,6 +210,13 @@ export interface ImposterRoomView {
   } | null;
 }
 
+function waitingFor(state: ImposterRoomState): string[] {
+  const ids = state.players.map((p) => p.id);
+  if (state.phase === 'REVEAL') return ids.filter((id) => !state.seen.includes(id));
+  if (state.phase === 'VOTING') return ids.filter((id) => !(id in state.votes));
+  return [];
+}
+
 /** What one seat (or the table, `null`) may see. */
 export function imposterRoomView(state: ImposterRoomState, seat: number | null): ImposterRoomView {
   const player = seat === null ? undefined : state.players[seat];
@@ -221,6 +230,7 @@ export function imposterRoomView(state: ImposterRoomState, seat: number | null):
     discussEndsAt: state.discussEndsAt,
     seenCount: state.seen.length,
     votedCount: Object.keys(state.votes).length,
+    waitingFor: waitingFor(state),
     me:
       player && inRound
         ? {

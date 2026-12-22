@@ -132,6 +132,10 @@ export function kniffelRoomReducer(
   }
 }
 
+/** Boxes written on all sheets; it grows with every scored turn. */
+export const filledBoxes = (players: KniffelRoomState['players']): number =>
+  players.reduce((n, p) => n + Object.values(p.scores).filter((v) => v !== null).length, 0);
+
 /** Whether the host may still switch the rules (no score written yet, or the game is over). */
 export const rulesChangeable = (state: KniffelRoomState): boolean =>
   state.isGameOver || state.players.every((p) => Object.values(p.scores).every((v) => v === null));

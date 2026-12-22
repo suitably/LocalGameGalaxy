@@ -110,7 +110,12 @@ export function useGarticGameState({ initialRoomId }: UseGarticGameStateOptions 
     previousStep,
     hasSubmitted,
     submitStep: (content: string) =>
-      dispatch({ type: 'stepSubmit', playerId: myPlayerId, content }),
+      dispatch({
+        type: 'stepSubmit',
+        playerId: myPlayerId,
+        content,
+        roundIndex: gameState.roundIndex,
+      }),
     /** A room's host; on a single device everyone is at the screen. */
     isPartyHost: roomId !== LOCAL_ROOM && room.isHost,
     /** Host: goes on without a player who is away. */

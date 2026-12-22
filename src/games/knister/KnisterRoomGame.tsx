@@ -86,6 +86,7 @@ export const KnisterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
               roomId={roomId}
               players={state.players.filter((p) => !state.placed.includes(p.id))}
               step={String(state.rollCount)}
+              effect="knister"
               onSkip={(playerId) => dispatch({ type: 'SKIP', playerId })}
             />
           )}

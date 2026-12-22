@@ -3286,7 +3286,17 @@
     "invitePrompt": "Invite friends: Scan once for the entire game night.",
     "away": {
       "skip": "Skip {{name}}",
-      "text": "{{name}} is away. If the game is waiting for them, you can go on without them."
+      "text": "{{name}} is away. If the game is waiting for them, you can go on without them.",
+      "confirm": "Skip",
+      "effect": {
+        "imposter": "{{name}}'s card counts as read, or their vote counts for nobody.",
+        "gartic": "{{name}} hands in nothing for this round: a dash or an empty drawing.",
+        "storyteller": "{{name}}'s turn passes without a sentence.",
+        "guessart": "This round is discarded and the next one starts.",
+        "knister": "{{name}} does not get this roll.",
+        "qwixx": "{{name}} does not get this roll, or does not roll this turn.",
+        "kniffel": "{{name}}'s turn passes without a score. If nobody else has a box left, the game ends."
+      }
     },
     "gameWait": {
       "text": "You host now, but the running game has not arrived from the previous host. The app keeps asking for it.",

@@ -455,6 +455,10 @@ async function runningGameScenario({ browser, devices, lost }) {
     const skip = standby.page.getByRole('button', { name: 'Skip Anna' });
     await check(`${label}: B is offered to skip Anna`, () => skip.isVisible(), RECONNECT);
     await skip.click();
+    await standby.page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Skip', exact: true })
+      .click();
     await check(
       `${label}: the round goes on to the vote without Anna`,
       () => standby.page.getByRole('button', { name: 'Start voting' }).isVisible(),

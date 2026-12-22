@@ -28,6 +28,9 @@ export function mayHelp(
   return player?.helpers === 'all' && players.some((p) => p.id === helperId);
 }
 
+/** Actions a help grant never carries: skipping an away player is the host's alone (#1215). */
+const NEVER_BY_HELP = new Set(['SKIP', 'skip']);
+
 /** The game's `authorize`, extended by the help grants of the room's players. */
 export function withHelp<S, A>(
   authorize: (state: S, action: A, from: string) => boolean,
@@ -35,6 +38,7 @@ export function withHelp<S, A>(
 ): (state: S, action: A, from: string) => boolean {
   return (state, action, from) => {
     if (authorize(state, action, from)) return true;
+    if (NEVER_BY_HELP.has((action as { type?: string }).type ?? '')) return false;
     const roster = players();
     return roster.some((p) => mayHelp(roster, from, p.id) && authorize(state, action, p.id));
   };

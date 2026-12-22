@@ -110,7 +110,7 @@ Limits around the change:
 
 ## Away players (#1215)
 
-The device that runs the game offers "Skip <name>" for a player who is away (`SkipAwayPlayers`: `universalPartyManager.isPresent`, after 6 s of listening). It is a button, not a timeout, because a locked phone must not lose its turn by itself. A skip is a host-only reducer action (`SKIP` / `skip`) for what the game waits on right now; nobody is removed, so the player takes part again when they return.
+The device that runs the game offers "Skip <name>" for a player who is away (`SkipAwayPlayers`: `universalPartyManager.isPresent`, after 6 s of listening). It is a button, not a timeout, because a locked phone must not lose its turn by itself. A skip is a host-only reducer action (`SKIP` / `skip`) for what the game waits on right now; nobody is removed, so the player takes part again when they return. Only players the game waits on are offered, a dialog says what the skip costs, and a help grant never carries it. After the page becomes visible again or the room was out of hearing, the device listens 6 s before calling anyone away.
 
 | Game           | What a skip does                                                                                             |
 | -------------- | ------------------------------------------------------------------------------------------------------------ |

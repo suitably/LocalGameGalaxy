@@ -1,5 +1,7 @@
-import { renderToStaticMarkup } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+// @vitest-environment happy-dom
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { universalPartyManager } from '../logic/universalPartyManager';
 import { LISTEN_FIRST_MS, SkipAwayPlayers } from './SkipAwayPlayers';
 
@@ -17,24 +19,88 @@ const players = [
   { id: 'a', name: 'Anna' },
   { id: 'b', name: 'Ben' },
 ];
-const render = () =>
-  renderToStaticMarkup(
-    <SkipAwayPlayers roomId="ROOM" players={players} step="1" onSkip={() => {}} />,
-  );
 
 describe('SkipAwayPlayers', () => {
-  afterEach(() => vi.restoreAllMocks());
+  let root: Root;
+  const onSkip = vi.fn();
+
+  beforeEach(() => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    const host = document.body.appendChild(document.createElement('div'));
+    root = createRoot(host);
+    health.after = LISTEN_FIRST_MS + 1000;
+    vi.spyOn(universalPartyManager, 'isPresent').mockImplementation((id) => id === 'b');
+  });
+  afterEach(() => {
+    act(() => root.unmount());
+    document.body.innerHTML = '';
+    onSkip.mockReset();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  const render = (step = '1') =>
+    act(() =>
+      root.render(
+        <SkipAwayPlayers
+          roomId="ROOM"
+          players={players}
+          step={step}
+          effect="storyteller"
+          onSkip={onSkip}
+        />,
+      ),
+    );
+  const button = (text: string) =>
+    [...document.querySelectorAll('button')].find((b) => b.textContent === text);
+  const press = (text: string) => act(() => button(text)!.click());
 
   it('offers to skip only the players who are away', () => {
-    vi.spyOn(universalPartyManager, 'isPresent').mockImplementation((id) => id === 'b');
-    health.after = LISTEN_FIRST_MS + 1000;
-    expect(render()).toContain('party.away.skip Anna');
-    expect(render()).not.toContain('party.away.skip Ben');
+    render();
+    expect(button('party.away.skip Anna')).toBeDefined();
+    expect(button('party.away.skip Ben')).toBeUndefined();
+  });
+
+  it('says what the skip costs and waits for the answer', () => {
+    render();
+    press('party.away.skip Anna');
+    expect(document.body.textContent).toContain('party.away.effect.storyteller Anna');
+    expect(onSkip).not.toHaveBeenCalled();
+    press('party.away.confirm');
+    expect(onSkip).toHaveBeenCalledWith('a');
+  });
+
+  it('offers the same away player again on a later turn with the same step key', () => {
+    render('0');
+    press('party.away.skip Anna');
+    press('party.away.confirm');
+    expect(button('party.away.skip Anna')).toBeUndefined();
+    render('1');
+    render('0');
+    expect(button('party.away.skip Anna')).toBeDefined();
   });
 
   it('listens a while before calling anyone away', () => {
-    vi.spyOn(universalPartyManager, 'isPresent').mockReturnValue(false);
     health.after = 1000;
-    expect(render()).toBe('');
+    render();
+    expect(document.body.textContent).toBe('');
+  });
+
+  it('listens again after the phone woke up or the room was out of hearing', () => {
+    vi.useFakeTimers();
+    render();
+    // Locked for a minute: the next check finds the page only just visible again.
+    vi.advanceTimersByTime(60_000);
+    health.after = 0;
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    render();
+    expect(button('party.away.skip Anna')).toBeUndefined();
+    health.after = LISTEN_FIRST_MS + 1000;
+    render();
+    expect(button('party.away.skip Anna')).toBeDefined();
+    vi.spyOn(universalPartyManager, 'hearingRoomSince').mockReturnValue(Date.now() + 5000);
+    render();
+    expect(button('party.away.skip Anna')).toBeUndefined();
+    vi.useRealTimers();
   });
 });

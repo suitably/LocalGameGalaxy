@@ -56,6 +56,7 @@ export const GuessArtRoomGame: React.FC<{ roomId: string; language: string }> = 
             roomId={roomId}
             players={game.players.filter((p) => p.id === live.actorId)}
             step={`${round.roundNumber}:${game.status}`}
+            effect="guessart"
             onSkip={live.skipPlayer}
           />
         )}

@@ -3286,7 +3286,17 @@
     "invitePrompt": "Freunde einladen: 1× scannen für den ganzen Abend.",
     "away": {
       "skip": "{{name}} überspringen",
-      "text": "{{name}} ist gerade nicht da. Falls das Spiel auf diese Person wartet, kann es ohne sie weitergehen."
+      "text": "{{name}} ist gerade nicht da. Falls das Spiel auf diese Person wartet, kann es ohne sie weitergehen.",
+      "confirm": "Überspringen",
+      "effect": {
+        "imposter": "Die Karte von {{name}} gilt als gelesen, oder die Stimme zählt für niemanden.",
+        "gartic": "{{name}} gibt in dieser Runde nichts ab: ein Strich oder ein leeres Bild.",
+        "storyteller": "Der Zug von {{name}} verfällt ohne Satz.",
+        "guessart": "Diese Runde wird verworfen und die nächste beginnt.",
+        "knister": "{{name}} bekommt diesen Wurf nicht.",
+        "qwixx": "{{name}} bekommt diesen Wurf nicht oder würfelt in diesem Zug nicht.",
+        "kniffel": "Der Zug von {{name}} verfällt ohne Punkte. Hat sonst niemand mehr ein freies Feld, endet das Spiel."
+      }
     },
     "gameWait": {
       "text": "Du bist jetzt Host, aber das laufende Spiel ist noch nicht vom vorherigen Host angekommen. Die App fragt weiter danach.",

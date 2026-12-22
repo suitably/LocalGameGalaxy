@@ -17,7 +17,8 @@ import { isHostSender } from '../../../modules/room-game';
 
 export type GarticRoomAction =
   | { type: 'join'; player: GarticPlayer }
-  | { type: 'stepSubmit'; playerId: string; content: string }
+  /** `roundIndex` drops a submit that arrives after its round (older apps send none). */
+  | { type: 'stepSubmit'; playerId: string; content: string; roundIndex?: number }
   | { type: 'reveal'; bookIndex: number; stepIndex: number }
   | { type: 'restart' }
   | { type: 'forceEnd' }
@@ -41,6 +42,7 @@ export function garticRoomReducer(
     case 'join':
       return addPlayerToGarticGame(state, action.player);
     case 'stepSubmit':
+      if (action.roundIndex !== undefined && action.roundIndex !== state.roundIndex) return state;
       return submitPlayerGarticStep(state, action.playerId, action.content);
     case 'reveal':
       return state.currentRevealBookIndex === action.bookIndex &&
