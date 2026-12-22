@@ -25,18 +25,18 @@ What already holds everywhere: one header (57 px laptop, 49 px phone), no horizo
 
 ## Findings
 
-| #   | Finding                                                                                                                  | Where                                          | Viewport | Slice     |
-| --- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- | -------- | --------- |
-| F1  | Segmented controls have three corner styles: square (0 px), 4 px, 12 px                                                  | Whisperword, Darts, Settings vs Sudoku, Wordle | both     | S1        |
-| F2  | Player chips are 35 px high; the remove icon is below the 44 px touch target                                             | all setup screens with a roster                | phone    | S1        |
-| F3  | Default player names are German ("Spieler 1") in the English UI; other games show "Player 1"                             | Cards, Imposter, Storyteller, Five Dice        | both     | S2        |
-| F4  | The notification-channel dialog opens on entering the setup screen and covers it before the user did anything            | GuessArt, Storyteller                          | both     | S3        |
-| F5  | Section titles inside setup cards mix 14, 16 and 18 px on one screen                                                     | GuessArt, Storyteller, Imposter, Whisperword   | both     | S4        |
-| F6  | Score sheet and grid stay a ~330 px column and need scrolling at 768 px height although two thirds of the width is empty | Dice Grid, Five Dice                           | laptop   | R2/R3/V1  |
-| F7  | Number cells are 28–31 px wide                                                                                           | Color Rows, Dice Grid                          | phone    | R3, rest accepted |
-| F8  | Help entry differs: header info icon (Imposter, Whisperword), in-body icon (GuessArt), none (Werewolf)                   | setup screens                                  | both     | R4/V2     |
-| F9  | Setup column width differs per screen (≈ 570 / 600 / 840 / 900 px)                                                       | Draw Pot, setup screens, Game Table, Party     | laptop   | R4        |
-| F10 | German `Spieler N` fallbacks remain outside the lobby defaults (GuessArt waiting views and header, Tabletop seat selector and scripted games, Storyteller repository) | GuessArt, Game Table, Storyteller | both | R1        |
+| #   | Finding                                                                                                                                                               | Where                                          | Viewport | Slice             |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | -------- | ----------------- |
+| F1  | Segmented controls have three corner styles: square (0 px), 4 px, 12 px                                                                                               | Whisperword, Darts, Settings vs Sudoku, Wordle | both     | S1                |
+| F2  | Player chips are 35 px high; the remove icon is below the 44 px touch target                                                                                          | all setup screens with a roster                | phone    | S1                |
+| F3  | Default player names are German ("Spieler 1") in the English UI; other games show "Player 1"                                                                          | Cards, Imposter, Storyteller, Five Dice        | both     | S2                |
+| F4  | The notification-channel dialog opens on entering the setup screen and covers it before the user did anything                                                         | GuessArt, Storyteller                          | both     | S3                |
+| F5  | Section titles inside setup cards mix 14, 16 and 18 px on one screen                                                                                                  | GuessArt, Storyteller, Imposter, Whisperword   | both     | S4                |
+| F6  | Score sheet and grid stay a ~330 px column and need scrolling at 768 px height although two thirds of the width is empty                                              | Dice Grid, Five Dice                           | laptop   | R2/R3/V1          |
+| F7  | Number cells are 28–31 px wide                                                                                                                                        | Color Rows, Dice Grid                          | phone    | R3, rest accepted |
+| F8  | Help entry differs: header info icon (Imposter, Whisperword), in-body icon (GuessArt), none (Werewolf)                                                                | setup screens                                  | both     | R4/V2             |
+| F9  | Setup column width differs per screen (≈ 570 / 600 / 840 / 900 px)                                                                                                    | Draw Pot, setup screens, Game Table, Party     | laptop   | R4                |
+| F10 | German `Spieler N` fallbacks remain outside the lobby defaults (GuessArt waiting views and header, Tabletop seat selector and scripted games, Storyteller repository) | GuessArt, Game Table, Storyteller              | both     | R1                |
 
 Status 2026-12-20: S1–S4 implemented and re-measured (12 px segmented corners, 44 px chips on touch, "Player N", no dialog on setup, 18/17 px card titles). S2 added `src/lib/defaultPlayerName.ts` with the key `common.defaultPlayerName`.
 
@@ -206,7 +206,7 @@ Method: static Capacitor review plus keyboard emulation; real contrast for axe's
 | S2  | Guest reload during a game: endless "Connecting to the room …"                                        | party room games                    | fixed |
 | S3  | Guests get no "host left" information                                                                 | party room games                    | fixed |
 
-Not changed, needs a device or a decision: soft-keyboard overlap (A6), leave confirmation on back (A3), hover-only affordances (A9), and Q8 (the running Melodiq session covers the global header; see `docs/open-questions.md`).
+Not changed, needs a device or a decision: soft-keyboard overlap (A6), leave confirmation on back (A3), hover-only affordances (A9), and Q8 (the running Melodiq session covered the global header; resolved as Q29 on 2026-12-22, see `docs/open-questions.md`).
 
 ### Round 10 addendum: real-device run (Fairphone 6, Firefox 162, production site, 2026-12-20)
 

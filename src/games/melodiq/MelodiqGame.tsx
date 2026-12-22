@@ -17,7 +17,7 @@ import { useTVMode } from './hooks/useTVMode';
 import { useSearchFilters } from './hooks/useSearchFilters';
 import { MelodiqHomeView } from './components/MelodiqHomeView';
 import { MelodiqSubViews } from './components/MelodiqSubViews';
-import { PlaybackFeedback } from './components/PlaybackFeedback';
+import { useNotify } from '../../hooks/notifyContextCore';
 import { useGameSettingsHost } from '../../context/GameSettingsContext';
 import { useMelodiqNavigation } from './hooks/useMelodiqNavigation';
 import { useMelodiqPlayback } from './hooks/useMelodiqPlayback';
@@ -40,7 +40,7 @@ const MelodiqGameContent: React.FC = () => {
   const { queue, popNext, setNowPlaying, addToQueue, addNext, nowPlaying, replaceItem } =
     useQueue();
   const { jobs } = useDownloads(isClient ? 0 : 2000);
-  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+  const setFeedbackMessage = useNotify();
 
   const { manager, partyId, activeTrackerUrls } = useWebRTC();
   const {
@@ -89,6 +89,7 @@ const MelodiqGameContent: React.FC = () => {
   useMelodiqHeader({
     currentView,
     setCurrentView: handleSetCurrentView,
+    sessionTitle: selectedSong ? `${selectedSong.title} · ${selectedSong.artist}` : undefined,
     isClient,
     isTVConnected,
     disconnectTV,
@@ -120,6 +121,8 @@ const MelodiqGameContent: React.FC = () => {
   return (
     <Box
       sx={{
+        // Anchor of the session layer
+        position: 'relative',
         width: '100%',
         height: '100%',
         overflow: 'hidden',
@@ -191,12 +194,6 @@ const MelodiqGameContent: React.FC = () => {
         setFeedbackMessage={setFeedbackMessage}
         isClient={isClient}
         clientRole={clientRole}
-      />
-
-      <PlaybackFeedback
-        message={feedbackMessage}
-        onClose={() => setFeedbackMessage(null)}
-        anchorVertical="top"
       />
     </Box>
   );

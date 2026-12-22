@@ -24,13 +24,34 @@ export const FORBIDDEN_LAYER_TARGETS = {
 };
 
 /**
- * Files rule 14 allows as an import target from every layer: header integration hooks
- * (AGENTS.md §4 Header). Leaf files that import nothing but react and types.
+ * UI primitives of src/components/common that every layer may import (#1046). Rule 14 keeps them
+ * leaf files: they import only react, MUI, react-i18next, src/lib and each other.
+ */
+export const LEAF_UI_PRIMITIVES = new Set([
+  'src/components/common/ConfirmDialog',
+  'src/components/common/DialogTitleBar',
+  'src/components/common/EmptyState',
+  'src/components/common/LoadingState',
+]);
+
+/**
+ * Files rule 14 allows as an import target from every layer: the UI primitives above and the
+ * header integration hooks (AGENTS.md §4 Header; leaf files of react and types).
  */
 export const LAYER_ALLOWED_TARGETS = new Set([
   'src/context/headerLayoutContextCore',
   'src/context/titleContextCore',
+  ...LEAF_UI_PRIMITIVES,
 ]);
+
+/** Packages a UI primitive may import. */
+const LEAF_PACKAGES = /^(?:react|react-i18next|@mui\/.+)$/;
+
+/** True when a UI primitive may import `specifier`, resolved to `target` (null for packages). */
+function isLeafImport(specifier, target) {
+  if (!target) return LEAF_PACKAGES.test(specifier);
+  return target.startsWith('src/lib/') || LEAF_UI_PRIMITIVES.has(target);
+}
 
 /** Files exempt from rule 14 by design (the catalogue lists the party feature's definition). */
 export const LAYER_ALLOWED_FILES = new Set(['src/lib/catalog/entries.ts']);
@@ -106,6 +127,7 @@ export function findLayerViolations(file, source) {
   const forbidden = FORBIDDEN_LAYER_TARGETS[layer] ?? [];
   const layerExempt = LAYER_ALLOWED_FILES.has(file);
   const ownModule = moduleOf(file);
+  const leaf = LEAF_UI_PRIMITIVES.has(file.replace(/\.tsx?$/, ''));
   const found = [];
   const seen = new Set();
   const add = (rule, { line, snippet }, target) => {
@@ -116,6 +138,9 @@ export function findLayerViolations(file, source) {
   };
   for (const imp of findImportSpecifiers(source)) {
     const target = resolveSrcSpecifier(file, imp.specifier);
+    if (leaf && !isLeafImport(imp.specifier, target)) {
+      add('layerDirection', imp, target ?? imp.specifier);
+    }
     if (!target) continue;
     const targetLayer = /^src\/[^/]+$/.test(target) ? ROOT_TARGET : layerOf(`${target}/`);
     if (

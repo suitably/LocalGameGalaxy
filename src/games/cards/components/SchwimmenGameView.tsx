@@ -1,13 +1,11 @@
 import React, { useState } from 'react';
 import { Box, Button, Paper, Stack, Typography } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
-import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded';
 import { useTranslation } from 'react-i18next';
-import { GameOverBanner } from '../../../components/games/GameOverBanner';
 import { useSchwimmenState } from '../hooks/useSchwimmenState';
 import { CardGameHeader } from './common/CardGameHeader';
 import { SchwimmenBlitzDialog, SchwimmenHistoryDialog } from './SchwimmenDialogs';
 import { SchwimmenPlayerCard } from './SchwimmenPlayerCard';
+import { SchwimmenResult } from './SchwimmenResult';
 
 interface SchwimmenGameViewProps {
   initialPlayers: string[];
@@ -21,12 +19,11 @@ export const SchwimmenGameView: React.FC<SchwimmenGameViewProps> = ({
   onExit,
 }) => {
   const { t } = useTranslation();
-  const { piece } = useTheme().palette;
   const game = useSchwimmenState(initialPlayers, defaultLives);
   const [historyOpen, setHistoryOpen] = useState(false);
 
-  const { winner, roundHistory, selectedLoserIds } = game;
-  const roundOpen = !winner && game.activePlayers.length > 1;
+  const { outcome, roundHistory, selectedLoserIds } = game;
+  const roundOpen = !outcome && game.activePlayers.length > 1;
 
   return (
     <Box sx={{ width: '100%', maxWidth: 700, mx: 'auto', py: { xs: 1, sm: 2 } }}>
@@ -62,7 +59,7 @@ export const SchwimmenGameView: React.FC<SchwimmenGameViewProps> = ({
             key={player.id}
             player={player}
             isMarkedLoser={selectedLoserIds.includes(player.id)}
-            actionsEnabled={!winner}
+            actionsEnabled={!outcome}
             onToggleLoser={() => game.toggleLoser(player.id)}
             onBlitz={() => game.setBlitzConfirmPlayer(player)}
             onAdjustLife={(delta) => game.adjustLife(player.id, delta)}
@@ -86,33 +83,7 @@ export const SchwimmenGameView: React.FC<SchwimmenGameViewProps> = ({
         </Button>
       )}
 
-      {winner && (
-        <Paper
-          elevation={0}
-          sx={{
-            p: 3,
-            mt: 2,
-            textAlign: 'center',
-            bgcolor: 'background.paper',
-            border: '2px solid',
-            borderColor: piece.yellow,
-            borderRadius: 5,
-          }}
-        >
-          <GameOverBanner
-            trophy={{ size: 64, color: piece.yellow }}
-            title={`${winner.name} ${t('games.cards.has_won')}`}
-            titleProps={{ component: 'p', sx: { fontWeight: 800 } }}
-          >
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
-              {t('games.cards.survived_all')}
-            </Typography>
-            <Button variant="contained" onClick={game.restart} startIcon={<ReplayRoundedIcon />}>
-              {t('games.cards.play_again')}
-            </Button>
-          </GameOverBanner>
-        </Paper>
-      )}
+      {outcome && <SchwimmenResult outcome={outcome} onRestart={game.restart} />}
 
       <SchwimmenBlitzDialog
         player={game.blitzConfirmPlayer}

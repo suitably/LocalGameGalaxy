@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseUltraStarTxt, ultraStarToScore } from '..';
+import { parseUltraStarTxt, scoreToSungSong, ultraStarToScore } from '..';
 
 const SOLO = [
   '#TITLE:Song',
@@ -80,6 +80,65 @@ describe('ultraStarToScore (#566)', () => {
     expect(song.parts.map((p) => [p.id, p.name, p.notes[0].pitch])).toEqual([
       ['P1', 'Ann', 67],
       ['P2', 'Ben', 55],
+    ]);
+  });
+});
+
+describe('tempo changes and relative files (#1175)', () => {
+  const beats = (txt: string, track = 0) =>
+    parseUltraStarTxt(txt).tracks[track].notes.map((n) => [n.start, n.duration]);
+
+  it('rescales beats after a `B` line to the header BPM', () => {
+    // 100 BPM up to beat 8, then 200 (half as long per beat), then 150 from beat 16
+    const txt = '#BPM:100\n: 0 4 0 a\n: 6 4 0 b\n- 12\n: 16 3 0 c\nB 8 200\nB 16 150,0\nE';
+    expect(beats(txt)).toEqual([
+      [0, 4],
+      [6, 3],
+      [10, 0],
+      [12, 2],
+    ]);
+    expect(parseUltraStarTxt(txt).bpm).toBe(100);
+  });
+
+  it('keeps fractional beats through the score model', () => {
+    const parsed = parseUltraStarTxt('#BPM:100\nB 0 300\n: 1 1 0 a\n- 2\n: 4 5 2 b\nE');
+    expect(parsed.tracks[0].notes[0].start).toBeCloseTo(1 / 3, 5);
+    const { song, marks } = ultraStarToScore(parsed);
+    expect(scoreToSungSong(song, marks).tracks[0].notes).toEqual(
+      parsed.tracks[0].notes.map((n) => ({
+        ...n,
+        start: expect.closeTo(n.start, 9),
+        duration: expect.closeTo(n.duration, 9),
+      })),
+    );
+  });
+
+  it('adds up the phrase offsets of a `#RELATIVE:YES` file, per track', () => {
+    const txt = [
+      '#BPM:100',
+      '#RELATIVE:YES',
+      'P1',
+      ': 0 2 0 a',
+      '- 4 8',
+      ': 0 2 0 b',
+      '- 6',
+      ': 1 2 0 c',
+      'P2',
+      ': 2 2 0 d',
+      '- 5 10',
+      ': 0 2 0 e',
+      'E',
+    ].join('\n');
+    expect(beats(txt, 0).map(([s]) => s)).toEqual([0, 4, 8, 14, 15]);
+    expect(beats(txt, 1).map(([s]) => s)).toEqual([2, 5, 10]);
+  });
+
+  it('counts a relative `B` line from the current phrase', () => {
+    const txt = '#BPM:100\n#RELATIVE:yes\n- 8\nB 2 200\n: 0 2 0 a\n: 4 4 0 b\nE';
+    expect(beats(txt)).toEqual([
+      [8, 0],
+      [8, 2],
+      [11, 2],
     ]);
   });
 });

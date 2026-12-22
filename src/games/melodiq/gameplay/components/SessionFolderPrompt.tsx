@@ -11,8 +11,8 @@ export interface SessionFolderPromptProps {
 }
 
 /**
- * Full-screen gate before a session whose song needs folder access again. The GlobalHeader is
- * hidden during a session, so the back action stays here as a secondary button.
+ * Gate before a session whose song needs folder access again. The header arrow only minimises,
+ * so ending the song stays here as a secondary button.
  */
 export const SessionFolderPrompt: React.FC<SessionFolderPromptProps> = ({
   artist,
@@ -28,7 +28,8 @@ export const SessionFolderPrompt: React.FC<SessionFolderPromptProps> = ({
       sx={{
         bgcolor: 'background.default',
         color: 'text.primary',
-        minHeight: '100dvh',
+        height: '100%',
+        overflowY: 'auto',
         px: 2,
         display: 'flex',
         flexDirection: 'column',
@@ -54,7 +55,7 @@ export const SessionFolderPrompt: React.FC<SessionFolderPromptProps> = ({
         {t('melodiq.folder_prompt.select')}
       </Button>
       <Button variant="outlined" color="inherit" onClick={() => onExit(true)}>
-        {t('common.back')}
+        {t('melodiq.session.exit')}
       </Button>
     </Box>
   );
