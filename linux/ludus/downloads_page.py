@@ -92,7 +92,7 @@ class DownloadsPage(Adw.NavigationPage):
         jobs = self._monitor.jobs
         if not jobs:
             description = ""
-            if not self._monitor.running:
+            if not self._monitor.available:
                 title = "Server Not Running"
             elif jobs is not None:
                 title = "No Downloads"

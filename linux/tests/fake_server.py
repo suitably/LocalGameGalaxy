@@ -1,6 +1,6 @@
 """Stands in for the Nexumia server in tests: prints its start lines and
-answers /health, /api/pair/code and /api/usdb/jobs. FAKE_MODE=crash exits
-at once."""
+answers /health, /api/pair/code, /api/usdb/jobs and /api/room-listener
+(available when FAKE_ROOM_LISTENER is set). FAKE_MODE=crash exits at once."""
 import json
 import os
 import sys
@@ -53,10 +53,25 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/health":
             self._send(200, {"status": "ok"})
-        elif self.path != "/api/usdb/jobs":
+        elif self.path not in ("/api/usdb/jobs", "/api/room-listener"):
             self._send(404, {})
-        elif self._authorized():
+        elif not self._authorized():
+            return
+        elif self.path == "/api/usdb/jobs":
             self._send(200, JOBS)
+        elif not os.environ.get("FAKE_ROOM_LISTENER"):
+            self._send(200, {"available": False})
+        else:
+            self._send(
+                200,
+                {
+                    "available": True,
+                    "udpPort": 47800,
+                    "certHash": "c" * 43,
+                    "addresses": ["192.168.1.20"],
+                    "controlUrl": "ws://127.0.0.1:41234/host?token=secret",
+                },
+            )
 
     def do_POST(self):
         if self.path != "/api/pair/code":

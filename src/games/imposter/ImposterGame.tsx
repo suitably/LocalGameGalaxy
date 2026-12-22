@@ -32,6 +32,7 @@ export const ImposterGame: React.FC = () => {
     addPlayer,
     removePlayer,
   } = useLobbyPlayers({
+    shared: true,
     storageKey: STORAGE_KEYS.IMPOSTER_SETUP_PLAYERS,
     defaultPlayers: defaultPlayerNames(3),
     minPlayers: 3,

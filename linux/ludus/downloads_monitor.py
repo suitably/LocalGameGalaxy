@@ -22,7 +22,7 @@ def _fetch(port, token):
 
 class DownloadsMonitor(GObject.Object):
     """`jobs` is the newest list, or None before the first answer and while
-    the server is not running; `failed` is true when there is no list
+    there is no server to ask; `failed` is true when there is no list
     because the server did not give one.
 
     Signal `changed` after every answer and when polling ends."""
@@ -44,17 +44,20 @@ class DownloadsMonitor(GObject.Object):
         self._update()
 
     @property
-    def running(self):
-        return self._supervisor.state is State.RUNNING
+    def available(self):
+        """Whether there is a server to ask: running, and started by us
+        (without a `launch` there is no port and token)."""
+        supervisor = self._supervisor
+        return supervisor.state is State.RUNNING and supervisor.launch is not None
 
     @property
     def polling(self):
         return bool(self._timer)
 
     def _update(self):
-        running = self.running
-        wanted = running and self._window.get_mapped() and not self._window.is_suspended()
-        if not running and (self.jobs is not None or self.failed):
+        available = self.available
+        wanted = available and self._window.get_mapped() and not self._window.is_suspended()
+        if not available and (self.jobs is not None or self.failed):
             self.jobs, self.failed = None, False
             self.emit("changed")
         if wanted and not self._timer:

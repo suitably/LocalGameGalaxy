@@ -1,4 +1,6 @@
 """The main window reflects the supervisor's state (needs a display)."""
+from types import SimpleNamespace
+
 import gi
 import pytest
 
@@ -92,7 +94,7 @@ def test_the_downloads_page_says_when_there_are_none():
 
     class Monitor(GObject.Object):
         __gsignals__ = {"changed": (GObject.SignalFlags.RUN_FIRST, None, ())}
-        jobs, failed, running = [], False, True
+        jobs, failed, available = [], False, True
 
     monitor = Monitor()
     page = DownloadsPage(monitor)
@@ -102,3 +104,69 @@ def test_the_downloads_page_says_when_there_are_none():
     monitor.jobs, monitor.failed = None, True
     monitor.emit("changed")
     assert page.status.get_title() == "Could Not Read the Downloads"
+
+
+def _rooms_window(tmp_path, monkeypatch, answers, env):
+    """A window whose server is "running" and answers from `answers`."""
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    Adw.init()
+    from ludus import window as module
+
+    monkeypatch.setattr(module.client, "room_listener", lambda *_: next(answers))
+    monkeypatch.setattr(module.tasks, "run", lambda work, done, *args: done(work(*args), None))
+    monkeypatch.setattr(module, "_ROOMS_RETRY_MS", 1)
+    supervisor = Supervisor(_fail)
+    window = module.Window(None, supervisor)
+    assert not window._rooms.get_visible()
+    supervisor.launch = SimpleNamespace(port=8080, token="token", env=env)
+    supervisor._set(State.RUNNING, "")
+    assert window._rooms.get_visible()
+    return window, supervisor
+
+
+_OFF = {"available": False, "udp_port": None}
+_ON = {"available": True, "udp_port": 47800}
+_HELPER = {"ROOM_LISTENER_BIN": "/usr/bin/nexumia-listener"}
+
+
+def test_direct_party_rooms_on_and_hidden_when_stopped(tmp_path, monkeypatch):
+    window, supervisor = _rooms_window(tmp_path, monkeypatch, iter([_ON]), _HELPER)
+    assert window._rooms.get_subtitle() == "On (UDP 47800)"
+
+    supervisor._set(State.STOPPED, "")
+
+    assert not window._rooms.get_visible()
+
+
+def test_direct_party_rooms_off_without_the_helper(tmp_path, monkeypatch):
+    window, _ = _rooms_window(tmp_path, monkeypatch, iter([_OFF]), {})
+    assert window._rooms.get_subtitle() == "Off: helper not installed"
+
+
+def test_direct_party_rooms_waits_for_a_starting_helper(tmp_path, monkeypatch):
+    window, _ = _rooms_window(tmp_path, monkeypatch, iter([_OFF, _ON]), _HELPER)
+    assert window._rooms.get_subtitle() == "Checking…"
+    spin_until(lambda: window._rooms.get_subtitle() == "On (UDP 47800)")
+
+
+def test_direct_party_rooms_off_when_the_helper_never_reports(tmp_path, monkeypatch):
+    window, _ = _rooms_window(tmp_path, monkeypatch, iter([_OFF] * 10), _HELPER)
+    spin_until(lambda: window._rooms.get_subtitle() == "Off: helper not running")
+
+
+def test_a_running_state_without_a_server_process_is_not_polled():
+    """Demo mode (#1189): "running" with no launch, so no port and token."""
+    Adw.init()
+    from ludus.downloads_monitor import DownloadsMonitor
+
+    supervisor = Supervisor(_fail)
+    supervisor.state = State.RUNNING
+    window = Adw.Window()
+    try:
+        window.present()
+        monitor = DownloadsMonitor(window, supervisor)
+        supervisor.emit("changed")
+
+        assert not monitor.available and not monitor.polling
+    finally:
+        window.destroy()
