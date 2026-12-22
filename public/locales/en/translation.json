@@ -3311,13 +3311,16 @@
       "text": "{{name}} is away. If the game is waiting for them, you can go on without them.",
       "confirm": "Skip",
       "effect": {
+        "cards": "The game makes the next move for {{name}}: pass, draw or take where the rules allow it, otherwise the first allowed card. The hand stays hidden.",
         "imposter": "{{name}}'s card counts as read, or their vote counts for nobody.",
         "gartic": "{{name}} hands in nothing for this round: a dash or an empty drawing.",
         "storyteller": "{{name}}'s turn passes without a sentence.",
         "guessart": "This round is discarded and the next one starts.",
         "knister": "{{name}} does not get this roll.",
         "qwixx": "{{name}} does not get this roll, or does not roll this turn.",
-        "kniffel": "{{name}}'s turn passes without a score. If nobody else has a box left, the game ends."
+        "kniffel": "{{name}}'s turn passes without a score. If nobody else has a box left, the game ends.",
+        "skat": "The game makes the next move for {{name}}: pass, or the first allowed card. If they won the bidding, the skat is picked up and the cheapest contract is declared for them. The hand stays hidden.",
+        "cabo": "The game makes the next move for {{name}}. Skipped at the start of a round, they do not get to see their two cards. The hand stays hidden."
       }
     },
     "gameWait": {

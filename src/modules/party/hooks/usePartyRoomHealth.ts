@@ -36,6 +36,9 @@ export function usePartyRoomHealth(roomId: string | null, hostId?: string) {
     brokerDown:
       !(roomId !== null && isRoomStarConnected(roomId)) &&
       waitedTooLong(partyMailbox.disconnectedSince, now, BROKER_DOWN_AFTER_MS),
+    /** This device reaches nobody right now (no broker, not on the star), however briefly. */
+    offline:
+      !(roomId !== null && isRoomStarConnected(roomId)) && partyMailbox.disconnectedSince !== null,
     /** This guest was connected directly to the host (QR) and is not any more. */
     directLost: roomId !== null && lostPartyQrLink(roomId),
     hostAway:

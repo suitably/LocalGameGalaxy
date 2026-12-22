@@ -3311,13 +3311,16 @@
       "text": "{{name}} ist gerade nicht da. Falls das Spiel auf diese Person wartet, kann es ohne sie weitergehen.",
       "confirm": "Überspringen",
       "effect": {
+        "cards": "Das Spiel macht den nächsten Zug für {{name}}: passen, ziehen oder aufnehmen, wo die Regeln es erlauben, sonst die erste erlaubte Karte. Die Handkarten bleiben verdeckt.",
         "imposter": "Die Karte von {{name}} gilt als gelesen, oder die Stimme zählt für niemanden.",
         "gartic": "{{name}} gibt in dieser Runde nichts ab: ein Strich oder ein leeres Bild.",
         "storyteller": "Der Zug von {{name}} verfällt ohne Satz.",
         "guessart": "Diese Runde wird verworfen und die nächste beginnt.",
         "knister": "{{name}} bekommt diesen Wurf nicht.",
         "qwixx": "{{name}} bekommt diesen Wurf nicht oder würfelt in diesem Zug nicht.",
-        "kniffel": "Der Zug von {{name}} verfällt ohne Punkte. Hat sonst niemand mehr ein freies Feld, endet das Spiel."
+        "kniffel": "Der Zug von {{name}} verfällt ohne Punkte. Hat sonst niemand mehr ein freies Feld, endet das Spiel.",
+        "skat": "Das Spiel macht den nächsten Zug für {{name}}: passen oder die erste erlaubte Karte. Nach gewonnenem Reizen wird der Skat aufgenommen und das günstigste Spiel für diese Person angesagt. Die Handkarten bleiben verdeckt.",
+        "cabo": "Das Spiel macht den nächsten Zug für {{name}}. Wird zu Beginn einer Runde übersprungen, sieht diese Person ihre zwei Karten nicht an. Die Handkarten bleiben verdeckt."
       }
     },
     "gameWait": {
