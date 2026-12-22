@@ -30,6 +30,8 @@ export interface QueueContextValue {
   reorderQueueParticipant: (itemId: string, startIndex: number, endIndex: number) => void;
   setNowPlaying: (song: SongMeta | null) => void;
   playPlaylistNow: (songs: SongMeta[], requester?: string) => void;
+  /** Host only: appends entries taken over from the previous host (`logic/queueCarry.ts`). */
+  appendCarriedItems: (items: QueueItem[]) => void;
 }
 
 export const QueueContext = createContext<QueueContextValue | null>(null);
@@ -45,6 +47,7 @@ const defaultQueueContext: QueueContextValue = {
   popNext: () => null,
   setNowPlaying: () => {},
   playPlaylistNow: () => {},
+  appendCarriedItems: () => {},
   replaceItem: () => {},
   toggleQueueParticipant: () => {},
   reorderQueueParticipant: () => {},

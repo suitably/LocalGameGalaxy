@@ -11,6 +11,8 @@ import { QueueProvider } from './hooks/QueueProvider';
 import { useQueue } from './hooks/queueContext';
 import { useDownloads, useGuardedDownloads } from './hooks/useDownloads';
 import { HostRoomBridge } from './components/HostRoomBridge';
+import { HostedElsewhereNote } from './components/HostedElsewhereNote';
+import { PhoneHostOffer } from './components/PhoneHostOffer';
 import { PhoneClientEngine } from './PhoneClientEngine';
 import { useClientEngine } from './phoneClientContext';
 import { useTVMode } from './hooks/useTVMode';
@@ -207,6 +209,7 @@ export const MelodiqGame: React.FC = () => {
     <WebRTCProvider>
       <SongsProvider>
         <QueueProvider>
+          <HostedElsewhereNote />
           <MelodiqGameContent />
           <HostRoomBridge />
         </QueueProvider>
@@ -215,6 +218,7 @@ export const MelodiqGame: React.FC = () => {
   ) : (
     <PhoneClientEngine>
       <PhoneWelcomeDialog />
+      <PhoneHostOffer />
       <WebRTCMockProvider>
         <SongsProvider>
           <QueueProvider>

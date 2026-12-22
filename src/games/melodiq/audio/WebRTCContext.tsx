@@ -1,5 +1,6 @@
 import React from 'react';
-import { parseGameUrlParams } from '../../../modules/sharing';
+import { useHostSeat } from '../../../modules/party';
+import { usePartyRoomParam } from '../hooks/usePartyRoomParam';
 import {
   WebRTCHostProvider,
   WebRTCHostContext,
@@ -17,12 +18,16 @@ const createMicManager = (
 };
 
 export const WebRTCProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const room = usePartyRoomParam('room');
+  // Two devices must not serve one room code: a former host stops (#1241)
+  const hostedElsewhere = useHostSeat(room) === 'other';
   return (
     <WebRTCHostProvider<MicRemotePeer, WebRTCMicManager>
       gameId="melodiq"
       createManager={createMicManager}
       rosterRoles={clientRolesStore}
-      fixedPartyId={parseGameUrlParams().get('room')?.toUpperCase().trim() || null}
+      fixedPartyId={room}
+      suspended={hostedElsewhere}
     >
       {children}
     </WebRTCHostProvider>

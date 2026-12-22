@@ -23,6 +23,8 @@ export interface WebRTCHostProviderProps<T extends RemotePeerBase, M extends Web
   ) => M;
   /** Use this party code (the lobby's room) instead of the stored one; it is not stored. */
   fixedPartyId?: string | null;
+  /** Stops the manager: no phone or screen reaches this device until it is off again. */
+  suspended?: boolean;
   /** Client roles for the roster sent to phones; without it they are read from storage. */
   rosterRoles?: RosterRoleSource;
 }
@@ -32,6 +34,7 @@ export function WebRTCHostProvider<T extends RemotePeerBase, M extends WebRTCHos
   gameId = 'generic',
   createManager,
   fixedPartyId = null,
+  suspended = false,
   rosterRoles,
 }: WebRTCHostProviderProps<T, M>) {
   const createManagerRef = useRef(createManager);
@@ -78,7 +81,7 @@ export function WebRTCHostProvider<T extends RemotePeerBase, M extends WebRTCHos
   const activeTrackersKey = activeTrackerUrls.join(',');
   useEffect(() => {
     // In a party room phones also come over the room's star, so no tracker is needed there
-    if (!partyId || (activeTrackerUrls.length === 0 && !fixedPartyId)) return;
+    if (suspended || !partyId || (activeTrackerUrls.length === 0 && !fixedPartyId)) return;
 
     let managerInstance: M | null = null;
     let isCleanedUp = false;
@@ -149,7 +152,7 @@ export function WebRTCHostProvider<T extends RemotePeerBase, M extends WebRTCHos
         setPeers([]);
       }
     };
-  }, [partyId, activeTrackersKey, gameId, fixedPartyId]);
+  }, [partyId, activeTrackersKey, gameId, fixedPartyId, suspended]);
 
   // 4. Actions
   const regeneratePartyId = useCallback(() => {

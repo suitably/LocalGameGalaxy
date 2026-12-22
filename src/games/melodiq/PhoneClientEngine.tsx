@@ -23,6 +23,8 @@ import { useWakeLock } from '../../hooks/useWakeLock';
 import { publishClientEngine } from './hooks/clientEngineStore';
 import type { ClientRole } from './types';
 import { ClientEngineContext, type ClientEngineContextType } from './phoneClientContext';
+import { useHostSeat } from '../../modules/party';
+import { usePartyRoomParam } from './hooks/usePartyRoomParam';
 
 /** Blocks the phone UI until the link to the host is up. */
 const ConnectionOverlay: React.FC<{ message: string }> = ({ message }) => (
@@ -46,6 +48,7 @@ const ConnectionOverlay: React.FC<{ message: string }> = ({ message }) => (
 
 export const PhoneClientEngine: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const partyId = parseGameUrlParams().get('party');
+  const hostsRoom = useHostSeat(usePartyRoomParam('party')) === 'self';
   useFollowPartyLobby(partyId, isPartyRoomCode(partyId));
   const [trackerUrls] = useState<string[]>(() => resolveTrackerUrls(window.location.search));
   const [clientProfile, setClientProfile] = useState<ClientProfile>(() =>
@@ -172,7 +175,8 @@ export const PhoneClientEngine: React.FC<{ children: React.ReactNode }> = ({ chi
 
   return (
     <ClientEngineContext.Provider value={value}>
-      {!isConnected && <ConnectionOverlay message={statusMessage} />}
+      {/* A phone that now hosts has no host to wait for: `PhoneHostOffer` shows instead */}
+      {!isConnected && !hostsRoom && <ConnectionOverlay message={statusMessage} />}
       <PhoneRoomTransportProvider value={roomTransport}>{children}</PhoneRoomTransportProvider>
       {clientRole === 'admin' && <RemoteHostSettingsModal room={roomTransport} />}
     </ClientEngineContext.Provider>

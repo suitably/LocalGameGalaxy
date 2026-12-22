@@ -883,6 +883,28 @@
         "show_debug": "Show debug overlay",
         "show_dev_slider": "Show tech/dev slider",
         "show_video_errors": "Show video error messages"
+      },
+      "queue_carry": {
+        "title": "Take over the queue?",
+        "message_one": "The previous host had {{count}} song in the queue that is in this library. It is added behind your own queue.",
+        "message_other": "The previous host had {{count}} songs in the queue that are in this library. They are added behind your own queue.",
+        "none_one": "The previous host had {{count}} song in the queue, and it is not in this library.",
+        "none_other": "The previous host had {{count}} songs in the queue, and none of them is in this library.",
+        "missing_one": "{{count}} song is not in this library (yet). It is offered again once it is:",
+        "missing_other": "{{count}} songs are not in this library (yet). They are offered again once they are:",
+        "stays": "Scores, the playback position and song files stay on the previous host.",
+        "take": "Take over",
+        "later": "Ask later",
+        "discard": "Discard",
+        "more_one": "and {{count}} more song",
+        "more_other": "and {{count}} more songs"
+      },
+      "host_change": {
+        "title": "You are the host now",
+        "message": "Open Melodiq as host on this device. If the previous host had songs in the queue, you are asked whether to take them over.",
+        "open": "Open as host",
+        "later": "Not now",
+        "elsewhere": "Another device hosts this room now. Phones and screens are no longer connected to this one."
       }
     },
     "melodiq_notes": {
@@ -3309,8 +3331,12 @@
       "hint": "Another device in this room could host too. Hand the room over if you want to leave or your battery runs low; everyone stays connected.",
       "button": "Hand over to {{name}}",
       "confirmTitle": "Hand over the room?",
-      "confirmMessage": "{{name}} becomes the host. Players reconnect to that device by themselves. A running game goes on there, and that device then holds everyone's secret cards and roles. The free tabletop and Melodiq have to be started again.",
-      "confirm": "Hand over"
+      "confirmMessage": "{{name}} becomes the host. Players reconnect to that device by themselves. A running game goes on there, and that device then holds everyone's secret cards and roles. Melodiq and Melodiq Notes have to be started again.",
+      "confirm": "Hand over",
+      "music": {
+        "melodiq": "Melodiq: if {{name}} has Melodiq open as a phone, that device can take over the queue, as far as its library has the songs. The playing song starts from the beginning; scores stay here.",
+        "melodiq-notes": "Melodiq Notes starts again on {{name}}'s device: open the song and seat the players there. Saved results stay here."
+      }
     },
     "direct": {
       "hostHint": "No internet? After scanning, your guest's phone shows a code. Scan it here to connect directly.",

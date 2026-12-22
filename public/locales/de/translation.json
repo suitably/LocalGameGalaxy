@@ -883,6 +883,28 @@
         "show_debug": "Debug-Overlay anzeigen",
         "show_dev_slider": "Tech-/Dev-Slider anzeigen",
         "show_video_errors": "Video-Fehlermeldungen anzeigen"
+      },
+      "queue_carry": {
+        "title": "Warteschlange übernehmen?",
+        "message_one": "Der bisherige Host hatte {{count}} Song in der Warteschlange, der in dieser Bibliothek ist. Er wird hinter deine eigene Warteschlange gesetzt.",
+        "message_other": "Der bisherige Host hatte {{count}} Songs in der Warteschlange, die in dieser Bibliothek sind. Sie werden hinter deine eigene Warteschlange gesetzt.",
+        "none_one": "Der bisherige Host hatte {{count}} Song in der Warteschlange, und er ist nicht in dieser Bibliothek.",
+        "none_other": "Der bisherige Host hatte {{count}} Songs in der Warteschlange, und keiner davon ist in dieser Bibliothek.",
+        "missing_one": "{{count}} Song ist (noch) nicht in dieser Bibliothek. Er wird wieder angeboten, sobald er da ist:",
+        "missing_other": "{{count}} Songs sind (noch) nicht in dieser Bibliothek. Sie werden wieder angeboten, sobald sie da sind:",
+        "stays": "Punktestände, Abspielposition und Songdateien bleiben beim bisherigen Host.",
+        "take": "Übernehmen",
+        "later": "Später fragen",
+        "discard": "Verwerfen",
+        "more_one": "und {{count}} weiterer Song",
+        "more_other": "und {{count}} weitere Songs"
+      },
+      "host_change": {
+        "title": "Du bist jetzt Host",
+        "message": "Öffne Melodiq auf diesem Gerät als Host. Hatte der bisherige Host Songs in der Warteschlange, wirst du gefragt, ob du sie übernehmen willst.",
+        "open": "Als Host öffnen",
+        "later": "Jetzt nicht",
+        "elsewhere": "Ein anderes Gerät ist jetzt Host dieses Raums. Handys und Bildschirme sind nicht mehr mit diesem Gerät verbunden."
       }
     },
     "melodiq_notes": {
@@ -3309,8 +3331,12 @@
       "hint": "Ein anderes Gerät in diesem Raum könnte auch Host sein. Übergib den Raum, wenn du gehen willst oder dein Akku leer wird; alle bleiben verbunden.",
       "button": "An {{name}} übergeben",
       "confirmTitle": "Raum übergeben?",
-      "confirmMessage": "{{name}} wird Host. Die Spieler verbinden sich von selbst mit diesem Gerät. Ein laufendes Spiel geht dort weiter, und das Gerät hat dann die geheimen Karten und Rollen von allen. Der freie Spieltisch und Melodiq müssen neu gestartet werden.",
-      "confirm": "Übergeben"
+      "confirmMessage": "{{name}} wird Host. Die Spieler verbinden sich von selbst mit diesem Gerät. Ein laufendes Spiel geht dort weiter, und das Gerät hat dann die geheimen Karten und Rollen von allen. Melodiq und Melodiq Notes müssen neu gestartet werden.",
+      "confirm": "Übergeben",
+      "music": {
+        "melodiq": "Melodiq: Hat {{name}} Melodiq als Handy geöffnet, kann dieses Gerät die Warteschlange übernehmen, soweit seine Bibliothek die Songs hat. Der laufende Song beginnt von vorn; Punktestände bleiben hier.",
+        "melodiq-notes": "Melodiq Notes beginnt auf dem Gerät von {{name}} neu: Öffne dort den Song und setze die Mitspielenden. Gespeicherte Ergebnisse bleiben hier."
+      }
     },
     "direct": {
       "hostHint": "Kein Internet? Nach dem Scannen zeigt das Handy deines Gastes einen Code. Scanne ihn hier, um euch direkt zu verbinden.",
