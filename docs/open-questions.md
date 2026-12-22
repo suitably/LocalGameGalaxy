@@ -17,6 +17,10 @@ Found by the [2026-10-18 docs-vs-code audit](reports/2026-10-18-docs-vs-code-aud
 
 - Q28 Melodiq TV paths → maintainer decision (2026-12-15): Melodiq keeps one TV path, the network screen (`/games/melodiq/tv?role=screen`, WebRTC, #915/#916). The popup TV window (BroadcastChannel `melodiq_tv_control`) and the Cast/Presentation API path are removed; phones, TV and mirror render from one host state stream (`logic/hostStateStream.ts`). Plan: [melodiq-simplify-tv-and-state](tasks/melodiq-simplify-tv-and-state.md). This narrows Q4 and Q27 below; Q26 (room transport over WebRTC) is unaffected.
 
+## Resolved 2026-12-22
+
+- Word Guess group mode in the party room (catalogue step 4.3, #1158) → decided under the maintainer's delegation: **built** as a race on one shared word. (1) Wanted: it was the only word game of the hub without a room mode, and the sealed room-game pattern already covers it. (2) One word per round for everyone, drawn in the host's language; fewest guesses wins, then time on the host's clock; separate words would not be comparable. (3) Room rounds count for neither the daily streak nor the statistics or history: the word is not the daily one, and a race is a different game; only a per-room win count is kept. (4) The word is hidden: `useSealedPartyGame`, so phones get no word and no other player's letters before the round ends. [game catalog](tech/game-catalog.md)
+
 ## Resolved 2026-12-11
 
 - Q27 Melodiq TV mode mini player → maintainer decision: implement it on the TV receiver. `PAUSE` / `RESUME` / `NEXT` are typed in `logic/tvCommands.ts` and handled by `useTVReceiver` (2026-12-15: they now reach only the network screen, see above): [melodiq-architecture §2.3](tech/melodiq-architecture.md#23-network--synchronization), [§2.15](tech/melodiq-architecture.md#215-phone-remote-commands-room-events).

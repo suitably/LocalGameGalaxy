@@ -59,6 +59,7 @@ describe('game catalogue', { timeout: 30000 }, () => {
       tabletop: true,
       imposter: true,
       werewolf: true,
+      wordle: true,
       knister: true,
       kniffel: true,
       qwixx: true,
@@ -143,6 +144,7 @@ describe('game catalogue', { timeout: 30000 }, () => {
       'melodiq-notes',
       'werewolf',
       'imposter',
+      'wordle',
     ]);
     expect(partyPickerEntries('table').map((e) => e.id)).toEqual([
       'standard-cards',
@@ -174,6 +176,9 @@ describe('game catalogue', { timeout: 30000 }, () => {
       gameType: 'tabletop',
       gameId: 'skat',
     });
-    expect(resolvePendingLaunch(new URLSearchParams('launch=wordle'))).toBeNull();
+    expect(resolvePendingLaunch(new URLSearchParams('launch=wordle'))).toEqual({
+      gameType: 'wordle',
+    });
+    expect(resolvePendingLaunch(new URLSearchParams('launch=sudoku'))).toBeNull();
   });
 });

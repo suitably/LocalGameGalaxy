@@ -118,7 +118,7 @@ Snapshot tests must still pass unchanged at the end of phase 2.
 
 4.1 Werewolf `party_room`: roles on own devices, TV/host as narrator, on `modules/room-game`.
 4.2 Imposter `party_room`: word on own device, voting on phones.
-4.3 Optional: group mode for Wordle (same word, race) — only if wanted.
+4.3 Optional: group mode for Wordle (same word, race) — only if wanted. Wanted and built (#1158).
 
 ### Phase 5 — One player concept
 
@@ -159,6 +159,7 @@ Snapshot tests must still pass unchanged at the end of phase 2.
 | 3.1–3.6                    | done: party-room entry, all games by area, own-phones filter, tools section, Gartic tile, Spieltisch as place (one PR)                                                 |
 | 4.2                        | done: Imposter party room on the shared `SealedRoomPeer` (moved from the tabletop to `src/modules/room-game/sealed/`, used through `useSealedPartyGame`)               |
 | 4.1                        | done: Werewolf party room on `useSealedPartyGame` (roles, night turns, votes and hunter shot per phone; host narrates; subset of roles, see werewolf-architecture §6a) |
+| 4.3                        | done (#1158): Word Guess race in the party room on `useSealedPartyGame` (one word per round, fewest guesses then time; no daily streak or statistics)                  |
 | 5.1                        | done: shared local roster `LOCAL_ROSTER` in all `useLobbyPlayers` callers; one device only, not fed by a live party room; Werewolf keeps its own setup list            |
 | 6.1                        | done (2026-11-22, #813)                                                                                                                                                |
 | 6.2                        | open                                                                                                                                                                   |
