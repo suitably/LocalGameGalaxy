@@ -22,10 +22,10 @@ const LIFT = 18;
 
 export const HandFan: React.FC<HandFanProps> = ({ cards, picked, dimmed, onTap }) => {
   const { ref, width } = useElementWidth<HTMLDivElement>();
-  // Cards grow with the text size. The overlap limit stays, so a long hand still fits a phone.
+  // Cards grow with the text size; they overlap a little more so ten still fit a 360 px phone.
   const scale = currentTextScale();
   const cardWidth = Math.round(Math.min(92, Math.max(58, width / 5.4)) * scale);
-  const fan = fanLayout(cards.length, width, cardWidth, { minStep: 30, maxAngle: 5, maxDrop: 6 });
+  const fan = fanLayout(cards.length, width, cardWidth, { minStep: 28, maxAngle: 5, maxDrop: 6 });
   const height = Math.round(cardWidth * CARD_RATIO) + LIFT + 10;
   return (
     <Box ref={ref} sx={{ width: '100%', overflowX: fan.overflow ? 'auto' : 'visible' }}>
