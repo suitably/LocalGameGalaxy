@@ -24,7 +24,7 @@ import MusicNoteIcon from '@mui/icons-material/MusicNoteRounded';
 import { useTranslation } from 'react-i18next';
 import { usePlaylists } from '../hooks/usePlaylists';
 import { useSongs } from '../hooks/useSongsCore';
-import { useQueue } from '../hooks/useQueue';
+import { useQueue } from '../hooks/queueContext';
 import { songsByIds } from '../../../modules/song-library';
 import { EmptyState } from '../../../components/common/EmptyState';
 

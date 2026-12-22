@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { type Song, type SongMeta } from '../db';
 import { type MelodiqParticipant } from '../types';
-import { resolveStartingParticipants } from './startingParticipants';
+import { resolveStartingParticipants } from '../logic/startingParticipants';
 import { type TvRemoteCommand } from '../logic/tvCommands';
 import { type MelodiqView } from './useMelodiqNavigation';
 import { useQueueRequestSender } from './usePhoneQueueRoom';

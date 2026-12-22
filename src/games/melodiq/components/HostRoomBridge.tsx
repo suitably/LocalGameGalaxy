@@ -1,14 +1,17 @@
 import React, { useEffect } from 'react';
 import { useWebRTC } from '../audio/webRTCContextCore';
-import { useHostLibrarySearch } from '../hooks/useHostLibrarySearch';
 import { useHostQueueRoom } from '../hooks/useHostQueueRoom';
+import { useHostRoomServices } from '../hooks/useHostRoomServices';
 import { getHelperToken, getHelperUrl } from '../../../lib/companion/companionSettings';
 
-/** Host side for phones: queue room, library search and the direct `helper_config.get` reply. */
-export const PhoneQueueBridge: React.FC = () => {
+/**
+ * Host side for phones (renders nothing): queue room, library search, remote host settings for
+ * admin phones, phone feedback and the direct `helper_config.get` reply.
+ */
+export const HostRoomBridge: React.FC = () => {
   const { manager } = useWebRTC();
   useHostQueueRoom();
-  useHostLibrarySearch();
+  useHostRoomServices();
 
   // Listen for commands
   useEffect(() => {

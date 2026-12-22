@@ -3,11 +3,13 @@ import { type PassiveGameState } from '../../types';
 import { type SongWithNotes } from '../PitchVisualizer';
 import { usePlaybackControls } from './usePlaybackControls';
 import { useLocalMediaSync } from './useLocalMediaSync';
-import { useAudioPositionTracking } from './useAudioPositionTracking';
-import { useAudioResumeOnSourceChange } from './useAudioResumeOnSourceChange';
+import {
+  useAudioPositionTracking,
+  useAudioResumeOnSourceChange,
+  useSessionVolumeSync,
+} from './useSessionAudioElement';
 import { useSessionKeyboardShortcuts } from './useSessionKeyboardShortcuts';
 import { useAutostartPlayback } from './useAutostartPlayback';
-import { useSessionVolumeSync } from './useSessionVolumeSync';
 import { useWakeLock } from '../../../../hooks/useWakeLock';
 import { useMelodiqSettings } from '../../hooks/settingsContextCore';
 import { useYouTubeConsentGate } from './useYouTubeConsentGate';

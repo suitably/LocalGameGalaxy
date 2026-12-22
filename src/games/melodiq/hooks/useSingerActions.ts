@@ -1,4 +1,4 @@
-import { useQueue } from './useQueue';
+import { useQueue } from './queueContext';
 import { useClientEngine } from '../phoneClientContext';
 import { isParticipating } from '../components/queueParticipantTypes';
 import { canEditParticipants, type SongTarget } from '../logic/songParticipants';

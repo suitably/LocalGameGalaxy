@@ -36,7 +36,7 @@ sources:
 
 - **A WebRTC star transport already exists.** `src/modules/room-game/peerTransport.ts` implements `RoomTransport` over a host-and-phones star (`createHostPeerTransport` with `PeerHostLike`, `createClientPeerTransport` with `PeerClientLike`): phones publish to the host only, the host overwrites `from` with the sender's id. Today only Melodiq uses it (`src/games/melodiq/hooks/useMelodiqRoomTransport.ts`). `getRoomTransport()` in `roomTransport.ts` is the single switch point (`setRoomTransportFactory` replaces the choice; the default is the BroadcastChannel plus MQTT transport).
 - **Late joiners today** get state from MQTT retained messages: `roomMailbox` retains only the host's last state (`retain: isStateMessage`).
-- **Existing host RPC.** Melodiq already has request/response logic that does not need HTTP to the LAN: `src/games/melodiq/logic/hostSettingsRpc.ts` (via `useHostSettingsRpc.ts`) and `feedbackRpc.ts` (via `useFeedbackRelay.ts`). **Unverified:** that both travel over the data channel; only the file names were checked.
+- **Existing host RPC.** Melodiq already has request/response logic that does not need HTTP to the LAN: `src/games/melodiq/logic/hostSettingsRpc.ts` (via `useHostSettingsRpc` in `hooks/useHostRoomServices.ts`) and `feedbackRpc.ts` (via `useFeedbackRelay.ts`). **Unverified:** that both travel over the data channel; only the file names were checked.
 
 ## Decision (2(b) and 3 replaced by ADR-0014)
 

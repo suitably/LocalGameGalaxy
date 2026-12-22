@@ -4,6 +4,7 @@ import type { PassivePlayerState } from '../types';
 import {
   applySungSegments,
   buildHostState,
+  createHostStateReceiver,
   createSegmentDeltaEncoder,
   hostStopState,
   materializeHostState,
@@ -187,5 +188,76 @@ describe('hostStopState', () => {
       players: [],
     });
     expect(materializeHostState(hostStopState()).players).toEqual([]);
+  });
+});
+
+describe('createHostStateReceiver', () => {
+  const playing = { isPlaying: true, activeSongId: 'a', players: [player({})] };
+  const nothing = { playingChanged: false, songChanged: false };
+
+  it('reports the first state as a change only when it differs from "no song, not playing"', () => {
+    expect(createHostStateReceiver().receive(playing, 0)).toEqual({
+      render: true,
+      playingChanged: true,
+      isPlaying: true,
+      songChanged: true,
+      activeSongId: 'a',
+    });
+    expect(createHostStateReceiver().receive(hostStopState(), 0)).toEqual({
+      render: true,
+      ...nothing,
+      isPlaying: false,
+      activeSongId: null,
+    });
+  });
+
+  it('reports play to pause once', () => {
+    const receiver = createHostStateReceiver();
+    receiver.receive(playing, 0);
+    const paused = { ...playing, isPlaying: false };
+    expect(receiver.receive(paused, 10)).toMatchObject({
+      render: true,
+      playingChanged: true,
+      isPlaying: false,
+      songChanged: false,
+    });
+    expect(receiver.receive(paused, 20)).toMatchObject({ render: false, ...nothing });
+  });
+
+  it('reports a new song and a cleared song', () => {
+    const receiver = createHostStateReceiver();
+    receiver.receive(playing, 0);
+    expect(receiver.receive({ ...playing, activeSongId: 'b' }, 10)).toMatchObject({
+      render: true,
+      playingChanged: false,
+      songChanged: true,
+      activeSongId: 'b',
+    });
+    expect(receiver.receive(hostStopState(), 20)).toMatchObject({
+      render: true,
+      playingChanged: true,
+      songChanged: true,
+      activeSongId: null,
+    });
+  });
+
+  it('renders an unchanged state only after the refresh time since the last render', () => {
+    const receiver = createHostStateReceiver();
+    receiver.receive(playing, 5000);
+    const at = (ms: number) => receiver.receive({ ...playing, currentTime: ms }, 5000 + ms);
+    expect(at(TV_RENDER_REFRESH_MS - 1)).toMatchObject({ render: false, ...nothing });
+    expect(at(TV_RENDER_REFRESH_MS)).toMatchObject({ render: true, ...nothing });
+    expect(at(TV_RENDER_REFRESH_MS + 1).render).toBe(false);
+  });
+
+  it('starts over after reset', () => {
+    const receiver = createHostStateReceiver();
+    receiver.receive(playing, 0);
+    receiver.reset();
+    expect(receiver.receive(playing, 1)).toMatchObject({
+      render: true,
+      playingChanged: true,
+      songChanged: true,
+    });
   });
 });

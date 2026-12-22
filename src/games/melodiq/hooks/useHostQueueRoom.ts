@@ -24,7 +24,7 @@ import {
 } from '../logic/queueRoom';
 import type { SongRequestResultEvent } from '../logic/songRequestOutcome';
 import { MELODIQ_GAME_KEY, useMelodiqRoomTransport } from './useMelodiqRoomTransport';
-import { useQueue } from './useQueue';
+import { useQueue } from './queueContext';
 import { useSongs } from './useSongsCore';
 
 /**

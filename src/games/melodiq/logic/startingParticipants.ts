@@ -1,10 +1,10 @@
 import { STORAGE_KEYS } from '../../../lib/storage';
-import { loadStartingSingers } from '../logic/lastSingers';
-import { enrichQueueParticipants, withRequesterSinger } from '../logic/queueParticipantUtils';
-import { withoutDisconnectedRemotes } from '../logic/singerFilter';
+import { loadStartingSingers } from './lastSingers';
+import { enrichQueueParticipants, withRequesterSinger } from './queueParticipantUtils';
+import { withoutDisconnectedRemotes } from './singerFilter';
 import type { MelodiqParticipant } from '../types';
 import { getConnectedSingerIds } from './connectedSingerIds';
-import { isProfileEntry, readList } from '../logic/persistedState';
+import { isProfileEntry, readList } from './persistedState';
 
 /**
  * The singers a host-started song begins with: the given list without phones that are gone, or
