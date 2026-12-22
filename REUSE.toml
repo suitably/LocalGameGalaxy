@@ -13,7 +13,7 @@ precedence = "closest"
 SPDX-FileCopyrightText = "LocalGameGalaxy"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
 
-# Unchanged files of the Capacitor Android template
+# Files of the Capacitor Android template, unchanged except for the app id in ExampleInstrumentedTest.java
 # (node_modules/@capacitor/cli/assets/android-template.tar.gz, MIT, LICENSE: Drifty Co.)
 # and the files `cap sync` generates from it.
 [[annotations]]
