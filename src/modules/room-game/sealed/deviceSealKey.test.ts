@@ -24,8 +24,13 @@ describe('the key of a device where IndexedDB fails', () => {
       const other = new SealChannel(true);
       const box = await other.sealForDevice(key!, 'hello');
 
+      const signer = await first.deviceSigner('p1');
+
       const reloaded = await page();
       expect(await reloaded.devicePublicKey('p1')).toBe(key);
+      const signerAfter = await reloaded.deviceSigner('p1');
+      expect(signerAfter?.identity).toEqual({ seal: key, sign: signer!.identity.sign });
+      expect(signerAfter?.privateKey.extractable).toBe(false);
       const mine = new SealChannel(true, reloaded.deviceSealKeys('p1'));
       const from = await other.packedPublicKey();
       expect(await mine.openFromDevice(from!, box!)).toBe('hello');
@@ -35,6 +40,25 @@ describe('the key of a device where IndexedDB fails', () => {
       vi.unstubAllGlobals();
     }
   });
+});
+
+it('a record from before the signing keys gets one, which stays', async () => {
+  const { generateSealKeyPair, packPublicKey } = await import('./sealCrypto');
+  const pair = await generateSealKeyPair();
+  const records = new Map<string, object>([['p1', { id: 'p1', pair, usedAt: Date.now() }]]);
+  const db = {
+    getAll: async () => [...records.values()],
+    putItem: async (_: string, item: { id: string }) => void records.set(item.id, item),
+    deleteByKey: async () => {},
+  };
+  vi.doMock('../../async-game', () => ({ createDatabaseExports: () => db }));
+  try {
+    const signer = await (await page()).deviceSigner('p1');
+    expect(signer?.identity.seal).toBe(await packPublicKey(pair.publicKey));
+    expect((await (await page()).deviceSigner('p1'))?.identity).toEqual(signer?.identity);
+  } finally {
+    vi.doUnmock('../../async-game');
+  }
 });
 
 describe('the key of a device where only writing fails', () => {
@@ -63,7 +87,8 @@ describe('the key of a device where only writing fails', () => {
       const second = await page();
       const inTab = await second.devicePublicKey('p2');
       expect(second.isDeviceKeyTemporary('p2')).toBe(true);
-      expect(tab.size).toBe(1);
+      // The device key and the signing key.
+      expect(tab.size).toBe(2);
       db.putItem.mockResolvedValue(undefined as never);
       expect(await (await page()).devicePublicKey('p2')).toBe(inTab);
     } finally {

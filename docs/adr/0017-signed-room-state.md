@@ -51,7 +51,7 @@ Room state and presence go to everybody, are passed on by others (the retained c
 WebCrypto refuses to sign with an ECDH key, and the stored private keys cannot be exported, so signing needs a second key pair. It is **not a second identity**: it is stored in the same record (`lgg_device_keys`), and the key book (`partyDeviceKeys.ts`) keeps it as an attribute of the same device.
 
 - **First contact:** a device announces both public keys in one signed message, and they are kept together (trust on first use, as before).
-- **The device key is known, the signing key is not, or another one is announced:** the message does not count. The device asks, and the owner answers with a box (existing ECDH key) that names its signing key. Only the real device can make that box. So keys saved for a Stammtisch before this change stay valid, and nobody can add their own signing key to a member's public device key. Once proven, another signing key for that device is ignored.
+- **The device key is known, the signing key is not, or another one is announced:** the message does not count. The device asks, and the owner answers with a box (existing ECDH key) that names its signing key. Only the real device can make that box. So keys saved for a Stammtisch before this change stay valid, and nobody can add their own signing key to a member's public device key. The last signing key the device vouched for counts; the box carries a time, so an old one sent again changes nothing.
 - **Another device key:** as before, a person decides (`PartyDeviceNotice`), and the device code still covers the device key.
 
 ### 2. What is signed

@@ -81,3 +81,60 @@ describe('which device is which player', () => {
     expect(partyDeviceKeys.keyOf('R', 'a')).toBe(key('z'));
   });
 });
+
+describe('the signing key of a device (ADR-0017)', () => {
+  const ids = (seal: string, sign: string) => ({ seal: key(seal), sign: key(sign) });
+  const meet = (seal: string, sign: string) => partyDeviceKeys.meet('R', 'a', ids(seal, sign));
+
+  it('is learned with the device on first contact; another device is asked about', () => {
+    expect(meet('a', '1')).toEqual({ sender: 'known', news: true });
+    expect(meet('a', '1')).toEqual({ sender: 'known', news: false });
+    expect(meet('x', '2')).toEqual({ sender: 'foreign', news: true });
+    expect(partyDeviceKeys.rivalOf('R', 'a')).toBe(key('x'));
+    expect(meet('a', '1').sender).toBe('known');
+  });
+
+  it('a second device is not noted when nobody has to be asked', () => {
+    meet('a', '1');
+    const met = partyDeviceKeys.meet('R', 'a', ids('x', '2'), { asks: false });
+    expect(met).toEqual({ sender: 'foreign', news: false });
+    expect(partyDeviceKeys.rivalOf('R', 'a')).toBeUndefined();
+  });
+
+  it('put next to a known device key by somebody else it does not count', () => {
+    meet('a', '1');
+    expect(meet('a', '2')).toEqual({ sender: 'unproven', news: false });
+    expect(meet('a', '1').sender).toBe('known');
+  });
+
+  it('is the one the device last vouched for; an old box changes nothing', () => {
+    // Heard by a game or saved before the signing keys existed: only the device key is known.
+    partyDeviceKeys.learn('R', 'a', key('a'));
+    expect(meet('a', '1').sender).toBe('unproven');
+    expect(partyDeviceKeys.proveSigning('R', 'a', { sign: key('1'), at: 5 })).toBe(true);
+    expect(meet('a', '1').sender).toBe('known');
+    expect(partyDeviceKeys.proveSigning('R', 'a', { sign: key('2'), at: 9 })).toBe(true);
+    expect(partyDeviceKeys.proveSigning('R', 'a', { sign: key('1'), at: 5 })).toBe(false);
+    expect(partyDeviceKeys.proveSigning('R', 'a', { sign: 'nonsense', at: 10 })).toBe(false);
+    expect(partyDeviceKeys.proveSigning('R', 'stranger', { sign: key('1'), at: 5 })).toBe(false);
+    expect(meet('a', '2').sender).toBe('known');
+  });
+
+  it('is kept for Stammtisch members and goes with the device', () => {
+    meet('a', '1');
+    partyDeviceKeys.keepMembers('R', 'me');
+    partyDeviceKeys.proveSigning('R', 'a', { sign: key('2'), at: 9 });
+    partyDeviceKeys.forget('R'); // the evening ends
+    expect(meet('a', '2').sender).toBe('known');
+    expect(meet('a', '1').sender).toBe('unproven');
+    // The new device the user let in vouches for its own key.
+    partyDeviceKeys.trust('R', 'a', key('x'));
+    partyDeviceKeys.forget('R');
+    expect(meet('x', '2').sender).toBe('unproven');
+    partyDeviceKeys.proveSigning('R', 'a', { sign: key('3'), at: 1 });
+    expect(meet('x', '3').sender).toBe('known');
+    // Removed, the player is met anew.
+    partyDeviceKeys.forgetPlayer('R', 'a');
+    expect(meet('b', '4').sender).toBe('known');
+  });
+});
