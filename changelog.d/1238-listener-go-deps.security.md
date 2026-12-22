@@ -1,0 +1,1 @@
+- **Room listener: security updates** (#1238): the Go libraries `golang.org/x/crypto` 0.52.0 and `golang.org/x/net` 0.55.0 replace versions with known vulnerabilities; the Docker image builds the listener with Go 1.26.
