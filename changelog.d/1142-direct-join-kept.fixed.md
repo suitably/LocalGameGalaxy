@@ -1,0 +1,1 @@
+- **Party rooms: a guest keeps the direct connection** (#1142): a phone that joined by scanning the host's QR code could drop its connection through the host's room listener again right after the first room state, because the empty host id it starts with counted as a host handover. Without internet the guest then stayed cut off from the room.
