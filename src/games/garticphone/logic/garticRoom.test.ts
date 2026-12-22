@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RoomStatePeer, createMemoryTransport } from '../../../modules/room-game';
+import { RoomStatePeer, blobRef, createMemoryTransport } from '../../../modules/room-game';
 import { createInitialGarticState, getGarticWaitingFor } from '../garticEngine';
 import type { GarticGameState } from '../types';
 import {
@@ -8,6 +8,7 @@ import {
   garticRoomReducer,
   type GarticRoomAction,
 } from './garticRoom';
+import { garticDrawingContent, garticDrawingRefs, withGarticDrawings } from './garticDrawings';
 
 const players = ['h', 'a', 'b'].map((id) => ({ id, name: id.toUpperCase(), ready: true }));
 const start = () => createInitialGarticState('h', 'H', 'ROOM', players.slice(0, 2));
@@ -131,5 +132,30 @@ describe('gartic phone with an away player', () => {
     s = garticRoomReducer(s, skip);
     const drawn = s.books.flatMap((b) => b.steps).find((step) => step.type === 'drawing');
     expect(drawn?.content).toBe(JSON.stringify({ elements: [] }));
+  });
+});
+
+describe('gartic phone skip with drawings by reference', () => {
+  it('leaves no drawing to wait for in place of a skipped player', () => {
+    const skip: GarticRoomAction = { type: 'skip', playerId: 'a' };
+    let s = garticRoomReducer(start(), { type: 'stepSubmit', playerId: 'h', content: 'cat' });
+    s = garticRoomReducer(s, skip);
+    const ref = blobRef('the drawing of the host');
+    s = garticRoomReducer(s, {
+      type: 'stepSubmit',
+      playerId: 'h',
+      content: garticDrawingContent(ref),
+    });
+    s = garticRoomReducer(s, skip);
+    expect(s.roundIndex).toBe(2);
+    // Only the drawing that exists is asked for, and the skipped one needs no store.
+    expect(garticDrawingRefs(s)).toEqual([ref]);
+    const shown = withGarticDrawings(
+      s,
+      () => undefined,
+      () => false,
+    );
+    const drawn = shown.books.flatMap((b) => b.steps).filter((step) => step.type === 'drawing');
+    expect(drawn.map((step) => step.content).sort()).toEqual(['', '{"elements":[]}']);
   });
 });

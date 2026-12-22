@@ -57,4 +57,5 @@ export {
   ownSongIds,
 } from './logic/playedTonightAcquire';
 export type { PlayedSong, PlayedTabletopGame } from './logic/playedTonight';
+export * from './hooks/useOnPlayerReturn';
 export type { SealedKeep } from './logic/sealedGameKeep';

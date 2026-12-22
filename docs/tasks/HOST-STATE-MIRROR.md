@@ -36,7 +36,7 @@ Size of a dealt state in characters of JSON (12 players, or the most the game al
 | Scripted cards (8 games)             | 620 (Skat) to 1,350 (Golf) | sealed                                   |
 | One drawing (GuessArt, Gartic Phone) | about 107,000              | open; synthetic: 30 strokes of 80 points |
 
-The states change with each player action (seconds apart), not continuously. The star carries at most `MAX_CHUNKS` × 16,000 = 4,096,000 characters per message, about 38 such drawings. Gartic Phone sends all books in every state, so a long game with many players can come near that limit; this is a limit of the existing state messages, not of the mirror.
+The states change with each player action (seconds apart), not continuously. The star carries at most `MAX_CHUNKS` × 16,000 = 4,096,000 characters per message, about 38 such drawings. Gartic Phone's state only names its drawings (#1229, [sync-protocol](../tech/sync-protocol.md)), so it stays far below that limit.
 
 ## Decisions
 
