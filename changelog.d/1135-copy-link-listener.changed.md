@@ -1,0 +1,1 @@
+- Party: with a room listener on the host device, **Copy link** now gives a link that connects directly, like the QR code, also when the guest gets it by messenger.
