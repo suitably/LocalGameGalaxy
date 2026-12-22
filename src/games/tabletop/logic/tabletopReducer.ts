@@ -26,6 +26,7 @@ import { viewReducer } from './reducers/viewReducer';
 import { editReducer } from './reducers/editReducer';
 import { tableToolReducer } from './reducers/tableToolReducer';
 import { runRoutine, MAX_STEPS_PER_ACTION, type RoutineContext } from './routineRunner';
+import { dealActions } from './dealCards';
 import { runTriggers } from './routineTriggers';
 import { seededRng } from './rng';
 import { moveTurn, seatIndexOf } from './turnOrder';
@@ -117,6 +118,8 @@ type TabletopActionBody =
   /** Gives `seat` the turn, or moves it `step` seats on (default 1); writes `seat.turn`. */
   | { type: 'NEXT_TURN'; payload: { seat?: number; step?: 1 | -1 } }
   | { type: 'RUN_ROUTINE'; payload: { buttonId: string; now: number } }
+  /** Cards to every hand, one intent so a phone may send it (#956); expanded by the reducer. */
+  | { type: 'DEAL'; payload: { deckId: string; perHand: number } }
   | { type: 'DELETE_WIDGETS'; payload: { ids: string[] } }
   | { type: 'UPDATE_TABLE'; payload: { changes: Partial<TabletopTableConfig> } }
   /** Host only (#926): the hand request kinds players may no longer start. */
@@ -169,6 +172,8 @@ const NO_TRIGGER_ACTIONS = new Set<TabletopAction['type']>([
   'SET_PLAYER_AREAS',
   'FINISH_ANIMATION',
   'SELECT_SEAT',
+  // Triggers run per dealt card instead (`case 'DEAL'`).
+  'DEAL',
 ]);
 
 /** Seeded randomness and caller seat for routines run by this action. */
@@ -511,6 +516,15 @@ function applyAction(
       return deckReducer(state, action);
     case 'DRAW_FROM_BAG':
       return bagReducer(state, action);
+    case 'DEAL': {
+      // Each card is a draw of its own: triggers and their step budget apply per card.
+      const { deckId, perHand } = action.payload;
+      return dealActions(state.game.widgets, deckId, perHand).reduce((acc, draw) => {
+        const cardCtx = { ...ctx, budget: { steps: MAX_STEPS_PER_ACTION } };
+        const apply = (s: TabletopGameState, a: TabletopAction) => applyAction(s, a, cardCtx);
+        return runTriggers(acc, apply(acc, draw), cardCtx, apply);
+      }, state);
+    }
     case 'TAKE_PIECE_FROM_SUPPLY':
     case 'PLAY_CARD_FROM_HAND':
       return pieceReducer(state, action, (s, a) => applyAction(s, a, ctx));
