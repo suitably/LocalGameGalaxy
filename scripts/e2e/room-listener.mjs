@@ -26,7 +26,7 @@ const SERVERS = [
   { label: 'A', port: 3977, udpPort: 47840 },
   { label: 'B', port: 3978, udpPort: 47841 },
 ];
-const SCENARIOS = (process.env.SCENARIOS || '1,2,3,4,5,6,7').split(',').map((s) => s.trim());
+const SCENARIOS = (process.env.SCENARIOS || '1,2,3,4,5,6,7,8,9').split(',').map((s) => s.trim());
 const TOKEN = randomBytes(24).toString('hex');
 const TIMEOUT = 30_000;
 // A connection attempt that fails costs 10 s plus backoff before the next one
@@ -563,6 +563,58 @@ async function cardGameScenario({ browser, devices }) {
   );
 }
 
+/** The free Spieltisch: the hand and the draw pile are the same after the host change. */
+async function tabletopScenario({ browser, devices, lost }) {
+  const label = lost ? 'tabletop, host lost' : 'tabletop, handover';
+  const room = await threeInRoom({ browser, devices, label, lost });
+  const { host, standby, third, handOver } = room;
+  await host.page.getByRole('button', { name: 'Choose game & start' }).click();
+  const picker = host.page.getByRole('dialog');
+  await picker.getByRole('tab', { name: 'Cards & board' }).click();
+  await picker
+    .getByText(/standard/i)
+    .first()
+    .click();
+  const start = host.page.getByRole('button', { name: 'Start game' });
+  if (await start.isVisible()) await start.click();
+  const hand = (n) => shows(third, new RegExp(`My hand \\(${n}\\)`));
+  const pile = (dev, n) => shows(dev, new RegExp(`Draw pile \\(${n}\\)`));
+  const draw = () => third.page.getByRole('button', { name: /Draw pile/ }).click();
+  await check(`${label}: Cleo sees the full draw pile`, pile(third, 52));
+  await draw();
+  await check(`${label}: Cleo has one card`, all(hand(1), pile(third, 51)));
+  await draw();
+  await check(`${label}: Cleo has two cards`, all(hand(2), pile(third, 50)));
+
+  // The header arrow of the table ends the game, so the lobby is opened in the same tab.
+  if (!lost) {
+    await host.page.evaluate(() => {
+      const room = new URLSearchParams(location.search).get('room');
+      history.pushState({}, '', `/party?room=${room}`);
+      dispatchEvent(new PopStateEvent('popstate'));
+    });
+  }
+  if (lost) {
+    await loseHost(host);
+  } else {
+    await handOver.click();
+    await host.page.getByRole('dialog').getByRole('button', { name: 'Hand over' }).click();
+  }
+  await check(
+    `${label}: Cleo follows to B's listener`,
+    async () => (await joinedPort(third)) === SERVERS[1].udpPort,
+    RECONNECT,
+  );
+  await check(
+    `${label}: B runs the table with the deck after Cleo's two cards`,
+    async () => standby.page.url().includes('role=tv') && (await pile(standby, 50)()),
+    RECONNECT,
+  );
+  await check(`${label}: Cleo still holds both cards`, hand(2), RECONNECT);
+  await draw();
+  await check(`${label}: Cleo draws a third card from B`, all(hand(3), pile(third, 49)), RECONNECT);
+}
+
 /** Starts server A again if a scenario lost it. */
 async function bringBackA(binary) {
   if (servers.has('A')) return;
@@ -602,7 +654,7 @@ async function main() {
   }
   workDir = mkdtempSync(path.join(tmpdir(), 'room-listener-e2e-'));
   const binary = buildListener();
-  const count = SCENARIOS.some((s) => ['3', '4', '5', '6'].includes(s)) ? 2 : 1;
+  const count = SCENARIOS.some((s) => ['3', '4', '5', '6', '7', '8', '9'].includes(s)) ? 2 : 1;
   for (const server of SERVERS.slice(0, count)) await startServer(server, binary);
   await ensureDevServer();
   const browser = await chromium.launch({
@@ -641,6 +693,16 @@ async function main() {
     if (SCENARIOS.includes('7')) {
       await bringBackA(binary);
       await run(browser, 'lost-key', (devices) => lostKeyScenario({ browser, devices }));
+    }
+    for (const [id, lost] of [
+      ['8', false],
+      ['9', true],
+    ]) {
+      if (!SCENARIOS.includes(id)) continue;
+      await bringBackA(binary);
+      await run(browser, `tabletop-${id}`, (devices) =>
+        tabletopScenario({ browser, devices, lost }),
+      );
     }
   } finally {
     await browser.close();
