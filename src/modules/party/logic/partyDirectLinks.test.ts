@@ -138,6 +138,15 @@ describe('party direct guest', () => {
     expect(guest.getSnapshot().state).toBe('closed');
   });
 
+  it('counts failed attempts in its snapshot', async () => {
+    const broken = (): PeerConnectionLike => {
+      throw new Error('no WebRTC');
+    };
+    const guest = startPartyDirectGuest('room1', 'anna', JOIN, broken);
+    await settle();
+    expect(guest.getSnapshot()).toEqual({ state: 'waiting', failures: 1, everOpen: false });
+  });
+
   it('follows the host to another listener', async () => {
     const first = startPartyDirectGuest('room1', 'anna', JOIN, idlePeer);
     await settle();

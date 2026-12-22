@@ -9,5 +9,9 @@ export const defaultPlayerName = (no: number): string => {
   });
 };
 
+/** Whether a name is a default one in either app language, so nobody typed it in. */
+export const isDefaultPlayerName = (name: string): boolean =>
+  /^(player|spieler) \d+$/i.test(name.trim());
+
 export const defaultPlayerNames = (count: number): string[] =>
   Array.from({ length: count }, (_, i) => defaultPlayerName(i + 1));

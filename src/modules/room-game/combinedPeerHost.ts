@@ -64,10 +64,11 @@ export function createCombinedPeerHost(): CombinedPeerHost {
     },
     sendToPeer(peerId, data) {
       const [manager, inner] = split(peerId);
-      manager?.sendToPeer(inner, data);
+      return manager?.sendToPeer(inner, data);
     },
     broadcast(data) {
-      for (const { manager } of members.values()) manager.broadcast(data);
+      const sent = [...members.values()].map(({ manager }) => manager.broadcast(data));
+      return !sent.includes(false);
     },
     getConnectedPeers() {
       return [...members].flatMap(([key, { manager }]) =>
