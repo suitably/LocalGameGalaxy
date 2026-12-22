@@ -38,15 +38,16 @@ export function useCardHelp(roomId: string, session: ReturnType<typeof useRoomSe
     // A table without a seat acts for seat 0 where the script lets anyone (next round).
     dispatch({ type: 'MOVE', seat: shownSeat ?? 0, move: next });
   };
-  const helperId = packet?.helpers?.[myId] ?? null;
+  const helper = packet?.helpers?.[myId] ?? null;
 
   return {
     dialogOpen,
     openDialog: () => setDialogOpen(true),
     closeDialog: () => setDialogOpen(false),
-    helperId,
-    helperName: helperId ? nameOf(helperId) : null,
-    grant: (id: string | null) => dispatch({ type: 'HELP', playerId: myId, helperId: id }),
+    helperId: helper?.id ?? null,
+    helperName: helper?.name ?? null,
+    grant: (id: string | null) =>
+      dispatch({ type: 'HELP', playerId: myId, helper: id ? { id, name: nameOf(id) } : null }),
     helped: helpedIds.map((id) => ({
       id,
       name: nameOf(id),

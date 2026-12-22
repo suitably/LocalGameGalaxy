@@ -22,6 +22,7 @@ import { safeBottomPlus } from '../../../../lib/safeArea';
 interface CardTableProps {
   view: ScriptView;
   names: string[];
+  helperNames?: (string | undefined)[];
   viewer: number | null;
   step: number;
   allowed: (move: ScriptMove) => boolean;
@@ -33,6 +34,7 @@ interface CardTableProps {
 export const CardTable: React.FC<CardTableProps> = ({
   view,
   names,
+  helperNames,
   viewer,
   step,
   allowed,
@@ -79,13 +81,16 @@ export const CardTable: React.FC<CardTableProps> = ({
         width: '100%',
         height: '100%',
         minHeight: 0,
-        overflow: 'hidden',
+        // A short screen scrolls rather than cutting the hand off.
+        overflowX: 'hidden',
+        overflowY: 'auto',
       }}
     >
-      <Box sx={{ p: 1, flexShrink: 0, maxHeight: '34%', overflowY: 'auto' }}>
+      <Box sx={{ p: 1, flexShrink: 1, minHeight: 0, maxHeight: '40%', overflowY: 'auto' }}>
         <SeatBadges
           view={view}
           names={names}
+          helperNames={helperNames}
           viewer={viewer}
           text={text}
           large={isTable}
@@ -96,7 +101,8 @@ export const CardTable: React.FC<CardTableProps> = ({
       <Box
         sx={(theme) => ({
           flex: 1,
-          minHeight: 0,
+          // The status line stays visible with large text; the seats scroll first.
+          minHeight: 'min(11rem, 30dvh)',
           mx: 1,
           borderRadius: 4,
           bgcolor: alpha(theme.palette.success.main, 0.14),
@@ -105,8 +111,8 @@ export const CardTable: React.FC<CardTableProps> = ({
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          justifyContent: 'center',
-          gap: 1.5,
+          justifyContent: 'safe center',
+          gap: 1,
           p: 1.5,
           overflowY: 'auto',
         })}

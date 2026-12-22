@@ -1933,8 +1933,9 @@
           "mine": "My cards",
           "table": "Table",
           "hand": "{{name}}'s cards",
-          "handTurn": "{{name}}'s cards – their turn",
-          "helping": "You are helping {{name}}: these are their cards"
+          "handTurn": "{{name}} – their turn",
+          "helping": "You are helping {{name}}: these are their cards",
+          "helpedBy": "Helped by {{name}}"
         }
       },
       "showOnTv": "Show on TV",

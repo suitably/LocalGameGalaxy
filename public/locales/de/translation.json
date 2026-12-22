@@ -1933,8 +1933,9 @@
           "mine": "Meine Karten",
           "table": "Tisch",
           "hand": "Karten von {{name}}",
-          "handTurn": "Karten von {{name}} – ist dran",
-          "helping": "Du hilfst {{name}}: Das sind fremde Karten"
+          "handTurn": "{{name}} ist dran",
+          "helping": "Du hilfst {{name}}: Das sind fremde Karten",
+          "helpedBy": "Hilfe von {{name}}"
         }
       },
       "showOnTv": "Auf dem TV anzeigen",

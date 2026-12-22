@@ -55,7 +55,7 @@ export const CardHelpBar: React.FC<{ help: CardHelp; seated: boolean }> = ({ hel
         </ToggleButtonGroup>
       )}
       {shown && (
-        <Alert severity="info" role="status">
+        <Alert severity="info" role="status" sx={{ py: 0 }}>
           {t('games.tabletop.scripted.help.helping', { name: shown.name })}
         </Alert>
       )}

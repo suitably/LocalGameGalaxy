@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMemoryTransport } from '../../../../../modules/room-game';
 import { SealedRoomPeer } from '../sealedRoomPeer';
-import { allowedFromPacket, seatPacket } from '../sealedViews';
+import { allowedFromPacket, helperNamesBySeat, seatPacket } from '../sealedViews';
 import { emptySession, sessionAllows, sessionReducer, type SessionState } from '../session';
 
 const players = [
@@ -109,8 +109,8 @@ describe('help for one player (issue #1162)', () => {
     const all = () => settle(host, a, b, c);
     return { host, a, b, c, wire, all };
   };
-  const grant = (playerId: string, helperId: string | null) =>
-    ({ type: 'HELP', playerId, helperId }) as const;
+  const grant = (playerId: string, id: string | null) =>
+    ({ type: 'HELP', playerId, helper: id ? { id, name: id.toUpperCase() } : null }) as const;
 
   it('gives the helper, and nobody else, the helped hand until it is taken back', async () => {
     const { a, b, c, host, wire, all } = await table();
@@ -119,7 +119,8 @@ describe('help for one player (issue #1162)', () => {
     expect(c.helped.a?.view?.hand).toEqual(handOf(started(), 1));
     expect(b.helped).toEqual({});
     expect(host.helped).toEqual({});
-    expect(b.current?.helpers).toEqual({ a: 'c' });
+    expect(b.current?.helpers).toEqual({ a: { id: 'c', name: 'C' } });
+    expect(helperNamesBySeat(players, b.current?.helpers)).toEqual([undefined, 'C', undefined]);
     for (const card of handOf(started(), 1)) {
       expect(wire.join('')).not.toContain(`"${card}"`);
     }

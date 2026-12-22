@@ -36,8 +36,14 @@ export interface SessionState {
   helpers?: SessionHelpers;
 }
 
-/** Helper player id by helped player id. */
-export type SessionHelpers = Record<string, string>;
+/** The chosen helper; the name travels along so every table (the TV too) can show it. */
+interface SessionHelper {
+  id: string;
+  name: string;
+}
+
+/** Helper by helped player id. */
+export type SessionHelpers = Record<string, SessionHelper>;
 
 export type SessionAction =
   | {
@@ -49,7 +55,7 @@ export type SessionAction =
     }
   | { type: 'MOVE'; seat: number; move: ScriptMove }
   /** The seated `playerId` lets one person help them; `null` takes it back. */
-  | { type: 'HELP'; playerId: string; helperId: string | null }
+  | { type: 'HELP'; playerId: string; helper: SessionHelper | null }
   /** New table settings for the running match (host only). */
   | { type: 'OPTIONS'; options: ScriptOptions }
   /** Back to the setup (new players, other seats). */
@@ -94,11 +100,12 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
       return game === state.game ? state : { ...state, game, step: state.step + 1 };
     }
     case 'HELP': {
-      const { playerId, helperId } = action;
+      const { playerId, helper } = action;
       if (state.game === null || !state.players.some((p) => p.id === playerId)) return state;
-      if (helperId === playerId || (state.helpers?.[playerId] ?? null) === helperId) return state;
+      const current = state.helpers?.[playerId]?.id ?? null;
+      if (helper?.id === playerId || current === (helper?.id ?? null)) return state;
       const helpers = { ...state.helpers };
-      if (helperId) helpers[playerId] = helperId;
+      if (helper) helpers[playerId] = { id: helper.id, name: helper.name };
       else delete helpers[playerId];
       return { ...state, helpers };
     }
@@ -129,7 +136,7 @@ export function sessionAllows(
   if (from === hostId) return true;
   if (action.type !== 'MOVE') return false;
   const owner = state.players[action.seat]?.id;
-  return owner !== undefined && (owner === from || state.helpers?.[owner] === from);
+  return owner !== undefined && (owner === from || state.helpers?.[owner]?.id === from);
 }
 
 /** Whether `move` would be accepted now (the script is pure, so trying it is free). */

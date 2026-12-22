@@ -63,6 +63,14 @@ export function seatPacket(state: SessionState, viewer: number | null): SeatPack
   };
 }
 
+/** The helper's name per seat (`undefined`: nobody helps), for the public table. */
+export function helperNamesBySeat(
+  players: readonly SessionPlayer[],
+  helpers: SessionHelpers | undefined,
+): (string | undefined)[] {
+  return players.map((p) => helpers?.[p.id]?.name);
+}
+
 /** The `allowed` check of a device that only holds its packet. */
 export function allowedFromPacket(packet: SeatPacket): (move: ScriptMove) => boolean {
   const known = new Set(packet.hints);

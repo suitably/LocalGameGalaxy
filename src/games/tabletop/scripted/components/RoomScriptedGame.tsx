@@ -18,6 +18,7 @@ import { buildScreenRoute } from '../../logic/tabletopRoute';
 import { getScript } from '../logic/scriptRegistry';
 import { useRoomSession } from '../hooks/useRoomSession';
 import { useCardHelp } from '../hooks/useCardHelp';
+import { helperNamesBySeat } from '../logic/sealedViews';
 import { useScriptedHeader } from '../hooks/useScriptedHeader';
 import { useTablePreset, useTableSettings } from '../hooks/useTableSettings';
 import type { ScriptOptions } from '../logic/scriptTypes';
@@ -118,6 +119,7 @@ export const RoomScriptedGame: React.FC<{ scriptId: string; roomId: string }> = 
       key={help.shown.seat}
       view={help.shown.view ?? view}
       names={packet.players.map((p) => p.name)}
+      helperNames={helperNamesBySeat(packet.players, packet.helpers)}
       viewer={help.shown.seat}
       step={help.shown.step}
       allowed={help.shown.allowed}
