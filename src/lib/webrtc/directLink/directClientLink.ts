@@ -31,6 +31,12 @@ const DIRECT_CONNECT_TIMEOUT_MS = 10000;
 export const DIRECT_UNREACHABLE_FAILURES = 3;
 /** Pause once unreachable: not given up, the guest may walk into the host's Wi-Fi later. */
 const DIRECT_UNREACHABLE_RETRY_MS = 60000;
+/**
+ * Without a welcome by then the hello is sent once more: a listener from before the fix of #1255 loses
+ * about every third one. While the guest waits, a listener ignores a second hello, and so does the
+ * host page afterwards.
+ */
+const HELLO_REPEAT_MS = 1000;
 /** The listener closes a guest whose hello is longer (docs/tasks/ROOM-LISTENER.md §3). */
 const MAX_HELLO_CHARS = 2000;
 
@@ -62,6 +68,7 @@ export class DirectClientLink {
   private wasOpen = false;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private connectTimer: ReturnType<typeof setTimeout> | null = null;
+  private helloTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly messageListeners = new Set<(data: unknown) => void>();
   private readonly stateListeners = new Set<(state: DirectClientState) => void>();
   private readonly join: DirectJoin;
@@ -175,7 +182,11 @@ export class DirectClientLink {
     let welcomed = false;
     const read = createMessageReader();
     channel.addEventListener('open', () => {
-      if (this.channel === channel) channel.send(this.helloText);
+      if (this.channel !== channel) return;
+      channel.send(this.helloText);
+      this.helloTimer = setTimeout(() => {
+        if (channel.readyState === 'open') channel.send(this.helloText);
+      }, HELLO_REPEAT_MS);
     });
     channel.addEventListener('close', lost);
     channel.addEventListener('message', (event) => {
@@ -186,8 +197,7 @@ export class DirectClientLink {
         welcomed = true;
         this.failedAttempts = 0;
         this.wasOpen = true;
-        if (this.connectTimer) clearTimeout(this.connectTimer);
-        this.connectTimer = null;
+        this.clearConnectTimers();
         this.setState('open');
         return;
       }
@@ -211,12 +221,17 @@ export class DirectClientLink {
     }, pause);
   }
 
+  private clearConnectTimers(): void {
+    for (const timer of [this.connectTimer, this.helloTimer]) if (timer) clearTimeout(timer);
+    this.connectTimer = null;
+    this.helloTimer = null;
+  }
+
   private closePeer(): void {
     const { pc, channel } = this;
     this.pc = null;
     this.channel = null;
-    if (this.connectTimer) clearTimeout(this.connectTimer);
-    this.connectTimer = null;
+    this.clearConnectTimers();
     try {
       channel?.close();
       pc?.close();
