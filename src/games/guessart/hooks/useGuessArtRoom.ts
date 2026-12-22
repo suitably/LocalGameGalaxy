@@ -87,5 +87,7 @@ export function useGuessArtRoom(roomId: string, language: string, manualWordMode
     submitDrawing,
     submitGuess,
     requestHint,
+    actorId: actor,
+    skipPlayer: (playerId: string) => dispatch({ type: 'skip', playerId }),
   };
 }

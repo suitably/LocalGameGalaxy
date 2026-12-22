@@ -38,6 +38,7 @@ export { PartyHelpNotice } from './components/PartyHelpNotice';
 export { PartyRoomScoreboard } from './components/PartyRoomScoreboard';
 export { PartyDeviceNotice } from './components/PartyDeviceNotice';
 export { PartyGameWait } from './components/PartyGameWait';
+export { SkipAwayPlayers } from './components/SkipAwayPlayers';
 export { PartyRoomConnecting, PartyRoomNotices } from './components/PartyRoomStatus';
 export { PartySheetPicker } from './components/PartySheetPicker';
 export { usePartyQrGuest, usePartyQrHost, usePartyQrRelay } from './hooks/usePartyQrJoin';

@@ -137,6 +137,14 @@ export const isPlayerFinishedCurrentRound = (state: GarticGameState, playerId: s
   );
 };
 
+/** The players the running round still waits for (not late joiners, not who sits it out). */
+export const getGarticWaitingFor = (state: GarticGameState): GarticPlayer[] =>
+  state.phase === 'lobby' || state.phase === 'reveal' || state.phase === 'finished'
+    ? []
+    : getGarticParticipants(state).filter(
+        (p) => state.assignments?.[p.id] !== '' && !isPlayerFinishedCurrentRound(state, p.id),
+      );
+
 /**
  * Returns the assigned task for a specific player in the current round.
  */

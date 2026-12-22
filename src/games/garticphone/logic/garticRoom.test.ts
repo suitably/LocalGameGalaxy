@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RoomStatePeer, createMemoryTransport } from '../../../modules/room-game';
-import { createInitialGarticState } from '../garticEngine';
+import { createInitialGarticState, getGarticWaitingFor } from '../garticEngine';
 import type { GarticGameState } from '../types';
 import {
   emptyGarticState,
@@ -77,5 +77,51 @@ describe('Gartic round over RoomStatePeer', () => {
     expect(host.current.state.phase).toBe('reveal');
     expect(b.current.state.phase).toBe('reveal');
     expect(a.current.state.books.every((bk) => bk.steps.length === 3)).toBe(true);
+  });
+});
+
+describe('gartic phone with an away player', () => {
+  it('waits for the sentences of the first round, but not for who handed one in or joined late', () => {
+    let s = garticRoomReducer(start(), { type: 'restart' });
+    expect(s.phase).toBe('prompt');
+    expect(getGarticWaitingFor(s).map((p) => p.id)).toEqual(['h', 'a']);
+    s = garticRoomReducer(s, { type: 'stepSubmit', playerId: 'h', content: 'x', roundIndex: 0 });
+    s = garticRoomReducer(s, { type: 'join', player: players[2] });
+    expect(getGarticWaitingFor(s).map((p) => p.id)).toEqual(['a']);
+    const sitsOut = { ...s, assignments: { ...s.assignments, a: '' } };
+    expect(getGarticWaitingFor(sitsOut)).toEqual([]);
+  });
+
+  it('drops a submit that arrives after its round was skipped', () => {
+    let s = garticRoomReducer(start(), { type: 'restart' });
+    s = garticRoomReducer(s, { type: 'stepSubmit', playerId: 'h', content: 'x', roundIndex: 0 });
+    s = garticRoomReducer(s, { type: 'skip', playerId: 'a' });
+    expect(s.roundIndex).toBe(1);
+    const late: GarticRoomAction = {
+      type: 'stepSubmit',
+      playerId: 'a',
+      content: 'a sentence',
+      roundIndex: 0,
+    };
+    expect(garticRoomReducer(s, late)).toBe(s);
+  });
+
+  it('ignores a skip for a late joiner, who has no book', () => {
+    let s = garticRoomReducer(start(), { type: 'stepSubmit', playerId: 'h', content: 'x' });
+    s = garticRoomReducer(s, { type: 'join', player: players[2] });
+    expect(garticRoomReducer(s, { type: 'skip', playerId: 'b' })).toBe(s);
+  });
+
+  it('hands in an empty step so the round ends, on the host word only', () => {
+    const skip: GarticRoomAction = { type: 'skip', playerId: 'a' };
+    expect(garticRoomAllows(start(), skip, 'a')).toBe(false);
+    expect(garticRoomAllows(start(), skip, 'h')).toBe(true);
+    let s = garticRoomReducer(start(), { type: 'stepSubmit', playerId: 'h', content: 'cat' });
+    s = garticRoomReducer(s, skip);
+    expect(s.roundIndex).toBe(1);
+    // The drawing round: the skipped drawing is one without a stroke.
+    s = garticRoomReducer(s, skip);
+    const drawn = s.books.flatMap((b) => b.steps).find((step) => step.type === 'drawing');
+    expect(drawn?.content).toBe(JSON.stringify({ elements: [] }));
   });
 });

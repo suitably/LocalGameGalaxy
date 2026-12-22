@@ -32,7 +32,7 @@ export const INITIAL_KNIFFEL_STATE: KniffelState = {
   moveHistory: [],
 };
 
-const checkGameOver = (players: KniffelPlayer[]): boolean => {
+export const checkGameOver = (players: KniffelPlayer[]): boolean => {
   return players.every((p) => {
     const s = p.scores;
     // kniffel_bonus is optional, don't require it

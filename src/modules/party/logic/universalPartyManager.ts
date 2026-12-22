@@ -170,6 +170,11 @@ class UniversalPartyManager {
   }
 
   /** Whether a player was heard within `AWAY_AFTER_MS`; this device always counts as present. */
+  /** Since when this device hears the room without an outage. */
+  public hearingRoomSince(): number {
+    return this.hearing.since;
+  }
+
   public isPresent(playerId: string): boolean {
     if (playerId === this.getMyPlayerId()) return true;
     const seen = this.lastSeen.get(playerId);

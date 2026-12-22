@@ -47,7 +47,9 @@ export type ImposterRoomAction =
   | { type: 'DISCUSS'; at: number }
   | { type: 'START_VOTE' }
   | { type: 'VOTE'; playerId: string; target: string }
-  | { type: 'NEW_ROUND' };
+  | { type: 'NEW_ROUND' }
+  /** The host: go on without what an away player owes (their card, their vote). */
+  | { type: 'SKIP'; playerId: string };
 
 export const INITIAL_IMPOSTER_ROOM: ImposterRoomState = {
   hostId: '',
@@ -68,10 +70,10 @@ const seated = (state: ImposterRoomState, id: string) => state.players.some((p) 
 const samePlayers = (a: ImposterRoomPlayer[], b: ImposterRoomPlayer[]) =>
   a.length === b.length && a.every((p, i) => p.id === b[i].id && p.name === b[i].name);
 
-/** Votes per player id. */
+/** Votes per player id; a skipped player's vote is `''` and counts for nobody. */
 function tallyVotes(votes: Record<string, string>): Record<string, number> {
   const tally: Record<string, number> = {};
-  for (const target of Object.values(votes)) tally[target] = (tally[target] ?? 0) + 1;
+  for (const target of Object.values(votes)) if (target) tally[target] = (tally[target] ?? 0) + 1;
   return tally;
 }
 
@@ -96,6 +98,15 @@ export function drawImposters(ids: string[], count: number, random = Math.random
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
   return pool.slice(0, clampImposterCount(count, ids.length));
+}
+
+/** Takes the votes; the round ends once every player has one. */
+function withVotes(state: ImposterRoomState, votes: Record<string, string>): ImposterRoomState {
+  if (Object.keys(votes).length < state.players.length) return { ...state, votes };
+  const kicked = mostVoted(votes);
+  const winner: ImposterWinner =
+    kicked && state.imposterIds.includes(kicked) ? 'NORMAL' : 'IMPOSTERS';
+  return { ...state, votes, phase: 'RESULT', kicked, winner };
 }
 
 export function imposterRoomReducer(
@@ -140,12 +151,16 @@ export function imposterRoomReducer(
       const { playerId, target } = action;
       if (state.phase !== 'VOTING' || state.votes[playerId] || playerId === target) return state;
       if (!seated(state, playerId) || !seated(state, target)) return state;
-      const votes = { ...state.votes, [playerId]: target };
-      if (Object.keys(votes).length < state.players.length) return { ...state, votes };
-      const kicked = mostVoted(votes);
-      const winner: ImposterWinner =
-        kicked && state.imposterIds.includes(kicked) ? 'NORMAL' : 'IMPOSTERS';
-      return { ...state, votes, phase: 'RESULT', kicked, winner };
+      return withVotes(state, { ...state.votes, [playerId]: target });
+    }
+    case 'SKIP': {
+      const { playerId } = action;
+      if (!seated(state, playerId)) return state;
+      if (state.phase === 'REVEAL') {
+        return imposterRoomReducer(state, { type: 'SEEN', playerId });
+      }
+      if (state.phase !== 'VOTING' || playerId in state.votes) return state;
+      return withVotes(state, { ...state.votes, [playerId]: '' });
     }
     case 'NEW_ROUND':
       return { ...INITIAL_IMPOSTER_ROOM, hostId: state.hostId, players: state.players };
@@ -173,6 +188,8 @@ export interface ImposterRoomView {
   discussEndsAt: number | null;
   seenCount: number;
   votedCount: number;
+  /** Who has not read their card (REVEAL) or voted (VOTING) yet; no roles. */
+  waitingFor: string[];
   /** The viewer's own card and moves; `null` for a device without a seat or before a round. */
   me: {
     id: string;
@@ -193,6 +210,13 @@ export interface ImposterRoomView {
   } | null;
 }
 
+function waitingFor(state: ImposterRoomState): string[] {
+  const ids = state.players.map((p) => p.id);
+  if (state.phase === 'REVEAL') return ids.filter((id) => !state.seen.includes(id));
+  if (state.phase === 'VOTING') return ids.filter((id) => !(id in state.votes));
+  return [];
+}
+
 /** What one seat (or the table, `null`) may see. */
 export function imposterRoomView(state: ImposterRoomState, seat: number | null): ImposterRoomView {
   const player = seat === null ? undefined : state.players[seat];
@@ -206,6 +230,7 @@ export function imposterRoomView(state: ImposterRoomState, seat: number | null):
     discussEndsAt: state.discussEndsAt,
     seenCount: state.seen.length,
     votedCount: Object.keys(state.votes).length,
+    waitingFor: waitingFor(state),
     me:
       player && inRound
         ? {
@@ -213,7 +238,7 @@ export function imposterRoomView(state: ImposterRoomState, seat: number | null):
             imposter,
             clue: (imposter ? state.hint : state.word) ?? '',
             seen: state.seen.includes(player.id),
-            vote: state.votes[player.id] ?? null,
+            vote: state.votes[player.id] || null,
           }
         : null,
     result:
