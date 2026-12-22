@@ -33,8 +33,7 @@ const render = (status: 'ready' | 'noKey' | 'disputed', chosen: boolean) => {
     standby: { id: chosen ? 'ben' : null, epoch: 1, at: 1 },
     updatedAt: 1,
   };
-  const html = renderToStaticMarkup(<PartyStandbyChoice room={room} candidates={[ben]} />);
-  return html.replace(/<style[^>]*>.*?<\/style>/gs, '');
+  return renderToStaticMarkup(<PartyStandbyChoice room={room} candidates={[ben]} />);
 };
 
 afterEach(() => vi.restoreAllMocks());
@@ -53,13 +52,13 @@ describe('PartyStandbyChoice', () => {
       expect(html).toContain('party.standby.notWorking');
       expect(html).toContain(`party.standby.${status}`);
       // It can still be switched off.
-      expect(html).not.toContain('disabled');
+      expect(html).not.toContain('disabled=""');
     },
   );
 
   it('a device that cannot be the backup cannot be chosen, and the reason is shown', () => {
     const html = render('noKey', false);
-    expect(html).toContain('disabled');
+    expect(html).toContain('disabled=""');
     expect(html).toContain('party.standby.noKey');
     expect(html).not.toContain('party.standby.notWorking');
   });
