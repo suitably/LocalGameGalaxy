@@ -14,23 +14,13 @@ const load = async () => ({
 });
 
 const LOCALES = [deLocale, enLocale] as Record<string, unknown>[];
-/** Sources of the per-game bundles (`src/games/<id>/i18n/index.ts`). */
-const BUNDLES = import.meta.glob<string>('../../games/*/i18n/index.ts', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-});
 
 const lookup = (tree: Record<string, unknown>, key: string): unknown =>
   key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], tree);
 
-/** A key is translated in both public locales, or the game's own bundle names it. */
-function translated(key: string): boolean {
-  if (LOCALES.every((tree) => typeof lookup(tree, key) === 'string')) return true;
-  const [, gameId, ...rest] = key.split('.');
-  const bundle = BUNDLES[`../../games/${gameId}/i18n/index.ts`];
-  return bundle !== undefined && bundle.includes(`${rest.at(-1)}:`);
-}
+/** A key is translated in both public locales. */
+const translated = (key: string): boolean =>
+  LOCALES.every((tree) => typeof lookup(tree, key) === 'string');
 
 describe('game catalogue', { timeout: 30000 }, () => {
   afterAll(() => vi.unstubAllGlobals());

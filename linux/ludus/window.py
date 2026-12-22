@@ -2,7 +2,7 @@
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 from phosh_toolkit import tasks
 
-from ludus import NAME, game_launcher, library
+from ludus import NAME, demo, game_launcher, library
 from ludus.log_page import LogPage
 from ludus.server import client, links
 from ludus.server.supervisor import State
@@ -43,7 +43,7 @@ class Window(Adw.ApplicationWindow):
         self._rooms = Adw.ActionRow(title="Direct Party Rooms", visible=False)
         log_row = Adw.ActionRow(title="Server Log", activatable=True)
         log_row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
-        log_row.connect("activated", lambda *_: self._navigation.push(LogPage(supervisor)))
+        log_row.connect("activated", lambda *_: self.show_log())
         server = Adw.PreferencesGroup(
             title="Server",
             description="Games in the browser use the server on this phone for songs and files.",
@@ -98,6 +98,10 @@ class Window(Adw.ApplicationWindow):
     def show_toast(self, text):
         self._toasts.add_toast(Adw.Toast(title=text))
 
+    def show_log(self):
+        if not isinstance(self._navigation.get_visible_page(), LogPage):
+            self._navigation.push(LogPage(self._supervisor))
+
     def _refresh(self):
         supervisor = self._supervisor
         state = supervisor.state
@@ -106,17 +110,27 @@ class Window(Adw.ApplicationWindow):
         self._switch.set_active(state in (State.STARTING, State.RUNNING))
         self._switch.handler_unblock(self._switch_handler)
         self._switch.set_subtitle(_STATUS[state])
-        address = links.lan_url(supervisor.launch.port) if running else ""
+        if not running:
+            address = ""
+        elif demo.active():
+            address = demo.ADDRESS
+        else:
+            address = links.lan_url(supervisor.launch.port)
         self._address.set_subtitle(address)
         self._address.set_visible(bool(address))
         self._open.set_sensitive(running)
         self._banner.set_title(supervisor.error)
         self._banner.set_revealed(state is State.FAILED)
-        self._folder.set_subtitle(str(library.music_dir()))
+        folder = demo.SONG_FOLDER if demo.active() else str(library.music_dir())
+        self._folder.set_subtitle(folder)
         self._refresh_rooms(running)
 
     def _refresh_rooms(self, running):
         """Ask the server once per run whether direct party rooms work."""
+        if demo.active():  # no server to ask
+            self._rooms.set_subtitle(demo.ROOMS)
+            self._rooms.set_visible(True)
+            return
         launch = self._supervisor.launch if running else None
         if launch is self._rooms_launch:
             return
@@ -159,9 +173,15 @@ class Window(Adw.ApplicationWindow):
         self.show_toast("Address copied")
 
     def _on_open_game(self, *_):
+        if demo.active():
+            self.show_toast("Not available in demo mode")
+            return
         game_launcher.open_game(self, self._supervisor.launch, self.show_toast)
 
     def _on_choose_folder(self, *_):
+        if demo.active():
+            self.show_toast("Not available in demo mode")
+            return
         dialog = Gtk.FileDialog(title="Song Folder", modal=True)
         current = library.music_dir()
         if current.is_dir():

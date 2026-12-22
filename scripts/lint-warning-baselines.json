@@ -19,8 +19,6 @@
   "src/games/melodiq/gameplay/hooks/useSessionPlayers.ts": 1,
   "src/games/melodiq/gameplay/YouTubeBackgroundPlayer.tsx": 4,
   "src/games/melodiq/hooks/useDownloadSync.ts": 1,
-  "src/games/melodiq/i18n/index.ts": 1,
-  "src/games/qwixx/i18n/index.ts": 1,
   "src/games/qwixx/logic/sheetDefinitions.ts": 1,
   "src/games/storyteller/logic/engine.bench.test.ts": 1,
   "src/games/tabletop/logic/__tests__/tabletopReducer.test.ts": 1,

@@ -65,6 +65,14 @@ try {
   errors.push(`i18n parity check failed: ${e.message}`);
 }
 
+// 4b. One place for strings (ADR-0011 item 8): the parity check above only sees public/locales
+for (const f of textFiles.filter((x) => /^src\/.*\.(ts|tsx)$/.test(x))) {
+  if (/\baddResource(?:s|Bundle)?\(/.test(read(f)))
+    errors.push(
+      `i18n strings registered in ${f}: put them in public/locales/{de,en}/translation.json`,
+    );
+}
+
 // 5. Focused tests / debugger statements committed
 for (const f of textFiles.filter((x) => /\.(test|spec)\.(ts|tsx|js)$/.test(x))) {
   if (/\b(it|test|describe)\.only\(/.test(read(f))) errors.push(`Focused test (.only) in ${f}`);
