@@ -12,11 +12,12 @@ import type { PartyRoomState } from './universalPartyManager';
  * that it is one, and a claim to host is shown to the user before anybody believes it.
  */
 export function isRoomState(value: PartyRoomState): boolean {
-  const { hostId, players, stammtisch, updatedAt } = value;
+  const { hostId, left, players, stammtisch, updatedAt } = value;
   return (
     typeof hostId === 'string' &&
     typeof updatedAt === 'number' &&
     (stammtisch === undefined || typeof stammtisch === 'string') &&
+    (left === undefined || (typeof left === 'object' && left !== null)) &&
     Array.isArray(players) &&
     players.every((p) => typeof p?.id === 'string' && typeof p.name === 'string')
   );
@@ -39,11 +40,13 @@ export function adoptState(
     !hasLeft(mine, incoming.left) &&
     changedAt(mine) > (theirs ? changedAt(theirs) : -1);
   if (!isPending) return { ...incoming, players: markHost(incoming.players, hostId) };
-  // Seat and score are the host's word, also while it does not know this player's new name.
+  // Seat, score and whether it could host (the named backup, `chosenStandbyId`) are the host's word,
+  // also while it does not know this player's new name.
   const own = {
     ...mine,
     score: theirs?.score ?? 0,
     slot: mine.spectator ? undefined : theirs?.slot,
+    hostJoin: theirs?.hostJoin,
   };
   const players = theirs
     ? incoming.players.map((p) => (p.id === myId ? own : p))

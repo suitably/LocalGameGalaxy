@@ -82,6 +82,16 @@ describe('the named backup', () => {
     // Everybody is silent: its person may still decide, the device does not.
     expect(watch.mustTakeOver(known, at(33))).toBe(false);
     expect(watch.mayTakeOver(known, at(33))).toBe(true);
+    expect(watch.mayClaim(known, at(24))).toBe(false);
+    expect(watch.mayClaim(known, at(33))).toBe(true);
+  });
+
+  it('alone with the host: its person may take over after 20 s, not 40', () => {
+    const { watch, at, hearAll, known } = watching('me', room({ standby }));
+    hearAll(0, 3, ['host']);
+    expect(watch.mayClaim(known, at(22))).toBe(false);
+    expect(watch.mustTakeOver(known, at(23))).toBe(false);
+    expect(watch.mayClaim(known, at(23))).toBe(true);
   });
 });
 
