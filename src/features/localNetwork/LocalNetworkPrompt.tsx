@@ -26,6 +26,8 @@ export function LocalNetworkPrompt() {
       cancelText={t('localNetwork.later')}
       onConfirm={() => answer(true)}
       onCancel={() => answer(false)}
+      // An accidental back press or backdrop tap is no answer: ask again on the next start.
+      onDismiss={() => setOpen(false)}
     />
   );
 }

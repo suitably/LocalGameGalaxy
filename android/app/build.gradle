@@ -33,6 +33,9 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (signingConfigs.release.storeFile) {
                 signingConfig signingConfigs.release
+            } else if (project.hasProperty('debugSignedRelease')) {
+                // Installable R8 build for device tests (android.yml); release.yml never sets it (#590)
+                signingConfig signingConfigs.debug
             }
         }
     }

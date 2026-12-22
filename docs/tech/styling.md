@@ -70,7 +70,7 @@ padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
 padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
 ```
 
-CSS variables are provided by `capacitor-plugin-safe-area` and injected into the document root at runtime. `MainActivity` calls `EdgeToEdge.enable` and Capacitor's built-in `SystemBars` runs with `insetsHandling: 'css'` (`capacitor.config.ts`), so keep both when changing insets.
+CSS variables are provided by `capacitor-plugin-safe-area` and injected into the document root at runtime. `MainActivity` calls `EdgeToEdge.enable` on Android 15+ only (older versions keep the `StatusBar` settings) and Capacitor's built-in `SystemBars` runs with `insetsHandling: 'css'` (`capacitor.config.ts`), so keep both when changing insets.
 
 In `sx` and inline styles use the helpers from `src/lib/safeArea.ts` instead of spelling the string out: `SAFE_TOP`, `SAFE_BOTTOM`, `SAFE_LEFT`, `SAFE_RIGHT`, `safeTop(min)` / `safeBottom(min)` (`max(min, inset)`) and `safeBottomPlus(extra)` (`calc(extra + inset)`). The variables default to `env(safe-area-inset-*, 0px)` on `:root` (`src/index.css`), so on the web the result equals plain `env()`; on Android the plugin overrides them. `src/lib/theme.ts` (dialog papers) and `.css` files still spell the string out.
 

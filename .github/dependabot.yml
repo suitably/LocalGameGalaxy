@@ -26,6 +26,10 @@ updates:
       capacitor:
         patterns: ['@capacitor/*', 'capacitor-*']
         update-types: ['minor', 'patch']
+      # A new major must move all @capacitor/* packages in one PR (#965).
+      capacitor-major:
+        patterns: ['@capacitor/*']
+        update-types: ['major']
       mui:
         patterns: ['@mui/*']
         update-types: ['minor', 'patch']

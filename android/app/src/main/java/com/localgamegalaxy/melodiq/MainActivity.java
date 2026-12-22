@@ -1,5 +1,6 @@
 package com.localgamegalaxy.melodiq;
 
+import android.os.Build;
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
@@ -11,6 +12,10 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(TvDevicePlugin.class);
         registerPlugin(LocalNetworkPlugin.class);
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
+        // Android 15+ enforces edge-to-edge anyway. Older versions stay as they were, so that the
+        // StatusBar colour and `overlaysWebView: false` (capacitor.config.ts) are not overridden.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            EdgeToEdge.enable(this);
+        }
     }
 }
