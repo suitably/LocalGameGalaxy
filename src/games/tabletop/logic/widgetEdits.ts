@@ -12,9 +12,16 @@ import type {
   TabletopWidget,
 } from './types';
 import { removeFromHolderAndUpdateHand } from './reducers/holderMembership';
+import { normalizeDeg } from './angle';
 
 /** Changes for one widget; `id` and `type` cannot be patched. */
 export type WidgetPatch = Partial<Omit<TabletopWidget, 'id' | 'type'>>;
+
+/** `value` with its rotation, if it has one, in 0–359. */
+function withNormalRotation<T extends object>(value: T): T {
+  const { rotation } = value as { rotation?: unknown };
+  return typeof rotation === 'number' ? { ...value, rotation: normalizeDeg(rotation) } : value;
+}
 
 export function patchWidgets(
   game: TabletopGameDefinition,
@@ -28,7 +35,7 @@ export function patchWidgets(
     const safe = Object.fromEntries(
       Object.entries(patch).filter(([key]) => key !== 'id' && key !== 'type'),
     );
-    widgets[id] = { ...w, ...safe } as TabletopWidget;
+    widgets[id] = { ...w, ...withNormalRotation(safe) } as TabletopWidget;
     // A hand-written label replaces the built-in translated one for good.
     if ('label' in safe && !('labelKey' in safe)) {
       delete widgets[id].labelKey;
@@ -48,7 +55,10 @@ export function addWidgets(
   if (fresh.length === 0) return game;
   return {
     ...game,
-    widgets: { ...game.widgets, ...Object.fromEntries(fresh.map((w) => [w.id, w])) },
+    widgets: {
+      ...game.widgets,
+      ...Object.fromEntries(fresh.map((w) => [w.id, withNormalRotation(w)])),
+    },
   };
 }
 

@@ -3,8 +3,10 @@ import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { parseDartsState } from './logic/dartsStorage';
 import {
   calculatePlayerScore,
+  countUpRound,
   createInitialState,
   dartsReducer,
+  getDartsResult,
   type DartsState,
 } from './logic/dartsReducer';
 import type { DartThrow, GameSettings, Player } from './logic/dartsTypes';
@@ -79,7 +81,8 @@ export function useDartsGame() {
     turns,
     currentPlayerIndex,
     currentTurnThrows,
-    winner,
+    result: getDartsResult(state),
+    round: countUpRound(state),
     getPlayerScore,
     addThrow,
     undoThrow,

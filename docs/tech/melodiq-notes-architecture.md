@@ -71,6 +71,12 @@ Spec is the code: `pult/logic/protocol.ts` ([ID: GAME-MELODIQ-NOTES-PULT-PROTOCO
 - Server library browsing (`stage/components/ScoreLibraryList.tsx`): below the search bar, `CatalogLibraryTabs` (All / Artists / Albums / Favourites / Playlists) from Melodiq's library (`src/modules/song-library`); `CatalogLibraryView` groups the search results with `toArtistGroups` / `toAlbumGroups` / playlists in `LibraryGroupList` and renders each song as `CatalogEntryCard`. Favourites and playlists come from the companion store (`stage/useNotesLibrary.ts`, `createCompanionLibraryStore`), the same per API user as in Melodiq; Notes toggles favourites (heart on the card) and reads playlists (made in Melodiq). Album: `CompanionSong.album`.
 - Folder handles: `pickAndSyncFolder` uses `showDirectoryPicker` and keeps the handle in IndexedDB; this works in Chromium only (other browsers fall back to `<input webkitdirectory>` and cannot re-sync). `resyncAllFolders(folders)` raises all `requestPermission` prompts first, synchronously from the click that calls it (a prompt needs a fresh user gesture).
 
+## 5a. Decided scoring rules (#1175)
+
+- Combo multiplier: ×2 from the 8th hit in a row, up to ×4 (`multiplier` in `stage/logic/judging.ts`).
+- A section score is never below 0, however many wrong notes learn mode counted.
+- Practice ladder: a pass slower than 25 % is ignored and leaves the ladder unchanged (`afterPass`).
+
 ## 6. Vocal lane (lyrics without a seat)
 
 - A strip under the player panels (`stage/render/vocalStrip.ts`, drawn by `stageRenderer.ts`, which shrinks the panels and `locatePointer` by `vocalStripHeight`) shows the current and next lyric line, the sung share of the active syllable highlighted; in `pitch` mode also pitch bars. Nothing is judged and no seat is taken; it is hidden while a player plays a vocals part (their `pitchView` already shows the lyrics).

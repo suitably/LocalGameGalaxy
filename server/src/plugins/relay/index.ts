@@ -8,8 +8,52 @@ interface RoomSession {
   createdAt: number;
   updatedAt: number;
   players: Map<string, { id: string; name: string; joinedAt: number; isHost: boolean }>;
-  state: any;
+  state: unknown;
+  /** Secrets, kept apart from `players` so that no player list can contain them. */
+  hostToken: string;
+  playerTokens: Map<string, string>;
 }
+
+const newToken = (): string =>
+  Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) =>
+    b.toString(16).padStart(2, '0'),
+  ).join('');
+
+/** Constant-time comparison for equally long strings (Web Crypto runtimes lack `timingSafeEqual`). */
+const sameToken = (given: string, expected: string): boolean => {
+  let diff = given.length ^ expected.length;
+  for (let i = 0; i < expected.length; i++) {
+    diff |= expected.charCodeAt(i) ^ (given.charCodeAt(i) || 0);
+  }
+  return diff === 0;
+};
+
+/** The caller's token: header `X-Room-Token` or body `token`. */
+const roomToken = (c: Context<HonoEnv>, body: Record<string, unknown>): string => {
+  const header = c.req.header('X-Room-Token');
+  if (header) return header;
+  return typeof body.token === 'string' ? body.token : '';
+};
+
+const isHost = (room: RoomSession, token: string): boolean => sameToken(token, room.hostToken);
+
+/** Whether the caller may act as `playerId`: the host's and taken ids need a token. */
+const mayActAs = (room: RoomSession, playerId: string, token: string): boolean => {
+  if (playerId !== room.hostId && !room.players.has(playerId)) return true;
+  const own = room.playerTokens.get(playerId);
+  return isHost(room, token) || (own !== undefined && sameToken(token, own));
+};
+
+/** Adds or renames a player and returns the token of that id. */
+const seatPlayer = (room: RoomSession, id: string, name: string): string => {
+  room.players.set(id, { id, name, joinedAt: Date.now(), isHost: id === room.hostId });
+  const token = room.playerTokens.get(id) ?? newToken();
+  room.playerTokens.set(id, token);
+  room.updatedAt = Date.now();
+  return token;
+};
+
+const DENIED = { error: 'Missing or wrong room token' };
 
 const activeRooms = new Map<string, RoomSession>();
 
@@ -70,34 +114,34 @@ export const relayPlugin: GalaxyPlugin = {
       const gameType = sanitizeStr(body.gameType, 64, 'generic');
       const hostName = sanitizeStr(body.hostName, 64, '');
 
-      let room = activeRooms.get(roomId);
-      if (!room) {
-        room = {
-          roomId,
-          hostId,
-          gameType,
-          createdAt: Date.now(),
-          updatedAt: Date.now(),
-          players: new Map(),
-          state: body.initialState || null,
-        };
-        activeRooms.set(roomId, room);
-      }
+      const existing = activeRooms.get(roomId);
+      const room: RoomSession = existing ?? {
+        roomId,
+        hostId,
+        gameType,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        players: new Map(),
+        state: body.initialState || null,
+        hostToken: newToken(),
+        playerTokens: new Map(),
+      };
+      if (!existing) activeRooms.set(roomId, room);
 
+      // a create call on an existing room only joins it; the host stays the room's creator
+      let playerToken: string | undefined;
       if (hostName) {
-        // a create call on an existing room only joins it; the host stays the room's creator
-        room.players.set(hostId, {
-          id: hostId,
-          name: hostName,
-          joinedAt: Date.now(),
-          isHost: hostId === room.hostId,
-        });
+        if (existing && !mayActAs(room, hostId, roomToken(c, body))) return c.json(DENIED, 403);
+        playerToken = seatPlayer(room, hostId, hostName);
       }
 
       return c.json({
         success: true,
         roomId,
         hostId,
+        // only the call that created the room learns the host token
+        hostToken: existing ? undefined : room.hostToken,
+        playerToken,
         players: Array.from(room.players.values()),
         state: room.state,
       });
@@ -137,18 +181,14 @@ export const relayPlugin: GalaxyPlugin = {
         return c.json({ error: 'Room not found' }, 404);
       }
 
-      room.players.set(playerId, {
-        id: playerId,
-        name: playerName,
-        joinedAt: Date.now(),
-        isHost: playerId === room.hostId,
-      });
-      room.updatedAt = Date.now();
+      if (!mayActAs(room, playerId, roomToken(c, body))) return c.json(DENIED, 403);
+      const playerToken = seatPlayer(room, playerId, playerName);
 
       return c.json({
         success: true,
         roomId,
         playerId,
+        playerToken,
         players: Array.from(room.players.values()),
         state: room.state,
       });
@@ -162,8 +202,10 @@ export const relayPlugin: GalaxyPlugin = {
       const playerId = sanitizeStr(body.playerId, 64, '');
 
       const room = activeRooms.get(roomId);
-      if (room && playerId) {
+      if (room && room.players.has(playerId)) {
+        if (!mayActAs(room, playerId, roomToken(c, body))) return c.json(DENIED, 403);
         room.players.delete(playerId);
+        room.playerTokens.delete(playerId);
         room.updatedAt = Date.now();
       }
 
@@ -178,6 +220,7 @@ export const relayPlugin: GalaxyPlugin = {
       if (!room) {
         return c.json({ error: 'Room not found' }, 404);
       }
+      if (!isHost(room, roomToken(c, body))) return c.json(DENIED, 403);
 
       if (body.state !== undefined) {
         room.state = body.state;

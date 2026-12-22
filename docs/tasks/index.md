@@ -15,6 +15,7 @@ Agent-ready specs for **open** work. Each mirrors a GitHub issue in `suitably/Lo
 | [Melodiq phones on the room's star](MELODIQ-ON-THE-STAR.md)                        | —     | done (#1143); TV screen and real devices open                               |
 | [Two host-capable devices (ADR-0015): slices](TWO-HOSTS.md)                        | —     | handover and host loss built; played-tonight sync and device runs open      |
 | [Running games survive a host change](HOST-STATE-MIRROR.md)                        | #1147 | built; no run on real devices                                               |
+| [Game-rule decisions of the logic audit](ISSUE-1175-game-rule-decisions.md)        | #1175 | done                                                                        |
 | [UX/UI audit December 2026](UX-AUDIT-2026-12.md)                                   | —     | F1–F10 fixed (F7 partly accepted)                                           |
 
 Archived 2026-11-20 (issue closed or work verified in code): #356, #359, #360, #539, #647, the settings unification and SOLID-14, all in [archive](../archive/index.md).

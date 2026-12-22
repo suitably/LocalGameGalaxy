@@ -142,6 +142,20 @@ export const getDeathCascade = (initialVictims: string[], players: Player[]): st
   return Array.from(toDie);
 };
 
+/** Camp of a player for the couple rule: the White Werewolf plays for itself. */
+const campOf = (player: Player, allRoles: RoleDefinition[]) => {
+  if (player.role === 'WHITE_WEREWOLF') return 'WHITE_WEREWOLF';
+  return isWerewolf(player, allRoles) ? 'WEREWOLVES' : 'VILLAGERS';
+};
+
+/** Whether two living lovers belong to different camps and so play for each other. */
+const hasMixedCouple = (alivePlayers: Player[], allRoles: RoleDefinition[]) =>
+  alivePlayers.some((a) =>
+    alivePlayers.some(
+      (b) => a.powerState.loverIds?.includes(b.id) && campOf(a, allRoles) !== campOf(b, allRoles),
+    ),
+  );
+
 /**
  * Evaluates all win conditions and returns the winning faction, or `null` if the game continues.
  *
@@ -151,8 +165,12 @@ export const getDeathCascade = (initialVictims: string[], players: Player[]): st
  * Conditions are evaluated in order; the first match wins:
  * 1. **Angel**: Eliminated during `VOTING` in Round 1.
  * 2. **Easter Bunny**: All alive players hold an egg (given by Easter Bunny's `GIVE_EGG` action).
- * 3. **Villagers**: All werewolves are dead.
- * 4. **Werewolves**: Werewolf count ≥ Villager count (and at least 1 werewolf alive).
+ * 3. **Nobody**: No player is alive.
+ * 4. **Lovers**: A couple of different camps are the only two alive.
+ * 5. **White Werewolf**: It is the only one alive.
+ * 6. **Villagers**: All werewolves are dead.
+ * 7. **Werewolves**: Werewolf count ≥ Villager count. While a mixed couple lives they need every
+ *    non-wolf dead; while the White Werewolf lives the pack cannot win.
  *
  * @param players - Current full player list.
  * @param allRoles - All role definitions for alignment lookups.
@@ -190,17 +208,21 @@ export const getWinningFaction = (
     }
   }
 
+  if (alivePlayers.length === 0) return 'NOBODY';
+
+  const mixedCouple = hasMixedCouple(alivePlayers, allRoles);
+  // Two alive and a mixed couple among them: they are the couple.
+  if (mixedCouple && alivePlayers.length === 2) return 'LOVERS';
+
+  const whiteWolfAlive = alivePlayers.some((p) => p.role === 'WHITE_WEREWOLF');
+  if (whiteWolfAlive && alivePlayers.length === 1) return 'WHITE_WEREWOLF';
+
   // Default Win Conditions
   const aliveWerewolves = alivePlayers.filter((p) => isWerewolf(p, allRoles)).length;
-  const aliveVillagers = alivePlayers.filter((p) => !isWerewolf(p, allRoles)).length;
+  const aliveVillagers = alivePlayers.length - aliveWerewolves;
 
-  if (aliveWerewolves === 0 && alivePlayers.length > 0) {
-    return 'VILLAGERS';
-  } else if (aliveWerewolves >= aliveVillagers && aliveWerewolves > 0) {
-    return 'WEREWOLVES';
-  }
-
-  // TODO: Add other win conditions (White Werewolf, Ripper, etc.) here as we refactor
-
-  return null;
+  if (aliveWerewolves === 0) return 'VILLAGERS';
+  if (whiteWolfAlive) return null;
+  const packWins = aliveVillagers === 0 || (!mixedCouple && aliveWerewolves >= aliveVillagers);
+  return packWins ? 'WEREWOLVES' : null;
 };

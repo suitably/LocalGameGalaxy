@@ -13,6 +13,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useDartsGame } from '../useDartsGame';
 import { scoreText } from '../../../lib/themeTokens';
+import { COUNT_UP_ROUNDS } from '../logic/dartsReducer';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEventsRounded';
 import ReplayIcon from '@mui/icons-material/ReplayRounded';
 
@@ -26,21 +27,26 @@ interface Props {
 
 export function DartsScoreboard({ state, compact = false }: Props) {
   const { t } = useTranslation();
-  const { players, currentPlayerIndex, getPlayerScore, currentTurnThrows, turns, winner } = state;
+  const { players, currentPlayerIndex, getPlayerScore, currentTurnThrows, turns, result } = state;
+  const isOver = result.status !== 'running';
+  const winner = result.status === 'won' ? result.winnerId : null;
+  const tied =
+    result.status === 'draw' ? players.filter((p) => result.playerIds.includes(p.id)) : [];
 
   const currentPlayer = players[currentPlayerIndex] || players[0];
   const focusPlayer = winner
     ? players.find((p) => p.id === winner) || currentPlayer
     : currentPlayer;
-  const otherPlayers = players.filter((p) => p.id !== focusPlayer.id);
+  const focusIds = tied.length > 0 ? tied.map((p) => p.id) : [focusPlayer.id];
+  const otherPlayers = players.filter((p) => !focusIds.includes(p.id));
 
   const renderPlayerHistory = (playerId: string, isWinner: boolean) => {
     const playerTurns = turns.filter((turn) => turn.playerId === playerId);
     const lastTurn = playerTurns.length > 0 ? playerTurns[playerTurns.length - 1] : null;
 
-    if (winner && !isWinner) return null;
+    if (isOver && !isWinner) return null;
 
-    if (focusPlayer.id === playerId && !winner) {
+    if (focusPlayer.id === playerId && !isOver) {
       return currentTurnThrows.map((throwData, i) => (
         <Typography key={i} variant="h6" sx={{ fontWeight: 'bold' }}>
           {throwData.multiplier === 1 ? '' : throwData.multiplier === 2 ? 'D' : 'T'}
@@ -84,7 +90,7 @@ export function DartsScoreboard({ state, compact = false }: Props) {
         sx={{
           flex: { xs: 'none', md: 1 },
           p: compact ? 1 : { xs: 1.5, md: 3 },
-          bgcolor: winner ? 'success.light' : 'primary.light',
+          bgcolor: isOver ? 'success.light' : 'primary.light',
           color: 'primary.contrastText',
           position: compact ? 'relative' : { xs: 'sticky', md: 'relative' },
           top: compact ? 'auto' : { xs: 0, md: 'auto' },
@@ -96,6 +102,12 @@ export function DartsScoreboard({ state, compact = false }: Props) {
           minHeight: { xs: 'auto', md: 'auto' },
         }}
       >
+        {state.settings.mode === 'count_up' && (
+          <Typography variant="body2">
+            {t('games.darts.round', { current: state.round, total: COUNT_UP_ROUNDS })}
+          </Typography>
+        )}
+        {result.status === 'draw' && <Typography variant="h4">{t('games.darts.draw')}</Typography>}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, maxWidth: '100%' }}>
           {winner && (
             <EmojiEventsIcon
@@ -104,7 +116,7 @@ export function DartsScoreboard({ state, compact = false }: Props) {
             />
           )}
           <Typography variant="h5" noWrap>
-            {focusPlayer.name}
+            {tied.length > 0 ? tied.map((p) => p.name).join(', ') : focusPlayer.name}
           </Typography>
         </Box>
 
@@ -125,7 +137,7 @@ export function DartsScoreboard({ state, compact = false }: Props) {
           {renderPlayerHistory(focusPlayer.id, winner === focusPlayer.id)}
         </Box>
 
-        {winner && (
+        {isOver && (
           <Button
             variant="contained"
             color="inherit"

@@ -65,7 +65,9 @@
       "restart_desc": "Bist du sicher? Der aktuelle Spielstand geht verloren.",
       "score_label": "Punktestand",
       "last_turn_label": "Letzter Zug",
-      "new_game": "Neues Spiel"
+      "new_game": "Neues Spiel",
+      "round": "Runde {{current}}/{{total}}",
+      "draw": "Unentschieden"
     },
     "wordle": {
       "title": "Wortraten",
@@ -318,6 +320,7 @@
         "skip": "Abstimmung überspringen / Keine Eliminierung"
       },
       "game_over": "Spiel vorbei",
+      "winner_nobody": "niemand",
       "winner_label": "Gewinner: {{winner}}",
       "werewolves_win": "Die Werwölfe gewinnen!",
       "villagers_win": "Die Dorfbewohner gewinnen!",
@@ -357,6 +360,14 @@
         "ready": "Bereit zur Abstimmung",
         "not_ready": "Doch noch nicht bereit",
         "ready_waiting": "{{count}} von {{total}} sind bereit. Abgestimmt wird, sobald mehr als die Hälfte bereit ist.",
+        "skip_call": "Aktuellen Aufruf überspringen",
+        "skip_call_confirm": "Den aktuellen Aufruf beenden? Wer gerade dran ist, verliert diesen Zug.",
+        "skip_player": "{{name}} überspringen",
+        "skip_player_confirm": "{{name}} überspringen? Nur nutzen, wenn das Handy nicht mehr mitspielt.",
+        "skip_hunter": "Schuss des Jägers überspringen",
+        "skip_hunter_confirm": "Ohne den letzten Schuss weitermachen?",
+        "skip_confirm": "Überspringen",
+        "skip_title": "Handy ausgefallen?",
         "pack_time_left": "Noch {{count}} s – dann stirbt, wer die meisten Stimmen hat (bei Gleichstand niemand)."
       },
       "help": {
@@ -365,7 +376,7 @@
           "Ein Gerät wird herumgereicht: Jeder sieht heimlich seine Rollenkarte an und gibt es weiter.",
           "Nacht: Der Erzähler ruft die Rollen nacheinander auf; die Werwölfe wählen ein Opfer, Sonderrollen setzen ihre Fähigkeit ein.",
           "Tag: Alle diskutieren, wer die Werwölfe sind, und das Dorf wählt jemanden aus.",
-          "Das Dorf gewinnt, wenn alle Werwölfe weg sind; die Werwölfe gewinnen, wenn sie so viele sind wie die Dorfbewohner."
+          "Das Dorf gewinnt, wenn alle Werwölfe weg sind; die Werwölfe gewinnen, wenn sie so viele sind wie die Dorfbewohner. Ein Liebespaar aus verschiedenen Lagern gewinnt als die letzten zwei, der Weiße Werwolf als einziger Überlebender."
         ]
       },
       "editor": {
@@ -597,7 +608,7 @@
       "double_banner_title": "Doppelzahlen-Modus:",
       "double_banner_desc": "Die golden umrandeten 2×-Felder zählen beim Ankreuzen sofort als 2 Kreuze (XX) für die Reihe!",
       "longo_title": "Farbreihen XL (D8-Würfel 1–8, Zahlen 2–16):",
-      "longo_desc": "Ab 6 Kreuzen sperrbar (+1 Bonus). Weiße Würfelsumme = Glückszahl ➔ Freies Kreuz in der Reihe mit den wenigsten Kreuzen!",
+      "longo_desc": "Schlusszahlen brauchen 6 Kreuze davor (+1 Bonus). Weiße Würfelsumme = Glückszahl ➔ Freies Kreuz in der Reihe mit den wenigsten Kreuzen!",
       "longo_short_desc": "Weiße Summe = Glückszahl ➔ Freies Kreuz in Reihe mit wenigsten Kreuzen",
       "lucky_numbers": "Glückszahlen",
       "chains_title": "Ketten-Modus:",
@@ -606,7 +617,7 @@
         "default": {
           "crossing": "Kreuze von links nach rechts setzen. Die Summe der weißen Würfel darf überall genutzt werden, der Farbwürfel nur in der passenden Zeile.",
           "scoring": "Punkte steigen exponentiell mit der Anzahl der Kreuze: 1=1, 2=3, 3=6, ..., 12=78 Punkte. Fehlwürfe geben je -5 Punkte.",
-          "tip": "Konzentriere dich auf 2 Reihen und versuche mind. 5 Kreuze vorzubereiten."
+          "tip": "Konzentriere dich auf 2 Reihen und sammle 5 Kreuze vor der Schlusszahl."
         },
         "classic": {
           "crossing": "Klassisches Ankreuzen von links nach rechts. Weiße Würfelsumme gilt für alle Zeilen, Farbwürfel + Weiß nur für die jeweilige Farbe.",
@@ -620,7 +631,7 @@
         },
         "gemixxt_b": {
           "crossing": "Reihenfarben sind einheitlich, aber die Zahlen sind wild gewürfelt! Es muss streng von links nach rechts angekreuzt werden.",
-          "scoring": "Reihen werden mit ihrer letzten rechten Zahl und mind. 5 Kreuzen abgeschlossen.",
+          "scoring": "Reihen werden mit ihrer letzten rechten Zahl abgeschlossen, wenn davor schon mind. 5 Kreuze stehen.",
           "tip": "Prüfe vor jedem Kreuz, welche Zahlen rechts noch kommen, um nicht versehentlich wertvolle Zahlen abzuschneiden."
         },
         "big_points": {
@@ -645,7 +656,7 @@
         },
         "double_numbers": {
           "crossing": "Doppelzahlen-Felder zählen beim Ankreuzen sofort als 2 Kreuze für die Reihe.",
-          "scoring": "Standardwertung mit schnellerem Erreichen der 5 nötigen Kreuze.",
+          "scoring": "Standardwertung mit schnellerem Erreichen der 5 Kreuze, die vor der Schlusszahl nötig sind.",
           "tip": "Setze vorrangig auf Doppelzahlen, um die Reihe rasch zu sperren."
         },
         "bonus": {
@@ -655,7 +666,7 @@
         },
         "longo": {
           "crossing": "Ankreuzen von links nach rechts (2–16 / 16–2). Bei Wurf einer deiner zwei Glückszahlen mit den weißen Würfeln darf das nächste freie Feld in der Reihe mit den wenigsten Kreuzen markiert werden!",
-          "scoring": "Punkte steigen bis zu 16 Kreuzen (bis zu 136 Pkt pro Reihe!). Das Sperren einer Reihe erfordert mindestens 6 Kreuze und eine der letzten beiden Zahlen (15/16 bzw. 3/2).",
+          "scoring": "Punkte steigen bis zu 16 Kreuzen (bis zu 136 Pkt pro Reihe!). Das Sperren einer Reihe erfordert eine der letzten beiden Zahlen (15/16 bzw. 3/2) mit schon mindestens 6 Kreuzen davor.",
           "tip": "Nutze deine Glückszahlen geschickt, um Reihen aufzuholen, in denen du noch wenige Kreuze hast."
         },
         "random_mix": {
@@ -720,7 +731,8 @@
           "badge": "Dynamisch",
           "desc": "Erzeugt per Knopfdruck eine neue, gültig gemischte Zahlenanordnung für alle vier Reihen."
         }
-      }
+      },
+      "rules_lock": "Die Schlusszahl darf erst angekreuzt werden, wenn in der Reihe schon {{count}} Kreuze stehen."
     },
     "guessart": {
       "title": "GuessArt",
@@ -1529,7 +1541,9 @@
         "lives_deducted": "Leben abziehen",
         "minus_life": "Leben abziehen",
         "plus_life": "Leben hinzufügen",
-        "lost_life_desc": "verliert 1 Leben"
+        "lost_life_desc": "verliert 1 Leben",
+        "draw_title": "Unentschieden",
+        "draw_desc": "Alle sind in derselben Runde untergegangen – niemand gewinnt."
       },
       "ohell": {
         "title": "Oh Hell / Wizard",
@@ -2030,6 +2044,7 @@
         "yourTurn": "Du bist dran",
         "roundOver": "Runde vorbei",
         "matchWon": "{{name}} gewinnt das Spiel",
+        "matchDraw": "Unentschieden – niemand gewinnt",
         "nextRound": "Nächste Runde",
         "newMatch": "Neues Spiel",
         "play": "Spielen",
@@ -2206,6 +2221,7 @@
           "flipOne": "{{name}} deckt eine Karte auf",
           "drawn": "Gezogen",
           "won": "{{name}} gewinnt mit den wenigsten Punkten",
+          "wonShared": "{{name}} gewinnen gemeinsam",
           "holeOver": "Loch {{hole}} beendet",
           "nextHole": "Nächstes Loch"
         },
@@ -2237,6 +2253,7 @@
           "drew": "Gezogen: {{card}}",
           "lastLap": "{{name}} hat geklopft – letzte Runde",
           "won": "{{name}} gewinnt mit den wenigsten Punkten",
+          "wonShared": "{{name}} gewinnen gemeinsam mit den wenigsten Punkten",
           "penalty": "{{name}} hat geklopft, war aber nicht allein vorn: +{{points}}",
           "reset": "{{name}} hatte genau 100 – zurück auf {{points}}",
           "option": {
@@ -2752,6 +2769,7 @@
       "key_actions": "Aktionen",
       "perm_manage": "Admin",
       "perm_delete": "Songs löschen",
+      "perm_edit_songs": "Songdateien ändern (Liedtext, Video)",
       "perm_tabletop_saves": "Spielstände auf dem Server speichern (Tabletop)",
       "perm_tabletop_templates": "Standard-Vorlagen von Spielen ändern (Tabletop)",
       "perm_tabletop_delete": "Gespeicherte Spiele auf dem Server löschen (Tabletop)",
@@ -3433,6 +3451,7 @@
     }
   },
   "gartic": {
+    "waitingNextGame": "Du bist einem laufenden Spiel beigetreten. Ab dem nächsten Spiel bist du dabei.",
     "waitingHeader": "Warte auf die anderen Spieler...",
     "waitingProgress": "{{done}} von {{total}} Spielern fertig",
     "playerDone": "Fertig",
@@ -4225,7 +4244,6 @@
     },
     "session": {
       "loading": "Wird geladen...",
-      "go_back": "Zurück",
       "parse_failed": "Das Songformat konnte nicht gelesen werden.",
       "no_lyrics": "Dieser Song hat weder eine Karaoke-Datei noch Noten.",
       "no_vocal_part": "Die Noten dieses Songs haben keine Gesangsstimme.",
@@ -4269,8 +4287,7 @@
       "stop_singing": "Nicht mehr mitsingen",
       "move_down": "Nach unten",
       "remove": "Entfernen",
-      "clear_search": "Suche löschen",
-      "minimise": "Minimieren"
+      "clear_search": "Suche löschen"
     },
     "full_sync_title": "KI Full-Sync (Komplette Lyrics)",
     "full_sync_desc": "Alle Wörter mit Whisper AI auf das Audio synchronisieren",
