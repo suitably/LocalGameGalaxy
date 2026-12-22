@@ -6,4 +6,3 @@ export * from './playerSeats';
 export * from './seatActions';
 export * from './seatedAssignment';
 export * from './useSeatUpkeep';
-export * from './PlayerJoinedSnackbar';

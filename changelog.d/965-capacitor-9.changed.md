@@ -1,0 +1,1 @@
+- Android app moves to Capacitor 9: needs Android 8 or newer (was 7), targets Android 17, release builds are shrunk with R8, and on Android 17 the app explains and asks for local network access (#965).
