@@ -12,7 +12,7 @@ import type { RoomHost } from './roomSync';
 import { RoomStatePeer } from './roomPeer';
 import { getRoomTransport, type RoomTransport } from './roomTransport';
 import { retainRoomPeer, takeRoomPeer } from './roomPeerRegistry';
-import { loadRoomSnapshot, resumeFrom, saveRoomSnapshot } from './roomSnapshot';
+import { loadRoomSnapshot, resumeFrom, saveRoomSnapshot, type SnapshotSlot } from './roomSnapshot';
 
 export interface UseRoomReducerOptions<S, A> {
   gameKey: string;
@@ -38,6 +38,8 @@ export interface UseRoomReducerOptions<S, A> {
    * device that becomes host later — even after a restart — continues the game (Stammtisch).
    */
   resumeTag?: string;
+  /** Keeps those snapshots in their own slot; a constant object. */
+  resumeSlot?: SnapshotSlot<S>;
   /** Applied to a resumed state when this device takes over as host (e.g. its `hostId`). */
   adoptState?: (state: S) => S;
 }
@@ -54,6 +56,7 @@ export function useRoomReducer<S, A>({
   enabled = true,
   keepAlive = true,
   resumeTag,
+  resumeSlot,
   adoptState,
 }: UseRoomReducerOptions<S, A>): {
   state: S;
@@ -81,7 +84,9 @@ export function useRoomReducer<S, A>({
       let initialHost = null;
       if (isHost) {
         const guest = drop(false);
-        const snapshot = resumeTag ? loadRoomSnapshot<S>(roomId, channel, resumeTag) : null;
+        const snapshot = resumeTag
+          ? loadRoomSnapshot<S>(roomId, channel, resumeTag, resumeSlot)
+          : null;
         initialHost = resumeFrom([guest?.current, snapshot], adoptState);
       }
       return new RoomStatePeer<S, A>({
@@ -94,7 +99,7 @@ export function useRoomReducer<S, A>({
         initialState,
         initialHost,
         persist: resumeTag
-          ? (host) => saveRoomSnapshot(roomId, channel, resumeTag, host)
+          ? (host) => saveRoomSnapshot(roomId, channel, resumeTag, host, resumeSlot)
           : undefined,
         onChange: () => {},
       });

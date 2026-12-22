@@ -3,6 +3,8 @@ import { Box, Button, Paper, TextField } from '@mui/material';
 import SendRoundedIcon from '@mui/icons-material/SendRounded';
 import { useTranslation } from 'react-i18next';
 import { ExcalidrawViewer } from '../../../modules/drawing';
+import { GarticDrawingPending } from './GarticDrawingPending';
+import { DRAWING_UNAVAILABLE } from '../logic/garticDrawings';
 
 interface GarticGuessingStepProps {
   canvasData: string;
@@ -50,7 +52,11 @@ export const GarticGuessingStep: React.FC<GarticGuessingStepProps> = ({
         }}
       >
         <Box sx={{ position: 'absolute', inset: 0 }}>
-          <ExcalidrawViewer data={canvasData} animate={false} />
+          {canvasData && canvasData !== DRAWING_UNAVAILABLE ? (
+            <ExcalidrawViewer data={canvasData} animate={false} />
+          ) : (
+            <GarticDrawingPending content={canvasData} />
+          )}
         </Box>
       </Box>
 

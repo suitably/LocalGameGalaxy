@@ -56,5 +56,6 @@ export function useStoryRoom(roomId: string, language: string) {
     isMyTurn: storyActorId(state) === room.myId,
     submitTurn,
     finishStory,
+    skipPlayer: (playerId: string) => dispatch({ type: 'skip', playerId }),
   };
 }

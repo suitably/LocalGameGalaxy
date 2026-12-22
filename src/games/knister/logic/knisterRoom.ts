@@ -8,7 +8,7 @@
 import { createEmptyGrid } from './knisterScoring';
 import { knisterReducer, INITIAL_KNISTER_STATE } from './knisterReducer';
 import type { KnisterState } from './types';
-import { isHostOrUnclaimed } from '../../../modules/room-game';
+import { isHostOrUnclaimed, isHostSender } from '../../../modules/room-game';
 
 export interface KnisterRoomState extends KnisterState {
   /** Players who already placed the current roll. */
@@ -21,7 +21,9 @@ export type KnisterRoomAction =
   | { type: 'START'; hostId: string; players: { id: string; name: string }[] }
   | { type: 'ROLL'; die1: number; die2: number }
   | { type: 'PLACE'; row: number; col: number; playerId: string }
-  | { type: 'NEW_GAME' };
+  | { type: 'NEW_GAME' }
+  /** The host: an away player misses the current roll. */
+  | { type: 'SKIP'; playerId: string };
 
 export const INITIAL_KNISTER_ROOM: KnisterRoomState = {
   ...INITIAL_KNISTER_STATE,
@@ -31,6 +33,18 @@ export const INITIAL_KNISTER_ROOM: KnisterRoomState = {
 };
 
 const MAX_ROLLS = 25;
+
+/** Takes who is done with the roll; the next roll is free once everybody is. */
+function afterTurn(state: KnisterRoomState, placed: string[]): KnisterRoomState {
+  const everyone = state.players.every((p) => placed.includes(p.id));
+  const allFilled = state.players.every((p) => p.isFilled);
+  return {
+    ...state,
+    currentRoll: everyone ? null : state.currentRoll,
+    placed: everyone ? [] : placed,
+    isGameOver: allFilled || (everyone && state.rollCount >= MAX_ROLLS),
+  };
+}
 
 export function knisterRoomReducer(
   state: KnisterRoomState,
@@ -59,16 +73,13 @@ export function knisterRoomReducer(
       const { row, col, playerId } = action;
       const next = knisterReducer(state, { type: 'PLACE_NUMBER', row, col, playerId });
       if (next === state) return state;
-      const placed = [...state.placed, action.playerId];
-      const everyone = state.players.every((p) => placed.includes(p.id));
-      const allFilled = next.players.every((p) => p.isFilled);
-      return {
-        ...state,
-        ...next,
-        currentRoll: everyone ? null : roll,
-        placed: everyone ? [] : placed,
-        isGameOver: allFilled || (everyone && next.rollCount >= MAX_ROLLS),
-      };
+      return afterTurn({ ...state, ...next, currentRoll: roll }, [...state.placed, playerId]);
+    }
+    case 'SKIP': {
+      const { playerId } = action;
+      if (!state.currentRoll || state.isGameOver || state.placed.includes(playerId)) return state;
+      if (!state.players.some((p) => p.id === playerId)) return state;
+      return afterTurn(state, [...state.placed, playerId]);
     }
     default:
       return state;
@@ -82,6 +93,7 @@ export function knisterRoomAllows(
   from: string,
 ): boolean {
   if (action.type === 'PLACE') return action.playerId === from;
+  if (action.type === 'SKIP') return isHostSender(state.hostId, from);
   if (action.type === 'START' || action.type === 'NEW_GAME')
     return isHostOrUnclaimed(state.hostId, from);
   return state.players.some((p) => p.id === from);

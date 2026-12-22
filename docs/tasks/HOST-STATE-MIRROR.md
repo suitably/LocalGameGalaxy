@@ -36,22 +36,22 @@ Size of a dealt state in characters of JSON (12 players, or the most the game al
 | Scripted cards (8 games)             | 620 (Skat) to 1,350 (Golf) | sealed                                   |
 | One drawing (GuessArt, Gartic Phone) | about 107,000              | open; synthetic: 30 strokes of 80 points |
 
-The states change with each player action (seconds apart), not continuously. The star carries at most `MAX_CHUNKS` × 16,000 = 4,096,000 characters per message, about 38 such drawings. Gartic Phone sends all books in every state, so a long game with many players can come near that limit; this is a limit of the existing state messages, not of the mirror.
+The states change with each player action (seconds apart), not continuously. The star carries at most `MAX_CHUNKS` × 16,000 = 4,096,000 characters per message, about 38 such drawings. Gartic Phone's state only names its drawings (#1229, [sync-protocol](../tech/sync-protocol.md)), so it stays far below that limit.
 
 ## Decisions
 
 Made by the agent on the maintainer's instruction (issue #1147, 2026-12-22).
 
-| Question                             | Decision                                                                                                                                                                        | Reason                                                                                                          |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Which games must survive?            | Every room game on the shared room engine: Knister, Kniffel, Qwixx, GuessArt, Storyteller, Gartic Phone, Imposter, Werewolf, Word Guess race, scripted cards                    | One engine, so the cost per game is small, and a lost evening's Werewolf is what the issue is about             |
-| Which restart in the lobby?          | Free Spieltisch, Melodiq, Melodiq Notes                                                                                                                                         | Melodiq plays audio files from the host device; the free Spieltisch has its own sync protocol (follow-up issue) |
-| May a standby host hold the secrets? | Yes, in memory only and never shown by the app, if the host chose it (see "Who can read the secrets")                                                                           | Without a copy the game is lost with the host                                                                   |
-| Who gets a mirror?                   | One device: the standby the host's player chose in the lobby (default: none), or the player the host hands the room to                                                          | Before the review of #1216 every device that announced a listener got one without the host agreeing             |
-| How is it protected?                 | Sealed with the receiver's known device key (ECDH, AES-GCM), also over the star. The receiver accepts only what the host's known key opens. Without WebCrypto no mirror is sent | A mirror must never travel readable, nor go to or come from a device that only claims an id                     |
-| How often?                           | After each action, not debounced, before the views of that action                                                                                                               | The states are small; a debounce would lose up to 2 s of moves                                                  |
-| Own channel `mirror_<roomId>`?       | No: message kind `mirror` on the game's channel                                                                                                                                 | Same peer, key exchange and ordering; older clients ignore the kind                                             |
-| Opt-in flag per game?                | No                                                                                                                                                                              | Every sealed game on the engine works the same way                                                              |
+| Question                             | Decision                                                                                                                                                                        | Reason                                                                                                                                  |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Which games must survive?            | Every room game on the shared room engine: Knister, Kniffel, Qwixx, GuessArt, Storyteller, Gartic Phone, Imposter, Werewolf, Word Guess race, scripted cards                    | One engine, so the cost per game is small, and a lost evening's Werewolf is what the issue is about                                     |
+| Which restart in the lobby?          | Melodiq, Melodiq Notes                                                                                                                                                          | Melodiq plays audio files from the host device; it carries the queue over only (below). The free Spieltisch goes on since #1214 (below) |
+| May a standby host hold the secrets? | Yes, in memory only and never shown by the app, if the host chose it (see "Who can read the secrets")                                                                           | Without a copy the game is lost with the host                                                                                           |
+| Who gets a mirror?                   | One device: the standby the host's player chose in the lobby (default: none), or the player the host hands the room to                                                          | Before the review of #1216 every device that announced a listener got one without the host agreeing                                     |
+| How is it protected?                 | Sealed with the receiver's known device key (ECDH, AES-GCM), also over the star. The receiver accepts only what the host's known key opens. Without WebCrypto no mirror is sent | A mirror must never travel readable, nor go to or come from a device that only claims an id                                             |
+| How often?                           | After each action, not debounced, before the views of that action                                                                                                               | The states are small; a debounce would lose up to 2 s of moves                                                                          |
+| Own channel `mirror_<roomId>`?       | No: message kind `mirror` on the game's channel                                                                                                                                 | Same peer, key exchange and ordering; older clients ignore the kind                                                                     |
+| Opt-in flag per game?                | No                                                                                                                                                                              | Every sealed game on the engine works the same way                                                                                      |
 
 ## Who can read the secrets
 
@@ -79,6 +79,35 @@ A deliberate trade-off, not a protection against a determined player:
 10. If an old host reloads and publishes an old game with a later start time, the party's host answers with a newer `epoch` (`rivalRun`), in open-state games too.
 11. A mirror more than one step behind the shown view is not used. Then, or without a mirror, the takeover notes the game as lost (`lostHost`) as before.
 
+## The free Spieltisch (#1214)
+
+It has its own sync (`useTabletopSync`) and redacts hands and hidden zones per seat, so no guest holds the whole table. `games/tabletop/logic/tableMirrorPeer.ts` (kept in the same peer registry, channel `tabletop-mirror_<room>` on the room transport) carries it:
+
+- **Full once, then deltas.** Bundled tables are 5,700 to 21,100 characters of JSON; imported ones hold their images inline and reach megabytes, and a drag changes the table up to 20 times a second. So the receiver gets the whole table once and then `diffGame` deltas. `assetFiles` is left out (widgets hold what they show; the receiving page keeps its own asset table).
+- **Same rules as sealed games:** one receiver (chosen backup or handover target), sealed for its known key, memory only, nothing without WebCrypto. A gap in the sequence asks for the whole table again; until it arrives the older copy stays, because it beats losing the table.
+- **Roles.** The new host runs the table once it has it, rewrites its page to `role=tv` (keeping its seat) and sends `running`; the old host then becomes a player (its seat, or its party slot) or watches. Without the table the new host waits and can start again, as with sealed games.
+- **Not carried over:** undo history, a running Workshop Lua script's variables, and card animations. Seats send their keys again and get their hands back.
+- **Size limit:** the first full table is larger than the `STATE_SNAPSHOT` a joining phone gets (base64 of the sealed box, about a third more), so the largest imports can pass for phones and still be too big for the direct connection's 4,096,000 characters.
+
+Checked over two real room listeners in headless Chromium (`scripts/e2e/room-listener.mjs`, scenarios 8 and 9) and in `tableMirrorPeer.test.ts`.
+
+Limits around the change:
+
+- Moves made while the host changes can be lost: those the old host takes after the new one adopted the copy, those of the new host's own player before the table arrives, and, with a lost host, those made while waiting. The tabletop intents carry no move ids (`EarlyMoves` / `HandledMoves` of the room games are not used here), so nothing is sent again; a lost move is made again by hand. None is applied twice.
+- A table whose sealed copy exceeds one message of the direct connection (4,096,000 characters) is not backed up, and is not split into several messages. The receiver drops the copy it had, so a lost host then means a lost table; the host is told. The backup resumes once the table fits again.
+- A host takes over another device's table only after the room has named another host and then this one again, and only from a later run; a reloaded old host cannot overwrite it by being newer. Once the returned host has played on, the other table no longer counts, so a move it makes before that table arrives wins over everything played in between. A host that the room no longer names drops its table when the named host sends one.
+
+## Melodiq and Melodiq Notes (#1241)
+
+Decided by the agent on the maintainer's instruction (2026-12-22): both still restart; only Melodiq's queue is carried over.
+
+- **Copy:** every Melodiq phone already receives the queue room state (`melodiq-queue`). It now keeps it with the room engine's snapshot code in a slot of its own (`resumeSlot`, `QUEUE_CARRY_SLOT`: prefix `melodiq_queue_carry_`, no covers, at most 500,000 characters), so no room game overwrites it and it overwrites none; the host dates each state (`at`). No new message and no choice of a standby device: the queue holds nothing the phones do not show.
+- **Role change:** the phone page of the device the party names as host offers to open the host page (`PhoneHostOffer`); a host page whose party names another host stops its mic manager and says so (`WebRTCHostProvider` `suspended`, `HostedElsewhereNote`), so one room code has one Melodiq host. Both read `useHostSeat`.
+- **Take-over:** when that device hosts Melodiq for the same room code, `QueueCarryOffer` asks (`hooks/useQueueCarry.ts`, `logic/queueCarry.ts`). Songs are matched in the new library by id, USDB number, then artist and title; the song that played comes first and starts from the beginning; the entries go behind the own queue. Songs the library does not have (yet) are named, stay in the copy and are offered again once it has them. A copy older than 12 h is ignored.
+- **Not carried:** song files, playback position, scores and history (device-local), and the Melodiq Notes stage (its song is a file on the stage device; the pult room only carries title and parts). The handover dialog says this while one of the two runs.
+- **Phone library cache:** a phone keeps its host's song list under its own key (`MELODIQ_PHONE_META_CACHE`); the device's own list moved to a new key, because the old one may hold a host's songs.
+- **Limits:** only a device that had Melodiq open as a phone has a copy.
+
 ## Limits
 
 - A reload of the host's page is not a host change, so no mirror helps. Word Guess keeps the host's state in that tab's session storage for it, also on a device that got the room by handover or takeover (`keep`, `src/modules/party/logic/sealedGameKeep.ts`, #1249); Imposter and Werewolf do not yet (Q43).
@@ -87,5 +116,21 @@ A deliberate trade-off, not a protection against a determined player:
 - In a scripted card game, help between players (`SealedGame.helpersOf`) goes on after a host change: the grant is part of the state.
 - A new host whose game has not arrived does not deal a new one: its page keeps asking the old host and, after 5 s, offers to start again, with a confirmation (`PartyGameWait`, `useStartsGame`). A reload of that page waits again (`resumeInheritedGame`). Until then the old host goes on running the game.
 - If a device loses its key (storage cleared), it announces a new one, which counts as a second key for its id until the host allows it (`PartyDeviceNotice`). If it is the host's own key, each guest is asked, and no backup works until the backup device allowed it.
-- The lost host's player keeps their seat. A game that waits for every player (card seen, votes, a sentence) waits for them until they come back or the new host ends the game. This is the same for any player who leaves.
+- The lost host's player keeps their seat, like any player who leaves. The room games no longer wait for them: see "Away players" below. The scripted card games offer the same button.
 - An action a guest sends while no device hosts is lost; the player repeats it. The new host keeps the moves of its own player until the game arrives (at most 20, a repeated tap counts once) and also sends them, each with an id, to the old host. The game arrives with the ids it already contains, and each new host passes them on, so none of these moves is lost or made twice (`sealed/earlyMoves.ts`; the ids are kept per player and travel inside the boxes). Where the host's views name no ids (a public table without encryption), each move is sent once, without repeats. One legal case counts once by design: two equal Werewolf skips (`SKIP_PLAYER` without a target) tapped before the old host has confirmed the first; the player sees it and taps again.
+
+## Away players (#1215)
+
+The device that runs the game offers "Skip <name>" for a player who is away (`SkipAwayPlayers`: `universalPartyManager.isPresent`, after 6 s of listening). It is a button, not a timeout, because a locked phone must not lose its turn by itself. A skip is a host-only reducer action (`SKIP` / `skip`) for what the game waits on right now; nobody is removed, so the player takes part again when they return. Only players the game waits on are offered, a dialog says what the skip costs, and a help grant never carries it. While offline nobody is offered; after that, after the page becomes visible again or the room was out of hearing, the device listens 6 s before calling anyone away. Limit: Gartic cannot tell the round of a late submit from an app without `roundIndex`, so it may land in the next round.
+
+| Game           | What a skip does                                                                                             |
+| -------------- | ------------------------------------------------------------------------------------------------------------ |
+| Imposter       | card counts as seen; an empty vote that counts for nobody (the player may still vote while the vote is open) |
+| Werewolf       | its own "lost phone" skip (`SKIP_PLAYER`, `components/room/RoomSkip.tsx`), not the shared button             |
+| Gartic Phone   | a dash, or a drawing without a stroke                                                                        |
+| Storyteller    | the turn passes without a sentence                                                                           |
+| GuessArt       | the next round, with the next player                                                                         |
+| Knister, Qwixx | the roll goes on without their sheet; in Qwixx an away roller passes the dice                                |
+| Dice Poker     | the turn passes without a score                                                                              |
+
+Word Guess race needs none: the host already has "End round". In the scripted card games (#1247) a skip makes one decision for an away seat (`SKIP` in `scripted/logic/session.ts`): the most passive legal move (`skipMoves.ts`: pass, draw or take, else the first allowed card), in Skat the cheapest contract (`skatSkip.ts`). A seat whose helper is present is not offered. The hand is shown to nobody, which answers the question of help without consent.

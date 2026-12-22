@@ -1,10 +1,9 @@
 import { useQueue } from './queueContext';
+import { useIsPhoneClient } from './useIsPhoneClient';
 import { useClientEngine } from '../phoneClientContext';
 import { isParticipating } from '../components/queueParticipantTypes';
 import { canEditParticipants, type SongTarget } from '../logic/songParticipants';
 import type { SongParticipantsApi } from './useSongParticipants';
-
-const isClient = new URLSearchParams(window.location.search).get('role') === 'client';
 
 /**
  * What the viewer may do about a song's singers, derived from the host's own rule
@@ -15,6 +14,7 @@ export function useSingerActions(target: SongTarget, songParticipants: SongParti
   const { queue } = useQueue();
   const { clientRole, clientProfile } = useClientEngine();
   const selfId = clientProfile.deviceId;
+  const isClient = useIsPhoneClient();
 
   const canToggleSelf = isClient && !!selfId;
   const canEditOthers =

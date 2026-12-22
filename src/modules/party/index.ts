@@ -24,6 +24,7 @@ export {
 } from './logic/partyRoutes';
 export { shouldFollowIntoGame, visitedGameAt } from './logic/lobbyReturn';
 export { useFollowPartyLobby } from './hooks/useFollowPartyLobby';
+export { useHostSeat } from './hooks/useHostSeat';
 export { useGameArrived, useStartsGame } from './hooks/useInheritedGame';
 export { useOwnDeviceCode } from './hooks/useDeviceCode';
 export { useInvitePlayers } from './hooks/useInvitePlayers';
@@ -37,6 +38,7 @@ export { PartyHelpNotice } from './components/PartyHelpNotice';
 export { PartyRoomScoreboard } from './components/PartyRoomScoreboard';
 export { PartyDeviceNotice } from './components/PartyDeviceNotice';
 export { PartyGameWait } from './components/PartyGameWait';
+export { SkipAwayPlayers } from './components/SkipAwayPlayers';
 export { PartyRoomConnecting, PartyRoomNotices } from './components/PartyRoomStatus';
 export { PartySheetPicker } from './components/PartySheetPicker';
 export { usePartyQrGuest, usePartyQrHost, usePartyQrRelay } from './hooks/usePartyQrJoin';
@@ -55,4 +57,5 @@ export {
   ownSongIds,
 } from './logic/playedTonightAcquire';
 export type { PlayedSong, PlayedTabletopGame } from './logic/playedTonight';
+export * from './hooks/useOnPlayerReturn';
 export type { SealedKeep } from './logic/sealedGameKeep';

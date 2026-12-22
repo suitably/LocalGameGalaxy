@@ -83,3 +83,15 @@ describe('Story over RoomStatePeer', () => {
     expect(b.current.state.game?.status).toBe('completed');
   });
 });
+
+describe('storyteller with an away writer', () => {
+  it('passes the turn on without an entry, on the host word only', () => {
+    const s = storyRoomReducer(initialStoryRoom('h'), start);
+    expect(storyRoomAllows(s, { type: 'skip', playerId: 'h' }, 'a')).toBe(false);
+    expect(storyRoomAllows(s, { type: 'skip', playerId: 'h' }, 'h')).toBe(true);
+    const next = storyRoomReducer(s, { type: 'skip', playerId: 'h' });
+    expect(next.game?.currentPlayerIndex).toBe(1);
+    expect(next.entries).toHaveLength(0);
+    expect(storyRoomReducer(next, { type: 'skip', playerId: 'h' })).toBe(next);
+  });
+});

@@ -17,6 +17,7 @@ import {
   PartyRoomScoreboard,
   PartyHelpNotice,
   PartySheetPicker,
+  SkipAwayPlayers,
 } from '../../modules/party';
 import {
   INITIAL_KNISTER_ROOM,
@@ -80,6 +81,15 @@ export const KnisterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
         <KnisterSpectatorView state={state} />
       ) : (
         <>
+          {room.isHost && roll && (
+            <SkipAwayPlayers
+              roomId={roomId}
+              players={state.players.filter((p) => !state.placed.includes(p.id))}
+              step={String(state.rollCount)}
+              effect="knister"
+              onSkip={(playerId) => dispatch({ type: 'SKIP', playerId })}
+            />
+          )}
           <PartyHelpNotice roomId={roomId} myId={room.myId} players={room.players} />
           <RoomMarkers roomId={roomId} myId={room.myId} to={forOther ? me.id : 'all'} />
           <PartySheetPicker

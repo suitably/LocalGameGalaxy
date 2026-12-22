@@ -883,6 +883,28 @@
         "show_debug": "Debug-Overlay anzeigen",
         "show_dev_slider": "Tech-/Dev-Slider anzeigen",
         "show_video_errors": "Video-Fehlermeldungen anzeigen"
+      },
+      "queue_carry": {
+        "title": "Warteschlange übernehmen?",
+        "message_one": "Der bisherige Host hatte {{count}} Song in der Warteschlange, der in dieser Bibliothek ist. Er wird hinter deine eigene Warteschlange gesetzt.",
+        "message_other": "Der bisherige Host hatte {{count}} Songs in der Warteschlange, die in dieser Bibliothek sind. Sie werden hinter deine eigene Warteschlange gesetzt.",
+        "none_one": "Der bisherige Host hatte {{count}} Song in der Warteschlange, und er ist nicht in dieser Bibliothek.",
+        "none_other": "Der bisherige Host hatte {{count}} Songs in der Warteschlange, und keiner davon ist in dieser Bibliothek.",
+        "missing_one": "{{count}} Song ist (noch) nicht in dieser Bibliothek. Er wird wieder angeboten, sobald er da ist:",
+        "missing_other": "{{count}} Songs sind (noch) nicht in dieser Bibliothek. Sie werden wieder angeboten, sobald sie da sind:",
+        "stays": "Punktestände, Abspielposition und Songdateien bleiben beim bisherigen Host.",
+        "take": "Übernehmen",
+        "later": "Später fragen",
+        "discard": "Verwerfen",
+        "more_one": "und {{count}} weiterer Song",
+        "more_other": "und {{count}} weitere Songs"
+      },
+      "host_change": {
+        "title": "Du bist jetzt Host",
+        "message": "Öffne Melodiq auf diesem Gerät als Host. Hatte der bisherige Host Songs in der Warteschlange, wirst du gefragt, ob du sie übernehmen willst.",
+        "open": "Als Host öffnen",
+        "later": "Jetzt nicht",
+        "elsewhere": "Ein anderes Gerät ist jetzt Host dieses Raums. Handys und Bildschirme sind nicht mehr mit diesem Gerät verbunden."
       }
     },
     "melodiq_notes": {
@@ -3284,6 +3306,23 @@
     "lobbyTitle": "Party-Raum",
     "room": "Party-Raum",
     "invitePrompt": "Freunde einladen: 1× scannen für den ganzen Abend.",
+    "away": {
+      "skip": "{{name}} überspringen",
+      "text": "{{name}} ist gerade nicht da. Falls das Spiel auf diese Person wartet, kann es ohne sie weitergehen.",
+      "confirm": "Überspringen",
+      "effect": {
+        "cards": "Das Spiel macht den nächsten Zug für {{name}}: passen, ziehen oder aufnehmen, wo die Regeln es erlauben, sonst die erste erlaubte Karte. Die Handkarten bleiben verdeckt.",
+        "imposter": "Die Karte von {{name}} gilt als gelesen, oder die Stimme zählt für niemanden.",
+        "gartic": "{{name}} gibt in dieser Runde nichts ab: ein Strich oder ein leeres Bild.",
+        "storyteller": "Der Zug von {{name}} verfällt ohne Satz.",
+        "guessart": "Diese Runde wird verworfen und die nächste beginnt.",
+        "knister": "{{name}} bekommt diesen Wurf nicht.",
+        "qwixx": "{{name}} bekommt diesen Wurf nicht oder würfelt in diesem Zug nicht.",
+        "kniffel": "Der Zug von {{name}} verfällt ohne Punkte. Hat sonst niemand mehr ein freies Feld, endet das Spiel.",
+        "skat": "Das Spiel macht den nächsten Zug für {{name}}: passen oder die erste erlaubte Karte. Nach gewonnenem Reizen wird der Skat aufgenommen, zwei Karten werden gedrückt und das günstigste Spiel für diese Person angesagt. Die Handkarten bleiben verdeckt.",
+        "cabo": "Das Spiel macht den nächsten Zug für {{name}}: eine Karte ziehen und ablegen, ohne ihre Fähigkeit zu nutzen und ohne Cabo anzusagen. Wird zu Beginn einer Runde übersprungen, sieht diese Person ihre zwei Karten nicht an. Die Handkarten bleiben verdeckt."
+      }
+    },
     "gameWait": {
       "text": "Du bist jetzt Host, aber das laufende Spiel ist noch nicht vom vorherigen Host angekommen. Die App fragt weiter danach.",
       "restart": "Neu starten",
@@ -3297,7 +3336,9 @@
       "notWorking": "Das Gerät von {{name}} bekommt gerade keine Kopie des Spiels.",
       "noKey": "Dieses Gerät kann noch nicht der Ersatz sein: Es hat keinen Schlüssel geschickt. Bleibt das so, öffne die App dort über https oder aktualisiere sie.",
       "disputed": "Zwei Geräte geben sich als {{name}} aus, deshalb bekommt keins eine Kopie. Entscheide im Hinweis oben, welches es ist.",
-      "hint": "Mit einem Ersatzgerät gehen Imposter, Werwolf, Wortraten und die Kartenspiele mit Regeln weiter, wenn dieses Gerät ausfällt.",
+      "hint": "Mit einem Ersatzgerät gehen Imposter, Werwolf, Wortraten, die Kartenspiele mit Regeln und der freie Spieltisch weiter, wenn dieses Gerät ausfällt.",
+      "tableTooLargeTitle": "Keine Sicherung für diesen Tisch",
+      "tableTooLarge": "Dieser Tisch ist zu groß, um ihn auf das Ersatzgerät zu kopieren. Fällt dieses Gerät aus, ist der Tisch verloren.",
       "switch": "Das Gerät von {{name}} ist der Ersatz",
       "confirmTitle": "Als Ersatzgerät verwenden?",
       "confirmMessage": "Während ein Spiel läuft, bekommt das Gerät von {{name}} eine Kopie des ganzen Spiels: alle Rollen, Wörter und Karten. Die App zeigt sie nie an, aber jemand mit Technikkenntnissen könnte sie auf dem Gerät auslesen. Wähle nur jemanden, dem du das zutraust.",
@@ -3307,8 +3348,12 @@
       "hint": "Ein anderes Gerät in diesem Raum könnte auch Host sein. Übergib den Raum, wenn du gehen willst oder dein Akku leer wird; alle bleiben verbunden.",
       "button": "An {{name}} übergeben",
       "confirmTitle": "Raum übergeben?",
-      "confirmMessage": "{{name}} wird Host. Die Spieler verbinden sich von selbst mit diesem Gerät. Ein laufendes Spiel geht dort weiter, und das Gerät hat dann die geheimen Karten und Rollen von allen. Der freie Spieltisch und Melodiq müssen neu gestartet werden.",
-      "confirm": "Übergeben"
+      "confirmMessage": "{{name}} wird Host. Die Spieler verbinden sich von selbst mit diesem Gerät. Ein laufendes Spiel geht dort weiter, und das Gerät hat dann die geheimen Karten und Rollen von allen. Melodiq und Melodiq Notes müssen neu gestartet werden.",
+      "confirm": "Übergeben",
+      "music": {
+        "melodiq": "Melodiq: Hat {{name}} Melodiq als Handy geöffnet, kann dieses Gerät die Warteschlange übernehmen, soweit seine Bibliothek die Songs hat. Der laufende Song beginnt von vorn; Punktestände bleiben hier.",
+        "melodiq-notes": "Melodiq Notes beginnt auf dem Gerät von {{name}} neu: Öffne dort den Song und setze die Mitspielenden. Gespeicherte Ergebnisse bleiben hier."
+      }
     },
     "direct": {
       "hostHint": "Kein Internet? Nach dem Scannen zeigt das Handy deines Gastes einen Code. Scanne ihn hier, um euch direkt zu verbinden.",
@@ -3458,6 +3503,8 @@
     }
   },
   "gartic": {
+    "drawingUnavailable": "Diese Zeichnung ist nicht verfügbar",
+    "drawingLoading": "Zeichnung wird geladen …",
     "waitingNextGame": "Du bist einem laufenden Spiel beigetreten. Ab dem nächsten Spiel bist du dabei.",
     "waitingHeader": "Warte auf die anderen Spieler...",
     "waitingProgress": "{{done}} von {{total}} Spielern fertig",
