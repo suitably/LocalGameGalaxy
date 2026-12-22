@@ -4,3 +4,18 @@
 metainfo = "data/de.nexumia.Ludus.metainfo.xml"
 version-files = ["meson.build", "ludus/__init__.py"]
 tag-prefix = "ludus-v"
+
+# The release run takes these from the built Flatpak, which is also its
+# smoke test, and lists them in the metainfo (phosh-toolkit
+# docs/releases.md, "Screenshots"). Demo mode: ludus/demo.py.
+[screenshots]
+env = { LUDUS_DEMO = "screenshots" }
+
+[[screenshots.shot]]
+name = "main"
+caption = "Run the server and share its address with the room"
+
+[[screenshots.shot]]
+name = "server-log"
+caption = "See what the server reports"
+actions = ["app.server-log"]
