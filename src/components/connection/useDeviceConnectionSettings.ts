@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { buildDeviceConnectionUrl } from './connectionUrl';
 import { useLobbyDirectJoin } from './useLobbyDirectJoin';
-import { isPartyRoomCode } from '../../modules/party/logic/partyRoom';
+import { canInviteToRoom } from '../../modules/party/logic/partyRoom';
 import { storage, STORAGE_PREFIXES } from '../../lib/storage';
 
 export interface UseDeviceConnectionSettingsOptions {
@@ -97,8 +97,8 @@ export function useDeviceConnectionSettings({
       clientPath,
       partyId,
       trackerUrls: activeTrackerUrls,
-      // a party code that is a lobby room: phones join through the lobby (#647)
-      lobby: isPartyRoomCode(partyId),
+      // the code of a lobby room of this session: phones join through the lobby (#647)
+      lobby: canInviteToRoom(partyId),
       directJoin,
     });
   }, [baseUrl, clientPath, partyId, activeTrackerUrls, directJoin]);
