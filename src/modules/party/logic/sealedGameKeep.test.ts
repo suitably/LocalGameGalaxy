@@ -24,7 +24,8 @@ const room = (statusAt: number, hostId = 'me', players = ['me']) =>
     hostId,
     players: players.map((id) => ({ id })),
   });
-const save = () => keepSealedGame('R', 'c', 'me', keep, { wins: 2, secret: 'pear' }, ['m1']);
+const save = () =>
+  keepSealedGame('R', 'c', 'me', keep, { wins: 2, secret: 'pear' }, { ben: ['m1'] });
 const load = () => keptSealedGame('R', 'c', 'me', keep);
 const raw = () => sessionStorageSafe.get(`${STORAGE_PREFIXES.SEALED_GAME}R`);
 
@@ -36,7 +37,7 @@ describe('keeping a sealed game across a host reload', () => {
 
   it('gives the state and the handled moves back, as the game wants them kept', () => {
     save();
-    expect(load()).toEqual({ state: { wins: 2, secret: '' }, handled: ['m1'] });
+    expect(load()).toEqual({ state: { wins: 2, secret: '' }, handled: { ben: ['m1'] } });
   });
 
   it('ignores it after a new launch, on another channel and once another device hosts', () => {
@@ -61,7 +62,7 @@ describe('keeping a sealed game across a host reload', () => {
   it('ignores another version and another shape', () => {
     save();
     const stored = JSON.parse(raw()) as Record<string, unknown>;
-    for (const broken of [{ v: 0 }, { state: {} }, { handled: 'm1' }]) {
+    for (const broken of [{ v: 0 }, { state: {} }, { handled: { ben: 'm1' } }]) {
       sessionStorageSafe.set(
         `${STORAGE_PREFIXES.SEALED_GAME}R`,
         JSON.stringify({ ...stored, ...broken }),

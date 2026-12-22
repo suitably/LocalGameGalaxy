@@ -7,10 +7,11 @@
  * recognises its shape (a reload can bring a newer app version).
  */
 import { STORAGE_PREFIXES, sessionStorageSafe, storage } from '../../../lib/storage';
+import type { HandledIds } from '../../room-game/sealed';
 import type { PartyRoomState } from './universalPartyManager';
 
 /** Raise when the envelope changes; the game's `isState` covers its own state. */
-const VERSION = 1;
+const VERSION = 2;
 
 /** What a game supplies to be kept. */
 export interface SealedKeep<S> {
@@ -21,8 +22,8 @@ export interface SealedKeep<S> {
 
 export interface KeptSealedGame<S> {
   state: S;
-  /** Ids of the early moves `state` contains, so none counts twice after the reload. */
-  handled: readonly string[];
+  /** Ids of the early moves `state` contains, by player, so none counts twice after the reload. */
+  handled: HandledIds;
 }
 
 const keyOf = (roomId: string) => `${STORAGE_PREFIXES.SEALED_GAME}${roomId}`;
@@ -43,7 +44,7 @@ export function keepSealedGame<S>(
   myId: string,
   keep: SealedKeep<S>,
   state: S,
-  handled: readonly string[],
+  handled: HandledIds,
 ): void {
   const room = roomOf(roomId);
   // A late move can still reach an old host's peer: it writes nothing back.
@@ -51,6 +52,13 @@ export function keepSealedGame<S>(
   const kept = { v: VERSION, channel, run: room?.statusAt ?? 0, handled };
   sessionStorageSafe.set(keyOf(roomId), JSON.stringify({ ...kept, state: keep.forKeeping(state) }));
 }
+
+const isHandledIds = (value: unknown): value is HandledIds =>
+  typeof value === 'object' &&
+  value !== null &&
+  Object.values(value).every(
+    (ids) => Array.isArray(ids) && ids.every((id) => typeof id === 'string'),
+  );
 
 export function keptSealedGame<S>(
   roomId: string,
@@ -69,6 +77,6 @@ export function keptSealedGame<S>(
   if (typeof kept !== 'object' || kept === null) return null;
   const { v, channel: from, run, state, handled } = kept as Record<string, unknown>;
   if (v !== VERSION || from !== channel || run !== (room?.statusAt ?? 0)) return null;
-  if (!Array.isArray(handled) || !handled.every((id) => typeof id === 'string')) return null;
+  if (!isHandledIds(handled)) return null;
   return keep.isState(state) ? { state, handled } : null;
 }

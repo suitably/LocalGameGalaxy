@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { createMemoryTransport } from '../../../modules/room-game';
+import { SealedRoomPeer } from '../../../modules/room-game/sealed';
 import { loadFullDictionary } from './fullDictionary';
 import {
   INITIAL_RACE_STATE,
@@ -6,7 +8,9 @@ import {
   wordleRaceAllows,
   wordleRaceReducer,
   wordleRaceView,
+  type RaceAction,
   type RaceState,
+  type RaceView,
 } from './wordleRace';
 
 const seats = [
@@ -119,5 +123,55 @@ describe('wordle race', () => {
     );
     expect(wordleRaceAllows(s, { type: 'FINISH' }, 'b', 'a')).toBe(false);
     expect(wordleRaceAllows(s, { type: 'FINISH' }, 'a', 'a')).toBe(true);
+  });
+});
+
+describe('a phone that claims to be another racer (#1228)', () => {
+  it('sees none of their words and cannot spend their guesses', async () => {
+    const t = createMemoryTransport();
+    const peer = (playerId: string, isHost = false) => {
+      const made = new SealedRoomPeer<RaceState, RaceAction, RaceView>(
+        {
+          reducer: (state, action) => wordleRaceReducer(state, action, 1100),
+          allows: wordleRaceAllows,
+          playerIds: (state) => state.players.map((p) => p.id),
+          viewFor: wordleRaceView,
+        },
+        {
+          keyPair: undefined,
+          transport: t,
+          channel: 'race',
+          playerId,
+          isHost,
+          initialState: isHost ? start() : INITIAL_RACE_STATE,
+          onChange: () => {},
+        },
+      );
+      made.start();
+      return made;
+    };
+    const host = peer('a', true);
+    const ben = peer('b');
+    const settle = async (...peers: { idle: () => Promise<void> }[]) => {
+      for (let i = 0; i < 8; i++) for (const p of peers) await p.idle();
+    };
+    await settle(host, ben);
+    ben.dispatch({ type: 'GUESS', playerId: 'b', guess: 'CRANE' });
+    await settle(host, ben);
+    const guesses = () => host.current?.players.find((p) => p.id === 'b')?.guesses;
+    expect(guesses()).toBe(1);
+
+    const posing = peer('b');
+    await settle(host, ben, posing);
+    posing.dispatch({ type: 'GUESS', playerId: 'b', guess: 'APPLE' });
+    t.publish('race', {
+      kind: 'action',
+      from: 'b',
+      action: { type: 'GUESS', playerId: 'b', guess: 'APPLE' },
+    });
+    await settle(host, ben, posing);
+    expect([posing.current, posing.isRefused]).toEqual([null, true]);
+    expect(guesses()).toBe(1);
+    expect(JSON.stringify(ben.current)).toContain('CRANE');
   });
 });

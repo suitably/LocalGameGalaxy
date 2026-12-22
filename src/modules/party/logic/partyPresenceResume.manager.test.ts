@@ -46,9 +46,9 @@ describe('presence after a reload of a game page', () => {
     storeRoom(universalPartyManager.getMyPlayerId());
 
     universalPartyManager.resumePresence(roomId);
-    await vi.advanceTimersByTimeAsync(100);
+    // The first one waits for the device's key.
+    await vi.waitFor(() => expect(pings()).toBeGreaterThan(0));
     const first = pings();
-    expect(first).toBeGreaterThan(0);
     await vi.advanceTimersByTimeAsync(3000);
     expect(pings()).toBeGreaterThan(first);
     expect(universalPartyManager.getRoomState()?.statusAt).toBe(5);

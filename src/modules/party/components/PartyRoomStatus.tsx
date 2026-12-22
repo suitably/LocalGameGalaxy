@@ -12,6 +12,7 @@ import { Alert, Button, Stack } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { LoadingState } from '../../../components/common/LoadingState';
+import { PartyDeviceNotice } from './PartyDeviceNotice';
 import { PartyGameWait } from './PartyGameWait';
 import { universalPartyManager } from '../logic/universalPartyManager';
 import { CONNECTING_TOO_LONG_MS, waitedTooLong } from '../logic/roomHealth';
@@ -53,6 +54,7 @@ export const PartyRoomConnecting: React.FC<{
   return (
     <Stack alignItems="center" gap={2} py={6}>
       <PartyGameWait roomId={room} />
+      <PartyDeviceNotice roomId={room} />
       <Alert severity="warning" sx={{ width: '100%' }}>
         {t(health.brokerDown ? 'party.status.offline' : 'party.status.noAnswer')}
       </Alert>
@@ -77,6 +79,7 @@ interface NoticesProps {
 export const PartyRoomNotices: React.FC<NoticesProps> = (props) => (
   <>
     {props.showHostAway !== false && <PartyGameWait roomId={props.roomId} />}
+    <PartyDeviceNotice roomId={props.roomId} />
     <ConnectionNotice {...props} />
   </>
 );

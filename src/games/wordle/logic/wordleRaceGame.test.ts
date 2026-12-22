@@ -97,6 +97,8 @@ describe('word race when the running device changes', () => {
     await t.settle(reloaded, t.guest);
     expect(reloaded.current).toMatchObject(running);
     t.guest.dispatch({ type: 'GUESS', playerId: 's', guess: 'BREAD' });
+    // The guess is on its way in a box: it counts if it arrives before the round ends.
+    await t.settle(reloaded, t.guest);
     reloaded.dispatch({ type: 'FINISH' });
     await t.settle(reloaded, t.guest);
     expect(t.guest.current).toMatchObject({ phase: 'results', target: 'BREAD' });

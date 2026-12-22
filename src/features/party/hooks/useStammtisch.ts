@@ -6,7 +6,11 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { getRoomKey } from '../../../modules/sync/roomKeys';
-import { universalPartyManager, type PartyRoomState } from '../../../modules/party';
+import {
+  partyDeviceKeys,
+  universalPartyManager,
+  type PartyRoomState,
+} from '../../../modules/party';
 import {
   DEFAULT_STAMMTISCH_NAME,
   cleanStammtischName,
@@ -68,6 +72,12 @@ export function useStammtisch(roomId: string, roomState: PartyRoomState | null) 
     if (saved && roomName && saved.name !== roomName)
       saveStammtische(upsertStammtisch(loadStammtische(), { ...saved, name: roomName }));
   }, [saved, roomName]);
+
+  // The members' devices are remembered from the first evening on (#1228).
+  const isSaved = Boolean(saved);
+  useEffect(() => {
+    if (isSaved) partyDeviceKeys.keepMembers(roomId, myId);
+  }, [isSaved, roomId, myId]);
 
   const present = new Set(presentIds.split(',').filter(Boolean));
   const players = roomState?.players ?? [];
