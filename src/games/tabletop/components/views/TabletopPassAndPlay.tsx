@@ -108,7 +108,7 @@ export const TabletopPassAndPlay: React.FC<{
             zIndex: 1100,
             bgcolor: 'background.paper',
             boxShadow: 3,
-            ...onHover({ bgcolor: 'background.paper' }),
+            ...onHover({ bgcolor: 'background.paper' }, { bgcolor: 'background.paper' }),
           }}
         />
       )}

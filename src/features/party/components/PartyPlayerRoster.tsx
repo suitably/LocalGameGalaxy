@@ -126,7 +126,7 @@ export const PartyPlayerRoster: React.FC<{ lobby: PartyLobbyController }> = ({ l
                   ...onHover(
                     isMe
                       ? {
-                          bgcolor: 'primary.main' + '28',
+                          bgcolor: (theme) => alpha(theme.palette.primary.main, 0.16),
                         }
                       : {},
                     {
