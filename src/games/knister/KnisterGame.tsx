@@ -2,7 +2,6 @@ import React, { useCallback } from 'react';
 import { Box, Tabs, Tab } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useInvitePlayers } from '../../modules/party';
-import { initKnisterI18n } from './i18n';
 import { usePageTitle } from '../../context/titleContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { GameLayout } from '../../components/Layout/GameLayout';
@@ -21,7 +20,6 @@ import { useIsDesktop, useIsShortLandscape } from '../../hooks/useBreakpoint';
 import { canUndoLocal } from './logic/knisterLocal';
 
 // Initialize i18n bundles at module load time to prevent setState side-effects during render
-initKnisterI18n();
 
 export const KnisterGame: React.FC = () => {
   const { t } = useTranslation();

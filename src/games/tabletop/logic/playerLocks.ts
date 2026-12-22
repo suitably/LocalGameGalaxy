@@ -68,6 +68,7 @@ function usedIds(action: TabletopAction, game: LockGame): string[] {
       return [action.payload.cardId, action.payload.deckId];
     case 'SHUFFLE_DECK':
     case 'SET_STACK_DISPLAY':
+    case 'DEAL':
       return [action.payload.deckId];
     case 'DRAW_CARD':
       return present(action.payload.deckId, action.payload.cardId, action.payload.targetHolderId);

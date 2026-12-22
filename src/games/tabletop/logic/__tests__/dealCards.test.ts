@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { dealActions } from '../dealCards';
-import type { TabletopWidget } from '../types';
+import { authorizeSeatIntent } from '../intentAuthorization';
+import { tabletopReducer, type TabletopAction } from '../tabletopReducer';
+import type { TabletopGameDefinition, TabletopWidget } from '../types';
 
 const base = { x: 0, y: 0, width: 80, height: 120, zIndex: 1 };
 const hand = (id: string, ownerSeat: number) =>
@@ -39,5 +41,42 @@ describe('dealActions', () => {
 
   it('ignores anything that is not a deck', () => {
     expect(dealActions(widgets(3), 'h1')).toEqual([]);
+  });
+});
+
+describe('DEAL', () => {
+  const game = (extra: Record<string, unknown> = {}) =>
+    ({ id: 'g', widgets: widgets(4), ...extra }) as unknown as TabletopGameDefinition;
+  const deal: TabletopAction = { type: 'DEAL', payload: { deckId: 'deck', perHand: 1 } };
+
+  it('is a seated player’s to send, not a seatless or spectating device’s', () => {
+    expect(authorizeSeatIntent(deal, { spectator: false, seat: 1 }, game())).toBe(true);
+    expect(authorizeSeatIntent(deal, { spectator: false, seat: null }, game())).toBe(false);
+    expect(authorizeSeatIntent(deal, { spectator: true, seat: 1 }, game())).toBe(false);
+  });
+
+  it('is refused for a deck the host locked for players', () => {
+    const locked = widgets(4);
+    locked.deck = { ...locked.deck, lockedForPlayers: true };
+    expect(
+      authorizeSeatIntent(deal, { spectator: false, seat: 1 }, game({ widgets: locked })),
+    ).toBe(false);
+  });
+
+  it('runs a hand’s drop trigger once per dealt card', () => {
+    const table = widgets(4);
+    table.counter = { ...base, id: 'counter', type: 'counter', value: 0 } as TabletopWidget;
+    table.button = {
+      ...base,
+      id: 'button',
+      type: 'button',
+      triggers: [{ on: 'onDrop', holder: 'h1' }],
+      routine: [{ op: 'COUNTER', counter: 'counter', delta: 1 }],
+    } as unknown as TabletopWidget;
+    const next = tabletopReducer(
+      { game: game({ widgets: table }), flyingCards: [] },
+      { type: 'DEAL', payload: { deckId: 'deck', perHand: 2 } },
+    );
+    expect((next.game.widgets.counter as unknown as { value: number }).value).toBe(2);
   });
 });

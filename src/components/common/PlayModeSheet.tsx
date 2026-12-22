@@ -5,12 +5,12 @@
  * games that support both modes (`directModeOf` is null); dice games and single-mode games open directly.
  */
 import React from 'react';
-import { Box, Button, Drawer, Typography } from '@mui/material';
+import { Box, Button, Typography } from '@mui/material';
 import SwapHorizRoundedIcon from '@mui/icons-material/SwapHorizRounded';
 import QrCode2RoundedIcon from '@mui/icons-material/QrCode2Rounded';
 import { useTranslation } from 'react-i18next';
 import type { PlayMode } from '../../lib/catalog/tableCatalog';
-import { safeBottom } from '../../lib/safeArea';
+import { SheetFrame } from './SheetFrame';
 
 export const PlayModeSheet: React.FC<{
   gameTitle: string | null;
@@ -47,24 +47,13 @@ export const PlayModeSheet: React.FC<{
   );
 
   return (
-    <Drawer
+    <SheetFrame
       anchor="bottom"
       open={Boolean(gameTitle)}
       onClose={onClose}
-      PaperProps={{
-        sx: {
-          borderTopLeftRadius: 20,
-          borderTopRightRadius: 20,
-          p: 2,
-          pb: safeBottom(16),
-          maxWidth: 560,
-          mx: 'auto',
-        },
-      }}
+      title={gameTitle}
+      maxWidth={560}
     >
-      <Typography variant="h6" fontWeight={800} sx={{ mb: 1.5 }}>
-        {gameTitle}
-      </Typography>
       <Box display="flex" flexDirection="column" gap={1.5}>
         {option(
           'shared_device',
@@ -79,6 +68,6 @@ export const PlayModeSheet: React.FC<{
           t('games.tabletop.mode_own_devices_hint'),
         )}
       </Box>
-    </Drawer>
+    </SheetFrame>
   );
 };

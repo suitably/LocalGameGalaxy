@@ -108,6 +108,12 @@ export const STORAGE_KEYS = {
   /** Whether the drum percussion lane is judged ('1'); default display-only (#571). */
   MELODIQ_NOTES_JUDGE_PERCUSSION: 'melodiq_notes_judge_percussion',
 
+  /**
+   * Players entered on this device, shared by the setup screens of all games
+   * (`RosterPlayer[]` JSON, `src/modules/player-management/localRoster.ts`).
+   */
+  LOCAL_ROSTER: 'galaxy_local_roster',
+
   // Werewolf game state
   WEREWOLF_STATE: 'werewolf-game-state',
   WEREWOLF_SETUP_PLAYERS: 'werewolf-setup-players',
@@ -225,6 +231,8 @@ export const STORAGE_PREFIXES = {
   ROOM_KEY: 'galaxy_room_key_',
   /** Last state of a room game per party room (Stammtisch resume, `modules/room-game/roomSnapshot.ts`). */
   ROOM_GAME_SNAPSHOT: 'galaxy_room_game_snapshot_',
+  /** "Played tonight" list per party room (`modules/party/logic/playedTonightStore.ts`). */
+  PLAYED_TONIGHT: 'galaxy_played_tonight_',
   GAME_RELAY: 'galaxy_game_relay_',
   /** Running scripted card game per game id (local table or the room this device hosts). */
   TABLETOP_SCRIPTED: 'tabletop_scripted_',

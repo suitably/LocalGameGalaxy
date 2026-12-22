@@ -24,6 +24,16 @@ Start the app (Node.js and PyGObject with GTK4/libadwaita installed):
 cd linux && PYTHONPATH=../../phosh-toolkit/lib:. /usr/bin/python3 -m ludus
 ```
 
+## Screenshots
+
+`LUDUS_DEMO=screenshots` starts the app with fixed demo data and without
+a server; `release.toml` lists the shots that CI takes this way:
+
+```sh
+LUDUS_DEMO=screenshots ../phosh-toolkit/scripts/screenshot.sh -i de.nexumia.Ludus \
+  -a app.server-log -o shot.png -- env PYTHONPATH=linux:../phosh-toolkit/lib /usr/bin/python3 -m ludus
+```
+
 ## Tests
 
 ```sh
@@ -32,7 +42,8 @@ PHOSH_TOOLKIT=../phosh-toolkit /usr/bin/python3 -m pytest -q linux/tests
 
 ## Flatpak
 
-`de.nexumia.Ludus.yml` bundles the app, Node.js, the server and yt-dlp;
+`de.nexumia.Ludus.yml` bundles the app, Node.js, the server, the room
+listener and yt-dlp;
 CI builds it for x86_64 and aarch64 (workflow "Linux app Flatpak"). The
 sandboxed build has no network, so the server's npm packages are listed
 in `flatpak/server-npm-sources.json`. Regenerate it after every change
@@ -47,6 +58,14 @@ python3 linux/flatpak/trim-npm-sources.py server/package-lock.json linux/flatpak
 The second command drops the packages npm installs on other platforms
 only (native TypeScript and esbuild builds for Windows, macOS, ...);
 without it the app's source bundle grows by about 260 MB.
+
+The room listener's Go modules are listed in
+`flatpak/listener-go-sources.json`. Regenerate it after every change of
+`listener/go.sum` (a test checks it):
+
+```sh
+python3 linux/flatpak/generate-listener-go-sources.py listener/go.sum linux/flatpak/listener-go-sources.json
+```
 
 ## Support
 

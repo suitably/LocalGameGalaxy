@@ -2,7 +2,7 @@
 from gi.repository import GLib
 from phosh_toolkit.settings import app_dir
 
-from ludus import APP_ID
+from ludus import APP_ID, demo
 
 
 def _path():
@@ -33,6 +33,8 @@ def load_bool(group, key, default=False):
 
 
 def _save(change):
+    if demo.active():
+        return  # the screenshots must not change the user's settings
     keys = _load()
     change(keys)
     _path().parent.mkdir(parents=True, exist_ok=True)

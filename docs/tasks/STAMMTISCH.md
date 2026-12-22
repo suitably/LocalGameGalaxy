@@ -1,15 +1,15 @@
 ---
 type: Task
 title: 'Stammtisch: a saved party room with remote help (act for a player, show markers)'
-description: 'Spec for a persistent, named party room that every member re-enters with one tap (optionally on app start), plus two ways to help another player from your own device: act for their seat, or place a marker on their screen that shows where to tap. First game: Kniffel.'
+description: 'Spec for a persistent, named party room that every member re-enters with one tap (optionally on app start), plus two ways to help another player from your own device: act for their seat, or place a marker on their screen that shows where to tap. Slices 1-5 are merged; only slice 6 (help in Spieltisch card games, larger-type setting) is open.'
 tags: [party, room-game, stammtisch, assist, markers, kniffel, spec]
-status: draft
+status: stable
 generated:
   at: 2026-11-22T12:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-11-22
-  method: 'Read src/features/party/hooks/{usePartyRoomGame,usePartyLobbyController,useFollowPartyLobby}.ts, src/features/party/logic/{universalPartyManager,partySession}.ts, src/modules/room-game/{roomSync,useRoomEvents,index}.ts, src/modules/sync/roomKeys.ts, src/games/kniffel/{KniffelRoomGame.tsx,logic/kniffelRoom.ts}, src/games/tabletop/scripted/logic/session.ts (sessionAllows).'
+  at: 2026-12-21
+  method: 'Slices 1-5 and both former unverified notes checked with grep on main fec0217: src/lib/storageKeys.ts, src/features/party/logic/stammtisch.ts, src/modules/party/{hooks/usePartyRoomGame,hooks/useSealedPartyGame,hooks/useRoomMarkers,logic/partyHelp,logic/universalPartyManager}.ts, src/modules/room-game/{useRoomReducer,roomSync,roomSnapshot}.ts, src/games/kniffel/logic/kniffelRoom.ts, src/games/tabletop/scripted/{hooks/useRoomSession,logic/sessionStore}.ts.'
 sources:
   - 'src/features/party/hooks/usePartyRoomGame.ts'
   - 'src/modules/party/logic/universalPartyManager.ts'
@@ -54,7 +54,7 @@ sources:
 - **Consent on the helped device.** A player grants help on their own device ("Let others help me": everyone in the room, or chosen players). The grant is part of that player's roster entry: new optional field `PartyPlayer.helpers?: string[] | 'all'`, merged like the rest of the entry (`updatedAt` wins). Only the player's own device writes it.
 - **Generic in `usePartyRoomGame`**, not per game: the host wraps the game's `authorize` — an action from `from` is allowed if `authorize(state, action, from)` passes, or if `from` is a helper of some player `p` and `authorize(state, action, p)` passes. Kniffel, Knister and Qwixx get it at once; their reducers do not change.
 - The hook returns `canActFor(playerId)`; the game's UI enables its controls when the active player is me **or** someone I may help (Kniffel: `myTurn` in `KniffelRoomGame.tsx`).
-- **Visible on the helped device:** a short notice per action from someone else on their behalf ("Max rolled for you", "Max entered Full House"). Needs the sender in the applied action: the host stamps `by` (actual sender) when it differs from the acting seat. **Unverified:** whether `useRoomReducer` exposes the sender to the reducer or only to `authorize` — check before slice 2.
+- **Visible on the helped device:** a short notice per action from someone else on their behalf ("Max rolled for you", "Max entered Full House"). As built: `useRoomReducer` passes the sender only to `authorize`, not to the reducer (`roomSync.ts` `hostApply`), so no `by` is stamped. The helper's device sends a `helped` live event (`HELP_GAME_KEY`, `dispatchFor` in `usePartyRoomGame.ts`), shown by `PartyHelpNotice`. The grant is all-or-nothing (`PlayerHelpers = 'all'`), see [open-questions Q42](../open-questions.md).
 - Trust boundary unchanged: anyone with the room key can claim any player id; help adds no new exposure beyond that.
 
 ### 3.3 Help, mode B — markers ("tap here")
@@ -84,7 +84,7 @@ sources:
 - **Host change (slice 2) — general, not Stammtisch-only.** Today a running match does not survive a host change: the host's `RoomStatePeer` is the only authoritative copy (`roomPeerRegistry.ts` header), a new host starts from `initialState`, and `usePartyRoomGame` deals again (`needsStart`). Guests hold the last state they rendered.
   - **Every room game on `useRoomReducer`** (Kniffel, Knister, Qwixx and the other non-sealed room games): a guest that takes over seeds its host peer from its last received state (higher `rev` wins). Lives in `modules/room-game`, so it applies in any party room.
   - **Stammtisch only, on top:** the host also persists the state per room and game, so a match can be paused and resumed on a later day, even when everyone was offline in between.
-  - **Sealed games** (Spieltisch card games, Werewolf, Imposter via `SealedRoomPeer`): guests only have their own sealed view, so a guest cannot resume. The match continues only when the old host returns with its persisted state; otherwise the new host asks to start a new game. **Unverified:** whether the sealed host already persists enough (`sessionStore.ts` keeps the Spieltisch session for the owner) — check in slice 2.
+  - **Sealed games** (Spieltisch card games, Werewolf, Imposter via `SealedRoomPeer`): guests only have their own sealed view, so a guest cannot resume. The match continues only when the old host returns with its persisted state; otherwise the new host asks to start a new game. As built: the Spieltisch host saves its session to storage, one slot per script (`useRoomSession.ts`, `sessionStore.ts` `saveSession`). Werewolf and Imposter (`useSealedPartyGame`) store nothing, so their match ends when the host's page is closed or reloaded, see [open-questions Q43](../open-questions.md).
 - **Help scope (slice 3):** a grant applies to everyone in the room by default; the player can narrow it to chosen players.
 - **Markers (slice 4):** need no grant — they only point, never act.
 - **Open Stammtisch on start (slice 1):** off by default, switched on per device.
@@ -98,3 +98,4 @@ sources:
 | 3     | done (Kniffel turn, Knister sheet picker, Qwixx roll only: its sheets stay on the owner's device) |
 | 4     | done (Kniffel, Knister, Qwixx targets)                                                            |
 | 5     | done (party room; the single-device game keeps the house rules)                                   |
+| 6     | open (needs a separate decision, §4)                                                              |

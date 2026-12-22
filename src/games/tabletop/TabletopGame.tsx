@@ -28,7 +28,7 @@ import { TabletopHostView } from './components/views/TabletopHostView';
 import { TabletopScreenView } from './components/views/TabletopScreenView';
 import { TableLoadScreen } from './components/views/TableLoadScreen';
 import type { TabletopGameDefinition } from './logic/types';
-import { useFollowPartyLobby } from '../../modules/party';
+import { useFollowPartyLobby, recordPlayedTabletop } from '../../modules/party';
 
 export function TabletopGame() {
   const { t } = useTranslation();
@@ -73,6 +73,17 @@ export function TabletopGame() {
       if (!resolved) throw new Error(t('games.tabletop.load_error', { gameId }));
       setOrigin(resolved.origin);
       const game = localizeLabels(resolved.game, (key, options) => String(t(key, options)));
+      if (roomId && ownsState && (resolved.origin === 'device' || resolved.origin === 'server')) {
+        // the untranslated name, so two hosts with other languages name the game alike
+        const { name, author, updatedAt } = resolved.game;
+        void recordPlayedTabletop(roomId, {
+          id: gameId,
+          origin: resolved.origin,
+          name,
+          author,
+          updatedAt,
+        });
+      }
       dispatch({ type: 'LOAD_GAME', payload: game });
       // Phones take the host's state; only the owner deals a fresh game (#670).
       if (ownsState) {
@@ -210,5 +221,10 @@ export function TabletopGame() {
   }
 
   // 4. Default: Lobby View
-  return <TabletopLobbyView onOpen={(route) => navigate(route)} />;
+  return (
+    <TabletopLobbyView
+      onOpen={(route) => navigate(route)}
+      workshopId={searchParams.get('workshop')}
+    />
+  );
 }

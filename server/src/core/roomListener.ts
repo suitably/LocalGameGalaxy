@@ -1,10 +1,10 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import type { Hono } from 'hono';
 import type { HonoEnv } from './types';
 import { requireAuth, requireMasterToken } from './auth';
+import { lanAddresses } from './lanAddresses';
 
 /**
  * Room listener (ADR-0014 path A): the server starts the helper `nexumia-listener`
@@ -82,19 +82,6 @@ export function roomListenerSettings(
     udpPort: Number.isInteger(port) && port > 0 && port < 65536 ? port : DEFAULT_UDP_PORT,
     dataDir,
   };
-}
-
-/** This device's IPv4 addresses in local networks (the listener is IPv4 only). */
-function lanAddresses(
-  interfaces: ReturnType<typeof os.networkInterfaces> = os.networkInterfaces(),
-): string[] {
-  const found: string[] = [];
-  for (const list of Object.values(interfaces)) {
-    for (const entry of list ?? []) {
-      if (entry.family === 'IPv4' && !entry.internal) found.push(entry.address);
-    }
-  }
-  return found;
 }
 
 export interface RoomListenerOptions {
