@@ -93,6 +93,7 @@ const MelodiqGameContent: React.FC = () => {
   useMelodiqHeader({
     currentView,
     setCurrentView: handleSetCurrentView,
+    sessionTitle: selectedSong ? `${selectedSong.title} · ${selectedSong.artist}` : undefined,
     isClient,
     isTVConnected,
     disconnectTV,
@@ -124,6 +125,8 @@ const MelodiqGameContent: React.FC = () => {
   return (
     <Box
       sx={{
+        // Anchor of the session layer
+        position: 'relative',
         width: '100%',
         height: '100%',
         overflow: 'hidden',

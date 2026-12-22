@@ -24,6 +24,8 @@ import { currentScreenPlatform, screenOrigin } from '../../../lib/secondScreen';
 interface UseMelodiqHeaderProps {
   currentView: string;
   setCurrentView: (view: string) => void;
+  /** Header title while the session is on screen. */
+  sessionTitle?: string;
   loadingProgress?: LoadingProgress | null;
   refreshSongs?: () => Promise<void>;
   isClient: boolean;
@@ -37,6 +39,7 @@ interface UseMelodiqHeaderProps {
 export const useMelodiqHeader = ({
   currentView,
   setCurrentView,
+  sessionTitle,
   isClient,
   isTVConnected,
   disconnectTV,
@@ -164,6 +167,17 @@ export const useMelodiqHeader = ({
 
       setHeader(t('melodiq.title'), headerActions, homeAction, null, false, isClient);
       setCustomHeaderActions(tvModeActions);
+    } else if (currentView === 'Session') {
+      // The arrow minimises. Not through history: the session has no entry of its own.
+      setHeader(
+        sessionTitle ?? t('melodiq.title'),
+        [],
+        () => callbacksRef.current.setCurrentView('Home'),
+        null,
+        false,
+        isClient,
+      );
+      setCustomHeaderActions(null);
     } else {
       // Sub views have no own top bar: the page title names the screen, the back arrow leaves it.
       const subViewTitle =
@@ -174,6 +188,7 @@ export const useMelodiqHeader = ({
   }, [
     active,
     currentView,
+    sessionTitle,
     isClient,
     clientRole,
     setHostSettingsOpen,

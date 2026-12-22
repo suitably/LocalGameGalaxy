@@ -25,7 +25,7 @@ const MelodiqSessionContent = forwardRef(
         <Box
           sx={{
             bgcolor: 'black',
-            height: '100dvh',
+            height: '100%',
             color: 'white',
             display: 'flex',
             flexDirection: 'column',
@@ -50,7 +50,7 @@ const MelodiqSessionContent = forwardRef(
         <Box
           sx={{
             bgcolor: 'black',
-            height: '100dvh',
+            height: '100%',
             color: 'white',
             display: 'flex',
             alignItems: 'center',
@@ -98,7 +98,7 @@ const SessionCrashed: React.FC<{ onExit: () => void }> = ({ onExit }) => {
     <Box
       sx={{
         bgcolor: 'black',
-        height: '100dvh',
+        height: '100%',
         color: 'white',
         display: 'flex',
         flexDirection: 'column',
