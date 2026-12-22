@@ -26,7 +26,7 @@ export interface MelodiqRoomTransport {
   selfId: string;
 }
 
-/** Phone side: the link to the host as `PhoneClientEngine` gets it from `useWebRTCClient`. */
+/** Phone side: the link to the host as `PhoneClientEngine` gets it from `usePhoneConnection`. */
 interface PhoneRoomInput {
   link: PeerClientLike;
   roomId: string;

@@ -34,7 +34,7 @@ Background: [ADR-0012](../adr/0012-linux-host-app.md), current state: [linux-hos
 2. **Downloads in the app** (after 1): list of download jobs (`GET /api/usdb/jobs`) and free space; search and start stay in the web app.
 3. **Offline web app:** the server serves the built SPA, so hosting needs no internet for the app itself (songs still do). Needs a server change and a decision on CORS/origin for the pairing link.
 4. **Game inside the app window** (proposed in ADR-0012): `RTCPeerConnection` bridge to the Node server; decide after step 1.
-5. **Module updates:** the toolkit's `update-check.yml` for the manifest's `x-checker-data`, and a check that `server-npm-sources.json` matches `server/package-lock.json`.
+5. **Module updates:** the toolkit's `update-check.yml` for the manifest's `x-checker-data` (the check that `server-npm-sources.json` matches `server/package-lock.json` exists, [linux-host-app §6](../tech/linux-host-app.md#6-flatpak)).
 6. **Room listener on the phone** (with step 1): check that the log shows `[RoomListener] ready on UDP 47800` and that a guest reaches the room directly. Open UDP 47800 in the phone's firewall if it has one.
 
 ## Later: Android host without the helper
