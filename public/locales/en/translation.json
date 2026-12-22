@@ -3485,5 +3485,11 @@
     "waiting": "Waiting for the host phone…",
     "newCode": "New code",
     "openHub": "Open the game hub"
+  },
+  "localNetwork": {
+    "title": "Allow local network access",
+    "message": "Nexumia needs access to your local network to reach the companion server, other players’ devices and a TV. You can change this later in the Android settings for Nexumia, under Permissions > Nearby devices.",
+    "allow": "Allow",
+    "later": "Not now"
   }
 }

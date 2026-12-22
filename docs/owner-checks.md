@@ -18,6 +18,16 @@ sources:
 
 Each section belongs to a closed issue. Everything that works without a device, an account, a secret or an upstream release is done in code, tests and docs; the boxes below were **not** run by an agent. Tick a box (or delete the section) when done; open a new issue if a check fails.
 
+## #965 — Capacitor 9 on real devices
+
+Done without a device: migration against the `@capacitor/cli` 9.2 Android template, web build, `cap sync`, unit tests, and the APK build in CI (`android.yml`). The app was never started on Android.
+
+- [ ] Install the **release** APK (R8) on a phone: splash screen, start, status bar and navigation bar readable in light and dark system theme.
+- [ ] Safe areas in portrait and landscape, including one device on Android 14 or older if available; keyboard does not cover inputs.
+- [ ] Android 17: the local network explanation appears once; after "Allow", LAN play with the companion server works. After "Not now", the Android settings path works.
+- [ ] Back button: closes dialogs, then navigates, then exits.
+- [ ] Android TV: the checks under #917 with this build.
+
 ## #917 — Nexumia app on an Android TV
 
 Done without a TV: manifest, banner and `TvDevicePlugin` (debug APK built with `@capacitor/cli` 8; `aapt2 dump badging` shows a leanback-launchable activity, the banner and no required features), and the pairing between a TV page and a phone page in two browsers over the public trackers. `main` is back on `@capacitor/cli` 8 (#946).

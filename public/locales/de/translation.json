@@ -3485,5 +3485,11 @@
     "waiting": "Warte auf das Host-Handy…",
     "newCode": "Neuer Code",
     "openHub": "Spiele-Hub öffnen"
+  },
+  "localNetwork": {
+    "title": "Zugriff auf das lokale Netzwerk erlauben",
+    "message": "Nexumia braucht Zugriff auf dein lokales Netzwerk, um den Companion-Server, die Geräte der Mitspielenden und einen Fernseher zu erreichen. Du kannst das später in den Android-Einstellungen von Nexumia unter Berechtigungen > Geräte in der Nähe ändern.",
+    "allow": "Erlauben",
+    "later": "Nicht jetzt"
   }
 }
