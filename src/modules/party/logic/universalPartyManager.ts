@@ -17,7 +17,7 @@ import { devicePublicKey } from '../../room-game/sealed';
 import { handOverHost } from './hostHandover';
 import { isHostJoin } from './hostJoin';
 import { endsKeptGame, type SeenGame } from './lobbyReturn';
-import { partyStandby } from './partyStandby';
+import { partyStandby, type StandbyStatus } from './partyStandby';
 import { addPresencePlayer, assignSlots, mergeIncomingState, removePlayer } from './partyRoster';
 import {
   createdState,
@@ -428,7 +428,9 @@ class UniversalPartyManager {
       const now = Date.now();
       this.hearing = { since: hearingSince(this.hearing.since, this.hearing.last, now), last: now };
       this.lastSeen.set(incoming.player.id, now);
-      if (partyStandby.learnKey(roomId, incoming.player.id, incoming.sealKey)) this.shareRoomRole();
+      if (partyStandby.learnKey(roomId, incoming.player.id, incoming.sealKey)) {
+        this.notifyListeners();
+      }
       if (this.currentRoomState && this.currentRoomState.roomId === roomId) {
         const updated = addPresencePlayer(this.currentRoomState, incoming.player, Date.now());
         if (updated) {
@@ -504,7 +506,9 @@ class UniversalPartyManager {
     const gameSent = roomPeersIdle(roomId);
     if (!gameSent) return this.finishHandover(roomId, targetId);
     const late = new Promise((resolve) => setTimeout(resolve, HANDOVER_WAIT_MS));
-    void Promise.race([gameSent, late]).then(() => this.finishHandover(roomId, targetId));
+    // Also when sending failed: the new host can still ask this device for the game.
+    const finish = () => void this.finishHandover(roomId, targetId);
+    void Promise.race([gameSent, late]).then(finish, finish);
     return true;
   }
 
@@ -610,11 +614,27 @@ class UniversalPartyManager {
     return true;
   }
 
+  /** Whether this device could give `playerId` a copy of the game. */
+  public standbyStatus(roomId: string, playerId: string): StandbyStatus {
+    return partyStandby.status(roomId, playerId);
+  }
+
+  /** Whether this device became host of a running game it does not run yet (`gameArrived`). */
+  public inheritsGame(roomId: string): boolean {
+    const state = this.currentRoomState;
+    return state?.roomId === roomId && this.isHost(roomId) && partyStandby.inheritsGame(state);
+  }
+
+  public gameArrived(roomId: string): void {
+    partyStandby.gameArrived(roomId);
+  }
+
   /** The host takes a player out of the room (e.g. a phone that went away). */
   public removeFromParty(roomId: string, playerId: string): PartyRoomState | null {
     if (this.currentRoomState?.roomId !== roomId || playerId === this.getMyPlayerId()) return null;
     // A removed standby host is not one any more, also if it joins again.
     if (partyStandby.chosen(roomId) === playerId) this.chooseStandby(roomId, null);
+    partyStandby.forgetPlayer(roomId, playerId);
     const updated = removePlayer(this.currentRoomState, playerId, Date.now());
     this.publishPartyState(updated);
     return updated;

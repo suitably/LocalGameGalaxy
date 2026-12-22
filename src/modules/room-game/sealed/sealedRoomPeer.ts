@@ -25,8 +25,8 @@ import {
 import type { RoomRole } from '../roomPeerRegistry';
 import { adoptHost } from '../roomSnapshot';
 import type { RoomTransport } from '../roomTransport';
-import type { SealedBox } from './sealCrypto';
 import { SealChannel, isSealingSupported } from './sealChannel';
+import { SeatSealer } from './seatSealer';
 import type {
   Mirror,
   SealedGame,
@@ -63,6 +63,7 @@ export class SealedRoomPeer<S, A, V> {
   /** Host: what was sent last as a mirror (run, rev and receiver), so repeats are skipped. */
   private mirrored = '';
   private rivalAnsweredAt = 0;
+  private hostsRoomSince: number | null = null;
   private rev = 0;
   /** Host: this run's epoch (above every run this device saw). Guest: the epoch of the shown view. */
   private epoch: number | undefined;
@@ -71,8 +72,8 @@ export class SealedRoomPeer<S, A, V> {
   /** Mirrors use the device's lasting key, views a key of this peer only. */
   private readonly mirrorChannel: SealChannel;
   private readonly sealing: boolean;
-  private readonly keys = new Map<string, string>();
-  private readonly registered = new Map<number, string>();
+  /** Host: the keys the guests sent with their `hello`. */
+  private readonly seats: SeatSealer;
   private unsubscribe: (() => void) | null = null;
   private chain: Promise<void> = Promise.resolve();
   /** Guest: seated in the last views, but nothing in them this device could open. */
@@ -87,6 +88,7 @@ export class SealedRoomPeer<S, A, V> {
     this.hosting = opts.isHost;
     this.sealing = opts.supported ?? isSealingSupported();
     this.channel = new SealChannel(this.sealing);
+    this.seats = new SeatSealer(this.channel);
     this.mirrorChannel = new SealChannel(this.sealing, opts.keyPair);
     if (opts.isHost) {
       this.view = this.ownView();
@@ -129,12 +131,25 @@ export class SealedRoomPeer<S, A, V> {
     return !this.hosting && (this.view === null || this.seatMissing || this.hostsRoom);
   }
 
+  /** A new host without the game does not start one by itself: the old host may still run it. */
+  get waitingSince(): number | null {
+    return this.hosting ? null : this.hostsRoomSince;
+  }
+
+  /** This device hosts the room and its player gave up on the running game. */
+  startAgain(): void {
+    this.enqueue(async () => {
+      if (!this.hosting && this.hostsRoom) await this.hostFrom(this.opts.initialState, 0);
+    });
+  }
+
   update(opts: Partial<Pick<SealedPeerOptions<S, V>, 'onChange' | 'onState'>>): void {
     this.opts = { ...this.opts, ...opts };
   }
 
   setRoomRole(role: RoomRole): void {
     this.role = role;
+    this.hostsRoomSince = this.hostsRoom ? (this.hostsRoomSince ?? Date.now()) : null;
     if (!this.mayHoldMirror) this.mirror = null;
     this.enqueue(() => this.followRoom());
   }
@@ -189,10 +204,11 @@ export class SealedRoomPeer<S, A, V> {
   /** The room's host or its standby host changed. */
   private async followRoom(): Promise<void> {
     if (!this.hosting) {
-      if (!this.hostsRoom) return;
-      await this.takeOver();
-      // The last mirror can arrive before this device knows its role: the old host sends it again.
-      if (!this.hosting && this.unsubscribe) await this.hello();
+      if (this.hostsRoom) await this.takeOver();
+      // A mirror sent before this device knew its role was refused: the host sends it again.
+      if (!this.hosting && this.mayHoldMirror && !this.mirror && this.unsubscribe) {
+        await this.hello();
+      }
       return;
     }
     if (!this.unsubscribe) return;
@@ -205,12 +221,16 @@ export class SealedRoomPeer<S, A, V> {
   private async takeOver(): Promise<void> {
     if (this.hosting || !this.mirror || !this.canContinue) return;
     const { state, rev, epoch } = this.mirror;
+    await this.hostFrom(adoptHost(state, this.opts.playerId), rev + 1, epoch);
+  }
+
+  private async hostFrom(state: S, rev: number, epoch = 0): Promise<void> {
     this.hosting = true;
     this.mirror = null;
     this.seatMissing = false;
-    this.state = adoptHost(state, this.opts.playerId);
-    this.rev = rev + 1;
-    this.epoch = nextHostEpoch(Date.now(), Math.max(epoch ?? 0, this.epoch ?? 0));
+    this.state = state;
+    this.rev = rev;
+    this.epoch = nextHostEpoch(Date.now(), Math.max(epoch, this.epoch ?? 0));
     this.view = this.ownView();
     this.opts.onState?.(this.state);
     this.opts.onChange(this.view, this.rev);
@@ -224,8 +244,7 @@ export class SealedRoomPeer<S, A, V> {
     this.rev = 0;
     this.epoch = undefined;
     this.askedRev = -1;
-    this.keys.clear();
-    this.registered.clear();
+    this.seats.clear();
     this.mirrored = '';
     if (this.view !== null) this.opts.onChange(this.view, this.rev);
   }
@@ -302,7 +321,7 @@ export class SealedRoomPeer<S, A, V> {
     for (const [seat, id] of this.game.playerIds(this.state).entries()) {
       if (id === this.opts.playerId) continue;
       const mine = this.game.viewFor(this.state, seat);
-      const box = await this.sealFor(seat, id, mine);
+      const box = await this.seats.sealFor(seat, id, mine);
       if (box) seats[id] = { sealed: box };
       else if (!this.sealing) seats[id] = { clear: mine };
     }
@@ -317,21 +336,11 @@ export class SealedRoomPeer<S, A, V> {
     });
   }
 
-  private async sealFor(seat: number, id: string, view: V): Promise<SealedBox | undefined> {
-    const jwk = this.keys.get(id);
-    if (!jwk) return undefined;
-    if (this.registered.get(seat) !== jwk) {
-      await this.channel.registerSeat(seat, JSON.parse(jwk) as JsonWebKey);
-      this.registered.set(seat, jwk);
-    }
-    return this.channel.sealFor(seat, view);
-  }
-
   private async receive(msg: SealedRoomMessage<A, V> | null | undefined): Promise<void> {
     if (!msg || msg.from === this.opts.playerId) return;
     if (this.hosting && !(msg.kind === 'views' && (await this.meetRival(msg)))) {
       if (msg.kind === 'hello') {
-        if (msg.key) this.keys.set(msg.from, JSON.stringify(msg.key));
+        if (msg.key) this.seats.learn(msg.from, msg.key);
         // It asks because it lacks something: send its mirror again too.
         if (msg.from === this.role?.mirrorTo?.id) this.mirrored = '';
         await this.publish();

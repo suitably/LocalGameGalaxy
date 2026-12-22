@@ -2920,7 +2920,16 @@
     "lobbyTitle": "Party room",
     "room": "Party room",
     "invitePrompt": "Invite friends: Scan once for the entire game night.",
+    "gameWait": {
+      "text": "You host now, but the running game has not arrived from the previous host. The app keeps asking for it.",
+      "restart": "Start again",
+      "confirm": "End it and start again",
+      "confirmMessage": "The running game ends for everyone, also if the previous host still has it."
+    },
     "standby": {
+      "notWorking": "{{name}}'s device is not getting a copy of the game right now.",
+      "noKey": "This device cannot be the backup yet: it has not sent an encryption key. If this stays, open the app there over https or update it.",
+      "disputed": "Two devices claim to be {{name}}, so none of them gets a copy. If the app data on that device was cleared, remove {{name}} from the room and let them join again.",
       "hint": "A backup device lets Imposter, Werewolf and the card games with rules go on if this device fails.",
       "switch": "{{name}}'s device is the backup",
       "confirmTitle": "Use as backup device?",

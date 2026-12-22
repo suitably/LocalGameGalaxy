@@ -11,6 +11,7 @@ import React, { useState } from 'react';
 import { Alert, Button, CircularProgress, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { PartyGameWait } from './PartyGameWait';
 import { universalPartyManager } from '../logic/universalPartyManager';
 import { CONNECTING_TOO_LONG_MS, waitedTooLong } from '../logic/roomHealth';
 import { useLostHostNotice } from '../hooks/useLostHostNotice';
@@ -55,6 +56,7 @@ export const PartyRoomConnecting: React.FC<{
   };
   return (
     <Stack alignItems="center" gap={2} py={6}>
+      <PartyGameWait roomId={room} />
       <Alert severity="warning" sx={{ width: '100%' }}>
         {t(health.brokerDown ? 'party.status.offline' : 'party.status.noAnswer')}
       </Alert>
@@ -68,12 +70,22 @@ export const PartyRoomConnecting: React.FC<{
   );
 };
 
-export const PartyRoomNotices: React.FC<{
+interface NoticesProps {
   roomId: string | null;
   /** The device running the game (it stays the game's host after a takeover in the lobby). */
   hostId?: string;
+  /** Off in the lobby. */
   showHostAway?: boolean;
-}> = ({ roomId, hostId, showHostAway = true }) => {
+}
+
+export const PartyRoomNotices: React.FC<NoticesProps> = (props) => (
+  <>
+    {props.showHostAway !== false && <PartyGameWait roomId={props.roomId} />}
+    <ConnectionNotice {...props} />
+  </>
+);
+
+const ConnectionNotice: React.FC<NoticesProps> = ({ roomId, hostId, showHostAway = true }) => {
   const { t } = useTranslation();
   const { brokerDown, directLost, hostAway, tooLarge, retry } = usePartyRoomHealth(roomId, hostId);
   const lost = useLostHostNotice(roomId, hostId);

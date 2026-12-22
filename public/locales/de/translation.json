@@ -2920,7 +2920,16 @@
     "lobbyTitle": "Party-Raum",
     "room": "Party-Raum",
     "invitePrompt": "Freunde einladen: 1× scannen für den ganzen Abend.",
+    "gameWait": {
+      "text": "Du bist jetzt Host, aber das laufende Spiel ist noch nicht vom vorherigen Host angekommen. Die App fragt weiter danach.",
+      "restart": "Neu starten",
+      "confirm": "Beenden und neu starten",
+      "confirmMessage": "Das laufende Spiel endet für alle, auch wenn der vorherige Host es noch hat."
+    },
     "standby": {
+      "notWorking": "Das Gerät von {{name}} bekommt gerade keine Kopie des Spiels.",
+      "noKey": "Dieses Gerät kann noch nicht der Ersatz sein: Es hat keinen Schlüssel geschickt. Bleibt das so, öffne die App dort über https oder aktualisiere sie.",
+      "disputed": "Zwei Geräte geben sich als {{name}} aus, deshalb bekommt keines eine Kopie. Wurden auf dem Gerät die App-Daten gelöscht, entferne {{name}} aus dem Raum und lass neu beitreten.",
       "hint": "Mit einem Ersatzgerät gehen Imposter, Werwolf und die Kartenspiele mit Regeln weiter, wenn dieses Gerät ausfällt.",
       "switch": "Das Gerät von {{name}} ist der Ersatz",
       "confirmTitle": "Als Ersatzgerät verwenden?",

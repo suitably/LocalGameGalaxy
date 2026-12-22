@@ -43,8 +43,6 @@ async function roomWithTwoStandbys(roomId: string) {
   };
   await ping('ben', key('b'));
   await ping('cleo', key('c'));
-  // Someone else claims to be Ben.
-  await ping('ben', key('x'));
   return { roles, stop, ping, key, done: () => other.disconnect() };
 }
 
@@ -140,6 +138,48 @@ describe('universalPartyManager host handover (ADR-0015)', () => {
     expect(stop).toHaveBeenCalled();
     expect(universalPartyManager.chooseStandby(roomId, 'ben')).toBe(false);
     releaseRoomPeers(roomId);
+    done();
+  });
+
+  it('stops the mirror and says why when a second device claims to be the standby', async () => {
+    const roomId = 'STANDBY3';
+    const { roles, ping, key, done } = await roomWithTwoStandbys(roomId);
+    universalPartyManager.chooseStandby(roomId, 'ben');
+    expect(universalPartyManager.standbyStatus(roomId, 'ben')).toBe('ready');
+    const told = vi.fn();
+    const stop = universalPartyManager.onPartyUpdate(told);
+    told.mockClear();
+    await ping('ben', key('x'));
+    await vi.waitFor(() => expect(roles.at(-1)?.mirrorTo).toBeNull());
+    expect(told).toHaveBeenCalled();
+    expect(universalPartyManager.standbyStatus(roomId, 'ben')).toBe('disputed');
+    stop();
+    universalPartyManager.leaveParty(roomId);
+    done();
+  });
+
+  it.each([
+    { name: 'fails', idle: () => Promise.reject(new Error('no key')), waitMs: 0 },
+    { name: 'hangs', idle: () => new Promise<void>(() => {}), waitMs: 1000 },
+  ])('hands the room over when sending the game $name', async ({ name, idle, waitMs }) => {
+    const roomId = `HANDOVER-${name.toUpperCase()}`;
+    const { done } = await roomWithTwoStandbys(roomId);
+    universalPartyManager.launchGame(roomId, 'werewolf');
+    retainRoomPeer('sealed', roomId, () => ({ stop: () => {}, idle }));
+    vi.useFakeTimers();
+    try {
+      expect(universalPartyManager.handOverHost(roomId, 'ben')).toBe(true);
+      if (waitMs > 0) {
+        await vi.advanceTimersByTimeAsync(waitMs - 1);
+        expect(universalPartyManager.isHost(roomId)).toBe(true);
+      }
+      await vi.advanceTimersByTimeAsync(1);
+      expect(universalPartyManager.isHost(roomId)).toBe(false);
+      expect(universalPartyManager.getRoomState()?.hostId).toBe('ben');
+    } finally {
+      vi.useRealTimers();
+    }
+    universalPartyManager.leaveParty(roomId);
     done();
   });
 });

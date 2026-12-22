@@ -36,6 +36,10 @@ interface KeptPeer {
   readonly canContinue?: boolean;
   /** Resolves when everything this peer had to send so far is out; only peers that send later. */
   idle?(): Promise<void>;
+  /** Since when this device hosts the room and waits for the game from the old host, or `null`. */
+  readonly waitingSince?: number | null;
+  /** Gives up waiting: this device starts the game again from the beginning. */
+  startAgain?(): void;
 }
 
 interface Entry {
@@ -77,6 +81,15 @@ export function forgetRoomRole(roomId: string): void {
 /** Whether a game with secrets kept here for `roomId` could go on if this device became host. */
 export function canContinueRoomGame(roomId: string): boolean {
   return [...peers.values()].some((e) => e.roomId === roomId && e.peer.canContinue === true);
+}
+
+/** The kept game of `roomId` that waits for its state from the old host, or `null`. */
+export function waitingRoomGame(roomId: string): { since: number; startAgain: () => void } | null {
+  for (const { roomId: id, peer } of peers.values()) {
+    if (id !== roomId || peer.waitingSince == null) continue;
+    return { since: peer.waitingSince, startAgain: () => peer.startAgain?.() };
+  }
+  return null;
 }
 
 /** Until the kept peers of `roomId` have sent what they had to; `null` if none sends later. */

@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getRoomTransport } from '../../../../modules/room-game';
 import { retainSealedPeer } from '../../../../modules/room-game/sealed';
-import { usePartyRoomPlayers } from '../../../../modules/party';
+import { useGameArrived, usePartyRoomPlayers, useStartsGame } from '../../../../modules/party';
 import { SealedRoomPeer } from '../logic/sealedRoomPeer';
 import { allowedFromPacket } from '../logic/sealedViews';
 import { emptySession, type SessionAction } from '../logic/session';
@@ -17,7 +17,9 @@ import { loadSession, saveSession } from '../logic/sessionStore';
 
 export function useRoomSession(scriptId: string, roomId: string) {
   const party = usePartyRoomPlayers(roomId);
-  const { myId, isHost: openedAsHost } = party;
+  const { myId } = party;
+  // A host that got the room during this game waits for the game instead of dealing a new one.
+  const openedAsHost = useStartsGame(roomId, party.isHost);
   const [, setTick] = useState(0);
   const peer = useMemo(() => {
     const channel = `cards-${scriptId}_${roomId}`;
@@ -45,6 +47,8 @@ export function useRoomSession(scriptId: string, roomId: string) {
     // A kept peer goes on without this page (`releaseRoomPeers` ends it).
     return () => peer.update({ onChange: () => {} });
   }, [peer]);
+
+  useGameArrived(roomId, peer.isHost);
 
   const packet = peer.current;
   const synced = peer.isSynced;

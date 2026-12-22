@@ -18,6 +18,7 @@ import {
   retainSealedPeer,
   type SealedGame,
 } from '../../room-game/sealed';
+import { useGameArrived, useStartsGame } from './useInheritedGame';
 import { useFollowPartyLobby } from './useFollowPartyLobby';
 import { usePartyRoomPlayers } from './usePartyRoomPlayers';
 
@@ -38,7 +39,9 @@ export function useSealedPartyGame<S, A, V>({
   useFollowPartyLobby(roomId);
   useWakeLock(true);
   const party = usePartyRoomPlayers(roomId);
-  const { myId, isHost: openedAsHost } = party;
+  const { myId } = party;
+  // A host that got the room during this game waits for the game instead of dealing a new one.
+  const openedAsHost = useStartsGame(roomId, party.isHost);
   const [, setTick] = useState(0);
 
   const peer = useMemo(() => {
@@ -66,6 +69,8 @@ export function useSealedPartyGame<S, A, V>({
     // A kept peer goes on without this page (`releaseRoomPeers` ends it).
     return () => peer.update({ onChange: () => {} });
   }, [peer]);
+
+  useGameArrived(roomId, peer.isHost);
 
   const synced = peer.isSynced;
   // A guest keeps asking until the host sent its own view (the broker may still connect, or its

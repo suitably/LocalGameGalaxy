@@ -5,7 +5,7 @@
  * device is lost. Its owner could read that copy, so switching it on asks first and says so.
  */
 import React, { useState } from 'react';
-import { FormControlLabel, Switch, Typography } from '@mui/material';
+import { Alert, Box, FormControlLabel, FormHelperText, Switch, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import {
@@ -28,21 +28,35 @@ export const PartyStandbyChoice: React.FC<{ room: PartyRoomState; candidates: Pa
       <Typography variant="body2" color="text.secondary">
         {t('party.standby.hint')}
       </Typography>
-      {candidates.map((player) => (
-        <FormControlLabel
-          key={player.id}
-          label={t('party.standby.switch', { name: player.name })}
-          control={
-            <Switch
-              checked={player.id === chosen}
-              onChange={(_, on) => {
-                if (on) setAskFor(player.id);
-                else universalPartyManager.chooseStandby(room.roomId, null);
-              }}
+      {candidates.map((player) => {
+        const { name } = player;
+        const isChosen = player.id === chosen;
+        const status = universalPartyManager.standbyStatus(room.roomId, player.id);
+        const problem = status === 'ready' ? null : t(`party.standby.${status}`, { name });
+        return (
+          <Box key={player.id}>
+            <FormControlLabel
+              label={t('party.standby.switch', { name })}
+              control={
+                <Switch
+                  checked={isChosen}
+                  disabled={problem !== null && !isChosen}
+                  onChange={(_, on) => {
+                    if (on) setAskFor(player.id);
+                    else universalPartyManager.chooseStandby(room.roomId, null);
+                  }}
+                />
+              }
             />
-          }
-        />
-      ))}
+            {problem && isChosen && (
+              <Alert severity="warning">
+                {t('party.standby.notWorking', { name })} {problem}
+              </Alert>
+            )}
+            {problem && !isChosen && <FormHelperText>{problem}</FormHelperText>}
+          </Box>
+        );
+      })}
       <ConfirmDialog
         open={asked !== undefined}
         title={t('party.standby.confirmTitle')}

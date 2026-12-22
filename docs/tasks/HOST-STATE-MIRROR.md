@@ -61,13 +61,14 @@ A deliberate trade-off, not a protection against a determined player:
 - **Whoever hosts** can do the same: the host's device always holds the whole state. This includes a new host after a handover or a takeover.
 - **Any device in the room can claim the host role**: room messages are not signed, so a modified client can publish a state that names itself host. It does not get a running sealed game that way (the mirror goes only where the host's own device decided), but it can run the next one.
 - A guest that sends `hello` with another player's id gets **that seat's view** (`sealCrypto.ts`), as before this change. It does not get the mirror.
-- **Trust on first use:** a device is known by the first key heard for its player id in this room. A modified client that announces a key for an id before the real device does would be believed. Player ids are random, so it would have to be in the room first and win the race.
+- **Trust on first use:** a device is known by the first key heard for its player id in this room. If a second key claims the same id, no mirror goes to or comes from that id, and the lobby says so. So a modified client that announces a key for someone else's id is noticed as soon as the real device is in the room too.
+- **Stammtisch:** members keep one player id that all members know, and the known keys last only as long as the browser session. While a member is absent, a modified client can therefore pose as that member with its own key, and nothing contradicts it until the real device comes back. A host that chooses this "member" as backup gives the copy to the wrong device. Choose a backup only if you see that player at the table. Remembering keys across days is open: Q44 in [open questions](../open-questions.md).
 - **Open-state games** (dice games, GuessArt, Storyteller, Gartic Phone) hold no secrets from the room's devices: everyone receives the whole state. **The new host's own copy becomes authoritative without any check**: a modified client that becomes host can change scores or drawings, as any host can.
 
 ## How it works
 
 1. Each device has a lasting key pair (`sealed/deviceSealKey.ts`, IndexedDB, private key not extractable) and announces the public key with its presence ping (`sealKey`). The others keep the first key per player id (`partyStandby.ts`, session storage).
-2. The host chooses the standby (`chooseStandby`). The choice stays on the host's device; the room is only told its result (`PartyRoomState.standby`), which no other device can turn into a mirror. It ends with the host change, when the player is removed and while the device announces no listener. The chosen device is also first in the takeover order (`rankHosts`).
+2. The host chooses the standby (`chooseStandby`). The choice stays on the host's device; the room is only told its result (`PartyRoomState.standby`), which no other device can turn into a mirror; if a room message claims another choice, the host puts its own above it (`mergeStandby`). It ends with the host change, when the player is removed and while the device announces no listener. The chosen device is also first in the takeover order (`rankHosts`).
 3. `universalPartyManager` tells the kept room peers who hosts, who the standby is, and on this device to whom or from whom mirrors go (`setRoomRole`, `partyStandby.roleFor`). This also works while no page shows the game.
 4. The sealed host sends `{kind: 'mirror', from, to, box}`. Sender, receiver, channel, `rev` and `epoch` are inside the box, so an old, returned or foreign box is refused.
 5. A device drops its mirror as soon as it is neither the standby nor the host, when it leaves or is removed, and when the game ends.
@@ -82,6 +83,7 @@ A deliberate trade-off, not a protection against a determined player:
 
 - Without a chosen standby, a sealed game is still lost with its host. The same goes for a takeover by another device.
 - A new host has to choose its own standby.
-- If a device loses its key (storage cleared or IndexedDB blocked, then a reload), the others keep the old one: it gets no mirror until it joins with a new player id.
+- A new host whose game has not arrived does not deal a new one: its page keeps asking the old host and, after 5 s, offers to start again, with a confirmation (`PartyGameWait`, `useStartsGame`). Until then the old host goes on running the game.
+- If a device loses its key (storage cleared or IndexedDB blocked, then a reload), it announces a new one, which counts as a second key for its id. The host sees the warning, and removing the player from the room makes the next key count as the first again.
 - The lost host's player keeps their seat. A game that waits for every player (card seen, votes, a sentence) waits for them until they come back or the new host ends the game. This is the same for any player who leaves.
 - An action sent while no device hosts is lost; the player repeats it.

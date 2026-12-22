@@ -62,13 +62,24 @@ describe('the standby host', () => {
     expect(partyStandby.roleFor(chosen, 'a').mirrorTo?.id).toBe('b');
   });
 
-  it('keeps the first key heard for an id', () => {
+  it('mirrors to nobody whose id two keys claim, until the host removed the player', () => {
     learn();
-    expect(partyStandby.learnKey('R', 'b', key('x'))).toBe(false);
     expect(partyStandby.learnKey('R', 'd', 'not a key')).toBe(false);
     const state = room();
     const chosen = { ...state, standby: partyStandby.choose(state, 'b', 5) };
     expect(partyStandby.roleFor(chosen, 'a').mirrorTo?.key).toBe(key('b'));
+    expect([partyStandby.status('R', 'b'), partyStandby.status('R', 'd')]).toEqual([
+      'ready',
+      'noKey',
+    ]);
+    expect(partyStandby.learnKey('R', 'b', key('b'))).toBe(false);
+    expect(partyStandby.learnKey('R', 'b', key('x'))).toBe(true);
+    expect(partyStandby.learnKey('R', 'b', key('x'))).toBe(false);
+    expect(partyStandby.status('R', 'b')).toBe('disputed');
+    expect(partyStandby.roleFor(chosen, 'a')).toMatchObject({ standbyId: 'b', mirrorTo: null });
+    partyStandby.forgetPlayer('R', 'b');
+    expect(partyStandby.learnKey('R', 'b', key('x'))).toBe(true);
+    expect(partyStandby.roleFor(chosen, 'a').mirrorTo?.key).toBe(key('x'));
   });
 
   it('the choice ends with its host, without the host app and when the player is gone', () => {
@@ -113,5 +124,31 @@ describe('the standby host', () => {
     const chosen = { ...state, standby: partyStandby.choose(state, 'b', 5) };
     partyStandby.roleFor(chosen, 'a');
     expect(partyStandby.roleFor(takeOverHost(chosen, 'c', 9), 'a').mirrorTo).toBeNull();
+  });
+
+  it('the host keeps its own choice, above any choice the room claims', () => {
+    const merge = (current: PartyRoomState, incoming: PartyRoomState, myId: string) =>
+      mergeIncomingState(current, incoming, { myId, isRoomCreator: myId === 'a', now: 9 }).standby;
+    const mine = room({ standby: { id: 'b', epoch: 1, at: 5 } });
+    const forged = room({ standby: { id: 'c', epoch: 1, at: 99 } });
+    const answer = merge(mine, forged, 'a');
+    expect(answer).toEqual({ id: 'b', epoch: 1, at: 100 });
+    // A guest that believed the forged one follows the host again.
+    expect(merge(forged, room({ standby: answer }), 'c')?.id).toBe('b');
+    // Also when the host chose nobody.
+    expect(merge(room(), forged, 'a')).toEqual({ id: null, epoch: 1, at: 100 });
+  });
+
+  it('knows a running game this device got with the room, until it runs it', () => {
+    const state = room({ statusAt: 7 });
+    partyStandby.roleFor(state, 'c');
+    expect(partyStandby.inheritsGame(state)).toBe(false);
+    const mine = handOverHost(state, 'a', 'c', 9)!;
+    partyStandby.roleFor(mine, 'c');
+    expect(partyStandby.inheritsGame(mine)).toBe(true);
+    // A game launched later is this host's own.
+    expect(partyStandby.inheritsGame({ ...mine, statusAt: 8 })).toBe(false);
+    partyStandby.gameArrived('R');
+    expect(partyStandby.inheritsGame(mine)).toBe(false);
   });
 });
