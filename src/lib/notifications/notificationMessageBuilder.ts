@@ -3,6 +3,7 @@
  */
 
 import i18n from '../i18n';
+import { shareOrigin } from '../secondScreen';
 import { isShareableRelayUrl } from '../shareableRelay';
 import type { NotificationMessagePayload, TurnNotificationParams } from './notificationTypes';
 
@@ -15,7 +16,7 @@ export function buildGameDeepLink(params: {
 }): string {
   const origin =
     params.origin ??
-    (typeof window !== 'undefined' ? `${window.location.origin}${window.location.pathname}` : '');
+    (typeof window !== 'undefined' ? `${shareOrigin()}${window.location.pathname}` : '');
   let url = `${origin}#/games/${params.gameType}?gameId=${encodeURIComponent(params.gameId)}`;
   if (params.playerId) {
     url += `&player=${encodeURIComponent(params.playerId)}`;

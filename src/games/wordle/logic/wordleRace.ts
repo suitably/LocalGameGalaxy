@@ -107,7 +107,12 @@ export function wordleRaceReducer(state: RaceState, action: RaceAction, now: num
           (p, i) => state.players[i].id === p.id && state.players[i].name === p.name,
         );
       if (same) return state;
-      return { ...state, hostId: action.hostId, players: seatPlayers(action.players, []) };
+      // A lobby restored after a reload keeps the win counts.
+      return {
+        ...state,
+        hostId: action.hostId,
+        players: seatPlayers(action.players, state.players),
+      };
     }
     case 'START':
       if (state.phase === 'playing' || action.players.length === 0) return state;
@@ -139,6 +144,44 @@ export function wordleRaceReducer(state: RaceState, action: RaceAction, now: num
     default:
       return state;
   }
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+const isRacePlayer = (value: unknown): boolean =>
+  isRecord(value) &&
+  typeof value.id === 'string' &&
+  typeof value.name === 'string' &&
+  typeof value.wins === 'number' &&
+  (value.solvedMs === null || typeof value.solvedMs === 'number') &&
+  Array.isArray(value.guesses) &&
+  value.guesses.every((g) => typeof g === 'string');
+
+/** Whether a stored value is still a race this version can go on with. */
+export function isRaceState(value: unknown): value is RaceState {
+  return (
+    isRecord(value) &&
+    typeof value.hostId === 'string' &&
+    ['lobby', 'playing', 'results'].includes(value.phase as string) &&
+    (value.lang === 'de' || value.lang === 'en') &&
+    typeof value.target === 'string' &&
+    typeof value.round === 'number' &&
+    typeof value.startedAt === 'number' &&
+    Array.isArray(value.players) &&
+    value.players.every(isRacePlayer)
+  );
+}
+
+/** What a reload of the host page needs: after a round only the win counts, not word or guesses. */
+export function raceForKeeping(state: RaceState): RaceState {
+  if (state.phase !== 'results') return state;
+  return {
+    ...state,
+    phase: 'lobby',
+    target: '',
+    players: seatPlayers(state.players, state.players),
+  };
 }
 
 export function wordleRaceAllows(

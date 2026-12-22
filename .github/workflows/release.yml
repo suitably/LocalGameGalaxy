@@ -152,6 +152,10 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      # The runner's Go fetches the toolchain go.mod names; the NDK is part of the runner.
+      - name: Build Room Listener for Android
+        run: listener/build-android.sh
+
       - name: Setup Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -188,6 +192,7 @@ jobs:
             ./gradlew assembleDebug
             cp app/build/outputs/apk/debug/app-debug.apk ../nexumia-debug.apk
           fi
+          ../scripts/pipeline/check-apk-listener.sh ../nexumia*.apk
 
       - name: Attest APK Build Provenance
         if: steps.setup_signing.outputs.has_keystore == 'true'

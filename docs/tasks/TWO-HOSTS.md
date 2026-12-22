@@ -42,4 +42,4 @@ Decisions: [ADR-0015](../adr/0015-two-host-devices.md). No GitHub issues exist f
 ## Later
 
 - _(done, #1147: [HOST-STATE-MIRROR](HOST-STATE-MIRROR.md))_ Mirroring a running game's host state to the standby host.
-- Android host.
+- Android host: the app has a room listener since #1144 ([ROOM-LISTENER](ROOM-LISTENER.md) §6) and announces itself like any standby host; not run on devices.
