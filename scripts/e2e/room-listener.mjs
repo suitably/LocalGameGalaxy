@@ -559,6 +559,13 @@ async function cardGameScenario({ browser, devices }) {
   );
 }
 
+/** Starts server A again if a scenario lost it. */
+async function bringBackA(binary) {
+  if (servers.has('A')) return;
+  await until(async () => !(await answers(`http://localhost:${SERVERS[0].port}`)));
+  await startServer(SERVERS[0], binary);
+}
+
 async function run(browser, label, scenario) {
   const devices = [];
   try {
@@ -624,13 +631,11 @@ async function main() {
       );
     }
     if (SCENARIOS.includes('6')) {
-      if (!servers.has('A')) {
-        await until(async () => !(await answers(`http://localhost:${SERVERS[0].port}`)));
-        await startServer(SERVERS[0], binary);
-      }
+      await bringBackA(binary);
       await run(browser, 'card-game', (devices) => cardGameScenario({ browser, devices }));
     }
     if (SCENARIOS.includes('7')) {
+      await bringBackA(binary);
       await run(browser, 'lost-key', (devices) => lostKeyScenario({ browser, devices }));
     }
   } finally {
