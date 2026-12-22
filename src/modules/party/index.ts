@@ -37,3 +37,12 @@ export { usePartyDirectGuest, usePartyDirectHost } from './hooks/usePartyDirectJ
 export { inviteUrlFor } from './logic/inviteUrl';
 export type { ScanResult } from './logic/partyQrLinks';
 export { standbyHosts } from './logic/hostHandover';
+export { usePlayedTonight } from './hooks/usePlayedTonight';
+export { recordPlayedSong, recordPlayedTabletop } from './logic/playedTonightCollect';
+export {
+  downloadPlayedSong,
+  hasPairedServer,
+  libraryActionOf,
+  ownSongIds,
+} from './logic/playedTonightAcquire';
+export type { PlayedSong, PlayedTabletopGame } from './logic/playedTonight';
