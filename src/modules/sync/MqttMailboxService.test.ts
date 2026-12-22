@@ -74,12 +74,17 @@ describe('MqttMailboxService', () => {
     const ids = mockConnect.mock.calls.map(
       ([, options]) => (options as { clientId: string }).clientId,
     );
+    const clients = mockConnect.mock.results.map(
+      ({ value }) => value as Record<'publish' | 'subscribe', ReturnType<typeof vi.fn>>,
+    );
+    expect(clients).toHaveLength(2);
+    for (const { publish, subscribe } of clients) {
+      const sent = JSON.stringify([publish.mock.calls, subscribe.mock.calls]);
+      expect(sent).toContain('senderClientId');
+      ids.forEach((id) => expect(sent).not.toContain(id));
+    }
     expect(new Set(ids).size).toBe(2);
     ids.forEach((id) => expect(id).toMatch(/^[0-9a-z]{23}$/));
-    const { publish } = mockConnect.mock.results[0].value as { publish: ReturnType<typeof vi.fn> };
-    const sent = JSON.stringify(publish.mock.calls);
-    expect(sent).toContain('senderClientId');
-    ids.forEach((id) => expect(sent).not.toContain(id));
     service.disconnect();
   });
 
