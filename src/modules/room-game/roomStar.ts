@@ -24,7 +24,7 @@ import {
   type PeerHostLike,
 } from './peerTransport';
 import { createCombinedPeerHost, type CombinedPeerHost } from './combinedPeerHost';
-import { isStateMessage, targetOf, type RoomTransport } from './roomMessages';
+import { isReplayedOnStar, targetOf, type RoomTransport } from './roomMessages';
 
 export type RoomStar =
   | { role: 'host'; manager: PeerHostLike; selfId: string }
@@ -47,7 +47,7 @@ export interface StarAwareOptions {
    * transport's BroadcastChannel does.
    */
   guestEcho?: boolean;
-  /** Which broadcasts a guest that links later gets (last per channel); default state messages. */
+  /** Which broadcasts a guest that links later gets (last per channel); default `isReplayedOnStar`. */
   retain?: (msg: unknown) => boolean;
 }
 
@@ -85,7 +85,7 @@ class StarView implements RoomTransport {
   }
 
   retains(msg: unknown): boolean {
-    return (this.options.retain ?? isStateMessage)(msg) && targetOf(msg) === undefined;
+    return (this.options.retain ?? isReplayedOnStar)(msg) && targetOf(msg) === undefined;
   }
 
   publish(channel: string, msg: unknown): void {

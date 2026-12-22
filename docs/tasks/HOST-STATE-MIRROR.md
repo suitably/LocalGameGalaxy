@@ -9,7 +9,7 @@ generated:
   by: claude-code
 verified:
   at: 2026-12-22
-  method: 'Read src/modules/room-game/**, src/modules/party/**, the game hooks named below and src/games/tabletop/hooks/useTabletopSync.ts. Sizes measured with a throw-away Vitest file (JSON length of dealt states). Unit tests in sealed/sealedHostChange.test.ts, roomSnapshot.test.ts, partyHostLoss.manager.test.ts. Host tab closed in headless Chromium (four tabs of one browser over BroadcastChannel, standby host simulated by its join data) for Imposter and Gartic Phone. No run on real devices or over a real listener.'
+  method: 'Read src/modules/room-game/**, src/modules/party/**, the game hooks named below and src/games/tabletop/hooks/useTabletopSync.ts. Sizes measured with a throw-away Vitest file (JSON length of dealt states). Unit tests in sealed/sealedHostChange.test.ts, roomSnapshot.test.ts, partyHostLoss.manager.test.ts. Imposter through a handover and a lost host over two real room listeners in headless Chromium (scripts/e2e/room-listener.mjs, scenarios 4 and 5); Gartic Phone with the host tab closed (four tabs of one browser over BroadcastChannel). No run on real devices.'
 sources:
   - '../adr/0015-two-host-devices.md'
   - 'src/modules/room-game/sealed/sealedRoomPeer.ts'
@@ -59,8 +59,9 @@ Made by the agent on the maintainer's instruction (issue #1147, 2026-12-22).
 2. The sealed host sends `{kind: 'mirror', to, rev, epoch, hostKey, box}` to each of those devices whose key it knows from `hello`.
 3. When the party names a device as host, its peer goes on from the mirror: `hostId` becomes this device (`adoptHost`), the run gets a newer `epoch`, and the guests say `hello` with their keys.
 4. The old host's peer, if it is still there (planned handover, or it comes back), becomes a guest.
-5. If an old host reloads and publishes an old game with a later start time, the party's host answers with a newer `epoch` (`rivalRun`), in open-state games too.
-6. A mirror more than one step behind the shown view is not used. Then, or without a mirror, the takeover notes the game as lost (`lostHost`) as before.
+5. A guest may connect to the new host only after it took over, so the star repeats the last `views` to a guest that connects later, as it does with `state` (`isReplayedOnStar`).
+6. If an old host reloads and publishes an old game with a later start time, the party's host answers with a newer `epoch` (`rivalRun`), in open-state games too.
+7. A mirror more than one step behind the shown view is not used. Then, or without a mirror, the takeover notes the game as lost (`lostHost`) as before.
 
 ## Limits
 

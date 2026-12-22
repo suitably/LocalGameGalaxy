@@ -26,7 +26,7 @@ const SERVERS = [
   { label: 'A', port: 3977, udpPort: 47840 },
   { label: 'B', port: 3978, udpPort: 47841 },
 ];
-const SCENARIOS = (process.env.SCENARIOS || '1,2,3').split(',').map((s) => s.trim());
+const SCENARIOS = (process.env.SCENARIOS || '1,2,3,4,5').split(',').map((s) => s.trim());
 const TOKEN = randomBytes(24).toString('hex');
 const TIMEOUT = 30_000;
 // A connection attempt that fails costs 10 s plus backoff before the next one
@@ -35,6 +35,7 @@ const RECONNECT = 90_000;
 
 const results = [];
 const children = [];
+const servers = new Map();
 const consoleLines = [];
 let workDir = '';
 
@@ -99,7 +100,7 @@ async function startServer({ label, port, udpPort }, binary) {
   const dir = path.join(workDir, `server-${label}`);
   mkdirSync(dir);
   writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ directories: [] }));
-  start(`server ${label}`, process.execPath, ['dist/index.js'], {
+  const child = start(`server ${label}`, process.execPath, ['dist/index.js'], {
     cwd: path.join(ROOT, 'server'),
     env: {
       ...process.env,
@@ -112,6 +113,7 @@ async function startServer({ label, port, udpPort }, binary) {
       NO_BROWSER: 'true',
     },
   });
+  servers.set(label, child);
   const ready = await until(async () => {
     const res = await fetch(`${url}/api/room-listener`, {
       headers: { Authorization: `Bearer ${TOKEN}` },
@@ -361,6 +363,76 @@ async function handoverScenario({ browser, devices }) {
   }
 }
 
+/**
+ * Imposter is running (each device holds only its own card) when the host changes: B goes on from
+ * the state A mirrored to it. `lost`: A disappears; otherwise A hands the room over.
+ */
+async function runningGameScenario({ browser, devices, lost }) {
+  const label = lost ? 'host lost' : 'handover in a game';
+  const host = await device(browser, devices, 'Anna', SERVERS[0]);
+  await openRoom(host);
+  const invite = await inviteText(host, SERVERS[0].udpPort);
+  const standby = await device(browser, devices, 'Ben', SERVERS[1]);
+  const third = await device(browser, devices, 'Cleo');
+  await standby.page.goto(invite);
+  await third.page.goto(invite);
+  await check(
+    `${label}: two guests are connected to A`,
+    all(connectedDirectly(standby), connectedDirectly(third)),
+    RECONNECT,
+  );
+  const handOver = host.page.getByRole('button', { name: `Hand over to ${standby.name}` });
+  await check(`${label}: B is a standby host`, () => handOver.isVisible());
+
+  await host.page.getByRole('button', { name: 'Choose game & start' }).click();
+  await host.page.getByRole('dialog').getByText('Imposter', { exact: true }).click();
+  await host.page.getByRole('button', { name: 'Start game' }).click();
+  const seen = (dev, n) => shows(dev, new RegExp(`${n} of 3 have read their card`));
+  const readCard = async (dev) => {
+    await dev.page.getByRole('button', { name: 'Show card' }).click();
+    await dev.page.getByRole('button', { name: 'I understood' }).click();
+  };
+  await check(`${label}: all three got a card`, all(...devices.map((d) => seen(d, 0))));
+  await readCard(third);
+  await check(`${label}: B sees that Cleo has read the card`, seen(standby, 1));
+
+  if (lost) {
+    // The whole device: while its listener runs, the guests stay connected to it.
+    await host.context.close();
+    servers.get('A').kill();
+  } else {
+    await host.page.getByRole('button', { name: /back/i }).first().click();
+    await handOver.click();
+    await host.page.getByRole('dialog').getByRole('button', { name: 'Hand over' }).click();
+  }
+  const port = SERVERS[1].udpPort;
+  await check(
+    `${label}: Cleo follows to B's listener`,
+    async () => (await joinedPort(third)) === port,
+    RECONNECT,
+  );
+  await check(
+    `${label}: B hosts the room`,
+    () =>
+      standby.page.evaluate(() => {
+        const key = Object.keys(localStorage).find((k) => k.startsWith('galaxy_party_state_'));
+        const { hostId } = JSON.parse(localStorage.getItem(key));
+        return hostId === sessionStorage.getItem('party_my_player_id');
+      }),
+    RECONNECT,
+  );
+  await readCard(standby);
+  await check(
+    `${label}: the game goes on on B, with the card Cleo read before`,
+    all(seen(standby, 2), seen(third, 2)),
+    RECONNECT,
+  );
+  record(
+    `${label}: no note that the game is lost`,
+    !/could not be saved/.test(await text(standby)),
+  );
+}
+
 async function run(browser, label, scenario) {
   const devices = [];
   try {
@@ -393,7 +465,7 @@ async function main() {
   }
   workDir = mkdtempSync(path.join(tmpdir(), 'room-listener-e2e-'));
   const binary = buildListener();
-  const count = SCENARIOS.includes('3') ? 2 : 1;
+  const count = SCENARIOS.some((s) => ['3', '4', '5'].includes(s)) ? 2 : 1;
   for (const server of SERVERS.slice(0, count)) await startServer(server, binary);
   await ensureDevServer();
   const browser = await chromium.launch({
@@ -415,6 +487,15 @@ async function main() {
     }
     if (SCENARIOS.includes('3')) {
       await run(browser, 'handover', (devices) => handoverScenario({ browser, devices }));
+    }
+    for (const [id, lost] of [
+      ['4', false],
+      ['5', true],
+    ]) {
+      if (!SCENARIOS.includes(id)) continue;
+      await run(browser, `running-game-${id}`, (devices) =>
+        runningGameScenario({ browser, devices, lost }),
+      );
     }
   } finally {
     await browser.close();
