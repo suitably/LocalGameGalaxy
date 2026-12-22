@@ -44,6 +44,13 @@ describe('useHostSeat', () => {
       root.render(createElement(Page));
     });
     expect(seat).toBe('other');
+    // A host that leaves is no longer offered the room it left
+    hostedBy('me');
+    act(() => {
+      state = null;
+      root.render(createElement(Page));
+    });
+    expect(seat).toBeNull();
     act(() => root.unmount());
   });
 });

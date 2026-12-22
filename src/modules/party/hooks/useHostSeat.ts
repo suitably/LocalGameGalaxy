@@ -2,8 +2,9 @@
  * Whether the party names this device or another one as host of a room [ID: HOOK-PARTY-HOST-SEAT]
  *
  * For pages whose host and guest sides differ and that stay open across a host change (#1241).
- * `null` while the party says nothing (not a party room, or no state yet). What it last said
- * stays: a former host that then leaves the party is not the host of its old room again.
+ * `null` while the party says nothing (not a party room, or no state yet).
+ * 'other' stays: a former host that then leaves the party is not the host of its old room again.
+ * 'self' does not, so a device that left is not offered the room it left.
  */
 import { useEffect, useState } from 'react';
 import { universalPartyManager, type PartyRoomState } from '../logic/universalPartyManager';
@@ -30,5 +31,5 @@ export function useHostSeat(roomId: string | null): HostSeat {
       if (state.roomId === roomId) setHeard(seatIn(state, roomId));
     });
   }, [roomId]);
-  return live ?? (known.roomId === roomId ? known.seat : null);
+  return live ?? (known.roomId === roomId && known.seat === 'other' ? 'other' : null);
 }
