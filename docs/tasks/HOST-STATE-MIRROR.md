@@ -115,4 +115,4 @@ The device that runs the game offers "Skip <name>" for a player who is away (`Sk
 | Knister, Qwixx | the roll goes on without their sheet; in Qwixx an away roller passes the dice                                         |
 | Dice Poker     | the turn passes without a score                                                                                       |
 
-The scripted card games are not covered (their turns need rules per game).
+Word Guess race needs none: the host already has "End round". The scripted card games are not covered (their turns need rules per game).
