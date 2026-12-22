@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   INITIAL_KNIFFEL_ROOM,
+  filledBoxes,
   kniffelRoomAllows,
   kniffelRoomReducer,
   type KniffelRoomState,
@@ -58,5 +59,14 @@ describe('kniffel with an away player', () => {
     const next = kniffelRoomReducer(s, { type: 'SKIP', playerId: 'a' });
     expect(next.activePlayerIndex).toBe(1);
     expect(next.players[0].scores).toEqual(s.players[0].scores);
+  });
+
+  it('counts the written boxes of all sheets, which a skip leaves as they are', () => {
+    const s = started();
+    expect(filledBoxes(s.players)).toBe(0);
+    const players = s.players.map((p) => ({ ...p, scores: { ...p.scores, chance: 12 } }));
+    expect(filledBoxes(players)).toBe(players.length);
+    const next = kniffelRoomReducer(s, { type: 'SKIP', playerId: 'a' });
+    expect(filledBoxes(next.players)).toBe(0);
   });
 });
