@@ -2,7 +2,7 @@ import React from 'react';
 import { Box } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { useWakeLock } from '../../hooks/useWakeLock';
-import { useFollowPartyLobby, PartyRoomNotices } from '../../modules/party';
+import { useFollowPartyLobby, PartyRoomNotices, SkipAwayPlayers } from '../../modules/party';
 import { GarticPromptStep } from './components/GarticPromptStep';
 import { GarticDrawingStep } from './components/GarticDrawingStep';
 import { GarticGuessingStep } from './components/GarticGuessingStep';
@@ -12,6 +12,7 @@ import { GarticStatusChips } from './components/GarticStatusChips';
 import { GarticSpectatorView } from './components/GarticSpectatorView';
 import { useGarticGameState } from './hooks/useGarticGameState';
 import { useGarticHeader } from './hooks/useGarticHeader';
+import { isPlayerFinishedCurrentRound } from './garticEngine';
 
 interface GarticPhoneGameProps {
   onBackToMenu?: () => void;
@@ -36,6 +37,8 @@ export const GarticPhoneGame: React.FC<GarticPhoneGameProps> = ({
     hasSubmitted,
     submitStep,
     restartGame,
+    skipPlayer,
+    isPartyHost,
     updateRevealState,
     endGame,
   } = useGarticGameState({ initialRoomId });
@@ -73,6 +76,15 @@ export const GarticPhoneGame: React.FC<GarticPhoneGameProps> = ({
       }}
     >
       <PartyRoomNotices roomId={roomId} hostId={gameState.hostId} />
+
+      {isPartyHost && (gameState.phase === 'drawing' || gameState.phase === 'guessing') && (
+        <SkipAwayPlayers
+          roomId={roomId}
+          players={gameState.players.filter((p) => !isPlayerFinishedCurrentRound(gameState, p.id))}
+          step={String(gameState.roundIndex)}
+          onSkip={skipPlayer}
+        />
+      )}
 
       {/* The album show names its album itself; the screen belongs to the album (#880). */}
       {playing && (

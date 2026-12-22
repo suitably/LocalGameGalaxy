@@ -1,0 +1,1 @@
+- **Party games:** when a player is away (also the player of a lost host), the device that runs the game can skip them, so the others do not wait. Their seat stays. Not yet in the scripted card games.

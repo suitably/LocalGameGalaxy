@@ -105,3 +105,18 @@ describe('qwixx with everyone on their own device', () => {
     expect(sameSummary(undefined, summary)).toBe(false);
   });
 });
+
+describe('qwixx with an away player', () => {
+  it('passes the dice on and does not wait for their cross, on the host word only', () => {
+    const s = started();
+    expect(qwixxRoomAllows(s, { type: 'SKIP', playerId: 'b' }, 'b')).toBe(false);
+    expect(qwixxRoomAllows(s, { type: 'SKIP', playerId: 'a' }, 'a')).toBe(true);
+    // Before the roll only the roller is waited for.
+    expect(qwixxRoomReducer(s, { type: 'SKIP', playerId: 'b' })).toBe(s);
+    expect(qwixxRoomReducer(s, { type: 'SKIP', playerId: 'a' }).rollerIndex).toBe(1);
+    let rolled = qwixxRoomReducer(s, { type: 'ROLL', dice });
+    rolled = qwixxRoomReducer(rolled, { type: 'DONE', playerId: 'a' });
+    rolled = qwixxRoomReducer(rolled, { type: 'SKIP', playerId: 'b' });
+    expect(rolled).toMatchObject({ rolled: false, done: [], rollerIndex: 1 });
+  });
+});

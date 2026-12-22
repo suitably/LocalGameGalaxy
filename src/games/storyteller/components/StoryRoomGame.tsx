@@ -3,7 +3,7 @@ import { Box, Button, Stack, Typography } from '@mui/material';
 import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { InvitePlayersButton, useFollowPartyLobby } from '../../../modules/party';
+import { InvitePlayersButton, useFollowPartyLobby, SkipAwayPlayers } from '../../../modules/party';
 import { usePageTitle } from '../../../context/titleContextCore';
 import { useHeaderLayout } from '../../../context/headerLayoutContextCore';
 import { useWakeLock } from '../../../hooks/useWakeLock';
@@ -61,6 +61,14 @@ export const StoryRoomGame: React.FC<{ roomId: string; language: string }> = ({
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%' }}>
       <Box sx={{ flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        {live.isHost && writer && !done && (
+          <SkipAwayPlayers
+            roomId={roomId}
+            players={[writer]}
+            step={String(game.currentPlayerIndex)}
+            onSkip={live.skipPlayer}
+          />
+        )}
         {!live.synced || !game ? (
           <LoadingState
             label={

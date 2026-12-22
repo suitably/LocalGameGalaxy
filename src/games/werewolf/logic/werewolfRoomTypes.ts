@@ -50,4 +50,6 @@ export type WerewolfRoomAction =
   | { type: 'READY'; playerId: string }
   | { type: 'VOTE'; playerId: string; target: string }
   | { type: 'HUNTER_SHOT'; playerId: string; targetId: string }
-  | { type: 'NEW_GAME' };
+  | { type: 'NEW_GAME' }
+  /** The host: go on without what an away player owes (card, night turn, vote, shot). */
+  | { type: 'SKIP'; playerId: string };

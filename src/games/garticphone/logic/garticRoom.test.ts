@@ -79,3 +79,18 @@ describe('Gartic round over RoomStatePeer', () => {
     expect(a.current.state.books.every((bk) => bk.steps.length === 3)).toBe(true);
   });
 });
+
+describe('gartic phone with an away player', () => {
+  it('hands in an empty step so the round ends, on the host word only', () => {
+    const skip: GarticRoomAction = { type: 'skip', playerId: 'a' };
+    expect(garticRoomAllows(start(), skip, 'a')).toBe(false);
+    expect(garticRoomAllows(start(), skip, 'h')).toBe(true);
+    let s = garticRoomReducer(start(), { type: 'stepSubmit', playerId: 'h', content: 'cat' });
+    s = garticRoomReducer(s, skip);
+    expect(s.roundIndex).toBe(1);
+    // The drawing round: the skipped drawing is one without a stroke.
+    s = garticRoomReducer(s, skip);
+    const drawn = s.books.flatMap((b) => b.steps).find((step) => step.type === 'drawing');
+    expect(drawn?.content).toBe(JSON.stringify({ elements: [] }));
+  });
+});

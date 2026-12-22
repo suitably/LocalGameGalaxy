@@ -65,3 +65,15 @@ describe('Knister with everyone on their own device', () => {
     expect(knisterRoomAllows(s, { type: 'ROLL', die1: 1, die2: 2 }, 'stranger')).toBe(false);
   });
 });
+
+describe('Knister with an away player', () => {
+  it('does not wait for their cell, on the host word only', () => {
+    let s = knisterRoomReducer(start(), { type: 'ROLL', die1: 3, die2: 4 });
+    expect(knisterRoomAllows(s, { type: 'SKIP', playerId: 'b' }, 'b')).toBe(false);
+    expect(knisterRoomAllows(s, { type: 'SKIP', playerId: 'b' }, 'a')).toBe(true);
+    s = knisterRoomReducer(s, { type: 'PLACE', row: 0, col: 0, playerId: 'a' });
+    s = knisterRoomReducer(s, { type: 'SKIP', playerId: 'b' });
+    expect(s.currentRoll).toBeNull();
+    expect(s.players[1].grid.flat().every((cell) => cell === null)).toBe(true);
+  });
+});

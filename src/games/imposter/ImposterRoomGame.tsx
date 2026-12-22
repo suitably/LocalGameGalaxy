@@ -8,7 +8,7 @@ import React, { useCallback } from 'react';
 import { Box, Button, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
-import { PartyRoomConnecting, PartyRoomNotices } from '../../modules/party';
+import { PartyRoomConnecting, PartyRoomNotices, SkipAwayPlayers } from '../../modules/party';
 import { GameSetup } from './components/GameSetup';
 import { RoomCard } from './components/room/RoomCard';
 import { RoomCountdown } from './components/room/RoomCountdown';
@@ -108,6 +108,14 @@ export const ImposterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
     <GameLayout maxWidth="sm">
       <Box sx={{ py: 2 }}>
         <PartyRoomNotices roomId={roomId} hostId={view.hostId} />
+        {isHost && (view.phase === 'REVEAL' || view.phase === 'VOTING') && (
+          <SkipAwayPlayers
+            roomId={roomId}
+            players={view.players}
+            step={view.phase}
+            onSkip={(playerId) => dispatch({ type: 'SKIP', playerId })}
+          />
+        )}
         {!me && view.phase !== 'SETUP' && (
           <Typography variant="overline" color="text.secondary" display="block" textAlign="center">
             {t('games.imposter.room.table_hint')}

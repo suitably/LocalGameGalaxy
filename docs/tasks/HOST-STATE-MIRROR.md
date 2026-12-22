@@ -97,5 +97,21 @@ Checked over two real room listeners in headless Chromium (`scripts/e2e/room-lis
 - A new host has to choose its own standby.
 - A new host whose game has not arrived does not deal a new one: its page keeps asking the old host and, after 5 s, offers to start again, with a confirmation (`PartyGameWait`, `useStartsGame`). A reload of that page waits again (`resumeInheritedGame`). Follow-up: replace the inline confirmation with `ConfirmDialog` once PR #1226 allows it in `src/modules`. Until then the old host goes on running the game.
 - If a device loses its key (storage cleared or IndexedDB blocked, then a reload), it announces a new one, which counts as a second key for its id. The host sees the warning, and removing the player from the room makes the next key count as the first again. If it is the host's own id that two keys claim, the others refuse its mirror. The host's lobby says so for every backup; only a new room clears it.
-- The lost host's player keeps their seat. A game that waits for every player (card seen, votes, a sentence) waits for them until they come back or the new host ends the game. This is the same for any player who leaves.
+- The lost host's player keeps their seat, like any player who leaves. The room games no longer wait for them: see "Away players" below. The scripted card games still wait.
 - An action a guest sends while no device hosts is lost; the player repeats it. The new host keeps the moves of its own player until the game arrives, or sends them to the old host if that one still runs the game.
+
+## Away players (#1215)
+
+The device that runs the game offers "Skip <name>" for a player who is away (`SkipAwayPlayers`: `universalPartyManager.isPresent`, after 6 s of listening). It is a button, not a timeout, because a locked phone must not lose its turn by itself. A skip is a host-only reducer action (`SKIP` / `skip`) for what the game waits on right now; nobody is removed, so the player takes part again when they return.
+
+| Game           | What a skip does                                                                                                      |
+| -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Imposter       | card counts as seen; an empty vote that counts for nobody (the player may still vote while the vote is open)          |
+| Werewolf       | card seen, night turn (not the pack vote, which has its timer), ready tap, empty vote, the hunter shoots into the air |
+| Gartic Phone   | a dash, or a drawing without a stroke                                                                                 |
+| Storyteller    | the turn passes without a sentence                                                                                    |
+| GuessArt       | the next round, with the next player                                                                                  |
+| Knister, Qwixx | the roll goes on without their sheet; in Qwixx an away roller passes the dice                                         |
+| Dice Poker     | the turn passes without a score                                                                                       |
+
+The scripted card games are not covered (their turns need rules per game).

@@ -7,6 +7,7 @@
 import {
   addPlayerToGarticGame,
   createInitialGarticState,
+  getPlayerTaskForRound,
   startGarticGame,
   submitPlayerGarticStep,
 } from '../garticEngine';
@@ -18,7 +19,13 @@ export type GarticRoomAction =
   | { type: 'stepSubmit'; playerId: string; content: string }
   | { type: 'reveal'; bookIndex: number; stepIndex: number }
   | { type: 'restart' }
-  | { type: 'forceEnd' };
+  | { type: 'forceEnd' }
+  /** The host: hands in an empty step for an away player, so the round can end. */
+  | { type: 'skip'; playerId: string };
+
+/** What a skipped step holds: a dash, or a drawing without a stroke. */
+const SKIPPED_TEXT = '—';
+const SKIPPED_DRAWING = JSON.stringify({ elements: [] });
 
 /** Guest placeholder until the host's first state arrives. */
 export function emptyGarticState(roomId: string): GarticGameState {
@@ -47,6 +54,11 @@ export function garticRoomReducer(
       return startGarticGame({ ...state, phase: 'prompt', roundIndex: 0, books: [] });
     case 'forceEnd':
       return state.phase === 'lobby' ? state : { ...state, phase: 'lobby' };
+    case 'skip': {
+      const { taskType } = getPlayerTaskForRound(state, action.playerId);
+      const content = taskType === 'drawing' ? SKIPPED_DRAWING : SKIPPED_TEXT;
+      return submitPlayerGarticStep(state, action.playerId, content);
+    }
   }
 }
 

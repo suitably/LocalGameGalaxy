@@ -457,6 +457,17 @@ async function runningGameScenario({ browser, devices, lost }) {
     `${label}: no note that the game is lost`,
     !/could not be saved/.test(await text(standby)),
   );
+  if (lost) {
+    // Anna is gone for good: B goes on without their card.
+    const skip = standby.page.getByRole('button', { name: 'Skip Anna' });
+    await check(`${label}: B is offered to skip Anna`, () => skip.isVisible(), RECONNECT);
+    await skip.click();
+    await check(
+      `${label}: the round goes on to the vote without Anna`,
+      () => standby.page.getByRole('button', { name: 'Start voting' }).isVisible(),
+      RECONNECT,
+    );
+  }
 }
 
 /** The free Spieltisch: the hand and the draw pile are the same after the host change. */

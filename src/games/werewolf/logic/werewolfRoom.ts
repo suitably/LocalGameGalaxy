@@ -20,7 +20,7 @@ import {
   type NightAction,
   type Role,
 } from './types';
-import { getWinningFaction, isWerewolf } from './utils';
+import { getWinningFaction } from './utils';
 
 /** Roles a room game can deal: their night turns work on the acting player's own phone. */
 export const ROOM_ROLES: Role[] = [
@@ -36,15 +36,6 @@ export const ROOM_ROLES: Role[] = [
   'ANGEL',
 ];
 
-/** Night moves per role that is called at night. */
-const NIGHT_MOVES: Partial<Record<Role, NightAction['type'][]>> = {
-  CUPID: ['LINK_LOVERS'],
-  GUARDIAN: ['PROTECT'],
-  WEREWOLF: ['KILL'],
-  WITCH: ['HEAL', 'KILL'],
-  SEER: ['CHECK_ROLE'],
-};
-
 export const MIN_ROOM_PLAYERS = 4;
 
 export type {
@@ -53,8 +44,25 @@ export type {
   WerewolfRoomAction,
   WerewolfRoomState,
 } from './werewolfRoomTypes';
-import type { RoomSeat, WerewolfRoomAction, WerewolfRoomState } from './werewolfRoomTypes';
+import type { WerewolfRoomAction, WerewolfRoomState } from './werewolfRoomTypes';
 import { isHostSender } from '../../../modules/room-game';
+import {
+  alive,
+  currentNightRole,
+  lynchedBy,
+  NIGHT_MOVES,
+  nightActorIds,
+  nightMoveValid,
+  sameSeats,
+  seatedPlayers,
+} from './werewolfRoomRules';
+export {
+  currentNightRole,
+  lynchedBy,
+  nightActorIds,
+  seatedPlayers,
+  tallyRoomVotes,
+} from './werewolfRoomRules';
 
 export const INITIAL_WEREWOLF_ROOM: WerewolfRoomState = {
   hostId: '',
@@ -73,71 +81,6 @@ export const INITIAL_WEREWOLF_ROOM: WerewolfRoomState = {
 
 /** Seconds the wolves have to agree before the most picked victim dies. */
 export const PACK_VOTE_SECONDS = 60;
-
-const sameSeats = (a: RoomSeat[], b: RoomSeat[]) =>
-  a.length === b.length && a.every((p, i) => p.id === b[i].id && p.name === b[i].name);
-const alive = (game: GameState, id: string) => game.players.some((p) => p.id === id && p.isAlive);
-
-/** Who plays: the roster without the host when it only narrates. */
-export function seatedPlayers(roster: RoomSeat[], hostId: string, narrator: boolean): RoomSeat[] {
-  return narrator ? roster.filter((p) => p.id !== hostId) : roster;
-}
-
-/** The role called right now, or `null` outside the night. */
-export function currentNightRole(state: WerewolfRoomState): Role | null {
-  if (state.game.phase !== 'NIGHT') return null;
-  return state.nightOrder[state.nightStep] ?? null;
-}
-
-/** Living players whose phones act for `role` (all werewolves for the pack). */
-export function nightActorIds(game: GameState, role: Role): string[] {
-  return game.players
-    .filter(
-      (p) => p.isAlive && (role === 'WEREWOLF' ? isWerewolf(p, DEFAULT_ROLES) : p.role === role),
-    )
-    .map((p) => p.id);
-}
-
-/** Votes per player id. */
-export function tallyRoomVotes(votes: Record<string, string>): Record<string, number> {
-  const tally: Record<string, number> = {};
-  for (const target of Object.values(votes)) tally[target] = (tally[target] ?? 0) + 1;
-  return tally;
-}
-
-/** The player with the most votes, or `null` on a tie. */
-export function lynchedBy(votes: Record<string, string>): string | null {
-  const ranked = Object.entries(tallyRoomVotes(votes)).sort((a, b) => b[1] - a[1]);
-  if (ranked.length === 0 || ranked[0][1] === ranked[1]?.[1]) return null;
-  return ranked[0][0];
-}
-
-const targetsOf = (action: NightAction): string[] => {
-  if ('targetId' in action) return [action.targetId];
-  if ('targetIds' in action) return [...action.targetIds];
-  return [];
-};
-
-function nightMoveValid(state: WerewolfRoomState, playerId: string, action: NightAction): boolean {
-  const role = currentNightRole(state);
-  if (!role || !nightActorIds(state.game, role).includes(playerId)) return false;
-  if (!NIGHT_MOVES[role]?.includes(action.type)) return false;
-  const targets = targetsOf(action);
-  if (!targets.every((id) => alive(state.game, id))) return false;
-  const me = state.game.players.find((p) => p.id === playerId);
-  switch (action.type) {
-    case 'LINK_LOVERS':
-      return targets.length === 2 && targets[0] !== targets[1];
-    case 'HEAL': {
-      const target = state.game.players.find((p) => p.id === action.targetId);
-      return !!me?.powerState.hasHealPotion && !!target?.powerState.isDeadSoon;
-    }
-    case 'KILL':
-      return role !== 'WITCH' || !!me?.powerState.hasKillPotion;
-    default:
-      return true;
-  }
-}
 
 /** Night roles of this room game, in calling order. */
 function roomNightOrder(game: GameState): Role[] {
@@ -270,6 +213,49 @@ function startGame(state: WerewolfRoomState, roles: Role[], narrator: boolean) {
   };
 }
 
+/** Takes the votes; the village decides once every living player has one. */
+function withVotes(state: WerewolfRoomState, votes: Record<string, string>): WerewolfRoomState {
+  const next = { ...state, votes };
+  if (Object.keys(votes).length < state.game.players.filter((p) => p.isAlive).length) return next;
+  const lynched = lynchedBy(votes);
+  return step(next, lynched ? { type: 'KILL_PLAYER', id: lynched } : { type: 'NEXT_PHASE' });
+}
+
+/** Ready players; more than half of the living start the vote. */
+function withReady(state: WerewolfRoomState, ready: string[]): WerewolfRoomState {
+  const next = { ...state, ready };
+  const living = state.game.players.filter((p) => p.isAlive).length;
+  return ready.length * 2 > living ? step(next, { type: 'NEXT_PHASE' }) : next;
+}
+
+/** Goes on without what `playerId` owes right now; nothing if the game does not wait for them. */
+function skipPlayer(state: WerewolfRoomState, playerId: string): WerewolfRoomState {
+  const { game } = state;
+  switch (game.phase) {
+    case 'ROLE_REVEAL':
+      return werewolfRoomReducer(state, { type: 'SEEN', playerId });
+    case 'NIGHT': {
+      const role = currentNightRole(state);
+      // The pack vote closes on its own timer.
+      if (!role || role === 'WEREWOLF' || !nightActorIds(game, role).includes(playerId))
+        return state;
+      return nextNightRole(state);
+    }
+    case 'DAY':
+      if (!alive(game, playerId) || state.ready.includes(playerId)) return state;
+      return withReady(state, [...state.ready, playerId]);
+    case 'VOTING':
+      if (!alive(game, playerId) || playerId in state.votes) return state;
+      return withVotes(state, { ...state.votes, [playerId]: '' });
+    case 'HUNTER_SHOT':
+      // The shot goes into the air.
+      if (game.pendingHunterIds[0] !== playerId) return state;
+      return step(state, { type: 'HUNTER_SHOT', targetId: '' });
+    default:
+      return state;
+  }
+}
+
 export function werewolfRoomReducer(
   state: WerewolfRoomState,
   action: WerewolfRoomAction,
@@ -312,20 +298,16 @@ export function werewolfRoomReducer(
       const ready = state.ready.includes(action.playerId)
         ? state.ready.filter((id) => id !== action.playerId)
         : [...state.ready, action.playerId];
-      const next = { ...state, ready };
-      const living = game.players.filter((p) => p.isAlive).length;
-      return ready.length * 2 > living ? step(next, { type: 'NEXT_PHASE' }) : next;
+      return withReady(state, ready);
     }
     case 'VOTE': {
       const { playerId, target } = action;
       if (game.phase !== 'VOTING' || state.votes[playerId] || playerId === target) return state;
       if (!alive(game, playerId) || !alive(game, target)) return state;
-      const votes = { ...state.votes, [playerId]: target };
-      const next = { ...state, votes };
-      if (Object.keys(votes).length < game.players.filter((p) => p.isAlive).length) return next;
-      const lynched = lynchedBy(votes);
-      return step(next, lynched ? { type: 'KILL_PLAYER', id: lynched } : { type: 'NEXT_PHASE' });
+      return withVotes(state, { ...state.votes, [playerId]: target });
     }
+    case 'SKIP':
+      return skipPlayer(state, action.playerId);
     case 'HUNTER_SHOT':
       if (game.phase !== 'HUNTER_SHOT' || game.pendingHunterIds[0] !== action.playerId)
         return state;
@@ -349,6 +331,7 @@ export function werewolfRoomAllows(
   from: string,
   hostId: string,
 ): boolean {
+  if (action.type === 'SKIP') return isHostSender(hostId, from);
   if ('playerId' in action) return action.playerId === from;
   if (action.type === 'NEW_GAME') return true;
   return isHostSender(hostId, from);

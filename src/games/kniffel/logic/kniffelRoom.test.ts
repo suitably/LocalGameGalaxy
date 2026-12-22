@@ -48,3 +48,15 @@ describe('kniffel with everyone on their own device', () => {
     expect(kniffelRoomReducer(s, { type: 'ROLL', dice: [1, 1] })).toBe(s);
   });
 });
+
+describe('kniffel with an away player', () => {
+  it('passes their turn without writing a score, on the host word only', () => {
+    const s = started();
+    expect(kniffelRoomAllows(s, { type: 'SKIP', playerId: 'b' }, 'b')).toBe(false);
+    expect(kniffelRoomAllows(s, { type: 'SKIP', playerId: 'a' }, 'a')).toBe(true);
+    expect(kniffelRoomReducer(s, { type: 'SKIP', playerId: 'b' })).toBe(s);
+    const next = kniffelRoomReducer(s, { type: 'SKIP', playerId: 'a' });
+    expect(next.activePlayerIndex).toBe(1);
+    expect(next.players[0].scores).toEqual(s.players[0].scores);
+  });
+});
