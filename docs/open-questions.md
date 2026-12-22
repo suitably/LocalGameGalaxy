@@ -26,6 +26,10 @@ Found by the [2026-10-18 docs-vs-code audit](reports/2026-10-18-docs-vs-code-aud
 - One place for game strings (GAME-CATALOG-RESTRUCTURE 6.2, #1161) → decided by the implementing agent on the maintainer's authorisation (option B): all strings in `public/locales`, the five per-game bundles are gone. [ADR-0011 item 8](adr/0011-one-game-catalogue.md#decision), [i18n-strategy](tech/i18n-strategy.md)
 - Q37 which running games survive a host change, and may a standby host hold a game's secrets (ADR-0015 open point 1, #1147) → decided by the agent on the maintainer's instruction (by best practice, 2026-12-22): every game on the shared room engine survives; the free Spieltisch, Melodiq and Melodiq Notes restart in the lobby. One standby device, chosen by the host, gets the secrets of a sealed game, sealed for its device, in memory only; its owner could read them with developer tools (accepted, and said in the lobby). [HOST-STATE-MIRROR](tasks/HOST-STATE-MIRROR.md)
 
+## Resolved 2026-12-22
+
+- Melodiq over the party room's direct connection (#1143, ADR-0014 open point 4) → decided by the agent on the maintainer's instruction: phones send pitch data, not audio, as text messages over the star; the listener stays as it is and no second peer connection is opened (the extra hop costs 0.3 ms round trip on one machine); the tracker stays as fallback. [tasks/MELODIQ-ON-THE-STAR.md](tasks/MELODIQ-ON-THE-STAR.md). This extends Q26 below: the Melodiq room transport now runs over either connection.
+
 ## Resolved 2026-12-15
 
 - Q28 Melodiq TV paths → maintainer decision (2026-12-15): Melodiq keeps one TV path, the network screen (`/games/melodiq/tv?role=screen`, WebRTC, #915/#916). The popup TV window (BroadcastChannel `melodiq_tv_control`) and the Cast/Presentation API path are removed; phones, TV and mirror render from one host state stream (`logic/hostStateStream.ts`). Plan: [melodiq-simplify-tv-and-state](tasks/melodiq-simplify-tv-and-state.md). This narrows Q4 and Q27 below; Q26 (room transport over WebRTC) is unaffected.

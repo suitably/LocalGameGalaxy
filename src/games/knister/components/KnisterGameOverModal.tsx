@@ -89,9 +89,11 @@ export const KnisterGameOverModal: React.FC<KnisterGameOverModalProps> = ({
             score: `${scores.totalScore}P`,
             detail: (
               <Typography variant="caption" color="text.secondary">
-                Zeilen: {scores.rows.reduce((a, b) => a + b.points, 0)}P | Spalten:{' '}
-                {scores.cols.reduce((a, b) => a + b.points, 0)}P | Diagonale:{' '}
-                {scores.mainDiag.points * 2 + scores.antiDiag.points * 2}P
+                {t('games.knister.score_breakdown', {
+                  rows: scores.rows.reduce((a, b) => a + b.points, 0),
+                  cols: scores.cols.reduce((a, b) => a + b.points, 0),
+                  diagonals: scores.mainDiag.points * 2 + scores.antiDiag.points * 2,
+                })}
               </Typography>
             ),
           }))}
@@ -100,7 +102,8 @@ export const KnisterGameOverModal: React.FC<KnisterGameOverModalProps> = ({
         <Divider sx={{ my: 2 }} />
 
         <Typography variant="body2" color="text.secondary">
-          {t('games.knister.high_score_label')}: <strong>{highScore} Punkte</strong>
+          {t('games.knister.high_score_label')}:{' '}
+          <strong>{t('games.knister.high_score_value', { count: highScore })}</strong>
         </Typography>
       </DialogContent>
 

@@ -1444,6 +1444,9 @@
       "new_game_confirm": "Möchtest du wirklich eine neue Runde starten? Der aktuelle Spielstand geht verloren.",
       "new_high_score": "Neuer Highscore!",
       "high_score_label": "Aktueller Highscore",
+      "score_breakdown": "Zeilen: {{rows}}P | Spalten: {{cols}}P | Diagonale: {{diagonals}}P",
+      "high_score_value_one": "{{count}} Punkt",
+      "high_score_value_other": "{{count}} Punkte",
       "play_again": "Nochmal spielen",
       "solo_mode": "Einzelspieler",
       "room_connecting": "Verbinde mit dem Host …",
@@ -4278,5 +4281,11 @@
     "re_separate_confirm_title": "Gesangsspur erneut trennen?",
     "re_separate_confirm_desc": "Für diesen Song existiert bereits eine getrennte Gesangsspur. Möchtest du die Vokaltrennung wirklich erneut starten?",
     "re_separate_confirm_btn": "Erneut trennen"
+  },
+  "localNetwork": {
+    "title": "Zugriff auf das lokale Netzwerk erlauben",
+    "message": "Nexumia braucht Zugriff auf dein lokales Netzwerk, um den Companion-Server, die Geräte der Mitspielenden und einen Fernseher zu erreichen. Du kannst das später in den Android-Einstellungen von Nexumia unter Berechtigungen > Geräte in der Nähe ändern.",
+    "allow": "Erlauben",
+    "later": "Nicht jetzt"
   }
 }

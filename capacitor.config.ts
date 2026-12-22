@@ -5,17 +5,23 @@ const config: CapacitorConfig = {
   appName: 'Nexumia',
   webDir: 'dist',
   plugins: {
+    // Capacitor 9 defaults to 'native'; 'css' keeps the `--safe-area-inset-*` behaviour of 8 (#965).
+    SystemBars: {
+      insetsHandling: 'css',
+    },
     SplashScreen: {
       launchShowDuration: 2000,
       launchAutoHide: true,
-      backgroundColor: "#121212",
+      // Capacitor 9 defaults to 0; 200 keeps the fade of 8.
+      launchFadeOutDuration: 200,
+      backgroundColor: '#121212',
       showSpinner: false,
     },
     StatusBar: {
-      backgroundColor: "#121212",
+      backgroundColor: '#121212',
       overlaysWebView: false,
-    }
-  }
+    },
+  },
 };
 
 export default config;
