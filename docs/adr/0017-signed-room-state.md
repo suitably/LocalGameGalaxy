@@ -10,7 +10,7 @@ generated:
   by: claude-code
 verified:
   at: 2026-12-22
-  method: 'Revised twice after independent design reviews of PR #1263 (points 1 to 17, then 1 to 15); the rule about a second page of the host was found by simulating whole rooms with the logic of #1265. Design only; the logic is in #1265. The current behaviour was read in universalPartyManager.ts, partyRoster.ts, partySession.ts, partyDeviceKeys.ts, src/modules/room-game/sealed/, useTabletopSync.ts and privateHandChannel.ts. Signature size and time measured once with Node 24 on a desktop CPU, not on a phone.'
+  method: 'Revised twice after independent design reviews of PR #1263 (points 1 to 17, then 1 to 15); the rules about a second page of the host and about repeated states were found by simulating whole rooms with the logic of #1265. Design only; the logic is in #1265. The current behaviour was read in universalPartyManager.ts, partyRoster.ts, partySession.ts, partyDeviceKeys.ts, src/modules/room-game/sealed/, useTabletopSync.ts and privateHandChannel.ts. Signature size and time measured once with Node 24 on a desktop CPU, not on a phone.'
 sources:
   - '0015-two-host-devices.md'
   - '../tasks/HOST-STATE-MIRROR.md'
@@ -89,7 +89,7 @@ Every party message except the two above carries `proof: { by, seal, sign, at, s
 
 **An accepted state replaces the known one.** `at` orders the states of one page and §4 decides about a change of host, so nothing is merged by the times inside. Only the device's own entry stays local until the host has taken it over. Times in the future (`statusAt`, `updatedAt`, `left`) are cut to the current time when a device becomes host, so whoever hosted for a moment cannot leave anything behind that a later host is unable to change.
 
-**Two pages of the host's device** both state the room. Each takes over a new state of the other as its own, so the last change counts on both, also a handover; a repeated one changes nothing.
+**Two pages of the host's device** both state the room. The newer state counts on both, also a handover and also when it is only repeated: first by epoch, then by `updatedAt`, which comes from the same clock and only grows, then by the signed text. A page that hears an older one states its own again (for a repeated one at most once a second), because the others may have heard the older one last. A page that follows another host treats its device's other page like any claim. A host's repeated state is skipped only if a state of that host was taken since it hosts; after a handover it may have been heard before.
 
 ### 4. Who may become host
 
