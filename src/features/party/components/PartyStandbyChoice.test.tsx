@@ -21,7 +21,10 @@ const ben: PartyPlayer = {
   joinedAt: 1,
   hostJoin: '192.168.1.20:47800:AbC-_0123456789',
 };
-const render = (status: 'ready' | 'noKey' | 'disputed', chosen: boolean) => {
+const render = (
+  status: ReturnType<typeof universalPartyManager.standbyStatus>,
+  chosen: boolean,
+) => {
   vi.spyOn(universalPartyManager, 'standbyStatus').mockReturnValue(status);
   const room: PartyRoomState = {
     roomId: 'R',
@@ -45,7 +48,7 @@ describe('PartyStandbyChoice', () => {
     expect(html).not.toMatch(/notWorking|noKey|disputed/);
   });
 
-  it.each(['noKey', 'disputed'] as const)(
+  it.each(['noKey', 'disputed', 'hostNoKey', 'hostDisputed'] as const)(
     'says that a chosen backup does not work: %s',
     (status) => {
       const html = render(status, true);

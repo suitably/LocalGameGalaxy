@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
 import { releaseRoomPeers, retainRoomPeer } from '../../room-game';
-import { PartyGameWait } from './PartyGameWait';
+import { GameWaitNotice, PartyGameWait } from './PartyGameWait';
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
@@ -18,4 +18,20 @@ it.each([
   const html = renderToStaticMarkup(<PartyGameWait roomId="R" />);
   expect(html.includes('party.gameWait.restart')).toBe(shown);
   expect(startAgain).not.toHaveBeenCalled();
+});
+
+it('a double tap cannot confirm: Cancel takes the place of the first button', () => {
+  const slots = (asking: boolean) => {
+    const html = renderToStaticMarkup(
+      <GameWaitNotice asking={asking} onToggle={() => {}} onConfirm={() => {}} />,
+    );
+    // The first button sits in the alert's action slot, the confirm button in its message.
+    const at = html.lastIndexOf('MuiAlert-action');
+    return { message: html.slice(0, at), action: html.slice(at) };
+  };
+  expect(slots(false).action).toContain('party.gameWait.restart');
+  expect(slots(false).message).not.toContain('<button');
+  expect(slots(true).action).toContain('common.cancel');
+  expect(slots(true).action).not.toContain('party.gameWait.confirm');
+  expect(slots(true).message).toMatch(/<button.*party\.gameWait\.confirm</s);
 });

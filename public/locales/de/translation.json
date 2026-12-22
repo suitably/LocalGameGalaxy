@@ -2927,6 +2927,8 @@
       "confirmMessage": "Das laufende Spiel endet für alle, auch wenn der vorherige Host es noch hat."
     },
     "standby": {
+      "hostNoKey": "Dieses Gerät kann keine Kopien des Spiels erstellen: Die App hat hier keine Verschlüsselung. Öffne sie über https.",
+      "hostDisputed": "Zwei Geräte geben sich als du aus, oder dieses Gerät hat seinen Schlüssel verloren. Die anderen lehnen Kopien von ihm ab. Öffne einen neuen Raum, um einen Ersatz zu nutzen.",
       "notWorking": "Das Gerät von {{name}} bekommt gerade keine Kopie des Spiels.",
       "noKey": "Dieses Gerät kann noch nicht der Ersatz sein: Es hat keinen Schlüssel geschickt. Bleibt das so, öffne die App dort über https oder aktualisiere sie.",
       "disputed": "Zwei Geräte geben sich als {{name}} aus, deshalb bekommt keines eine Kopie. Wurden auf dem Gerät die App-Daten gelöscht, entferne {{name}} aus dem Raum und lass neu beitreten.",

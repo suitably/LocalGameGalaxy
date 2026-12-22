@@ -13,7 +13,7 @@ import {
   roomPeersIdle,
   setRoomRole,
 } from '../../room-game';
-import { devicePublicKey } from '../../room-game/sealed';
+import { devicePublicKey, isSealingSupported } from '../../room-game/sealed';
 import { handOverHost } from './hostHandover';
 import { isHostJoin } from './hostJoin';
 import { endsKeptGame, type SeenGame } from './lobbyReturn';
@@ -424,7 +424,11 @@ class UniversalPartyManager {
 
     if (incoming.type === 'PARTY_PRESENCE') {
       // Own pings come back over BroadcastChannel; only other players' pings matter.
-      if (!incoming.player || incoming.player.id === this.getMyPlayerId()) return;
+      if (!incoming.player) return;
+      if (incoming.player.id === this.getMyPlayerId()) {
+        this.noteOwnKey(roomId, incoming.sealKey);
+        return;
+      }
       const now = Date.now();
       this.hearing = { since: hearingSince(this.hearing.since, this.hearing.last, now), last: now };
       this.lastSeen.set(incoming.player.id, now);
@@ -547,6 +551,7 @@ class UniversalPartyManager {
 
     const sendPing = () => {
       this.subscribeToParty(roomId);
+      if (this.sealKey?.id === player.id) this.noteOwnKey(roomId, this.sealKey.key);
       const hostJoin = this.hostJoin ?? undefined;
       this.sync?.publish({
         type: 'PARTY_PRESENCE',
@@ -614,15 +619,56 @@ class UniversalPartyManager {
     return true;
   }
 
-  /** Whether this device could give `playerId` a copy of the game. */
-  public standbyStatus(roomId: string, playerId: string): StandbyStatus {
+  /**
+   * A key announced for this device's own player. A second one (another device, or this one after it
+   * lost its key) makes the others refuse this device's mirror, so its player has to know.
+   */
+  private noteOwnKey(roomId: string, key: unknown): void {
+    const myId = this.getMyPlayerId();
+    // This device's own key comes first, also when a foreign ping arrives before the first own one.
+    if (this.sealKey?.id === myId) partyStandby.learnKey(roomId, myId, this.sealKey.key);
+    const before = partyStandby.status(roomId, myId);
+    partyStandby.learnKey(roomId, myId, key);
+    if (before !== partyStandby.status(roomId, myId)) this.notifyListeners();
+  }
+
+  /** Whether this device could give `playerId` a copy of the game, and if not, why. */
+  public standbyStatus(
+    roomId: string,
+    playerId: string,
+  ): StandbyStatus | 'hostNoKey' | 'hostDisputed' {
+    if (!isSealingSupported()) return 'hostNoKey';
+    if (partyStandby.status(roomId, this.getMyPlayerId()) === 'disputed') return 'hostDisputed';
     return partyStandby.status(roomId, playerId);
   }
 
   /** Whether this device became host of a running game it does not run yet (`gameArrived`). */
   public inheritsGame(roomId: string): boolean {
-    const state = this.currentRoomState;
-    return state?.roomId === roomId && this.isHost(roomId) && partyStandby.inheritsGame(state);
+    return this.inheritedState(roomId) !== null;
+  }
+
+  /** The room with an inherited game; after a reload of the game page it is only in storage. */
+  private inheritedState(roomId: string): PartyRoomState | null {
+    const state =
+      this.currentRoomState?.roomId === roomId
+        ? this.currentRoomState
+        : storage.getJson<PartyRoomState | null>(`${STORAGE_PREFIXES.PARTY_STATE}${roomId}`, null);
+    const mine = Array.isArray(state?.players) && state.hostId === this.getMyPlayerId();
+    return mine && partyStandby.inheritsGame(state) ? state : null;
+  }
+
+  /**
+   * A reloaded game page that still waits for an inherited game: without the room state nobody
+   * would tell the game that this device hosts it, and it would refuse the old host's copy.
+   */
+  public resumeInheritedGame(roomId: string): void {
+    if (this.currentRoomState?.roomId === roomId) return;
+    const state = this.inheritedState(roomId);
+    if (!state) return;
+    // The page has just made its peer for this very game: not a game change that ends it.
+    this.gameSeen = { roomId, statusAt: state.statusAt };
+    this.currentRoomState = state;
+    this.notifyListeners();
   }
 
   public gameArrived(roomId: string): void {

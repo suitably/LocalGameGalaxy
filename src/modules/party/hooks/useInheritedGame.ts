@@ -10,6 +10,7 @@ import { universalPartyManager } from '../logic/universalPartyManager';
 
 /** Whether this page, opened by the room's host or not, may start the game from the beginning. */
 export function useStartsGame(roomId: string, openedAsHost: boolean): boolean {
+  useEffect(() => universalPartyManager.resumeInheritedGame(roomId), [roomId]);
   return useMemo(
     () => openedAsHost && !universalPartyManager.inheritsGame(roomId),
     [roomId, openedAsHost],

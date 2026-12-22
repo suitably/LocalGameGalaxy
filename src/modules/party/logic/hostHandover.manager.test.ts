@@ -3,7 +3,13 @@ import { MqttMailboxService } from '../../sync';
 import { fakeBroker } from '../../sync/testing/fakeMqttBroker';
 import { getRoomKey } from '../../sync/roomKeys';
 import { releaseRoomPeers, retainRoomPeer, type RoomRole } from '../../room-game';
-import { universalPartyManager, type PartySyncEnvelope } from './universalPartyManager';
+import { storage, STORAGE_PREFIXES } from '../../../lib/storage';
+import { partyStandby } from './partyStandby';
+import {
+  universalPartyManager,
+  type PartyRoomState,
+  type PartySyncEnvelope,
+} from './universalPartyManager';
 
 vi.mock('mqtt', async () => (await import('../../sync/testing/fakeMqttBroker')).fakeMqttModule);
 
@@ -181,5 +187,56 @@ describe('universalPartyManager host handover (ADR-0015)', () => {
     }
     universalPartyManager.leaveParty(roomId);
     done();
+  });
+
+  it('says that no backup works when two keys claim the host, or it cannot seal', async () => {
+    const roomId = 'STANDBY4';
+    const { ping, key, done } = await roomWithTwoStandbys(roomId);
+    const status = () => universalPartyManager.standbyStatus(roomId, 'ben');
+    expect(status()).toBe('ready');
+    vi.stubGlobal('crypto', {});
+    expect(status()).toBe('hostNoKey');
+    vi.unstubAllGlobals();
+
+    const told = vi.fn();
+    const stop = universalPartyManager.onPartyUpdate(told);
+    told.mockClear();
+    await ping(universalPartyManager.getMyPlayerId(), key('x'));
+    await vi.waitFor(() => expect(status()).toBe('hostDisputed'));
+    expect(told).toHaveBeenCalled();
+    stop();
+    universalPartyManager.leaveParty(roomId);
+    done();
+  });
+
+  it('a new host that reloads while it waits for the game still waits', () => {
+    const roomId = 'RELOAD1';
+    const me = universalPartyManager.getMyPlayerId();
+    const state = (hostId: string, hostEpoch: number): PartyRoomState => ({
+      roomId,
+      hostId,
+      hostEpoch,
+      status: 'in_game',
+      statusAt: 7,
+      activeGame: 'werewolf',
+      players: [],
+      updatedAt: 1,
+    });
+    // What a takeover left in storage; the reloaded page has no live state of the room.
+    partyStandby.roleFor(state('old', 1), me);
+    partyStandby.roleFor(state(me, 2), me);
+    storage.setJson(`${STORAGE_PREFIXES.PARTY_STATE}${roomId}`, state(me, 2));
+    const roles: RoomRole[] = [];
+    retainRoomPeer('waiting', roomId, () => ({
+      stop: () => {},
+      setRoomRole: (r) => void roles.push(r),
+    }));
+
+    expect(universalPartyManager.inheritsGame(roomId)).toBe(true);
+    universalPartyManager.resumeInheritedGame(roomId);
+    expect(roles.at(-1)?.hostId).toBe(me);
+    universalPartyManager.gameArrived(roomId);
+    expect(universalPartyManager.inheritsGame(roomId)).toBe(false);
+    universalPartyManager.leaveParty(roomId);
   });
 });
