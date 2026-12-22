@@ -1,0 +1,1 @@
+- **A room member can no longer cut another device off** (#1258): the id a device uses at the connection service is now random and no longer part of its messages. Before, anyone in the room could connect with it, and the service then disconnected the real device.

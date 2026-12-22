@@ -19,7 +19,7 @@ import LZString from 'lz-string';
 import { decryptPayload, encryptPayload, parseEncryptedEnvelope } from './roomCrypto';
 import { getRoomKey } from './roomKeys';
 import { RecentMessages } from './recentMessages';
-import { localId } from '../../lib/secureRandom';
+import { BASE36_ALPHABET, localId, randomString } from '../../lib/secureRandom';
 
 export const DEFAULT_BROKER_URLS = [
   'wss://broker.hivemq.com:8884/mqtt',
@@ -62,6 +62,9 @@ interface BrokerLink {
   missedRetained: Map<string, { wire: string; options: PublishOptions }>;
 }
 
+/** The longest one that every MQTT 3.1.1 broker has to accept. */
+const MQTT_CLIENT_ID_LENGTH = 23;
+
 export class MqttMailboxService<T> {
   private links: BrokerLink[] | null = null;
   /** Publishes waiting for the first broker to connect. */
@@ -69,7 +72,8 @@ export class MqttMailboxService<T> {
   private subscribedChannels: Set<string> = new Set();
   private listeners: Map<string, Set<MessageListener<T>>> = new Map();
   private globalListeners: Set<MessageListener<T>> = new Set();
-  private readonly clientId: string;
+  /** Names this device in its messages (own echoes are ignored); every room member reads it. */
+  private readonly senderId: string;
   private readonly topicPrefix: string;
   private readonly brokerUrls: string[];
   private readonly useCompression: boolean;
@@ -95,7 +99,7 @@ export class MqttMailboxService<T> {
     this.keyFor = options.keyFor ?? getRoomKey;
     this.retainFor = options.retain ?? (() => false);
     const prefix = options.clientPrefix || 'lgg_sync';
-    this.clientId = `${localId(prefix)}_${Date.now()}`;
+    this.senderId = `${localId(prefix)}_${Date.now()}`;
   }
 
   private getTopic(channelId: string): string {
@@ -120,7 +124,8 @@ export class MqttMailboxService<T> {
 
   private openLink(brokerUrl: string): BrokerLink {
     const client = mqtt.connect(brokerUrl, {
-      clientId: this.clientId,
+      // Never sent in a message: whoever connects with the id of another client disconnects it.
+      clientId: randomString(MQTT_CLIENT_ID_LENGTH, BASE36_ALPHABET),
       clean: true,
       keepalive: 60,
       connectTimeout: 10000,
@@ -171,7 +176,7 @@ export class MqttMailboxService<T> {
         }
 
         // Ignore own echo messages
-        if (envelope.senderClientId === this.clientId) {
+        if (envelope.senderClientId === this.senderId) {
           return;
         }
 
@@ -307,7 +312,7 @@ export class MqttMailboxService<T> {
     const envelope: MqttEnvelope<T> = {
       version: 1,
       channelId,
-      senderClientId: this.clientId,
+      senderClientId: this.senderId,
       timestamp: Date.now(),
       payload,
     };
