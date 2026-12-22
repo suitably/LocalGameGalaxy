@@ -1,0 +1,1 @@
+- **Party room: a move made during a host change counts exactly once** (#1250), also when the game moves on to a third device right away, and when the old host still runs an app version from before host changes were supported.

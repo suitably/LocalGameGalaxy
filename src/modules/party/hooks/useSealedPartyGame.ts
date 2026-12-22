@@ -18,6 +18,7 @@ import {
   retainSealedPeer,
   type SealedGame,
 } from '../../room-game/sealed';
+import { keepSealedGame, keptSealedGame, type SealedKeep } from '../logic/sealedGameKeep';
 import { useGameArrived, useStartsGame } from './useInheritedGame';
 import { useFollowPartyLobby } from './useFollowPartyLobby';
 import { usePartyRoomPlayers } from './usePartyRoomPlayers';
@@ -27,6 +28,8 @@ interface Options<S, A, V> {
   roomId: string;
   game: SealedGame<S, A, V>;
   initialState: S;
+  /** The host keeps the state for a reload of its page (`logic/sealedGameKeep.ts`). */
+  keep?: SealedKeep<S>;
 }
 
 export function useSealedPartyGame<S, A, V>({
@@ -34,34 +37,41 @@ export function useSealedPartyGame<S, A, V>({
   roomId,
   game,
   initialState,
+  keep,
 }: Options<S, A, V>) {
   const navigate = useNavigate();
   useFollowPartyLobby(roomId);
   useWakeLock(true);
   const party = usePartyRoomPlayers(roomId);
   const { myId } = party;
+  const channel = `${gameKey}-sealed_${roomId}`;
+  // A device with a kept game runs it, also one that got the room by handover or takeover.
+  const [restores] = useState(
+    () => keep !== undefined && keptSealedGame(roomId, channel, myId, keep) !== null,
+  );
   // A host that got the room during this game waits for the game instead of dealing a new one.
-  const openedAsHost = useStartsGame(roomId, party.isHost);
+  const startsGame = useStartsGame(roomId, party.isHost);
+  const openedAsHost = startsGame || restores;
   const [, setTick] = useState(0);
 
   const peer = useMemo(() => {
-    const channel = `${gameKey}-sealed_${roomId}`;
-    return retainSealedPeer(
-      `${channel}|${myId}|sealed`,
-      roomId,
-      openedAsHost,
-      () =>
-        new SealedRoomPeer<S, A, V>(game, {
-          transport: getRoomTransport(roomId),
-          channel,
-          playerId: myId,
-          isHost: openedAsHost,
-          initialState,
-          onChange: () => {},
-          keyPair: deviceSealKeys(myId),
-        }),
-    );
-  }, [gameKey, roomId, myId, openedAsHost, game, initialState]);
+    return retainSealedPeer(`${channel}|${myId}|sealed`, roomId, openedAsHost, () => {
+      const kept = keep && openedAsHost ? keptSealedGame(roomId, channel, myId, keep) : null;
+      return new SealedRoomPeer<S, A, V>(game, {
+        transport: getRoomTransport(roomId),
+        channel,
+        playerId: myId,
+        isHost: openedAsHost,
+        initialState: kept?.state ?? initialState,
+        initialHandled: kept?.handled,
+        onChange: () => {},
+        // Only the device that runs the game calls it.
+        onState:
+          keep && ((state, handled) => keepSealedGame(roomId, channel, myId, keep, state, handled)),
+        keyPair: deviceSealKeys(myId),
+      });
+    });
+  }, [channel, roomId, myId, openedAsHost, game, initialState, keep]);
 
   useEffect(() => {
     peer.update({ onChange: () => setTick((n) => n + 1) });

@@ -32,7 +32,9 @@ export interface SealedPeerOptions<S, V> {
   /** Every view this device shows (host: for its own seat or the table). */
   onChange: (view: V, rev: number) => void;
   /** Host only: called after each applied action and after taking over (persistence). */
-  onState?: (state: S) => void;
+  onState?: (state: S, handled: readonly string[]) => void;
+  /** With a restored `initialState`: the ids of the early moves it contains. */
+  initialHandled?: readonly string[];
   supported?: boolean;
   /**
    * This device's lasting key pair, the one the room knows it by (`deviceSealKeys`). Without it no
@@ -57,8 +59,8 @@ export type SealedRoomMessage<A, V> =
       seats: Record<string, { sealed: SealedBox } | { clear: V }>;
       /** By helped player id: that player's view for the helper `by` (no box: key missing). */
       help?: Record<string, { by: string; sealed?: SealedBox; clear?: V }>;
-      /** Ids of the early moves this host handled. */
-      handled?: string[];
+      /** Ids of the early moves this host handled; absent from app versions without them. */
+      handled?: readonly string[];
     }
   /** The host's whole state (`Mirror`) for the device `to` only, in case it has to take over. */
   | { kind: 'mirror'; from: string; to: string; box: SealedBox };
@@ -75,10 +77,16 @@ export interface Mirror<S> {
   epoch?: number;
   state: S;
   /** Ids of the early moves (`earlyMoves.ts`) that `state` contains. */
-  handled?: string[];
+  handled?: readonly string[];
 }
 
 export type SealedMessageOf<K, A, V> = Extract<SealedRoomMessage<A, V>, { kind: K }>;
+
+/** What `playerId` sees of `state`: its seat if it has one, else the table. */
+export function seatView<S, A, V>(game: SealedGame<S, A, V>, state: S, playerId: string): V {
+  const seat = game.playerIds(state).indexOf(playerId);
+  return game.viewFor(state, seat >= 0 ? seat : null);
+}
 
 /** A device whose id has a seat waits for its own view instead of showing the table. */
 function isSeated<A, V>(msg: SealedMessageOf<'views', A, V>, playerId: string): boolean {

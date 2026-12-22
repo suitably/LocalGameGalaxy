@@ -18,6 +18,7 @@ import { handOverHost } from './hostHandover';
 import { isHostJoin } from './hostJoin';
 import { endsKeptGame, type SeenGame } from './lobbyReturn';
 import { partyStandby, type StandbyStatus } from './partyStandby';
+import { forgetSealedGame } from './sealedGameKeep';
 import { addPresencePlayer, assignSlots, mergeIncomingState, removePlayer } from './partyRoster';
 import {
   createdState,
@@ -401,6 +402,28 @@ class UniversalPartyManager {
     this.hostLoss.watch.tick(state, this.hostHeardAt(roomId), Date.now());
   }
 
+  /**
+   * A game page opened without a visit to the party page (a reload): a device that is in the
+   * stored room pings again, or the others take it as gone. `joinParty` starts it otherwise.
+   */
+  public resumePresence(roomId: string): void {
+    if (this.presenceInterval) return;
+    const state =
+      this.currentRoomState?.roomId === roomId
+        ? this.currentRoomState
+        : storage.getJson<PartyRoomState | null>(`${STORAGE_PREFIXES.PARTY_STATE}${roomId}`, null);
+    const myId = this.getMyPlayerId();
+    const me = Array.isArray(state?.players) ? state.players.find((p) => p.id === myId) : null;
+    if (!state || !me) return;
+    // The page has just made its peer for this very game: not a game change that ends it.
+    this.gameSeen = { roomId, statusAt: state.statusAt };
+    this.currentRoomId = roomId;
+    this.currentRoomState = state;
+    this.subscribeToParty(roomId);
+    this.startPresenceHeartbeat(roomId, me);
+    this.notifyListeners();
+  }
+
   public subscribeToParty(roomId: string): void {
     // A room listener on the host device (ADR-0014 path A): take the connection up again.
     resumePartyDirectLinks(roomId, this.getMyPlayerId(), this.isHost(roomId));
@@ -607,6 +630,8 @@ class UniversalPartyManager {
       releaseRoomPeers(state.roomId);
     }
     if (state) this.gameSeen = { roomId: state.roomId, statusAt: state.statusAt };
+    // Another device hosts now: this one drops the secrets it kept for a reload.
+    if (state?.hostId && state.hostId !== this.getMyPlayerId()) forgetSealedGame(state.roomId);
     // Kept games follow the room's host and mirror themselves to its standby host (ADR-0015).
     this.shareRoomRole();
     if (this.currentRoomState) {
@@ -705,6 +730,7 @@ class UniversalPartyManager {
       clearInterval(this.presenceInterval);
       this.presenceInterval = null;
     }
+    forgetSealedGame(roomId);
     const current = this.currentRoomState?.roomId === roomId ? this.currentRoomState : null;
     // Forget the room first: the farewell publish then notifies no listener (which could leave again).
     this.currentRoomState = null;
