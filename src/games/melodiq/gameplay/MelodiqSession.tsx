@@ -6,7 +6,7 @@ import { ErrorBoundary } from '../../../components/ErrorBoundary';
 import { useMelodiqSessionCore } from './hooks/useMelodiqSessionCore';
 import { SessionStage } from './components/SessionStage';
 import { SessionFolderPrompt } from './components/SessionFolderPrompt';
-import { pickResults, toScoreBoardRow } from './logic/scoreBoardRanking';
+import { isOnScoreBoard, pickResults, toScoreBoardRow } from './logic/scoreBoardRanking';
 import type { MelodiqSessionHandle, MelodiqSessionProps } from './types';
 
 export type { MelodiqSessionHandle, MelodiqSessionProps } from './types';
@@ -79,7 +79,7 @@ const MelodiqSessionContent = forwardRef(
         <ScoreBoard
           players={pickResults(
             { isPassive, results, passiveResults },
-            players.map((p) => toScoreBoardRow(p)),
+            players.filter((p) => isOnScoreBoard(p.config, p.score)).map((p) => toScoreBoardRow(p)),
           )}
           onExit={onExit}
           isPassive={isPassive}

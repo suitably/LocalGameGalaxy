@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { UserProfile } from '../../types';
 import {
   buildHistoricalRanking,
+  isOnScoreBoard,
   pickResults,
   rankSession,
   toScoreBoardRow,
@@ -48,6 +49,19 @@ describe('buildHistoricalRanking', () => {
   it('caps the list at 50 entries', () => {
     const history = Array.from({ length: 80 }, (_, i) => ({ score: i, date: '2026-01-01' }));
     expect(buildHistoricalRanking([player('a', 0, history)])).toHaveLength(50);
+  });
+});
+
+describe('isOnScoreBoard', () => {
+  it('leaves out a watching phone without points (#1270)', () => {
+    expect(isOnScoreBoard({ isRemote: true, hidePitch: true }, 0)).toBe(false);
+  });
+
+  it('keeps a phone that sang before its mic went off, and every singer with 0 points', () => {
+    expect(isOnScoreBoard({ isRemote: true, hidePitch: true }, 120)).toBe(true);
+    expect(isOnScoreBoard({ isRemote: true, hidePitch: false }, 0)).toBe(true);
+    // A local profile may hide its pitch lane and still sings
+    expect(isOnScoreBoard({ isRemote: false, hidePitch: true }, 0)).toBe(true);
   });
 });
 

@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { PlayerRuntime } from './PlayerRuntime';
 import { type Song } from '../../db';
 import { sortByScoreDesc } from '../../../../lib/utils/ranking';
-import type { ScoreBoardPlayer } from '../logic/scoreBoardRanking';
+import { isOnScoreBoard, type ScoreBoardPlayer } from '../logic/scoreBoardRanking';
 import { totalScore as sumTrackScores } from '../logic/noteScoring';
 import { isPersonalBest } from '../logic/personalBest';
 import { addPlayerScore, getPlayerScores } from '../../logic/melodiqRepository';
@@ -48,6 +48,8 @@ export function useSessionEnd({
     for (const p of isPassive ? [] : playersRef.current) {
       const totalScore = sumTrackScores(p.trackScores);
       p.score = totalScore;
+
+      if (!isOnScoreBoard(p.config, totalScore)) continue;
 
       if (p.config.isRemote) {
         // Phone singers get no history entry: neither the host nor the phone stores one
