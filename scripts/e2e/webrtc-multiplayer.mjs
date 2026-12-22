@@ -15,7 +15,7 @@
  *      Then the host opens Melodiq from the party room: the link of its "Connect phones" screen,
  *      also in the old form `/#/party?…`, brings a phone to the game, not to the hub.
  *   2. Lobby -> game -> lobby for every party game, with N-1 guests following the host.
- *   3. Host takeover: the host leaves, a guest takes over within ~20 s, the old host comes back
+ *   3. Host takeover: the host leaves, a guest is offered to take over after ~20 s, the old host comes back
  *      and steps down (#467 S2).
  *   4. A guest's network goes silent for 30 s (Wi-Fi to mobile data): it must not take over,
  *      and everyone keeps the host (needs `MQTT_RELAY`, which can cut a browser off).
@@ -322,6 +322,26 @@ async function hostTakeoverScenario(open) {
   // Leave the page (like a closed tab) but keep the tab's session, so it can come back.
   await host.page.goto('about:blank');
   const t0 = Date.now();
+  // No backup was named: a guest is offered to take over and confirms.
+  const takeOver = guests[0].page.getByRole('button', {
+    name: /Take over hosting|Leitung übernehmen/i,
+  });
+  if (
+    await until(
+      () =>
+        takeOver
+          .first()
+          .isVisible()
+          .catch(() => false),
+      45000,
+    )
+  ) {
+    await takeOver.first().click();
+    await guests[0].page
+      .getByRole('dialog')
+      .getByRole('button', { name: /Take over hosting|Leitung übernehmen/i })
+      .click();
+  }
   const taken = await until(async () => {
     const views = await Promise.all(guests.map(hostOf));
     const newHost = views[0].hostId;

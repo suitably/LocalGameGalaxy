@@ -6,8 +6,6 @@ import {
   colorForSlot,
   isSpectatorPlayer,
   markHost,
-  mergeIncomingState,
-  mergeRoster,
   removePlayer,
   seatOf,
   upsertHost,
@@ -40,42 +38,6 @@ describe('partyRoster (#415)', () => {
     const players = [player('a', { isHost: true }), player('b')];
     expect(markHost(players, 'b').map((p) => p.isHost)).toEqual([false, true]);
     expect(markHost(players, '').map((p) => p.isHost)).toEqual([true, false]);
-  });
-
-  describe('mergeIncomingState', () => {
-    it('joiner without local state takes the incoming roster and host', () => {
-      const incoming = room({ hostId: 'h', players: [player('h'), player('me')], updatedAt: 7 });
-      const state = mergeIncomingState(null, incoming, 99);
-      expect(state.hostId).toBe('h');
-      expect(state.players.find((p) => p.id === 'h')?.isHost).toBe(true);
-      expect(state.updatedAt).toBe(7);
-    });
-
-    it('follows the host that the state names, also on the device that hosted', () => {
-      const current = room({ hostId: 'me', players: [player('me', { isHost: true })] });
-      const incoming = room({ hostId: 'p1', hostEpoch: 1, players: [player('me'), player('p1')] });
-      const state = mergeIncomingState(current, incoming, 99);
-      expect(state).toMatchObject({ hostId: 'p1', hostEpoch: 1, updatedAt: 99 });
-      expect(state.players.filter((p) => p.isHost).map((p) => p.id)).toEqual(['p1']);
-    });
-
-    it('merges rosters and scores when we already know the room', () => {
-      const current = room({
-        hostId: 'h',
-        players: [player('h'), player('a', { score: 4, updatedAt: 4 })],
-      });
-      const incoming = room({
-        hostId: 'h',
-        players: [player('h'), player('a', { score: 1 }), player('b')],
-      });
-      const state = mergeIncomingState(current, incoming, 5);
-      // the newer copy is ours
-      expect(state.players.map((p) => [p.id, p.score])).toEqual([
-        ['h', 0],
-        ['a', 4],
-        ['b', 0],
-      ]);
-    });
   });
 
   it('addPresencePlayer adds a new player once, with a unique name', () => {
@@ -156,11 +118,6 @@ describe('party seats (slots)', () => {
     expect(out.map((p) => p.slot)).toEqual([0, 2, 1]);
   });
 
-  it('keeps a known slot when another device sends the player without one', () => {
-    const merged = mergeRoster([pl('a', 1, 3)], [pl('a', 1)]);
-    expect(merged[0].slot).toBe(3);
-  });
-
   it('uses the slot as seat, independent of roster order', () => {
     const players = [pl('b', 2, 1), pl('a', 1, 0)];
     expect(seatOf(players, 'a')).toBe(0);
@@ -170,25 +127,6 @@ describe('party seats (slots)', () => {
 });
 
 describe('leaving, removing and renaming (#467)', () => {
-  it('a newer rename wins over a stale copy, in either order', () => {
-    const renamed = player('b', { name: 'Bea', updatedAt: 20 });
-    const stale = player('b', { name: 'b', updatedAt: 10, slot: 1 });
-    expect(mergeRoster([renamed], [stale])[0]).toMatchObject({ name: 'Bea', slot: 1 });
-    expect(mergeRoster([stale], [renamed])[0]).toMatchObject({ name: 'Bea', slot: 1 });
-  });
-
-  it('a removed player is not added back by a device that still lists them', () => {
-    const host = room({ players: [player('h'), player('b', { updatedAt: 5 })] });
-    const afterRemove = removePlayer(host, 'b', 10);
-    expect(afterRemove.players.map((p) => p.id)).toEqual(['h']);
-
-    const staleGuest = room({ players: [player('h'), player('b', { updatedAt: 5 })], left: {} });
-    const merged = mergeIncomingState(afterRemove, staleGuest, 11);
-    expect(merged.players.map((p) => p.id)).toEqual(['h']);
-    // …and the guest learns about the removal from the host's state.
-    expect(mergeIncomingState(staleGuest, afterRemove, 11).left).toEqual({ b: 10 });
-  });
-
   it('a late presence ping does not bring a removed player back; a new join does', () => {
     const state = removePlayer(room({ players: [player('h')] }), 'b', 10);
     expect(addPresencePlayer(state, player('b', { updatedAt: 5 }), 11)).toBeNull();
@@ -245,15 +183,6 @@ describe('party spectators', () => {
     expect(
       upsertJoiningPlayer(known, { ...base, spectator: false }).player.spectator,
     ).toBeUndefined();
-  });
-
-  it('merging does not resurrect a slot for a spectator', () => {
-    const seated = player('b', { slot: 2, updatedAt: 1 });
-    const watching = player('b', { spectator: true, updatedAt: 9 });
-    expect(mergeRoster([seated], [watching])[0]).toMatchObject({
-      spectator: true,
-      slot: undefined,
-    });
   });
 
   it('a presence ping carries a role change', () => {

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { chosenStandbyId } from './hostJoin';
 import { handOverHost } from './hostHandover';
-import { mergeIncomingState, removePlayer } from './partyRoster';
+import { removePlayer } from './partyRoster';
 import { rankHosts, takeOverHost } from './partySession';
 import { partyDeviceKeys } from './partyDeviceKeys';
 import { partyStandby } from './partyStandby';
@@ -117,14 +117,6 @@ describe('the standby host', () => {
     const chosen = { ...state, standby: partyStandby.choose(state, 'b', 5) };
     partyStandby.roleFor(chosen, 'a');
     expect(partyStandby.roleFor(takeOverHost(chosen, 'c', 9), 'a').mirrorTo).toBeNull();
-  });
-
-  it('the others know the choice that the host states', () => {
-    const before = room({ standby: { id: 'c', epoch: 1, at: 5 } });
-    const next = (standby?: PartyRoomState['standby']) =>
-      mergeIncomingState(before, room({ standby }), 9).standby;
-    expect(next({ id: 'b', epoch: 1, at: 6 })?.id).toBe('b');
-    expect(next()).toBeUndefined();
   });
 
   it('knows a running game this device got with the room, until it runs it', () => {

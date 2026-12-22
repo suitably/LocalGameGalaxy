@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { mergeIncomingState } from './partyRoster';
 import {
   HEARING_GAP_MS,
   createdState,
@@ -53,12 +52,6 @@ describe('partySession (#467 S2)', () => {
     expect(watching.player).toMatchObject({ isHost: true, spectator: true });
   });
 
-  it('keeps the Stammtisch name when a copy without it arrives', () => {
-    const named = room([p('h', 0), p('a', 1)], { stammtisch: 'Familie' });
-    const plain = room([p('h', 0), p('a', 1)]);
-    expect(mergeIncomingState(named, plain, NOW).stammtisch).toBe('Familie');
-  });
-
   it('an outage of this device restarts its hearing, so it waits for the host again', () => {
     // Pings every 3 s: hearing goes on.
     expect(hearingSince(10, NOW - 3000, NOW)).toBe(10);
@@ -71,22 +64,5 @@ describe('partySession (#467 S2)', () => {
     const after = takeOverHost(room([p('h', 0), p('a', 1)]), 'a', NOW);
     expect(after).toMatchObject({ hostId: 'a', hostEpoch: 1 });
     expect(after.players.find((x) => x.id === 'a')?.isHost).toBe(true);
-  });
-
-  it('a new host that missed the last launch says what runs', () => {
-    const players = [p('h', 0), p('a', 1), p('me', 2)];
-    const here = room(players, { status: 'in_game', statusAt: 20, activeGame: 'guessart' });
-    const lobby = takeOverHost(room(players, { status: 'lobby', statusAt: 10 }), 'a', NOW);
-    expect(mergeIncomingState(here, lobby, NOW)).toMatchObject({ status: 'lobby', statusAt: 10 });
-  });
-
-  it('a late copy of an older state does not undo the return to the lobby', () => {
-    const players = [p('h', 0), p('me', 1)];
-    const back = room(players, { status: 'lobby', statusAt: 20 });
-    const stale = room(players, { status: 'in_game', statusAt: 10, activeGame: 'guessart' });
-    expect(mergeIncomingState(back, stale, NOW)).toMatchObject({ status: 'lobby', statusAt: 20 });
-    // A newer launch still comes through.
-    const launch = { ...stale, statusAt: 30 };
-    expect(mergeIncomingState(back, launch, NOW)).toMatchObject({ status: 'in_game' });
   });
 });

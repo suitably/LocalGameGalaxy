@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { handOverHost, hostChangeFor, lostHostNotice, standbyHosts } from './hostHandover';
 import { isHostJoin } from './hostJoin';
-import { addPresencePlayer, mergeIncomingState } from './partyRoster';
+import { addPresencePlayer } from './partyRoster';
 import { rankHosts, takeOverHost } from './partySession';
 import type { PartyPlayer, PartyRoomState } from './universalPartyManager';
 
@@ -150,10 +150,5 @@ describe('lostHostNotice', () => {
       expect(lostHostNotice({ ...taken, activeGame })).toBeNull();
     }
     expect(lostHostNotice(takeOverHost(running, 'ben', 10, true))).toBeNull();
-  });
-
-  it('survives a state of the new host without it', () => {
-    const merged = mergeIncomingState(taken, { ...taken, lostHost: undefined }, 20);
-    expect(lostHostNotice(merged)).toEqual({ name: 'ben' });
   });
 });

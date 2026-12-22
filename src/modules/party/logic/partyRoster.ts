@@ -20,44 +20,9 @@ export function markHost(players: PartyPlayer[], hostId: string): PartyPlayer[] 
 /** Last change of a player's entry (join, rename or score); older records fall back to `joinedAt`. */
 export const changedAt = (p: PartyPlayer): number => p.updatedAt ?? p.joinedAt ?? 0;
 
-/** Departures of both states; the later one wins per player. */
-function mergeDepartures(
-  a: Record<string, number> = {},
-  b: Record<string, number> = {},
-): Record<string, number> {
-  const merged = { ...a };
-  for (const [id, at] of Object.entries(b)) merged[id] = Math.max(merged[id] ?? 0, at);
-  return merged;
-}
-
 /** A player is gone when they left (or were removed) after their last join or rename. */
 export const hasLeft = (player: PartyPlayer, left: Record<string, number> = {}): boolean =>
   (left[player.id] ?? -1) >= changedAt(player);
-
-/**
- * Union of both rosters by id. The newer copy of a player wins (so a rename is not undone by a
- * stale state) with its score, so a reset spreads (#1175): whoever writes a score also sets
- * `updatedAt`. A known slot is kept when the winning copy has none (only the host assigns
- * slots). Players in `left` are dropped.
- */
-export function mergeRoster(
-  local: PartyPlayer[],
-  incoming: PartyPlayer[],
-  left: Record<string, number> = {},
-): PartyPlayer[] {
-  const merged = new Map<string, PartyPlayer>(local.map((p) => [p.id, p]));
-  for (const p of incoming) {
-    const existing = merged.get(p.id);
-    const winner = existing && changedAt(existing) > changedAt(p) ? existing : p;
-    merged.set(p.id, {
-      ...winner,
-      score: winner.score || 0,
-      // A spectator has no seat; otherwise a known slot survives a copy without one.
-      slot: winner.spectator ? undefined : (winner.slot ?? p.slot ?? existing?.slot),
-    });
-  }
-  return Array.from(merged.values()).filter((p) => !hasLeft(p, left));
-}
 
 /**
  * Gives every player a stable slot (0, 1, 2 …): kept once assigned, new players get the
@@ -110,56 +75,17 @@ export const isSpectatorPlayer = (players: PartyPlayer[], playerId: string): boo
   Boolean(players.find((p) => p.id === playerId)?.spectator);
 
 /**
- * Room state after the host's word `incoming` (`hostClaims.ts` decided that it counts). `current` is
- * our state for the same room, or `null` if we have none (then the incoming roster is taken as is).
- */
-export function mergeIncomingState(
-  current: PartyRoomState | null,
-  incoming: PartyRoomState,
-  now: number,
-): PartyRoomState {
-  const { hostId, hostEpoch = 0 } = incoming;
-  if (!current) {
-    const players = incoming.players.filter((p) => !hasLeft(p, incoming.left));
-    return { ...incoming, hostEpoch, players: markHost(players, hostId) };
-  }
-  const left = mergeDepartures(current.left, incoming.left);
-  // A late copy of an older state of the same host must not undo its launch or return to the lobby.
-  // A new host may have missed the last one of its predecessor: then its word counts.
-  const sameHost = current.hostId === hostId && (current.hostEpoch ?? 0) === hostEpoch;
-  const game =
-    sameHost && (current.statusAt ?? 0) > (incoming.statusAt ?? 0)
-      ? {
-          status: current.status,
-          statusAt: current.statusAt,
-          activeGame: current.activeGame,
-          gameId: current.gameId,
-          tabletopGameId: current.tabletopGameId,
-        }
-      : {};
-  return {
-    ...incoming,
-    ...game,
-    // A room stays a Stammtisch: a host that does not know it yet keeps the name.
-    stammtisch: incoming.stammtisch ?? current.stammtisch,
-    // Likewise the note that a game was lost with its host (it names the game it belongs to).
-    lostHost: incoming.lostHost ?? current.lostHost,
-    hostEpoch,
-    left,
-    players: markHost(mergeRoster(current.players, incoming.players, left), hostId),
-    updatedAt: now,
-  };
-}
-
-/**
- * Removes a player from the room and records the departure, so devices that still list the
- * player drop them on the next merge instead of adding them back. Used for leaving and kicking.
+ * Removes a player from the room and records the departure, so a late ping from before it does not
+ * add them back. Used for leaving and kicking.
  */
 export function removePlayer(state: PartyRoomState, playerId: string, now: number): PartyRoomState {
   return {
     ...state,
     players: state.players.filter((p) => p.id !== playerId),
-    left: mergeDepartures(state.left, { [playerId]: now }),
+    left: {
+      ...state.left,
+      [playerId]: Math.max(state.left?.[playerId] ?? 0, now),
+    },
     updatedAt: now,
   };
 }

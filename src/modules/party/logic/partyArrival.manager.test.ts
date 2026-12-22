@@ -1,0 +1,118 @@
+/** Whom a device believes that has just come, reloaded or has an older app (ADR-0017). */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { retainRoomPeer } from '../../room-game';
+import { begin, deviceIn, end, now, pass, player } from '../testing/managerRoom';
+import { universalPartyManager as manager, type PartyRoomState } from './universalPartyManager';
+
+vi.mock('mqtt', async () => (await import('../../sync/testing/fakeMqttBroker')).fakeMqttModule);
+
+let room = '';
+const device = (id: string) => deviceIn(room, id);
+
+beforeEach(() => {
+  room = begin();
+});
+afterEach(() => end(room));
+
+describe('on a device that has just come', () => {
+  const running = (hostId: string, hostEpoch: number): PartyRoomState => ({
+    roomId: room,
+    hostId,
+    hostEpoch,
+    status: 'lobby',
+    statusAt: 5,
+    activeGame: null,
+    players: [player('anna', 0), player('mallory', 1)],
+    updatedAt: 1,
+  });
+
+  it('a recording of a host that is gone does not make it the host', async () => {
+    manager.joinParty(room, 'Me');
+    const anna = await device('anna');
+    anna.isGone = true;
+    await anna.state(running('anna', 7));
+    await anna.pingAsHost({ hostEpoch: 7 });
+    expect(now().hostId).toBe('');
+    expect(manager.isPresent('anna')).toBe(false);
+  });
+
+  it('a recording from before it came does not count, only the last state', async () => {
+    manager.joinParty(room, 'Me');
+    const anna = await device('anna');
+    const old = await anna.state({ ...running('anna', 7), statusAt: 4 }, { isEarlier: true });
+    const last = await anna.state(running('anna', 7), { isEarlier: true });
+    // Anna answers the question that the recording raises, but says how far she is.
+    await anna.raw({ ...old });
+    expect(now().hostId).toBe('');
+    await anna.raw({ ...old });
+    expect(now().hostId).toBe('');
+    await anna.raw(last);
+    expect(now()).toMatchObject({ hostId: 'anna', statusAt: 5 });
+  });
+
+  it('the user chooses when a second host is heard, whatever the epochs say', async () => {
+    manager.joinParty(room, 'Me');
+    const [anna, mallory] = [await device('anna'), await device('mallory')];
+    const roles = vi.fn();
+    const keys = vi.fn();
+    const fake = running('mallory', 900);
+    await mallory.state(fake);
+    expect(now().hostId).toBe('mallory');
+    retainRoomPeer('game', room, () => ({
+      stop: () => {},
+      setRoomRole: roles,
+      setKnownKeys: keys,
+    }));
+    await pass(9, async () => {
+      await mallory.pingAsHost(fake);
+      await anna.pingAsHost({ hostEpoch: 7 });
+      await anna.state(running('anna', 7));
+    });
+    expect(now().hostId).toBe('mallory');
+    // Nothing is preselected, the codes tell them apart, and the games follow nobody yet.
+    expect(manager.hostChoice(room)).toEqual([
+      { id: 'mallory', name: 'mallory', key: mallory.seal },
+      { id: 'anna', name: 'anna', key: anna.seal },
+    ]);
+    expect(manager.contestedHost(room)).toBeNull();
+    expect(roles).toHaveBeenLastCalledWith(expect.objectContaining({ hostId: '' }));
+    expect(keys).toHaveBeenLastCalledWith({});
+    manager.decideHost(room, 'anna', true);
+    expect(now()).toMatchObject({ hostId: 'anna', hostEpoch: 7 });
+    expect(manager.hostChoice(room)).toEqual([]);
+    expect(roles).toHaveBeenLastCalledWith(expect.objectContaining({ hostId: 'anna' }));
+    expect(keys).toHaveBeenLastCalledWith(expect.objectContaining({ anna: anna.seal }));
+  });
+});
+
+describe('devices', () => {
+  it('a device that reloaded signs with a new key and is asked again', async () => {
+    manager.createParty('Me', room);
+    const ben = await device('ben');
+    await ben.ping();
+    const before = await ben.ping();
+    ben.reload();
+    await pass(18);
+    // What it signed before does not count a second time.
+    await ben.raw({ ...before });
+    expect(manager.isPresent('ben')).toBe(false);
+    await ben.ping();
+    expect(manager.isPresent('ben')).toBe(true);
+    expect(manager.unknownDevices(room)).toEqual([]);
+  });
+
+  it('names the player of an older app, which does not join', async () => {
+    manager.createParty('Me', room);
+    const [ben, old] = [await device('ben'), await device('old')];
+    await ben.ping();
+    const unsigned = { forge: (m: object) => ({ ...m, proof: undefined }) };
+    await old.ping({ ...unsigned, player: { name: 'Olga' } });
+    await ben.ping(unsigned);
+    expect(manager.outdatedApps(room)).toEqual(['Olga']);
+    expect(now().players.map((p) => p.id)).not.toContain('old');
+    await pass(60);
+    expect(manager.outdatedApps(room)).toEqual(['Olga']);
+    await pass(33);
+    expect(manager.outdatedApps(room)).toEqual([]);
+  });
+});
