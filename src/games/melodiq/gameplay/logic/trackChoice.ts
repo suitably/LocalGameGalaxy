@@ -36,6 +36,15 @@ export function parseAssignedTrack(data: Record<string, unknown>): TrackAssignme
 }
 
 /**
+ * Whether the phone still has to tell the host that it only watches (`session.join_mode`): its mic
+ * is off, but the host reports it singing. That is so right after the tap, in the next song and
+ * for the new singer a guest phone gets after a reconnect.
+ */
+export function mustReportMicOff(micOff: boolean, assignment: TrackAssignment | null): boolean {
+  return micOff && !!assignment?.singing;
+}
+
+/**
  * Part this phone still has to ask the host for: `desired` while the host reports another part
  * (e.g. right after a spectator joined and got a new singer on P1), otherwise null.
  */

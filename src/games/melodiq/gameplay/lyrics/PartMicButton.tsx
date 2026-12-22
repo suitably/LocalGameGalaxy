@@ -7,7 +7,7 @@ import { TOUCH_TARGET } from '../../../../lib/touchTarget';
 import { onHover } from '../../../../lib/hover';
 
 interface PartMicButtonProps {
-  /** Lane colour of the part (duet blue / pink, solo teal). */
+  /** Lane colour of the part (blue / pink). */
   color: string;
   /** This phone sings the part. */
   active: boolean;
@@ -15,7 +15,7 @@ interface PartMicButtonProps {
   onClick: () => void;
 }
 
-/** Mic in a lyrics lane: tap to sing that part, or to join the song as a spectator. */
+/** Mic toggle in a duet lane: tap to sing that part, tap the part you sing to turn the mic off. */
 export const PartMicButton: React.FC<PartMicButtonProps> = ({
   color,
   active,
@@ -23,13 +23,13 @@ export const PartMicButton: React.FC<PartMicButtonProps> = ({
   onClick,
 }) => {
   const { t } = useTranslation();
-  const label = t(active ? 'melodiq.singing_part' : 'melodiq.sing_part', { part: partName });
+  const label = t('melodiq.sing_part', { part: partName });
   return (
     <IconButton
       onClick={onClick}
       aria-label={label}
       aria-pressed={active}
-      title={label}
+      title={active ? t('melodiq.mic_turn_off') : label}
       sx={{
         width: TOUCH_TARGET,
         height: TOUCH_TARGET,

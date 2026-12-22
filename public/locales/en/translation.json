@@ -4276,8 +4276,8 @@
     "select_song_hint": "Select a song or play from queue",
     "resume_song": "Resume song",
     "sing_part": "Sing {{part}}",
-    "singing_part": "You sing {{part}}",
-    "solo_part": "the song",
+    "sing_along": "Sing along",
+    "mic_turn_off": "Turn mic off",
     "remote_host": {
       "title": "Host settings",
       "loading": "Loading host settings..."

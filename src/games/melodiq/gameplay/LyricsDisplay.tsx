@@ -1,11 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Box, useMediaQuery, useTheme } from '@mui/material';
-import { useTranslation } from 'react-i18next';
 import { type SongWithNotes } from './PitchVisualizer';
 import { LyricsLane } from './lyrics/LyricsLane';
 import { useSongLyricsFit } from './lyrics/useSongLyricsFit';
 import { useLyricsPartChoice } from './lyrics/LyricsPartContext';
-import { PartMicButton } from './lyrics/PartMicButton';
+import { SoloMicButton } from './lyrics/SoloMicButton';
 import { DuetPart } from './lyrics/DuetPart';
 import { useStackedStage } from './hooks/useStageLayout';
 import { DEFAULT_LYRICS_MIN_FIT, type LyricsRows } from './logic/lyricsFit';
@@ -56,7 +55,6 @@ export const LyricsDisplay: React.FC<LyricsDisplayProps> = React.memo(
     lyricsMinFit = DEFAULT_LYRICS_MIN_FIT,
   }) => {
     const theme = useTheme();
-    const { t } = useTranslation();
     const bpm = song.bpm || 120;
     const currentBeat = useCurrentBeat(audioRef, song.gap || 0, bpm);
 
@@ -65,7 +63,7 @@ export const LyricsDisplay: React.FC<LyricsDisplayProps> = React.memo(
     const stacked = useStackedStage();
     // Singer colours come from the piece palette: solo = teal, duet = blue / pink.
     const { piece } = theme.palette;
-    // Phones only: a mic per part to pick it, or to join the song while watching.
+    // Phones only: a mic per part to pick it, to join while watching, or to stop singing.
     const partChoice = useLyricsPartChoice();
     const trackCount = song.tracks?.length ?? 1;
 
@@ -123,7 +121,10 @@ export const LyricsDisplay: React.FC<LyricsDisplayProps> = React.memo(
                 partChoice
                   ? {
                       active: partChoice.activeTrack === idx,
-                      onClick: () => partChoice.select(idx, trackCount),
+                      onClick: () =>
+                        partChoice.activeTrack === idx
+                          ? partChoice.leave()
+                          : partChoice.select(idx, trackCount),
                     }
                   : undefined
               }
@@ -138,13 +139,13 @@ export const LyricsDisplay: React.FC<LyricsDisplayProps> = React.memo(
               align="center"
               {...laneProps}
             />
-            {partChoice && partChoice.activeTrack === null && (
+            {partChoice && (
               <Box sx={{ mt: 0.5 }}>
-                <PartMicButton
+                <SoloMicButton
                   color={piece.teal}
-                  active={false}
-                  partName={song.tracks?.[0]?.name || t('melodiq.solo_part')}
-                  onClick={() => partChoice.select(0, trackCount)}
+                  active={partChoice.activeTrack !== null}
+                  onJoin={() => partChoice.select(0, trackCount)}
+                  onLeave={partChoice.leave}
                 />
               </Box>
             )}
