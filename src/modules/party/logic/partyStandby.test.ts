@@ -3,6 +3,7 @@ import { chosenStandbyId } from './hostJoin';
 import { handOverHost } from './hostHandover';
 import { mergeIncomingState, removePlayer } from './partyRoster';
 import { rankHosts, takeOverHost } from './partySession';
+import { partyDeviceKeys } from './partyDeviceKeys';
 import { partyStandby } from './partyStandby';
 import type { PartyPlayer, PartyRoomState } from './universalPartyManager';
 
@@ -32,7 +33,7 @@ const room = (extra: Partial<PartyRoomState> = {}): PartyRoomState => ({
   ...extra,
 });
 /** This device is `me` and knows the keys of the others. */
-const learn = () => ['a', 'b', 'c'].forEach((id) => partyStandby.learnKey('R', id, key(id)));
+const learn = () => ['a', 'b', 'c'].forEach((id) => partyDeviceKeys.learn('R', id, key(id)));
 
 afterEach(() => partyStandby.forget('R'));
 
@@ -62,9 +63,9 @@ describe('the standby host', () => {
     expect(partyStandby.roleFor(chosen, 'a').mirrorTo?.id).toBe('b');
   });
 
-  it('mirrors to nobody whose id two keys claim, until the host removed the player', () => {
+  it('mirrors to nobody whose id two keys claim, until the host decided', () => {
     learn();
-    expect(partyStandby.learnKey('R', 'd', 'not a key')).toBe(false);
+    expect(partyDeviceKeys.learn('R', 'd', 'not a key')).toBe(false);
     const state = room();
     const chosen = { ...state, standby: partyStandby.choose(state, 'b', 5) };
     expect(partyStandby.roleFor(chosen, 'a').mirrorTo?.key).toBe(key('b'));
@@ -72,13 +73,15 @@ describe('the standby host', () => {
       'ready',
       'noKey',
     ]);
-    expect(partyStandby.learnKey('R', 'b', key('b'))).toBe(false);
-    expect(partyStandby.learnKey('R', 'b', key('x'))).toBe(true);
-    expect(partyStandby.learnKey('R', 'b', key('x'))).toBe(false);
+    expect(partyDeviceKeys.learn('R', 'b', key('b'))).toBe(false);
+    expect(partyDeviceKeys.learn('R', 'b', key('x'))).toBe(true);
+    expect(partyDeviceKeys.learn('R', 'b', key('x'))).toBe(false);
     expect(partyStandby.status('R', 'b')).toBe('disputed');
     expect(partyStandby.roleFor(chosen, 'a')).toMatchObject({ standbyId: 'b', mirrorTo: null });
-    partyStandby.forgetPlayer('R', 'b');
-    expect(partyStandby.learnKey('R', 'b', key('x'))).toBe(true);
+    // Turned down: the known device is the backup again. Allowed: the new one is.
+    partyDeviceKeys.refuse('R', 'b', key('x'));
+    expect(partyStandby.roleFor(chosen, 'a').mirrorTo?.key).toBe(key('b'));
+    partyDeviceKeys.trust('R', 'b', key('x'));
     expect(partyStandby.roleFor(chosen, 'a').mirrorTo?.key).toBe(key('x'));
   });
 

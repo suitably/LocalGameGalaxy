@@ -147,7 +147,12 @@ export function useGarticGameState({ initialRoomId }: UseGarticGameStateOptions 
         playerId: myPlayerId,
         // A drawing goes out first, on its own; the state only names it.
         content: taskType === 'drawing' ? garticDrawingContent(blobs.put(content)) : content,
+        roundIndex: gameState.roundIndex,
       }),
+    /** A room's host; on a single device everyone is at the screen. */
+    isPartyHost: roomId !== LOCAL_ROOM && room.isHost,
+    /** Host: goes on without a player who is away. */
+    skipPlayer: (playerId: string) => dispatch({ type: 'skip', playerId }),
     restartGame: () => dispatch({ type: 'restart' }),
     updateRevealState: (bookIndex: number, stepIndex: number) =>
       dispatch({ type: 'reveal', bookIndex, stepIndex }),

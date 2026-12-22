@@ -22,6 +22,8 @@ export interface RoomRole {
   hostId: string;
   /** The one standby device the host chose, if any: only it may keep a mirror. */
   standbyId: string | null;
+  /** The host before this one: it may still run the game until the new host has it. */
+  hostBefore?: string | null;
   /** Set only on the device that runs the room, by its own decision: who gets the mirror. */
   mirrorTo?: KnownDevice | null;
   /** The host (on a new host: the one before it): only a mirror sealed by it is accepted. */
@@ -32,6 +34,12 @@ interface KeptPeer {
   stop(): void;
   /** The room's host or its standby host changed. */
   setRoomRole?(role: RoomRole): void;
+  /** The party's word on which public key belongs to which player. */
+  setKnownKeys?(keys: Readonly<Record<string, string>>): void;
+  /** The host does not accept this device as its player. */
+  readonly isRefused?: boolean;
+  /** Another device's app is too old to play this game with. */
+  readonly hearsOldApp?: boolean;
   /** Whether this device could run the game on from here (it runs it, or holds a fresh mirror). */
   readonly canContinue?: boolean;
   /** Resolves when everything this peer had to send so far is out; only peers that send later. */
@@ -49,6 +57,7 @@ interface Entry {
 
 const peers = new Map<string, Entry>();
 const roles = new Map<string, RoomRole>();
+const knownKeys = new Map<string, Readonly<Record<string, string>>>();
 
 /** The kept peer for `key`, or a new one from `create` that is kept from now on. */
 export function retainRoomPeer<P extends KeptPeer>(
@@ -60,6 +69,8 @@ export function retainRoomPeer<P extends KeptPeer>(
   if (found) return found.peer as P;
   const peer = create();
   peers.set(key, { roomId, peer });
+  const keys = knownKeys.get(roomId);
+  if (keys) peer.setKnownKeys?.(keys);
   const role = roles.get(roomId);
   if (role) peer.setRoomRole?.(role);
   return peer;
@@ -73,9 +84,28 @@ export function setRoomRole(roomId: string, role: RoomRole): void {
   for (const { roomId: id, peer } of peers.values()) if (id === roomId) peer.setRoomRole?.(role);
 }
 
-/** Forgets who hosts `roomId` (this device left it). */
+/** The public keys of the players of `roomId` (#1228); kept like the role, repeats are ignored. */
+export function setKnownKeys(roomId: string, keys: Readonly<Record<string, string>>): void {
+  const known = knownKeys.get(roomId);
+  if (known && JSON.stringify(known) === JSON.stringify(keys)) return;
+  knownKeys.set(roomId, keys);
+  for (const { roomId: id, peer } of peers.values()) if (id === roomId) peer.setKnownKeys?.(keys);
+}
+
+/** Whether the host of a kept game of `roomId` does not accept this device as its player. */
+export function isRefusedInRoom(roomId: string): boolean {
+  return [...peers.values()].some((e) => e.roomId === roomId && e.peer.isRefused === true);
+}
+
+/** Whether a running game of the room hears an app version it cannot play with. */
+export function hearsOldAppInRoom(roomId: string): boolean {
+  return [...peers.values()].some((e) => e.roomId === roomId && e.peer.hearsOldApp === true);
+}
+
+/** Forgets who hosts `roomId` and its players' keys (this device left it). */
 export function forgetRoomRole(roomId: string): void {
   roles.delete(roomId);
+  knownKeys.delete(roomId);
 }
 
 /** Whether a game with secrets kept here for `roomId` could go on if this device became host. */

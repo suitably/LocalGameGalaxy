@@ -3,8 +3,8 @@ import { Box, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useWakeLock } from '../../hooks/useWakeLock';
-import { useFollowPartyLobby, PartyRoomNotices } from '../../modules/party';
-import { isPlayingGartic } from './garticEngine';
+import { useFollowPartyLobby, PartyRoomNotices, SkipAwayPlayers } from '../../modules/party';
+import { getGarticWaitingFor, isPlayingGartic } from './garticEngine';
 import { GarticPromptStep } from './components/GarticPromptStep';
 import { GarticDrawingStep } from './components/GarticDrawingStep';
 import { GarticGuessingStep } from './components/GarticGuessingStep';
@@ -39,6 +39,8 @@ export const GarticPhoneGame: React.FC<GarticPhoneGameProps> = ({
     hasSubmitted,
     submitStep,
     restartGame,
+    skipPlayer,
+    isPartyHost,
     updateRevealState,
     endGame,
   } = useGarticGameState({ initialRoomId });
@@ -78,6 +80,16 @@ export const GarticPhoneGame: React.FC<GarticPhoneGameProps> = ({
       }}
     >
       <PartyRoomNotices roomId={roomId} hostId={gameState.hostId} />
+
+      {isPartyHost && (
+        <SkipAwayPlayers
+          roomId={roomId}
+          players={getGarticWaitingFor(gameState)}
+          step={String(gameState.roundIndex)}
+          effect="gartic"
+          onSkip={skipPlayer}
+        />
+      )}
 
       {/* The album show names its album itself; the screen belongs to the album (#880). */}
       {playing && (

@@ -17,6 +17,7 @@ import {
   PartyRoomConnecting,
   PartyRoomScoreboard,
   PartyHelpNotice,
+  SkipAwayPlayers,
 } from '../../modules/party';
 import {
   INITIAL_KNIFFEL_ROOM,
@@ -25,6 +26,7 @@ import {
   rulesChangeable,
   type KniffelRoomAction,
   type KniffelRoomState,
+  filledBoxes,
 } from './logic/kniffelRoom';
 import { evaluatePossibleScores, getTotalScore } from './logic/kniffelScoring';
 import { KniffelBoard } from './components/KniffelBoard';
@@ -77,6 +79,15 @@ export const KniffelRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
 
   return (
     <GameLayout maxWidth="md">
+      {room.isHost && active && !state.isGameOver && (
+        <SkipAwayPlayers
+          roomId={roomId}
+          players={[active]}
+          step={`${state.activePlayerIndex}:${filledBoxes(state.players)}`}
+          effect="kniffel"
+          onSkip={(playerId) => dispatch({ type: 'SKIP', playerId })}
+        />
+      )}
       <PartyHelpNotice roomId={roomId} myId={room.myId} players={room.players} />
       <RoomMarkers
         roomId={roomId}

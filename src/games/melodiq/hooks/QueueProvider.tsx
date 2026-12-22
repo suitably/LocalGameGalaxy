@@ -7,6 +7,7 @@ import {
   type QueueItem,
 } from './queueContext';
 import { useHostQueueValue } from './useHostQueueValue';
+import { useIsPhoneClient } from './useIsPhoneClient';
 import { usePhoneQueueRoom } from './usePhoneQueueRoom';
 
 /** The host's queue (source of truth: storage, tab sync, `commitQueue`). */
@@ -85,14 +86,13 @@ const PhoneQueueProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       reorderQueueParticipant: noop,
       setNowPlaying: noop,
       playPlaylistNow: noop,
+      appendCarriedItems: noop,
     }),
     [state.queue, state.nowPlaying, addToQueue, addNext, removeFromQueue, clearQueue, moveItem],
   );
 
   return <QueueContext.Provider value={value}>{children}</QueueContext.Provider>;
 };
-
-const isClient = new URLSearchParams(window.location.search).get('role') === 'client';
 
 /**
  * Picks the provider for this window's role: phone (`?role=client`), TV (`remoteQueue` given, the
@@ -102,6 +102,7 @@ export const QueueProvider: React.FC<{
   children: React.ReactNode;
   remoteQueue?: QueueItem[] | null;
 }> = ({ children, remoteQueue }) => {
+  const isClient = useIsPhoneClient();
   if (isClient) return <PhoneQueueProvider>{children}</PhoneQueueProvider>;
   if (remoteQueue !== undefined) {
     return <TvQueueProvider remoteQueue={remoteQueue}>{children}</TvQueueProvider>;

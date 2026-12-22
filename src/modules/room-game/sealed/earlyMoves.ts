@@ -13,6 +13,9 @@ export const MAX_EARLY_MOVES = 20;
 /** Handled ids an old host remembers: more than a new host keeps. */
 const MAX_HANDLED = 3 * MAX_EARLY_MOVES;
 
+/** Handled ids by the player who made the moves. */
+export type HandledIds = Readonly<Record<string, readonly string[]>>;
+
 export interface EarlyMove<A> {
   id: string;
   action: A;
@@ -52,8 +55,8 @@ export class EarlyMoves<A> {
   }
 
   /**
-   * The ids in the host's views. An app version from before the ids sends none and would make a
-   * repeated move again: there each move is sent once and then counts as handled.
+   * The ids in the host's views. Without them (a public table without sealing) nobody can tell
+   * whether a move arrived: there each move is sent once and then counts as handled.
    */
   noteHandled(ids: readonly string[] | undefined): void {
     this.hostNotesIds = ids !== undefined;
@@ -72,24 +75,38 @@ export class EarlyMoves<A> {
   }
 }
 
-/** Host: the ids of the early moves its game contains, also refused ones; they go with the game. */
+/**
+ * Host: the ids of the early moves its game contains, also refused ones, by the player who made
+ * them, so no player can use up or push out the ids of another. They go with the game.
+ */
 export class HandledMoves {
-  private ids: string[] = [];
+  private byPlayer = new Map<string, readonly string[]>();
 
-  /** For a message, also when empty: it shows that this host tells repeated moves apart. */
-  get list(): readonly string[] {
-    return this.ids;
+  /** For a message to player `from`, also when empty: this host tells repeated moves apart. */
+  by(from: string): readonly string[] {
+    return this.byPlayer.get(from) ?? [];
+  }
+
+  /** Those of all players, for the device that may go on with the game. */
+  get all(): HandledIds {
+    return Object.fromEntries(this.byPlayer);
+  }
+
+  /** The game of another host arrived, with the ids it contains. */
+  adopt(all: HandledIds = {}): void {
+    this.byPlayer = new Map(Object.entries(all));
   }
 
   /** Notes `id`; false when it was handled before. A move without an id always counts. */
-  note(id: string | undefined): boolean {
+  note(from: string, id: string | undefined): boolean {
     if (id === undefined) return true;
-    if (this.ids.includes(id)) return false;
-    this.ids = [...this.ids, id].slice(-MAX_HANDLED);
+    const known = this.by(from);
+    if (known.includes(id)) return false;
+    this.byPlayer.set(from, [...known, id].slice(-MAX_HANDLED));
     return true;
   }
 
   clear(): void {
-    this.ids = [];
+    this.byPlayer.clear();
   }
 }

@@ -26,7 +26,7 @@ const SERVERS = [
   { label: 'A', port: 3977, udpPort: 47840 },
   { label: 'B', port: 3978, udpPort: 47841 },
 ];
-const SCENARIOS = (process.env.SCENARIOS || '1,2,3,4,5,6').split(',').map((s) => s.trim());
+const SCENARIOS = (process.env.SCENARIOS || '1,2,3,4,5,6,7,8,9').split(',').map((s) => s.trim());
 const TOKEN = randomBytes(24).toString('hex');
 const TIMEOUT = 30_000;
 // A connection attempt that fails costs 10 s plus backoff before the next one
@@ -450,6 +450,76 @@ async function runningGameScenario({ browser, devices, lost }) {
     `${label}: no note that the game is lost`,
     !/could not be saved/.test(await text(standby)),
   );
+  if (lost) {
+    // Anna is gone for good: B goes on without their card.
+    const skip = standby.page.getByRole('button', { name: 'Skip Anna' });
+    await check(`${label}: B is offered to skip Anna`, () => skip.isVisible(), RECONNECT);
+    await skip.click();
+    await standby.page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Skip', exact: true })
+      .click();
+    await check(
+      `${label}: the round goes on to the vote without Anna`,
+      () => standby.page.getByRole('button', { name: 'Start voting' }).isVisible(),
+      RECONNECT,
+    );
+  }
+}
+
+/**
+ * Cleo's device loses its key in the middle of Imposter (#1228): it gets no card any more until the
+ * host compares the code both devices show and allows it.
+ */
+async function lostKeyScenario({ browser, devices }) {
+  const host = await device(browser, devices, 'Anna', SERVERS[0]);
+  await openRoom(host);
+  const invite = await inviteText(host, SERVERS[0].udpPort);
+  const other = await device(browser, devices, 'Ben');
+  const third = await device(browser, devices, 'Cleo');
+  await other.page.goto(invite);
+  await third.page.goto(invite);
+  await check('lost key: two guests are connected', guestCount(host, 2), RECONNECT);
+  await host.page.getByRole('button', { name: 'Choose game & start' }).click();
+  await host.page.getByRole('dialog').getByText('Imposter', { exact: true }).click();
+  await host.page.getByRole('button', { name: 'Start game' }).click();
+  const card = (dev) => dev.page.getByRole('button', { name: 'Show card' });
+  await check(
+    'lost key: all three got a card',
+    all(...devices.map((d) => () => card(d).isVisible())),
+  );
+
+  await third.page.evaluate(async () => {
+    const opened = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('lgg_device_keys');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const stores = [...opened.objectStoreNames];
+    const change = opened.transaction(stores, 'readwrite');
+    stores.forEach((name) => change.objectStore(name).clear());
+    await new Promise((resolve) => (change.oncomplete = resolve));
+    opened.close();
+  });
+  await third.page.reload();
+  const refused = /The host does not recognize this device/;
+  const codeIn = async (dev) =>
+    /\b[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}\b/.exec(await text(dev))?.[0];
+  await check('lost key: Cleo reads why there is no card', shows(third, refused), RECONNECT);
+  record('lost key: Cleo has no card', !(await card(third).isVisible()));
+  await check('lost key: the host is asked', shows(host, /Unknown device for Cleo/), RECONNECT);
+  await check('lost key: both show the same code', async () => {
+    const code = await codeIn(host);
+    return Boolean(code) && code === (await codeIn(third));
+  });
+  record('lost key: Ben is not asked', !/Unknown device/.test(await text(other)));
+
+  await host.page.getByRole('button', { name: 'This is Cleo: allow' }).click();
+  await check('lost key: Cleo has the card again', () => card(third).isVisible(), RECONNECT);
+  record('lost key: the notes are gone', !refused.test(await text(third)));
+  await card(third).click();
+  await third.page.getByRole('button', { name: 'I understood' }).click();
+  await check("lost key: Cleo's moves count again", shows(host, /1 of 3 have read their card/));
 }
 
 /** A card game with hidden hands: B goes on from the mirror when device A, the table, is lost. */
@@ -508,6 +578,65 @@ async function cardGameScenario({ browser, devices }) {
   );
 }
 
+/** The free Spieltisch: the hand and the draw pile are the same after the host change. */
+async function tabletopScenario({ browser, devices, lost }) {
+  const label = lost ? 'tabletop, host lost' : 'tabletop, handover';
+  const room = await threeInRoom({ browser, devices, label, lost });
+  const { host, standby, third, handOver } = room;
+  await host.page.getByRole('button', { name: 'Choose game & start' }).click();
+  const picker = host.page.getByRole('dialog');
+  await picker.getByRole('tab', { name: 'Cards & board' }).click();
+  await picker
+    .getByText(/standard/i)
+    .first()
+    .click();
+  const start = host.page.getByRole('button', { name: 'Start game' });
+  if (await start.isVisible()) await start.click();
+  const hand = (n) => shows(third, new RegExp(`My hand \\(${n}\\)`));
+  const pile = (dev, n) => shows(dev, new RegExp(`Draw pile \\(${n}\\)`));
+  const draw = () => third.page.getByRole('button', { name: /Draw pile/ }).click();
+  await check(`${label}: Cleo sees the full draw pile`, pile(third, 52));
+  await draw();
+  await check(`${label}: Cleo has one card`, all(hand(1), pile(third, 51)));
+  await draw();
+  await check(`${label}: Cleo has two cards`, all(hand(2), pile(third, 50)));
+
+  // The header arrow of the table ends the game, so the lobby is opened in the same tab.
+  if (!lost) {
+    await host.page.evaluate(() => {
+      const room = new URLSearchParams(location.search).get('room');
+      history.pushState({}, '', `/party?room=${room}`);
+      dispatchEvent(new PopStateEvent('popstate'));
+    });
+  }
+  if (lost) {
+    await loseHost(host);
+  } else {
+    await handOver.click();
+    await host.page.getByRole('dialog').getByRole('button', { name: 'Hand over' }).click();
+  }
+  await check(
+    `${label}: Cleo follows to B's listener`,
+    async () => (await joinedPort(third)) === SERVERS[1].udpPort,
+    RECONNECT,
+  );
+  await check(
+    `${label}: B runs the table with the deck after Cleo's two cards`,
+    async () => standby.page.url().includes('role=tv') && (await pile(standby, 50)()),
+    RECONNECT,
+  );
+  await check(`${label}: Cleo still holds both cards`, hand(2), RECONNECT);
+  await draw();
+  await check(`${label}: Cleo draws a third card from B`, all(hand(3), pile(third, 49)), RECONNECT);
+}
+
+/** Starts server A again if a scenario lost it. */
+async function bringBackA(binary) {
+  if (servers.has('A')) return;
+  await until(async () => !(await answers(`http://localhost:${SERVERS[0].port}`)));
+  await startServer(SERVERS[0], binary);
+}
+
 async function run(browser, label, scenario) {
   const devices = [];
   try {
@@ -540,7 +669,7 @@ async function main() {
   }
   workDir = mkdtempSync(path.join(tmpdir(), 'room-listener-e2e-'));
   const binary = buildListener();
-  const count = SCENARIOS.some((s) => ['3', '4', '5', '6'].includes(s)) ? 2 : 1;
+  const count = SCENARIOS.some((s) => ['3', '4', '5', '6', '7', '8', '9'].includes(s)) ? 2 : 1;
   for (const server of SERVERS.slice(0, count)) await startServer(server, binary);
   await ensureDevServer();
   const browser = await chromium.launch({
@@ -573,11 +702,22 @@ async function main() {
       );
     }
     if (SCENARIOS.includes('6')) {
-      if (!servers.has('A')) {
-        await until(async () => !(await answers(`http://localhost:${SERVERS[0].port}`)));
-        await startServer(SERVERS[0], binary);
-      }
+      await bringBackA(binary);
       await run(browser, 'card-game', (devices) => cardGameScenario({ browser, devices }));
+    }
+    if (SCENARIOS.includes('7')) {
+      await bringBackA(binary);
+      await run(browser, 'lost-key', (devices) => lostKeyScenario({ browser, devices }));
+    }
+    for (const [id, lost] of [
+      ['8', false],
+      ['9', true],
+    ]) {
+      if (!SCENARIOS.includes(id)) continue;
+      await bringBackA(binary);
+      await run(browser, `tabletop-${id}`, (devices) =>
+        tabletopScenario({ browser, devices, lost }),
+      );
     }
   } finally {
     await browser.close();

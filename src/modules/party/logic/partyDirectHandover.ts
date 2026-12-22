@@ -19,11 +19,8 @@
  * this file does not import the manager.
  */
 import { fetchRoomListener } from '../../../lib/companion/roomListenerApi';
-import {
-  formatDirectJoin,
-  parseDirectJoin,
-  type DirectJoin,
-} from '../../../lib/webrtc/logic/directJoin';
+import type { RoomListenerAccess } from '../../../lib/companion/roomListenerJoin';
+import { formatDirectJoin, parseDirectJoin } from '../../../lib/webrtc/logic/directJoin';
 import { hostChangeFor } from './hostHandover';
 import { isHostJoin } from './hostJoin';
 import {
@@ -50,8 +47,6 @@ const withTimeout: Schedule = (run, ms) => {
   return () => clearTimeout(timer);
 };
 
-type ListenerAccess = { join: DirectJoin; controlUrl: string };
-
 export interface PartyDirectHandoverOptions {
   roomId: string;
   myId: string;
@@ -63,7 +58,7 @@ export interface PartyDirectHandoverOptions {
   onHostPing: (listener: (hostJoin: string | undefined) => void) => () => void;
   /** Announces this device as a standby host, or takes the announcement back. */
   setHostJoin: (join: string | null) => void;
-  findListener?: () => Promise<ListenerAccess | null>;
+  findListener?: () => Promise<RoomListenerAccess | null>;
   /** Runs `run` after `ms`; returns cancel. For tests. */
   schedule?: Schedule;
 }
@@ -80,7 +75,7 @@ export function watchPartyDirectHandover(options: PartyDirectHandoverOptions): (
   let cancelClose: (() => void) | null = null;
   // The answer also says whether this device can host through a listener. A found listener is
   // kept; without one the server is asked again later.
-  let listener: Promise<ListenerAccess | null> = Promise.resolve(null);
+  let listener: Promise<RoomListenerAccess | null> = Promise.resolve(null);
   const askListener = () => {
     listener = canLink ? findListener() : Promise.resolve(null);
     void listener.then((access) => {

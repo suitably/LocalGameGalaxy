@@ -3,6 +3,7 @@ import {
   buildScreenRoute,
   hostSeatFromRoster,
   parseTabletopRoute,
+  rolePageQuery,
   tableLoadView,
   withHostSeat,
 } from './tabletopRoute';
@@ -68,5 +69,27 @@ describe('tableLoadView', () => {
     expect(view('room=AB&role=tv', false, true)).toBe('error');
     expect(view('room=AB&role=tv&seat=0', false, true)).toBe('error');
     expect(view('local=1', false, true)).toBe('error');
+  });
+});
+
+describe('rolePageQuery', () => {
+  const query = (from: string, isHost: boolean, me?: { slot?: number; spectator?: boolean }) =>
+    rolePageQuery(new URLSearchParams(from), isHost, me);
+
+  it('shows the shared table to the new host and keeps its seat', () => {
+    expect(query('room=R&seat=2', true)).toBe('room=R&seat=2&role=tv');
+    expect(query('room=R&role=spectator', true)).toBe('room=R&role=tv');
+  });
+
+  it('turns a TV screen that hosted back into a screen', () => {
+    const hosting = query('room=R&role=screen', true);
+    expect(parse(hosting)).toMatchObject({ isHost: true });
+    expect(query(hosting, false, { slot: 1 })).toBe('room=R&role=screen');
+  });
+
+  it('gives the old host its seat, or lets it watch', () => {
+    expect(query('room=R&role=tv', false, { slot: 1 })).toBe('room=R&seat=1');
+    expect(query('room=R&role=tv&seat=3', false, { slot: 1 })).toBe('room=R&seat=3');
+    expect(query('room=R&role=tv', false, { spectator: true })).toBe('room=R&role=spectator');
   });
 });

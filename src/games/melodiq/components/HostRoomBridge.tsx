@@ -3,10 +3,11 @@ import { useWebRTC } from '../audio/webRTCContextCore';
 import { useHostQueueRoom } from '../hooks/useHostQueueRoom';
 import { useHostRoomServices } from '../hooks/useHostRoomServices';
 import { useStarPhones } from '../hooks/useStarPhones';
+import { QueueCarryOffer } from './QueueCarryOffer';
 import { getHelperToken, getHelperUrl } from '../../../lib/companion/companionSettings';
 
 /**
- * Host side for phones (renders nothing): queue room, library search, remote host settings for
+ * Host side for phones (renders only the queue take-over question): queue room, library search, remote host settings for
  * admin phones, phone feedback, phones over the room's star and the direct
  * `helper_config.get` reply.
  */
@@ -40,5 +41,5 @@ export const HostRoomBridge: React.FC = () => {
     };
   }, [manager]);
 
-  return null;
+  return <QueueCarryOffer />;
 };

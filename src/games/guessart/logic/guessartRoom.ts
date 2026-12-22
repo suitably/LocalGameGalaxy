@@ -30,7 +30,9 @@ export type GuessArtRoomAction =
   | { type: 'selectWord'; payload: SelectWordPayload; language: string }
   | { type: 'submitDrawing'; canvasData: string }
   | { type: 'guess'; guess: string }
-  | { type: 'hint'; language: string };
+  | { type: 'hint'; language: string }
+  /** The host: gives the round of an away drawer or guesser up. */
+  | { type: 'skip'; playerId: string };
 
 export const initialGuessArtRoom = (hostId: string): GuessArtRoomState => ({
   hostId,
@@ -73,6 +75,7 @@ export function guessArtRoomAllows(
 ): boolean {
   if (action.type === 'start')
     return isHostSender(state.hostId, from) && action.players.length >= 2;
+  if (action.type === 'skip') return isHostSender(state.hostId, from);
   const phase = state.game?.status;
   switch (action.type) {
     case 'selectWord':
@@ -141,6 +144,18 @@ export function guessArtRoomReducer(
         game: next,
         round: newRound(next),
       };
+    }
+    case 'skip': {
+      if (guessArtActor(state) !== action.playerId) return state;
+      const at = game.players.findIndex((p) => p.id === action.playerId);
+      const next: GuessArtGameRecord = {
+        ...game,
+        status: 'selecting',
+        roundNumber: game.roundNumber + 1,
+        currentPlayerIndex: (at + 1) % game.players.length,
+        updatedAt: nowIso(),
+      };
+      return { ...state, game: next, round: newRound(next) };
     }
     case 'hint': {
       const result = applyHint(game, round, action.language);

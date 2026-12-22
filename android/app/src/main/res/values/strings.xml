@@ -4,4 +4,7 @@
     <string name="title_activity_main">Nexumia</string>
     <string name="package_name">com.localgamegalaxy.melodiq</string>
     <string name="custom_url_scheme">com.localgamegalaxy.melodiq</string>
+    <string name="room_channel">Party room</string>
+    <string name="room_open">Party room open</string>
+    <string name="room_open_text">Guests in the same Wi-Fi are connected to this device.</string>
 </resources>
