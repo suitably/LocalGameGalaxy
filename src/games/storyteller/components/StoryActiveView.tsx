@@ -7,7 +7,6 @@ import { EditStoryDialog } from './EditStoryDialog';
 import { ShareStoryLinksDialog } from './ShareStoryLinksDialog';
 import { LocalStoryEngine } from '../logic/engine';
 import { useStoryHeader } from '../hooks/useStoryHeader';
-import { PlayerJoinedSnackbar } from '../../../modules/player-management';
 import type { StoryEntry, StoryGameRecord } from '../types';
 import { LoadingState } from '../../../components/common/LoadingState';
 
@@ -17,8 +16,6 @@ interface StoryActiveViewProps {
   gameLoading: boolean;
   readerOpen: boolean;
   setReaderOpen: (open: boolean) => void;
-  joinedNames: string[];
-  clearJoined: () => void;
   isCurrentTurnLocal: boolean;
   claimPlayer: React.ComponentProps<typeof WaitingForStoryTurnView>['onClaimPlayer'];
   toggleCurrentTurn: () => void;
@@ -35,8 +32,6 @@ export const StoryActiveView: React.FC<StoryActiveViewProps> = ({
   gameLoading,
   readerOpen,
   setReaderOpen,
-  joinedNames,
-  clearJoined,
   isCurrentTurnLocal,
   claimPlayer,
   toggleCurrentTurn,
@@ -89,7 +84,6 @@ export const StoryActiveView: React.FC<StoryActiveViewProps> = ({
         )}
       </Box>
 
-      <PlayerJoinedSnackbar names={joinedNames} onClose={clearJoined} />
       <StoryReaderModal
         open={readerOpen}
         onClose={() => setReaderOpen(false)}
