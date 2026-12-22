@@ -162,4 +162,55 @@ describe('sealed game: mirror to the standby host (ADR-0015)', () => {
     await settle(...all);
     expect(g.current?.moves).toBe(2);
   });
+
+  it('keeps them also when views sent before the handover arrive late', async () => {
+    const { t, h, g, all, roles, roleOf } = await running();
+    let old: unknown;
+    t.subscribe('c', (m) => {
+      if ((m as { kind: string }).kind === 'views') old = m;
+    });
+    h.setRoomRole({ ...(await roleOf('h', 'g', null, 'h')), mirrorTo: null });
+    await roles('g', null, 'h', 'sg');
+    await settle(...all);
+    h.stop();
+    g.dispatch({ type: 'MOVE' });
+    t.publish('c', old);
+    await settle(...all);
+    h.setRoomRole(await roleOf('h', 'g', null, 'h'));
+    h.start();
+    await settle(...all);
+    expect(g.isHost).toBe(true);
+    expect(g.current?.moves).toBe(2);
+  });
+
+  it('does not make a move twice that the old host made before it sent the game', async () => {
+    const { h, g, all, roles, roleOf } = await running();
+    h.setRoomRole({ ...(await roleOf('h', 'g', null, 'h')), mirrorTo: null });
+    await roles('g', null, 'h', 'sg');
+    g.dispatch({ type: 'MOVE' });
+    // Sent once more with each question for the game.
+    void g.hello();
+    await settle(...all);
+    expect(h.current?.moves).toBe(2);
+    h.setRoomRole(await roleOf('h', 'g', null, 'h'));
+    await settle(...all);
+    expect(g.isHost).toBe(true);
+    expect(g.current?.moves).toBe(2);
+  });
+
+  it('forgets them when the peer stops', async () => {
+    const { h, g, all, roles, roleOf } = await running();
+    h.setRoomRole({ ...(await roleOf('h', 'g', null, 'h')), mirrorTo: null });
+    await roles('g', null, 'h', 'sg');
+    h.stop();
+    g.dispatch({ type: 'MOVE' });
+    await settle(...all);
+    g.stop();
+    g.start();
+    h.setRoomRole(await roleOf('h', 'g', null, 'h'));
+    h.start();
+    await settle(...all);
+    expect(g.isHost).toBe(true);
+    expect(g.current?.moves).toBe(1);
+  });
 });

@@ -2,10 +2,10 @@
  * Sung pitch against the expected note [ID: GAME-MELODIQ-PITCH-MATCH]
  *
  * Pure part of `useScoringEngine`: which note was due when the pitch was sung, whether the
- * pitch hits it (pitch class, octave-free) and what that is worth for one scoring tick.
+ * pitch hits it (pitch class, octave-free; rap notes take any pitch) and what that is worth for one scoring tick.
  */
 import type { Note } from '../../logic/songVocals';
-import { activeNoteIndex, pointsPerBeat } from './noteScoring';
+import { activeNoteIndex, isGoldenNote, isRapNote, pointsPerBeat } from './noteScoring';
 
 /** Semitones off the note (pitch class) that still count as a hit. */
 const HIT_TOLERANCE = 1.2;
@@ -54,12 +54,13 @@ export function matchPitch(a: {
   const noteIndex = activeNoteIndex(a.notes, a.beat);
   if (noteIndex === -1) return { kind: 'none' };
   const note = a.notes[noteIndex];
-  const semitones = semitoneDistance(a.sungNote, note.pitch);
+  // rap has no melody: any detected voice is dead on
+  const semitones = isRapNote(note) ? 0 : semitoneDistance(a.sungNote, note.pitch);
   if (semitones >= HIT_TOLERANCE) return { kind: 'miss', noteIndex };
   let points =
     (a.deltaTimeMs / a.beatDurationMs) *
     pointsPerBeat(a.notes, a.goldenNoteMultiplier) *
     a.scoreWeight;
-  if (note.type === '*') points *= a.goldenNoteMultiplier;
+  if (isGoldenNote(note)) points *= a.goldenNoteMultiplier;
   return { kind: 'hit', noteIndex, rating: ratingFor(semitones), points };
 }

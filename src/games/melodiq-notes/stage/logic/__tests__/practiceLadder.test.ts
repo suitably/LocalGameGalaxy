@@ -53,7 +53,9 @@ describe('practice ladder (#638)', () => {
     expect(slower.ladder.streak).toBe(1);
     expect(afterPass(at75, 1, 0.75).outcome).toBe('faster');
     expect(afterPass(at75, 1, 0.6).ladder).toMatchObject({ step: 1, streak: 1 });
-    expect(afterPass(at75, 1, 0.2)).toMatchObject({ outcome: 'again', ladder: { streak: 0 } });
+    const ignored = afterPass(at75, 1, 0.2);
+    expect(ignored.outcome).toBe('again');
+    expect(ignored.ladder).toBe(at75);
     expect([0.2, 0.25, 0.49, 0.5, 1.25].map(stepAt)).toEqual([-1, 0, 0, 1, 3]);
   });
 

@@ -194,7 +194,7 @@ Each slice: make its audit tests pass by fixing the code (never by weakening a t
 
 ## Questions for the maintainer
 
-Product rules the finders could not decide; nothing here was changed.
+Product rules the finders could not decide. Answered on 2026-12-22 (#1175): [decisions per item](ISSUE-1175-game-rule-decisions.md#decisions).
 
 1. Word Guess: should practice and duel wins count for the daily streak and statistics? Should a skipped day reset the streak?
 2. Schwimmen: all remaining players drown in the same round — draw, or does the last one win? Is "Feuer" at 31 or only at 33?

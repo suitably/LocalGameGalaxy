@@ -17,10 +17,17 @@
  * | `R`  | Rap note |
  * | `G`  | Golden rap note |
  * | `-`  | Line break marker |
+ * | `B`  | Tempo change: `B START BPM` |
  *
  * ### Timing Conversion
  * `time_ms = (beat / BPM * 60_000 / 4) + GAP_ms`
  * where BPM is from the `#BPM` header and GAP from `#GAP`.
+ *
+ * ### Tempo changes and relative files
+ * `B` lines give a new BPM from a beat on, for all tracks. Beats after a change are rescaled to
+ * header-BPM beats (possibly fractional), so consumers keep one BPM and elapsed time stays right.
+ * With `#RELATIVE:YES` beats (also of `B` lines) count from the current phrase: each `-` line moves
+ * the track's offset by its second number (by its first when it is alone). Tracks start at 0.
  *
  * ### Duet Support
  * Lines starting with `P 1` or `P 2` switch the active track.
@@ -31,9 +38,9 @@
 export interface UltraStarNote {
   /** Note type: `:` normal, `*` golden, `F` freestyle, `R` rap, `G` golden rap, `-` line break */
   type: string;
-  /** Start beat (absolute, from the beginning of the song after GAP offset) */
+  /** Start beat (absolute, from the beginning of the song after GAP offset); fractional after a `B` change */
   start: number;
-  /** Duration in beats */
+  /** Duration in beats; fractional after a `B` change */
   duration: number;
   /** MIDI pitch number (0 = silence for line breaks) */
   pitch: number;
@@ -62,6 +69,43 @@ export interface UltraStarSong {
   gap: number;
 }
 
+/** A `B` line: from `beat` (in the file's own beats) on, the tempo is `bpm`. */
+interface TempoChange {
+  beat: number;
+  bpm: number;
+}
+
+/** Keeps converted beats free of floating-point noise. */
+const roundBeat = (beat: number) => Math.round(beat * 1e6) / 1e6;
+
+/** A file beat as a beat at `headerBpm` that is reached after the same time. */
+function toHeaderBeat(beat: number, changes: readonly TempoChange[], headerBpm: number): number {
+  let from = 0;
+  let scale = 1;
+  let out = 0;
+  for (const change of changes) {
+    if (change.beat >= beat) break;
+    out += (change.beat - from) * scale;
+    from = change.beat;
+    scale = headerBpm / change.bpm;
+  }
+  return roundBeat(out + (beat - from) * scale);
+}
+
+/** Moves every note onto the header-BPM grid. */
+function applyTempoChanges(tracks: UltraStarTrack[], changes: TempoChange[], headerBpm: number) {
+  changes.sort((a, b) => a.beat - b.beat);
+  for (const track of tracks) {
+    for (const note of track.notes) {
+      const start = toHeaderBeat(note.start, changes, headerBpm);
+      note.duration = roundBeat(
+        toHeaderBeat(note.start + note.duration, changes, headerBpm) - start,
+      );
+      note.start = start;
+    }
+  }
+}
+
 /**
  * Parses the raw text content of an UltraStar `.txt` file into a structured `UltraStarSong`.
  *
@@ -86,6 +130,12 @@ export const parseUltraStarTxt = (content: string): UltraStarSong => {
   // but we can also just create them dynamically.
   // Let's create the first one.
   tracks.push({ name: 'Player 1', notes: [] });
+
+  const changes: TempoChange[] = [];
+  /** `#RELATIVE:YES`: beat at which each track's current phrase starts. */
+  const offsets: number[] = [];
+  const isRelative = () => headers['RELATIVE']?.toUpperCase() === 'YES';
+  const offset = () => (isRelative() ? (offsets[currentTrackIndex] ?? 0) : 0);
 
   for (const line of lines) {
     if (line.startsWith('#')) {
@@ -142,7 +192,7 @@ export const parseUltraStarTxt = (content: string): UltraStarSong => {
       if (parts.length >= 4) {
         const note = {
           type: parts[0],
-          start: parseInt(parts[1], 10),
+          start: parseInt(parts[1], 10) + offset(),
           duration: parseInt(parts[2], 10),
           pitch: parseInt(parts[3], 10),
           text: parts.slice(4).join(' '),
@@ -159,7 +209,7 @@ export const parseUltraStarTxt = (content: string): UltraStarSong => {
       if (parts.length >= 2) {
         const note = {
           type: '-',
-          start: parseInt(parts[1], 10),
+          start: parseInt(parts[1], 10) + offset(),
           duration: 0,
           pitch: 0, // Ignored for breaks
           text: '',
@@ -169,7 +219,18 @@ export const parseUltraStarTxt = (content: string): UltraStarSong => {
         if (tracks[currentTrackIndex]) {
           tracks[currentTrackIndex].notes.push(note);
         }
+        if (isRelative()) {
+          const [, first, second] = line.trim().split(/\s+/).map(Number);
+          const shift = Number.isFinite(second) ? second : first;
+          if (Number.isFinite(shift)) offsets[currentTrackIndex] = offset() + shift;
+        }
       }
+    } else if (line.startsWith('B')) {
+      // Tempo change: B START BPM
+      const [, start, tempo] = line.trim().split(/\s+/);
+      const beat = parseFloat(start?.replace(',', '.')) + offset();
+      const bpm = parseFloat(tempo?.replace(',', '.'));
+      if (Number.isFinite(beat) && bpm > 0) changes.push({ beat: Math.max(0, beat), bpm });
     }
   }
 
@@ -180,6 +241,8 @@ export const parseUltraStarTxt = (content: string): UltraStarSong => {
 
   const gapString = headers['GAP'] ? headers['GAP'].replace(',', '.') : '0';
   const gap = parseFloat(gapString) || 0;
+
+  if (changes.length > 0) applyTempoChanges(tracks, changes, bpm);
 
   // Backward compatibility: Set generic notes to Track 1 (or all merged? usually apps just expect main melody)
   // Let's set it to Track 1 for now, as that's usually the main melody or melody + duet P1

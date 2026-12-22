@@ -225,7 +225,7 @@ describe('VirtualTabletop / Frontiers Normalization', () => {
 
     const er = normalized['Exchange Rates'] as HolderWidget;
     expect(er.image).toBe('blob:exchange-url');
-    expect(er.rotation).toBe(-5);
+    expect(er.rotation).toBe(355);
 
     const robber = normalized.Robber as TokenWidget;
     expect(robber.image).toBe('blob:robber-url');

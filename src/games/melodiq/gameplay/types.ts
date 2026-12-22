@@ -20,6 +20,8 @@ export interface MelodiqSessionProps {
   initialTime?: number;
   onExit: (forceHome?: boolean) => void;
   onMinimize?: () => void;
+  /** The GlobalHeader above names the song and its back arrow minimises (not on the TV route). */
+  hasHeader?: boolean;
   onPlaybackUpdate?: (state: {
     isPlaying: boolean;
     currentTime: number;

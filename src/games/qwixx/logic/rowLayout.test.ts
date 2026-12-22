@@ -41,23 +41,36 @@ describe('buildRowSegments', () => {
 });
 
 describe('isCellClickable', () => {
-  const numbers = [2, 3, 4, 5];
+  const row: SheetRowDefinition = {
+    id: 'red',
+    defaultColor: 'red',
+    lockColor: 'red',
+    lockNumber: 8,
+    cells: [2, 3, 4, 5, 6, 7, 8].map((n) => cell(n, 'red')),
+  };
+
+  it('blocks the lock number until five crosses are there', () => {
+    const four = { crossed: [2, 3, 4, 5], isLocked: false };
+    const five = { crossed: [2, 3, 4, 5, 6], isLocked: false };
+    expect(isCellClickable(cell(8, 'red'), row, four)).toBe(false);
+    expect(isCellClickable(cell(8, 'red'), row, five)).toBe(true);
+  });
 
   it('allows crossing an open number and blocks numbers left of a crossed one', () => {
     const state = { crossed: [4], isLocked: false };
-    expect(isCellClickable(cell(5, 'red'), numbers, state)).toBe(true);
-    expect(isCellClickable(cell(3, 'red'), numbers, state)).toBe(false);
+    expect(isCellClickable(cell(5, 'red'), row, state)).toBe(true);
+    expect(isCellClickable(cell(3, 'red'), row, state)).toBe(false);
   });
 
   it('only lets the right-most crossed number be uncrossed', () => {
     const state = { crossed: [2, 4], isLocked: false };
-    expect(isCellClickable(cell(4, 'red'), numbers, state)).toBe(true);
-    expect(isCellClickable(cell(2, 'red'), numbers, state)).toBe(false);
+    expect(isCellClickable(cell(4, 'red'), row, state)).toBe(true);
+    expect(isCellClickable(cell(2, 'red'), row, state)).toBe(false);
   });
 
   it('keeps crossed sub-box cells tappable', () => {
     const state = { crossed: [2, 4], isLocked: false };
-    expect(isCellClickable(cell(2, 'red', { hasSubBox: true }), numbers, state)).toBe(true);
+    expect(isCellClickable(cell(2, 'red', { hasSubBox: true }), row, state)).toBe(true);
   });
 });
 

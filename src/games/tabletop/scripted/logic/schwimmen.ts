@@ -268,7 +268,8 @@ function view(s: SchwimmenState, viewer: number | null): ScriptView {
   } else if (s.result) {
     const { losers, scores, fire } = s.result;
     const winner = s.lives.findIndex((l) => l >= 0);
-    v.status = s.phase === 'matchEnd' ? msg('matchWon', undefined, winner) : msg('roundOver');
+    const matchResult = winner < 0 ? msg('matchDraw') : msg('matchWon', undefined, winner);
+    v.status = s.phase === 'matchEnd' ? matchResult : msg('roundOver');
     v.summary = {
       title: v.status,
       lines: [

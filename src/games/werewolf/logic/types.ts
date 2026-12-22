@@ -150,6 +150,7 @@ export interface GameState {
     | 'SURVIVOR'
     | 'PYROMANIAC'
     | 'EASTER_BUNNY'
+    | 'NOBODY'
     | null;
   enabledRoles: Role[];
   customRoles: RoleDefinition[];

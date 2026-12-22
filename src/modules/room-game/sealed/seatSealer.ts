@@ -3,6 +3,7 @@
  */
 import type { SealedBox } from './sealCrypto';
 import type { SealChannel } from './sealChannel';
+import type { SealedGame, SealedMessageOf } from './sealedMessages';
 
 export class SeatSealer {
   private readonly channel: SealChannel;
@@ -45,5 +46,18 @@ export class SeatSealer {
       this.registered.set(seat, jwk);
     }
     return this.channel.sealFor(seat, view);
+  }
+
+  /** Each player's own view, except the host's. Without WebCrypto it goes unsealed. */
+  async sealViews<S, A, V>(game: SealedGame<S, A, V>, state: S, hostId: string) {
+    const views: SealedMessageOf<'views', A, V>['seats'] = {};
+    for (const [seat, id] of game.playerIds(state).entries()) {
+      if (id === hostId) continue;
+      const view = game.viewFor(state, seat);
+      const box = await this.sealFor(id, view);
+      if (box) views[id] = { sealed: box };
+      else if (!this.sealing) views[id] = { clear: view };
+    }
+    return views;
   }
 }
