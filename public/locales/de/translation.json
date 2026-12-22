@@ -3274,7 +3274,7 @@
       "notWorking": "Das Gerät von {{name}} bekommt gerade keine Kopie des Spiels.",
       "noKey": "Dieses Gerät kann noch nicht der Ersatz sein: Es hat keinen Schlüssel geschickt. Bleibt das so, öffne die App dort über https oder aktualisiere sie.",
       "disputed": "Zwei Geräte geben sich als {{name}} aus, deshalb bekommt keins eine Kopie. Entscheide im Hinweis oben, welches es ist.",
-      "hint": "Mit einem Ersatzgerät gehen Imposter, Werwolf und die Kartenspiele mit Regeln weiter, wenn dieses Gerät ausfällt.",
+      "hint": "Mit einem Ersatzgerät gehen Imposter, Werwolf, Wortraten und die Kartenspiele mit Regeln weiter, wenn dieses Gerät ausfällt.",
       "switch": "Das Gerät von {{name}} ist der Ersatz",
       "confirmTitle": "Als Ersatzgerät verwenden?",
       "confirmMessage": "Während ein Spiel läuft, bekommt das Gerät von {{name}} eine Kopie des ganzen Spiels: alle Rollen, Wörter und Karten. Die App zeigt sie nie an, aber jemand mit Technikkenntnissen könnte sie auf dem Gerät auslesen. Wähle nur jemanden, dem du das zutraust.",

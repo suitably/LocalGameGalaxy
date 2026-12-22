@@ -3274,7 +3274,7 @@
       "notWorking": "{{name}}'s device is not getting a copy of the game right now.",
       "noKey": "This device cannot be the backup yet: it has not sent an encryption key. If this stays, open the app there over https or update it.",
       "disputed": "Two devices claim to be {{name}}, so none of them gets a copy. Decide in the notice above which one it is.",
-      "hint": "A backup device lets Imposter, Werewolf and the card games with rules go on if this device fails.",
+      "hint": "A backup device lets Imposter, Werewolf, Word Guess and the card games with rules go on if this device fails.",
       "switch": "{{name}}'s device is the backup",
       "confirmTitle": "Use as backup device?",
       "confirmMessage": "While a game runs, {{name}}'s device gets a copy of the whole game: every role, word and hand. The app never shows it, but someone with technical skills could read it on that device. Only choose a player you trust with it.",

@@ -306,6 +306,7 @@ describe('a player whose device lost its key', () => {
 it('a TV shows the public table without a key and is no player', async () => {
   const { t, settle } = await room();
   const tv: Peer = new SealedRoomPeer(GAME, {
+    keyPair: undefined,
     transport: t,
     channel: 'c',
     playerId: 'tv',

@@ -24,6 +24,7 @@ export function useScreenSession(scriptId: string, roomId: string) {
       roomId,
       () =>
         new SealedRoomPeer({
+          keyPair: undefined,
           transport: getRoomTransport(roomId),
           channel,
           playerId: screenId,

@@ -1,0 +1,1 @@
+- **Tooling:** `npm run test:tts-compat` runs again (it loads the importer through Vite instead of the undeclared `esbuild`) and GitHub CI now runs it.

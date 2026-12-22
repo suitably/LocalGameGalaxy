@@ -43,7 +43,7 @@ async function loadSaves(opts, parser) {
     try {
       if (!fs.existsSync(cached)) {
         if (opts.offline) throw new Error('not cached (--offline)');
-        const save = await fetchWorkshopSave(id, parser.mod.decodeModBuffer);
+        const save = await fetchWorkshopSave(id, parser.decodeModBuffer);
         fs.writeFileSync(cached, JSON.stringify(save));
       }
       saves.push({ id, save: JSON.parse(fs.readFileSync(cached, 'utf8')) });
@@ -56,40 +56,36 @@ async function loadSaves(opts, parser) {
 
 const opts = args();
 const parser = await loadParser();
-try {
-  const { saves, errors } = await loadSaves(opts, parser);
-  const { parseTtsSaveFile, sanitizeTtsUrl, classifyTtsObject } = parser.mod;
-  const mods = {};
-  for (const { id, save } of saves) {
-    const result = analyzeSave(save, {
-      parse: parseTtsSaveFile,
-      classify: classifyTtsObject,
-      sanitizeUrl: sanitizeTtsUrl,
-    });
-    if (opts.checkImages) await checkImageHosts(save, result, sanitizeTtsUrl);
-    mods[id] = result;
-  }
-  const report = {
-    generatedAt: new Date().toISOString().slice(0, 10),
-    aggregate: aggregate(Object.values(mods), opts.top),
-    unavailable: errors,
-    mods,
-  };
-  if (opts.baseline) {
-    const before = JSON.parse(fs.readFileSync(opts.baseline, 'utf8')).mods;
-    const tiers = (m) => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v.tier]));
-    report.regressions = tierRegressions(tiers(before), tiers(mods));
-  }
-  const json = JSON.stringify(report, null, 2);
-  if (opts.out) fs.writeFileSync(opts.out, json + '\n');
-  else console.log(json);
-  console.error(
-    `mods: ${report.aggregate.mods}, tiers: ${JSON.stringify(report.aggregate.perTier)}, unavailable: ${errors.length}`,
-  );
-  if (report.regressions?.length) {
-    console.error(`TIER REGRESSION: ${report.regressions.join(', ')}`);
-    process.exitCode = 1;
-  }
-} finally {
-  parser.cleanup();
+const { saves, errors } = await loadSaves(opts, parser);
+const { parseTtsSaveFile, sanitizeTtsUrl, classifyTtsObject } = parser;
+const mods = {};
+for (const { id, save } of saves) {
+  const result = analyzeSave(save, {
+    parse: parseTtsSaveFile,
+    classify: classifyTtsObject,
+    sanitizeUrl: sanitizeTtsUrl,
+  });
+  if (opts.checkImages) await checkImageHosts(save, result, sanitizeTtsUrl);
+  mods[id] = result;
+}
+const report = {
+  generatedAt: new Date().toISOString().slice(0, 10),
+  aggregate: aggregate(Object.values(mods), opts.top),
+  unavailable: errors,
+  mods,
+};
+if (opts.baseline) {
+  const before = JSON.parse(fs.readFileSync(opts.baseline, 'utf8')).mods;
+  const tiers = (m) => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v.tier]));
+  report.regressions = tierRegressions(tiers(before), tiers(mods));
+}
+const json = JSON.stringify(report, null, 2);
+if (opts.out) fs.writeFileSync(opts.out, json + '\n');
+else console.log(json);
+console.error(
+  `mods: ${report.aggregate.mods}, tiers: ${JSON.stringify(report.aggregate.perTier)}, unavailable: ${errors.length}`,
+);
+if (report.regressions?.length) {
+  console.error(`TIER REGRESSION: ${report.regressions.join(', ')}`);
+  process.exitCode = 1;
 }

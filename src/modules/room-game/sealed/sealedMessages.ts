@@ -82,8 +82,12 @@ export interface SealedPeerOptions<S, V> {
   /** Host only: called after each applied action and after taking over (persistence). */
   onState?: (state: S) => void;
   supported?: boolean;
-  /** This device's lasting key pair, the one the room knows it by (`deviceSealKeys`). */
-  keyPair?: Promise<CryptoKeyPair | null>;
+  /**
+   * This device's lasting key pair, the one the room knows it by (`deviceSealKeys`). Without it the
+   * room takes the device for a stranger, so leaving it out has to be said: `undefined`, e.g. for a
+   * screen that only watches.
+   */
+  keyPair: Promise<CryptoKeyPair | null> | undefined;
   /** A device announced this key for a player; the party decides whether it counts. */
   onKey?: (id: string, key: string) => void;
   /** A TV that is no player: shows the public table, unproven, and announces no key. */

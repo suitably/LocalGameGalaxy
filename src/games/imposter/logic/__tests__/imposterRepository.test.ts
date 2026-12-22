@@ -46,7 +46,9 @@ describe('Imposter Repository & Database Seeder', () => {
 
   describe('Repository Accessors', () => {
     it('getImposterCategories calls imposter_categories.toArray', async () => {
-      mockCategoriesTable.toArray.mockResolvedValueOnce([{ id: 'c1', name: { en: 'C1', de: 'C1' } }]);
+      mockCategoriesTable.toArray.mockResolvedValueOnce([
+        { id: 'c1', name: { en: 'C1', de: 'C1' } },
+      ]);
       const res = await getImposterCategories();
       expect(res).toEqual([{ id: 'c1', name: { en: 'C1', de: 'C1' } }]);
       expect(mockCategoriesTable.toArray).toHaveBeenCalled();
@@ -76,11 +78,11 @@ describe('Imposter Repository & Database Seeder', () => {
       mockWordPairsTable.bulkAdd.mockResolvedValueOnce(5);
 
       await seedCategories([{ id: 'c1', name: { en: 'C1', de: 'C1' } }]);
-      expect(mockCategoriesTable.bulkPut).toHaveBeenCalledWith([{ id: 'c1', name: { en: 'C1', de: 'C1' } }]);
-
-      await seedWordPairs([
-        { words: { en: ['x', 'y'], de: ['x', 'y'] }, categoryIds: ['c1'] },
+      expect(mockCategoriesTable.bulkPut).toHaveBeenCalledWith([
+        { id: 'c1', name: { en: 'C1', de: 'C1' } },
       ]);
+
+      await seedWordPairs([{ words: { en: ['x', 'y'], de: ['x', 'y'] }, categoryIds: ['c1'] }]);
       expect(mockWordPairsTable.bulkAdd).toHaveBeenCalled();
     });
   });

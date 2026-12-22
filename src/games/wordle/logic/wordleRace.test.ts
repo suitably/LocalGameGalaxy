@@ -138,6 +138,7 @@ describe('a phone that claims to be another racer (#1228)', () => {
           viewFor: wordleRaceView,
         },
         {
+          keyPair: undefined,
           transport: t,
           channel: 'race',
           playerId,
