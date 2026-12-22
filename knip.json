@@ -8,7 +8,7 @@
     "server": {
       "entry": ["src/index.ts", "src/worker.ts", "cloudflare-push-relay/worker.ts", "test/**/*.test.js"],
       "project": ["src/**/*.ts", "cloudflare-push-relay/**/*.ts"],
-      "ignoreDependencies": ["@yao-pkg/pkg"],
+      "ignoreDependencies": ["@yao-pkg/pkg", "esbuild"],
       "ignoreBinaries": ["pkg"]
     },
     "signaling": {
@@ -16,6 +16,6 @@
       "project": ["src/**/*.js"]
     }
   },
-  "ignoreDependencies": ["playwright", "esbuild", "ws", "dictionary-de", "dictionary-en"],
+  "ignoreDependencies": ["playwright", "ws", "dictionary-de", "dictionary-en"],
   "ignoreBinaries": ["ffmpeg", "cloudflared", "audio-separator", "pip3", "wget"]
 }

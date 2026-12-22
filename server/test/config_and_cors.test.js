@@ -181,7 +181,7 @@ test('Hono Server Endpoints, Auth & CORS', async (t) => {
   });
 });
 
-test('Server Config - allowTabletopGameDeletion migration', () => {
+test('Server Config - allowTabletopGameDeletion and allowSongEditing migration', () => {
   const fs = require('node:fs');
   const os = require('node:os');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cfg-migrate-'));
@@ -200,7 +200,11 @@ test('Server Config - allowTabletopGameDeletion migration', () => {
       apiKeys: [
         key('songs', { allowSongDeletion: true }),
         key('plain', { allowSongDeletion: false }),
-        key('explicit', { allowSongDeletion: true, allowTabletopGameDeletion: false }),
+        key('explicit', {
+          allowSongDeletion: true,
+          allowTabletopGameDeletion: false,
+          allowSongEditing: false,
+        }),
       ],
     }),
   );
@@ -214,6 +218,9 @@ test('Server Config - allowTabletopGameDeletion migration', () => {
     assert.strictEqual(byId.songs.allowTabletopGameDeletion, true, 'copies allowSongDeletion');
     assert.strictEqual(byId.plain.allowTabletopGameDeletion, false);
     assert.strictEqual(byId.explicit.allowTabletopGameDeletion, false, 'keeps an explicit value');
+    assert.strictEqual(byId.songs.allowSongEditing, true, 'copies allowSongDeletion');
+    assert.strictEqual(byId.plain.allowSongEditing, false);
+    assert.strictEqual(byId.explicit.allowSongEditing, false, 'keeps an explicit value');
   } finally {
     if (previous === undefined) delete process.env.CONFIG_PATH;
     else process.env.CONFIG_PATH = previous;

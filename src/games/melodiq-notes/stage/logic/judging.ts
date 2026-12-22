@@ -66,8 +66,9 @@ export function recordJudgement(stats: PlayerStats, section: number, kind: Judge
 }
 
 export const accuracy = (stats: PlayerStats) => (stats.judged ? stats.weightSum / stats.judged : 0);
+/** Share of a section played right, less a penalty per wrong note; never below 0. */
 export const sectionScore = (s: SectionStat) =>
-  s.count ? s.weight / s.count - s.errors * 0.05 : null;
+  s.count ? Math.max(0, s.weight / s.count - s.errors * 0.05) : null;
 export const stars = (acc: number) => (acc >= 0.9 ? 3 : acc >= 0.7 ? 2 : acc >= 0.4 ? 1 : 0);
 
 /** Timing judgement for a hit that is `deltaSec` away from the note, or null when outside the window. */

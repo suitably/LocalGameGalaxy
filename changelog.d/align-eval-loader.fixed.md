@@ -1,0 +1,1 @@
+- **Tooling:** `scripts/align-eval.mjs` runs again (it loads the music-score module through Vite instead of the undeclared `esbuild`).

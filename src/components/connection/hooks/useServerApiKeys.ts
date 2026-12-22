@@ -10,6 +10,7 @@ import {
 export interface ApiKeyPermissions {
   allowManagement: boolean;
   allowSongDeletion: boolean;
+  allowSongEditing?: boolean;
   allowTabletopSaves?: boolean;
   allowTabletopTemplates?: boolean;
   allowTabletopGameDeletion?: boolean;

@@ -3,6 +3,7 @@
  */
 import type { DeckWidget, TabletopWidget } from '../types';
 import { isLooseCard } from '../boardFilter';
+import { normalizeDeg } from '../angle';
 import { removeFromHolderAndUpdateHand } from './holderMembership';
 import { placeCardInDeck } from './deckReducer';
 import type { TabletopAction, TabletopGameState } from '../tabletopReducer';
@@ -47,7 +48,7 @@ export function stackReducer(state: TabletopGameState, action: StackAction): Tab
         width: target.width,
         height: target.height,
         zIndex: top,
-        rotation: target.rotation,
+        rotation: target.rotation === undefined ? undefined : normalizeDeg(target.rotation),
         cardIds: [],
         cardCount: 0,
         isPile: true,

@@ -14,6 +14,7 @@ import { RANKS_52, cardText, makeDeck, rankOf, secondDeck } from './cardDeck';
 import type { CardId } from './cardDeck';
 import {
   emptyView,
+  lowestWins,
   msg,
   type ActionView,
   type GameScript,
@@ -240,9 +241,7 @@ function view(s: GolfState, viewer: number | null): ScriptView {
   }
   const best = Math.min(...s.totals);
   v.status =
-    s.phase === 'matchEnd'
-      ? msg('golf.won', undefined, s.totals.indexOf(best))
-      : msg('golf.holeOver', { hole: s.hole });
+    s.phase === 'matchEnd' ? lowestWins('golf', s.totals) : msg('golf.holeOver', { hole: s.hole });
   v.summary = {
     title: v.status,
     lines: [],

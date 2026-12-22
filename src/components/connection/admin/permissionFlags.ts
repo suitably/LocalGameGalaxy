@@ -13,6 +13,7 @@ export const PERMISSION_FLAGS: ReadonlyArray<{
 }> = [
   { flag: 'allowManagement', labelKey: 'server.admin.perm_manage', color: 'warning' },
   { flag: 'allowSongDeletion', labelKey: 'server.admin.perm_delete', color: 'error' },
+  { flag: 'allowSongEditing', labelKey: 'server.admin.perm_edit_songs', color: 'primary' },
   { flag: 'allowTabletopSaves', labelKey: 'server.admin.perm_tabletop_saves', color: 'primary' },
   {
     flag: 'allowTabletopTemplates',
@@ -29,6 +30,7 @@ export const PERMISSION_FLAGS: ReadonlyArray<{
 export const NO_PERMISSIONS: ApiKeyPermissions = {
   allowManagement: false,
   allowSongDeletion: false,
+  allowSongEditing: false,
   allowTabletopSaves: false,
   allowTabletopTemplates: false,
   allowTabletopGameDeletion: false,
@@ -38,6 +40,7 @@ export const NO_PERMISSIONS: ApiKeyPermissions = {
 export const pickPermissions = (source: ApiKeyPermissions): ApiKeyPermissions => ({
   allowManagement: source.allowManagement === true,
   allowSongDeletion: source.allowSongDeletion === true,
+  allowSongEditing: source.allowSongEditing === true,
   allowTabletopSaves: source.allowTabletopSaves === true,
   allowTabletopTemplates: source.allowTabletopTemplates === true,
   allowTabletopGameDeletion: source.allowTabletopGameDeletion === true,

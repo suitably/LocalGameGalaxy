@@ -80,11 +80,12 @@ const buildCandidateSets = (
   return { exactCandidates, fuzzyCandidates };
 };
 
-const fuzzyThreshold = (length: number): number => {
-  if (length <= 4) return 0;
-  if (length <= 6) return 1;
-  if (length <= 9) return 2;
-  return 3;
+/** Allowed typos by letter count: in short words one letter makes another word. */
+const fuzzyThreshold = (word: string): number => {
+  const letters = word.match(/[\p{L}\p{N}]/gu)?.length ?? 0;
+  if (letters <= 6) return 0;
+  if (letters <= 9) return 1;
+  return 2;
 };
 
 const shareToken = (a: string[], b: string[]): boolean => {
@@ -121,13 +122,13 @@ export const evaluateGuess = (
   }
   const guessTokens = normalizeTokens(guess);
 
-  for (const [candidateNorm] of fuzzyCandidates) {
+  for (const [candidateNorm, candidate] of fuzzyCandidates) {
     // If guess is a scrambled anagram (same letters in wrong order), do NOT match via fuzzy
     if (isAnagram(normalizedGuess, candidateNorm)) {
       continue;
     }
 
-    const threshold = fuzzyThreshold(candidateNorm.length);
+    const threshold = fuzzyThreshold(candidate.normalize('NFC'));
     if (threshold === 0) {
       continue;
     }

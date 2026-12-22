@@ -143,3 +143,10 @@ describe('Cabo', () => {
     expect(s.result?.resets).toEqual([0]);
   });
 });
+
+describe('Cabo winners', () => {
+  it('names every seat with the lowest total', () => {
+    const over = table({ totals: [40, 101, 40], phase: 'matchEnd' });
+    expect(cabo.view(over, null).status).toEqual({ key: 'cabo.wonShared', seats: [0, 2] });
+  });
+});

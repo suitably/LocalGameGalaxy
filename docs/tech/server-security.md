@@ -8,8 +8,8 @@ generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-12-21
-  method: '§3b (library share) written with the code and its tests on 2026-12-21; the rest as of 2026-11-15: read server/src/config.ts, server/src/core/app.ts, server/src/plugins/melodiq/{index.ts,middleware/auth.ts,routes/songFiles.ts,routes/notesMigration.ts}, server/src/plugins/tabletop/routes/*.ts, server/src/plugins/notes/index.ts, server/src/plugins/relay/index.ts, server/src/utils/helpers.ts, server/src/core/pairing.ts'
+  at: 2026-12-22
+  method: '#1175 (relay tokens, allowSongEditing, SVG policy) checked against the code on 2026-12-22; §3b (library share) written with the code and its tests on 2026-12-21; the rest as of 2026-11-15: read server/src/config.ts, server/src/core/app.ts, server/src/plugins/melodiq/{index.ts,middleware/auth.ts,routes/songFiles.ts,routes/notesMigration.ts}, server/src/plugins/tabletop/routes/*.ts, server/src/plugins/notes/index.ts, server/src/plugins/relay/index.ts, server/src/utils/helpers.ts, server/src/core/pairing.ts'
 sources:
   - 'server/src/plugins/melodiq/middleware/auth.ts'
   - 'server/src/core/app.ts'
@@ -126,6 +126,7 @@ Each API key contains:
 - `allowTabletopSaves`: Boolean, store named tabletop table states on the server (missing = false)
 - `allowTabletopTemplates`: Boolean, replace a tabletop game's default template (missing = false)
 - `allowTabletopGameDeletion`: Boolean, delete saved tabletop games (#687, Q22). Missing in a config written before the flag: loading copies the key's `allowSongDeletion`, so existing keys keep their behaviour; the value is saved with the next config write
+- `allowSongEditing`: Boolean, replace a song's lyrics (`PUT /api/songs/:id/txt`) or upload its video (`POST /api/songs/:id/video`), #1175. Missing in an older config: loading copies `allowSongDeletion`
 - `createdAt`: ISO timestamp
 
 API keys are passed via the standard `Authorization: Bearer <token>` header and validated in `requireAuth` and `requireMasterToken`. The master token and keys with `allowManagement` hold every capability (`hasPermission`). `GET /api/tabletop/status` and `GET /api/tabletop/saves` report the caller's tabletop rights as `permissions: { saveStates, saveTemplates }`.
@@ -141,11 +142,15 @@ API keys are passed via the standard `Authorization: Bearer <token>` header and 
 - Otherwise listed origins are allowed **plus always** `http(s)://localhost|127.0.0.1[:port]` and RFC 1918 addresses (`192.168.*`, `10.*`, `172.16–31.*`).
 - Methods `GET POST PUT DELETE OPTIONS`; headers `Content-Type, Authorization, X-Requested-With`; `maxAge` 86400.
 
+SVG and other XML files are served with `Content-Security-Policy: default-src 'none'; …; sandbox` and `nosniff` (`scriptGuard` in `server/src/utils/fileStream.ts`; `/tabletop/proxy-image` always), so a script inside one never runs on the server's origin; `<img>` still shows them (#1175).
+
 CORS only restricts browsers. It is not access control — tokens are.
 
 ## 6. Known gaps
 
-- The in-memory room relay (`/api/relay/rooms/*`) has no auth. It holds no files or secrets and no frontend code calls it; it also runs in the token-less Workers entry (`server/src/worker.ts`).
+- The in-memory room relay (`/api/relay/rooms/*`) has no API-key auth, because it also runs in the token-less Workers entry (`server/src/worker.ts`); no frontend code calls it. It has its own room secrets (#1175): creating a room returns `hostToken` once, joining returns `playerToken`; writing the state needs the host token, re-joining or leaving under a taken id that player's or the host token (`X-Room-Token` header or body `token`), else 403. Reading and joining need only the room id.
+- Any valid key may start a library refresh (it only re-reads the disk), add songs and scores, and store score labels, part settings and bar marks. USDB downloads and separator jobs can still rewrite a song's `.txt` with any key.
+- A second signaling connection with the same peer id takes over the first one's place (`core/signaling.ts`): intended, a phone that reconnects needs it. Ids are random 20-character strings and only offers and answers pass.
 - Tokens travel in query strings (`?token=`) for media URLs, so they end up in logs and browser history. Since PR #394 these URLs carry the **caller's** token (`getRequestToken`), never the master token.
 - The server is meant for trusted LANs. Exposing it through the tunnel publishes every route to the internet.
 

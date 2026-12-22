@@ -153,11 +153,13 @@ configRouter.post('/api/config/apikeys', requireMasterToken, async (c) => {
     allowTabletopSaves,
     allowTabletopTemplates,
     allowTabletopGameDeletion,
+    allowSongEditing,
   } = body;
   const newKey = serverConfig.createApiKey(name, allowManagement, allowSongDeletion, {
     allowTabletopSaves,
     allowTabletopTemplates,
     allowTabletopGameDeletion,
+    allowSongEditing,
   });
   return c.json(newKey);
 });
