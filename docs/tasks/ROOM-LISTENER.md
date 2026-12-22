@@ -39,7 +39,7 @@ The listener is not bound to Ludus: any device that runs the companion server wi
 
 Version 2 of libp2p's `webrtc-direct` handshake without its Noise step, as run in the spike:
 
-1. Join data in the invite link's fragment query: `wd=<address>:<port>:<base64url sha-256 of the certificate>`, 62 characters for IPv4. Several addresses: repeat the address part separated by `,` before the port (`wd=192.168.1.20,10.42.0.1:47800:<hash>`), at most 4. IPv6 addresses stand in brackets (`wd=192.168.1.20,[fd00::1]:47800:<hash>`); link-local ones (`fe80::/10`) are not allowed, they need a zone.
+1. Join data in the invite link's fragment query: `wd=<address>:<port>:<base64url sha-256 of the certificate>`, 62 characters for IPv4. Several addresses: repeat the address part separated by `,` before the port (`wd=192.168.1.20,10.42.0.1:47800:<hash>`), at most 4. IPv6 addresses stand in brackets (`wd=192.168.1.20,[fd00::1]:47800:<hash>`; the link escapes them as `%5B` `%5D` so messengers do not cut it); link-local ones (`fe80::/10`) are not allowed, they need a zone.
 2. The guest creates a data channel and an offer and applies the offer unchanged.
 3. It builds the answer itself: the address(es) as host candidates, IPv4 and IPv6 side by side, `IN IP4` or `IN IP6` after the first one, the fingerprint, `a=setup:passive`, `a=ice-lite`, and as ICE user name and password of the host `wd1/<guest's own ICE password>`.
 4. The listener reads `USERNAME = <host name>:<guest name>` from the first STUN packet, derives the guest's password from the host name and creates the connection. It does not check the guest's fingerprint.
