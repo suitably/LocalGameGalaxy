@@ -11,12 +11,14 @@ import {
   forgetRoomRole,
   releaseRoomPeers,
   roomPeersIdle,
+  setKnownKeys,
   setRoomRole,
 } from '../../room-game';
 import { devicePublicKey, isSealingSupported } from '../../room-game/sealed';
 import { handOverHost } from './hostHandover';
 import { isHostJoin } from './hostJoin';
 import { endsKeptGame, type SeenGame } from './lobbyReturn';
+import { deviceCode, partyDeviceKeys } from './partyDeviceKeys';
 import { partyStandby, type StandbyStatus } from './partyStandby';
 import { addPresencePlayer, assignSlots, mergeIncomingState, removePlayer } from './partyRoster';
 import {
@@ -98,6 +100,14 @@ interface PartyPresenceMessage {
   sealKey?: string;
 }
 
+/** A device that claims to be player `id` with another key than the known one. */
+export interface UnknownDevice {
+  id: string;
+  name: string;
+  key: string;
+  code: string;
+}
+
 export type PartySyncEnvelope = PartyPresenceMessage | PartyRoomState;
 
 /** Longest wait of a handover for the running game to be sent to the new host. */
@@ -115,6 +125,8 @@ class UniversalPartyManager {
   private hostJoin: string | null = null;
   /** This device's public key as its current player (`devicePublicKey`), once it is loaded. */
   private sealKey: { id: string; key: string } | null = null;
+  /** What devices that are not let in as a Stammtisch member call themselves (`unknownDevices`). */
+  private readonly claimedNames = new Map<string, string>();
   private directHandover: { roomId: string; stop: () => void } | null = null;
   private hostLoss: { roomId: string; watch: PartyHostLossWatch } | null = null;
   private syncChannelId: string | null = null;
@@ -400,6 +412,7 @@ class UniversalPartyManager {
   }
 
   public subscribeToParty(roomId: string): void {
+    this.shareKeys(roomId);
     // A room listener on the host device (ADR-0014 path A): take the connection up again.
     resumePartyDirectLinks(roomId, this.getMyPlayerId(), this.isHost(roomId));
     this.watchDirectHandover(roomId);
@@ -429,12 +442,17 @@ class UniversalPartyManager {
         this.noteOwnKey(roomId, incoming.sealKey);
         return;
       }
+      if (partyDeviceKeys.learn(roomId, incoming.player.id, incoming.sealKey)) {
+        this.shareKeys(roomId);
+        this.notifyListeners();
+      }
+      if (this.isForeignMember(roomId, incoming)) {
+        this.claimedNames.set(incoming.player.id, incoming.player.name);
+        return;
+      }
       const now = Date.now();
       this.hearing = { since: hearingSince(this.hearing.since, this.hearing.last, now), last: now };
       this.lastSeen.set(incoming.player.id, now);
-      if (partyStandby.learnKey(roomId, incoming.player.id, incoming.sealKey)) {
-        this.notifyListeners();
-      }
       if (this.currentRoomState && this.currentRoomState.roomId === roomId) {
         const updated = addPresencePlayer(this.currentRoomState, incoming.player, Date.now());
         if (updated) {
@@ -452,6 +470,67 @@ class UniversalPartyManager {
 
     if (!Array.isArray(incoming.players)) return;
     this.handleIncomingState(incoming, roomId);
+  }
+
+  /**
+   * A ping for a Stammtisch member from a device that is not the known one: the member is not here
+   * because of it. Elsewhere it counts, so a player whose device lost its key does not drop out.
+   */
+  private isForeignMember(roomId: string, { player, sealKey }: PartyPresenceMessage): boolean {
+    const known = partyDeviceKeys.keyOf(roomId, player.id);
+    const { stammtisch } = this.lastStateOf(roomId) ?? {};
+    return Boolean(stammtisch) && known !== undefined && sealKey !== known;
+  }
+
+  /** The kept games of the room seal for, and believe, only the devices known by these keys. */
+  private shareKeys(roomId: string): void {
+    setKnownKeys(roomId, partyDeviceKeys.all(roomId));
+  }
+
+  /** A room game heard `key` for a player, e.g. on a reloaded page that sends no pings. */
+  public learnDeviceKey(roomId: string, id: string, key: string): void {
+    if (!this.lastStateOf(roomId)?.players.some((p) => p.id === id)) return;
+    if (!partyDeviceKeys.learn(roomId, id, key)) return;
+    this.shareKeys(roomId);
+    this.notifyListeners();
+  }
+
+  /**
+   * Devices that claim to be a player this device knows by another key, for its user to decide:
+   * on the host any player, on a guest the host.
+   */
+  public unknownDevices(roomId: string): UnknownDevice[] {
+    const { hostId, players = [] } = this.lastStateOf(roomId) ?? {};
+    const myId = this.getMyPlayerId();
+    return Object.entries(partyDeviceKeys.rivals(roomId))
+      .filter(([id]) => id !== myId && (hostId === myId || hostId === id))
+      .map(([id, key]) => {
+        // A Stammtisch member who is not in the roster is not let in before the answer.
+        const name = players.find((p) => p.id === id)?.name ?? this.claimedNames.get(id) ?? id;
+        return { id, name, key, code: deviceCode(key) };
+      });
+  }
+
+  /** The user's answer to `unknownDevices`: this device is the player from now on, or never. */
+  public decideDevice(roomId: string, { id, key }: UnknownDevice, isPlayer: boolean): void {
+    if (isPlayer) partyDeviceKeys.trust(roomId, id, key);
+    else partyDeviceKeys.refuse(roomId, id, key);
+    this.shareKeys(roomId);
+    this.notifyListeners();
+  }
+
+  /** What others see for this device when they have to decide about it. */
+  public async ownDeviceCode(): Promise<string | null> {
+    const key = await devicePublicKey(this.getMyPlayerId());
+    return key ? deviceCode(key) : null;
+  }
+
+  /** The room as last seen; on a reloaded game page it is only in storage. */
+  private lastStateOf(roomId: string): PartyRoomState | null {
+    if (this.currentRoomState?.roomId === roomId) return this.currentRoomState;
+    const key = `${STORAGE_PREFIXES.PARTY_STATE}${roomId}`;
+    const stored = storage.getJson<PartyRoomState | null>(key, null);
+    return Array.isArray(stored?.players) ? stored : null;
   }
 
   private handleIncomingState(incomingState: PartyRoomState, roomId: string): void {
@@ -626,9 +705,10 @@ class UniversalPartyManager {
   private noteOwnKey(roomId: string, key: unknown): void {
     const myId = this.getMyPlayerId();
     // This device's own key comes first, also when a foreign ping arrives before the first own one.
-    if (this.sealKey?.id === myId) partyStandby.learnKey(roomId, myId, this.sealKey.key);
+    if (this.sealKey?.id === myId)
+      partyDeviceKeys.learn(roomId, myId, this.sealKey.key, { lasting: false });
     const before = partyStandby.status(roomId, myId);
-    partyStandby.learnKey(roomId, myId, key);
+    partyDeviceKeys.learn(roomId, myId, key, { lasting: false });
     if (before !== partyStandby.status(roomId, myId)) this.notifyListeners();
   }
 
@@ -649,11 +729,8 @@ class UniversalPartyManager {
 
   /** The room with an inherited game; after a reload of the game page it is only in storage. */
   private inheritedState(roomId: string): PartyRoomState | null {
-    const state =
-      this.currentRoomState?.roomId === roomId
-        ? this.currentRoomState
-        : storage.getJson<PartyRoomState | null>(`${STORAGE_PREFIXES.PARTY_STATE}${roomId}`, null);
-    const mine = Array.isArray(state?.players) && state.hostId === this.getMyPlayerId();
+    const state = this.lastStateOf(roomId);
+    const mine = state?.hostId === this.getMyPlayerId();
     return mine && partyStandby.inheritsGame(state) ? state : null;
   }
 
@@ -680,7 +757,8 @@ class UniversalPartyManager {
     if (this.currentRoomState?.roomId !== roomId || playerId === this.getMyPlayerId()) return null;
     // A removed standby host is not one any more, also if it joins again.
     if (partyStandby.chosen(roomId) === playerId) this.chooseStandby(roomId, null);
-    partyStandby.forgetPlayer(roomId, playerId);
+    partyDeviceKeys.forgetPlayer(roomId, playerId);
+    this.shareKeys(roomId);
     const updated = removePlayer(this.currentRoomState, playerId, Date.now());
     this.publishPartyState(updated);
     return updated;

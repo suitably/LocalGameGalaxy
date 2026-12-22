@@ -1,7 +1,7 @@
 /**
  * What a sealed room game supplies and what its devices send [ID: MODULE-ROOM-SEALED-MESSAGES]
  *
- * Types only; the protocol is `sealedRoomPeer.ts`.
+ * Types only; the protocol is `sealedRoomPeer.ts`, the boxes are made by `deviceSeals.ts`.
  */
 import type { SealedBox } from './sealCrypto';
 
@@ -14,33 +14,55 @@ export interface SealedGame<S, A, V> {
   playerIds: (state: S) => string[];
   /** The view of one seat, or of the table (`null`: devices without a seat). */
   viewFor: (state: S, seat: number | null) => V;
+  /**
+   * Players who let someone see their view: helper id by helped player id. Each helper then also
+   * gets the helped player's view, sealed for the helper's device.
+   */
+  helpersOf?: (state: S) => Record<string, string>;
+}
+
+/** What one device may see: its own view and, by player id, the views of those it helps. */
+export interface DeviceViews<V> {
+  view: V;
+  help?: Record<string, V>;
 }
 
 export type SealedRoomMessage<A, V> =
-  | { kind: 'hello'; from: string; key?: JsonWebKey }
-  | { kind: 'action'; from: string; action: A }
+  /** Asks the host for the views; proves nothing. `key`: the sender's packed public key. */
+  | { kind: 'hello'; from: string; key?: string }
+  /** `box` holds `SealedAction`; `action` in clear only where the host cannot seal. */
+  | { kind: 'action'; from: string; box?: SealedBox; action?: A }
   | {
       kind: 'views';
       from: string;
       rev: number;
-      /** The host run (`roomSync.ts`); absent from older clients. */
+      /** The host run (`roomSync.ts`). */
       epoch?: number;
-      hostKey?: JsonWebKey;
+      /** The host's packed public key. */
+      hostKey?: string;
+      /** For devices the host knows no key of (a TV, a page without WebCrypto). Proves nothing. */
       table: V;
-      /** By player id: sealed, or the view itself when sealing is unavailable. */
-      seats: Record<string, { sealed: SealedBox } | { clear: V }>;
+      /** By player id: `SealedViews`, or the views themselves when the host cannot seal. */
+      seats: Record<string, { sealed: SealedBox } | { clear: DeviceViews<V> }>;
     }
   /** The host's whole state (`Mirror`) for the device `to` only, in case it has to take over. */
   | { kind: 'mirror'; from: string; to: string; box: SealedBox };
 
-/**
- * What a mirror's box holds. Everything that decides whether it is used is inside: the key pair is
- * the same in every game and both directions, so an old or returned box must not pass for a new one.
- */
+/** In a `views` box. */
+export interface SealedViews<V> extends DeviceViews<V> {
+  rev: number;
+  epoch?: number;
+}
+
+/** In an `action` box: `epoch` is the run it is meant for, `id` lets the host take it only once. */
+export interface SealedAction<A> {
+  action: A;
+  epoch: number;
+  id: string;
+}
+
+/** In a `mirror` box. */
 export interface Mirror<S> {
-  from: string;
-  to: string;
-  channel: string;
   rev: number;
   epoch?: number;
   state: S;

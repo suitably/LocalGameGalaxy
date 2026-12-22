@@ -18,6 +18,7 @@ import {
   retainSealedPeer,
   type SealedGame,
 } from '../../room-game/sealed';
+import { universalPartyManager } from '../logic/universalPartyManager';
 import { useGameArrived, useStartsGame } from './useInheritedGame';
 import { useFollowPartyLobby } from './useFollowPartyLobby';
 import { usePartyRoomPlayers } from './usePartyRoomPlayers';
@@ -59,6 +60,7 @@ export function useSealedPartyGame<S, A, V>({
           initialState,
           onChange: () => {},
           keyPair: deviceSealKeys(myId),
+          onKey: (id, key) => universalPartyManager.learnDeviceKey(roomId, id, key),
         }),
     );
   }, [gameKey, roomId, myId, openedAsHost, game, initialState]);

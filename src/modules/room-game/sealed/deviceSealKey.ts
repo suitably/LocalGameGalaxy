@@ -4,17 +4,22 @@
  * One ECDH pair per party player id. The device announces the public key with its presence, and the
  * others keep the first one they hear (`modules/party/logic/partyStandby.ts`), so the pair has to
  * survive a reload. It lives in IndexedDB as a non-extractable `CryptoKey`: a script can use the
- * private key on this device but not read it. Without IndexedDB it lives until the reload; without
- * WebCrypto there is none.
+ * private key on this device but not read it. Where IndexedDB fails (some private windows) it lives
+ * in the tab's session storage, readable, because a new key after every reload would be a new device
+ * to the others. Without WebCrypto there is none.
  */
 import { createDatabaseExports } from '../../async-game';
-import { generateSealKeyPair, packPublicKey } from './sealCrypto';
+import { sessionStorageSafe, STORAGE_PREFIXES } from '../../../lib/storage';
+import { generateSealKeyPair, importSealKeyPair, packPublicKey } from './sealCrypto';
 import { isSealingSupported } from './sealChannel';
 
 const DB_NAME = 'lgg_device_keys';
 const STORE = 'keys';
-/** Party player ids are per tab, so old pairs would pile up. */
-const KEEP_MS = 90 * 24 * 60 * 60 * 1000;
+/**
+ * Party player ids are per tab, so old pairs would pile up. Long, because a Stammtisch member who
+ * stayed away must still be known.
+ */
+const KEEP_MS = 2 * 365 * 24 * 60 * 60 * 1000;
 
 interface StoredPair {
   id: string;
@@ -40,8 +45,21 @@ async function loadPair(id: string): Promise<CryptoKeyPair | null> {
     }
     return pair;
   } catch {
-    return generateSealKeyPair().catch(() => null);
+    return sessionPair(id).catch(() => null);
   }
+}
+
+/** The pair kept in the tab's session storage, or a new one put there. */
+async function sessionPair(id: string): Promise<CryptoKeyPair> {
+  const key = `${STORAGE_PREFIXES.DEVICE_KEY_PAIR}${id}`;
+  const stored = sessionStorageSafe.get(key);
+  if (stored) return importSealKeyPair(JSON.parse(stored) as JsonWebKey);
+  const pair = await generateSealKeyPair(true);
+  sessionStorageSafe.set(
+    key,
+    JSON.stringify(await crypto.subtle.exportKey('jwk', pair.privateKey)),
+  );
+  return pair;
 }
 
 /** This device's key pair as player `playerId`. */

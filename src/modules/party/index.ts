@@ -10,6 +10,7 @@ export {
   type PartyPlayer,
   type PartyRoomState,
 } from './logic/universalPartyManager';
+export { partyDeviceKeys } from './logic/partyDeviceKeys';
 export { partyMailbox } from './logic/partyMailbox';
 export { getOrCreatePlayerName, savePlayerName } from './logic/playerName';
 export { isSpectatorPlayer, seatOf } from './logic/partyRoster';
@@ -32,6 +33,7 @@ export { InvitePlayersButton } from './components/InvitePlayersButton';
 export { RoomMarkers } from './components/RoomMarkers';
 export { PartyHelpNotice } from './components/PartyHelpNotice';
 export { PartyRoomScoreboard } from './components/PartyRoomScoreboard';
+export { PartyDeviceNotice, useOwnDeviceCode } from './components/PartyDeviceNotice';
 export { PartyGameWait } from './components/PartyGameWait';
 export { PartyRoomConnecting, PartyRoomNotices } from './components/PartyRoomStatus';
 export { PartySheetPicker } from './components/PartySheetPicker';

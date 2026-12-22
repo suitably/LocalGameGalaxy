@@ -1,0 +1,141 @@
+/** Who counts as a player of the room when another device claims to be them (#1228). */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { MqttMailboxService } from '../../sync';
+import { fakeBroker } from '../../sync/testing/fakeMqttBroker';
+import { getRoomKey } from '../../sync/roomKeys';
+import { retainRoomPeer } from '../../room-game';
+import { deviceCode, partyDeviceKeys } from './partyDeviceKeys';
+import { universalPartyManager as manager, type PartySyncEnvelope } from './universalPartyManager';
+
+vi.mock('mqtt', async () => (await import('../../sync/testing/fakeMqttBroker')).fakeMqttModule);
+
+const key = (c: string) => `${c.repeat(43)}.${c.repeat(43)}`;
+let end = () => {};
+afterEach(() => end());
+
+/** This device hosts `roomId`; `ping` is a presence message from any device of the room. */
+function host(roomId: string) {
+  const topic = `lgg/party/party_${roomId}`;
+  fakeBroker.reset();
+  manager.createParty('Hostina', roomId);
+  const setKnownKeys = vi.fn();
+  retainRoomPeer(`game-${roomId}`, roomId, () => ({ stop: () => {}, setKnownKeys }));
+  const other = new MqttMailboxService<PartySyncEnvelope>({
+    topicPrefix: 'lgg/party',
+    keyFor: () => getRoomKey(roomId),
+  });
+  const heard = vi.spyOn(partyDeviceKeys, 'learn');
+  const ping = async (id: string, sealKey?: string, name = id) => {
+    const player = { id, name, avatarColor: '#000', isHost: false, score: 0, joinedAt: Date.now() };
+    const before = fakeBroker.on(topic).length;
+    heard.mockClear();
+    await other.publish(`party_${roomId}`, { type: 'PARTY_PRESENCE', roomId, player, sealKey });
+    await vi.waitFor(() => {
+      const sent = fakeBroker.on(topic).slice(before);
+      sent.forEach((m) => fakeBroker.deliver(topic, m.payload));
+      expect(heard).toHaveBeenCalledWith(roomId, id, sealKey);
+    });
+  };
+  end = () => {
+    heard.mockRestore();
+    partyDeviceKeys.forgetMembers(roomId);
+    manager.leaveParty(roomId);
+    other.disconnect();
+  };
+  return { ping, keys: () => setKnownKeys.mock.lastCall?.[0] as Record<string, string> };
+}
+const nameOf = (id: string) => manager.getRoomState()?.players.find((p) => p.id === id)?.name;
+
+describe('a second device that claims to be a player', () => {
+  it('changes no key; the host is asked, and what it allows counts', async () => {
+    const { ping, keys } = host('DEVICES1');
+    await ping('ben', key('b'));
+    expect(keys()).toMatchObject({ ben: key('b') });
+    expect(manager.unknownDevices('DEVICES1')).toEqual([]);
+
+    await ping('ben', key('x'));
+    expect(keys()).toMatchObject({ ben: key('b') });
+    const [asked] = manager.unknownDevices('DEVICES1');
+    expect(asked).toEqual({ id: 'ben', name: 'ben', key: key('x'), code: deviceCode(key('x')) });
+
+    manager.decideDevice('DEVICES1', asked, true);
+    expect(manager.unknownDevices('DEVICES1')).toEqual([]);
+    expect(keys()).toMatchObject({ ben: key('x') });
+  });
+
+  it('is not asked about again once it was turned down', async () => {
+    const { ping, keys } = host('DEVICES2');
+    await ping('ben', key('b'));
+    await ping('ben', key('x'));
+    manager.decideDevice('DEVICES2', manager.unknownDevices('DEVICES2')[0], false);
+    await ping('ben', key('x'));
+    expect(manager.unknownDevices('DEVICES2')).toEqual([]);
+    expect(keys()).toMatchObject({ ben: key('b') });
+  });
+
+  it('a game page hears keys too, but only for players of the room', async () => {
+    const { ping, keys } = host('DEVICES3');
+    await ping('ben');
+    manager.learnDeviceKey('DEVICES3', 'ben', key('b'));
+    manager.learnDeviceKey('DEVICES3', 'stranger', key('s'));
+    expect(keys()).toMatchObject({ ben: key('b') });
+    expect(keys()).not.toHaveProperty('stranger');
+    manager.learnDeviceKey('DEVICES3', 'ben', key('x'));
+    expect(manager.unknownDevices('DEVICES3')).toHaveLength(1);
+  });
+
+  it('a removed player is met anew', async () => {
+    const { ping, keys } = host('DEVICES4');
+    await ping('ben', key('b'));
+    manager.removeFromParty('DEVICES4', 'ben');
+    expect(keys()).not.toHaveProperty('ben');
+    await ping('ben', key('x'));
+    expect(keys()).toMatchObject({ ben: key('x') });
+  });
+});
+
+describe('an absent Stammtisch member (Q47)', () => {
+  it('is not here because another device says so, also on another evening', async () => {
+    const room = 'DEVICES5';
+    const first = host(room);
+    manager.markStammtisch(room, 'Friday');
+    partyDeviceKeys.keepMembers(room, manager.getMyPlayerId());
+    await first.ping('ben', key('b'), 'Ben');
+    expect(manager.isPresent('ben')).toBe(true);
+    const members = partyDeviceKeys.all(room);
+    manager.leaveParty(room);
+
+    // Another evening: only the saved keys are left.
+    const { ping, keys } = host(room);
+    manager.markStammtisch(room, 'Friday');
+    expect(keys()).toMatchObject({ ben: members.ben });
+    await ping('ben', key('x'), 'Not Ben');
+    expect(manager.isPresent('ben')).toBe(false);
+    expect(nameOf('ben')).not.toBe('Not Ben');
+    expect(keys()).toMatchObject({ ben: key('b') });
+    // A ping without any key is no proof either.
+    await ping('ben', undefined, 'Not Ben');
+    expect(manager.isPresent('ben')).toBe(false);
+
+    await ping('ben', key('b'), 'Ben');
+    expect(manager.isPresent('ben')).toBe(true);
+  });
+
+  it('comes back with a new device once the host allows it', async () => {
+    const room = 'DEVICES6';
+    const { ping } = host(room);
+    manager.markStammtisch(room, 'Friday');
+    partyDeviceKeys.keepMembers(room, manager.getMyPlayerId());
+    partyDeviceKeys.learn(room, 'ben', key('b'));
+    await ping('ben', key('x'), 'Ben');
+    expect([manager.isPresent('ben'), nameOf('ben')]).toEqual([false, undefined]);
+    const [asked] = manager.unknownDevices(room);
+    expect(asked).toMatchObject({ id: 'ben', name: 'Ben' });
+    manager.decideDevice(room, asked, true);
+    await ping('ben', key('x'), 'Ben');
+    expect([manager.isPresent('ben'), nameOf('ben')]).toEqual([true, 'Ben']);
+    // The old device is the unknown one now.
+    await ping('ben', key('b'), 'Ben');
+    expect(manager.unknownDevices(room)).toHaveLength(1);
+  });
+});
