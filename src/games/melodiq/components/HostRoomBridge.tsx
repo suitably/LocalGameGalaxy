@@ -7,8 +7,8 @@ import { getHelperToken, getHelperUrl } from '../../../lib/companion/companionSe
 
 /**
  * Host side for phones (renders nothing): queue room, library search, remote host settings for
- * admin phones, phone feedback, phones over the
- * room's star and the direct `helper_config.get` reply.
+ * admin phones, phone feedback, phones over the room's star and the direct
+ * `helper_config.get` reply.
  */
 export const HostRoomBridge: React.FC = () => {
   const { manager } = useWebRTC();
