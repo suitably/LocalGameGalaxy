@@ -8,6 +8,7 @@ import { storage, sessionStorageSafe, STORAGE_KEYS, STORAGE_PREFIXES } from '../
 import { MultiChannelSyncCoordinator, ensureRoomKey } from '../../sync';
 import {
   canContinueRoomGame,
+  followStarGuestLines,
   forgetRoomRole,
   releaseRoomPeers,
   roomPeersIdle,
@@ -147,6 +148,8 @@ class UniversalPartyManager {
   private sealKey: { id: string; key: string } | null = null;
   /** Devices that are not the known one of the player they claim to be, and their last ping. */
   private readonly claims = new Map<string, { name: string; at: number; page: string }>();
+  /** Ends the watch for this guest's direct link to the host. */
+  private stopLinkWatch: (() => void) | null = null;
   private directHandover: { roomId: string; stop: () => void } | null = null;
   private hostLoss: { roomId: string; watch: PartyHostLossWatch } | null = null;
   private syncChannelId: string | null = null;
@@ -516,6 +519,13 @@ class UniversalPartyManager {
     this.wire = wire;
     sync.start();
     wire.start();
+    // What this device said before its link to the host opened, the host has not heard.
+    this.stopLinkWatch?.();
+    this.stopLinkWatch = followStarGuestLines(roomId, 'party', () => {
+      wire.start();
+      this.speak();
+      return () => {};
+    });
     if (this.ticker) clearInterval(this.ticker);
     this.ticker = setInterval(() => this.tick(roomId), PING_EVERY_MS);
   }
@@ -1021,6 +1031,8 @@ class UniversalPartyManager {
     this.syncChannelId = null;
     if (this.ticker) clearInterval(this.ticker);
     this.ticker = null;
+    this.stopLinkWatch?.();
+    this.stopLinkWatch = null;
     this.directHandover?.stop();
     this.directHandover = null;
     this.hostLoss?.watch.stop();

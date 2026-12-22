@@ -5,19 +5,20 @@
  */
 import { vi } from 'vitest';
 import { ensureRoomKey } from '../../sync/roomKeys';
-import { fakeBroker } from '../../sync/testing/fakeMqttBroker';
 import { partyDeviceKeys } from '../logic/partyDeviceKeys';
 import {
   universalPartyManager as manager,
   type PartyRoomState,
 } from '../logic/universalPartyManager';
-import { PartyTestDevice } from './partyTestDevice';
+import { PartyTestDevice, type Broker } from './partyTestDevice';
 
 let rooms = 0;
+let broker: (Broker & { reset: () => void }) | null = null;
 const open: PartyTestDevice[] = [];
 
-/** A new room with a fake clock; returns its code. */
-export function begin(): string {
+/** A new room on the test's `fakeBroker`, with a fake clock; returns its code. */
+export function begin(fakeBroker: Broker & { reset: () => void }): string {
+  broker = fakeBroker;
   vi.useFakeTimers({ now: Date.now() + 1000 });
   fakeBroker.reset();
   const room = `MANAGER${++rooms}`;
@@ -33,7 +34,8 @@ export function end(room: string): void {
 }
 
 export async function deviceIn(room: string, id: string): Promise<PartyTestDevice> {
-  const device = await PartyTestDevice.open(fakeBroker, room, id);
+  if (!broker) throw new Error('Call begin() first.');
+  const device = await PartyTestDevice.open(broker, room, id);
   open.push(device);
   return device;
 }

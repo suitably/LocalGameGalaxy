@@ -64,8 +64,8 @@ WebCrypto refuses to sign with an ECDH key, and the stored private keys cannot b
 
 **Bounds.** Questions and answers are for everybody and are collected, so their number does not depend on what an attacker claims:
 
-- A page sends at most one question every 2 s, for all players it needs an answer from. If the last one brought no new signing key, the gap doubles up to 10 s. A page that enters asks everybody at once.
-- A page answers at most once per second, with the boxes for all who asked since then in one message: first for the players it knows, then for at most 8 unknown ones. The host answers at once, the others at a random moment within a second, so that a whole room does not answer together. The answer can carry a question of its own.
+- A page sends at most one question every 2 s, for all players it needs an answer from. Half a second is enough after one that brought a new signing key; without one the gap doubles up to 10 s. A page that enters asks everybody at once.
+- A page answers at most once per second, with the boxes for all who asked since then in one message: first for the players it knows, then for at most 8 unknown ones. The host answers at once, and so does everybody to a question for at most three players; the others at a random moment within a second, so that a whole room does not answer together. The answer can carry a question of its own.
 - For each player only the newest state and the newest ping are kept, for 30 s. Known players have their own places; unknown ones share 16, and when these are full, new ones wait. Longer messages than 100,000 characters are dropped unread.
 - A kept message can be lost to an invented one. That costs a few seconds: the host repeats its state, and everybody pings every 3 s.
 

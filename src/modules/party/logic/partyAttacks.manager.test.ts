@@ -4,6 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { retainRoomPeer } from '../../room-game';
+import { fakeBroker } from '../../sync/testing/fakeMqttBroker';
 import { begin, deviceIn, end, now, pass, player } from '../testing/managerRoom';
 import { universalPartyManager as manager, type PartyRoomState } from './universalPartyManager';
 
@@ -14,7 +15,7 @@ const device = (id: string) => deviceIn(room, id);
 const names = () => now().players.map((p) => p.name);
 
 beforeEach(() => {
-  room = begin();
+  room = begin(fakeBroker);
 });
 afterEach(() => end(room));
 

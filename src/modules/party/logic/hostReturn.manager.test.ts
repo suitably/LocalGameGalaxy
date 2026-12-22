@@ -1,6 +1,7 @@
 /** What a host does when it was away, or when another device hosts, too (ADR-0017 §4). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STORAGE_PREFIXES, sessionStorageSafe, storage } from '../../../lib/storage';
+import { fakeBroker } from '../../sync/testing/fakeMqttBroker';
 import { begin, deviceIn, end, lobbyOf, now, pass } from '../testing/managerRoom';
 import { universalPartyManager as manager, type PartyRoomState } from './universalPartyManager';
 
@@ -22,7 +23,7 @@ const backup = (state: PartyRoomState, id: string): PartyRoomState => ({
 });
 
 beforeEach(() => {
-  room = begin();
+  room = begin(fakeBroker);
 });
 afterEach(() => end(room));
 

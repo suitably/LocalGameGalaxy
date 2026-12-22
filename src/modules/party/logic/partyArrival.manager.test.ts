@@ -1,6 +1,7 @@
 /** Whom a device believes that has just come, reloaded or has an older app (ADR-0017). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { retainRoomPeer } from '../../room-game';
+import { retainRoomPeer, setRoomStar, type RoomStar } from '../../room-game';
+import { fakeBroker } from '../../sync/testing/fakeMqttBroker';
 import { begin, deviceIn, end, now, pass, player } from '../testing/managerRoom';
 import { universalPartyManager as manager, type PartyRoomState } from './universalPartyManager';
 
@@ -10,7 +11,7 @@ let room = '';
 const device = (id: string) => deviceIn(room, id);
 
 beforeEach(() => {
-  room = begin();
+  room = begin(fakeBroker);
 });
 afterEach(() => end(room));
 
@@ -82,6 +83,41 @@ describe('on a device that has just come', () => {
     expect(manager.hostChoice(room)).toEqual([]);
     expect(roles).toHaveBeenLastCalledWith(expect.objectContaining({ hostId: 'anna' }));
     expect(keys).toHaveBeenLastCalledWith(expect.objectContaining({ anna: anna.seal }));
+  });
+});
+
+describe('a guest whose direct link to the host opens', () => {
+  it('says at once who it is: the host has heard nothing before', async () => {
+    manager.joinParty(room, 'Me');
+    await vi.advanceTimersByTimeAsync(100);
+    const sent: string[] = [];
+    let isOpen = false;
+    let opened = () => {};
+    const link = {
+      send: (data: unknown) => {
+        if (isOpen) sent.push(JSON.stringify(data));
+        return isOpen;
+      },
+      onMessage: () => () => {},
+    } as unknown as Extract<RoomStar, { role: 'guest' }>['link'];
+    setRoomStar(room, {
+      role: 'guest',
+      link,
+      selfId: manager.getMyPlayerId(),
+      isOpen: () => isOpen,
+      onOpenChange: (listener) => {
+        opened = listener;
+        return () => {};
+      },
+    });
+    isOpen = true;
+    opened();
+    // Within a second, long before the next regular ping.
+    await vi.waitFor(() => {
+      expect(sent.join()).toContain('PARTY_PRESENCE');
+      expect(sent.join()).toContain('ROOM_KEYS');
+    });
+    setRoomStar(room, null);
   });
 });
 

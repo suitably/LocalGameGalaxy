@@ -35,7 +35,7 @@ const withoutPause = (keys: SigningKeys): SigningKeys =>
   Object.assign(keys, { askedAt: -Infinity, answeredAt: -Infinity });
 
 /** The test's `fakeBroker` (`modules/sync/testing`). */
-interface Broker {
+export interface Broker {
   on: (topic: string) => { payload: string }[];
   deliver: (topic: string, payload: string) => void;
 }

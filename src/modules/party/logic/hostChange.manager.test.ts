@@ -1,6 +1,7 @@
 /** How a guest gets another host, and what it needs for believing it (ADR-0017 §4). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STORAGE_PREFIXES, storage } from '../../../lib/storage';
+import { fakeBroker } from '../../sync/testing/fakeMqttBroker';
 import { begin, deviceIn, end, lobbyOf, now, pass } from '../testing/managerRoom';
 import { universalPartyManager as manager } from './universalPartyManager';
 
@@ -12,7 +13,7 @@ const lobby = (hostId: string, hostEpoch: number, ids: string[]) =>
   lobbyOf(room, hostId, hostEpoch, ids);
 
 beforeEach(() => {
-  room = begin();
+  room = begin(fakeBroker);
 });
 afterEach(() => end(room));
 
