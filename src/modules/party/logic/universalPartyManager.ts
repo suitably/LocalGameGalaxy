@@ -18,7 +18,8 @@ import { devicePublicKey, isSealingSupported } from '../../room-game/sealed';
 import { handOverHost } from './hostHandover';
 import { isHostJoin } from './hostJoin';
 import { endsKeptGame, type SeenGame } from './lobbyReturn';
-import { deviceCode, partyDeviceKeys } from './partyDeviceKeys';
+import { deviceCode } from './deviceCode';
+import { partyDeviceKeys } from './partyDeviceKeys';
 import { partyStandby, type StandbyStatus } from './partyStandby';
 import { addPresencePlayer, assignSlots, mergeIncomingState, removePlayer } from './partyRoster';
 import {
@@ -105,11 +106,12 @@ export interface UnknownDevice {
   id: string;
   name: string;
   key: string;
-  code: string;
 }
 
 export type PartySyncEnvelope = PartyPresenceMessage | PartyRoomState;
 
+/** The first ping waits this long for the device's key. */
+const KEY_WAIT_MS = 1000;
 /** Longest wait of a handover for the running game to be sent to the new host. */
 const HANDOVER_WAIT_MS = 1000;
 
@@ -126,8 +128,8 @@ class UniversalPartyManager {
   private hostJoin: string | null = null;
   /** This device's public key as its current player (`devicePublicKey`), once it is loaded. */
   private sealKey: { id: string; key: string } | null = null;
-  /** What devices that are not let in as a Stammtisch member call themselves (`unknownDevices`). */
-  private readonly claimedNames = new Map<string, string>();
+  /** Devices that are not let in as a Stammtisch member, by the id they claim, and their last ping. */
+  private readonly claims = new Map<string, { name: string; at: number }>();
   private directHandover: { roomId: string; stop: () => void } | null = null;
   private hostLoss: { roomId: string; watch: PartyHostLossWatch } | null = null;
   private syncChannelId: string | null = null;
@@ -183,7 +185,16 @@ class UniversalPartyManager {
     if (!state || state.roomId !== roomId) return null;
     const host = hostId || state.hostId;
     if (host === this.getMyPlayerId() || (!hostId && this.isHost(roomId))) return null;
-    return this.lastSeen.get(host) ?? (this.listeningSince || null);
+    return this.heardAt(roomId, host) ?? (this.listeningSince || null);
+  }
+
+  /**
+   * When player `id` was last heard. While it is open whether an unknown device is the player, its
+   * pings count here: a Stammtisch host with a new key must not lose the room before the answer.
+   */
+  private heardAt(roomId: string, id: string): number | undefined {
+    const claim = partyDeviceKeys.rivalOf(roomId, id) && this.claims.get(id);
+    return claim ? Math.max(claim.at, this.lastSeen.get(id) ?? 0) : this.lastSeen.get(id);
   }
 
   /** Marks the current room as a Stammtisch with this name (published to every member). */
@@ -449,7 +460,7 @@ class UniversalPartyManager {
         this.notifyListeners();
       }
       if (this.isForeignMember(roomId, incoming)) {
-        this.claimedNames.set(incoming.player.id, incoming.player.name);
+        this.claims.set(incoming.player.id, { name: incoming.player.name, at: Date.now() });
         return;
       }
       const now = Date.now();
@@ -511,13 +522,16 @@ class UniversalPartyManager {
       .filter(([id]) => id !== myId && (hostId === myId || hostId === id))
       .map(([id, key]) => {
         // A Stammtisch member who is not in the roster is not let in before the answer.
-        const name = players.find((p) => p.id === id)?.name ?? this.claimedNames.get(id) ?? id;
-        return { id, name, key, code: deviceCode(key) };
+        const name = players.find((p) => p.id === id)?.name ?? this.claims.get(id)?.name ?? id;
+        return { id, name, key };
       });
   }
 
   /** The user's answer to `unknownDevices`: this device is the player from now on, or never. */
   public decideDevice(roomId: string, { id, key }: UnknownDevice, isPlayer: boolean): void {
+    const claim = this.claims.get(id);
+    // It was here all the time: without this the host would count as gone until the next ping.
+    if (isPlayer && claim) this.lastSeen.set(id, claim.at);
     if (isPlayer) partyDeviceKeys.trust(roomId, id, key);
     else partyDeviceKeys.refuse(roomId, id, key);
     this.shareKeys(roomId);
@@ -525,9 +539,10 @@ class UniversalPartyManager {
   }
 
   /** What others see for this device when they have to decide about it. */
-  public async ownDeviceCode(): Promise<string | null> {
-    const key = await devicePublicKey(this.getMyPlayerId());
-    return key ? deviceCode(key) : null;
+  public async ownDeviceCode(roomId: string): Promise<string | null> {
+    const myId = this.getMyPlayerId();
+    const key = await devicePublicKey(myId);
+    return key ? deviceCode(roomId, myId, key) : null;
   }
 
   /** The room as last seen; on a reloaded game page it is only in storage. */
@@ -566,7 +581,7 @@ class UniversalPartyManager {
     const myId = this.getMyPlayerId();
     // Silence during this device's own outage does not count against anyone.
     const seenAt = (id: string) =>
-      Math.max(this.lastSeen.get(id) ?? this.listeningSince, this.hearing.since);
+      Math.max(this.heardAt(roomId, id) ?? this.listeningSince, this.hearing.since);
     if (!shouldTakeOverHost(state, myId, seenAt, Date.now())) return;
     sessionStorageSafe.set(`${STORAGE_PREFIXES.PARTY_HOST_ID}${roomId}`, myId);
     this.publishPartyState(takeOverHost(state, myId, Date.now(), canContinueRoomGame(roomId)));
@@ -648,15 +663,20 @@ class UniversalPartyManager {
       this.checkPresence();
     };
 
-    // Send immediately and recurring every 3 seconds for snappy updates
-    sendPing();
+    // Now and every 3 seconds, for snappy updates.
+    this.subscribeToParty(roomId);
     const interval = setInterval(sendPing, 3000);
     this.presenceInterval = interval;
-    if (this.sealKey?.id === player.id) return;
-    void devicePublicKey(player.id).then((key) => {
-      if (!key) return;
-      this.sealKey = { id: player.id, key };
-      // The others learn it right away, not with the next ping.
+    if (this.sealKey?.id === player.id) {
+      sendPing();
+      return;
+    }
+    const keyLoaded = devicePublicKey(player.id).then((key) => {
+      if (key) this.sealKey = { id: player.id, key };
+    });
+    // The first ping carries the key: the others keep the first one they hear for this id.
+    const late = new Promise((resolve) => setTimeout(resolve, KEY_WAIT_MS));
+    void Promise.race([keyLoaded, late]).then(() => {
       if (this.presenceInterval === interval) sendPing();
     });
   }

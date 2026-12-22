@@ -25,6 +25,15 @@ export class MirrorBoxes<S> {
     this.myId = myId;
   }
 
+  /**
+   * Whether the game can go on from the held copy: it is at most one step behind what is `shown`
+   * (the host may be lost between two messages). An older one would take back moves.
+   */
+  fits(shown: { rev: number; epoch?: number } | null): boolean {
+    if (!this.held || !shown) return this.held !== null;
+    return revisionOrder({ ...shown, rev: shown.rev - 1 }, this.held) >= 0;
+  }
+
   /** The next copy goes out even if it is the same. */
   sendAgain(): void {
     this.sent = '';

@@ -36,3 +36,35 @@ describe('the key of a device where IndexedDB fails', () => {
     }
   });
 });
+
+describe('the key of a device where only writing fails', () => {
+  it('stays the stored key, and what a tab made before IndexedDB worked stays too', async () => {
+    const tab = new Map<string, string>();
+    const sessionStorage = {
+      getItem: (key: string) => tab.get(key) ?? null,
+      setItem: (key: string, value: string) => void tab.set(key, value),
+    };
+    vi.stubGlobal('sessionStorage', sessionStorage);
+    vi.stubGlobal('window', { sessionStorage });
+    const { generateSealKeyPair, packPublicKey } = await import('./sealCrypto');
+    const pair = await generateSealKeyPair();
+    const db = {
+      getAll: vi.fn(async (): Promise<object[]> => [{ id: 'p1', pair, usedAt: 1 }]),
+      putItem: vi.fn(() => Promise.reject(new Error('QuotaExceededError'))),
+      deleteByKey: vi.fn(async () => {}),
+    };
+    vi.doMock('../../async-game', () => ({ createDatabaseExports: () => db }));
+    try {
+      expect(await (await page()).devicePublicKey('p1')).toBe(await packPublicKey(pair.publicKey));
+      expect(tab.size).toBe(0);
+
+      const inTab = await (await page()).devicePublicKey('p2');
+      expect(tab.size).toBe(1);
+      db.putItem.mockResolvedValue(undefined as never);
+      expect(await (await page()).devicePublicKey('p2')).toBe(inTab);
+    } finally {
+      vi.doUnmock('../../async-game');
+      vi.unstubAllGlobals();
+    }
+  });
+});

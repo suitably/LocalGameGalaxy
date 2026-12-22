@@ -488,11 +488,14 @@ async function lostKeyScenario({ browser, devices }) {
   });
   await third.page.reload();
   const refused = /The host does not recognize this device/;
-  const codeIn = async (dev) => /[A-Z0-9]{4}-[A-Z0-9]{4}/.exec(await text(dev))?.[0];
+  const codeIn = async (dev) => /\b[A-Z0-9]{5}-[A-Z0-9]{5}\b/.exec(await text(dev))?.[0];
   await check('lost key: Cleo reads why there is no card', shows(third, refused), RECONNECT);
   record('lost key: Cleo has no card', !(await card(third).isVisible()));
   await check('lost key: the host is asked', shows(host, /Unknown device for Cleo/), RECONNECT);
-  record('lost key: both show the same code', (await codeIn(host)) === (await codeIn(third)));
+  await check('lost key: both show the same code', async () => {
+    const code = await codeIn(host);
+    return Boolean(code) && code === (await codeIn(third));
+  });
   record('lost key: Ben is not asked', !/Unknown device/.test(await text(other)));
 
   await host.page.getByRole('button', { name: 'This is Cleo: allow' }).click();

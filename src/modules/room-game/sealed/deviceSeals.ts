@@ -35,6 +35,8 @@ export class DeviceSeals {
   private readonly opts: Options;
   private keys = new Map<string, string>();
   private fromParty = false;
+  /** Players whose app announced a key in the old form: it cannot open boxes, nor make them. */
+  private readonly oldApps = new Set<string>();
 
   constructor(opts: Options) {
     this.opts = opts;
@@ -52,10 +54,16 @@ export class DeviceSeals {
 
   /** A device announced `key` for player `id`. */
   heard(id: string, key: unknown): void {
+    if (typeof key === 'object' && key !== null) this.oldApps.add(id);
     if (id === this.opts.myId || !isPackedPublicKey(key)) return;
+    this.oldApps.delete(id);
     if (this.keys.get(id) === key) return;
     if (!this.fromParty && !this.keys.has(id)) this.keys.set(id, key);
     this.opts.onKey?.(id, key);
+  }
+
+  get hearsOldApp(): boolean {
+    return this.oldApps.size > 0;
   }
 
   keyOf(id: string): string | undefined {

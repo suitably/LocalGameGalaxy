@@ -6,7 +6,7 @@
  * another device: it may be somebody posing as the player, or the player after losing the key
  * (cleared storage, new browser). It changes nothing until this device's user decides:
  * `trust` puts the new device in the place of the old one, `refuse` keeps the old one for good.
- * `deviceCode` is what the two people compare.
+ * `deviceCode.ts` is what the two people compare.
  *
  * Kept per room in the session storage. In a saved Stammtisch the keys are kept for good
  * (`keepMembers`), because members keep their id, which all others know: without that, anyone could
@@ -19,14 +19,17 @@ type Keys = Record<string, string>;
 
 interface KeyBook {
   keys: Keys;
-  /** The newest second key per player that nobody decided on yet. */
+  /**
+   * The second key per player that nobody decided on yet. The first one stays until the answer, so
+   * the question never changes while somebody reads it.
+   */
   rivals: Keys;
   /** Keys this device's user turned down, per player. */
   refused: Record<string, string[]>;
 }
 
-/** Enough to stop a repeated question; the oldest go first. */
-const MAX_REFUSED = 20;
+/** After so many refusals nobody is asked about a player again, until the player is removed. */
+export const MAX_REFUSED = 5;
 
 const sessionKey = (roomId: string) => `${STORAGE_PREFIXES.PARTY_DEVICE_KEYS}${roomId}`;
 const memberKey = (roomId: string) => `${STORAGE_PREFIXES.STAMMTISCH_MEMBER_KEYS}${roomId}`;
@@ -75,8 +78,9 @@ export const partyDeviceKeys = {
       setKey(roomId, id, key, lasting);
       return true;
     }
-    if (known === key || own(book.rivals, id) === key) return false;
-    if (own(book.refused, id)?.includes(key)) return false;
+    if (known === key || own(book.rivals, id) !== undefined) return false;
+    const refused = own(book.refused, id) ?? [];
+    if (refused.includes(key) || refused.length >= MAX_REFUSED) return false;
     save(roomId, { ...book, rivals: { ...book.rivals, [id]: key } });
     return true;
   },
@@ -98,7 +102,7 @@ export const partyDeviceKeys = {
   /** The user turned the device with `key` down; the known one stays. */
   refuse(roomId: string, id: string, key: string): void {
     const book = read(roomId);
-    const refused = [...(own(book.refused, id) ?? []), key].slice(-MAX_REFUSED);
+    const refused = [...(own(book.refused, id) ?? []), key];
     const rivals = own(book.rivals, id) === key ? without(book.rivals, id) : book.rivals;
     save(roomId, { ...book, rivals, refused: { ...book.refused, [id]: refused } });
   },
@@ -126,16 +130,3 @@ export const partyDeviceKeys = {
   /** This device left the room; the members of a saved Stammtisch stay known. */
   forget: (roomId: string): void => sessionStorageSafe.remove(sessionKey(roomId)),
 };
-
-/** No 0/O and 1/I: the code is read out loud. */
-const CODE_LETTERS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-
-/** Eight letters that stand for a device's key, e.g. `K7PM-4QXA` (40 bits of it). */
-export function deviceCode(key: string): string {
-  const bytes = atob(key.slice(0, 8).replace(/-/g, '+').replace(/_/g, '/'));
-  let bits = 0n;
-  for (const char of bytes.slice(0, 5)) bits = (bits << 8n) | BigInt(char.charCodeAt(0));
-  let code = '';
-  for (let i = 7; i >= 0; i--) code += CODE_LETTERS[Number((bits >> BigInt(i * 5)) & 31n)];
-  return `${code.slice(0, 4)}-${code.slice(4)}`;
-}

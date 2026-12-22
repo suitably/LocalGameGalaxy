@@ -1,10 +1,11 @@
 /** Who counts as a player of the room when another device claims to be them (#1228). */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { sessionStorageSafe, STORAGE_PREFIXES } from '../../../lib/storage';
 import { MqttMailboxService } from '../../sync';
 import { fakeBroker } from '../../sync/testing/fakeMqttBroker';
 import { getRoomKey } from '../../sync/roomKeys';
 import { retainRoomPeer } from '../../room-game';
-import { deviceCode, partyDeviceKeys } from './partyDeviceKeys';
+import { partyDeviceKeys } from './partyDeviceKeys';
 import { universalPartyManager as manager, type PartySyncEnvelope } from './universalPartyManager';
 
 vi.mock('mqtt', async () => (await import('../../sync/testing/fakeMqttBroker')).fakeMqttModule);
@@ -56,7 +57,7 @@ describe('a second device that claims to be a player', () => {
     await ping('ben', key('x'));
     expect(keys()).toMatchObject({ ben: key('b') });
     const [asked] = manager.unknownDevices('DEVICES1');
-    expect(asked).toEqual({ id: 'ben', name: 'ben', key: key('x'), code: deviceCode(key('x')) });
+    expect(asked).toEqual({ id: 'ben', name: 'ben', key: key('x') });
 
     manager.decideDevice('DEVICES1', asked, true);
     expect(manager.unknownDevices('DEVICES1')).toEqual([]);
@@ -138,4 +139,55 @@ describe('an absent Stammtisch member (Q47)', () => {
     await ping('ben', key('b'), 'Ben');
     expect(manager.unknownDevices(room)).toHaveLength(1);
   });
+});
+
+it('a Stammtisch host with a new key keeps the room while nobody has decided', async () => {
+  const room = 'DEVICES7';
+  const { ping } = host(room);
+  manager.markStammtisch(room, 'Friday');
+  partyDeviceKeys.learn(room, 'ben', key('b'));
+  await ping('ben', key('b'));
+  // Ben hosts now; this device is a guest and next in line.
+  const state = manager.getRoomState()!;
+  sessionStorageSafe.remove(`${STORAGE_PREFIXES.PARTY_HOST_ID}${room}`);
+  manager.publishPartyState({ ...state, hostId: 'ben', hostEpoch: (state.hostEpoch ?? 0) + 1 });
+  await ping('ben', key('x'));
+  const realNow = Date.now.bind(Date);
+  const later = realNow() + 60_000;
+  const clock = vi.spyOn(Date, 'now').mockImplementation(() => realNow() + 60_000);
+  try {
+    await ping('ben', key('x'));
+    expect(manager.hostHeardAt(room)).toBeGreaterThanOrEqual(later);
+    expect(manager.isPresent('ben')).toBe(false);
+    const [asked] = manager.unknownDevices(room);
+    // Turned down, its pings do not keep the room any longer.
+    manager.decideDevice(room, asked, false);
+    await ping('ben', key('x'));
+    expect(manager.hostHeardAt(room)).toBeLessThan(later);
+    // Allowed, the host was there all the time.
+    partyDeviceKeys.forgetPlayer(room, 'ben');
+    partyDeviceKeys.learn(room, 'ben', key('b'));
+    await ping('ben', key('x'));
+    manager.decideDevice(room, manager.unknownDevices(room)[0], true);
+    expect(manager.hostHeardAt(room)).toBeGreaterThanOrEqual(later);
+    expect(manager.isPresent('ben')).toBe(true);
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+it('the first ping already carries the key of the device', async () => {
+  // A player whose key is not loaded yet.
+  manager.adoptPlayerId('newcomer');
+  const publish = vi.spyOn(MqttMailboxService.prototype, 'publish');
+  const { ping } = host('DEVICES8');
+  await vi.waitFor(() => {
+    const pings = publish.mock.calls
+      .map(([, message]) => message as PartySyncEnvelope)
+      .filter((m) => m.type === 'PARTY_PRESENCE');
+    expect(pings.length).toBeGreaterThan(0);
+    expect(pings[0]).toHaveProperty('sealKey');
+  });
+  publish.mockRestore();
+  await ping('ben', key('b'));
 });

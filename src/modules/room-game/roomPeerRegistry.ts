@@ -38,6 +38,8 @@ interface KeptPeer {
   setKnownKeys?(keys: Readonly<Record<string, string>>): void;
   /** The host does not accept this device as its player. */
   readonly isRefused?: boolean;
+  /** Another device's app is too old to play this game with. */
+  readonly hearsOldApp?: boolean;
   /** Whether this device could run the game on from here (it runs it, or holds a fresh mirror). */
   readonly canContinue?: boolean;
   /** Resolves when everything this peer had to send so far is out; only peers that send later. */
@@ -93,6 +95,11 @@ export function setKnownKeys(roomId: string, keys: Readonly<Record<string, strin
 /** Whether the host of a kept game of `roomId` does not accept this device as its player. */
 export function isRefusedInRoom(roomId: string): boolean {
   return [...peers.values()].some((e) => e.roomId === roomId && e.peer.isRefused === true);
+}
+
+/** Whether a running game of the room hears an app version it cannot play with. */
+export function hearsOldAppInRoom(roomId: string): boolean {
+  return [...peers.values()].some((e) => e.roomId === roomId && e.peer.hearsOldApp === true);
 }
 
 /** Forgets who hosts `roomId` and its players' keys (this device left it). */

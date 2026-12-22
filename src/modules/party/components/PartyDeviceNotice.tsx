@@ -9,8 +9,8 @@
 import React, { useState } from 'react';
 import { Alert, AlertTitle, Button, Stack } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { isRefusedInRoom } from '../../room-game';
-import { useOwnDeviceCode } from '../hooks/useOwnDeviceCode';
+import { hearsOldAppInRoom, isRefusedInRoom } from '../../room-game';
+import { useDeviceCode, useOwnDeviceCode } from '../hooks/useDeviceCode';
 import { usePartyRoomHealth } from '../hooks/usePartyRoomHealth';
 import { universalPartyManager, type UnknownDevice } from '../logic/universalPartyManager';
 
@@ -26,8 +26,14 @@ export const PartyDeviceNotice: React.FC<{ roomId: string | null }> = ({ roomId 
   return (
     <>
       {isRefusedInRoom(roomId) && <DeviceRefused />}
+      {hearsOldAppInRoom(roomId) && <OldAppInRoom />}
       {universalPartyManager.unknownDevices(roomId).map((device) => (
-        <DeviceQuestion key={`${device.id}|${device.key}`} device={device} onDecide={decide} />
+        <DeviceQuestion
+          key={`${roomId}|${device.id}|${device.key}`}
+          roomId={roomId}
+          device={device}
+          onDecide={decide}
+        />
       ))}
     </>
   );
@@ -44,21 +50,38 @@ const DeviceRefused: React.FC = () => {
   );
 };
 
+const OldAppInRoom: React.FC = () => {
+  const { t } = useTranslation();
+  return (
+    <Alert severity="warning" sx={{ mb: 2 }}>
+      <AlertTitle>{t('party.device.oldAppTitle')}</AlertTitle>
+      {t('party.device.oldApp')}
+    </Alert>
+  );
+};
+
 const DeviceQuestion: React.FC<{
+  roomId: string;
   device: UnknownDevice;
   onDecide: (device: UnknownDevice, isPlayer: boolean) => void;
-}> = ({ device, onDecide }) => {
+}> = ({ roomId, device, onDecide }) => {
   const { t } = useTranslation();
-  const { name, code } = device;
+  const { name } = device;
+  const code = useDeviceCode(roomId, device);
   return (
     <Alert severity="warning" sx={{ mb: 2 }}>
       <AlertTitle>{t('party.device.questionTitle', { name })}</AlertTitle>
-      {t('party.device.question', { name, code })}
+      {t('party.device.question', { name, code: code ?? '…' })}
       <Stack direction="row" flexWrap="wrap" gap={1} mt={1}>
         <Button variant="contained" size="small" onClick={() => onDecide(device, false)}>
           {t('party.device.refuse')}
         </Button>
-        <Button color="inherit" size="small" onClick={() => onDecide(device, true)}>
+        <Button
+          color="inherit"
+          size="small"
+          disabled={!code}
+          onClick={() => onDecide(device, true)}
+        >
           {t('party.device.allow', { name })}
         </Button>
       </Stack>

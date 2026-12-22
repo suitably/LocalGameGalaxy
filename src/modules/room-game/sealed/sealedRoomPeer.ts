@@ -104,20 +104,20 @@ export class SealedRoomPeer<S, A, V> {
     return !this.hosting && this.refused;
   }
 
+  /** Somebody's app is from before the device boxes: the two cannot play together. */
+  get hearsOldApp(): boolean {
+    return this.devices.hearsOldApp;
+  }
+
   /** Whether this device runs the game (it can change with the room's host). */
   get isHost(): boolean {
     return this.hosting;
   }
 
-  /**
-   * This device runs the game, or holds a mirror at most one step behind the view it shows (the
-   * host may be lost between two messages). An older mirror would take back moves.
-   */
+  /** This device runs the game, or holds a copy it can go on from. */
   get canContinue(): boolean {
-    if (this.hosting) return true;
-    const { held } = this.mirrors;
-    if (!held || this.view === null) return held !== null;
-    return revisionOrder({ rev: this.rev - 1, epoch: this.epoch }, held) >= 0;
+    const { rev, epoch } = this;
+    return this.hosting || this.mirrors.fits(this.view === null ? null : { rev, epoch });
   }
 
   get isSynced(): boolean {
@@ -319,6 +319,7 @@ export class SealedRoomPeer<S, A, V> {
   }
 
   private async receiveMirror(msg: Message<'mirror', A, V>): Promise<void> {
+    if (this.hosting) return;
     // The role can end, or this peer stop, while the box is opened.
     const wanted = () => this.room.mayHoldMirror && !!this.unsubscribe;
     await this.mirrors.receive(this.room.role, msg, wanted);
@@ -357,17 +358,14 @@ export class SealedRoomPeer<S, A, V> {
 
   private async receive(msg: SealedRoomMessage<A, V> | null | undefined): Promise<void> {
     if (!msg || msg.from === this.opts.playerId) return;
-    if (msg.kind === 'views') {
-      await this.receiveViews(msg);
-    } else if (!this.hosting) {
-      if (msg.kind === 'mirror') await this.receiveMirror(msg);
-    } else if (msg.kind === 'hello') {
+    if (msg.kind === 'views') await this.receiveViews(msg);
+    else if (msg.kind === 'mirror') await this.receiveMirror(msg);
+    else if (this.hosting && msg.kind === 'action') await this.receiveAction(msg);
+    else if (this.hosting && msg.kind === 'hello') {
       this.devices.heard(msg.from, msg.key);
       // It asks because it lacks something: send its mirror again too.
       if (msg.from === this.room.role?.mirrorTo?.id) this.mirrors.sendAgain();
       await this.publish();
-    } else if (msg.kind === 'action') {
-      await this.receiveAction(msg);
     }
   }
 

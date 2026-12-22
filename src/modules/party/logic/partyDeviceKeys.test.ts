@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { deviceCode, partyDeviceKeys } from './partyDeviceKeys';
+import { MAX_REFUSED, partyDeviceKeys } from './partyDeviceKeys';
 
 const key = (c: string) => `${c.repeat(43)}.${c.repeat(43)}`;
 
@@ -64,9 +64,20 @@ describe('which device is which player', () => {
     expect(partyDeviceKeys.all('R')).toEqual({ b: key('b') });
   });
 
-  it('shows a key as a short code', () => {
-    expect(deviceCode(key('A'))).toBe('2222-2222');
-    expect(deviceCode(key('_'))).toBe('ZZZZ-ZZZZ');
-    expect(deviceCode(key('a'))).toMatch(/^[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/);
+  it('keeps the open question, and stops asking after some refusals', () => {
+    partyDeviceKeys.learn('R', 'a', key('a'));
+    const asked = [...'bcdefghij'].filter((c) => {
+      partyDeviceKeys.learn('R', 'a', key(c));
+      // Another one while the first is open changes nothing.
+      expect(partyDeviceKeys.learn('R', 'a', key('z'))).toBe(false);
+      const isOpen = partyDeviceKeys.rivalOf('R', 'a') === key(c);
+      partyDeviceKeys.refuse('R', 'a', key(c));
+      return isOpen;
+    });
+    expect(asked).toHaveLength(MAX_REFUSED);
+    expect(partyDeviceKeys.keyOf('R', 'a')).toBe(key('a'));
+    partyDeviceKeys.forgetPlayer('R', 'a');
+    expect(partyDeviceKeys.learn('R', 'a', key('z'))).toBe(true);
+    expect(partyDeviceKeys.keyOf('R', 'a')).toBe(key('z'));
   });
 });

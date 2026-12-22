@@ -25,7 +25,7 @@ export {
 export { shouldFollowIntoGame, visitedGameAt } from './logic/lobbyReturn';
 export { useFollowPartyLobby } from './hooks/useFollowPartyLobby';
 export { useGameArrived, useStartsGame } from './hooks/useInheritedGame';
-export { useOwnDeviceCode } from './hooks/useOwnDeviceCode';
+export { useOwnDeviceCode } from './hooks/useDeviceCode';
 export { useInvitePlayers } from './hooks/useInvitePlayers';
 export { usePartyRoomPlayers, type RoomPlayer } from './hooks/usePartyRoomPlayers';
 export { usePartyRoomGame } from './hooks/usePartyRoomGame';
