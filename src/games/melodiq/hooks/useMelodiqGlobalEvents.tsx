@@ -7,7 +7,7 @@ import type { WebRTCMicManager } from '../audio/WebRTCMicManager';
 import type { MelodiqParticipant } from '../types';
 import { registerPlayPlaylistSong, registerRemoteSelectSong } from '../logic/playbackActions';
 import type { MelodiqView } from './useMelodiqNavigation';
-import { useHelperConfigBroadcast } from './useHelperConfigBroadcast';
+import { useHelperConfigBroadcast } from './useHostRoomServices';
 import { useTvHandover } from './useTvHandover';
 import { useClientSessionSync } from './useClientSessionSync';
 import { useHostPhoneJoin } from './useHostPhoneJoin';

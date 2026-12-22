@@ -9,6 +9,14 @@ export function getHelperUrl(): string {
   return storage.get(STORAGE_KEYS.HELPER_URL, DEFAULT_HELPER_URL);
 }
 
+/**
+ * The companion URL without a trailing slash, for building request URLs. `getHelperUrl` keeps the
+ * slash: the connection settings write and re-read the URL on every keystroke.
+ */
+export function getHelperBaseUrl(): string {
+  return getHelperUrl().replace(/\/$/, '');
+}
+
 export function setHelperUrl(url: string): void {
   storage.set(STORAGE_KEYS.HELPER_URL, url);
 }

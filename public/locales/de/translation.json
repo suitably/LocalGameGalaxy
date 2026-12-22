@@ -2971,7 +2971,9 @@
       "retry": "Erneut versuchen",
       "tooLarge": "Die letzte Änderung war zu groß für die Direktverbindung und ist nicht angekommen. Versuche eine kleinere Zeichnung ohne Bilder.",
       "directLost": "Die direkte Verbindung zum Host ist abgebrochen, und ohne Internet gibt es keinen Ersatz. Geh in den Party-Raum und scanne den QR-Code des Hosts noch einmal.",
-      "hostAway": "Warte, bis der Host wieder verbunden ist …"
+      "hostAway": "Warte, bis der Host wieder verbunden ist …",
+      "hostLost": "Das Host-Gerät ist weg. {{name}} ist jetzt Host; das laufende Spiel konnte nicht gerettet werden.",
+      "hostChanged": "Das Host-Gerät ist weg. {{name}} ist jetzt Host; dieses Spiel lässt sich vielleicht nicht fortsetzen."
     },
     "editRoomCode": "Eigenen Raum-Code festlegen",
     "backendUrlLabel": "Spielserver:",

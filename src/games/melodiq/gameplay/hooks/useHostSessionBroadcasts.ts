@@ -1,13 +1,37 @@
-/**
- * Tells connected phones which song and singer tracks are playing, and each phone its own part
- * [ID: HOOK-MELODIQ-SONG-INFO]
- */
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PlayerRuntime } from './PlayerRuntime';
 import type { Song } from '../../db';
 import type { SongWithNotes } from '../PitchVisualizer';
 import type { WebRTCMicManager } from '../../audio/WebRTCMicManager';
+import type { ScoreBoardPlayer } from '../logic/scoreBoardRanking';
+import { SESSION_RESULTS_EVENT, toTvSessionResults } from '../../logic/tvSessionResults';
+
+interface UseSessionResultsBroadcastProps {
+  /** Host with a TV: only then the results leave this session. */
+  enabled: boolean;
+  isFinished: boolean;
+  songId: string;
+  results: readonly ScoreBoardPlayer[];
+}
+
+/**
+ * Hands the finished session's results to `useTVMode` (window event), which streams them to the
+ * TV. Re-sent whenever a row changes, e.g. when a phone singer's history arrives later.
+ */
+export function useSessionResultsBroadcast({
+  enabled,
+  isFinished,
+  songId,
+  results,
+}: UseSessionResultsBroadcastProps): void {
+  useEffect(() => {
+    if (!enabled || !isFinished || results.length === 0) return;
+    window.dispatchEvent(
+      new CustomEvent(SESSION_RESULTS_EVENT, { detail: toTvSessionResults(songId, results) }),
+    );
+  }, [enabled, isFinished, songId, results]);
+}
 
 interface UseBroadcastSongInfoProps {
   manager: WebRTCMicManager | null;
@@ -22,6 +46,10 @@ const remoteTracksKey = (players: PlayerRuntime[]) =>
     .map((p) => `${p.remotePeerId}:${p.trackIndex}:${p.config.hidePitch ? 0 : 1}`)
     .join(',');
 
+/**
+ * Tells connected phones which song and singer tracks are playing, and each phone its own part
+ * [ID: HOOK-MELODIQ-SONG-INFO]
+ */
 export function useBroadcastSongInfo({
   manager,
   parsedSong,

@@ -15,6 +15,7 @@ pythondir = python.get_install_dir()
 python.install_sources(
   'ludus/__init__.py',
   'ludus/__main__.py',
+  'ludus/demo.py',
   'ludus/game_launcher.py',
   'ludus/library.py',
   'ludus/log_page.py',
