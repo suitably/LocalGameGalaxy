@@ -5,6 +5,7 @@
  * arriving while a game runs. Following another room ends the previous one.
  */
 import { hasPairedServer } from './playedTonightAcquire';
+import type { PlayedItem } from './playedTonight';
 import { createPlayedRoom, type PlayedRoom } from './playedTonightStore';
 import { universalPartyManager } from './universalPartyManager';
 
@@ -19,3 +20,9 @@ export function followPlayedRoom(roomId: string): PlayedRoom {
   followed = { roomId, room };
   return room;
 }
+
+const NOTHING: PlayedItem[] = [];
+
+/** The list of `roomId` while it is followed; reading it never starts or ends following. */
+export const followedItems = (roomId: string): PlayedItem[] =>
+  followed?.roomId === roomId ? followed.room.items() : NOTHING;

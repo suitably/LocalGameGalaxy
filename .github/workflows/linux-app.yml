@@ -2,9 +2,9 @@ name: Linux app
 on:
   push:
     branches: [main]
-    paths: ['linux/**', '.github/workflows/linux-app.yml']
+    paths: ['linux/**', 'listener/go.sum', '.github/workflows/linux-app.yml']
   pull_request:
-    paths: ['linux/**', '.github/workflows/linux-app.yml']
+    paths: ['linux/**', 'listener/go.sum', '.github/workflows/linux-app.yml']
   workflow_dispatch:
 
 permissions:

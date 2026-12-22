@@ -9,6 +9,7 @@ import { usePageTitle } from '../../context/titleContextCore';
 import { useHeaderLayout } from '../../context/headerLayoutContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useLobbyPlayers } from '../../modules/player-management';
+import { defaultPlayerNames } from '../../lib/defaultPlayerName';
 import { STORAGE_KEYS } from '../../lib/storage';
 import { GameLayout } from '../../components/Layout/GameLayout';
 import { AccuseView } from './components/AccuseView';
@@ -26,8 +27,9 @@ export const WhisperwordGame: React.FC = () => {
   usePageTitle(t('games.whisperword.title'));
 
   const { players, addPlayer, removePlayer } = useLobbyPlayers({
+    shared: true,
     storageKey: STORAGE_KEYS.WHISPERWORD_SETUP_PLAYERS,
-    defaultPlayers: [1, 2, 3, 4].map((n) => t('games.whisperword.setup.default_player', { n })),
+    defaultPlayers: defaultPlayerNames(MIN_PLAYERS),
     minPlayers: MIN_PLAYERS,
     maxPlayers: MAX_PLAYERS,
   });
