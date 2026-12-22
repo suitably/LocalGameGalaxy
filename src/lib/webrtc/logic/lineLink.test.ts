@@ -14,6 +14,7 @@ function fakeStar() {
   const toHost = new Set<(id: string, line: string) => void>();
   const gone = new Set<(id: string) => void>();
   const phones = new Map<string, Set<(line: string) => void>>();
+  const refusing = { current: false };
   const add = <T>(set: Set<T>, entry: T) => {
     set.add(entry);
     return () => void set.delete(entry);
@@ -32,14 +33,18 @@ function fakeStar() {
     phones.set(id, new Set());
     return {
       onLine: (fn) => add(phones.get(id)!, fn),
-      sendLine: (line) => [...toHost].forEach((fn) => fn(id, line)),
+      sendLine: (line) => {
+        if (refusing.current) return false;
+        [...toHost].forEach((fn) => fn(id, line));
+        return true;
+      },
     };
   };
   const cut = (id: string) => {
     phones.delete(id);
     [...gone].forEach((fn) => fn(id));
   };
-  return { host, phone, cut };
+  return { host, phone, cut, refusing };
 }
 
 function openPhone(link: ClientLineLink, name = 'Ada') {
@@ -92,6 +97,13 @@ describe('phones over an existing connection', () => {
     manager.sendToPeer(peerId, { type: 'one' });
     manager.broadcast({ type: 'all' });
     expect(phone.got).toEqual([{ type: 'one' }, { type: 'all' }]);
+  });
+
+  it('reports a message the connection refused', () => {
+    manager.serveLink(star.host);
+    const phone = openPhone(star.phone('p1'));
+    star.refusing.current = true;
+    expect(phone.session.send({ type: 'too-large' })).toBe(false);
   });
 
   it('measures the round trip and keeps a quiet phone', () => {
@@ -150,7 +162,7 @@ describe('phones over an existing connection', () => {
 
   it('notices a host that vanished without a goodbye', () => {
     const lines = new Set<(line: string) => void>();
-    const phone = openPhone({ onLine: (fn) => (lines.add(fn), () => {}), sendLine: () => {} });
+    const phone = openPhone({ onLine: (fn) => (lines.add(fn), () => {}), sendLine: () => true });
     lines.forEach((fn) => fn(JSON.stringify({ type: 'host_hello', partyId: 'ROOM' })));
     vi.advanceTimersByTime(PEER_TIMEOUT_MS + 1000);
     expect(phone.events).toEqual(['connected', 'lost']);

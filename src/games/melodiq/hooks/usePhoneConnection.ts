@@ -6,15 +6,19 @@
  * is the fallback: for a phone without a star, and when the star does not reach a Melodiq host
  * within `STAR_GRACE_MS`. A star that connects later takes over again.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef } from 'react';
 import { connectLinkedHost, useWebRTCClient, type LinkedHost } from '../../../lib/webrtc';
 import { expectsPartyStar } from '../../../modules/party';
 import { followStarGuestLines } from '../../../modules/room-game';
+import {
+  initialPhonePath,
+  isInStarGrace,
+  isPhoneConnected,
+  phonePathReducer,
+  STAR_GRACE_MS,
+} from '../logic/phonePath';
 import type { MelodiqNetworkMessage } from '../types';
 import { MELODIQ_GAME_KEY } from './useMelodiqRoomTransport';
-
-/** Time the star gets to reach the host before the tracker is tried as well. */
-const STAR_GRACE_MS = 4000;
 
 interface Options {
   onMessage: (message: MelodiqNetworkMessage) => void;
@@ -38,8 +42,9 @@ export function usePhoneConnection(
   }, []);
 
   const starRef = useRef<LinkedHost | null>(null);
-  const [starConnected, setStarConnected] = useState(false);
-  const [trackerWanted, setTrackerWanted] = useState(() => !partyId || !expectsPartyStar(partyId));
+  const [path, dispatch] = useReducer(phonePathReducer, partyId, (room) =>
+    initialPhonePath(room !== null && expectsPartyStar(room)),
+  );
 
   useEffect(() => {
     if (!partyId) return;
@@ -47,30 +52,28 @@ export function usePhoneConnection(
       const host = connectLinkedHost(lines, {
         partyId,
         getIdentity: () => optionsRef.current.getIdentity(),
-        onConnected: () => {
-          setStarConnected(true);
-          setTrackerWanted(false);
-        },
-        onLost: () => setStarConnected(false),
+        onConnected: () => dispatch('star-connected'),
+        onLost: () => dispatch('star-lost'),
         onAppMessage: (message) => deliver(message as MelodiqNetworkMessage),
       });
       starRef.current = host;
       return () => {
         host.stop();
         starRef.current = null;
-        setStarConnected(false);
+        dispatch('star-lost');
       };
     });
   }, [partyId, deliver]);
 
+  const inGrace = isInStarGrace(path);
   useEffect(() => {
-    if (starConnected || trackerWanted) return;
-    const timer = setTimeout(() => setTrackerWanted(true), STAR_GRACE_MS);
+    if (!inGrace) return;
+    const timer = setTimeout(() => dispatch('grace-over'), STAR_GRACE_MS);
     return () => clearTimeout(timer);
-  }, [starConnected, trackerWanted]);
+  }, [inGrace]);
 
   const tracker = useWebRTCClient<MelodiqNetworkMessage>(partyId, trackerUrls, {
-    autoConnect: trackerWanted,
+    autoConnect: path.trackerWanted,
     onMessage: deliver,
     getIdentity,
   });
@@ -93,10 +96,7 @@ export function usePhoneConnection(
   }, []);
 
   return {
-    // Both at once: the star has just taken over and the tracker connection is being closed. To
-    // the host this phone is then a new one, so callers see a short gap and, on the reconnect,
-    // send again whatever they send on connect.
-    isConnected: starConnected !== tracker.isConnected,
+    isConnected: isPhoneConnected(path, tracker.isConnected),
     statusMessage: tracker.statusMessage,
     sendData,
     addMessageListener,

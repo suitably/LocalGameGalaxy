@@ -26,7 +26,8 @@ export interface StarHostLines {
 /** Guest side, same shape as `ClientLineLink` in `src/lib/webrtc/logic/lineLink.ts`. */
 export interface StarGuestLines {
   onLine(listener: (line: string) => void): () => void;
-  sendLine(line: string): void;
+  /** False if the connection refused the line. */
+  sendLine(line: string): boolean;
 }
 
 const envelope = (app: string, line: string) => ({ type: 'lines', app, line });
@@ -60,7 +61,7 @@ function guestLines(app: string, link: PeerClientLike): StarGuestLines {
         const line = lineOf(app, data);
         if (line !== null) listener(line);
       }),
-    sendLine: (line) => link.send(envelope(app, line)),
+    sendLine: (line) => link.send(envelope(app, line)) !== false,
   };
 }
 

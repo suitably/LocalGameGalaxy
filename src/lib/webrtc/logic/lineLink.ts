@@ -34,7 +34,8 @@ export interface HostLineLink {
 /** The phone's end: a connection to the host. */
 export interface ClientLineLink {
   onLine(listener: (line: string) => void): () => void;
-  sendLine(line: string): void;
+  /** False if the connection refused the line (too large, send buffer full). */
+  sendLine(line: string): boolean;
 }
 
 /** What the host does with the phones of a link (`WebRTCHostManager` implements these). */
@@ -121,7 +122,7 @@ export interface LinkedHostHandlers {
 }
 
 export interface LinkedHost {
-  /** False when the host has not taken this phone (yet); nothing is sent then. */
+  /** False when the host has not taken this phone (yet) or the connection refused the message. */
   send(data: unknown): boolean;
   /** Tells the host a changed profile. */
   resendIdentity(): void;
@@ -171,8 +172,7 @@ export function connectLinkedHost(link: ClientLineLink, handlers: LinkedHostHand
 
   return {
     send(data) {
-      if (connected) sendJson(data);
-      return connected;
+      return connected && sendJson(data);
     },
     resendIdentity() {
       if (connected) identify();
