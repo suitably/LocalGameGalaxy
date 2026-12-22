@@ -87,7 +87,7 @@ What a user meets:
 | The host's key is lost                                  | Each guest is asked once. Until they answer, the host's pings count, so nobody takes the room over                       |
 | An app in the room is older than the device keys        | The game does not start there; the updated devices say that all need the same version                                    |
 
-What stays open, on purpose:
+What stays open, on purpose ([ADR-0017](0017-signed-room-state.md) closes the points about room state, presence, the free Spieltisch and the notices; not built yet):
 
 - **First contact.** Whoever announces a key for an id first is that player to this device. A second key then makes it visible. A member who saves the Stammtisch today knows only the devices met since then.
 - **Whoever hosts sees everything**, and any member can still take the host role **under their own name**: the room state (roster, host, names) and presence pings are not signed. That does not hand over a running game's secrets, but it can **end the running game**: the real host gives way to the claimed one and drops its state, the others see whatever table the new host shows, and moves they make then are sealed for that host. Players see who hosts. Someone who repeats a member's public key can make them look present; they can neither read nor play.
@@ -100,7 +100,7 @@ What stays open, on purpose:
 
 ## Alternatives considered
 
-- **Signatures (ECDSA) on every message:** would also prove the public table and the room state, but needs a second key per device. Rejected for now.
+- **Signatures (ECDSA) on every message:** would also prove the public table and the room state, but needs a second key per device. Rejected for now; since decided for the room state in [ADR-0017](0017-signed-room-state.md).
 - **Let the newest key win:** a lost key would repair itself, and so would an impersonation. Rejected.
 - **Block a player while two keys claim the id:** anyone could lock out anyone. Rejected; only the mirror waits.
 
