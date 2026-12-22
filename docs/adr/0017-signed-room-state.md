@@ -10,7 +10,7 @@ generated:
   by: claude-code
 verified:
   at: 2026-12-22
-  method: 'Revised twice after independent design reviews of PR #1263 (points 1 to 17, then 1 to 15). Design only; the logic draft in #1265 follows the first revision and is aligned next. The current behaviour was read in universalPartyManager.ts, partyRoster.ts, partySession.ts, partyDeviceKeys.ts, src/modules/room-game/sealed/, useTabletopSync.ts and privateHandChannel.ts. Signature size and time measured once with Node 24 on a desktop CPU, not on a phone.'
+  method: 'Revised twice after independent design reviews of PR #1263 (points 1 to 17, then 1 to 15); the rule about a second page of the host was found by simulating whole rooms with the logic of #1265. Design only; the logic is in #1265. The current behaviour was read in universalPartyManager.ts, partyRoster.ts, partySession.ts, partyDeviceKeys.ts, src/modules/room-game/sealed/, useTabletopSync.ts and privateHandChannel.ts. Signature size and time measured once with Node 24 on a desktop CPU, not on a phone.'
 sources:
   - '0015-two-host-devices.md'
   - '../tasks/HOST-STATE-MIRROR.md'
@@ -89,11 +89,11 @@ Every party message except the two above carries `proof: { by, seal, sign, at, s
 
 **An accepted state replaces the known one.** `at` orders the states of one page and §4 decides about a change of host, so nothing is merged by the times inside. Only the device's own entry stays local until the host has taken it over. Times in the future (`statusAt`, `updatedAt`, `left`) are cut to the current time when a device becomes host, so whoever hosted for a moment cannot leave anything behind that a later host is unable to change.
 
-**Two pages of the host's device** both state the room. Each takes over a new state of the other as its own, so the last change counts on both; a repeated one changes nothing.
+**Two pages of the host's device** both state the room. Each takes over a new state of the other as its own, so the last change counts on both, also a handover; a repeated one changes nothing.
 
 ### 4. Who may become host
 
-A device **says that it hosts** when its signed ping names itself as host. Only that counts below as hearing a host, not any ping of its device.
+A device **says that it hosts** when its signed ping names itself as host. Only that counts below as hearing a host, not any ping of its device. A second page of the host's device may have met somebody else first, or be closed. So a ping that follows another host, and a farewell, count for a device only while none of its other pages has said within 15 s that it hosts.
 
 **Handover:** a state with the next `hostEpoch`, naming the new host, signed by the current one. Accepted at once, but only by a device that already follows the signer: a newcomer cannot know whether the signer was the host, and waits for the new host itself.
 
