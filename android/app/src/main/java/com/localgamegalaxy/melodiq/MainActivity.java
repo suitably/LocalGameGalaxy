@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(TvDevicePlugin.class);
+        registerPlugin(RoomListenerPlugin.class);
         registerPlugin(LocalNetworkPlugin.class);
         super.onCreate(savedInstanceState);
         // Android 15+ enforces edge-to-edge anyway. Older versions stay as they were, so that the

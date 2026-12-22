@@ -6,6 +6,7 @@
  * player on any later day. One saved room can be opened on app start (per device, off by default).
  */
 import { sessionStorageSafe, storage, STORAGE_KEYS } from '../../../lib/storage';
+import { partyDeviceKeys } from '../../../modules/party';
 
 export interface StammtischRoom {
   roomId: string;
@@ -65,6 +66,9 @@ export function loadStammtische(): StammtischRoom[] {
 }
 
 export function saveStammtische(list: StammtischRoom[]): void {
+  for (const { roomId } of loadStammtische()) {
+    if (!findStammtisch(list, roomId)) partyDeviceKeys.forgetMembers(roomId);
+  }
   storage.setJson(STORAGE_KEYS.STAMMTISCH_ROOMS, list);
   // An auto-open entry for a removed room goes with it.
   const auto = getAutoOpenStammtisch();

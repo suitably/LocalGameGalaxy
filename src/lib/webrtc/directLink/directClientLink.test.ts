@@ -64,13 +64,13 @@ class GuestPeer implements PeerConnectionLike {
   }
 }
 
-function guestSetup(hello: unknown = { room: 'r1', id: 'anna' }) {
+function guestSetup(hello: unknown = { room: 'r1', id: 'anna' }, connectTimeoutMs = 1000) {
   const peers: GuestPeer[] = [];
   const link = new DirectClientLink({
     join: JOIN,
     hello,
     retryMs: [100, 200],
-    connectTimeoutMs: 1000,
+    connectTimeoutMs,
     createPeer: () => {
       const peer = new GuestPeer();
       peers.push(peer);
@@ -116,6 +116,27 @@ describe('DirectClientLink', () => {
     link.send({ move: 7 });
     expect(peers[0].sent[1]).toBe('{"move":7}');
     expect(states).toEqual(['connecting', 'open']);
+  });
+
+  it('sends the hello once more if no welcome comes, and never after it', async () => {
+    const { link, peers } = guestSetup(undefined, 10_000);
+    link.start();
+    await vi.advanceTimersByTimeAsync(0);
+    peers[0].connect();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(peers[0].sent).toEqual(Array(2).fill('{"room":"r1","id":"anna"}'));
+    peers[0].listener.send(WELCOME);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(peers[0].sent).toHaveLength(2);
+    link.close();
+
+    const quick = guestSetup();
+    quick.link.start();
+    await vi.advanceTimersByTimeAsync(0);
+    quick.peers[0].connect();
+    quick.peers[0].listener.send(WELCOME);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(quick.peers[0].sent).toHaveLength(1);
   });
 
   it('joins the frames of a large message from the host', async () => {

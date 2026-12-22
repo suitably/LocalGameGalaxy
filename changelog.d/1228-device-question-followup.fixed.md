@@ -1,0 +1,1 @@
+- **Party room: clearer question about an unknown device** (#1228): it now says that all twelve characters of the code have to match and that you should check who is holding the device. The note about another app version goes away when that device has left, and in a Stammtisch an unknown device posing as an absent member can no longer keep a new host from taking over.
