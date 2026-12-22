@@ -32,7 +32,9 @@ export interface SealedPeerOptions<S, V> {
   /** Every view this device shows (host: for its own seat or the table). */
   onChange: (view: V, rev: number) => void;
   /** Host only: called after each applied action and after taking over (persistence). */
-  onState?: (state: S) => void;
+  onState?: (state: S, handled: readonly string[]) => void;
+  /** With a restored `initialState`: the ids of the early moves it contains. */
+  initialHandled?: readonly string[];
   supported?: boolean;
   /**
    * This device's lasting key pair, the one the room knows it by (`deviceSealKeys`). Without it no
@@ -79,6 +81,12 @@ export interface Mirror<S> {
 }
 
 export type SealedMessageOf<K, A, V> = Extract<SealedRoomMessage<A, V>, { kind: K }>;
+
+/** What `playerId` sees of `state`: its seat if it has one, else the table. */
+export function seatView<S, A, V>(game: SealedGame<S, A, V>, state: S, playerId: string): V {
+  const seat = game.playerIds(state).indexOf(playerId);
+  return game.viewFor(state, seat >= 0 ? seat : null);
+}
 
 /** A device whose id has a seat waits for its own view instead of showing the table. */
 function isSeated<A, V>(msg: SealedMessageOf<'views', A, V>, playerId: string): boolean {

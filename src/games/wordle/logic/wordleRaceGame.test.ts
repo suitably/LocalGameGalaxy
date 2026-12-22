@@ -7,7 +7,7 @@ import {
   packPublicKey,
 } from '../../../modules/room-game/sealed';
 import { INITIAL_RACE_STATE, type RaceAction, type RaceState, type RaceView } from './wordleRace';
-import { RACE_GAME } from './wordleRaceGame';
+import { RACE_GAME, RACE_KEEP } from './wordleRaceGame';
 
 const PLAYERS = [
   { id: 'h', name: 'Hana' },
@@ -101,5 +101,24 @@ describe('word race when the running device changes', () => {
     await t.settle(reloaded, t.guest);
     expect(t.guest.current).toMatchObject({ phase: 'results', target: 'BREAD' });
     expect(t.guest.current?.players[1].wins).toBe(2);
+  });
+});
+
+describe('what is kept of a race for a reload of the host page', () => {
+  it('keeps a running round as it is, and after a round only the win counts', async () => {
+    const t = await secondRound();
+    const running = t.saved();
+    expect(RACE_KEEP.forKeeping(running)).toBe(running);
+    expect(RACE_KEEP.isState(JSON.parse(JSON.stringify(running)))).toBe(true);
+    expect(RACE_KEEP.isState({ ...running, players: [{ id: 'h' }] })).toBe(false);
+
+    t.host.dispatch({ type: 'FINISH' });
+    await t.settle(t.host, t.guest);
+    const kept = RACE_KEEP.forKeeping(t.saved());
+    expect(JSON.stringify(kept)).not.toMatch(/BREAD|CHAIR/);
+    expect(kept).toMatchObject({ phase: 'lobby', round: 2, players: [{ wins: 0 }, { wins: 1 }] });
+    // The host's roster effect seats the players again: the counts stay.
+    const seated = RACE_GAME.reducer(kept, { type: 'SETUP', hostId: 'h', players: [PLAYERS[1]] });
+    expect(seated.players).toMatchObject([{ id: 's', wins: 1 }]);
   });
 });

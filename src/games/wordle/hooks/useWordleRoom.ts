@@ -10,7 +10,7 @@ import { useSealedPartyGame } from '../../../modules/party';
 import { loadFullDictionary } from '../logic/fullDictionary';
 import { wordleEngine } from '../logic/wordleEngine';
 import { INITIAL_RACE_STATE } from '../logic/wordleRace';
-import { RACE_GAME } from '../logic/wordleRaceGame';
+import { RACE_GAME, RACE_KEEP } from '../logic/wordleRaceGame';
 
 export function useWordleRoom(roomId: string) {
   const { i18n } = useTranslation();
@@ -19,8 +19,7 @@ export function useWordleRoom(roomId: string) {
     roomId,
     game: RACE_GAME,
     initialState: INITIAL_RACE_STATE,
-    // A reload of the host page keeps the round and the win counts.
-    keepOnReload: true,
+    keep: RACE_KEEP,
   });
   const { isHost, myId, players } = room;
 
