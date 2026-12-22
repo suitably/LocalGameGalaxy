@@ -53,12 +53,12 @@ Room state and presence go to everybody, are passed on by others (the retained c
 WebCrypto refuses to sign with an ECDH key, and the stored private keys cannot be exported, so signing needs a second key pair. It is **not a second identity** and is never stored: each page makes a new one when it enters a room, and the device key vouches for it.
 
 - **A signature alone proves nothing about the player.** Anyone can name a victim's public device key next to their own signing key. So a message counts only once the device key has vouched for the signing key, also on first contact:
-  1. The receiver keeps the message aside and asks: `PARTY_KEY_ASK { from, to, seal, nonce }`, with its own public device key and a new random value.
-  2. The owner answers `PARTY_KEY_PROOF` with a box (ECDH of the two device keys, as in `deviceSeals.ts`) that holds the random value, its signing key and its last counters. The box also names room, sender and receiver.
+  1. The receiver keeps the message aside and asks: `PARTY_KEY_ASK { from, to, seal, sign, nonce }`, with its own public device key, the signing key in question and a new random value.
+  2. The owner answers only for the signing key of its own page: `PARTY_KEY_PROOF` with a box (ECDH of the two device keys, as in `deviceSeals.ts`) that holds the random value, the signing key and its last counters. The box also names room, sender and receiver.
   3. The receiver opens it with the device key the message named, and then judges the message it kept.
 - **Trust on first use covers the device key only.** The key book (`partyDeviceKeys.ts`) learns a device key when its owner proved it this way, not when somebody mentions it.
 - **The box is also a sign of life.** It repeats a random value of this very page, so a device that is gone cannot pass it, and recordings of it are worth nothing on a page that was just opened or reloaded.
-- **The newest valid box wins**, because the device key is the root. A page that reloads has a new signing key and is asked again; nothing can be locked out by losing one. Nothing changes in the stored records, so a tab with an older app cannot destroy anything.
+- **A new box always counts**, because the device key is the root. A page that reloads has a new signing key and is asked again; nothing can be locked out by losing one. A device may have several pages open; each has its own key, and the counters are kept per signing key. Nothing changes in the stored records, so a tab with an older app cannot destroy anything.
 - **Another device key** for a known player: as before, a person decides (`PartyDeviceNotice`), and the device code still covers the device key.
 - **A page without a party player** (TV) asks in the same way. The key it asks with belongs to nobody the others know, which does not matter: the answer holds nothing secret.
 
@@ -90,17 +90,17 @@ Every party message except the two above carries `proof: { by, seal, sign, at, s
 Until then the claim is held, and the device keeps following the host it knows. Consequences:
 
 - **A member cannot take the room from a host that is heard.** Silence is evidence, not proof: see Limits.
-- **The backup the host named** (`standby` in the state the host signed) goes first: while it is heard, a claim by anybody else is held for another 20 s. Without a named backup the order is seated players before spectators, then seat, because otherwise closing the host's tab would end every room without a backup. The host assigns the seats. `hostJoin` is self-declared, so it counts only on devices that are connected to that player's listener right now.
+- **The backup the host named** (`standby` in the state the host signed) goes first: while it is heard, a claim by anybody else is held for another 20 s. Without a named backup the order is seated players before spectators, then seat, because otherwise closing the host's tab would end every room without a backup. The host assigns the seats. `hostJoin` is self-declared, so it puts a player first only in a room whose host itself uses a room listener (the signed state says so): there the others may not reach anybody else.
 - **The old host itself** steps down only if it knows that it was away: it did not ping for 15 s (page suspended, or reloaded after a while) or heard nobody for 15 s although at least two others had been there, and the claimant was in the room before that. The limit is shorter than the guests' 20 s, so an outage in between does not leave two hosts. When it last pinged and heard others survives a reload. A quick reload is not enough.
 
 **A device that knows no host yet** follows the first live one, provisionally. If a second live device says that it hosts, neither the epoch nor the order decides: the person sees both names after 5 s and chooses.
 
-**Two hosts at the same time heal** without a person where it is clear who yields. The one that yields signs a handover, so everybody who followed it comes along:
+**Two hosts at the same time heal** without a person where it is clear who yields.:
 
-- _The replaced host is still hosting._ Example: its internet connection dropped, the guests on the direct connection still heard it, and the others took over. When the new host hears the live pings of the replaced one for 10 s, it hands the room back, however long ago the takeover was. A host that was really away steps down before that.
-- _Two devices took over from the same host_ (same `hostEpoch`). The one later in the order above yields, within 20 s, or later if the two could not hear each other when they took over.
+- _The replaced host is still hosting._ Example: its internet connection dropped, the guests on the direct connection still heard it, and the others took over. When the new host hears the live pings of the replaced one for 10 s, it hands the room back, however long ago the takeover was. It signs that handover, so everybody who followed it comes along. A host that was really away steps down before that.
+- _Two devices took over from the same host_ (same `hostEpoch`). The one later in the order above yields: within 20 s, or whenever it first hears the other if it did not hear it when it took over. Its ping then says whom it follows, and so its guests follow too (rule 1).
 
-**In every other case the person decides.** When a claim is held for 30 s although its device is here, the room shows a line with an action ("follow"), not a dialog; doing nothing means staying. Turning it down counts for that device, and after three refusals no more are shown while the host is heard, because invented players cost nothing. A majority vote is no option for the same reason.
+**In every other case the person decides.** When a claim is held for 30 s although its device and the host are here, the room shows a line with an action ("follow"), not a dialog; doing nothing means staying. Turning it down counts for that device, and after three refusals no more are shown for this host, because invented players cost nothing. A majority vote is no option for the same reason.
 
 **The host with a new device key** (cleared storage): as before, its pings keep the room until somebody decided about the unknown device (§1).
 
