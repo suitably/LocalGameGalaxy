@@ -40,6 +40,20 @@ LocalGameGalaxy uses **Material UI (MUI) v7** for all UI components and theming.
 
 **Do not** use Tailwind CSS, plain CSS files per component, or hardcoded inline style objects for layout.
 
+### Hover styles
+
+Never write `'&:hover'` in `sx` or a theme override: touch browsers keep `:hover` after a tap. Spread `onHover(...)` from `src/lib/hover.ts`, which puts the rule inside `@media (hover: hover)`.
+
+```ts
+sx={{ color: 'text.secondary', ...onHover({ color: 'text.primary' }) }}
+// MUI control with a custom base: repeat the base as the touch "resting" style
+sx={{ bgcolor: 'primary.main', ...onHover({ bgcolor: 'primary.dark' }, { bgcolor: 'primary.main' }) }}
+// descendant selector: third argument
+...onHover({ borderColor: 'secondary.main' }, undefined, ' fieldset')
+```
+
+The second argument is needed where MUI has its own touch hover rule that would beat a custom base after a tap: `IconButton` (background), `ListItemButton`, `ToggleButton`, clickable `Chip`, `OutlinedInput` border and the shadow of a `Button`. Review-only: no check enforces this.
+
 ---
 
 ## 3. Multi-Device Layout
@@ -70,7 +84,7 @@ padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
 padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
 ```
 
-CSS variables are provided by `capacitor-plugin-safe-area` and injected into the document root at runtime.
+CSS variables are provided by `capacitor-plugin-safe-area` and injected into the document root at runtime. `MainActivity` calls `EdgeToEdge.enable` on Android 15+ only (older versions keep the `StatusBar` settings) and Capacitor's built-in `SystemBars` runs with `insetsHandling: 'css'` (`capacitor.config.ts`), so keep both when changing insets.
 
 In `sx` and inline styles use the helpers from `src/lib/safeArea.ts` instead of spelling the string out: `SAFE_TOP`, `SAFE_BOTTOM`, `SAFE_LEFT`, `SAFE_RIGHT`, `safeTop(min)` / `safeBottom(min)` (`max(min, inset)`) and `safeBottomPlus(extra)` (`calc(extra + inset)`). The variables default to `env(safe-area-inset-*, 0px)` on `:root` (`src/index.css`), so on the web the result equals plain `env()`; on Android the plugin overrides them. `src/lib/theme.ts` (dialog papers) and `.css` files still spell the string out.
 

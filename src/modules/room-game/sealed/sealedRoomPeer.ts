@@ -24,33 +24,19 @@ import {
 } from '../roomSync';
 import type { RoomRole } from '../roomPeerRegistry';
 import { adoptHost } from '../roomSnapshot';
-import type { RoomTransport } from '../roomTransport';
 import { SealChannel, isSealingSupported } from './sealChannel';
 import { SeatSealer } from './seatSealer';
+import { helpBoxes, openHelp, ownHelpedViews } from './sealedHelp';
 import { isSeated } from './sealedMessages';
 import type {
   Mirror,
   SealedGame,
   SealedMessageOf as Message,
+  SealedPeerOptions,
   SealedRoomMessage,
 } from './sealedMessages';
 
-export type { SealedGame, SealedRoomMessage } from './sealedMessages';
-
-export interface SealedPeerOptions<S, V> {
-  transport: RoomTransport;
-  channel: string;
-  playerId: string;
-  isHost: boolean;
-  initialState: S;
-  /** Every view this device shows (host: for its own seat or the table). */
-  onChange: (view: V, rev: number) => void;
-  /** Host only: called after each applied action and after taking over (persistence). */
-  onState?: (state: S) => void;
-  supported?: boolean;
-  /** This device's lasting key pair, the one the room knows it by (`deviceSealKeys`). */
-  keyPair?: Promise<CryptoKeyPair | null>;
-}
+export type { SealedGame, SealedPeerOptions, SealedRoomMessage } from './sealedMessages';
 
 export class SealedRoomPeer<S, A, V> {
   private opts: SealedPeerOptions<S, V>;
@@ -77,6 +63,8 @@ export class SealedRoomPeer<S, A, V> {
   private readonly sealing: boolean;
   /** Host: the keys the guests sent with their `hello`. */
   private readonly seats: SeatSealer;
+  /** The views this device may see as a helper, by helped player id. */
+  private helpedViews: Record<string, V> = {};
   private unsubscribe: (() => void) | null = null;
   private chain: Promise<void> = Promise.resolve();
   /** Guest: seated in the last views, but nothing in them this device could open. */
@@ -91,10 +79,11 @@ export class SealedRoomPeer<S, A, V> {
     this.hosting = opts.isHost;
     this.sealing = opts.supported ?? isSealingSupported();
     this.channel = new SealChannel(this.sealing);
-    this.seats = new SeatSealer(this.channel);
+    this.seats = new SeatSealer(this.channel, this.sealing);
     this.mirrorChannel = new SealChannel(this.sealing, opts.keyPair);
     if (opts.isHost) {
       this.view = this.ownView();
+      this.helpedViews = ownHelpedViews(this.game, this.state, this.opts.playerId);
       this.epoch = nextHostEpoch();
     }
   }
@@ -106,6 +95,11 @@ export class SealedRoomPeer<S, A, V> {
   /** Whether this device runs the game (it can change with the room's host). */
   get isHost(): boolean {
     return this.hosting;
+  }
+
+  /** Other players' views this device was asked to help with, by their player id. */
+  get helped(): Readonly<Record<string, V>> {
+    return this.helpedViews;
   }
 
   /**
@@ -247,6 +241,7 @@ export class SealedRoomPeer<S, A, V> {
     this.rev = rev;
     this.epoch = nextHostEpoch(Date.now(), Math.max(epoch, this.epoch ?? 0));
     this.view = this.ownView();
+    this.helpedViews = ownHelpedViews(this.game, this.state, this.opts.playerId);
     this.opts.onState?.(this.state);
     this.opts.onChange(this.view, this.rev);
     if (this.unsubscribe) await this.publish();
@@ -325,6 +320,7 @@ export class SealedRoomPeer<S, A, V> {
     this.rev += 1;
     this.opts.onState?.(next);
     this.view = this.ownView();
+    this.helpedViews = ownHelpedViews(this.game, this.state, this.opts.playerId);
     this.opts.onChange(this.view, this.rev);
     await this.publish();
   }
@@ -336,10 +332,11 @@ export class SealedRoomPeer<S, A, V> {
     for (const [seat, id] of this.game.playerIds(this.state).entries()) {
       if (id === this.opts.playerId) continue;
       const mine = this.game.viewFor(this.state, seat);
-      const box = await this.seats.sealFor(seat, id, mine);
+      const box = await this.seats.sealFor(id, mine);
       if (box) seats[id] = { sealed: box };
       else if (!this.sealing) seats[id] = { clear: mine };
     }
+    const help = await helpBoxes(this.game, this.state, this.opts.playerId, this.seats);
     this.send({
       kind: 'views',
       from: this.opts.playerId,
@@ -348,6 +345,7 @@ export class SealedRoomPeer<S, A, V> {
       hostKey: await this.channel.publicKey(),
       table: this.game.viewFor(this.state, null),
       seats,
+      ...(help ? { help } : {}),
     });
   }
 
@@ -375,16 +373,16 @@ export class SealedRoomPeer<S, A, V> {
     if (mine && 'clear' in mine) view = mine.clear;
     else if (mine) view = await this.channel.openFromHost<V>(mine.sealed);
     else if (!isSeated(msg, this.opts.playerId)) view = msg.table;
-    this.seatMissing = !view;
-    if (!view) {
-      // Seated without a box this device can open: the host lacks its key, so say hello again.
-      if (this.askedRev !== msg.rev) {
-        this.askedRev = msg.rev;
-        await this.hello();
-      }
-      return;
+    const { helped, missing } = await openHelp(msg, this.opts.playerId, this.channel);
+    this.seatMissing = !view || missing;
+    if (this.seatMissing && this.askedRev !== msg.rev) {
+      // Seated or helping without a box this device can open: the host lacks its key.
+      this.askedRev = msg.rev;
+      await this.hello();
     }
-    this.askedRev = -1;
+    if (!view) return;
+    if (!missing) this.askedRev = -1;
+    this.helpedViews = helped;
     if (msg.epoch !== undefined) this.epoch = msg.epoch;
     noteSeenEpoch(msg.epoch);
     this.rev = msg.rev;

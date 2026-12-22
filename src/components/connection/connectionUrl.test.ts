@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { readDirectJoin } from '../../lib/webrtc/logic/directJoin';
 import { buildDeviceConnectionUrl } from './connectionUrl';
 
 describe('buildDeviceConnectionUrl', () => {
@@ -67,5 +68,22 @@ describe('buildDeviceConnectionUrl for a party lobby (#647)', () => {
     expect(new URLSearchParams(url.hash.slice(url.hash.indexOf('?') + 1)).get('key')).toBe(
       'kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk',
     );
+  });
+
+  it('adds the listener join data to a lobby link only', () => {
+    const directJoin = { addresses: ['192.168.1.20'], port: 47800, certHash: 'a'.repeat(43) };
+    const options = { baseUrl: 'https://app.example', clientPath: '/x', partyId: 'ROOM1' };
+    const lobbyLink = buildDeviceConnectionUrl({
+      ...options,
+      trackerUrls: ['wss://tracker.example.com'],
+      lobby: true,
+      roomKey: null,
+      directJoin,
+    });
+    const params = new URLSearchParams(lobbyLink.split('?')[1]);
+    expect(readDirectJoin(params)).toEqual(directJoin);
+    expect(params.get('room')).toBe('ROOM1');
+    expect(params.get('tracker')).toBe('wss://tracker.example.com');
+    expect(buildDeviceConnectionUrl({ ...options, directJoin })).not.toContain('wd=');
   });
 });

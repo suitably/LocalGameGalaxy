@@ -8,9 +8,10 @@
  * message was too large for the direct connection, or the host stopped pinging.
  */
 import React, { useState } from 'react';
-import { Alert, Button, CircularProgress, Stack, Typography } from '@mui/material';
+import { Alert, Button, Stack } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { LoadingState } from '../../../components/common/LoadingState';
 import { PartyGameWait } from './PartyGameWait';
 import { universalPartyManager } from '../logic/universalPartyManager';
 import { CONNECTING_TOO_LONG_MS, waitedTooLong } from '../logic/roomHealth';
@@ -42,12 +43,7 @@ export const PartyRoomConnecting: React.FC<{
   const health = usePartyRoomHealth(room);
   const [since, setSince] = useState(() => Date.now());
   if (!waitedTooLong(since, health.now, CONNECTING_TOO_LONG_MS)) {
-    return (
-      <Stack alignItems="center" gap={2} py={6}>
-        <CircularProgress />
-        <Typography color="text.secondary">{label}</Typography>
-      </Stack>
-    );
+    return <LoadingState label={label} sx={{ py: 6 }} />;
   }
   const retry = () => {
     health.retry();

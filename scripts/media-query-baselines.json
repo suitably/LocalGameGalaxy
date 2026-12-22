@@ -1,5 +1,4 @@
 {
-  "src/games/melodiq-notes/components/NotesSheet.tsx": 1,
   "src/games/melodiq-notes/MelodiqNotesGame.tsx": 1,
   "src/games/melodiq-notes/stage/useImmersive.ts": 1,
   "src/games/melodiq/gameplay/hooks/useStageLayout.ts": 2,

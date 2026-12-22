@@ -1,17 +1,8 @@
 import React, { useState } from 'react';
-import {
-  Box,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  IconButton,
-  Typography,
-} from '@mui/material';
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import { Box, Button, Dialog, DialogActions, DialogContent, Typography } from '@mui/material';
 import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
 import { useTranslation } from 'react-i18next';
+import { DialogTitleBar } from '../../components/common/DialogTitleBar';
 import type { PlayerSeat } from '../player-management';
 import { SharePlayerRow } from './SharePlayerRow';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
@@ -114,23 +105,11 @@ export const ShareSessionLinksDialog: React.FC<ShareSessionLinksDialogProps> = (
       fullScreen={phone}
       aria-labelledby="share-session-links-title"
     >
-      <DialogTitle
-        id="share-session-links-title"
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1,
-          pt: 2,
-        }}
-      >
-        <ShareRoundedIcon color="primary" />
-        <Typography variant="h6" fontWeight={800} component="span" sx={{ flex: 1, minWidth: 0 }}>
-          {sessionTitle}
-        </Typography>
-        <IconButton edge="end" onClick={onClose} aria-label={t('common.close')}>
-          <CloseRoundedIcon />
-        </IconButton>
-      </DialogTitle>
+      <DialogTitleBar
+        title={sessionTitle}
+        onClose={onClose}
+        icon={<ShareRoundedIcon color="primary" />}
+      />
 
       <DialogContent dividers sx={{ px: { xs: 2, sm: 3 } }}>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>

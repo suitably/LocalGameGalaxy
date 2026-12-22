@@ -9,6 +9,7 @@ import { hasGitHubPAT } from '../../lib/github';
 import { hasFeedbackRelay } from '../../lib/feedbackRelay';
 import { FeedbackForm } from './FeedbackForm';
 import { settingsPath } from '../../lib/settingsRoutes';
+import { onHover } from '../../lib/hover';
 
 export const FeedbackDialog: React.FC = () => {
   const { t } = useTranslation();
@@ -70,7 +71,7 @@ export const FeedbackDialog: React.FC = () => {
             onClick={handleClose}
             size="small"
             aria-label={t('common.close')}
-            sx={{ color: 'text.secondary', '&:hover': { color: 'text.primary' } }}
+            sx={{ color: 'text.secondary', ...onHover({ color: 'text.primary' }) }}
           >
             <CloseIcon />
           </IconButton>

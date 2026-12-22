@@ -8,7 +8,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { getRoomTransport } from '../../../../modules/room-game';
-import { retainSealedPeer } from '../../../../modules/room-game/sealed';
+import { deviceSealKeys, retainSealedPeer } from '../../../../modules/room-game/sealed';
 import { useGameArrived, usePartyRoomPlayers, useStartsGame } from '../../../../modules/party';
 import { SealedRoomPeer } from '../logic/sealedRoomPeer';
 import { allowedFromPacket } from '../logic/sealedViews';
@@ -35,6 +35,7 @@ export function useRoomSession(scriptId: string, roomId: string) {
           isHost: openedAsHost,
           initialState: openedAsHost ? loadSession(scriptId, roomId) : emptySession(scriptId),
           onChange: () => {},
+          keyPair: deviceSealKeys(myId),
           // Only the device that runs the game calls it.
           onState: (state) => saveSession(roomId, state),
         }),
@@ -62,6 +63,7 @@ export function useRoomSession(scriptId: string, roomId: string) {
   }, [peer]);
 
   const players = packet?.players ?? [];
+  const helped = peer.helped;
   const seat = players.findIndex((p) => p.id === myId);
   const allowed = useMemo(() => (packet ? allowedFromPacket(packet) : () => false), [packet]);
   return {
@@ -72,5 +74,7 @@ export function useRoomSession(scriptId: string, roomId: string) {
     synced,
     seat: seat >= 0 ? seat : null,
     allowed,
+    /** Packets of the players this device helps, by their player id. */
+    helped,
   };
 }

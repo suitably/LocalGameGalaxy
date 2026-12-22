@@ -18,6 +18,8 @@ export interface ConfirmDialogProps {
   confirmColor?: 'primary' | 'secondary' | 'error' | 'warning' | 'info' | 'success';
   onConfirm: () => void;
   onCancel: () => void;
+  /** Back button, Escape or backdrop; falls back to `onCancel`. */
+  onDismiss?: () => void;
 }
 
 export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
@@ -29,11 +31,12 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   confirmColor = 'primary',
   onConfirm,
   onCancel,
+  onDismiss,
 }) => {
   const { t } = useTranslation();
 
   return (
-    <Dialog open={open} onClose={onCancel} maxWidth="xs" fullWidth>
+    <Dialog open={open} onClose={onDismiss ?? onCancel} maxWidth="xs" fullWidth>
       {title && <DialogTitle sx={{ fontWeight: 700 }}>{title}</DialogTitle>}
       <DialogContent>
         {typeof message === 'string' ? <DialogContentText>{message}</DialogContentText> : message}

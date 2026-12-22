@@ -133,6 +133,13 @@ export class QrHostLink {
     });
   }
 
+  /** Called when a guest is gone (`PeerHostLike.onPeerDisconnected`). */
+  onPeerDisconnected(listener: (peerId: string) => void): () => void {
+    return this.on('peer', (peerId, connected) => {
+      if (!connected) listener(peerId);
+    });
+  }
+
   /** False if the message was refused (see `sendJson`). */
   sendToPeer(peerId: string, data: unknown): boolean {
     const peer = this.peers.get(peerId);

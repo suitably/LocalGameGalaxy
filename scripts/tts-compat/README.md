@@ -17,7 +17,7 @@ Unit tests (offline, need `npm ci`): `npm run test:tts-compat` (part of `ci:gate
 ## Rules
 
 - `corpus.json` holds Workshop ids only. Saves go to `scripts/tts-compat/.cache/` (git-ignored); never commit a save or the raw report of a corpus (Q21). Summarise in a dated `docs/reports/` file.
-- The real importer (`src/games/tabletop/logic/ttsParser.ts`, `steamWorkshopApi.ts`) is bundled with esbuild at run time — no copy of its logic.
+- The real importer (`src/games/tabletop/logic/ttsParser.ts`, `steamWorkshopApi.ts`) is loaded through Vite's module runner (`runnerImport`) — no copy of its logic.
 - Hosts needed: `api.steampowered.com`, the `file_url` host from `GetPublishedFileDetails` (Steam UGC CDN), plus image hosts for `--check-images`.
 
 ## Output per mod

@@ -7,12 +7,11 @@ import QrCodeRoundedIcon from '@mui/icons-material/QrCodeRounded';
 import { useTranslation } from 'react-i18next';
 import { CopyLinkButton, QrCodeBox } from '../../../modules/sharing/ShareLinkBlock';
 import {
+  inviteUrlFor,
   usePartyDirectHost,
   usePartyQrHost,
   usePartyQrRelay,
-  withOffer,
 } from '../../../modules/party';
-import { withDirectJoin } from '../../../lib/webrtc/logic/directJoin';
 import type { PartyLobbyController } from '../hooks/usePartyLobbyController';
 import { PartyDirectScan } from './PartyDirectScan';
 
@@ -21,19 +20,17 @@ export const PartyShareCard: React.FC<{ lobby: PartyLobbyController }> = ({ lobb
   const { copied, showQr, setShowQr, handleCopyLink, shareUrl, amIHost, roomId } = lobby;
   // The host's QR code also carries an offer for a direct connection (ADR-0014); the copied
   // link does not, because an offer works once and only on the same network.
-  // With a room listener on the host device (ADR-0014 path A) the QR code carries the listener's
-  // join data instead: one scan, no answer code, and the same QR code for every guest.
-  const listener = usePartyDirectHost(roomId, amIHost, showQr);
+  // With a room listener on the host device (ADR-0014 path A) the QR code and the copied link
+  // carry the listener's join data instead: one scan, no answer code, the same for every guest.
+  // Asked without the QR code open, so the copied link has it; opening the QR code asks again.
+  const listener = usePartyDirectHost(roomId, amIHost, true, showQr);
   const twoScans = showQr && listener.checked && !listener.join;
   const asHost = usePartyQrHost(roomId, amIHost && twoScans);
   // A directly connected guest can add players for the host: its QR carries a host offer too.
   const asRelay = usePartyQrRelay(roomId, !amIHost && twoScans);
   const direct = amIHost ? asHost : asRelay;
-  const qrValue = listener.join
-    ? withDirectJoin(shareUrl, listener.join)
-    : direct.offer
-      ? withOffer(shareUrl, direct.offer)
-      : shareUrl;
+  const copyUrl = inviteUrlFor(shareUrl, listener.join);
+  const qrValue = inviteUrlFor(shareUrl, listener.join, direct.offer);
   const qrSize = listener.join ? 220 : direct.offer ? 260 : 160;
   return (
     <>
@@ -65,11 +62,11 @@ export const PartyShareCard: React.FC<{ lobby: PartyLobbyController }> = ({ lobb
               </IconButton>
             </Tooltip>
             <CopyLinkButton
-              url={shareUrl}
+              url={copyUrl}
               size="small"
               variant="outlined"
               copied={copied}
-              onCopy={handleCopyLink}
+              onCopy={() => handleCopyLink(copyUrl)}
               copyLabel={t('common.copyLink')}
               copiedLabel={t('common.copied')}
               sx={{ fontWeight: 'bold', borderRadius: 2 }}
