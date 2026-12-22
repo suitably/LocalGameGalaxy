@@ -1,0 +1,1 @@
+- **Melodiq: connect a phone from a party room**: the QR code and link of "Connect phones" (also on the score board, #1267) and "Scan QR to Join another Host" opened the home screen when Melodiq was started from a party room; the phone now joins the room and follows into Melodiq. Codes from an older host work too.
