@@ -90,3 +90,14 @@ describe('PrivateHandChannel (#449)', () => {
     expect((await plain.outgoingDelta({ widgets: {} }, game)).sealed).toBeUndefined();
   });
 });
+
+describe('PrivateHandChannel after a demotion', () => {
+  it('forgets the seat keys, so a later turn as host asks for them again', async () => {
+    const host = new PrivateHandChannel();
+    const seat = new PrivateHandChannel();
+    await host.registerSeat(0, (await seat.publicKey())!);
+    expect(host.keyedSeats()).toEqual([0]);
+    host.forgetSeatKeys();
+    expect(host.keyedSeats()).toEqual([]);
+  });
+});

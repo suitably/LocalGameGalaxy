@@ -199,4 +199,59 @@ describe('TableMirrorPeer', () => {
     await r.settle();
     expect(r.mirrors()).toHaveLength(0);
   });
+
+  it('does not restore the old table after A → B → A when `running` was lost', async () => {
+    const { h, s, link, roles, settle } = await running();
+    // h → s: the takeover's messages never reach h, which stays in the lobby.
+    link.down = true;
+    await roles('s', 'h', 'h');
+    await settle();
+    s.setTable(table(7));
+    await settle();
+    expect(h.isHost).toBe(true);
+    link.down = false;
+    // s → h: h has the room back before s's copy arrives.
+    await roles('h', null, 's', 'h');
+    await settle();
+    await roles('h', null, 's', 's');
+    await settle();
+    expect(h.isHost).toBe(true);
+    expect(x(h)).toBe(7);
+    expect(s.isHost).toBe(false);
+  });
+
+  it('steps a host that missed `running` down at the new host next change', async () => {
+    const { h, s, link, roles, settle } = await running();
+    link.down = true;
+    await roles('s', 'h', 'h');
+    await settle();
+    link.down = false;
+    s.setTable(table(7));
+    await settle();
+    expect(h.isHost).toBe(false);
+    await roles('h', null, 's');
+    await settle();
+    expect(x(h)).toBe(7);
+  });
+
+  it('does not send a table too large for one message, and says so once', async () => {
+    const r = room();
+    const h = r.make('h', true);
+    const s = r.make('s', false);
+    await r.roles('h', 's', undefined, 'hs');
+    // A large Workshop import: images inlined into the widgets.
+    const large = table(1);
+    large.widgets.secret = {
+      ...large.widgets.secret,
+      text: `data:image/png;base64,${'A'.repeat(3_200_000)}`,
+    } as (typeof large.widgets)[string];
+    h.setTable(large);
+    await r.settle();
+    s.hello();
+    await r.settle();
+    expect(r.mirrors()).toHaveLength(0);
+    expect(h.tooLarge).toBe(true);
+    await r.roles('h', null, undefined, 'h');
+    expect(h.tooLarge).toBe(false);
+  });
 });

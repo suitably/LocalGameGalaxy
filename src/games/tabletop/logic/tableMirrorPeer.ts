@@ -13,6 +13,7 @@
  */
 import { nextHostEpoch, type RoomRole, type RoomTransport } from '../../../modules/room-game';
 import { SealChannel, isSealingSupported, type SealedBox } from '../../../modules/room-game/sealed';
+import { CHUNK_CHARS, MAX_CHUNKS } from '../../../lib/webrtc/qrLink/chunking';
 import { applyGameDelta, diffGame, type GameDelta } from './stateDelta';
 import type { TabletopGameDefinition } from './types';
 
@@ -43,6 +44,17 @@ export interface TableMirrorOptions {
   supported?: boolean;
 }
 
+/** What the direct connection carries in one message (`chunking.ts`). */
+const MAX_MESSAGE_CHARS = CHUNK_CHARS * MAX_CHUNKS;
+/** The message around the sealed box: names, ids and the box's IV. */
+const ENVELOPE_CHARS = 1000;
+
+/** Whether `body`, sealed (base64, with a 16 byte tag), still fits into one message. */
+function fitsMessage(body: unknown): boolean {
+  const bytes = new TextEncoder().encode(JSON.stringify(body)).length;
+  return Math.ceil((bytes + 16) / 3) * 4 + ENVELOPE_CHARS <= MAX_MESSAGE_CHARS;
+}
+
 /** Images stay out: widgets hold what they show, and followers have the game's asset table. */
 function withoutAssets<T extends { assetFiles?: unknown }>(value: T): T {
   const copy = { ...value };
@@ -70,6 +82,10 @@ export class TableMirrorPeer {
   private copy: { table: TabletopGameDefinition; run: number; seq: number } | null = null;
   /** Follower: a delta was missed, so the copy waits for a full table. */
   private behind = false;
+  /** Host: id of a table found too large to send; it is not tried again. */
+  private oversize: string | null = null;
+  /** Counts the tables this device took over, for the page to load them. */
+  adopted = 0;
 
   constructor(opts: TableMirrorOptions) {
     this.opts = opts;
@@ -91,6 +107,11 @@ export class TableMirrorPeer {
 
   get canContinue(): boolean {
     return this.hosting || this.copy !== null;
+  }
+
+  /** Host: a backup is wanted, but this table is too large to be copied to it. */
+  get tooLarge(): boolean {
+    return this.hosting && Boolean(this.role?.mirrorTo) && this.oversize === this.current?.id;
   }
 
   get waitingSince(): number | null {
@@ -133,6 +154,8 @@ export class TableMirrorPeer {
   }
 
   setRoomRole(role: RoomRole): void {
+    // After a host change the receiver may have missed everything: send it the whole table again.
+    if (this.role && this.role.hostId !== role.hostId) this.sent = null;
     this.role = role;
     this.hostsRoomSince = this.hostsRoom ? (this.hostsRoomSince ?? Date.now()) : null;
     if (!this.mayHoldCopy) this.copy = null;
@@ -183,6 +206,7 @@ export class TableMirrorPeer {
 
   private async becomeHost(table: TabletopGameDefinition | null, after: number): Promise<void> {
     this.hosting = true;
+    this.adopted++;
     this.current = table;
     this.copy = null;
     this.sent = null;
@@ -204,6 +228,7 @@ export class TableMirrorPeer {
     const table = this.current;
     const { playerId: from, channel } = this.opts;
     if (!this.hosting || !this.sealing || !to || to.id === from || !table) return;
+    if (this.oversize === table.id) return this.onChange();
     const known = this.sent?.key === to.key && this.sent.table.id === table.id ? this.sent : null;
     let content: { table: TabletopGameDefinition } | { delta: GameDelta };
     if (known) {
@@ -215,6 +240,11 @@ export class TableMirrorPeer {
       content = { table: withoutAssets(table) };
     }
     const body: Body = { from, to: to.id, channel, run: this.run, seq: ++this.seq, ...content };
+    if (!fitsMessage(body)) {
+      this.oversize = table.id;
+      this.sent = null;
+      return this.onChange();
+    }
     const box = await this.sealChannel.sealForDevice(to.key, body);
     // The choice can change while sealing.
     if (!box || this.role?.mirrorTo?.key !== to.key) return;
@@ -240,13 +270,25 @@ export class TableMirrorPeer {
   private async receiveCopy(msg: Extract<TableMirrorMessage, { kind: 'mirror' }>): Promise<void> {
     const { playerId, channel } = this.opts;
     const from = this.role?.mirrorFrom;
-    if (this.hosting || !from || msg.from !== from.id || msg.to !== playerId) return;
-    if (!this.mayHoldCopy) return;
+    if (!from || msg.from !== from.id || msg.to !== playerId) return;
+    if (!this.hosting && !this.mayHoldCopy) return;
     const body = await this.sealChannel.openFromDevice<Body>(from.key, msg.box);
     if (!body || body.from !== from.id || body.to !== playerId || body.channel !== channel) return;
     // The role can end, or this peer stop, while the box is opened.
-    if (!this.mayHoldCopy || !this.unsubscribe) return;
+    if (!this.unsubscribe) return;
     const { run, seq } = body;
+    if (this.hosting) {
+      // A later run than this device's own: another one ran the table meanwhile, and this
+      // device missed it (`running` lost). What it still holds is old.
+      if (run <= this.run) return;
+      if (this.hostsRoom) {
+        if ('table' in body) await this.becomeHost(body.table, run);
+        else this.hello();
+        return;
+      }
+      this.stepDown();
+    }
+    if (!this.mayHoldCopy) return;
     const held = this.copy;
     if (held && (run < held.run || (run === held.run && seq <= held.seq))) return;
     if ('table' in body) {

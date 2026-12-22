@@ -64,7 +64,13 @@ export function rolePageQuery(
 ): string {
   const next = new URLSearchParams(params);
   if (isHost) {
+    // A TV screen that takes over is one again afterwards.
+    if (next.get('role') === 'screen') next.set('screen', '1');
     next.set('role', 'tv');
+  } else if (next.get('screen') === '1') {
+    next.delete('screen');
+    next.delete('seat');
+    next.set('role', 'screen');
   } else if (me?.spectator) {
     next.set('role', 'spectator');
     next.delete('seat');

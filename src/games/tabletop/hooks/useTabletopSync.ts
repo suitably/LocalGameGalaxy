@@ -275,6 +275,7 @@ export function useTabletopSync({
       // Another device hosts now: start over from its snapshot.
       seqRef.current = null;
       hostRef.current = null;
+      hands.forgetSeatKeys();
     }
     wasHostRef.current = isHost;
     if (!isHost || !roomId) return;
