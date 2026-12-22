@@ -33,10 +33,6 @@ export function useSessionResultsBroadcast({
   }, [enabled, isFinished, songId, results]);
 }
 
-/**
- * Tells connected phones which song and singer tracks are playing, and each phone its own part
- * [ID: HOOK-MELODIQ-SONG-INFO]
- */
 interface UseBroadcastSongInfoProps {
   manager: WebRTCMicManager | null;
   parsedSong: SongWithNotes | null;
@@ -50,6 +46,10 @@ const remoteTracksKey = (players: PlayerRuntime[]) =>
     .map((p) => `${p.remotePeerId}:${p.trackIndex}:${p.config.hidePitch ? 0 : 1}`)
     .join(',');
 
+/**
+ * Tells connected phones which song and singer tracks are playing, and each phone its own part
+ * [ID: HOOK-MELODIQ-SONG-INFO]
+ */
 export function useBroadcastSongInfo({
   manager,
   parsedSong,

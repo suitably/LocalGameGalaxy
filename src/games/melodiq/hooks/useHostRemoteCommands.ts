@@ -1,6 +1,8 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { useRoomEvents } from '../../../modules/room-game/useRoomEvents';
 import { playCalibrationBeep } from '../../../modules/audio/latency';
+import { type MelodiqSessionHandle } from '../gameplay/MelodiqSession';
+import { hostPlaybackActionFor } from '../logic/hostPlaybackCommand';
 import {
   handleRemoteCommandEvent,
   type RemoteCommandEvent,
@@ -9,8 +11,6 @@ import {
 import { callHostCommand, registerHostCommand } from '../logic/playbackActions';
 import { getRoleForDevice } from '../logic/clientRoles';
 import { MELODIQ_GAME_KEY, useMelodiqRoomTransport } from './useMelodiqRoomTransport';
-import { type MelodiqSessionHandle } from '../gameplay/MelodiqSession';
-import { hostPlaybackActionFor } from '../logic/hostPlaybackCommand';
 
 interface Options {
   /** False on a phone (no host manager): the host handler must not run there. */
