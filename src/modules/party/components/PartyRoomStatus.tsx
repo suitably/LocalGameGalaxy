@@ -108,7 +108,9 @@ export const PartyRoomNotices: React.FC<{
         // In the lobby (`showHostAway` off) there is no way back to offer.
         action={showHostAway ? <BackToRoom roomId={roomId} /> : undefined}
       >
-        {t('party.status.hostLost', { name: lost.name })}
+        {t(lost.mayContinue ? 'party.status.hostChanged' : 'party.status.hostLost', {
+          name: lost.name,
+        })}
       </Alert>
     );
   }

@@ -2907,6 +2907,13 @@
     "addWordShort": "Word +"
   },
   "party": {
+    "playedTonight": {
+      "title": "Played tonight",
+      "add": "Add to my library",
+      "started": "Download started",
+      "owned": "In your library",
+      "failed": "Your server could not fetch it."
+    },
     "hubBannerTitle": "Party room (multiplayer)",
     "hubBannerSubtitle": "One party room for the whole evening: Connect friends & play Drawing Telephone together.",
     "openLobby": "Open party room ➔",
@@ -2965,7 +2972,8 @@
       "tooLarge": "The last change was too large for the direct connection and did not arrive. Try a smaller drawing without pictures.",
       "directLost": "The direct connection to the host was lost, and there is no internet to fall back on. Go to the party room and scan the host's QR code again.",
       "hostAway": "Waiting for the host to reconnect …",
-      "hostLost": "The host device is gone. {{name}} hosts now; the running game could not be saved."
+      "hostLost": "The host device is gone. {{name}} hosts now; the running game could not be saved.",
+      "hostChanged": "The host device is gone. {{name}} hosts now; this game may not be able to continue."
     },
     "editRoomCode": "Set custom room code",
     "backendUrlLabel": "Game server:",
