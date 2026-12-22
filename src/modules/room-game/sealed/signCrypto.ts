@@ -3,8 +3,8 @@
  *
  * A message to everybody in a room carries `proof`: who says it, that device's public keys, a
  * counter and an ECDSA (P-256) signature over all of it. `openProof` only checks that the message
- * was signed with the key it names. Whether that key belongs to player `by` is the key book's word
- * (`modules/party/logic/partyDeviceKeys.ts`), and whether `at` is new is the receiver's.
+ * was signed with the key it names. Whether player `by`'s device vouches for that key is a matter of
+ * `signingKeys.ts`, and whether `at` is new is the receiver's.
  */
 import { fromBase64Url, toBase64Url } from '../../sync';
 import { isPackedPublicKey, unpackPublicKey } from './sealCrypto';
@@ -13,14 +13,14 @@ import { isPackedPublicKey, unpackPublicKey } from './sealCrypto';
 export interface DeviceIdentity {
   /** The device key (ECDH): the one a device is known by. */
   seal: string;
-  /** The signing key (ECDSA) that belongs to it. */
+  /** The signing key (ECDSA) of the open page, which the device key vouches for. */
   sign: string;
 }
 
 export interface MessageProof extends DeviceIdentity {
   /** Player id of the sender. */
   by: string;
-  /** Counter of this device for this kind of message (`nextCount`). */
+  /** Counter of this page for this kind of message. */
   at: number;
   sig: string;
 }
@@ -33,21 +33,9 @@ const SIGNATURE: EcdsaParams = { name: 'ECDSA', hash: 'SHA-256' };
 const SIGNATURE_TEXT = /^[A-Za-z0-9_-]{86}$/;
 const LABEL = 'nexumia-room-message-1';
 
-export async function generateSignKeyPair(extractable = false): Promise<CryptoKeyPair> {
-  return crypto.subtle.generateKey(ECDSA, extractable, ['sign', 'verify']);
+export async function generateSignKeyPair(): Promise<CryptoKeyPair> {
+  return crypto.subtle.generateKey(ECDSA, false, ['sign', 'verify']);
 }
-
-/** The pair of an exported private signing key. */
-export async function importSignKeyPair(jwk: JsonWebKey): Promise<CryptoKeyPair> {
-  const { kty, crv, x, y } = jwk;
-  const load = (key: JsonWebKey, extractable: boolean, uses: KeyUsage[]) =>
-    crypto.subtle.importKey('jwk', key, ECDSA, extractable, uses);
-  const privateKey = await load({ ...jwk, key_ops: ['sign'] }, false, ['sign']);
-  return { privateKey, publicKey: await load({ kty, crv, x, y }, true, ['verify']) };
-}
-
-/** The next value of a counter that follows the clock but never repeats or goes back. */
-export const nextCount = (last: number, now: number): number => Math.max(last + 1, now);
 
 /**
  * JSON with sorted keys, so sender and receiver sign and check the same text. `undefined` fields
