@@ -27,15 +27,18 @@ interface ImportWorkshopDialogProps {
   open: boolean;
   onClose: () => void;
   onPlayGame: (gameId: string) => void;
+  /** Prefills the Workshop field (a link or an item id). */
+  initialUrl?: string;
 }
 
 export const ImportWorkshopDialog: React.FC<ImportWorkshopDialogProps> = ({
   open,
   onClose,
   onPlayGame,
+  initialUrl = '',
 }) => {
   const { t } = useTranslation();
-  const [url, setUrl] = useState('');
+  const [url, setUrl] = useState(initialUrl);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const {
     status,
