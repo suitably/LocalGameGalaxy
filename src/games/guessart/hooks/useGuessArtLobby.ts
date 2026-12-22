@@ -6,6 +6,7 @@ import { guessArtNotificationService } from '../logic/notificationService';
 import { useLobbyPlayers } from '../../../modules/player-management';
 import type { LobbyPlayerItem } from '../../../modules/player-management';
 import type { GuessArtGameRecord } from '../logic/types';
+import { defaultPlayerNames } from '../../../lib/defaultPlayerName';
 import { STORAGE_KEYS } from '../../../lib/storage';
 import { ensureRoomKey } from '../../../modules/sync/roomKeys';
 
@@ -19,11 +20,9 @@ export const useGuessArtLobby = () => {
     togglePlayerRemote,
     hasMinPlayers,
   } = useLobbyPlayers({
+    shared: true,
     storageKey: STORAGE_KEYS.GUESSART_LOBBY_PLAYERS,
-    defaultPlayers: [
-      { name: 'Player 1', isRemote: false },
-      { name: 'Player 2', isRemote: false },
-    ],
+    defaultPlayers: defaultPlayerNames(2),
     legacyStorageKeys: [STORAGE_KEYS.GUESSART_LOBBY_PLAYERS_LEGACY],
     minPlayers: 2,
   });

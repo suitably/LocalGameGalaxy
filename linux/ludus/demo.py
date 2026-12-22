@@ -11,12 +11,13 @@ _VALUE = "screenshots"
 
 ADDRESS = "http://192.168.1.20:3000"
 SONG_FOLDER = "~/Music/Party Games"
+ROOMS = "On (UDP 47800)"
 # Short enough not to wrap on the phone.
 _LOG = (
     "🚀 NEXUMIA SERVER RUNNING (HONO)",
     "📍 Local URL: http://localhost:3000",
     f"🌐 Network: {ADDRESS}",
-    "📡 Room listener: UDP 43210",
+    "[RoomListener] ready on UDP 47800",
 )
 
 
