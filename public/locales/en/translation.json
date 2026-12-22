@@ -1444,6 +1444,9 @@
       "new_game_confirm": "Do you really want to start a new round? Current game progress will be lost.",
       "new_high_score": "New high score!",
       "high_score_label": "Current high score",
+      "score_breakdown": "Rows: {{rows}}P | Columns: {{cols}}P | Diagonals: {{diagonals}}P",
+      "high_score_value_one": "{{count}} point",
+      "high_score_value_other": "{{count}} points",
       "play_again": "Play again",
       "solo_mode": "Single player",
       "room_connecting": "Connecting to the host …",
@@ -2247,6 +2250,20 @@
           "appliesNow": "Changes apply to the running game at once.",
           "appliesAll": "Changes apply at once for every device at the table.",
           "hostOnly": "Only the host can change the settings."
+        },
+        "help": {
+          "menu": "Let someone help me",
+          "explain": "The person you choose sees your cards on their own device and can play for you, until you turn it off or this game ends. Everyone at the table can find out who helps you.",
+          "nobody": "Nobody",
+          "granted": "{{name}} sees your cards and can play for you",
+          "stop": "Stop",
+          "switch": "Whose cards to show",
+          "mine": "My cards",
+          "table": "Table",
+          "hand": "{{name}}'s cards",
+          "handTurn": "{{name}} – their turn",
+          "helping": "You are helping {{name}}: these are their cards",
+          "helpedBy": "Helped by {{name}}"
         }
       },
       "showOnTv": "Show on TV",
@@ -2502,7 +2519,7 @@
     "language_preferences": "Language preferences",
     "ui_language": "UI language",
     "appearance_title": "Appearance",
-    "appearance_desc": "Colour mode of the app. TV mode is always dark.",
+    "appearance_desc": "Colour mode and text size on this device. TV mode is always dark.",
     "color_mode_system": "System",
     "color_mode_dark": "Dark",
     "color_mode_light": "Light",
@@ -2649,7 +2666,11 @@
     "source_title": "Source code",
     "source_desc": "Nexumia is free software under the GNU AGPL v3.0 or later. Get the source code on GitHub.",
     "source_open": "Source code",
-    "notify_open": "Set up notifications"
+    "notify_open": "Set up notifications",
+    "text_size_title": "Text size",
+    "text_size_standard": "Standard",
+    "text_size_large": "Large",
+    "text_size_xlarge": "Extra large"
   },
   "server": {
     "title": "Nexumia server connection",
@@ -4244,5 +4265,11 @@
     "re_separate_confirm_title": "Separate vocals again?",
     "re_separate_confirm_desc": "A separated vocal track already exists for this song. Do you really want to restart the vocal separation?",
     "re_separate_confirm_btn": "Separate again"
+  },
+  "localNetwork": {
+    "title": "Allow local network access",
+    "message": "Nexumia needs access to your local network to reach the companion server, other players’ devices and a TV. You can change this later in the Android settings for Nexumia, under Permissions > Nearby devices.",
+    "allow": "Allow",
+    "later": "Not now"
   }
 }

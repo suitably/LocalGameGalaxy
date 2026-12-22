@@ -1444,6 +1444,9 @@
       "new_game_confirm": "Möchtest du wirklich eine neue Runde starten? Der aktuelle Spielstand geht verloren.",
       "new_high_score": "Neuer Highscore!",
       "high_score_label": "Aktueller Highscore",
+      "score_breakdown": "Zeilen: {{rows}}P | Spalten: {{cols}}P | Diagonale: {{diagonals}}P",
+      "high_score_value_one": "{{count}} Punkt",
+      "high_score_value_other": "{{count}} Punkte",
       "play_again": "Nochmal spielen",
       "solo_mode": "Einzelspieler",
       "room_connecting": "Verbinde mit dem Host …",
@@ -2247,6 +2250,20 @@
           "appliesNow": "Änderungen gelten sofort im laufenden Spiel.",
           "appliesAll": "Änderungen gelten sofort für alle Geräte am Tisch.",
           "hostOnly": "Nur der Gastgeber kann die Einstellungen ändern."
+        },
+        "help": {
+          "menu": "Jemand soll mir helfen",
+          "explain": "Die gewählte Person sieht deine Karten auf ihrem eigenen Gerät und kann für dich spielen, bis du es abschaltest oder dieses Spiel endet. Alle am Tisch können erfahren, wer dir hilft.",
+          "nobody": "Niemand",
+          "granted": "{{name}} sieht deine Karten und kann für dich spielen",
+          "stop": "Beenden",
+          "switch": "Wessen Karten anzeigen",
+          "mine": "Meine Karten",
+          "table": "Tisch",
+          "hand": "Karten von {{name}}",
+          "handTurn": "{{name}} ist dran",
+          "helping": "Du hilfst {{name}}: Das sind fremde Karten",
+          "helpedBy": "Hilfe von {{name}}"
         }
       },
       "showOnTv": "Auf dem TV anzeigen",
@@ -2502,7 +2519,7 @@
     "language_preferences": "Spracheinstellungen",
     "ui_language": "Sprache der Benutzeroberfläche",
     "appearance_title": "Darstellung",
-    "appearance_desc": "Farbmodus der App. Der TV-Modus ist immer dunkel.",
+    "appearance_desc": "Farbmodus und Schriftgröße auf diesem Gerät. Der TV-Modus ist immer dunkel.",
     "color_mode_system": "System",
     "color_mode_dark": "Dunkel",
     "color_mode_light": "Hell",
@@ -2649,7 +2666,11 @@
     "source_title": "Quellcode",
     "source_desc": "Nexumia ist freie Software unter der GNU AGPL v3.0 oder später. Den Quellcode gibt es auf GitHub.",
     "source_open": "Quellcode",
-    "notify_open": "Benachrichtigungen einrichten"
+    "notify_open": "Benachrichtigungen einrichten",
+    "text_size_title": "Schriftgröße",
+    "text_size_standard": "Standard",
+    "text_size_large": "Groß",
+    "text_size_xlarge": "Sehr groß"
   },
   "server": {
     "title": "Nexumia Server Verbindung",
@@ -4244,5 +4265,11 @@
     "re_separate_confirm_title": "Gesangsspur erneut trennen?",
     "re_separate_confirm_desc": "Für diesen Song existiert bereits eine getrennte Gesangsspur. Möchtest du die Vokaltrennung wirklich erneut starten?",
     "re_separate_confirm_btn": "Erneut trennen"
+  },
+  "localNetwork": {
+    "title": "Zugriff auf das lokale Netzwerk erlauben",
+    "message": "Nexumia braucht Zugriff auf dein lokales Netzwerk, um den Companion-Server, die Geräte der Mitspielenden und einen Fernseher zu erreichen. Du kannst das später in den Android-Einstellungen von Nexumia unter Berechtigungen > Geräte in der Nähe ändern.",
+    "allow": "Erlauben",
+    "later": "Nicht jetzt"
   }
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   createPitchBundler,
+  createPitchSequence,
   frameCapturedAt,
   isNewerSeq,
   newestPitch,
@@ -13,7 +14,7 @@ const sung = (note: number) => ({ note, frequency: 440, volume: 0.5 });
 describe('createPitchBundler', () => {
   const setup = () => {
     const sent: PitchMessage[] = [];
-    return { sent, bundler: createPitchBundler((m) => sent.push(m)) };
+    return { sent, bundler: createPitchBundler((m) => sent.push(m), createPitchSequence()) };
   };
 
   it('sends three voiced frames per message with their age', () => {
@@ -48,7 +49,10 @@ describe('createPitchBundler', () => {
 
   it('does not hold a frame longer than maxWaitMs', () => {
     const sent: PitchMessage[] = [];
-    const bundler = createPitchBundler((m) => sent.push(m), { maxFrames: 10, maxWaitMs: 100 });
+    const bundler = createPitchBundler((m) => sent.push(m), createPitchSequence(), {
+      maxFrames: 10,
+      maxWaitMs: 100,
+    });
     bundler.push(sung(60), 0);
     bundler.push(sung(60), 100);
     expect(sent).toHaveLength(1);

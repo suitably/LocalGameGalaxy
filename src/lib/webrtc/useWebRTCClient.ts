@@ -190,7 +190,7 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
 
           if (optionsRef.current.autoConnect) {
             setTimeout(() => {
-              if (!isWebRTCConnectedRef.current) {
+              if (!isWebRTCConnectedRef.current && optionsRef.current.autoConnect) {
                 connectRef.current?.();
               }
             }, RECONNECT_DELAY_MS);
@@ -319,9 +319,12 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
       const timeout = setTimeout(() => {
         connect();
       }, 1000); // 1s delay on initial mount helps cleanup Previous tracks
-      return () => clearTimeout(timeout);
+      return () => {
+        clearTimeout(timeout);
+        cleanup(); // switched off (or another party): let go of the old connection
+      };
     }
-  }, [connect, autoConnect]);
+  }, [connect, autoConnect, cleanup]);
 
   useRetryOnResume(autoConnect, isWebRTCConnectedRef, lastConnectAtRef, connectRef);
 

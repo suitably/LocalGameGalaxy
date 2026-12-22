@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { settingsCardSx } from '../../../components/settings/settingsStyles';
 import { useColorModePreference } from '../../../context/colorModeContext';
 import { COLOR_MODE_PREFERENCES, type ColorModePreference } from '../../../lib/colorMode';
+import { TextSizeSetting } from './TextSizeSetting';
 
 const ICONS: Record<ColorModePreference, React.ReactNode> = {
   system: <BrightnessAutoIcon fontSize="small" />,
@@ -15,7 +16,7 @@ const ICONS: Record<ColorModePreference, React.ReactNode> = {
   light: <LightModeIcon fontSize="small" />,
 };
 
-/** System / dark / light setting (DESIGN.md §9). TV views stay dark regardless. */
+/** System / dark / light and text size (DESIGN.md §9). TV views stay dark regardless. */
 export const AppearanceSettings: React.FC = () => {
   const { t } = useTranslation();
   const { preference, setPreference } = useColorModePreference();
@@ -37,12 +38,13 @@ export const AppearanceSettings: React.FC = () => {
         aria-label={t('settings.appearance_title')}
       >
         {COLOR_MODE_PREFERENCES.map((mode) => (
-          <ToggleButton key={mode} value={mode} sx={{ gap: 1 }}>
+          <ToggleButton key={mode} value={mode} sx={{ gap: 1, minWidth: 0, flexWrap: 'wrap' }}>
             {ICONS[mode]}
             {t(`settings.color_mode_${mode}`)}
           </ToggleButton>
         ))}
       </ToggleButtonGroup>
+      <TextSizeSetting />
     </Paper>
   );
 };

@@ -45,13 +45,17 @@ npm run preview    # serve dist/ locally
 
 ## 3. Android (Capacitor)
 
-`capacitor.config.ts`: `appId` `com.localgamegalaxy.melodiq`, `appName` `Nexumia`, `webDir` `dist`, plugins `SplashScreen`, `StatusBar`; safe areas via `capacitor-plugin-safe-area` (see [styling](styling.md)). `android/app/build.gradle`: `versionName` `1.1.0`, `versionCode` 2.
+`capacitor.config.ts`: `appId` `com.localgamegalaxy.melodiq`, `appName` `Nexumia`, `webDir` `dist`, plugins `SystemBars` (`insetsHandling: 'css'`), `SplashScreen`, `StatusBar`; safe areas via `capacitor-plugin-safe-area` (see [styling](styling.md)). `android/app/build.gradle`: `versionName` `1.1.0`, `versionCode` 2.
 
 ```bash
 npm run build
 npx cap sync android
 cd android && ./gradlew assembleDebug        # local; needs Android SDK (android/local.properties → sdk.dir)
 ```
+
+**Toolchain (Capacitor 9, #965).** `minSdk` 26 (Android 8), `compileSdk` / `targetSdk` 37, AGP 9.4, Gradle 9.8, JDK 21, Node 24 (`android/variables.gradle`). Release builds run R8 (`minifyEnabled true`; Capacitor's consumer rules keep the plugin classes). `android.yml` builds the debug APK and a debug-signed release APK (`-PdebugSignedRelease`, artifact `nexumia-test-apks`) on pull requests that touch `android/`, `capacitor.config.ts` or `package-lock.json`.
+
+**Local network (Android 17).** `ACCESS_LOCAL_NETWORK` is a runtime permission from API 37. `LocalNetworkPrompt` (`src/features/localNetwork/`) explains it once at app start, then `LocalNetworkPlugin.java` requests it (`src/lib/localNetwork.ts`).
 
 **Android TV (#917).** The same APK installs on Android TV: `AndroidManifest.xml` adds the `LEANBACK_LAUNCHER` category, `android:banner` (`res/drawable-xhdpi/banner.png`, 320×180, the lock-up on ink) and declares `android.software.leanback`, touchscreen, camera and microphone as not required. `TvDevicePlugin.java` (registered in `MainActivity`) tells the web layer whether it runs on a TV (`src/lib/tvDevice.ts`); then the app starts on the "Use as screen" page (`/tv`) and pairs with a host phone ([webrtc-signaling](webrtc-signaling.md#tv-app-pairing-room-917)). There is no store listing; sideloading: [operations/android-release.md §6](../operations/android-release.md#6-install-on-an-android-tv-sideload).
 

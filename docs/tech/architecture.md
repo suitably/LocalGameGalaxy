@@ -35,7 +35,7 @@ sources:
 | UI          | MUI 7 (`src/lib/theme.ts`)                                                                                                                                                               |
 | State       | React state / `useReducer` / context; layout split into segregated contexts (§3.4)                                                                                                       |
 | Persistence | `src/lib/storage.ts` (`STORAGE_KEYS`, memory fallback), IndexedDB via Dexie 4 or raw IDB helpers ([persistence](persistence.md))                                                         |
-| Mobile      | Capacitor 8, Android only (`android/`, appId `com.localgamegalaxy.melodiq`)                                                                                                              |
+| Mobile      | Capacitor 9, Android only (`android/`, appId `com.localgamegalaxy.melodiq`)                                                                                                              |
 | i18n        | i18next, `de` + `en` ([i18n-strategy](i18n-strategy.md))                                                                                                                                 |
 | Sync        | public WSS MQTT (`MqttMailboxService`), `BroadcastChannel`, WebRTC via `simple-peer` + WebTorrent trackers, Web Push / ntfy ([sync-protocol](sync-protocol.md))                          |
 | Hosting     | Cloudflare Workers static assets (`wrangler.jsonc`, deployed by `ci.yml`)                                                                                                                |

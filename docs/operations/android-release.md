@@ -23,7 +23,7 @@ This runbook outlines the workflow for compiling, signing, testing, and releasin
 
 Before building the Android package, ensure the host machine has the following dependencies:
 
-1. **Java Development Kit (JDK)**: JDK 17 (required by Android Gradle Plugin).
+1. **Java Development Kit (JDK)**: JDK 21 (required by Capacitor 9).
    - Check version: `java -version`
 2. **Android Studio & SDK**: Install Android Studio and compile-tools. Ensure `$ANDROID_HOME` is exported in your environment:
    ```bash

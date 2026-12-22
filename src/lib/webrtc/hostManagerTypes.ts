@@ -1,16 +1,25 @@
-import type SimplePeer from 'simple-peer';
 import type { WireMessage } from './trackerProtocol';
 
 /** Listener for application messages from a phone (heartbeat and `identify` are handled before). */
 export type HostMessageListener = (peerId: string, message: WireMessage) => void;
 
 /**
+ * The connection to one phone: its own `simple-peer` data channel, or a phone reached over the
+ * party room's star (`logic/lineLink.ts`).
+ */
+export interface DataPeer {
+  readonly connected: boolean;
+  send(line: string): void;
+  destroy(): void;
+}
+
+/**
  * Base type for a remote peer entry stored in the peers Map.
  * Subclasses extend this to add domain-specific state (e.g., audio processing nodes).
  */
 export type RemotePeerBase = {
-  /** The SimplePeer WebRTC connection instance for this peer. */
-  peer: SimplePeer.Instance;
+  /** The connection to this peer. */
+  peer: DataPeer;
   /** Unique host-assigned UUID for this peer session. */
   peerId: string;
   /** The connection ID assigned by the Phone during its signaling offer. Used to match tracker signals. */
@@ -41,12 +50,7 @@ export interface WebRTCHostManagerCallbacks<T extends RemotePeerBase> {
     deviceId?: string,
   ) => void;
   onMessage?: HostMessageListener;
-  createRemotePeer?: (
-    peerId: string,
-    connectionId: string,
-    name: string,
-    peer: SimplePeer.Instance,
-  ) => T;
+  createRemotePeer?: (peerId: string, connectionId: string, name: string, peer: DataPeer) => T;
   onPeerCreated?: (peerId: string, peer: T) => void;
   onPeerRemoved?: (peerId: string, peer: T) => void;
 }
