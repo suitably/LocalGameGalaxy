@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { melodiqFetch } from '../api/melodiqFetch';
 import type { SongMeta } from '../db';
 import type { DownloadJob } from './useDownloads';
-import type { QueueItem } from './useQueue';
+import type { QueueItem } from './queueContext';
 
 interface UseDownloadSyncProps {
   isClient: boolean;

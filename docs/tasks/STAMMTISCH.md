@@ -1,15 +1,15 @@
 ---
 type: Task
 title: 'Stammtisch: a saved party room with remote help (act for a player, show markers)'
-description: 'Spec for a persistent, named party room that every member re-enters with one tap (optionally on app start), plus two ways to help another player from your own device: act for their seat, or place a marker on their screen that shows where to tap. Slices 1-5 are merged; only slice 6 (help in Spieltisch card games, larger-type setting) is open.'
+description: 'Spec for a persistent, named party room that every member re-enters with one tap (optionally on app start), plus two ways to help another player from your own device: act for their seat, or place a marker on their screen that shows where to tap. All six slices are done.'
 tags: [party, room-game, stammtisch, assist, markers, kniffel, spec]
 status: stable
 generated:
   at: 2026-11-22T12:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-21
-  method: 'Slices 1-5 and both former unverified notes checked with grep on main fec0217: src/lib/storageKeys.ts, src/features/party/logic/stammtisch.ts, src/modules/party/{hooks/usePartyRoomGame,hooks/useSealedPartyGame,hooks/useRoomMarkers,logic/partyHelp,logic/universalPartyManager}.ts, src/modules/room-game/{useRoomReducer,roomSync,roomSnapshot}.ts, src/games/kniffel/logic/kniffelRoom.ts, src/games/tabletop/scripted/{hooks/useRoomSession,logic/sessionStore}.ts.'
+  at: 2026-12-22
+  method: 'Slice 6 built with tests and a browser run (three devices, Schwimmen). Slices 1-5 and both former unverified notes checked with grep on main fec0217: src/lib/storageKeys.ts, src/features/party/logic/stammtisch.ts, src/modules/party/{hooks/usePartyRoomGame,hooks/useSealedPartyGame,hooks/useRoomMarkers,logic/partyHelp,logic/universalPartyManager}.ts, src/modules/room-game/{useRoomReducer,roomSync,roomSnapshot}.ts, src/games/kniffel/logic/kniffelRoom.ts, src/games/tabletop/scripted/{hooks/useRoomSession,logic/sessionStore}.ts.'
 sources:
   - 'src/features/party/hooks/usePartyRoomGame.ts'
   - 'src/modules/party/logic/universalPartyManager.ts'
@@ -77,7 +77,7 @@ sources:
 3. **Act for a player** — `PartyPlayer.helpers`, consent switch in the lobby (own entry only), authorize wrapper + `canActFor` in `usePartyRoomGame`, Kniffel UI uses it, "X did Y for you" notice. Tests for the wrapper (pure function in `features/party/logic/`).
 4. **Markers** — `useRoomMarkers` + `RoomMarkerLayer` + header "Show" action; tag Kniffel elements; then Knister and Qwixx. Docs: `sync-protocol.md` (new live channel).
 5. **Kniffel international rules** — logic, tests, table setting.
-6. Later, separate decision: help in Spieltisch card games (needs the helped seat's sealed packet on the helper's device) and a larger-type display setting.
+6. Help in Spieltisch card games (the helped seat's sealed view on the helper's device) and a larger-type display setting (#1162, decisions in §5).
 
 ## 5. Decisions on the open points (maintainer, 2026-11-22)
 
@@ -88,6 +88,8 @@ sources:
 - **Help scope (slice 3):** a grant applies to everyone in the room by default; the player can narrow it to chosen players.
 - **Markers (slice 4):** need no grant — they only point, never act.
 - **Open Stammtisch on start (slice 1):** off by default, switched on per device.
+- **Card-game help (slice 6, 2026-12-22, decided by the agent for #1162):** the helped player names one person on their own device (header menu "Let someone help me"), per match, revocable; only then does that device get the hand, sealed for it. It is separate from the dice-game grant (`PartyPlayer.helpers`), which never shows cards. Reasons: [open-questions, resolved 2026-12-22](../open-questions.md). Implementation: [tabletop-scripted-games §3](../tech/tabletop-scripted-games.md).
+- **Larger type (slice 6, same decision):** global per-device setting with three steps (`src/lib/textSize.ts`), not tied to a room.
 
 ## 6. Progress
 
@@ -98,4 +100,4 @@ sources:
 | 3     | done (Kniffel turn, Knister sheet picker, Qwixx roll only: its sheets stay on the owner's device) |
 | 4     | done (Kniffel, Knister, Qwixx targets)                                                            |
 | 5     | done (party room; the single-device game keeps the house rules)                                   |
-| 6     | open (needs a separate decision, §4)                                                              |
+| 6     | done (scripted card games in a party room; text size is app-wide)                                 |

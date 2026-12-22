@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SongMeta } from '../db';
-import type { QueueItem } from '../hooks/useQueue';
+import type { QueueItem } from '../hooks/queueContext';
 import { hostQueueActionForPhones } from './queueRoom';
 import {
   cachedPhoneThumbnail,

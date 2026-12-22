@@ -1,0 +1,1 @@
+- A text size setting (Standard, Large, Extra large) under Settings → General → Appearance, for this device.

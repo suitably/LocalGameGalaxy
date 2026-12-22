@@ -24,6 +24,16 @@ Start the app (Node.js and PyGObject with GTK4/libadwaita installed):
 cd linux && PYTHONPATH=../../phosh-toolkit/lib:. /usr/bin/python3 -m ludus
 ```
 
+## Screenshots
+
+`LUDUS_DEMO=screenshots` starts the app with fixed demo data and without
+a server; `release.toml` lists the shots that CI takes this way:
+
+```sh
+LUDUS_DEMO=screenshots ../phosh-toolkit/scripts/screenshot.sh -i de.nexumia.Ludus \
+  -a app.server-log -o shot.png -- env PYTHONPATH=linux:../phosh-toolkit/lib /usr/bin/python3 -m ludus
+```
+
 ## Tests
 
 ```sh
@@ -48,6 +58,13 @@ python3 linux/flatpak/trim-npm-sources.py server/package-lock.json linux/flatpak
 The second command drops the packages npm installs on other platforms
 only (native TypeScript and esbuild builds for Windows, macOS, ...);
 without it the app's source bundle grows by about 260 MB.
+
+CI (workflow "Linux app") fails when the two files do not match. The same
+check runs locally, without network:
+
+```sh
+python3 linux/flatpak/check-npm-sources.py
+```
 
 The room listener's Go modules are listed in
 `flatpak/listener-go-sources.json`. Regenerate it after every change of

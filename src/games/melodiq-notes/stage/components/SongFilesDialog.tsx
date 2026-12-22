@@ -1,5 +1,4 @@
 import {
-  Alert,
   Button,
   DialogActions,
   DialogContent,
@@ -23,6 +22,7 @@ import { ScoreAlignmentLine } from './ScoreAlignmentLine';
 import { SongFileRowItem } from './SongFileRowItem';
 import { SongFilesAddBar } from './SongFilesAddBar';
 import { useIsPhone } from '../../../../hooks/useBreakpoint';
+import { ErrorAlert } from '../../components/ErrorAlert';
 
 interface SongFilesDialogProps {
   song: CompanionSong;
@@ -87,11 +87,7 @@ export function SongFilesDialog({ song: initial, onClose }: SongFilesDialogProps
     >
       <DialogContent>
         <Stack spacing={2}>
-          {m.error && (
-            <Alert severity="error" onClose={m.clearError}>
-              {k('action_error', { error: m.error })}
-            </Alert>
-          )}
+          <ErrorAlert error={m.error} onClose={m.clearError} />
           {canEditSongMeta(m.song) ? (
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
               <TextField

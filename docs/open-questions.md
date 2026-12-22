@@ -12,10 +12,25 @@ Found by the [2026-10-18 docs-vs-code audit](reports/2026-10-18-docs-vs-code-aud
 - Q36 **[user]** game-rule questions from the logic audit (Word Guess streak, Schwimmen draw, Werewolf factions, Kniffel/Qwixx/Skat rule variants and others): 17 items, nothing changed until decided. [tasks/LOGIC-AUDIT-2026-12.md](tasks/LOGIC-AUDIT-2026-12.md#questions-for-the-maintainer)
 - Q42 **[user]** Stammtisch help grant: the decision of 2026-11-22 ([STAMMTISCH](tasks/STAMMTISCH.md) §5) lets a player narrow a grant to chosen players, but the code only knows everyone (`PlayerHelpers = 'all'` in `src/modules/party/logic/universalPartyManager.ts`). Build the narrowing, or keep all-or-nothing and change the decision.
 - Q43 **[user]** resuming sealed games: [STAMMTISCH](tasks/STAMMTISCH.md) §5 says a sealed match continues when the old host returns with its persisted state. The Spieltisch host saves it (`useRoomSession.ts`), but Werewolf and Imposter (`useSealedPartyGame`) store nothing, so a reload of the host page loses the match. Persist their state on the host, or accept the loss.
+- Q46 sealed room games trust the sender: `SealedRoomPeer` accepts a message's self-declared `from` and announced key, so a modified client with the room key can read another seat's sealed view (card hands, card help, Imposter/Werewolf roles). Accepted for now (room members are trusted, [tabletop-scripted-games §3](tech/tabletop-scripted-games.md)); follow-up [#1228](https://github.com/suitably/LocalGameGalaxy/issues/1228).
+
+## Resolved 2026-12-22
+
+- Stammtisch slice 6 (#1162), decided by the agent on the maintainer's authorisation (accessibility first, reuse what exists):
+  - **Card-game help:** a helper may see the helped hand, only after the helped player names them on their own device. Exactly **one** named person (never "everyone": others at the table are opponents), **per match** (not the room-wide `PartyPlayer.helpers` grant, which never shows cards), revocable with one tap, gone when the match ends. Watchers can be chosen too. The grant is public in the table state, and every move done for the player is announced to them. Markers alone are not enough: they only work if the helper sees the same element, and a sealed hand is never on the helper's screen.
+  - **Larger type:** a **global** setting per device (the need does not start or end with a Stammtisch), as a **scale** of three steps (Standard, Large 115 %, Extra large 130 %) rather than one step: needs differ, and three named buttons stay easy to choose. Settings → General → Appearance.
+
+## Resolved 2026-12-22
+
+- One place for game strings (GAME-CATALOG-RESTRUCTURE 6.2, #1161) → decided by the implementing agent on the maintainer's authorisation (option B): all strings in `public/locales`, the five per-game bundles are gone. [ADR-0011 item 8](adr/0011-one-game-catalogue.md#decision), [i18n-strategy](tech/i18n-strategy.md)
 
 ## Resolved 2026-12-15
 
 - Q28 Melodiq TV paths → maintainer decision (2026-12-15): Melodiq keeps one TV path, the network screen (`/games/melodiq/tv?role=screen`, WebRTC, #915/#916). The popup TV window (BroadcastChannel `melodiq_tv_control`) and the Cast/Presentation API path are removed; phones, TV and mirror render from one host state stream (`logic/hostStateStream.ts`). Plan: [melodiq-simplify-tv-and-state](tasks/melodiq-simplify-tv-and-state.md). This narrows Q4 and Q27 below; Q26 (room transport over WebRTC) is unaffected.
+
+## Resolved 2026-12-22
+
+- Word Guess group mode in the party room (catalogue step 4.3, #1158) → decided under the maintainer's delegation: **built** as a race on one shared word. (1) Wanted: it was the only word game of the hub without a room mode, and the sealed room-game pattern already covers it. (2) One word per round for everyone, drawn in the host's language; fewest guesses wins, then time on the host's clock; separate words would not be comparable. (3) Room rounds count for neither the daily streak nor the statistics or history: the word is not the daily one, and a race is a different game; only a per-room win count is kept. (4) The word is hidden: `useSealedPartyGame`, so phones get no word and no other player's letters before the round ends. [game catalog](tech/game-catalog.md)
 
 ## Resolved 2026-12-11
 

@@ -210,6 +210,8 @@ export const STORAGE_KEYS = {
   LANGUAGE_LEGACY: 'language',
   /** Colour mode setting: `system` | `dark` | `light` (src/lib/colorMode.ts, DESIGN.md §9). */
   COLOR_MODE: 'lgg_color_mode',
+  /** Text size of this device (`lib/textSize.ts`). */
+  TEXT_SIZE: 'lgg_text_size',
   EXCALIDRAW_LIBRARY: 'guessart_excalidraw_library',
   /** Switches `debug`/`info` log output on: `1` (all scopes) or a comma-separated scope list (src/lib/logger.ts). */
   DEBUG_LOG: 'lgg_debug_log',
