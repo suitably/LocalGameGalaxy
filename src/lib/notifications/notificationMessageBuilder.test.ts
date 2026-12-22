@@ -1,7 +1,14 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import deLocale from '../../../public/locales/de/translation.json';
+import { PUBLIC_APP_URL } from '../publicAppUrl';
 import type { NotificationCopy } from './notificationTypes';
 import { buildGameDeepLink, buildTurnNotificationMessage } from './notificationMessageBuilder';
+
+const native = vi.hoisted(() => ({ value: false }));
+vi.mock('@capacitor/core', async (original) => {
+  const core = await original<typeof import('@capacitor/core')>();
+  return { ...core, Capacitor: { ...core.Capacitor, isNativePlatform: () => native.value } };
+});
 
 vi.mock('../i18n', () => ({
   default: {
@@ -24,6 +31,21 @@ const storyCopy: NotificationCopy = {
 };
 
 describe('notificationMessageBuilder', () => {
+  describe('link without a given origin', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it.each([
+      ['the page itself in a browser', false, 'http://192.168.1.5:5173', 'http://192.168.1.5:5173'],
+      ['the hosted app in the Android app', true, 'https://localhost', PUBLIC_APP_URL],
+    ])('names %s', (_, isNative, origin, expected) => {
+      native.value = isNative;
+      vi.stubGlobal('window', { location: { origin, pathname: '/' } });
+      expect(buildGameDeepLink({ gameType: 'guessart', gameId: 'g1' })).toBe(
+        `${expected}/#/games/guessart?gameId=g1`,
+      );
+    });
+  });
+
   describe('buildGameDeepLink', () => {
     it('generates a clean hash link with gameId, player and relay', () => {
       const link = buildGameDeepLink({
