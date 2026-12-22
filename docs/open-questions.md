@@ -13,6 +13,10 @@ Found by the [2026-10-18 docs-vs-code audit](reports/2026-10-18-docs-vs-code-aud
 - Q42 **[user]** Stammtisch help grant: the decision of 2026-11-22 ([STAMMTISCH](tasks/STAMMTISCH.md) §5) lets a player narrow a grant to chosen players, but the code only knows everyone (`PlayerHelpers = 'all'` in `src/modules/party/logic/universalPartyManager.ts`). Build the narrowing, or keep all-or-nothing and change the decision.
 - Q43 **[user]** resuming sealed games: [STAMMTISCH](tasks/STAMMTISCH.md) §5 says a sealed match continues when the old host returns with its persisted state. The Spieltisch host saves it (`useRoomSession.ts`), but Werewolf and Imposter (`useSealedPartyGame`) store nothing, so a reload of the host page loses the match. Persist their state on the host, or accept the loss.
 
+## Resolved 2026-12-22
+
+- Q44 may `src/modules` use the shared UI primitives? (#1046, decided by the agent with the maintainer's authorisation) → yes, by allow-listing leaf files: `ConfirmDialog`, `DialogTitleBar`, `EmptyState` and `LoadingState` are import targets for every layer (`LEAF_UI_PRIMITIVES` in `scripts/lib/layer-rules.mjs`), and rule 14 fails when one of them imports more than react, MUI, react-i18next, `src/lib` or another of them. Rejected: a new `src/ui/` layer (about 60 import sites move for the same guarantee) and keeping module copies (drift). Add a primitive to the list only when a lower layer needs it. [architecture §3](tech/architecture.md)
+
 ## Resolved 2026-12-15
 
 - Q28 Melodiq TV paths → maintainer decision (2026-12-15): Melodiq keeps one TV path, the network screen (`/games/melodiq/tv?role=screen`, WebRTC, #915/#916). The popup TV window (BroadcastChannel `melodiq_tv_control`) and the Cast/Presentation API path are removed; phones, TV and mirror render from one host state stream (`logic/hostStateStream.ts`). Plan: [melodiq-simplify-tv-and-state](tasks/melodiq-simplify-tv-and-state.md). This narrows Q4 and Q27 below; Q26 (room transport over WebRTC) is unaffected.
