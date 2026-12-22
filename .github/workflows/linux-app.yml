@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: nexumia-de/phosh-toolkit
-          ref: 3cf8d3f4d6f6c51a33ca34e8a1248b38da434f00 # v0.10.0
+          ref: 8ce45addcb6f717e48f46230443a6bb15eadc98a # v0.15.0
           path: phosh-toolkit
       - name: Install dependencies
         run: |
