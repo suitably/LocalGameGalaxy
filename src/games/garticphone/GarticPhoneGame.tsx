@@ -1,8 +1,14 @@
 import React from 'react';
-import { Box } from '@mui/material';
+import { Box, Typography } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useFollowPartyLobby, PartyRoomNotices, SkipAwayPlayers } from '../../modules/party';
+import {
+  getGarticParticipants,
+  isPlayerFinishedCurrentRound,
+  isPlayingGartic,
+} from './garticEngine';
 import { GarticPromptStep } from './components/GarticPromptStep';
 import { GarticDrawingStep } from './components/GarticDrawingStep';
 import { GarticGuessingStep } from './components/GarticGuessingStep';
@@ -12,7 +18,6 @@ import { GarticStatusChips } from './components/GarticStatusChips';
 import { GarticSpectatorView } from './components/GarticSpectatorView';
 import { useGarticGameState } from './hooks/useGarticGameState';
 import { useGarticHeader } from './hooks/useGarticHeader';
-import { isPlayerFinishedCurrentRound } from './garticEngine';
 
 interface GarticPhoneGameProps {
   onBackToMenu?: () => void;
@@ -24,6 +29,7 @@ export const GarticPhoneGame: React.FC<GarticPhoneGameProps> = ({
   initialRoomId,
 }) => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const {
     gameState,
@@ -50,6 +56,8 @@ export const GarticPhoneGame: React.FC<GarticPhoneGameProps> = ({
   const playing = gameState.phase !== 'reveal' && gameState.phase !== 'finished';
   useWakeLock(playing && gameState.phase !== 'lobby');
   const spectating = !myPlayer && playing && gameState.players.length > 0;
+  // Joined after the start: no book, so wait for the next game (the album is shown to them too).
+  const waitingForNextGame = !!myPlayer && playing && !isPlayingGartic(gameState, myPlayer.id);
 
   const handleEndGame = () => {
     endGame();
@@ -80,7 +88,9 @@ export const GarticPhoneGame: React.FC<GarticPhoneGameProps> = ({
       {isPartyHost && (gameState.phase === 'drawing' || gameState.phase === 'guessing') && (
         <SkipAwayPlayers
           roomId={roomId}
-          players={gameState.players.filter((p) => !isPlayerFinishedCurrentRound(gameState, p.id))}
+          players={getGarticParticipants(gameState).filter(
+            (p) => !isPlayerFinishedCurrentRound(gameState, p.id),
+          )}
           step={String(gameState.roundIndex)}
           onSkip={skipPlayer}
         />
@@ -116,6 +126,10 @@ export const GarticPhoneGame: React.FC<GarticPhoneGameProps> = ({
       >
         {spectating ? (
           <GarticSpectatorView state={gameState} />
+        ) : waitingForNextGame ? (
+          <Typography color="text.secondary" textAlign="center" sx={{ px: 2, py: 3 }}>
+            {t('gartic.waitingNextGame')}
+          </Typography>
         ) : hasSubmitted && gameState.phase !== 'reveal' && gameState.phase !== 'finished' ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', py: { xs: 1, sm: 3 } }}>
             <GarticWaitingStatus state={gameState} myPlayerId={myPlayer?.id || myPlayerId} />

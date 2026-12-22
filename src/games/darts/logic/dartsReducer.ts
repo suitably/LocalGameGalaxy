@@ -1,4 +1,14 @@
-import type { DartThrow, GameMode, GameSettings, PersistedState, Player, Turn } from './dartsTypes';
+import type {
+  DartsResult,
+  DartThrow,
+  GameMode,
+  GameSettings,
+  PersistedState,
+  Player,
+  Turn,
+} from './dartsTypes';
+
+export const COUNT_UP_ROUNDS = 8;
 
 export type DartsState = PersistedState;
 
@@ -73,6 +83,35 @@ export function evaluateThrow(
   return { newScore, isBusted, isWinner };
 }
 
+/** The running count-up round, 1 to COUNT_UP_ROUNDS; a round is one turn per player. */
+export function countUpRound(state: DartsState): number {
+  return Math.min(Math.floor(state.turns.length / state.players.length) + 1, COUNT_UP_ROUNDS);
+}
+
+/**
+ * Count-up ends after COUNT_UP_ROUNDS, but only on a full round: games saved before the limit
+ * existed can be longer and stop mid-round, and they first finish that round.
+ */
+function countUpOver({ players, turns, currentTurnThrows }: DartsState): boolean {
+  const fullRound = turns.length % players.length === 0 && currentTurnThrows.length === 0;
+  return fullRound && turns.length >= COUNT_UP_ROUNDS * players.length;
+}
+
+/** Derived from the turns, so saved games need no extra field and undo reopens a game. */
+export function getDartsResult(state: DartsState): DartsResult {
+  const { settings, players, turns, winner } = state;
+  if (winner) return { status: 'won', winnerId: winner };
+  if (settings.mode !== 'count_up' || !countUpOver(state)) {
+    return { status: 'running' };
+  }
+  const totals = players.map((p) => calculatePlayerScore(settings.mode, turns, [], null, p.id));
+  const best = Math.max(...totals);
+  const leaders = players.filter((_, i) => totals[i] === best).map((p) => p.id);
+  return leaders.length === 1
+    ? { status: 'won', winnerId: leaders[0] }
+    : { status: 'draw', playerIds: leaders };
+}
+
 export function createInitialState(saved: PersistedState | null): DartsState {
   return (
     saved ?? {
@@ -94,7 +133,7 @@ function resetProgress(state: DartsState): DartsState {
 }
 
 function addThrow(state: DartsState, throwData: DartThrow): DartsState {
-  if (state.winner) return state;
+  if (getDartsResult(state).status !== 'running') return state;
   const { players, currentPlayerIndex, settings, currentTurnThrows, turns } = state;
   const currentPlayer = players[currentPlayerIndex];
   const isCountDown = settings.mode === '301' || settings.mode === '501';

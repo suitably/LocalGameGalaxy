@@ -60,14 +60,14 @@ A deliberate trade-off, not a protection against a determined player:
 - **The owner of the chosen standby device** can read the whole running game (every role, word and hand) with developer tools, from the moment the host chooses it. "Never shown" is about the app's screens only. The lobby says this before the host confirms the choice.
 - **Whoever hosts** can do the same: the host's device always holds the whole state. This includes a new host after a handover or a takeover.
 - **Any device in the room can claim the host role**: room messages are not signed, so a modified client can publish a state that names itself host. It does not get a running sealed game that way (the mirror goes only where the host's own device decided), but it can run the next one.
-- A guest that sends `hello` with another player's id gets **that seat's view** (`sealCrypto.ts`), as before this change. It does not get the mirror.
-- **Trust on first use:** a device is known by the first key heard for its player id in this room. If a second key claims the same id, no mirror goes to or comes from that id, and the lobby says so. So a modified client that announces a key for someone else's id is noticed as soon as the real device is in the room too.
-- **Stammtisch:** members keep one player id that all members know, and the known keys last only as long as the browser session. While a member is absent, a modified client can therefore pose as that member with its own key, and nothing contradicts it until the real device comes back. A host that chooses this "member" as backup gives the copy to the wrong device. Choose a backup only if you see that player at the table. Remembering keys across days is open: Q47 in [open questions](../open-questions.md).
+- A guest that sends `hello` with another player's id gets nothing it can open since #1228 ([ADR-0015 §5](../adr/0015-two-host-devices.md#5-a-device-is-known-by-its-key)).
+- **Trust on first use:** a device is known by the first key heard for its player id. While a second key claims the same id, no mirror goes to or comes from that id, and the host is asked which device is the player.
+- **Stammtisch:** members keep one player id that all members know. A device that saved the Stammtisch also keeps their keys (Q47, resolved with #1228), so nobody can pose as an absent member it has met.
 - **Open-state games** (dice games, GuessArt, Storyteller, Gartic Phone) hold no secrets from the room's devices: everyone receives the whole state. **The new host's own copy becomes authoritative without any check**: a modified client that becomes host can change scores or drawings, as any host can.
 
 ## How it works
 
-1. Each device has a lasting key pair (`sealed/deviceSealKey.ts`, IndexedDB, private key not extractable) and announces the public key with its presence ping (`sealKey`). The others keep the first key per player id (`partyStandby.ts`, session storage).
+1. Each device has a lasting key pair (`sealed/deviceSealKey.ts`, IndexedDB, private key not extractable) and announces the public key with its presence ping (`sealKey`). The others keep the first key per player id (`partyDeviceKeys.ts`, session storage; for a saved Stammtisch local storage).
 2. The host chooses the standby (`chooseStandby`). The choice stays on the host's device; the room is only told its result (`PartyRoomState.standby`), which no other device can turn into a mirror; if a room message claims another choice, the host puts its own above it (`mergeStandby`). It ends with the host change, when the player is removed and while the device announces no listener. The chosen device is also first in the takeover order (`rankHosts`).
 3. `universalPartyManager` tells the kept room peers who hosts, who the standby is, and on this device to whom or from whom mirrors go (`setRoomRole`, `partyStandby.roleFor`). This also works while no page shows the game.
 4. The sealed host sends `{kind: 'mirror', from, to, box}`. Sender, receiver, channel, `rev` and `epoch` are inside the box, so an old, returned or foreign box is refused.
@@ -89,30 +89,37 @@ It has its own sync (`useTabletopSync`) and redacts hands and hidden zones per s
 - **Not carried over:** undo history, a running Workshop Lua script's variables, and card animations. Seats send their keys again and get their hands back.
 - **Size limit:** the first full table is larger than the `STATE_SNAPSHOT` a joining phone gets (base64 of the sealed box, about a third more), so the largest imports can pass for phones and still be too big for the direct connection's 4,096,000 characters.
 
-Checked over two real room listeners in headless Chromium (`scripts/e2e/room-listener.mjs`, scenarios 6 and 7) and in `tableMirrorPeer.test.ts`.
+Checked over two real room listeners in headless Chromium (`scripts/e2e/room-listener.mjs`, scenarios 8 and 9) and in `tableMirrorPeer.test.ts`.
+
+Limits around the change:
+
+- Moves made while the host changes can be lost: those the old host takes after the new one adopted the copy, those of the new host's own player before the table arrives, and, with a lost host, those made while waiting. The tabletop intents carry no move ids (`EarlyMoves` / `HandledMoves` of the room games are not used here), so nothing is sent again; a lost move is made again by hand. None is applied twice.
+- A table whose sealed copy exceeds one message of the direct connection (4,096,000 characters) is not backed up, and is not split into several messages. The receiver drops the copy it had, so a lost host then means a lost table; the host is told. The backup resumes once the table fits again.
+- A host takes over another device's table only after the room has named another host and then this one again, and only from a later run; a reloaded old host cannot overwrite it by being newer. Once the returned host has played on, the other table no longer counts, so a move it makes before that table arrives wins over everything played in between. A host that the room no longer names drops its table when the named host sends one.
 
 ## Limits
 
+- A reload of the host's page is not a host change, so no mirror helps. Word Guess keeps the host's state in that tab's session storage for it, also on a device that got the room by handover or takeover (`keep`, `src/modules/party/logic/sealedGameKeep.ts`, #1249); Imposter and Werewolf do not yet (Q43).
 - Without a chosen standby, a sealed game is still lost with its host. The same goes for a takeover by another device.
 - A new host has to choose its own standby.
 - In a scripted card game, help between players (`SealedGame.helpersOf`) goes on after a host change: the grant is part of the state.
 - A new host whose game has not arrived does not deal a new one: its page keeps asking the old host and, after 5 s, offers to start again, with a confirmation (`PartyGameWait`, `useStartsGame`). A reload of that page waits again (`resumeInheritedGame`). Until then the old host goes on running the game.
-- If a device loses its key (storage cleared or IndexedDB blocked, then a reload), it announces a new one, which counts as a second key for its id. The host sees the warning, and removing the player from the room makes the next key count as the first again. If it is the host's own id that two keys claim, the others refuse its mirror. The host's lobby says so for every backup; only a new room clears it.
+- If a device loses its key (storage cleared), it announces a new one, which counts as a second key for its id until the host allows it (`PartyDeviceNotice`). If it is the host's own key, each guest is asked, and no backup works until the backup device allowed it.
 - The lost host's player keeps their seat, like any player who leaves. The room games no longer wait for them: see "Away players" below. The scripted card games still wait.
-- An action a guest sends while no device hosts is lost; the player repeats it. The new host keeps the moves of its own player until the game arrives, or sends them to the old host if that one still runs the game.
+- An action a guest sends while no device hosts is lost; the player repeats it. The new host keeps the moves of its own player until the game arrives (at most 20, a repeated tap counts once) and also sends them, each with an id, to the old host. The game arrives with the ids it already contains, and each new host passes them on, so none of these moves is lost or made twice (`sealed/earlyMoves.ts`; the ids are kept per player and travel inside the boxes). Where the host's views name no ids (a public table without encryption), each move is sent once, without repeats. One legal case counts once by design: two equal Werewolf skips (`SKIP_PLAYER` without a target) tapped before the old host has confirmed the first; the player sees it and taps again.
 
 ## Away players (#1215)
 
 The device that runs the game offers "Skip <name>" for a player who is away (`SkipAwayPlayers`: `universalPartyManager.isPresent`, after 6 s of listening). It is a button, not a timeout, because a locked phone must not lose its turn by itself. A skip is a host-only reducer action (`SKIP` / `skip`) for what the game waits on right now; nobody is removed, so the player takes part again when they return.
 
-| Game           | What a skip does                                                                                                      |
-| -------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Imposter       | card counts as seen; an empty vote that counts for nobody (the player may still vote while the vote is open)          |
-| Werewolf       | card seen, night turn (not the pack vote, which has its timer), ready tap, empty vote, the hunter shoots into the air |
-| Gartic Phone   | a dash, or a drawing without a stroke                                                                                 |
-| Storyteller    | the turn passes without a sentence                                                                                    |
-| GuessArt       | the next round, with the next player                                                                                  |
-| Knister, Qwixx | the roll goes on without their sheet; in Qwixx an away roller passes the dice                                         |
-| Dice Poker     | the turn passes without a score                                                                                       |
+| Game           | What a skip does                                                                                             |
+| -------------- | ------------------------------------------------------------------------------------------------------------ |
+| Imposter       | card counts as seen; an empty vote that counts for nobody (the player may still vote while the vote is open) |
+| Werewolf       | its own "lost phone" skip (`SKIP_PLAYER`, `components/room/RoomSkip.tsx`), not the shared button             |
+| Gartic Phone   | a dash, or a drawing without a stroke                                                                        |
+| Storyteller    | the turn passes without a sentence                                                                           |
+| GuessArt       | the next round, with the next player                                                                         |
+| Knister, Qwixx | the roll goes on without their sheet; in Qwixx an away roller passes the dice                                |
+| Dice Poker     | the turn passes without a score                                                                              |
 
 Word Guess race needs none: the host already has "End round". The scripted card games are not covered (their turns need rules per game).

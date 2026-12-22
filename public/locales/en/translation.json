@@ -1,4 +1,8 @@
 {
+  "notify": {
+    "more_one": "+{{count}} more message",
+    "more_other": "+{{count}} more messages"
+  },
   "app": {
     "title": "Nexumia",
     "welcome": "Welcome to the Hub",
@@ -65,7 +69,9 @@
       "restart_desc": "Are you sure you want to restart? All current scores and throws will be lost.",
       "score_label": "Score",
       "last_turn_label": "Last turn",
-      "new_game": "New game"
+      "new_game": "New game",
+      "round": "Round {{current}}/{{total}}",
+      "draw": "Draw"
     },
     "wordle": {
       "title": "Word Guess",
@@ -318,6 +324,7 @@
         "skip": "Skip vote / no elimination"
       },
       "game_over": "Game over",
+      "winner_nobody": "nobody",
       "winner_label": "Winner: {{winner}}",
       "werewolves_win": "The werewolves win!",
       "villagers_win": "The villagers win!",
@@ -357,6 +364,14 @@
         "ready": "Ready to vote",
         "not_ready": "Not ready yet",
         "ready_waiting": "{{count}} of {{total}} are ready. The vote starts when more than half are.",
+        "skip_call": "Skip the current call",
+        "skip_call_confirm": "End the current call? Whoever is up loses this turn.",
+        "skip_player": "Skip {{name}}",
+        "skip_player_confirm": "Skip {{name}}? Only use this if their phone has dropped out.",
+        "skip_hunter": "Skip the hunter's shot",
+        "skip_hunter_confirm": "Continue without the last shot?",
+        "skip_confirm": "Skip",
+        "skip_title": "Lost a phone?",
         "pack_time_left": "{{count}} s left – then the most picked player dies (a tie: nobody)."
       },
       "help": {
@@ -365,7 +380,7 @@
           "One device is passed around: each player secretly looks at their role card, then hands it on.",
           "Night: the narrator calls the roles one by one; werewolves pick a victim and special roles use their power.",
           "Day: everyone discusses who the werewolves are and the village votes someone out.",
-          "The village wins when all werewolves are gone; the werewolves win when they match the villagers in number."
+          "The village wins when all werewolves are gone; the werewolves win when they match the villagers in number. Lovers from different camps win as the last two, the White Werewolf as the only survivor."
         ]
       },
       "editor": {
@@ -597,7 +612,7 @@
       "double_banner_title": "Double numbers mode:",
       "double_banner_desc": "Golden-bordered 2× boxes count as 2 crosses (XX) immediately when crossed!",
       "longo_title": "Color Rows XL (D8 Dice 1–8, Numbers 2–16):",
-      "longo_desc": "Requires 6 crosses to lock (+1 bonus). White dice sum = Lucky Number ➔ Free cross in row with fewest crosses!",
+      "longo_desc": "Lock numbers need 6 crosses before them (+1 bonus). White dice sum = Lucky Number ➔ Free cross in row with fewest crosses!",
       "longo_short_desc": "White dice sum = Lucky Number ➔ Free cross in row with fewest crosses",
       "lucky_numbers": "Lucky numbers",
       "chains_title": "Chains mode:",
@@ -606,7 +621,7 @@
         "default": {
           "crossing": "Cross numbers from left to right. White sum can be used in any row, colored dice only in matching color.",
           "scoring": "Row score increases with total crosses: 1=1, 2=3, 3=6, ..., 12=78 pts. Misses: -5 pts each.",
-          "tip": "Focus on 2 main rows and prepare 5 crosses to unlock the row lock."
+          "tip": "Focus on 2 main rows and collect 5 crosses before the lock number."
         },
         "classic": {
           "crossing": "Standard left-to-right crossing. White dice sum applies to any row; colored die plus white die applies to that color row only.",
@@ -620,7 +635,7 @@
         },
         "gemixxt_b": {
           "crossing": "Row colors are uniform, but numbers are scrambled! Cross strictly from left to right according to the printed layout.",
-          "scoring": "Rows are locked with their rightmost number once at least 5 crosses are placed.",
+          "scoring": "Rows are locked with their rightmost number once at least 5 crosses are already placed before it.",
           "tip": "Check ahead carefully: numbers jump around unpredictably, so plan your jumps wisely."
         },
         "big_points": {
@@ -646,7 +661,7 @@
         "double_numbers": {
           "crossing": "Designated boxes contain double numbers that count as 2 crosses immediately when marked.",
           "scoring": "Standard scoring with accelerated row count progression.",
-          "tip": "Prioritize double number boxes to quickly reach the 5 crosses needed to lock."
+          "tip": "Prioritize double number boxes to quickly reach the 5 crosses needed before the lock number."
         },
         "bonus": {
           "crossing": "Special bonus icons grant instant perks when crossed (extra crosses, shields against misses, or doubling).",
@@ -655,7 +670,7 @@
         },
         "longo": {
           "crossing": "Cross numbers from left to right (2–16 / 16–2). When the white dice roll your Lucky Number, cross the next free number in the row with the fewest crosses!",
-          "scoring": "Standard triangular scoring for up to 16 crosses (up to 136 pts per row). Locking requires 6 crosses and one of the last two numbers (15/16 or 3/2).",
+          "scoring": "Standard triangular scoring for up to 16 crosses (up to 136 pts per row). Locking requires one of the last two numbers (15/16 or 3/2) with 6 crosses already before it.",
           "tip": "Watch the white dice rolls for your lucky numbers to gain extra crosses in your lagging rows."
         },
         "random_mix": {
@@ -720,7 +735,8 @@
           "badge": "Dynamic",
           "desc": "Generates a fresh, balanced scrambled layout for all four rows with a single tap."
         }
-      }
+      },
+      "rules_lock": "The lock number can only be crossed once the row already has {{count}} crosses."
     },
     "guessart": {
       "title": "GuessArt",
@@ -1529,7 +1545,9 @@
         "lives_deducted": "lives deducted",
         "minus_life": "Deduct life",
         "plus_life": "Add life",
-        "lost_life_desc": "loses 1 life"
+        "lost_life_desc": "loses 1 life",
+        "draw_title": "Draw",
+        "draw_desc": "Everyone went under in the same round – nobody wins."
       },
       "ohell": {
         "title": "Oh Hell / Wizard",
@@ -2030,6 +2048,7 @@
         "yourTurn": "Your turn",
         "roundOver": "Round over",
         "matchWon": "{{name}} wins the game",
+        "matchDraw": "Draw – nobody wins",
         "nextRound": "Next round",
         "newMatch": "New game",
         "play": "Play",
@@ -2206,6 +2225,7 @@
           "flipOne": "{{name}} flips a card",
           "drawn": "Drawn",
           "won": "{{name}} wins with the fewest points",
+          "wonShared": "{{name}} share the win",
           "holeOver": "Hole {{hole}} finished",
           "nextHole": "Next hole"
         },
@@ -2237,6 +2257,7 @@
           "drew": "Drawn: {{card}}",
           "lastLap": "{{name}} knocked – last lap",
           "won": "{{name}} wins with the fewest points",
+          "wonShared": "{{name}} share the win with the fewest points",
           "penalty": "{{name}} knocked but was not strictly lowest: +{{points}}",
           "reset": "{{name}} had exactly 100 – back to {{points}}",
           "option": {
@@ -2752,6 +2773,7 @@
       "key_actions": "Actions",
       "perm_manage": "Admin",
       "perm_delete": "Delete songs",
+      "perm_edit_songs": "Change song files (lyrics, video)",
       "perm_tabletop_saves": "Store save games on the server (Tabletop)",
       "perm_tabletop_templates": "Change default game templates (Tabletop)",
       "perm_tabletop_delete": "Delete saved games on the server (Tabletop)",
@@ -3275,11 +3297,13 @@
     },
     "standby": {
       "hostNoKey": "This device cannot make copies of the game: the app has no encryption here. Open it over https.",
-      "hostDisputed": "Two devices claim to be you, or this device lost its key. The others refuse copies from it. Open a new room to use a backup.",
+      "hostDisputed": "Two devices claim to be you, or this device lost its key. The others are asked which device is yours; until then the backup does not work.",
       "notWorking": "{{name}}'s device is not getting a copy of the game right now.",
       "noKey": "This device cannot be the backup yet: it has not sent an encryption key. If this stays, open the app there over https or update it.",
-      "disputed": "Two devices claim to be {{name}}, so none of them gets a copy. If the app data on that device was cleared, remove {{name}} from the room and let them join again.",
-      "hint": "A backup device lets Imposter, Werewolf, Word Guess and the card games with rules go on if this device fails.",
+      "disputed": "Two devices claim to be {{name}}, so none of them gets a copy. Decide in the notice above which one it is.",
+      "hint": "A backup device lets Imposter, Werewolf, Word Guess, the card games with rules and the free game table go on if this device fails.",
+      "tableTooLargeTitle": "No backup for this table",
+      "tableTooLarge": "This table is too large to be copied to the backup device. If this device fails, the table is lost.",
       "switch": "{{name}}'s device is the backup",
       "confirmTitle": "Use as backup device?",
       "confirmMessage": "While a game runs, {{name}}'s device gets a copy of the whole game: every role, word and hand. The app never shows it, but someone with technical skills could read it on that device. Only choose a player you trust with it.",
@@ -3425,9 +3449,22 @@
     "marker": {
       "show": "Show where to tap",
       "hint": "Tap the spot you want to show."
+    },
+    "device": {
+      "questionTitle": "Unknown device for {{name}}",
+      "question": "A device this room does not know says it is {{name}}. That happens after the app data was cleared or in another browser, but it can also be someone else. Check who is holding the device and compare the code with {{name}}: all twelve characters have to be {{code}} (on their device: tap the own name in the party room).",
+      "refuse": "Keep the known device",
+      "allow": "This is {{name}}: allow",
+      "temporary": "This browser keeps the device key only for this tab (private mode, for example). Keep the tab open, or the host has to allow this device again.",
+      "oldAppTitle": "Another app version in the room",
+      "oldApp": "This game needs the same app version on all devices. Reload or update the app on every device.",
+      "refusedTitle": "The host does not recognize this device",
+      "refused": "So your view of the game stays locked. The app data here was probably cleared. Ask the host to allow this device; your code is {{code}}.",
+      "ownCode": "Your device code: {{code}}. The host may ask for it if this device is not recognized."
     }
   },
   "gartic": {
+    "waitingNextGame": "You joined a running game. You will play from the next game on.",
     "waitingHeader": "Waiting for other players...",
     "waitingProgress": "{{done}} of {{total}} players ready",
     "playerDone": "Ready",
@@ -4220,7 +4257,6 @@
     },
     "session": {
       "loading": "Loading...",
-      "go_back": "Go back",
       "parse_failed": "Failed to parse song format.",
       "no_lyrics": "This song has neither a karaoke file nor sheet music.",
       "no_vocal_part": "This song's sheet music has no vocal part to sing.",
@@ -4264,8 +4300,7 @@
       "stop_singing": "Stop singing",
       "move_down": "Move down",
       "remove": "Remove",
-      "clear_search": "Clear search",
-      "minimise": "Minimise"
+      "clear_search": "Clear search"
     },
     "full_sync_title": "AI full-sync (entire lyrics)",
     "full_sync_desc": "Align all words and notes to vocal/audio stem using Whisper AI",

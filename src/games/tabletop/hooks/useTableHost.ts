@@ -33,8 +33,11 @@ interface Options {
   dealFresh: () => Promise<void>;
 }
 
-/** Whether this device runs the table now; outside a room, what the URL says. */
-export function useTableHost(options: Options): boolean {
+/**
+ * `isHost`: whether this device runs the table now; outside a room, what the URL says.
+ * `tooLarge`: a backup is chosen, but the table is too large to be copied to it.
+ */
+export function useTableHost(options: Options): { isHost: boolean; tooLarge: boolean } {
   const { roomId, gameId, routeIsHost, game, ready } = options;
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -66,6 +69,8 @@ export function useTableHost(options: Options): boolean {
   );
   const hostingRef = useRef(hosting);
   const dealing = useRef(false);
+  const loaded = useRef(0);
+  const [tooLarge, setTooLarge] = useState(false);
   const latest = useRef(options);
   useEffect(() => {
     latest.current = options;
@@ -78,9 +83,11 @@ export function useTableHost(options: Options): boolean {
 
   const follow = useCallback(() => {
     if (!peer) return;
+    setTooLarge(peer.tooLarge);
     if (!peer.isHost) return apply(false);
     const { ready, game, dispatch, onTable, dealFresh } = latest.current;
-    if (!ready || hostingRef.current) return;
+    // A host page loads a table again only when the peer took one over from another device.
+    if (!ready || (hostingRef.current && peer.adopted === loaded.current)) return;
     const table = peer.table;
     if (!table) {
       // Started again: the old table is gone for everyone.
@@ -91,6 +98,7 @@ export function useTableHost(options: Options): boolean {
         .finally(() => (dealing.current = false));
       return;
     }
+    loaded.current = peer.adopted;
     if (table !== game) {
       dispatch({
         type: 'LOAD_GAME',
@@ -132,5 +140,5 @@ export function useTableHost(options: Options): boolean {
     navigate({ search: rolePageQuery(searchParams, hosting, me) }, { replace: true });
   }, [peer, roomId, ready, hosting, routeIsHost, myId, searchParams, navigate]);
 
-  return roomId ? hosting : routeIsHost;
+  return { isHost: roomId ? hosting : routeIsHost, tooLarge };
 }

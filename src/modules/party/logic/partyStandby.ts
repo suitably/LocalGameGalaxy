@@ -3,24 +3,21 @@
  *
  * Everything in a party room is said by devices that only claim an id, so this part does not
  * believe the room:
- * - Each device keeps the first public key it hears for a player id (trust on first use). When a
- *   second key claims the same id, one of the two is not that player, and which one cannot be told:
- *   no mirror goes to or comes from that id until the host removes the player from the room.
+ * - A device is known by its public key (`partyDeviceKeys.ts`). While a second key claims the same
+ *   id, no mirror goes to or comes from that id; it does again once the user decided which device
+ *   is the player.
  * - Who gets the copy is decided on the host's own device: the one standby its player chose
  *   (`choose`), or the player it hands the room to (`handTo`).
  *
- * Kept per room in the session storage (public keys and ids only), so a reload changes nothing.
+ * Kept per room in the session storage (ids only), so a reload changes nothing.
  */
 import { sessionStorageSafe, STORAGE_PREFIXES } from '../../../lib/storage';
-import { isPackedPublicKey } from '../../room-game/sealed';
 import type { KnownDevice, RoomRole } from '../../room-game';
 import { chosenStandbyId } from './hostJoin';
+import { partyDeviceKeys } from './partyDeviceKeys';
 import type { PartyRoomState, StandbyChoice } from './universalPartyManager';
 
 interface StandbyBook {
-  keys: Record<string, string>;
-  /** Ids that more than one key claimed. */
-  disputed?: string[];
   /** On the host: the standby its player chose. */
   chosen?: string;
   /** On an old host: the player it handed the room to. */
@@ -39,28 +36,27 @@ const storageKey = (roomId: string) => `${STORAGE_PREFIXES.PARTY_STANDBY}${roomI
 
 function read(roomId: string): StandbyBook {
   try {
-    const book = JSON.parse(sessionStorageSafe.get(storageKey(roomId)) || '{}') as StandbyBook;
-    return { ...book, keys: book.keys ?? {} };
+    return JSON.parse(sessionStorageSafe.get(storageKey(roomId)) || '{}') as StandbyBook;
   } catch {
-    return { keys: {} };
+    return {};
   }
 }
 
 const write = (roomId: string, book: StandbyBook) =>
   sessionStorageSafe.set(storageKey(roomId), JSON.stringify(book));
 
-const known = (book: StandbyBook, id: string | null | undefined): KnownDevice | null =>
-  id && Object.hasOwn(book.keys, id) && !book.disputed?.includes(id)
-    ? { id, key: book.keys[id] }
-    : null;
+function known(roomId: string, id: string | null | undefined): KnownDevice | null {
+  const key = id ? partyDeviceKeys.keyOf(roomId, id) : undefined;
+  return id && key && !partyDeviceKeys.rivalOf(roomId, id) ? { id, key } : null;
+}
 
 /** The book after `hostId` became host: a choice ends with the host that made it. */
 function withHost(book: StandbyBook, state: PartyRoomState, myId: string): StandbyBook {
   const { hostId } = state;
   if (book.hostId === hostId) return book;
   if (!book.hostId) return { ...book, hostId };
-  const { keys, disputed, hostId: hostBefore, chosen, handedTo } = book;
-  const next: StandbyBook = { keys, disputed, hostId, hostBefore };
+  const { hostId: hostBefore, chosen, handedTo } = book;
+  const next: StandbyBook = { hostId, hostBefore };
   if (hostId === myId && state.status === 'in_game') next.inherited = state.statusAt ?? 0;
   // This device stops hosting: its standby host may still ask for the last state.
   if (hostBefore === myId) next.handedTo = handedTo ?? chosen;
@@ -68,30 +64,9 @@ function withHost(book: StandbyBook, state: PartyRoomState, myId: string): Stand
 }
 
 export const partyStandby = {
-  /** Keeps the first key heard for a player and notes a second one; true when that is news. */
-  learnKey(roomId: string, id: string, key: unknown): boolean {
-    if (!isPackedPublicKey(key)) return false;
-    const book = read(roomId);
-    if (Object.hasOwn(book.keys, id)) {
-      if (book.keys[id] === key || book.disputed?.includes(id)) return false;
-      write(roomId, { ...book, disputed: [...(book.disputed ?? []), id] });
-      return true;
-    }
-    write(roomId, { ...book, keys: { ...book.keys, [id]: key } });
-    return true;
-  },
-
   status(roomId: string, id: string): StandbyStatus {
-    const book = read(roomId);
-    if (book.disputed?.includes(id)) return 'disputed';
-    return known(book, id) ? 'ready' : 'noKey';
-  },
-
-  /** Host: the player was removed; whoever joins with this id next is met anew. */
-  forgetPlayer(roomId: string, id: string): void {
-    const book = read(roomId);
-    const keys = Object.fromEntries(Object.entries(book.keys).filter(([other]) => other !== id));
-    write(roomId, { ...book, keys, disputed: book.disputed?.filter((other) => other !== id) });
+    if (partyDeviceKeys.rivalOf(roomId, id)) return 'disputed';
+    return known(roomId, id) ? 'ready' : 'noKey';
   },
 
   /** Whether this device became host during the running game and does not run that game yet. */
@@ -127,13 +102,18 @@ export const partyStandby = {
     const book = withHost(before, state, myId);
     if (book !== before) write(roomId, book);
     const standbyId = chosenStandbyId(state);
+    const { hostBefore = null } = book;
     if (hostId === myId) {
-      const mirrorTo = standbyId === book.chosen ? known(book, standbyId) : null;
-      return { hostId, standbyId, mirrorTo, mirrorFrom: known(book, book.hostBefore) };
+      const mirrorTo = standbyId === book.chosen ? known(roomId, standbyId) : null;
+      const mirrorFrom = known(roomId, hostBefore);
+      return { hostId, hostBefore, standbyId, mirrorTo, mirrorFrom };
     }
-    const mirrorTo = book.handedTo === hostId ? known(book, hostId) : null;
-    return { hostId, standbyId, mirrorTo, mirrorFrom: known(book, hostId) };
+    const mirrorTo = book.handedTo === hostId ? known(roomId, hostId) : null;
+    return { hostId, hostBefore, standbyId, mirrorTo, mirrorFrom: known(roomId, hostId) };
   },
 
-  forget: (roomId: string): void => sessionStorageSafe.remove(storageKey(roomId)),
+  forget(roomId: string): void {
+    sessionStorageSafe.remove(storageKey(roomId));
+    partyDeviceKeys.forget(roomId);
+  },
 };

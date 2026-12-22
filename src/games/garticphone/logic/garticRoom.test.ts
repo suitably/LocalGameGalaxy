@@ -81,6 +81,12 @@ describe('Gartic round over RoomStatePeer', () => {
 });
 
 describe('gartic phone with an away player', () => {
+  it('ignores a skip for a late joiner, who has no book', () => {
+    let s = garticRoomReducer(start(), { type: 'stepSubmit', playerId: 'h', content: 'x' });
+    s = garticRoomReducer(s, { type: 'join', player: players[2] });
+    expect(garticRoomReducer(s, { type: 'skip', playerId: 'b' })).toBe(s);
+  });
+
   it('hands in an empty step so the round ends, on the host word only', () => {
     const skip: GarticRoomAction = { type: 'skip', playerId: 'a' };
     expect(garticRoomAllows(start(), skip, 'a')).toBe(false);

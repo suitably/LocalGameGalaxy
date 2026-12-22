@@ -9,8 +9,8 @@ generated:
   at: 2026-09-27T10:00:00Z
   by: previous-agent
 verified:
-  at: 2026-11-22
-  method: '2026-11-16: component tree in section 2 re-checked against src/games/werewolf/components with ls and grep; other sections not re-verified since the 2026-10-18 audit; 2026-11-22: section 6a written from the party-room code'
+  at: 2026-12-22
+  method: '2026-12-22: sections 3.3 (protection), 4 and 6a (skipping) checked against logic/ (#1175); 2026-11-16: component tree in section 2 re-checked against src/games/werewolf/components with ls and grep; other sections not re-verified since the 2026-10-18 audit; 2026-11-22: section 6a written from the party-room code'
 ---
 
 # Werewolf Game Module Architecture
@@ -91,7 +91,7 @@ stateDiagram-v2
 Night actions are **collected during the NIGHT phase** and **resolved atomically** when `NEXT_PHASE` is dispatched to move to DAY. The resolution order is:
 
 1. Guardian / Survivor protection is applied first.
-2. Werewolf KILL is applied (blocked if target is protected).
+2. Werewolf KILL is applied (blocked if target is protected; protection does not stop the witch's poison).
 3. Witch HEAL overrides a kill. Witch KILL is applied.
 4. Black Werewolf INFECT is applied.
 5. Pyromaniac BURN is applied to all oiled targets.
@@ -102,19 +102,22 @@ Night actions are **collected during the NIGHT phase** and **resolved atomically
 
 ## 4. Win Condition Logic (`utils.ts`)
 
-`getWinningFaction()` evaluates after every player death:
+`getWinningFaction()` evaluates after every player death. The first match wins:
 
-| Faction            | Win Condition                                  |
-| ------------------ | ---------------------------------------------- |
-| **Villagers**      | All Werewolves (and Black Werewolf) are dead   |
-| **Werewolves**     | Werewolves ≥ Villagers (by count)              |
-| **White Werewolf** | Only the White Werewolf remains alive          |
-| **Lovers**         | Only the Cupid-linked lover pair remains alive |
-| **Angel**          | Angel is eliminated on Round 1 Day vote        |
-| **Ripper**         | Ripper is the last player alive                |
-| **Survivor**       | Survivor is alive when any other faction wins  |
-| **Pyromaniac**     | All non-Pyromaniac players are burned          |
-| **Easter Bunny**   | Easter Bunny gave an egg to every alive player |
+| Order | Faction            | Win condition                                              |
+| ----- | ------------------ | ---------------------------------------------------------- |
+| 1     | **Angel**          | The Angel is eliminated in the round 1 vote                |
+| 2     | **Easter Bunny**   | Every living player holds an egg                           |
+| 3     | **Nobody**         | No player is alive (`NOBODY`)                              |
+| 4     | **Lovers**         | A couple from different camps are the last two alive       |
+| 5     | **White Werewolf** | It is the only one alive                                   |
+| 6     | **Villagers**      | All werewolves (including the White Werewolf) are dead     |
+| 7     | **Werewolves**     | Werewolves ≥ others by count; suspended as described below |
+
+- While a mixed couple lives, the pack needs every non-wolf dead, not just parity.
+- While the White Werewolf lives, the pack cannot win.
+- Lovers of the same camp win with their camp.
+- `RIPPER`, `SURVIVOR` and `PYROMANIAC` exist as `winner` values, but `getWinningFaction()` has no rule that returns them.
 
 ---
 
@@ -153,8 +156,9 @@ The `useTTS` hook in `src/games/werewolf/hooks/` provides narrator voice during 
 `WerewolfEntry.tsx` opens `WerewolfRoomGame.tsx` when the URL carries `?room=` (party picker, `launch=werewolf`), else the pass-and-play game.
 
 - **Sync:** `useWerewolfRoom` → `useSealedPartyGame` → `SealedRoomPeer` (`src/modules/room-game/sealed/`, channel `werewolf-sealed_<room>`). The host keeps the only state; each device receives only its own view (`logic/werewolfRoomView.ts`): its role, its pack (wolves), its lover, its seer findings, and during its night turn the table without roles (the witch also sees the wolves' victim). Game over reveals every role.
-- **Rules:** `logic/werewolfRoom.ts` wraps `GameState` and delegates to `gameReducer` (`START_GAME`, `NIGHT_ACTION`, `NEXT_PHASE`, `KILL_PLAYER`, `HUNTER_SHOT`). The room layer adds: role-card confirmation (`SEEN`; the last one starts night 1), the night order (`getNightRolesToAct` filtered to roles with phone turns) with one step per called role (`NIGHT_ACTION` / `NIGHT_SKIP`, only from that role's living players), a pack vote for the wolves (each living wolf picks a victim or nobody and may change it; the kill happens once all picks match; after `PACK_VOTE_SECONDS` (60) the game device closes it with `END_PACK_VOTE` (timer set by `PACK_TIMER`, shown to the wolves via `packEndsAt`): most picks wins, a tie kills nobody; wolves see each other's picks in `RoomTurn.picks`, nobody else does), the day vote starts when more than half of the living players tapped ready (`READY`, toggles), votes on every living phone (most votes → `KILL_PLAYER`, a tie kills nobody), the hunter shooting from their own phone, a win check at dawn, and spending the witch's poison (the engine does not). No player steers the game: `NEW_GAME` (after game over) is open to everyone; only setup (`SETUP`/`START`) and the pack timer come from the game device, i.e. the party host, as does `SKIP`: the game goes on without what an away player owes ([HOST-STATE-MIRROR](/tasks/HOST-STATE-MIRROR.md), "Away players").
-- **Roles:** `ROOM_ROLES` = villager, werewolf, seer, witch, hunter, cupid, guardian, little girl, wise, angel. Other roles and custom roles stay pass-and-play only (their views read roles from the table or need more than one turn per night).
+- **Rules:** `logic/werewolfRoom.ts` wraps `GameState` and delegates to `gameReducer` (`START_GAME`, `NIGHT_ACTION`, `NEXT_PHASE`, `KILL_PLAYER`, `HUNTER_SHOT`). The room layer adds: role-card confirmation (`SEEN`; the last one starts night 1), the night order (`getNightRolesToAct` filtered to roles with phone turns) with one step per called role (`NIGHT_ACTION` / `NIGHT_SKIP`, only from that role's living players), a pack vote for the wolves (each living wolf picks a victim or nobody and may change it; the kill happens once all picks match; after `PACK_VOTE_SECONDS` (60) the game device closes it with `END_PACK_VOTE` (timer set by `PACK_TIMER`, shown to the wolves via `packEndsAt`): most picks wins, a tie kills nobody; wolves see each other's picks in `RoomTurn.picks`, nobody else does), the day vote starts when more than half of the living players tapped ready (`READY`, toggles), votes on every living phone (most votes → `KILL_PLAYER`, a tie kills nobody), the hunter shooting from their own phone, a win check at dawn, and spending the witch's poison (the engine does not). No player steers the game: `NEW_GAME` (after game over) is open to everyone; only setup (`SETUP`/`START`), the pack timer and skipping come from the game device, i.e. the party host.
+- **Skipping a lost phone:** `SKIP_PLAYER` (`components/room/RoomSkip.tsx`). By day the host picks one of `view.waiting` (unread role card, not ready, no vote; a skipped voter abstains). At night `waiting` is empty and the host skips the current call without learning the role or player; a pack vote closes with the picks already made. A skipped hunter loses the shot.
+- **Roles:** `ROOM_ROLES` = villager, werewolf, seer, witch, hunter, cupid, guardian, little girl, wise, angel. Other roles and custom roles stay pass-and-play only (their views read roles from the table or need more than one turn per night). Each special role is dealt at most once.
 - **Narrator:** the host device speaks (`useTTS`): nightfall, each called role, the morning with the deaths, the vote, the hunter. With "this device only narrates" the host gets no role and shows the table (a TV or game master).
 - **Setup:** `components/room/RoomSetup.tsx` reuses `useWerewolfSetup` (with `allowedRoles`), `RoleSelectionGrid` (`only`) and `WerewolfCountStepper`; the settings are shared with pass-and-play (`WEREWOLF_SETTINGS`).
 

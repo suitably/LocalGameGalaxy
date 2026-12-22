@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { createMemoryTransport, type RoomRole } from '../../../../modules/room-game';
 import { generateSealKeyPair, packPublicKey } from '../../../../modules/room-game/sealed';
 import { TableMirrorPeer, type TableMirrorMessage } from '../tableMirrorPeer';
@@ -198,5 +198,112 @@ describe('TableMirrorPeer', () => {
     h.setTable(table(1));
     await r.settle();
     expect(r.mirrors()).toHaveLength(0);
+  });
+
+  it('does not restore the old table after A → B → A when `running` was lost', async () => {
+    const { h, s, link, roles, settle } = await running();
+    // h → s: the takeover's messages never reach h, which stays in the lobby.
+    link.down = true;
+    await roles('s', 'h', 'h');
+    await settle();
+    s.setTable(table(7));
+    await settle();
+    expect(h.isHost).toBe(true);
+    link.down = false;
+    // s → h: h has the room back before s's copy arrives.
+    await roles('h', null, 's', 'h');
+    await settle();
+    await roles('h', null, 's', 's');
+    await settle();
+    expect(h.isHost).toBe(true);
+    expect(x(h)).toBe(7);
+    expect(s.isHost).toBe(false);
+  });
+
+  it('steps a host that missed `running` down at the new host next change', async () => {
+    const { h, s, link, roles, settle } = await running();
+    link.down = true;
+    await roles('s', 'h', 'h');
+    await settle();
+    link.down = false;
+    s.setTable(table(7));
+    await settle();
+    expect(h.isHost).toBe(false);
+    await roles('h', null, 's');
+    await settle();
+    expect(x(h)).toBe(7);
+  });
+
+  it('keeps its table when the old host reloads and offers a stale one', async () => {
+    const { h, s, make, roles, settle } = await running();
+    h.stop();
+    await roles('s', null, 'h', 's');
+    await settle();
+    s.setTable(table(7));
+    // The reloaded page still believes it hosts, with `s` as its backup: a later run, old table.
+    const again = make('h', true);
+    await roles('h', 's', undefined, 'h');
+    again.setTable(table(1));
+    await settle();
+    expect(s.isHost).toBe(true);
+    expect(x(s)).toBe(7);
+  });
+
+  it('keeps what the returned host played over a later copy of the one in between', async () => {
+    const { h, s, link, roles, settle } = await running();
+    link.down = true;
+    await roles('s', 'h', 'h'); // `running` is lost, and `s` drops out.
+    await settle();
+    await roles('h', null, 's', 'h');
+    await settle();
+    h.setTable(table(50));
+    await settle();
+    link.down = false;
+    await roles('h', null, 's', 's');
+    await settle();
+    // It offered its old table first, then learned that h runs the table.
+    expect(s.isHost).toBe(false);
+    expect(x(h)).toBe(50);
+  });
+
+  /** A large Workshop import: images inlined into the widgets. */
+  const large = (at: number) => {
+    const game = table(at);
+    const text = `data:image/png;base64,${'A'.repeat(3_200_000)}`;
+    game.widgets.secret = { ...game.widgets.secret, text } as (typeof game.widgets)[string];
+    return game;
+  };
+
+  it('backs up no table too large for one message, and resumes once it fits', async () => {
+    const { h, s, roles, settle, mirrors } = await running();
+    h.setTable(large(2));
+    await settle();
+    expect(h.tooLarge).toBe(true);
+    // Only the word to drop the old copy went out.
+    expect(JSON.stringify(mirrors().at(-1)).length).toBeLessThan(2000);
+    expect(s.canContinue).toBe(false);
+    // Asked again, the host does not serialize the same table a second time.
+    const encode = vi.spyOn(TextEncoder.prototype, 'encode');
+    s.hello();
+    await settle();
+    expect(encode.mock.calls.filter(([text]) => (text?.length ?? 0) > 1_000_000)).toHaveLength(0);
+    encode.mockRestore();
+    h.setTable(table(3));
+    await settle();
+    expect(h.tooLarge).toBe(false);
+    h.stop();
+    await roles('s', null, 'h', 's');
+    await settle();
+    expect(x(s)).toBe(3);
+  });
+
+  it('does not continue from a copy older than a table that no longer fitted', async () => {
+    const { h, s, roles, settle } = await running();
+    h.setTable(large(2));
+    await settle();
+    h.stop();
+    await roles('s', null, 'h', 's');
+    await settle();
+    expect(s.isHost).toBe(false);
   });
 });

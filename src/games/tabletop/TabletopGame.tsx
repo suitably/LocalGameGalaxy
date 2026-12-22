@@ -25,6 +25,7 @@ import type { TabletopGameDefinition } from './logic/types';
 import { useFollowPartyLobby, PartyGameWait } from '../../modules/party';
 import { useTableHost } from './hooks/useTableHost';
 import { useTableLoad } from './hooks/useTableLoad';
+import { BackupTooLargeNotice } from './components/BackupTooLargeNotice';
 
 export function TabletopGame() {
   const { t } = useTranslation();
@@ -53,7 +54,7 @@ export function TabletopGame() {
     saveKey,
     dispatch,
   });
-  const isHost = useTableHost({
+  const { isHost, tooLarge } = useTableHost({
     roomId,
     gameId,
     routeIsHost,
@@ -100,6 +101,7 @@ export function TabletopGame() {
   const withAssets = (node: ReactNode) => (
     <AssetUrlContext.Provider value={resolveAsset}>
       {wait}
+      {isHost && tooLarge && <BackupTooLargeNotice />}
       {node}
     </AssetUrlContext.Provider>
   );

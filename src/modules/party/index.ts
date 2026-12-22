@@ -10,6 +10,7 @@ export {
   type PartyPlayer,
   type PartyRoomState,
 } from './logic/universalPartyManager';
+export { partyDeviceKeys } from './logic/partyDeviceKeys';
 export { partyMailbox } from './logic/partyMailbox';
 export { getOrCreatePlayerName, savePlayerName } from './logic/playerName';
 export { isSpectatorPlayer, seatOf } from './logic/partyRoster';
@@ -24,6 +25,7 @@ export {
 export { shouldFollowIntoGame, visitedGameAt } from './logic/lobbyReturn';
 export { useFollowPartyLobby } from './hooks/useFollowPartyLobby';
 export { useGameArrived, useStartsGame } from './hooks/useInheritedGame';
+export { useOwnDeviceCode } from './hooks/useDeviceCode';
 export { useInvitePlayers } from './hooks/useInvitePlayers';
 export { usePartyRoomPlayers, type RoomPlayer } from './hooks/usePartyRoomPlayers';
 export { usePartyRoomGame } from './hooks/usePartyRoomGame';
@@ -33,6 +35,7 @@ export { InvitePlayersButton } from './components/InvitePlayersButton';
 export { RoomMarkers } from './components/RoomMarkers';
 export { PartyHelpNotice } from './components/PartyHelpNotice';
 export { PartyRoomScoreboard } from './components/PartyRoomScoreboard';
+export { PartyDeviceNotice } from './components/PartyDeviceNotice';
 export { PartyGameWait } from './components/PartyGameWait';
 export { SkipAwayPlayers } from './components/SkipAwayPlayers';
 export { PartyRoomConnecting, PartyRoomNotices } from './components/PartyRoomStatus';
@@ -53,3 +56,4 @@ export {
   ownSongIds,
 } from './logic/playedTonightAcquire';
 export type { PlayedSong, PlayedTabletopGame } from './logic/playedTonight';
+export type { SealedKeep } from './logic/sealedGameKeep';

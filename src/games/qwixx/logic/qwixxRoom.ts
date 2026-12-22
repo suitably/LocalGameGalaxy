@@ -7,7 +7,7 @@
  * A row a player closes (crossing its lock number) is closed for everybody: the other sheets lock
  * it too (`rowsToLock`); two closed rows or four misses end the game.
  */
-import { calculateTotalScore, getLockNumbers, INITIAL_DICE } from './qwixxReducer';
+import { calculateTotalScore, hasLockBonus, INITIAL_DICE } from './qwixxReducer';
 import { getSheetRows } from './sheetDefinitions';
 import type { DiceValues, PlayerSheet, RowColor } from './types';
 import { isHostOrUnclaimed, isHostSender } from '../../../modules/room-game';
@@ -58,13 +58,12 @@ const isCount = (n: unknown) => Number.isInteger(n) && (n as number) >= 0;
 
 const COLORS: RowColor[] = ['red', 'yellow', 'green', 'blue'];
 
-/** The player closed this row on their own sheet (locked with a lock number crossed). */
+/** The player closed this row on their own sheet (not just locked because another player did). */
 function closedOnSheet(sheet: PlayerSheet, color: RowColor): boolean {
   const row = sheet[color];
-  if (!row.isLocked) return false;
   const rows = getSheetRows(sheet.sheetType || 'classic', sheet.presetIndex, sheet.customRows);
   const def = rows.find((r) => r.id === color) ?? rows.find((r) => r.defaultColor === color);
-  return !!def && getLockNumbers(def).some((n) => row.crossed.includes(n));
+  return !!def && hasLockBonus(def, row, sheet.sheetType);
 }
 
 /**

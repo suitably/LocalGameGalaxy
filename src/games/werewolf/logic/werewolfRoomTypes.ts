@@ -50,6 +50,9 @@ export type WerewolfRoomAction =
   | { type: 'READY'; playerId: string }
   | { type: 'VOTE'; playerId: string; target: string }
   | { type: 'HUNTER_SHOT'; playerId: string; targetId: string }
-  | { type: 'NEW_GAME' }
-  /** The host: go on without what an away player owes (card, night turn, vote, shot). */
-  | { type: 'SKIP'; playerId: string };
+  /**
+   * Host only, for a lost phone. By day `target` is one of the players the room waits for; at
+   * night (the current call) and for the hunter there is no target.
+   */
+  | { type: 'SKIP_PLAYER'; target?: string }
+  | { type: 'NEW_GAME' };

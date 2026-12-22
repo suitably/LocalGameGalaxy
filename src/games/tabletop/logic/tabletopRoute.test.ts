@@ -81,6 +81,12 @@ describe('rolePageQuery', () => {
     expect(query('room=R&role=spectator', true)).toBe('room=R&role=tv');
   });
 
+  it('turns a TV screen that hosted back into a screen', () => {
+    const hosting = query('room=R&role=screen', true);
+    expect(parse(hosting)).toMatchObject({ isHost: true });
+    expect(query(hosting, false, { slot: 1 })).toBe('room=R&role=screen');
+  });
+
   it('gives the old host its seat, or lets it watch', () => {
     expect(query('room=R&role=tv', false, { slot: 1 })).toBe('room=R&seat=1');
     expect(query('room=R&role=tv&seat=3', false, { slot: 1 })).toBe('room=R&seat=3');

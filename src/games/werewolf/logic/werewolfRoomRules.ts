@@ -1,8 +1,25 @@
-/** Pure questions about a room game: who acts, which move counts, who was voted out. */
+/**
+ * Read-only rules of a Werewolf room game: who may act, who is waited for, how votes count
+ * [ID: GAME-WEREWOLF-ROOM-RULES]
+ */
 import { DEFAULT_ROLES } from './defaultRoles';
 import type { GameState, NightAction, Role } from './types';
 import { isWerewolf } from './utils';
 import type { RoomSeat, WerewolfRoomState } from './werewolfRoomTypes';
+
+/** Roles a room game can deal: their night turns work on the acting player's own phone. */
+export const ROOM_ROLES: Role[] = [
+  'VILLAGER',
+  'WEREWOLF',
+  'SEER',
+  'WITCH',
+  'HUNTER',
+  'CUPID',
+  'GUARDIAN',
+  'LITTLE_GIRL',
+  'WISE',
+  'ANGEL',
+];
 
 /** Night moves per role that is called at night. */
 export const NIGHT_MOVES: Partial<Record<Role, NightAction['type'][]>> = {
@@ -13,8 +30,6 @@ export const NIGHT_MOVES: Partial<Record<Role, NightAction['type'][]>> = {
   SEER: ['CHECK_ROLE'],
 };
 
-export const sameSeats = (a: RoomSeat[], b: RoomSeat[]) =>
-  a.length === b.length && a.every((p, i) => p.id === b[i].id && p.name === b[i].name);
 export const alive = (game: GameState, id: string) =>
   game.players.some((p) => p.id === id && p.isAlive);
 
@@ -38,10 +53,28 @@ export function nightActorIds(game: GameState, role: Role): string[] {
     .map((p) => p.id);
 }
 
-/** Votes per player id. */
+/**
+ * Players the room waits for by day: unread role card, not ready, no vote yet. Empty at night, so
+ * that nothing tells the host whose turn it is.
+ */
+export function waitingIds({ game, seen, ready, votes }: WerewolfRoomState): string[] {
+  const ids = (players: GameState['players']) => players.map((p) => p.id);
+  const living = ids(game.players.filter((p) => p.isAlive));
+  switch (game.phase) {
+    case 'ROLE_REVEAL':
+      return ids(game.players).filter((id) => !seen.includes(id));
+    case 'DAY':
+      return living.filter((id) => !ready.includes(id));
+    case 'VOTING':
+      return living.filter((id) => !(id in votes));
+    default:
+      return [];
+  }
+}
+
+/** Votes per player id; a skipped voter's empty vote counts for nobody. */
 export function tallyRoomVotes(votes: Record<string, string>): Record<string, number> {
   const tally: Record<string, number> = {};
-  // A skipped player's vote is `''` and counts for nobody.
   for (const target of Object.values(votes)) if (target) tally[target] = (tally[target] ?? 0) + 1;
   return tally;
 }

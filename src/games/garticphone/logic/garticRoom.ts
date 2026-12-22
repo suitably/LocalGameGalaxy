@@ -10,6 +10,7 @@ import {
   getPlayerTaskForRound,
   startGarticGame,
   submitPlayerGarticStep,
+  isPlayingGartic,
 } from '../garticEngine';
 import type { GarticGameState, GarticPlayer } from '../types';
 import { isHostSender } from '../../../modules/room-game';
@@ -55,6 +56,8 @@ export function garticRoomReducer(
     case 'forceEnd':
       return state.phase === 'lobby' ? state : { ...state, phase: 'lobby' };
     case 'skip': {
+      // A late joiner waits for the next game: nothing is owed.
+      if (!isPlayingGartic(state, action.playerId)) return state;
       const { taskType } = getPlayerTaskForRound(state, action.playerId);
       const content = taskType === 'drawing' ? SKIPPED_DRAWING : SKIPPED_TEXT;
       return submitPlayerGarticStep(state, action.playerId, content);

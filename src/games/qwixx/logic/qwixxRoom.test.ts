@@ -98,6 +98,9 @@ describe('qwixx with everyone on their own device', () => {
     const locked = { ...sheet, misses: 2, red: { crossed: [2, 3], isLocked: true } };
     // locked without its lock number: someone else closed it, not this player
     expect(summarizeSheet(locked).locked).toEqual([]);
+    // lock number crossed under the old rule with too few crosses, then closed by someone else
+    const short = { ...locked, red: { crossed: [2, 3, 12], isLocked: true } };
+    expect(summarizeSheet(short).locked).toEqual([]);
     const closed = { ...locked, red: { crossed: [2, 3, 4, 5, 6, 12], isLocked: true } };
     const summary = summarizeSheet(closed);
     expect(summary).toMatchObject({ misses: 2, locked: ['red'] });

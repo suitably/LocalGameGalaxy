@@ -13,13 +13,14 @@ import VolumeUpIcon from '@mui/icons-material/VolumeUpRounded';
 import VolumeOffIcon from '@mui/icons-material/VolumeOffRounded';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
-import { PartyRoomConnecting, PartyRoomNotices, SkipAwayPlayers } from '../../modules/party';
+import { PartyRoomConnecting, PartyRoomNotices } from '../../modules/party';
 import { GameOver } from './components/GameOver';
 import { RoomDay } from './components/room/RoomDay';
 import { RoomNight } from './components/room/RoomNight';
 import { RoomRoles } from './components/room/RoomRoles';
 import { RoomRoleCard } from './components/room/RoomRoleCard';
 import { RoomSetup } from './components/room/RoomSetup';
+import { RoomSkip } from './components/room/RoomSkip';
 import { useWerewolfRoom } from './hooks/useWerewolfRoom';
 import { GameLayout } from '../../components/Layout/GameLayout';
 
@@ -94,15 +95,6 @@ export const WerewolfRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
     <GameLayout maxWidth="sm">
       <Box sx={{ py: 2 }}>
         <PartyRoomNotices roomId={roomId} hostId={view.hostId} />
-        {isHost && view.phase !== 'SETUP' && view.phase !== 'GAME_OVER' && (
-          <SkipAwayPlayers
-            roomId={roomId}
-            // The dead hunter still owes their shot.
-            players={view.players.filter((p) => p.isAlive || p.id === view.hunter)}
-            step={`${view.phase}:${view.round}:${view.callIndex}`}
-            onSkip={(playerId) => dispatch({ type: 'SKIP', playerId })}
-          />
-        )}
         {isHost && (
           <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
             <IconButton
@@ -120,6 +112,13 @@ export const WerewolfRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
           </Typography>
         )}
         {body()}
+        {isHost && (
+          <RoomSkip
+            key={`${view.phase}-${view.round}-${view.callIndex}-${view.hunter}`}
+            view={view}
+            onSkip={(target) => dispatch({ type: 'SKIP_PLAYER', target })}
+          />
+        )}
         {me && inGame && view.phase !== 'GAME_OVER' && !me.turn && (
           <Box sx={{ mt: 4 }}>
             <RoomRoleCard view={view} me={me} />

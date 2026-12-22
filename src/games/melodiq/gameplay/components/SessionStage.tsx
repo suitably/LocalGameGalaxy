@@ -12,20 +12,19 @@ import { SessionBackgroundMedia } from './SessionBackgroundMedia';
 import { SessionLyricsVisualizer } from './SessionLyricsVisualizer';
 import type { MelodiqSessionProps } from '../types';
 import { safeMediaSrc } from '../../../../lib/url/safeUrl';
-import { SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP } from '../../../../lib/safeArea';
 
 export interface SessionStageProps {
   session: MelodiqSessionProps;
   core: MelodiqSessionCore;
 }
 
-/** The playing stage: background media, header, transport, pitch lanes and lyrics. */
+/** The playing stage: background media, top bar, transport, pitch lanes and lyrics. */
 export const SessionStage: React.FC<SessionStageProps> = ({ session, core }) => {
   const {
     song,
     initialTime,
     onExit,
-    onMinimize,
+    hasHeader = false,
     muteAudio = false,
     passiveState,
     suppressResults = false,
@@ -53,20 +52,13 @@ export const SessionStage: React.FC<SessionStageProps> = ({ session, core }) => 
     <Box
       {...chrome.stageHandlers}
       sx={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        // Fixed ignores the padded PersistentSessionLayer parent: pad here (black stays behind the bars)
-        pt: SAFE_TOP,
-        pb: SAFE_BOTTOM,
-        pl: SAFE_LEFT,
-        pr: SAFE_RIGHT,
-        boxSizing: 'border-box',
+        // In flow below the GlobalHeader; the TV route gives it the whole screen
+        position: 'relative',
+        flex: 1,
+        height: '100%',
+        minHeight: 0,
         bgcolor: 'black',
         color: 'white',
-        zIndex: 1300,
         display: 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
@@ -102,7 +94,7 @@ export const SessionStage: React.FC<SessionStageProps> = ({ session, core }) => 
           title={song.title}
           uiScale={uiScale}
           tvLayout={tvLayout}
-          onMinimize={onMinimize}
+          hasHeader={hasHeader}
           scoreDisplayRef={scoringCtrl.scoreDisplayRef}
           visiblePlayers={scoringCtrl.visiblePlayers}
           progressLineRef={scoringCtrl.progressLineRef}

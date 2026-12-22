@@ -158,3 +158,14 @@ VM interface, sandbox, shim v1 (~45 functions), events, persistence and the flag
 - [ ] Import a Workshop mod with a scripted setup (with Steam access), switch on "Run Lua scripts (experimental)": `onLoad` and its buttons run on the host; phones receive only deltas; "Stop Lua scripts" restores the translator buttons.
 - [ ] Run the TTS compatibility harness with Steam access and record the tier-C count before/after (also the input #706–#708 need).
 - [ ] In a real browser and on a phone host: the Worker starts, a runaway script is stopped, the table stays consistent after a kill.
+
+## #1144 — room listener in the Android app
+
+Done without a device: the listener process, the plugin and the foreground service run on Android 14 and 17 emulators in CI (x86_64, host and guest in the same web view, listener crash included); the arm64 and 32-bit ARM binaries are built, never run. Steps with expected results: [android-release §5](operations/android-release.md).
+
+- [ ] arm64 phone hosts from the app, a second phone joins with one scan over Wi-Fi and plays a game.
+- [ ] The same without internet, and with the host phone as hotspot.
+- [ ] The guest reloads and is back within seconds; the host puts the app in the background for 5 minutes, then the screen off for 5 minutes: the guest stays connected or reconnects.
+- [ ] The notification appears while hosting (if allowed) and disappears on leaving the room and on swiping the app away.
+- [ ] The APK installs and starts on a 32-bit Android TV.
+- [ ] Battery use over an evening; the background check on a phone with an aggressive battery saver (Samsung, Xiaomi).

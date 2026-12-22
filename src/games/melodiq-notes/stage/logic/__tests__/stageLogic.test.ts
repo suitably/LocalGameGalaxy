@@ -228,3 +228,10 @@ describe('keyAction', () => {
     expect(keyAction('KeyD', 'keys', 60, 0, false)).toBeNull();
   });
 });
+
+describe('sectionScore', () => {
+  it('never goes below 0, however many wrong notes', () => {
+    expect(sectionScore({ weight: 0, count: 2, errors: 3 })).toBe(0);
+    expect(sectionScore({ weight: 1, count: 1, errors: 30 })).toBe(0);
+  });
+});
