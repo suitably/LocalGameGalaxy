@@ -467,7 +467,6 @@
         "reader": "Reader"
       },
       "setup": {
-        "default_player": "Player {{n}}",
         "difficulty": "Words",
         "difficulty_easy": "Easy",
         "difficulty_medium": "Medium",
