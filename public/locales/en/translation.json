@@ -1444,6 +1444,9 @@
       "new_game_confirm": "Do you really want to start a new round? Current game progress will be lost.",
       "new_high_score": "New high score!",
       "high_score_label": "Current high score",
+      "score_breakdown": "Rows: {{rows}}P | Columns: {{cols}}P | Diagonals: {{diagonals}}P",
+      "high_score_value_one": "{{count}} point",
+      "high_score_value_other": "{{count}} points",
       "play_again": "Play again",
       "solo_mode": "Single player",
       "room_connecting": "Connecting to the host …",
@@ -4259,5 +4262,11 @@
     "re_separate_confirm_title": "Separate vocals again?",
     "re_separate_confirm_desc": "A separated vocal track already exists for this song. Do you really want to restart the vocal separation?",
     "re_separate_confirm_btn": "Separate again"
+  },
+  "localNetwork": {
+    "title": "Allow local network access",
+    "message": "Nexumia needs access to your local network to reach the companion server, other players’ devices and a TV. You can change this later in the Android settings for Nexumia, under Permissions > Nearby devices.",
+    "allow": "Allow",
+    "later": "Not now"
   }
 }

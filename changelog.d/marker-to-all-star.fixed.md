@@ -1,0 +1,1 @@
+- **Party rooms without a server:** a "tap here" marker meant for everyone now reaches the phones over the direct Wi-Fi connection; before, no phone showed it.

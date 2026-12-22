@@ -6,7 +6,6 @@ Found by the [2026-10-18 docs-vs-code audit](reports/2026-10-18-docs-vs-code-aud
 
 ## Open
 
-- Q35 **[user]** may a host app later serve the web app over `http://<LAN-IP>` to a guest who has no internet and never opened the app? It is not a secure context (no microphone, no install, separate storage). Only relevant with path A. [ADR-0014 limits](adr/0014-serverless-room-handshake.md#what-cannot-work-without-any-server)
 - Q36 **[user]** game-rule questions from the logic audit (Word Guess streak, Schwimmen draw, Werewolf factions, Kniffel/Qwixx/Skat rule variants and others): 17 items, nothing changed until decided. [tasks/LOGIC-AUDIT-2026-12.md](tasks/LOGIC-AUDIT-2026-12.md#questions-for-the-maintainer)
 - Q42 **[user]** Stammtisch help grant: the decision of 2026-11-22 ([STAMMTISCH](tasks/STAMMTISCH.md) §5) lets a player narrow a grant to chosen players, but the code only knows everyone (`PlayerHelpers = 'all'` in `src/modules/party/logic/universalPartyManager.ts`). Build the narrowing, or keep all-or-nothing and change the decision.
 - Q43 **[user]** resuming sealed games: [STAMMTISCH](tasks/STAMMTISCH.md) §5 says a sealed match continues when the old host returns with its persisted state. The Spieltisch host saves it (`useRoomSession.ts`), but Werewolf and Imposter (`useSealedPartyGame`) store nothing, so a reload of the host page loses the match. Persist their state on the host, or accept the loss.
@@ -22,6 +21,7 @@ Found by the [2026-10-18 docs-vs-code audit](reports/2026-10-18-docs-vs-code-aud
 
 - Q25 copyright holder wording for own files → decided by best practice, as the maintainer delegated it (2026-12-22, #1173): `LocalGameGalaxy contributors`. The repository names no legal person and none is invented; the copyright owner can replace the line with their legal name. Brand and icon images stay under the default annotation (own work, not separately confirmed). [dependencies](tech/dependencies.md)
 - One place for game strings (GAME-CATALOG-RESTRUCTURE 6.2, #1161) → decided by the implementing agent on the maintainer's authorisation (option B): all strings in `public/locales`, the five per-game bundles are gone. [ADR-0011 item 8](adr/0011-one-game-catalogue.md#decision), [i18n-strategy](tech/i18n-strategy.md)
+- Q35 app over `http://<LAN-IP>` for guests without internet (#1149) → no, decided by the agent on the maintainer's authorisation, together with #1167 (the companion server does not serve the web app) and #1168 (no WebRTC bridge for a game view in the Linux app). Such a page has no WebCrypto, so it cannot join an encrypted room; an app that was opened once already works offline. [ADR-0016](adr/0016-one-web-origin.md)
 
 ## Resolved 2026-12-22
 

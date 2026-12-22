@@ -23,7 +23,7 @@ sources:
 
 ## Status
 
-Accepted 2026-12-11 by the maintainer (name "Ludus / Party Games", location in this repository, song scope "download and play"). The step "game inside the app window" (below) is proposed, not decided.
+Accepted 2026-12-11 by the maintainer (name "Ludus / Party Games", location in this repository, song scope "download and play"). The step "game inside the app window" (below) was rejected on 2026-12-22 by [ADR-0016](0016-one-web-origin.md).
 
 ## Context
 
@@ -51,7 +51,9 @@ Facts that shaped the decision:
 - **Native GTK rewrite of the games**: see decision 2.
 - **Own repository `nexumia-de/ludus`**: follows the toolkit rule, but the Flatpak would pin a commit of this repository, and server changes for the app would span two repositories.
 
-## Proposed next step: the game inside the app window
+## Rejected next step: the game inside the app window
+
+**Rejected 2026-12-22** ([ADR-0016](0016-one-web-origin.md), #1168): the room listener already is the native WebRTC endpoint behind a local WebSocket. The original proposal:
 
 `simple-peer` accepts a replacement WebRTC implementation (`wrtc` option). A bridge could give a WebKitGTK view an `RTCPeerConnection` for data channels that really runs in the bundled Node server, reached over a local WebSocket. It is extra code to keep working, so it is decided only after the first version has been used on the phone.
 
