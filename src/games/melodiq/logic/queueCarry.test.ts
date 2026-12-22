@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { SongMeta } from '../db';
-import { appendCarried, carriedQueue, matchCarried, QUEUE_CARRY_MAX_AGE_MS } from './queueCarry';
+import {
+  appendCarried,
+  carriedQueue,
+  matchCarried,
+  QUEUE_CARRY_MAX_AGE_MS,
+  QUEUE_CARRY_SLOT,
+} from './queueCarry';
+import { hostQueueActionForPhones, INITIAL_QUEUE_ROOM, queueRoomReducer } from './queueRoom';
 
 const song = (id: string, over: Partial<SongMeta> = {}): SongMeta => ({
   id,
@@ -47,7 +54,7 @@ describe('matchCarried', () => {
   ];
 
   it('matches by id, USDB number, then artist and title, and counts the rest', () => {
-    const { matched, missing } = matchCarried(
+    const { matched, unmatched } = matchCarried(
       [
         entry('a', song('1')),
         entry('b', song('2', { usdbId: 7 })),
@@ -61,7 +68,7 @@ describe('matchCarried', () => {
       ['b', 'other-id'],
       ['c', 'mine'],
     ]);
-    expect(missing).toBe(1);
+    expect(unmatched.map((i) => i.id)).toEqual(['d']);
   });
 });
 
@@ -71,5 +78,20 @@ describe('appendCarried', () => {
     const next = appendCarried(own, [entry('a', song('1')), entry('b', song('2'))]);
     expect(next.map((i) => i.id)).toEqual(['a', 'b']);
     expect(appendCarried(own, own)).toBe(own);
+  });
+});
+
+describe('QUEUE_CARRY_SLOT', () => {
+  it('keeps no covers', () => {
+    const covered = song('1', { cover: 'data:x', coverThumbnail: 'data:y' });
+    const state = QUEUE_CARRY_SLOT.slim?.({ queue: [entry('a', covered)], nowPlaying: covered });
+    expect(JSON.stringify(state)).not.toContain('data:');
+  });
+});
+
+describe('the date of the queue (#1241)', () => {
+  it('travels from the host action into the state phones get', () => {
+    const action = hostQueueActionForPhones([], null, 1234);
+    expect(queueRoomReducer(INITIAL_QUEUE_ROOM, action).at).toBe(1234);
   });
 });

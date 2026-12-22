@@ -101,11 +101,12 @@ Limits around the change:
 
 Decided by the agent on the maintainer's instruction (2026-12-22): both still restart; only Melodiq's queue is carried over.
 
-- **Copy:** every Melodiq phone already receives the queue room state (`melodiq-queue`). It now keeps it with the room engine's snapshot (`resumeTag` → `saveRoomSnapshot`, tag `queue-carry`); the host dates each state (`at`). No new message and no choice of a standby device: the queue holds nothing the phones do not show.
-- **Take-over:** when that device hosts Melodiq for the same room code, `QueueCarryOffer` asks (`hooks/useQueueCarry.ts`, `logic/queueCarry.ts`). Songs are matched in the new library by id, USDB number, then artist and title; the song that played comes first and starts from the beginning; the entries go behind the own queue. A copy older than 12 h is ignored.
+- **Copy:** every Melodiq phone already receives the queue room state (`melodiq-queue`). It now keeps it with the room engine's snapshot code in a slot of its own (`resumeSlot`, `QUEUE_CARRY_SLOT`: prefix `melodiq_queue_carry_`, no covers, at most 500,000 characters), so no room game overwrites it and it overwrites none; the host dates each state (`at`). No new message and no choice of a standby device: the queue holds nothing the phones do not show.
+- **Role change:** the phone page of the device the party names as host offers to open the host page (`PhoneHostOffer`); a host page whose party names another host stops its mic manager and says so (`WebRTCHostProvider` `suspended`, `HostedElsewhereNote`), so one room code has one Melodiq host. Both read `useHostSeat`.
+- **Take-over:** when that device hosts Melodiq for the same room code, `QueueCarryOffer` asks (`hooks/useQueueCarry.ts`, `logic/queueCarry.ts`). Songs are matched in the new library by id, USDB number, then artist and title; the song that played comes first and starts from the beginning; the entries go behind the own queue. Songs the library does not have (yet) are named, stay in the copy and are offered again once it has them. A copy older than 12 h is ignored.
 - **Not carried:** song files, playback position, scores and history (device-local), and the Melodiq Notes stage (its song is a file on the stage device; the pult room only carries title and parts). The handover dialog says this while one of the two runs.
-- **Phone library cache:** a phone keeps its host's song list under its own key (`MELODIQ_PHONE_META_CACHE`), so a phone that becomes host never matches against, or lists, songs it does not have.
-- **Limits:** only a device that had Melodiq open as a phone has a copy. Nothing stops the old host's Melodiq page if that device stays in the app (open question).
+- **Phone library cache:** a phone keeps its host's song list under its own key (`MELODIQ_PHONE_META_CACHE`); the device's own list moved to a new key, because the old one may hold a host's songs.
+- **Limits:** only a device that had Melodiq open as a phone has a copy.
 
 ## Limits
 

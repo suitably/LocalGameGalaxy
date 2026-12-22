@@ -5,6 +5,8 @@
  * Melodiq itself, the copy is matched against its own library: files, playback position and
  * scores stay on the old host.
  */
+import type { SnapshotSlot } from '../../../modules/room-game';
+import { STORAGE_PREFIXES } from '../../../lib/storage';
 import type { SongMeta } from '../db';
 import type { QueueItem } from '../hooks/queueContext';
 import { isQueueEntry } from './persistedState';
@@ -15,6 +17,21 @@ export const QUEUE_CARRY_TAG = 'queue-carry';
 
 /** An older copy belongs to an earlier evening and is not offered. */
 export const QUEUE_CARRY_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+
+/** Songs are matched by id and name, so the copy needs no covers. */
+const withoutCover = ({ cover: _cover, coverThumbnail: _thumb, ...song }: SongMeta): SongMeta =>
+  song;
+
+/** The phone's copy has its own slot: a room game must neither overwrite it nor be overwritten. */
+export const QUEUE_CARRY_SLOT: SnapshotSlot<QueueRoomState> = {
+  prefix: STORAGE_PREFIXES.MELODIQ_QUEUE_CARRY,
+  maxChars: 500_000,
+  slim: (state) => ({
+    ...state,
+    queue: state.queue.map((item) => ({ ...item, song: withoutCover(item.song) })),
+    nowPlaying: state.nowPlaying ? withoutCover(state.nowPlaying) : null,
+  }),
+};
 
 const isSong = (v: unknown): v is SongMeta => {
   const s = v as Partial<SongMeta> | null | undefined;
@@ -54,16 +71,19 @@ function findInLibrary(song: SongMeta, library: readonly SongMeta[]): SongMeta |
   );
 }
 
-/** The entries this device can play, with its own songs, and how many it cannot. */
+/** The entries this device can play, with its own songs, and those it cannot. */
 export function matchCarried(
   items: readonly QueueItem[],
   library: readonly SongMeta[],
-): { matched: QueueItem[]; missing: number } {
-  const matched = items.flatMap((item) => {
+): { matched: QueueItem[]; unmatched: QueueItem[] } {
+  const matched: QueueItem[] = [];
+  const unmatched: QueueItem[] = [];
+  for (const item of items) {
     const song = findInLibrary(item.song, library);
-    return song ? [{ ...item, song }] : [];
-  });
-  return { matched, missing: items.length - matched.length };
+    if (song) matched.push({ ...item, song });
+    else unmatched.push(item);
+  }
+  return { matched, unmatched };
 }
 
 /** The queue with the carried entries behind its own; entries it already has are left out. */

@@ -24,6 +24,7 @@ export {
 } from './logic/partyRoutes';
 export { shouldFollowIntoGame, visitedGameAt } from './logic/lobbyReturn';
 export { useFollowPartyLobby } from './hooks/useFollowPartyLobby';
+export { useHostSeat } from './hooks/useHostSeat';
 export { useGameArrived, useStartsGame } from './hooks/useInheritedGame';
 export { useOwnDeviceCode } from './hooks/useDeviceCode';
 export { useInvitePlayers } from './hooks/useInvitePlayers';

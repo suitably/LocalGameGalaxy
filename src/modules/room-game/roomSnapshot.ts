@@ -15,29 +15,48 @@ interface RoomSnapshot<S> extends RoomHost<S> {
   tag: string;
 }
 
-const keyOf = (roomId: string) => `${STORAGE_PREFIXES.ROOM_GAME_SNAPSHOT}${roomId}`;
+/**
+ * A storage slot apart from the room's game snapshot, for a copy that no later game may overwrite
+ * and that must not overwrite a game's (#1241).
+ */
+export interface SnapshotSlot<S> {
+  /** Registered in `STORAGE_PREFIXES`; the room id is appended. */
+  prefix: string;
+  /** A copy that is longer than this is not kept (nor is the older one). */
+  maxChars: number;
+  /** Drops what a resume does not need before the copy is measured and stored. */
+  slim?: (state: S) => S;
+}
+
+const keyOf = (roomId: string, prefix: string = STORAGE_PREFIXES.ROOM_GAME_SNAPSHOT) =>
+  `${prefix}${roomId}`;
 
 export function saveRoomSnapshot<S>(
   roomId: string,
   channel: string,
   tag: string,
   host: RoomHost<S>,
+  slot?: SnapshotSlot<S>,
 ): void {
-  storage.setJson<RoomSnapshot<S>>(keyOf(roomId), {
+  const snap: RoomSnapshot<S> = {
     channel,
     tag,
     rev: host.rev,
-    state: host.state,
+    state: slot?.slim ? slot.slim(host.state) : host.state,
     ...(host.epoch === undefined ? {} : { epoch: host.epoch }),
-  });
+  };
+  const key = keyOf(roomId, slot?.prefix);
+  if (slot && JSON.stringify(snap).length > slot.maxChars) storage.remove(key);
+  else storage.setJson<RoomSnapshot<S>>(key, snap);
 }
 
 export function loadRoomSnapshot<S>(
   roomId: string,
   channel: string,
   tag: string,
+  slot?: SnapshotSlot<S>,
 ): RoomHost<S> | null {
-  const snap = storage.getJson<RoomSnapshot<S> | null>(keyOf(roomId), null);
+  const snap = storage.getJson<RoomSnapshot<S> | null>(keyOf(roomId, slot?.prefix), null);
   if (!snap || snap.channel !== channel || snap.tag !== tag || !(snap.rev > 0)) return null;
   return typeof snap.epoch === 'number'
     ? { state: snap.state, rev: snap.rev, epoch: snap.epoch }
@@ -45,8 +64,8 @@ export function loadRoomSnapshot<S>(
 }
 
 /** Forgets the room's snapshot (it was used or turned down). */
-export function dropRoomSnapshot(roomId: string): void {
-  storage.remove(keyOf(roomId));
+export function dropRoomSnapshot<S>(roomId: string, slot?: SnapshotSlot<S>): void {
+  storage.remove(keyOf(roomId, slot?.prefix));
 }
 
 /** A resumed state names the new host where the game keeps one (`hostId`: deal, restart). */

@@ -29,6 +29,8 @@ export interface QueueRoomState {
   nowPlaying: SongMeta | null;
   /** When the host sent it; dates the copy a phone keeps for a host change (#1241). */
   at?: number;
+  /** Set on a copy that was taken over in part: what is left waits for its songs. */
+  taken?: boolean;
 }
 
 /** The host mirrors its queue into the room; nothing else changes the room state. */
