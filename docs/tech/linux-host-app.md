@@ -127,4 +127,4 @@ The app reaches the phone through the shared Flatpak repository `flatpak.nexumia
 
 ## 8. Not built yet
 
-Downloads in the app, the offline web app and the game inside the app window. Order and details: [task spec](../tasks/LINUX-HOST-APP.md).
+Downloads in the app. Order and details: [task spec](../tasks/LINUX-HOST-APP.md).
