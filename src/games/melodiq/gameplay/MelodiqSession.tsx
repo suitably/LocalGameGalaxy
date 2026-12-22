@@ -39,7 +39,7 @@ const MelodiqSessionContent = forwardRef(
             {t(loadError)}
           </Typography>
           <Button variant="contained" onClick={() => onExit(true)}>
-            {t('melodiq.session.go_back')}
+            {t('melodiq.session.exit')}
           </Button>
         </Box>
       );

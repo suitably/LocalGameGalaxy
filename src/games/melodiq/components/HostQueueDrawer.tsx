@@ -7,7 +7,7 @@ import CloseIcon from '@mui/icons-material/CloseRounded';
 import PlaylistPlayIcon from '@mui/icons-material/PlaylistPlayRounded';
 import DeleteSweepIcon from '@mui/icons-material/DeleteSweepRounded';
 import HistoryIcon from '@mui/icons-material/HistoryRounded';
-import { useQueue } from '../hooks/useQueue';
+import { useQueue } from '../hooks/queueContext';
 import { canEditQueueItem, canManageQueue as canManageQueueRole } from '../logic/queueRoom';
 import { useClientEngine } from '../phoneClientContext';
 import type { SongParticipantsApi } from '../hooks/useSongParticipants';

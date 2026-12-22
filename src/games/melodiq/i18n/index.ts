@@ -367,7 +367,6 @@ export const melodiqResources = {
       },
       session: {
         loading: 'Loading...',
-        go_back: 'Go back',
         parse_failed: 'Failed to parse song format.',
         no_lyrics: 'This song has neither a karaoke file nor sheet music.',
         no_vocal_part: "This song's sheet music has no vocal part to sing.",
@@ -809,7 +808,6 @@ export const melodiqResources = {
       },
       session: {
         loading: 'Wird geladen...',
-        go_back: 'Zurück',
         parse_failed: 'Das Songformat konnte nicht gelesen werden.',
         no_lyrics: 'Dieser Song hat weder eine Karaoke-Datei noch Noten.',
         no_vocal_part: 'Die Noten dieses Songs haben keine Gesangsstimme.',

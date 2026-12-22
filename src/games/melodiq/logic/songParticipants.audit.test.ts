@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { QueueItem } from '../hooks/useQueue';
+import type { QueueItem } from '../hooks/queueContext';
 import { handleParticipantsEvent, type ParticipantsHostDeps } from './songParticipants';
 import { toggleParticipant } from './queueParticipantUtils';
 import type { MelodiqParticipant } from '../types';

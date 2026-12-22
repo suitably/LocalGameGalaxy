@@ -212,3 +212,51 @@ export function shouldRenderTvState(
   if (RENDER_KEYS.some((key) => previous[key] !== next[key])) return true;
   return playerIds(previous) !== playerIds(next);
 }
+
+/** What one received host state changed, compared with the states before it. */
+interface HostStateReceipt {
+  /** React must take this state (`shouldRenderTvState`). */
+  render: boolean;
+  playingChanged: boolean;
+  isPlaying: boolean;
+  songChanged: boolean;
+  activeSongId: string | null;
+}
+
+interface HostStateReceiver {
+  receive(state: Partial<PassiveGameState>, now: number): HostStateReceipt;
+  /** Forgets every state: the next one renders and is compared with "no song, not playing". */
+  reset(): void;
+}
+
+/**
+ * The receiving side of the host state stream [ID: LOGIC-MELODIQ-HOST-STATE-RECEIVER], one per
+ * TV or phone. Only a rendered state is kept for the next comparison; that loses no change,
+ * because a play or song change always renders.
+ */
+export function createHostStateReceiver(): HostStateReceiver {
+  let last: Partial<PassiveGameState> | null = null;
+  let renderedAt = 0;
+  return {
+    receive(state, now) {
+      const isPlaying = Boolean(state.isPlaying);
+      const activeSongId = state.activeSongId || null;
+      const receipt: HostStateReceipt = {
+        render: shouldRenderTvState(last, state, now - renderedAt),
+        playingChanged: isPlaying !== Boolean(last?.isPlaying),
+        isPlaying,
+        songChanged: activeSongId !== (last?.activeSongId || null),
+        activeSongId,
+      };
+      if (receipt.render) {
+        last = state;
+        renderedAt = now;
+      }
+      return receipt;
+    },
+    reset() {
+      last = null;
+      renderedAt = 0;
+    },
+  };
+}

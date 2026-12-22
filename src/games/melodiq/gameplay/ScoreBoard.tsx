@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Box, Grid, Typography } from '@mui/material';
-import { useQueue } from '../hooks/useQueue';
+import { useQueue } from '../hooks/queueContext';
 import { useMelodiqSettings } from '../hooks/settingsContextCore';
 import { ScoreBoardQrCode } from './ScoreBoardQrCode';
 import {

@@ -17,7 +17,7 @@ import {
   type ParticipantsRequest,
   type ParticipantsRequestPayload,
 } from '../logic/songParticipants';
-import type { QueueItem } from './useQueue';
+import type { QueueItem } from './queueContext';
 import type { MelodiqParticipant } from '../types';
 import type { ParticipantProfile } from '../components/queueParticipantTypes';
 import { MELODIQ_GAME_KEY, useMelodiqRoomTransport } from './useMelodiqRoomTransport';

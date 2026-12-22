@@ -1,7 +1,30 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { SongMeta } from '../db';
-import { QueueContext, type QueueContextValue } from './queueContext';
+import {
+  QueueContext,
+  readOnlyQueueValue,
+  type QueueContextValue,
+  type QueueItem,
+} from './queueContext';
+import { useHostQueueValue } from './useHostQueueValue';
 import { usePhoneQueueRoom } from './usePhoneQueueRoom';
+
+/** The host's queue (source of truth: storage, tab sync, `commitQueue`). */
+const HostQueueProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <QueueContext.Provider value={useHostQueueValue()}>{children}</QueueContext.Provider>
+);
+
+/**
+ * The TV page: read-only, the queue the host sent (`useTVReceiver`), empty until it arrives.
+ * Mutations are no-ops; the TV never reads or writes the host's queue storage.
+ */
+const TvQueueProvider: React.FC<{
+  children: React.ReactNode;
+  remoteQueue: QueueItem[] | null;
+}> = ({ children, remoteQueue }) => {
+  const value = useMemo(() => readOnlyQueueValue(remoteQueue), [remoteQueue]);
+  return <QueueContext.Provider value={value}>{children}</QueueContext.Provider>;
+};
 
 const noop = () => {};
 
@@ -10,7 +33,7 @@ const noop = () => {};
  * `queue.add`, `queue.add_next`, `queue.remove`, `queue.move` and `queue.clear` exist as requests; every other
  * operation is host-only and does nothing here.
  */
-export const PhoneQueueProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const PhoneQueueProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { state, sendRequest } = usePhoneQueueRoom();
 
   const addToQueue = useCallback(
@@ -67,4 +90,21 @@ export const PhoneQueueProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   );
 
   return <QueueContext.Provider value={value}>{children}</QueueContext.Provider>;
+};
+
+const isClient = new URLSearchParams(window.location.search).get('role') === 'client';
+
+/**
+ * Picks the provider for this window's role: phone (`?role=client`), TV (`remoteQueue` given, the
+ * queue the host sent through `useTVReceiver`, null until it arrives) or host.
+ */
+export const QueueProvider: React.FC<{
+  children: React.ReactNode;
+  remoteQueue?: QueueItem[] | null;
+}> = ({ children, remoteQueue }) => {
+  if (isClient) return <PhoneQueueProvider>{children}</PhoneQueueProvider>;
+  if (remoteQueue !== undefined) {
+    return <TvQueueProvider remoteQueue={remoteQueue}>{children}</TvQueueProvider>;
+  }
+  return <HostQueueProvider>{children}</HostQueueProvider>;
 };
