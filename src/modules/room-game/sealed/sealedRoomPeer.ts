@@ -27,6 +27,7 @@ import { adoptHost } from '../roomSnapshot';
 import type { RoomTransport } from '../roomTransport';
 import { SealChannel, isSealingSupported } from './sealChannel';
 import { SeatSealer } from './seatSealer';
+import { isSeated } from './sealedMessages';
 import type {
   Mirror,
   SealedGame,
@@ -64,6 +65,8 @@ export class SealedRoomPeer<S, A, V> {
   private mirrored = '';
   private rivalAnsweredAt = 0;
   private hostsRoomSince: number | null = null;
+  /** New host: moves of its own player made before the game arrived from the old host. */
+  private early: A[] = [];
   private rev = 0;
   /** Host: this run's epoch (above every run this device saw). Guest: the epoch of the shown view. */
   private epoch: number | undefined;
@@ -139,7 +142,9 @@ export class SealedRoomPeer<S, A, V> {
   /** This device hosts the room and its player gave up on the running game. */
   startAgain(): void {
     this.enqueue(async () => {
-      if (!this.hosting && this.hostsRoom) await this.hostFrom(this.opts.initialState, 0);
+      if (this.hosting || !this.hostsRoom) return;
+      this.early = [];
+      await this.hostFrom(this.opts.initialState, 0);
     });
   }
 
@@ -150,6 +155,7 @@ export class SealedRoomPeer<S, A, V> {
   setRoomRole(role: RoomRole): void {
     this.role = role;
     this.hostsRoomSince = this.hostsRoom ? (this.hostsRoomSince ?? Date.now()) : null;
+    if (!this.hostsRoom) this.sendEarly();
     if (!this.mayHoldMirror) this.mirror = null;
     this.enqueue(() => this.followRoom());
   }
@@ -176,6 +182,8 @@ export class SealedRoomPeer<S, A, V> {
 
   dispatch(action: A): void {
     if (this.hosting) this.enqueue(() => this.applyAsHost(action, this.opts.playerId));
+    // The old host may have sent the game already, or be out of reach while the links change.
+    else if (this.hostsRoom) this.early.push(action);
     else this.send({ kind: 'action', from: this.opts.playerId, action });
   }
 
@@ -222,6 +230,13 @@ export class SealedRoomPeer<S, A, V> {
     if (this.hosting || !this.mirror || !this.canContinue) return;
     const { state, rev, epoch } = this.mirror;
     await this.hostFrom(adoptHost(state, this.opts.playerId), rev + 1, epoch);
+    for (const action of this.early.splice(0)) await this.applyAsHost(action, this.opts.playerId);
+  }
+
+  /** Another device still runs the game: the moves kept for the takeover go there. */
+  private sendEarly(): void {
+    const from = this.opts.playerId;
+    for (const action of this.early.splice(0)) this.send({ kind: 'action', from, action });
   }
 
   private async hostFrom(state: S, rev: number, epoch = 0): Promise<void> {
@@ -351,13 +366,15 @@ export class SealedRoomPeer<S, A, V> {
     }
     if (msg.kind === 'mirror') await this.receiveMirror(msg);
     if (msg.kind !== 'views') return;
+    // The old host sends the game before its views, so it kept the game and is in reach.
+    this.sendEarly();
     if (revisionOrder({ rev: this.rev, epoch: this.epoch }, msg) < 0) return;
     await this.channel.acceptHostKey(msg.hostKey);
     const mine = msg.seats[this.opts.playerId];
     let view: V | null = null;
     if (mine && 'clear' in mine) view = mine.clear;
     else if (mine) view = await this.channel.openFromHost<V>(mine.sealed);
-    else if (!this.isSeated(msg)) view = msg.table;
+    else if (!isSeated(msg, this.opts.playerId)) view = msg.table;
     this.seatMissing = !view;
     if (!view) {
       // Seated without a box this device can open: the host lacks its key, so say hello again.
@@ -373,15 +390,5 @@ export class SealedRoomPeer<S, A, V> {
     this.rev = msg.rev;
     this.view = view;
     this.opts.onChange(view, msg.rev);
-  }
-
-  /** A device whose id has a seat waits for its own view instead of showing the table. */
-  private isSeated(msg: Message<'views', A, V>): boolean {
-    return Object.hasOwn(msg.seats, this.opts.playerId) || this.seatedIn(msg.table);
-  }
-
-  private seatedIn(table: V): boolean {
-    const players = (table as { players?: { id: string }[] } | null)?.players;
-    return Array.isArray(players) && players.some((p) => p.id === this.opts.playerId);
   }
 }
