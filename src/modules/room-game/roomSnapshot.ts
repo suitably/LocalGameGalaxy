@@ -44,6 +44,11 @@ export function loadRoomSnapshot<S>(
     : { state: snap.state, rev: snap.rev };
 }
 
+/** Forgets the room's snapshot (it was used or turned down). */
+export function dropRoomSnapshot(roomId: string): void {
+  storage.remove(keyOf(roomId));
+}
+
 /** A resumed state names the new host where the game keeps one (`hostId`: deal, restart). */
 export function adoptHost<S>(state: S, hostId: string): S {
   const s = state as S & { hostId?: unknown };

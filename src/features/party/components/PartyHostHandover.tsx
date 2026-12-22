@@ -20,6 +20,13 @@ export const PartyHostHandover: React.FC<{ lobby: PartyLobbyController }> = ({ l
   const candidates = amIHost && roomState ? standbyHosts(roomState) : [];
   if (!roomState || candidates.length === 0) return null;
   const target = candidates.find((p) => p.id === targetId);
+  const name = target?.name ?? '';
+  // The music games keep their own state on the host device (#1241): say what a handover loses.
+  const game = roomState.status === 'in_game' ? roomState.activeGame : null;
+  const musicNote =
+    game === 'melodiq' || game === 'melodiq-notes'
+      ? ` ${t(`party.handover.music.${game}`, { name })}`
+      : '';
 
   return (
     <Card
@@ -55,7 +62,7 @@ export const PartyHostHandover: React.FC<{ lobby: PartyLobbyController }> = ({ l
       <ConfirmDialog
         open={target !== undefined}
         title={t('party.handover.confirmTitle')}
-        message={t('party.handover.confirmMessage', { name: target?.name ?? '' })}
+        message={t('party.handover.confirmMessage', { name }) + musicNote}
         confirmText={t('party.handover.confirm')}
         cancelText={t('common.cancel')}
         onConfirm={() => {

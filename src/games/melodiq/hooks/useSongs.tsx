@@ -20,8 +20,11 @@ import {
 } from '../../../lib/companion/companionSettingsEvents';
 import { isSongMetaEntry, readList } from '../logic/persistedState';
 
-const readMetaCache = () => readList(STORAGE_KEYS.MELODIQ_META_CACHE, isSongMetaEntry) ?? [];
 const isPhoneClient = () => new URLSearchParams(window.location.search).get('role') === 'client';
+/** A phone lists its host's songs: kept apart, so it never passes them off as its own (#1241). */
+const metaCacheKey = () =>
+  isPhoneClient() ? STORAGE_KEYS.MELODIQ_PHONE_META_CACHE : STORAGE_KEYS.MELODIQ_META_CACHE;
+const readMetaCache = () => readList(metaCacheKey(), isSongMetaEntry) ?? [];
 /** A phone always asks its host; the host needs the helper enabled. */
 const usesServerLibrary = () => isPhoneClient() || getHelperConfig().enabled;
 
@@ -56,7 +59,7 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       serverSongCount.current = unique.length;
       setServerSongs(unique);
       storage.setJson(
-        STORAGE_KEYS.MELODIQ_META_CACHE,
+        metaCacheKey(),
         unique.map((s) => ({ ...s, txtContent: undefined })),
       );
       setLoadingProgress({ loaded: unique.length, total: unique.length });

@@ -10,6 +10,7 @@ import {
   type QueueRoomAction,
   type QueueRoomState,
 } from '../logic/queueRoom';
+import { QUEUE_CARRY_TAG } from '../logic/queueCarry';
 import { MELODIQ_GAME_KEY, usePhoneRoom } from './useMelodiqRoomTransport';
 
 const ignore = () => {};
@@ -59,6 +60,8 @@ export function usePhoneQueueRoom(): {
     enabled: !!room,
     // The peer follows the host link (a new one per connection); never kept in the registry.
     keepAlive: false,
+    // The phone keeps a copy: if it hosts Melodiq itself later, it can take the queue over (#1241).
+    resumeTag: QUEUE_CARRY_TAG,
   });
   return { state, sendRequest: useQueueRequestSender() };
 }

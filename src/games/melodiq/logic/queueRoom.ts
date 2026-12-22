@@ -27,6 +27,8 @@ export const QUEUE_ROOM_GAME_KEY = 'melodiq-queue';
 export interface QueueRoomState {
   queue: QueueItem[];
   nowPlaying: SongMeta | null;
+  /** When the host sent it; dates the copy a phone keeps for a host change (#1241). */
+  at?: number;
 }
 
 /** The host mirrors its queue into the room; nothing else changes the room state. */
@@ -34,6 +36,7 @@ export interface HostQueueAction {
   type: 'HOST_QUEUE';
   queue: QueueItem[];
   nowPlaying: SongMeta | null;
+  at?: number;
 }
 
 export type QueueRoomAction = HostQueueAction;
@@ -41,7 +44,10 @@ export type QueueRoomAction = HostQueueAction;
 export const INITIAL_QUEUE_ROOM: QueueRoomState = { queue: [], nowPlaying: null };
 
 export function queueRoomReducer(state: QueueRoomState, action: QueueRoomAction): QueueRoomState {
-  if (action.type === 'HOST_QUEUE') return { queue: action.queue, nowPlaying: action.nowPlaying };
+  if (action.type === 'HOST_QUEUE') {
+    const { queue, nowPlaying, at } = action;
+    return at === undefined ? { queue, nowPlaying } : { queue, nowPlaying, at };
+  }
   return state;
 }
 
@@ -52,9 +58,11 @@ export function queueRoomReducer(state: QueueRoomState, action: QueueRoomAction)
 export function hostQueueActionForPhones(
   queue: readonly QueueItem[],
   nowPlaying: SongMeta | null,
+  at?: number,
 ): HostQueueAction {
   return {
     type: 'HOST_QUEUE',
+    at,
     queue: queue.map((item) => ({ ...item, song: songForPhone(item.song) })),
     nowPlaying: nowPlaying ? songForPhone(nowPlaying) : null,
   };
