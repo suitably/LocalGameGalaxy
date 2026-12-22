@@ -91,6 +91,8 @@ export function useTabletopSync({
   const keyResentToRef = useRef<string | null>(null);
   const lastResyncRef = useRef(0);
   const lastSentGameRef = useRef(game);
+  /** The role can change with the room's host (`useTableHost`). */
+  const wasHostRef = useRef(isHost);
   const [hands] = useState(() => new PrivateHandChannel());
   /** Sealing is async; one queue keeps sends and applies in sequence order. */
   const queueRef = useRef<Promise<void>>(Promise.resolve());
@@ -268,11 +270,19 @@ export function useTabletopSync({
   // Host: broadcast every state change (own actions and applied intents) as a delta.
   useEffect(() => {
     gameRef.current = game;
+    const promoted = isHost && !wasHostRef.current;
+    if (!isHost && wasHostRef.current) {
+      // Another device hosts now: start over from its snapshot.
+      seqRef.current = null;
+      hostRef.current = null;
+    }
+    wasHostRef.current = isHost;
     if (!isHost || !roomId) return;
     const prev = lastSentGameRef.current;
     lastSentGameRef.current = game;
     const seq = (seqRef.current ?? 0) + 1;
-    if (prev.id !== game.id) {
+    // A new host sends the whole table: the others have no sequence of this device yet.
+    if (promoted || prev.id !== game.id) {
       seqRef.current = seq;
       enqueue(async () => {
         broadcastAction({ type: 'STATE_SNAPSHOT', ...(await hands.outgoingSnapshot(game)), seq });

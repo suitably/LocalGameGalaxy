@@ -26,7 +26,7 @@ const SERVERS = [
   { label: 'A', port: 3977, udpPort: 47840 },
   { label: 'B', port: 3978, udpPort: 47841 },
 ];
-const SCENARIOS = (process.env.SCENARIOS || '1,2,3,4,5').split(',').map((s) => s.trim());
+const SCENARIOS = (process.env.SCENARIOS || '1,2,3,4,5,6,7').split(',').map((s) => s.trim());
 const TOKEN = randomBytes(24).toString('hex');
 const TIMEOUT = 30_000;
 // A connection attempt that fails costs 10 s plus backoff before the next one
@@ -98,7 +98,7 @@ async function startServer({ label, port, udpPort }, binary) {
   // An already running server has another token and maybe old code.
   if (await answers(url)) throw new Error(`port ${port} is in use; stop what runs there`);
   const dir = path.join(workDir, `server-${label}`);
-  mkdirSync(dir);
+  mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ directories: [] }));
   const child = start(`server ${label}`, process.execPath, ['dist/index.js'], {
     cwd: path.join(ROOT, 'server'),
@@ -367,8 +367,8 @@ async function handoverScenario({ browser, devices }) {
  * Imposter is running (each device holds only its own card) when the host changes: B goes on from
  * the state A mirrored to it. `lost`: A disappears; otherwise A hands the room over.
  */
-async function runningGameScenario({ browser, devices, lost }) {
-  const label = lost ? 'host lost' : 'handover in a game';
+/** Host on A, a standby on B and a third device; with `lost`, B is chosen as the backup. */
+async function roomWithStandby({ browser, devices, lost, label }) {
   const host = await device(browser, devices, 'Anna', SERVERS[0]);
   await openRoom(host);
   const invite = await inviteText(host, SERVERS[0].udpPort);
@@ -392,6 +392,29 @@ async function runningGameScenario({ browser, devices, lost }) {
     await host.page.getByRole('dialog').getByRole('button', { name: 'Use as backup' }).click();
     await check(`${label}: B is the backup device`, () => backup.isChecked());
   }
+  return { host, standby, third, handOver };
+}
+
+/** The host device goes away (`lost`), or hands the room over from its lobby. */
+async function hostChange({ host, handOver, lost }) {
+  if (lost) {
+    // The whole device: while its listener runs, the guests stay connected to it.
+    await host.context.close();
+    servers.get('A').kill();
+    return;
+  }
+  await handOver.click();
+  await host.page.getByRole('dialog').getByRole('button', { name: 'Hand over' }).click();
+}
+
+async function runningGameScenario({ browser, devices, lost }) {
+  const label = lost ? 'host lost' : 'handover in a game';
+  const { host, standby, third, handOver } = await roomWithStandby({
+    browser,
+    devices,
+    lost,
+    label,
+  });
 
   await host.page.getByRole('button', { name: 'Choose game & start' }).click();
   await host.page.getByRole('dialog').getByText('Imposter', { exact: true }).click();
@@ -405,15 +428,9 @@ async function runningGameScenario({ browser, devices, lost }) {
   await readCard(third);
   await check(`${label}: B sees that Cleo has read the card`, seen(standby, 1));
 
-  if (lost) {
-    // The whole device: while its listener runs, the guests stay connected to it.
-    await host.context.close();
-    servers.get('A').kill();
-  } else {
-    await host.page.getByRole('button', { name: /back/i }).first().click();
-    await handOver.click();
-    await host.page.getByRole('dialog').getByRole('button', { name: 'Hand over' }).click();
-  }
+  // The header arrow leaves the game to the lobby; it goes on meanwhile.
+  if (!lost) await host.page.getByRole('button', { name: /back/i }).first().click();
+  await hostChange({ host, handOver, lost });
   const port = SERVERS[1].udpPort;
   await check(
     `${label}: Cleo follows to B's listener`,
@@ -440,6 +457,64 @@ async function runningGameScenario({ browser, devices, lost }) {
     `${label}: no note that the game is lost`,
     !/could not be saved/.test(await text(standby)),
   );
+}
+
+/** The free Spieltisch: the hand and the draw pile are the same after the host change. */
+async function tabletopScenario({ browser, devices, lost }) {
+  const label = lost ? 'tabletop, host lost' : 'tabletop, handover';
+  const { host, standby, third, handOver } = await roomWithStandby({
+    browser,
+    devices,
+    lost,
+    label,
+  });
+  await host.page.getByRole('button', { name: 'Choose game & start' }).click();
+  const picker = host.page.getByRole('dialog');
+  await picker.getByRole('tab', { name: 'Cards & board' }).click();
+  await picker
+    .getByText(/standard/i)
+    .first()
+    .click();
+  const start = host.page.getByRole('button', { name: 'Start game' });
+  if (await start.isVisible()) await start.click();
+  const hand = (n) => shows(third, new RegExp(`My hand \\(${n}\\)`));
+  const pile = (dev, n) => shows(dev, new RegExp(`Draw pile \\(${n}\\)`));
+  const draw = () => third.page.getByRole('button', { name: /Draw pile/ }).click();
+  await check(`${label}: Cleo sees the full draw pile`, pile(third, 52));
+  await draw();
+  await check(`${label}: Cleo has one card`, all(hand(1), pile(third, 51)));
+  await draw();
+  await check(`${label}: Cleo has two cards`, all(hand(2), pile(third, 50)));
+
+  // The header arrow of the table ends the game, so the lobby is opened in the same tab.
+  if (!lost) {
+    await host.page.evaluate(() => {
+      const room = new URLSearchParams(location.search).get('room');
+      history.pushState({}, '', `/party?room=${room}`);
+      dispatchEvent(new PopStateEvent('popstate'));
+    });
+  }
+  await hostChange({ host, handOver, lost });
+  await check(
+    `${label}: Cleo follows to B's listener`,
+    async () => (await joinedPort(third)) === SERVERS[1].udpPort,
+    RECONNECT,
+  );
+  await check(
+    `${label}: B runs the table with the deck after Cleo's two cards`,
+    async () => standby.page.url().includes('role=tv') && (await pile(standby, 50)()),
+    RECONNECT,
+  );
+  await check(`${label}: Cleo still holds both cards`, hand(2), RECONNECT);
+  await draw();
+  await check(`${label}: Cleo draws a third card from B`, all(hand(3), pile(third, 49)), RECONNECT);
+}
+
+/** A lost-host scenario takes server A down; the next one needs it again. */
+async function restartLostServer(binary) {
+  if (!servers.get('A')?.killed) return;
+  await until(async () => !(await answers(`http://localhost:${SERVERS[0].port}`)));
+  await startServer(SERVERS[0], binary);
 }
 
 async function run(browser, label, scenario) {
@@ -474,7 +549,7 @@ async function main() {
   }
   workDir = mkdtempSync(path.join(tmpdir(), 'room-listener-e2e-'));
   const binary = buildListener();
-  const count = SCENARIOS.some((s) => ['3', '4', '5'].includes(s)) ? 2 : 1;
+  const count = SCENARIOS.some((s) => ['3', '4', '5', '6', '7'].includes(s)) ? 2 : 1;
   for (const server of SERVERS.slice(0, count)) await startServer(server, binary);
   await ensureDevServer();
   const browser = await chromium.launch({
@@ -504,6 +579,16 @@ async function main() {
       if (!SCENARIOS.includes(id)) continue;
       await run(browser, `running-game-${id}`, (devices) =>
         runningGameScenario({ browser, devices, lost }),
+      );
+    }
+    for (const [id, lost] of [
+      ['6', false],
+      ['7', true],
+    ]) {
+      if (!SCENARIOS.includes(id)) continue;
+      await restartLostServer(binary);
+      await run(browser, `tabletop-${id}`, (devices) =>
+        tabletopScenario({ browser, devices, lost }),
       );
     }
   } finally {

@@ -16,7 +16,7 @@ Found by the [2026-10-18 docs-vs-code audit](reports/2026-10-18-docs-vs-code-aud
 
 ## Resolved 2026-12-22
 
-- Q37 which running games survive a host change, and may a standby host hold a game's secrets (ADR-0015 open point 1, #1147) → decided by the agent on the maintainer's instruction (by best practice, 2026-12-22): every game on the shared room engine survives; the free Spieltisch, Melodiq and Melodiq Notes restart in the lobby. One standby device, chosen by the host, gets the secrets of a sealed game, sealed for its device, in memory only; its owner could read them with developer tools (accepted, and said in the lobby). [HOST-STATE-MIRROR](tasks/HOST-STATE-MIRROR.md)
+- Q37 which running games survive a host change, and may a standby host hold a game's secrets (ADR-0015 open point 1, #1147) → decided by the agent on the maintainer's instruction (by best practice, 2026-12-22): every game on the shared room engine survives; Melodiq and Melodiq Notes restart in the lobby (the free Spieltisch goes on since #1214). One standby device, chosen by the host, gets the secrets of a sealed game, sealed for its device, in memory only; its owner could read them with developer tools (accepted, and said in the lobby). [HOST-STATE-MIRROR](tasks/HOST-STATE-MIRROR.md)
 
 ## Resolved 2026-12-15
 

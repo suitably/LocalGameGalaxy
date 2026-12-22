@@ -53,6 +53,28 @@ export function withHostSeat(params: URLSearchParams, seat: number | null): stri
   return next.toString();
 }
 
+/**
+ * The query of the running table after the room's host changed: the new host shows the shared
+ * table (keeping its own seat), the old one gets its seat, or watches without one.
+ */
+export function rolePageQuery(
+  params: URLSearchParams,
+  isHost: boolean,
+  me?: { slot?: number; spectator?: boolean },
+): string {
+  const next = new URLSearchParams(params);
+  if (isHost) {
+    next.set('role', 'tv');
+  } else if (me?.spectator) {
+    next.set('role', 'spectator');
+    next.delete('seat');
+  } else {
+    next.delete('role');
+    if (parseSeat(next.get('seat')) === null) next.set('seat', String(Math.max(0, me?.slot ?? 0)));
+  }
+  return next.toString();
+}
+
 /** The host's seat in the party roster (its slot), 0 without a party or slot. */
 export function hostSeatFromRoster(
   players: ReadonlyArray<{ id: string; slot?: number; spectator?: boolean }> | null | undefined,
