@@ -26,7 +26,7 @@ const SERVERS = [
   { label: 'A', port: 3977, udpPort: 47840 },
   { label: 'B', port: 3978, udpPort: 47841 },
 ];
-const SCENARIOS = (process.env.SCENARIOS || '1,2,3,4,5').split(',').map((s) => s.trim());
+const SCENARIOS = (process.env.SCENARIOS || '1,2,3,4,5,6').split(',').map((s) => s.trim());
 const TOKEN = randomBytes(24).toString('hex');
 const TIMEOUT = 30_000;
 // A connection attempt that fails costs 10 s plus backoff before the next one
@@ -98,7 +98,7 @@ async function startServer({ label, port, udpPort }, binary) {
   // An already running server has another token and maybe old code.
   if (await answers(url)) throw new Error(`port ${port} is in use; stop what runs there`);
   const dir = path.join(workDir, `server-${label}`);
-  mkdirSync(dir);
+  mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, 'config.json'), JSON.stringify({ directories: [] }));
   const child = start(`server ${label}`, process.execPath, ['dist/index.js'], {
     cwd: path.join(ROOT, 'server'),
@@ -442,6 +442,57 @@ async function runningGameScenario({ browser, devices, lost }) {
   );
 }
 
+/**
+ * Cleo's device loses its key in the middle of Imposter (#1228): it gets no card any more until the
+ * host compares the code both devices show and allows it.
+ */
+async function lostKeyScenario({ browser, devices }) {
+  const host = await device(browser, devices, 'Anna', SERVERS[0]);
+  await openRoom(host);
+  const invite = await inviteText(host, SERVERS[0].udpPort);
+  const other = await device(browser, devices, 'Ben');
+  const third = await device(browser, devices, 'Cleo');
+  await other.page.goto(invite);
+  await third.page.goto(invite);
+  await check('lost key: two guests are connected', guestCount(host, 2), RECONNECT);
+  await host.page.getByRole('button', { name: 'Choose game & start' }).click();
+  await host.page.getByRole('dialog').getByText('Imposter', { exact: true }).click();
+  await host.page.getByRole('button', { name: 'Start game' }).click();
+  const card = (dev) => dev.page.getByRole('button', { name: 'Show card' });
+  await check(
+    'lost key: all three got a card',
+    all(...devices.map((d) => () => card(d).isVisible())),
+  );
+
+  await third.page.evaluate(async () => {
+    const opened = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('lgg_device_keys');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const stores = [...opened.objectStoreNames];
+    const change = opened.transaction(stores, 'readwrite');
+    stores.forEach((name) => change.objectStore(name).clear());
+    await new Promise((resolve) => (change.oncomplete = resolve));
+    opened.close();
+  });
+  await third.page.reload();
+  const refused = /The host does not recognize this device/;
+  const codeIn = async (dev) => /[A-Z0-9]{4}-[A-Z0-9]{4}/.exec(await text(dev))?.[0];
+  await check('lost key: Cleo reads why there is no card', shows(third, refused), RECONNECT);
+  record('lost key: Cleo has no card', !(await card(third).isVisible()));
+  await check('lost key: the host is asked', shows(host, /Unknown device for Cleo/), RECONNECT);
+  record('lost key: both show the same code', (await codeIn(host)) === (await codeIn(third)));
+  record('lost key: Ben is not asked', !/Unknown device/.test(await text(other)));
+
+  await host.page.getByRole('button', { name: 'This is Cleo: allow' }).click();
+  await check('lost key: Cleo has the card again', () => card(third).isVisible(), RECONNECT);
+  record('lost key: the notes are gone', !refused.test(await text(third)));
+  await card(third).click();
+  await third.page.getByRole('button', { name: 'I understood' }).click();
+  await check("lost key: Cleo's moves count again", shows(host, /1 of 3 have read their card/));
+}
+
 async function run(browser, label, scenario) {
   const devices = [];
   try {
@@ -505,6 +556,10 @@ async function main() {
       await run(browser, `running-game-${id}`, (devices) =>
         runningGameScenario({ browser, devices, lost }),
       );
+    }
+    if (SCENARIOS.includes('6')) {
+      if (SCENARIOS.includes('5')) await startServer(SERVERS[0], binary);
+      await run(browser, 'lost-key', (devices) => lostKeyScenario({ browser, devices }));
     }
   } finally {
     await browser.close();
