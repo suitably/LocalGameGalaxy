@@ -7,7 +7,6 @@ import { universalPartyManager, type PartyPlayer } from './universalPartyManager
 vi.mock('mqtt', async () => (await import('../../sync/testing/fakeMqttBroker')).fakeMqttModule);
 
 const roomId = 'BACK01';
-const topic = `lgg/party/party_${roomId}`;
 
 const player = (id: string): PartyPlayer => ({
   id,
@@ -20,9 +19,9 @@ const player = (id: string): PartyPlayer => ({
 });
 
 /** What the reload leaves behind: the stored room, and no running heartbeat. */
-const storeRoom = (id: string) =>
-  storage.setJson(`${STORAGE_PREFIXES.PARTY_STATE}${roomId}`, {
-    roomId,
+const storeRoom = (id: string, room = roomId) =>
+  storage.setJson(`${STORAGE_PREFIXES.PARTY_STATE}${room}`, {
+    roomId: room,
     hostId: id,
     status: 'in_game',
     statusAt: 5,
@@ -32,7 +31,7 @@ const storeRoom = (id: string) =>
     updatedAt: 1,
   });
 
-const pings = () => fakeBroker.on(topic).length;
+const pings = (room = roomId) => fakeBroker.on(`lgg/party/party_${room}`).length;
 
 afterEach(() => {
   universalPartyManager.leaveParty(roomId);
@@ -50,17 +49,17 @@ describe('presence after a reload of a game page', () => {
     await vi.waitFor(() => expect(pings()).toBeGreaterThan(0));
     const first = pings();
     await vi.advanceTimersByTimeAsync(3000);
-    expect(pings()).toBeGreaterThan(first);
+    await vi.waitFor(() => expect(pings()).toBeGreaterThan(first));
     expect(universalPartyManager.getRoomState()?.statusAt).toBe(5);
   });
 
   it('stays quiet on a device that is not in the room', async () => {
     vi.useFakeTimers();
     fakeBroker.reset();
-    storeRoom('someone-else');
+    storeRoom('someone-else', 'BACK02');
 
-    universalPartyManager.resumePresence(roomId);
+    universalPartyManager.resumePresence('BACK02');
     await vi.advanceTimersByTimeAsync(3100);
-    expect(pings()).toBe(0);
+    expect(pings('BACK02')).toBe(0);
   });
 });

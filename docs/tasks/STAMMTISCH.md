@@ -55,7 +55,7 @@ sources:
 - **Generic in `usePartyRoomGame`**, not per game: the host wraps the game's `authorize` — an action from `from` is allowed if `authorize(state, action, from)` passes, or if `from` is a helper of some player `p` and `authorize(state, action, p)` passes. Kniffel, Knister and Qwixx get it at once; their reducers do not change.
 - The hook returns `canActFor(playerId)`; the game's UI enables its controls when the active player is me **or** someone I may help (Kniffel: `myTurn` in `KniffelRoomGame.tsx`).
 - **Visible on the helped device:** a short notice per action from someone else on their behalf ("Max rolled for you", "Max entered Full House"). As built: `useRoomReducer` passes the sender only to `authorize`, not to the reducer (`roomSync.ts` `hostApply`), so no `by` is stamped. The helper's device sends a `helped` live event (`HELP_GAME_KEY`, `dispatchFor` in `usePartyRoomGame.ts`), shown by `PartyHelpNotice`. The grant is all-or-nothing (`PlayerHelpers = 'all'`), see [open-questions Q42](../open-questions.md).
-- Trust boundary unchanged: anyone with the room key can claim any player id; help adds no new exposure beyond that.
+- Trust boundary: since [ADR-0017](../adr/0017-signed-room-state.md) a grant counts only in a ping signed by the player's own device.
 
 ### 3.3 Help, mode B — markers ("tap here")
 

@@ -23,7 +23,7 @@ sources:
 
 ## Status
 
-**Accepted** 2026-12-22. The maintainer delegated the decisions of [#1258](https://github.com/suitably/LocalGameGalaxy/issues/1258) to the agent ("by best practice"). Not built yet; each slice below corrects this ADR where the code disagrees. It extends [ADR-0015 §5](0015-two-host-devices.md#5-a-device-is-known-by-its-key) and replaces its rejection of signatures.
+**Accepted** 2026-12-22. The maintainer delegated the decisions of [#1258](https://github.com/suitably/LocalGameGalaxy/issues/1258) to the agent ("by best practice"). Built: slices 1 to 3 (party room). Each slice below corrects this ADR where the code disagrees. It extends [ADR-0015 §5](0015-two-host-devices.md#5-a-device-is-known-by-its-key) and replaces its rejection of signatures.
 
 The maintainer accepted these four defaults on 2026-12-22 (former Q51): a contested host shows a line with an action, not a dialog (§4); an older app is shut out with a note (§5); invite links carry no key of the host (out of scope); a silent host is replaced by its named backup without a question, by anybody else only after that person confirms (§4).
 
@@ -64,8 +64,8 @@ WebCrypto refuses to sign with an ECDH key, and the stored private keys cannot b
 
 **Bounds.** Questions and answers are for everybody and are collected, so their number does not depend on what an attacker claims:
 
-- A page sends at most one question every 2 s, for all players it needs an answer from. If the last one brought no new signing key, the gap doubles up to 10 s. A page that enters asks everybody at once.
-- A page answers at most once per second, with the boxes for all who asked since then in one message: first for the players it knows, then for at most 8 unknown ones. The host answers at once, the others at a random moment within a second, so that a whole room does not answer together. The answer can carry a question of its own.
+- A page sends at most one question every 2 s, for all players it needs an answer from. Half a second is enough after one that brought a new signing key; without one the gap doubles up to 10 s. A page that enters asks everybody at once.
+- A page answers at most once per second, with the boxes for all who asked since then in one message: first for the players it knows, then for at most 8 unknown ones. The host answers at once, and so does everybody to a question for at most three players; the others at a random moment within a second, so that a whole room does not answer together. The answer can carry a question of its own.
 - For each player only the newest state and the newest ping are kept, for 30 s. Known players have their own places; unknown ones share 16, and when these are full, new ones wait. Longer messages than 100,000 characters are dropped unread.
 - A kept message can be lost to an invented one. That costs a few seconds: the host repeats its state, and everybody pings every 3 s.
 
@@ -110,7 +110,7 @@ Until then the claim is held, and the device keeps following the host it knows, 
 
 _The old host_ uses the same rules for itself. It steps down only if it was away for 15 s or more (it sent no ping, or heard nobody although somebody had been there); if its named backup is heard, another claim needs an absence of 35 s. When it last pinged and heard others survives a reload. The limit is shorter than the guests' 20 s, so that an outage in between does not leave two hosts. A host that comes back this way takes the current state from the new one, so the newer game goes on. This includes a room of two devices.
 
-**A device that knows no host yet** follows the first live one. For the first 5 s that host is provisional: the device shows the room but sends no moves, and gives it nothing sealed. If a second device says in that time that it hosts, nothing is preselected. The person sees both names **with their device codes** (`deviceCode.ts`; the host's room menu shows its own to compare) and chooses, because names can be copied. In a saved Stammtisch only the devices of its members are offered. A TV, where nobody can answer, shows both codes and waits until only one of them hosts.
+**A device that knows no host yet** follows the first live one. For the first 5 s that host is provisional: the device shows the room but sends no moves, and gives it nothing sealed. If a second device says in that time that it hosts, nothing is preselected. The person sees both names **with their device codes** (`deviceCode.ts`; the host's room menu shows its own to compare) and chooses, because names can be copied. In a saved Stammtisch only the devices of its members are offered. A TV, where nobody can answer, shows both codes and waits until only one of them hosts. It also takes no copy of a running game yet, so a host that is lost within 5 s of its backup's arrival takes the game with it.
 
 **Two hosts at the same time** heal without a person in two cases only:
 

@@ -8,6 +8,7 @@ import { storage, sessionStorageSafe, STORAGE_KEYS, STORAGE_PREFIXES } from '../
 import { MultiChannelSyncCoordinator, ensureRoomKey } from '../../sync';
 import {
   canContinueRoomGame,
+  followStarGuestLines,
   forgetRoomRole,
   releaseRoomPeers,
   roomPeersIdle,
@@ -16,21 +17,18 @@ import {
 } from '../../room-game';
 import { devicePublicKey, isSealingSupported } from '../../room-game/sealed';
 import { handOverHost } from './hostHandover';
-import { isHostJoin } from './hostJoin';
+import { termOf, type HostTerm } from './hostClaims';
+import { HostWatch, PROVISIONAL_MS, type RivalHost, type Speaker } from './hostWatch';
+import { chosenStandbyId, isHostJoin } from './hostJoin';
 import { endsKeptGame, type SeenGame } from './lobbyReturn';
 import { deviceCode } from './deviceCode';
 import { partyDeviceKeys } from './partyDeviceKeys';
+import { PartyWire, type PartyMessage } from './partyWire';
 import { partyStandby, type StandbyStatus } from './partyStandby';
 import { forgetSealedGame } from './sealedGameKeep';
-import { addPresencePlayer, assignSlots, mergeIncomingState, removePlayer } from './partyRoster';
-import {
-  createdState,
-  hearingSince,
-  joinedState,
-  AWAY_AFTER_MS,
-  shouldTakeOverHost,
-  takeOverHost,
-} from './partySession';
+import { addPresencePlayer, assignSlots, removePlayer } from './partyRoster';
+import { adoptState, compareOwnStates, nextUpdate, withoutFutureTimes } from './partyStates';
+import { HOST_TIMEOUT_MS, createdState, joinedState, takeOverHost } from './partySession';
 
 export interface PartyPlayer {
   id: string;
@@ -96,12 +94,17 @@ export interface StandbyChoice {
   at: number;
 }
 
-interface PartyPresenceMessage {
+/** Said by a device about itself; only the host states the room (ADR-0017). */
+export interface PartyPresenceMessage {
   type: 'PARTY_PRESENCE';
   roomId: string;
   player: PartyPlayer;
-  /** Public key of the sending device (`room-game/sealed/deviceSealKey.ts`). */
-  sealKey?: string;
+  /** The host this device follows; its own id says that it hosts. */
+  host: HostTerm;
+  /** The device leaves the room; its own time, like `updatedAt` of the player. */
+  leaving?: number;
+  /** The player saved the room as a Stammtisch with this name, and the host does not show it yet. */
+  stammtisch?: string;
 }
 
 /** A device that claims to be player `id` with another key than the known one. */
@@ -111,10 +114,11 @@ export interface UnknownDevice {
   key: string;
 }
 
-export type PartySyncEnvelope = PartyPresenceMessage | PartyRoomState;
-
-/** The first ping waits this long for the device's key. */
-const KEY_WAIT_MS = 1000;
+/** An app from before the signatures says so again at least once a minute, also in a hidden tab. */
+const OLD_APP_GONE_MS = 90_000;
+const PING_EVERY_MS = 3000;
+/** Leaving waits at most this long for the signature under the farewell. */
+const FAREWELL_WAIT_MS = 1000;
 /** Longest wait of a handover for the running game to be sent to the new host. */
 const HANDOVER_WAIT_MS = 1000;
 
@@ -124,23 +128,33 @@ class UniversalPartyManager {
   private updateListeners: ((state: PartyRoomState) => void)[] = [];
   private hostPingListeners = new Set<(hostJoin: string | undefined) => void>();
   private myPlayerId: string | null = null;
-  private presenceInterval: ReturnType<typeof setInterval> | null = null;
+  /** Checks the room every `PING_EVERY_MS`, and says that this device is here (`speaker`). */
+  private ticker: ReturnType<typeof setInterval> | null = null;
+  /** The player this device speaks for in the current room; a screen has none. */
+  private speaker: { roomId: string; player: PartyPlayer } | null = null;
   /** BroadcastChannel (other tabs) + MQTT (other devices) for the current room. */
-  private sync: MultiChannelSyncCoordinator<PartySyncEnvelope> | null = null;
+  private sync: MultiChannelSyncCoordinator<PartyMessage> | null = null;
+  /** Signs what goes out over `sync` and checks what comes in. */
+  private wire: PartyWire | null = null;
+  /** What this device observed about the room's host. */
+  private watch = this.newWatch(Date.now());
+  /** Name for the room as Stammtisch until the host shows it (`markStammtisch`). */
+  private wantedName: string | null = null;
+  /** Players whose app does not sign yet, and their last ping. */
+  private readonly oldApps = new Map<string, { name: string; at: number }>();
   /** This device's own listener join data while it could host (`setHostJoin`). */
   private hostJoin: string | null = null;
   /** This device's public key as its current player (`devicePublicKey`), once it is loaded. */
   private sealKey: { id: string; key: string } | null = null;
-  /** Devices that are not let in as a Stammtisch member, by the id they claim, and their last ping. */
-  private readonly claims = new Map<string, { name: string; at: number }>();
+  /** Devices that are not the known one of the player they claim to be, and their last ping. */
+  private readonly claims = new Map<string, { name: string; at: number; page: string }>();
+  /** Ends the watch for this guest's direct link to the host. */
+  private stopLinkWatch: (() => void) | null = null;
   private directHandover: { roomId: string; stop: () => void } | null = null;
   private hostLoss: { roomId: string; watch: PartyHostLossWatch } | null = null;
   private syncChannelId: string | null = null;
-  /** Last presence ping per player, and since when this device listens (host takeover). */
-  private lastSeen = new Map<string, number>();
+  /** Since when this device listens. */
   private listeningSince = 0;
-  /** Since when this device hears the room without an outage, and when it last heard it. */
-  private hearing = { since: 0, last: 0 };
   /** Ids heard within `AWAY_AFTER_MS` at the last check; a change notifies the listeners. */
   private presentKey = '';
   /** Room and `statusAt` of the game whose room peers are kept (#657); a change ends it here. */
@@ -173,14 +187,12 @@ class UniversalPartyManager {
 
   /** Since when this device hears the room without an outage. */
   public hearingRoomSince(): number {
-    return this.hearing.since;
+    return this.watch.hearingSince;
   }
 
   /** Whether a player was heard within `AWAY_AFTER_MS`; this device always counts as present. */
   public isPresent(playerId: string): boolean {
-    if (playerId === this.getMyPlayerId()) return true;
-    const seen = this.lastSeen.get(playerId);
-    return seen !== undefined && Date.now() - seen < AWAY_AFTER_MS;
+    return this.watch.isPresent(playerId, Date.now());
   }
 
   /**
@@ -193,34 +205,55 @@ class UniversalPartyManager {
     if (!state || state.roomId !== roomId) return null;
     const host = hostId || state.hostId;
     if (host === this.getMyPlayerId() || (!hostId && this.isHost(roomId))) return null;
-    return this.hostLastHeard(roomId, host) ?? (this.listeningSince || null);
+    const { watch } = this;
+    const heard = host === state.hostId ? watch.hostHeardAt(state) : watch.seenAt(host);
+    return heard ?? (this.listeningSince || null);
   }
 
-  /**
-   * When the host `id` was last heard. While it is open whether an unknown device is the host, its
-   * pings count: a Stammtisch host with a new key must not lose the room before the answer. Not for
-   * other players: a stranger posing as an absent member would stop every takeover.
-   */
-  private hostLastHeard(roomId: string, id: string): number | undefined {
-    const claim = partyDeviceKeys.rivalOf(roomId, id) && this.claims.get(id);
-    return claim ? Math.max(claim.at, this.lastSeen.get(id) ?? 0) : this.lastSeen.get(id);
-  }
-
-  /** Marks the current room as a Stammtisch with this name (published to every member). */
+  /** Marks the current room as a Stammtisch with this name; the host tells every member. */
   public markStammtisch(roomId: string, name: string): void {
     const state = this.currentRoomState;
     if (!state || state.roomId !== roomId || state.stammtisch === name) return;
+    if (!this.isHost(roomId)) this.wantedName = name;
     this.publishPartyState({ ...state, stammtisch: name, updatedAt: Date.now() });
+    this.speak();
   }
 
-  /** Takes over hosting a Stammtisch from the lobby (any member may; the higher epoch wins). */
-  public claimHost(roomId: string): void {
+  /**
+   * Whether this device's user may take over hosting: the host is gone for this device, too, and the
+   * others would follow (`hostClaims.ts`). While the named backup is here, it goes first.
+   */
+  public canClaimHost(roomId: string): boolean {
     const state = this.currentRoomState;
-    const myId = this.getMyPlayerId();
-    if (!state || state.roomId !== roomId || !state.stammtisch || state.hostId === myId) return;
-    if (state.status !== 'lobby') return;
-    sessionStorageSafe.set(`${STORAGE_PREFIXES.PARTY_HOST_ID}${roomId}`, myId);
-    this.publishPartyState(takeOverHost(state, myId, Date.now()));
+    if (state?.roomId !== roomId || !this.speaker) return false;
+    const now = Date.now();
+    if (!this.watch.mayTakeOver(state, now)) return false;
+    const backup = chosenStandbyId(state);
+    if (!backup || !this.watch.isPresent(backup, now)) return true;
+    return now - (this.watch.hostHeardAt(state) ?? 0) >= 2 * HOST_TIMEOUT_MS;
+  }
+
+  /** The user takes over from a host that is gone. */
+  public claimHost(roomId: string): void {
+    if (this.currentRoomState && this.canClaimHost(roomId)) this.becomeHost(this.currentRoomState);
+  }
+
+  /** This device replaces the lost host of the room, with a running game if it can go on with it. */
+  private becomeHost(state: PartyRoomState): void {
+    const { roomId } = state;
+    const now = Date.now();
+    const goesOn = canContinueRoomGame(roomId);
+    const next = withoutFutureTimes(takeOverHost(state, this.getMyPlayerId(), now, goesOn), now);
+    this.watch.hostChanged(state, next, now);
+    this.startHosting(next);
+  }
+
+  /** `state` names this device as the host. */
+  private startHosting(state: PartyRoomState): void {
+    const hostKey = `${STORAGE_PREFIXES.PARTY_HOST_ID}${state.roomId}`;
+    sessionStorageSafe.set(hostKey, this.getMyPlayerId());
+    this.publishPartyState(state);
+    this.speak();
   }
 
   /** Notifies the listeners when someone came or went (presence pings, `AWAY_AFTER_MS`). */
@@ -288,18 +321,23 @@ class UniversalPartyManager {
       this.currentRoomState?.roomId === roomId
         ? this.currentRoomState
         : storage.getJson<PartyRoomState | null>(`${STORAGE_PREFIXES.PARTY_STATE}${roomId}`, null);
+    const known = previous && Array.isArray(previous.players) ? previous : null;
+    const hostedByOther = Boolean(known?.hostId) && known?.hostId !== hostId;
+    const now = Date.now();
     const { state, host: hostPlayer } = createdState(
       roomId,
       hostId,
       hostName,
-      previous && Array.isArray(previous.players) ? previous : null,
-      Date.now(),
+      hostedByOther && known ? { ...known, standby: undefined } : known,
+      now,
     );
 
     this.currentRoomId = roomId;
     this.currentRoomState = state;
-    this.publishPartyState(state);
     this.subscribeToParty(roomId);
+    // Somebody else hosted it last: if that host is still here, this device follows it.
+    if (hostedByOther) this.watch = this.newWatch(0);
+    this.publishPartyState(state);
     this.startPresenceHeartbeat(roomId, hostPlayer);
 
     return { roomId, hostId, state };
@@ -334,7 +372,6 @@ class UniversalPartyManager {
     this.currentRoomId = normalizedRoomId;
     this.currentRoomState = updatedState;
     this.publishPartyState(updatedState);
-    this.subscribeToParty(normalizedRoomId);
     this.startPresenceHeartbeat(normalizedRoomId, playerEntry);
 
     return updatedState;
@@ -363,9 +400,8 @@ class UniversalPartyManager {
     gameType: PartyGameType,
     gameId?: string,
   ): PartyRoomState | null {
-    if (!this.currentRoomState || this.currentRoomState.roomId !== roomId) {
-      return null;
-    }
+    // Only the host states the room.
+    if (this.currentRoomState?.roomId !== roomId || !this.isHost(roomId)) return null;
 
     const updatedState: PartyRoomState = {
       ...this.currentRoomState,
@@ -377,15 +413,13 @@ class UniversalPartyManager {
       updatedAt: Date.now(),
     };
 
-    this.currentRoomState = updatedState;
     this.publishPartyState(updatedState);
     return updatedState;
   }
 
   public returnToLobby(roomId: string): PartyRoomState | null {
-    if (!this.currentRoomState || this.currentRoomState.roomId !== roomId) {
-      return null;
-    }
+    // Only the host states the room.
+    if (this.currentRoomState?.roomId !== roomId || !this.isHost(roomId)) return null;
 
     const updatedState: PartyRoomState = {
       ...this.currentRoomState,
@@ -396,7 +430,6 @@ class UniversalPartyManager {
       updatedAt: Date.now(),
     };
 
-    this.currentRoomState = updatedState;
     this.publishPartyState(updatedState);
     return updatedState;
   }
@@ -438,7 +471,7 @@ class UniversalPartyManager {
    * stored room pings again, or the others take it as gone. `joinParty` starts it otherwise.
    */
   public resumePresence(roomId: string): void {
-    if (this.presenceInterval) return;
+    if (this.speaker?.roomId === roomId) return;
     const state =
       this.currentRoomState?.roomId === roomId
         ? this.currentRoomState
@@ -461,85 +494,128 @@ class UniversalPartyManager {
     resumePartyDirectLinks(roomId, this.getMyPlayerId(), this.isHost(roomId));
     this.watchDirectHandover(roomId);
     const channelId = this.channelOf(roomId);
-    if (this.sync && this.syncChannelId === channelId) return;
+    const myId = this.getMyPlayerId();
+    if (this.sync && this.syncChannelId === channelId && this.wire?.myId === myId) return;
     this.sync?.stop();
+    this.wire?.stop();
+    if (this.speaker?.roomId !== roomId) this.speaker = null;
+    const aliveKey = `${STORAGE_PREFIXES.PARTY_ALIVE_AT}${roomId}`;
+    this.watch = this.newWatch(Number(sessionStorageSafe.get(aliveKey)) || 0);
+    this.wantedName = null;
+    this.claims.clear();
+    this.oldApps.clear();
     this.syncChannelId = channelId;
-    this.lastSeen.clear();
     this.listeningSince = Date.now();
-    this.hearing = { since: this.listeningSince, last: this.listeningSince };
-    this.sync = new MultiChannelSyncCoordinator<PartySyncEnvelope>({
+    const sync = new MultiChannelSyncCoordinator<PartyMessage>({
       channelId,
       broadcastPrefix: 'galaxy',
       mailbox: partyLobbyLink,
-      onMessage: (incoming) => this.handleEnvelope(incoming, roomId),
+      onMessage: (incoming) => {
+        if (incoming?.roomId === roomId) wire.receive(incoming);
+      },
     });
-    this.sync.start();
+    const wire: PartyWire = this.newWire(roomId, myId, sync);
+    this.sync = sync;
+    this.wire = wire;
+    sync.start();
+    wire.start();
+    // What this device said before its link to the host opened, the host has not heard.
+    this.stopLinkWatch?.();
+    this.stopLinkWatch = followStarGuestLines(roomId, 'party', () => {
+      wire.start();
+      this.speak();
+      return () => {};
+    });
+    if (this.ticker) clearInterval(this.ticker);
+    this.ticker = setInterval(() => this.tick(roomId), PING_EVERY_MS);
   }
 
-  private handleEnvelope(incoming: PartySyncEnvelope, roomId: string): void {
-    if (!incoming || incoming.roomId !== roomId) return;
-
-    if (incoming.type === 'PARTY_PRESENCE') {
-      // Own pings come back over BroadcastChannel; only other players' pings matter.
-      if (!incoming.player) return;
-      if (incoming.player.id === this.getMyPlayerId()) {
-        this.noteOwnKey(roomId, incoming.sealKey);
-        return;
-      }
-      if (partyDeviceKeys.learn(roomId, incoming.player.id, incoming.sealKey)) {
+  private newWire(
+    roomId: string,
+    myId: string,
+    sync: MultiChannelSyncCoordinator<PartyMessage>,
+  ): PartyWire {
+    const wire: PartyWire = new PartyWire({
+      roomId,
+      myId,
+      send: (message) => sync.publish(message),
+      isHost: () => this.isHost(roomId),
+      onMessage: (message, from, isRepeat) => {
+        // Checked too late: this device has left the room.
+        if (this.wire !== wire) return;
+        if (message.type === 'PARTY_PRESENCE') this.handlePing(message, roomId, from);
+        else this.handleIncomingState(message, roomId, from, isRepeat);
+      },
+      onForeign: ({ by, page }, name) => {
+        this.claims.set(by, { name, at: Date.now(), page });
+        // While it is open whether an unknown device is the host, its pings count: a host with a new
+        // key must not lose the room before the answer. Not for other players: a stranger posing as
+        // an absent member would stop every takeover.
+        if (by === this.currentRoomState?.hostId && partyDeviceKeys.rivalOf(roomId, by))
+          this.watch.heardHosting(by, Date.now(), page);
+      },
+      onOwnId: (seal) => this.noteOwnKey(roomId, seal),
+      onOldApp: (id, name) => this.oldApps.set(id, { name, at: Date.now() }),
+      onNews: () => {
         this.shareKeys(roomId);
         this.notifyListeners();
-      }
-      if (this.isForeignMember(roomId, incoming)) {
-        this.claims.set(incoming.player.id, { name: incoming.player.name, at: Date.now() });
-        return;
-      }
-      const now = Date.now();
-      this.hearing = { since: hearingSince(this.hearing.since, this.hearing.last, now), last: now };
-      this.lastSeen.set(incoming.player.id, now);
-      if (this.currentRoomState && this.currentRoomState.roomId === roomId) {
-        if (incoming.player.id === this.currentRoomState.hostId) {
-          this.hostPingListeners.forEach((cb) => cb(incoming.player.hostJoin));
-        }
-        const updated = addPresencePlayer(this.currentRoomState, incoming.player, Date.now());
-        if (updated) {
-          this.currentRoomState = updated;
-          this.notifyListeners();
-          if (this.isHost(roomId)) this.publishPartyState(updated);
-        } else if (this.isHost(roomId)) {
-          // Immediate answer from the host so a joining device gets the full list right away
-          this.publishPartyState(this.currentRoomState);
-        }
-      }
-      this.checkPresence();
-      return;
-    }
-
-    if (!Array.isArray(incoming.players)) return;
-    this.handleIncomingState(incoming, roomId);
+      },
+    });
+    return wire;
   }
 
-  /**
-   * A ping for a Stammtisch member from a device that is not the known one: the member is not here
-   * because of it. Elsewhere it counts, so a player whose device lost its key does not drop out.
-   */
-  private isForeignMember(roomId: string, { player, sealKey }: PartyPresenceMessage): boolean {
-    const known = partyDeviceKeys.keyOf(roomId, player.id);
-    const { stammtisch } = this.lastStateOf(roomId) ?? {};
-    return Boolean(stammtisch) && known !== undefined && sealKey !== known;
+  /** `aliveAt`: when this device was last here for the others. */
+  private newWatch(aliveAt: number): HostWatch {
+    return new HostWatch(() => this.getMyPlayerId(), Date.now(), aliveAt);
+  }
+
+  /** The signed ping of another player; `from` is `null` where nothing can be proven. */
+  private handlePing(ping: PartyPresenceMessage, roomId: string, from: Speaker | null): void {
+    const { player, host, leaving, stammtisch } = ping;
+    const { id } = player ?? {};
+    if (!id || typeof player.name !== 'string' || !host || id === this.getMyPlayerId()) return;
+    const now = Date.now();
+    const speaker = from ?? { by: id, page: '' };
+    const state = this.currentRoomState?.roomId === roomId ? this.currentRoomState : null;
+    if (typeof leaving === 'number') {
+      this.watch.heardFarewell(state, speaker, host, now);
+      if (state && !this.watch.isPresent(id, now)) this.dropPlayer(state, id, leaving);
+      return;
+    }
+    this.watch.heardPing(state, speaker, host, now);
+    if (state && id === state.hostId) this.hostPingListeners.forEach((cb) => cb(player.hostJoin));
+    if (state && this.isHost(roomId)) {
+      // Also without news: a joining device gets the full list right away.
+      const next = addPresencePlayer(state, player, now) ?? state;
+      const isNamed = typeof stammtisch === 'string' && stammtisch && !next.stammtisch;
+      this.publishPartyState(isNamed ? { ...next, stammtisch } : next);
+    }
+    this.checkClaims(roomId);
+    this.checkPresence();
+  }
+
+  /** Player `id` left the room. */
+  private dropPlayer(state: PartyRoomState, id: string, at: number): void {
+    if (!state.players.some((p) => p.id === id)) return;
+    const without = removePlayer(state, id, at);
+    if (this.isHost(state.roomId)) this.publishPartyState(without);
+    else {
+      this.currentRoomState = without;
+      this.notifyListeners();
+    }
+  }
+
+  /** This device has just come, and the first host it met may not be the one of the others. */
+  private isUnsettled(roomId: string): boolean {
+    const state = this.currentRoomState;
+    if (state?.roomId !== roomId || state.hostId === this.getMyPlayerId()) return false;
+    return this.watch.isProvisional(Date.now());
   }
 
   /** The kept games of the room seal for, and believe, only the devices known by these keys. */
   private shareKeys(roomId: string): void {
-    setKnownKeys(roomId, partyDeviceKeys.all(roomId));
-  }
-
-  /** A room game heard `key` for a player, e.g. before the player's first ping. */
-  public learnDeviceKey(roomId: string, id: string, key: string): void {
-    if (!this.lastStateOf(roomId)?.players.some((p) => p.id === id)) return;
-    if (!partyDeviceKeys.learn(roomId, id, key)) return;
-    this.shareKeys(roomId);
-    this.notifyListeners();
+    // While it is not clear whom this device follows, it seals nothing for anybody.
+    setKnownKeys(roomId, this.isUnsettled(roomId) ? {} : partyDeviceKeys.all(roomId));
   }
 
   /**
@@ -562,9 +638,48 @@ class UniversalPartyManager {
   public decideDevice(roomId: string, { id, key }: UnknownDevice, isPlayer: boolean): void {
     const claim = this.claims.get(id);
     // It was here all the time: without this the host would count as gone until the next ping.
-    if (isPlayer && claim) this.lastSeen.set(id, claim.at);
+    if (isPlayer && claim && id === this.currentRoomState?.hostId)
+      this.watch.heardHosting(id, claim.at, claim.page);
     if (isPlayer) partyDeviceKeys.trust(roomId, id, key);
     else partyDeviceKeys.refuse(roomId, id, key);
+    this.shareKeys(roomId);
+    this.notifyListeners();
+  }
+
+  /** Names of players whose app is too old for this room; this device does not hear them. */
+  public outdatedApps(roomId: string): string[] {
+    if (this.currentRoomId !== roomId && this.currentRoomState?.roomId !== roomId) return [];
+    const since = Date.now() - OLD_APP_GONE_MS;
+    return [...this.oldApps]
+      .filter(([id, { at }]) => at > since && !this.wire?.hasSigned(id))
+      .map(([, { name }]) => name);
+  }
+
+  /** A second device that has been saying for a while that it hosts: shown until the user decides. */
+  public contestedHost(roomId: string): RivalHost | null {
+    const state = this.currentRoomState;
+    return state?.roomId === roomId ? this.watch.rivalToShow(state, Date.now()) : null;
+  }
+
+  /** The hosts to choose from for a user who has just come; nothing is preselected. */
+  public hostChoice(roomId: string): UnknownDevice[] {
+    const state = this.currentRoomState;
+    if (state?.roomId !== roomId) return [];
+    const now = Date.now();
+    const names = new Map(state.players.map((p) => [p.id, p.name]));
+    for (const { id, name } of this.watch.rivals(state, now)) names.set(id, name);
+    return this.watch.choice(state, now).map((id) => ({
+      id,
+      name: names.get(id) ?? id,
+      key: partyDeviceKeys.keyOf(roomId, id) ?? '',
+    }));
+  }
+
+  /** The user's answer to `contestedHost` and `hostChoice`: follow that device, or not. */
+  public decideHost(roomId: string, id: string, follow: boolean): void {
+    const claimed = follow ? this.watch.follow(id) : null;
+    if (!follow) this.watch.dismiss(id);
+    if (claimed) this.followState(claimed, roomId);
     this.shareKeys(roomId);
     this.notifyListeners();
   }
@@ -584,40 +699,85 @@ class UniversalPartyManager {
     return Array.isArray(stored?.players) ? stored : null;
   }
 
-  private handleIncomingState(incomingState: PartyRoomState, roomId: string): void {
-    const myId = this.getMyPlayerId();
-    const isRoomCreator = Boolean(
-      sessionStorageSafe.get(`${STORAGE_PREFIXES.PARTY_HOST_ID}${roomId}`),
-    );
-
-    const current = this.currentRoomState?.roomId === roomId ? this.currentRoomState : null;
-    this.currentRoomState = mergeIncomingState(current, incomingState, {
-      myId,
-      isRoomCreator,
-      now: Date.now(),
-    });
-
-    // Another device took over as host (higher epoch): this one no longer is.
-    if (isRoomCreator && this.currentRoomState.hostId !== myId) {
-      sessionStorageSafe.remove(`${STORAGE_PREFIXES.PARTY_HOST_ID}${roomId}`);
+  /** A room state signed by the page `from`; `null` where nothing can be proven (no WebCrypto). */
+  private handleIncomingState(
+    incoming: PartyRoomState,
+    roomId: string,
+    from: Speaker | null,
+    isRepeat: boolean,
+  ): void {
+    if (!Array.isArray(incoming.players)) return;
+    const room = this.currentRoomState?.roomId === roomId ? this.currentRoomState : null;
+    if (from === null) {
+      const [known, next] = [room?.hostEpoch ?? 0, incoming.hostEpoch ?? 0];
+      const counts = !room?.hostId || next > known || incoming.hostId === room.hostId;
+      if (counts && next >= known) this.followState(incoming, roomId);
+      return;
     }
-    storage.setJson(`${STORAGE_PREFIXES.PARTY_STATE}${roomId}`, this.currentRoomState);
+    const isOwnPage = from.by === this.getMyPlayerId();
+    if (isOwnPage && room && this.isHost(roomId)) {
+      // Another page of this device hosts, too: the newer state counts, also a handover.
+      if (compareOwnStates(room, incoming) < 0) this.followState(incoming, roomId, isOwnPage);
+    } else if (this.watch.judge(room, incoming, from, Date.now(), isRepeat) === 'apply') {
+      this.followState(incoming, roomId, isOwnPage);
+    }
+  }
+
+  /** The room is as `incoming` says. What another page of this device says about it is complete. */
+  private followState(incoming: PartyRoomState, roomId: string, isOwnPage = false): void {
+    const before = this.currentRoomState?.roomId === roomId ? this.currentRoomState : null;
+    const now = Date.now();
+    const myId = this.getMyPlayerId();
+    if (before?.hostId !== incoming.hostId) this.watch.hostChanged(before, incoming, now);
+    // Settled then, unless a second host was heard.
+    if (this.watch.isProvisional(now))
+      setTimeout(
+        () => this.currentRoomState?.roomId === roomId && this.settle(roomId),
+        PROVISIONAL_MS,
+      );
+    if (incoming.stammtisch) this.wantedName = null;
+    const next = isOwnPage ? incoming : adoptState(before, incoming, myId);
+    this.currentRoomState = next;
+    if (next.hostId === myId && before?.hostId !== myId) {
+      this.startHosting(withoutFutureTimes(next, now));
+      return;
+    }
+    // Another device hosts: this one no longer does.
+    if (next.hostId !== myId)
+      sessionStorageSafe.remove(`${STORAGE_PREFIXES.PARTY_HOST_ID}${roomId}`);
+    storage.setJson(`${STORAGE_PREFIXES.PARTY_STATE}${roomId}`, next);
     this.notifyListeners();
   }
 
-  /** Takes over as host when the host is gone and this device is next in seat order. */
+  /** Everything that only time changes: who hosts, who is here, and that this device is. */
+  private tick(roomId: string): void {
+    this.speak();
+    this.checkClaims(roomId);
+    this.checkHostTakeover(roomId);
+    this.checkHostLoss(roomId);
+    this.checkPresence();
+    this.settle(roomId);
+  }
+
+  /** The first host a newcomer met may count by now. */
+  private settle(roomId: string): void {
+    this.shareKeys(roomId);
+    this.shareRoomRole();
+  }
+
+  /** Follows a device that said it hosts, once this device has reason to believe it. */
+  private checkClaims(roomId: string): void {
+    const state = this.currentRoomState;
+    if (state?.roomId !== roomId || !state.hostId) return;
+    const claimed = this.watch.due(state, Date.now());
+    if (claimed) this.followState(claimed, roomId);
+  }
+
+  /** As the backup the host named: takes over by itself when the host is gone. */
   private checkHostTakeover(roomId: string): void {
     const state = this.currentRoomState;
-    if (!state || state.roomId !== roomId) return;
-    const myId = this.getMyPlayerId();
-    // Silence during this device's own outage does not count against anyone.
-    const seenAt = (id: string) => {
-      const heard = id === state.hostId ? this.hostLastHeard(roomId, id) : this.lastSeen.get(id);
-      return Math.max(heard ?? this.listeningSince, this.hearing.since);
-    };
-    if (!shouldTakeOverHost(state, myId, seenAt, Date.now())) return;
-    sessionStorageSafe.set(`${STORAGE_PREFIXES.PARTY_HOST_ID}${roomId}`, myId);
-    this.publishPartyState(takeOverHost(state, myId, Date.now(), canContinueRoomGame(roomId)));
+    if (state?.roomId !== roomId || !this.speaker) return;
+    if (this.watch.mustTakeOver(state, Date.now())) this.becomeHost(state);
   }
 
   /**
@@ -651,67 +811,78 @@ class UniversalPartyManager {
   private finishHandover(roomId: string, targetId: string): boolean {
     const state = this.currentRoomState;
     if (!state || state.roomId !== roomId || !this.isHost(roomId)) return false;
-    const next = handOverHost(state, this.getMyPlayerId(), targetId, Date.now());
+    const now = Date.now();
+    const next = handOverHost(state, this.getMyPlayerId(), targetId, now);
     if (!next) return false;
     // The new host may still ask this device for the game.
     partyStandby.handTo(roomId, targetId);
+    this.watch.hostChanged(state, next, now);
     sessionStorageSafe.remove(`${STORAGE_PREFIXES.PARTY_HOST_ID}${roomId}`);
     this.currentRoomState = next;
     storage.setJson(`${STORAGE_PREFIXES.PARTY_STATE}${roomId}`, next);
     this.subscribeToParty(roomId);
-    this.sync?.publish(next);
+    this.wire?.publish(next);
+    this.speak();
     this.notifyListeners();
     return true;
   }
 
+  /** The room is `state` now. Only the host tells the others. */
   public publishPartyState(state: PartyRoomState): void {
+    const isHost = this.isHost(state.roomId);
     // The host owns seat numbers: every state it sends carries a slot for each player.
-    const published = this.isHost(state.roomId)
-      ? { ...state, players: assignSlots(state.players) }
-      : state;
-    if (this.currentRoomState?.roomId === published.roomId) this.currentRoomState = published;
+    const before = this.currentRoomState?.roomId === state.roomId ? this.currentRoomState : null;
+    // What this device says as the host again and again is one row of states, each newer.
+    const isChange = isHost && before?.hostId === state.hostId && before !== state;
+    const updatedAt = isChange ? nextUpdate(before, Date.now()) : state.updatedAt;
+    const published = isHost ? this.asHostStates({ ...state, updatedAt }) : state;
+    if (before) this.currentRoomState = published;
     storage.setJson(`${STORAGE_PREFIXES.PARTY_STATE}${published.roomId}`, published);
     this.subscribeToParty(published.roomId);
-    this.sync?.publish(published);
+    if (isHost) this.wire?.publish(published);
     this.notifyListeners();
   }
 
+  /** The signed state also says whether its host uses a room listener (`rankHosts`). */
+  private asHostStates(state: PartyRoomState): PartyRoomState {
+    const hostJoin = this.hostJoin ?? undefined;
+    const players = assignSlots(state.players).map((p) =>
+      p.id === state.hostId && p.hostJoin !== hostJoin ? { ...p, hostJoin } : p,
+    );
+    return { ...state, players };
+  }
+
   private startPresenceHeartbeat(roomId: string, player: PartyPlayer): void {
-    if (this.presenceInterval) {
-      clearInterval(this.presenceInterval);
-    }
-
-    const sendPing = () => {
-      this.subscribeToParty(roomId);
-      if (this.sealKey?.id === player.id) this.noteOwnKey(roomId, this.sealKey.key);
-      const hostJoin = this.hostJoin ?? undefined;
-      this.sync?.publish({
-        type: 'PARTY_PRESENCE',
-        roomId,
-        player: { ...player, hostJoin },
-        ...(this.sealKey?.id === player.id ? { sealKey: this.sealKey.key } : {}),
-      });
-      this.checkHostTakeover(roomId);
-      this.checkHostLoss(roomId);
-      this.checkPresence();
-    };
-
-    // Now and every 3 seconds, for snappy updates.
     this.subscribeToParty(roomId);
-    const interval = setInterval(sendPing, 3000);
-    this.presenceInterval = interval;
-    if (this.sealKey?.id === player.id) {
-      sendPing();
-      return;
-    }
-    const keyLoaded = devicePublicKey(player.id).then((key) => {
-      if (key) this.sealKey = { id: player.id, key };
+    this.speaker = { roomId, player };
+    void devicePublicKey(player.id).then((key) => {
+      if (!key || this.speaker?.player.id !== player.id) return;
+      this.sealKey = { id: player.id, key };
+      this.noteOwnKey(roomId, key);
     });
-    // The first ping carries the key: the others keep the first one they hear for this id.
-    const late = new Promise((resolve) => setTimeout(resolve, KEY_WAIT_MS));
-    void Promise.race([keyLoaded, late]).then(() => {
-      if (this.presenceInterval === interval) sendPing();
-    });
+    this.tick(roomId);
+  }
+
+  /** Says that this device is here, as whom, and which host it follows. */
+  private speak(): void {
+    if (!this.speaker) return;
+    const { roomId, player } = this.speaker;
+    const now = Date.now();
+    const state = this.currentRoomState?.roomId === roomId ? this.currentRoomState : null;
+    const aliveAt = this.watch.spoke(state, now);
+    sessionStorageSafe.set(`${STORAGE_PREFIXES.PARTY_ALIVE_AT}${roomId}`, String(aliveAt));
+    this.wire?.publish(this.pingOf(roomId, player));
+  }
+
+  private pingOf(roomId: string, player: PartyPlayer): PartyPresenceMessage {
+    const state = this.currentRoomState;
+    return {
+      type: 'PARTY_PRESENCE',
+      roomId,
+      player: { ...player, hostJoin: this.hostJoin ?? undefined },
+      host: state ? termOf(state) : { id: '', epoch: 0 },
+      stammtisch: this.wantedName ?? undefined,
+    };
   }
 
   /** The `hostJoin` of each presence ping received from the current host. */
@@ -750,7 +921,12 @@ class UniversalPartyManager {
 
   private shareRoomRole(): void {
     const state = this.currentRoomState;
-    if (state?.hostId) setRoomRole(state.roomId, partyStandby.roleFor(state, this.getMyPlayerId()));
+    if (!state?.hostId) return;
+    // Not settled yet: the games follow nobody and send no moves.
+    const nobody = { hostId: '', hostBefore: null, standbyId: null };
+    // Asked in any case: it notes who hosts, and a next host takes the game from that device.
+    const role = partyStandby.roleFor(state, this.getMyPlayerId());
+    setRoomRole(state.roomId, this.isUnsettled(state.roomId) ? nobody : role);
   }
 
   /**
@@ -822,44 +998,60 @@ class UniversalPartyManager {
 
   /** The host takes a player out of the room (e.g. a phone that went away). */
   public removeFromParty(roomId: string, playerId: string): PartyRoomState | null {
-    if (this.currentRoomState?.roomId !== roomId || playerId === this.getMyPlayerId()) return null;
+    const state = this.currentRoomState;
+    if (state?.roomId !== roomId || !this.isHost(roomId)) return null;
+    if (playerId === this.getMyPlayerId()) return null;
     // A removed standby host is not one any more, also if it joins again.
     if (partyStandby.chosen(roomId) === playerId) this.chooseStandby(roomId, null);
     partyDeviceKeys.forgetPlayer(roomId, playerId);
     this.shareKeys(roomId);
-    const updated = removePlayer(this.currentRoomState, playerId, Date.now());
+    const updated = removePlayer(this.currentRoomState ?? state, playerId, Date.now());
     this.publishPartyState(updated);
     return updated;
   }
 
   /** This device leaves: the others drop it from their roster, and the room is forgotten here. */
   public leaveParty(roomId: string): void {
-    if (this.presenceInterval) {
-      clearInterval(this.presenceInterval);
-      this.presenceInterval = null;
-    }
     forgetSealedGame(roomId);
     const current = this.currentRoomState?.roomId === roomId ? this.currentRoomState : null;
-    // Forget the room first: the farewell publish then notifies no listener (which could leave again).
+    const { sync, wire } = this;
+    if (current && this.speaker?.roomId === roomId) {
+      const { player } = this.speaker;
+      const leaving = Date.now();
+      if (this.isHost(roomId)) wire?.publish(removePlayer(current, player.id, leaving));
+      wire?.publish({ ...this.pingOf(roomId, player), leaving });
+    }
+    this.speaker = null;
     this.currentRoomState = null;
     this.currentRoomId = null;
-    if (current) this.publishPartyState(removePlayer(current, this.getMyPlayerId(), Date.now()));
-    this.sync?.stop();
     this.sync = null;
+    this.wire = null;
     this.syncChannelId = null;
-    // After the farewell above, which still travels over a direct connection.
+    if (this.ticker) clearInterval(this.ticker);
+    this.ticker = null;
+    this.stopLinkWatch?.();
+    this.stopLinkWatch = null;
     this.directHandover?.stop();
     this.directHandover = null;
     this.hostLoss?.watch.stop();
     this.hostLoss = null;
-    closePartyQrLinks();
-    closePartyDirectLinks();
+    // The farewell has to be signed first; it may travel over a direct connection.
+    const late = new Promise((resolve) => setTimeout(resolve, FAREWELL_WAIT_MS));
+    void Promise.race([wire?.idle(), late]).then(() => {
+      wire?.stop();
+      sync?.stop();
+      // Not those of a room opened in the meantime.
+      if (this.sync) return;
+      closePartyQrLinks();
+      closePartyDirectLinks();
+    });
     // Also drops a mirror this device held as standby host.
     releaseRoomPeers(roomId);
     forgetRoomRole(roomId);
     partyStandby.forget(roomId);
     storage.remove(`${STORAGE_PREFIXES.PARTY_STATE}${roomId}`);
     sessionStorageSafe.remove(`${STORAGE_PREFIXES.PARTY_HOST_ID}${roomId}`);
+    sessionStorageSafe.remove(`${STORAGE_PREFIXES.PARTY_ALIVE_AT}${roomId}`);
   }
 }
 

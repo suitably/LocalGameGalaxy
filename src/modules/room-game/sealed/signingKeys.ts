@@ -74,10 +74,14 @@ const BOX_KIND = 'signing-key';
 const NONCE_BYTES = 12;
 /** Shortest gap between two questions; it doubles while they bring no new key. */
 const ASK_EVERY_MS = 2000;
+/** The gap after an answer that brought a new key: the next newcomer need not wait. */
+const ASK_ON_MS = 500;
 const MAX_ASK_GAP_MS = 10_000;
 const ANSWER_EVERY_MS = 1000;
 /** So that a whole room does not answer at the same moment. */
 const ANSWER_SPREAD_MS = 1000;
+/** A question to no more players than this is answered at once: somebody waits for just them. */
+const FEW_ASKED = 3;
 /** An answer to an older question is not taken. */
 const QUESTION_VALID_MS = 15_000;
 /** How long a device that sent something is asked about, and what it sent is kept. */
@@ -131,9 +135,10 @@ export class SigningKeys {
     return this.vouched.get(keysOf(identity))?.id === id;
   }
 
-  /** Asks everybody: this page has just entered. */
+  /** Asks everybody at once: this page has just entered, or can be heard only now. */
   askAll(): void {
     this.wantsAll = true;
+    this.askedAt = -Infinity;
     this.plan();
   }
 
@@ -168,7 +173,8 @@ export class SigningKeys {
         };
     if (this.askers.has(ask.nonce) || places.taken.length >= places.max) return;
     this.askers.set(ask.nonce, { from, seal });
-    const delay = isUrgent() ? 0 : random() * ANSWER_SPREAD_MS;
+    const isForFew = Array.isArray(ask.to) && ask.to.length <= FEW_ASKED;
+    const delay = isUrgent() || isForFew ? 0 : random() * ANSWER_SPREAD_MS;
     this.answerAt = Math.min(
       this.answerAt,
       Math.max(now + delay, this.answeredAt + ANSWER_EVERY_MS),
@@ -218,7 +224,7 @@ export class SigningKeys {
       if (this.isVouched(from, identity)) continue;
       this.remember(from, identity);
       this.learned = true;
-      this.askGap = ASK_EVERY_MS;
+      this.askGap = ASK_ON_MS;
       news.push({ id: from, identity, last: countersOf(body.last) });
     }
     return news;

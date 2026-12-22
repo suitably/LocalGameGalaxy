@@ -26,7 +26,7 @@ import type { PartyRoomState } from './universalPartyManager';
 /** A second host is shown to the person when it says so for this long. */
 const SHOW_RIVAL_AFTER_MS = 30_000;
 /** The first host a device meets is provisional for this long. */
-const PROVISIONAL_MS = 5000;
+export const PROVISIONAL_MS = 5000;
 /** A replaced host that says for this long that it hosts was there all the time. */
 const HAND_BACK_AFTER_MS = 10_000;
 /** After this the room is not given back without a person. */
@@ -43,7 +43,7 @@ export interface RivalHost {
 }
 
 /** Who says something, and the signing key of the page that does. */
-interface Speaker {
+export interface Speaker {
   by: string;
   page: string;
 }
@@ -219,6 +219,8 @@ export class HostWatch {
     if (by === this.myId()) return verdict;
     if (verdict === 'hold') this.held.set(by, { state, at: this.held.get(by)?.at ?? now, page });
     else this.held.delete(by);
+    // Now, not at the next check: the first host counts soon.
+    if (room && verdict === 'hold') this.isStillChoosing(room, now);
     return verdict;
   }
 

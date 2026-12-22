@@ -52,6 +52,42 @@ describe('an answer', () => {
   });
 });
 
+describe('a question', () => {
+  /** After how long Ben answers a question for these players. */
+  const delayFor = async (to?: string[]) => {
+    const onDue = vi.fn();
+    const pair = await generateSealKeyPair();
+    const ben = new SigningKeys({
+      keyPair: Promise.resolve(pair),
+      myId: 'ben',
+      channel: 'test',
+      isKnown: () => true,
+      isUrgent: () => false,
+      onDue,
+      random: () => 0.8,
+    });
+    const seal = await packPublicKey(pair.publicKey);
+    ben.heardQuestion({ from: 'anna', seal, ask: { nonce: 'n', to } }, 0);
+    return onDue.mock.lastCall?.[0];
+  };
+
+  it('for just a few players is answered at once, one for the room spread over a second', async () => {
+    expect(await delayFor(['ben'])).toBe(0);
+    expect(await delayFor(['ben', 'cleo', 'dora', 'emil'])).toBe(800);
+    expect(await delayFor()).toBe(800);
+  });
+
+  it('follows half a second after one that brought a key', async () => {
+    const [anna, ben, cleo] = [await page('anna'), await page('ben'), await page('cleo')];
+    anna.keys.want('ben', ben.seal, 0);
+    const reply = await answer(ben.keys, must(await anna.keys.talk({}, 0)), 0);
+    await anna.keys.accept(reply, 100);
+    anna.keys.want('cleo', cleo.seal, 100);
+    expect(await anna.keys.talk({}, 400)).toBeNull();
+    expect(await anna.keys.talk({}, 500)).toMatchObject({ ask: { to: ['cleo'] } });
+  });
+});
+
 describe('unknown devices', () => {
   it('share 16 places to be asked about, and free them after 30 s', async () => {
     const { keys, seal } = await page('ben', false);

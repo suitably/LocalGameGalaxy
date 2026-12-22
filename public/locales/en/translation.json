@@ -3470,7 +3470,6 @@
       "waiting": "Waiting for the others …",
       "autoOpen": "Open on start",
       "autoOpenHint": "The app starts right in this room",
-      "claimHost": "Take over hosting",
       "forget": "Forget",
       "forgetTitle": "Forget this Stammtisch?",
       "forgetDesc": "The Stammtisch disappears from this device. You can join again with an invite link.",
@@ -3489,6 +3488,21 @@
       "show": "Show where to tap",
       "hint": "Tap the spot you want to show."
     },
+    "host": {
+      "unknown": "The host",
+      "gone": "{{host}}, who hosts this room, cannot be reached any more.",
+      "takeOver": "Take over hosting",
+      "takeOverConfirm": "Then this device hosts the room and the others follow it. Only do this if {{host}} is really gone; if they come back, the newer game counts.",
+      "rival": "{{name}} says they host this room, but this device still hears {{host}}. Ask the others before you switch.",
+      "rivalOwn": "{{name}} says they host this room, but you are the host. Ask {{name}} before you hand it over.",
+      "stay": "Stay with {{host}}",
+      "keep": "Keep hosting",
+      "follow": "Follow {{name}}",
+      "choiceTitle": "Two devices host this room",
+      "choice": "Compare the code with the device of the real host: tap the own name in the party room there.",
+      "choiceScreen": "This screen waits until only one of them hosts.",
+      "option": "{{name}}: {{code}}"
+    },
     "device": {
       "questionTitle": "Unknown device for {{name}}",
       "question": "A device this room does not know says it is {{name}}. That happens after the app data was cleared or in another browser, but it can also be someone else. Check who is holding the device and compare the code with {{name}}: all twelve characters have to be {{code}} (on their device: tap the own name in the party room).",
@@ -3497,6 +3511,8 @@
       "temporary": "This browser keeps the device key only for this tab (private mode, for example). Keep the tab open, or the host has to allow this device again.",
       "oldAppTitle": "Another app version in the room",
       "oldApp": "This game needs the same app version on all devices. Reload or update the app on every device.",
+      "outdatedTitle": "An older app in the room",
+      "outdated": "This room needs the current app on every device. Update the app or reload the page on the device of: {{names}}.",
       "refusedTitle": "The host does not recognize this device",
       "refused": "So your view of the game stays locked. The app data here was probably cleared. Ask the host to allow this device; your code is {{code}}.",
       "ownCode": "Your device code: {{code}}. The host may ask for it if this device is not recognized."

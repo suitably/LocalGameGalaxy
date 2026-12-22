@@ -4,6 +4,7 @@
  * On the device that decides (the host; about the host, every guest): somebody claims to be a player
  * from a device with another key. Allowing it is the way back for a player who lost the key, and
  * the way in for somebody posing as them, so the text asks to compare the device code.
+ * Who hosts the room is the part of `PartyHostNotice`.
  * On the device that is refused: why the game does not show, its code and what to do.
  */
 import React, { useState } from 'react';
@@ -14,6 +15,7 @@ import { isDeviceKeyTemporary } from '../../room-game/sealed';
 import { useDeviceCode, useOwnDeviceCode } from '../hooks/useDeviceCode';
 import { usePartyRoomHealth } from '../hooks/usePartyRoomHealth';
 import { universalPartyManager, type UnknownDevice } from '../logic/universalPartyManager';
+import { PartyHostNotice } from './PartyHostNotice';
 
 export const PartyDeviceNotice: React.FC<{ roomId: string | null }> = ({ roomId }) => {
   // Checks again every 2 s.
@@ -24,11 +26,14 @@ export const PartyDeviceNotice: React.FC<{ roomId: string | null }> = ({ roomId 
     universalPartyManager.decideDevice(roomId, device, isPlayer);
     setAnswered((n) => n + 1);
   };
+  const outdated = universalPartyManager.outdatedApps(roomId);
   return (
     <>
       {isRefusedInRoom(roomId) && <DeviceRefused />}
       {isDeviceKeyTemporary(universalPartyManager.getMyPlayerId()) && <TemporaryKey />}
       {hearsOldAppInRoom(roomId) && <OldAppInRoom />}
+      {outdated.length > 0 && <OutdatedApps names={outdated} />}
+      <PartyHostNotice roomId={roomId} />
       {universalPartyManager.unknownDevices(roomId).map((device) => (
         <DeviceQuestion
           key={`${roomId}|${device.id}|${device.key}`}
@@ -67,6 +72,16 @@ const OldAppInRoom: React.FC = () => {
     <Alert severity="warning" sx={{ mb: 2 }}>
       <AlertTitle>{t('party.device.oldAppTitle')}</AlertTitle>
       {t('party.device.oldApp')}
+    </Alert>
+  );
+};
+
+const OutdatedApps: React.FC<{ names: string[] }> = ({ names }) => {
+  const { t } = useTranslation();
+  return (
+    <Alert severity="warning" sx={{ mb: 2 }}>
+      <AlertTitle>{t('party.device.outdatedTitle')}</AlertTitle>
+      {t('party.device.outdated', { names: names.join(', ') })}
     </Alert>
   );
 };

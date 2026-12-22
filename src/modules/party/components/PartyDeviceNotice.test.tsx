@@ -60,3 +60,8 @@ it('says when the key lives in this tab only', () => {
   expect(render()).toContain('party.device.temporary');
   temporary.current = false;
 });
+
+it('names the players whose app is too old', () => {
+  vi.spyOn(universalPartyManager, 'outdatedApps').mockReturnValue(['Olga', 'Ben']);
+  expect(render()).toContain('party.device.outdated{"names":"Olga, Ben"}');
+});

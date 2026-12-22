@@ -232,6 +232,8 @@ export const STORAGE_PREFIXES = {
   PARTY_DIRECT_JOIN: 'party_direct_join_',
   /** The chosen standby per party room (session storage; `partyStandby.ts`). */
   PARTY_STANDBY: 'party_standby_',
+  /** When this device last pinged in a party room (session storage; `universalPartyManager.ts`). */
+  PARTY_ALIVE_AT: 'party_alive_at_',
   /** Public device keys by player id per party room (session storage; `partyDeviceKeys.ts`). */
   PARTY_DEVICE_KEYS: 'party_device_keys_',
   /** The same for the members of a saved Stammtisch, kept for good (`partyDeviceKeys.ts`). */

@@ -2,7 +2,7 @@
  * Stammtisch card in the party lobby [ID: COMP-PARTY-STAMMTISCH-CARD]
  *
  * Saves the room as a Stammtisch (fixed code, everyone can come back), opens it on app start,
- * lets a member take over hosting, and shows a calm waiting state while nobody else is here.
+ * and shows a calm waiting state while nobody else is here.
  */
 import React, { useState } from 'react';
 import { Box, Button, Card, FormControlLabel, Switch, Typography } from '@mui/material';
@@ -73,11 +73,6 @@ export const PartyStammtischCard: React.FC<{ lobby: PartyLobbyController }> = ({
                 </Typography>
               }
             />
-          )}
-          {s.canClaimHost && (
-            <Button variant="outlined" onClick={s.claimHost}>
-              {t('party.stammtisch.claimHost')}
-            </Button>
           )}
           {s.saved && (
             <Button color="inherit" onClick={() => setForgetting(true)}>

@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { storage, STORAGE_PREFIXES } from '../../../lib/storage';
 import { formatDirectJoin, type DirectJoin } from '../../../lib/webrtc/logic/directJoin';
-import { MqttMailboxService } from '../../sync';
-import { ensureRoomKey, getRoomKey } from '../../sync/roomKeys';
+import { ensureRoomKey } from '../../sync/roomKeys';
 import { fakeBroker } from '../../sync/testing/fakeMqttBroker';
 import {
   closePartyDirectLinks,
   recallPartyDirectJoin,
   startPartyDirectGuest,
 } from './partyDirectLinks';
-import { universalPartyManager, type PartySyncEnvelope } from './universalPartyManager';
+import { PartyTestDevice } from '../testing/partyTestDevice';
+import { universalPartyManager } from './universalPartyManager';
 
 vi.mock('mqtt', async () => (await import('../../sync/testing/fakeMqttBroker')).fakeMqttModule);
 
@@ -47,22 +47,12 @@ async function returnToRoom(roomId: string, remembered: DirectJoin) {
   startPartyDirectGuest(roomId, universalPartyManager.getMyPlayerId(), remembered);
   universalPartyManager.joinParty(roomId, 'Ben');
 
-  const anna = new MqttMailboxService<PartySyncEnvelope>({
-    topicPrefix: 'lgg/party',
-    keyFor: () => getRoomKey(roomId),
-  });
-  const ping = async (hostJoin: DirectJoin) => {
-    const topic = `lgg/party/party_${roomId}`;
-    await anna.publish(`party_${roomId}`, {
-      type: 'PARTY_PRESENCE',
-      roomId,
-      player: player('anna', hostJoin),
-    });
-    fakeBroker.deliver(topic, fakeBroker.on(topic).at(-1)!.payload);
-  };
+  const anna = await PartyTestDevice.open(fakeBroker, roomId, 'anna');
+  const ping = (hostJoin: DirectJoin) =>
+    anna.pingAsHost({ hostEpoch: 0 }, { player: player('anna', hostJoin) });
   const leave = () => {
     universalPartyManager.leaveParty(roomId);
-    anna.disconnect();
+    anna.close();
   };
   return { ping, leave };
 }

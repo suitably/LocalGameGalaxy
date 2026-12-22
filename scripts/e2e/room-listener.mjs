@@ -39,6 +39,8 @@ const servers = new Map();
 const consoleLines = [];
 let workDir = '';
 
+/** A device that has just come takes no copy of a game for 5 s (ADR-0017 §4), and some reserve. */
+const BACKUP_READY = 7_000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (fn, ms = TIMEOUT, step = 300) => {
   const end = Date.now() + ms;
@@ -387,6 +389,7 @@ async function threeInRoom({ browser, devices, label, lost }) {
     await backup.click();
     await host.page.getByRole('dialog').getByRole('button', { name: 'Use as backup' }).click();
     await check(`${label}: B is the backup device`, () => backup.isChecked());
+    await sleep(BACKUP_READY);
   }
   return { host, standby, third, handOver };
 }

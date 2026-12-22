@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { handOverHost, hostChangeFor, lostHostNotice, standbyHosts } from './hostHandover';
 import { isHostJoin } from './hostJoin';
-import { addPresencePlayer, mergeIncomingState } from './partyRoster';
-import { shouldTakeOverHost, takeOverHost } from './partySession';
+import { addPresencePlayer } from './partyRoster';
+import { rankHosts, takeOverHost } from './partySession';
 import type { PartyPlayer, PartyRoomState } from './universalPartyManager';
 
 const WD = '192.168.1.20:47800:AbC-_0123456789';
@@ -112,23 +112,13 @@ describe('standby host in presence and takeover', () => {
     ).toBeNull();
   });
 
-  it('prefers a standby host over a lower seat when the host is gone', () => {
-    const state = room([
-      player('host', { slot: 0 }),
-      player('anna', { slot: 1 }),
-      player('ben', { slot: 2, hostJoin: WD }),
-    ]);
-    // The host was last heard at 0, the others keep pinging.
-    const seenAt = (id: string) => (id === 'host' ? 0 : 100_000);
-    expect(shouldTakeOverHost(state, 'ben', seenAt, 100_000)).toBe(true);
-    expect(shouldTakeOverHost(state, 'anna', seenAt, 100_000)).toBe(false);
-
-    const noStandby = room([
-      player('host', { slot: 0 }),
-      player('anna', { slot: 1 }),
-      player('ben', { slot: 2 }),
-    ]);
-    expect(shouldTakeOverHost(noStandby, 'anna', seenAt, 100_000)).toBe(true);
+  it('a device with a listener goes first only in a room whose host uses one', () => {
+    const [anna, ben] = [player('anna', { slot: 1 }), player('ben', { slot: 2, hostJoin: WD })];
+    const order = (host: PartyPlayer) =>
+      rankHosts(room([host, anna, ben]), [anna, ben]).map((p) => p.id);
+    expect(order(player('host', { slot: 0, hostJoin: WD }))).toEqual(['ben', 'anna']);
+    // Otherwise saying that it has a listener puts nobody first (ADR-0017).
+    expect(order(player('host', { slot: 0 }))).toEqual(['anna', 'ben']);
   });
 });
 
@@ -160,14 +150,5 @@ describe('lostHostNotice', () => {
       expect(lostHostNotice({ ...taken, activeGame })).toBeNull();
     }
     expect(lostHostNotice(takeOverHost(running, 'ben', 10, true))).toBeNull();
-  });
-
-  it('survives a late copy from the old host', () => {
-    const merged = mergeIncomingState(taken, running, {
-      myId: 'cleo',
-      isRoomCreator: false,
-      now: 20,
-    });
-    expect(lostHostNotice(merged)).toEqual({ name: 'ben' });
   });
 });
