@@ -69,7 +69,8 @@
     },
     "wordle": {
       "title": "Word Guess",
-      "description": "Guess the hidden 5-letter word in 6 attempts. Play the daily challenge or duel friends."
+      "description": "Guess the hidden 5-letter word in 6 attempts. Play the daily challenge or duel friends.",
+      "party_description": "Everyone races to guess the same word, each on their own phone."
     },
     "sudoku": {
       "title": "Sudoku",
@@ -3466,6 +3467,25 @@
       "won": "Won",
       "lost": "Lost",
       "playing": "In progress"
+    },
+    "room": {
+      "connecting": "Connecting to the room …",
+      "rules": "Everyone guesses the same word. Fewest guesses wins, a tie goes to the faster time.",
+      "start": "Start round",
+      "next_round": "Next round",
+      "end_round": "End round",
+      "waiting_start": "The host is about to start the round.",
+      "table_hint": "You are watching and join from the next round.",
+      "host_hint": "You are hosting this round without playing.",
+      "already_guessed": "Already guessed",
+      "solved_waiting": "Solved! Waiting for the others.",
+      "out_waiting": "No attempts left. Waiting for the others.",
+      "guessing": "still guessing …",
+      "not_solved": "Not solved",
+      "solved_in_one": "{{count}} guess · {{seconds}} s",
+      "solved_in_other": "{{count}} guesses · {{seconds}} s",
+      "winner": "{{name}} wins the round!",
+      "no_winner": "Nobody guessed the word."
     }
   },
   "sudoku": {

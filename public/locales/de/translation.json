@@ -69,7 +69,8 @@
     },
     "wordle": {
       "title": "Wortraten",
-      "description": "Errate das 5-Buchstaben-Wort in 6 Versuchen. Spiele das Tagesrätsel oder fordere Freunde heraus."
+      "description": "Errate das 5-Buchstaben-Wort in 6 Versuchen. Spiele das Tagesrätsel oder fordere Freunde heraus.",
+      "party_description": "Alle raten dasselbe Wort um die Wette, jeder auf dem eigenen Handy."
     },
     "sudoku": {
       "title": "Sudoku",
@@ -3466,6 +3467,25 @@
       "won": "Gewonnen",
       "lost": "Verloren",
       "playing": "Am Spielen"
+    },
+    "room": {
+      "connecting": "Verbinde mit dem Raum …",
+      "rules": "Alle raten dasselbe Wort. Die wenigsten Versuche gewinnen, bei Gleichstand die schnellere Zeit.",
+      "start": "Runde starten",
+      "next_round": "Nächste Runde",
+      "end_round": "Runde beenden",
+      "waiting_start": "Der Gastgeber startet gleich die Runde.",
+      "table_hint": "Du schaust zu und spielst ab der nächsten Runde mit.",
+      "host_hint": "Du leitest die Runde, ohne mitzuspielen.",
+      "already_guessed": "Schon geraten",
+      "solved_waiting": "Gelöst! Warte auf die anderen.",
+      "out_waiting": "Keine Versuche mehr. Warte auf die anderen.",
+      "guessing": "rät noch …",
+      "not_solved": "Nicht gelöst",
+      "solved_in_one": "{{count}} Versuch · {{seconds}} s",
+      "solved_in_other": "{{count}} Versuche · {{seconds}} s",
+      "winner": "{{name}} gewinnt die Runde!",
+      "no_winner": "Niemand hat das Wort erraten."
     }
   },
   "sudoku": {
