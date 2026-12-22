@@ -75,9 +75,12 @@ describe('unplanned host loss on a standby host (ADR-0015)', () => {
       ],
       updatedAt: Date.now(),
     });
-    await anna.pingAsHost({}, { player: player('anna', 0) });
     await cleo.ping({ player: player('cleo', 2) });
-    await vi.advanceTimersByTimeAsync(0);
+    // Until the first host counts, the games follow nobody.
+    for (let i = 0; i < 2; i++) {
+      await anna.pingAsHost({}, { player: player('anna', 0) });
+      await vi.advanceTimersByTimeAsync(3000);
+    }
     expect(universalPartyManager.getRoomState()?.hostId).toBe('anna');
     retainRoomPeer('game', roomId, () => game);
     expect(setRoomRole).toHaveBeenLastCalledWith(

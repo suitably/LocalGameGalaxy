@@ -18,7 +18,7 @@ export function markHost(players: PartyPlayer[], hostId: string): PartyPlayer[] 
 }
 
 /** Last change of a player's entry (join, rename or score); older records fall back to `joinedAt`. */
-const changedAt = (p: PartyPlayer): number => p.updatedAt ?? p.joinedAt ?? 0;
+export const changedAt = (p: PartyPlayer): number => p.updatedAt ?? p.joinedAt ?? 0;
 
 /** Departures of both states; the later one wins per player. */
 function mergeDepartures(
@@ -31,7 +31,7 @@ function mergeDepartures(
 }
 
 /** A player is gone when they left (or were removed) after their last join or rename. */
-const hasLeft = (player: PartyPlayer, left: Record<string, number> = {}): boolean =>
+export const hasLeft = (player: PartyPlayer, left: Record<string, number> = {}): boolean =>
   (left[player.id] ?? -1) >= changedAt(player);
 
 /**

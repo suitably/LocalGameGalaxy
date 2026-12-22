@@ -83,8 +83,8 @@ describe('on the device of the host', () => {
     expect(now()).toMatchObject({ hostId, status: 'in_game', activeGame: 'werewolf' });
     expect(manager.isHost(room)).toBe(true);
     expect(stop).not.toHaveBeenCalled();
-    // The host is asked about it, and staying is final.
-    expect(manager.contestedHost(room)).toEqual({ id: 'mallory', name: 'mallory' });
+    // The host is told about it, and staying hides the line.
+    expect(manager.contestedHost(room)).toMatchObject({ id: 'mallory', name: 'mallory' });
     manager.decideHost(room, 'mallory', false);
     await mallory.state(claim);
     await pass(33, () => mallory.pingAsHost(claim));
@@ -92,8 +92,8 @@ describe('on the device of the host', () => {
     expect(now().hostId).toBe(hostId);
   });
 
-  it('invented players cannot go on asking', async () => {
-    const { hostId } = await hosting();
+  it('invented players cannot use up the choice', async () => {
+    const { hostId, mallory } = await hosting();
     const state = now();
     for (const id of ['x1', 'x2', 'x3', 'x4']) {
       const claim = { ...state, hostId: id, hostEpoch: (state.hostEpoch ?? 0) + 1 };
@@ -101,10 +101,15 @@ describe('on the device of the host', () => {
       await eve.pingAsHost(claim);
       await eve.state(claim);
       await pass(33, () => eve.pingAsHost(claim));
-      expect(manager.contestedHost(room)?.id).toBe(id === 'x4' ? undefined : id);
+      expect(manager.contestedHost(room)?.id).toBe(id);
       manager.decideHost(room, id, false);
     }
     expect(now().hostId).toBe(hostId);
+    const claim = { ...state, hostId: 'mallory', hostEpoch: (state.hostEpoch ?? 0) + 1 };
+    await mallory.state(claim);
+    await pass(33, () => mallory.pingAsHost(claim));
+    manager.decideHost(room, 'mallory', true);
+    expect(now().hostId).toBe('mallory');
   });
 
   it('a member cannot end or change the game, remove or rename a player', async () => {
@@ -205,19 +210,17 @@ describe('on the device of a guest', () => {
 
   it('follows its host, not a member who claims the room', async () => {
     const { anna, state, claimAll } = await guest();
-    await claimAll();
-    await pass(3, async () => {
+    const both = async () => {
       await anna.pingAsHost(state);
       await claimAll();
-    });
-    expect(now().hostId).toBe('anna');
+    };
+    // Settled with Anna before Mallory says anything.
+    await pass(9, () => anna.pingAsHost(state));
+    await pass(27, both);
     expect(manager.contestedHost(room)).toBeNull();
-    // Soon, because this device knows Anna only since it came.
-    await pass(3, async () => {
-      await anna.pingAsHost(state);
-      await claimAll();
-    });
-    expect(manager.contestedHost(room)).toEqual({ id: 'mallory', name: 'mallory' });
+    await pass(9, both);
+    expect(now().hostId).toBe('anna');
+    expect(manager.contestedHost(room)).toMatchObject({ id: 'mallory', name: 'mallory' });
     manager.decideHost(room, 'mallory', true);
     expect(now().hostId).toBe('mallory');
   });
@@ -228,10 +231,10 @@ describe('on the device of a guest', () => {
     // Cleo's public key is known to everybody; the signing key is Mallory's.
     await mallory.ping({ as: 'cleo', keys: { seal: cleo.seal } });
     await mallory.state({ ...state, hostId: 'cleo' }, { as: 'cleo', keys: { seal: cleo.seal } });
-    expect(names()).not.toContain('cleo');
     expect(manager.isPresent('cleo')).toBe(false);
+    expect(now().hostId).toBe('anna');
     await cleo.ping();
-    expect(names()).toContain('cleo');
+    expect(manager.isPresent('cleo')).toBe(true);
   });
 
   it('is shown no game but that of its host', async () => {
@@ -266,11 +269,14 @@ describe('on the device of a guest', () => {
     // The user has to answer whether that device is Anna; "no" lets the takeover go on.
     const [asked] = manager.unknownDevices(room);
     expect(asked).toMatchObject({ id: 'anna' });
+    expect(manager.canClaimHost(room)).toBe(false);
     manager.decideDevice(room, asked, false);
     await pass(24, async () => {
       await mallory.pingAsHost(state, { as: 'anna', host: { id: 'anna', epoch: 7 } });
       await mallory.ping();
     });
+    expect(manager.canClaimHost(room)).toBe(true);
+    manager.claimHost(room);
     expect(now()).toMatchObject({ hostId: me, hostEpoch: 8 });
   });
 });
@@ -317,17 +323,34 @@ describe('on a device that has just come', () => {
     ensureRoomKey(room, 'session');
     manager.joinParty(room, 'Me');
     const [anna, mallory] = [await device('anna'), await device('mallory')];
+    const roles = vi.fn();
+    const keys = vi.fn();
     const fake = running('mallory', 900);
     await mallory.state(fake);
     expect(now().hostId).toBe('mallory');
+    retainRoomPeer('game', room, () => ({
+      stop: () => {},
+      setRoomRole: roles,
+      setKnownKeys: keys,
+    }));
     await pass(9, async () => {
       await mallory.pingAsHost(fake);
       await anna.pingAsHost({ hostEpoch: 7 });
       await anna.state(running('anna', 7));
     });
     expect(now().hostId).toBe('mallory');
-    expect(manager.contestedHost(room)).toEqual({ id: 'anna', name: 'anna' });
+    // Nothing is preselected, the codes tell them apart, and the games follow nobody yet.
+    expect(manager.hostChoice(room)).toEqual([
+      { id: 'mallory', name: 'mallory', key: mallory.seal },
+      { id: 'anna', name: 'anna', key: anna.seal },
+    ]);
+    expect(manager.contestedHost(room)).toBeNull();
+    expect(roles).toHaveBeenLastCalledWith(expect.objectContaining({ hostId: '' }));
+    expect(keys).toHaveBeenLastCalledWith({});
     manager.decideHost(room, 'anna', true);
     expect(now()).toMatchObject({ hostId: 'anna', hostEpoch: 7 });
+    expect(manager.hostChoice(room)).toEqual([]);
+    expect(roles).toHaveBeenLastCalledWith(expect.objectContaining({ hostId: 'anna' }));
+    expect(keys).toHaveBeenLastCalledWith(expect.objectContaining({ anna: anna.seal }));
   });
 });

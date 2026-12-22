@@ -44,6 +44,17 @@ const lobby = (hostId: string, hostEpoch: number, ids: string[]): PartyRoomState
   updatedAt: 1,
 });
 
+/** What a device that can host with the host app announces. */
+const JOIN = '192.168.1.20:47800:AbC-_0123456789';
+/** Its host named player `id` as the backup. */
+const backup = (state: PartyRoomState, id: string): PartyRoomState => ({
+  ...state,
+  players: state.players.map((p) =>
+    p.id === id ? { ...p, hostJoin: JOIN, updatedAt: Date.now() } : p,
+  ),
+  standby: { id, epoch: state.hostEpoch ?? 0, at: 1 },
+});
+
 beforeEach(() => {
   vi.useFakeTimers({ now: Date.now() + 1000 });
   fakeBroker.reset();
@@ -160,7 +171,7 @@ describe('a guest', () => {
     publish.mockRestore();
   });
 
-  it('opening an old Stammtisch, it follows the new host after 10 s', async () => {
+  it('opening an old Stammtisch, it follows the new host after 20 s', async () => {
     const me = manager.getMyPlayerId();
     const old = { ...lobby('anna', 7, ['anna', 'ben', me]), stammtisch: 'Friday' };
     storage.setJson(`${STORAGE_PREFIXES.PARTY_STATE}${room}`, old);
@@ -171,7 +182,9 @@ describe('a guest', () => {
     await ben.pingAsHost(taken);
     await ben.state(taken);
     expect(now().hostId).toBe('anna');
-    await pass(12, () => ben.pingAsHost(taken));
+    await pass(18, () => ben.pingAsHost(taken));
+    expect(now().hostId).toBe('anna');
+    await pass(6, () => ben.pingAsHost(taken));
     expect(now().hostId).toBe('ben');
   });
 });
@@ -204,27 +217,23 @@ describe('the host', () => {
     expect(now().hostId).toBe(hostId);
   });
 
-  it.each([
-    { others: ['ben', 'cleo'], hosts: 'ben' },
-    // Ben alone may have been the one who was away, and only Ben would say otherwise.
-    { others: ['ben'], hosts: null },
-  ])('after hearing nobody for 15 s with $others here: $hosts', async ({ others, hosts }) => {
-    const { hostId } = manager.createParty('Me', room);
-    const devices = await Promise.all(others.map(device));
-    for (const d of devices) await d.ping();
+  it('after hearing nobody for 15 s it follows a member who took over', async () => {
+    manager.createParty('Me', room);
+    const ben = await device('ben');
+    await ben.ping();
     const before = now();
     await pass(15);
     const taken = { ...before, hostId: 'ben', hostEpoch: (before.hostEpoch ?? 0) + 1 };
-    await devices[0].pingAsHost(taken);
-    await devices[0].state(taken);
-    expect(now().hostId).toBe(hosts ?? hostId);
+    await ben.pingAsHost(taken);
+    await ben.state(taken);
+    expect(now().hostId).toBe('ben');
   });
 
   it('gets the room back from a device that alone did not hear it', async () => {
     const me = manager.getMyPlayerId();
     manager.joinParty(room, 'Me');
     const [anna, ben] = [await device('anna'), await device('ben')];
-    const state = lobby('anna', 7, ['anna', me, 'ben']);
+    const state = backup(lobby('anna', 7, ['anna', me, 'ben']), me);
     await anna.state(state);
     await anna.pingAsHost(state);
     await pass(30, () => ben.ping({ host: { id: 'anna', epoch: 7 } }));
@@ -261,10 +270,9 @@ describe('the host', () => {
     const own = () => now().players.find((p) => p.id === hostId)?.hostJoin;
     await ben.ping();
     expect(own()).toBeUndefined();
-    const join = '192.168.1.20:47800:AbC-_0123456789';
-    manager.setHostJoin(join);
+    manager.setHostJoin(JOIN);
     await ben.ping();
-    expect(own()).toBe(join);
+    expect(own()).toBe(JOIN);
     manager.setHostJoin(null);
     await ben.ping();
     expect(own()).toBeUndefined();
@@ -277,14 +285,22 @@ describe('the host', () => {
     const state = lobby('anna', 7, ['anna', 'ben', me, 'cleo']);
     await anna.state(state);
     await anna.pingAsHost(state);
-    // Ben cannot be heard, or this device would leave it to him.
-    await pass(30, () => cleo.ping({ host: { id: 'anna', epoch: 7 } }));
-    expect(now()).toMatchObject({ hostId: me, hostEpoch: 8 });
-    await pass(60, () => cleo.ping({ host: { id: me, epoch: 8 } }));
-    const taken = { ...state, hostId: 'ben', hostEpoch: 8 };
-    await ben.state(taken);
+    await pass(24, () => cleo.ping({ host: { id: 'anna', epoch: 7 } }));
+    // Nobody is named as backup: its user decides.
+    expect(now().hostId).toBe('anna');
+    expect(manager.canClaimHost(room)).toBe(true);
+    manager.claimHost(room);
+    expect(now()).toMatchObject({ hostId: me, hostEpoch: 8, replaces: { id: 'anna', epoch: 7 } });
+    const taken = {
+      ...state,
+      hostId: 'ben',
+      hostEpoch: 8,
+      replaces: { id: 'anna', epoch: 7 },
+    };
     await ben.pingAsHost(taken);
+    await ben.state(taken);
     expect(now()).toMatchObject({ hostId: 'ben', hostEpoch: 8 });
+    expect(manager.isHost(room)).toBe(false);
   });
 
   it.each([

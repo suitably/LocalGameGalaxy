@@ -3470,7 +3470,6 @@
       "waiting": "Warte auf die anderen …",
       "autoOpen": "Beim Start öffnen",
       "autoOpenHint": "Die App startet direkt in diesem Raum",
-      "claimHost": "Leitung übernehmen",
       "forget": "Vergessen",
       "forgetTitle": "Stammtisch vergessen?",
       "forgetDesc": "Der Stammtisch verschwindet von diesem Gerät. Über einen Einladungslink kannst du wieder beitreten.",
@@ -3489,6 +3488,21 @@
       "show": "Zeigen, wo getippt werden soll",
       "hint": "Tippe auf die Stelle, die du zeigen willst."
     },
+    "host": {
+      "unknown": "Der Host",
+      "gone": "{{host}} hostet diesen Raum und ist nicht mehr erreichbar.",
+      "takeOver": "Leitung übernehmen",
+      "takeOverConfirm": "Dann ist dieses Gerät der Host, und die anderen folgen ihm. Mach das nur, wenn {{host}} wirklich weg ist; bei einer Rückkehr zählt das neuere Spiel.",
+      "rival": "{{name}} will Host dieses Raums sein, aber dieses Gerät hört {{host}} noch. Frag die anderen, bevor du wechselst.",
+      "rivalOwn": "{{name}} will Host dieses Raums sein, aber der Host bist du. Frag bei {{name}} nach, bevor du abgibst.",
+      "stay": "Bei {{host}} bleiben",
+      "keep": "Host bleiben",
+      "follow": "{{name}} folgen",
+      "choiceTitle": "Zwei Geräte hosten diesen Raum",
+      "choice": "Vergleiche den Code mit dem Gerät des echten Hosts: dort im Party-Raum auf den eigenen Namen tippen.",
+      "choiceScreen": "Dieser Bildschirm wartet, bis nur noch eines davon Host ist.",
+      "option": "{{name}}: {{code}}"
+    },
     "device": {
       "questionTitle": "Unbekanntes Gerät für {{name}}",
       "question": "Ein Gerät, das dieser Raum nicht kennt, gibt sich als {{name}} aus. Das passiert nach dem Löschen der App-Daten oder in einem anderen Browser, es kann aber auch jemand anderes sein. Schau nach, wer das Gerät in der Hand hat, und vergleicht den Code: Bei {{name}} müssen alle zwölf Zeichen {{code}} lauten (dort im Party-Raum auf den eigenen Namen tippen).",
@@ -3499,12 +3513,6 @@
       "oldApp": "Dieses Spiel braucht auf allen Geräten dieselbe App-Version. Lade die App auf jedem Gerät neu oder aktualisiere sie.",
       "outdatedTitle": "Eine ältere App im Raum",
       "outdated": "Dieser Raum braucht auf jedem Gerät die aktuelle App. Aktualisiert die App oder ladet die Seite neu auf dem Gerät von: {{names}}.",
-      "contestedTitle": "{{name}} will jetzt Host dieses Raums sein",
-      "contested": "Dieses Gerät hört {{host}} noch als Host. Vielleicht war eine Verbindung kurz weg, es kann aber auch jemand den Raum übernehmen wollen. Frag die anderen, bevor du wechselst.",
-      "contestedOwn": "Der Host bist aber du. Vielleicht war deine Verbindung kurz weg, es kann aber auch jemand den Raum übernehmen wollen. Frag bei {{name}} nach, bevor du abgibst.",
-      "contestedStay": "Bei {{host}} bleiben",
-      "contestedKeep": "Host bleiben",
-      "contestedFollow": "{{name}} folgen",
       "refusedTitle": "Der Host erkennt dieses Gerät nicht",
       "refused": "Deshalb bleibt deine Ansicht des Spiels gesperrt. Wahrscheinlich wurden hier die App-Daten gelöscht. Bitte den Host, dieses Gerät zuzulassen; dein Code ist {{code}}.",
       "ownCode": "Dein Geräte-Code: {{code}}. Der Host fragt danach, wenn er dieses Gerät nicht erkennt."

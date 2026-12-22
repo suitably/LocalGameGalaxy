@@ -144,6 +144,7 @@ it('a Stammtisch host with a new key keeps the room while nobody has decided', a
     await ping('ben', 'x');
     manager.decideDevice(room, manager.unknownDevices(room)[0], true);
     expect(manager.hostHeardAt(room)).toBeGreaterThanOrEqual(later);
+    await ping('ben', 'x');
     expect(manager.isPresent('ben')).toBe(true);
   } finally {
     clock.mockRestore();
@@ -179,10 +180,12 @@ it('an unknown device posing as an absent member does not stop a takeover', asyn
   try {
     // Pings all the time, so this device was not cut off itself.
     for (ahead = 3000; ahead <= 60_000; ahead += 3000) await ping('anna', 'x');
-    await vi.waitFor(() => expect(manager.getRoomState()?.hostId).toBe(me), { timeout: 8000 });
+    expect(manager.canClaimHost(room)).toBe(true);
+    manager.claimHost(room);
+    expect(manager.getRoomState()?.hostId).toBe(me);
     // Hosting now, this device is asked about her.
     expect(manager.unknownDevices(room)).toMatchObject([{ id: 'anna', key: key('x') }]);
   } finally {
     clock.mockRestore();
   }
-}, 15_000);
+});

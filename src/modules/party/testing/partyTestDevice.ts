@@ -13,7 +13,7 @@ import {
   packPublicKey,
   signMessage,
   type DeviceIdentity,
-  type KeyQuestion,
+  type KeyTalk,
 } from '../../room-game/sealed';
 import { MqttMailboxService } from '../../sync';
 import { getRoomKey } from '../../sync/roomKeys';
@@ -24,11 +24,15 @@ import type {
   PartyRoomState,
 } from '../logic/universalPartyManager';
 
-/** Everything handed to a `PartyWire` so far has been judged. */
-async function judged(receive: { mock: { contexts: unknown[] } }): Promise<void> {
-  const wire = receive.mock.contexts.at(-1) as { receiving: Promise<void> } | undefined;
-  await wire?.receiving;
+/** The insides of a `PartyWire` that the test device needs so that no time passes while it answers. */
+interface WireUnderTest {
+  idle: () => Promise<void>;
+  line: { keys: SigningKeys; sent: Record<string, number> };
 }
+
+/** Forgets when `keys` last asked or answered: a test decides itself when time passes. */
+const withoutPause = (keys: SigningKeys): SigningKeys =>
+  Object.assign(keys, { askedAt: -Infinity, answeredAt: -Infinity });
 
 /** The test's `fakeBroker` (`modules/sync/testing`). */
 interface Broker {
@@ -102,7 +106,15 @@ export class PartyTestDevice {
     let page = this.pages.get(id);
     if (!page) {
       const keyPair = Promise.resolve(this.keyPair);
-      page = { keys: new SigningKeys(id, `party_${this.roomId}`, keyPair), sent: {} };
+      const keys = new SigningKeys({
+        myId: id,
+        channel: `party_${this.roomId}`,
+        keyPair,
+        isKnown: () => true,
+        isUrgent: () => true,
+        onDue: () => {},
+      });
+      page = { keys, sent: {} };
       this.pages.set(id, page);
     }
     return page;
@@ -113,21 +125,23 @@ export class PartyTestDevice {
     return (await this.pageOf(id).keys.signer)!.identity;
   }
 
-  /** Answers what the device under test asked while it judged the last message. */
-  private async answer(question: KeyQuestion): Promise<void> {
-    const page = this.pages.get(question.to);
-    const answer = this.isGone ? null : await page?.keys.answer(question, page.sent, Date.now());
-    if (answer) await this.raw({ type: 'PARTY_KEY_PROOF', roomId: this.roomId, ...answer });
+  /** Answers what the device under test wants to know after the last message. */
+  private async answer({ line }: WireUnderTest): Promise<void> {
+    const question = await withoutPause(line.keys).talk({ ...line.sent }, Date.now());
+    if (!question?.ask || this.isGone) return;
+    for (const { keys, sent } of this.pages.values()) {
+      withoutPause(keys).heardQuestion(question, Date.now());
+      const answer: KeyTalk | null = await keys.talk({ ...sent }, Date.now());
+      if (answer) await this.raw({ type: 'ROOM_KEYS', roomId: this.roomId, ...answer });
+    }
   }
 
   /** Sends exactly this and waits until the device under test has judged it. */
   async raw(message: object): Promise<void> {
     const topic = `lgg/party/party_${this.roomId}`;
     const receive = vi.spyOn(PartyWire.prototype, 'receive');
-    const ask = vi.spyOn(SigningKeys.prototype, 'ask');
     const before = this.broker.on(topic).length;
     receive.mockClear();
-    ask.mockClear();
     await this.mailbox.publish(`party_${this.roomId}`, message as PartyMessage);
     const text = JSON.stringify(message);
     // Repeated: the device under test may still be subscribing.
@@ -137,11 +151,9 @@ export class PartyTestDevice {
       const got = receive.mock.calls.some(([heard]) => JSON.stringify(heard) === text);
       if (!got) throw new Error('The message has not arrived yet.');
     });
-    await judged(receive);
-    const questions = await Promise.all(
-      ask.mock.results.map((r) => r.value as ReturnType<SigningKeys['ask']>),
-    );
-    for (const question of questions) if (question) await this.answer(question);
+    const wire = receive.mock.contexts.at(-1) as unknown as WireUnderTest;
+    await wire.idle();
+    if ((message as { type?: string }).type !== 'ROOM_KEYS') await this.answer(wire);
   }
 
   async send(message: object, { as, keys, forge, isEarlier }: SendOptions = {}): Promise<object> {

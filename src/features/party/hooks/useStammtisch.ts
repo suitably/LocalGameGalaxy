@@ -2,7 +2,7 @@
  * The Stammtisch side of the party lobby [ID: HOOK-PARTY-STAMMTISCH]
  *
  * Whether this room is a Stammtisch and saved on this device, saving/removing it, opening it on
- * app start, taking over hosting, and who is here right now (`universalPartyManager.isPresent`).
+ * app start, and who is here right now (`universalPartyManager.isPresent`).
  */
 import { useCallback, useEffect, useState } from 'react';
 import { getRoomKey } from '../../../modules/sync/roomKeys';
@@ -95,7 +95,5 @@ export function useStammtisch(roomId: string, roomState: PartyRoomState | null) 
     /** In a Stammtisch: whether a member is here now (the roster also lists absent members). */
     isAway: (playerId: string) => Boolean(roomName) && !present.has(playerId),
     othersHere: players.some((p) => p.id !== myId && present.has(p.id)),
-    canClaimHost: universalPartyManager.canClaimHost(roomId),
-    claimHost: () => universalPartyManager.claimHost(roomId),
   };
 }

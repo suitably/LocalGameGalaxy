@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
 import { releaseRoomPeers, retainRoomPeer } from '../../room-game';
-import { universalPartyManager, type PartyRoomState } from '../logic/universalPartyManager';
+import { universalPartyManager } from '../logic/universalPartyManager';
 import { PartyDeviceNotice } from './PartyDeviceNotice';
 
 const code = vi.hoisted(() => ({ current: 'K7PM-4QXA-9TBR' as string | null }));
@@ -64,17 +64,4 @@ it('says when the key lives in this tab only', () => {
 it('names the players whose app is too old', () => {
   vi.spyOn(universalPartyManager, 'outdatedApps').mockReturnValue(['Olga', 'Ben']);
   expect(render()).toContain('party.device.outdated{"names":"Olga, Ben"}');
-});
-
-it('asks which host to follow; staying is the main button', () => {
-  const claim = { id: 'mallory', name: 'Mallory' };
-  vi.spyOn(universalPartyManager, 'contestedHost').mockReturnValue(claim);
-  const html = render();
-  expect(html).toContain('party.device.contested{');
-  expect(html).toMatch(/MuiButton-contained[^>]*>party\.device\.contestedStay/);
-  expect(html).toContain('party.device.contestedFollow{"name":"Mallory"}');
-  const me = universalPartyManager.getMyPlayerId();
-  const mine = { roomId: 'R', hostId: me, players: [] } as unknown as PartyRoomState;
-  vi.spyOn(universalPartyManager, 'getRoomState').mockReturnValue(mine);
-  expect(render()).toMatch(/MuiButton-contained[^>]*>party\.device\.contestedKeep/);
 });

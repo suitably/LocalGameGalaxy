@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import type { HostTerm } from './hostClaims';
 import { HostWatch } from './hostWatch';
 import type { PartyPlayer, PartyRoomState } from './universalPartyManager';
+
+const SECOND = 1000;
+const START = 1_000 * SECOND;
 
 const player = (id: string, slot: number): PartyPlayer => ({
   id,
@@ -10,66 +14,165 @@ const player = (id: string, slot: number): PartyPlayer => ({
   score: 0,
   joinedAt: 1,
   slot,
+  hostJoin: 'x'.repeat(60),
 });
-const room = (hostId: string, hostEpoch: number): PartyRoomState => ({
+const room = (extra: Partial<PartyRoomState> = {}): PartyRoomState => ({
   roomId: 'R',
-  hostId,
-  hostEpoch,
+  hostId: 'host',
+  hostEpoch: 5,
   status: 'lobby',
   activeGame: null,
-  players: ['anna', 'me', 'ben'].map(player),
+  players: ['host', 'me', 'ben'].map(player),
   updatedAt: 1,
+  ...extra,
 });
-/** Anna hosted the room before; everybody is here unless in `away`. */
-function watching() {
-  const away = new Set<string>();
-  const hearing = { since: 0, last: 0 };
-  const watch = new HostWatch({
-    myId: () => 'me',
-    hearing: () => hearing,
-    isPresent: (id) => !away.has(id),
-  });
-  watch.hostChanged(null, { wasTakenOver: true }, 0);
-  return { away, hearing, watch };
+const claim = (id: string) =>
+  room({ hostId: id, hostEpoch: 6, replaces: { id: 'host', epoch: 5 } });
+const term = (id: string, epoch = 5): HostTerm => ({ id, epoch });
+
+/** Player `myId` with a clock; `hear(by, follows, page)` is a ping. */
+function watching(myId = 'me', known = room(), aliveAt?: number) {
+  const watch = new HostWatch(() => myId, START, aliveAt);
+  const at = (seconds: number) => START + seconds * SECOND;
+  const hear = (seconds: number, by: string, follows = term('host'), page = by) =>
+    watch.heardPing(known, { by, page }, follows, at(seconds));
+  /** Everybody pings every 3 s from `from` up to `to`, this device too. */
+  const hearAll = (from: number, to: number, ids: string[], follows = term('host')) => {
+    for (let s = from; s <= to; s += 3) {
+      watch.spoke(known, at(s));
+      for (const id of ids) hear(s, id, follows);
+    }
+  };
+  return { watch, at, hear, hearAll, known };
 }
 
-describe('HostWatch', () => {
-  it('gives the room back to a replaced host, but not after that one gave up', () => {
-    for (const givesUp of [false, true]) {
-      const { watch } = watching();
-      const mine = room('me', 8);
-      watch.hostChanged(room('anna', 7), { wasTakenOver: true, byMe: true }, 0);
-      if (givesUp) watch.heardPing(mine, 'anna', { id: 'me', epoch: 8 }, 1000);
-      expect(watch.judge(mine, room('anna', 7), 'anna', 2000)).toBe('hold');
-      expect(watch.due(mine, 12_000)?.hostId).toBe(givesUp ? undefined : 'anna');
-    }
+describe('a farewell', () => {
+  it('of one page does not end the host while another page hosts', () => {
+    const { watch, at, hear, known } = watching();
+    hear(1, 'host', term('host'), 'first');
+    hear(1, 'host', term('host'), 'second');
+    const bye = (page: string) =>
+      watch.heardFarewell(known, { by: 'host', page }, term('host'), at(2));
+    bye('first');
+    expect(watch.mayTakeOver(known, at(2))).toBe(false);
+    bye('second');
+    expect(watch.mayTakeOver(known, at(2))).toBe(true);
+    // A page that was not heard before goes on.
+    hear(3, 'host', term('host'), 'third');
+    expect(watch.mayTakeOver(known, at(3))).toBe(false);
   });
 
-  it('takes the farewell of a host only for the time it hosts now', () => {
-    const { watch } = watching();
-    const now = room('anna', 7);
-    watch.heardPing(now, 'anna', { id: 'anna', epoch: 7 }, 0);
-    // From an earlier evening, when somebody else took over.
-    watch.heardFarewell(now, 'anna', { id: 'anna', epoch: 5 });
-    watch.heardFarewell(now, 'anna', { id: 'ben', epoch: 7 });
-    expect(watch.judge(now, room('ben', 8), 'ben', 1000)).toBe('hold');
-    watch.heardFarewell(now, 'anna', { id: 'anna', epoch: 7 });
-    expect(watch.judge(now, room('ben', 8), 'ben', 1000)).toBe('apply');
+  it('counts only for the epoch it names', () => {
+    const { watch, at, hear, known } = watching();
+    hear(1, 'host');
+    watch.heardFarewell(known, { by: 'host', page: 'host' }, term('host', 4), at(2));
+    expect(watch.mayTakeOver(known, at(2))).toBe(false);
+  });
+});
+
+describe('the named backup', () => {
+  const standby = { id: 'me', epoch: 5, at: 1 };
+
+  it('takes over after 20 s, but not while it hears nobody', () => {
+    const { watch, at, hearAll, known } = watching('me', room({ standby }));
+    hearAll(0, 3, ['host', 'ben']);
+    hearAll(6, 24, ['ben']);
+    expect(watch.mustTakeOver(known, at(22))).toBe(false);
+    expect(watch.mustTakeOver(known, at(24))).toBe(true);
+    // Everybody is silent: its person may still decide, the device does not.
+    expect(watch.mustTakeOver(known, at(33))).toBe(false);
+    expect(watch.mayTakeOver(known, at(33))).toBe(true);
+  });
+});
+
+describe('the host after an absence', () => {
+  it('knows it from before a reload', () => {
+    const awaySince = START - 30 * SECOND;
+    const { watch, at, hear, known } = watching('host', room(), awaySince);
+    watch.spoke(known, at(0));
+    hear(1, 'ben', term('ben', 6));
+    expect(watch.judge(known, claim('ben'), { by: 'ben', page: 'ben' }, at(1))).toBe('apply');
+
+    const stayed = watching('host');
+    stayed.watch.spoke(known, at(0));
+    stayed.hear(1, 'ben', term('ben', 6));
+    expect(stayed.watch.judge(known, claim('ben'), { by: 'ben', page: 'ben' }, at(1))).toBe('hold');
   });
 
-  it('asks only while both hosts are here', () => {
-    const { watch, away } = watching();
-    const now = room('anna', 7);
-    watch.heardPing(now, 'anna', { id: 'anna', epoch: 7 }, 0);
-    watch.judge(now, room('ben', 8), 'ben', 0);
-    expect(watch.question(now, 4999)).toBeNull();
-    expect(watch.question(now, 5000)).toEqual({ id: 'ben', name: 'ben' });
-    for (const id of ['anna', 'ben']) {
-      away.add(id);
-      expect(watch.question(now, 5000)).toBeNull();
-      away.delete(id);
+  it('knows it when only the connection was gone and it went on by itself', () => {
+    const { watch, at, hear, hearAll, known } = watching('host');
+    hearAll(0, 3, ['ben']);
+    hearAll(6, 21, []);
+    hear(22, 'ben', term('ben', 6));
+    expect(watch.judge(known, claim('ben'), { by: 'ben', page: 'ben' }, at(22))).toBe('apply');
+  });
+
+  it('is remembered as away while it hears nobody', () => {
+    const { watch, at, hear, known } = watching('host');
+    hear(1, 'ben');
+    expect(watch.spoke(known, at(10))).toBe(at(10));
+    expect(watch.spoke(known, at(17))).toBe(at(1));
+  });
+});
+
+describe('two devices that follow each other', () => {
+  it('get 5 s to settle it before one of them hosts again', () => {
+    const known = room({ hostId: 'ben', hostEpoch: 5 });
+    const { watch, at, hear } = watching('me', known);
+    hear(0, 'ben', term('me', 6));
+    hear(3, 'ben', term('me', 6));
+    expect(watch.due(known, at(4))).toBeNull();
+    hear(5, 'ben', term('me', 6));
+    expect(watch.due(known, at(5))).toMatchObject({ hostId: 'me', hostEpoch: 6 });
+  });
+});
+
+describe('a replaced host', () => {
+  /** This device took over; `host` still says that it hosts, from second 1 on. */
+  function replaced() {
+    const seen = watching('me', claim('me'));
+    seen.watch.hostChanged(room(), claim('me'), START);
+    return seen;
+  }
+  const verdict = ({ watch, at, known }: ReturnType<typeof replaced>, seconds: number) =>
+    watch.judge(known, room(), { by: 'host', page: 'host' }, at(seconds));
+
+  it('gets the room back after 10 s, not when it had already followed', () => {
+    const seen = replaced();
+    seen.hearAll(1, 10, ['host']);
+    expect(verdict(seen, 10)).toBe('hold');
+    seen.hearAll(13, 13, ['host']);
+    expect(verdict(seen, 13)).toBe('apply');
+
+    const followed = replaced();
+    followed.hear(1, 'host', term('me', 6));
+    followed.hearAll(4, 22, ['host']);
+    expect(verdict(followed, 22)).toBe('hold');
+  });
+});
+
+describe('a held claim', () => {
+  it('waits for the person when two hosts were there on arrival, however late the screen asks', () => {
+    const { watch, at, hear, known } = watching();
+    watch.hostChanged(null, known, START);
+    const other = room({ hostId: 'ben', hostEpoch: 9 });
+    for (const seconds of [1, 4, 7]) {
+      hear(seconds, 'host');
+      hear(seconds, 'ben', term('ben', 9));
+      watch.judge(known, other, { by: 'ben', page: 'ben' }, at(seconds));
+      expect(watch.due(known, at(seconds))).toBeNull();
     }
-    watch.answer('ben', false);
-    expect(watch.question(now, 5000)).toBeNull();
+    expect(watch.choice(known, at(8))).toEqual(['host', 'ben']);
+  });
+
+  it('is none when it comes from another page of this device', () => {
+    const { watch, at, hearAll, known } = watching();
+    hearAll(0, 3, ['host', 'ben']);
+    const mine = claim('me');
+    expect(watch.judge(known, mine, { by: 'me', page: 'other' }, at(3))).toBe('hold');
+    hearAll(6, 27, ['ben']);
+    // That page may be long gone. If it still hosts, it says so again.
+    expect(watch.due(known, at(27))).toBeNull();
+    expect(watch.judge(known, mine, { by: 'me', page: 'other' }, at(27))).toBe('apply');
   });
 });

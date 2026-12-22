@@ -34,6 +34,7 @@ export function handOverHost(
     ...state,
     hostId: targetId,
     hostEpoch: (state.hostEpoch ?? 0) + 1,
+    replaces: undefined,
     players: markHost(state.players, targetId),
     updatedAt: now,
   };

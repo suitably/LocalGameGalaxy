@@ -1,189 +1,387 @@
 /**
- * What this device observed about the host of its room [ID: LOGIC-PARTY-HOST-WATCH] (ADR-0017)
+ * What this device observed about its room [ID: LOGIC-PARTY-HOST-WATCH] (ADR-0017 §4)
  *
- * Keeps the evidence that `hostClaims.ts` judges by, the claims that are held until it suffices, and
- * the answers of this device's user. No transport and no timers; the party manager calls it.
+ * Who was heard and when, who says that it hosts, this device's own absences, and the claims that
+ * are held until the evidence suffices (`hostClaims.ts`) or this device's user answers. No
+ * transport and no timers: the party manager tells it what it hears and does what it says.
  */
+import { chosenStandbyId } from './hostJoin';
 import {
-  hostIsGone,
-  hostRanking,
+  HOST_AWAY_MS,
+  hostSilence,
+  hostsAgain,
+  isSameTerm,
   judgeRoomState,
+  takeoverOrder,
+  termOf,
   type ClaimVerdict,
-  type FollowedHostId,
   type HostAbsence,
+  type HostTerm,
   type RoomEvidence,
 } from './hostClaims';
-import { AWAY_AFTER_MS } from './partySession';
+import { AWAY_AFTER_MS, HEARING_GAP_MS, HOST_TIMEOUT_MS, hearingSince } from './partySession';
+import { compareOwnStates } from './partyStates';
 import type { PartyRoomState } from './universalPartyManager';
 
-/** A claim that is held this long although its device and the host are here: the person is asked. */
-const ASK_ABOUT_CLAIM_MS = 30_000;
-/** Sooner where this device knows its host from first contact only: it may follow the wrong one. */
-const ASK_NEWCOMER_MS = 5000;
-/** Invented players cost nothing: after so many refusals nobody is asked again about this host. */
-const MAX_REFUSALS = 3;
+/** A second host is shown to the person when it says so for this long. */
+const SHOW_RIVAL_AFTER_MS = 30_000;
+/** The first host a device meets is provisional for this long. */
+export const PROVISIONAL_MS = 5000;
+/** A replaced host that says for this long that it hosts was there all the time. */
+const HAND_BACK_AFTER_MS = 10_000;
+/** After this the room is not given back without a person. */
+const HAND_BACK_WITHIN_MS = 120_000;
+/** Two devices that follow each other for this long: one of them hosts again. */
+const CROSSED_AFTER_MS = 5000;
 
-/** A device that says it hosts the room, while this device still hears the host it knows. */
-export interface HostClaim {
+/** Another device that says it hosts the room. */
+export interface RivalHost {
   id: string;
   name: string;
+  /** The user chose to stay with the known host. */
+  isDismissed: boolean;
 }
 
-interface Senses {
-  myId: () => string;
-  hearing: () => RoomEvidence['hearing'];
-  isPresent: (playerId: string) => boolean;
+/** Who says something, and the signing key of the page that does. */
+export interface Speaker {
+  by: string;
+  page: string;
 }
 
 export class HostWatch {
-  private readonly senses: Senses;
-  private heardAt: number | undefined;
-  private hostLeft = false;
-  private hostFollows: FollowedHostId | undefined;
+  private readonly myId: () => string;
+  private readonly lastSeen = new Map<string, number>();
+  private hearing: RoomEvidence['hearing'];
+  private spokeAt: number;
+  /** Who says that it hosts: since when without a gap, and when last on each of its pages. */
+  private readonly hosting = new Map<string, { since: number; pages: Map<string, number> }>();
+  private hostLeftAt: number | undefined;
+  /** When the room got its current host here. */
+  private changedAt: number | undefined;
+  private hostFollows: { term: HostTerm; since: number } | undefined;
   private takeover: RoomEvidence['takeover'];
-  /** The host this device replaced and that has not given up since. */
-  private replaced: string | undefined;
-  /** The room had no host before this one. */
-  private isFirstHost = true;
+  /** The host this device replaced and that has not given up since, and when that was. */
+  private replaced: { id: string; at: number } | undefined;
+  private readonly handedBack = new Set<string>();
   private absence: HostAbsence | undefined;
-  private readonly held = new Map<string, { state: PartyRoomState; since: number }>();
-  private readonly refused = new Set<string>();
-  private refusals = 0;
+  /** When this device met the first host of a room it did not know. */
+  private metFirstHostAt: number | undefined;
+  /** Two hosts were there when this device arrived: its user has to choose. */
+  private isChoosing = false;
+  private readonly held = new Map<string, { state: PartyRoomState; at: number; page: string }>();
+  private readonly dismissed = new Set<string>();
+  /** The page of the host whose own state this device has. */
+  private statedBy: Speaker | undefined;
 
-  constructor(senses: Senses) {
-    this.senses = senses;
+  /** `aliveAt`: when this device was last here for the others, before a reload. */
+  constructor(myId: () => string, now: number, aliveAt = now) {
+    this.myId = myId;
+    this.hearing = { since: now, last: now };
+    this.spokeAt = aliveAt;
   }
 
-  /** When the room's host last said that it hosts. */
-  get hostHeardAt(): number | undefined {
-    return this.heardAt;
+  // ─── What it hears ────────────────────────────────────────────────────
+
+  /** When player `id` was last heard. */
+  seenAt(id: string): number | undefined {
+    return this.lastSeen.get(id);
   }
 
-  /** The signed ping of player `by`. */
-  heardPing(room: PartyRoomState, by: string, follows: FollowedHostId, now: number): void {
-    if (follows.id !== by) this.gaveUp(by);
-    if (by !== room.hostId) return;
-    this.hostFollows = follows.id && follows.id !== by ? follows : undefined;
-    if (follows.id === by) this.heardAt = now;
+  isPresent(id: string, now: number): boolean {
+    return id === this.myId() || now - (this.lastSeen.get(id) ?? -Infinity) < AWAY_AFTER_MS;
   }
 
-  /** Player `by` left the room, while it followed `host`. */
-  heardFarewell(room: PartyRoomState, by: string, host: FollowedHostId): void {
-    this.gaveUp(by);
-    const isCurrent = host.id === by && host.epoch === (room.hostEpoch ?? 0);
-    if (by === room.hostId && isCurrent) this.hostLeft = true;
+  /** When `id` last said that it hosts. */
+  hostedAt(id: string): number | undefined {
+    const pages = this.hosting.get(id)?.pages;
+    return pages?.size ? Math.max(...pages.values()) : undefined;
   }
 
-  /** Player `by` no longer says that it hosts. */
-  private gaveUp(by: string): void {
-    this.held.delete(by);
-    if (by === this.replaced) this.replaced = undefined;
+  /** When the room's host last said that it hosts; right after a change it has time to say so. */
+  hostHeardAt(room: PartyRoomState | null): number | undefined {
+    const at = Math.max(this.hostedAt(room?.hostId ?? '') ?? 0, this.changedAt ?? 0);
+    return at || undefined;
   }
 
-  /** A device that may be the host's new one was heard, and the user has not decided yet. */
-  heardHost(now: number): void {
-    this.heardAt = now;
+  /** Since when it hears the room without an outage. */
+  get hearingSince(): number {
+    return this.hearing.since;
   }
 
-  /** On the host: it was away until `now`; `members` were in the room before. */
-  wasAway(members: readonly string[], now: number): void {
-    this.absence = { endedAt: now, members };
-  }
-
-  /** `state`, signed by `by`. A held one is judged again by `due`. */
-  judge(room: PartyRoomState | null, state: PartyRoomState, by: string, now: number): ClaimVerdict {
-    const verdict = judgeRoomState(room, state, by, this.evidence(this.held.get(by)?.since, now));
-    if (verdict === 'hold') this.held.set(by, { state, since: this.held.get(by)?.since ?? now });
-    else this.held.delete(by);
-    return verdict;
-  }
-
-  /** The held claim that counts by now, the best-ranked first. */
-  due(room: PartyRoomState, now: number): PartyRoomState | null {
-    const ranking = hostRanking(room);
-    const rank = (id: string) => (ranking.includes(id) ? ranking.indexOf(id) : ranking.length);
-    const claims = [...this.held].sort(([a], [b]) => rank(a) - rank(b));
-    for (const [id, { state, since }] of claims) {
-      if (!this.senses.isPresent(id) && now - since >= AWAY_AFTER_MS) this.held.delete(id);
-      else if (this.judge(room, state, id, now) === 'apply') return state;
-    }
-    return null;
+  /** The signed ping of player `by`, who follows `follows`; `page`: that page's signing key. */
+  heardPing(
+    room: PartyRoomState | null,
+    { by, page }: Speaker,
+    follows: HostTerm,
+    now: number,
+  ): void {
+    this.noteReturn(room, now);
+    this.hearing = { since: hearingSince(this.hearing.since, this.hearing.last, now), last: now };
+    this.lastSeen.set(by, now);
+    if (follows.id === by) this.heardHosting(by, now, page);
+    else if (this.hostsOnOtherPage({ by, page }, now)) return;
+    else this.gaveUp(by);
+    if (by !== room?.hostId) return;
+    const other = follows.id && follows.id !== by ? follows : undefined;
+    // Another page of a host that left goes on.
+    if (follows.id === by) this.hostLeftAt = undefined;
+    if (!other) this.hostFollows = undefined;
+    else if (!isSameTerm(this.hostFollows?.term, other))
+      this.hostFollows = { term: other, since: now };
   }
 
   /**
-   * Whether the host seems to be gone, for the user to take over. Unlike for a claim it does not
-   * matter whether anybody is heard: in a Stammtisch being alone is normal.
+   * `id` hosts, or may do so: also called while it is open whether an unknown device is the host,
+   * because a host with a new key must not lose the room before the answer.
    */
-  hostIsSilent(now: number): boolean {
-    const { hearing, ...seen } = this.evidence(undefined, now);
-    return hostIsGone({ ...seen, hearing: { ...hearing, last: now } });
+  heardHosting(id: string, now: number, page: string): void {
+    const last = this.hostedAt(id) ?? -Infinity;
+    const known = this.hosting.get(id);
+    const hosts = known && now - last <= HEARING_GAP_MS ? known : { since: now, pages: new Map() };
+    hosts.pages.set(page, now);
+    this.hosting.set(id, hosts);
   }
 
-  /** The room `before` has another host now, `byMe`: this device took it over. */
-  hostChanged(
-    before: PartyRoomState | null,
-    { wasTakenOver, byMe = false }: { wasTakenOver: boolean; byMe?: boolean },
+  /**
+   * This page of `by` does not host (any more). Whether another one does: a second page may have met
+   * another host first, or was closed, and does not speak for the one that hosts.
+   */
+  private hostsOnOtherPage({ by, page }: Speaker, now: number): boolean {
+    const pages = this.hosting.get(by)?.pages;
+    pages?.delete(page);
+    return [...(pages?.values() ?? [])].some((last) => now - last < AWAY_AFTER_MS);
+  }
+
+  /** Player `by` left the room, while it followed `host`. */
+  heardFarewell(
+    room: PartyRoomState | null,
+    { by, page }: Speaker,
+    host: HostTerm,
     now: number,
   ): void {
-    const { isPresent } = this.senses;
-    this.isFirstHost = !before?.hostId;
-    this.replaced = byMe ? before?.hostId : undefined;
+    if (this.hostsOnOtherPage({ by, page }, now)) return;
+    this.gaveUp(by);
+    this.lastSeen.delete(by);
+    if (room?.hostId === by && isSameTerm(termOf(room), host)) this.hostLeftAt = now;
+  }
+
+  private gaveUp(id: string): void {
+    this.hosting.delete(id);
+    this.held.delete(id);
+    if (id === this.replaced?.id) this.replaced = undefined;
+  }
+
+  // ─── What it does itself ──────────────────────────────────────────────
+
+  /** This device pings now. Returns when it was last here for the others, to survive a reload. */
+  spoke(room: PartyRoomState | null, now: number): number {
+    this.noteReturn(room, now);
+    this.spokeAt = now;
+    return this.isCutOff(now) ? this.hearing.last : now;
+  }
+
+  /** The host hears others again, or pings again, after so long that they may have replaced it. */
+  private noteReturn(room: PartyRoomState | null, now: number): void {
+    if (room?.hostId !== this.myId()) return;
+    const length = Math.max(now - this.spokeAt, this.heardSomebody ? now - this.hearing.last : 0);
+    if (length >= HOST_AWAY_MS) this.wasAway(room, length, now);
+  }
+
+  private wasAway(room: PartyRoomState, length: number, now: number): void {
+    this.absence = { length, endedAt: now, members: room.players.map((p) => p.id) };
+    this.spokeAt = now;
+  }
+
+  private get heardSomebody(): boolean {
+    const { last } = this.hearing;
+    return [...this.lastSeen.values()].some((at) => last - at < AWAY_AFTER_MS);
+  }
+
+  /** It hears nobody any more, although somebody was here. */
+  private isCutOff(now: number): boolean {
+    return now - this.hearing.last >= HOST_AWAY_MS && this.heardSomebody;
+  }
+
+  // ─── Who hosts ────────────────────────────────────────────────────────
+
+  /** `state`, signed by `by`. A held one is judged again by `due`. */
+  judge(
+    room: PartyRoomState | null,
+    state: PartyRoomState,
+    { by, page }: Speaker,
+    now: number,
+    isRepeat = false,
+  ): ClaimVerdict {
+    if (room && this.isOutdated(room, state, { by, page }, now, isRepeat)) return 'drop';
+    const verdict = judgeRoomState(room, state, by, this.evidence(room, now));
+    if (verdict === 'apply' && by === state.hostId) this.statedBy = { by, page };
+    // Another page of this device is no rival. Its next state is judged again.
+    if (by === this.myId()) return verdict;
+    if (verdict === 'hold') this.held.set(by, { state, at: this.held.get(by)?.at ?? now, page });
+    else this.held.delete(by);
+    // Now, not at the next check: the first host counts soon.
+    if (room && verdict === 'hold') this.isStillChoosing(room, now);
+    return verdict;
+  }
+
+  /**
+   * The host has said that already, or a page of it that was asleep says something older. Only while
+   * the page with the newer state still hosts: if that one is gone, the older one is the room.
+   */
+  private isOutdated(
+    room: PartyRoomState,
+    state: PartyRoomState,
+    { by, page }: Speaker,
+    now: number,
+    isRepeat: boolean,
+  ): boolean {
+    const { statedBy } = this;
+    if (by !== room.hostId || by !== state.hostId || !statedBy) return false;
+    if (page === statedBy.page) return isRepeat;
+    const last = this.hosting.get(by)?.pages.get(statedBy.page) ?? -Infinity;
+    return now - last < AWAY_AFTER_MS && compareOwnStates(room, state) > 0;
+  }
+
+  /** The state to follow by now, if the evidence for a held claim suffices. */
+  due(room: PartyRoomState, now: number): PartyRoomState | null {
+    if (this.isStillChoosing(room, now)) return null;
+    const order = takeoverOrder(room);
+    const rank = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);
+    for (const [id, { state, at, page }] of [...this.held].sort(([a], [b]) => rank(a) - rank(b))) {
+      if (!this.isPresent(id, now) && now - at >= AWAY_AFTER_MS) this.held.delete(id);
+      else if (this.judge(room, state, { by: id, page }, now) === 'apply') return state;
+    }
+    return this.crossed(room, now);
+  }
+
+  /** This device follows a host that follows this one: the state in which it hosts again. */
+  private crossed(room: PartyRoomState, now: number): PartyRoomState | null {
+    const { hostFollows, takeover } = this;
+    if (hostFollows?.term.id !== this.myId() || room.hostId === this.myId()) return null;
+    if (now - hostFollows.since < CROSSED_AFTER_MS) return null;
+    if (!hostsAgain(hostFollows.term, termOf(room), takeover)) return null;
+    return { ...room, hostId: hostFollows.term.id, hostEpoch: hostFollows.term.epoch };
+  }
+
+  /** Whether the host is gone, so that this device's user may take over. */
+  mayTakeOver(room: PartyRoomState, now: number): boolean {
+    if (!room.hostId || room.hostId === this.myId()) return false;
+    if (!room.players.some((p) => p.id === this.myId())) return false;
+    return (
+      this.hostLeftAt !== undefined || hostSilence(this.evidence(room, now)) >= HOST_TIMEOUT_MS
+    );
+  }
+
+  /** Whether this device takes over by itself: as the named backup, unless it may be cut off. */
+  mustTakeOver(room: PartyRoomState, now: number): boolean {
+    if (chosenStandbyId(room) !== this.myId() || !this.mayTakeOver(room, now)) return false;
+    return this.hostLeftAt !== undefined || now - this.hearing.last < HEARING_GAP_MS;
+  }
+
+  /** The room `before` has the host of `after` now. */
+  hostChanged(before: PartyRoomState | null, after: PartyRoomState, now: number): void {
+    const old = before?.hostId ? termOf(before) : undefined;
+    const isTakeover = isSameTerm(old, after.replaces);
+    const isMine = after.hostId === this.myId();
+    if (before && old?.id === this.myId() && after.hostId === this.replaced?.id)
+      this.handedBack.add(after.hostId);
+    if (this.statedBy?.by !== after.hostId) this.statedBy = undefined;
+    this.replaced = isTakeover && isMine && old ? { id: old.id, at: now } : undefined;
     this.takeover =
-      before?.hostId && wasTakenOver
-        ? {
-            at: now,
-            ranking: hostRanking(before),
-            present: before.players.map((p) => p.id).filter(isPresent),
-          }
+      isTakeover && before && old
+        ? { at: now, from: old, order: takeoverOrder(before) }
         : undefined;
-    // The first host this device meets may be long gone: then it has not been heard yet.
-    this.heardAt = before?.hostId ? now : undefined;
-    this.hostLeft = false;
+    this.metFirstHostAt = old || isMine ? undefined : now;
+    this.hostLeftAt = undefined;
     this.hostFollows = undefined;
     this.absence = undefined;
-    this.refusals = 0;
+    this.held.delete(after.hostId);
+    // From now on it has the usual time to say so itself.
+    this.changedAt = old && !isMine ? now : undefined;
   }
 
-  /** The claim to ask the user about. */
-  question(room: PartyRoomState, now: number): HostClaim | null {
-    const { myId, isPresent } = this.senses;
-    // A host that is not here is replaced without a question (`due`).
-    const hostIsHere = room.hostId === myId() || isPresent(room.hostId);
-    if (!hostIsHere || this.refusals >= MAX_REFUSALS) return null;
-    const wait = this.isFirstHost && room.hostId !== myId() ? ASK_NEWCOMER_MS : ASK_ABOUT_CLAIM_MS;
-    for (const [id, { state, since }] of this.held) {
-      if (now - since < wait || this.refused.has(id)) continue;
-      if (!isPresent(id)) continue;
-      const player = [...room.players, ...state.players].find((p) => p.id === id);
-      return { id, name: player?.name ?? id };
-    }
-    return null;
+  // ─── What its user decides ────────────────────────────────────────────
+
+  /** The host is the first one this device met: it sends no moves yet. */
+  isProvisional(now: number): boolean {
+    return this.isChoosing || now - (this.metFirstHostAt ?? -Infinity) < PROVISIONAL_MS;
   }
 
-  /** The user's answer; returns the state to follow, if any. */
-  answer(id: string, follow: boolean): PartyRoomState | null {
-    const claim = this.held.get(id);
-    if (follow) this.held.delete(id);
-    else {
-      this.refused.add(id);
-      this.refusals++;
-    }
-    return follow && claim ? claim.state : null;
+  /** The hosts to choose from on arrival; empty when there is nothing to choose. */
+  choice(room: PartyRoomState, now: number): string[] {
+    if (!this.isStillChoosing(room, now)) return [];
+    return [room.hostId, ...this.rivals(room, now).map((r) => r.id)];
   }
 
-  private evidence(claimedAt: number | undefined, now: number): RoomEvidence {
-    const { myId, hearing, isPresent } = this.senses;
+  private isStillChoosing(room: PartyRoomState, now: number): boolean {
+    const others = [...this.held.keys()].filter((id) => this.saysItHosts(id, now));
+    const isHostHere = this.saysItHosts(room.hostId, now);
+    if (this.isProvisional(now) && others.length > 0 && isHostHere) this.isChoosing = true;
+    else if (this.isChoosing && (others.length === 0 || !isHostHere)) this.endChoice();
+    return this.isChoosing;
+  }
+
+  private endChoice(): void {
+    this.isChoosing = false;
+    this.metFirstHostAt = undefined;
+  }
+
+  private saysItHosts(id: string, now: number): boolean {
+    return now - (this.hostedAt(id) ?? -Infinity) < AWAY_AFTER_MS;
+  }
+
+  /** The other devices that say they host, for "Who hosts?". */
+  rivals(room: PartyRoomState, now: number): RivalHost[] {
+    return [...this.held]
+      .filter(([id]) => this.saysItHosts(id, now))
+      .map(([id, { state }]) => ({
+        id,
+        name: [...room.players, ...state.players].find((p) => p.id === id)?.name ?? id,
+        isDismissed: this.dismissed.has(id),
+      }));
+  }
+
+  /** The one to show without being asked. */
+  rivalToShow(room: PartyRoomState, now: number): RivalHost | null {
+    if (this.isStillChoosing(room, now)) return null;
+    const isLasting = ({ id }: RivalHost) =>
+      now - (this.hosting.get(id)?.since ?? now) >= SHOW_RIVAL_AFTER_MS;
+    return this.rivals(room, now).find((r) => !r.isDismissed && isLasting(r)) ?? null;
+  }
+
+  /** The user follows `id`; returns the state to follow, or `null` if that is the known host. */
+  follow(id: string): PartyRoomState | null {
+    const claimed = this.held.get(id)?.state ?? null;
+    this.endChoice();
+    this.dismissed.delete(id);
+    return claimed;
+  }
+
+  /** The user stays with the known host. */
+  dismiss(id: string): void {
+    this.dismissed.add(id);
+  }
+
+  private evidence(room: PartyRoomState | null, now: number): RoomEvidence {
+    const { replaced, handedBack } = this;
+    const back = replaced && this.hosting.get(replaced.id);
+    const isBack =
+      replaced !== undefined &&
+      back !== undefined &&
+      now - replaced.at < HAND_BACK_WITHIN_MS &&
+      now - Math.max(back.since, replaced.at) >= HAND_BACK_AFTER_MS &&
+      now - (this.hostedAt(replaced.id) ?? 0) < HEARING_GAP_MS &&
+      !handedBack.has(replaced.id);
     return {
-      myId: myId(),
+      myId: this.myId(),
       now,
-      hearing: hearing(),
-      hostHeardAt: this.heardAt,
-      hostLeft: this.hostLeft,
-      hostFollows: this.hostFollows,
-      isPresent,
-      claimedAt: claimedAt ?? now,
+      hearing: this.hearing,
+      hostHeardAt: this.hostHeardAt(room),
+      hostLeftAt: this.hostLeftAt,
+      hostFollows: this.hostFollows?.term,
+      isPresent: (id) => this.isPresent(id, now),
       takeover: this.takeover,
-      replaced: this.replaced,
+      handBackTo: isBack ? replaced.id : undefined,
       absence: this.absence,
     };
   }
