@@ -7,6 +7,7 @@
  */
 import React, { useCallback, useRef, useState } from 'react';
 import { Alert, Snackbar } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import { NotifyContext, type Notify } from '../../hooks/notifyContextCore';
 import { enqueueNotice, noticeDuration, type Notice } from '../../lib/notifyQueue';
 import { LiveRegions } from './LiveRegions';
@@ -15,6 +16,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const [queue, setQueue] = useState<readonly Notice[]>([]);
   const [closingId, setClosingId] = useState<number | null>(null);
   const lastId = useRef(0);
+  const { t } = useTranslation();
 
   const notify = useCallback<Notify>((message, severity = 'info') => {
     if (!message) return;
@@ -25,7 +27,10 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const current = queue[0];
   const urgent = current?.severity === 'warning' || current?.severity === 'error';
   const close = () => setClosingId(current.id);
-  const announce = (show: boolean) => show && <span key={current.id}>{current.message}</span>;
+  const text = current?.folded
+    ? t('notify.more', { count: current.folded.length })
+    : current?.message;
+  const announce = (show: boolean) => show && <span key={current.id}>{text}</span>;
 
   return (
     <NotifyContext.Provider value={notify}>
@@ -51,7 +56,7 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
             onClose={close}
             sx={{ width: '100%' }}
           >
-            {current.message}
+            {text}
           </Alert>
         </Snackbar>
       )}

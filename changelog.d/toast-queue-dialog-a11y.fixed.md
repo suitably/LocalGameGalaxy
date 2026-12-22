@@ -1,1 +1,1 @@
-- **Messages (toasts):** a burst of several messages no longer drops any, and screen readers also announce them while a dialog is open.
+- **Messages (toasts):** a burst of messages is summed up as "+N more" instead of silently dropping one, warnings and errors are shown first, and screen readers also announce messages while a dialog is open.
