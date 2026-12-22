@@ -43,6 +43,6 @@ export function useRoomBlobs({
     };
   }, [blobs, keepAlive]);
 
-  const version = useSyncExternalStore(blobs.onChange, blobs.version);
+  const version = useSyncExternalStore(blobs.onChange, blobs.version, blobs.version);
   return { blobs, version };
 }

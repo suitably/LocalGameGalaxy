@@ -12,6 +12,7 @@ import {
   generateSealKeyPair,
   seal,
   unseal,
+  unpackPublicKey,
   type SealedBox,
 } from './sealCrypto';
 
@@ -21,12 +22,17 @@ export const isSealingSupported = (): boolean =>
 export class SealChannel {
   protected readonly keyPair: Promise<CryptoKeyPair | null>;
   protected readonly seatKeys = new Map<number, CryptoKey>();
+  /** Keys shared with whole devices (`sealForDevice`), by their packed public key. */
+  protected readonly deviceKeys = new Map<string, CryptoKey>();
   protected hostKey: { jwk: string; key: CryptoKey } | null = null;
   protected readonly supported: boolean;
 
-  constructor(supported = isSealingSupported()) {
+  /** `keyPair`: this device's lasting key (`deviceSealKey.ts`); default a new one. */
+  constructor(supported = isSealingSupported(), keyPair?: Promise<CryptoKeyPair | null>) {
     this.supported = supported;
-    this.keyPair = supported ? generateSealKeyPair().catch(() => null) : Promise.resolve(null);
+    this.keyPair = supported
+      ? (keyPair ?? generateSealKeyPair()).catch(() => null)
+      : Promise.resolve(null);
   }
 
   async publicKey(): Promise<JsonWebKey | undefined> {
@@ -51,6 +57,38 @@ export class SealChannel {
   async sealFor(seat: number, value: unknown): Promise<SealedBox | undefined> {
     const key = this.seatKeys.get(seat);
     return key ? seal(key, value) : undefined;
+  }
+
+  // ─── Known devices, both directions ───────────────────────────────────
+
+  private async deviceKey(packed: string): Promise<CryptoKey | null> {
+    const known = this.deviceKeys.get(packed);
+    if (known) return known;
+    const pair = await this.keyPair;
+    if (!pair) return null;
+    const key = await deriveSealKey(pair.privateKey, unpackPublicKey(packed));
+    this.deviceKeys.set(packed, key);
+    return key;
+  }
+
+  /** Any JSON value sealed for the device with this packed public key, whatever its seat. */
+  async sealForDevice(packed: string, value: unknown): Promise<SealedBox | undefined> {
+    try {
+      const key = await this.deviceKey(packed);
+      return key ? await seal(key, value) : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** Opens a box only the device with this packed public key (or this one) can have sealed. */
+  async openFromDevice<T>(packed: string, box: SealedBox): Promise<T | null> {
+    try {
+      const key = await this.deviceKey(packed);
+      return key ? await unseal<T>(key, box) : null;
+    } catch {
+      return null;
+    }
   }
 
   // ─── Seat device ──────────────────────────────────────────────────────

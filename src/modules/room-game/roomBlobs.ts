@@ -13,6 +13,7 @@
  * it or the game ends.
  */
 import type { RoomTransport } from './roomMessages';
+import type { RoomRole } from './roomPeerRegistry';
 
 /** Far below the direct link's limit, also with JSON escaping. */
 export const BLOB_PART_CHARS = 200_000;
@@ -102,6 +103,11 @@ export class RoomBlobs {
 
   setHost(isHost: boolean): void {
     this.isHost = isHost;
+  }
+
+  /** From the party (kept peers): a device that becomes host answers as one, page open or not. */
+  setRoomRole(role: RoomRole): void {
+    this.isHost = role.hostId === this.playerId;
   }
 
   start(): void {

@@ -38,12 +38,15 @@ It builds `listener/`, starts one server per host device (ports 3977 / UDP 47840
 1. **Lobby:** the host's QR code carries `wd=`, a guest connects directly; guest reload (also without `wd=` in the address) and host page reload.
 2. **Room game** (Dice Grid): the guest rolls and places, both see the state; the guest reloads inside the game and gets it back.
 3. **Host handover** (ADR-0015): a second device with its own server joins as a guest, the host hands over, and the old host and a third guest follow to the new listener.
+4. **Handover in a running game** (#1147): Imposter runs, the host hands over, and the game goes on on the second device with every card and move kept.
+5. **Host lost in a running game** (#1146, #1147): the same, but the host chose the second device as backup first, and then its browser and server are gone; the third guest moves over by itself (takes about a minute).
+6. **Host lost in a card game** (#1147): the same with Schwimmen, device A only showing the table: the hands stay the same and the next move goes through.
 
 No host name except `localhost` resolves in the test browser, so neither a broker nor a relay can carry the room. The devices are browser contexts on one machine: it says nothing about Wi-Fi, firewalls or phone browsers. The machine needs a non-loopback IPv4 address.
 
 | Variable       | Default                 | Meaning                                                    |
 | -------------- | ----------------------- | ---------------------------------------------------------- |
-| `SCENARIOS`    | `1,2,3`                 | Scenarios to run; 2 plays in the room of scenario 1        |
+| `SCENARIOS`    | `1,2,3,4,5,6`           | Scenarios to run; 2 plays in the room of scenario 1        |
 | `LISTENER_BIN` | built from `listener/`  | A prebuilt `nexumia-listener` (then Go is not needed)      |
 | `BASE_URL`     | `http://localhost:5173` | The app; must be a `localhost` page (Local Network Access) |
 | `CHROME`       | Playwright's Chromium   | Path of the browser                                        |

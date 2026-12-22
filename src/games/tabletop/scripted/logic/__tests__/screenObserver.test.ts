@@ -17,6 +17,7 @@ const started = () =>
 
 const mk = (t: ReturnType<typeof createMemoryTransport>, id: string, isHost: boolean) =>
   new SealedRoomPeer({
+    keyPair: undefined,
     transport: t,
     channel: 'c',
     playerId: id,

@@ -166,4 +166,15 @@ describe('RoomBlobs', () => {
     expect(late.get(blobRef(content(1)))).toBe(content(1));
     expect(late.get(blobRef(content(0)))).toBeUndefined();
   });
+
+  it('answers as host once the party names this device, also with no page open', () => {
+    const { join } = room();
+    const promoted = join('a');
+    const ref = promoted.put('kept');
+    promoted.setRoomRole({ hostId: 'a', standbyId: null });
+    const late = join('late');
+    late.need([ref]);
+    vi.advanceTimersByTime(BLOB_REQUEST_DELAY_MS + 10);
+    expect(late.get(ref)).toBe('kept');
+  });
 });

@@ -3280,11 +3280,30 @@
     "lobbyTitle": "Party-Raum",
     "room": "Party-Raum",
     "invitePrompt": "Freunde einladen: 1× scannen für den ganzen Abend.",
+    "gameWait": {
+      "text": "Du bist jetzt Host, aber das laufende Spiel ist noch nicht vom vorherigen Host angekommen. Die App fragt weiter danach.",
+      "restart": "Neu starten",
+      "confirmTitle": "Spiel neu starten?",
+      "confirm": "Beenden und neu starten",
+      "confirmMessage": "Das laufende Spiel endet für alle, auch wenn der vorherige Host es noch hat."
+    },
+    "standby": {
+      "hostNoKey": "Dieses Gerät kann keine Kopien des Spiels erstellen: Die App hat hier keine Verschlüsselung. Öffne sie über https.",
+      "hostDisputed": "Zwei Geräte geben sich als du aus, oder dieses Gerät hat seinen Schlüssel verloren. Die anderen lehnen Kopien von ihm ab. Öffne einen neuen Raum, um einen Ersatz zu nutzen.",
+      "notWorking": "Das Gerät von {{name}} bekommt gerade keine Kopie des Spiels.",
+      "noKey": "Dieses Gerät kann noch nicht der Ersatz sein: Es hat keinen Schlüssel geschickt. Bleibt das so, öffne die App dort über https oder aktualisiere sie.",
+      "disputed": "Zwei Geräte geben sich als {{name}} aus, deshalb bekommt keines eine Kopie. Wurden auf dem Gerät die App-Daten gelöscht, entferne {{name}} aus dem Raum und lass neu beitreten.",
+      "hint": "Mit einem Ersatzgerät gehen Imposter, Werwolf, Wortraten und die Kartenspiele mit Regeln weiter, wenn dieses Gerät ausfällt.",
+      "switch": "Das Gerät von {{name}} ist der Ersatz",
+      "confirmTitle": "Als Ersatzgerät verwenden?",
+      "confirmMessage": "Während ein Spiel läuft, bekommt das Gerät von {{name}} eine Kopie des ganzen Spiels: alle Rollen, Wörter und Karten. Die App zeigt sie nie an, aber jemand mit Technikkenntnissen könnte sie auf dem Gerät auslesen. Wähle nur jemanden, dem du das zutraust.",
+      "confirm": "Als Ersatz verwenden"
+    },
     "handover": {
       "hint": "Ein anderes Gerät in diesem Raum könnte auch Host sein. Übergib den Raum, wenn du gehen willst oder dein Akku leer wird; alle bleiben verbunden.",
       "button": "An {{name}} übergeben",
       "confirmTitle": "Raum übergeben?",
-      "confirmMessage": "{{name}} wird Host. Die Spieler verbinden sich von selbst mit diesem Gerät. Ein gerade laufendes Spiel muss eventuell neu gestartet werden.",
+      "confirmMessage": "{{name}} wird Host. Die Spieler verbinden sich von selbst mit diesem Gerät. Ein laufendes Spiel geht dort weiter, und das Gerät hat dann die geheimen Karten und Rollen von allen. Der freie Spieltisch und Melodiq müssen neu gestartet werden.",
       "confirm": "Übergeben"
     },
     "direct": {
@@ -3332,8 +3351,7 @@
       "tooLarge": "Die letzte Änderung war zu groß für die Direktverbindung und ist nicht angekommen. Versuche eine kleinere Zeichnung ohne Bilder.",
       "directLost": "Die direkte Verbindung zum Host ist abgebrochen, und ohne Internet gibt es keinen Ersatz. Geh in den Party-Raum und scanne den QR-Code des Hosts noch einmal.",
       "hostAway": "Warte, bis der Host wieder verbunden ist …",
-      "hostLost": "Das Host-Gerät ist weg. {{name}} ist jetzt Host; das laufende Spiel konnte nicht gerettet werden.",
-      "hostChanged": "Das Host-Gerät ist weg. {{name}} ist jetzt Host; dieses Spiel lässt sich vielleicht nicht fortsetzen."
+      "hostLost": "Das Host-Gerät ist weg. {{name}} ist jetzt Host; das laufende Spiel konnte nicht gerettet werden."
     },
     "editRoomCode": "Eigenen Raum-Code festlegen",
     "backendUrlLabel": "Spielserver:",
@@ -4218,7 +4236,6 @@
     },
     "session": {
       "loading": "Wird geladen...",
-      "go_back": "Zurück",
       "parse_failed": "Das Songformat konnte nicht gelesen werden.",
       "no_lyrics": "Dieser Song hat weder eine Karaoke-Datei noch Noten.",
       "no_vocal_part": "Die Noten dieses Songs haben keine Gesangsstimme.",
@@ -4262,8 +4279,7 @@
       "stop_singing": "Nicht mehr mitsingen",
       "move_down": "Nach unten",
       "remove": "Entfernen",
-      "clear_search": "Suche löschen",
-      "minimise": "Minimieren"
+      "clear_search": "Suche löschen"
     },
     "full_sync_title": "KI Full-Sync (Komplette Lyrics)",
     "full_sync_desc": "Alle Wörter mit Whisper AI auf das Audio synchronisieren",

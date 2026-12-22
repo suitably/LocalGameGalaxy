@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useRouteActive } from '../../../../context/routeActiveContext';
+import { isControlTarget } from '../logic/shortcutTarget';
 
 interface UseSessionKeyboardShortcutsProps {
   audioRef: React.RefObject<HTMLAudioElement | null>;
@@ -29,6 +30,7 @@ export function useSessionKeyboardShortcuts({
       if (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select') {
         return;
       }
+      if (isControlTarget(e.target)) return;
 
       switch (e.key) {
         case ' ':

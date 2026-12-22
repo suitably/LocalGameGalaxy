@@ -7,6 +7,7 @@
 export {
   universalPartyManager,
   type PartyGameType,
+  type PartyPlayer,
   type PartyRoomState,
 } from './logic/universalPartyManager';
 export { partyMailbox } from './logic/partyMailbox';
@@ -22,6 +23,7 @@ export {
 } from './logic/partyRoutes';
 export { shouldFollowIntoGame, visitedGameAt } from './logic/lobbyReturn';
 export { useFollowPartyLobby } from './hooks/useFollowPartyLobby';
+export { useGameArrived, useStartsGame } from './hooks/useInheritedGame';
 export { useInvitePlayers } from './hooks/useInvitePlayers';
 export { usePartyRoomPlayers, type RoomPlayer } from './hooks/usePartyRoomPlayers';
 export { usePartyRoomGame } from './hooks/usePartyRoomGame';
@@ -31,6 +33,7 @@ export { InvitePlayersButton } from './components/InvitePlayersButton';
 export { RoomMarkers } from './components/RoomMarkers';
 export { PartyHelpNotice } from './components/PartyHelpNotice';
 export { PartyRoomScoreboard } from './components/PartyRoomScoreboard';
+export { PartyGameWait } from './components/PartyGameWait';
 export { PartyRoomConnecting, PartyRoomNotices } from './components/PartyRoomStatus';
 export { PartySheetPicker } from './components/PartySheetPicker';
 export { usePartyQrGuest, usePartyQrHost, usePartyQrRelay } from './hooks/usePartyQrJoin';
@@ -39,6 +42,7 @@ export { expectsPartyStar } from './logic/partyDirectLinks';
 export { inviteUrlFor } from './logic/inviteUrl';
 export type { ScanResult } from './logic/partyQrLinks';
 export { standbyHosts } from './logic/hostHandover';
+export { chosenStandbyId } from './logic/hostJoin';
 export { usePlayedTonight } from './hooks/usePlayedTonight';
 export { recordPlayedSong, recordPlayedTabletop } from './logic/playedTonightCollect';
 export {

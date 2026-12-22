@@ -60,6 +60,19 @@ export function nextHostEpoch(now: number = Date.now(), seen?: number): number {
   return lastEpoch;
 }
 
+/** Shortest gap between two answers of a host to a rival run (`rivalRun`). */
+export const RIVAL_ANSWER_MS = 1000;
+
+/**
+ * Side of the party's host: another device runs the same game with `epoch` (an old host that came
+ * back and does not know yet that it was replaced). Returns a newer epoch for this run if the
+ * rival's is ahead, so guests follow the party's host again; `null` if there is nothing to do.
+ */
+export function rivalRun(own: number | undefined, rival: number | undefined): number | null {
+  if (rival === undefined || rival <= (own ?? 0)) return null;
+  return nextHostEpoch(Date.now(), rival);
+}
+
 /** Guest side: remembers a host run it followed, so a later host run of this device starts above it. */
 export function noteSeenEpoch(epoch?: number): void {
   if (epoch !== undefined && epoch > lastEpoch) lastEpoch = epoch;

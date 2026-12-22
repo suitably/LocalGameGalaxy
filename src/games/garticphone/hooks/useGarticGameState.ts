@@ -7,7 +7,7 @@
  * names them, and the returned `gameState` has them put back.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { createInitialGarticState, getPlayerTaskForRound } from '../garticEngine';
 import { emptyGarticState, garticRoomAllows, garticRoomReducer } from '../logic/garticRoom';
 import type { GarticRoomAction } from '../logic/garticRoom';
@@ -17,7 +17,7 @@ import {
   withGarticDrawings,
 } from '../logic/garticDrawings';
 import { parseGameUrlParams } from '../../../modules/sharing';
-import { useRoomBlobs, useRoomReducer } from '../../../modules/room-game';
+import { adoptHost, useRoomBlobs, useRoomReducer } from '../../../modules/room-game';
 import {
   usePartyRoomPlayers,
   universalPartyManager,
@@ -39,13 +39,14 @@ export function useGarticGameState({ initialRoomId }: UseGarticGameStateOptions 
     return room?.toUpperCase().trim() || universalPartyManager.getRoomState()?.roomId || LOCAL_ROOM;
   }, [initialRoomId]);
 
-  const room = usePartyRoomPlayers(roomId);
+  // Every device holds the whole state, so a new host goes on from its own copy (ADR-0015).
+  const room = usePartyRoomPlayers(roomId, { liveHost: true });
   const myPlayerId = room.myId;
   const myPlayerName = room.me?.name ?? getOrCreatePlayerName();
   const isHost = roomId === LOCAL_ROOM || room.isHost;
 
-  // The host's roster is read once; later arrivals are joined below.
-  const [initialState] = useState<GarticGameState>(() => {
+  // The host's roster is read when this device becomes host; later arrivals are joined below.
+  const initialState = useMemo<GarticGameState>(() => {
     if (!isHost) return emptyGarticState(roomId);
     const roster: GarticPlayer[] = room.players.map((p) => ({
       id: p.id,
@@ -55,7 +56,10 @@ export function useGarticGameState({ initialRoomId }: UseGarticGameStateOptions 
     }));
     const activeGameId = universalPartyManager.getRoomState()?.gameId || undefined;
     return createInitialGarticState(myPlayerId, myPlayerName, roomId, roster, activeGameId);
-  });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost, roomId]);
+
+  const adoptState = useCallback((s: GarticGameState) => adoptHost(s, myPlayerId), [myPlayerId]);
 
   const {
     state: roomState,
@@ -70,6 +74,7 @@ export function useGarticGameState({ initialRoomId }: UseGarticGameStateOptions 
     reducer: garticRoomReducer,
     authorize: garticRoomAllows,
     initialState,
+    adoptState,
     // A party game goes on while players visit the lobby (#657); a local one ends with its page.
     keepAlive: roomId !== LOCAL_ROOM,
   });
