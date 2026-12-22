@@ -3311,6 +3311,7 @@
       "text": "{{name}} is away. If the game is waiting for them, you can go on without them.",
       "confirm": "Skip",
       "effect": {
+        "cards": "The game plays the turn for {{name}}: pass, draw or take where the rules allow it, otherwise the first allowed card. The hand stays hidden.",
         "imposter": "{{name}}'s card counts as read, or their vote counts for nobody.",
         "gartic": "{{name}} hands in nothing for this round: a dash or an empty drawing.",
         "storyteller": "{{name}}'s turn passes without a sentence.",

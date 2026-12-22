@@ -17,7 +17,7 @@ export const LISTEN_FIRST_MS = 6000;
 
 /** What a skip costs, said before it happens (`party.away.effect.<game>`). */
 type SkipEffect =
-  'imposter' | 'gartic' | 'storyteller' | 'guessart' | 'knister' | 'qwixx' | 'kniffel';
+  'imposter' | 'gartic' | 'storyteller' | 'guessart' | 'knister' | 'qwixx' | 'kniffel' | 'cards';
 
 interface Props {
   roomId: string;

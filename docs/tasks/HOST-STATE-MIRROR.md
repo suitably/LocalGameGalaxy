@@ -116,7 +116,7 @@ Decided by the agent on the maintainer's instruction (2026-12-22): both still re
 - In a scripted card game, help between players (`SealedGame.helpersOf`) goes on after a host change: the grant is part of the state.
 - A new host whose game has not arrived does not deal a new one: its page keeps asking the old host and, after 5 s, offers to start again, with a confirmation (`PartyGameWait`, `useStartsGame`). A reload of that page waits again (`resumeInheritedGame`). Until then the old host goes on running the game.
 - If a device loses its key (storage cleared), it announces a new one, which counts as a second key for its id until the host allows it (`PartyDeviceNotice`). If it is the host's own key, each guest is asked, and no backup works until the backup device allowed it.
-- The lost host's player keeps their seat, like any player who leaves. The room games no longer wait for them: see "Away players" below. The scripted card games still wait.
+- The lost host's player keeps their seat, like any player who leaves. The room games no longer wait for them: see "Away players" below. The scripted card games offer the same button.
 - An action a guest sends while no device hosts is lost; the player repeats it. The new host keeps the moves of its own player until the game arrives (at most 20, a repeated tap counts once) and also sends them, each with an id, to the old host. The game arrives with the ids it already contains, and each new host passes them on, so none of these moves is lost or made twice (`sealed/earlyMoves.ts`; the ids are kept per player and travel inside the boxes). Where the host's views name no ids (a public table without encryption), each move is sent once, without repeats. One legal case counts once by design: two equal Werewolf skips (`SKIP_PLAYER` without a target) tapped before the old host has confirmed the first; the player sees it and taps again.
 
 ## Away players (#1215)
@@ -133,4 +133,4 @@ The device that runs the game offers "Skip <name>" for a player who is away (`Sk
 | Knister, Qwixx | the roll goes on without their sheet; in Qwixx an away roller passes the dice                                |
 | Dice Poker     | the turn passes without a score                                                                              |
 
-Word Guess race needs none: the host already has "End round". The scripted card games are not covered (their turns need rules per game).
+Word Guess race needs none: the host already has "End round". In the scripted card games (#1247) the game plays the turn of an away seat (`SKIP` in `scripted/logic/session.ts`): the most passive legal move from that seat's view (`scripted/logic/skipMoves.ts`: pass, draw or take, else the first allowed card). The hand is shown to nobody, which answers the question of help without consent.
