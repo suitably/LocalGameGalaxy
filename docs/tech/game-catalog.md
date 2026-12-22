@@ -144,12 +144,7 @@ A network screen runs on another device and only gets JSON, so file handles and 
 
 ## 4. Translations
 
-| Source                                                               | Games                                                                                                                             |
-| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Per-game bundle `src/games/<id>/i18n/index.ts` (`addResourceBundle`) | cards, kniffel, knister, melodiq, qwixx                                                                                           |
-| `public/locales/{de,en}/translation.json`                            | darts, drawpot, guessart, storyteller, melodiq-notes, werewolf, imposter, whisperword, tabletop, garticphone, party, hub/settings |
-
-Details: [i18n-strategy.md](i18n-strategy.md).
+All games: `public/locales/{de,en}/translation.json`. Details: [i18n-strategy.md](i18n-strategy.md).
 
 ## 5. Shared code used (resolved imports, non-test files)
 
@@ -186,5 +181,4 @@ find src/games/<id> -name '*.test.*' | wc -l
 grep -rhoE "STORAGE_KEYS\.[A-Z_]+" src/games/<id> | sort -u
 grep -rn -E "new Dexie\(|DB_NAME =|super\('" src/games
 grep -rn "topicPrefix:" src
-ls src/games/*/i18n
 ```

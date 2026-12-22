@@ -26,7 +26,7 @@ This bundle describes **one code base**: the GitHub repository `suitably/LocalGa
 | WebRTC signaling, BitTorrent tracker, reconnect logic                        | [tech/webrtc-signaling.md](tech/webrtc-signaling.md)                                                                   |
 | Store data (`storage.ts`, `STORAGE_KEYS`, IndexedDB databases, server files) | [tech/persistence.md](tech/persistence.md)                                                                             |
 | Find the real TypeScript types for registry, sync, songs, tabletop           | [tech/data-models.md](tech/data-models.md)                                                                             |
-| Add or change UI strings (de/en, per-game bundles)                           | [tech/i18n-strategy.md](tech/i18n-strategy.md)                                                                         |
+| Add or change UI strings (de/en)                                             | [tech/i18n-strategy.md](tech/i18n-strategy.md)                                                                         |
 | Theme, safe areas, Capacitor touch CSS                                       | [tech/styling.md](tech/styling.md)                                                                                     |
 | Write or run tests (Vitest, `node --test`)                                   | [tech/testing-guide.md](tech/testing-guide.md)                                                                         |
 | Melodiq karaoke internals (host, TV, phone client, stems)                    | [tech/melodiq-architecture.md](tech/melodiq-architecture.md)                                                           |

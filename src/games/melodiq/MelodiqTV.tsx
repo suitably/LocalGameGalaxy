@@ -6,7 +6,6 @@ import { WebRTCMockProvider } from './audio/WebRTCContext';
 import { QueueProvider } from './hooks/QueueProvider';
 import { ScoreBoardQrCode } from './gameplay/ScoreBoardQrCode';
 import { useTranslation } from 'react-i18next';
-import { initMelodiqI18n } from './i18n';
 import { SAFE_TOP } from '../../lib/safeArea';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useScreenOrientation } from '../../hooks/useScreenOrientation';
@@ -16,7 +15,6 @@ import { useIsTvMode } from '../../hooks/useIsTvMode';
 import { TvScreenSessionContext } from './hooks/tvScreenSessionContext';
 
 // Initialize i18n bundles at module load time to prevent setState side-effects during render
-initMelodiqI18n();
 
 const MelodiqTVScreen: React.FC = () => {
   const { t } = useTranslation();
