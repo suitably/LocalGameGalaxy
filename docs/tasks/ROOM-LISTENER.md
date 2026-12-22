@@ -39,10 +39,14 @@ The listener is not bound to Ludus: any device that runs the companion server wi
 
 Version 2 of libp2p's `webrtc-direct` handshake without its Noise step, as run in the spike:
 
-1. Join data in the invite link's fragment query: `wd=<address>:<port>:<base64url sha-256 of the certificate>`, 62 characters for IPv4. Several addresses: repeat the address part separated by `,` before the port (`wd=192.168.1.20,10.42.0.1:47800:<hash>`).
+1. Join data in the invite link's fragment query: `wd=<address>:<port>:<base64url sha-256 of the certificate>`, 62 characters for IPv4. Several addresses: repeat the address part separated by `,` before the port (`wd=192.168.1.20,10.42.0.1:47800:<hash>`), at most 4. IPv6 addresses stand in brackets (`wd=192.168.1.20,[fd00::1]:47800:<hash>`); link-local ones (`fe80::/10`) are not allowed, they need a zone.
 2. The guest creates a data channel and an offer and applies the offer unchanged.
-3. It builds the answer itself: the address(es) as host candidates, the fingerprint, `a=setup:passive`, `a=ice-lite`, and as ICE user name and password of the host `wd1/<guest's own ICE password>`.
+3. It builds the answer itself: the address(es) as host candidates, IPv4 and IPv6 side by side, `IN IP4` or `IN IP6` after the first one, the fingerprint, `a=setup:passive`, `a=ice-lite`, and as ICE user name and password of the host `wd1/<guest's own ICE password>`.
 4. The listener reads `USERNAME = <host name>:<guest name>` from the first STUN packet, derives the guest's password from the host name and creates the connection. It does not check the guest's fingerprint.
+
+The listener binds the UDP port for both families (two sockets, `listener/mux.go`); without IPv6 it logs a warning and serves IPv4 only. The IPv6 path is covered by Go tests over `[::1]`; **Unverified:** a browser over IPv6 and a real IPv6-only Wi-Fi (the build container has no IPv6).
+
+A web app from before the IPv6 change rejects a `wd` value with an IPv6 address as a whole and joins over the brokers.
 
 No STUN or TURN server, no SDP rewriting, nothing travels from guest to host before the connection.
 
@@ -84,7 +88,7 @@ Rules:
 
 - `nexumia-listener --udp 47800 --control 0 --data <dir>`: `--control 0` picks a free loopback port. The certificate (`listener-cert.pem`, ECDSA P-256, 10 years) is created in `<dir>` on first start.
 - On start it prints one JSON line to stdout: `{"ready":true,"udp":47800,"control":41234,"certHash":"…","hostToken":"…"}`. The host token is random per start. It exits when stdin closes, so it never outlives the server.
-- Companion server: the environment variables `ROOM_LISTENER` (`off` disables), `ROOM_LISTENER_BIN` (path; default next to the server or in the working directory), `ROOM_LISTENER_UDP_PORT` and `ROOM_LISTENER_DIR`. When the binary exists, the server starts it, restarts it after a crash with a delay, and serves `GET /api/room-listener` (API key required): `{ available, udpPort, certHash, addresses, controlUrl }`. `addresses` are the server's LAN addresses; `controlUrl` contains the host token and is only useful on the same device.
+- Companion server: the environment variables `ROOM_LISTENER` (`off` disables), `ROOM_LISTENER_BIN` (path; default next to the server or in the working directory), `ROOM_LISTENER_UDP_PORT` and `ROOM_LISTENER_DIR`. When the binary exists, the server starts it, restarts it after a crash with a delay, and serves `GET /api/room-listener` (API key required): `{ available, udpPort, certHash, addresses, controlUrl }`. `addresses` are the server's LAN addresses (`server/src/core/lanAddresses.ts`): IPv4 first, then unique local IPv6 (`fc00::/7`), then global IPv6; no link-local, and on Linux no temporary privacy addresses (`/proc/net/if_inet6`; other systems do not tell them apart). The invite link takes the first 4, so on a device with 4 or more IPv4 addresses no IPv6 address reaches the guest; `controlUrl` contains the host token and is only useful on the same device.
 - The host page's WebSocket to `127.0.0.1` falls under Chrome's Local Network Access check: Chromium 158 refused it from a page that is not local (`ERR_BLOCKED_BY_LOCAL_NETWORK_ACCESS_CHECKS`) and allowed it from a `localhost` page. The hosted page needs the same browser permission it already needs for the paired server at `http://localhost`; **Unverified** whether one grant covers both. Fallback if it does not work in a browser: the host page connects to the listener as a WebRTC peer. The guest's WebRTC connection was not blocked.
 - The UDP port must be reachable from the Wi-Fi. A firewall on the host device needs a rule for it (**Unverified** for postmarketOS).
 

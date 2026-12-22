@@ -120,16 +120,21 @@ export function createMessageReader(): (event: Event) => unknown {
   };
 }
 
-/**
- * Sends `data` as JSON, in several frames if it is large. False if the channel is not open or
- * the message exceeds `MAX_CHUNKS` frames.
- */
-export function sendJson(channel: DataChannelLike, data: unknown): boolean {
-  if (channel.readyState !== 'open') return false;
+/** `refused`: too large (`MAX_CHUNKS`), or the channel did not take it (send buffer full). */
+export type SendResult = 'sent' | 'closed' | 'refused';
+
+/** Sends `data` as JSON, in several frames if it is large. */
+export function sendJson(channel: DataChannelLike, data: unknown): SendResult {
+  if (channel.readyState !== 'open') return 'closed';
   const frames = toFrames(JSON.stringify(data), localId());
-  if (!frames) return false;
-  for (const frame of frames) channel.send(frame);
-  return true;
+  if (!frames) return 'refused';
+  try {
+    for (const frame of frames) channel.send(frame);
+  } catch {
+    // The browser throws when its send buffer is full; the reader drops the partial message.
+    return 'refused';
+  }
+  return 'sent';
 }
 
 /** The first message a guest sends: the id the host addresses it by. */
