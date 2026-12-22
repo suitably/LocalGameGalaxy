@@ -45,7 +45,8 @@ function useAwakeSince(): number {
 export const SkipAwayPlayers: React.FC<Props> = ({ roomId, players, step, effect, onSkip }) => {
   const { t } = useTranslation();
   // Checks again every 2 s.
-  const { now } = usePartyRoomHealth(roomId);
+  const { now, offline } = usePartyRoomHealth(roomId);
+  const [offlineAt, setOfflineAt] = useState(0);
   const awakeSince = useAwakeSince();
   const [done, setDone] = useState({ step, ids: [] as string[] });
   const [asked, setAsked] = useState<string | null>(null);
@@ -54,11 +55,15 @@ export const SkipAwayPlayers: React.FC<Props> = ({ roomId, players, step, effect
     setDone({ step, ids: [] });
     setAsked(null);
   }
-  const since = Math.max(awakeSince, universalPartyManager.hearingRoomSince());
-  if (now - since < LISTEN_FIRST_MS) return null;
-  const away = players.filter(
-    (p) => !universalPartyManager.isPresent(p.id) && !done.ids.includes(p.id),
-  );
+  // While offline everybody seems away, and after it the pings have to arrive first.
+  if (offline && offlineAt !== now) setOfflineAt(now);
+  const since = Math.max(awakeSince, offlineAt, universalPartyManager.hearingRoomSince());
+  const listening = !offline && now - since >= LISTEN_FIRST_MS;
+  const away = listening
+    ? players.filter((p) => !universalPartyManager.isPresent(p.id) && !done.ids.includes(p.id))
+    : [];
+  // A question about a player who came back is over; it does not return by itself.
+  if (asked && !away.some((p) => p.id === asked)) setAsked(null);
   if (away.length === 0) return null;
   const pending = away.find((p) => p.id === asked);
   return (

@@ -92,6 +92,14 @@ describe('gartic phone with an away player', () => {
     expect(getGarticWaitingFor(sitsOut)).toEqual([]);
   });
 
+  it('cannot tell the round of a submit from an older app, and takes it (known limit)', () => {
+    let s = garticRoomReducer(start(), { type: 'restart' });
+    s = garticRoomReducer(s, { type: 'stepSubmit', playerId: 'h', content: 'x', roundIndex: 0 });
+    s = garticRoomReducer(s, { type: 'skip', playerId: 'a' });
+    const late: GarticRoomAction = { type: 'stepSubmit', playerId: 'a', content: 'late' };
+    expect(garticRoomReducer(s, late)).not.toBe(s);
+  });
+
   it('drops a submit that arrives after its round was skipped', () => {
     let s = garticRoomReducer(start(), { type: 'restart' });
     s = garticRoomReducer(s, { type: 'stepSubmit', playerId: 'h', content: 'x', roundIndex: 0 });

@@ -5,9 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { universalPartyManager } from '../logic/universalPartyManager';
 import { LISTEN_FIRST_MS, SkipAwayPlayers } from './SkipAwayPlayers';
 
-const health = vi.hoisted(() => ({ after: 0 }));
+const health = vi.hoisted(() => ({ after: 0, offline: false }));
 vi.mock('../hooks/usePartyRoomHealth', () => ({
-  usePartyRoomHealth: () => ({ now: Date.now() + health.after }),
+  usePartyRoomHealth: () => ({ now: Date.now() + health.after, offline: health.offline }),
 }));
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -29,6 +29,7 @@ describe('SkipAwayPlayers', () => {
     const host = document.body.appendChild(document.createElement('div'));
     root = createRoot(host);
     health.after = LISTEN_FIRST_MS + 1000;
+    health.offline = false;
     vi.spyOn(universalPartyManager, 'isPresent').mockImplementation((id) => id === 'b');
   });
   afterEach(() => {
@@ -77,6 +78,31 @@ describe('SkipAwayPlayers', () => {
     expect(button('party.away.skip Anna')).toBeUndefined();
     render('1');
     render('0');
+    expect(button('party.away.skip Anna')).toBeDefined();
+  });
+
+  it('offers nobody while this device is offline, nor right after it is back', () => {
+    health.offline = true;
+    render();
+    expect(document.body.textContent).toBe('');
+    health.offline = false;
+    render();
+    expect(document.body.textContent).toBe('');
+    health.after += LISTEN_FIRST_MS;
+    render();
+    expect(button('party.away.skip Anna')).toBeDefined();
+  });
+
+  it('does not ask again by itself when the player returns and drops once more', () => {
+    const present = vi.spyOn(universalPartyManager, 'isPresent');
+    present.mockReturnValue(false);
+    render();
+    press('party.away.skip Anna');
+    present.mockReturnValue(true);
+    render();
+    present.mockReturnValue(false);
+    render();
+    expect(document.body.textContent).not.toContain('party.away.effect');
     expect(button('party.away.skip Anna')).toBeDefined();
   });
 
