@@ -188,6 +188,7 @@ export function takeOverHost(
     ...state,
     hostId: myId,
     hostEpoch: (state.hostEpoch ?? 0) + 1,
+    replaces: { id: state.hostId, epoch: state.hostEpoch ?? 0 },
     players: markHost(state.players, myId),
     ...(state.status === 'in_game' && !gameContinues
       ? { lostHost: { id: state.hostId, game: state.statusAt ?? 0 } }

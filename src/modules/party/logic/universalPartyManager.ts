@@ -84,6 +84,8 @@ export interface PartyRoomState {
   lostHost?: { id: string; game: number };
   /** The standby device the host chose (`chosenStandbyId`); `at` orders the host's changes. */
   standby?: StandbyChoice;
+  /** After a takeover: the host this one replaced, and its epoch (`hostClaims.ts`). */
+  replaces?: { id: string; epoch: number };
   updatedAt: number;
 }
 
