@@ -10,27 +10,27 @@
 import { useEffect, useMemo, useState } from 'react';
 import { storage, STORAGE_PREFIXES } from '../../../lib/storage';
 import { universalPartyManager, type PartyRoomState } from '../logic/universalPartyManager';
-import { roomPlayersOf, type RoomPlayer } from '../logic/partyRoster';
+import { roomMembersOf, roomPlayersOf, type RoomPlayer } from '../logic/partyRoster';
 
 export type { RoomPlayer };
 
 const isPresent = (id: string) => universalPartyManager.isPresent(id);
 
 export function usePartyRoomPlayers(roomId: string, { liveHost = false } = {}) {
-  const [players, setPlayers] = useState<RoomPlayer[]>(() => {
+  const [party, setParty] = useState<PartyRoomState | null>(() => {
     const live = universalPartyManager.getRoomState();
-    return roomPlayersOf(
-      live?.roomId === roomId
-        ? live
-        : storage.getJson<PartyRoomState | null>(`${STORAGE_PREFIXES.PARTY_STATE}${roomId}`, null),
-      isPresent,
-    );
+    return live?.roomId === roomId
+      ? live
+      : storage.getJson<PartyRoomState | null>(`${STORAGE_PREFIXES.PARTY_STATE}${roomId}`, null);
   });
+  const players = useMemo(() => roomPlayersOf(party, isPresent), [party]);
+  const members = useMemo(() => roomMembersOf(party, isPresent), [party]);
 
   useEffect(() => {
     universalPartyManager.subscribeToParty(roomId);
     return universalPartyManager.onPartyUpdate((state) => {
-      if (state.roomId === roomId) setPlayers(roomPlayersOf(state, isPresent));
+      // A copy: the manager may hand out the same object again after changing it.
+      if (state.roomId === roomId) setParty({ ...state });
     });
   }, [roomId]);
 
@@ -49,6 +49,8 @@ export function usePartyRoomPlayers(roomId: string, { liveHost = false } = {}) {
   const myId = universalPartyManager.getMyPlayerId();
   return {
     players,
+    /** Everyone in the room, watchers included. */
+    members,
     myId,
     /** This device's player, or `null` while it has no seat (spectator, not joined yet). */
     me: players.find((p) => p.id === myId) ?? null,

@@ -1,0 +1,1 @@
+- **Party room: a standby host takes over when the host device is gone** (#1146): players who were connected directly move to the other device with the host app by themselves, and a notice says that a running game could not be saved.

@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
-import { Drawer, Box, Typography, IconButton, Button } from '@mui/material';
-import CloseIcon from '@mui/icons-material/CloseRounded';
+import { Typography, Button } from '@mui/material';
 import HistoryIcon from '@mui/icons-material/HistoryRounded';
 import PlaylistAddIcon from '@mui/icons-material/PlaylistAddRounded';
 import { useTranslation } from 'react-i18next';
 import { MINI_PLAYER_OFFSET } from './miniPlayerLayout';
-import { SAFE_RIGHT, SAFE_TOP } from '../../../lib/safeArea';
+import { SheetFrame } from '../../../components/common/SheetFrame';
 import { useHistory } from '../hooks/useHistory';
 import { useSongs } from '../hooks/useSongsCore';
 import { useProfiles } from '../hooks/useProfiles';
@@ -65,51 +64,26 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({ open, onClose }) =
   };
 
   return (
-    <Drawer
-      anchor="right"
-      open={open}
-      onClose={onClose}
-      PaperProps={{
-        sx: {
-          width: { xs: '100%', sm: 400 },
-          bgcolor: 'background.paper',
-          display: 'flex',
-          flexDirection: 'column',
-          boxSizing: 'border-box',
-          pt: SAFE_TOP,
-          pr: SAFE_RIGHT,
-        },
-      }}
-    >
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          px: 2.5,
-          py: 2,
-          flexShrink: 0,
-          borderBottom: 1,
-          borderColor: 'divider',
-        }}
+    <>
+      <SheetFrame
+        anchor="right"
+        open={open}
+        onClose={onClose}
+        icon={<HistoryIcon color="primary" />}
+        title={t('melodiq.history')}
+        bottomOffset={MINI_PLAYER_OFFSET}
+        footer={
+          <Button
+            variant="contained"
+            fullWidth
+            startIcon={<PlaylistAddIcon />}
+            disabled={selectedSessions.size === 0}
+            onClick={() => setPlaylistDialogOpen(true)}
+          >
+            {t('melodiq.add_selected_to_playlist') || `Add to Playlist (${selectedSessions.size})`}
+          </Button>
+        }
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-          <HistoryIcon color="primary" />
-          <Typography variant="h6" fontWeight="bold">
-            {t('melodiq.history') || 'History'}
-          </Typography>
-        </Box>
-        <IconButton
-          aria-label={t('common.close')}
-          onClick={onClose}
-          size="small"
-          sx={{ color: 'text.secondary' }}
-        >
-          <CloseIcon />
-        </IconButton>
-      </Box>
-
-      <Box sx={{ overflow: 'auto', flexGrow: 1, p: 2 }}>
         {isLoading ? (
           <Typography color="text.secondary" align="center">
             {t('melodiq.session.loading')}
@@ -129,28 +103,7 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({ open, onClose }) =
             />
           ))
         )}
-      </Box>
-
-      {/* Bottom Action Bar */}
-      <Box
-        sx={{
-          p: 2,
-          pb: `calc(16px + ${MINI_PLAYER_OFFSET})`,
-          borderTop: 1,
-          borderColor: 'divider',
-          bgcolor: 'background.paper',
-        }}
-      >
-        <Button
-          variant="contained"
-          fullWidth
-          startIcon={<PlaylistAddIcon />}
-          disabled={selectedSessions.size === 0}
-          onClick={() => setPlaylistDialogOpen(true)}
-        >
-          {t('melodiq.add_selected_to_playlist') || `Add to Playlist (${selectedSessions.size})`}
-        </Button>
-      </Box>
+      </SheetFrame>
 
       <AddToPlaylistDialog
         open={playlistDialogOpen}
@@ -162,6 +115,6 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({ open, onClose }) =
         onClose={() => setPlaylistDialogOpen(false)}
         onConfirm={handleAddToPlaylist}
       />
-    </Drawer>
+    </>
   );
 };

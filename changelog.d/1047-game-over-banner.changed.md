@@ -1,0 +1,1 @@
+- **Winner screens** (#1047): the winner and ranking blocks of Knister, Schwimmen, Werewolf, Melodiq, Whisperword and Imposter share one banner and ranked list; Knister's scores now line up in one column width.

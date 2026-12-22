@@ -6,6 +6,7 @@ import { alpha, Box, Button, Card, Chip, Typography } from '@mui/material';
 import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
 import { useTranslation } from 'react-i18next';
 import type { PartyLobbyController } from '../hooks/usePartyLobbyController';
+import { onHover } from '../../../lib/hover';
 
 export const PartyGameSelection: React.FC<{ lobby: PartyLobbyController }> = ({ lobby }) => {
   const { t } = useTranslation();
@@ -47,10 +48,10 @@ export const PartyGameSelection: React.FC<{ lobby: PartyLobbyController }> = ({ 
               justifyContent: 'space-between',
               gap: 2,
               transition: 'transform 0.2s, box-shadow 0.2s',
-              '&:hover': {
+              ...onHover({
                 transform: 'translateY(-2px)',
                 boxShadow: (theme) => `0 6px 20px ${alpha(theme.palette.secondary.main, 0.15)}`,
-              },
+              }),
             }}
           >
             <Box>

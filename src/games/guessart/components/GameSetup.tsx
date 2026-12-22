@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   alpha,
-  Alert,
   Box,
   Button,
   Card,
@@ -57,13 +56,9 @@ export const GameSetup: React.FC<GameSetupProps> = ({
   const { t, i18n } = useTranslation();
   const [gameName, setGameName] = useState('');
   const [manualWordMode, setManualWordMode] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(null);
+  const missingPlayers = players.length < 2;
 
   const handleStart = () => {
-    if (players.length < 2) {
-      setFeedback(t('guessart.minPlayers'));
-      return;
-    }
     const currentLang = i18n.language.startsWith('de') ? 'de' : 'en';
     onStartGame({
       name: gameName.trim() || undefined,
@@ -147,12 +142,6 @@ export const GameSetup: React.FC<GameSetupProps> = ({
         </Card>
       )}
 
-      {feedback && (
-        <Alert severity="warning" onClose={() => setFeedback(null)}>
-          {feedback}
-        </Alert>
-      )}
-
       {/* Live (party room) or per-player links over days */}
       <PlayModeCard />
 
@@ -163,7 +152,6 @@ export const GameSetup: React.FC<GameSetupProps> = ({
         onRemovePlayer={(val) => onRemovePlayer(String(val))}
         onToggleRemote={onToggleRemote}
         title={t('guessart.playersTitle')}
-        description={t('guessart.playersSetupDesc')}
         placeholder={t('guessart.playerNamePlaceholder')}
         minPlayers={2}
       />
@@ -207,7 +195,12 @@ export const GameSetup: React.FC<GameSetupProps> = ({
         </CardContent>
       </Card>
 
-      <StartGameBar label={t('guessart.startGame')} onClick={handleStart} />
+      <StartGameBar
+        label={t('guessart.startGame')}
+        hint={missingPlayers ? t('lobby.minPlayers', { min: 2 }) : undefined}
+        disabled={missingPlayers}
+        onClick={handleStart}
+      />
     </Stack>
   );
 };

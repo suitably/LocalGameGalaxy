@@ -6,8 +6,9 @@ companion server on the phone, so songs are downloaded to and played from
 the phone itself; the games open in the web browser.
 
 Playing without internet: open the game once with internet, on this phone
-and on every guest's phone. After that the browser keeps the game and
-starts it offline. Downloading songs always needs internet.
+and on every guest's phone, and keep it open for a moment while it is
+stored (about 13 MB). After that the browser starts it offline, unless
+it has deleted the stored data since. Downloading songs always needs internet.
 
 Built with [phosh-toolkit](https://github.com/nexumia-de/phosh-toolkit)
 (GTK4, libadwaita, Python). Status, design and open work:
@@ -26,6 +27,16 @@ Start the app (Node.js and PyGObject with GTK4/libadwaita installed):
 
 ```sh
 cd linux && PYTHONPATH=../../phosh-toolkit/lib:. /usr/bin/python3 -m ludus
+```
+
+## Screenshots
+
+`LUDUS_DEMO=screenshots` starts the app with fixed demo data and without
+a server; `release.toml` lists the shots that CI takes this way:
+
+```sh
+LUDUS_DEMO=screenshots ../phosh-toolkit/scripts/screenshot.sh -i de.nexumia.Ludus \
+  -a app.server-log -o shot.png -- env PYTHONPATH=linux:../phosh-toolkit/lib /usr/bin/python3 -m ludus
 ```
 
 ## Tests

@@ -7,7 +7,7 @@
  * Melodiq room events channel (`itemId` set = queue entry, missing = the playing song). The host
  * checks every request with one rule (`canEditParticipants`).
  */
-import type { QueueItem } from '../hooks/useQueue';
+import type { QueueItem } from '../hooks/queueContext';
 import type { ToggleParticipantProfile } from './queueParticipantUtils';
 import {
   canEditQueueItem,

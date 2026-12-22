@@ -4,7 +4,7 @@ import type { Song, SongMeta } from '../db';
 import type { MelodiqSessionHandle } from '../gameplay/MelodiqSession';
 import type { MelodiqParticipant } from '../types';
 import type { TvRemoteCommand } from '../logic/tvCommands';
-import type { QueueItem } from './useQueue';
+import type { QueueItem } from './queueContext';
 import { IDLE_PLAYBACK_STATE, type PlaybackState } from './usePlaybackReporting';
 
 interface UseMiniPlayerNextArgs {
