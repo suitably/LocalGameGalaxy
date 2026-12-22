@@ -249,11 +249,15 @@ describe('sealed game: mirror to the standby host (ADR-0015)', () => {
     expect(s.current?.moves).toBe(2);
   });
 
-  it('sends each move once to a host with an app version that knows no ids', async () => {
-    const { t, h, g, all, roles, roleOf } = await running();
+  it('sends each move once to a host whose views name no handled ids', async () => {
+    const { t, h, g, all, roles, roleOf } = await running({ supported: false });
     const publish = t.publish.bind(t);
-    t.publish = (channel, msg) =>
-      publish(channel, { ...(msg as object), id: undefined, handled: undefined });
+    t.publish = (channel, msg) => {
+      const bare = JSON.stringify(msg, (key, value) =>
+        key === 'early' || key === 'handled' ? undefined : value,
+      );
+      publish(channel, JSON.parse(bare));
+    };
     h.setRoomRole({ ...(await roleOf('h', 'g', null, 'h')), mirrorTo: null });
     await roles('g', null, 'h', 'sg');
     void g.hello();

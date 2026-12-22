@@ -3293,10 +3293,10 @@
     },
     "standby": {
       "hostNoKey": "This device cannot make copies of the game: the app has no encryption here. Open it over https.",
-      "hostDisputed": "Two devices claim to be you, or this device lost its key. The others refuse copies from it. Open a new room to use a backup.",
+      "hostDisputed": "Two devices claim to be you, or this device lost its key. The others are asked which device is yours; until then the backup does not work.",
       "notWorking": "{{name}}'s device is not getting a copy of the game right now.",
       "noKey": "This device cannot be the backup yet: it has not sent an encryption key. If this stays, open the app there over https or update it.",
-      "disputed": "Two devices claim to be {{name}}, so none of them gets a copy. If the app data on that device was cleared, remove {{name}} from the room and let them join again.",
+      "disputed": "Two devices claim to be {{name}}, so none of them gets a copy. Decide in the notice above which one it is.",
       "hint": "A backup device lets Imposter, Werewolf, Word Guess, the card games with rules and the free game table go on if this device fails.",
       "tableTooLargeTitle": "No backup for this table",
       "tableTooLarge": "This table is too large to be copied to the backup device. If this device fails, the table is lost.",
@@ -3445,6 +3445,18 @@
     "marker": {
       "show": "Show where to tap",
       "hint": "Tap the spot you want to show."
+    },
+    "device": {
+      "questionTitle": "Unknown device for {{name}}",
+      "question": "A device this room does not know says it is {{name}}. That happens after the app data was cleared or in another browser, but it can also be someone else. Compare the code with {{name}}: it is {{code}} (on their device: tap the own name in the party room).",
+      "refuse": "Keep the known device",
+      "allow": "This is {{name}}: allow",
+      "temporary": "This browser keeps the device key only for this tab (private mode, for example). Keep the tab open, or the host has to allow this device again.",
+      "oldAppTitle": "Another app version in the room",
+      "oldApp": "This game needs the same app version on all devices. Reload or update the app on every device.",
+      "refusedTitle": "The host does not recognize this device",
+      "refused": "So your view of the game stays locked. The app data here was probably cleared. Ask the host to allow this device; your code is {{code}}.",
+      "ownCode": "Your device code: {{code}}. The host may ask for it if this device is not recognized."
     }
   },
   "gartic": {

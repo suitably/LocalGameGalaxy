@@ -19,14 +19,15 @@ import (
 	"sync"
 
 	"github.com/gorilla/websocket"
+	"github.com/wlynxg/anet"
 )
 
 type readyLine struct {
 	Ready     bool   `json:"ready"`
 	UDP       int    `json:"udp"`
-	Control   int    `json:"control"`
+	Control   int    `json:"control,omitempty"` // not with --stdio
 	CertHash  string `json:"certHash"`
-	HostToken string `json:"hostToken"`
+	HostToken string `json:"hostToken,omitempty"` // not with --stdio
 }
 
 type socketConn struct {
@@ -88,13 +89,29 @@ func randomToken() string {
 	return hex.EncodeToString(raw)
 }
 
+// setAndroidSDK tells the network library which Android runs. From Android 11
+// (API 30) an app may not list interfaces the way Go does; the library has
+// another way, but a build without cgo cannot find out the version itself and
+// would find no address to answer guests from. 0: not Android.
+func setAndroidSDK(sdk int) {
+	switch {
+	case sdk >= 30:
+		anet.SetAndroidVersion(11)
+	case sdk > 0:
+		anet.SetAndroidVersion(10)
+	}
+}
+
 func main() {
 	udpPort := flag.Int("udp", 47800, "UDP port for all guests (0 picks a free one)")
 	controlPort := flag.Int("control", 0, "loopback TCP port for the host page (0 picks a free one)")
 	dataDir := flag.String("data", ".", "directory for the certificate")
 	exitOnStdinClose := flag.Bool("exit-on-stdin-close", false, "exit when stdin closes (set by the server that starts the listener)")
+	stdio := flag.Bool("stdio", false, "host page frames as lines on stdin and stdout instead of a loopback port; exits when stdin closes")
+	androidSDK := flag.Int("android-sdk", 0, "API level of the Android device this runs on (set by the Android app)")
 	flag.Parse()
 	log.SetOutput(os.Stderr)
+	setAndroidSDK(*androidSDK)
 
 	cert, certHash, err := loadCertificate(*dataDir)
 	if err != nil {
@@ -104,6 +121,14 @@ func main() {
 	acceptor, err := NewAcceptor(hub, cert, *udpPort)
 	if err != nil {
 		log.Fatalf("udp port %d: %v", *udpPort, err)
+	}
+	if *stdio {
+		ready, _ := json.Marshal(readyLine{Ready: true, UDP: acceptor.Port(), CertHash: certHash})
+		fmt.Println(string(ready))
+		if err := serveStdio(hub, os.Stdin, os.Stdout); err != nil {
+			log.Fatalf("stdin: %v", err)
+		}
+		return
 	}
 	control, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", *controlPort))
 	if err != nil {

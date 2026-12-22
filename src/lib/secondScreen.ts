@@ -80,6 +80,9 @@ export function currentScreenPlatform(): ScreenPlatform {
   };
 }
 
+/** Origin for links that leave this device (invites, challenges): never the app's localhost. */
+export const shareOrigin = (): string => screenOrigin(currentScreenPlatform());
+
 interface MinimalPresentationRequest {
   start(): Promise<unknown>;
 }

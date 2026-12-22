@@ -1,0 +1,1 @@
+- **Android app: links for others** (#1144) (party room, shared sessions, Gartic Phone, word duel, turn notifications) named an address inside the phone (`https://localhost`) that nobody else could open; they now open the hosted app.

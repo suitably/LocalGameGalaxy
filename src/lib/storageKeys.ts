@@ -226,8 +226,14 @@ export const STORAGE_PREFIXES = {
   PARTY_HOST_ID: 'party_host_id_',
   /** Join data of the host's room listener per party room (session storage; ADR-0014 path A). */
   PARTY_DIRECT_JOIN: 'party_direct_join_',
-  /** Known device keys and the chosen standby per party room (session storage; `partyStandby.ts`). */
+  /** The chosen standby per party room (session storage; `partyStandby.ts`). */
   PARTY_STANDBY: 'party_standby_',
+  /** Public device keys by player id per party room (session storage; `partyDeviceKeys.ts`). */
+  PARTY_DEVICE_KEYS: 'party_device_keys_',
+  /** The same for the members of a saved Stammtisch, kept for good (`partyDeviceKeys.ts`). */
+  STAMMTISCH_MEMBER_KEYS: 'galaxy_stammtisch_member_keys_',
+  /** This device's own key pair per player id where IndexedDB fails (session storage; `deviceSealKey.ts`). */
+  DEVICE_KEY_PAIR: 'party_device_key_pair_',
   /**
    * MQTT end-to-end key per party room (session storage) or per "play over days" game id
    * (local storage), base64url AES-GCM 256 (`src/modules/sync/roomKeys.ts`, ADR 0009).
@@ -235,6 +241,8 @@ export const STORAGE_PREFIXES = {
   ROOM_KEY: 'galaxy_room_key_',
   /** Last state of a room game per party room (Stammtisch resume, `modules/room-game/roomSnapshot.ts`). */
   ROOM_GAME_SNAPSHOT: 'galaxy_room_game_snapshot_',
+  /** State of a sealed room game on its host, per channel (session storage; `sealedGameKeep.ts`). */
+  SEALED_GAME: 'galaxy_sealed_game_',
   /** "Played tonight" list per party room (`modules/party/logic/playedTonightStore.ts`). */
   PLAYED_TONIGHT: 'galaxy_played_tonight_',
   GAME_RELAY: 'galaxy_game_relay_',

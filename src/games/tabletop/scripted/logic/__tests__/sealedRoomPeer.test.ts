@@ -132,6 +132,28 @@ describe('help for one player (issue #1162)', () => {
     expect(c.helped).toEqual({});
   });
 
+  it('a forged grant shows the hand to nobody, and no other phone can pose as the helper', async () => {
+    const t = createMemoryTransport();
+    const [host, a, b, c] = ['h', 'a', 'b', 'c'].map((id) => peer(t, id, id === 'h'));
+    for (const p of [host, a, b, c]) p.start();
+    await settle(host, a, b, c);
+    t.publish('c', { kind: 'action', from: 'a', action: grant('a', 'c') });
+    // Another phone that says it is `a`.
+    const posing = peer(t, 'a', false);
+    posing.start();
+    await settle(host, a, b, c, posing);
+    posing.dispatch(grant('a', 'c'));
+    await settle(host, a, b, c, posing);
+    expect([c.helped, b.current?.helpers, posing.current]).toEqual([{}, undefined, null]);
+
+    a.dispatch(grant('a', 'b'));
+    const helper = peer(t, 'b', false);
+    helper.start();
+    await settle(host, a, b, c, helper);
+    expect(b.helped.a?.view?.hand).toEqual(handOf(started(), 1));
+    expect([helper.helped, helper.isRefused]).toEqual([{}, true]);
+  });
+
   it('works for the host as helper and without sealing', async () => {
     const { a, host, b, all } = await table(false);
     a.dispatch(grant('a', 'h'));

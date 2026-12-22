@@ -10,6 +10,7 @@ import {
   deriveSealKey,
   exportPublicKey,
   generateSealKeyPair,
+  packPublicKey,
   seal,
   unseal,
   unpackPublicKey,
@@ -38,6 +39,12 @@ export class SealChannel {
   async publicKey(): Promise<JsonWebKey | undefined> {
     const pair = await this.keyPair;
     return pair ? exportPublicKey(pair.publicKey) : undefined;
+  }
+
+  /** The public key as short text (`packPublicKey`). */
+  async packedPublicKey(): Promise<string | undefined> {
+    const pair = await this.keyPair;
+    return pair ? packPublicKey(pair.publicKey) : undefined;
   }
 
   // ─── Host ─────────────────────────────────────────────────────────────

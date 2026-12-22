@@ -1,7 +1,6 @@
-
-.excalidraw .ToolIcon_type_radio:checked+.ToolIcon__icon,
+.excalidraw .ToolIcon_type_radio:checked + .ToolIcon__icon,
 .excalidraw .ToolIcon.fillabl,
-.excalidraw .ToolIcon_type_checkbox:checked+.ToolIcon__icon {
+.excalidraw .ToolIcon_type_checkbox:checked + .ToolIcon__icon {
   width: 2rem !important;
   height: 2rem !important;
 }
