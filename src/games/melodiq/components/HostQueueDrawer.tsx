@@ -1,11 +1,9 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MINI_PLAYER_OFFSET } from './miniPlayerLayout';
-import { Drawer, Box, Typography, IconButton, List, Button, Badge, Divider } from '@mui/material';
+import { Box, Typography, IconButton, List } from '@mui/material';
 import { DragDropContext, Droppable, type DropResult } from '@hello-pangea/dnd';
-import CloseIcon from '@mui/icons-material/CloseRounded';
 import PlaylistPlayIcon from '@mui/icons-material/PlaylistPlayRounded';
-import DeleteSweepIcon from '@mui/icons-material/DeleteSweepRounded';
 import HistoryIcon from '@mui/icons-material/HistoryRounded';
 import { useQueue } from '../hooks/useQueue';
 import { canEditQueueItem, canManageQueue as canManageQueueRole } from '../logic/queueRoom';
@@ -15,7 +13,9 @@ import { CURRENT_SONG, queuedSong, type SongTarget } from '../logic/songParticip
 import { QueueParticipantDialog } from './QueueParticipantDialog';
 import { QueueNowPlaying } from './QueueNowPlaying';
 import { QueueDrawerItem } from './QueueDrawerItem';
+import { QueueClearButton } from './QueueClearButton';
 import { HistoryDrawer } from './HistoryDrawer';
+import { SheetFrame } from '../../../components/common/SheetFrame';
 
 interface HostQueueDrawerProps {
   open: boolean;
@@ -46,79 +46,25 @@ export const HostQueueDrawer: React.FC<HostQueueDrawerProps> = ({
 
   return (
     <>
-      <Drawer
+      <SheetFrame
         anchor="bottom"
         open={open}
         onClose={onClose}
-        PaperProps={{
-          sx: {
-            maxHeight: '70dvh',
-            borderTopLeftRadius: 16,
-            borderTopRightRadius: 16,
-            bgcolor: 'background.paper',
-            display: 'flex',
-            flexDirection: 'column',
-            marginBottom: MINI_PLAYER_OFFSET,
-          },
-        }}
-      >
-        <Box sx={{ display: 'flex', justifyContent: 'center', pt: 1 }}>
-          <Box sx={{ width: 40, height: 4, borderRadius: 2, bgcolor: 'divider' }} />
-        </Box>
-
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            px: 2.5,
-            py: 1.5,
-            flexShrink: 0,
-          }}
-        >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <PlaylistPlayIcon color="primary" />
-            <Typography variant="h6" fontWeight="bold">
-              {t('melodiq.queue')}
-            </Typography>
-            {queue.length > 0 && (
-              <Badge badgeContent={queue.length} color="primary" sx={{ ml: 0.5 }} />
-            )}
-          </Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-            {queue.length > 0 && canManageQueue && (
-              <Button
-                size="small"
-                color="error"
-                onClick={clearQueue}
-                startIcon={<DeleteSweepIcon />}
-                sx={{ borderRadius: 999, textTransform: 'none', mr: 1 }}
-              >
-                {t('melodiq.queue_drawer.clear')}
-              </Button>
-            )}
-            <IconButton
-              aria-label={t('melodiq.history')}
-              onClick={() => setHistoryOpen(true)}
-              size="small"
-              sx={{ color: 'text.secondary' }}
-            >
+        icon={<PlaylistPlayIcon color="primary" />}
+        title={t('melodiq.queue')}
+        maxHeight="70dvh"
+        bottomOffset={MINI_PLAYER_OFFSET}
+        flush
+        actions={
+          <>
+            {queue.length > 0 && canManageQueue && <QueueClearButton onClick={clearQueue} />}
+            <IconButton aria-label={t('melodiq.history')} onClick={() => setHistoryOpen(true)}>
               <HistoryIcon />
             </IconButton>
-            <IconButton
-              aria-label={t('common.close')}
-              onClick={onClose}
-              size="small"
-              sx={{ color: 'text.secondary' }}
-            >
-              <CloseIcon />
-            </IconButton>
-          </Box>
-        </Box>
-
-        <Divider />
-
-        <Box sx={{ overflow: 'auto', flexGrow: 1, pb: 2 }}>
+          </>
+        }
+      >
+        <Box sx={{ pb: 2 }}>
           {nowPlaying && (
             <QueueNowPlaying
               song={nowPlaying}
@@ -176,7 +122,7 @@ export const HostQueueDrawer: React.FC<HostQueueDrawerProps> = ({
         />
 
         <HistoryDrawer open={historyOpen} onClose={() => setHistoryOpen(false)} />
-      </Drawer>
+      </SheetFrame>
     </>
   );
 };
