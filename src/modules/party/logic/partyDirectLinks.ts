@@ -27,7 +27,7 @@ import {
 import type { PeerConnectionFactory } from '../../../lib/webrtc/qrLink/peerConnectionLike';
 import { fetchRoomListener } from '../../../lib/companion/roomListenerApi';
 import { sessionStorageSafe, STORAGE_PREFIXES } from '../../../lib/storage';
-import { addRoomStarHost, setRoomStar } from '../../room-game';
+import { addRoomStarHost, isRoomStarConnected, setRoomStar } from '../../room-game';
 import { getRoomKey } from '../../sync';
 import { admitDirectHello, createDirectHello } from './partyDirectHello';
 import { SnapshotStore, type StoreListener } from './snapshotStore';
@@ -105,7 +105,13 @@ export class PartyDirectGuest extends SnapshotStore<PartyDirectGuestSnapshot> {
         this.set({ state, failures: link.failures, everOpen: link.everOpen }),
       );
       // Named before the link opens, so the state the host sends on open is heard.
-      setRoomStar(roomId, { role: 'guest', link, selfId, isOpen: () => link.state === 'open' });
+      setRoomStar(roomId, {
+        role: 'guest',
+        link,
+        selfId,
+        isOpen: () => link.state === 'open',
+        onOpenChange: (listener) => link.onState(listener),
+      });
       link.start();
     });
   }
@@ -151,6 +157,13 @@ const joinKey = (roomId: string): string => `${STORAGE_PREFIXES.PARTY_DIRECT_JOI
 /** The join data this device used for `roomId` in this tab, or null. */
 export const recallPartyDirectJoin = (roomId: string): DirectJoin | null =>
   parseDirectJoin(sessionStorageSafe.get(joinKey(roomId)));
+
+/**
+ * True when this device is, or is about to be, connected to the host over the room's star: a game
+ * with its own connection waits for the star instead of using a tracker right away.
+ */
+export const expectsPartyStar = (roomId: string): boolean =>
+  isRoomStarConnected(roomId) || recallPartyDirectJoin(roomId) !== null;
 
 /**
  * Connects to the listener named by `join` and remembers the join data for a reload. An earlier

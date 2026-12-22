@@ -24,6 +24,10 @@ Found by the [2026-10-18 docs-vs-code audit](reports/2026-10-18-docs-vs-code-aud
 - Q25 copyright holder wording for own files → decided by best practice, as the maintainer delegated it (2026-12-22, #1173): `LocalGameGalaxy contributors`. The repository names no legal person and none is invented; the copyright owner can replace the line with their legal name. Brand and icon images stay under the default annotation (own work, not separately confirmed). [dependencies](tech/dependencies.md)
 - One place for game strings (GAME-CATALOG-RESTRUCTURE 6.2, #1161) → decided by the implementing agent on the maintainer's authorisation (option B): all strings in `public/locales`, the five per-game bundles are gone. [ADR-0011 item 8](adr/0011-one-game-catalogue.md#decision), [i18n-strategy](tech/i18n-strategy.md)
 
+## Resolved 2026-12-22
+
+- Melodiq over the party room's direct connection (#1143, ADR-0014 open point 4) → decided by the agent on the maintainer's instruction: phones send pitch data, not audio, as text messages over the star; the listener stays as it is and no second peer connection is opened (the extra hop costs 0.3 ms round trip on one machine); the tracker stays as fallback. [tasks/MELODIQ-ON-THE-STAR.md](tasks/MELODIQ-ON-THE-STAR.md). This extends Q26 below: the Melodiq room transport now runs over either connection.
+
 ## Resolved 2026-12-15
 
 - Q28 Melodiq TV paths → maintainer decision (2026-12-15): Melodiq keeps one TV path, the network screen (`/games/melodiq/tv?role=screen`, WebRTC, #915/#916). The popup TV window (BroadcastChannel `melodiq_tv_control`) and the Cast/Presentation API path are removed; phones, TV and mirror render from one host state stream (`logic/hostStateStream.ts`). Plan: [melodiq-simplify-tv-and-state](tasks/melodiq-simplify-tv-and-state.md). This narrows Q4 and Q27 below; Q26 (room transport over WebRTC) is unaffected.
