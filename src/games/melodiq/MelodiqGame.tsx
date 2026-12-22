@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Box } from '@mui/material';
-import { initMelodiqI18n } from './i18n';
 import { can } from './logic/permissions';
 import { WebRTCProvider, WebRTCMockProvider } from './audio/WebRTCContext';
 import { useWebRTC } from './audio/webRTCContextCore';
@@ -32,7 +31,6 @@ import { DownloadWaitScreen } from './components/DownloadWaitScreen';
 import { PhoneWelcomeDialog } from './components/PhoneWelcomeDialog';
 
 // Initialize i18n bundles at module load time to prevent setState side-effects during render
-initMelodiqI18n();
 
 const MelodiqGameContent: React.FC = () => {
   const [searchParams] = useSearchParams();

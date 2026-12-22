@@ -22,6 +22,8 @@ interface ScriptedHeaderOptions {
   onOpenSettings?: () => void;
   /** Host only: puts the public table on a TV. */
   onShowOnTv?: () => void;
+  /** A seated player in a room: let someone help. */
+  onOpenHelp?: () => void;
 }
 
 /** Returns the rules dialog to render. */
@@ -32,6 +34,7 @@ export function useScriptedHeader({
   onRestart,
   onOpenSettings,
   onShowOnTv,
+  onOpenHelp,
 }: ScriptedHeaderOptions): ReactNode {
   const { t } = useTranslation();
   const [rulesOpen, setRulesOpen] = useState(false);
@@ -56,6 +59,7 @@ export function useScriptedHeader({
     onShowOnTv,
     onOpenRules: () => setRulesOpen(true),
     onOpenSettings,
+    onOpenHelp,
     onRestart,
     onExportJson,
   });

@@ -18,7 +18,7 @@ const MelodiqSessionContent = forwardRef(
     const core = useMelodiqSessionCore(props, ref);
     const { isPassive } = core.flags;
     const { parsedSong, contentLoading, loadError, needsFolderAccess, folderInputRef } = core;
-    const { handleFolderInputChange, audioCtrl, players, ready, results } = core;
+    const { handleFolderInputChange, audioCtrl, players, results } = core;
 
     if (loadError) {
       return (
@@ -45,7 +45,7 @@ const MelodiqSessionContent = forwardRef(
       );
     }
 
-    if (!audioCtrl.isPausedForScore && (!ready || contentLoading || !parsedSong)) {
+    if (!audioCtrl.isPausedForScore && (contentLoading || !parsedSong)) {
       return (
         <Box
           sx={{

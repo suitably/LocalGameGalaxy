@@ -5,9 +5,6 @@ import { SettingsResetButton } from '../../../components/settings';
 import { GameSettingsPanel } from '../components/GameSettingsPanel';
 import { useMelodiqSettings } from '../hooks/settingsContextCore';
 import { resetSettingsState } from '../hooks/settingsStorage';
-import { initMelodiqI18n } from '../i18n';
-
-initMelodiqI18n();
 
 /** Melodiq host gameplay settings with "reset to defaults" (profiles stay untouched). */
 export const MelodiqGameplaySection: React.FC = () => {

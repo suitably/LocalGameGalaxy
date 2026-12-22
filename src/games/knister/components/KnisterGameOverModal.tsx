@@ -1,19 +1,18 @@
 import React from 'react';
 import { sortByScoreDesc } from '../../../lib/utils/ranking';
 import {
-  alpha,
   Dialog,
   DialogTitle,
   DialogContent,
   DialogActions,
   Button,
   Typography,
-  Box,
   Divider,
 } from '@mui/material';
-import EmojiEventsIcon from '@mui/icons-material/EmojiEventsRounded';
 import ReplayIcon from '@mui/icons-material/ReplayRounded';
 import { useTranslation } from 'react-i18next';
+import { GameOverBanner } from '../../../components/games/GameOverBanner';
+import { RankedPlayerList } from '../../../components/games/RankedPlayerList';
 import { calculateBoardScores } from '../logic/knisterScoring';
 import type { KnisterPlayer } from '../logic/types';
 
@@ -65,56 +64,38 @@ export const KnisterGameOverModal: React.FC<KnisterGameOverModalProps> = ({
       }}
     >
       <DialogTitle>
-        <EmojiEventsIcon sx={{ fontSize: 56, color: 'warning.main', mb: 1 }} />
-        <Typography variant="h5" sx={{ fontWeight: 800 }}>
-          {t('games.knister.game_over_title')}
-        </Typography>
-        {isNewHighScore && (
-          <Typography variant="subtitle2" sx={{ color: 'success.main', fontWeight: 700, mt: 0.5 }}>
-            {t('games.knister.new_high_score')}
-          </Typography>
-        )}
+        <GameOverBanner
+          trophy={{ size: 56, color: 'warning.main' }}
+          title={t('games.knister.game_over_title')}
+          titleProps={{ component: 'span', sx: { display: 'block', fontWeight: 800 } }}
+        >
+          {isNewHighScore && (
+            <Typography
+              variant="subtitle2"
+              component="span"
+              sx={{ display: 'block', color: 'success.main', fontWeight: 700, mt: 0.5 }}
+            >
+              {t('games.knister.new_high_score')}
+            </Typography>
+          )}
+        </GameOverBanner>
       </DialogTitle>
 
       <DialogContent>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, my: 1 }}>
-          {rankedPlayers.map(({ player, scores }, idx) => (
-            <Box
-              key={player.id}
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                p: 1.5,
-                bgcolor: (theme) =>
-                  idx === 0
-                    ? alpha(theme.palette.primary.main, 0.12)
-                    : theme.palette.background.default,
-                borderRadius: 3,
-                border: 1,
-                borderColor: idx === 0 ? 'primary.main' : 'divider',
-              }}
-            >
-              <Box sx={{ textAlign: 'left' }}>
-                <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-                  {idx + 1}. {player.name}
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  Zeilen: {scores.rows.reduce((a, b) => a + b.points, 0)}P | Spalten:{' '}
-                  {scores.cols.reduce((a, b) => a + b.points, 0)}P | Diagonale:{' '}
-                  {scores.mainDiag.points * 2 + scores.antiDiag.points * 2}P
-                </Typography>
-              </Box>
-
-              <Typography
-                variant="h5"
-                sx={{ fontWeight: 800, color: idx === 0 ? 'warning.light' : 'text.primary' }}
-              >
-                {scores.totalScore}P
+        <RankedPlayerList
+          players={rankedPlayers.map(({ player, scores }) => ({
+            id: player.id,
+            name: player.name,
+            score: `${scores.totalScore}P`,
+            detail: (
+              <Typography variant="caption" color="text.secondary">
+                Zeilen: {scores.rows.reduce((a, b) => a + b.points, 0)}P | Spalten:{' '}
+                {scores.cols.reduce((a, b) => a + b.points, 0)}P | Diagonale:{' '}
+                {scores.mainDiag.points * 2 + scores.antiDiag.points * 2}P
               </Typography>
-            </Box>
-          ))}
-        </Box>
+            ),
+          }))}
+        />
 
         <Divider sx={{ my: 2 }} />
 

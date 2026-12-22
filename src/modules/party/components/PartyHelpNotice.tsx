@@ -8,7 +8,6 @@ import React, { useState } from 'react';
 import { Alert, Snackbar } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useRoomEvents } from '../../room-game';
-import type { RoomPlayer } from '../logic/partyRoster';
 import { HELP_GAME_KEY, type HelpEvent } from '../logic/partyHelp';
 
 /** Older events (MQTT redelivers the last one on join) are not shown. */
@@ -17,7 +16,7 @@ const FRESH_MS = 10_000;
 export const PartyHelpNotice: React.FC<{
   roomId: string;
   myId: string;
-  players: readonly RoomPlayer[];
+  players: readonly { id: string; name: string }[];
 }> = ({ roomId, myId, players }) => {
   const { t } = useTranslation();
   const [helper, setHelper] = useState<{ name: string; at: number } | null>(null);

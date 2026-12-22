@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Alert, Button, MenuItem, Stack, TextField } from '@mui/material';
+import { Button, MenuItem, Stack, TextField } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { buildUltraStarFile, DUET_CHOICE, ultraStarChoices } from '../logic/ultraStarExport';
 import { downloadText } from '../loadScore';
 import type { StageSongState } from '../useStageSong';
+import { ErrorAlert } from '../../components/ErrorAlert';
 
 /** "Save as UltraStar .txt": the vocal part (or duet) with the bar marks as timing (#567). */
 export function UltraStarExport({ state }: { state: StageSongState }) {
@@ -49,7 +50,7 @@ export function UltraStarExport({ state }: { state: StageSongState }) {
       <Button variant="text" onClick={save} sx={{ alignSelf: 'flex-start' }}>
         {k('export_ultrastar')}
       </Button>
-      {error && <Alert severity="error">{k('action_error', { error })}</Alert>}
+      <ErrorAlert error={error} />
     </Stack>
   );
 }

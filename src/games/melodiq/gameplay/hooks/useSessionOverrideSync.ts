@@ -29,7 +29,6 @@ interface UseSessionOverrideSyncProps {
   manager: WebRTCMicManager | null;
   activePeers: MicRemotePeer[];
   activeSessionOverride?: MelodiqParticipant[] | null;
-  ready: boolean;
   role: SessionRole;
   setPlayers: Dispatch<SetStateAction<PlayerRuntime[]>>;
   playersRef: MutableRefObject<PlayerRuntime[]>;
@@ -39,14 +38,13 @@ export function useSessionOverrideSync({
   manager,
   activePeers,
   activeSessionOverride,
-  ready,
   role,
   setPlayers,
   playersRef,
 }: UseSessionOverrideSyncProps) {
   const { isPassive } = sessionFlags(role);
   useEffect(() => {
-    if (!ready || isPassive) return; // Passive/TV displays get players from the host via GAME_STATE
+    if (isPassive) return; // Passive/TV displays get players from the host via GAME_STATE
     if (activeSessionOverride === null || activeSessionOverride === undefined) return;
 
     const { profiles, micSlots } = loadSessionInputs(activeSessionOverride);
@@ -136,5 +134,5 @@ export function useSessionOverrideSync({
     });
     // `manager` and the setters are stable for the session; re-run only on roster inputs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSessionOverride, ready, activePeers]);
+  }, [activeSessionOverride, activePeers]);
 }

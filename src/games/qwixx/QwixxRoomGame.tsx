@@ -19,7 +19,6 @@ import {
   PartyHelpNotice,
 } from '../../modules/party';
 import { generateUUID } from '../../lib/uuid';
-import { initQwixxI18n } from './i18n';
 import {
   closedRows,
   INITIAL_QWIXX_ROOM,
@@ -31,8 +30,6 @@ import {
 import { QwixxDiceRoller } from './components/QwixxDiceRoller';
 import { QwixxRoomPlayer } from './components/QwixxRoomPlayer';
 import { useQwixxRoomStatus } from './useQwixxRoomStatus';
-
-initQwixxI18n();
 
 const start = (hostId: string, players: RoomPlayer[]): QwixxRoomAction => ({
   type: 'START',

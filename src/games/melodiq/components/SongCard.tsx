@@ -8,6 +8,7 @@ import { SongCardCorner, SongCardProgress } from './SongCardStatus';
 import type { SeparationFailure } from '../logic/separationFailure';
 import { SeparationFailedIcon } from './SeparationFailedIcon';
 import { coverUrlOf } from '../logic/songStatus';
+import { onHover } from '../../../lib/hover';
 
 /** Fields of a library song or USDB search result that the card displays. */
 export interface SongCardSong {
@@ -68,7 +69,7 @@ export const SongCard: React.FC<SongCardProps> = ({
         opacity: isDownloading ? 0.6 : 1,
         pointerEvents: isDownloading ? 'none' : 'auto',
         transition: 'transform 0.2s',
-        '&:hover': isDownloading ? {} : { transform: 'scale(1.02)' },
+        ...onHover(isDownloading ? {} : { transform: 'scale(1.02)' }),
         '&:focus': isDownloading
           ? {}
           : {
@@ -122,7 +123,7 @@ export const SongCard: React.FC<SongCardProps> = ({
             left: 8,
             zIndex: 2,
             bgcolor: 'action.disabledBackground',
-            '&:hover': { bgcolor: 'action.selected' },
+            ...onHover({ bgcolor: 'action.selected' }, { bgcolor: 'action.disabledBackground' }),
           }}
           onClick={(e) => {
             e.stopPropagation();

@@ -173,7 +173,6 @@ export default defineConfig({
       exclude: [
         'src/**/*.{test,spec}.{ts,tsx}',
         'src/**/*.d.ts',
-        'src/**/i18n/**',
         'src/games/wordle/data/**',
         'src/games/wordle/logic/allowedGuesses.ts',
         'src/games/imposter/logic/wordPairs_*.ts',

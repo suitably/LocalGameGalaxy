@@ -21,7 +21,7 @@ export const MyDrawsList: React.FC<{ draws: DrawRecord[]; title: string }> = ({ 
             <ListItemText
               primary={d.label}
               secondary={t('drawpot.participant.drawnAt', { date: fmt.format(d.at) })}
-              slotProps={{ primary: { sx: { fontWeight: 700, fontSize: 18 } } }}
+              slotProps={{ primary: { sx: { fontWeight: 700, fontSize: '1.125rem' } } }}
             />
           </ListItem>
         ))}
