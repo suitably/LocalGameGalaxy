@@ -100,9 +100,10 @@ export function watchPartyDirectHandover(options: PartyDirectHandoverOptions): (
   const unsubscribe = onState((state) => {
     if (stopped || state.roomId !== roomId) return;
     const change = hostChangeFor(previousHostId, state, myId);
-    // The first state only tells who hosts; joining then is the invite link's job.
-    const isHandover = previousHostId !== null;
-    previousHostId = state.hostId;
+    // The first host named only tells who hosts; joining then is the invite link's job. A guest
+    // that just arrived has states with an empty host id before that, which name nobody.
+    const isHandover = Boolean(previousHostId);
+    previousHostId = state.hostId || previousHostId;
     if (change.kind === 'none' || !isHandover || !canLink) return;
     cancelClose?.();
     cancelClose = null;
