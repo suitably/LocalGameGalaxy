@@ -3,6 +3,7 @@
  * [ID: COMP-MELODIQ-PHONE-HOST-OFFER]
  */
 import React, { useState } from 'react';
+import { Alert, Button } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
@@ -19,15 +20,31 @@ export const PhoneHostOffer: React.FC = () => {
   const [declined, setDeclined] = useState(false);
   if (!room || !hosts) return null;
 
+  const open = () => navigate(`/games/melodiq?room=${room}`);
+
   return (
-    <ConfirmDialog
-      open={active && !declined}
-      title={t('games.melodiq.host_change.title')}
-      message={t('games.melodiq.host_change.message')}
-      confirmText={t('games.melodiq.host_change.open')}
-      cancelText={t('games.melodiq.host_change.later')}
-      onConfirm={() => navigate(`/games/melodiq?room=${room}`)}
-      onCancel={() => setDeclined(true)}
-    />
+    <>
+      {declined && (
+        <Alert
+          severity="info"
+          action={
+            <Button color="inherit" size="small" onClick={open}>
+              {t('games.melodiq.host_change.open')}
+            </Button>
+          }
+        >
+          {t('games.melodiq.host_change.title')}
+        </Alert>
+      )}
+      <ConfirmDialog
+        open={active && !declined}
+        title={t('games.melodiq.host_change.title')}
+        message={t('games.melodiq.host_change.message')}
+        confirmText={t('games.melodiq.host_change.open')}
+        cancelText={t('games.melodiq.host_change.later')}
+        onConfirm={open}
+        onCancel={() => setDeclined(true)}
+      />
+    </>
   );
 };

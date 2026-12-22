@@ -73,4 +73,23 @@ describe('QueueCarryOffer', () => {
     expect(stored()).toBeUndefined();
     act(() => root.unmount());
   });
+
+  it('keeps the copy on Escape and asks again when more songs are loaded', () => {
+    library = [song('9')];
+    const root = createRoot(document.body.appendChild(document.createElement('div')));
+    act(() => root.render(<QueueCarryOffer />));
+    act(() => {
+      document
+        .querySelector('[role="dialog"]')
+        ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    expect(stored()).toEqual(['q1', 'q2']);
+    expect(append).not.toHaveBeenCalled();
+
+    library = [song('9'), song('1'), song('2')];
+    act(() => root.render(<QueueCarryOffer />));
+    take();
+    expect(append.mock.calls[0][0].map((i: { id: string }) => i.id)).toEqual(['q1', 'q2']);
+    act(() => root.unmount());
+  });
 });

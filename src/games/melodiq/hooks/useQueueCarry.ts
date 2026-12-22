@@ -18,7 +18,8 @@ function readCopy(roomId: string) {
     items: carriedQueue(state, Date.now()),
     at: state?.at,
     taken: state?.taken === true,
-    hidden: false,
+    /** After "ask later": how many songs could be played then. */
+    hiddenAt: null as number | null,
   };
 }
 
@@ -35,16 +36,23 @@ export function useQueueCarry() {
   const [copy, setCopy] = useState(() => readCopy(roomId));
   if (copy.roomId !== roomId) setCopy(readCopy(roomId));
 
-  const ready = !copy.hidden && copy.items.length > 0 && !isLoading && songs.length > 0;
+  const ready = copy.items.length > 0 && !isLoading && songs.length > 0;
   const match = useMemo(
     () => (ready ? matchCarried(copy.items, songs) : null),
     [ready, copy.items, songs],
   );
   // What was left over is asked about again only when some of it can be played
-  const offer = match && (!copy.taken || match.matched.length > 0) ? match : null;
+  // and after "ask later" only once the library has more of the songs
+  const offer =
+    match &&
+    (!copy.taken || match.matched.length > 0) &&
+    (copy.hiddenAt === null || match.matched.length > copy.hiddenAt)
+      ? match
+      : null;
 
-  /** Closes the question for this visit; the copy stays and is offered again. */
-  const later = useCallback(() => setCopy((c) => ({ ...c, hidden: true })), []);
+  /** Closes the question; the copy stays and is offered again. */
+  const matchedNow = offer?.matched.length ?? 0;
+  const later = useCallback(() => setCopy((c) => ({ ...c, hiddenAt: matchedNow })), [matchedNow]);
   const discard = useCallback(() => {
     dropRoomSnapshot(copy.roomId, QUEUE_CARRY_SLOT);
     setCopy((c) => ({ ...c, items: [] }));
@@ -61,7 +69,7 @@ export function useQueueCarry() {
       { rev: 1, state: { queue: offer.unmatched, nowPlaying: null, at: copy.at, taken: true } },
       QUEUE_CARRY_SLOT,
     );
-    setCopy((c) => ({ ...c, items: offer.unmatched, taken: true }));
+    setCopy((c) => ({ ...c, items: offer.unmatched, taken: true, hiddenAt: null }));
   }, [offer, appendCarriedItems, discard, copy.roomId, copy.at]);
 
   return { offer, take, discard, later };
