@@ -16,6 +16,7 @@ Found by the [2026-10-18 docs-vs-code audit](reports/2026-10-18-docs-vs-code-aud
 ## Resolved 2026-12-22
 
 - Q44 may `src/modules` use the shared UI primitives? (#1046, decided by the agent with the maintainer's authorisation) → yes, by allow-listing leaf files: `ConfirmDialog`, `DialogTitleBar`, `EmptyState` and `LoadingState` are import targets for every layer (`LEAF_UI_PRIMITIVES` in `scripts/lib/layer-rules.mjs`), and rule 14 fails when one of them imports more than react, MUI, react-i18next, `src/lib` or another of them. Rejected: a new `src/ui/` layer (about 60 import sites move for the same guarantee) and keeping module copies (drift). Add a primitive to the list only when a lower layer needs it. [architecture §3](tech/architecture.md)
+- Q45 one toast API: where does it live, and is the persistent tabletop notice part of it? (#1048, decided by the agent with the maintainer's authorisation) → `useNotify()` and its context are a leaf file in `src/hooks/` (below `modules`, so no layer exception); the provider with the MUI UI is `src/components/feedback/NotificationProvider.tsx`, mounted once in `main.tsx`. The tabletop `NoticeShell` stays separate: it has actions, stays until answered and follows game state, so it must neither queue behind nor be pushed out by toasts. One duration (5 s, 2 s while others wait) and one position (top centre, where four of the five old toasts were). [architecture §3](tech/architecture.md)
 
 ## Resolved 2026-12-15
 

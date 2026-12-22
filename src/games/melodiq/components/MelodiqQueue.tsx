@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { alpha, Box, Typography, Grid, Snackbar, Alert } from '@mui/material';
+import { alpha, Box, Typography, Grid } from '@mui/material';
 import PlaylistPlayIcon from '@mui/icons-material/PlaylistPlayRounded';
 import { useTranslation } from 'react-i18next';
+import { useNotify } from '../../../hooks/notifyContextCore';
 import { usePageTitle } from '../../../context/titleContextCore';
 import { useQueue } from '../hooks/useQueue';
 import { useSongs } from '../hooks/useSongsCore';
@@ -24,7 +25,7 @@ export const MelodiqQueue: React.FC = () => {
   const { songs } = useSongs();
   const { jobs } = useDownloads();
 
-  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+  const setFeedbackMessage = useNotify();
   const [historyOpen, setHistoryOpen] = useState(false);
 
   const searchFilterState = useSearchFilters(songs);
@@ -133,18 +134,6 @@ export const MelodiqQueue: React.FC = () => {
           </Box>
         </Grid>
       </Grid>
-
-      {/* Feedback for downloading */}
-      <Snackbar
-        open={!!feedbackMessage}
-        autoHideDuration={3000}
-        onClose={() => setFeedbackMessage(null)}
-        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-      >
-        <Alert severity="info" onClose={() => setFeedbackMessage(null)}>
-          {feedbackMessage}
-        </Alert>
-      </Snackbar>
 
       <HistoryDrawer open={historyOpen} onClose={() => setHistoryOpen(false)} />
     </Box>
