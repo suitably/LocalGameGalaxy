@@ -1,4 +1,8 @@
 {
+  "notify": {
+    "more_one": "+{{count}} weitere Meldung",
+    "more_other": "+{{count}} weitere Meldungen"
+  },
   "app": {
     "title": "Nexumia",
     "welcome": "Willkommen im Hub",
