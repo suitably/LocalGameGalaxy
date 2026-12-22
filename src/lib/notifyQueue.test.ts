@@ -3,7 +3,6 @@ import {
   enqueueNotice,
   noticeDuration,
   NOTICE_BUSY_MS,
-  NOTICE_LIMIT,
   NOTICE_MS,
   type Notice,
 } from './notifyQueue';
@@ -21,10 +20,10 @@ describe('notify queue', () => {
     expect(enqueueNotice(queue, { ...notice(3, 'a'), severity: 'error' })).toHaveLength(2);
   });
 
-  it('keeps the shown notice and drops the oldest waiting one when full', () => {
+  it('keeps every waiting notice of a burst', () => {
     let queue: readonly Notice[] = [];
-    for (let id = 1; id <= NOTICE_LIMIT + 1; id++) queue = enqueueNotice(queue, notice(id));
-    expect(queue.map((n) => n.id)).toEqual([1, 3, 4, 5]);
+    for (let id = 1; id <= 8; id++) queue = enqueueNotice(queue, notice(id));
+    expect(queue.map((n) => n.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   });
 
   it('shortens the shown notice while others wait', () => {

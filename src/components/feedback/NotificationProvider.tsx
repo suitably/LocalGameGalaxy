@@ -6,19 +6,10 @@
  * for warnings and errors.
  */
 import React, { useCallback, useRef, useState } from 'react';
-import { Alert, Box, Snackbar } from '@mui/material';
+import { Alert, Snackbar } from '@mui/material';
 import { NotifyContext, type Notify } from '../../hooks/notifyContextCore';
 import { enqueueNotice, noticeDuration, type Notice } from '../../lib/notifyQueue';
-
-/** In the accessibility tree, not on screen. */
-const HIDDEN = {
-  position: 'absolute',
-  width: '1px',
-  height: '1px',
-  overflow: 'hidden',
-  clipPath: 'inset(50%)',
-  whiteSpace: 'nowrap',
-} as const;
+import { LiveRegions } from './LiveRegions';
 
 export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [queue, setQueue] = useState<readonly Notice[]>([]);
@@ -39,12 +30,10 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   return (
     <NotifyContext.Provider value={notify}>
       {children}
-      <Box role="status" sx={HIDDEN}>
-        {announce(!!current && !urgent)}
-      </Box>
-      <Box role="alert" sx={HIDDEN}>
-        {announce(!!current && urgent)}
-      </Box>
+      <LiveRegions
+        polite={announce(!!current && !urgent)}
+        assertive={announce(!!current && urgent)}
+      />
       {current && (
         <Snackbar
           key={current.id}

@@ -13,16 +13,15 @@ export interface Notice {
 export const NOTICE_MS = 5_000;
 /** Shorter while others wait, so the queue does not lag behind what happens. */
 export const NOTICE_BUSY_MS = 2_000;
-/** On screen plus waiting; the oldest waiting notice is dropped beyond this. */
-export const NOTICE_LIMIT = 4;
-
-/** Appends a notice. One that is already shown or waiting is not added twice. */
+/**
+ * Appends a notice. One that is already shown or waiting is not added twice; none is ever
+ * dropped, a burst only shortens each toast (`noticeDuration`).
+ */
 export function enqueueNotice(queue: readonly Notice[], notice: Notice): readonly Notice[] {
   if (queue.some((n) => n.message === notice.message && n.severity === notice.severity)) {
     return queue;
   }
-  const next = [...queue, notice];
-  return next.length > NOTICE_LIMIT ? [next[0], ...next.slice(1 - NOTICE_LIMIT)] : next;
+  return [...queue, notice];
 }
 
 /** Duration of the toast on screen. */
