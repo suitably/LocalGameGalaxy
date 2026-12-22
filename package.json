@@ -65,11 +65,11 @@
     "@babel/plugin-transform-runtime": "^7.29.0"
   },
   "dependencies": {
-    "@capacitor/android": "8.6.3",
-    "@capacitor/app": "8.1.2",
-    "@capacitor/core": "8.6.3",
-    "@capacitor/splash-screen": "8.0.2",
-    "@capacitor/status-bar": "8.0.4",
+    "@capacitor/android": "9.2.0",
+    "@capacitor/app": "9.0.3",
+    "@capacitor/core": "9.2.0",
+    "@capacitor/splash-screen": "9.0.3",
+    "@capacitor/status-bar": "9.0.3",
     "@emotion/react": "11.14.0",
     "@emotion/styled": "11.14.1",
     "@excalidraw/excalidraw": "^0.18.1",
@@ -103,7 +103,7 @@
     "wasmoon": "1.16.0"
   },
   "devDependencies": {
-    "@capacitor/cli": "8.6.3",
+    "@capacitor/cli": "9.2.0",
     "@eslint/js": "9.39.5",
     "@types/node": "24.19.4",
     "@types/react": "19.3.3",
