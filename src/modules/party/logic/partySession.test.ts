@@ -40,6 +40,13 @@ describe('partySession (#467 S2)', () => {
     expect(joined.player.isHost).toBe(false);
   });
 
+  it('re-opening a room that somebody else hosted marks one host', () => {
+    const known = room([p('h', 0), p('g', 1)]);
+    const { state, host } = createdState('R', 'g', 'Gina', known, 5);
+    expect(state.players.filter((x) => x.isHost).map((x) => x.id)).toEqual(['g']);
+    expect(host).toMatchObject({ id: 'g', isHost: true });
+  });
+
   it('the host can watch and stays host (#658)', () => {
     const { state } = createdState('R', 'h', 'Hana', null, 5);
     const watching = joinedState(

@@ -139,7 +139,7 @@ A TV here is a page without a party player, whatever its `role` in the address: 
 ### 7. Cost
 
 - 64 bytes of signature, about 86 characters; the whole `proof` is about 330 characters. The ping grows from about 350 to about 700 characters every 3 s per device.
-- Because questions and answers are collected, a reload costs about N+1 messages in a room of N devices (one question to all, N−1 answers that carry the others' question, one answer to all of them): 11 for 10 devices, 31 for 30. When all arrive together it is about 2N to 3N. To be measured with 30 devices before the party slice is merged.
+- Questions and answers are collected, but not perfectly. Measured on 2026-12-22 with `RoomSimulation` (all pages open in the same moment, up to 150 ms delay, no loss): a reload costs 25 messages in a room of 10 devices and about 60 in one of 30. When all arrive together it is about 40 for 10 devices. For 30 it is 340 to 375 messages (about 600,000 characters), up to 90 per second for 5 s, then none: an answer covers at most 8 unknown askers, so the room needs several rounds, and the next question follows after half a second. With the 2 s gap that slice 2 had, it was about 220. **Unverified:** a public broker with 30 real devices.
 - Signing took 0.13 ms and checking 0.21 ms for 4,000 characters (Node 24, desktop). **Unverified:** phones, expected in the low milliseconds. With 12 players a device checks about 4 pings per second.
 - The state is signed once per change, although the host repeats it as an answer to pings.
 

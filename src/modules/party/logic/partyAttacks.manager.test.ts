@@ -81,6 +81,25 @@ describe('on the device of the host', () => {
     expect(now().hostId).toBe('mallory');
   });
 
+  it('a claim that is no proper room state is not kept', async () => {
+    const { hostId, ben } = await hosting();
+    // Not in the player list, so its name would be looked up in its own state.
+    const eve = await device('eve');
+    const epoch = (now().hostEpoch ?? 0) + 1;
+    const gone = { host: { id: 'eve', epoch }, player: { updatedAt: 1, joinedAt: 1 } };
+    await eve.ping({ ...gone, leaving: Date.now() + 1 });
+    for (const players of [[null], [{ id: 'eve', name: {} }], [{ name: 'eve' }]]) {
+      const claim = { ...now(), hostId: 'eve', hostEpoch: epoch, players };
+      await eve.state(claim as unknown as PartyRoomState);
+      await pass(33, async () => {
+        await eve.ping(gone);
+        await ben.ping();
+      });
+      expect(manager.contestedHost(room)).toBeNull();
+    }
+    expect(now().hostId).toBe(hostId);
+  });
+
   it('a member cannot end or change the game, remove or rename a player', async () => {
     const { hostId, ben, mallory, stop } = await hosting();
     const forged = {

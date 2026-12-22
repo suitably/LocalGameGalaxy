@@ -8,6 +8,21 @@ import { changedAt, hasLeft, markHost } from './partyRoster';
 import type { PartyRoomState } from './universalPartyManager';
 
 /**
+ * Whether a room state has the fields that every screen reads. Its signature says who wrote it, not
+ * that it is one, and a claim to host is shown to the user before anybody believes it.
+ */
+export function isRoomState(value: PartyRoomState): boolean {
+  const { hostId, players, stammtisch, updatedAt } = value;
+  return (
+    typeof hostId === 'string' &&
+    typeof updatedAt === 'number' &&
+    (stammtisch === undefined || typeof stammtisch === 'string') &&
+    Array.isArray(players) &&
+    players.every((p) => typeof p?.id === 'string' && typeof p.name === 'string')
+  );
+}
+
+/**
  * Room state after the host's word `incoming` (ADR-0017 §3): it replaces what this device knew. Only
  * the own entry stays while the host does not have its last change yet.
  */
