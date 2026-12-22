@@ -8,19 +8,18 @@ import { Box, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { SpectatorPlayerPicker } from '../../../components/games/SpectatorPlayerPicker';
 import { useSpectatorSelection } from '../../../hooks/useSpectatorSelection';
-import { isPlayerFinishedCurrentRound } from '../garticEngine';
+import { getGarticParticipants, isPlayerFinishedCurrentRound } from '../garticEngine';
 import { garticSpectatorView } from '../logic/spectatorView';
 import type { GarticGameState } from '../types';
 import { AlbumStepCard } from './AlbumStepCard';
 
 export const GarticSpectatorView: React.FC<{ state: GarticGameState }> = ({ state }) => {
   const { t } = useTranslation();
-  const { watched, watch } = useSpectatorSelection(state.players.map((p) => p.id));
+  const players = getGarticParticipants(state);
+  const { watched, watch } = useSpectatorSelection(players.map((p) => p.id));
   const view = watched ? garticSpectatorView(state, watched) : null;
   const name = state.players.find((p) => p.id === watched)?.name ?? '';
-  const doneIds = state.players
-    .filter((p) => isPlayerFinishedCurrentRound(state, p.id))
-    .map((p) => p.id);
+  const doneIds = players.filter((p) => isPlayerFinishedCurrentRound(state, p.id)).map((p) => p.id);
 
   const taskLabel =
     view?.task === 'prompt'
@@ -32,7 +31,7 @@ export const GarticSpectatorView: React.FC<{ state: GarticGameState }> = ({ stat
   return (
     <Box sx={{ overflowY: 'auto', flex: 1, minHeight: 0 }}>
       <SpectatorPlayerPicker
-        players={state.players}
+        players={players}
         watched={watched}
         onWatch={watch}
         doneIds={doneIds}

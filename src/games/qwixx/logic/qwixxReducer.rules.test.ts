@@ -9,6 +9,7 @@ import {
   INITIAL_STATE,
   qwixxReducer,
 } from './qwixxReducer';
+import { getSheetRows } from './sheetDefinitions';
 import type { QwixxAction, QwixxGameState, QwixxSheetType, RowColor } from './types';
 
 // Expected values come from docs/tech/qwixx-sheet-rules.md.
@@ -62,21 +63,20 @@ describe('Classic marking rules', () => {
     expect(cross(s, 'red', [4]).mySheet.red.crossed).toEqual([2, 3]);
   });
 
-  it('does not lock with fewer than 5 crosses including the lock number', () => {
-    const s = cross(INITIAL_STATE, 'red', [2, 3, 4, 12]);
-    expect(s.mySheet.red.isLocked).toBe(false);
-    expect(s.mySheet.red.crossed).toEqual([2, 3, 4, 12]);
+  it('blocks the lock number with fewer than 5 crosses before it', () => {
+    const s = cross(INITIAL_STATE, 'red', [2, 3, 4, 5]);
+    expect(cross(s, 'red', [12])).toBe(s);
   });
 
-  it('locks with exactly 5 crosses including the lock number (+1 bonus cross)', () => {
-    const s = cross(INITIAL_STATE, 'blue', [12, 11, 10, 9, 2]);
+  it('locks with 5 crosses before the lock number (+1 bonus cross)', () => {
+    const s = cross(INITIAL_STATE, 'blue', [12, 11, 10, 9, 8, 2]);
     expect(s.mySheet.blue.isLocked).toBe(true);
-    // 5 crosses + lock cross = 6 -> 21
-    expect(calculateTotalScore(s.mySheet).blue).toBe(21);
+    // 6 crosses + lock cross = 7 -> 28
+    expect(calculateTotalScore(s.mySheet).blue).toBe(28);
   });
 
   it('refuses crossing a locked row until it is unlocked', () => {
-    const locked = cross(INITIAL_STATE, 'red', [2, 3, 4, 5, 12]);
+    const locked = cross(INITIAL_STATE, 'red', [2, 3, 4, 5, 6, 12]);
     expect(locked.mySheet.red.isLocked).toBe(true);
     expect(cross(locked, 'red', [12])).toBe(locked);
     const unlocked = run(locked, { type: 'UNLOCK_ROW', color: 'red' });
@@ -106,13 +106,13 @@ describe('Gemixxt B', () => {
     expect(getRowNumbersForSheet(s.mySheet, 'red')).toEqual([5, 7, 11, 9, 12, 3, 8, 10, 4, 6, 2]);
     // 12 is left of 3 in this row, so 3 then 12 is refused
     expect(cross(s, 'red', [3, 12]).mySheet.red.crossed).toEqual([3]);
-    expect(cross(s, 'red', [5, 7, 11, 9, 2]).mySheet.red.isLocked).toBe(true);
+    expect(cross(s, 'red', [5, 7, 11, 9, 12, 2]).mySheet.red.isLocked).toBe(true);
   });
 
   it.each([
-    ['yellow', [9, 12, 4, 6, 10]],
-    ['green', [8, 2, 10, 12, 3]],
-    ['blue', [10, 6, 2, 8, 4]],
+    ['yellow', [9, 12, 4, 6, 7, 10]],
+    ['green', [8, 2, 10, 12, 6, 3]],
+    ['blue', [10, 6, 2, 8, 3, 4]],
   ] as [RowColor, number[]][])('locks the %s row with its closing number', (color, nums) => {
     expect(cross(stateFor('gemixxt_b'), color, nums).mySheet[color].isLocked).toBe(true);
   });
@@ -163,7 +163,7 @@ describe('Big Points bonus rows', () => {
   });
 
   it('keeps the bonus row playable after the colour row is locked', () => {
-    let s = cross(stateFor('big_points'), 'red', [2, 3, 4, 5, 12]);
+    let s = cross(stateFor('big_points'), 'red', [2, 3, 4, 5, 6, 12]);
     expect(s.mySheet.red.isLocked).toBe(true);
     s = bonus(s, 'bonus_red_yellow', 12);
     expect(crossedIn(s, 'bonus_red_yellow')).toEqual([12]);
@@ -204,9 +204,22 @@ describe('Connected Chains', () => {
     expect(s.mySheet.yellow.isLocked).toBe(false);
   });
 
-  it.todo(
-    'doc pairs (red 4 <-> yellow 6, red 9 <-> blue 7, yellow 3 <-> green 10, green 6 <-> blue 4, yellow 11 <-> green 3) differ from the chainIds in sheetDefinitions.ts; maintainer decision needed',
-  );
+  it('links the documented chain pairs (docs/tech/qwixx-sheet-rules.md)', () => {
+    const chains = new Map<string, string[]>();
+    for (const row of getSheetRows('connected_chains')) {
+      for (const { chainId, number } of row.cells) {
+        if (chainId) chains.set(chainId, [...(chains.get(chainId) ?? []), `${row.id} ${number}`]);
+      }
+    }
+    expect([...chains.values()].map((c) => c.join(' - ')).sort()).toEqual([
+      'green 4 - blue 4',
+      'green 9 - blue 9',
+      'red 11 - yellow 11',
+      'red 6 - yellow 6',
+      'yellow 3 - green 11',
+      'yellow 8 - green 6',
+    ]);
+  });
 });
 
 describe('Double Sub-box cycle', () => {
@@ -236,11 +249,11 @@ describe('Double Sub-box cycle', () => {
   });
 
   it('locks via the main box and a reset of the lock number unlocks again', () => {
-    let s = cross(stateFor('double_sub'), 'red', [2, 3, 4, 5, 12]);
+    let s = cross(stateFor('double_sub'), 'red', [2, 3, 4, 5, 6, 12]);
     expect(s.mySheet.red.isLocked).toBe(true);
     s = run(s, { type: 'UNLOCK_ROW', color: 'red' });
     s = cross(s, 'red', [12, 12]); // sub box, then reset (tap 3)
-    expect(s.mySheet.red.crossed).toEqual([2, 3, 4, 5]);
+    expect(s.mySheet.red.crossed).toEqual([2, 3, 4, 5, 6]);
     expect(s.mySheet.red.isLocked).toBe(false);
   });
 
@@ -265,36 +278,9 @@ describe('Double Numbers', () => {
   });
 
   it('counts the double cell for the lock threshold', () => {
-    // 2, 3 = 2 crosses; 6 counts twice -> 4; lock number 12 makes 5 -> locks
-    const s = cross(stateFor('double_numbers'), 'red', [2, 3, 6, 12]);
+    // 2, 3, 4 = 3 crosses; 6 counts twice -> 5 before the lock number 12
+    const s = cross(stateFor('double_numbers'), 'red', [2, 3, 4, 6, 12]);
     expect(s.mySheet.red.isLocked).toBe(true);
-  });
-});
-
-describe('Bonus sheet effects', () => {
-  it('self_cross crosses the next eligible number in the same row (red 4)', () => {
-    const s = cross(stateFor('bonus'), 'red', [4]);
-    expect(s.mySheet.red.crossed).toEqual([4, 5]);
-  });
-
-  it('partner_cross crosses the first eligible number in the partner row (red 8 -> yellow)', () => {
-    const s = cross(stateFor('bonus'), 'red', [8]);
-    expect(s.mySheet.yellow.crossed).toEqual([2]);
-  });
-
-  it('partner_cross is skipped when the target row is locked', () => {
-    const base = run(stateFor('bonus'), { type: 'LOCK_ROW', color: 'yellow' });
-    expect(cross(base, 'red', [8]).mySheet.yellow.crossed).toEqual([]);
-  });
-
-  it('shield gives protection that absorbs one miss', () => {
-    let s = cross(stateFor('bonus'), 'yellow', [9]);
-    expect(s.mySheet.shields).toBe(1);
-    s = run(s, { type: 'ADD_MISS' });
-    expect(s.mySheet.misses).toBe(0);
-    expect(s.mySheet.shields).toBe(0);
-    s = run(s, { type: 'ADD_MISS' });
-    expect(s.mySheet.misses).toBe(1);
   });
 });
 

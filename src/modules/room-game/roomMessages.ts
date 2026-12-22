@@ -15,6 +15,15 @@ export interface RoomTransport {
 export const isStateMessage = (msg: unknown): boolean =>
   typeof msg === 'object' && msg !== null && (msg as { kind?: unknown }).kind === 'state';
 
+/**
+ * What the star's host repeats to a guest that connects later: the last state, or the last views of
+ * a sealed game. Without them a guest that follows to a new host shows the old host's last view
+ * until the next move. Not for MQTT, where a retained message outlives the game.
+ */
+export const isReplayedOnStar = (msg: unknown): boolean =>
+  isStateMessage(msg) ||
+  (typeof msg === 'object' && msg !== null && (msg as { kind?: unknown }).kind === 'views');
+
 /** The one device a message is addressed to; none without a `to` or with `to: 'all'`. */
 export const targetOf = (msg: unknown): string | undefined => {
   if (typeof msg !== 'object' || msg === null) return undefined;

@@ -16,7 +16,7 @@ const play = (state: GarticGameState): GarticGameState => {
 };
 
 describe('garticEngine audit', () => {
-  it('nobody works on a book they already wrote in, also after a mid-game join', () => {
+  it('nobody works on a book they already wrote in, also after a late join', () => {
     const players = [
       { id: 'p1', name: 'P1', ready: true },
       { id: 'p2', name: 'P2', ready: true },

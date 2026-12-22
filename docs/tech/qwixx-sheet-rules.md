@@ -9,8 +9,8 @@ generated:
   at: 2026-09-27T10:00:00Z
   by: previous-agent
 verified:
-  at: 2026-11-15
-  method: '2026-10-18 audit: paths, links and identifiers resolved against code, content spot-checked; prose not re-verified line by line'
+  at: 2026-12-22
+  method: 'Lock rule, stairs and chain pairs checked against logic/qwixxRules.ts and sheetDefinitions.ts on 2026-12-22; rest: 2026-10-18 audit: paths, links and identifiers resolved against code, content spot-checked; prose not re-verified line by line'
 ---
 
 # Qwixx Spielvarianten & Sheet-Regelwerk
@@ -27,7 +27,7 @@ Dieses Dokument ist das verbindliche **Regelwerk und die Spezifikation aller Qwi
 | `gemixxt_a`        | **Qwixx Gemixxt — Variante A**    | Mehrfarbige Reihen (Zahlen sortiert, Farben wechseln in Segmenten) | Farbabhängige Farbwürfel-Entfernung                    |
 | `gemixxt_b`        | **Qwixx Gemixxt — Variante B**    | Gemischte Zahlen (Farben fix, Zahlenreihenfolge wild gewürfelt)    | Spezifische Abschlusszahlen (z. B. 2, 10, 3, 4)        |
 | `big_points`       | **Qwixx Big Points**              | 2 zweifarbige Zusatzreihen (Rot-Gelb & Grün-Blau)                  | Kreuze in Zusatzreihen zählen für BEIDE Nachbarfarben  |
-| `connected_stairs` | **Qwixx Connected — Treppe**      | 11 optisch verbundene Treppenfelder quer über Reihen               | 5. Wertungskategorie für Treppenkreuze (bis +66 Pkt)   |
+| `connected_stairs` | **Qwixx Connected — Treppe**      | 12 optisch verbundene Treppenfelder quer über Reihen               | 5. Wertungskategorie für Treppenkreuze (bis +78 Pkt)   |
 | `connected_chains` | **Qwixx Connected — Kette**       | Gekoppelte Zahlenpaare zwischen Reihen                             | Zwangskreuz im verbundenen Zielfeld                    |
 | `double_sub`       | **Qwixx Double — Zusatzkästchen** | Kleine Unterkästchen unter Zahlen bei erneutem Wurf                | Bis zu 16+ zählende Kreuze pro Reihe                   |
 | `double_numbers`   | **Qwixx Double — Doppelzahlen**   | Bestimmte Felder enthalten Doppelzahlen                            | Zählen sofort als 2 Kreuze                             |
@@ -61,10 +61,10 @@ Dieses Dokument ist das verbindliche **Regelwerk und die Spezifikation aller Qwi
 #### 3. Reihe abschließen (Lock)
 
 - Um eine Reihe abzuschließen, muss der Spieler die **letzte Zahl ganz rechts** (12 bei Rot/Gelb, 2 bei Grün/Blau) ankreuzen.
-- **Bedingung**: Der Spieler muss in dieser Reihe bereits mindestens **5 Kreuze** vorweisen können (inklusive der letzten Zahl).
+- **Bedingung** (offizielle Regel, seit #1175): Vor der letzten Zahl müssen in dieser Reihe schon mindestens **5 Kreuze** stehen, die letzte Zahl nicht mitgezählt. Vorher lässt sie sich nicht ankreuzen (`canCrossInRow` in `logic/qwixxRules.ts`).
 - Beim Abschließen wird zusätzlich das **Schlosssymbol** angekreuzt (zählt als weiteres reguläres Kreuz für die Endwertung).
 - Der entsprechende Farbwürfel wird für alle Spieler entfernt und die Reihe ist für alle gesperrt.
-- **In der App**: Ankreuzen der letzten Zahl sperrt die Reihe automatisch mit Bonus-Kreuz. Hat ein anderer Spieler die Reihe geschlossen, tippt man selbst auf das Schloss: die Reihe ist gesperrt, aber **ohne** Bonus-Kreuz (gestrichelter Rahmen). Der Bonus zählt nur, wenn eine Schlusszahl mit genug Kreuzen angekreuzt ist (`hasLockBonus` in `logic/qwixxReducer.ts`). **Longo**: Rot/Gelb schließen mit 15 oder 16, Grün/Blau mit 3 oder 2 (`lockNumbers` in `sheetDefinitions.ts`, mindestens 6 Kreuze); erneutes Tippen entsperrt die Reihe.
+- **In der App**: Ankreuzen der letzten Zahl sperrt die Reihe automatisch mit Bonus-Kreuz. Hat ein anderer Spieler die Reihe geschlossen, tippt man selbst auf das Schloss: die Reihe ist gesperrt, aber **ohne** Bonus-Kreuz (gestrichelter Rahmen). Der Bonus zählt nur, wenn eine Schlusszahl mit genug Kreuzen angekreuzt ist (`hasLockBonus` in `logic/qwixxScoring.ts`). **Longo**: Rot/Gelb schließen mit 15 oder 16, Grün/Blau mit 3 oder 2 (`lockNumbers` in `sheetDefinitions.ts`, mindestens 6 Kreuze davor); erneutes Tippen entsperrt die Reihe.
 
 #### 4. Wertung
 
@@ -111,7 +111,7 @@ Die Zahlenwerte bleiben wie im Grundspiel auf- bzw. absteigend sortiert, jedoch 
 - **Farbiger Würfel + weißer Würfel**: Darf **NUR** in einem Feld angekreuzt werden, das genau die Farbe dieses Farbwürfels besitzt!
   - _Beispiel_: Ein roter Würfel (4) + weißer Würfel (3) = 7 darf in Reihe 4 (wo 7 rot ist) angekreuzt werden, nicht aber in Reihe 1 (wo 7 gelb ist).
 - **Reihenabschluss**:
-  - Wird eine Reihe abgeschlossen (letzte Zahl rechts mit mind. 5 Kreuzen), wird der Farbwürfel der **Schlossfarbe** (Farbe des letzten Feldes) aus dem Spiel genommen.
+  - Wird eine Reihe abgeschlossen (letzte Zahl rechts, davor mind. 5 Kreuze), wird der Farbwürfel der **Schlossfarbe** (Farbe des letzten Feldes) aus dem Spiel genommen.
   - Die abgeschlossene Zeile ist für alle Spieler gesperrt. In den übrigen Zeilen können Felder dieser Farbe weiterhin über die weißen Würfel angekreuzt werden.
 
 #### 3. Wertung
@@ -140,7 +140,7 @@ Die vier Reihen behalten ihre durchgehende Grundfarbe, die Zahlenreihenfolge ist
     - Gelb: mit der **10**
     - Grün: mit der **3**
     - Blau: mit der **4**
-  - Mindestanzahl von 5 Kreuzen in dieser Reihe ist weiterhin erforderlich.
+  - Mindestens 5 Kreuze vor der Abschlusszahl sind weiterhin erforderlich.
   - Schloss-Symbol gibt +1 Kreuz und sperrt die Reihe / entfernt den Farbwürfel.
 
 ---
@@ -177,7 +177,7 @@ Die vier Reihen behalten ihre durchgehende Grundfarbe, die Zahlenreihenfolge ist
 #### 1. Aufbau
 
 - 4 Standard-Reihen (Rot 2..12, Gelb 2..12, Grün 12..2, Blau 12..2).
-- **11 Treppenfelder** sind optisch mit einem dicken Rand hervorgehoben und bilden eine durchgehende Diagonale/Treppe:
+- **12 Treppenfelder** sind optisch mit einem dicken Rand hervorgehoben und bilden eine durchgehende Diagonale/Treppe:
   - Rot: `[2, 3, 4]`
   - Gelb: `[5, 6, 7]`
   - Grün: `[7, 6, 5]`
@@ -187,8 +187,8 @@ Die vier Reihen behalten ihre durchgehende Grundfarbe, die Zahlenreihenfolge ist
 
 - Das Spiel folgt den Standardregeln.
 - **5. Wertungskategorie (Treppenwertung)**:
-  - Bei Spielende wird gezählt, wie viele der 11 Treppenfelder angekreuzt wurden.
-  - Die Anzahl der Treppenkreuze wird mit der Standard-Punktetabelle (1=1, 2=3, ..., 11=66 Pkt) berechnet und als separater Bonus addiert.
+  - Bei Spielende wird gezählt, wie viele der 12 Treppenfelder angekreuzt wurden.
+  - Die Anzahl der Treppenkreuze wird mit der Standard-Punktetabelle (1=1, 2=3, ..., 12=78 Pkt) berechnet und als separater Bonus addiert.
 - Gesamtpunktzahl = $\text{Rot} + \text{Gelb} + \text{Grün} + \text{Blau} + \text{Treppe} - \text{Fehlwürfe}$.
 
 ---
@@ -198,17 +198,18 @@ Die vier Reihen behalten ihre durchgehende Grundfarbe, die Zahlenreihenfolge ist
 #### 1. Aufbau
 
 - 4 Standard-Reihen mit festen Verbindungslinien (Ketten) zwischen Paaren von Feldern:
-  - Rot 4 $\leftrightarrow$ Gelb 6
-  - Rot 9 $\leftrightarrow$ Blau 7
-  - Gelb 3 $\leftrightarrow$ Grün 10
-  - Grün 6 $\leftrightarrow$ Blau 4
-  - Gelb 11 $\leftrightarrow$ Grün 3
+  - Rot 6 $\leftrightarrow$ Gelb 6
+  - Rot 11 $\leftrightarrow$ Gelb 11
+  - Gelb 3 $\leftrightarrow$ Grün 11
+  - Gelb 8 $\leftrightarrow$ Grün 6
+  - Grün 9 $\leftrightarrow$ Blau 9
+  - Grün 4 $\leftrightarrow$ Blau 4
 
 #### 2. Besondere Regeln
 
 - **Ketten-Effekt**: Kreuzt ein Spieler ein Feld an, das durch eine Kette verbunden ist, **muss** er sofort auch das verbundene Partnerfeld in der anderen Reihe ankreuzen.
 - Das Partnerfeld darf auch dann angekreuzt werden, wenn in jener Reihe dadurch weiter links liegende Felder übersprungen werden.
-- Befindet sich die Zielreihe bereits rechts vom Partnerfeld, ist der Kettensprung nicht mehr möglich (bzw. das auslösende Feld darf nicht gewählt werden).
+- Befindet sich die Zielreihe bereits rechts vom Partnerfeld, entfällt der Kettensprung; das auslösende Kreuz bleibt. Dasselbe gilt, wenn das Partnerfeld eine noch gesperrte Schlusszahl ist.
 
 ---
 

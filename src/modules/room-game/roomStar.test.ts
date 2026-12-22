@@ -158,6 +158,17 @@ describe('star-aware room transport', () => {
     expect(anna.got).toEqual([state(2)]);
   });
 
+  it('gives a guest that links later the last views of a sealed game, but no mirror', async () => {
+    const { host, device, openStar, linkGuest } = setup();
+    openStar();
+    const views = { kind: 'views', from: 'host', rev: 4 };
+    host.transport.publish('game', views);
+    host.transport.publish('game', { kind: 'mirror', from: 'host', to: 'ben', rev: 4 });
+    const anna = device('anna');
+    await linkGuest(anna);
+    await expect.poll(() => anna.got).toEqual([views]);
+  });
+
   it('falls back to the brokers when the guest loses its link, without a new subscribe', async () => {
     const { host, device, openStar, linkGuest } = setup();
     const anna = device('anna');

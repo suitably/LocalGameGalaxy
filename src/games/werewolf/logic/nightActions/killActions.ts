@@ -8,7 +8,8 @@ export const handleKill: Handler<'KILL'> = (draft, nightAction, role, state) => 
   // Add to night action log to be processed in morning
   if (!nightAction.targetId) return;
   const targetPlayer = state.players.find((p) => p.id === nightAction.targetId);
-  if (targetPlayer?.powerState?.isProtected) {
+  // The witch's poison is no attack: protection does not stop it.
+  if (role !== 'WITCH' && targetPlayer?.powerState?.isProtected) {
     // Target is protected, kill fails
     return;
   }

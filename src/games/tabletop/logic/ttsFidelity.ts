@@ -4,6 +4,7 @@
  * Unique ids, card orientation, dense seats, rule text and text labels for `ttsParser.ts`
  * (#683). Pure functions; the id registry is module state reset once per import.
  */
+import { normalizeDeg } from './angle';
 import type { LabelWidget, ScriptZone } from './types';
 import type { TTSObjectState, TTSSaveFile, TTSTransform } from './ttsTypes';
 
@@ -28,8 +29,6 @@ export function claimId(guid: string): string {
 }
 
 // ─── Orientation ─────────────────────────────────────────────────────
-
-const normalizeDeg = (deg: number) => ((Math.round(deg || 0) % 360) + 360) % 360;
 
 /**
  * `rotZ` ≈ 180 is a card lying face down; `rotY` is the turn on the table, where 180 is upright

@@ -1,7 +1,5 @@
 import React from 'react';
-import { alpha, Box, Typography, IconButton } from '@mui/material';
-import { useTranslation } from 'react-i18next';
-import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDownRounded';
+import { alpha, Box, Typography } from '@mui/material';
 import { ScoreDisplay, type ScoreDisplayHandle } from '../ScoreDisplay';
 import { type PlayerRuntime } from '../hooks/PlayerRuntime';
 import { TV_GUTTER_PX } from '../../../../lib/themeTv';
@@ -11,7 +9,8 @@ export interface SessionTopControlsProps {
   title: string;
   uiScale?: number;
   tvLayout?: boolean;
-  onMinimize?: () => void;
+  /** The GlobalHeader names the song above: only the scores stay here. */
+  hasHeader?: boolean;
   scoreDisplayRef: React.RefObject<ScoreDisplayHandle | null>;
   visiblePlayers: PlayerRuntime[];
   progressLineRef: React.RefObject<HTMLDivElement | null>;
@@ -23,13 +22,12 @@ export const SessionTopControls: React.FC<SessionTopControlsProps> = ({
   title,
   uiScale = 1.0,
   tvLayout = false,
-  onMinimize,
+  hasHeader = false,
   scoreDisplayRef,
   visiblePlayers,
   progressLineRef,
   isUIVisible = true,
 }) => {
-  const { t } = useTranslation();
   const fade = { opacity: isUIVisible ? 1 : 0, transition: 'opacity 0.5s ease-in-out' };
   return (
     <>
@@ -44,40 +42,23 @@ export const SessionTopControls: React.FC<SessionTopControlsProps> = ({
           p: tvLayout ? `24px ${TV_GUTTER_PX}px` : { xs: 1, sm: 2 },
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'space-between',
+          justifyContent: hasHeader ? 'flex-end' : 'space-between',
           gap: 1,
-          // Only the bar, title and minimize button hide; the scores stay on the video.
-          bgcolor: isUIVisible ? 'rgba(0,0,0,0.5)' : 'transparent',
-          pointerEvents: isUIVisible ? 'auto' : 'none',
+          // Only the bar and title hide; the scores stay on the video.
+          bgcolor: isUIVisible && !hasHeader ? 'rgba(0,0,0,0.5)' : 'transparent',
+          pointerEvents: isUIVisible && !hasHeader ? 'auto' : 'none',
           transition: 'background-color 0.5s ease-in-out',
         }}
       >
-        <Box
-          sx={{
-            display: 'flex',
-            alignItems: 'center',
-            flex: tvLayout ? '1 1 0' : undefined,
-            ...fade,
-          }}
-        >
-          {onMinimize && !tvLayout && (
-            <IconButton
-              aria-label={t('melodiq.a11y.minimise')}
-              onClick={onMinimize}
-              color="inherit"
-              sx={{ ml: 1 }}
-            >
-              <KeyboardArrowDownIcon />
-            </IconButton>
-          )}
-        </Box>
-        {tvLayout ? (
+        {/* TV: an empty left column keeps the title centred */}
+        {tvLayout && <Box sx={{ flex: '1 1 0' }} />}
+        {hasHeader ? null : tvLayout ? (
           // the TV theme scales the variant (x1.5, 20px floor); no hard-coded size (#554)
           <Typography variant="h5" noWrap sx={{ minWidth: 0, fontWeight: 600, ...fade }}>
             {artist} - {title}
           </Typography>
         ) : (
-          // Phone and desktop: one line each, so a long title never pushes the stage down.
+          // A screen without a header: one line each, so a long title never pushes the stage down.
           <Box sx={{ flex: 1, minWidth: 0, ...fade }}>
             <Typography variant="subtitle1" noWrap sx={{ fontWeight: 600, lineHeight: 1.3 }}>
               {title}

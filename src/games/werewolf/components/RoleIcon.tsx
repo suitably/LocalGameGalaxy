@@ -15,6 +15,7 @@ import FavoriteIcon from '@mui/icons-material/FavoriteRounded';
 import LocalFireDepartmentIcon from '@mui/icons-material/LocalFireDepartmentRounded';
 import NightlightIcon from '@mui/icons-material/NightlightRoundRounded';
 import PersonIcon from '@mui/icons-material/PersonRounded';
+import PersonOffIcon from '@mui/icons-material/PersonOffRounded';
 import PersonSearchIcon from '@mui/icons-material/PersonSearchRounded';
 import PestControlRodentIcon from '@mui/icons-material/PestControlRodentRounded';
 import PetsIcon from '@mui/icons-material/PetsRounded';
@@ -34,6 +35,7 @@ const ROLE_ICONS: Record<string, SvgIconComponent> = {
   SEER: VisibilityIcon,
   CUPID: FavoriteIcon,
   LOVERS: FavoriteIcon,
+  NOBODY: PersonOffIcon,
   HUNTER: TrackChangesIcon,
   LITTLE_GIRL: ChildCareIcon,
   DETECTIVE: PersonSearchIcon,

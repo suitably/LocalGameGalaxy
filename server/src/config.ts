@@ -133,6 +133,10 @@ export class ConfigManager {
           if (key.allowTabletopGameDeletion === undefined) {
             key.allowTabletopGameDeletion = key.allowSongDeletion === true;
           }
+          // Same for editing song files (#1175).
+          if (key.allowSongEditing === undefined) {
+            key.allowSongEditing = key.allowSongDeletion === true;
+          }
         }
       } catch (e) {
         console.error(`[Config] Failed to parse config at ${foundConfig}:`, e);
@@ -376,7 +380,13 @@ export class ConfigManager {
     allowManagement?: boolean,
     allowSongDeletion?: boolean,
     extra: Partial<
-      Pick<ApiKey, 'allowTabletopSaves' | 'allowTabletopTemplates' | 'allowTabletopGameDeletion'>
+      Pick<
+        ApiKey,
+        | 'allowTabletopSaves'
+        | 'allowTabletopTemplates'
+        | 'allowTabletopGameDeletion'
+        | 'allowSongEditing'
+      >
     > = {},
   ): ApiKey {
     if (!this.fileConfig.apiKeys) {
@@ -393,6 +403,7 @@ export class ConfigManager {
       allowTabletopSaves: extra.allowTabletopSaves === true,
       allowTabletopTemplates: extra.allowTabletopTemplates === true,
       allowTabletopGameDeletion: extra.allowTabletopGameDeletion === true,
+      allowSongEditing: extra.allowSongEditing === true,
       createdAt: new Date().toISOString(),
     };
     this.fileConfig.apiKeys.push(keyObj);
@@ -418,6 +429,7 @@ export class ConfigManager {
         'allowTabletopSaves',
         'allowTabletopTemplates',
         'allowTabletopGameDeletion',
+        'allowSongEditing',
       ];
       for (const flag of flags) {
         if (updates[flag] !== undefined) {

@@ -27,6 +27,19 @@ function parseRange(
 }
 
 /**
+ * SVG and other XML types can carry scripts that would run on this origin when opened directly:
+ * sandbox them. As an image (`<img>`, CSS) they keep working.
+ */
+function scriptGuard(mimeType: string): Record<string, string> {
+  if (!/[/+]xml\b/i.test(mimeType)) return {};
+  return {
+    'Content-Security-Policy':
+      "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox",
+    'X-Content-Type-Options': 'nosniff',
+  };
+}
+
+/**
  * Streams a file with HTTP range support (audio seeking). The caller has already checked
  * that `filePath` is allowed; this only reads it.
  */
@@ -53,6 +66,7 @@ export async function streamFile(
       'Accept-Ranges': 'bytes',
       'Content-Length': String(end - start + 1),
       'Content-Type': mimeType,
+      ...scriptGuard(mimeType),
       'Cache-Control': cacheControl,
     });
   }
@@ -62,6 +76,7 @@ export async function streamFile(
     'Accept-Ranges': 'bytes',
     'Content-Length': String(fileSize),
     'Content-Type': mimeType,
+    ...scriptGuard(mimeType),
     'Cache-Control': cacheControl,
   });
 }

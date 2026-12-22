@@ -14,46 +14,47 @@ import type { Player, RoleDefinition, Role } from './types';
  * @returns `true` if the player is currently on the werewolf team.
  */
 export const isWerewolf = (player: Player, allRoles?: RoleDefinition[]): boolean => {
-    // If infected, they count as a werewolf regardless of original role
-    if (player.powerState?.isInfected) {
-        return true;
-    }
+  // If infected, they count as a werewolf regardless of original role
+  if (player.powerState?.isInfected) {
+    return true;
+  }
 
-    const roleId = player.role;
-    if (!roleId) return false;
+  const roleId = player.role;
+  if (!roleId) return false;
 
-    // Fast path for standard roles
-    if (roleId === 'WEREWOLF' || roleId === 'BLACK_WEREWOLF' || roleId === 'WHITE_WEREWOLF') {
-        return true;
-    }
+  // Fast path for standard roles
+  if (roleId === 'WEREWOLF' || roleId === 'BLACK_WEREWOLF' || roleId === 'WHITE_WEREWOLF') {
+    return true;
+  }
 
-    // Wolfdog chooses camp on first night
-    if (roleId === 'WOLFDOG' && player.powerState?.chosenCamp === 'WEREWOLF') {
-        return true;
-    }
+  // Wolfdog chooses camp on first night
+  if (roleId === 'WOLFDOG' && player.powerState?.chosenCamp === 'WEREWOLF') {
+    return true;
+  }
 
-    // Check for inheritance
-    if (allRoles) {
-        const checkInheritance = (id: string, visited: Set<string>): boolean => {
-            if (visited.has(id)) return false; // Avoid infinite loops
-            visited.add(id);
+  // Check for inheritance
+  if (allRoles) {
+    const checkInheritance = (id: string, visited: Set<string>): boolean => {
+      if (visited.has(id)) return false; // Avoid infinite loops
+      visited.add(id);
 
-            const roleDef = allRoles.find(r => r.id === id);
-            if (!roleDef) return false;
+      const roleDef = allRoles.find((r) => r.id === id);
+      if (!roleDef) return false;
 
-            if (roleDef.alignment === 'WEREWOLF') return true;
-            if (roleDef.inheritsFrom) {
-                // If it inherits from a known werewolf role
-                if (roleDef.inheritsFrom === 'WEREWOLF' || roleDef.inheritsFrom === 'BLACK_WEREWOLF') return true;
-                return checkInheritance(roleDef.inheritsFrom, visited);
-            }
-            return false;
-        };
+      if (roleDef.alignment === 'WEREWOLF') return true;
+      if (roleDef.inheritsFrom) {
+        // If it inherits from a known werewolf role
+        if (roleDef.inheritsFrom === 'WEREWOLF' || roleDef.inheritsFrom === 'BLACK_WEREWOLF')
+          return true;
+        return checkInheritance(roleDef.inheritsFrom, visited);
+      }
+      return false;
+    };
 
-        return checkInheritance(roleId, new Set<string>());
-    }
+    return checkInheritance(roleId, new Set<string>());
+  }
 
-    return false;
+  return false;
 };
 
 /**
@@ -69,33 +70,34 @@ export const isWerewolf = (player: Player, allRoles?: RoleDefinition[]): boolean
  * @returns `true` if the role is of werewolf alignment.
  */
 export const isWerewolfRole = (roleId: Role, allRoles: RoleDefinition[]): boolean => {
-    // Fast path for standard roles
-    if (roleId === 'WEREWOLF' || roleId === 'BLACK_WEREWOLF' || roleId === 'WHITE_WEREWOLF') {
+  // Fast path for standard roles
+  if (roleId === 'WEREWOLF' || roleId === 'BLACK_WEREWOLF' || roleId === 'WHITE_WEREWOLF') {
+    return true;
+  }
+
+  // Wolfdog can be a werewolf
+  if (roleId === 'WOLFDOG') {
+    return true;
+  }
+
+  // Check custom roles and inheritance
+  const checkRole = (id: string, visited: Set<string>): boolean => {
+    if (visited.has(id)) return false;
+    visited.add(id);
+
+    const roleDef = allRoles.find((r) => r.id === id);
+    if (!roleDef) return false;
+
+    if (roleDef.alignment === 'WEREWOLF') return true;
+    if (roleDef.inheritsFrom) {
+      if (roleDef.inheritsFrom === 'WEREWOLF' || roleDef.inheritsFrom === 'BLACK_WEREWOLF')
         return true;
+      return checkRole(roleDef.inheritsFrom, visited);
     }
+    return false;
+  };
 
-    // Wolfdog can be a werewolf
-    if (roleId === 'WOLFDOG') {
-        return true;
-    }
-
-    // Check custom roles and inheritance
-    const checkRole = (id: string, visited: Set<string>): boolean => {
-        if (visited.has(id)) return false;
-        visited.add(id);
-
-        const roleDef = allRoles.find(r => r.id === id);
-        if (!roleDef) return false;
-
-        if (roleDef.alignment === 'WEREWOLF') return true;
-        if (roleDef.inheritsFrom) {
-            if (roleDef.inheritsFrom === 'WEREWOLF' || roleDef.inheritsFrom === 'BLACK_WEREWOLF') return true;
-            return checkRole(roleDef.inheritsFrom, visited);
-        }
-        return false;
-    };
-
-    return checkRole(roleId, new Set<string>());
+  return checkRole(roleId, new Set<string>());
 };
 
 /**
@@ -110,35 +112,49 @@ export const isWerewolfRole = (roleId: Role, allRoles: RoleDefinition[]): boolea
  * @returns A deduplicated array of all player IDs who should die, including cascade deaths.
  */
 export const getDeathCascade = (initialVictims: string[], players: Player[]): string[] => {
-    const playerMap = new Map<string, Player>();
-    for (let i = 0; i < players.length; i++) {
-        playerMap.set(players[i].id, players[i]);
-    }
+  const playerMap = new Map<string, Player>();
+  for (let i = 0; i < players.length; i++) {
+    playerMap.set(players[i].id, players[i]);
+  }
 
-    const toDie = new Set<string>(initialVictims);
-    const queue = [...initialVictims];
-    let head = 0;
+  const toDie = new Set<string>(initialVictims);
+  const queue = [...initialVictims];
+  let head = 0;
 
-    while (head < queue.length) {
-        const victimId = queue[head++];
-        const victim = playerMap.get(victimId);
+  while (head < queue.length) {
+    const victimId = queue[head++];
+    const victim = playerMap.get(victimId);
 
-        if (victim?.powerState?.loverIds) {
-            for (const loverId of victim.powerState.loverIds) {
-                // If lover is not already marked for death and is currently alive (or in the game)
-                if (!toDie.has(loverId)) {
-                    const lover = playerMap.get(loverId);
-                    if (lover && lover.isAlive) {
-                        toDie.add(loverId);
-                        queue.push(loverId);
-                    }
-                }
-            }
+    if (victim?.powerState?.loverIds) {
+      for (const loverId of victim.powerState.loverIds) {
+        // If lover is not already marked for death and is currently alive (or in the game)
+        if (!toDie.has(loverId)) {
+          const lover = playerMap.get(loverId);
+          if (lover && lover.isAlive) {
+            toDie.add(loverId);
+            queue.push(loverId);
+          }
         }
+      }
     }
+  }
 
-    return Array.from(toDie);
+  return Array.from(toDie);
 };
+
+/** Camp of a player for the couple rule: the White Werewolf plays for itself. */
+const campOf = (player: Player, allRoles: RoleDefinition[]) => {
+  if (player.role === 'WHITE_WEREWOLF') return 'WHITE_WEREWOLF';
+  return isWerewolf(player, allRoles) ? 'WEREWOLVES' : 'VILLAGERS';
+};
+
+/** Whether two living lovers belong to different camps and so play for each other. */
+const hasMixedCouple = (alivePlayers: Player[], allRoles: RoleDefinition[]) =>
+  alivePlayers.some((a) =>
+    alivePlayers.some(
+      (b) => a.powerState.loverIds?.includes(b.id) && campOf(a, allRoles) !== campOf(b, allRoles),
+    ),
+  );
 
 /**
  * Evaluates all win conditions and returns the winning faction, or `null` if the game continues.
@@ -149,8 +165,12 @@ export const getDeathCascade = (initialVictims: string[], players: Player[]): st
  * Conditions are evaluated in order; the first match wins:
  * 1. **Angel**: Eliminated during `VOTING` in Round 1.
  * 2. **Easter Bunny**: All alive players hold an egg (given by Easter Bunny's `GIVE_EGG` action).
- * 3. **Villagers**: All werewolves are dead.
- * 4. **Werewolves**: Werewolf count ≥ Villager count (and at least 1 werewolf alive).
+ * 3. **Nobody**: No player is alive.
+ * 4. **Lovers**: A couple of different camps are the only two alive.
+ * 5. **White Werewolf**: It is the only one alive.
+ * 6. **Villagers**: All werewolves are dead.
+ * 7. **Werewolves**: Werewolf count ≥ Villager count. While a mixed couple lives they need every
+ *    non-wolf dead; while the White Werewolf lives the pack cannot win.
  *
  * @param players - Current full player list.
  * @param allRoles - All role definitions for alignment lookups.
@@ -160,43 +180,49 @@ export const getDeathCascade = (initialVictims: string[], players: Player[]): st
  * @returns The winning faction key, or `null` if no win condition is met.
  */
 export const getWinningFaction = (
-    players: Player[],
-    allRoles: RoleDefinition[],
-    phase: import('./types').GamePhase | null = null,
-    round: number = 0,
-    latestVictims: string[] = []
+  players: Player[],
+  allRoles: RoleDefinition[],
+  phase: import('./types').GamePhase | null = null,
+  round: number = 0,
+  latestVictims: string[] = [],
 ): import('./types').GameState['winner'] => {
-    const alivePlayers = players.filter(p => p.isAlive);
+  const alivePlayers = players.filter((p) => p.isAlive);
 
-    // 1. Angel Win: If an Angel is eliminated during the first day's vote
-    if (phase === 'VOTING' && round === 1) {
-        const deadAngel = players.find(p => p.role === 'ANGEL' && !p.isAlive && latestVictims.includes(p.id));
-        if (deadAngel) {
-            return 'ANGEL';
-        }
+  // 1. Angel Win: If an Angel is eliminated during the first day's vote
+  if (phase === 'VOTING' && round === 1) {
+    const deadAngel = players.find(
+      (p) => p.role === 'ANGEL' && !p.isAlive && latestVictims.includes(p.id),
+    );
+    if (deadAngel) {
+      return 'ANGEL';
     }
+  }
 
-    // 2. Easter Bunny Check: If Easter Bunny is alive AND everyone (alive) has an egg
-    const easterBunny = alivePlayers.find(p => p.role === 'EASTER_BUNNY');
-    if (easterBunny) {
-        // Check if all alive players have an egg
-        const allHaveEggs = alivePlayers.every(p => p.powerState.hasEgg);
-        if (allHaveEggs) {
-            return 'EASTER_BUNNY';
-        }
+  // 2. Easter Bunny Check: If Easter Bunny is alive AND everyone (alive) has an egg
+  const easterBunny = alivePlayers.find((p) => p.role === 'EASTER_BUNNY');
+  if (easterBunny) {
+    // Check if all alive players have an egg
+    const allHaveEggs = alivePlayers.every((p) => p.powerState.hasEgg);
+    if (allHaveEggs) {
+      return 'EASTER_BUNNY';
     }
+  }
 
-    // Default Win Conditions
-    const aliveWerewolves = alivePlayers.filter(p => isWerewolf(p, allRoles)).length;
-    const aliveVillagers = alivePlayers.filter(p => !isWerewolf(p, allRoles)).length;
+  if (alivePlayers.length === 0) return 'NOBODY';
 
-    if (aliveWerewolves === 0 && alivePlayers.length > 0) {
-        return 'VILLAGERS';
-    } else if (aliveWerewolves >= aliveVillagers && aliveWerewolves > 0) {
-        return 'WEREWOLVES';
-    }
+  const mixedCouple = hasMixedCouple(alivePlayers, allRoles);
+  // Two alive and a mixed couple among them: they are the couple.
+  if (mixedCouple && alivePlayers.length === 2) return 'LOVERS';
 
-    // TODO: Add other win conditions (White Werewolf, Ripper, etc.) here as we refactor
+  const whiteWolfAlive = alivePlayers.some((p) => p.role === 'WHITE_WEREWOLF');
+  if (whiteWolfAlive && alivePlayers.length === 1) return 'WHITE_WEREWOLF';
 
-    return null;
+  // Default Win Conditions
+  const aliveWerewolves = alivePlayers.filter((p) => isWerewolf(p, allRoles)).length;
+  const aliveVillagers = alivePlayers.length - aliveWerewolves;
+
+  if (aliveWerewolves === 0) return 'VILLAGERS';
+  if (whiteWolfAlive) return null;
+  const packWins = aliveVillagers === 0 || (!mixedCouple && aliveWerewolves >= aliveVillagers);
+  return packWins ? 'WEREWOLVES' : null;
 };

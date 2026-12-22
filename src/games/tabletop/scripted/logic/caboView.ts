@@ -6,7 +6,14 @@
  */
 import { cardText } from './cardDeck';
 import { PENALTY, START_PEEK, TARGET, powerOf, type CaboState } from './caboRules';
-import { emptyView, msg, type ActionView, type ScriptView, type SlotRef } from './scriptTypes';
+import {
+  emptyView,
+  lowestWins,
+  msg,
+  type ActionView,
+  type ScriptView,
+  type SlotRef,
+} from './scriptTypes';
 
 /** What `viewer` sees of `seat`'s slot. */
 function visible(s: CaboState, viewer: number | null, seat: number, slot: number): boolean {
@@ -103,8 +110,7 @@ export function caboView(s: CaboState, viewer: number | null): ScriptView {
     return v;
   }
   const best = Math.min(...s.totals);
-  v.status =
-    s.phase === 'matchEnd' ? msg('cabo.won', undefined, s.totals.indexOf(best)) : msg('roundOver');
+  v.status = s.phase === 'matchEnd' ? lowestWins('cabo', s.totals) : msg('roundOver');
   const r = s.result;
   v.summary = {
     title: v.status,

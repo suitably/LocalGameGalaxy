@@ -13,6 +13,8 @@ export interface Msg {
   params?: Record<string, string | number>;
   /** Seat whose name fills `{{name}}`. */
   seat?: number;
+  /** Several seats whose names fill `{{name}}` together. */
+  seats?: number[];
 }
 export type Text = string | Msg;
 
@@ -173,6 +175,15 @@ export const msg = (key: string, params?: Msg['params'], seat?: number): Msg => 
   ...(params ? { params } : {}),
   ...(seat === undefined ? {} : { seat }),
 });
+
+/** Match result where the lowest total wins: `<game>.won`, or `<game>.wonShared` on a tie. */
+export function lowestWins(game: string, totals: readonly number[]): Msg {
+  const best = Math.min(...totals);
+  const seats = totals.flatMap((total, seat) => (total === best ? [seat] : []));
+  return seats.length === 1
+    ? msg(`${game}.won`, undefined, seats[0])
+    : { key: `${game}.wonShared`, seats };
+}
 
 /** Buttons and selection only for a seat that is to act. */
 export function emptyView(seatCount: number): ScriptView {

@@ -6,7 +6,7 @@ resource: docs/tasks/TWO-HOSTS.md
 tags: [adr, party, host, handover, library, sharing, companion-server, transport]
 status: active
 generated:
-  at: 2026-12-21T12:40:00+01:00
+  at: 2026-12-22T00:30:00+01:00
   by: claude-code
 verified:
   at: 2026-12-21
@@ -49,7 +49,7 @@ The active host hands the room over on purpose (button in the lobby), or a stand
 3. The new host becomes `hostId` (higher epoch, as the lobby's takeover does today on the brokers).
 
 - **Planned handover** works with no internet as long as the old host is still there to send step 1.
-- **Host gone without warning:** guests already know the standby host's join data from its presence, so they can connect to it; the standby host takes over with the last lobby state it has. A running game's state lives only in the old host's memory today and is lost, unless that game's host state was mirrored to the standby host. Mirroring is a later slice, per game.
+- **Host gone without warning:** guests already know the standby host's join data from its presence, so they can connect to it; the standby host takes over with the last lobby state it has. A running room game goes on from the new host's copy of the state: every device has one in games without secrets, the standby host the host chose gets a sealed mirror in games with secrets (open point 1). The free Spieltisch and Melodiq restart in the lobby.
 - Path B guests (QR handshake with a browser host) cannot be handed over silently: they scan again or use the brokers.
 
 ### 3. "Played tonight": recipes are synced, files are not
@@ -82,7 +82,7 @@ While both are in the room, hosts keep one small shared list of what was used: s
 
 ## Open points
 
-1. **Mirroring a running game's host state** to the standby host (which games, how often, size). Without it an unplanned host loss ends the running game.
+1. ~~Mirroring a running game's host state~~ **Decided and built (#1147, 2026-12-22, by the agent on the maintainer's instruction):** all games on the shared room engine survive a host change. Games without secrets need no mirror, because every guest already receives the whole state. Games with secrets (Imposter, Werewolf, scripted cards) send it after each action to **one** device, the standby the host's player chose (or the player the host hands the room to), sealed for that device's known key and kept in memory only. **Accepted trade-off:** the app never shows the copy, but the owner of that device can read every role, word and hand with developer tools, as can whoever hosts; the lobby says so before the host confirms the choice. In games without secrets the new host's own copy becomes authoritative without a check. States are 0.6 to 2.1 thousand characters, so there is no debounce. The free Spieltisch, Melodiq and Melodiq Notes restart in the lobby. Reasons, sizes and limits: [HOST-STATE-MIRROR](../tasks/HOST-STATE-MIRROR.md).
 2. ~~Which sources a recipe can name~~ **Answered (slice 5, 2026-12-21):** the server kept no USDB id, so a song recipe could only name a USDB search by artist and title and the stream URL in `#VIDEO`; the other server cannot always fetch from that. Maintainer decision 2026-12-21: a download now stores `source` (`usdbId`, `youtubeUrl`) in `song.json` and recipes carry it; songs downloaded earlier stay with the search. Stored Workshop games carry `workshopId`; other tabletop games are own content. Recipe ids come from content names, not server ids. [sync-protocol](../tech/sync-protocol.md), [song-pipeline §4](../tech/song-pipeline.md)
 3. ~~Share token scope~~ **Decided (slice 7, 2026-12-21):** a separate share token, in memory only and bound to the redeeming device's address. API keys have no read-only scope (any valid key may create songs and upload files), so `/api/pair` keys are not reused. [server-security §3b](../tech/server-security.md#3b-library-share-for-one-other-device-adr-0015-two-hosts-slice-7)
 4. **Android:** both mechanisms need the Android host (ADR-0014 path A, later).

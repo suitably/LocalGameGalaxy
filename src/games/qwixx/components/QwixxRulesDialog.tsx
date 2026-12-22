@@ -18,6 +18,7 @@ import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlineRounde
 import { useTranslation } from 'react-i18next';
 import type { QwixxSheetType } from '../logic/types';
 import { getSheetDefinition } from '../logic/sheetDefinitions';
+import { minLockCrosses } from '../logic/qwixxScoring';
 import { QwixxMiniSheet } from './QwixxMiniSheet';
 import { DialogTitleBar } from '../../../components/common/DialogTitleBar';
 
@@ -135,6 +136,9 @@ export const QwixxRulesDialog: React.FC<QwixxRulesDialogProps> = ({
                   `games.qwixx.rules.${sheetType}.crossing`,
                   t('games.qwixx.rules.default.crossing'),
                 )}
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                {t('games.qwixx.rules_lock', { count: minLockCrosses(sheetType) })}
               </Typography>
             </Box>
           </Box>
