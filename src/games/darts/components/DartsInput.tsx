@@ -15,11 +15,12 @@ interface Props {
 export function DartsInput({ state, compact = false }: Props) {
   const keyHeight = compact ? 40 : 48;
   const { t } = useTranslation();
-  const { addThrow, undoThrow, winner } = state;
+  const { addThrow, undoThrow } = state;
+  const isOver = state.result.status !== 'running';
   const [multiplier, setMultiplier] = useState<ThrowMultiplier>(1);
 
   const handleNumberClick = (value: ThrowValue) => {
-    if (winner) return;
+    if (isOver) return;
 
     let finalValue = value;
     let finalMultiplier = multiplier;
@@ -74,7 +75,7 @@ export function DartsInput({ state, compact = false }: Props) {
           aria-label={t('games.darts.multiplier')}
           sx={{ flexGrow: 1 }}
           color="primary"
-          disabled={!!winner}
+          disabled={isOver}
         >
           <ToggleButton
             value={1}
@@ -134,7 +135,7 @@ export function DartsInput({ state, compact = false }: Props) {
                 borderColor: 'divider',
                 '&:hover': { bgcolor: 'action.hover' },
               }}
-              disabled={!!winner}
+              disabled={isOver}
             >
               {num}
             </Button>
@@ -149,7 +150,7 @@ export function DartsInput({ state, compact = false }: Props) {
             color="success"
             onClick={() => handleNumberClick(25)}
             sx={{ height: keyHeight, fontWeight: 'bold' }}
-            disabled={!!winner || multiplier === 3} // No triple bull
+            disabled={isOver || multiplier === 3} // No triple bull
           >
             {multiplier === 2 ? t('games.darts.bullseye') : t('games.darts.bull')}
           </Button>
@@ -161,7 +162,7 @@ export function DartsInput({ state, compact = false }: Props) {
             color="error"
             onClick={() => handleNumberClick(0)}
             sx={{ height: keyHeight, fontWeight: 'bold' }}
-            disabled={!!winner}
+            disabled={isOver}
           >
             {t('games.darts.miss')}
           </Button>

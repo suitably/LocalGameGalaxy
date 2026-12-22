@@ -65,7 +65,9 @@
       "restart_desc": "Bist du sicher? Der aktuelle Spielstand geht verloren.",
       "score_label": "Punktestand",
       "last_turn_label": "Letzter Zug",
-      "new_game": "Neues Spiel"
+      "new_game": "Neues Spiel",
+      "round": "Runde {{current}}/{{total}}",
+      "draw": "Unentschieden"
     },
     "wordle": {
       "title": "Wortraten",
@@ -317,6 +319,7 @@
         "skip": "Abstimmung überspringen / Keine Eliminierung"
       },
       "game_over": "Spiel vorbei",
+      "winner_nobody": "niemand",
       "winner_label": "Gewinner: {{winner}}",
       "werewolves_win": "Die Werwölfe gewinnen!",
       "villagers_win": "Die Dorfbewohner gewinnen!",
@@ -356,6 +359,14 @@
         "ready": "Bereit zur Abstimmung",
         "not_ready": "Doch noch nicht bereit",
         "ready_waiting": "{{count}} von {{total}} sind bereit. Abgestimmt wird, sobald mehr als die Hälfte bereit ist.",
+        "skip_call": "Aktuellen Aufruf überspringen",
+        "skip_call_confirm": "Den aktuellen Aufruf beenden? Wer gerade dran ist, verliert diesen Zug.",
+        "skip_player": "{{name}} überspringen",
+        "skip_player_confirm": "{{name}} überspringen? Nur nutzen, wenn das Handy nicht mehr mitspielt.",
+        "skip_hunter": "Schuss des Jägers überspringen",
+        "skip_hunter_confirm": "Ohne den letzten Schuss weitermachen?",
+        "skip_confirm": "Überspringen",
+        "skip_title": "Handy ausgefallen?",
         "pack_time_left": "Noch {{count}} s – dann stirbt, wer die meisten Stimmen hat (bei Gleichstand niemand)."
       },
       "help": {
@@ -364,7 +375,7 @@
           "Ein Gerät wird herumgereicht: Jeder sieht heimlich seine Rollenkarte an und gibt es weiter.",
           "Nacht: Der Erzähler ruft die Rollen nacheinander auf; die Werwölfe wählen ein Opfer, Sonderrollen setzen ihre Fähigkeit ein.",
           "Tag: Alle diskutieren, wer die Werwölfe sind, und das Dorf wählt jemanden aus.",
-          "Das Dorf gewinnt, wenn alle Werwölfe weg sind; die Werwölfe gewinnen, wenn sie so viele sind wie die Dorfbewohner."
+          "Das Dorf gewinnt, wenn alle Werwölfe weg sind; die Werwölfe gewinnen, wenn sie so viele sind wie die Dorfbewohner. Ein Liebespaar aus verschiedenen Lagern gewinnt als die letzten zwei, der Weiße Werwolf als einziger Überlebender."
         ]
       },
       "editor": {
@@ -1702,6 +1713,7 @@
         "yourTurn": "Du bist dran",
         "roundOver": "Runde vorbei",
         "matchWon": "{{name}} gewinnt das Spiel",
+        "matchDraw": "Unentschieden – niemand gewinnt",
         "nextRound": "Nächste Runde",
         "newMatch": "Neues Spiel",
         "play": "Spielen",
@@ -1878,6 +1890,7 @@
           "flipOne": "{{name}} deckt eine Karte auf",
           "drawn": "Gezogen",
           "won": "{{name}} gewinnt mit den wenigsten Punkten",
+          "wonShared": "{{name}} gewinnen gemeinsam",
           "holeOver": "Loch {{hole}} beendet",
           "nextHole": "Nächstes Loch"
         },
@@ -1909,6 +1922,7 @@
           "drew": "Gezogen: {{card}}",
           "lastLap": "{{name}} hat geklopft – letzte Runde",
           "won": "{{name}} gewinnt mit den wenigsten Punkten",
+          "wonShared": "{{name}} gewinnen gemeinsam mit den wenigsten Punkten",
           "penalty": "{{name}} hat geklopft, war aber nicht allein vorn: +{{points}}",
           "reset": "{{name}} hatte genau 100 – zurück auf {{points}}",
           "option": {
@@ -2406,6 +2420,7 @@
       "key_actions": "Aktionen",
       "perm_manage": "Admin",
       "perm_delete": "Songs löschen",
+      "perm_edit_songs": "Songdateien ändern (Liedtext, Video)",
       "perm_tabletop_saves": "Spielstände auf dem Server speichern (Tabletop)",
       "perm_tabletop_templates": "Standard-Vorlagen von Spielen ändern (Tabletop)",
       "perm_tabletop_delete": "Gespeicherte Spiele auf dem Server löschen (Tabletop)",
@@ -3055,6 +3070,7 @@
     }
   },
   "gartic": {
+    "waitingNextGame": "Du bist einem laufenden Spiel beigetreten. Ab dem nächsten Spiel bist du dabei.",
     "waitingHeader": "Warte auf die anderen Spieler...",
     "waitingProgress": "{{done}} von {{total}} Spielern fertig",
     "playerDone": "Fertig",

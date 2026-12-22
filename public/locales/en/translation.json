@@ -65,7 +65,9 @@
       "restart_desc": "Are you sure you want to restart? All current scores and throws will be lost.",
       "score_label": "Score",
       "last_turn_label": "Last turn",
-      "new_game": "New game"
+      "new_game": "New game",
+      "round": "Round {{current}}/{{total}}",
+      "draw": "Draw"
     },
     "wordle": {
       "title": "Word Guess",
@@ -317,6 +319,7 @@
         "skip": "Skip vote / no elimination"
       },
       "game_over": "Game over",
+      "winner_nobody": "nobody",
       "winner_label": "Winner: {{winner}}",
       "werewolves_win": "The werewolves win!",
       "villagers_win": "The villagers win!",
@@ -356,6 +359,14 @@
         "ready": "Ready to vote",
         "not_ready": "Not ready yet",
         "ready_waiting": "{{count}} of {{total}} are ready. The vote starts when more than half are.",
+        "skip_call": "Skip the current call",
+        "skip_call_confirm": "End the current call? Whoever is up loses this turn.",
+        "skip_player": "Skip {{name}}",
+        "skip_player_confirm": "Skip {{name}}? Only use this if their phone has dropped out.",
+        "skip_hunter": "Skip the hunter's shot",
+        "skip_hunter_confirm": "Continue without the last shot?",
+        "skip_confirm": "Skip",
+        "skip_title": "Lost a phone?",
         "pack_time_left": "{{count}} s left – then the most picked player dies (a tie: nobody)."
       },
       "help": {
@@ -364,7 +375,7 @@
           "One device is passed around: each player secretly looks at their role card, then hands it on.",
           "Night: the narrator calls the roles one by one; werewolves pick a victim and special roles use their power.",
           "Day: everyone discusses who the werewolves are and the village votes someone out.",
-          "The village wins when all werewolves are gone; the werewolves win when they match the villagers in number."
+          "The village wins when all werewolves are gone; the werewolves win when they match the villagers in number. Lovers from different camps win as the last two, the White Werewolf as the only survivor."
         ]
       },
       "editor": {
@@ -1702,6 +1713,7 @@
         "yourTurn": "Your turn",
         "roundOver": "Round over",
         "matchWon": "{{name}} wins the game",
+        "matchDraw": "Draw – nobody wins",
         "nextRound": "Next round",
         "newMatch": "New game",
         "play": "Play",
@@ -1878,6 +1890,7 @@
           "flipOne": "{{name}} flips a card",
           "drawn": "Drawn",
           "won": "{{name}} wins with the fewest points",
+          "wonShared": "{{name}} share the win",
           "holeOver": "Hole {{hole}} finished",
           "nextHole": "Next hole"
         },
@@ -1909,6 +1922,7 @@
           "drew": "Drawn: {{card}}",
           "lastLap": "{{name}} knocked – last lap",
           "won": "{{name}} wins with the fewest points",
+          "wonShared": "{{name}} share the win with the fewest points",
           "penalty": "{{name}} knocked but was not strictly lowest: +{{points}}",
           "reset": "{{name}} had exactly 100 – back to {{points}}",
           "option": {
@@ -2406,6 +2420,7 @@
       "key_actions": "Actions",
       "perm_manage": "Admin",
       "perm_delete": "Delete songs",
+      "perm_edit_songs": "Change song files (lyrics, video)",
       "perm_tabletop_saves": "Store save games on the server (Tabletop)",
       "perm_tabletop_templates": "Change default game templates (Tabletop)",
       "perm_tabletop_delete": "Delete saved games on the server (Tabletop)",
@@ -3055,6 +3070,7 @@
     }
   },
   "gartic": {
+    "waitingNextGame": "You joined a running game. You will play from the next game on.",
     "waitingHeader": "Waiting for other players...",
     "waitingProgress": "{{done}} of {{total}} players ready",
     "playerDone": "Ready",

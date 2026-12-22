@@ -77,6 +77,8 @@ export const initCardsI18n = () => {
               minus_life: 'Leben abziehen',
               plus_life: 'Leben hinzufügen',
               lost_life_desc: 'verliert 1 Leben',
+              draw_title: 'Unentschieden',
+              draw_desc: 'Alle sind in derselben Runde untergegangen – niemand gewinnt.',
             },
             ohell: {
               title: 'Oh Hell / Wizard',
@@ -166,6 +168,8 @@ export const initCardsI18n = () => {
               minus_life: 'Deduct life',
               plus_life: 'Add life',
               lost_life_desc: 'loses 1 life',
+              draw_title: 'Draw',
+              draw_desc: 'Everyone went under in the same round – nobody wins.',
             },
             ohell: {
               title: 'Oh Hell / Wizard',

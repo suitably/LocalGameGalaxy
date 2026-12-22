@@ -1,5 +1,5 @@
 import type { DiceValues, PlayerSheet, RowColor } from './types';
-import { canCrossNumber } from './qwixxReducer';
+import { canCrossInRow } from './qwixxReducer';
 import { getSheetRows } from './sheetDefinitions';
 
 /** Key identifiers for each physical die. */
@@ -31,8 +31,7 @@ export function computeHighlightedNumbers(
       const rowState = sheet[color];
       if (rowState.isLocked) continue;
 
-      const rowNumbers = rowDef.cells.map((c) => c.number);
-      if (rowNumbers.includes(whiteSum) && canCrossNumber(rowNumbers, rowState.crossed, whiteSum)) {
+      if (canCrossInRow(rowDef, rowState, whiteSum, sheet.sheetType)) {
         result[color] = [whiteSum];
       }
     }
@@ -48,7 +47,6 @@ export function computeHighlightedNumbers(
       const rowState = sheet[rowColor];
       if (rowState.isLocked) continue;
 
-      const rowNumbers = rowDef.cells.map((c) => c.number);
       const highlighted: number[] = [];
 
       // Check each cell in the row to see if it matches the die's color and one of the sums
@@ -58,7 +56,7 @@ export function computeHighlightedNumbers(
 
         if (
           (cell.number === sum1 || cell.number === sum2) &&
-          canCrossNumber(rowNumbers, rowState.crossed, cell.number)
+          canCrossInRow(rowDef, rowState, cell.number, sheet.sheetType)
         ) {
           if (!highlighted.includes(cell.number)) {
             highlighted.push(cell.number);

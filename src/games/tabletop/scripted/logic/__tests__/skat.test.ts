@@ -141,3 +141,21 @@ describe('Skat round', () => {
     expect(skat.view(s, 1).seats[1].revealed).toBeUndefined();
   });
 });
+
+describe('Skat hand game', () => {
+  it('counts matadors over the hand and the skat (12 cards)', () => {
+    const rng = seededRng(4);
+    const s: SkatState = {
+      ...(skat.start(3, rng) as SkatState),
+      phase: 'declare',
+      declarer: 0,
+      game: { type: 'grand', hand: true, ouvert: false },
+      hands: [['SJ', 'H7', 'H8', 'H9', 'HQ', 'HK', 'H10', 'HA', 'D7', 'D8'], [], []],
+      skat: ['CJ', 'D9'],
+    };
+    const after = skat.move(s, 0, { kind: 'action', id: 'declare', arg: 'grand' }, rng);
+    expect(after.declarerCards).toHaveLength(12);
+    // With the jack of clubs from the skat: with 2, not without 1.
+    expect(matadors(after.declarerCards, 'grand')).toBe(2);
+  });
+});

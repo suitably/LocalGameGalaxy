@@ -56,7 +56,7 @@ describe('GuessArt Guess Evaluator', () => {
 
   it('matches fuzzy typos within threshold', () => {
     // 'fahrrad' length 7 -> threshold 2
-    expect(evaluateGuess(translations, 'Fahrrad', 'Farad')).toBe(true);
+    expect(evaluateGuess(translations, 'Fahrrad', 'Farad')).toBe(false);
     expect(evaluateGuess(translations, 'Fahrrad', 'Fahrrrad')).toBe(true);
   });
 
@@ -314,5 +314,22 @@ describe('GuessArt Cross-Language Round Payload Resolution', () => {
     expect(evaluateGuess(dummyRoundEnglish.translations, dummyRoundEnglish.word, 'Katze')).toBe(
       false,
     );
+  });
+});
+
+describe('typo tolerance by word length (#1175)', () => {
+  it('accepts only the exact word up to 6 letters', () => {
+    expect(evaluateGuess(null, 'Tisch', 'Fisch')).toBe(false);
+    expect(evaluateGuess(null, 'Garten', 'Karten')).toBe(false);
+    expect(evaluateGuess(null, 'Küche', 'Kuche')).toBe(false);
+  });
+
+  it('allows 1 typo at 7 to 9 letters and 2 from 10', () => {
+    expect(evaluateGuess(null, 'Fenster', 'Fenstr')).toBe(true);
+    expect(evaluateGuess(null, 'Fenster', 'Fenst')).toBe(false);
+    // Letters are counted before umlauts are written out.
+    expect(evaluateGuess(null, 'Schlüssel', 'Schlusel')).toBe(false);
+    expect(evaluateGuess(null, 'Schmetterling', 'Schmeterlin')).toBe(true);
+    expect(evaluateGuess(null, 'Schmetterling', 'Schmeterli')).toBe(false);
   });
 });

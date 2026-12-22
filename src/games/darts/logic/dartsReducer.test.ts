@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { dartsReducer, createInitialState, type DartsState } from './dartsReducer';
+import {
+  countUpRound,
+  createInitialState,
+  dartsReducer,
+  getDartsResult,
+  type DartsState,
+} from './dartsReducer';
 import { parseDartsState } from './dartsStorage';
 import type { DartThrow, GameMode } from './dartsTypes';
 
@@ -203,5 +209,45 @@ describe('parseDartsState (corrupt state)', () => {
       currentTurnThrows: [],
       winner: null,
     });
+  });
+});
+
+describe('count-up', () => {
+  const turn = (score: DartThrow['value']) => [t(score), t(0), t(0)];
+  /** `rounds` full rounds: player 1 scores `a` per turn, player 2 `b`. */
+  const play = (rounds: number, a: DartThrow['value'], b: DartThrow['value']) =>
+    throwAll(
+      start('count_up'),
+      Array.from({ length: rounds }, () => [...turn(a), ...turn(b)]).flat(),
+    );
+
+  it('runs while fewer than 8 full rounds are played', () => {
+    const s = play(7, 20, 19);
+    expect(getDartsResult(s)).toEqual({ status: 'running' });
+    expect(countUpRound(s)).toBe(8);
+    expect(countUpRound(start('count_up'))).toBe(1);
+  });
+
+  it('ends after 8 rounds with the highest total and blocks further throws', () => {
+    const s = play(8, 19, 20);
+    expect(getDartsResult(s)).toEqual({ status: 'won', winnerId: '2' });
+    expect(countUpRound(s)).toBe(8);
+    expect(dartsReducer(s, { type: 'addThrow', throwData: t(20) })).toBe(s);
+  });
+
+  it('is a draw on equal totals', () => {
+    expect(getDartsResult(play(8, 20, 20))).toEqual({ status: 'draw', playerIds: ['1', '2'] });
+  });
+
+  it('undo reopens a finished game', () => {
+    const s = dartsReducer(play(8, 20, 19), { type: 'undo' });
+    expect(getDartsResult(s)).toEqual({ status: 'running' });
+    expect(s.currentPlayerIndex).toBe(1);
+    expect(s.currentTurnThrows).toHaveLength(2);
+  });
+
+  it('a saved finished game loads as finished', () => {
+    const loaded = parseDartsState(JSON.parse(JSON.stringify(play(8, 20, 19))));
+    expect(getDartsResult(loaded!)).toEqual({ status: 'won', winnerId: '1' });
   });
 });

@@ -2,7 +2,7 @@ import { useEffect, useRef, useCallback } from 'react';
 import { type PlayerRuntime } from './PlayerRuntime';
 import { type PitchResult } from '../../audio/MicrophoneManager';
 import { type RatingType } from '../ScoreDisplay';
-import { activeNoteIndex, liveScore, totalScore } from '../logic/noteScoring';
+import { activeNoteIndex, isRapNote, liveScore, totalScore } from '../logic/noteScoring';
 import { matchPitch, sungBeat } from '../logic/pitchMatch';
 import { notesOfTrack, type UseScoringEngineProps } from './scoringEngineTypes';
 import { sessionFlags } from '../logic/sessionRole';
@@ -26,7 +26,7 @@ export type { PlaybackUpdateState } from './scoringEngineTypes';
  *    (singers naturally sing at half/double octave of the reference pitch).
  * 5. Calculates a normalized score contribution based on how close the pitch is
  *    (within a configurable semitone tolerance).
- * 6. Applies the `goldenNoteMultiplier` for `*` note types.
+ * 6. Applies the `goldenNoteMultiplier` for `*` and `G` note types.
  * 7. Updates the `ScoreDisplay` UI ref.
  *
  * ## Modes
@@ -93,9 +93,11 @@ export function useScoringEngine({
             const activeNote = notesSource[activeNoteIndex(notesSource, currentBeat)];
 
             if (activeNote) {
+              // a rap note's pitch means nothing (often 0, which reads as silence)
+              const note = isRapNote(activeNote) ? 60 : activeNote.pitch;
               pitch = {
-                frequency: 440 * Math.pow(2, (activeNote.pitch - 69) / 12),
-                note: activeNote.pitch,
+                frequency: 440 * Math.pow(2, (note - 69) / 12),
+                note,
                 volume: 0.8,
               };
             }

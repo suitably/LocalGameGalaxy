@@ -55,7 +55,13 @@ export async function createGalaxyServer(config: ServerConfig): Promise<Hono<Hon
         return null;
       },
       allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-      allowHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Admin-Key'],
+      allowHeaders: [
+        'Content-Type',
+        'Authorization',
+        'X-Requested-With',
+        'X-Admin-Key',
+        'X-Room-Token',
+      ],
       exposeHeaders: ['Content-Length', 'X-Requested-With', 'X-Total-Count', 'X-Page', 'X-Limit'],
       maxAge: 86400,
     }),
@@ -87,6 +93,7 @@ export async function createGalaxyServer(config: ServerConfig): Promise<Hono<Hon
       allowTabletopSaves: true,
       allowTabletopTemplates: true,
       allowTabletopGameDeletion: true,
+      allowSongEditing: true,
     }),
   );
 

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { canCrossBigPointsBonus, canCrossNumber, canLockRow, canUncrossNumber } from './qwixxRules';
+import {
+  canCrossBigPointsBonus,
+  canCrossInRow,
+  canCrossNumber,
+  canLockRow,
+  canUncrossNumber,
+} from './qwixxRules';
 import { createInitialSheet } from './qwixxSheet';
 import { getSheetRows } from './sheetDefinitions';
 
@@ -38,17 +44,35 @@ describe('canLockRow', () => {
   it('requires the lock number', () => {
     expect(canLockRow(red, { crossed: [2, 3, 4, 5], isLocked: false }, 11)).toBe(false);
   });
-  it('needs four earlier crosses plus the lock cross itself', () => {
-    expect(canLockRow(red, { crossed: [2, 3, 4, 5], isLocked: false }, 12)).toBe(true);
-    expect(canLockRow(red, { crossed: [2, 3, 4], isLocked: false }, 12)).toBe(false);
+  it('needs five crosses before the lock cross', () => {
+    expect(canLockRow(red, { crossed: [2, 3, 4, 5, 6], isLocked: false }, 12)).toBe(true);
+    expect(canLockRow(red, { crossed: [2, 3, 4, 5], isLocked: false }, 12)).toBe(false);
   });
-  it('needs one more cross in longo', () => {
-    const longoRow = { ...red, lockNumbers: [12] };
+  it('needs six before either lock number in longo', () => {
+    const longoRow = getSheetRows('longo').find((r) => r.id === 'red')!;
+    const five = { crossed: [2, 3, 4, 5, 6], isLocked: false };
+    const six = { crossed: [2, 3, 4, 5, 6, 7], isLocked: false };
+    for (const n of [15, 16]) {
+      expect(canCrossInRow(longoRow, five, n, 'longo')).toBe(false);
+      expect(canCrossInRow(longoRow, six, n, 'longo')).toBe(true);
+    }
+  });
+});
+
+describe('canCrossInRow', () => {
+  it('blocks the lock number but not the numbers before it', () => {
     const four = { crossed: [2, 3, 4, 5], isLocked: false };
-    expect(canLockRow(longoRow, four, 12, 'longo')).toBe(false);
-    expect(canLockRow(longoRow, { crossed: [2, 3, 4, 5, 6], isLocked: false }, 12, 'longo')).toBe(
-      true,
-    );
+    expect(canCrossInRow(red, four, 12)).toBe(false);
+    expect(canCrossInRow(red, four, 11)).toBe(true);
+  });
+  it('counts double numbers and sub-boxes', () => {
+    const doubled = {
+      ...red,
+      cells: red.cells.map((c) => ({ ...c, isDouble: c.number === 2 })),
+    };
+    const four = { crossed: [2, 3, 4, 5], isLocked: false };
+    expect(canCrossInRow(doubled, four, 12, 'double_numbers')).toBe(true);
+    expect(canCrossInRow(red, { ...four, subCrossed: [3] }, 12, 'double_sub')).toBe(true);
   });
 });
 

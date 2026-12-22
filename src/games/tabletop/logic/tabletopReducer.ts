@@ -18,6 +18,8 @@ import { applyLayout, layoutHolderChildren } from './holderLayout';
 import { applyGameDelta, type GameDelta } from './stateDelta';
 import { isHandHolder, normalizeHandHolders } from './handHolder';
 import { removeFromHolderAndUpdateHand } from './reducers/holderMembership';
+import { removeFromDecks } from './reducers/deckMembership';
+import { normalizeDeg } from './angle';
 import { deckReducer, placeCardInDeck } from './reducers/deckReducer';
 import { stackReducer, type StackDisplay } from './reducers/stackReducer';
 import { bagReducer } from './reducers/bagReducer';
@@ -234,8 +236,9 @@ function applyAction(
         };
       }
 
-      // Remove from any holder that contains it
+      // Remove from any holder or deck that contains it
       removeFromHolderAndUpdateHand(widgets, action.payload.id);
+      removeFromDecks(widgets, action.payload.id);
 
       const previousParent = widget.parent || widget.supplyHolderId;
       widgets[action.payload.id] = {
@@ -296,7 +299,7 @@ function applyAction(
       const currentRot =
         typeof (widget as CardWidget).rotation === 'number' ? (widget as CardWidget).rotation : 0;
       const delta = action.payload.deltaDegrees ?? action.payload.angle ?? 60;
-      const nextRot = (currentRot + delta) % 360;
+      const nextRot = normalizeDeg(currentRot + delta);
 
       return {
         ...state,
@@ -373,8 +376,9 @@ function applyAction(
       if (targetWidget.type !== 'holder') return state;
       const holder = targetWidget as HolderWidget;
 
-      // Remove from any prior holder
+      // Remove from any prior holder or deck
       removeFromHolderAndUpdateHand(widgets, widgetId);
+      removeFromDecks(widgets, widgetId);
 
       // Add to new holder if not already present
       if (!holder.childIds.includes(widgetId)) {

@@ -1,0 +1,1 @@
+- **Companion server** (#1175): replacing lyrics or uploading a video needs the new key right "Change song files" (keys that may delete songs keep it); relay room state can only be written with the room's host token; SVG files are served sandboxed.

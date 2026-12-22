@@ -38,6 +38,8 @@ export const qwixxTranslations = {
         rules_crossing_title: 'Crossing & dice rules',
         rules_scoring_title: 'Scoring & special features',
         rules_tips_title: 'Tactical tip',
+        rules_lock:
+          'The lock number can only be crossed once the row already has {{count}} crosses.',
         view_rules: 'Read rules',
         play_this_sheet: 'Play this sheet',
         opponents: 'Opponents',
@@ -79,7 +81,7 @@ export const qwixxTranslations = {
           'Golden-bordered 2× boxes count as 2 crosses (XX) immediately when crossed!',
         longo_title: 'Color Rows XL (D8 Dice 1–8, Numbers 2–16):',
         longo_desc:
-          'Requires 6 crosses to lock (+1 bonus). White dice sum = Lucky Number ➔ Free cross in row with fewest crosses!',
+          'Lock numbers need 6 crosses before them (+1 bonus). White dice sum = Lucky Number ➔ Free cross in row with fewest crosses!',
         longo_short_desc: 'White dice sum = Lucky Number ➔ Free cross in row with fewest crosses',
         lucky_numbers: 'Lucky numbers',
         chains_title: 'Chains mode:',
@@ -91,7 +93,7 @@ export const qwixxTranslations = {
               'Cross numbers from left to right. White sum can be used in any row, colored dice only in matching color.',
             scoring:
               'Row score increases with total crosses: 1=1, 2=3, 3=6, ..., 12=78 pts. Misses: -5 pts each.',
-            tip: 'Focus on 2 main rows and prepare 5 crosses to unlock the row lock.',
+            tip: 'Focus on 2 main rows and collect 5 crosses before the lock number.',
           },
           classic: {
             crossing:
@@ -111,7 +113,7 @@ export const qwixxTranslations = {
             crossing:
               'Row colors are uniform, but numbers are scrambled! Cross strictly from left to right according to the printed layout.',
             scoring:
-              'Rows are locked with their rightmost number once at least 5 crosses are placed.',
+              'Rows are locked with their rightmost number once at least 5 crosses are already placed before it.',
             tip: 'Check ahead carefully: numbers jump around unpredictably, so plan your jumps wisely.',
           },
           big_points: {
@@ -145,7 +147,7 @@ export const qwixxTranslations = {
             crossing:
               'Designated boxes contain double numbers that count as 2 crosses immediately when marked.',
             scoring: 'Standard scoring with accelerated row count progression.',
-            tip: 'Prioritize double number boxes to quickly reach the 5 crosses needed to lock.',
+            tip: 'Prioritize double number boxes to quickly reach the 5 crosses needed before the lock number.',
           },
           bonus: {
             crossing:
@@ -157,7 +159,7 @@ export const qwixxTranslations = {
             crossing:
               'Cross numbers from left to right (2–16 / 16–2). When the white dice roll your Lucky Number, cross the next free number in the row with the fewest crosses!',
             scoring:
-              'Standard triangular scoring for up to 16 crosses (up to 136 pts per row). Locking requires 6 crosses and one of the last two numbers (15/16 or 3/2).',
+              'Standard triangular scoring for up to 16 crosses (up to 136 pts per row). Locking requires one of the last two numbers (15/16 or 3/2) with 6 crosses already before it.',
             tip: 'Watch the white dice rolls for your lucky numbers to gain extra crosses in your lagging rows.',
           },
           random_mix: {
@@ -263,6 +265,8 @@ export const qwixxTranslations = {
         rules_crossing_title: 'Ankreuz- & Würfelregeln',
         rules_scoring_title: 'Wertung & Besonderheiten',
         rules_tips_title: 'Taktik-Tipp',
+        rules_lock:
+          'Die Schlusszahl darf erst angekreuzt werden, wenn in der Reihe schon {{count}} Kreuze stehen.',
         view_rules: 'Regeln lesen',
         play_this_sheet: 'Diesen Block spielen',
         opponents: 'Mitspieler',
@@ -304,7 +308,7 @@ export const qwixxTranslations = {
           'Die golden umrandeten 2×-Felder zählen beim Ankreuzen sofort als 2 Kreuze (XX) für die Reihe!',
         longo_title: 'Farbreihen XL (D8-Würfel 1–8, Zahlen 2–16):',
         longo_desc:
-          'Ab 6 Kreuzen sperrbar (+1 Bonus). Weiße Würfelsumme = Glückszahl ➔ Freies Kreuz in der Reihe mit den wenigsten Kreuzen!',
+          'Schlusszahlen brauchen 6 Kreuze davor (+1 Bonus). Weiße Würfelsumme = Glückszahl ➔ Freies Kreuz in der Reihe mit den wenigsten Kreuzen!',
         longo_short_desc: 'Weiße Summe = Glückszahl ➔ Freies Kreuz in Reihe mit wenigsten Kreuzen',
         lucky_numbers: 'Glückszahlen',
         chains_title: 'Ketten-Modus:',
@@ -316,7 +320,7 @@ export const qwixxTranslations = {
               'Kreuze von links nach rechts setzen. Die Summe der weißen Würfel darf überall genutzt werden, der Farbwürfel nur in der passenden Zeile.',
             scoring:
               'Punkte steigen exponentiell mit der Anzahl der Kreuze: 1=1, 2=3, 3=6, ..., 12=78 Punkte. Fehlwürfe geben je -5 Punkte.',
-            tip: 'Konzentriere dich auf 2 Reihen und versuche mind. 5 Kreuze vorzubereiten.',
+            tip: 'Konzentriere dich auf 2 Reihen und sammle 5 Kreuze vor der Schlusszahl.',
           },
           classic: {
             crossing:
@@ -336,7 +340,7 @@ export const qwixxTranslations = {
             crossing:
               'Reihenfarben sind einheitlich, aber die Zahlen sind wild gewürfelt! Es muss streng von links nach rechts angekreuzt werden.',
             scoring:
-              'Reihen werden mit ihrer letzten rechten Zahl und mind. 5 Kreuzen abgeschlossen.',
+              'Reihen werden mit ihrer letzten rechten Zahl abgeschlossen, wenn davor schon mind. 5 Kreuze stehen.',
             tip: 'Prüfe vor jedem Kreuz, welche Zahlen rechts noch kommen, um nicht versehentlich wertvolle Zahlen abzuschneiden.',
           },
           big_points: {
@@ -369,7 +373,8 @@ export const qwixxTranslations = {
           double_numbers: {
             crossing:
               'Doppelzahlen-Felder zählen beim Ankreuzen sofort als 2 Kreuze für die Reihe.',
-            scoring: 'Standardwertung mit schnellerem Erreichen der 5 nötigen Kreuze.',
+            scoring:
+              'Standardwertung mit schnellerem Erreichen der 5 Kreuze, die vor der Schlusszahl nötig sind.',
             tip: 'Setze vorrangig auf Doppelzahlen, um die Reihe rasch zu sperren.',
           },
           bonus: {
@@ -382,7 +387,7 @@ export const qwixxTranslations = {
             crossing:
               'Ankreuzen von links nach rechts (2–16 / 16–2). Bei Wurf einer deiner zwei Glückszahlen mit den weißen Würfeln darf das nächste freie Feld in der Reihe mit den wenigsten Kreuzen markiert werden!',
             scoring:
-              'Punkte steigen bis zu 16 Kreuzen (bis zu 136 Pkt pro Reihe!). Das Sperren einer Reihe erfordert mindestens 6 Kreuze und eine der letzten beiden Zahlen (15/16 bzw. 3/2).',
+              'Punkte steigen bis zu 16 Kreuzen (bis zu 136 Pkt pro Reihe!). Das Sperren einer Reihe erfordert eine der letzten beiden Zahlen (15/16 bzw. 3/2) mit schon mindestens 6 Kreuzen davor.',
             tip: 'Nutze deine Glückszahlen geschickt, um Reihen aufzuholen, in denen du noch wenige Kreuze hast.',
           },
           random_mix: {

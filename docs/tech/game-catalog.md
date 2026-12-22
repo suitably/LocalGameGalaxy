@@ -177,7 +177,21 @@ Regenerated from the import graph on 2026-12-19: distinct shared targets per gam
 
 No game imports another game (`npm run check:architecture` is clean). Games import the party room engine through the `src/modules/party` barrel; `usePartyRoomGame`, `useSealedPartyGame` and `RoomMarkers` are part of it too (the module may import the header leaf `context/headerLayoutContextCore`). Settings sections (`settings.sections`) and the optional app-wide `appProvider` (Melodiq's `SettingsProvider`) are declared in the definitions; saved tabletop games reach the party picker via `UserGameSource` (`TABLETOP_USER_GAMES`, `USER_GAME_SOURCES`, `listUserGames`).
 
-## 6. Re-deriving this page
+## 6. Decided rules
+
+Rules a player could expect differently, decided in [#1175](../tasks/ISSUE-1175-game-rule-decisions.md#decisions) (reasons there); do not report them as bugs. Werewolf: [werewolf-architecture §4](werewolf-architecture.md#4-win-condition-logic-utilsts); Qwixx: [qwixx-sheet-rules](qwixx-sheet-rules.md); Skat, Golf, Cabo, Schwimmen on the Spieltisch: [tabletop-scripted-games](tabletop-scripted-games.md).
+
+- **Word Guess:** only the daily puzzle counts for statistics and streak, each date once; a skipped day resets the streak (`logic/wordleSubmit.ts`).
+- **Schwimmen score tracker:** "Feuer" is three aces only; when all remaining players go under in one round the match is a draw.
+- **Imposter (room):** one vote decides the round, also with several imposters; catching any of them wins.
+- **Storyteller:** a roulette word counts at the start of a word, or as a later part of a compound (word of 5+ letters after 3+ letters): "Schiff" in "Piratenschiff", not "ring" in "string" (`checkWordInText`).
+- **Draw & Guess:** answers up to 6 letters must be exact, 7–9 letters allow one typo, longer ones two (`guessEvaluator.ts`). The word is sent to every device: accepted, reading it needs developer tools.
+- **Gartic Phone:** who joins after the first submitted step owns no book and waits for the next game (`isPlayingGartic`); there is no time limit. All books are on every device: accepted.
+- **Kniffel:** five of a kind is no Full House except as a joker (`international` rules); the room host rejects a score the dice do not give.
+- **Darts count-up:** 8 rounds, highest total wins, a tie is a draw (`getDartsResult`, derived from the turns).
+- **Party room:** the newer copy of a player brings its score, so a reset spreads (`mergeRoster`; a writer must set `updatedAt`); two guests may share a name until the host's next state renames one.
+
+## 7. Re-deriving this page
 
 ```sh
 grep -n "^  [a-zA-Z]*,$" src/lib/catalog/entries.ts             # catalogue order

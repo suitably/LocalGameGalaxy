@@ -51,8 +51,8 @@ describe('kniffelScoring', () => {
       expect(calculateFullHouse([2, 2, 2, 5, 5])).toBe(25);
     });
 
-    it('returns 25 for 5 of a kind (counts as full house)', () => {
-      expect(calculateFullHouse([6, 6, 6, 6, 6])).toBe(25);
+    it('returns 0 for 5 of a kind (no full house)', () => {
+      expect(calculateFullHouse([6, 6, 6, 6, 6])).toBe(0);
     });
 
     it('returns 0 for invalid full house combinations', () => {
@@ -107,7 +107,7 @@ describe('kniffelScoring', () => {
       expect(scores.fives).toBe(25);
       expect(scores.kniffel).toBe(50);
       expect(scores.kniffel_bonus).toBe(50);
-      expect(scores.full_house).toBe(25);
+      expect(scores.full_house).toBe(0);
       expect(scores.chance).toBe(25);
     });
   });
@@ -156,5 +156,19 @@ describe('kniffelScoring', () => {
       };
       expect(getTotalScore(scores)).toBe(63 + 35 + 25);
     });
+  });
+});
+
+describe('five of a kind as Full House (#1175)', () => {
+  const five = [4, 4, 4, 4, 4];
+
+  it('scores 0 under the house rules, also with the Kniffel box filled', () => {
+    expect(evaluatePossibleScores(five).full_house).toBe(0);
+    expect(evaluatePossibleScores(five, 'kniffel', { kniffel: 50 }).full_house).toBe(0);
+  });
+
+  it('scores 25 only as the international joker', () => {
+    expect(evaluatePossibleScores(five, 'international', { kniffel: null }).full_house).toBe(0);
+    expect(evaluatePossibleScores(five, 'international', { kniffel: 0 }).full_house).toBe(25);
   });
 });

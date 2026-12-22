@@ -3,18 +3,10 @@ import { Box, Typography, Button, Paper } from '@mui/material';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEventsRounded';
 import { useTranslation } from 'react-i18next';
 import { RoleIcon } from './RoleIcon';
+import type { GameState } from '../logic/types';
 
 interface GameOverProps {
-  winner:
-    | 'VILLAGERS'
-    | 'WEREWOLVES'
-    | 'WHITE_WEREWOLF'
-    | 'LOVERS'
-    | 'ANGEL'
-    | 'RIPPER'
-    | 'SURVIVOR'
-    | 'PYROMANIAC'
-    | 'EASTER_BUNNY';
+  winner: NonNullable<GameState['winner']>;
   /** Without it there is no play-again button (room guests). */
   onPlayAgain?: () => void;
   children?: React.ReactNode;
@@ -48,10 +40,17 @@ export const GameOver: React.FC<GameOverProps> = ({ winner, onPlayAgain, childre
         };
       case 'LOVERS':
         return {
-          color: 'pink.main',
-          bgColor: 'pink.dark',
+          color: 'secondary.main',
+          bgColor: 'secondary.dark',
           icon: 'LOVERS',
           label: t('games.werewolf.ui.lovers.label'),
+        };
+      case 'NOBODY':
+        return {
+          color: 'text.secondary',
+          bgColor: 'grey.700',
+          icon: 'NOBODY',
+          label: t('games.werewolf.winner_nobody'),
         };
       case 'ANGEL':
         return {
