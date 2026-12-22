@@ -34,6 +34,8 @@ With `--stdio` there is no loopback port and no token: `control` and `hostToken`
 
 The port is bound for IPv4 and IPv6 (two sockets). Without IPv6, or when the IPv6 port is taken, the listener logs a warning and serves IPv4 only. The IPv6 tests are skipped on a machine without IPv6.
 
+Shipped in the companion server's Docker image and x64 release archives ([deployment §4](../docs/tech/deployment.md#4-companion-server)). `notices.sh` prints the licence texts that go with the binary.
+
 ## Android
 
 `./build-android.sh` builds the executable for `arm64-v8a`, `armeabi-v7a` and `x86_64` into `android/app/src/main/jniLibs/` and the licence texts into the app's assets (both git-ignored); all but `arm64-v8a` need the Android NDK. The app starts it with `--stdio`: [`docs/tasks/ROOM-LISTENER.md`](../docs/tasks/ROOM-LISTENER.md) §6.
