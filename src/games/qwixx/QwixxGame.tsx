@@ -1,7 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useInvitePlayers } from '../../modules/party';
-import { initQwixxI18n } from './i18n';
 import { usePageTitle } from '../../context/titleContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { getSheetDefinition } from './logic/sheetDefinitions';
@@ -20,7 +19,6 @@ import { LocalPlayersDialog } from '../../modules/pass-and-play';
 import { useIsShortLandscape } from '../../hooks/useBreakpoint';
 
 // Initialize i18n bundles at module load time to prevent setState side-effects during render
-initQwixxI18n();
 
 export const QwixxGame: React.FC = () => {
   const { t } = useTranslation();

@@ -3,7 +3,6 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GameLayout } from '../../components/Layout/GameLayout';
 import { GameHelp } from '../../components/common/GameHelp';
-import { initCardsI18n } from './i18n';
 import { usePageTitle } from '../../context/titleContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import type { CardGameDefinition } from './logic/types';
@@ -13,7 +12,6 @@ import { OhHellGameView } from './components/OhHellGameView';
 import { UniversalScoreView } from './components/UniversalScoreView';
 
 // Initialize i18n bundles at module load time to prevent setState side-effects during render
-initCardsI18n();
 
 export const CardsGame: React.FC = () => {
   const { t } = useTranslation();
