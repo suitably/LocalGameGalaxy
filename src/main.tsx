@@ -17,8 +17,11 @@ import './index.css';
 import { registerSW } from 'virtual:pwa-register';
 import { createLogger } from './lib/logger';
 import { installChunkErrorRecovery } from './lib/chunkReload';
+import { applyTextSize, loadTextSize } from './lib/textSize';
 
 installChunkErrorRecovery();
+// Before the first render, so nothing jumps.
+applyTextSize(loadTextSize());
 
 const log = createLogger('PWA');
 

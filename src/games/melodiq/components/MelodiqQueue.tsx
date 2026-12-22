@@ -4,7 +4,7 @@ import PlaylistPlayIcon from '@mui/icons-material/PlaylistPlayRounded';
 import { useTranslation } from 'react-i18next';
 import { useNotify } from '../../../hooks/notifyContextCore';
 import { usePageTitle } from '../../../context/titleContextCore';
-import { useQueue } from '../hooks/useQueue';
+import { useQueue } from '../hooks/queueContext';
 import { useSongs } from '../hooks/useSongsCore';
 import { useDownloads } from '../hooks/useDownloads';
 import { useSearchFilters } from '../hooks/useSearchFilters';

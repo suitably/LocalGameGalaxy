@@ -35,7 +35,7 @@ The user asked for more classic card games next to Cabo, built with subagents. T
 - **Reference implementation: `src/games/cabo/`** — copy its structure, not its code:
   - `logic/types.ts` + `logic/engine.ts`: `applyAction(state, action) → { ok, state } | { ok: false, error }`, pure, tested.
   - `hooks/use<Game>Game.ts`: pure reducer `<game>StageReducer` + hook, tested; a `start` action takes optional `deck` for deterministic tests.
-  - `i18n/index.ts`: `init<Game>I18n()` adds `games.<id>.*` for `de` and `en`, called at module load in the entry component.
+  - strings: `games.<id>.*` in `public/locales/{de,en}/translation.json` (ADR-0011 item 8).
   - `definition.ts`: hub entry built with `createElement` (a `.tsx` file trips the fast-refresh lint rule).
   - `index.ts`: exports the entry component.
 - **Lessons from the Cabo review (must hold in every game):**
@@ -100,7 +100,7 @@ The user asked for more classic card games next to Cabo, built with subagents. T
 
 ### Slice 3 — UI
 
-`<Game>Game.tsx` (entry, < 160 lines), `components/*` (each ≤ 250 lines): setup with `PlayerManagerCard` and a collapsible rules summary (see `src/games/cabo/components/CaboSetup.tsx`), table, round summary. Also `i18n/index.ts` (de + en, all strings), `definition.ts` (category `'cards'`, MUI icon from `@mui/icons-material/*Rounded`), `index.ts`.
+`<Game>Game.tsx` (entry, < 160 lines), `components/*` (each ≤ 250 lines): setup with `PlayerManagerCard` and a collapsible rules summary (see `src/games/cabo/components/CaboSetup.tsx`), table, round summary. Also the strings in `public/locales` (de + en), `definition.ts` (category `'cards'`, MUI icon from `@mui/icons-material/*Rounded`), `index.ts`.
 
 ### Close (orchestrator, not the implementer)
 

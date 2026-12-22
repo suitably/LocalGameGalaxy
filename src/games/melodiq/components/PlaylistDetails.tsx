@@ -24,9 +24,10 @@ import MusicNoteIcon from '@mui/icons-material/MusicNoteRounded';
 import { useTranslation } from 'react-i18next';
 import { usePlaylists } from '../hooks/usePlaylists';
 import { useSongs } from '../hooks/useSongsCore';
-import { useQueue } from '../hooks/useQueue';
+import { useQueue } from '../hooks/queueContext';
 import { songsByIds } from '../../../modules/song-library';
 import { EmptyState } from '../../../components/common/EmptyState';
+import { onHover } from '../../../lib/hover';
 
 interface PlaylistDetailsProps {
   playlistId: string;
@@ -103,7 +104,7 @@ export const PlaylistDetails: React.FC<PlaylistDetailsProps> = ({ playlistId }) 
               <ListItem
                 key={`${song.id}-${index}`}
                 divider={index < playlistSongs.length - 1}
-                sx={{ '&:hover': { bgcolor: (theme) => alpha(theme.palette.text.primary, 0.02) } }}
+                sx={{ ...onHover({ bgcolor: (theme) => alpha(theme.palette.text.primary, 0.02) }) }}
               >
                 <ListItemAvatar>
                   <Avatar

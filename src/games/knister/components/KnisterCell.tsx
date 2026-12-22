@@ -2,6 +2,7 @@ import React from 'react';
 import { alpha, Box, Paper, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/AddRounded';
 import { fontFamilies } from '../../../lib/themeTokens';
+import { onHover } from '../../../lib/hover';
 
 interface KnisterCellProps {
   value: number | null;
@@ -77,16 +78,18 @@ export const KnisterCell: React.FC<KnisterCellProps> = ({
         userSelect: 'none',
         WebkitTouchCallout: 'none',
         WebkitTapHighlightColor: 'transparent',
-        '&:hover': interactive
-          ? {
-              transform: 'scale(1.06)',
-              bgcolor: (theme) =>
-                hasActiveSum
-                  ? alpha(theme.palette.warning.main, 0.25)
-                  : theme.palette.action.selected,
-              borderColor: hasActiveSum ? 'warning.main' : 'primary.main',
-            }
-          : {},
+        ...onHover(
+          interactive
+            ? {
+                transform: 'scale(1.06)',
+                bgcolor: (theme) =>
+                  hasActiveSum
+                    ? alpha(theme.palette.warning.main, 0.25)
+                    : theme.palette.action.selected,
+                borderColor: hasActiveSum ? 'warning.main' : 'primary.main',
+              }
+            : {},
+        ),
         '&:active': interactive ? { transform: 'scale(0.96)' } : {},
       }}
     >
@@ -111,7 +114,7 @@ export const KnisterCell: React.FC<KnisterCellProps> = ({
             fontSize: { xs: '1rem', sm: '1.25rem' },
             color: 'text.secondary',
             transition: 'opacity 0.2s',
-            '&:hover': { opacity: 0.5 },
+            ...onHover({ opacity: 0.5 }),
           }}
         />
       ) : null}

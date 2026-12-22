@@ -13,6 +13,7 @@ import {
 } from './excalidrawAnimation';
 import { hiddenExcalidrawChromeSx } from './excalidrawViewerStyles';
 import { useViewerFit, type ExcalidrawViewerApi } from './useViewerFit';
+import { onHover } from '../../lib/hover';
 
 interface ExcalidrawViewerProps {
   data: string | null | undefined;
@@ -171,7 +172,7 @@ export const ExcalidrawViewer: React.FC<ExcalidrawViewerProps> = ({
             borderRadius: 5,
             textTransform: 'none',
             bgcolor: 'rgba(0,0,0,0.6)',
-            '&:hover': { bgcolor: 'rgba(0,0,0,0.8)' },
+            ...onHover({ bgcolor: 'rgba(0,0,0,0.8)' }),
           }}
         >
           {t('guessart.skipAnimation')}

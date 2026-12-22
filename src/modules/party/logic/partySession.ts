@@ -49,6 +49,7 @@ export function createdState(
     | 'tabletopGameId'
     | 'left'
     | 'stammtisch'
+    | 'lostHost'
   > | null,
   now: number,
 ): { state: PartyRoomState; host: PartyPlayer } {
@@ -61,6 +62,7 @@ export function createdState(
   if (previous?.tabletopGameId !== undefined) kept.tabletopGameId = previous.tabletopGameId;
   if (previous?.left !== undefined) kept.left = previous.left;
   if (previous?.stammtisch !== undefined) kept.stammtisch = previous.stammtisch;
+  if (previous?.lostHost !== undefined) kept.lostHost = previous.lostHost;
   return {
     host,
     state: {
@@ -145,24 +147,37 @@ export function shouldTakeOverHost(
   // needs to be heard before this device takes over a silent host.
   if (host && !heardOther && !state.stammtisch) return false;
   const candidates = state.players.filter((p) => p.id !== state.hostId && alive(p.id));
-  // A device with the host app (standby host, ADR-0015) is the better host: on a room without a
-  // server the others can reach it without a new scan.
-  const standby = candidates.filter((p) => isHostJoin(p.hostJoin));
-  const eligible = standby.length > 0 ? standby : candidates;
-  const seated = eligible.filter((p) => !p.spectator);
-  const pool = seated.length > 0 ? seated : eligible;
-  const order = (p: PartyPlayer) => seatOf(state.players, p.id);
-  const next = [...pool].sort((a, b) => order(a) - order(b) || a.id.localeCompare(b.id))[0];
-  return next?.id === myId;
+  return rankHosts(state.players, candidates)[0]?.id === myId;
 }
 
-/** This device becomes host with a higher epoch than the one it replaces. */
+/**
+ * `candidates` in the order in which they should host, the same on every device: a device with
+ * the host app first (standby host, ADR-0015: on a room without a server the others can reach it
+ * without a new scan), then seated players before spectators, then by seat and id.
+ */
+export function rankHosts(players: PartyPlayer[], candidates: PartyPlayer[]): PartyPlayer[] {
+  const rank = (p: PartyPlayer) => (isHostJoin(p.hostJoin) ? 0 : 2) + (p.spectator ? 1 : 0);
+  return [...candidates].sort(
+    (a, b) =>
+      rank(a) - rank(b) ||
+      seatOf(players, a.id) - seatOf(players, b.id) ||
+      a.id.localeCompare(b.id),
+  );
+}
+
+/**
+ * This device becomes host with a higher epoch than the one it replaces. The old host did not
+ * hand over, so a game that is running is noted as lost with it (`lostHostNotice`).
+ */
 export function takeOverHost(state: PartyRoomState, myId: string, now: number): PartyRoomState {
   return {
     ...state,
     hostId: myId,
     hostEpoch: (state.hostEpoch ?? 0) + 1,
     players: markHost(state.players, myId),
+    ...(state.status === 'in_game'
+      ? { lostHost: { id: state.hostId, game: state.statusAt ?? 0 } }
+      : {}),
     updatedAt: now,
   };
 }

@@ -4,8 +4,7 @@ import { type ScoreDisplayHandle } from '../ScoreDisplay';
 import { type SongWithNotes } from '../PitchVisualizer';
 import { type PassiveGameState, type MelodiqParticipant } from '../../types';
 import { useScoringEngine } from './useScoringEngine';
-import { useStackedStage } from './useStackedStage';
-import { usePhoneScreen } from './usePhoneScreen';
+import { usePhoneScreen, useStackedStage } from './useStageLayout';
 import { computeGridLayout, filterVisiblePlayers, laneScope } from '../logic/stageLanes';
 import { loadStartingSingers } from '../../logic/lastSingers';
 import { sessionFlags, type SessionRole } from '../logic/sessionRole';
@@ -14,7 +13,6 @@ export { computeGridLayout, filterVisiblePlayers };
 
 export interface UseSessionScoringControllerOptions {
   players: PlayerRuntime[];
-  ready: boolean;
   audioRef: React.RefObject<HTMLAudioElement | null>;
   vocalsRef: React.RefObject<HTMLAudioElement | null>;
   videoRef: React.RefObject<HTMLVideoElement | null>;
@@ -40,7 +38,6 @@ export interface UseSessionScoringControllerOptions {
 
 export function useSessionScoringController({
   players,
-  ready,
   audioRef,
   vocalsRef,
   videoRef,
@@ -76,7 +73,6 @@ export function useSessionScoringController({
 
   useScoringEngine({
     players,
-    ready,
     audioRef,
     vocalsRef,
     videoRef,
