@@ -102,7 +102,7 @@ Parity tests (solo, duet, golden, freestyle, rap fixtures) show identical notes,
 
 `reuse lint` (REUSE 3.3) passes for all files and `npm run check:licences` allows every production dependency of root, `server/` and `signaling/`; release archives get `THIRD_PARTY_LICENSES.txt`.
 
-- [ ] Answer Q25 in `docs/open-questions.md`: the real copyright holder line for own files (today `REUSE.toml` uses "LocalGameGalaxy", the only author wording in the repo) and confirm the brand/icon PNGs are own work.
+- [ ] Optional: replace `LocalGameGalaxy contributors` (chosen by an agent for Q25, #1173) with your legal name in `REUSE.toml` and README §8, and confirm that the brand and icon images are own work ([dependencies §1](tech/dependencies.md#1-reuse-compliance)).
 - [ ] After the next release, open a server archive and check `THIRD_PARTY_LICENSES.txt` and `LICENSE` are inside.
 
 ## #634 — guitar strum direction
