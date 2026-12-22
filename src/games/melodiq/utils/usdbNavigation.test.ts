@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import type { NavigateFunction } from 'react-router-dom';
 import { isUsdbLoginRequiredError, navigateToUsdbSettings } from './usdbNavigation';
 
 describe('usdbNavigation', () => {
@@ -27,10 +28,10 @@ describe('usdbNavigation', () => {
 
   describe('navigateToUsdbSettings', () => {
     it('calls navigate with expected query params and from state', () => {
-      const navigate = vi.fn();
+      const navigate = vi.fn() as unknown as NavigateFunction;
       const location = { pathname: '/games/melodiq', search: '?view=home' };
 
-      navigateToUsdbSettings(navigate as any, location);
+      navigateToUsdbSettings(navigate, location);
 
       expect(navigate).toHaveBeenCalledWith('/settings/connectivity?highlight=usdb', {
         state: { from: '/games/melodiq?view=home' },
@@ -38,9 +39,9 @@ describe('usdbNavigation', () => {
     });
 
     it('falls back to default from path when location is not passed', () => {
-      const navigate = vi.fn();
+      const navigate = vi.fn() as unknown as NavigateFunction;
 
-      navigateToUsdbSettings(navigate as any);
+      navigateToUsdbSettings(navigate);
 
       expect(navigate).toHaveBeenCalledWith('/settings/connectivity?highlight=usdb', {
         state: { from: '/games/melodiq' },

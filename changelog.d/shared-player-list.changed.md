@@ -1,0 +1,1 @@
+- **Shared player list** (#1160): player names you enter are now shared by all games on this device (Imposter, Whisperword, cards, card games on the table, GuessArt, Storyteller). Lists you already have are kept.
