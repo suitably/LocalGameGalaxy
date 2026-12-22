@@ -29,6 +29,7 @@ import { PlaybackManager } from './components/PlaybackManager';
 import { HostQueueDrawer } from './components/HostQueueDrawer';
 import { SongActionDialogs } from './components/SongActionDialogs';
 import { useMelodiqHeader } from './hooks/useMelodiqHeader';
+import { usePlayedTonightSong } from './hooks/usePlayedTonightSong';
 import { DownloadWaitScreen } from './components/DownloadWaitScreen';
 import { PhoneWelcomeDialog } from './components/PhoneWelcomeDialog';
 
@@ -87,6 +88,7 @@ const MelodiqGameContent: React.FC = () => {
     currentView,
   });
   const { selectedSong, remoteSong, handleSelectSong } = playback;
+  usePlayedTonightSong(isClient, selectedSong);
 
   useMelodiqHeader({
     currentView,
