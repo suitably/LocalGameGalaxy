@@ -31,17 +31,23 @@ echo no | avdmanager create avd --force --name "$name" --package "$image" --devi
 emulator -avd "$name" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
   -camera-back none -memory 3072 >"$log" 2>&1 &
 pid=$!
+# The emulator does not always end when asked; the next one must not find it still attached.
 cleanup() {
-  adb emu kill >/dev/null 2>&1 || true
-  kill "$pid" 2>/dev/null || true
+  timeout 10 adb emu kill >/dev/null 2>&1 || true
+  for _ in $(seq 1 30); do
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 1
+  done
+  kill -KILL "$pid" 2>/dev/null || true
   wait "$pid" 2>/dev/null || true
+  timeout 10 adb kill-server >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
 booted=""
 for _ in $(seq 1 150); do
   kill -0 "$pid" 2>/dev/null || break
-  booted="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+  booted="$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
   [ "$booted" = 1 ] && break
   sleep 2
 done
