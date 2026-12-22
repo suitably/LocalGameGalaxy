@@ -1,11 +1,27 @@
 # Browser end-to-end tests
 
-Manual Playwright runs. **None of them is part of the CI gates.** Both need `playwright` (`npm i --no-save playwright`, or `NODE_PATH` to a global install) and a Chromium (`CHROME`, or Playwright's own).
+Manual Playwright runs. **None of them is part of the CI gates.** All need `playwright` (`npm i --no-save playwright`, or `NODE_PATH` to a global install) and a Chromium (`CHROME`, or Playwright's own).
 
 | Script                   | Command                     | Covers                                                                    |
 | ------------------------ | --------------------------- | ------------------------------------------------------------------------- |
 | `webrtc-multiplayer.mjs` | `npm run e2e:multiplayer`   | Melodiq phone pairing and lobby ↔ game over the brokers; see its header   |
+| `offline-host.mjs`       | `npm run e2e:offline-host`  | Hosting with the web host gone; what a `http://<LAN-IP>` page lacks       |
 | `room-listener.mjs`      | `npm run e2e:room-listener` | Party rooms over the room listener, including a host handover (see below) |
+
+## Offline host
+
+The measurements behind [ADR-0016](../../docs/adr/0016-one-web-origin.md); run it after a change to the PWA settings in `vite.config.ts`. It uses the built app and the built server, starts both itself (ports 4973 and 3979) and takes a few seconds.
+
+```sh
+npm run build
+cd server && npm ci && npm run build && cd ..
+npm run e2e:offline-host
+```
+
+1. **LAN page:** `http://<LAN-IP>` has no secure context, service worker, microphone or WebCrypto, but opens a data channel. Needs a non-loopback IPv4 address.
+2. **Web host gone:** after one visit the web host is stopped; the pairing link still opens, pairs with the companion server, and games load from the precache.
+
+The hosted origin is a `localhost` page here, so Local Network Access is not covered. `SHOTS=<folder>` saves screenshots, `CHROME` sets the browser.
 
 ## Room listener
 
