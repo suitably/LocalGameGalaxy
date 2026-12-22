@@ -14,6 +14,7 @@ Agent-ready specs for **open** work. Each mirrors a GitHub issue in `suitably/Lo
 | [Room listener (ADR-0014 path A): design and slices](ROOM-LISTENER.md)             | —     | party lobby and room games work in Chromium; Flatpak, Android, devices open |
 | [Melodiq phones on the room's star](MELODIQ-ON-THE-STAR.md)                        | —     | done (#1143); TV screen and real devices open                               |
 | [Two host-capable devices (ADR-0015): slices](TWO-HOSTS.md)                        | —     | handover and host loss built; played-tonight sync and device runs open      |
+| [Running games survive a host change](HOST-STATE-MIRROR.md)                        | #1147 | built; no run on real devices                                               |
 | [Game-rule decisions of the logic audit](ISSUE-1175-game-rule-decisions.md)        | #1175 | done                                                                        |
 | [UX/UI audit December 2026](UX-AUDIT-2026-12.md)                                   | —     | F1–F10 fixed (F7 partly accepted)                                           |
 

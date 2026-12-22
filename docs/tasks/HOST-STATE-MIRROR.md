@@ -1,0 +1,90 @@
+---
+type: Task
+title: "Running games survive a host change: mirroring the host's state (#1147)"
+description: "Design and decisions for ADR-0015 open point 1: which room games go on when the host changes, who gets a copy of the host's state, sizes per game, and what still restarts in the lobby."
+tags: [party, host, handover, sealed, sync, spec]
+status: stable
+generated:
+  at: 2026-12-22T00:30:00+01:00
+  by: claude-code
+verified:
+  at: 2026-12-22
+  method: 'Read src/modules/room-game/**, src/modules/party/**, the game hooks named below and src/games/tabletop/hooks/useTabletopSync.ts. Sizes measured with a throw-away Vitest file (JSON length of dealt states). Unit tests in sealed/sealedHostChange.test.ts, useRoomReducer.hostChange.test.tsx, partyStandby.test.ts, hostHandover.manager.test.ts, roomSnapshot.test.ts, partyHostLoss.manager.test.ts. Imposter through a handover and a lost host over two real room listeners in headless Chromium (scripts/e2e/room-listener.mjs, scenarios 4 and 5); Gartic Phone with the host tab closed (four tabs of one browser over BroadcastChannel). No run on real devices.'
+sources:
+  - '../adr/0015-two-host-devices.md'
+  - 'src/modules/room-game/sealed/sealedRoomPeer.ts'
+  - 'src/modules/room-game/roomPeerRegistry.ts'
+  - 'src/modules/room-game/roomSnapshot.ts'
+---
+
+# Running games survive a host change
+
+Answers [ADR-0015](../adr/0015-two-host-devices.md) open point 1. Protocol reference: [sync-protocol](../tech/sync-protocol.md).
+
+## Facts
+
+- **Open-state games** (`useRoomReducer`): the host publishes its whole state to every guest after each action. So every guest already holds a complete copy; a mirror channel would send the same data twice. `resumeFrom` already continues from it, but only the dice games followed a host change while their page was open.
+- **Sealed games** (`SealedRoomPeer`): guests hold only their own view. Without a mirror the game is gone with the host.
+- `roomSnapshot.ts` stores a copy per room on the device (Stammtisch). It is complete for open-state games. It is not used for sealed games, because it would write secrets to disk.
+
+Size of a dealt state in characters of JSON (12 players, or the most the game allows):
+
+| Game                                 | Size                       | Kind                                     |
+| ------------------------------------ | -------------------------- | ---------------------------------------- |
+| Imposter                             | 640                        | sealed                                   |
+| Werewolf                             | 2,100                      | sealed                                   |
+| Scripted cards (8 games)             | 620 (Skat) to 1,350 (Golf) | sealed                                   |
+| One drawing (GuessArt, Gartic Phone) | about 107,000              | open; synthetic: 30 strokes of 80 points |
+
+The states change with each player action (seconds apart), not continuously. The star carries at most `MAX_CHUNKS` × 16,000 = 4,096,000 characters per message, about 38 such drawings. Gartic Phone sends all books in every state, so a long game with many players can come near that limit; this is a limit of the existing state messages, not of the mirror.
+
+## Decisions
+
+Made by the agent on the maintainer's instruction (issue #1147, 2026-12-22).
+
+| Question                             | Decision                                                                                                                                                                        | Reason                                                                                                          |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Which games must survive?            | Every room game on the shared room engine: Knister, Kniffel, Qwixx, GuessArt, Storyteller, Gartic Phone, Imposter, Werewolf, Word Guess race, scripted cards                    | One engine, so the cost per game is small, and a lost evening's Werewolf is what the issue is about             |
+| Which restart in the lobby?          | Free Spieltisch, Melodiq, Melodiq Notes                                                                                                                                         | Melodiq plays audio files from the host device; the free Spieltisch has its own sync protocol (follow-up issue) |
+| May a standby host hold the secrets? | Yes, in memory only and never shown by the app, if the host chose it (see "Who can read the secrets")                                                                           | Without a copy the game is lost with the host                                                                   |
+| Who gets a mirror?                   | One device: the standby the host's player chose in the lobby (default: none), or the player the host hands the room to                                                          | Before the review of #1216 every device that announced a listener got one without the host agreeing             |
+| How is it protected?                 | Sealed with the receiver's known device key (ECDH, AES-GCM), also over the star. The receiver accepts only what the host's known key opens. Without WebCrypto no mirror is sent | A mirror must never travel readable, nor go to or come from a device that only claims an id                     |
+| How often?                           | After each action, not debounced, before the views of that action                                                                                                               | The states are small; a debounce would lose up to 2 s of moves                                                  |
+| Own channel `mirror_<roomId>`?       | No: message kind `mirror` on the game's channel                                                                                                                                 | Same peer, key exchange and ordering; older clients ignore the kind                                             |
+| Opt-in flag per game?                | No                                                                                                                                                                              | Every sealed game on the engine works the same way                                                              |
+
+## Who can read the secrets
+
+A deliberate trade-off, not a protection against a determined player:
+
+- **The owner of the chosen standby device** can read the whole running game (every role, word and hand) with developer tools, from the moment the host chooses it. "Never shown" is about the app's screens only. The lobby says this before the host confirms the choice.
+- **Whoever hosts** can do the same: the host's device always holds the whole state. This includes a new host after a handover or a takeover.
+- **Any device in the room can claim the host role**: room messages are not signed, so a modified client can publish a state that names itself host. It does not get a running sealed game that way (the mirror goes only where the host's own device decided), but it can run the next one.
+- A guest that sends `hello` with another player's id gets **that seat's view** (`sealCrypto.ts`), as before this change. It does not get the mirror.
+- **Trust on first use:** a device is known by the first key heard for its player id in this room. If a second key claims the same id, no mirror goes to or comes from that id, and the lobby says so. So a modified client that announces a key for someone else's id is noticed as soon as the real device is in the room too.
+- **Stammtisch:** members keep one player id that all members know, and the known keys last only as long as the browser session. While a member is absent, a modified client can therefore pose as that member with its own key, and nothing contradicts it until the real device comes back. A host that chooses this "member" as backup gives the copy to the wrong device. Choose a backup only if you see that player at the table. Remembering keys across days is open: Q47 in [open questions](../open-questions.md).
+- **Open-state games** (dice games, GuessArt, Storyteller, Gartic Phone) hold no secrets from the room's devices: everyone receives the whole state. **The new host's own copy becomes authoritative without any check**: a modified client that becomes host can change scores or drawings, as any host can.
+
+## How it works
+
+1. Each device has a lasting key pair (`sealed/deviceSealKey.ts`, IndexedDB, private key not extractable) and announces the public key with its presence ping (`sealKey`). The others keep the first key per player id (`partyStandby.ts`, session storage).
+2. The host chooses the standby (`chooseStandby`). The choice stays on the host's device; the room is only told its result (`PartyRoomState.standby`), which no other device can turn into a mirror; if a room message claims another choice, the host puts its own above it (`mergeStandby`). It ends with the host change, when the player is removed and while the device announces no listener. The chosen device is also first in the takeover order (`rankHosts`).
+3. `universalPartyManager` tells the kept room peers who hosts, who the standby is, and on this device to whom or from whom mirrors go (`setRoomRole`, `partyStandby.roleFor`). This also works while no page shows the game.
+4. The sealed host sends `{kind: 'mirror', from, to, box}`. Sender, receiver, channel, `rev` and `epoch` are inside the box, so an old, returned or foreign box is refused.
+5. A device drops its mirror as soon as it is neither the standby nor the host, when it leaves or is removed, and when the game ends.
+6. When the party names a device as host, its peer goes on from the mirror: `hostId` becomes this device (`adoptHost`), the run gets a newer `epoch`, and the guests say `hello` with their keys. The old host's peer, if it is still there, becomes a guest.
+7. A handover sends the game before the room (at most 1 s of waiting), because the new host drops its direct connection to the old one as soon as it hears that it hosts. If the mirror is lost all the same, the new host asks again while the game's page is open.
+8. Open-state games: a device that hosts again (A → B → A) goes on from the newest state of the run in between, not from its own old one (`RoomStatePeer.hostAgain`, `useRoomReducer`).
+9. A guest may connect to the new host only after it took over, so the star repeats the last `views` to a guest that connects later, as it does with `state` (`isReplayedOnStar`).
+10. If an old host reloads and publishes an old game with a later start time, the party's host answers with a newer `epoch` (`rivalRun`), in open-state games too.
+11. A mirror more than one step behind the shown view is not used. Then, or without a mirror, the takeover notes the game as lost (`lostHost`) as before.
+
+## Limits
+
+- Without a chosen standby, a sealed game is still lost with its host. The same goes for a takeover by another device.
+- A new host has to choose its own standby.
+- In a scripted card game, help between players (`SealedGame.helpersOf`) goes on after a host change: the grant is part of the state.
+- A new host whose game has not arrived does not deal a new one: its page keeps asking the old host and, after 5 s, offers to start again, with a confirmation (`PartyGameWait`, `useStartsGame`). A reload of that page waits again (`resumeInheritedGame`). Until then the old host goes on running the game.
+- If a device loses its key (storage cleared or IndexedDB blocked, then a reload), it announces a new one, which counts as a second key for its id. The host sees the warning, and removing the player from the room makes the next key count as the first again. If it is the host's own id that two keys claim, the others refuse its mirror. The host's lobby says so for every backup; only a new room clears it.
+- The lost host's player keeps their seat. A game that waits for every player (card seen, votes, a sentence) waits for them until they come back or the new host ends the game. This is the same for any player who leaves.
+- An action a guest sends while no device hosts is lost; the player repeats it. The new host keeps the moves of its own player until the game arrives (at most 20, a repeated tap counts once) and also sends them, each with an id, to the old host. The game arrives with the ids it already contains, so none of these moves is lost or made twice (`sealed/earlyMoves.ts`).

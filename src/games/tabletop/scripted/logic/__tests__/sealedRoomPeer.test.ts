@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createMemoryTransport } from '../../../../../modules/room-game';
+import { createMemoryTransport, type RoomRole } from '../../../../../modules/room-game';
+import { generateSealKeyPair, packPublicKey } from '../../../../../modules/room-game/sealed';
 import { SealedRoomPeer } from '../sealedRoomPeer';
 import { allowedFromPacket, helperNamesBySeat, seatPacket } from '../sealedViews';
 import { emptySession, sessionAllows, sessionReducer, type SessionState } from '../session';
@@ -22,8 +23,10 @@ function peer(
   id: string,
   isHost: boolean,
   supported = true,
+  keyPair?: Promise<CryptoKeyPair>,
 ) {
   const p = new SealedRoomPeer({
+    keyPair,
     transport: t,
     channel: 'c',
     playerId: id,
@@ -161,4 +164,37 @@ describe('help for one player (issue #1162)', () => {
     const helped = sessionReducer(state, grant('a', 'c'));
     expect(sessionReducer(helped, { type: 'END' }).helpers).toBeUndefined();
   });
+});
+
+it('a handover keeps the hands, and the help between players (#1147)', async () => {
+  const t = createMemoryTransport();
+  const pairs = { h: generateSealKeyPair(), b: generateSealKeyPair() };
+  const known = async (id: 'h' | 'b') => ({
+    id,
+    key: await packPublicKey((await pairs[id]).publicKey),
+  });
+  const host = peer(t, 'h', true, true, pairs.h);
+  const a = peer(t, 'a', false);
+  const b = peer(t, 'b', false, true, pairs.b);
+  const all = [host, a, b];
+  for (const p of all) p.start();
+  await settle(...all);
+  a.dispatch({ type: 'HELP', playerId: 'a', helper: { id: 'b', name: 'B' } });
+  b.dispatch({ type: 'HELP', playerId: 'b', helper: { id: 'h', name: 'H' } });
+  await settle(...all);
+
+  const role: RoomRole = { hostId: 'b', standbyId: null };
+  host.setRoomRole({ ...role, mirrorTo: await known('b') });
+  a.setRoomRole(role);
+  b.setRoomRole({ ...role, mirrorFrom: await known('h') });
+  for (let i = 0; i < 5; i++) await settle(...all);
+
+  expect(all.map((p) => p.isHost)).toEqual([false, false, true]);
+  expect(all.map((p) => p.current?.view?.hand)).toEqual(
+    [0, 1, 2].map((seat) => handOf(started(), seat)),
+  );
+  // The new host helps Ann and is helped by the old host.
+  expect(b.helped.a?.view?.hand).toEqual(handOf(started(), 1));
+  expect(host.helped.b?.view?.hand).toEqual(handOf(started(), 2));
+  expect(a.helped).toEqual({});
 });

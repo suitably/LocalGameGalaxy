@@ -25,6 +25,21 @@ export const ROOM_DICE_GAMES: readonly RoomDiceGame[] = ['knister', 'kniffel', '
 export const isRoomDiceGame = (id: string | null | undefined): id is RoomDiceGame =>
   ROOM_DICE_GAMES.includes(id as RoomDiceGame);
 
+/**
+ * Room games whose whole state every device holds, so whoever becomes host goes on from its own
+ * copy (ADR-0015). The games with secrets go on only from a mirror (`room-game/sealed`).
+ */
+// game-list-ok
+const OPEN_STATE_ROOM_GAMES: readonly PartyGameType[] = [
+  ...ROOM_DICE_GAMES,
+  'guessart',
+  'garticphone',
+  'storyteller',
+];
+
+export const isOpenStateRoomGame = (id: PartyGameType | null | undefined): boolean =>
+  id != null && OPEN_STATE_ROOM_GAMES.includes(id);
+
 /** What a game needs to build the URL of its running party room. */
 export interface PartyRouteContext {
   roomId: string;

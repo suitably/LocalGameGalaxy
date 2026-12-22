@@ -3280,11 +3280,30 @@
     "lobbyTitle": "Party room",
     "room": "Party room",
     "invitePrompt": "Invite friends: Scan once for the entire game night.",
+    "gameWait": {
+      "text": "You host now, but the running game has not arrived from the previous host. The app keeps asking for it.",
+      "restart": "Start again",
+      "confirmTitle": "Start the game again?",
+      "confirm": "End it and start again",
+      "confirmMessage": "The running game ends for everyone, also if the previous host still has it."
+    },
+    "standby": {
+      "hostNoKey": "This device cannot make copies of the game: the app has no encryption here. Open it over https.",
+      "hostDisputed": "Two devices claim to be you, or this device lost its key. The others refuse copies from it. Open a new room to use a backup.",
+      "notWorking": "{{name}}'s device is not getting a copy of the game right now.",
+      "noKey": "This device cannot be the backup yet: it has not sent an encryption key. If this stays, open the app there over https or update it.",
+      "disputed": "Two devices claim to be {{name}}, so none of them gets a copy. If the app data on that device was cleared, remove {{name}} from the room and let them join again.",
+      "hint": "A backup device lets Imposter, Werewolf, Word Guess and the card games with rules go on if this device fails.",
+      "switch": "{{name}}'s device is the backup",
+      "confirmTitle": "Use as backup device?",
+      "confirmMessage": "While a game runs, {{name}}'s device gets a copy of the whole game: every role, word and hand. The app never shows it, but someone with technical skills could read it on that device. Only choose a player you trust with it.",
+      "confirm": "Use as backup"
+    },
     "handover": {
       "hint": "Another device in this room could host too. Hand the room over if you want to leave or your battery runs low; everyone stays connected.",
       "button": "Hand over to {{name}}",
       "confirmTitle": "Hand over the room?",
-      "confirmMessage": "{{name}} becomes the host. Players reconnect to that device by themselves. A game that is running right now may have to be started again.",
+      "confirmMessage": "{{name}} becomes the host. Players reconnect to that device by themselves. A running game goes on there, and that device then holds everyone's secret cards and roles. The free tabletop and Melodiq have to be started again.",
       "confirm": "Hand over"
     },
     "direct": {
@@ -3332,8 +3351,7 @@
       "tooLarge": "The last change was too large for the direct connection and did not arrive. Try a smaller drawing without pictures.",
       "directLost": "The direct connection to the host was lost, and there is no internet to fall back on. Go to the party room and scan the host's QR code again.",
       "hostAway": "Waiting for the host to reconnect …",
-      "hostLost": "The host device is gone. {{name}} hosts now; the running game could not be saved.",
-      "hostChanged": "The host device is gone. {{name}} hosts now; this game may not be able to continue."
+      "hostLost": "The host device is gone. {{name}} hosts now; the running game could not be saved."
     },
     "editRoomCode": "Set custom room code",
     "backendUrlLabel": "Game server:",
