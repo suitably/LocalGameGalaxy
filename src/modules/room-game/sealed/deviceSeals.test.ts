@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DeviceSeals } from './deviceSeals';
+import { DeviceSeals, OLD_APP_GONE_MS } from './deviceSeals';
 import { SealChannel } from './sealChannel';
 
 /** Three devices that know each other, in the channel `c`. */
@@ -49,4 +49,18 @@ it('notices an app that announces its key in the old form, until it is updated',
   expect(onKey).not.toHaveBeenCalled();
   made.heard('b', keys.b);
   expect(made.hearsOldApp).toBe(false);
+});
+
+it('forgets an old app that is not heard any more', () => {
+  const made = new DeviceSeals({ seals: new SealChannel(true), myId: 'a', channel: 'c' });
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+  try {
+    made.heard('b', { kty: 'EC' });
+    clock.mockReturnValue(1_000_000 + OLD_APP_GONE_MS - 1);
+    expect(made.hearsOldApp).toBe(true);
+    clock.mockReturnValue(1_000_000 + OLD_APP_GONE_MS);
+    expect(made.hearsOldApp).toBe(false);
+  } finally {
+    clock.mockRestore();
+  }
 });

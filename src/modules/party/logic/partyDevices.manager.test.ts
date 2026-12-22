@@ -191,3 +191,40 @@ it('the first ping already carries the key of the device', async () => {
   publish.mockRestore();
   await ping('ben', key('b'));
 });
+
+it('an unknown device posing as an absent member does not stop a takeover', async () => {
+  const room = 'DEVICES9';
+  const { ping } = host(room);
+  const me = manager.getMyPlayerId();
+  manager.markStammtisch(room, 'Friday');
+  // Anna sits before this device and is away; Ben hosts and goes silent.
+  partyDeviceKeys.learn(room, 'anna', key('a'));
+  const state = manager.getRoomState()!;
+  const seat = (id: string, slot: number) => ({
+    ...state.players[0],
+    id,
+    name: id,
+    slot,
+    isHost: id === 'ben',
+  });
+  sessionStorageSafe.remove(`${STORAGE_PREFIXES.PARTY_HOST_ID}${room}`);
+  manager.publishPartyState({
+    ...state,
+    hostId: 'ben',
+    hostEpoch: (state.hostEpoch ?? 0) + 1,
+    players: [seat('ben', 0), seat('anna', 1), seat(me, 2)],
+  });
+  await ping('ben', key('b'));
+  const realNow = Date.now.bind(Date);
+  let ahead = 0;
+  const clock = vi.spyOn(Date, 'now').mockImplementation(() => realNow() + ahead);
+  try {
+    // Pings all the time, so this device was not cut off itself.
+    for (ahead = 3000; ahead <= 60_000; ahead += 3000) await ping('anna', key('x'));
+    await vi.waitFor(() => expect(manager.getRoomState()?.hostId).toBe(me), { timeout: 8000 });
+    // Hosting now, this device is asked about her.
+    expect(manager.unknownDevices(room)).toMatchObject([{ id: 'anna', key: key('x') }]);
+  } finally {
+    clock.mockRestore();
+  }
+}, 15_000);
