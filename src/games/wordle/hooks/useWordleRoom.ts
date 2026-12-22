@@ -7,34 +7,20 @@
 import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSealedPartyGame } from '../../../modules/party';
-import type { SealedGame } from '../../../modules/room-game/sealed';
 import { loadFullDictionary } from '../logic/fullDictionary';
 import { wordleEngine } from '../logic/wordleEngine';
-import {
-  INITIAL_RACE_STATE,
-  wordleRaceAllows,
-  wordleRaceReducer,
-  wordleRaceView,
-  type RaceAction,
-  type RaceState,
-  type RaceView,
-} from '../logic/wordleRace';
-
-const GAME: SealedGame<RaceState, RaceAction, RaceView> = {
-  // Only the host runs the reducer, so solve times come from one clock.
-  reducer: (state, action) => wordleRaceReducer(state, action, Date.now()),
-  allows: wordleRaceAllows,
-  playerIds: (state) => state.players.map((p) => p.id),
-  viewFor: wordleRaceView,
-};
+import { INITIAL_RACE_STATE } from '../logic/wordleRace';
+import { RACE_GAME } from '../logic/wordleRaceGame';
 
 export function useWordleRoom(roomId: string) {
   const { i18n } = useTranslation();
   const { room, view, dispatch, synced, retry } = useSealedPartyGame({
     gameKey: 'wordle',
     roomId,
-    game: GAME,
+    game: RACE_GAME,
     initialState: INITIAL_RACE_STATE,
+    // A reload of the host page keeps the round and the win counts.
+    keepOnReload: true,
   });
   const { isHost, myId, players } = room;
 

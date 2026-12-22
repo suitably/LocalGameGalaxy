@@ -18,6 +18,7 @@ import {
   retainSealedPeer,
   type SealedGame,
 } from '../../room-game/sealed';
+import { keepSealedGame, keptSealedGame } from '../logic/sealedGameKeep';
 import { useGameArrived, useStartsGame } from './useInheritedGame';
 import { useFollowPartyLobby } from './useFollowPartyLobby';
 import { usePartyRoomPlayers } from './usePartyRoomPlayers';
@@ -27,6 +28,8 @@ interface Options<S, A, V> {
   roomId: string;
   game: SealedGame<S, A, V>;
   initialState: S;
+  /** The host keeps the state for a reload of its page (`logic/sealedGameKeep.ts`). */
+  keepOnReload?: boolean;
 }
 
 export function useSealedPartyGame<S, A, V>({
@@ -34,6 +37,7 @@ export function useSealedPartyGame<S, A, V>({
   roomId,
   game,
   initialState,
+  keepOnReload = false,
 }: Options<S, A, V>) {
   const navigate = useNavigate();
   useFollowPartyLobby(roomId);
@@ -56,12 +60,16 @@ export function useSealedPartyGame<S, A, V>({
           channel,
           playerId: myId,
           isHost: openedAsHost,
-          initialState,
+          initialState:
+            (keepOnReload && openedAsHost ? keptSealedGame<S>(roomId, channel) : null) ??
+            initialState,
           onChange: () => {},
+          // Only the device that runs the game calls it.
+          onState: keepOnReload ? (state) => keepSealedGame(roomId, channel, state) : undefined,
           keyPair: deviceSealKeys(myId),
         }),
     );
-  }, [gameKey, roomId, myId, openedAsHost, game, initialState]);
+  }, [gameKey, roomId, myId, openedAsHost, game, initialState, keepOnReload]);
 
   useEffect(() => {
     peer.update({ onChange: () => setTick((n) => n + 1) });

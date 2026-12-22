@@ -81,6 +81,7 @@ A deliberate trade-off, not a protection against a determined player:
 
 ## Limits
 
+- A reload of the host's page is not a host change, so no mirror helps. Word Guess keeps the host's state in that tab's session storage for it (`keepOnReload`, `src/modules/party/logic/sealedGameKeep.ts`, #1249); Imposter and Werewolf do not yet (Q43).
 - Without a chosen standby, a sealed game is still lost with its host. The same goes for a takeover by another device.
 - A new host has to choose its own standby.
 - In a scripted card game, help between players (`SealedGame.helpersOf`) goes on after a host change: the grant is part of the state.
