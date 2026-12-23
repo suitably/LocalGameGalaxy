@@ -34,6 +34,7 @@ export const GameCardItem: React.FC<GameCardItemProps> = ({
   onDelete,
   onSaveToServer,
   busy = false,
+  opening,
   canDelete = true,
 }) => {
   const { t } = useTranslation();
@@ -110,6 +111,8 @@ export const GameCardItem: React.FC<GameCardItemProps> = ({
             variant="contained"
             size="small"
             startIcon={<PlayArrowIcon />}
+            loading={opening === 'play'}
+            loadingPosition="start"
             onClick={handlePlayClick}
           >
             {t('common.play')}
@@ -147,6 +150,7 @@ export const GameCardItem: React.FC<GameCardItemProps> = ({
             onDelete={onDelete}
             onSaveToServer={onSaveToServer}
             busy={busy}
+            opening={opening}
             canDelete={canDelete}
           />
         </Box>

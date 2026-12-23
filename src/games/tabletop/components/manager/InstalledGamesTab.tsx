@@ -20,6 +20,7 @@ import { EmptyState } from '../../../../components/common/EmptyState';
 import { ListSkeleton } from '../../../../components/common/ListSkeleton';
 import { GameCardItem } from './GameCardItem';
 import { isServerUnreachable } from '../../logic/tabletopServerApi';
+import type { OpeningGame } from '../../hooks/useGameManager';
 import type { TabletopGameSummary } from '../../logic/types';
 import { settingsPath } from '../../../../lib/settingsRoutes';
 
@@ -41,6 +42,7 @@ interface InstalledGamesTabProps {
   onOpenSettings?: () => void;
   /** Game whose server action is running. */
   busyId?: string | null;
+  opening?: OpeningGame | null;
 }
 
 export const InstalledGamesTab: React.FC<InstalledGamesTabProps> = ({
@@ -60,6 +62,7 @@ export const InstalledGamesTab: React.FC<InstalledGamesTabProps> = ({
   onDelete,
   onOpenSettings,
   busyId = null,
+  opening = null,
 }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -162,6 +165,7 @@ export const InstalledGamesTab: React.FC<InstalledGamesTabProps> = ({
                   onDelete={onDelete ?? (() => {})}
                   canDelete={g.serverSaved === true}
                   busy={busyId === g.id}
+                  opening={opening?.id === g.id ? opening.action : undefined}
                 />
               ))}
             </Stack>

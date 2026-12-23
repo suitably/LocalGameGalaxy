@@ -31,6 +31,8 @@ interface Props {
   title: string;
   saves: readonly SaveListEntry[];
   busy: boolean;
+  /** The save that is being loaded onto the table. */
+  loadingId: string | null;
   /** Offers the "only my saves" filter (server lists hold every user's saves). */
   filterByOwner?: boolean;
   onLoad: (id: string) => void;
@@ -41,6 +43,7 @@ export const SaveStateList: React.FC<Props> = ({
   title,
   saves,
   busy,
+  loadingId,
   filterByOwner = false,
   onLoad,
   onDelete,
@@ -83,6 +86,7 @@ export const SaveStateList: React.FC<Props> = ({
                       <IconButton
                         edge="end"
                         disabled={busy}
+                        loading={loadingId === s.id}
                         onClick={() => onLoad(s.id)}
                         aria-label={t('games.tabletop.saves.load')}
                       >
