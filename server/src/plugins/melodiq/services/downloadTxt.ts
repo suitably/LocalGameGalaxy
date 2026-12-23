@@ -89,20 +89,23 @@ export function writeDownloadTxt(
       : null;
     if (job.skipAudio && !keptAudio) job.log.push('⚠️ No audio file found in the song folder.');
     const coverFile = `${safeName}-cover.jpg`;
-    const media = {
-      mp3: keptAudio ?? `${safeName}.m4a`,
-      // an existing song folder keeps its video when only the audio is downloaded
-      video: newVideo || (job.songId ? videoHeader(current) || videoHeader(fetched) : ''),
-      cover: fs.existsSync(path.join(songDir, coverFile)) ? coverFile : undefined,
-    };
+    const cover = fs.existsSync(path.join(songDir, coverFile)) ? coverFile : undefined;
+    // an existing song folder keeps its video when only the audio is downloaded
+    const keptVideo = job.songId ? videoHeader(current) : '';
     const keepsText = hasNotes(current) || !hasNotes(fetched);
     if (keepsText && hasSongHeaders(current)) {
       return setHeaders(current, {
-        MP3: media.mp3,
-        VIDEO: media.video || null,
-        ...(media.cover ? { COVER: media.cover } : {}),
+        // kept audio that is not found leaves the header alone: the file may only be missing now
+        ...(job.skipAudio && !keptAudio ? {} : { MP3: keptAudio ?? `${safeName}.m4a` }),
+        VIDEO: newVideo || keptVideo || null,
+        ...(cover ? { COVER: cover } : {}),
       });
     }
+    const media = {
+      mp3: keptAudio ?? `${safeName}.m4a`,
+      video: newVideo || keptVideo || (job.songId ? videoHeader(fetched) : ''),
+      cover,
+    };
     return hasSongHeaders(fetched)
       ? rewriteMediaHeaders(fetched, media)
       : buildMinimalTxt({ title: job.title, artist: job.artist, ...media });

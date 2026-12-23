@@ -253,6 +253,47 @@ test('Jobs and edits of one song at the same time keep each other (#1299)', asyn
     });
   }
 
+  for (const type of ['full-sync', 'separate']) {
+    await t.test(`${type} is not applied when the replaced recording's file stays`, async () => {
+      const gate = type === 'separate' ? 'separate' : 'sync';
+      const song = await newSong(TXT.replace('s.mp3', 'track.mp3'), ['track.mp3', 'old.mp4']);
+      close(gate);
+      const aiDone = await startAiJob(song, type);
+      await started(gate);
+      await (
+        await changeVideo(song, { skipAudio: false })
+      )();
+      open(gate);
+      const job = await aiDone();
+      assert.strictEqual(job.status, 'error');
+      assert.match(job.error, /audio was replaced/);
+      assertHas(song, '#MP3:s.m4a', '#VIDEO:s.mp4', '#GAP:0', ': 0 4 60 la');
+    });
+  }
+
+  await t.test('a #VIDEO removed during an audio download stays removed', async () => {
+    const song = await newSong();
+    close('audio');
+    const audioDone = await changeVideo(song, { skipAudio: false, videoMode: 'none' });
+    await started('audio');
+    const txtContent = TXT.replace('#VIDEO:old.mp4\n', '');
+    await send('PUT', `/api/songs/${song.id}/txt`, { txtContent });
+    open('audio');
+    await audioDone();
+    assertHas(song, '#MP3:s.m4a');
+    assert.ok(!song.lines().some((l) => l.startsWith('#VIDEO:')));
+  });
+
+  for (const audio of ['v=aaaaaaaaaaa', 'missing.mp3']) {
+    await t.test(`keeping the audio keeps #MP3:${audio} without an audio file`, async () => {
+      const song = await newSong(TXT.replace('s.mp3', audio), ['old.mp4']);
+      await (
+        await changeVideo(song)
+      )();
+      assertHas(song, `#MP3:${audio}`, '#VIDEO:s.mp4');
+    });
+  }
+
   await t.test('keeping the audio ignores a wrong file name of an older client', async () => {
     const song = await newSong();
     await (

@@ -1,15 +1,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { headerValue } from './ultrastarTxt';
+import { extractYouTubeId, headerValue } from './ultrastarTxt';
 
 /** The song's own audio files in its folder [ID: SERVER-MELODIQ-SONG-AUDIO] */
 
 const AUDIO_FILE = /\.(mp3|m4a|wav|ogg|flac|aac|opus)$/i;
 const STEM_FILE = /vocals|instrumental/i;
 
+/** The audio a `.txt` names. A download changes it when the old recording had another file name. */
+export const namedAudio = (txt: string | null): string =>
+  headerValue(txt, 'MP3') || headerValue(txt, 'AUDIO');
+
 /**
  * Value for `#MP3` when a download keeps the song's audio: what the `.txt` names now, as long as it
- * exists. Else the file `requested` by the client, the audio the other headers name, or the audio
+ * exists or is a link (URL or YouTube id, as in the scanner). Else the file `requested` by the client, the audio the other headers name, or the audio
  * file in the folder (named like the song, or the only one). Null when none is found.
  */
 export function keptAudioFile(
@@ -18,8 +22,8 @@ export function keptAudioFile(
   txt: string | null,
   requested: string | null,
 ): string | null {
-  const named = headerValue(txt, 'MP3') || headerValue(txt, 'AUDIO');
-  if (/^https?:\/\//i.test(named)) return named;
+  const named = namedAudio(txt);
+  if (/^https?:\/\//i.test(named) || extractYouTubeId(named)) return named;
   const exists = (name: string) =>
     name !== '' &&
     fs.statSync(path.resolve(songDir, name), { throwIfNoEntry: false })?.isFile() === true;

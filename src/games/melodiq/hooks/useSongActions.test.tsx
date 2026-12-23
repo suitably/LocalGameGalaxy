@@ -33,6 +33,7 @@ const job = (over: Partial<DownloadJob>): DownloadJob => ({
   ...over,
 });
 
+const setFeedbackMessage = vi.fn();
 let actions: ReturnType<typeof useSongActions>;
 function Host() {
   const result = useSongActions({
@@ -41,7 +42,7 @@ function Host() {
     addNext: vi.fn(),
     addToQueue: vi.fn(),
     refreshSongs: vi.fn(),
-    setFeedbackMessage: vi.fn(),
+    setFeedbackMessage,
     setQueueDialogOpen: vi.fn(),
   });
   useEffect(() => {
@@ -55,12 +56,12 @@ const render = (jobs: DownloadJob[]) => {
 };
 
 describe('useSongActions: change video (#1299)', () => {
-  beforeEach(() =>
-    vi
-      .mocked(melodiqFetch)
+  beforeEach(() => {
+    // a returned mock would run as the cleanup
+    vi.mocked(melodiqFetch)
       .mockReset()
-      .mockResolvedValue({ jobIds: ['j'] }),
-  );
+      .mockResolvedValue({ jobIds: ['j'] });
+  });
 
   it('names the song and leaves folder and audio file to the server', async () => {
     render([]);
@@ -77,6 +78,15 @@ describe('useSongActions: change video (#1299)', () => {
         skipAudio: true,
       },
     ]);
+  });
+
+  it('says so when the server refuses the download', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(melodiqFetch).mockRejectedValue(new Error('No valid jobs provided'));
+    render([]);
+    await act(() => actions.handleChangeVideoUrl('https://youtu.be/x', true));
+    expect(setFeedbackMessage).toHaveBeenCalledWith('melodiq.video_download_error');
+    log.mockRestore();
   });
 
   it('a video download of the song does not hide its running separation', () => {

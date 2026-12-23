@@ -1,9 +1,11 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { audioStamp } from './songAudio';
+import { audioStamp, namedAudio } from './songAudio';
 import { updateSongTxt } from './songTxtFile';
 import { withAlignedNotes } from './ultrastarTxt';
+
+const AUDIO_REPLACED = 'The audio was replaced during the AI sync. Please start the sync again.';
 
 /**
  * Runs the aligner on a copy of the song's `.txt` and takes its notes and `#GAP` over at the end
@@ -26,10 +28,13 @@ export async function alignSongTxt(
 
     const aligned = await fs.promises.readFile(copyPath, 'utf-8');
     if ((await audioStamp(audioPath)) !== audioBefore) {
-      throw new Error('The audio was replaced during the AI sync. Please start the sync again.');
+      throw new Error(AUDIO_REPLACED);
     }
     if (aligned === before) return; // nothing recognised: the script leaves the text as it is
     await updateSongTxt(txtPath, (current) => {
+      if (current !== null && namedAudio(current) !== namedAudio(before)) {
+        throw new Error(AUDIO_REPLACED);
+      }
       const merged = current === null ? null : withAlignedNotes(before, current, aligned);
       if (merged === null) {
         throw new Error('The lyrics were changed during the AI sync. Please start the sync again.');

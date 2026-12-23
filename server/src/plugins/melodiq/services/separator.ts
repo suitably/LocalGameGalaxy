@@ -12,7 +12,7 @@ import {
 } from './separationFailure';
 import { SEPARATOR_JOBS, persistJobs } from './jobStore';
 import { alignSongTxt } from './lyricsAlignment';
-import { audioStamp } from './songAudio';
+import { audioStamp, namedAudio } from './songAudio';
 import { updateSongTxt } from './songTxtFile';
 import { setHeaders } from './ultrastarTxt';
 import { serverConfig } from '../../../config';
@@ -227,6 +227,8 @@ function runAligner(job: SeparatorJob, txtPath: string, audioPath: string): Prom
   });
 }
 
+const AUDIO_REPLACED = 'The audio was replaced during the separation. Please separate it again.';
+
 async function runFullSyncJob(job: SeparatorJob): Promise<void> {
   try {
     job.status = 'running';
@@ -370,6 +372,8 @@ export async function runSeparatorJob(job: SeparatorJob): Promise<void> {
 
     filesBefore = new Set(fs.readdirSync(songDir));
     const audioBefore = await audioStamp(audioPath);
+    const namedBefore =
+      txtPath && fs.existsSync(txtPath) ? namedAudio(fs.readFileSync(txtPath, 'utf-8')) : null;
     await new Promise<void>((resolve, reject) => {
       const cmd = spawn('audio-separator', [
         audioPath,
@@ -412,7 +416,7 @@ export async function runSeparatorJob(job: SeparatorJob): Promise<void> {
 
     // stems of the old recording must not take the place of one downloaded meanwhile (#1299)
     if ((await audioStamp(audioPath)) !== audioBefore) {
-      throw new Error('The audio was replaced during the separation. Please separate it again.');
+      throw new Error(AUDIO_REPLACED);
     }
 
     job.progress = 85;
@@ -446,6 +450,9 @@ export async function runSeparatorJob(job: SeparatorJob): Promise<void> {
       };
       await updateSongTxt(txtPath, (current) => {
         if (current === null) throw new Error('The song file is gone');
+        if (namedBefore !== null && namedAudio(current) !== namedBefore) {
+          throw new Error(AUDIO_REPLACED);
+        }
         return setHeaders(current, stems);
       });
       job.log.push('.txt patched successfully.');
