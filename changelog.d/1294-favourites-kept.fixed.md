@@ -1,0 +1,1 @@
+- **Melodiq and Melodiq Notes: a tap on a heart no longer erases your other favourites** (#1294): when the favourites could not be loaded, the next tap replaced all of them on the server. A tap now changes only that song, also when two devices are in use. The app loads the favourites again once the server is back, and says so when a favourite could not be saved.

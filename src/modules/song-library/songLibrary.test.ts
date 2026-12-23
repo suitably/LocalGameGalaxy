@@ -7,7 +7,7 @@ import {
   moveSongId,
   songsByIds,
   sortPlaylists,
-  toggleFavorite,
+  withFavorite,
   type LibraryPlaylist,
 } from './songLibrary';
 
@@ -59,8 +59,10 @@ describe('filterLibrary', () => {
 
 describe('favourites and playlist helpers', () => {
   it('toggles favourites, newest first', () => {
-    expect(toggleFavorite(['a'], 'b')).toEqual(['b', 'a']);
-    expect(toggleFavorite(['b', 'a'], 'b')).toEqual(['a']);
+    expect(withFavorite(['a'], 'b', true)).toEqual(['b', 'a']);
+    expect(withFavorite(['a', 'b'], 'b', true)).toEqual(['a', 'b']);
+    expect(withFavorite(['b', 'a'], 'b', false)).toEqual(['a']);
+    expect(withFavorite(['a'], 'b', false)).toEqual(['a']);
   });
 
   it('resolves ids in order and skips missing songs', () => {

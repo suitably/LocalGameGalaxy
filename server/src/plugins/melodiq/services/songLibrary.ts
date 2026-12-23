@@ -156,6 +156,17 @@ export function setFavorites(ownerId: string, songIds: string[]): string[] {
   return ids;
 }
 
+/** Adds one song in front, or removes it; the other favourites stay as they are (#1294). */
+export function setFavorite(ownerId: string, songId: string, on: boolean): string[] {
+  const favorites = getFavorites(ownerId);
+  // A former id can stand for several songs; removing also drops a former id still in the list
+  const ids = toCurrentSongIds([songId], former);
+  const next = on
+    ? [...ids.filter((id) => !favorites.includes(id)), ...favorites].slice(0, MAX_SONGS)
+    : favorites.filter((id) => id !== songId && !ids.includes(id));
+  return setFavorites(ownerId, next);
+}
+
 /** The owner's playlists plus the playlists others share. */
 export const listVisiblePlaylists = (ownerId: string): StoredPlaylist[] =>
   load().playlists.filter((p) => p.ownerId === ownerId || p.shared);
