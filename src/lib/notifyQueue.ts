@@ -3,10 +3,17 @@
  */
 export type NoticeSeverity = 'info' | 'success' | 'warning' | 'error';
 
+/** The one button of a toast; it closes the toast. */
+export interface NoticeAction {
+  label: string;
+  onClick: () => void;
+}
+
 export interface Notice {
   id: number;
   message: string;
   severity: NoticeSeverity;
+  action?: NoticeAction;
   /** Set on the "+N more" notice: the notices it stands for. Its `message` is empty. */
   folded?: readonly string[];
 }
@@ -15,6 +22,8 @@ export interface Notice {
 export const NOTICE_MS = 5_000;
 /** Shorter while others wait, so the queue does not lag behind what happens. */
 export const NOTICE_BUSY_MS = 2_000;
+/** Longer with a button: read, decide, reach for it. */
+export const NOTICE_ACTION_MS = 10_000;
 /** Waiting info and success notices; later ones are only counted. */
 export const NOTICE_WAITING_LIMIT = 3;
 
@@ -44,5 +53,7 @@ export function enqueueNotice(queue: readonly Notice[], notice: Notice): readonl
 }
 
 /** Duration of the toast on screen; a warning or error always gets the full time. */
-export const noticeDuration = (queue: readonly Notice[]): number =>
-  queue.length > 1 && !isUrgent(queue[0]) ? NOTICE_BUSY_MS : NOTICE_MS;
+export const noticeDuration = (queue: readonly Notice[]): number => {
+  if (queue[0]?.action) return NOTICE_ACTION_MS;
+  return queue.length > 1 && !isUrgent(queue[0]) ? NOTICE_BUSY_MS : NOTICE_MS;
+};

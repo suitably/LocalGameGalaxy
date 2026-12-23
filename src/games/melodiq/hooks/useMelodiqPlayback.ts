@@ -5,9 +5,11 @@ import { type Song, type SongMeta } from '../db';
 import type { QueueItem } from './queueContext';
 import { useSongParticipants } from './useSongParticipants';
 import { useDownloadSync } from './useDownloadSync';
+import { useFailedDownloads } from './useFailedDownloads';
 import { advanceQueue } from './miniPlayerNext';
 import { useSongSelection } from './useSongSelection';
 import { useMelodiqGlobalEvents } from './useMelodiqGlobalEvents';
+import type { FailedDownload } from '../logic/downloadPlaceholders';
 import { readSavedPlaybackTime, type RestoredSong } from '../logic/savedPlayback';
 
 type SelectionArgs = Parameters<typeof useSongSelection>[0];
@@ -36,6 +38,8 @@ interface UseMelodiqPlaybackArgs
   manager: GlobalEventsArgs['manager'];
   currentView: string;
   popNext: () => QueueItem | null;
+  /** Downloads a song of the online search again and queues it. */
+  retryDownload: Parameters<typeof useFailedDownloads>[0];
 }
 
 /**
@@ -80,6 +84,34 @@ export function useMelodiqPlayback(a: UseMelodiqPlaybackArgs) {
     [isTVConnected, playSongOnTV, setNowPlaying, setCurrentView],
   );
 
+  const handleExitSession = () => {
+    setSelectedSong(null);
+    setActiveParticipants(null);
+    storage.remove(STORAGE_KEYS.CURRENT_SONG_PARTICIPANTS);
+    setCurrentView('Home');
+  };
+
+  const dropFailedDownloads = useFailedDownloads(a.retryDownload);
+  const handleDownloadsFailed = (failures: FailedDownload[]) => {
+    dropFailedDownloads(failures);
+    const awaited = selectedSong as SongMeta | null;
+    if (!awaited?.isDownloading || !failures.some((f) => f.song.jobId === awaited.jobId)) return;
+    // Leave the wait screen first: a next entry that cannot start must not bring it back
+    handleExitSession();
+    advanceQueue(
+      {
+        queue: a.queue,
+        popNext: a.popNext,
+        onSelectSong: handleSelectSong,
+        setNowPlaying,
+        setRemoteSong,
+        isTVConnected,
+        sendRemoteCommand: a.sendRemoteCommand,
+      },
+      { clearRemoteSong: true, stopTv: true },
+    );
+  };
+
   useDownloadSync({
     isClient: a.isClient,
     jobs: a.jobs,
@@ -88,6 +120,7 @@ export function useMelodiqPlayback(a: UseMelodiqPlaybackArgs) {
     replaceItem: a.replaceItem,
     selectedSong,
     onCurrentSongDownloaded: handleCurrentSongDownloaded,
+    onDownloadsFailed: handleDownloadsFailed,
   });
 
   const { t } = useTranslation();
@@ -164,13 +197,6 @@ export function useMelodiqPlayback(a: UseMelodiqPlaybackArgs) {
     activeParticipants: participants.activeParticipants,
     setActiveParticipants,
   });
-
-  const handleExitSession = () => {
-    setSelectedSong(null);
-    setActiveParticipants(null);
-    storage.remove(STORAGE_KEYS.CURRENT_SONG_PARTICIPANTS);
-    setCurrentView('Home');
-  };
 
   // A started song supersedes the song restored after a page reload
   if ((selectedSong || remoteSong) && restoredSong !== null) {

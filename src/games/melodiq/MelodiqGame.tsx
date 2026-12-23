@@ -63,6 +63,12 @@ const MelodiqGameContent: React.FC = () => {
   const { currentView, setCurrentView, handleSetCurrentView, handleCloseSubView } = nav;
   useGameSettingsHost({ audience: isClient ? 'client' : 'host', onClose: refreshSongs });
 
+  const { canDownload, handleDownloadOnly, handleDownloadAndQueue } = useGuardedDownloads(
+    isClient,
+    clientRole,
+    { addToQueue, setFeedbackMessage },
+  );
+
   const playback = useMelodiqPlayback({
     isClient,
     clientRole,
@@ -76,6 +82,7 @@ const MelodiqGameContent: React.FC = () => {
     setCurrentView,
     nowPlaying,
     popNext,
+    retryDownload: handleDownloadAndQueue,
     jobs,
     queue,
     refreshSongs,
@@ -103,12 +110,6 @@ const MelodiqGameContent: React.FC = () => {
   const isGuest = isClient && !can(clientRole, 'request_song');
   const { selectedSongForQueue, queueDialogOpen, setQueueDialogOpen, handleSongLongPress } =
     useSongQueueDialog(isGuest, setFeedbackMessage);
-
-  const { canDownload, handleDownloadOnly, handleDownloadAndQueue } = useGuardedDownloads(
-    isClient,
-    clientRole,
-    { addToQueue, setFeedbackMessage },
-  );
 
   if (currentView === 'DownloadWait') {
     return (

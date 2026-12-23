@@ -4332,6 +4332,12 @@
       "queue_empty": "The queue is empty.",
       "qr_alt": "Join session QR code"
     },
+    "download_failure": {
+      "title": "“{{title}}” could not be downloaded.",
+      "retry": "Try again",
+      "lost": "The server no longer knows this download.",
+      "not_found": "The song did not show up in the library."
+    },
     "download_wait": {
       "skip": "Skip and queue for later",
       "requeued": "{{title}} moved to the end of the queue.",

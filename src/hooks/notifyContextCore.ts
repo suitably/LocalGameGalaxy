@@ -4,10 +4,17 @@
  * Without a provider (isolated tests) `notify` does nothing.
  */
 import { createContext, useContext } from 'react';
-import type { NoticeSeverity } from '../lib/notifyQueue';
+import type { NoticeAction, NoticeSeverity } from '../lib/notifyQueue';
 
-/** Stable across renders. An empty message is ignored; the default severity is `info`. */
-export type Notify = (message: string | null | undefined, severity?: NoticeSeverity) => void;
+/**
+ * Stable across renders. An empty message is ignored; the default severity is `info`. `action` adds
+ * one button; it is only for what the user can also do elsewhere, the toast goes away by itself.
+ */
+export type Notify = (
+  message: string | null | undefined,
+  severity?: NoticeSeverity,
+  action?: NoticeAction,
+) => void;
 
 export const NotifyContext = createContext<Notify>(() => {});
 

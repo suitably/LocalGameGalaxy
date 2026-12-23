@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   enqueueNotice,
   noticeDuration,
+  NOTICE_ACTION_MS,
   NOTICE_BUSY_MS,
   NOTICE_MS,
   NOTICE_WAITING_LIMIT,
@@ -66,5 +67,11 @@ describe('notify queue', () => {
   it('shortens the shown notice while others wait', () => {
     expect(noticeDuration([notice(1)])).toBe(NOTICE_MS);
     expect(noticeDuration([notice(1), notice(2)])).toBe(NOTICE_BUSY_MS);
+  });
+
+  it('leaves a notice with a button longer on screen, also while others wait', () => {
+    const withButton = { ...error(1), action: { label: 'Try again', onClick: () => {} } };
+    expect(noticeDuration([withButton])).toBe(NOTICE_ACTION_MS);
+    expect(noticeDuration([withButton, notice(2)])).toBe(NOTICE_ACTION_MS);
   });
 });

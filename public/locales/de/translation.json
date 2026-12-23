@@ -4332,6 +4332,12 @@
       "queue_empty": "Die Warteschlange ist leer.",
       "qr_alt": "QR-Code zum Beitreten der Sitzung"
     },
+    "download_failure": {
+      "title": "„{{title}}“ konnte nicht heruntergeladen werden.",
+      "retry": "Erneut versuchen",
+      "lost": "Der Server kennt diesen Download nicht mehr.",
+      "not_found": "Der Song ist nicht in der Bibliothek aufgetaucht."
+    },
     "download_wait": {
       "skip": "Überspringen & für später einreihen",
       "requeued": "{{title}} wurde hinten angestellt.",

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Dialog } from '@mui/material';
 import { NotificationProvider } from './NotificationProvider';
 import { useNotify } from '../../hooks/notifyContextCore';
@@ -50,4 +50,36 @@ describe('toasts while a dialog is open', () => {
     expect(region).toBeDefined();
     expect(region?.closest('[aria-hidden="true"]')).toBeNull();
   });
+});
+
+it('runs the action of a toast once and closes it', async () => {
+  const retry = vi.fn();
+  function Failing() {
+    const notify = useNotify();
+    return (
+      <button
+        type="button"
+        onClick={() => notify('Failed', 'error', { label: 'Try again', onClick: retry })}
+      >
+        go
+      </button>
+    );
+  }
+  const container = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(container);
+  await act(async () =>
+    root.render(
+      <NotificationProvider>
+        <Failing />
+      </NotificationProvider>,
+    ),
+  );
+  const button = (label: string) =>
+    [...document.querySelectorAll('button')].find((el) => el.textContent === label);
+  await act(async () => button('go')?.click());
+  await act(async () => button('Try again')?.click());
+  expect(retry).toHaveBeenCalledTimes(1);
+  await vi.waitFor(() => expect(button('Try again')).toBeUndefined());
+  act(() => root.unmount());
+  container.remove();
 });
