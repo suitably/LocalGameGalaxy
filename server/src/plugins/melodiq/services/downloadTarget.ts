@@ -12,6 +12,9 @@ export function downloadTarget(job: DownloadJob): { songDir: string; safeName: s
   return { songDir: job.targetDir || path.join(dlBase, safeName), safeName };
 }
 
+/** Where yt-dlp writes until a job's media are complete; hidden, so scan and song ZIP skip it. */
+export const partialDownloadDir = (songDir: string): string => path.join(songDir, '.download');
+
 /** yt-dlp leftovers of an interrupted run: `.part`/`.ytdl` files, fragments, `.temp.` and `.f<id>.` files. */
 const PARTIAL_DOWNLOAD = /(\.part|\.ytdl|\.part-Frag\d+|\.temp\.\w+|\.f\d+\.\w+(\.part)?)$/;
 
@@ -28,8 +31,10 @@ export function removePartialDownloads(job: DownloadJob): void {
     return;
   }
   const removed = files.filter(
-    (f) => f.startsWith(`${safeName}.`) && PARTIAL_DOWNLOAD.test(f.slice(safeName.length)),
+    (f) =>
+      path.join(songDir, f) === partialDownloadDir(songDir) ||
+      (f.startsWith(`${safeName}.`) && PARTIAL_DOWNLOAD.test(f.slice(safeName.length))),
   );
-  for (const f of removed) fs.rmSync(path.join(songDir, f), { force: true });
+  for (const f of removed) fs.rmSync(path.join(songDir, f), { recursive: true, force: true });
   if (removed.length > 0) job.log.push(`🧹 Removed partial files: ${removed.join(', ')}`);
 }

@@ -5,6 +5,7 @@ import { serverConfig } from '../../../config';
 import { scanSongs, addOrUpdateSongInCache } from './scanner';
 import { enqueueSeparatorJobs } from './separator';
 import { DOWNLOAD_JOBS, persistJobs } from './jobStore';
+import { downloadMedia } from './downloadMedia';
 import { downloadTarget } from './downloadTarget';
 import { rememberSource } from './downloadSource';
 import { resolveLyricsTxt, writeDownloadTxt } from './downloadTxt';
@@ -71,40 +72,6 @@ async function downloadCover(
   }
 }
 
-/** Downloads the MP4 or returns the stream URL; the value for `#VIDEO` ('' for no video). */
-async function resolveVideo(
-  ytBin: string,
-  job: DownloadJob,
-  url: string,
-  songDir: string,
-  safeName: string,
-) {
-  if (job.videoMode === 'mp4') {
-    job.log.push('🎬 Downloading video (MP4)...');
-    await spawnYtDlp(
-      ytBin,
-      [
-        '-f',
-        'bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best',
-        '--merge-output-format',
-        'mp4',
-        '-o',
-        path.join(songDir, `${safeName}.mp4`),
-        '--no-playlist',
-        url,
-      ],
-      (l) => job.log.push(l),
-    );
-    job.log.push('✅ Video done.');
-    return `${safeName}.mp4`;
-  }
-  if (job.videoMode === 'stream') {
-    job.log.push(`📡 Stream URL: ${url}`);
-    return url;
-  }
-  return '';
-}
-
 /**
  * Queues vocal separation for the downloaded song when auto separation is enabled and the
  * download did not opt out (Melodiq Notes downloads need no karaoke stems, #941).
@@ -163,37 +130,7 @@ async function runDownloadJob(job: DownloadJob): Promise<void> {
     const targetCover = path.join(songDir, `${safeName}-cover.jpg`);
     await downloadCover(ytBin, job, url, audioOut, targetCover);
 
-    if (!job.skipAudio) {
-      job.log.push('🎵 Downloading audio...');
-      await spawnYtDlp(
-        ytBin,
-        [
-          // YouTube's AAC as it is: no second lossy encode, and M4A's frame index seeks exactly
-          // (browsers land up to a second off in VBR MP3s, which breaks note alignment)
-          '-f',
-          'bestaudio[ext=m4a]/bestaudio',
-          '--extract-audio',
-          '--audio-format',
-          'm4a',
-          '--audio-quality',
-          '0',
-          '-o',
-          audioOut,
-          '--no-playlist',
-          url,
-        ],
-        (l) => job.log.push(l),
-      );
-      // replacing a song's recording used to overwrite this file; now it would stay behind
-      fs.rmSync(path.join(songDir, `${safeName}.mp3`), { force: true });
-    } else {
-      job.log.push('⏩ Skipping audio download as requested.');
-    }
-    job.progress = 55;
-    job.log.push('✅ Audio and cover done.');
-
-    const newVideo = await resolveVideo(ytBin, job, url, songDir, safeName);
-    job.progress = 85;
+    const newVideo = await downloadMedia(ytBin, job, url, { songDir, safeName });
 
     await writeDownloadTxt(job, { songDir, safeName }, txtContent, newVideo);
     job.log.push('✅ .txt written.');

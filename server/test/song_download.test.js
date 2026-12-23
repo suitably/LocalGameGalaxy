@@ -88,14 +88,15 @@ test('Auto vocal separation skips downloads that opt out (#941)', async (t) => {
   const { createGalaxyServer } = require('../dist/core/app.js');
   const { SEPARATOR_JOBS } = require('../dist/plugins/melodiq/services/jobStore.js');
 
-  // a yt-dlp stub first in PATH: every call succeeds and writes nothing, so no real download
-  // runs and a queued separator job fails on its own (no audio file) without starting anything
+  // a yt-dlp stub first in PATH: every call succeeds, so no real download runs
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'melodiq-autosep-'));
   const bin = path.join(tmp, 'bin');
   const library = path.join(tmp, 'library');
   fs.mkdirSync(bin);
   fs.mkdirSync(library);
-  fs.writeFileSync(path.join(bin, 'yt-dlp'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+  fs.copyFileSync(path.join(__dirname, '../test-support/yt-dlp.sh'), path.join(bin, 'yt-dlp'));
+  // not installed: a queued separator job fails on its own
+  fs.writeFileSync(path.join(bin, 'audio-separator'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
   const before = {
     PATH: process.env.PATH,
     autoVocalSeparation: serverConfig.autoVocalSeparation,

@@ -22,17 +22,27 @@ export const fileKey = (dir: string, name: string): string =>
 
 const isTxt = (file: string): boolean => file.toLowerCase().endsWith('.txt');
 
+/** The audio files one `.txt` names. */
+async function readTxtAudio(dir: string, txt: string): Promise<ReadonlySet<string>> {
+  const content = await fs.promises.readFile(path.join(dir, txt), 'utf-8').catch(() => '');
+  const named = AUDIO_HEADERS.map((h) => headerValue(content.trimStart(), h)).filter(Boolean);
+  return new Set(named.map((name) => fileKey(dir, name)));
+}
+
+/** True when a `.txt` of the folder names `file` as audio. */
+export async function isAudioInFolder(dir: string, file: string): Promise<boolean> {
+  const txtFiles = (await fs.promises.readdir(dir)).filter(isTxt);
+  const named = await Promise.all(txtFiles.map((txt) => readTxtAudio(dir, txt)));
+  return named.some((audio) => audio.has(fileKey(dir, file)));
+}
+
 /** Reads what the `.txt` files of a folder name, also those that are no valid song. */
 export async function readFolderAudio(dir: string, dirFiles: string[]): Promise<FolderAudio> {
   const audio = new Map<string, ReadonlySet<string>>();
   const txtFiles = dirFiles.filter(isTxt);
   // a song alone in its folder shares it with nobody
   if (txtFiles.length < 2) return audio;
-  for (const txt of txtFiles) {
-    const content = await fs.promises.readFile(path.join(dir, txt), 'utf-8').catch(() => '');
-    const named = AUDIO_HEADERS.map((h) => headerValue(content.trimStart(), h)).filter(Boolean);
-    audio.set(txt, new Set(named.map((name) => fileKey(dir, name))));
-  }
+  for (const txt of txtFiles) audio.set(txt, await readTxtAudio(dir, txt));
   return audio;
 }
 

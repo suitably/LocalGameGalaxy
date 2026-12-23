@@ -1,0 +1,1 @@
+- **Melodiq: "Change video" shows the chosen video also the second time** (#1321): the server kept the old file, and so did the browser's cache. The same goes for a replaced recording, and a failed download now leaves the song's old video and audio in place.
