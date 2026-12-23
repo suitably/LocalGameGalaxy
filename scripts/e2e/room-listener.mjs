@@ -486,6 +486,9 @@ async function lostKeyScenario({ browser, devices }) {
   await other.page.goto(invite);
   await third.page.goto(invite);
   await check('lost key: two guests are connected', guestCount(host, 2), RECONNECT);
+  // The lobby starts a game only with enough players in its list.
+  const names = devices.map((d) => d.name);
+  await check('lost key: the host lists all three players', listsPlayers(host, names));
   await host.page.getByRole('button', { name: 'Choose game & start' }).click();
   await host.page.getByRole('dialog').getByText('Imposter', { exact: true }).click();
   await host.page.getByRole('button', { name: 'Start game' }).click();
