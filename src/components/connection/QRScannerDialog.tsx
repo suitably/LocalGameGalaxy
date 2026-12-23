@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -11,9 +11,23 @@ import {
   CircularProgress,
 } from '@mui/material';
 import QrCodeScannerIcon from '@mui/icons-material/QrCodeScannerRounded';
-import { Html5Qrcode } from 'html5-qrcode';
+import { Html5Qrcode, Html5QrcodeScannerState } from 'html5-qrcode';
 
 const SCANNER_ELEMENT_ID = 'qr-scanner-reader';
+
+/**
+ * Turns the camera off if it is on. Asks `getState()`, not `isScanning`: that one only turns true
+ * with the first camera picture, later than the camera itself. No `clear()`: `stop()` removes what
+ * the scanner drew, while `clear()` would also empty the view of a dialog that was opened again.
+ */
+const releaseCamera = async (scanner: Html5Qrcode) => {
+  if (scanner.getState() === Html5QrcodeScannerState.NOT_STARTED) return;
+  try {
+    await scanner.stop();
+  } catch {
+    // already stopping
+  }
+};
 
 export interface QRScannerDialogProps {
   open: boolean;
@@ -38,7 +52,6 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
   title,
   description,
 }) => {
-  const scannerRef = useRef<Html5Qrcode | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isStarting, setIsStarting] = useState(false);
 
@@ -47,6 +60,7 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
     if (!open) return;
 
     let cancelled = false;
+    let scanner: Html5Qrcode | null = null;
 
     const startScanner = async () => {
       setError(null);
@@ -57,8 +71,7 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
       if (cancelled) return;
 
       try {
-        const scanner = new Html5Qrcode(SCANNER_ELEMENT_ID);
-        scannerRef.current = scanner;
+        scanner = new Html5Qrcode(SCANNER_ELEMENT_ID);
 
         await scanner.start(
           { facingMode: 'environment' }, // prefer back camera
@@ -76,6 +89,11 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
             // scan failure – ignore, keep scanning
           },
         );
+        if (cancelled) {
+          // Closed while the camera was starting: nobody else can turn it off any more
+          void releaseCamera(scanner);
+          return;
+        }
         setIsStarting(false);
       } catch (err: unknown) {
         if (!cancelled) {
@@ -94,42 +112,14 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
 
     return () => {
       cancelled = true;
-      // Stop and clear the scanner on unmount / close
-      const scanner = scannerRef.current;
-      if (scanner) {
-        if (scanner.isScanning) {
-          scanner
-            .stop()
-            .then(() => scanner.clear())
-            .catch(() => {});
-        } else {
-          scanner.clear();
-        }
-        scannerRef.current = null;
-      }
+      if (scanner) void releaseCamera(scanner);
     };
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const handleClose = () => {
-    const scanner = scannerRef.current;
-    if (scanner) {
-      const stop = scanner.isScanning ? scanner.stop() : Promise.resolve();
-      stop
-        .then(() => scanner.clear())
-        .catch(() => {})
-        .finally(() => {
-          scannerRef.current = null;
-          onClose();
-        });
-    } else {
-      onClose();
-    }
-  };
 
   return (
     <Dialog
       open={open}
-      onClose={handleClose}
+      onClose={() => onClose()}
       maxWidth="sm"
       fullWidth
       PaperProps={{
@@ -195,7 +185,7 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
       </DialogContent>
 
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={handleClose} variant="outlined" sx={{ borderRadius: 999, px: 3 }}>
+        <Button onClick={() => onClose()} variant="outlined" sx={{ borderRadius: 999, px: 3 }}>
           Cancel
         </Button>
       </DialogActions>

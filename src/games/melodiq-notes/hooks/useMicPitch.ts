@@ -19,23 +19,38 @@ export const useMicPitch = (onHeard: (heard: MicHeard) => void) => {
     onHeardRef.current = onHeard;
   }, [onHeard]);
 
-  const toggleMicrophone = useCallback(async () => {
-    if (isMicActive && micManagerRef.current) {
-      await micManagerRef.current.stop();
-      micManagerRef.current = null;
-      setIsMicActive(false);
-      onHeardRef.current({ pitch: null, onset: null });
-      return;
-    }
+  const turnOff = useCallback(() => {
+    const mic = micManagerRef.current;
+    if (!mic) return;
+    micManagerRef.current = null;
+    void mic.stop();
+    setIsMicActive(false);
+    onHeardRef.current({ pitch: null, onset: null });
+  }, []);
+
+  const turnOn = useCallback(async () => {
+    if (micManagerRef.current) return;
+    const mic = new MicrophoneManager();
+    // Known before the device answers, so turning off or leaving can stop a pending start
+    micManagerRef.current = mic;
     try {
-      const mic = new MicrophoneManager();
       await mic.start();
-      micManagerRef.current = mic;
-      setIsMicActive(true);
+      if (micManagerRef.current === mic) setIsMicActive(true);
     } catch (err) {
       console.error('[MelodiqNotes] Error accessing microphone:', err);
+      void mic.stop();
+      if (micManagerRef.current === mic) micManagerRef.current = null;
     }
-  }, [isMicActive]);
+  }, []);
+
+  /** Safe in any state: the last call wins, also while the microphone is still starting. */
+  const setMicrophone = useCallback(
+    (on: boolean) => {
+      if (on) void turnOn();
+      else turnOff();
+    },
+    [turnOn, turnOff],
+  );
 
   useEffect(() => {
     if (!isMicActive) return;
@@ -54,10 +69,11 @@ export const useMicPitch = (onHeard: (heard: MicHeard) => void) => {
 
   useEffect(
     () => () => {
-      micManagerRef.current?.stop().catch(() => {});
+      void micManagerRef.current?.stop();
+      micManagerRef.current = null;
     },
     [],
   );
 
-  return { isMicActive, toggleMicrophone };
+  return { isMicActive, setMicrophone };
 };

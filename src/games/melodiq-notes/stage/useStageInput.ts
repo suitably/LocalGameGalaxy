@@ -75,7 +75,7 @@ export function useStageInput(engine: StageEngine) {
   const mic = useMicPitch(onHeard);
 
   const choose = (next: StageInputSource) => {
-    if ((next === 'mic') !== mic.isMicActive) void mic.toggleMicrophone();
+    mic.setMicrophone(next === 'mic');
     setChosen(next);
   };
 
