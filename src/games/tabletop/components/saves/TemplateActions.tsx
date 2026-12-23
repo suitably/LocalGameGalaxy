@@ -3,7 +3,7 @@
  *
  * Server games: store the table as the server's template (#538, `allowTabletopTemplates`).
  * Device-only and starter games: store it as this device's template, or reset to the original
- * game (#547).
+ * game (#547). A template this device already has for a server game can only be reset (#1348).
  */
 import React from 'react';
 import { Box, Button } from '@mui/material';
@@ -20,30 +20,27 @@ interface Props {
 export const TemplateActions: React.FC<Props> = ({ saves, onPick }) => {
   const { t } = useTranslation();
 
-  if (saves.localTemplateAllowed) {
-    return (
-      <Box sx={{ mr: 'auto', display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-        <Button color="warning" disabled={saves.busy} onClick={() => onPick('localTemplate')}>
-          {t('games.tabletop.saves.saveLocalTemplate')}
-        </Button>
-        {saves.hasLocalTemplate && (
-          <Button color="warning" disabled={saves.busy} onClick={() => onPick('resetTemplate')}>
-            {t('games.tabletop.saves.resetTemplate')}
-          </Button>
-        )}
-      </Box>
-    );
-  }
+  const save: TemplateAction | null = saves.localTemplateAllowed
+    ? 'localTemplate'
+    : saves.serverAvailable && saves.permissions.saveTemplates
+      ? 'template'
+      : null;
+  if (!save && !saves.hasLocalTemplate) return null;
 
-  if (!saves.serverAvailable || !saves.permissions.saveTemplates) return null;
   return (
-    <Button
-      color="warning"
-      disabled={saves.busy}
-      onClick={() => onPick('template')}
-      sx={{ mr: 'auto' }}
-    >
-      {t('games.tabletop.saves.saveTemplate')}
-    </Button>
+    <Box sx={{ mr: 'auto', display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+      {save && (
+        <Button color="warning" disabled={saves.busy} onClick={() => onPick(save)}>
+          {save === 'template'
+            ? t('games.tabletop.saves.saveTemplate')
+            : t('games.tabletop.saves.saveLocalTemplate')}
+        </Button>
+      )}
+      {saves.hasLocalTemplate && (
+        <Button color="warning" disabled={saves.busy} onClick={() => onPick('resetTemplate')}>
+          {t('games.tabletop.saves.resetTemplate')}
+        </Button>
+      )}
+    </Box>
   );
 };

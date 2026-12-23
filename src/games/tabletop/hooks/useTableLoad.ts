@@ -44,7 +44,7 @@ export function useTableLoad({ gameId, roomId, isLocal, ownsState, saveKey, disp
         createGameSourceLoaders(gameId, owns ? saveKey : null),
       );
       // what was stored here may name images by an address or token the server no longer has
-      if (resolved && !(resolved.origin === 'server' && resolved.startedFrom === 'original')) {
+      if (resolved && !resolved.freshFromServer) {
         resolved.game = await refreshServerMedia(gameId, resolved.game);
       }
       if (signal.aborted) return;

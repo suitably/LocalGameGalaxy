@@ -142,6 +142,10 @@ export function useGameManager(open: boolean) {
     source === 'server'
       ? withBusy(id, async () => {
           await deleteGameOnServer(id);
+          // an offline copy is now a game that exists only on this device
+          const copy = await getTabletopGame(id);
+          if (copy) await saveTabletopGame(copy, false);
+          reloadLocal();
           await refresh();
           return null;
         })
@@ -162,7 +166,8 @@ export function useGameManager(open: boolean) {
       try {
         const full = await fetchFull(id, source);
         if (!full || signal.aborted) return;
-        await saveTabletopGame(full);
+        // a server that answers and does not list the game no longer has it
+        await saveTabletopGame(full, source === 'server' || (serverConnected ? false : undefined));
         await replaceLegacyCopy(full);
       } catch {
         // playing still works from the server
