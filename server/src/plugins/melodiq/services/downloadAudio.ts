@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { audioOfOtherTxts, fileKey } from './folderAudio';
+import { isNumberedName } from './mediaFileName';
 import { isStemFile, namedAudio } from './songAudio';
 import { headerValue } from './ultrastarTxt';
 
@@ -23,8 +24,7 @@ function earlierFreeName(txt: string, safeName: string): string | null {
   const recording =
     headerValue(txt, 'ORIGINAL') || headerValue(txt, 'ORIGINALAUDIO') || namedAudio(txt);
   const { name, ext } = path.parse(recording);
-  const isFreeName =
-    ext === '.m4a' && name.startsWith(safeName) && /^ \(\d+\)$/.test(name.slice(safeName.length));
+  const isFreeName = ext === '.m4a' && isNumberedName(name, safeName);
   return isFreeName && recording === `${name}${ext}` ? name : null;
 }
 
