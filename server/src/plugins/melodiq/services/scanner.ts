@@ -149,12 +149,10 @@ export async function parseSongFile(
     }
     if (!originalAudioPath) {
       const mixIsFile = !!audioPath && path.isAbsolute(audioPath);
+      // a mix without the lead vocals, also as other tools name it (`no_vocals`, `(Karaoke)`)
       const mixIsInstrumental =
         audioPath === instrumentalPath ||
-        path
-          .basename(audioPath ?? '')
-          .toLowerCase()
-          .includes('instrumental');
+        /instrumental|vocals|karaoke/i.test(path.basename(audioPath ?? ''));
       if ((vocalsPath || instrumentalPath) && (!mixIsFile || mixIsInstrumental)) {
         const oFile = songFiles.find((f) => {
           const lower = f.toLowerCase();
@@ -164,7 +162,12 @@ export async function parseSongFile(
             lower.endsWith('.ogg') ||
             lower.endsWith('.flac') ||
             lower.endsWith('.wav');
-          return isAudio && !lower.includes('instrumental') && !lower.includes('vocals');
+          return (
+            isAudio &&
+            !lower.includes('instrumental') &&
+            !lower.includes('vocals') &&
+            path.resolve(dir, f) !== audioPath
+          );
         });
         if (oFile) originalAudioPath = path.resolve(dir, oFile);
       } else {

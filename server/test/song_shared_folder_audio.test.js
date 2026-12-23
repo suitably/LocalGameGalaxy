@@ -129,4 +129,15 @@ test('Songs in one folder keep their own audio (#1310)', async (t) => {
     });
     assert.deepStrictEqual(audioOf(Karaoke), separated('a.mp3'));
   });
+
+  await t.test('an #MP3 without lead vocals under another name is not the original', async () => {
+    const originalOf = async (folder, mp3) => {
+      const { X } = await scan(folder, [mp3, 'x.mp3', 'x_v.mp3'], {
+        'x.txt': txtOf('X', [`MP3:${mp3}`, 'VOCALS:x_v.mp3']),
+      });
+      return nameOf(X.originalAudio);
+    };
+    assert.strictEqual(await originalOf('no-vocals', 'no_vocals.mp3'), 'x.mp3');
+    assert.strictEqual(await originalOf('karaoke-mix', 'a (Karaoke).mp3'), 'x.mp3');
+  });
 });
