@@ -1,0 +1,1 @@
+- **Melodiq: vocal separation and AI sync no longer use the stems of another song in the same folder** (#1336): with several songs in one folder of the companion server, a freshly separated song could get the vocals and instrumental of another one, and an AI sync could time its lyrics to the other song's vocals.
