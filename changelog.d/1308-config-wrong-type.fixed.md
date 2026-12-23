@@ -1,0 +1,1 @@
+- **Server: a wrongly written list in `config.json` is no longer deleted** (#1308): with `"directories": "/srv/music"` instead of `["/srv/music"]` the server used to start without the folder and remove it from the file with the next change, and the same for `tabletopDirectories` and `apiKeys`. It now stops, names the setting, and leaves the file untouched.
