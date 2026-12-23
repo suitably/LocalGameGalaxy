@@ -7,7 +7,7 @@ import type { SeparationFailure } from '../../../core/types';
  * it with a retry until a later run succeeds, also after a server restart. Hidden files stay out
  * of song archives.
  */
-const SEPARATION_FAILURE_FILE = '.separation-failure.json';
+export const SEPARATION_FAILURE_FILE = '.separation-failure.json';
 
 /** RAM the separation model (`UVR-MDX-NET-Inst_HQ_3`) needs, shown in the out-of-memory hint. */
 const SEPARATION_RAM_HINT = '~4 GB RAM';
