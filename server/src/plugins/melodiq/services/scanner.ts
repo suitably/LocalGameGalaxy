@@ -14,6 +14,7 @@ import {
   readScoreOnlySong,
   readSongMeta,
 } from './songFolder';
+import { readFolderAudio, withoutAudioOfOthers, type FolderAudio } from './folderAudio';
 import { clearMetaId, dedupeSongIds, replaceLegacyMetaId, storedSongId } from './songMetaId';
 import { keepIdDistinct, songIdsOf } from './songIds';
 import { migrateLibrarySongIds } from './songLibrary';
@@ -25,9 +26,14 @@ let SONG_CACHE: Song[] = [];
 export const getSongCache = (): Song[] => SONG_CACHE;
 
 /**
- * Parses a single UltraStar .txt file into a song object.
+ * Parses a single UltraStar .txt file into a song object. `folderAudio` saves reading the other
+ * `.txt` files of the folder again for each of them.
  */
-export async function parseSongFile(txtPath: string, libraryPath?: string): Promise<Song | null> {
+export async function parseSongFile(
+  txtPath: string,
+  libraryPath?: string,
+  folderAudio?: FolderAudio,
+): Promise<Song | null> {
   try {
     await fs.promises.access(txtPath);
   } catch {
@@ -118,24 +124,39 @@ export async function parseSongFile(txtPath: string, libraryPath?: string): Prom
 
   let folderScores: SongScore[] = [];
   let dirFiles: string[] = [];
+  // the files that can be this song's: only these are found by name (#1310)
+  let songFiles: string[] = [];
   try {
     dirFiles = await fs.promises.readdir(dir);
+    songFiles = withoutAudioOfOthers(
+      dir,
+      dirFiles,
+      path.basename(txtPath),
+      folderAudio ?? (await readFolderAudio(dir, dirFiles)),
+    );
     folderScores = await findScoreFiles(dir, dirFiles);
     if (!vocalsPath) {
-      const vFile = dirFiles.find(
+      const vFile = songFiles.find(
         (f) => f.toLowerCase().endsWith('.mp3') && f.toLowerCase().includes('vocals'),
       );
       if (vFile) vocalsPath = path.resolve(dir, vFile);
     }
     if (!instrumentalPath) {
-      const iFile = dirFiles.find(
+      const iFile = songFiles.find(
         (f) => f.toLowerCase().endsWith('.mp3') && f.toLowerCase().includes('instrumental'),
       );
       if (iFile) instrumentalPath = path.resolve(dir, iFile);
     }
     if (!originalAudioPath) {
-      if (vocalsPath || instrumentalPath) {
-        const oFile = dirFiles.find((f) => {
+      const mixIsFile = !!audioPath && path.isAbsolute(audioPath);
+      const mixIsInstrumental =
+        audioPath === instrumentalPath ||
+        path
+          .basename(audioPath ?? '')
+          .toLowerCase()
+          .includes('instrumental');
+      if ((vocalsPath || instrumentalPath) && (!mixIsFile || mixIsInstrumental)) {
+        const oFile = songFiles.find((f) => {
           const lower = f.toLowerCase();
           const isAudio =
             lower.endsWith('.mp3') ||
@@ -159,8 +180,9 @@ export async function parseSongFile(txtPath: string, libraryPath?: string): Prom
   }
 
   const hasSeparation = !!(vocalsPath && (instrumentalPath || audioPath));
-  // the mix and its stems are the song's audio; any other audio is an extra recording (Notes)
-  const recordings = await findRecordingFiles(dir, dirFiles, [
+  // the mix and its stems are the song's audio; any other audio is an extra recording (Notes),
+  // except that of other songs in the folder
+  const recordings = await findRecordingFiles(dir, songFiles, [
     audioPath,
     originalAudioPath,
     instrumentalPath,
@@ -258,10 +280,11 @@ async function readSongFolder(dir: string, libraryPath?: string): Promise<Song[]
   const dirFiles = await fs.promises.readdir(dir).catch(() => null);
   if (!dirFiles) return [];
   const library = libraryPath ?? libraryFor(dir) ?? undefined;
+  const folderAudio = await readFolderAudio(dir, dirFiles);
   const songs: Song[] = [];
   for (const txt of dirFiles.filter((f) => f.toLowerCase().endsWith('.txt')).sort()) {
     try {
-      const song = await parseSongFile(path.join(dir, txt), library);
+      const song = await parseSongFile(path.join(dir, txt), library, folderAudio);
       if (song) songs.push(song);
     } catch {
       // Ignore individual song parse error
