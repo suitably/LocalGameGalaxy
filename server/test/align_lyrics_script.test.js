@@ -7,18 +7,28 @@ const { spawnSync } = require('node:child_process');
 
 const SCRIPT = path.resolve(__dirname, '../src/scripts/align_lyrics.py');
 
-// Stands in for the real package: "transcribes" the words in `WORDS` without a model or audio.
+// Stands in for the real package: "transcribes" the words in `WORDS` without a model or audio and
+// prints the language it is asked for. `tokenizer` is an excerpt of openai-whisper's tables; like the
+// real `base` model this one knows all of its languages but the last.
 const WHISPER_STUB = `
 import json, os
 
+class tokenizer:
+    LANGUAGES = {'en': 'english', 'zh': 'chinese', 'de': 'german', 'tr': 'turkish', 'yue': 'cantonese'}
+    TO_LANGUAGE_CODE = {**{name: code for code, name in LANGUAGES.items()}, 'mandarin': 'zh'}
+
+class Model:
+    num_languages = 4
+
 def load_model(*args, **kwargs):
-    return None
+    return Model()
 
 def load_audio(path):
     return None
 
 def transcribe(model, audio, **kwargs):
-    return {'segments': [{'words': json.loads(os.environ['WORDS'])}]}
+    print('asked for', kwargs['language'])
+    return {'segments': [{'words': json.loads(os.environ['WORDS'])}], 'language': kwargs['language'] or 'tr'}
 `;
 
 const HEADERS = ['#TITLE:Söng', '#ARTIST:Band', '#MP3:s.mp3', '#BPM:300'];
@@ -106,5 +116,49 @@ test('align_lyrics.py with a stub for whisper_timestamped', async (t) => {
       'E',
       '',
     ]);
+  });
+
+  /** The language Whisper is asked for with this `#LANGUAGE` line, `None` when it has to detect it. */
+  const askedFor = (languageLine) => {
+    const header = languageLine === null ? [] : [languageLine];
+    const { status, output } = align([...HEADERS, ...header, 'E'], [word('one', 1, 1.5)]);
+    assert.strictEqual(status, 0, output);
+    return { language: /^asked for (.*)$/m.exec(output)?.[1].trim(), output };
+  };
+
+  await t.test(
+    'Whisper detects the language when #LANGUAGE does not name a known one (#1344)',
+    () => {
+      // `yue` is in the table, but the model does not know it
+      for (const line of [
+        null,
+        '#LANGUAGE:',
+        '#LANGUAGE:Klingon',
+        '#LANGUAGE:xx',
+        '#LANGUAGE:Cantonese',
+      ]) {
+        const { language, output } = askedFor(line);
+        assert.strictEqual(language, 'None', `${line}: ${output}`);
+        assert.match(output, /Detected language: tr/);
+      }
+    },
+  );
+
+  await t.test('Whisper gets the first known language of #LANGUAGE (#1344)', () => {
+    const cases = {
+      German: 'de',
+      ' TURKISH ': 'tr',
+      de: 'de',
+      Mandarin: 'zh',
+      'German, English': 'de',
+      'Klingon / English': 'en',
+      'Chinese (Mandarin)': 'zh',
+      'de-AT': 'de',
+    };
+    for (const [value, code] of Object.entries(cases)) {
+      const { language, output } = askedFor(`#LANGUAGE:${value}`);
+      assert.strictEqual(language, code, `${value}: ${output}`);
+      assert.doesNotMatch(output, /Detected language/);
+    }
   });
 });
