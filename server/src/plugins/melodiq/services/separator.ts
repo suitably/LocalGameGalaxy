@@ -108,9 +108,17 @@ async function runInstallJob(job: SeparatorJob): Promise<void> {
       50,
     );
 
-    job.log.push('Step 2/2: Installing audio-separator[cpu] and whisper-timestamped...');
+    job.log.push('Step 2/2: Installing audio-separator[cpu], whisper-timestamped and auditok...');
+    // Whisper detects a language from the first 30 s. auditok cuts what has no voice before that,
+    // else a long intro decides it (same set as in the Dockerfile).
     await runPip(
-      ['install', '--default-timeout=1000', 'audio-separator[cpu]', 'whisper-timestamped'],
+      [
+        'install',
+        '--default-timeout=1000',
+        'audio-separator[cpu]',
+        'whisper-timestamped',
+        'auditok',
+      ],
       95,
     );
 
