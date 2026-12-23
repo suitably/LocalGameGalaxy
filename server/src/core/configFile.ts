@@ -79,6 +79,28 @@ export function readConfigFile(file: string): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
+/**
+ * The list `settings[name]`, a new array; empty when the setting is missing or `null`.
+ * @throws ConfigFileError when it is no list or an entry is of another type: with an empty list
+ * instead, the next save would delete the value from the file (#1308)
+ */
+export function readListSetting<T>(
+  file: string,
+  settings: Record<string, unknown>,
+  name: string,
+  isEntry: (entry: unknown) => entry is T,
+  entryKind: string,
+): T[] {
+  const value = settings[name] ?? [];
+  if (!Array.isArray(value)) {
+    throw new ConfigFileError(file, `"${name}" must be a list [ … ], every entry ${entryKind}`);
+  }
+  if (!value.every(isEntry)) {
+    throw new ConfigFileError(file, `every entry of "${name}" must be ${entryKind}`);
+  }
+  return [...value];
+}
+
 /** Errors that mean "this file cannot be replaced here", not "the data could not be written". */
 const NOT_REPLACEABLE = new Set(['EBUSY', 'EXDEV', 'EPERM', 'EACCES', 'EROFS']);
 

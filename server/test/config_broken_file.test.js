@@ -1,4 +1,4 @@
-// #1292: a config.json the server cannot read is never overwritten, and a save never leaves half a file.
+// #1292, #1308: a config.json the server cannot use is never overwritten, and a save never leaves half a file.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -93,6 +93,73 @@ test('valid JSON that is no settings object is refused as well', (t) => {
     assert.throws(create, { name: 'ConfigFileError' }, content);
     assert.strictEqual(fs.readFileSync(file, 'utf-8'), content);
   }
+});
+
+// #1308: these used to become empty lists, which the next save wrote to the file.
+const WRONG_TYPES = [
+  ['directories', '"/srv/secret-value"'],
+  ['directories', '{"0":"/srv/secret-value"}'],
+  ['directories', '["/srv/secret-value",5]'],
+  ['tabletopDirectories', '"/srv/secret-value"'],
+  ['tabletopDirectories', '[["/srv/secret-value"]]'],
+  ['apiKeys', '{"id":"1","token":"secret-value"}'],
+  ['apiKeys', '"secret-value"'],
+  ['apiKeys', 'false'],
+];
+
+test('a list setting of the wrong type is named and stays in the file', (t) => {
+  t.mock.method(console, 'error', () => {});
+  for (const [setting, value] of WRONG_TYPES) {
+    // Without a token the start itself saves; with one only a later change does.
+    for (const token of ['', '"token":"t",']) {
+      const content = `{${token}"${setting}":${value}}`;
+      const { file, create } = manager(t, content);
+      assert.throws(
+        create,
+        (e) => {
+          assert.strictEqual(e.name, 'ConfigFileError');
+          assert.ok(e.message.includes(`"${setting}"`), e.message);
+          assert.ok(!e.message.includes('secret'), e.message);
+          return true;
+        },
+        content,
+      );
+      assert.strictEqual(fs.readFileSync(file, 'utf-8'), content);
+
+      fs.writeFileSync(file, '{"token":"t"}');
+      const config = create();
+      fs.writeFileSync(file, content);
+      assert.throws(() => config.loadConfig(), { name: 'ConfigFileError' }, content);
+      config.createApiKey('phone');
+      assert.strictEqual(fs.readFileSync(file, 'utf-8'), content);
+    }
+  }
+});
+
+test('a song folder that is no list ends the start and stays in the file', (t) => {
+  const content = '{"directories":"/srv/music","usdbPassword":"hunter2-secret"}';
+  const file = tempConfig(t, content);
+  const run = runNode(file, [serverEntry]);
+  assert.strictEqual(fs.readFileSync(file, 'utf-8'), content);
+  assert.strictEqual(run.status, 1);
+  const lastLine = run.stderr.trim().split('\n').at(-1);
+  assert.ok(lastLine.includes(file) && lastLine.includes('"directories"'), lastLine);
+  assert.ok(!(run.stdout + run.stderr).includes('hunter2'), 'no value of the file in the log');
+});
+
+test('null means that a list setting is not set', (t) => {
+  const { file, create } = manager(
+    t,
+    '{"token":"t","directories":null,"tabletopDirectories":null,"apiKeys":null}',
+  );
+  const config = create();
+  assert.deepStrictEqual(config.apiKeys, []);
+  config.addDirectory('/srv/music');
+  config.createApiKey('phone');
+  const saved = readJson(file);
+  assert.deepStrictEqual(saved.directories, ['/srv/music']);
+  assert.deepStrictEqual(saved.tabletopDirectories, []);
+  assert.strictEqual(saved.apiKeys.length, 1);
 });
 
 test('the message gives the position of every kind of typo and no value of the file', (t) => {
