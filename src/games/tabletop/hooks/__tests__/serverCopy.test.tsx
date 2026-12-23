@@ -11,10 +11,11 @@ import { TemplateActions } from '../../components/saves/TemplateActions';
 import { resolveTableGame, type TableOrigin } from '../../logic/gameSource';
 import { createGameSourceLoaders } from '../../logic/gameSourceLoaders';
 import { validateAndSanitizeGame } from '../../logic/gameValidator';
-import { saveTemplateOnServer } from '../../logic/tabletopServerApi';
+import { saveTemplateOnServer, storeWorkshopGameOnServer } from '../../logic/tabletopServerApi';
 import * as db from '../../logic/tabletopStorage';
 import { useGameManager } from '../useGameManager';
 import { useTableSaves, type TableSaves } from '../useTableSaves';
+import { useWorkshopImport } from '../useWorkshopImport';
 
 const SERVER_ID = '0123456789abcdef';
 const table = (name: string, id = SERVER_ID) => validateAndSanitizeGame({ id, name });
@@ -39,6 +40,12 @@ vi.mock('../../logic/tabletopServerApi', async (original) => ({
   }),
   saveTemplateOnServer: vi.fn(async () => undefined),
   deleteGameOnServer: async () => ({ success: true }),
+  storeWorkshopGameOnServer: vi.fn(),
+}));
+vi.mock('../../logic/steamWorkshopApi', async (original) => ({
+  ...(await original<object>()),
+  fetchWorkshopDetails: async () => ({ id: '2912345678', title: 'Workshop game' }),
+  downloadWorkshopMod: async () => ({ SaveName: 'Workshop game', ObjectStates: [] }),
 }));
 vi.mock('react-i18next', async (original) => ({
   ...(await original<object>()),
@@ -49,6 +56,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 let manager: ReturnType<typeof useGameManager>;
 let saves: TableSaves;
+let workshop: ReturnType<typeof useWorkshopImport>;
 let root: Root;
 let container: HTMLElement;
 
@@ -56,6 +64,13 @@ function Manager() {
   const result = useGameManager(true);
   useEffect(() => {
     manager = result;
+  });
+  return null;
+}
+function Workshop() {
+  const result = useWorkshopImport();
+  useEffect(() => {
+    workshop = result;
   });
   return null;
 }
@@ -155,6 +170,33 @@ describe('the origin of a game played from the game manager', () => {
     await putOldRecord('my-game');
     expect((await open())?.origin).toBe('server');
     expect((await open('my-game'))?.origin).toBe('device');
+  });
+});
+
+describe('the origin of a Workshop game played right after its import', () => {
+  const importGame = async () => {
+    await act(async () => root.render(<Workshop />));
+    await act(() => workshop.loadMeta('2912345678'));
+    await act(() => workshop.importViaServer());
+    expect(workshop).toMatchObject({ status: 'success', error: null });
+    return workshop.game!.id;
+  };
+
+  it('is the server when the game was stored there', async () => {
+    vi.mocked(storeWorkshopGameOnServer).mockResolvedValue({
+      id: SERVER_ID,
+      name: 'Workshop game',
+      widgetCount: 0,
+      cardCount: 0,
+      updatedAt: 1,
+    });
+    expect(await importGame()).toBe(SERVER_ID);
+    expect((await open())?.origin).toBe('server');
+  });
+
+  it('is the device when the server did not take the game', async () => {
+    vi.mocked(storeWorkshopGameOnServer).mockRejectedValue(new Error('HTTP 403'));
+    expect((await open(await importGame()))?.origin).toBe('device');
   });
 });
 
