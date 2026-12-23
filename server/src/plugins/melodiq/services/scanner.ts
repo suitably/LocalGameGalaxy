@@ -4,6 +4,7 @@ import fg from 'fast-glob';
 import * as mm from 'music-metadata';
 import { serverConfig } from '../../../config';
 import type { Song, SongScore } from '../../../core/types';
+import { createLibraryScan } from '../../../utils/libraryScan';
 import { findScoreFiles } from '../../../utils/scoreFiles';
 import {
   SONG_FOLDER_GLOBS,
@@ -20,14 +21,8 @@ import { extractYouTubeId } from './ultrastarTxt';
 import { readSeparationFailure } from './separationFailure';
 
 let SONG_CACHE: Song[] = [];
-let IS_SCANNING = false;
-let SCAN_REQUESTED_WHILE_BUSY = false;
 
 export const getSongCache = (): Song[] => SONG_CACHE;
-export const setSongCache = (val: Song[]): void => {
-  SONG_CACHE = val;
-};
-export const isScanning = (): boolean => IS_SCANNING;
 
 /**
  * Parses a single UltraStar .txt file into a song object.
@@ -286,7 +281,17 @@ export async function refreshSongFolder(dir: string): Promise<Song[]> {
   const rest = SONG_CACHE.filter((s) => path.resolve(s.folder) !== folder);
   for (const song of songs) keepIdDistinct(song, rest);
   SONG_CACHE = [...rest, ...songs];
+  scan.noteChange(folder);
   return songs;
+}
+
+/** Takes a deleted song out of the cache; by path, as a scan may have replaced the object. */
+export function removeSongFromCache(song: Song): void {
+  const folder = path.resolve(song.folder);
+  SONG_CACHE = SONG_CACHE.filter(
+    (s) => s.txtPath !== song.txtPath || path.resolve(s.folder) !== folder,
+  );
+  scan.noteChange(folder);
 }
 
 /**
@@ -305,6 +310,7 @@ export async function addOrUpdateSongInCache(txtPath: string): Promise<Song | nu
         !(!s.karaoke && path.resolve(s.folder) === path.resolve(song.folder)),
     );
     SONG_CACHE.push(song);
+    scan.noteChange(path.resolve(song.folder));
     console.log(
       `[Scanner] Instantly indexed song: ${song.artist} - ${song.title} (${SONG_CACHE.length} songs in cache)`,
     );
@@ -315,31 +321,15 @@ export async function addOrUpdateSongInCache(txtPath: string): Promise<Song | nu
   }
 }
 
-let initialScanPromise: Promise<void> | null = null;
-
-/** The first library scan, started once; plugins that need the song cache wait for it. */
-export const initialScan = (): Promise<void> => (initialScanPromise ??= scanSongs());
-
-export const scanSongs = async (): Promise<void> => {
-  if (IS_SCANNING) {
-    SCAN_REQUESTED_WHILE_BUSY = true;
-    return;
-  }
-  IS_SCANNING = true;
-  console.log(`[Scanner] Starting scan of ${serverConfig.directories.length} directories...`);
+/** Reads every song folder of the library directories; ids are unique in the result. */
+async function readLibrary(): Promise<Song[]> {
+  const directories = Array.isArray(serverConfig.directories) ? serverConfig.directories : [];
+  console.log(`[Scanner] Starting scan of ${directories.length} directories...`);
   const startTime = Date.now();
-
-  const newSongs: Song[] = [];
+  const songs: Song[] = [];
   const seenFolders = new Set<string>();
 
-  if (!serverConfig.directories || !Array.isArray(serverConfig.directories)) {
-    console.warn('[Scanner] serverConfig.directories is missing or invalid.');
-    SONG_CACHE = [];
-    IS_SCANNING = false;
-    return;
-  }
-
-  for (const libraryPath of serverConfig.directories) {
+  for (const libraryPath of directories) {
     try {
       const files = await fg(SONG_FOLDER_GLOBS, {
         cwd: libraryPath,
@@ -353,38 +343,62 @@ export const scanSongs = async (): Promise<void> => {
         // a library directory inside another one: each song is listed once
         if (seenFolders.has(path.resolve(folder))) continue;
         seenFolders.add(path.resolve(folder));
-        newSongs.push(...(await readSongFolder(folder, libraryPath)));
+        songs.push(...(await readSongFolder(folder, libraryPath)));
       }
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e);
-      console.warn(`[Scanner] Failed to scan ${libraryPath}:`, msg);
+      console.warn(`[Scanner] Failed to scan ${libraryPath}:`, errorText(e));
     }
   }
 
-  if (newSongs.length === 0) {
+  if (songs.length === 0) {
     console.warn('[Scanner] No songs found in any of the directories.');
-    if (serverConfig.directories.length > 0) {
-      console.log(`[Scanner] Checked directories: ${serverConfig.directories.join(', ')}`);
+    if (directories.length > 0) {
+      console.log(`[Scanner] Checked directories: ${directories.join(', ')}`);
     } else {
       console.warn('[Scanner] No directories configured.');
     }
   }
 
-  for (const song of newSongs) await replaceLegacyMetaId(song);
-  await dedupeSongIds(newSongs);
-  SONG_CACHE = newSongs;
-  try {
-    migrateLibrarySongIds(newSongs);
-  } catch (e: unknown) {
-    console.warn('[Scanner] Could not update song ids in the song library:', errorText(e));
-  }
-  IS_SCANNING = false;
-  console.log(
-    `[Scanner] Finished. Cached ${newSongs.length} songs in ${(Date.now() - startTime) / 1000}s.`,
-  );
+  for (const song of songs) await replaceLegacyMetaId(song);
+  await dedupeSongIds(songs);
+  console.log(`[Scanner] Read ${songs.length} songs in ${(Date.now() - startTime) / 1000}s.`);
+  return songs;
+}
 
-  if (SCAN_REQUESTED_WHILE_BUSY) {
-    SCAN_REQUESTED_WHILE_BUSY = false;
-    setTimeout(scanSongs, 500);
+/** `songs` with these folders read again: they changed after the scan may have read them (#1298). */
+async function rereadFolders(songs: Song[], folders: string[]): Promise<Song[]> {
+  const fresh: Song[] = [];
+  for (const folder of folders) {
+    const library = libraryFor(folder);
+    if (library) fresh.push(...(await readSongFolder(folder, library)));
   }
-};
+  for (const song of fresh) await replaceLegacyMetaId(song);
+  const all = [...songs.filter((s) => !folders.includes(path.resolve(s.folder))), ...fresh];
+  await dedupeSongIds(all);
+  return all;
+}
+
+const scan = createLibraryScan<Song>({
+  name: 'Scanner',
+  read: readLibrary,
+  reread: rereadFolders,
+  commit: (songs) => {
+    SONG_CACHE = songs;
+    try {
+      migrateLibrarySongIds(songs);
+    } catch (e: unknown) {
+      console.warn('[Scanner] Could not update song ids in the song library:', errorText(e));
+    }
+    console.log(`[Scanner] Finished. Cached ${songs.length} songs.`);
+  },
+});
+
+export const isScanning = scan.isScanning;
+
+/** Scans the whole library; a failure is logged and keeps the current songs. */
+export const scanSongs = scan.runLogged;
+
+let initialScanPromise: Promise<void> | null = null;
+
+/** The first library scan, started once; plugins that need the song cache wait for it. */
+export const initialScan = (): Promise<void> => (initialScanPromise ??= scan.run());

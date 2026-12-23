@@ -121,7 +121,7 @@ tabletopLibraryRouter.delete('/api/tabletop/games/:id', async (c) => {
     const folder = path.dirname(entry.jsonPath);
     const ownsFolder = path.resolve(folder) !== path.resolve(savedGamesRoot());
     await fs.promises.rm(ownsFolder ? folder : entry.jsonPath, { recursive: true, force: true });
-    removeGameFromCache(entry.id);
+    removeGameFromCache(entry);
     return c.json({ success: true });
   } catch (e: unknown) {
     return c.json({ error: `Failed to delete game: ${errorText(e)}` }, 500);

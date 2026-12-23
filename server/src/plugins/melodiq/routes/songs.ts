@@ -6,10 +6,10 @@ import { readJsonObject } from '../../../utils/body';
 import { isInsideDir, resolveSecurePath } from '../../../utils/helpers';
 import {
   getSongCache,
-  setSongCache,
   isScanning,
   scanSongs,
   addOrUpdateSongInCache,
+  removeSongFromCache,
 } from '../services/scanner';
 import { deleteSongFromDisk } from '../services/songDelete';
 import { findSongById } from '../services/songIds';
@@ -135,7 +135,7 @@ songsRouter.delete('/api/songs/:id', async (c) => {
     await deleteSongFromDisk(song, safeFolder, isRootConfigDir, others);
 
     // Immediately remove deleted song from in-memory cache
-    setSongCache(getSongCache().filter((s) => s !== song));
+    removeSongFromCache(song);
 
     return c.json({ success: true });
   } catch (e: unknown) {
