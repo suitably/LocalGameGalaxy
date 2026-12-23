@@ -53,12 +53,12 @@ export function useYouTubeImport(state: StageSongState) {
           undefined,
           controller.signal,
         );
-        const ok = await state.loadCatalogScore({
+        const outcome = await state.loadCatalogScore({
           file: result.score.file,
           label: result.score.label ?? null,
           ...result,
         });
-        if (!ok) throw new Error('the stored score could not be opened');
+        if (outcome === 'failed') throw new Error('the stored score could not be opened');
         setRun({ kind: 'idle' });
         return true;
       } catch (e) {

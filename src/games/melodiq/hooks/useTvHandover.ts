@@ -10,7 +10,7 @@ interface UseTvHandoverProps {
   selectedSong: Song | null;
   remoteSong: SongMeta | null;
   currentView: string;
-  playSongOnTV: (id: string, song: SongMeta, currentTime?: number) => Promise<void>;
+  playSongOnTV: (id: string, song: SongMeta, currentTime?: number) => Promise<unknown>;
   setRemoteSong: (song: SongMeta | null) => void;
   setCurrentView: (view: MelodiqView) => void;
 }

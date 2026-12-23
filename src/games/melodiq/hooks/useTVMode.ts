@@ -164,10 +164,20 @@ export const useTVMode = (sessionInfo?: TVModeOptions) => {
     }
   }, [isTVConnected, sendSessionInfo, sessionInfo?.partyId, sessionInfo?.activeTrackerUrls]);
 
+  /**
+   * Resolves false when the TV did not get the song: a newer one took over while its files were
+   * sent, or `isWanted` says that the host has moved on.
+   */
   const playSongOnTV = useCallback(
-    async (songId: string, song?: Song | SongMeta, currentTime?: number) => {
+    async (
+      songId: string,
+      song?: Song | SongMeta,
+      currentTime?: number,
+      isWanted: () => boolean = () => true,
+    ): Promise<boolean> => {
       // Network screens cannot open this device's files, so they travel first
-      if (song && !(await sendSongMediaToScreens(song))) return; // A newer song took over
+      if (song && !(await sendSongMediaToScreens(song))) return false;
+      if (!isWanted()) return false;
       const songData = song && withAbsoluteMediaUrls(song, getHelperUrl(), getHelperToken());
       sendMessage('PLAY_SONG', {
         songId,
@@ -175,6 +185,7 @@ export const useTVMode = (sessionInfo?: TVModeOptions) => {
         currentTime: currentTime || 0,
         sessionInfo: getLatestSessionInfo(),
       });
+      return true;
     },
     [sendMessage, getLatestSessionInfo, sendSongMediaToScreens],
   );

@@ -24,6 +24,13 @@ interface Pending {
 
 type ConnectedFlagWindow = { __melodiq_rtc_connected?: boolean };
 
+/** The link to the host dropped while the request was open; its reply cannot arrive any more. */
+export class PhoneHostDisconnectedError extends Error {
+  constructor() {
+    super('Connection to the host lost');
+  }
+}
+
 const CONNECTION_TIMEOUT_MS = 30000;
 // Chunked large responses need more time, and the request may wait for the link
 const REQUEST_TIMEOUT_MS = 60000;
@@ -45,7 +52,16 @@ export const createPhoneHostLink = () => {
     if (typeof window !== 'undefined') {
       (window as unknown as ConnectedFlagWindow).__melodiq_rtc_connected = value;
     }
-    if (value) [...connectListeners].forEach((listener) => listener());
+    if (value) {
+      [...connectListeners].forEach((listener) => listener());
+      return;
+    }
+    const open = [...pending.values()];
+    pending.clear();
+    open.forEach(({ reject, timer }) => {
+      clearTimeout(timer);
+      reject(new PhoneHostDisconnectedError());
+    });
   };
 
   const onConnected = (listener: () => void): (() => void) => {

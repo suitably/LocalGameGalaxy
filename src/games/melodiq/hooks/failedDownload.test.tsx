@@ -61,7 +61,7 @@ function Host({ jobs, isTVConnected }: { jobs: DownloadJob[]; isTVConnected: boo
     clientRole: null,
     isTVConnected,
     getSongById: async (id) => (id === ready.id ? (ready as Song) : undefined),
-    playSongOnTV: async () => {},
+    playSongOnTV: async () => true,
     sendRemoteCommand,
     setFeedbackMessage: unused,
     setCurrentView,

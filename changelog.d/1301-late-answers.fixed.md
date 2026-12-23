@@ -1,0 +1,4 @@
+- **Melodiq: the song picked last plays, on the host and on the TV** (#1301): a song whose files were still on their way to the TV no longer replaces the one picked after it. While a song is starting, a guest's request goes into the queue.
+- **Melodiq on a phone: the song list stays after a reconnect** (#1301): it no longer disappears about a minute later with a connection error.
+- **Melodiq Notes: the song picked last goes on stage** (#1301): the song picker shows which song is loading, and the song of the last visit no longer replaces your choice.
+- **Melodiq Notes: a correction made while saving can still be saved** (#1301): the button no longer says "Saved" for changes the server does not have.

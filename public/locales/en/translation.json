@@ -1075,6 +1075,7 @@
         "judge_percussion_note": "Tambourine, cowbell, clap and other percussion have a lane of their own. Unjudged, it is only shown and played along and never counts towards score or accuracy. The phone pult has no percussion pad.",
         "midi_lost": "\"{{name}}\" was disconnected. Plugged it back in and no notes arrive? Restart the browser (Firefox on Linux does not pick up a replugged MIDI device).",
         "song_pick": "Choose song",
+        "song_loading": "Loading “{{title}}” …",
         "server_off": "No Nexumia server connected. Connect it in Settings to play songs from your library.",
         "server_error": "Server unreachable: {{error}}",
         "search": "Search artist, title or score",

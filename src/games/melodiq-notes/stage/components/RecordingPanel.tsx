@@ -129,7 +129,7 @@ export function RecordingPanel({ state }: { state: StageSongState }) {
               {state.canSaveToServer && (
                 <Button
                   variant="outlined"
-                  disabled={state.saved || running}
+                  disabled={state.saved || state.saving || running}
                   onClick={() =>
                     state.needsSaveTarget ? setChoosing(true) : void state.saveToServer()
                   }

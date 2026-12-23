@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { createPhoneHostLink, type PhoneApiRequest } from './phoneHostLink';
+import {
+  createPhoneHostLink,
+  PhoneHostDisconnectedError,
+  type PhoneApiRequest,
+} from './phoneHostLink';
 
 describe('phoneHostLink', () => {
   let originalWindow: typeof globalThis.window;
@@ -93,6 +97,7 @@ describe('phoneHostLink', () => {
     link.setConnected(true);
     const p1 = link.request('/a', {}, 100);
     const a1 = expect(p1).rejects.toThrow('API Request Timeout');
+    await vi.advanceTimersByTimeAsync(100);
     link.setSender((m) => sent.push(m));
     link.setConnected(false);
     const p2 = link.request('/b', {}, 100);
@@ -101,6 +106,19 @@ describe('phoneHostLink', () => {
     await a1;
     await a2;
     expect(sent).toHaveLength(0);
+  });
+
+  it('a dropped connection rejects the open requests at once (#1301)', async () => {
+    const { link, sent } = setup();
+    const p = link.request('/a', {});
+    const assertion = expect(p).rejects.toThrow(PhoneHostDisconnectedError);
+    link.setConnected(false);
+    await assertion;
+    expect(vi.getTimerCount()).toBe(0);
+    link.setConnected(true);
+    const next = link.request('/a', {});
+    link.deliverResponse({ reqId: sent[1].reqId, status: 200, data: 1 });
+    await expect(next).resolves.toBe(1);
   });
 
   it('a response for an unknown id is a no-op', () => {

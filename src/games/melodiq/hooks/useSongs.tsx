@@ -4,7 +4,10 @@ import { useLocalLibrary } from './useLocalLibrary';
 import { SongLibraryProvider } from './SongLibraryProvider';
 import { mergeLibraries, toLocalSongMeta } from '../logic/localSongMeta';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
-import { onPhoneHostConnected } from '../../../lib/companion/phoneHostLink';
+import {
+  onPhoneHostConnected,
+  PhoneHostDisconnectedError,
+} from '../../../lib/companion/phoneHostLink';
 import {
   getHelperConfig,
   processServerSongs,
@@ -51,9 +54,13 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const serverContentCache = useRef(new Map<string, string>());
   /** Songs the last load delivered (state is not readable in the async loader). */
   const serverSongCount = useRef(0);
+  /** Number of the newest load; results and errors of an older one are dropped (#1301). */
+  const latestLoad = useRef(0);
 
   /** Fetches the server library; sets state only after awaiting (cache first, then fresh). */
   const fetchServerLibrary = useCallback((forceRefresh: boolean): Promise<void> => {
+    const load = ++latestLoad.current;
+    const isOutdated = () => load !== latestLoad.current;
     // Read now: the page may have changed its role by the time the answer arrives
     const isClient = isPhoneClient();
     const cacheKey = metaCacheKey(isClient);
@@ -76,10 +83,12 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const cached = !forceRefresh && !isClient ? loadCachedServerSongs(url) : Promise.resolve(null);
     // fetchServerSongs uses melodiqFetch: the local helper on the host, WebRTC to the host on a phone.
     return cached.then(async (cachedData) => {
+      if (isOutdated()) return;
       const loadedFromCache = Boolean(cachedData && cachedData.length > 0);
       if (cachedData && loadedFromCache) applyServerData(cachedData);
       try {
         const freshData = await fetchServerSongs();
+        if (isOutdated()) return;
         setHasConnectionError(false);
         if (!isClient) {
           await saveServerSongsToCache(url, freshData);
@@ -89,14 +98,17 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           return false;
         });
         if (migrated) setLibraryRevision((n) => n + 1);
-        applyServerData(freshData);
+        if (!isOutdated()) applyServerData(freshData);
       } catch (e) {
+        if (isOutdated()) return;
         console.warn('[SongsProvider] Helper/WebRTC connection failed:', e);
         if (!loadedFromCache) {
-          serverSongCount.current = 0;
           setIsServerLoading(false);
           setHasConnectionError(true);
           setLoadingProgress(null);
+          // The host's list stays through a short drop: the reconnect loads it again
+          if (e instanceof PhoneHostDisconnectedError && serverSongCount.current > 0) return;
+          serverSongCount.current = 0;
           setServerSongs([]);
         }
       }
@@ -108,6 +120,7 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     async (forceRefresh = false) => {
       // Phone client always fetches from Host via WebRTC, Host needs helper enabled
       if (!usesServerLibrary()) {
+        latestLoad.current++;
         setIsServerLoading(false);
         return;
       }

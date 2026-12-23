@@ -59,7 +59,7 @@ export function useMelodiqPlayback(a: UseMelodiqPlaybackArgs) {
   const { setActiveParticipants } = participants;
   const { setCurrentView, setNowPlaying, playSongOnTV, isTVConnected } = a;
 
-  const { handleSelectSong, handlePlayingChange } = useSongSelection({
+  const { handleSelectSong, handlePlayingChange, isStartingSong } = useSongSelection({
     ...a,
     selectedSong,
     remoteSong,
@@ -73,6 +73,8 @@ export function useMelodiqPlayback(a: UseMelodiqPlaybackArgs) {
 
   const handleCurrentSongDownloaded = useCallback(
     (realSong: Song) => {
+      // The user picked another song that is still starting: it replaces the awaited download
+      if (isStartingSong()) return;
       setSelectedSong(realSong);
       setNowPlaying(realSong);
       if (isTVConnected) {
@@ -81,7 +83,7 @@ export function useMelodiqPlayback(a: UseMelodiqPlaybackArgs) {
       }
       setCurrentView('Session');
     },
-    [isTVConnected, playSongOnTV, setNowPlaying, setCurrentView],
+    [isTVConnected, playSongOnTV, setNowPlaying, setCurrentView, isStartingSong],
   );
 
   const handleExitSession = () => {
