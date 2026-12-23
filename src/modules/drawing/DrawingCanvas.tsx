@@ -4,7 +4,11 @@ import SendRoundedIcon from '@mui/icons-material/SendRounded';
 import { useTranslation } from 'react-i18next';
 import { LoadingState } from '../../components/common/LoadingState';
 import { ensureDrawMetadata, parseSceneData, type ExcalidrawScenePayload } from './excalidrawScene';
+import { DrawingToolbar } from './DrawingToolbar';
 import { ExcalidrawLazy } from './ExcalidrawLazy';
+import { withPencil } from './drawingTools';
+import { replacedExcalidrawChromeSx } from './drawingToolbarStyles';
+import { useDrawingTools, type DrawingCanvasApi } from './useDrawingTools';
 import {
   SHORT_LANDSCAPE_MEDIA,
   drawingCanvasActionsSx,
@@ -38,13 +42,20 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
   const latestSceneRef = useRef<ExcalidrawScenePayload>(initialScene);
   const serializedSceneRef = useRef<string>('');
   const hasInitializedScene = useRef<boolean>(false);
-  const [excalidrawAPI, setExcalidrawAPI] = useState<{
-    updateScene: (scene: ExcalidrawScenePayload) => void;
-  } | null>(null);
+  const [excalidrawAPI, setExcalidrawAPI] = useState<DrawingCanvasApi | null>(null);
+  // Excalidraw's own answer to "is this a phone?", so exactly one of the two toolbars shows
+  const [isMobile, setIsMobile] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const tools = useDrawingTools(excalidrawAPI, containerRef);
+  // Excalidraw applies this after mounting; a tool set through its API before that is lost
+  const initialData = useMemo(
+    () => withPencil(initialScene) as unknown as Record<string, unknown>,
+    [initialScene],
+  );
 
   const handleExcalidrawInit = useCallback((api: unknown) => {
     if (!api) return;
-    setExcalidrawAPI(api as { updateScene: (scene: ExcalidrawScenePayload) => void });
+    setExcalidrawAPI(api as DrawingCanvasApi);
   }, []);
 
   const serializeScene = useCallback((scene: ExcalidrawScenePayload) => {
@@ -79,14 +90,14 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
       hasInitializedScene.current = true;
       latestSceneRef.current = incomingScene;
       serializedSceneRef.current = serializedIncoming;
-      excalidrawAPI.updateScene(incomingScene);
+      excalidrawAPI.updateScene(withPencil(incomingScene));
       return;
     }
 
     if (serializedIncoming !== serializedSceneRef.current) {
       latestSceneRef.current = incomingScene;
       serializedSceneRef.current = serializedIncoming;
-      excalidrawAPI.updateScene(incomingScene);
+      excalidrawAPI.updateScene(withPencil(incomingScene));
     }
   }, [initialCanvasData, excalidrawAPI, serializeScene]);
 
@@ -148,13 +159,27 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
           position: 'relative',
           borderRadius: 2,
           overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column',
         }}
       >
-        <Box sx={{ position: 'absolute', inset: 0 }}>
+        {isMobile && <DrawingToolbar state={tools.state} actions={tools.actions} />}
+        <Box
+          ref={containerRef}
+          onPointerDownCapture={tools.onPointerDownCapture}
+          sx={{
+            position: 'relative',
+            flexGrow: 1,
+            minHeight: 0,
+            ...(isMobile &&
+              replacedExcalidrawChromeSx(['freedraw', 'eraser'].includes(tools.state.tool))),
+          }}
+        >
           <React.Suspense fallback={<LoadingState size={32} fullHeight />}>
             <ExcalidrawLazy
               excalidrawAPI={handleExcalidrawInit}
-              initialData={initialScene as unknown as Record<string, unknown>}
+              initialData={initialData}
+              onMobileChange={setIsMobile}
               onChange={(
                 elements: readonly Record<string, unknown>[],
                 appState: Record<string, unknown> | null,
@@ -171,6 +196,7 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
                   files: mergedFiles,
                 });
                 latestSceneRef.current = normalizedScene;
+                tools.onAppStateChange(appState);
                 const serialized = serializeScene(normalizedScene);
                 if (serialized) {
                   serializedSceneRef.current = serialized;

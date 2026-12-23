@@ -1838,7 +1838,7 @@
         "ownerSeat": "Owner seat",
         "pinned": "Pinned",
         "keepZOrder": "Keep layer when moved",
-        "color": "Colour",
+        "color": "Color",
         "value": "Value",
         "step": "Step",
         "sides": "Sides",
@@ -4390,5 +4390,51 @@
     "message": "Nexumia needs access to your local network to reach the companion server, other players’ devices and a TV. You can change this later in the Android settings for Nexumia, under Permissions > Nearby devices.",
     "allow": "Allow",
     "later": "Not now"
+  },
+  "drawing": {
+    "toolbar": "Drawing tools",
+    "tools": {
+      "freedraw": "Pencil",
+      "eraser": "Eraser",
+      "line": "Line",
+      "arrow": "Arrow",
+      "rectangle": "Rectangle",
+      "ellipse": "Ellipse",
+      "diamond": "Diamond",
+      "text": "Text",
+      "image": "Insert image",
+      "selection": "Select and move",
+      "hand": "Move the canvas"
+    },
+    "strokeWidth": "Stroke width",
+    "widths": {
+      "thin": "Thin",
+      "medium": "Medium",
+      "thick": "Thick"
+    },
+    "undo": "Undo",
+    "redo": "Redo",
+    "moreTools": "More tools",
+    "library": "Library",
+    "keepTool": "Keep the shape tool",
+    "stylusOnly": "Draw with the stylus only",
+    "color": "Color",
+    "moreColors": "More colors",
+    "colors": {
+      "black": "Black",
+      "red": "Red",
+      "yellow": "Yellow",
+      "green": "Green",
+      "blue": "Blue",
+      "brown": "Brown",
+      "orange": "Orange",
+      "pink": "Pink",
+      "purple": "Purple",
+      "lightBlue": "Light blue",
+      "lightGreen": "Light green",
+      "gray": "Gray",
+      "white": "White",
+      "beige": "Beige"
+    }
   }
 }

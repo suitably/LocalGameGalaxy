@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ExcalidrawImperativeAPI, LibraryItems } from '@excalidraw/excalidraw/types';
 import type {
   LibraryPersistenceAdapter,
@@ -12,6 +12,11 @@ declare global {
     EXCALIDRAW_ASSET_PATH?: string;
   }
 }
+
+type ExcalidrawLazyProps = Record<string, unknown> & {
+  /** Must be stable. Told whether Excalidraw shows its phone layout. */
+  onMobileChange?: (isMobile: boolean) => void;
+};
 
 export const ExcalidrawLazy = React.lazy(async () => {
   // fonts come from our own host (copied by vite.config.ts), not from esm.sh (#645)
@@ -56,7 +61,14 @@ export const ExcalidrawLazy = React.lazy(async () => {
     },
   };
 
-  const ExcalidrawWithLibrary: React.FC<Record<string, unknown>> = (props) => {
+  /** Rendered inside Excalidraw, where it tells which of its two layouts it shows. */
+  const LayoutReporter = ({ onMobileChange }: { onMobileChange: (isMobile: boolean) => void }) => {
+    const { isMobile } = module.useDevice().editor;
+    useEffect(() => onMobileChange(isMobile), [isMobile, onMobileChange]);
+    return null;
+  };
+
+  const ExcalidrawWithLibrary: React.FC<ExcalidrawLazyProps> = ({ onMobileChange, ...props }) => {
     const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
     const excalidrawAPIRef = useRef(props.excalidrawAPI);
     excalidrawAPIRef.current = props.excalidrawAPI;
@@ -70,12 +82,20 @@ export const ExcalidrawLazy = React.lazy(async () => {
 
     useHandleLibrary({ excalidrawAPI: api, adapter });
 
+    // one element for all renders: Excalidraw renders again whenever its children change
+    const reporter = useMemo(
+      () => (onMobileChange ? <LayoutReporter onMobileChange={onMobileChange} /> : null),
+      [onMobileChange],
+    );
+
     return (
       <ExcalidrawComponent
         {...props}
         excalidrawAPI={handleApi}
         libraryReturnUrl={typeof window !== 'undefined' ? window.location.href : undefined}
-      />
+      >
+        {reporter}
+      </ExcalidrawComponent>
     );
   };
 
