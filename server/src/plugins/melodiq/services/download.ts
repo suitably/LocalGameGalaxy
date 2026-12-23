@@ -2,81 +2,20 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { serverConfig } from '../../../config';
-import { getUsdbCookie, fetchUsdbTxt } from './usdb';
 import { scanSongs, addOrUpdateSongInCache } from './scanner';
 import { enqueueSeparatorJobs } from './separator';
 import { DOWNLOAD_JOBS, persistJobs } from './jobStore';
 import { downloadTarget } from './downloadTarget';
 import { rememberSource } from './downloadSource';
+import { resolveLyricsTxt, writeDownloadTxt } from './downloadTxt';
 import { ensureYtDlp, spawnYtDlp } from './ytdlp';
-import {
-  buildMinimalTxt,
-  cleanSearchTerm,
-  hasNotes,
-  hasSongHeaders,
-  rewriteMediaHeaders,
-  videoHeader,
-} from './ultrastarTxt';
+import { cleanSearchTerm } from './ultrastarTxt';
 import type { DownloadJob, SeparatorJob, Song } from '../../../core/types';
 
 const jobQueue: DownloadJob[] = [];
 let isQueueRunning = false;
 
 const errorMessage = (err: unknown): string => (err instanceof Error ? err.message : String(err));
-
-/** Existing local .txt with notes, else the USDB file (one re-login retry), else null. */
-async function resolveLyricsTxt(job: DownloadJob, txtPath: string): Promise<string | null> {
-  let txtContent: string | null = null;
-
-  if (fs.existsSync(txtPath)) {
-    try {
-      const existing = fs.readFileSync(txtPath, 'utf-8');
-      if (hasNotes(existing)) {
-        job.log.push('📄 Using existing local .txt file with lyrics...');
-        txtContent = existing;
-      } else {
-        job.log.push('⚠️ Existing local .txt has no lyrics notes. Fetching from USDB...');
-      }
-    } catch (err: unknown) {
-      job.log.push(`⚠️ Failed to read existing .txt: ${errorMessage(err)}`);
-    }
-  }
-
-  if (
-    (!txtContent || !hasNotes(txtContent)) &&
-    job.usdbId &&
-    serverConfig.usdbUsername &&
-    serverConfig.usdbPassword
-  ) {
-    job.log.push('🔐 Logging in to USDB...');
-    try {
-      const cookie = await getUsdbCookie();
-      job.log.push('📄 Downloading lyrics (.txt)...');
-      const fetched = await fetchUsdbTxt(job.usdbId, cookie);
-      if (fetched && hasNotes(fetched)) {
-        txtContent = fetched;
-        job.log.push('✅ Lyrics successfully downloaded from USDB.');
-      } else if (fetched) {
-        txtContent = fetched;
-      }
-    } catch {
-      job.log.push('Session expired or error – re-logging in...');
-      try {
-        const cookie = await getUsdbCookie(true);
-        const fetched = await fetchUsdbTxt(job.usdbId, cookie);
-        if (fetched) {
-          txtContent = fetched;
-          job.log.push('✅ Lyrics successfully downloaded from USDB.');
-        }
-      } catch (err: unknown) {
-        job.log.push(`⚠️ Failed to fetch lyrics from USDB: ${errorMessage(err)}`);
-      }
-    }
-  } else if (!txtContent) {
-    job.log.push('⚠️ No USDB credentials / USDB ID – generating minimal .txt.');
-  }
-  return txtContent;
-}
 
 /** The job's YouTube URL, or the first search hit for "artist title" without bracketed suffixes. */
 async function resolveYoutubeUrl(ytBin: string, job: DownloadJob): Promise<string> {
@@ -174,12 +113,19 @@ function enqueueAutoSeparation(
   job: DownloadJob,
   songDir: string,
   safeName: string,
-  audioFile: string,
   indexedSong: Song | null,
 ) {
   if (!serverConfig.autoVocalSeparation) return;
   if (!job.autoSeparate) {
     job.log.push('⏩ Auto Vocal Separation skipped for this download.');
+    return;
+  }
+  // the audio the song kept may be the instrumental of an earlier separation: never split that one
+  const keptAudio = indexedSong?.originalAudio ?? indexedSong?.audio;
+  const keptFile = keptAudio && path.isAbsolute(keptAudio) ? path.basename(keptAudio) : null;
+  const audioFile = job.skipAudio ? keptFile : `${safeName}.m4a`;
+  if (!audioFile || (job.skipAudio && indexedSong?.hasSeparation)) {
+    job.log.push('⏩ Auto Vocal Separation skipped: no new audio to separate.');
     return;
   }
   job.log.push(`🎤 Auto Vocal Separation is enabled. Queuing separator job...`);
@@ -213,7 +159,6 @@ async function runDownloadJob(job: DownloadJob): Promise<void> {
     job.progress = 15;
 
     const url = await resolveYoutubeUrl(ytBin, job);
-    const audioFile = job.skipAudio && job.audioFile ? job.audioFile : `${safeName}.m4a`;
     const audioOut = path.join(songDir, `${safeName}.m4a`);
     const targetCover = path.join(songDir, `${safeName}-cover.jpg`);
     await downloadCover(ytBin, job, url, audioOut, targetCover);
@@ -247,21 +192,10 @@ async function runDownloadJob(job: DownloadJob): Promise<void> {
     job.progress = 55;
     job.log.push('✅ Audio and cover done.');
 
-    // an existing song folder keeps its video when only the audio is downloaded
-    const video =
-      (await resolveVideo(ytBin, job, url, songDir, safeName)) ||
-      (job.songId ? videoHeader(txtContent) : '');
+    const newVideo = await resolveVideo(ytBin, job, url, songDir, safeName);
     job.progress = 85;
 
-    const media = {
-      mp3: audioFile,
-      video,
-      cover: fs.existsSync(targetCover) ? `${safeName}-cover.jpg` : undefined,
-    };
-    const txt = hasSongHeaders(txtContent)
-      ? rewriteMediaHeaders(txtContent, media)
-      : buildMinimalTxt({ title: job.title, artist: job.artist, ...media });
-    fs.writeFileSync(txtPath, txt, 'utf-8');
+    await writeDownloadTxt(job, { songDir, safeName }, txtContent, newVideo);
     job.log.push('✅ .txt written.');
 
     // Index right away so the UI has the song (and its id) before the rescan
@@ -281,7 +215,7 @@ async function runDownloadJob(job: DownloadJob): Promise<void> {
     job.status = 'done';
     job.log.push(`🎉 Saved to: ${songDir}`);
 
-    enqueueAutoSeparation(job, songDir, safeName, audioFile, indexedSong);
+    enqueueAutoSeparation(job, songDir, safeName, indexedSong);
     setTimeout(scanSongs, 1000);
   } catch (err: unknown) {
     job.status = 'error';

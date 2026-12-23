@@ -51,13 +51,16 @@ function safeNameOf(txtPath: string | undefined): string | undefined {
   return txtPath ? txtPath.split(/[/\\]/).pop()?.replace('.txt', '') : undefined;
 }
 
-/** The unfinished job (pending or running) that belongs to the song, if any. */
+/**
+ * The unfinished job (pending or running) that belongs to the song, if any. An AI job wins over a
+ * download into the song's folder, which can run or wait at the same time (#1299).
+ */
 export function findActiveJob<J extends JobLike>(
   song: JobMatchSong,
   jobs: readonly J[] | undefined,
 ): J | undefined {
   const safeName = safeNameOf(song.txtPath);
-  return jobs?.find(
+  const active = jobs?.filter(
     (j) =>
       j.status !== 'error' &&
       j.status !== 'done' &&
@@ -66,6 +69,7 @@ export function findActiveJob<J extends JobLike>(
         (safeName && j.safeName === safeName) ||
         (song.usdbId && j.usdbId === song.usdbId)),
   );
+  return active?.find((j) => aiJobKind(j.type) !== null) ?? active?.[0];
 }
 
 /** Whether a song offers a download button: not stored, no job running, has a USDB id and a handler. */
