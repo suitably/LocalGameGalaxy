@@ -23,18 +23,8 @@ export const sanitizeFilename = (str: string): string => {
   return sanitize(str).replace(/\s+/g, ' ').trim();
 };
 
-export const generateId = (title: string, artist: string, relPath: string): string => {
-  // Ensure forward slashes for consistency with Client
-  const normalizedPath = relPath.replace(/\\/g, '/');
-  const str = `${artist}-${title}-${normalizedPath}`;
-  return Buffer.from(str, 'utf-8')
-    .toString('base64')
-    .replace(/[^a-zA-Z0-9]/g, '')
-    .substring(0, 32);
-};
-
 /** True when `target` is `dir` itself or lies below it (both absolute and normalised). */
-const isInsideDir = (target: string, dir: string): boolean => {
+export const isInsideDir = (target: string, dir: string): boolean => {
   const rel = path.relative(dir, target);
   return rel === '' || (rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel));
 };

@@ -11,6 +11,7 @@ import {
   resumeJob,
 } from './jobStore';
 import { getSongCache } from './scanner';
+import { findSongById } from './songIds';
 import { resolveSecurePath } from '../../../utils/helpers';
 import type { DownloadJob, SeparatorJob, Song } from '../../../core/types';
 
@@ -163,10 +164,10 @@ export function addSeparatorInstallJob(): string {
 export function getSeparatorJobsList() {
   const songCache = getSongCache();
   return Array.from(SEPARATOR_JOBS.values()).map((j) => {
-    const song = j.songId ? songCache.find((s) => s.id === j.songId) : undefined;
+    const song = j.songId ? findSongById(songCache, j.songId) : undefined;
     return {
       jobId: j.jobId,
-      songId: j.songId,
+      songId: song?.id ?? j.songId,
       artist: song?.artist,
       title: song?.title || j.safeName,
       type: j.type,

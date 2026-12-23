@@ -3,6 +3,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { serverConfig } from '../../../config';
 import { melodiqStateDir } from './stateDir';
+import { formerSongIds, toCurrentSongIds } from './songIds';
+import type { Song } from '../../../core/types';
 
 /**
  * Melodiq song library per API user (#636, ADR-0010): favourites and playlists. The owner is the
@@ -27,6 +29,8 @@ interface LibraryFile {
 
 const LIBRARY_FILE = 'melodiq-library.json';
 const LEGACY_PLAYLISTS_FILE = 'playlists.json';
+/** Copy of the library file from before its song ids were replaced (#1290). */
+const BACKUP_FILE = 'melodiq-library.before-1290.json';
 const MAX_SONGS = 10000;
 const MAX_NAME = 120;
 const SONG_ID = /^[\w.:-]{1,256}$/;
@@ -107,12 +111,49 @@ function save(): void {
   }
 }
 
+/** Former song id -> current ids, from the last scan; a list a client still sends may have them. */
+let former = new Map<string, string[]>();
+
+/**
+ * Moves favourites and playlists from the song ids before #1290 to the current ones. Songs that
+ * shared an id all take its place. Ids of songs the scan did not find stay, so a library that was
+ * not mounted is caught up by a later scan; running it again changes nothing.
+ */
+export function migrateLibrarySongIds(songs: Pick<Song, 'id' | 'legacyId'>[]): void {
+  former = formerSongIds(songs);
+  const lib = load();
+  const isOld = (ids: string[]) => ids.some((id) => former.has(id));
+  const lists = [...Object.values(lib.favorites), ...lib.playlists.map((p) => p.songs)];
+  if (!lists.some((ids) => Array.isArray(ids) && isOld(ids))) return;
+  if (libraryFile && !backUpLibrary(libraryFile)) return;
+  for (const [owner, ids] of Object.entries(lib.favorites)) {
+    if (Array.isArray(ids)) lib.favorites[owner] = toCurrentSongIds(ids, former);
+  }
+  for (const p of lib.playlists) {
+    if (Array.isArray(p.songs)) p.songs = toCurrentSongIds(p.songs, former);
+  }
+  save();
+}
+
+/** Keeps the first library file with old ids; false when it could not be copied. */
+function backUpLibrary(file: string): boolean {
+  const backup = path.join(path.dirname(file), BACKUP_FILE);
+  try {
+    if (fs.existsSync(file) && !fs.existsSync(backup)) fs.copyFileSync(file, backup);
+    return true;
+  } catch (e) {
+    console.error('[SongLibrary] Song ids not updated, backup failed:', e);
+    return false;
+  }
+}
+
 export const getFavorites = (ownerId: string): string[] => load().favorites[ownerId] ?? [];
 
 export function setFavorites(ownerId: string, songIds: string[]): string[] {
-  load().favorites[ownerId] = songIds;
+  const ids = toCurrentSongIds(songIds, former);
+  load().favorites[ownerId] = ids;
   save();
-  return songIds;
+  return ids;
 }
 
 /** The owner's playlists plus the playlists others share. */
@@ -129,6 +170,7 @@ export function createPlaylist(
   const playlist: StoredPlaylist = {
     id: crypto.randomUUID(),
     ...input,
+    songs: toCurrentSongIds(input.songs, former),
     ownerId: owner.id,
     ownerName: owner.name,
     updatedAt: Date.now(),
@@ -145,6 +187,7 @@ export function updatePlaylist(
   const playlist = getPlaylist(id);
   if (!playlist) return undefined;
   Object.assign(playlist, patch, { updatedAt: Date.now() });
+  if (patch.songs) playlist.songs = toCurrentSongIds(patch.songs, former);
   save();
   return playlist;
 }

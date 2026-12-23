@@ -6,6 +6,7 @@ import { cleanUploadName, findScoreFiles, isScoreFileName } from '../../../utils
 import { withKeyLock } from '../../../utils/keyedLock';
 import { readParts } from './partSettings';
 import { sourceField } from './songSource';
+import { ownsMetaId } from './songIds';
 import type { ScorePartSettings, Song, SongSource } from '../../../core/types';
 
 /**
@@ -32,7 +33,7 @@ const MAX_LABEL = 100;
 
 export interface SongMeta {
   version: 1;
-  /** Identity of a song without `.txt`; a song with `.txt` keeps its id derived from the `.txt`. */
+  /** Identity of the song; missing for a song with `.txt`, it is derived (`services/songIds.ts`). */
   id: string;
   title: string;
   artist: string;
@@ -61,7 +62,7 @@ export interface SongRecordingFile {
 
 export type UploadKind = 'score' | 'recording';
 
-const newSongId = (): string => crypto.randomBytes(12).toString('hex');
+export const newSongId = (): string => crypto.randomBytes(12).toString('hex');
 
 function isRecordingFileName(name: string): boolean {
   const lower = name.toLowerCase();
@@ -143,12 +144,15 @@ export async function readSongMeta(folder: string): Promise<SongMeta | null> {
   }
 }
 
-/** The song's `song.json`, else what it would hold now (the song's current id, title, artist). */
+/**
+ * The song's `song.json`, else what it would hold now (title, artist and the current id, which is
+ * left out when the folder's first `.txt` would take it from this song).
+ */
 export async function songMetaOf(song: Song): Promise<SongMeta> {
   return (
     (await readSongMeta(song.folder)) ?? {
       version: 1,
-      id: song.id,
+      id: (await ownsMetaId(song)) ? song.id : '',
       title: song.title,
       artist: song.artist,
       labels: {},
@@ -299,32 +303,6 @@ export async function readScoreOnlySong(dir: string, dirFiles: string[]): Promis
   };
 }
 
-/**
- * A valid `song.json` id is the song's id, with or without `.txt` (it survives a `.txt` being
- * added or the folder renamed); only the folder's first `.txt` takes it, so ids stay unique.
- */
-export function storedSongId(meta: SongMeta | null, dirFiles: string[], txtPath: string): string {
-  const firstTxt = dirFiles.filter((f) => f.toLowerCase().endsWith('.txt')).sort()[0];
-  return meta?.id && firstTxt === path.basename(txtPath) ? meta.id : '';
-}
-
-/** A copied folder carries the same `song.json` id: the later one (by path) gets a new id. */
-export async function dedupeSongIds(songs: Song[]): Promise<void> {
-  const seen = new Set<string>();
-  for (const song of [...songs].sort((a, b) => a.folder.localeCompare(b.folder))) {
-    if (!seen.has(song.id)) {
-      seen.add(song.id);
-      continue;
-    }
-    // only a `song.json` id can repeat (a copied folder); `.txt`-derived ids are left alone
-    const meta = await readSongMeta(song.folder);
-    if (!meta || meta.id !== song.id) continue;
-    song.id = newSongId();
-    seen.add(song.id);
-    await writeSongMeta(song.folder, { ...meta, id: song.id }).catch(() => undefined);
-  }
-}
-
 /** Files that make a folder a song: a karaoke `.txt`, sheet music or `song.json` (#568). */
 export const SONG_FOLDER_GLOBS = [
   '**/*.txt',
@@ -348,24 +326,3 @@ export function songCreationRoot(): string | null {
  */
 export const inSongFolder = <T>(folder: string, fn: () => Promise<T>): Promise<T> =>
   withKeyLock(`song-folder:${path.resolve(folder)}`, fn);
-
-/**
- * Removes a song from disk. A song sitting directly in a library root only loses its own files
- * (the root must survive); any other song loses its whole folder.
- */
-export async function deleteSongFromDisk(
-  song: Song,
-  safeFolder: string,
-  isLibraryRoot: boolean,
-): Promise<void> {
-  await inSongFolder(safeFolder, async () => {
-    if (!isLibraryRoot) {
-      await fs.promises.rm(safeFolder, { recursive: true, force: true });
-      return;
-    }
-    const files = [song.txtPath, song.audio, song.video, song.cover, song.background];
-    for (const file of files) {
-      if (file && fs.existsSync(file)) await fs.promises.unlink(file);
-    }
-  });
-}
