@@ -11,8 +11,13 @@ const memoryTable = (initial: Playlist[] = []): PlaylistTable => {
   const rows = new Map(initial.map((p) => [p.id, p]));
   return {
     toArray: async () => [...rows.values()],
-    get: async (id) => rows.get(id),
     put: async (p) => rows.set(p.id, p),
+    update: async (id, change) => {
+      const row = structuredClone(rows.get(id));
+      if (!row) return;
+      change(row);
+      rows.set(id, row);
+    },
     delete: async (id) => {
       rows.delete(id);
     },
@@ -32,7 +37,7 @@ describe('chooseLibraryStoreKind', () => {
 describe('createCompanionLibraryStore', () => {
   it('calls the per-user library routes', async () => {
     const fetcher = vi.fn(async (path: string) =>
-      path.includes('/favorites') ? { songIds: ['a'] } : { id: 'p1' },
+      path.includes('/favorites') ? { songIds: ['a'] } : { id: 'p1', songs: [] },
     );
     const store = createCompanionLibraryStore(fetcher as never);
     expect(await store.getFavorites()).toEqual(['a']);
@@ -51,6 +56,22 @@ describe('createCompanionLibraryStore', () => {
       method: 'PUT',
       body: JSON.stringify({ shared: true }),
     });
+    const songs = '/api/melodiq/library/playlists/p1/songs';
+    await store.changePlaylistSongs('p1', { type: 'add', songIds: ['a', 'b'] });
+    expect(fetcher).toHaveBeenLastCalledWith(songs, {
+      method: 'POST',
+      body: JSON.stringify({ songs: ['a', 'b'] }),
+    });
+    await store.changePlaylistSongs('p1', { type: 'remove', songId: 's 1' });
+    expect(fetcher).toHaveBeenLastCalledWith(`${songs}/s%201`, {
+      method: 'DELETE',
+      body: undefined,
+    });
+    await store.changePlaylistSongs('p1', { type: 'move', songId: 'a', place: { after: 'b' } });
+    expect(fetcher).toHaveBeenLastCalledWith(`${songs}/a`, {
+      method: 'PUT',
+      body: JSON.stringify({ after: 'b' }),
+    });
     await store.deletePlaylist('p1');
     expect(fetcher).toHaveBeenLastCalledWith('/api/melodiq/library/playlists/p1', {
       method: 'DELETE',
@@ -66,6 +87,21 @@ describe('favourites answers', () => {
     await expect(store.getFavorites()).rejects.toThrow();
     await expect(store.setFavorite('a', true)).rejects.toThrow();
     expect(fetcher).not.toHaveBeenCalledWith('/api/melodiq/library/favorites', expect.anything());
+  });
+});
+
+describe('playlist answers', () => {
+  it('rejects an answer without a playlist and then writes no list (#1314)', async () => {
+    const fetcher = vi.fn(async (_path: string, init?: RequestInit) =>
+      init?.method ? '<html>Sign in</html>' : [],
+    );
+    const store = createCompanionLibraryStore(fetcher as never);
+    await expect(store.updatePlaylist('p', { name: 'x' })).rejects.toThrow();
+    expect(await store.changePlaylistSongs('p', { type: 'remove', songId: 'a' })).toBeNull();
+    expect(fetcher).not.toHaveBeenCalledWith(
+      '/api/melodiq/library/playlists/p',
+      expect.objectContaining({ body: expect.stringContaining('songs') }),
+    );
   });
 });
 
@@ -100,7 +136,14 @@ describe('createLocalLibraryStore', () => {
       mine: true,
       updatedAt: 42,
     });
-    expect((await store.updatePlaylist('new', { songs: ['a', 'b'] }))?.songs).toEqual(['a', 'b']);
+    const add = { type: 'add', songIds: ['b'] } as const;
+    expect((await store.changePlaylistSongs('new', add))?.songs).toEqual(['a', 'b']);
+    expect(await store.updatePlaylist('new', { name: 'Ours' })).toMatchObject({
+      name: 'Ours',
+      songs: ['a', 'b'],
+    });
+    expect(await store.changePlaylistSongs('old', add)).toBeNull();
+    expect(await store.changePlaylistSongs('gone', add)).toBeNull();
     expect(await store.updatePlaylist('old', { name: 'x' })).toBeNull();
     expect((await store.listPlaylists()).find((p) => p.id === 'old')?.mine).toBe(false);
     await store.deletePlaylist('new');

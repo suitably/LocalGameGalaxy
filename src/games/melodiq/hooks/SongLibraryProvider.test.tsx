@@ -128,6 +128,76 @@ describe.each([
   });
 });
 
+describe.each([
+  ['a current server', true],
+  ['a server without the routes for one song', false],
+])('playlists on %s (#1314)', (_, singleSong) => {
+  const setup = async () => {
+    const list = { id: 'p', name: 'Party', songs: ['a', 'b', 'c'], shared: false, mine: true };
+    const server = Object.assign(createFavoritesServer([]), {
+      singleSong,
+      playlists: [{ ...list, updatedAt: 1 }],
+    });
+    await open(server);
+    /** What another device stores while this one still shows the old list. */
+    const elsewhere = (songs: string[]) => (server.playlists = [{ ...server.playlists[0], songs }]);
+    const expectSongs = (songs: string[]) => {
+      expect(server.playlists[0]?.songs).toEqual(songs);
+      expect(library.playlists[0]?.songs).toEqual(songs);
+    };
+    return { server, elsewhere, expectSongs };
+  };
+  const change = async (...actions: (() => Promise<void>)[]) => {
+    await act(async () => actions.forEach((action) => void action()));
+    await settle();
+  };
+
+  it('keeps a song another device added when one is added or removed', async () => {
+    const { elsewhere, expectSongs } = await setup();
+    elsewhere(['a', 'b', 'c', 'other']);
+    await change(() => library.addSongsToPlaylist('p', ['d']));
+    expectSongs(['a', 'b', 'c', 'other', 'd']);
+    elsewhere(['a', 'b', 'c', 'other', 'd', 'more']);
+    await change(() => library.removeSongFromPlaylist('p', 'a'));
+    expectSongs(['b', 'c', 'other', 'd', 'more']);
+  });
+
+  it('moves a song without undoing what another device did', async () => {
+    const { elsewhere, expectSongs } = await setup();
+    elsewhere(['b', 'c', 'other']);
+    await change(() => library.moveSongInPlaylist('p', 'c', { before: 'b' }));
+    expectSongs(['c', 'b', 'other']);
+  });
+
+  it('does not bring back a song another device removed when it is moved', async () => {
+    const { elsewhere, expectSongs } = await setup();
+    elsewhere(['b', 'c']);
+    await change(() => library.moveSongInPlaylist('p', 'a', { after: 'b' }));
+    expectSongs(['b', 'c']);
+  });
+
+  it('keeps every one of several quick changes', async () => {
+    const { server, expectSongs } = await setup();
+    await change(
+      () => library.addSongsToPlaylist('p', ['d']),
+      () => library.addSongsToPlaylist('p', ['e']),
+      () => library.renamePlaylist('p', 'Ours'),
+      () => library.removeSongFromPlaylist('p', 'b'),
+    );
+    expectSongs(['a', 'c', 'd', 'e']);
+    expect(server.playlists[0].name).toBe('Ours');
+    expect(library.playlists[0].name).toBe('Ours');
+  });
+
+  it('takes a playlist away that another device deleted', async () => {
+    const { server } = await setup();
+    server.playlists = [];
+    await change(() => library.addSongsToPlaylist('p', ['d']));
+    expect(server.playlists).toEqual([]);
+    expect(library.playlists).toEqual([]);
+  });
+});
+
 describe('loading again (#1294)', () => {
   it('shows the favourites once the server is back', async () => {
     const server = createFavoritesServer(['a']);

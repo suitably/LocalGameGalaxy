@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import { type LibraryPlaylist } from '../../../modules/song-library';
+import { type LibraryPlaylist, type SongPlace } from '../../../modules/song-library';
 import { type SongLibraryStoreKind } from '../../../modules/song-library';
 
 /** Favourites and playlists of the song library (#636); provided by `SongLibraryProvider`. */
@@ -17,7 +17,7 @@ export interface SongLibraryState {
   deletePlaylist: (id: string) => Promise<void>;
   addSongsToPlaylist: (id: string, songIds: string[]) => Promise<void>;
   removeSongFromPlaylist: (id: string, songId: string) => Promise<void>;
-  moveSongInPlaylist: (id: string, from: number, to: number) => Promise<void>;
+  moveSongInPlaylist: (id: string, songId: string, place: SongPlace) => Promise<void>;
 }
 
 export const SongLibraryContext = createContext<SongLibraryState | null>(null);

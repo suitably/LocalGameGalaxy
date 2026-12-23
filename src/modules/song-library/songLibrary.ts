@@ -125,13 +125,46 @@ export function addSongIds(list: readonly string[], add: readonly string[]): rea
   return missing.length ? [...list, ...missing] : list;
 }
 
-/** Moves the entry at `from` to `to`; out-of-range indices leave the list unchanged. */
-export function moveSongId(list: readonly string[], from: number, to: number): string[] {
-  if (from < 0 || from >= list.length || to < 0 || to >= list.length) return [...list];
-  const next = [...list];
-  const [moved] = next.splice(from, 1);
-  next.splice(to, 0, moved);
+/** Where a moved song goes: next to another song, not to an index another device may have changed. */
+export type SongPlace = { before: string } | { after: string };
+
+/**
+ * Moves one song directly before or after another one; the rest keeps its order. Returns the same
+ * array when one of the two is not in the list (any more).
+ */
+export function placeSongId(
+  list: readonly string[],
+  songId: string,
+  place: SongPlace,
+): readonly string[] {
+  const neighbour = 'before' in place ? place.before : place.after;
+  if (songId === neighbour || !list.includes(songId)) return list;
+  const next = list.filter((id) => id !== songId);
+  const at = next.indexOf(neighbour);
+  if (at < 0) return list;
+  next.splice('before' in place ? at : at + 1, 0, songId);
   return next;
+}
+
+/** One change to the songs of a playlist; it says nothing about the other songs (#1314). */
+export type PlaylistSongChange =
+  | { type: 'add'; songIds: readonly string[] }
+  | { type: 'remove'; songId: string }
+  | { type: 'move'; songId: string; place: SongPlace };
+
+/** The list with `change` made; the same array when nothing changes. */
+export function changeSongIds(
+  list: readonly string[],
+  change: PlaylistSongChange,
+): readonly string[] {
+  switch (change.type) {
+    case 'add':
+      return addSongIds(list, change.songIds);
+    case 'remove':
+      return list.includes(change.songId) ? list.filter((id) => id !== change.songId) : list;
+    case 'move':
+      return placeSongId(list, change.songId, change.place);
+  }
 }
 
 /** Own playlists first (by name), then the ones others share (by name). */

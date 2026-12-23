@@ -1,13 +1,16 @@
-import { Hono, type Context } from 'hono';
+import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { getRequester } from '../../../core/auth';
 import {
+  addPlaylistSongs,
   createPlaylist,
   deletePlaylist,
   getFavorites,
   getPlaylist,
   listVisiblePlaylists,
+  movePlaylistSong,
   parsePlaylistName,
   parseSongIds,
+  removePlaylistSong,
   setFavorite,
   setFavorites,
   updatePlaylist,
@@ -73,10 +76,19 @@ const findVisible = (c: Context<HonoEnv>) => {
   return playlist && (owned || playlist.shared) ? { playlist, owned } : null;
 };
 
-songLibraryRouter.put(`${BASE}/playlists/:id`, async (c) => {
+/** Lets only the owner of the playlist `:id` through. */
+const ownerOnly: MiddlewareHandler<HonoEnv> = async (c, next) => {
   const found = findVisible(c);
   if (!found) return c.json({ error: 'Playlist not found' }, 404);
   if (!found.owned) return c.json({ error: 'Only the owner can change this playlist' }, 403);
+  return next();
+};
+
+/** The changed playlist; 404 when it was deleted while the request was read. */
+const answer = (c: Context<HonoEnv>, playlist: StoredPlaylist | undefined) =>
+  playlist ? c.json(view(c, playlist)) : c.json({ error: 'Playlist not found' }, 404);
+
+songLibraryRouter.put(`${BASE}/playlists/:id`, ownerOnly, async (c) => {
   const body = await readBody(c);
   const patch: Partial<Pick<StoredPlaylist, 'name' | 'songs' | 'shared'>> = {};
   if (body.name !== undefined) {
@@ -90,8 +102,33 @@ songLibraryRouter.put(`${BASE}/playlists/:id`, async (c) => {
     patch.songs = songs;
   }
   if (typeof body.shared === 'boolean') patch.shared = body.shared;
-  const updated = updatePlaylist(found.playlist.id, patch);
-  return updated ? c.json(view(c, updated)) : c.json({ error: 'Playlist not found' }, 404);
+  return answer(c, updatePlaylist(c.req.param('id'), patch));
+});
+
+/**
+ * Changes to single songs, so that two devices cannot undo each other's (#1314): each route changes
+ * the list as it is now and answers with the playlist.
+ */
+songLibraryRouter.post(`${BASE}/playlists/:id/songs`, ownerOnly, async (c) => {
+  const songs = parseSongIds((await readBody(c)).songs);
+  if (!songs) return c.json({ error: 'songs must be an array' }, 400);
+  return answer(c, addPlaylistSongs(c.req.param('id'), songs));
+});
+
+songLibraryRouter.delete(`${BASE}/playlists/:id/songs/:songId`, ownerOnly, (c) => {
+  const [songId] = parseSongIds([c.req.param('songId')]) ?? [];
+  if (!songId) return c.json({ error: 'Invalid song id' }, 400);
+  return answer(c, removePlaylistSong(c.req.param('id'), songId));
+});
+
+/** Moves a song: the body names the song it goes directly `before` or `after`. */
+songLibraryRouter.put(`${BASE}/playlists/:id/songs/:songId`, ownerOnly, async (c) => {
+  const body = await readBody(c);
+  const side = body.before !== undefined ? 'before' : 'after';
+  const [songId] = parseSongIds([c.req.param('songId')]) ?? [];
+  const [neighbour] = parseSongIds([body[side]]) ?? [];
+  if (!songId || !neighbour) return c.json({ error: 'before or after must be a song id' }, 400);
+  return answer(c, movePlaylistSong(c.req.param('id'), songId, { side, songId: neighbour }));
 });
 
 songLibraryRouter.delete(`${BASE}/playlists/:id`, (c) => {
