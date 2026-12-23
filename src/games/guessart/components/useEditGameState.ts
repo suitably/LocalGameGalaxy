@@ -10,6 +10,7 @@ export interface EditablePlayer {
 
 export interface EditGamePayload {
   name?: string;
+  /** Only the players whose name was changed in the dialog. */
   players: EditablePlayer[];
 }
 
@@ -94,8 +95,10 @@ export const useEditGameState = ({
         }
       }
       await onSave({
-        name: isHost ? gameName.trim() : game.name || '',
-        players: trimmedPlayers,
+        name: isHost ? gameName.trim() : undefined,
+        players: trimmedPlayers.filter(
+          (p) => p.name !== game.players.find((old) => old.id === p.id)?.name,
+        ),
       });
       onClose();
     } catch (err) {

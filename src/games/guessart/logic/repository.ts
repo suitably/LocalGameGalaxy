@@ -6,6 +6,7 @@ import {
   getAll,
   getByKey,
   putItem,
+  updateItem,
   withStore,
 } from './db';
 import type { GameOptions, GuessArtGameRecord, GuessArtRound, PlayerIdentity } from './types';
@@ -105,23 +106,27 @@ export const createLocalGame = async ({
 export const getLocalGame = async (gameId: string): Promise<GuessArtGameRecord | null> =>
   getByKey<GuessArtGameRecord>(STORE_GAMES, gameId);
 
+/** Changes the stored game in one transaction, `updatedAt` included as `change` returns it. */
+export const replaceLocalGame = async (
+  gameId: string,
+  change: (current: GuessArtGameRecord) => GuessArtGameRecord,
+): Promise<GuessArtGameRecord> =>
+  updateItem<GuessArtGameRecord>(STORE_GAMES, gameId, (current) => {
+    if (!current) {
+      throw new Error('Game not found');
+    }
+    return change(current);
+  });
+
+/** A change made on this device: sets `updatedAt`, unless the updater returns `current` itself. */
 export const updateLocalGame = async (
   gameId: string,
   updater: Partial<GuessArtGameRecord> | ((current: GuessArtGameRecord) => GuessArtGameRecord),
-): Promise<GuessArtGameRecord> => {
-  const current = await getLocalGame(gameId);
-  if (!current) {
-    throw new Error('Game not found');
-  }
-  const updates = typeof updater === 'function' ? updater(current) : updater;
-  const next: GuessArtGameRecord = {
-    ...current,
-    ...updates,
-    updatedAt: nowISO(),
-  };
-  await putItem(STORE_GAMES, next);
-  return next;
-};
+): Promise<GuessArtGameRecord> =>
+  replaceLocalGame(gameId, (current) => {
+    const updates = typeof updater === 'function' ? updater(current) : updater;
+    return updates === current ? current : { ...current, ...updates, updatedAt: nowISO() };
+  });
 
 export const listLocalGames = async (): Promise<GuessArtGameRecord[]> => {
   return getAll<GuessArtGameRecord>(STORE_GAMES, 'byUpdatedAt', null, 'prev');

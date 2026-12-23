@@ -19,6 +19,11 @@ vi.mock('./repository', () => ({
     store.games.set(id, next);
     return next;
   }),
+  replaceStoryGame: vi.fn(async (id: string, change: (c: StoryGameRecord) => StoryGameRecord) => {
+    const next = change(store.games.get(id)!);
+    store.games.set(id, next);
+    return next;
+  }),
   upsertGame: vi.fn(async (g: StoryGameRecord) => void store.games.set(g.id, g)),
   upsertEntry: vi.fn(async (e: StoryEntry) => void store.entries.set(e.id, e)),
   appendEntry: vi.fn(),

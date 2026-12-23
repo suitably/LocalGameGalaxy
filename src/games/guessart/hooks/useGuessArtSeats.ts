@@ -14,7 +14,7 @@ export function useGuessArtSeats(
 ) {
   const gameId = game?.id;
   const persist = useCallback(
-    async (players: PlayerIdentity[]) => {
+    async (players: (stored: PlayerIdentity[]) => PlayerIdentity[]) => {
       if (!gameId) return;
       const snap = await LocalGameEngine.updateGameDetails(gameId, { players });
       onSeatsSaved(snap);

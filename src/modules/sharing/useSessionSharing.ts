@@ -7,28 +7,23 @@ import type { SessionPlayerItem } from './ShareSessionLinksDialog';
 import { buildSessionLink, pickQrLink } from './sessionLink';
 import { ensureRoomKey } from '../sync/roomKeys';
 
-/** A snapshot that wraps the game record, whose `updatedAt` is refreshed after a seat change. */
-const hasGameWithUpdatedAt = (
-  snapshot: unknown,
-): snapshot is { game: { updatedAt?: string | number } } =>
-  typeof snapshot === 'object' &&
-  snapshot !== null &&
-  'game' in snapshot &&
-  !!snapshot.game &&
-  typeof snapshot.game === 'object';
-
 export interface UseSessionSharingOptions<TGame, TSnapshot, TPlayer extends SeatedPlayer> {
   game: (TGame & { id: string; players: TPlayer[] }) | null;
   basePath: string; // e.g., '/games/guessart'
+  /** Snapshot carried by a player's link. */
   buildSnapshot: (updatedPlayers: TPlayer[]) => TSnapshot;
   onPlayerChanged?: () => void;
   /** Legacy per-device lists (games not on player seats yet). */
   removeLocalPlayerId?: (gameId: string, playerId: string) => void;
   addLocalPlayerId?: (gameId: string, playerId: string) => void;
+  /**
+   * Applies the change to the players as they are stored (`game` may be older) and returns the
+   * saved state, which is then published.
+   */
   updateGameDetails: (
     gameId: string,
-    details: { players: TPlayer[] },
-  ) => Promise<{ game: { players: TPlayer[]; updatedAt?: string | number } }>;
+    details: { players: (stored: TPlayer[]) => TPlayer[] },
+  ) => Promise<TSnapshot>;
   publishSync: (gameId: string, snapshot: TSnapshot) => Promise<unknown> | void;
 }
 
@@ -83,18 +78,17 @@ export function useSessionSharing<TGame, TSnapshot, TPlayer extends SeatedPlayer
       }
 
       // Sharing invites the player; "play here" takes the seat back on this device.
-      const updatedPlayers = isRemote
-        ? inviteSeat(game.players, playerId)
-        : reclaimSeat(game.players, playerId);
-      // Sharing an already invited player again (copy after QR) changes nothing.
-      if (updatedPlayers.every((p, i) => p === game.players[i])) return;
+      let changed = false;
+      const changeSeat = (stored: TPlayer[]) => {
+        const players = isRemote ? inviteSeat(stored, playerId) : reclaimSeat(stored, playerId);
+        changed = players.some((p, i) => p !== stored[i]);
+        return players;
+      };
 
       try {
-        const { game: updatedGame } = await updateGameDetails(game.id, { players: updatedPlayers });
-        const snapshot = buildSnapshot(updatedGame.players);
-        if (hasGameWithUpdatedAt(snapshot)) {
-          snapshot.game.updatedAt = updatedGame.updatedAt;
-        }
+        const snapshot = await updateGameDetails(game.id, { players: changeSeat });
+        // Sharing an already invited or joined player again (copy after QR) changes nothing.
+        if (!changed) return;
         // Not awaited: without a reachable broker the publish waits, the dialog must not.
         Promise.resolve(publishSync(game.id, snapshot)).catch(() => {});
       } catch (e) {
@@ -105,15 +99,7 @@ export function useSessionSharing<TGame, TSnapshot, TPlayer extends SeatedPlayer
       }
       onPlayerChanged?.();
     },
-    [
-      game,
-      onPlayerChanged,
-      removeLocalPlayerId,
-      addLocalPlayerId,
-      updateGameDetails,
-      buildSnapshot,
-      publishSync,
-    ],
+    [game, onPlayerChanged, removeLocalPlayerId, addLocalPlayerId, updateGameDetails, publishSync],
   );
 
   const markPlayerRemote = useCallback(

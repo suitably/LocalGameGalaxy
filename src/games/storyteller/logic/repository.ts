@@ -1,6 +1,14 @@
 import { defaultPlayerName } from '../../../lib/defaultPlayerName';
 import { v4 as uuidv4 } from 'uuid';
-import { deleteByKey, getAll, getByKey, putItem, STORE_ENTRIES, STORE_GAMES } from './db';
+import {
+  deleteByKey,
+  getAll,
+  getByKey,
+  putItem,
+  updateItem,
+  STORE_ENTRIES,
+  STORE_GAMES,
+} from './db';
 import { DEFAULT_MODIFIER_SETTINGS } from './modifiers';
 import { getRandomWords } from './storyLexicon';
 import type { StoryEntry, StoryGameRecord, StoryModifierSettings, StoryPlayer } from '../types';
@@ -60,24 +68,29 @@ export const getStoryGame = async (id: string): Promise<StoryGameRecord | null> 
   return getByKey<StoryGameRecord>(STORE_GAMES, id);
 };
 
+/** Changes the stored story in one transaction, `updatedAt` included as `change` returns it. */
+export const replaceStoryGame = async (
+  id: string,
+  change: (current: StoryGameRecord) => StoryGameRecord,
+): Promise<StoryGameRecord> =>
+  updateItem<StoryGameRecord>(STORE_GAMES, id, (current) => {
+    if (!current) {
+      throw new Error(`Game ${id} not found`);
+    }
+    return change(current);
+  });
+
+/** A change made on this device: sets `updatedAt`, unless the updater returns `current` itself. */
 export const updateStoryGame = async (
   id: string,
   updater: ((current: StoryGameRecord) => StoryGameRecord) | Partial<StoryGameRecord>,
-): Promise<StoryGameRecord> => {
-  const current = await getStoryGame(id);
-  if (!current) {
-    throw new Error(`Game ${id} not found`);
-  }
-
-  const updated: StoryGameRecord =
-    typeof updater === 'function'
-      ? updater(current)
-      : { ...current, ...updater, updatedAt: new Date().toISOString() };
-
-  updated.updatedAt = new Date().toISOString();
-  await putItem(STORE_GAMES, updated);
-  return updated;
-};
+): Promise<StoryGameRecord> =>
+  replaceStoryGame(id, (current) => {
+    const updates = typeof updater === 'function' ? updater(current) : updater;
+    return updates === current
+      ? current
+      : { ...current, ...updates, updatedAt: new Date().toISOString() };
+  });
 
 export const listStoryGames = async (): Promise<StoryGameRecord[]> => {
   const games = await getAll<StoryGameRecord>(STORE_GAMES, 'byUpdatedAt', null, 'prev');

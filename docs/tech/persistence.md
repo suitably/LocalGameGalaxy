@@ -79,7 +79,7 @@ Read the file for the full list — this table is a map, not a copy.
 Rules:
 
 - Dexie: add a new `db.version(n+1).stores({...})` block; never edit an old version's schema. `MelodiqDB` declares only v10 and v11 — browsers with an older version upgrade through them.
-- Raw IDB: use `createOpenDatabase` / `createIdbStoreOperations` / `runWithStore` from `src/modules/async-game`; create stores in the upgrade handler guarded by `objectStoreNames.contains`.
+- Raw IDB: use `createOpenDatabase` / `createIdbStoreOperations` / `runWithStore` from `src/modules/async-game`; create stores in the upgrade handler guarded by `objectStoreNames.contains`. To change a stored row use `updateItem(store, key, change)`: it reads and writes in one transaction; `getByKey` followed by `putItem` loses a write that lands in between (#1302).
 - Deleting a database during development: browser DevTools → Application → IndexedDB.
 
 ## 3. Companion server files

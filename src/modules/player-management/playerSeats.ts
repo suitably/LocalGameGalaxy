@@ -71,6 +71,33 @@ export function seatAllOnDevice<T extends SeatedPlayer>(
   return players.map((p) => ({ ...p, isRemote: false, seat: { deviceId, updatedAt: now } }));
 }
 
+/**
+ * A change to a game's players: new names by player id, or a function (invite, join, …) that
+ * gets the players as they are stored now. Never a finished list: a list built from an older
+ * copy would undo what other devices changed since, e.g. a seat somebody has just taken.
+ */
+export type PlayerChange<T extends SeatedPlayer> =
+  { id: string; name?: string }[] | ((players: T[]) => T[]);
+
+/** Applies a change to the stored players; returns `players` itself when nothing changes. */
+export function applyPlayerChange<T extends SeatedPlayer>(
+  players: T[],
+  change: PlayerChange<T>,
+): T[] {
+  let next: T[];
+  if (typeof change === 'function') {
+    next = change(players);
+  } else {
+    const names = new Map(change.map((p) => [p.id, p.name?.trim()]));
+    next = players.map((p) => {
+      const name = names.get(p.id);
+      return name && name !== p.name ? { ...p, name } : p;
+    });
+  }
+  const same = next.length === players.length && next.every((p, i) => p === players[i]);
+  return same ? players : next;
+}
+
 /** Sharing a player's link: the seat becomes an open invitation and the player counts as remote. */
 export function invitePlayer<T extends SeatedPlayer>(
   players: T[],

@@ -7,6 +7,7 @@ import * as repository from './repository';
 vi.mock('./repository', () => ({
   getStoryGame: vi.fn(),
   fetchEntriesForGame: vi.fn(),
+  replaceStoryGame: vi.fn(),
   updateStoryGame: vi.fn(),
   upsertGame: vi.fn(),
   upsertEntry: vi.fn(),
@@ -64,12 +65,9 @@ describe('LocalStoryEngine Performance Benchmark', () => {
 
     vi.mocked(repository.getStoryGame).mockResolvedValue(existingGame);
     vi.mocked(repository.fetchEntriesForGame).mockResolvedValue([]);
-    vi.mocked(repository.updateStoryGame).mockImplementation(async (_id, payload) => {
-      return {
-        ...existingGame,
-        ...(typeof payload === 'function' ? payload(existingGame) : payload),
-      };
-    });
+    vi.mocked(repository.replaceStoryGame).mockImplementation(async (_id, change) =>
+      change(existingGame),
+    );
 
     const iterations = 1000;
     const start = performance.now();

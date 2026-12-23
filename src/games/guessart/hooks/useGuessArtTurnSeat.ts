@@ -52,7 +52,7 @@ export function useGuessArtTurnSeat(
     } else {
       // Seated here: hand the player over by inviting them (the share dialog has the link).
       const snap = await LocalGameEngine.updateGameDetails(game.id, {
-        players: inviteSeat(game.players, activeTurnPlayerId),
+        players: (players) => inviteSeat(players, activeTurnPlayerId),
       });
       guessArtMailbox.publish(game.id, snap).catch(() => {});
     }

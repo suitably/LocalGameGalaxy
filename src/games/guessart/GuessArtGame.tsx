@@ -93,7 +93,12 @@ const GuessArtLocalGame: React.FC = () => {
     handlePlayersChanged,
     handleOpenShareLinks,
     handleCloseShare,
-  } = useGuessArtShareDialog(language, triggerLocalUpdate, reloadAfterPlayersChanged);
+  } = useGuessArtShareDialog(
+    language,
+    [game, ...activeGames],
+    triggerLocalUpdate,
+    reloadAfterPlayersChanged,
+  );
 
   const joinStatus = useGuessArtJoinLink(language, async (gameId) => {
     triggerLocalUpdate();

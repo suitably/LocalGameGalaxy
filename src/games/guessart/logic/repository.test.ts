@@ -98,6 +98,15 @@ describe('game CRUD', () => {
     expect(next.roundNumber).toBe(5);
   });
 
+  it('updateLocalGame keeps both of two changes made at the same moment (#1302)', async () => {
+    const game = await createLocalGame({ players: ['A', 'B'] });
+    await Promise.all([
+      updateLocalGame(game.id, { name: 'Party' }),
+      updateLocalGame(game.id, { status: 'drawing' }),
+    ]);
+    expect(await getLocalGame(game.id)).toMatchObject({ name: 'Party', status: 'drawing' });
+  });
+
   it('updateLocalGame throws for a missing game', async () => {
     await expect(updateLocalGame('missing', { status: 'drawing' })).rejects.toThrow(
       'Game not found',

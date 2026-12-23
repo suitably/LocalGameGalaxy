@@ -37,6 +37,9 @@ vi.mock('./repository', () => ({
       return next;
     },
   ),
+  replaceStoryGame: vi.fn(async (id: string, change: (c: StoryGameRecord) => StoryGameRecord) =>
+    store.games.set(id, change(store.games.get(id)!)).get(id),
+  ),
   appendEntry: vi.fn(async (gameId: string, data: Omit<StoryEntry, 'id'>) => {
     const entry = { ...data, gameId, id: `e${++store.seq}` };
     store.entries.set(entry.id, entry);
@@ -238,12 +241,10 @@ describe('LocalStoryEngine.updateGameDetails', () => {
       players: [
         { id: 'b', name: '  Robert ' },
         { id: 'zzz', name: 'Ghost' },
-        { id: 'c', isRemote: true },
       ],
     });
     expect(renamed.game.name).toBe('New');
     expect(renamed.game.players.map((p) => p.name)).toEqual(['Alice', 'Robert', 'Cleo']);
-    expect(renamed.game.players[2].isRemote).toBe(true);
     expect(renamed.game.players).toHaveLength(3);
 
     const cleared = await LocalStoryEngine.updateGameDetails('g0', { name: '   ' });
