@@ -58,6 +58,14 @@ export const DrawPotParticipant: React.FC = () => {
           />
         )}
 
+        {s.resetByHost && (
+          <Alert severity="warning">
+            {t(
+              s.canDraw ? 'drawpot.participant.resetDrawAgain' : 'drawpot.participant.resetByHost',
+            )}
+          </Alert>
+        )}
+
         {s.revealing && (
           <DrawReveal
             key={s.revealing.at}
