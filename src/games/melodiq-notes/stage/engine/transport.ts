@@ -1,5 +1,6 @@
 import { bpmAt, createAudioMap, type ScoreSong } from '../../../../modules/music-score';
 import { firstNoteBeat, leadInBeat, noNotesAhead } from '../logic/seek';
+import { judgingOpen } from './advance';
 import { buildBandEvents } from './players';
 import type { StageEngine } from './StageEngine';
 import type { BandMode } from './types';
@@ -88,6 +89,7 @@ export function nothingLeftToPlay(e: StageEngine) {
   if (e.state !== 'playing' && e.state !== 'paused') return false;
   return (
     e.beat < song.end &&
+    !judgingOpen(e, song.end) &&
     noNotesAhead(
       e.players.map((p) => p.notes),
       e.beat,
@@ -136,10 +138,16 @@ export function stopPractising(e: StageEngine) {
   loopSections(e, null, null);
 }
 
-/** End of a loop pass: tells the guided practice (which may move or end the loop), then starts over. */
+/**
+ * End of the loop: once its last notes are judged, tells the guided practice (which may move or end
+ * the loop), then starts over. The part of a beat the song ran on for that shortens the lead-in, so
+ * the pulse goes on.
+ */
 export function passLoop(e: StageEngine) {
+  if (!e.loop || judgingOpen(e, e.loop.to)) return;
+  const ranOn = (e.beat - e.loop.to) % 1;
   e.onLoopPass?.(e);
-  if (e.loop && e.state === 'playing') e.restartAt(e.loop.from);
+  if (e.loop && e.state === 'playing') e.restartAt(e.loop.from, ranOn);
 }
 
 /**
