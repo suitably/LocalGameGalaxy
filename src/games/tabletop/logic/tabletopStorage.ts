@@ -154,6 +154,14 @@ export async function getTabletopSession(key: string): Promise<TabletopSessionRe
   });
 }
 
+/** Whether a table of this game is saved, played locally or in any room. */
+export async function hasTabletopSession(gameId: string): Promise<boolean> {
+  return runWithStore(openTabletopDb, STORE_SESSIONS, 'readonly', async (store) => {
+    const keys = await requestToPromise(store.getAllKeys());
+    return keys.some((key) => String(key).endsWith(`:${gameId}`));
+  });
+}
+
 export async function deleteTabletopSession(key: string): Promise<void> {
   return runWithStore(openTabletopDb, STORE_SESSIONS, 'readwrite', (store) => {
     store.delete(key);

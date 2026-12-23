@@ -1,0 +1,1 @@
+- **Free table: PCIO, VirtualTabletop and Tabletop Simulator games from your server keep their progress** (#1329). The table resumes after a reload, and the game opens without the server once you played it from "Manage games". Saves you made before are still listed.

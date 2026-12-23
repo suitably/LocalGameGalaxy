@@ -316,6 +316,7 @@ export function validateAndSanitizeGame(raw: RawTabletopGameInput): TabletopGame
       ? { format: raw.format as TabletopGameFormat }
       : {}),
     ...(raw.companionPrivate === true ? { companionPrivate: true } : {}),
+    ...(typeof raw.legacyId === 'string' && raw.legacyId ? { legacyId: raw.legacyId } : {}),
     ...(lockedHandRequests ? { lockedHandRequests } : {}),
     ...(playerAreas ? { playerAreas } : {}),
   };

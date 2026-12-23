@@ -10,6 +10,7 @@ import {
   listTabletopGames,
   saveTabletopGame,
 } from '../logic/tabletopStorage';
+import { replaceLegacyCopy } from '../logic/legacyGameId';
 import { deleteGameOnServer, saveGameOnServer } from '../logic/tabletopServerApi';
 import type { TabletopGameDefinition, TabletopGameSummary } from '../logic/types';
 
@@ -156,7 +157,9 @@ export function useGameManager(open: boolean) {
     whileOpening({ id, action: 'play' }, async (signal) => {
       try {
         const full = await fetchFull(id, source);
-        if (full && !signal.aborted) await saveTabletopGame(full);
+        if (!full || signal.aborted) return;
+        await saveTabletopGame(full);
+        await replaceLegacyCopy(full);
       } catch {
         // playing still works from the server
       }

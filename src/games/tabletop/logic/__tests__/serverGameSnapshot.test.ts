@@ -116,11 +116,17 @@ describe('parseServerGame', () => {
     expect(loaded.companionPrivate).toBe(true);
   });
 
-  it('sends other formats through the importer', async () => {
-    const flat = JSON.stringify({ d1: { type: 'deck', cardTypes: { A: {} } } });
-    expect(isNativeGameDefinition(JSON.parse(flat))).toBe(false);
-    const loaded = await parseServerGame('x', flat, {});
-    expect(loaded.id).not.toBe('x');
+  it.each([
+    ['PCIO', { name: 'My Game', widgets: { d1: { type: 'deck', cardTypes: { A: {} } } } }],
+    ['VirtualTabletop', { _meta: { info: { name: 'My Game' } }, d1: { type: 'deck', deck: 'x' } }],
+    ['Tabletop Simulator', { SaveName: 'My Game', ObjectStates: [] }],
+  ])('keys an imported %s game by the server id too (#1329)', async (_format, file) => {
+    expect(isNativeGameDefinition(file)).toBe(false);
+    const loaded = await parseServerGame('abc123', JSON.stringify(file), {});
+    expect(loaded).toMatchObject({ id: 'abc123', legacyId: 'my-game', name: 'My Game' });
+    // a session, an offline copy and a server template keep the old id
+    const again = await parseServerGame('abc123', JSON.stringify(loaded), {});
+    expect(again).toMatchObject({ id: 'abc123', legacyId: 'my-game' });
   });
 });
 

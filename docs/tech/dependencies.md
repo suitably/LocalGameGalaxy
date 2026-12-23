@@ -53,6 +53,7 @@ A new third-party file needs an override entry in `REUSE.toml` (and its licence 
 - **Not allowed** (would fail): e.g. `GPL-2.0-only`, `SSPL-1.0`, `BUSL-1.1`, bare `BSD`. Add a licence only if it is compatible with AGPL-3.0-or-later; otherwise raise an open question.
 - Status 2026-11-22: root 512, server 38, signaling 81 production packages, all allowed.
 - **Security overrides** (npm `overrides`, root `package.json`; `ip` also in `signaling/package.json`): `nanoid` and `lodash-es` are raised past high advisories inside `@excalidraw/excalidraw`; `ip` (dependency of `bittorrent-tracker`, unmaintained, GHSA-2p57-rm9w-gvfp without a fixed version) is replaced by the maintained drop-in fork `@webpod/ip` (MIT). `bittorrent-tracker` only calls `ip.toString` in its UDP parser. Remove an override once the parent package depends on a fixed version itself.
+- **Dev only**: `fake-indexeddb` (Apache-2.0) is an in-memory IndexedDB for tests that run the real storage code, e.g. `src/games/tabletop/hooks/__tests__/serverGameId.test.tsx` (#1329).
 
 Tests: `scripts/lib/licences.test.mjs` (`node --test`, part of `npm run test:scripts`).
 
