@@ -1,0 +1,2 @@
+- **Melodiq Notes: the microphone turns off when you leave while it is still starting** (#1303): the same when you switch to another input; choosing it twice no longer opens two.
+- **QR scanner: closing it always turns the camera off** (#1303): also while the camera is still starting or before its first picture.

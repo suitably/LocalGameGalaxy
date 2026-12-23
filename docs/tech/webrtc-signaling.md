@@ -138,7 +138,7 @@ The Nexumia app on an Android TV has no browser to open a screen URL in, so it g
 | `tvpair.open` `{route}`       | phone → TV | open this screen route                                                                                                    |
 | `tvpair.opened` / `.rejected` | TV → phone | the TV opens the route (after 400 ms, so the answer leaves first) / refused it: only `/games/…` routes with `role=screen` |
 
-The phone gives up after 30 s without an answer (wrong code, TV app closed, trackers blocked). The QR code on the TV holds the text `nexumia-tv:<CODE>` for the in-app scanner (`QRScannerDialog`), not a URL.
+The phone gives up after 30 s without an answer (wrong code, TV app closed, trackers blocked). The QR code on the TV holds the text `nexumia-tv:<CODE>` for the in-app scanner (`QRScannerDialog`), not a URL. Closing the scanner turns the camera off in any state, also while it is still starting (#1303).
 
 ---
 
