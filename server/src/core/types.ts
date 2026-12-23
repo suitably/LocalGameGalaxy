@@ -115,6 +115,8 @@ export interface RoomPeer {
 
 export interface Song {
   id: string;
+  /** The id this song had before #1290 (several songs can share one); see `services/songIds.ts`. */
+  legacyId?: string;
   title: string;
   artist: string;
   bpm: number;

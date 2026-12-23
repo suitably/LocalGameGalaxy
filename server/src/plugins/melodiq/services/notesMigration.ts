@@ -11,6 +11,7 @@ import {
   type SongRecordingFile,
 } from './songFolder';
 import { getSongCache, refreshSongFolder } from './scanner';
+import { findSongById } from './songIds';
 import type { Song } from '../../../core/types';
 
 /**
@@ -143,7 +144,7 @@ async function listLegacyPieceNames(notesDir: string): Promise<string[]> {
 
 /** The linked song's folder, else a new song folder without `.txt` for the piece. */
 async function targetFolder(piece: LegacyPiece, songs: Song[], root: string | null) {
-  const song = piece.songId ? songs.find((s) => s.id === piece.songId) : undefined;
+  const song = piece.songId ? findSongById(songs, piece.songId) : undefined;
   const linked = song && resolveSecurePath(song.folder);
   if (linked) return linked;
   if (!root) throw new Error('no song library directory is configured');

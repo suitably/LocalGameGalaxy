@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serverConfig } from '../../../config';
 import { readJsonObject } from '../../../utils/body';
-import { resolveSecurePath } from '../../../utils/helpers';
+import { isInsideDir, resolveSecurePath } from '../../../utils/helpers';
 import {
   getSongCache,
   setSongCache,
@@ -11,7 +11,8 @@ import {
   scanSongs,
   addOrUpdateSongInCache,
 } from '../services/scanner';
-import { deleteSongFromDisk } from '../services/songFolder';
+import { deleteSongFromDisk } from '../services/songDelete';
+import { findSongById } from '../services/songIds';
 import { writeSongTxt } from '../services/ultrastarTxt';
 import type { HonoEnv, Song, ClientSong } from '../../../core/types';
 import { getRequestToken, hasPermission } from '../../../core/auth';
@@ -83,8 +84,7 @@ songsRouter.get('/api/songs', async (c) => {
 
 // GET /api/songs/:id — Single song
 songsRouter.get('/api/songs/:id', async (c) => {
-  const songId = c.req.param('id');
-  const song = getSongCache().find((s) => s.id === songId);
+  const song = findSongById(getSongCache(), c.req.param('id'));
 
   if (!song) {
     return c.json({ error: 'Song not found' }, 404);
@@ -104,8 +104,11 @@ songsRouter.delete('/api/songs/:id', async (c) => {
   }
 
   const songId = c.req.param('id');
-  const song = getSongCache().find((s) => s.id === songId);
+  const matches = getSongCache().filter((s) => s.id === songId);
+  const song = matches[0];
   if (!song) return c.json({ error: 'Song not found in cache' }, 404);
+  // deleting has no undo: never guess which song is meant (#1290)
+  if (matches.length > 1) return c.json({ error: 'Several songs have this id' }, 409);
 
   const songFolder = song.folder;
   const safeFolder = resolveSecurePath(songFolder);
@@ -126,10 +129,13 @@ songsRouter.delete('/api/songs/:id', async (c) => {
     if (!isRootConfigDir && holdsLibraryRoot) {
       return c.json({ error: 'The song folder contains a library root' }, 400);
     }
-    await deleteSongFromDisk(song, safeFolder, isRootConfigDir);
+    const others = getSongCache().filter(
+      (s) => s !== song && isInsideDir(path.resolve(s.folder), path.resolve(songFolder)),
+    );
+    await deleteSongFromDisk(song, safeFolder, isRootConfigDir, others);
 
     // Immediately remove deleted song from in-memory cache
-    setSongCache(getSongCache().filter((s) => s.id !== songId));
+    setSongCache(getSongCache().filter((s) => s !== song));
 
     return c.json({ success: true });
   } catch (e: unknown) {

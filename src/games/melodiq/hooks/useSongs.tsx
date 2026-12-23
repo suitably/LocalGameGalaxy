@@ -19,6 +19,7 @@ import {
   type CompanionSettingsChange,
 } from '../../../lib/companion/companionSettingsEvents';
 import { isSongMetaEntry, readList } from '../logic/persistedState';
+import { migrateStoredSongIds } from '../logic/songIdMigration';
 
 const isPhoneClient = () => new URLSearchParams(window.location.search).get('role') === 'client';
 /** A phone lists its host's songs: kept apart, so it never passes them off as its own (#1241). */
@@ -43,6 +44,9 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [loadingProgress, setLoadingProgress] = useState<LoadingProgress | null>(() =>
     usesServerLibrary() && readMetaCache().length === 0 ? { loaded: 0, total: 0 } : null,
   );
+
+  /** Counts up when stored favourites or playlists got new song ids (#1290), to load them again. */
+  const [libraryRevision, setLibraryRevision] = useState(0);
 
   const serverContentCache = useRef(new Map<string, string>());
   /** Songs the last load delivered (state is not readable in the async loader). */
@@ -80,6 +84,11 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         if (!isClient) {
           await saveServerSongsToCache(url, freshData);
         }
+        const migrated = await migrateStoredSongIds(freshData).catch((e: unknown) => {
+          console.warn('[SongsProvider] Stored song ids not updated:', e);
+          return false;
+        });
+        if (migrated) setLibraryRevision((n) => n + 1);
         applyServerData(freshData);
       } catch (e) {
         console.warn('[SongsProvider] Helper/WebRTC connection failed:', e);
@@ -195,7 +204,9 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   return (
     <SongsContext.Provider value={value}>
-      <SongLibraryProvider hasLocalFolder={localLibrary.hasFolder}>{children}</SongLibraryProvider>
+      <SongLibraryProvider hasLocalFolder={localLibrary.hasFolder} revision={libraryRevision}>
+        {children}
+      </SongLibraryProvider>
     </SongsContext.Provider>
   );
 };

@@ -55,8 +55,10 @@ async function loadLibrary(store: SongLibraryStore): Promise<LoadedLibrary | nul
 /** Favourites and playlists (#636) from the companion (per API user) or this device. */
 export const SongLibraryProvider: React.FC<{
   hasLocalFolder: boolean;
+  /** A new value loads the stored lists again. */
+  revision?: number;
   children: React.ReactNode;
-}> = ({ hasLocalFolder, children }) => {
+}> = ({ hasLocalFolder, revision = 0, children }) => {
   const [helperActive, setHelperActive] = useState(companionActive);
   const storeKind = chooseLibraryStoreKind({ hasLocalFolder, companionActive: helperActive });
   const store = useMemo(() => createStore(storeKind), [storeKind]);
@@ -96,7 +98,7 @@ export const SongLibraryProvider: React.FC<{
     return () => {
       active = false;
     };
-  }, [apply, store]);
+  }, [apply, store, revision]);
 
   /** Runs a store write; on failure the stored state is reloaded. */
   const write = useCallback(

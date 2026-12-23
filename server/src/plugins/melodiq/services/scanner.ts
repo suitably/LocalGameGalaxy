@@ -3,18 +3,19 @@ import path from 'node:path';
 import fg from 'fast-glob';
 import * as mm from 'music-metadata';
 import { serverConfig } from '../../../config';
-import { generateId } from '../../../utils/helpers';
 import type { Song, SongScore } from '../../../core/types';
 import { findScoreFiles } from '../../../utils/scoreFiles';
 import {
   SONG_FOLDER_GLOBS,
-  dedupeSongIds,
   findRecordingFiles,
+  inSongFolder,
   libraryFor,
   readScoreOnlySong,
   readSongMeta,
-  storedSongId,
 } from './songFolder';
+import { clearMetaId, dedupeSongIds, replaceLegacyMetaId, storedSongId } from './songMetaId';
+import { keepIdDistinct, songIdsOf } from './songIds';
+import { migrateLibrarySongIds } from './songLibrary';
 import { extractYouTubeId } from './ultrastarTxt';
 import { readSeparationFailure } from './separationFailure';
 
@@ -39,8 +40,7 @@ export async function parseSongFile(txtPath: string, libraryPath?: string): Prom
   }
   const dir = path.dirname(txtPath);
 
-  const effectiveLibraryPath =
-    libraryPath || (serverConfig.directories || []).find((d) => txtPath.startsWith(d)) || dir;
+  const effectiveLibraryPath = libraryPath || libraryFor(txtPath) || dir;
 
   let relativePath = path.relative(effectiveLibraryPath, dir);
   if (relativePath === '') relativePath = '.';
@@ -196,9 +196,15 @@ export async function parseSongFile(txtPath: string, libraryPath?: string): Prom
   if (!duration && headers['END']) duration = parseFloat(headers['END']) / 1000;
 
   return {
-    id:
-      storedSongId(meta, dirFiles, txtPath) ||
-      generateId(headers['TITLE'], headers['ARTIST'], relativePath),
+    ...songIdsOf(
+      {
+        title: headers['TITLE'],
+        artist: headers['ARTIST'],
+        folder: relativePath,
+        txtFile: path.basename(txtPath),
+      },
+      storedSongId(meta, dirFiles, txtPath),
+    ),
     title: headers['TITLE'],
     artist: headers['ARTIST'],
     bpm: parseFloat(headers['BPM']?.replace(',', '.') || '0'),
@@ -235,6 +241,21 @@ export async function parseSongFile(txtPath: string, libraryPath?: string): Prom
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /**
+ * A `.txt` added before the one that had the `song.json` id (`Song [DUET].txt` before `Song.txt`)
+ * would take that id: it stays with its song, and the first `.txt` gets its own.
+ */
+async function returnTakenId(songs: Song[], library?: string): Promise<void> {
+  const [first, ...later] = songs;
+  if (!first || !later.some((s) => s.id === first.id || s.legacyId === first.id)) return;
+  try {
+    await inSongFolder(first.folder, () => clearMetaId(first.folder, first.id));
+    songs[0] = (await parseSongFile(first.txtPath, library)) ?? first;
+  } catch (e: unknown) {
+    console.warn(`[Scanner] Could not update song.json in ${first.folder}:`, errorText(e));
+  }
+}
+
+/**
  * The songs of one folder: one per valid karaoke `.txt`; without one, a song of its sheet music
  * and `song.json`, unless the folder is a library root (loose files there are not a song).
  */
@@ -251,6 +272,7 @@ async function readSongFolder(dir: string, libraryPath?: string): Promise<Song[]
       // Ignore individual song parse error
     }
   }
+  await returnTakenId(songs, library);
   if (songs.length > 0) return songs;
   if (library && path.resolve(library) === path.resolve(dir)) return [];
   const song = await readScoreOnlySong(dir, dirFiles);
@@ -261,7 +283,9 @@ async function readSongFolder(dir: string, libraryPath?: string): Promise<Song[]
 export async function refreshSongFolder(dir: string): Promise<Song[]> {
   const folder = path.resolve(dir);
   const songs = await readSongFolder(folder);
-  SONG_CACHE = [...SONG_CACHE.filter((s) => path.resolve(s.folder) !== folder), ...songs];
+  const rest = SONG_CACHE.filter((s) => path.resolve(s.folder) !== folder);
+  for (const song of songs) keepIdDistinct(song, rest);
+  SONG_CACHE = [...rest, ...songs];
   return songs;
 }
 
@@ -273,6 +297,7 @@ export async function addOrUpdateSongInCache(txtPath: string): Promise<Song | nu
   try {
     const song = await parseSongFile(txtPath);
     if (!song) return null;
+    keepIdDistinct(song, SONG_CACHE);
     SONG_CACHE = SONG_CACHE.filter(
       (s) =>
         s.id !== song.id &&
@@ -305,6 +330,7 @@ export const scanSongs = async (): Promise<void> => {
   const startTime = Date.now();
 
   const newSongs: Song[] = [];
+  const seenFolders = new Set<string>();
 
   if (!serverConfig.directories || !Array.isArray(serverConfig.directories)) {
     console.warn('[Scanner] serverConfig.directories is missing or invalid.');
@@ -324,6 +350,9 @@ export const scanSongs = async (): Promise<void> => {
       });
       const folders = [...new Set(files.map((f) => path.dirname(f)))].sort();
       for (const folder of folders) {
+        // a library directory inside another one: each song is listed once
+        if (seenFolders.has(path.resolve(folder))) continue;
+        seenFolders.add(path.resolve(folder));
         newSongs.push(...(await readSongFolder(folder, libraryPath)));
       }
     } catch (e: unknown) {
@@ -341,8 +370,14 @@ export const scanSongs = async (): Promise<void> => {
     }
   }
 
+  for (const song of newSongs) await replaceLegacyMetaId(song);
   await dedupeSongIds(newSongs);
   SONG_CACHE = newSongs;
+  try {
+    migrateLibrarySongIds(newSongs);
+  } catch (e: unknown) {
+    console.warn('[Scanner] Could not update song ids in the song library:', errorText(e));
+  }
   IS_SCANNING = false;
   console.log(
     `[Scanner] Finished. Cached ${newSongs.length} songs in ${(Date.now() - startTime) / 1000}s.`,
