@@ -11,6 +11,7 @@ import {
   saveTabletopGame,
 } from '../logic/tabletopStorage';
 import { replaceLegacyCopy } from '../logic/legacyGameId';
+import { moveToServerId } from '../logic/moveToServerId';
 import { deleteGameOnServer, saveGameOnServer } from '../logic/tabletopServerApi';
 import type { TabletopGameDefinition, TabletopGameSummary } from '../logic/types';
 
@@ -106,13 +107,16 @@ export function useGameManager(open: boolean) {
     }
   }, []);
 
-  /** Moves a game from this device into the server library (playing it keeps a copy here again). */
+  /**
+   * Moves a game from this device into the server library (playing it keeps a copy here again); its
+   * saves and running tables stay on this device, under the server's id.
+   */
   const saveToServer = (id: string) =>
     withBusy(id, async () => {
       const full = await getTabletopGame(id);
       if (!full) throw new Error('not found');
       const entry = await saveGameOnServer(full);
-      await deleteTabletopGame(id);
+      await moveToServerId(id, entry.id);
       reloadLocal();
       await refresh();
       return { kind: 'saved', name: entry.name };
