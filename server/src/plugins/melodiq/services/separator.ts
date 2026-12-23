@@ -10,6 +10,7 @@ import {
   toolExitError,
   writeSeparationFailure,
 } from './separationFailure';
+import { isAudioOfOthers } from './folderAudio';
 import { SEPARATOR_JOBS, persistJobs } from './jobStore';
 import { alignSongTxt } from './lyricsAlignment';
 import { findWrittenStems, readSeparationOutputs } from './separationOutput';
@@ -161,7 +162,8 @@ async function runAligner(job: SeparatorJob, txtPath: string, audioPath: string)
   if (code !== 0) throw toolExitError('align_lyrics.py', code, signal);
 }
 
-const AUDIO_REPLACED = 'The audio was replaced during the separation. Please separate it again.';
+const AUDIO_REPLACED =
+  'The audio was replaced before the separation ended. Please separate it again.';
 
 async function runFullSyncJob(job: SeparatorJob): Promise<void> {
   try {
@@ -295,6 +297,9 @@ export async function runSeparatorJob(job: SeparatorJob): Promise<void> {
 
     if (!fs.existsSync(audioPath)) {
       throw new Error(`Audio file not found: ${audioPath}`);
+    }
+    if (txtFile && (await isAudioOfOthers(songDir, audioFile, txtFile))) {
+      throw new Error(AUDIO_REPLACED);
     }
 
     const model = 'UVR-MDX-NET-Inst_HQ_3.onnx';

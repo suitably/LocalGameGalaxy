@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serverConfig } from '../../../config';
 import type { DownloadJob } from '../../../core/types';
+import type { NewMedia } from './downloadMedia';
 import { dropReplacedStems } from './replacedStems';
 import { keptAudioFile } from './songAudio';
 import { updateSongTxt } from './songTxtFile';
@@ -83,15 +84,15 @@ export function writeDownloadTxt(
   job: DownloadJob,
   { songDir, safeName }: { songDir: string; safeName: string },
   fetched: string | null,
-  newVideo: string,
+  { audio: newAudio, video: newVideo }: NewMedia,
 ): Promise<void> {
   return updateSongTxt(path.join(songDir, `${safeName}.txt`), async (current) => {
     const stems =
-      job.skipAudio || current === null ? {} : await dropReplacedStems(songDir, safeName, current);
-    const keptAudio = job.skipAudio
-      ? keptAudioFile(songDir, safeName, current, job.audioFile)
-      : null;
-    if (job.skipAudio && !keptAudio) job.log.push('⚠️ No audio file found in the song folder.');
+      newAudio === null || current === null
+        ? {}
+        : await dropReplacedStems(songDir, safeName, current, newAudio);
+    const audio = newAudio ?? keptAudioFile(songDir, safeName, current, job.audioFile);
+    if (!audio) job.log.push('⚠️ No audio file found in the song folder.');
     const coverFile = `${safeName}-cover.jpg`;
     const cover = fs.existsSync(path.join(songDir, coverFile)) ? coverFile : undefined;
     // an existing song folder keeps its video when only the audio is downloaded
@@ -100,14 +101,14 @@ export function writeDownloadTxt(
     if (keepsText && hasSongHeaders(current)) {
       return setHeaders(current, {
         // kept audio that is not found leaves the header alone: the file may only be missing now
-        ...(job.skipAudio && !keptAudio ? {} : { MP3: keptAudio ?? `${safeName}.m4a` }),
+        ...(audio ? { MP3: audio } : {}),
         VIDEO: newVideo || keptVideo || null,
         ...(cover ? { COVER: cover } : {}),
         ...stems,
       });
     }
     const media = {
-      mp3: keptAudio ?? `${safeName}.m4a`,
+      mp3: audio ?? `${safeName}.m4a`,
       video: newVideo || keptVideo || (job.songId ? videoHeader(fetched) : ''),
       cover,
     };

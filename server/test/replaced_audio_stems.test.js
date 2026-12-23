@@ -126,13 +126,14 @@ test('Replacing the audio drops the stems of the old recording (#1322)', async (
       },
     };
   };
-  const unseparated = {
-    audio: 's.m4a',
-    original: 's.m4a',
+  const playsOnly = (audio) => ({
+    audio,
+    original: audio,
     instrumental: null,
     vocals: null,
     hasSeparation: false,
-  };
+  });
+  const unseparated = playsOnly('s.m4a');
 
   await t.test('a separated song plays the new recording, without stems', async () => {
     const song = await newFolder({ 's.txt': txt('S', ...separated('s')) }, [
@@ -183,6 +184,7 @@ test('Replacing the audio drops the stems of the old recording (#1322)', async (
     assert.deepStrictEqual(song.audioFiles(), ['s.m4a', ...others]);
   });
 
+  // a duet that names the recording keeps it with its stems; the new one gets a free name (#1341)
   for (const recording of ['s.mp3', 's.m4a']) {
     await t.test(`stems a duet also names stay for the duet (${recording})`, async () => {
       const headers = [...separated('s').slice(0, 3), `#ORIGINAL:${recording}`];
@@ -190,40 +192,34 @@ test('Replacing the audio drops the stems of the old recording (#1322)', async (
         { 's.txt': txt('S', ...headers), 'duet.txt': txt('S [DUET]', ...headers) },
         [recording, ...STEMS],
       );
+      const before = await song.scan('duet.txt');
       await replaceAudio(song.id);
-      assert.deepStrictEqual(await song.scan(), unseparated);
-      assert.deepStrictEqual(song.audioFiles(), ['s.m4a', ...STEMS]);
-      const duet = await song.scan('duet.txt');
-      assert.deepStrictEqual([duet.instrumental, duet.vocals], STEMS);
+      assert.deepStrictEqual(await song.scan(), playsOnly('s (2).m4a'));
+      assert.deepStrictEqual(await song.scan('duet.txt'), before);
+      assert.deepStrictEqual(song.audioFiles(), ['s (2).m4a', recording, ...STEMS]);
     });
   }
 
-  // `s.mp3` is removed by the download: the stems are all the sound the duet has left
-  for (const name of ['track', 's']) {
-    await t.test(`stems stay for a duet that shares only the recording (${name}.mp3)`, async () => {
+  for (const [recording, newAudio] of [
+    ['track.mp3', 's.m4a'],
+    ['s.mp3', 's (2).m4a'],
+    ['s.m4a', 's (2).m4a'],
+  ]) {
+    await t.test(`stems stay for a duet that names only the recording (${recording})`, async () => {
+      const { name } = path.parse(recording);
       const stems = [`${name}_(Instrumental)_m.mp3`, `${name}_(Vocals)_m.mp3`];
+      const headers = [...separated(name).slice(0, 3), `#ORIGINAL:${recording}`];
       const song = await newFolder(
-        { 's.txt': txt('S', ...separated(name)), 'duet.txt': txt('S [DUET]', `#MP3:${name}.mp3`) },
-        [`${name}.mp3`, ...stems],
+        { 's.txt': txt('S', ...headers), 'duet.txt': txt('S [DUET]', `#MP3:${recording}`) },
+        [recording, ...stems],
       );
+      const before = await song.scan('duet.txt');
+      assert.strictEqual(before.hasSeparation, true);
       await replaceAudio(song.id);
-      assert.deepStrictEqual(await song.scan(), unseparated);
-      const duet = await song.scan('duet.txt');
-      assert.deepStrictEqual([duet.instrumental, duet.vocals], stems);
+      assert.deepStrictEqual(await song.scan(), playsOnly(newAudio));
+      assert.deepStrictEqual(await song.scan('duet.txt'), before);
     });
   }
-
-  await t.test('a duet that names the overwritten recording plays the new one too', async () => {
-    const headers = [...separated('s').slice(0, 3), '#ORIGINAL:s.m4a'];
-    const song = await newFolder(
-      { 's.txt': txt('S', ...headers), 'duet.txt': txt('S [DUET]', '#MP3:s.m4a') },
-      ['s.m4a', ...STEMS],
-    );
-    await replaceAudio(song.id);
-    assert.deepStrictEqual(await song.scan(), unseparated);
-    assert.deepStrictEqual(await song.scan('duet.txt'), unseparated);
-    assert.deepStrictEqual(song.audioFiles(), ['s.m4a']);
-  });
 
   await t.test('with the audio kept the stems stay', async () => {
     const song = await newFolder({ 's.txt': txt('S', ...separated('s')) }, ['s.mp3', ...STEMS]);
