@@ -1,0 +1,110 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { serverConfig } from '../../../config';
+import type { DownloadJob } from '../../../core/types';
+import { keptAudioFile } from './songAudio';
+import { updateSongTxt } from './songTxtFile';
+import {
+  buildMinimalTxt,
+  hasNotes,
+  hasSongHeaders,
+  rewriteMediaHeaders,
+  setHeaders,
+  videoHeader,
+} from './ultrastarTxt';
+import { getUsdbCookie, fetchUsdbTxt } from './usdb';
+
+/** The karaoke `.txt` of a download job: fetched at its start, written at its end [ID: SERVER-MELODIQ-DOWNLOAD-TXT] */
+
+const errorMessage = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+
+/** Existing local .txt with notes, else the USDB file (one re-login retry), else null. */
+export async function resolveLyricsTxt(job: DownloadJob, txtPath: string): Promise<string | null> {
+  let txtContent: string | null = null;
+
+  if (fs.existsSync(txtPath)) {
+    try {
+      const existing = fs.readFileSync(txtPath, 'utf-8');
+      if (hasNotes(existing)) {
+        job.log.push('📄 Using existing local .txt file with lyrics...');
+        txtContent = existing;
+      } else {
+        job.log.push('⚠️ Existing local .txt has no lyrics notes. Fetching from USDB...');
+      }
+    } catch (err: unknown) {
+      job.log.push(`⚠️ Failed to read existing .txt: ${errorMessage(err)}`);
+    }
+  }
+
+  if (
+    (!txtContent || !hasNotes(txtContent)) &&
+    job.usdbId &&
+    serverConfig.usdbUsername &&
+    serverConfig.usdbPassword
+  ) {
+    job.log.push('🔐 Logging in to USDB...');
+    try {
+      const cookie = await getUsdbCookie();
+      job.log.push('📄 Downloading lyrics (.txt)...');
+      const fetched = await fetchUsdbTxt(job.usdbId, cookie);
+      if (fetched && hasNotes(fetched)) {
+        txtContent = fetched;
+        job.log.push('✅ Lyrics successfully downloaded from USDB.');
+      } else if (fetched) {
+        txtContent = fetched;
+      }
+    } catch {
+      job.log.push('Session expired or error – re-logging in...');
+      try {
+        const cookie = await getUsdbCookie(true);
+        const fetched = await fetchUsdbTxt(job.usdbId, cookie);
+        if (fetched) {
+          txtContent = fetched;
+          job.log.push('✅ Lyrics successfully downloaded from USDB.');
+        }
+      } catch (err: unknown) {
+        job.log.push(`⚠️ Failed to fetch lyrics from USDB: ${errorMessage(err)}`);
+      }
+    }
+  } else if (!txtContent) {
+    job.log.push('⚠️ No USDB credentials / USDB ID – generating minimal .txt.');
+  }
+  return txtContent;
+}
+
+/**
+ * Writes the downloaded media into the song's `.txt`. A separation, an AI sync or an edit may have
+ * changed it during the download (#1299): the text on disk wins over `fetched`, the one loaded at
+ * the start, and only the headers of the new media change in it.
+ */
+export function writeDownloadTxt(
+  job: DownloadJob,
+  { songDir, safeName }: { songDir: string; safeName: string },
+  fetched: string | null,
+  newVideo: string,
+): Promise<void> {
+  return updateSongTxt(path.join(songDir, `${safeName}.txt`), (current) => {
+    const keptAudio = job.skipAudio
+      ? keptAudioFile(songDir, safeName, current, job.audioFile)
+      : null;
+    if (job.skipAudio && !keptAudio) job.log.push('⚠️ No audio file found in the song folder.');
+    const coverFile = `${safeName}-cover.jpg`;
+    const media = {
+      mp3: keptAudio ?? `${safeName}.m4a`,
+      // an existing song folder keeps its video when only the audio is downloaded
+      video: newVideo || (job.songId ? videoHeader(current) || videoHeader(fetched) : ''),
+      cover: fs.existsSync(path.join(songDir, coverFile)) ? coverFile : undefined,
+    };
+    const keepsText = hasNotes(current) || !hasNotes(fetched);
+    if (keepsText && hasSongHeaders(current)) {
+      return setHeaders(current, {
+        MP3: media.mp3,
+        VIDEO: media.video || null,
+        ...(media.cover ? { COVER: media.cover } : {}),
+      });
+    }
+    return hasSongHeaders(fetched)
+      ? rewriteMediaHeaders(fetched, media)
+      : buildMinimalTxt({ title: job.title, artist: job.artist, ...media });
+  });
+}

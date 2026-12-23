@@ -11,6 +11,10 @@ import {
   writeSeparationFailure,
 } from './separationFailure';
 import { SEPARATOR_JOBS, persistJobs } from './jobStore';
+import { alignSongTxt } from './lyricsAlignment';
+import { audioStamp } from './songAudio';
+import { updateSongTxt } from './songTxtFile';
+import { setHeaders } from './ultrastarTxt';
 import { serverConfig } from '../../../config';
 import type { SeparatorJob } from '../../../core/types';
 
@@ -186,6 +190,43 @@ function findVocalsFile(
   return null;
 }
 
+/** Runs `align_lyrics.py`, which rewrites the timings in `txtPath`; its output goes to the job log. */
+function runAligner(job: SeparatorJob, txtPath: string, audioPath: string): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const cmd = spawn('python3', [getAlignLyricsScriptPath(), txtPath, audioPath]);
+
+    cmd.stdout.on('data', (data: Buffer) => {
+      const lines = data.toString().split('\n');
+      for (const line of lines) {
+        if (line.trim()) {
+          job.log.push(line.trim());
+          if (line.includes('Whisper transcribed')) job.progress = 70;
+          if (line.includes('matched')) job.progress = 85;
+        }
+      }
+    });
+
+    cmd.stderr.on('data', (data: Buffer) => {
+      const lines = data.toString().split('\n');
+      for (const line of lines) {
+        if (line.trim()) {
+          if (line.includes('%|') || line.includes('it/s') || line.includes('MiB/s')) {
+            job.log.push(line.trim());
+          } else {
+            job.log.push(`[Script Info] ${line.trim()}`);
+          }
+        }
+      }
+    });
+
+    cmd.on('error', reject);
+    cmd.on('close', (code, signal) => {
+      if (code !== 0) reject(toolExitError('align_lyrics.py', code, signal));
+      else resolve();
+    });
+  });
+}
+
 async function runFullSyncJob(job: SeparatorJob): Promise<void> {
   try {
     job.status = 'running';
@@ -233,44 +274,10 @@ async function runFullSyncJob(job: SeparatorJob): Promise<void> {
       `Running AI Forced Alignment with Whisper on: ${path.basename(targetAudioPath)}...`,
     );
 
-    await new Promise<void>((resolve, reject) => {
-      const scriptPath = getAlignLyricsScriptPath();
-      const cmd = spawn('python3', [scriptPath, txtPath, targetAudioPath!]);
-
-      cmd.stdout.on('data', (data: Buffer) => {
-        const lines = data.toString().split('\n');
-        for (const line of lines) {
-          if (line.trim()) {
-            job.log.push(line.trim());
-            if (line.includes('Whisper transcribed')) job.progress = 70;
-            if (line.includes('matched')) job.progress = 85;
-          }
-        }
-      });
-
-      cmd.stderr.on('data', (data: Buffer) => {
-        const lines = data.toString().split('\n');
-        for (const line of lines) {
-          if (line.trim()) {
-            if (line.includes('%|') || line.includes('it/s') || line.includes('MiB/s')) {
-              job.log.push(line.trim());
-            } else {
-              job.log.push(`[Script Info] ${line.trim()}`);
-            }
-          }
-        }
-      });
-
-      cmd.on('close', (code, signal) => {
-        if (code !== 0) reject(toolExitError('align_lyrics.py', code, signal));
-        else resolve();
-      });
-    });
+    const vocalsPath = targetAudioPath;
+    await alignSongTxt(txtPath, audioPath, (copyPath) => runAligner(job, copyPath, vocalsPath));
 
     job.log.push('Successfully aligned lyrics!');
-    job.progress = 100;
-    job.status = 'done';
-
     try {
       if (txtPath && fs.existsSync(txtPath)) {
         await addOrUpdateSongInCache(txtPath);
@@ -278,6 +285,9 @@ async function runFullSyncJob(job: SeparatorJob): Promise<void> {
     } catch {
       // ignore
     }
+    // done only now, so a client polling the status reads the new song with it
+    job.progress = 100;
+    job.status = 'done';
 
     setTimeout(scanSongs, 1000);
   } catch (err: unknown) {
@@ -359,6 +369,7 @@ export async function runSeparatorJob(job: SeparatorJob): Promise<void> {
     job.log.push(`Models Directory: ${modelsDir}`);
 
     filesBefore = new Set(fs.readdirSync(songDir));
+    const audioBefore = await audioStamp(audioPath);
     await new Promise<void>((resolve, reject) => {
       const cmd = spawn('audio-separator', [
         audioPath,
@@ -399,6 +410,11 @@ export async function runSeparatorJob(job: SeparatorJob): Promise<void> {
       });
     });
 
+    // stems of the old recording must not take the place of one downloaded meanwhile (#1299)
+    if ((await audioStamp(audioPath)) !== audioBefore) {
+      throw new Error('The audio was replaced during the separation. Please separate it again.');
+    }
+
     job.progress = 85;
     job.log.push('Separation complete. Finding output files...');
 
@@ -421,35 +437,20 @@ export async function runSeparatorJob(job: SeparatorJob): Promise<void> {
 
     if (txtPath && fs.existsSync(txtPath)) {
       job.log.push('Patching .txt file...');
-      const content = fs.readFileSync(txtPath, 'utf-8');
-      let lines = content.split('\n');
-
-      lines = lines.filter(
-        (l) =>
-          !l.toLowerCase().startsWith('#mp3:') &&
-          !l.toLowerCase().startsWith('#vocals:') &&
-          !l.toLowerCase().startsWith('#instrumental:') &&
-          !l.toLowerCase().startsWith('#original:') &&
-          !l.toLowerCase().startsWith('#originalaudio:'),
-      );
-
-      let lastHeader = 0;
-      for (let i = 0; i < lines.length; i++) {
-        if (lines[i].startsWith('#')) lastHeader = i;
-      }
-
-      lines.splice(lastHeader + 1, 0, `#MP3:${instrumentalFile}`);
-      lines.splice(lastHeader + 2, 0, `#VOCALS:${vocalsFile}`);
-      lines.splice(lastHeader + 3, 0, `#INSTRUMENTAL:${instrumentalFile}`);
-      lines.splice(lastHeader + 4, 0, `#ORIGINAL:${path.basename(audioPath)}`);
-
-      fs.writeFileSync(txtPath, lines.join('\n'), 'utf-8');
+      const stems = {
+        ORIGINALAUDIO: null,
+        MP3: instrumentalFile,
+        VOCALS: vocalsFile,
+        INSTRUMENTAL: instrumentalFile,
+        ORIGINAL: path.basename(audioPath),
+      };
+      await updateSongTxt(txtPath, (current) => {
+        if (current === null) throw new Error('The song file is gone');
+        return setHeaders(current, stems);
+      });
       job.log.push('.txt patched successfully.');
     }
     await clearSeparationFailure(songDir);
-
-    job.progress = 100;
-    job.status = 'done';
 
     try {
       if (txtPath && fs.existsSync(txtPath)) {
@@ -458,6 +459,9 @@ export async function runSeparatorJob(job: SeparatorJob): Promise<void> {
     } catch {
       // ignore
     }
+    // done only now, so a client polling the status reads the new song with it
+    job.progress = 100;
+    job.status = 'done';
 
     setTimeout(scanSongs, 1000);
   } catch (err: unknown) {

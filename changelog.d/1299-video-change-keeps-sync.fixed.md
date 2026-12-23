@@ -1,0 +1,2 @@
+- **Melodiq: "Change video" no longer undoes an AI sync, a vocal separation or a text edit that finishes during the download** (#1299), and an AI sync no longer undoes a new video or edited lyrics; if the lyrics or the audio changed while it ran, the job says so.
+- **Melodiq: "Change video" with the audio kept no longer leaves the song without sound** (#1299); changing the video once more repairs songs that lost it.

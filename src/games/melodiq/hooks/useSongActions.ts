@@ -8,6 +8,7 @@ import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { normalizePlaylistName } from '../logic/playlistName';
 import { REQUEST_SENT_KEY } from '../logic/songRequestFeedback';
 import { currentSeparationFailure } from '../logic/separationFailure';
+import { aiJobKind } from '../logic/songStatus';
 
 export interface SongActionsOptions {
   song: SongMeta | null;
@@ -39,7 +40,10 @@ export function useSongActions({
   const { jobs } = useDownloads();
 
   const activeSepJob = jobs.find(
-    (j) => j.songId === song?.id && (j.status === 'pending' || j.status === 'running'),
+    (j) =>
+      j.songId === song?.id &&
+      aiJobKind(j.type) !== null && // downloads into the song's folder carry its id too
+      (j.status === 'pending' || j.status === 'running'),
   );
   const isSeparating = activeSepJob?.type === 'separate';
   const isSyncing = activeSepJob?.type === 'full-sync';
@@ -129,18 +133,14 @@ export function useSongActions({
         method: 'POST',
         body: JSON.stringify([
           {
+            // the server finds the folder and, with skipAudio, the audio file itself (#1299)
+            songId: song.id,
             usdbId: song.usdbId,
             artist: song.artist,
             title: song.title,
             videoMode: 'mp4',
             youtubeUrl: url,
-            targetDir: song.txtPath ? song.txtPath.replace(/\/[^/]+$/, '') : undefined,
-            safeName: song.txtPath ? song.txtPath.split('/').pop()?.replace('.txt', '') : undefined,
             skipAudio,
-            audioFile:
-              typeof song.audio === 'string'
-                ? song.audio.split('/').pop()?.split('?')[0]
-                : undefined,
           },
         ]),
       });

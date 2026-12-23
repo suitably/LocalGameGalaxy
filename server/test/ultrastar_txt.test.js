@@ -5,6 +5,9 @@ const {
   cleanSearchTerm,
   hasSongHeaders,
   rewriteMediaHeaders,
+  setHeaders,
+  headerValue,
+  withAlignedNotes,
   buildMinimalTxt,
 } = require('../dist/plugins/melodiq/services/ultrastarTxt.js');
 
@@ -67,6 +70,44 @@ test('UltraStar txt helpers (#413)', async (t) => {
         mp3: 'a.mp3',
       });
       assert.strictEqual(out, '#TITLE:T\r\n#MP3:a.mp3\n: 0 1 1 x\r\n');
+    },
+  );
+
+  await t.test('setHeaders changes only the named headers; null removes one', () => {
+    const txt = '#TITLE:T\n#video:old.mp4\n#VIDEOGAP:2\n#BACKGROUND:b.jpg\n: 0 1 1 x\nE';
+    assert.strictEqual(
+      setHeaders(txt, { VIDEO: 'new.mp4' }),
+      '#TITLE:T\n#VIDEOGAP:2\n#BACKGROUND:b.jpg\n#VIDEO:new.mp4\n: 0 1 1 x\nE',
+    );
+    assert.strictEqual(
+      setHeaders(txt, { VIDEO: null }),
+      '#TITLE:T\n#VIDEOGAP:2\n#BACKGROUND:b.jpg\n: 0 1 1 x\nE',
+    );
+  });
+
+  await t.test('headerValue reads like the scanner: last one wins, quotes dropped', () => {
+    assert.strictEqual(headerValue('#MP3:a.mp3\r\n#mp3: "b: c.mp3" \r\nE', 'MP3'), 'b: c.mp3');
+    assert.strictEqual(headerValue('#TITLE:T', 'MP3'), '');
+    assert.strictEqual(headerValue(null, 'MP3'), '');
+  });
+
+  await t.test(
+    'withAlignedNotes merges into headers changed meanwhile, never into notes (#1299)',
+    () => {
+      const before = '\uFEFF#TITLE:T\n#BPM:300\n#GAP:5\nP1\n: 0 1 1 x\n- 2\nE\n';
+      const aligned = '#TITLE:T\n#BPM:300\n#GAP:0\nP1\n: 9 1 1 x\n- 11\nE\n';
+      assert.strictEqual(withAlignedNotes(before, before, aligned), aligned);
+      assert.strictEqual(
+        withAlignedNotes(before, setHeaders(before, { VIDEO: 'v.mp4' }), aligned),
+        '#TITLE:T\n#BPM:300\n#VIDEO:v.mp4\n#GAP:0\nP1\n: 9 1 1 x\n- 11\nE\n',
+      );
+      for (const [from, to] of [
+        [': 0 1 1 x', ': 1 1 1 x'],
+        ['#GAP:5', '#GAP:6'],
+        ['#BPM:300', '#BPM:250'],
+      ]) {
+        assert.strictEqual(withAlignedNotes(before, before.replace(from, to), aligned), null, to);
+      }
     },
   );
 
