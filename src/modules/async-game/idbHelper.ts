@@ -27,20 +27,20 @@ export const cursorCollect = <T>(
   });
 };
 
-export const runWithStore = async <T>(
+/** One transaction over several stores: all of the callback's changes are written, or none. */
+export const runWithStores = async <T>(
   openDb: () => Promise<IDBDatabase>,
-  storeName: string,
+  storeNames: string[],
   mode: IDBTransactionMode,
-  callback: (store: IDBObjectStore, transaction: IDBTransaction) => Promise<T> | T,
+  callback: (transaction: IDBTransaction) => Promise<T> | T,
 ): Promise<T> => {
   const db = await openDb();
   return new Promise<T>((resolve, reject) => {
-    const transaction = db.transaction(storeName, mode);
-    const store = transaction.objectStore(storeName);
+    const transaction = db.transaction(storeNames, mode);
 
     let callbackResult: Promise<T> | T;
     try {
-      callbackResult = callback(store, transaction);
+      callbackResult = callback(transaction);
     } catch (error) {
       transaction.abort();
       reject(error);
@@ -64,6 +64,16 @@ export const runWithStore = async <T>(
     transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
   });
 };
+
+export const runWithStore = <T>(
+  openDb: () => Promise<IDBDatabase>,
+  storeName: string,
+  mode: IDBTransactionMode,
+  callback: (store: IDBObjectStore, transaction: IDBTransaction) => Promise<T> | T,
+): Promise<T> =>
+  runWithStores(openDb, [storeName], mode, (transaction) =>
+    callback(transaction.objectStore(storeName), transaction),
+  );
 
 const createIdbStoreOperations = (openDatabase: () => Promise<IDBDatabase>) => {
   const withStore = <T>(

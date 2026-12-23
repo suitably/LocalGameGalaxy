@@ -6,13 +6,13 @@ import type { TabletopGameDefinition, TabletopGameSummary } from './types';
 
 const DB_NAME = 'galaxy_tabletop_db';
 const DB_VERSION = 6;
-const STORE_GAMES = 'custom_games';
+export const STORE_GAMES = 'custom_games';
 /** Running games, keyed by `sessionKey()`; v3. */
-const STORE_SESSIONS = 'sessions';
+export const STORE_SESSIONS = 'sessions';
 /** Named table states the player saved to resume later (#538), keyed by `id`; v4. */
-const STORE_NAMED_SAVES = 'named_saves';
+export const STORE_NAMED_SAVES = 'named_saves';
 /** This device's default template per device-only or starter game (#547), keyed by `gameId`; v5. */
-const STORE_LOCAL_TEMPLATES = 'local_templates';
+export const STORE_LOCAL_TEMPLATES = 'local_templates';
 /** Per-device copies of remote images, keyed by URL (#693, `assetCacheStore.ts`); v6. */
 export const STORE_ASSET_CACHE = 'asset_cache';
 
