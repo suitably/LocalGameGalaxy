@@ -1,0 +1,1 @@
+- **Companion server: a missing program no longer ends the server** (#1305). An AI sync or tool installation without `python3`, `pip3` or whisper-timestamped now fails with a message that says what is missing, and the next job runs.

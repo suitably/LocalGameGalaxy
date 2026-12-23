@@ -1,0 +1,110 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const TXT = '#TITLE:Song\n#ARTIST:Band\n#MP3:s.mp3\n#BPM:300\n#GAP:0\n: 0 4 60 la\nE\n';
+
+// The PATH holds only the stubs a test writes. A program that cannot be started must fail its job;
+// an unhandled `error` event would end the server (here: fail this file).
+test('A missing program fails the job, not the server (#1305)', async (t) => {
+  const { serverConfig } = require('../dist/config.js');
+  const { createGalaxyServer } = require('../dist/core/app.js');
+  const { addOrUpdateSongInCache } = require('../dist/plugins/melodiq/services/scanner.js');
+
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'melodiq-missing-'));
+  const bin = path.join(tmp, 'bin');
+  const songDir = path.join(tmp, 'library', 'Band - Song');
+  fs.mkdirSync(bin);
+  fs.mkdirSync(songDir, { recursive: true });
+  for (const f of ['s.mp3', 's (Vocals).mp3']) fs.writeFileSync(path.join(songDir, f), 'x');
+  const txtPath = path.join(songDir, 's.txt');
+  fs.writeFileSync(txtPath, TXT);
+
+  const env = { PATH: process.env.PATH, HOME: process.env.HOME };
+  const app = await createGalaxyServer({ port: 3000, activePlugins: ['melodiq'] });
+  serverConfig.addDirectory(path.join(tmp, 'library'));
+  process.env.PATH = bin;
+  process.env.HOME = tmp;
+  t.after(() => {
+    Object.assign(process.env, env);
+    serverConfig.removeDirectory(path.join(tmp, 'library'));
+    fs.rmSync(tmp, { recursive: true, force: true });
+  });
+  const { id: songId } = await addOrUpdateSongInCache(txtPath);
+
+  const stub = (name, ...lines) =>
+    fs.writeFileSync(path.join(bin, name), ['#!/bin/sh', ...lines, ''].join('\n'), { mode: 0o755 });
+  const send = async (method, url, body) => {
+    const res = await app.request(url, {
+      method,
+      headers: {
+        Authorization: `Bearer ${serverConfig.token}`,
+        'Content-Type': 'application/json',
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    assert.strictEqual(res.status, 200, `${method} ${url}`);
+    return res.json();
+  };
+  const finished = async (jobId) => {
+    for (const end = Date.now() + 10_000; Date.now() < end;) {
+      const job = await send('GET', `/api/separator/status/${jobId}`);
+      if (job.status === 'done' || job.status === 'error') return job;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    throw new Error('Timed out: the job never ended');
+  };
+  const startSync = async () =>
+    (await send('POST', '/api/separator/job', { songId, type: 'full-sync' })).jobIds[0];
+
+  await t.test('AI sync without python3 says what is missing', async () => {
+    const job = await finished(await startSync());
+    assert.strictEqual(job.status, 'error');
+    assert.match(job.error, /^python3 was not found.*AI sync needs Python 3/);
+    assert.strictEqual((await app.request('/health')).status, 200);
+  });
+
+  await t.test('the installation without pip3 says what is missing', async () => {
+    const { jobId } = await send('POST', '/api/separator/install');
+    const job = await finished(jobId);
+    assert.strictEqual(job.status, 'error');
+    assert.match(job.error, /^pip3 was not found/);
+    assert.strictEqual((await app.request('/health')).status, 200);
+  });
+
+  await t.test('AI sync without whisper-timestamped fails before the alignment', async () => {
+    stub(
+      'python3',
+      '[ "$1" = "-c" ] || exit 0',
+      `echo "ModuleNotFoundError: No module named 'whisper_timestamped'" >&2`,
+      'exit 1',
+    );
+    const job = await finished(await startSync());
+    assert.strictEqual(job.status, 'error');
+    assert.match(job.error, /whisper-timestamped.*No module named/);
+  });
+
+  await t.test('the next job in the queue runs', async () => {
+    const { jobId } = await send('POST', '/api/separator/install'); // no pip3: fails
+    const syncId = await startSync();
+    stub('python3', 'exit 0');
+    assert.strictEqual((await finished(jobId)).status, 'error');
+    const job = await finished(syncId);
+    assert.strictEqual(job.status, 'done', job.log.join('\n'));
+  });
+
+  await t.test('without pip3 every yt-dlp download is tried only once', async (t) => {
+    const { ensureYtDlp } = require('../dist/plugins/melodiq/services/ytdlp.js');
+    const calls = path.join(tmp, 'calls');
+    stub('curl', `echo "$2" >> "${calls}"`, 'exit 1');
+    const known = ['/tmp/yt-dlp', '/usr/local/bin/yt-dlp', path.join(process.cwd(), 'yt-dlp')];
+    if (known.some((p) => fs.existsSync(p))) return t.skip('yt-dlp is installed here');
+    const job = { log: [] };
+    await assert.rejects(ensureYtDlp(job), /yt-dlp installation failed/);
+    await new Promise((resolve) => setTimeout(resolve, 300)); // a second run would still go on
+    assert.strictEqual(fs.readFileSync(calls, 'utf-8').trim().split('\n').length, 6);
+    assert.strictEqual(job.log.filter((l) => l.startsWith('Downloading ')).length, 6);
+  });
+});
