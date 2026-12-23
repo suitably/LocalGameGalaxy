@@ -43,6 +43,8 @@ export const useDownloadSync = (props: UseDownloadSyncProps) => {
   const { isClient, jobs, refreshSongs } = props;
   const lastProcessedJobs = useRef<Set<string>>(new Set());
   const retryCounts = useRef<Map<string, number>>(new Map());
+  // Jobs a check is busy with: a job list that comes meanwhile must not count or report them twice
+  const checking = useRef<Set<string>>(new Set());
   const askingFor = useRef<Set<string>>(new Set());
   // The checks below wait for the server; what they then change must be the queue of that moment
   const latest = useRef(props);
@@ -76,20 +78,22 @@ export const useDownloadSync = (props: UseDownloadSyncProps) => {
         // a failed separation changes the song too: the server marks it for a retry (#944)
         (j) =>
           (j.status === 'done' || (j.status === 'error' && j.type === 'separate')) &&
+          !checking.current.has(j.jobId) &&
           (!lastProcessedJobs.current.has(j.jobId) || stillWaiting.has(j.jobId)),
       );
       if (finished.length === 0) return;
 
-      // Wait briefly for scan
-      await new Promise((r) => setTimeout(r, 1000));
-      await refreshSongs();
-
-      if (isClient) {
-        finished.forEach((job) => lastProcessedJobs.current.add(job.jobId));
-        return;
-      }
-
+      finished.forEach((job) => checking.current.add(job.jobId));
       try {
+        // Wait briefly for scan
+        await new Promise((r) => setTimeout(r, 1000));
+        await refreshSongs();
+
+        if (isClient) {
+          finished.forEach((job) => lastProcessedJobs.current.add(job.jobId));
+          return;
+        }
+
         const freshSongs = await melodiqFetch<SongMeta[]>('/api/songs');
         const failures: FailedDownload[] = [];
         for (const job of finished) {
@@ -109,6 +113,8 @@ export const useDownloadSync = (props: UseDownloadSyncProps) => {
         report(failures);
       } catch (e) {
         console.error('Failed to swap dummy song', e);
+      } finally {
+        finished.forEach((job) => checking.current.delete(job.jobId));
       }
     };
 

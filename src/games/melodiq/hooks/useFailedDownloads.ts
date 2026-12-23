@@ -28,7 +28,9 @@ export function useFailedDownloads(retryDownload: (song: UsdbSongItem) => unknow
         const text = t('melodiq.download_failure.title', { title });
         notify(reason ? `${text} ${reason}` : text, 'error', {
           label: t('melodiq.download_failure.retry'),
-          onClick: () => void retryDownload({ usdbId, title, artist }),
+          // The server's ids are text: it drops a number from the song's source
+          onClick: () =>
+            void retryDownload({ usdbId: usdbId ? String(usdbId) : undefined, title, artist }),
         });
       }
     },

@@ -88,7 +88,7 @@ let cleanup = () => {};
 async function startHost(queue: SongMeta[], isTVConnected = false) {
   storage.setJson(STORAGE_KEYS.QUEUE, queue.map(entry));
   const root = createRoot(document.createElement('div'));
-  const poll = async (jobs: DownloadJob[]) => {
+  const poll = async (jobs: DownloadJob[], waitMs = 1100) => {
     await act(async () => {
       root.render(
         <MemoryRouter>
@@ -103,7 +103,7 @@ async function startHost(queue: SongMeta[], isTVConnected = false) {
       );
     });
     // the wait for the server's scan
-    await act(async () => vi.advanceTimersByTimeAsync(1100));
+    await act(async () => vi.advanceTimersByTimeAsync(waitMs));
   };
   cleanup = () => act(() => root.unmount());
   await poll([]);
@@ -155,7 +155,11 @@ describe('a failed download (#1297)', () => {
     const [, severity, action] = notify.mock.calls[0];
     expect(severity).toBe('error');
     action?.onClick();
-    expect(retryDownload).toHaveBeenCalledWith({ usdbId: 7, title: 'Title j1', artist: 'Artist' });
+    expect(retryDownload).toHaveBeenCalledWith({
+      usdbId: '7',
+      title: 'Title j1',
+      artist: 'Artist',
+    });
   });
 
   it('on the wait screen gives way to the next song that can play', async () => {
@@ -219,6 +223,18 @@ describe('a finished download', () => {
     const poll = await startHost([download('j1')]);
     await poll([job('j1', { status: 'done', songId: 'real' })]);
     expect(queued()).toEqual(['real']);
+  });
+
+  it('without a library song starts only one next song when several checks end together', async () => {
+    const poll = await startHost([ready, { ...ready, id: 'second' }]);
+    await act(async () => void (await host.handleSelectSong(download('j1'), true)));
+    const done = [job('j1', { status: 'done' })];
+    for (let i = 0; i < 3; i++) await poll(done);
+    // a second job list before the first check is through, as with a slow library
+    await poll(done, 0);
+    await poll(done);
+    expect(host.selectedSong?.id).toBe('ready');
+    expect(queued()).toEqual(['second']);
   });
 
   it('leaves the queue when its song never shows up in the library', async () => {
