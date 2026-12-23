@@ -11,7 +11,13 @@ import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
 import { GameHelp } from '../../components/common/GameHelp';
 import { GameLayout } from '../../components/Layout/GameLayout';
-import { loadHistory, loadHosted, removeHistory, removeHosted } from './logic/localStore';
+import {
+  isResetByHost,
+  loadHistory,
+  loadHosted,
+  removeHistory,
+  removeHosted,
+} from './logic/localStore';
 import { PotList } from './components/PotList';
 import { potPath } from './logic/api';
 
@@ -62,7 +68,9 @@ export const DrawPotGame: React.FC = () => {
           items={history.map((h) => ({
             id: h.potId,
             primary: h.title,
-            secondary: h.draws.map((d) => d.label).join(', '),
+            secondary: isResetByHost(h)
+              ? t('drawpot.participant.resetByHost')
+              : h.draws.map((d) => d.label).join(', '),
             expired: false,
           }))}
           onOpen={(id) => navigate(potPath('p', id, history.find((h) => h.potId === id)?.server))}

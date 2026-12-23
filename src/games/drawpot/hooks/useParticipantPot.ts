@@ -3,13 +3,14 @@
  * [ID: DRAWPOT-PARTICIPANT-STATE]
  *
  * The device id (`getDeviceId`) identifies the participant towards the server, which enforces
- * the draw limit. Every result is also stored locally (`saveHistory`) and shown again on the
- * next visit, even when the pot is gone or the device is offline.
+ * the draw limit and decides which draws count: each answer replaces the locally stored draws
+ * (`saveHistory`), so a reset by the host reaches the device. The stored draws show again when
+ * the pot is gone or the device is offline.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDeviceId } from '../../../lib/deviceIdentity';
 import { drawPotApi, DrawPotApiError, type DrawPotPublicView, type DrawRecord } from '../logic/api';
-import { findHistory, saveHistory, type PotHistory } from '../logic/localStore';
+import { findHistory, isResetByHost, saveHistory, type PotHistory } from '../logic/localStore';
 import { usePotBackend } from './usePotBackend';
 
 export function useParticipantPot(potId: string) {
@@ -23,11 +24,12 @@ export function useParticipantPot(potId: string) {
   const [drawing, setDrawing] = useState(false);
   const [revealing, setRevealing] = useState<DrawRecord | null>(null);
   const [identityId, setIdentityId] = useState<string | null>(null);
+  /** Numbers the loads; a view asked for before the answer on show (`applied`) is dropped. */
+  const requests = useRef({ last: 0, applied: 0 });
 
   const remember = useCallback(
     (view: DrawPotPublicView, draws: DrawRecord[]) => {
-      if (draws.length === 0) return;
-      const identity = view.entries?.find((e) => e.id === draws[0].identityId)?.label;
+      const identity = view.entries?.find((e) => e.id === draws[0]?.identityId)?.label;
       setHistory(
         saveHistory({
           potId,
@@ -43,23 +45,42 @@ export function useParticipantPot(potId: string) {
   );
 
   /** Loads the pot; state changes only after the request settled. */
-  const load = useCallback(
-    () =>
-      drawPotApi
-        .view(backend, potId, participantId)
-        .then((view) => {
-          setPot(view);
-          setLoadError(null);
-          remember(view, view.myDraws);
-        })
-        .catch((e: unknown) => setLoadError(e instanceof DrawPotApiError ? e.code : 'network'))
-        .finally(() => setLoading(false)),
-    [backend, potId, participantId, remember],
-  );
+  const load = useCallback(() => {
+    const request = ++requests.current.last;
+    const outdated = () => request < requests.current.applied;
+    return drawPotApi
+      .view(backend, potId, participantId)
+      .then((view) => {
+        if (outdated()) return;
+        requests.current.applied = request;
+        setPot(view);
+        setLoadError(null);
+        remember(view, view.myDraws);
+      })
+      .catch((e: unknown) => {
+        if (!outdated()) setLoadError(e instanceof DrawPotApiError ? e.code : 'network');
+      })
+      .finally(() => setLoading(false));
+  }, [backend, potId, participantId, remember]);
+
+  /** Every load asked for so far is outdated from now on. */
+  const dropPendingLoads = useCallback(() => {
+    requests.current.applied = ++requests.current.last;
+  }, []);
 
   useEffect(() => {
     void load();
-  }, [load]);
+    // a page left open shows a reset as soon as the participant returns to it
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void load();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      // a late answer must not overwrite what the page stores when it is opened again
+      dropPendingLoads();
+    };
+  }, [load, dropPendingLoads]);
 
   const refresh = () => {
     setLoading(true);
@@ -73,9 +94,11 @@ export function useParticipantPot(potId: string) {
     setRevealing(null);
     try {
       const res = await drawPotApi.draw(backend, potId, participantId, identityId ?? undefined);
+      dropPendingLoads();
       setPot(res.pot);
-      remember(res.pot, [...res.pot.myDraws, res.draw]);
+      remember(res.pot, res.pot.myDraws);
       setRevealing(res.draw);
+      setIdentityId(null);
     } catch (e) {
       const err = e instanceof DrawPotApiError ? e : new DrawPotApiError('network', 0);
       setDrawError(err.code);
@@ -95,11 +118,14 @@ export function useParticipantPot(potId: string) {
     pot.drawsLeft !== 0 &&
     pot.remainingCount > 0 &&
     (!santa || draws.length === 0);
+  // a reset also discards the result on show
+  const shownReveal = draws.some((d) => d.at === revealing?.at) ? revealing : null;
 
   return {
     pot,
     history,
     draws,
+    resetByHost: !!history && isResetByHost(history),
     loading,
     loadError,
     drawError,
@@ -108,7 +134,7 @@ export function useParticipantPot(potId: string) {
     santa,
     identityId,
     setIdentityId,
-    revealing,
+    revealing: shownReveal,
     finishReveal: () => setRevealing(null),
     draw,
     refresh,
