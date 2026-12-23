@@ -192,6 +192,33 @@ it('a view answered from before the draw does not count as a reset', async () =>
   expect(findHistory('abc123')?.draws).toEqual(serverDraws());
 });
 
+it('a view that arrives after the page was left does not count as a reset', async () => {
+  createPot({ mode: 'secret-santa' });
+  heldViews = [];
+  await openPage();
+  const late = heldViews;
+  heldViews = null;
+  await openPage();
+  await pickName('Anna');
+  await click(drawButton());
+  await act(async () => late.forEach((release) => release()));
+
+  expect(findHistory('abc123')?.draws).toEqual(serverDraws());
+});
+
+it('shows the pot from the first answer while a second load is still running', async () => {
+  createPot({ mode: 'secret-santa' });
+  heldViews = [];
+  await openPage();
+  await act(async () => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  expect(heldViews).toHaveLength(2);
+  await act(async () => heldViews?.[0]());
+
+  expect(drawButton()).toBeDefined();
+});
+
 describe('normal pot after a reset', () => {
   it('lists only draws of the current round', async () => {
     createPot({ mode: 'pot', maxDrawsPerParticipant: 2 });

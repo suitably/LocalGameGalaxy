@@ -24,8 +24,8 @@ export function useParticipantPot(potId: string) {
   const [drawing, setDrawing] = useState(false);
   const [revealing, setRevealing] = useState<DrawRecord | null>(null);
   const [identityId, setIdentityId] = useState<string | null>(null);
-  /** Counts loads and draws: a view asked for before the latest one is outdated and dropped. */
-  const latestAnswer = useRef(0);
+  /** Numbers the loads; a view asked for before the answer on show (`applied`) is dropped. */
+  const requests = useRef({ last: 0, applied: 0 });
 
   const remember = useCallback(
     (view: DrawPotPublicView, draws: DrawRecord[]) => {
@@ -46,18 +46,27 @@ export function useParticipantPot(potId: string) {
 
   /** Loads the pot; state changes only after the request settled. */
   const load = useCallback(() => {
-    const request = ++latestAnswer.current;
+    const request = ++requests.current.last;
+    const outdated = () => request < requests.current.applied;
     return drawPotApi
       .view(backend, potId, participantId)
       .then((view) => {
-        if (request !== latestAnswer.current) return;
+        if (outdated()) return;
+        requests.current.applied = request;
         setPot(view);
         setLoadError(null);
         remember(view, view.myDraws);
       })
-      .catch((e: unknown) => setLoadError(e instanceof DrawPotApiError ? e.code : 'network'))
+      .catch((e: unknown) => {
+        if (!outdated()) setLoadError(e instanceof DrawPotApiError ? e.code : 'network');
+      })
       .finally(() => setLoading(false));
   }, [backend, potId, participantId, remember]);
+
+  /** Every load asked for so far is outdated from now on. */
+  const dropPendingLoads = useCallback(() => {
+    requests.current.applied = ++requests.current.last;
+  }, []);
 
   useEffect(() => {
     void load();
@@ -66,8 +75,12 @@ export function useParticipantPot(potId: string) {
       if (document.visibilityState === 'visible') void load();
     };
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
-  }, [load]);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      // a late answer must not overwrite what the page stores when it is opened again
+      dropPendingLoads();
+    };
+  }, [load, dropPendingLoads]);
 
   const refresh = () => {
     setLoading(true);
@@ -81,7 +94,7 @@ export function useParticipantPot(potId: string) {
     setRevealing(null);
     try {
       const res = await drawPotApi.draw(backend, potId, participantId, identityId ?? undefined);
-      latestAnswer.current++;
+      dropPendingLoads();
       setPot(res.pot);
       remember(res.pot, res.pot.myDraws);
       setRevealing(res.draw);
