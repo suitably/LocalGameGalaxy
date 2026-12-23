@@ -125,6 +125,17 @@ def clean_word(w):
     # Keep unicode letters and digits (preserves German ä, ö, ü, ß, etc.)
     return re.sub(r'[\W_]+', '', w, flags=re.UNICODE).lower()
 
+def find_language(value, model):
+    """Code of the first language in a #LANGUAGE value ("German, English") that the model knows, else None."""
+    # Later models added languages at the end of Whisper's table; old releases have no num_languages
+    known = list(whisper.tokenizer.LANGUAGES)[:getattr(model, 'num_languages', 99)]
+    for name in re.split(r'[^\w ]+', value.lower()):
+        name = name.strip()
+        code = whisper.tokenizer.TO_LANGUAGE_CODE.get(name, name)
+        if code in known:
+            return code
+    return None
+
 def main():
     if len(sys.argv) < 3:
         print("Usage: python align_lyrics.py <txt_path> <audio_path>")
@@ -153,16 +164,12 @@ def main():
     print(f"[Aligner] Loading Whisper model (base) [Cache: {models_dir or 'default'}]...")
     model = whisper.load_model("base", device="cpu", download_root=models_dir)
     
-    # Language mapping
-    lang_map = {
-        'english': 'en', 'german': 'de', 'spanish': 'es', 'french': 'fr',
-        'italian': 'it', 'dutch': 'nl', 'portuguese': 'pt', 'russian': 'ru',
-        'japanese': 'ja', 'korean': 'ko', 'chinese': 'zh', 'polish': 'pl',
-        'swedish': 'sv', 'danish': 'da', 'norwegian': 'no', 'finnish': 'fi'
-    }
-    lang_raw = headers.get("LANGUAGE", "en").lower().strip()
-    lang_code = lang_map.get(lang_raw, "en") if len(lang_raw) > 2 else (lang_raw or "en")
-    print(f"[Aligner] Language: {lang_code} (from '{lang_raw}')")
+    lang_raw = headers.get("LANGUAGE", "")
+    lang_code = find_language(lang_raw, model)
+    if lang_code:
+        print(f"[Aligner] Language: {lang_code} (from '{lang_raw}')")
+    else:
+        print(f"[Aligner] Language: not known (#LANGUAGE is '{lang_raw}'), Whisper detects it.")
     
     # Check for auditok VAD
     has_auditok = False
@@ -178,6 +185,8 @@ def main():
         result = whisper.transcribe(model, audio, language=lang_code, vad="auditok")
     else:
         result = whisper.transcribe(model, audio, language=lang_code)
+    if not lang_code:
+        print(f"[Aligner] Detected language: {result.get('language')}")
     
     whisper_words = []
     for seg in result.get('segments', []):

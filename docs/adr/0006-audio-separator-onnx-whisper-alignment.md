@@ -30,7 +30,7 @@ Accepted 2026-11-15 (maintainer decision on [Q13](../open-questions.md): "whiche
 - Melodiq needs a vocal stem and an instrumental stem per song, and word-level timing of the USDB lyrics against the audio ([song-pipeline](../tech/song-pipeline.md)). Both must run offline on the companion server.
 - ADR-0004 named "Demucs via PyTorch". The code never reflects that: `separator.ts` runs the `audio-separator` CLI with `--model_filename UVR-MDX-NET-Inst_HQ_3.onnx` and `--model_file_dir` set to `MODELS_DIR` (default `<cwd>/models`); output stems are `.mp3` files matched by `Vocals` / `Instrumental` in their names.
 - Lyrics are aligned by `server/src/scripts/align_lyrics.py` with `whisper-timestamped` (model `base`, `device="cpu"`, optional `auditok` VAD), matching Whisper words to the USDB syllables.
-- The server installs the tools on demand (`POST /api/separator/install`): CPU-only PyTorch from the PyTorch CPU wheel index first (avoids >1 GB of CUDA wheels), then `audio-separator[cpu]` and `whisper-timestamped`. `server/Dockerfile` (stage `full`) bakes the same set in.
+- The server installs the tools on demand (`POST /api/separator/install`): CPU-only PyTorch from the PyTorch CPU wheel index first (avoids >1 GB of CUDA wheels), then `audio-separator[cpu]`, `whisper-timestamped` and `auditok`. `server/Dockerfile` (stage `full`) bakes the same set in.
 - **Unverified:** why and when Demucs was replaced. `git log -S"Demucs"` / `-S"UVR-MDX"` over `server/` and `docs/` shows no commit that explains the switch, and the code carries no comment. Plausible reasons visible from the code and README are model size (UVR MDX-Net about 60 MB, per `server/README.md`) and CPU-only operation, but these are inferences, not recorded facts.
 
 ## Decision

@@ -74,6 +74,16 @@ test('A missing program fails the job, not the server (#1305)', async (t) => {
     assert.strictEqual((await app.request('/health')).status, 200);
   });
 
+  await t.test('the installation includes auditok, which cuts a long intro (#1344)', async () => {
+    const calls = path.join(tmp, 'pip-calls');
+    stub('pip3', `echo "$@" >> "${calls}"`);
+    const { jobId } = await send('POST', '/api/separator/install');
+    const job = await finished(jobId);
+    fs.rmSync(path.join(bin, 'pip3'));
+    assert.strictEqual(job.status, 'done', job.log.join('\n'));
+    assert.match(fs.readFileSync(calls, 'utf-8'), /^install .*whisper-timestamped auditok/m);
+  });
+
   await t.test('AI sync without whisper-timestamped fails before the alignment', async () => {
     stub(
       'python3',
