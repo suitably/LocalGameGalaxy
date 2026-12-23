@@ -1,4 +1,4 @@
-import type { LibraryPlaylist } from './songLibrary';
+import { withFavorite, type LibraryPlaylist } from './songLibrary';
 
 /** A playlist row of the local store (Melodiq's Dexie `playlists` table has this shape). */
 export interface StoredPlaylist {
@@ -18,7 +18,11 @@ export interface StoredPlaylist {
 export interface SongLibraryStore {
   kind: SongLibraryStoreKind;
   getFavorites(): Promise<string[]>;
-  setFavorites(songIds: string[]): Promise<string[]>;
+  /**
+   * Makes one song a favourite or not and returns the whole list. Never takes a list from the
+   * caller: one that was not loaded, or is out of date, would replace the stored one (#1294).
+   */
+  setFavorite(songId: string, on: boolean): Promise<string[]>;
   listPlaylists(): Promise<LibraryPlaylist[]>;
   createPlaylist(input: PlaylistInput): Promise<LibraryPlaylist>;
   /** Only own playlists can be changed; null when the playlist is unknown. */
@@ -43,6 +47,13 @@ type Fetcher = <T>(path: string, init?: RequestInit) => Promise<T>;
 
 const BASE = '/api/melodiq/library';
 
+/** The list of a favourites answer; throws when it is none (e.g. a proxy's page). */
+const favoriteIds = (answer: unknown): string[] => {
+  const ids = (answer as { songIds?: unknown } | null)?.songIds;
+  if (!Array.isArray(ids)) throw new Error('No favourites in the answer');
+  return ids as string[];
+};
+
 /** Companion server store: `/api/melodiq/library/*`, owned by the API user of the token. */
 export function createCompanionLibraryStore(fetcher: Fetcher): SongLibraryStore {
   const send = <T>(path: string, method: string, body?: unknown) =>
@@ -50,11 +61,22 @@ export function createCompanionLibraryStore(fetcher: Fetcher): SongLibraryStore 
       method,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
+  const getFavorites = async () => favoriteIds(await fetcher(`${BASE}/favorites`));
   return {
     kind: 'companion',
-    getFavorites: async () => (await fetcher<{ songIds: string[] }>(`${BASE}/favorites`)).songIds,
-    setFavorites: async (songIds) =>
-      (await send<{ songIds: string[] }>('/favorites', 'PUT', { songIds })).songIds,
+    getFavorites,
+    setFavorite: async (songId, on) => {
+      const path = `/favorites/${encodeURIComponent(songId)}`;
+      try {
+        return favoriteIds(await send(path, on ? 'PUT' : 'DELETE'));
+      } catch {
+        // A server from before #1294 has no route for one song (a phone's host does not pass the
+        // status on, so any failure gets here): change the list as it is there now. When the
+        // server is away, reading it fails too and nothing is written.
+        const songIds = withFavorite(await getFavorites(), songId, on);
+        return favoriteIds(await send('/favorites', 'PUT', { songIds }));
+      }
+    },
     listPlaylists: () => fetcher<LibraryPlaylist[]>(`${BASE}/playlists`),
     createPlaylist: (input) => send<LibraryPlaylist>('/playlists', 'POST', input),
     updatePlaylist: (id, patch) =>
@@ -106,7 +128,8 @@ export function createLocalLibraryStore(deps: LocalLibraryDeps): SongLibraryStor
   return {
     kind: 'local',
     getFavorites: async () => parseIds(deps.favorites.get()),
-    setFavorites: async (songIds) => {
+    setFavorite: async (songId, on) => {
+      const songIds = withFavorite(parseIds(deps.favorites.get()), songId, on);
       deps.favorites.set(JSON.stringify(songIds));
       return songIds;
     },

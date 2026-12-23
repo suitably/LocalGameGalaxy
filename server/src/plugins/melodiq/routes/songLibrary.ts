@@ -8,6 +8,7 @@ import {
   listVisiblePlaylists,
   parsePlaylistName,
   parseSongIds,
+  setFavorite,
   setFavorites,
   updatePlaylist,
   type StoredPlaylist,
@@ -40,6 +41,13 @@ songLibraryRouter.put(`${BASE}/favorites`, async (c) => {
   const songIds = parseSongIds((await readBody(c)).songIds);
   if (!songIds) return c.json({ error: 'songIds must be an array' }, 400);
   return c.json({ songIds: setFavorites(getRequester(c).id, songIds) });
+});
+
+/** One song, so that a client without the whole list, or an old one, cannot replace it (#1294). */
+songLibraryRouter.on(['PUT', 'DELETE'], `${BASE}/favorites/:songId`, (c) => {
+  const [songId] = parseSongIds([c.req.param('songId')]) ?? [];
+  if (!songId) return c.json({ error: 'Invalid song id' }, 400);
+  return c.json({ songIds: setFavorite(getRequester(c).id, songId, c.req.method === 'PUT') });
 });
 
 songLibraryRouter.get(`${BASE}/playlists`, (c) =>

@@ -4141,6 +4141,7 @@
       "add_favorite": "Add to favourites",
       "remove_favorite": "Remove from favourites",
       "no_favorites": "No favourites yet. Tap the heart next to a song.",
+      "favorite_not_saved": "The favourite was not saved: the companion server cannot be reached or refused it.",
       "no_results": "No songs match your search.",
       "shared": "shared",
       "shared_by": "shared by {{name}}",

@@ -71,6 +71,18 @@ test('Melodiq song library: favourites per user, shared playlists read-only', as
     assert.strictEqual((await call(bob, 'PUT', '/favorites', { songIds: 'a' })).status, 400);
   });
 
+  await t.test('one favourite is added or removed, the others stay (#1294)', async () => {
+    const ids = async (method, url) => (await (await call(alice, method, url)).json()).songIds;
+    assert.deepStrictEqual(await ids('PUT', '/favorites/c:1'), ['c:1', 'a', 'b']);
+    assert.deepStrictEqual(await ids('PUT', '/favorites/b'), ['c:1', 'a', 'b']);
+    assert.deepStrictEqual(await ids('DELETE', '/favorites/a'), ['c:1', 'b']);
+    assert.deepStrictEqual(await ids('DELETE', '/favorites/a'), ['c:1', 'b']);
+    assert.deepStrictEqual(await ids('GET', '/favorites'), ['c:1', 'b']);
+    assert.deepStrictEqual((await (await call(bob, 'GET', '/favorites')).json()).songIds, []);
+    assert.strictEqual((await call(alice, 'PUT', '/favorites/..%2Fx')).status, 400);
+    assert.strictEqual((await call(null, 'PUT', '/favorites/a')).status, 401);
+  });
+
   await t.test('legacy playlists are imported without the token', async () => {
     const list = await (await call(alice, 'GET', '/playlists')).json();
     const old = list.find((p) => p.id === 'old1');
