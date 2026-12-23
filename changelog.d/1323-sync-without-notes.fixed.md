@@ -1,0 +1,1 @@
+- **Melodiq: AI sync of a song without lyrics** (#1323): the sync writes the words it hears as notes instead of failing at the end.
