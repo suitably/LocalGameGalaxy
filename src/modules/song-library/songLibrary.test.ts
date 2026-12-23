@@ -4,7 +4,8 @@ import {
   filterLibrary,
   groupByAlbum,
   groupByArtist,
-  moveSongId,
+  changeSongIds,
+  placeSongId,
   songsByIds,
   sortPlaylists,
   withFavorite,
@@ -75,9 +76,27 @@ describe('favourites and playlist helpers', () => {
     expect(addSongIds(list, ['b', 'a', 'b'])).toEqual(['a', 'b']);
   });
 
-  it('moves an entry, ignoring out-of-range indices', () => {
-    expect(moveSongId(['a', 'b', 'c'], 0, 2)).toEqual(['b', 'c', 'a']);
-    expect(moveSongId(['a', 'b'], 0, 5)).toEqual(['a', 'b']);
+  it('moves a song next to another one', () => {
+    expect(placeSongId(['a', 'b', 'c'], 'a', { after: 'c' })).toEqual(['b', 'c', 'a']);
+    expect(placeSongId(['a', 'b', 'c'], 'c', { before: 'b' })).toEqual(['a', 'c', 'b']);
+  });
+
+  it('moves nothing when one of the two songs is gone', () => {
+    const list = ['a', 'b'];
+    expect(placeSongId(list, 'a', { after: 'x' })).toBe(list);
+    expect(placeSongId(list, 'x', { before: 'a' })).toBe(list);
+    expect(placeSongId(list, 'a', { before: 'a' })).toBe(list);
+  });
+
+  it('changes only the named songs of a playlist (#1314)', () => {
+    const list = ['a', 'b'];
+    expect(changeSongIds(list, { type: 'add', songIds: ['b', 'c'] })).toEqual(['a', 'b', 'c']);
+    expect(changeSongIds(list, { type: 'remove', songId: 'a' })).toEqual(['b']);
+    expect(changeSongIds(list, { type: 'remove', songId: 'x' })).toBe(list);
+    expect(changeSongIds(list, { type: 'move', songId: 'b', place: { before: 'a' } })).toEqual([
+      'b',
+      'a',
+    ]);
   });
 
   it('sorts own playlists before shared ones', () => {

@@ -117,6 +117,21 @@ test('Song ids are unique and stored data follows them (#1290)', async (t) => {
     assert.ok(!songIds.includes(SHARED));
   });
 
+  await t.test('an old id changes the current songs of a playlist (#1314)', async () => {
+    const url = '/api/melodiq/library/playlists';
+    const { id } = await (await call('POST', url, { name: 'New', songs: ['x', 'y'] })).json();
+    const change = async (...args) => (await (await call(...args)).json()).songs;
+    const added = await change('POST', `${url}/${id}/songs`, { songs: [SHARED] });
+    assert.strictEqual(added.length, 5);
+    assert.ok(!added.includes(SHARED));
+    const moved = await change('PUT', `${url}/${id}/songs/${SHARED}`, { before: 'x' });
+    assert.deepStrictEqual(moved, [...added.slice(2), 'x', 'y']);
+    const back = await change('PUT', `${url}/${id}/songs/x`, { after: SHARED });
+    assert.deepStrictEqual(back, moved);
+    assert.deepStrictEqual(await change('DELETE', `${url}/${id}/songs/${SHARED}`), ['x', 'y']);
+    await call('DELETE', `${url}/${id}`);
+  });
+
   await t.test('a former id opens a song only when it means one, and never deletes', async () => {
     assert.strictEqual((await call('GET', `/api/songs/${SHARED}`)).status, 404);
     writeSong(inLib('Zephyr Song'), 'Zephyr Song');

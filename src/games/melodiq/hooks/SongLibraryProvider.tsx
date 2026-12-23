@@ -1,15 +1,17 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import db from '../db';
 import { melodiqFetch } from '../api/melodiqFetch';
 import { generateUUID } from '../../../lib/uuid';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
-import { addSongIds, moveSongId, type LibraryPlaylist } from '../../../modules/song-library';
 import { SongLibraryContext, type SongLibraryState } from './useSongLibrary';
 import {
+  changeSongIds,
   chooseLibraryStoreKind,
   createCompanionLibraryStore,
   createLocalLibraryStore,
-  type PlaylistInput,
+  type LibraryPlaylist,
+  type PlaylistPatch,
+  type PlaylistSongChange,
   useStoredLibrary,
   type SongLibraryStore,
 } from '../../../modules/song-library';
@@ -81,15 +83,49 @@ export const SongLibraryProvider: React.FC<{
     [refresh],
   );
 
+  /** The latest change of each playlist; only its answer has all the changes before it. */
+  const latestChange = useRef(new Map<string, object>());
+
+  /** Shows `next` at once, then what the store answers: another device may have changed more. */
   const update = useCallback(
-    async (id: string, patch: (p: LibraryPlaylist) => Partial<PlaylistInput>) => {
-      const current = getPlaylists().find((p) => p.id === id);
-      if (!current?.mine) return;
-      const next = { ...current, ...patch(current) };
-      commit((all) => all.map((p) => (p.id === id ? next : p)));
-      await write(() => store.updatePlaylist(id, patch(current)));
+    async (
+      id: string,
+      next: (p: LibraryPlaylist) => LibraryPlaylist,
+      save: () => Promise<LibraryPlaylist | null>,
+    ) => {
+      if (!getPlaylists().find((p) => p.id === id)?.mine) return;
+      const show = (change: typeof next) =>
+        commit((all) => all.map((p) => (p.id === id ? change(p) : p)));
+      const token = {};
+      latestChange.current.set(id, token);
+      show(next);
+      const stored = await write(save);
+      if (latestChange.current.get(id) !== token) return;
+      latestChange.current.delete(id);
+      if (stored) show(() => stored);
+      else if (stored === null) await refresh();
     },
-    [commit, getPlaylists, store, write],
+    [commit, getPlaylists, refresh, write],
+  );
+
+  const patchPlaylist = useCallback(
+    (id: string, patch: PlaylistPatch) =>
+      update(
+        id,
+        (p) => ({ ...p, ...patch }),
+        () => store.updatePlaylist(id, patch),
+      ),
+    [store, update],
+  );
+
+  const changeSongs = useCallback(
+    (id: string, change: PlaylistSongChange) =>
+      update(
+        id,
+        (p) => ({ ...p, songs: [...changeSongIds(p.songs, change)] }),
+        () => store.changePlaylistSongs(id, change),
+      ),
+    [store, update],
   );
 
   const value = useMemo<SongLibraryState>(
@@ -106,18 +142,15 @@ export const SongLibraryProvider: React.FC<{
         if (created) commit((all) => [...all, created]);
         return created?.id ?? '';
       },
-      renamePlaylist: (id, name) => update(id, () => ({ name })),
-      setPlaylistShared: (id, shared) => update(id, () => ({ shared })),
+      renamePlaylist: (id, name) => patchPlaylist(id, { name }),
+      setPlaylistShared: (id, shared) => patchPlaylist(id, { shared }),
       deletePlaylist: async (id) => {
         commit((all) => all.filter((p) => p.id !== id));
         await write(() => store.deletePlaylist(id));
       },
-      addSongsToPlaylist: (id, songIds) =>
-        update(id, (p) => ({ songs: [...addSongIds(p.songs, songIds)] })),
-      removeSongFromPlaylist: (id, songId) =>
-        update(id, (p) => ({ songs: p.songs.filter((s) => s !== songId) })),
-      moveSongInPlaylist: (id, from, to) =>
-        update(id, (p) => ({ songs: moveSongId(p.songs, from, to) })),
+      addSongsToPlaylist: (id, songIds) => changeSongs(id, { type: 'add', songIds }),
+      removeSongFromPlaylist: (id, songId) => changeSongs(id, { type: 'remove', songId }),
+      moveSongInPlaylist: (id, songId, place) => changeSongs(id, { type: 'move', songId, place }),
     }),
     [
       storeKind,
@@ -127,7 +160,8 @@ export const SongLibraryProvider: React.FC<{
       toggleFavorite,
       refresh,
       store,
-      update,
+      patchPlaylist,
+      changeSongs,
       write,
       commit,
     ],

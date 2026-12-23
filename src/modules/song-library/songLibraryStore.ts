@@ -1,4 +1,9 @@
-import { withFavorite, type LibraryPlaylist } from './songLibrary';
+import {
+  changeSongIds,
+  withFavorite,
+  type LibraryPlaylist,
+  type PlaylistSongChange,
+} from './songLibrary';
 
 /** A playlist row of the local store (Melodiq's Dexie `playlists` table has this shape). */
 export interface StoredPlaylist {
@@ -25,18 +30,25 @@ export interface SongLibraryStore {
   setFavorite(songId: string, on: boolean): Promise<string[]>;
   listPlaylists(): Promise<LibraryPlaylist[]>;
   createPlaylist(input: PlaylistInput): Promise<LibraryPlaylist>;
-  /** Only own playlists can be changed; null when the playlist is unknown. */
-  updatePlaylist(id: string, patch: Partial<PlaylistInput>): Promise<LibraryPlaylist | null>;
+  /** Name and sharing. Only own playlists can be changed; null when the playlist is unknown. */
+  updatePlaylist(id: string, patch: PlaylistPatch): Promise<LibraryPlaylist | null>;
+  /**
+   * Adds, removes or moves songs and returns the playlist as stored; null when it is unknown. Never
+   * takes a song list from the caller: another device may have changed it meanwhile (#1314).
+   */
+  changePlaylistSongs(id: string, change: PlaylistSongChange): Promise<LibraryPlaylist | null>;
   deletePlaylist(id: string): Promise<void>;
 }
 
 export type SongLibraryStoreKind = 'companion' | 'local';
 
-export interface PlaylistInput {
+interface PlaylistInput {
   name: string;
   songs: string[];
   shared: boolean;
 }
+
+export type PlaylistPatch = Partial<Omit<PlaylistInput, 'songs'>>;
 
 export const chooseLibraryStoreKind = (opts: {
   hasLocalFolder: boolean;
@@ -54,6 +66,33 @@ const favoriteIds = (answer: unknown): string[] => {
   return ids as string[];
 };
 
+/** A changed playlist; throws when the answer is none (e.g. a proxy's page). */
+const playlistOf = (answer: unknown): LibraryPlaylist => {
+  if (!Array.isArray((answer as Partial<LibraryPlaylist> | null)?.songs)) {
+    throw new Error('No playlist in the answer');
+  }
+  return answer as LibraryPlaylist;
+};
+
+/** The request for one change to a playlist's songs. */
+const songRequest = (
+  change: PlaylistSongChange,
+): [path: string, method: string, body?: unknown] => {
+  if (change.type === 'add') return ['/songs', 'POST', { songs: change.songIds }];
+  const path = `/songs/${encodeURIComponent(change.songId)}`;
+  return change.type === 'remove' ? [path, 'DELETE'] : [path, 'PUT', change.place];
+};
+
+/** Runs actions one after the other, also after one that failed. */
+const createQueue = () => {
+  let last: Promise<unknown> = Promise.resolve();
+  return <T>(action: () => Promise<T>): Promise<T> => {
+    const result = last.then(action);
+    last = result.catch(() => {});
+    return result;
+  };
+};
+
 /** Companion server store: `/api/melodiq/library/*`, owned by the API user of the token. */
 export function createCompanionLibraryStore(fetcher: Fetcher): SongLibraryStore {
   const send = <T>(path: string, method: string, body?: unknown) =>
@@ -61,6 +100,12 @@ export function createCompanionLibraryStore(fetcher: Fetcher): SongLibraryStore 
       method,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
+  // One change after the other: the detour for older servers below reads and then writes, and the
+  // last answer has every change in it
+  const inTurn = createQueue();
+  const changePlaylist = async (id: string, path: string, method: string, body?: unknown) =>
+    playlistOf(await send(`/playlists/${encodeURIComponent(id)}${path}`, method, body));
+  const listPlaylists = () => fetcher<LibraryPlaylist[]>(`${BASE}/playlists`);
   const getFavorites = async () => favoriteIds(await fetcher(`${BASE}/favorites`));
   return {
     kind: 'companion',
@@ -77,10 +122,22 @@ export function createCompanionLibraryStore(fetcher: Fetcher): SongLibraryStore 
         return favoriteIds(await send('/favorites', 'PUT', { songIds }));
       }
     },
-    listPlaylists: () => fetcher<LibraryPlaylist[]>(`${BASE}/playlists`),
+    listPlaylists,
     createPlaylist: (input) => send<LibraryPlaylist>('/playlists', 'POST', input),
-    updatePlaylist: (id, patch) =>
-      send<LibraryPlaylist>(`/playlists/${encodeURIComponent(id)}`, 'PUT', patch),
+    updatePlaylist: (id, patch) => inTurn(() => changePlaylist(id, '', 'PUT', patch)),
+    changePlaylistSongs: (id, change) =>
+      inTurn(async () => {
+        try {
+          return await changePlaylist(id, ...songRequest(change));
+        } catch {
+          // A server from before #1314, as in setFavorite: change the songs as they are there now
+          const current = (await listPlaylists()).find((p) => p.id === id);
+          if (!current) return null;
+          const songs = changeSongIds(current.songs, change);
+          if (songs === current.songs) return current;
+          return changePlaylist(id, '', 'PUT', { songs });
+        }
+      }),
     deletePlaylist: async (id) => {
       await send(`/playlists/${encodeURIComponent(id)}`, 'DELETE');
     },
@@ -90,8 +147,9 @@ export function createCompanionLibraryStore(fetcher: Fetcher): SongLibraryStore 
 /** The part of the Dexie `playlists` table the local store uses. */
 export interface PlaylistTable {
   toArray(): Promise<StoredPlaylist[]>;
-  get(id: string): Promise<StoredPlaylist | undefined>;
   put(playlist: StoredPlaylist): Promise<unknown>;
+  /** Reads, changes and writes one row in one step, so two tabs cannot undo each other (#1314). */
+  update(id: string, change: (row: StoredPlaylist) => void): Promise<unknown>;
   delete(id: string): Promise<void>;
 }
 
@@ -125,6 +183,15 @@ const toLibrary = (p: StoredPlaylist): LibraryPlaylist => ({
 /** Local store: favourites in `storage.ts`, playlists in the existing Dexie `playlists` table. */
 export function createLocalLibraryStore(deps: LocalLibraryDeps): SongLibraryStore {
   const now = deps.now ?? Date.now;
+  const change = async (id: string, apply: (row: StoredPlaylist) => Partial<StoredPlaylist>) => {
+    let changed: LibraryPlaylist | null = null;
+    await deps.playlists.update(id, (row) => {
+      if (row.isGlobal) return;
+      Object.assign(row, apply(row), { updatedAt: now() });
+      changed = toLibrary(row);
+    });
+    return changed as LibraryPlaylist | null;
+  };
   return {
     kind: 'local',
     getFavorites: async () => parseIds(deps.favorites.get()),
@@ -139,18 +206,9 @@ export function createLocalLibraryStore(deps: LocalLibraryDeps): SongLibraryStor
       await deps.playlists.put(playlist);
       return toLibrary(playlist);
     },
-    updatePlaylist: async (id, patch) => {
-      const current = await deps.playlists.get(id);
-      if (!current || current.isGlobal) return null;
-      const next: StoredPlaylist = {
-        ...current,
-        name: patch.name ?? current.name,
-        songs: patch.songs ?? current.songs,
-        updatedAt: now(),
-      };
-      await deps.playlists.put(next);
-      return toLibrary(next);
-    },
+    updatePlaylist: (id, patch) => change(id, (row) => ({ name: patch.name ?? row.name })),
+    changePlaylistSongs: (id, songChange) =>
+      change(id, (row) => ({ songs: [...changeSongIds(row.songs, songChange)] })),
     deletePlaylist: (id) => deps.playlists.delete(id),
   };
 }

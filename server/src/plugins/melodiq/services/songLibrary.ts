@@ -203,6 +203,46 @@ export function updatePlaylist(
   return playlist;
 }
 
+/** Adds songs at the end; the ones it has already stay where they are (#1314). */
+export function addPlaylistSongs(id: string, songIds: string[]): StoredPlaylist | undefined {
+  const songs = getPlaylist(id)?.songs ?? [];
+  const added = toCurrentSongIds(songIds, former).filter((songId) => !songs.includes(songId));
+  return updatePlaylist(id, { songs: [...songs, ...added].slice(0, MAX_SONGS) });
+}
+
+/** Removes one song; a former id stands for all the songs it meant. */
+export function removePlaylistSong(id: string, songId: string): StoredPlaylist | undefined {
+  const songs = getPlaylist(id)?.songs ?? [];
+  const gone = [songId, ...toCurrentSongIds([songId], former)];
+  return updatePlaylist(id, { songs: songs.filter((s) => !gone.includes(s)) });
+}
+
+/**
+ * Moves one song directly before or after another one. Without one of the two in the list (another
+ * device removed it) the order stays, and a removed song does not come back.
+ */
+export function movePlaylistSong(
+  id: string,
+  songId: string,
+  place: { side: 'before' | 'after'; songId: string },
+): StoredPlaylist | undefined {
+  const playlist = getPlaylist(id);
+  if (!playlist) return undefined;
+  const ids = toCurrentSongIds([songId], former);
+  const moved = playlist.songs.filter((s) => ids.includes(s));
+  const songs = playlist.songs.filter((s) => !ids.includes(s));
+  const places = toCurrentSongIds([place.songId], former)
+    .map((s) => songs.indexOf(s))
+    .filter((i) => i >= 0);
+  if (places.length === 0 || moved.length === 0) return playlist;
+  songs.splice(
+    place.side === 'before' ? Math.min(...places) : Math.max(...places) + 1,
+    0,
+    ...moved,
+  );
+  return updatePlaylist(id, { songs });
+}
+
 export function deletePlaylist(id: string): boolean {
   const lib = load();
   const before = lib.playlists.length;

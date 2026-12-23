@@ -126,7 +126,11 @@ export const PlaylistDetails: React.FC<PlaylistDetailsProps> = ({ playlistId }) 
                       aria-label={t('melodiq.a11y.move_up')}
                       size="small"
                       disabled={index === 0}
-                      onClick={() => moveSongInPlaylist(playlist.id, index, index - 1)}
+                      onClick={() =>
+                        moveSongInPlaylist(playlist.id, song.id, {
+                          before: playlistSongs[index - 1].id,
+                        })
+                      }
                     >
                       <ArrowUpwardIcon fontSize="small" />
                     </IconButton>
@@ -134,7 +138,11 @@ export const PlaylistDetails: React.FC<PlaylistDetailsProps> = ({ playlistId }) 
                       aria-label={t('melodiq.a11y.move_down')}
                       size="small"
                       disabled={index === playlistSongs.length - 1}
-                      onClick={() => moveSongInPlaylist(playlist.id, index, index + 1)}
+                      onClick={() =>
+                        moveSongInPlaylist(playlist.id, song.id, {
+                          after: playlistSongs[index + 1].id,
+                        })
+                      }
                     >
                       <ArrowDownwardIcon fontSize="small" />
                     </IconButton>
