@@ -92,3 +92,18 @@ it('renaming a player at the moment another joins keeps both', async () => {
   expect(ben.seat?.deviceId).toBe('bens-phone');
   expect(cara.name).toBe('Clara');
 });
+
+it("keeps a rename made while the newer state of the joined player's phone arrives", async () => {
+  const joined = benJoined();
+  joined.game.updatedAt = new Date().toISOString(); // Ben's phone saved its join
+  vi.setSystemTime(Date.now() + 1000);
+  await Promise.all([
+    LocalStoryEngine.updateGameDetails(game.id, {
+      players: [{ id: game.players[2].id, name: 'Clara' }],
+    }),
+    LocalStoryEngine.importSnapshot(joined),
+  ]);
+  const [, ben, cara] = await stored();
+  expect(ben.seat?.deviceId).toBe('bens-phone');
+  expect(cara.name).toBe('Clara');
+});

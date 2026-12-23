@@ -210,17 +210,21 @@ export const LocalStoryEngine = {
 
     const existingEntries = await fetchEntriesForGame(existing.id);
 
-    const isNewer = isStorySnapshotNewer(snapshot, existing, existingEntries);
-    // Story entries come from a newer snapshot; each player's seat from whichever side changed it last.
-    // Merged with the players as stored at the write: one may be invited here at this moment.
-    const mergePlayers = (current: StoryGameRecord) =>
-      mergeSnapshotPlayers(current.players || [], snapshot.game.players || [], isNewer);
-    let merged = mergePlayers(existing);
+    // Compared and merged with the story as stored at the write: a player may be renamed or
+    // invited here at this moment.
+    let isNewer!: boolean;
+    let merged!: ReturnType<typeof mergeSnapshotPlayers<StoryPlayer>>;
+    const game = await replaceStoryGame(existing.id, (current) => {
+      isNewer = isStorySnapshotNewer(snapshot, current, existingEntries);
+      // Story entries come from a newer snapshot; each player's seat from whichever side changed it last.
+      merged = mergeSnapshotPlayers(current.players || [], snapshot.game.players || [], isNewer);
+      if (isNewer) return { ...snapshot.game, players: merged.players };
+      // An older snapshot may still carry a newer seat (a player joined or was invited).
+      return merged.changed
+        ? { ...current, players: merged.players, updatedAt: new Date().toISOString() }
+        : current;
+    });
     if (isNewer) {
-      const game = await replaceStoryGame(existing.id, (current) => {
-        merged = mergePlayers(current);
-        return { ...snapshot.game, players: merged.players };
-      });
       // Reuse the id of an existing entry for the same turn so no turn is stored twice.
       const idByTurn = new Map(existingEntries.map((e) => [e.turnNumber, e.id]));
       const entries = (snapshot.entries || []).map((e) => ({
@@ -232,19 +236,8 @@ export const LocalStoryEngine = {
       }
       return { game, entries, updated: true, joined: merged.joined };
     }
-    if (merged.changed) {
-      // An older snapshot may still carry a newer seat (a player joined or was invited).
-      const updatedGame = await updateStoryGame(existing.id, (current) => {
-        merged = mergePlayers(current);
-        return merged.changed ? { ...current, players: merged.players } : current;
-      });
-      return { game: updatedGame, entries: existingEntries, updated: true, joined: merged.joined };
-    }
-
-    return {
-      game: existing,
-      entries: existingEntries,
-      updated: false,
-    };
+    return merged.changed
+      ? { game, entries: existingEntries, updated: true, joined: merged.joined }
+      : { game, entries: existingEntries, updated: false };
   },
 };

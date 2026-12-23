@@ -112,6 +112,25 @@ describe('updateGameDetails', () => {
     expect(players[2].seat?.deviceId).toBeNull();
   });
 
+  it('a rename while a newer joined state is being imported is kept (#1302)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const game = await newGame();
+    const [ann, bob] = game.players;
+    const snap = await LocalGameEngine.getGameSnapshot(game.id);
+    vi.setSystemTime(Date.now() + 1000);
+    const joinedAt = new Date().toISOString(); // Bob's phone saves its join, so its state is newer
+    const players = takeSeat(game.players, bob.id, 'bobs-phone', joinedAt, { remote: true });
+    vi.setSystemTime(Date.now() + 1000);
+    const joined = { ...snap, game: { ...snap.game, players, updatedAt: joinedAt } };
+    await Promise.all([
+      LocalGameEngine.updateGameDetails(game.id, { players: [{ id: ann.id, name: 'Anna' }] }),
+      LocalGameEngine.importSnapshot(joined),
+    ]);
+    const stored = (await LocalGameEngine.getGameSnapshot(game.id)).game.players;
+    expect(stored[0].name).toBe('Anna');
+    expect(stored[1].seat?.deviceId).toBe('bobs-phone');
+  });
+
   it('leaves name and players alone when the payload has neither', async () => {
     const game = await LocalGameEngine.createGame({ name: 'Keep', players: ['A', 'B'] });
     const { game: updated, round } = await LocalGameEngine.updateGameDetails(game.id, {});
