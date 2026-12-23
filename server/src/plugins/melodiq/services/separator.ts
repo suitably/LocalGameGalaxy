@@ -143,7 +143,8 @@ function findVocalsFile(
       for (const line of lines) {
         if (line.trim().toUpperCase().startsWith('#VOCALS:')) {
           const vocName = line.split(':')[1]?.trim();
-          if (vocName && fs.existsSync(path.join(songDir, vocName))) {
+          if (!vocName) return null; // the song has no stems (`replacedStems.ts`)
+          if (fs.existsSync(path.join(songDir, vocName))) {
             return vocName;
           }
         }

@@ -17,7 +17,7 @@ const AUDIO_HEADERS = [
 export type FolderAudio = ReadonlyMap<string, ReadonlySet<string>>;
 
 /** Compares names as Windows and macOS do, where a header finds a file written in another case. */
-const fileKey = (dir: string, name: string): string =>
+export const fileKey = (dir: string, name: string): string =>
   path.resolve(dir, name).normalize('NFC').toLowerCase();
 
 const isTxt = (file: string): boolean => file.toLowerCase().endsWith('.txt');
