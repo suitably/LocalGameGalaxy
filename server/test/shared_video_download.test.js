@@ -4,14 +4,14 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-// Stand-in for yt-dlp: every file holds the id of the video; no thumbnail for `nocover`, nothing
-// but a thumbnail for `broken`
+// Stand-in for yt-dlp: every file holds the id of the video; no thumbnail for `nocover`, a failure
+// that leaves half a thumbnail for `badcover`, nothing but a thumbnail for `broken`
 const YT_DLP = `#!/bin/sh
 [ "$1" = "--version" ] && exit 0
 out=""; prev=""; url=""
 for a in "$@"; do [ "$prev" = "-o" ] && out="$a"; prev="$a"; url="$a"; done
 id="\${url##*/}"
-case "$*" in *--write-thumbnail*) [ "$id" = nocover ] || echo "$id" > "$out.jpg"; exit 0 ;; esac
+case "$*" in *--write-thumbnail*) [ "$id" = nocover ] || echo "$id" > "$out.jpg"; [ "$id" != badcover ]; exit ;; esac
 [ "$id" = broken ] && exit 1
 echo "$id" > "$out"
 `;
@@ -168,6 +168,16 @@ test('Changing the video of a song leaves a song that shares it alone (#1351)', 
     assert.deepStrictEqual(await song.shows('s.txt'), [
       's (2).mp4: nocover',
       's-cover (2).jpg: first',
+      null,
+    ]);
+  });
+
+  await t.test('a thumbnail that a failed yt-dlp left does not replace the cover', async () => {
+    const song = await newFolder(['#VIDEO:s.mp4', '#COVER:s-cover.jpg'], [], FILES);
+    await changeVideo(song.id, 'badcover');
+    assert.deepStrictEqual(await song.shows('s.txt'), [
+      's.mp4: badcover',
+      's-cover.jpg: old',
       null,
     ]);
   });

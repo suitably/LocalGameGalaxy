@@ -68,6 +68,7 @@ async function downloadCover(
   } catch (err: unknown) {
     const reason = err instanceof Error ? err.message : String(err);
     job.log.push(`⚠️ Failed to download cover: ${reason}`);
+    return null; // what a failed run left may be incomplete: the song keeps its cover
   }
   const thumbs = ['.jpg', '.png', '.jpeg', '.webp'].map((ext) => `${file}${ext}`);
   return thumbs.find((thumb) => fs.existsSync(thumb)) ?? null;
