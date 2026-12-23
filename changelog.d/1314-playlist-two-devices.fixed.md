@@ -1,0 +1,1 @@
+- **Melodiq: two devices no longer undo each other's playlist changes** (#1314): adding, removing or moving a song sent the whole playlist, so a song added on another device meanwhile was lost. Now only that song changes, and the playlist then shows what the other device did. The companion server should be updated too.

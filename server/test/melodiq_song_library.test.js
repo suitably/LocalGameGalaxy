@@ -133,6 +133,43 @@ test('Melodiq song library: favourites per user, shared playlists read-only', as
     assert.strictEqual((await call(alice, 'DELETE', `/playlists/${party.id}`)).status, 404);
   });
 
+  await t.test('one song of a playlist changes, the others stay (#1314)', async () => {
+    const created = await call(alice, 'POST', '/playlists', { name: 'P', songs: ['a', 'b', 'c'] });
+    const base = `/playlists/${(await created.json()).id}`;
+    const songsAfter = async (method, url, body) => {
+      const res = await call(alice, method, `${base}/songs${url}`, body);
+      assert.strictEqual(res.status, 200);
+      return (await res.json()).songs;
+    };
+    assert.deepStrictEqual(await songsAfter('POST', '', { songs: ['d', 'a'] }), [
+      'a',
+      'b',
+      'c',
+      'd',
+    ]);
+    assert.deepStrictEqual(await songsAfter('DELETE', '/b'), ['a', 'c', 'd']);
+    assert.deepStrictEqual(await songsAfter('PUT', '/d', { before: 'c' }), ['a', 'd', 'c']);
+    assert.deepStrictEqual(await songsAfter('PUT', '/a', { after: 'c' }), ['d', 'c', 'a']);
+    // One of the two songs is gone: the order stays and nothing comes back
+    assert.deepStrictEqual(await songsAfter('PUT', '/b', { after: 'c' }), ['d', 'c', 'a']);
+    assert.deepStrictEqual(await songsAfter('PUT', '/a', { before: 'b' }), ['d', 'c', 'a']);
+
+    const status = async (key, method, url, body) => (await call(key, method, url, body)).status;
+    assert.strictEqual(await status(alice, 'POST', `${base}/songs`, { songs: 'a' }), 400);
+    assert.strictEqual(await status(alice, 'PUT', `${base}/songs/a`, {}), 400);
+    assert.strictEqual(await status(alice, 'DELETE', `${base}/songs/..%2Fx`), 400);
+    assert.strictEqual(await status(bob, 'POST', `${base}/songs`, { songs: ['x'] }), 404);
+    await call(alice, 'PUT', base, { shared: true });
+    assert.strictEqual(await status(bob, 'POST', `${base}/songs`, { songs: ['x'] }), 403);
+    assert.strictEqual(await status(bob, 'DELETE', `${base}/songs/a`), 403);
+    assert.strictEqual(await status(bob, 'PUT', `${base}/songs/a`, { before: 'c' }), 403);
+    assert.strictEqual(await status(null, 'DELETE', `${base}/songs/a`), 401);
+    const [kept] = (await (await call(alice, 'GET', '/playlists')).json()).filter(
+      (p) => p.name === 'P',
+    );
+    assert.deepStrictEqual(kept.songs, ['d', 'c', 'a']);
+  });
+
   await t.test('the old /api/playlists routes are gone', async () => {
     const res = await app.request('/api/playlists', {
       headers: { Authorization: `Bearer ${alice.token}` },
