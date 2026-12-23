@@ -80,8 +80,9 @@ test('Media Endpoint & Streaming', async (t) => {
   await t.test(
     'GET /api/songs embeds the caller token in media URLs, never the master token',
     async () => {
-      const { getSongCache, setSongCache } = require('../dist/plugins/melodiq/services/scanner.js');
-      const previous = getSongCache();
+      const { getSongCache } = require('../dist/plugins/melodiq/services/scanner.js');
+      const songs = getSongCache();
+      const previous = [...songs];
       const guestKey = {
         id: 'guest',
         name: 'Guest',
@@ -91,21 +92,19 @@ test('Media Endpoint & Streaming', async (t) => {
         createdAt: new Date().toISOString(),
       };
       serverConfig.apiKeys.push(guestKey);
-      setSongCache([
-        {
-          id: 's1',
-          title: 'Song',
-          artist: 'Artist',
-          audio: '/music/song.mp3',
-          video: null,
-          originalAudio: null,
-          folder: '/music',
-          karaoke: true,
-          folderScores: [],
-          recordings: [],
-          labels: {},
-        },
-      ]);
+      songs.splice(0, songs.length, {
+        id: 's1',
+        title: 'Song',
+        artist: 'Artist',
+        audio: '/music/song.mp3',
+        video: null,
+        originalAudio: null,
+        folder: '/music',
+        karaoke: true,
+        folderScores: [],
+        recordings: [],
+        labels: {},
+      });
       try {
         const res = await app.request('/api/songs', {
           headers: { Authorization: `Bearer ${guestKey.token}` },
@@ -115,7 +114,7 @@ test('Media Endpoint & Streaming', async (t) => {
         assert.ok(text.includes(`token=${guestKey.token}`), 'media URL carries the caller token');
         assert.ok(!text.includes(serverConfig.token), 'response must not contain the master token');
       } finally {
-        setSongCache(previous);
+        songs.splice(0, songs.length, ...previous);
         serverConfig.apiKeys.splice(serverConfig.apiKeys.indexOf(guestKey), 1);
       }
     },

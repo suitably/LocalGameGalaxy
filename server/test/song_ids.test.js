@@ -47,7 +47,7 @@ test('Song ids are unique and stored data follows them (#1290)', async (t) => {
   serverConfig.directories.push(lib);
   const { createGalaxyServer } = require('../dist/core/app.js');
   const scanner = require('../dist/plugins/melodiq/services/scanner.js');
-  const { getSongCache, setSongCache, scanSongs, initialScan, addOrUpdateSongInCache } = scanner;
+  const { getSongCache, scanSongs, initialScan, addOrUpdateSongInCache } = scanner;
   const app = await createGalaxyServer({ port: 3000, activePlugins: ['melodiq'] });
   await initialScan();
   const auth = { Authorization: `Bearer ${serverConfig.token}` };
@@ -138,10 +138,10 @@ test('Song ids are unique and stored data follows them (#1290)', async (t) => {
   await t.test('a song with an id another one has is not deleted', async () => {
     const [song] = byTitle('Californication');
     const cache = getSongCache();
-    setSongCache([...cache, { ...song, title: 'Twin', folder: inLib('Zephyr Song') }]);
+    cache.push({ ...song, title: 'Twin', folder: inLib('Zephyr Song') });
     assert.strictEqual((await del(song.id)).status, 409);
     assert.ok(fs.existsSync(song.txtPath));
-    setSongCache(cache);
+    cache.pop();
   });
 
   await t.test('two songs in one folder: only the files of the deleted one go', async () => {

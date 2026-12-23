@@ -1,0 +1,1 @@
+- **Companion server: a library scan no longer undoes changes made while it runs** (#1298): songs and tabletop games deleted, added or changed during a scan, for example while downloads finish, stay that way. Before, deleted songs came back and new ones disappeared from the list until the next scan.

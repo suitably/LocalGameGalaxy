@@ -4,16 +4,15 @@ import crypto from 'node:crypto';
 import fg from 'fast-glob';
 import { serverConfig } from '../../../config';
 import type { TabletopGameEntry } from '../../../core/types';
+import { isInsideDir } from '../../../utils/helpers';
+import { createLibraryScan } from '../../../utils/libraryScan';
 
 let GAME_CACHE: TabletopGameEntry[] = [];
-let IS_SCANNING = false;
-let SCAN_REQUESTED_WHILE_BUSY = false;
 
 export const getGameCache = (): TabletopGameEntry[] => GAME_CACHE;
 export const setGameCache = (val: TabletopGameEntry[]): void => {
   GAME_CACHE = val;
 };
-export const isScanning = (): boolean => IS_SCANNING;
 
 /** Games saved from the client go to `<first tabletop directory>/saved/<name>/game.json`. */
 const SAVED_FOLDER = 'saved';
@@ -26,10 +25,12 @@ export const isSavedGame = (entry: TabletopGameEntry): boolean =>
 /** Puts one game into the cache right away (after a save), replacing an entry with the same id. */
 export const upsertGameInCache = (entry: TabletopGameEntry): void => {
   GAME_CACHE = [...GAME_CACHE.filter((g) => g.id !== entry.id), entry];
+  scan.noteChange(entry.jsonPath);
 };
 
-export const removeGameFromCache = (id: string): void => {
-  GAME_CACHE = GAME_CACHE.filter((g) => g.id !== id);
+export const removeGameFromCache = (entry: TabletopGameEntry): void => {
+  GAME_CACHE = GAME_CACHE.filter((g) => g.id !== entry.id);
+  scan.noteChange(entry.jsonPath);
 };
 
 /**
@@ -213,20 +214,12 @@ export function keepPrivate(json: string): string {
     : JSON.stringify({ ...game, companionPrivate: true }, null, 2);
 }
 
-/**
- * Scans all configured tabletopDirectories for game definitions.
- */
-export const scanGames = async (): Promise<void> => {
-  if (IS_SCANNING) {
-    SCAN_REQUESTED_WHILE_BUSY = true;
-    return;
-  }
-  IS_SCANNING = true;
+/** Reads the game definitions of all configured tabletopDirectories. */
+async function readGames(): Promise<TabletopGameEntry[]> {
   const startTime = Date.now();
   const dirs = serverConfig.tabletopDirectories || [];
   console.log(`[TabletopScanner] Starting scan of ${dirs.length} directories...`);
-
-  const newGames: TabletopGameEntry[] = [];
+  const games: TabletopGameEntry[] = [];
 
   for (const dir of dirs) {
     try {
@@ -242,9 +235,7 @@ export const scanGames = async (): Promise<void> => {
       for (const jsonPath of jsonFiles) {
         try {
           const game = await parseGameFile(jsonPath);
-          if (game) {
-            newGames.push(game);
-          }
+          if (game) games.push(game);
         } catch {
           // Ignore individual game parse error
         }
@@ -255,14 +246,40 @@ export const scanGames = async (): Promise<void> => {
     }
   }
 
-  GAME_CACHE = newGames;
-  IS_SCANNING = false;
   console.log(
-    `[TabletopScanner] Finished. Cached ${newGames.length} games in ${(Date.now() - startTime) / 1000}s.`,
+    `[TabletopScanner] Read ${games.length} games in ${(Date.now() - startTime) / 1000}s.`,
   );
+  return games;
+}
 
-  if (SCAN_REQUESTED_WHILE_BUSY) {
-    SCAN_REQUESTED_WHILE_BUSY = false;
-    setTimeout(scanGames, 500);
+/** `games` with these files read again: they changed after the scan may have read them (#1298). */
+async function rereadGames(
+  games: TabletopGameEntry[],
+  jsonPaths: string[],
+): Promise<TabletopGameEntry[]> {
+  const changed = new Set(jsonPaths.map((p) => path.resolve(p)));
+  const all = games.filter((g) => !changed.has(path.resolve(g.jsonPath)));
+  const dirs = (serverConfig.tabletopDirectories || []).map((d) => path.resolve(d));
+  for (const jsonPath of jsonPaths) {
+    // a directory may have been removed from the config during the scan
+    if (!dirs.some((dir) => isInsideDir(path.resolve(jsonPath), dir))) continue;
+    const game = await parseGameFile(jsonPath).catch(() => null);
+    if (game) all.push(game);
   }
-};
+  return all;
+}
+
+const scan = createLibraryScan<TabletopGameEntry>({
+  name: 'TabletopScanner',
+  read: readGames,
+  reread: rereadGames,
+  commit: (games) => {
+    GAME_CACHE = games;
+    console.log(`[TabletopScanner] Finished. Cached ${games.length} games.`);
+  },
+});
+
+export const isScanning = scan.isScanning;
+
+/** Scans all configured tabletopDirectories; a failure is logged and keeps the current games. */
+export const scanGames = scan.runLogged;

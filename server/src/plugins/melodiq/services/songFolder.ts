@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { serverConfig } from '../../../config';
+import { isInsideDir } from '../../../utils/helpers';
 import { cleanUploadName, findScoreFiles, isScoreFileName } from '../../../utils/scoreFiles';
 import { withKeyLock } from '../../../utils/keyedLock';
 import { readParts } from './partSettings';
@@ -240,10 +241,7 @@ export async function createSongFolder(
 export function libraryFor(target: string): string | null {
   const resolved = path.resolve(target);
   return (
-    (serverConfig.directories || []).find((d) => {
-      const dir = path.resolve(d);
-      return resolved === dir || resolved.startsWith(dir + path.sep);
-    }) ?? null
+    (serverConfig.directories || []).find((d) => isInsideDir(resolved, path.resolve(d))) ?? null
   );
 }
 
