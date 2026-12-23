@@ -50,6 +50,7 @@ export const useSongDownloader = ({ addToQueue, setFeedbackMessage }: UseSongDow
         id: `dl-${jobId}`,
         title: usdbSong.title,
         artist: usdbSong.artist,
+        usdbId: Number(usdbSong.usdbId) || undefined,
         isDownloading: true,
         jobId: jobId,
       };

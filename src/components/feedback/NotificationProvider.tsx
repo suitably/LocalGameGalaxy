@@ -6,7 +6,7 @@
  * for warnings and errors.
  */
 import React, { useCallback, useRef, useState } from 'react';
-import { Alert, Snackbar } from '@mui/material';
+import { Alert, Button, Snackbar } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { NotifyContext, type Notify } from '../../hooks/notifyContextCore';
 import { enqueueNotice, noticeDuration, type Notice } from '../../lib/notifyQueue';
@@ -18,9 +18,9 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const lastId = useRef(0);
   const { t } = useTranslation();
 
-  const notify = useCallback<Notify>((message, severity = 'info') => {
+  const notify = useCallback<Notify>((message, severity = 'info', action) => {
     if (!message) return;
-    const notice = { id: ++lastId.current, message, severity };
+    const notice = { id: ++lastId.current, message, severity, action };
     setQueue((prev) => enqueueNotice(prev, notice));
   }, []);
 
@@ -57,6 +57,20 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
             sx={{ width: '100%' }}
           >
             {text}
+            {current.action && (
+              <Button
+                color="inherit"
+                variant="outlined"
+                size="small"
+                onClick={() => {
+                  current.action?.onClick();
+                  close();
+                }}
+                sx={{ display: 'block', mt: 1 }}
+              >
+                {current.action.label}
+              </Button>
+            )}
           </Alert>
         </Snackbar>
       )}
