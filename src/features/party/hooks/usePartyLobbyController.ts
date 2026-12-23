@@ -23,6 +23,8 @@ import {
 } from '../../../modules/party';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { captureInviteKey, ensureRoomKey, getRoomKey } from '../../../modules/sync/roomKeys';
+import { partyMinPlayers } from '../../../lib/catalog/views';
+import { isAloneInRoom, seatedCount } from '../logic/lobbyPlayers';
 import { useStammtisch } from './useStammtisch';
 import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
 import { getHelperUrl, isHelperActive } from '../../../lib/companion/companionSettings';
@@ -67,7 +69,8 @@ export function usePartyLobbyController(initialRoomId?: string) {
   // Came here from a running game (#657): stay in the lobby until the host starts another one.
   const [visitedAt] = useState(() => visitedGameAt(universalPartyManager.getRoomState(), roomId));
   const { copied, copy } = useCopyToClipboard();
-  const [showQr, setShowQr] = useState<boolean>(false);
+  // `null`: not chosen by hand, then the code is open while the host is alone.
+  const [qrChoice, setQrChoice] = useState<boolean | null>(null);
 
   // Edit Room Code Dialog State
   const [editRoomOpen, setEditRoomOpen] = useState<boolean>(false);
@@ -156,15 +159,20 @@ export function usePartyLobbyController(initialRoomId?: string) {
     if (updated) setRoomState(updated);
   };
 
-  const handleSaveName = () => {
-    if (!editNameInput.trim()) return;
-    const updated = universalPartyManager.updatePlayerName(roomId, editNameInput.trim());
+  const saveName = (name: string) => {
+    if (!name.trim()) return;
+    const updated = universalPartyManager.updatePlayerName(roomId, name.trim());
     const myPlayer = updated.players.find((p) => p.id === universalPartyManager.getMyPlayerId());
     if (myPlayer) {
       setPlayerName(myPlayer.name);
       savePlayerName(myPlayer.name);
     }
     setRoomState(updated);
+  };
+
+  const handleSaveName = () => {
+    if (!editNameInput.trim()) return;
+    saveName(editNameInput);
     setEditNameOpen(false);
   };
 
@@ -214,8 +222,14 @@ export function usePartyLobbyController(initialRoomId?: string) {
     navigate(getGameRoute(gameType, tabletopGameId));
   };
 
+  /** Starts the picked game, or keeps it as the chosen one until enough players are here. */
+  const handlePickGame = (gameType: PartyGameType, gameId?: string) => {
+    if (seated < partyMinPlayers(gameType, gameId)) setPendingLaunch({ gameType, gameId });
+    else handleLaunchGame(gameType, gameId);
+  };
+
   const startPendingGame = () => {
-    if (!pendingLaunch) return;
+    if (!pendingLaunch || missesPlayers) return;
     setPendingLaunch(null);
     handleLaunchGame(pendingLaunch.gameType, pendingLaunch.gameId);
   };
@@ -224,20 +238,25 @@ export function usePartyLobbyController(initialRoomId?: string) {
     universalPartyManager.returnToLobby(roomId);
   };
 
-  // In-Game Render
-
   const shareUrl = buildShareUrl();
   const players = roomState?.players || [];
   const amIHost = universalPartyManager.isHost(roomId);
   const stammtisch = useStammtisch(roomId, roomState);
+  const showQr = qrChoice ?? (amIHost && isAloneInRoom(players, stammtisch));
+  const seated = seatedCount(players, stammtisch.isAway);
+  const minPlayers = pendingLaunch
+    ? partyMinPlayers(pendingLaunch.gameType, pendingLaunch.gameId)
+    : 1;
+  const missesPlayers = seated < minPlayers;
 
   return {
     stammtisch,
+    playerName,
     roomId,
     roomState,
     copied,
     showQr,
-    setShowQr,
+    setShowQr: (show: boolean) => setQrChoice(show),
     editRoomOpen,
     setEditRoomOpen,
     customRoomInput,
@@ -252,23 +271,25 @@ export function usePartyLobbyController(initialRoomId?: string) {
     setPickerOpen,
     getGameRoute,
     findGameRoute,
+    saveName,
     handleSaveName,
     setWatching,
     setAcceptHelp,
     handleSaveCustomRoom,
     handleCopyLink,
-    handleLaunchGame,
+    handlePickGame,
     handleReturnToLobby,
     shareUrl,
     players,
     amIHost,
     pendingLaunch,
+    minPlayers,
+    missesPlayers,
     startPendingGame,
     removed,
     rejoin: () => setRemoved(false),
     leaveParty,
     removePlayer,
-    clearPendingLaunch: () => setPendingLaunch(null),
   };
 }
 

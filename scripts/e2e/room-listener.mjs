@@ -198,7 +198,7 @@ const qrText = (dev) =>
 
 /** Shows the QR code (if hidden) and returns its text once it carries listener join data. */
 async function inviteText(dev, udpPort) {
-  const show = dev.page.getByRole('button', { name: 'Show QR code' });
+  const show = dev.page.getByRole('button', { name: 'Invite', exact: true });
   const hide = dev.page.getByRole('button', { name: 'Hide QR code' });
   // The button's name says whether the code is shown; wait for the lobby to have either.
   await show.or(hide).first().waitFor({ timeout: TIMEOUT });
@@ -379,6 +379,9 @@ async function threeInRoom({ browser, devices, label, lost }) {
     all(connectedDirectly(standby), connectedDirectly(third), guestCount(host, 2)),
     RECONNECT,
   );
+  // The lobby starts a game only with enough players in its list.
+  const names = [host.name, standby.name, third.name];
+  await check(`${label}: A lists all three players`, listsPlayers(host, names));
   const handOver = host.page.getByRole('button', { name: `Hand over to ${standby.name}` });
   await check(`${label}: B is a standby host`, () => handOver.isVisible());
   // An unplanned change needs the host's choice of a backup device; a handover is one itself.

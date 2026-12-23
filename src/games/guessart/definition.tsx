@@ -17,7 +17,7 @@ export const definition = defineGame({
   area: 'party',
   modes: ['pass_and_play', 'party_room', 'async'],
   listing: 'hub',
-  party: { gameType: 'guessart', descKey: 'party.guessart_desc' },
+  party: { gameType: 'guessart', descKey: 'party.guessart_desc', minPlayers: 2 },
   icon: <PaletteIcon sx={{ fontSize: 72, mb: 2 }} />,
   component: <Page />,
 });

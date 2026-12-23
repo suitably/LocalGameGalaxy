@@ -70,6 +70,26 @@ describe('game catalogue', { timeout: 30000 }, () => {
     for (const e of entriesIn('cards')) expect(isScriptedGame(e.id), e.id).toBe(true);
   });
 
+  it("names each room's smallest number of players once, equal to the games' own rule", async () => {
+    const { CATALOG, entriesIn, partyMinPlayers, getScript } = await load();
+    const { MIN_ROOM_PLAYERS } = await import('../../games/werewolf/logic/werewolfRoom');
+    for (const { id } of entriesIn('cards')) {
+      expect(partyMinPlayers('tabletop', id), id).toBe(getScript(id)?.minPlayers);
+    }
+    const route = CATALOG.filter((e) => e.party && e.launch.type === 'route');
+    const more = route.flatMap((e) => (e.party?.minPlayers ? [[e.id, e.party.minPlayers]] : []));
+    expect(Object.fromEntries(more)).toEqual({
+      garticphone: 2,
+      guessart: 2,
+      imposter: 3,
+      storyteller: 2,
+      werewolf: MIN_ROOM_PLAYERS,
+    });
+    // A free table and the user's own games start with whoever is there.
+    expect(partyMinPlayers('tabletop', 'standard-cards')).toBe(1);
+    expect(partyMinPlayers('tabletop', 'my-own-game')).toBe(1);
+  });
+
   // Characterisation (phase 0 of docs/tasks/GAME-CATALOG-RESTRUCTURE.md): what each screen
   // lists. Change these only together with an intended change of the screen.
   it('lists the hub tiles: every game, places last; tools apart', async () => {

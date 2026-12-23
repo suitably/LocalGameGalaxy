@@ -195,6 +195,8 @@ export const STORAGE_KEYS = {
   PARTY_MY_PLAYER_ID: 'party_my_player_id',
   /** Player name shared by the party lobby and party games (historical key name). */
   PARTY_PLAYER_NAME: 'guessart_player_name',
+  /** Set once this device answered or skipped the lobby's question for a name. */
+  PARTY_NAME_ASKED: 'galaxy_party_name_asked',
   HOST_ROOM_CODE: 'galaxy_host_room_code',
   /** Saved Stammtisch rooms (`src/features/party/logic/stammtisch.ts`). */
   STAMMTISCH_ROOMS: 'galaxy_stammtisch_rooms',

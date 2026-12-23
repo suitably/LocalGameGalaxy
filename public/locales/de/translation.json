@@ -39,6 +39,11 @@
     "stammtisch": {
       "desc": "Euer fester Raum: tippen und dabei sein.",
       "open": "Hingehen"
+    },
+    "openRoom": {
+      "players_one": "{{count}} Spieler",
+      "players_other": "{{count}} Spieler",
+      "back": "Zurück"
     }
   },
   "games": {
@@ -3372,11 +3377,9 @@
     "watchOnly": "Zuschauen",
     "watchOnlyHint": "Ohne Platz im Spiel, nur zusehen",
     "connectedPlayers": "Verbundene Spieler",
-    "stayConnectedHint": "Alle Handys bleiben für jedes Spiel verbunden",
     "waitingForGuests": "Warte auf Mitspieler...",
     "categoryDrawing": "Kategorie: Zeichnen & Raten",
-    "hostSelectPrompt": "Wähle ein Spiel aus, um es für alle Spieler zu starten:",
-    "guestWaitingPrompt": "Der Host wählt gerade das nächste Spiel aus...",
+    "guestWaitingPrompt": "Der Host wählt gerade ein Spiel aus.",
     "garticDesc": "Flüsterpost-Zeichenspiel. Satz schreiben ➔ Zeichnen ➔ Raten ➔ Zeichnen ➔ Auflösung.",
     "launchGartic": "Zeichen-Stille-Post starten",
     "needMin2": "Mind. 2 Spieler nötig",
@@ -3398,7 +3401,6 @@
     "customRoomTitle": "Raum-Code anpassen",
     "customRoomDesc": "Verwende einen leicht merkbaren Code (z.B. SPIELABEND oder ALEX), damit deine Freunde immer denselben Link nutzen können.",
     "roomCodeLabel": "Raum-Code",
-    "categoryAvailableGames": "Verfügbare Spielmodi",
     "moreGamesSoonTitle": "Weitere Party-Spiele",
     "editNameTooltip": "Namen ändern",
     "editNameTitle": "Deinen Namen ändern",
@@ -3429,9 +3431,7 @@
     "custom_game_info": "{{min}}-{{max}} Spieler • {{cards}} Karten",
     "party_ready": "Party bereit",
     "pending_game_label": "Gewähltes Spiel",
-    "pending_game_waiting": "Warte auf Mitspieler – sie treten über den QR-Code unten bei.",
     "encrypted_room_hint": "Dieser Raum ist Ende-zu-Ende-verschlüsselt. Öffne den Einladungslink oder scanne den QR-Code des Hosts – der Raumcode allein reicht nicht.",
-    "pending_game_ready": "{{count}} Mitspieler bereit.",
     "pending_game_start": "Jetzt starten",
     "pending_game_other": "Anderes Spiel",
     "leave": "Party verlassen",
@@ -3442,10 +3442,7 @@
     "invite_players": "Mitspieler einladen",
     "spectatorWatching": "Du schaust zu",
     "spectatorPickHint": "Wähle, wessen Sicht du sehen willst",
-    "gameSelectionTitle": "Spielauswahl",
-    "gameSelectionDesc": "Wähle zwischen Party-Klassikern (Zeichen-Stille-Post, GuessArt), Würfelspielen und synchronisierten Tabletop-Karten- & Brettspielen.",
     "chooseAndStart": "Spiel wählen & starten",
-    "partyModeChip": "Party-Raum",
     "werewolf_desc": "Jede Rolle geheim auf dem eigenen Handy, der Host erzählt.",
     "imposter_desc": "Jeder sieht sein Wort geheim auf dem eigenen Handy – wer hat nur den Hinweis?",
     "stammtisch": {
@@ -3505,7 +3502,11 @@
       "refusedTitle": "Der Host erkennt dieses Gerät nicht",
       "refused": "Deshalb bleibt deine Ansicht des Spiels gesperrt. Wahrscheinlich wurden hier die App-Daten gelöscht. Bitte den Host, dieses Gerät zuzulassen; dein Code ist {{code}}.",
       "ownCode": "Dein Geräte-Code: {{code}}. Der Host fragt danach, wenn er dieses Gerät nicht erkennt."
-    }
+    },
+    "guestWaitingHint": "Es öffnet sich hier von selbst.",
+    "invite": "Einladen",
+    "roomOptions": "Raum-Optionen",
+    "nameHint": "So sehen dich die anderen im Raum."
   },
   "gartic": {
     "drawingUnavailable": "Diese Zeichnung ist nicht verfügbar",

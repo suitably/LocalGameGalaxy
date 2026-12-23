@@ -23,6 +23,7 @@ export const definition = defineGame({
   party: {
     gameType: 'garticphone',
     descKey: 'party.gartic_desc',
+    minPlayers: 2,
     // `launch.route` is the lobby, so the room URL is explicit.
     route: ({ roomId }) => `/games/garticphone?room=${roomId}`,
   },

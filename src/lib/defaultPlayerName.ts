@@ -1,11 +1,14 @@
 import i18n from './i18n';
 
+/** Whether the app speaks German; right even before the translations have loaded. */
+export const isGermanUi = (): boolean =>
+  String(i18n.resolvedLanguage ?? i18n.language ?? i18n.options?.lng ?? 'en').startsWith('de');
+
 /** Localized default player name ("Player 1" / "Spieler 1"); safe before translations have loaded. */
 export const defaultPlayerName = (no: number): string => {
-  const de = (i18n.resolvedLanguage ?? i18n.language ?? 'en').startsWith('de');
   return i18n.t('common.defaultPlayerName', {
     no,
-    defaultValue: de ? `Spieler ${no}` : `Player ${no}`,
+    defaultValue: isGermanUi() ? `Spieler ${no}` : `Player ${no}`,
   });
 };
 

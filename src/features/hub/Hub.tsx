@@ -1,5 +1,5 @@
 /**
- * The hub: saved Stammtisch rooms first, then every game (the party room is a tile of the Party area) grouped by area, tools last (ADR-0011) [ID: COMP-HUB]
+ * The hub: the open party room and saved Stammtisch rooms first, then every game (the party room is a tile of the Party area) grouped by area, tools last (ADR-0011) [ID: COMP-HUB]
  */
 import React, { useState } from 'react';
 import { Typography, Box, useTheme } from '@mui/material';
@@ -12,9 +12,11 @@ import nexumiaBanner from '../../assets/nexumia-banner.svg';
 import nexumiaBannerInk from '../../assets/nexumia-banner-ink.svg';
 import { HubAreaFilter, type AreaFilter } from './HubAreaFilter';
 import { HubSection } from './HubSection';
+import { HubOpenRoom } from './HubOpenRoom';
 import { HubStammtische } from './HubStammtische';
 import { hubSections } from './hubSections';
 import { useHubOpen } from './useHubOpen';
+import { useOpenPartyRoom } from '../party/hooks/useOpenPartyRoom';
 
 const GAMES = hubGames();
 const TOOLS = hubTools();
@@ -27,6 +29,7 @@ export const Hub: React.FC = () => {
   const [selectedArea, setSelectedArea] = useState<AreaFilter>('all');
   const [ownDevices, setOwnDevices] = useState(false);
   const { open, choosing, choose, close } = useHubOpen();
+  const openRoom = useOpenPartyRoom();
   const sections = hubSections(GAMES, TOOLS, selectedArea, ownDevices);
   const heading = (s: (typeof sections)[number]) =>
     s.area ? (selectedArea === 'all' ? t(s.area.labelKey) : undefined) : t('hub.sections.tools');
@@ -64,7 +67,8 @@ export const Hub: React.FC = () => {
       {/* PWA Mobile Fullscreen Install Callout */}
       <PWAInstallBanner />
 
-      <HubStammtische />
+      {openRoom && <HubOpenRoom room={openRoom} />}
+      <HubStammtische openRoomId={openRoom?.roomId} />
 
       <HubAreaFilter
         areas={AREAS_WITH_GAMES}

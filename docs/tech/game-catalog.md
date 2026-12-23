@@ -43,7 +43,7 @@ Catalogue order = display order.
 
 **Hub** (`src/features/hub/`; spec: [HUB-PLAY-MODES](../archive/HUB-PLAY-MODES.md))
 
-- Opens with the saved Stammtisch rooms, then every entry except `hidden` ones, grouped by area, places last; the party room is an ordinary place tile of the Party area (`listing: 'hub'` in `src/features/party/definition.tsx`).
+- Opens with a slim row back into the open party room (`HubOpenRoom`, only while this device is in one, #1283) and the saved Stammtisch rooms, then every entry except `hidden` ones, grouped by area, places last; the party room is an ordinary place tile of the Party area (`listing: 'hub'` in `src/features/party/definition.tsx`).
 - Tools (`kind: 'tool'`: Darts, the card score tracker, Drawpot) have their own section.
 - Filters: by area, and "Mit gemeinsamem Raum" (`party_room` in `modes`).
 - Entries in a Spieltisch section (dice games, presets, card scripts, score tracker) are on the Spieltisch too (`useHubOpen`): they open directly when `directModeOf` gives a mode (a single mode, or the shared device for the dice games), otherwise `PlayModeSheet` asks ("Auf diesem Gerät" or "Gemeinsamer Raum").

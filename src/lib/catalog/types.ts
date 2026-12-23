@@ -50,6 +50,8 @@ export interface CatalogEntry {
   party?: {
     gameType: PartyGameType;
     descKey?: string;
+    /** Players the room needs before the lobby starts the game; default 1. */
+    minPlayers?: number;
     /**
      * URL of the running party room. Default: `<launch.route>?room=<roomId>` for entries with
      * `launch.type === 'route'`.

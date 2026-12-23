@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Container, Divider, Paper } from '@mui/material';
+import { Box, Container, Paper } from '@mui/material';
 import { PartyGamePickerModal } from './components/PartyGamePickerModal';
 import { EditPlayerNameDialog, EditRoomCodeDialog } from './components/PartySettingsDialogs';
 import { PartyActiveGameBanner } from './components/PartyActiveGameBanner';
@@ -7,14 +7,15 @@ import { PartyEncryptedRoomNotice } from './components/PartyEncryptedRoomNotice'
 import { PartyPendingGame } from './components/PartyPendingGame';
 import { PartyRoomHeader } from './components/PartyRoomHeader';
 import { PartyRemovedNotice } from './components/PartyRemovedNotice';
-import { PartyServerInfoCard } from './components/PartyServerInfoCard';
+import { PartyGuestStatus } from './components/PartyGuestStatus';
+import { PartyNamePrompt } from './components/PartyNamePrompt';
+import { PartyRoomOptions } from './components/PartyRoomOptions';
+import { PartyStartBar } from './components/PartyStartBar';
 import { PartyShareCard } from './components/PartyShareCard';
 import { PartyHostHandover } from './components/PartyHostHandover';
 import { PartyDirectLinkCard } from './components/PartyDirectLinkCard';
-import { PartyStammtischCard } from './components/PartyStammtischCard';
 import { PartyPlayedTonightCard } from './components/PartyPlayedTonightCard';
 import { PartyPlayerRoster } from './components/PartyPlayerRoster';
-import { PartyGameSelection } from './components/PartyGameSelection';
 import { usePartyLobbyController } from './hooks/usePartyLobbyController';
 import { PartyRoomNotices } from '../../modules/party';
 
@@ -37,8 +38,10 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({ initialRoomId }) => {
     setPickerOpen,
     handleSaveName,
     handleSaveCustomRoom,
-    handleLaunchGame,
+    handlePickGame,
   } = lobby;
+
+  const invitation = <PartyShareCard lobby={lobby} />;
 
   return (
     <Box
@@ -47,11 +50,18 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({ initialRoomId }) => {
         minHeight: 0,
         overflowY: 'auto',
         WebkitOverflowScrolling: 'touch',
-        py: { xs: 1.5, sm: 3 },
+        pt: { xs: 1.5, sm: 3 },
+        // At most the strip `StartGameBar` covers below itself.
+        pb: 1.5,
         px: { xs: 1, sm: 2 },
       }}
     >
-      <Container maxWidth="md" disableGutters>
+      <Container
+        maxWidth="md"
+        disableGutters
+        // Full height, so the start bar is at the bottom of a short page too.
+        sx={{ minHeight: '100%', display: 'flex', flexDirection: 'column' }}
+      >
         <Paper
           elevation={0}
           sx={{
@@ -67,35 +77,25 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({ initialRoomId }) => {
           ) : (
             <>
               <PartyRoomNotices roomId={lobby.roomId} showHostAway={false} />
-
               <PartyEncryptedRoomNotice roomId={lobby.roomId} />
-
-              <PartyDirectLinkCard roomId={lobby.roomId} isHost={lobby.amIHost} />
-
-              <PartyActiveGameBanner lobby={lobby} />
-
               <PartyRoomHeader lobby={lobby} />
-
+              <PartyActiveGameBanner lobby={lobby} />
+              <PartyGuestStatus lobby={lobby} />
+              <PartyDirectLinkCard roomId={lobby.roomId} isHost={lobby.amIHost} />
+              <PartyNamePrompt lobby={lobby} />
               <PartyPendingGame lobby={lobby} />
-
-              <PartyStammtischCard lobby={lobby} />
-
-              <PartyServerInfoCard lobby={lobby} />
-
-              <PartyHostHandover lobby={lobby} />
-
-              <PartyShareCard lobby={lobby} />
-
+              {/* The host needs the invitation first; a guest is already in. */}
+              {lobby.amIHost && invitation}
               <PartyPlayerRoster lobby={lobby} />
-
+              {!lobby.amIHost && invitation}
+              <PartyHostHandover lobby={lobby} />
               <PartyPlayedTonightCard roomId={lobby.roomId} />
-
-              <Divider sx={{ my: 3 }} />
-
-              <PartyGameSelection lobby={lobby} />
+              <PartyRoomOptions lobby={lobby} />
             </>
           )}
         </Paper>
+        <Box flexGrow={1} />
+        {!lobby.removed && <PartyStartBar lobby={lobby} />}
 
         <EditPlayerNameDialog
           open={editNameOpen}
@@ -116,7 +116,7 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({ initialRoomId }) => {
         <PartyGamePickerModal
           open={pickerOpen}
           onClose={() => setPickerOpen(false)}
-          onSelectGame={handleLaunchGame}
+          onSelectGame={handlePickGame}
         />
       </Container>
     </Box>

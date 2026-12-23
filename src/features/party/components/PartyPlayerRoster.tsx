@@ -2,7 +2,7 @@
  * Players in the room [ID: COMP-PARTY-PLAYER-ROSTER]
  */
 import React from 'react';
-import { alpha, Box, Chip, FormControlLabel, Switch, Tooltip, Typography } from '@mui/material';
+import { alpha, Box, Button, Chip, Tooltip, Typography } from '@mui/material';
 import { EmptyState } from '../../../components/common/EmptyState';
 import StarsRoundedIcon from '@mui/icons-material/StarsRounded';
 import VolunteerActivismRoundedIcon from '@mui/icons-material/VolunteerActivismRounded';
@@ -12,34 +12,46 @@ import PersonRemoveRoundedIcon from '@mui/icons-material/PersonRemoveRounded';
 import { useTranslation } from 'react-i18next';
 import { universalPartyManager } from '../../../modules/party';
 import type { PartyLobbyController } from '../hooks/usePartyLobbyController';
-import { transitionOf } from '../../../lib/motion';
 import { PlayerAvatar } from '../../../components/common/PlayerAvatar';
-import { onHover } from '../../../lib/hover';
 
 export const PartyPlayerRoster: React.FC<{ lobby: PartyLobbyController }> = ({ lobby }) => {
   const { t } = useTranslation();
-  const { setEditNameOpen, setEditNameInput, players, amIHost, removePlayer, setWatching } = lobby;
-  const { setAcceptHelp } = lobby;
+  const { setEditNameOpen, setEditNameInput, players, amIHost, removePlayer } = lobby;
   const me = players.find((p) => p.id === universalPartyManager.getMyPlayerId());
   return (
     <>
       {/* Connected Players Roster */}
-      <Box mb={3.5}>
+      <Box mb={2}>
         <Box
           display="flex"
+          flexWrap="wrap"
           justifyContent="space-between"
-          alignItems={{ xs: 'flex-start', sm: 'center' }}
-          flexDirection={{ xs: 'column', sm: 'row' }}
+          alignItems="center"
           columnGap={1}
-          mb={1.5}
+          mb={1}
         >
           <Typography variant="subtitle2" color="text.secondary" fontWeight={700}>
             {t('party.connectedPlayers')} ({players.length})
           </Typography>
-          <Typography variant="caption" color="text.secondary">
-            {t('party.stayConnectedHint')}
-          </Typography>
+          {me && (
+            <Button
+              size="small"
+              startIcon={<EditRoundedIcon />}
+              onClick={() => {
+                setEditNameInput(me.name);
+                setEditNameOpen(true);
+              }}
+              sx={{ minHeight: 44 }}
+            >
+              {t('party.editNameTooltip')}
+            </Button>
+          )}
         </Box>
+        {lobby.stammtisch.isStammtisch && !lobby.stammtisch.othersHere && (
+          <Typography variant="body2" color="text.secondary" mb={1}>
+            {t('party.stammtisch.waiting')}
+          </Typography>
+        )}
 
         <Box display="flex" flexWrap="wrap" gap={1.5}>
           {players.map((p) => {
@@ -79,34 +91,11 @@ export const PartyPlayerRoster: React.FC<{ lobby: PartyLobbyController }> = ({ l
                     )}
                   </Box>
                 }
-                onDelete={
-                  isMe
-                    ? () => {
-                        setEditNameInput(p.name);
-                        setEditNameOpen(true);
-                      }
-                    : amIHost
-                      ? () => removePlayer(p.id)
-                      : undefined
-                }
+                onDelete={!isMe && amIHost ? () => removePlayer(p.id) : undefined}
                 deleteIcon={
-                  isMe ? (
-                    <Tooltip title={t('party.editNameTooltip')}>
-                      <EditRoundedIcon fontSize="small" sx={{ color: 'primary.text' }} />
-                    </Tooltip>
-                  ) : amIHost ? (
-                    <Tooltip title={t('party.removePlayer')}>
-                      <PersonRemoveRoundedIcon fontSize="small" />
-                    </Tooltip>
-                  ) : undefined
-                }
-                onClick={
-                  isMe
-                    ? () => {
-                        setEditNameInput(p.name);
-                        setEditNameOpen(true);
-                      }
-                    : undefined
+                  <Tooltip title={t('party.removePlayer')}>
+                    <PersonRemoveRoundedIcon fontSize="small" />
+                  </Tooltip>
                 }
                 variant="outlined"
                 sx={{
@@ -120,22 +109,7 @@ export const PartyPlayerRoster: React.FC<{ lobby: PartyLobbyController }> = ({ l
                       ? alpha(theme.palette.primary.main, 0.1)
                       : theme.palette.background.default,
                   boxShadow: 'none',
-                  cursor: isMe ? 'pointer' : 'default',
                   opacity: lobby.stammtisch.isAway(p.id) ? 0.55 : 1,
-                  transition: transitionOf(['background-color', 'border-color', 'box-shadow']),
-                  ...onHover(
-                    isMe
-                      ? {
-                          bgcolor: (theme) => alpha(theme.palette.primary.main, 0.16),
-                        }
-                      : {},
-                    {
-                      bgcolor: (theme) =>
-                        isMe
-                          ? alpha(theme.palette.primary.main, 0.1)
-                          : theme.palette.background.default,
-                    },
-                  ),
                 }}
               />
             );
@@ -143,46 +117,6 @@ export const PartyPlayerRoster: React.FC<{ lobby: PartyLobbyController }> = ({ l
 
           {players.length === 0 && <EmptyState dense message={t('party.waitingForGuests')} />}
         </Box>
-
-        {me && !me.spectator && (
-          <FormControlLabel
-            sx={{ mt: 1.5, display: 'flex' }}
-            control={
-              <Switch
-                checked={Boolean(me.helpers)}
-                onChange={(e) => setAcceptHelp(e.target.checked)}
-              />
-            }
-            label={
-              <Typography variant="body2">
-                {t('party.help.accept')}
-                <Typography variant="caption" color="text.secondary" component="span" ml={1}>
-                  {t('party.help.acceptHint')}
-                </Typography>
-              </Typography>
-            }
-          />
-        )}
-
-        {me && (
-          <FormControlLabel
-            sx={{ mt: 1.5 }}
-            control={
-              <Switch
-                checked={Boolean(me.spectator)}
-                onChange={(e) => setWatching(e.target.checked)}
-              />
-            }
-            label={
-              <Typography variant="body2">
-                {t('party.watchOnly')}
-                <Typography variant="caption" color="text.secondary" component="span" ml={1}>
-                  {t('party.watchOnlyHint')}
-                </Typography>
-              </Typography>
-            }
-          />
-        )}
       </Box>
     </>
   );

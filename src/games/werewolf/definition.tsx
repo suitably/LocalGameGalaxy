@@ -16,7 +16,7 @@ export const definition = defineGame({
   kind: 'game',
   area: 'party',
   modes: ['pass_and_play', 'party_room'],
-  party: { gameType: 'werewolf', descKey: 'party.werewolf_desc' },
+  party: { gameType: 'werewolf', descKey: 'party.werewolf_desc', minPlayers: 4 },
   listing: 'hub',
   icon: <SportsEsportsIcon sx={{ fontSize: 72, mb: 2 }} />,
   component: <Page />,

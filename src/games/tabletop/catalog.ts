@@ -26,7 +26,8 @@ const starter = (id: string, i18n: string, title: string, area: AreaId, color: P
     party: { gameType: 'tabletop', route: tabletopPartyRoute },
   }) satisfies CatalogEntry;
 
-const cardGame = (id: string, title: string, color: PieceColor) =>
+/** `minPlayers` repeats the rule script's number (checked by `catalog.test.ts`). */
+const cardGame = (id: string, title: string, color: PieceColor, minPlayers = 2) =>
   ({
     id,
     kind: 'game',
@@ -38,7 +39,7 @@ const cardGame = (id: string, title: string, color: PieceColor) =>
     modes: TABLE_MODES,
     listing: 'cards',
     launch: { type: 'tabletop' },
-    party: { gameType: 'tabletop', route: tabletopPartyRoute },
+    party: { gameType: 'tabletop', route: tabletopPartyRoute, minPlayers },
   }) satisfies CatalogEntry;
 
 export const TABLETOP_ENTRIES: CatalogEntry[] = [
@@ -48,8 +49,8 @@ export const TABLETOP_ENTRIES: CatalogEntry[] = [
   starter('checkers', 'checkers', 'Dame / Checkers', 'puzzle', 'green'),
   cardGame('schwimmen', 'Schwimmen', 'teal'),
   cardGame('durak', 'Durak', 'red'),
-  cardGame('arschloch', 'Arschloch', 'purple'),
-  cardGame('skat', 'Skat', 'blue'),
+  cardGame('arschloch', 'Arschloch', 'purple', 3),
+  cardGame('skat', 'Skat', 'blue', 3),
   cardGame('maumau', 'Mau-Mau', 'orange'),
   cardGame('schwarzer-peter', 'Schwarzer Peter', 'green'),
   cardGame('golf', 'Golf', 'teal'),
