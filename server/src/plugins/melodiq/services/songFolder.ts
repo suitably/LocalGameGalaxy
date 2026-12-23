@@ -6,7 +6,7 @@ import { cleanUploadName, findScoreFiles, isScoreFileName } from '../../../utils
 import { withKeyLock } from '../../../utils/keyedLock';
 import { readParts } from './partSettings';
 import { sourceField } from './songSource';
-import { copySongId } from './songIds';
+import { ownsMetaId } from './songIds';
 import type { ScorePartSettings, Song, SongSource } from '../../../core/types';
 
 /**
@@ -62,7 +62,7 @@ export interface SongRecordingFile {
 
 export type UploadKind = 'score' | 'recording';
 
-const newSongId = (): string => crypto.randomBytes(12).toString('hex');
+export const newSongId = (): string => crypto.randomBytes(12).toString('hex');
 
 function isRecordingFileName(name: string): boolean {
   const lower = name.toLowerCase();
@@ -144,12 +144,15 @@ export async function readSongMeta(folder: string): Promise<SongMeta | null> {
   }
 }
 
-/** The song's `song.json`, else what it would hold now (the song's current id, title, artist). */
+/**
+ * The song's `song.json`, else what it would hold now (title, artist and the current id, which is
+ * left out when the folder's first `.txt` would take it from this song).
+ */
 export async function songMetaOf(song: Song): Promise<SongMeta> {
   return (
     (await readSongMeta(song.folder)) ?? {
       version: 1,
-      id: song.id,
+      id: (await ownsMetaId(song)) ? song.id : '',
       title: song.title,
       artist: song.artist,
       labels: {},
@@ -298,51 +301,6 @@ export async function readScoreOnlySong(dir: string, dirFiles: string[]): Promis
     partSettings: meta.parts,
     searchString: `${meta.title} ${meta.artist}`.toLowerCase(),
   };
-}
-
-/**
- * A valid `song.json` id is the song's id, with or without `.txt` (it survives a `.txt` being
- * added or the folder renamed); only the folder's first `.txt` takes it, so ids stay unique.
- */
-export function storedSongId(meta: SongMeta | null, dirFiles: string[], txtPath: string): string {
-  const firstTxt = dirFiles.filter((f) => f.toLowerCase().endsWith('.txt')).sort()[0];
-  return meta?.id && firstTxt === path.basename(txtPath) ? meta.id : '';
-}
-
-/** Replaces an id from before #1290 in the song's `song.json`, so the new one survives a rename. */
-export async function replaceLegacyMetaId(song: Song): Promise<void> {
-  if (!song.legacyId) return;
-  await inSongFolder(song.folder, async () => {
-    const meta = await readSongMeta(song.folder);
-    if (!meta || meta.id !== song.legacyId) return;
-    await writeSongMeta(song.folder, { ...meta, id: song.id });
-  }).catch((e: unknown) =>
-    console.warn(
-      `[Scanner] Could not update ${SONG_META_FILE} in ${song.folder}:`,
-      e instanceof Error ? e.message : e,
-    ),
-  );
-}
-
-/** A copied folder carries the same `song.json` id: the later one (by path) gets a new id. */
-export async function dedupeSongIds(songs: Song[]): Promise<void> {
-  const seen = new Set<string>();
-  for (const song of [...songs].sort((a, b) => a.folder.localeCompare(b.folder))) {
-    if (!seen.has(song.id)) {
-      seen.add(song.id);
-      continue;
-    }
-    const meta = await readSongMeta(song.folder);
-    if (!meta || meta.id !== song.id) {
-      // the same folder in two library directories: nothing is stored, so the path decides
-      song.id = copySongId(song);
-      seen.add(song.id);
-      continue;
-    }
-    song.id = newSongId();
-    seen.add(song.id);
-    await writeSongMeta(song.folder, { ...meta, id: song.id }).catch(() => undefined);
-  }
 }
 
 /** Files that make a folder a song: a karaoke `.txt`, sheet music or `song.json` (#568). */

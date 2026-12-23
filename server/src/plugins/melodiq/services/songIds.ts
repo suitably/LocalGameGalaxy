@@ -88,3 +88,14 @@ export const toCurrentSongIds = (ids: string[], former: Map<string, string[]>): 
   ids.some((id) => former.has(id))
     ? [...new Set(ids.flatMap((id) => former.get(id) ?? [id]))]
     : ids;
+
+/** The `.txt` of a folder that takes the id in its `song.json`: the first by name. */
+export const firstTxtOf = (dirFiles: string[]): string | undefined =>
+  dirFiles.filter((f) => f.toLowerCase().endsWith('.txt')).sort()[0];
+
+/** Whether the folder's `song.json` id is this song's. */
+export async function ownsMetaId(song: Song): Promise<boolean> {
+  if (!song.txtPath) return true;
+  const files = await fs.promises.readdir(song.folder).catch(() => []);
+  return firstTxtOf(files) === path.basename(song.txtPath);
+}

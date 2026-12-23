@@ -7,14 +7,13 @@ import type { Song, SongScore } from '../../../core/types';
 import { findScoreFiles } from '../../../utils/scoreFiles';
 import {
   SONG_FOLDER_GLOBS,
-  dedupeSongIds,
   findRecordingFiles,
+  inSongFolder,
   libraryFor,
   readScoreOnlySong,
   readSongMeta,
-  replaceLegacyMetaId,
-  storedSongId,
 } from './songFolder';
+import { clearMetaId, dedupeSongIds, replaceLegacyMetaId, storedSongId } from './songMetaId';
 import { keepIdDistinct, songIdsOf } from './songIds';
 import { migrateLibrarySongIds } from './songLibrary';
 import { extractYouTubeId } from './ultrastarTxt';
@@ -41,8 +40,7 @@ export async function parseSongFile(txtPath: string, libraryPath?: string): Prom
   }
   const dir = path.dirname(txtPath);
 
-  const effectiveLibraryPath =
-    libraryPath || (serverConfig.directories || []).find((d) => txtPath.startsWith(d)) || dir;
+  const effectiveLibraryPath = libraryPath || libraryFor(txtPath) || dir;
 
   let relativePath = path.relative(effectiveLibraryPath, dir);
   if (relativePath === '') relativePath = '.';
@@ -243,6 +241,21 @@ export async function parseSongFile(txtPath: string, libraryPath?: string): Prom
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /**
+ * A `.txt` added before the one that had the `song.json` id (`Song [DUET].txt` before `Song.txt`)
+ * would take that id: it stays with its song, and the first `.txt` gets its own.
+ */
+async function returnTakenId(songs: Song[], library?: string): Promise<void> {
+  const [first, ...later] = songs;
+  if (!first || !later.some((s) => s.id === first.id || s.legacyId === first.id)) return;
+  try {
+    await inSongFolder(first.folder, () => clearMetaId(first.folder, first.id));
+    songs[0] = (await parseSongFile(first.txtPath, library)) ?? first;
+  } catch (e: unknown) {
+    console.warn(`[Scanner] Could not update song.json in ${first.folder}:`, errorText(e));
+  }
+}
+
+/**
  * The songs of one folder: one per valid karaoke `.txt`; without one, a song of its sheet music
  * and `song.json`, unless the folder is a library root (loose files there are not a song).
  */
@@ -259,6 +272,7 @@ async function readSongFolder(dir: string, libraryPath?: string): Promise<Song[]
       // Ignore individual song parse error
     }
   }
+  await returnTakenId(songs, library);
   if (songs.length > 0) return songs;
   if (library && path.resolve(library) === path.resolve(dir)) return [];
   const song = await readScoreOnlySong(dir, dirFiles);
