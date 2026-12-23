@@ -86,9 +86,11 @@ const NOT_REPLACEABLE = new Set(['EBUSY', 'EXDEV', 'EPERM', 'EACCES', 'EROFS']);
  * Writes `text` to a temporary file and renames it, so that a crash or a full disk leaves the old
  * file. Mode, owner and a symbolic link stay. Where the file cannot be replaced (mounted alone into
  * a container, folder not writable), it is written in place.
+ * @throws EACCES or EPERM for a file made read-only: a rename would replace it all the same
  */
 export function writeConfigFile(file: string, text: string): void {
   const current = fs.existsSync(file) ? fs.statSync(file) : null;
+  if (current) fs.accessSync(file, fs.constants.W_OK);
   const target = current ? fs.realpathSync(file) : file;
   const temp = `${target}.tmp`;
   fs.mkdirSync(path.dirname(target), { recursive: true });

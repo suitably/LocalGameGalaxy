@@ -163,3 +163,16 @@ test(
     assert.strictEqual(fs.statSync(real).mode & 0o777, 0o600);
   },
 );
+
+test(
+  'a save leaves a read-only file alone',
+  // Root may write to any file, whatever its mode.
+  { skip: process.getuid?.() === 0 },
+  (t) => {
+    const { file, create } = manager(t, '{"token":"t"}');
+    fs.chmodSync(file, 0o444);
+    create().createApiKey('phone');
+    assert.strictEqual(fs.readFileSync(file, 'utf-8'), '{"token":"t"}');
+    assert.deepStrictEqual(fs.readdirSync(path.dirname(file)), ['config.json']);
+  },
+);
