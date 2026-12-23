@@ -17,21 +17,21 @@ import { PlayerManagerCard, useLobbyPlayers } from '../../../../modules/player-m
 import { newSeed } from '../../logic/rng';
 import { getScript } from '../logic/scriptRegistry';
 import { moveAllowed, sessionReducer, sessionView } from '../logic/session';
-import { loadSession, saveSession } from '../logic/sessionStore';
+import { LOCAL_SCOPE, loadSession, saveSession } from '../logic/sessionStore';
 import { useScriptedHeader } from '../hooks/useScriptedHeader';
 import { CardTable } from './CardTable';
 import { ScriptOptionSwitches } from './ScriptOptionSwitches';
 import { useTablePreset, useTableSettings } from '../hooks/useTableSettings';
 import type { ScriptOptions } from '../logic/scriptTypes';
 
-const SCOPE = 'local';
-
 export const LocalScriptedGame: React.FC<{ scriptId: string }> = ({ scriptId }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const script = getScript(scriptId)!;
-  const [state, dispatch] = useReducer(sessionReducer, scriptId, (id) => loadSession(id, SCOPE));
-  useEffect(() => saveSession(SCOPE, state), [state]);
+  const [state, dispatch] = useReducer(sessionReducer, scriptId, (id) =>
+    loadSession(id, LOCAL_SCOPE),
+  );
+  useEffect(() => saveSession(LOCAL_SCOPE, state), [state]);
 
   const lobby = useLobbyPlayers({
     shared: true,
