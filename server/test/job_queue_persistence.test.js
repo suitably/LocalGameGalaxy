@@ -33,13 +33,13 @@ test('Download and separator job queues survive a server restart (#943)', async 
   const queue = require('../dist/plugins/melodiq/services/queueManager.js');
   const { resumeJob } = require('../dist/plugins/melodiq/services/jobStore.js');
 
-  // a yt-dlp stub first in PATH: every call succeeds and writes nothing
+  // a yt-dlp stub first in PATH: every call succeeds
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'melodiq-jobs-'));
   const bin = path.join(tmp, 'bin');
   const library = path.join(tmp, 'library');
   fs.mkdirSync(bin);
   fs.mkdirSync(library);
-  fs.writeFileSync(path.join(bin, 'yt-dlp'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+  fs.copyFileSync(path.join(__dirname, '../test-support/yt-dlp.sh'), path.join(bin, 'yt-dlp'));
   const before = {
     PATH: process.env.PATH,
     autoVocalSeparation: serverConfig.autoVocalSeparation,
@@ -91,10 +91,16 @@ test('Download and separator job queues survive a server restart (#943)', async 
   ];
   const kept = ['Band - running-cover.jpg', 'Other - Song.m4a.part'];
   for (const f of [...partial, ...kept]) fs.writeFileSync(path.join(songDir, f), 'x');
+  const partialDir = (dir) => {
+    fs.mkdirSync(path.join(dir, '.download'));
+    fs.writeFileSync(path.join(dir, '.download', 'video.mp4.part'), 'x');
+  };
+  partialDir(songDir);
   // the job interrupted a third time is not started again, but its partial file goes as well
   const loopingDir = path.join(library, 'Band - looping');
   fs.mkdirSync(loopingDir);
   fs.writeFileSync(path.join(loopingDir, 'Band - looping.m4a.part'), 'x');
+  partialDir(loopingDir);
   const givenUpDir = path.join(library, 'Band - given up');
   fs.mkdirSync(givenUpDir);
   const now = Date.now();
@@ -184,7 +190,7 @@ test('Download and separator job queues survive a server restart (#943)', async 
     // song.json: the finished download stored where it fetched the song from (Q41)
     assert.deepStrictEqual(
       fs.readdirSync(songDir).sort(),
-      [...kept, 'Band - running.txt', 'song.json'].sort(),
+      [...kept, 'Band - running.m4a', 'Band - running.txt', 'song.json'].sort(),
     );
     const { source } = JSON.parse(fs.readFileSync(path.join(songDir, 'song.json'), 'utf-8'));
     assert.match(source.youtubeUrl, /^https?:\/\//);

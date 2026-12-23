@@ -14,15 +14,19 @@ const GATE = [
 ];
 
 // They read and write at the same moments as the real tools: the aligner reads the `.txt` first
-// and writes all of it at the end.
+// and writes all of it at the end. yt-dlp keeps a file that is already there and succeeds; what it
+// downloads names the URL.
 const STUBS = {
   'yt-dlp': [
     'out=""; prev=""',
     'for a in "$@"; do [ "$prev" = "-o" ] && out="$a"; prev="$a"; done',
+    'case "$*" in *--write-thumbnail*) echo cover > "$out.jpg"; exit 0 ;; esac',
+    '[ -e "$out" ] && { echo "[download] $out has already been downloaded"; exit 0; }',
     'case "$*" in',
-    '  *--write-thumbnail*) echo cover > "$out.jpg" ;;',
-    '  *--extract-audio*) gate audio; echo "new recording" > "$out" ;;',
-    '  *--merge-output-format*) gate video; echo video > "$out" ;;',
+    '  *--extract-audio*) gate audio; echo "audio of $prev" > "$out" ;;',
+    '  *--merge-output-format*broken) echo half > "$out.part"; exit 1 ;;',
+    '  *--merge-output-format*nothing) ;;',
+    '  *--merge-output-format*) gate video; echo "video of $prev" > "$out" ;;',
     'esac',
   ],
   python3: [
@@ -131,6 +135,7 @@ test('Jobs and edits of one song at the same time keep each other (#1299)', asyn
     return {
       id,
       dir,
+      read: (file) => fs.readFileSync(path.join(dir, file), 'utf-8').trim(),
       lines: () => fs.readFileSync(txtPath, 'utf-8').split('\n'),
       cached: () => getSongCache().find((s) => s.txtPath === txtPath),
     };
@@ -141,7 +146,7 @@ test('Jobs and edits of one song at the same time keep each other (#1299)', asyn
       return (job.status === 'done' || job.status === 'error') && job;
     }, url);
   /** Starts "change video"; resolves to a function that waits for its end. */
-  const changeVideo = async (song, request = {}) => {
+  const changeVideo = async (song, request = {}, status = 'done') => {
     const { jobIds } = await send('POST', '/api/usdb/download', [
       {
         songId: song.id,
@@ -153,7 +158,7 @@ test('Jobs and edits of one song at the same time keep each other (#1299)', asyn
     ]);
     return async () => {
       const job = await finished(`/api/usdb/status/${jobIds[0]}`);
-      assert.strictEqual(job.status, 'done', job.error);
+      assert.strictEqual(job.status, status, job.error);
       return job;
     };
   };
@@ -317,6 +322,87 @@ test('Jobs and edits of one song at the same time keep each other (#1299)', asyn
       await changeVideo(song)
     )();
     assertHas(song, '#MP3:s.mp3');
+  });
+
+  const video = (id) => ({ youtubeUrl: `https://youtu.be/${id}` });
+  /** The song's video as a client gets it: its URL and the content behind it. */
+  const served = async (song) => {
+    const { video: url } = await send('GET', `/api/songs/${song.id}`);
+    const res = await app.request(url, { headers: authorization });
+    assert.strictEqual(res.status, 200);
+    return { url, content: (await res.text()).trim() };
+  };
+
+  await t.test('changing the video again shows the new one (#1321)', async () => {
+    const song = await newSong();
+    await (
+      await changeVideo(song, video('first'))
+    )();
+    const first = await served(song);
+    assert.strictEqual(first.content, 'video of https://youtu.be/first');
+    await (
+      await changeVideo(song, video('second'))
+    )();
+    const second = await served(song);
+    assert.strictEqual(second.content, 'video of https://youtu.be/second');
+    // browsers keep a media URL for a week
+    assert.notStrictEqual(second.url, first.url);
+    assert.strictEqual((await served(song)).url, second.url);
+    assertHas(song, '#VIDEO:s.mp4', '#MP3:s.mp3');
+    assert.ok(!fs.existsSync(path.join(song.dir, '.download')));
+  });
+
+  await t.test('replacing the audio again takes the new recording (#1321)', async () => {
+    const song = await newSong();
+    for (const id of ['first', 'second']) {
+      await (
+        await changeVideo(song, { ...video(id), skipAudio: false })
+      )();
+      assert.strictEqual(song.read('s.m4a'), `audio of https://youtu.be/${id}`);
+      assert.strictEqual(song.read('s.mp4'), `video of https://youtu.be/${id}`);
+    }
+  });
+
+  for (const id of ['broken', 'nothing']) {
+    await t.test(`a failed download (${id}) keeps the old video and audio (#1321)`, async () => {
+      const song = await newSong(TXT.replace('old.mp4', 's.mp4'), ['s.mp3', 's.mp4']);
+      const before = song.lines();
+      await (
+        await changeVideo(song, { ...video(id), skipAudio: false }, 'error')
+      )();
+      assert.strictEqual(song.read('s.mp4'), 'x');
+      assert.strictEqual(song.read('s.mp3'), 'x');
+      assert.deepStrictEqual(song.lines(), before);
+      assert.deepStrictEqual(
+        fs.readdirSync(song.dir).filter((f) => !f.endsWith('-cover.jpg')),
+        ['s.mp3', 's.mp4', 's.txt'],
+      );
+    });
+  }
+
+  await t.test('a video that is the audio of the song is not overwritten (#1321)', async () => {
+    const song = await newSong(TXT.replace('s.mp3', 's.mp4').replace('old.mp4', 's.mp4'), [
+      's.mp4',
+    ]);
+    for (const id of ['first', 'second']) {
+      await (
+        await changeVideo(song, video(id))
+      )();
+      assertHas(song, '#MP3:s.mp4', '#VIDEO:s-video.mp4');
+      assert.strictEqual(song.read('s.mp4'), 'x');
+      assert.strictEqual(song.read('s-video.mp4'), `video of https://youtu.be/${id}`);
+    }
+  });
+
+  await t.test('nor is one that another song in the folder has as audio (#1321)', async () => {
+    const song = await newSong();
+    fs.writeFileSync(path.join(song.dir, 's.mp4'), 'x');
+    fs.writeFileSync(path.join(song.dir, 'duet.txt'), TXT.replace('s.mp3', 'S.MP4'));
+    await (
+      await changeVideo(song)
+    )();
+    assertHas(song, '#VIDEO:s-video.mp4');
+    assert.strictEqual(song.read('s.mp4'), 'x');
   });
 
   await t.test('headers of a .txt without notes stay too', async () => {
