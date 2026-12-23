@@ -14,6 +14,7 @@ import { advanceMisses, advanceSinging } from '../stage/engine/advance';
 import { playLane, playPitch, type PlayAt } from '../stage/engine/input';
 import { StageEngine } from '../stage/engine/StageEngine';
 import type { StageSound } from '../stage/engine/types';
+import { lowerBound } from '../stage/logic/charts';
 import { padLane } from '../stage/logic/drumLanes';
 import { pendingNotes } from '../stage/logic/judging';
 import { toStageTime } from './logic/clockSync';
@@ -110,10 +111,14 @@ export class PultEngine extends StageEngine {
     if (!this.song || !clock || stageNow === null || clock.songKey !== this.songKey) return;
     const target = stageBeatAt(clock, stageNow);
     if (clock.pass !== this.stagePass) {
-      // the stage started a pass over or jumped: go there without judging what lies between
+      // the stage started a pass over or jumped: go there without judging what lies between. Notes
+      // count from the stage's new beat, which this pult reaches later (latency) or is already past
+      // (network); a pult that joins has no pass yet and starts with what it hears now
+      const from = this.stagePass === undefined ? target : clock.beat;
       this.stagePass = clock.pass;
       this.marks = [];
-      this.rewindTo(target, target);
+      this.rewindTo(target, from);
+      for (const p of this.players) p.missIdx = lowerBound(p.notes, from);
     } else if (target < this.beat - REWIND_BEATS) this.rewindTo(target, target);
     if (this.state !== 'playing') {
       this.beat = target;

@@ -186,13 +186,25 @@ describe('a phone that is gone', () => {
 });
 
 describe('a phone that joins or follows a jump', () => {
-  it('does not judge the notes the stage jumped over', () => {
-    const r = room({ latencyMs: 0, beats: [0, 1, 2, 3, 8, 9] });
+  it.each(LATENCIES)('judges from the note the stage jumped to at %i ms', (latencyMs) => {
+    const r = room({ latencyMs, beats: [0, 2, 3, 5.5, 5.9, 6, 7, 9] });
     r.stage.start();
-    r.until(() => r.stage.beat >= 0.6);
+    r.until(() => r.stage.beat >= 1.5);
     r.stage.seekTo(6);
-    r.until(() => r.stage.beat >= 7);
-    expect(r.player().notes.map((n) => n.judged)).toEqual(['miss', null, null, null, null, null]);
+    r.until(() => r.stage.beat >= 8.5);
+    const judged = r.player().notes.map((n) => n.judged);
+    expect(judged).toEqual(['miss', null, null, null, null, 'miss', 'miss', null]);
+  });
+
+  it('counts the notes again from where the stage jumped back to', () => {
+    const r = room({ latencyMs: 300, beats: [0, 1, 1.9, 2, 3, 8] });
+    r.stage.start();
+    r.until(() => r.stage.beat >= 4.5);
+    expect(r.player().stats.judged).toBe(5);
+    r.stage.seekTo(2);
+    r.until(() => r.stage.beat >= 4.5);
+    // the notes at 2 and 3 once more, not the one at 1.9
+    expect(r.player().stats.judged).toBe(7);
   });
 
   it('does not judge the notes before it got its part', () => {
