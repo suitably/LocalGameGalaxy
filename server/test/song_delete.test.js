@@ -112,6 +112,20 @@ test('Deleting a song takes only its own files (#1291)', async (t) => {
     assert.deepStrictEqual(list('Crlf'), ['b.mp3', 'b.txt']);
   });
 
+  await t.test(
+    'a separated song next to one without stems: all of its audio goes (#1310)',
+    async () => {
+      const stems = ['s_(Vocals).mp3', 's_(Instrumental).mp3'];
+      write('One separated', {
+        's.txt': txtOf('S', ['MP3:s.mp3', `VOCALS:${stems[0]}`, `INSTRUMENTAL:${stems[1]}`]),
+        't.txt': txtOf('T', ['MP3:t.mp3']),
+        ...Object.fromEntries(['s.mp3', 't.mp3', ...stems].map((f) => [f, 'x'])),
+      });
+      await deleteSong('S');
+      assert.deepStrictEqual(list('One separated'), ['t.mp3', 't.txt']);
+    },
+  );
+
   await t.test('stems a .txt names go with it, those of the other song stay', async () => {
     const stems = (n) => [`MP3:${n}.mp3`, `VOCALS:${n}_v.mp3`, `INSTRUMENTAL:${n}_i.mp3`];
     write('Two', {
@@ -122,7 +136,6 @@ test('Deleting a song takes only its own files (#1291)', async (t) => {
       ),
     });
     await deleteSong('A');
-    // `a.mp3` stays: the scan takes the first other audio in the folder as the original of B
-    assert.deepStrictEqual(list('Two'), ['a.mp3', 'b.mp3', 'b.txt', 'b_i.mp3', 'b_v.mp3']);
+    assert.deepStrictEqual(list('Two'), ['b.mp3', 'b.txt', 'b_i.mp3', 'b_v.mp3']);
   });
 });
