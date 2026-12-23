@@ -10,6 +10,7 @@ import {
   buildMinimalTxt,
   hasNotes,
   hasSongHeaders,
+  headerValue,
   rewriteMediaHeaders,
   setHeaders,
   videoHeader,
@@ -84,7 +85,7 @@ export function writeDownloadTxt(
   job: DownloadJob,
   { songDir, safeName }: { songDir: string; safeName: string },
   fetched: string | null,
-  { audio: newAudio, video: newVideo }: NewMedia,
+  { audio: newAudio, video: newVideo, cover: newCover }: NewMedia,
 ): Promise<void> {
   return updateSongTxt(path.join(songDir, `${safeName}.txt`), async (current) => {
     const stems =
@@ -93,8 +94,9 @@ export function writeDownloadTxt(
         : await dropReplacedStems(songDir, safeName, current, newAudio);
     const audio = newAudio ?? keptAudioFile(songDir, safeName, current, job.audioFile);
     if (!audio) job.log.push('⚠️ No audio file found in the song folder.');
-    const coverFile = `${safeName}-cover.jpg`;
-    const cover = fs.existsSync(path.join(songDir, coverFile)) ? coverFile : undefined;
+    // without a new cover the song keeps the one it names, else it takes the one of its name
+    const oldCovers = [headerValue(current, 'COVER'), `${safeName}-cover.jpg`].filter(Boolean);
+    const cover = newCover ?? oldCovers.find((file) => fs.existsSync(path.resolve(songDir, file)));
     // an existing song folder keeps its video when only the audio is downloaded
     const keptVideo = job.songId ? videoHeader(current) : '';
     const keepsText = hasNotes(current) || !hasNotes(fetched);

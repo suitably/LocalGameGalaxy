@@ -4,13 +4,14 @@ import type { DownloadJob } from '../../../core/types';
 import { storeNewAudio } from './downloadAudio';
 import { partialDownloadDir } from './downloadTarget';
 import { isAudioInFolder } from './folderAudio';
+import { newMediaFileName } from './mediaFileName';
 import { inSongFolder } from './songFolder';
 import { spawnYtDlp } from './ytdlp';
 
 /**
- * Audio and video of a download job. yt-dlp keeps a file that already exists and reports success
- * (#1321), so it writes into a sub-folder of its own; the song's files are replaced only when
- * everything is complete, and a failed job leaves them alone [ID: SERVER-MELODIQ-DOWNLOAD-MEDIA]
+ * Cover, audio and video of a download job. yt-dlp keeps a file that already exists and reports
+ * success (#1321), so it writes into a sub-folder of its own; the song's files are replaced only
+ * when everything is complete, and a failed job leaves them alone [ID: SERVER-MELODIQ-DOWNLOAD-MEDIA]
  */
 
 interface MediaTarget {
@@ -51,18 +52,56 @@ async function download(
   return file;
 }
 
+/** Downloads the thumbnail to `<file>.jpg` or so; failures are logged, not thrown. */
+async function downloadCover(
+  ytBin: string,
+  job: DownloadJob,
+  url: string,
+  file: string,
+): Promise<string | null> {
+  job.log.push('🖼️ Downloading cover...');
+  const args = ['--write-thumbnail', '--convert-thumbnails', 'jpg', '--skip-download'];
+  const output = file.replaceAll('%', '%%');
+  try {
+    await spawnYtDlp(ytBin, [...args, '-o', output, '--no-playlist', url], (l) => job.log.push(l));
+    job.progress = 25;
+  } catch (err: unknown) {
+    const reason = err instanceof Error ? err.message : String(err);
+    job.log.push(`⚠️ Failed to download cover: ${reason}`);
+    return null; // what a failed run left may be incomplete: the song keeps its cover
+  }
+  const thumbs = ['.jpg', '.png', '.jpeg', '.webp'].map((ext) => `${file}${ext}`);
+  return thumbs.find((thumb) => fs.existsSync(thumb)) ?? null;
+}
+
 /** What a download put into the song folder. */
 export interface NewMedia {
   /** File name of the new recording; null when the song keeps its audio. */
   audio: string | null;
   /** Value for `#VIDEO`: the MP4's name, the stream URL or '' for no new video. */
   video: string;
+  /** File name of the new cover; null when there is no new one. */
+  cover: string | null;
 }
 
 /** The song's MP4 name; another one while a song of the folder has a file of that name as audio. */
-async function videoFileName({ songDir, safeName }: MediaTarget): Promise<string> {
-  const usual = `${safeName}.mp4`;
-  return (await isAudioInFolder(songDir, usual)) ? `${safeName}-video.mp4` : usual;
+async function videoFileName(target: MediaTarget): Promise<string> {
+  const { songDir, safeName } = target;
+  const isAudio = await isAudioInFolder(songDir, `${safeName}.mp4`);
+  const base = isAudio ? `${safeName}-video` : safeName;
+  return newMediaFileName(target, { base, ext: '.mp4', header: 'VIDEO' });
+}
+
+/** Moves a downloaded cover into the song folder; its file name, or null when that fails. */
+async function storeCover(target: MediaTarget, downloaded: string): Promise<string | null> {
+  const base = `${target.safeName}-cover`;
+  const file = await newMediaFileName(target, { base, ext: '.jpg', header: 'COVER' });
+  try {
+    await fs.promises.rename(downloaded, path.join(target.songDir, file));
+    return file;
+  } catch {
+    return null; // the new audio and video count, also without a new cover
+  }
 }
 
 /** Downloads the media the job asks for and then puts them in the place of the old ones. */
@@ -77,6 +116,8 @@ export async function downloadMedia(
   await fs.promises.rm(partDir, { recursive: true, force: true });
   await fs.promises.mkdir(partDir);
   try {
+    const thumb = await downloadCover(ytBin, job, url, path.join(partDir, 'cover'));
+
     let audio: string | null = null;
     if (job.skipAudio) {
       job.log.push('⏩ Skipping audio download as requested.');
@@ -100,11 +141,12 @@ export async function downloadMedia(
     return await inSongFolder(songDir, async () => {
       const videoFile = video && (await videoFileName(target));
       const newAudio = audio && (await storeNewAudio(target, audio));
-      if (video && videoFile) {
-        await fs.promises.rename(video, path.join(songDir, videoFile));
-        return { audio: newAudio, video: videoFile };
-      }
-      return { audio: newAudio, video: job.videoMode === 'stream' ? url : '' };
+      if (video && videoFile) await fs.promises.rename(video, path.join(songDir, videoFile));
+      return {
+        audio: newAudio,
+        video: videoFile ?? (job.videoMode === 'stream' ? url : ''),
+        cover: thumb && (await storeCover(target, thumb)),
+      };
     });
   } finally {
     await fs.promises.rm(partDir, { recursive: true, force: true });

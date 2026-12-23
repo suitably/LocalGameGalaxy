@@ -1,0 +1,1 @@
+- **Melodiq: "Change video" leaves other songs in the folder alone** (#1351): when a solo and a duet version share a video or cover, only the changed song gets the new ones, also with an uploaded video.
