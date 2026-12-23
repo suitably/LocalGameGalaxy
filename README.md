@@ -62,7 +62,7 @@ The server creates `config.json` (with a random token) on first start. To pre-co
 cp server/config.example.json server/config.json
 ```
 
-`npm run host` starts the server inside `server/`, which is where it looks for `config.json` (otherwise `CONFIG_PATH`, `/app/config` or next to the executable).
+`npm run host` starts the server inside `server/`, which is where it looks for `config.json` (otherwise `CONFIG_PATH`, `/app/config` or next to the executable). With a typo in the file the server does not start; it names the line and leaves the file as it is.
 
 Tokens, environment variables and HTTPS for phones: [Secrets & Local Configuration Guide](docs/tech/secrets-management.md).
 

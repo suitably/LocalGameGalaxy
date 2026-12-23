@@ -8,6 +8,7 @@ import {
   stripLeakedEnvValues,
   type EnvOverrides,
 } from './core/configSources';
+import { ConfigFileError, readConfigFile, writeConfigFile } from './core/configFile';
 import type { DataFolder } from './core/dataFolders';
 
 const defaultConfig: ServerConfigData = {
@@ -58,12 +59,16 @@ export class ConfigManager {
   private currentConfig: ServerConfigData = { ...defaultConfig };
   /** True when this start generated the master token, i.e. the server runs for the first time. */
   private tokenGenerated = false;
+  /** False while the file on disk could not be read: `saveConfig()` must not replace it. */
+  private fileLoaded = false;
 
   constructor() {
     this.loadConfig();
   }
 
+  /** @throws ConfigFileError when config.json exists but cannot be used (#1292) */
   public loadConfig(): void {
+    this.fileLoaded = false;
     const explicitConfigPath = process.env.CONFIG_PATH
       ? path.resolve(process.env.CONFIG_PATH)
       : null;
@@ -113,33 +118,31 @@ export class ConfigManager {
     }
 
     if (foundConfig) {
-      try {
-        const fileContent = fs.readFileSync(foundConfig, 'utf-8');
-        const savedConfig = JSON.parse(fileContent) as Partial<ServerConfigData>;
-        this.fileConfig = { ...defaultConfig, ...savedConfig };
+      const savedConfig = readConfigFile(foundConfig) as Partial<ServerConfigData>;
+      this.fileConfig = { ...defaultConfig, ...savedConfig };
 
-        if (!Array.isArray(this.fileConfig.directories)) {
-          this.fileConfig.directories = [...defaultConfig.directories];
+      if (!Array.isArray(this.fileConfig.directories)) {
+        this.fileConfig.directories = [...defaultConfig.directories];
+      }
+      if (!Array.isArray(this.fileConfig.tabletopDirectories)) {
+        this.fileConfig.tabletopDirectories = [...defaultConfig.tabletopDirectories];
+      }
+      if (!Array.isArray(this.fileConfig.apiKeys)) {
+        this.fileConfig.apiKeys = [...defaultConfig.apiKeys];
+      }
+      if (this.fileConfig.apiKeys.some((key) => typeof key !== 'object' || key === null)) {
+        throw new ConfigFileError(foundConfig, 'every entry of "apiKeys" must be an object { … }');
+      }
+      // Keys from before the dedicated flag keep what they could do: deleting saved tabletop
+      // games was tied to `allowSongDeletion`. Persisted with the next config save.
+      for (const key of this.fileConfig.apiKeys) {
+        if (key.allowTabletopGameDeletion === undefined) {
+          key.allowTabletopGameDeletion = key.allowSongDeletion === true;
         }
-        if (!Array.isArray(this.fileConfig.tabletopDirectories)) {
-          this.fileConfig.tabletopDirectories = [...defaultConfig.tabletopDirectories];
+        // Same for editing song files (#1175).
+        if (key.allowSongEditing === undefined) {
+          key.allowSongEditing = key.allowSongDeletion === true;
         }
-        if (!Array.isArray(this.fileConfig.apiKeys)) {
-          this.fileConfig.apiKeys = [...defaultConfig.apiKeys];
-        }
-        // Keys from before the dedicated flag keep what they could do: deleting saved tabletop
-        // games was tied to `allowSongDeletion`. Persisted with the next config save.
-        for (const key of this.fileConfig.apiKeys) {
-          if (key.allowTabletopGameDeletion === undefined) {
-            key.allowTabletopGameDeletion = key.allowSongDeletion === true;
-          }
-          // Same for editing song files (#1175).
-          if (key.allowSongEditing === undefined) {
-            key.allowSongEditing = key.allowSongDeletion === true;
-          }
-        }
-      } catch (e) {
-        console.error(`[Config] Failed to parse config at ${foundConfig}:`, e);
       }
     } else {
       // Default to explicitConfigPath, or /app/config/config.json if /app/config directory exists, else process.cwd()
@@ -152,6 +155,8 @@ export class ConfigManager {
       }
       console.log(`[Config] Using configuration location: ${this.activeConfigFile}`);
     }
+
+    this.fileLoaded = true;
 
     // Env overrides apply at runtime only and are never persisted (#409).
     this.envOverrides = readEnvOverrides(
@@ -189,19 +194,18 @@ export class ConfigManager {
   }
 
   public saveConfig(): void {
+    if (!this.fileLoaded) {
+      console.error(`[Config] Not saved: ${this.activeConfigFile} could not be read.`);
+      return;
+    }
     try {
       if (fs.existsSync(this.activeConfigFile)) {
         const stat = fs.statSync(this.activeConfigFile);
         if (stat.isDirectory()) {
           return;
         }
-      } else {
-        const parentDir = path.dirname(this.activeConfigFile);
-        if (!fs.existsSync(parentDir)) {
-          fs.mkdirSync(parentDir, { recursive: true });
-        }
       }
-      fs.writeFileSync(this.activeConfigFile, JSON.stringify(this.fileConfig, null, 2), 'utf-8');
+      writeConfigFile(this.activeConfigFile, JSON.stringify(this.fileConfig, null, 2));
       console.log('[Config] Saved config to', this.activeConfigFile);
     } catch (e: unknown) {
       const err = e as { code?: string };
@@ -389,9 +393,6 @@ export class ConfigManager {
       >
     > = {},
   ): ApiKey {
-    if (!this.fileConfig.apiKeys) {
-      this.fileConfig.apiKeys = [];
-    }
     const token = crypto.randomBytes(16).toString('hex');
     const id = crypto.randomBytes(8).toString('hex');
     const keyObj: ApiKey = {
@@ -406,7 +407,8 @@ export class ConfigManager {
       allowSongEditing: extra.allowSongEditing === true,
       createdAt: new Date().toISOString(),
     };
-    this.fileConfig.apiKeys.push(keyObj);
+    // A new array: without saved keys the current one is that of `defaultConfig`.
+    this.fileConfig.apiKeys = [...this.fileConfig.apiKeys, keyObj];
     this.refreshEffectiveConfig();
     this.saveConfig();
     return keyObj;
@@ -486,5 +488,16 @@ export class ConfigManager {
   }
 }
 
-export const serverConfig = new ConfigManager();
+/** Starting with defaults would lock out every paired phone, so a broken file ends the start. */
+function loadServerConfig(): ConfigManager {
+  try {
+    return new ConfigManager();
+  } catch (e) {
+    if (!(e instanceof ConfigFileError)) throw e;
+    console.error(`[Config] ${e.message}`);
+    process.exit(1);
+  }
+}
+
+export const serverConfig = loadServerConfig();
 export default serverConfig;
