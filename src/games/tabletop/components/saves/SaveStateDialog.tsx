@@ -102,6 +102,7 @@ export const SaveStateDialog: React.FC<Props> = ({ open, onClose, gameName, save
             title={t('games.tabletop.saves.localList')}
             saves={saves.localSaves.map((s) => ({ ...s, mine: true }))}
             busy={saves.busy}
+            loadingId={saves.loadingId}
             onLoad={(id) => setPending({ kind: 'load', target: 'local', id })}
             onDelete={(id) => setPending({ kind: 'delete', target: 'local', id })}
           />
@@ -110,6 +111,7 @@ export const SaveStateDialog: React.FC<Props> = ({ open, onClose, gameName, save
               title={t('games.tabletop.saves.serverList')}
               saves={saves.serverSaves}
               busy={saves.busy}
+              loadingId={saves.loadingId}
               filterByOwner
               onLoad={(id) => setPending({ kind: 'load', target: 'server', id })}
               onDelete={(id) => setPending({ kind: 'delete', target: 'server', id })}

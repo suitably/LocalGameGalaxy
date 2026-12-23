@@ -2,12 +2,14 @@ import React from 'react';
 import { Box, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { GameCardItem } from './GameCardItem';
+import type { OpeningGame } from '../../hooks/useGameManager';
 import type { TabletopGameSummary } from '../../logic/types';
 
 interface LocalGamesSectionProps {
   games: TabletopGameSummary[];
   serverConnected: boolean;
   busyId: string | null;
+  opening: OpeningGame | null;
   onPlayParty: (id: string) => void;
   onPlayLocal: (id: string) => void;
   onEdit: (id: string) => void;
@@ -22,6 +24,7 @@ export const LocalGamesSection: React.FC<LocalGamesSectionProps> = ({
   games,
   serverConnected,
   busyId,
+  opening,
   onSaveToServer,
   ...handlers
 }) => {
@@ -45,6 +48,7 @@ export const LocalGamesSection: React.FC<LocalGamesSectionProps> = ({
             {...handlers}
             onSaveToServer={serverConnected ? onSaveToServer : undefined}
             busy={busyId === g.id}
+            opening={opening?.id === g.id ? opening.action : undefined}
           />
         ))}
       </Stack>

@@ -23,6 +23,7 @@ import {
   type ServerSaveEntry,
   type ServerSavePermissions,
 } from '../logic/tabletopServerApi';
+import { useLatestTask } from './useLatestTask';
 import { supportsLocalTemplate, type TableOrigin } from '../logic/gameSource';
 import type { TabletopGameDefinition } from '../logic/types';
 import { generateUUID } from '../../../lib/uuid';
@@ -78,6 +79,9 @@ export function useTableSaves(
   const [serverSaves, setServerSaves] = useState<ServerSaveEntry[]>([]);
   const [permissions, setPermissions] = useState<ServerSavePermissions>(NO_RIGHTS);
   const [busy, setBusy] = useState(false);
+  /** The save that is being loaded onto the table. */
+  const [loadingId, setLoadingId] = useState<string | null>(null);
+  const { start: startLoad, cancel: cancelLoad } = useLatestTask();
   const [error, setError] = useState<string | null>(null);
   /** Listing the server's saves failed (offline, or an older server without save routes). */
   const [serverError, setServerError] = useState<string | null>(null);
@@ -115,6 +119,9 @@ export function useTableSaves(
     };
   }, [active, gameId, serverAvailable, localTemplateAllowed, applyLists]);
 
+  // Closing the dialog or changing the game gives up the save still loading (#1300).
+  useEffect(() => cancelLoad, [active, gameId, cancelLoad]);
+
   /** Runs one action with busy/error handling; resolves true on success. */
   const run = async (action: () => Promise<unknown>): Promise<boolean> => {
     setBusy(true);
@@ -138,13 +145,32 @@ export function useTableSaves(
         : saveStateOnServer(game, name.trim(), overwriteId),
     );
 
-  const load = (target: SaveTarget, id: string) =>
-    run(async () => {
+  /** Puts a save on the table; resolves true when it is there, false when given up or failed. */
+  const load = async (target: SaveTarget, id: string): Promise<boolean> => {
+    const signal = startLoad();
+    const giveUp = () => {
+      setLoadingId(null);
+      setBusy(false);
+    };
+    signal.addEventListener('abort', giveUp);
+    setLoadingId(id);
+    setBusy(true);
+    setError(null);
+    try {
       const loaded = target === 'local' ? (await getNamedSave(id))?.game : await loadServerSave(id);
+      if (signal.aborted) return false;
       if (!loaded) throw new Error('Save not found');
       // keep the id of the running game, so autosave and resume stay on this table
       onLoad({ ...loaded, id: gameId });
-    });
+      return true;
+    } catch (e) {
+      if (!signal.aborted) setError(message(e));
+      return false;
+    } finally {
+      signal.removeEventListener('abort', giveUp);
+      if (!signal.aborted) giveUp();
+    }
+  };
 
   const remove = (target: SaveTarget, id: string) =>
     run(() => (target === 'local' ? deleteNamedSave(id) : deleteServerSave(id)));
@@ -159,6 +185,7 @@ export function useTableSaves(
     serverSaves,
     permissions,
     busy,
+    loadingId,
     error,
     serverError,
     save,

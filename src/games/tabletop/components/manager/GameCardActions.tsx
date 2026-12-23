@@ -4,6 +4,7 @@ import EditIcon from '@mui/icons-material/EditRounded';
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineRounded';
 import ShareIcon from '@mui/icons-material/ShareRounded';
 import { useTranslation } from 'react-i18next';
+import type { OpeningGame } from '../../hooks/useGameManager';
 import type { TabletopGameSummary } from '../../logic/types';
 import { isThirdPartySummary } from '../../logic/shareRules';
 import { ConfirmDialog } from '../../../../components/common/ConfirmDialog';
@@ -18,6 +19,8 @@ export interface GameCardActionsProps {
   onSaveToServer?: (id: string) => void;
   /** A server action for this game is running. */
   busy?: boolean;
+  /** This game is being loaded, to play or to edit it. */
+  opening?: OpeningGame['action'];
   /** Read-only server games cannot be deleted from the app. */
   canDelete?: boolean;
 }
@@ -34,6 +37,7 @@ export const GameCardActions: React.FC<GameCardActionsProps> = ({
   onDelete,
   onSaveToServer,
   busy = false,
+  opening,
   canDelete = true,
 }) => {
   const { t } = useTranslation();
@@ -50,9 +54,16 @@ export const GameCardActions: React.FC<GameCardActionsProps> = ({
     <>
       <Box display="flex" gap={0.5}>
         <Tooltip title={t('common.edit')}>
-          <IconButton size="small" onClick={() => onEdit(game.id)}>
-            <EditIcon fontSize="small" />
-          </IconButton>
+          <span>
+            <IconButton
+              size="small"
+              aria-label={t('common.edit')}
+              loading={opening === 'edit'}
+              onClick={() => onEdit(game.id)}
+            >
+              <EditIcon fontSize="small" />
+            </IconButton>
+          </span>
         </Tooltip>
         <Tooltip title={t('games.tabletop.share')}>
           <IconButton

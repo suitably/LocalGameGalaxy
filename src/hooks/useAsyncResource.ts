@@ -7,8 +7,12 @@ import {
   type SetStateAction,
 } from 'react';
 
-/** Loads `T`; give a new function (`useCallback` with the key as deps) to load a new key. */
-export type AsyncLoader<T> = () => Promise<T>;
+/**
+ * Loads `T`; give a new function (`useCallback` with the key as deps) to load a new key.
+ * `signal` is aborted once nobody waits for this load any more (newer load, loader off, unmount);
+ * a loader that does more than return its result checks it after every wait (#1300).
+ */
+export type AsyncLoader<T> = (signal: AbortSignal) => Promise<T>;
 
 export interface AsyncResource<T> {
   /** Result of the last successful load (`initialData` before it); kept while reloading and on failure. */
@@ -76,9 +80,10 @@ export function useAsyncResource<T>(load: AsyncLoader<T> | null, initialData: T)
       resolveWaiters(request);
       return;
     }
-    let current = true;
+    const controller = new AbortController();
+    const { signal } = controller;
     const settle = (patch: { data: T } | { error: unknown }) => {
-      if (!current) return;
+      if (signal.aborted) return;
       setSettled((prev) =>
         'data' in patch
           ? { generation, request, data: patch.data, error: null }
@@ -86,13 +91,11 @@ export function useAsyncResource<T>(load: AsyncLoader<T> | null, initialData: T)
       );
       resolveWaiters(request);
     };
-    new Promise<T>((resolve) => resolve(load())).then(
+    new Promise<T>((resolve) => resolve(load(signal))).then(
       (data) => settle({ data }),
       (error: unknown) => settle({ error }),
     );
-    return () => {
-      current = false;
-    };
+    return () => controller.abort();
   }, [load, generation, request, resolveWaiters]);
 
   useEffect(() => {

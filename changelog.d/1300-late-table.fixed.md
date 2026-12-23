@@ -1,0 +1,1 @@
+- **Free table: a game that loads slowly no longer replaces the one opened after it, nor its saved progress** (#1300). A saved table or a game picked in "Manage games" that is still loading is dropped when you close the dialog or pick another one, and its button shows that it is loading.
