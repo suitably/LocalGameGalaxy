@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import type { Context, Hono } from 'hono';
 import type { ApiKey, HonoEnv } from './types';
 import { requireAuth, requireMasterToken } from './auth';
+import { readJsonObject } from '../utils/body';
 
 /** How long a pairing code stays valid. */
 const PAIRING_CODE_TTL_MS = 10 * 60 * 1000;
@@ -128,12 +129,8 @@ export function registerPairingRoutes(
 ): void {
   app.post('/api/pair', async (c) => {
     c.header('Cache-Control', 'no-store');
-    let body: { code?: unknown; name?: unknown } = {};
-    try {
-      body = await c.req.json();
-    } catch {
-      // Treated as an empty (invalid) code below.
-    }
+    // an unreadable body counts as an empty (invalid) code below
+    const body = await readJsonObject<{ code: unknown; name: unknown }>(c);
     const code = typeof body.code === 'string' ? body.code.trim() : '';
     const result = store.redeem(code, clientIdOf(c));
     if (result === 'rate_limited') {

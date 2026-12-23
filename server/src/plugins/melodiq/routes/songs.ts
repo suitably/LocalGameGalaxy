@@ -2,6 +2,7 @@ import { Hono, type Context } from 'hono';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serverConfig } from '../../../config';
+import { readJsonObject } from '../../../utils/body';
 import { resolveSecurePath } from '../../../utils/helpers';
 import {
   getSongCache,
@@ -141,8 +142,7 @@ songsRouter.delete('/api/songs/:id', async (c) => {
 songsRouter.put('/api/songs/:id/txt', async (c) => {
   if (!hasPermission(c, 'allowSongEditing')) return c.json(EDIT_DENIED, 403);
   const songId = c.req.param('id');
-  const body = await c.req.json().catch(() => ({}));
-  const { txtContent } = body as { txtContent?: string };
+  const { txtContent } = await readJsonObject<{ txtContent: string }>(c);
 
   if (!txtContent) return c.json({ error: 'Missing txtContent' }, 400);
 

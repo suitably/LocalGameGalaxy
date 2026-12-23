@@ -3,6 +3,7 @@ import type { HonoEnv } from '../../core/types';
 import { requireAuth, requireMasterToken } from '../../core/auth';
 import { clientIdOf, sanitizeDeviceLabel } from '../../core/pairing';
 import { serverConfig } from '../../config';
+import { readJsonObject } from '../../utils/body';
 import { streamFile } from '../../utils/fileStream';
 import { getLocalIp } from '../../utils/helpers';
 import { isForwarded, isLanAddress } from './lan';
@@ -61,12 +62,8 @@ export function registerShareRoutes(app: Hono<HonoEnv>, store: ShareStore): void
 
   app.post('/api/share/redeem', lanOnly, async (c) => {
     c.header('Cache-Control', 'no-store');
-    let body: { code?: unknown; name?: unknown } = {};
-    try {
-      body = await c.req.json();
-    } catch {
-      // Treated as an empty (invalid) code below.
-    }
+    // an unreadable body counts as an empty (invalid) code below
+    const body = await readJsonObject<{ code: unknown; name: unknown }>(c);
     const code = typeof body.code === 'string' ? body.code.trim() : '';
     const result = store.redeem(code, clientIdOf(c), sanitizeDeviceLabel(body.name) || 'Device');
     if (!result.ok) {
