@@ -56,8 +56,8 @@ describe('getOrCreatePlayerName', () => {
     ['en', 'Fox 10'],
   ])('generates a name in the language of the app (%s)', (language, expected) => {
     vi.spyOn(i18n, 'resolvedLanguage', 'get').mockReturnValue(language);
-    // Math.random() = 0 -> first name, number 10
-    vi.spyOn(Math, 'random').mockReturnValue(0);
+    // Only zeros -> first name, number 10
+    vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation((bytes) => bytes);
 
     expect(getOrCreatePlayerName()).toBe(expected);
     expect(storage.get(STORAGE_PLAYER_NAME)).toBe(expected);

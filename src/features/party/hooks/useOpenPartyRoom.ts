@@ -14,7 +14,9 @@ export interface OpenPartyRoom {
 
 function openRoom(): OpenPartyRoom | null {
   const state = universalPartyManager.getRoomState();
-  if (!state) return null;
+  const myId = universalPartyManager.getMyPlayerId();
+  // Taken out of the room by its host: nothing to go back to.
+  if (!state?.players.some((p) => p.id === myId)) return null;
   const { roomId, stammtisch, players } = state;
   const here = stammtisch ? players.filter((p) => universalPartyManager.isPresent(p.id)) : players;
   return { roomId, name: stammtisch, players: here.length };

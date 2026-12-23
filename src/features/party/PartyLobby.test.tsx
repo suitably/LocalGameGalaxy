@@ -14,6 +14,22 @@ vi.mock(
   'mqtt',
   async () => (await import('../../modules/sync/testing/fakeMqttBroker')).fakeMqttModule,
 );
+/** The two-scan direct connection (ADR-0014 path B) needs WebRTC and a camera. */
+const qrHost = vi.hoisted(() => ({ started: false }));
+vi.mock('../../modules/party', async (original) => {
+  const real = await original<typeof import('../../modules/party')>();
+  const acceptScan = () => Promise.resolve('accepted' as const);
+  return {
+    ...real,
+    usePartyQrHost: (...args: Parameters<typeof real.usePartyQrHost>) => {
+      const host = real.usePartyQrHost(...args);
+      return qrHost.started ? { ...host, started: true, acceptScan } : host;
+    },
+  };
+});
+vi.mock('../../components/connection/QRScannerDialog', () => ({
+  QRScannerDialog: ({ open }: { open: boolean }) => open && <p>scanner open</p>,
+}));
 vi.mock('react-i18next', async (original) => ({
   ...(await original<typeof import('react-i18next')>()),
   useTranslation: () => ({
@@ -68,6 +84,7 @@ const joins = (id: string) =>
   });
 
 beforeEach(() => {
+  qrHost.started = false;
   storage.set(STORAGE_KEYS.HOST_ROOM_CODE, ROOM);
   storage.set(STORAGE_KEYS.PARTY_PLAYER_NAME, 'Penguin 22');
   storage.remove(STORAGE_KEYS.PARTY_NAME_ASKED);
@@ -93,6 +110,15 @@ describe('party lobby of the host (#1283)', () => {
     expect(qrShown()).toBe(true);
     joins('cleo');
     expect(qrShown()).toBe(true); // opened by hand: stays until closed by hand
+  });
+
+  it('keeps the answer scanner open when somebody else joins meanwhile', () => {
+    qrHost.started = true;
+    show(<PartyLobby />);
+    click('party.direct.scanGuest');
+    expect(text()).toContain('scanner open');
+    joins('ben');
+    expect(text()).toContain('scanner open');
   });
 
   it('keeps settings folded and does not ask the host for a name', () => {
@@ -169,5 +195,18 @@ describe('the open room on the hub (#1283)', () => {
     expect(text()).toContain('hub.openRoom.players{"count":2}');
     click('party.backToLobby');
     expect(seen.path).toBe(`/party?room=${ROOM}`);
+  });
+
+  it('is gone once the host took this device out of the room', () => {
+    show(<HubRow />);
+    act(() => void universalPartyManager.createParty('Anna', ROOM));
+    joins('ben');
+    expect(text()).toContain(ROOM);
+    act(() => {
+      const state = universalPartyManager.getRoomState()!;
+      const players = state.players.filter((p) => p.id === 'ben');
+      universalPartyManager.publishPartyState({ ...state, players, updatedAt: Date.now() });
+    });
+    expect(text()).toBe('');
   });
 });

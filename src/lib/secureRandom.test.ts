@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CODE_ALPHABET, localId, randomBytes, randomHex, randomString } from './secureRandom';
+import {
+  CODE_ALPHABET,
+  localId,
+  randomBytes,
+  randomHex,
+  randomInt,
+  randomString,
+} from './secureRandom';
 
 describe('secureRandom', () => {
   const originalCrypto = globalThis.crypto;
@@ -14,6 +21,7 @@ describe('secureRandom', () => {
     randomBytes(8);
     randomHex(8);
     randomString(6, CODE_ALPHABET);
+    randomInt(90);
     expect(mathRandom).not.toHaveBeenCalled();
   });
 
@@ -24,6 +32,26 @@ describe('secureRandom', () => {
   it('returns strings of the requested length from the alphabet', () => {
     for (let i = 0; i < 50; i++) expect(randomString(6, CODE_ALPHABET)).toMatch(/^[0-9A-Z]{6}$/);
     expect(randomString(0, CODE_ALPHABET)).toBe('');
+  });
+
+  it('returns every whole number below the limit, and nothing else', () => {
+    const seen = new Set(Array.from({ length: 500 }, () => randomInt(5)));
+    expect([...seen].sort()).toEqual([0, 1, 2, 3, 4]);
+    expect(randomInt(1)).toBe(0);
+    for (const limit of [0, -1, 1.5, 2 ** 32 + 1, NaN])
+      expect(() => randomInt(limit)).toThrow(RangeError);
+  });
+
+  it('draws a number again that would favour the first ones', () => {
+    // 2^32 - 1 is the one value above the largest multiple of 3.
+    const draws = [
+      [255, 255, 255, 255],
+      [0, 0, 1, 1],
+    ];
+    vi.stubGlobal('crypto', {
+      getRandomValues: (arr: Uint8Array) => (arr.set(draws.shift()!), arr),
+    });
+    expect(randomInt(3)).toBe(257 % 3);
   });
 
   it('skips bytes that would favour the first characters', () => {

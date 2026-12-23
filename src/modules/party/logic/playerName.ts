@@ -2,6 +2,7 @@
  * Player name shared by the party lobby and party games [ID: LOGIC-PARTY-PLAYER-NAME]
  */
 import { isGermanUi } from '../../../lib/defaultPlayerName';
+import { randomInt } from '../../../lib/secureRandom';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 
 /** German and English animal and hero names for "Panda 42"; the number makes them differ. */
@@ -34,9 +35,8 @@ export const getOrCreatePlayerName = (): string => {
   if (existing && existing.trim() && existing !== 'Spieler' && existing !== 'Host') {
     return existing.trim();
   }
-  const idx = Math.floor(Math.random() * FUN_NAMES.length);
-  const num = Math.floor(10 + Math.random() * 90);
-  const generated = `${FUN_NAMES[idx][isGermanUi() ? 0 : 1]} ${num}`;
+  const [de, en] = FUN_NAMES[randomInt(FUN_NAMES.length)];
+  const generated = `${isGermanUi() ? de : en} ${10 + randomInt(90)}`;
   storage.set(STORAGE_KEYS.PARTY_PLAYER_NAME, generated);
   return generated;
 };

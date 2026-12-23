@@ -43,6 +43,18 @@ export function randomString(length: number, alphabet: string): string {
   return out;
 }
 
+/** A whole number from 0 up to, not including, `limit` (1 to 2^32), all equally likely. */
+export function randomInt(limit: number): number {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 2 ** 32)
+    throw new RangeError('limit must be a whole number from 1 to 2^32');
+  // Values at or above the largest multiple of `limit` are drawn again, so none is favoured.
+  const end = 2 ** 32 - (2 ** 32 % limit);
+  for (;;) {
+    const value = randomBytes(4).reduce((sum, byte) => sum * 256 + byte, 0);
+    if (value < end) return value % limit;
+  }
+}
+
 /**
  * Opaque short id for locally created records (players, tokens, words, request ids), e.g.
  * `tok_k3j9x2ab`. Collision-resistant enough for one device or one room, not a secret: use

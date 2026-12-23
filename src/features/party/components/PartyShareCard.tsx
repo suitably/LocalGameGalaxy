@@ -100,6 +100,7 @@ export const PartyShareCard: React.FC<{ lobby: PartyInvite }> = ({ lobby }) => {
         <PartyDirectScan
           guests={direct.guests}
           acceptScan={direct.acceptScan}
+          onScanStart={() => setShowQr(true)}
           hint={t(amIHost ? 'party.direct.hostHint' : 'party.direct.relayHint')}
         />
       )}
