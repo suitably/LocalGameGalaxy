@@ -25,10 +25,10 @@ async function ownStems(songDir: string, safeName: string, txt: string): Promise
     headerValue(txt, 'ORIGINALAUDIO'),
   ].filter(Boolean);
   const stems = [headerValue(txt, 'VOCALS'), headerValue(txt, 'INSTRUMENTAL')].filter(Boolean);
-  // the download wrote or removed these: a song that names one has lost the old recording too
-  const replaced = new Set([key(`${safeName}.m4a`), key(`${safeName}.mp3`)]);
-  // as in the scanner, a song that shares an audio file (solo and duet) shares the stems
-  const shares = (name: string) => others.has(key(name)) && !replaced.has(key(name));
+  const newAudio = key(`${safeName}.m4a`);
+  // as in the scanner, a song that shares an audio file (solo and duet) shares the stems; one that
+  // names the file the download wrote plays the new recording too and needs them no more
+  const shares = (name: string) => others.has(key(name)) && key(name) !== newAudio;
   if ([...recordings, ...stems].some(shares)) return [];
 
   const named = new Set(stems.map(key));
@@ -36,7 +36,7 @@ async function ownStems(songDir: string, safeName: string, txt: string): Promise
   return files.filter(
     (file) =>
       isStemFile(file) &&
-      !replaced.has(key(file)) &&
+      key(file) !== newAudio &&
       !others.has(key(file)) &&
       (named.has(key(file)) || prefixes.some((prefix) => file.startsWith(prefix))),
   );
