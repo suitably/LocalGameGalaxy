@@ -11,10 +11,12 @@ interface HubGameCardProps {
   game: CatalogEntry & { icon?: React.ReactNode };
   area: AreaDefinition;
   onOpen: () => void;
+  /** A second action below the tile (the party room's "Join a room"). */
+  footer?: React.ReactNode;
 }
 
 /** Game tile (DESIGN.md §6): flat card, solid icon plate in the area colour, area label, title, one line of text. */
-export const HubGameCard: React.FC<HubGameCardProps> = ({ game, area, onOpen }) => {
+export const HubGameCard: React.FC<HubGameCardProps> = ({ game, area, onOpen, footer }) => {
   const { t } = useTranslation();
   const theme = useTheme();
   const fill = theme.palette.piece[area.color];
@@ -24,12 +26,14 @@ export const HubGameCard: React.FC<HubGameCardProps> = ({ game, area, onOpen }) 
     <Card
       sx={{
         height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
         transition: 'transform 150ms, border-color 150ms',
         ...onHover({ transform: 'translateY(-2px)', borderColor: fill }),
         '&:active': { transform: 'translateY(0)' },
       }}
     >
-      <CardActionArea onClick={onOpen} sx={{ height: '100%', p: { xs: 2, sm: 3 } }}>
+      <CardActionArea onClick={onOpen} sx={{ flexGrow: 1, p: { xs: 2, sm: 3 } }}>
         <Box
           sx={{
             display: 'flex',
@@ -82,6 +86,7 @@ export const HubGameCard: React.FC<HubGameCardProps> = ({ game, area, onOpen }) 
           </Box>
         </Box>
       </CardActionArea>
+      {footer && <Box sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 3 } }}>{footer}</Box>}
     </Card>
   );
 };

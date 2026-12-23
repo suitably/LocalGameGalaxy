@@ -134,7 +134,9 @@ describe('QRScannerDialog camera', () => {
   it('Cancel closes at once, also before the first camera picture', async () => {
     await openUntilCameraAsked();
     await grant(0);
-    const cancel = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Cancel');
+    const cancel = [...document.querySelectorAll('button')].find(
+      (b) => b.textContent === 'common.cancel',
+    );
     act(() => cancel!.click());
     expect(onClose).toHaveBeenCalledTimes(1);
     await show(false);

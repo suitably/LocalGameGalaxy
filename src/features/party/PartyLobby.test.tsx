@@ -1,14 +1,25 @@
 // @vitest-environment happy-dom
-import { act, useEffect } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { TitleProvider } from '../../context/TitleContext';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { universalPartyManager } from '../../modules/party';
 import { HubOpenRoom } from '../hub/HubOpenRoom';
 import { useOpenPartyRoom } from './hooks/useOpenPartyRoom';
 import { PartyLobby } from './PartyLobby';
+import {
+  button,
+  click,
+  closePage,
+  INVITED,
+  joins,
+  openPage,
+  endDevice,
+  ROOM,
+  seen,
+  show,
+  startDevice,
+  text,
+} from './testing/lobbyPage';
 
 vi.mock(
   'mqtt',
@@ -38,64 +49,18 @@ vi.mock('react-i18next', async (original) => ({
   }),
 }));
 
-Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-const ROOM = 'MYROOM';
-let root: Root;
-const seen = { path: '' };
-
-const Path = () => {
-  const { pathname, search } = useLocation();
-  useEffect(() => void (seen.path = pathname + search));
-  return null;
-};
 const HubRow = () => {
   const room = useOpenPartyRoom();
   return room && <HubOpenRoom room={room} />;
 };
-const show = (page: React.ReactNode, query = '') => {
-  window.history.replaceState(null, '', `/party${query}`);
-  act(() =>
-    root.render(
-      <MemoryRouter initialEntries={[`/party${query}`]}>
-        <TitleProvider>{page}</TitleProvider>
-        <Path />
-      </MemoryRouter>,
-    ),
-  );
-};
-const button = (name: string) =>
-  [...document.querySelectorAll('button')].find(
-    (b) => (b.getAttribute('aria-label') ?? b.textContent) === name,
-  );
-const click = (name: string) => act(() => button(name)!.click());
-const text = () => document.body.textContent ?? '';
 const qrShown = () => document.querySelector('[aria-label="common.qrCode"]') !== null;
-
-/** Somebody else is in the roster, as after their join. */
-const joins = (id: string) =>
-  act(() => {
-    const state = universalPartyManager.getRoomState()!;
-    const guest = { ...state.players[0], id, name: id, isHost: false };
-    universalPartyManager.publishPartyState({
-      ...state,
-      players: [...state.players, guest],
-      updatedAt: Date.now(),
-    });
-  });
 
 beforeEach(() => {
   qrHost.started = false;
-  storage.set(STORAGE_KEYS.HOST_ROOM_CODE, ROOM);
-  storage.set(STORAGE_KEYS.PARTY_PLAYER_NAME, 'Penguin 22');
-  storage.remove(STORAGE_KEYS.PARTY_NAME_ASKED);
-  const box = document.body.appendChild(document.createElement('div'));
-  root = createRoot(box);
+  startDevice();
 });
 afterEach(() => {
-  act(() => root.unmount());
-  universalPartyManager.leaveParty(ROOM);
-  universalPartyManager.leaveParty('OTHER1');
-  document.body.innerHTML = '';
+  endDevice();
   localStorage.clear();
   sessionStorage.clear();
 });
@@ -157,7 +122,7 @@ describe('party lobby of the host (#1283)', () => {
 
 describe('party lobby of a guest (#1283)', () => {
   it('says first that the host is choosing, without start action or open code', () => {
-    show(<PartyLobby />, '?room=OTHER1');
+    show(<PartyLobby />, INVITED);
     expect(document.querySelector('[role="status"]')?.textContent).toContain(
       'party.guestWaitingPrompt',
     );
@@ -166,20 +131,20 @@ describe('party lobby of a guest (#1283)', () => {
   });
 
   it('asks once for a name while it is a generated one; skipping keeps it', () => {
-    show(<PartyLobby />, '?room=OTHER1');
+    show(<PartyLobby />, INVITED);
     expect(document.querySelector('input')?.value).toBe('Penguin 22');
     click('common.skip');
     expect(text()).not.toContain('party.enterName');
-    act(() => root.unmount());
-    root = createRoot(document.body.appendChild(document.createElement('div')));
-    show(<PartyLobby />, '?room=OTHER1');
+    closePage();
+    openPage();
+    show(<PartyLobby />, INVITED);
     expect(text()).not.toContain('party.enterName');
     expect(storage.get(STORAGE_KEYS.PARTY_PLAYER_NAME)).toBe('Penguin 22');
   });
 
   it('does not ask who already has a name', () => {
     storage.set(STORAGE_KEYS.PARTY_PLAYER_NAME, 'Alex');
-    show(<PartyLobby />, '?room=OTHER1');
+    show(<PartyLobby />, INVITED);
     expect(text()).not.toContain('party.enterName');
   });
 });

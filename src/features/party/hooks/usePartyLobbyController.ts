@@ -21,7 +21,6 @@ import {
   shouldFollowIntoGame,
   visitedGameAt,
 } from '../../../modules/party';
-import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { captureInviteKey, ensureRoomKey, getRoomKey } from '../../../modules/sync/roomKeys';
 import { partyMinPlayers } from '../../../lib/catalog/views';
 import { isAloneInRoom, seatedCount } from '../logic/lobbyPlayers';
@@ -48,7 +47,7 @@ export function usePartyLobbyController(initialRoomId?: string) {
       ? resolvePendingLaunch()
       : null,
   );
-  const [roomId, setRoomId] = useState<string>(() => {
+  const [roomId] = useState<string>(() => {
     if (entry.kind === 'join') return entry.roomId;
     const created = universalPartyManager.getSavedHostRoomCode();
     ensureRoomKey(created, 'session'); // so the first share link already carries it
@@ -71,10 +70,6 @@ export function usePartyLobbyController(initialRoomId?: string) {
   const { copied, copy } = useCopyToClipboard();
   // `null`: not chosen by hand, then the code is open while the host is alone.
   const [qrChoice, setQrChoice] = useState<boolean | null>(null);
-
-  // Edit Room Code Dialog State
-  const [editRoomOpen, setEditRoomOpen] = useState<boolean>(false);
-  const [customRoomInput, setCustomRoomInput] = useState<string>(roomId);
 
   // Edit My Name Dialog State
   const [editNameOpen, setEditNameOpen] = useState<boolean>(false);
@@ -187,22 +182,6 @@ export function usePartyLobbyController(initialRoomId?: string) {
     if (updated) setRoomState(updated);
   };
 
-  const handleSaveCustomRoom = () => {
-    const cleaned = customRoomInput
-      .toUpperCase()
-      .trim()
-      .replace(/[^A-Z0-9_-]/g, '');
-    if (!cleaned || cleaned === roomId) {
-      setEditRoomOpen(false);
-      return;
-    }
-    const hostName = playerName.trim() || storage.get(STORAGE_KEYS.PARTY_PLAYER_NAME, 'Host');
-    const created = universalPartyManager.createParty(hostName, cleaned);
-    setRoomId(created.roomId);
-    setRoomState(created.state);
-    setEditRoomOpen(false);
-  };
-
   const buildShareUrl = () =>
     buildPartyShareUrl({
       origin: inviteOrigin(),
@@ -242,7 +221,11 @@ export function usePartyLobbyController(initialRoomId?: string) {
   const players = roomState?.players || [];
   const amIHost = universalPartyManager.isHost(roomId);
   const stammtisch = useStammtisch(roomId, roomState);
-  const showQr = qrChoice ?? (amIHost && isAloneInRoom(players, stammtisch));
+  const alone = isAloneInRoom(players, stammtisch);
+  const showQr = qrChoice ?? (amIHost && alone);
+  // Opened by its code or a link without the key: this device can neither read nor be read here.
+  // Another tab of this browser needs no key, so somebody who is heard proves the opposite.
+  const locked = !amIHost && !getRoomKey(roomId) && !stammtisch.othersHere;
   const seated = seatedCount(players, stammtisch.isAway);
   const minPlayers = pendingLaunch
     ? partyMinPlayers(pendingLaunch.gameType, pendingLaunch.gameId)
@@ -255,12 +238,10 @@ export function usePartyLobbyController(initialRoomId?: string) {
     roomId,
     roomState,
     copied,
+    alone,
+    locked,
     showQr,
     setShowQr: (show: boolean) => setQrChoice(show),
-    editRoomOpen,
-    setEditRoomOpen,
-    customRoomInput,
-    setCustomRoomInput,
     editNameOpen,
     setEditNameOpen,
     editNameInput,
@@ -275,7 +256,6 @@ export function usePartyLobbyController(initialRoomId?: string) {
     handleSaveName,
     setWatching,
     setAcceptHelp,
-    handleSaveCustomRoom,
     handleCopyLink,
     handlePickGame,
     handleReturnToLobby,
