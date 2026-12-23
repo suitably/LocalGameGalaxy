@@ -1,0 +1,1 @@
+- **Melodiq: after "Change video" with new audio, a separated song plays the new recording** (#1322) instead of the vocals and instrumental of the old one, and offers vocal separation again.

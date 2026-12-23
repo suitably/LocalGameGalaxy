@@ -271,6 +271,26 @@ test('Jobs and edits of one song at the same time keep each other (#1299)', asyn
     });
   }
 
+  await t.test(
+    'stems made during an audio download go with the old recording (#1322)',
+    async () => {
+      const song = await newSong();
+      close('audio');
+      const audioDone = await changeVideo(song, { skipAudio: false });
+      await started('audio');
+      assert.strictEqual((await (await startAiJob(song, 'separate'))()).status, 'done');
+      assert.strictEqual(song.cached().hasSeparation, true);
+      open('audio');
+      await audioDone();
+      assertHas(song, '#MP3:s.m4a');
+      assert.strictEqual(song.cached().hasSeparation, false);
+      assert.deepStrictEqual(
+        fs.readdirSync(song.dir).filter((f) => /_\((Vocals|Instrumental)\)/.test(f)),
+        [],
+      );
+    },
+  );
+
   await t.test('a #VIDEO removed during an audio download stays removed', async () => {
     const song = await newSong();
     close('audio');

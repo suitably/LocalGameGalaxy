@@ -135,13 +135,14 @@ export async function parseSongFile(
       folderAudio ?? (await readFolderAudio(dir, dirFiles)),
     );
     folderScores = await findScoreFiles(dir, dirFiles);
-    if (!vocalsPath) {
+    // an empty header says that the song has no stems (`replacedStems.ts`)
+    if (!vocalsPath && headers['VOCALS'] !== '') {
       const vFile = songFiles.find(
         (f) => f.toLowerCase().endsWith('.mp3') && f.toLowerCase().includes('vocals'),
       );
       if (vFile) vocalsPath = path.resolve(dir, vFile);
     }
-    if (!instrumentalPath) {
+    if (!instrumentalPath && headers['INSTRUMENTAL'] !== '') {
       const iFile = songFiles.find(
         (f) => f.toLowerCase().endsWith('.mp3') && f.toLowerCase().includes('instrumental'),
       );
