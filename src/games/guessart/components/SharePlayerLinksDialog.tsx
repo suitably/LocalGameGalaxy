@@ -1,5 +1,4 @@
-import React, { useState, useEffect } from 'react';
-
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { GuessArtGameRecord, GuessArtRound } from '../logic/types';
 import { playerAssignment } from '../logic/playerAssignment';
@@ -29,20 +28,6 @@ export const SharePlayerLinksDialog: React.FC<SharePlayerLinksDialogProps> = ({
   onPlayerChanged,
 }) => {
   const { t } = useTranslation();
-  const [fetchedRound, setFetchedRound] = useState<GuessArtRound | null>(null);
-  const activeRound = round || fetchedRound;
-
-  useEffect(() => {
-    if (!round && game) {
-      LocalGameEngine.getGameSnapshot(game.id)
-        .then((snap) => {
-          if (snap.round) {
-            setFetchedRound(snap.round);
-          }
-        })
-        .catch((e) => console.warn('[SharePlayerLinksDialog] Failed to fetch round:', e));
-    }
-  }, [game, round]);
 
   const { buildPlayerLink, buildPlayerQrLink, markPlayerRemote, markPlayerLocal } =
     useSessionSharing({
@@ -50,7 +35,7 @@ export const SharePlayerLinksDialog: React.FC<SharePlayerLinksDialogProps> = ({
       basePath: '/games/guessart',
       buildSnapshot: (updatedPlayers) => ({
         game: { ...game!, players: updatedPlayers },
-        round: activeRound || round || null,
+        round: round || null,
       }),
       onPlayerChanged,
       updateGameDetails: LocalGameEngine.updateGameDetails.bind(LocalGameEngine),

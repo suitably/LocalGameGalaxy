@@ -26,6 +26,7 @@ export interface EditSessionDialogProps {
   nameLabel?: string;
   players: EditableSessionPlayer[];
   isHost?: boolean;
+  /** `players`: only those whose name was changed in the dialog. */
   onSave: (payload: { name?: string; players: EditableSessionPlayer[] }) => Promise<void>;
   extraContent?: React.ReactNode;
 }
@@ -44,6 +45,8 @@ export const EditSessionDialog: React.FC<EditSessionDialogProps> = ({
   const { t } = useTranslation();
   const [name, setName] = useState(initialName);
   const [players, setPlayers] = useState<EditableSessionPlayer[]>(initialPlayers);
+  // Names when the dialog opened: only what was edited since is saved.
+  const [openedWith, setOpenedWith] = useState<EditableSessionPlayer[]>(initialPlayers);
   const [saving, setSaving] = useState(false);
 
   const [prevOpen, setPrevOpen] = useState(open);
@@ -51,7 +54,8 @@ export const EditSessionDialog: React.FC<EditSessionDialogProps> = ({
     setPrevOpen(open);
     if (open) {
       setName(initialName);
-      setPlayers(initialPlayers.map((p) => ({ ...p })));
+      setPlayers(initialPlayers);
+      setOpenedWith(initialPlayers);
     }
   }
 
@@ -64,7 +68,7 @@ export const EditSessionDialog: React.FC<EditSessionDialogProps> = ({
     try {
       await onSave({
         name: name.trim() || undefined,
-        players,
+        players: players.filter((p, i) => p.name !== openedWith[i]?.name),
       });
       onClose();
     } finally {

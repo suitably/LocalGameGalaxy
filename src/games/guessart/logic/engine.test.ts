@@ -1,9 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { inviteSeat, takeSeat } from '../../../modules/player-management';
 import { resetMemoryDb } from './memoryDb.testUtils';
 import { LocalGameEngine } from './engine';
 import { getLocalGame, getRoundByNumber, updateLocalGame, upsertRound } from './repository';
 
 vi.mock('./db', () => import('./memoryDb.testUtils'));
+// Without browser storage every call would return a new id.
+vi.mock('../../../lib/deviceIdentity', () => ({ getDeviceId: () => 'this-phone' }));
 
 const EMPTY_SCENE = JSON.stringify({ elements: [], appState: {}, files: {} });
 const DRAWN_SCENE = JSON.stringify({ elements: [{ id: 'e1' }], appState: {}, files: {} });
@@ -58,6 +61,7 @@ describe('LocalGameEngine lifecycle', () => {
 
 describe('updateGameDetails', () => {
   beforeEach(() => resetMemoryDb());
+  afterEach(() => vi.useRealTimers());
 
   it('throws for an unknown game', async () => {
     await expect(LocalGameEngine.updateGameDetails('nope', { name: 'x' })).rejects.toThrow(
@@ -87,11 +91,34 @@ describe('updateGameDetails', () => {
     expect(updated.players[0].name).toBe('A');
   });
 
+  it('an invitation and a rename at the moment another player joins all count (#1302)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const game = await newGame();
+    vi.setSystemTime(Date.now() + 1000); // seats are compared by time
+    const [ann, bob, cy] = game.players;
+    const snap = await LocalGameEngine.getGameSnapshot(game.id);
+    const now = new Date().toISOString();
+    const joined = takeSeat(game.players, bob.id, 'bobs-phone', now, { remote: true });
+    await Promise.all([
+      LocalGameEngine.importSnapshot({ ...snap, game: { ...snap.game, players: joined } }),
+      LocalGameEngine.updateGameDetails(game.id, {
+        players: (stored) => inviteSeat(stored, cy.id),
+      }),
+      LocalGameEngine.updateGameDetails(game.id, { players: [{ id: ann.id, name: 'Anna' }] }),
+    ]);
+    const players = (await LocalGameEngine.getGameSnapshot(game.id)).game.players;
+    expect(players[0].name).toBe('Anna');
+    expect(players[1].seat?.deviceId).toBe('bobs-phone');
+    expect(players[2].seat?.deviceId).toBeNull();
+  });
+
   it('leaves name and players alone when the payload has neither', async () => {
     const game = await LocalGameEngine.createGame({ name: 'Keep', players: ['A', 'B'] });
     const { game: updated, round } = await LocalGameEngine.updateGameDetails(game.id, {});
     expect(updated.name).toBe('Keep');
     expect(updated.players).toEqual(game.players);
+    // Nothing changed, so the state must not look newer to other devices.
+    expect(updated.updatedAt).toBe(game.updatedAt);
     expect(round?.roundNumber).toBe(1);
   });
 });

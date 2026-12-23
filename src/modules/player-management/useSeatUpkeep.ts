@@ -27,7 +27,8 @@ export function useSeatUpkeep<P extends SeatedPlayer>({
   game: { id: string; name?: string; players: P[] } | null;
   pushPlayerIds: string[];
   legacyLocalIds: string[];
-  persist: (players: P[]) => Promise<void>;
+  /** Applies the change to the stored players, saves and publishes. */
+  persist: (change: (players: P[]) => P[]) => Promise<void>;
 }) {
   const notify = useNotify();
   // Bumped when this device gets a (new) push subscription, so its seats carry it.
@@ -50,12 +51,11 @@ export function useSeatUpkeep<P extends SeatedPlayer>({
 
   useEffect(() => {
     if (!game) return;
-    const { players, changed } = refreshOwnSeats(
-      game.players,
-      legacyKey ? legacyKey.split(',') : [],
+    const legacyIds = legacyKey ? legacyKey.split(',') : [];
+    if (!refreshOwnSeats(game.players, legacyIds).changed) return;
+    persist((players) => refreshOwnSeats(players, legacyIds).players).catch((e) =>
+      console.warn('[seats] Failed to save own seats:', e),
     );
-    if (changed)
-      persist(players).catch((e) => console.warn('[seats] Failed to save own seats:', e));
   }, [game, legacyKey, persist, pushEndpoint]);
 
   const gameName = game?.name;

@@ -25,9 +25,12 @@ async function takeSeatHere(
   language: string,
 ) {
   const { game } = await LocalGameEngine.getGameSnapshot(gameId, language);
-  const players = joinSeatFromLink(game.players, playerId, relay);
-  if (!players) return;
-  const snap = await LocalGameEngine.updateGameDetails(gameId, { players }, language);
+  if (!joinSeatFromLink(game.players, playerId, relay)) return;
+  const snap = await LocalGameEngine.updateGameDetails(
+    gameId,
+    { players: (players) => joinSeatFromLink(players, playerId, relay) ?? players },
+    language,
+  );
   // Not awaited: without a reachable broker the publish waits, the join must not.
   guessArtMailbox.publish(gameId, snap).catch(() => {});
 }

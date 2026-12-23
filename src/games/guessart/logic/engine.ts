@@ -15,6 +15,7 @@ import {
   getLocalGame,
   getRoundByNumber,
   listLocalGames,
+  replaceLocalGame,
   updateLocalGame,
   upsertRound,
   upsertGame,
@@ -36,7 +37,11 @@ import {
   createEmptyRound,
 } from './transitions';
 import { isGameBaseSnapshotNewer } from '../../../lib/utils/turnAssignment';
-import { mergeSnapshotPlayers } from '../../../modules/player-management';
+import {
+  applyPlayerChange,
+  mergeSnapshotPlayers,
+  type PlayerChange,
+} from '../../../modules/player-management';
 
 const DEFAULT_SCENE = JSON.stringify({ elements: [], appState: {}, files: {} });
 
@@ -179,12 +184,10 @@ export const LocalGameEngine = {
     return record;
   },
 
+  /** Renames the game or changes players; both are applied to the game as it is stored now. */
   async updateGameDetails(
     gameId: string,
-    payload: {
-      name?: string;
-      players?: (Partial<PlayerIdentity> & { id: string })[];
-    },
+    payload: { name?: string; players?: PlayerChange<PlayerIdentity> },
     language?: string,
   ): Promise<GameSnapshot> {
     const game = await getLocalGame(gameId);
@@ -192,23 +195,13 @@ export const LocalGameEngine = {
       throw new Error('Local game not found');
     }
 
-    const updatedPlayers = Array.isArray(payload.players)
-      ? game.players.map((existingPlayer) => {
-          const match = payload.players?.find((p) => p.id === existingPlayer.id);
-          if (!match) return existingPlayer;
-          return {
-            ...existingPlayer,
-            ...match,
-            name: match.name !== undefined ? match.name.trim() : existingPlayer.name,
-          };
-        })
-      : game.players;
-
-    const updatedGame = await updateLocalGame(gameId, (current) => ({
-      ...current,
-      name: payload.name !== undefined ? payload.name.trim() || undefined : current.name,
-      players: updatedPlayers,
-    }));
+    const updatedGame = await updateLocalGame(gameId, (current) => {
+      const name = payload.name !== undefined ? payload.name.trim() || undefined : current.name;
+      const players = applyPlayerChange(current.players, payload.players ?? []);
+      return name === current.name && players === current.players
+        ? current
+        : { ...current, name, players };
+    });
 
     const round = await getRoundByNumber(gameId, updatedGame.roundNumber);
     return {
@@ -262,9 +255,15 @@ export const LocalGameEngine = {
     const existingRound = await getRoundByNumber(existing.id, existing.roundNumber);
     const isNewer = isSnapshotNewer(snapshot, existing, existingRound);
     // Game and round come from a newer snapshot; each player's seat from whichever side changed it last.
-    const merged = mergeSnapshotPlayers(existing.players, snapshot.game.players || [], isNewer);
+    // Merged with the players as stored at the write: one may be invited here at this moment.
+    const mergePlayers = (current: GuessArtGameRecord) =>
+      mergeSnapshotPlayers(current.players, snapshot.game.players || [], isNewer);
+    let merged = mergePlayers(existing);
     if (isNewer) {
-      await upsertGame({ ...snapshot.game, players: merged.players });
+      await replaceLocalGame(existing.id, (current) => {
+        merged = mergePlayers(current);
+        return { ...snapshot.game, players: merged.players };
+      });
       if (snapshot.round) {
         await upsertRound(snapshot.round);
       }
@@ -273,7 +272,10 @@ export const LocalGameEngine = {
     }
     if (merged.changed) {
       // An older snapshot may still carry a newer seat (a player joined or was invited).
-      const updatedGame = await updateLocalGame(existing.id, { players: merged.players });
+      const updatedGame = await updateLocalGame(existing.id, (current) => {
+        merged = mergePlayers(current);
+        return merged.changed ? { ...current, players: merged.players } : current;
+      });
       return {
         game: updatedGame,
         round: toRoundPayload(existingRound, updatedGame, language),

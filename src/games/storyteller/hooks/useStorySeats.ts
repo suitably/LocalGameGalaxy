@@ -14,7 +14,7 @@ export function useStorySeats(
 ) {
   const gameId = game?.id;
   const persist = useCallback(
-    async (players: StoryPlayer[]) => {
+    async (players: (stored: StoryPlayer[]) => StoryPlayer[]) => {
       if (!gameId) return;
       const snap = await LocalStoryEngine.updateGameDetails(gameId, { players });
       publishSnapshot(snap.game, snap.entries);
@@ -36,20 +36,17 @@ export function useStorySeats(
   /** Play a remote player here again. */
   const claimPlayer = useCallback(
     (playerId: string) => {
-      if (game) void persist(reclaimSeat(game.players, playerId));
+      void persist((players) => reclaimSeat(players, playerId));
     },
-    [game, persist],
+    [persist],
   );
 
   /** Header toggle: take the current turn here, or hand the player out again (invite). */
   const toggleCurrentTurn = useCallback(() => {
-    if (!game || !activePlayer) return;
-    void persist(
-      isCurrentTurnLocal
-        ? inviteSeat(game.players, activePlayer.id)
-        : reclaimSeat(game.players, activePlayer.id),
-    );
-  }, [game, activePlayer, isCurrentTurnLocal, persist]);
+    if (!activePlayer) return;
+    const change = isCurrentTurnLocal ? inviteSeat : reclaimSeat;
+    void persist((players) => change(players, activePlayer.id));
+  }, [activePlayer, isCurrentTurnLocal, persist]);
 
   return { ...upkeep, isCurrentTurnLocal, claimPlayer, toggleCurrentTurn };
 }

@@ -92,6 +92,23 @@ const createIdbStoreOperations = (openDatabase: () => Promise<IDBDatabase>) => {
   const putItem = <T>(storeName: string, value: T): Promise<IDBValidKey> =>
     withStore(storeName, 'readwrite', (store) => requestToPromise(store.put(value)));
 
+  /**
+   * Reads and writes one row in a single transaction, so no other write gets in between.
+   * `change` runs inside it: synchronous, `null` for a missing row, a throw writes nothing.
+   * Returning the row it was given writes nothing either.
+   */
+  const updateItem = <T>(
+    storeName: string,
+    key: IDBValidKey,
+    change: (current: T | null) => T,
+  ): Promise<T> =>
+    withStore(storeName, 'readwrite', async (store) => {
+      const current = ((await requestToPromise(store.get(key))) as T | undefined) ?? null;
+      const next = change(current);
+      if (next !== current) await requestToPromise(store.put(next));
+      return next;
+    });
+
   const deleteByKey = (storeName: string, key: IDBValidKey): Promise<void> =>
     withStore(storeName, 'readwrite', async (store) => {
       await requestToPromise(store.delete(key));
@@ -107,6 +124,7 @@ const createIdbStoreOperations = (openDatabase: () => Promise<IDBDatabase>) => {
     getAll,
     getByKey,
     putItem,
+    updateItem,
     deleteByKey,
     clearStore,
   };
@@ -163,6 +181,7 @@ export const createDatabaseExports = (
     getAll: ops.getAll,
     getByKey: ops.getByKey,
     putItem: ops.putItem,
+    updateItem: ops.updateItem,
     deleteByKey: ops.deleteByKey,
     clearStore: ops.clearStore,
   };

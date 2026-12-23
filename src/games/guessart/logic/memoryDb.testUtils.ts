@@ -44,6 +44,18 @@ export const putItem = async <T extends Row>(name: string, value: T): Promise<st
   return key;
 };
 
+/** Like the real one: nothing gets in between the read and the write. */
+export const updateItem = async <T>(
+  name: string,
+  key: string,
+  change: (current: T | null) => T,
+): Promise<T> => {
+  const current = (storeOf(name).get(String(key)) as T | undefined) ?? null;
+  const next = change(current);
+  if (next !== current) storeOf(name).set(String(key), structuredClone(next) as Row);
+  return next;
+};
+
 export const deleteByKey = async (name: string, key: string): Promise<void> => {
   storeOf(name).delete(String(key));
 };

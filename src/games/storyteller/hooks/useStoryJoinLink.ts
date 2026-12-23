@@ -12,9 +12,10 @@ import { storytellerMailboxService } from '../logic/mailboxService';
 import type { StoryEntry, StoryGameRecord, StoryGameSnapshot } from '../types';
 
 async function takeSeatHere(snap: StoryGameSnapshot, playerId: string | null, relay?: string) {
-  const players = playerId ? joinSeatFromLink(snap.game.players, playerId, relay) : null;
-  if (!players) return snap;
-  const joined = await LocalStoryEngine.updateGameDetails(snap.game.id, { players });
+  if (!playerId || !joinSeatFromLink(snap.game.players, playerId, relay)) return snap;
+  const joined = await LocalStoryEngine.updateGameDetails(snap.game.id, {
+    players: (players) => joinSeatFromLink(players, playerId, relay) ?? players,
+  });
   // Not awaited: without a reachable broker the publish waits, the join must not.
   storytellerMailboxService
     .publish(snap.game.id, { type: 'STORY_SYNC', snapshot: joined })

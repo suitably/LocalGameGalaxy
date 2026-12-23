@@ -4,6 +4,7 @@ import {
   fetchEntriesForGame,
   getStoryGame,
   listStoryGames,
+  replaceStoryGame,
   updateStoryGame,
   upsertEntry,
   upsertGame,
@@ -18,7 +19,11 @@ import type {
   StoryModifierSettings,
 } from '../types';
 import { isGameBaseSnapshotNewer } from '../../../lib/utils/turnAssignment';
-import { mergeSnapshotPlayers } from '../../../modules/player-management';
+import {
+  applyPlayerChange,
+  mergeSnapshotPlayers,
+  type PlayerChange,
+} from '../../../modules/player-management';
 
 export const isStorySnapshotNewer = (
   snapshot: StoryGameSnapshot,
@@ -68,37 +73,23 @@ export const LocalStoryEngine = {
     return listStoryGames();
   },
 
+  /** Renames the story or changes players; both are applied to the story as it is stored now. */
   async updateGameDetails(
     gameId: string,
-    payload: {
-      name?: string;
-      players?: (Partial<StoryPlayer> & { id: string })[];
-    },
+    payload: { name?: string; players?: PlayerChange<StoryPlayer> },
   ): Promise<StoryGameSnapshot> {
     const game = await getStoryGame(gameId);
     if (!game) {
       throw new Error(`Story game ${gameId} not found`);
     }
 
-    let updatedPlayers = game.players;
-    if (Array.isArray(payload.players)) {
-      const payloadPlayersById = new Map(payload.players.map((p) => [p.id, p]));
-      updatedPlayers = game.players.map((existingPlayer) => {
-        const match = payloadPlayersById.get(existingPlayer.id);
-        if (!match) return existingPlayer;
-        return {
-          ...existingPlayer,
-          ...match,
-          name: match.name?.trim() || existingPlayer.name,
-        };
-      });
-    }
-
-    const updatedGame = await updateStoryGame(gameId, (current) => ({
-      ...current,
-      name: payload.name !== undefined ? payload.name.trim() || undefined : current.name,
-      players: updatedPlayers,
-    }));
+    const updatedGame = await updateStoryGame(gameId, (current) => {
+      const name = payload.name !== undefined ? payload.name.trim() || undefined : current.name;
+      const players = applyPlayerChange(current.players, payload.players ?? []);
+      return name === current.name && players === current.players
+        ? current
+        : { ...current, name, players };
+    });
 
     const entries = await fetchEntriesForGame(gameId);
     return { game: updatedGame, entries };
@@ -221,14 +212,15 @@ export const LocalStoryEngine = {
 
     const isNewer = isStorySnapshotNewer(snapshot, existing, existingEntries);
     // Story entries come from a newer snapshot; each player's seat from whichever side changed it last.
-    const merged = mergeSnapshotPlayers(
-      existing.players || [],
-      snapshot.game.players || [],
-      isNewer,
-    );
+    // Merged with the players as stored at the write: one may be invited here at this moment.
+    const mergePlayers = (current: StoryGameRecord) =>
+      mergeSnapshotPlayers(current.players || [], snapshot.game.players || [], isNewer);
+    let merged = mergePlayers(existing);
     if (isNewer) {
-      const game = { ...snapshot.game, players: merged.players };
-      await upsertGame(game);
+      const game = await replaceStoryGame(existing.id, (current) => {
+        merged = mergePlayers(current);
+        return { ...snapshot.game, players: merged.players };
+      });
       // Reuse the id of an existing entry for the same turn so no turn is stored twice.
       const idByTurn = new Map(existingEntries.map((e) => [e.turnNumber, e.id]));
       const entries = (snapshot.entries || []).map((e) => ({
@@ -242,7 +234,10 @@ export const LocalStoryEngine = {
     }
     if (merged.changed) {
       // An older snapshot may still carry a newer seat (a player joined or was invited).
-      const updatedGame = await updateStoryGame(existing.id, { players: merged.players });
+      const updatedGame = await updateStoryGame(existing.id, (current) => {
+        merged = mergePlayers(current);
+        return merged.changed ? { ...current, players: merged.players } : current;
+      });
       return { game: updatedGame, entries: existingEntries, updated: true, joined: merged.joined };
     }
 

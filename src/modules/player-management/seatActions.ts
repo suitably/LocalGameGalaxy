@@ -34,8 +34,13 @@ export function seatNewGame<T extends SeatedPlayer>(players: T[]): T[] {
   ).players;
 }
 
-/** A player's link or QR code was shared. */
+/**
+ * A player's link or QR code was shared. A player who already plays on another device keeps
+ * that seat: the link moves them once it is opened elsewhere, not when it is shown again.
+ */
 export function inviteSeat<T extends SeatedPlayer>(players: T[], playerId: string): T[] {
+  const player = players.find((p) => p.id === playerId);
+  if (player && playerSeatStatus(player) === 'remote') return players;
   return invitePlayer(players, playerId, now());
 }
 

@@ -14,7 +14,6 @@ import type {
   GuessArtGameRecord,
   GuessArtRound,
   HintResult,
-  PlayerIdentity,
   SelectWordPayload,
 } from '../logic/types';
 
@@ -271,7 +270,7 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
   }, [gameId, language, publishSnapshot, setSnapshot]);
 
   const updateGameDetails = useCallback(
-    async (payload: { name?: string; players?: (Partial<PlayerIdentity> & { id: string })[] }) => {
+    async (payload: { name?: string; players?: { id: string; name: string }[] }) => {
       if (!gameId) return;
       setLoading(true);
       setError(null);

@@ -1,0 +1,2 @@
+- **GuessArt and Storyteller: inviting the next player no longer takes the seat away from a friend who has just joined** (#1302): their turn messages keep reaching their phone, and GuessArt's share dialog shows them as joined while it is open.
+- **GuessArt and Storyteller: renaming one player no longer brings back old names of the others** (#1302), and a name or invitation saved at the moment somebody joins is kept.
