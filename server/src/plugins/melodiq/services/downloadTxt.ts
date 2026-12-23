@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serverConfig } from '../../../config';
 import type { DownloadJob } from '../../../core/types';
+import { dropReplacedStems } from './replacedStems';
 import { keptAudioFile } from './songAudio';
 import { updateSongTxt } from './songTxtFile';
 import {
@@ -75,7 +76,8 @@ export async function resolveLyricsTxt(job: DownloadJob, txtPath: string): Promi
 /**
  * Writes the downloaded media into the song's `.txt`. A separation, an AI sync or an edit may have
  * changed it during the download (#1299): the text on disk wins over `fetched`, the one loaded at
- * the start, and only the headers of the new media change in it.
+ * the start, and only the headers of the new media change in it. With a new recording the stems of
+ * the old one go (#1322).
  */
 export function writeDownloadTxt(
   job: DownloadJob,
@@ -83,7 +85,9 @@ export function writeDownloadTxt(
   fetched: string | null,
   newVideo: string,
 ): Promise<void> {
-  return updateSongTxt(path.join(songDir, `${safeName}.txt`), (current) => {
+  return updateSongTxt(path.join(songDir, `${safeName}.txt`), async (current) => {
+    const stems =
+      job.skipAudio || current === null ? {} : await dropReplacedStems(songDir, safeName, current);
     const keptAudio = job.skipAudio
       ? keptAudioFile(songDir, safeName, current, job.audioFile)
       : null;
@@ -99,6 +103,7 @@ export function writeDownloadTxt(
         ...(job.skipAudio && !keptAudio ? {} : { MP3: keptAudio ?? `${safeName}.m4a` }),
         VIDEO: newVideo || keptVideo || null,
         ...(cover ? { COVER: cover } : {}),
+        ...stems,
       });
     }
     const media = {
@@ -106,8 +111,9 @@ export function writeDownloadTxt(
       video: newVideo || keptVideo || (job.songId ? videoHeader(fetched) : ''),
       cover,
     };
-    return hasSongHeaders(fetched)
+    const text = hasSongHeaders(fetched)
       ? rewriteMediaHeaders(fetched, media)
       : buildMinimalTxt({ title: job.title, artist: job.artist, ...media });
+    return setHeaders(text, stems);
   });
 }

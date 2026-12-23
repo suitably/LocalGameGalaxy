@@ -7,6 +7,9 @@ import { extractYouTubeId, headerValue } from './ultrastarTxt';
 const AUDIO_FILE = /\.(mp3|m4a|wav|ogg|flac|aac|opus)$/i;
 const STEM_FILE = /vocals|instrumental/i;
 
+/** An audio file that counts as a stem by its name. */
+export const isStemFile = (file: string): boolean => AUDIO_FILE.test(file) && STEM_FILE.test(file);
+
 /** The audio a `.txt` names. A download changes it when the old recording had another file name. */
 export const namedAudio = (txt: string | null): string =>
   headerValue(txt, 'MP3') || headerValue(txt, 'AUDIO');
