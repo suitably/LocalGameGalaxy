@@ -2,6 +2,7 @@
  * Game manager actions: server games and games on this device, with save-to-server [ID: HOOK-TABLETOP-MANAGER]
  */
 import { useCallback, useEffect, useState } from 'react';
+import { useLatestTask } from './useLatestTask';
 import { useTabletopGames } from './useTabletopGames';
 import {
   deleteTabletopGame,
@@ -14,6 +15,12 @@ import type { TabletopGameDefinition, TabletopGameSummary } from '../logic/types
 
 /** Where a listed game lives: the companion server's library or this device's IndexedDB. */
 export type GameSource = 'server' | 'local';
+
+/** The game that is being loaded, and what for. */
+export interface OpeningGame {
+  id: string;
+  action: 'play' | 'edit';
+}
 
 export type ManagerNotice =
   | { kind: 'saved'; name: string }
@@ -34,6 +41,8 @@ export function useGameManager(open: boolean) {
     id: string;
   } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [opening, setOpening] = useState<OpeningGame | null>(null);
+  const { start: startOpening, cancel: abortOpening } = useLatestTask();
   const [notice, setNotice] = useState<ManagerNotice | null>(null);
 
   const reloadLocal = useCallback(() => {
@@ -44,6 +53,30 @@ export function useGameManager(open: boolean) {
   useEffect(() => {
     if (open) reloadLocal();
   }, [open, reloadLocal]);
+
+  /** Gives up the game that is still loading, so it no longer opens (#1300). */
+  const cancelOpening = useCallback(() => {
+    abortOpening();
+    setOpening(null);
+  }, [abortOpening]);
+  useEffect(() => {
+    if (open) return cancelOpening;
+  }, [open, cancelOpening]);
+
+  /** Runs `task` with the game shown as loading; resolves true if it is still wanted afterwards. */
+  const whileOpening = async (
+    game: OpeningGame,
+    task: (signal: AbortSignal) => Promise<void>,
+  ): Promise<boolean> => {
+    const signal = startOpening();
+    setOpening(game);
+    try {
+      await task(signal);
+    } finally {
+      if (!signal.aborted) setOpening(null);
+    }
+    return !signal.aborted;
+  };
 
   const fetchFull = useCallback(
     async (id: string, source: GameSource): Promise<TabletopGameDefinition | null> => {
@@ -109,19 +142,34 @@ export function useGameManager(open: boolean) {
         })
       : deleteTabletopGame(id).then(reloadLocal);
 
-  const startEdit = async (id: string, source: GameSource) => {
-    const game = await fetchFull(id, source);
-    if (game) setEditing({ game, source, id });
-  };
+  const startEdit = (id: string, source: GameSource) =>
+    whileOpening({ id, action: 'edit' }, async (signal) => {
+      const game = await fetchFull(id, source);
+      if (game && !signal.aborted) setEditing({ game, source, id });
+    });
 
-  /** Keeps a copy on this device before playing, so the game also runs offline. */
-  const prepareToPlay = async (id: string, source: GameSource) => {
-    try {
-      const full = await fetchFull(id, source);
-      if (full) await saveTabletopGame(full);
-    } catch {
-      // playing still works from the server
-    }
+  /**
+   * Keeps a copy on this device before playing, so the game also runs offline. Resolves false when
+   * the dialog was closed or another game picked meanwhile: then the game must not open.
+   */
+  const prepareToPlay = (id: string, source: GameSource): Promise<boolean> =>
+    whileOpening({ id, action: 'play' }, async (signal) => {
+      try {
+        const full = await fetchFull(id, source);
+        if (full && !signal.aborted) await saveTabletopGame(full);
+      } catch {
+        // playing still works from the server
+      }
+    });
+
+  /** Stores the game of a picked folder; null when the dialog was closed meanwhile. */
+  const importLocalFolder = async (): Promise<string | null> => {
+    const signal = startOpening();
+    setOpening(null);
+    const game = await server.pickLocalFolder();
+    if (signal.aborted) return null;
+    await saveTabletopGame(game);
+    return signal.aborted ? null : game.id;
   };
 
   return {
@@ -130,6 +178,8 @@ export function useGameManager(open: boolean) {
     localGames: localGames.filter((g) => !serverGames.some((s) => s.id === g.id)),
     editing: editing?.game ?? null,
     busyId,
+    opening,
+    cancelOpening,
     notice,
     clearNotice: () => setNotice(null),
     showNotice: setNotice,
@@ -141,5 +191,6 @@ export function useGameManager(open: boolean) {
     startEdit,
     remove,
     prepareToPlay,
+    importLocalFolder,
   };
 }

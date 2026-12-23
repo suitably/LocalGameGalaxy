@@ -68,7 +68,7 @@ export function TabletopGame() {
   /** Host and local play own the state, so they save and resume it; phones get snapshots. */
   const ownsState = isLocal || isHost;
 
-  useTabletopAutosave(saveKey, gameState.game, ownsState && !loading && !error);
+  useTabletopAutosave(saveKey, gameId, gameState.game, ownsState && !loading && !error);
 
   const loadSavedTable = (game: TabletopGameDefinition) =>
     dispatch({ type: 'LOAD_GAME', payload: game });

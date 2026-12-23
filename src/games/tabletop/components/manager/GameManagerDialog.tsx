@@ -6,7 +6,6 @@ import { LocalGamesSection } from './LocalGamesSection';
 import { EditGameDialog } from './EditGameDialog';
 import { ImportWorkshopDialog } from './ImportWorkshopDialog';
 import { useGameManager, type GameSource, type ManagerNotice } from '../../hooks/useGameManager';
-import { saveTabletopGame } from '../../logic/tabletopStorage';
 import { exportGameAsJson, exportGameAsPcio } from '../../logic/tabletopExporter';
 import { ShareBlockedError } from '../../logic/shareRules';
 import type { TabletopGameDefinition } from '../../logic/types';
@@ -52,12 +51,12 @@ export const GameManagerDialog: React.FC<GameManagerDialogProps> = ({
     };
     return {
       onPlayParty: async (id: string) => {
-        await manager.prepareToPlay(id, source);
+        if (!(await manager.prepareToPlay(id, source))) return;
         onPlayParty(id);
         onClose();
       },
       onPlayLocal: async (id: string) => {
-        await manager.prepareToPlay(id, source);
+        if (!(await manager.prepareToPlay(id, source))) return;
         onPlayLocal(id);
         onClose();
       },
@@ -70,9 +69,9 @@ export const GameManagerDialog: React.FC<GameManagerDialogProps> = ({
 
   const handleOpenLocalFolder = async () => {
     try {
-      const def = await server.pickLocalFolder();
-      await saveTabletopGame(def);
-      onPlayLocal(def.id);
+      const id = await manager.importLocalFolder();
+      if (id === null) return;
+      onPlayLocal(id);
       onClose();
     } catch (err) {
       console.warn('[GameManagerDialog] Local folder pick cancelled or failed:', err);
@@ -106,14 +105,19 @@ export const GameManagerDialog: React.FC<GameManagerDialogProps> = ({
             supportsLocalFolder={server.supportsLocalFolder}
             onRefresh={server.refresh}
             onOpenLocalFolder={handleOpenLocalFolder}
-            onImportWorkshop={() => setWorkshopOpen(true)}
+            onImportWorkshop={() => {
+              manager.cancelOpening();
+              setWorkshopOpen(true);
+            }}
             busyId={manager.busyId}
+            opening={manager.opening}
             {...handlersFor('server')}
           />
           <LocalGamesSection
             games={manager.localGames}
             serverConnected={server.serverConnected}
             busyId={manager.busyId}
+            opening={manager.opening}
             onSaveToServer={(id) => void manager.saveToServer(id)}
             {...handlersFor('local')}
           />
