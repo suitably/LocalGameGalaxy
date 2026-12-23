@@ -1,0 +1,1 @@
+- **Game Table: a card game on one device no longer deletes the saved match of the party room** (#1295): matches on one device and in each room are now saved separately, so opening, starting or ending one leaves the others alone. A match that is running during the update is kept. Room matches nobody played on for 60 days are removed.

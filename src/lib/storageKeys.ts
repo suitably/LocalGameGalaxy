@@ -256,7 +256,7 @@ export const STORAGE_PREFIXES = {
   /** "Played tonight" list per party room (`modules/party/logic/playedTonightStore.ts`). */
   PLAYED_TONIGHT: 'galaxy_played_tonight_',
   GAME_RELAY: 'galaxy_game_relay_',
-  /** Running scripted card game per game id (local table or the room this device hosts). */
+  /** Running scripted card game per `<game id>:<local or the id of the room this device hosts>`. */
   TABLETOP_SCRIPTED: 'tabletop_scripted_',
   /** Last table settings (house rules) of a scripted card game per game id, preset for the next match. */
   TABLETOP_SCRIPT_OPTIONS: 'tabletop_script_options_',

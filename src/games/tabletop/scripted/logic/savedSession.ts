@@ -3,6 +3,8 @@ import type { SessionState } from './session';
 export interface SavedSession {
   scope: string;
   state: SessionState;
+  /** When it was written (ms); missing in entries from before #1295. */
+  savedAt?: number;
 }
 
 /** Loose guard: `scope` is a string and `state` an object; `loadSession` checks the rest. */
