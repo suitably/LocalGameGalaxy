@@ -23,6 +23,8 @@ export function usePartyRoomHealth(roomId: string | null, hostId?: string) {
     return () => clearInterval(timer);
   }, []);
 
+  const unreachable = waitedTooLong(partyMailbox.disconnectedSince, now, BROKER_DOWN_AFTER_MS);
+
   const retry = useCallback(() => {
     partyMailbox.reconnect();
     roomMailbox.reconnect();
@@ -33,9 +35,9 @@ export function usePartyRoomHealth(roomId: string | null, hostId?: string) {
     /** A message over the direct link was too large and did not arrive. */
     tooLarge: roomId !== null && isRoomStarRefusing(roomId),
     // A room on the QR-signaled star needs no broker (ADR-0014).
-    brokerDown:
-      !(roomId !== null && isRoomStarConnected(roomId)) &&
-      waitedTooLong(partyMailbox.disconnectedSince, now, BROKER_DOWN_AFTER_MS),
+    brokerDown: !(roomId !== null && isRoomStarConnected(roomId)) && unreachable,
+    /** No broker answers, whether or not a star does without one: new guests cannot come over it. */
+    unreachable,
     /** This device reaches nobody right now (no broker, not on the star), however briefly. */
     offline:
       !(roomId !== null && isRoomStarConnected(roomId)) && partyMailbox.disconnectedSince !== null,

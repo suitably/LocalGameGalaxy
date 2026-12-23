@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { useHostSeat } from '../../../modules/party';
-import { useHostRoom } from '../hooks/useHostRoom';
+import { useHostedElsewhere, useHostRoom } from '../hooks/useHostRoom';
 import { formerHostCodes, ownHostCode } from '../logic/hostCode';
 import {
   WebRTCHostProvider,
@@ -24,7 +23,7 @@ export const WebRTCProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [ownCode] = useState(ownHostCode);
   const partyId = room ?? ownCode;
   // Two devices must not serve one room code: a former host stops (#1241)
-  const hostedElsewhere = useHostSeat(room) === 'other';
+  const hostedElsewhere = useHostedElsewhere(partyId);
   return (
     <WebRTCHostProvider<MicRemotePeer, WebRTCMicManager>
       gameId="melodiq"

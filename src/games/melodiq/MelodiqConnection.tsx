@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useLayoutEffect, useState } from 'react';
 import { Box, Button, Container, Divider, Paper, Typography } from '@mui/material';
 import SettingsEthernetRoundedIcon from '@mui/icons-material/SettingsEthernetRounded';
 import { useTranslation } from 'react-i18next';
@@ -44,10 +44,13 @@ export const MelodiqConnection: React.FC = () => {
   const { activeTrackerUrls } = useWebRTC();
   const { room, roomUrl, directUrl } = useMelodiqInvite();
 
-  useEffect(() => {
+  const openRoom = () => {
     const code = openRoomForGame('melodiq', room);
     navigate(`/games/melodiq?room=${code}`, { replace: true });
-    // Once per visit of this page: it must not take the room up again when the host leaves it
+  };
+  useLayoutEffect(() => {
+    openRoom();
+    // Before the first paint, so the button below does not flash. Once per visit of this page: it must not take the room up again when the host leaves it
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -57,6 +60,12 @@ export const MelodiqConnection: React.FC = () => {
         <Typography variant="body1" color="text.secondary">
           {t('melodiq.connection_description')}
         </Typography>
+        {/* The host ended the game in the room while this page was kept in the background */}
+        {!room && (
+          <Button variant="contained" onClick={openRoom} sx={{ minHeight: 44 }}>
+            {t('common.a11y.connect_phones')}
+          </Button>
+        )}
         {room && roomUrl && (
           <>
             <Box>

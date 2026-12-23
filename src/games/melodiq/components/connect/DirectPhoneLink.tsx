@@ -11,9 +11,10 @@ import { ShareLinkBlock } from '../../../../modules/sharing/ShareLinkBlock';
  */
 export const DirectPhoneLink: React.FC<{ room: string; url: string }> = ({ room, url }) => {
   const { t } = useTranslation();
-  const { brokerDown } = usePartyRoomHealth(room);
+  // Not `brokerDown`: the host's own QR code opens a star, which hides the outage there
+  const { unreachable } = usePartyRoomHealth(room);
   const [chosen, setChosen] = useState<boolean | null>(null);
-  const open = chosen ?? brokerDown;
+  const open = chosen ?? unreachable;
   return (
     <Box>
       <Button

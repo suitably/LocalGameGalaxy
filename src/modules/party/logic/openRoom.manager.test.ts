@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sessionStorageSafe, storage, STORAGE_KEYS, STORAGE_PREFIXES } from '../../../lib/storage';
 import { fakeBroker } from '../../sync/testing/fakeMqttBroker';
 import { getRoomKey } from '../../sync/roomKeys';
-import { begin, end, now } from '../testing/managerRoom';
+import { begin, deviceIn, end, lobbyOf, now } from '../testing/managerRoom';
 import { hostedRoomOf, openRoomForGame } from './openRoom';
 import { canInviteToRoom } from './partyRoom';
 import { universalPartyManager as manager } from './universalPartyManager';
@@ -47,5 +47,16 @@ describe('openRoomForGame (#1268)', () => {
     manager.launchGame(room, 'knister');
     expect(openRoomForGame('melodiq')).toBe(room);
     expect(now().activeGame).toBe('melodiq');
+  });
+
+  it('leaves the own room alone while another device hosts it', async () => {
+    manager.joinParty(room, 'Me');
+    const other = await deviceIn(room, 'other');
+    const state = lobbyOf(room, 'other', 7, ['other', manager.getMyPlayerId()]);
+    await other.state(state);
+    await other.pingAsHost(state);
+    expect(now().hostId).toBe('other');
+    expect(openRoomForGame('melodiq')).toBe(room);
+    expect(now()).toMatchObject({ hostId: 'other', status: 'lobby', activeGame: null });
   });
 });

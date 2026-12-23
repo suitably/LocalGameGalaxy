@@ -16,9 +16,9 @@ import { universalPartyManager, type PartyGameType } from './universalPartyManag
 export function openRoomForGame(game: PartyGameType, roomId?: string | null): string {
   const live = universalPartyManager.getRoomState();
   const hostsLive = live !== null && live.hostId === universalPartyManager.getMyPlayerId();
-  if (roomId && live?.roomId === roomId && live.hostId && !hostsLive) return roomId;
-
   const code = roomId ?? (hostsLive ? live.roomId : universalPartyManager.getSavedHostRoomCode());
+  if (live?.roomId === code && live.hostId && !hostsLive) return code;
+
   if (!hostsLive || live.roomId !== code || !getRoomKey(code)) {
     universalPartyManager.createParty(getOrCreatePlayerName(), code);
   }

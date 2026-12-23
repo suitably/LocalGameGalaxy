@@ -101,4 +101,14 @@ describe('Melodiq host: one code (#1268)', () => {
     expect(hostedRoomOf('melodiq')).toBeNull();
     act(() => root.unmount());
   });
+
+  it('does not serve the own code while another device hosts that room', () => {
+    openRoomForGame('melodiq');
+    const mine = universalPartyManager.getRoomState()!;
+    vi.spyOn(universalPartyManager, 'getRoomState').mockReturnValue({ ...mine, hostId: 'other' });
+    const root = open('/games/melodiq');
+    expect(managers).toEqual([]);
+    act(() => root.unmount());
+    vi.restoreAllMocks();
+  });
 });

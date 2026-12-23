@@ -5,12 +5,12 @@
 import React from 'react';
 import { Alert } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { useHostSeat } from '../../../modules/party';
-import { useHostRoom } from '../hooks/useHostRoom';
+import { useWebRTC } from '../audio/webRTCContextCore';
+import { useHostedElsewhere } from '../hooks/useHostRoom';
 
 export const HostedElsewhereNote: React.FC = () => {
   const { t } = useTranslation();
-  const seat = useHostSeat(useHostRoom());
-  if (seat !== 'other') return null;
+  const { partyId } = useWebRTC();
+  if (!useHostedElsewhere(partyId)) return null;
   return <Alert severity="warning">{t('games.melodiq.host_change.elsewhere')}</Alert>;
 };
