@@ -15,7 +15,7 @@ const TARGET = `/party#/party?room=IZR1MS&key=${KEY}`;
 
 describe('readJoinInput (#1284)', () => {
   it('opens an invite link here, whatever address and page it was shared from', () => {
-    const invite = { kind: 'invite', target: TARGET };
+    const invite = { kind: 'invite', target: TARGET, roomId: 'IZR1MS', roomKey: KEY };
     expect(readJoinInput(share())).toEqual(invite);
     expect(readJoinInput(share({ pathname: '/' }))).toEqual(invite);
     expect(readJoinInput(share({ origin: 'http://192.168.0.5:4173' }))).toEqual(invite);

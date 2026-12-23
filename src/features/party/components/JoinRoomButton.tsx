@@ -20,6 +20,7 @@ import QrCodeScannerIcon from '@mui/icons-material/QrCodeScannerRounded';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { QRScannerDialog } from '../../../components/connection/QRScannerDialog';
+import { universalPartyManager } from '../../../modules/party';
 import { readJoinInput, type JoinInput } from '../logic/joinInput';
 
 type Problem = Exclude<JoinInput['kind'], 'invite'>;
@@ -39,6 +40,7 @@ const JoinRoomDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       setRefused(result.kind);
       return;
     }
+    universalPartyManager.makeWayFor(result.roomId, result.roomKey);
     onClose();
     navigate(result.target);
   };

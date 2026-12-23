@@ -106,6 +106,29 @@ describe("joining a friend's room (#1284)", () => {
     expect(text()).toContain('party.guestWaitingPrompt');
   });
 
+  it("is a guest in a friend's room whose code this device once typed as its own", () => {
+    show(<PartyPage />, '', 'browser');
+    expect(universalPartyManager.isHost(ROOM)).toBe(true);
+    click('party.join.title');
+    type(link.replace('OTHER1', ROOM));
+    click('party.join.submit');
+    expect(roomOpened()).toBe(ROOM);
+    expect(getRoomKey(ROOM)).toBe(ROOM_KEY);
+    expect(universalPartyManager.isHost(ROOM)).toBe(false);
+    expect(text()).toContain('party.guestWaitingPrompt');
+    expect(universalPartyManager.getSavedHostRoomCode()).not.toBe(ROOM);
+  });
+
+  it('stays the host when the link is the one of the own room', () => {
+    show(<PartyPage />, '', 'browser');
+    const own = getRoomKey(ROOM)!;
+    click('party.join.title');
+    type(link.replace('OTHER1', ROOM).replace(ROOM_KEY, own));
+    click('party.join.submit');
+    expect(universalPartyManager.isHost(ROOM)).toBe(true);
+    expect(universalPartyManager.getSavedHostRoomCode()).toBe(ROOM);
+  });
+
   it('says at once that a room opened by its code alone stays closed', () => {
     show(<PartyPage />, '?room=OTHER1');
     expect(text()).toContain('party.encrypted_room_hint');

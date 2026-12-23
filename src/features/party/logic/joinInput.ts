@@ -8,7 +8,7 @@ import { roomKeyParam } from '../../../modules/sync/roomKeys';
 
 export type JoinInput =
   /** An invite to a party room; `target` is its lobby in this app. */
-  | { kind: 'invite'; target: string }
+  | { kind: 'invite'; target: string; roomId: string; roomKey: string }
   /** A room code, or a link without the key: names a room but cannot open it. */
   | { kind: 'code' }
   | { kind: 'other' };
@@ -36,9 +36,12 @@ export function readJoinInput(text: string): JoinInput {
   }
   const path = url.hash.startsWith('#/') ? url.hash.slice(1).split('?')[0] : url.pathname;
   const params = parseGameUrlParams(url.search, url.hash);
-  if (path.replace(/\/$/, '') !== LOBBY_PATH || !params.get('room')?.trim()) return OTHER;
-  if (!roomKeyParam(params.get('key'))) return { kind: 'code' };
+  const roomId = params.get('room')?.toUpperCase().trim();
+  if (path.replace(/\/$/, '') !== LOBBY_PATH || !roomId) return OTHER;
+  const roomKey = params.get('key');
+  if (!roomKey || !roomKeyParam(roomKey)) return { kind: 'code' };
   // Only the parameters are taken: the room opens in this app, whatever address the link has.
   // They stay in the fragment, as in the link itself.
-  return { kind: 'invite', target: `${LOBBY_PATH}#${LOBBY_PATH}?${params.toString()}` };
+  const target = `${LOBBY_PATH}#${LOBBY_PATH}?${params.toString()}`;
+  return { kind: 'invite', target, roomId, roomKey };
 }
