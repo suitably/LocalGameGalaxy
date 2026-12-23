@@ -12,6 +12,7 @@ verified:
   method: 'read server/src/config.ts, server/config.example.json, server/src/core/tunnel.ts, src/lib/storage.ts, src/lib/github.ts'
 sources:
   - 'server/src/config.ts'
+  - 'server/src/core/configFile.ts'
   - 'server/config.example.json'
 ---
 
@@ -46,6 +47,8 @@ cd server && cp config.example.json config.json
 ```
 
 Other keys the server understands (defaults in `defaultConfig`): `tabletopDirectories`, `downloadDir`, `usdbUsername`, `usdbPassword`, `apiKeys`, `defaultDownloadMode` (`stream`), `autoVocalSeparation` (`false`), `githubOwner` (`suitably`), `githubRepo` (`LocalGameGalaxy`), `githubToken`.
+
+**A file the server cannot use** (#1292, `server/src/core/configFile.ts`): on invalid JSON, a read error, or JSON that is no settings object, the server stops with exit code 1. Its last output line names the file, line, column and the kind of mistake, never a value from the file. The file stays as it is; correct it and start again. An empty file counts as a first start, a byte order mark is accepted. Saves go through `config.json.tmp` and a rename, keeping mode, owner and a symbolic link; where the file cannot be replaced (`config.json` alone mounted into a container, folder not writable) it is written in place, so only there a crash during a save can leave half a file. A `config.json` made read-only is not written; changes then last until the restart.
 
 ## 3. Token
 

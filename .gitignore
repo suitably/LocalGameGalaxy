@@ -35,6 +35,7 @@ out
 build
 server/config.json
 config.json
+config.json.tmp
 # Melodiq state next to config.json when the server runs from server/ (#943)
 melodiq-library.json
 melodiq-jobs.json*

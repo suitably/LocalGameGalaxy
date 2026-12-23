@@ -1,0 +1,1 @@
+- **Server: a typo in `config.json` no longer wipes it** (#1292): the server used to go on with default settings and overwrite the file, losing song folders, USDB login, API keys and the token of every paired device. It now stops, names the file, line and column, and leaves the file untouched. A crash or a full disk during a save no longer leaves a half-written file either.
