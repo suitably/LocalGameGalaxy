@@ -30,10 +30,12 @@ export function judgingOpen(e: StageEngine, end: number): boolean {
   return e.players.some((p) => {
     if (p.remoteId) return false;
     const singing = p.instrument.view === 'pitch';
+    // a loop starts over at its end, the song runs a beat on: imports round note ends a little past it
+    const lastEnd = end + (e.loop ? 0 : 1) + 1e-6;
     for (let i = p.missIdx; i < p.notes.length && p.notes[i].t < end; i++) {
       const n = p.notes[i];
-      // sung notes are judged in order, so one held past the end keeps the later ones open too
-      if (singing && n.t + n.dur > end + 1e-6) return false;
+      // sung notes are judged in order, so one held past that keeps the later ones open too
+      if (singing && n.t + n.dur > lastEnd) return false;
       if (!n.judged && inLoop(e.loop, n.t)) return true;
     }
     return false;

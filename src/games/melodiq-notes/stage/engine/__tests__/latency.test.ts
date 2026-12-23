@@ -105,6 +105,16 @@ describe('calibrated input latency', () => {
     expect(p.notes.map((n) => n.judged)).toEqual(all('perfect'));
   });
 
+  it.each(LATENCIES)('pitch view: a last note rounded past the song end counts at %i ms', (ms) => {
+    const e = stage(ms, { inst: 'vocals', piano: [{ t: 12, dur: 4.008, pitch: 60 }] });
+    e.setSpeed(1.5); // 180 bpm: 500 ms are more than the beat the song runs on
+    e.setVoice(60, true);
+    e.start();
+    for (let i = 0; i < 2000 && e.state === 'playing'; i++) e.tick(STEP);
+    expect(e.state).toBe('done');
+    expect(e.players[0].notes.map((n) => n.judged)).toEqual(['perfect']);
+  });
+
   it('the rest cannot be skipped before the last note is judged', () => {
     const e = stage(300, { piano: [{ t: 0, dur: 0.25, pitch: 60 }] });
     e.start();
