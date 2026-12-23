@@ -3,9 +3,8 @@ import { Button } from '@mui/material';
 import QrCodeScannerIcon from '@mui/icons-material/QrCodeScannerRounded';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { STORAGE_KEYS } from '../../lib/storage';
-import { QRScannerDialog } from './QRScannerDialog';
-import { applyScannedHelperConfig } from './scannedHelperConfig';
+import { QRScannerDialog } from '../../../../components/connection/QRScannerDialog';
+import { applyScannedLink } from '../../logic/scannedLink';
 
 /** Turns this device into a phone of another Melodiq host by scanning that host's QR code. */
 export const ScanToJoinButton: React.FC = () => {
@@ -26,12 +25,7 @@ export const ScanToJoinButton: React.FC = () => {
         onClose={() => setOpen(false)}
         onScan={(text) => {
           setOpen(false);
-          const target = applyScannedHelperConfig(
-            text,
-            'melodiq',
-            STORAGE_KEYS.HELPER_URL,
-            STORAGE_KEYS.HELPER_TOKEN,
-          );
+          const target = applyScannedLink(text);
           if (target) navigate(target);
         }}
       />

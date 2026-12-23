@@ -269,5 +269,4 @@ export const STORAGE_PREFIXES = {
   WEBRTC_TRACKER_URLS: '_tracker_urls',
   WEBRTC_TRACKER_PREF: '_tracker_preferences',
   WEBRTC_ACTIVE_PEERS: '_active_peer_ids',
-  ENABLE_HELPER: '_enable_helper',
 } as const;

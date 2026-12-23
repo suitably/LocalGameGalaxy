@@ -3,7 +3,6 @@ import { Box, Button, Container, Divider, Paper, Typography } from '@mui/materia
 import SettingsEthernetRoundedIcon from '@mui/icons-material/SettingsEthernetRounded';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { ScanToJoinButton } from '../../components/connection/ScanToJoinButton';
 import { PartyShareCard } from '../../features/party/components/PartyShareCard';
 import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
 import { settingsPath } from '../../lib/settingsRoutes';
@@ -12,6 +11,7 @@ import { useWebRTC } from './audio/webRTCContextCore';
 import { ConnectedPhones } from './components/connect/ConnectedPhones';
 import { ConnectionOptions } from './components/connect/ConnectionOptions';
 import { DirectPhoneLink } from './components/connect/DirectPhoneLink';
+import { ScanToJoinButton } from './components/connect/ScanToJoinButton';
 import { useMelodiqInvite } from './hooks/useMelodiqInvite';
 
 /** The room's own invite card, with its QR code open. */
