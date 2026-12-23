@@ -22,8 +22,9 @@ const songMediaFiles = (s: Song): (string | null)[] => [
 const filesNamedInTxt = (song: Song): Set<string> =>
   new Set(
     song.txtContent.split('\n').flatMap((line) => {
-      const value = /^\s*#[^:]+:(.*)$/
-        .exec(line)?.[1]
+      // trimmed first: `.` does not match the `\r` of a file with Windows line ends
+      const value = /^#[^:]+:(.*)$/
+        .exec(line.trim())?.[1]
         .trim()
         .replace(/^["']|["']$/g, '');
       return value ? [path.resolve(song.folder, value)] : [];

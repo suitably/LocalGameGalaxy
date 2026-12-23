@@ -102,6 +102,16 @@ test('Deleting a song takes only its own files (#1291)', async (t) => {
     assert.deepStrictEqual(titles(), ['Innuendo']);
   });
 
+  await t.test('a .txt with Windows line ends: the media it names go with it', async () => {
+    write('Crlf', {
+      'a.txt': txtOf('Crlf A', ['MP3:a.mp3', 'COVER:"a.jpg"']).replaceAll('\n', '\r\n'),
+      'b.txt': txtOf('Crlf B', ['MP3:b.mp3']).replaceAll('\n', '\r\n'),
+      ...Object.fromEntries(['a.mp3', 'a.jpg', 'b.mp3'].map((f) => [f, 'x'])),
+    });
+    await deleteSong('Crlf A');
+    assert.deepStrictEqual(list('Crlf'), ['b.mp3', 'b.txt']);
+  });
+
   await t.test('stems a .txt names go with it, those of the other song stay', async () => {
     const stems = (n) => [`MP3:${n}.mp3`, `VOCALS:${n}_v.mp3`, `INSTRUMENTAL:${n}_i.mp3`];
     write('Two', {
