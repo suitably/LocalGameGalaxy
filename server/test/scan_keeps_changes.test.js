@@ -128,6 +128,20 @@ test('A song scan keeps what changed while it ran (#1298)', { timeout: 20_000 },
   });
 });
 
+test('a library that is a whole drive has its songs (#1298)', (t) => {
+  // a scan reads changed folders again only when they are in a library; `D:\\` ends in a separator
+  const { serverConfig } = require('../dist/config.js');
+  const { libraryFor } = require('../dist/plugins/melodiq/services/songFolder.js');
+  const { root } = path.parse(os.tmpdir());
+  const songs = path.join(root, 'Songs');
+  t.after(() => [root, songs].forEach((dir) => serverConfig.removeDirectory(dir)));
+  serverConfig.addDirectory(songs);
+  assert.strictEqual(libraryFor(path.join(songs, 'A')), songs);
+  assert.strictEqual(libraryFor(path.join(root, 'Songs 2', 'A')), null);
+  serverConfig.addDirectory(root);
+  assert.strictEqual(libraryFor(path.join(root, 'Songs 2', 'A')), root);
+});
+
 test('A tabletop scan keeps what changed while it ran (#1298)', { timeout: 20_000 }, async (t) => {
   const { serverConfig } = require('../dist/config.js');
   const { createGalaxyServer } = require('../dist/core/app.js');
