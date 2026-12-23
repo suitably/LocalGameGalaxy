@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { getOrCreatePlayerName } from './playerName';
+import { getOrCreatePlayerName, isGeneratedPlayerName } from './playerName';
+import i18n from '../../../lib/i18n';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 
 const STORAGE_PLAYER_NAME = STORAGE_KEYS.PARTY_PLAYER_NAME;
@@ -50,12 +51,28 @@ describe('getOrCreatePlayerName', () => {
     expect(storage.get(STORAGE_PLAYER_NAME)).toBe(name);
   });
 
-  it('generates predictable name given specific Math.random mock', () => {
-    // Math.random() = 0 -> idx = 0 ('Fuchs'), num = 10
-    vi.spyOn(Math, 'random').mockReturnValue(0);
+  it.each([
+    ['de', 'Fuchs 10'],
+    ['en', 'Fox 10'],
+  ])('generates a name in the language of the app (%s)', (language, expected) => {
+    vi.spyOn(i18n, 'resolvedLanguage', 'get').mockReturnValue(language);
+    // Only zeros -> first name, number 10
+    vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation((bytes) => bytes);
 
-    const name = getOrCreatePlayerName();
-    expect(name).toBe('Fuchs 10');
-    expect(storage.get(STORAGE_PLAYER_NAME)).toBe('Fuchs 10');
+    expect(getOrCreatePlayerName()).toBe(expected);
+    expect(storage.get(STORAGE_PLAYER_NAME)).toBe(expected);
+  });
+});
+
+describe('isGeneratedPlayerName', () => {
+  it.each(['Pinguin 22', 'Penguin 22', 'Löwe 10', 'Fox 22 (2)'])(
+    'knows %s in either language',
+    (name) => {
+      expect(isGeneratedPlayerName(name)).toBe(true);
+    },
+  );
+
+  it.each(['Alex', 'Tiger', 'Alex 22', 'Tiger 7', 'Tiger 123', ''])('leaves "%s" alone', (name) => {
+    expect(isGeneratedPlayerName(name)).toBe(false);
   });
 });

@@ -12,13 +12,15 @@ import type { ScanResult } from '../../../modules/party';
 interface Props {
   guests: number;
   acceptScan: (text: string) => Promise<ScanResult>;
+  /** The scanner is needed here: the card must not fold when somebody else joins meanwhile. */
+  onScanStart: () => void;
   /** What scanning does here (host, or a participant adding a player for the host). */
   hint: string;
 }
 
 const SEVERITY = { accepted: 'success', refused: 'warning', 'not-an-answer': 'warning' } as const;
 
-export const PartyDirectScan: React.FC<Props> = ({ guests, acceptScan, hint }) => {
+export const PartyDirectScan: React.FC<Props> = ({ guests, acceptScan, onScanStart, hint }) => {
   const { t } = useTranslation();
   const [scannerOpen, setScannerOpen] = useState(false);
   const [result, setResult] = useState<ScanResult | null>(null);
@@ -37,7 +39,10 @@ export const PartyDirectScan: React.FC<Props> = ({ guests, acceptScan, hint }) =
         size="small"
         variant="outlined"
         startIcon={<QrCodeScannerIcon />}
-        onClick={() => setScannerOpen(true)}
+        onClick={() => {
+          onScanStart();
+          setScannerOpen(true);
+        }}
         sx={{ fontWeight: 'bold', borderRadius: 2 }}
       >
         {t('party.direct.scanGuest')}

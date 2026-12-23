@@ -16,7 +16,7 @@ export const definition = defineGame({
   kind: 'game',
   area: 'party',
   modes: ['pass_and_play', 'party_room'],
-  party: { gameType: 'imposter', descKey: 'party.imposter_desc' },
+  party: { gameType: 'imposter', descKey: 'party.imposter_desc', minPlayers: 3 },
   listing: 'hub',
   icon: <PersonSearchIcon sx={{ fontSize: 72, mb: 2 }} />,
   component: <Page />,

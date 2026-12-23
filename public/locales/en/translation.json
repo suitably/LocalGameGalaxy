@@ -39,6 +39,11 @@
     "stammtisch": {
       "desc": "Your fixed room: tap and you are in.",
       "open": "Go"
+    },
+    "openRoom": {
+      "players_one": "{{count}} player",
+      "players_other": "{{count}} players",
+      "back": "Back"
     }
   },
   "games": {
@@ -3372,11 +3377,9 @@
     "watchOnly": "Watch",
     "watchOnlyHint": "No place in the game, just watch",
     "connectedPlayers": "Connected players",
-    "stayConnectedHint": "All phones stay connected across all games",
     "waitingForGuests": "Waiting for players...",
     "categoryDrawing": "Category: Drawing & guessing",
-    "hostSelectPrompt": "Select a game to launch for all players:",
-    "guestWaitingPrompt": "The host is currently choosing the next game...",
+    "guestWaitingPrompt": "The host is choosing a game.",
     "garticDesc": "Telephone drawing game. Write phrase ➔ Draw ➔ Guess ➔ Draw ➔ Album reveal.",
     "launchGartic": "Launch Drawing Telephone",
     "needMin2": "At least 2 players needed",
@@ -3397,7 +3400,6 @@
     "manageBackend": "Manage server",
     "customRoomTitle": "Customize room code",
     "customRoomDesc": "Use an easy-to-remember code (e.g. GAMENIGHT or ALEX) so friends can always use the same link.",
-    "categoryAvailableGames": "Available game modes",
     "editNameTooltip": "Change name",
     "editNameTitle": "Change your name",
     "editNameDesc": "Customize your player name for the party room and all mini-games.",
@@ -3429,9 +3431,7 @@
     "roomCodeLabel": "Room code",
     "moreGamesSoonTitle": "More party games",
     "pending_game_label": "Chosen game",
-    "pending_game_waiting": "Waiting for players – they join with the QR code below.",
     "encrypted_room_hint": "This room is end-to-end encrypted. Open the host's invite link or scan their QR code – the room code alone is not enough.",
-    "pending_game_ready": "{{count}} players ready.",
     "pending_game_start": "Start now",
     "pending_game_other": "Other game",
     "leave": "Leave party",
@@ -3442,26 +3442,23 @@
     "invite_players": "Invite players",
     "spectatorWatching": "You are watching",
     "spectatorPickHint": "Pick whose view to follow",
-    "gameSelectionTitle": "Game selection",
-    "gameSelectionDesc": "Choose between party classics (Drawing Telephone, GuessArt), dice games and synced tabletop card and board games.",
     "chooseAndStart": "Choose game & start",
-    "partyModeChip": "Party room",
     "werewolf_desc": "Every role secretly on its own phone, the host narrates.",
     "imposter_desc": "Everyone sees their word secretly on their own phone – who only has the hint?",
     "stammtisch": {
-      "title": "Stammtisch",
+      "title": "Regular table",
       "desc": "A fixed room with the same code: everyone can come back any time.",
-      "save": "Save as Stammtisch",
+      "save": "Save as regular table",
       "saveHere": "Save on this device",
-      "saveTitle": "Save as Stammtisch",
+      "saveTitle": "Save as regular table",
       "saveDesc": "The room keeps its code. Whoever saves it comes back with one tap from the home screen.",
       "nameLabel": "Name",
       "waiting": "Waiting for the others …",
       "autoOpen": "Open on start",
       "autoOpenHint": "The app starts right in this room",
       "forget": "Forget",
-      "forgetTitle": "Forget this Stammtisch?",
-      "forgetDesc": "The Stammtisch disappears from this device. You can join again with an invite link.",
+      "forgetTitle": "Forget this regular table?",
+      "forgetDesc": "The regular table disappears from this device. You can join again with an invite link.",
       "away": "away"
     },
     "help": {
@@ -3505,7 +3502,11 @@
       "refusedTitle": "The host does not recognize this device",
       "refused": "So your view of the game stays locked. The app data here was probably cleared. Ask the host to allow this device; your code is {{code}}.",
       "ownCode": "Your device code: {{code}}. The host may ask for it if this device is not recognized."
-    }
+    },
+    "guestWaitingHint": "It opens here by itself.",
+    "invite": "Invite",
+    "roomOptions": "Room options",
+    "nameHint": "This is how the others in the room see you."
   },
   "gartic": {
     "drawingUnavailable": "This drawing is not available",

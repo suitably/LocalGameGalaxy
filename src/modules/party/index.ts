@@ -12,7 +12,7 @@ export {
 } from './logic/universalPartyManager';
 export { partyDeviceKeys } from './logic/partyDeviceKeys';
 export { partyMailbox } from './logic/partyMailbox';
-export { getOrCreatePlayerName, savePlayerName } from './logic/playerName';
+export { getOrCreatePlayerName, isGeneratedPlayerName, savePlayerName } from './logic/playerName';
 export { isSpectatorPlayer, seatOf } from './logic/partyRoster';
 export {
   buildInviteRoute,

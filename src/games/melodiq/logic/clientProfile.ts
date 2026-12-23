@@ -1,3 +1,4 @@
+import { randomInt } from '../../../lib/secureRandom';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { generateUUID } from '../../../lib/uuid';
 import { isStoredClientProfile, readStringList } from './persistedState';
@@ -58,7 +59,7 @@ const loadStoredProfile = (): ClientProfile => {
   }
   const fresh: ClientProfile = {
     name: 'Phone',
-    hue: Math.floor(Math.random() * 360),
+    hue: randomInt(360),
     displayMode: 'lyrics',
     deviceId: generateUUID(),
   };

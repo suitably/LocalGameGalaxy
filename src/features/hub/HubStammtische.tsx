@@ -11,7 +11,8 @@ import { useTranslation } from 'react-i18next';
 import { loadStammtische, takeAutoOpenStammtisch } from '../party/logic/stammtisch';
 import { useOpenStammtisch } from '../party/hooks/useOpenStammtisch';
 
-export const HubStammtische: React.FC = () => {
+/** `openRoomId`: the room this device is in; it has its own row (`HubOpenRoom`). */
+export const HubStammtische: React.FC<{ openRoomId?: string }> = ({ openRoomId }) => {
   const { t } = useTranslation();
   const [rooms] = useState(loadStammtische);
   const open = useOpenStammtisch();
@@ -21,10 +22,11 @@ export const HubStammtische: React.FC = () => {
     if (auto) open(auto);
   }, [rooms, open]);
 
-  if (rooms.length === 0) return null;
+  const others = rooms.filter((room) => room.roomId !== openRoomId);
+  if (others.length === 0) return null;
   return (
     <Box display="grid" gap={1.5} mb={3}>
-      {rooms.map((room) => (
+      {others.map((room) => (
         <Card
           key={room.roomId}
           variant="outlined"

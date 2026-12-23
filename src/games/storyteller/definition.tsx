@@ -18,7 +18,7 @@ export const definition = defineGame({
   color: 'green',
   modes: ['party_room', 'async'],
   listing: 'hub',
-  party: { gameType: 'storyteller', descKey: 'party.storyteller_desc' },
+  party: { gameType: 'storyteller', descKey: 'party.storyteller_desc', minPlayers: 2 },
   icon: <AutoStoriesIcon sx={{ fontSize: 72, mb: 2 }} />,
   component: <Page />,
 });

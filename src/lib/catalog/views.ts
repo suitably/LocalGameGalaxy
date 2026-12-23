@@ -72,6 +72,12 @@ export function partyEntry(
   return ROUTE_GAMES.find((g) => g.party?.gameType === gameType);
 }
 
+/** Players a room needs before the lobby starts the game (`party.minPlayers`, else 1). */
+export const partyMinPlayers = (
+  gameType: PartyGameType | null | undefined,
+  gameId?: string | null,
+): number => partyEntry(gameType, gameId)?.party?.minPlayers ?? 1;
+
 /** Saved user games of a party game type (empty when the type has no source). */
 export const listUserGames = async (gameType: PartyGameType): Promise<UserGameSummary[]> =>
   (await USER_GAME_SOURCES.find((s) => s.gameType === gameType)?.list()) ?? [];

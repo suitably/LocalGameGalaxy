@@ -1,8 +1,7 @@
 /**
  * Stammtisch card in the party lobby [ID: COMP-PARTY-STAMMTISCH-CARD]
  *
- * Saves the room as a Stammtisch (fixed code, everyone can come back), opens it on app start,
- * and shows a calm waiting state while nobody else is here.
+ * Saves the room as a Stammtisch (fixed code, everyone can come back) and opens it on app start.
  */
 import React, { useState } from 'react';
 import { Box, Button, Card, FormControlLabel, Switch, Typography } from '@mui/material';
@@ -11,7 +10,6 @@ import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import type { PartyLobbyController } from '../hooks/usePartyLobbyController';
 import { StammtischNameDialog } from './PartySettingsDialogs';
-import { DEFAULT_STAMMTISCH_NAME } from '../logic/stammtisch';
 
 export const PartyStammtischCard: React.FC<{ lobby: PartyLobbyController }> = ({ lobby }) => {
   const { t } = useTranslation();
@@ -43,18 +41,12 @@ export const PartyStammtischCard: React.FC<{ lobby: PartyLobbyController }> = ({
           <Button
             variant={s.isStammtisch ? 'contained' : 'outlined'}
             sx={{ whiteSpace: 'nowrap', ml: { xs: 'auto', sm: 0 } }}
-            onClick={() => (s.isStammtisch ? s.save() : setNaming(DEFAULT_STAMMTISCH_NAME))}
+            onClick={() => (s.isStammtisch ? s.save() : setNaming(t('party.stammtisch.title')))}
           >
             {t(s.isStammtisch ? 'party.stammtisch.saveHere' : 'party.stammtisch.save')}
           </Button>
         )}
       </Box>
-
-      {s.isStammtisch && !s.othersHere && (
-        <Typography variant="h6" textAlign="center" color="text.secondary" sx={{ py: 2 }}>
-          {t('party.stammtisch.waiting')}
-        </Typography>
-      )}
 
       {s.isStammtisch && (
         <Box display="flex" flexWrap="wrap" alignItems="center" gap={1}>

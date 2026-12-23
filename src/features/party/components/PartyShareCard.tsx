@@ -1,8 +1,8 @@
 /**
- * Join link, copy and QR code [ID: COMP-PARTY-SHARE-CARD]
+ * The room's one invitation: QR code and link, folded to one row [ID: COMP-PARTY-SHARE-CARD]
  */
 import React from 'react';
-import { Box, Card, IconButton, Tooltip, Typography } from '@mui/material';
+import { Box, Button, Card, Typography } from '@mui/material';
 import QrCodeRoundedIcon from '@mui/icons-material/QrCodeRounded';
 import { useTranslation } from 'react-i18next';
 import { CopyLinkButton, QrCodeBox } from '../../../modules/sharing/ShareLinkBlock';
@@ -38,68 +38,72 @@ export const PartyShareCard: React.FC<{ lobby: PartyInvite }> = ({ lobby }) => {
   const copyUrl = inviteUrlFor(shareUrl, listener.join);
   const qrValue = inviteUrlFor(shareUrl, listener.join, direct.offer);
   const qrSize = listener.join ? 220 : direct.offer ? 260 : 160;
+  const guestCount =
+    listener.join && listener.guests > 0
+      ? t('party.direct.guestsConnected', { count: listener.guests })
+      : '';
   return (
-    <>
-      {/* Share Link & QR Card */}
-      <Card
-        variant="outlined"
-        sx={{
-          p: 2,
-          mb: 3,
-          bgcolor: 'action.hover',
-          borderRadius: 3,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 1.5,
-        }}
-      >
-        <Box display="flex" alignItems="center" justifyContent="space-between">
-          <Typography variant="body2" color="text.secondary" fontWeight={600}>
+    <Card
+      variant="outlined"
+      sx={{
+        p: showQr ? 2 : 1.5,
+        mb: 2,
+        bgcolor: 'action.hover',
+        borderRadius: 3,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: 1.5,
+      }}
+    >
+      {showQr && (
+        <>
+          <Typography variant="body2" color="text.secondary" fontWeight={600} textAlign="center">
             {t('party.invitePrompt')}
           </Typography>
-          <Box display="flex" gap={1}>
-            <Tooltip title={showQr ? t('common.hideQrCode') : t('common.showQrCode')}>
-              <IconButton
-                size="small"
-                onClick={() => setShowQr(!showQr)}
-                color={showQr ? 'primary' : 'default'}
-              >
-                <QrCodeRoundedIcon fontSize="small" />
-              </IconButton>
-            </Tooltip>
-            <CopyLinkButton
-              url={copyUrl}
-              size="small"
-              variant="outlined"
-              copied={copied}
-              onCopy={() => handleCopyLink(copyUrl)}
-              copyLabel={t('common.copyLink')}
-              copiedLabel={t('common.copied')}
-              sx={{ fontWeight: 'bold', borderRadius: 2 }}
-            />
-          </Box>
-        </Box>
-
-        {showQr && (
-          <Box display="flex" flexDirection="column" alignItems="center" gap={1.5} py={1.5}>
-            <QrCodeBox value={qrValue} size={qrSize} />
-            {listener.join && (
-              <Typography variant="body2" color="text.secondary" textAlign="center">
-                {t('party.direct.listenerHint')}
-                {listener.guests > 0 &&
-                  ` ${t('party.direct.guestsConnected', { count: listener.guests })}`}
-              </Typography>
-            )}
-            {!listener.join && direct.started && (
-              <PartyDirectScan
-                guests={direct.guests}
-                acceptScan={direct.acceptScan}
-                hint={t(amIHost ? 'party.direct.hostHint' : 'party.direct.relayHint')}
-              />
-            )}
-          </Box>
+          <QrCodeBox value={qrValue} size={qrSize} />
+        </>
+      )}
+      <Box display="flex" flexWrap="wrap" justifyContent="center" gap={1} width="100%">
+        {!showQr && (
+          <Button
+            variant="outlined"
+            startIcon={<QrCodeRoundedIcon />}
+            aria-expanded={false}
+            onClick={() => setShowQr(true)}
+            sx={{ minHeight: 44, flexGrow: 1 }}
+          >
+            {t('party.invite')}
+          </Button>
         )}
-      </Card>
-    </>
+        <CopyLinkButton
+          url={copyUrl}
+          variant="outlined"
+          copied={copied}
+          onCopy={() => handleCopyLink(copyUrl)}
+          copyLabel={t('common.copyLink')}
+          copiedLabel={t('common.copied')}
+          sx={{ minHeight: 44 }}
+        />
+        {showQr && (
+          <Button onClick={() => setShowQr(false)} sx={{ minHeight: 44 }}>
+            {t('common.hideQrCode')}
+          </Button>
+        )}
+      </Box>
+      {listener.join && (showQr || guestCount) && (
+        <Typography variant="body2" color="text.secondary" textAlign="center">
+          {showQr && t('party.direct.listenerHint')} {guestCount}
+        </Typography>
+      )}
+      {showQr && !listener.join && direct.started && (
+        <PartyDirectScan
+          guests={direct.guests}
+          acceptScan={direct.acceptScan}
+          onScanStart={() => setShowQr(true)}
+          hint={t(amIHost ? 'party.direct.hostHint' : 'party.direct.relayHint')}
+        />
+      )}
+    </Card>
   );
 };

@@ -1,9 +1,8 @@
 /**
- * The game chosen on the Spieltisch, started by the host once everybody joined [ID: COMP-PARTY-PENDING-GAME]
+ * The chosen game, which the host starts in `PartyStartBar` once everybody joined [ID: COMP-PARTY-PENDING-GAME]
  */
 import React from 'react';
-import { Box, Button, Card, Typography, useTheme } from '@mui/material';
-import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
+import { Box, Button, Typography, useTheme } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { AreaSymbol } from '../../../components/brand/AreaSymbol';
 import { entryColor, partyEntry } from '../../../lib/catalog/views';
@@ -13,54 +12,31 @@ import { partyGameTitle } from '../logic/partyGameTitles';
 export const PartyPendingGame: React.FC<{ lobby: PartyLobbyController }> = ({ lobby }) => {
   const { t } = useTranslation();
   const theme = useTheme();
-  const { pendingLaunch, amIHost, players, startPendingGame, clearPendingLaunch } = lobby;
+  const { pendingLaunch, amIHost, setPickerOpen } = lobby;
   if (!pendingLaunch || !amIHost) return null;
   const entry = partyEntry(pendingLaunch.gameType, pendingLaunch.gameId);
-  const title = partyGameTitle(t, pendingLaunch.gameType, pendingLaunch.gameId);
-  const others = Math.max(0, players.length - 1);
 
   return (
-    <Card
-      variant="outlined"
-      sx={{ p: 2, mb: 2, borderRadius: 3, borderColor: 'primary.main', bgcolor: 'action.hover' }}
-    >
-      <Typography variant="overline" color="text.secondary">
-        {t('party.pending_game_label')}
-      </Typography>
-      <Typography
-        variant="h6"
-        fontWeight={800}
-        sx={{ mb: 0.5, display: 'flex', alignItems: 'center', gap: 1 }}
-      >
-        {entry && (
-          <AreaSymbol
-            area={entry.area}
-            color={entryColor(entry)}
-            cut={theme.palette.background.paper}
-            size={24}
-          />
-        )}
-        {title}
-      </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-        {others === 0
-          ? t('party.pending_game_waiting')
-          : t('party.pending_game_ready', { count: others })}
-      </Typography>
-      <Box display="flex" gap={1} flexWrap="wrap">
-        <Button
-          variant="contained"
-          size="large"
-          startIcon={<PlayArrowRoundedIcon />}
-          onClick={startPendingGame}
-          sx={{ minHeight: 48, fontWeight: 800 }}
-        >
-          {t('party.pending_game_start')}
-        </Button>
-        <Button onClick={clearPendingLaunch} sx={{ minHeight: 48 }}>
-          {t('party.pending_game_other')}
-        </Button>
+    <Box display="flex" alignItems="center" gap={1} mb={1.5}>
+      {entry && (
+        <AreaSymbol
+          area={entry.area}
+          color={entryColor(entry)}
+          cut={theme.palette.background.paper}
+          size={24}
+        />
+      )}
+      <Box flex={1} minWidth={0}>
+        <Typography variant="caption" color="text.secondary" component="p">
+          {t('party.pending_game_label')}
+        </Typography>
+        <Typography variant="subtitle1" fontWeight={800} lineHeight={1.3}>
+          {partyGameTitle(t, pendingLaunch.gameType, pendingLaunch.gameId)}
+        </Typography>
       </Box>
-    </Card>
+      <Button onClick={() => setPickerOpen(true)} sx={{ minHeight: 44, flexShrink: 0 }}>
+        {t('party.pending_game_other')}
+      </Button>
+    </Box>
   );
 };

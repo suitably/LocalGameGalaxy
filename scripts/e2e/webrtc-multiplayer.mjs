@@ -470,6 +470,12 @@ async function watchingHostScenario(open) {
     record(name, 'FAIL', why);
     await Promise.all(all.map((x) => x.ctx.close().catch(() => {})));
   };
+  // The watch switch is among the folded room options.
+  const options = host.page.getByRole('button', { name: /Raum-Optionen|Room options/i });
+  if (!(await until(() => options.isVisible().catch(() => false), 15000))) {
+    return fail('host has no room options');
+  }
+  await options.click();
   const watch = host.page.getByLabel(/Zuschauen|Watch/i);
   if (!(await until(() => watch.isVisible().catch(() => false), 15000))) {
     return fail('host has no watch switch');
