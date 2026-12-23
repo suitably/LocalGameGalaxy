@@ -12,6 +12,7 @@ const AUDIO_HEADERS = [
   'INSTRUMENTAL',
   'VOCALS',
 ] as const;
+const MEDIA_HEADERS = [...AUDIO_HEADERS, 'VIDEO', 'COVER', 'BACKGROUND'] as const;
 
 /** The audio files each `.txt` of a folder names, by the name of the `.txt`. */
 export type FolderAudio = ReadonlyMap<string, ReadonlySet<string>>;
@@ -22,17 +23,21 @@ export const fileKey = (dir: string, name: string): string =>
 
 const isTxt = (file: string): boolean => file.toLowerCase().endsWith('.txt');
 
-/** The audio files one `.txt` names. */
-async function readTxtAudio(dir: string, txt: string): Promise<ReadonlySet<string>> {
+/** The files one `.txt` names in `headers`: its audio, or all its media. */
+async function readTxtFiles(
+  dir: string,
+  txt: string,
+  headers: readonly string[] = AUDIO_HEADERS,
+): Promise<ReadonlySet<string>> {
   const content = await fs.promises.readFile(path.join(dir, txt), 'utf-8').catch(() => '');
-  const named = AUDIO_HEADERS.map((h) => headerValue(content.trimStart(), h)).filter(Boolean);
+  const named = headers.map((h) => headerValue(content.trimStart(), h)).filter(Boolean);
   return new Set(named.map((name) => fileKey(dir, name)));
 }
 
 /** True when a `.txt` of the folder names `file` as audio. */
 export async function isAudioInFolder(dir: string, file: string): Promise<boolean> {
   const txtFiles = (await fs.promises.readdir(dir)).filter(isTxt);
-  const named = await Promise.all(txtFiles.map((txt) => readTxtAudio(dir, txt)));
+  const named = await Promise.all(txtFiles.map((txt) => readTxtFiles(dir, txt)));
   return named.some((audio) => audio.has(fileKey(dir, file)));
 }
 
@@ -41,8 +46,23 @@ export async function audioOfOtherTxts(dir: string, txtFile: string): Promise<Se
   const others = (await fs.promises.readdir(dir)).filter(
     (file) => isTxt(file) && fileKey(dir, file) !== fileKey(dir, txtFile),
   );
-  const named = await Promise.all(others.map((txt) => readTxtAudio(dir, txt)));
+  const named = await Promise.all(others.map((txt) => readTxtFiles(dir, txt)));
   return new Set(named.flatMap((audio) => [...audio]));
+}
+
+/**
+ * The files (as `fileKey`) that a new video or cover of the song of `txtFile` must not replace: all
+ * media the other `.txt` files of the folder name, and the song's own audio.
+ */
+export async function protectedFiles(dir: string, txtFile: string): Promise<Set<string>> {
+  const txtFiles = (await fs.promises.readdir(dir)).filter(isTxt);
+  const named = await Promise.all(
+    txtFiles.map((txt) => {
+      const isOwn = fileKey(dir, txt) === fileKey(dir, txtFile);
+      return readTxtFiles(dir, txt, isOwn ? AUDIO_HEADERS : MEDIA_HEADERS);
+    }),
+  );
+  return new Set(named.flatMap((files) => [...files]));
 }
 
 /** Reads what the `.txt` files of a folder name, also those that are no valid song. */
@@ -51,7 +71,7 @@ export async function readFolderAudio(dir: string, dirFiles: string[]): Promise<
   const txtFiles = dirFiles.filter(isTxt);
   // a song alone in its folder shares it with nobody
   if (txtFiles.length < 2) return audio;
-  for (const txt of txtFiles) audio.set(txt, await readTxtAudio(dir, txt));
+  for (const txt of txtFiles) audio.set(txt, await readTxtFiles(dir, txt));
   return audio;
 }
 

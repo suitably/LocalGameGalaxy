@@ -32,46 +32,6 @@ async function resolveYoutubeUrl(ytBin: string, job: DownloadJob): Promise<strin
   return resolvedUrl;
 }
 
-/** Downloads the thumbnail and renames it to `targetCover`; failures are logged, not thrown. */
-async function downloadCover(
-  ytBin: string,
-  job: DownloadJob,
-  url: string,
-  audioOut: string,
-  targetCover: string,
-) {
-  job.log.push('🖼️ Downloading cover...');
-  try {
-    await spawnYtDlp(
-      ytBin,
-      [
-        '--write-thumbnail',
-        '--convert-thumbnails',
-        'jpg',
-        '--skip-download',
-        '-o',
-        audioOut,
-        '--no-playlist',
-        url,
-      ],
-      (l) => job.log.push(l),
-    );
-    const thumb = ['.jpg', '.png', '.jpeg', '.webp']
-      .map((ext) => `${audioOut}${ext}`)
-      .find((p) => fs.existsSync(p));
-    if (thumb) {
-      try {
-        fs.renameSync(thumb, targetCover);
-      } catch {
-        // ignore
-      }
-    }
-    job.progress = 25;
-  } catch (err: unknown) {
-    job.log.push('⚠️ Failed to download cover: ' + errorMessage(err));
-  }
-}
-
 /**
  * Queues vocal separation for the downloaded song when auto separation is enabled and the
  * download did not opt out (Melodiq Notes downloads need no karaoke stems, #941).
@@ -127,10 +87,6 @@ async function runDownloadJob(job: DownloadJob): Promise<void> {
     job.progress = 15;
 
     const url = await resolveYoutubeUrl(ytBin, job);
-    const audioOut = path.join(songDir, `${safeName}.m4a`);
-    const targetCover = path.join(songDir, `${safeName}-cover.jpg`);
-    await downloadCover(ytBin, job, url, audioOut, targetCover);
-
     const newMedia = await downloadMedia(ytBin, job, url, { songDir, safeName });
 
     await writeDownloadTxt(job, { songDir, safeName }, txtContent, newMedia);

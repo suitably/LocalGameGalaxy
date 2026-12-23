@@ -12,6 +12,8 @@ import {
   removeSongFromCache,
 } from '../services/scanner';
 import { deleteSongFromDisk } from '../services/songDelete';
+import { newMediaFileName } from '../services/mediaFileName';
+import { inSongFolder } from '../services/songFolder';
 import { findSongById } from '../services/songIds';
 import { updateSongTxt, writeSongTxt } from '../services/songTxtFile';
 import { setHeaders } from '../services/ultrastarTxt';
@@ -201,8 +203,7 @@ songsRouter.post('/api/songs/:id/video', async (c) => {
     if (!VIDEO_EXTENSIONS.includes(ext)) {
       return c.json({ error: `Unsupported video type: ${ext}` }, 400);
     }
-    const videoFilename = `${safeName}${ext}`;
-    const targetPath = path.join(safeFolder, videoFilename);
+    const targetPath = path.join(safeFolder, `${safeName}${ext}`);
     // never overwrite the song's other files (e.g. a .webm used as its audio)
     const otherFiles = [song.txtPath, song.audio, song.cover, song.background];
     if (otherFiles.some((f) => f && path.resolve(f) === path.resolve(targetPath))) {
@@ -217,7 +218,12 @@ songsRouter.post('/api/songs/:id/video', async (c) => {
       return c.json({ error: 'Invalid file upload payload' }, 400);
     }
 
-    await fs.promises.writeFile(targetPath, buffer);
+    const videoFilename = await inSongFolder(safeFolder, async () => {
+      const target = { songDir: safeFolder, safeName };
+      const file = await newMediaFileName(target, { base: safeName, ext, header: 'VIDEO' });
+      await fs.promises.writeFile(path.join(safeFolder, file), buffer);
+      return file;
+    });
 
     await updateSongTxt(song.txtPath, (current) => {
       if (current === null) throw new Error('The song file is gone');
