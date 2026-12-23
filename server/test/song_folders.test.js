@@ -15,7 +15,7 @@ test('Song folders: scanner with and without .txt, song.json, song-folder routes
     initialScan,
     addOrUpdateSongInCache,
   } = require('../dist/plugins/melodiq/services/scanner.js');
-  const { generateId } = require('../dist/utils/helpers.js');
+  const { songIdsOf } = require('../dist/plugins/melodiq/services/songIds.js');
   const {
     classifyUpload,
     songFolderName,
@@ -127,7 +127,18 @@ test('Song folders: scanner with and without .txt, song.json, song-folder routes
   });
 
   await t.test('a .txt folder without song.json keeps its .txt id and gets no song.json', () => {
-    assert.strictEqual(byTitle('Song').id, generateId('Song', 'Band', 'Band - Song'));
+    assert.strictEqual(
+      byTitle('Song').id,
+      songIdsOf(
+        {
+          title: 'Song',
+          artist: 'Band',
+          folder: 'Band - Song',
+          txtFile: 'Band - Song.txt',
+        },
+        '',
+      ).id,
+    );
     assert.ok(!fs.existsSync(path.join(songDir, 'song.json')));
   });
 

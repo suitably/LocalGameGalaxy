@@ -6,6 +6,7 @@ import { cleanUploadName, findScoreFiles, isScoreFileName } from '../../../utils
 import { withKeyLock } from '../../../utils/keyedLock';
 import { readParts } from './partSettings';
 import { sourceField } from './songSource';
+import { copySongId } from './songIds';
 import type { ScorePartSettings, Song, SongSource } from '../../../core/types';
 
 /**
@@ -32,7 +33,7 @@ const MAX_LABEL = 100;
 
 export interface SongMeta {
   version: 1;
-  /** Identity of a song without `.txt`; a song with `.txt` keeps its id derived from the `.txt`. */
+  /** Identity of the song; missing for a song with `.txt`, it is derived (`services/songIds.ts`). */
   id: string;
   title: string;
   artist: string;
@@ -308,6 +309,21 @@ export function storedSongId(meta: SongMeta | null, dirFiles: string[], txtPath:
   return meta?.id && firstTxt === path.basename(txtPath) ? meta.id : '';
 }
 
+/** Replaces an id from before #1290 in the song's `song.json`, so the new one survives a rename. */
+export async function replaceLegacyMetaId(song: Song): Promise<void> {
+  if (!song.legacyId) return;
+  await inSongFolder(song.folder, async () => {
+    const meta = await readSongMeta(song.folder);
+    if (!meta || meta.id !== song.legacyId) return;
+    await writeSongMeta(song.folder, { ...meta, id: song.id });
+  }).catch((e: unknown) =>
+    console.warn(
+      `[Scanner] Could not update ${SONG_META_FILE} in ${song.folder}:`,
+      e instanceof Error ? e.message : e,
+    ),
+  );
+}
+
 /** A copied folder carries the same `song.json` id: the later one (by path) gets a new id. */
 export async function dedupeSongIds(songs: Song[]): Promise<void> {
   const seen = new Set<string>();
@@ -316,9 +332,13 @@ export async function dedupeSongIds(songs: Song[]): Promise<void> {
       seen.add(song.id);
       continue;
     }
-    // only a `song.json` id can repeat (a copied folder); `.txt`-derived ids are left alone
     const meta = await readSongMeta(song.folder);
-    if (!meta || meta.id !== song.id) continue;
+    if (!meta || meta.id !== song.id) {
+      // the same folder in two library directories: nothing is stored, so the path decides
+      song.id = copySongId(song);
+      seen.add(song.id);
+      continue;
+    }
     song.id = newSongId();
     seen.add(song.id);
     await writeSongMeta(song.folder, { ...meta, id: song.id }).catch(() => undefined);
@@ -348,24 +368,3 @@ export function songCreationRoot(): string | null {
  */
 export const inSongFolder = <T>(folder: string, fn: () => Promise<T>): Promise<T> =>
   withKeyLock(`song-folder:${path.resolve(folder)}`, fn);
-
-/**
- * Removes a song from disk. A song sitting directly in a library root only loses its own files
- * (the root must survive); any other song loses its whole folder.
- */
-export async function deleteSongFromDisk(
-  song: Song,
-  safeFolder: string,
-  isLibraryRoot: boolean,
-): Promise<void> {
-  await inSongFolder(safeFolder, async () => {
-    if (!isLibraryRoot) {
-      await fs.promises.rm(safeFolder, { recursive: true, force: true });
-      return;
-    }
-    const files = [song.txtPath, song.audio, song.video, song.cover, song.background];
-    for (const file of files) {
-      if (file && fs.existsSync(file)) await fs.promises.unlink(file);
-    }
-  });
-}

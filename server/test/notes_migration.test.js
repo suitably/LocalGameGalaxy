@@ -29,7 +29,7 @@ test('Notes library migration into song folders (#568)', async (t) => {
   process.env.NOTES_DIR = notesDir;
   const { serverConfig } = require('../dist/config.js');
   const { createGalaxyServer } = require('../dist/core/app.js');
-  const { generateId } = require('../dist/utils/helpers.js');
+  const { songIdsOf } = require('../dist/plugins/melodiq/services/songIds.js');
   const { getSongCache, initialScan } = require('../dist/plugins/melodiq/services/scanner.js');
   const {
     MIGRATION_MARKER,
@@ -49,7 +49,14 @@ test('Notes library migration into song folders (#568)', async (t) => {
   fs.writeFileSync(path.join(songDir, 'Lead.musicxml'), '<score-partwise version="3.1"/>');
   // an extra recording of the same name but other content than the piece's
   fs.writeFileSync(path.join(songDir, 'Take.mp3'), 'other take');
-  const songId = generateId('Song', 'Band', 'Band - Song');
+  // pieces were linked with the id songs had before #1290
+  const names = {
+    title: 'Song',
+    artist: 'Band',
+    folder: 'Band - Song',
+    txtFile: 'Band - Song.txt',
+  };
+  const songId = songIdsOf(names, '').legacyId;
 
   // linked piece: the identical score, a new score with marks naming the piece's recording
   writePiece(

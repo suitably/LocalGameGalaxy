@@ -1,0 +1,1 @@
+- **Melodiq: deleting a song could delete a different one** (#1290): songs of an artist with a long name could share one id. Every song now has its own; favourites, playlists and scores move to the new ids, and where songs shared one, the entry is kept for all of them. Deleting a song no longer removes other songs in the same folder or in folders below it.
