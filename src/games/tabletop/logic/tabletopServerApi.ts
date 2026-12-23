@@ -57,7 +57,9 @@ export async function parseServerGame(
     // keyed by the server id, so playing and saving again address the same game
     return validateAndSanitizeGame({ ...parsed, id: serverId });
   }
-  return parsePcioFile(rawJson, { assetFiles: assetMap });
+  // the same for imported files; `legacyId` finds what was stored under the importer's id (#1329)
+  const game = await parsePcioFile(rawJson, { assetFiles: assetMap });
+  return { ...game, id: serverId, legacyId: game.id };
 }
 
 export async function loadServerGame(id: string): Promise<TabletopGameDefinition> {

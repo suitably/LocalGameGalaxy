@@ -23,6 +23,7 @@ import {
   type ServerSaveEntry,
   type ServerSavePermissions,
 } from '../logic/tabletopServerApi';
+import { listUnderBothIds } from '../logic/legacyGameId';
 import { useLatestTask } from './useLatestTask';
 import { supportsLocalTemplate, type TableOrigin } from '../logic/gameSource';
 import type { TabletopGameDefinition } from '../logic/types';
@@ -39,7 +40,7 @@ type Result<T> = { ok: true; value: T } | { ok: false; error: string };
 interface SaveLists {
   local: Result<TabletopNamedSaveMeta[]>;
   /** null when no companion server is configured. */
-  server: Result<Awaited<ReturnType<typeof listServerSaves>>> | null;
+  server: Result<Awaited<ReturnType<typeof loadServerSaves>>> | null;
   /** Whether this device has a default template; null for games without local templates. */
   localTemplate: Result<boolean> | null;
 }
@@ -50,14 +51,26 @@ const settle = <T>(promise: Promise<T>): Promise<Result<T>> =>
     (e: unknown) => ({ ok: false as const, error: message(e) }),
   );
 
+/** The server's saves and the caller's rights, which do not depend on the game. */
+const loadServerSaves = async (gameId: string, legacyId: string | undefined) => {
+  let permissions: ServerSavePermissions | undefined;
+  const list = async (id: string) => {
+    const answer = await listServerSaves(id);
+    permissions = answer.permissions;
+    return answer.saves;
+  };
+  return { saves: await listUnderBothIds(list, gameId, legacyId), permissions };
+};
+
 const loadLists = async (
   gameId: string,
+  legacyId: string | undefined,
   withServer: boolean,
   withTemplate: boolean,
 ): Promise<SaveLists> => {
   const [local, server, localTemplate] = await Promise.all([
-    settle(listNamedSaves(gameId)),
-    withServer ? settle(listServerSaves(gameId)) : Promise.resolve(null),
+    settle(listUnderBothIds(listNamedSaves, gameId, legacyId)),
+    withServer ? settle(loadServerSaves(gameId, legacyId)) : Promise.resolve(null),
     withTemplate
       ? settle(getLocalTemplate(gameId).then((tpl) => tpl !== null))
       : Promise.resolve(null),
@@ -71,7 +84,7 @@ export function useTableSaves(
   onLoad: (game: TabletopGameDefinition) => void,
   active: boolean,
 ) {
-  const gameId = game.id;
+  const { id: gameId, legacyId } = game;
   const serverAvailable = isHelperActive();
   const localTemplateAllowed = supportsLocalTemplate(origin);
   const [hasLocalTemplate, setHasLocalTemplate] = useState(false);
@@ -104,20 +117,20 @@ export function useTableSaves(
   }, []);
 
   const refresh = useCallback(
-    () => loadLists(gameId, serverAvailable, localTemplateAllowed).then(applyLists),
-    [gameId, serverAvailable, localTemplateAllowed, applyLists],
+    () => loadLists(gameId, legacyId, serverAvailable, localTemplateAllowed).then(applyLists),
+    [gameId, legacyId, serverAvailable, localTemplateAllowed, applyLists],
   );
 
   useEffect(() => {
     if (!active) return;
     let cancelled = false;
-    loadLists(gameId, serverAvailable, localTemplateAllowed).then((lists) => {
+    loadLists(gameId, legacyId, serverAvailable, localTemplateAllowed).then((lists) => {
       if (!cancelled) applyLists(lists);
     });
     return () => {
       cancelled = true;
     };
-  }, [active, gameId, serverAvailable, localTemplateAllowed, applyLists]);
+  }, [active, gameId, legacyId, serverAvailable, localTemplateAllowed, applyLists]);
 
   // Closing the dialog or changing the game gives up the save still loading (#1300).
   useEffect(() => cancelLoad, [active, gameId, cancelLoad]);
@@ -161,7 +174,7 @@ export function useTableSaves(
       if (signal.aborted) return false;
       if (!loaded) throw new Error('Save not found');
       // keep the id of the running game, so autosave and resume stay on this table
-      onLoad({ ...loaded, id: gameId });
+      onLoad({ ...loaded, id: gameId, legacyId });
       return true;
     } catch (e) {
       if (!signal.aborted) setError(message(e));
