@@ -31,11 +31,14 @@ export const toClientSong = (s: Song, token: string): ClientSong => {
     if (absPath.startsWith('http://') || absPath.startsWith('https://')) {
       return absPath;
     }
-    return `/media?path=${encodeURIComponent(absPath)}&token=${encodeURIComponent(token)}`;
+    const version = s.mediaVersions?.[absPath];
+    const query = `path=${encodeURIComponent(absPath)}&token=${encodeURIComponent(token)}`;
+    return `/media?${query}${version === undefined ? '' : `&v=${version}`}`;
   };
 
-  const { folderScores, folder, recordings, labels, partSettings, ...rest } = s;
+  const { folderScores, folder, recordings, labels, partSettings, mediaVersions, ...rest } = s;
   void folder;
+  void mediaVersions;
   return {
     ...rest,
     video: secureUrl(s.video),

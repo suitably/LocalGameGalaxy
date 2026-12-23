@@ -17,6 +17,7 @@ import {
 import { readFolderAudio, withoutAudioOfOthers, type FolderAudio } from './folderAudio';
 import { clearMetaId, dedupeSongIds, replaceLegacyMetaId, storedSongId } from './songMetaId';
 import { keepIdDistinct, songIdsOf } from './songIds';
+import { readMediaVersions } from './mediaVersions';
 import { migrateLibrarySongIds } from './songLibrary';
 import { extractYouTubeId } from './ultrastarTxt';
 import { readSeparationFailure } from './separationFailure';
@@ -216,6 +217,16 @@ export async function parseSongFile(
   // Fallback duration
   if (!duration && headers['END']) duration = parseFloat(headers['END']) / 1000;
 
+  const mediaVersions = await readMediaVersions([
+    videoPath,
+    audioPath,
+    originalAudioPath,
+    instrumentalPath,
+    vocalsPath,
+    coverPath,
+    backgroundPath,
+  ]);
+
   return {
     ...songIdsOf(
       {
@@ -244,6 +255,7 @@ export async function parseSongFile(
     ...(separationFailure ? { separationFailure } : {}),
     cover: coverPath,
     background: backgroundPath,
+    mediaVersions,
     txtPath,
     txtContent: content,
     duration,

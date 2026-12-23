@@ -137,6 +137,8 @@ export interface Song {
   separationFailure?: SeparationFailure;
   cover: string | null;
   background: string | null;
+  /** Changes with the content of a media file, by path; part of its URL (`services/mediaVersions.ts`). */
+  mediaVersions?: Record<string, number>;
   /** The karaoke `.txt`; empty for a song without one (sheet music only, #568). */
   txtPath: string;
   txtContent: string;
@@ -220,7 +222,7 @@ interface ClientSongScore {
 
 export type ClientSong = Omit<
   Song,
-  'folderScores' | 'folder' | 'recordings' | 'labels' | 'partSettings'
+  'folderScores' | 'folder' | 'recordings' | 'labels' | 'partSettings' | 'mediaVersions'
 > & {
   scores: ClientSongScore[];
   recordings: { file: string; url: string | null }[];
