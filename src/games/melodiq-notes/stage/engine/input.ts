@@ -13,6 +13,7 @@ import {
   pendingNotes,
   timingJudgement,
 } from '../logic/judging';
+import { inLoop, judgedBeat } from './advance';
 import type { StageEngine } from './StageEngine';
 import type { StagePlayer } from './types';
 
@@ -37,7 +38,7 @@ export function flashLane(p: StagePlayer, lane: number) {
 /** The focused player now, at the beat the sound was that they followed (input latency removed). */
 export const focused = (e: StageEngine): PlayAt => ({
   player: e.focus,
-  beat: e.beat - e.inputLatencyMs / 1000 / e.secPerBeat(Math.max(0, e.beat)),
+  beat: judgedBeat(e),
   silent: false,
 });
 
@@ -70,6 +71,8 @@ export function playLane(
       found.note.dur * e.secPerBeat(found.note.t),
       1,
     );
+  // around a loop the player may play on: heard, but not part of the pass
+  if (!inLoop(e.loop, found.note.t)) return;
   if (cents !== undefined) found.note.cents = cents;
   e.judge(p, found.note, kind);
 }
