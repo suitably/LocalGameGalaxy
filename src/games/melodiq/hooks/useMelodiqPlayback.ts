@@ -98,6 +98,14 @@ export function useMelodiqPlayback(a: UseMelodiqPlaybackArgs) {
     dropFailedDownloads(failures);
     const awaited = selectedSong as SongMeta | null;
     if (!awaited?.isDownloading || !failures.some((f) => f.song.jobId === awaited.jobId)) return;
+    if (isStartingSong()) {
+      // The user picked another song that is still starting: it follows, not the queue
+      setSelectedSong(null);
+      setRemoteSong(null);
+      setNowPlaying(null);
+      setCurrentView('Home');
+      return;
+    }
     // Leave the wait screen first: a next entry that cannot start must not bring it back
     handleExitSession();
     advanceQueue(
@@ -166,6 +174,8 @@ export function useMelodiqPlayback(a: UseMelodiqPlaybackArgs) {
   // download wait: nobody would resume this timer, and a downloading head starts through the
   // download-wait screen once it is stored.
   const advanceAfterTvSong = useCallback(() => {
+    // The user picked a song after the last one ended, and it is still starting
+    if (isStartingSong()) return;
     advanceQueue(
       {
         queue: a.queue,
@@ -177,7 +187,7 @@ export function useMelodiqPlayback(a: UseMelodiqPlaybackArgs) {
       },
       { clearRemoteSong: true },
     );
-  }, [a.queue, popNext, handleSelectSong, setNowPlaying, isTVConnected]);
+  }, [a.queue, popNext, handleSelectSong, setNowPlaying, isTVConnected, isStartingSong]);
 
   useMelodiqGlobalEvents({
     lastEvent: a.lastEvent,

@@ -6,6 +6,7 @@ import type { SongScore } from '../../../lib/companion/songScoresApi';
 import { isSingableServerSong } from './scoreVocals';
 import { parseSeparationFailure } from './separationFailure';
 import { isHelperActive } from '../../../lib/companion/companionSettings';
+import { PhoneHostDisconnectedError } from '../../../lib/companion/phoneHostLink';
 
 export interface HelperConfig {
   url: string;
@@ -187,7 +188,8 @@ export async function fetchServerSongs(): Promise<Record<string, unknown>[]> {
 }
 
 /**
- * Fetches full song detail (including txtContent) by id from server.
+ * Fetches full song detail (including txtContent) by id from server; undefined when it has none.
+ * Rejects when the phone's link to the host dropped: that says nothing about the song (#1301).
  */
 export async function fetchServerSongDetails(id: string): Promise<Song | undefined> {
   try {
@@ -202,6 +204,7 @@ export async function fetchServerSongDetails(id: string): Promise<Song | undefin
       } as Song;
     }
   } catch (e) {
+    if (e instanceof PhoneHostDisconnectedError) throw e;
     console.warn('[ServerSongsProvider] Failed to fetch full song data for', id, e);
   }
   return undefined;

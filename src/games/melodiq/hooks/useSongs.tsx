@@ -106,8 +106,8 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setIsServerLoading(false);
           setHasConnectionError(true);
           setLoadingProgress(null);
-          // The host's list stays through a short drop: the reconnect loads it again
-          if (e instanceof PhoneHostDisconnectedError && serverSongCount.current > 0) return;
+          // The list (also the stored one) stays through a short drop: the reconnect loads it again
+          if (e instanceof PhoneHostDisconnectedError) return;
           serverSongCount.current = 0;
           setServerSongs([]);
         }
