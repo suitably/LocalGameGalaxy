@@ -34,6 +34,7 @@ test('Replacing the audio of a song leaves a song that shares it alone (#1341)',
   const { serverConfig } = require('../dist/config.js');
   const { createGalaxyServer } = require('../dist/core/app.js');
   const { SEPARATOR_JOBS } = require('../dist/plugins/melodiq/services/jobStore.js');
+  const { runSeparatorJob } = require('../dist/plugins/melodiq/services/separator.js');
   const {
     addOrUpdateSongInCache,
     parseSongFile,
@@ -196,4 +197,34 @@ test('Replacing the audio of a song leaves a song that shares it alone (#1341)',
       assert.strictEqual(fs.readFileSync(path.join(song.dir, file), 'utf-8'), file);
     }
   });
+
+  // the job is run by hand after the download, as if it had waited in the queue until then
+  for (const type of ['separate', 'full-sync']) {
+    await t.test(`a job queued for the old recording changes nothing (${type})`, async () => {
+      const song = await soloAndDuet('s.m4a');
+      const job = {
+        jobId: type,
+        type,
+        songId: song.ids['s.txt'],
+        songDir: song.dir,
+        audioFile: 's.m4a',
+        txtFile: 's.txt',
+        safeName: 's',
+        status: 'pending',
+        progress: 0,
+        log: [],
+        error: null,
+      };
+      await download({ songId: song.ids['s.txt'] });
+      const before = fs.readFileSync(path.join(song.dir, 's.txt'), 'utf-8');
+      await runSeparatorJob(job);
+      assert.strictEqual(job.status, 'error');
+      assert.match(job.error, /audio was replaced/);
+      assert.strictEqual(fs.readFileSync(path.join(song.dir, 's.txt'), 'utf-8'), before);
+      assert.deepStrictEqual(song.files(), ['s (2).m4a', 's.m4a']);
+      // the duet still uses that recording: its own job runs
+      await runSeparatorJob(Object.assign(job, { txtFile: 's [DUET].txt', error: null }));
+      assert.strictEqual(job.status, 'done', job.error);
+    });
+  }
 });

@@ -1,11 +1,13 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { isAudioOfOthers } from './folderAudio';
 import { audioStamp, namedAudio } from './songAudio';
 import { updateSongTxt } from './songTxtFile';
 import { withAlignedNotes } from './ultrastarTxt';
 
-const AUDIO_REPLACED = 'The audio was replaced during the AI sync. Please start the sync again.';
+const AUDIO_REPLACED =
+  'The audio was replaced before the AI sync ended. Please start the sync again.';
 
 /**
  * Runs the aligner on a copy of the song's `.txt` and takes its notes and `#GAP` over at the end
@@ -17,6 +19,10 @@ export async function alignSongTxt(
   audioPath: string,
   align: (copyPath: string) => Promise<void>,
 ): Promise<void> {
+  const songDir = path.dirname(txtPath);
+  if (await isAudioOfOthers(songDir, path.basename(audioPath), path.basename(txtPath))) {
+    throw new Error(AUDIO_REPLACED);
+  }
   const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'melodiq-align-'));
   try {
     const copyPath = path.join(tmpDir, 'song.txt');

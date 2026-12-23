@@ -77,3 +77,18 @@ export function withoutAudioOfOthers(
     return ours.has(key) || !others.has(key);
   });
 }
+
+/**
+ * True when `file` is now the audio of other songs of the folder only: a job that was queued for
+ * the song of `txtFile` before a download gave it another recording must not use it (#1341).
+ */
+export async function isAudioOfOthers(
+  dir: string,
+  file: string,
+  txtFile: string,
+): Promise<boolean> {
+  const dirFiles = await fs.promises.readdir(dir);
+  const own = dirFiles.find((f) => fileKey(dir, f) === fileKey(dir, txtFile)) ?? txtFile;
+  const folderAudio = await readFolderAudio(dir, dirFiles);
+  return withoutAudioOfOthers(dir, [file], own, folderAudio).length === 0;
+}
