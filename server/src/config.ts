@@ -8,7 +8,12 @@ import {
   stripLeakedEnvValues,
   type EnvOverrides,
 } from './core/configSources';
-import { ConfigFileError, readConfigFile, writeConfigFile } from './core/configFile';
+import {
+  ConfigFileError,
+  readConfigFile,
+  readListSetting,
+  writeConfigFile,
+} from './core/configFile';
 import type { DataFolder } from './core/dataFolders';
 
 const defaultConfig: ServerConfigData = {
@@ -27,6 +32,9 @@ const defaultConfig: ServerConfigData = {
   githubRepo: 'LocalGameGalaxy',
   githubToken: null,
 };
+
+const isText = (entry: unknown): entry is string => typeof entry === 'string';
+const isApiKey = (entry: unknown): entry is ApiKey => typeof entry === 'object' && entry !== null;
 
 const isDirectory = (loc: string): boolean => {
   try {
@@ -118,21 +126,16 @@ export class ConfigManager {
     }
 
     if (foundConfig) {
-      const savedConfig = readConfigFile(foundConfig) as Partial<ServerConfigData>;
-      this.fileConfig = { ...defaultConfig, ...savedConfig };
-
-      if (!Array.isArray(this.fileConfig.directories)) {
-        this.fileConfig.directories = [...defaultConfig.directories];
-      }
-      if (!Array.isArray(this.fileConfig.tabletopDirectories)) {
-        this.fileConfig.tabletopDirectories = [...defaultConfig.tabletopDirectories];
-      }
-      if (!Array.isArray(this.fileConfig.apiKeys)) {
-        this.fileConfig.apiKeys = [...defaultConfig.apiKeys];
-      }
-      if (this.fileConfig.apiKeys.some((key) => typeof key !== 'object' || key === null)) {
-        throw new ConfigFileError(foundConfig, 'every entry of "apiKeys" must be an object { … }');
-      }
+      const saved = readConfigFile(foundConfig);
+      const folders = (name: string) =>
+        readListSetting(foundConfig, saved, name, isText, 'a folder in quotes "…"');
+      this.fileConfig = {
+        ...defaultConfig,
+        ...(saved as Partial<ServerConfigData>),
+        directories: folders('directories'),
+        tabletopDirectories: folders('tabletopDirectories'),
+        apiKeys: readListSetting(foundConfig, saved, 'apiKeys', isApiKey, 'an object { … }'),
+      };
       // Keys from before the dedicated flag keep what they could do: deleting saved tabletop
       // games was tied to `allowSongDeletion`. Persisted with the next config save.
       for (const key of this.fileConfig.apiKeys) {
