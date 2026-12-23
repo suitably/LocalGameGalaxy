@@ -80,6 +80,7 @@ function enqueueAutoSeparation(
   job: DownloadJob,
   songDir: string,
   safeName: string,
+  newAudio: string | null,
   indexedSong: Song | null,
 ) {
   if (!serverConfig.autoVocalSeparation) return;
@@ -90,8 +91,8 @@ function enqueueAutoSeparation(
   // the audio the song kept may be the instrumental of an earlier separation: never split that one
   const keptAudio = indexedSong?.originalAudio ?? indexedSong?.audio;
   const keptFile = keptAudio && path.isAbsolute(keptAudio) ? path.basename(keptAudio) : null;
-  const audioFile = job.skipAudio ? keptFile : `${safeName}.m4a`;
-  if (!audioFile || (job.skipAudio && indexedSong?.hasSeparation)) {
+  const audioFile = newAudio ?? keptFile;
+  if (!audioFile || (!newAudio && indexedSong?.hasSeparation)) {
     job.log.push('⏩ Auto Vocal Separation skipped: no new audio to separate.');
     return;
   }
@@ -130,9 +131,9 @@ async function runDownloadJob(job: DownloadJob): Promise<void> {
     const targetCover = path.join(songDir, `${safeName}-cover.jpg`);
     await downloadCover(ytBin, job, url, audioOut, targetCover);
 
-    const newVideo = await downloadMedia(ytBin, job, url, { songDir, safeName });
+    const newMedia = await downloadMedia(ytBin, job, url, { songDir, safeName });
 
-    await writeDownloadTxt(job, { songDir, safeName }, txtContent, newVideo);
+    await writeDownloadTxt(job, { songDir, safeName }, txtContent, newMedia);
     job.log.push('✅ .txt written.');
 
     // Index right away so the UI has the song (and its id) before the rescan
@@ -152,7 +153,7 @@ async function runDownloadJob(job: DownloadJob): Promise<void> {
     job.status = 'done';
     job.log.push(`🎉 Saved to: ${songDir}`);
 
-    enqueueAutoSeparation(job, songDir, safeName, indexedSong);
+    enqueueAutoSeparation(job, songDir, safeName, newMedia.audio, indexedSong);
     setTimeout(scanSongs, 1000);
   } catch (err: unknown) {
     job.status = 'error';

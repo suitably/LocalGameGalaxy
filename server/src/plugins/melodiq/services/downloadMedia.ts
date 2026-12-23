@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { DownloadJob } from '../../../core/types';
+import { storeNewAudio } from './downloadAudio';
 import { partialDownloadDir } from './downloadTarget';
 import { isAudioInFolder } from './folderAudio';
 import { inSongFolder } from './songFolder';
@@ -50,23 +51,28 @@ async function download(
   return file;
 }
 
+/** What a download put into the song folder. */
+export interface NewMedia {
+  /** File name of the new recording; null when the song keeps its audio. */
+  audio: string | null;
+  /** Value for `#VIDEO`: the MP4's name, the stream URL or '' for no new video. */
+  video: string;
+}
+
 /** The song's MP4 name; another one while a song of the folder has a file of that name as audio. */
 async function videoFileName({ songDir, safeName }: MediaTarget): Promise<string> {
   const usual = `${safeName}.mp4`;
   return (await isAudioInFolder(songDir, usual)) ? `${safeName}-video.mp4` : usual;
 }
 
-/**
- * Downloads the media the job asks for and then puts them in the place of the old ones. Resolves
- * to the value for `#VIDEO`: the MP4's name, the stream URL or '' for no new video.
- */
+/** Downloads the media the job asks for and then puts them in the place of the old ones. */
 export async function downloadMedia(
   ytBin: string,
   job: DownloadJob,
   url: string,
   target: MediaTarget,
-): Promise<string> {
-  const { songDir, safeName } = target;
+): Promise<NewMedia> {
+  const { songDir } = target;
   const partDir = partialDownloadDir(songDir);
   await fs.promises.rm(partDir, { recursive: true, force: true });
   await fs.promises.mkdir(partDir);
@@ -93,16 +99,12 @@ export async function downloadMedia(
 
     return await inSongFolder(songDir, async () => {
       const videoFile = video && (await videoFileName(target));
-      if (audio) {
-        await fs.promises.rename(audio, path.join(songDir, `${safeName}.m4a`));
-        // replacing a song's recording used to overwrite this file; now it would stay behind
-        await fs.promises.rm(path.join(songDir, `${safeName}.mp3`), { force: true });
-      }
+      const newAudio = audio && (await storeNewAudio(target, audio));
       if (video && videoFile) {
         await fs.promises.rename(video, path.join(songDir, videoFile));
-        return videoFile;
+        return { audio: newAudio, video: videoFile };
       }
-      return job.videoMode === 'stream' ? url : '';
+      return { audio: newAudio, video: job.videoMode === 'stream' ? url : '' };
     });
   } finally {
     await fs.promises.rm(partDir, { recursive: true, force: true });

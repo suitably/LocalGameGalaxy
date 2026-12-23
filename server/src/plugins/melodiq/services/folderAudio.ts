@@ -36,6 +36,15 @@ export async function isAudioInFolder(dir: string, file: string): Promise<boolea
   return named.some((audio) => audio.has(fileKey(dir, file)));
 }
 
+/** The audio files (as `fileKey`) the other `.txt` files of the folder name, not `txtFile`. */
+export async function audioOfOtherTxts(dir: string, txtFile: string): Promise<Set<string>> {
+  const others = (await fs.promises.readdir(dir)).filter(
+    (file) => isTxt(file) && fileKey(dir, file) !== fileKey(dir, txtFile),
+  );
+  const named = await Promise.all(others.map((txt) => readTxtAudio(dir, txt)));
+  return new Set(named.flatMap((audio) => [...audio]));
+}
+
 /** Reads what the `.txt` files of a folder name, also those that are no valid song. */
 export async function readFolderAudio(dir: string, dirFiles: string[]): Promise<FolderAudio> {
   const audio = new Map<string, ReadonlySet<string>>();

@@ -1,0 +1,1 @@
+- **Melodiq: "Change video" with new audio leaves other songs in the folder alone** (#1341): when a solo and a duet version share a recording, only the changed song plays the new one; the other keeps its sound and its vocal separation.
