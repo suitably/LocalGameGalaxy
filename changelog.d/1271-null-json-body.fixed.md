@@ -1,0 +1,1 @@
+- **Companion server: a request body of `null`** (#1271): pairing, joining a library share, saving lyrics and starting vocal separations or song downloads now answer with a clear 400 or 401 instead of a server error (500).

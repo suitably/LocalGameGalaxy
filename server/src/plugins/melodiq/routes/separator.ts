@@ -8,6 +8,7 @@ import {
   addSeparatorJobs,
   type SeparatorJobRequest,
 } from '../services/queueManager';
+import { readJsonObjectList } from '../../../utils/body';
 import type { HonoEnv } from '../../../core/types';
 
 export const separatorRouter = new Hono<HonoEnv>();
@@ -71,8 +72,7 @@ separatorRouter.delete('/api/separator/jobs/:jobId?', (c) => {
 // POST /api/separator/job — Create separation or full-sync job
 separatorRouter.post('/api/separator/job', async (c) => {
   try {
-    const body = (await c.req.json().catch(() => ({}))) as SeparatorJobRequest | SeparatorJobRequest[];
-    const jobIds = addSeparatorJobs(body);
+    const jobIds = addSeparatorJobs(await readJsonObjectList<SeparatorJobRequest>(c));
     if (jobIds.length === 0) {
       return c.json({ error: 'No valid jobs provided' }, 400);
     }

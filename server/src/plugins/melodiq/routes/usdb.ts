@@ -8,6 +8,7 @@ import {
   type DownloadJobRequest,
 } from '../services/queueManager';
 import { ensureYtDlp, spawnYtDlp } from '../services/ytdlp';
+import { readJsonObjectList } from '../../../utils/body';
 import type { HonoEnv } from '../../../core/types';
 
 export const usdbRouter = new Hono<HonoEnv>();
@@ -94,9 +95,7 @@ usdbRouter.get('/api/usdb/search', async (c) => {
 // POST /api/usdb/download — Start download job
 usdbRouter.post('/api/usdb/download', async (c) => {
   try {
-    const body = (await c.req.json().catch(() => ({}))) as
-      DownloadJobRequest | DownloadJobRequest[];
-    const jobIds = addDownloadJobs(body);
+    const jobIds = addDownloadJobs(await readJsonObjectList<DownloadJobRequest>(c));
     if (jobIds.length === 0) {
       return c.json({ error: 'No valid jobs provided' }, 400);
     }
