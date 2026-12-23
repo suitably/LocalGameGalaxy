@@ -9,9 +9,11 @@ import {
   deleteNamedSave,
   getLocalTemplate,
   getNamedSave,
+  isServerCopy,
   listNamedSaves,
   putLocalTemplate,
   putNamedSave,
+  saveTabletopGame,
   type TabletopNamedSaveMeta,
 } from '../logic/tabletopStorage';
 import {
@@ -42,7 +44,7 @@ interface SaveLists {
   local: Result<TabletopNamedSaveMeta[]>;
   /** null when no companion server is configured. */
   server: Result<Awaited<ReturnType<typeof loadServerSaves>>> | null;
-  /** Whether this device has a default template; null for games without local templates. */
+  /** Whether this device has a default template; null while the game's origin is unknown. */
   localTemplate: Result<boolean> | null;
 }
 
@@ -88,6 +90,8 @@ export function useTableSaves(
   const { id: gameId, legacyId } = game;
   const serverAvailable = isHelperActive();
   const localTemplateAllowed = supportsLocalTemplate(origin);
+  // a server game can have one from the time its offline copy counted as a device game (#1348)
+  const templateKnown = origin !== null;
   const [hasLocalTemplate, setHasLocalTemplate] = useState(false);
   const [localSaves, setLocalSaves] = useState<TabletopNamedSaveMeta[]>([]);
   const [serverSaves, setServerSaves] = useState<ServerSaveEntry[]>([]);
@@ -103,7 +107,7 @@ export function useTableSaves(
   const applyLists = useCallback((lists: SaveLists) => {
     if (lists.local.ok) setLocalSaves(lists.local.value);
     else setError(lists.local.error);
-    if (lists.localTemplate?.ok) setHasLocalTemplate(lists.localTemplate.value);
+    setHasLocalTemplate(lists.localTemplate?.ok === true && lists.localTemplate.value);
     if (lists.server === null) return;
     if (lists.server.ok) {
       setServerSaves(lists.server.value.saves);
@@ -118,20 +122,20 @@ export function useTableSaves(
   }, []);
 
   const refresh = useCallback(
-    () => loadLists(gameId, legacyId, serverAvailable, localTemplateAllowed).then(applyLists),
-    [gameId, legacyId, serverAvailable, localTemplateAllowed, applyLists],
+    () => loadLists(gameId, legacyId, serverAvailable, templateKnown).then(applyLists),
+    [gameId, legacyId, serverAvailable, templateKnown, applyLists],
   );
 
   useEffect(() => {
     if (!active) return;
     let cancelled = false;
-    loadLists(gameId, legacyId, serverAvailable, localTemplateAllowed).then((lists) => {
+    loadLists(gameId, legacyId, serverAvailable, templateKnown).then((lists) => {
       if (!cancelled) applyLists(lists);
     });
     return () => {
       cancelled = true;
     };
-  }, [active, gameId, legacyId, serverAvailable, localTemplateAllowed, applyLists]);
+  }, [active, gameId, legacyId, serverAvailable, templateKnown, applyLists]);
 
   // Closing the dialog or changing the game gives up the save still loading (#1300).
   useEffect(() => cancelLoad, [active, gameId, cancelLoad]);
@@ -190,7 +194,13 @@ export function useTableSaves(
   const remove = (target: SaveTarget, id: string) =>
     run(() => (target === 'local' ? deleteNamedSave(id) : deleteServerSave(id)));
 
-  const saveTemplate = () => run(() => saveTemplateOnServer(game));
+  /** The new default also replaces what this device would start the game from instead (#1348). */
+  const saveTemplate = () =>
+    run(async () => {
+      await saveTemplateOnServer(game);
+      await deleteLocalTemplate(gameId);
+      if (await isServerCopy(gameId)) await saveTabletopGame(game);
+    });
   const saveLocalTemplate = () => run(() => putLocalTemplate(game));
   const resetLocalTemplate = () => run(() => deleteLocalTemplate(gameId));
 

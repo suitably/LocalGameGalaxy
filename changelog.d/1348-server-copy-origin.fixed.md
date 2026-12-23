@@ -1,0 +1,1 @@
+- **Free table: "Save game" offers the server's default template again** for a server game played from "Manage games" (#1348). A default you saved for such a game on this device still applies there until you reset it.
