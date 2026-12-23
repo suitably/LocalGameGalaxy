@@ -10,6 +10,7 @@ const loaders = (overrides: Partial<GameSourceLoaders> = {}): GameSourceLoaders 
   session: async () => null,
   localTemplate: async () => null,
   deviceGame: async () => null,
+  isServerCopy: async () => false,
   starterGame: async () => null,
   serverGame: null,
   ...overrides,
@@ -70,6 +71,48 @@ describe('resolveTableGame (#547)', () => {
     expect(res).toMatchObject({ origin: 'server', startedFrom: 'original' });
     expect(res?.game.name).toBe('Server');
     expect(localTemplate).not.toHaveBeenCalled();
+  });
+
+  describe('with the offline copy of a server game (#1348)', () => {
+    const serverGame = vi.fn(async () => game('srv', 'Server'));
+    const copy = {
+      deviceGame: async () => game('srv', 'Copy'),
+      isServerCopy: async () => true,
+      serverGame,
+    };
+
+    it('is a server game, loaded from the device', async () => {
+      const res = await resolveTableGame('srv', loaders(copy));
+      expect(res).toMatchObject({
+        origin: 'server',
+        startedFrom: 'original',
+        freshFromServer: false,
+      });
+      expect(res?.game.name).toBe('Copy');
+      expect(serverGame).not.toHaveBeenCalled();
+    });
+
+    it('still starts from a template stored for it earlier', async () => {
+      const res = await resolveTableGame(
+        'srv',
+        loaders({ ...copy, localTemplate: async () => game('srv', 'Template') }),
+      );
+      expect(res).toMatchObject({ origin: 'server', startedFrom: 'template' });
+      expect(res?.game.name).toBe('Template');
+    });
+
+    it('is used like a device game when no server is configured', async () => {
+      const res = await resolveTableGame('srv', loaders({ ...copy, serverGame: null }));
+      expect(res?.origin).toBe('device');
+    });
+
+    it('does not change a game that exists only on the device', async () => {
+      const res = await resolveTableGame(
+        'mine',
+        loaders({ deviceGame: async () => game('mine', 'Device'), serverGame }),
+      );
+      expect(res?.origin).toBe('device');
+    });
   });
 
   it('resumes a session and only detects the origin, without loading the server game', async () => {

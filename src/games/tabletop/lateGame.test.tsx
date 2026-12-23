@@ -46,6 +46,7 @@ const resolved = (id: string, fields = {}): ResolvedTable => ({
   game: validateAndSanitizeGame({ id, name: `Game ${id}`, ...fields }),
   origin: 'server',
   startedFrom: 'original',
+  freshFromServer: true,
 });
 
 let answer: Record<string, (table: ResolvedTable | null) => void>;
@@ -97,7 +98,7 @@ describe('opening another game while one still loads (#1300)', () => {
   });
 
   it('gives a resumed table the current images of the server (#1329)', async () => {
-    await arrive('A', { ...resolved('A'), startedFrom: 'session' });
+    await arrive('A', { ...resolved('A'), startedFrom: 'session', freshFromServer: false });
     expect(page.textContent).toBe('table: Refreshed');
   });
 

@@ -78,31 +78,35 @@ export function useWorkshopImport() {
   });
 
   /** Caches the game's images on this device (with progress), then saves it. */
-  const cacheAndSave = useCallback(async (parsed: TabletopGameDefinition) => {
+  const cacheAndSave = useCallback(async (parsed: TabletopGameDefinition, serverCopy?: boolean) => {
     setState((s) => ({ ...s, status: 'caching', progress: null }));
     const game = await withCachedImages(parsed, (done, total) =>
       setState((s) => ({ ...s, progress: { done, total } })),
     );
-    await saveTabletopGame(game);
+    await saveTabletopGame(game, serverCopy);
     setState((s) => ({ ...s, status: 'success', game, progress: null }));
   }, []);
 
   /**
    * With a companion, the game is stored there for everyone who uses it (#702); the copy on this
-   * device then carries the server id, so it is listed with the server's games.
+   * device then carries the server id and is a copy of that game (#1348), so it is listed with the
+   * server's games.
    */
   const storeOnCompanion = useCallback(
-    async (workshopId: string, parsed: TabletopGameDefinition) => {
-      if (!isHelperActive()) return parsed;
+    async (
+      workshopId: string,
+      parsed: TabletopGameDefinition,
+    ): Promise<{ game: TabletopGameDefinition; serverCopy?: boolean }> => {
+      if (!isHelperActive()) return { game: parsed };
       setState((s) => ({ ...s, status: 'storing' }));
       try {
         const entry = await storeWorkshopGameOnServer(workshopId, parsed);
         setState((s) => ({ ...s, storedOnServer: true }));
-        return { ...parsed, id: entry.id };
+        return { game: { ...parsed, id: entry.id }, serverCopy: true };
       } catch (err) {
         // the import still works on this device
         setState((s) => ({ ...s, serverError: errorText(err) }));
-        return parsed;
+        return { game: parsed };
       }
     },
     [errorText],
@@ -193,7 +197,8 @@ export function useWorkshopImport() {
       // Both paths convert and cache on this device the same way
       setState((s) => ({ ...s, status: 'parsing' }));
       const parsed = parseTtsSaveFile(save, { defaultName: state.meta.title });
-      await cacheAndSave(await storeOnCompanion(state.meta.id, parsed));
+      const stored = await storeOnCompanion(state.meta.id, parsed);
+      await cacheAndSave(stored.game, stored.serverCopy);
     } catch (err) {
       setState((s) => ({
         ...s,

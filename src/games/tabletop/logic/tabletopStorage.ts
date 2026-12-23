@@ -67,22 +67,50 @@ function withoutAssetFiles(game: TabletopGameDefinition): TabletopGameDefinition
   return copy;
 }
 
-export async function saveTabletopGame(game: TabletopGameDefinition): Promise<void> {
-  const updated: TabletopGameDefinition = {
-    ...withoutAssetFiles(game),
-    updatedAt: Date.now(),
-  };
+/**
+ * A record of `custom_games`. `serverCopy` says whether it is the offline copy of a server game
+ * (#1348); it stays in the record and never becomes part of a table, a save or an export.
+ */
+type StoredGame = TabletopGameDefinition & { serverCopy?: boolean };
 
-  return runWithStore(openTabletopDb, STORE_GAMES, 'readwrite', (store) => {
+/** The ids the companion server gives its games; games of this device are named by a slug. */
+const SERVER_GAME_ID = /^[0-9a-f]{16}$/;
+
+/** Records written before #1348 say nothing; only their id tells. */
+const isCopyRecord = (record: StoredGame): boolean =>
+  record.serverCopy ?? SERVER_GAME_ID.test(record.id);
+
+/** `serverCopy` left out keeps what the stored record says; a new record is then a device game. */
+export async function saveTabletopGame(
+  game: TabletopGameDefinition,
+  serverCopy?: boolean,
+): Promise<void> {
+  return runWithStore(openTabletopDb, STORE_GAMES, 'readwrite', async (store) => {
+    const before = await requestToPromise<StoredGame | undefined>(store.get(game.id));
+    const updated: StoredGame = {
+      ...withoutAssetFiles(game),
+      updatedAt: Date.now(),
+      serverCopy: serverCopy ?? (before !== undefined && isCopyRecord(before)),
+    };
     store.put(updated);
+  });
+}
+
+/** Whether this device's record of the game is the offline copy of a server game. */
+export async function isServerCopy(id: string): Promise<boolean> {
+  return runWithStore(openTabletopDb, STORE_GAMES, 'readonly', async (store) => {
+    const record = await requestToPromise<StoredGame | undefined>(store.get(id));
+    return record !== undefined && isCopyRecord(record);
   });
 }
 
 export async function getTabletopGame(id: string): Promise<TabletopGameDefinition | null> {
   return runWithStore(openTabletopDb, STORE_GAMES, 'readonly', async (store) => {
-    const res = await requestToPromise<TabletopGameDefinition | undefined>(store.get(id));
+    const res = await requestToPromise<StoredGame | undefined>(store.get(id));
     if (!res) return null;
-    return withoutAssetFiles(res);
+    const game = withoutAssetFiles(res);
+    delete (game as StoredGame).serverCopy;
+    return game;
   });
 }
 

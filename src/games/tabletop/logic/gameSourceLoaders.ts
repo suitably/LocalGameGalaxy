@@ -6,7 +6,12 @@ import { storage } from '../../../lib/storage';
 import type { GameSourceLoaders } from './gameSource';
 import type { RawTabletopGameInput } from './gameValidator';
 import { loadServerGame } from './tabletopServerApi';
-import { getLocalTemplate, getTabletopGame, getTabletopSession } from './tabletopStorage';
+import {
+  getLocalTemplate,
+  getTabletopGame,
+  getTabletopSession,
+  isServerCopy,
+} from './tabletopStorage';
 
 async function fetchStarterGame(gameId: string): Promise<RawTabletopGameInput | null> {
   const res = await fetch(`/games/tabletop/${encodeURIComponent(gameId)}.json`);
@@ -29,6 +34,7 @@ export function createGameSourceLoaders(gameId: string, saveKey: string | null):
     },
     localTemplate: async () => (await getLocalTemplate(gameId))?.game ?? null,
     deviceGame: () => getTabletopGame(gameId),
+    isServerCopy: () => isServerCopy(gameId),
     starterGame: () => fetchStarterGame(gameId),
     serverGame: storage.isHelperActive() ? () => loadServerGame(gameId) : null,
   };
