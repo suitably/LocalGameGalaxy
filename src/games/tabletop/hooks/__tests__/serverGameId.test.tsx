@@ -88,7 +88,14 @@ describe('named saves made under the old id', () => {
       expect(saves.localSaves).not.toEqual([]);
     });
   };
-  afterEach(() => act(() => root.unmount()));
+  beforeEach(() => {
+    const assetMap = { '/assets/a.png': media('two.example', 'T2') };
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ assetMap })));
+  });
+  afterEach(() => {
+    act(() => root.unmount());
+    vi.unstubAllGlobals();
+  });
   const names = () => saves.localSaves.map((s) => s.name);
 
   it('are listed with the new ones, load, and keep the table on the server id', async () => {
@@ -107,6 +114,8 @@ describe('named saves made under the old id', () => {
     expect(loaded.id).toBe(SERVER_ID);
     // so the old saves are still listed on the loaded table
     expect(loaded.legacyId).toBe(OLD_ID);
+    // and its images come from the server's address of today
+    expect(JSON.stringify(loaded.widgets)).toContain(media('two.example', 'T2'));
   });
 
   it('are not mixed into a game that never had an old id', async () => {

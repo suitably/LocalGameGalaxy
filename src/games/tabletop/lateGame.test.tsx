@@ -18,6 +18,9 @@ vi.mock('react-i18next', () => {
 vi.mock('../../lib/i18n', () => ({ default: { t: (key: string) => key, language: 'en' } }));
 vi.mock('../../context/titleContextCore', () => ({ usePageTitle: () => {} }));
 vi.mock('./logic/gameSource', () => ({ resolveTableGame: vi.fn() }));
+vi.mock('./logic/serverMedia', () => ({
+  refreshServerMedia: vi.fn(async (_id: string, game: object) => ({ ...game, name: 'Refreshed' })),
+}));
 vi.mock('./logic/tabletopStorage', async (original) => ({
   ...(await original<typeof import('./logic/tabletopStorage')>()),
   saveTabletopSession: vi.fn(() => Promise.resolve()),
@@ -91,6 +94,11 @@ describe('opening another game while one still loads (#1300)', () => {
     await waitForAutosave();
     expect(page.textContent).toBe('table: Game A');
     expect(saved()).toEqual(['local:A → Game A']);
+  });
+
+  it('gives a resumed table the current images of the server (#1329)', async () => {
+    await arrive('A', { ...resolved('A'), startedFrom: 'session' });
+    expect(page.textContent).toBe('table: Refreshed');
   });
 
   it('keeps the second game and its progress when the first one arrives late', async () => {

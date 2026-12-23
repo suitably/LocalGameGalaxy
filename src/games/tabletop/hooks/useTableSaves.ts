@@ -24,6 +24,7 @@ import {
   type ServerSavePermissions,
 } from '../logic/tabletopServerApi';
 import { listUnderBothIds } from '../logic/legacyGameId';
+import { refreshServerMedia } from '../logic/serverMedia';
 import { useLatestTask } from './useLatestTask';
 import { supportsLocalTemplate, type TableOrigin } from '../logic/gameSource';
 import type { TabletopGameDefinition } from '../logic/types';
@@ -170,9 +171,10 @@ export function useTableSaves(
     setBusy(true);
     setError(null);
     try {
-      const loaded = target === 'local' ? (await getNamedSave(id))?.game : await loadServerSave(id);
+      const saved = target === 'local' ? (await getNamedSave(id))?.game : await loadServerSave(id);
+      if (!saved) throw new Error('Save not found');
+      const loaded = await refreshServerMedia(gameId, saved);
       if (signal.aborted) return false;
-      if (!loaded) throw new Error('Save not found');
       // keep the id of the running game, so autosave and resume stay on this table
       onLoad({ ...loaded, id: gameId, legacyId });
       return true;

@@ -15,6 +15,7 @@ import { useLatestTask } from './useLatestTask';
 import { resolveTableGame, type TableOrigin } from '../logic/gameSource';
 import { createGameSourceLoaders } from '../logic/gameSourceLoaders';
 import { decksToShuffleOnStart } from '../logic/startShuffle';
+import { refreshServerMedia } from '../logic/serverMedia';
 import { localizeLabels } from '../logic/localizeLabels';
 import { deleteTabletopSession } from '../logic/tabletopStorage';
 import { ruleScriptOf } from '../scripted/logic/scriptExport';
@@ -42,6 +43,10 @@ export function useTableLoad({ gameId, roomId, isLocal, ownsState, saveKey, disp
         gameId,
         createGameSourceLoaders(gameId, owns ? saveKey : null),
       );
+      // what was stored here may name images by an address or token the server no longer has
+      if (resolved && !(resolved.origin === 'server' && resolved.startedFrom === 'original')) {
+        resolved.game = await refreshServerMedia(gameId, resolved.game);
+      }
       if (signal.aborted) return;
       // A game file naming a built-in rule script plays with enforced rules.
       const scriptId = resolved && ruleScriptOf(resolved.game);
