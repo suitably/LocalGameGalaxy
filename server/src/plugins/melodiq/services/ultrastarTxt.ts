@@ -1,7 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
-import { inSongFolder } from './songFolder';
-
 /**
  * Pure UltraStar .txt helpers used by the download pipeline [ID: SERVER-MELODIQ-ULTRASTAR-TXT]
  */
@@ -34,26 +30,72 @@ export function hasSongHeaders(txt?: string | null): txt is string {
   return Boolean(txt && (txt.includes('#TITLE') || txt.includes('#ARTIST')));
 }
 
+/** Name of a header line in upper case, or null for every other line. */
+const headerName = (line: string): string | null =>
+  /^#([^:]+):/.exec(line)?.[1].trim().toUpperCase() ?? null;
+
 /**
- * Replaces `#MP3`, `#VIDEO`, `#COVER` and `#BACKGROUND` with the downloaded media. The new headers
- * are inserted after the last header line, in that order.
+ * Sets the named headers and leaves every other line as it is. New values are inserted after the
+ * last header line, in the given order; null removes the header.
  */
-export function rewriteMediaHeaders(txt: string, media: MediaHeaders): string {
-  const lines = txt.split('\n').filter((l) => !/^#(MP3|VIDEO|COVER|BACKGROUND):/i.test(l));
+export function setHeaders(txt: string, headers: Record<string, string | null>): string {
+  const lines = txt.split('\n').filter((l) => !Object.hasOwn(headers, headerName(l) ?? ''));
   const lastHeaderIdx = lines.reduce((acc, l, i) => (l.startsWith('#') ? i : acc), 0);
-  const inserted = [
-    `#MP3:${media.mp3}`,
-    media.video ? `#VIDEO:${media.video}` : null,
-    media.cover !== undefined ? `#COVER:${media.cover}` : null,
-  ].filter((l): l is string => l !== null);
+  const inserted = Object.entries(headers)
+    .filter(([, value]) => value !== null)
+    .map(([name, value]) => `#${name}:${value}`);
   lines.splice(lastHeaderIdx + 1, 0, ...inserted);
   return lines.join('\n');
 }
 
+/**
+ * Replaces `#MP3`, `#VIDEO`, `#COVER` and `#BACKGROUND` of a fetched text, which name files of its
+ * author, with the downloaded media.
+ */
+export function rewriteMediaHeaders(txt: string, media: MediaHeaders): string {
+  return setHeaders(txt, {
+    BACKGROUND: null,
+    MP3: media.mp3,
+    VIDEO: media.video || null,
+    COVER: media.cover ?? null,
+  });
+}
+
+/** The value of a header ('' when there is none; the last one counts), without quotes around it. */
+export function headerValue(txt: string | null | undefined, name: string): string {
+  const line = (txt ?? '')
+    .split('\n')
+    .filter((l) => headerName(l) === name)
+    .at(-1);
+  const value = line ? line.slice(line.indexOf(':') + 1).trim() : '';
+  return value.replace(/^["']|["']$/g, '');
+}
+
 /** The `#VIDEO` value of a .txt ('' when there is none), so a re-download can keep it. */
-export function videoHeader(txt?: string | null): string {
-  const line = (txt ?? '').split('\n').find((l) => /^#VIDEO:/i.test(l));
-  return line ? line.slice('#VIDEO:'.length).trim() : '';
+export const videoHeader = (txt?: string | null): string => headerValue(txt, 'VIDEO');
+
+/**
+ * `current` with the notes and `#GAP` that the aligner made (`aligned`) from the text `before`, or
+ * null when notes, `#BPM` or `#GAP` changed since `before`: the result then does not fit any more.
+ */
+export function withAlignedNotes(before: string, current: string, aligned: string): string | null {
+  if (current === before) return aligned;
+  const isHeader = (l: string) => l.startsWith('#');
+  const linesOf = (txt: string) => txt.replace(/^\uFEFF/, '').split('\n');
+  const sung = (txt: string) =>
+    [
+      headerValue(txt, 'BPM'),
+      headerValue(txt, 'GAP'),
+      ...linesOf(txt)
+        .filter((l) => !isHeader(l) && l.trim())
+        .map((l) => l.replace(/\r$/, '')),
+    ].join('\n');
+  if (sung(before) !== sung(current)) return null;
+  const merged = [
+    ...linesOf(current).filter(isHeader),
+    ...linesOf(aligned).filter((l) => !isHeader(l)),
+  ].join('\n');
+  return setHeaders(merged, { GAP: headerValue(aligned, 'GAP') || '0' });
 }
 
 /** Minimal playable .txt (no notes) when no lyrics file could be obtained. */
@@ -95,11 +137,4 @@ export function extractYouTubeId(str?: string | null): string | null {
     return trimmed;
   }
   return null;
-}
-
-/** Overwrites a song's karaoke `.txt`. */
-export function writeSongTxt(safePath: string, txtContent: string): Promise<void> {
-  return inSongFolder(path.dirname(safePath), () =>
-    fs.promises.writeFile(safePath, txtContent, 'utf-8'),
-  );
 }

@@ -13,7 +13,8 @@ import {
 } from '../services/scanner';
 import { deleteSongFromDisk } from '../services/songDelete';
 import { findSongById } from '../services/songIds';
-import { writeSongTxt } from '../services/ultrastarTxt';
+import { updateSongTxt, writeSongTxt } from '../services/songTxtFile';
+import { setHeaders } from '../services/ultrastarTxt';
 import type { HonoEnv, Song, ClientSong } from '../../../core/types';
 import { getRequestToken, hasPermission } from '../../../core/auth';
 
@@ -215,17 +216,10 @@ songsRouter.post('/api/songs/:id/video', async (c) => {
 
     await fs.promises.writeFile(targetPath, buffer);
 
-    // Patch .txt file
-    const txtContent = await fs.promises.readFile(song.txtPath, 'utf-8');
-    let lines = txtContent.split('\n');
-    lines = lines.filter((l) => !l.match(/^#VIDEO:/i));
-
-    let insertIdx = lines.findIndex((l) => l.match(/^#MP3:/i));
-    if (insertIdx === -1) insertIdx = lines.findIndex((l) => l.match(/^#TITLE:/i));
-    if (insertIdx === -1) insertIdx = 0;
-
-    lines.splice(insertIdx + 1, 0, `#VIDEO:${videoFilename}`);
-    await fs.promises.writeFile(song.txtPath, lines.join('\n'), 'utf-8');
+    await updateSongTxt(song.txtPath, (current) => {
+      if (current === null) throw new Error('The song file is gone');
+      return setHeaders(current, { VIDEO: videoFilename });
+    });
 
     scanSongs();
     return c.json({ success: true, video: videoFilename });
