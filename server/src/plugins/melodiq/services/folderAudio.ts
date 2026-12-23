@@ -1,0 +1,60 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { headerValue } from './ultrastarTxt';
+
+/** Whose audio is whose when a folder holds several songs (#1310) [ID: SERVER-MELODIQ-FOLDER-AUDIO] */
+
+const AUDIO_HEADERS = [
+  'MP3',
+  'AUDIO',
+  'ORIGINAL',
+  'ORIGINALAUDIO',
+  'INSTRUMENTAL',
+  'VOCALS',
+] as const;
+
+/** The audio files each `.txt` of a folder names, by the name of the `.txt`. */
+export type FolderAudio = ReadonlyMap<string, ReadonlySet<string>>;
+
+/** Compares names as Windows and macOS do, where a header finds a file written in another case. */
+const fileKey = (dir: string, name: string): string =>
+  path.resolve(dir, name).normalize('NFC').toLowerCase();
+
+const isTxt = (file: string): boolean => file.toLowerCase().endsWith('.txt');
+
+/** Reads what the `.txt` files of a folder name, also those that are no valid song. */
+export async function readFolderAudio(dir: string, dirFiles: string[]): Promise<FolderAudio> {
+  const audio = new Map<string, ReadonlySet<string>>();
+  const txtFiles = dirFiles.filter(isTxt);
+  // a song alone in its folder shares it with nobody
+  if (txtFiles.length < 2) return audio;
+  for (const txt of txtFiles) {
+    const content = await fs.promises.readFile(path.join(dir, txt), 'utf-8').catch(() => '');
+    const named = AUDIO_HEADERS.map((h) => headerValue(content.trimStart(), h)).filter(Boolean);
+    audio.set(txt, new Set(named.map((name) => fileKey(dir, name))));
+  }
+  return audio;
+}
+
+/**
+ * `dirFiles` without the audio of other songs: what another `.txt` names, unless that one names an
+ * audio file of this song too (solo and duet of one recording share their stems).
+ */
+export function withoutAudioOfOthers(
+  dir: string,
+  dirFiles: string[],
+  txtFile: string,
+  folderAudio: FolderAudio,
+): string[] {
+  const own = folderAudio.get(txtFile) ?? new Set<string>();
+  const ours = new Set(own);
+  const others = new Set<string>();
+  for (const named of folderAudio.values()) {
+    const target = [...named].some((file) => own.has(file)) ? ours : others;
+    for (const file of named) target.add(file);
+  }
+  return dirFiles.filter((file) => {
+    const key = fileKey(dir, file);
+    return ours.has(key) || !others.has(key);
+  });
+}
