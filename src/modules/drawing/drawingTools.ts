@@ -114,19 +114,24 @@ const isBusy = (appState: AppState): boolean =>
 
 /**
  * Tells when a one-shot tool was used up, so the canvas can go back to the pencil. Choosing the
- * selection arrow by hand is left alone: then no one-shot tool touched the canvas before.
+ * selection arrow by hand is left alone: then no one-shot tool touched the canvas before, or
+ * "keep" was on, with which Excalidraw never changes the tool by itself.
  */
 export const createOneShotTracker = () => {
   let current: string = INITIAL_TOOL_STATE.tool;
+  let kept = false;
   let used = false;
   return {
     /** A press on the canvas, before Excalidraw reacts to it. */
     press: () => {
-      used ||= ONE_SHOT_TOOLS.includes(current);
+      used ||= !kept && ONE_SHOT_TOOLS.includes(current);
     },
     /** Every state change of Excalidraw; true once when the pencil should come back. */
     change: (appState: AppState): boolean => {
-      const { tool } = readToolState(appState);
+      const { tool, locked } = readToolState(appState);
+      // switching "keep" off in Excalidraw's toolbar also drops the tool for the arrow
+      const dropped = kept && !locked && current !== 'selection';
+      kept = locked;
       if (tool !== 'selection') {
         // an image is placed from the file dialog, without a press on the canvas
         if (tool !== current) used = tool === 'image';
@@ -134,6 +139,7 @@ export const createOneShotTracker = () => {
         return false;
       }
       current = tool;
+      used ||= dropped;
       if (!used || isBusy(appState)) return false;
       used = false;
       return true;

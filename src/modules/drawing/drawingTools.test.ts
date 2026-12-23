@@ -64,4 +64,22 @@ describe('createOneShotTracker', () => {
     tracker.change(app('rectangle'));
     expect(tracker.change(app('selection'))).toBe(false);
   });
+
+  const kept = (type: string) => app(type, { activeTool: { type, locked: true } });
+
+  it('leaves the arrow alone when the player chose it after a kept shape tool', () => {
+    const tracker = createOneShotTracker();
+    tracker.change(kept('rectangle'));
+    tracker.press();
+    expect(tracker.change(kept('rectangle'))).toBe(false);
+    expect(tracker.change(kept('selection'))).toBe(false);
+  });
+
+  it('comes back when "keep" is switched off, for which Excalidraw drops the tool', () => {
+    const tracker = createOneShotTracker();
+    tracker.change(kept('rectangle'));
+    expect(tracker.change(app('selection'))).toBe(true);
+    tracker.change(kept('selection'));
+    expect(tracker.change(app('selection'))).toBe(false);
+  });
 });
