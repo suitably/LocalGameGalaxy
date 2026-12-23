@@ -71,6 +71,7 @@ There is no `requirements.txt`. The server installs what it needs itself:
 
 - `GET /api/separator/status` tells whether the stack is present; `POST /api/separator/install` runs `pip3 install` for CPU-only PyTorch, `audio-separator[cpu]` and `whisper-timestamped` (with `--break-system-packages` on system-managed Pythons such as Debian/Fedora).
 - Or use the Docker `full` image, which has everything pre-installed.
+- "python3 was not found on the server" or "pip3 was not found on the server" in a job: install Python 3 with pip on the computer the server runs on (npm package and standalone binaries do not contain it). "whisper-timestamped cannot be loaded" names the Python error; an AI sync needs only this package, a separation also `audio-separator`.
 
 ### Separation or download fails immediately
 

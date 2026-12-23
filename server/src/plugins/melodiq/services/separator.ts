@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawn, exec } from 'node:child_process';
+import { exec } from 'node:child_process';
 import { scanSongs, addOrUpdateSongInCache, refreshSongFolder } from './scanner';
 import {
   clearSeparationFailure,
@@ -16,6 +16,7 @@ import { audioStamp, namedAudio } from './songAudio';
 import { updateSongTxt } from './songTxtFile';
 import { setHeaders } from './ultrastarTxt';
 import { serverConfig } from '../../../config';
+import { runProgram } from '../../../utils/runProgram';
 import type { SeparatorJob } from '../../../core/types';
 
 const separatorQueue: SeparatorJob[] = [];
@@ -71,41 +72,20 @@ async function runInstallJob(job: SeparatorJob): Promise<void> {
     job.log.push('System-managed environment detected. Enabling --break-system-packages.');
   }
 
-  const runPip = (args: string[], _startProgress: number, endProgress: number): Promise<void> => {
-    return new Promise((resolve, reject) => {
-      const finalArgs = [...args];
-      if (supportsBreak) {
-        finalArgs.push('--break-system-packages');
-      }
-
-      const cmd = spawn('pip3', finalArgs);
-
-      cmd.stdout.on('data', (data: Buffer) => {
-        const lines = data.toString().split('\n');
-        for (const line of lines) {
-          if (line.trim()) job.log.push(line.trim());
-        }
-        if (job.progress < endProgress) {
-          job.progress += 1;
-        }
-      });
-
-      cmd.stderr.on('data', (data: Buffer) => {
-        const lines = data.toString().split('\n');
-        for (const line of lines) {
-          if (line.trim()) job.log.push(line.trim());
-        }
-      });
-
-      cmd.on('close', (code) => {
-        if (code !== 0) {
-          reject(new Error(`pip3 ${args.join(' ')} failed with code ${code}`));
-        } else {
-          job.progress = endProgress;
-          resolve();
-        }
-      });
-    });
+  const runPip = async (args: string[], endProgress: number): Promise<void> => {
+    const { code, signal } = await runProgram(
+      'pip3',
+      supportsBreak ? [...args, '--break-system-packages'] : args,
+      {
+        missingHint: 'The installation needs Python 3 with pip.',
+        onLine: (line, stream) => {
+          job.log.push(line);
+          if (stream === 'stdout' && job.progress < endProgress) job.progress += 1;
+        },
+      },
+    );
+    if (code !== 0) throw toolExitError(`pip3 ${args.join(' ')}`, code, signal);
+    job.progress = endProgress;
   };
 
   try {
@@ -122,14 +102,12 @@ async function runInstallJob(job: SeparatorJob): Promise<void> {
         '--index-url',
         'https://download.pytorch.org/whl/cpu',
       ],
-      10,
       50,
     );
 
     job.log.push('Step 2/2: Installing audio-separator[cpu] and whisper-timestamped...');
     await runPip(
       ['install', '--default-timeout=1000', 'audio-separator[cpu]', 'whisper-timestamped'],
-      50,
       95,
     );
 
@@ -190,41 +168,41 @@ function findVocalsFile(
   return null;
 }
 
+const ALIGNER_HINT = 'AI sync needs Python 3 with the package whisper-timestamped.';
+
+/** Throws an error that says what is missing when `align_lyrics.py` cannot run on this computer. */
+async function checkAlignerInstalled(): Promise<void> {
+  const { code, signal, stderr } = await runProgram(
+    'python3',
+    ['-c', 'import whisper_timestamped'],
+    { missingHint: ALIGNER_HINT },
+  );
+  if (signal) throw toolExitError('The check for whisper-timestamped', code, signal);
+  if (code !== 0) {
+    const reason = stderr.trim().split('\n').pop();
+    throw new Error(
+      `whisper-timestamped cannot be loaded on the server (${reason || `exit code ${code}`}). ${ALIGNER_HINT}`,
+    );
+  }
+}
+
 /** Runs `align_lyrics.py`, which rewrites the timings in `txtPath`; its output goes to the job log. */
-function runAligner(job: SeparatorJob, txtPath: string, audioPath: string): Promise<void> {
-  return new Promise<void>((resolve, reject) => {
-    const cmd = spawn('python3', [getAlignLyricsScriptPath(), txtPath, audioPath]);
-
-    cmd.stdout.on('data', (data: Buffer) => {
-      const lines = data.toString().split('\n');
-      for (const line of lines) {
-        if (line.trim()) {
-          job.log.push(line.trim());
-          if (line.includes('Whisper transcribed')) job.progress = 70;
-          if (line.includes('matched')) job.progress = 85;
-        }
-      }
-    });
-
-    cmd.stderr.on('data', (data: Buffer) => {
-      const lines = data.toString().split('\n');
-      for (const line of lines) {
-        if (line.trim()) {
-          if (line.includes('%|') || line.includes('it/s') || line.includes('MiB/s')) {
-            job.log.push(line.trim());
-          } else {
-            job.log.push(`[Script Info] ${line.trim()}`);
-          }
-        }
-      }
-    });
-
-    cmd.on('error', reject);
-    cmd.on('close', (code, signal) => {
-      if (code !== 0) reject(toolExitError('align_lyrics.py', code, signal));
-      else resolve();
-    });
-  });
+async function runAligner(job: SeparatorJob, txtPath: string, audioPath: string): Promise<void> {
+  const { code, signal } = await runProgram(
+    'python3',
+    [getAlignLyricsScriptPath(), txtPath, audioPath],
+    {
+      missingHint: ALIGNER_HINT,
+      onLine: (line, stream) => {
+        const isDownload = ['%|', 'it/s', 'MiB/s'].some((mark) => line.includes(mark));
+        job.log.push(stream === 'stdout' || isDownload ? line : `[Script Info] ${line}`);
+        if (stream === 'stderr') return;
+        if (line.includes('Whisper transcribed')) job.progress = 70;
+        if (line.includes('matched')) job.progress = 85;
+      },
+    },
+  );
+  if (code !== 0) throw toolExitError('align_lyrics.py', code, signal);
 }
 
 const AUDIO_REPLACED = 'The audio was replaced during the separation. Please separate it again.';
@@ -271,6 +249,7 @@ async function runFullSyncJob(job: SeparatorJob): Promise<void> {
       throw new Error(`Target audio file for alignment not found: ${targetAudioPath}`);
     }
 
+    await checkAlignerInstalled();
     job.progress = 40;
     job.log.push(
       `Running AI Forced Alignment with Whisper on: ${path.basename(targetAudioPath)}...`,
@@ -374,8 +353,9 @@ export async function runSeparatorJob(job: SeparatorJob): Promise<void> {
     const audioBefore = await audioStamp(audioPath);
     const namedBefore =
       txtPath && fs.existsSync(txtPath) ? namedAudio(fs.readFileSync(txtPath, 'utf-8')) : null;
-    await new Promise<void>((resolve, reject) => {
-      const cmd = spawn('audio-separator', [
+    const { code, signal } = await runProgram(
+      'audio-separator',
+      [
         audioPath,
         '--model_filename',
         model,
@@ -385,34 +365,15 @@ export async function runSeparatorJob(job: SeparatorJob): Promise<void> {
         songDir,
         '--output_format',
         'mp3',
-      ]);
-
-      cmd.stdout.on('data', (data: Buffer) => {
-        const lines = data.toString().split('\n');
-        for (const line of lines) {
-          if (line.trim()) {
-            job.log.push(line.trim());
-            if (line.includes('%')) job.progress = 50;
-          }
-        }
-      });
-
-      cmd.stderr.on('data', (data: Buffer) => {
-        const lines = data.toString().split('\n');
-        for (const line of lines) {
-          if (line.trim()) {
-            job.log.push(line.trim());
-            if (line.includes('%')) job.progress = 50;
-          }
-        }
-      });
-
-      cmd.on('error', reject);
-      cmd.on('close', (code, signal) => {
-        if (code !== 0) reject(separationExitError(code, signal));
-        else resolve();
-      });
-    });
+      ],
+      {
+        onLine: (line) => {
+          job.log.push(line);
+          if (line.includes('%')) job.progress = 50;
+        },
+      },
+    );
+    if (code !== 0) throw separationExitError(code, signal);
 
     // stems of the old recording must not take the place of one downloaded meanwhile (#1299)
     if ((await audioStamp(audioPath)) !== audioBefore) {
