@@ -12,9 +12,11 @@ import {
 } from './separationFailure';
 import { SEPARATOR_JOBS, persistJobs } from './jobStore';
 import { alignSongTxt } from './lyricsAlignment';
+import { findWrittenStems, readSeparationOutputs } from './separationOutput';
 import { audioStamp, namedAudio } from './songAudio';
 import { updateSongTxt } from './songTxtFile';
 import { setHeaders } from './ultrastarTxt';
+import { findVocalsFile } from './vocalsFile';
 import { serverConfig } from '../../../config';
 import { runProgram } from '../../../utils/runProgram';
 import type { SeparatorJob } from '../../../core/types';
@@ -122,53 +124,6 @@ async function runInstallJob(job: SeparatorJob): Promise<void> {
   }
 }
 
-function findVocalsFile(
-  songDir: string,
-  txtPath?: string | null,
-  explicitVocals?: string | null,
-): string | null {
-  if (!songDir || !fs.existsSync(songDir)) return null;
-
-  if (explicitVocals) {
-    const explicitPath = path.isAbsolute(explicitVocals)
-      ? explicitVocals
-      : path.join(songDir, explicitVocals);
-    if (fs.existsSync(explicitPath)) return path.basename(explicitPath);
-  }
-
-  if (txtPath && fs.existsSync(txtPath)) {
-    try {
-      const content = fs.readFileSync(txtPath, 'utf-8');
-      const lines = content.split('\n');
-      for (const line of lines) {
-        if (line.trim().toUpperCase().startsWith('#VOCALS:')) {
-          const vocName = line.split(':')[1]?.trim();
-          if (!vocName) return null; // the song has no stems (`replacedStems.ts`)
-          if (fs.existsSync(path.join(songDir, vocName))) {
-            return vocName;
-          }
-        }
-      }
-    } catch {
-      // ignore
-    }
-  }
-
-  try {
-    const files = fs.readdirSync(songDir);
-    const supportedExts = ['.mp3', '.m4a', '.wav', '.ogg', '.flac', '.aac', '.opus'];
-    const vFile = files.find((f) => {
-      const lower = f.toLowerCase();
-      return lower.includes('vocals') && supportedExts.some((ext) => lower.endsWith(ext));
-    });
-    if (vFile) return vFile;
-  } catch {
-    // ignore
-  }
-
-  return null;
-}
-
 const ALIGNER_HINT = 'AI sync needs Python 3 with the package whisper-timestamped.';
 
 /** Throws an error that says what is missing when `align_lyrics.py` cannot run on this computer. */
@@ -231,7 +186,7 @@ async function runFullSyncJob(job: SeparatorJob): Promise<void> {
     }
 
     // 1. Check for existing separated vocals file
-    const vocalsFile = findVocalsFile(songDir, txtPath, job.vocalsFile);
+    const vocalsFile = await findVocalsFile(txtPath, job.vocalsFile);
     let targetAudioPath: string | null = null;
 
     if (vocalsFile) {
@@ -351,6 +306,7 @@ export async function runSeparatorJob(job: SeparatorJob): Promise<void> {
     job.log.push(`Models Directory: ${modelsDir}`);
 
     filesBefore = new Set(fs.readdirSync(songDir));
+    const outputsBefore = await readSeparationOutputs(songDir, audioFile);
     const audioBefore = await audioStamp(audioPath);
     const namedBefore =
       txtPath && fs.existsSync(txtPath) ? namedAudio(fs.readFileSync(txtPath, 'utf-8')) : null;
@@ -384,17 +340,11 @@ export async function runSeparatorJob(job: SeparatorJob): Promise<void> {
     job.progress = 85;
     job.log.push('Separation complete. Finding output files...');
 
-    const files = fs.readdirSync(songDir);
-    let instrumentalFile: string | null = null;
-    let vocalsFile: string | null = null;
-
-    for (const f of files) {
-      if (f.endsWith('.mp3') && f !== path.basename(audioPath)) {
-        if (f.includes('Instrumental')) instrumentalFile = f;
-        if (f.includes('Vocals')) vocalsFile = f;
-      }
-    }
-
+    const { instrumental: instrumentalFile, vocals: vocalsFile } = await findWrittenStems(
+      songDir,
+      audioFile,
+      outputsBefore,
+    );
     if (!instrumentalFile || !vocalsFile) {
       throw new Error('Could not locate output (Instrumental/Vocals) MP3s.');
     }

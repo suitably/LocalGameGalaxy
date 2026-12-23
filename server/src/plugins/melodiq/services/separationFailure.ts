@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { isSeparationOutput } from './separationOutput';
 import type { SeparationFailure } from '../../../core/types';
 
 /**
@@ -101,8 +102,7 @@ function partialSeparationOutputs(
   before: ReadonlySet<string>,
   after: string[],
 ): string[] {
-  const prefix = `${path.parse(audioFile).name}_(`;
-  return after.filter((f) => !before.has(f) && f.startsWith(prefix));
+  return after.filter((f) => !before.has(f) && isSeparationOutput(audioFile, f));
 }
 
 /** Deletes the partial outputs of a failed run; returns the deleted file names. */
