@@ -1,141 +1,95 @@
-import React from 'react';
-import { DeviceConnection } from '../../components/connection/DeviceConnection';
-import { useWebRTC } from './audio/webRTCContextCore';
-import { useClientRoles } from './hooks/useClientRoles';
-import { useMelodiqSettings } from './hooks/settingsContextCore';
-import { useSongs } from './hooks/useSongsCore';
+import React, { useLayoutEffect, useState } from 'react';
+import { Box, Button, Container, Divider, Paper, Typography } from '@mui/material';
+import SettingsEthernetRoundedIcon from '@mui/icons-material/SettingsEthernetRounded';
 import { useTranslation } from 'react-i18next';
-import type { ClientRole } from './types';
-import {
-  alpha,
-  Select,
-  MenuItem,
-  Box,
-  Typography,
-  Switch,
-  FormControlLabel,
-  Paper,
-  Button,
-} from '@mui/material';
-import QrCode2Icon from '@mui/icons-material/QrCode2Rounded';
-import FolderOpenIcon from '@mui/icons-material/FolderOpenRounded';
+import { useNavigate } from 'react-router-dom';
+import { PartyShareCard } from '../../features/party/components/PartyShareCard';
+import { useCopyToClipboard } from '../../hooks/useCopyToClipboard';
+import { settingsPath } from '../../lib/settingsRoutes';
+import { openRoomForGame, PartyRoomNotices, useHostSeat } from '../../modules/party';
+import { useWebRTC } from './audio/webRTCContextCore';
+import { ConnectedPhones } from './components/connect/ConnectedPhones';
+import { ConnectionOptions } from './components/connect/ConnectionOptions';
+import { DirectPhoneLink } from './components/connect/DirectPhoneLink';
+import { ScanToJoinButton } from './components/connect/ScanToJoinButton';
+import { useMelodiqInvite } from './hooks/useMelodiqInvite';
 
-/** Melodiq's phone connection screen; title and back arrow come from useMelodiqHeader. */
+/** The room's own invite card, with its QR code open. */
+const RoomInvite: React.FC<{ room: string; url: string }> = ({ room, url }) => {
+  const { copied, copy } = useCopyToClipboard();
+  const [showQr, setShowQr] = useState(true);
+  const amIHost = useHostSeat(room) !== 'other';
+  return (
+    <PartyShareCard
+      lobby={{
+        roomId: room,
+        amIHost,
+        shareUrl: url,
+        copied,
+        showQr,
+        setShowQr,
+        handleCopyLink: (link = url) => void copy(link),
+      }}
+    />
+  );
+};
+
+/**
+ * "Connect phones" (#1268): opens this device's party room for Melodiq, the host stays in the
+ * game, and shows the room's invite. Title and back arrow come from useMelodiqHeader.
+ */
 export const MelodiqConnection: React.FC = () => {
-  const { getRole, setRole } = useClientRoles();
-  const { settings, updateSetting } = useMelodiqSettings();
-  const { localLibrary } = useSongs();
   const { t } = useTranslation();
-  const webrtcData = useWebRTC();
+  const navigate = useNavigate();
+  const { activeTrackerUrls } = useWebRTC();
+  const { room, roomUrl, directUrl } = useMelodiqInvite();
+
+  const openRoom = () => {
+    const code = openRoomForGame('melodiq', room);
+    navigate(`/games/melodiq?room=${code}`, { replace: true });
+  };
+  useLayoutEffect(() => {
+    openRoom();
+    // Before the first paint, so the button below does not flash. Once per visit of this page: it must not take the room up again when the host leaves it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
-    <DeviceConnection
-      description={t('melodiq.connection_description')}
-      gameId="melodiq"
-      clientPath="/games/melodiq?role=client"
-      webrtcData={webrtcData}
-      helperStorageKey="melodiq_helper_url"
-      helperTokenKey="melodiq_helper_token"
-      renderPeerExtra={(peer) => (
-        <Select
-          size="small"
-          value={getRole(peer.deviceId || peer.peerId)}
-          onChange={(e) => {
-            setRole(peer.deviceId || peer.peerId, e.target.value as ClientRole);
-          }}
-          sx={{
-            color: 'text.primary',
-            bgcolor: (theme) => alpha(theme.palette.text.primary, 0.1),
-            height: 32,
-            '& .MuiSelect-icon': { color: 'text.primary' },
-          }}
-        >
-          <MenuItem value="admin">{t('melodiq.setup.role_admin')}</MenuItem>
-          <MenuItem value="queue_manager">{t('melodiq.setup.role_queue_manager')}</MenuItem>
-          <MenuItem value="queue_contributor">{t('melodiq.setup.role_queue_contributor')}</MenuItem>
-          <MenuItem value="guest">{t('melodiq.setup.role_guest')}</MenuItem>
-        </Select>
-      )}
-      extraOptions={
-        <Box
-          sx={{ width: '100%', maxWidth: 500, display: 'flex', flexDirection: 'column', gap: 2 }}
-        >
-          {localLibrary.isSupported && (
-            <Paper
-              sx={{
-                p: 2,
-                bgcolor: (theme) => alpha(theme.palette.text.primary, 0.05),
-                border: (theme) => `1px solid ${alpha(theme.palette.text.primary, 0.1)}`,
-                borderRadius: 2,
-              }}
-            >
-              <Box
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  mb: 0.5,
-                }}
-              >
-                <Typography
-                  variant="subtitle2"
-                  sx={{ fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: 1 }}
-                >
-                  <FolderOpenIcon fontSize="small" color="primary" />
-                  {t('melodiq.lite_mode')}
-                </Typography>
-                <Button size="small" variant="outlined" onClick={localLibrary.selectFolder}>
-                  {localLibrary.hasFolder
-                    ? t('melodiq.change_local_folder')
-                    : t('melodiq.open_local_folder')}
-                </Button>
-              </Box>
-              <Typography variant="caption" color="text.secondary">
-                {localLibrary.hasFolder
-                  ? `${localLibrary.folderName} (${localLibrary.localSongs.length} Songs)`
-                  : t('melodiq.local_folder_desc')}
-              </Typography>
-            </Paper>
-          )}
-
-          <Paper
-            sx={{
-              p: 2,
-              bgcolor: (theme) => alpha(theme.palette.text.primary, 0.05),
-              border: (theme) => `1px solid ${alpha(theme.palette.text.primary, 0.1)}`,
-              borderRadius: 2,
-            }}
+    <Container maxWidth="sm" sx={{ py: { xs: 2, sm: 4 }, px: { xs: 1, sm: 2 } }}>
+      <Paper sx={{ p: { xs: 2, sm: 3 }, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Typography variant="body1" color="text.secondary">
+          {t('melodiq.connection_description')}
+        </Typography>
+        {/* The host ended the game in the room while this page was kept in the background */}
+        {!room && (
+          <Button variant="contained" onClick={openRoom} sx={{ minHeight: 44 }}>
+            {t('common.a11y.connect_phones')}
+          </Button>
+        )}
+        {room && roomUrl && (
+          <>
+            <Box>
+              <PartyRoomNotices roomId={room} showHostAway={false} />
+              <RoomInvite room={room} url={roomUrl} />
+              {activeTrackerUrls.length > 0 && <DirectPhoneLink room={room} url={directUrl} />}
+            </Box>
+            <ConnectedPhones room={room} />
+          </>
+        )}
+        <Divider />
+        <ConnectionOptions />
+        <Divider />
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+          <ScanToJoinButton />
+          <Button
+            startIcon={<SettingsEthernetRoundedIcon />}
+            onClick={() => navigate(settingsPath({ kind: 'app', section: 'connectivity' }))}
+            sx={{ minHeight: 44 }}
           >
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={settings.showScoreboardQrCode}
-                  onChange={(e) => updateSetting('showScoreboardQrCode', e.target.checked)}
-                  color="primary"
-                />
-              }
-              label={
-                <Box sx={{ ml: 1 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <QrCode2Icon fontSize="small" sx={{ color: 'primary.text' }} />
-                    <Typography variant="subtitle2" sx={{ fontWeight: 'bold' }}>
-                      {t('melodiq.settings_panel.show_scoreboard_qr')}
-                    </Typography>
-                  </Box>
-                  <Typography
-                    variant="caption"
-                    color="text.secondary"
-                    sx={{ display: 'block', mt: 0.5 }}
-                  >
-                    {t('melodiq.settings_panel.show_scoreboard_qr_desc')}
-                  </Typography>
-                </Box>
-              }
-              sx={{ m: 0, width: '100%', alignItems: 'flex-start' }}
-            />
-          </Paper>
+            {t('melodiq.connect.settings')}
+          </Button>
         </Box>
-      }
-    />
+      </Paper>
+    </Container>
   );
 };

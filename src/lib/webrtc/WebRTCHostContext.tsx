@@ -7,7 +7,6 @@ import { useRosterBroadcast } from './useRosterBroadcast';
 import { useTrackerConfig } from './useTrackerConfig';
 import { applyPeerConnected, applyPeerCreated, applyPeerUpdated } from './peerListUpdates';
 import { storage, STORAGE_PREFIXES } from '../storage';
-import { initialPartyId, randomPartyId } from './initialPartyId';
 import { splitScreenPeers } from './logic/screenPeer';
 import type { RosterRoleSource } from './logic/rosterBroadcast';
 
@@ -16,13 +15,15 @@ const log = createLogger('WebRTCHostProvider');
 export interface WebRTCHostProviderProps<T extends RemotePeerBase, M extends WebRTCHostManager<T>> {
   children: React.ReactNode;
   gameId?: string; // Used for storage key isolation (e.g. 'melodiq')
+  /** The code phones and screens find this host under; the game decides it. */
+  partyId: string;
+  /** Codes this host used before: phones that still have one are sent to `partyId`. */
+  formerPartyIds?: string[];
   createManager: (
     partyId: string,
     trackerUrls: string[],
     callbacks: WebRTCHostManagerCallbacks<T>,
   ) => M;
-  /** Use this party code (the lobby's room) instead of the stored one; it is not stored. */
-  fixedPartyId?: string | null;
   /** Stops the manager: no phone or screen reaches this device until it is off again. */
   suspended?: boolean;
   /** Client roles for the roster sent to phones; without it they are read from storage. */
@@ -32,8 +33,9 @@ export interface WebRTCHostProviderProps<T extends RemotePeerBase, M extends Web
 export function WebRTCHostProvider<T extends RemotePeerBase, M extends WebRTCHostManager<T>>({
   children,
   gameId = 'generic',
+  partyId,
+  formerPartyIds = [],
   createManager,
-  fixedPartyId = null,
   suspended = false,
   rosterRoles,
 }: WebRTCHostProviderProps<T, M>) {
@@ -42,23 +44,9 @@ export function WebRTCHostProvider<T extends RemotePeerBase, M extends WebRTCHos
     createManagerRef.current = createManager;
   }, [createManager]);
 
-  // 1. Configuration State (Persisted)
-  const [partyId, setPartyId] = useState(() =>
-    initialPartyId(fixedPartyId, storage.get(`${gameId}${STORAGE_PREFIXES.WEBRTC_PARTY_ID}`)),
-  );
+  const { activeTrackerUrls } = useTrackerConfig(gameId);
 
-  const {
-    trackerUrls,
-    allTrackers,
-    activeTrackerUrls,
-    disabledTrackerUrls,
-    toggleTrackerActive,
-    addTrackerUrl,
-    removeTrackerUrl,
-    restoreDefaultTrackers,
-  } = useTrackerConfig(gameId);
-
-  // 2. Runtime State
+  // 1. Runtime State
   const [manager, setManager] = useState<M | null>(null);
   const [peers, setPeers] = useState<T[]>([]);
 
@@ -67,21 +55,17 @@ export function WebRTCHostProvider<T extends RemotePeerBase, M extends WebRTCHos
     return storage.getJson<string[]>(`${gameId}${STORAGE_PREFIXES.WEBRTC_ACTIVE_PEERS}`, []);
   });
 
-  // Persist Config Changes
-  useEffect(() => {
-    if (!fixedPartyId) storage.set(`${gameId}${STORAGE_PREFIXES.WEBRTC_PARTY_ID}`, partyId);
-  }, [partyId, gameId, fixedPartyId]);
-
   // Persist active peer IDs
   useEffect(() => {
     storage.setJson(`${gameId}${STORAGE_PREFIXES.WEBRTC_ACTIVE_PEERS}`, activePeerIds);
   }, [activePeerIds, gameId]);
 
-  // 3. Manager Lifecycle
+  // 2. Manager Lifecycle
   const activeTrackersKey = activeTrackerUrls.join(',');
+  const formerKey = formerPartyIds.join(',');
   useEffect(() => {
-    // In a party room phones also come over the room's star, so no tracker is needed there
-    if (suspended || !partyId || (activeTrackerUrls.length === 0 && !fixedPartyId)) return;
+    // Also without a tracker: in a party room phones come over the room's star
+    if (suspended || !partyId) return;
 
     let managerInstance: M | null = null;
     let isCleanedUp = false;
@@ -135,7 +119,7 @@ export function WebRTCHostProvider<T extends RemotePeerBase, M extends WebRTCHos
       });
 
       managerInstance
-        .start()
+        .start(formerKey ? formerKey.split(',') : [])
         .catch((err) =>
           console.error(`[WebRTCHostProvider:${gameId}] Failed to start manager:`, err),
         );
@@ -152,13 +136,9 @@ export function WebRTCHostProvider<T extends RemotePeerBase, M extends WebRTCHos
         setPeers([]);
       }
     };
-  }, [partyId, activeTrackersKey, gameId, fixedPartyId, suspended]);
+  }, [partyId, formerKey, activeTrackersKey, gameId, suspended]);
 
-  // 4. Actions
-  const regeneratePartyId = useCallback(() => {
-    if (!fixedPartyId) setPartyId(randomPartyId());
-  }, [fixedPartyId]);
-
+  // 3. Actions
   const togglePeerActive = useCallback((peerId: string) => {
     setActivePeerIds((prev) =>
       prev.includes(peerId) ? prev.filter((id) => id !== peerId) : [...prev, peerId],
@@ -188,15 +168,7 @@ export function WebRTCHostProvider<T extends RemotePeerBase, M extends WebRTCHos
         inactivePeers,
         togglePeerActive,
         partyId,
-        regeneratePartyId,
-        trackerUrls,
         activeTrackerUrls,
-        disabledTrackerUrls,
-        allTrackers,
-        toggleTrackerActive,
-        addTrackerUrl,
-        removeTrackerUrl,
-        restoreDefaultTrackers,
       })}
     >
       {children}

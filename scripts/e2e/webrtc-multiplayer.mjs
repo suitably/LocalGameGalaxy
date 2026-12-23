@@ -12,8 +12,10 @@
  *   1. WebRTC (Melodiq): N-1 phones join, ping/pong keeps them, a reload keeps the slot, a
  *      closed phone leaves the host's roster within 16 s, a dropped network reconnects, a late
  *      phone joins.
- *      Then the host opens Melodiq from the party room: the link of its "Connect phones" screen,
- *      also in the old form `/#/party?…`, brings a phone to the game, not to the hub.
+ *      Then the links of "Connect phones" (`ONLY_PHONE_LINKS=1` runs only these): from the party
+ *      room, also in the old form `/#/party?…`, a phone comes to the game, not to the hub; from
+ *      the hub, opening the room keeps the phone that is connected; a link with Melodiq's own old
+ *      code is forwarded (#1268).
  *   2. Lobby -> game -> lobby for every party game, with N-1 guests following the host.
  *   3. Host takeover: the host leaves, a guest is offered to take over after ~20 s, the old host comes back
  *      and steps down (#467 S2).
@@ -115,9 +117,14 @@ async function main() {
   try {
     if (process.env.SKIP_WEBRTC) record('webrtc scenarios', 'SKIP', 'SKIP_WEBRTC set');
     else if (trackerUp) {
-      await webrtcScenarios(open);
-      await partyRoomLinkScenario(open);
+      await Promise.all([
+        process.env.ONLY_PHONE_LINKS ? null : webrtcScenarios(open),
+        partyRoomLinkScenario(open),
+        hubConnectScenario(open),
+        oldLinkScenario(open),
+      ]);
     } else record('webrtc scenarios', 'SKIP', 'no tracker');
+    if (process.env.ONLY_PHONE_LINKS) return;
     for (const game of GAMES) await lobbyScenario(open, game);
     await hostTakeoverScenario(open);
     await watchingHostScenario(open);
@@ -159,8 +166,8 @@ const inviteUrl = async (hostPage, room) => {
   return `${BASE}/party?room=${room}${key ? `#key=${key}` : ''}`;
 };
 
-/** The host's party code (`<gameId>_party_id`, stored by `WebRTCHostProvider`). */
-const hostPartyId = (page) => page.evaluate(() => localStorage.getItem('melodiq_party_id'));
+/** The device's one party code; Melodiq opened from the hub uses it too (#1268). */
+const hostPartyId = (page) => page.evaluate(() => localStorage.getItem('galaxy_host_room_code'));
 
 async function webrtcScenarios(open) {
   const trackers = JSON.stringify([TRACKER]);
@@ -228,35 +235,106 @@ async function webrtcScenarios(open) {
   await Promise.all([host, late, ...phones].map((x) => x.ctx.close()));
 }
 
-/** "Connect phones" while Melodiq runs in a party room: the link goes through the lobby (#647). */
-async function partyRoomLinkScenario(open) {
-  const init = `localStorage.setItem('melodiq_tracker_urls', ${JSON.stringify(JSON.stringify([TRACKER]))});`;
-  const host = await open(init);
-  await host.page.goto(`${BASE}/party?launch=melodiq`);
-  await host.page.getByRole('button', { name: /Jetzt starten|Start now/i }).click();
+const TRACKER_INIT = `localStorage.setItem('melodiq_tracker_urls', ${JSON.stringify(JSON.stringify([TRACKER]))});`;
+const phoneConnected = (p) => p.evaluate(() => window.__melodiq_rtc_connected === true);
+const directUrl = (party) =>
+  `${BASE}/games/melodiq?role=client&party=${party}&tracker=${encodeURIComponent(TRACKER)}`;
+
+/** Opens "Connect phones" and returns the link its "Copy link" button copies. */
+async function connectPhonesLink(host) {
+  await host.ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
   await host.page
     .getByRole('button', { name: /Connect phones|Handys verbinden/i })
     .first()
     .click();
-  const field = host.page.locator('input[readonly][value*="party?room="]');
-  const link = await field.inputValue();
+  await host.page
+    .getByRole('button', { name: /Copy link|Link kopieren/i })
+    .first()
+    .click();
+  return host.page.evaluate(() => navigator.clipboard.readText());
+}
+
+/** "Connect phones" while Melodiq runs in a party room: the link goes through the lobby (#647). */
+async function partyRoomLinkScenario(open) {
+  const host = await open(TRACKER_INIT);
+  await host.page.goto(`${BASE}/party?launch=melodiq`);
+  await host.page.getByRole('button', { name: /Jetzt starten|Start now/i }).click();
+  const link = await connectPhonesLink(host);
   const { origin, hash } = new URL(link);
-  for (const [form, url] of [
-    ['as shown', link],
-    ['old form /#/party', `${origin}/${hash}`],
-  ]) {
-    const phone = await open(init);
-    await phone.page.goto(url);
-    const name = `melodiq in a party room: phone link (${form})`;
-    const left = await until(() => new URL(phone.page.url()).pathname !== '/', 10000);
-    if (!left) record(name, 'FAIL', 'the phone stays on the hub');
-    else {
-      const inGame = await until(() => phone.page.url().includes('role=client'), 20000);
-      record(name, inGame ? 'PASS' : 'SKIP', inGame ? '' : 'in the lobby (no MQTT broker?)');
-    }
-    await phone.ctx.close();
-  }
+  await Promise.all(
+    [
+      ['as shown', link],
+      ['old form /#/party', `${origin}/${hash}`],
+    ].map(async ([form, url]) => {
+      const phone = await open(TRACKER_INIT);
+      await phone.page.goto(url);
+      const name = `melodiq in a party room: phone link (${form})`;
+      const left = await until(() => new URL(phone.page.url()).pathname !== '/', 10000);
+      if (!left) record(name, 'FAIL', 'the phone stays on the hub');
+      else {
+        const inGame = await until(() => phone.page.url().includes('role=client'), 20000);
+        record(name, inGame ? 'PASS' : 'SKIP', inGame ? '' : 'in the lobby (no MQTT broker?)');
+      }
+      await phone.ctx.close();
+    }),
+  );
   await host.ctx.close();
+}
+
+/** Melodiq from the hub: opening the party room keeps the phone that is connected (#1268). */
+async function hubConnectScenario(open) {
+  const host = await open(TRACKER_INIT);
+  await host.page.goto(`${BASE}/games/melodiq`);
+  const party = await until(() => hostPartyId(host.page), 15000);
+  const first = await open(TRACKER_INIT);
+  await first.page.goto(directUrl(party));
+  const name = 'melodiq from the hub: "Connect phones" keeps the connected phone';
+  if (!(await until(() => phoneConnected(first.page), 40000))) {
+    record(name, 'FAIL', 'the phone never connected');
+  } else {
+    // Every loss of the connection from here on is counted.
+    await first.page.evaluate(() => {
+      window.__lost = 0;
+      setInterval(() => window.__melodiq_rtc_connected !== true && window.__lost++, 50);
+    });
+    const link = await connectPhonesLink(host);
+    const inRoom = await until(() => host.page.url().includes(`room=${party}`), 5000);
+    await sleep(4000);
+    const lost = await first.page.evaluate(() => window.__lost);
+    record(name, inRoom && lost === 0 ? 'PASS' : 'FAIL', `${host.page.url()}, lost ${lost}`);
+
+    const second = await open(TRACKER_INIT);
+    await second.page.goto(link);
+    const inGame = await until(() => second.page.url().includes('role=client'), 20000);
+    const up = inGame && (await until(() => phoneConnected(second.page), 40000));
+    record(
+      'melodiq from the hub: a phone joins through the room and connects',
+      up ? 'PASS' : inGame ? 'FAIL' : 'SKIP',
+      inGame ? '' : 'in the lobby (no MQTT broker?)',
+    );
+    await second.ctx.close();
+  }
+  await Promise.all([host, first].map((x) => x.ctx.close()));
+}
+
+/** A link with the code Melodiq had for itself until #1268 leads to the room's code. */
+async function oldLinkScenario(open) {
+  const host = await open(
+    `${TRACKER_INIT}localStorage.setItem('melodiq_party_id', 'OLD123');localStorage.setItem('galaxy_host_room_code', 'NEWER1');`,
+  );
+  await host.page.goto(`${BASE}/games/melodiq`);
+  const phone = await open(TRACKER_INIT);
+  await phone.page.goto(directUrl('OLD123'));
+  const up = await until(
+    async () => phone.page.url().includes('party=NEWER1') && (await phoneConnected(phone.page)),
+    50000,
+  );
+  record(
+    'melodiq: a link with the old code still connects',
+    up ? 'PASS' : 'FAIL',
+    phone.page.url(),
+  );
+  await Promise.all([host, phone].map((x) => x.ctx.close()));
 }
 
 async function lobbyScenario(open, game) {

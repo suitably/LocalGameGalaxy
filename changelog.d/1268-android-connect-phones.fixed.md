@@ -1,0 +1,2 @@
+- **Melodiq on the Android app: the "Connect phones" code can be opened by other phones** (#1268): it pointed to the app's internal address.
+- **Settings > Connectivity: the list of connection servers now takes effect** (#1268): changes there were stored, but Melodiq did not use them.

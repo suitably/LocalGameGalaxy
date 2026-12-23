@@ -11,6 +11,11 @@ import { detectHelperSignaling, SIGNALING_DETECTED_EVENT } from './signalingSett
 import { onCompanionSettingsChanged } from '../companion/companionSettingsEvents';
 import { getSignalingUrl } from './signalingSettings';
 
+/** Fired after a tracker setting was stored; every hook instance (settings page, host) re-reads. */
+const TRACKERS_CHANGED_EVENT = 'lgg_tracker_config_changed';
+
+const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
 /** Persisted tracker configuration (custom URLs, per-URL enabled preferences) and its actions. */
 export function useTrackerConfig(gameId: string) {
   const [trackerUrls, setTrackerUrls] = useState<string[]>(() => {
@@ -70,17 +75,28 @@ export function useTrackerConfig(gameId: string) {
   // Computed active tracker URLs: only those that are enabled
   const activeTrackerUrls = useMemo(() => filterActiveTrackers(allTrackers), [allTrackers]);
 
-  const disabledTrackerUrls = useMemo(() => {
-    return allTrackers.filter((t) => !t.enabled).map((t) => t.url);
-  }, [allTrackers]);
-
+  const urlsKey = `${gameId}${STORAGE_PREFIXES.WEBRTC_TRACKER_URLS}`;
+  const preferencesKey = `${gameId}${STORAGE_PREFIXES.WEBRTC_TRACKER_PREF}`;
   useEffect(() => {
-    storage.setJson(`${gameId}${STORAGE_PREFIXES.WEBRTC_TRACKER_URLS}`, trackerUrls);
-  }, [trackerUrls, gameId]);
-
+    if (
+      sameJson(storage.getJson(urlsKey, []), trackerUrls) &&
+      sameJson(storage.getJson(preferencesKey, {}), trackerPreferences)
+    )
+      return;
+    storage.setJson(urlsKey, trackerUrls);
+    storage.setJson(preferencesKey, trackerPreferences);
+    window.dispatchEvent(new Event(TRACKERS_CHANGED_EVENT));
+  }, [trackerUrls, trackerPreferences, urlsKey, preferencesKey]);
   useEffect(() => {
-    storage.setJson(`${gameId}${STORAGE_PREFIXES.WEBRTC_TRACKER_PREF}`, trackerPreferences);
-  }, [trackerPreferences, gameId]);
+    const reread = () => {
+      const urls = storage.getJson<string[]>(urlsKey, []);
+      const preferences = storage.getJson<Record<string, boolean>>(preferencesKey, {});
+      setTrackerUrls((prev) => (sameJson(prev, urls) ? prev : urls));
+      setTrackerPreferences((prev) => (sameJson(prev, preferences) ? prev : preferences));
+    };
+    window.addEventListener(TRACKERS_CHANGED_EVENT, reread);
+    return () => window.removeEventListener(TRACKERS_CHANGED_EVENT, reread);
+  }, [urlsKey, preferencesKey]);
 
   const toggleTrackerActive = useCallback(
     (url: string, enabled?: boolean) => {
@@ -134,7 +150,6 @@ export function useTrackerConfig(gameId: string) {
   const restoreDefaultTrackers = useCallback(() => {
     setTrackerUrls([]);
     setTrackerPreferences({});
-    storage.remove(`${gameId}${STORAGE_PREFIXES.WEBRTC_TRACKER_PREF}`);
     storage.remove(`${gameId}_disabled_tracker_urls`);
   }, [gameId]);
 
@@ -142,7 +157,6 @@ export function useTrackerConfig(gameId: string) {
     trackerUrls,
     allTrackers,
     activeTrackerUrls,
-    disabledTrackerUrls,
     toggleTrackerActive,
     addTrackerUrl,
     removeTrackerUrl,

@@ -75,4 +75,15 @@ export function classifyClientMessage(
 
 /** True for a `host_hello` of the phone's own party. */
 export const isHostHelloFor = (msg: WireMessage, partyId: string | null): boolean =>
-  msg.type === 'host_hello' && msg.partyId === partyId;
+  msg.type === 'host_hello' && msg.partyId === partyId && msg.movedTo === undefined;
+
+const PARTY_CODE = /^[A-Z0-9_-]{1,64}$/;
+
+/** The code the host of the phone's party moved to (`host_hello` with `movedTo`), else `null`. */
+export function movedHostOf(msg: WireMessage, partyId: string | null): string | null {
+  if (msg.type !== 'host_hello' || msg.partyId !== partyId) return null;
+  const { movedTo } = msg;
+  return typeof movedTo === 'string' && PARTY_CODE.test(movedTo) && movedTo !== partyId
+    ? movedTo
+    : null;
+}

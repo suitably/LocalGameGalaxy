@@ -24,6 +24,15 @@ export function withHelperSetup(
   return { ...settings, helperUrl: setup.helperUrl, enableHelper: true };
 }
 
+/** Stores a helper setup; what it does not carry stays as it is. */
+export function storeHelperSetup({ helperUrl, token }: HelperSetupParams): void {
+  if (helperUrl) {
+    storage.set(STORAGE_KEYS.HELPER_URL, helperUrl);
+    storage.set(STORAGE_KEYS.HELPER_ACTIVE, 'true');
+  }
+  if (token) storage.set(STORAGE_KEYS.HELPER_TOKEN, token);
+}
+
 /**
  * Stores the helper setup of the current URL and removes it from the address bar (no reload).
  * Returns whether the URL carried one.
@@ -32,17 +41,11 @@ export function consumeHelperSetupFromUrl(): boolean {
   const setup = readHelperSetupParams(window.location.search);
   if (!setup) return false;
 
+  storeHelperSetup(setup);
   const params = new URLSearchParams(window.location.search);
-  if (setup.helperUrl) {
-    storage.set(STORAGE_KEYS.HELPER_URL, setup.helperUrl);
-    storage.set(STORAGE_KEYS.HELPER_ACTIVE, 'true');
-    params.delete('helperUrl');
-  }
-  if (setup.token) {
-    storage.set(STORAGE_KEYS.HELPER_TOKEN, setup.token);
-    params.delete('token');
-    params.delete('apiKey');
-  }
+  params.delete('helperUrl');
+  params.delete('token');
+  params.delete('apiKey');
 
   const newUrl =
     window.location.pathname +

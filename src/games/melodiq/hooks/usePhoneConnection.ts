@@ -7,7 +7,12 @@
  * within `STAR_GRACE_MS`. A star that connects later takes over again.
  */
 import { useCallback, useEffect, useReducer, useRef } from 'react';
-import { connectLinkedHost, useWebRTCClient, type LinkedHost } from '../../../lib/webrtc';
+import {
+  connectLinkedHost,
+  followMovedHost,
+  useWebRTCClient,
+  type LinkedHost,
+} from '../../../lib/webrtc';
 import { expectsPartyStar } from '../../../modules/party';
 import { followStarGuestLines } from '../../../modules/room-game';
 import {
@@ -76,6 +81,7 @@ export function usePhoneConnection(
     autoConnect: path.trackerWanted,
     onMessage: deliver,
     getIdentity,
+    onHostMoved: (code) => followMovedHost(partyId, code),
   });
   const { sendData: sendOverTracker, resendIdentity: resendOverTracker } = tracker;
 

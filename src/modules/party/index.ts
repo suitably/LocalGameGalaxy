@@ -23,6 +23,8 @@ export {
   resolvePendingLaunch,
 } from './logic/partyRoutes';
 export { shouldFollowIntoGame, visitedGameAt } from './logic/lobbyReturn';
+export { hostedRoomOf, openRoomForGame } from './logic/openRoom';
+export { usePartyRoomHealth } from './hooks/usePartyRoomHealth';
 export { useFollowPartyLobby } from './hooks/useFollowPartyLobby';
 export { useHostSeat } from './hooks/useHostSeat';
 export { useGameArrived, useStartsGame } from './hooks/useInheritedGame';

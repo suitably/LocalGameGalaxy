@@ -15,7 +15,13 @@ import {
 import type { PartyLobbyController } from '../hooks/usePartyLobbyController';
 import { PartyDirectScan } from './PartyDirectScan';
 
-export const PartyShareCard: React.FC<{ lobby: PartyLobbyController }> = ({ lobby }) => {
+/** What the card needs of a lobby; Melodiq's "Connect phones" page gives its own (#1268). */
+export type PartyInvite = Pick<
+  PartyLobbyController,
+  'copied' | 'showQr' | 'setShowQr' | 'handleCopyLink' | 'shareUrl' | 'amIHost' | 'roomId'
+>;
+
+export const PartyShareCard: React.FC<{ lobby: PartyInvite }> = ({ lobby }) => {
   const { t } = useTranslation();
   const { copied, showQr, setShowQr, handleCopyLink, shareUrl, amIHost, roomId } = lobby;
   // The host's QR code also carries an offer for a direct connection (ADR-0014); the copied

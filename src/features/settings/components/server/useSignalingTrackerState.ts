@@ -1,13 +1,7 @@
-import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAsyncResource } from '../../../../hooks/useAsyncResource';
-import { storage } from '../../../../lib/storage';
-import {
-  buildAllTrackers,
-  filterActiveTrackers,
-  setTrackerPreference,
-} from '../../../../lib/webrtc/trackerLogic';
-import { DEFAULT_PUBLIC_TRACKERS, type TrackerItem } from '../../../../lib/webrtc';
+import { useTrackerConfig } from '../../../../lib/webrtc';
 import { getSignalingUrl, setSignalingUrl } from '../../../../lib/webrtc/signalingSettings';
 
 type SignalingHealthStatus = 'idle' | 'checking' | 'online' | 'offline';
@@ -61,80 +55,14 @@ export function useSignalingTrackerState() {
     : health.data.details ||
       (health.data.status === 'offline' ? t('settings.signaling_no_response') : '');
 
-  const [trackerUrls, setTrackerUrls] = useState<string[]>(() => {
-    return storage.getJson<string[]>('global_tracker_urls', []);
-  });
-
-  const [trackerPreferences, setTrackerPreferences] = useState<Record<string, boolean>>(() => {
-    return storage.getJson<Record<string, boolean>>('global_tracker_preferences', {});
-  });
-
-  const backendTrackerUrl = useMemo(() => {
-    return getSignalingUrl() || null;
-  }, [customSignalingUrl]);
-
-  const allTrackers = useMemo<TrackerItem[]>(() => {
-    return buildAllTrackers({
-      backendTrackerUrl,
-      publicTrackers: DEFAULT_PUBLIC_TRACKERS,
-      customTrackerUrls: trackerUrls,
-      trackerPreferences,
-    });
-  }, [backendTrackerUrl, trackerUrls, trackerPreferences]);
-
-  const activeTrackerUrls = useMemo(() => {
-    return filterActiveTrackers(allTrackers);
-  }, [allTrackers]);
+  // The lists the Melodiq host uses; it follows a change at once
+  const trackers = useTrackerConfig('melodiq');
 
   const handleSignalingUrlChange = useCallback((url: string) => {
     setCustomSignalingUrl(url);
     setSignalingUrl(url.trim());
     setUrlChanged(true);
     window.dispatchEvent(new Event('server_connection_updated'));
-  }, []);
-
-  const prefsRef = useRef(trackerPreferences);
-  useEffect(() => {
-    prefsRef.current = trackerPreferences;
-  }, [trackerPreferences]);
-
-  const toggleTrackerActive = useCallback(
-    (url: string, enabled?: boolean) => {
-      const target = allTrackers.find((t) => t.url === url);
-      const newActive = enabled !== undefined ? enabled : !target?.enabled;
-      const next = setTrackerPreference(prefsRef.current, url, newActive);
-      prefsRef.current = next;
-      storage.setJson('global_tracker_preferences', next);
-      setTrackerPreferences(next);
-    },
-    [allTrackers],
-  );
-
-  const addTrackerUrl = useCallback(
-    (url: string) => {
-      const trimmed = url.trim();
-      if (!trimmed || trackerUrls.includes(trimmed)) return;
-      const next = [...trackerUrls, trimmed];
-      setTrackerUrls(next);
-      storage.setJson('global_tracker_urls', next);
-    },
-    [trackerUrls],
-  );
-
-  const removeTrackerUrl = useCallback(
-    (url: string) => {
-      const next = trackerUrls.filter((u) => u !== url);
-      setTrackerUrls(next);
-      storage.setJson('global_tracker_urls', next);
-    },
-    [trackerUrls],
-  );
-
-  const restoreDefaultTrackers = useCallback(() => {
-    setTrackerUrls([]);
-    setTrackerPreferences({});
-    storage.remove('global_tracker_urls');
-    storage.remove('global_tracker_preferences');
   }, []);
 
   const checkSignalingHealth = useCallback(() => {
@@ -148,12 +76,6 @@ export function useSignalingTrackerState() {
     healthStatus,
     healthDetails,
     checkSignalingHealth,
-    allTrackers,
-    activeTrackerUrls,
-    trackerUrls,
-    toggleTrackerActive,
-    addTrackerUrl,
-    removeTrackerUrl,
-    restoreDefaultTrackers,
+    ...trackers,
   };
 }

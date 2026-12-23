@@ -3,6 +3,7 @@ import { useWebRTC } from '../audio/webRTCContextCore';
 import { useHostQueueRoom } from '../hooks/useHostQueueRoom';
 import { useHostRoomServices } from '../hooks/useHostRoomServices';
 import { useStarPhones } from '../hooks/useStarPhones';
+import { useRoomInRoute } from '../hooks/useHostRoom';
 import { QueueCarryOffer } from './QueueCarryOffer';
 import { getHelperToken, getHelperUrl } from '../../../lib/companion/companionSettings';
 
@@ -16,6 +17,7 @@ export const HostRoomBridge: React.FC = () => {
   useHostQueueRoom();
   useHostRoomServices();
   useStarPhones();
+  useRoomInRoute();
 
   // Listen for commands
   useEffect(() => {

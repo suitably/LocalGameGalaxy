@@ -5,7 +5,6 @@ import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { TvScreenSessionContext } from '../hooks/tvScreenSessionContext';
 
 let mockPartyId = '';
-let mockActiveTrackerUrls: string[] = [];
 let mockShowScoreboardQrCode = true;
 
 vi.mock('react-i18next', () => ({
@@ -29,8 +28,11 @@ vi.mock('../hooks/settingsContextCore', () => ({
 vi.mock('../audio/webRTCContextCore', () => ({
   useWebRTC: () => ({
     partyId: mockPartyId,
-    activeTrackerUrls: mockActiveTrackerUrls,
   }),
+}));
+
+vi.mock('../hooks/useMelodiqInvite', () => ({
+  useMelodiqInvite: () => ({ room: null, roomUrl: null, directUrl: 'https://a.example/x' }),
 }));
 
 vi.mock('../../../components/connection/useLobbyDirectJoin', () => ({
@@ -40,7 +42,6 @@ vi.mock('../../../components/connection/useLobbyDirectJoin', () => ({
 describe('ScoreBoardQrCode', () => {
   beforeEach(() => {
     mockPartyId = '';
-    mockActiveTrackerUrls = [];
     mockShowScoreboardQrCode = true;
     storage.remove(STORAGE_KEYS.MELODIQ_PARTY_ID);
   });
@@ -62,12 +63,6 @@ describe('ScoreBoardQrCode', () => {
     mockPartyId = 'HOST123';
     const html = renderToString(<ScoreBoardQrCode />);
     expect(html).toContain('HOST123');
-  });
-
-  it('uses the stored party on the host when the WebRTC party is not known yet', () => {
-    storage.set(STORAGE_KEYS.MELODIQ_PARTY_ID, 'STORED99');
-    const html = renderToString(<ScoreBoardQrCode />);
-    expect(html).toContain('STORED99');
   });
 
   it('on the TV page shows the host party it was sent and ignores storage', () => {

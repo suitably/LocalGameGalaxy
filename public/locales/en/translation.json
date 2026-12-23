@@ -2713,7 +2713,9 @@
     "text_size_title": "Text size",
     "text_size_standard": "Standard",
     "text_size_large": "Large",
-    "text_size_xlarge": "Extra large"
+    "text_size_xlarge": "Extra large",
+    "invite_address_label": "Invite address",
+    "invite_address_hint": "The address QR codes and invite links start with. Leave empty for this app's own address; change it if other devices cannot open that one."
   },
   "server": {
     "title": "Nexumia server connection",
@@ -2961,21 +2963,7 @@
     }
   },
   "connection": {
-    "default_title": "Connect devices",
-    "default_description": "Connect your phone to use as a controller. Scan the QR code below.",
-    "scan_to_join": "Scan QR to Join another Host",
-    "scan_tooltip": "Open camera to scan another host's QR code and join as a client",
-    "devices_connected": "{{count}} device(s) connected",
-    "waiting_for_connections": "Waiting for connections...",
-    "details_title": "Connection details",
-    "host_base_url": "Host base URL",
-    "host_base_url_desc": "Change this if your phone cannot reach the default address (e.g. use your LAN IP).",
-    "party_id": "Party ID",
-    "regenerate": "Regenerate",
-    "manual_url": "Manual URL",
-    "click_to_copy": "Click to copy URL to send manually",
-    "copy_link": "Copy link",
-    "copied": "Copied"
+    "scan_to_join": "Scan QR to Join another Host"
   },
   "signaling": {
     "title": "Connection servers",
@@ -4257,7 +4245,7 @@
     "search_online": "Search online",
     "vocal_separation_active": "Vocal separation...",
     "delete_playlist": "Delete playlist",
-    "connection_description": "Connect your phone to use as a microphone. Scan the QR code below.",
+    "connection_description": "Let phones join as microphones and song requests. They stay in your party room for the next game too.",
     "downloading": "Downloading...",
     "processing": "Processing...",
     "join_session": "Join session",
@@ -4377,7 +4365,14 @@
     "separation_failed_oom": "Vocal separation was stopped by the system (probably out of memory, needs ~4 GB RAM)",
     "re_separate_confirm_title": "Separate vocals again?",
     "re_separate_confirm_desc": "A separated vocal track already exists for this song. Do you really want to restart the vocal separation?",
-    "re_separate_confirm_btn": "Separate again"
+    "re_separate_confirm_btn": "Separate again",
+    "connect": {
+      "role_of": "Role of {{name}}",
+      "in_room_only": "In the party room, not in Melodiq yet",
+      "direct_title": "No internet, or a phone gets no further?",
+      "direct_desc": "This code leads straight into Melodiq. It works without internet if your server runs a connection service on the same Wi-Fi. Phones that join this way do not follow into the next game.",
+      "settings": "Connection settings"
+    }
   },
   "localNetwork": {
     "title": "Allow local network access",

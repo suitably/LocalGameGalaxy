@@ -5,11 +5,10 @@ import { useTranslation } from 'react-i18next';
 import { useMelodiqSettings } from '../hooks/settingsContextCore';
 import { useWebRTC } from '../audio/webRTCContextCore';
 import { buildDeviceConnectionUrl } from '../../../components/connection/connectionUrl';
-import { canInviteToRoom } from '../../../modules/party/logic/partyRoom';
 import { useLobbyDirectJoin } from '../../../components/connection/useLobbyDirectJoin';
+import { withDirectJoin } from '../../../lib/webrtc/logic/directJoin';
+import { useMelodiqInvite } from '../hooks/useMelodiqInvite';
 import { useTvScreenSession } from '../hooks/tvScreenSessionContext';
-import { storage, STORAGE_KEYS } from '../../../lib/storage';
-import { readStringList } from '../logic/persistedState';
 
 interface ScoreBoardQrCodeProps {
   sx?: SxProps<Theme>;
@@ -24,51 +23,31 @@ export const ScoreBoardQrCode: React.FC<ScoreBoardQrCodeProps> = ({
 }) => {
   const { t } = useTranslation();
   const { settings } = useMelodiqSettings();
-  const { partyId: webrtcPartyId, activeTrackerUrls = [] } = useWebRTC();
+  const { partyId: webrtcPartyId } = useWebRTC();
+  const { roomUrl, directUrl } = useMelodiqInvite();
   // On the TV page the party comes from the host's messages only, never from storage
   const screen = useTvScreenSession();
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
 
-  const partyId =
-    propPartyId ||
-    (screen ? screen.partyId : webrtcPartyId || storage.get(STORAGE_KEYS.MELODIQ_PARTY_ID));
-  const screenBaseUrl = screen?.baseUrl;
-  const screenTrackers = screen?.activeTrackerUrls;
+  const partyId = propPartyId || (screen ? screen.partyId : webrtcPartyId);
   const directJoin = useLobbyDirectJoin(partyId ?? '');
+
+  let url = roomUrl ? (directJoin ? withDirectJoin(roomUrl, directJoin) : roomUrl) : directUrl;
+  if (screen) {
+    url = buildDeviceConnectionUrl({
+      baseUrl: screen.baseUrl,
+      clientPath: '/games/melodiq?role=client',
+      partyId: partyId ?? '',
+      trackerUrls: screen.activeTrackerUrls,
+    });
+  }
 
   useEffect(() => {
     if (!settings.showScoreboardQrCode || !partyId) return;
-
-    const baseUrl =
-      screenBaseUrl ??
-      (storage.get(STORAGE_KEYS.MELODIQ_HOST_BASE_URL) ||
-        (typeof window !== 'undefined' ? window.location.origin : ''));
-    const trackers =
-      screenTrackers ??
-      (activeTrackerUrls.length > 0
-        ? activeTrackerUrls
-        : readStringList(STORAGE_KEYS.MELODIQ_TRACKER_URLS));
-
-    const url = buildDeviceConnectionUrl({
-      baseUrl,
-      clientPath: '/games/melodiq?role=client',
-      partyId,
-      trackerUrls: trackers,
-      lobby: canInviteToRoom(partyId),
-      directJoin,
-    });
-
     QRCode.toDataURL(url, { width: 250, margin: 1 })
       .then((dataUrl) => setQrDataUrl(dataUrl))
       .catch((err) => console.error('[ScoreBoardQrCode] Failed to generate QR code:', err));
-  }, [
-    settings.showScoreboardQrCode,
-    partyId,
-    activeTrackerUrls,
-    screenBaseUrl,
-    screenTrackers,
-    directJoin,
-  ]);
+  }, [settings.showScoreboardQrCode, partyId, url]);
 
   if (!settings.showScoreboardQrCode || !partyId) {
     return null;

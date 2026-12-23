@@ -13,8 +13,8 @@ interface MelodiqSubViewsProps {
 }
 
 /**
- * Connection and playlist screens; kept mounted and toggled via `display`. They have no own back
- * buttons: the GlobalHeader back arrow (useMelodiqHeader -> useMelodiqNavigation) leads
+ * Connection and playlist screens. The playlists stay mounted and are toggled via `display`; the
+ * connection page opens the party room, so it exists only while it is shown. No own back buttons: the GlobalHeader back arrow (useMelodiqHeader -> useMelodiqNavigation) leads
  * playlist details -> playlists -> home.
  */
 export const MelodiqSubViews: React.FC<MelodiqSubViewsProps> = ({
@@ -24,15 +24,11 @@ export const MelodiqSubViews: React.FC<MelodiqSubViewsProps> = ({
 }) => {
   return (
     <>
-      <Box
-        sx={{
-          display: currentView === 'Connection' ? 'block' : 'none',
-          height: '100%',
-          overflow: 'auto',
-        }}
-      >
-        <MelodiqConnection />
-      </Box>
+      {currentView === 'Connection' && (
+        <Box sx={{ height: '100%', overflow: 'auto' }}>
+          <MelodiqConnection />
+        </Box>
+      )}
 
       <Box sx={{ display: currentView === 'Playlists' ? 'block' : 'none', height: '100%' }}>
         <MelodiqPlaylists onSelectPlaylist={(p) => onOpenPlaylist(p.id)} />

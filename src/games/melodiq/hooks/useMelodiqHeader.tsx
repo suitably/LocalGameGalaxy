@@ -10,7 +10,6 @@ import QrCodeIcon from '@mui/icons-material/QrCodeRounded';
 import FolderOpenIcon from '@mui/icons-material/FolderOpenRounded';
 import GroupsIcon from '@mui/icons-material/GroupsRounded';
 import { universalPartyManager } from '../../../modules/party';
-import { parseGameUrlParams } from '../../../modules/sharing';
 
 import { type LoadingProgress } from './useSongsCore';
 import TuneIcon from '@mui/icons-material/TuneRounded';
@@ -18,6 +17,7 @@ import { useClientEngine } from '../phoneClientContext';
 import { canEditHostSettings } from '../logic/hostSettingsRpc';
 import { TVModeButton } from '../components/TVModeButton';
 import { useWebRTC } from '../audio/webRTCContextCore';
+import { useHostRoom } from './useHostRoom';
 import { buildMelodiqScreenRoute } from '../logic/tvScreen';
 import { currentScreenPlatform, screenOrigin } from '../../../lib/secondScreen';
 
@@ -70,7 +70,8 @@ export const useMelodiqHeader = ({
 
   // Started from the party lobby: the host ends the game for everyone and reopens the lobby.
   const navigate = useNavigate();
-  const partyRoom = isClient ? null : parseGameUrlParams().get('room');
+  const hostRoom = useHostRoom();
+  const partyRoom = isClient ? null : hostRoom;
   const backToParty = useCallback(() => {
     if (!partyRoom) return;
     universalPartyManager.returnToLobby(partyRoom);

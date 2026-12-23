@@ -1,8 +1,7 @@
 import { createContext, useContext } from 'react';
 import type { RemotePeerBase, WebRTCHostManager } from './WebRTCHostManager';
-import { DEFAULT_PUBLIC_TRACKERS, type TrackerItem } from './trackerTypes';
 
-export { DEFAULT_PUBLIC_TRACKERS, type TrackerItem };
+export type { TrackerItem } from './trackerTypes';
 
 export interface WebRTCHostContextType<
   T extends RemotePeerBase = RemotePeerBase,
@@ -17,15 +16,7 @@ export interface WebRTCHostContextType<
   inactivePeers: T[];
   togglePeerActive: (peerId: string) => void;
   partyId: string;
-  regeneratePartyId: () => void;
-  trackerUrls: string[];
   activeTrackerUrls: string[];
-  disabledTrackerUrls: string[];
-  allTrackers: TrackerItem[];
-  toggleTrackerActive: (url: string, enabled?: boolean) => void;
-  addTrackerUrl: (url: string) => void;
-  removeTrackerUrl: (url: string) => void;
-  restoreDefaultTrackers: () => void;
 }
 
 // The context holds the base shapes: a provider's peer type `T` and manager type `M` cannot be
