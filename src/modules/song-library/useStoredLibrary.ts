@@ -1,0 +1,121 @@
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNotify } from '../../hooks/notifyContextCore';
+import { createFavoritesSync } from './favoritesSync';
+import { sortPlaylists, type LibraryPlaylist } from './songLibrary';
+import type { SongLibraryStore } from './songLibraryStore';
+
+/** Waits between attempts to load the lists while the server is away. */
+const RETRY_MS = [5_000, 10_000, 20_000, 40_000, 60_000];
+
+export interface StoredLibrary {
+  /** True until the first attempt to load has ended. */
+  isLoading: boolean;
+  favorites: readonly string[];
+  playlists: readonly LibraryPlaylist[];
+  /** The latest playlists, also right after a change and before the next render. */
+  getPlaylists: () => readonly LibraryPlaylist[];
+  /** Changes the shown playlists only. */
+  changePlaylists: (change: (all: readonly LibraryPlaylist[]) => LibraryPlaylist[]) => void;
+  /** Changes one song in the store; a toast says when that failed. */
+  toggleFavorite: (songId: string) => Promise<void>;
+  refresh: () => Promise<void>;
+}
+
+/**
+ * Favourites and playlists of a store, for Melodiq and Melodiq Notes (#636). Lists that could not
+ * be loaded are loaded again later (#1294). Without a store it stays empty; a new `revision` loads
+ * the lists again.
+ */
+export function useStoredLibrary(store: SongLibraryStore | null, revision = 0): StoredLibrary {
+  const { t } = useTranslation();
+  const notify = useNotify();
+  const sync = useMemo(() => store && createFavoritesSync(store), [store]);
+  const favorites = useSyncExternalStore(
+    sync?.subscribe ?? subscribeNever,
+    sync?.getFavorites ?? getNone,
+  );
+  const [playlists, setPlaylists] = useState<readonly LibraryPlaylist[]>([]);
+  const latest = useRef<readonly LibraryPlaylist[]>([]);
+  const changePlaylists = useCallback<StoredLibrary['changePlaylists']>((change) => {
+    latest.current = sortPlaylists(change(latest.current));
+    setPlaylists(latest.current);
+  }, []);
+  const [isLoading, setIsLoading] = useState(true);
+  const loader = useRef<{ load: () => Promise<void>; failed: boolean } | null>(null);
+
+  useEffect(() => {
+    if (!store || !sync) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let failures = 0;
+    const own = {
+      failed: false,
+      load: async () => {
+        const applyFavorites = sync.beginLoad();
+        try {
+          const [ids, lists] = await Promise.all([store.getFavorites(), store.listPlaylists()]);
+          if (loader.current !== own) return;
+          applyFavorites(ids);
+          changePlaylists(() => lists);
+          own.failed = false;
+          failures = 0;
+          clearTimeout(timer);
+        } catch (e) {
+          if (loader.current !== own) return;
+          console.warn('[SongLibrary] Loading failed:', e);
+          own.failed = true;
+          clearTimeout(timer);
+          timer = setTimeout(
+            () => void own.load(),
+            RETRY_MS[Math.min(failures++, RETRY_MS.length - 1)],
+          );
+        }
+        setIsLoading(false);
+      },
+    };
+    const onOnline = () => {
+      if (own.failed) void own.load();
+    };
+    loader.current = own;
+    void own.load();
+    window.addEventListener('online', onOnline);
+    return () => {
+      loader.current = null;
+      clearTimeout(timer);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [store, sync, revision, changePlaylists]);
+
+  const refresh = useCallback(async () => loader.current?.load(), []);
+
+  const toggleFavorite = useCallback(
+    async (songId: string) => {
+      if (!sync) return;
+      try {
+        await sync.toggle(songId);
+        // The server is back: load what is still missing
+        if (loader.current?.failed) await refresh();
+      } catch (e) {
+        console.warn('[SongLibrary] Saving a favourite failed:', e);
+        notify(t('melodiq.library.favorite_not_saved'), 'error');
+        await refresh();
+      }
+    },
+    [sync, refresh, notify, t],
+  );
+
+  const getPlaylists = useCallback(() => latest.current, []);
+  return {
+    isLoading,
+    favorites,
+    playlists,
+    getPlaylists,
+    changePlaylists,
+    toggleFavorite,
+    refresh,
+  };
+}
+
+const NONE: readonly string[] = [];
+const getNone = () => NONE;
+const subscribeNever = () => () => {};

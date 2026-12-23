@@ -1,31 +1,32 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import db from '../db';
 import { melodiqFetch } from '../api/melodiqFetch';
 import { generateUUID } from '../../../lib/uuid';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
-import {
-  addSongIds,
-  moveSongId,
-  sortPlaylists,
-  toggleFavorite as toggleId,
-  type LibraryPlaylist,
-} from '../../../modules/song-library';
+import { addSongIds, moveSongId, type LibraryPlaylist } from '../../../modules/song-library';
 import { SongLibraryContext, type SongLibraryState } from './useSongLibrary';
 import {
   chooseLibraryStoreKind,
   createCompanionLibraryStore,
   createLocalLibraryStore,
   type PlaylistInput,
+  useStoredLibrary,
   type SongLibraryStore,
-  type SongLibraryStoreKind,
 } from '../../../modules/song-library';
 import { onCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
-import { getHelperUrl, isHelperActive } from '../../../lib/companion/companionSettings';
+import {
+  getHelperToken,
+  getHelperUrl,
+  isHelperActive,
+} from '../../../lib/companion/companionSettings';
 
-const companionActive = () => isHelperActive() && Boolean(getHelperUrl());
+/** Names the active companion server and its user; null without one. */
+const companionConnection = () =>
+  isHelperActive() && getHelperUrl() ? `${getHelperUrl()} ${getHelperToken()}` : null;
 
-function createStore(kind: SongLibraryStoreKind): SongLibraryStore {
-  if (kind === 'companion') return createCompanionLibraryStore(melodiqFetch);
+/** The store of the companion `connection`, or of this device without one. */
+function createStore(connection: string | null): SongLibraryStore {
+  if (connection !== null) return createCompanionLibraryStore(melodiqFetch);
   return createLocalLibraryStore({
     favorites: {
       get: () => storage.get(STORAGE_KEYS.MELODIQ_FAVORITES),
@@ -36,22 +37,6 @@ function createStore(kind: SongLibraryStoreKind): SongLibraryStore {
   });
 }
 
-interface LoadedLibrary {
-  favorites: string[];
-  playlists: LibraryPlaylist[];
-}
-
-/** Both lists from the store; null (logged) when loading fails. */
-async function loadLibrary(store: SongLibraryStore): Promise<LoadedLibrary | null> {
-  try {
-    const [favorites, lists] = await Promise.all([store.getFavorites(), store.listPlaylists()]);
-    return { favorites, playlists: sortPlaylists(lists) };
-  } catch (e) {
-    console.warn('[SongLibrary] Loading failed:', e);
-    return null;
-  }
-}
-
 /** Favourites and playlists (#636) from the companion (per API user) or this device. */
 export const SongLibraryProvider: React.FC<{
   hasLocalFolder: boolean;
@@ -59,46 +44,28 @@ export const SongLibraryProvider: React.FC<{
   revision?: number;
   children: React.ReactNode;
 }> = ({ hasLocalFolder, revision = 0, children }) => {
-  const [helperActive, setHelperActive] = useState(companionActive);
-  const storeKind = chooseLibraryStoreKind({ hasLocalFolder, companionActive: helperActive });
-  const store = useMemo(() => createStore(storeKind), [storeKind]);
-  const [favorites, setFavorites] = useState<string[]>([]);
-  const [playlists, setPlaylists] = useState<LibraryPlaylist[]>([]);
-  // Latest list for writes right after another write (e.g. create, then add songs) before a render
-  const latest = useRef<LibraryPlaylist[]>([]);
-  const latestFavorites = useRef<string[]>([]);
-  const commit = useCallback((change: (all: LibraryPlaylist[]) => LibraryPlaylist[]) => {
-    latest.current = sortPlaylists(change(latest.current));
-    setPlaylists(latest.current);
-  }, []);
-  const [isLoading, setIsLoading] = useState(true);
+  const [companion, setCompanion] = useState(companionConnection);
+  const storeKind = chooseLibraryStoreKind({
+    hasLocalFolder,
+    companionActive: companion !== null,
+  });
+  // Another server or user has other lists: a new connection gets a new store
+  const connection = storeKind === 'companion' ? companion : null;
+  const store = useMemo(() => createStore(connection), [connection]);
+  const {
+    isLoading,
+    favorites,
+    playlists,
+    getPlaylists,
+    changePlaylists: commit,
+    toggleFavorite,
+    refresh,
+  } = useStoredLibrary(store, revision);
 
   useEffect(() => {
-    const onSettings = () => setHelperActive(companionActive());
+    const onSettings = () => setCompanion(companionConnection());
     return onCompanionSettingsChanged(onSettings);
   }, []);
-
-  const apply = useCallback(
-    (loaded: LoadedLibrary | null) => {
-      if (loaded) {
-        latestFavorites.current = loaded.favorites;
-        setFavorites(loaded.favorites);
-        commit(() => loaded.playlists);
-      }
-      setIsLoading(false);
-    },
-    [commit],
-  );
-
-  const refresh = useCallback(async () => apply(await loadLibrary(store)), [apply, store]);
-
-  useEffect(() => {
-    let active = true;
-    void loadLibrary(store).then((loaded) => active && apply(loaded));
-    return () => {
-      active = false;
-    };
-  }, [apply, store, revision]);
 
   /** Runs a store write; on failure the stored state is reloaded. */
   const write = useCallback(
@@ -116,13 +83,13 @@ export const SongLibraryProvider: React.FC<{
 
   const update = useCallback(
     async (id: string, patch: (p: LibraryPlaylist) => Partial<PlaylistInput>) => {
-      const current = latest.current.find((p) => p.id === id);
+      const current = getPlaylists().find((p) => p.id === id);
       if (!current?.mine) return;
       const next = { ...current, ...patch(current) };
       commit((all) => all.map((p) => (p.id === id ? next : p)));
       await write(() => store.updatePlaylist(id, patch(current)));
     },
-    [commit, store, write],
+    [commit, getPlaylists, store, write],
   );
 
   const value = useMemo<SongLibraryState>(
@@ -132,12 +99,7 @@ export const SongLibraryProvider: React.FC<{
       favorites,
       playlists,
       isFavorite: (songId) => favorites.includes(songId),
-      toggleFavorite: async (songId) => {
-        const next = toggleId(latestFavorites.current, songId);
-        latestFavorites.current = next;
-        setFavorites(next);
-        await write(() => store.setFavorites(next));
-      },
+      toggleFavorite,
       refresh,
       createPlaylist: async (name, songs = []) => {
         const created = await write(() => store.createPlaylist({ name, songs, shared: false }));
@@ -157,7 +119,18 @@ export const SongLibraryProvider: React.FC<{
       moveSongInPlaylist: (id, from, to) =>
         update(id, (p) => ({ songs: moveSongId(p.songs, from, to) })),
     }),
-    [storeKind, isLoading, favorites, playlists, refresh, store, update, write, commit],
+    [
+      storeKind,
+      isLoading,
+      favorites,
+      playlists,
+      toggleFavorite,
+      refresh,
+      store,
+      update,
+      write,
+      commit,
+    ],
   );
 
   return <SongLibraryContext.Provider value={value}>{children}</SongLibraryContext.Provider>;

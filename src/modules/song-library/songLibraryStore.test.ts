@@ -32,14 +32,19 @@ describe('chooseLibraryStoreKind', () => {
 describe('createCompanionLibraryStore', () => {
   it('calls the per-user library routes', async () => {
     const fetcher = vi.fn(async (path: string) =>
-      path.endsWith('/favorites') ? { songIds: ['a'] } : { id: 'p1' },
+      path.includes('/favorites') ? { songIds: ['a'] } : { id: 'p1' },
     );
     const store = createCompanionLibraryStore(fetcher as never);
     expect(await store.getFavorites()).toEqual(['a']);
-    await store.setFavorites(['a', 'b']);
-    expect(fetcher).toHaveBeenLastCalledWith('/api/melodiq/library/favorites', {
+    await store.setFavorite('s 1', true);
+    expect(fetcher).toHaveBeenLastCalledWith('/api/melodiq/library/favorites/s%201', {
       method: 'PUT',
-      body: JSON.stringify({ songIds: ['a', 'b'] }),
+      body: undefined,
+    });
+    await store.setFavorite('s 1', false);
+    expect(fetcher).toHaveBeenLastCalledWith('/api/melodiq/library/favorites/s%201', {
+      method: 'DELETE',
+      body: undefined,
     });
     await store.updatePlaylist('p 1', { shared: true });
     expect(fetcher).toHaveBeenLastCalledWith('/api/melodiq/library/playlists/p%201', {
@@ -51,6 +56,16 @@ describe('createCompanionLibraryStore', () => {
       method: 'DELETE',
       body: undefined,
     });
+  });
+});
+
+describe('favourites answers', () => {
+  it('rejects an answer without a list and then writes no list (#1294)', async () => {
+    const fetcher = vi.fn(async () => '<html>Sign in</html>');
+    const store = createCompanionLibraryStore(fetcher as never);
+    await expect(store.getFavorites()).rejects.toThrow();
+    await expect(store.setFavorite('a', true)).rejects.toThrow();
+    expect(fetcher).not.toHaveBeenCalledWith('/api/melodiq/library/favorites', expect.anything());
   });
 });
 
@@ -69,7 +84,7 @@ describe('createLocalLibraryStore', () => {
   it('keeps favourites as JSON and tolerates broken values', async () => {
     const { store, raw } = setup();
     expect(await store.getFavorites()).toEqual([]);
-    await store.setFavorites(['x']);
+    expect(await store.setFavorite('x', true)).toEqual(['x']);
     expect(raw()).toBe('["x"]');
     expect(await store.getFavorites()).toEqual(['x']);
   });

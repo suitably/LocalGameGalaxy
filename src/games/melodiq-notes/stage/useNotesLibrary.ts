@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { companionRequest } from '../../../lib/companion/companionHttp';
 import {
   createCompanionLibraryStore,
-  sortPlaylists,
-  toggleFavorite as toggled,
+  useStoredLibrary,
   type LibraryPlaylist,
 } from '../../../modules/song-library';
 
@@ -25,36 +24,8 @@ export interface NotesLibrary {
  * both games; Notes reads playlists and toggles favourites.
  */
 export function useNotesLibrary(enabled: boolean): NotesLibrary {
-  const store = useMemo(() => createCompanionLibraryStore(jsonFetch), []);
-  const [favorites, setFavorites] = useState<readonly string[]>([]);
-  const [playlists, setPlaylists] = useState<readonly LibraryPlaylist[]>([]);
-
-  useEffect(() => {
-    if (!enabled) return;
-    let live = true;
-    Promise.all([store.getFavorites(), store.listPlaylists()])
-      .then(([favs, lists]) => {
-        if (!live) return;
-        setFavorites(favs);
-        setPlaylists(sortPlaylists(lists));
-      })
-      .catch((e: unknown) => console.warn('[NotesLibrary] Loading failed:', e));
-    return () => {
-      live = false;
-    };
-  }, [enabled, store]);
-
-  const toggleFavorite = useCallback(
-    (songId: string) => {
-      const next = toggled(favorites, songId);
-      setFavorites(next);
-      store.setFavorites(next).catch((e: unknown) => {
-        console.warn('[NotesLibrary] Saving favourites failed:', e);
-        setFavorites(favorites);
-      });
-    },
-    [store, favorites],
-  );
+  const store = useMemo(() => (enabled ? createCompanionLibraryStore(jsonFetch) : null), [enabled]);
+  const { favorites, playlists, toggleFavorite } = useStoredLibrary(store);
   const isFavorite = useCallback((id: string) => favorites.includes(id), [favorites]);
   return { favorites, playlists, isFavorite, toggleFavorite };
 }

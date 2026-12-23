@@ -6,8 +6,8 @@ import { type SongLibraryStoreKind } from '../../../modules/song-library';
 export interface SongLibraryState {
   storeKind: SongLibraryStoreKind;
   isLoading: boolean;
-  favorites: string[];
-  playlists: LibraryPlaylist[];
+  favorites: readonly string[];
+  playlists: readonly LibraryPlaylist[];
   isFavorite: (songId: string) => boolean;
   toggleFavorite: (songId: string) => Promise<void>;
   refresh: () => Promise<void>;

@@ -101,9 +101,11 @@ export function filterLibrary<S extends LibrarySong>(songs: readonly S[], query:
   });
 }
 
-/** Adds or removes `songId`; the result keeps the order (new favourites go to the front). */
-export const toggleFavorite = (ids: readonly string[], songId: string): string[] =>
-  ids.includes(songId) ? ids.filter((id) => id !== songId) : [songId, ...ids];
+/** The favourites with `songId` in (`on`) or out; keeps the order, a new one goes to the front. */
+export const withFavorite = (ids: readonly string[], songId: string, on: boolean): string[] => {
+  if (!on) return ids.filter((id) => id !== songId);
+  return ids.includes(songId) ? [...ids] : [songId, ...ids];
+};
 
 /** The songs of `ids` in that order, skipping ids missing from the library. */
 export function songsByIds<S extends LibrarySong>(
