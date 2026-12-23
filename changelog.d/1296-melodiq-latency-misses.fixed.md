@@ -1,0 +1,1 @@
+- **Melodiq Notes: delayed sound no longer turns correct notes into misses** (#1296): with a calibrated latency (typically Bluetooth), playing on time is "perfect" at every value that can be set, for keys, drums, strings and singing. A loop pass now also counts its last note when nobody played it.

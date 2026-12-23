@@ -15,7 +15,30 @@ import type { StagePlayer } from './types';
 const HISTORY_BEATS = 4;
 
 type Judge = (p: StagePlayer, n: StageNote, kind: Judgement) => void;
-const inLoop = (loop: BeatRange | null, t: number) => !loop || (t >= loop.from && t < loop.to);
+export const inLoop = (loop: BeatRange | null, t: number) =>
+  !loop || (t >= loop.from && t < loop.to);
+
+/** The beat the sound was at that the player follows now (input latency removed): all judging uses it. */
+export const judgedBeat = (e: StageEngine) =>
+  e.beat - e.inputLatencyMs / 1000 / e.secPerBeat(Math.max(0, e.beat));
+
+/**
+ * Whether a player judged on this screen still has a note before `end` that can be played: its
+ * timing window, or for a sung note its length, is not over once the input latency is removed.
+ */
+export function judgingOpen(e: StageEngine, end: number): boolean {
+  return e.players.some((p) => {
+    if (p.remoteId) return false;
+    const singing = p.instrument.view === 'pitch';
+    for (let i = p.missIdx; i < p.notes.length && p.notes[i].t < end; i++) {
+      const n = p.notes[i];
+      // sung notes are judged in order, so one held past the end keeps the later ones open too
+      if (singing && n.t + n.dur > end + 1e-6) return false;
+      if (!n.judged && inLoop(e.loop, n.t)) return true;
+    }
+    return false;
+  });
+}
 
 /** Pitch view: credit the time sung on pitch, judge notes once they are over, keep the pitch trail. */
 export function advanceSinging(
@@ -86,7 +109,7 @@ export function learnWait(e: StageEngine, next: number): number {
   return e.waitingFor ? Math.max(e.beat, waitAt) : next;
 }
 
-/** Practice and perform: notes that passed the timing window unplayed are misses. */
+/** Practice and perform: notes that passed the timing window unplayed are misses; `beat` as hits are judged. */
 export function advanceMisses(
   p: StagePlayer,
   beat: number,
@@ -135,7 +158,9 @@ export function advancePlayer(e: StageEngine, p: StagePlayer, beatsPassed: numbe
     if (e.waitingFor === p) startAwaitedNote(p);
   } else if (p.instrument.view === 'pitch') {
     if (e.waitingFor) startAwaitedNote(p);
-    advanceSinging(p, e.beat, beatsPassed, e.loop, e.judge);
-  } else if (e.mode !== 'learn') advanceMisses(p, e.beat, e.secPerBeat, e.loop, e.judge);
+    // learn mode stops the song at each note until it is sung, so there the clock itself counts
+    const beat = e.mode === 'learn' ? e.beat : judgedBeat(e);
+    advanceSinging(p, beat, beatsPassed, e.loop, e.judge);
+  } else if (e.mode !== 'learn') advanceMisses(p, judgedBeat(e), e.secPerBeat, e.loop, e.judge);
   p.pending = pendingNotes(p.notes, e.loop, p.instrument.view === 'pitch');
 }

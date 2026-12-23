@@ -2,7 +2,7 @@ import type { ScoreSong } from '../../../../modules/music-score';
 import { lowerBound, type Judgement, type StageNote } from '../logic/charts';
 import { recordJudgement, type BeatRange } from '../logic/judging';
 import { buildSections, sectionIndexAt, type Section } from '../logic/sections';
-import { advancePlayer, learnWait, resetRange } from './advance';
+import { advancePlayer, judgingOpen, learnWait, resetRange } from './advance';
 import { focused, playLane, playPitch } from './input';
 import {
   introBeat,
@@ -283,7 +283,7 @@ export class StageEngine {
     this.beat = next;
     for (const p of this.players) advancePlayer(this, p, this.beat - before);
     if (this.loop && this.beat >= this.loop.to) passLoop(this);
-    else if (!this.loop && this.beat >= song.end + 1) this.finish();
+    else if (!this.loop && this.beat >= song.end + 1 && !judgingOpen(this, song.end)) this.finish();
     syncRecording(this);
     if (
       this.waitingFor?.pending[0] !== awaited ||
@@ -309,9 +309,9 @@ export class StageEngine {
     }
   }
 
-  /** Rewinds to a lead-in before `from` (loop restart). */
-  restartAt(from: number) {
-    this.rewindTo(from - Math.min(LOOP_LEAD_BEATS, this.countIn), from);
+  /** Rewinds to a lead-in before `from` (loop restart), `into` beats of it already over. */
+  restartAt(from: number, into = 0) {
+    this.rewindTo(from - Math.min(LOOP_LEAD_BEATS, this.countIn) + into, from);
   }
 
   /** Puts the playhead on `beat`, everything from `from` playable again; a loop pass resets totals. */
