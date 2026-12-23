@@ -1,0 +1,1 @@
+- **Melodiq Notes: the last notes count for players on phones** (#1318): the end of a loop pass and of the song now waits for a phone's last notes at every calibrated latency, for about a second at most when a phone is gone. A phone that joins mid-song or follows a jump no longer gets the skipped notes as misses.

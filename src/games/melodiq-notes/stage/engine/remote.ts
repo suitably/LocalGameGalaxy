@@ -58,12 +58,13 @@ export function seatRemotes(e: StageEngine, members: PultMember[]) {
 
 const lastSeq = new WeakMap<StagePlayer, number>();
 
-/** A pult's batch of judgements; ignored when it belongs to another song or came out of order. */
+/** A pult's batch of judgements; ignored when it is of an earlier pass or came out of order. */
 export function applyRemoteJudged(
   e: StageEngine,
   remoteId: string,
-  batch: { seq: number; marks: JudgedMark[]; score: PultScore },
+  batch: { seq: number; pass?: number; marks: JudgedMark[]; score: PultScore },
 ) {
+  if (batch.pass !== undefined && batch.pass !== e.pass) return;
   const p = e.players.find((x) => x.remoteId === remoteId);
   if (!p || batch.seq <= (lastSeq.get(p) ?? -1)) return;
   lastSeq.set(p, batch.seq);
@@ -93,5 +94,6 @@ export function stageClockOf(e: StageEngine, songKey: string, at: number): Stage
     play: e.state,
     mode: e.mode,
     loop: e.loop,
+    pass: e.pass,
   };
 }

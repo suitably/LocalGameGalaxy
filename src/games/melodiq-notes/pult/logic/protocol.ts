@@ -87,6 +87,8 @@ export interface StageClock {
   play: PlayState;
   mode: StageMode;
   loop: BeatRange | null;
+  /** The stage's `pass`: a new one makes notes playable again. Missing from a stage before #1318. */
+  pass?: number;
 }
 
 /** Totals of a pult's player; the stage shows these instead of counting itself. */
@@ -114,6 +116,8 @@ export type PultEvent =
       from: string;
       songKey: string;
       seq: number;
+      /** The pass the marks were judged in; the stage drops those of an earlier one. */
+      pass?: number;
       marks: JudgedMark[];
       score: PultScore;
     }

@@ -2,12 +2,12 @@ import type { ScoreSong } from '../../../../modules/music-score';
 import { lowerBound, type Judgement, type StageNote } from '../logic/charts';
 import { recordJudgement, type BeatRange } from '../logic/judging';
 import { buildSections, sectionIndexAt, type Section } from '../logic/sections';
-import { advancePlayer, judgingOpen, learnWait, resetRange } from './advance';
+import { advancePlayer, learnWait, resetRange } from './advance';
 import { focused, playLane, playPitch } from './input';
 import {
   introBeat,
   loopSections,
-  passLoop,
+  reachEnd,
   runBegun,
   secPerBeatAt,
   seekStage,
@@ -63,6 +63,8 @@ export class StageEngine {
    */
   partial = false;
   waitingFor: StagePlayer | null = null;
+  /** Grows whenever notes become playable again (start over, jump, loop pass); pults judge for one pass. */
+  pass = 0;
   recording: StageRecording | null = null;
   /** Lyrics from the song folder's karaoke `.txt` when the score has no vocal part (vocal lane). */
   lyrics: TxtLyrics | null = null;
@@ -159,6 +161,7 @@ export class StageEngine {
     this.recording?.pause();
     this.state = 'idle';
     this.partial = false;
+    this.pass++;
     if (!this.song) return this.emit();
     this.players = playersFor(this, this.song);
     this.focus = this.players.find((p) => !p.remoteId) ?? null;
@@ -268,9 +271,8 @@ export class StageEngine {
 
   /** Advances the song by `dt` seconds of real time. */
   tick(dt: number) {
-    const song = this.song;
-    if (!song || this.state !== 'playing') return;
-    const before = this.beat;
+    if (!this.song || this.state !== 'playing') return;
+    const { beat: before, pass } = this;
     const awaited = this.waitingFor?.pending[0];
     let next = this.beat + dt / this.secPerBeat(Math.max(0, this.beat));
     const rec = this.recording;
@@ -282,10 +284,10 @@ export class StageEngine {
     this.playBand(next);
     this.beat = next;
     for (const p of this.players) advancePlayer(this, p, this.beat - before);
-    if (this.loop && this.beat >= this.loop.to) passLoop(this);
-    else if (!this.loop && this.beat >= song.end + 1 && !judgingOpen(this, song.end)) this.finish();
+    reachEnd(this);
     syncRecording(this);
     if (
+      this.pass !== pass ||
       this.waitingFor?.pending[0] !== awaited ||
       this.sectionAt(Math.max(0, before)) !== this.sectionAt(Math.max(0, this.beat))
     )
@@ -318,6 +320,7 @@ export class StageEngine {
   rewindTo(beat: number, from: number) {
     const to = this.loop?.to ?? this.song?.end ?? 0;
     this.beat = beat;
+    this.pass++;
     const first = this.sectionAt(from);
     for (const p of this.players) {
       resetRange(p, from, to, this.beat, !!this.loop);
