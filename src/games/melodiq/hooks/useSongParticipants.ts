@@ -219,6 +219,8 @@ export function useSongParticipants() {
   return {
     activeParticipants,
     setActiveParticipants,
+    /** Host: changes the playing song's singers and stores them. */
+    updateActiveParticipants: updateCurrent,
     currentDisplayParticipants,
     songParticipants,
   };

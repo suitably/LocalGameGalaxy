@@ -137,6 +137,7 @@ const MelodiqGameContent: React.FC = () => {
         currentView={currentView}
         activePlaylistId={nav.activePlaylistId}
         onOpenPlaylist={nav.openPlaylist}
+        songAwaitsPhone={playback.singerSetup.awaitsPhone}
       />
 
       <MelodiqHomeView
@@ -177,6 +178,7 @@ const MelodiqGameContent: React.FC = () => {
         isClient={isClient}
         activeParticipants={playback.activeParticipants}
         clientDeviceId={clientProfile?.deviceId}
+        singerSetup={isClient ? undefined : playback.singerSetup}
         onPlayingChange={playback.handlePlayingChange}
       />
       <HostQueueDrawer

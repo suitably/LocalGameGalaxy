@@ -8,6 +8,8 @@ import { useSessionPlayers } from './useSessionPlayers';
 import { useSessionEnd } from './useSessionEnd';
 import { usePassiveSync } from './usePassiveSync';
 import { useSessionAudioController } from './useSessionAudioController';
+import { useAutostartPlayback } from './useAutostartPlayback';
+import { useSingerQuestion } from './useSingerQuestion';
 import { useSessionScoringController } from './useSessionScoringController';
 import { useSongVocals } from './useSongVocals';
 import { useSessionResultsBroadcast } from './useHostSessionBroadcasts';
@@ -37,6 +39,7 @@ export function useMelodiqSessionCore(
     hasTv,
     suppressResults = false,
     onScoreWaitingChange,
+    singerSetup,
   } = props;
   // Who this screen is, derived once; hooks take the role and read stable flags from it
   const role = useMemo(
@@ -81,11 +84,9 @@ export function useMelodiqSessionCore(
   );
 
   const audioCtrl = useSessionAudioController({
-    songId: song.id,
     audioSrc,
     vocalsSrc,
     videoSrc,
-    initialTime,
     muteAudio,
     songVolume: settings.songVolume,
     masterVolume: settings.masterVolume,
@@ -93,9 +94,6 @@ export function useMelodiqSessionCore(
     audioPlaybackMode: settings.audioPlaybackMode,
     role,
     passiveState,
-    ready: !contentLoading && !!parsedSong,
-    contentLoading,
-    parsedSong,
     onExit,
     onPlaybackUpdate,
   });
@@ -117,6 +115,32 @@ export function useMelodiqSessionCore(
   useEffect(() => {
     setPlayersRef.current = setPlayers;
   }, [setPlayers]);
+
+  const isLoaded = !contentLoading && !!parsedSong;
+  const singerQuestion = useSingerQuestion({
+    setup: singerSetup,
+    players,
+    // One question at a time
+    isReady: isLoaded && !!audioSrc && !audioCtrl.consentPending,
+    isPlaying: audioCtrl.isPlaying,
+    isFinished: audioCtrl.isFinished,
+  });
+
+  useAutostartPlayback({
+    audioRef: audioCtrl.audioRef,
+    vocalsRef: audioCtrl.vocalsRef,
+    videoRef: audioCtrl.videoRef,
+    songId: song.id,
+    audioSrc,
+    initialTime,
+    isPassive: flags.isPassive,
+    ready: isLoaded,
+    isHeld: audioCtrl.consentPending || singerQuestion.holdsStart,
+    contentLoading,
+    parsedSong,
+    isFinished: audioCtrl.isFinished,
+    safePlay: audioCtrl.safePlay,
+  });
 
   const { handleSongEnd: handleSongEndBound } = useSessionEnd({
     playersRef,
@@ -214,6 +238,7 @@ export function useMelodiqSessionCore(
     players,
     results,
     scoringCtrl,
+    singerQuestion,
     handleSongEndBound,
     role,
     flags,

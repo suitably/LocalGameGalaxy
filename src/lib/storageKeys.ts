@@ -36,6 +36,8 @@ export const STORAGE_KEYS = {
   MELODIQ_MIC_SLOTS: 'melodiq_mic_slots',
   MELODIQ_MIC_NAMES: 'melodiq_mic_names',
   MELODIQ_MIC_ORIGINAL_NAMES: 'melodiq_mic_original_names',
+  /** '1' for this browser session: play songs without a singer, do not ask again (#1285). */
+  MELODIQ_LYRICS_ONLY: 'melodiq_lyrics_only',
   MELODIQ_CLIENT_ROLES: 'melodiq_client_roles',
   MELODIQ_SAVED_TIME: 'melodiq_saved_time',
   /** Melodiq's own phone code until #1268; only read, to forward old links (`logic/hostCode.ts`). */

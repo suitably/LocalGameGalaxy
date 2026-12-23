@@ -21,6 +21,8 @@ interface ScoreBoardProps {
   onResume?: () => void;
   isPassive?: boolean;
   onMinimize?: () => void;
+  /** Host, nobody was scored: asks who sings; the countdown to the next song stops. */
+  onChooseSinger?: () => void;
 }
 
 /** Full-screen results overlay (TV-readable: large type, solid surfaces, no gradients). */
@@ -30,6 +32,7 @@ export const ScoreBoard: React.FC<ScoreBoardProps> = ({
   onResume,
   isPassive,
   onMinimize,
+  onChooseSinger,
 }) => {
   const { t } = useTranslation();
   const { queue } = useQueue();
@@ -76,7 +79,16 @@ export const ScoreBoard: React.FC<ScoreBoardProps> = ({
       )}
 
       {players.length === 0 ? (
-        <ScoreBoardEmpty next={next} />
+        <ScoreBoardEmpty
+          next={next}
+          onChooseSinger={
+            onChooseSinger &&
+            (() => {
+              cancel();
+              onChooseSinger();
+            })
+          }
+        />
       ) : (
         <Grid container spacing={4} sx={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
           <Grid

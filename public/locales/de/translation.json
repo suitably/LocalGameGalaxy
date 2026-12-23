@@ -3965,6 +3965,19 @@
     "openHub": "Spiele-Hub öffnen"
   },
   "melodiq": {
+    "singer_question": {
+      "title": "Wer singt?",
+      "body": "Es gibt noch keinen Sänger mit Mikrofon, also würde niemand gewertet.",
+      "this_device": "Mikrofon dieses Geräts nutzen",
+      "lyrics_only": "Nur den Text zeigen",
+      "mic_denied": "Der Browser erlaubt das Mikrofon nicht. Erlaube es in den Website-Einstellungen des Browsers und versuche es erneut, oder verbinde ein Handy.",
+      "mic_unavailable": "Auf diesem Gerät ließ sich kein Mikrofon öffnen. Schließe eines an und versuche es erneut, oder verbinde ein Handy.",
+      "mic_on_next_song": "Das Mikrofon ist an. Der nächste Song wird gewertet.",
+      "no_singer": "Kein Sänger",
+      "nobody_scored": "Niemand wurde gewertet – verbinde ein Handy oder schalte ein Mikrofon ein.",
+      "choose_singer": "Sänger wählen",
+      "song_awaits_phone": "Dein Song hat noch keinen Sänger. Tippe auf dem Handy auf das Mikrofon beim Songtext, um mitzusingen; dann geht der Song hier weiter."
+    },
     "youtube_consent": {
       "title": "YouTube-Videos laden?",
       "body": "Manche Songs nutzen ein YouTube-Video als Hintergrund. Beim Laden erhält YouTube (Google) deine IP-Adresse. Ohne Video wird der Ersatzhintergrund angezeigt.",

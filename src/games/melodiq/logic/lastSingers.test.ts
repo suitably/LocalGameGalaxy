@@ -7,6 +7,7 @@ import {
   nextLastSingers,
   readLastSingers,
   startingSingers,
+  withLocalSinger,
   withoutProfile,
   writeLastSingers,
 } from './lastSingers';
@@ -82,5 +83,18 @@ describe('lastSingers', () => {
     expect(loadStartingSingers().map((p) => p.profileId)).toEqual(['a']);
     writeLastSingers([local('b')]);
     expect(loadStartingSingers().map((p) => p.profileId)).toEqual(['b']);
+  });
+
+  it('withLocalSinger adds the first profile only when nobody sings into this device (#1285)', () => {
+    const added = withLocalSinger([phone('x')], profiles);
+    expect(added.map((p) => p.profileId)).toEqual(['x', 'a']);
+    expect(added[1]).toMatchObject({ name: 'Anna', deviceId: '', muted: false });
+    expect(withLocalSinger([local('b')], profiles)).toEqual([local('b')]);
+    expect(withLocalSinger([], [])).toEqual([]);
+  });
+
+  it('withLocalSinger drops a deleted singer, who would take the first microphone', () => {
+    expect(withLocalSinger([local('gone')], profiles).map((p) => p.profileId)).toEqual(['a']);
+    expect(withLocalSinger([local('gone'), local('b')], profiles)).toEqual([local('b')]);
   });
 });

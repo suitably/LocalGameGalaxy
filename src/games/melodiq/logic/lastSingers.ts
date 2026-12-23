@@ -71,3 +71,30 @@ export function loadStartingSingers(
   const profiles = readList(STORAGE_KEYS.PROFILES, isProfileEntry);
   return startingSingers(readLastSingers(), profiles ?? [], connectedIds);
 }
+
+/**
+ * `singers` with someone who sings into this device's first microphone: unchanged when a local
+ * singer is listed, else with the first profile added. Local entries without a profile go, they
+ * would take the first microphone and never sing.
+ */
+export function withLocalSinger(
+  singers: MelodiqParticipant[],
+  profiles: UserProfile[],
+): MelodiqParticipant[] {
+  const isLocal = (p: MelodiqParticipant) => !p.isRemote && p.profileId !== BOT_PROFILE_ID;
+  const kept = singers.filter((p) => !isLocal(p) || profiles.some((x) => x.id === p.profileId));
+  const [first] = profiles;
+  if (!first || kept.some(isLocal)) return kept;
+  return [
+    ...kept,
+    {
+      profileId: first.id,
+      name: first.name,
+      hue: first.hue,
+      deviceId: '',
+      volume: STORED_SINGER_VOLUME,
+      muted: false,
+      latency: 0,
+    },
+  ];
+}

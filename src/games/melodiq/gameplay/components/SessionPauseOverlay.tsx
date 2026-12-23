@@ -11,6 +11,7 @@ export interface SessionPauseOverlayProps {
   onExit: (forceHome?: boolean) => void;
   onResume: () => void;
   setIsPausedForScore: (paused: boolean) => void;
+  onChooseSinger?: () => void;
 }
 
 export const SessionPauseOverlay: React.FC<SessionPauseOverlayProps> = ({
@@ -20,6 +21,7 @@ export const SessionPauseOverlay: React.FC<SessionPauseOverlayProps> = ({
   onExit,
   onResume,
   setIsPausedForScore,
+  onChooseSinger,
 }) => {
   if (!isPausedForScore || suppressResults) return null;
 
@@ -35,6 +37,7 @@ export const SessionPauseOverlay: React.FC<SessionPauseOverlayProps> = ({
         onExit(forceHome);
       }}
       onResume={onResume}
+      onChooseSinger={onChooseSinger}
     />
   );
 };

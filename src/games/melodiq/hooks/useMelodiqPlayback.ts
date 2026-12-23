@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { type Song, type SongMeta } from '../db';
 import type { QueueItem } from './queueContext';
+import { useSingerSetup } from './useSingerSetup';
 import { useSongParticipants } from './useSongParticipants';
 import { useDownloadSync } from './useDownloadSync';
 import { useFailedDownloads } from './useFailedDownloads';
@@ -58,6 +59,12 @@ export function useMelodiqPlayback(a: UseMelodiqPlaybackArgs) {
   const participants = useSongParticipants();
   const { setActiveParticipants } = participants;
   const { setCurrentView, setNowPlaying, playSongOnTV, isTVConnected } = a;
+
+  const singerSetup = useSingerSetup({
+    currentView: a.currentView,
+    setCurrentView,
+    updateActiveParticipants: participants.updateActiveParticipants,
+  });
 
   const { handleSelectSong, handlePlayingChange, isStartingSong } = useSongSelection({
     ...a,
@@ -217,6 +224,7 @@ export function useMelodiqPlayback(a: UseMelodiqPlaybackArgs) {
 
   return {
     ...participants,
+    singerSetup,
     selectedSong,
     setSelectedSong,
     remoteSong,

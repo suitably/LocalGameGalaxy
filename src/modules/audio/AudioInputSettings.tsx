@@ -15,6 +15,7 @@ import {
 } from '@mui/material';
 import EditIcon from '@mui/icons-material/EditRounded';
 import CheckIcon from '@mui/icons-material/CheckRounded';
+import { enableOnlyMicrophone, requestAudioInputs } from './audioInputs';
 import { MicrophoneManager } from './MicrophoneManager';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
 
@@ -95,19 +96,10 @@ export const AudioInputSettings: React.FC = () => {
 
   const loadDevices = async () => {
     try {
-      // Request permission to ensure we get labels
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const devs = await MicrophoneManager.getDevices();
-      setDevices(devs);
-
-      // Cache original labels for the Queue Dialog
-      const originalNames: Record<string, string> = {};
-      devs.forEach((d) => {
-        if (d.label) originalNames[d.deviceId] = d.label;
-      });
-      storage.setJson(STORAGE_KEYS.MELODIQ_MIC_ORIGINAL_NAMES, originalNames);
-
-      stream.getTracks().forEach((t) => t.stop());
+      const { devices: found } = await requestAudioInputs();
+      setDevices(found);
+      const enabled = enableOnlyMicrophone(found);
+      if (enabled) setEnabledMics(enabled);
     } catch (e) {
       console.error('Could not load media devices', e);
     }
