@@ -1,0 +1,1 @@
+- **Draw pot: drawing again after a reset** (#1293): when the host resets a pot, everyone who had already drawn is told so and can draw again. Until now Secret Santa participants kept seeing their old partner and got no draw button, and normal pots listed the discarded draws among the current ones. The reset dialog now says that everyone has to draw again.

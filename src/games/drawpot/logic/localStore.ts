@@ -2,8 +2,9 @@
  * What this device remembers about draw pots [ID: DRAWPOT-LOCAL-STORE]
  *
  * - `DRAWPOT_HOSTED`: pots created here, with their admin keys (newest first).
- * - `DRAWPOT_HISTORY`: per pot the draws this device made, so the result shows again on every
- *   visit, even offline or after the pot expired.
+ * - `DRAWPOT_HISTORY`: per pot the draws this device made, as the server last reported them, so
+ *   the result shows again on every visit, even offline or after the pot expired. An entry
+ *   without draws means the host has reset the pot since this device drew (`isResetByHost`).
  */
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { sanitizeHostedPots, sanitizePotHistory } from './persistedLists';
@@ -59,27 +60,25 @@ export const loadHistory = (): PotHistory[] =>
 export const findHistory = (potId: string): PotHistory | undefined =>
   loadHistory().find((h) => h.potId === potId);
 
-/** Merges draws by timestamp + entry so a server answer never duplicates local ones. */
-export function mergeDraws(a: DrawRecord[], b: DrawRecord[]): DrawRecord[] {
-  const key = (d: DrawRecord) => `${d.at}:${d.entryId}`;
-  const map = new Map(a.map((d) => [key(d), d]));
-  b.forEach((d) => map.set(key(d), d));
-  return [...map.values()].sort((x, y) => x.at - y.at);
-}
+/** This device drew, then the host reset the pot, and this device has not drawn again. */
+export const isResetByHost = (h: PotHistory): boolean => h.draws.length === 0;
 
-export function saveHistory(entry: Omit<PotHistory, 'lastSeen'>, now = Date.now()): PotHistory {
+/**
+ * Stores what the server reports for this device. Its list of draws replaces the stored one:
+ * draws it no longer knows were discarded by a reset. A pot this device never drew from is not
+ * stored.
+ */
+export function saveHistory(
+  entry: Omit<PotHistory, 'lastSeen'>,
+  now = Date.now(),
+): PotHistory | undefined {
   const all = loadHistory();
-  const prev = all.find((h) => h.potId === entry.potId);
-  const merged: PotHistory = {
-    ...prev,
-    ...entry,
-    identityLabel: entry.identityLabel ?? prev?.identityLabel,
-    draws: mergeDraws(prev?.draws ?? [], entry.draws),
-    lastSeen: now,
-  };
-  const next = [merged, ...all.filter((h) => h.potId !== entry.potId)].slice(0, MAX_HISTORY);
+  const known = all.some((h) => h.potId === entry.potId);
+  if (!known && entry.draws.length === 0) return undefined;
+  const saved: PotHistory = { ...entry, lastSeen: now };
+  const next = [saved, ...all.filter((h) => h.potId !== entry.potId)].slice(0, MAX_HISTORY);
   storage.setJson(STORAGE_KEYS.DRAWPOT_HISTORY, next);
-  return merged;
+  return saved;
 }
 
 export function removeHistory(potId: string): PotHistory[] {

@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { balancedGroupLines, duplicateLabels, groupLines, parseEntries } from '../entries';
 import {
   findHistory,
+  isResetByHost,
   loadHosted,
-  mergeDraws,
   removeHosted,
   saveHistory,
   saveHosted,
@@ -80,11 +80,28 @@ describe('local store', () => {
     expect(removeHosted('a').map((p) => p.id)).toEqual(['b']);
   });
 
-  it('merges draw history per pot', () => {
-    saveHistory({ potId: 'x', title: 'T', mode: 'pot', draws: [rec(1)] });
-    saveHistory({ potId: 'x', title: 'T', mode: 'pot', draws: [rec(1), rec(2, '1', 'B')] });
+  it('keeps the draws the server reported last, per pot', () => {
+    const entry = { potId: 'x', title: 'T', mode: 'pot' as const };
+    saveHistory({ ...entry, draws: [rec(1)] });
+    saveHistory({ ...entry, potId: 'y', draws: [rec(9)] });
+    saveHistory({ ...entry, draws: [rec(1), rec(2, '1', 'B')] });
     expect(findHistory('x')?.draws.map((d) => d.label)).toEqual(['A', 'B']);
-    expect(mergeDraws([rec(3)], [rec(1)]).map((d) => d.at)).toEqual([1, 3]);
+    saveHistory({ ...entry, draws: [rec(3)] });
+    expect(findHistory('x')?.draws.map((d) => d.at)).toEqual([3]);
+    expect(findHistory('y')?.draws.map((d) => d.at)).toEqual([9]);
+  });
+
+  it('remembers a reset and forgets the old name, but stores no pot without a draw', () => {
+    const entry = { potId: 'x', title: 'T', mode: 'secret-santa' as const };
+    expect(saveHistory({ ...entry, draws: [] })).toBeUndefined();
+    expect(findHistory('x')).toBeUndefined();
+
+    const drawn = saveHistory({ ...entry, identityLabel: 'Anna', draws: [rec(1)] });
+    expect(drawn && isResetByHost(drawn)).toBe(false);
+    saveHistory({ ...entry, draws: [] });
+    const reset = findHistory('x');
+    expect(reset && isResetByHost(reset)).toBe(true);
+    expect(reset?.identityLabel).toBeUndefined();
   });
 });
 
