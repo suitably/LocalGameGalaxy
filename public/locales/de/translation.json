@@ -4389,5 +4389,51 @@
     "message": "Nexumia braucht Zugriff auf dein lokales Netzwerk, um den Companion-Server, die Geräte der Mitspielenden und einen Fernseher zu erreichen. Du kannst das später in den Android-Einstellungen von Nexumia unter Berechtigungen > Geräte in der Nähe ändern.",
     "allow": "Erlauben",
     "later": "Nicht jetzt"
+  },
+  "drawing": {
+    "toolbar": "Zeichenwerkzeuge",
+    "tools": {
+      "freedraw": "Stift",
+      "eraser": "Radierer",
+      "line": "Linie",
+      "arrow": "Pfeil",
+      "rectangle": "Rechteck",
+      "ellipse": "Ellipse",
+      "diamond": "Raute",
+      "text": "Text",
+      "image": "Bild einfügen",
+      "selection": "Auswählen und verschieben",
+      "hand": "Leinwand verschieben"
+    },
+    "strokeWidth": "Strichstärke",
+    "widths": {
+      "thin": "Dünn",
+      "medium": "Mittel",
+      "thick": "Dick"
+    },
+    "undo": "Rückgängig",
+    "redo": "Wiederholen",
+    "moreTools": "Weitere Werkzeuge",
+    "library": "Bibliothek",
+    "keepTool": "Form-Werkzeug behalten",
+    "stylusOnly": "Nur mit Stift zeichnen",
+    "color": "Farbe",
+    "moreColors": "Weitere Farben",
+    "colors": {
+      "black": "Schwarz",
+      "red": "Rot",
+      "yellow": "Gelb",
+      "green": "Grün",
+      "blue": "Blau",
+      "brown": "Braun",
+      "orange": "Orange",
+      "pink": "Rosa",
+      "purple": "Lila",
+      "lightBlue": "Hellblau",
+      "lightGreen": "Hellgrün",
+      "gray": "Grau",
+      "white": "Weiß",
+      "beige": "Beige"
+    }
   }
 }

@@ -1,0 +1,1 @@
+- **GuessArt and Drawing Telephone:** the canvas opens with the pencil and returns to it after a line or shape, so the first stroke always draws. Phones get a small toolbar with pencil, eraser, colors, stroke width and undo; everything else is in its menu.
