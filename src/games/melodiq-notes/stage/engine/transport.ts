@@ -143,11 +143,18 @@ export function stopPractising(e: StageEngine) {
  * the loop), then starts over. The part of a beat the song ran on for that shortens the lead-in, so
  * the pulse goes on.
  */
-export function passLoop(e: StageEngine) {
+function passLoop(e: StageEngine) {
   if (!e.loop || judgingOpen(e, e.loop.to)) return;
   const ranOn = (e.beat - e.loop.to) % 1;
   e.onLoopPass?.(e);
   if (e.loop && e.state === 'playing') e.restartAt(e.loop.from, ranOn);
+}
+
+/** Past the end, once the last notes are judged: the loop starts over, the song (a beat later) is done. */
+export function reachEnd(e: StageEngine) {
+  if (e.loop) {
+    if (e.beat >= e.loop.to) passLoop(e);
+  } else if (e.song && e.beat >= e.song.end + 1 && !judgingOpen(e, e.song.end)) e.finish();
 }
 
 /**

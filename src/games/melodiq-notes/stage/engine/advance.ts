@@ -9,10 +9,18 @@ import {
   resetTotals,
   type BeatRange,
 } from '../logic/judging';
+import { MAX_INPUT_LATENCY_MS } from '../../pult/logic/clockSync';
 import type { StageEngine } from './StageEngine';
 import type { StagePlayer } from './types';
 
 const HISTORY_BEATS = 4;
+/** A pult's judgement on its way: sent in batches (`BATCH_MS` in usePult), then the network. */
+const REMOTE_TRIP_SEC = 0.4;
+/**
+ * How long after a note the stage waits for a pult to judge it. The stage does not know the pult's
+ * latency, so this is the highest one plus the timing window; a pult that is gone costs no more.
+ */
+const REMOTE_WAIT_SEC = MAX_INPUT_LATENCY_MS / 1000 + GOOD_SEC + REMOTE_TRIP_SEC;
 
 type Judge = (p: StagePlayer, n: StageNote, kind: Judgement) => void;
 export const inLoop = (loop: BeatRange | null, t: number) =>
@@ -23,20 +31,24 @@ export const judgedBeat = (e: StageEngine) =>
   e.beat - e.inputLatencyMs / 1000 / e.secPerBeat(Math.max(0, e.beat));
 
 /**
- * Whether a player judged on this screen still has a note before `end` that can be played: its
- * timing window, or for a sung note its length, is not over once the input latency is removed.
+ * Whether a player still has a note before `end` that can be played: its timing window, or for a
+ * sung note its length, is not over once the input latency is removed. A pult's player has one
+ * until the pult's judgement is here, at most `REMOTE_WAIT_SEC` after the note.
  */
 export function judgingOpen(e: StageEngine, end: number): boolean {
   return e.players.some((p) => {
-    if (p.remoteId) return false;
     const singing = p.instrument.view === 'pitch';
     // a loop starts over at its end, the song runs a beat on: imports round note ends a little past it
     const lastEnd = end + (e.loop ? 0 : 1) + 1e-6;
+    let over = -Infinity;
     for (let i = p.missIdx; i < p.notes.length && p.notes[i].t < end; i++) {
       const n = p.notes[i];
       // sung notes are judged in order, so one held past that keeps the later ones open too
       if (singing && n.t + n.dur > lastEnd) return false;
-      if (!n.judged && inLoop(e.loop, n.t)) return true;
+      if (n.judged || !inLoop(e.loop, n.t)) continue;
+      if (!p.remoteId) return true;
+      over = Math.max(over, singing ? n.t + n.dur : n.t);
+      if ((e.beat - over) * e.secPerBeat(over) <= REMOTE_WAIT_SEC) return true;
     }
     return false;
   });

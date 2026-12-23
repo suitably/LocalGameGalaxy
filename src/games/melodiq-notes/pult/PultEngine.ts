@@ -14,6 +14,7 @@ import { advanceMisses, advanceSinging } from '../stage/engine/advance';
 import { playLane, playPitch, type PlayAt } from '../stage/engine/input';
 import { StageEngine } from '../stage/engine/StageEngine';
 import type { StageSound } from '../stage/engine/types';
+import { lowerBound } from '../stage/logic/charts';
 import { padLane } from '../stage/logic/drumLanes';
 import { pendingNotes } from '../stage/logic/judging';
 import { toStageTime } from './logic/clockSync';
@@ -34,6 +35,8 @@ export class PultEngine extends StageEngine {
   onInput: ((input: PultInput) => void) | null = null;
   private marks: JudgedMark[] = [];
   private seq = 0;
+  /** The stage's pass this pult's notes and marks belong to. */
+  private stagePass: number | undefined;
   private lastVoice = { at: -Infinity, singing: false };
   private rate = 2;
   private now: () => number;
@@ -69,6 +72,8 @@ export class PultEngine extends StageEngine {
   loadChart(chart: PackedChart, inst = chart.part.guess) {
     this.songKey = chart.songKey;
     this.marks = [];
+    // mid-song the part starts at the stage's beat, not with everything before it missed
+    this.stagePass = undefined;
     this.loadSong(unpackChart(chart), [{ partId: chart.part.id, inst }]);
     if (this.clock) this.applyClock(this.clock);
   }
@@ -105,7 +110,16 @@ export class PultEngine extends StageEngine {
     const stageNow = this.stageNow();
     if (!this.song || !clock || stageNow === null || clock.songKey !== this.songKey) return;
     const target = stageBeatAt(clock, stageNow);
-    if (target < this.beat - REWIND_BEATS) this.rewindTo(target, target);
+    if (clock.pass !== this.stagePass) {
+      // the stage started a pass over or jumped: go there without judging what lies between. Notes
+      // count from the stage's new beat, which this pult reaches later (latency) or is already past
+      // (network); a pult that joins has no pass yet and starts with what it hears now
+      const from = this.stagePass === undefined ? target : clock.beat;
+      this.stagePass = clock.pass;
+      this.marks = [];
+      this.rewindTo(target, from);
+      for (const p of this.players) p.missIdx = lowerBound(p.notes, from);
+    } else if (target < this.beat - REWIND_BEATS) this.rewindTo(target, target);
     if (this.state !== 'playing') {
       this.beat = target;
       return;
@@ -158,11 +172,11 @@ export class PultEngine extends StageEngine {
   }
 
   /** Judgements since the last call plus the totals, or null when nothing was judged. */
-  takeBatch(): { seq: number; marks: JudgedMark[]; score: PultScore } | null {
+  takeBatch(): { seq: number; pass?: number; marks: JudgedMark[]; score: PultScore } | null {
     const p = this.players[0];
     if (!p || !this.marks.length) return null;
     const marks = this.marks;
     this.marks = [];
-    return { seq: ++this.seq, marks, score: scoreOf(p.stats) };
+    return { seq: ++this.seq, pass: this.stagePass, marks, score: scoreOf(p.stats) };
   }
 }
