@@ -11,7 +11,9 @@ export const HubSection: React.FC<{
   title?: string;
   entries: (CatalogEntry & { icon?: React.ReactNode })[];
   onOpen: (entry: CatalogEntry) => void;
-}> = ({ title, entries, onOpen }) =>
+  /** Second actions by entry id. */
+  footers?: Record<string, React.ReactNode>;
+}> = ({ title, entries, onOpen, footers }) =>
   entries.length === 0 ? null : (
     <Box component="section" sx={{ mb: { xs: 3, sm: 4 } }}>
       {title && (
@@ -33,6 +35,7 @@ export const HubSection: React.FC<{
             game={entry}
             area={areaById(entry.area)}
             onOpen={() => onOpen(entry)}
+            footer={footers?.[entry.id]}
           />
         ))}
       </Box>

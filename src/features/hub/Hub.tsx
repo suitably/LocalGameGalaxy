@@ -16,10 +16,15 @@ import { HubOpenRoom } from './HubOpenRoom';
 import { HubStammtische } from './HubStammtische';
 import { hubSections } from './hubSections';
 import { useHubOpen } from './useHubOpen';
+import { JoinRoomButton } from '../party/components/JoinRoomButton';
 import { useOpenPartyRoom } from '../party/hooks/useOpenPartyRoom';
 
 const GAMES = hubGames();
 const TOOLS = hubTools();
+/** Below the party room's tile: the way in for guests (#1284). */
+const FOOTERS = {
+  party: <JoinRoomButton variant="outlined" fullWidth sx={{ minHeight: 44 }} />,
+};
 const AREAS_WITH_GAMES = areasFor([...GAMES, ...TOOLS]);
 
 export const Hub: React.FC = () => {
@@ -79,7 +84,13 @@ export const Hub: React.FC = () => {
       />
 
       {sections.map((s) => (
-        <HubSection key={s.key} title={heading(s)} entries={s.entries} onOpen={open} />
+        <HubSection
+          key={s.key}
+          title={heading(s)}
+          entries={s.entries}
+          onOpen={open}
+          footers={FOOTERS}
+        />
       ))}
       {sections.length === 0 && (
         <Typography color="text.secondary" textAlign="center" sx={{ py: 4 }}>
