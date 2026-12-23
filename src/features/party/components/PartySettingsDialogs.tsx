@@ -24,7 +24,6 @@ interface SingleFieldDialogProps extends EditPlayerNameDialogProps {
   description: string;
   label: string;
   maxLength: number;
-  transform?: (value: string) => string;
   /** Below the text field. */
   footnote?: string;
 }
@@ -40,7 +39,6 @@ const SingleFieldDialog: React.FC<SingleFieldDialogProps> = ({
   description,
   label,
   maxLength,
-  transform,
   footnote,
 }) => {
   const { t } = useTranslation();
@@ -56,10 +54,16 @@ const SingleFieldDialog: React.FC<SingleFieldDialogProps> = ({
           autoFocus
           label={label}
           value={value}
-          onChange={(e) => onChange(transform ? transform(e.target.value) : e.target.value)}
+          onChange={(e) => onChange(e.target.value)}
           fullWidth
           inputProps={{ maxLength }}
-          onKeyDown={(e) => e.key === 'Enter' && onSave()}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return;
+            // Saving closes the dialog and gives the focus back to the button that opened it;
+            // without this the same key press would click that button (#1284).
+            e.preventDefault();
+            onSave();
+          }}
         />
         {footnote && (
           <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 1.5 }}>
@@ -89,23 +93,6 @@ export const EditPlayerNameDialog: React.FC<EditPlayerNameDialogProps> = (props)
       label={t('party.nameInputLabel')}
       maxLength={20}
       footnote={code ? t('party.device.ownCode', { code }) : undefined}
-    />
-  );
-};
-
-export type EditRoomCodeDialogProps = EditPlayerNameDialogProps;
-
-export const EditRoomCodeDialog: React.FC<EditRoomCodeDialogProps> = (props) => {
-  const { t } = useTranslation();
-
-  return (
-    <SingleFieldDialog
-      {...props}
-      title={t('party.customRoomTitle')}
-      description={t('party.customRoomDesc')}
-      label={t('party.roomCodeLabel')}
-      maxLength={16}
-      transform={(v) => v.toUpperCase()}
     />
   );
 };

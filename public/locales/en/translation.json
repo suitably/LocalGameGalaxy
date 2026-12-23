@@ -3299,7 +3299,7 @@
     "openLobby": "Open party room ➔",
     "lobbyTitle": "Party room",
     "room": "Party room",
-    "invitePrompt": "Invite friends: Scan once for the entire game night.",
+    "invitePrompt": "Friends join by scanning this QR code or opening the link.",
     "away": {
       "skip": "Skip {{name}}",
       "text": "{{name}} is away. If the game is waiting for them, you can go on without them.",
@@ -3394,12 +3394,9 @@
       "hostAway": "Waiting for the host to reconnect …",
       "hostLost": "The host device is gone. {{name}} hosts now; the running game could not be saved."
     },
-    "editRoomCode": "Set custom room code",
     "backendUrlLabel": "Game server:",
     "defaultCloudRelay": "Public cloud server (default)",
     "manageBackend": "Manage server",
-    "customRoomTitle": "Customize room code",
-    "customRoomDesc": "Use an easy-to-remember code (e.g. GAMENIGHT or ALEX) so friends can always use the same link.",
     "editNameTooltip": "Change name",
     "editNameTitle": "Change your name",
     "editNameDesc": "Customize your player name for the party room and all mini-games.",
@@ -3428,10 +3425,9 @@
     "no_custom_tabletop": "No custom party-ready tabletop games imported yet.",
     "custom_game_info": "{{min}}-{{max}} players • {{cards}} cards",
     "party_ready": "Party ready",
-    "roomCodeLabel": "Room code",
     "moreGamesSoonTitle": "More party games",
     "pending_game_label": "Chosen game",
-    "encrypted_room_hint": "This room is end-to-end encrypted. Open the host's invite link or scan their QR code – the room code alone is not enough.",
+    "encrypted_room_hint": "This room cannot be opened with its code alone, because it is encrypted. Scan the host's QR code or open their invite link.",
     "pending_game_start": "Start now",
     "pending_game_other": "Other game",
     "leave": "Leave party",
@@ -3447,7 +3443,7 @@
     "imposter_desc": "Everyone sees their word secretly on their own phone – who only has the hint?",
     "stammtisch": {
       "title": "Regular table",
-      "desc": "A fixed room with the same code: everyone can come back any time.",
+      "desc": "A fixed room with the same link: everyone can come back any time.",
       "save": "Save as regular table",
       "saveHere": "Save on this device",
       "saveTitle": "Save as regular table",
@@ -3506,7 +3502,18 @@
     "guestWaitingHint": "It opens here by itself.",
     "invite": "Invite",
     "roomOptions": "Room options",
-    "nameHint": "This is how the others in the room see you."
+    "nameHint": "This is how the others in the room see you.",
+    "roomCode": "Room {{code}}",
+    "join": {
+      "title": "Join a room",
+      "desc": "Scan the QR code on the host's device, or paste the invite link they sent you.",
+      "scan": "Scan QR code",
+      "scanDesc": "Point the camera at the QR code on the host's device.",
+      "linkLabel": "Invite link",
+      "submit": "Join",
+      "code": "A room code alone does not open a room, because rooms are encrypted. Scan the host's QR code or paste the whole invite link.",
+      "other": "This is not an invitation to a party room."
+    }
   },
   "gartic": {
     "drawingUnavailable": "This drawing is not available",
@@ -4436,5 +4443,12 @@
       "white": "White",
       "beige": "Beige"
     }
+  },
+  "qrScanner": {
+    "title": "Scan QR code",
+    "description": "Point the camera at the QR code on the host's screen to join.",
+    "starting": "Starting camera …",
+    "denied": "Camera access was denied. Allow it and try again.",
+    "failed": "The camera could not be started: {{error}}"
   }
 }

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Box, Container, Paper } from '@mui/material';
 import { PartyGamePickerModal } from './components/PartyGamePickerModal';
-import { EditPlayerNameDialog, EditRoomCodeDialog } from './components/PartySettingsDialogs';
+import { EditPlayerNameDialog } from './components/PartySettingsDialogs';
 import { PartyActiveGameBanner } from './components/PartyActiveGameBanner';
 import { PartyEncryptedRoomNotice } from './components/PartyEncryptedRoomNotice';
 import { PartyPendingGame } from './components/PartyPendingGame';
@@ -26,10 +26,6 @@ interface PartyLobbyProps {
 export const PartyLobby: React.FC<PartyLobbyProps> = ({ initialRoomId }) => {
   const lobby = usePartyLobbyController(initialRoomId);
   const {
-    editRoomOpen,
-    setEditRoomOpen,
-    customRoomInput,
-    setCustomRoomInput,
     editNameOpen,
     setEditNameOpen,
     editNameInput,
@@ -37,7 +33,6 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({ initialRoomId }) => {
     pickerOpen,
     setPickerOpen,
     handleSaveName,
-    handleSaveCustomRoom,
     handlePickGame,
   } = lobby;
 
@@ -74,10 +69,15 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({ initialRoomId }) => {
         >
           {lobby.removed ? (
             <PartyRemovedNotice lobby={lobby} />
+          ) : lobby.locked ? (
+            <>
+              <PartyRoomHeader lobby={lobby} />
+              <PartyEncryptedRoomNotice lobby={lobby} />
+            </>
           ) : (
             <>
               <PartyRoomNotices roomId={lobby.roomId} showHostAway={false} />
-              <PartyEncryptedRoomNotice roomId={lobby.roomId} />
+              <PartyEncryptedRoomNotice lobby={lobby} />
               <PartyRoomHeader lobby={lobby} />
               <PartyActiveGameBanner lobby={lobby} />
               <PartyGuestStatus lobby={lobby} />
@@ -103,14 +103,6 @@ export const PartyLobby: React.FC<PartyLobbyProps> = ({ initialRoomId }) => {
           value={editNameInput}
           onChange={setEditNameInput}
           onSave={handleSaveName}
-        />
-
-        <EditRoomCodeDialog
-          open={editRoomOpen}
-          onClose={() => setEditRoomOpen(false)}
-          value={customRoomInput}
-          onChange={setCustomRoomInput}
-          onSave={handleSaveCustomRoom}
         />
 
         <PartyGamePickerModal

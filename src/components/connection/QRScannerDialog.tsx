@@ -11,6 +11,7 @@ import {
   CircularProgress,
 } from '@mui/material';
 import QrCodeScannerIcon from '@mui/icons-material/QrCodeScannerRounded';
+import { useTranslation } from 'react-i18next';
 import { Html5Qrcode, Html5QrcodeScannerState } from 'html5-qrcode';
 
 const SCANNER_ELEMENT_ID = 'qr-scanner-reader';
@@ -52,6 +53,7 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
   title,
   description,
 }) => {
+  const { t } = useTranslation();
   const [error, setError] = useState<string | null>(null);
   const [isStarting, setIsStarting] = useState(false);
 
@@ -101,8 +103,8 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
           const errorMessage = err instanceof Error ? err.message : String(err);
           setError(
             errorMessage.includes('Permission')
-              ? 'Camera permission denied. Please allow camera access and try again.'
-              : `Could not start camera: ${errorMessage}`,
+              ? t('qrScanner.denied')
+              : t('qrScanner.failed', { error: errorMessage }),
           );
         }
       }
@@ -129,14 +131,13 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1.5, pb: 1 }}>
         <QrCodeScannerIcon sx={{ color: 'secondary.main' }} />
         <Typography variant="h6" component="span" sx={{ fontWeight: 700 }}>
-          {title ?? 'Scan QR Code'}
+          {title ?? t('qrScanner.title')}
         </Typography>
       </DialogTitle>
 
       <DialogContent>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          {description ??
-            'Point your camera at the QR code on the Host screen to join automatically.'}
+          {description ?? t('qrScanner.description')}
         </Typography>
 
         {/* Camera viewfinder – html5-qrcode mounts into this div */}
@@ -169,7 +170,7 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
             >
               <CircularProgress size={48} sx={{ color: 'secondary.main' }} />
               <Typography variant="body2" color="text.secondary">
-                Starting camera…
+                {t('qrScanner.starting')}
               </Typography>
             </Box>
           )}
@@ -186,7 +187,7 @@ export const QRScannerDialog: React.FC<QRScannerDialogProps> = ({
 
       <DialogActions sx={{ px: 3, pb: 2 }}>
         <Button onClick={() => onClose()} variant="outlined" sx={{ borderRadius: 999, px: 3 }}>
-          Cancel
+          {t('common.cancel')}
         </Button>
       </DialogActions>
     </Dialog>

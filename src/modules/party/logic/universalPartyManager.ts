@@ -5,7 +5,7 @@ import { watchPartyDirectHandover } from './partyDirectHandover';
 import { createPartyHostLossWatch, type PartyHostLossWatch } from './partyHostLoss';
 import { BASE36_ALPHABET, CODE_ALPHABET, randomString } from '../../../lib/secureRandom';
 import { storage, sessionStorageSafe, STORAGE_KEYS, STORAGE_PREFIXES } from '../../../lib/storage';
-import { MultiChannelSyncCoordinator, ensureRoomKey } from '../../sync';
+import { MultiChannelSyncCoordinator, ensureRoomKey, getRoomKey } from '../../sync';
 import {
   canContinueRoomGame,
   followStarGuestLines,
@@ -1010,6 +1010,22 @@ class UniversalPartyManager {
     const updated = removePlayer(this.currentRoomState ?? state, playerId, Date.now());
     this.publishPartyState(updated);
     return updated;
+  }
+
+  /**
+   * Before this device follows an invite with `key` to another room that has the code of its own
+   * one: up to #1284 a friend's code typed as the own one was kept. Gives up the own room and its
+   * code, else this device would go on as a second host in the friend's room. Without a farewell:
+   * it would be sent with the friend's key by then.
+   */
+  public makeWayFor(roomId: string, key: string): void {
+    if (!this.isHost(roomId) || getRoomKey(roomId) === key) return;
+    this.speaker = null;
+    this.leaveParty(roomId);
+    closePartyQrLinks();
+    closePartyDirectLinks();
+    if (storage.get(STORAGE_KEYS.HOST_ROOM_CODE) === roomId)
+      storage.remove(STORAGE_KEYS.HOST_ROOM_CODE);
   }
 
   /** This device leaves: the others drop it from their roster, and the room is forgotten here. */

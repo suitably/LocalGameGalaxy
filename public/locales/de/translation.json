@@ -3299,7 +3299,7 @@
     "openLobby": "Party-Raum öffnen ➔",
     "lobbyTitle": "Party-Raum",
     "room": "Party-Raum",
-    "invitePrompt": "Freunde einladen: 1× scannen für den ganzen Abend.",
+    "invitePrompt": "Freunde treten bei, indem sie diesen QR-Code scannen oder den Link öffnen.",
     "away": {
       "skip": "{{name}} überspringen",
       "text": "{{name}} ist gerade nicht da. Falls das Spiel auf diese Person wartet, kann es ohne sie weitergehen.",
@@ -3394,13 +3394,9 @@
       "hostAway": "Warte, bis der Host wieder verbunden ist …",
       "hostLost": "Das Host-Gerät ist weg. {{name}} ist jetzt Host; das laufende Spiel konnte nicht gerettet werden."
     },
-    "editRoomCode": "Eigenen Raum-Code festlegen",
     "backendUrlLabel": "Spielserver:",
     "defaultCloudRelay": "Öffentlicher Cloud-Server (Standard)",
     "manageBackend": "Server verwalten",
-    "customRoomTitle": "Raum-Code anpassen",
-    "customRoomDesc": "Verwende einen leicht merkbaren Code (z.B. SPIELABEND oder ALEX), damit deine Freunde immer denselben Link nutzen können.",
-    "roomCodeLabel": "Raum-Code",
     "moreGamesSoonTitle": "Weitere Party-Spiele",
     "editNameTooltip": "Namen ändern",
     "editNameTitle": "Deinen Namen ändern",
@@ -3431,7 +3427,7 @@
     "custom_game_info": "{{min}}-{{max}} Spieler • {{cards}} Karten",
     "party_ready": "Party bereit",
     "pending_game_label": "Gewähltes Spiel",
-    "encrypted_room_hint": "Dieser Raum ist Ende-zu-Ende-verschlüsselt. Öffne den Einladungslink oder scanne den QR-Code des Hosts – der Raumcode allein reicht nicht.",
+    "encrypted_room_hint": "Dieser Raum lässt sich nicht nur mit dem Code öffnen, weil er verschlüsselt ist. Scanne den QR-Code des Hosts oder öffne seinen Einladungslink.",
     "pending_game_start": "Jetzt starten",
     "pending_game_other": "Anderes Spiel",
     "leave": "Party verlassen",
@@ -3447,7 +3443,7 @@
     "imposter_desc": "Jeder sieht sein Wort geheim auf dem eigenen Handy – wer hat nur den Hinweis?",
     "stammtisch": {
       "title": "Stammtisch",
-      "desc": "Fester Raum mit gleichem Code: Alle können jederzeit wiederkommen.",
+      "desc": "Fester Raum mit gleichem Link: Alle können jederzeit wiederkommen.",
       "save": "Als Stammtisch speichern",
       "saveHere": "Auf diesem Gerät speichern",
       "saveTitle": "Als Stammtisch speichern",
@@ -3506,7 +3502,18 @@
     "guestWaitingHint": "Es öffnet sich hier von selbst.",
     "invite": "Einladen",
     "roomOptions": "Raum-Optionen",
-    "nameHint": "So sehen dich die anderen im Raum."
+    "nameHint": "So sehen dich die anderen im Raum.",
+    "roomCode": "Raum {{code}}",
+    "join": {
+      "title": "Raum beitreten",
+      "desc": "Scanne den QR-Code auf dem Gerät des Hosts oder füge den Einladungslink ein, den du bekommen hast.",
+      "scan": "QR-Code scannen",
+      "scanDesc": "Richte die Kamera auf den QR-Code auf dem Gerät des Hosts.",
+      "linkLabel": "Einladungslink",
+      "submit": "Beitreten",
+      "code": "Ein Raum-Code allein öffnet keinen Raum, weil Räume verschlüsselt sind. Scanne den QR-Code des Hosts oder füge den ganzen Einladungslink ein.",
+      "other": "Das ist keine Einladung in einen Party-Raum."
+    }
   },
   "gartic": {
     "drawingUnavailable": "Diese Zeichnung ist nicht verfügbar",
@@ -4436,5 +4443,12 @@
       "white": "Weiß",
       "beige": "Beige"
     }
+  },
+  "qrScanner": {
+    "title": "QR-Code scannen",
+    "description": "Richte die Kamera auf den QR-Code auf dem Bildschirm des Hosts, um beizutreten.",
+    "starting": "Kamera startet …",
+    "denied": "Der Kamerazugriff wurde abgelehnt. Erlaube ihn und versuche es noch einmal.",
+    "failed": "Die Kamera konnte nicht gestartet werden: {{error}}"
   }
 }
