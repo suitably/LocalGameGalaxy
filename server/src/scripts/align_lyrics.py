@@ -67,6 +67,24 @@ def parse_ultrastar(txt_path):
 
     return headers, items
 
+def write_ultrastar(txt_path, headers, items):
+    """Writes headers and items (in the shape parse_ultrastar returns them) as UltraStar TXT."""
+    with open(txt_path, 'w', encoding='utf-8') as f:
+        for k, v in headers.items():
+            f.write(f"#{k}:{v}\n")
+        for item in items:
+            t = item['type']
+            if t in (':', '*', 'F', 'R', 'G'):
+                f.write(f"{t} {item['start']} {item['duration']} {item['pitch']} {item['text']}\n")
+            elif t == '-':
+                f.write(f"- {item['start']}\n")
+            elif t == 'P':
+                f.write(f"{item['value']}\n")
+            elif t == 'E':
+                f.write("E\n")
+            elif t == 'raw':
+                f.write(f"{item['original_line']}\n")
+
 def group_syllables_into_words(items):
     words = []
     current_word = {'syllables': [], 'text': ''}
@@ -194,17 +212,19 @@ def main():
         headers['GAP'] = '0'
         generated_items = []
         last_end = 0.0
+        next_free_beat = 0
         for w in whisper_words:
             if not w['clean']:
                 continue
             if last_end > 0.0 and (w['start'] - last_end) > 1.2:
-                generated_items.append({'type': 'break', 'line': f"- {time_to_beat(last_end + 0.1)}"})
-            start_b = time_to_beat(w['start'])
+                generated_items.append({'type': '-', 'start': time_to_beat(last_end + 0.1)})
+            # Words shorter than a beat must not overlap the next one
+            start_b = max(next_free_beat, time_to_beat(w['start']))
             dur_b = max(1, time_to_beat(w['end']) - start_b)
+            next_free_beat = start_b + dur_b
             generated_items.append({
-                'type': 'note',
-                'note_type': ':',
-                'start_beat': start_b,
+                'type': ':',
+                'start': start_b,
                 'duration': dur_b,
                 'pitch': 10,
                 'text': f" {w['text'].strip()}"
@@ -212,7 +232,9 @@ def main():
             last_end = w['end']
 
         if generated_items:
-            print(f"[Aligner] Generated {len(generated_items)} notes from speech transcription.")
+            note_count = sum(item['type'] == ':' for item in generated_items)
+            print(f"[Aligner] Generated {note_count} notes from speech transcription.")
+            generated_items.append({'type': 'E'})
             write_ultrastar(txt_path, headers, generated_items)
             print("[Aligner] Lyrics generation and alignment completed successfully!")
             sys.exit(0)
@@ -373,21 +395,7 @@ def main():
                 item['start'] = 0
 
     print(f"[Aligner] Writing updated UltraStar TXT to {txt_path}...")
-    with open(txt_path, 'w', encoding='utf-8') as f:
-        for k, v in headers.items():
-            f.write(f"#{k}:{v}\n")
-        for item in items:
-            t = item['type']
-            if t in (':', '*', 'F', 'R', 'G'):
-                f.write(f"{t} {item['start']} {item['duration']} {item['pitch']} {item['text']}\n")
-            elif t == '-':
-                f.write(f"- {item['start']}\n")
-            elif t == 'P':
-                f.write(f"{item['value']}\n")
-            elif t == 'E':
-                f.write("E\n")
-            elif t == 'raw':
-                f.write(f"{item['original_line']}\n")
+    write_ultrastar(txt_path, headers, items)
 
     print("[Aligner] Lyrics alignment completed successfully!")
 
