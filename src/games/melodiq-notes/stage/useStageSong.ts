@@ -15,6 +15,7 @@ import { musicXmlFile, saveToNotesLibrary } from './logic/notesLibrarySync';
 import type { SaveTarget } from './logic/songLink';
 import type { ScorePartSettings } from './logic/partSettings';
 import type { TxtLyrics } from './logic/vocalLane';
+import { useSongLoads } from './useSongLoads';
 import { useStageParts } from './useStageParts';
 import { alignRecordingInBrowser, createElementRecording } from './engine/browserRecording';
 import type { StageEngine } from './engine/StageEngine';
@@ -50,17 +51,23 @@ export function useStageSong(engine: StageEngine, initial: { title: string; xml:
     kind: 'example',
     title: initial.title,
   });
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const { run, drop: dropLoad, isUntouched, loadingTitle, error, setError } = useSongLoads();
+  const loading = loadingTitle !== null;
   const [recording, setRecording] = useState<RecordingSource | null>(null);
   const [align, setAlign] = useState<AlignState>({ kind: 'none' });
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [txtLyrics, setTxtLyrics] = useState<TxtLyrics | null>(null);
   // the `.txt` is timed to the song's mix: its lyrics only follow the stage with that recording
   useEffect(() => {
     engine.setLyrics(recording?.songMix ? txtLyrics : null);
   }, [engine, recording, txtLyrics]);
-  const unsaved = useCallback(() => setSaved(false), []);
+  // bumped by every change worth saving: a save only covers what was there when it started
+  const revision = useRef(0);
+  const unsaved = useCallback(() => {
+    revision.current++;
+    setSaved(false);
+  }, []);
   const bar = useStageMarks(engine, song, unsaved);
   const { marks, offset, played, clear: clearMarks, applyStored, applyAlignment } = bar;
   const { aligner, mode: marksMode, edited } = bar;
@@ -99,7 +106,7 @@ export function useStageSong(engine: StageEngine, initial: { title: string; xml:
       setSaved(false);
       setTxtLyrics(null);
     },
-    [engine, clearMarks, seedParts],
+    [engine, clearMarks, seedParts, setError],
   );
 
   const replaceRecording = useCallback((next: RecordingSource | null) => {
@@ -109,23 +116,9 @@ export function useStageSong(engine: StageEngine, initial: { title: string; xml:
     });
   }, []);
 
-  /** Runs a load; resolves to whether it worked (the error is kept for display otherwise). */
-  const run = useCallback(async (task: () => Promise<void>) => {
-    setLoading(true);
-    try {
-      await task();
-      return true;
-    } catch (e) {
-      setError(errorText(e));
-      return false;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   const loadExample = useCallback(
     (title: string, xmlText: string) =>
-      run(async () => {
+      run(title, async () => {
         const loaded = readMusicXmlText(xmlText, title);
         show(loaded.song, loaded.xml, { kind: 'example', title });
         replaceRecording(null);
@@ -136,7 +129,7 @@ export function useStageSong(engine: StageEngine, initial: { title: string; xml:
   /** Opens a score from the device library (folder import) and remembers it for the next visit. */
   const loadDeviceSong = useCallback(
     (stored: StoredSheetMusic) =>
-      run(async () => {
+      run(stored.title, async () => {
         const loaded = loadStoredSong(stored);
         show(loaded.song, loaded.xml, {
           kind: 'device',
@@ -150,8 +143,9 @@ export function useStageSong(engine: StageEngine, initial: { title: string; xml:
 
   const loadFile = useCallback(
     (file: File) =>
-      run(async () => {
+      run(file.name, async (isWanted) => {
         const loaded = readScoreFile(file.name, await file.arrayBuffer());
+        if (!isWanted()) return;
         show(loaded.song, loaded.xml, { kind: 'file', title: loaded.song.title });
         openedFile.current = file;
         replaceRecording(null);
@@ -161,9 +155,8 @@ export function useStageSong(engine: StageEngine, initial: { title: string; xml:
 
   /** Shows a score loaded from the companion server, unless another song was chosen meanwhile. */
   const loadFromServer = useCallback(
-    (fetchScore: () => Promise<ServerScoreLoad>) => {
-      const startedAs = generation.current;
-      return run(async () => {
+    (title: string, fetchScore: () => Promise<ServerScoreLoad>) =>
+      run(title, async (isWanted) => {
         const {
           loaded,
           origin: next,
@@ -172,7 +165,7 @@ export function useStageSong(engine: StageEngine, initial: { title: string; xml:
           parts: initial,
           lyrics,
         } = await fetchScore();
-        if (startedAs !== generation.current) return;
+        if (!isWanted()) return;
         show(loaded.song, loaded.xml, next, initial);
         setTxtLyrics(lyrics ?? null);
         replaceRecording(rec);
@@ -183,32 +176,34 @@ export function useStageSong(engine: StageEngine, initial: { title: string; xml:
           applyStored(stored, next.kind === 'karaoke' ? 'karaoke' : 'notes');
           setAlign({ kind: 'done' });
         }
-      });
-    },
+      }),
     [run, show, replaceRecording, applyStored],
   );
 
   /** Opens a Melodiq song's karaoke vocals with the song's mix and computed bar marks (#566). */
   const loadKaraoke = useCallback(
-    (karaokeSong: CompanionSong) => loadFromServer(() => loadKaraokeVocals(karaokeSong)),
+    (karaokeSong: CompanionSong) =>
+      loadFromServer(karaokeSong.title, () => loadKaraokeVocals(karaokeSong)),
     [loadFromServer],
   );
 
   /** Opens a score from a song folder, with the song's mix when it has one. */
   const loadCatalogScore = useCallback(
-    (item: CatalogScore) => loadFromServer(() => loadSongScore(item.song, item.score)),
+    (item: CatalogScore) =>
+      loadFromServer(item.song.title, () => loadSongScore(item.song, item.score)),
     [loadFromServer],
   );
 
   const setRecordingFile = useCallback(
     (file: File) => {
       generation.current++;
+      dropLoad();
       replaceRecording({ name: file.name, url: URL.createObjectURL(file), local: true, file });
       clearMarks();
       setAlign({ kind: 'none' });
       setSaved(false);
     },
-    [replaceRecording, clearMarks],
+    [replaceRecording, clearMarks, dropLoad],
   );
 
   // the engine follows song, recording and its mapping
@@ -238,18 +233,20 @@ export function useStageSong(engine: StageEngine, initial: { title: string; xml:
       });
       if (!current()) return;
       applyAlignment(song, result);
-      setSaved(false);
+      unsaved();
       setAlign({ kind: 'done', tuning: result.tuning });
     } catch (e) {
       if (current()) setAlign({ kind: 'failed', error: errorText(e) });
     }
-  }, [song, recording, applyAlignment]);
+  }, [song, recording, applyAlignment, unsaved]);
 
   /** Everything goes to the song folder (#568): the score if missing, a recording, the marks. */
   const saveToServer = useCallback(
     async (target?: SaveTarget) => {
       if (!song) return;
       const savingAs = generation.current;
+      const savedRevision = revision.current;
+      setSaving(true);
       try {
         const result = await saveToNotesLibrary({
           stored,
@@ -278,12 +275,15 @@ export function useStageSong(engine: StageEngine, initial: { title: string; xml:
         if (recording?.file && result.recordingName) {
           setRecording({ name: result.recordingName, url: recording.url, local: true });
         }
-        setSaved(true);
+        // a correction made during the upload is not on the server yet
+        if (savedRevision === revision.current) setSaved(true);
       } catch (e) {
         setError(errorText(e));
+      } finally {
+        setSaving(false);
       }
     },
-    [song, stored, xml, marks, offset, recording, aligner, marksMode, edited],
+    [song, stored, xml, marks, offset, recording, aligner, marksMode, edited, setError],
   );
 
   // a stored score only needs marks or a recording; anything else needs its MusicXML to upload
@@ -306,6 +306,9 @@ export function useStageSong(engine: StageEngine, initial: { title: string; xml:
     origin,
     error,
     loading,
+    /** Title of the song being loaded, null when none is. */
+    loadingTitle,
+    isUntouched,
     recording,
     marks,
     played,
@@ -317,6 +320,7 @@ export function useStageSong(engine: StageEngine, initial: { title: string; xml:
     offset,
     align,
     saved,
+    saving,
     canExport: !!xml && !!played,
     loadExample,
     loadFile,

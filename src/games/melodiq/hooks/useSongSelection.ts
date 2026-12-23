@@ -25,7 +25,13 @@ interface UseSongSelectionArgs {
   getSongById: (id: string) => Promise<Song | undefined>;
   addToQueue: (song: SongMeta, requester?: string, requesterId?: string) => void;
   setNowPlaying: (song: SongMeta | null) => void;
-  playSongOnTV: (id: string, song: SongMeta) => Promise<void>;
+  /** Resolves false when the TV did not get the song because of a newer one. */
+  playSongOnTV: (
+    id: string,
+    song: SongMeta,
+    currentTime?: number,
+    isWanted?: () => boolean,
+  ) => Promise<boolean>;
   sendRemoteCommand: (command: TvRemoteCommand) => void;
   setFeedbackMessage: (msg: string | null) => void;
   setRestoredSong: (song: SongMeta | null) => void;
@@ -39,6 +45,8 @@ interface UseSongSelectionArgs {
 /**
  * Song selection flow: clients forward the request to the host, the host either queues the
  * song or starts it locally / on the TV. Also tracks whether playback is currently running.
+ * Starting a song takes time (its details, its files for the TV); a song picked meanwhile wins,
+ * and the older start ends without touching the host or the TV (#1301).
  */
 export function useSongSelection(a: UseSongSelectionArgs) {
   const { t } = useTranslation();
@@ -49,6 +57,8 @@ export function useSongSelection(a: UseSongSelectionArgs) {
   const remoteSongRef = useRef<SongMeta | null>(a.remoteSong);
   // The memoized song list keeps an old selectSong, which must still see a TV that joined later
   const isTVConnectedRef = useRef(a.isTVConnected);
+  /** The newest start that is not through yet; null when none is. */
+  const startingRef = useRef<symbol | null>(null);
 
   useEffect(() => {
     isTVConnectedRef.current = a.isTVConnected;
@@ -66,6 +76,9 @@ export function useSongSelection(a: UseSongSelectionArgs) {
     isPlaybackPlayingRef.current = playing;
   }, []);
 
+  /** A picked song is on its way to the host session or the TV. */
+  const isStartingSong = useCallback(() => startingRef.current !== null, []);
+
   const handleSelectSong = async (
     songMeta: SongMeta,
     forcePlay: boolean = false,
@@ -73,6 +86,8 @@ export function useSongSelection(a: UseSongSelectionArgs) {
     requester?: string,
     requesterId?: string,
   ): Promise<SongRequestOutcome | undefined> => {
+    const start = Symbol(songMeta.id);
+    const isNewest = () => startingRef.current === start;
     try {
       if (a.isClient) {
         if (!can(a.clientRole ?? undefined, 'request_song')) {
@@ -99,7 +114,9 @@ export function useSongSelection(a: UseSongSelectionArgs) {
         (Boolean(selectedSongRef.current) || Boolean(remoteSongRef.current)) &&
         isPlaybackPlayingRef.current;
 
-      const actualForcePlay = resolveForcePlay(forcePlay, isPlayingActive);
+      // A phone's request waits behind a song that is still starting; a pick on the host replaces it
+      const isBusy = isPlayingActive || (requesterId !== undefined && isStartingSong());
+      const actualForcePlay = resolveForcePlay(forcePlay, isBusy);
 
       if (!actualForcePlay) {
         a.addToQueue(songMeta, requester, requesterId);
@@ -107,6 +124,7 @@ export function useSongSelection(a: UseSongSelectionArgs) {
         return outcomeOfPlay(false);
       }
 
+      startingRef.current = start;
       if (a.restoredSong) {
         a.setRestoredSong(null);
       }
@@ -124,9 +142,11 @@ export function useSongSelection(a: UseSongSelectionArgs) {
 
       if (isTVConnectedRef.current) {
         const fullSong = await a.getSongById(songMeta.id);
+        if (!isNewest()) return undefined;
         if (fullSong) {
           // Waits for a local song's files, so the session cannot start without the TV
-          await a.playSongOnTV(songMeta.id, fullSong);
+          const isOnTv = await a.playSongOnTV(songMeta.id, fullSong, undefined, isNewest);
+          if (!isOnTv || !isNewest()) return undefined;
           a.setRemoteSong(songMeta);
           a.setSelectedSong(fullSong);
           a.setNowPlaying(songMeta);
@@ -144,13 +164,15 @@ export function useSongSelection(a: UseSongSelectionArgs) {
         } else {
           // Not in the DB and not downloading: the TV plays it from the song's own media URLs
           // (e.g. companion server); there is no host session, so no singers are set
-          await a.playSongOnTV(songMeta.id, songMeta);
+          const isOnTv = await a.playSongOnTV(songMeta.id, songMeta, undefined, isNewest);
+          if (!isOnTv || !isNewest()) return undefined;
           a.setRemoteSong(songMeta);
           a.setNowPlaying(songMeta);
         }
         return outcomeOfPlay(true);
       } else {
         const fullSong = await a.getSongById(songMeta.id);
+        if (!isNewest()) return undefined;
         if (fullSong) {
           a.setSelectedSong(fullSong);
           if (actualForcePlay) {
@@ -172,8 +194,10 @@ export function useSongSelection(a: UseSongSelectionArgs) {
     } catch (e) {
       console.error('Failed to load song', e);
       return undefined;
+    } finally {
+      if (isNewest()) startingRef.current = null;
     }
   };
 
-  return { handleSelectSong, handlePlayingChange };
+  return { handleSelectSong, handlePlayingChange, isStartingSong };
 }

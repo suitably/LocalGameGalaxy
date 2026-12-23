@@ -1075,6 +1075,7 @@
         "judge_percussion_note": "Tamburin, Kuhglocke, Klatschen und andere Percussion haben eine eigene Spur. Ohne Bewertung wird sie nur angezeigt und mitgespielt und zählt nicht zu Punkten und Trefferquote. Am Handy-Pult gibt es kein Percussion-Pad.",
         "midi_lost": "„{{name}}“ wurde getrennt. Wieder eingesteckt, aber es kommen keine Noten an? Starte den Browser neu (Firefox unter Linux erkennt ein neu eingestecktes MIDI-Gerät nicht).",
         "song_pick": "Song wählen",
+        "song_loading": "„{{title}}“ wird geladen …",
         "server_off": "Kein Nexumia-Server verbunden. Verbinde ihn in den Einstellungen, um Songs aus deiner Bibliothek zu spielen.",
         "server_error": "Server nicht erreichbar: {{error}}",
         "search": "Interpret, Titel oder Noten suchen",

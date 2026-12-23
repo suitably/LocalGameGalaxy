@@ -4,7 +4,7 @@
  * player picked another song meanwhile. A song of the device library (#697) reloads from this
  * browser. A song that is gone keeps the demo on stage.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import {
   getCompanionSong,
   hasKaraoke,
@@ -25,14 +25,12 @@ export function initialExample() {
 }
 
 export function useResumeLastSong(
-  state: Pick<StageSongState, 'origin' | 'loadCatalogScore' | 'loadKaraoke' | 'loadDeviceSong'>,
+  state: Pick<
+    StageSongState,
+    'isUntouched' | 'loadCatalogScore' | 'loadKaraoke' | 'loadDeviceSong'
+  >,
 ) {
-  const startOrigin = useRef(state.origin);
-  const current = useRef(state.origin);
-  useEffect(() => {
-    current.current = state.origin;
-  }, [state.origin]);
-  const { loadCatalogScore, loadKaraoke, loadDeviceSong } = state;
+  const { isUntouched, loadCatalogScore, loadKaraoke, loadDeviceSong } = state;
 
   useEffect(() => {
     const last = readLastSong();
@@ -43,8 +41,7 @@ export function useResumeLastSong(
         .toArray()
         .then((songs) => {
           const stored = findDeviceSong(songs, last.fileName);
-          if (stored && !cancelled && current.current === startOrigin.current)
-            void loadDeviceSong(stored);
+          if (stored && !cancelled && isUntouched()) void loadDeviceSong(stored);
         })
         .catch(() => {
           // library unavailable: the demo stays
@@ -56,8 +53,8 @@ export function useResumeLastSong(
     if (!isCompanionEnabled()) return;
     getCompanionSong(last.songId)
       .then((song) => {
-        // the player chose something else while the server answered
-        if (cancelled || current.current !== startOrigin.current) return;
+        // the player chose something else while the server answered, perhaps still loading
+        if (cancelled || !isUntouched()) return;
         if (last.kind === 'karaoke') {
           if (hasKaraoke(song)) void loadKaraoke(song);
           return;
@@ -72,5 +69,5 @@ export function useResumeLastSong(
     return () => {
       cancelled = true;
     };
-  }, [loadCatalogScore, loadKaraoke, loadDeviceSong]);
+  }, [isUntouched, loadCatalogScore, loadKaraoke, loadDeviceSong]);
 }

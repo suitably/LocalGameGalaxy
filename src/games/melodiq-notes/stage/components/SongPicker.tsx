@@ -1,4 +1,4 @@
-import { DialogContent, Tab, Tabs, Typography } from '@mui/material';
+import { Box, DialogContent, LinearProgress, Tab, Tabs, Typography } from '@mui/material';
 import ServerIcon from '@mui/icons-material/CloudOutlined';
 import DeviceIcon from '@mui/icons-material/DevicesRounded';
 import { useState } from 'react';
@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { NotesDialogFrame } from '../../components/NotesDialogFrame';
 import { isCompanionEnabled } from '../../../../lib/companion/songScoresApi';
 import { useCatalogSearch } from '../useCatalogSearch';
+import type { LoadOutcome } from '../useSongLoads';
 import type { StageSongState } from '../useStageSong';
 import { DeviceTab } from './DeviceTab';
 import { ScoreLibraryList } from './ScoreLibraryList';
@@ -29,10 +30,10 @@ export function SongPicker({ open, onClose, state }: SongPickerProps) {
   const search = useCatalogSearch();
   // a phone gets the whole screen for search, filters and results
   const fullScreen = useIsPhone();
-  // the picker stays open when loading fails, so the error below is seen
-  const closeIfLoaded = (load: Promise<boolean>) =>
-    void load.then((ok) => {
-      if (ok) onClose();
+  // stays open when loading fails (the error below is seen) or another song was tapped meanwhile
+  const closeIfLoaded = (load: Promise<LoadOutcome>) =>
+    void load.then((outcome) => {
+      if (outcome === 'shown') onClose();
     });
   return (
     <NotesDialogFrame
@@ -70,6 +71,15 @@ export function SongPicker({ open, onClose, state }: SongPickerProps) {
           sx={{ mt: 2 }}
         />
       </DialogContent>
+      {/* below the scrolling list, so it shows wherever the song was tapped */}
+      {state.loadingTitle !== null && (
+        <Box role="status" sx={{ flexShrink: 0 }}>
+          <LinearProgress aria-hidden />
+          <Typography variant="body2" noWrap sx={{ px: 3, py: 1 }}>
+            {k('song_loading', { title: state.loadingTitle })}
+          </Typography>
+        </Box>
+      )}
     </NotesDialogFrame>
   );
 }

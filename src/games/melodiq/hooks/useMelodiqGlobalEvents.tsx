@@ -22,7 +22,7 @@ interface UseMelodiqGlobalEventsProps {
   lastEvent: TVEvent | null;
   /** Starts the next queue entry after a TV song ended, or resets the playing state. */
   advanceAfterTvSong: () => void;
-  playSongOnTV: (id: string, song: SongMeta, currentTime?: number) => Promise<void>;
+  playSongOnTV: (id: string, song: SongMeta, currentTime?: number) => Promise<unknown>;
   setRemoteSong: (song: SongMeta | null) => void;
   setFeedbackMessage: (msg: string | null) => void;
   handleSelectSong: (
