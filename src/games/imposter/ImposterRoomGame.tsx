@@ -6,13 +6,14 @@
  */
 import React, { useCallback } from 'react';
 import { Box, Button, Typography } from '@mui/material';
+import ReplayIcon from '@mui/icons-material/ReplayRounded';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
 import { PartyRoomConnecting, PartyRoomNotices, SkipAwayPlayers } from '../../modules/party';
 import { GameSetup } from './components/GameSetup';
+import { ImposterResult } from './components/ImposterResult';
 import { RoomCard } from './components/room/RoomCard';
 import { RoomCountdown } from './components/room/RoomCountdown';
-import { RoomResult } from './components/room/RoomResult';
 import { RoomVote } from './components/room/RoomVote';
 import { useImposterRoom } from './hooks/useImposterRoom';
 import { LoadingState } from '../../components/common/LoadingState';
@@ -93,11 +94,18 @@ export const ImposterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
         );
       case 'RESULT':
         return view.result ? (
-          <RoomResult
-            view={view}
-            result={view.result}
-            onNewRound={isHost ? () => dispatch({ type: 'NEW_ROUND' }) : undefined}
-          />
+          <ImposterResult players={view.players} result={view.result}>
+            {isHost && (
+              <Button
+                variant="contained"
+                size="large"
+                startIcon={<ReplayIcon />}
+                onClick={() => dispatch({ type: 'NEW_ROUND' })}
+              >
+                {t('games.imposter.room.new_round')}
+              </Button>
+            )}
+          </ImposterResult>
         ) : null;
       default:
         return null;

@@ -1,7 +1,8 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { defaultPlayerNames } from '../../lib/defaultPlayerName';
-import { Box } from '@mui/material';
+import { Box, Button } from '@mui/material';
 import InfoOutlinedIcon from '@mui/icons-material/InfoRounded';
+import ReplayIcon from '@mui/icons-material/ReplayRounded';
 import GroupAddRoundedIcon from '@mui/icons-material/GroupAddRounded';
 import { useTranslation } from 'react-i18next';
 import { GameSetup } from './components/GameSetup';
@@ -9,8 +10,9 @@ import { HandoverView } from './components/HandoverView';
 import { GameTimer } from './components/GameTimer';
 import { VotingView } from './components/VotingView';
 import { GameInfoDialog } from './components/GameInfoDialog';
-import { ImposterResultView } from './components/ImposterResultView';
+import { ImposterResult } from './components/ImposterResult';
 import { useImposterGameState } from './hooks/useImposterGameState';
+import { roundResult } from './logic/roundResult';
 import { seedImposterDatabase } from './logic/dbSeeder';
 import { usePageTitle } from '../../context/titleContextCore';
 import { useHeaderLayout } from '../../context/headerLayoutContextCore';
@@ -84,6 +86,7 @@ export const ImposterGame: React.FC = () => {
     isWaiting,
     continueRound,
     startGame,
+    nextRound,
     nextHandover,
     saveClock,
     goToVoting,
@@ -136,11 +139,19 @@ export const ImposterGame: React.FC = () => {
         return <VotingView players={gameState.players} onSelectPlayer={handleKick} />;
       case 'RESULT':
         return (
-          <ImposterResultView
-            players={gameState.players}
-            winner={gameState.winner}
-            onPlayAgain={resetGame}
-          />
+          <ImposterResult players={gameState.players} result={roundResult(gameState)}>
+            <Button
+              variant="contained"
+              size="large"
+              startIcon={<ReplayIcon />}
+              onClick={() => void nextRound()}
+            >
+              {t('games.imposter.result.next_round')}
+            </Button>
+            <Button size="large" onClick={resetGame}>
+              {t('games.imposter.result.change_setup')}
+            </Button>
+          </ImposterResult>
         );
       default:
         return null;

@@ -14,7 +14,8 @@
 ## 2. Game Phase State Machine
 
 ```
-LOBBY → HANDOVER → TIMER → VOTING → RESULT → LOBBY (replay)
+LOBBY → HANDOVER → TIMER → VOTING → RESULT → HANDOVER (next round)
+                                           → LOBBY (change setup)
 ```
 
 | Phase      | Description                                                     |
@@ -23,7 +24,7 @@ LOBBY → HANDOVER → TIMER → VOTING → RESULT → LOBBY (replay)
 | `HANDOVER` | Pass-device flow — each player privately sees their secret word |
 | `TIMER`    | Live countdown, players describe their words simultaneously     |
 | `VOTING`   | Players vote on who the Imposter is                             |
-| `RESULT`   | Winner announced (IMPOSTERS or NORMAL players)                  |
+| `RESULT`   | Winner, all imposters, the word and the hint                    |
 
 ---
 
@@ -37,6 +38,7 @@ ImposterGame.tsx               ← Root; manages GameState, database seeding, lo
 │   └── SecretWord.tsx         ← the open card's text, the same look for every role (also room/RoomCard.tsx)
 ├── GameTimer.tsx              ← TIMER phase: countdown display, pause/resume
 ├── VotingView.tsx             ← VOTING phase: tap-to-vote player elimination UI
+├── ImposterResult.tsx         ← RESULT phase: winner, all imposters, word and hint; the same component ends a party-room round (#1376)
 └── GameInfoDialog.tsx         ← Rules explanation dialog (auto-opens on first visit)
 ```
 
@@ -61,6 +63,8 @@ interface GameState {
   winner: 'IMPOSTERS' | 'NORMAL' | null;
 }
 ```
+
+"Next round" on the result (`nextRound` in `hooks/useImposterGameState.ts`) deals again at once with the players and settings of the finished round; "Change setup" goes back to `LOBBY`.
 
 ---
 

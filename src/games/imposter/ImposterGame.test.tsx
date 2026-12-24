@@ -4,10 +4,12 @@ import { createTheme, ThemeProvider } from '@mui/material/styles';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ImposterStartOptions } from './hooks/useImposterSetupState';
+import { STORAGE_KEYS } from '../../lib/storage';
 import { piecePalette } from '../../lib/themeTokens';
 import { ImposterGame } from './ImposterGame';
 
 const header = vi.hoisted(() => ({ setMenuItems: () => {}, setHomeAction: () => {} }));
+const setup = vi.hoisted(() => ({ categories: [], imposterCount: 1, timerLength: 60 }));
 vi.mock('../../context/headerLayoutContextCore', () => ({ useHeaderLayout: () => header }));
 vi.mock('../../context/titleContextCore', () => ({ usePageTitle: () => {} }));
 vi.mock('../../modules/party', () => ({ useInvitePlayers: () => () => {} }));
@@ -17,9 +19,7 @@ vi.mock('./logic/pickWordPair', () => ({
 }));
 vi.mock('./components/GameSetup', () => ({
   GameSetup: ({ onStartGame }: { onStartGame: (o: ImposterStartOptions) => void }) => (
-    <button onClick={() => onStartGame({ categories: [], imposterCount: 1, timerLength: 60 })}>
-      setup
-    </button>
+    <button onClick={() => onStartGame({ ...setup })}>setup</button>
   ),
 }));
 vi.mock('react-i18next', async (original) => {
@@ -63,6 +63,7 @@ beforeEach(async () => {
   vi.useFakeTimers();
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   localStorage.clear();
+  setup.imposterCount = 1;
   await open();
   await press('setup');
 });
@@ -111,5 +112,76 @@ describe('Imposter round after a reload', () => {
     expect(text()).toBe('setup');
     await reload();
     expect(text()).toBe('setup');
+  });
+});
+
+/** Reads every card and goes to the vote; returns who got the hint instead of the word. */
+const playToVote = async () => {
+  const imposters: string[] = [];
+  const innocents: string[] = [];
+  for (let i = 0; i < 3; i++) {
+    const name = text()!.match(/pass_to (.+?)games\./)![1];
+    await press('games.werewolf.reveal_role');
+    (text()!.includes('you_are_imposter') ? imposters : innocents).push(name);
+    await press('games.imposter.handover.understood');
+  }
+  tick(60);
+  return { imposters, innocents };
+};
+const vote = (name: string) =>
+  act(async () =>
+    [...document.querySelectorAll<HTMLElement>('[role="button"]')]
+      .find((b) => b.textContent === name)!
+      .click(),
+  );
+
+describe('the end of an Imposter round on one device (#1376)', () => {
+  it('names the imposter and the word when the wrong person was suspected', async () => {
+    const { imposters, innocents } = await playToVote();
+    await vote(innocents[0]);
+    expect(text()).toContain('games.imposter.result.imposters_win');
+    expect(text()).toContain(`games.imposter.result.imposter_was 1 ${imposters[0]}`);
+    expect(text()).toContain('games.imposter.result.word_was SECRET CLUE');
+  });
+
+  it('names the imposter once and the word when the group was right', async () => {
+    const { imposters } = await playToVote();
+    await vote(imposters[0]);
+    expect(text()).toContain('games.imposter.result.innocents_win');
+    expect(text()!.split(imposters[0])).toHaveLength(2);
+    expect(text()).toContain('games.imposter.result.word_was SECRET CLUE');
+  });
+
+  it('names all imposters, also when one of them was caught', async () => {
+    await playToVote();
+    await vote('Player 1');
+    await press('games.imposter.result.change_setup');
+    setup.imposterCount = 2;
+    await press('setup');
+    const { imposters } = await playToVote();
+    await vote(imposters[1]);
+    expect(text()).toContain(
+      `games.imposter.result.imposter_was 2 ${imposters[0]} and ${imposters[1]}`,
+    );
+  });
+
+  it('starts the next round at once with the players and settings of the last one', async () => {
+    // Another game changes the shared player list while the round waits.
+    localStorage.setItem(
+      STORAGE_KEYS.LOCAL_ROSTER,
+      JSON.stringify(['Xena', 'Yves', 'Zoe', 'Wim'].map((name) => ({ name }))),
+    );
+    await reload();
+    await press('common.savedRound.continue');
+    const first = await playToVote();
+    const everybody = [...first.imposters, ...first.innocents].sort();
+    await vote(first.innocents[0]);
+    await press('games.imposter.result.next_round');
+    expect(text()).toContain('games.imposter.handover.pass_to');
+    expect(text()).not.toMatch(/SECRET|CLUE/);
+    const next = await playToVote();
+    expect(next.imposters).toHaveLength(1);
+    expect([...next.imposters, ...next.innocents].sort()).toEqual(everybody);
+    expect(text()).toContain('games.imposter.game.kick_title');
   });
 });
