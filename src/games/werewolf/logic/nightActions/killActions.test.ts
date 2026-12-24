@@ -102,6 +102,30 @@ describe('handleKill', () => {
     const next = applyNightAction(stateOf(players), { type: 'KILL', targetId: 'e' }, 'WEREWOLF');
     expect(next.nightActionLog).toEqual(['e']);
   });
+
+  it('spends the witch poison and keeps her heal potion (#1382)', () => {
+    const players = [...base(), mk('wi', 'WITCH', { hasHealPotion: true, hasKillPotion: true })];
+    const next = applyNightAction(stateOf(players), { type: 'KILL', targetId: 'v1' }, 'WITCH');
+    expect(next.nightActionLog).toEqual(['v1']);
+    expect(byId(next, 'wi').powerState).toEqual({ hasHealPotion: true, hasKillPotion: false });
+  });
+
+  it('spends the witch poison on a target who is not at home', () => {
+    const players = [
+      ...base(),
+      mk('m', 'DORFMATRATZE', { sleepingAt: 'v1' }),
+      mk('wi', 'WITCH', { hasKillPotion: true }),
+    ];
+    const next = applyNightAction(stateOf(players), { type: 'KILL', targetId: 'm' }, 'WITCH');
+    expect(next.nightActionLog).toEqual([]);
+    expect(byId(next, 'wi').powerState.hasKillPotion).toBe(false);
+  });
+
+  it('keeps the witch poison when the werewolves kill', () => {
+    const players = [...base(), mk('wi', 'WITCH', { hasKillPotion: true })];
+    const next = applyNightAction(stateOf(players), { type: 'KILL', targetId: 'v1' }, 'WEREWOLF');
+    expect(byId(next, 'wi').powerState.hasKillPotion).toBe(true);
+  });
 });
 
 describe('handleInfect', () => {
