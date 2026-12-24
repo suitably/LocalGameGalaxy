@@ -5,7 +5,8 @@
  * turn it is to roll, who is done with the current roll, and every player's score summary. After
  * a roll everyone crosses (or not) and taps "done"; once all are done the next player rolls.
  * A row a player closes (crossing its lock number) is closed for everybody: the other sheets lock
- * it too (`rowsToLock`); two closed rows or four misses end the game.
+ * it too (`rowsToLock`); two closed rows or four misses end the game. Both follow the sheets: a
+ * miss or a closed row taken back lets the game go on and opens the row again (`rowsToRelease`).
  */
 import { calculateTotalScore, hasLockBonus, INITIAL_DICE } from './qwixxReducer';
 import { getSheetRows } from './sheetDefinitions';
@@ -62,6 +63,7 @@ const COLORS: RowColor[] = ['red', 'yellow', 'green', 'blue'];
 function closedOnSheet(sheet: PlayerSheet, color: RowColor): boolean {
   const row = sheet[color];
   const rows = getSheetRows(sheet.sheetType || 'classic', sheet.presetIndex, sheet.customRows);
+  if (row.lockedByRoom) return false;
   const def = rows.find((r) => r.id === color) ?? rows.find((r) => r.defaultColor === color);
   return !!def && hasLockBonus(def, row, sheet.sheetType);
 }
@@ -86,10 +88,20 @@ export function closedRows(state: Pick<QwixxRoomState, 'boards'>): RowColor[] {
   return [...new Set(Object.values(state.boards).flatMap((b) => b.locked))];
 }
 
+function closedByOthers(state: QwixxRoomState, myId: string): RowColor[] {
+  const others = Object.fromEntries(Object.entries(state.boards).filter(([id]) => id !== myId));
+  return closedRows({ boards: others });
+}
+
 /** Rows other players closed that are still open on this sheet: lock them (no bonus). */
 export function rowsToLock(sheet: PlayerSheet, state: QwixxRoomState, myId: string): RowColor[] {
-  const others = Object.fromEntries(Object.entries(state.boards).filter(([id]) => id !== myId));
-  return closedRows({ boards: others }).filter((c) => !sheet[c].isLocked);
+  return closedByOthers(state, myId).filter((c) => !sheet[c].isLocked);
+}
+
+/** Rows locked here only for the room that nobody else has closed any more: open them again. */
+export function rowsToRelease(sheet: PlayerSheet, state: QwixxRoomState, myId: string): RowColor[] {
+  const closed = closedByOthers(state, myId);
+  return COLORS.filter((c) => sheet[c].isLocked && sheet[c].lockedByRoom && !closed.includes(c));
 }
 
 function gameOver(boards: Record<string, QwixxBoardSummary>): boolean {
@@ -145,7 +157,7 @@ export function qwixxRoomReducer(state: QwixxRoomState, action: QwixxRoomAction)
       )
         return state;
       const boards = { ...state.boards, [action.playerId]: action.summary };
-      return { ...state, boards, isGameOver: state.isGameOver || gameOver(boards) };
+      return { ...state, boards, isGameOver: gameOver(boards) };
     }
     default:
       return state;

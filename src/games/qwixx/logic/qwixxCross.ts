@@ -12,6 +12,7 @@ import {
   canLockRow,
   canUncrossNumber,
   lacksCrossesForLock,
+  openRow,
 } from './qwixxRules';
 
 type CrossNumberAction = Extract<QwixxAction, { type: 'CROSS_NUMBER' }>;
@@ -273,11 +274,7 @@ export function crossNumber(
         );
         updatedSheet = {
           ...updatedSheet,
-          [effect.targetColor]: {
-            ...target,
-            crossed: targetCrossed,
-            isLocked: false,
-          },
+          [effect.targetColor]: openRow(left),
           partnerCrosses: rest,
         };
       }
