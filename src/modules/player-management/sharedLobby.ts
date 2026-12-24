@@ -3,6 +3,7 @@ import { storage, STORAGE_KEYS } from '../../lib/storage';
 import {
   mergeIntoRoster,
   parseRoster,
+  renameInRoster,
   rosterForGame,
   shownRosterCount,
   type RosterPlayer,
@@ -43,7 +44,8 @@ export const openSharedLobby = (
   const save = (next: LobbyPlayerItem[]) => {
     if (next === saved && !migrationPending) return;
     if (next !== saved) {
-      roster = mergeIntoRoster(roster, next, shownCount, view.scope);
+      const renamed = renameInRoster(roster, saved, next);
+      roster = mergeIntoRoster(renamed, next, shownCount, view.scope);
       shownCount = next.length;
       saved = next;
     }

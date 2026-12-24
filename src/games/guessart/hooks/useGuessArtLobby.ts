@@ -17,6 +17,7 @@ export const useGuessArtLobby = () => {
     players: lobbyPlayers,
     addPlayer,
     removePlayer,
+    renamePlayer,
     togglePlayerRemote,
     hasMinPlayers,
   } = useLobbyPlayers({
@@ -123,6 +124,7 @@ export const useGuessArtLobby = () => {
     addPlayer,
     togglePlayerRemote,
     removePlayer,
+    renamePlayer,
     activeGames,
     loadingGames,
     createGame,

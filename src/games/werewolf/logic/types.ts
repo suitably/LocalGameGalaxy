@@ -120,6 +120,7 @@ export interface Player {
 export type Action =
   | { type: 'ADD_PLAYER'; name: string }
   | { type: 'REMOVE_PLAYER'; id: PlayerId }
+  | { type: 'RENAME_PLAYER'; id: PlayerId; name: string }
   | { type: 'CLEAR_ALL_PLAYERS' }
   | { type: 'START_GAME'; roles: Role[] }
   | { type: 'NEXT_PHASE' }

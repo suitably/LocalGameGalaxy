@@ -15,6 +15,7 @@ interface SetupViewProps {
   settings: WhisperwordSettings;
   onAddPlayer: (name: string) => void;
   onRemovePlayer: (name: string, index?: number) => void;
+  onRenamePlayer: (index: number, name: string) => void;
   onChange: (patch: Partial<WhisperwordSettings>) => void;
   onStart: () => void;
 }
@@ -57,6 +58,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
   settings,
   onAddPlayer,
   onRemovePlayer,
+  onRenamePlayer,
   onChange,
   onStart,
 }) => {
@@ -69,6 +71,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
         players={players}
         onAddPlayer={onAddPlayer}
         onRemovePlayer={onRemovePlayer}
+        onRenamePlayer={onRenamePlayer}
         minPlayers={MIN_PLAYERS}
         maxPlayers={MAX_PLAYERS}
         sx={{ mb: 3 }}

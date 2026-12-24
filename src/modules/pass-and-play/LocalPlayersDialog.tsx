@@ -1,7 +1,8 @@
 /**
  * Who plays on this device: names for a pass-and-play game [ID: MOD-PASS-AND-PLAY-PLAYERS]
  *
- * Applying the list starts a new game, so the dialog says so on its button.
+ * Other names alone keep the running game. Adding or removing a player starts a new one, so the
+ * button says so.
  */
 import React, { useState } from 'react';
 import { Button, Dialog, DialogActions, DialogContent } from '@mui/material';
@@ -10,6 +11,7 @@ import {
   addPlayerToLobby,
   PlayerManagerCard,
   removePlayerFromLobby,
+  renamePlayerInLobby,
   type LobbyPlayerItem,
 } from '../player-management';
 
@@ -17,7 +19,10 @@ interface LocalPlayersDialogProps {
   open: boolean;
   names: string[];
   maxPlayers?: number;
+  /** Somebody was added or removed: these players start over. */
   onApply: (names: string[]) => void;
+  /** The same players in the same order, maybe with other names. */
+  onRename: (names: string[]) => void;
   onClose: () => void;
 }
 
@@ -25,10 +30,15 @@ const LocalPlayersForm: React.FC<Omit<LocalPlayersDialogProps, 'open'>> = ({
   names,
   maxPlayers,
   onApply,
+  onRename,
   onClose,
 }) => {
   const { t } = useTranslation();
-  const [players, setPlayers] = useState<LobbyPlayerItem[]>(() => names.map((name) => ({ name })));
+  const [players, setPlayers] = useState<LobbyPlayerItem[]>(() =>
+    names.map((name, index) => ({ name, id: String(index) })),
+  );
+  const samePlayers =
+    players.length === names.length && players.every((p, index) => p.id === String(index));
   return (
     <>
       <DialogContent sx={{ p: 1 }}>
@@ -47,6 +57,9 @@ const LocalPlayersForm: React.FC<Omit<LocalPlayersDialogProps, 'open'>> = ({
           onRemovePlayer={(name, index) =>
             setPlayers((prev) => removePlayerFromLobby(prev, index ?? name))
           }
+          onRenamePlayer={(index, name) =>
+            setPlayers((prev) => renamePlayerInLobby(prev, index, name).players)
+          }
         />
       </DialogContent>
       <DialogActions sx={{ px: 2, pb: 2 }}>
@@ -56,10 +69,10 @@ const LocalPlayersForm: React.FC<Omit<LocalPlayersDialogProps, 'open'>> = ({
         <Button
           variant="contained"
           disabled={players.length === 0}
-          onClick={() => onApply(players.map((p) => p.name))}
+          onClick={() => (samePlayers ? onRename : onApply)(players.map((p) => p.name))}
           sx={{ minHeight: 44, fontWeight: 800 }}
         >
-          {t('common.passAndPlay.playersApply')}
+          {t(samePlayers ? 'common.save' : 'common.passAndPlay.playersApply')}
         </Button>
       </DialogActions>
     </>

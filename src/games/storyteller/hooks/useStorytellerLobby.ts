@@ -18,6 +18,7 @@ export const useStorytellerLobby = () => {
     players: lobbyPlayers,
     addPlayer,
     removePlayer,
+    renamePlayer,
     togglePlayerRemote,
     hasMinPlayers,
   } = useLobbyPlayers({
@@ -103,6 +104,7 @@ export const useStorytellerLobby = () => {
     loadingGames,
     addPlayer,
     removePlayer,
+    renamePlayer,
     togglePlayerRemote,
     hasMinPlayers,
     updateModifier,

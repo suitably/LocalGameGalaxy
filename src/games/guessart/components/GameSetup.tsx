@@ -27,6 +27,7 @@ interface GameSetupProps {
   onAddPlayer: (name: string, isRemote?: boolean) => boolean;
   onToggleRemote?: (name: string) => void;
   onRemovePlayer: (name: string) => void;
+  onRenamePlayer: (index: number, name: string) => void;
   onStartGame: (options: { name?: string; language: string; manualWordMode: boolean }) => void;
   activeGames: GuessArtGameRecord[];
   onResumeGame: (gameId: string) => void;
@@ -42,6 +43,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
   players,
   onAddPlayer,
   onRemovePlayer,
+  onRenamePlayer,
   onToggleRemote,
   onStartGame,
   activeGames,
@@ -150,6 +152,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
         players={players}
         onAddPlayer={onAddPlayer}
         onRemovePlayer={(val) => onRemovePlayer(String(val))}
+        onRenamePlayer={onRenamePlayer}
         onToggleRemote={onToggleRemote}
         title={t('guessart.playersTitle')}
         placeholder={t('guessart.playerNamePlaceholder')}

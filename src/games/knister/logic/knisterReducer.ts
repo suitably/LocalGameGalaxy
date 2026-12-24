@@ -185,6 +185,14 @@ export function knisterReducer(state: KnisterState, action: KnisterAction): Knis
       };
     }
 
+    case 'RENAME_PLAYERS': {
+      if (action.names.length !== state.players.length) return state;
+      return {
+        ...state,
+        players: state.players.map((p, i) => ({ ...p, name: action.names[i] })),
+      };
+    }
+
     case 'SWITCH_PLAYER': {
       if (action.index >= 0 && action.index < state.players.length) {
         return {

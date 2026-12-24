@@ -69,6 +69,7 @@ export const KniffelGame: React.FC = () => {
     activeIndex: state.activePlayerIndex,
     onSwitch: useCallback((index: number) => dispatch({ type: 'SWITCH_PLAYER', index }), []),
     onSetPlayers: useCallback((names: string[]) => dispatch({ type: 'SET_PLAYERS', names }), []),
+    onRenamePlayers: (names) => dispatch({ type: 'RENAME_PLAYERS', names }),
   });
 
   const onInvite = useInvitePlayers('kniffel');
@@ -128,6 +129,7 @@ export const KniffelGame: React.FC = () => {
             rollCount={state.rollCount}
             onScoreCategory={handleScoreCategory}
             onSwitchPlayer={turns.switchTo}
+            onRenamePlayer={turns.renamePlayer}
             disabled={state.isGameOver}
             showDice={showDice}
           />

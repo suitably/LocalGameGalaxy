@@ -31,6 +31,7 @@ export const ImposterGame: React.FC = () => {
     players: lobbyPlayers,
     addPlayer,
     removePlayer,
+    renamePlayer,
   } = useLobbyPlayers({
     shared: true,
     storageKey: STORAGE_KEYS.IMPOSTER_SETUP_PLAYERS,
@@ -93,6 +94,7 @@ export const ImposterGame: React.FC = () => {
             players={lobbyPlayers}
             onAddPlayer={addPlayer}
             onRemovePlayer={removePlayer}
+            onRenamePlayer={renamePlayer}
             onStartGame={startGame}
           />
         );

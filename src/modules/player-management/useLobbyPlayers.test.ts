@@ -41,7 +41,7 @@ describe('Player Management Logic', () => {
       const result = addPlayerToLobby(initialPlayers, 'Spieler 3');
       expect(result.success).toBe(true);
       expect(result.players).toHaveLength(3);
-      expect(result.players[2]).toEqual({ name: 'Spieler 3', isRemote: false });
+      expect(result.players[2]).toEqual({ name: 'Spieler 3', isRemote: false, typed: true });
     });
 
     it('rejects empty or whitespace-only names', () => {
@@ -52,13 +52,11 @@ describe('Player Management Logic', () => {
     });
 
     it('rejects case-insensitive duplicate names', () => {
-      const result1 = addPlayerToLobby(initialPlayers, 'spieler 1');
-      expect(result1.success).toBe(false);
-      expect(result1.reason).toBe('duplicate');
-
-      const result2 = addPlayerToLobby(initialPlayers, 'SPIELER 2  ');
-      expect(result2.success).toBe(false);
-      expect(result2.reason).toBe('duplicate');
+      for (const name of ['anna', 'ANNA  ']) {
+        const result = addPlayerToLobby([{ name: 'Anna' }], name);
+        expect(result.success).toBe(false);
+        expect(result.reason).toBe('duplicate');
+      }
     });
 
     it('respects maxPlayers option', () => {

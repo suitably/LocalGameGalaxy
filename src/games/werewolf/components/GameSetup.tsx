@@ -17,6 +17,7 @@ interface GameSetupProps {
   customRoles: RoleDefinition[];
   onAddPlayer: (name: string) => void;
   onRemovePlayer: (id: string) => void;
+  onRenamePlayer: (id: string, name: string) => void;
   onClearAllPlayers: () => void;
   onStartGame: (roles: Role[]) => void;
   onSaveCustomRoles: (roles: RoleDefinition[]) => void;
@@ -27,6 +28,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
   customRoles = [],
   onAddPlayer,
   onRemovePlayer,
+  onRenamePlayer,
   onStartGame,
   onSaveCustomRoles,
 }) => {
@@ -46,13 +48,15 @@ export const GameSetup: React.FC<GameSetupProps> = ({
   return (
     <Box maxWidth="sm" mx="auto">
       <PlayerManagerCard
-        players={players.map((p) => ({ name: p.name }))}
+        // The list starts empty, so every name in it was typed.
+        players={players.map((p) => ({ name: p.name, typed: true }))}
         onAddPlayer={onAddPlayer}
         onRemovePlayer={(name, index) => {
           const target =
             typeof index === 'number' ? players[index] : players.find((p) => p.name === name);
           if (target) onRemovePlayer(target.id);
         }}
+        onRenamePlayer={(index, name) => onRenamePlayer(players[index].id, name)}
         minPlayers={4}
         maxPlayers={30}
         sx={{ mb: 3 }}

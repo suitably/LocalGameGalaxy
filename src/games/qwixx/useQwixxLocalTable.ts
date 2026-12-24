@@ -11,6 +11,7 @@ import { createInitialSheet } from './logic/qwixxReducer';
 import {
   isQwixxTable,
   openSheet,
+  renameTable,
   resetTable,
   tableFromNames,
   tableScores,
@@ -43,6 +44,15 @@ export function useQwixxLocalTable(mySheet: PlayerSheet, loadSheet: (sheet: Play
       loadSheet(next.sheets[0]);
     },
     [mySheet, loadSheet],
+  );
+
+  /** Same players, other names: sheets and turn stay. */
+  const renamePlayers = useCallback(
+    (names: string[]) => {
+      if (table) setTable(renameTable(table, names));
+      loadSheet({ ...mySheet, name: names[table?.activeIndex ?? 0] ?? mySheet.name });
+    },
+    [table, mySheet, loadSheet],
   );
 
   const open = useCallback(
@@ -83,6 +93,7 @@ export function useQwixxLocalTable(mySheet: PlayerSheet, loadSheet: (sheet: Play
     players,
     handover,
     setPlayers,
+    renamePlayers,
     newGame,
   };
 }

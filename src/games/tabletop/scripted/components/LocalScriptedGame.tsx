@@ -74,6 +74,7 @@ export const LocalScriptedGame: React.FC<{ scriptId: string }> = ({ scriptId }) 
           players={lobby.players}
           onAddPlayer={lobby.addPlayer}
           onRemovePlayer={lobby.removePlayer}
+          onRenamePlayer={lobby.renamePlayer}
           minPlayers={script.minPlayers}
           maxPlayers={script.maxPlayers}
           description={t('games.tabletop.scripted.setup.players', {

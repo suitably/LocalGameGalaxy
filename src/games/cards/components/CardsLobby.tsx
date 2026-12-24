@@ -25,6 +25,7 @@ export const CardsLobby: React.FC<CardsLobbyProps> = ({ onStartGame }) => {
     players: lobbyPlayers,
     addPlayer,
     removePlayer,
+    renamePlayer,
     hasMinPlayers,
   } = useLobbyPlayers({
     shared: true,
@@ -95,6 +96,7 @@ export const CardsLobby: React.FC<CardsLobbyProps> = ({ onStartGame }) => {
         players={lobbyPlayers}
         onAddPlayer={addPlayer}
         onRemovePlayer={removePlayer}
+        onRenamePlayer={renamePlayer}
         minPlayers={2}
         maxPlayers={10}
         sx={{ mb: 3 }}
