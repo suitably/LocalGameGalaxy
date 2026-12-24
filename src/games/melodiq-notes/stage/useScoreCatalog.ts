@@ -35,8 +35,9 @@ export function useScoreCatalog() {
   );
   useEffect(() => {
     if (!hasPairedServer()) return;
-    void reload();
     const timer = setTimeout(() => setSlow(true), SLOW_MS);
+    // an answer in time ends the wait, else the tab would change under the player's finger
+    void reload().finally(() => clearTimeout(timer));
     return () => clearTimeout(timer);
   }, [reload]);
 

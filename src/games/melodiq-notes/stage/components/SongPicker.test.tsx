@@ -124,6 +124,15 @@ describe('with a paired server', () => {
     expect(text()).toContain(LIBRARY);
   });
 
+  it('stays on the library while the player looks through it', async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(() => answer([]));
+    await openPicker();
+    expect(text()).toContain(LIBRARY);
+    await act(async () => vi.advanceTimersByTime(5000));
+    expect(tab()).toBe('Server');
+  });
+
   it.each([
     ['does not answer', () => Promise.reject(new TypeError('Failed to fetch')), 'Failed to fetch'],
     ['refuses the key', () => answer({ error: 'Unauthorized.' }, 401), 'Unauthorized'],
