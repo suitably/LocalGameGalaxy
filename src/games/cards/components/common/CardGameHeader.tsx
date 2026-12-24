@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Typography } from '@mui/material';
 import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded';
+import PostAddRoundedIcon from '@mui/icons-material/PostAddRounded';
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
 import UndoRoundedIcon from '@mui/icons-material/UndoRounded';
 import { useTranslation } from 'react-i18next';
@@ -10,33 +11,34 @@ import { ConfirmDialog } from '../../../../components/common/ConfirmDialog';
 interface CardGameHeaderProps {
   /** Round indicator, e.g. "Runde 3". The game name lives in GlobalHeader only. */
   roundLabel: string;
-  onExit: () => void;
+  /** Asks, then goes to the setup. */
+  onNewGame: () => void;
   onRestart: () => void;
   onHistory?: () => void;
   onUndo?: () => void;
 }
 
 /**
- * Round indicator for all card trackers. Back (to the lobby), undo, history and restart live in
- * the GlobalHeader: the back arrow is the header's home action, undo stays visible on phones,
- * history and restart collapse into the overflow menu. Restart asks for confirmation first.
+ * Round indicator for all card trackers. Undo, history, restart and new game live in the
+ * GlobalHeader: undo stays visible on phones, the others collapse into the overflow menu. The
+ * header's own button leaves the page, the sheet stays saved. Restart asks for confirmation first.
  */
 export const CardGameHeader: React.FC<CardGameHeaderProps> = ({
   roundLabel,
-  onExit,
+  onNewGame,
   onRestart,
   onHistory,
   onUndo,
 }) => {
   const { t } = useTranslation();
-  const { setMenuItems, setHomeAction } = useHeaderLayout();
+  const { setMenuItems } = useHeaderLayout();
   const [confirmRestart, setConfirmRestart] = useState(false);
 
   // The header context keeps menu items while their labels are unchanged, so actions read
   // the latest callbacks through a ref instead of capturing them.
-  const callbacks = useRef({ onExit, onRestart, onHistory, onUndo });
+  const callbacks = useRef({ onNewGame, onRestart, onHistory, onUndo });
   useEffect(() => {
-    callbacks.current = { onExit, onRestart, onHistory, onUndo };
+    callbacks.current = { onNewGame, onRestart, onHistory, onUndo };
   });
 
   const canUndo = Boolean(onUndo);
@@ -62,16 +64,15 @@ export const CardGameHeader: React.FC<CardGameHeaderProps> = ({
         icon: <ReplayRoundedIcon />,
         action: () => setConfirmRestart(true),
       },
+      {
+        label: t('games.cards.new_game'),
+        icon: <PostAddRoundedIcon />,
+        action: () => callbacks.current.onNewGame(),
+      },
     ]);
   }, [t, setMenuItems, canUndo, canShowHistory]);
 
-  useEffect(() => {
-    setHomeAction(() => callbacks.current.onExit());
-    return () => {
-      setHomeAction(null);
-      setMenuItems([]);
-    };
-  }, [setHomeAction, setMenuItems]);
+  useEffect(() => () => setMenuItems([]), [setMenuItems]);
 
   return (
     <>

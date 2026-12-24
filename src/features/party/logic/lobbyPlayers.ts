@@ -17,3 +17,11 @@ export const isAloneInRoom = (
   players: readonly PartyPlayer[],
   stammtisch: { isStammtisch: boolean; othersHere: boolean },
 ): boolean => (stammtisch.isStammtisch ? !stammtisch.othersHere : players.length <= 1);
+
+/** Names of the others a running game ends for: neither watching nor away. */
+export const otherPlayerNames = (
+  players: readonly PartyPlayer[],
+  myId: string,
+  isAway: (playerId: string) => boolean,
+): string[] =>
+  players.filter((p) => p.id !== myId && !p.spectator && !isAway(p.id)).map((p) => p.name);

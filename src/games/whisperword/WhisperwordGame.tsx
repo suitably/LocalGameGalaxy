@@ -12,6 +12,7 @@ import { useLobbyPlayers } from '../../modules/player-management';
 import { defaultPlayerNames } from '../../lib/defaultPlayerName';
 import { STORAGE_KEYS } from '../../lib/storage';
 import { GameLayout } from '../../components/Layout/GameLayout';
+import { SavedRoundCard } from '../../components/games/SavedRoundCard';
 import { AccuseView } from './components/AccuseView';
 import { InfoDialog } from './components/InfoDialog';
 import { QuestionView } from './components/QuestionView';
@@ -55,6 +56,9 @@ export const WhisperwordGame: React.FC = () => {
     state.phase === 'lobby' ? '' : (state.players.find((p) => p.role === 'archivist')?.name ?? '');
 
   const renderPhase = () => {
+    if (game.isWaiting) {
+      return <SavedRoundCard onContinue={game.continueRound} onNewRound={game.reset} />;
+    }
     switch (state.phase) {
       case 'lobby':
         return (
@@ -88,6 +92,8 @@ export const WhisperwordGame: React.FC = () => {
             archivistName={archivistName}
             word={state.word}
             timerSeconds={state.settings.timerSeconds}
+            clock={state.clock}
+            onClock={game.saveClock}
             answers={state.answers}
             onAnswer={game.answer}
             onSolved={game.solved}

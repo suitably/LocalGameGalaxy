@@ -31,6 +31,7 @@ LOBBY → HANDOVER → TIMER → VOTING → RESULT → LOBBY (replay)
 
 ```
 ImposterGame.tsx               ← Root; manages GameState, database seeding, localStorage
+├── SavedRoundCard.tsx         ← after a reload: "Continue" before anything of the round shows (shared, `components/games`)
 ├── GameSetup.tsx              ← LOBBY phase: player list, category picker, settings
 ├── HandoverView.tsx           ← HANDOVER phase: pass-device word reveal per player
 │   └── SecretWord.tsx         ← the open card's text, the same look for every role (also room/RoomCard.tsx)
@@ -86,6 +87,7 @@ The seeder (`logic/dbSeeder.ts`) runs on every mount of `ImposterGame.tsx` via `
 | Key                      | Purpose                                                                      |
 | ------------------------ | ---------------------------------------------------------------------------- |
 | `imposter-setup-players` | Persists the player list between sessions                                    |
+| `imposter-round`         | The running round, saved after every change and removed when it ends (#1374) |
 | `imposter-has-seen-info` | Tracks whether the rules dialog has been shown (to auto-open on first visit) |
 
 ---

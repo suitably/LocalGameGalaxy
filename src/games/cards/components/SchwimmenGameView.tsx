@@ -2,24 +2,25 @@ import React, { useState } from 'react';
 import { Box, Button, Paper, Stack, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useSchwimmenState } from '../hooks/useSchwimmenState';
+import type { SavedCardGame } from '../logic/savedCardGame';
 import { CardGameHeader } from './common/CardGameHeader';
 import { SchwimmenBlitzDialog, SchwimmenHistoryDialog } from './SchwimmenDialogs';
 import { SchwimmenPlayerCard } from './SchwimmenPlayerCard';
 import { SchwimmenResult } from './SchwimmenResult';
 
 interface SchwimmenGameViewProps {
-  initialPlayers: string[];
+  session: SavedCardGame;
   defaultLives?: number;
-  onExit: () => void;
+  onNewGame: () => void;
 }
 
 export const SchwimmenGameView: React.FC<SchwimmenGameViewProps> = ({
-  initialPlayers,
+  session,
   defaultLives = 3,
-  onExit,
+  onNewGame,
 }) => {
   const { t } = useTranslation();
-  const game = useSchwimmenState(initialPlayers, defaultLives);
+  const game = useSchwimmenState(session, defaultLives);
   const [historyOpen, setHistoryOpen] = useState(false);
 
   const { outcome, roundHistory, selectedLoserIds } = game;
@@ -29,7 +30,7 @@ export const SchwimmenGameView: React.FC<SchwimmenGameViewProps> = ({
     <Box sx={{ width: '100%', maxWidth: 700, mx: 'auto', py: { xs: 1, sm: 2 } }}>
       <CardGameHeader
         roundLabel={`${t('games.cards.round')} ${game.roundNumber}`}
-        onExit={onExit}
+        onNewGame={onNewGame}
         onRestart={game.restart}
         onUndo={roundHistory.length > 0 ? game.undo : undefined}
         onHistory={roundHistory.length > 0 ? () => setHistoryOpen(true) : undefined}
