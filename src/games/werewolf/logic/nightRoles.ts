@@ -31,7 +31,12 @@ export const getActiveAbilities = (def: RoleDefinition, round: number): Ability[
     return true;
   });
 
-/** Ordered list of roles that have to act this night (standard roles first, then custom roles). */
+/** Built-in roles, then custom ones. An edited built-in role has the same id and keeps its place. */
+const getCallingOrder = (customRoles: RoleDefinition[]): Role[] => [
+  ...new Set<Role>([...NIGHT_ROLE_ORDER, ...customRoles.map((cr) => cr.id)]),
+];
+
+/** Roles that have to act this night, each once and in calling order. */
 export const getNightRolesToAct = (
   players: Player[],
   customRoles: RoleDefinition[],
@@ -65,7 +70,8 @@ export const getNightRolesToAct = (
     )
     .map((cr) => cr.id as Role);
 
-  return [...standardRoles, ...activeCustomRoles];
+  const toAct = new Set<Role>([...standardRoles, ...activeCustomRoles]);
+  return getCallingOrder(customRoles).filter((role) => toAct.has(role));
 };
 
 /**
@@ -79,7 +85,7 @@ export const getNextNightRole = (
   lastCalled: Role | null,
 ): Role | undefined => {
   if (lastCalled === null) return rolesToAct[0];
-  const callingOrder = [...NIGHT_ROLE_ORDER, ...customRoles.map((cr) => cr.id)];
+  const callingOrder = getCallingOrder(customRoles);
   const last = callingOrder.indexOf(lastCalled);
   return rolesToAct.find((role) => callingOrder.indexOf(role) > last);
 };

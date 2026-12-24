@@ -71,13 +71,35 @@ describe('nightRoles', () => {
       );
     });
 
-    it('calls custom roles last, and one that replaces a built-in role only once', () => {
+    it('calls custom roles last', () => {
       const mine = custom([]);
       expect(getNextNightRole(['SEER', 'MY_ROLE'], [mine], 'SEER')).toBe('MY_ROLE');
       expect(getNextNightRole(['SEER', 'MY_ROLE'], [mine], 'MY_ROLE')).toBeUndefined();
-      const ownSeer = { ...mine, id: 'SEER' };
-      expect(getNextNightRole(['SEER', 'SEER'], [ownSeer], 'SEER')).toBeUndefined();
     });
+
+    it.each(['THIEF', 'BLACK_WEREWOLF', 'SEER'])(
+      'calls an edited built-in %s once, at its place, also when the built-in one would sleep',
+      (id) => {
+        const edited = {
+          ...custom([{ type: 'KILL', timing: 'EVERY_NIGHT', targetCount: 1 }]),
+          id,
+        };
+        const players = ['WEREWOLF', 'WITCH', 'SEER', id].map((role, i) => player(`${i}`, role));
+        const called: string[] = [];
+        for (let last: string | null = null; called.length < 9; called.push(last)) {
+          const toAct = getNightRolesToAct(players, [edited], 2, []);
+          last = getNextNightRole(toAct, [edited], last) ?? null;
+          if (last === null) break;
+        }
+        expect(called).toEqual(
+          {
+            THIEF: ['THIEF', 'WEREWOLF', 'WITCH', 'SEER'],
+            BLACK_WEREWOLF: ['WEREWOLF', 'BLACK_WEREWOLF', 'WITCH', 'SEER'],
+            SEER: ['WEREWOLF', 'WITCH', 'SEER'],
+          }[id],
+        );
+      },
+    );
   });
 
   it('filters abilities by timing', () => {

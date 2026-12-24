@@ -88,7 +88,7 @@ stateDiagram-v2
 
 ### 3.3 Night Calling Order and Action Resolution
 
-On one device `NightPhase.tsx` remembers the role called last and asks `getNextNightRole()` (`logic/nightRoles.ts`) for the next one: the first role in the current `getNightRolesToAct()` that comes after it in the calling order (`NIGHT_ROLE_ORDER`, then the custom roles). Never go by a position in that list: actions change it during the night (thief, infection, a heal removes the black werewolf's victim). A role keeps its turn until it is done. The thief gets the stolen role with fresh powers; `loverIds` stays with the person, on both sides of a couple (#1383).
+On one device `NightPhase.tsx` remembers the role called last and asks `getNextNightRole()` (`logic/nightRoles.ts`) for the next one: the first role in the current `getNightRolesToAct()` that comes after it in the calling order (`NIGHT_ROLE_ORDER`, then the custom roles; a built-in role edited in the role editor keeps its place and is called once). Never go by a position in that list: actions change it during the night (thief, infection, a heal removes the black werewolf's victim). A role keeps its turn until it is done. The thief gets the stolen role with fresh powers; `loverIds` stays with the person, on both sides of a couple (#1383).
 
 Night actions are **collected during the NIGHT phase** and **resolved atomically** when `NEXT_PHASE` is dispatched to move to DAY. The resolution order is:
 
