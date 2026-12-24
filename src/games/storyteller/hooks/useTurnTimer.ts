@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 
 interface UseTurnTimerProps {
   durationSeconds: number;
@@ -11,9 +11,9 @@ export interface UseTurnTimerReturn {
   percentRemaining: number;
   isExpiringSoon: boolean;
   isCritical: boolean;
-  resetTimer: () => void;
 }
 
+/** Countdown of one turn: mount it anew for the next one (`key`). */
 export const useTurnTimer = ({
   durationSeconds,
   isActive,
@@ -26,10 +26,6 @@ export const useTurnTimer = ({
     onExpireRef.current = onExpire;
   }, [onExpire]);
 
-  const resetTimer = useCallback(() => {
-    setTimeLeft(durationSeconds);
-  }, [durationSeconds]);
-
   // Restart the countdown when the duration changes (adjusted during render).
   const [prevDuration, setPrevDuration] = useState(durationSeconds);
   if (durationSeconds !== prevDuration) {
@@ -40,20 +36,12 @@ export const useTurnTimer = ({
   useEffect(() => {
     if (!isActive || timeLeft <= 0) return;
 
-    const interval = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          if (onExpireRef.current) {
-            onExpireRef.current();
-          }
-          return 0;
-        }
-        return prev - 1;
-      });
+    const tick = setTimeout(() => {
+      setTimeLeft(timeLeft - 1);
+      if (timeLeft === 1) onExpireRef.current?.();
     }, 1000);
 
-    return () => clearInterval(interval);
+    return () => clearTimeout(tick);
   }, [isActive, timeLeft]);
 
   const percentRemaining =
@@ -66,6 +54,5 @@ export const useTurnTimer = ({
     percentRemaining,
     isExpiringSoon,
     isCritical,
-    resetTimer,
   };
 };

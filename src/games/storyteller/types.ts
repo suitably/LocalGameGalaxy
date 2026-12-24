@@ -48,6 +48,13 @@ export interface StoryEntry {
   timeSpentSeconds?: number;
 }
 
+/** How a turn is handed in. */
+export interface StoryTurnOptions {
+  timeSpentSeconds?: number;
+  /** The time ran out: the turn counts without its roulette words (#1386). */
+  timedOut?: boolean;
+}
+
 export interface StoryGameOptions {
   language: string;
   modifiers: StoryModifierSettings;

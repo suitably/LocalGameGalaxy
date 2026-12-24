@@ -91,7 +91,7 @@ export const StoryRoomGame: React.FC<{ roomId: string; language: string }> = ({
           <StoryWriterView
             game={game}
             entries={entries}
-            onSubmitTurn={live.submitTurn}
+            onSubmitTurn={(text) => live.submitTurn(text)}
             onFinishStory={live.finishStory}
           />
         ) : (

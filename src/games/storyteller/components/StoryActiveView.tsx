@@ -7,7 +7,7 @@ import { EditStoryDialog } from './EditStoryDialog';
 import { ShareStoryLinksDialog } from './ShareStoryLinksDialog';
 import { LocalStoryEngine } from '../logic/engine';
 import { useStoryHeader } from '../hooks/useStoryHeader';
-import type { StoryEntry, StoryGameRecord } from '../types';
+import type { StoryEntry, StoryGameRecord, StoryTurnOptions } from '../types';
 import { LoadingState } from '../../../components/common/LoadingState';
 
 interface StoryActiveViewProps {
@@ -20,7 +20,7 @@ interface StoryActiveViewProps {
   claimPlayer: React.ComponentProps<typeof WaitingForStoryTurnView>['onClaimPlayer'];
   toggleCurrentTurn: () => void;
   onExit: () => void;
-  onSubmitTurn: (text: string, timeSpentSeconds?: number) => Promise<void>;
+  onSubmitTurn: (text: string, options?: StoryTurnOptions) => Promise<void>;
   onFinishStory: () => Promise<void>;
   /** Shows a saved change to names or players and passes it on. */
   shareSnapshot: (game: StoryGameRecord, entries: StoryEntry[]) => void;
@@ -76,6 +76,7 @@ export const StoryActiveView: React.FC<StoryActiveViewProps> = ({
           />
         ) : (
           <StoryWriterView
+            key={game.turnNumber} // every turn starts with the full time and an empty text field
             game={game}
             entries={entries}
             onSubmitTurn={onSubmitTurn}
