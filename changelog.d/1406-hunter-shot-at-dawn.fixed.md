@@ -1,0 +1,1 @@
+- **Werewolf** (#1406): when the last werewolf dies in the same night as the hunter, the village wins at dawn; the hunter no longer has to shoot a villager first.
