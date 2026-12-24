@@ -34,12 +34,15 @@ export interface SingerSetup {
 
 interface UseSingerSetupArgs {
   currentView: string;
+  /** A song is on stage, shown or not. */
+  hasSong: boolean;
   setCurrentView: (view: MelodiqView) => void;
   updateActiveParticipants: (change: (list: MelodiqParticipant[]) => MelodiqParticipant[]) => void;
 }
 
 export function useSingerSetup({
   currentView,
+  hasSong,
   setCurrentView,
   updateActiveParticipants,
 }: UseSingerSetupArgs): SingerSetup {
@@ -48,6 +51,12 @@ export function useSingerSetup({
   const [awaitsPhone, setAwaitsPhone] = useState(false);
   // Left the invite without a singer: the next visit starts afresh
   if (awaitsPhone && !isConnecting) setAwaitsPhone(false);
+  /** The invite was opened from the stage: back leads there, not to the library. */
+  const [isFromStage, setIsFromStage] = useState(false);
+  if (isFromStage && !isConnecting) {
+    setIsFromStage(false);
+    if (hasSong && currentView === 'Home') setCurrentView('Session');
+  }
 
   const switchOnMicrophone = useCallback(
     async (joinNow: boolean): Promise<MicrophoneResult> => {
@@ -72,9 +81,10 @@ export function useSingerSetup({
   const connectPhones = useCallback(
     (untilSomeoneSings: boolean) => {
       setAwaitsPhone(untilSomeoneSings);
+      setIsFromStage(currentView === 'Session');
       setCurrentView('Connection');
     },
-    [setCurrentView],
+    [currentView, setCurrentView],
   );
 
   const returnToSong = useCallback(() => setCurrentView('Session'), [setCurrentView]);

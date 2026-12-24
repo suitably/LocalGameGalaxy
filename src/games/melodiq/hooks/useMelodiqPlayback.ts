@@ -62,6 +62,7 @@ export function useMelodiqPlayback(a: UseMelodiqPlaybackArgs) {
 
   const singerSetup = useSingerSetup({
     currentView: a.currentView,
+    hasSong: selectedSong !== null,
     setCurrentView,
     updateActiveParticipants: participants.updateActiveParticipants,
   });

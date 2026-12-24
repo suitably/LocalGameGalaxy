@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useRouteActive } from '../../../../context/routeActiveContext';
 import { sessionStorageSafe, STORAGE_KEYS } from '../../../../lib/storage';
 import type { MicrophoneResult, SingerSetup } from '../../hooks/useSingerSetup';
 import { isOnScoreBoard } from '../logic/scoreBoardRanking';
@@ -22,7 +23,8 @@ interface UseSingerQuestionArgs {
  *
  * The start waits for the answer (`holdsStart`). "Just the lyrics" is remembered for the browser
  * session; a microphone stays on by itself. `ask` opens the question again from the stage or the
- * score board (#1285).
+ * score board (#1285). While Melodiq is kept alive behind another page (#888) nothing opens there,
+ * and a song that starts meanwhile plays without asking.
  */
 export function useSingerQuestion({
   setup,
@@ -31,7 +33,8 @@ export function useSingerQuestion({
   isPlaying,
   isFinished,
 }: UseSingerQuestionArgs) {
-  const [isSettled, setIsSettled] = useState(wantsLyricsOnly);
+  const routeActive = useRouteActive();
+  const [isSettled, setIsSettled] = useState(() => wantsLyricsOnly() || !routeActive);
   const [isAskedAgain, setIsAskedAgain] = useState(false);
   /** Switched on at the score board: a singer for the next song, none on stage. */
   const [isNextSongSet, setIsNextSongSet] = useState(false);
@@ -40,7 +43,8 @@ export function useSingerQuestion({
 
   const hasSinger = players.some((p) => isOnScoreBoard(p.config, 0));
   const holdsStart = !!setup && !hasSinger && !isSettled;
-  const isOpen = !!setup && !setup.isConnecting && ((holdsStart && isReady) || isAskedAgain);
+  const isOnScreen = routeActive && !!setup && !setup.isConnecting;
+  const isOpen = isOnScreen && ((holdsStart && isReady) || isAskedAgain);
 
   useEffect(() => {
     if (hasSinger && setup?.awaitsPhone) setup.returnToSong();
