@@ -40,6 +40,11 @@ export function openSheet(
   return { table: { sheets, activeIndex: index }, sheet: sheets[index] };
 }
 
+/** Other names for the same players; every sheet stays as it is. */
+export function renameTable(table: QwixxTable, names: string[]): QwixxTable {
+  return { ...table, sheets: table.sheets.map((s, i) => ({ ...s, name: names[i] ?? s.name })) };
+}
+
 /** New game: every player gets an empty sheet of the open sheet's type. */
 export function resetTable(table: QwixxTable, template: PlayerSheet): QwixxTable {
   return {

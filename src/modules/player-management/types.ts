@@ -4,6 +4,10 @@ import type { SxProps, Theme } from '@mui/material';
 export interface LobbyPlayerItem {
   name: string;
   isRemote?: boolean;
+  /** Set when somebody typed a default name ("Player 1") on purpose, so it is no placeholder. */
+  typed?: boolean;
+  /** Player of a running game behind this entry; kept when the name changes, never stored. */
+  id?: string;
 }
 
 export interface UseLobbyPlayersOptions {
@@ -40,6 +44,8 @@ export interface UseLobbyPlayersResult {
   players: LobbyPlayerItem[];
   addPlayer: (name: string, isRemote?: boolean) => boolean;
   removePlayer: (nameOrIndex: string | number) => void;
+  /** False when the name is empty or taken. */
+  renamePlayer: (index: number, name: string) => boolean;
   togglePlayerRemote: (name: string) => void;
   setPlayers: React.Dispatch<React.SetStateAction<LobbyPlayerItem[]>>;
   hasMinPlayers: boolean;
@@ -52,6 +58,8 @@ export interface PlayerManagerCardProps {
   players: LobbyPlayerItem[];
   onAddPlayer: (name: string, isRemote?: boolean) => boolean | void;
   onRemovePlayer: (name: string, index?: number) => void;
+  /** Called with a name the card has checked (not empty, not taken). */
+  onRenamePlayer: (index: number, name: string) => void;
   onToggleRemote?: (name: string) => void;
   minPlayers?: number;
   maxPlayers?: number;

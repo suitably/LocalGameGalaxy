@@ -17,7 +17,7 @@ import { DEFAULT_ROLES } from './defaultRoles';
  * ## Key Action Groups
  *
  * ### Setup Actions
- * - `ADD_PLAYER` / `REMOVE_PLAYER` / `CLEAR_ALL_PLAYERS`: Manage the player list before the game starts.
+ * - `ADD_PLAYER` / `REMOVE_PLAYER` / `RENAME_PLAYER` / `CLEAR_ALL_PLAYERS`: Manage the player list before the game starts.
  * - `START_GAME`: Shuffles and assigns roles; initializes per-role `powerState` fields.
  * - `SAVE_CUSTOM_ROLES`: Persists the user-defined custom role library into the state.
  *
@@ -66,6 +66,12 @@ export const gameReducer = (state: GameState, action: Action): GameState => {
       return {
         ...state,
         players: state.players.filter((p) => p.id !== action.id),
+      };
+
+    case 'RENAME_PLAYER':
+      return {
+        ...state,
+        players: state.players.map((p) => (p.id === action.id ? { ...p, name: action.name } : p)),
       };
 
     case 'CLEAR_ALL_PLAYERS':

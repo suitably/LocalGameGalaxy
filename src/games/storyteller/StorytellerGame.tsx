@@ -36,6 +36,7 @@ const StorytellerLocalGame: React.FC = () => {
     activeGames,
     addPlayer,
     removePlayer,
+    renamePlayer,
     updateModifier,
     createGame,
     deleteGame,
@@ -172,6 +173,7 @@ const StorytellerLocalGame: React.FC = () => {
           activeGames={activeGames}
           onAddPlayer={addPlayer}
           onRemovePlayer={removePlayer}
+          onRenamePlayer={renamePlayer}
           onUpdateModifier={updateModifier}
           onStartGame={handleStartGame}
           onResumeGame={handleResumeGame}

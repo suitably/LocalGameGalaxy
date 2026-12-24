@@ -59,4 +59,6 @@ export type KnisterAction =
   | { type: 'UNDO_MOVE' }
   | { type: 'NEW_GAME' }
   | { type: 'SET_PLAYERS'; names: string[] }
+  /** New names for the same players, by seat; the game goes on. */
+  | { type: 'RENAME_PLAYERS'; names: string[] }
   | { type: 'SWITCH_PLAYER'; index: number };

@@ -114,6 +114,7 @@ export function knisterLocalReducer(
       // No new roll while the current one still has to be placed by someone.
       return state.currentRoll ? state : knisterReducer(state, action);
     case 'SWITCH_PLAYER':
+    case 'RENAME_PLAYERS':
       return knisterReducer(state, action);
     default:
       return { ...knisterReducer(state, action), placed: [] };

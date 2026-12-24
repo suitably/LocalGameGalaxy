@@ -3,6 +3,7 @@ import { createInitialSheet, qwixxReducer, INITIAL_STATE } from './qwixxReducer'
 import {
   isQwixxTable,
   openSheet,
+  renameTable,
   resetTable,
   tableFromNames,
   tableScores,
@@ -18,6 +19,16 @@ describe('qwixx sheets for several players on one device', () => {
     expect(table.sheets.every((s) => s.sheetType === 'classic')).toBe(true);
     expect(table.activeIndex).toBe(0);
     expect(isQwixxTable(table)).toBe(true);
+  });
+
+  it('new names keep every sheet and the open one (#1288)', () => {
+    const table = openSheet(tableFromNames(['Anna', 'Ben'], template), template, 1)!.table;
+    const renamed = renameTable(table, ['Anne', 'Benno']);
+    expect(renamed.activeIndex).toBe(1);
+    expect(renamed.sheets).toEqual([
+      { ...table.sheets[0], name: 'Anne' },
+      { ...table.sheets[1], name: 'Benno' },
+    ]);
   });
 
   it('keeps the crosses of the open sheet when another sheet opens', () => {

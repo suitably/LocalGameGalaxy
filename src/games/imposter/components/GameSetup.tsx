@@ -22,6 +22,7 @@ interface GameSetupProps {
   /** Without these the roster is fixed (a party room) and no player editor is shown. */
   onAddPlayer?: (name: string) => void;
   onRemovePlayer?: (name: string, index?: number) => void;
+  onRenamePlayer?: (index: number, name: string) => void;
   onStartGame: (setup: ImposterStartOptions) => void;
 }
 
@@ -29,6 +30,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
   players,
   onAddPlayer,
   onRemovePlayer,
+  onRenamePlayer,
   onStartGame,
 }) => {
   const { t, i18n } = useTranslation();
@@ -38,11 +40,12 @@ export const GameSetup: React.FC<GameSetupProps> = ({
 
   return (
     <Box maxWidth="sm" mx="auto">
-      {onAddPlayer && onRemovePlayer && (
+      {onAddPlayer && onRemovePlayer && onRenamePlayer && (
         <PlayerManagerCard
           players={players}
           onAddPlayer={onAddPlayer}
           onRemovePlayer={onRemovePlayer}
+          onRenamePlayer={onRenamePlayer}
           minPlayers={3}
           maxPlayers={20}
           sx={{ mb: 4 }}

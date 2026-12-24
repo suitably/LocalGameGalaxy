@@ -40,6 +40,7 @@ const WerewolfGameContent: React.FC = () => {
     handleNewGame,
     addPlayer,
     removePlayer,
+    renamePlayer,
     clearAllPlayers,
     startGame,
     nextPhase,
@@ -74,6 +75,7 @@ const WerewolfGameContent: React.FC = () => {
           customRoles={gameState.customRoles}
           onAddPlayer={addPlayer}
           onRemovePlayer={removePlayer}
+          onRenamePlayer={renamePlayer}
           onClearAllPlayers={clearAllPlayers}
           onStartGame={startGame}
           onSaveCustomRoles={saveCustomRoles}

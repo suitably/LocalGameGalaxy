@@ -193,6 +193,14 @@ export function kniffelReducer(state: KniffelState, action: KniffelAction): Knif
       };
     }
 
+    case 'RENAME_PLAYERS': {
+      if (action.names.length !== state.players.length) return state;
+      return {
+        ...state,
+        players: state.players.map((p, i) => ({ ...p, name: action.names[i] })),
+      };
+    }
+
     case 'SWITCH_PLAYER': {
       return {
         ...state,

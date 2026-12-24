@@ -193,6 +193,8 @@ export interface Player {
 export interface LobbyPlayerItem {
   name: string;
   isRemote?: boolean;
+  typed?: boolean; // a default name somebody typed: no placeholder
+  id?: string; // player of a running game behind the entry; never stored
 }
 ```
 

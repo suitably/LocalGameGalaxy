@@ -15,6 +15,7 @@ interface StoryLobbyProps {
   activeGames: StoryGameRecord[];
   onAddPlayer: (name: string, isRemote?: boolean) => boolean | void;
   onRemovePlayer: (nameOrIndex: string | number) => void;
+  onRenamePlayer: (index: number, name: string) => void;
   onUpdateModifier: <K extends keyof StoryModifierSettings>(
     key: K,
     patch: Partial<StoryModifierSettings[K]>,
@@ -34,6 +35,7 @@ export const StoryLobby: React.FC<StoryLobbyProps> = ({
   activeGames,
   onAddPlayer,
   onRemovePlayer,
+  onRenamePlayer,
   onUpdateModifier,
   onStartGame,
   onResumeGame,
@@ -73,6 +75,7 @@ export const StoryLobby: React.FC<StoryLobbyProps> = ({
         players={players}
         onAddPlayer={(name, isRemote) => Boolean(onAddPlayer(name, isRemote))}
         onRemovePlayer={onRemovePlayer}
+        onRenamePlayer={onRenamePlayer}
         cardVariant="outlined"
         title={t('storyteller.playersTitle')}
         description=""

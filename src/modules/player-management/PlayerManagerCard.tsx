@@ -12,12 +12,15 @@ import {
 } from '@mui/material';
 import PersonAddAltRoundedIcon from '@mui/icons-material/PersonAddAltRounded';
 import { useTranslation } from 'react-i18next';
+import { addPlayerToLobby, isPlaceholder } from './playerLogic';
+import { RenamePlayerDialog } from './RenamePlayerDialog';
 import type { PlayerManagerCardProps } from './types';
 
 export const PlayerManagerCard: React.FC<PlayerManagerCardProps> = ({
   players,
   onAddPlayer,
   onRemovePlayer,
+  onRenamePlayer,
   onToggleRemote: _onToggleRemote,
   minPlayers = 2,
   maxPlayers,
@@ -31,24 +34,18 @@ export const PlayerManagerCard: React.FC<PlayerManagerCardProps> = ({
   const { t } = useTranslation();
   const [newPlayerName, setNewPlayerName] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<number | null>(null);
 
   const displayTitle = title ?? t('lobby.playersTitle');
   const displayDescription = description ?? t('lobby.playersSetupDesc', { min: minPlayers });
   const displayPlaceholder = placeholder ?? t('lobby.playerNamePlaceholder');
 
   const handleAdd = () => {
-    const trimmed = newPlayerName.trim();
-    if (!trimmed) {
-      return;
-    }
-
-    if (maxPlayers !== undefined && players.length >= maxPlayers) {
+    const { success, reason } = addPlayerToLobby(players, newPlayerName, { maxPlayers });
+    if (reason === 'empty') return;
+    if (reason === 'max_reached') {
       setFeedback(t('lobby.maxPlayers', { max: maxPlayers }));
-      return;
-    }
-
-    const success = onAddPlayer(trimmed);
-    if (success !== false) {
+    } else if (success && onAddPlayer(newPlayerName.trim()) !== false) {
       setNewPlayerName('');
       setFeedback(null);
     } else {
@@ -95,8 +92,7 @@ export const PlayerManagerCard: React.FC<PlayerManagerCardProps> = ({
             }}
           />
           <Button
-            variant="contained"
-            color="primary"
+            variant="outlined"
             startIcon={<PersonAddAltRoundedIcon />}
             onClick={handleAdd}
             sx={{ minWidth: 130, fontWeight: 700 }}
@@ -115,11 +111,14 @@ export const PlayerManagerCard: React.FC<PlayerManagerCardProps> = ({
         >
           {players.map((player, idx) => (
             <Chip
-              key={player.name}
+              // Names are unique except in old Dart Checker games, whose players have an id.
+              key={player.id ?? player.name}
               label={player.name}
+              title={t('lobby.renamePlayer', { name: player.name })}
+              onClick={() => setRenaming(idx)}
               onDelete={() => onRemovePlayer(player.name, idx)}
               color="primary"
-              variant="filled"
+              variant={isPlaceholder(player) ? 'outlined' : 'filled'}
               sx={{ fontWeight: 700, fontSize: '0.95rem', py: 2.2, px: 0.5 }}
             />
           ))}
@@ -129,6 +128,12 @@ export const PlayerManagerCard: React.FC<PlayerManagerCardProps> = ({
             </Typography>
           )}
         </Stack>
+        <RenamePlayerDialog
+          players={players}
+          index={renaming}
+          onRename={onRenamePlayer}
+          onClose={() => setRenaming(null)}
+        />
       </CardContent>
     </Card>
   );

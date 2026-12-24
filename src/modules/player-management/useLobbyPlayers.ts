@@ -6,6 +6,7 @@ import {
   addPlayerToLobby,
   normalizePlayerItem,
   removePlayerFromLobby,
+  renamePlayerInLobby,
   togglePlayerRemoteInLobby,
 } from './playerLogic';
 import { openSharedLobby } from './sharedLobby';
@@ -81,6 +82,15 @@ export const useLobbyPlayers = (options: UseLobbyPlayersOptions): UseLobbyPlayer
     setPlayers((prev) => removePlayerFromLobby(prev, nameOrIndex));
   }, []);
 
+  const renamePlayer = useCallback(
+    (index: number, name: string): boolean => {
+      const result = renamePlayerInLobby(players, index, name);
+      if (result.success) setPlayers(result.players);
+      return result.success;
+    },
+    [players],
+  );
+
   const togglePlayerRemote = useCallback((name: string) => {
     setPlayers((prev) => togglePlayerRemoteInLobby(prev, name));
   }, []);
@@ -96,6 +106,7 @@ export const useLobbyPlayers = (options: UseLobbyPlayersOptions): UseLobbyPlayer
     players,
     addPlayer,
     removePlayer,
+    renamePlayer,
     togglePlayerRemote,
     setPlayers,
     hasMinPlayers,

@@ -61,6 +61,7 @@ const GuessArtLocalGame: React.FC = () => {
     addPlayer,
     togglePlayerRemote,
     removePlayer,
+    renamePlayer,
     activeGames,
     createGame,
     updateGameDetails: updateGameDetailsLobby,
@@ -168,6 +169,7 @@ const GuessArtLocalGame: React.FC = () => {
           onAddPlayer={addPlayer}
           onToggleRemote={togglePlayerRemote}
           onRemovePlayer={removePlayer}
+          onRenamePlayer={renamePlayer}
           onStartGame={handleStartGame}
           activeGames={activeGames}
           onResumeGame={(id) => setActiveGameId(id)}

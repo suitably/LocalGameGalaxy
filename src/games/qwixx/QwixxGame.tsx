@@ -104,6 +104,10 @@ export const QwixxGame: React.FC = () => {
           setPlayersOpen(false);
           table.setPlayers(names);
         }}
+        onRename={(names) => {
+          setPlayersOpen(false);
+          table.renamePlayers(names);
+        }}
         onClose={() => setPlayersOpen(false)}
       />
 

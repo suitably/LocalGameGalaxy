@@ -70,6 +70,10 @@ export const WerewolfGameProvider: React.FC<{ children: React.ReactNode }> = ({ 
     dispatch({ type: 'REMOVE_PLAYER', id });
   }, []);
 
+  const renamePlayer = useCallback((id: PlayerId, name: string) => {
+    dispatch({ type: 'RENAME_PLAYER', id, name });
+  }, []);
+
   const clearAllPlayers = useCallback(() => {
     dispatch({ type: 'CLEAR_ALL_PLAYERS' });
   }, []);
@@ -114,6 +118,7 @@ export const WerewolfGameProvider: React.FC<{ children: React.ReactNode }> = ({ 
       handleNewGame,
       addPlayer,
       removePlayer,
+      renamePlayer,
       clearAllPlayers,
       startGame,
       nextPhase,
@@ -132,6 +137,7 @@ export const WerewolfGameProvider: React.FC<{ children: React.ReactNode }> = ({ 
       handleNewGame,
       addPlayer,
       removePlayer,
+      renamePlayer,
       clearAllPlayers,
       startGame,
       nextPhase,

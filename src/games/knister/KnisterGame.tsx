@@ -15,6 +15,7 @@ import { KnisterNumberBar } from './components/KnisterNumberBar';
 import { KnisterNumberPickerModal } from './components/KnisterNumberPickerModal';
 import { KnisterCombinationsLegend } from './components/KnisterCombinationsLegend';
 import { KnisterGameOverModal } from './components/KnisterGameOverModal';
+import EditIcon from '@mui/icons-material/EditRounded';
 import { usePassAndPlayTurns } from '../../modules/pass-and-play';
 import { useIsDesktop, useIsShortLandscape } from '../../hooks/useBreakpoint';
 import { canUndoLocal } from './logic/knisterLocal';
@@ -43,6 +44,7 @@ export const KnisterGame: React.FC = () => {
       (names: string[]) => dispatch({ type: 'SET_PLAYERS', names }),
       [dispatch],
     ),
+    onRenamePlayers: (names) => dispatch({ type: 'RENAME_PLAYERS', names }),
   });
 
   const { setLegendOpen, setResetDialogOpen } = game;
@@ -76,7 +78,14 @@ export const KnisterGame: React.FC = () => {
               <Tab
                 key={p.id}
                 label={`${idx + 1}. ${p.name}`}
-                sx={{ textTransform: 'none', fontWeight: 700 }}
+                // A tap on the open tab renames its player; another tab is opened first.
+                {...(idx === state.activePlayerIndex && {
+                  icon: <EditIcon sx={{ fontSize: 16 }} />,
+                  iconPosition: 'end' as const,
+                  title: t('lobby.renamePlayer', { name: p.name }),
+                  onClick: () => turns.renamePlayer(idx),
+                })}
+                sx={{ minHeight: 48, textTransform: 'none', fontWeight: 700 }}
               />
             ))}
           </Tabs>

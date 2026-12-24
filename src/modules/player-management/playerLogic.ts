@@ -1,3 +1,4 @@
+import { isDefaultPlayerName } from '../../lib/defaultPlayerName';
 import type { LobbyPlayerItem } from './types';
 
 export const normalizePlayerItem = (
@@ -11,6 +12,7 @@ export const normalizePlayerItem = (
   return {
     name: (typeof item.name === 'string' ? item.name : '').trim(),
     isRemote: typeof item.isRemote === 'boolean' ? item.isRemote : defaultRemote,
+    ...(item.typed === true ? { typed: true } : {}),
   };
 };
 
@@ -20,6 +22,27 @@ export interface AddPlayerResult {
   players: LobbyPlayerItem[];
 }
 
+const nameKey = (name: string) => name.trim().toLowerCase();
+
+/** A default name nobody typed: it stands for a player whose name is not entered yet. */
+export const isPlaceholder = (player: LobbyPlayerItem): boolean =>
+  !player.typed && isDefaultPlayerName(player.name);
+
+/** `player` (or a new one) under a name somebody entered. */
+const withEnteredName = (player: Partial<LobbyPlayerItem>, name: string): LobbyPlayerItem => {
+  const entered: LobbyPlayerItem = { ...player, name };
+  delete entered.typed;
+  if (isDefaultPlayerName(name)) entered.typed = true;
+  return entered;
+};
+
+const replaceAt = (players: LobbyPlayerItem[], index: number, player: LobbyPlayerItem) =>
+  players.map((p, i) => (i === index ? player : p));
+
+/**
+ * Adds a player. A real name takes the place of the first placeholder and is appended when there
+ * is none. A default name typed on purpose claims its own placeholder or becomes one more player.
+ */
 export const addPlayerToLobby = (
   players: LobbyPlayerItem[],
   name: string,
@@ -33,19 +56,39 @@ export const addPlayerToLobby = (
     return { success: false, reason: 'empty', players };
   }
 
-  if (options?.maxPlayers !== undefined && players.length >= options.maxPlayers) {
-    return { success: false, reason: 'max_reached', players };
-  }
-
-  const isDuplicate = players.some((p) => p.name.trim().toLowerCase() === trimmed.toLowerCase());
-  if (isDuplicate) {
+  const isRemote = options?.isRemote ?? false;
+  const same = players.findIndex((p) => nameKey(p.name) === nameKey(trimmed));
+  if (same >= 0 && !isPlaceholder(players[same])) {
     return { success: false, reason: 'duplicate', players };
   }
 
-  return {
-    success: true,
-    players: [...players, { name: trimmed, isRemote: options?.isRemote ?? false }],
-  };
+  const target = isDefaultPlayerName(trimmed) ? same : players.findIndex(isPlaceholder);
+  if (target >= 0) {
+    const player = withEnteredName({ ...players[target], isRemote }, trimmed);
+    return { success: true, players: replaceAt(players, target, player) };
+  }
+
+  if (options?.maxPlayers !== undefined && players.length >= options.maxPlayers) {
+    return { success: false, reason: 'max_reached', players };
+  }
+  return { success: true, players: [...players, withEnteredName({ isRemote }, trimmed)] };
+};
+
+/** Gives the player at `index` another name; fails when it is empty or another player has it. */
+export const renamePlayerInLobby = (
+  players: LobbyPlayerItem[],
+  index: number,
+  name: string,
+): AddPlayerResult => {
+  const player = players[index];
+  if (!player) return { success: false, players };
+  const trimmed = name.trim();
+  if (!trimmed) return { success: false, reason: 'empty', players };
+  if (trimmed === player.name) return { success: true, players };
+  if (players.some((p, i) => i !== index && nameKey(p.name) === nameKey(trimmed))) {
+    return { success: false, reason: 'duplicate', players };
+  }
+  return { success: true, players: replaceAt(players, index, withEnteredName(player, trimmed)) };
 };
 
 export const removePlayerFromLobby = (

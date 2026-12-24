@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Paper, Typography } from '@mui/material';
+import { Box, Paper } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useIsShortLandscape } from '../../../hooks/useBreakpoint';
 import type { KniffelPlayer, KniffelCategory, KniffelRules, KniffelScores } from '../logic/types';
@@ -11,7 +11,6 @@ import {
   kniffelBonusPoints,
 } from '../logic/kniffelScoring';
 import { LOWER_ROWS, UPPER_ROWS, canScoreKniffelBonus } from '../logic/kniffelRows';
-import { pieceTint } from '../../../lib/pieceTint';
 import {
   KniffelBonusRow,
   KniffelRow,
@@ -19,10 +18,10 @@ import {
   KniffelSectionLabel,
   KniffelSumRow,
 } from './KniffelRows';
+import { KniffelPlayerHeader } from './KniffelPlayerHeader';
 import { KniffelScoreModal } from './KniffelScoreModal';
-import { gridLine, scoreNumberSx } from './kniffelBoardStyles';
+import { gridLine } from './kniffelBoardStyles';
 import { useKniffelBoardState } from './useKniffelBoardState';
-import { onHover } from '../../../lib/hover';
 
 interface KniffelBoardProps {
   players: KniffelPlayer[];
@@ -31,6 +30,8 @@ interface KniffelBoardProps {
   rollCount: number;
   onScoreCategory: (category: KniffelCategory, score: number) => void;
   onSwitchPlayer: (index: number) => void;
+  /** Tapping a name renames the player; without it (party room) the whole head switches. */
+  onRenamePlayer?: (index: number) => void;
   disabled?: boolean;
   showDice: boolean;
   /** Scoring rules (bonus points per further Kniffel); default the house rules. */
@@ -47,6 +48,7 @@ export const KniffelBoard: React.FC<KniffelBoardProps> = ({
   rollCount,
   onScoreCategory,
   onSwitchPlayer,
+  onRenamePlayer,
   disabled = false,
   showDice,
   rules = 'kniffel',
@@ -117,47 +119,17 @@ export const KniffelBoard: React.FC<KniffelBoardProps> = ({
         }}
       >
         <Box sx={{ flex: 2, p: 1 }} />
-        {players.map((p, idx) => {
-          const isActive = idx === activePlayerIndex;
-          return (
-            <Box
-              key={p.id}
-              component="button"
-              type="button"
-              aria-current={isActive ? 'true' : undefined}
-              onClick={() => onSwitchPlayer(idx)}
-              sx={{
-                appearance: 'none',
-                border: 0,
-                m: 0,
-                font: 'inherit',
-                color: 'inherit',
-                '&:focus-visible': {
-                  outline: '2px solid',
-                  outlineColor: 'primary.main',
-                  outlineOffset: -2,
-                },
-                flex: 1,
-                minWidth: 50,
-                textAlign: 'center',
-                p: 1,
-                borderLeft: gridLine,
-                bgcolor: (theme) => pieceTint(theme, idx),
-                cursor: 'pointer',
-                borderBottom: 2,
-                borderBottomColor: isActive ? 'primary.main' : 'transparent',
-                ...onHover({ bgcolor: (theme) => pieceTint(theme, idx, 0.28) }),
-              }}
-            >
-              <Typography variant="subtitle2" fontWeight="bold">
-                {p.name}
-              </Typography>
-              <Typography variant="h6" sx={scoreNumberSx}>
-                {getTotalScore(asMap(p.scores), rules)}
-              </Typography>
-            </Box>
-          );
-        })}
+        {players.map((p, idx) => (
+          <KniffelPlayerHeader
+            key={p.id}
+            name={p.name}
+            total={getTotalScore(asMap(p.scores), rules)}
+            slot={idx}
+            isActive={idx === activePlayerIndex}
+            onSwitch={() => onSwitchPlayer(idx)}
+            onRename={onRenamePlayer && (() => onRenamePlayer(idx))}
+          />
+        ))}
       </Box>
 
       <KniffelSectionLabel label={t('games.kniffel.upper_section')} />

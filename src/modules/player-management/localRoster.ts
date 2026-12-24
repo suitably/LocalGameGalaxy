@@ -2,6 +2,7 @@
  * The player list all single-device games share [ID: MOD-LOCAL-ROSTER], stored under
  * `STORAGE_KEYS.LOCAL_ROSTER`. Pure rules; `sharedLobby.ts` does the reading and writing.
  */
+import { isPlaceholder } from './playerLogic';
 import type { LobbyPlayerItem } from './types';
 
 export interface RosterPlayer {
@@ -11,6 +12,8 @@ export interface RosterPlayer {
    * device. Kept per game, so a player who is remote in GuessArt stays local everywhere else.
    */
   remoteIn?: string[];
+  /** A default name somebody typed on purpose (`LobbyPlayerItem.typed`). */
+  typed?: true;
 }
 
 export interface RosterView {
@@ -24,6 +27,12 @@ export interface RosterView {
 
 /** Same comparison as `addPlayerToLobby`: trimmed, case-insensitive. */
 const nameKey = (name: string) => name.trim().toLowerCase();
+
+const rosterPlayer = (name: string, remoteIn: string[], typed: boolean): RosterPlayer => ({
+  name: name.trim(),
+  ...(remoteIn.length > 0 ? { remoteIn } : {}),
+  ...(typed ? { typed: true } : {}),
+});
 
 /** Drops nameless entries and later duplicates. */
 const uniqueByName = <T extends { name: string }>(players: T[]): T[] => {
@@ -46,8 +55,7 @@ export const parseRoster = (raw: unknown[]): RosterPlayer[] =>
         'remoteIn' in entry && Array.isArray(entry.remoteIn)
           ? entry.remoteIn.filter((s): s is string => typeof s === 'string')
           : [];
-      const name = entry.name.trim();
-      return [remoteIn.length > 0 ? { name, remoteIn } : { name }];
+      return [rosterPlayer(entry.name, remoteIn, 'typed' in entry && entry.typed === true)];
     }),
   );
 
@@ -60,6 +68,7 @@ export const rosterForGame = (roster: RosterPlayer[], view: RosterView): LobbyPl
   const shown = roster.slice(0, shownRosterCount(roster, view.maxPlayers)).map((p) => ({
     name: p.name,
     isRemote: p.remoteIn?.includes(view.scope) ?? false,
+    ...(p.typed ? { typed: true } : {}),
   }));
   const target =
     roster.length === 0 ? Math.max(view.minPlayers, view.defaults.length) : view.minPlayers;
@@ -69,6 +78,22 @@ export const rosterForGame = (roster: RosterPlayer[], view: RosterView): LobbyPl
     .slice(0, Math.max(0, target - shown.length))
     .map((p) => ({ name: p.name, isRemote: p.isRemote ?? false }));
   return [...shown, ...fill].slice(0, view.maxPlayers);
+};
+
+/**
+ * Carries renames over to the roster, so a renamed player keeps the flags of other games. A name
+ * in the place of a placeholder is a new player and gets none.
+ */
+export const renameInRoster = (
+  roster: RosterPlayer[],
+  before: LobbyPlayerItem[],
+  after: LobbyPlayerItem[],
+): RosterPlayer[] => {
+  if (before.length !== after.length) return roster;
+  const renamed = new Map(
+    before.flatMap((p, i) => (isPlaceholder(p) ? [] : [[nameKey(p.name), after[i].name] as const])),
+  );
+  return roster.map((p) => ({ ...p, name: renamed.get(nameKey(p.name)) ?? p.name }));
 };
 
 /**
@@ -85,8 +110,7 @@ export const mergeIntoRoster = (
   const edited = gamePlayers.map((p): RosterPlayer => {
     const otherGames = (before.get(nameKey(p.name))?.remoteIn ?? []).filter((s) => s !== scope);
     const remoteIn = p.isRemote ? [...otherGames, scope] : otherGames;
-    const name = p.name.trim();
-    return remoteIn.length > 0 ? { name, remoteIn } : { name };
+    return rosterPlayer(p.name, remoteIn, p.typed === true);
   });
   return uniqueByName([...edited, ...roster.slice(shownCount)]);
 };

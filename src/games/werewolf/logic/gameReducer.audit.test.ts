@@ -21,6 +21,12 @@ const st = (players: Player[], phase: GameState['phase'], round = 1): GameState 
 });
 
 describe('werewolf audit', () => {
+  it('renames one player in the setup (#1288)', () => {
+    const s = st([P('a', 'VILLAGER'), P('b', 'WEREWOLF')], 'SETUP');
+    const next = gameReducer(s, { type: 'RENAME_PLAYER', id: 'b', name: 'Ben' });
+    expect(next.players).toEqual([s.players[0], { ...s.players[1], name: 'Ben' }]);
+  });
+
   it('LC-WW-1: night kill that leaves wolves >= villagers ends the game at daybreak', () => {
     let s = st([P('w', 'WEREWOLF'), P('a', 'VILLAGER'), P('b', 'VILLAGER')], 'NIGHT');
     s = gameReducer(s, {

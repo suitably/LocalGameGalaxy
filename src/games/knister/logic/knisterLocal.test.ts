@@ -25,6 +25,13 @@ describe('knister on one device with several players', () => {
     expect(s.rollCount).toBe(1);
   });
 
+  it('a new name keeps the roll and who placed it (#1288)', () => {
+    let s = knisterLocalReducer(twoPlayers(), { type: 'ROLL_DICE', die1: 3, die2: 4 });
+    s = knisterLocalReducer(s, { type: 'PLACE_NUMBER', row: 0, col: 0, playerId: 'p1' });
+    const renamed = knisterLocalReducer(s, { type: 'RENAME_PLAYERS', names: ['Anne', 'Ben'] });
+    expect(renamed).toEqual({ ...s, players: [{ ...s.players[0], name: 'Anne' }, s.players[1]] });
+  });
+
   it('turns a typed-in number into the roll for the others', () => {
     let s = knisterLocalReducer(twoPlayers(), {
       type: 'PLACE_NUMBER',

@@ -26,7 +26,7 @@ export const WhisperwordGame: React.FC = () => {
   const { t, i18n } = useTranslation();
   usePageTitle(t('games.whisperword.title'));
 
-  const { players, addPlayer, removePlayer } = useLobbyPlayers({
+  const { players, addPlayer, removePlayer, renamePlayer } = useLobbyPlayers({
     shared: true,
     storageKey: STORAGE_KEYS.WHISPERWORD_SETUP_PLAYERS,
     defaultPlayers: defaultPlayerNames(MIN_PLAYERS),
@@ -63,6 +63,7 @@ export const WhisperwordGame: React.FC = () => {
             settings={game.settings}
             onAddPlayer={addPlayer}
             onRemovePlayer={removePlayer}
+            onRenamePlayer={renamePlayer}
             onChange={game.changeSettings}
             onStart={game.start}
           />
