@@ -1,4 +1,4 @@
-import type { GarticBook, GarticGameState, GarticPlayer, GarticStep } from './types';
+import type { GarticBook, GarticGameState, GarticPlayer, GarticStep, GarticTask } from './types';
 import { ensureUniquePlayerName } from '../../lib/disambiguateName';
 import { generateUUID } from '../../lib/uuid';
 
@@ -137,6 +137,25 @@ export const isPlayerFinishedCurrentRound = (state: GarticGameState, playerId: s
   );
 };
 
+/**
+ * What a player does in the running round, also after handing it in; null for who has no book in
+ * it. `received` is the step they answer. `state.phase` does not tell: it is `drawing` in every
+ * round after the first, and books may differ once a player sat a round out.
+ */
+export const getGarticRoundTask = (
+  state: GarticGameState,
+  playerId: string,
+): { task: GarticTask; received: GarticStep | null } | null => {
+  if (state.phase === 'lobby' || state.phase === 'reveal' || state.phase === 'finished')
+    return null;
+  const book = getPlayerAssignedBook(state, playerId);
+  if (!book) return null;
+  const answered = book.steps.length - (isPlayerFinishedCurrentRound(state, playerId) ? 1 : 0);
+  const received = book.steps[answered - 1] ?? null;
+  if (!received) return { task: 'prompt', received };
+  return { task: received.type === 'prompt' ? 'drawing' : 'guessing', received };
+};
+
 /** The players the running round still waits for (not late joiners, not who sits it out). */
 export const getGarticWaitingFor = (state: GarticGameState): GarticPlayer[] =>
   state.phase === 'lobby' || state.phase === 'reveal' || state.phase === 'finished'
@@ -153,7 +172,7 @@ export const getPlayerTaskForRound = (
   playerId: string,
 ): {
   book: GarticBook | null;
-  taskType: 'prompt' | 'drawing' | 'guessing' | 'waiting';
+  taskType: GarticTask | 'waiting';
   previousStep: GarticStep | null;
   hasSubmitted: boolean;
 } => {
@@ -176,13 +195,13 @@ export const getPlayerTaskForRound = (
     return { book, taskType: 'waiting', previousStep: null, hasSubmitted: true };
   }
 
-  if (book.steps.length === 0) {
-    return { book, taskType: 'prompt', previousStep: null, hasSubmitted: false };
-  }
-
-  const previousStep = book.steps[book.steps.length - 1];
-  const taskType = previousStep.type === 'prompt' ? 'drawing' : 'guessing';
-  return { book, taskType, previousStep, hasSubmitted: false };
+  const round = getGarticRoundTask(state, playerId);
+  return {
+    book,
+    taskType: round?.task ?? 'waiting',
+    previousStep: round?.received ?? null,
+    hasSubmitted: false,
+  };
 };
 
 /**

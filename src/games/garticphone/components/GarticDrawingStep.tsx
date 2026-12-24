@@ -7,13 +7,11 @@ import { DrawingCanvas, SHORT_LANDSCAPE_MEDIA } from '../../../modules/drawing';
 
 interface GarticDrawingStepProps {
   promptText: string;
-  authorName: string;
   onSubmitDrawing: (canvasData: string) => void;
 }
 
 export const GarticDrawingStep: React.FC<GarticDrawingStepProps> = ({
   promptText,
-  authorName,
   onSubmitDrawing,
 }) => {
   const { t } = useTranslation();
@@ -95,7 +93,7 @@ export const GarticDrawingStep: React.FC<GarticDrawingStepProps> = ({
           noWrap
           sx={{ fontSize: '0.75rem', [SHORT_LANDSCAPE_MEDIA]: { whiteSpace: 'normal' } }}
         >
-          {t('guessart.secretWordOnlyYou')} ({authorName})
+          {t('guessart.secretWordOnlyYou')}
         </Typography>
       </Box>
     </Paper>

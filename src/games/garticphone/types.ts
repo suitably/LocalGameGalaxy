@@ -1,4 +1,7 @@
+/** `drawing` stands for every round after the first; a player's own task is `getGarticRoundTask`. */
 type GarticPhase = 'lobby' | 'prompt' | 'drawing' | 'guessing' | 'reveal' | 'finished';
+
+export type GarticTask = 'prompt' | 'drawing' | 'guessing';
 
 export interface GarticPlayer {
   id: string;
