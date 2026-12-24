@@ -9,9 +9,8 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { gameRegistry } from './lib/gameRegistry';
 import { hashRouteTarget } from './lib/hashRoute';
 import { useServerUrlAutoConnect } from './hooks/useServerUrlAutoConnect';
-import { hasGitHubPAT } from './lib/github';
+import { openFeedback } from './lib/feedbackDialog';
 import { runBackHandlers } from './lib/backButton';
-import { settingsPath } from './lib/settingsRoutes';
 import { TV_START_PATH, useTvStartRedirect } from './features/tv/useTvStartRedirect';
 import { LoadingState } from './components/common/LoadingState';
 import { LocalNetworkPrompt } from './features/localNetwork/LocalNetworkPrompt';
@@ -33,16 +32,8 @@ const LoadingFallback = () => <LoadingState sx={{ minHeight: '100dvh' }} />;
 function FeedbackRedirect() {
   const navigate = useNavigate();
   useEffect(() => {
-    if (!hasGitHubPAT()) {
-      navigate(settingsPath({ kind: 'app', section: 'integrations', highlight: 'pat' }), {
-        replace: true,
-      });
-    } else {
-      navigate('/', { replace: true });
-      setTimeout(() => {
-        window.dispatchEvent(new Event('feedback:open'));
-      }, 50);
-    }
+    navigate('/', { replace: true });
+    setTimeout(openFeedback, 50);
   }, [navigate]);
   return null;
 }
