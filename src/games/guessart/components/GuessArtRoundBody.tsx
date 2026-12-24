@@ -15,6 +15,8 @@ interface GuessArtRoundBodyProps {
   round: GuessArtRound | null;
   gameLoading: boolean;
   isHost: boolean;
+  /** Live in a party room: this device's player. */
+  roomPlayerId?: string;
   isCurrentDrawerLocal: boolean;
   isCurrentGuesserLocal: boolean;
   onSelectWord: (payload: SelectWordPayload) => Promise<void>;
@@ -33,6 +35,7 @@ export const GuessArtRoundBody: React.FC<GuessArtRoundBodyProps> = ({
   round,
   gameLoading,
   isHost,
+  roomPlayerId,
   isCurrentDrawerLocal,
   isCurrentGuesserLocal,
   onSelectWord,
@@ -57,6 +60,7 @@ export const GuessArtRoundBody: React.FC<GuessArtRoundBodyProps> = ({
         game={game}
         round={round}
         isHost={isHost}
+        roomPlayerId={roomPlayerId}
         onOpenShareLinks={onOpenShareLinks}
         onClaimPlayer={onClaimPlayer}
       />

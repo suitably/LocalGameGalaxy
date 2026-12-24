@@ -1,14 +1,12 @@
 import React from 'react';
 import { alpha, Box, Chip, Tooltip, Typography } from '@mui/material';
 import BrushRoundedIcon from '@mui/icons-material/BrushRounded';
-import PsychologyRoundedIcon from '@mui/icons-material/PsychologyRounded';
 import LockRoundedIcon from '@mui/icons-material/LockRounded';
 import { useTranslation } from 'react-i18next';
-import type { GuessArtGameRecord, GuessArtRound } from '../logic/types';
+import type { GuessArtRound } from '../logic/types';
 import { useIsDesktop, useIsPhone } from '../../../hooks/useBreakpoint';
 
 interface GuessArtHeaderTitleProps {
-  game: GuessArtGameRecord;
   round: GuessArtRound;
   isDrawing: boolean;
   isCurrentTurnLocal: boolean;
@@ -17,8 +15,22 @@ interface GuessArtHeaderTitleProps {
   effectiveGameName?: string | null;
 }
 
+const TurnRole: React.FC<{ text: string; active: boolean }> = ({ text, active }) => (
+  <Typography
+    noWrap
+    sx={{
+      fontSize: { xs: '0.75rem', sm: '1rem' },
+      lineHeight: { xs: 1.35, sm: 1.5 },
+      fontWeight: active ? 800 : 500,
+      color: active ? 'text.primary' : 'text.secondary',
+    }}
+  >
+    {text}
+  </Typography>
+);
+
+/** The word for the drawer; for everyone else the round, who draws and who guesses. */
 export const GuessArtHeaderTitle: React.FC<GuessArtHeaderTitleProps> = ({
-  game: _game,
   round,
   isDrawing,
   isCurrentTurnLocal,
@@ -29,6 +41,9 @@ export const GuessArtHeaderTitle: React.FC<GuessArtHeaderTitleProps> = ({
   const { t } = useTranslation();
   const isSmallScreen = useIsPhone();
   const isMediumUp = useIsDesktop();
+
+  const draws = t('guessart.headerDraws', { name: currentDrawer });
+  const guesses = t('guessart.headerGuesses', { name: currentGuesser });
 
   const isLocalDrawingActive =
     isDrawing && isCurrentTurnLocal && round.status === 'drawing' && Boolean(round.word);
@@ -76,13 +91,17 @@ export const GuessArtHeaderTitle: React.FC<GuessArtHeaderTitleProps> = ({
             variant="body2"
             fontWeight={900}
             sx={{
-              fontSize: { xs: '0.92rem', sm: '1.05rem' },
-              letterSpacing: 0.5,
+              // Phones have room for about ten letters: longer words get smaller and wrap.
+              fontSize: { xs: round.word.length > 9 ? '0.75rem' : '0.92rem', sm: '1.05rem' },
+              lineHeight: 1.2,
+              letterSpacing: { xs: 0, sm: 0.5 },
               textTransform: 'uppercase',
               overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-              maxWidth: { xs: '140px', sm: '260px' },
+              overflowWrap: 'anywhere',
+              display: '-webkit-box',
+              WebkitLineClamp: { xs: 3, sm: 2 },
+              WebkitBoxOrient: 'vertical',
+              maxWidth: { sm: '260px', md: '520px' },
             }}
           >
             {round.word}
@@ -110,7 +129,7 @@ export const GuessArtHeaderTitle: React.FC<GuessArtHeaderTitleProps> = ({
             variant="caption"
             sx={{ color: 'text.secondary', fontWeight: 600, flexShrink: 0 }}
           >
-            ({currentDrawer} vs. {currentGuesser})
+            {guesses}
           </Typography>
         )}
       </Box>
@@ -120,21 +139,12 @@ export const GuessArtHeaderTitle: React.FC<GuessArtHeaderTitleProps> = ({
   // Non-drawing or remote drawing state
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.8, sm: 1.2 }, minWidth: 0 }}>
-      <Typography
-        variant="subtitle1"
-        fontWeight={800}
-        sx={{
-          // Phones: the role chip below names the active player; the pairing needs the room.
-          display: { xs: 'none', sm: 'block' },
-          fontSize: { xs: '0.92rem', sm: '1.05rem' },
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-          maxWidth: { sm: '240px', md: '360px' },
-        }}
-      >
-        {currentDrawer} vs. {currentGuesser}
-      </Typography>
+      {/* Phones: two lines. The player whose turn it is stands out. */}
+      <Box sx={{ display: { xs: 'block', sm: 'flex' }, gap: 0.75, minWidth: 0 }}>
+        <TurnRole text={draws} active={isDrawing} />
+        {!isSmallScreen && <Typography color="text.secondary">–</Typography>}
+        <TurnRole text={guesses} active={!isDrawing} />
+      </Box>
 
       <Chip
         label={
@@ -155,33 +165,6 @@ export const GuessArtHeaderTitle: React.FC<GuessArtHeaderTitleProps> = ({
           sx={{ fontSize: '0.75rem', height: 22, bgcolor: 'action.selected', flexShrink: 0 }}
         />
       )}
-
-      <Chip
-        icon={
-          isDrawing ? (
-            <BrushRoundedIcon fontSize="small" />
-          ) : (
-            <PsychologyRoundedIcon fontSize="small" />
-          )
-        }
-        label={
-          isDrawing
-            ? isSmallScreen
-              ? currentDrawer
-              : t('guessart.drawerLabel', { name: currentDrawer })
-            : isSmallScreen
-              ? currentGuesser
-              : t('guessart.guesserLabel', { name: currentGuesser })
-        }
-        color={isDrawing ? 'primary' : 'secondary'}
-        size="small"
-        sx={{
-          fontWeight: 700,
-          fontSize: '0.75rem',
-          height: { xs: 22, sm: 24 },
-          minWidth: 0,
-        }}
-      />
     </Box>
   );
 };
