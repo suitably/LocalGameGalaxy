@@ -10,7 +10,7 @@ generated:
   by: previous-agent
 verified:
   at: 2026-12-24
-  method: '2026-12-24: calling order in section 3.3 written from the code (#1383); 2026-12-22: sections 3.3 (protection), 4 and 6a (skipping) checked against logic/ (#1175); 2026-11-16: component tree in section 2 re-checked against src/games/werewolf/components with ls and grep; other sections not re-verified since the 2026-10-18 audit; 2026-11-22: section 6a written from the party-room code'
+  method: '2026-12-24: order of hunter shot and win check in section 4 checked against logic/deathResolution.ts (#1384); 2026-12-24: calling order in section 3.3 written from the code (#1383); 2026-12-22: sections 3.3 (protection), 4 and 6a (skipping) checked against logic/ (#1175); 2026-11-16: component tree in section 2 re-checked against src/games/werewolf/components with ls and grep; other sections not re-verified since the 2026-10-18 audit; 2026-11-22: section 6a written from the party-room code'
 ---
 
 # Werewolf Game Module Architecture
@@ -104,7 +104,7 @@ Night actions are **collected during the NIGHT phase** and **resolved atomically
 
 ## 4. Win Condition Logic (`utils.ts`)
 
-`getWinningFaction()` evaluates after every player death. The first match wins:
+`getWinningFaction()` evaluates after every player death. The first match wins. A hunter who dies shoots before the check, at night and in the vote; in the vote only a win of the Angel, the Villagers or Nobody ends the game without the shot (`killPlayer` in `logic/deathResolution.ts`, #1384).
 
 | Order | Faction            | Win condition                                              |
 | ----- | ------------------ | ---------------------------------------------------------- |
