@@ -64,6 +64,8 @@ interface ScoreCellProps {
   value: string | null;
   clickable: boolean;
   highlight: boolean;
+  /** What the dice are worth here; shown in a highlighted empty cell. */
+  potential?: string;
   onClick: () => void;
   /** Name for party "tap here" markers (`data-room-target`). */
   target?: string;
@@ -76,17 +78,21 @@ export const KniffelScoreCell: React.FC<ScoreCellProps> = ({
   value,
   clickable,
   highlight,
+  potential,
   onClick,
   target,
   label,
 }) => {
+  const { t } = useTranslation();
   const scored = value !== null;
+  const offered = highlight && !scored ? potential : undefined;
+  const spoken = offered ? t('games.kniffel.cell_worth', { points: offered }) : value;
   return (
     <Box
       component="button"
       type="button"
       data-room-target={target}
-      aria-label={value === null ? label : `${label}: ${value}`}
+      aria-label={spoken === null ? label : `${label}: ${spoken}`}
       disabled={!clickable}
       onClick={onClick}
       sx={{
@@ -107,14 +113,14 @@ export const KniffelScoreCell: React.FC<ScoreCellProps> = ({
         textAlign: 'center',
         cursor: clickable ? 'pointer' : 'default',
         fontWeight: scored ? 'bold' : 'normal',
-        color: highlight ? 'warning.main' : scored ? 'text.primary' : 'text.disabled',
+        color: highlight || scored ? 'text.primary' : 'text.disabled',
         bgcolor: (theme) =>
           highlight ? potentialFill(theme) : scored ? pieceTint(theme, playerIdx) : 'transparent',
         ...onHover(clickable ? { bgcolor: 'action.hover' } : {}),
         ...scoreNumberSx,
       }}
     >
-      {value ?? '–'}
+      {value ?? offered ?? '–'}
     </Box>
   );
 };
@@ -206,6 +212,7 @@ export const KniffelBonusRow: React.FC<BonusRowProps> = ({
             value={count ? `${count}x (${points})` : null}
             clickable={can}
             highlight={can}
+            potential={`+${points}`}
             onClick={() => onClick(idx)}
             label={`${t('games.kniffel.cat.kniffel_bonus')}, ${p.name}`}
           />

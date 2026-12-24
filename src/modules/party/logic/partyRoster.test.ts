@@ -6,6 +6,7 @@ import {
   colorForSlot,
   isSpectatorPlayer,
   markHost,
+  playerColor,
   removePlayer,
   seatOf,
   upsertHost,
@@ -123,6 +124,28 @@ describe('party seats (slots)', () => {
     expect(seatOf(players, 'a')).toBe(0);
     expect(seatOf(players, 'b')).toBe(1);
     expect(seatOf([pl('x', 1), pl('y', 2)], 'y')).toBe(1);
+  });
+});
+
+describe('avatar colour (#1289)', () => {
+  it('two devices that both picked the first colour get the colours of their seats', () => {
+    // A guest that opens the link knows nobody yet, so it announces the host's colour.
+    const announced = { avatarColor: PLAYER_COLORS[0] };
+    const host = player('host', { ...announced, isHost: true, joinedAt: 1 });
+    const joined = addPresencePlayer(
+      room({ hostId: 'host', players: [host] }),
+      player('guest', { ...announced, joinedAt: 2 }),
+      3,
+    );
+    expect(assignSlots(joined?.players ?? []).map(playerColor)).toEqual([
+      colorForSlot(0),
+      colorForSlot(1),
+    ]);
+  });
+
+  it('keeps the own pick until the host gave out seats; a watcher has no player colour', () => {
+    expect(playerColor(player('a', { avatarColor: '#123' }))).toBe('#123');
+    expect(playerColor(player('tv', { spectator: true }))).toBeUndefined();
   });
 });
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button } from '@mui/material';
+import { Box, Button } from '@mui/material';
 import FeedbackIcon from '@mui/icons-material/FeedbackRounded';
 import { useTranslation } from 'react-i18next';
 import { SettingsSection } from '../../../components/settings';
@@ -12,7 +12,7 @@ export const AboutSettings: React.FC = () => {
   const { t } = useTranslation();
 
   return (
-    <>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PrivacyNoticeLink />
       <SourceCodeLink />
       <SettingsSection
@@ -25,6 +25,6 @@ export const AboutSettings: React.FC = () => {
           {t('feedback.title')}
         </Button>
       </SettingsSection>
-    </>
+    </Box>
   );
 };

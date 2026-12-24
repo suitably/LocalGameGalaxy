@@ -10,7 +10,7 @@ import VisibilityRoundedIcon from '@mui/icons-material/VisibilityRounded';
 import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import PersonRemoveRoundedIcon from '@mui/icons-material/PersonRemoveRounded';
 import { useTranslation } from 'react-i18next';
-import { universalPartyManager } from '../../../modules/party';
+import { playerColor, universalPartyManager } from '../../../modules/party';
 import type { PartyLobbyController } from '../hooks/usePartyLobbyController';
 import { PlayerAvatar } from '../../../components/common/PlayerAvatar';
 
@@ -62,7 +62,7 @@ export const PartyPlayerRoster: React.FC<{ lobby: PartyLobbyController }> = ({ l
                 avatar={
                   <PlayerAvatar
                     name={p.name}
-                    color={p.avatarColor}
+                    color={playerColor(p)}
                     sx={{ color: 'text.primary' }}
                   />
                 }

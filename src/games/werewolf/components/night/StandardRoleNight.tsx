@@ -66,7 +66,7 @@ export const StandardRoleNight: React.FC<StandardRoleNightProps> = ({
       return (
         <PlayerSelectionView
           icon={<DarkModeIcon sx={{ fontSize: 60, color: 'secondary.main' }} />}
-          title={t('games.werewolf.narrator.dashboard_title', { round: round + 1 })}
+          title={t('games.werewolf.narrator.dashboard_title', { round })}
           subtitle={t('games.werewolf.narrator.wait_for_werewolves')}
           instruction={t('games.werewolf.narrator.select_victim')}
           players={alivePlayers}

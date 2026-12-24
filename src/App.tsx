@@ -12,6 +12,7 @@ import { useServerUrlAutoConnect } from './hooks/useServerUrlAutoConnect';
 import { openFeedback } from './lib/feedbackDialog';
 import { runBackHandlers } from './lib/backButton';
 import { TV_START_PATH, useTvStartRedirect } from './features/tv/useTvStartRedirect';
+import { NotFound } from './features/hub/NotFound';
 import { LoadingState } from './components/common/LoadingState';
 import { LocalNetworkPrompt } from './features/localNetwork/LocalNetworkPrompt';
 
@@ -129,6 +130,7 @@ function AppRoutes() {
             />
           )),
         )}
+        <Route path="*" element={<NotFound />} />
       </Route>
 
       <Route

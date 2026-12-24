@@ -25,6 +25,7 @@ import { SetupBinaryTab } from './setup/SetupBinaryTab';
 import { SetupDockerTab } from './setup/SetupDockerTab';
 import { SetupCloudflareTab } from './setup/SetupCloudflareTab';
 import { SetupOneLinerTab } from './setup/SetupOneLinerTab';
+import { setupCodeSx } from './setup/setupCodeSx';
 import { settingsCardSx } from '../settings/settingsStyles';
 
 type WizardTab = 'binary' | 'docker' | 'cloudflare' | 'terminal';
@@ -103,32 +104,20 @@ export const ServerSetupWizard: React.FC<ServerSetupWizardProps> = ({ isDialog =
 
       <Collapse in={isDialog || expanded}>
         {/* Master Token Preview Bar */}
-        <Box
-          sx={{
-            mb: 2.5,
-            p: 1.5,
-            bgcolor: 'rgba(0, 0, 0, 0.3)',
-            borderRadius: 2,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 1,
-          }}
-        >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 }}>
-            <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
+        <Box sx={{ ...setupCodeSx, mb: 2.5, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography variant="caption" color="text.secondary" component="div">
               {t('server.setup.token_notice')}
             </Typography>
-            <Typography
-              variant="caption"
-              sx={{ fontFamily: 'monospace', color: 'primary.light', fontWeight: 'bold' }}
-            >
-              {token}
-            </Typography>
+            {token}
           </Box>
           <Tooltip title={t('server.setup.token_regenerate')}>
-            <IconButton size="small" onClick={regenerateToken} sx={{ color: 'text.secondary' }}>
+            <IconButton
+              size="small"
+              aria-label={t('server.setup.token_regenerate')}
+              onClick={regenerateToken}
+              sx={{ color: 'text.secondary' }}
+            >
               <RefreshIcon fontSize="small" />
             </IconButton>
           </Tooltip>

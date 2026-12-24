@@ -12,6 +12,16 @@ export const PLAYER_COLORS: readonly string[] = PIECE_ORDER.map((c) => piecePale
 
 export const colorForSlot = (index: number): string => pieceColorForSlot(index);
 
+/**
+ * Avatar colour of a player: the one of their seat, which the host gives out once per player.
+ * `avatarColor` is what a device picked before it knew the room (always the first colour for a
+ * guest), so it only counts until the seat is known. Watchers have no seat and no colour.
+ */
+export const playerColor = (p: PartyPlayer): string | undefined => {
+  if (p.spectator) return undefined;
+  return p.slot === undefined ? p.avatarColor : colorForSlot(p.slot);
+};
+
 /** Sets `isHost` from the resolved host; without a known host the players' own flags stay. */
 export function markHost(players: PartyPlayer[], hostId: string): PartyPlayer[] {
   return players.map((p) => ({ ...p, isHost: p.id === hostId || Boolean(p.isHost && !hostId) }));
