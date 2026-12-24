@@ -3,10 +3,13 @@
  *
  * The content stays hidden until the reveal button is tapped. The reveal state lives in the
  * card, so give it a `key` per player: the next one then starts with a closed card.
+ *
+ * The open card has no per-role look on purpose: people hold it up in a circle, so a colour or a
+ * different outline gives the role away (#1286). Keep the content alike for every role, too.
  */
 import React, { useState } from 'react';
 import { Button, Paper, Stack, Typography } from '@mui/material';
-import type { ButtonProps, SxProps, Theme } from '@mui/material';
+import type { SxProps, Theme } from '@mui/material';
 import VisibilityIcon from '@mui/icons-material/VisibilityRounded';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOffRounded';
 import CheckIcon from '@mui/icons-material/CheckRounded';
@@ -25,12 +28,8 @@ interface SecretRevealCardProps {
   onDone?: () => void;
   confirmLabel?: string;
   confirmIcon?: React.ReactNode;
-  /** `inherit` keeps the button readable on a coloured open card. */
-  confirmColor?: ButtonProps['color'];
   /** Offers to close the card again; for cards a player keeps and re-reads. */
   hideLabel?: string;
-  /** Per-game look of the open card. */
-  revealedSx?: SxProps<Theme>;
   /** Outer spacing. */
   sx?: SxProps<Theme>;
 }
@@ -48,9 +47,7 @@ export const SecretRevealCard: React.FC<SecretRevealCardProps> = ({
   onDone,
   confirmLabel,
   confirmIcon = <CheckIcon />,
-  confirmColor,
   hideLabel,
-  revealedSx,
   sx,
 }) => {
   const [revealed, setRevealed] = useState(false);
@@ -62,7 +59,6 @@ export const SecretRevealCard: React.FC<SecretRevealCardProps> = ({
       sx={[
         { maxWidth: 'sm', mx: 'auto', p: 4, borderRadius: 3, textAlign: 'center' },
         ...toSxArray(sx),
-        ...toSxArray(revealed ? revealedSx : undefined),
       ]}
     >
       <Stack spacing={3} alignItems="center">
@@ -106,7 +102,6 @@ export const SecretRevealCard: React.FC<SecretRevealCardProps> = ({
               <Button
                 variant="contained"
                 size="large"
-                color={confirmColor}
                 startIcon={confirmIcon}
                 onClick={onDone}
                 sx={BUTTON_SX}

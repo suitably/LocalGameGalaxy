@@ -504,6 +504,7 @@
       "reveal": {
         "you_are": "Du bist",
         "word_is": "Das Wort ist „{{word}}“",
+        "word_hidden": "Das Wort ist geheim",
         "goal_forger": "Stelle Fragen, die vom Wort wegführen. Wird es trotzdem erraten, gewinnst du, wenn du den Mitwisser benennst.",
         "goal_confidant": "Hilf der Runde, das Wort zu finden, aber lass dich nicht erwischen: Der Fälscher gewinnt, wenn er dich benennt.",
         "goal_reader": "Du kennst das Wort nicht. Stelle Ja/Nein-Fragen und finde es.",
