@@ -4,7 +4,7 @@
 
 import { wordleEngine } from './wordleEngine';
 import { isDictionaryWord } from './dictionary';
-import { getTodayDateKey } from './wordleStorage';
+import { getTodayDateKey } from './dailyKey';
 import type { WordleState, WordleStats } from './types';
 
 /** Result of a finished game that the caller records exactly once. */

@@ -44,8 +44,10 @@ Catalogue order = display order.
 **Hub** (`src/features/hub/`; spec: [HUB-PLAY-MODES](../archive/HUB-PLAY-MODES.md))
 
 - Opens with a slim row back into the open party room (`HubOpenRoom`, only while this device is in one, #1283) and the saved Stammtisch rooms, then every entry except `hidden` ones, grouped by area, places last; the party room is an ordinary place tile of the Party area (`listing: 'hub'` in `src/features/party/definition.tsx`).
+- "Played recently" (`HubRecentGames`, #1378) follows, only once something was played: the last four games opened on this device as one row of compact tiles. `useRecordPlayed` (in `MainLayout`) writes the entry id of every game page to `RECENT_GAMES` (`src/lib/recentGames.ts`): lobbies and the Spieltisch's own list do not count, an imported Spieltisch game counts as the Spieltisch. A tile says "Continue" and opens the saved game without asking when the entry's `hasSavedGame` finds a started, unfinished one. A game that saves its state in the key/value storage sets it in its definition with `savedGame(key, running)`, and `running` must be false for the untouched state the page saves on opening. Not marked: games kept in IndexedDB (GuessArt, Storyteller, the free Spieltisch tables) and party rooms.
+- On phones a tile leaves out the area label below its area's heading, and its description takes at most two lines.
 - Tools (`kind: 'tool'`: Darts, the card score tracker, Drawpot) have their own section.
-- Filters: by area, and "Mit gemeinsamem Raum" (`party_room` in `modes`).
+- Filters: all games, by area, and last "Mit gemeinsamem Raum" (`party_room` in `modes`), which combines with the area.
 - Entries in a Spieltisch section (dice games, presets, card scripts, score tracker) are on the Spieltisch too (`useHubOpen`): they open directly when `directModeOf` gives a mode (a single mode, or the shared device for the dice games), otherwise `PlayModeSheet` asks ("Auf diesem Gerät" or "Gemeinsamer Raum").
 - Local Kniffel, Knister, Qwixx, Werewolf and Imposter have "Invite players" in their header menu (`useInvitePlayers`, opens `/party?launch=<id>`).
 - Gartic Phone's tile opens `/party?launch=garticphone` (`opens` in its definition).

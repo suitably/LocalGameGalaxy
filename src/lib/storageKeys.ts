@@ -223,6 +223,8 @@ export const STORAGE_KEYS = {
   SHARE_WEBAPP_URL: 'nexumia_share_webapp_url',
 
   // App & Environment
+  /** Ids of the games opened last, newest first (`string[]` JSON, `src/lib/recentGames.ts`). */
+  RECENT_GAMES: 'galaxy_recent_games',
   PWA_BANNER_DISMISSED: 'pwa-banner-dismissed',
   LANGUAGE: 'lgg_language',
   LANGUAGE_LEGACY: 'language',

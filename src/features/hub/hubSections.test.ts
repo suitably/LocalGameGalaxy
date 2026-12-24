@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CatalogEntry } from '../../lib/catalog/types';
-import { hubSections } from './hubSections';
+import { hubSections, recentGames } from './hubSections';
 
 const entry = (id: string, area: CatalogEntry['area'], modes: CatalogEntry['modes']) =>
   ({
@@ -47,5 +47,33 @@ describe('hubSections', () => {
       ['dice', ['kniffel']],
     ]);
     expect(hubSections(games, tools, 'puzzle', true)).toEqual([]);
+  });
+});
+
+describe('recentGames', () => {
+  const all = [...games, ...tools];
+  const shown = (recent: string[], entries: CatalogEntry[] = all) =>
+    recentGames(recent, entries).map((r) => [r.entry.id, r.saved]);
+
+  it('is empty on a fresh device', () => expect(shown([])).toEqual([]));
+
+  it('keeps the order of play, helpers included, and skips ids without a tile', () => {
+    expect(shown(['darts', 'gone', 'wordle'])).toEqual([
+      ['darts', false],
+      ['wordle', false],
+    ]);
+  });
+
+  it('shows one row and marks games with a saved state', () => {
+    const more = ['a', 'b', 'c', 'd', 'e'].map((id) => ({
+      ...entry(id, 'party', ['solo']),
+      hasSavedGame: () => id === 'b',
+    }));
+    expect(shown(['a', 'b', 'c', 'd', 'e'], more)).toEqual([
+      ['a', false],
+      ['b', true],
+      ['c', false],
+      ['d', false],
+    ]);
   });
 });

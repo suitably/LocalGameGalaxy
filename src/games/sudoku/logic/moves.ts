@@ -37,6 +37,11 @@ export function isUntouched(state: SudokuState): boolean {
   );
 }
 
+/** A saved puzzle somebody worked on; the page saves a fresh one as soon as it opens. */
+export const isStartedPuzzle = (saved: SudokuState): boolean =>
+  isResumableState(saved) &&
+  (saved.grid.some((r) => r.some((c) => !c.isInitial && c.value !== 0)) || saved.hintsUsed > 0);
+
 /** Records a finished game (by input or by the last hint). */
 export function recordCompletion(
   stats: SudokuStats,

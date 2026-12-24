@@ -6,25 +6,9 @@
 import { wordleEngine } from './wordleEngine';
 import type { WordleState, WordleStats } from './types';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import { getDailyStorageKey, normalizeWordleLang } from './dailyKey';
 
 const STATS_STORAGE_KEY = STORAGE_KEYS.WORDLE_STATS;
-export const DAILY_STORAGE_PREFIX = 'galaxy_wordle_daily_';
-
-export function getTodayDateKey(date = new Date()): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-export function normalizeWordleLang(lang: string): 'de' | 'en' {
-  return lang.startsWith('de') ? 'de' : 'en';
-}
-
-export function getDailyStorageKey(lang: string, dateKey: string): string {
-  const langKey = normalizeWordleLang(lang);
-  return `${DAILY_STORAGE_PREFIX}${langKey}_${dateKey}`;
-}
 
 export function loadDailyGameState(lang: string, dateKey: string): WordleState {
   const langKey = normalizeWordleLang(lang);

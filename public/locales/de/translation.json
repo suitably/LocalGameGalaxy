@@ -40,6 +40,10 @@
       "desc": "Euer fester Raum: tippen und dabei sein.",
       "open": "Hingehen"
     },
+    "recent": {
+      "title": "Zuletzt gespielt",
+      "continue": "Fortsetzen"
+    },
     "openRoom": {
       "players_one": "{{count}} Spieler",
       "players_other": "{{count}} Spieler",

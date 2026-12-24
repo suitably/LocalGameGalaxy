@@ -84,14 +84,6 @@ export const HubAreaFilter: React.FC<HubAreaFilterProps> = ({
       }}
     >
       {pill(
-        'own-devices',
-        t('hub.filter.own_devices'),
-        theme.palette.primary.main,
-        <PhoneIphoneIcon sx={{ fontSize: 18 }} />,
-        ownDevices,
-        onToggleOwnDevices,
-      )}
-      {pill(
         'all',
         t('hub.categories.all'),
         theme.palette.primary.main,
@@ -115,6 +107,15 @@ export const HubAreaFilter: React.FC<HubAreaFilterProps> = ({
           () => onSelect(area.id),
         );
       })}
+      {/* Last: it narrows the areas instead of being one (#1378). */}
+      {pill(
+        'own-devices',
+        t('hub.filter.own_devices'),
+        theme.palette.primary.main,
+        <PhoneIphoneIcon sx={{ fontSize: 18 }} />,
+        ownDevices,
+        onToggleOwnDevices,
+      )}
     </Stack>
   );
 };

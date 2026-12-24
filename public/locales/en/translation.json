@@ -40,6 +40,10 @@
       "desc": "Your fixed room: tap and you are in.",
       "open": "Go"
     },
+    "recent": {
+      "title": "Played recently",
+      "continue": "Continue"
+    },
     "openRoom": {
       "players_one": "{{count}} player",
       "players_other": "{{count}} players",

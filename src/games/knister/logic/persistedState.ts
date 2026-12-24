@@ -6,3 +6,7 @@ export function isSavedKnisterState(v: unknown): v is KnisterLocalState {
   const players = (v as { players?: unknown }).players;
   return Array.isArray(players) && players.length > 0;
 }
+
+/** A started and unfinished game; the page also saves the empty grid. */
+export const isRunningKnisterGame = (v: unknown): boolean =>
+  isSavedKnisterState(v) && !v.isGameOver && (v.rollCount > 0 || v.moveHistory?.length > 0);
