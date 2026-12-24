@@ -73,6 +73,11 @@ export const useQwixxState = (sheetKey: string = STORAGE_KEYS.QWIXX_MY_SHEET) =>
     [],
   );
   const lockRow = useCallback((color: RowColor) => dispatch({ type: 'LOCK_ROW', color }), []);
+  /** Party room: another player closed the row. */
+  const lockRowByRoom = useCallback(
+    (color: RowColor) => dispatch({ type: 'LOCK_ROW', color, byRoom: true }),
+    [],
+  );
   const unlockRow = useCallback((color: RowColor) => dispatch({ type: 'UNLOCK_ROW', color }), []);
   const addMiss = useCallback(() => dispatch({ type: 'ADD_MISS' }), []);
   const removeMiss = useCallback(() => dispatch({ type: 'REMOVE_MISS' }), []);
@@ -141,6 +146,7 @@ export const useQwixxState = (sheetKey: string = STORAGE_KEYS.QWIXX_MY_SHEET) =>
     removedDice,
     crossNumber,
     lockRow,
+    lockRowByRoom,
     unlockRow,
     addMiss,
     removeMiss,

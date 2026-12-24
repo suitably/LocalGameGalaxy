@@ -25,6 +25,13 @@ export function canCrossNumber(
   return true;
 }
 
+/** The row open again, whoever had locked it. */
+export function openRow(row: RowState): RowState {
+  const open = { ...row, isLocked: false };
+  delete open.lockedByRoom;
+  return open;
+}
+
 export function canUncrossNumber(crossed: number[], num: number): boolean {
   return crossed.length > 0 && crossed[crossed.length - 1] === num;
 }

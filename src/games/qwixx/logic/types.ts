@@ -56,6 +56,8 @@ export interface SheetDefinition {
 export interface RowState {
   crossed: number[];
   isLocked: boolean;
+  /** Party room: locked only because another player closed the row; reopens when they do. */
+  lockedByRoom?: boolean;
   subCrossed?: number[]; // Numbers that have their sub-box crossed (for double_sub)
 }
 
@@ -109,7 +111,8 @@ export interface QwixxGameState {
 export type QwixxAction =
   | { type: 'CROSS_NUMBER'; color: RowColor; number: number; isBonusRow?: boolean; rowId?: string }
   | { type: 'CROSS_SUB_BOX'; color: RowColor; number: number }
-  | { type: 'LOCK_ROW'; color: RowColor }
+  /** `byRoom`: another player in the party room closed the row, not this player. */
+  | { type: 'LOCK_ROW'; color: RowColor; byRoom?: boolean }
   | { type: 'UNLOCK_ROW'; color: RowColor }
   | { type: 'ADD_MISS' }
   | { type: 'REMOVE_MISS' }

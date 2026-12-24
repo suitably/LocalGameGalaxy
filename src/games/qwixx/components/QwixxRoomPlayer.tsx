@@ -2,9 +2,9 @@
  * This device's own Qwixx sheet in a party room [ID: GAME-QWIXX-ROOM-PLAYER]
  *
  * Keeps the sheet locally (`useQwixxState`, one storage key per room and game), shows the room's
- * dice, locks rows other players closed, reports the sheet's summary to the room and says "done"
- * for each roll. Mounted with
- * `key={gameId}`, so a new game starts a fresh sheet.
+ * dice, locks rows other players closed (and opens them again when they take it back), reports the
+ * sheet's summary to the room and says "done" for each roll. Mounted with `key={gameId}`, so a new
+ * game starts a fresh sheet.
  */
 import React, { useEffect, useMemo } from 'react';
 import { Button } from '@mui/material';
@@ -14,6 +14,7 @@ import { useQwixxState } from '../useQwixxState';
 import {
   closedRows,
   rowsToLock,
+  rowsToRelease,
   sameSummary,
   summarizeSheet,
   type QwixxRoomAction,
@@ -61,11 +62,17 @@ export const QwixxRoomPlayer: React.FC<Props> = ({
   }, [diceKey, roll]);
 
   // A row another player closed is closed here too: lock it (no bonus, no more crosses).
-  const { lockRow } = game;
+  const { lockRowByRoom, unlockRow } = game;
   const toLock = rowsToLock(sheet, state, myId).join(',');
   useEffect(() => {
-    for (const color of toLock.split(',').filter(Boolean)) lockRow(color as RowColor);
-  }, [toLock, lockRow]);
+    for (const color of toLock.split(',').filter(Boolean)) lockRowByRoom(color as RowColor);
+  }, [toLock, lockRowByRoom]);
+
+  // They took it back: the row opens here again, unless this player locked it too.
+  const toRelease = rowsToRelease(sheet, state, myId).join(',');
+  useEffect(() => {
+    for (const color of toRelease.split(',').filter(Boolean)) unlockRow(color as RowColor);
+  }, [toRelease, unlockRow]);
 
   // Tell the room about this sheet whenever its score, misses or locks change.
   const summary = useMemo(() => summarizeSheet(sheet), [sheet]);

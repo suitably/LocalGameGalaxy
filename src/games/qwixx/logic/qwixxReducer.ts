@@ -1,7 +1,7 @@
 import type { QwixxGameState, QwixxAction } from './types';
 import { getSheetRows } from './sheetDefinitions';
 import { crossNumber } from './qwixxCross';
-import { lacksCrossesForLock } from './qwixxRules';
+import { lacksCrossesForLock, openRow } from './qwixxRules';
 import { createInitialSheet, INITIAL_STATE } from './qwixxSheet';
 
 export {
@@ -66,6 +66,7 @@ export function qwixxReducer(state: QwixxGameState, action: QwixxAction): QwixxG
           [color]: {
             ...currentRow,
             isLocked: true,
+            ...(action.byRoom && { lockedByRoom: true }),
           },
         },
       };
@@ -80,10 +81,7 @@ export function qwixxReducer(state: QwixxGameState, action: QwixxAction): QwixxG
         ...state,
         mySheet: {
           ...state.mySheet,
-          [color]: {
-            ...currentRow,
-            isLocked: false,
-          },
+          [color]: openRow(currentRow),
         },
       };
     }
