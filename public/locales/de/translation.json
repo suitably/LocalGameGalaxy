@@ -2588,18 +2588,18 @@
     "server_tab": "Server",
     "server_title": "Server & Verbindung",
     "server_desc": "Verbindungsdienst (WebRTC-Signaling) für alle Party-Spiele und optionale Zusatzserver (z. B. MelodiQ Audio-KI).",
-    "signaling_title": "Verbindungsdienst",
-    "signaling_desc": "Verbindet Geräte für alle Party-Spiele, TV-Modus und Smartphone-Mikrofone (WebRTC-Signaling, Port 8000).",
-    "signaling_url_label": "URL des Verbindungsdienstes",
-    "signaling_url_hint": "Leer lassen für automatische Port-8000-Ermittlung vom verbundenen Host.",
+    "signaling_title": "Eigener Verbindungsdienst",
+    "signaling_desc": "Verbindet die Geräte ohne Internet. Läuft neben einem Nexumia-Server.",
+    "signaling_url_label": "Adresse des Verbindungsdienstes",
+    "signaling_url_hint": "Leer lassen, um den des verbundenen Servers zu nutzen.",
     "signaling_test": "Status prüfen",
     "signaling_checking": "Prüfe Status…",
     "signaling_no_response": "Keine Antwort (Server offline oder nicht erreichbar)",
-    "companion_plugins_title": "Zusatzdienste für Spiele",
-    "companion_plugins_desc": "Optionale Server-Container für spieleigene Features wie KI-Audio, Asset-Streaming und Playlists.",
-    "companion_melodiq_name": "MelodiQ Medien- & KI-Dienst",
+    "companion_plugins_title": "Auf diesem Server",
+    "companion_plugins_desc": "Ordner und Downloads des verbundenen Servers.",
+    "companion_melodiq_name": "Songs (Melodiq)",
     "companion_melodiq_desc": "Audio-Separation (UVR MDX-Net), Whisper-KI Textextraktion, Song-Streaming und USDB-Integration.",
-    "companion_tabletop_name": "Tabletop-Asset- & Sync-Dienst",
+    "companion_tabletop_name": "Tabletop-Spiele",
     "companion_tabletop_desc": "Asset-Caching, TTS/PCIO Deck-Konvertierung und Physics-Sync für Tabletop-Simulationen.",
     "companion_tabletop_planned_title": "Tabletop-Dienst (geplant)",
     "companion_tabletop_planned_desc": "Diese Schnittstelle wird zukünftig große 3D-Assets, eigene Kartendecks und synchronisierte Tabletop-Zustände lokal hosten und streamen.",
@@ -2607,7 +2607,6 @@
     "compose_copy": "In die Zwischenablage kopieren",
     "compose_copied": "Kopiert",
     "compose_services_title": "Dienste",
-    "companion_tabletop_url_title": "Tabletop Server-Verbindung",
     "companion_tabletop_status_games": "{{count}} Spiele verfügbar",
     "companion_tabletop_status_scanning": "Wird gescannt...",
     "companion_tabletop_rescan": "Neu scannen",
@@ -2719,8 +2718,6 @@
     "compose_apply": "Dieses Gerät mit localhost verbinden",
     "compose_applied": "Server-URL und Token übernommen. Starte die Container, dann verbindet sich die App.",
     "server_setup_nav": "Einrichten",
-    "server_setup_title": "Server einrichten",
-    "server_setup_desc": "Alles an einem Ort: Server-App für Windows, macOS und Linux, Docker Compose mit den gewünschten Spielen, Cloudflare oder Terminal-Einzeiler.",
     "reset": {
       "button": "Auf Standard zurücksetzen",
       "confirm": "Diese Einstellungen auf Standardwerte zurücksetzen?"
@@ -2763,22 +2760,18 @@
     "text_size_large": "Groß",
     "text_size_xlarge": "Sehr groß",
     "invite_address_label": "Einladungsadresse",
-    "invite_address_hint": "Mit dieser Adresse beginnen QR-Codes und Einladungslinks. Leer lassen für die Adresse dieser App; ändere sie, wenn andere Geräte diese nicht öffnen können."
+    "invite_address_hint": "Mit dieser Adresse beginnen QR-Codes und Einladungslinks. Leer lassen für die Adresse dieser App; ändere sie, wenn andere Geräte diese nicht öffnen können.",
+    "network_title": "Erweitert: Netzwerk",
+    "network_desc": "Wie sich Geräte finden. Funktioniert ohne Änderungen.",
+    "signaling_unused": "Läuft nicht. Er ist optional: Mit Internetzugang leisten die Verbindungsserver unten dasselbe."
   },
   "server": {
-    "title": "Nexumia Server Verbindung",
-    "desc": "Verbinde dich mit einem Nexumia Server, um deine Melodiq Karaoke-Songbibliothek zu streamen, Songs herunterzuladen und KI-Stimmtrennung zu nutzen. Partyspiele (GuessArt, Zeichen-Stille-Post, Werwolf, Farbreihen) laufen serverlos und benötigen diesen Server nicht.",
+    "title": "Nexumia-Server",
+    "desc": "Ein Computer zu Hause, der in Melodiq deine eigenen Songs und Noten abspielt und Tabletop-Spiele speichert.",
     "enable": "Server-Verbindung aktivieren",
-    "url": "Server-URL",
     "token": "Sicherheitstoken",
-    "token_placeholder": "Aus der Server-Konsole / dem Bildschirm kopieren",
-    "test": "Verbindung testen",
+    "token_placeholder": "Aus dem Fenster des Servers kopieren",
     "copy_link": "Verbindungslink kopieren",
-    "connecting": "Verbinde...",
-    "connected": "Verbunden. {{count}} Songs gefunden.",
-    "unauthorized": "Nicht autorisiert. Token überprüfen.",
-    "error_status": "Fehler: {{status}}",
-    "conn_failed": "Verbindung fehlgeschlagen. URL oder Netzwerk prüfen.",
     "setup": {
       "title": "Server automatisch aufsetzen",
       "subtitle": "Wähle, wie du deinen Companion-Server (Melodiq, Notes, Tabletop) startest – der Token unten gilt für alle Wege.",
@@ -2830,12 +2823,12 @@
       "dialog_title": "Server einrichten & anpassen"
     },
     "admin": {
-      "title": "API-Key Verwaltung",
-      "desc": "Erstelle API-Keys für Freunde, damit sie sich mit deinem Server verbinden können. Teile einen Verbindungslink oder QR-Code.",
+      "title": "Zugang für Freunde",
+      "desc": "Erstelle für jeden Freund einen API-Key und teile ihn als Link oder QR-Code.",
       "webapp_url": "Web-App-Adresse (Basis-URL)",
       "webapp_url_desc": "Die Web-App-Adresse, die Freunde öffnen. Links und QR-Codes verweisen hierauf und hinterlegen den Server automatisch.",
       "create": "Key erstellen",
-      "need_token": "Gib oben dein Master-Sicherheitstoken ein und teste die Verbindung, um API-Keys für Freunde zu verwalten.",
+      "need_token": "Verbinde dich mit dem Sicherheitstoken des Servers, um API-Keys für Freunde zu verwalten.",
       "forbidden": "Du bist mit einem Standard-API-Key verbunden. Die Verwaltung von API-Keys ist nur mit dem Master-Sicherheitstoken möglich.",
       "retry": "Erneut versuchen",
       "not_admin": "Du benötigst das Master-Token, um API-Keys zu verwalten.",
@@ -2957,13 +2950,6 @@
       "https_hint": "Klappt es weiterhin nicht, öffne die Server-URL einmal in einem neuen Tab (bei einem selbstsignierten Zertifikat die Warnung bestätigen) und versuche es dann erneut.",
       "mixed_content": "Diese https-Seite kann keinen http-Server in deinem Netzwerk erreichen (Mixed Content). Nutze den https-Link des Servers (Cloudflare-Tunnel) oder öffne die App über http."
     },
-    "error_unauthorized": "Nicht autorisiert: Token ungültig oder fehlt.",
-    "error_generic": "Der Server antwortete mit Status {{status}}.",
-    "error_timeout": "Zeitüberschreitung bei der Verbindung (5 s).",
-    "error_failed": "Verbindung fehlgeschlagen. URL oder CORS prüfen.",
-    "connection": {
-      "status_disconnected": "Nicht verbunden"
-    },
     "library_share": {
       "title": "Bibliothek zwischen zwei Servern teilen",
       "desc": "Zwei Nexumia-Server im selben Netzwerk können Songs und eigene Tabletop-Spiele voneinander kopieren. Nichts wird geteilt, bis du eine Freigabe öffnest, und das andere Gerät kann nur lesen.",
@@ -3009,6 +2995,25 @@
         "error": "Fehlgeschlagen",
         "cancelled": "Abgebrochen"
       }
+    },
+    "setup_new": "Server einrichten",
+    "connect": {
+      "open": "Verbinden",
+      "change": "Verbindung ändern",
+      "address": "Adresse oder Kopplungslink",
+      "address_hint": "Beides zeigt der Server beim Start an.",
+      "invalid_address": "Das ist keine Adresse. Sie sieht aus wie 192.168.1.20:3000."
+    },
+    "status": {
+      "checking": "Server wird gesucht…",
+      "none": "Kein Server verbunden – die Partyspiele funktionieren auch ohne",
+      "local": "Auf diesem Gerät läuft ein Server, er ist aber noch nicht verbunden. Füge seinen Kopplungslink oder sein Token ein.",
+      "connected_one": "Verbunden mit {{host}} · {{count}} Song",
+      "connected_other": "Verbunden mit {{host}} · {{count}} Songs",
+      "connected_plain": "Verbunden mit {{host}}",
+      "unauthorized": "{{host}} antwortet, akzeptiert aber dieses Token nicht.",
+      "unreachable": "{{host}} antwortet nicht. Prüfe, ob der Server läuft und dieses Gerät ihn erreichen kann.",
+      "error": "{{host}} antwortet mit Fehler {{code}}. Ist das die Adresse eines Nexumia-Servers?"
     }
   },
   "connection": {
@@ -3030,7 +3035,7 @@
     "remove_tooltip": "Server entfernen"
   },
   "stun": {
-    "title": "Ausweich-Verbindungsserver (STUN, dieses Gerät)",
+    "title": "Adressermittlung (STUN, dieses Gerät)",
     "type_default": "Vorgegeben",
     "type_custom": "Eigener",
     "remove_tooltip": "Ausweichserver entfernen",

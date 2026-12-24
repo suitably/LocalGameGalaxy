@@ -7,15 +7,20 @@ import { getCompanionPlugins } from './companionRegistry';
 interface CompanionPluginsSectionProps {
   autoFocusUsdb?: boolean;
   onBackToGame?: () => void;
+  /** Tab to start with; default the first one. */
+  initialPluginId?: string;
 }
 
 export const CompanionPluginsSection: React.FC<CompanionPluginsSectionProps> = ({
   autoFocusUsdb,
   onBackToGame,
+  initialPluginId,
 }) => {
   const { t } = useTranslation();
   const plugins = getCompanionPlugins();
-  const [selectedPluginId, setSelectedPluginId] = useState<string>(plugins[0]?.id || 'melodiq');
+  const [selectedPluginId, setSelectedPluginId] = useState<string>(
+    initialPluginId ?? plugins[0]?.id ?? 'melodiq',
+  );
 
   const currentPlugin = plugins.find((p) => p.id === selectedPluginId) || plugins[0];
 

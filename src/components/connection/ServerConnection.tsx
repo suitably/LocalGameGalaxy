@@ -1,170 +1,123 @@
-import React from 'react';
-import { useTranslation } from 'react-i18next';
-import {
-  Box,
-  Button,
-  TextField,
-  Typography,
-  Paper,
-  Switch,
-  FormControlLabel,
-  IconButton,
-  InputAdornment,
-} from '@mui/material';
-import CheckCircleIcon from '@mui/icons-material/CheckCircleRounded';
-import ErrorIcon from '@mui/icons-material/ErrorRounded';
-import ContentCopyIcon from '@mui/icons-material/ContentCopyRounded';
-import VisibilityIcon from '@mui/icons-material/VisibilityRounded';
-import VisibilityOffIcon from '@mui/icons-material/VisibilityOffRounded';
+import React, { useState } from 'react';
+import { Box, Button, Paper, Typography } from '@mui/material';
 import AutoFixHighIcon from '@mui/icons-material/AutoFixHighRounded';
-import { ServerSetupDialog } from './setup/ServerSetupDialog';
-import { useServerConnectionState } from './hooks/useServerConnectionState';
+import CheckCircleIcon from '@mui/icons-material/CheckCircleRounded';
+import ContentCopyIcon from '@mui/icons-material/ContentCopyRounded';
+import ErrorIcon from '@mui/icons-material/ErrorRounded';
+import { useTranslation } from 'react-i18next';
+import { copyText } from '../../hooks/useCopyToClipboard';
+import {
+  getHelperBaseUrl,
+  getHelperToken,
+  hasStoredServer,
+} from '../../lib/companion/companionSettings';
 import { settingsCardSx } from '../settings/settingsStyles';
+import type { ServerStatus } from './hooks/useServerStatus';
+import { ServerConnectForm } from './ServerConnectForm';
+import { serverStatusText } from './serverStatusText';
+import { ServerSetupDialog } from './setup/ServerSetupDialog';
+
+const FORM_ID = 'server-connect-form';
+const pillSx = { borderRadius: 999, px: 2.5, minHeight: 48 } as const;
+
+const copyConnectionLink = () => {
+  const server = encodeURIComponent(getHelperBaseUrl());
+  const token = encodeURIComponent(getHelperToken());
+  void copyText(`${window.location.origin}/?serverUrl=${server}&token=${token}`);
+};
+
+interface ServerConnectionProps {
+  status: ServerStatus;
+  /** Ask the server again; called when the setup wizard closes, which may have started one. */
+  onRecheck: () => void;
+  /** Open the setup wizard at once (deep links such as Melodiq's "Set up server"). */
+  openSetup?: boolean;
+}
 
 /**
- * ServerConnection [ID: COMP-SERVER-CONN]
- *
- * Shared component for configuring the connection to a Nexumia Server.
- * Previously embedded in the Melodiq settings as "HelperConnection", now
- * generalized and moved to shared components since the server is used by
- * multiple games (Melodiq songs, GuessArt catalogue publishing, feedback, etc.).
+ * The Nexumia server card [ID: COMP-SERVER-CONN]: one status line and the two ways to a server,
+ * connecting to one that runs and setting one up. Red only for a server somebody set up.
  */
-
-export const ServerConnection: React.FC = () => {
+export const ServerConnection: React.FC<ServerConnectionProps> = ({
+  status,
+  onRecheck,
+  openSetup,
+}) => {
   const { t } = useTranslation();
-  const {
-    url,
-    token,
-    setToken,
-    enabled,
-    setEnabled,
-    showToken,
-    setShowToken,
-    setupDialogOpen,
-    setSetupDialogOpen,
-    status,
-    statusMsg,
-    handleUrlChange,
-    checkConnection,
-    copyConnectionUrl,
-  } = useServerConnectionState();
+  const [setupOpen, setSetupOpen] = useState(Boolean(openSetup));
+  // Until somebody opens or closes the form, it shows where there is something to correct.
+  const [formToggled, setFormToggled] = useState<boolean | null>(null);
+  const connected = status.kind === 'connected';
+  const failed = status.kind === 'failed';
+  const formOpen = formToggled ?? failed;
+  const knowsAddress = hasStoredServer() || status.kind === 'local';
+
+  const closeSetup = () => {
+    setSetupOpen(false);
+    onRecheck();
+  };
 
   return (
-    <Paper sx={settingsCardSx}>
-      <Typography variant="h6" gutterBottom>
-        {t('server.title')}
-      </Typography>
-      <Typography variant="body2" color="text.secondary" paragraph>
-        {t('server.desc')}
-      </Typography>
-
-      <FormControlLabel
-        control={<Switch checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />}
-        label={t('server.enable')}
-      />
-
-      {enabled && (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 2 }}>
-          <TextField
-            label={t('server.url')}
-            variant="outlined"
-            fullWidth
-            value={url}
-            onChange={handleUrlChange}
-            placeholder="http://192.168.1.50:3000"
-            size="small"
-          />
-          <TextField
-            label={t('server.token')}
-            variant="outlined"
-            fullWidth
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            placeholder={t('server.token_placeholder')}
-            size="small"
-            type={showToken ? 'text' : 'password'}
-            slotProps={{
-              input: {
-                endAdornment: (
-                  <InputAdornment position="end">
-                    <IconButton
-                      onClick={() => setShowToken((v) => !v)}
-                      edge="end"
-                      size="small"
-                      aria-label={
-                        showToken ? t('common.a11y.hide_password') : t('common.a11y.show_password')
-                      }
-                    >
-                      {showToken ? (
-                        <VisibilityOffIcon fontSize="small" />
-                      ) : (
-                        <VisibilityIcon fontSize="small" />
-                      )}
-                    </IconButton>
-                  </InputAdornment>
-                ),
-              },
-            }}
-          />
-
-          <Box
-            sx={{
-              display: 'flex',
-              gap: 2,
-              alignItems: 'center',
-              flexWrap: 'wrap',
-            }}
-          >
-            <Button
-              variant="contained"
-              onClick={checkConnection}
-              disabled={status === 'checking'}
-              sx={{ borderRadius: 999, px: 3, py: 1 }}
-            >
-              {t('server.test')}
-            </Button>
-
-            <Button
-              variant="outlined"
-              color="primary"
-              startIcon={<AutoFixHighIcon />}
-              onClick={() => setSetupDialogOpen(true)}
-              sx={{ borderRadius: 999, px: 2.5 }}
-            >
-              {t('server.setup_button')}
-            </Button>
-
-            {token && (
-              <Button
-                variant="outlined"
-                size="small"
-                startIcon={<ContentCopyIcon />}
-                onClick={copyConnectionUrl}
-                sx={{ borderRadius: 999 }}
-              >
-                {t('server.copy_link')}
-              </Button>
-            )}
-
-            {status === 'success' && (
-              <Typography
-                color="success.main"
-                sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
-              >
-                <CheckCircleIcon fontSize="small" /> {statusMsg}
-              </Typography>
-            )}
-
-            {status === 'error' && (
-              <Typography color="error.main" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <ErrorIcon fontSize="small" /> {statusMsg}
-              </Typography>
-            )}
-          </Box>
-        </Box>
+    <Paper id="settings-section-server-connection" tabIndex={-1} sx={settingsCardSx}>
+      <Typography variant="h6">{t('server.title')}</Typography>
+      <Box
+        role="status"
+        sx={{
+          display: 'flex',
+          gap: 1,
+          mt: 0.5,
+          overflowWrap: 'anywhere',
+          color: failed ? 'error.main' : connected ? 'success.main' : 'text.primary',
+        }}
+      >
+        {connected && <CheckCircleIcon fontSize="small" sx={{ mt: '2px' }} />}
+        {failed && <ErrorIcon fontSize="small" sx={{ mt: '2px' }} />}
+        <Typography>{serverStatusText(t, status)}</Typography>
+      </Box>
+      {!connected && (
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+          {t('server.desc')}
+        </Typography>
       )}
 
-      <ServerSetupDialog open={setupDialogOpen} onClose={() => setSetupDialogOpen(false)} />
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, mt: 2 }}>
+        <Button
+          variant={connected || formOpen ? 'outlined' : 'contained'}
+          aria-expanded={formOpen}
+          aria-controls={formOpen ? FORM_ID : undefined}
+          onClick={() => setFormToggled(!formOpen)}
+          sx={pillSx}
+        >
+          {t(connected || failed ? 'server.connect.change' : 'server.connect.open')}
+        </Button>
+        {connected && getHelperToken() && (
+          <Button
+            variant="outlined"
+            startIcon={<ContentCopyIcon />}
+            onClick={copyConnectionLink}
+            sx={pillSx}
+          >
+            {t('server.copy_link')}
+          </Button>
+        )}
+        <Button
+          variant={connected ? 'text' : 'outlined'}
+          startIcon={<AutoFixHighIcon />}
+          onClick={() => setSetupOpen(true)}
+          sx={pillSx}
+        >
+          {t(connected ? 'server.setup_button' : 'server.setup_new')}
+        </Button>
+      </Box>
+
+      {formOpen && (
+        <ServerConnectForm
+          id={FORM_ID}
+          prefillAddress={knowsAddress}
+          onConnected={() => setFormToggled(null)}
+        />
+      )}
+      <ServerSetupDialog open={setupOpen} onClose={closeSetup} />
     </Paper>
   );
 };

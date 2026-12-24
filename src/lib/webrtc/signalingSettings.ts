@@ -69,13 +69,18 @@ export async function detectHelperSignaling(fetchFn: typeof fetch = fetch): Prom
   return true;
 }
 
+/** The signaling URL a person entered on this device; empty when the app derives it. */
+export function getCustomSignalingUrl(): string {
+  return storage.get(STORAGE_KEYS.SIGNALING_URL, '');
+}
+
 /**
  * The custom signaling URL, or — while the companion server is active — its built-in tracker
  * when detected (`ws(s)://<host>[:port]/signaling`), else the separate tracker on the helper's
  * host (`ws(s)://<host>:8000`). Empty when neither applies.
  */
 export function getSignalingUrl(): string {
-  const custom = storage.get(STORAGE_KEYS.SIGNALING_URL);
+  const custom = getCustomSignalingUrl();
   if (custom) return custom;
   if (!isHelperActive()) return '';
   const detected = getDetectedSignalingUrl(getHelperUrl());
