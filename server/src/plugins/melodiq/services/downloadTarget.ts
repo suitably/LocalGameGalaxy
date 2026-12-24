@@ -4,12 +4,15 @@ import { serverConfig } from '../../../config';
 import { sanitizeFilename } from '../../../utils/helpers';
 import type { DownloadJob } from '../../../core/types';
 
+/** Where a download without a folder of its own creates one. */
+export const downloadBaseDir = (): string =>
+  serverConfig.downloadDir || serverConfig.directories[0] || process.cwd();
+
 /** The job's song folder and file base name. */
 export function downloadTarget(job: DownloadJob): { songDir: string; safeName: string } {
-  const dlBase = serverConfig.downloadDir || serverConfig.directories[0] || process.cwd();
   const safeName =
     job.safeName || `${sanitizeFilename(job.artist)} - ${sanitizeFilename(job.title)}`;
-  return { songDir: job.targetDir || path.join(dlBase, safeName), safeName };
+  return { songDir: job.targetDir || path.join(downloadBaseDir(), safeName), safeName };
 }
 
 /** Where yt-dlp writes until a job's media are complete; hidden, so scan and song ZIP skip it. */
