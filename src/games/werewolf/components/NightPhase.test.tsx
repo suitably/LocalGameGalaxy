@@ -52,8 +52,10 @@ function startNight(players: Player[], customRoles: RoleDefinition[] = []) {
         customRoles={state.customRoles}
         round={state.round}
         nightActionLog={state.nightActionLog}
+        turn={state.nightTurn}
         onNextPhase={() => {}}
         onNightAction={(action, role) => dispatch({ type: 'NIGHT_ACTION', action, role })}
+        onTurn={(turn) => dispatch({ type: 'NIGHT_TURN', turn })}
       />
     );
   };

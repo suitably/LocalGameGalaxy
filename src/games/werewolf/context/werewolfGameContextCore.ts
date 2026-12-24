@@ -3,6 +3,7 @@ import type {
   Action,
   GameState,
   NightAction,
+  NightTurn,
   PlayerId,
   Role,
   RoleDefinition,
@@ -27,6 +28,7 @@ export interface WerewolfContextType {
   resetGame: () => void;
   saveCustomRoles: (roles: RoleDefinition[]) => void;
   executeNightAction: (action: NightAction, role: Role) => void;
+  setNightTurn: (turn: NightTurn) => void;
   executeHunterShot: (targetId: string) => void;
 }
 

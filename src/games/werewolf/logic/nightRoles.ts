@@ -1,4 +1,4 @@
-import type { Ability, Player, Role, RoleDefinition } from './types';
+import type { Ability, NightTurn, Player, Role, RoleDefinition } from './types';
 import { DEFAULT_ROLES } from './defaultRoles';
 import { isWerewolf } from './utils';
 
@@ -89,3 +89,11 @@ export const getNextNightRole = (
   const last = callingOrder.indexOf(lastCalled);
   return rolesToAct.find((role) => callingOrder.indexOf(role) > last);
 };
+
+/** The role whose turn it is on one device, or `undefined` when nobody is left to call. */
+export const getRoleOnTurn = (
+  rolesToAct: Role[],
+  customRoles: RoleDefinition[],
+  turn: NightTurn | undefined,
+): Role | undefined =>
+  turn && !turn.done ? turn.role : getNextNightRole(rolesToAct, customRoles, turn?.role ?? null);

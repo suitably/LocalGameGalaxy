@@ -1,7 +1,7 @@
 import React, { useReducer, useEffect, useState, useMemo, useCallback } from 'react';
 import { gameReducer } from '../logic/gameReducer';
 import { INITIAL_STATE } from '../logic/types';
-import type { Role, RoleDefinition, NightAction, PlayerId } from '../logic/types';
+import type { Role, RoleDefinition, NightAction, NightTurn, PlayerId } from '../logic/types';
 import { useGameStatePersistence, type SavedGameInfo } from '../hooks/useGameStatePersistence';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { isArray, isCustomRole, isSetupPlayer } from '../logic/persistedSetup';
@@ -103,6 +103,10 @@ export const WerewolfGameProvider: React.FC<{ children: React.ReactNode }> = ({ 
     dispatch({ type: 'NIGHT_ACTION', action, role });
   }, []);
 
+  const setNightTurn = useCallback((turn: NightTurn) => {
+    dispatch({ type: 'NIGHT_TURN', turn });
+  }, []);
+
   const executeHunterShot = useCallback((targetId: string) => {
     dispatch({ type: 'HUNTER_SHOT', targetId });
   }, []);
@@ -126,6 +130,7 @@ export const WerewolfGameProvider: React.FC<{ children: React.ReactNode }> = ({ 
       resetGame,
       saveCustomRoles,
       executeNightAction,
+      setNightTurn,
       executeHunterShot,
     }),
     [
@@ -145,6 +150,7 @@ export const WerewolfGameProvider: React.FC<{ children: React.ReactNode }> = ({ 
       resetGame,
       saveCustomRoles,
       executeNightAction,
+      setNightTurn,
       executeHunterShot,
     ],
   );

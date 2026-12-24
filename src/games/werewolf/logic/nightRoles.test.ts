@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { getActiveAbilities, getNextNightRole, getNightRolesToAct } from './nightRoles';
-import type { Player, RoleDefinition } from './types';
+import {
+  getActiveAbilities,
+  getNextNightRole,
+  getNightRolesToAct,
+  getRoleOnTurn,
+} from './nightRoles';
+import type { Player, Role, RoleDefinition } from './types';
 
 const player = (id: string, role: string, isAlive = true, powerState = {}): Player => ({
   id,
@@ -100,6 +105,14 @@ describe('nightRoles', () => {
         );
       },
     );
+  });
+
+  it('gives the turn to the role called last until it is done, even when it is off the list', () => {
+    const toAct: Role[] = ['WEREWOLF', 'SEER'];
+    expect(getRoleOnTurn(toAct, [], undefined)).toBe('WEREWOLF');
+    expect(getRoleOnTurn(toAct, [], { role: 'GUARDIAN', done: false })).toBe('GUARDIAN');
+    expect(getRoleOnTurn(toAct, [], { role: 'GUARDIAN', done: true })).toBe('WEREWOLF');
+    expect(getRoleOnTurn(toAct, [], { role: 'SEER', done: true })).toBeUndefined();
   });
 
   it('filters abilities by timing', () => {

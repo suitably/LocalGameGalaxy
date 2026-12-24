@@ -14,6 +14,8 @@ interface CustomRoleNightProps {
   role: RoleDefinition;
   players: Player[];
   round: number;
+  usedAbilities?: number[];
+  onUsedAbilities: (used: number[]) => void;
   onNightAction: (action: NightAction, role: Role) => void;
   onNext: () => void;
 }
@@ -23,13 +25,14 @@ export const CustomRoleNight: React.FC<CustomRoleNightProps> = ({
   role,
   players,
   round,
+  usedAbilities = [],
+  onUsedAbilities,
   onNightAction,
   onNext,
 }) => {
   const { t } = useTranslation();
   const [selectedAbilityIndex, setSelectedAbilityIndex] = useState<number | null>(null);
   const [selectedTargets, setSelectedTargets] = useState<string[]>([]);
-  const [completedAbilities, setCompletedAbilities] = useState<number[]>([]);
 
   const activeAbilities = getActiveAbilities(role, round);
 
@@ -49,7 +52,7 @@ export const CustomRoleNight: React.FC<CustomRoleNightProps> = ({
   }
 
   if (selectedAbilityIndex === null) {
-    const remaining = activeAbilities.filter((_, idx) => !completedAbilities.includes(idx));
+    const remaining = activeAbilities.filter((_, idx) => !usedAbilities.includes(idx));
     if (remaining.length === 0) {
       return (
         <Box textAlign="center" mt={10}>
@@ -83,7 +86,7 @@ export const CustomRoleNight: React.FC<CustomRoleNightProps> = ({
             {t('games.werewolf.narrator.choose_ability')}
           </Typography>
           {activeAbilities.map((ability, idx) => {
-            const isUsed = completedAbilities.includes(idx);
+            const isUsed = usedAbilities.includes(idx);
             return (
               <Button
                 key={idx}
@@ -127,7 +130,7 @@ export const CustomRoleNight: React.FC<CustomRoleNightProps> = ({
       return;
     }
     newTargets.forEach((targetId) => onNightAction(targetAction(ability.type, targetId), role.id));
-    setCompletedAbilities((prev) => [...prev, abilityIndex]);
+    onUsedAbilities([...usedAbilities, abilityIndex]);
     leaveAbility();
   };
 
