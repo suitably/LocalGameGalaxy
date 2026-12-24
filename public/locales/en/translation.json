@@ -504,6 +504,7 @@
       "reveal": {
         "you_are": "You are",
         "word_is": "The word is “{{word}}”",
+        "word_hidden": "The word is a secret",
         "goal_forger": "Ask questions that lead away from the word. If it is guessed anyway, name the Confidant to win.",
         "goal_confidant": "Help the table find the word, but do not get caught: the Forger wins by naming you.",
         "goal_reader": "You do not know the word. Ask yes/no questions and find it.",

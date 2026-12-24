@@ -17,13 +17,13 @@
 LOBBY → HANDOVER → TIMER → VOTING → RESULT → LOBBY (replay)
 ```
 
-| Phase | Description |
-|-------|-------------|
-| `LOBBY` | Player setup, category selection, imposter count, timer config |
+| Phase      | Description                                                     |
+| ---------- | --------------------------------------------------------------- |
+| `LOBBY`    | Player setup, category selection, imposter count, timer config  |
 | `HANDOVER` | Pass-device flow — each player privately sees their secret word |
-| `TIMER` | Live countdown, players describe their words simultaneously |
-| `VOTING` | Players vote on who the Imposter is |
-| `RESULT` | Winner announced (IMPOSTERS or NORMAL players) |
+| `TIMER`    | Live countdown, players describe their words simultaneously     |
+| `VOTING`   | Players vote on who the Imposter is                             |
+| `RESULT`   | Winner announced (IMPOSTERS or NORMAL players)                  |
 
 ---
 
@@ -33,6 +33,7 @@ LOBBY → HANDOVER → TIMER → VOTING → RESULT → LOBBY (replay)
 ImposterGame.tsx               ← Root; manages GameState, database seeding, localStorage
 ├── GameSetup.tsx              ← LOBBY phase: player list, category picker, settings
 ├── HandoverView.tsx           ← HANDOVER phase: pass-device word reveal per player
+│   └── SecretWord.tsx         ← the open card's text, the same look for every role (also room/RoomCard.tsx)
 ├── GameTimer.tsx              ← TIMER phase: countdown display, pause/resume
 ├── VotingView.tsx             ← VOTING phase: tap-to-vote player elimination UI
 └── GameInfoDialog.tsx         ← Rules explanation dialog (auto-opens on first visit)
@@ -49,13 +50,13 @@ interface GameState {
   phase: 'LOBBY' | 'HANDOVER' | 'TIMER' | 'VOTING' | 'RESULT';
   players: Player[];
   selectedCategories: DbCategory[];
-  selectedWord: string | null;     // The secret word for non-imposters
-  selectedHint: string | null;     // The imposter's related-but-different hint word
-  imposterCount: number;           // How many imposters in this round
-  timerLength: number;             // Countdown timer in seconds
+  selectedWord: string | null; // The secret word for non-imposters
+  selectedHint: string | null; // The imposter's related-but-different hint word
+  imposterCount: number; // How many imposters in this round
+  timerLength: number; // Countdown timer in seconds
   remainingTime: number;
   isPaused: boolean;
-  currentPlayerIndex: number;      // Which player is currently viewing their word (HANDOVER)
+  currentPlayerIndex: number; // Which player is currently viewing their word (HANDOVER)
   winner: 'IMPOSTERS' | 'NORMAL' | null;
 }
 ```
@@ -65,10 +66,12 @@ interface GameState {
 ## 5. Word Database & Category Seeding
 
 Imposter uses the `LocalGameGalaxyDB` Dexie database with two tables:
+
 - `wordCategories` — category definitions (ID + `{ en, de }` name)
 - `wordPairs` — word pair entries (`{ words: { en: [word, hint], de: [word, hint] }, categoryIds }`)
 
 The seeder (`logic/dbSeeder.ts`) runs on every mount of `ImposterGame.tsx` via `useEffect`:
+
 1. Checks if the database is empty (`db.wordCategories.count() === 0`).
 2. If empty, bulk-inserts from `wordPairCategories.ts` (category list) and `wordPairs_en.ts` / `wordPairs_de.ts` (word pair lists).
 3. Word pairs are bilingual: the active language (`i18n.language`) determines which word variant is displayed.
@@ -80,9 +83,9 @@ The seeder (`logic/dbSeeder.ts`) runs on every mount of `ImposterGame.tsx` via `
 
 ## 6. localStorage Keys
 
-| Key | Purpose |
-|-----|---------|
-| `imposter-setup-players` | Persists the player list between sessions |
+| Key                      | Purpose                                                                      |
+| ------------------------ | ---------------------------------------------------------------------------- |
+| `imposter-setup-players` | Persists the player list between sessions                                    |
 | `imposter-has-seen-info` | Tracks whether the rules dialog has been shown (to auto-open on first visit) |
 
 ---
