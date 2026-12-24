@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Box, Button, Paper, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { NightAction, Player, Role, RoleDefinition } from '../../logic/types';
+import { isAbilityUsedUp } from '../../logic/abilityUses';
 import { getActiveAbilities } from '../../logic/nightRoles';
 import { PlayerSelectionView } from '../PlayerSelectionView';
 import { RoleIcon } from '../RoleIcon';
@@ -16,7 +17,8 @@ interface CustomRoleNightProps {
   round: number;
   usedAbilities?: number[];
   onUsedAbilities: (used: number[]) => void;
-  onNightAction: (action: NightAction, role: Role) => void;
+  /** `ability`: position in `role.abilities`, given once per use. */
+  onNightAction: (action: NightAction, role: Role, ability?: number) => void;
   onNext: () => void;
 }
 
@@ -52,8 +54,10 @@ export const CustomRoleNight: React.FC<CustomRoleNightProps> = ({
   }
 
   if (selectedAbilityIndex === null) {
-    const remaining = activeAbilities.filter((_, idx) => !usedAbilities.includes(idx));
-    if (remaining.length === 0) {
+    const isUsed = activeAbilities.map(
+      (ability, idx) => usedAbilities.includes(idx) || isAbilityUsedUp(players, role, ability),
+    );
+    if (usedAbilities.length > 0 && !isUsed.includes(false)) {
       return (
         <Box textAlign="center" mt={10}>
           <Typography variant="h5" gutterBottom>
@@ -85,24 +89,21 @@ export const CustomRoleNight: React.FC<CustomRoleNightProps> = ({
           <Typography variant="h6" gutterBottom>
             {t('games.werewolf.narrator.choose_ability')}
           </Typography>
-          {activeAbilities.map((ability, idx) => {
-            const isUsed = usedAbilities.includes(idx);
-            return (
-              <Button
-                key={idx}
-                variant={isUsed ? 'outlined' : 'contained'}
-                disabled={isUsed}
-                onClick={() => setSelectedAbilityIndex(idx)}
-                sx={{ py: 1.5 }}
-              >
-                {t('games.werewolf.ability_btn', {
-                  type: ability.type,
-                  count: ability.targetCount || 1,
-                  status: isUsed ? ` - ${t('common.used')}` : '',
-                })}
-              </Button>
-            );
-          })}
+          {activeAbilities.map((ability, idx) => (
+            <Button
+              key={idx}
+              variant={isUsed[idx] ? 'outlined' : 'contained'}
+              disabled={isUsed[idx]}
+              onClick={() => setSelectedAbilityIndex(idx)}
+              sx={{ py: 1.5 }}
+            >
+              {t('games.werewolf.ability_btn', {
+                type: ability.type,
+                count: ability.targetCount || 1,
+                status: isUsed[idx] ? ` - ${t('common.used')}` : '',
+              })}
+            </Button>
+          ))}
         </Paper>
         <Button variant="outlined" color="primary" onClick={onNext} sx={{ mt: 3 }} fullWidth>
           {t('common.skip')} / {t('common.done')}
@@ -129,7 +130,14 @@ export const CustomRoleNight: React.FC<CustomRoleNightProps> = ({
       setSelectedTargets(newTargets);
       return;
     }
-    newTargets.forEach((targetId) => onNightAction(targetAction(ability.type, targetId), role.id));
+    const position = role.abilities.indexOf(ability);
+    newTargets.forEach((targetId, idx) =>
+      onNightAction(
+        targetAction(ability.type, targetId),
+        role.id,
+        idx === 0 ? position : undefined,
+      ),
+    );
     onUsedAbilities([...usedAbilities, abilityIndex]);
     leaveAbility();
   };

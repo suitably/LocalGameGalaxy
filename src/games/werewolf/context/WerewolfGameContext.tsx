@@ -99,8 +99,8 @@ export const WerewolfGameProvider: React.FC<{ children: React.ReactNode }> = ({ 
     storage.setJson(STORAGE_KEYS.WEREWOLF_CUSTOM_ROLES, roles);
   }, []);
 
-  const executeNightAction = useCallback((action: NightAction, role: Role) => {
-    dispatch({ type: 'NIGHT_ACTION', action, role });
+  const executeNightAction = useCallback((action: NightAction, role: Role, ability?: number) => {
+    dispatch({ type: 'NIGHT_ACTION', action, role, ability });
   }, []);
 
   const setNightTurn = useCallback((turn: NightTurn) => {

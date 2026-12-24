@@ -19,7 +19,7 @@ interface NightPhaseProps {
   nightActionLog: string[];
   turn?: NightTurn;
   onNextPhase: () => void;
-  onNightAction: (action: NightAction, role: Role) => void;
+  onNightAction: (action: NightAction, role: Role, ability?: number) => void;
   onTurn: (turn: NightTurn) => void;
 }
 
