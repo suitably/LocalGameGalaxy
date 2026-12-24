@@ -8,6 +8,9 @@ import PhoneIphoneRoundedIcon from '@mui/icons-material/PhoneIphoneRounded';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { PartyLobbyController } from '../hooks/usePartyLobbyController';
+import { universalPartyManager } from '../../../modules/party';
+import { EndGameButton } from './EndGameButton';
+import { otherPlayerNames } from '../logic/lobbyPlayers';
 import { partyGameTitle } from '../logic/partyGameTitles';
 import { CONTROLLER_TARGET } from '../../../lib/touchTarget';
 
@@ -71,17 +74,13 @@ export const PartyActiveGameBanner: React.FC<{ lobby: PartyLobbyController }> = 
             </Box>
           </Box>
 
-          <Box display="flex" gap={1} width={{ xs: '100%', sm: 'auto' }} flexWrap="wrap">
-            {amIHost && (
-              <Button
-                variant="outlined"
-                color="inherit"
-                onClick={handleReturnToLobby}
-                sx={{ fontWeight: 700, borderRadius: 2 }}
-              >
-                {t('party.endGameForEveryone')}
-              </Button>
-            )}
+          <Box
+            display="flex"
+            flexDirection="column"
+            gap={1}
+            width={{ xs: '100%', sm: 'auto' }}
+            flexShrink={0}
+          >
             {gameRoute && (
               <Button
                 variant="contained"
@@ -92,7 +91,6 @@ export const PartyActiveGameBanner: React.FC<{ lobby: PartyLobbyController }> = 
                 sx={{
                   fontWeight: 800,
                   borderRadius: 2,
-                  flexGrow: { xs: 1, sm: 0 },
                   py: 1.2,
                   px: 3,
                   minHeight: CONTROLLER_TARGET,
@@ -100,6 +98,16 @@ export const PartyActiveGameBanner: React.FC<{ lobby: PartyLobbyController }> = 
               >
                 {t('party.rejoinGame')}
               </Button>
+            )}
+            {amIHost && (
+              <EndGameButton
+                others={otherPlayerNames(
+                  roomState.players,
+                  universalPartyManager.getMyPlayerId(),
+                  lobby.stammtisch.isAway,
+                )}
+                onEnd={handleReturnToLobby}
+              />
             )}
           </Box>
         </Card>

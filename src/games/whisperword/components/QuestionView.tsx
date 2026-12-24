@@ -10,13 +10,16 @@ import { useTranslation } from 'react-i18next';
 import { scoreText } from '../../../lib/themeTokens';
 import type { Answer, AnswerCounts } from '../logic/types';
 import { ANSWER_BUDGET, answersGiven } from '../logic/whisperword';
-import { usePausableCountdown } from '../../../hooks/usePausableCountdown';
+import { usePausableCountdown, type CountdownClock } from '../../../hooks/usePausableCountdown';
 import { formatClock } from '../../../lib/utils/formatClock';
 
 interface QuestionViewProps {
   archivistName: string;
   word: string;
   timerSeconds: number;
+  /** Where the clock stands, e.g. after a reload. */
+  clock: CountdownClock;
+  onClock: (clock: CountdownClock) => void;
   answers: AnswerCounts;
   onAnswer: (answer: Answer) => void;
   onSolved: () => void;
@@ -33,13 +36,15 @@ export const QuestionView: React.FC<QuestionViewProps> = ({
   archivistName,
   word,
   timerSeconds,
+  clock,
+  onClock,
   answers,
   onAnswer,
   onSolved,
   onTimeUp,
 }) => {
   const { t } = useTranslation();
-  const timer = usePausableCountdown(timerSeconds, onTimeUp);
+  const timer = usePausableCountdown(timerSeconds, onTimeUp, { from: clock, onClock });
   const [wordShown, setWordShown] = useState(false);
 
   return (

@@ -133,10 +133,14 @@ export const STORAGE_KEYS = {
   IMPOSTER_SETTINGS: 'imposter-setup-settings',
   IMPOSTER_SETUP_PLAYERS: 'imposter-setup-players',
   IMPOSTER_SEEN_INFO: 'imposter-has-seen-info',
+  /** The running round on one device; removed when it ends (#1374). */
+  IMPOSTER_ROUND: 'imposter-round',
 
   // Whisperword (Flüsterwort) setup
   WHISPERWORD_SETTINGS: 'whisperword-setup-settings',
   WHISPERWORD_SETUP_PLAYERS: 'whisperword-setup-players',
+  /** The running round; removed when it ends (#1374). */
+  WHISPERWORD_ROUND: 'whisperword-round',
 
   // GitHub direct integration
   GITHUB_TOKEN: 'nexumia_github_token',
@@ -163,6 +167,8 @@ export const STORAGE_KEYS = {
 
   // Cards
   CARDS_LOBBY_PLAYERS: 'cards_lobby_players',
+  /** The open score sheet of the card trackers, kept until "New game" (#1374). */
+  CARDS_CURRENT_GAME: 'cards_current_game',
   /** Player names for scripted card games on one device (Spieltisch). */
   TABLETOP_CARD_PLAYERS: 'tabletop_card_players',
   /** '1' = run the Lua scripts of imported Workshop games on this host (experimental, #705). */

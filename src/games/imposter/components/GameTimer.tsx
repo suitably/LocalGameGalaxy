@@ -6,22 +6,31 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import StopIcon from '@mui/icons-material/StopRounded';
 import { scoreText } from '../../../lib/themeTokens';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
-import { usePausableCountdown } from '../../../hooks/usePausableCountdown';
+import { usePausableCountdown, type CountdownClock } from '../../../hooks/usePausableCountdown';
 import { formatClock } from '../../../lib/utils/formatClock';
 
 interface GameTimerProps {
   timerLength: number; // in seconds
+  /** Where the clock stands, e.g. after a reload. */
+  clock: CountdownClock;
+  onClock: (clock: CountdownClock) => void;
   onTimeUp: () => void;
   onEndEarly: () => void;
 }
 
-export const GameTimer: React.FC<GameTimerProps> = ({ timerLength, onTimeUp, onEndEarly }) => {
+export const GameTimer: React.FC<GameTimerProps> = ({
+  timerLength,
+  clock,
+  onClock,
+  onTimeUp,
+  onEndEarly,
+}) => {
   const { t } = useTranslation();
   const {
     left: timeLeft,
     paused: isPaused,
     togglePaused,
-  } = usePausableCountdown(timerLength, onTimeUp);
+  } = usePausableCountdown(timerLength, onTimeUp, { from: clock, onClock });
   const [showConfirm, setShowConfirm] = useState(false);
 
   return (

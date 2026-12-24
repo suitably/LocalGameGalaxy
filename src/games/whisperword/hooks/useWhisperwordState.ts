@@ -1,9 +1,10 @@
 /**
  * Round state and stored settings of Whisperword (Flüsterwort) [ID: GAME-WHISPERWORD-STATE]
  */
-import { useCallback, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import type { CountdownClock } from '../../../hooks/usePausableCountdown';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
-import type { Answer, Difficulty, WhisperwordSettings } from '../logic/types';
+import type { Answer, Difficulty, WhisperwordSettings, WhisperwordState } from '../logic/types';
 import {
   INITIAL_STATE,
   assignRoles,
@@ -11,6 +12,7 @@ import {
   maxForgers,
   whisperwordReducer,
 } from '../logic/whisperword';
+import { isRunningRound, isSavedWhisperwordRound } from '../logic/savedRound';
 import { wordsFor } from '../logic/words';
 
 const DEFAULT_SETTINGS: WhisperwordSettings = {
@@ -34,9 +36,22 @@ function loadSettings(): WhisperwordSettings {
   };
 }
 
+const loadRound = (fallback: WhisperwordState): WhisperwordState =>
+  storage.getValidated(STORAGE_KEYS.WHISPERWORD_ROUND, isSavedWhisperwordRound, fallback);
+
+/**
+ * The round is saved after every change; one found in storage waits behind `isWaiting` until
+ * somebody continues it, so nobody sees an open card after a reload (#1374).
+ */
 export function useWhisperwordState(lobbyPlayers: Array<{ name: string }>, language: string) {
-  const [state, dispatch] = useReducer(whisperwordReducer, INITIAL_STATE);
+  const [state, dispatch] = useReducer(whisperwordReducer, INITIAL_STATE, loadRound);
+  const [isWaiting, setIsWaiting] = useState(() => isRunningRound(state));
   const [settings, setSettings] = useState(loadSettings);
+
+  useEffect(() => {
+    if (isRunningRound(state)) storage.setJson(STORAGE_KEYS.WHISPERWORD_ROUND, state);
+    else storage.remove(STORAGE_KEYS.WHISPERWORD_ROUND);
+  }, [state]);
 
   const settingsRef = useRef(settings);
 
@@ -63,15 +78,21 @@ export function useWhisperwordState(lobbyPlayers: Array<{ name: string }>, langu
 
   return {
     state,
+    isWaiting,
+    continueRound: () => setIsWaiting(false),
     settings: { ...settings, forgerCount },
     changeSettings,
     start,
     pickWord: (word: string) => dispatch({ type: 'pickWord', word }),
     nextReveal: () => dispatch({ type: 'nextReveal' }),
     answer: (answer: Answer) => dispatch({ type: 'answer', answer }),
+    saveClock: (clock: CountdownClock) => dispatch({ type: 'clock', clock }),
     solved: () => dispatch({ type: 'solved' }),
     timeUp: useCallback(() => dispatch({ type: 'timeUp' }), []),
     accuse: (playerId: string) => dispatch({ type: 'accuse', playerId }),
-    reset: () => dispatch({ type: 'reset' }),
+    reset: () => {
+      dispatch({ type: 'reset' });
+      setIsWaiting(false);
+    },
   };
 }

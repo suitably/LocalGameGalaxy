@@ -36,3 +36,25 @@ export const toCountMap = (
   inputs: Record<string, string>,
 ): Record<string, number> =>
   Object.fromEntries(players.map((p) => [p.id, parseCountInput(inputs[p.id])]));
+
+/** Rounds entered so far; every round adds one score to every player. */
+export const completedRounds = (players: CardPlayer[]): number =>
+  players[0]?.roundScores.length ?? 0;
+
+/** Books one round of freely entered points; a player without an entry gets 0. */
+export const addRoundScores = (
+  players: CardPlayer[],
+  deltas: Record<string, number>,
+): CardPlayer[] =>
+  players.map((p) => {
+    const delta = deltas[p.id] || 0;
+    return { ...p, score: p.score + delta, roundScores: [...p.roundScores, delta] };
+  });
+
+/** Takes the last round of `addRoundScores` back. */
+export const removeLastRound = (players: CardPlayer[]): CardPlayer[] =>
+  players.map((p) => ({
+    ...p,
+    score: p.score - (p.roundScores.at(-1) ?? 0),
+    roundScores: p.roundScores.slice(0, -1),
+  }));

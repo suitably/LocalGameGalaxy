@@ -11,7 +11,7 @@ import {
 import { useTheme } from '@mui/material/styles';
 import FlashOnRoundedIcon from '@mui/icons-material/FlashOnRounded';
 import { useTranslation } from 'react-i18next';
-import type { SchwimmenHistoryEntry } from '../hooks/useSchwimmenState';
+import type { SchwimmenHistoryEntry } from '../logic/savedCardGame';
 import type { CardPlayer } from '../logic/types';
 import { CardScoreHistoryDialog } from './common/CardScoreHistoryDialog';
 import { onHover } from '../../../lib/hover';

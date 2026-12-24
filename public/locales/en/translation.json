@@ -1570,6 +1570,8 @@
       "restart": "Restart",
       "restart_title": "Restart this game?",
       "restart_message": "All rounds and points of this game will be deleted.",
+      "new_game": "New game",
+      "new_game_title": "Start a new game?",
       "decrease_points": "One point less for {{name}}",
       "increase_points": "One point more for {{name}}",
       "phase_bidding": "Trick bids (prediction)",
@@ -2453,6 +2455,12 @@
     "open": "Open {{name}}"
   },
   "common": {
+    "savedRound": {
+      "title": "A round is still running",
+      "hint": "The clock has stopped. Roles and word stay hidden.",
+      "continue": "Continue",
+      "new": "New round"
+    },
     "updateAvailable": "A new version is available. Reload to continue.",
     "reloadPage": "Reload",
     "defaultPlayerName": "Player {{no}}",
@@ -3448,6 +3456,7 @@
     "endGameBtn": "End game",
     "confirmEndGameTitle": "End game?",
     "confirmEndGameDesc": "Do you want to cancel the current game for all connected players and return to the party room?",
+    "confirmEndGameNames": "The game also ends for {{names}}.",
     "confirmEndTitle": "Really end game?",
     "confirmEndDesc": "The current Drawing Telephone match will be cancelled for all connected players and everyone returns to the party room.",
     "shareLobby": "Share party room",
