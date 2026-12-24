@@ -3,6 +3,11 @@ import react from '@vitejs/plugin-react';
 import { nodePolyfills } from 'vite-plugin-node-polyfills';
 import { VitePWA } from 'vite-plugin-pwa';
 import { cpSync, existsSync } from 'node:fs';
+import { version } from './package.json';
+
+/** Version for problem reports; builds in GitHub Actions add the commit, as main deploys between releases. */
+const commit = process.env.GITHUB_SHA?.slice(0, 8);
+const appVersion = commit ? `${version} (${commit})` : version;
 
 /**
  * Serves Excalidraw's fonts from our own host instead of esm.sh (#645): copies them into
@@ -20,6 +25,7 @@ const excalidrawFonts = () => ({
 
 // https://vite.dev/config/
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(appVersion) },
   server: {
     proxy: {
       '/api/steam': {

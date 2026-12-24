@@ -3,17 +3,17 @@ import { alpha, Alert, Box, Typography } from '@mui/material';
 import VpnKeyRoundedIcon from '@mui/icons-material/VpnKeyRounded';
 import { useTranslation } from 'react-i18next';
 import { GitHubSettings } from './GitHubSettings';
-import { resolveGitHubConfig } from '../../../lib/github';
+import { hasGitHubPAT } from '../../../lib/github';
 
-/** Integrations page: GitHub token plus the "connection required" alert. */
+/** Integrations page: the optional GitHub token, with the reason when a feature sent the user here for it. */
 export const IntegrationsSettings: React.FC<{ highlightPat?: boolean }> = ({ highlightPat }) => {
   const { t } = useTranslation();
-  const [hasConfig, setHasConfig] = useState(() => resolveGitHubConfig().source !== 'none');
-  const refresh = useCallback(() => setHasConfig(resolveGitHubConfig().source !== 'none'), []);
+  const [hasToken, setHasToken] = useState(hasGitHubPAT);
+  const refresh = useCallback(() => setHasToken(hasGitHubPAT()), []);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      {(!hasConfig || highlightPat) && (
+      {highlightPat && !hasToken && (
         <Alert
           severity="warning"
           icon={<VpnKeyRoundedIcon fontSize="inherit" />}
@@ -29,11 +29,11 @@ export const IntegrationsSettings: React.FC<{ highlightPat?: boolean }> = ({ hig
             {t('settings.github_missing_title')}
           </Typography>
           <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-            {t('settings.pat_hint_feedback')}
+            {t('settings.github_missing_desc')}
           </Typography>
         </Alert>
       )}
-      <GitHubSettings autoFocusPat={highlightPat || !hasConfig} onConfigChange={refresh} />
+      <GitHubSettings autoFocusPat={highlightPat} onConfigChange={refresh} />
     </Box>
   );
 };

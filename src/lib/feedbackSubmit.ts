@@ -1,7 +1,20 @@
 /** Feedback submission: Melodiq host relay, this device's PAT, or the Nexumia Server proxy. */
-import { getFeedbackRelay, type FeedbackResult } from './feedbackRelay';
+import { getFeedbackRelay, hasFeedbackRelay, type FeedbackResult } from './feedbackRelay';
 import { createGitHubIssue, hasGitHubPAT, resolveGitHubConfig } from './github';
-import { getHelperToken, getHelperUrl } from './companion/companionSettings';
+import { getHelperToken, getHelperUrl, isHelperActive } from './companion/companionSettings';
+import type { ReportKind } from './feedbackReport';
+
+const KIND_LABELS: Record<ReportKind, string> = { problem: 'bug', idea: 'enhancement' };
+/** `type` of the server's `POST /api/feedback`; it sets the label and the title prefix. */
+const SERVER_TYPES: Record<ReportKind, string> = { problem: 'bug', idea: 'feature' };
+
+/**
+ * Whether something can try to send a report for the user: a host, the own token or a server.
+ * The server switch is on by default, so only a stored server token says that one is paired.
+ */
+export function canSendFeedback(): boolean {
+  return hasFeedbackRelay() || hasGitHubPAT() || (isHelperActive() && getHelperToken() !== '');
+}
 
 /**
  * Submits feedback as a GitHub issue using only this device's own PAT.
@@ -34,7 +47,11 @@ export async function submitFeedbackWithLocalPat(
  * submits with its own PAT) 2) this device's PAT 3) Nexumia Server proxy.
  * If the host has no PAT or the relay fails, this device's own PAT is used when present.
  */
-export async function submitFeedback(title: string, body: string): Promise<FeedbackResult> {
+export async function submitFeedback(
+  title: string,
+  body: string,
+  kind: ReportKind,
+): Promise<FeedbackResult> {
   const relay = getFeedbackRelay();
   if (relay) {
     let relayed: FeedbackResult;
@@ -48,6 +65,7 @@ export async function submitFeedback(title: string, body: string): Promise<Feedb
       return relayed.code === 'no_token'
         ? {
             success: false,
+            code: 'no_token',
             error: 'Neither the host nor this device has a GitHub token configured.',
           }
         : relayed;
@@ -61,7 +79,7 @@ export async function submitFeedback(title: string, body: string): Promise<Feedb
     const result = await createGitHubIssue(ghConfig, {
       title: `[Feedback] ${title}`,
       body: body,
-      labels: ['user-feedback'],
+      labels: ['user-feedback', KIND_LABELS[kind]],
     });
 
     if (result.success) {
@@ -85,6 +103,7 @@ export async function submitFeedback(title: string, body: string): Promise<Feedb
         body: JSON.stringify({
           title: title,
           body: body,
+          type: SERVER_TYPES[kind],
         }),
       });
 

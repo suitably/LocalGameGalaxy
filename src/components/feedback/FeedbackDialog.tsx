@@ -1,47 +1,34 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { alpha, Box, Typography, Button, Alert, IconButton, Dialog } from '@mui/material';
-import CloseIcon from '@mui/icons-material/CloseRounded';
-import SettingsIcon from '@mui/icons-material/SettingsRounded';
-import VpnKeyRoundedIcon from '@mui/icons-material/VpnKeyRounded';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Dialog, DialogContent } from '@mui/material';
+import FeedbackIcon from '@mui/icons-material/FeedbackRounded';
+import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { hasGitHubPAT } from '../../lib/github';
-import { hasFeedbackRelay } from '../../lib/feedbackRelay';
+import { FEEDBACK_OPEN_EVENT } from '../../lib/feedbackDialog';
+import { canSendFeedback } from '../../lib/feedbackSubmit';
+import { DialogTitleBar } from '../common/DialogTitleBar';
 import { FeedbackForm } from './FeedbackForm';
-import { settingsPath } from '../../lib/settingsRoutes';
-import { onHover } from '../../lib/hover';
+import { useFeedbackReport } from './useFeedbackReport';
 
+/** Games listen for keys on `window`; a key pressed here (Enter, Delete) must not play a move there. */
+const keepKeys = (e: React.KeyboardEvent) => e.stopPropagation();
+
+/**
+ * "Report a problem", opened by `openFeedback()` over whatever is on screen: the page below stays
+ * mounted, so a running game goes on where it was (#1287).
+ */
 export const FeedbackDialog: React.FC = () => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
-  const [hasGithubConfig, setHasGithubConfig] = useState(true);
+  const report = useFeedbackReport(pathname);
 
-  const checkConfig = useCallback(() => {
-    setHasGithubConfig(hasGitHubPAT() || hasFeedbackRelay());
+  useEffect(() => {
+    const handleOpen = () => setOpen(true);
+    window.addEventListener(FEEDBACK_OPEN_EVENT, handleOpen);
+    return () => window.removeEventListener(FEEDBACK_OPEN_EVENT, handleOpen);
   }, []);
 
-  // Expose open method via custom event so GlobalHeader can trigger it
-  useEffect(() => {
-    const handleOpen = () => {
-      if (!hasGitHubPAT() && !hasFeedbackRelay()) {
-        navigate(settingsPath({ kind: 'app', section: 'integrations', highlight: 'pat' }));
-        return;
-      }
-      checkConfig();
-      setOpen(true);
-    };
-    window.addEventListener('feedback:open', handleOpen);
-    return () => window.removeEventListener('feedback:open', handleOpen);
-  }, [checkConfig, navigate]);
-
-  const handleClose = () => {
-    setOpen(false);
-  };
-
-  if (!open || !(hasGitHubPAT() || hasFeedbackRelay())) {
-    return null;
-  }
+  const handleClose = () => setOpen(false);
 
   return (
     <Dialog
@@ -49,73 +36,17 @@ export const FeedbackDialog: React.FC = () => {
       onClose={handleClose}
       maxWidth="xs"
       fullWidth
-      PaperProps={{
-        sx: {
-          borderRadius: 5,
-          p: 3,
-        },
-      }}
+      onKeyDown={keepKeys}
+      slotProps={{ transition: { onExited: report.closed } }}
     >
-      <Box>
-        {/* Header */}
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
-          <Box>
-            <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-              {t('settings.feedback_title')}
-            </Typography>
-            <Typography variant="caption" sx={{ color: 'text.disabled' }}>
-              {t('settings.feedback_desc')}
-            </Typography>
-          </Box>
-          <IconButton
-            onClick={handleClose}
-            size="small"
-            aria-label={t('common.close')}
-            sx={{ color: 'text.secondary', ...onHover({ color: 'text.primary' }) }}
-          >
-            <CloseIcon />
-          </IconButton>
-        </Box>
-
-        {!hasGithubConfig && (
-          <Alert
-            severity="warning"
-            icon={<VpnKeyRoundedIcon fontSize="inherit" />}
-            sx={{
-              mb: 2.5,
-              bgcolor: (theme) => alpha(theme.palette.warning.main, 0.15),
-              color: 'text.primary',
-              border: (theme) => `1px solid ${alpha(theme.palette.warning.main, 0.4)}`,
-              '& .MuiAlert-icon': { color: 'warning.main' },
-            }}
-          >
-            <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
-              {t('settings.github_missing_title')}
-            </Typography>
-            <Typography
-              variant="caption"
-              sx={{ display: 'block', mb: 1.5, color: 'text.secondary' }}
-            >
-              {t('settings.github_missing_desc')}
-            </Typography>
-            <Button
-              variant="contained"
-              color="warning"
-              size="small"
-              startIcon={<SettingsIcon />}
-              onClick={() => {
-                handleClose();
-                navigate(settingsPath({ kind: 'app', section: 'integrations', highlight: 'pat' }));
-              }}
-              sx={{ textTransform: 'none', fontWeight: 600 }}
-            >
-              {t('settings.open_settings')}
-            </Button>
-          </Alert>
-        )}
-
-        <FeedbackForm onClose={handleClose} showCloseButton disabled={!hasGithubConfig} />
-      </Box>
+      <DialogTitleBar
+        icon={<FeedbackIcon color="primary" />}
+        title={t('feedback.title')}
+        onClose={handleClose}
+      />
+      <DialogContent>
+        <FeedbackForm report={report} canSend={canSendFeedback()} />
+      </DialogContent>
     </Dialog>
   );
 };
