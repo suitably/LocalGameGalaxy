@@ -111,7 +111,8 @@ export const PlayerManagerCard: React.FC<PlayerManagerCardProps> = ({
         >
           {players.map((player, idx) => (
             <Chip
-              key={player.name}
+              // Names are unique except in old Dart Checker games, whose players have an id.
+              key={player.id ?? player.name}
               label={player.name}
               title={t('lobby.renamePlayer', { name: player.name })}
               onClick={() => setRenaming(idx)}

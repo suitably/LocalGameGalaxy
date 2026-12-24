@@ -13,6 +13,15 @@ const game = [
 const lobby = lobbyFromDarts(game);
 
 describe('darts players in the shared player list (#1288)', () => {
+  it('opens a game saved with an empty name, which stands for a default one', () => {
+    const saved = lobbyFromDarts([
+      { id: '1', name: 'Anna' },
+      { id: '2', name: ' ' },
+    ]);
+    expect(saved[1]).toEqual({ id: '2', name: 'Player 2' });
+    expect(addPlayerToLobby(saved, 'Ben').players.map((p) => p.name)).toEqual(['Anna', 'Ben']);
+  });
+
   it('a new name keeps the id, so the game goes on', () => {
     const renamed = renamePlayerInLobby(lobby, 1, 'Benno').players;
     const named = addPlayerToLobby(renamed, 'Anna').players;

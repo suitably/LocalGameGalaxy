@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { LocalPlayersDialog } from '../pass-and-play';
 import { PlayerManagerCard } from './PlayerManagerCard';
+import type { LobbyPlayerItem } from './types';
 import { useLobbyPlayers } from './useLobbyPlayers';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -78,6 +79,23 @@ describe('PlayerManagerCard', () => {
     await rename(0, 'ben');
     expect(chips()).toEqual(['Player 1', 'Ben', 'Player 3']);
     expect(document.body.textContent).toContain('lobby.duplicatePlayer');
+  });
+});
+
+describe('PlayerManagerCard with players of a running game', () => {
+  it('one of two saved players with the same name gets another one', async () => {
+    const card = (players: LobbyPlayerItem[]) => (
+      <PlayerManagerCard
+        players={players}
+        onAddPlayer={() => true}
+        onRemovePlayer={() => {}}
+        onRenamePlayer={() => {}}
+      />
+    );
+    const saved = ['Player 2', 'Player 2'].map((name, i) => ({ name, id: String(i) }));
+    await act(async () => root.render(card(saved)));
+    await act(async () => root.render(card([{ ...saved[0], name: 'Anna' }, saved[1]])));
+    expect(chips()).toEqual(['Anna', 'Player 2']);
   });
 });
 

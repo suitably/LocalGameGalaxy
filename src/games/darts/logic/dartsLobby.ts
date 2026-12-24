@@ -1,9 +1,13 @@
+import { defaultPlayerName } from '../../../lib/defaultPlayerName';
 import type { LobbyPlayerItem } from '../../../modules/player-management';
 import type { Player } from './dartsTypes';
 
-/** The players of the game as entries of the shared player list; the id marks who is who. */
+/**
+ * The players of the game as entries of the shared player list; the id marks who is who. Games
+ * saved before the shared list may hold an empty name, which the setup showed as "Player 2".
+ */
 export const lobbyFromDarts = (players: readonly Player[]): LobbyPlayerItem[] =>
-  players.map(({ id, name }) => ({ id, name }));
+  players.map(({ id, name }, i) => ({ id, name: name.trim() || defaultPlayerName(i + 1) }));
 
 /**
  * The edited list as players of the game. Whoever was in the game (`before`) keeps their id, so a
