@@ -27,6 +27,7 @@ let root: Root | null = null;
 let gameId: string;
 let linked: GameSnapshot;
 let shownStatus: string | undefined;
+let guess: (word: string) => Promise<unknown>;
 
 const wait = (ms: number) => act(() => new Promise<void>((done) => setTimeout(done, ms)));
 async function until(condition: () => boolean, ms = 3000) {
@@ -38,7 +39,9 @@ async function until(condition: () => boolean, ms = 3000) {
 async function openGame(phone: string) {
   const { useGuessArtGame } = await phones.open(phone, loadApp);
   const Game = () => {
-    shownStatus = useGuessArtGame(gameId, 'en').round?.status;
+    const { round, submitGuess } = useGuessArtGame(gameId, 'en');
+    shownStatus = round?.status;
+    guess = submitGuess;
     return null;
   };
   root = createRoot(document.createElement('div'));
@@ -143,3 +146,22 @@ it('a phone that is ahead repairs the shared game also when it opens it from the
   closeApp();
   expect((await keptState()).round?.status).toBe('guessing');
 }, 15_000);
+
+it("the round Ben guessed is finished in Anna's history too (#1388)", async () => {
+  await openGame('ben');
+  await until(() => shownStatus === 'guessing');
+  await act(async () => void (await guess('cat')));
+  await act(async () => void (await guess('dog')));
+  closeApp();
+
+  await openGame('anna');
+  await until(() => shownStatus === 'selecting');
+  closeApp();
+  const { LocalGameEngine } = await phones.open('anna', loadApp);
+  const rounds = await LocalGameEngine.listRounds(gameId, 'en');
+  expect(rounds.find((r) => r.roundNumber === 1)).toMatchObject({
+    status: 'completed',
+    guesses: ['cat', 'dog'],
+    canvasData: SCENE,
+  });
+});

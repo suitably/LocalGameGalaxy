@@ -36,6 +36,7 @@ import {
   applyWordSelection,
   createEmptyRound,
 } from './transitions';
+import { loadPreviousRound, storePreviousRound } from './previousRound';
 import { isGameBaseSnapshotNewer } from '../../../lib/utils/turnAssignment';
 import {
   applyPlayerChange,
@@ -104,6 +105,17 @@ export const toRoundPayload = (
     wordLength: artifacts?.length || (round.word ? buildWordMask(round.word).length : 0),
   };
 };
+
+/** What this device shows and sends: the round for `language`, plus the finished one before it. */
+const toSnapshot = async (
+  game: GuessArtGameRecord,
+  round: GuessArtRound | null,
+  language?: string,
+): Promise<GameSnapshot> => ({
+  game,
+  round: toRoundPayload(round, game, language),
+  previousRound: await loadPreviousRound(game),
+});
 
 const nextPlayerIndex = (game: GuessArtGameRecord): number =>
   (game.currentPlayerIndex + 1) % game.players.length;
@@ -204,10 +216,7 @@ export const LocalGameEngine = {
     });
 
     const round = await getRoundByNumber(gameId, updatedGame.roundNumber);
-    return {
-      game: updatedGame,
-      round: toRoundPayload(round, updatedGame, language),
-    };
+    return toSnapshot(updatedGame, round, language);
   },
 
   async getGameSnapshot(gameId: string, language?: string): Promise<GameSnapshot> {
@@ -216,10 +225,7 @@ export const LocalGameEngine = {
       throw new Error('Local game not found');
     }
     const round = await getRoundByNumber(gameId, game.roundNumber);
-    return {
-      game,
-      round: toRoundPayload(round, game, language),
-    };
+    return toSnapshot(game, round, language);
   },
 
   async importSnapshot(
@@ -250,6 +256,7 @@ export const LocalGameEngine = {
         );
         await upsertRound(initialRound);
       }
+      await storePreviousRound(snapshot);
       const loaded = await this.getGameSnapshot(snapshot.game.id, language);
       return { game: loaded.game, round: loaded.round, updated: true };
     }
@@ -273,6 +280,7 @@ export const LocalGameEngine = {
       if (snapshot.round) {
         await upsertRound(snapshot.round);
       }
+      await storePreviousRound(snapshot);
       const loaded = await this.getGameSnapshot(game.id, language);
       return {
         game: loaded.game,
@@ -282,6 +290,8 @@ export const LocalGameEngine = {
         ahead: merged.ahead,
       };
     }
+    // Also from a state known otherwise: this phone may have got it from an older app version.
+    await storePreviousRound(snapshot);
     const round = toRoundPayload(existingRound, game, language);
     const ahead =
       merged.ahead ||
@@ -319,10 +329,7 @@ export const LocalGameEngine = {
       status: 'drawing',
     });
 
-    return {
-      game: updatedGame,
-      round: toRoundPayload(updatedRound, updatedGame, language),
-    };
+    return toSnapshot(updatedGame, updatedRound, language);
   },
 
   async submitDrawing(
@@ -354,10 +361,7 @@ export const LocalGameEngine = {
       currentPlayerIndex: nextPlayerIndex(current),
     }));
 
-    return {
-      game: updatedGame,
-      round: toRoundPayload(updatedRound, updatedGame, language),
-    };
+    return toSnapshot(updatedGame, updatedRound, language);
   },
 
   async submitGuess(
@@ -365,7 +369,7 @@ export const LocalGameEngine = {
     guess: string,
     language?: string,
     isTemporaryClaim?: boolean,
-  ): Promise<{ correct: boolean; game: GuessArtGameRecord; round: GuessArtRound | null }> {
+  ): Promise<GameSnapshot & { correct: boolean }> {
     const game = await getLocalGame(gameId);
     if (!game) {
       throw new Error('Local game not found');
@@ -384,29 +388,20 @@ export const LocalGameEngine = {
       const updatedGame = await updateLocalGame(gameId, advanceAfterCorrectGuess);
       await appendRound(gameId, createEmptyRound(updatedGame, temporaryClaim));
       const nextRound = await getRoundByNumber(gameId, updatedGame.roundNumber);
-      return {
-        correct: true,
-        game: updatedGame,
-        round: toRoundPayload(nextRound, updatedGame, language),
-      };
+      return { correct: true, ...(await toSnapshot(updatedGame, nextRound, language)) };
     }
 
     const fetchedRound = await getRoundByNumber(gameId, game.roundNumber);
     if (fetchedRound) {
       updatedRound = fetchedRound;
     }
-    return { correct: false, game, round: toRoundPayload(updatedRound, game, language) };
+    return { correct: false, ...(await toSnapshot(game, updatedRound, language)) };
   },
 
   async requestHint(
     gameId: string,
     language?: string,
-  ): Promise<{
-    game: GuessArtGameRecord;
-    round: GuessArtRound | null;
-    hint?: HintResult;
-    exhausted?: boolean;
-  }> {
+  ): Promise<GameSnapshot & { hint?: HintResult; exhausted?: boolean }> {
     const game = await getLocalGame(gameId);
     if (!game) {
       throw new Error('Local game not found');
@@ -419,10 +414,10 @@ export const LocalGameEngine = {
 
     const result = applyHint(game, round, language);
     if (result.exhausted) {
-      return { game, round: toRoundPayload(round, game, language), exhausted: true };
+      return { ...(await toSnapshot(game, round, language)), exhausted: true };
     }
     const updatedRound = await upsertRound(result.round);
-    return { game, round: toRoundPayload(updatedRound, game, language), hint: result.hint };
+    return { ...(await toSnapshot(game, updatedRound, language)), hint: result.hint };
   },
 
   async deleteGame(gameId: string): Promise<boolean> {
@@ -436,6 +431,10 @@ export const LocalGameEngine = {
     if (!game) {
       return rounds;
     }
-    return rounds.map((r) => toRoundPayload(r, game, language) || r);
+    // Without the empty scene of `toRoundPayload`: the history says when it has no drawing.
+    return rounds.map((r) => ({
+      ...(toRoundPayload(r, game, language) || r),
+      canvasData: r.canvasData,
+    }));
   },
 };
