@@ -57,11 +57,19 @@ export const resolveSecurePath = (
   return realDirs.some((dir) => isInsideDir(realTarget, dir)) ? safePath : null;
 };
 
-/** `target`, or its closest parent when it does not exist; a broken link counts as existing. */
+/** Broken links count, and so does what cannot be read (bad mount, too long name): it is refused then. */
+const mayExist = (target: string): boolean => {
+  try {
+    return fs.lstatSync(target, { throwIfNoEntry: false }) !== undefined;
+  } catch {
+    return true;
+  }
+};
+
+/** `target`, or its closest parent when it does not exist. */
 const closestExisting = (target: string): string => {
   const parent = path.dirname(target);
-  if (parent === target || fs.lstatSync(target, { throwIfNoEntry: false })) return target;
-  return closestExisting(parent);
+  return parent === target || mayExist(target) ? target : closestExisting(parent);
 };
 
 /**

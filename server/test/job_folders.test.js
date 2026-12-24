@@ -111,6 +111,28 @@ test('jobs stay in the library folders; lyrics must be text (#1281)', async (t) 
     );
   }
 
+  // the file system answers these with an error, not with "does not exist"
+  const unreadable = [
+    ['a name too long for the file system', { artist: 'B'.repeat(200), title: 'S'.repeat(200) }],
+    ['a folder below a file', { targetDir: path.join(txtPath, 'new') }],
+  ];
+  for (const [name, fields] of unreadable) {
+    await t.test(`${name} is skipped, also at a restart, and the other jobs run`, async () => {
+      const bad = { ...download, ...fields };
+      await refused('/api/usdb/download', bad);
+      const res = await send('POST', '/api/usdb/download', [bad, download]);
+      const { jobIds } = await res.json();
+      assert.strictEqual(jobIds?.length, 1);
+      await finished(queue.getDownloadJob, jobIds[0]);
+
+      const jobId = `d-${name}`;
+      const saved = { ...bad, jobId, status: 'pending', videoMode: 'none', progress: 0, log: [] };
+      fs.writeFileSync(jobsFile, JSON.stringify({ version: 1, download: [saved], separator: [] }));
+      assert.deepStrictEqual(queue.restoreJobQueues(), { download: 1, separator: 0 });
+      assert.match(queue.getDownloadJob(jobId).error ?? '', /not in a library folder/);
+    });
+  }
+
   await t.test('valid entries of a list are queued, the others skipped', async () => {
     const sep = await send('POST', '/api/separator/job', [
       { ...separation, songDir: outside },
