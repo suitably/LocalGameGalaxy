@@ -56,6 +56,8 @@ export const ScoreBoard: React.FC<ScoreBoardProps> = ({
         position: 'absolute',
         inset: 0,
         bgcolor: 'background.default',
+        // The pause board lies inside the black stage, whose white text it would inherit
+        color: 'text.primary',
         display: 'flex',
         flexDirection: 'column',
         zIndex: 2000,
