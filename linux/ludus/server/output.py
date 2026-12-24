@@ -14,12 +14,3 @@ def redact(line, token=""):
     if token:
         line = line.replace(token, REDACTED)
     return line.rstrip()
-
-
-def last_error(lines):
-    """The newest non-empty log line, to tell the user why the server
-    stopped; empty when it printed nothing."""
-    for line in reversed(lines):
-        if line.strip():
-            return line.strip()
-    return ""
