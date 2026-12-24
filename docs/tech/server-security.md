@@ -144,6 +144,8 @@ API keys are passed via the standard `Authorization: Bearer <token>` header and 
 
 SVG and other XML files are served with `Content-Security-Policy: default-src 'none'; …; sandbox` and `nosniff` (`scriptGuard` in `server/src/utils/fileStream.ts`; `/tabletop/proxy-image` always), so a script inside one never runs on the server's origin; `<img>` still shows them (#1175).
 
+Streamed bodies (`streamFile`, the song folder ZIP) go through `streamBody` in `server/src/utils/streamBody.ts`, never a Node stream cast to `ReadableStream`: that cast let a client that hung up during a download end the server process (#1272). `HEAD` opens no file. `server/test/media_real_http.test.js` covers this with real HTTP requests; `app.request()` does not run the Node adapter and passes with the bug.
+
 CORS only restricts browsers. It is not access control — tokens are.
 
 ## 6. Known gaps
