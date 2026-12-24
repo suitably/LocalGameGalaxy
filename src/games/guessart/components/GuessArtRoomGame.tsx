@@ -12,6 +12,7 @@ import { usePageTitle } from '../../../context/titleContextCore';
 import { useHeaderLayout } from '../../../context/headerLayoutContextCore';
 import { useWakeLock } from '../../../hooks/useWakeLock';
 import { useGuessArtRoom } from '../hooks/useGuessArtRoom';
+import { useGuessArtHeaderTitle } from '../hooks/useGuessArtHeaderTitle';
 import { GuessArtRoundBody } from './GuessArtRoundBody';
 import { RoundSuccessModal } from './RoundSuccessModal';
 import { GuessArtSpectatorView } from './GuessArtSpectatorView';
@@ -33,6 +34,7 @@ export const GuessArtRoomGame: React.FC<{ roomId: string; language: string }> = 
   const live = useGuessArtRoom(roomId, language, false);
   const [dismissedRound, setDismissedRound] = useState(0);
   const { game, round, completed } = live.state;
+  useGuessArtHeaderTitle(game, round, live.isDrawer || live.isGuesser);
 
   // Header back arrow = lobby; the game goes on while this device visits it (#657).
   useEffect(() => {
@@ -76,6 +78,7 @@ export const GuessArtRoomGame: React.FC<{ roomId: string; language: string }> = 
             round={round}
             gameLoading={false}
             isHost={false}
+            roomPlayerId={live.myId}
             isCurrentDrawerLocal={live.isDrawer}
             isCurrentGuesserLocal={live.isGuesser}
             onSelectWord={live.selectWord}
