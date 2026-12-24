@@ -154,9 +154,10 @@ songsRouter.delete('/api/songs/:id', async (c) => {
 songsRouter.put('/api/songs/:id/txt', async (c) => {
   if (!hasPermission(c, 'allowSongEditing')) return c.json(EDIT_DENIED, 403);
   const songId = c.req.param('id');
-  const { txtContent } = await readJsonObject<{ txtContent: string }>(c);
+  const { txtContent } = await readJsonObject<{ txtContent: unknown }>(c);
 
   if (!txtContent) return c.json({ error: 'Missing txtContent' }, 400);
+  if (typeof txtContent !== 'string') return c.json({ error: 'txtContent must be text' }, 400);
 
   const song = getSongCache().find((s) => s.id === songId);
   if (!song) return c.json({ error: 'Song not found in cache' }, 404);

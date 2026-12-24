@@ -56,3 +56,23 @@ export const resolveSecurePath = (
   const realDirs = dirs.map(realPathOrNull).filter((d): d is string => d !== null);
   return realDirs.some((dir) => isInsideDir(realTarget, dir)) ? safePath : null;
 };
+
+/** `target`, or its closest parent when it does not exist; a broken link counts as existing. */
+const closestExisting = (target: string): string => {
+  const parent = path.dirname(target);
+  if (parent === target || fs.lstatSync(target, { throwIfNoEntry: false })) return target;
+  return closestExisting(parent);
+};
+
+/**
+ * Like `resolveSecurePath` for a file or folder that may be created: what exists of the path must
+ * lie in one of `allowedDirs`. An allowed directory that does not exist yet is accepted.
+ */
+export const resolveSecureTarget = (target: string, allowedDirs: string[]): string | null => {
+  const safePath = path.resolve(target);
+  const dir = allowedDirs.map((d) => path.resolve(d)).find((d) => isInsideDir(safePath, d));
+  if (!dir) return null;
+  const existing = closestExisting(safePath);
+  if (!isInsideDir(existing, dir)) return safePath; // `dir` itself is missing
+  return resolveSecurePath(existing, allowedDirs) ? safePath : null;
+};

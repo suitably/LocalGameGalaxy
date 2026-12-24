@@ -31,7 +31,7 @@ interface JobsFile {
 let autosave: NodeJS.Timeout | null = null;
 
 const jobsFile = (): string => path.join(melodiqStateDir(), JOBS_FILE);
-const isFinished = (job: Job): boolean => job.status === 'done' || job.status === 'error';
+export const isFinished = (job: Job): boolean => job.status === 'done' || job.status === 'error';
 const isExpired = (job: Job, now: number): boolean =>
   isFinished(job) && now - (job.finishedAt ?? now) > FINISHED_TTL_MS;
 
@@ -97,6 +97,11 @@ export function loadPersistedJobs(now = Date.now()): {
   };
 }
 
+/** The job ended with an error before it ran. */
+export function endedJob<T extends Job>(job: T, error: string, now = Date.now()): T {
+  return { ...job, status: 'error', error, finishedAt: now, log: [...job.log, `❌ ${error}`] };
+}
+
 /**
  * A saved job as it continues after a restart: a job that was running starts again from the
  * beginning, unless restarts interrupted it more than `MAX_RESTARTS` times — then it is an error
@@ -107,14 +112,7 @@ export function resumeJob<T extends Job>(job: T, now = Date.now()): T {
   const restarts = (job.restarts ?? 0) + 1;
   if (restarts > MAX_RESTARTS) {
     const error = `Interrupted by a server restart ${restarts} times; not started again.`;
-    return {
-      ...job,
-      restarts,
-      status: 'error',
-      error,
-      finishedAt: now,
-      log: [...job.log, `❌ ${error}`],
-    };
+    return endedJob({ ...job, restarts }, error, now);
   }
   return {
     ...job,
