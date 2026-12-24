@@ -15,8 +15,12 @@ interface RevealViewProps {
   onDone: () => void;
 }
 
-/** The longest goal text at 360 px, so the card is as tall for every role. */
-const GOAL_SX = { minHeight: '6em' };
+/**
+ * Two lines for the word and five for the goal: the longest texts at 360 px in the largest text
+ * size, so the card is as tall for every role.
+ */
+const WORD_SX = { minHeight: '2.6em', display: 'grid', placeContent: 'center' };
+const GOAL_SX = { minHeight: '7.5em' };
 
 export const RevealView: React.FC<RevealViewProps> = ({ player, word, onDone }) => {
   const { t } = useTranslation();
@@ -32,7 +36,7 @@ export const RevealView: React.FC<RevealViewProps> = ({ player, word, onDone }) 
       <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
         {t(`games.whisperword.roles.${player.role}`)}
       </Typography>
-      <Typography variant="h5">
+      <Typography variant="h5" sx={WORD_SX}>
         {knowsWord
           ? t('games.whisperword.reveal.word_is', { word })
           : t('games.whisperword.reveal.word_hidden')}
