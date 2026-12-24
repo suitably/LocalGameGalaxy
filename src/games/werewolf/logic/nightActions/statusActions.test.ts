@@ -172,6 +172,28 @@ describe('handleStealRole', () => {
     expect(byId(next, 't').powerState).toEqual(ps);
   });
 
+  it('keeps a couple linked both ways when the thief steals from a lover or is one (#1383)', () => {
+    const steal = (lovers: [string, string]) => {
+      const linked = applyNightAction(
+        thiefState(mk('x', 'SEER')),
+        { type: 'LINK_LOVERS', targetIds: lovers },
+        'CUPID',
+      );
+      return applyNightAction(linked, { type: 'STEAL_ROLE', targetId: 'x' }, 'THIEF');
+    };
+    for (const [a, b] of [
+      ['x', 'v1'],
+      ['t', 'v1'],
+      ['t', 'x'],
+    ]) {
+      const next = steal([a, b]);
+      expect(byId(next, a).powerState).toEqual({ loverIds: [b] });
+      expect(byId(next, b).powerState).toEqual({ loverIds: [a] });
+      expect(byId(next, 't').role).toBe('SEER');
+      expect(byId(next, 'x').role).toBe('VILLAGER');
+    }
+  });
+
   it('does nothing without thief or victim', () => {
     const noVictim = applyNightAction(
       thiefState(mk('x', 'SEER')),
