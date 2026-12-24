@@ -59,7 +59,7 @@ class FakeMqttClient {
   /** Passes a message on, if this client subscribed to its topic. */
   receive({ topic, payload }: BrokerMessage): void {
     if (!this.topics.has(topic)) return;
-    setTimeout(() => this.emit('message', topic, wire(payload)), LATENCY_MS);
+    setTimeout(() => this.emit('message', topic, wire(payload)), fakeBroker.latencyMs);
   }
   publish(topic: string, payload: string, opts: { retain?: boolean }, cb?: (err?: Error) => void) {
     const message = { topic, payload: String(payload), retain: opts?.retain === true };
@@ -77,11 +77,14 @@ const wire = (payload: string) => ({ length: payload.length, toString: () => pay
 
 export const fakeBroker = {
   live: false,
+  /** Raise it to act on a phone before the kept message arrives. */
+  latencyMs: LATENCY_MS,
   published: [] as BrokerMessage[],
   clients: [] as FakeMqttClient[],
   url: null as string | null,
   reset(): void {
     this.published = [];
+    this.latencyMs = LATENCY_MS;
   },
   on(topic: string): BrokerMessage[] {
     return this.published.filter((m) => m.topic === topic);
