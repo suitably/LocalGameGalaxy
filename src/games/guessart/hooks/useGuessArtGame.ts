@@ -284,14 +284,14 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
         const result = await LocalGameEngine.updateGameDetails(gameId, payload, language);
         setSnapshot({ game: result.game, round: result.round });
         setLoading(false);
-        await publishSnapshot(result);
+        guessArtPublisher.request(gameId);
       } catch (err) {
         setLoading(false);
         setError(err instanceof Error ? err : new Error('Failed to update game details'));
         throw err;
       }
     },
-    [gameId, language, publishSnapshot, setSnapshot],
+    [gameId, language, setSnapshot],
   );
 
   return {

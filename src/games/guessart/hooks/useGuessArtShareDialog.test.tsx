@@ -6,14 +6,14 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { takeSeat } from '../../../modules/player-management';
 import { useSessionSharing } from '../../../modules/sharing';
 import { LocalGameEngine } from '../logic/engine';
-import { guessArtMailbox } from '../logic/guessArtMailbox';
+import { guessArtPublisher } from '../logic/guessArtMailbox';
 import { resetMemoryDb } from '../logic/memoryDb.testUtils';
 import type { GameSnapshot, GuessArtGameRecord } from '../logic/types';
 import { useGuessArtShareDialog } from './useGuessArtShareDialog';
 
 vi.mock('../logic/db', () => import('../logic/memoryDb.testUtils'));
 vi.mock('../logic/guessArtMailbox', () => ({
-  guessArtMailbox: { publish: vi.fn(async () => {}) },
+  guessArtPublisher: { request: vi.fn(), watch: () => () => {} },
 }));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -38,7 +38,7 @@ function Host() {
     buildSnapshot: (players) => ({ game: { ...game!, players }, round: share.shareDialogRound }),
     onPlayerChanged: share.handlePlayersChanged,
     updateGameDetails: LocalGameEngine.updateGameDetails.bind(LocalGameEngine),
-    publishSync: guessArtMailbox.publish.bind(guessArtMailbox),
+    publishSync: (gameId) => guessArtPublisher.request(gameId),
   });
   useEffect(() => {
     dialog = share;
@@ -51,7 +51,7 @@ function Host() {
 let unmount = noop;
 beforeEach(async () => {
   resetMemoryDb();
-  vi.mocked(guessArtMailbox.publish).mockClear();
+  vi.mocked(guessArtPublisher.request).mockClear();
   const root = createRoot(document.createElement('div'));
   await act(async () => root.render(<Host />));
   unmount = () => act(() => root.unmount());
@@ -91,8 +91,12 @@ it('keeps the seat of a player who joined while the dialog was open', async () =
   expect(ben.seat?.deviceId).toBe('bens-phone');
   expect(ben.ntfyTopic).toBe('ben-topic');
   expect(cara.seat?.deviceId).toBeNull();
-  const published = vi.mocked(guessArtMailbox.publish).mock.lastCall?.[1];
-  expect(published?.game.players[1].seat?.deviceId).toBe('bens-phone');
+  // Opening the dialog and each invitation; what is sent is the game as stored.
+  expect(vi.mocked(guessArtPublisher.request).mock.calls).toEqual([
+    [game.id],
+    [game.id],
+    [game.id],
+  ]);
 });
 
 it('shows a player who joined while the dialog was open', async () => {

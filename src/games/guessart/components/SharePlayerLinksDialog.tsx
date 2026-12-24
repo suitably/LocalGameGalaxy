@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { GuessArtGameRecord, GuessArtRound } from '../logic/types';
 import { playerAssignment } from '../logic/playerAssignment';
 import { LocalGameEngine } from '../logic/engine';
-import { guessArtMailbox } from '../logic/guessArtMailbox';
+import { guessArtPublisher } from '../logic/guessArtMailbox';
 import { NotificationSettingsButton } from '../../../components/push/NotificationSettingsButton';
 import {
   ShareSessionLinksDialog,
@@ -39,7 +39,7 @@ export const SharePlayerLinksDialog: React.FC<SharePlayerLinksDialogProps> = ({
       }),
       onPlayerChanged,
       updateGameDetails: LocalGameEngine.updateGameDetails.bind(LocalGameEngine),
-      publishSync: guessArtMailbox.publish.bind(guessArtMailbox),
+      publishSync: (gameId) => guessArtPublisher.request(gameId),
     });
 
   const isPlayerLocal = (playerId: string) => !game || playerAssignment.isLocal(game, playerId);

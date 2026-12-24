@@ -101,6 +101,21 @@ it('keeps a request for a game that is not on screen until it is', async () => {
   expect(sent()).toHaveLength(1);
 });
 
+it('stays caught up until the last of several screens closed the game', async () => {
+  const closeGame = publisher.watch('g');
+  await pass(SILENT_MS);
+  const closeDialog = publisher.watch('g');
+  closeDialog();
+  closeDialog();
+  publisher.request('g');
+  await pass(0);
+  expect(sent()).toHaveLength(1);
+  closeGame();
+  publisher.request('g');
+  await pass(60_000);
+  expect(sent()).toHaveLength(1);
+});
+
 it('a game deleted meanwhile is not published', async () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   publisher = new LastStatePublisher<string>({
