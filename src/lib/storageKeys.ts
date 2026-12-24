@@ -171,6 +171,8 @@ export const STORAGE_KEYS = {
   CARDS_CURRENT_GAME: 'cards_current_game',
   /** Player names for scripted card games on one device (Spieltisch). */
   TABLETOP_CARD_PLAYERS: 'tabletop_card_players',
+  /** 'play' or 'table': what the host of a room card game chose last (session storage). */
+  TABLETOP_HOST_SEAT: 'tabletop_host_seat',
   /** '1' = run the Lua scripts of imported Workshop games on this host (experimental, #705). */
   TABLETOP_LUA_RUNTIME: 'tabletop_lua_runtime',
 
