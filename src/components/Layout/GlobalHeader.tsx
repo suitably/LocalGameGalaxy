@@ -18,7 +18,7 @@ import { splitHeaderItems } from './splitHeaderItems';
 import { useHomeNavigation } from './useHomeNavigation';
 import { useCompactHeaderActions } from './useCompactHeaderActions';
 import { PWAInstallDialog } from '../pwa/PWAInstallDialog';
-import { hasGitHubPAT } from '../../lib/github';
+import { openFeedback } from '../../lib/feedbackDialog';
 import { settingsPath } from '../../lib/settingsRoutes';
 import { useIsDesktop, useIsPhone, useIsShortLandscape } from '../../hooks/useBreakpoint';
 
@@ -49,6 +49,13 @@ export const GlobalHeader: React.FC = () => {
     isPhone,
     maxPhoneItems,
   });
+  // Phones on a game page: reporting a problem moves into the menu, the row belongs to the game (#1287)
+  const feedbackInMenu = isSmallScreen && activeGame !== undefined;
+  const feedbackItem = {
+    label: t('feedback.title'),
+    icon: <FeedbackIcon fontSize="small" />,
+    action: openFeedback,
+  };
   const toolbarItemSx = { p: dense ? 1 : 1.25, minWidth: 44, minHeight: 44 };
 
   return (
@@ -159,25 +166,19 @@ export const GlobalHeader: React.FC = () => {
             </Tooltip>
           )}
 
-          {/* Feedback Icon - always visible */}
-          <Tooltip title={t('settings.feedback_title')}>
-            <IconButton
-              id="feedback-button"
-              color="inherit"
-              onClick={() => {
-                if (!hasGitHubPAT()) {
-                  navigate(
-                    settingsPath({ kind: 'app', section: 'integrations', highlight: 'pat' }),
-                  );
-                } else {
-                  window.dispatchEvent(new Event('feedback:open'));
-                }
-              }}
-              sx={{ ml: 0.5, ...toolbarItemSx }}
-            >
-              <FeedbackIcon fontSize={isSmallScreen ? 'small' : 'medium'} />
-            </IconButton>
-          </Tooltip>
+          {!feedbackInMenu && (
+            <Tooltip title={feedbackItem.label}>
+              <IconButton
+                id="feedback-button"
+                color="inherit"
+                aria-label={feedbackItem.label}
+                onClick={openFeedback}
+                sx={{ ml: 0.5, ...toolbarItemSx }}
+              >
+                <FeedbackIcon fontSize={isSmallScreen ? 'small' : 'medium'} />
+              </IconButton>
+            </Tooltip>
+          )}
 
           {/* Always Visible Actions (Custom actions like CastButton usually stay visible) */}
           {customHeaderActions}
@@ -199,7 +200,10 @@ export const GlobalHeader: React.FC = () => {
             </Tooltip>
           ))}
 
-          <HeaderOverflowMenu items={overflowItems} iconSize={isSmallScreen ? 'small' : 'medium'} />
+          <HeaderOverflowMenu
+            items={feedbackInMenu ? [...overflowItems, feedbackItem] : overflowItems}
+            iconSize={isSmallScreen ? 'small' : 'medium'}
+          />
         </Toolbar>
       </AppBar>
       <PWAInstallDialog open={showIOSGuide} onClose={() => setShowIOSGuide(false)} />

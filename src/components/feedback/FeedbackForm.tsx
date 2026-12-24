@@ -1,159 +1,96 @@
-import React, { useState } from 'react';
-import { alpha, TextField, Button, CircularProgress, Alert, Box } from '@mui/material';
+import React from 'react';
+import { Button, CircularProgress, Stack, TextField, Typography } from '@mui/material';
+import OpenInNewIcon from '@mui/icons-material/OpenInNewRounded';
 import { useTranslation } from 'react-i18next';
-import { submitFeedback } from '../../lib/feedbackSubmit';
-import { onHover } from '../../lib/hover';
+import { REPORT_KINDS, REPORT_TEXT_MAX, REPORT_TITLE_MAX } from '../../lib/feedbackReport';
+import { SettingToggleGroup } from '../settings';
+import { FeedbackStatus } from './FeedbackStatus';
+import type { FeedbackReport } from './useFeedbackReport';
 
-export interface FeedbackFormProps {
-  onClose?: () => void;
-  showCloseButton?: boolean;
-  disabled?: boolean;
+/** Show the counter only when the end of the text field comes near. */
+const COUNTER_FROM = REPORT_TEXT_MAX - 500;
+
+interface FeedbackFormProps {
+  report: FeedbackReport;
+  /** A host, the own token or a server can send the report; otherwise only GitHub's form. */
+  canSend: boolean;
 }
 
-export const FeedbackForm: React.FC<FeedbackFormProps> = ({
-  onClose,
-  showCloseButton = false,
-  disabled = false,
-}) => {
+/** Kind, title and text of a report with its two ways out: "Send" and "Open on GitHub". */
+export const FeedbackForm: React.FC<FeedbackFormProps> = ({ report, canSend }) => {
   const { t } = useTranslation();
-  const [feedbackTitle, setFeedbackTitle] = useState('');
-  const [feedbackBody, setFeedbackBody] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [status, setStatus] = useState<{
-    type: 'success' | 'error';
-    message: string;
-    url?: string;
-  } | null>(null);
+  const { draft, edit, status, ready } = report;
+  const sending = status.type === 'sending';
+  if (status.type === 'sent') return <FeedbackStatus status={status} />;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!feedbackTitle.trim() || !feedbackBody.trim()) return;
-
-    setSubmitting(true);
-    setStatus(null);
-
-    try {
-      const result = await submitFeedback(feedbackTitle.trim(), feedbackBody.trim());
-
-      if (result.success) {
-        setStatus({
-          type: 'success',
-          message: t('settings.submit_success'),
-          url: result.issueUrl,
-        });
-        setFeedbackTitle('');
-        setFeedbackBody('');
-      } else {
-        setStatus({
-          type: 'error',
-          message: t('settings.submit_error', {
-            error: result.error,
-          }),
-        });
-      }
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Unknown error';
-      setStatus({
-        type: 'error',
-        message: t('settings.submit_error', {
-          error: message,
-        }),
-      });
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const isSubmitDisabled = disabled || submitting || !feedbackTitle.trim() || !feedbackBody.trim();
-
+  // After a failed attempt the form on GitHub is the way to go
+  const sendFirst = canSend && status.type !== 'failed';
   return (
-    <form onSubmit={handleSubmit}>
-      <TextField
-        fullWidth
-        label={t('settings.issue_title')}
-        value={feedbackTitle}
-        onChange={(e) => setFeedbackTitle(e.target.value)}
-        disabled={disabled || submitting}
-        required
-        variant="outlined"
-        size="small"
-        sx={{ mb: 2 }}
+    <Stack
+      component="form"
+      spacing={2}
+      onSubmit={(e: React.FormEvent) => {
+        e.preventDefault();
+        if (canSend && ready && !sending) void report.send();
+      }}
+    >
+      <SettingToggleGroup
+        ariaLabel={t('feedback.kind')}
+        value={draft.kind}
+        options={REPORT_KINDS.map((kind) => ({ value: kind, label: t(`feedback.kind_${kind}`) }))}
+        onChange={(kind) => edit({ kind })}
       />
       <TextField
-        fullWidth
-        label={t('settings.issue_body')}
-        value={feedbackBody}
-        onChange={(e) => setFeedbackBody(e.target.value)}
-        disabled={disabled || submitting}
+        label={t('feedback.title_label')}
+        value={draft.title}
+        onChange={(e) => edit({ title: e.target.value })}
+        disabled={sending}
+        required
+        size="small"
+        slotProps={{ htmlInput: { maxLength: REPORT_TITLE_MAX } }}
+      />
+      <TextField
+        label={t(`feedback.text_${draft.kind}`)}
+        value={draft.text}
+        onChange={(e) => edit({ text: e.target.value })}
+        disabled={sending}
         required
         multiline
-        rows={4}
-        variant="outlined"
+        minRows={4}
+        maxRows={6}
         size="small"
-        sx={{ mb: 3 }}
+        helperText={
+          draft.text.length > COUNTER_FROM ? `${draft.text.length} / ${REPORT_TEXT_MAX}` : undefined
+        }
+        slotProps={{ htmlInput: { maxLength: REPORT_TEXT_MAX } }}
       />
+      <Typography variant="caption" color="text.secondary">
+        {t('feedback.public_note')} {!canSend && t('feedback.github_note')}
+      </Typography>
 
-      {status && (
-        <Alert
-          severity={status.type}
-          sx={{
-            mb: 2,
-            bgcolor: (theme) =>
-              alpha(theme.palette[status.type === 'success' ? 'success' : 'error'].main, 0.2),
-            color: 'text.primary',
-            border: 1,
-            borderColor: status.type === 'success' ? 'success.main' : 'error.main',
-          }}
-          onClose={() => setStatus(null)}
-        >
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <span>{status.message}</span>
-            {status.url && (
-              <Button
-                size="small"
-                variant="outlined"
-                color="inherit"
-                href={status.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                sx={{
-                  alignSelf: 'flex-start',
-                  borderColor: (theme) => alpha(theme.palette.text.primary, 0.5),
-                  ...onHover({ borderColor: 'text.primary' }),
-                }}
-              >
-                {t('settings.view_issue')}
-              </Button>
-            )}
-          </Box>
-        </Alert>
-      )}
+      <FeedbackStatus status={status} />
 
-      <Box sx={{ display: 'flex', gap: 1.5 }}>
-        {showCloseButton && onClose && (
-          <Button
-            variant="outlined"
-            onClick={onClose}
-            fullWidth
-            sx={{
-              borderColor: (theme) => alpha(theme.palette.text.primary, 0.2),
-              color: 'text.secondary',
-            }}
-          >
-            {t('common.close')}
-          </Button>
-        )}
+      {canSend && (
         <Button
           type="submit"
-          variant="contained"
-          color="primary"
-          fullWidth
-          disabled={isSubmitDisabled}
-          startIcon={submitting ? <CircularProgress size={16} color="inherit" /> : null}
+          variant={sendFirst ? 'contained' : 'outlined'}
+          disabled={!ready || sending}
+          startIcon={sending ? <CircularProgress size={16} color="inherit" /> : undefined}
         >
-          {submitting ? t('settings.submitting') : t('settings.submit')}
+          {t(sending ? 'feedback.sending' : 'feedback.send')}
         </Button>
-      </Box>
-    </form>
+      )}
+      <Button
+        variant={sendFirst ? 'outlined' : 'contained'}
+        disabled={!ready || sending}
+        startIcon={<OpenInNewIcon />}
+        href={report.formUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={() => void report.formOpened()}
+      >
+        {t('feedback.open_github')}
+      </Button>
+    </Stack>
   );
 };

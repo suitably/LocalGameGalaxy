@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { REPORT_TEXT_MAX, REPORT_TITLE_MAX, reportBody } from '../../../lib/feedbackReport';
 import { createMemoryTransport } from '../../../modules/room-game/roomTransport';
 import {
   canSubmitFeedback,
@@ -37,6 +38,21 @@ describe('parseFeedbackSubmit', () => {
     expect(parseFeedbackSubmit(submit({ reqId: undefined }))).toBeNull();
     expect(parseFeedbackSubmit(submit({ from: '' }))).toBeNull();
     expect(parseFeedbackSubmit(submit({ body: 5 }))).toBeNull();
+  });
+});
+
+describe('a report from the "Report a problem" dialog', () => {
+  it('reaches the host whole at its longest', () => {
+    const body = reportBody(
+      { kind: 'idea', title: 'x', text: 'x'.repeat(REPORT_TEXT_MAX) },
+      {
+        screen: '/games/melodiq',
+        version: '1.5.0 (74d6282f)',
+        device: 'Phone or tablet (browser)',
+      },
+    );
+    const title = 'x'.repeat(REPORT_TITLE_MAX);
+    expect(parseFeedbackSubmit(submit({ title, body }))).toMatchObject({ title, body });
   });
 });
 

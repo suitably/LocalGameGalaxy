@@ -1,20 +1,15 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Button } from '@mui/material';
 import FeedbackIcon from '@mui/icons-material/FeedbackRounded';
-import VpnKeyRoundedIcon from '@mui/icons-material/VpnKeyRounded';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
 import { SettingsSection } from '../../../components/settings';
-import { resolveGitHubConfig } from '../../../lib/github';
-import { settingsPath } from '../../../lib/settingsRoutes';
+import { openFeedback } from '../../../lib/feedbackDialog';
 import { PrivacyNoticeLink } from './PrivacyNoticeLink';
 import { SourceCodeLink } from './SourceCodeLink';
 
-/** About page: feedback & bug report entry (needs a GitHub token, else leads to Integrations). */
+/** About page: privacy notice, source code and "Report a problem". */
 export const AboutSettings: React.FC = () => {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const [hasConfig] = useState(() => resolveGitHubConfig().source !== 'none');
 
   return (
     <>
@@ -22,31 +17,13 @@ export const AboutSettings: React.FC = () => {
       <SourceCodeLink />
       <SettingsSection
         id="feedback"
-        title={t('settings.feedback_title')}
-        description={t('settings.feedback_desc')}
+        title={t('feedback.title')}
+        description={t('feedback.desc')}
         icon={<FeedbackIcon color="primary" />}
       >
-        {hasConfig ? (
-          <Button
-            variant="outlined"
-            startIcon={<FeedbackIcon />}
-            onClick={() => window.dispatchEvent(new Event('feedback:open'))}
-          >
-            {t('settings.submit')}
-          </Button>
-        ) : (
-          <Button
-            variant="contained"
-            color="warning"
-            startIcon={<VpnKeyRoundedIcon />}
-            onClick={() =>
-              navigate(settingsPath({ kind: 'app', section: 'integrations', highlight: 'pat' }))
-            }
-            sx={{ textTransform: 'none', fontWeight: 600 }}
-          >
-            {t('settings.pat_focus_button')}
-          </Button>
-        )}
+        <Button variant="outlined" startIcon={<FeedbackIcon />} onClick={openFeedback}>
+          {t('feedback.title')}
+        </Button>
       </SettingsSection>
     </>
   );

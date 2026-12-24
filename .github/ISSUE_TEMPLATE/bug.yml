@@ -1,0 +1,27 @@
+name: '🐞 Problem'
+description: 'Something in the app does not work as expected.'
+labels: ['bug']
+body:
+  # The app's "Report a problem" dialog fills in every field: keep the ids and labels in step with
+  # src/lib/feedbackReport.ts (its test compares them).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: screen
+    attributes:
+      label: Screen
+      description: The game or page, e.g. "/games/kniffel".
+  - type: input
+    id: version
+    attributes:
+      label: Version
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      description: Phone, tablet or desktop; browser or Android app.
