@@ -1,0 +1,2 @@
+- **Storyteller, "Play over days": tapping a story in the list shows the turn written meanwhile** (#1381). Until now the phone put its own old copy over the newest turn, and everybody saw "Waiting for …" for the player who had already written.
+- **Storyteller and Draw & Guess: opening an old player link or changing the notification settings no longer hides newer turns from the others** (#1381). A phone that knows more than the shared game passes it on when the game is opened there.

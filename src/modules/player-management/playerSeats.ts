@@ -184,6 +184,24 @@ export function seatsDiffer(a: SeatedPlayer[], b: SeatedPlayer[]): boolean {
   return key(a) !== key(b);
 }
 
+/**
+ * Does the stored list know something about seats that `incoming` lacks: a later seat change, or
+ * the current channels of a player seated on this device? Then the sender needs the stored one.
+ * Channels of other devices' players do not count: two devices could answer each other for ever.
+ */
+export function seatsAhead(
+  stored: SeatedPlayer[],
+  incoming: SeatedPlayer[],
+  deviceId: string,
+): boolean {
+  return stored.some((p) => {
+    const inP = incoming.find((other) => other.id === p.id);
+    if (!inP) return false;
+    if (seatTime(p) !== seatTime(inP)) return seatTime(p) > seatTime(inP);
+    return seatStatus(p, deviceId) === 'local' && seatsDiffer([p], [inP]);
+  });
+}
+
 /** Players whose seat was taken by another device between `before` and `after`. */
 export function newlyJoinedPlayers<T extends SeatedPlayer>(
   before: T[],

@@ -9,6 +9,7 @@ import {
   newlyJoinedPlayers,
   seatAllOnDevice,
   seatStatus,
+  seatsAhead,
   seatsDiffer,
   takeSeat,
   type SeatedPlayer,
@@ -126,5 +127,28 @@ describe('mergeSeatsInto', () => {
     expect(merged[1].ntfyTopic).toBe('phone');
     expect(merged.map((p) => p.name)).toEqual(['Anna!', 'Ben!']);
     expect(mergeSeatsInto(merged, stored, HOST)[1].seat?.deviceId).toBe(PHONE);
+  });
+});
+
+describe('seatsAhead', () => {
+  const at = (minute: number) => `2026-12-24T10:0${minute}:00.000Z`;
+  const ben = (deviceId: string, minute: number, ntfyTopic?: string): SeatedPlayer[] => [
+    { id: 'ben', ntfyTopic, seat: { deviceId, updatedAt: at(minute) } },
+  ];
+
+  it('is true for a later seat change, not for an earlier or the same one', () => {
+    expect(seatsAhead(ben('phone', 2), ben('tablet', 1), 'annas')).toBe(true);
+    expect(seatsAhead(ben('phone', 1), ben('tablet', 2), 'annas')).toBe(false);
+    expect(seatsAhead(ben('phone', 1), ben('phone', 1), 'annas')).toBe(false);
+  });
+
+  it('counts other channels only for a player seated on this device', () => {
+    expect(seatsAhead(ben('phone', 1, 'new'), ben('phone', 1, 'old'), 'phone')).toBe(true);
+    expect(seatsAhead(ben('phone', 1, 'new'), ben('phone', 1, 'old'), 'annas')).toBe(false);
+  });
+
+  it('is false for records without seats and for unknown players', () => {
+    expect(seatsAhead([{ id: 'ben', ntfyTopic: 'a' }], [{ id: 'ben' }], 'phone')).toBe(false);
+    expect(seatsAhead(ben('phone', 1), [], 'phone')).toBe(false);
   });
 });

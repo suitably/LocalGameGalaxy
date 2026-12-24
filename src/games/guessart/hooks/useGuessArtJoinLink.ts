@@ -10,7 +10,7 @@ import { gameRelayStorage } from '../../../lib/push/gameRelayStorage';
 import { joinSeatFromLink } from '../../../modules/player-management';
 import { useGameJoinUrl } from '../../../modules/sharing';
 import { LocalGameEngine } from '../logic/engine';
-import { guessArtMailbox } from '../logic/guessArtMailbox';
+import { guessArtMailbox, guessArtPublisher } from '../logic/guessArtMailbox';
 import { importFromMailbox } from '../logic/joinFromMailbox';
 import type { GameSnapshot } from '../logic/types';
 
@@ -26,13 +26,13 @@ async function takeSeatHere(
 ) {
   const { game } = await LocalGameEngine.getGameSnapshot(gameId, language);
   if (!joinSeatFromLink(game.players, playerId, relay)) return;
-  const snap = await LocalGameEngine.updateGameDetails(
+  await LocalGameEngine.updateGameDetails(
     gameId,
     { players: (players) => joinSeatFromLink(players, playerId, relay) ?? players },
     language,
   );
-  // Not awaited: without a reachable broker the publish waits, the join must not.
-  guessArtMailbox.publish(gameId, snap).catch(() => {});
+  // The link may be older than the game: published once the current state was loaded.
+  guessArtPublisher.request(gameId);
 }
 
 export type JoinLinkStatus = 'idle' | 'loading' | 'failed';

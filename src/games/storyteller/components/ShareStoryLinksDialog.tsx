@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { StoryEntry, StoryGameRecord, StoryGameSnapshot } from '../types';
 import { playerAssignment } from '../logic/playerAssignment';
 import { LocalStoryEngine } from '../logic/engine';
-import { storytellerMailboxService } from '../logic/mailboxService';
+import { storyPublisher } from '../logic/mailboxService';
 import { NotificationSettingsButton } from '../../../components/push/NotificationSettingsButton';
 import {
   ShareSessionLinksDialog,
@@ -38,8 +38,7 @@ export const ShareStoryLinksDialog: React.FC<ShareStoryLinksDialogProps> = ({
     }),
     onPlayerChanged,
     updateGameDetails: LocalStoryEngine.updateGameDetails.bind(LocalStoryEngine),
-    publishSync: (gameId, snapshot) =>
-      storytellerMailboxService.publish(gameId, { type: 'STORY_SYNC', snapshot }),
+    publishSync: (gameId) => storyPublisher.request(gameId),
   });
 
   const isPlayerLocal = (playerId: string) => !game || playerAssignment.isLocal(game, playerId);

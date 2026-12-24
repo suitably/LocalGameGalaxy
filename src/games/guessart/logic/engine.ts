@@ -231,6 +231,8 @@ export const LocalGameEngine = {
     updated: boolean;
     /** Players another device took a seat for with this snapshot (for a "joined" notice). */
     joined?: PlayerIdentity[];
+    /** The stored game knows more than the snapshot: the others need it. */
+    ahead?: boolean;
   }> {
     if (!snapshot || !snapshot.game) {
       throw new Error('Invalid game snapshot');
@@ -272,12 +274,21 @@ export const LocalGameEngine = {
         await upsertRound(snapshot.round);
       }
       const loaded = await this.getGameSnapshot(game.id, language);
-      return { game: loaded.game, round: loaded.round, updated: true, joined: merged.joined };
+      return {
+        game: loaded.game,
+        round: loaded.round,
+        updated: true,
+        joined: merged.joined,
+        ahead: merged.ahead,
+      };
     }
     const round = toRoundPayload(existingRound, game, language);
+    const ahead =
+      merged.ahead ||
+      isSnapshotNewer({ game, round: existingRound }, snapshot.game, snapshot.round);
     return merged.changed
-      ? { game, round, updated: true, joined: merged.joined }
-      : { game, round, updated: false };
+      ? { game, round, updated: true, joined: merged.joined, ahead }
+      : { game, round, updated: false, ahead };
   },
 
   async listGames(): Promise<GuessArtGameRecord[]> {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAsyncResource } from '../../../hooks/useAsyncResource';
 import { LocalGameEngine } from '../logic/engine';
-import { guessArtMailbox } from '../logic/guessArtMailbox';
+import { guessArtMailbox, guessArtPublisher } from '../logic/guessArtMailbox';
 import { parseGameUrlParams } from '../../../modules/sharing';
 import { gameRelayStorage } from '../../../lib/push/gameRelayStorage';
 import { playerAssignment } from '../logic/playerAssignment';
@@ -93,6 +93,8 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
         if (snapshotGameId === gameId) {
           try {
             const importResult = await LocalGameEngine.importSnapshot(remoteSnapshot, language);
+            guessArtPublisher.received(gameId);
+            if (importResult.ahead) guessArtPublisher.request(gameId); // repairs what the broker keeps
             if (importResult.updated) {
               await guessArtNotificationService.notifyAfterRemoteImport(
                 importResult,
@@ -111,6 +113,8 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
       },
     );
 
+    const stopWatching = guessArtPublisher.watch(gameId);
+
     // Re-sync from local database when user returns to the tab/app
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
@@ -123,6 +127,7 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
       unsubListener();
+      stopWatching();
       guessArtNotificationService.setActiveScreenGameId(null);
     };
   }, [gameId, language, loadSnapshot, setSnapshot]);

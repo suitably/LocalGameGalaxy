@@ -22,7 +22,8 @@ interface StoryActiveViewProps {
   onExit: () => void;
   onSubmitTurn: (text: string, timeSpentSeconds?: number) => Promise<void>;
   onFinishStory: () => Promise<void>;
-  broadcastSnapshot: (game: StoryGameRecord, entries: StoryEntry[]) => void;
+  /** Shows a saved change to names or players and passes it on. */
+  shareSnapshot: (game: StoryGameRecord, entries: StoryEntry[]) => void;
 }
 
 /** Running-story screen: global-header wiring, writer/waiting view and the story dialogs. */
@@ -38,7 +39,7 @@ export const StoryActiveView: React.FC<StoryActiveViewProps> = ({
   onExit,
   onSubmitTurn,
   onFinishStory,
-  broadcastSnapshot,
+  shareSnapshot,
 }) => {
   const [editOpen, setEditOpen] = useState(false);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
@@ -97,7 +98,7 @@ export const StoryActiveView: React.FC<StoryActiveViewProps> = ({
         game={game}
         onSave={async (payload) => {
           const updated = await LocalStoryEngine.updateGameDetails(game.id, payload);
-          broadcastSnapshot(updated.game, updated.entries);
+          shareSnapshot(updated.game, updated.entries);
         }}
       />
 
@@ -108,7 +109,7 @@ export const StoryActiveView: React.FC<StoryActiveViewProps> = ({
         entries={entries}
         onPlayerChanged={async () => {
           const snap = await LocalStoryEngine.getGameSnapshot(game.id);
-          broadcastSnapshot(snap.game, snap.entries);
+          shareSnapshot(snap.game, snap.entries);
         }}
       />
     </Box>
