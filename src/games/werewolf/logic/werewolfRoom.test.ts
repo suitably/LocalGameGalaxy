@@ -182,6 +182,29 @@ describe('werewolf room', () => {
     expect(state.game.winner).toBe('VILLAGERS');
   });
 
+  it('lets a hunter who is voted out shoot before the wolves win by parity', () => {
+    const night = seeAll(started(['WEREWOLF', 'HUNTER', 'VILLAGER', 'VILLAGER']));
+    const vote = toVote(
+      run(night, {
+        type: 'NIGHT_ACTION',
+        playerId: 'host',
+        action: { type: 'KILL', targetId: 'd' },
+      }),
+    );
+    const state = run(
+      vote,
+      { type: 'VOTE', playerId: 'host', target: 'b' },
+      { type: 'VOTE', playerId: 'b', target: 'host' },
+      { type: 'VOTE', playerId: 'c', target: 'b' },
+    );
+    expect(state.game.phase).toBe('HUNTER_SHOT');
+    expect(werewolfRoomView(state, null).hunter).toBe('b');
+    const shot = run(state, { type: 'HUNTER_SHOT', playerId: 'b', targetId: 'host' });
+    expect(shot.game).toMatchObject({ phase: 'GAME_OVER', winner: 'VILLAGERS' });
+    const skipped = run(state, { type: 'SKIP_PLAYER' });
+    expect(skipped.game).toMatchObject({ phase: 'GAME_OVER', winner: 'WEREWOLVES' });
+  });
+
   it('ends the game at dawn when the wolves reach parity', () => {
     const state = run(seeAll(started(['WEREWOLF', 'VILLAGER', 'VILLAGER', 'VILLAGER'])), {
       type: 'NIGHT_ACTION',
