@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeServerUrl, safeMediaSrc } from './safeUrl';
+import { normalizeServerUrl, safeHttpLink, safeMediaSrc } from './safeUrl';
 
 describe('normalizeServerUrl', () => {
   it('keeps http and https base URLs and trims the trailing slash', () => {
@@ -28,6 +28,20 @@ describe('normalizeServerUrl', () => {
   it('rejects missing values', () => {
     expect(normalizeServerUrl(null)).toBeNull();
     expect(normalizeServerUrl(undefined)).toBeNull();
+  });
+});
+
+describe('safeHttpLink', () => {
+  it('keeps query and fragment of an http(s) link', () => {
+    const link = 'https://a.example/party?x=1#/party?room=R&key=K';
+    expect(safeHttpLink(link)).toBe(link);
+    expect(safeHttpLink('http://192.168.0.2:5173/party')).toBe('http://192.168.0.2:5173/party');
+  });
+
+  it('rejects other schemes, credentials, relative links and non-strings', () => {
+    for (const raw of ['blob:https://a.example/1', 'https://u:p@a.example', '/party', null, 7]) {
+      expect(safeHttpLink(raw)).toBeNull();
+    }
   });
 });
 

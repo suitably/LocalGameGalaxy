@@ -13,6 +13,9 @@ vi.mock('react-i18next', async (importOriginal) => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 vi.mock('./usePhoneQueueRoom', () => ({ useQueueRequestSender: () => () => true }));
+vi.mock('./useMelodiqInvite', () => ({
+  useMelodiqQrInvite: () => ({ roomUrl: null, directUrl: '' }),
+}));
 vi.mock('./useSongRequestFeedback', () => ({ useSongRequestFeedback: () => () => {} }));
 
 // The party's data channels are replaced; the media transfer with its generations is the real one

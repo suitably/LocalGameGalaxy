@@ -1,0 +1,1 @@
+- **Melodiq on a TV: the QR code leads into the party room** (#1278): once the host has opened the room with "Connect phones", a phone that scans the TV joins the party and follows into the next game, as with the code on the host's own score board. Before that the TV shows the direct link as before. The code on the TV is also larger.

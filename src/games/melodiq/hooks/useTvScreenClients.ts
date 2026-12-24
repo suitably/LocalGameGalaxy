@@ -108,9 +108,9 @@ export function useTvScreenClients(onMessage: (type: string, payload?: unknown) 
       if (joined && song) {
         void catchUp(peerId, song.songId).then((delivered) => {
           if (!delivered || songRef.current !== song) return; // the song ended or changed
-          send({ type: 'PLAY_SONG', payload: { ...song, currentTime: currentHostTime() } }, [
-            peerId,
-          ]);
+          // Without the session info of the song's start: the screen has just got the current one
+          const payload = { ...song, sessionInfo: undefined, currentTime: currentHostTime() };
+          send({ type: 'PLAY_SONG', payload }, [peerId]);
         });
       }
     });

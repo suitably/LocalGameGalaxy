@@ -32,11 +32,7 @@ vi.mock('../audio/webRTCContextCore', () => ({
 }));
 
 vi.mock('../hooks/useMelodiqInvite', () => ({
-  useMelodiqInvite: () => ({ room: null, roomUrl: null, directUrl: 'https://a.example/x' }),
-}));
-
-vi.mock('../../../components/connection/useLobbyDirectJoin', () => ({
-  useLobbyDirectJoin: () => null,
+  useMelodiqQrInvite: () => ({ roomUrl: null, directUrl: 'https://a.example/x' }),
 }));
 
 describe('ScoreBoardQrCode', () => {
@@ -67,7 +63,12 @@ describe('ScoreBoardQrCode', () => {
 
   it('on the TV page shows the host party it was sent and ignores storage', () => {
     storage.set(STORAGE_KEYS.MELODIQ_PARTY_ID, 'STORED99');
-    const screen = { partyId: 'SENT42', activeTrackerUrls: [], baseUrl: 'http://host' };
+    const screen = {
+      partyId: 'SENT42',
+      activeTrackerUrls: [],
+      baseUrl: 'http://host',
+      roomUrl: null,
+    };
     const html = renderToString(
       <TvScreenSessionContext.Provider value={screen}>
         <ScoreBoardQrCode />
@@ -79,7 +80,7 @@ describe('ScoreBoardQrCode', () => {
 
   it('on the TV page shows nothing before the host sent its party', () => {
     storage.set(STORAGE_KEYS.MELODIQ_PARTY_ID, 'STORED99');
-    const screen = { partyId: '', activeTrackerUrls: [], baseUrl: 'http://host' };
+    const screen = { partyId: '', activeTrackerUrls: [], baseUrl: 'http://host', roomUrl: null };
     const html = renderToString(
       <TvScreenSessionContext.Provider value={screen}>
         <ScoreBoardQrCode />
