@@ -38,6 +38,7 @@ const EMPTY_ABILITY: Ability = {
 export const RoleEditDialog: React.FC<RoleEditDialogProps> = ({
   open,
   editingRole: initialRole,
+  defaultRoles,
   roles,
   onClose,
   onSave,
@@ -80,6 +81,13 @@ export const RoleEditDialog: React.FC<RoleEditDialogProps> = ({
       if (!prev) return null;
       const updated = [...prev.abilities];
       updated[index] = { ...updated[index], ...updates };
+      if (updates.type) {
+        // The editor does not show the limit, so one of the old type must not stay behind unseen
+        const builtIn = defaultRoles.find((r) => r.id === prev.id);
+        updated[index].usesPerGame = builtIn?.abilities.find(
+          (a) => a.type === updates.type,
+        )?.usesPerGame;
+      }
       return { ...prev, abilities: updated };
     });
   };

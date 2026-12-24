@@ -141,7 +141,7 @@ interface RoleDefinition {
 
 Custom roles are persisted via `storage` (`STORAGE_KEYS.WEREWOLF_CUSTOM_ROLES` = `werewolf-custom-roles`) and merged into `GameState.customRoles` on game start.
 
-**Uses per game (#1404):** `Ability.usesPerGame` (set in `defaultRoles.ts`, kept when a built-in role is edited; missing = no limit) is enforced by `logic/abilityUses.ts`. `CustomRoleNight` sends the ability's position in `RoleDefinition.abilities` with the first `NIGHT_ACTION` of a use, so a use on several targets counts once; the reducer counts it in `powerState.abilityUses` of everyone with that role, and an ability with no use left is shown as used. A thief who steals the role starts at zero. Games saved before the count open with nothing used. Unedited built-in roles keep their own flags (`hasHealPotion`, `protectionsLeft`, …).
+**Uses per game (#1404):** `Ability.usesPerGame` (set in `defaultRoles.ts`, kept when a built-in role is edited; missing = no limit; changing an ability's type in the editor gives it the limit the built-in role has for the new type, or none) is enforced by `logic/abilityUses.ts`. `CustomRoleNight` sends the ability's position in `RoleDefinition.abilities` with the first `NIGHT_ACTION` of a use, so a use on several targets counts once; the reducer counts it in `powerState.abilityUses` of everyone with that role, and an ability with no use left is shown as used. A thief who steals the role starts at zero. Games saved before the count open with nothing used. Unedited built-in roles keep their own flags (`hasHealPotion`, `protectionsLeft`, …).
 
 ---
 
