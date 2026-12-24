@@ -29,6 +29,9 @@ export function isSavedImposterRound(v: unknown): v is GameState {
     s.currentPlayerIndex in s.players &&
     typeof s.selectedWord === 'string' &&
     typeof s.selectedHint === 'string' &&
+    // The next round starts with these.
+    Array.isArray(s.selectedCategories) &&
+    typeof s.imposterCount === 'number' &&
     typeof s.timerLength === 'number' &&
     typeof s.remainingTime === 'number' &&
     typeof s.isPaused === 'boolean'

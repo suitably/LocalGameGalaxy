@@ -38,16 +38,15 @@ export function useImposterGameState(lobbyPlayers: Array<{ name: string }>, lang
     else storage.remove(STORAGE_KEYS.IMPOSTER_ROUND);
   }, [gameState]);
 
-  const startGame = async (setup: {
-    categories: DbCategory[];
-    imposterCount: number;
-    timerLength: number;
-  }) => {
+  const startRound = async (
+    setup: { categories: DbCategory[]; imposterCount: number; timerLength: number },
+    roster: Array<{ name: string }>,
+  ) => {
     const drawn = await pickWordPair(setup.categories, language);
     if (!drawn) return;
     const { word, hint } = drawn;
 
-    const playerList: Player[] = lobbyPlayers.map((p, idx) => ({
+    const playerList: Player[] = roster.map((p, idx) => ({
       id: localId(`p_${idx}`, 5),
       name: p.name,
       isImposter: false,
@@ -79,6 +78,19 @@ export function useImposterGameState(lobbyPlayers: Array<{ name: string }>, lang
       winner: null,
     });
   };
+
+  const startGame = (setup: Parameters<typeof startRound>[0]) => startRound(setup, lobbyPlayers);
+
+  /** The same people and settings again, whatever the shared player list says by now. */
+  const nextRound = () =>
+    startRound(
+      {
+        categories: gameState.selectedCategories,
+        imposterCount: gameState.imposterCount,
+        timerLength: gameState.timerLength,
+      },
+      gameState.players,
+    );
 
   const nextHandover = () => {
     if (gameState.currentPlayerIndex < gameState.players.length - 1) {
@@ -119,6 +131,7 @@ export function useImposterGameState(lobbyPlayers: Array<{ name: string }>, lang
     isWaiting,
     continueRound,
     startGame,
+    nextRound,
     nextHandover,
     saveClock,
     goToVoting,

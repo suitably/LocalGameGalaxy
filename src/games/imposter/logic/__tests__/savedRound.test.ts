@@ -36,6 +36,7 @@ describe('saved Imposter round', () => {
     ['a player who does not exist', { ...round, currentPlayerIndex: 2 }],
     ['no word', { ...round, selectedWord: null }],
     ['a player without a role', { ...round, players: [{ id: 'a', name: 'Ada' }] }],
+    ['no categories', { ...round, selectedCategories: undefined }],
     ['no clock', { ...round, remainingTime: undefined }],
   ])('is refused with %s', (_, saved) => {
     expect(isSavedImposterRound(saved)).toBe(false);

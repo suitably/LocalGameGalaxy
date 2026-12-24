@@ -452,7 +452,12 @@
         "innocents_win": "Innocents win!",
         "imposter": "the Imposter",
         "normal": "an innocent",
-        "revealed_role": "{{name}} was {{role}}!"
+        "revealed_role": "{{name}} was {{role}}!",
+        "imposter_was_one": "The imposter was {{names}}.",
+        "imposter_was_other": "The imposters were {{names}}.",
+        "word_was": "The word was “{{word}}”, the hint “{{hint}}”.",
+        "next_round": "Next round",
+        "change_setup": "Change setup"
       },
       "editor": {
         "title": "Category editor",
@@ -481,7 +486,6 @@
         "time_up": "Time is up",
         "voted_waiting": "{{count}} of {{total}} have voted.",
         "tie": "A tie – nobody was voted out.",
-        "word_was": "The word was “{{word}}”, the hint “{{hint}}”.",
         "votes_one": "{{count}} vote",
         "votes_other": "{{count}} votes",
         "new_round": "New round",
