@@ -1,0 +1,1 @@
+- **Five Dice shows what a roll is worth** (#1289): the tinted fields show their points after a roll. The dialog says _Score 15 points_, and offers only _Strike_ when a field is worth nothing.

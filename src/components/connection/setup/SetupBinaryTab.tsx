@@ -5,6 +5,7 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import SettingsIcon from '@mui/icons-material/SettingsRounded';
 import { useTranslation } from 'react-i18next';
 import type { DetectedOS } from './useServerAutoDetect';
+import { setupCodeSx } from './setupCodeSx';
 
 interface SetupBinaryTabProps {
   os: DetectedOS;
@@ -32,14 +33,20 @@ const ARM64_ARCHIVE_NAMES: Partial<Record<DetectedOS, string>> = {
 const SCRIPT_NAMES: Record<DetectedOS, string> = {
   win: 'start-server.bat',
   mac: 'start-server.command',
-  linux: 'start-server.sh (oder NexumiaServer.desktop)',
+  linux: 'start-server.sh',
 };
+
+/** The Linux package can also be started from the file manager. */
+const LINUX_DESKTOP_FILE = 'NexumiaServer.desktop';
 
 export const SetupBinaryTab: React.FC<SetupBinaryTabProps> = ({ os, downloadConfigFile }) => {
   const { t } = useTranslation();
   const osName = OS_NAMES[os];
   const archiveName = ARCHIVE_NAMES[os];
-  const scriptName = SCRIPT_NAMES[os];
+  const scriptName =
+    os === 'linux'
+      ? t('server.setup.script_or', { script: SCRIPT_NAMES[os], other: LINUX_DESKTOP_FILE })
+      : SCRIPT_NAMES[os];
 
   const releaseUrl = 'https://github.com/suitably/LocalGameGalaxy/releases/latest/download';
   const downloadUrl = `${releaseUrl}/${archiveName}`;
@@ -124,18 +131,7 @@ export const SetupBinaryTab: React.FC<SetupBinaryTabProps> = ({ os, downloadConf
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
           {t('server.setup.step_2_desc')}
         </Typography>
-        <Paper
-          sx={{
-            p: 1.5,
-            bgcolor: 'rgba(0, 0, 0, 0.4)',
-            fontFamily: 'monospace',
-            fontSize: '0.9rem',
-            color: 'primary.light',
-            borderRadius: 2,
-          }}
-        >
-          {scriptName}
-        </Paper>
+        <Box sx={setupCodeSx}>{scriptName}</Box>
       </Paper>
 
       {/* Step 3 */}

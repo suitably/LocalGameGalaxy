@@ -1,0 +1,5 @@
+- **Unknown address** (#1289): an old or mistyped link shows "This page does not exist" with a way to the games instead of an empty page.
+- **Small fixes on phones** (#1289): the + for the number of werewolves is no longer cut off, "Use as screen" puts the QR code below the text, and the server token stays inside its box and is readable in light mode.
+- **Werewolf** (#1289): the narrator's first night is called night 1, not night 2.
+- **Party room** (#1289): every player has their own avatar colour on every phone.
+- **Wording and spacing** (#1289): Skat "needs exactly 3 players", the server setup has no German words in the English app, and the cards under _Settings → About_ no longer touch.

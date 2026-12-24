@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import type { RoomPlayer } from '../../../../modules/party';
 import { LoadingState } from '../../../../components/common/LoadingState';
 import type { AnyGameScript, ScriptOptions } from '../logic/scriptTypes';
+import { playersNeeded } from '../logic/playerCount';
 import { ScriptOptionSwitches } from './ScriptOptionSwitches';
 import { seatPlayers, type SessionPlayer } from '../logic/session';
 import { StartGameBar } from '../../../../components/games/StartGameBar';
@@ -85,10 +86,7 @@ export const RoomSetup: React.FC<RoomSetupProps> = ({
       </Stack>
       {!players && (
         <Alert severity="info" sx={{ mb: 2 }}>
-          {t('games.tabletop.scripted.setup.players', {
-            min: script.minPlayers,
-            max: script.maxPlayers,
-          })}
+          {playersNeeded(t, script)}
         </Alert>
       )}
       {players && candidates.length > players.length && (

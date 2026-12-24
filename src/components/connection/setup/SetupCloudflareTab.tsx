@@ -7,6 +7,7 @@ import LaunchIcon from '@mui/icons-material/LaunchRounded';
 import TerminalIcon from '@mui/icons-material/TerminalRounded';
 import { useTranslation } from 'react-i18next';
 import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
+import { setupCodeSx } from './setupCodeSx';
 
 export const SetupCloudflareTab: React.FC = () => {
   const { t } = useTranslation();
@@ -76,18 +77,7 @@ export const SetupCloudflareTab: React.FC = () => {
             </IconButton>
           </Tooltip>
         </Box>
-        <Paper
-          sx={{
-            p: 1.5,
-            bgcolor: 'rgba(0, 0, 0, 0.5)',
-            fontFamily: 'monospace',
-            fontSize: '0.85rem',
-            color: 'primary.light',
-            borderRadius: 2,
-          }}
-        >
-          {cliCmd}
-        </Paper>
+        <Box sx={setupCodeSx}>{cliCmd}</Box>
       </Paper>
     </Box>
   );

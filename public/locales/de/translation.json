@@ -44,6 +44,11 @@
       "players_one": "{{count}} Spieler",
       "players_other": "{{count}} Spieler",
       "back": "Zurück"
+    },
+    "notFound": {
+      "title": "Diese Seite gibt es nicht",
+      "hint": "Vielleicht ist der Link alt oder falsch geschrieben.",
+      "toGames": "Zu den Spielen"
     }
   },
   "games": {
@@ -73,7 +78,17 @@
       "last_turn_label": "Letzter Zug",
       "new_game": "Neues Spiel",
       "round": "Runde {{current}}/{{total}}",
-      "draw": "Unentschieden"
+      "draw": "Unentschieden",
+      "help": {
+        "title": "So funktioniert es",
+        "rules": [
+          "Wirf pro Zug drei Darts und gib jeden ein: erst Einfach, Doppel oder Dreifach wählen, dann die Zahl.",
+          "301 und 501: Jeder Wurf wird von deinem Punktestand abgezogen. Wer zuerst genau 0 erreicht, gewinnt.",
+          "Double Out: Der letzte Dart muss ein Doppel oder das Bullseye treffen. Abschalten kannst du das unter „Spiel einrichten“.",
+          "Überworfen: Wirfst du mehr, als du noch hast, zählt der ganze Zug nicht. Mit Double Out gilt das auch, wenn 1 übrig bleibt oder der letzte Dart kein Doppel ist.",
+          "Aufzählen: Alle werfen acht Züge, die höchste Summe gewinnt. Bei Gleichstand ist es unentschieden."
+        ]
+      }
     },
     "wordle": {
       "title": "Wortraten",
@@ -1402,7 +1417,9 @@
       "lower_total": "Summe unten",
       "game_over": "Spiel beendet!",
       "play_again": "Nochmal spielen",
-      "points": "Punkte eintragen",
+      "score_points_one": "{{count}} Punkt eintragen",
+      "score_points_other": "{{count}} Punkte eintragen",
+      "cell_worth": "{{points}} Punkte möglich",
       "strike": "Streichen (0)",
       "cat": {
         "ones": "Einser",
@@ -1447,7 +1464,18 @@
       "rules_label": "Regeln",
       "rules_kniffel": "Standard",
       "rules_international": "International",
-      "rules_hint": "International: weitere Fünferpasche zählen 100 und als Joker für Full House und Straßen."
+      "rules_hint": "International: weitere Fünferpasche zählen 100 und als Joker für Full House und Straßen.",
+      "help": {
+        "title": "So funktioniert es",
+        "rules": [
+          "Wirf alle fünf Würfel und danach bis zu zweimal neu. Tippe einen Würfel an, um ihn für den nächsten Wurf zu behalten.",
+          "Fülle dann ein freies Feld in deiner Spalte. Ein getöntes Feld zeigt, was die Würfel dort wert sind. Passt nichts, streichst du ein Feld: Es zählt 0.",
+          "Oberer Teil: Nur Würfel mit dieser Zahl zählen. Ab 63 Punkten gibt es dort einen Bonus von 35.",
+          "Unterer Teil: Dreierpasch, Viererpasch und Chance zählen alle Augen; Full House bringt 25, die kleine Straße 30, die große Straße 40 und der Fünferpasch 50.",
+          "Jeder weitere Fünferpasch bringt 50 Bonuspunkte, sobald du den ersten eingetragen hast. Mit den internationalen Regeln im Party-Raum sind es 100, und er zählt auch als Full House oder Straße.",
+          "Sind alle Felder gefüllt, gewinnt die höchste Summe."
+        ]
+      }
     },
     "knister": {
       "title": "Würfelgitter",
@@ -2083,6 +2111,8 @@
         "setup": {
           "title": "Wer spielt mit?",
           "players": "Dieses Spiel braucht {{min}} bis {{max}} Spieler.",
+          "playersExact_one": "Dieses Spiel braucht genau {{count}} Spieler.",
+          "playersExact_other": "Dieses Spiel braucht genau {{count}} Spieler.",
           "tooMany": "Es spielen die ersten {{max}}; die anderen schauen zu.",
           "start": "Karten geben",
           "tableOnly": "Dieses Gerät zeigt nur den Tisch",
@@ -2749,6 +2779,7 @@
       "step_1_desc": "Lade das Server-Archiv für dein Betriebssystem herunter und entpacke es. Die config.json ist optional: Ohne sie erzeugt der Server einen eigenen Token und koppelt die App über einen Einmal-Link.",
       "step_2_title": "2. Startskript ausführen",
       "step_2_desc": "Doppelklicke auf das Startskript:",
+      "script_or": "{{script}} (oder {{other}})",
       "step_3_title": "3. Automatisch koppeln",
       "step_3_desc": "Beim ersten Start öffnet der Server diese App mit einem Einmal-Kopplungslink; bestätige ihn und URL und Schlüssel sind gespeichert. Bei späteren Starts steht der Link in der Konsole. Mit der heruntergeladenen config.json verbindet sich die App direkt mit localhost:3000.",
       "cloudflare": {

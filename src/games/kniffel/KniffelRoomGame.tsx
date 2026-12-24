@@ -9,6 +9,7 @@ import React from 'react';
 import { Box, Button, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
+import { GameHelp } from '../../components/common/GameHelp';
 import { GameLayout } from '../../components/Layout/GameLayout';
 import {
   type RoomPlayer,
@@ -79,6 +80,7 @@ export const KniffelRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
 
   return (
     <GameLayout maxWidth="md">
+      <GameHelp i18nKey="games.kniffel.help" />
       {room.isHost && active && !state.isGameOver && (
         <SkipAwayPlayers
           roomId={roomId}

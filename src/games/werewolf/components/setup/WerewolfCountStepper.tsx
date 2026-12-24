@@ -26,7 +26,8 @@ export const WerewolfCountStepper: React.FC<Props> = ({
 }) => {
   const { t } = useTranslation();
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', mb: 3, gap: 2 }}>
+    // Wraps on a phone: the label goes above the stepper instead of pushing its + off the screen.
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', mb: 3, columnGap: 2 }}>
       <Typography
         variant="body1"
         sx={{ flexGrow: 1, display: 'flex', alignItems: 'center', gap: 0.5 }}
@@ -48,6 +49,7 @@ export const WerewolfCountStepper: React.FC<Props> = ({
           border: '1px solid',
           borderColor: 'divider',
           borderRadius: 2,
+          ml: 'auto',
         }}
       >
         <IconButton

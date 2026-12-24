@@ -44,6 +44,11 @@
       "players_one": "{{count}} player",
       "players_other": "{{count}} players",
       "back": "Back"
+    },
+    "notFound": {
+      "title": "This page does not exist",
+      "hint": "The link may be old or mistyped.",
+      "toGames": "To the games"
     }
   },
   "games": {
@@ -73,7 +78,17 @@
       "last_turn_label": "Last turn",
       "new_game": "New game",
       "round": "Round {{current}}/{{total}}",
-      "draw": "Draw"
+      "draw": "Draw",
+      "help": {
+        "title": "How to play",
+        "rules": [
+          "Throw three darts per turn and enter each one: pick Single, Double or Triple, then the number.",
+          "301 and 501: every throw is subtracted from your score. Whoever reaches exactly 0 first wins.",
+          "Double out: the last dart must hit a double or the bullseye. You can switch this off in Game setup.",
+          "Busted: if you throw more than you have left, the whole turn does not count. With double out this also applies when 1 is left or the last dart is not a double.",
+          "Count up: everyone throws eight turns, and the highest total wins. A tie is a draw."
+        ]
+      }
     },
     "wordle": {
       "title": "Word Guess",
@@ -1402,7 +1417,9 @@
       "lower_total": "Lower total",
       "game_over": "Game over!",
       "play_again": "Play again",
-      "points": "Score points",
+      "score_points_one": "Score {{count}} point",
+      "score_points_other": "Score {{count}} points",
+      "cell_worth": "{{points}} points possible",
       "strike": "Strike (0)",
       "cat": {
         "ones": "Ones",
@@ -1447,7 +1464,18 @@
       "rules_label": "Rules",
       "rules_kniffel": "Standard",
       "rules_international": "International",
-      "rules_hint": "International: further five of a kinds score 100 and are jokers for Full House and straights."
+      "rules_hint": "International: further five of a kinds score 100 and are jokers for Full House and straights.",
+      "help": {
+        "title": "How to play",
+        "rules": [
+          "Roll all five dice, then up to two more times. Tap a die to keep it for the next roll.",
+          "Then fill one free field in your column. A tinted field shows what the dice are worth there. If nothing fits, strike a field: it counts 0.",
+          "Upper section: only dice with that number count. From 63 points there you get a bonus of 35.",
+          "Lower section: 3 of a kind, 4 of a kind and chance count all dice; full house is 25, small straight 30, large straight 40 and five of a kind 50.",
+          "Each further five of a kind brings a bonus of 50 once you have scored the first one. With the international rules of a party room it is 100, and it also counts as a full house or straight.",
+          "When all fields are filled, the highest total wins."
+        ]
+      }
     },
     "knister": {
       "title": "Dice Grid",
@@ -2083,6 +2111,8 @@
         "setup": {
           "title": "Who is playing?",
           "players": "This game needs {{min}} to {{max}} players.",
+          "playersExact_one": "This game needs exactly {{count}} player.",
+          "playersExact_other": "This game needs exactly {{count}} players.",
           "tooMany": "The first {{max}} play; the others watch.",
           "start": "Deal",
           "tableOnly": "This device only shows the table",
@@ -2749,6 +2779,7 @@
       "step_1_desc": "Download the server archive for your OS and extract it. The config.json is optional: without it the server creates its own token and pairs the app via a one-time link.",
       "step_2_title": "2. Run Launcher Script",
       "step_2_desc": "Double-click the startup launcher script:",
+      "script_or": "{{script}} (or {{other}})",
       "step_3_title": "3. Auto-Pairing",
       "step_3_desc": "On first start the server opens this app with a one-time pairing link; confirm it and URL and key are saved. Later starts print the link in the console. With the downloaded config.json the app connects to localhost:3000 directly.",
       "cloudflare": {

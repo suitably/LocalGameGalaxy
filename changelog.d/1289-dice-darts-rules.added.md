@@ -1,0 +1,1 @@
+- **Rules for Five Dice and Dart Checker** (#1289): _How to play_ in the header menu.

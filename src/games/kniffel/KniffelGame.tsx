@@ -1,10 +1,12 @@
-import React, { useCallback, useReducer, useEffect, useState } from 'react';
+import React, { useCallback, useMemo, useReducer, useEffect, useState } from 'react';
 import { Box, Typography, Button } from '@mui/material';
+import InfoIcon from '@mui/icons-material/InfoRounded';
 import { useTranslation } from 'react-i18next';
 import { useInvitePlayers } from '../../modules/party';
 import { usePageTitle } from '../../context/titleContextCore';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { GameLayout } from '../../components/Layout/GameLayout';
+import { GameHelpDialog } from '../../components/common/GameHelp';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { useIsDesktop, useIsShortLandscape } from '../../hooks/useBreakpoint';
 import { usePassAndPlayTurns } from '../../modules/pass-and-play';
@@ -40,6 +42,7 @@ export const KniffelGame: React.FC = () => {
   const shortLandscape = useIsShortLandscape();
   const sideBySide = (isDesktop || shortLandscape) && showDice;
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
 
   useEffect(() => {
     storage.setJson(STORAGE_KEYS.KNIFFEL_CURRENT_GAME, state);
@@ -81,6 +84,14 @@ export const KniffelGame: React.FC = () => {
     onUndo: useCallback(() => dispatch({ type: 'UNDO_MOVE' }), []),
     onNewGame: useCallback(() => setResetDialogOpen(true), []),
     onPlayers: turns.openPlayers,
+    extra: useMemo(
+      () => ({
+        label: t('games.kniffel.help.title'),
+        icon: <InfoIcon />,
+        action: () => setHelpOpen(true),
+      }),
+      [t],
+    ),
   });
 
   return (
@@ -154,6 +165,12 @@ export const KniffelGame: React.FC = () => {
       )}
 
       {turns.overlay}
+
+      <GameHelpDialog
+        i18nKey="games.kniffel.help"
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+      />
 
       {/* Reset confirmation modal */}
       <ConfirmDialog
