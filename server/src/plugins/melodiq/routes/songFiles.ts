@@ -14,6 +14,7 @@ import {
 import { getSongCache, refreshSongFolder } from '../services/scanner';
 import { attachmentHeader, isLibraryRoot, songArchiveEntries } from '../services/songArchive';
 import { MAX_ZIP_BYTES, zipChunks, zipSize } from '../../../utils/zipStream';
+import { streamBody } from '../../../utils/streamBody';
 import {
   MAX_RECORDING_BYTES,
   RECORDING_EXTENSIONS,
@@ -194,9 +195,8 @@ songFilesRouter.get('/api/songs/:id/archive', async (c) => {
     if (size > MAX_ZIP_BYTES || entries.length > 0xffff) {
       return c.json({ error: 'Song folder is too large for a ZIP download' }, 413);
     }
-    // a Node stream, as `streamFile` passes it (the node adapter pipes it)
-    const body = Readable.from(zipChunks(entries)) as unknown as ReadableStream;
-    return c.body(body, 200, {
+    const body = streamBody(c, () => Readable.from(zipChunks(entries)));
+    return c.newResponse(body, 200, {
       'Content-Type': 'application/zip',
       'Content-Length': String(size),
       'Content-Disposition': attachmentHeader(`${path.basename(song.folder)}.zip`),

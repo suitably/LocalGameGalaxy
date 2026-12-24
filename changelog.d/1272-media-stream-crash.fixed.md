@@ -1,0 +1,1 @@
+- **Companion server no longer crashes while it sends songs** (#1272): skipping a song, seeking or closing the app during a download could end the whole server, and with it the rooms and the signaling. Song files and song folder ZIPs now survive a client that hangs up.
