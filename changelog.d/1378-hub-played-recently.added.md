@@ -1,0 +1,1 @@
+- **Played recently on the start page** (#1378): the last four games opened on this device stand in one row above all games. A game you left in the middle says "Continue" and opens where you stopped.

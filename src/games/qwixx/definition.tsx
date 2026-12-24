@@ -5,6 +5,10 @@
  */
 import CasinoIcon from '@mui/icons-material/CasinoRounded';
 import { defineGame, lazyNamed } from '../../lib/catalog/defineGame';
+import { savedGame } from '../../lib/catalog/savedGame';
+import { storage, STORAGE_KEYS } from '../../lib/storage';
+import { isRunningTable } from './logic/savedTable';
+import type { PlayerSheet } from './logic/types';
 
 const Page = lazyNamed(() => import('./index'), 'QwixxGame');
 
@@ -21,4 +25,7 @@ export const definition = defineGame({
   party: { gameType: 'qwixx' },
   icon: <CasinoIcon sx={{ fontSize: 72, mb: 2 }} />,
   component: <Page />,
+  hasSavedGame: savedGame(STORAGE_KEYS.QWIXX_MY_SHEET, (sheet: PlayerSheet) =>
+    isRunningTable(sheet, storage.getJson(STORAGE_KEYS.QWIXX_LOCAL_TABLE, null)),
+  ),
 });

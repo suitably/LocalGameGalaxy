@@ -15,3 +15,7 @@ export function isSavedGameData(v: unknown): v is SavedGameData {
   if (typeof state !== 'object' || state === null) return false;
   return Array.isArray((state as { players?: unknown }).players);
 }
+
+/** A saved session whose game is not over. */
+export const isRunningWerewolfGame = (v: unknown): boolean =>
+  isSavedGameData(v) && v.state.phase !== 'GAME_OVER';

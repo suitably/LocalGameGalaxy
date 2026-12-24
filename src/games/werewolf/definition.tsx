@@ -5,6 +5,9 @@
  */
 import SportsEsportsIcon from '@mui/icons-material/SportsEsportsRounded';
 import { defineGame, lazyNamed } from '../../lib/catalog/defineGame';
+import { savedGame } from '../../lib/catalog/savedGame';
+import { STORAGE_KEYS } from '../../lib/storage';
+import { isRunningWerewolfGame } from './logic/persistedGame';
 
 const Page = lazyNamed(() => import('./index'), 'WerewolfEntry');
 
@@ -20,4 +23,5 @@ export const definition = defineGame({
   listing: 'hub',
   icon: <SportsEsportsIcon sx={{ fontSize: 72, mb: 2 }} />,
   component: <Page />,
+  hasSavedGame: savedGame(STORAGE_KEYS.WEREWOLF_STATE, isRunningWerewolfGame),
 });

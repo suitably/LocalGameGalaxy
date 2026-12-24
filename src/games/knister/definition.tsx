@@ -5,6 +5,9 @@
  */
 import GridViewIcon from '@mui/icons-material/GridViewRounded';
 import { defineGame, lazyNamed } from '../../lib/catalog/defineGame';
+import { savedGame } from '../../lib/catalog/savedGame';
+import { STORAGE_KEYS } from '../../lib/storage';
+import { isRunningKnisterGame } from './logic/persistedState';
 
 const Page = lazyNamed(() => import('./index'), 'KnisterGame');
 
@@ -21,4 +24,5 @@ export const definition = defineGame({
   party: { gameType: 'knister' },
   icon: <GridViewIcon sx={{ fontSize: 72, mb: 2 }} />,
   component: <Page />,
+  hasSavedGame: savedGame(STORAGE_KEYS.KNISTER_CURRENT_GAME, isRunningKnisterGame),
 });

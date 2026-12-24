@@ -6,8 +6,8 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { normalizeWord, wordleEngine } from '../logic/wordleEngine';
 import { applyWordleRecord, submitWordleGuess } from '../logic/wordleSubmit';
 import { loadFullDictionary } from '../logic/fullDictionary';
+import { getTodayDateKey } from '../logic/dailyKey';
 import {
-  getTodayDateKey,
   loadDailyGameState,
   saveDailyGameState,
   loadWordleStats,

@@ -5,8 +5,10 @@
  * Pure data; ids match `scriptRegistry.ts` (card games) and the built-in presets.
  */
 import type { CatalogEntry, UserGameSource } from '../../lib/catalog/types';
+import { savedGame } from '../../lib/catalog/savedGame';
 import type { AreaId } from '../../lib/areas';
 import { tabletopPartyRoute } from './logic/partyRoute';
+import { isStartedSession, LOCAL_SCOPE, sessionKey } from './scripted/logic/savedSession';
 import type { PieceColor } from '../../lib/themeTokens';
 
 const TABLE_MODES = ['pass_and_play', 'party_room'] as const;
@@ -40,6 +42,7 @@ const cardGame = (id: string, title: string, color: PieceColor, minPlayers = 2) 
     listing: 'cards',
     launch: { type: 'tabletop' },
     party: { gameType: 'tabletop', route: tabletopPartyRoute, minPlayers },
+    hasSavedGame: savedGame(sessionKey(id, LOCAL_SCOPE), isStartedSession),
   }) satisfies CatalogEntry;
 
 export const TABLETOP_ENTRIES: CatalogEntry[] = [

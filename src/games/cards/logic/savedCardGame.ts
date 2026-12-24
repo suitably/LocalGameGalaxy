@@ -84,6 +84,10 @@ const isOutcome = (v: unknown): v is SchwimmenOutcome =>
 export const isSavedCardGame = (v: unknown): v is SavedCardGame =>
   isRecord(v) && isString(v.gameId) && isListOf(v.players, isString) && v.players.length > 0;
 
+/** An open sheet without a result; only the Schwimmen tracker knows its winner (`outcome`). */
+export const isRunningCardGame = (v: unknown): boolean =>
+  isSavedCardGame(v) && !(isRecord(v.progress) && v.progress.outcome);
+
 export const isSchwimmenProgress = (v: unknown): v is SchwimmenProgress =>
   isRecord(v) &&
   isRoster(v.players) &&

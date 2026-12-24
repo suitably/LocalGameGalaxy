@@ -6,14 +6,17 @@ import { Box, Typography } from '@mui/material';
 import { areaById } from '../../lib/areas';
 import type { CatalogEntry } from '../../lib/catalog/types';
 import { HubGameCard } from './HubGameCard';
+import type { HubGame } from './HubGameIcon';
 
 export const HubSection: React.FC<{
   title?: string;
-  entries: (CatalogEntry & { icon?: React.ReactNode })[];
+  /** The title is the area of all entries. */
+  titleIsArea?: boolean;
+  entries: HubGame[];
   onOpen: (entry: CatalogEntry) => void;
   /** Second actions by entry id. */
   footers?: Record<string, React.ReactNode>;
-}> = ({ title, entries, onOpen, footers }) =>
+}> = ({ title, titleIsArea = false, entries, onOpen, footers }) =>
   entries.length === 0 ? null : (
     <Box component="section" sx={{ mb: { xs: 3, sm: 4 } }}>
       {title && (
@@ -34,6 +37,7 @@ export const HubSection: React.FC<{
             key={entry.id}
             game={entry}
             area={areaById(entry.area)}
+            underAreaHeading={titleIsArea}
             onOpen={() => onOpen(entry)}
             footer={footers?.[entry.id]}
           />

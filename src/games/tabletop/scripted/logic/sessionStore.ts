@@ -7,11 +7,15 @@
  */
 import { storage, STORAGE_PREFIXES } from '../../../../lib/storage';
 import { emptySession, type SessionState } from './session';
-import { isSavedSession, type SavedSession } from './savedSession';
+import {
+  isSavedSession,
+  LOCAL_SCOPE,
+  SCOPE_SEPARATOR,
+  sessionKey,
+  type SavedSession,
+} from './savedSession';
 import type { ScriptOptions } from './scriptTypes';
 
-/** The scope of the one-device match; every other scope is a room id. */
-export const LOCAL_SCOPE = 'local';
 /**
  * A room match nobody played on for this long is removed. The age decides, not whether the room
  * is still known here: a Stammtisch goes on with its match weeks after everybody left the room.
@@ -19,11 +23,8 @@ export const LOCAL_SCOPE = 'local';
 export const ROOM_SESSION_MAX_AGE_MS = 60 * 24 * 60 * 60 * 1000;
 
 const PREFIX = STORAGE_PREFIXES.TABLETOP_SCRIPTED;
-/** Neither game ids nor room ids contain it. */
-const SEPARATOR = ':';
 /** Before #1295 there was one entry per game, whoever owned it. */
 const oldKeyOf = (scriptId: string) => `${PREFIX}${scriptId}`;
-const keyOf = (scriptId: string, scope: string) => `${oldKeyOf(scriptId)}${SEPARATOR}${scope}`;
 
 const read = (key: string): SavedSession | null => storage.getValidated(key, isSavedSession, null);
 
@@ -35,13 +36,13 @@ function moveOldEntry(scriptId: string, now: number): void {
   // Removed first, so that the moved entry fits when the storage is nearly full.
   storage.remove(oldKey);
   if (!old) return;
-  const key = keyOf(scriptId, old.scope);
+  const key = sessionKey(scriptId, old.scope);
   if (!read(key)) storage.setJson<SavedSession>(key, { ...old, savedAt: now });
 }
 
 function removeStaleRooms(keep: string, now: number): void {
   for (const key of storage.findKeysWithPrefix(PREFIX)) {
-    const [, scope] = key.slice(PREFIX.length).split(SEPARATOR);
+    const [, scope] = key.slice(PREFIX.length).split(SCOPE_SEPARATOR);
     if (key === keep || scope === undefined || scope === LOCAL_SCOPE) continue;
     if (now - (read(key)?.savedAt ?? 0) >= ROOM_SESSION_MAX_AGE_MS) storage.remove(key);
   }
@@ -49,7 +50,7 @@ function removeStaleRooms(keep: string, now: number): void {
 
 export function loadSession(scriptId: string, scope: string, now = Date.now()): SessionState {
   moveOldEntry(scriptId, now);
-  const key = keyOf(scriptId, scope);
+  const key = sessionKey(scriptId, scope);
   removeStaleRooms(key, now);
   const state = read(key)?.state;
   const valid =
@@ -60,7 +61,7 @@ export function loadSession(scriptId: string, scope: string, now = Date.now()): 
 export function saveSession(scope: string, state: SessionState, now = Date.now()): void {
   // Before the write: an ended match must not come back from its old entry.
   moveOldEntry(state.scriptId, now);
-  const key = keyOf(state.scriptId, scope);
+  const key = sessionKey(state.scriptId, scope);
   if (state.game === null) storage.remove(key);
   else storage.setJson<SavedSession>(key, { scope, state, savedAt: now });
 }
