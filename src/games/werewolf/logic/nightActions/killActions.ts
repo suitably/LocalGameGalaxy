@@ -1,12 +1,21 @@
 import { DEFAULT_ROLES } from '../defaultRoles';
 import { isWerewolfRole } from '../utils';
-import type { NightActionOf, NightHandler } from './types';
+import type { NightActionOf, NightDraft, NightHandler } from './types';
 
 type Handler<K extends NightActionOf['type']> = NightHandler<NightActionOf<K>>;
+
+/** Each witch potion works once per game. */
+const spendWitchPotion = (draft: NightDraft, potion: 'hasHealPotion' | 'hasKillPotion') => {
+  draft.players = draft.players.map((p) =>
+    p.role === 'WITCH' ? { ...p, powerState: { ...p.powerState, [potion]: false } } : p,
+  );
+};
 
 export const handleKill: Handler<'KILL'> = (draft, nightAction, role, state) => {
   // Add to night action log to be processed in morning
   if (!nightAction.targetId) return;
+  // Spent even when the kill has no effect below (a target who is not at home).
+  if (role === 'WITCH') spendWitchPotion(draft, 'hasKillPotion');
   const targetPlayer = state.players.find((p) => p.id === nightAction.targetId);
   // The witch's poison is no attack: protection does not stop it.
   if (role !== 'WITCH' && targetPlayer?.powerState?.isProtected) {
@@ -101,20 +110,12 @@ export const handleInfect: Handler<'INFECT'> = (draft, nightAction, _role, state
 };
 
 export const handleHeal: Handler<'HEAL'> = (draft, nightAction, role) => {
-  // Witch heals
-  draft.players = draft.players.map((p) => {
-    const healed = p.id === nightAction.targetId;
-    const spends = role === 'WITCH' && p.role === 'WITCH';
-    if (!healed && !spends) return p;
-    return {
-      ...p,
-      powerState: {
-        ...p.powerState,
-        ...(healed ? { isDeadSoon: false } : {}),
-        ...(spends ? { hasHealPotion: false } : {}),
-      },
-    };
-  });
+  if (role === 'WITCH') spendWitchPotion(draft, 'hasHealPotion');
+  draft.players = draft.players.map((p) =>
+    p.id === nightAction.targetId
+      ? { ...p, powerState: { ...p.powerState, isDeadSoon: false } }
+      : p,
+  );
   // Remove from log if it was there
   draft.nightActionLog = draft.nightActionLog.filter((id) => id !== nightAction.targetId);
 };
