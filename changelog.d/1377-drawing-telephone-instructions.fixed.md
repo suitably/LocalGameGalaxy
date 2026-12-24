@@ -1,0 +1,5 @@
+- **Drawing Telephone: every round says what to do** (#1377):
+  - The describing round has a heading ("What do you see? Describe it in one sentence"), and the label and the waiting list say "Describe" instead of "Drawing".
+  - The sentence to draw no longer names who wrote it; the album reveals that later.
+  - "Random idea" picks from 64 new ideas instead of 7 and never gives the same one twice in a row.
+  - On a phone the waiting list shortens a long name instead of covering it with the status.

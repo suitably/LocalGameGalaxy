@@ -1,0 +1,132 @@
+// @vitest-environment happy-dom
+/** What each kind of round tells the player, and the waiting list after it (#1377). */
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, expect, it, vi } from 'vitest';
+import {
+  createInitialGarticState,
+  getPlayerTaskForRound,
+  submitPlayerGarticStep,
+} from './garticEngine';
+import { GarticPhoneGame } from './GarticPhoneGame';
+import type { GarticGameState } from './types';
+
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+
+const room = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
+const IDEAS = vi.hoisted(() => ['idea one', 'idea two']);
+vi.mock('react-i18next', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useTranslation: () => ({
+    t: (key: string, options?: { returnObjects?: boolean }) =>
+      options?.returnObjects ? IDEAS : key,
+  }),
+}));
+vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }));
+vi.mock('../../hooks/useWakeLock', () => ({ useWakeLock: () => {} }));
+vi.mock('../../modules/party', () => ({
+  PartyRoomNotices: () => null,
+  SkipAwayPlayers: () => null,
+  useFollowPartyLobby: () => {},
+}));
+vi.mock('../../modules/drawing', () => ({
+  SHORT_LANDSCAPE_MEDIA: '@media (orientation: landscape) and (max-height: 500px)',
+  DrawingCanvas: ({ header }: { header?: React.ReactNode }) => <div>{header}</div>,
+  ExcalidrawViewer: () => null,
+}));
+vi.mock('./hooks/useGarticHeader', () => ({ useGarticHeader: () => null }));
+vi.mock('./hooks/useGarticGameState', () => ({ useGarticGameState: () => room.current }));
+
+const NAMES = { a: 'Anna', b: 'Ben', c: 'Bear' };
+const ids = Object.keys(NAMES) as (keyof typeof NAMES)[];
+const start = () =>
+  createInitialGarticState(
+    'a',
+    'Anna',
+    'ROOM',
+    ids.map((id) => ({ id, name: NAMES[id] })),
+  );
+const submit = (state: GarticGameState, by: string[]) =>
+  by.reduce((s, id) => submitPlayerGarticStep(s, id, `by ${id}`), state);
+
+let root: Root | null = null;
+/** The page of player `me`. */
+function show(state: GarticGameState, me = 'a'): HTMLElement {
+  const myPlayer = state.players.find((p) => p.id === me);
+  room.current = {
+    gameState: state,
+    roomId: 'ROOM',
+    myPlayerId: me,
+    myPlayerName: myPlayer?.name ?? '',
+    myPlayer,
+    ...getPlayerTaskForRound(state, me),
+  };
+  const host = document.body.appendChild(document.createElement('div'));
+  root = createRoot(host);
+  act(() => root?.render(<GarticPhoneGame />));
+  return host;
+}
+afterEach(() => {
+  act(() => root?.unmount());
+  document.body.replaceChildren();
+});
+
+it('asks for a sentence in the first round', () => {
+  const text = show(start()).textContent;
+  expect(text).toContain('gartic.phasePrompt');
+  expect(text).toContain('guessart.writeStartingPrompt');
+});
+
+it('asks for a drawing without naming whose sentence it is', () => {
+  const text = show(submit(start(), ids)).textContent;
+  expect(text).toContain('gartic.phaseDrawing');
+  expect(text).toContain('guessart.secretWordOnlyYou');
+  // Anna draws Bear's sentence.
+  expect(text).toContain('by c');
+  expect(text).not.toContain('Bear');
+});
+
+it('asks for a description in the third round, in the chip and above the field', () => {
+  const page = show(submit(submit(start(), ids), ids));
+  expect(page.textContent).toContain('gartic.phaseGuessing');
+  expect(page.textContent).not.toContain('gartic.phaseDrawing');
+  expect(page.querySelector('h2')?.textContent).toBe('gartic.describeHeading');
+  const field = page.querySelector('input');
+  expect(field?.placeholder).toBe('gartic.describePlaceholder');
+  expect(field?.getAttribute('aria-labelledby')).toBe(page.querySelector('h2')?.id);
+});
+
+it.each([
+  ['prompt', 0, 'gartic.playerWriting', 'gartic.phasePrompt'],
+  ['drawing', 1, 'gartic.playerDrawing', 'gartic.phaseDrawing'],
+  ['describing', 2, 'gartic.playerGuessing', 'gartic.phaseGuessing'],
+])('who waits in the %s round reads what the others do', (_name, rounds, status, chip) => {
+  let state = start();
+  for (let i = 0; i < rounds; i++) state = submit(state, ids);
+  const page = show(submit(state, ['a']));
+  const rows = [...page.querySelectorAll('li')].map((row) => row.textContent);
+  expect(rows[0]).toContain('gartic.playerDone');
+  expect(rows[1]).toContain(status);
+  expect(rows[2]).toContain(status);
+  // The round is the same after handing in.
+  expect(page.textContent).toContain(chip);
+});
+
+it('shows no task to who is not in the round', () => {
+  expect(show(submit(start(), ids), 'late').textContent).not.toContain('gartic.phase');
+});
+
+it('gives another idea with every tap', () => {
+  const page = show(start());
+  const button = [...page.querySelectorAll('button')].find((b) =>
+    b.textContent?.includes('guessart.randomPrompt'),
+  );
+  const ideas = Array.from({ length: 12 }, () => {
+    act(() => button?.click());
+    return page.querySelector('textarea')?.value;
+  });
+  ideas.forEach((idea, i) => {
+    expect(IDEAS).toContain(idea);
+    expect(idea).not.toBe(ideas[i - 1]);
+  });
+});

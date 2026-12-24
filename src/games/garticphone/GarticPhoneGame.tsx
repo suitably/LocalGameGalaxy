@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useFollowPartyLobby, PartyRoomNotices, SkipAwayPlayers } from '../../modules/party';
-import { getGarticWaitingFor, isPlayingGartic } from './garticEngine';
+import { getGarticRoundTask, getGarticWaitingFor, isPlayingGartic } from './garticEngine';
 import { GarticPromptStep } from './components/GarticPromptStep';
 import { GarticDrawingStep } from './components/GarticDrawingStep';
 import { GarticGuessingStep } from './components/GarticGuessingStep';
@@ -95,7 +95,7 @@ export const GarticPhoneGame: React.FC<GarticPhoneGameProps> = ({
       {playing && (
         <GarticStatusChips
           playerName={myPlayer?.name || myPlayerName}
-          phase={gameState.phase}
+          task={getGarticRoundTask(gameState, myPlayerId)?.task ?? null}
           roundIndex={gameState.roundIndex}
           totalRounds={gameState.totalRounds}
         />
@@ -141,19 +141,11 @@ export const GarticPhoneGame: React.FC<GarticPhoneGameProps> = ({
             )}
 
             {taskType === 'drawing' && previousStep && (
-              <GarticDrawingStep
-                promptText={previousStep.content}
-                authorName={previousStep.authorName}
-                onSubmitDrawing={submitStep}
-              />
+              <GarticDrawingStep promptText={previousStep.content} onSubmitDrawing={submitStep} />
             )}
 
             {taskType === 'guessing' && previousStep && (
-              <GarticGuessingStep
-                canvasData={previousStep.content}
-                authorName={previousStep.authorName}
-                onSubmitGuess={submitStep}
-              />
+              <GarticGuessingStep canvasData={previousStep.content} onSubmitGuess={submitStep} />
             )}
 
             {(gameState.phase === 'reveal' || gameState.phase === 'finished') && (

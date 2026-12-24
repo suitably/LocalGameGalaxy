@@ -4,11 +4,15 @@
  * The step the player answers (`received`, none in the first round) and, once sent, the
  * player's own step (`sent`). Unsent work is never part of the room state, so it never shows.
  */
-import { getPlayerAssignedBook, isPlayerFinishedCurrentRound } from '../garticEngine';
-import type { GarticGameState, GarticStep } from '../types';
+import {
+  getGarticRoundTask,
+  getPlayerAssignedBook,
+  isPlayerFinishedCurrentRound,
+} from '../garticEngine';
+import type { GarticGameState, GarticStep, GarticTask } from '../types';
 
 export interface GarticSpectatorView {
-  task: 'prompt' | 'drawing' | 'guessing';
+  task: GarticTask;
   received: GarticStep | null;
   sent: GarticStep | null;
 }
@@ -17,15 +21,10 @@ export function garticSpectatorView(
   state: GarticGameState,
   playerId: string,
 ): GarticSpectatorView | null {
-  if (state.phase !== 'prompt' && state.phase !== 'drawing' && state.phase !== 'guessing') {
-    return null;
-  }
-  const book = getPlayerAssignedBook(state, playerId);
-  if (!book) return null;
-  const done = isPlayerFinishedCurrentRound(state, playerId);
-  const steps = book.steps;
-  const sent = done ? (steps[steps.length - 1] ?? null) : null;
-  const received = (done ? steps[steps.length - 2] : steps[steps.length - 1]) ?? null;
-  const task = !received ? 'prompt' : received.type === 'prompt' ? 'drawing' : 'guessing';
-  return { task, received, sent };
+  const round = getGarticRoundTask(state, playerId);
+  if (!round) return null;
+  const sent = isPlayerFinishedCurrentRound(state, playerId)
+    ? (getPlayerAssignedBook(state, playerId)?.steps.at(-1) ?? null)
+    : null;
+  return { ...round, sent };
 }

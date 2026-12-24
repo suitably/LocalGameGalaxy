@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Box, Button, Paper, TextField } from '@mui/material';
+import React, { useId, useState } from 'react';
+import { Box, Button, Paper, TextField, Typography } from '@mui/material';
 import SendRoundedIcon from '@mui/icons-material/SendRounded';
 import { useTranslation } from 'react-i18next';
 import { ExcalidrawViewer } from '../../../modules/drawing';
@@ -8,7 +8,6 @@ import { DRAWING_UNAVAILABLE } from '../logic/garticDrawings';
 
 interface GarticGuessingStepProps {
   canvasData: string;
-  authorName: string;
   onSubmitGuess: (guessText: string) => void;
 }
 
@@ -20,6 +19,7 @@ export const GarticGuessingStep: React.FC<GarticGuessingStepProps> = ({
 }) => {
   const { t } = useTranslation();
   const [guess, setGuess] = useState('');
+  const headingId = useId();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,7 +38,17 @@ export const GarticGuessingStep: React.FC<GarticGuessingStepProps> = ({
         overflow: 'hidden',
       }}
     >
-      {/* Viewer Box: Takes maximum available space without extra header */}
+      <Typography
+        id={headingId}
+        component="h2"
+        variant="subtitle1"
+        textAlign="center"
+        sx={{ fontWeight: 800, lineHeight: 1.25, px: 1, pb: 0.75, flexShrink: 0 }}
+      >
+        {t('gartic.describeHeading')}
+      </Typography>
+
+      {/* Viewer Box: Takes the remaining space */}
       <Box
         sx={{
           flexGrow: 1,
@@ -73,7 +83,7 @@ export const GarticGuessingStep: React.FC<GarticGuessingStepProps> = ({
           borderRadius: 3,
           display: 'flex',
           gap: 1,
-          alignItems: 'center',
+          alignItems: 'flex-start',
           bgcolor: 'background.paper',
           flexShrink: 0,
         }}
@@ -81,11 +91,11 @@ export const GarticGuessingStep: React.FC<GarticGuessingStepProps> = ({
         <TextField
           size="small"
           fullWidth
-          placeholder={t('guessart.describeDrawingPlaceholder')}
+          placeholder={t('gartic.describePlaceholder')}
           value={guess}
           onChange={(e) => setGuess(e.target.value.slice(0, MAX_GUESS_LENGTH))}
           variant="outlined"
-          inputProps={{ maxLength: MAX_GUESS_LENGTH }}
+          inputProps={{ maxLength: MAX_GUESS_LENGTH, 'aria-labelledby': headingId }}
           helperText={`${guess.length}/${MAX_GUESS_LENGTH}`}
           FormHelperTextProps={{ sx: { textAlign: 'right', fontWeight: 600, m: 0 } }}
           sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
@@ -95,10 +105,22 @@ export const GarticGuessingStep: React.FC<GarticGuessingStepProps> = ({
           variant="contained"
           color="primary"
           disabled={!guess.trim()}
-          startIcon={<SendRoundedIcon />}
-          sx={{ px: 2.5, fontWeight: 700, borderRadius: 2, whiteSpace: 'nowrap' }}
+          aria-label={t('common.send')}
+          sx={{
+            gap: 1,
+            minWidth: 48,
+            minHeight: 44,
+            px: { xs: 1, sm: 2.5 },
+            fontWeight: 700,
+            borderRadius: 2,
+            whiteSpace: 'nowrap',
+          }}
         >
-          {t('common.send')}
+          <SendRoundedIcon fontSize="small" />
+          {/* On a phone the field needs the width: its hint and text would be cut off (#1377). */}
+          <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+            {t('common.send')}
+          </Box>
         </Button>
       </Paper>
     </Box>

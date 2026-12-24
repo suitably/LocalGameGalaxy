@@ -3,45 +3,32 @@ import { Chip, Stack } from '@mui/material';
 import BrushRoundedIcon from '@mui/icons-material/BrushRounded';
 import PsychologyRoundedIcon from '@mui/icons-material/PsychologyRounded';
 import CreateRoundedIcon from '@mui/icons-material/CreateRounded';
-import CelebrationRoundedIcon from '@mui/icons-material/CelebrationRounded';
 import { useTranslation } from 'react-i18next';
-import type { GarticGameState } from '../types';
+import type { GarticTask } from '../types';
 
 interface GarticStatusChipsProps {
   playerName: string;
-  phase: GarticGameState['phase'];
+  /** This player's task in the round; null for who only watches or waits. */
+  task: GarticTask | null;
   roundIndex: number;
   totalRounds: number;
 }
 
-/** Compact status row at the top of the game body while playing: who I am, round and phase (all sizes). */
+/** Compact status row at the top of the game body while playing: who I am, round and task (all sizes). */
 export const GarticStatusChips: React.FC<GarticStatusChipsProps> = ({
   playerName,
-  phase,
+  task,
   roundIndex,
   totalRounds,
 }) => {
   const { t } = useTranslation();
 
-  const isPrompt = phase === 'prompt';
-  const isDrawing = phase === 'drawing';
-  const isGuessing = phase === 'guessing';
-
-  const phaseLabel = isPrompt
-    ? t('gartic.phasePrompt')
-    : isDrawing
-      ? t('gartic.phaseDrawing')
-      : isGuessing
-        ? t('gartic.phaseGuessing')
-        : t('gartic.phaseReveal');
-
-  const PhaseIcon = isPrompt
-    ? CreateRoundedIcon
-    : isDrawing
-      ? BrushRoundedIcon
-      : isGuessing
-        ? PsychologyRoundedIcon
-        : CelebrationRoundedIcon;
+  const tasks = {
+    prompt: { label: t('gartic.phasePrompt'), Icon: CreateRoundedIcon, color: 'secondary' },
+    drawing: { label: t('gartic.phaseDrawing'), Icon: BrushRoundedIcon, color: 'primary' },
+    guessing: { label: t('gartic.phaseGuessing'), Icon: PsychologyRoundedIcon, color: 'warning' },
+  } as const;
+  const shown = task && tasks[task];
 
   const chipSx = { fontWeight: 700, height: 24, fontSize: '0.75rem' };
 
@@ -61,13 +48,15 @@ export const GarticStatusChips: React.FC<GarticStatusChipsProps> = ({
         variant="outlined"
         sx={chipSx}
       />
-      <Chip
-        icon={<PhaseIcon fontSize="small" />}
-        label={phaseLabel}
-        color={isDrawing ? 'primary' : isGuessing ? 'warning' : 'secondary'}
-        size="small"
-        sx={chipSx}
-      />
+      {shown && (
+        <Chip
+          icon={<shown.Icon fontSize="small" />}
+          label={shown.label}
+          color={shown.color}
+          size="small"
+          sx={chipSx}
+        />
+      )}
     </Stack>
   );
 };

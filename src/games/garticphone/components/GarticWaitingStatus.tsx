@@ -9,14 +9,13 @@ import {
   List,
   ListItem,
   ListItemAvatar,
-  ListItemText,
   Typography,
 } from '@mui/material';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import HourglassTopRoundedIcon from '@mui/icons-material/HourglassTopRounded';
 import { useTranslation } from 'react-i18next';
-import { getGarticParticipants, isPlayerFinishedCurrentRound } from '../garticEngine';
-import type { GarticGameState } from '../types';
+import { getGarticParticipants, getGarticRoundTask, getGarticWaitingFor } from '../garticEngine';
+import type { GarticGameState, GarticTask } from '../types';
 import { transitionOf } from '../../../lib/motion';
 import { PlayerAvatar } from '../../../components/common/PlayerAvatar';
 
@@ -29,8 +28,14 @@ export const GarticWaitingStatus: React.FC<GarticWaitingStatusProps> = ({ state,
   const { t } = useTranslation();
 
   const players = getGarticParticipants(state);
-  const finishedCount = players.filter((p) => isPlayerFinishedCurrentRound(state, p.id)).length;
+  const waitingFor = new Set(getGarticWaitingFor(state).map((p) => p.id));
   const totalCount = players.length;
+  const finishedCount = totalCount - waitingFor.size;
+  const working: Record<GarticTask, string> = {
+    prompt: t('gartic.playerWriting'),
+    drawing: t('gartic.playerDrawing'),
+    guessing: t('gartic.playerGuessing'),
+  };
 
   return (
     <Box
@@ -39,6 +44,9 @@ export const GarticWaitingStatus: React.FC<GarticWaitingStatusProps> = ({ state,
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
+        // Without a width of its own the card would grow with the longest name.
+        width: '100%',
+        minWidth: 0,
         height: '100%',
         minHeight: 0,
         px: { xs: 1, sm: 2 },
@@ -81,13 +89,14 @@ export const GarticWaitingStatus: React.FC<GarticWaitingStatusProps> = ({ state,
           {/* Players Status List */}
           <List disablePadding>
             {players.map((player, idx) => {
-              const isDone = isPlayerFinishedCurrentRound(state, player.id);
+              const isDone = !waitingFor.has(player.id);
               const isMe = player.id === myPlayerId;
 
               return (
                 <ListItem
                   key={player.id}
                   sx={{
+                    gap: 1,
                     px: 1.5,
                     py: 1,
                     my: 0.75,
@@ -101,39 +110,8 @@ export const GarticWaitingStatus: React.FC<GarticWaitingStatusProps> = ({ state,
                     borderColor: isDone ? 'success.main' : isMe ? 'primary.main' : 'divider',
                     transition: transitionOf(['background-color', 'border-color']),
                   }}
-                  secondaryAction={
-                    isDone ? (
-                      <Chip
-                        icon={<CheckCircleRoundedIcon fontSize="small" />}
-                        label={t('gartic.playerDone')}
-                        color="success"
-                        size="small"
-                        sx={{ fontWeight: 800 }}
-                      />
-                    ) : (
-                      <Chip
-                        icon={
-                          <HourglassTopRoundedIcon
-                            fontSize="small"
-                            sx={{ animation: 'spin 2s linear infinite' }}
-                          />
-                        }
-                        label={
-                          state.roundIndex === 0
-                            ? t('gartic.playerWriting')
-                            : state.phase === 'drawing'
-                              ? t('gartic.playerDrawing')
-                              : t('gartic.playerGuessing')
-                        }
-                        color="default"
-                        variant="outlined"
-                        size="small"
-                        sx={{ fontWeight: 700 }}
-                      />
-                    )
-                  }
                 >
-                  <ListItemAvatar>
+                  <ListItemAvatar sx={{ minWidth: 0 }}>
                     <PlayerAvatar
                       name={player.name}
                       color={pieceColorForSlot(idx)}
@@ -141,17 +119,40 @@ export const GarticWaitingStatus: React.FC<GarticWaitingStatusProps> = ({ state,
                       sx={{ color: 'piece.contrastText', fontWeight: 800, fontSize: '0.95rem' }}
                     />
                   </ListItemAvatar>
-                  <ListItemText
-                    primary={
-                      <Typography
-                        fontWeight={700}
-                        variant="body2"
-                        noWrap
-                        sx={{ maxWidth: { xs: 130, sm: 190 } }}
-                      >
-                        {player.name} {isMe && `(${t('common.you')})`}
-                      </Typography>
+                  {/* Name and status share the row: a long name is shortened, never covered. */}
+                  <Typography
+                    fontWeight={700}
+                    variant="body2"
+                    noWrap
+                    sx={{ flex: '0 1 auto', minWidth: 0 }}
+                  >
+                    {player.name}
+                  </Typography>
+                  {isMe && (
+                    <Typography fontWeight={700} variant="body2" sx={{ flexShrink: 0 }}>
+                      ({t('common.you')})
+                    </Typography>
+                  )}
+                  <Chip
+                    icon={
+                      isDone ? (
+                        <CheckCircleRoundedIcon fontSize="small" />
+                      ) : (
+                        <HourglassTopRoundedIcon
+                          fontSize="small"
+                          sx={{ animation: 'spin 2s linear infinite' }}
+                        />
+                      )
                     }
+                    label={
+                      isDone
+                        ? t('gartic.playerDone')
+                        : working[getGarticRoundTask(state, player.id)?.task ?? 'prompt']
+                    }
+                    color={isDone ? 'success' : 'default'}
+                    variant={isDone ? 'filled' : 'outlined'}
+                    size="small"
+                    sx={{ fontWeight: 700, ml: 'auto', flexShrink: 0 }}
                   />
                 </ListItem>
               );
