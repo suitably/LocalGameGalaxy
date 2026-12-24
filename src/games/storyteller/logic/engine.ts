@@ -194,6 +194,8 @@ export const LocalStoryEngine = {
     updated: boolean;
     /** Players another device took a seat for with this snapshot. */
     joined?: StoryPlayer[];
+    /** The stored story knows more than the snapshot: the others need it. */
+    ahead?: boolean;
   }> {
     if (!snapshot || !snapshot.game) {
       throw new Error('Invalid story snapshot');
@@ -234,10 +236,14 @@ export const LocalStoryEngine = {
       for (const entry of entries) {
         await upsertEntry(entry);
       }
-      return { game, entries, updated: true, joined: merged.joined };
+      return { game, entries, updated: true, joined: merged.joined, ahead: merged.ahead };
     }
+    const entries = existingEntries;
+    const ahead =
+      merged.ahead ||
+      isStorySnapshotNewer({ game, entries }, snapshot.game, snapshot.entries || []);
     return merged.changed
-      ? { game, entries: existingEntries, updated: true, joined: merged.joined }
-      : { game, entries: existingEntries, updated: false };
+      ? { game, entries, updated: true, joined: merged.joined, ahead }
+      : { game, entries, updated: false, ahead };
   },
 };

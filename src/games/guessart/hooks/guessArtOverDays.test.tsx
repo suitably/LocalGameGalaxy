@@ -1,0 +1,114 @@
+// @vitest-environment happy-dom
+/** The Storyteller check of #1381 for Draw & Guess: an old copy never replaces the newest drawing. */
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { STORAGE_KEYS } from '../../../lib/storage';
+import { fakeBroker } from '../../../modules/sync/testing/fakeMqttBroker';
+import { TestPhones } from '../../../modules/sync/testing/testPhones';
+import type { GameSnapshot } from '../logic/types';
+
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+vi.mock('../../../lib/i18n', () => ({ default: { t: (key: string) => key, language: 'en' } }));
+
+const loadApp = async () => ({
+  ...(await import('./useGuessArtGame')),
+  ...(await import('../logic/engine')),
+  ...(await import('../logic/guessArtMailbox')),
+  ...(await import('../../../modules/player-management')),
+  ...(await import('../../../modules/sync/roomKeys')),
+});
+
+const KEY = 'A'.repeat(43);
+const SCENE = JSON.stringify({ elements: [{ id: 'e1' }], appState: {}, files: {} });
+let phones: TestPhones;
+let root: Root | null = null;
+let gameId: string;
+let linked: GameSnapshot;
+let shownStatus: string | undefined;
+
+const wait = (ms: number) => act(() => new Promise<void>((done) => setTimeout(done, ms)));
+async function until(condition: () => boolean, ms = 3000) {
+  for (let waited = 0; !condition() && waited < ms; waited += 50) await wait(50);
+  expect(condition()).toBe(true);
+}
+
+/** Opens the game directly, as a turn notification does. */
+async function openGame(phone: string) {
+  const { useGuessArtGame } = await phones.open(phone, loadApp);
+  const Game = () => {
+    shownStatus = useGuessArtGame(gameId, 'en').round?.status;
+    return null;
+  };
+  root = createRoot(document.createElement('div'));
+  await act(async () => root!.render(<Game />));
+}
+
+function closeApp() {
+  act(() => root?.unmount());
+  root = null;
+  phones.close();
+}
+
+async function keptState(): Promise<GameSnapshot> {
+  const { guessArtMailbox, setRoomKey } = await phones.open('looker', loadApp);
+  setRoomKey(gameId, KEY, 'local');
+  return new Promise((done) => guessArtMailbox.subscribe(gameId, (snapshot) => done(snapshot)));
+}
+
+/** Ben opened Anna's link once; then she drew and closed the app. */
+beforeEach(async () => {
+  phones = new TestPhones();
+  const anna = await phones.open('anna', loadApp);
+  const { id, players } = await anna.LocalGameEngine.createGame({
+    players: ['Anna', 'Ben'],
+    language: 'en',
+  });
+  gameId = id;
+  anna.setRoomKey(gameId, KEY, 'local');
+  linked = await anna.LocalGameEngine.updateGameDetails(gameId, {
+    players: (stored) => anna.inviteSeat(stored, players[1].id),
+  });
+
+  const ben = await phones.open('ben', loadApp);
+  ben.setRoomKey(gameId, KEY, 'local');
+  await ben.LocalGameEngine.importSnapshot(linked);
+  const joined = await ben.LocalGameEngine.updateGameDetails(gameId, {
+    players: (stored) => ben.joinSeatFromLink(stored, players[1].id) ?? stored,
+  });
+
+  const again = await phones.open('anna', loadApp);
+  await again.LocalGameEngine.importSnapshot(joined);
+  await again.LocalGameEngine.selectWord(gameId, { word: 'Dog', languageCode: 'en' });
+  const drawn = await again.LocalGameEngine.submitDrawing(gameId, SCENE);
+  await again.guessArtMailbox.publish(gameId, drawn);
+});
+afterEach(() => {
+  closeApp();
+  fakeBroker.live = false;
+});
+
+it("passes new notification settings on without undoing Anna's drawing", async () => {
+  phones.store('ben', STORAGE_KEYS.NTFY_TOPIC, 'bens-new-topic');
+  const before = fakeBroker.published.length;
+  await openGame('ben');
+  await until(() => shownStatus === 'guessing');
+  await until(() => fakeBroker.published.length > before);
+  closeApp();
+  const { game, round } = await keptState();
+  expect(round?.status).toBe('guessing');
+  expect(game.players[1].ntfyTopic).toBe('bens-new-topic');
+});
+
+it('a phone that is ahead repairs the shared game when it opens it', async () => {
+  const old = await phones.open('old-version', loadApp);
+  old.setRoomKey(gameId, KEY, 'local');
+  await old.guessArtMailbox.publish(gameId, linked);
+  const before = fakeBroker.published.length;
+  await openGame('anna');
+  await until(() => fakeBroker.published.length > before);
+  await wait(300);
+  expect(fakeBroker.published.length).toBe(before + 1);
+  closeApp();
+  expect((await keptState()).round?.status).toBe('guessing');
+});
