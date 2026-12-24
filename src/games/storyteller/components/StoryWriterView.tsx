@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo } from 'react';
 import { alpha, Box, Button, Card, CardContent, Stack, TextField, Typography } from '@mui/material';
 import SendRoundedIcon from '@mui/icons-material/SendRounded';
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
@@ -9,13 +9,13 @@ import { ModifierRouletteBar } from './ModifierRouletteBar';
 import { ModifierTimerBar } from './ModifierTimerBar';
 import { extractPrecedingContext, evaluateRouletteWords } from '../logic/modifiers';
 import { useTurnTimer } from '../hooks/useTurnTimer';
-import type { StoryEntry, StoryGameRecord } from '../types';
+import type { StoryEntry, StoryGameRecord, StoryTurnOptions } from '../types';
 import { onHover } from '../../../lib/hover';
 
 interface StoryWriterViewProps {
   game: StoryGameRecord;
   entries: StoryEntry[];
-  onSubmitTurn: (text: string, timeSpentSeconds?: number) => Promise<unknown>;
+  onSubmitTurn: (text: string, options?: StoryTurnOptions) => Promise<unknown>;
   onFinishStory: () => Promise<unknown>;
   loading?: boolean;
 }
@@ -55,36 +55,29 @@ export const StoryWriterView: React.FC<StoryWriterViewProps> = ({
     return trimmed ? trimmed.split(/\s+/).length : 0;
   }, [text]);
 
-  const handleSend = useCallback(async () => {
-    const trimmed = text.trim();
-    if (!trimmed || submitting || loading) return;
-    if (wordRoulette.enabled && !allRouletteWordsMet) return;
-
+  const submit = async (turnText: string, options?: StoryTurnOptions) => {
     setSubmitting(true);
     try {
-      await onSubmitTurn(trimmed);
+      await onSubmitTurn(turnText, options);
       setText('');
     } finally {
       setSubmitting(false);
     }
-  }, [text, submitting, loading, wordRoulette.enabled, allRouletteWordsMet, onSubmitTurn]);
+  };
 
-  // Handle timer auto-submit when time runs out
-  const handleTimerExpire = useCallback(() => {
-    const current = text.trim();
-    if (current) {
-      handleSend();
-    } else {
-      // If nothing entered, provide a narrative fallback turn
-      onSubmitTurn(t('storyteller.timeoutFallback')).then(() => {
-        setText('');
-      });
-    }
-  }, [text, handleSend, onSubmitTurn, t]);
+  const handleSend = async () => {
+    const trimmed = text.trim();
+    if (!trimmed || !allRouletteWordsMet || submitting || loading) return;
+    await submit(trimmed);
+  };
+
+  // Time is up: the turn passes on with what was written, or with a fallback sentence.
+  const handleTimerExpire = () =>
+    void submit(text.trim() || t('storyteller.timeoutFallback'), { timedOut: true });
 
   const { timeLeft, percentRemaining, isExpiringSoon, isCritical } = useTurnTimer({
     durationSeconds: timeAttack.timeLimitSeconds || 45,
-    isActive: timeAttack.enabled && !loading && !submitting,
+    isActive: timeAttack.enabled && game.status === 'writing' && !loading && !submitting,
     onExpire: handleTimerExpire,
   });
 

@@ -17,7 +17,7 @@ import {
 import { useMultiChannelSync } from '../../modules/sync';
 import { parseGameUrlParams } from '../../modules/sharing';
 import { StoryRoomGame } from './components/StoryRoomGame';
-import type { StoryEntry, StoryGameRecord, StoryGameSnapshot } from './types';
+import type { StoryEntry, StoryGameRecord, StoryGameSnapshot, StoryTurnOptions } from './types';
 import { useStoryJoinLink } from './hooks/useStoryJoinLink';
 import { GameHelp } from '../../components/common/GameHelp';
 import { useStorySeats } from './hooks/useStorySeats';
@@ -162,11 +162,11 @@ const StorytellerLocalGame: React.FC = () => {
     }
   };
 
-  const handleSubmitTurn = async (text: string, timeSpentSeconds?: number) => {
+  const handleSubmitTurn = async (text: string, options?: StoryTurnOptions) => {
     if (!game) return;
     setGameLoading(true);
     try {
-      const snap = await LocalStoryEngine.submitTurn(game.id, { text, timeSpentSeconds });
+      const snap = await LocalStoryEngine.submitTurn(game.id, { text, ...options });
       broadcastSnapshot(snap.game, snap.entries);
 
       notifyAfterOwnTurn(snap.game, snap.entries).catch(() => {});

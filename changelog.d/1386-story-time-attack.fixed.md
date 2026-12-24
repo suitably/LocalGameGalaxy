@@ -1,0 +1,2 @@
+- **Storyteller, time attack: every turn starts with the full time** (#1386). On one device the next writer got only the seconds the previous one had left, and after a turn that ran out nobody had a time limit any more.
+- **Storyteller, time attack with word roulette: when the time is up, the turn passes on** (#1386), with what was written so far, even if required words are missing.

@@ -17,6 +17,7 @@ import type {
   StoryGameRecord,
   StoryGameSnapshot,
   StoryModifierSettings,
+  StoryTurnOptions,
 } from '../types';
 import { isGameBaseSnapshotNewer } from '../../../lib/utils/turnAssignment';
 import {
@@ -97,10 +98,7 @@ export const LocalStoryEngine = {
 
   async submitTurn(
     gameId: string,
-    payload: {
-      text: string;
-      timeSpentSeconds?: number;
-    },
+    payload: { text: string } & StoryTurnOptions,
   ): Promise<StoryGameSnapshot> {
     const game = await getStoryGame(gameId);
     if (!game) {
@@ -115,8 +113,12 @@ export const LocalStoryEngine = {
       throw new Error('Story text cannot be empty');
     }
 
-    // Validate Word Roulette if active
-    if (game.options.modifiers.wordRoulette.enabled && game.currentRequiredWords) {
+    // Validate Word Roulette if active; a turn that ran out of time passes on without its words
+    if (
+      !payload.timedOut &&
+      game.options.modifiers.wordRoulette.enabled &&
+      game.currentRequiredWords
+    ) {
       const evaluation = evaluateRouletteWords(rawText, game.currentRequiredWords);
       const missing = evaluation.filter((e) => !e.matched);
       if (missing.length > 0) {
