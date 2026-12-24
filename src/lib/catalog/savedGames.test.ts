@@ -129,6 +129,17 @@ describe('hasSavedGame: a started and unfinished game on this device', () => {
     expect(saved('skat')).toBe(false);
   });
 
+  it.each(['cabo', 'golf', 'schwimmen'])('%s: a finished match is no game to go on with', (id) => {
+    const players = ['a', 'b'].map((p) => ({ id: p, name: p }));
+    const start = { type: 'START', scriptId: id, seed: 1, players } as const;
+    const match = sessionReducer(emptySession(id), start);
+    const inPhase = (phase: string) => ({ ...match, game: { ...(match.game as object), phase } });
+    saveSession('local', inPhase(id === 'golf' ? 'holeEnd' : 'roundEnd'));
+    expect(saved(id)).toBe(true);
+    saveSession('local', inPhase('matchEnd'));
+    expect(saved(id)).toBe(false);
+  });
+
   it('is false, not an error, for records nobody can read', () => {
     for (const junk of [{}, [], 7, 'x', { grid: 1 }, { state: null }, { players: [1] }]) {
       for (const [name, key] of Object.entries(STORAGE_KEYS)) {

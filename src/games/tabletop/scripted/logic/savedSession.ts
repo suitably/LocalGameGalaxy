@@ -24,6 +24,12 @@ export const SCOPE_SEPARATOR = ':';
 export const sessionKey = (scriptId: string, scope: string): string =>
   `${STORAGE_PREFIXES.TABLETOP_SCRIPTED}${scriptId}${SCOPE_SEPARATOR}${scope}`;
 
-/** A match that was started and not ended. */
+/**
+ * A match that was started and is not over. The result of a finished match stays saved until
+ * somebody starts the next one; games that end as a whole call that phase `matchEnd`.
+ */
 export const isStartedSession = (v: unknown): boolean =>
-  isSavedSession(v) && !!v.state.game && Array.isArray(v.state.players);
+  isSavedSession(v) &&
+  !!v.state.game &&
+  (v.state.game as { phase?: unknown }).phase !== 'matchEnd' &&
+  Array.isArray(v.state.players);

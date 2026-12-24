@@ -34,7 +34,8 @@ export const HubRecentGames: React.FC<{
               onClick={() => (saved ? onContinue(entry) : onOpen(entry))}
               sx={{
                 height: '100%',
-                px: 0.5,
+                // Phones: room for the longest single words ("Schwimmen", "Whisperword").
+                px: { xs: 0, sm: 0.5 },
                 py: 1.25,
                 display: 'flex',
                 flexDirection: 'column',
@@ -52,6 +53,7 @@ export const HubRecentGames: React.FC<{
                   maxWidth: '100%',
                   fontWeight: 700,
                   lineHeight: 1.25,
+                  letterSpacing: 0,
                   hyphens: 'auto',
                   overflowWrap: 'anywhere',
                 }}
