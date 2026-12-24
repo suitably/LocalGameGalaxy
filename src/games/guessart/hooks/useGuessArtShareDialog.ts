@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAsyncResource } from '../../../hooks/useAsyncResource';
-import { guessArtMailbox } from '../logic/guessArtMailbox';
+import { guessArtPublisher } from '../logic/guessArtMailbox';
 import { LocalGameEngine } from '../logic/engine';
 import type { GameSnapshot, GuessArtGameRecord, GuessArtRound } from '../logic/types';
 
@@ -30,6 +30,10 @@ export function useGuessArtShareDialog(
     reload: reloadShared,
   } = useAsyncResource<GameSnapshot | null>(load, null);
 
+  // In the list no game is watched, and a request would wait. The watch outlasts the dialog: a code
+  // shown for a moment needs the game on the broker too (the list keeps the channel subscribed).
+  useEffect(() => (gameId ? guessArtPublisher.watch(gameId) : undefined), [gameId]);
+
   const handlePlayersChanged = useCallback(async () => {
     triggerLocalUpdate();
     await Promise.all([reloadShared(), reload()]);
@@ -48,13 +52,8 @@ export function useGuessArtShareDialog(
       setGameId(targetGame.id);
       setShareDialogOpen(true);
 
-      if (snapshot.round) {
-        try {
-          await guessArtMailbox.publish(targetGame.id, snapshot);
-        } catch (e) {
-          console.warn('[GuessArt] Failed to publish snapshot on opening share dialog:', e);
-        }
-      }
+      // A short link (QR code) loads the game from the broker, which may keep none yet.
+      if (snapshot.round) guessArtPublisher.request(targetGame.id);
     },
     [language, setShared],
   );

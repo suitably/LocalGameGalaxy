@@ -1,0 +1,1 @@
+- **Draw & Guess, "Play over days": sharing the game, handing the turn over or renaming right after opening the app no longer replaces a newer drawing or guess for the others** (#1400). A new name is kept as well, also one changed in the list of games.
