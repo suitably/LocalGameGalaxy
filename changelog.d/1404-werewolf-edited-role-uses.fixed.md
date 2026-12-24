@@ -1,0 +1,1 @@
+- **Werewolf** (#1404): on one device a built-in role changed in the role editor keeps its limits per game: an edited witch can poison and heal once each, an edited black werewolf can infect once.

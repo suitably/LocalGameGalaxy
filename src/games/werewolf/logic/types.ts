@@ -80,6 +80,8 @@ export interface PlayerPowerState {
   hasShot?: boolean;
   // Dorfmatratze
   sleepingAt?: PlayerId;
+  /** Custom and edited roles: uses in this game by position in the role's `abilities`; missing = none. */
+  abilityUses?: Record<number, number>;
   // Unified protection flag (set by Guardian, Survivor, etc. for night resolution)
   isProtected?: boolean;
 }
@@ -137,7 +139,8 @@ export type Action =
   | { type: 'RESET_GAME' }
   | { type: 'RESTORE_STATE'; state: GameState }
   | { type: 'SAVE_CUSTOM_ROLES'; roles: RoleDefinition[] }
-  | { type: 'NIGHT_ACTION'; action: NightAction; role: Role }
+  /** `ability`: set on the first action of a custom role's ability, so several targets are one use. */
+  | { type: 'NIGHT_ACTION'; action: NightAction; role: Role; ability?: number }
   | { type: 'NIGHT_TURN'; turn: NightTurn }
   | { type: 'HUNTER_SHOT'; targetId: string };
 
