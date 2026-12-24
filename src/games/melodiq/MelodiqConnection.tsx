@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useState } from 'react';
-import { Box, Button, Container, Divider, Paper, Typography } from '@mui/material';
+import { Alert, Box, Button, Container, Divider, Paper, Typography } from '@mui/material';
 import SettingsEthernetRoundedIcon from '@mui/icons-material/SettingsEthernetRounded';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -38,7 +38,9 @@ const RoomInvite: React.FC<{ room: string; url: string }> = ({ room, url }) => {
  * "Connect phones" (#1268): opens this device's party room for Melodiq, the host stays in the
  * game, and shows the room's invite. Title and back arrow come from useMelodiqHeader.
  */
-export const MelodiqConnection: React.FC = () => {
+export const MelodiqConnection: React.FC<{ songAwaitsPhone?: boolean }> = ({
+  songAwaitsPhone = false,
+}) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { activeTrackerUrls } = useWebRTC();
@@ -57,6 +59,9 @@ export const MelodiqConnection: React.FC = () => {
   return (
     <Container maxWidth="sm" sx={{ py: { xs: 2, sm: 4 }, px: { xs: 1, sm: 2 } }}>
       <Paper sx={{ p: { xs: 2, sm: 3 }, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        {songAwaitsPhone && (
+          <Alert severity="info">{t('melodiq.singer_question.song_awaits_phone')}</Alert>
+        )}
         <Typography variant="body1" color="text.secondary">
           {t('melodiq.connection_description')}
         </Typography>

@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { type PassiveGameState } from '../../types';
-import { type SongWithNotes } from '../PitchVisualizer';
 import { usePlaybackControls } from './usePlaybackControls';
 import { useLocalMediaSync } from './useLocalMediaSync';
 import {
@@ -9,7 +8,6 @@ import {
   useSessionVolumeSync,
 } from './useSessionAudioElement';
 import { useSessionKeyboardShortcuts } from './useSessionKeyboardShortcuts';
-import { useAutostartPlayback } from './useAutostartPlayback';
 import { useWakeLock } from '../../../../hooks/useWakeLock';
 import { useMelodiqSettings } from '../../hooks/settingsContextCore';
 import { useYouTubeConsentGate } from './useYouTubeConsentGate';
@@ -17,11 +15,9 @@ import { sessionFlags, type SessionRole } from '../logic/sessionRole';
 import { registerTvPlaybackCommand } from '../../logic/playbackActions';
 
 export interface UseSessionAudioControllerOptions {
-  songId: string;
   audioSrc?: string | null;
   vocalsSrc?: string | null;
   videoSrc?: string | null;
-  initialTime?: number;
   muteAudio?: boolean;
   songVolume: number;
   masterVolume: number;
@@ -29,9 +25,6 @@ export interface UseSessionAudioControllerOptions {
   audioPlaybackMode?: string;
   role: SessionRole;
   passiveState?: PassiveGameState | null;
-  ready: boolean;
-  contentLoading: boolean;
-  parsedSong: SongWithNotes | null;
   onExit: (forceHome?: boolean) => void;
   onPlaybackUpdate?: (state: {
     isPlaying: boolean;
@@ -42,11 +35,9 @@ export interface UseSessionAudioControllerOptions {
 }
 
 export function useSessionAudioController({
-  songId,
   audioSrc,
   vocalsSrc,
   videoSrc,
-  initialTime,
   muteAudio = false,
   songVolume,
   masterVolume,
@@ -54,9 +45,6 @@ export function useSessionAudioController({
   audioPlaybackMode,
   role,
   passiveState,
-  ready,
-  contentLoading,
-  parsedSong,
   onExit,
   onPlaybackUpdate,
 }: UseSessionAudioControllerOptions) {
@@ -156,22 +144,6 @@ export function useSessionAudioController({
     });
   }, [isPassive, togglePlay, isFinished, isPausedForScore, isPlayingRef]);
 
-  useAutostartPlayback({
-    audioRef,
-    vocalsRef,
-    videoRef,
-    songId,
-    audioSrc,
-    initialTime,
-    isPassive,
-    ready,
-    consentPending,
-    contentLoading,
-    parsedSong,
-    isFinished,
-    safePlay,
-  });
-
   useSessionVolumeSync({ audioRef, vocalsRef, muteAudio, songVolume, masterVolume, vocalsVolume });
 
   // Playback state update notifications
@@ -253,5 +225,6 @@ export function useSessionAudioController({
     safePlay,
     timeProxyRef,
     handlePassiveUnblock,
+    consentPending,
   };
 }

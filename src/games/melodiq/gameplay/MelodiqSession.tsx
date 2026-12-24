@@ -5,6 +5,7 @@ import { ScoreBoard } from './ScoreBoard';
 import { ErrorBoundary } from '../../../components/ErrorBoundary';
 import { useMelodiqSessionCore } from './hooks/useMelodiqSessionCore';
 import { SessionStage } from './components/SessionStage';
+import { SingerQuestionDialog } from './components/SingerQuestionDialog';
 import { SessionFolderPrompt } from './components/SessionFolderPrompt';
 import { isOnScoreBoard, pickResults, toScoreBoardRow } from './logic/scoreBoardRanking';
 import type { MelodiqSessionHandle, MelodiqSessionProps } from './types';
@@ -18,7 +19,7 @@ const MelodiqSessionContent = forwardRef(
     const core = useMelodiqSessionCore(props, ref);
     const { isPassive } = core.flags;
     const { parsedSong, contentLoading, loadError, needsFolderAccess, folderInputRef } = core;
-    const { handleFolderInputChange, audioCtrl, players, results } = core;
+    const { handleFolderInputChange, audioCtrl, players, results, singerQuestion } = core;
 
     if (loadError) {
       return (
@@ -74,20 +75,28 @@ const MelodiqSessionContent = forwardRef(
       );
     }
 
-    if (audioCtrl.isFinished && !suppressResults) {
-      return (
-        <ScoreBoard
-          players={pickResults(
-            { isPassive, results, passiveResults },
-            players.filter((p) => isOnScoreBoard(p.config, p.score)).map((p) => toScoreBoardRow(p)),
-          )}
-          onExit={onExit}
-          isPassive={isPassive}
-          onMinimize={onMinimize}
-        />
-      );
-    }
-    return <SessionStage session={props} core={core} />;
+    const showsResults = audioCtrl.isFinished && !suppressResults;
+    return (
+      <>
+        {showsResults ? (
+          <ScoreBoard
+            players={pickResults(
+              { isPassive, results, passiveResults },
+              players
+                .filter((p) => isOnScoreBoard(p.config, p.score))
+                .map((p) => toScoreBoardRow(p)),
+            )}
+            onExit={onExit}
+            isPassive={isPassive}
+            onMinimize={onMinimize}
+            onChooseSinger={singerQuestion.canAsk ? singerQuestion.ask : undefined}
+          />
+        ) : (
+          <SessionStage session={props} core={core} />
+        )}
+        <SingerQuestionDialog question={singerQuestion} />
+      </>
+    );
   },
 );
 MelodiqSessionContent.displayName = 'MelodiqSessionContent';

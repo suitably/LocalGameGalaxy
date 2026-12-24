@@ -18,6 +18,7 @@ import { canSendRemoteCommand } from '../logic/remoteCommands';
 import type { TvRemoteCommand } from '../logic/tvCommands';
 import { useClientEngine } from '../phoneClientContext';
 import { useTranslation } from 'react-i18next';
+import type { SingerSetup } from '../hooks/useSingerSetup';
 import type { MelodiqParticipant } from '../types';
 
 interface PlaybackManagerProps {
@@ -43,6 +44,7 @@ interface PlaybackManagerProps {
   /** The participants for the active song, from the queue */
   activeParticipants?: MelodiqParticipant[] | null;
   clientDeviceId?: string;
+  singerSetup?: SingerSetup;
   sessionInstanceId?: number;
   /** Notifies parent when playback play/pause state changes */
   onPlayingChange?: (isPlaying: boolean) => void;
@@ -72,6 +74,7 @@ export const PlaybackManager = forwardRef<PlaybackManagerHandle, PlaybackManager
       isClient = false,
       activeParticipants = null,
       clientDeviceId,
+      singerSetup,
       sessionInstanceId = 0,
       onPlayingChange,
     } = props;
@@ -201,6 +204,7 @@ export const PlaybackManager = forwardRef<PlaybackManagerHandle, PlaybackManager
             isPassive={isClient}
             activeSessionOverride={activeParticipants}
             clientDeviceId={clientDeviceId}
+            singerSetup={singerSetup}
             hasTv={isTVConnected}
             onRequestTogglePlay={clientTogglePlay}
             onRequestNext={canControlPlayback ? handleMiniPlayerNext : undefined}

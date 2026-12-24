@@ -10,6 +10,8 @@ interface MelodiqSubViewsProps {
   activePlaylistId: string | null;
   /** Shows the playlist details view for this playlist. */
   onOpenPlaylist: (playlistId: string) => void;
+  /** The song on stage waits for a phone that sings along. */
+  songAwaitsPhone: boolean;
 }
 
 /**
@@ -21,12 +23,13 @@ export const MelodiqSubViews: React.FC<MelodiqSubViewsProps> = ({
   currentView,
   activePlaylistId,
   onOpenPlaylist,
+  songAwaitsPhone,
 }) => {
   return (
     <>
       {currentView === 'Connection' && (
         <Box sx={{ height: '100%', overflow: 'auto' }}>
-          <MelodiqConnection />
+          <MelodiqConnection songAwaitsPhone={songAwaitsPhone} />
         </Box>
       )}
 

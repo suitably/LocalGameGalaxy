@@ -1,5 +1,6 @@
 import { type Song } from '../db';
 import { type PassiveGameState, type MelodiqParticipant } from '../types';
+import type { SingerSetup } from '../hooks/useSingerSetup';
 import type { ScoreBoardPlayer } from './logic/scoreBoardRanking';
 
 export interface MelodiqSessionHandle {
@@ -44,6 +45,8 @@ export interface MelodiqSessionProps {
   clientDeviceId?: string;
   /** Host only: a TV shows the stage, so this device keeps every pitch lane as its controller. */
   hasTv?: boolean;
+  /** Host: how a song nobody would be scored in gets a singer; without it nobody is asked. */
+  singerSetup?: SingerSetup;
   /** On-stage play/pause; defaults to the session's own toggle (a phone client sends a command instead). */
   onRequestTogglePlay?: () => void;
   /** On-stage "next"; the button is hidden without it. */
