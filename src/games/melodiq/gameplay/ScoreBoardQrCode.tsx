@@ -5,9 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useMelodiqSettings } from '../hooks/settingsContextCore';
 import { useWebRTC } from '../audio/webRTCContextCore';
 import { buildDeviceConnectionUrl } from '../../../components/connection/connectionUrl';
-import { useLobbyDirectJoin } from '../../../components/connection/useLobbyDirectJoin';
-import { withDirectJoin } from '../../../lib/webrtc/logic/directJoin';
-import { useMelodiqInvite } from '../hooks/useMelodiqInvite';
+import { useMelodiqQrInvite } from '../hooks/useMelodiqInvite';
 import { useTvScreenSession } from '../hooks/tvScreenSessionContext';
 
 interface ScoreBoardQrCodeProps {
@@ -24,22 +22,23 @@ export const ScoreBoardQrCode: React.FC<ScoreBoardQrCodeProps> = ({
   const { t } = useTranslation();
   const { settings } = useMelodiqSettings();
   const { partyId: webrtcPartyId } = useWebRTC();
-  const { roomUrl, directUrl } = useMelodiqInvite();
-  // On the TV page the party comes from the host's messages only, never from storage
+  // On the TV page the party and its invite come from the host's messages only, never from storage
   const screen = useTvScreenSession();
+  const { roomUrl, directUrl } = useMelodiqQrInvite(!screen);
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
 
   const partyId = propPartyId || (screen ? screen.partyId : webrtcPartyId);
-  const directJoin = useLobbyDirectJoin(partyId ?? '');
 
-  let url = roomUrl ? (directJoin ? withDirectJoin(roomUrl, directJoin) : roomUrl) : directUrl;
+  let url = roomUrl ?? directUrl;
   if (screen) {
-    url = buildDeviceConnectionUrl({
-      baseUrl: screen.baseUrl,
-      clientPath: '/games/melodiq?role=client',
-      partyId: partyId ?? '',
-      trackerUrls: screen.activeTrackerUrls,
-    });
+    url =
+      screen.roomUrl ??
+      buildDeviceConnectionUrl({
+        baseUrl: screen.baseUrl,
+        clientPath: '/games/melodiq?role=client',
+        partyId: partyId ?? '',
+        trackerUrls: screen.activeTrackerUrls,
+      });
   }
 
   useEffect(() => {
@@ -53,7 +52,8 @@ export const ScoreBoardQrCode: React.FC<ScoreBoardQrCodeProps> = ({
     return null;
   }
 
-  const qrSize = compact ? 80 : 96;
+  // Larger on a TV: it is scanned from further away, and the room invite is a denser code
+  const qrSize = screen ? 160 : compact ? 80 : 96;
 
   return (
     <Paper
@@ -123,7 +123,7 @@ export const ScoreBoardQrCode: React.FC<ScoreBoardQrCodeProps> = ({
           sx={{
             color: 'text.secondary',
             display: '-webkit-box',
-            WebkitLineClamp: 2,
+            WebkitLineClamp: screen ? 4 : 2,
             WebkitBoxOrient: 'vertical',
             overflow: 'hidden',
             mb: 1,

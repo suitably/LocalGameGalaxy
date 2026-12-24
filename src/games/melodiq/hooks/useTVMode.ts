@@ -7,6 +7,7 @@ import { withAbsoluteMediaUrls } from '../logic/tvMediaTransfer';
 import { loadTvSettings, pickTvSettings, type SettingsState } from './settingsStorage';
 import { SESSION_RESULTS_EVENT, SESSION_RESULTS_MESSAGE } from '../logic/tvSessionResults';
 import { QUEUE_UPDATE_MESSAGE, toTvQueue, type TvQueueEntry } from '../logic/tvQueue';
+import { useMelodiqQrInvite } from './useMelodiqInvite';
 import { useTvScreenClients } from './useTvScreenClients';
 import type { TvRemoteCommand } from '../logic/tvCommands';
 import { COMPANION_SETTINGS_EVENT } from '../../../lib/companion/companionSettingsEvents';
@@ -79,6 +80,7 @@ export const useTVMode = (sessionInfo?: TVModeOptions) => {
     sessionInfoRef.current = sessionInfo;
   }, [sessionInfo]);
 
+  const roomUrlRef = useRef<string | null>(null);
   const getLatestSessionInfo = useCallback(() => {
     const currentTrackers = sessionInfoRef.current?.activeTrackerUrls?.length
       ? sessionInfoRef.current.activeTrackerUrls
@@ -87,6 +89,7 @@ export const useTVMode = (sessionInfo?: TVModeOptions) => {
       partyId: sessionInfoRef.current?.partyId || '',
       trackerUrls: currentTrackers,
       baseUrl: sessionInfoRef.current?.baseUrl || inviteOrigin(),
+      roomUrl: roomUrlRef.current,
     };
   }, []);
 
@@ -98,11 +101,17 @@ export const useTVMode = (sessionInfo?: TVModeOptions) => {
   const {
     isConnected: isScreenConnected,
     send: sendToScreens,
+    sendSessionInfo: sendInfoToScreens,
     disconnect: disconnectScreens,
     forgetSong: forgetScreenSong,
     sendSongMedia: sendSongMediaToScreens,
   } = useTvScreenClients((type, payload) => screenMessageRef.current(type, payload));
   const isTVConnected = isScreenConnected;
+  // The TV cannot build this link itself: it does not know the room key
+  const { roomUrl } = useMelodiqQrInvite(isTVConnected);
+  useEffect(() => {
+    roomUrlRef.current = roomUrl;
+  }, [roomUrl]);
   // Without any TV the host plays the song itself (or the next ones): a screen that joins later
   // must not get the song the TV had, the "TV connected" path sends the current one
   useEffect(() => {
@@ -114,9 +123,9 @@ export const useTVMode = (sessionInfo?: TVModeOptions) => {
   const sendSessionInfo = useCallback(() => {
     const info = getLatestSessionInfo();
     if (info.partyId) {
-      sendMessageRef.current('HOST_SESSION_INFO', info);
+      sendInfoToScreens(info);
     }
-  }, [getLatestSessionInfo]);
+  }, [getLatestSessionInfo, sendInfoToScreens]);
 
   // Unified Message Handler
   const handleMessage = useCallback(
@@ -157,12 +166,18 @@ export const useTVMode = (sessionInfo?: TVModeOptions) => {
     sendMessageRef.current(SESSION_RESULTS_MESSAGE, detail),
   );
 
-  // Re-sync session info whenever TV connects or host session info changes
+  // Re-sync session info whenever TV connects, host session info changes or the room is opened
   useEffect(() => {
     if (isTVConnected) {
       sendSessionInfo();
     }
-  }, [isTVConnected, sendSessionInfo, sessionInfo?.partyId, sessionInfo?.activeTrackerUrls]);
+  }, [
+    isTVConnected,
+    sendSessionInfo,
+    sessionInfo?.partyId,
+    sessionInfo?.activeTrackerUrls,
+    roomUrl,
+  ]);
 
   /**
    * Resolves false when the TV did not get the song: a newer one took over while its files were
@@ -179,15 +194,12 @@ export const useTVMode = (sessionInfo?: TVModeOptions) => {
       if (song && !(await sendSongMediaToScreens(song))) return false;
       if (!isWanted()) return false;
       const songData = song && withAbsoluteMediaUrls(song, getHelperUrl(), getHelperToken());
-      sendMessage('PLAY_SONG', {
-        songId,
-        songData,
-        currentTime: currentTime || 0,
-        sessionInfo: getLatestSessionInfo(),
-      });
+      // Without the session: every screen has it from `HOST_SESSION_INFO`, and not every one the
+      // same (`roomUrl`)
+      sendMessage('PLAY_SONG', { songId, songData, currentTime: currentTime || 0 });
       return true;
     },
-    [sendMessage, getLatestSessionInfo, sendSongMediaToScreens],
+    [sendMessage, sendSongMediaToScreens],
   );
 
   const stopSongOnTV = useCallback(() => {
@@ -208,8 +220,10 @@ export const useTVMode = (sessionInfo?: TVModeOptions) => {
   );
 
   const disconnectTV = useCallback(() => {
+    // The TV hears nothing more, so it must not keep an invite into a room that may close
+    sendInfoToScreens({ ...getLatestSessionInfo(), roomUrl: null });
     disconnectScreens();
-  }, [disconnectScreens]);
+  }, [disconnectScreens, getLatestSessionInfo, sendInfoToScreens]);
 
   return {
     isTVConnected,

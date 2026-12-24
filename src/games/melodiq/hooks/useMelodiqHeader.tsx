@@ -18,6 +18,7 @@ import { canEditHostSettings } from '../logic/hostSettingsRpc';
 import { TVModeButton } from '../components/TVModeButton';
 import { useWebRTC } from '../audio/webRTCContextCore';
 import { useHostRoom } from './useHostRoom';
+import { withScreenPass } from '../logic/screenPass';
 import { buildMelodiqScreenRoute } from '../logic/tvScreen';
 import { currentScreenPlatform, screenOrigin } from '../../../lib/secondScreen';
 
@@ -90,10 +91,8 @@ export const useMelodiqHeader = ({
   const { partyId, activeTrackerUrls } = useWebRTC();
   const screenRoute = useMemo(() => {
     if (isClient || !partyId) return null;
-    return buildMelodiqScreenRoute(
-      partyId,
-      activeTrackerUrls,
-      screenOrigin(currentScreenPlatform()),
+    return withScreenPass(
+      buildMelodiqScreenRoute(partyId, activeTrackerUrls, screenOrigin(currentScreenPlatform())),
     );
   }, [isClient, partyId, activeTrackerUrls]);
 

@@ -68,7 +68,7 @@ export const pairingRoomId = (code: string): string => `nexumia-tv-pair-${code}`
 
 /**
  * The route the TV may open, or null. Only read-only game screens: an app path under `/games/`
- * with `role=screen`, no other origin.
+ * with `role=screen`, no other origin. The fragment stays (a Melodiq screen's pass is in it).
  */
 export function acceptScreenRoute(route: unknown): string | null {
   if (typeof route !== 'string' || !route.startsWith('/') || route.startsWith('//')) return null;
@@ -81,7 +81,7 @@ export function acceptScreenRoute(route: unknown): string | null {
   if (url.origin !== 'https://localhost') return null;
   if (!url.pathname.startsWith('/games/')) return null;
   if (url.searchParams.get('role') !== 'screen') return null;
-  return `${url.pathname}${url.search}`;
+  return `${url.pathname}${url.search}${url.hash}`;
 }
 
 /**
