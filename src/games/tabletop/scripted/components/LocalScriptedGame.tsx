@@ -16,6 +16,7 @@ import { HandoverCover } from '../../../../modules/pass-and-play';
 import { PlayerManagerCard, useLobbyPlayers } from '../../../../modules/player-management';
 import { newSeed } from '../../logic/rng';
 import { getScript } from '../logic/scriptRegistry';
+import { playersNeeded } from '../logic/playerCount';
 import { moveAllowed, sessionReducer, sessionView } from '../logic/session';
 import { LOCAL_SCOPE, loadSession, saveSession } from '../logic/sessionStore';
 import { useScriptedHeader } from '../hooks/useScriptedHeader';
@@ -77,10 +78,7 @@ export const LocalScriptedGame: React.FC<{ scriptId: string }> = ({ scriptId }) 
           onRenamePlayer={lobby.renamePlayer}
           minPlayers={script.minPlayers}
           maxPlayers={script.maxPlayers}
-          description={t('games.tabletop.scripted.setup.players', {
-            min: script.minPlayers,
-            max: script.maxPlayers,
-          })}
+          description={playersNeeded(t, script)}
           sx={{ mb: 2 }}
         />
         <ScriptOptionSwitches script={script} value={options} onChange={setOptions} />

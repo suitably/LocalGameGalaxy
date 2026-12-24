@@ -18,6 +18,9 @@ import { formatPairingCode, pairingQrText } from '../../lib/tvPairing';
 import { useDpadFocus } from './useDpadFocus';
 import { useTvPairingReceiver } from './useTvPairingReceiver';
 
+/** A phone or a narrow window: text above the QR code instead of beside it. */
+const NARROW = '@media (orientation: portrait), (max-width: 599.95px)';
+
 /** Big enough to hit from the couch, with a ring that shows where the remote's focus is. */
 const button = {
   fontSize: '1.25rem',
@@ -58,9 +61,18 @@ function TvStartContent() {
         gap: 'min(6vw, 64px)',
         px: 'min(6vw, 96px)',
         py: 3,
+        [NARROW]: { flexDirection: 'column' },
       }}
     >
-      <Stack spacing="min(3dvh, 24px)" sx={{ flex: '1 1 0', minWidth: 0, maxWidth: 760 }}>
+      <Stack
+        spacing="min(3dvh, 24px)"
+        sx={{
+          flex: '1 1 0',
+          minWidth: 0,
+          maxWidth: 760,
+          [NARROW]: { flex: '0 0 auto', width: '100%' },
+        }}
+      >
         <Typography variant="h4" component="h1" sx={{ fontWeight: 800 }}>
           {t('tvApp.title')}
         </Typography>
@@ -73,6 +85,8 @@ function TvStartContent() {
             fontSize: 'min(4.5rem, 13dvh)',
             letterSpacing: '0.1em',
             lineHeight: 1.1,
+            whiteSpace: 'nowrap',
+            [NARROW]: { fontSize: 'min(4.5rem, 13dvh, 16vw)' },
           }}
         >
           {formatPairingCode(code)}
@@ -81,7 +95,12 @@ function TvStartContent() {
           <CircularProgress size={24} />
           <Typography color="text.secondary">{t('tvApp.waiting')}</Typography>
         </Stack>
-        <Stack direction="row" spacing={3}>
+        <Stack
+          direction="row"
+          useFlexGap
+          spacing={3}
+          sx={{ [NARROW]: { flexDirection: 'column', gap: 2 } }}
+        >
           <Button data-dpad autoFocus variant="contained" size="large" onClick={renew} sx={button}>
             {t('tvApp.newCode')}
           </Button>
@@ -102,6 +121,7 @@ function TvStartContent() {
           bgcolor: 'common.white',
           borderRadius: 4,
           width: 'min(36vw, 62dvh)',
+          [NARROW]: { width: 'min(72vw, 45dvh)' },
           flexShrink: 0,
           lineHeight: 0,
         }}

@@ -77,6 +77,7 @@ export const KniffelBoard: React.FC<KniffelBoardProps> = ({
         value={isScored ? String(score) : null}
         clickable={isClickable}
         highlight={highlight}
+        potential={String(possibleScores[category])}
         onClick={() => board.handleCellClick(category, playerIdx)}
         target={`kniffel.score.${category}.${playerIdx}`}
         label={label}

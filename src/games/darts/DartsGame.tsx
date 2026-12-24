@@ -4,11 +4,13 @@ import { DartsScoreboard } from './components/DartsScoreboard';
 import { DartsInput } from './components/DartsInput';
 import { useDartsGame } from './useDartsGame';
 import { DartsGameSetupDialog } from './components/DartsGameSetupDialog';
+import { GameHelpDialog } from '../../components/common/GameHelp';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { usePageTitle } from '../../context/titleContextCore';
 import { useHeaderLayout } from '../../context/headerLayoutContextCore';
 import { useEffect } from 'react';
 import { useState } from 'react';
+import InfoIcon from '@mui/icons-material/InfoRounded';
 import TuneIcon from '@mui/icons-material/TuneRounded';
 import RestartAltIcon from '@mui/icons-material/RestartAltRounded';
 import { SAFE_BOTTOM } from '../../lib/safeArea';
@@ -24,6 +26,7 @@ export function DartsGame() {
   // Phone held sideways: scoreboard left, input pad right, so both stay visible.
   const sideBySide = useIsShortLandscape();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [confirmRestartOpen, setConfirmRestartOpen] = useState(false);
 
   useEffect(() => {
@@ -37,6 +40,11 @@ export function DartsGame() {
         label: t('games.darts.game_setup'),
         icon: <TuneIcon />,
         action: () => setSettingsOpen(true),
+      },
+      {
+        label: t('games.darts.help.title'),
+        icon: <InfoIcon />,
+        action: () => setHelpOpen(true),
       },
     ]);
     return () => setMenuItems([]);
@@ -86,6 +94,12 @@ export function DartsGame() {
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         state={gameState}
+      />
+
+      <GameHelpDialog
+        i18nKey="games.darts.help"
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
       />
 
       <ConfirmDialog

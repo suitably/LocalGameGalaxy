@@ -129,14 +129,16 @@ export const KniffelScoreInput: React.FC<KniffelScoreInputProps> = ({
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       {showDice ? (
         <>
-          <Button
-            variant="contained"
-            color="primary"
-            size="large"
-            onClick={() => onConfirm(calculatedScore)}
-          >
-            {calculatedScore} {t('games.kniffel.points')}
-          </Button>
+          {calculatedScore > 0 && (
+            <Button
+              variant="contained"
+              color="primary"
+              size="large"
+              onClick={() => onConfirm(calculatedScore)}
+            >
+              {t('games.kniffel.score_points', { count: calculatedScore })}
+            </Button>
+          )}
           <Button variant="outlined" color="error" onClick={() => onConfirm(0)}>
             {t('games.kniffel.strike')}
           </Button>

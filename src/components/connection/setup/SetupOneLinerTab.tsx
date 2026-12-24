@@ -4,6 +4,7 @@ import ContentCopyIcon from '@mui/icons-material/ContentCopyRounded';
 import CheckIcon from '@mui/icons-material/CheckRounded';
 import { useTranslation } from 'react-i18next';
 import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
+import { setupCodeSx } from './setupCodeSx';
 
 interface SetupOneLinerTabProps {
   token: string;
@@ -66,22 +67,7 @@ export const SetupOneLinerTab: React.FC<SetupOneLinerTabProps> = ({ token }) => 
           </Tooltip>
         </Box>
 
-        <Paper
-          sx={{
-            p: 1.5,
-            mt: 1.5,
-            bgcolor: 'rgba(0, 0, 0, 0.6)',
-            fontFamily: 'monospace',
-            fontSize: '0.85rem',
-            color: 'primary.light',
-            overflowX: 'auto',
-            whiteSpace: 'pre-wrap',
-            wordBreak: 'break-all',
-            borderRadius: 2,
-          }}
-        >
-          {activeCmd}
-        </Paper>
+        <Box sx={{ ...setupCodeSx, mt: 1.5 }}>{activeCmd}</Box>
       </Paper>
     </Box>
   );

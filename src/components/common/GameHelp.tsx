@@ -10,6 +10,35 @@ interface GameHelpProps {
   i18nKey: string;
 }
 
+/** How-to-play dialog, for screens that open it from their own header menu item. */
+export function GameHelpDialog({
+  i18nKey,
+  open,
+  onClose,
+}: GameHelpProps & { open: boolean; onClose: () => void }) {
+  const { t } = useTranslation();
+  const rules = t(`${i18nKey}.rules`, { returnObjects: true }) as unknown;
+
+  return (
+    <InfoDialog
+      open={open}
+      onClose={onClose}
+      title={t(`${i18nKey}.title`)}
+      icon={<InfoOutlinedIcon color="primary" />}
+    >
+      <List sx={{ py: 0 }}>
+        {Array.isArray(rules)
+          ? rules.map((rule) => (
+              <ListItem key={String(rule)} sx={{ px: 0, py: 0.75 }}>
+                <ListItemText primary={String(rule)} />
+              </ListItem>
+            ))
+          : null}
+      </List>
+    </InfoDialog>
+  );
+}
+
 /**
  * Header "Info" item plus a how-to-play dialog. Sets the header menu items, so render it only
  * on screens that do not register their own items.
@@ -31,24 +60,5 @@ export function GameHelp({ i18nKey }: GameHelpProps) {
     return () => setMenuItems([]);
   }, [t, setMenuItems]);
 
-  const rules = t(`${i18nKey}.rules`, { returnObjects: true }) as unknown;
-
-  return (
-    <InfoDialog
-      open={open}
-      onClose={() => setOpen(false)}
-      title={t(`${i18nKey}.title`)}
-      icon={<InfoOutlinedIcon color="primary" />}
-    >
-      <List sx={{ py: 0 }}>
-        {Array.isArray(rules)
-          ? rules.map((rule) => (
-              <ListItem key={String(rule)} sx={{ px: 0, py: 0.75 }}>
-                <ListItemText primary={String(rule)} />
-              </ListItem>
-            ))
-          : null}
-      </List>
-    </InfoDialog>
-  );
+  return <GameHelpDialog i18nKey={i18nKey} open={open} onClose={() => setOpen(false)} />;
 }
