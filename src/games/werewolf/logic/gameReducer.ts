@@ -5,7 +5,13 @@ import { shuffle } from '../../../lib/utils/shuffle';
 import { getDeathCascade, getWinningFaction } from './utils';
 import { applyNightAction } from './nightActions';
 import { countAbilityUse } from './abilityUses';
-import { checkHunterDeath, hunterShot, killPlayer, transformAngel } from './deathResolution';
+import {
+  checkHunterDeath,
+  hunterShot,
+  killPlayer,
+  shootsFirst,
+  transformAngel,
+} from './deathResolution';
 import { DEFAULT_ROLES } from './defaultRoles';
 
 /**
@@ -39,8 +45,9 @@ import { DEFAULT_ROLES } from './defaultRoles';
  * 4. Black Werewolf INFECT applied.
  * 5. Pyromaniac BURN applied to all oiled targets.
  * 6. Death cascade via `getDeathCascade()` (Lovers die together).
- * 7. Hunter `HUNTER_SHOT` phase injected if a Hunter was killed.
- * 8. Win condition evaluated via `getWinningFaction()`.
+ * 7. Win condition evaluated via `getWinningFaction()`.
+ * 8. Hunter `HUNTER_SHOT` phase injected if a Hunter was killed, unless the game is over without
+ *    the shot (`shootsFirst()`).
  *
  * @param state - The current immutable `GameState`.
  * @param action - A discriminated union `Action` describing the transition.
@@ -172,11 +179,11 @@ export const gameReducer = (state: GameState, action: Action): GameState => {
 
       if (phase !== 'DAY') return newState;
 
-      // Hunter shot first (the win check runs after the shot); otherwise check daybreak win
-      const afterHunter = checkHunterDeath(newState, victims);
-      if (afterHunter.phase === 'HUNTER_SHOT') return afterHunter;
+      // Daybreak win; a hunter shoots first where the shot can matter (`hunterShot` checks again)
       const winner = getWinningFaction(newPlayers, [...DEFAULT_ROLES, ...state.customRoles]);
-      return winner ? { ...afterHunter, phase: 'GAME_OVER', winner } : afterHunter;
+      return winner && !shootsFirst(newState, victims, winner)
+        ? { ...newState, phase: 'GAME_OVER', winner }
+        : checkHunterDeath(newState, victims);
     }
 
     case 'KILL_PLAYER':
