@@ -27,7 +27,7 @@ export interface WerewolfContextType {
   killPlayer: (id: PlayerId) => void;
   resetGame: () => void;
   saveCustomRoles: (roles: RoleDefinition[]) => void;
-  executeNightAction: (action: NightAction, role: Role) => void;
+  executeNightAction: (action: NightAction, role: Role, ability?: number) => void;
   setNightTurn: (turn: NightTurn) => void;
   executeHunterShot: (targetId: string) => void;
 }

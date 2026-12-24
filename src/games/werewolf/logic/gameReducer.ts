@@ -4,6 +4,7 @@ import { generateUUID } from '../../../lib/uuid';
 import { shuffle } from '../../../lib/utils/shuffle';
 import { getDeathCascade, getWinningFaction } from './utils';
 import { applyNightAction } from './nightActions';
+import { countAbilityUse } from './abilityUses';
 import {
   checkHunterDeath,
   hunterShot,
@@ -188,8 +189,13 @@ export const gameReducer = (state: GameState, action: Action): GameState => {
     case 'KILL_PLAYER':
       return killPlayer(state, action);
 
-    case 'NIGHT_ACTION':
-      return applyNightAction(state, action.action, action.role);
+    case 'NIGHT_ACTION': {
+      const { action: nightAction, role, ability } = action;
+      // Counted first: the action itself may change the player's role
+      const players =
+        ability === undefined ? state.players : countAbilityUse(state.players, role, ability);
+      return applyNightAction({ ...state, players }, nightAction, role);
+    }
 
     case 'NIGHT_TURN':
       return { ...state, nightTurn: action.turn };
