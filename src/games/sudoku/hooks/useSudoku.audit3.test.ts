@@ -19,6 +19,7 @@ vi.mock('react', () => ({
 }));
 
 import { useSudoku } from './useSudoku';
+import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import type { SudokuState } from '../logic/types';
 
 function mount(difficulty: 'easy' = 'easy') {
@@ -78,5 +79,59 @@ describe('useSudoku (audit3)', () => {
     }
     expect(h.current.stats.completed).toBe(1);
     expect(h.current.stats.played).toBeGreaterThanOrEqual(h.current.stats.completed);
+  });
+});
+
+describe('useSudoku: a wrong digit is always marked (#1387)', () => {
+  const cellAt = (s: SudokuState, at: { row: number; col: number }) => s.grid[at.row][at.col];
+
+  /** Two wrong digits in the first empty cell, then undo. */
+  function undoSecondWrongDigit() {
+    const h = mount();
+    const cell = empties(h.current.state)[0];
+    const [first, second] = [1, 2, 3].filter((n) => n !== cell.solution);
+    h.current.selectCell(cell.row, cell.col);
+    h.current.inputNumber(first);
+    h.current.inputNumber(second);
+    h.current.undo();
+    return { h, cell, first };
+  }
+
+  it('undo from a second wrong digit marks the first one, and correcting it wins', () => {
+    const { h, cell, first } = undoSecondWrongDigit();
+    expect(cellAt(h.current.state, cell)).toMatchObject({ value: first, isError: true });
+
+    for (const c of empties(h.current.state).filter((e) => e !== cellAt(h.current.state, cell))) {
+      h.current.selectCell(c.row, c.col);
+      h.current.inputNumber(c.solution);
+    }
+    expect(h.current.state.isCompleted).toBe(false);
+    expect(h.current.state.grid.flat().filter((c) => c.isError)).toHaveLength(1);
+
+    h.current.selectCell(cell.row, cell.col);
+    h.current.inputNumber(cell.solution);
+    expect(h.current.state.isCompleted).toBe(true);
+  });
+
+  it('a second undo empties the cell without a mark', () => {
+    const { h, cell } = undoSecondWrongDigit();
+    h.current.undo();
+    expect(cellAt(h.current.state, cell)).toMatchObject({ value: 0, isError: false });
+  });
+
+  it('loading a saved board marks a wrong digit saved without a mark', () => {
+    const { h, cell, first } = undoSecondWrongDigit();
+    const saved = structuredClone(h.current.state);
+    cellAt(saved, cell).isError = false; // as saved before the fix
+    const read = vi
+      .spyOn(storage, 'getJson')
+      .mockImplementation((key, fallback) =>
+        key === STORAGE_KEYS.SUDOKU_STATE ? (saved as never) : fallback,
+      );
+    const loaded = mount().current.state;
+    read.mockRestore();
+    expect(cellAt(loaded, cell)).toMatchObject({ value: first, isError: true });
+    expect(loaded.grid.flat().filter((c) => c.isError)).toHaveLength(1);
+    expect(loaded.mistakes).toBe(2);
   });
 });

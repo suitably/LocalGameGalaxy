@@ -13,6 +13,7 @@ import {
   initialStats,
   isResumableState,
   isUntouched,
+  markWrongDigits,
   recordCompletion,
 } from '../logic/moves';
 import type { SudokuDifficulty, SudokuMove, SudokuState, SudokuStats } from '../logic/types';
@@ -41,7 +42,7 @@ export function useSudoku(initialDifficulty: SudokuDifficulty = 'medium') {
   const [state, setState] = useState<SudokuState>(() => {
     const saved = storage.getJson<SudokuState | null>(STORAGE_KEYS.SUDOKU_STATE, null);
     if (isResumableState(saved)) {
-      return saved;
+      return { ...saved, grid: markWrongDigits(saved.grid) };
     }
 
     const { grid } = sudokuGenerator.generatePuzzle(initialDifficulty);
