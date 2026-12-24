@@ -1,15 +1,13 @@
 import { afterEach, expect, it } from 'vitest';
-import type { GuessArtGameRecord } from './types';
 import { unsentNames } from './unsentNames';
 
-const game = (name: string | undefined, ...players: string[]) =>
-  ({
-    id: 'g',
-    name,
-    updatedAt: '2026-12-01T00:00:00.000Z',
-    players: players.map((n, i) => ({ id: `p${i}`, name: n })),
-  }) as GuessArtGameRecord;
-const names = (g: GuessArtGameRecord) => [g.name, ...g.players.map((p) => p.name)];
+const game = (name: string | undefined, ...players: string[]) => ({
+  id: 'g',
+  name,
+  updatedAt: '2026-12-01T00:00:00.000Z',
+  players: players.map((n, i) => ({ id: `p${i}`, name: n })),
+});
+const names = (g: ReturnType<typeof game>) => [g.name, ...g.players.map((p) => p.name)];
 
 afterEach(() => unsentNames.clear('g'));
 
@@ -35,7 +33,7 @@ it('leaves a game alone that has the names, after they were sent, and when no na
   unsentNames.note(game('Old', 'Anna', 'Ben'), received);
   expect(unsentNames.applyTo(received)).toBe(received);
   unsentNames.clear('g');
-  unsentNames.note(received, { ...received, status: 'drawing' });
+  unsentNames.note(received, { ...received, updatedAt: '2026-12-02T00:00:00.000Z' });
   const other = game('Other', 'A', 'B');
   expect(unsentNames.applyTo(other)).toBe(other);
 });

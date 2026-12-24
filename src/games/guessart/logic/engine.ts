@@ -21,7 +21,6 @@ import {
   upsertGame,
   createInitialRound,
 } from './repository';
-import { unsentNames } from './unsentNames';
 import type {
   GameSnapshot,
   PlayerIdentity,
@@ -43,6 +42,7 @@ import {
   applyPlayerChange,
   mergeSnapshotPlayers,
   type PlayerChange,
+  unsentNames,
 } from '../../../modules/player-management';
 
 const DEFAULT_SCENE = JSON.stringify({ elements: [], appState: {}, files: {} });

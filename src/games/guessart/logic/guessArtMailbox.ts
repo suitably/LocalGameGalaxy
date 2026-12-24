@@ -1,7 +1,7 @@
+import { unsentNames } from '../../../modules/player-management';
 import { LastStatePublisher, MqttMailboxService } from '../../../modules/sync';
 import { LocalGameEngine } from './engine';
 import type { GameSnapshot } from './types';
-import { unsentNames } from './unsentNames';
 
 export const guessArtMailbox = new MqttMailboxService<GameSnapshot>({
   topicPrefix: 'lgg/ga',

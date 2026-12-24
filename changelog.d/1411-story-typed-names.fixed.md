@@ -1,0 +1,1 @@
+- **Storyteller, "Play over days": a story or player name changed right after opening the app is no longer lost when a newer turn arrives** (#1411).

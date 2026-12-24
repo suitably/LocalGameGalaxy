@@ -1,12 +1,19 @@
 /**
- * Names typed on this device that the other phones do not have yet [ID: GUESSART-UNSENT-NAMES]
+ * Names typed on this device that the other phones do not have yet [ID: MODULES-UNSENT-NAMES]
  *
- * A changed name waits until this device has read the state the broker keeps (`guessArtPublisher`).
+ * For games over days: a changed name waits until this device has read the state the broker keeps
+ * (`LastStatePublisher`).
  * That state may be newer and replace the stored game, names included; seats carry their own time
  * and survive this, names do not. They are therefore put into it again until they were sent.
  * Kept in memory only: a name typed just before the app closes can still lose against newer moves.
  */
-import type { GuessArtGameRecord } from './types';
+interface NamedGame {
+  /** Unique among the games of all kinds. */
+  id: string;
+  name?: string;
+  updatedAt: string;
+  players: { id: string; name: string }[];
+}
 
 interface UnsentNames {
   /** `null`: the game's name was not changed. */
@@ -18,7 +25,7 @@ const unsent = new Map<string, UnsentNames>();
 
 export const unsentNames = {
   /** Remembers the names that differ between the stored game and its changed version. */
-  note(before: GuessArtGameRecord, after: GuessArtGameRecord): void {
+  note(before: NamedGame, after: NamedGame): void {
     const names = unsent.get(after.id) ?? { game: null, players: new Map<string, string>() };
     if (after.name !== before.name) names.game = { name: after.name };
     for (const player of after.players) {
@@ -29,7 +36,7 @@ export const unsentNames = {
   },
 
   /** A received game with this device's unsent names; `game` itself when it has them already. */
-  applyTo(game: GuessArtGameRecord): GuessArtGameRecord {
+  applyTo<G extends NamedGame>(game: G): G {
     const names = unsent.get(game.id);
     if (!names) return game;
     const name = names.game ? names.game.name : game.name;

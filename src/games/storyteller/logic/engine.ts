@@ -24,6 +24,7 @@ import {
   applyPlayerChange,
   mergeSnapshotPlayers,
   type PlayerChange,
+  unsentNames,
 } from '../../../modules/player-management';
 
 export const isStorySnapshotNewer = (
@@ -87,9 +88,10 @@ export const LocalStoryEngine = {
     const updatedGame = await updateStoryGame(gameId, (current) => {
       const name = payload.name !== undefined ? payload.name.trim() || undefined : current.name;
       const players = applyPlayerChange(current.players, payload.players ?? []);
-      return name === current.name && players === current.players
-        ? current
-        : { ...current, name, players };
+      if (name === current.name && players === current.players) return current;
+      const changed = { ...current, name, players };
+      unsentNames.note(current, changed);
+      return changed;
     });
 
     const entries = await fetchEntriesForGame(gameId);
@@ -217,12 +219,18 @@ export const LocalStoryEngine = {
     // Compared and merged with the story as stored at the write: a player may be renamed or
     // invited here at this moment.
     let isNewer!: boolean;
+    let renamed = false;
     let merged!: ReturnType<typeof mergeSnapshotPlayers<StoryPlayer>>;
     const game = await replaceStoryGame(existing.id, (current) => {
       isNewer = isStorySnapshotNewer(snapshot, current, existingEntries);
       // Story entries come from a newer snapshot; each player's seat from whichever side changed it last.
       merged = mergeSnapshotPlayers(current.players || [], snapshot.game.players || [], isNewer);
-      if (isNewer) return { ...snapshot.game, players: merged.players };
+      if (isNewer) {
+        const incoming = { ...snapshot.game, players: merged.players };
+        const named = unsentNames.applyTo(incoming);
+        renamed = named !== incoming;
+        return named;
+      }
       // An older snapshot may still carry a newer seat (a player joined or was invited).
       return merged.changed
         ? { ...current, players: merged.players, updatedAt: new Date().toISOString() }
@@ -238,7 +246,13 @@ export const LocalStoryEngine = {
       for (const entry of entries) {
         await upsertEntry(entry);
       }
-      return { game, entries, updated: true, joined: merged.joined, ahead: merged.ahead };
+      return {
+        game,
+        entries,
+        updated: true,
+        joined: merged.joined,
+        ahead: merged.ahead || renamed,
+      };
     }
     const entries = existingEntries;
     const ahead =
