@@ -11,7 +11,8 @@ interface UseAutostartPlaybackProps {
   initialTime?: number;
   isPassive: boolean;
   ready: boolean;
-  consentPending: boolean;
+  /** A question to the host is open (YouTube videos, who sings). */
+  isHeld: boolean;
   contentLoading: boolean;
   parsedSong: SongWithNotes | null;
   isFinished: boolean;
@@ -28,7 +29,7 @@ export function useAutostartPlayback({
   initialTime,
   isPassive,
   ready,
-  consentPending,
+  isHeld,
   contentLoading,
   parsedSong,
   isFinished,
@@ -44,7 +45,7 @@ export function useAutostartPlayback({
       !hasStartedRef.current &&
       !isPassive &&
       ready &&
-      !consentPending &&
+      !isHeld &&
       !contentLoading &&
       parsedSong &&
       audioSrc &&
@@ -76,7 +77,7 @@ export function useAutostartPlayback({
     }
   }, [
     ready,
-    consentPending,
+    isHeld,
     contentLoading,
     parsedSong,
     audioSrc,

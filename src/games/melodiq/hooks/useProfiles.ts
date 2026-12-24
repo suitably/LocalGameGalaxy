@@ -14,6 +14,21 @@ interface ProfilesState {
   unsaved: boolean;
 }
 
+const createDefaultProfile = (t: TFunction): UserProfile => ({
+  id: generateUUID(),
+  name: t('melodiq.profiles.default_name', { n: 1 }),
+  hue: 190,
+});
+
+/** The stored profiles; creates and stores the default one when none is left. */
+export function loadOrCreateProfiles(t: TFunction): UserProfile[] {
+  const stored = readList(STORAGE_KEYS.PROFILES, isProfileEntry);
+  if (stored?.length) return stored;
+  const created = [createDefaultProfile(t)];
+  storage.setJson(STORAGE_KEYS.PROFILES, created);
+  return created;
+}
+
 const loadInitialData = (t: TFunction): ProfilesState => {
   const storedProfiles = readList(STORAGE_KEYS.PROFILES, isProfileEntry);
 
@@ -52,11 +67,7 @@ const loadInitialData = (t: TFunction): ProfilesState => {
   }
 
   // Fresh Start: Create Default Profile
-  const defaultId = generateUUID();
-  return {
-    profiles: [{ id: defaultId, name: t('melodiq.profiles.default_name', { n: 1 }), hue: 190 }],
-    unsaved: true,
-  };
+  return { profiles: [createDefaultProfile(t)], unsaved: true };
 };
 
 /**

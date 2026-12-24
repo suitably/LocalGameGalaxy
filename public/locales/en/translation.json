@@ -3972,6 +3972,19 @@
     "openHub": "Open the game hub"
   },
   "melodiq": {
+    "singer_question": {
+      "title": "Who sings?",
+      "body": "There is no singer with a microphone yet, so nobody would be scored.",
+      "this_device": "Sing with this device’s microphone",
+      "lyrics_only": "Just show the lyrics",
+      "mic_denied": "The browser does not allow the microphone. Allow it in the browser’s site settings and try again, or connect a phone.",
+      "mic_unavailable": "No microphone could be opened on this device. Plug one in and try again, or connect a phone.",
+      "mic_on_next_song": "Microphone is on. The next song is scored.",
+      "no_singer": "No singer",
+      "nobody_scored": "Nobody was scored – connect a phone or switch on a microphone.",
+      "choose_singer": "Choose a singer",
+      "song_awaits_phone": "Your song has no singer yet. On the phone, tap the microphone next to the lyrics to sing along; then the song continues here."
+    },
     "youtube_consent": {
       "title": "Load YouTube videos?",
       "body": "Some songs use a YouTube video as background. Loading it sends your IP address to YouTube (Google). Without it, the fallback background shows instead.",

@@ -6,6 +6,7 @@ import type { MelodiqSessionCore } from '../hooks/useMelodiqSessionCore';
 import { SessionTopControls } from './SessionTopControls';
 import { SessionTransportControls } from './SessionTransportControls';
 import { SessionScoreOverlay } from './SessionScoreOverlay';
+import { NoSingerChip } from './NoSingerChip';
 import { NoAudioNotice } from './NoAudioNotice';
 import { SessionPauseOverlay } from './SessionPauseOverlay';
 import { SessionBackgroundMedia } from './SessionBackgroundMedia';
@@ -34,7 +35,7 @@ export const SessionStage: React.FC<SessionStageProps> = ({ session, core }) => 
   } = session;
   const { tvLayout, isPassive, isClient } = core.flags;
   const { settings, parsedSong, audioSrc, videoSrc, vocalsSrc, videoError, setVideoError } = core;
-  const { switchTrack, audioCtrl, players, scoringCtrl, handleSongEndBound } = core;
+  const { switchTrack, audioCtrl, players, scoringCtrl, handleSongEndBound, singerQuestion } = core;
   const { audioRef, vocalsRef } = audioCtrl;
   // Phone, host and TV alike: the header is a title card at song start and while paused.
   const chrome = useStageChrome(
@@ -100,6 +101,9 @@ export const SessionStage: React.FC<SessionStageProps> = ({ session, core }) => 
           progressLineRef={scoringCtrl.progressLineRef}
           isUIVisible={chrome.visible}
         />
+        {singerQuestion.canAsk && !singerQuestion.isOpen && (
+          <NoSingerChip onClick={singerQuestion.ask} />
+        )}
         {/* The TV mirrors the host and has no pointer; a phone without playback rights neither */}
         {!tvLayout && !(isClient && !onRequestTogglePlay) && (
           <SessionTransportControls
@@ -174,6 +178,7 @@ export const SessionStage: React.FC<SessionStageProps> = ({ session, core }) => 
         onExit={onExit}
         onResume={audioCtrl.resumeFromScore}
         setIsPausedForScore={audioCtrl.setIsPausedForScore}
+        onChooseSinger={singerQuestion.canAsk ? singerQuestion.ask : undefined}
       />
     </Box>
   );
