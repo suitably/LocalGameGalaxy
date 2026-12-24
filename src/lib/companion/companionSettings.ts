@@ -29,6 +29,16 @@ export function setHelperToken(token: string): void {
   storage.set(STORAGE_KEYS.HELPER_TOKEN, token);
 }
 
+/**
+ * True once a server was entered, paired or linked on this device. The default address with
+ * nothing stored for it is only a guess, so a failure there is no fault to report. The setup
+ * wizard stores a token before there is a server; that alone does not count.
+ */
+export function hasStoredServer(): boolean {
+  const url = storage.get(STORAGE_KEYS.HELPER_URL);
+  return Boolean(url) && (url !== DEFAULT_HELPER_URL || getHelperToken() !== '');
+}
+
 /** On unless explicitly switched off. */
 export function isHelperActive(): boolean {
   return storage.get(STORAGE_KEYS.HELPER_ACTIVE) !== 'false';

@@ -13,7 +13,6 @@ export { QueueProvider } from './hooks/QueueProvider';
 export { useProfiles } from './hooks/useProfiles';
 export { UserProfilesManager } from './components/UserProfilesManager';
 export { GameSettingsPanel } from './components/GameSettingsPanel';
-export { HelperConnection } from './components/HelperConnection';
 export { MicrophoneManager } from './audio/MicrophoneManager';
 export type { UserProfile, ActivePlayer } from './types';
 export { default as db } from './db';

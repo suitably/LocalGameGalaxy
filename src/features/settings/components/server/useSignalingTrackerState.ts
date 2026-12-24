@@ -2,9 +2,14 @@ import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAsyncResource } from '../../../../hooks/useAsyncResource';
 import { useTrackerConfig } from '../../../../lib/webrtc';
-import { getSignalingUrl, setSignalingUrl } from '../../../../lib/webrtc/signalingSettings';
+import {
+  getCustomSignalingUrl,
+  getSignalingUrl,
+  setSignalingUrl,
+} from '../../../../lib/webrtc/signalingSettings';
 
-type SignalingHealthStatus = 'idle' | 'checking' | 'online' | 'offline';
+/** `unused`: nothing answers and no address was entered, which is the normal case. */
+type SignalingHealthStatus = 'idle' | 'checking' | 'online' | 'offline' | 'unused';
 
 interface SignalingHealth {
   status: SignalingHealthStatus;
@@ -12,6 +17,7 @@ interface SignalingHealth {
 }
 
 async function fetchSignalingHealth(): Promise<SignalingHealth> {
+  const entered = getCustomSignalingUrl() !== '';
   const rawUrl = getSignalingUrl() || 'ws://localhost:8000';
   try {
     const parsed = new URL(rawUrl.replace(/^wss?:/i, 'http:'));
@@ -29,15 +35,15 @@ async function fetchSignalingHealth(): Promise<SignalingHealth> {
         details: data.service ? `${data.service} (Uptime: ${data.uptime || 0}s)` : 'Online',
       };
     }
-    return { status: 'offline', details: `HTTP ${res.status}` };
+    return { status: entered ? 'offline' : 'unused', details: entered ? `HTTP ${res.status}` : '' };
   } catch {
-    return { status: 'offline', details: '' };
+    return { status: entered ? 'offline' : 'unused', details: '' };
   }
 }
 
 export function useSignalingTrackerState() {
   const { t } = useTranslation();
-  const [customSignalingUrl, setCustomSignalingUrl] = useState(() => getSignalingUrl());
+  const [customSignalingUrl, setCustomSignalingUrl] = useState(getCustomSignalingUrl);
   // A changed URL shows "idle" until the next check; the check itself is derived (#846).
   const [urlChanged, setUrlChanged] = useState(false);
   const health = useAsyncResource<SignalingHealth>(fetchSignalingHealth, {
@@ -53,7 +59,11 @@ export function useSignalingTrackerState() {
   const healthDetails = health.loading
     ? t('settings.signaling_checking')
     : health.data.details ||
-      (health.data.status === 'offline' ? t('settings.signaling_no_response') : '');
+      (health.data.status === 'offline'
+        ? t('settings.signaling_no_response')
+        : health.data.status === 'unused'
+          ? t('settings.signaling_unused')
+          : '');
 
   // The lists the Melodiq host uses; it follows a change at once
   const trackers = useTrackerConfig('melodiq');

@@ -23,7 +23,8 @@ interface AppSettingsDetailProps {
 
 /** Detail pane of one fixed app settings group. */
 export const AppSettingsDetail: React.FC<AppSettingsDetailProps> = ({ section, highlight }) => {
-  useSettingsHighlight(highlight, [section]);
+  // Connectivity does this itself: its sections depend on the server's answer.
+  useSettingsHighlight(section === 'connectivity' ? undefined : highlight, [section]);
   const fallback = <LoadingState />;
 
   switch (section) {
@@ -34,7 +35,7 @@ export const AppSettingsDetail: React.FC<AppSettingsDetailProps> = ({ section, h
     case 'connectivity':
       return (
         <Suspense fallback={fallback}>
-          <ServerSettingsCategory autoFocusUsdb={highlight === 'usdb'} />
+          <ServerSettingsCategory highlight={highlight} />
         </Suspense>
       );
     case 'notifications':
