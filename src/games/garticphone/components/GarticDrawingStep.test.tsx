@@ -12,9 +12,7 @@ vi.mock('../../../modules/drawing', () => ({
 }));
 
 const render = (promptText: string) =>
-  renderToString(
-    <GarticDrawingStep promptText={promptText} authorName="Mia" onSubmitDrawing={() => {}} />,
-  );
+  renderToString(<GarticDrawingStep promptText={promptText} onSubmitDrawing={() => {}} />);
 
 const LANDSCAPE = '(orientation: landscape) and (max-height: 500px)';
 
@@ -36,10 +34,9 @@ const withoutLandscapeRules = (html: string): string =>
     .join('');
 
 describe('GarticDrawingStep', () => {
-  it('shows the prompt, its author and the canvas', () => {
+  it('shows the prompt and the canvas', () => {
     const html = render('A cat on a unicycle');
     expect(html).toContain('A cat on a unicycle');
-    expect(html).toContain('Mia');
     expect(html).toContain('guessart.drawWordPrompt');
     expect(html).toContain('data-testid="canvas"');
   });

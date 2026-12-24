@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Box, Button, Paper, TextField, Typography } from '@mui/material';
 import EditNoteRoundedIcon from '@mui/icons-material/EditNoteRounded';
 import SendRoundedIcon from '@mui/icons-material/SendRounded';
 import CasinoRoundedIcon from '@mui/icons-material/CasinoRounded';
 import { useTranslation } from 'react-i18next';
+import { nextIdea } from '../logic/ideas';
 
 interface GarticPromptStepProps {
   playerName: string;
@@ -18,12 +19,13 @@ export const GarticPromptStep: React.FC<GarticPromptStepProps> = ({
 }) => {
   const { t } = useTranslation();
   const [promptText, setPromptText] = useState('');
+  const lastIdea = useRef('');
 
   const handleRandom = () => {
-    const suggestions = t('guessart.promptSuggestions', { returnObjects: true }) as unknown;
-    if (!Array.isArray(suggestions) || suggestions.length === 0) return;
-    const random = suggestions[Math.floor(Math.random() * suggestions.length)];
-    if (typeof random === 'string') setPromptText(random);
+    const ideas = t('gartic.ideas', { returnObjects: true }) as unknown;
+    if (!Array.isArray(ideas) || ideas.length === 0) return;
+    lastIdea.current = nextIdea(ideas, lastIdea.current);
+    setPromptText(lastIdea.current);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
