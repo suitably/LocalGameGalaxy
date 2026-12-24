@@ -14,8 +14,3 @@ def test_redacts_codes_and_tokens_in_links():
 
 def test_redacts_the_run_token_anywhere():
     assert output.redact("auth failed for tok-1", token="tok-1") == "auth failed for [hidden]"
-
-
-def test_last_error_skips_blank_lines():
-    assert output.last_error(["first", "Error: boom", "  ", ""]) == "Error: boom"
-    assert output.last_error([]) == ""

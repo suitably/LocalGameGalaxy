@@ -6,13 +6,17 @@ import pytest
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, Gio, GLib, GObject  # noqa: E402
-from test_supervisor import make_supervisor, run_until  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GObject  # noqa: E402
+from test_supervisor import make_supervisor, run_until, spin_until  # noqa: E402
 
 from ludus.server import command  # noqa: E402
 from ludus.server.supervisor import State, Supervisor  # noqa: E402
 
 pytestmark = pytest.mark.skipif(Gdk.Display.get_default() is None, reason="no display")
+
+
+_ROOMS_ON = "Friends on this Wi-Fi join with one scan"
+_ROOMS_OFF = "Not available on this system"
 
 
 def _fail():
@@ -23,7 +27,7 @@ def _no_process(*_args):
     raise AssertionError("demo mode started a process")
 
 
-def test_a_failed_start_shows_the_reason_and_blocks_open_game(tmp_path, monkeypatch):
+def test_a_failed_start_says_so_in_plain_words_and_blocks_open_game(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
     Adw.init()
     from ludus.window import Window
@@ -37,17 +41,31 @@ def test_a_failed_start_shows_the_reason_and_blocks_open_game(tmp_path, monkeypa
 
     assert supervisor.state is State.FAILED
     assert window._banner.get_revealed()
-    assert window._banner.get_title() == "Node.js is not installed"
+    assert window._banner.get_title() == "The server could not start"
+    assert window._headline.title.get_label() == "Stopped"
+    assert window._headline.line.get_label() == "The server log says why"
+    assert "Node.js is not installed" in supervisor.log[-1]
     assert not window._switch.get_active()
     assert not window._open.get_sensitive()
 
 
-def spin_until(reached, timeout=20):
-    context = GLib.MainContext.default()
-    end = GLib.get_monotonic_time() + timeout * GLib.USEC_PER_SEC
-    while not reached():
-        assert GLib.get_monotonic_time() < end, "timed out"
-        context.iteration(False)
+@pytest.mark.parametrize(
+    "state, title",
+    [
+        (State.STOPPED, "Stopped"),
+        (State.STARTING, "Starting…"),
+        (State.RUNNING, "Ready to Play"),
+        (State.FAILED, "Stopped"),
+    ],
+)
+def test_the_headline_says_whether_friends_can_play(state, title):
+    Adw.init()
+    from ludus.headline import Headline
+
+    headline = Headline()
+    headline.show_state(state)
+    assert headline.title.get_label() == title
+    assert headline.line.get_label()
 
 
 def test_downloads_show_while_the_server_runs(tmp_path, monkeypatch):
@@ -129,8 +147,9 @@ def test_demo_mode_shows_fixed_data_and_starts_no_process(tmp_path, monkeypatch)
     assert window._downloads.get_sensitive()
     assert window._downloads.get_subtitle() == "1 running, 1 waiting, 1 done"
     assert not window._monitor.polling
+    assert window._headline.title.get_label() == "Ready to Play"
     assert window._rooms.get_visible()
-    assert window._rooms.get_subtitle() == "On (UDP 47800)"
+    assert window._rooms.get_subtitle() == _ROOMS_ON
     assert window._open.get_sensitive()
     library.set_music_dir(tmp_path / "elsewhere")
     assert not list(tmp_path.iterdir())
@@ -167,14 +186,13 @@ def _rooms_window(tmp_path, monkeypatch, answers, env):
     return window, supervisor
 
 
-_OFF = {"available": False, "udp_port": None}
-_ON = {"available": True, "udp_port": 47800}
 _HELPER = {"ROOM_LISTENER_BIN": "/usr/bin/nexumia-listener"}
 
 
 def test_direct_party_rooms_on_and_hidden_when_stopped(tmp_path, monkeypatch):
-    window, supervisor = _rooms_window(tmp_path, monkeypatch, iter([_ON]), _HELPER)
-    assert window._rooms.get_subtitle() == "On (UDP 47800)"
+    window, supervisor = _rooms_window(tmp_path, monkeypatch, iter([True]), _HELPER)
+    assert window._rooms.get_subtitle() == _ROOMS_ON
+    assert not supervisor.log
 
     supervisor._set(State.STOPPED, "")
 
@@ -182,19 +200,25 @@ def test_direct_party_rooms_on_and_hidden_when_stopped(tmp_path, monkeypatch):
 
 
 def test_direct_party_rooms_off_without_the_helper(tmp_path, monkeypatch):
-    window, _ = _rooms_window(tmp_path, monkeypatch, iter([_OFF]), {})
-    assert window._rooms.get_subtitle() == "Off: helper not installed"
+    window, supervisor = _rooms_window(tmp_path, monkeypatch, iter([False]), {})
+    assert window._rooms.get_subtitle() == _ROOMS_OFF
+    assert list(supervisor.log) == [
+        "[Party Games] No direct party rooms: the room listener is not installed"
+    ]
 
 
 def test_direct_party_rooms_waits_for_a_starting_helper(tmp_path, monkeypatch):
-    window, _ = _rooms_window(tmp_path, monkeypatch, iter([_OFF, _ON]), _HELPER)
+    window, _ = _rooms_window(tmp_path, monkeypatch, iter([False, True]), _HELPER)
     assert window._rooms.get_subtitle() == "Checking…"
-    spin_until(lambda: window._rooms.get_subtitle() == "On (UDP 47800)")
+    spin_until(lambda: window._rooms.get_subtitle() == _ROOMS_ON)
 
 
 def test_direct_party_rooms_off_when_the_helper_never_reports(tmp_path, monkeypatch):
-    window, _ = _rooms_window(tmp_path, monkeypatch, iter([_OFF] * 10), _HELPER)
-    spin_until(lambda: window._rooms.get_subtitle() == "Off: helper not running")
+    window, supervisor = _rooms_window(tmp_path, monkeypatch, iter([False] * 10), _HELPER)
+    spin_until(lambda: window._rooms.get_subtitle() == _ROOMS_OFF)
+    assert list(supervisor.log) == [
+        "[Party Games] No direct party rooms: the room listener is not running"
+    ]
 
 
 def test_a_running_state_without_a_server_process_is_not_polled():

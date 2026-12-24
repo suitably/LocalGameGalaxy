@@ -14,6 +14,7 @@ verified:
 sources:
   - 'linux/ludus/main.py'
   - 'linux/ludus/window.py'
+  - 'linux/ludus/headline.py'
   - 'linux/ludus/demo.py'
   - 'linux/ludus/server/command.py'
   - 'linux/ludus/server/supervisor.py'
@@ -37,7 +38,9 @@ Why it exists and why it is built this way: [ADR-0012](../adr/0012-linux-host-ap
 
 ## 1. What it does
 
-One window (`ludus/window.py`): a "Run Server" switch with the state, the server's address in the local network, a "Direct Party Rooms" row while the server runs (`GET /api/room-listener`: "On (UDP <port>)", "Off: helper not installed", or "Off: helper not running" after 10 tries), the server log (pushed page, `log_page.py`), the song folder with its free space, the downloads (row with counts; §1a), and the bottom button **Open Game**. The app starts the server when its window first opens and stops it when the app ends (also on SIGTERM, SIGINT and SIGHUP).
+One window (`ludus/window.py`), from top to bottom: the headline (`ludus/headline.py`: "Ready to Play", "Starting…" or "Stopped", with one line below), a "Run Server" switch, the server's address in the local network, a "Direct Party Rooms" row while the server runs (`GET /api/room-listener`), the song folder with its free space, the downloads (row with counts; §1a), the server log (pushed page, `log_page.py`), and the bottom button **Open Game**. The app starts the server when its window first opens and stops it when the app ends (also on SIGTERM, SIGINT and SIGHUP).
+
+The "Direct Party Rooms" row says "Friends on this Wi-Fi join with one scan" or, when the room listener is not installed or has not reported after 10 tries, "Not available on this system". Which of the two it was is a line in the server log; the UDP port is there too, printed by the server (`[RoomListener] ready on UDP <port>`).
 
 ## 1a. Downloads
 
@@ -61,7 +64,7 @@ Environment of the server process ([config sources](../../server/src/core/config
 
 **Master token.** The app creates a new random master token for every server start and keeps it in memory only. It is never written to a file, a setting or the log. Paired browsers keep working across restarts because they hold their own API keys, which the server stores in its `config.json`.
 
-A failed start or a crash shows an `AdwBanner` with the reason (missing Node, missing server, or the server's last log line) and a "Start Again" button.
+A failed run shows an `AdwBanner` with a "Start Again" button: "The server could not start" (it never answered `/health`) or "The server stopped unexpectedly" (it had been running). The reason (missing Node, missing server, the spawn error, no answer in time, the exit code or signal) is a line in the server log that starts with `[Party Games]` (`Supervisor.note`), next to what the server printed.
 
 ## 3. Opening the game
 
