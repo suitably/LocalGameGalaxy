@@ -28,7 +28,16 @@ export const checkHunterDeath = (state: GameState, newVictimIds: string[]): Game
   };
 };
 
-/** KILL_PLAYER: kills the player and lovers, then ends the game or advances the phase. */
+/**
+ * Wins of a vote that a hunter's shot cannot change or must not delay: the angel's (only the vote
+ * knows it), and those with no wolf left to hit.
+ */
+const WINS_BEFORE_SHOT: GameState['winner'][] = ['ANGEL', 'VILLAGERS', 'NOBODY'];
+
+/**
+ * KILL_PLAYER: kills the player and lovers, then ends the game or advances the phase. A hunter
+ * among them shoots first; `hunterShot` checks for a winner afterwards.
+ */
 export const killPlayer = (
   state: GameState,
   action: Extract<Action, { type: 'KILL_PLAYER' }>,
@@ -43,8 +52,10 @@ export const killPlayer = (
   // Check win conditions
   const allRoles = [...DEFAULT_ROLES, ...state.customRoles];
   const winner = getWinningFaction(newPlayers, allRoles, state.phase, state.round, victims);
+  const shotFirst =
+    !WINS_BEFORE_SHOT.includes(winner) && checkHunterDeath(state, victims).phase === 'HUNTER_SHOT';
 
-  if (winner) {
+  if (winner && !shotFirst) {
     return {
       ...state,
       players: newPlayers,
