@@ -10,7 +10,7 @@ generated:
   by: previous-agent
 verified:
   at: 2026-12-24
-  method: '2026-12-24: uses per game in section 5 written from the code (#1404); 2026-12-24: nightTurn in sections 3.1 and 3.3 written from the code (#1403); 2026-12-24: order of hunter shot and win check in section 4 checked against logic/deathResolution.ts (#1384); 2026-12-24: calling order in section 3.3 written from the code (#1383); 2026-12-22: sections 3.3 (protection), 4 and 6a (skipping) checked against logic/ (#1175); 2026-11-16: component tree in section 2 re-checked against src/games/werewolf/components with ls and grep; other sections not re-verified since the 2026-10-18 audit; 2026-11-22: section 6a written from the party-room code'
+  method: '2026-12-24: hunter shot at dawn in sections 3.2, 3.3 and 4 written from the code (#1406); 2026-12-24: uses per game in section 5 written from the code (#1404); 2026-12-24: nightTurn in sections 3.1 and 3.3 written from the code (#1403); 2026-12-24: order of hunter shot and win check in section 4 checked against logic/deathResolution.ts (#1384); 2026-12-24: calling order in section 3.3 written from the code (#1383); 2026-12-22: sections 3.3 (protection), 4 and 6a (skipping) checked against logic/ (#1175); 2026-11-16: component tree in section 2 re-checked against src/games/werewolf/components with ls and grep; other sections not re-verified since the 2026-10-18 audit; 2026-11-22: section 6a written from the party-room code'
 ---
 
 # Werewolf Game Module Architecture
@@ -82,7 +82,10 @@ stateDiagram-v2
     DAY --> VOTING : NEXT_PHASE
     VOTING --> NIGHT : NEXT_PHASE (if no winner)
     VOTING --> HUNTER_SHOT : (if Hunter is eliminated)
-    HUNTER_SHOT --> NIGHT : (after shot)
+    NIGHT --> HUNTER_SHOT : (if Hunter died at night)
+    HUNTER_SHOT --> NIGHT : (after a shot in the vote)
+    HUNTER_SHOT --> DAY : (after a shot at dawn)
+    HUNTER_SHOT --> GAME_OVER : (win condition met by or after the shot)
     VOTING --> GAME_OVER : (win condition met)
     NIGHT --> GAME_OVER : (win condition met during night)
 ```
@@ -98,14 +101,14 @@ Night actions are **collected during the NIGHT phase** and **resolved atomically
 3. Witch HEAL overrides a kill. Witch KILL is applied. Each potion works once per game: the engine (`nightActions/killActions.ts`) spends it on use, the poison also when the target is not at home.
 4. Black Werewolf INFECT is applied.
 5. Pyromaniac BURN is applied to all oiled targets.
-6. Death cascade: Lovers die together, Hunter triggers `HUNTER_SHOT` phase.
-7. Win conditions are evaluated after all deaths are resolved.
+6. Death cascade: Lovers die together.
+7. Win conditions are evaluated after all deaths are resolved; a Hunter among the dead triggers the `HUNTER_SHOT` phase first where the shot can matter (section 4).
 
 ---
 
 ## 4. Win Condition Logic (`utils.ts`)
 
-`getWinningFaction()` evaluates after every player death. The first match wins. A hunter who dies shoots before the check, at night and in the vote; in the vote only a win of the Angel, the Villagers or Nobody ends the game without the shot (`killPlayer` in `logic/deathResolution.ts`, #1384).
+`getWinningFaction()` evaluates after every player death. The first match wins. A hunter who dies shoots before the check, at night and in the vote; only a win of the Angel (vote only), the Villagers or Nobody ends the game without the shot (`shootsFirst` in `logic/deathResolution.ts`, #1384, #1406).
 
 | Order | Faction            | Win condition                                              |
 | ----- | ------------------ | ---------------------------------------------------------- |

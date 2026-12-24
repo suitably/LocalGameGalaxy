@@ -182,6 +182,16 @@ describe('werewolf room', () => {
     expect(state.game.winner).toBe('VILLAGERS');
   });
 
+  it('ends the game at dawn without a shot when the last wolf died with the hunter', () => {
+    const state = run(
+      seeAll(started(['WEREWOLF', 'HUNTER', 'WITCH', 'VILLAGER'])),
+      { type: 'NIGHT_ACTION', playerId: 'host', action: { type: 'KILL', targetId: 'b' } },
+      { type: 'NIGHT_ACTION', playerId: 'c', action: { type: 'KILL', targetId: 'host' } },
+    );
+    expect(state.game).toMatchObject({ phase: 'GAME_OVER', winner: 'VILLAGERS' });
+    expect(werewolfRoomView(state, null).hunter).toBeNull();
+  });
+
   it('lets a hunter who is voted out shoot before the wolves win by parity', () => {
     const night = seeAll(started(['WEREWOLF', 'HUNTER', 'VILLAGER', 'VILLAGER']));
     const vote = toVote(
