@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { storage } from '../../../lib/storage';
-import { DAILY_STORAGE_PREFIX, normalizeWordleLang } from '../logic/wordleStorage';
+import { DAILY_STORAGE_PREFIX, normalizeWordleLang } from '../logic/dailyKey';
 import { wordleEngine } from '../logic/wordleEngine';
 import type { EvaluatedLetter, WordleState } from '../logic/types';
 

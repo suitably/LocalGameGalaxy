@@ -23,7 +23,7 @@ import { useTranslation } from 'react-i18next';
 import { useShareOrCopy } from '../../../modules/sharing/useShareOrCopy';
 import { wordleEngine } from '../logic/wordleEngine';
 import { displayedStreak } from '../logic/wordleSubmit';
-import { getTodayDateKey } from '../logic/wordleStorage';
+import { getTodayDateKey } from '../logic/dailyKey';
 import type { EvaluatedLetter, WordleGameMode, WordleStats } from '../logic/types';
 
 interface WordleStatsModalProps {

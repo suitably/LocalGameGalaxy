@@ -1,5 +1,5 @@
 /**
- * Groups and filters the hub's tiles: one section per area, tools last [ID: LOGIC-HUB-SECTIONS]
+ * The hub's tiles: the games played recently, then one section per area, tools last [ID: LOGIC-HUB-SECTIONS]
  */
 import { AREAS, type AreaDefinition } from '../../lib/areas';
 import type { CatalogEntry } from '../../lib/catalog/types';
@@ -27,4 +27,24 @@ export function hubSections<E extends CatalogEntry>(
   }));
   sections.push({ key: 'tools', entries: tools.filter(keep) });
   return sections.filter((s) => s.entries.length > 0);
+}
+
+/** One row of tiles on a phone. */
+const RECENT_SHOWN = 4;
+
+export interface RecentGame<E extends CatalogEntry> {
+  entry: E;
+  /** This device keeps a started game the tile goes on with. */
+  saved: boolean;
+}
+
+/** The entries of `ids` (newest first) that still have a tile, as many as fit one row. */
+export function recentGames<E extends CatalogEntry>(
+  ids: readonly string[],
+  entries: readonly E[],
+): RecentGame<E>[] {
+  return ids
+    .flatMap((id) => entries.find((e) => e.id === id) ?? [])
+    .slice(0, RECENT_SHOWN)
+    .map((entry) => ({ entry, saved: entry.hasSavedGame?.() ?? false }));
 }

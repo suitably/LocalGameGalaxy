@@ -58,6 +58,11 @@ export interface CatalogEntry {
      */
     route?: (ctx: PartyRouteContext) => string;
   };
+  /**
+   * Whether this device keeps a started, unfinished game that opens again with the tile (on the
+   * shared device); the hub then says "Continue". Built with `savedGame`.
+   */
+  hasSavedGame?: () => boolean;
 }
 
 export interface GameRouteDefinition {

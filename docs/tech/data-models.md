@@ -65,6 +65,8 @@ export interface CatalogEntry {
   listing: Listing;
   launch: { type: 'route'; route: string } | { type: 'tabletop' };
   party?: { gameType: PartyGameType; descKey?: string };
+  /** A started, unfinished game on this device (`savedGame`); the hub then says "Continue". */
+  hasSavedGame?: () => boolean;
 }
 
 export interface GameDefinition extends CatalogEntry {

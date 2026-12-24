@@ -5,6 +5,9 @@
  */
 import CasinoIcon from '@mui/icons-material/CasinoRounded';
 import { defineGame, lazyNamed } from '../../lib/catalog/defineGame';
+import { savedGame } from '../../lib/catalog/savedGame';
+import { STORAGE_KEYS } from '../../lib/storage';
+import { isRunningKniffelGame } from './logic/persistedState';
 
 const Page = lazyNamed(() => import('./index'), 'KniffelGame');
 
@@ -21,4 +24,5 @@ export const definition = defineGame({
   party: { gameType: 'kniffel' },
   icon: <CasinoIcon sx={{ fontSize: 72, mb: 2 }} />,
   component: <Page />,
+  hasSavedGame: savedGame(STORAGE_KEYS.KNIFFEL_CURRENT_GAME, isRunningKniffelGame),
 });

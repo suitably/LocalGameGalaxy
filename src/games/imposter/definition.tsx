@@ -5,6 +5,9 @@
  */
 import PersonSearchIcon from '@mui/icons-material/PersonSearchRounded';
 import { defineGame, lazyNamed } from '../../lib/catalog/defineGame';
+import { savedGame } from '../../lib/catalog/savedGame';
+import { STORAGE_KEYS } from '../../lib/storage';
+import { isSavedImposterRound } from './logic/savedRound';
 
 const Page = lazyNamed(() => import('./index'), 'ImposterEntry');
 
@@ -20,4 +23,5 @@ export const definition = defineGame({
   listing: 'hub',
   icon: <PersonSearchIcon sx={{ fontSize: 72, mb: 2 }} />,
   component: <Page />,
+  hasSavedGame: savedGame(STORAGE_KEYS.IMPOSTER_ROUND, isSavedImposterRound),
 });

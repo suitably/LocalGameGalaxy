@@ -7,6 +7,7 @@ import { GlobalHeader } from './GlobalHeader';
 import { FeedbackDialog } from '../feedback/FeedbackDialog';
 import { KeepAliveGames } from './KeepAliveGames';
 import { isKeepAlivePath } from './keepAliveRoutes';
+import { useRecordPlayed } from './useRecordPlayed';
 import { BackgroundPlayerProvider } from '../../context/BackgroundPlayerContext';
 import { SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP } from '../../lib/safeArea';
 
@@ -14,6 +15,7 @@ export const MainLayout: React.FC = () => {
   const location = useLocation();
   const { t } = useTranslation();
   const { headerHidden } = useHeaderLayout();
+  useRecordPlayed();
   // Prefix match: `/settings/games/<id>` is a scrolling settings page, not a game route.
   const isGame = location.pathname.startsWith('/games/') || location.pathname.startsWith('/party');
   // A keep-alive game renders in `KeepAliveGames`, which stays mounted when another page shows

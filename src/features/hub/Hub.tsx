@@ -1,20 +1,22 @@
 /**
- * The hub: the open party room and saved Stammtisch rooms first, then every game (the party room is a tile of the Party area) grouped by area, tools last (ADR-0011) [ID: COMP-HUB]
+ * The hub: the open party room and saved Stammtisch rooms first, the games played recently, then every game (the party room is a tile of the Party area) grouped by area, tools last (ADR-0011) [ID: COMP-HUB]
  */
 import React, { useState } from 'react';
 import { Typography, Box, useTheme } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { hubGames, hubTools } from '../../lib/catalog/views';
 import { areasFor } from '../../lib/areas';
+import { loadRecentGames } from '../../lib/recentGames';
 import { PWAInstallBanner } from '../../components/pwa';
 import { PlayModeSheet } from '../../components/common/PlayModeSheet';
 import nexumiaBanner from '../../assets/nexumia-banner.svg';
 import nexumiaBannerInk from '../../assets/nexumia-banner-ink.svg';
 import { HubAreaFilter, type AreaFilter } from './HubAreaFilter';
 import { HubSection } from './HubSection';
+import { HubRecentGames } from './HubRecentGames';
 import { HubOpenRoom } from './HubOpenRoom';
 import { HubStammtische } from './HubStammtische';
-import { hubSections } from './hubSections';
+import { hubSections, recentGames } from './hubSections';
 import { useHubOpen } from './useHubOpen';
 import { JoinRoomButton } from '../party/components/JoinRoomButton';
 import { useOpenPartyRoom } from '../party/hooks/useOpenPartyRoom';
@@ -33,8 +35,9 @@ export const Hub: React.FC = () => {
   const isLight = useTheme().palette.mode === 'light';
   const [selectedArea, setSelectedArea] = useState<AreaFilter>('all');
   const [ownDevices, setOwnDevices] = useState(false);
-  const { open, choosing, choose, close } = useHubOpen();
+  const { open, resume, choosing, choose, close } = useHubOpen();
   const openRoom = useOpenPartyRoom();
+  const [recent] = useState(() => recentGames(loadRecentGames(), [...GAMES, ...TOOLS]));
   const sections = hubSections(GAMES, TOOLS, selectedArea, ownDevices);
   const heading = (s: (typeof sections)[number]) =>
     s.area ? (selectedArea === 'all' ? t(s.area.labelKey) : undefined) : t('hub.sections.tools');
@@ -75,6 +78,8 @@ export const Hub: React.FC = () => {
       {openRoom && <HubOpenRoom room={openRoom} />}
       <HubStammtische openRoomId={openRoom?.roomId} />
 
+      <HubRecentGames games={recent} onOpen={open} onContinue={resume} />
+
       <HubAreaFilter
         areas={AREAS_WITH_GAMES}
         selected={selectedArea}
@@ -87,6 +92,7 @@ export const Hub: React.FC = () => {
         <HubSection
           key={s.key}
           title={heading(s)}
+          titleIsArea={!!s.area && selectedArea === 'all'}
           entries={s.entries}
           onOpen={open}
           footers={FOOTERS}

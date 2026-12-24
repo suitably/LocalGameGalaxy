@@ -20,6 +20,9 @@ export function useHubOpen() {
   const navigate = useNavigate();
   const [choosing, setChoosing] = useState<TableGameEntry | null>(null);
 
+  /** Back into a game saved on this device: nothing to ask, it lies on the shared device. */
+  const resume = (entry: CatalogEntry) => navigate(routeFor(toTableEntry(entry), 'shared_device'));
+
   const open = (entry: CatalogEntry) => {
     if (onSpieltisch(entry)) {
       const table = toTableEntry(entry);
@@ -37,5 +40,5 @@ export function useHubOpen() {
     setChoosing(null);
   };
 
-  return { open, choosing, choose, close: () => setChoosing(null) };
+  return { open, resume, choosing, choose, close: () => setChoosing(null) };
 }

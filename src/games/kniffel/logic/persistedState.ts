@@ -9,3 +9,7 @@ export function isSavedKniffelState(v: unknown): v is KniffelState {
   const players = (v as { players?: unknown }).players;
   return Array.isArray(players) && players.length > 0;
 }
+
+/** A started and unfinished game; the page also saves the empty sheet. */
+export const isRunningKniffelGame = (v: unknown): boolean =>
+  isSavedKniffelState(v) && !v.isGameOver && (v.rollCount > 0 || v.moveHistory?.length > 0);

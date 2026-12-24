@@ -1,13 +1,15 @@
 import { describe, it, expect, beforeEach, vi, beforeAll } from 'vitest';
 import {
+  DAILY_STORAGE_PREFIX,
+  getDailyStorageKey,
   getTodayDateKey,
   normalizeWordleLang,
-  getDailyStorageKey,
+} from './dailyKey';
+import {
   loadDailyGameState,
   saveDailyGameState,
   loadWordleStats,
   saveWordleStats,
-  DAILY_STORAGE_PREFIX,
 } from './wordleStorage';
 import { wordleEngine } from './wordleEngine';
 
