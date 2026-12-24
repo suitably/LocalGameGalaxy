@@ -118,7 +118,13 @@ export function whisperwordReducer(
       if (state.phase !== 'reveal') return state;
       const { word, index } = state;
       if (index + 1 < revealOrder(state.players).length) return { ...state, index: index + 1 };
-      return { ...round, phase: 'questions', word, answers: { yes: 0, no: 0, maybe: 0 } };
+      return {
+        ...round,
+        phase: 'questions',
+        word,
+        answers: { yes: 0, no: 0, maybe: 0 },
+        clock: { left: state.settings.timerSeconds, paused: false },
+      };
     }
     case 'answer': {
       if (state.phase !== 'questions') return state;
@@ -128,6 +134,8 @@ export function whisperwordReducer(
       }
       return { ...state, answers };
     }
+    case 'clock':
+      return state.phase === 'questions' ? { ...state, clock: action.clock } : state;
     case 'solved':
     case 'timeUp':
       if (state.phase !== 'questions') return state;

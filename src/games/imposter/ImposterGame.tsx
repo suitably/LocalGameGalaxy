@@ -17,6 +17,7 @@ import { useHeaderLayout } from '../../context/headerLayoutContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useLobbyPlayers } from '../../modules/player-management';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
+import { SavedRoundCard } from '../../components/games/SavedRoundCard';
 import { LoadingState } from '../../components/common/LoadingState';
 import { GameLayout } from '../../components/Layout/GameLayout';
 import { useInvitePlayers } from '../../modules/party';
@@ -78,12 +79,22 @@ export const ImposterGame: React.FC = () => {
     storage.set(STORAGE_KEYS.IMPOSTER_SEEN_INFO, 'true');
   }, []);
 
-  const { gameState, startGame, nextHandover, goToVoting, handleKick, resetGame } =
-    useImposterGameState(lobbyPlayers, i18n.language);
+  const {
+    gameState,
+    isWaiting,
+    continueRound,
+    startGame,
+    nextHandover,
+    saveClock,
+    goToVoting,
+    handleKick,
+    resetGame,
+  } = useImposterGameState(lobbyPlayers, i18n.language);
 
   useWakeLock(gameState.phase !== 'LOBBY');
 
   const renderPhase = () => {
+    if (isWaiting) return <SavedRoundCard onContinue={continueRound} onNewRound={resetGame} />;
     switch (gameState.phase) {
       case 'LOBBY':
         if (!isDbReady) {
@@ -115,6 +126,8 @@ export const ImposterGame: React.FC = () => {
         return (
           <GameTimer
             timerLength={gameState.timerLength}
+            clock={{ left: gameState.remainingTime, paused: gameState.isPaused }}
+            onClock={saveClock}
             onTimeUp={goToVoting}
             onEndEarly={goToVoting}
           />

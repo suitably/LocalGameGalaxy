@@ -1570,6 +1570,8 @@
       "restart": "Neu starten",
       "restart_title": "Partie neu starten?",
       "restart_message": "Alle Runden und Punkte dieser Partie werden gelöscht.",
+      "new_game": "Neues Spiel",
+      "new_game_title": "Neues Spiel beginnen?",
       "decrease_points": "Einen Punkt weniger für {{name}}",
       "increase_points": "Einen Punkt mehr für {{name}}",
       "phase_bidding": "Stichansage (Vorhersage)",
@@ -2453,6 +2455,12 @@
     "open": "{{name}} öffnen"
   },
   "common": {
+    "savedRound": {
+      "title": "Eine Runde läuft noch",
+      "hint": "Die Uhr steht. Rollen und Wort bleiben verdeckt.",
+      "continue": "Fortsetzen",
+      "new": "Neue Runde"
+    },
     "updateAvailable": "Eine neue Version ist verfügbar. Zum Fortfahren neu laden.",
     "reloadPage": "Neu laden",
     "defaultPlayerName": "Spieler {{no}}",
@@ -3447,6 +3455,7 @@
     "endGameBtn": "Beenden",
     "confirmEndGameTitle": "Spiel beenden?",
     "confirmEndGameDesc": "Möchtest du das aktuelle Spiel für alle verbundenen Spieler abbrechen und zum Party-Raum zurückkehren?",
+    "confirmEndGameNames": "Das Spiel endet auch für {{names}}.",
     "confirmEndTitle": "Spiel wirklich beenden?",
     "confirmEndDesc": "Das aktuelle Zeichen-Stille-Post Spiel wird für alle verbundenen Spieler abgebrochen und alle kehren zum Party-Raum zurück.",
     "shareLobby": "Party-Raum teilen",

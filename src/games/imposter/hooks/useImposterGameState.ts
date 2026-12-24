@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Player, GameState, DbCategory } from '../logic/types';
 import { pickWordPair } from '../logic/pickWordPair';
 import { clampImposterCount } from '../logic/imposterRoom';
+import { isRunningRound, isSavedImposterRound } from '../logic/savedRound';
+import type { CountdownClock } from '../../../hooks/usePausableCountdown';
+import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { shuffle } from '../../../lib/utils/shuffle';
 import { localId } from '../../../lib/secureRandom';
 
@@ -19,8 +22,21 @@ const INITIAL_STATE: GameState = {
   winner: null,
 };
 
+const loadRound = () =>
+  storage.getValidated(STORAGE_KEYS.IMPOSTER_ROUND, isSavedImposterRound, null);
+
+/**
+ * The round on this device. It is saved after every change; a round found in storage waits behind
+ * `isWaiting` until somebody continues it, so nobody sees an open card after a reload (#1374).
+ */
 export function useImposterGameState(lobbyPlayers: Array<{ name: string }>, language: string) {
-  const [gameState, setGameState] = useState<GameState>(INITIAL_STATE);
+  const [gameState, setGameState] = useState<GameState>(() => loadRound() ?? INITIAL_STATE);
+  const [isWaiting, setIsWaiting] = useState(() => isRunningRound(gameState));
+
+  useEffect(() => {
+    if (isRunningRound(gameState)) storage.setJson(STORAGE_KEYS.IMPOSTER_ROUND, gameState);
+    else storage.remove(STORAGE_KEYS.IMPOSTER_ROUND);
+  }, [gameState]);
 
   const startGame = async (setup: {
     categories: DbCategory[];
@@ -58,6 +74,7 @@ export function useImposterGameState(lobbyPlayers: Array<{ name: string }>, lang
       imposterCount,
       timerLength: setup.timerLength,
       remainingTime: setup.timerLength,
+      isPaused: false,
       currentPlayerIndex: 0,
       winner: null,
     });
@@ -85,7 +102,27 @@ export function useImposterGameState(lobbyPlayers: Array<{ name: string }>, lang
     }));
   };
 
-  const resetGame = () => setGameState(INITIAL_STATE);
+  const saveClock = ({ left, paused }: CountdownClock) =>
+    setGameState((prev) =>
+      prev.phase === 'TIMER' ? { ...prev, remainingTime: left, isPaused: paused } : prev,
+    );
 
-  return { gameState, startGame, nextHandover, goToVoting, handleKick, resetGame };
+  const continueRound = () => setIsWaiting(false);
+
+  const resetGame = () => {
+    setGameState(INITIAL_STATE);
+    setIsWaiting(false);
+  };
+
+  return {
+    gameState,
+    isWaiting,
+    continueRound,
+    startGame,
+    nextHandover,
+    saveClock,
+    goToVoting,
+    handleKick,
+    resetGame,
+  };
 }

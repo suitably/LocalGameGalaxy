@@ -11,15 +11,20 @@ import { STORAGE_KEYS } from '../../../lib/storage';
 import { StartGameBar } from '../../../components/games/StartGameBar';
 
 interface CardsLobbyProps {
+  /** The game played last, selected again. */
+  initialGameId?: string;
   onStartGame: (game: CardGameDefinition, players: string[]) => void;
 }
 
-export const CardsLobby: React.FC<CardsLobbyProps> = ({ onStartGame }) => {
+export const CardsLobby: React.FC<CardsLobbyProps> = ({
+  initialGameId = 'schwimmen',
+  onStartGame,
+}) => {
   const { t } = useTranslation();
   const theme = useTheme();
 
   const games = getAllCardGames();
-  const [selectedGameId, setSelectedGameId] = useState<string>('schwimmen');
+  const [selectedGameId, setSelectedGameId] = useState<string>(initialGameId);
 
   const {
     players: lobbyPlayers,

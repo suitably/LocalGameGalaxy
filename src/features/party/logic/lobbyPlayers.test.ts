@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PartyPlayer } from '../../../modules/party';
-import { isAloneInRoom, seatedCount } from './lobbyPlayers';
+import { isAloneInRoom, otherPlayerNames, seatedCount } from './lobbyPlayers';
 
 const player = (id: string, extra: Partial<PartyPlayer> = {}): PartyPlayer =>
   ({ id, name: id, isHost: false, ...extra }) as PartyPlayer;
@@ -26,5 +26,13 @@ describe('isAloneInRoom', () => {
     const members = [player('a'), player('b')];
     expect(isAloneInRoom(members, { isStammtisch: true, othersHere: false })).toBe(true);
     expect(isAloneInRoom(members, { isStammtisch: true, othersHere: true })).toBe(false);
+  });
+});
+
+describe('otherPlayerNames', () => {
+  it('leaves out this device, those who watch and those who are away', () => {
+    const players = [player('me'), player('a'), player('w', { spectator: true }), player('b')];
+    expect(otherPlayerNames(players, 'me', here)).toEqual(['a', 'b']);
+    expect(otherPlayerNames(players, 'me', (id) => id === 'b')).toEqual(['a']);
   });
 });
