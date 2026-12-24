@@ -14,6 +14,11 @@ interface WaitingForDrawerViewProps {
   game: GuessArtGameRecord;
   round: GuessArtRound;
   isHost?: boolean;
+  /**
+   * Live in a party room: this device's player. The page is open and the turn comes by itself,
+   * so nobody is asked about notifications; those are for games over days.
+   */
+  roomPlayerId?: string;
   onOpenShareLinks?: () => void;
   onClaimPlayer?: (playerId: string) => void;
 }
@@ -22,6 +27,7 @@ export const WaitingForDrawerView: React.FC<WaitingForDrawerViewProps> = ({
   game,
   round,
   isHost = false,
+  roomPlayerId,
   onOpenShareLinks,
   onClaimPlayer,
 }) => {
@@ -30,7 +36,9 @@ export const WaitingForDrawerView: React.FC<WaitingForDrawerViewProps> = ({
   const drawerName = drawer?.name || round.drawnByName || defaultPlayerName(1);
   const guesserName = guesser?.name || round.guesserName || defaultPlayerName(2);
 
-  const isLocalGuesser = guesser ? playerAssignment.isLocal(game, guesser.id) : false;
+  const isLocalGuesser =
+    guesser !== undefined &&
+    (roomPlayerId ? guesser.id === roomPlayerId : playerAssignment.isLocal(game, guesser.id));
 
   const handleClaim = () => {
     playerAssignment.claimTurnTemporary(game.id, round.drawnById);
@@ -81,25 +89,26 @@ export const WaitingForDrawerView: React.FC<WaitingForDrawerViewProps> = ({
         </Box>
 
         <Typography variant="h5" fontWeight={800} gutterBottom>
-          {t('guessart.waitingForDrawerTitle', { name: drawerName })}
+          {round.status === 'selecting'
+            ? t('guessart.spectatorChoosing', { name: drawerName })
+            : t('guessart.spectatorDrawing', { name: drawerName })}
         </Typography>
 
         <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
           {isLocalGuesser
             ? t('guessart.waitingForDrawerDescLocalGuesser', { name: drawerName })
-            : t('guessart.waitingForDrawerDescSpectator', {
-                drawer: drawerName,
-                guesser: guesserName,
-              })}
+            : t('guessart.waitingForDrawerDescSpectator', { guesser: guesserName })}
         </Typography>
 
         <Box display="flex" justifyContent="center" my={2}>
           <CircularProgress size={36} color="primary" />
         </Box>
 
-        <Box sx={{ mt: 2.5, textAlign: 'left', width: '100%' }}>
-          <PushNotificationBanner gameId={game.id} />
-        </Box>
+        {!roomPlayerId && (
+          <Box sx={{ mt: 2.5, textAlign: 'left', width: '100%' }}>
+            <PushNotificationBanner gameId={game.id} />
+          </Box>
+        )}
 
         {isHost && (
           <Box display="flex" justifyContent="center" alignItems="center" gap={1.5} mt={3}>

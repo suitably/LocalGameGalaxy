@@ -4,8 +4,7 @@
  * Back arrow = leave the game (homeAction), title = players/round or the secret word,
  * game actions = header menu items (phones: toggle stays visible, the rest in the burger menu).
  */
-import { defaultPlayerName } from '../../../lib/defaultPlayerName';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
 import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
@@ -13,11 +12,10 @@ import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import TransferWithinAStationRoundedIcon from '@mui/icons-material/TransferWithinAStationRounded';
 import PhonelinkRingRoundedIcon from '@mui/icons-material/PhonelinkRingRounded';
 import { useHeaderLayout, type MenuItem } from '../../../context/headerLayoutContextCore';
-import { GuessArtHeaderTitle } from '../components/GuessArtHeaderTitle';
 import { TemporaryTurnChip } from '../components/TemporaryTurnChip';
 import { gameNameOverride } from '../logic/gameNameOverride';
-import { getTurnPlayers } from '../logic/turnUtils';
 import type { GuessArtGameRecord, GuessArtRound } from '../logic/types';
+import { useGuessArtHeaderTitle } from './useGuessArtHeaderTitle';
 
 export interface GuessArtHeaderOptions {
   game: GuessArtGameRecord;
@@ -35,8 +33,7 @@ export interface GuessArtHeaderOptions {
 export function useGuessArtHeader(options: GuessArtHeaderOptions): void {
   const { game, round, isHost, isCurrentTurnLocal, isTemporaryTurn } = options;
   const { t } = useTranslation();
-  const { setHomeAction, setCustomHeaderTitle, setCustomHeaderActions, setMenuItems } =
-    useHeaderLayout();
+  const { setHomeAction, setCustomHeaderActions, setMenuItems } = useHeaderLayout();
 
   // Menu items are compared by label only, so their actions read the latest callbacks.
   const callbacks = useRef(options);
@@ -48,37 +45,17 @@ export function useGuessArtHeader(options: GuessArtHeaderOptions): void {
     setHomeAction(() => callbacks.current.onExit());
     return () => {
       setHomeAction(null);
-      setCustomHeaderTitle(null);
       setCustomHeaderActions(null);
       setMenuItems([]);
     };
-  }, [setHomeAction, setCustomHeaderTitle, setCustomHeaderActions, setMenuItems]);
+  }, [setHomeAction, setCustomHeaderActions, setMenuItems]);
 
-  const { drawer, guesser } = getTurnPlayers(game, round);
-  const currentDrawer = drawer?.name || round?.drawnByName || defaultPlayerName(1);
-  const currentGuesser = guesser?.name || round?.guesserName || defaultPlayerName(2);
-  const isDrawing = round?.status === 'drawing' || round?.status === 'selecting';
-  const switchName = isDrawing ? currentDrawer : currentGuesser;
-
-  const title = useMemo(
-    () =>
-      round ? (
-        <GuessArtHeaderTitle
-          game={game}
-          round={round}
-          isDrawing={isDrawing}
-          isCurrentTurnLocal={isCurrentTurnLocal}
-          currentDrawer={currentDrawer}
-          currentGuesser={currentGuesser}
-          effectiveGameName={gameNameOverride.getEffectiveGameName(game.id, game.name)}
-        />
-      ) : null,
-    [game, round, isDrawing, isCurrentTurnLocal, currentDrawer, currentGuesser],
+  const { currentTurnName: switchName } = useGuessArtHeaderTitle(
+    game,
+    round,
+    isCurrentTurnLocal,
+    gameNameOverride.getEffectiveGameName(game.id, game.name),
   );
-
-  useEffect(() => {
-    setCustomHeaderTitle(title);
-  }, [title, setCustomHeaderTitle]);
 
   useEffect(() => {
     setCustomHeaderActions(isTemporaryTurn ? <TemporaryTurnChip /> : null);

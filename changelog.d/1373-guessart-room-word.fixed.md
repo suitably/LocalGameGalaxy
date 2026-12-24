@@ -1,0 +1,1 @@
+- **GuessArt in a party room: the word stays in the header while you draw** (#1373), also a long one on a phone. The others see the round, who draws and who guesses, and whether the word is still being chosen; the question about notifications is gone there.
