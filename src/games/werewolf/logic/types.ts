@@ -108,6 +108,15 @@ export interface NightDecision {
   action: NightAction;
 }
 
+/** The night turn on one device, kept in the saved game so a reload does not call the roles again. */
+export interface NightTurn {
+  /** The role called last; its turn lasts until it is done, even if its action takes it off the list. */
+  role: Role;
+  done: boolean;
+  /** Custom roles: positions of the abilities already used in this turn. */
+  usedAbilities?: number[];
+}
+
 export interface Player {
   id: PlayerId;
   name: string;
@@ -129,6 +138,7 @@ export type Action =
   | { type: 'RESTORE_STATE'; state: GameState }
   | { type: 'SAVE_CUSTOM_ROLES'; roles: RoleDefinition[] }
   | { type: 'NIGHT_ACTION'; action: NightAction; role: Role }
+  | { type: 'NIGHT_TURN'; turn: NightTurn }
   | { type: 'HUNTER_SHOT'; targetId: string };
 
 export type GamePhase =
@@ -141,6 +151,8 @@ export interface GameState {
   currentTurnPlayerId: PlayerId | null;
   nightActionLog: string[];
   nightDecisions: NightDecision[];
+  /** Missing until the first role has acted or passed, and in games saved before #1403. */
+  nightTurn?: NightTurn;
   winner:
     | 'VILLAGERS'
     | 'WEREWOLVES'

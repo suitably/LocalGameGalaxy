@@ -48,6 +48,7 @@ const WerewolfGameContent: React.FC = () => {
     resetGame,
     saveCustomRoles,
     executeNightAction,
+    setNightTurn,
     executeHunterShot,
   } = useWerewolfGame();
 
@@ -92,8 +93,10 @@ const WerewolfGameContent: React.FC = () => {
           customRoles={gameState.customRoles}
           round={gameState.round}
           nightActionLog={gameState.nightActionLog}
+          turn={gameState.nightTurn}
           onNextPhase={nextPhase}
           onNightAction={executeNightAction}
+          onTurn={setNightTurn}
         />
       )}
 

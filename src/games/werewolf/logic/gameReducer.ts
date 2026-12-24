@@ -29,6 +29,7 @@ import { DEFAULT_ROLES } from './defaultRoles';
  * ### Night Action Collection
  * - `NIGHT_ACTION`: Each role submits one `NightDecision` per night turn. Actions are
  *   collected into `nightDecisions[]` and resolved atomically when NEXT_PHASE fires.
+ * - `NIGHT_TURN`: One device only: keeps which role was called last and whether it is done.
  *
  * ### Night Resolution Order (inside NEXT_PHASE, NIGHT→DAY)
  * 1. Guardian / Survivor protections applied.
@@ -163,6 +164,7 @@ export const gameReducer = (state: GameState, action: Action): GameState => {
         round: incrementRound ? state.round + 1 : state.round,
         nightActionLog: phase === 'NIGHT' ? [] : nightLog, // Clear log at start of night
         nightDecisions: phase === 'NIGHT' ? [] : state.nightDecisions, // Clear decisions at start of night
+        nightTurn: undefined, // Every night starts with the first role
       };
 
       if (phase === 'NIGHT') newState.players = transformAngel(state, newState.players, phase);
@@ -181,6 +183,9 @@ export const gameReducer = (state: GameState, action: Action): GameState => {
 
     case 'NIGHT_ACTION':
       return applyNightAction(state, action.action, action.role);
+
+    case 'NIGHT_TURN':
+      return { ...state, nightTurn: action.turn };
 
     case 'HUNTER_SHOT':
       return hunterShot(state, action);
