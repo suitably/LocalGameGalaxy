@@ -3,12 +3,15 @@ import {
   createElement,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
+  useState,
   type ReactNode,
 } from 'react';
 import {
   createClientPeerTransport,
   createHostPeerTransport,
+  type DisposableRoomTransport,
   type PeerClientLike,
   type RoomTransport,
 } from '../../../modules/room-game';
@@ -78,11 +81,25 @@ export function usePhoneRoom(): MelodiqRoomTransport | null {
   return useContext(PhoneRoomContext);
 }
 
-/** Host side: a host peer transport over the WebRTC manager; null without a manager. */
+/**
+ * Host side: a host peer transport over the WebRTC manager; null without a manager and in the
+ * first render with a new one. The effect that disposes the transport also creates it: StrictMode
+ * (`npm run dev`) runs cleanup and effect once more after a mount, and a transport from `useMemo`
+ * stayed disposed after that (#1275). A layout effect, so the transport is there before the paint.
+ */
 function useHostRoomTransport(): MelodiqRoomTransport | null {
   const { manager, partyId } = useWebRTC();
-  const transport = useMemo(() => (manager ? createHostPeerTransport(manager) : null), [manager]);
-  useEffect(() => () => transport?.dispose(), [transport]);
+  const [transport, setTransport] = useState<DisposableRoomTransport | null>(null);
+  useLayoutEffect(() => {
+    if (!manager) return;
+    const created = createHostPeerTransport(manager);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the transport listens on the manager from its creation on, so it must be created here
+    setTransport(created);
+    return () => {
+      created.dispose();
+      setTransport(null);
+    };
+  }, [manager]);
   return useMemo(
     () => (transport && partyId ? { transport, roomId: partyId, selfId: 'host' } : null),
     [transport, partyId],
