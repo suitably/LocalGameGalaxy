@@ -55,7 +55,7 @@ export function drawStrings(v: ViewContext): HitPoint {
     g.fillStyle = colors[i];
     g.font = `700 14px ${FONT_MONO}`;
     g.fillText(geo.strings[i], LABEL_X, y + 5);
-    if (v.isFocus) {
+    if (v.isFocus && v.keyLetters) {
       g.fillStyle = withAlpha(STAGE.ink, 0.45);
       g.font = `600 10px ${FONT_MONO}`;
       g.fillText(String(i + 1), LABEL_X + 14, y + 4);

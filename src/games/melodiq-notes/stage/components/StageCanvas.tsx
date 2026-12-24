@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Box } from '@mui/material';
 import { usePrefersReducedMotion } from '../../../../hooks/usePrefersReducedMotion';
+import { useComputerKeys } from '../../hooks/useComputerKeys';
 import type { StageEngine } from '../engine/StageEngine';
 import { keyAction } from '../logic/keyboardInput';
 import {
@@ -37,10 +38,11 @@ export function StageCanvas({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const size = useRef({ w: 0, h: 0 });
   const reducedMotion = usePrefersReducedMotion();
-  const live = useRef({ display, texts, reducedMotion });
+  const keyLetters = useComputerKeys();
+  const live = useRef({ display, texts, reducedMotion, keyLetters });
   useEffect(() => {
-    live.current = { display, texts, reducedMotion };
-  }, [display, texts, reducedMotion]);
+    live.current = { display, texts, reducedMotion, keyLetters };
+  }, [display, texts, reducedMotion, keyLetters]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -64,6 +66,7 @@ export function StageCanvas({
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       renderer.reducedMotion = live.current.reducedMotion;
+      renderer.keyLetters = live.current.keyLetters;
       renderer.draw(
         g,
         engine,

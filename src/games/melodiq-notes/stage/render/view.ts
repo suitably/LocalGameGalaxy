@@ -13,6 +13,8 @@ export interface ViewContext {
   beat: number;
   isFocus: boolean;
   idle: boolean;
+  /** Name the computer keys on the instrument; false on a touch device without a keyboard. */
+  keyLetters: boolean;
   texts: StageTexts;
 }
 
