@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   getHelperToken,
@@ -17,31 +17,52 @@ import {
 import { probeServer } from '../../../lib/companion/serverProbe';
 import { probeMessage } from '../serverStatusText';
 
+const readStored = () => ({
+  url: getHelperUrl(),
+  token: getHelperToken(),
+  enabled: isHelperActive(),
+});
+
 /**
  * Draft of the server connection. It is stored only once the server accepted it, so a typo never
- * replaces a connection that works.
+ * replaces a connection that works. A field nobody typed in follows the stored value; what was
+ * typed stays, whatever else changes on the page.
  */
 export function useServerConnectForm(prefillAddress: boolean, onConnected: () => void) {
   const { t } = useTranslation();
-  const [address, setAddress] = useState(() => (prefillAddress ? getHelperUrl() : ''));
-  const [token, setToken] = useState(getHelperToken);
-  const [enabled, setEnabled] = useState(isHelperActive);
+  const [stored, setStored] = useState(readStored);
+  const [addressDraft, setAddress] = useState<string | null>(null);
+  const [tokenDraft, setToken] = useState<string | null>(null);
+  const address = addressDraft ?? (prefillAddress ? stored.url : '');
+  const token = tokenDraft ?? stored.token;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // The setup wizard and pairing links store a connection of their own.
   useEffect(() => {
-    const reload = () => {
-      if (prefillAddress) setAddress(getHelperUrl());
-      setToken(getHelperToken());
-      setEnabled(isHelperActive());
-    };
+    const reload = () => setStored(readStored());
     window.addEventListener('server_connection_updated', reload);
     return () => window.removeEventListener('server_connection_updated', reload);
-  }, [prefillAddress]);
+  }, []);
 
-  /** Returns the message to show, or null when the connection is stored. */
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  /** Returns the message to show, or null when there is none. */
   const tryConnect = async (): Promise<string | null> => {
+    const before = readStored();
+    /** An answer that comes after the form was closed or another server was connected is dropped. */
+    const store = (url: string, key: string) => {
+      const now = readStored();
+      if (!mounted.current || now.url !== before.url || now.token !== before.token) return;
+      applyPairing(url, key);
+      onConnected();
+    };
     const input = parseServerInput(address);
     if (input.kind === 'invalid') return t('server.connect.invalid_address');
     const withHint = (url: string, message: string) =>
@@ -53,7 +74,7 @@ export function useServerConnectForm(prefillAddress: boolean, onConnected: () =>
       const { serverUrl } = input.request;
       const result = await redeemPairingCode(input.request, describeDevice(navigator.userAgent));
       if (result.status === 'paired') {
-        applyPairing(serverUrl, result.token);
+        store(serverUrl, result.token);
         return null;
       }
       return result.status === 'unreachable'
@@ -64,7 +85,7 @@ export function useServerConnectForm(prefillAddress: boolean, onConnected: () =>
     const key = input.token ?? token.trim();
     const probe = await probeServer(input.url, key);
     if (probe.status === 'connected') {
-      applyPairing(input.url, key);
+      store(input.url, key);
       return null;
     }
     const message = probeMessage(t, input.url, probe);
@@ -79,7 +100,6 @@ export function useServerConnectForm(prefillAddress: boolean, onConnected: () =>
     const message = await tryConnect();
     setBusy(false);
     setError(message);
-    if (message === null) onConnected();
   };
 
   const toggleEnabled = (next: boolean) => {
@@ -88,5 +108,15 @@ export function useServerConnectForm(prefillAddress: boolean, onConnected: () =>
     window.dispatchEvent(new Event('server_connection_updated'));
   };
 
-  return { address, setAddress, token, setToken, enabled, toggleEnabled, busy, error, connect };
+  return {
+    address,
+    setAddress,
+    token,
+    setToken,
+    enabled: stored.enabled,
+    toggleEnabled,
+    busy,
+    error,
+    connect,
+  };
 }

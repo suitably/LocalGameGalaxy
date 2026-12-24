@@ -35,6 +35,19 @@ describe('probeServer', () => {
     });
   });
 
+  it('checks the token on a server without Melodiq and Tabletop', async () => {
+    const drawpotOnly = (code: number) =>
+      server({
+        '/api/room-listener': () => new Response('{}', { status: code }),
+        '/health': json({ status: 'ok' }),
+      });
+    const probe = (code: number) => probeServer('http://nas', 'key', drawpotOnly(code));
+    expect(await probe(401)).toEqual({ status: 'unauthorized' });
+    expect(await probe(200)).toEqual({ status: 'connected', songs: null });
+    // A key without management rights is still a valid key.
+    expect(await probe(403)).toEqual({ status: 'connected', songs: null });
+  });
+
   it('tells a wrong token from other errors', async () => {
     const status = (code: number) =>
       server({ '/api/status': () => new Response('{}', { status: code }) });

@@ -28,6 +28,8 @@ const copyConnectionLink = () => {
 
 interface ServerConnectionProps {
   status: ServerStatus;
+  /** Ask the server again; called when the setup wizard closes, which may have started one. */
+  onRecheck: () => void;
   /** Open the setup wizard at once (deep links such as Melodiq's "Set up server"). */
   openSetup?: boolean;
 }
@@ -36,7 +38,11 @@ interface ServerConnectionProps {
  * The Nexumia server card [ID: COMP-SERVER-CONN]: one status line and the two ways to a server,
  * connecting to one that runs and setting one up. Red only for a server somebody set up.
  */
-export const ServerConnection: React.FC<ServerConnectionProps> = ({ status, openSetup }) => {
+export const ServerConnection: React.FC<ServerConnectionProps> = ({
+  status,
+  onRecheck,
+  openSetup,
+}) => {
   const { t } = useTranslation();
   const [setupOpen, setSetupOpen] = useState(Boolean(openSetup));
   // Until somebody opens or closes the form, it shows where there is something to correct.
@@ -45,6 +51,11 @@ export const ServerConnection: React.FC<ServerConnectionProps> = ({ status, open
   const failed = status.kind === 'failed';
   const formOpen = formToggled ?? failed;
   const knowsAddress = hasStoredServer() || status.kind === 'local';
+
+  const closeSetup = () => {
+    setSetupOpen(false);
+    onRecheck();
+  };
 
   return (
     <Paper id="settings-section-server-connection" tabIndex={-1} sx={settingsCardSx}>
@@ -101,13 +112,12 @@ export const ServerConnection: React.FC<ServerConnectionProps> = ({ status, open
 
       {formOpen && (
         <ServerConnectForm
-          key={String(knowsAddress)}
           id={FORM_ID}
           prefillAddress={knowsAddress}
           onConnected={() => setFormToggled(null)}
         />
       )}
-      <ServerSetupDialog open={setupOpen} onClose={() => setSetupOpen(false)} />
+      <ServerSetupDialog open={setupOpen} onClose={closeSetup} />
     </Paper>
   );
 };

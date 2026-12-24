@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useAsyncResource } from '../../../hooks/useAsyncResource';
 import {
   getHelperToken,
@@ -31,13 +31,29 @@ async function loadServerStatus(): Promise<ServerStatus> {
   return toServerStatus(url, hasStoredServer(), await probeServer(url, getHelperToken()));
 }
 
-/** State of the companion server; asked again whenever the connection changes. */
-export function useServerStatus(): ServerStatus {
-  const { data, reload } = useAsyncResource<ServerStatus>(loadServerStatus, { kind: 'checking' });
+/**
+ * State of the companion server; asked again whenever the connection changes and, until it is
+ * connected, when somebody comes back to the page (e.g. after starting the server). A working
+ * connection is left alone, so a short dropout does not close the sections somebody is using.
+ */
+export function useServerStatus(): { status: ServerStatus; recheck: () => void } {
+  const { data: status, reload } = useAsyncResource<ServerStatus>(loadServerStatus, {
+    kind: 'checking',
+  });
+  const connected = status.kind === 'connected';
   useEffect(() => {
     const refresh = () => void reload();
     window.addEventListener('server_connection_updated', refresh);
     return () => window.removeEventListener('server_connection_updated', refresh);
   }, [reload]);
-  return data;
+
+  const recheck = useCallback(() => {
+    if (!connected) void reload();
+  }, [connected, reload]);
+  useEffect(() => {
+    window.addEventListener('focus', recheck);
+    return () => window.removeEventListener('focus', recheck);
+  }, [recheck]);
+
+  return { status, recheck };
 }
