@@ -6,11 +6,11 @@ import { getDeathCascade, getWinningFaction } from './utils';
 import { applyNightAction } from './nightActions';
 import { countAbilityUse } from './abilityUses';
 import {
+  beginNight,
   checkHunterDeath,
   hunterShot,
   killPlayer,
   shootsFirst,
-  transformAngel,
 } from './deathResolution';
 import { DEFAULT_ROLES } from './defaultRoles';
 
@@ -32,6 +32,7 @@ import { DEFAULT_ROLES } from './defaultRoles';
  * - `NEXT_PHASE`: Advances the game phase following the sequence:
  *   `SETUP → ROLE_REVEAL → NIGHT → DAY → VOTING → NIGHT → ...`
  *   On `NIGHT → DAY`: Night decisions are **resolved in full** before the phase changes.
+ *   Every night starts in `beginNight()`, after a skipped vote as after `KILL_PLAYER`.
  *
  * ### Night Action Collection
  * - `NIGHT_ACTION`: Each role submits one `NightDecision` per night turn. Actions are
@@ -139,7 +140,9 @@ export const gameReducer = (state: GameState, action: Action): GameState => {
     }
 
     case 'NEXT_PHASE': {
-      const { phase, incrementRound } = getNextPhase(state.phase);
+      const phase = getNextPhase(state.phase);
+      if (phase === 'NIGHT') return beginNight(state, state.players);
+
       let newPlayers = state.players;
       let victims: string[] = [];
       let nightLog = state.nightActionLog;
@@ -169,13 +172,9 @@ export const gameReducer = (state: GameState, action: Action): GameState => {
         ...state,
         players: newPlayers,
         phase,
-        round: incrementRound ? state.round + 1 : state.round,
-        nightActionLog: phase === 'NIGHT' ? [] : nightLog, // Clear log at start of night
-        nightDecisions: phase === 'NIGHT' ? [] : state.nightDecisions, // Clear decisions at start of night
-        nightTurn: undefined, // Every night starts with the first role
+        nightActionLog: nightLog,
+        nightTurn: undefined,
       };
-
-      if (phase === 'NIGHT') newState.players = transformAngel(state, newState.players, phase);
 
       if (phase !== 'DAY') return newState;
 

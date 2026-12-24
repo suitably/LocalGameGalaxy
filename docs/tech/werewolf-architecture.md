@@ -10,7 +10,7 @@ generated:
   by: previous-agent
 verified:
   at: 2026-12-24
-  method: '2026-12-24: hunter shot at dawn in sections 3.2, 3.3 and 4 written from the code (#1406); 2026-12-24: uses per game in section 5 written from the code (#1404); 2026-12-24: nightTurn in sections 3.1 and 3.3 written from the code (#1403); 2026-12-24: order of hunter shot and win check in section 4 checked against logic/deathResolution.ts (#1384); 2026-12-24: calling order in section 3.3 written from the code (#1383); 2026-12-22: sections 3.3 (protection), 4 and 6a (skipping) checked against logic/ (#1175); 2026-11-16: component tree in section 2 re-checked against src/games/werewolf/components with ls and grep; other sections not re-verified since the 2026-10-18 audit; 2026-11-22: section 6a written from the party-room code'
+  method: '2026-12-24: start of a night in section 3.3 written from the code (#1415); 2026-12-24: hunter shot at dawn in sections 3.2, 3.3 and 4 written from the code (#1406); 2026-12-24: uses per game in section 5 written from the code (#1404); 2026-12-24: nightTurn in sections 3.1 and 3.3 written from the code (#1403); 2026-12-24: order of hunter shot and win check in section 4 checked against logic/deathResolution.ts (#1384); 2026-12-24: calling order in section 3.3 written from the code (#1383); 2026-12-22: sections 3.3 (protection), 4 and 6a (skipping) checked against logic/ (#1175); 2026-11-16: component tree in section 2 re-checked against src/games/werewolf/components with ls and grep; other sections not re-verified since the 2026-10-18 audit; 2026-11-22: section 6a written from the party-room code'
 ---
 
 # Werewolf Game Module Architecture
@@ -60,7 +60,7 @@ interface GameState {
   players: Player[]; // All players with roles and alive status
   phase: GamePhase; // Current game phase
   round: number; // Current round counter
-  nightDecisions: NightDecision[]; // Collected night actions (resolved at dawn)
+  nightDecisions: NightDecision[]; // Actions of the last night, listed in the day's night summary
   nightTurn?: NightTurn; // One device: role called last at night, done or not
   nightActionLog: string[]; // Human-readable log for moderator
   winner: WinnerFaction | null; // Set when win condition is met
@@ -92,7 +92,9 @@ stateDiagram-v2
 
 ### 3.3 Night Calling Order and Action Resolution
 
-On one device `GameState.nightTurn` keeps the role called last, whether its turn is done and which abilities a custom role has used (`NIGHT_TURN`; cleared by `NEXT_PHASE`). It is saved with the game, so after a reload the night goes on with the role whose turn it was; a choice or a card on the screen that was not confirmed yet is lost and that turn starts over (#1403). Saves from before the field start the night with the first role. `getRoleOnTurn()` (`logic/nightRoles.ts`) names the role to show and asks `getNextNightRole()` for the next one: the first role in the current `getNightRolesToAct()` that comes after it in the calling order (`NIGHT_ROLE_ORDER`, then the custom roles; a built-in role edited in the role editor keeps its place and is called once). Never go by a position in that list: actions change it during the night (thief, infection, a heal removes the black werewolf's victim). A role keeps its turn until it is done. The thief gets the stolen role with fresh powers; `loverIds` stays with the person, on both sides of a couple (#1383).
+On one device `GameState.nightTurn` keeps the role called last, whether its turn is done and which abilities a custom role has used (`NIGHT_TURN`; cleared at dawn and by `beginNight()`). It is saved with the game, so after a reload the night goes on with the role whose turn it was; a choice or a card on the screen that was not confirmed yet is lost and that turn starts over (#1403). Saves from before the field start the night with the first role. `getRoleOnTurn()` (`logic/nightRoles.ts`) names the role to show and asks `getNextNightRole()` for the next one: the first role in the current `getNightRolesToAct()` that comes after it in the calling order (`NIGHT_ROLE_ORDER`, then the custom roles; a built-in role edited in the role editor keeps its place and is called once). Never go by a position in that list: actions change it during the night (thief, infection, a heal removes the black werewolf's victim). A role keeps its turn until it is done. The thief gets the stolen role with fresh powers; `loverIds` stays with the person, on both sides of a couple (#1383).
+
+Every night starts in `beginNight()` (`logic/deathResolution.ts`), after a skipped vote (`NEXT_PHASE`) as after a vote that killed somebody (`KILL_PLAYER`), with or without a hunter's shot. It opens the round and empties `nightDecisions`, `nightActionLog` and `nightTurn`, so the night summary of the next day lists only the last night (#1415). Clear state of the last night there, nowhere else.
 
 Night actions are **collected during the NIGHT phase** and **resolved atomically** when `NEXT_PHASE` is dispatched to move to DAY. The resolution order is:
 

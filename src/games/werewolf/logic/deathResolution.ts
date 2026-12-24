@@ -4,14 +4,24 @@ import { getDeathCascade, getWinningFaction } from './utils';
 import { DEFAULT_ROLES } from './defaultRoles';
 
 /** Angel who survives the first day's vote becomes a Villager. */
-export const transformAngel = (
-  state: GameState,
-  players: Player[],
-  next: GameState['phase'],
-): Player[] =>
-  state.phase === 'VOTING' && state.round === 1 && next === 'NIGHT'
+const transformAngel = (state: GameState, players: Player[]): Player[] =>
+  state.phase === 'VOTING' && state.round === 1
     ? players.map((p) => (p.role === 'ANGEL' && p.isAlive ? { ...p, role: 'VILLAGER' } : p))
     : players;
+
+/**
+ * The night that follows `state` and opens a new round, whether the vote killed somebody, was skipped or there was none
+ * yet. Nothing of the night before is left in it.
+ */
+export const beginNight = (state: GameState, players: Player[]): GameState => ({
+  ...state,
+  players: transformAngel(state, players),
+  phase: 'NIGHT',
+  round: state.round + 1,
+  nightActionLog: [],
+  nightDecisions: [],
+  nightTurn: undefined, // Every night starts with the first role
+});
 
 export const checkHunterDeath = (state: GameState, newVictimIds: string[]): GameState => {
   const newlyDeadHunters = state.players
@@ -73,17 +83,18 @@ export const killPlayer = (
     };
   }
 
-  const { phase, incrementRound } = getNextPhase(state.phase);
-  const finalState = {
-    ...state,
-    players: phase === 'NIGHT' ? transformAngel(state, newPlayers, phase) : newPlayers,
-    nightActionLog:
-      phase === 'NIGHT'
-        ? []
-        : [...(state.nightActionLog || []), ...victims].filter((v, i, a) => a.indexOf(v) === i),
-    phase,
-    round: incrementRound ? state.round + 1 : state.round,
-  };
+  const phase = getNextPhase(state.phase);
+  const finalState: GameState =
+    phase === 'NIGHT'
+      ? beginNight(state, newPlayers)
+      : {
+          ...state,
+          players: newPlayers,
+          nightActionLog: [...(state.nightActionLog || []), ...victims].filter(
+            (v, i, a) => a.indexOf(v) === i,
+          ),
+          phase,
+        };
 
   return checkHunterDeath(finalState, victims);
 };
