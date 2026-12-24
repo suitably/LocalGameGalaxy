@@ -1,0 +1,1 @@
+- **Melodiq: readable buttons on the scoreboard** (#1277): in the light theme _Resume_, _Main menu_ and _Cancel auto-skip_ were white on the light background; they now use the text colour of the theme.
