@@ -120,7 +120,7 @@ export function drawDrums(v: ViewContext): HitPoint {
     g.ellipse(x, hitY, rad, rad * 0.42, 0, 0, Math.PI * 2);
     g.fill();
     g.stroke();
-    if (v.isFocus && key) {
+    if (v.isFocus && v.keyLetters && key) {
       g.fillStyle = STAGE.ink;
       g.font = `700 12px ${FONT_MONO}`;
       g.fillText(key.key, x, hitY + 4);
@@ -141,7 +141,7 @@ export function drawDrums(v: ViewContext): HitPoint {
   g.stroke();
   g.fillStyle = STAGE.ink;
   g.font = `700 11px ${FONT_MONO}`;
-  g.fillText(texts.drum('kick') + (v.isFocus ? ' · ␣' : ''), cx, kickY + 13);
+  g.fillText(texts.drum('kick') + (v.isFocus && v.keyLetters ? ' · ␣' : ''), cx, kickY + 13);
   g.textAlign = 'left';
 
   return (note) => (note.lane === KICK ? { x: cx, y: kickY } : { x: laneX(note.lane, 1), y: hitY });

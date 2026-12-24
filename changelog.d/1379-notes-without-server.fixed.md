@@ -1,0 +1,2 @@
+- **Melodiq Notes without a server** (#1379): choosing a song opens on "This device" with all three built-in songs instead of a server error. The Server tab says what it is for and offers _Set up server_ and _Retry_.
+- **Melodiq Notes on touch screens** (#1379): the start card says to tap the instrument on the screen, and the piano keys show note names instead of computer keys, until a connected keyboard is used.

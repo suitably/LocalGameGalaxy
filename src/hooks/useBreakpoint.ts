@@ -27,3 +27,6 @@ export const useIsDesktop = (): boolean =>
  */
 export const useIsShortLandscape = (): boolean =>
   useMediaQuery('(orientation: landscape) and (max-height: 500px)');
+
+/** The main pointer is a finger (phone, tablet): there is usually no keyboard to name keys of. */
+export const useIsTouchDevice = (): boolean => useMediaQuery('(hover: none) and (pointer: coarse)');

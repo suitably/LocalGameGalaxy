@@ -33,6 +33,8 @@ export class StageRenderer {
   private effects = new WeakMap<StagePlayer, PlayerEffects>();
   /** prefers-reduced-motion: no beat pulse on the panel backgrounds. */
   reducedMotion = false;
+  /** Computer keys play here, so the instruments name them (see `useComputerKeys`). */
+  keyLetters = true;
 
   draw(
     g: Ctx,
@@ -80,6 +82,7 @@ export class StageRenderer {
         beat,
         isFocus: p === engine.focus,
         idle: engine.state === 'idle',
+        keyLetters: this.keyLetters,
         texts,
       };
       const at = this.drawView(v, display);
@@ -88,7 +91,8 @@ export class StageRenderer {
       collectEffects(p, fx, at, texts);
       drawEffects(g, fx, dt, engine.players.length > 1);
       g.restore();
-      drawHeader(g, p, r.w, engine.players.length > 1, p === engine.focus, texts);
+      const several = engine.players.length > 1;
+      drawHeader(g, p, r.w, several, p === engine.focus, this.keyLetters, texts);
       g.restore();
     });
     const lane = strip > 0 ? vocalLaneOf(engine) : null;
@@ -122,6 +126,7 @@ function drawHeader(
   w: number,
   several: boolean,
   focus: boolean,
+  keyLetters: boolean,
   texts: StageTexts,
 ) {
   g.fillStyle = withAlpha(STAGE.bgBottom, 0.78);
@@ -147,7 +152,7 @@ function drawHeader(
       width: w,
       player: p.name ?? (several ? texts.player(p.no) : null),
       instrument: texts.instrument(p.instrument.kind),
-      focusMarker: several && focus ? texts.keyboardFocus : null,
+      focusMarker: several && focus && keyLetters ? texts.keyboardFocus : null,
       partName: p.part.name,
       rightOptions: [
         `${mult}  ${texts.combo} ${s.combo}  ${acc}`,

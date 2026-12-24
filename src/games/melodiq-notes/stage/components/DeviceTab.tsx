@@ -1,13 +1,15 @@
 import { Box, Button, Stack, TextField, Typography } from '@mui/material';
 import FileIcon from '@mui/icons-material/InsertDriveFileOutlined';
 import FolderIcon from '@mui/icons-material/FolderOpenRounded';
-import PlayIcon from '@mui/icons-material/PlayArrowRounded';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '../../../../components/common/EmptyState';
 import { useSongLibrary } from '../../hooks/useSongLibrary';
 import type { StoredSheetMusic } from '../../logic/db';
+import type { DemoSong } from '../../types';
 import { matchesQuery } from '../logic/scoreCatalog';
+import { BuiltInSongs } from './BuiltInSongs';
+import { DeviceSongButton } from './DeviceSongButton';
 
 interface OptionTileProps {
   icon: ReactNode;
@@ -43,10 +45,11 @@ interface DeviceTabProps {
   onOpenFile: (file: File) => void;
   /** Plays a score imported from a folder (kept in this browser, works offline). */
   onPlay: (song: StoredSheetMusic) => void;
+  onPlayBuiltIn: (song: DemoSong) => void;
 }
 
-/** Everything on this device: a single file, or a folder imported into this browser. */
-export function DeviceTab({ onOpenFile, onPlay }: DeviceTabProps) {
+/** Everything on this device: the built-in songs, a single file, or a folder imported into this browser. */
+export function DeviceTab({ onOpenFile, onPlay, onPlayBuiltIn }: DeviceTabProps) {
   const { t } = useTranslation();
   const k = (key: string) => t(`games.melodiq_notes.stage.${key}`);
   const lib = useSongLibrary();
@@ -60,6 +63,7 @@ export function DeviceTab({ onOpenFile, onPlay }: DeviceTabProps) {
   );
   return (
     <Stack spacing={1.5}>
+      <BuiltInSongs onPlay={onPlayBuiltIn} />
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
         <OptionTile
           icon={<FileIcon />}
@@ -118,17 +122,13 @@ export function DeviceTab({ onOpenFile, onPlay }: DeviceTabProps) {
         />
       )}
       {shown.map((s) => (
-        <Button
+        <DeviceSongButton
           key={s.id}
-          variant="outlined"
-          startIcon={<PlayIcon />}
-          sx={{ justifyContent: 'flex-start', textTransform: 'none' }}
-          title={s.fileName}
+          title={s.title}
+          artist={s.artist}
+          fileName={s.fileName}
           onClick={() => onPlay(s)}
-        >
-          {s.title}
-          {s.artist ? ` · ${s.artist}` : ''}
-        </Button>
+        />
       ))}
     </Stack>
   );
