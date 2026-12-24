@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /** The Storyteller check of #1381 for Draw & Guess: an old copy never replaces the newest drawing. */
-import { act } from 'react';
+import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { STORAGE_KEYS } from '../../../lib/storage';
@@ -13,6 +13,7 @@ vi.mock('../../../lib/i18n', () => ({ default: { t: (key: string) => key, langua
 
 const loadApp = async () => ({
   ...(await import('./useGuessArtGame')),
+  ...(await import('./useGuessArtLobby')),
   ...(await import('../logic/engine')),
   ...(await import('../logic/guessArtMailbox')),
   ...(await import('../../../modules/player-management')),
@@ -42,6 +43,23 @@ async function openGame(phone: string) {
   };
   root = createRoot(document.createElement('div'));
   await act(async () => root!.render(<Game />));
+}
+
+/** Opens the game from the list, which has already read the kept state of every game. */
+async function openFromLobby(phone: string) {
+  const { useGuessArtGame, useGuessArtLobby } = await phones.open(phone, loadApp);
+  let tapGame = () => {};
+  const App = () => {
+    const [openId, setOpenId] = useState<string | null>(null);
+    tapGame = () => setOpenId(gameId);
+    useGuessArtLobby();
+    useGuessArtGame(openId, 'en');
+    return null;
+  };
+  root = createRoot(document.createElement('div'));
+  await act(async () => root!.render(<App />));
+  await wait(500);
+  await act(async () => tapGame());
 }
 
 function closeApp() {
@@ -112,3 +130,16 @@ it('a phone that is ahead repairs the shared game when it opens it', async () =>
   closeApp();
   expect((await keptState()).round?.status).toBe('guessing');
 });
+
+it('a phone that is ahead repairs the shared game also when it opens it from the list', async () => {
+  const old = await phones.open('old-version', loadApp);
+  old.setRoomKey(gameId, KEY, 'local');
+  await old.guessArtMailbox.publish(gameId, linked);
+  const before = fakeBroker.published.length;
+  await openFromLobby('anna');
+  await until(() => fakeBroker.published.length > before, 6000);
+  await wait(300);
+  expect(fakeBroker.published.length).toBe(before + 1);
+  closeApp();
+  expect((await keptState()).round?.status).toBe('guessing');
+}, 15_000);
