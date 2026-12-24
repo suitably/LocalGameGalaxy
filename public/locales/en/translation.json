@@ -2121,8 +2121,9 @@
           "playersExact_other": "This game needs exactly {{count}} players.",
           "tooMany": "The first {{max}} play; the others watch.",
           "start": "Deal",
-          "tableOnly": "This device only shows the table",
-          "tableOnlyHint": "For the TV: cast this device's screen. All players use their own phone for their hand and moves. Switch off if you play on this device.",
+          "hostPlays": "I play too",
+          "tableOnly": "This device is only the table (e.g. on the TV)",
+          "tableOnlyHint": "For the TV: cast this device's screen. All players use their own phone for their hand and moves.",
           "waitingForHost": "The host is about to start the game …",
           "addBack": "Let {{name}} play again"
         },

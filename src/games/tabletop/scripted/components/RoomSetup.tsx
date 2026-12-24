@@ -1,16 +1,26 @@
 /**
  * Before a scripted card game starts in a party room [ID: COMP-TABLETOP-SCRIPT-ROOM-SETUP]
  *
- * The host decides whether its device plays or only shows the table (for the TV) and starts
- * once the number of players fits; everyone else waits.
+ * The host decides whether it plays or its device is only the table (for the TV) and starts once
+ * the number of players fits; everyone else waits.
  */
 import React, { useState } from 'react';
-import { Alert, Box, Chip, FormControlLabel, Stack, Switch, Typography } from '@mui/material';
+import {
+  Alert,
+  Box,
+  Chip,
+  FormControlLabel,
+  Radio,
+  RadioGroup,
+  Stack,
+  Typography,
+} from '@mui/material';
 import PersonAddAltRoundedIcon from '@mui/icons-material/PersonAddAltRounded';
 import { useTranslation } from 'react-i18next';
 import type { RoomPlayer } from '../../../../modules/party';
 import { LoadingState } from '../../../../components/common/LoadingState';
 import type { AnyGameScript, ScriptOptions } from '../logic/scriptTypes';
+import { useHostSeatChoice, type HostSeatChoice } from '../hooks/useHostSeatChoice';
 import { playersNeeded } from '../logic/playerCount';
 import { ScriptOptionSwitches } from './ScriptOptionSwitches';
 import { seatPlayers, type SessionPlayer } from '../logic/session';
@@ -39,9 +49,10 @@ export const RoomSetup: React.FC<RoomSetupProps> = ({
   const [benched, setBenched] = useState<string[]>([]);
   const present = roster.filter((p) => !benched.includes(p.id));
   const guests = present.filter((p) => !p.isHost);
-  // Enough players without the host: its screen is the table by default.
-  const [choice, setChoice] = useState<boolean | null>(null);
-  const tableOnly = choice ?? guests.length >= script.minPlayers;
+  const [hostSeat, setHostSeat] = useHostSeatChoice(guests.length >= script.minPlayers);
+  // A host who only watches in this room has no seat to choose.
+  const host = roster.find((p) => p.isHost);
+  const tableOnly = !host || hostSeat === 'table';
   const candidates = (tableOnly ? guests : present).map(({ id, name }) => ({ id, name }));
   const benchedPlayers = roster.filter((p) => benched.includes(p.id));
   const players = seatPlayers(script.id, candidates);
@@ -54,22 +65,39 @@ export const RoomSetup: React.FC<RoomSetupProps> = ({
       <Typography variant="h6" fontWeight={800} gutterBottom>
         {t('games.tabletop.scripted.setup.title')}
       </Typography>
-      <FormControlLabel
-        control={<Switch checked={tableOnly} onChange={(e) => setChoice(e.target.checked)} />}
-        label={t('games.tabletop.scripted.setup.tableOnly')}
-      />
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        {t('games.tabletop.scripted.setup.tableOnlyHint')}
-      </Typography>
-      <ScriptOptionSwitches script={script} value={options} onChange={onOptionsChange} />
-      <Stack direction="row" gap={0.75} flexWrap="wrap" mb={2}>
+      {host && (
+        <RadioGroup
+          aria-label={t('games.tabletop.scripted.setup.title')}
+          value={hostSeat}
+          onChange={(_, value) => setHostSeat(value as HostSeatChoice)}
+        >
+          <FormControlLabel
+            value="play"
+            control={<Radio />}
+            label={t('games.tabletop.scripted.setup.hostPlays')}
+          />
+          <FormControlLabel
+            value="table"
+            control={<Radio />}
+            label={t('games.tabletop.scripted.setup.tableOnly')}
+          />
+        </RadioGroup>
+      )}
+      {tableOnly && (
+        <Typography variant="body2" color="text.secondary">
+          {t('games.tabletop.scripted.setup.tableOnlyHint')}
+        </Typography>
+      )}
+      <Stack direction="row" gap={0.75} flexWrap="wrap" mt={1} mb={2}>
         {candidates.map((p, i) => (
           <Chip
             key={p.id}
             label={p.name}
             color={i < script.maxPlayers ? 'primary' : 'default'}
             variant={i < script.maxPlayers ? 'filled' : 'outlined'}
-            onDelete={() => setBenched((b) => [...b, p.id])}
+            onDelete={() =>
+              p.id === host?.id ? setHostSeat('table') : setBenched((b) => [...b, p.id])
+            }
           />
         ))}
         {benchedPlayers.map((p) => (
@@ -94,6 +122,7 @@ export const RoomSetup: React.FC<RoomSetupProps> = ({
           {t('games.tabletop.scripted.setup.tooMany', { max: script.maxPlayers })}
         </Alert>
       )}
+      <ScriptOptionSwitches script={script} value={options} onChange={onOptionsChange} />
       <StartGameBar
         label={t('games.tabletop.scripted.setup.start')}
         disabled={!players}

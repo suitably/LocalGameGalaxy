@@ -2121,8 +2121,9 @@
           "playersExact_other": "Dieses Spiel braucht genau {{count}} Spieler.",
           "tooMany": "Es spielen die ersten {{max}}; die anderen schauen zu.",
           "start": "Karten geben",
-          "tableOnly": "Dieses Gerät zeigt nur den Tisch",
-          "tableOnlyHint": "Für den Fernseher: Bildschirm dieses Geräts übertragen. Alle Spieler nutzen ihr eigenes Handy für Handkarten und Züge. Ausschalten, wenn du auf diesem Gerät mitspielst.",
+          "hostPlays": "Ich spiele mit",
+          "tableOnly": "Dieses Gerät ist nur der Tisch (z. B. am Fernseher)",
+          "tableOnlyHint": "Für den Fernseher: Bildschirm dieses Geräts übertragen. Alle Spieler nutzen ihr eigenes Handy für Handkarten und Züge.",
           "waitingForHost": "Der Gastgeber startet das Spiel gleich …",
           "addBack": "{{name}} wieder mitspielen lassen"
         },
