@@ -27,6 +27,13 @@ const KEY_LABELS: Record<number, string> = {
   12: 'K',
 };
 
+/** What a white key says: the computer key that plays it, or its note name where fingers play. */
+function whiteKeyLabel(v: ViewContext, midi: number): string | undefined {
+  if (!v.isFocus) return undefined;
+  if (v.keyLetters) return KEY_LABELS[midi - v.p.octaveBase];
+  return midi % 12 === 0 ? noteName(midi) : pitchClassName(midi);
+}
+
 /** Notes fall onto a real keyboard (falling-notes style). */
 export function drawKeys(v: ViewContext): HitPoint {
   const { g, p, w, h, beat } = v;
@@ -96,13 +103,13 @@ export function drawKeys(v: ViewContext): HitPoint {
     }
     if (k.black || k.w <= 14) return;
     g.textAlign = 'center';
-    const label = v.isFocus ? KEY_LABELS[m - p.octaveBase] : undefined;
+    const label = whiteKeyLabel(v, m);
     if (label) {
       g.fillStyle = p.pressed.has(m) ? STAGE.bgBottom : withAlpha(STAGE.panel, 0.6);
       g.font = `700 ${Math.min(11, k.w * 0.5)}px ${FONT_MONO}`;
       g.fillText(label, k.x + k.w / 2, y + kh - 8);
     }
-    if (m % 12 === 0) {
+    if (m % 12 === 0 && label !== noteName(m)) {
       g.fillStyle = withAlpha(STAGE.panel, 0.45);
       g.font = `600 9px ${FONT_BODY}`;
       g.fillText(noteName(m), k.x + k.w / 2, y + kh - 22);

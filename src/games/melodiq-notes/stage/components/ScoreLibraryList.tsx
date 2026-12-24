@@ -1,14 +1,12 @@
-import { Alert, Button, Link, Stack } from '@mui/material';
+import { Button, Link, Stack } from '@mui/material';
 import BatchIcon from '@mui/icons-material/LibraryAddRounded';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { LibraryTab } from '../../../../modules/song-library';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../../../components/common/ConfirmDialog';
 import { EmptyState } from '../../../../components/common/EmptyState';
-import { ErrorState } from '../../../../components/common/ErrorState';
 import { ListSkeleton } from '../../../../components/common/ListSkeleton';
 import {
-  isCompanionEnabled,
   scoreSearchUrl,
   songsterrSearchUrl,
   type CompanionSong,
@@ -20,58 +18,56 @@ import {
   searchCatalog,
   type CatalogMatch,
 } from '../logic/catalogSearch';
-import {
-  loadScoreCatalog,
-  type CatalogEntry,
-  type CatalogItem,
-  type CatalogScore,
-} from '../logic/scoreCatalog';
+import type { CatalogEntry, CatalogItem, CatalogScore } from '../logic/scoreCatalog';
 import type { CatalogSearchState } from '../useCatalogSearch';
+import type { ScoreCatalog } from '../useScoreCatalog';
+import { ErrorAlert } from '../../components/ErrorAlert';
 import { BatchImportDialog } from './BatchImportDialog';
 import { CatalogEntryCard } from './CatalogEntryCard';
 import { CatalogLibraryTabs, CatalogLibraryView } from './CatalogLibraryView';
 import { useNotesLibrary } from '../useNotesLibrary';
 import { CatalogSearchBar } from './CatalogSearchBar';
 import { LibraryRescanButton } from './LibraryRescanButton';
+import { ServerNeeded } from './ServerNeeded';
 import { SongFilesDialog } from './SongFilesDialog';
 
 interface ScoreLibraryListProps {
+  server: ScoreCatalog;
   search: CatalogSearchState;
   onPlay: (item: CatalogScore) => void;
   /** Plays a Melodiq song's karaoke `.txt` as a vocal part (#566). */
   onPlayKaraoke: (song: CompanionSong) => void;
 }
 
+/** The Server tab: the library once the server answered, else what to do about it (#1379). */
+export function ScoreLibraryList({ server, ...list }: ScoreLibraryListProps) {
+  const { state, reload, retry } = server;
+  if (state.status === 'loading') return <ListSkeleton rows={3} />;
+  if (state.status !== 'ready') return <ServerNeeded onRetry={retry} />;
+  return <ScoreLibrary {...list} catalog={state.entries} reload={reload} />;
+}
+
+interface ScoreLibraryProps extends Omit<ScoreLibraryListProps, 'server'> {
+  catalog: CatalogEntry[];
+  reload: () => void;
+}
+
 /**
  * The sheet-music library of Melodiq Notes on the server: one entry per song folder, the only
  * store (#568), searchable by text, format, instrument, language and genre.
  */
-export function ScoreLibraryList({ search, onPlay, onPlayKaraoke }: ScoreLibraryListProps) {
+function ScoreLibrary({ catalog, reload, search, onPlay, onPlayKaraoke }: ScoreLibraryProps) {
   const { t } = useTranslation();
   const k = (key: string, opts?: Record<string, unknown>) =>
     t(`games.melodiq_notes.stage.${key}`, opts ?? {});
-  const [catalog, setCatalog] = useState<CatalogEntry[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<CatalogEntry | null>(null);
   const [managing, setManaging] = useState<CompanionSong | null>(null);
   const [importing, setImporting] = useState(false);
-  const enabled = isCompanionEnabled();
   const [tab, setTab] = useState<LibraryTab>('all');
-  const library = useNotesLibrary(enabled);
+  const library = useNotesLibrary(true);
 
-  const reload = useCallback(() => {
-    loadScoreCatalog()
-      .then((next) => {
-        setCatalog(next);
-        setError(null);
-      })
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
-  }, []);
-  useEffect(() => {
-    if (enabled) reload();
-  }, [enabled, reload]);
-
-  const facets = useMemo(() => catalogFacets(catalog ?? []), [catalog]);
+  const facets = useMemo(() => catalogFacets(catalog), [catalog]);
   // translated instrument and format names are searchable too ("Gitarre", "midi")
   const terms = useCallback(
     (item: CatalogItem) =>
@@ -82,7 +78,7 @@ export function ScoreLibraryList({ search, onPlay, onPlayKaraoke }: ScoreLibrary
     [t],
   );
   const matches: CatalogMatch[] = useMemo(
-    () => searchCatalog(catalog ?? [], search.filters, terms),
+    () => searchCatalog(catalog, search.filters, terms),
     [catalog, search.filters, terms],
   );
 
@@ -110,15 +106,13 @@ export function ScoreLibraryList({ search, onPlay, onPlayKaraoke }: ScoreLibrary
     />
   );
 
-  if (!enabled) return <Alert severity="info">{k('server_off')}</Alert>;
   const hidden = matches.length - search.limit;
   return (
     <Stack spacing={1.5}>
-      {error && <ErrorState dense message={k('server_error', { error })} onRetry={reload} />}
+      <ErrorAlert error={error} onClose={() => setError(null)} />
       <CatalogSearchBar search={search} facets={facets} resultCount={matches.length} />
-      {!catalog && !error && <ListSkeleton rows={3} />}
-      {catalog?.length === 0 && <EmptyState dense message={k('notes_empty')} />}
-      {!!catalog?.length && matches.length === 0 && (
+      {catalog.length === 0 && <EmptyState dense message={k('notes_empty')} />}
+      {catalog.length > 0 && matches.length === 0 && (
         <EmptyState
           dense
           message={k('no_results')}
