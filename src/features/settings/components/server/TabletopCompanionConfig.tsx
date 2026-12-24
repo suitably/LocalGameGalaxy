@@ -19,7 +19,6 @@ import FolderIcon from '@mui/icons-material/FolderRounded';
 import DeleteIcon from '@mui/icons-material/DeleteRounded';
 import AddIcon from '@mui/icons-material/AddRounded';
 import RefreshIcon from '@mui/icons-material/RefreshRounded';
-import CasinoIcon from '@mui/icons-material/CasinoRounded';
 import VpnLockIcon from '@mui/icons-material/VpnLockRounded';
 import PublicOffIcon from '@mui/icons-material/PublicOffRounded';
 import { useTranslation } from 'react-i18next';
@@ -31,7 +30,6 @@ import { LoadingState } from '../../../../components/common/LoadingState';
 export const TabletopCompanionConfig: React.FC = () => {
   const { t } = useTranslation();
   const {
-    serverUrl,
     isServerActive,
     directories,
     scanning,
@@ -58,27 +56,7 @@ export const TabletopCompanionConfig: React.FC = () => {
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {error && <Alert severity="error">{error}</Alert>}
 
-      {/* 1. Connection Info */}
-      <Paper sx={settingsCardSx}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
-          <CasinoIcon sx={{ color: 'piece.red', fontSize: 28 }} />
-          <Box sx={{ flexGrow: 1 }}>
-            <Typography variant="subtitle1" fontWeight={700}>
-              {t('settings.companion_tabletop_url_title')}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {isServerActive ? serverUrl : t('server.connection.status_disconnected')}
-            </Typography>
-          </Box>
-          <Chip
-            label={isServerActive ? t('common.active') : t('common.inactive')}
-            color={isServerActive ? 'success' : 'default'}
-            size="small"
-          />
-        </Box>
-      </Paper>
-
-      {/* 2. Status Card */}
+      {/* 1. Status Card */}
       <Paper sx={settingsCardSx}>
         <Box
           sx={{
@@ -136,7 +114,7 @@ export const TabletopCompanionConfig: React.FC = () => {
         </Box>
       </Paper>
 
-      {/* 3. Directory Manager */}
+      {/* 2. Directory Manager */}
       <Paper sx={settingsCardSx}>
         <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1.5 }}>
           {t('settings.companion_tabletop_dir_title')}

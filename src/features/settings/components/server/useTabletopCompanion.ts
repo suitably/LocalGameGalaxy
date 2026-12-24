@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { companionRequest, jsonBody } from '../../../../lib/companion/companionHttp';
-import { getHelperUrl, isHelperActive } from '../../../../lib/companion/companionSettings';
+import { isHelperActive } from '../../../../lib/companion/companionSettings';
 
 /** Shape of `GET /api/tabletop/status` (see server/src/plugins/tabletop/routes/games.ts). */
 export interface TabletopStatusResponse {
@@ -25,7 +25,6 @@ const directoriesOf = (data: DirectoriesResponse): string[] | null =>
   Array.isArray(data) ? data : (data?.directories ?? null);
 
 export interface TabletopCompanionState {
-  serverUrl: string;
   isServerActive: boolean;
   directories: string[];
   scanning: boolean;
@@ -42,7 +41,6 @@ export interface TabletopCompanionState {
 
 export function useTabletopCompanion(): TabletopCompanionState {
   const { t } = useTranslation();
-  const [serverUrl, setServerUrl] = useState(() => getHelperUrl());
   const [isServerActive, setIsServerActive] = useState(() => isHelperActive());
   const [directories, setDirectories] = useState<string[]>([]);
   const [scanning, setScanning] = useState(false);
@@ -84,7 +82,6 @@ export function useTabletopCompanion(): TabletopCompanionState {
 
   useEffect(() => {
     const handleUpdate = () => {
-      setServerUrl(getHelperUrl());
       const active = isHelperActive();
       setIsServerActive(active);
       if (active) {
@@ -165,7 +162,6 @@ export function useTabletopCompanion(): TabletopCompanionState {
   }, [loadData, t]);
 
   return {
-    serverUrl,
     isServerActive,
     directories,
     scanning,

@@ -2582,18 +2582,18 @@
     "server_tab": "Server",
     "server_title": "Server & connectivity",
     "server_desc": "Connection service (WebRTC signaling) for all party games and optional companion servers (e.g. MelodiQ Audio AI).",
-    "signaling_title": "Connection service",
-    "signaling_desc": "Connects devices for all party games, TV mode and smartphone microphones (WebRTC signaling, port 8000).",
-    "signaling_url_label": "Connection service URL",
-    "signaling_url_hint": "Leave empty to automatically derive port 8000 from the connected host.",
+    "signaling_title": "Own connection service",
+    "signaling_desc": "Connects the devices without the internet. Runs next to a Nexumia server.",
+    "signaling_url_label": "Address of the connection service",
+    "signaling_url_hint": "Leave empty to use the one of the connected server.",
     "signaling_test": "Check status",
     "signaling_checking": "Checking status…",
     "signaling_no_response": "No response (server offline or unreachable)",
-    "companion_plugins_title": "Extra game services",
-    "companion_plugins_desc": "Optional server containers for game-specific features like AI audio, asset streaming, and playlists.",
-    "companion_melodiq_name": "MelodiQ media & AI service",
+    "companion_plugins_title": "On this server",
+    "companion_plugins_desc": "Folders and downloads of the connected server.",
+    "companion_melodiq_name": "Songs (Melodiq)",
     "companion_melodiq_desc": "Audio separation (UVR MDX-Net), Whisper AI text extraction, song streaming, and USDB integration.",
-    "companion_tabletop_name": "Tabletop asset & sync service",
+    "companion_tabletop_name": "Tabletop games",
     "companion_tabletop_desc": "Asset caching, TTS/PCIO deck conversion, and physics sync for tabletop simulations.",
     "companion_tabletop_planned_title": "Tabletop service (planned)",
     "companion_tabletop_planned_desc": "This interface will locally host and stream large 3D assets, custom card decks, and synchronized tabletop states in the future.",
@@ -2601,7 +2601,6 @@
     "compose_copy": "Copy to clipboard",
     "compose_copied": "Copied",
     "compose_services_title": "Services",
-    "companion_tabletop_url_title": "Tabletop server connection",
     "companion_tabletop_status_games": "{{count}} games available",
     "companion_tabletop_status_scanning": "Scanning...",
     "companion_tabletop_rescan": "Rescan",
@@ -2713,8 +2712,6 @@
     "compose_apply": "Connect this device to localhost",
     "compose_applied": "Server URL and token saved. Start the containers and the app connects.",
     "server_setup_nav": "Setup",
-    "server_setup_title": "Set up a server",
-    "server_setup_desc": "Everything in one place: server app for Windows, macOS and Linux, Docker Compose with the games you want, Cloudflare or a terminal one-liner.",
     "reset": {
       "button": "Reset to defaults",
       "confirm": "Reset these settings to their defaults?"
@@ -2757,22 +2754,18 @@
     "text_size_large": "Large",
     "text_size_xlarge": "Extra large",
     "invite_address_label": "Invite address",
-    "invite_address_hint": "The address QR codes and invite links start with. Leave empty for this app's own address; change it if other devices cannot open that one."
+    "invite_address_hint": "The address QR codes and invite links start with. Leave empty for this app's own address; change it if other devices cannot open that one.",
+    "network_title": "Advanced: network",
+    "network_desc": "How devices find each other. Works without changes.",
+    "signaling_unused": "Not running. It is optional: with internet access, the connection servers below do the same."
   },
   "server": {
-    "title": "Nexumia server connection",
-    "desc": "Connect to a Nexumia Server to stream your Melodiq karaoke song library, download tracks, and use AI vocal separation. Party games (GuessArt, Drawing Telephone, Werewolf, Color Rows) run serverless and do not require this server.",
+    "title": "Nexumia server",
+    "desc": "A computer at home that plays your own songs and sheet music in Melodiq and stores tabletop games.",
     "enable": "Enable server connection",
-    "url": "Server URL",
     "token": "Security token",
-    "token_placeholder": "Copy from Server Console/Screen",
-    "test": "Test connection",
+    "token_placeholder": "Copy it from the server window",
     "copy_link": "Copy connection link",
-    "connecting": "Connecting...",
-    "connected": "Connected. Found {{count}} songs.",
-    "unauthorized": "Unauthorized. Check token.",
-    "error_status": "Error: {{status}}",
-    "conn_failed": "Connection failed. Check URL or network.",
     "setup": {
       "title": "Automatic server setup",
       "subtitle": "Choose how to start your companion server (Melodiq, Notes, Tabletop) – the token below applies to every option.",
@@ -2824,12 +2817,12 @@
       "dialog_title": "Set up and customise server"
     },
     "admin": {
-      "title": "API key management",
-      "desc": "Create API keys for friends so they can connect to your server. Share a connection link or QR code.",
+      "title": "Access for friends",
+      "desc": "Create an API key for each friend and share it as a link or QR code.",
       "webapp_url": "Web app base URL",
       "webapp_url_desc": "The web application address that friends will open. Links and QR codes will point here and automatically configure the server.",
       "create": "Create key",
-      "need_token": "Enter your Master Security Token above and test the connection to manage API keys for friends.",
+      "need_token": "Connect with the security token of the server to manage API keys for friends.",
       "forbidden": "You are connected with a standard API key. API key management is only available with the Master Security Token.",
       "retry": "Retry",
       "not_admin": "You need the master token to manage API keys.",
@@ -2951,13 +2944,6 @@
       "https_hint": "If it still fails, open the server URL once in a new tab (accept the certificate warning if it uses a self-signed certificate), then try again.",
       "mixed_content": "This https page cannot reach an http server on your network (mixed content). Use the server's https link (Cloudflare tunnel) or open the app via http."
     },
-    "error_unauthorized": "Unauthorized: invalid or missing token.",
-    "error_generic": "The server returned status {{status}}.",
-    "error_timeout": "Connection timed out (5 s).",
-    "error_failed": "Connection failed. Check the URL or CORS.",
-    "connection": {
-      "status_disconnected": "Not connected"
-    },
     "library_share": {
       "title": "Share library between two servers",
       "desc": "Two Nexumia servers on the same network can copy songs and own tabletop games from each other. Nothing is shared until you open a share, and the other device can only read.",
@@ -3003,6 +2989,25 @@
         "error": "Failed",
         "cancelled": "Cancelled"
       }
+    },
+    "setup_new": "Set up a server",
+    "connect": {
+      "open": "Connect",
+      "change": "Change connection",
+      "address": "Address or pairing link",
+      "address_hint": "The server shows both when it starts.",
+      "invalid_address": "This is not an address. It looks like 192.168.1.20:3000."
+    },
+    "status": {
+      "checking": "Looking for the server…",
+      "none": "No server connected – the party games work without one",
+      "local": "A server runs on this device but is not connected yet. Paste its pairing link or token.",
+      "connected_one": "Connected to {{host}} · {{count}} song",
+      "connected_other": "Connected to {{host}} · {{count}} songs",
+      "connected_plain": "Connected to {{host}}",
+      "unauthorized": "{{host}} answers but does not accept this token.",
+      "unreachable": "{{host}} does not answer. Check that the server runs and that this device can reach it.",
+      "error": "{{host}} answers with error {{code}}. Is this the address of a Nexumia server?"
     }
   },
   "connection": {
@@ -3024,7 +3029,7 @@
     "remove_tooltip": "Remove server"
   },
   "stun": {
-    "title": "Fallback connection servers (STUN, this device)",
+    "title": "Address lookup (STUN, this device)",
     "type_default": "Built-in",
     "type_custom": "Custom",
     "remove_tooltip": "Remove fallback server",
