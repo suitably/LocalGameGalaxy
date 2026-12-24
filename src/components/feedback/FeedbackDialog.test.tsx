@@ -170,8 +170,9 @@ describe('FeedbackDialog', () => {
       byText('feedback.kind_idea')!.dispatchEvent(
         new KeyboardEvent('keydown', { key, bubbles: true }),
       );
-    await act(async () => press('Enter'));
-    await act(async () => press('Backspace'));
+    for (const key of ['Enter', 'Backspace', 'Delete', 'ArrowLeft', '5']) {
+      await act(async () => press(key));
+    }
     window.removeEventListener('keydown', gameKeys);
     expect(gameKeys).not.toHaveBeenCalled();
   });

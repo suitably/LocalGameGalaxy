@@ -9,10 +9,8 @@ import { DialogTitleBar } from '../common/DialogTitleBar';
 import { FeedbackForm } from './FeedbackForm';
 import { useFeedbackReport } from './useFeedbackReport';
 
-/** Games listen for typing on `window`; Enter on a button here must not play a move there. */
-const keepKeys = (e: React.KeyboardEvent) => {
-  if (e.key === 'Enter' || e.key === 'Backspace' || e.key.length === 1) e.stopPropagation();
-};
+/** Games listen for keys on `window`; a key pressed here (Enter, Delete) must not play a move there. */
+const keepKeys = (e: React.KeyboardEvent) => e.stopPropagation();
 
 /**
  * "Report a problem", opened by `openFeedback()` over whatever is on screen: the page below stays
