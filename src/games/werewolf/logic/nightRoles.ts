@@ -67,3 +67,19 @@ export const getNightRolesToAct = (
 
   return [...standardRoles, ...activeCustomRoles];
 };
+
+/**
+ * The role to call after `lastCalled` (`null` at nightfall), or `undefined` when the night is over.
+ * It goes by the calling order, not by a position in `rolesToAct`: actions add roles to that list
+ * (the black werewolf once there is a victim) and remove them (a stolen or infected role).
+ */
+export const getNextNightRole = (
+  rolesToAct: Role[],
+  customRoles: RoleDefinition[],
+  lastCalled: Role | null,
+): Role | undefined => {
+  if (lastCalled === null) return rolesToAct[0];
+  const callingOrder = [...NIGHT_ROLE_ORDER, ...customRoles.map((cr) => cr.id)];
+  const last = callingOrder.indexOf(lastCalled);
+  return rolesToAct.find((role) => callingOrder.indexOf(role) > last);
+};

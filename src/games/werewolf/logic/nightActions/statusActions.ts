@@ -1,4 +1,4 @@
-import type { PlayerPowerState } from '../types';
+import type { Player, PlayerPowerState } from '../types';
 import type { NightActionOf, NightHandler } from './types';
 
 type Handler<K extends NightActionOf['type']> = NightHandler<NightActionOf<K>>;
@@ -71,6 +71,10 @@ export const handleStealRole: Handler<'STEAL_ROLE'> = (draft, nightAction, _role
   const victim = state.players.find((p) => p.id === nightAction.targetId);
   if (!thief || !victim) return;
 
+  // Cupid links people, not roles: a couple stays linked both ways when a role changes hands
+  const keptLink = ({ powerState: { loverIds } }: Player): PlayerPowerState =>
+    loverIds ? { loverIds } : {};
+
   draft.players = draft.players.map((p) => {
     if (p.id === thief.id) {
       // Thief takes victim's role and initializes fresh power state
@@ -88,11 +92,11 @@ export const handleStealRole: Handler<'STEAL_ROLE'> = (draft, nightAction, _role
         newPowerState = { hasInfected: true };
       }
 
-      return { ...p, role: newRole, powerState: newPowerState };
+      return { ...p, role: newRole, powerState: { ...newPowerState, ...keptLink(p) } };
     }
     if (p.id === victim.id) {
       // Victim becomes Villager (or just loses role)
-      return { ...p, role: 'VILLAGER', powerState: {} };
+      return { ...p, role: 'VILLAGER', powerState: keptLink(p) };
     }
     return p;
   });

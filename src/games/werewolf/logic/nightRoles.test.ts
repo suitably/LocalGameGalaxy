@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getActiveAbilities, getNightRolesToAct } from './nightRoles';
+import { getActiveAbilities, getNextNightRole, getNightRolesToAct } from './nightRoles';
 import type { Player, RoleDefinition } from './types';
 
 const player = (id: string, role: string, isAlive = true, powerState = {}): Player => ({
@@ -47,6 +47,37 @@ describe('nightRoles', () => {
     const players = [player('a', 'WEREWOLF'), player('b', 'MY_ROLE')];
     expect(getNightRolesToAct(players, [def], 1, [])).toEqual(['WEREWOLF']);
     expect(getNightRolesToAct(players, [def], 2, [])).toEqual(['WEREWOLF', 'MY_ROLE']);
+  });
+
+  describe('getNextNightRole (#1383)', () => {
+    it('starts with the first role and ends after the last', () => {
+      expect(getNextNightRole(['WEREWOLF', 'SEER'], [], null)).toBe('WEREWOLF');
+      expect(getNextNightRole(['WEREWOLF', 'SEER'], [], 'WEREWOLF')).toBe('SEER');
+      expect(getNextNightRole(['WEREWOLF', 'SEER'], [], 'SEER')).toBeUndefined();
+      expect(getNextNightRole([], [], null)).toBeUndefined();
+    });
+
+    it.each([
+      ['the thief stole a role', ['WEREWOLF', 'SEER'], 'THIEF', 'WEREWOLF'],
+      ['the witch healed the victim', ['WEREWOLF', 'WITCH', 'SEER'], 'WITCH', 'SEER'],
+      ['the victim was infected', ['WEREWOLF', 'WITCH', 'SEER'], 'BLACK_WEREWOLF', 'WITCH'],
+    ])('skips nobody when %s', (_when, rolesToAct, lastCalled, next) => {
+      expect(getNextNightRole(rolesToAct, [], lastCalled)).toBe(next);
+    });
+
+    it('calls the black werewolf once the wolves have a victim', () => {
+      expect(getNextNightRole(['WEREWOLF', 'BLACK_WEREWOLF', 'SEER'], [], 'WEREWOLF')).toBe(
+        'BLACK_WEREWOLF',
+      );
+    });
+
+    it('calls custom roles last, and one that replaces a built-in role only once', () => {
+      const mine = custom([]);
+      expect(getNextNightRole(['SEER', 'MY_ROLE'], [mine], 'SEER')).toBe('MY_ROLE');
+      expect(getNextNightRole(['SEER', 'MY_ROLE'], [mine], 'MY_ROLE')).toBeUndefined();
+      const ownSeer = { ...mine, id: 'SEER' };
+      expect(getNextNightRole(['SEER', 'SEER'], [ownSeer], 'SEER')).toBeUndefined();
+    });
   });
 
   it('filters abilities by timing', () => {
