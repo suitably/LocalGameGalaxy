@@ -7,6 +7,7 @@ import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { openRoomForGame, universalPartyManager } from '../../../modules/party';
 import { getRoomKey } from '../../../modules/sync/roomKeys';
 import type { SongMeta } from '../db';
+import { ensureScreenPass } from '../logic/screenPass';
 import { ScoreBoardQrCode } from '../gameplay/ScoreBoardQrCode';
 import type { TvControlMessage } from '../logic/syncChannels';
 import {
@@ -76,15 +77,16 @@ function Host() {
 }
 
 let root: Root;
-const tvSends = (type: string, peerId = 'tv') =>
+const tvSends = (type: string, peerId = 'tv', pass: string | null = ensureScreenPass()) =>
   act(() => {
-    const [frame] = encodeTvScreenFrames({ type }, 'x');
+    const [frame] = encodeTvScreenFrames({ type, payload: { pass } }, 'x');
     for (const listener of [...net.listeners]) listener(peerId, frame);
   });
 /** The messages the TV got since the last call. */
-const received = (): TvControlMessage[] => {
+const received = (peerId = 'tv'): TvControlMessage[] => {
   const reader = new TvScreenFrameReader();
-  return net.wire.splice(0).flatMap(({ frame }) => {
+  const mine = net.wire.splice(0).filter((sent) => sent.peerId === peerId);
+  return mine.flatMap(({ frame }) => {
     const message = reader.read(JSON.parse(JSON.stringify(frame)));
     return message ? [message] : [];
   });
@@ -158,9 +160,41 @@ describe('the party room invite on a TV (#1278)', () => {
 
     tvSends('TV_READY', 'tv2');
     await act(async () => {}); // the song follows the session info
-    const messages = received();
+    const messages = received('tv2');
     expect(messages.map((m) => m.type)).toContain('PLAY_SONG');
     expect(sessionAfter(NEW_SCREEN, messages).roomUrl).toContain('/party#/party?room=MYROOM&key=');
+  });
+
+  it.each([null, 'A'.repeat(22)])(
+    'never reaches a screen that knows only the party code (pass: %s)',
+    async (pass) => {
+      tvSends('TV_READY');
+      tvSends('TV_READY', 'tv2', pass);
+      openRoom();
+      const song: SongMeta = { id: 's', title: 'Song', artist: 'Artist' };
+      await act(async () => void (await seen.tv.playSongOnTV('s', song)));
+      tvSends('TV_READY', 'tv2', pass);
+
+      const key = getRoomKey('MYROOM')!;
+      const sentTo = (peerId: string) =>
+        JSON.stringify(net.wire.filter((sent) => sent.peerId === peerId));
+      expect(sentTo('tv')).toContain(key);
+      expect(sentTo('tv2')).toContain('PLAY_SONG');
+      expect(sentTo('tv2')).not.toContain(key);
+      expect(sessionAfter(NEW_SCREEN, received('tv2'))).toMatchObject({
+        activeTrackerUrls: ['wss://tracker.example'],
+        roomUrl: null,
+      });
+    },
+  );
+
+  it('leaves a TV the host disconnects, which hears of no closed room any more', () => {
+    tvSends('TV_READY');
+    openRoom();
+    const invited = sessionAfter(NEW_SCREEN);
+    expect(invited.roomUrl).not.toBeNull();
+    act(() => seen.tv.disconnectTV());
+    expect(sessionAfter(invited).roomUrl).toBeNull();
   });
 
   it('is what the TV draws, else the direct link; the TV stores neither', async () => {

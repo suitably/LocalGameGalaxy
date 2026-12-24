@@ -101,6 +101,7 @@ export const useTVMode = (sessionInfo?: TVModeOptions) => {
   const {
     isConnected: isScreenConnected,
     send: sendToScreens,
+    sendSessionInfo: sendInfoToScreens,
     disconnect: disconnectScreens,
     forgetSong: forgetScreenSong,
     sendSongMedia: sendSongMediaToScreens,
@@ -122,9 +123,9 @@ export const useTVMode = (sessionInfo?: TVModeOptions) => {
   const sendSessionInfo = useCallback(() => {
     const info = getLatestSessionInfo();
     if (info.partyId) {
-      sendMessageRef.current('HOST_SESSION_INFO', info);
+      sendInfoToScreens(info);
     }
-  }, [getLatestSessionInfo]);
+  }, [getLatestSessionInfo, sendInfoToScreens]);
 
   // Unified Message Handler
   const handleMessage = useCallback(
@@ -193,15 +194,12 @@ export const useTVMode = (sessionInfo?: TVModeOptions) => {
       if (song && !(await sendSongMediaToScreens(song))) return false;
       if (!isWanted()) return false;
       const songData = song && withAbsoluteMediaUrls(song, getHelperUrl(), getHelperToken());
-      sendMessage('PLAY_SONG', {
-        songId,
-        songData,
-        currentTime: currentTime || 0,
-        sessionInfo: getLatestSessionInfo(),
-      });
+      // Without the session: every screen has it from `HOST_SESSION_INFO`, and not every one the
+      // same (`roomUrl`)
+      sendMessage('PLAY_SONG', { songId, songData, currentTime: currentTime || 0 });
       return true;
     },
-    [sendMessage, getLatestSessionInfo, sendSongMediaToScreens],
+    [sendMessage, sendSongMediaToScreens],
   );
 
   const stopSongOnTV = useCallback(() => {
@@ -222,8 +220,10 @@ export const useTVMode = (sessionInfo?: TVModeOptions) => {
   );
 
   const disconnectTV = useCallback(() => {
+    // The TV hears nothing more, so it must not keep an invite into a room that may close
+    sendInfoToScreens({ ...getLatestSessionInfo(), roomUrl: null });
     disconnectScreens();
-  }, [disconnectScreens]);
+  }, [disconnectScreens, getLatestSessionInfo, sendInfoToScreens]);
 
   return {
     isTVConnected,
