@@ -1,0 +1,193 @@
+// @vitest-environment happy-dom
+/** "Play over days" on several phones, one open at a time, with a broker that keeps the last state (#1381). */
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { MemoryRouter } from 'react-router-dom';
+import LZString from 'lz-string';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { STORAGE_KEYS } from '../../lib/storage';
+import { fakeBroker } from '../../modules/sync/testing/fakeMqttBroker';
+import { TestPhones } from '../../modules/sync/testing/testPhones';
+import type { StoryGameSnapshot } from './types';
+
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+vi.mock('react-i18next', () => {
+  const translation = { t: (key: string) => key, i18n: { language: 'en' } }; // the same `t` every time
+  return { useTranslation: () => translation };
+});
+
+vi.mock('../../hooks/useBreakpoint', () => ({ useIsPhone: () => true, useIsDesktop: () => false }));
+vi.mock('../../lib/i18n', () => ({ default: { t: (key: string) => key, language: 'en' } }));
+
+const loadApp = async () => ({
+  ...(await import('../../context/TitleContext')),
+  ...(await import('../../context/LayoutContext')),
+  ...(await import('./StorytellerGame')),
+  ...(await import('./logic/engine')),
+  ...(await import('./logic/mailboxService')),
+  ...(await import('../../modules/player-management')),
+  ...(await import('../../modules/sync/roomKeys')),
+});
+type App = Awaited<ReturnType<typeof loadApp>>;
+
+let phones: TestPhones;
+let host: HTMLElement;
+let root: Root | null = null;
+let gameId: string;
+/** The story as in the links Anna sent, before her turn. */
+let linked: StoryGameSnapshot;
+const KEY = 'A'.repeat(43);
+
+const wait = (ms: number) => act(() => new Promise<void>((done) => setTimeout(done, ms)));
+/** In short steps: React shows changes at the end of each `act`. */
+async function until(condition: () => boolean, ms = 3000) {
+  for (let waited = 0; !condition() && waited < ms; waited += 50) await wait(50);
+  expect(condition()).toBe(true);
+}
+const seen = () => host.textContent ?? '';
+
+function closeApp() {
+  act(() => root?.unmount());
+  root = null;
+  host?.remove();
+  phones.close();
+}
+
+async function openApp(phone: string): Promise<App> {
+  if (root) closeApp();
+  const app = await phones.open(phone, loadApp);
+  host = document.body.appendChild(document.createElement('div'));
+  root = createRoot(host);
+  await act(async () =>
+    root!.render(
+      <MemoryRouter>
+        <app.TitleProvider>
+          <app.LayoutProvider>
+            <app.StorytellerGame />
+          </app.LayoutProvider>
+        </app.TitleProvider>
+      </MemoryRouter>,
+    ),
+  );
+  await wait(50);
+  return app;
+}
+
+async function tapStory() {
+  const title = [...host.querySelectorAll('li p')].find((p) => p.textContent === 'Our story');
+  await act(async () => (title as HTMLElement).click());
+  await wait(100);
+  expect(seen()).not.toContain('storyteller.savedStories'); // the list is closed
+}
+
+/** What a phone that opens the story now gets from the broker. */
+async function keptState(): Promise<StoryGameSnapshot> {
+  const { storytellerMailboxService, setRoomKey } = await phones.open('looker', loadApp);
+  setRoomKey(gameId, KEY, 'local');
+  return new Promise((done) =>
+    storytellerMailboxService.subscribe(gameId, (message) => done(message.snapshot)),
+  );
+}
+
+const publish = (app: App, snapshot: StoryGameSnapshot) =>
+  app.storytellerMailboxService.publish(gameId, { type: 'STORY_SYNC', snapshot });
+
+/** Anna's story; Ben and Cleo opened their links once. Then Anna wrote a turn and closed the app. */
+async function storyWithAnnasTurn() {
+  const anna = await phones.open('anna', loadApp);
+  const created = await anna.LocalStoryEngine.createGame({
+    name: 'Our story',
+    players: ['Anna', 'Ben', 'Cleo'],
+    language: 'en',
+  });
+  gameId = created.id;
+  anna.setRoomKey(gameId, KEY, 'local');
+  const [, benId, cleoId] = created.players.map((p) => p.id);
+  let snapshot = await anna.LocalStoryEngine.updateGameDetails(gameId, {
+    players: (players) => anna.inviteSeat(anna.inviteSeat(players, benId), cleoId),
+  });
+  linked = snapshot;
+  for (const [phone, playerId] of [
+    ['ben', benId],
+    ['cleo', cleoId],
+  ]) {
+    const app = await phones.open(phone, loadApp);
+    app.setRoomKey(gameId, KEY, 'local');
+    await app.LocalStoryEngine.importSnapshot(snapshot);
+    snapshot = await app.LocalStoryEngine.updateGameDetails(gameId, {
+      players: (players) => app.joinSeatFromLink(players, playerId) ?? players,
+    });
+  }
+  const again = await phones.open('anna', loadApp);
+  await again.LocalStoryEngine.importSnapshot(snapshot);
+  await publish(
+    again,
+    await again.LocalStoryEngine.submitTurn(gameId, { text: 'Once upon a time' }),
+  );
+}
+
+beforeEach(async () => {
+  phones = new TestPhones();
+  await storyWithAnnasTurn();
+});
+afterEach(() => {
+  closeApp();
+  fakeBroker.live = false;
+  window.location.hash = '';
+});
+
+it('tapping the story in the list shows the turn written meanwhile', async () => {
+  await openApp('ben');
+  await tapStory();
+  await until(() => host.querySelector('textarea') !== null);
+  expect(seen()).not.toContain('storyteller.waitingTitle');
+  closeApp();
+  expect((await keptState()).game.turnNumber).toBe(2);
+});
+
+it('a player whose turn it is not leaves the newest turn for the next writer', async () => {
+  await openApp('cleo');
+  await tapStory();
+  closeApp();
+  expect((await keptState()).entries.map((e) => e.text)).toEqual(['Once upon a time']);
+});
+
+it("new notification settings are passed on without undoing Anna's turn", async () => {
+  phones.store('cleo', STORAGE_KEYS.NTFY_TOPIC, 'cleos-new-topic');
+  const before = fakeBroker.published.length;
+  await openApp('cleo');
+  await tapStory();
+  await until(() => fakeBroker.published.length > before);
+  closeApp();
+  const { game } = await keptState();
+  expect(game.turnNumber).toBe(2);
+  expect(game.players[2].ntfyTopic).toBe('cleos-new-topic');
+});
+
+it("opening an old link on another phone takes the seat and keeps Anna's turn", async () => {
+  const data = LZString.compressToEncodedURIComponent(JSON.stringify(linked));
+  const cleoId = linked.game.players[2].id;
+  const before = fakeBroker.published.length;
+  window.location.hash = `#/games/storyteller?gameId=${gameId}&player=${cleoId}&data=${data}&key=${KEY}`;
+  await openApp('cleos-tablet');
+  await until(() => fakeBroker.published.length > before);
+  const tablet = localStorage.getItem(STORAGE_KEYS.DEVICE_ID);
+  closeApp();
+  const { game } = await keptState();
+  expect(game.turnNumber).toBe(2);
+  expect(game.players[2].seat?.deviceId).toBe(tablet);
+});
+
+it('a phone that is ahead repairs the shared story when it opens it', async () => {
+  const old = await phones.open('old-version', loadApp);
+  old.setRoomKey(gameId, KEY, 'local');
+  await publish(old, linked); // as every phone did before the fix
+  const before = fakeBroker.published.length;
+  await openApp('anna');
+  await tapStory();
+  await until(() => fakeBroker.published.length > before);
+  await wait(300);
+  expect(fakeBroker.published.length).toBe(before + 1);
+  closeApp();
+  expect((await keptState()).game.turnNumber).toBe(2);
+});

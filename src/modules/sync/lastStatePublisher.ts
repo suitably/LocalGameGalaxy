@@ -1,0 +1,106 @@
+/**
+ * Publishing a stored state without overwriting a newer one [ID: MODULES-SYNC-LAST-STATE]
+ *
+ * For games over days: the broker keeps only the last state of a game, so a device that publishes
+ * its stored copy before it read the kept one wipes the moves made meanwhile (#1381). Changes that
+ * are no move (a seat, a name, an answer to an old state) go through `request`: it publishes the
+ * state as stored *then*, at once when this device is caught up, else as soon as it is.
+ *
+ * Caught up means: the game is on screen (`watch`), a broker is connected, and either the kept
+ * state was imported (`received`) and nothing came for `SETTLE_MS` (brokers may hold different
+ * states), or nothing arrived for `SILENT_MS` (the broker keeps none, or one already seen).
+ * A request made while the game is not on screen waits until it is.
+ */
+import type { MqttMailboxService } from './MqttMailboxService';
+
+const TICK_MS = 250;
+export const SETTLE_MS = 1000;
+export const SILENT_MS = 4000;
+
+interface Watch {
+  /** Running while not caught up. */
+  timer: ReturnType<typeof setInterval> | null;
+  /** How long nothing arrived while a broker was connected. */
+  quietMs: number;
+  received: boolean;
+}
+
+export interface LastStatePublisherOptions<T> {
+  mailbox: Pick<MqttMailboxService<T>, 'publish' | 'disconnectedSince'>;
+  /** The message with the game as it is stored now. */
+  readStored: (channelId: string) => Promise<T>;
+}
+
+export class LastStatePublisher<T> {
+  private readonly mailbox: LastStatePublisherOptions<T>['mailbox'];
+  private readonly readStored: LastStatePublisherOptions<T>['readStored'];
+  private readonly requested = new Set<string>();
+  private readonly watches = new Map<string, Watch>();
+
+  constructor({ mailbox, readStored }: LastStatePublisherOptions<T>) {
+    this.mailbox = mailbox;
+    this.readStored = readStored;
+  }
+
+  /** The game is on screen and its channel subscribed; returns the end of it. */
+  watch(channelId: string): () => void {
+    this.stop(channelId);
+    const watch: Watch = { timer: null, quietMs: 0, received: false };
+    this.watches.set(channelId, watch);
+    this.catchUp(channelId, watch);
+    return () => {
+      if (this.watches.get(channelId) === watch) this.stop(channelId);
+    };
+  }
+
+  /** A state from the mailbox was imported. */
+  received(channelId: string): void {
+    const watch = this.watches.get(channelId);
+    if (!watch) return;
+    watch.received = true;
+    watch.quietMs = 0;
+  }
+
+  /** Publishes the stored state once this device is caught up. */
+  request(channelId: string): void {
+    this.requested.add(channelId);
+    const watch = this.watches.get(channelId);
+    if (!watch) return;
+    // Offline moves of the others arrive with the next connection: catch up again first.
+    if (!watch.timer && this.mailbox.disconnectedSince !== null) this.catchUp(channelId, watch);
+    if (!watch.timer) this.publishRequested(channelId);
+  }
+
+  private catchUp(channelId: string, watch: Watch): void {
+    watch.quietMs = 0;
+    watch.received = false;
+    watch.timer = setInterval(() => {
+      if (this.mailbox.disconnectedSince !== null) {
+        watch.quietMs = 0;
+        return;
+      }
+      watch.quietMs += TICK_MS;
+      if (watch.quietMs < (watch.received ? SETTLE_MS : SILENT_MS)) return;
+      this.stopTimer(watch);
+      this.publishRequested(channelId);
+    }, TICK_MS);
+  }
+
+  private publishRequested(channelId: string): void {
+    if (!this.requested.delete(channelId)) return;
+    this.readStored(channelId)
+      .then((state) => this.mailbox.publish(channelId, state))
+      .catch((err) => console.warn('[LastStatePublisher] Failed to publish:', err));
+  }
+
+  private stop(channelId: string): void {
+    const watch = this.watches.get(channelId);
+    if (watch) this.stopTimer(watch);
+    this.watches.delete(channelId);
+  }
+
+  private stopTimer(watch: Watch): void {
+    if (watch.timer) clearInterval(watch.timer);
+    watch.timer = null;
+  }
+}

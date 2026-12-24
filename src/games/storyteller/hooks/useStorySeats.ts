@@ -9,17 +9,17 @@ import type { StoryEntry, StoryGameRecord, StoryPlayer } from '../types';
 
 export function useStorySeats(
   game: StoryGameRecord | null,
-  /** Shows and publishes a saved state. */
-  publishSnapshot: (game: StoryGameRecord, entries: StoryEntry[]) => void,
+  /** Shows a saved state and passes it on. */
+  shareSnapshot: (game: StoryGameRecord, entries: StoryEntry[]) => void,
 ) {
   const gameId = game?.id;
   const persist = useCallback(
     async (players: (stored: StoryPlayer[]) => StoryPlayer[]) => {
       if (!gameId) return;
       const snap = await LocalStoryEngine.updateGameDetails(gameId, { players });
-      publishSnapshot(snap.game, snap.entries);
+      shareSnapshot(snap.game, snap.entries);
     },
-    [gameId, publishSnapshot],
+    [gameId, shareSnapshot],
   );
 
   const upkeep = useSeatUpkeep({

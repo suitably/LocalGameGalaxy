@@ -8,7 +8,7 @@ import { gameRelayStorage } from '../../../lib/push/gameRelayStorage';
 import { joinSeatFromLink } from '../../../modules/player-management';
 import { useGameJoinUrl } from '../../../modules/sharing';
 import { LocalStoryEngine } from '../logic/engine';
-import { storytellerMailboxService } from '../logic/mailboxService';
+import { storyPublisher } from '../logic/mailboxService';
 import type { StoryEntry, StoryGameRecord, StoryGameSnapshot } from '../types';
 
 async function takeSeatHere(snap: StoryGameSnapshot, playerId: string | null, relay?: string) {
@@ -16,10 +16,8 @@ async function takeSeatHere(snap: StoryGameSnapshot, playerId: string | null, re
   const joined = await LocalStoryEngine.updateGameDetails(snap.game.id, {
     players: (players) => joinSeatFromLink(players, playerId, relay) ?? players,
   });
-  // Not awaited: without a reachable broker the publish waits, the join must not.
-  storytellerMailboxService
-    .publish(snap.game.id, { type: 'STORY_SYNC', snapshot: joined })
-    .catch(() => {});
+  // The link may be older than the story: published once the current state was loaded.
+  storyPublisher.request(snap.game.id);
   return joined;
 }
 

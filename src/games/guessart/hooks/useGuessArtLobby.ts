@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { useAsyncResource } from '../../../hooks/useAsyncResource';
 import { LocalGameEngine } from '../logic/engine';
-import { guessArtMailbox } from '../logic/guessArtMailbox';
+import { guessArtMailbox, guessArtPublisher } from '../logic/guessArtMailbox';
 import { guessArtNotificationService } from '../logic/notificationService';
 import { useLobbyPlayers } from '../../../modules/player-management';
 import type { LobbyPlayerItem } from '../../../modules/player-management';
@@ -51,26 +51,28 @@ export const useGuessArtLobby = () => {
 
   // Listen for background remote snapshots to keep active games list up to date
   useEffect(() => {
-    const unsub = guessArtMailbox.subscribeGlobal(
-      async (remoteSnapshot, _snapshotGameId, timestamp) => {
-        try {
-          const language = remoteSnapshot.game?.options?.language || 'de';
-          const importResult = await LocalGameEngine.importSnapshot(remoteSnapshot, language);
-          if (importResult.updated) {
-            await guessArtNotificationService.notifyAfterRemoteImport(
-              importResult,
-              timestamp,
-              guessArtNotificationService.getActiveScreenGameId(),
-            );
-          }
-
-          const games = await LocalGameEngine.listGames();
-          setActiveGames(games);
-        } catch (err) {
-          console.error('Failed to refresh active games on remote snapshot', err);
+    const unsub = guessArtMailbox.subscribeGlobal(async (remoteSnapshot, gameId, timestamp) => {
+      try {
+        const language = remoteSnapshot.game?.options?.language || 'de';
+        const importResult = await LocalGameEngine.importSnapshot(remoteSnapshot, language);
+        // The mailbox delivers a state only once: sent when the game is opened (#1381). The open
+        // game answers by itself.
+        const isOpen = guessArtNotificationService.getActiveScreenGameId() === gameId;
+        if (importResult.ahead && !isOpen) guessArtPublisher.request(gameId);
+        if (importResult.updated) {
+          await guessArtNotificationService.notifyAfterRemoteImport(
+            importResult,
+            timestamp,
+            guessArtNotificationService.getActiveScreenGameId(),
+          );
         }
-      },
-    );
+
+        const games = await LocalGameEngine.listGames();
+        setActiveGames(games);
+      } catch (err) {
+        console.error('Failed to refresh active games on remote snapshot', err);
+      }
+    });
     return () => {
       unsub();
     };

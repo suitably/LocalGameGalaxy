@@ -4,7 +4,7 @@
 import { useCallback } from 'react';
 import { useSeatUpkeep } from '../../../modules/player-management';
 import { LocalGameEngine } from '../logic/engine';
-import { guessArtMailbox } from '../logic/guessArtMailbox';
+import { guessArtPublisher } from '../logic/guessArtMailbox';
 import { playerAssignment } from '../logic/playerAssignment';
 import type { GameSnapshot, GuessArtGameRecord, PlayerIdentity } from '../logic/types';
 
@@ -18,7 +18,7 @@ export function useGuessArtSeats(
       if (!gameId) return;
       const snap = await LocalGameEngine.updateGameDetails(gameId, { players });
       onSeatsSaved(snap);
-      guessArtMailbox.publish(gameId, snap).catch(() => {});
+      guessArtPublisher.request(gameId);
     },
     [gameId, onSeatsSaved],
   );

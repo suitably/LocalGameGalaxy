@@ -14,6 +14,7 @@ import {
   mergeSeatedPlayers,
   mergeSeatsInto,
   newlyJoinedPlayers,
+  seatsAhead,
   seatAllOnDevice,
   seatsDiffer,
   seatStatus,
@@ -88,13 +89,13 @@ export function playerSeatStatus(player: SeatedPlayer): SeatStatus {
 /**
  * Players after importing a snapshot: from a newer snapshot all players with the newer seats,
  * from an older one only seat changes (a join or invitation). `joined`: players another
- * device took a seat for, for a "joined" notice.
+ * device took a seat for, for a "joined" notice. `ahead`: a seat here is newer than in the snapshot.
  */
 export function mergeSnapshotPlayers<T extends SeatedPlayer>(
   existing: T[],
   incoming: T[],
   snapshotIsNewer: boolean,
-): { players: T[]; changed: boolean; joined: T[] } {
+): { players: T[]; changed: boolean; joined: T[]; ahead: boolean } {
   const deviceId = getDeviceId();
   const players = snapshotIsNewer
     ? mergeSeatedPlayers(incoming, existing, deviceId)
@@ -103,6 +104,7 @@ export function mergeSnapshotPlayers<T extends SeatedPlayer>(
     players,
     changed: snapshotIsNewer || seatsDiffer(players, existing),
     joined: newlyJoinedPlayers(existing, players, deviceId),
+    ahead: seatsAhead(players, incoming, deviceId),
   };
 }
 

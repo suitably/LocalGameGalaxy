@@ -1,0 +1,116 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { LastStatePublisher, SETTLE_MS, SILENT_MS } from './lastStatePublisher';
+
+const TICK = 250;
+let stored: string;
+let mailbox: { disconnectedSince: number | null; publish: ReturnType<typeof vi.fn> };
+let publisher: LastStatePublisher<string>;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  stored = 'old copy';
+  mailbox = { disconnectedSince: null, publish: vi.fn(async () => true) };
+  publisher = new LastStatePublisher<string>({
+    mailbox: mailbox as never,
+    readStored: async () => stored,
+  });
+});
+afterEach(() => vi.useRealTimers());
+
+const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+const sent = () => mailbox.publish.mock.calls;
+
+it('publishes nothing by itself', async () => {
+  publisher.watch('g');
+  publisher.received('g');
+  await pass(60_000);
+  expect(sent()).toEqual([]);
+});
+
+it('publishes what is stored after the kept state was imported, not what was stored before', async () => {
+  publisher.watch('g');
+  publisher.request('g');
+  await pass(TICK);
+  stored = 'merged with the newest';
+  publisher.received('g');
+  await pass(SETTLE_MS - TICK);
+  expect(sent()).toEqual([]);
+  await pass(TICK);
+  expect(sent()).toEqual([['g', 'merged with the newest']]);
+});
+
+it('waits for the state of a second broker', async () => {
+  publisher.watch('g');
+  publisher.request('g');
+  publisher.received('g');
+  await pass(SETTLE_MS - TICK);
+  publisher.received('g');
+  await pass(SETTLE_MS - TICK);
+  expect(sent()).toEqual([]);
+  await pass(TICK);
+  expect(sent()).toHaveLength(1);
+});
+
+it('publishes after a short wait when the broker keeps nothing', async () => {
+  publisher.watch('g');
+  publisher.request('g');
+  await pass(SILENT_MS - TICK);
+  expect(sent()).toEqual([]);
+  await pass(TICK);
+  expect(sent()).toHaveLength(1);
+});
+
+it('publishes at once when caught up, and each request once', async () => {
+  publisher.watch('g');
+  await pass(SILENT_MS);
+  publisher.request('g');
+  await pass(0);
+  expect(sent()).toHaveLength(1);
+  await pass(60_000);
+  expect(sent()).toHaveLength(1);
+});
+
+it('does not count the time without a broker, also when the connection is lost later', async () => {
+  mailbox.disconnectedSince = 1;
+  publisher.watch('g');
+  publisher.request('g');
+  await pass(60_000);
+  expect(sent()).toEqual([]);
+  mailbox.disconnectedSince = null;
+  await pass(SILENT_MS);
+  expect(sent()).toHaveLength(1);
+
+  mailbox.disconnectedSince = 1;
+  publisher.request('g');
+  await pass(60_000);
+  expect(sent()).toHaveLength(1);
+  mailbox.disconnectedSince = null;
+  await pass(SILENT_MS);
+  expect(sent()).toHaveLength(2);
+});
+
+it('keeps a request for a game that is not on screen until it is', async () => {
+  publisher.request('g');
+  await pass(60_000);
+  expect(sent()).toEqual([]);
+  publisher.watch('g')();
+  await pass(60_000);
+  expect(sent()).toEqual([]);
+  publisher.watch('g');
+  await pass(SILENT_MS);
+  expect(sent()).toHaveLength(1);
+});
+
+it('a game deleted meanwhile is not published', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  publisher = new LastStatePublisher<string>({
+    mailbox: mailbox as never,
+    readStored: () => Promise.reject(new Error('not found')),
+  });
+  publisher.watch('g');
+  publisher.request('g');
+  await pass(SILENT_MS);
+  expect(sent()).toEqual([]);
+  expect(warn).toHaveBeenCalledOnce();
+  warn.mockRestore();
+});

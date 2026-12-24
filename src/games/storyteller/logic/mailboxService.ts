@@ -5,7 +5,8 @@
  * Completely decoupled from GuessArt.
  */
 
-import { MqttMailboxService } from '../../../modules/sync';
+import { LastStatePublisher, MqttMailboxService } from '../../../modules/sync';
+import { LocalStoryEngine } from './engine';
 import type { StoryGameSnapshot } from '../types';
 
 export interface StorytellerSyncMessage {
@@ -18,4 +19,13 @@ export const storytellerMailboxService = new MqttMailboxService<StorytellerSyncM
   clientPrefix: 'lgg_story',
   // Channel = game id, key per game (`roomKeys.ts`); a short link loads the last snapshot.
   retain: () => true,
+});
+
+/** For everything but a turn: seats, names, answers to an old state. Never overwrites a newer story. */
+export const storyPublisher = new LastStatePublisher<StorytellerSyncMessage>({
+  mailbox: storytellerMailboxService,
+  readStored: async (gameId) => ({
+    type: 'STORY_SYNC',
+    snapshot: await LocalStoryEngine.getGameSnapshot(gameId),
+  }),
 });

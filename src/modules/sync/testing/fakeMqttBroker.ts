@@ -5,6 +5,9 @@
  * `MqttMailboxService` talk to `fakeBroker`, which records the raw wire payloads a broker-side
  * subscriber would see and can deliver them to every client (other "devices"). It is one broker:
  * the first URL a test connects to. Every other URL of the service's list is unreachable.
+ *
+ * With `fakeBroker.live = true` it passes messages on by itself like a real one: to the clients
+ * that subscribed, and the retained one of a topic to everybody who subscribes later.
  */
 import { parseEncryptedEnvelope } from '../roomCrypto';
 
@@ -13,6 +16,9 @@ export interface BrokerMessage {
   payload: string;
   retain: boolean;
 }
+
+/** On the way to a client: longer than it takes to read or save a game on the device. */
+const LATENCY_MS = 100;
 
 type Handler = (...args: unknown[]) => void;
 
@@ -30,18 +36,36 @@ class FakeMqttClient {
   once(event: string, handler: Handler): this {
     return this.on(event, handler);
   }
-  subscribe(): this {
+  private readonly topics = new Set<string>();
+
+  subscribe(topic: string): this {
+    this.topics.add(topic);
+    const kept =
+      fakeBroker.live &&
+      fakeBroker
+        .on(topic)
+        .filter((m) => m.retain)
+        .at(-1);
+    if (kept) this.receive(kept);
     return this;
   }
-  unsubscribe(): this {
+  unsubscribe(topic: string): this {
+    this.topics.delete(topic);
     return this;
   }
   end(): this {
     return this;
   }
+  /** Passes a message on, if this client subscribed to its topic. */
+  receive({ topic, payload }: BrokerMessage): void {
+    if (!this.topics.has(topic)) return;
+    setTimeout(() => this.emit('message', topic, wire(payload)), LATENCY_MS);
+  }
   publish(topic: string, payload: string, opts: { retain?: boolean }, cb?: (err?: Error) => void) {
-    fakeBroker.published.push({ topic, payload: String(payload), retain: opts?.retain === true });
+    const message = { topic, payload: String(payload), retain: opts?.retain === true };
+    fakeBroker.published.push(message);
     cb?.();
+    if (fakeBroker.live) for (const client of fakeBroker.clients) client.receive(message);
     return this;
   }
   emit(event: string, ...args: unknown[]): void {
@@ -49,7 +73,10 @@ class FakeMqttClient {
   }
 }
 
+const wire = (payload: string) => ({ length: payload.length, toString: () => payload });
+
 export const fakeBroker = {
+  live: false,
   published: [] as BrokerMessage[],
   clients: [] as FakeMqttClient[],
   url: null as string | null,
@@ -61,8 +88,7 @@ export const fakeBroker = {
   },
   /** Delivers a raw payload on `topic` to every client, as the broker would. */
   deliver(topic: string, payload: string): void {
-    const message = { length: payload.length, toString: () => payload };
-    for (const client of this.clients) client.emit('message', topic, message);
+    for (const client of this.clients) client.emit('message', topic, wire(payload));
   },
 };
 
@@ -72,6 +98,7 @@ export const fakeMqttModule = {
       fakeBroker.url ??= url;
       const client = new FakeMqttClient(url === fakeBroker.url);
       if (client.connected) fakeBroker.clients.push(client);
+      if (client.connected && fakeBroker.live) queueMicrotask(() => client.emit('connect'));
       return client;
     },
   },
