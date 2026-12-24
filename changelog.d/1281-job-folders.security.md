@@ -1,0 +1,1 @@
+- **Server: song jobs stay in the library** (#1281): separator and download jobs only use folders and files in the library directories or the download folder, also after a restart; lyrics that are not text are refused instead of replacing the song's `.txt`.

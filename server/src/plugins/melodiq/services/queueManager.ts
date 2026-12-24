@@ -2,10 +2,13 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { enqueueDownloadJobs } from './download';
 import { removePartialDownloads } from './downloadTarget';
+import { OUTSIDE_LIBRARY, allowedDownloadJob, allowedSeparatorJob } from './jobFolders';
 import { enqueueSeparatorJobs, checkIsInstalled, recordSeparationFailure } from './separator';
 import {
   DOWNLOAD_JOBS,
   SEPARATOR_JOBS,
+  endedJob,
+  isFinished,
   loadPersistedJobs,
   persistJobs,
   resumeJob,
@@ -100,7 +103,7 @@ export function addDownloadJobs(requests: DownloadJobRequest[] | DownloadJobRequ
     if (!artist || !title) continue;
     const mode = videoMode && ['mp4', 'stream', 'none'].includes(videoMode) ? videoMode : 'none';
     const jobId = crypto.randomBytes(8).toString('hex');
-    const job: DownloadJob = {
+    const job = allowedDownloadJob({
       jobId,
       usdbId: usdbId || null,
       artist,
@@ -117,8 +120,8 @@ export function addDownloadJobs(requests: DownloadJobRequest[] | DownloadJobRequ
       progress: 0,
       log: [],
       error: null,
-    };
-    jobs.push(job);
+    });
+    if (job) jobs.push(job);
   }
   enqueueDownloadJobs(jobs);
   return jobs.map((j) => j.jobId);
@@ -215,7 +218,7 @@ export function addSeparatorJobs(requests: SeparatorJobRequest[] | SeparatorJobR
     if (!songId || !songDir || !audioFile) continue;
 
     const jobId = crypto.randomBytes(8).toString('hex');
-    const job: SeparatorJob = {
+    const job = allowedSeparatorJob({
       jobId,
       type: type || 'separate',
       songId,
@@ -228,8 +231,8 @@ export function addSeparatorJobs(requests: SeparatorJobRequest[] | SeparatorJobR
       progress: 0,
       log: [],
       error: null,
-    };
-    jobs.push(job);
+    });
+    if (job) jobs.push(job);
   }
   enqueueSeparatorJobs(jobs);
   return jobs.map((j) => j.jobId);
@@ -264,14 +267,18 @@ export function clearSeparatorJobs(jobId?: string): void {
 /**
  * Lists and queues the jobs saved before the server stopped (#943): pending jobs run again,
  * interrupted ones start over or give up (see `resumeJob`; their partial downloads deleted), finished
- * ones stay listed for a day. Jobs already in memory are skipped, so a second call adds nothing.
+ * ones stay listed for a day. A job outside the library folders (#1281) ends with an error, and
+ * nothing in its folder is touched. Jobs already in memory are skipped, so a second call adds nothing.
  */
 export function restoreJobQueues(): { download: number; separator: number } {
   const saved = loadPersistedJobs();
   const download = saved.download
     .filter((j) => !DOWNLOAD_JOBS.has(j.jobId))
     .map((j) => {
-      const job = resumeJob(j);
+      if (isFinished(j)) return j;
+      const allowed = allowedDownloadJob(j);
+      if (!allowed) return endedJob(j, OUTSIDE_LIBRARY);
+      const job = resumeJob(allowed);
       // also when it is not started again: a song folder keeps no `.part` leftovers
       if (j.status === 'running') removePartialDownloads(job);
       return job;
@@ -279,7 +286,10 @@ export function restoreJobQueues(): { download: number; separator: number } {
   const separator = saved.separator
     .filter((j) => !SEPARATOR_JOBS.has(j.jobId))
     .map((j) => {
-      const job = resumeJob(j);
+      if (isFinished(j)) return j;
+      const allowed = allowedSeparatorJob(j);
+      if (!allowed) return endedJob(j, OUTSIDE_LIBRARY);
+      const job = resumeJob(allowed);
       // a separation that restarts interrupted too often marks its song for a retry (#944)
       if (j.status === 'running' && job.status === 'error')
         void recordSeparationFailure(job, new Error(job.error ?? ''), null);
