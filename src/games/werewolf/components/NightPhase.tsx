@@ -5,7 +5,7 @@ import VolumeUpIcon from '@mui/icons-material/VolumeUpRounded';
 import VolumeOffIcon from '@mui/icons-material/VolumeOffRounded';
 import { useTranslation } from 'react-i18next';
 import type { Player, NightAction, Role, RoleDefinition } from '../logic/types';
-import { getNightRolesToAct } from '../logic/nightRoles';
+import { getNextNightRole, getNightRolesToAct } from '../logic/nightRoles';
 import { useTTS } from '../hooks/useTTS';
 import { CustomRoleNight } from './night/CustomRoleNight';
 import { StandardRoleNight } from './night/StandardRoleNight';
@@ -31,7 +31,11 @@ export const NightPhase: React.FC<NightPhaseProps> = ({
 }) => {
   const { t } = useTranslation();
   const { speak, enabled: ttsEnabled, setEnabled: setTtsEnabled } = useTTS();
-  const [currentRoleIndex, setCurrentRoleIndex] = useState(0);
+  // The role called last; its turn lasts until it is done, even if its action takes it off the list
+  const [turn, setTurn] = useState<{ role: Role | null; done: boolean }>({
+    role: null,
+    done: true,
+  });
   const [isMorningComing, setIsMorningComing] = useState(false);
   const [isInfoOpen, setIsInfoOpen] = useState(false);
 
@@ -39,13 +43,17 @@ export const NightPhase: React.FC<NightPhaseProps> = ({
     () => getNightRolesToAct(players, customRoles, round, nightActionLog),
     [players, customRoles, round, nightActionLog],
   );
-  const activeRole = rolesToAct[currentRoleIndex];
+  const activeRole = turn.done
+    ? getNextNightRole(rolesToAct, customRoles, turn.role)
+    : (turn.role ?? undefined);
   const activeCustomRole = customRoles.find((cr) => cr.id === activeRole);
 
-  const nextRole = () => setCurrentRoleIndex((prev) => prev + 1);
+  if (turn.done && activeRole) setTurn({ role: activeRole, done: false });
+
+  const nextRole = () => setTurn((prev) => ({ ...prev, done: true }));
 
   // Automatically trigger morning when all roles have acted
-  if (!isMorningComing && rolesToAct.length > 0 && currentRoleIndex >= rolesToAct.length) {
+  if (!isMorningComing && turn.role && !activeRole) {
     setIsMorningComing(true);
   }
 
@@ -104,7 +112,7 @@ export const NightPhase: React.FC<NightPhaseProps> = ({
   // A custom definition (also an override of a built-in role) uses the generic ability flow.
   const content = activeCustomRole ? (
     <CustomRoleNight
-      key={currentRoleIndex}
+      key={activeRole}
       role={activeCustomRole}
       players={players}
       round={round}

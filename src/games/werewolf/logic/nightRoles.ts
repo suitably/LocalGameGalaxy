@@ -31,7 +31,12 @@ export const getActiveAbilities = (def: RoleDefinition, round: number): Ability[
     return true;
   });
 
-/** Ordered list of roles that have to act this night (standard roles first, then custom roles). */
+/** Built-in roles, then custom ones. An edited built-in role has the same id and keeps its place. */
+const getCallingOrder = (customRoles: RoleDefinition[]): Role[] => [
+  ...new Set<Role>([...NIGHT_ROLE_ORDER, ...customRoles.map((cr) => cr.id)]),
+];
+
+/** Roles that have to act this night, each once and in calling order. */
 export const getNightRolesToAct = (
   players: Player[],
   customRoles: RoleDefinition[],
@@ -65,5 +70,22 @@ export const getNightRolesToAct = (
     )
     .map((cr) => cr.id as Role);
 
-  return [...standardRoles, ...activeCustomRoles];
+  const toAct = new Set<Role>([...standardRoles, ...activeCustomRoles]);
+  return getCallingOrder(customRoles).filter((role) => toAct.has(role));
+};
+
+/**
+ * The role to call after `lastCalled` (`null` at nightfall), or `undefined` when the night is over.
+ * It goes by the calling order, not by a position in `rolesToAct`: actions add roles to that list
+ * (the black werewolf once there is a victim) and remove them (a stolen or infected role).
+ */
+export const getNextNightRole = (
+  rolesToAct: Role[],
+  customRoles: RoleDefinition[],
+  lastCalled: Role | null,
+): Role | undefined => {
+  if (lastCalled === null) return rolesToAct[0];
+  const callingOrder = getCallingOrder(customRoles);
+  const last = callingOrder.indexOf(lastCalled);
+  return rolesToAct.find((role) => callingOrder.indexOf(role) > last);
 };
