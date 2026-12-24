@@ -1,0 +1,1 @@
+- **Werewolf on one device:** the witch can use her kill potion only once per game, as in a party room; before, she could kill every night (#1382).

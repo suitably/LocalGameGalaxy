@@ -111,6 +111,19 @@ describe('werewolf room', () => {
     expect(roleOf(state, 'b')?.powerState.hasHealPotion).toBe(false);
   });
 
+  it('spends the witch poison', () => {
+    const state = run(
+      seeAll(started(['WEREWOLF', 'WITCH', 'VILLAGER', 'VILLAGER', 'VILLAGER'])),
+      { type: 'NIGHT_SKIP', playerId: 'host' },
+      { type: 'NIGHT_ACTION', playerId: 'b', action: { type: 'KILL', targetId: 'c' } },
+    );
+    expect(roleOf(state, 'c')?.isAlive).toBe(false);
+    expect(roleOf(state, 'b')?.powerState).toMatchObject({
+      hasHealPotion: true,
+      hasKillPotion: false,
+    });
+  });
+
   it('shows roles only to their owners and the pack to the wolves', () => {
     const state = started(['WEREWOLF', 'WEREWOLF', 'SEER', 'VILLAGER', 'VILLAGER']);
     const table = werewolfRoomView(state, null);

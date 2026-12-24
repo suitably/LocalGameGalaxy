@@ -143,13 +143,6 @@ function applyNight(state: WerewolfRoomState, playerId: string, action: NightAct
       insights: { ...next.insights, [playerId]: [...(next.insights[playerId] ?? []), insight] },
     };
   }
-  if (role === 'WITCH' && action.type === 'KILL') {
-    // The engine leaves the poison unused; a room game spends it.
-    const players = next.game.players.map((p) =>
-      p.id === playerId ? { ...p, powerState: { ...p.powerState, hasKillPotion: false } } : p,
-    );
-    next = { ...next, game: { ...next.game, players } };
-  }
   return nextNightRole(next);
 }
 
