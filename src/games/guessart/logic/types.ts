@@ -93,9 +93,14 @@ export interface GuessArtGameRecord {
   };
 }
 
+/** A finished round on its way to another phone, without the drawing (it keeps links and messages small). */
+export type FinishedRound = Omit<GuessArtRound, 'canvasData'>;
+
 export interface GameSnapshot {
   game: GuessArtGameRecord;
   round: GuessArtRound | null;
+  /** The round before `round` once it is finished (`previousRound.ts`); older app versions leave it out. */
+  previousRound?: FinishedRound;
 }
 
 export interface SelectWordPayload {

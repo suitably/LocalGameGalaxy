@@ -93,7 +93,7 @@ export interface MqttEnvelope<T> {
 }
 ```
 
-GuessArt's payload type, for example, is `GameSnapshot { game: GuessArtGameRecord; round: GuessArtRound | null }`.
+GuessArt's payload type, for example, is `GameSnapshot { game: GuessArtGameRecord; round: GuessArtRound | null; previousRound?: FinishedRound }`. A right guess moves the game to the next round at once, so `previousRound` carries the round before the current one once it is completed (`src/games/guessart/logic/previousRound.ts`, #1388), in every phase of the next round, because the broker keeps only the last state. It has no `canvasData`: `importSnapshot` completes the round in the local history and keeps the local drawing; a phone that never got the drawing shows the round without one. Older app versions neither send nor read the field. A phone that misses more than one whole round (possible from three players on) gets only the last of them. Player links leave the field out; the game's mailbox state brings it.
 
 ### UltraStar song
 

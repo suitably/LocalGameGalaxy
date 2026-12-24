@@ -233,10 +233,10 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
         setSnapshot({ game: result.game, round: result.round });
         setLoading(false);
 
-        const snap: GameSnapshot = { game: result.game, round: result.round };
+        const { correct, ...snap } = result;
         await publishSnapshot(snap);
 
-        if (result.correct) {
+        if (correct) {
           // Word guessed: the next drawer is told. A "play here" claim stays active for this
           // device's whole turn (guess, then pick and draw) and is released by submitDrawing.
           const nextDrawerId = result.round?.drawnById;
@@ -251,7 +251,7 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
           }
         }
 
-        return { correct: result.correct };
+        return { correct };
       } catch (err) {
         setLoading(false);
         setError(err instanceof Error ? err : new Error('Failed to submit guess'));
@@ -265,9 +265,10 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
     if (!gameId) return { exhausted: true };
     try {
       const result = await LocalGameEngine.requestHint(gameId, language);
-      setSnapshot({ game: result.game, round: result.round });
-      await publishSnapshot({ game: result.game, round: result.round });
-      return { hint: result.hint, exhausted: result.exhausted };
+      const { hint, exhausted, ...snap } = result;
+      setSnapshot({ game: snap.game, round: snap.round });
+      await publishSnapshot(snap);
+      return { hint, exhausted };
     } catch (err) {
       setError(err instanceof Error ? err : new Error('Failed to request hint'));
       throw err;
