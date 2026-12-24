@@ -184,7 +184,7 @@ describe('LocalStoryEngine.submitTurn (turn rotation)', () => {
 });
 
 describe('LocalStoryEngine.submitTurn (word roulette)', () => {
-  it('rejects a text missing required words and names them', async () => {
+  it('rejects a text missing required words and names them, unless the time ran out', async () => {
     seed(
       makeGame({
         options: { language: 'en', modifiers: rouletteOn() },
@@ -194,7 +194,8 @@ describe('LocalStoryEngine.submitTurn (word roulette)', () => {
     await expect(
       LocalStoryEngine.submitTurn('g0', { text: 'A castle stood alone.' }),
     ).rejects.toThrow('Missing required roulette words: moon');
-    expect(store.entries.size).toBe(0);
+    await LocalStoryEngine.submitTurn('g0', { text: 'A castle', timedOut: true });
+    expect([...store.entries.values()].map((e) => e.text)).toEqual(['A castle']); // only this one
   });
 
   it('accepts a text with all words, stores them and draws new words for the next turn', async () => {
