@@ -1,0 +1,1 @@
+- **Sudoku** (#1387): a wrong digit that undo brings back is marked as wrong again, so a full board no longer stays unsolved without showing why; saved games with such a digit are repaired when opened.

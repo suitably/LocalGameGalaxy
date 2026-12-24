@@ -15,6 +15,16 @@ export function isResumableState(saved: SudokuState | null): saved is SudokuStat
   return !!saved && !!saved.grid && !saved.isCompleted && !saved.isGameOver;
 }
 
+/** A filled cell is wrong when its digit is not the solution, however the digit got there. */
+function isWrongDigit(value: number, solution: number): boolean {
+  return value !== 0 && value !== solution;
+}
+
+/** Marks every wrong digit of a saved board; older versions could save one unmarked (#1387). */
+export function markWrongDigits(grid: SudokuGridData): SudokuGridData {
+  return grid.map((r) => r.map((c) => ({ ...c, isError: isWrongDigit(c.value, c.solution) })));
+}
+
 /** Stats at app start: a freshly generated first puzzle counts as played. */
 export function initialStats(stored: SudokuStats, resuming: boolean): SudokuStats {
   return resuming ? stored : { ...stored, played: stored.played + 1 };
@@ -61,7 +71,12 @@ export function applyUndo(grid: SudokuGridData, move: SudokuMove): SudokuGridDat
   return grid.map((r, rIdx) =>
     r.map((c, cIdx) =>
       rIdx === move.row && cIdx === move.col
-        ? { ...c, value: move.prevValue, notes: move.prevNotes, isError: false }
+        ? {
+            ...c,
+            value: move.prevValue,
+            notes: move.prevNotes,
+            isError: isWrongDigit(move.prevValue, c.solution),
+          }
         : c,
     ),
   );

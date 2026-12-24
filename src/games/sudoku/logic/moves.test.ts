@@ -5,6 +5,7 @@ import {
   isUntouched,
   dropMovesForCell,
   initialStats,
+  markWrongDigits,
   recordCompletion,
 } from './moves';
 import type { SudokuState, SudokuMove, SudokuStats } from './types';
@@ -56,6 +57,23 @@ describe('sudoku moves', () => {
       [{ row: 0, col: 0, value: 5, solution: 5, isInitial: false, notes: [], isError: true }],
     ];
     expect(applyUndo(grid, move(0, 0))[0][0]).toMatchObject({ value: 0, isError: false });
+    // A wrong digit that comes back is marked again (#1387).
+    const back = { ...move(0, 0), prevValue: 3 };
+    expect(applyUndo(grid, back)[0][0]).toMatchObject({ value: 3, isError: true });
+  });
+
+  it('markWrongDigits marks wrong digits only, not empty or correct cells', () => {
+    const cell = (value: number, isError?: boolean) => ({
+      row: 0,
+      col: 0,
+      value,
+      solution: 5,
+      isInitial: false,
+      notes: [],
+      isError,
+    });
+    const marked = markWrongDigits([[cell(3, false), cell(0), cell(5), cell(3, true)]]);
+    expect(marked[0].map((c) => c.isError)).toEqual([true, false, false, true]);
   });
 });
 
