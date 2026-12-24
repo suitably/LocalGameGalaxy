@@ -1,0 +1,1 @@
+- **Melodiq: a new playlist stays** (#1317): a playlist created, changed or deleted while the lists are still loading no longer jumps back to its old state, and songs added to it right away are kept. After a change of the server address or token, the playlists of the previous server are no longer shown.

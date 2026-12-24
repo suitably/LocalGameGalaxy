@@ -1,11 +1,9 @@
 // @vitest-environment happy-dom
-import { act, useEffect } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
+import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { NotifyContext } from '../../../hooks/notifyContextCore';
 import { createFavoritesServer } from '../../../modules/song-library/testing/favoritesServer';
-import { SongLibraryProvider } from './SongLibraryProvider';
-import { useSongLibrary, type SongLibraryState } from './useSongLibrary';
+import { openSongLibrary, settle } from './testing/openSongLibrary';
+import type { SongLibraryState } from './useSongLibrary';
 
 vi.mock('../../../lib/companion/companionSettings', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -14,33 +12,12 @@ vi.mock('../../../lib/companion/companionSettings', async (importOriginal) => ({
   getHelperToken: () => 'token',
 }));
 
-Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
-let root: Root;
+let close = () => {};
 let library: SongLibraryState;
 const notify = vi.fn();
-const Probe = ({ onLibrary }: { onLibrary: (value: SongLibraryState) => void }) => {
-  const value = useSongLibrary();
-  useEffect(() => {
-    onLibrary(value);
-  });
-  return null;
-};
-
 const open = async (server: ReturnType<typeof createFavoritesServer>) => {
-  vi.stubGlobal('fetch', server.fetch);
-  root = createRoot(document.createElement('div'));
-  await act(async () =>
-    root.render(
-      <NotifyContext.Provider value={notify}>
-        <SongLibraryProvider hasLocalFolder={false}>
-          <Probe onLibrary={(value) => (library = value)} />
-        </SongLibraryProvider>
-      </NotifyContext.Provider>,
-    ),
-  );
+  close = await openSongLibrary(server, (value) => (library = value), notify);
 };
-const settle = () => act(async () => void (await vi.advanceTimersByTimeAsync(0)));
 const tap = async (id: string) => {
   await act(async () => void library.toggleFavorite(id));
   await settle();
@@ -51,7 +28,7 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 afterEach(() => {
-  act(() => root.unmount());
+  close();
   notify.mockReset();
   vi.useRealTimers();
   vi.unstubAllGlobals();

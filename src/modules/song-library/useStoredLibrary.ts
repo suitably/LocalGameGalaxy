@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useTranslation } from 'react-i18next';
 import { useNotify } from '../../hooks/notifyContextCore';
 import { createFavoritesSync } from './favoritesSync';
-import { sortPlaylists, type LibraryPlaylist } from './songLibrary';
+import { createPlaylistsSync, type PlaylistsSync } from './playlistsSync';
+import type { LibraryPlaylist } from './songLibrary';
 import type { SongLibraryStore } from './songLibraryStore';
 
 /** Waits between attempts to load the lists while the server is away. */
@@ -13,10 +14,10 @@ export interface StoredLibrary {
   isLoading: boolean;
   favorites: readonly string[];
   playlists: readonly LibraryPlaylist[];
-  /** The latest playlists, also right after a change and before the next render. */
-  getPlaylists: () => readonly LibraryPlaylist[];
-  /** Changes the shown playlists only. */
-  changePlaylists: (change: (all: readonly LibraryPlaylist[]) => LibraryPlaylist[]) => void;
+  getPlaylists: PlaylistsSync['getPlaylists'];
+  changePlaylists: PlaylistsSync['change'];
+  /** Changes a playlist in the store; when that fails, loads the lists again and gives undefined. */
+  writePlaylist: <T>(action: () => Promise<T>) => Promise<T | undefined>;
   /** Changes one song in the store; a toast says when that failed. */
   toggleFavorite: (songId: string) => Promise<void>;
   refresh: () => Promise<void>;
@@ -24,23 +25,22 @@ export interface StoredLibrary {
 
 /**
  * Favourites and playlists of a store, for Melodiq and Melodiq Notes (#636). Lists that could not
- * be loaded are loaded again later (#1294). Without a store it stays empty; a new `revision` loads
- * the lists again.
+ * be loaded are loaded again later (#1294), playlists that changed meanwhile at once (#1317). Every
+ * store starts empty, and without one it stays so; a new `revision` loads the lists again.
  */
 export function useStoredLibrary(store: SongLibraryStore | null, revision = 0): StoredLibrary {
   const { t } = useTranslation();
   const notify = useNotify();
-  const sync = useMemo(() => store && createFavoritesSync(store), [store]);
+  // One each per store: lists of another server, and late answers from it, are not shown
+  const { sync, lists } = useMemo(
+    () => ({ sync: store && createFavoritesSync(store), lists: createPlaylistsSync() }),
+    [store],
+  );
   const favorites = useSyncExternalStore(
     sync?.subscribe ?? subscribeNever,
     sync?.getFavorites ?? getNone,
   );
-  const [playlists, setPlaylists] = useState<readonly LibraryPlaylist[]>([]);
-  const latest = useRef<readonly LibraryPlaylist[]>([]);
-  const changePlaylists = useCallback<StoredLibrary['changePlaylists']>((change) => {
-    latest.current = sortPlaylists(change(latest.current));
-    setPlaylists(latest.current);
-  }, []);
+  const playlists = useSyncExternalStore(lists.subscribe, lists.getPlaylists);
   const [isLoading, setIsLoading] = useState(true);
   const loader = useRef<{ load: () => Promise<void>; failed: boolean } | null>(null);
 
@@ -52,14 +52,19 @@ export function useStoredLibrary(store: SongLibraryStore | null, revision = 0): 
       failed: false,
       load: async () => {
         const applyFavorites = sync.beginLoad();
+        const applyPlaylists = lists.beginLoad();
         try {
-          const [ids, lists] = await Promise.all([store.getFavorites(), store.listPlaylists()]);
+          const [ids, loaded] = await Promise.all([store.getFavorites(), store.listPlaylists()]);
           if (loader.current !== own) return;
           applyFavorites(ids);
-          changePlaylists(() => lists);
           own.failed = false;
           failures = 0;
           clearTimeout(timer);
+          if (!applyPlaylists(loaded)) {
+            await lists.writesEnded();
+            if (loader.current === own) await own.load();
+            return;
+          }
         } catch (e) {
           if (loader.current !== own) return;
           console.warn('[SongLibrary] Loading failed:', e);
@@ -84,7 +89,7 @@ export function useStoredLibrary(store: SongLibraryStore | null, revision = 0): 
       clearTimeout(timer);
       window.removeEventListener('online', onOnline);
     };
-  }, [store, sync, revision, changePlaylists]);
+  }, [store, sync, lists, revision]);
 
   const refresh = useCallback(async () => loader.current?.load(), []);
 
@@ -104,13 +109,26 @@ export function useStoredLibrary(store: SongLibraryStore | null, revision = 0): 
     [sync, refresh, notify, t],
   );
 
-  const getPlaylists = useCallback(() => latest.current, []);
+  const writePlaylist = useCallback<StoredLibrary['writePlaylist']>(
+    async (action) => {
+      try {
+        return await lists.write(action);
+      } catch (e) {
+        console.warn('[SongLibrary] Saving failed:', e);
+        await refresh();
+        return undefined;
+      }
+    },
+    [lists, refresh],
+  );
+
   return {
     isLoading,
     favorites,
     playlists,
-    getPlaylists,
-    changePlaylists,
+    getPlaylists: lists.getPlaylists,
+    changePlaylists: lists.change,
+    writePlaylist,
     toggleFavorite,
     refresh,
   };
