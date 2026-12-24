@@ -1,6 +1,7 @@
 import { LastStatePublisher, MqttMailboxService } from '../../../modules/sync';
 import { LocalGameEngine } from './engine';
 import type { GameSnapshot } from './types';
+import { unsentNames } from './unsentNames';
 
 export const guessArtMailbox = new MqttMailboxService<GameSnapshot>({
   topicPrefix: 'lgg/ga',
@@ -8,8 +9,12 @@ export const guessArtMailbox = new MqttMailboxService<GameSnapshot>({
   retain: () => true,
 });
 
-/** For seats and answers to an old state. Never overwrites a newer game (#1381). */
+/** For everything that is no move: seats, names, sharing, answers. Never overwrites a newer game. */
 export const guessArtPublisher = new LastStatePublisher<GameSnapshot>({
   mailbox: guessArtMailbox,
-  readStored: (gameId) => LocalGameEngine.getGameSnapshot(gameId),
+  readStored: async (gameId) => {
+    const snapshot = await LocalGameEngine.getGameSnapshot(gameId);
+    unsentNames.clear(gameId);
+    return snapshot;
+  },
 });

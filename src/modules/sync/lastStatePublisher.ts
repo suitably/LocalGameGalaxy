@@ -18,6 +18,8 @@ export const SETTLE_MS = 1000;
 export const SILENT_MS = 4000;
 
 interface Watch {
+  /** Screens that show the game (the game itself, its share dialog). */
+  viewers: number;
   /** Running while not caught up. */
   timer: ReturnType<typeof setInterval> | null;
   /** How long nothing arrived while a broker was connected. */
@@ -42,14 +44,21 @@ export class LastStatePublisher<T> {
     this.readStored = readStored;
   }
 
-  /** The game is on screen and its channel subscribed; returns the end of it. */
+  /**
+   * The game is on screen and its channel subscribed; returns the end of it. Several screens may
+   * watch one game: a later one joins, the last one ends it.
+   */
   watch(channelId: string): () => void {
-    this.stop(channelId);
-    const watch: Watch = { timer: null, quietMs: 0, received: false };
-    this.watches.set(channelId, watch);
-    this.catchUp(channelId, watch);
+    const watch = this.watches.get(channelId) ?? this.startWatch(channelId);
+    watch.viewers += 1;
+    let ended = false;
     return () => {
-      if (this.watches.get(channelId) === watch) this.stop(channelId);
+      if (ended) return;
+      ended = true;
+      watch.viewers -= 1;
+      if (watch.viewers > 0) return;
+      this.stopTimer(watch);
+      this.watches.delete(channelId);
     };
   }
 
@@ -69,6 +78,13 @@ export class LastStatePublisher<T> {
     // Offline moves of the others arrive with the next connection: catch up again first.
     if (!watch.timer && this.mailbox.disconnectedSince !== null) this.catchUp(channelId, watch);
     if (!watch.timer) this.publishRequested(channelId);
+  }
+
+  private startWatch(channelId: string): Watch {
+    const watch: Watch = { viewers: 0, timer: null, quietMs: 0, received: false };
+    this.watches.set(channelId, watch);
+    this.catchUp(channelId, watch);
+    return watch;
   }
 
   private catchUp(channelId: string, watch: Watch): void {
@@ -91,12 +107,6 @@ export class LastStatePublisher<T> {
     this.readStored(channelId)
       .then((state) => this.mailbox.publish(channelId, state))
       .catch((err) => console.warn('[LastStatePublisher] Failed to publish:', err));
-  }
-
-  private stop(channelId: string): void {
-    const watch = this.watches.get(channelId);
-    if (watch) this.stopTimer(watch);
-    this.watches.delete(channelId);
   }
 
   private stopTimer(watch: Watch): void {

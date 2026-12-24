@@ -21,6 +21,7 @@ import {
   upsertGame,
   createInitialRound,
 } from './repository';
+import { unsentNames } from './unsentNames';
 import type {
   GameSnapshot,
   PlayerIdentity,
@@ -210,9 +211,10 @@ export const LocalGameEngine = {
     const updatedGame = await updateLocalGame(gameId, (current) => {
       const name = payload.name !== undefined ? payload.name.trim() || undefined : current.name;
       const players = applyPlayerChange(current.players, payload.players ?? []);
-      return name === current.name && players === current.players
-        ? current
-        : { ...current, name, players };
+      if (name === current.name && players === current.players) return current;
+      const changed = { ...current, name, players };
+      unsentNames.note(current, changed);
+      return changed;
     });
 
     const round = await getRoundByNumber(gameId, updatedGame.roundNumber);
@@ -265,12 +267,18 @@ export const LocalGameEngine = {
     // Compared and merged with the game as stored at the write: a player may be renamed or
     // invited here at this moment.
     let isNewer!: boolean;
+    let renamed = false;
     let merged!: ReturnType<typeof mergeSnapshotPlayers<PlayerIdentity>>;
     const game = await replaceLocalGame(existing.id, (current) => {
       isNewer = isSnapshotNewer(snapshot, current, existingRound);
       // Game and round come from a newer snapshot; each player's seat from whichever side changed it last.
       merged = mergeSnapshotPlayers(current.players, snapshot.game.players || [], isNewer);
-      if (isNewer) return { ...snapshot.game, players: merged.players };
+      if (isNewer) {
+        const incoming = { ...snapshot.game, players: merged.players };
+        const named = unsentNames.applyTo(incoming);
+        renamed = named !== incoming;
+        return named;
+      }
       // An older snapshot may still carry a newer seat (a player joined or was invited).
       return merged.changed
         ? { ...current, players: merged.players, updatedAt: new Date().toISOString() }
@@ -287,7 +295,7 @@ export const LocalGameEngine = {
         round: loaded.round,
         updated: true,
         joined: merged.joined,
-        ahead: merged.ahead,
+        ahead: merged.ahead || renamed,
       };
     }
     // Also from a state known otherwise: this phone may have got it from an older app version.

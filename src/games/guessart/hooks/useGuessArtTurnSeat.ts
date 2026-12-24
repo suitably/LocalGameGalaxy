@@ -4,7 +4,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { inviteSeat } from '../../../modules/player-management';
 import { LocalGameEngine } from '../logic/engine';
-import { guessArtMailbox } from '../logic/guessArtMailbox';
+import { guessArtPublisher } from '../logic/guessArtMailbox';
 import { playerAssignment } from '../logic/playerAssignment';
 import { getTurnPlayers } from '../logic/turnUtils';
 import type { GuessArtGameRecord, GuessArtRound } from '../logic/types';
@@ -51,10 +51,10 @@ export function useGuessArtTurnSeat(
       playerAssignment.releaseTemporaryClaims(game.id, activeTurnPlayerId);
     } else {
       // Seated here: hand the player over by inviting them (the share dialog has the link).
-      const snap = await LocalGameEngine.updateGameDetails(game.id, {
+      await LocalGameEngine.updateGameDetails(game.id, {
         players: (players) => inviteSeat(players, activeTurnPlayerId),
       });
-      guessArtMailbox.publish(game.id, snap).catch(() => {});
+      guessArtPublisher.request(game.id);
     }
     triggerLocalUpdate();
     await refresh();

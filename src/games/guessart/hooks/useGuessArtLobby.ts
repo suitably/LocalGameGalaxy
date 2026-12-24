@@ -55,6 +55,7 @@ export const useGuessArtLobby = () => {
       try {
         const language = remoteSnapshot.game?.options?.language || 'de';
         const importResult = await LocalGameEngine.importSnapshot(remoteSnapshot, language);
+        guessArtPublisher.received(gameId); // the share dialog may be open for it
         // The mailbox delivers a state only once: sent when the game is opened (#1381). The open
         // game answers by itself.
         const isOpen = guessArtNotificationService.getActiveScreenGameId() === gameId;
@@ -108,6 +109,7 @@ export const useGuessArtLobby = () => {
       language?: string,
     ) => {
       await LocalGameEngine.updateGameDetails(gameId, payload, language);
+      guessArtPublisher.request(gameId); // sent when the game is opened or shared
       await loadActiveGames();
     },
     [loadActiveGames],
