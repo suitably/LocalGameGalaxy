@@ -26,7 +26,7 @@ export interface TVMessagePayload {
   currentTime?: number;
   command?: string;
   value?: unknown;
-  /** `HOST_SESSION_INFO` again inside `PLAY_SONG` (`mergeHostSessionInfo` reads it). */
+  /** `HOST_SESSION_INFO` again inside `PLAY_SONG`, from hosts before #1278. */
   sessionInfo?: unknown;
   [key: string]: unknown;
 }

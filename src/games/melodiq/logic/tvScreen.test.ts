@@ -114,6 +114,7 @@ describe('TV screen session', () => {
       partyId: 'ABC123',
       activeTrackerUrls: ['wss://a.example', 'wss://b.example'],
       baseUrl: ORIGIN,
+      roomUrl: null,
     });
   });
 
@@ -123,15 +124,22 @@ describe('TV screen session', () => {
       partyId: '',
       activeTrackerUrls: [],
       baseUrl: ORIGIN,
+      roomUrl: null,
     });
     expect(tvScreenSessionFromUrl(new URLSearchParams(), ORIGIN)).toEqual({
       partyId: '',
       activeTrackerUrls: [],
       baseUrl: ORIGIN,
+      roomUrl: null,
     });
   });
 
-  const start = { partyId: 'P1', activeTrackerUrls: ['wss://a.example'], baseUrl: ORIGIN };
+  const start = {
+    partyId: 'P1',
+    activeTrackerUrls: ['wss://a.example'],
+    baseUrl: ORIGIN,
+    roomUrl: null,
+  };
 
   it('applies the host session info', () => {
     expect(
@@ -144,6 +152,7 @@ describe('TV screen session', () => {
       partyId: 'P2',
       activeTrackerUrls: ['wss://b.example'],
       baseUrl: 'http://host:5173',
+      roomUrl: null,
     });
   });
 
@@ -157,6 +166,21 @@ describe('TV screen session', () => {
     expect(mergeHostSessionInfo(start, null)).toBe(start);
     expect(mergeHostSessionInfo(start, 'P9')).toBe(start);
   });
+
+  it('takes the room invite with its fragment and drops it when the host has none any more', () => {
+    const roomUrl = 'https://host.example/party#/party?room=P1&key=K&wd=%5B2001:db8::1%5D:4000:H';
+    const invited = mergeHostSessionInfo(start, { roomUrl });
+    expect(invited).toEqual({ ...start, roomUrl });
+    expect(mergeHostSessionInfo(invited, { roomUrl })).toBe(invited);
+    expect(mergeHostSessionInfo(invited, { roomUrl: null })).toEqual(start);
+    // A host from before #1278 does not send the field
+    expect(mergeHostSessionInfo(invited, { partyId: 'P1' })).toEqual(start);
+  });
+
+  it.each(['javascript:alert(1)', 'data:text/html,x', '/party#/party?room=P1', '', 42])(
+    'takes no room invite that is not an http(s) link: %s',
+    (roomUrl) => expect(mergeHostSessionInfo(start, { roomUrl })).toBe(start),
+  );
 
   it('returns the same object when nothing changed', () => {
     expect(

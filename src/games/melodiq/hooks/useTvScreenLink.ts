@@ -19,6 +19,7 @@ import {
   readTvScreenMediaFrame,
   TvScreenFrameReader,
 } from '../logic/tvScreen';
+import { readScreenPass } from '../logic/screenPass';
 import type { TvControlMessage } from '../logic/syncChannels';
 
 /** Identity name of a screen; the host keeps screens out of every player list. */
@@ -34,6 +35,7 @@ export function useTvScreenLink(
   onMediaChunk: (chunk: ArrayBuffer) => void,
 ) {
   const screen = useMemo(() => parseMelodiqScreenRoute(parseGameUrlParams()), []);
+  const [pass] = useState(() => readScreenPass());
   const [trackerUrls] = useState(() => resolveTrackerUrls(window.location.search));
   const [deviceId] = useState(() => screenDeviceId(generateUUID()));
   const getIdentity = useCallback(() => ({ name: SCREEN_NAME, hue: 0, deviceId }), [deviceId]);
@@ -73,8 +75,8 @@ export function useTvScreenLink(
   useEffect(() => {
     if (!isConnected) return;
     readerRef.current = new TvScreenFrameReader(); // chunks of the old link never complete
-    send({ type: 'TV_READY' });
-  }, [isConnected, send]);
+    send({ type: 'TV_READY', payload: { pass } });
+  }, [isConnected, send, pass]);
 
   const state: TvScreenLinkState = !screen
     ? { kind: 'none' }

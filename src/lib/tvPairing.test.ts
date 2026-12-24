@@ -65,6 +65,13 @@ describe('acceptScreenRoute', () => {
     ).toBe('/games/melodiq/tv?role=screen&party=P1&tracker=wss%3A%2F%2Ft.example');
   });
 
+  it('keeps the fragment, but reads the role only from the query', () => {
+    expect(acceptScreenRoute('/games/melodiq/tv?role=screen&party=P1#?pass=x')).toBe(
+      '/games/melodiq/tv?role=screen&party=P1#?pass=x',
+    );
+    expect(acceptScreenRoute('/games/melodiq/tv?party=P1#?role=screen')).toBeNull();
+  });
+
   it('rejects other roles, paths and origins', () => {
     expect(acceptScreenRoute('/games/tabletop?room=AB&role=tv')).toBeNull();
     expect(acceptScreenRoute('/settings?role=screen')).toBeNull();

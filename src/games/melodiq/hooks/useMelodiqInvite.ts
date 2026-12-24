@@ -1,6 +1,8 @@
 import { buildDeviceConnectionUrl } from '../../../components/connection/connectionUrl';
+import { useLobbyDirectJoin } from '../../../components/connection/useLobbyDirectJoin';
 import { getHelperUrl, isHelperActive } from '../../../lib/companion/companionSettings';
 import { inviteOrigin } from '../../../lib/inviteOrigin';
+import { withDirectJoin } from '../../../lib/webrtc/logic/directJoin';
 import { canInviteToRoom } from '../../../modules/party/logic/partyRoom';
 import { useWebRTC } from '../audio/webRTCContextCore';
 import { useHostRoom } from './useHostRoom';
@@ -26,4 +28,15 @@ export function useMelodiqInvite() {
     /** Only into Melodiq, found through a tracker; needs no party services (Q26). */
     directUrl: link(false),
   };
+}
+
+/**
+ * The same links for a QR code Melodiq draws itself: `roomUrl` also carries the join data of this
+ * device's room listener. The listener is asked for only while `active`.
+ */
+export function useMelodiqQrInvite(active = true) {
+  const { partyId } = useWebRTC();
+  const { roomUrl, directUrl } = useMelodiqInvite();
+  const join = useLobbyDirectJoin(active && roomUrl ? partyId : '');
+  return { roomUrl: roomUrl && join ? withDirectJoin(roomUrl, join) : roomUrl, directUrl };
 }

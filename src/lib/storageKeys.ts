@@ -44,6 +44,8 @@ export const STORAGE_KEYS = {
   MELODIQ_PARTY_ID: 'melodiq_party_id',
   /** Address for invite links set in Settings > Connectivity (`lib/inviteOrigin.ts`). */
   MELODIQ_HOST_BASE_URL: 'melodiq_host_base_url',
+  /** Pass of the TVs this host invited (session storage; `logic/screenPass.ts`). */
+  MELODIQ_SCREEN_PASS: 'melodiq_screen_pass',
   DARTS_GAME_STATE: 'darts_game_state',
 
   // Queue & play state

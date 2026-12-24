@@ -8,6 +8,7 @@
  * song's files (`tvMediaTransfer.ts`) follow as `melodiq.tv.media` frames, one base64 chunk each.
  */
 import { fromBase64Url, toBase64Url } from '../../../modules/sync';
+import { safeHttpLink } from '../../../lib/url/safeUrl';
 import { ApiChunkBuffer } from './apiChunkBuffer';
 import type { TvControlMessage } from './syncChannels';
 
@@ -159,6 +160,11 @@ export interface TvScreenSession {
   partyId: string;
   activeTrackerUrls: string[];
   baseUrl: string;
+  /**
+   * The host's invite into its party room, or null while it has none (the QR code is the direct
+   * phone link then). It carries the room key: keep it in memory, never store or log it.
+   */
+  roomUrl: string | null;
 }
 
 const nonEmptyStrings = (v: unknown): string[] =>
@@ -174,13 +180,15 @@ export function tvScreenSessionFromUrl(params: URLSearchParams, origin: string):
     partyId: parseMelodiqScreenRoute(params)?.partyId ?? '',
     activeTrackerUrls: [...new Set(nonEmptyStrings(params.getAll('tracker')))],
     baseUrl: origin,
+    roomUrl: null,
   };
 }
 
 /**
- * `HOST_SESSION_INFO` (`{ partyId, trackerUrls, baseUrl }`, also `PLAY_SONG.sessionInfo`) over
- * the session the screen has. Missing, empty or malformed fields keep the old value; an
- * unchanged session returns `prev` itself (no re-render).
+ * `HOST_SESSION_INFO` (`{ partyId, trackerUrls, baseUrl, roomUrl }`, also `PLAY_SONG.sessionInfo`)
+ * over the session the screen has. Missing, empty or malformed fields keep the old value, but
+ * without a valid `roomUrl` there is no room to join (closed, or a host that does not send it).
+ * An unchanged session returns `prev` itself (no re-render).
  */
 export function mergeHostSessionInfo(prev: TvScreenSession, info: unknown): TvScreenSession {
   if (!isRecord(info)) return prev;
@@ -189,10 +197,12 @@ export function mergeHostSessionInfo(prev: TvScreenSession, info: unknown): TvSc
   const trackers = nonEmptyStrings(info.trackerUrls);
   const activeTrackerUrls = trackers.length > 0 ? trackers : prev.activeTrackerUrls;
   const baseUrl = typeof info.baseUrl === 'string' && info.baseUrl ? info.baseUrl : prev.baseUrl;
+  const roomUrl = safeHttpLink(info.roomUrl);
   const same =
     partyId === prev.partyId &&
     baseUrl === prev.baseUrl &&
+    roomUrl === prev.roomUrl &&
     activeTrackerUrls.length === prev.activeTrackerUrls.length &&
     activeTrackerUrls.every((url, i) => url === prev.activeTrackerUrls[i]);
-  return same ? prev : { partyId, activeTrackerUrls, baseUrl };
+  return same ? prev : { partyId, activeTrackerUrls, baseUrl, roomUrl };
 }
