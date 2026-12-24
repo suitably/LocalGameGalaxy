@@ -60,6 +60,7 @@ export const SongLibraryProvider: React.FC<{
     playlists,
     getPlaylists,
     changePlaylists: commit,
+    writePlaylist: write,
     toggleFavorite,
     refresh,
   } = useStoredLibrary(store, revision);
@@ -68,20 +69,6 @@ export const SongLibraryProvider: React.FC<{
     const onSettings = () => setCompanion(companionConnection());
     return onCompanionSettingsChanged(onSettings);
   }, []);
-
-  /** Runs a store write; on failure the stored state is reloaded. */
-  const write = useCallback(
-    async <T,>(action: () => Promise<T>): Promise<T | undefined> => {
-      try {
-        return await action();
-      } catch (e) {
-        console.warn('[SongLibrary] Saving failed:', e);
-        await refresh();
-        return undefined;
-      }
-    },
-    [refresh],
-  );
 
   /** The latest change of each playlist; only its answer has all the changes before it. */
   const latestChange = useRef(new Map<string, object>());
