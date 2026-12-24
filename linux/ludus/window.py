@@ -5,16 +5,13 @@ from phosh_toolkit import tasks
 from ludus import NAME, demo, downloads, game_launcher, library
 from ludus.downloads_monitor import DownloadsMonitor
 from ludus.downloads_page import DownloadsPage
+from ludus.headline import Headline
 from ludus.log_page import LogPage
 from ludus.server import client, links
 from ludus.server.supervisor import State
 
-_STATUS = {
-    State.STOPPED: "Stopped",
-    State.STARTING: "Starting…",
-    State.RUNNING: "Running",
-    State.FAILED: "Stopped after an error",
-}
+_ROOMS_ON = "Friends on this Wi-Fi join with one scan"
+_ROOMS_OFF = "Not available on this system"
 # The server answers /health before its room listener helper has reported.
 _ROOMS_RETRY_MS = 1000
 _ROOMS_ATTEMPTS = 10
@@ -27,6 +24,10 @@ class Window(Adw.ApplicationWindow):
         self.set_size_request(360, 294)
         self._supervisor = supervisor
         self._rooms_launch = None  # the server run whose rooms were asked for
+
+        self._headline = Headline()
+        headline = Adw.PreferencesGroup()
+        headline.add(self._headline)
 
         self._switch = Adw.SwitchRow(title="Run Server")
         self._switch_handler = self._switch.connect("notify::active", self._on_switch)
@@ -43,14 +44,11 @@ class Window(Adw.ApplicationWindow):
         copy.connect("clicked", self._on_copy_address)
         self._address.add_suffix(copy)
         self._rooms = Adw.ActionRow(title="Direct Party Rooms", visible=False)
-        log_row = Adw.ActionRow(title="Server Log", activatable=True)
-        log_row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
-        log_row.connect("activated", lambda *_: self.show_log())
         server = Adw.PreferencesGroup(
             title="Server",
             description="Games in the browser use the server on this phone for songs and files.",
         )
-        for row in (self._switch, self._address, self._rooms, log_row):
+        for row in (self._switch, self._address, self._rooms):
             server.add(row)
 
         # No markup: a folder name may hold "&".
@@ -64,9 +62,15 @@ class Window(Adw.ApplicationWindow):
         for row in (self._folder, self._downloads):
             songs.add(row)
 
+        log_row = Adw.ActionRow(title="Server Log", activatable=True)
+        log_row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+        log_row.connect("activated", lambda *_: self.show_log())
+        log = Adw.PreferencesGroup()
+        log.add(log_row)
+
         page = Adw.PreferencesPage()
-        page.add(server)
-        page.add(songs)
+        for group in (headline, server, songs, log):
+            page.add(group)
 
         self._open = Gtk.Button(
             label="Open Game",
@@ -118,7 +122,7 @@ class Window(Adw.ApplicationWindow):
         self._switch.handler_block(self._switch_handler)
         self._switch.set_active(state in (State.STARTING, State.RUNNING))
         self._switch.handler_unblock(self._switch_handler)
-        self._switch.set_subtitle(_STATUS[state])
+        self._headline.show_state(state)
         if not running:
             address = ""
         elif demo.active():
@@ -159,7 +163,7 @@ class Window(Adw.ApplicationWindow):
     def _refresh_rooms(self, running):
         """Ask the server once per run whether direct party rooms work."""
         if demo.active():  # no server to ask
-            self._rooms.set_subtitle(demo.ROOMS)
+            self._rooms.set_subtitle(_ROOMS_ON)
             self._rooms.set_visible(True)
             return
         launch = self._supervisor.launch if running else None
@@ -177,18 +181,17 @@ class Window(Adw.ApplicationWindow):
         # Set by command.build when it found the helper.
         installed = "ROOM_LISTENER_BIN" in launch.env
 
-        def answered(rooms, _error):
+        def answered(available, _error):
             if launch is not self._rooms_launch:
                 return
-            if rooms and rooms["available"]:
-                port = rooms["udp_port"]
-                self._rooms.set_subtitle(f"On (UDP {port})" if port else "On")
-            elif not installed:
-                self._rooms.set_subtitle("Off: helper not installed")
-            elif attempts_left > 1:
+            if available:  # the server logs the port itself
+                self._rooms.set_subtitle(_ROOMS_ON)
+            elif installed and attempts_left > 1:
                 GLib.timeout_add(_ROOMS_RETRY_MS, self._ask_rooms, launch, attempts_left - 1)
             else:
-                self._rooms.set_subtitle("Off: helper not running")
+                self._rooms.set_subtitle(_ROOMS_OFF)
+                reason = "is not running" if installed else "is not installed"
+                self._supervisor.note(f"No direct party rooms: the room listener {reason}")
 
         tasks.run(client.room_listener, answered, launch.port, launch.token)
         return GLib.SOURCE_REMOVE

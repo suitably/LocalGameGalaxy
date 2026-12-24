@@ -1,4 +1,5 @@
 """The supervisor against tests/fake_server.py, on a real GLib main loop."""
+import signal
 import socket
 import sys
 from pathlib import Path
@@ -7,6 +8,7 @@ import pytest
 from gi.repository import GLib
 
 from ludus.server import client, command
+from ludus.server import supervisor as module
 from ludus.server.supervisor import State, Supervisor
 
 FAKE = Path(__file__).with_name("fake_server.py")
@@ -49,6 +51,14 @@ def run_until(supervisor, wanted, timeout=20, also=lambda: True):
     assert reached(), f"timed out in {supervisor.state}: {supervisor.error}"
 
 
+def spin_until(reached, timeout=20):
+    context = GLib.MainContext.default()
+    end = GLib.get_monotonic_time() + timeout * GLib.USEC_PER_SEC
+    while not reached():
+        assert GLib.get_monotonic_time() < end, "timed out"
+        context.iteration(False)
+
+
 @pytest.fixture
 def supervisor(tmp_path):
     made = []
@@ -74,8 +84,8 @@ def test_start_reaches_running_and_serves_pairing_codes(supervisor):
 @pytest.mark.parametrize(
     "env, expected",
     [
-        ({"FAKE_ROOM_LISTENER": "1"}, {"available": True, "udp_port": 47800}),
-        ({}, {"available": False, "udp_port": None}),
+        ({"FAKE_ROOM_LISTENER": "1"}, True),
+        ({}, False),
     ],
 )
 def test_room_listener_state(supervisor, env, expected):
@@ -83,12 +93,12 @@ def test_room_listener_state(supervisor, env, expected):
     sup.start()
     run_until(sup, {State.RUNNING, State.FAILED})
     port, token = sup.launch.port, sup.launch.token
-    assert client.room_listener(port, token) == expected
-    assert client.room_listener(port, "wrong") == {"available": False, "udp_port": None}
+    assert client.room_listener(port, token) is expected
+    assert client.room_listener(port, "wrong") is False
 
 
 def test_room_listener_without_a_server_is_not_available():
-    assert client.room_listener(free_port(), "token") == {"available": False, "udp_port": None}
+    assert client.room_listener(free_port(), "token") is False
 
 
 def test_log_never_holds_the_token(supervisor):
@@ -124,11 +134,45 @@ def test_restart_uses_a_fresh_launch(supervisor):
     assert sup.launch.token != first.token
 
 
-def test_a_crash_is_failed_with_the_last_line(supervisor):
+def test_a_crash_at_the_start_could_not_start(supervisor):
     sup = supervisor("crash")
     sup.start()
     run_until(sup, {State.FAILED})
-    assert sup.error == "Error: listen EADDRINUSE"
+    assert sup.error == "The server could not start"
+    assert "[Party Games] The server ended with exit code 1" in sup.log
+    spin_until(lambda: "Error: listen EADDRINUSE" in sup.log)
+
+
+def test_a_server_that_ends_later_stopped_unexpectedly(supervisor):
+    sup = supervisor()
+    sup.start()
+    run_until(sup, {State.RUNNING, State.FAILED})
+    assert sup.state is State.RUNNING
+    sup._process.send_signal(signal.SIGKILL)
+    run_until(sup, {State.FAILED})
+    assert sup.error == "The server stopped unexpectedly"
+    assert sup.log[-1] == "[Party Games] The server was ended by signal 9"
+
+
+def test_a_server_that_never_answers_could_not_start(supervisor, monkeypatch):
+    monkeypatch.setattr(module, "_HEALTH_ATTEMPTS", 2)
+    monkeypatch.setattr(client, "healthy", lambda _port: False)
+    sup = supervisor()
+    sup.start()
+    run_until(sup, {State.FAILED})
+    assert sup.error == "The server could not start"
+    assert "[Party Games] The server did not answer within 1 seconds" in sup.log
+
+
+def test_a_program_that_cannot_run_leaves_the_reason_in_the_log(tmp_path):
+    launch = command.Launch([str(tmp_path / "node")], {}, tmp_path, 1, "token")
+    sup = Supervisor(lambda: launch)
+    lines = []
+    sup.connect("line", lambda _sup, text: lines.append(text))
+    sup.start()
+    assert sup.state is State.FAILED and sup.error == "The server could not start"
+    assert lines == list(sup.log) and len(lines) == 1
+    assert "Failed to execute child process" in lines[0]
 
 
 def test_missing_server_fails_without_a_process(tmp_path):
@@ -137,4 +181,5 @@ def test_missing_server_fails_without_a_process(tmp_path):
 
     sup = Supervisor(make_launch)
     sup.start()
-    assert sup.state is State.FAILED and sup.error == "Node.js is not installed"
+    assert sup.state is State.FAILED and sup.error == "The server could not start"
+    assert list(sup.log) == ["[Party Games] The server could not start: Node.js is not installed"]

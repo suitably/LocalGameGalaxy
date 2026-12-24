@@ -27,20 +27,16 @@ def healthy(port, timeout=2):
 
 def room_listener(port, token, timeout=2):
     """Whether direct party rooms are available (GET /api/room-listener,
-    master token), as {"available": bool, "udp_port": int | None}. An
-    error counts as not available. The answer also holds the listener's
-    host token (controlUrl), which is dropped here."""
+    master token). An error counts as not available. The answer also holds
+    the listener's host token (controlUrl), which is dropped here."""
     request = urllib.request.Request(
         _url(port, "/api/room-listener"), headers={"Authorization": f"Bearer {token}"}
     )
     try:
         with _opener.open(request, timeout=timeout) as response:
-            answer = json.load(response)
-        available = answer.get("available") is True
-        udp_port = answer.get("udpPort") if available else None
+            return json.load(response).get("available") is True
     except (OSError, ValueError, AttributeError, http.client.HTTPException):
-        available, udp_port = False, None
-    return {"available": available, "udp_port": udp_port if type(udp_port) is int else None}
+        return False
 
 
 def pairing_code(port, token, timeout=5):

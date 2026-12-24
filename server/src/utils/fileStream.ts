@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import type { Context } from 'hono';
+import { streamBody } from './streamBody';
 
 /**
  * Parses a single `bytes=` range against a file size: `start-end` (end clamped to the last
@@ -60,8 +61,8 @@ export async function streamFile(
   }
   if (parsed) {
     const { start, end } = parsed;
-    const nodeStream = fs.createReadStream(filePath, { start, end });
-    return c.body(nodeStream as unknown as ReadableStream, 206, {
+    const body = streamBody(c, () => fs.createReadStream(filePath, { start, end }));
+    return c.newResponse(body, 206, {
       'Content-Range': `bytes ${start}-${end}/${fileSize}`,
       'Accept-Ranges': 'bytes',
       'Content-Length': String(end - start + 1),
@@ -71,8 +72,8 @@ export async function streamFile(
     });
   }
 
-  const nodeStream = fs.createReadStream(filePath);
-  return c.body(nodeStream as unknown as ReadableStream, 200, {
+  const body = streamBody(c, () => fs.createReadStream(filePath));
+  return c.newResponse(body, 200, {
     'Accept-Ranges': 'bytes',
     'Content-Length': String(fileSize),
     'Content-Type': mimeType,

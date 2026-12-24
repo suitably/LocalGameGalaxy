@@ -14,6 +14,9 @@ _HEALTH_INTERVAL_MS = 500
 # A cold start on the phone loads the plugins and scans the library.
 _HEALTH_ATTEMPTS = 120
 _KILL_AFTER_MS = 5000
+# What the user reads in `error`; the reason is a line in the log.
+START_FAILED = "The server could not start"
+STOPPED_BY_ITSELF = "The server stopped unexpectedly"
 
 
 class State(enum.Enum):
@@ -26,6 +29,7 @@ class State(enum.Enum):
 class Supervisor(GObject.Object):
     """Runs one server. `make_launch()` returns a command.Launch for each
     start (so a changed song folder applies on the next start).
+    `error` says in plain words that a run failed; why is in `log`.
 
     Signals: `changed` after `state` or `error` changed, `line(text)` for
     every log line (already redacted)."""
@@ -62,7 +66,8 @@ class Supervisor(GObject.Object):
             self._process = launcher.spawnv(self.launch.argv)
         except (GLib.Error, OSError, ServerNotFound) as error:
             self._process = None
-            self._set(State.FAILED, str(error))
+            self.note(f"The server could not start: {error}")
+            self._set(State.FAILED, START_FAILED)
             return
         self._run += 1
         self._stopping = False
@@ -70,6 +75,15 @@ class Supervisor(GObject.Object):
         self._read(self._process.get_stdout_pipe(), self._run)
         self._process.wait_async(None, self._on_exit, self._run)
         self._poll_health(self._run, _HEALTH_ATTEMPTS)
+
+    def note(self, text):
+        """Add a line of the app itself to the log."""
+        self._add_line(f"[Party Games] {text}")
+
+    def _add_line(self, line):
+        text = output.redact(line, self.launch.token if self.launch else "")
+        self.log.append(text)
+        self.emit("line", text)
 
     def stop(self):
         """Ask the server to end; `changed` follows when it has."""
@@ -114,11 +128,8 @@ class Supervisor(GObject.Object):
             *lines, pending = (pending + chunk).split(b"\n")
         else:
             lines, pending = ([pending] if pending else []), b""
-        token = self.launch.token if self.launch else ""
         for line in lines:
-            text = output.redact(line.decode("utf-8", "replace"), token)
-            self.log.append(text)
-            self.emit("line", text)
+            self._add_line(line.decode("utf-8", "replace"))
         if chunk:
             self._read(stream, run, pending)
 
@@ -132,7 +143,8 @@ class Supervisor(GObject.Object):
             if ok:
                 self._set(State.RUNNING, "")
             elif attempts_left <= 1:
-                self.error = "The server did not answer"
+                seconds = _HEALTH_ATTEMPTS * _HEALTH_INTERVAL_MS // 1000
+                self.note(f"The server did not answer within {seconds} seconds")
                 self._process.force_exit()
             else:
                 GLib.timeout_add(
@@ -159,7 +171,12 @@ class Supervisor(GObject.Object):
                 self._restart = False
                 self.start()
             return
-        self._set(State.FAILED, self.error or output.last_error(self.log) or "The server stopped")
+        if process.get_if_exited():
+            self.note(f"The server ended with exit code {process.get_exit_status()}")
+        else:
+            self.note(f"The server was ended by signal {process.get_term_sig()}")
+        started = self.state is State.RUNNING
+        self._set(State.FAILED, STOPPED_BY_ITSELF if started else START_FAILED)
 
     def _set(self, state, error):
         self.state = state

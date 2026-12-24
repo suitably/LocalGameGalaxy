@@ -20,6 +20,7 @@ python.install_sources(
   'ludus/downloads_monitor.py',
   'ludus/downloads_page.py',
   'ludus/game_launcher.py',
+  'ludus/headline.py',
   'ludus/library.py',
   'ludus/log_page.py',
   'ludus/main.py',
