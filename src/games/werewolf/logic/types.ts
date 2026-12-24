@@ -192,19 +192,19 @@ export const INITIAL_STATE: GameState = {
 export const GAME_PHASES: GamePhase[] = ['SETUP', 'ROLE_REVEAL', 'NIGHT', 'DAY'];
 
 // Get next phase in the game flow
-export const getNextPhase = (current: GamePhase): { phase: GamePhase; incrementRound: boolean } => {
+export const getNextPhase = (current: GamePhase): GamePhase => {
   switch (current) {
     case 'SETUP':
-      return { phase: 'ROLE_REVEAL', incrementRound: false };
+      return 'ROLE_REVEAL';
     case 'ROLE_REVEAL':
-      return { phase: 'NIGHT', incrementRound: true }; // Round 1 starts
+      return 'NIGHT';
     case 'NIGHT':
-      return { phase: 'DAY', incrementRound: false };
+      return 'DAY';
     case 'DAY':
-      return { phase: 'VOTING', incrementRound: false };
+      return 'VOTING';
     case 'VOTING':
-      return { phase: 'NIGHT', incrementRound: true }; // New round
+      return 'NIGHT';
     default:
-      return { phase: current, incrementRound: false };
+      return current;
   }
 };

@@ -1,0 +1,1 @@
+- **Werewolf** (#1415): on one device the night summary lists only the last night. After a vote that killed somebody it also listed the actions of the night before.
