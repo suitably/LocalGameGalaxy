@@ -5,7 +5,7 @@ import type { StoryGameSnapshot } from '../types';
 import { LocalStoryEngine } from './engine';
 
 beforeEach(() => {
-  vi.stubGlobal('window', { indexedDB: new IDBFactory() });
+  vi.stubGlobal('indexedDB', new IDBFactory());
   vi.stubGlobal('IDBKeyRange', IDBKeyRange);
 });
 afterEach(() => vi.unstubAllGlobals());

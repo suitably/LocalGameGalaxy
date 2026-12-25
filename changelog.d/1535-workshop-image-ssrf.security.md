@@ -1,0 +1,1 @@
+- **Companion server: Workshop images** (#1535): images of an imported game are no longer fetched from host names that lead into the server's own network, and a file without an image type is stored only if it is an image.

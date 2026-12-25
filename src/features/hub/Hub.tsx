@@ -55,7 +55,7 @@ export const Hub: React.FC = () => {
         animation: 'hubIn 0.4s ease-out',
       }}
     >
-      <Box mb={{ xs: 2.5, sm: 3, md: 4 }} textAlign="center">
+      <Box mb={{ xs: 3, md: 4 }} textAlign="center">
         <Box
           component="img"
           src={isLight ? nexumiaBannerInk : nexumiaBanner}
