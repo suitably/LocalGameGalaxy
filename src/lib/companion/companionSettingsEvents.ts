@@ -2,7 +2,7 @@
  * The server address, token or on/off switch changed. Send it with `notifyServerConnectionChanged`,
  * never alone: views of the Melodiq settings have to reload too.
  */
-export const SERVER_CONNECTION_EVENT = 'server_connection_updated';
+const SERVER_CONNECTION_EVENT = 'server_connection_updated';
 
 /**
  * Window event that tells open views the companion-server connection or the Melodiq settings
