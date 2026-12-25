@@ -1,6 +1,18 @@
+import crypto from 'node:crypto';
 import type { Context, MiddlewareHandler } from 'hono';
 import { serverConfig } from '../config';
 import type { ApiKeyPermission, HonoEnv } from './types';
+
+/** Constant-time string comparison for secrets. */
+export const safeEqual = (a: string, b: string): boolean => {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
+};
+
+/** Whether the caller's token is the stored one; config.json is edited by hand and may hold no text. */
+const isToken = (given: string, stored: unknown): boolean =>
+  typeof stored === 'string' && safeEqual(given, stored);
 
 /** Token sent by the caller via `Authorization: Bearer …` or `?token=`, normalized; null if absent. */
 export const getRequestToken = (c: Context<HonoEnv>): string | null => {
@@ -23,12 +35,12 @@ export const requireAuth: MiddlewareHandler<HonoEnv> = async (c, next) => {
 
   c.set('isMasterToken', false);
 
-  if (cleanToken === serverConfig.token) {
+  if (isToken(cleanToken, serverConfig.token)) {
     c.set('isMasterToken', true);
     return next();
   }
 
-  const validApiKey = serverConfig.apiKeys.find((k) => k.token === cleanToken);
+  const validApiKey = serverConfig.apiKeys.find((k) => isToken(cleanToken, k.token));
   if (validApiKey) {
     c.set('apiKey', validApiKey);
     if (validApiKey.allowManagement) {

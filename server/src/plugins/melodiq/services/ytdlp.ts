@@ -34,10 +34,14 @@ const succeeds = (command: string, args: string[]): Promise<boolean> =>
     () => false,
   );
 
+/** A download that stalls ends by itself, else it blocks the job queue (#1492). */
+const CURL_LIMITS = ['--connect-timeout', '15', '--max-time', '300'];
+const WGET_LIMITS = ['--timeout=30', '--tries=2'];
+
 async function downloadYtDlpFile(dest: string, url: string): Promise<boolean> {
   const downloaded =
-    (await succeeds('curl', ['-L', url, '-o', dest])) ||
-    (await succeeds('wget', [url, '-O', dest]));
+    (await succeeds('curl', [...CURL_LIMITS, '-L', url, '-o', dest])) ||
+    (await succeeds('wget', [...WGET_LIMITS, url, '-O', dest]));
   if (!downloaded) return false;
   try {
     fs.chmodSync(dest, 0o755);
@@ -88,9 +92,25 @@ async function installYtDlp(job: { log: string[] }): Promise<boolean> {
   return downloadYtDlpBinary(job);
 }
 
-export async function ensureYtDlp(job: { log: string[] }): Promise<string> {
+export const isYtDlpInstalled = (): boolean => findYtDlpBin() !== null;
+
+/** yt-dlp is missing and whoever asked may not install programs on the host (#1736). */
+export class YtDlpMissingError extends Error {
+  override name = 'YtDlpMissingError';
+
+  constructor() {
+    super('yt-dlp is not installed on the server. A key with management rights can install it.');
+  }
+}
+
+/** Path of yt-dlp; installs it first when it is missing and `mayInstallTools` is set. */
+export async function ensureYtDlp(job: {
+  log: string[];
+  mayInstallTools?: boolean;
+}): Promise<string> {
   let bin = findYtDlpBin();
   if (bin) return bin;
+  if (!job.mayInstallTools) throw new YtDlpMissingError();
   job.log.push('yt-dlp not found. Installing...');
   const ok = await installYtDlp(job);
   if (!ok)
@@ -108,8 +128,9 @@ export async function spawnYtDlp(
   bin: string,
   args: string[],
   onLine?: (line: string) => void,
+  abort?: AbortSignal,
 ): Promise<string> {
-  const { code, signal, stdout, stderr } = await runProgram(bin, args, { onLine });
+  const { code, signal, stdout, stderr } = await runProgram(bin, args, { onLine, signal: abort });
   if (code !== 0) {
     throw new Error(`yt-dlp exit ${code ?? signal}: ${(stderr || stdout).slice(-300)}`);
   }

@@ -108,3 +108,21 @@ def test_the_window_shows_german_texts(german, tmp_path, monkeypatch):
     assert window._headline.title.get_label() == "Angehalten"
     assert window._banner.get_title() == "Der Server konnte nicht starten"
     assert window._downloads.get_subtitle() == "Der Server läuft nicht"
+
+
+def test_the_restart_question_is_german(german, monkeypatch):
+    gi = pytest.importorskip("gi")
+    gi.require_version("Adw", "1")
+    from gi.repository import Adw
+
+    shown = []
+    monkeypatch.setattr(Adw.AlertDialog, "present", lambda dialog, _parent: shown.append(dialog))
+    from ludus.restart_dialog import ask_restart
+
+    ask_restart(None, True, lambda: None)
+
+    assert shown[0].get_heading() == "Server jetzt neu starten?"
+    assert shown[0].get_body() == (
+        "Verbundene Geräte werden kurz getrennt. Laufende Downloads werden abgebrochen."
+    )
+    assert shown[0].get_response_label("later") == "Später"

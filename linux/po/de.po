@@ -271,3 +271,27 @@ msgstr "Server starten und seine Adresse mit den anderen teilen"
 #: data/de.nexumia.Ludus.metainfo.xml:47 data/de.nexumia.Ludus.metainfo.xml:51
 msgid "See what the server reports"
 msgstr "Sehen, was der Server meldet"
+
+#: ludus/window.py
+msgid "Used after the next start"
+msgstr "Gilt ab dem nächsten Start"
+
+#: ludus/restart_dialog.py
+msgid "Connected devices are disconnected for a moment."
+msgstr "Verbundene Geräte werden kurz getrennt."
+
+#: ludus/restart_dialog.py
+msgid "Running downloads are interrupted."
+msgstr "Laufende Downloads werden abgebrochen."
+
+#: ludus/restart_dialog.py
+msgid "Restart the Server Now?"
+msgstr "Server jetzt neu starten?"
+
+#: ludus/restart_dialog.py
+msgid "Later"
+msgstr "Später"
+
+#: ludus/restart_dialog.py
+msgid "Restart Now"
+msgstr "Jetzt neu starten"

@@ -238,6 +238,59 @@ E
     expect(songs).toHaveLength(0);
   });
 
+  describe('stems named in the header (#1507)', () => {
+    /** Scans one song that names both stems, with only `files` in its folder. */
+    const scanStems = async (files: string[], mp3 = 'mix.mp3') => {
+      const txt = `#TITLE:S\n#ARTIST:A\n#BPM:120\n#MP3:${mp3}\n#VOCALS:vocals.mp3\n#INSTRUMENTAL:backing.mp3\n: 0 4 0 la\nE\n`;
+      const [song] = await scanLocalDirectory(
+        createMockDirHandle('Song', [
+          ['song.txt', createMockFileHandle('song.txt', txt)],
+          ...files.map((name): [string, FileSystemFileHandle] => [
+            name,
+            createMockFileHandle(name, new Blob(['audio'])),
+          ]),
+        ]),
+      );
+      const nameOf = (file: unknown) => (file as FileSystemFileHandle | undefined)?.name;
+      return {
+        audio: nameOf(song.audio),
+        vocals: nameOf(song.vocalsAudio),
+        instrumental: nameOf(song.instrumentalAudio),
+        hasSeparation: song.hasSeparation,
+      };
+    };
+
+    it('uses both when they are there, whatever the letter case', async () => {
+      expect(await scanStems(['mix.mp3', 'Vocals.mp3', 'backing.mp3'])).toEqual({
+        audio: 'mix.mp3',
+        vocals: 'Vocals.mp3',
+        instrumental: 'backing.mp3',
+        hasSeparation: true,
+      });
+    });
+
+    it('does not take the full mix for a missing stem', async () => {
+      const none = { audio: 'mix.mp3', vocals: undefined, instrumental: undefined };
+      expect(await scanStems(['mix.mp3'])).toEqual({ ...none, hasSeparation: false });
+      // vocals alone would play on top of the mix
+      expect(await scanStems(['mix.mp3', 'vocals.mp3'])).toEqual({ ...none, hasSeparation: false });
+    });
+
+    it('keeps the stem that is there: instrumental alone, vocals with an instrumental #MP3', async () => {
+      expect(await scanStems(['mix.mp3', 'backing.mp3'])).toMatchObject({
+        vocals: undefined,
+        instrumental: 'backing.mp3',
+        hasSeparation: true,
+      });
+      const mp3 = 'song [Instrumental].mp3';
+      expect(await scanStems([mp3, 'vocals.mp3'], mp3)).toMatchObject({
+        audio: mp3,
+        vocals: 'vocals.mp3',
+        hasSeparation: true,
+      });
+    });
+  });
+
   it('revokes cover Blob URLs on revokeLocalCoverUrls', async () => {
     const ultraStarTxt = `
 #TITLE:Song

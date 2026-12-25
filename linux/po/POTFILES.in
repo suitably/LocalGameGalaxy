@@ -5,6 +5,7 @@ ludus/headline.py
 ludus/log_page.py
 ludus/main.py
 ludus/preferences.py
+ludus/restart_dialog.py
 ludus/server/supervisor.py
 ludus/window.py
 data/de.nexumia.Ludus.desktop

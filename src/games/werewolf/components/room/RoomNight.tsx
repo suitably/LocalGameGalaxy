@@ -18,6 +18,7 @@ import { CupidView } from '../roles/CupidView';
 import { GuardianView } from '../roles/GuardianView';
 import { WitchView } from '../roles/WitchView';
 import { PackCountdown } from './PackCountdown';
+import { RoomNewsList } from './RoomNewsList';
 
 interface Props {
   view: WerewolfRoomView;
@@ -99,11 +100,18 @@ const TurnView: React.FC<Props & { turn: RoomTurn }> = ({ view, turn, onAction, 
         />
       );
     case 'WITCH':
-      return <WitchView {...common} powerState={me?.powerState} />;
+      return (
+        <WitchView
+          // Back to the choice of potion after the first one
+          key={`${me?.powerState.hasHealPotion}-${me?.powerState.hasKillPotion}`}
+          {...common}
+          powerState={me?.powerState}
+        />
+      );
     case 'CUPID':
       return <CupidView {...common} />;
     case 'GUARDIAN':
-      return <GuardianView {...common} />;
+      return <GuardianView {...common} round={view.round} powerState={me?.powerState} />;
     default:
       return null;
   }
@@ -113,11 +121,19 @@ export const RoomNight: React.FC<Props> = (props) => {
   const { t } = useTranslation();
   const { view } = props;
   const me = view.me;
-  if (me?.turn) return <TurnView {...props} turn={me.turn} />;
+  // Also above a turn: whoever is called first would miss the news otherwise
+  if (me?.turn)
+    return (
+      <>
+        <RoomNewsList view={view} />
+        <TurnView {...props} turn={me.turn} />
+      </>
+    );
   const finding = me?.insights.find((i) => i.round === view.round);
   const name = (id: string) => view.players.find((p) => p.id === id)?.name ?? '';
   return (
     <Box textAlign="center" mt={4}>
+      <RoomNewsList view={view} />
       <DarkModeIcon sx={{ fontSize: 72, color: 'secondary.main', mb: 2 }} />
       <Typography variant="h5" gutterBottom>
         {t('games.werewolf.room.night_title', { round: view.round })}
