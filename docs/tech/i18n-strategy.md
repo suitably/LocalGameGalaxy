@@ -8,7 +8,8 @@ generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-12-22
+  by: claude-code
+  at: 2026-12-22T00:00:00Z
   method: 'read src/lib/i18n.ts, public/locales/*/translation.json top-level keys, scripts/check-repo-hygiene.mjs (parity and addResourceBundle checks); grep for addResourceBundle in src finds nothing'
 sources:
   - 'src/lib/i18n.ts'

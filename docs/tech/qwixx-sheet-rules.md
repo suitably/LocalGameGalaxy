@@ -9,7 +9,8 @@ generated:
   at: 2026-09-27T10:00:00Z
   by: previous-agent
 verified:
-  at: 2026-12-22
+  by: claude-code
+  at: 2026-12-22T00:00:00Z
   method: 'Lock rule, stairs and chain pairs checked against logic/qwixxRules.ts and sheetDefinitions.ts on 2026-12-22; rest: 2026-10-18 audit: paths, links and identifiers resolved against code, content spot-checked; prose not re-verified line by line'
 ---
 

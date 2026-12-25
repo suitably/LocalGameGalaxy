@@ -8,7 +8,8 @@ generated:
   at: 2026-10-26T14:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-10-26
+  by: claude-code
+  at: 2026-10-26T00:00:00Z
   method: 'Derived from docs/reports/2026-10-26-settings-unification-plan.md; file list from grep for /settings callers, settings dialogs and registry fields on branch claude/settings-struktur-plan-ougni3.'
 sources:
   - 'docs/reports/2026-10-26-settings-unification-plan.md'

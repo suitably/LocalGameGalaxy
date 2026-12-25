@@ -8,7 +8,8 @@ generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-12-19
+  by: claude-code
+  at: 2026-12-19T00:00:00Z
   method: 'source tree, hooks, lib, GameAppProviders, party row and sub-entry rules re-checked against ls src and scripts/lib/layer-rules.mjs on 2026-12-19; read against scripts/lib/layer-rules.mjs, src/modules/async-game/index.ts, src/modules/room-game/sealed/index.ts, src/lib/gameRegistry.tsx, src/modules/*, src/context/*, src/lib/storage.ts, server/src/{index,config}.ts, server/src/core/*, server/src/plugins/*, signaling/src/index.js'
 sources:
   - 'src/lib/gameRegistry.tsx'

@@ -8,7 +8,8 @@ generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-12-15
+  by: claude-code
+  at: 2026-12-15T00:00:00Z
   method: 'compose generator table checked against composePlugins.ts on 2026-12-19; read wrangler.jsonc, capacitor.config.ts, android/app/build.gradle, server/Dockerfile, server/docker-compose*.yml, .github/workflows/{ci,release,docker-publish,deploy-push-relay}.yml, server/package.json'
 sources:
   - 'wrangler.jsonc'
