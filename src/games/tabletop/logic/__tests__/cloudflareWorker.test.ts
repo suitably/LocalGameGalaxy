@@ -4,7 +4,10 @@ import worker, { isSteamFileHost } from '../../../../../cloudflare/worker';
 const assets = { fetch: vi.fn(async () => new Response('app')) };
 const env = { ASSETS: assets };
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe('Cloudflare worker (Steam Workshop proxy)', () => {
   it('forwards only the workshop id to the Steam details API', async () => {
@@ -92,6 +95,26 @@ describe('Cloudflare worker (Steam Workshop proxy)', () => {
       vi.fn(async () => new Response('', { status: 404 })),
     );
     expect((await image('https://i.imgur.com/gone.png')).status).toBe(502);
+  });
+
+  it('logs why Steam or the push service could not be asked (#1747)', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const down = new Error('down');
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(down));
+    const file = encodeURIComponent('https://cloud-3.steamusercontent.com/ugc/1/2/');
+    const steam = await worker.fetch(
+      new Request(`https://nexumia.de/api/steam/file?url=${file}`),
+      env,
+    );
+    expect(steam.status).toBe(502);
+    expect(log.mock.calls).toEqual([['[steam]', '/api/steam/file', down]]);
+
+    log.mockClear();
+    const broken = new Request('https://nexumia.de/api/push/send', { method: 'POST', body: '{}' });
+    vi.spyOn(broken, 'text').mockRejectedValue(down);
+    const keys = { VAPID_PUBLIC_KEY: 'public', VAPID_PRIVATE_KEY: 'private' };
+    expect((await worker.fetch(broken, { ...env, ...keys })).status).toBe(502);
+    expect(log.mock.calls).toEqual([['[push]', '/api/push/send', down]]);
   });
 
   it('serves everything else from the static assets', async () => {
