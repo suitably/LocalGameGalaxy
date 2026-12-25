@@ -71,8 +71,7 @@ export interface PlayerPowerState {
   loverIds?: PlayerId[];
   // Guardian
   isProtectedByGuardian?: boolean;
-  // Voting
-  isDoubleVoted?: boolean;
+  /** Black Cat: one extra vote against this player in the next day's vote. */
   isCursed?: boolean;
   // Wolfdog
   chosenCamp?: 'VILLAGER' | 'WEREWOLF';

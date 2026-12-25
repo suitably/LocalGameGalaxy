@@ -5,7 +5,7 @@ import fg from 'fast-glob';
 import { serverConfig } from '../../../config';
 import { getRequestToken, hasPermission } from '../../../core/auth';
 import { cloudflareTunnel } from '../../../core/tunnel';
-import { getLocalIp } from '../../../utils/helpers';
+import { getLocalIp } from '../../../utils/lanInterface';
 import { getGameCache, isSavedGame, isScanning, scanGames } from '../services/scanner';
 import { readTemplate } from '../services/saveStore';
 import type {

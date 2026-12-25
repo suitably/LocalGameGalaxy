@@ -1,0 +1,1 @@
+- **WebRTC: the host checks a phone's connection id** (#1816): a negotiation message whose `connectionId` is not a short plain string is ignored instead of being stored and sent on to every phone with the roster.
