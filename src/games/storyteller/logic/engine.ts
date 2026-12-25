@@ -1,5 +1,5 @@
 import {
-  appendEntry,
+  commitTurn,
   createStoryGame,
   fetchEntriesForGame,
   getStoryGame,
@@ -8,8 +8,8 @@ import {
   updateStoryGame,
   upsertEntry,
 } from './repository';
-import { getRandomWords } from './storyLexicon';
 import { evaluateRouletteWords } from './modifiers';
+import { nextTurn, pastStoredTurn } from './storyTurn';
 import type {
   StoryEntry,
   StoryPlayer,
@@ -52,6 +52,18 @@ export const isStorySnapshotNewer = (
   return false;
 };
 
+/** The stored story, repaired if an interrupted submit left it behind its own entries. */
+const loadStory = async (gameId: string): Promise<StoryGameSnapshot | null> => {
+  const game = await getStoryGame(gameId);
+  if (!game) return null;
+  const entries = await fetchEntriesForGame(gameId);
+  if (pastStoredTurn(game, entries) === game) return { game, entries };
+  return {
+    game: await updateStoryGame(gameId, (current) => pastStoredTurn(current, entries)),
+    entries,
+  };
+};
+
 interface StoryImportResult {
   game: StoryGameRecord;
   entries: StoryEntry[];
@@ -76,12 +88,11 @@ export const LocalStoryEngine = {
   },
 
   async getGameSnapshot(gameId: string): Promise<StoryGameSnapshot> {
-    const game = await getStoryGame(gameId);
-    if (!game) {
+    const story = await loadStory(gameId);
+    if (!story) {
       throw new Error(`Story game ${gameId} not found`);
     }
-    const entries = await fetchEntriesForGame(gameId);
-    return { game, entries };
+    return story;
   },
 
   async listGames(): Promise<StoryGameRecord[]> {
@@ -154,40 +165,20 @@ export const LocalStoryEngine = {
     const words = rawText.split(/\s+/).filter(Boolean);
     const wordCount = words.length;
 
-    await appendEntry(gameId, {
-      gameId,
-      turnNumber: game.turnNumber,
-      authorId: activePlayer.id,
-      authorName: activePlayer.name,
-      text: rawText,
-      wordCount,
-      submittedAt: new Date().toISOString(),
-      requiredWords: game.currentRequiredWords,
-      timeSpentSeconds: payload.timeSpentSeconds,
-    });
-
-    const nextPlayerIndex = (game.currentPlayerIndex + 1) % game.players.length;
-    const nextTurnNumber = game.turnNumber + 1;
-
-    // Pick new roulette words for the next turn if modifier is enabled
-    const nextRequiredWords = game.options.modifiers.wordRoulette.enabled
-      ? getRandomWords(
-          game.options.language,
-          game.options.modifiers.wordRoulette.wordsPerTurn,
-          game.currentRequiredWords,
-        )
-      : undefined;
-
-    const updatedGame = await updateStoryGame(gameId, (current) => ({
-      ...current,
-      turnNumber: nextTurnNumber,
-      currentPlayerIndex: nextPlayerIndex,
-      currentRequiredWords: nextRequiredWords,
-      statistics: {
-        totalWords: (current.statistics?.totalWords || 0) + wordCount,
-        totalTurns: (current.statistics?.totalTurns || 0) + 1,
+    const updatedGame = await commitTurn(
+      {
+        gameId,
+        turnNumber: game.turnNumber,
+        authorId: activePlayer.id,
+        authorName: activePlayer.name,
+        text: rawText,
+        wordCount,
+        submittedAt: new Date().toISOString(),
+        requiredWords: game.currentRequiredWords,
+        timeSpentSeconds: payload.timeSpentSeconds,
       },
-    }));
+      (current) => nextTurn(current, wordCount),
+    );
 
     const entries = await fetchEntriesForGame(gameId);
     return { game: updatedGame, entries };
@@ -216,9 +207,10 @@ export const LocalStoryEngine = {
   },
 };
 
-async function importInTurn(snapshot: StoryGameSnapshot): Promise<StoryImportResult> {
+async function importInTurn(received: StoryGameSnapshot): Promise<StoryImportResult> {
+  const snapshot = { ...received, game: pastStoredTurn(received.game, received.entries) };
   const { id } = snapshot.game;
-  const existingEntries = await fetchEntriesForGame(id);
+  const existingEntries = (await loadStory(id))?.entries ?? (await fetchEntriesForGame(id));
 
   // Compared and merged with the story as stored at the write: a player may be renamed or
   // invited here at this moment.
