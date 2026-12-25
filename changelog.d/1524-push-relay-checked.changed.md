@@ -1,0 +1,1 @@
+- **Push relay: type-checked and tested before it is deployed** (#1524, #1611): `server/cloudflare-push-relay` is part of `tsc -b`, its request handling and its own copy of the Web Push crypto have tests, and the deployment waits for both.
