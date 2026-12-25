@@ -316,11 +316,11 @@ export function useTabletopSync({
     enqueue(requestSnapshot);
   }, [roomId, isHost, ready, broadcastAction, enqueue, requestSnapshot]);
 
-  // Deltas or moves of this device were dropped while no broker was connected (#1304), and nothing
-  // tells the others before the next one: bring both sides back to the host's table.
+  // While no broker was connected, own deltas or moves were dropped (#1304) or the host's missed
+  // (#1330), and nothing tells before the next one: bring both sides back to the host's table.
   useEffect(() => {
     if (!roomId || !(isHost || ready)) return;
-    return brokers.onMissed(() => enqueue(isHost ? sendSnapshot : requestSnapshot));
+    return brokers.onBack(() => enqueue(isHost ? sendSnapshot : requestSnapshot));
   }, [brokers, roomId, isHost, ready, enqueue, sendSnapshot, requestSnapshot]);
 
   /** Dispatch for UI components: applies locally and, on non-host devices, sends the intent. */
