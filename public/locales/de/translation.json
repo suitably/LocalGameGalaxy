@@ -1840,6 +1840,7 @@
         "targetServer": "Auf dem Server",
         "nameLabel": "Name des Spielstands",
         "nameTaken": "Diesen Namen gibt es schon.",
+        "nameTakenSuggestion": "Dieser Name ist schon vergeben. Versuch es mit „{{name}}“.",
         "overwriteHint": "Überschreibt deinen Spielstand mit diesem Namen.",
         "useSuggestion": "„{{name}}“ verwenden",
         "noServerPermission": "Zum Speichern auf dem Server braucht dein API-Key die Berechtigung „Spielstände auf dem Server speichern“.",

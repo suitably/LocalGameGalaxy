@@ -178,13 +178,18 @@ export async function saveServerSongsToCache(helperUrl: string, songs: unknown[]
   }
 }
 
+const hasSongId = (song: unknown): song is Record<string, unknown> =>
+  typeof song === 'object' && song !== null && 'id' in song;
+
 /**
  * Fetches fresh songs list from server: karaoke songs and, since #604, songs with sheet music only
  * (`?all=1`; folders with neither are left out).
  */
 export async function fetchServerSongs(): Promise<Record<string, unknown>[]> {
   const data = await melodiqFetch('/api/songs?all=1');
-  return Array.isArray(data) ? data.filter(isSingableServerSong) : [];
+  // Anything else is no song list; taken as an empty one it would replace the stored list
+  if (!Array.isArray(data)) throw new Error('Unexpected song list from the server');
+  return data.filter(hasSongId).filter(isSingableServerSong);
 }
 
 /**
@@ -193,7 +198,7 @@ export async function fetchServerSongs(): Promise<Record<string, unknown>[]> {
  */
 export async function fetchServerSongDetails(id: string): Promise<Song | undefined> {
   try {
-    const res = await melodiqFetch(`/api/songs/${id}`);
+    const res = await melodiqFetch<Record<string, unknown> | null>(`/api/songs/${id}`);
     if (res) {
       const ytId = typeof res.video === 'string' ? getYouTubeVideoId(res.video) : null;
       const finalVideo = ytId ? `https://www.youtube.com/watch?v=${ytId}` : res.video;
@@ -201,7 +206,7 @@ export async function fetchServerSongDetails(id: string): Promise<Song | undefin
         ...res,
         source: 'server',
         video: finalVideo,
-      } as Song;
+      } as unknown as Song;
     }
   } catch (e) {
     if (e instanceof PhoneHostDisconnectedError) throw e;

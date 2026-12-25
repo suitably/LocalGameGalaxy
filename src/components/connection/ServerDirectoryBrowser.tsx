@@ -17,7 +17,7 @@ import FolderOpenIcon from '@mui/icons-material/FolderOpenRounded';
 import ArrowUpwardIcon from '@mui/icons-material/ArrowUpwardRounded';
 import { ErrorState } from '../common/ErrorState';
 import { ListSkeleton } from '../common/ListSkeleton';
-import { melodiqFetch } from '../../lib/companion/melodiqFetch';
+import { companionRequest } from '../../lib/companion/companionHttp';
 import { useAsyncResource } from '../../hooks/useAsyncResource';
 import type { BrowseResponse } from './serverConfigTypes';
 import { DialogTitleBar } from '../common/DialogTitleBar';
@@ -38,7 +38,7 @@ interface BrowseListing {
 
 async function fetchDirectory(targetPath: string): Promise<BrowseListing> {
   const query = targetPath ? `?path=${encodeURIComponent(targetPath)}` : '';
-  const data = await melodiqFetch<BrowseResponse>(`/api/browse${query}`);
+  const data = await companionRequest<BrowseResponse>(`/api/browse${query}`);
   if (data?.error) {
     throw new Error(data.error);
   }

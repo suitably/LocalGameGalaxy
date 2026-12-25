@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { melodiqFetch } from '../../../lib/companion/melodiqFetch';
+import { companionRequest } from '../../../lib/companion/companionHttp';
 import { getPrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion';
 import type { UsdbCredentialsResponse } from '../serverConfigTypes';
 import { isHelperActive } from '../../../lib/companion/companionSettings';
@@ -27,7 +27,7 @@ export function useUsdbCredentials(showMissingBanner: boolean) {
     if (!isHelperActive()) return;
     setLoading(true);
     try {
-      const data = await melodiqFetch<UsdbCredentialsResponse>('/api/config/usdb-credentials');
+      const data = await companionRequest<UsdbCredentialsResponse>('/api/config/usdb-credentials');
       setUsername(data?.username || '');
       setHasPassword(Boolean(data?.hasPassword));
       setPassword('');
@@ -60,7 +60,7 @@ export function useUsdbCredentials(showMissingBanner: boolean) {
     try {
       // If password is blank but server has existing password, send '********' to preserve it
       const pwdToSend = password.trim() ? password : hasPassword ? '********' : '';
-      await melodiqFetch('/api/config/usdb-credentials', {
+      await companionRequest('/api/config/usdb-credentials', {
         method: 'POST',
         body: JSON.stringify({ username: username.trim(), password: pwdToSend }),
       });

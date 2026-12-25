@@ -16,7 +16,7 @@ import {
 import CheckCircleIcon from '@mui/icons-material/CheckCircleRounded';
 import { SettingsCardHeader } from './SettingsCardHeader';
 import { settingsCardSx } from '../settings/settingsStyles';
-import { melodiqFetch } from '../../lib/companion/melodiqFetch';
+import { companionRequest } from '../../lib/companion/companionHttp';
 import { useServerCanManage } from '../../lib/companion/useServerCanManage';
 import type { ServerPreferencesResponse, DownloadMode } from './serverConfigTypes';
 import { LoadingState } from '../common/LoadingState';
@@ -39,7 +39,7 @@ export const ServerPreferences: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await melodiqFetch<ServerPreferencesResponse>('/api/config/preferences');
+      const data = await companionRequest<ServerPreferencesResponse>('/api/config/preferences');
       if (data?.defaultDownloadMode) {
         setDownloadMode(data.defaultDownloadMode);
       }
@@ -72,7 +72,7 @@ export const ServerPreferences: React.FC = () => {
     setError(null);
     setSavedNotice(false);
     try {
-      await melodiqFetch('/api/config/preferences', {
+      await companionRequest('/api/config/preferences', {
         method: 'POST',
         body: JSON.stringify({
           defaultDownloadMode: newMode,

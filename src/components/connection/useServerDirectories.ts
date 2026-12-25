@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { melodiqFetch } from '../../lib/companion/melodiqFetch';
+import { companionRequest } from '../../lib/companion/companionHttp';
 import type { DownloadDirResponse } from './serverConfigTypes';
 import { isHelperActive } from '../../lib/companion/companionSettings';
 
@@ -30,8 +30,8 @@ export function useServerDirectories() {
     setError(null);
     try {
       const [dirsRes, downloadRes] = await Promise.all([
-        melodiqFetch<DirectoriesResponse>('/api/config/directories'),
-        melodiqFetch<DownloadDirResponse>('/api/config/download-dir'),
+        companionRequest<DirectoriesResponse>('/api/config/directories'),
+        companionRequest<DownloadDirResponse>('/api/config/download-dir'),
       ]);
       setDirectories(toList(dirsRes));
       setDownloadDir(downloadRes?.downloadDir || null);
@@ -64,7 +64,7 @@ export function useServerDirectories() {
   ) => {
     try {
       setError(null);
-      const res = await melodiqFetch<DirectoriesResponse>('/api/config/directories', {
+      const res = await companionRequest<DirectoriesResponse>('/api/config/directories', {
         method,
         body: JSON.stringify({ path }),
       });
@@ -88,7 +88,7 @@ export function useServerDirectories() {
   const setDownloadDirectory = async (selectedPath: string) => {
     try {
       setError(null);
-      const res = await melodiqFetch<DownloadDirResponse>('/api/config/download-dir', {
+      const res = await companionRequest<DownloadDirResponse>('/api/config/download-dir', {
         method: 'POST',
         body: JSON.stringify({ dir: selectedPath, path: selectedPath }),
       });

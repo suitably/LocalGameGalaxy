@@ -1840,6 +1840,7 @@
         "targetServer": "On the server",
         "nameLabel": "Save name",
         "nameTaken": "This name is already taken.",
+        "nameTakenSuggestion": "This name is already taken. Try “{{name}}”.",
         "overwriteHint": "Overwrites your save with this name.",
         "useSuggestion": "Use “{{name}}”",
         "noServerPermission": "To save on the server, your API key needs the permission “Store save games on the server”.",

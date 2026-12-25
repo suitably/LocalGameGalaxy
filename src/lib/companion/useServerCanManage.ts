@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { melodiqFetch } from './melodiqFetch';
+import { companionRequest } from './companionHttp';
 import { isHelperActive } from './companionSettings';
 
 interface AuthMeResponse {
@@ -19,7 +19,7 @@ export function useServerCanManage(): boolean {
     const refresh = async () => {
       if (!isHelperActive()) return;
       try {
-        const me = await melodiqFetch<AuthMeResponse>('/api/auth/me');
+        const me = await companionRequest<AuthMeResponse>('/api/auth/me');
         if (!cancelled) setCanManage(me?.allowManagement !== false);
       } catch {
         if (!cancelled) setCanManage(true);

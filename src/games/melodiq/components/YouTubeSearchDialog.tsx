@@ -89,7 +89,9 @@ export const YouTubeSearchDialog: React.FC<YouTubeSearchDialogProps> = ({
     setLoading(true);
     setError(null);
     try {
-      const data = await melodiqFetch(`/api/youtube/search?q=${encodeURIComponent(q)}&limit=5`);
+      const data = await melodiqFetch<YouTubeResult[]>(
+        `/api/youtube/search?q=${encodeURIComponent(q)}&limit=5`,
+      );
       setResults(data);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : String(err));
@@ -100,7 +102,9 @@ export const YouTubeSearchDialog: React.FC<YouTubeSearchDialogProps> = ({
 
   React.useEffect(() => {
     if (open && initialQuery.trim() && !isDirectUrl(initialQuery)) {
-      melodiqFetch(`/api/youtube/search?q=${encodeURIComponent(initialQuery)}&limit=5`)
+      melodiqFetch<YouTubeResult[]>(
+        `/api/youtube/search?q=${encodeURIComponent(initialQuery)}&limit=5`,
+      )
         .then((data) => setResults(data))
         .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)))
         .finally(() => setLoading(false));

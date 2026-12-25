@@ -4,12 +4,19 @@ import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { validateAndSanitizeGame } from '../../logic/gameValidator';
-import { loadServerSave } from '../../logic/tabletopServerApi';
+import { CompanionRequestError } from '../../../../lib/companion/companionRequest';
+import { loadServerSave, saveStateOnServer } from '../../logic/tabletopServerApi';
 import type { TabletopGameDefinition } from '../../logic/types';
 import { useTableSaves, type TableSaves } from '../useTableSaves';
 
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, values?: { name?: string }) => `${key} ${values?.name ?? ''}`.trim(),
+  }),
+}));
 vi.mock('../../logic/tabletopServerApi', () => ({
   loadServerSave: vi.fn(),
+  saveStateOnServer: vi.fn(),
   listServerSaves: () => Promise.resolve({ saves: [] }),
 }));
 vi.mock('../../logic/tabletopStorage', () => ({
@@ -93,5 +100,15 @@ describe('loading a named save', () => {
     await dialog(false);
     await act(async () => fail(new Error('late')));
     expect(saves.error).toBeNull();
+  });
+
+  it("says a name clash in the app language, with the server's free name", async () => {
+    vi.mocked(saveStateOnServer).mockRejectedValue(
+      new CompanionRequestError(409, 'A save with this name already exists', undefined, {
+        suggestion: 'Game (2)',
+      }),
+    );
+    await act(async () => void (await saves.save('server', 'Game')));
+    expect(saves.error).toBe('games.tabletop.saves.nameTakenSuggestion Game (2)');
   });
 });

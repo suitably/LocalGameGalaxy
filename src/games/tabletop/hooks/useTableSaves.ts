@@ -4,6 +4,7 @@
  * and starter games, as this device's default template (#547) [ID: HOOK-TABLETOP-SAVES]
  */
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   deleteLocalTemplate,
   deleteNamedSave,
@@ -32,12 +33,20 @@ import { supportsLocalTemplate, type TableOrigin } from '../logic/gameSource';
 import type { TabletopGameDefinition } from '../logic/types';
 import { generateUUID } from '../../../lib/uuid';
 import { isHelperActive } from '../../../lib/companion/companionSettings';
+import { CompanionRequestError } from '../../../lib/companion/companionRequest';
 
 export type SaveTarget = 'local' | 'server';
 
 const NO_RIGHTS: ServerSavePermissions = { saveStates: false, saveTemplates: false };
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const newId = generateUUID;
+
+/** The free name the server proposes with a 409 name clash; null for any other error. */
+const nameClash = (e: unknown): { suggestion?: string } | null => {
+  if (!(e instanceof CompanionRequestError) || e.status !== 409) return null;
+  const { suggestion } = (e.body ?? {}) as { suggestion?: unknown };
+  return { suggestion: typeof suggestion === 'string' ? suggestion : undefined };
+};
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: string };
 interface SaveLists {
@@ -87,6 +96,7 @@ export function useTableSaves(
   onLoad: (game: TabletopGameDefinition) => void,
   active: boolean,
 ) {
+  const { t } = useTranslation();
   const { id: gameId, legacyId } = game;
   const serverAvailable = isHelperActive();
   const localTemplateAllowed = supportsLocalTemplate(origin);
@@ -149,7 +159,17 @@ export function useTableSaves(
       await refresh();
       return true;
     } catch (e) {
-      setError(message(e));
+      const clash = nameClash(e);
+      if (!clash) setError(message(e));
+      else {
+        // somebody else took the name: list their save, so the form sees it too
+        await refresh();
+        setError(
+          clash.suggestion
+            ? t('games.tabletop.saves.nameTakenSuggestion', { name: clash.suggestion })
+            : t('games.tabletop.saves.nameTaken'),
+        );
+      }
       return false;
     } finally {
       setBusy(false);
