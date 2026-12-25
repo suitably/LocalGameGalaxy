@@ -654,7 +654,7 @@
       "longo_short_desc": "Weiße Summe = Glückszahl ➔ Freies Kreuz in Reihe mit wenigsten Kreuzen",
       "lucky_numbers": "Glückszahlen",
       "chains_title": "Ketten-Modus:",
-      "chains_desc": "Verbundene Ketten (🔗1 bis 🔗6) kreuzen beim Markieren sofort das Partnerfeld in der anderen Reihe mit an!",
+      "chains_desc": "Verbundene Ketten (🔗1 bis 🔗6) kreuzen beim Markieren sofort das Partnerfeld in der anderen Reihe mit an.",
       "rules": {
         "default": {
           "crossing": "Kreuze von links nach rechts setzen. Die Summe der weißen Würfel darf überall genutzt werden, der Farbwürfel nur in der passenden Zeile.",

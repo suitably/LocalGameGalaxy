@@ -654,7 +654,7 @@
       "longo_short_desc": "White dice sum = Lucky Number ➔ Free cross in row with fewest crosses",
       "lucky_numbers": "Lucky numbers",
       "chains_title": "Chains mode:",
-      "chains_desc": "Connected chain links (🔗1 to 🔗5) immediately cross the linked partner field in the other row when marked!",
+      "chains_desc": "Connected chain links (🔗1 to 🔗6) immediately cross the linked partner field in the other row when marked.",
       "rules": {
         "default": {
           "crossing": "Cross numbers from left to right. White sum can be used in any row, colored dice only in matching color.",
