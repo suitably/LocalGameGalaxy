@@ -110,6 +110,11 @@ The three import-boundary rows above have no baseline: any occurrence fails.
 
 - Use **PascalCase** for React components and their respective filenames (`WerewolfGame.tsx`, `GlobalHeader.tsx`).
 
+### Test files
+
+- A test file is named after the unit and, when the unit has several, the behaviour it covers: `<unit>.test.ts` or `<unit>.<topic>.test.ts` (`qwixxReducer.legacySheets.test.ts`).
+- Regression tests from an audit go into the behaviour-named file of the unit. Never name a file after the audit or its round; a finding id (`LW-3`) may stay in the test title.
+
 ---
 
 ## 4. Material UI (MUI) Styling Preferences
