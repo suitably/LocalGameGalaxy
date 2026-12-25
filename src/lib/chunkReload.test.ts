@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { CHUNK_RELOAD_WINDOW_MS, isChunkLoadError, shouldAutoReload } from './chunkReload';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  CHUNK_RELOAD_WINDOW_MS,
+  isChunkLoadError,
+  reloadOnceForChunkError,
+  shouldAutoReload,
+} from './chunkReload';
 
 describe('isChunkLoadError', () => {
   it('detects browser messages', () => {
@@ -29,5 +34,20 @@ describe('shouldAutoReload', () => {
   });
   it('allows again after the window', () => {
     expect(shouldAutoReload(1000, 1000 + CHUNK_RELOAD_WINDOW_MS)).toBe(true);
+  });
+});
+
+describe('reloadOnceForChunkError', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('leaves the app alone while offline and reloads once connected (#1718)', () => {
+    const reload = vi.fn();
+    vi.stubGlobal('window', { location: { reload } });
+    vi.stubGlobal('navigator', { onLine: false });
+    expect(reloadOnceForChunkError(1000)).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+    vi.stubGlobal('navigator', { onLine: true });
+    expect(reloadOnceForChunkError(1000)).toBe(true);
+    expect(reload).toHaveBeenCalledOnce();
   });
 });

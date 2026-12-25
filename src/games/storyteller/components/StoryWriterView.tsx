@@ -145,6 +145,7 @@ export const StoryWriterView: React.FC<StoryWriterViewProps> = ({
               fullWidth
               variant="outlined"
               placeholder={t('storyteller.inputPlaceholder')}
+              slotProps={{ htmlInput: { 'aria-label': t('storyteller.inputPlaceholder') } }}
               value={text}
               onChange={(e) => setText(e.target.value)}
               disabled={submitting || loading}
@@ -177,7 +178,7 @@ export const StoryWriterView: React.FC<StoryWriterViewProps> = ({
                 gap: 1,
               }}
             >
-              <Typography variant="caption" sx={{ color: 'text.disabled' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                 {wordsCount} {t('storyteller.words')} | {text.length} {t('storyteller.characters')}
               </Typography>
 

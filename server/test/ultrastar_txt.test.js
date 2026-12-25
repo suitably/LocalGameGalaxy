@@ -37,6 +37,7 @@ test('UltraStar txt helpers (#413)', async (t) => {
       '#MP3:old.mp3',
       '#VIDEO:old.mp4',
       '#BACKGROUND:bg.jpg',
+      '#VIDEOGAP:12,5',
       '#BPM:300',
       ': 0 4 60 la',
       'E',

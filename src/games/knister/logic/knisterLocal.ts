@@ -59,7 +59,6 @@ function place(
     rollHistory: next.rollHistory,
     moveHistory: next.moveHistory,
     isGameOver: next.isGameOver,
-    highScore: next.highScore,
     placed: next.placed,
     activePlayerIndex: nextOpenIndex(state, index, next.placed),
   };

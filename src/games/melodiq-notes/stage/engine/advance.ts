@@ -3,11 +3,13 @@ import {
   centsOff,
   GOOD_SEC,
   LEARN_LATE_SEC,
-  onPitch,
+  isRap,
+  isUnscored,
   pendingNotes,
   pitchJudgement,
   recountTotals,
   resetTotals,
+  singsNote,
   type BeatRange,
 } from '../logic/judging';
 import { MAX_INPUT_LATENCY_MS } from '../../pult/logic/clockSync';
@@ -46,7 +48,7 @@ export function judgingOpen(e: StageEngine, end: number): boolean {
       const n = p.notes[i];
       // sung notes are judged in order, so one held past that keeps the later ones open too
       if (singing && n.t + n.dur > lastEnd) return false;
-      if (n.judged || !inLoop(e.loop, n.t)) continue;
+      if (n.judged || isUnscored(n) || !inLoop(e.loop, n.t)) continue;
       if (!p.remoteId) return true;
       over = Math.max(over, singing ? n.t + n.dur : n.t);
       if ((e.beat - over) * e.secPerBeat(over) <= REMOTE_WAIT_SEC) return true;
@@ -55,7 +57,10 @@ export function judgingOpen(e: StageEngine, end: number): boolean {
   });
 }
 
-/** Pitch view: credit the time sung on pitch, judge notes once they are over, keep the pitch trail. */
+/**
+ * Pitch view: credit the time sung on pitch (a rap note: at any pitch), judge notes once they are
+ * over, keep the pitch trail. Freestyle notes go by unjudged.
+ */
 export function advanceSinging(
   p: StagePlayer,
   beat: number,
@@ -70,10 +75,11 @@ export function advanceSinging(
     k++
   ) {
     const n = p.notes[k];
-    if (!n.judged && beat < n.t + n.dur && singing && onPitch(pitch, n.pitch)) {
+    if (n.judged || isUnscored(n) || beat >= n.t + n.dur) continue;
+    if (singing && singsNote(pitch, n)) {
       // the mean deviation over the time held on pitch, weighted by that time
       const held = n.acc + beatsPassed;
-      if (held > 0)
+      if (held > 0 && !isRap(n))
         n.cents = Math.round(
           ((n.cents ?? 0) * n.acc + centsOff(pitch, n.pitch) * beatsPassed) / held,
         );
@@ -82,7 +88,8 @@ export function advanceSinging(
   }
   while (p.missIdx < p.notes.length && beat >= p.notes[p.missIdx].t + p.notes[p.missIdx].dur) {
     const n = p.notes[p.missIdx++];
-    if (!n.judged && inLoop(loop, n.t)) judge(p, n, pitchJudgement(n.acc / n.dur));
+    if (!n.judged && !isUnscored(n) && inLoop(loop, n.t))
+      judge(p, n, pitchJudgement(n.acc / n.dur));
   }
   trackVoice(p, beat);
 }
@@ -96,7 +103,7 @@ function trackVoice(p: StagePlayer, beat: number) {
 /** Learn mode, pitch view: the song may go on once the player sings the awaited note. */
 function startAwaitedNote(p: StagePlayer) {
   const n = p.pending[0];
-  if (n && p.voice.singing && onPitch(p.voice.pitch, n.pitch)) n.started = true;
+  if (n && p.voice.singing && singsNote(p.voice.pitch, n)) n.started = true;
 }
 
 /**

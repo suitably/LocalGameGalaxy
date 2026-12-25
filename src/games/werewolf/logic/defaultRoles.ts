@@ -61,10 +61,10 @@ export const DEFAULT_ROLES: RoleDefinition[] = [
   {
     id: 'DETECTIVE',
     name: 'Detective',
-    description: 'Can check the exact role of a player.',
+    description: 'Can check whether two players belong to the same camp.',
     icon: 'DETECTIVE',
     alignment: 'VILLAGER',
-    abilities: [{ type: 'CHECK_ROLE', timing: 'EVERY_NIGHT', targetCount: 1 }],
+    abilities: [{ type: 'COMPARE_CAMPS', timing: 'EVERY_NIGHT', targetCount: 2 }],
     isCustom: false,
   },
   {
@@ -129,7 +129,7 @@ export const DEFAULT_ROLES: RoleDefinition[] = [
     description: 'Gives chocolate eggs to players.',
     icon: 'EASTER_BUNNY',
     alignment: 'VILLAGER',
-    abilities: [{ type: 'GIVE_EGG', timing: 'EVERY_NIGHT', targetCount: 1 }],
+    abilities: [{ type: 'GIVE_EGG', timing: 'EVERY_NIGHT', targetCount: 2 }],
     isCustom: false,
   },
   {
