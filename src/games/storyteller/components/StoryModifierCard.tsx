@@ -43,13 +43,7 @@ const ModifierOption: React.FC<ModifierOptionProps> = ({
   <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: 'action.hover' }}>
     <Stack direction="row" justifyContent="space-between" alignItems="center">
       <FormControlLabel
-        control={
-          <Checkbox
-            checked={checked}
-            onChange={(e) => onChange(e.target.checked)}
-            sx={{ color: 'piece.pink', '&.Mui-checked': { color: 'piece.pink' } }}
-          />
-        }
+        control={<Checkbox checked={checked} onChange={(e) => onChange(e.target.checked)} />}
         label={<Typography fontWeight={700}>{title}</Typography>}
       />
       {action}
@@ -72,7 +66,7 @@ export const StoryModifierCard: React.FC<StoryModifierCardProps> = ({
         {/* The icon trails, so the title starts where the titles of the cards above do. */}
         <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.5 }}>
           <Typography variant="h6">{t('storyteller.modifiersTitle')}</Typography>
-          <TuneRoundedIcon sx={{ color: 'piece.pink' }} />
+          <TuneRoundedIcon />
         </Stack>
 
         <Stack spacing={2}>
