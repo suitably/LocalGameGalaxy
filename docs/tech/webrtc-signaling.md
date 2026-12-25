@@ -151,6 +151,8 @@ The signaling infrastructure manages multiple trackers with distinct classificat
 2. **Default Free Public Fallback Trackers**: Reliable public BitTorrent WebTorrent trackers (`wss://tracker.openwebtorrent.com`, `wss://tracker.webtorrent.dev`).
 3. **Custom User Trackers**: Manually added by users in the Device Connection settings.
 
+The host reads the resulting list with `useTrackerConfig`; code outside that hook uses `activeTrackerUrlsFromStorage(gameId)` (`src/lib/webrtc/storedTrackers.ts`), such as a Melodiq phone or TV opened without `?tracker=` (#1520). Never read the stored custom URLs as if they were the whole list.
+
 ### Tracker built into the companion server
 
 The companion server serves the WebSocket tracker protocol itself on its HTTP port at `/signaling` (`server/src/core/signaling.ts`: `SignalingHub` routes announces, offers and answers; `attachSignaling` handles the `upgrade` requests). A reverse proxy or tunnel that exposes the server therefore exposes signaling too — no second port or certificate. The server pings every socket each 30 s (proxies such as Cloudflare close idle WebSockets after 100 s, which would silently take the host out of the swarm) and tells clients to re-announce every 60 s. It needs no token: like the standalone tracker it only passes offers and answers between peers that know the party code.
