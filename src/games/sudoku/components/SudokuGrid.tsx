@@ -7,6 +7,7 @@ import { alpha, Box, Typography, useTheme } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { SudokuCell, SudokuGridData } from '../logic/types';
 import { onHover } from '../../../lib/hover';
+import { transitionOf } from '../../../lib/motion';
 
 /** What a screen reader says about a cell, beyond its position. */
 function cellLabelKey(cell: SudokuCell): string {
@@ -25,7 +26,7 @@ interface SudokuGridProps {
   fitHeight?: boolean;
 }
 
-export const SudokuGrid: React.FC<SudokuGridProps> = ({
+const SudokuGridView: React.FC<SudokuGridProps> = ({
   grid,
   selectedCell,
   onSelectCell,
@@ -81,7 +82,6 @@ export const SudokuGrid: React.FC<SudokuGridProps> = ({
         border: (theme) => `3px solid ${theme.palette.secondary.main}`,
         borderRadius: 2,
         overflow: 'hidden',
-        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.4)',
         userSelect: 'none',
         position: 'relative',
       }}
@@ -170,7 +170,7 @@ export const SudokuGrid: React.FC<SudokuGridProps> = ({
                   borderRight,
                   borderBottom,
                   cursor: 'pointer',
-                  transition: 'background-color 0.1s ease',
+                  transition: transitionOf(['background-color']),
                   ...onHover({
                     filter: 'brightness(1.2)',
                   }),
@@ -231,3 +231,6 @@ export const SudokuGrid: React.FC<SudokuGridProps> = ({
     </Box>
   );
 };
+
+/** Memoized: the timer re-renders the page every second. */
+export const SudokuGrid = React.memo(SudokuGridView);

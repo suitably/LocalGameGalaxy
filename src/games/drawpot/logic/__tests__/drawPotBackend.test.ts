@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   applyOp,
   createState,
+  LIMITS,
   makeAssignments,
   validateCreateInput,
   type RandomInt,
@@ -15,6 +16,7 @@ import type {
   CreateDrawPotInput,
   DrawPotState,
 } from '../../../../../server/src/plugins/drawpot/core/types';
+import { randomFrom } from '../../../../modules/party/testing/random';
 
 const first: RandomInt = () => 0;
 const P1 = 'participant-1';
@@ -61,13 +63,36 @@ describe('validateCreateInput', () => {
 });
 
 describe('makeAssignments', () => {
+  const sizes = Array.from({ length: 10 }, (_, i) => i + 2);
+  const idsOf = (n: number) => Array.from({ length: n }, (_, i) => String(i));
+
+  /** Every name is drawn exactly once, and nobody draws themselves. */
+  function expectAssignment(ids: string[], rand: RandomInt, label: string) {
+    const map = makeAssignments(ids, rand);
+    expect(new Set(Object.values(map)).size, label).toBe(ids.length);
+    ids.forEach((id) => expect(map[id], label).not.toBe(id));
+  }
+
   it('never assigns a name to itself', () => {
-    for (let n = 2; n < 12; n++) {
-      const ids = Array.from({ length: n }, (_, i) => String(i));
-      const map = makeAssignments(ids, (k) => Math.floor(Math.random() * k));
-      expect(new Set(Object.values(map)).size).toBe(n);
-      ids.forEach((id) => expect(map[id]).not.toBe(id));
+    for (const n of sizes) {
+      for (let seed = 1; seed <= 200; seed++) {
+        const random = randomFrom(seed);
+        expectAssignment(idsOf(n), (k) => Math.floor(random() * k), `n=${n} seed=${seed}`);
+      }
     }
+  });
+
+  it('holds for the extreme random sources', () => {
+    for (const n of sizes) {
+      expectAssignment(idsOf(n), () => 0, `n=${n} lowest`);
+      expectAssignment(idsOf(n), (k) => k - 1, `n=${n} highest`);
+    }
+  });
+
+  it('has nobody to swap with below two names', () => {
+    expect(makeAssignments([], first)).toEqual({});
+    // Only reachable without validateCreateInput, which asks for two names.
+    expect(makeAssignments(['0'], first)).toEqual({ '0': '0' });
   });
 });
 
@@ -90,6 +115,21 @@ describe('applyOp draw (pot mode)', () => {
     for (let i = 0; i < 3; i++)
       state = applyOp(state, { op: 'draw', participantId: P1 }, 1, first).next as DrawPotState;
     expect(state.draws.map((d) => d.label)).toEqual(['A', 'A', 'A']);
+  });
+
+  it('limits the draws of a pot that never runs empty (#1537)', () => {
+    let state = pot(['A'], { removeDrawn: false, maxDrawsPerParticipant: null });
+    state = applyOp(state, { op: 'draw', participantId: P1 }, 1, first).next as DrawPotState;
+    state = { ...state, draws: Array.from({ length: LIMITS.maxDraws - 1 }, () => state.draws[0]) };
+    const last = applyOp(state, { op: 'draw', participantId: P2 }, 1, first);
+    expect(last.status).toBe(200);
+    const refused = applyOp(
+      last.next as DrawPotState,
+      { op: 'draw', participantId: 'participant-3' },
+      1,
+      first,
+    );
+    expect(refused).toEqual({ status: 409, body: { error: 'full' } });
   });
 
   it('enforces the per-participant limit and returns earlier draws', () => {

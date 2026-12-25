@@ -1269,6 +1269,13 @@
         "import_folder": "Ordner importieren",
         "resync_folders": "Ordner neu einlesen",
         "device_empty": "Noch kein Ordner importiert.",
+        "remove": "Entfernen",
+        "remove_named": "„{{name}}“ entfernen",
+        "folder_scores_one": "{{count}} Notenblatt",
+        "folder_scores_other": "{{count}} Notenblätter",
+        "remove_folder_confirm_one": "Den Ordner „{{name}}“ und sein {{count}} Notenblatt aus diesem Browser entfernen? Die Dateien auf deinem Gerät bleiben.",
+        "remove_folder_confirm_other": "Den Ordner „{{name}}“ und seine {{count}} Notenblätter aus diesem Browser entfernen? Die Dateien auf deinem Gerät bleiben.",
+        "remove_song_confirm": "„{{name}}“ aus diesem Browser entfernen? Die Datei auf deinem Gerät bleibt.",
         "device_search": "Importierte Noten durchsuchen",
         "open_file_hint": "MusicXML, MIDI oder Guitar Pro; sie wird nicht gespeichert.",
         "import_folder_hint": "Behält die Noten in diesem Browser, auch offline.",
@@ -3665,6 +3672,7 @@
       "input_label": "Geheimes Wort (5 Buchstaben)",
       "share_title": "Wortraten-Duell",
       "share_text": "🧩 Ich habe ein 5-Buchstaben-Wort für dich ausgesucht! Kannst du es erraten?\n{{link}}",
+      "letters_count": "{{count}}/5 Buchstaben",
       "active_banner": "Du spielst ein Duell-Wort eines Freundes.",
       "btn_tooltip": "Freund herausfordern"
     },
@@ -4025,6 +4033,7 @@
       "not_found": "Diesen Lostopf gibt es nicht oder er ist abgelaufen.",
       "closed": "Der Host hat das Ziehen beendet.",
       "empty": "Der Lostopf ist leer.",
+      "full": "Aus diesem Topf wurde so oft gezogen, wie es möglich ist. Der Host kann ihn zurücksetzen.",
       "limit_reached": "Du hast alle Lose gezogen.",
       "identity_taken": "Diesen Namen hat schon jemand gewählt. Wähle deinen eigenen Namen.",
       "identity_required": "Wähle zuerst deinen eigenen Namen.",
@@ -4093,6 +4102,14 @@
     "openHub": "Spiele-Hub öffnen"
   },
   "melodiq": {
+    "mic_failed": {
+      "you": "Du wirst noch nicht bewertet.",
+      "singers": "Noch ohne Bewertung: {{names}}.",
+      "denied": "Der Browser erlaubt das Mikrofon nicht. Erlaube es in den Website-Einstellungen des Browsers und versuche es erneut.",
+      "unavailable": "Das Mikrofon ließ sich nicht öffnen. Prüfe, ob es angeschlossen ist und keine andere App es benutzt, und versuche es erneut.",
+      "retry": "Erneut versuchen",
+      "dismiss": "Ohne fortfahren"
+    },
     "singer_question": {
       "title": "Wer singt?",
       "body": "Es gibt noch keinen Sänger mit Mikrofon, also würde niemand gewertet.",
@@ -4298,6 +4315,10 @@
     "playlist_created": "Playlist erstellt",
     "add_to_queue": "Zur Warteschlange hinzufügen",
     "history": "Verlauf",
+    "history_unknown_song": "Unbekannter Song",
+    "history_unknown_artist": "Unbekannter Interpret",
+    "history_unknown_player": "Unbekannter Spieler",
+    "history_points": "{{score}} Pkt.",
     "no_history": "Kein Verlauf gefunden.",
     "settings_panel": {
       "title": "Spieleinstellungen",

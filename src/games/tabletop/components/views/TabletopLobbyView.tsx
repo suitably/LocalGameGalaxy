@@ -63,7 +63,7 @@ export const TabletopLobbyView: React.FC<TabletopLobbyViewProps> = ({ onOpen, wo
   const section = (title: string, games: TableGameEntry[]) =>
     games.length > 0 && (
       <Box mb={3}>
-        <Typography variant="h6" fontWeight={800} sx={{ mb: 1.5 }}>
+        <Typography variant="h6" sx={{ mb: 1.5 }}>
           {title}
         </Typography>
         <Grid container spacing={1.5}>

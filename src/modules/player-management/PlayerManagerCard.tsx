@@ -13,6 +13,7 @@ import {
 import PersonAddAltRoundedIcon from '@mui/icons-material/PersonAddAltRounded';
 import { useTranslation } from 'react-i18next';
 import { addPlayerToLobby, isPlaceholder } from './playerLogic';
+import { SETUP_CARD_PADDING } from './setupCard';
 import { RenamePlayerDialog } from './RenamePlayerDialog';
 import type { PlayerManagerCardProps } from './types';
 
@@ -54,11 +55,11 @@ export const PlayerManagerCard: React.FC<PlayerManagerCardProps> = ({
   };
 
   return (
-    <Card variant={cardVariant} sx={{ borderRadius: 3, boxShadow: 0, ...sx }}>
-      <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+    <Card variant={cardVariant} sx={{ boxShadow: 0, ...sx }}>
+      <CardContent sx={{ p: SETUP_CARD_PADDING }}>
         {/* Card Header */}
         <Box display="flex" justifyContent="space-between" alignItems="center" mb={0.5}>
-          <Typography variant="h6" fontWeight={700}>
+          <Typography variant="h6">
             {displayTitle} ({players.length})
           </Typography>
           {headerRight}

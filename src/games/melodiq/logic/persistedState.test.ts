@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import {
   isHistoryEntry,
@@ -11,6 +11,7 @@ import {
   readNowPlaying,
   readSlotList,
   readStringMap,
+  storeListIfChanged,
 } from './persistedState';
 
 const notObjects = [null, [], 'x', 1, true];
@@ -60,5 +61,18 @@ describe('stored readers', () => {
     expect(readNowPlaying(STORAGE_KEYS.PROFILES)).toEqual({ id: 's', title: 'T' });
     storage.setJson(STORAGE_KEYS.PROFILES, [1]);
     expect(readNowPlaying(STORAGE_KEYS.PROFILES)).toBeNull();
+  });
+});
+
+describe('storeListIfChanged (#1448)', () => {
+  it('writes only a list that differs from the stored one', () => {
+    const set = vi.spyOn(storage, 'set');
+    storeListIfChanged('k', [{ id: '1' }]);
+    storeListIfChanged('k', [{ id: '1' }]);
+    expect(set).toHaveBeenCalledTimes(1);
+    storeListIfChanged('k', [{ id: '2' }]);
+    expect(set).toHaveBeenCalledTimes(2);
+    set.mockRestore();
+    storage.remove('k');
   });
 });
