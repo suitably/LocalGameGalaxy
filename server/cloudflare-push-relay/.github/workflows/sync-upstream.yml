@@ -11,16 +11,17 @@ permissions:
 
 jobs:
   sync:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     name: Sync Latest Push Relay Code
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Fetch Latest Upstream Files
         run: |
           BASE_URL="https://raw.githubusercontent.com/suitably/LocalGameGalaxy/main/server/cloudflare-push-relay"
-          
+
           # Download latest upstream source files
           curl -sSL "$BASE_URL/worker.ts" -o worker.ts.upstream
           curl -sSL "$BASE_URL/webpush.ts" -o webpush.ts.upstream

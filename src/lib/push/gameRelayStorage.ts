@@ -20,6 +20,24 @@ interface RelayEntry {
   updatedAt: number;
 }
 
+/** The stored entry of a game, or `null` when there is none or it is expired or unreadable. */
+function readEntry(key: string): RelayEntry | null {
+  const raw = storage.get(key)?.trim();
+  if (!raw) return null;
+  let entry: Partial<RelayEntry> | null;
+  try {
+    entry = JSON.parse(raw) as Partial<RelayEntry> | null;
+  } catch {
+    if (raw.startsWith('{')) return null;
+    // Format before the TTL: the plain address. Stored again with the time from which it counts.
+    const migrated: RelayEntry = { url: raw, updatedAt: Date.now() };
+    storage.setJson(key, migrated);
+    return migrated;
+  }
+  if (typeof entry?.url !== 'string' || typeof entry.updatedAt !== 'number') return null;
+  return Date.now() - entry.updatedAt < MAX_AGE_MS ? (entry as RelayEntry) : null;
+}
+
 export const gameRelayStorage = {
   /**
    * Sets the relay URL for a specific game room/session.
@@ -48,26 +66,10 @@ export const gameRelayStorage = {
     if (typeof window === 'undefined' || !gameId) return null;
 
     // 1. Check storage for this game
-    const raw = storage.get(`${STORAGE_PREFIX}${gameId}`);
-    if (raw) {
-      try {
-        const entry: RelayEntry = JSON.parse(raw);
-        // Check TTL - discard if older than 7 days
-        if (Date.now() - entry.updatedAt < MAX_AGE_MS) {
-          return entry.url;
-        }
-        // Expired — remove silently
-        storage.remove(`${STORAGE_PREFIX}${gameId}`);
-      } catch {
-        // Legacy format (plain string from old sessionStorage version) — migrate
-        const legacyUrl = raw.trim();
-        if (legacyUrl && !legacyUrl.startsWith('{')) {
-          const entry: RelayEntry = { url: legacyUrl, updatedAt: Date.now() };
-          storage.setJson(`${STORAGE_PREFIX}${gameId}`, entry);
-          return legacyUrl;
-        }
-      }
-    }
+    const key = `${STORAGE_PREFIX}${gameId}`;
+    const entry = readEntry(key);
+    if (entry) return entry.url;
+    storage.remove(key);
 
     // 2. Fallback to global push relay URL (configured in Settings → Notifications)
     return getPushRelayUrl();
@@ -94,26 +96,13 @@ export const gameRelayStorage = {
   },
 
   /**
-   * Removes stale relay entries older than MAX_AGE_MS.
+   * Removes relay entries that are older than MAX_AGE_MS or unreadable.
    * Runs opportunistically during setGameRelay to avoid buildup.
    */
   cleanupStaleEntries(): void {
     if (typeof window === 'undefined') return;
-    const now = Date.now();
-    const keys = storage.findKeysWithPrefix(STORAGE_PREFIX);
-
-    for (const key of keys) {
-      try {
-        const raw = storage.get(key);
-        if (!raw) continue;
-        const entry: RelayEntry = JSON.parse(raw);
-        if (now - entry.updatedAt >= MAX_AGE_MS) {
-          storage.remove(key);
-        }
-      } catch {
-        // Invalid entry — remove
-        storage.remove(key);
-      }
+    for (const key of storage.findKeysWithPrefix(STORAGE_PREFIX)) {
+      if (!readEntry(key)) storage.remove(key);
     }
   },
 };

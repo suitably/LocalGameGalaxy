@@ -1,3 +1,4 @@
+import { getGuesserName } from './turnUtils';
 import type { GuessArtGameRecord, GuessArtRound } from './types';
 
 /** Snapshot of a round taken right before the winning guess is submitted. */
@@ -25,13 +26,7 @@ export function buildCompletedRoundInfo(
     round?.word;
   const drawerName =
     game && round ? game.players.find((p) => p.id === round.drawnById)?.name : undefined;
-  const guesserName =
-    game && round
-      ? round.guesserName ||
-        game.players[
-          (game.players.findIndex((p) => p.id === round.drawnById) + 1) % game.players.length
-        ]?.name
-      : undefined;
+  const guesserName = game && round ? getGuesserName(game.players, round) : undefined;
   return {
     word: round?.word || guess,
     originalWord,
