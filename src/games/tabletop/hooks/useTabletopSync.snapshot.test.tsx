@@ -25,7 +25,9 @@ vi.mock('../../../modules/sync', () => ({
 vi.mock('../../../modules/party', () => ({
   universalPartyManager: { getRoomState: () => null, getMyPlayerId: () => 'p' },
 }));
-vi.mock('../../../modules/room-game', () => ({ createStarAwareMailbox: () => ({}) }));
+vi.mock('../../../modules/room-game', () => ({
+  createStarAwareMailbox: () => ({ onBack: () => () => {} }),
+}));
 vi.mock('../logic/privateHandChannel', () => ({
   PrivateHandChannel: class {
     forgetSeatKeys() {}
