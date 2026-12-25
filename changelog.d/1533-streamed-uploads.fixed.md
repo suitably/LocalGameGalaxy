@@ -1,0 +1,1 @@
+- **Companion server: large uploads need half the memory** (#1533): videos and recordings are written as a stream without a second copy, and a file above the limit (video 2 GB, recording 300 MB) is refused before it is read.

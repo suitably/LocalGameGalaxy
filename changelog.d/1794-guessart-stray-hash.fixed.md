@@ -1,0 +1,1 @@
+- **GuessArt, Storyteller: no stray fragment in the address bar** (#1794): leaving a game or opening a player link no longer appends `#/guessart` or `#/games/…`, a leftover of hash routing, to the URL.

@@ -180,10 +180,11 @@ export async function saveServerSongsToCache(helperUrl: string, songs: unknown[]
 
 /**
  * Fetches fresh songs list from server: karaoke songs and, since #604, songs with sheet music only
- * (`?all=1`; folders with neither are left out).
+ * (`?all=1`; folders with neither are left out). Without `.txt` texts (`txt=0`, #1446), which
+ * `fetchServerSongDetails` brings for the one song that is opened.
  */
 export async function fetchServerSongs(): Promise<Record<string, unknown>[]> {
-  const data = await melodiqFetch('/api/songs?all=1');
+  const data = await melodiqFetch('/api/songs?all=1&txt=0');
   return Array.isArray(data) ? data.filter(isSingableServerSong) : [];
 }
 
