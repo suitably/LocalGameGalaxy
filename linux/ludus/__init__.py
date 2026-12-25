@@ -2,10 +2,11 @@
 companion server (docs/tech/linux-host-app.md in the repository)."""
 
 try:
-    from ludus.config import APP_ID, BUILD_LABEL, SERVER_ENTRY
+    from ludus.config import APP_ID, BUILD_LABEL, LOCALEDIR, SERVER_ENTRY
 except ImportError:  # run from the source tree, config.py is not built
     APP_ID = "de.nexumia.Ludus"
     BUILD_LABEL = ""
+    LOCALEDIR = ""
     SERVER_ENTRY = ""
 VERSION = "1.2.0"
 # The nightly app is built from every push to main that changes it.
