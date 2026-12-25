@@ -10,9 +10,9 @@ const openDb = (version = 1) =>
   });
 
 describe('idbHelper after the connection was closed', () => {
-  const factory = () => window.indexedDB;
+  const factory = () => indexedDB;
 
-  beforeEach(() => vi.stubGlobal('window', { indexedDB: new IDBFactory() }));
+  beforeEach(() => vi.stubGlobal('indexedDB', new IDBFactory()));
   afterEach(() => vi.unstubAllGlobals());
 
   it('opens the database again when the closing was not reported', async () => {

@@ -20,7 +20,7 @@ describe('idbHelper', () => {
   let db: ReturnType<typeof openDb>;
 
   beforeEach(() => {
-    vi.stubGlobal('window', { indexedDB: new IDBFactory() });
+    vi.stubGlobal('indexedDB', new IDBFactory());
     db = openDb();
   });
   afterEach(() => vi.unstubAllGlobals());

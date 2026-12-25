@@ -169,7 +169,7 @@ const createOpenDatabase = (
   };
 
   return (closed) => {
-    if (typeof window === 'undefined' || !('indexedDB' in window)) {
+    if (typeof indexedDB === 'undefined') {
       return Promise.reject(new Error('IndexedDB unavailable'));
     }
     if (closed) forget(closed);
@@ -178,7 +178,7 @@ const createOpenDatabase = (
     }
 
     openRequestPromise = new Promise<IDBDatabase>((resolve, reject) => {
-      const request = window.indexedDB.open(dbName, dbVersion);
+      const request = indexedDB.open(dbName, dbVersion);
 
       request.onupgradeneeded = createUpgradeHandler;
       request.onerror = () => reject(request.error || new Error('IndexedDB open failed'));
