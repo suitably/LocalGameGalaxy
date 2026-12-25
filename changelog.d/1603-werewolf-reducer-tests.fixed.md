@@ -1,0 +1,1 @@
+- **Werewolf reducer** (#1603): `START_GAME` without players leaves the state unchanged instead of throwing; roster, start, reset and restore have tests of their own.

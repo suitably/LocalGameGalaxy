@@ -159,6 +159,49 @@ describe('ListenerHostLink', () => {
     ]);
   });
 
+  describe('when the listener restarted with a new control URL (#1774)', () => {
+    const [OLD, NEW] = ['ws://127.0.0.1:1/host?token=old', 'ws://127.0.0.1:2/host?token=new'];
+
+    /** Only the new address answers. */
+    const restarted = (findControlUrl: () => Promise<string | null>) => {
+      const urls: string[] = [];
+      const link = new ListenerHostLink({
+        controlUrl: OLD,
+        retryMs: [100],
+        admit: () => null,
+        findControlUrl,
+        createSocket: (url) => {
+          urls.push(url);
+          const socket = new FakeSocket();
+          setTimeout(() => socket.emit(url === NEW ? 'open' : 'error'), 0);
+          return socket;
+        },
+      });
+      link.start();
+      return { link, urls };
+    };
+
+    it('asks for it after three failures and connects there', async () => {
+      const find = vi.fn(() => Promise.resolve(NEW));
+      const { link, urls } = restarted(find);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(urls).toEqual([OLD, OLD, OLD, NEW]);
+      expect(link.state).toBe('open');
+      expect(find).toHaveBeenCalledOnce();
+    });
+
+    it('goes on with the known one while nobody answers', async () => {
+      const find = vi
+        .fn(() => Promise.resolve<string | null>(NEW))
+        .mockImplementationOnce(() => Promise.reject(new Error('server down')))
+        .mockResolvedValueOnce(null);
+      const { link, urls } = restarted(find);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(urls).toEqual([OLD, OLD, OLD, OLD, OLD, NEW]);
+      expect(link.state).toBe('open');
+    });
+  });
+
   it('stops on dispose()', async () => {
     const { link, sockets } = hostSetup();
     link.dispose();

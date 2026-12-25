@@ -1,18 +1,22 @@
 #!/usr/bin/env node
 
 import fs from 'node:fs';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 
 import { createRequire } from 'node:module';
+import { workerNameOf, wranglerDeleteArgs } from './lib/preview-cleanup.mjs';
 
 const require = createRequire(import.meta.url);
 const { sanitizeBranch } = require('./pipeline/preview-comment.cjs');
+const wranglerVersion = require('../tools/wrangler/package.json').devDependencies.wrangler;
 
 const token = process.env.CLOUDFLARE_API_TOKEN;
 const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
 
 if (!token || !accountId) {
-  console.log('⚠️  CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID not set. Skipping preview cleanup.');
+  console.log(
+    '⚠️  CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID not set. Skipping preview cleanup.',
+  );
   process.exit(0);
 }
 
@@ -20,11 +24,7 @@ if (!token || !accountId) {
 let projectName = 'nexumia';
 try {
   if (fs.existsSync('wrangler.jsonc')) {
-    const raw = fs.readFileSync('wrangler.jsonc', 'utf8');
-    const parsed = JSON.parse(raw);
-    if (parsed.name) {
-      projectName = parsed.name;
-    }
+    projectName = workerNameOf(fs.readFileSync('wrangler.jsonc', 'utf8')) || projectName;
   }
 } catch (e) {
   console.warn('Could not parse wrangler.jsonc, defaulting project name to "nexumia":', e.message);
@@ -32,14 +32,16 @@ try {
 
 const args = process.argv.slice(2);
 const deleteAll = process.env.DELETE_ALL === 'true' || args.includes('--all');
-const branchArg = args.find(arg => !arg.startsWith('-'));
+const branchArg = args.find((arg) => !arg.startsWith('-'));
 const rawBranch = process.env.BRANCH_NAME || branchArg || '';
 
 const sanitizedBranch = sanitizeBranch(rawBranch);
 
 console.log(`🧹 Cloudflare Preview Cleanup`);
 console.log(`   Project:   ${projectName}`);
-console.log(`   Mode:      ${deleteAll ? 'ALL PREVIEWS' : `Branch "${rawBranch}" (sanitized: "${sanitizedBranch}")`}`);
+console.log(
+  `   Mode:      ${deleteAll ? 'ALL PREVIEWS' : `Branch "${rawBranch}" (sanitized: "${sanitizedBranch}")`}`,
+);
 
 const headers = {
   Authorization: `Bearer ${token}`,
@@ -73,7 +75,7 @@ async function cleanupWorkerPreviews() {
           console.log(`   🗑️  Deleting Worker preview "${pName}"...`);
           const delRes = await cfApi(
             `/workers/workers/${projectName}/previews/${encodeURIComponent(pName)}`,
-            { method: 'DELETE' }
+            { method: 'DELETE' },
           );
           if (delRes.success) {
             console.log(`   ✔ Deleted Worker preview "${pName}"`);
@@ -91,13 +93,15 @@ async function cleanupWorkerPreviews() {
 
   // If a specific target branch was requested, attempt direct deletion for all candidate names
   if (!deleteAll && rawBranch) {
-    const candidates = new Set([rawBranch, rawBranch.toLowerCase(), sanitizedBranch].filter(Boolean));
+    const candidates = new Set(
+      [rawBranch, rawBranch.toLowerCase(), sanitizedBranch].filter(Boolean),
+    );
     for (const name of candidates) {
       try {
         console.log(`   Direct attempt: Deleting Worker preview candidate "${name}"...`);
         const delRes = await cfApi(
           `/workers/workers/${projectName}/previews/${encodeURIComponent(name)}`,
-          { method: 'DELETE' }
+          { method: 'DELETE' },
         );
         if (delRes.success) {
           console.log(`   ✔ Successfully deleted Worker preview candidate "${name}"`);
@@ -108,11 +112,18 @@ async function cleanupWorkerPreviews() {
     }
 
     // Fallback: Also try wrangler preview delete CLI
+    const cliArgs = wranglerDeleteArgs({
+      branch: rawBranch,
+      workerName: projectName,
+      wranglerVersion,
+    });
+    if (!cliArgs) {
+      console.log(`   Skipping the wrangler CLI: "${rawBranch}" is not a plain branch name.`);
+      return;
+    }
     try {
       console.log(`   Fallback: Running 'wrangler preview delete' via CLI...`);
-      execSync(`npx --yes wrangler@4 preview delete --name "${rawBranch}" -y --worker-name "${projectName}"`, {
-        stdio: 'ignore',
-      });
+      execFileSync('npx', cliArgs, { stdio: 'ignore' });
       console.log(`   ✔ Wrangler CLI preview delete completed for "${rawBranch}".`);
     } catch {
       // CLI might fail if already deleted or credentials differ
@@ -125,7 +136,7 @@ async function cleanupPagesDeployments() {
   try {
     const listData = await cfApi(`/pages/projects/${projectName}/deployments?per_page=100`);
     if (listData.success && Array.isArray(listData.result)) {
-      const previewDeployments = listData.result.filter(d => d.environment === 'preview');
+      const previewDeployments = listData.result.filter((d) => d.environment === 'preview');
       console.log(`   Found ${previewDeployments.length} Pages preview deployment(s).`);
       for (const dep of previewDeployments) {
         const depBranch = dep.deployment_trigger?.metadata?.branch || '';
@@ -139,12 +150,15 @@ async function cleanupPagesDeployments() {
           console.log(`   🗑️  Deleting Pages deployment ${dep.id} (branch: "${depBranch}")...`);
           const delRes = await cfApi(
             `/pages/projects/${projectName}/deployments/${dep.id}?force=true`,
-            { method: 'DELETE' }
+            { method: 'DELETE' },
           );
           if (delRes.success) {
             console.log(`   ✔ Deleted Pages deployment ${dep.id}`);
           } else {
-            console.warn(`   ⚠️  Failed to delete Pages deployment ${dep.id}:`, JSON.stringify(delRes.errors));
+            console.warn(
+              `   ⚠️  Failed to delete Pages deployment ${dep.id}:`,
+              JSON.stringify(delRes.errors),
+            );
           }
         }
       }
@@ -162,7 +176,7 @@ async function run() {
   console.log(`\n✨ Preview cleanup complete!\n`);
 }
 
-run().catch(err => {
+run().catch((err) => {
   console.error('Fatal cleanup error:', err);
   process.exit(1);
 });

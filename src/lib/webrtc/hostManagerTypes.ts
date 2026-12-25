@@ -50,6 +50,8 @@ export interface WebRTCHostManagerCallbacks<T extends RemotePeerBase> {
     deviceId?: string,
   ) => void;
   onMessage?: HostMessageListener;
+  /** A tracker answered the announce: phones can find this host. Repeats with every re-announce. */
+  onAnnounced?: () => void;
   createRemotePeer?: (peerId: string, connectionId: string, name: string, peer: DataPeer) => T;
   onPeerCreated?: (peerId: string, peer: T) => void;
   onPeerRemoved?: (peerId: string, peer: T) => void;
