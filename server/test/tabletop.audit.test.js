@@ -7,7 +7,7 @@ const path = require('node:path');
 test('tabletop audit', async (t) => {
   const { serverConfig } = require('../dist/config.js');
   const { createGalaxyServer } = require('../dist/core/app.js');
-  const { isPublicImageUrl } = require('../dist/plugins/tabletop/services/workshopAssets.js');
+  const { isPublicImageUrl } = require('../dist/plugins/tabletop/services/publicImageFetch.js');
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tabletop-audit-'));
   serverConfig.tabletopDirectories = [dir];

@@ -130,12 +130,20 @@ test('Tabletop workshop rights - pass-through download and private copies', asyn
 
   // Maintainer decision 2026-11-15: the companion stores imported Workshop games with their
   // images for everyone who uses it. Image hosts are mocked; no network, no Workshop content.
-  await t.test('stores an imported Workshop game with its images for every client', async () => {
+  await t.test('stores an imported Workshop game with its images for every client', async (t) => {
     const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
+    const { imageSource } = require('../dist/plugins/tabletop/services/workshopAssets.js');
+    const { isPublicImageUrl } = require('../dist/plugins/tabletop/services/publicImageFetch.js');
     const fetched = [];
-    global.fetch = async (url) => {
-      fetched.push(String(url));
-      return new Response(png, { headers: { 'content-type': 'image/png' } });
+    const answer = { contentType: 'image/png', bytes: Buffer.from(png) };
+    const realFetch = imageSource.fetch;
+    t.after(() => {
+      imageSource.fetch = realFetch;
+    });
+    imageSource.fetch = async (url) => {
+      if (!isPublicImageUrl(url)) return null;
+      fetched.push(url);
+      return answer;
     };
     const img = 'https://steamusercontent-a.akamaihd.net/ugc/1/face.png';
     const bg = 'https://i.imgur.com/table.jpg';
@@ -187,7 +195,7 @@ test('Tabletop workshop rights - pass-through download and private copies', asyn
     assert.strictEqual(stored.workshopId, '123456');
     assert.strictEqual(stored.widgets.c1.image, img);
 
-    global.fetch = async () => {
+    imageSource.fetch = async () => {
       throw new Error('stored copies must not hit the network');
     };
     const asset = await app.request(
@@ -205,7 +213,7 @@ test('Tabletop workshop rights - pass-through download and private copies', asyn
     assert.strictEqual(anonymous.status, 401);
 
     // a re-import of the same item overwrites the stored game
-    global.fetch = async () => new Response(png, { headers: { 'content-type': 'image/png' } });
+    imageSource.fetch = async () => answer;
     const again = await (
       await app.request('/api/tabletop/workshop/123456/import', {
         method: 'POST',
@@ -233,7 +241,7 @@ test('Tabletop workshop rights - pass-through download and private copies', asyn
   });
 
   await t.test('only public hosts count as image URLs', () => {
-    const { isPublicImageUrl } = require('../dist/plugins/tabletop/services/workshopAssets.js');
+    const { isPublicImageUrl } = require('../dist/plugins/tabletop/services/publicImageFetch.js');
     assert.ok(isPublicImageUrl('https://i.imgur.com/a.png'));
     for (const u of [
       'http://localhost/a.png',
