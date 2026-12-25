@@ -8,7 +8,7 @@
  * WebRTC star when one is registered for the room (`roomStar.ts`, ADR-0014).
  */
 import { MqttMailboxService, getRoomKey } from '../sync';
-import { isStateMessage, type RoomTransport } from './roomMessages';
+import { isStateMessage, newestOfRoom, type RoomTransport } from './roomMessages';
 import { createStarAwareTransport } from './roomStar';
 
 export type { RoomTransport };
@@ -22,6 +22,7 @@ export const roomMailbox = new MqttMailboxService<unknown>({
   keyFor: (channel) => getRoomKey(channelRooms.get(channel)),
   // Only the host's last state helps a late joiner; hello, actions and live events are not kept.
   retain: isStateMessage,
+  newestOf: newestOfRoom,
 });
 
 /** Binds every channel used through `transport` to `roomId`, so the room's key applies. */
