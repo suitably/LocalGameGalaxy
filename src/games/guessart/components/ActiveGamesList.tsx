@@ -140,7 +140,7 @@ export const ActiveGamesList: React.FC<ActiveGamesListProps> = ({
                 <Typography variant="body2" color="text.secondary" noWrap sx={{ mt: 0.5 }}>
                   {playerNames}
                 </Typography>
-                <Typography variant="caption" color="text.disabled">
+                <Typography variant="caption" color="text.secondary">
                   {dateStr}
                 </Typography>
               </CardActionArea>

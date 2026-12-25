@@ -6,6 +6,7 @@ import { CardFaceContent } from './CardFaceContent';
 import { DeckShuffleOverlay } from './DeckShuffleOverlay';
 import { StackFanView } from './StackFanView';
 import type { BoardDeck } from '../../logic/boardFilter';
+import { onFelt } from '../../../../lib/themeTokens';
 
 interface DeckWidgetViewProps {
   widget: DeckWidget;
@@ -137,7 +138,7 @@ export const DeckWidgetView: React.FC<DeckWidgetViewProps> = ({
             </Box>
           </Box>
         ) : (
-          <Typography variant="caption" sx={{ color: 'text.disabled', fontWeight: 600 }}>
+          <Typography variant="caption" sx={{ color: onFelt, fontWeight: 600 }}>
             {t('games.tabletop.empty')}
           </Typography>
         )}

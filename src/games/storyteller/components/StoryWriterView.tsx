@@ -177,7 +177,7 @@ export const StoryWriterView: React.FC<StoryWriterViewProps> = ({
                 gap: 1,
               }}
             >
-              <Typography variant="caption" sx={{ color: 'text.disabled' }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                 {wordsCount} {t('storyteller.words')} | {text.length} {t('storyteller.characters')}
               </Typography>
 

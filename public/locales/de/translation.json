@@ -3031,6 +3031,8 @@
     "scan_to_join": "QR scannen, um anderem Host beizutreten"
   },
   "signaling": {
+    "use_address": "{{address}} verwenden",
+    "address_label": "Serveradresse",
     "title": "Verbindungsserver",
     "restore_defaults": "Standard wiederherstellen",
     "type_backend": "Eigener Server",
@@ -3101,6 +3103,7 @@
     "create_token_button": "Personal Access Token (PAT) auf GitHub erstellen"
   },
   "guessart": {
+    "promptLabel": "Dein Satz",
     "title": "GuessArt",
     "notificationTitle": "GuessArt: Du bist dran",
     "notificationDrawBody": "{{name}}, du bist jetzt an der Reihe zum Zeichnen",

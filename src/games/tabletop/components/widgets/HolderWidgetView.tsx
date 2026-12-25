@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { HolderWidget } from '../../logic/types';
 import { transitionOf } from '../../../../lib/motion';
 import { useAssetUrl } from '../../hooks/useAssetUrls';
+import { onFelt } from '../../../../lib/themeTokens';
 
 interface HolderWidgetViewProps {
   widget: HolderWidget;
@@ -158,7 +159,7 @@ export const HolderWidgetView = React.memo(function HolderWidgetView({
               <Typography
                 variant="caption"
                 fontWeight={600}
-                sx={{ color: 'text.secondary', letterSpacing: 0.5 }}
+                sx={{ color: onFelt, letterSpacing: 0.5 }}
               >
                 {widget.label || (isHand ? t('games.tabletop.hand') : t('games.tabletop.discard'))}
               </Typography>
@@ -200,7 +201,7 @@ export const HolderWidgetView = React.memo(function HolderWidgetView({
           )}
 
           {showDropPrompt && (
-            <Typography variant="caption" sx={{ color: 'text.disabled', fontStyle: 'italic' }}>
+            <Typography variant="caption" sx={{ color: onFelt, fontStyle: 'italic' }}>
               {t('games.tabletop.dropHere')}
             </Typography>
           )}
