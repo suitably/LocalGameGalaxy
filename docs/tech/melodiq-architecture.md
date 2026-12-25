@@ -267,7 +267,7 @@ Still direct WebRTC data channel messages (not room events, #813 decision 7): `i
 Current split of the two former God components (both within the 250-line budget, so no split is planned):
 
 - `MelodiqGame.tsx`: picks the provider tree by role (`?role=client` mounts `PhoneClientEngine.tsx`, otherwise the host providers and `HostRoomBridge`); its `MelodiqGameContent` wires the host and phone screens (home, sub views, queue drawer, song dialogs, `PlaybackManager`) to the hooks.
-- `components/PlaybackManager.tsx`: renders `PersistentSessionLayer` and `MiniPlayer` and connects them to the playback hooks (`useHostStateStream`, `usePlaybackReporting`, `useRestoredResume`, `useHostRemoteCommands`, `useMelodiqBackgroundPlayer`, `miniPlayerNext.ts`, `miniPlayerToggle.ts`).
+- `components/PlaybackManager.tsx`: renders `PersistentSessionLayer` and `MiniPlayer` and connects them to the playback hooks (`useHostStateStream`, `usePlaybackReporting`, `useRestoredResume`, `useHostPlaybackCommands`, `useMelodiqBackgroundPlayer`, `miniPlayerNext.ts`, `miniPlayerToggle.ts`).
 
 > [!NOTE]
 > **Open points found in the consistency cleanup**
