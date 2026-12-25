@@ -101,7 +101,8 @@ export const toRoundPayload = (
     guesserName: round.guesserName || guesser?.name || '',
     drawerIsCurrentPlayer: isDrawerCurrentPlayer,
     canvasData: round.canvasData || DEFAULT_SCENE,
-    hintLetters: artifacts?.letters || round.hintLetters || [],
+    // The first hint shows the structure only; the letters belong to the second one.
+    hintLetters: (round.hintLevel ?? 0) >= 2 ? artifacts?.letters || round.hintLetters || [] : [],
     wordMask: artifacts?.mask || (round.word ? buildWordMask(round.word) : []),
     wordLength: artifacts?.length || (round.word ? buildWordMask(round.word).length : 0),
   };
@@ -360,6 +361,8 @@ export const LocalGameEngine = {
     const updatedRound = await upsertRound({
       ...round,
       status: 'guessing',
+      // "Play here" covers guessing, picking and drawing; the next guesser has their own turn.
+      temporaryClaim: undefined,
       canvasData,
     });
 

@@ -79,7 +79,7 @@ export const KniffelGame: React.FC = () => {
   useKniffelHeaderActions({
     onInvite,
     showDice,
-    canUndo: !!state.moveHistory && state.moveHistory.length > 0 && !state.isGameOver,
+    canUndo: !!state.moveHistory && state.moveHistory.length > 0,
     onToggleDice: useCallback(() => setShowDice((prev) => !prev), []),
     onUndo: useCallback(() => dispatch({ type: 'UNDO_MOVE' }), []),
     onNewGame: useCallback(() => setResetDialogOpen(true), []),

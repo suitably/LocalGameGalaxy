@@ -241,7 +241,8 @@
           "different_camps": "Verschiedene Teams"
         },
         "guardian": {
-          "instruction": "Die Schatten werden länger. Wen wirst du heute Nacht bewachen, um sicherzustellen, dass er bis zum Morgen überlebt?"
+          "instruction": "Die Schatten werden länger. Wen wirst du heute Nacht bewachen, um sicherzustellen, dass er bis zum Morgen überlebt?",
+          "not_again": "{{name}} wurde letzte Nacht beschützt und ist heute Nacht nicht wählbar."
         },
         "black_werewolf": {
           "instruction": "Deine Macht ist uralt. Wähle ein Opfer, um es mit dem Fluch des Mondes zu infizieren und zu einem Bruder des Rudels zu machen.",
@@ -274,6 +275,7 @@
           "oil_action": "Spieler einölen"
         },
         "thief": {
+          "stolen_from": "Du hast {{name}} die Rolle gestohlen:",
           "instruction": "Ein Leben in Bequemlichkeit oder ein Leben in Macht? Wähle, wessen Existenz du heute Nacht für dich beanspruchen wirst."
         },
         "little_girl": {
@@ -343,7 +345,13 @@
         "title": "Spiel fortsetzen?",
         "message": "Ein gespeichertes Spiel wurde gefunden. Möchtest du fortfahren oder ein neues Spiel starten?",
         "round": "Runde {{round}}",
-        "phase": "Phase: {{phase}}",
+        "phases": {
+          "ROLE_REVEAL": "Rollenverteilung",
+          "NIGHT": "Nacht",
+          "DAY": "Tag",
+          "VOTING": "Dorfabstimmung",
+          "HUNTER_SHOT": "Letzter Schuss des Jägers"
+        },
         "players": "{{count}} Spieler",
         "continue_game": "Fortsetzen",
         "new_game": "Neues Spiel"
@@ -351,6 +359,7 @@
       "voting": {
         "title": "Dorfabstimmung (Tag {{round}})",
         "select_player": "Wer soll eliminiert werden?",
+        "cursed": "Fluch der Schwarzen Katze: eine Stimme mehr gegen {{name}}.",
         "instruction": "Tippe auf den Spieler, den das Dorf eliminieren möchte.",
         "skip": "Abstimmung überspringen / Keine Eliminierung"
       },
@@ -420,6 +429,7 @@
       }
     },
     "imposter": {
+      "db_error": "Die Wortliste konnte nicht geladen werden. Prüfe, ob dieser Browser Daten speichern darf.",
       "title": "Imposter",
       "description": "Finde den Imposter, bevor er untertaucht.",
       "rules": "Regeln: Normale Spieler erhalten ein Wort. Der Imposter erhält ein Hinweiswort. Diskutiert und findet den Imposter.",
@@ -437,6 +447,7 @@
       "setup": {
         "title": "Imposter Setup",
         "imposter_count": "Anzahl der Imposter",
+        "imposter_count_auto": "Passt sich der Spielerzahl an",
         "timer_length": "Timer",
         "minutes": "Minuten",
         "seconds": "Sekunden",
@@ -636,6 +647,9 @@
       "show_dice": "Würfel anzeigen",
       "hide_dice": "Würfel verbergen",
       "close_row_by_other": "Reihe schließen (von anderem Spieler geschlossen, kein Punkt)",
+      "die_white": "Weißer Würfel {{no}}: {{value}}",
+      "die_colored": "Würfel {{color}}: {{value}}",
+      "die_mark": { "red": "R", "yellow": "Ge", "green": "Gr", "blue": "B" },
       "tap_die_hint": "Tippe auf einen Würfel, um ankreuzbare Zahlen hervorzuheben",
       "bonus_legend_title": "Bonus-Symbole & Effekte",
       "active_shields": "Aktive Schutzschilde",
@@ -651,8 +665,11 @@
       "longo_desc": "Schlusszahlen brauchen 6 Kreuze davor (+1 Bonus). Weiße Würfelsumme = Glückszahl ➔ Freies Kreuz in der Reihe mit den wenigsten Kreuzen!",
       "longo_short_desc": "Weiße Summe = Glückszahl ➔ Freies Kreuz in Reihe mit wenigsten Kreuzen",
       "lucky_numbers": "Glückszahlen",
+      "cell_double": "zählt doppelt",
+      "extra_box": "Zusatzkästchen",
+      "row_no": "Reihe {{no}}",
       "chains_title": "Ketten-Modus:",
-      "chains_desc": "Verbundene Ketten (🔗1 bis 🔗6) kreuzen beim Markieren sofort das Partnerfeld in der anderen Reihe mit an!",
+      "chains_desc": "Verbundene Ketten (🔗1 bis 🔗6) kreuzen beim Markieren sofort das Partnerfeld in der anderen Reihe mit an.",
       "rules": {
         "default": {
           "crossing": "Kreuze von links nach rechts setzen. Die Summe der weißen Würfel darf überall genutzt werden, der Farbwürfel nur in der passenden Zeile.",
@@ -680,8 +697,8 @@
           "tip": "Schließe erst Zahlen in den Farbreihen ab, um die doppelt zählenden Bonusfelder freizuschalten."
         },
         "connected_stairs": {
-          "crossing": "11 Treppenfelder bilden eine Diagonale quer über alle Reihen. Werden wie normale Felder von links nach rechts bespielt.",
-          "scoring": "Alle angekreuzten Treppenfelder werden als 5. Wertungskategorie nach der Standard-Punktetabelle gewertet (bis zu +66 Bonuspunkte!).",
+          "crossing": "12 Treppenfelder bilden eine Diagonale quer über alle Reihen. Werden wie normale Felder von links nach rechts bespielt.",
+          "scoring": "Alle angekreuzten Treppenfelder werden als 5. Wertungskategorie nach der Standard-Punktetabelle gewertet (bis zu +78 Bonuspunkte!).",
           "tip": "Nimm Treppenfelder bevorzugt mit, um die zusätzliche 5. Wertung voll auszuschöpfen."
         },
         "connected_chains": {
@@ -739,7 +756,7 @@
         "connected_stairs": {
           "name": "Connected — Treppe",
           "badge": "5. Wertung",
-          "desc": "11 Treppenfelder bilden eine Diagonale über alle Reihen. Treppenkreuze zählen als 5. Kategorie (bis zu +66 Pkt)."
+          "desc": "12 Treppenfelder bilden eine Diagonale über alle Reihen. Treppenkreuze zählen als 5. Kategorie (bis zu +78 Pkt)."
         },
         "connected_chains": {
           "name": "Connected — Kette",
@@ -1110,6 +1127,9 @@
         "input_keys": "Tastatur",
         "input_midi": "MIDI",
         "input_mic": "Mikrofon",
+        "mic_denied": "Der Browser erlaubt das Mikrofon nicht. Erlaube es in den Website-Einstellungen des Browsers und wähle es dann erneut.",
+        "mic_unavailable": "Auf diesem Gerät ließ sich kein Mikrofon öffnen. Schließe eines an und wähle es dann erneut.",
+        "mic_waiting": "Wartet auf die Erlaubnis im Browser",
         "midi_none": "Kein MIDI-Gerät gefunden",
         "midi_sound": "MIDI-Töne über die Lautsprecher abspielen",
         "judge_percussion": "Percussion-Spur bewerten",
@@ -1548,6 +1568,16 @@
       "room_place": "Trage die {{sum}} auf deinem Blatt ein",
       "room_waiting": "Warte auf: {{names}}",
       "room_roll": "Alle haben eingetragen – würfeln!",
+      "combo_examples": {
+        "pair": "2 Zahlen gleich (z. B. 4-4)",
+        "two_pairs": "2× 2 Zahlen gleich (z. B. 3-3, 5-5)",
+        "triple": "3 Zahlen gleich (z. B. 8-8-8)",
+        "full_house": "3 gleiche + 2 gleiche (z. B. 7-7-7, 2-2)",
+        "four_of_a_kind": "4 Zahlen gleich (z. B. 9-9-9-9)",
+        "straight_with_seven": "5 aufeinanderfolgende mit 7 (z. B. 5-6-7-8-9)",
+        "straight_without_seven": "5 aufeinanderfolgende ohne 7 (z. B. 2-3-4-5-6, 8-9-10-11-12)",
+        "five_of_a_kind": "5 Zahlen gleich (z. B. 6-6-6-6-6)"
+      },
       "combos": {
         "none": "Nichts",
         "pair": "Zwilling (1 Paar)",
@@ -1577,6 +1607,7 @@
       "players_title": "Mitspieler",
       "add_player_placeholder": "Neuer Spielername...",
       "start_session": "Spiel starten",
+      "too_many_players": "Höchstens {{max}} Personen können dieses Spiel spielen. Zum Starten Namen entfernen.",
       "round": "Runde",
       "cards_count": "Karten",
       "eliminated": "Ertrunken",
@@ -2488,6 +2519,7 @@
     },
     "updateAvailable": "Eine neue Version ist verfügbar. Zum Fortfahren neu laden.",
     "updateReady": "Eine neue Version ist bereit. Lade sie, wenn es gerade passt.",
+    "storageWriteFailed": "Nicht alles lässt sich speichern: Der Speicher dieses Geräts ist voll oder gesperrt. Nicht Gespeichertes geht verloren, wenn die App neu lädt oder geschlossen wird.",
     "reloadPage": "Neu laden",
     "defaultPlayerName": "Spieler {{no}}",
     "loading": "Wird geladen …",
@@ -2536,6 +2568,7 @@
       "undo": "Rückgängig",
       "lock_row": "Reihe sperren",
       "unlock_row": "Reihe entsperren",
+      "die": "Würfel {{no}}: {{value}}",
       "miss_box": "Fehlwurf {{no}}",
       "increase": "Erhöhen",
       "decrease": "Verringern",
@@ -2961,6 +2994,10 @@
       "https_hint": "Klappt es weiterhin nicht, öffne die Server-URL einmal in einem neuen Tab (bei einem selbstsignierten Zertifikat die Warnung bestätigen) und versuche es dann erneut.",
       "mixed_content": "Diese https-Seite kann keinen http-Server in deinem Netzwerk erreichen (Mixed Content). Nutze den https-Link des Servers (Cloudflare-Tunnel) oder öffne die App über http."
     },
+    "setup_link": {
+      "title": "Mit {{host}} verbinden?",
+      "desc": "Dieser Link verbindet die App mit dem Companion-Server unter {{url}}. Ein bereits eingerichteter Server wird ersetzt. Fahre nur fort, wenn du der Person vertraust, von der du den Link hast."
+    },
     "library_share": {
       "title": "Bibliothek zwischen zwei Servern teilen",
       "desc": "Zwei Nexumia-Server im selben Netzwerk können Songs und eigene Tabletop-Spiele voneinander kopieren. Nichts wird geteilt, bis du eine Freigabe öffnest, und das andere Gerät kann nur lesen.",
@@ -3186,7 +3223,6 @@
     "asyncMultiplayerHint": "Mehrere Runden parallel spielbar",
     "statusDrawing": "Zeichnen",
     "statusGuessing": "Raten",
-    "garticDesc": "Flüsterpost-Zeichenspiel. Satz schreiben ➔ Zeichnen ➔ Raten ➔ Zeichnen ➔ Auflösung.",
     "roomConnecting": "Verbinde mit dem Raum …",
     "liveTitle": "Live auf mehreren Geräten",
     "liveDesc": "Alle spielen gleichzeitig: Mitspieler in die Lobby einladen, der Host startet.",
@@ -3448,7 +3484,6 @@
     "waitingForGuests": "Warte auf Mitspieler...",
     "categoryDrawing": "Kategorie: Zeichnen & Raten",
     "guestWaitingPrompt": "Der Host wählt gerade ein Spiel aus.",
-    "garticDesc": "Flüsterpost-Zeichenspiel. Satz schreiben ➔ Zeichnen ➔ Raten ➔ Zeichnen ➔ Auflösung.",
     "launchGartic": "Zeichen-Stille-Post starten",
     "needMin2": "Mind. 2 Spieler nötig",
     "ready": "Bereit",
@@ -3477,6 +3512,7 @@
     "confirmEndGameTitle": "Spiel beenden?",
     "confirmEndGameDesc": "Möchtest du das aktuelle Spiel für alle verbundenen Spieler abbrechen und zum Party-Raum zurückkehren?",
     "confirmEndGameNames": "Das Spiel endet auch für {{names}}.",
+    "confirmReplaceGame": "Das laufende Spiel endet und das neue startet.",
     "confirmEndTitle": "Spiel wirklich beenden?",
     "confirmEndDesc": "Das aktuelle Zeichen-Stille-Post Spiel wird für alle verbundenen Spieler abgebrochen und alle kehren zum Party-Raum zurück.",
     "shareLobby": "Party-Raum teilen",
@@ -3861,6 +3897,7 @@
     "shareTurnLink": "Zug-Link an Spieler senden",
     "chapters": "Kapitel",
     "chapter": "Kapitel",
+    "chapterHeading": "[Kapitel {{number}} - {{author}}]",
     "noEntriesYet": "Es wurde noch kein Text geschrieben.",
     "copyStory": "Geschichte kopieren",
     "playersTitle": "Spieler",
@@ -4104,6 +4141,7 @@
     "intro": "Öffne auf dem Host-Handy das Spiel und wähle „Auf TV zeigen“. Gib unter „Nexumia-App auf dem TV“ diesen Code ein oder scanne den QR-Code.",
     "codeLabel": "Kopplungscode",
     "waiting": "Warte auf das Host-Handy…",
+    "offline": "Dieser Fernseher erreicht den Kopplungsdienst nicht. Prüfe seine Internetverbindung; danach funktioniert der Code.",
     "newCode": "Neuer Code",
     "openHub": "Spiele-Hub öffnen"
   },
@@ -4148,6 +4186,9 @@
     "queue_drawer": {
       "now_playing": "Läuft gerade",
       "clear": "Leeren",
+      "clear_title": "Warteschlange leeren?",
+      "clear_message_one": "Den {{count}} Song für alle aus der Warteschlange entfernen?",
+      "clear_message_other": "Alle {{count}} Songs für alle aus der Warteschlange entfernen?",
       "up_next_one": "Als Nächstes · {{count}} Song",
       "up_next_other": "Als Nächstes · {{count}} Songs",
       "empty": "Die Warteschlange ist leer",
@@ -4391,6 +4432,7 @@
     "ai_sync_active": "KI-Sync...",
     "browser_unsupported_fs": "Die File System Access API wird in diesem Browser nicht unterstützt. Bitte nutze Google Chrome, Microsoft Edge oder Opera für den Lite-Modus.",
     "change_local_folder": "Ordner wechseln",
+    "client_connect_slow": "Noch keine Antwort vom Host. Prüfe, ob Melodiq auf dem Host noch offen ist und beide Geräte online sind.",
     "client_connection_error": "Konnte keine Songs vom Host laden",
     "client_connection_error_desc": "Bitte stelle sicher, dass der Host verbunden ist und Songs bereitstellt.",
     "client_empty_library_title": "Keine Songs vom Host verfügbar",
@@ -4451,7 +4493,9 @@
       "name": "Name",
       "hide_pitch": "Tonhöhe verbergen",
       "new_user": "Neuer Benutzer",
-      "default_name": "Spieler {{n}}"
+      "default_name": "Spieler {{n}}",
+      "delete_title": "Sänger löschen?",
+      "delete_message": "„{{name}}“ löschen? Frühere Ergebnisse bleiben in der Song-Historie, zählen aber nicht mehr zu diesem Sänger."
     },
     "youtube_dialog": {
       "title": "Video / Audio ändern",
