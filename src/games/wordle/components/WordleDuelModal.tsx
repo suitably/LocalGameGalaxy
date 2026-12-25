@@ -44,12 +44,12 @@ export const WordleDuelModal: React.FC<WordleDuelModalProps> = ({ open, onClose 
 
   const handleShare = async () => {
     if (!duelLink) return;
-    const shareText = `🧩 Ich habe ein 5-Buchstaben-Wort für dich ausgesucht! Kannst du es erraten?\n${duelLink}`;
+    const shareText = t('wordle.duel.share_text', { link: duelLink });
 
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'Word Guess Duel',
+          title: t('wordle.duel.share_title'),
           text: shareText,
           url: duelLink,
         });

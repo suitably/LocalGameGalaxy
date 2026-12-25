@@ -1,20 +1,6 @@
 import { defaultPlayerName } from '../../../lib/defaultPlayerName';
 import React from 'react';
-import {
-  Box,
-  Card,
-  CardActionArea,
-  Chip,
-  IconButton,
-  Stack,
-  Tooltip,
-  Typography,
-} from '@mui/material';
-import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
-import HistoryRoundedIcon from '@mui/icons-material/HistoryRounded';
-import EditRoundedIcon from '@mui/icons-material/EditRounded';
-import ShareRoundedIcon from '@mui/icons-material/ShareRounded';
+import { Box, Card, CardActionArea, Chip, Stack, Typography } from '@mui/material';
 import BrushRoundedIcon from '@mui/icons-material/BrushRounded';
 import PsychologyRoundedIcon from '@mui/icons-material/PsychologyRounded';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +8,7 @@ import { formatDate } from '../../../lib/utils/formatDate';
 import { playerAssignment } from '../logic/playerAssignment';
 import { gameNameOverride } from '../logic/gameNameOverride';
 import type { GuessArtGameRecord } from '../logic/types';
+import { ActiveGameActions } from './ActiveGameActions';
 
 interface ActiveGamesListProps {
   games: GuessArtGameRecord[];
@@ -45,15 +32,6 @@ export const ActiveGamesList: React.FC<ActiveGamesListProps> = ({
   if (!games || games.length === 0) {
     return null;
   }
-
-  const handleShareClick = (game: GuessArtGameRecord, e: React.MouseEvent) => {
-    e.stopPropagation();
-    const isGameHost = game.players[0] ? playerAssignment.isLocal(game, game.players[0].id) : false;
-    if (!isGameHost) return;
-    if (onOpenShareLinks) {
-      onOpenShareLinks(game);
-    }
-  };
 
   return (
     <Stack spacing={1.5}>
@@ -92,10 +70,18 @@ export const ActiveGamesList: React.FC<ActiveGamesListProps> = ({
               boxShadow: 0,
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', p: 1.5 }}>
+            {/* Phones: the buttons get their own row, next to them the names have no room. */}
+            <Box
+              sx={{
+                display: 'flex',
+                flexDirection: { xs: 'column', sm: 'row' },
+                alignItems: { xs: 'stretch', sm: 'center' },
+                p: 1.5,
+              }}
+            >
               <CardActionArea
                 onClick={() => onResumeGame(game.id)}
-                sx={{ flexGrow: 1, p: 0.5, borderRadius: 2 }}
+                sx={{ flex: { sm: 1 }, minWidth: 0, p: 0.5, borderRadius: 2 }}
               >
                 <Box
                   display="flex"
@@ -104,8 +90,21 @@ export const ActiveGamesList: React.FC<ActiveGamesListProps> = ({
                   flexWrap="wrap"
                   gap={0.5}
                 >
-                  <Box display="flex" alignItems="center" gap={1}>
-                    <Typography variant="subtitle1" fontWeight={700}>
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      alignItems: 'center',
+                      columnGap: 1,
+                      rowGap: 0.5,
+                      minWidth: 0,
+                    }}
+                  >
+                    <Typography
+                      variant="subtitle1"
+                      fontWeight={700}
+                      sx={{ minWidth: 0, overflowWrap: 'anywhere' }}
+                    >
                       {drawerName} vs. {guesserName}
                     </Typography>
                     <Chip
@@ -140,81 +139,18 @@ export const ActiveGamesList: React.FC<ActiveGamesListProps> = ({
                 <Typography variant="body2" color="text.secondary" noWrap sx={{ mt: 0.5 }}>
                   {playerNames}
                 </Typography>
-                <Typography variant="caption" color="text.disabled">
+                <Typography variant="caption" color="text.secondary">
                   {dateStr}
                 </Typography>
               </CardActionArea>
 
-              <Box display="flex" alignItems="center" gap={0.5} ml={1}>
-                {isGameHost && (
-                  <Tooltip title={t('guessart.sharePlayerLinks')}>
-                    <IconButton
-                      color="default"
-                      size="small"
-                      onClick={(e) => handleShareClick(game, e)}
-                      aria-label={t('guessart.sharePlayerLinks')}
-                    >
-                      <ShareRoundedIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                )}
-
-                {onEditGame && (
-                  <Tooltip title={t('guessart.editGame')}>
-                    <IconButton
-                      color="default"
-                      size="small"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onEditGame(game);
-                      }}
-                      aria-label={t('guessart.editGame')}
-                    >
-                      <EditRoundedIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                )}
-
-                {onOpenHistory && (
-                  <Tooltip title={t('guessart.viewHistory')}>
-                    <IconButton
-                      color="info"
-                      size="small"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onOpenHistory(game.id);
-                      }}
-                      aria-label={t('guessart.viewHistory')}
-                    >
-                      <HistoryRoundedIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                )}
-
-                <Tooltip title={t('guessart.resumeGame')}>
-                  <IconButton
-                    color="primary"
-                    onClick={() => onResumeGame(game.id)}
-                    aria-label={t('guessart.resumeGame')}
-                  >
-                    <PlayArrowRoundedIcon />
-                  </IconButton>
-                </Tooltip>
-
-                <Tooltip title={t('common.delete')}>
-                  <IconButton
-                    color="error"
-                    size="small"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDeleteGame(game.id);
-                    }}
-                    aria-label={t('common.delete')}
-                  >
-                    <DeleteOutlineRoundedIcon fontSize="small" />
-                  </IconButton>
-                </Tooltip>
-              </Box>
+              <ActiveGameActions
+                onShare={isGameHost && onOpenShareLinks ? () => onOpenShareLinks(game) : undefined}
+                onEdit={onEditGame && (() => onEditGame(game))}
+                onHistory={onOpenHistory && (() => onOpenHistory(game.id))}
+                onResume={() => onResumeGame(game.id)}
+                onDelete={() => onDeleteGame(game.id)}
+              />
             </Box>
           </Card>
         );

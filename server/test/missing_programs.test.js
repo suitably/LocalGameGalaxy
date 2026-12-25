@@ -111,10 +111,42 @@ test('A missing program fails the job, not the server (#1305)', async (t) => {
     stub('curl', `echo "$2" >> "${calls}"`, 'exit 1');
     const known = ['/usr/local/bin/yt-dlp', path.join(process.cwd(), 'yt-dlp')];
     if (known.some((p) => fs.existsSync(p))) return t.skip('yt-dlp is installed here');
-    const job = { log: [] };
+    const job = { log: [], mayInstallTools: true };
     await assert.rejects(ensureYtDlp(job), /yt-dlp installation failed/);
     await new Promise((resolve) => setTimeout(resolve, 300)); // a second run would still go on
     assert.strictEqual(fs.readFileSync(calls, 'utf-8').trim().split('\n').length, 1);
     assert.strictEqual(job.log.filter((l) => l.startsWith('Downloading ')).length, 0);
+  });
+
+  await t.test('a key without management rights installs nothing (#1736)', async (t) => {
+    const calls = path.join(tmp, 'guest-calls');
+    for (const name of ['pip3', 'curl', 'wget']) stub(name, `echo ${name} >> "${calls}"`, 'exit 1');
+    const guest = serverConfig.createApiKey('guest', false, false);
+    t.after(() => serverConfig.deleteApiKey(guest.id));
+    const ask = (method, url, body) =>
+      app.request(url, {
+        method,
+        headers: { Authorization: `Bearer ${guest.token}`, 'Content-Type': 'application/json' },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+    assert.strictEqual((await ask('POST', '/api/separator/install')).status, 403);
+
+    // a separator job cannot be turned into an installation
+    stub('python3', 'exit 0');
+    const res = await ask('POST', '/api/separator/job', { songId, type: 'install' });
+    const [jobId] = (await res.json()).jobIds;
+    await finished(jobId);
+    const { SEPARATOR_JOBS } = require('../dist/plugins/melodiq/services/jobStore.js');
+    assert.strictEqual(SEPARATOR_JOBS.get(jobId).type, 'separate');
+
+    const known = ['/tmp/yt-dlp', '/usr/local/bin/yt-dlp', path.join(process.cwd(), 'yt-dlp')];
+    if (!known.some((p) => fs.existsSync(p))) {
+      const search = await ask('GET', '/api/youtube/search?q=x');
+      assert.strictEqual(search.status, 503);
+      assert.match((await search.json()).error, /yt-dlp is not installed/);
+      const song = { artist: 'A', title: 'B' };
+      assert.strictEqual((await ask('POST', '/api/usdb/download', song)).status, 503);
+    }
+    assert.ok(!fs.existsSync(calls), 'neither pip3 nor a download was started');
   });
 });

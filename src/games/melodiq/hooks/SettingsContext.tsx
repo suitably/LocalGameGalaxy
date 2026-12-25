@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { useMultiChannelSync } from '../../../modules/sync';
+import { useMultiChannelSync } from '../../../modules/sync/useMultiChannelSync';
 import { SETTINGS_SYNC } from '../logic/syncChannels';
 import {
   loadSettings,

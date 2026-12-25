@@ -17,7 +17,7 @@ export function snapToGridCoords(
   gridArray: GridSnapDef[],
 ): { x: number; y: number } | null {
   let closest: { x: number; y: number } | null = null;
-  let closestDistance = 999999;
+  let closestDistance = Infinity;
 
   for (const grid of gridArray) {
     if (
@@ -31,10 +31,10 @@ export function snapToGridCoords(
     const alignX = (grid.alignX || 0) * widget.width;
     const alignY = (grid.alignY || 0) * widget.height;
     if (
-      x < (grid.minX || -99999) ||
-      x > (grid.maxX || 99999) ||
-      y < (grid.minY || -99999) ||
-      y > (grid.maxY || 99999)
+      x < (grid.minX ?? -Infinity) ||
+      x > (grid.maxX ?? Infinity) ||
+      y < (grid.minY ?? -Infinity) ||
+      y > (grid.maxY ?? Infinity)
     )
       continue;
 

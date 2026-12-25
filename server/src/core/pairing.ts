@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import type { Context, Hono } from 'hono';
 import type { ApiKey, HonoEnv } from './types';
-import { requireAuth, requireMasterToken } from './auth';
+import { requireAuth, requireMasterToken, safeEqual } from './auth';
 import { readJsonObject } from '../utils/body';
 
 /** How long a pairing code stays valid. */
@@ -25,13 +25,6 @@ export interface PairingStoreOptions {
   windowMs?: number;
   now?: () => number;
 }
-
-/** Constant-time string comparison for secrets. */
-export const safeEqual = (a: string, b: string): boolean => {
-  const bufA = Buffer.from(a);
-  const bufB = Buffer.from(b);
-  return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
-};
 
 /**
  * One-time pairing codes (in memory only). At most one code is live: issuing a new one

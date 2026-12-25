@@ -111,9 +111,25 @@ async function installYtDlp(job: { log: string[] }): Promise<boolean> {
   return downloadYtDlpBinary(job);
 }
 
-export async function ensureYtDlp(job: { log: string[] }): Promise<string> {
+export const isYtDlpInstalled = (): boolean => findYtDlpBin() !== null;
+
+/** yt-dlp is missing and whoever asked may not install programs on the host (#1736). */
+export class YtDlpMissingError extends Error {
+  override name = 'YtDlpMissingError';
+
+  constructor() {
+    super('yt-dlp is not installed on the server. A key with management rights can install it.');
+  }
+}
+
+/** Path of yt-dlp; installs it first when it is missing and `mayInstallTools` is set. */
+export async function ensureYtDlp(job: {
+  log: string[];
+  mayInstallTools?: boolean;
+}): Promise<string> {
   let bin = findYtDlpBin();
   if (bin) return bin;
+  if (!job.mayInstallTools) throw new YtDlpMissingError();
   job.log.push('yt-dlp not found. Installing...');
   const ok = await installYtDlp(job);
   if (!ok)
