@@ -60,7 +60,7 @@ Tests: `scripts/lib/licences.test.mjs` (`node --test`, part of `npm run test:scr
 ## 3. Where it runs
 
 - **CI** (`ci.yml`, job "Deterministic Prechecks (no install)"): `fsfe/reuse-action` v6.0.0 (SHA-pinned) runs `reuse lint`; `npm run check:licences` follows. Both need no `npm ci`. GitLab runs the licence check through `npm run ci:gates` (no `reuse lint` there).
-- **Release** (`release.yml`): the gates job runs `check:licences`; the server-binary job writes `THIRD_PARTY_LICENSES.txt` with `node scripts/check-licences.mjs --notice server --out …` (licence files from `server/node_modules/<pkg>/LICENSE*`) and copies it with `LICENSE` into every server archive. The CycloneDX SBOMs (#592, [ci-cd-pipelines](../workflows/ci-cd-pipelines.md)) list the same packages.
+- **Release** (`release.yml`): the gates job runs `check:licences`; the server-binary job writes `THIRD_PARTY_LICENSES.txt` with `node scripts/check-licences.mjs --notice server --out …` (licence files from `server/node_modules/<pkg>/LICENSE*`) and copies it with `LICENSE` into every server archive. The Docker images have the licence text as `/app/LICENSE`, copied from `server/LICENSE` and `signaling/LICENSE` (copies of the root file, because the root is outside both build contexts, #1481). The CycloneDX SBOMs (#592, [ci-cd-pipelines](../workflows/ci-cd-pipelines.md)) list the same packages.
 - Locally: `pipx run reuse lint` (or `pip install reuse`).
 
 ## 4. Source code offer (AGPL §13)
