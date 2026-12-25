@@ -105,8 +105,9 @@ export function useStageTexts(): StageTexts {
       },
       combo: t('games.melodiq_notes.stage.combo'),
       noPlayers: t('games.melodiq_notes.stage.no_players'),
+      score: (value) => value.toLocaleString(i18n.language),
     }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- texts change with the language only
+
     [t, i18n.language],
   );
 }

@@ -3,6 +3,7 @@
  */
 import { normalizeServerUrl } from '../url/safeUrl';
 import { parsePairingParams, type PairingRequest } from './serverPairing';
+import { readSetupValues } from './setupLink';
 
 export type ServerInput =
   /** The one-time link the server prints. */
@@ -20,7 +21,7 @@ function withScheme(text: string): string {
   return `${LOCAL_HOST.test(text) ? 'http' : 'https'}://${text}`;
 }
 
-/** Reads the address field: pairing link, connection link (`?serverUrl=…&token=…`) or address. */
+/** Reads the address field: pairing link, connection link (`setupLink.ts`) or address. */
 export function parseServerInput(text: string): ServerInput {
   let link: URL;
   try {
@@ -28,12 +29,11 @@ export function parseServerInput(text: string): ServerInput {
   } catch {
     return { kind: 'invalid' };
   }
-  const { searchParams } = link;
-  const request = parsePairingParams(searchParams);
+  const request = parsePairingParams(link.searchParams);
   if (request) return { kind: 'pairing', request };
 
-  const token = searchParams.get('token')?.trim() || undefined;
-  const url = normalizeServerUrl(searchParams.get('serverUrl') ?? link.href);
+  const { address, token } = readSetupValues(link);
+  const url = normalizeServerUrl(address ?? link.href);
   return url ? { kind: 'address', url, ...(token && { token }) } : { kind: 'invalid' };
 }
 

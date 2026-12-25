@@ -106,6 +106,7 @@ describe('werewolf room', () => {
       { type: 'NIGHT_ACTION', playerId: 'host', action: { type: 'KILL', targetId: 'c' } },
       { type: 'NIGHT_ACTION', playerId: 'b', action: { type: 'HEAL', targetId: 'c' } },
     );
+    state = run(state, { type: 'NIGHT_SKIP', playerId: 'b' });
     expect(state.game.phase).toBe('DAY');
     expect(roleOf(state, 'c')?.isAlive).toBe(true);
     expect(roleOf(state, 'b')?.powerState.hasHealPotion).toBe(false);
@@ -187,6 +188,7 @@ describe('werewolf room', () => {
       seeAll(started(['WEREWOLF', 'HUNTER', 'WITCH', 'VILLAGER'])),
       { type: 'NIGHT_ACTION', playerId: 'host', action: { type: 'KILL', targetId: 'b' } },
       { type: 'NIGHT_ACTION', playerId: 'c', action: { type: 'KILL', targetId: 'host' } },
+      { type: 'NIGHT_SKIP', playerId: 'c' }, // does not heal the hunter
     );
     expect(state.game).toMatchObject({ phase: 'GAME_OVER', winner: 'VILLAGERS' });
     expect(werewolfRoomView(state, null).hunter).toBeNull();

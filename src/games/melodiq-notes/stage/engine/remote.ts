@@ -12,6 +12,7 @@ import type {
   StageClock,
 } from '../../pult/logic/protocol';
 import { lowerBound } from '../logic/charts';
+import { pendingNotes } from '../logic/judging';
 import { flashLane } from './input';
 import { createPlayers, MAX_PLAYERS } from './players';
 import type { StageEngine } from './StageEngine';
@@ -44,7 +45,11 @@ export function seatRemotes(e: StageEngine, members: PultMember[]) {
     const old = kept.get(seat);
     const p = old ?? createPlayers(song, [seat], e.sections.length, e.startBeat, e.drumOptions)[0];
     if (!p) return [];
-    if (!old) p.missIdx = lowerBound(p.notes, e.beat);
+    if (!old) {
+      p.missIdx = lowerBound(p.notes, e.beat);
+      // notes went by before this player sat down
+      p.partial = p.missIdx > 0;
+    }
     p.no = i + 1;
     p.name = seat.name;
     return [p];
@@ -56,19 +61,34 @@ export function seatRemotes(e: StageEngine, members: PultMember[]) {
   e.setBand(e.band);
 }
 
-const lastSeq = new WeakMap<StagePlayer, number>();
+const lastBatch = new WeakMap<StagePlayer, { session?: string; seq: number }>();
 
-/** A pult's batch of judgements; ignored when it is of an earlier pass or came out of order. */
+/**
+ * A pult's batch of judgements; ignored when it is of an earlier pass or came out of order. A new
+ * `session` is a pult that restarted (page reload): its `seq` and totals begin again (#1623).
+ */
 export function applyRemoteJudged(
   e: StageEngine,
   remoteId: string,
-  batch: { seq: number; pass?: number; marks: JudgedMark[]; score: PultScore },
+  batch: { session?: string; seq: number; pass?: number; marks: JudgedMark[]; score: PultScore },
 ) {
   if (batch.pass !== undefined && batch.pass !== e.pass) return;
   const p = e.players.find((x) => x.remoteId === remoteId);
-  if (!p || batch.seq <= (lastSeq.get(p) ?? -1)) return;
-  lastSeq.set(p, batch.seq);
+  if (!p) return;
+  const last = lastBatch.get(p);
+  if (last && last.session !== batch.session) p.partial = true;
+  else if (last && batch.seq <= last.seq) return;
+  lastBatch.set(p, { session: batch.session, seq: batch.seq });
   if (applyJudged(p, batch.marks, batch.score, e.judge)) e.notifyLive();
+}
+
+/**
+ * Learn mode: the beat of the note a pult's player has to play next. A pult that restarted goes on
+ * there instead of asking for the notes the stage already has (#1623).
+ */
+export function openBeatOf(e: StageEngine, remoteId: string): number | undefined {
+  const p = e.mode === 'learn' ? e.players.find((x) => x.remoteId === remoteId) : undefined;
+  return p && pendingNotes(p.notes, e.loop, p.instrument.view === 'pitch')[0]?.t;
 }
 
 /** What a pult's player played, for the stage's display only (key flashes, sung pitch). */
