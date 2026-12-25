@@ -112,7 +112,7 @@ export const LiveMicTest: React.FC<LiveMicTestProps> = ({ deviceId, gain, onGain
             textAlign: 'right',
             fontFamily: 'monospace',
             fontVariantNumeric: 'tabular-nums',
-            color: pitch ? 'secondary.main' : 'text.disabled',
+            color: pitch ? 'secondary.main' : 'text.secondary',
           }}
         >
           {pitch ? getNoteName(pitch.note) : '--'}

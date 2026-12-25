@@ -138,6 +138,7 @@ export const MelodiqNotesGame: React.FC<{ roomId?: string | null }> = ({ roomId 
             midiCount: input.midiDevices.length,
             midiName: input.midiName,
             midiLost: input.midiLost,
+            micActive: input.micActive,
             midiSound: input.midiSound,
             setMidiSound: input.setMidiSound,
             choose: input.choose,

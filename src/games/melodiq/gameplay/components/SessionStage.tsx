@@ -14,6 +14,7 @@ import { NoAudioNotice } from './NoAudioNotice';
 import { SessionPauseOverlay } from './SessionPauseOverlay';
 import { SessionBackgroundMedia } from './SessionBackgroundMedia';
 import { SessionLyricsVisualizer } from './SessionLyricsVisualizer';
+import { videoSeekTarget } from '../logic/videoGap';
 import type { MelodiqSessionProps } from '../types';
 import { safeMediaSrc } from '../../../../lib/url/safeUrl';
 
@@ -74,7 +75,7 @@ export const SessionStage: React.FC<SessionStageProps> = ({ session, core }) => 
         hideBackgroundVideo={settings.hideBackgroundVideo}
         fallbackBackgroundUrl={settings.fallbackBackgroundUrl}
         videoRef={audioCtrl.videoRef}
-        initialTime={initialTime}
+        initialTime={videoSeekTarget(initialTime ?? 0, core.videoGapSec)}
         videoError={videoError}
         showVideoErrors={settings.showVideoErrors}
         setVideoError={setVideoError}

@@ -1,9 +1,10 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { Box, Typography } from '@mui/material';
+import { Box } from '@mui/material';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { setPhoneHostConnected, setPhoneHostSender } from '../../lib/companion/phoneHostLink';
 import { usePhoneConnection } from './hooks/usePhoneConnection';
 import { usePhoneClientMessages } from './hooks/usePhoneClientMessages';
+import { ConnectionOverlay } from './components/ConnectionOverlay';
 import { RemoteHostSettingsModal } from './components/RemoteHostSettingsModal';
 import { usePhoneRemoteCommands } from './hooks/usePhoneRemoteCommands';
 import { isRemoteCommandName } from './logic/remoteCommands';
@@ -25,26 +26,6 @@ import type { ClientRole } from './types';
 import { ClientEngineContext, type ClientEngineContextType } from './phoneClientContext';
 import { useHostSeat } from '../../modules/party';
 import { usePartyRoomParam } from './hooks/usePartyRoomParam';
-
-/** Blocks the phone UI until the link to the host is up. */
-const ConnectionOverlay: React.FC<{ message: string }> = ({ message }) => (
-  <Box
-    sx={{
-      position: 'fixed',
-      inset: 0,
-      bgcolor: 'background.default',
-      zIndex: 9999,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      p: 2,
-    }}
-  >
-    <Typography variant="h2" component="h2" sx={{ color: 'text.primary', textAlign: 'center' }}>
-      {message}
-    </Typography>
-  </Box>
-);
 
 export const PhoneClientEngine: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const partyId = parseGameUrlParams().get('party');
@@ -182,8 +163,15 @@ export const PhoneClientEngine: React.FC<{ children: React.ReactNode }> = ({ chi
   return (
     <ClientEngineContext.Provider value={value}>
       {/* A phone that now hosts has no host to wait for: `PhoneHostOffer` shows instead */}
-      {!isConnected && !hostsRoom && <ConnectionOverlay message={statusMessage} />}
-      <PhoneRoomTransportProvider value={roomTransport}>{children}</PhoneRoomTransportProvider>
+      <Box sx={{ position: 'relative', height: '100%' }}>
+        {!isConnected && !hostsRoom && (
+          <ConnectionOverlay
+            message={statusMessage}
+            partyRoom={isPartyRoomCode(partyId) ? partyId : null}
+          />
+        )}
+        <PhoneRoomTransportProvider value={roomTransport}>{children}</PhoneRoomTransportProvider>
+      </Box>
       {clientRole === 'admin' && <RemoteHostSettingsModal room={roomTransport} />}
     </ClientEngineContext.Provider>
   );

@@ -1,0 +1,1 @@
+- **Push relay of a game: storing one no longer deletes the others** (#1601): the clean-up removed addresses still stored in the old plain format; they are now taken over, and entries without a date no longer stay for ever.
