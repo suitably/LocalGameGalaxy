@@ -1,0 +1,1 @@
+- **API keys without Melodiq** (#1512): a companion server started without the `melodiq` plugin (`PLUGINS=tabletop`) can now list, change and revoke API keys, tell the app the rights of its key and take feedback. These routes moved to the server core; paths and answers are the same.

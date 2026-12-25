@@ -25,6 +25,11 @@ export const LIMITS = {
   maxTitle: 80,
   maxDescription: 300,
   maxDrawsPerParticipant: 500,
+  /**
+   * All draws of a pot whose entries stay in it. Every draw stores the whole pot, participants name
+   * their own ids, and Cloudflare stores at most 2 MB per value (a draw takes up to about 400 bytes).
+   */
+  maxDraws: 4000,
   ttlMs: 60 * 24 * 60 * 60 * 1000,
 } as const;
 
@@ -176,7 +181,7 @@ export function adminView(state: DrawPotState): DrawPotAdminView {
     entries: entriesWithTaken(state),
     drawCount: state.draws.length,
     participantCount: new Set(state.draws.map((d) => d.participantId)).size,
-    draws: state.draws.map((d) => ({
+    draws: state.draws.map(({ requestId: _requestId, ...d }) => ({
       ...d,
       label: open ? d.label : null,
       entryId: open ? d.entryId : null,
@@ -187,7 +192,7 @@ export function adminView(state: DrawPotState): DrawPotAdminView {
 export type DrawPotOp =
   | { op: 'create'; state: DrawPotState }
   | { op: 'view'; participantId?: string }
-  | { op: 'draw'; participantId: string; identityId?: string }
+  | { op: 'draw'; participantId: string; identityId?: string; requestId?: string }
   | { op: 'admin-view'; adminKeyHash: string }
   | { op: 'admin-action'; adminKeyHash: string; action: DrawPotAdminAction }
   | { op: 'delete'; adminKeyHash: string };
@@ -203,8 +208,7 @@ const fail = (status: number, body: DrawPotError): OpResult => ({ status, body }
 
 function draw(
   state: DrawPotState,
-  participantId: string,
-  identityId: string | undefined,
+  { participantId, identityId, requestId }: Extract<DrawPotOp, { op: 'draw' }>,
   now: number,
   rand: RandomInt,
 ): OpResult {
@@ -236,14 +240,25 @@ function draw(
     };
     return { status: 200, body: { draw: record, pot: publicView(next, participantId) }, next };
   }
+  // the answer to this request got lost and the app asks again (#1761): no second draw
+  const earlier = requestId && mine.find((d) => d.requestId === requestId);
+  if (earlier)
+    return { status: 200, body: { draw: earlier, pot: publicView(state, participantId) } };
   if (state.closed) return fail(409, { error: 'closed' });
   if (left === 0) return fail(409, { error: 'limit_reached', myDraws: mine });
+  if (state.draws.length >= LIMITS.maxDraws) return fail(409, { error: 'full' });
   const pool = state.settings.removeDrawn ? state.remaining : state.entries.map((e) => e.id);
   if (pool.length === 0) return fail(409, { error: 'empty' });
   const entryId = pool[rand(pool.length)];
   const entry = state.entries.find((e) => e.id === entryId);
   if (!entry) return fail(500, { error: 'invalid' });
-  const record: DrawRecord = { entryId, label: entry.label, participantId, at: now };
+  const record: DrawRecord = {
+    entryId,
+    label: entry.label,
+    participantId,
+    ...(requestId ? { requestId } : {}),
+    at: now,
+  };
   const next: DrawPotState = {
     ...state,
     draws: [...state.draws, record],
@@ -286,7 +301,7 @@ export function applyOp(
     case 'view':
       return { status: 200, body: publicView(state, op.participantId) };
     case 'draw':
-      return draw(state, op.participantId, op.identityId, now, rand);
+      return draw(state, op, now, rand);
     default:
       if (op.adminKeyHash !== state.adminKeyHash) return fail(403, { error: 'forbidden' });
       if (op.op === 'delete') return { status: 200, body: { ok: true }, next: null };

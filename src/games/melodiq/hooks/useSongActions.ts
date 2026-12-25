@@ -15,7 +15,7 @@ export interface SongActionsOptions {
   handleSelectSong: (song: SongMeta, forcePlay?: boolean) => void;
   addNext: (song: SongMeta) => void;
   addToQueue: (song: SongMeta) => void;
-  refreshSongs: () => Promise<void>;
+  refreshSongs: () => Promise<unknown>;
   setFeedbackMessage: (msg: string | null) => void;
   setQueueDialogOpen: (open: boolean) => void;
   /** A phone only sends requests; the host answers nothing for `play_next`. */
@@ -101,27 +101,26 @@ export function useSongActions({
   const executeDeleteSong = async () => {
     if (!song) return;
     try {
-      const data = await melodiqFetch(`/api/songs/${song.id}`, { method: 'DELETE' });
-      if (data) {
-        setFeedbackMessage(t('melodiq.song_deleted'));
-        try {
-          storage.remove(STORAGE_KEYS.MELODIQ_META_CACHE);
-          storage.remove(STORAGE_KEYS.MELODIQ_PHONE_META_CACHE);
-          if (window.caches) {
-            await window.caches.delete('melodiq-api-cache');
-          }
-        } catch {
-          /* ignore cache clean error */
-        }
-        await refreshSongs();
-      } else {
-        setFeedbackMessage(t('melodiq.song_delete_error'));
-      }
+      await melodiqFetch(`/api/songs/${song.id}`, { method: 'DELETE' });
     } catch (e) {
+      // The confirm dialog stays open, so the delete can be retried
       console.error('Failed to delete song', e);
+      setFeedbackMessage(t('melodiq.song_delete_error'));
+      return;
     }
+    setFeedbackMessage(t('melodiq.song_deleted'));
     setConfirmDeleteOpen(false);
     setQueueDialogOpen(false);
+    try {
+      storage.remove(STORAGE_KEYS.MELODIQ_META_CACHE);
+      storage.remove(STORAGE_KEYS.MELODIQ_PHONE_META_CACHE);
+      if (window.caches) {
+        await window.caches.delete('melodiq-api-cache');
+      }
+    } catch {
+      /* ignore cache clean error */
+    }
+    await refreshSongs();
   };
 
   const handleChangeVideoUrl = async (url: string, skipAudio: boolean) => {
@@ -136,7 +135,7 @@ export function useSongActions({
           {
             // the server finds the folder and, with skipAudio, the audio file itself (#1299)
             songId: song.id,
-            usdbId: song.usdbId,
+            usdbId: song.usdbId ? String(song.usdbId) : undefined,
             artist: song.artist,
             title: song.title,
             videoMode: 'mp4',

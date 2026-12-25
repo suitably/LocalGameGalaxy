@@ -1,5 +1,6 @@
 import { useReducer, useCallback, useEffect } from 'react';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
+import { defaultPlayerNames } from '../../lib/defaultPlayerName';
 import { parseDartsState } from './logic/dartsStorage';
 import {
   calculatePlayerScore,
@@ -26,7 +27,10 @@ const STORAGE_KEY = STORAGE_KEYS.DARTS_GAME_STATE;
 
 function loadInitialState(): DartsState {
   // Read the saved game from storage once, on the first render
-  return createInitialState(parseDartsState(storage.getJson<unknown>(STORAGE_KEY, null)));
+  return createInitialState(
+    parseDartsState(storage.getJson<unknown>(STORAGE_KEY, null)),
+    defaultPlayerNames(2),
+  );
 }
 
 export function useDartsGame() {

@@ -5,6 +5,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import App from './App';
+import { noteAppStart } from './features/party/logic/stammtischStart';
 import { GameSettingsProvider } from './context/GameSettingsContext';
 import { LayoutProvider } from './context/LayoutContext';
 import { TitleProvider } from './context/TitleContext';
@@ -14,6 +15,9 @@ vi.mock('react-i18next', async (original) => ({
   ...(await original<typeof import('react-i18next')>()),
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
 }));
+
+vi.mock('./features/hub/Hub', () => ({ Hub: () => null }));
+vi.mock('./features/party/logic/stammtischStart', () => ({ noteAppStart: vi.fn() }));
 
 let root: Root;
 let box: HTMLElement;
@@ -61,3 +65,13 @@ it.each(['/nope', '/games/party', '/games/kniffel/nope'])(
     expect(box.querySelector('output')?.textContent).toBe('/');
   },
 );
+
+it.each([
+  { path: '/', onHub: true },
+  { path: '/nope', onHub: false },
+  { path: '/#/games/kniffel', onHub: false }, // an address in the fragment, as invite links have
+])('notes whether the session starts on the hub: $path (#1582)', async ({ path, onHub }) => {
+  vi.mocked(noteAppStart).mockClear();
+  await open(path);
+  expect(noteAppStart).toHaveBeenCalledExactlyOnceWith(onHub);
+});
