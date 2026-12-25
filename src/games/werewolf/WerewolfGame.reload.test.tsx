@@ -7,6 +7,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { HeaderLayoutProvider } from '../../context/HeaderLayoutContext';
 import { TitleProvider } from '../../context/TitleContext';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
+import de from '../../../public/locales/de/translation.json';
+import en from '../../../public/locales/en/translation.json';
 import { isSavedGameData } from './logic/persistedGame';
 import {
   INITIAL_STATE,
@@ -69,8 +71,8 @@ function tap(label: string) {
   act(() => button.click());
 }
 
-/** Opens the page anew, as after a reload, and continues the saved game. */
-function reload() {
+/** Opens the page anew, as after a reload. */
+function openPage() {
   act(() => root?.unmount());
   document.body.innerHTML = '';
   spoken.length = 0;
@@ -87,6 +89,11 @@ function reload() {
       </ThemeProvider>,
     ),
   );
+}
+
+/** Opens the page anew and continues the saved game. */
+function reload() {
+  openPage();
   tap('continue_game');
 }
 
@@ -177,4 +184,28 @@ it('opens a night saved before the turn was kept, from its first role', () => {
   expect(spoken).toEqual(['GUARDIAN']);
   tap('skip');
   expect(spoken).toEqual(['GUARDIAN', 'WEREWOLF']);
+});
+
+it('names the phase of the saved game in words (#1646)', () => {
+  saveGame({ phase: 'HUNTER_SHOT' });
+  openPage();
+  expect(document.querySelector('[role="dialog"]')!.textContent).toContain('HUNTER_SHOT');
+  const keys = Object.keys(en.games.werewolf.continue.phases);
+  expect(keys).toEqual(['ROLE_REVEAL', 'NIGHT', 'DAY', 'VOTING', 'HUNTER_SHOT']);
+  expect(Object.keys(de.games.werewolf.continue.phases)).toEqual(keys);
+});
+
+it('does not ask to continue a finished game (#1646)', () => {
+  saveGame({ phase: 'GAME_OVER', winner: 'VILLAGERS' });
+  openPage();
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  expect(storage.get(STORAGE_KEYS.WEREWOLF_STATE)).toBeFalsy();
+});
+
+it('drops the saved game once it is over (#1646)', () => {
+  saveGame({ phase: 'VOTING' });
+  reload();
+  tap('Wolf');
+  expect(document.body.textContent).toContain('game_over');
+  expect(storage.get(STORAGE_KEYS.WEREWOLF_STATE)).toBeFalsy();
 });

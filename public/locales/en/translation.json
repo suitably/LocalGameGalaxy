@@ -343,7 +343,13 @@
         "title": "Continue game?",
         "message": "A saved game was found. Would you like to continue or start a new game?",
         "round": "Round {{round}}",
-        "phase": "Phase: {{phase}}",
+        "phases": {
+          "ROLE_REVEAL": "Handing out the roles",
+          "NIGHT": "Night",
+          "DAY": "Day",
+          "VOTING": "Village vote",
+          "HUNTER_SHOT": "The hunter's last shot"
+        },
         "players": "{{count}} players",
         "continue_game": "Continue",
         "new_game": "New game"
