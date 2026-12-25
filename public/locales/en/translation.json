@@ -3476,6 +3476,7 @@
     "confirmEndGameTitle": "End game?",
     "confirmEndGameDesc": "Do you want to cancel the current game for all connected players and return to the party room?",
     "confirmEndGameNames": "The game also ends for {{names}}.",
+    "confirmReplaceGame": "The running game ends and the new one starts.",
     "confirmEndTitle": "Really end game?",
     "confirmEndDesc": "The current Drawing Telephone match will be cancelled for all connected players and everyone returns to the party room.",
     "shareLobby": "Share party room",
