@@ -25,9 +25,10 @@ test('a yt-dlp download is used only with the checksum of its release (#1538)', 
     Object.assign(process.env, { CONFIG_PATH, PATH, HOME });
     fs.rmSync(tmp, { recursive: true, force: true });
   });
-  // curl -fL <url> -o <dest>: copies the release file of that name
+  // curl … -fL <url> -o <dest>: copies the release file of that name
   const curl = [
     '#!/bin/sh',
+    'while [ "$1" != -fL ]; do shift; done',
     `echo "$2" >> "${calls}"`,
     `f="${release}/\${2##*/}"`,
     '[ -f "$f" ] || exit 22',
