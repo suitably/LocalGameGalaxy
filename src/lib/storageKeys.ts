@@ -228,6 +228,8 @@ export const STORAGE_KEYS = {
   /** Ids of the games opened last, newest first (`string[]` JSON, `src/lib/recentGames.ts`). */
   RECENT_GAMES: 'galaxy_recent_games',
   PWA_BANNER_DISMISSED: 'pwa-banner-dismissed',
+  /** Version this device ran last, for the What's New notice (JSON, `src/lib/whatsNew/lastVersion.ts`). */
+  APP_LAST_VERSION: 'lgg_last_version',
   LANGUAGE: 'lgg_language',
   LANGUAGE_LEGACY: 'language',
   /** Colour mode setting: `system` | `dark` | `light` (src/lib/colorMode.ts, DESIGN.md §9). */

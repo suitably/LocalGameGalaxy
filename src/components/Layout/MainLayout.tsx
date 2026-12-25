@@ -5,6 +5,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { useHeaderLayout } from '../../context/headerLayoutContextCore';
 import { GlobalHeader } from './GlobalHeader';
 import { FeedbackDialog } from '../feedback/FeedbackDialog';
+import { WhatsNewSheet } from '../whatsNew/WhatsNewSheet';
 import { KeepAliveGames } from './KeepAliveGames';
 import { isKeepAlivePath } from './keepAliveRoutes';
 import { useRecordPlayed } from './useRecordPlayed';
@@ -101,6 +102,7 @@ export const MainLayout: React.FC = () => {
         </Box>
       </Box>
       <FeedbackDialog />
+      <WhatsNewSheet />
     </BackgroundPlayerProvider>
   );
 };

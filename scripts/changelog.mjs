@@ -6,7 +6,8 @@
  *   node scripts/changelog.mjs next-version [--bump auto|major|minor|patch] [--version X.Y.Z]
  *                                                          print the next version ("" = nothing to release)
  *   node scripts/changelog.mjs collect <version> [--date YYYY-MM-DD]
- *                                                          fragments → CHANGELOG.md section, delete fragments
+ *                                                          fragments → CHANGELOG.md section and the app's
+ *                                                          What's New list, delete fragments
  *   node scripts/changelog.mjs collect-log                 docs/log.d/ → top of docs/log.md, delete fragments
  *   node scripts/changelog.mjs bump <version>              all package.json / package-lock.json + Android version
  *   node scripts/changelog.mjs release <version> [--date YYYY-MM-DD]
@@ -38,9 +39,12 @@ import {
   validateLogFragment,
   verifyRelease,
 } from './lib/changelog.mjs';
+import { addRelease } from './lib/whats-new.mjs';
 
 const PACKAGE_DIRS = ['.', 'server', 'signaling'];
 const GRADLE = 'android/app/build.gradle';
+/** User lines per release, bundled by the app (#1326). */
+const WHATS_NEW = 'src/lib/whatsNew/releases.json';
 
 function parseArgs(argv) {
   const opts = { root: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), args: [] };
@@ -118,6 +122,8 @@ function collect(root, version, date) {
     'CHANGELOG.md',
     collectChangelog(read(root, 'CHANGELOG.md'), fragments, version, date),
   );
+  const releases = addRelease(JSON.parse(read(root, WHATS_NEW)), fragments, version, date);
+  write(root, WHATS_NEW, `${JSON.stringify(releases, null, 2)}\n`);
   for (const f of fragments) fs.rmSync(f.file);
   return fragments.length;
 }

@@ -6,13 +6,15 @@ import { SettingsSection } from '../../../components/settings';
 import { openFeedback } from '../../../lib/feedbackDialog';
 import { PrivacyNoticeLink } from './PrivacyNoticeLink';
 import { SourceCodeLink } from './SourceCodeLink';
+import { WhatsNewLink } from './WhatsNewLink';
 
-/** About page: privacy notice, source code and "Report a problem". */
+/** About page: What's New, privacy notice, source code and "Report a problem". */
 export const AboutSettings: React.FC = () => {
   const { t } = useTranslation();
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <WhatsNewLink />
       <PrivacyNoticeLink />
       <SourceCodeLink />
       <SettingsSection

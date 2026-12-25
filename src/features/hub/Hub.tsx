@@ -18,6 +18,7 @@ import { HubOpenRoom } from './HubOpenRoom';
 import { HubStammtische } from './HubStammtische';
 import { hubSections, recentGames } from './hubSections';
 import { useHubOpen } from './useHubOpen';
+import { useUpdateNotice } from './useUpdateNotice';
 import { JoinRoomButton } from '../party/components/JoinRoomButton';
 import { useOpenPartyRoom } from '../party/hooks/useOpenPartyRoom';
 
@@ -37,6 +38,7 @@ export const Hub: React.FC = () => {
   const [ownDevices, setOwnDevices] = useState(false);
   const { open, resume, choosing, choose, close } = useHubOpen();
   const openRoom = useOpenPartyRoom();
+  useUpdateNotice();
   const [recent] = useState(() => recentGames(loadRecentGames(), [...GAMES, ...TOOLS]));
   const sections = hubSections(GAMES, TOOLS, selectedArea, ownDevices);
   const heading = (s: (typeof sections)[number]) =>

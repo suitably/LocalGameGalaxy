@@ -18,10 +18,13 @@ import { registerSW } from 'virtual:pwa-register';
 import { createLogger } from './lib/logger';
 import { installChunkErrorRecovery } from './lib/chunkReload';
 import { applyTextSize, loadTextSize } from './lib/textSize';
+import { rememberFirstVersion } from './lib/whatsNew/lastVersion';
 
 installChunkErrorRecovery();
 // Before the first render, so nothing jumps.
 applyTextSize(loadTextSize());
+// Before i18n stores the language, which tells a first install from an update.
+rememberFirstVersion();
 
 const log = createLogger('PWA');
 

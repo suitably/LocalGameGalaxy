@@ -22,7 +22,7 @@ Knowledge base: [`docs/`](docs/index.md) (Open Knowledge Format v0.2).
 - Branches `feature/…`, `bugfix/…`, `docs/…`, `refactor/…`, `chore/…`; Conventional Commits ([CONTRIBUTING.md](CONTRIBUTING.md)). PR title prefix `chore|refactor|style|test|docs|perf:` bypasses the doc-sync gate.
 - One PR per feature: open it as soon as the feature passes the gates. Merge (or enable auto-merge) only when the maintainer allows it for that PR.
 - Husky runs gates on commit and push. Never bypass with `--no-verify`.
-- Changelog: add a fragment `changelog.d/<slug>.<added|changed|fixed|removed|…>.md`, never edit `CHANGELOG.md`; releases are cut by the release PR (`changelog-release.yml`) — [`changelog.d/README.md`](changelog.d/README.md).
+- Changelog: add a fragment `changelog.d/<slug>.<added|changed|fixed|removed|…>.md`, starting with an `en:` and a `de:` line for users when they notice the change (shown in the app), never edit `CHANGELOG.md`; releases are cut by the release PR (`changelog-release.yml`) — [`changelog.d/README.md`](changelog.d/README.md).
 - Never edit generated or local-only paths: `dist/`, `dev-dist/`, `server/dist/`, `node_modules/`, `android/app/build/`, `android/local.properties`, `server/music/`.
 - **Secrets — never read, print or commit:** any `config.json` (server token, USDB password, GitHub token), `.env*`, keystores (`*.jks`, `*.keystore`, `*.p12`), `android/app/release.jks`. Use `server/config.example.json` for examples. Claude Code: these reads (plus generated folders) are blocked in `.claude/settings.json`.
 
