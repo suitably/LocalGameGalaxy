@@ -2,7 +2,7 @@
  * Local folder import using the File System Access API [ID: GAME-TABLETOP-LOCAL-IMPORT]
  */
 import { parsePcioFile } from './pcioParser';
-import { detectMimeType } from './pcioAssetUtils';
+import { detectMimeType, uint8ArrayToBase64 } from './pcioAssetUtils';
 import type { TabletopGameDefinition } from './types';
 
 interface FileSystemHandleLike {
@@ -49,10 +49,19 @@ function iterateDirectory(
 }
 
 /**
- * Opens a directory picker and imports a game folder.
- * The JSON file + all assets are read locally, assets become blob: Object URLs.
- * These URLs are only valid for the current browser session.
+ * Reads one image of the folder as a `data:` URI, like the archive import does, and files it under
+ * every path a game may name it by. Never an object URL: the game is stored and sent to the phones,
+ * and `blob:` URLs end with the page that made them (#1767).
  */
+async function addAsset(assetFiles: Record<string, string>, name: string, file: File) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const dataUri = `data:${detectMimeType(bytes, name)};base64,${uint8ArrayToBase64(bytes)}`;
+  for (const path of [name, `/${name}`, `assets/${name}`, `/assets/${name}`]) {
+    assetFiles[path] = dataUri;
+  }
+}
+
+/** Opens a directory picker and imports a game folder: its JSON file and the images next to it. */
 export async function pickAndLoadGameFolder(): Promise<TabletopGameDefinition> {
   const windowWithPicker = window as unknown as {
     showDirectoryPicker: (opts?: Record<string, unknown>) => Promise<FileSystemDirectoryHandleLike>;
@@ -74,30 +83,14 @@ export async function pickAndLoadGameFolder(): Promise<TabletopGameDefinition> {
       if (name.toLowerCase().endsWith('.json') && jsonText === null) {
         jsonText = await file.text();
       } else {
-        const arrayBuffer = await file.arrayBuffer();
-        const bytes = new Uint8Array(arrayBuffer);
-        const mime = detectMimeType(bytes, name);
-        const blob = new Blob([bytes], { type: mime });
-        const blobUrl = URL.createObjectURL(blob);
-        assetFiles[name] = blobUrl;
-        assetFiles['/' + name] = blobUrl;
-        assetFiles['assets/' + name] = blobUrl;
-        assetFiles['/assets/' + name] = blobUrl;
+        await addAsset(assetFiles, name, file);
       }
     } else if (handle.kind === 'directory' && name === 'assets') {
       const assetsDir = handle as FileSystemDirectoryHandleLike;
       for await (const [assetName, assetHandle] of iterateDirectory(assetsDir)) {
         if (assetHandle.kind === 'file') {
           const assetFile = await (assetHandle as FileSystemFileHandleLike).getFile();
-          const arrayBuffer = await assetFile.arrayBuffer();
-          const bytes = new Uint8Array(arrayBuffer);
-          const mime = detectMimeType(bytes, assetName);
-          const blob = new Blob([bytes], { type: mime });
-          const blobUrl = URL.createObjectURL(blob);
-          assetFiles[assetName] = blobUrl;
-          assetFiles['/' + assetName] = blobUrl;
-          assetFiles['assets/' + assetName] = blobUrl;
-          assetFiles['/assets/' + assetName] = blobUrl;
+          await addAsset(assetFiles, assetName, assetFile);
         }
       }
     }
