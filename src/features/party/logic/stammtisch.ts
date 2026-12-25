@@ -85,7 +85,8 @@ export function setAutoOpenStammtisch(roomId: string | null): void {
 
 /**
  * The saved room to open on this app start, or `null`. Answers once per app session, so going
- * back to the hub from the room does not jump straight back in.
+ * back to the hub from the room does not jump straight back in; not at all in a session that
+ * started on another page (`noteAppStart`).
  */
 export function takeAutoOpenStammtisch(list: StammtischRoom[]): StammtischRoom | null {
   if (sessionStorageSafe.get(STORAGE_KEYS.STAMMTISCH_AUTO_OPENED)) return null;
