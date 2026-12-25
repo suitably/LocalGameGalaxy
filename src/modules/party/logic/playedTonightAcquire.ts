@@ -92,7 +92,8 @@ export async function downloadPlayedSong(song: PlayedSong): Promise<void> {
 /** Ids of the songs the own server already has; empty when it cannot be asked. */
 export async function ownSongIds(): Promise<Set<string>> {
   try {
-    const songs = await companionRequest<{ artist: string; title: string }[]>('/api/songs?all=1&txt=0');
+    const songs =
+      await companionRequest<{ artist: string; title: string }[]>('/api/songs?all=1&txt=0');
     return new Set(songs.map((s) => songId(s.artist ?? '', s.title ?? '')));
   } catch {
     return new Set();

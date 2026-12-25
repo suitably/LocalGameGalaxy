@@ -3,6 +3,8 @@
  * A cast screen shares neither this device's storage nor its BroadcastChannels, so the queue
  * travels with the other TV control messages. Only what the TV renders is sent.
  */
+import { isRecord } from '../../../lib/utils/isRecord';
+
 export const QUEUE_UPDATE_MESSAGE = 'QUEUE_UPDATE';
 
 /** Entries sent to the TV; the scoreboard shows the next song and the queue length. */
@@ -21,9 +23,6 @@ export const toTvQueue = (queue: readonly TvQueueEntry[]): TvQueueEntry[] =>
     addedAt,
     song: { id: song.id, title: song.title, artist: song.artist },
   }));
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
 
 const isEntry = (value: unknown): value is TvQueueEntry =>
   isRecord(value) &&

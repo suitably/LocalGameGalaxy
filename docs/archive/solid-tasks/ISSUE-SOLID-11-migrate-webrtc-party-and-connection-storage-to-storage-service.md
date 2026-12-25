@@ -1,4 +1,5 @@
 ---
+type: Issue Specification
 title: '[Storage][DIP] Migrate WebRTC, Party, Connection, and Push storage calls to src/lib/storage.ts'
 labels: ['storage', 'dip', 'refactoring', 'webrtc', 'party', 'priority:high']
 assignees: []

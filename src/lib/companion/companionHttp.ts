@@ -10,14 +10,26 @@ export function companionUrl(path: string): string {
   return `${getHelperBaseUrl()}${path}`;
 }
 
-/** JSON request with the helper token; throws the server's `error` text on failure. */
+/** The server's words of a refused request: its `error`, or the `message` of a framework error. */
+function reasonOf(body: unknown): string | undefined {
+  const { error, message } = (body ?? {}) as { error?: unknown; message?: unknown };
+  const reason = error || message;
+  return typeof reason === 'string' ? reason : undefined;
+}
+
+/**
+ * JSON request with the helper token. A refused one throws a `CompanionRequestError` with the
+ * status, the server's `error` text and the answer's body. A text `body` is sent as JSON.
+ */
 export async function companionRequest<T>(
   path: string,
   init: CompanionRequestInit = {},
 ): Promise<T> {
   const headers = new Headers(init.headers);
   const token = getHelperToken();
-  if (token) headers.set('Authorization', `Bearer ${token}`);
+  if (token && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${token}`);
+  if (typeof init.body === 'string' && !headers.has('Content-Type'))
+    headers.set('Content-Type', 'application/json');
   return fetchInTime(companionUrl(path), { ...init, headers }, async (res) => {
     const body = await res.json().catch((e: unknown) => {
       // Not JSON; an answer that broke off is a failure
@@ -25,8 +37,14 @@ export async function companionRequest<T>(
       throw e;
     });
     if (!res.ok) {
-      const reason = (body as { error?: string } | null)?.error;
-      throw new CompanionRequestError(res.status, reason, `HTTP ${res.status}`);
+      const { code } = (body ?? {}) as { code?: unknown };
+      throw new CompanionRequestError(
+        res.status,
+        reasonOf(body),
+        `HTTP ${res.status}`,
+        typeof code === 'string' ? code : undefined,
+        body,
+      );
     }
     return body as T;
   });

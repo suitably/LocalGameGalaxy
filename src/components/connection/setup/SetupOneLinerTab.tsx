@@ -52,12 +52,12 @@ export const SetupOneLinerTab: React.FC<SetupOneLinerTabProps> = ({ token }) => 
             <Tab
               label={t('server.setup.terminal.bash_tab')}
               value="bash"
-              sx={{ py: 0.5, textTransform: 'none', fontSize: '0.85rem' }}
+              sx={{ py: 0.5, textTransform: 'none', fontSize: '0.875rem' }}
             />
             <Tab
               label={t('server.setup.terminal.ps_tab')}
               value="powershell"
-              sx={{ py: 0.5, textTransform: 'none', fontSize: '0.85rem' }}
+              sx={{ py: 0.5, textTransform: 'none', fontSize: '0.875rem' }}
             />
           </Tabs>
           <Tooltip title={copied ? t('server.setup.copied') : t('server.setup.copy')}>

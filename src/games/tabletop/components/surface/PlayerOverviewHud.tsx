@@ -159,7 +159,7 @@ export const PlayerOverviewHud: React.FC<PlayerOverviewHudProps> = ({
                     <Box display="flex" flexDirection="column" gap={0.6}>
                       <Typography
                         variant="caption"
-                        sx={{ color: 'text.disabled', fontWeight: 700 }}
+                        sx={{ color: 'text.secondary', fontWeight: 700 }}
                       >
                         {t('games.tabletop.supplyReserve')}:
                       </Typography>

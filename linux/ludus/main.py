@@ -24,6 +24,7 @@ from ludus import (  # noqa: E402
     demo,
     library,
 )
+from ludus.i18n import _  # noqa: E402
 from ludus.preferences import STYLE_KEY, PreferencesDialog  # noqa: E402
 from ludus.server import command  # noqa: E402
 from ludus.settings_file import load_string  # noqa: E402
@@ -102,7 +103,7 @@ class Application(Adw.Application):
         self.quit()
         return GLib.SOURCE_REMOVE
 
-    def _on_about(self, *_):
+    def _on_about(self, *_args):
         dialog = Adw.AboutDialog(
             application_name=NAME,
             application_icon=APP_ID,
@@ -111,9 +112,9 @@ class Application(Adw.Application):
             website=REPO_URL,
             issue_url=feedback.issue_url(REPO, VERSION_LABEL),
             license_type=Gtk.License.AGPL_3_0,
-            comments="Host Nexumia party games and karaoke from this phone.",
+            comments=_("Host Nexumia party games and karaoke from this phone."),
         )
-        dialog.add_link("Support Development", SUPPORT_URL)
+        dialog.add_link(_("Support Development"), SUPPORT_URL)
         dialog.present(self.props.active_window)
 
 

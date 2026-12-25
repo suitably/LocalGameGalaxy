@@ -129,6 +129,7 @@ async function workshopFile(url: URL): Promise<Response> {
   if (!isSteamFileHost(target.hostname)) return json(403, { error: 'host not allowed' });
   target.protocol = 'https:';
   const res = await fetch(target.toString());
+  if (!res.ok) return json(502, { error: `upstream ${res.status}` });
   const length = Number(res.headers.get('Content-Length') || 0);
   if (length > MAX_FILE_BYTES) return json(413, { error: 'file too large' });
   return new Response(limitBytes(res.body, MAX_FILE_BYTES), {
@@ -173,7 +174,8 @@ export default {
     if (url.pathname.startsWith('/api/push/')) {
       try {
         return await handlePush(request, env);
-      } catch {
+      } catch (err) {
+        console.error('[push]', url.pathname, err);
         return json(502, { error: 'push service unreachable' });
       }
     }
@@ -184,7 +186,9 @@ export default {
         return await workshopFile(url);
       if (url.pathname === '/api/steam/image' && request.method === 'GET')
         return await proxyImage(url);
-    } catch {
+    } catch (err) {
+      // Path only: the query names the file somebody imports.
+      console.error('[steam]', url.pathname, err);
       return json(502, { error: 'steam unreachable' });
     }
     if (url.pathname.startsWith('/api/steam/')) return json(404, { error: 'not found' });

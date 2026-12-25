@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { HolderWidget } from '../../logic/types';
 import { transitionOf } from '../../../../lib/motion';
 import { useAssetUrl } from '../../hooks/useAssetUrls';
+import { darkTokens, onFelt } from '../../../../lib/themeTokens';
 
 interface HolderWidgetViewProps {
   widget: HolderWidget;
@@ -104,7 +105,10 @@ export const HolderWidgetView = React.memo(function HolderWidgetView({
                 : isHand
                   ? 'rgba(0, 0, 0, 0.25)'
                   : 'rgba(0, 0, 0, 0.15)',
-        filter: widget.clipPath && isHovered ? 'drop-shadow(0 0 10px #4caf50)' : undefined,
+        // Drop target: an accent ring. The felt stays dark, so the dark accent in both themes.
+        // A clipped shape cuts an outline off and keeps its fill as the signal.
+        outline: isHovered ? `3px solid ${darkTokens.accent.main}` : 'none',
+        outlineOffset: -3,
         boxShadow: isCheckerboard ? '0 12px 28px rgba(0,0,0,0.6)' : 'none',
         p: isCheckerboard ? 0 : 1,
         display: isCheckerboard ? 'grid' : 'flex',
@@ -116,7 +120,7 @@ export const HolderWidgetView = React.memo(function HolderWidgetView({
         userSelect: 'none',
         pointerEvents: 'none',
         overflow: 'hidden',
-        transition: transitionOf(['filter', 'box-shadow', 'background-color', 'opacity']),
+        transition: transitionOf(['outline-color', 'box-shadow', 'background-color', 'opacity']),
       }}
     >
       {isCheckerboard ? (
@@ -158,7 +162,7 @@ export const HolderWidgetView = React.memo(function HolderWidgetView({
               <Typography
                 variant="caption"
                 fontWeight={600}
-                sx={{ color: 'text.secondary', letterSpacing: 0.5 }}
+                sx={{ color: onFelt, letterSpacing: 0.5 }}
               >
                 {widget.label || (isHand ? t('games.tabletop.hand') : t('games.tabletop.discard'))}
               </Typography>
@@ -200,7 +204,7 @@ export const HolderWidgetView = React.memo(function HolderWidgetView({
           )}
 
           {showDropPrompt && (
-            <Typography variant="caption" sx={{ color: 'text.disabled', fontStyle: 'italic' }}>
+            <Typography variant="caption" sx={{ color: onFelt, fontStyle: 'italic' }}>
               {t('games.tabletop.dropHere')}
             </Typography>
           )}

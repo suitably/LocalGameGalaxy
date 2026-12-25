@@ -36,7 +36,10 @@ test('A library scan reads several folders at once (#1449)', async (t) => {
   titles.forEach((title, i) => {
     const dir = path.join(i < 15 ? library : inner, title);
     fs.mkdirSync(dir);
-    fs.writeFileSync(path.join(dir, 's.txt'), `#TITLE:${title}\n#ARTIST:A\n#BPM:300\n: 0 4 6 la\nE\n`);
+    fs.writeFileSync(
+      path.join(dir, 's.txt'),
+      `#TITLE:${title}\n#ARTIST:A\n#BPM:300\n: 0 4 6 la\nE\n`,
+    );
   });
   const realReadFile = fs.promises.readFile;
   // the inner directory is a library of its own: its songs are still listed once

@@ -1,4 +1,5 @@
 ---
+type: Issue Specification
 title: '[Feature][Tabletop] Built-In Games Library, Hub Registration, and i18n'
 labels: ['tabletop', 'hub', 'i18n', 'library', 'feature', 'priority:high']
 assignees: []

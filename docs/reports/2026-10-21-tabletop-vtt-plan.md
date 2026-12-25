@@ -8,7 +8,8 @@ generated:
   at: 2026-10-21T23:30:00+02:00
   by: claude-code
 verified:
-  at: 2026-10-21
+  by: claude-code
+  at: 2026-10-21T00:00:00Z
   method: 'Read src/games/tabletop (logic/*, hooks/*, components/*), server/src/plugins/tabletop, scripts/*baselines.json; read the VirtualTabletop README, wiki (Widgets, Functions, Internals, Edit Mode) and server/room.mjs, client/js/widgets/widget.js, client/js/editor/sidebar/undo.js, LICENSE via the web.'
 sources:
   - 'src/games/tabletop/logic/types.ts'

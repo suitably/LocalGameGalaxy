@@ -21,6 +21,8 @@ import { getRoomKey } from './roomKeys';
 import { compressText, decompressText, type MqttEnvelope } from './mailboxEnvelope';
 import { RecentMessages } from './recentMessages';
 import { OfflineOutbox, type OutboxMessage } from './offlineOutbox';
+import { OutageWatch } from './outageWatch';
+import { KeyedQueue } from '../../lib/keyedQueue';
 import { BASE36_ALPHABET, localId, randomString } from '../../lib/secureRandom';
 
 export const DEFAULT_BROKER_URLS = [
@@ -89,10 +91,11 @@ export class MqttMailboxService<T> {
   private readonly retainFor: (payload: T) => boolean;
   private readonly newestOf: (payload: T) => string | null;
   private lockedListeners: Set<(channelId: string) => void> = new Set();
+  /** Handles the messages of a topic one after the other, from all brokers together (#1489). */
+  private readonly receiveQueue = new KeyedQueue();
   /** Keeps encryption (async) in publish order. */
   private sealQueue: Promise<unknown> = Promise.resolve();
-  /** Since when no broker is connected (`null`: connected, or not trying yet). */
-  private downSince: number | null = null;
+  private readonly outage = new OutageWatch();
 
   constructor(options: MqttMailboxOptions<T>) {
     this.topicPrefix = options.topicPrefix.endsWith('/')
@@ -124,7 +127,7 @@ export class MqttMailboxService<T> {
 
   private getLinks(): BrokerLink[] {
     if (this.links) return this.links;
-    this.downSince = Date.now();
+    this.outage.down();
     // Same order as the list; duplicates would only double the traffic.
     this.links = [...new Set(this.brokerUrls)].map((url) => this.openLink(url));
     return this.links;
@@ -142,7 +145,7 @@ export class MqttMailboxService<T> {
     const link: BrokerLink = { url: brokerUrl, client, missedRetained: new Map() };
 
     client.on('connect', () => {
-      this.setConnected(true);
+      const isBack = this.outage.up();
       for (const channelId of this.subscribedChannels) {
         client.subscribe(this.getTopic(channelId), { qos: 1 });
       }
@@ -154,16 +157,19 @@ export class MqttMailboxService<T> {
       }
       link.missedRetained.clear();
       for (const { send } of waiting) send(link);
-      this.outbox.tellMissed();
+      const dropped = this.outbox.takeDropped();
+      if (isBack || dropped) this.outage.tellBack();
     });
 
-    client.on('close', () => this.setConnected(this.connectedLinks().length > 0));
+    client.on('close', () => {
+      if (this.connectedLinks().length === 0) this.outage.down();
+    });
 
     client.on('error', (err) => {
       console.warn(`[MqttMailbox:${this.topicPrefix}] Broker error (${brokerUrl}):`, err);
     });
 
-    client.on('message', async (topic, message) => {
+    const handle = async (topic: string, message: Buffer) => {
       if (!message || message.length === 0) return;
 
       const channelId = this.getChannelIdFromTopic(topic);
@@ -212,7 +218,11 @@ export class MqttMailboxService<T> {
       } catch (err) {
         console.warn(`[MqttMailbox:${this.topicPrefix}] Failed to parse message:`, err);
       }
-    });
+    };
+    // Decryption and listeners are async, and mqtt.js does not wait for either.
+    client.on('message', (topic, message) =>
+      this.receiveQueue.run(topic, () => handle(topic, message)),
+    );
 
     return link;
   }
@@ -232,15 +242,9 @@ export class MqttMailboxService<T> {
     return wire;
   }
 
-  private setConnected(connected: boolean): void {
-    // While down, `downSince` stays at the first failure: retries do not restart the clock.
-    if (connected) this.downSince = null;
-    else this.downSince ??= Date.now();
-  }
-
   /** Since when no broker answers (ms), or `null` while connected or before the first use. */
   public get disconnectedSince(): number | null {
-    return this.links ? this.downSince : null;
+    return this.links ? this.outage.downSince : null;
   }
 
   /** Tries the unreachable brokers again now instead of at the next automatic reconnect. */
@@ -253,26 +257,22 @@ export class MqttMailboxService<T> {
   /** Called when an encrypted message arrives on a channel this device has no key for. */
   public onLockedChannel(listener: (channelId: string) => void): () => void {
     this.lockedListeners.add(listener);
-    return () => {
-      this.lockedListeners.delete(listener);
-    };
+    return () => void this.lockedListeners.delete(listener);
   }
 
   /**
-   * Called when a broker is back and messages of the channel were dropped meanwhile. For senders
-   * whose messages build on each other: they send, or ask for, the whole state then.
+   * Called once per outage, when a broker is back after none was connected: messages of others that
+   * are not retained were missed, own ones may have been dropped. Who relies on such messages sends,
+   * or asks for, the whole state then. After the first connection only if own ones were dropped.
    */
-  public onMissed(listener: (channelId: string) => void): () => void {
-    return this.outbox.onMissed(listener);
+  public onBack(listener: () => void): () => void {
+    return this.outage.onBack(listener);
   }
 
   public subscribe(channelId: string, listener: MessageListener<T>): () => void {
     this.subscribedChannels.add(channelId);
 
-    if (!this.listeners.has(channelId)) {
-      this.listeners.set(channelId, new Set());
-    }
-    this.listeners.get(channelId)!.add(listener);
+    this.listeners.set(channelId, (this.listeners.get(channelId) ?? new Set()).add(listener));
 
     this.getLinks();
     for (const { client } of this.connectedLinks()) {
@@ -296,9 +296,7 @@ export class MqttMailboxService<T> {
 
   public subscribeGlobal(listener: MessageListener<T>): () => void {
     this.globalListeners.add(listener);
-    return () => {
-      this.globalListeners.delete(listener);
-    };
+    return () => void this.globalListeners.delete(listener);
   }
 
   public syncSubscribedChannels(channelIds: string[]): void {
@@ -378,7 +376,7 @@ export class MqttMailboxService<T> {
           if (connected.length > 0) {
             this.outbox.forget(slot);
             connected.forEach(send);
-          } else this.outbox.add({ channelId, topic, slot, send, resolve });
+          } else this.outbox.add({ topic, slot, send, resolve });
         }),
       (err) => {
         console.warn('[MqttMailbox:%s] Failed to encrypt for %s:', this.topicPrefix, topic, err);
@@ -392,10 +390,11 @@ export class MqttMailboxService<T> {
     this.links = null;
     this.outbox.clear();
     this.recent.clear();
+    this.receiveQueue.clear();
     this.subscribedChannels.clear();
     this.listeners.clear();
     this.globalListeners.clear();
     this.lockedListeners.clear();
-    this.downSince = null;
+    this.outage.clear();
   }
 }

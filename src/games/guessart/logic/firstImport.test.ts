@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { LocalGameEngine } from './engine';
 import type { GameSnapshot } from './types';
 
-const useDevice = (indexedDB: IDBFactory) => vi.stubGlobal('window', { indexedDB });
+const useDevice = (factory: IDBFactory) => vi.stubGlobal('indexedDB', factory);
 beforeEach(() => {
   vi.resetModules();
   vi.stubGlobal('IDBKeyRange', IDBKeyRange);

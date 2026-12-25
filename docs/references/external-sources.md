@@ -8,7 +8,8 @@ generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-10-24
+  by: claude-code
+  at: 2026-10-24T00:00:00Z
   method: 'versions from package.json / server/package.json; URLs and call sites grepped in code'
 sources:
   - 'package.json, server/package.json, signaling/package.json'
