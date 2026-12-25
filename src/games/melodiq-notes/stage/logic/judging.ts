@@ -50,14 +50,24 @@ export const multiplier = (combo: number) =>
 
 /** Records a judgement for a note in `section`; mutates the stats. */
 export function recordJudgement(stats: PlayerStats, section: number, kind: Judgement): void {
-  const w = WEIGHT[kind];
-  stats.judged++;
-  stats.weightSum += w;
+  addToTotals(stats, kind);
   const s = stats.sections[section];
   if (s) {
     s.count++;
-    s.weight += w;
+    s.weight += WEIGHT[kind];
   }
+}
+
+/** The run totals from the notes still judged, after a jump back cleared the ones to replay (#1622). */
+export function recountTotals(stats: PlayerStats, notes: readonly StageNote[]): void {
+  resetTotals(stats);
+  for (const n of notes) if (n.judged) addToTotals(stats, n.judged);
+}
+
+function addToTotals(stats: PlayerStats, kind: Judgement): void {
+  const w = WEIGHT[kind];
+  stats.judged++;
+  stats.weightSum += w;
   if (w > 0) {
     stats.combo++;
     stats.maxCombo = Math.max(stats.maxCombo, stats.combo);

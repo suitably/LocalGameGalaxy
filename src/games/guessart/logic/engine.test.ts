@@ -253,25 +253,28 @@ describe('turn flow', () => {
   });
 
   it('submitGuess takes isTemporaryClaim from the argument, else from the answered round', async () => {
-    // Observable effect today: none on the returned round (see the suspected bug below), so only
-    // check that both paths complete the round.
     const { game } = await startGuessing();
     const round = (await getRoundByNumber(game.id, 1))!;
     await upsertRound({ ...round, temporaryClaim: true });
-    expect((await LocalGameEngine.submitGuess(game.id, 'Dog')).correct).toBe(true);
+    const inherited = await LocalGameEngine.submitGuess(game.id, 'Dog');
+    expect(inherited).toMatchObject({ correct: true, round: { temporaryClaim: true } });
 
     const second = await startGuessing();
-    expect((await LocalGameEngine.submitGuess(second.game.id, 'Dog', 'en', false)).correct).toBe(
-      true,
-    );
+    const given = await LocalGameEngine.submitGuess(second.game.id, 'Dog', 'en', false);
+    expect(given).toMatchObject({ correct: true, round: { temporaryClaim: false } });
   });
 
-  // Suspected bug: createEmptyRound sets `temporaryClaim`, but appendRound (repository.ts) copies
-  // only a fixed field list without it, so the flag never reaches the stored next round.
-  it.fails('the next round keeps the temporary-claim flag of the answered round', async () => {
+  it('a "play here" turn is flagged until its drawing is handed over', async () => {
     const { game } = await startGuessing();
-    const result = await LocalGameEngine.submitGuess(game.id, 'Dog', 'en', true);
-    expect(result.round?.temporaryClaim).toBe(true);
+    const guessed = await LocalGameEngine.submitGuess(game.id, 'Dog', 'en', true);
+    expect(guessed.round?.temporaryClaim).toBe(true);
+
+    // The borrowed player also picks and draws; the next guesser's turn is a normal one again.
+    const picked = await LocalGameEngine.selectWord(game.id, { word: 'Cat' });
+    expect(picked.round?.temporaryClaim).toBe(true);
+    const drawn = await LocalGameEngine.submitDrawing(game.id, DRAWN_SCENE);
+    expect(drawn.round?.temporaryClaim).toBeUndefined();
+    expect((await LocalGameEngine.submitGuess(game.id, 'Cat')).round?.temporaryClaim).toBe(false);
   });
 
   it('after a full cycle the next round can be played by the new drawer', async () => {

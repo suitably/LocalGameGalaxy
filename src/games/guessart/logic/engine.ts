@@ -360,6 +360,8 @@ export const LocalGameEngine = {
     const updatedRound = await upsertRound({
       ...round,
       status: 'guessing',
+      // "Play here" covers guessing, picking and drawing; the next guesser has their own turn.
+      temporaryClaim: undefined,
       canvasData,
     });
 
