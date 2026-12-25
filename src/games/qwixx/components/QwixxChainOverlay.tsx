@@ -8,12 +8,12 @@ interface ChainPairDef {
 }
 
 const CHAIN_PAIRS: ChainPairDef[] = [
-  { chainId: 'chain_3', topKey: 'red-6', bottomKey: 'yellow-6' }, // Rot 6 - Gelb 6
-  { chainId: 'chain_6', topKey: 'red-11', bottomKey: 'yellow-11' }, // Rot 11 - Gelb 11
-  { chainId: 'chain_1', topKey: 'yellow-3', bottomKey: 'green-11' }, // Gelb 3 - Grün 11
-  { chainId: 'chain_4', topKey: 'yellow-8', bottomKey: 'green-6' }, // Gelb 8 - Grün 6
-  { chainId: 'chain_2', topKey: 'green-9', bottomKey: 'blue-9' }, // Grün 9 - Blau 9
-  { chainId: 'chain_5', topKey: 'green-4', bottomKey: 'blue-4' }, // Grün 4 - Blau 4
+  { chainId: 'chain_3', topKey: 'red-6', bottomKey: 'yellow-6' }, // Red 6 - Yellow 6
+  { chainId: 'chain_6', topKey: 'red-11', bottomKey: 'yellow-11' }, // Red 11 - Yellow 11
+  { chainId: 'chain_1', topKey: 'yellow-3', bottomKey: 'green-11' }, // Yellow 3 - Green 11
+  { chainId: 'chain_4', topKey: 'yellow-8', bottomKey: 'green-6' }, // Yellow 8 - Green 6
+  { chainId: 'chain_2', topKey: 'green-9', bottomKey: 'blue-9' }, // Green 9 - Blue 9
+  { chainId: 'chain_5', topKey: 'green-4', bottomKey: 'blue-4' }, // Green 4 - Blue 4
 ];
 
 interface LineCoords {
