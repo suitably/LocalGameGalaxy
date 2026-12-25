@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { buildAllTrackers, filterActiveTrackers, setTrackerPreference } from './trackerLogic';
+import {
+  buildAllTrackers,
+  filterActiveTrackers,
+  isValidTrackerUrl,
+  type AddTrackerResult,
+  setTrackerPreference,
+} from './trackerLogic';
 import { pageBackendTrackerUrl } from './storedTrackers';
 import { DEFAULT_PUBLIC_TRACKERS, type TrackerItem } from './trackerTypes';
 import { storage, STORAGE_PREFIXES } from '../storage';
@@ -101,23 +107,19 @@ export function useTrackerConfig(gameId: string) {
   );
 
   const addTrackerUrl = useCallback(
-    (url: string) => {
-      const trimmed = url?.trim();
-      if (!trimmed) return;
-      setTrackerUrls((prev) => {
-        if (
-          !prev.includes(trimmed) &&
-          !DEFAULT_PUBLIC_TRACKERS.includes(trimmed) &&
-          trimmed !== backendTrackerUrl
-        ) {
-          return [...prev, trimmed];
-        }
-        return prev;
-      });
-      // Ensure added tracker is explicitly enabled
+    (url: string): AddTrackerResult => {
+      const trimmed = url.trim();
+      if (!isValidTrackerUrl(trimmed)) return 'invalid';
+      const listed =
+        trackerUrls.includes(trimmed) ||
+        DEFAULT_PUBLIC_TRACKERS.includes(trimmed) ||
+        trimmed === backendTrackerUrl;
+      if (!listed) setTrackerUrls((prev) => [...prev, trimmed]);
+      // Ensure the tracker is explicitly enabled, also a listed one that was switched off
       setTrackerPreferences((prev) => setTrackerPreference(prev, trimmed, true));
+      return listed ? 'duplicate' : 'added';
     },
-    [backendTrackerUrl],
+    [backendTrackerUrl, trackerUrls],
   );
 
   const removeTrackerUrl = useCallback(

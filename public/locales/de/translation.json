@@ -2908,6 +2908,8 @@
     "scan_to_join": "QR scannen, um anderem Host beizutreten"
   },
   "signaling": {
+    "add_invalid": "Gib eine Adresse ein, die mit ws:// oder wss:// beginnt, z. B. wss://tracker.example.org",
+    "add_duplicate": "Diese Adresse steht schon in der Liste.",
     "use_address": "{{address}} verwenden",
     "address_label": "Serveradresse",
     "title": "Verbindungsserver",
