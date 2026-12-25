@@ -1,16 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetMemoryDb } from './memoryDb.testUtils';
+import { getByKey, putItem, resetMemoryDb } from './memoryDb.testUtils';
 import {
   addSynonymToWord,
   calculateCatalogueDiff,
-  ensureCatalogueEntry,
   generateLexiconTsCode,
-  getCachedCatalogue,
   getCategoryName,
   getMasterCatalogue,
   getWordDisplay,
   listCategories,
   listWordsForCategory,
+  loadCatalogue,
   resetMasterCatalogue,
   saveMasterCatalogue,
 } from './catalogueManager';
@@ -61,15 +60,38 @@ describe('master catalogue persistence', () => {
     expect((await getMasterCatalogue()).words).toEqual(DEFAULT_WORDS);
   });
 
-  it('saving drops cached per-language entries so they are re-indexed', async () => {
+  it('saving shows at once in the words by category', async () => {
     await saveMasterCatalogue([category('cat_a')], [word('w1', { categoryId: 'cat_a' })]);
-    expect(Object.keys((await ensureCatalogueEntry('en')).wordsByCategory)).toEqual(['cat_a']);
+    expect(Object.keys((await loadCatalogue('en')).wordsByCategory)).toEqual(['cat_a']);
     await saveMasterCatalogue([category('cat_b')], []);
-    expect(Object.keys((await ensureCatalogueEntry('en')).wordsByCategory)).toEqual(['cat_b']);
+    expect(Object.keys((await loadCatalogue('en')).wordsByCategory)).toEqual(['cat_b']);
   });
 });
 
-describe('per-language catalogue cache', () => {
+describe('a full copy stored by an older app version', () => {
+  const [firstWord, secondWord, ...otherWords] = DEFAULT_WORDS;
+  const own = word('w_own', { categoryId: 'cat_animals' });
+
+  it('keeps the changes and is replaced by them', async () => {
+    const changed = { ...secondWord, difficulty: 5 };
+    const catalogue = { categories: DEFAULT_CATEGORIES, words: [changed, ...otherWords, own] };
+    await putItem('metadata', { key: 'master_catalogue', catalogue });
+
+    expect((await getMasterCatalogue()).words).toEqual([changed, ...otherWords, own]);
+    expect(await getByKey('metadata', 'master_catalogue')).toEqual({
+      key: 'master_catalogue',
+      edits: {
+        categories: [],
+        words: [changed, own],
+        deletedCategoryIds: [],
+        deletedWordIds: [firstWord.id],
+      },
+    });
+    expect((await getMasterCatalogue()).words).toEqual([changed, ...otherWords, own]);
+  });
+});
+
+describe('words by category', () => {
   it('groups words by category, keeping empty categories', async () => {
     await saveMasterCatalogue(
       [category('cat_a'), category('cat_b')],
@@ -79,7 +101,7 @@ describe('per-language catalogue cache', () => {
         word('w3', { categoryId: 'cat_zzz' }),
       ],
     );
-    const entry = await ensureCatalogueEntry('en');
+    const entry = await loadCatalogue('en');
     expect(entry.language).toBe('en');
     expect(entry.wordsByCategory.cat_a.map((w) => w.id)).toEqual(['w1', 'w2']);
     expect(entry.wordsByCategory.cat_b).toEqual([]);
@@ -89,23 +111,19 @@ describe('per-language catalogue cache', () => {
 
   it('files words without a category under cat_objects', async () => {
     await saveMasterCatalogue([], [word('w1', { categoryId: undefined })]);
-    const entry = await ensureCatalogueEntry('en');
+    const entry = await loadCatalogue('en');
     expect(entry.wordsByCategory.cat_objects.map((w) => w.id)).toEqual(['w1']);
   });
 
-  it('normalizes the language code and reuses the cached entry', async () => {
-    await saveMasterCatalogue([category('cat_a')], []);
-    const first = await ensureCatalogueEntry('de-DE');
-    const second = await getCachedCatalogue('de-DE');
-    expect(second.downloadedAt).toBe(first.downloadedAt);
-    expect(first.language).toBe(second.language);
+  it('normalizes the language code', async () => {
+    expect((await loadCatalogue(' de-DE ')).language).toBe('de-de');
   });
 
   it('defaults an empty language to en', async () => {
-    expect((await ensureCatalogueEntry('')).language).toBe('en');
+    expect((await loadCatalogue('')).language).toBe('en');
   });
 
-  it('listCategories and listWordsForCategory read from the cache', async () => {
+  it('listCategories and listWordsForCategory read the stored catalogue', async () => {
     const cats = [category('cat_a'), category('cat_b')];
     await saveMasterCatalogue(cats, [word('w1', { categoryId: 'cat_a' })]);
     expect((await listCategories('en')).map((c) => c.id)).toEqual(['cat_a', 'cat_b']);
