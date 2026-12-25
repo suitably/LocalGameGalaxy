@@ -61,3 +61,23 @@ describe('reopenLastOhHellRound', () => {
     });
   });
 });
+
+describe('processOhHellRound scoring', () => {
+  const players = () => createCardPlayers(['Alice', 'Bob']);
+
+  it('awards 20 bonus + 10 per trick on correct prediction', () => {
+    const result = processOhHellRound(players(), {
+      bids: { p1: 2, p2: 0 },
+      tricks: { p1: 2, p2: 0 },
+    });
+    expect(result.playerDeltas).toEqual({ p1: 40, p2: 20 });
+  });
+
+  it('deducts 10 points per trick deviation on incorrect prediction', () => {
+    const result = processOhHellRound(players(), {
+      bids: { p1: 3, p2: 1 },
+      tricks: { p1: 1, p2: 2 },
+    });
+    expect(result.playerDeltas).toEqual({ p1: -20, p2: -10 });
+  });
+});
