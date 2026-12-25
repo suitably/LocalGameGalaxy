@@ -3870,6 +3870,7 @@
     "shareTurnLink": "Send turn link to player",
     "chapters": "Chapters",
     "chapter": "Chapter",
+    "chapterHeading": "[Chapter {{number}} - {{author}}]",
     "noEntriesYet": "No story text written yet.",
     "copyStory": "Copy story",
     "playersTitle": "Players",
