@@ -24,6 +24,7 @@
  * becomes a guest.
  */
 import { nextHostEpoch, noteSeenEpoch, revisionOrder, rivalRun } from '../roomSync';
+import { followChannel } from '../roomMessages';
 import type { RoomRole } from '../roomPeerRegistry';
 import { adoptHost } from '../roomSnapshot';
 import { EarlyMoves, type EarlyMove } from './earlyMoves';
@@ -155,8 +156,7 @@ export class SealedRoomPeer<S, A, V> {
   setKnownKeys(keys: Readonly<Record<string, string>>): void {
     if (this.opts.watchOnly) return;
     this.devices.setKnownKeys(keys);
-    if (!this.unsubscribe) return;
-    this.enqueue(() => (this.hosting ? this.publish() : this.hello()));
+    if (this.unsubscribe) this.catchUp();
   }
 
   setRoomRole(role: RoomRole): void {
@@ -171,12 +171,15 @@ export class SealedRoomPeer<S, A, V> {
 
   start(): void {
     this.unsubscribe?.();
-    const { transport, channel } = this.opts;
-    this.unsubscribe = transport.subscribe(channel, (msg) =>
-      this.enqueue(() => this.receive(msg as SealedRoomMessage<A, V>)),
-    );
-    if (this.hosting) this.enqueue(() => this.publish());
-    else this.enqueue(() => this.hello());
+    const receive = (msg: SealedRoomMessage<A, V>) => this.enqueue(() => this.receive(msg));
+    // After an outage the host too: a guest that was back before it asked in vain (#1330).
+    this.unsubscribe = followChannel(this.opts, receive, () => this.catchUp());
+    this.catchUp();
+  }
+
+  /** Brings the room to the host's current views: the host sends them, a guest asks for them. */
+  private catchUp(): void {
+    this.enqueue(() => (this.hosting ? this.publish() : this.hello()));
   }
 
   stop(): void {
