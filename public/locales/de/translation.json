@@ -274,6 +274,7 @@
           "oil_action": "Spieler einölen"
         },
         "thief": {
+          "stolen_from": "Du hast {{name}} die Rolle gestohlen:",
           "instruction": "Ein Leben in Bequemlichkeit oder ein Leben in Macht? Wähle, wessen Existenz du heute Nacht für dich beanspruchen wirst."
         },
         "little_girl": {
@@ -343,7 +344,13 @@
         "title": "Spiel fortsetzen?",
         "message": "Ein gespeichertes Spiel wurde gefunden. Möchtest du fortfahren oder ein neues Spiel starten?",
         "round": "Runde {{round}}",
-        "phase": "Phase: {{phase}}",
+        "phases": {
+          "ROLE_REVEAL": "Rollenverteilung",
+          "NIGHT": "Nacht",
+          "DAY": "Tag",
+          "VOTING": "Dorfabstimmung",
+          "HUNTER_SHOT": "Letzter Schuss des Jägers"
+        },
         "players": "{{count}} Spieler",
         "continue_game": "Fortsetzen",
         "new_game": "Neues Spiel"
@@ -682,8 +689,8 @@
           "tip": "Schließe erst Zahlen in den Farbreihen ab, um die doppelt zählenden Bonusfelder freizuschalten."
         },
         "connected_stairs": {
-          "crossing": "11 Treppenfelder bilden eine Diagonale quer über alle Reihen. Werden wie normale Felder von links nach rechts bespielt.",
-          "scoring": "Alle angekreuzten Treppenfelder werden als 5. Wertungskategorie nach der Standard-Punktetabelle gewertet (bis zu +66 Bonuspunkte!).",
+          "crossing": "12 Treppenfelder bilden eine Diagonale quer über alle Reihen. Werden wie normale Felder von links nach rechts bespielt.",
+          "scoring": "Alle angekreuzten Treppenfelder werden als 5. Wertungskategorie nach der Standard-Punktetabelle gewertet (bis zu +78 Bonuspunkte!).",
           "tip": "Nimm Treppenfelder bevorzugt mit, um die zusätzliche 5. Wertung voll auszuschöpfen."
         },
         "connected_chains": {
@@ -741,7 +748,7 @@
         "connected_stairs": {
           "name": "Connected — Treppe",
           "badge": "5. Wertung",
-          "desc": "11 Treppenfelder bilden eine Diagonale über alle Reihen. Treppenkreuze zählen als 5. Kategorie (bis zu +66 Pkt)."
+          "desc": "12 Treppenfelder bilden eine Diagonale über alle Reihen. Treppenkreuze zählen als 5. Kategorie (bis zu +78 Pkt)."
         },
         "connected_chains": {
           "name": "Connected — Kette",
@@ -1550,6 +1557,16 @@
       "room_place": "Trage die {{sum}} auf deinem Blatt ein",
       "room_waiting": "Warte auf: {{names}}",
       "room_roll": "Alle haben eingetragen – würfeln!",
+      "combo_examples": {
+        "pair": "2 Zahlen gleich (z. B. 4-4)",
+        "two_pairs": "2× 2 Zahlen gleich (z. B. 3-3, 5-5)",
+        "triple": "3 Zahlen gleich (z. B. 8-8-8)",
+        "full_house": "3 gleiche + 2 gleiche (z. B. 7-7-7, 2-2)",
+        "four_of_a_kind": "4 Zahlen gleich (z. B. 9-9-9-9)",
+        "straight_with_seven": "5 aufeinanderfolgende mit 7 (z. B. 5-6-7-8-9)",
+        "straight_without_seven": "5 aufeinanderfolgende ohne 7 (z. B. 2-3-4-5-6, 8-9-10-11-12)",
+        "five_of_a_kind": "5 Zahlen gleich (z. B. 6-6-6-6-6)"
+      },
       "combos": {
         "none": "Nichts",
         "pair": "Zwilling (1 Paar)",
@@ -3194,7 +3211,6 @@
     "asyncMultiplayerHint": "Mehrere Runden parallel spielbar",
     "statusDrawing": "Zeichnen",
     "statusGuessing": "Raten",
-    "garticDesc": "Flüsterpost-Zeichenspiel. Satz schreiben ➔ Zeichnen ➔ Raten ➔ Zeichnen ➔ Auflösung.",
     "roomConnecting": "Verbinde mit dem Raum …",
     "liveTitle": "Live auf mehreren Geräten",
     "liveDesc": "Alle spielen gleichzeitig: Mitspieler in die Lobby einladen, der Host startet.",
@@ -3456,7 +3472,6 @@
     "waitingForGuests": "Warte auf Mitspieler...",
     "categoryDrawing": "Kategorie: Zeichnen & Raten",
     "guestWaitingPrompt": "Der Host wählt gerade ein Spiel aus.",
-    "garticDesc": "Flüsterpost-Zeichenspiel. Satz schreiben ➔ Zeichnen ➔ Raten ➔ Zeichnen ➔ Auflösung.",
     "launchGartic": "Zeichen-Stille-Post starten",
     "needMin2": "Mind. 2 Spieler nötig",
     "ready": "Bereit",
@@ -3870,6 +3885,7 @@
     "shareTurnLink": "Zug-Link an Spieler senden",
     "chapters": "Kapitel",
     "chapter": "Kapitel",
+    "chapterHeading": "[Kapitel {{number}} - {{author}}]",
     "noEntriesYet": "Es wurde noch kein Text geschrieben.",
     "copyStory": "Geschichte kopieren",
     "playersTitle": "Spieler",
@@ -4404,6 +4420,7 @@
     "ai_sync_active": "KI-Sync...",
     "browser_unsupported_fs": "Die File System Access API wird in diesem Browser nicht unterstützt. Bitte nutze Google Chrome, Microsoft Edge oder Opera für den Lite-Modus.",
     "change_local_folder": "Ordner wechseln",
+    "client_connect_slow": "Noch keine Antwort vom Host. Prüfe, ob Melodiq auf dem Host noch offen ist und beide Geräte online sind.",
     "client_connection_error": "Konnte keine Songs vom Host laden",
     "client_connection_error_desc": "Bitte stelle sicher, dass der Host verbunden ist und Songs bereitstellt.",
     "client_empty_library_title": "Keine Songs vom Host verfügbar",

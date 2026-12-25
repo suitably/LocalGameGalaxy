@@ -90,31 +90,56 @@ async function installYtDlp(job: { log: string[] }): Promise<boolean> {
   return downloadYtDlpBinary(job);
 }
 
-async function findOrInstall(job: { log: string[] }): Promise<string> {
-  let bin = await findYtDlpBin();
-  if (bin) return bin;
+/** The search for yt-dlp or its result; null when it found nothing and once the program is gone. */
+let known: Promise<string | null> | null = null;
+let installing: Promise<string> | null = null;
+
+/** The yt-dlp to run, or null. Callers at the same time share one search (#1530). */
+function lookUpYtDlp(): Promise<string | null> {
+  known ??= findYtDlpBin().then((bin) => {
+    if (!bin) known = null;
+    return bin;
+  });
+  return known;
+}
+
+export const isYtDlpInstalled = async (): Promise<boolean> => (await lookUpYtDlp()) !== null;
+
+/** yt-dlp is missing and whoever asked may not install programs on the host (#1736). */
+export class YtDlpMissingError extends Error {
+  override name = 'YtDlpMissingError';
+
+  constructor() {
+    super('yt-dlp is not installed on the server. A key with management rights can install it.');
+  }
+}
+
+async function installAndFind(job: { log: string[] }): Promise<string> {
   job.log.push('yt-dlp not found. Installing...');
   const ok = await installYtDlp(job);
   if (!ok)
     throw new Error(
       'yt-dlp installation failed. Please install yt-dlp and ffmpeg manually on the host.',
     );
-  bin = await findYtDlpBin();
+  const bin = await lookUpYtDlp();
   if (!bin) throw new Error('yt-dlp installed but not found in PATH. Restart the server.');
   job.log.push('yt-dlp installed successfully.');
   return bin;
 }
 
-/** The search for yt-dlp or its result; null after a failed one and once the program is gone. */
-let known: Promise<string> | null = null;
-
-/** The yt-dlp to run, installed when it is missing. Callers at the same time share one search. */
-export function ensureYtDlp(job: { log: string[] }): Promise<string> {
-  known ??= findOrInstall(job).catch((e: unknown) => {
-    known = null;
-    throw e;
-  });
-  return known;
+/**
+ * Path of yt-dlp; installs it first when it is missing and `mayInstallTools` is set. Callers with
+ * that right share one installation.
+ */
+export async function ensureYtDlp(job: {
+  log: string[];
+  mayInstallTools?: boolean;
+}): Promise<string> {
+  const bin = await lookUpYtDlp();
+  if (bin) return bin;
+  if (!job.mayInstallTools) throw new YtDlpMissingError();
+  installing ??= installAndFind(job).finally(() => (installing = null));
+  return installing;
 }
 
 /** Runs yt-dlp and resolves with its stdout. */

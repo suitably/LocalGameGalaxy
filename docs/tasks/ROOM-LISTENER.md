@@ -86,7 +86,7 @@ Rules:
 - A guest sends its hello again if no welcome came within 1 s (#1255): listeners from before that fix lose about 30 % of the first ones, because the message could be handled before the channel's open event. A listener drops the repeat while the guest waits, and the host page ignores it afterwards.
 - Chromium under load sometimes refuses the guest's own offer (`Fingerprint provided but no identity available`, 7 of 400 attempts with eight guests at once). That attempt ends within milliseconds and the next one follows after 1 s.
 - A guest retries a failed or lost connection after 1, 2, 4, 8 s, then every 8 s. A link that was never open slows to one attempt per 60 s after 3 failures, without giving up, and the lobby says the host is probably not in this Wi-Fi (`listenerNotice.ts`). A wrong room key looks the same to the guest.
-- Limits: 64 connections, 16 of them not yet admitted; a frame is at most 65,536 bytes (larger game messages are split by `src/lib/webrtc/qrLink/chunking.ts` before they reach the link).
+- Limits: 64 connections, 16 of them not yet admitted. Before its data channel opens, a connection counts separately: at most 16, at most 4 per source address, for at most 10 s, because one packet from any device in the network starts one. A frame is at most 65,536 bytes (larger game messages are split by `src/lib/webrtc/qrLink/chunking.ts` before they reach the link).
 - The late-joiner state stays in the host page (`peerTransport.ts`, `onPeerConnected`). The spike's state cache in the listener is not built: a guest that reloads while the host page is reloading gets the state when the host page is back.
 
 ## 4. Process and configuration

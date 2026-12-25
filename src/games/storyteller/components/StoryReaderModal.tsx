@@ -44,7 +44,10 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
   const handleCopyStory = () => {
     const header = `📖 ${title}\n${'='.repeat(title.length + 3)}\n\n`;
     const body = entries
-      .map((entry) => `[Kapitel ${entry.turnNumber} - ${entry.authorName}]\n${entry.text}`)
+      .map(({ turnNumber, authorName, text }) => {
+        const heading = { number: turnNumber, author: authorName };
+        return `${t('storyteller.chapterHeading', heading)}\n${text}`;
+      })
       .join('\n\n');
     void copy(header + body);
   };

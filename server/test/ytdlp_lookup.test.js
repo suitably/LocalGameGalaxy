@@ -16,13 +16,19 @@ test('yt-dlp is looked for once and without blocking the server (#1530)', async 
   const install = () =>
     fs.writeFileSync(
       program,
-      ['#!/bin/sh', `echo "$*" >> "${calls}"`, '[ "$1" = "--version" ] && sleep 0.3', 'exit 0'].join(
-        '\n',
-      ),
+      [
+        '#!/bin/sh',
+        `echo "$*" >> "${calls}"`,
+        '[ "$1" = "--version" ] && sleep 0.3',
+        'exit 0',
+      ].join('\n'),
       { mode: 0o755 },
     );
   const probes = () =>
-    fs.readFileSync(calls, 'utf-8').split('\n').filter((line) => line === '--version').length;
+    fs
+      .readFileSync(calls, 'utf-8')
+      .split('\n')
+      .filter((line) => line === '--version').length;
   install();
   const realPath = process.env.PATH;
   process.env.PATH = `${bin}${path.delimiter}${realPath}`;
@@ -64,5 +70,20 @@ test('yt-dlp is looked for once and without blocking the server (#1530)', async 
     install();
     assert.strictEqual(await ensureYtDlp(job), 'yt-dlp');
     assert.strictEqual(probes(), 2);
+  });
+  await t.test('who may not install programs shares the lookup, not an installation', async () => {
+    fs.rmSync(program);
+    await assert.rejects(spawnYtDlp('yt-dlp', []), /not found on the server/);
+    // no pip3, curl or wget here either: the installation fails without touching the network
+    process.env.PATH = bin;
+    const guest = { log: [] };
+    const owner = { log: [], mayInstallTools: true };
+    const [refused, failed] = await Promise.allSettled([ensureYtDlp(guest), ensureYtDlp(owner)]);
+    process.env.PATH = `${bin}${path.delimiter}${realPath}`;
+    assert.strictEqual(refused.reason.name, 'YtDlpMissingError');
+    assert.deepStrictEqual(guest.log, []);
+    assert.match(failed.reason.message, /installation failed/);
+    install();
+    assert.strictEqual(await ensureYtDlp(guest), 'yt-dlp');
   });
 });
