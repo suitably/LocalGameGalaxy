@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { flushAsync } from '../../../lib/testing/flushAsync';
 import type { SocketLike } from '../../../lib/webrtc/directLink/listenerHostLink';
 import type { DirectJoin } from '../../../lib/webrtc/logic/directJoin';
 import type { PeerConnectionLike } from '../../../lib/webrtc/qrLink/peerConnectionLike';
 import { FakeChannel } from '../../../lib/webrtc/qrLink/fakePeerConnection';
+import { flushAsync } from '../../../lib/testing/flushAsync';
 import { generateRoomKey, setRoomKey } from '../../sync';
 import { createDirectHello } from './partyDirectHello';
 import {
