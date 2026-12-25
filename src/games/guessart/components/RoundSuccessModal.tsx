@@ -60,8 +60,6 @@ export const RoundSuccessModal: React.FC<RoundSuccessModalProps> = ({
             flexDirection: 'column',
             alignItems: 'center',
             gap: 1.5,
-            maxHeight: '85vh',
-            overflowY: 'auto',
           }}
         >
           <CheckCircleRoundedIcon color="success" sx={{ fontSize: { xs: 48, sm: 60 } }} />

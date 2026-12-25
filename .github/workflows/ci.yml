@@ -113,6 +113,11 @@ jobs:
         continue-on-error: true
         run: npm run check:security
 
+      # Build tools (pkg and its tar, bundlers) shape the release files but are dev dependencies (#1743)
+      - name: Audit Including Development Dependencies (advisory)
+        continue-on-error: true
+        run: npm run check:security -- --include-dev
+
   test:
     name: Unit & Integration Tests (Vitest)
     needs: precheck
@@ -221,6 +226,27 @@ jobs:
         working-directory: server
         run: npm test
 
+  signaling-validate:
+    name: Signaling Tracker Tests
+    needs: precheck
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node & Dependencies
+        uses: ./.github/actions/setup
+        with:
+          working-directory: signaling
+          cache-dependency-path: signaling/package-lock.json
+
+      - name: Run tracker tests
+        working-directory: signaling
+        run: npm test
+
   # Not in ci-ok `needs` yet (#1615): informational until a few runs show it is stable.
   e2e-smoke:
     name: Browser Smoke Test (built app)
@@ -263,7 +289,7 @@ jobs:
 
   ci-ok:
     name: CI Quality Gate (Aggregator)
-    needs: [precheck, static-analysis, lint, test, build, server-validate]
+    needs: [precheck, static-analysis, lint, test, build, server-validate, signaling-validate]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

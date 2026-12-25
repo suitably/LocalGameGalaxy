@@ -107,6 +107,8 @@ export const TabletopSurface: React.FC<TabletopSurfaceProps> = ({
     onLongPressRelease: (widgetId, mouseX, mouseY) =>
       setContextMenuPos({ mouseX, mouseY, widgetId }),
     containerRef,
+    // The shared table fills the screen; local play and phones show the viewer's hand below it.
+    dockBelow: !isTvMode,
   });
   const trackHover = useTableKeyShortcuts(game.widgets, activeDragId, dispatch);
 
@@ -192,7 +194,8 @@ export const TabletopSurface: React.FC<TabletopSurfaceProps> = ({
           tableHeight={game.table.height}
           obscuredIds={obscuredIds}
           onFinishAnimation={(id) =>
-            dispatch({ type: 'FINISH_ANIMATION', payload: { animationId: id } })
+            // Local clean-up, also on devices that may not change the table.
+            seatDispatch({ type: 'FINISH_ANIMATION', payload: { animationId: id } })
           }
         />
       </Box>

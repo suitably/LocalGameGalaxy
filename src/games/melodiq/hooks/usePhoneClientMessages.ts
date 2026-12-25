@@ -20,7 +20,11 @@ import type {
 } from '../types';
 import { notifyCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
 import { normalizeServerUrl } from '../../../lib/url/safeUrl';
-import { setHelperActive, setHelperUrl } from '../../../lib/companion/companionSettings';
+import {
+  getHelperToken,
+  setHelperActive,
+  setHelperUrl,
+} from '../../../lib/companion/companionSettings';
 
 interface HostPlayer {
   id?: string;
@@ -164,7 +168,9 @@ export const usePhoneClientMessages = ({
         case 'helper_config': {
           const helperUrl = normalizeServerUrl(typeof data.url === 'string' ? data.url : null);
           if (helperUrl) {
-            setHelperUrl(helperUrl);
+            // A phone with a key of its own keeps its server: after the party the key would go to
+            // the host's address (#1389). Here the requests run on the host either way.
+            if (!getHelperToken()) setHelperUrl(helperUrl);
             setHelperActive(true);
             notifyCompanionSettingsChanged();
           }

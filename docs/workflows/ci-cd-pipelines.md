@@ -77,8 +77,9 @@ flowchart LR
     precheck --> test["Job: test<br/>(vitest + annotations)"]
     precheck --> build["Job: build<br/>(tsc + vite -> dist)"]
     precheck --> server["Job: server-validate<br/>(tsc & server tests)"]
+    precheck --> signaling["Job: signaling-validate<br/>(tracker tests)"]
 
-    static & lint & test & build & server --> ciok["Job: ci-ok<br/>(Aggregator Gate)"]
+    static & lint & test & build & server & signaling --> ciok["Job: ci-ok<br/>(Aggregator Gate)"]
     build & ciok --> deploy["Job: deploy-cloudflare<br/>(Production / Preview)"]
 ```
 
@@ -119,7 +120,7 @@ In `suitably/LocalGameGalaxy` a missing `DOCKERHUB_USERNAME`/`DOCKERHUB_TOKEN` (
 
 - Every job runs on a concrete runner image: `ubuntu-24.04`, `ubuntu-24.04-arm` and `macos-15` (arm64 server binary), plus `windows-2022` and `macos-15-intel` for the smoke tests of the cross-built server binaries (#591). No `*-latest` labels, so an image switch never silently changes Node, Java or system tools. Docker `latest` tags are unrelated and stay.
 - `tools/wrangler/package.json` holds the exact wrangler version (with its lockfile, installed by nothing). `ci.yml` and `deploy-push-relay.yml` read it into `wranglerVersion`; Dependabot updates it (`/tools/wrangler` entry), and a bump redeploys the push relay.
-- Actions are pinned by commit SHA (Dependabot keeps them current).
+- Actions are pinned by commit SHA (Dependabot keeps them current). This also holds for the push relay template `server/cloudflare-push-relay/.github/workflows/`, which users clone (own Dependabot entry and hygiene rule, #1487).
 - Dependabot skips semver-major updates of `eslint`, `@eslint/js`, `@mui/*` and `@types/node` (`ignore` in `.github/dependabot.yml`). A Capacitor major must move all `@capacitor/*` packages and `android/` together (#965).
 
 ---
@@ -132,7 +133,7 @@ Cleans up preview environments and deployments in Cloudflare once a PR is closed
   - `pull_request`: `types: [closed]` (runs on merge or PR closure).
   - `workflow_dispatch`: Manual trigger with `delete_all` option to purge all historical preview deployments.
 - **Actions**:
-  - Executes `scripts/cleanup-cloudflare-previews.mjs`.
+  - Executes `scripts/cleanup-cloudflare-previews.mjs`. The branch name never reaches a shell, and wrangler has the version of `tools/wrangler/package.json` (#1546).
   - Deletes Worker Previews (`/workers/workers/nexumia/previews/<branch>`) and legacy Pages deployments.
   - Updates the PR comment to indicate the preview environment has been cleaned up.
 
@@ -169,7 +170,7 @@ Added for #592. How users verify an artefact: [operations/verify-release-artifac
 
 - **Build provenance:** `actions/attest-build-provenance` (pinned by SHA) attests every release asset before upload (`nexumia.apk`, all server archives, the SBOMs) and every pushed image digest in `docker-publish.yml`, once per registry (`index.docker.io/nexumia/…` and `ghcr.io/suitably/…`, `push-to-registry: true`). Attesting jobs get `id-token: write` and `attestations: write`; only those jobs.
 - **GHCR:** `docker-publish.yml` logs in to `ghcr.io` with `GITHUB_TOKEN` (`packages: write`) and pushes the same tags as Docker Hub. A new GHCR package starts private; the maintainer makes `nexumia-server` and `galaxy-signaling` public once.
-- **Dependency audit:** `scripts/check-audit.mjs` (`npm run check:security`) runs `npm audit --omit=dev --json` in the root, `server/` and `signaling/` and fails on high or critical advisories. Pure logic: `scripts/lib/audit.mjs` (tests in `scripts/lib/audit.test.mjs`). Blocking in the `release.yml` `gates` job (tag and manual runs), advisory in `ci.yml`.
+- **Dependency audit:** `scripts/check-audit.mjs` (`npm run check:security`) runs `npm audit --omit=dev --json` in the root, `server/` and `signaling/` and fails on high or critical advisories. Pure logic: `scripts/lib/audit.mjs` (tests in `scripts/lib/audit.test.mjs`). Blocking in the `release.yml` `gates` job (tag and manual runs), advisory in `ci.yml`. `--include-dev` adds the development dependencies, so the build tools that produce the release files (`@yao-pkg/pkg`, bundlers) are seen too; `ci.yml` runs that variant as a second advisory step (#1743).
 - **Allow-list:** `scripts/audit-allowlist.json` → `advisories: [{ id, package?, reason, expires }]`. `id` is the GHSA id (or the npm advisory number), `package` narrows it, `reason` says why the risk is accepted, `expires` (`YYYY-MM-DD`) is the last day the entry counts. Expired entries block again and print a warning; entries that match nothing print a warning so they get removed. Add an entry only by maintainer decision, in its own PR.
 
 ### 2.6 Changelog Release PR & Tag (`changelog-release.yml`)
@@ -246,7 +247,7 @@ The `main` branch is protected via a repository ruleset (`.github/rulesets/main.
 - **Pull Request Required**: Direct pushes to `main` are restricted; code enters through reviewed and tested PRs.
 - **Required Status Checks**:
   1. `Deterministic Prechecks (no install)`: Repository hygiene, actionlint, i18n parity, test:scripts, `reuse lint` (`fsfe/reuse-action`) and `npm run check:licences` ([dependencies](../tech/dependencies.md)).
-  2. `CI Quality Gate (Aggregator)`: Single immutable aggregator check verifying that `static-analysis`, `lint`, `test`, `build`, and `server-validate` all completed successfully. `test` runs Vitest and `npm run test:tts-compat`.
+  2. `CI Quality Gate (Aggregator)`: Single immutable aggregator check verifying that `static-analysis`, `lint`, `test`, `build`, `server-validate` and `signaling-validate` all completed successfully. `test` runs Vitest and `npm run test:tts-compat`.
 - **Non-Fast-Forward Blocked**: Force pushes and branch deletions are disabled.
 
 ---

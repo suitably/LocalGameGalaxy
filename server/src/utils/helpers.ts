@@ -1,23 +1,7 @@
-import { networkInterfaces } from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
 import sanitize from 'sanitize-filename';
 import { serverConfig } from '../config';
-
-export const getLocalIp = (): string => {
-  const nets = networkInterfaces();
-  for (const name of Object.keys(nets)) {
-    const netList = nets[name];
-    if (netList) {
-      for (const net of netList) {
-        if (net.family === 'IPv4' && !net.internal) {
-          return net.address;
-        }
-      }
-    }
-  }
-  return 'localhost';
-};
 
 export const sanitizeFilename = (str: string): string => {
   return sanitize(str).replace(/\s+/g, ' ').trim();
@@ -83,4 +67,15 @@ export const resolveSecureTarget = (target: string, allowedDirs: string[]): stri
   const existing = closestExisting(safePath);
   if (!isInsideDir(existing, dir)) return safePath; // `dir` itself is missing
   return resolveSecurePath(existing, allowedDirs) ? safePath : null;
+};
+
+/** A whole number from a query string within `min` and `max`; `fallback` when it is none. */
+export const clampInt = (
+  raw: string | undefined,
+  fallback: number,
+  min: number,
+  max: number,
+): number => {
+  const parsed = parseInt(raw ?? '', 10);
+  return Number.isNaN(parsed) ? fallback : Math.min(Math.max(parsed, min), max);
 };
