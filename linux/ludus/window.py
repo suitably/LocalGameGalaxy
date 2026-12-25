@@ -1,6 +1,6 @@
 """The main window: server state, songs and the Open Game button."""
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
-from phosh_toolkit import tasks
+from phosh_toolkit import network, tasks
 
 from ludus import NAME, demo, downloads, game_launcher, library
 from ludus.downloads_monitor import DownloadsMonitor
@@ -106,6 +106,10 @@ class Window(Adw.ApplicationWindow):
         self._monitor = DownloadsMonitor(self, supervisor)
         self._monitor.connect("changed", lambda *_: self._refresh_songs())
         supervisor.connect("changed", lambda *_: self._refresh())
+        self._network = network.Watcher()
+        self._network.connect("changed", lambda *_: self._refresh_address())
+        # A new address in the same network may send no signal.
+        self.connect("notify::is-active", lambda *_: self._refresh_address())
         self._refresh()
 
     def show_toast(self, text):
@@ -123,19 +127,22 @@ class Window(Adw.ApplicationWindow):
         self._switch.set_active(state in (State.STARTING, State.RUNNING))
         self._switch.handler_unblock(self._switch_handler)
         self._headline.show_state(state)
-        if not running:
-            address = ""
-        elif demo.active():
-            address = demo.ADDRESS
-        else:
-            address = links.lan_url(supervisor.launch.port)
-        self._address.set_subtitle(address)
-        self._address.set_visible(bool(address))
+        self._refresh_address()
         self._open.set_sensitive(running)
         self._banner.set_title(supervisor.error)
         self._banner.set_revealed(state is State.FAILED)
         self._refresh_songs()
         self._refresh_rooms(running)
+
+    def _refresh_address(self):
+        if self._supervisor.state is not State.RUNNING:
+            address = ""
+        elif demo.active():
+            address = demo.ADDRESS
+        else:
+            address = links.lan_url(self._supervisor.launch.port)
+        self._address.set_subtitle(address)
+        self._address.set_visible(bool(address))
 
     def _refresh_songs(self):
         if demo.active():
