@@ -3484,6 +3484,7 @@
     "confirmEndGameTitle": "Spiel beenden?",
     "confirmEndGameDesc": "Möchtest du das aktuelle Spiel für alle verbundenen Spieler abbrechen und zum Party-Raum zurückkehren?",
     "confirmEndGameNames": "Das Spiel endet auch für {{names}}.",
+    "confirmReplaceGame": "Das laufende Spiel endet und das neue startet.",
     "confirmEndTitle": "Spiel wirklich beenden?",
     "confirmEndDesc": "Das aktuelle Zeichen-Stille-Post Spiel wird für alle verbundenen Spieler abgebrochen und alle kehren zum Party-Raum zurück.",
     "shareLobby": "Party-Raum teilen",
