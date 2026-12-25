@@ -33,6 +33,7 @@ python.install_sources(
   'ludus/server/__init__.py',
   'ludus/server/client.py',
   'ludus/server/command.py',
+  'ludus/server/interfaces.py',
   'ludus/server/links.py',
   'ludus/server/output.py',
   'ludus/server/supervisor.py',
