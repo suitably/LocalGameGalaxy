@@ -76,7 +76,7 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
     },
     [setSnapshot],
   );
-  const { noteJoined } = useGuessArtSeats(game, applySnapshot);
+  const { noteJoined } = useGuessArtSeats(game, language, applySnapshot);
 
   // Subscribe to ephemeral mailbox and track active screen game
   useEffect(() => {
