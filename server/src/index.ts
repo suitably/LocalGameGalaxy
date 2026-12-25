@@ -22,11 +22,8 @@ const listenerSettings = roomListenerSettings();
 const roomListener = listenerSettings ? new RoomListener(listenerSettings) : null;
 
 const config: ServerConfig = {
-  port,
   roomListenerInfo: () => roomListener?.info ?? null,
   activePlugins,
-  enableTunnel,
-  musicDir: process.env.MUSIC_DIR,
   allowedOrigins: process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',') : undefined,
 };
 
