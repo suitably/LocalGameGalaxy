@@ -73,7 +73,6 @@ export const ScoreBoard: React.FC<ScoreBoardProps> = ({
             mb: 3,
             color: 'primary.text',
             fontSize: { xs: '2rem', md: '3.5rem' },
-            textTransform: 'uppercase',
           }}
         >
           {t('melodiq.scoreboard.session_results')}

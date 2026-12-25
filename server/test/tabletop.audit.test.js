@@ -7,7 +7,7 @@ const path = require('node:path');
 test('tabletop audit', async (t) => {
   const { serverConfig } = require('../dist/config.js');
   const { createGalaxyServer } = require('../dist/core/app.js');
-  const { isPublicImageUrl } = require('../dist/plugins/tabletop/services/workshopAssets.js');
+  const { publicImages } = require('../dist/plugins/tabletop/services/publicImageFetch.js');
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tabletop-audit-'));
   serverConfig.tabletopDirectories = [dir];
@@ -39,9 +39,9 @@ test('tabletop audit', async (t) => {
   await t.test(
     'LS-13 the whole IPv6 link-local range fe80::/10 is rejected for stored images',
     () => {
-      assert.strictEqual(isPublicImageUrl('http://[fe80::1]/a.png'), false);
+      assert.strictEqual(publicImages.isPublicUrl('http://[fe80::1]/a.png'), false);
       for (const host of ['fe90::1', 'fea0::1', 'febf::1']) {
-        assert.strictEqual(isPublicImageUrl(`http://[${host}]/a.png`), false, host);
+        assert.strictEqual(publicImages.isPublicUrl(`http://[${host}]/a.png`), false, host);
       }
     },
   );

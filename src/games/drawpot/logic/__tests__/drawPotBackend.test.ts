@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   applyOp,
   createState,
+  LIMITS,
   makeAssignments,
   validateCreateInput,
   type RandomInt,
@@ -90,6 +91,21 @@ describe('applyOp draw (pot mode)', () => {
     for (let i = 0; i < 3; i++)
       state = applyOp(state, { op: 'draw', participantId: P1 }, 1, first).next as DrawPotState;
     expect(state.draws.map((d) => d.label)).toEqual(['A', 'A', 'A']);
+  });
+
+  it('limits the draws of a pot that never runs empty (#1537)', () => {
+    let state = pot(['A'], { removeDrawn: false, maxDrawsPerParticipant: null });
+    state = applyOp(state, { op: 'draw', participantId: P1 }, 1, first).next as DrawPotState;
+    state = { ...state, draws: Array.from({ length: LIMITS.maxDraws - 1 }, () => state.draws[0]) };
+    const last = applyOp(state, { op: 'draw', participantId: P2 }, 1, first);
+    expect(last.status).toBe(200);
+    const refused = applyOp(
+      last.next as DrawPotState,
+      { op: 'draw', participantId: 'participant-3' },
+      1,
+      first,
+    );
+    expect(refused).toEqual({ status: 409, body: { error: 'full' } });
   });
 
   it('enforces the per-participant limit and returns earlier draws', () => {
