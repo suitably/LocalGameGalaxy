@@ -4,6 +4,7 @@ import type { StoredFolderHandle } from '../db';
 // In-memory stand-in for the Dexie tables used by folderSync.
 const mem = vi.hoisted(() => ({
   songs: [] as { id: string; folderId?: string; fileName: string }[],
+  files: [] as { id: string }[],
   folders: [] as { id: string; name: string; updatedAt: number; handle: unknown }[],
 }));
 
@@ -12,13 +13,22 @@ vi.mock('../db', () => ({
     songs: {
       where: (field: 'folderId') => ({
         equals: (value: string) => ({
-          delete: async () => {
-            mem.songs = mem.songs.filter((s) => s[field] !== value);
-          },
+          primaryKeys: async () => mem.songs.filter((s) => s[field] === value).map((s) => s.id),
         }),
       }),
+      bulkDelete: async (ids: string[]) => {
+        mem.songs = mem.songs.filter((s) => !ids.includes(s.id));
+      },
       bulkPut: async (rows: typeof mem.songs) => {
         mem.songs.push(...rows);
+      },
+    },
+    songFiles: {
+      bulkDelete: async (ids: string[]) => {
+        mem.files = mem.files.filter((f) => !ids.includes(f.id));
+      },
+      bulkPut: async (rows: typeof mem.files) => {
+        mem.files.push(...rows);
       },
     },
     folders: {
@@ -51,7 +61,10 @@ vi.mock('../deviceSong', async () => {
       extra: { id: string; folderId?: string; addedAt: number },
     ) => {
       if (fileName.includes('broken')) throw new Error('unreadable score');
-      return { ...extra, fileName, title: fileName, artist: '', baseBpm: 120 };
+      return {
+        song: { ...extra, fileName, title: fileName, artist: '', baseBpm: 120 },
+        file: { id: extra.id },
+      };
     },
   };
 });
@@ -61,7 +74,6 @@ import {
   removeFolder,
   resyncAllFolders,
   supportsDirectoryPicker,
-  syncFilesFromInput,
 } from '../folderSync';
 
 const fakeFile = (name: string): File => new File([new Uint8Array([1, 2, 3])], name);
@@ -99,12 +111,12 @@ const dir = (name: string, children: (string | FakeDir)[], path = name): FakeDir
 const setPicker = (picker?: unknown) =>
   vi.stubGlobal('window', picker ? { showDirectoryPicker: picker } : {});
 
-const asFileList = (files: File[]) => files as unknown as FileList;
 const asHandle = (d: FakeDir) => d as unknown as FileSystemDirectoryHandle;
 const names = () => mem.songs.map((s) => s.fileName).sort();
 
 beforeEach(() => {
   mem.songs = [];
+  mem.files = [];
   mem.folders = [];
   setPicker();
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -120,36 +132,6 @@ describe('supportsDirectoryPicker', () => {
     expect(supportsDirectoryPicker()).toBe(false);
     setPicker(() => undefined);
     expect(supportsDirectoryPicker()).toBe(true);
-  });
-});
-
-describe('syncFilesFromInput (webkitdirectory fallback)', () => {
-  it('imports only supported score files and counts parse errors as skipped', async () => {
-    const result = await syncFilesFromInput(
-      asFileList([
-        fakeFile('a.musicxml'),
-        fakeFile('b.MID'),
-        fakeFile('notes.txt'),
-        fakeFile('cover.png'),
-        fakeFile('broken.xml'),
-        fakeFile('c.gp'),
-      ]),
-    );
-    expect(result.imported.map((s) => s.fileName)).toEqual(['a.musicxml', 'b.MID', 'c.gp']);
-    expect(result.skipped).toBe(1);
-    expect(names()).toEqual(['a.musicxml', 'b.MID', 'c.gp']);
-    expect(result.imported.every((s) => s.folderId === undefined)).toBe(true);
-  });
-
-  it('writes nothing for an empty or unsupported selection', async () => {
-    const result = await syncFilesFromInput(asFileList([fakeFile('readme.md')]));
-    expect(result).toEqual({ imported: [], skipped: 0 });
-    expect(mem.songs).toEqual([]);
-  });
-
-  it('assigns a unique id to every imported song', async () => {
-    const result = await syncFilesFromInput(asFileList([fakeFile('a.xml'), fakeFile('b.xml')]));
-    expect(new Set(result.imported.map((s) => s.id)).size).toBe(2);
   });
 });
 
@@ -191,6 +173,26 @@ describe('pickAndSyncFolder', () => {
     expect(mem.folders[0].id).toBe(firstId);
     // old.xml is gone, the other folder's song stays
     expect(names()).toEqual(['keep.xml', 'new.xml', 'other.xml']);
+    expect(mem.files).toHaveLength(2);
+  });
+
+  it('keeps two different folders with the same name apart (#1630)', async () => {
+    pick(dir('Scores', ['first.xml'], '/disk-a/Scores'));
+    await pickAndSyncFolder();
+    pick(dir('Scores', ['second.xml'], '/disk-b/Scores'));
+    await pickAndSyncFolder();
+
+    expect(names()).toEqual(['first.xml', 'second.xml']);
+    expect(mem.folders.map((f) => (f.handle as FakeDir).path)).toEqual([
+      '/disk-a/Scores',
+      '/disk-b/Scores',
+    ]);
+    expect(new Set(mem.songs.map((s) => s.folderId)).size).toBe(2);
+
+    pick(dir('Scores', ['second-new.xml'], '/disk-b/Scores'));
+    await pickAndSyncFolder();
+    expect(names()).toEqual(['first.xml', 'second-new.xml']);
+    expect(mem.folders).toHaveLength(2);
   });
 
   it('keeps two different folders with the same name apart (#1630)', async () => {
@@ -306,8 +308,10 @@ describe('removeFolder', () => {
       { id: 's2', folderId: 'f2', fileName: 'two.xml' },
       { id: 's3', fileName: 'loose.xml' },
     ];
+    mem.files = mem.songs.map(({ id }) => ({ id }));
     await removeFolder('f1');
     expect(mem.folders.map((f) => f.id)).toEqual(['f2']);
     expect(names()).toEqual(['loose.xml', 'two.xml']);
+    expect(mem.files.map((f) => f.id)).toEqual(['s2', 's3']);
   });
 });

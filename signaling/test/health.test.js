@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import { createSignalingServer } from '../src/server.js';
 
@@ -33,6 +34,9 @@ for (const path of ['/health', '/api/health']) {
 test('GET / describes the tracker', async () => {
   const body = await (await get('/')).json();
   assert.equal(body.protocol, 'bittorrent-tracker-ws');
+  // the release, not a number of its own (#1751)
+  const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(body.version, version);
 });
 
 test('GET /stats is still answered by the tracker', async () => {

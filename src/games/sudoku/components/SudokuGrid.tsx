@@ -7,6 +7,7 @@ import { alpha, Box, Typography, useTheme } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { SudokuCell, SudokuGridData } from '../logic/types';
 import { onHover } from '../../../lib/hover';
+import { transitionOf } from '../../../lib/motion';
 
 /** What a screen reader says about a cell, beyond its position. */
 function cellLabelKey(cell: SudokuCell): string {
@@ -169,7 +170,7 @@ const SudokuGridView: React.FC<SudokuGridProps> = ({
                   borderRight,
                   borderBottom,
                   cursor: 'pointer',
-                  transition: 'background-color 0.1s ease',
+                  transition: transitionOf(['background-color']),
                   ...onHover({
                     filter: 'brightness(1.2)',
                   }),
