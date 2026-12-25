@@ -61,7 +61,7 @@ class FakeMqttClient {
   }
   /** Passes a message on, if this client subscribed to its topic. */
   receive({ topic, payload }: BrokerMessage): void {
-    if (!this.topics.has(topic)) return;
+    if (!this.connected || !this.topics.has(topic)) return;
     const handled = new Promise<void>((done) => setTimeout(done, fakeBroker.latencyMs))
       .then(() => Promise.all(this.emit('message', topic, wire(payload))))
       .finally(() => inFlight.delete(handled));
@@ -73,6 +73,12 @@ class FakeMqttClient {
     cb?.();
     if (fakeBroker.live) for (const client of fakeBroker.clients) client.receive(message);
     return this;
+  }
+  /** Cuts or restores the internet of this device; the broker forgets who was gone. */
+  setOnline(online: boolean): void {
+    this.connected = online;
+    if (!online) this.topics.clear();
+    this.emit(online ? 'connect' : 'close');
   }
   /** Returns what the handlers return; async ones are done when that resolves. */
   emit(event: string, ...args: unknown[]): unknown[] {
@@ -109,10 +115,7 @@ export const fakeBroker = {
   },
   /** Cuts or restores the internet of every device. */
   setOnline(online: boolean): void {
-    for (const client of this.clients) {
-      client.connected = online;
-      client.emit(online ? 'connect' : 'close');
-    }
+    for (const client of this.clients) client.setOnline(online);
   },
   /** Delivers a raw payload on `topic` to every client, as the broker would. */
   deliver(topic: string, payload: string): void {

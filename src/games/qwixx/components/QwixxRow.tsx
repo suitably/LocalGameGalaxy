@@ -2,9 +2,11 @@ import React from 'react';
 import { Box, Paper } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import StarIcon from '@mui/icons-material/StarRounded';
+import { useTranslation } from 'react-i18next';
 import type { RowColor, RowState, SheetRowDefinition, QwixxSheetType } from '../logic/types';
 import { getLockNumbers, hasLockBonus } from '../logic/qwixxReducer';
 import { buildRowSegments, isCellClickable, splitSegmentsIntoLines } from '../logic/rowLayout';
+import { rowLabel } from './cellLabel';
 import { QwixxCell } from './QwixxCell';
 import { QwixxLockButton } from './QwixxLockButton';
 import { getRowTone } from './rowTone';
@@ -65,6 +67,7 @@ export const QwixxRow: React.FC<QwixxRowProps> = ({
   dense: denseSheet = false,
 }) => {
   const theme = useTheme();
+  const { t } = useTranslation();
   const isBonusRow = !!rowDef.isBonusRow;
   const isMulti = new Set(rowDef.cells.map((c) => c.color)).size > 1;
   const hasModifier = rowDef.cells.some((c) => !!c.bonusEffect || !!c.isDouble || !!c.chainId);
@@ -95,6 +98,8 @@ export const QwixxRow: React.FC<QwixxRowProps> = ({
 
   return (
     <Paper
+      role="group"
+      aria-label={rowLabel(t, rowDef, isMulti)}
       elevation={0}
       sx={{
         bgcolor: background,

@@ -99,8 +99,17 @@ export const PITCH_TOLERANCE_CENTS = 80;
 /** Signed deviation of a played or sung pitch (fractional MIDI) from the written one, in cents. */
 export const centsOff = (pitch: number, target: number) => Math.round((pitch - target) * 100);
 
-export const onPitch = (pitch: number, target: number) =>
+const onPitch = (pitch: number, target: number) =>
   Math.abs(centsOff(pitch, target)) <= PITCH_TOLERANCE_CENTS;
+
+/** A freestyle note of a karaoke `.txt`: shown, but never judged or waited for (as in Melodiq). */
+export const isUnscored = (n: StageNote) => n.ultrastar === 'freestyle';
+
+/** A rap note of a karaoke `.txt`: its written pitch means nothing, any detected voice counts. */
+export const isRap = (n: StageNote) => n.ultrastar === 'rap' || n.ultrastar === 'goldenRap';
+
+/** Whether a voice at `pitch` sings the note. */
+export const singsNote = (pitch: number, n: StageNote) => isRap(n) || onPitch(pitch, n.pitch);
 
 /** Sung note: share of its length held on pitch. */
 export const pitchJudgement = (fraction: number): Judgement =>
@@ -122,7 +131,7 @@ export function pendingNotes(
   for (let i = loop ? lowerBound(notes, loop.from) : 0; i < notes.length; i++) {
     const n = notes[i];
     if (loop && n.t >= loop.to) break;
-    if (n.judged || (needsStart && n.started)) continue;
+    if (n.judged || isUnscored(n) || (needsStart && n.started)) continue;
     if (t0 === null) t0 = n.t;
     if (n.t > t0 + 1e-6) break;
     out.push(n);

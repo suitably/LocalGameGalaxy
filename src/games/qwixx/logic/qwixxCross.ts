@@ -243,11 +243,12 @@ export function crossNumber(
           }
         }
       } else if (bonusCell.bonusEffect.type === 'shield') {
-        // Gain an active shield to absorb future misses
-        updatedSheet = {
-          ...updatedSheet,
-          shields: (updatedSheet.shields || 0) + 1,
-        };
+        // Gain an active shield to absorb future misses, unless it only replaces a used one
+        const debt = updatedSheet.shieldDebt || 0;
+        updatedSheet =
+          debt > 0
+            ? { ...updatedSheet, shieldDebt: debt - 1 }
+            : { ...updatedSheet, shields: (updatedSheet.shields || 0) + 1 };
       }
     }
   }
@@ -256,10 +257,11 @@ export function crossNumber(
   if (currentSheetType === 'bonus' && isAlreadyCrossed) {
     const effect = cell?.bonusEffect;
     if (effect?.type === 'shield') {
-      updatedSheet = {
-        ...updatedSheet,
-        shields: Math.max(0, (updatedSheet.shields || 0) - 1),
-      };
+      const shields = updatedSheet.shields || 0;
+      updatedSheet =
+        shields > 0
+          ? { ...updatedSheet, shields: shields - 1 }
+          : { ...updatedSheet, shieldDebt: (updatedSheet.shieldDebt || 0) + 1 };
     } else if (effect?.type === 'partner_cross') {
       const key = `${color}:${number}`;
       const added = updatedSheet.partnerCrosses?.[key];
