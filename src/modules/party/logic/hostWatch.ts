@@ -64,7 +64,11 @@ export class HostWatch {
   private replaced: { id: string; at: number } | undefined;
   private readonly handedBack = new Set<string>();
   private absence: HostAbsence | undefined;
-  private readonly formerMembers: readonly string[];
+  /**
+   * Who was in the room when this device was last here, if it opens the room without them: one of
+   * them may host it by now.
+   */
+  formerMembers: readonly string[] = [];
   /** When this device met the first host of a room it did not know. */
   private metFirstHostAt: number | undefined;
   /** Two hosts were there when this device arrived: its user has to choose. */
@@ -74,18 +78,9 @@ export class HostWatch {
   /** The page of the host whose own state this device has. */
   private statedBy: Speaker | undefined;
 
-  /**
-   * `aliveAt`: when this device was last here for the others, before a reload. `formerMembers`: who
-   * was in the room then, if this device opens it without them; one of them may host it by now.
-   */
-  constructor(
-    myId: () => string,
-    now: number,
-    aliveAt = now,
-    formerMembers: readonly string[] = [],
-  ) {
+  /** `aliveAt`: when this device was last here for the others, before a reload. */
+  constructor(myId: () => string, now: number, aliveAt = now) {
     this.myId = myId;
-    this.formerMembers = formerMembers;
     this.hearing = { since: now, last: now };
     this.spokeAt = aliveAt;
   }

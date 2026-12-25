@@ -336,11 +336,10 @@ class UniversalPartyManager {
     this.currentRoomState = state;
     this.subscribeToParty(roomId);
     // Somebody else hosted it last: if that host is still here, this device follows it.
-    if (hostedByOther)
-      this.watch = this.newWatch(
-        0,
-        last?.players.map((p) => p.id),
-      );
+    if (hostedByOther) {
+      this.watch = this.newWatch(0);
+      this.watch.formerMembers = last?.players.map((p) => p.id) ?? [];
+    }
     this.publishPartyState(state);
     this.startPresenceHeartbeat(roomId, hostPlayer);
 
@@ -565,8 +564,8 @@ class UniversalPartyManager {
   }
 
   /** `aliveAt`: when this device was last here for the others. */
-  private newWatch(aliveAt: number, formerMembers?: readonly string[]): HostWatch {
-    return new HostWatch(() => this.getMyPlayerId(), Date.now(), aliveAt, formerMembers);
+  private newWatch(aliveAt: number): HostWatch {
+    return new HostWatch(() => this.getMyPlayerId(), Date.now(), aliveAt);
   }
 
   /** The signed ping of another player; `from` is `null` where nothing can be proven. */
