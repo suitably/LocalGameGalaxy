@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAsyncResource } from '../../../hooks/useAsyncResource';
 import { companionRequest, jsonBody } from '../../../lib/companion/companionHttp';
+import { companionErrorText } from '../../../lib/companion/companionErrorText';
 import { CompanionRequestError } from '../../../lib/companion/companionRequest';
 import {
   getHelperToken,
@@ -52,6 +54,7 @@ function assertConnected(): void {
 const NO_KEYS: ApiKey[] = [];
 
 export function useServerApiKeys() {
+  const { t } = useTranslation();
   // Read on every render; `server_connection_updated` re-renders through `reload` (#846).
   const active = isHelperActive() && Boolean(getHelperToken());
   const keyList = useAsyncResource<KeysResult | null>(active ? fetchKeyList : null, null);
@@ -67,9 +70,7 @@ export function useServerApiKeys() {
         : (keyList.data?.status ?? 'idle');
   const error =
     loadStatus === 'error'
-      ? keyList.error instanceof Error
-        ? keyList.error.message
-        : 'Unknown connection error'
+      ? companionErrorText(t, keyList.error, t('server.admin.error_unknown_connection'))
       : '';
 
   const change = async (path: string, init: RequestInit) => {
