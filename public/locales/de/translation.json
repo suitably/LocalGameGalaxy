@@ -661,6 +661,9 @@
       "longo_desc": "Schlusszahlen brauchen 6 Kreuze davor (+1 Bonus). Weiße Würfelsumme = Glückszahl ➔ Freies Kreuz in der Reihe mit den wenigsten Kreuzen!",
       "longo_short_desc": "Weiße Summe = Glückszahl ➔ Freies Kreuz in Reihe mit wenigsten Kreuzen",
       "lucky_numbers": "Glückszahlen",
+      "cell_double": "zählt doppelt",
+      "extra_box": "Zusatzkästchen",
+      "row_no": "Reihe {{no}}",
       "chains_title": "Ketten-Modus:",
       "chains_desc": "Verbundene Ketten (🔗1 bis 🔗6) kreuzen beim Markieren sofort das Partnerfeld in der anderen Reihe mit an.",
       "rules": {

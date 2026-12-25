@@ -661,6 +661,9 @@
       "longo_desc": "Lock numbers need 6 crosses before them (+1 bonus). White dice sum = Lucky Number ➔ Free cross in row with fewest crosses!",
       "longo_short_desc": "White dice sum = Lucky Number ➔ Free cross in row with fewest crosses",
       "lucky_numbers": "Lucky numbers",
+      "cell_double": "counts twice",
+      "extra_box": "extra box",
+      "row_no": "Row {{no}}",
       "chains_title": "Chains mode:",
       "chains_desc": "Connected chain links (🔗1 to 🔗6) immediately cross the linked partner field in the other row when marked.",
       "rules": {
