@@ -24,7 +24,6 @@
     "check:budget": "node scripts/check-component-budget.js",
     "check:architecture": "node scripts/check-architecture.mjs",
     "check:architecture:diff": "node scripts/check-architecture.mjs --diff",
-    "check:architecture:strict": "node scripts/check-architecture.mjs --strict",
     "check:duplicates": "jscpd src/ --config .jscpd.json",
     "check:lint-budget": "node scripts/check-lint-budget.mjs",
     "check:hygiene": "node scripts/check-repo-hygiene.mjs",

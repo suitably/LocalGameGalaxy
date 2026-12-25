@@ -1,0 +1,1 @@
+- **Companion server: room relay** (#1534): the public relay keeps at most 500 rooms with 64 players and 64 KiB of state each, so nobody can fill the server's memory through it.

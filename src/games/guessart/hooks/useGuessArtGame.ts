@@ -96,11 +96,10 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
             guessArtPublisher.received(gameId);
             if (importResult.ahead) guessArtPublisher.request(gameId); // repairs what the broker keeps
             if (importResult.updated) {
-              await guessArtNotificationService.notifyAfterRemoteImport(
-                importResult,
-                timestamp,
-                gameId,
-              );
+              // Not awaited: without a service worker it may never end, and the next state waits (#1489).
+              guessArtNotificationService
+                .notifyAfterRemoteImport(importResult, timestamp, gameId)
+                .catch((err) => console.warn('[useGuessArtGame] Notification failed:', err));
             }
 
             noteJoined(importResult.joined);

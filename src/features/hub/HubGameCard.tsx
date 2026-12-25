@@ -12,6 +12,8 @@ interface HubGameCardProps {
   /** The section's heading already names the area: phones leave the label out (#1378). */
   underAreaHeading?: boolean;
   onOpen: () => void;
+  /** Level of the tile title: one below the section heading, `h2` where a section has none. */
+  titleLevel?: 'h2' | 'h3';
   /** A second action below the tile (the party room's "Join a room"). */
   footer?: React.ReactNode;
 }
@@ -21,6 +23,7 @@ export const HubGameCard: React.FC<HubGameCardProps> = ({
   game,
   area,
   underAreaHeading = false,
+  titleLevel = 'h3',
   onOpen,
   footer,
 }) => {
@@ -74,7 +77,7 @@ export const HubGameCard: React.FC<HubGameCardProps> = ({
                 {t(area.labelKey)}
               </Typography>
             </Box>
-            <Typography variant="h5" component="h2">
+            <Typography variant="h5" component={titleLevel}>
               {t(game.titleKey, game.title)}
             </Typography>
             <Typography
