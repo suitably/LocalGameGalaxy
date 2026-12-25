@@ -1,7 +1,7 @@
 import React from 'react';
 import { Box, Typography, Button } from '@mui/material';
-import PetsIcon from '@mui/icons-material/PetsRounded';
 import { useTranslation } from 'react-i18next';
+import { RoleHeroIcon } from '../RoleIcon';
 import type { Player, NightAction } from '../../logic/types';
 
 interface RoleViewProps {
@@ -15,7 +15,7 @@ export const WolfdogView: React.FC<RoleViewProps> = ({ onAction, instruction }) 
   const { t } = useTranslation();
   return (
     <Box textAlign="center">
-      <PetsIcon sx={{ fontSize: 80, color: 'primary.text', mb: 2 }} />
+      <RoleHeroIcon role="WOLFDOG" color="primary.text" spaceBelow />
       <Typography variant="h5">{t('games.werewolf.roles.WOLFDOG')}</Typography>
       <Typography variant="body1" sx={{ mb: 3 }}>
         {instruction || t('games.werewolf.ui.wolfdog.instruction')}
