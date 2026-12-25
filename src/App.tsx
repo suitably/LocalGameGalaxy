@@ -8,7 +8,7 @@ import { MainLayout } from './components/Layout/MainLayout';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { gameRegistry } from './lib/gameRegistry';
 import { hashRouteTarget } from './lib/hashRoute';
-import { useServerUrlAutoConnect } from './hooks/useServerUrlAutoConnect';
+import { ServerSetupPrompt } from './components/connection/ServerSetupPrompt';
 import { openFeedback } from './lib/feedbackDialog';
 import { runBackHandlers } from './lib/backButton';
 import { TV_START_PATH, useTvStartRedirect } from './features/tv/useTvStartRedirect';
@@ -43,7 +43,6 @@ function FeedbackRedirect() {
 // Inner component to use navigation hook
 function AppRoutes() {
   const location = useLocation();
-  useServerUrlAutoConnect();
   useTvStartRedirect();
   useAppUpdate();
 
@@ -167,6 +166,7 @@ function App() {
     <ErrorBoundary componentName="App Root">
       <Suspense fallback={<LoadingFallback />}>
         <AppRoutes />
+        <ServerSetupPrompt />
         <LocalNetworkPrompt />
       </Suspense>
     </ErrorBoundary>

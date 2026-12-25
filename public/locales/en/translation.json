@@ -2961,6 +2961,10 @@
       "https_hint": "If it still fails, open the server URL once in a new tab (accept the certificate warning if it uses a self-signed certificate), then try again.",
       "mixed_content": "This https page cannot reach an http server on your network (mixed content). Use the server's https link (Cloudflare tunnel) or open the app via http."
     },
+    "setup_link": {
+      "title": "Connect to {{host}}?",
+      "desc": "This link connects the app to the companion server at {{url}}. It replaces a server you set up before. Continue only if you trust whoever gave you the link."
+    },
     "library_share": {
       "title": "Share library between two servers",
       "desc": "Two Nexumia servers on the same network can copy songs and own tabletop games from each other. Nothing is shared until you open a share, and the other device can only read.",
