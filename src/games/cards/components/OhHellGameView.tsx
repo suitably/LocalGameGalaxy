@@ -112,7 +112,7 @@ export const OhHellGameView: React.FC<OhHellGameViewProps> = ({
             gap: 1,
           }}
         >
-          <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'secondary.light' }}>
+          <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'secondary.main' }}>
             {finished
               ? t('games.cards.game_finished')
               : phase === 'bidding'
