@@ -28,7 +28,7 @@ async function resolveYoutubeUrl(
   if (job.youtubeUrl) return job.youtubeUrl;
   job.log.push('📡 Resolving YouTube URL...');
   const searchQuery = `ytsearch1:${cleanSearchTerm(job.artist)} ${cleanSearchTerm(job.title)}`;
-  const args = ['--print', 'webpage_url', '--no-playlist', searchQuery];
+  const args = ['--print', 'webpage_url', '--no-playlist', '--', searchQuery];
   const ytOut = await spawnYtDlp(ytBin, args, undefined, signal);
   const resolvedUrl = ytOut.trim().split('\n')[0];
   if (!resolvedUrl || (!resolvedUrl.startsWith('http://') && !resolvedUrl.startsWith('https://'))) {
