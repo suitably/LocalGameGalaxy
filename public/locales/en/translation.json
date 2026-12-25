@@ -3665,6 +3665,7 @@
       "input_label": "Secret Word (5 letters)",
       "share_title": "Word Guess duel",
       "share_text": "🧩 I picked a 5-letter word for you! Can you guess it?\n{{link}}",
+      "letters_count": "{{count}}/5 letters",
       "active_banner": "You are solving a challenge from a friend.",
       "btn_tooltip": "Challenge friend"
     },
