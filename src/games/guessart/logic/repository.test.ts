@@ -161,8 +161,10 @@ describe('rounds', () => {
       word: 'Cat',
       guesses: ['x'],
       hintLevel: 2,
+      temporaryClaim: true,
     });
     expect(appended).toMatchObject({ id: 'fixed', roundNumber: 1, word: 'Cat', hintLevel: 2 });
+    expect((await getRoundByNumber('g', 1))?.temporaryClaim).toBe(true);
     expect(appended.guesses).toEqual(['x']);
   });
 
