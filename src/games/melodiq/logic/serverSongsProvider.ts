@@ -1,5 +1,6 @@
 import { type SongMeta, type Song } from '../db';
 import { melodiqFetch } from '../api/melodiqFetch';
+import { withHelperToken } from '../gameplay/logic/mediaUrls';
 import { getYouTubeVideoId } from '../gameplay/youtubeApi';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import type { SongScore } from '../../../lib/companion/songScoresApi';
@@ -55,21 +56,9 @@ export function processServerSongs(
           }
         }
         if (url.startsWith('/media')) {
-          let final = `${cleanHelperUrl}${url}`;
-          if (token && !final.includes('token=')) {
-            final += (final.includes('?') ? '&' : '?') + `token=${token}`;
-          }
-          return final;
+          return withHelperToken(`${cleanHelperUrl}${url}`, token);
         }
-        if (
-          url.startsWith(cleanHelperUrl) &&
-          url.includes('/media') &&
-          token &&
-          !url.includes('token=')
-        ) {
-          return url + (url.includes('?') ? '&' : '?') + `token=${token}`;
-        }
-        return url;
+        return url.startsWith(cleanHelperUrl) ? withHelperToken(url, token) : url;
       }
       return undefined;
     };
