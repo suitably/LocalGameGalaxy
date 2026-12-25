@@ -83,7 +83,7 @@ test('Routes give up on an upstream that does not answer (#1496, #1531)', async 
   await t.test('Workshop save file', async () => {
     const detail = { result: 1, file_url: 'https://cdn.example/save' };
     global.fetch = (url, init) =>
-      String(url).includes('api.steampowered.com')
+      new URL(String(url)).hostname === 'api.steampowered.com'
         ? Promise.resolve(Response.json({ response: { publishedfiledetails: [detail] } }))
         : stalled(url, init);
     const res = await app.request('/api/tabletop/workshop/1', { headers });
