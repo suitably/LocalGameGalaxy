@@ -9,6 +9,25 @@ export interface RoomTransport {
   publish(channel: string, msg: unknown): void;
   /** Delivers every message on `channel` (possibly the sender's own); returns unsubscribe. */
   subscribe(channel: string, fn: (msg: unknown) => void): () => void;
+  /**
+   * Calls back when this device can be reached again after an outage, in which it missed what is not
+   * retained; returns unsubscribe. Missing on transports that do not know.
+   */
+  onBack?(listener: () => void): () => void;
+}
+
+/** Subscribes to `channel` and to the end of an outage (`onBack`); returns one unsubscribe. */
+export function followChannel<T>(
+  { transport, channel }: { transport: RoomTransport; channel: string },
+  fn: (msg: T) => void,
+  onBack: () => void,
+): () => void {
+  const stopListening = transport.subscribe(channel, (msg) => fn(msg as T));
+  const stopBack = transport.onBack?.(onBack);
+  return () => {
+    stopListening();
+    stopBack?.();
+  };
 }
 
 /** A host-run state message: the only kind a late joiner needs (retained on MQTT). */
