@@ -52,7 +52,7 @@ export const ShareStoryLinksDialog: React.FC<ShareStoryLinksDialogProps> = ({
     open,
     onClose,
     t('storyteller.shareLinksTitle'),
-    `${t('games.storyteller.title')} - "${game?.name || 'Geschichte'}"`,
+    `${t('games.storyteller.title')} - "${game?.name || t('storyteller.untitled')}"`,
   );
   if (!sharedProps) return null;
 
@@ -60,7 +60,7 @@ export const ShareStoryLinksDialog: React.FC<ShareStoryLinksDialogProps> = ({
     <ShareSessionLinksDialog
       {...sharedProps}
       shareMessageText={(player: SessionPlayerItem, link: string) =>
-        `📖 Hallo ${player.name}! Schreibe mit an unserer Geschichte: ${link}`
+        `📖 ${t('storyteller.shareMessage', { name: player.name, link })}`
       }
       descriptionText={t('storyteller.shareLinksDesc')}
       notificationSlot={<NotificationSettingsButton />}

@@ -21,7 +21,7 @@ export const normalize = (input?: string | null): string => {
   if (typeof input !== 'string') {
     return '';
   }
-  let value = input.trim().toLowerCase();
+  let value = input.normalize('NFC').trim().toLowerCase();
   if (!value) {
     return '';
   }

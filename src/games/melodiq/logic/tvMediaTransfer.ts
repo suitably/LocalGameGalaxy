@@ -5,6 +5,7 @@
  * Files.
  */
 import type { Song } from '../db';
+import { withHelperToken } from '../gameplay/logic/mediaUrls';
 
 const MEDIA_FIELDS = [
   'audio',
@@ -84,11 +85,7 @@ export function withAbsoluteMediaUrls<T extends Partial<Song>>(
   for (const field of MEDIA_FIELDS) {
     const value = song[field];
     if (typeof value !== 'string' || !value.startsWith('/')) continue;
-    const url = `${helperUrl}${value}`;
-    const needsToken = token && url.includes('/media') && !url.includes('token=');
-    resolved[field] = needsToken
-      ? `${url}${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`
-      : url;
+    resolved[field] = withHelperToken(`${helperUrl}${value}`, token);
   }
   return resolved as T;
 }

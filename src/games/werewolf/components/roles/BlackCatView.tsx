@@ -1,7 +1,7 @@
 import React from 'react';
-import PetsIcon from '@mui/icons-material/PetsRounded';
 import { useTranslation } from 'react-i18next';
 import { PlayerSelectionView } from '../PlayerSelectionView';
+import { RoleHeroIcon } from '../RoleIcon';
 import type { Player, NightAction } from '../../logic/types';
 
 interface RoleViewProps {
@@ -22,7 +22,7 @@ export const BlackCatView: React.FC<RoleViewProps> = ({
   return (
     <PlayerSelectionView
       title={t('games.werewolf.roles.BLACK_CAT')}
-      icon={<PetsIcon sx={{ fontSize: 60 }} />}
+      icon={<RoleHeroIcon role="BLACK_CAT" />}
       instruction={instruction || t('games.werewolf.ui.black_cat.instruction')}
       players={players.filter((p) => p.isAlive)}
       onSelect={(id) => onAction({ type: 'CURSE', targetId: id })}

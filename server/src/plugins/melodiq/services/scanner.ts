@@ -5,6 +5,7 @@ import * as mm from 'music-metadata';
 import { serverConfig } from '../../../config';
 import type { Song, SongScore } from '../../../core/types';
 import { createLibraryScan } from '../../../utils/libraryScan';
+import { mapParallel } from '../../../utils/mapParallel';
 import { findScoreFiles } from '../../../utils/scoreFiles';
 import {
   SONG_FOLDER_GLOBS,
@@ -21,6 +22,9 @@ import { readMediaVersions } from './mediaVersions';
 import { migrateLibrarySongIds } from './songLibrary';
 import { extractYouTubeId } from './ultrastarTxt';
 import { readSeparationFailure } from './separationFailure';
+
+/** Song folders read at the same time: a scan mostly waits for the disk (#1449). */
+const PARALLEL_FOLDERS = 8;
 
 let SONG_CACHE: Song[] = [];
 
@@ -377,13 +381,18 @@ async function readLibrary(): Promise<Song[]> {
         onlyFiles: true,
         caseSensitiveMatch: false,
       });
-      const folders = [...new Set(files.map((f) => path.dirname(f)))].sort();
-      for (const folder of folders) {
-        // a library directory inside another one: each song is listed once
-        if (seenFolders.has(path.resolve(folder))) continue;
-        seenFolders.add(path.resolve(folder));
-        songs.push(...(await readSongFolder(folder, libraryPath)));
-      }
+      // a library directory inside another one: each song is listed once
+      const folders = [...new Set(files.map((f) => path.resolve(path.dirname(f))))]
+        .filter((folder) => !seenFolders.has(folder))
+        .sort();
+      for (const folder of folders) seenFolders.add(folder);
+      const found = await mapParallel(folders, PARALLEL_FOLDERS, (folder) =>
+        readSongFolder(folder, libraryPath).catch((e: unknown) => {
+          console.warn(`[Scanner] Failed to read ${folder}:`, errorText(e));
+          return [];
+        }),
+      );
+      songs.push(...found.flat());
     } catch (e: unknown) {
       console.warn(`[Scanner] Failed to scan ${libraryPath}:`, errorText(e));
     }
@@ -398,7 +407,7 @@ async function readLibrary(): Promise<Song[]> {
     }
   }
 
-  for (const song of songs) await replaceLegacyMetaId(song);
+  await mapParallel(songs, PARALLEL_FOLDERS, replaceLegacyMetaId);
   await dedupeSongIds(songs);
   console.log(`[Scanner] Read ${songs.length} songs in ${(Date.now() - startTime) / 1000}s.`);
   return songs;
