@@ -135,7 +135,7 @@ export const ServerSetupWizard: React.FC<ServerSetupWizardProps> = ({ isDialog =
             mb: 2.5,
             borderBottom: 1,
             borderColor: 'divider',
-            '.MuiTab-root': { textTransform: 'none', fontWeight: 'bold', fontSize: '0.95rem' },
+            '.MuiTab-root': { textTransform: 'none', fontWeight: 'bold', fontSize: '0.875rem' },
           }}
         >
           <Tab

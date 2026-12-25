@@ -38,7 +38,7 @@ export const LuaScriptLogDialog: React.FC<LuaScriptLogDialogProps> = ({ host, on
           {host.log.length === 0 ? (
             <EmptyState dense message={t('games.tabletop.lua.log_empty')} />
           ) : (
-            <Stack spacing={0.5} sx={{ fontFamily: 'monospace', fontSize: '0.85rem' }}>
+            <Stack spacing={0.5} sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
               {host.log.map((line, i) => (
                 <Typography
                   key={i}

@@ -90,7 +90,7 @@ export const KnisterCombinationsLegend: React.FC<KnisterCombinationsLegendProps>
           {combinations.map((c) => (
             <TableRow key={c.key} sx={{ '&:last-child td': { border: 0 } }}>
               <TableCell sx={{ fontWeight: 600 }}>{t(c.key)}</TableCell>
-              <TableCell sx={{ color: 'text.secondary', fontSize: '0.85rem' }}>
+              <TableCell sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>
                 {c.example}
               </TableCell>
               <TableCell align="right">

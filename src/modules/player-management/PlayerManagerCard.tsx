@@ -119,7 +119,7 @@ export const PlayerManagerCard: React.FC<PlayerManagerCardProps> = ({
               onDelete={() => onRemovePlayer(player.name, idx)}
               color="primary"
               variant={isPlaceholder(player) ? 'outlined' : 'filled'}
-              sx={{ fontWeight: 700, fontSize: '0.95rem', py: 2.2, px: 0.5 }}
+              sx={{ fontWeight: 700, fontSize: '0.875rem', py: 2.2, px: 0.5 }}
             />
           ))}
           {players.length === 0 && (

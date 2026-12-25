@@ -76,7 +76,7 @@ export const HistorySessionItem: React.FC<HistorySessionItemProps> = ({
                 name={player.profile?.name}
                 color={player.profile ? `hsl(${player.profile.hue}, 80%, 40%)` : 'action.selected'}
                 size={24}
-                sx={{ color: 'common.white', fontSize: '0.8rem', fontWeight: 'normal' }}
+                sx={{ color: 'common.white', fontSize: '0.75rem', fontWeight: 'normal' }}
               />
               <Typography variant="body2">{player.profile?.name || 'Unknown Player'}</Typography>
             </Box>

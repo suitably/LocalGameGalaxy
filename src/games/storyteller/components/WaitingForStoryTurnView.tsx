@@ -101,7 +101,7 @@ export const WaitingForStoryTurnView: React.FC<WaitingForStoryTurnViewProps> = (
                 <Chip
                   label={`${t('party.room')}: ${roomId}`}
                   color="primary"
-                  sx={{ fontWeight: 'bold', fontSize: '0.85rem' }}
+                  sx={{ fontWeight: 'bold', fontSize: '0.875rem' }}
                 />
               </Box>
             )}

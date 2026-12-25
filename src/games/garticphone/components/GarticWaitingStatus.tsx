@@ -116,7 +116,7 @@ export const GarticWaitingStatus: React.FC<GarticWaitingStatusProps> = ({ state,
                       name={player.name}
                       color={pieceColorForSlot(idx)}
                       size={36}
-                      sx={{ color: 'piece.contrastText', fontWeight: 800, fontSize: '0.95rem' }}
+                      sx={{ color: 'piece.contrastText', fontWeight: 800, fontSize: '0.875rem' }}
                     />
                   </ListItemAvatar>
                   {/* Name and status share the row: a long name is shortened, never covered. */}

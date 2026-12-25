@@ -17,6 +17,7 @@ import {
 } from './themeTokens';
 import { TOUCH_TARGET, coarseDeletableChip, invisibleHitArea } from './touchTarget';
 import { snackbarSafeAreaOverrides } from './snackbarSafeArea';
+import { buttonSizes, chipSizes } from './themeTypeScale';
 import { onHover } from './hover';
 import { raisedButton } from './raisedButton';
 
@@ -127,6 +128,7 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
       defaultProps: { disableElevation: true },
       styleOverrides: {
         root: { borderRadius: 12, minHeight: TOUCH_TARGET },
+        ...buttonSizes,
         containedPrimary: ({ theme }) => raisedButton(schemeTokens(theme).primary),
         // Yellow is unreadable on paper: primary-coloured text uses `primary.text` (DESIGN.md §2.2).
         textPrimary: ({ theme }) => ({ color: primaryText(theme) }),
@@ -155,7 +157,7 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
       styleOverrides: { root: { minWidth: TOUCH_TARGET, minHeight: TOUCH_TARGET } },
     },
     MuiToggleButton: {
-      styleOverrides: { root: { minHeight: TOUCH_TARGET, borderRadius: 12 } },
+      styleOverrides: { root: { minHeight: TOUCH_TARGET, borderRadius: 12 }, ...buttonSizes },
       variants: [
         {
           props: { color: 'primary' },
@@ -209,6 +211,7 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
     },
     MuiChip: {
       styleOverrides: {
+        ...chipSizes,
         // Visual chip stays compact; an invisible overlay extends the hit area vertically.
         clickable: invisibleHitArea(TOUCH_TARGET, 'y'),
         deletable: {

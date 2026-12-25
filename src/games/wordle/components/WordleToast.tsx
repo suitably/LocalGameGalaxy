@@ -28,7 +28,7 @@ export const WordleToast: React.FC<{ message: string; status: 'playing' | 'won' 
         borderRadius: 2,
         border: '1px solid',
         fontWeight: 700,
-        fontSize: '0.9rem',
+        fontSize: '0.875rem',
         animation: 'fadeIn 0.2s ease-out',
         ...tone,
       }}
