@@ -12,6 +12,8 @@ export function startHostTracker(options: {
   peerId: string;
   trackerUrls: string[];
   onPeer: (peer: TrackerPeer) => void;
+  /** A tracker answered the announce. */
+  onAnnounced?: () => void;
 }): Client {
   const announce = filterTrackerUrlsForPage(options.trackerUrls);
   log.debug('Using trackers:', announce);
@@ -27,6 +29,7 @@ export function startHostTracker(options: {
     rtcConfig: { iceServers: getIceServers() },
   });
   client.on('peer', options.onPeer);
+  client.on('update', () => options.onAnnounced?.());
   client.on('warning', (err) => {
     log.debug('Tracker warning:', err);
   });
