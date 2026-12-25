@@ -1,13 +1,13 @@
 import { useCallback } from 'react';
-import type { GameState } from '../logic/types';
-import { isSavedGameData, type SavedGameData } from '../logic/persistedGame';
+import type { GamePhase, GameState } from '../logic/types';
+import { isRunningWerewolfGame, isSavedGameData, type SavedGameData } from '../logic/persistedGame';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 
 const STORAGE_KEY = STORAGE_KEYS.WEREWOLF_STATE;
 
 export interface SavedGameInfo {
   round: number;
-  phase: string;
+  phase?: GamePhase;
   playerCount: number;
   savedAt: string;
 }
@@ -18,13 +18,12 @@ export interface SavedGameInfo {
  * Provides crash-recovery and session-resume functionality by serializing
  * the active `GameState` to centralized `storage` under `STORAGE_KEYS.WEREWOLF_STATE`.
  *
- * State is **only saved if the game has started** (i.e., phase !== `'SETUP'`)
- * to avoid persisting pre-game configuration.
+ * State is **only saved while a game runs**: neither the setup (pre-game configuration)
+ * nor a finished game is kept, so there is nothing to continue afterwards.
  */
 export const useGameStatePersistence = () => {
   const saveGameState = useCallback((state: GameState) => {
-    // Only save if game has started (not in SETUP phase)
-    if (state.phase !== 'SETUP') {
+    if (state.phase !== 'SETUP' && state.phase !== 'GAME_OVER') {
       const dataToSave: SavedGameData = {
         state,
         savedAt: new Date().toISOString(),
@@ -61,7 +60,7 @@ export const useGameStatePersistence = () => {
   }, []);
 
   const hasSavedGame = useCallback((): boolean => {
-    return storage.getValidated(STORAGE_KEY, isSavedGameData, null) !== null;
+    return isRunningWerewolfGame(storage.getValidated(STORAGE_KEY, isSavedGameData, null));
   }, []);
 
   return {

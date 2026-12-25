@@ -1,10 +1,10 @@
 import { Hono } from 'hono';
-import fs from 'node:fs';
 import path from 'node:path';
 import { serverConfig } from '../../../config';
 import { scanGames } from '../services/scanner';
 import { warnUnmountedDataFolders } from '../../../core/dataFolders';
 import { readJsonObject } from '../../../utils/body';
+import { existingFolder } from '../../../utils/existingFolder';
 import type { HonoEnv } from '../../../core/types';
 
 export const tabletopConfigRouter = new Hono<HonoEnv>();
@@ -17,25 +17,11 @@ tabletopConfigRouter.get('/api/tabletop/config', (c) => {
 // POST /api/tabletop/config/directories — Add directory and trigger scan
 tabletopConfigRouter.post('/api/tabletop/config/directories', async (c) => {
   const body = await readJsonObject(c);
-  const rawPath = typeof body.path === 'string' ? body.path.trim() : '';
+  const folder = await existingFolder(body.path);
+  if (folder.error !== undefined) return c.json({ error: folder.error }, 400);
 
-  if (!rawPath) {
-    return c.json({ error: 'Path is required' }, 400);
-  }
-
-  const resolved = path.resolve(rawPath);
-
-  try {
-    const stat = await fs.promises.stat(resolved);
-    if (!stat.isDirectory()) {
-      return c.json({ error: 'Specified path is not a directory' }, 400);
-    }
-  } catch {
-    return c.json({ error: 'Directory does not exist or is not accessible' }, 400);
-  }
-
-  serverConfig.addTabletopDirectory(resolved);
-  warnUnmountedDataFolders([{ kind: 'tabletop', path: resolved }]);
+  serverConfig.addTabletopDirectory(folder.path);
+  warnUnmountedDataFolders([{ kind: 'tabletop', path: folder.path }]);
   scanGames();
   return c.json({ success: true, directories: serverConfig.tabletopDirectories });
 });

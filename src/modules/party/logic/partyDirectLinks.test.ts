@@ -1,9 +1,10 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SocketLike } from '../../../lib/webrtc/directLink/listenerHostLink';
-import type { DirectJoin } from '../../../lib/webrtc/logic/directJoin';
+import { formatDirectJoin, type DirectJoin } from '../../../lib/webrtc/logic/directJoin';
 import type { PeerConnectionLike } from '../../../lib/webrtc/qrLink/peerConnectionLike';
 import { FakeChannel } from '../../../lib/webrtc/qrLink/fakePeerConnection';
 import { generateRoomKey, setRoomKey } from '../../sync';
+import { watchPartyDirectHandover } from './partyDirectHandover';
 import { createDirectHello } from './partyDirectHello';
 import {
   closePartyDirectLinks,
@@ -119,6 +120,41 @@ describe('party direct host', () => {
     expect(currentPartyDirectHost('room2')).toBeNull();
     expect(changes).toHaveBeenCalledTimes(3);
     stop();
+  });
+});
+
+describe('a listener that restarted (#1774)', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('is found again; the invite link and the announcement get its new addresses', async () => {
+    const controlUrl = 'ws://127.0.0.1:50000/host?token=uuuuuuuuuuuuuuuuuuuu';
+    const join = { ...JOIN, addresses: ['192.168.1.99'] };
+    const announced = vi.fn();
+    vi.stubGlobal('RTCPeerConnection', class {});
+    const stop = watchPartyDirectHandover({
+      roomId: 'room1',
+      myId: 'host',
+      hostId: 'host',
+      onState: () => () => undefined,
+      onHostPing: () => () => undefined,
+      setHostJoin: announced,
+      findListener: () => Promise.resolve(ACCESS),
+    });
+    const create = (url: string) => {
+      const socket = new FakeSocket();
+      setTimeout(() => socket.emit(url === controlUrl ? 'open' : 'error'), 0);
+      return socket;
+    };
+    const host = openPartyDirectHost('room1', 'host', ACCESS, create, () =>
+      Promise.resolve({ join, controlUrl }),
+    );
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(host.getSnapshot().state).toBe('open');
+    expect(host.join).toEqual(join);
+    expect(announced).toHaveBeenLastCalledWith(formatDirectJoin(join));
+    stop();
+    vi.unstubAllGlobals();
   });
 });
 

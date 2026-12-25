@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { useRoomEvents } from '../../../modules/room-game/useRoomEvents';
 import { playCalibrationBeep } from '../../../modules/audio/latency';
+import { type WebRTCMicManager } from '../audio/WebRTCMicManager';
 import { type MelodiqSessionHandle } from '../gameplay/MelodiqSession';
 import { hostPlaybackActionFor } from '../logic/hostPlaybackCommand';
 import {
@@ -15,6 +16,7 @@ import { MELODIQ_GAME_KEY, useMelodiqRoomTransport } from './useMelodiqRoomTrans
 interface Options {
   /** False on a phone (no host manager): the host handler must not run there. */
   enabled: boolean;
+  manager: WebRTCMicManager | null;
 }
 
 /** Runs a phone command on the host (`useHostPlaybackCommands`). */
@@ -25,7 +27,7 @@ const forward = (command: RemoteCommandName, value: unknown) => callHostCommand(
  * (`callHostCommand`), also with a TV connected — the host runs the real session and the
  * queue, the TV window only renders it and ignores playback commands.
  */
-export function useHostRemoteCommands({ enabled }: Options): void {
+export function useHostRemoteCommands({ enabled, manager }: Options): void {
   const room = useMelodiqRoomTransport();
 
   useRoomEvents<RemoteCommandEvent>({
@@ -36,7 +38,8 @@ export function useHostRemoteCommands({ enabled }: Options): void {
     onEvent: (event) =>
       handleRemoteCommandEvent(event, {
         forward,
-        playCalibrationBeep,
+        playCalibrationBeep: (deviceId) =>
+          void playCalibrationBeep(manager?.getDeviceRttMs(deviceId) ?? null),
         selfId: room?.selfId ?? '',
         getRole: getRoleForDevice,
       }),

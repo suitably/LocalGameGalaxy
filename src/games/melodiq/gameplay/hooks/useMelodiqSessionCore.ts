@@ -15,6 +15,7 @@ import { useSongVocals } from './useSongVocals';
 import { useSessionResultsBroadcast } from './useHostSessionBroadcasts';
 import type { MelodiqSessionHandle, MelodiqSessionProps } from '../types';
 import { deriveSessionRole, sessionFlags } from '../logic/sessionRole';
+import { videoGapOf } from '../logic/videoGap';
 import type { PlayerRuntime } from './PlayerRuntime';
 import type { SessionResult } from './useSessionEnd';
 type SetPlayers = React.Dispatch<React.SetStateAction<PlayerRuntime[]>>;
@@ -84,10 +85,12 @@ export function useMelodiqSessionCore(
     [parsedSong],
   );
 
+  const videoGapSec = videoGapOf(parsedSong?.headers, song);
   const audioCtrl = useSessionAudioController({
     audioSrc,
     vocalsSrc,
     videoSrc,
+    videoGapSec,
     muteAudio,
     songVolume: settings.songVolume,
     masterVolume: settings.masterVolume,
@@ -109,7 +112,7 @@ export function useMelodiqSessionCore(
     onExit,
     audioRef: audioCtrl.audioRef,
     vocalsRef: audioCtrl.vocalsRef,
-    videoRef: audioCtrl.videoRef,
+    seekVideo: audioCtrl.seekVideo,
     activeSessionOverride,
     role,
   });
@@ -131,7 +134,7 @@ export function useMelodiqSessionCore(
   useAutostartPlayback({
     audioRef: audioCtrl.audioRef,
     vocalsRef: audioCtrl.vocalsRef,
-    videoRef: audioCtrl.videoRef,
+    seekVideo: audioCtrl.seekVideo,
     songId: song.id,
     audioSrc,
     initialTime,
@@ -187,6 +190,7 @@ export function useMelodiqSessionCore(
     setIsFinished: audioCtrl.setIsFinished,
     setIsPausedForScore: audioCtrl.setIsPausedForScore,
     setPassivePlayBlocked: audioCtrl.setPassivePlayBlocked,
+    reloadFailedAudio: audioCtrl.reloadFailedAudio,
     virtualTimeRef: audioCtrl.virtualTimeRef,
   });
 
@@ -225,6 +229,7 @@ export function useMelodiqSessionCore(
   return {
     settings,
     parsedSong,
+    videoGapSec,
     contentLoading,
     loadError,
     audioSrc,
