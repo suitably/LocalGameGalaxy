@@ -30,7 +30,7 @@ npm run build
 npm run e2e:csp
 ```
 
-Opens the hub, settings, party lobby and every game, then draws on the GuessArt canvas, starts the Lua worker of imported tables, scans with a fake camera, records and plays audio, installs the service worker and runs offline; any violation fails. It also checks that another page cannot frame the app and that an injected inline script does not run. YouTube is answered locally, so a real video, a song from a real server and iOS are not covered.
+Opens the hub, settings, party lobby and every game, then draws and pastes links on the GuessArt canvas, starts the Lua worker of imported tables, scans with a fake camera, records and plays audio, installs the service worker and runs offline; any violation fails. It also checks that another page cannot frame the app and that an injected inline script does not run. YouTube is answered locally, so a real video, a song from a real server and iOS are not covered.
 
 ## Offline host
 

@@ -135,6 +135,16 @@ function scenarios(site) {
     await page.goto(`${site.url}${route}`);
     await page.waitForTimeout(SETTLE_MS);
   };
+  const openCanvas = async (page) => {
+    await open(page, '/games/guessart');
+    for (const name of ['Start game', 'Animals', 'Dog']) {
+      await page.getByRole('button', { name }).first().click();
+    }
+    const canvas = page.locator('canvas.interactive');
+    await canvas.waitFor({ timeout: TIMEOUT });
+    await page.waitForTimeout(SETTLE_MS);
+    return canvas.boundingBox();
+  };
   return [
     ...PAGES.map((route) => [
       `page ${route}`,
@@ -156,16 +166,9 @@ function scenarios(site) {
     [
       'drawing: a line on the GuessArt canvas, with the fonts of this host',
       async (page) => {
-        await open(page, '/games/guessart');
-        for (const name of ['Start game', 'Animals', 'Dog']) {
-          await page.getByRole('button', { name }).first().click();
-        }
-        const canvas = page.locator('canvas.interactive');
-        await canvas.waitFor({ timeout: TIMEOUT });
-        await page.waitForTimeout(SETTLE_MS);
+        const { x, y, width, height } = await openCanvas(page);
         const picture = () => page.locator('canvas.static').evaluate((c) => c.toDataURL());
         const empty = await picture();
-        const { x, y, width, height } = await canvas.boundingBox();
         await page.mouse.move(x + width * 0.4, y + height * 0.4);
         await page.mouse.down();
         await page.mouse.move(x + width * 0.6, y + height * 0.6, { steps: 10 });
@@ -176,6 +179,28 @@ function scenarios(site) {
           return faces.length > 0 && faces.every(({ status }) => status === 'loaded');
         });
         return fonts && (await picture()) !== empty;
+      },
+    ],
+    [
+      'drawing: a pasted link becomes a frame only for YouTube',
+      async (page, context) => {
+        await context.route(/youtube|vimeo/, (route) =>
+          route.fulfill({ contentType: 'text/html', body: '<p>video</p>' }),
+        );
+        const { x, y, width, height } = await openCanvas(page);
+        const framesAfter = async (link) => {
+          await page.keyboard.press('v');
+          await page.mouse.click(x + width / 2, y + height / 2);
+          await page.evaluate((text) => {
+            const clipboardData = new DataTransfer();
+            clipboardData.setData('text/plain', text);
+            document.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true }));
+          }, link);
+          await page.waitForTimeout(1_000);
+          return page.locator('iframe').count();
+        };
+        const other = await framesAfter('https://vimeo.com/76979871');
+        return other === 0 && (await framesAfter('https://youtu.be/dQw4w9WgXcQ')) === 1;
       },
     ],
     [
