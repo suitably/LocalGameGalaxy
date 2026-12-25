@@ -20,6 +20,8 @@ import type { HonoEnv, TabletopGameEntry } from '../../../core/types';
 export const tabletopLibraryRouter = new Hono<HonoEnv>();
 
 const MAX_GAME_BYTES = 50 * 1024 * 1024;
+/** A request may carry the game as text in JSON (`rawJson`), where every quote takes two bytes. */
+export const MAX_GAME_BODY_BYTES = 2 * MAX_GAME_BYTES;
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 

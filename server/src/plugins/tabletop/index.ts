@@ -1,11 +1,12 @@
 import type { GalaxyPlugin } from '../../core/types';
 import { requireAuth, requireMasterToken } from '../../core/auth';
+import { limitBody } from '../../core/bodyLimits';
 import { tabletopGamesRouter } from './routes/games';
 import { tabletopMediaRouter } from './routes/media';
 import { tabletopConfigRouter } from './routes/config';
 import { tabletopWorkshopRouter } from './routes/workshop';
 import { tabletopWorkshopLibraryRouter } from './routes/workshopLibrary';
-import { tabletopLibraryRouter } from './routes/library';
+import { MAX_GAME_BODY_BYTES, tabletopLibraryRouter } from './routes/library';
 import { tabletopSavesRouter } from './routes/saves';
 import { scanGames } from './services/scanner';
 
@@ -17,7 +18,7 @@ export const tabletopPlugin: GalaxyPlugin = {
   init: (app) => {
     // Every tabletop route needs a valid token; changing directories needs management rights.
     // /tabletop/proxy-image checks its token itself.
-    app.use('/api/tabletop/*', requireAuth);
+    app.use('/api/tabletop/*', requireAuth, limitBody(MAX_GAME_BODY_BYTES));
     app.use('/tabletop/media', requireAuth);
     app.use('/tabletop/stored-asset', requireAuth);
     app.use('/api/tabletop/config/*', requireMasterToken);
