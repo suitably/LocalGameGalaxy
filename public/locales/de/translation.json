@@ -307,6 +307,7 @@
           "ability_type": "Aktion",
           "timing": "Zeitpunkt",
           "targets": "Ziele",
+          "targets_self": "0 = selbst",
           "ability_instruction_kill": "Wähle ein Opfer zum Eliminieren.",
           "ability_instruction_heal": "Wähle einen Spieler zum Retten.",
           "ability_instruction_protect": "Wähle einen Spieler zum Beschützen.",
@@ -316,6 +317,13 @@
           "ability_instruction_give_egg": "Wähle Spieler, die einen Gegenstand erhalten.",
           "ability_instruction_choose_camp": "Wähle dein Team für den Rest des Spiels.",
           "ability_instruction_steal_role": "Wähle einen Spieler, dessen Rolle du stiehlst.",
+          "ability_instruction_compare_camps": "Wähle zwei Spieler und erfahre, ob sie im gleichen Lager sind.",
+          "ability_instruction_oil": "Wähle Spieler, die du mit Öl übergießt.",
+          "ability_instruction_burn": "Zünde alle an, die mit Öl übergossen sind.",
+          "ability_instruction_curse": "Wähle einen Spieler, der eine Stimme mehr gegen sich bekommt.",
+          "ability_instruction_sleep": "Wähle einen Spieler, bei dem du heute Nacht schläfst.",
+          "ability_instruction_peek": "Blinzle, während die Werwölfe wach sind.",
+          "protect_self": "Schütze dich heute Nacht selbst.",
           "alignments": {
             "villager": "Dorfbewohner",
             "werewolf": "Werwolf",
@@ -330,7 +338,13 @@
             "link_lovers": "Liebespaar verbinden",
             "give_egg": "Gegenstand geben",
             "choose_camp": "Lager wählen",
-            "steal_role": "Rolle stehlen"
+            "steal_role": "Rolle stehlen",
+            "compare_camps": "Lager vergleichen",
+            "oil": "Öl gießen",
+            "burn": "Anzünden",
+            "curse": "Verfluchen",
+            "sleep": "Übernachten",
+            "peek": "Blinzeln"
           },
           "timing_options": {
             "every_night": "Jede Nacht",

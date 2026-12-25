@@ -47,7 +47,7 @@ export const StandardRoleNight: React.FC<StandardRoleNightProps> = ({
   const { t } = useTranslation();
   const alivePlayers = players.filter((p) => p.isAlive);
   const rolePlayer = players.find((p) => p.role === role && p.isAlive);
-  const common = { players, onAction, onSkip, instruction };
+  const common = { players, customRoles, onAction, onSkip, instruction };
 
   switch (role) {
     case 'WEREWOLF': {
@@ -99,11 +99,11 @@ export const StandardRoleNight: React.FC<StandardRoleNightProps> = ({
     case 'CUPID':
       return <CupidView {...common} />;
     case 'DETECTIVE':
-      return <DetectiveView {...common} customRoles={customRoles} />;
+      return <DetectiveView {...common} />;
     case 'GUARDIAN':
       return <GuardianView {...common} />;
     case 'WHITE_WEREWOLF':
-      return <WhiteWerewolfView {...common} customRoles={customRoles} />;
+      return <WhiteWerewolfView {...common} />;
     case 'EASTER_BUNNY':
       return <EasterBunnyView {...common} />;
     case 'WOLFDOG':

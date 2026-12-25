@@ -5,8 +5,8 @@ import type { Player, RoleDefinition, Role } from './types';
  *
  * Checks in priority order:
  * 1. **Infection**: If `player.powerState.isInfected` is set (Black Werewolf ability), returns `true` regardless of role.
- * 2. **Standard Roles**: `WEREWOLF`, `BLACK_WEREWOLF`, `WHITE_WEREWOLF` are always werewolves.
- * 3. **Wolfdog Camp Choice**: If `WOLFDOG` player chose the `WEREWOLF` camp on night 1.
+ * 2. **Camp Choice**: The camp chosen with `CHOOSE_CAMP` (Wolfdog, custom roles).
+ * 3. **Standard Roles**: `WEREWOLF`, `BLACK_WEREWOLF`, `WHITE_WEREWOLF` are always werewolves.
  * 4. **Custom Role Inheritance**: Recursively checks the `inheritsFrom` chain for `WEREWOLF` alignment.
  *
  * @param player - The player instance to evaluate.
@@ -22,13 +22,11 @@ export const isWerewolf = (player: Player, allRoles?: RoleDefinition[]): boolean
   const roleId = player.role;
   if (!roleId) return false;
 
+  const chosenCamp = player.powerState?.chosenCamp;
+  if (chosenCamp) return chosenCamp === 'WEREWOLF';
+
   // Fast path for standard roles
   if (roleId === 'WEREWOLF' || roleId === 'BLACK_WEREWOLF' || roleId === 'WHITE_WEREWOLF') {
-    return true;
-  }
-
-  // Wolfdog chooses camp on first night
-  if (roleId === 'WOLFDOG' && player.powerState?.chosenCamp === 'WEREWOLF') {
     return true;
   }
 
@@ -56,6 +54,10 @@ export const isWerewolf = (player: Player, allRoles?: RoleDefinition[]): boolean
 
   return false;
 };
+
+/** What the Detective learns about two players. */
+export const inSameCamp = (a: Player, b: Player, allRoles?: RoleDefinition[]): boolean =>
+  isWerewolf(a, allRoles) === isWerewolf(b, allRoles);
 
 /**
  * Returns `true` if a **role ID** is classified as a Werewolf-aligned role.

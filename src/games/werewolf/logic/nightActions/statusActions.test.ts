@@ -114,6 +114,16 @@ describe('simple status handlers', () => {
     expect(byId(next, 'v1').powerState.chosenCamp).toBeUndefined();
   });
 
+  it('CHOOSE_CAMP sets the camp of a custom role that acts, not of the wolfdog', () => {
+    const next = applyNightAction(
+      stateOf([...base(), mk('d', 'WOLFDOG'), mk('c', 'uuid-1')]),
+      { type: 'CHOOSE_CAMP', camp: 'WEREWOLF' },
+      'uuid-1',
+    );
+    expect(byId(next, 'c').powerState.chosenCamp).toBe('WEREWOLF');
+    expect(byId(next, 'd').powerState.chosenCamp).toBeUndefined();
+  });
+
   it('OIL oils the targets', () => {
     const next = applyNightAction(
       stateOf(base()),
@@ -192,6 +202,15 @@ describe('handleStealRole', () => {
       expect(byId(next, 't').role).toBe('SEER');
       expect(byId(next, 'x').role).toBe('VILLAGER');
     }
+  });
+
+  it('a custom role steals for itself, not for the thief', () => {
+    const next = applyNightAction(
+      stateOf([...base(), mk('t', 'THIEF'), mk('c', 'uuid-1'), mk('x', 'SEER')]),
+      { type: 'STEAL_ROLE', targetId: 'x' },
+      'uuid-1',
+    );
+    expect(['t', 'c', 'x'].map((id) => byId(next, id).role)).toEqual(['THIEF', 'SEER', 'VILLAGER']);
   });
 
   it('does nothing without thief or victim', () => {

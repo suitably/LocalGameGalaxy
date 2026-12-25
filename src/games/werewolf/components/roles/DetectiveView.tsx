@@ -3,7 +3,7 @@ import { Box, Typography, Button } from '@mui/material';
 import SearchIcon from '@mui/icons-material/SearchRounded';
 import { useTranslation } from 'react-i18next';
 import type { Player, NightAction, RoleDefinition } from '../../logic/types';
-import { isWerewolf } from '../../logic/utils';
+import { inSameCamp } from '../../logic/utils';
 
 interface RoleViewProps {
   players: Player[];
@@ -28,9 +28,7 @@ export const DetectiveView: React.FC<RoleViewProps> = ({
     const p1 = players.find((p) => p.id === selected[0]);
     const p2 = players.find((p) => p.id === selected[1]);
     if (p1 && p2) {
-      const camp1 = isWerewolf(p1, customRoles) ? 'WOLF' : 'VILLAGER';
-      const camp2 = isWerewolf(p2, customRoles) ? 'WOLF' : 'VILLAGER';
-      setResult(camp1 === camp2);
+      setResult(inSameCamp(p1, p2, customRoles));
     }
   };
 
