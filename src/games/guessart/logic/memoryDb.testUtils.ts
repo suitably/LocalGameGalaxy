@@ -30,6 +30,19 @@ export const resetMemoryDb = (): void => stores.clear();
 
 const keyOf = (name: string, value: Row): string => String(value[KEY_PATHS[name]]);
 
+/** Writes a row; like the real store, `rounds` takes one round per game and number. */
+const writeRow = (name: string, value: Row): string => {
+  const key = keyOf(name, value);
+  const taken =
+    name === STORE_ROUNDS &&
+    [...storeOf(name).entries()].some(
+      ([id, r]) => id !== key && r.gameId === value.gameId && r.roundNumber === value.roundNumber,
+    );
+  if (taken) throw new DOMException('byRoundNumber is unique', 'ConstraintError');
+  storeOf(name).set(key, structuredClone(value));
+  return key;
+};
+
 export const openDatabase = async (): Promise<never> => {
   throw new Error('openDatabase is not available in the in-memory test database');
 };
@@ -37,11 +50,8 @@ export const openDatabase = async (): Promise<never> => {
 export const getByKey = async <T>(name: string, key: string): Promise<T | null> =>
   (storeOf(name).get(String(key)) as T | undefined) ?? null;
 
-export const putItem = async <T extends Row>(name: string, value: T): Promise<string> => {
-  const key = keyOf(name, value);
-  storeOf(name).set(key, structuredClone(value));
-  return key;
-};
+export const putItem = async <T extends Row>(name: string, value: T): Promise<string> =>
+  writeRow(name, value);
 
 /** Like the real one: nothing gets in between the read and the write. */
 export const updateItem = async <T>(
@@ -51,12 +61,8 @@ export const updateItem = async <T>(
 ): Promise<T> => {
   const current = (storeOf(name).get(String(key)) as T | undefined) ?? null;
   const next = change(current);
-  if (next !== current) storeOf(name).set(String(key), structuredClone(next) as Row);
+  if (next !== current) writeRow(name, next as Row);
   return next;
-};
-
-export const deleteByKey = async (name: string, key: string): Promise<void> => {
-  storeOf(name).delete(String(key));
 };
 
 export const clearStore = async (name: string): Promise<void> => {
@@ -77,36 +83,60 @@ export const getAll = async <T>(
   return rows as T[];
 };
 
-/** Minimal `IDBObjectStore` double: `put`, `delete` and the `byRoundNumber` composite index. */
-export const withStore = async <T>(
-  name: string,
+interface FakeRequest {
+  result?: unknown;
+  error?: unknown;
+  onsuccess?: () => void;
+  onerror?: () => void;
+}
+
+/** Minimal `IDBTransaction` double; a failed or thrown change undoes the whole transaction. */
+export const withStores = async <T>(
+  names: string[],
   _mode: string,
-  callback: (store: unknown) => Promise<T> | T,
+  callback: (transaction: { objectStore: (name: string) => unknown }) => Promise<T> | T,
 ): Promise<T> => {
-  const store = {
-    put: (value: Row) => {
-      storeOf(name).set(keyOf(name, value), structuredClone(value));
-    },
-    delete: (key: string) => {
-      storeOf(name).delete(String(key));
-    },
-    index: () => ({
-      get: (key: [string, number]) => {
-        const request: {
-          result?: unknown;
-          error?: unknown;
-          onsuccess?: () => void;
-          onerror?: () => void;
-        } = {};
-        queueMicrotask(() => {
-          request.result = [...storeOf(name).values()].find(
-            (r) => r.gameId === key[0] && r.roundNumber === key[1],
-          );
-          request.onsuccess?.();
-        });
-        return request;
-      },
-    }),
+  const before = names.map((name) => [name, new Map(storeOf(name))] as const);
+  let failure: unknown;
+  const run = (action: () => unknown): FakeRequest => {
+    const request: FakeRequest = {};
+    try {
+      request.result = action();
+    } catch (error) {
+      request.error = failure = error;
+    }
+    queueMicrotask(() => (request.error ? request.onerror?.() : request.onsuccess?.()));
+    return request;
   };
-  return callback(store);
+  const objectStore = (name: string) => ({
+    get: (key: string) => run(() => storeOf(name).get(String(key))),
+    put: (value: Row) => run(() => writeRow(name, value)),
+    delete: (key: string) => run(() => void storeOf(name).delete(String(key))),
+    index: () => ({
+      get: ([gameId, roundNumber]: [string, number]) =>
+        run(() =>
+          [...storeOf(name).values()].find(
+            (r) => r.gameId === gameId && r.roundNumber === roundNumber,
+          ),
+        ),
+      getAllKeys: (gameId: string) =>
+        run(() =>
+          [...storeOf(name).entries()].filter(([, r]) => r.gameId === gameId).map(([id]) => id),
+        ),
+    }),
+  });
+  try {
+    const result = await callback({ objectStore });
+    if (failure) throw failure;
+    return result;
+  } catch (error) {
+    before.forEach(([name, rows]) => stores.set(name, rows));
+    throw error;
+  }
 };
+
+export const withStore = <T>(
+  name: string,
+  mode: string,
+  callback: (store: unknown) => Promise<T> | T,
+): Promise<T> => withStores([name], mode, (tx) => callback(tx.objectStore(name)));

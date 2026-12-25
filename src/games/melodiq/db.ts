@@ -51,6 +51,7 @@ export interface SongMeta {
   source?: 'server' | 'local';
   title: string;
   artist: string;
+  bpm?: number;
   duration?: number;
   year?: string;
   genre?: string;
