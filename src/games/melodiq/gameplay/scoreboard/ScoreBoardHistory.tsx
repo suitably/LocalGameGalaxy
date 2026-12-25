@@ -63,7 +63,7 @@ const HistoryRow: React.FC<{ entry: HistoricalEntry; rank: number }> = ({ entry,
           ...tabularNums,
         }}
       >
-        {Math.round(entry.score).toLocaleString()}
+        {Math.round(entry.score).toLocaleString(i18n.language)}
       </Typography>
       <Typography
         variant="caption"

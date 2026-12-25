@@ -99,7 +99,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: nexumia-de/phosh-toolkit
-          ref: 8ce45addcb6f717e48f46230443a6bb15eadc98a # v0.15.0, same as linux-release.yml
+          ref: 20aa356d40c8901659c86b713b9e7dee06a1bd5b # v0.27.0, same as linux-release.yml
           path: .phosh-toolkit
           persist-credentials: false
 
