@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { PlayerSelectionView } from '../PlayerSelectionView';
 import { RoleHeroIcon } from '../RoleIcon';
 import type { Player, NightAction, PlayerPowerState } from '../../logic/types';
+import { RoleIcon } from '../RoleIcon';
 
 interface RoleViewProps {
   players: Player[];
@@ -23,8 +24,24 @@ export const WitchView: React.FC<RoleViewProps> = ({
   const { t } = useTranslation();
   const [action, setAction] = useState<'HEAL' | 'KILL' | null>(null);
 
-  const deadSoon = players.find((p) => p.powerState.isDeadSoon);
+  const dying = players.filter((p) => p.isAlive && p.powerState.isDeadSoon);
+  const [deadSoon] = dying;
   const alivePlayers = players.filter((p) => p.isAlive);
+
+  if (action === 'HEAL' && dying.length > 1) {
+    return (
+      <PlayerSelectionView
+        title={t('games.werewolf.roles.WITCH')}
+        icon={<RoleIcon icon="WITCH" fontSize={60} />}
+        instruction={instruction || t('games.werewolf.ui.witch.choose_heal')}
+        players={dying}
+        onSelect={(id) => onAction({ type: 'HEAL', targetId: id })}
+        onSkip={() => setAction(null)}
+        skipLabel={t('common.back')}
+        buttonColor="success"
+      />
+    );
+  }
 
   if (action === 'HEAL' && deadSoon) {
     return (

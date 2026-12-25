@@ -77,8 +77,9 @@ flowchart LR
     precheck --> test["Job: test<br/>(vitest + annotations)"]
     precheck --> build["Job: build<br/>(tsc + vite -> dist)"]
     precheck --> server["Job: server-validate<br/>(tsc & server tests)"]
+    precheck --> signaling["Job: signaling-validate<br/>(tracker tests)"]
 
-    static & lint & test & build & server --> ciok["Job: ci-ok<br/>(Aggregator Gate)"]
+    static & lint & test & build & server & signaling --> ciok["Job: ci-ok<br/>(Aggregator Gate)"]
     build & ciok --> deploy["Job: deploy-cloudflare<br/>(Production / Preview)"]
 ```
 
@@ -119,7 +120,7 @@ In `suitably/LocalGameGalaxy` a missing `DOCKERHUB_USERNAME`/`DOCKERHUB_TOKEN` (
 
 - Every job runs on a concrete runner image: `ubuntu-24.04`, `ubuntu-24.04-arm` and `macos-15` (arm64 server binary), plus `windows-2022` and `macos-15-intel` for the smoke tests of the cross-built server binaries (#591). No `*-latest` labels, so an image switch never silently changes Node, Java or system tools. Docker `latest` tags are unrelated and stay.
 - `tools/wrangler/package.json` holds the exact wrangler version (with its lockfile, installed by nothing). `ci.yml` and `deploy-push-relay.yml` read it into `wranglerVersion`; Dependabot updates it (`/tools/wrangler` entry), and a bump redeploys the push relay.
-- Actions are pinned by commit SHA (Dependabot keeps them current).
+- Actions are pinned by commit SHA (Dependabot keeps them current). This also holds for the push relay template `server/cloudflare-push-relay/.github/workflows/`, which users clone (own Dependabot entry and hygiene rule, #1487).
 - Dependabot skips semver-major updates of `eslint`, `@eslint/js`, `@mui/*` and `@types/node` (`ignore` in `.github/dependabot.yml`). A Capacitor major must move all `@capacitor/*` packages and `android/` together (#965).
 
 ---
@@ -246,7 +247,7 @@ The `main` branch is protected via a repository ruleset (`.github/rulesets/main.
 - **Pull Request Required**: Direct pushes to `main` are restricted; code enters through reviewed and tested PRs.
 - **Required Status Checks**:
   1. `Deterministic Prechecks (no install)`: Repository hygiene, actionlint, i18n parity, test:scripts, `reuse lint` (`fsfe/reuse-action`) and `npm run check:licences` ([dependencies](../tech/dependencies.md)).
-  2. `CI Quality Gate (Aggregator)`: Single immutable aggregator check verifying that `static-analysis`, `lint`, `test`, `build`, and `server-validate` all completed successfully. `test` runs Vitest and `npm run test:tts-compat`.
+  2. `CI Quality Gate (Aggregator)`: Single immutable aggregator check verifying that `static-analysis`, `lint`, `test`, `build`, `server-validate` and `signaling-validate` all completed successfully. `test` runs Vitest and `npm run test:tts-compat`.
 - **Non-Fast-Forward Blocked**: Force pushes and branch deletions are disabled.
 
 ---

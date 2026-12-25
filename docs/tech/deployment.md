@@ -47,6 +47,7 @@ npm run preview    # serve dist/ locally
   - **TV views (Melodiq `/games/melodiq/tv`, tabletop `role=screen`) and `/tv`:** no toast and no reload, nobody operates them; the next start has the new build.
   - **Several tabs** share one worker: when one loads the new build, the others keep running and follow the same rules. The old precache is gone then, so a part of the old build that such a tab has not loaded yet fails, and `src/lib/chunkReload.ts` reloads that tab once (not when session storage refuses the note that it did, #1460).
   - Checked with the real worker by `npm run e2e:app-update` (not in CI).
+- **A part of the app that cannot be loaded while offline** (first visit, precache still running) causes no reload (#1718): `ChunkErrorNotice` says so and offers "Retry" once connected, which reloads the page, and the way to the hub.
 - `dist/` can be served by any static host; the companion server does **not** serve it.
 
 ## 3. Android (Capacitor)
@@ -120,6 +121,7 @@ Restored in PR #394 (the `package` script had been removed on 2026-09-13).
 | Linux arm64, macOS arm64                      | `build-server-binaries-arm64` (`ubuntu-24.04-arm`, `macos-15`)   |
 | Windows x64, macOS x64 (cross-built on Linux) | `smoke-server-binaries-cross` (`windows-2022`, `macos-15-intel`) |
 | Docker base image                             | `docker-publish.yml`, before the push                            |
+| Docker signaling image                        | `docker-publish.yml`, before the push                            |
 
 The room listener is checked too: `scripts/pipeline/smoke-room-listener.sh <port> <archive>` unpacks the Linux x64 archive, starts the server in it and needs `"available":true` from `GET /api/room-listener`; `smoke-server-binaries-cross` requires the ready line of the Windows and macOS listener.
 

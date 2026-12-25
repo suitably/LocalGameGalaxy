@@ -29,10 +29,9 @@ import { snapDropPosition, snapToGridCoords } from '../logic/gridLogic';
 import { dealFromSource, tapSource, type SourcePress } from './sourcePress';
 import { usePanPinch } from './usePanPinch';
 import { useCoalescedMove } from './useCoalescedMove';
-import { createDragFrameStore, type DragPosition } from './dragFrameStore';
+import { createDragFrameStore, isOverDock, type DragPosition } from './dragFrameStore';
 import { generateUUID } from '../../../lib/uuid';
 import { vibrate } from '../../../lib/haptics';
-import { useDockBounds } from './useDockBounds';
 export type { GridSnapDef };
 export type { TransformState } from './usePanPinch';
 export { snapToGridCoords };
@@ -59,6 +58,8 @@ export interface TabletopEngineOptions {
   onLongPressRelease?: (widgetId: string, clientX: number, clientY: number) => void;
   /** The element the table is panned and zoomed in: anchor for pinch, wheel and button zoom. */
   containerRef?: React.RefObject<HTMLElement | null>;
+  /** The viewer's hand dock lies right below that element: a drop past its bottom edge goes there. */
+  dockBelow?: boolean;
 }
 
 interface DragStart {
@@ -79,7 +80,6 @@ const isMovable = (w?: TabletopWidget) => Boolean(w && !w.pinned && w.movable !=
 
 export function useTabletopEngine(options: TabletopEngineOptions) {
   const view = usePanPinch(options.containerRef);
-  const { dockTop } = useDockBounds();
   const { transform, endPan } = view;
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
   const [isDraggingActive, setIsDraggingActive] = useState(false);
@@ -202,6 +202,7 @@ export function useTabletopEngine(options: TabletopEngineOptions) {
     dragFrames.set({
       pointer: { x: e.clientX, y: e.clientY },
       position: { id: dragId, x: newX, y: newY },
+      overDock: isOverDock(options, e.clientY),
     });
     mover.push({ id: dragId, x: newX, y: newY, gesture: start.gesture });
   };
@@ -298,7 +299,7 @@ export function useTabletopEngine(options: TabletopEngineOptions) {
       else if (source) tapSource(options, source);
     } else if (isClick) {
       registerClick(dragId);
-    } else if (!(e.clientY >= dockTop && dropOnDock(dragId, start.gesture))) {
+    } else if (!(isOverDock(options, e.clientY) && dropOnDock(dragId, start.gesture))) {
       dropOnTable(dragId, start.gesture, drop);
     }
     endDrag();
