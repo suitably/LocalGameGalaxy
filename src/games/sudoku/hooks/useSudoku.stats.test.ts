@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-// Same hook stand-in as useSudoku.audit3.test.ts (no DOM, effects not run).
+// Same hook stand-in as useSudoku.hintsAndUndo.test.ts (no DOM, effects not run).
 const rt = vi.hoisted(() => ({ slots: [] as unknown[], i: 0, render: () => {} }));
 vi.mock('react', () => ({
   useState: <T>(init: T | (() => T)) => {
