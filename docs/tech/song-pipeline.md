@@ -29,6 +29,8 @@ yt-dlp lookup, install and spawning live in `services/ytdlp.ts`; `.txt` header p
 
 Started by `POST /api/usdb/download`; poll `GET /api/usdb/status/:jobId`; list `GET /api/usdb/jobs`; cancel/clear `DELETE /api/usdb/jobs/:jobId?`. Folders outside the library and the download folder are refused, for separator jobs too ([server security §3](server-security.md#3-master-security-token)).
 
+Finished jobs, of both queues, leave the list after 24 hours. A job keeps the last 200 lines of its log in memory (trimmed when the queues are saved, every 10 s while one runs), and the list and status routes send the last 30 (#1528).
+
 1. **Target folder** — `downloadDir`, else the first configured directory, else cwd; one sub-folder per song (sanitised name). A request with `songId` downloads into that indexed song's folder instead (`queueManager.resolveDownloadRequest`; folder must lie in a library directory, unknown ids queue nothing → `400`); such a job keeps the folder's existing `#VIDEO` when `videoMode` is `none`. A song without `.txt` (§4) is downloaded into its folder under the folder's name; the job writes a `.txt`, so the song turns into a karaoke song and keeps its `song.json` id.
 2. **Lyrics** — reuse an existing local `.txt` with notes, else log in to USDB (`usdb.animux.de`, credentials via `POST /api/config/usdb-credentials`) and fetch `?link=gettxt&id=<usdbId>`. Without credentials/ID a minimal `.txt` is generated. USDB HTML (search result cells, the lyrics textarea) becomes text through `htmlToText` (`services/htmlText.ts`): tags removed, each entity decoded once.
 3. **YouTube URL** — taken from the request or resolved by search (`GET /api/youtube/search`).

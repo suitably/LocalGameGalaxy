@@ -12,6 +12,7 @@ import {
   loadPersistedJobs,
   persistJobs,
   resumeJob,
+  shownLog,
 } from './jobStore';
 import { getSongCache } from './scanner';
 import { findSongById } from './songIds';
@@ -138,7 +139,7 @@ export function getDownloadJobsList() {
     status: j.status,
     progress: j.progress,
     error: j.error,
-    log: j.log,
+    log: shownLog(j),
   }));
 }
 
@@ -178,7 +179,7 @@ export function getSeparatorJobsList() {
       progress: j.progress,
       error: j.error,
       failure: j.failure,
-      log: j.log,
+      log: shownLog(j),
       safeName: j.safeName,
     };
   });
