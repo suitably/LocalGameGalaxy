@@ -223,7 +223,7 @@ The phone's API requests and replies (`api_request`, `api_response`) do not use 
 | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | `STORAGE_KEYS.ACTIVE_SESSION` (`melodiq_active_session`)                                                                          | Melodiq singers of the last song                               |
 | `STORAGE_KEYS.MELODIQ_PARTY_ID`                                                                                                   | Melodiq's own code until #1268, only read to forward old links |
-| `STORAGE_KEYS.MELODIQ_TRACKER_URLS`, `MELODIQ_DISABLED_TRACKER_URLS`, `MELODIQ_TRACKER_PREFERENCES`, prefix `WEBRTC_TRACKER_PREF` | tracker list and per-tracker overrides                         |
+| `MELODIQ_DISABLED_TRACKER_URLS`, `MELODIQ_TRACKER_PREFERENCES`, also the prefixes `WEBRTC_TRACKER_URLS` and `WEBRTC_TRACKER_PREF` | tracker list and per-tracker overrides                         |
 | `STORAGE_KEYS.SIGNALING_URL`                                                                                                      | explicit self-hosted tracker URL                               |
 | `STORAGE_KEYS.PUSH_RELAY_URL`, `PUSH_SITE_SUBSCRIPTION`, `NOTIFICATION_METHOD`, `NTFY_SERVER_URL`, `NTFY_TOPIC`                   | notifications                                                  |
 | `STORAGE_PREFIXES.GAME_RELAY` (`galaxy_game_relay_`)                                                                              | per-game relay URL from a share link                           |
