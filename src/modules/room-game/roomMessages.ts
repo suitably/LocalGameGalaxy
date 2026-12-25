@@ -30,3 +30,15 @@ export const targetOf = (msg: unknown): string | undefined => {
   const { to } = msg as { to?: unknown };
   return typeof to === 'string' && to !== 'all' ? to : undefined;
 };
+
+/**
+ * For a room without internet: a message of which only the sender's newest per name counts, so the
+ * others get it after the outage (`newestOf` of the MQTT mailbox). Moves and live events are `null`.
+ * A guest that has a view does not ask again, so losing the last one would leave it behind.
+ */
+export const newestOfRoom = (msg: unknown): string | null => {
+  if (typeof msg !== 'object' || msg === null) return null;
+  const { kind, from } = msg as { kind?: unknown; from?: unknown };
+  if (kind !== 'views' && kind !== 'mirror') return null;
+  return JSON.stringify([kind, from, targetOf(msg)]);
+};

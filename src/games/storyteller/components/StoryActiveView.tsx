@@ -6,6 +6,7 @@ import { StoryReaderModal } from './StoryReaderModal';
 import { EditStoryDialog } from './EditStoryDialog';
 import { ShareStoryLinksDialog } from './ShareStoryLinksDialog';
 import { LocalStoryEngine } from '../logic/engine';
+import { isStorySoFarHidden } from '../logic/modifiers';
 import { useStoryHeader } from '../hooks/useStoryHeader';
 import type { StoryEntry, StoryGameRecord, StoryTurnOptions } from '../types';
 import { LoadingState } from '../../../components/common/LoadingState';
@@ -41,6 +42,7 @@ export const StoryActiveView: React.FC<StoryActiveViewProps> = ({
   onFinishStory,
   shareSnapshot,
 }) => {
+  const hidden = isStorySoFarHidden(game);
   const [editOpen, setEditOpen] = useState(false);
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
   useStoryHeader({
@@ -72,7 +74,7 @@ export const StoryActiveView: React.FC<StoryActiveViewProps> = ({
             onClaimPlayer={claimPlayer}
             onShareTurn={() => setShareDialogOpen(true)}
             onOpenShare={() => setShareDialogOpen(true)}
-            onOpenReader={() => setReaderOpen(true)}
+            onOpenReader={hidden ? undefined : () => setReaderOpen(true)}
           />
         ) : (
           <StoryWriterView
@@ -87,7 +89,7 @@ export const StoryActiveView: React.FC<StoryActiveViewProps> = ({
       </Box>
 
       <StoryReaderModal
-        open={readerOpen}
+        open={readerOpen && !hidden}
         onClose={() => setReaderOpen(false)}
         game={game}
         entries={entries}

@@ -178,6 +178,7 @@ export const buildRound = (gameId: string, round: Partial<GuessArtRound>): Guess
     roundNumber: round.roundNumber || 1,
     drawnById: round.drawnById || '',
     status: round.status || 'selecting',
+    temporaryClaim: round.temporaryClaim,
     word: round.word || '',
     wordId: round.wordId || null,
     wordLanguageCode: round.wordLanguageCode || 'en',

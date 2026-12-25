@@ -13,6 +13,7 @@ verified:
 sources:
   - 'src/lib/storage.ts'
   - 'src/lib/storageCore.ts'
+  - 'src/lib/storageWriteFailure.ts'
   - 'src/lib/companion/companionSettings.ts'
   - 'src/lib/webrtc/signalingSettings.ts'
   - 'src/lib/push/pushSettings.ts'
@@ -35,6 +36,8 @@ The only code allowed to touch `localStorage` / `sessionStorage` (enforced by `n
 | `storage.findKeysWithPrefix(prefix)`                        | used for per-game prefixed keys                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `storage.session` / `sessionStorageSafe`                    | same API on `sessionStorage`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Device settings (feature owners)                            | `lib/companion/companionSettings.ts`: `getHelperUrl` (default `http://localhost:3000`), `getHelperToken`, `isHelperActive`. `lib/webrtc/signalingSettings.ts`: `getSignalingUrl` (derives `ws(s)://<helper-host>:8000`, `SIGNALING_PORT`), `get/setDisabledTrackerUrls(gameId)`. `lib/push/pushSettings.ts`: `getPushRelayUrl`, `getNotificationMethod`, `getNtfyServerUrl` (default `https://ntfy.sh`), `getUserNtfyTopic` / `regenerateUserNtfyTopic`. The same names on `storage` are `@deprecated` delegates for existing call sites (#419). |
+
+**Failed writes (#1460).** When the browser refuses a write (storage full or blocked), the value stays in memory: `get` and `findKeysWithPrefix` serve it for the session, a reload loses it. `set` and `setJson` of both storages then return `false`; use that where the value must survive a reload (`lib/chunkReload.ts` does not reload when its guard was not stored). The first failure of a session is logged with the key (without the id behind a prefix) by `src/lib/storageWriteFailure.ts`, and `features/storageWarning/useStorageWarning.ts` in the app shell shows one warning toast.
 
 ### `STORAGE_KEYS` groups (145 keys)
 
@@ -101,4 +104,10 @@ Rules:
 | Tabletop assets        | `tabletopDirectories` / `TABLETOP_DIR`                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Draw pots              | `DRAWPOT_DIR`, else `drawpots/` next to `CONFIG_PATH`, else the data folder `drawpots` (`plugins/drawpot/index.ts`); one `<potId>.json` per pot (entries, draws with device ids, SHA-256 of the admin key), deleted 60 days after creation                                                                                                                                                                                               |
 
+**A `melodiq-library.json` that cannot be used (#1744):** only a missing file starts an empty library. A file that cannot be read stays as it is, the request fails and the next one tries again; a damaged one is renamed to `melodiq-library.json.broken-<time>` and logged before an empty library starts. It is written with temp file + rename.
+
 Apart from draw pots (names the host typed in, device ids of who drew) the server stores no player data. Song media and stems must never be committed (`server/music/` is git-ignored).
+
+**Table states (#538)** lie in `.states/` of the first tabletop folder (`plugins/tabletop/services/saveStore.ts`): `saves/<id>.json` with the whole game state, `saves-meta/<id>.json` with only name, owner and time, and `templates/<gameId>.json`. Lists read the small meta files (#1536); a missing one, or one whose size and time do not match the save file, is written again from the save.
+
+**Replacing a file:** use `writeFileAtomic` (`server/src/utils/atomicWrite.ts`: temp file + rename), so a crash or a concurrent read never meets half a file (#1745). Saves, templates, saved games, `song.json` and bar marks go through it.
