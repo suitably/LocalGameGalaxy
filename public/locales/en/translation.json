@@ -2778,6 +2778,13 @@
     "signaling_unused": "Not running. It is optional: with internet access, the connection servers below do the same."
   },
   "server": {
+    "error": {
+      "offline": "The server is not reachable.",
+      "denied": "Your key is not allowed to do this.",
+      "not_found": "The server did not find this.",
+      "failed": "The server ran into an error ({{status}}).",
+      "rejected": "The server refused the request."
+    },
     "title": "Nexumia server",
     "desc": "A computer at home that plays your own songs and sheet music in Melodiq and stores tabletop games.",
     "enable": "Enable server connection",

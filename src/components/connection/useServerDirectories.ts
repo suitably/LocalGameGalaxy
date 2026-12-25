@@ -1,3 +1,4 @@
+import { companionErrorText } from '../../lib/companion/companionErrorText';
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { companionRequest } from '../../lib/companion/companionHttp';
@@ -20,7 +21,7 @@ export function useServerDirectories() {
 
   const fail = useCallback(
     (err: unknown, key: string, fallback: string) =>
-      setError(err instanceof Error ? err.message : t(key, fallback)),
+      setError(companionErrorText(t, err, t(key, fallback))),
     [t],
   );
 

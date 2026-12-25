@@ -1,3 +1,4 @@
+import { companionErrorText } from '../../../../lib/companion/companionErrorText';
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { companionRequest, jsonBody } from '../../../../lib/companion/companionHttp';
@@ -74,7 +75,7 @@ export function useTabletopCompanion(): TabletopCompanionState {
         setDirectories(directoriesOf(configRes.value) ?? []);
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t('settings.companion_tabletop_error_load'));
+      setError(companionErrorText(t, err, t('settings.companion_tabletop_error_load')));
     } finally {
       setLoading(false);
     }
@@ -112,9 +113,7 @@ export function useTabletopCompanion(): TabletopCompanionState {
           await loadData();
         }
       } catch (err: unknown) {
-        setError(
-          err instanceof Error ? err.message : t('settings.companion_tabletop_error_add_dir'),
-        );
+        setError(companionErrorText(t, err, t('settings.companion_tabletop_error_add_dir')));
       } finally {
         setActionLoading(false);
       }
@@ -138,9 +137,7 @@ export function useTabletopCompanion(): TabletopCompanionState {
           await loadData();
         }
       } catch (err: unknown) {
-        setError(
-          err instanceof Error ? err.message : t('settings.companion_tabletop_error_remove_dir'),
-        );
+        setError(companionErrorText(t, err, t('settings.companion_tabletop_error_remove_dir')));
       } finally {
         setActionLoading(false);
       }
@@ -155,7 +152,7 @@ export function useTabletopCompanion(): TabletopCompanionState {
       await companionRequest('/api/tabletop/games/refresh', { method: 'POST' });
       await loadData();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t('settings.companion_tabletop_error_rescan'));
+      setError(companionErrorText(t, err, t('settings.companion_tabletop_error_rescan')));
     } finally {
       setActionLoading(false);
     }

@@ -1,3 +1,4 @@
+import { companionErrorText } from '../../lib/companion/companionErrorText';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -74,9 +75,7 @@ export const ServerDirectoryBrowser: React.FC<ServerDirectoryBrowserProps> = ({
   const { loading, reload } = listing;
   const { path: currentPath, dirs } = listing.data;
   const error = listing.error
-    ? listing.error instanceof Error
-      ? listing.error.message
-      : t('server.browser.error')
+    ? companionErrorText(t, listing.error, t('server.browser.error'))
     : null;
 
   const loadDirectory = (path: string) => {

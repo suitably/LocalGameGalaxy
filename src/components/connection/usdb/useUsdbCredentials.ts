@@ -1,3 +1,4 @@
+import { companionErrorText } from '../../../lib/companion/companionErrorText';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { companionRequest } from '../../../lib/companion/companionHttp';
@@ -72,7 +73,7 @@ export function useUsdbCredentials(showMissingBanner: boolean) {
         text: t('server.usdb.success'),
       });
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Login failed';
+      const msg = companionErrorText(t, err);
       setFeedback({
         type: 'error',
         text: t('server.usdb.error', { error: msg }),

@@ -2778,6 +2778,13 @@
     "signaling_unused": "Läuft nicht. Er ist optional: Mit Internetzugang leisten die Verbindungsserver unten dasselbe."
   },
   "server": {
+    "error": {
+      "offline": "Der Server ist nicht erreichbar.",
+      "denied": "Dein Schlüssel darf das nicht.",
+      "not_found": "Der Server hat das nicht gefunden.",
+      "failed": "Beim Server ist ein Fehler aufgetreten ({{status}}).",
+      "rejected": "Der Server hat die Anfrage abgelehnt."
+    },
     "title": "Nexumia-Server",
     "desc": "Ein Computer zu Hause, der in Melodiq deine eigenen Songs und Noten abspielt und Tabletop-Spiele speichert.",
     "enable": "Server-Verbindung aktivieren",

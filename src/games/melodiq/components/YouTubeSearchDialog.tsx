@@ -1,3 +1,4 @@
+import { companionErrorText } from '../../../lib/companion/companionErrorText';
 import React, { useState } from 'react';
 import { melodiqFetch } from '../api/melodiqFetch';
 import {
@@ -94,7 +95,7 @@ export const YouTubeSearchDialog: React.FC<YouTubeSearchDialogProps> = ({
       );
       setResults(data);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(companionErrorText(t, err));
     } finally {
       setLoading(false);
     }
@@ -106,10 +107,10 @@ export const YouTubeSearchDialog: React.FC<YouTubeSearchDialogProps> = ({
         `/api/youtube/search?q=${encodeURIComponent(initialQuery)}&limit=5`,
       )
         .then((data) => setResults(data))
-        .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)))
+        .catch((err: unknown) => setError(companionErrorText(t, err)))
         .finally(() => setLoading(false));
     }
-  }, [open, initialQuery]);
+  }, [open, initialQuery, t]);
 
   const handleConfirm = () => {
     if (selectedUrl) {
