@@ -420,6 +420,7 @@
       }
     },
     "imposter": {
+      "db_error": "The word list could not be loaded. Check that this browser may save data.",
       "title": "Imposter",
       "description": "Find the imposter before they blend in.",
       "rules": "Rules: Normal players get a word. Imposter gets a hint. Discuss and find the imposter.",

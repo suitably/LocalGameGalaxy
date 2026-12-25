@@ -420,6 +420,7 @@
       }
     },
     "imposter": {
+      "db_error": "Die Wortliste konnte nicht geladen werden. Prüfe, ob dieser Browser Daten speichern darf.",
       "title": "Imposter",
       "description": "Finde den Imposter, bevor er untertaucht.",
       "rules": "Regeln: Normale Spieler erhalten ein Wort. Der Imposter erhält ein Hinweiswort. Diskutiert und findet den Imposter.",
