@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Box, Slider, Typography } from '@mui/material';
+import { Alert, Box, Button, Slider, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { MicrophoneManager, type PitchResult } from '../audio/MicrophoneManager';
+import { microphoneFailureOf, type MicrophoneFailure } from '../../../modules/audio';
 import { getNoteName } from '../gameplay/logic/pitchLayout';
 import { MIC_GAIN_MAX, MIC_GAIN_MIN, micGainFactor } from '../logic/clientProfile';
 
@@ -17,6 +18,8 @@ export const LiveMicTest: React.FC<LiveMicTestProps> = ({ deviceId, gain, onGain
   const { t } = useTranslation();
   const [volume, setVolume] = useState(0);
   const [pitch, setPitch] = useState<PitchResult | null>(null);
+  const [failure, setFailure] = useState<MicrophoneFailure | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const micRef = useRef<MicrophoneManager | null>(null);
   const gainRef = useRef(micGainFactor(gain));
 
@@ -54,6 +57,7 @@ export const LiveMicTest: React.FC<LiveMicTestProps> = ({ deviceId, gain, onGain
       })
       .catch((err) => {
         console.warn('MicTest failed to start:', err);
+        if (mounted) setFailure(microphoneFailureOf(err));
       });
 
     return () => {
@@ -61,14 +65,28 @@ export const LiveMicTest: React.FC<LiveMicTestProps> = ({ deviceId, gain, onGain
       cancelAnimationFrame(animFrame);
       if (micRef.current === mic) micRef.current = null;
       mic.stop();
+      setFailure(null);
     };
-  }, [deviceId]);
+  }, [deviceId, attempt]);
 
   return (
     <Box sx={{ mt: 3, p: 2, bgcolor: 'action.disabledBackground', borderRadius: 2 }}>
       <Typography variant="caption" color="text.secondary" sx={{ mb: 1, display: 'block' }}>
         {t('melodiq.settings_panel.live_test')}
       </Typography>
+      {failure && (
+        <Alert
+          severity="warning"
+          sx={{ mb: 1 }}
+          action={
+            <Button color="inherit" onClick={() => setAttempt((n) => n + 1)}>
+              {t('melodiq.mic_failed.retry')}
+            </Button>
+          }
+        >
+          {t(failure === 'denied' ? 'melodiq.mic_failed.denied' : 'melodiq.mic_failed.unavailable')}
+        </Alert>
+      )}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
         <Box
           sx={{

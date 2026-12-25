@@ -8,6 +8,7 @@ import {
   fetchCandidates,
   hostOf,
   isCacheableImage,
+  isFinalAnswer,
   needsFetch,
   summarizeAssets,
   type AssetCacheSummary,
@@ -38,19 +39,22 @@ async function download(
   url: string,
   proxy: ProxyConfig,
   fetcher: AssetFetch,
-): Promise<{ blob: Blob } | { reason: string }> {
+): Promise<{ blob: Blob } | { reason: string; final: boolean }> {
   let reason = 'unreachable';
+  let final = false;
   for (const candidate of fetchCandidates(url, proxy)) {
     try {
       const res = await fetcher(candidate.url);
       if (!res.ok) {
         reason = `${candidate.via}: HTTP ${res.status}`;
+        final ||= isFinalAnswer(candidate.via, res.status);
         continue;
       }
       const blob = await res.blob();
       const type = res.headers.get('Content-Type') ?? blob.type;
       if (!isCacheableImage(type, blob.size)) {
         reason = `${candidate.via}: not an image`;
+        final ||= isFinalAnswer(candidate.via, 200);
         continue;
       }
       return { blob };
@@ -58,7 +62,7 @@ async function download(
       reason = `${candidate.via}: network`;
     }
   }
-  return { reason };
+  return { reason, final };
 }
 
 /** Caches every URL that is not cached yet (or failed long ago); returns the summary. */
@@ -80,10 +84,16 @@ export async function cacheAssets(
     }
     const got = await download(url, proxy, fetcher);
     const base = { url, host: hostOf(url), fetchedAt: now() };
+    const before = existing?.status === 'failed' ? (existing.transientFailures ?? 0) : 0;
     const entry: CachedAsset =
       'blob' in got
         ? { ...base, status: 'ok', blob: got.blob }
-        : { ...base, status: 'failed', reason: got.reason };
+        : {
+            ...base,
+            status: 'failed',
+            reason: got.reason,
+            ...(got.final ? {} : { transientFailures: before + 1 }),
+          };
     await store.put(entry).catch(() => undefined);
     if (entry.status === 'ok') opts.onCached?.(url, entry.blob);
     results.push(entry);

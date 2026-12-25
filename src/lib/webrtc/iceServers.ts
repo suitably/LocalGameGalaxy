@@ -1,7 +1,7 @@
 import { storage, STORAGE_KEYS } from '../storage';
 import { getCachedRelay, isDefaultRelayEnabled } from './turnRelay';
 
-export { awaitTurnRelay } from './turnRelay';
+export { awaitTurnRelay, keepTurnRelayFresh } from './turnRelay';
 
 export interface StunServerItem {
   url: string;

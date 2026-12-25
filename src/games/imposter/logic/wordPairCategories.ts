@@ -26,7 +26,7 @@ export interface WordPairCategory {
 }
 
 export interface WordPair {
-  words: [string, string];
+  words: { en: [string, string]; de: [string, string] };
   categoryIds: WordPairCategoryId[];
 }
 
