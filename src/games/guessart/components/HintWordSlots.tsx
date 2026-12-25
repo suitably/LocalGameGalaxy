@@ -2,45 +2,17 @@ import React from 'react';
 import { Box } from '@mui/material';
 import { transitionOf } from '../../../lib/motion';
 import { clickableProps } from '../../../lib/a11y';
+import { fillSlots } from '../logic/hintLetters';
 
 interface HintWordSlotsProps {
-  slotCount: number;
+  /** `GuessArtRound.wordMask`: one entry per slot, a space for a gap. */
+  mask: string[];
   guess: string;
-  wordMask?: string[];
-  onSlotClick?: (index: number) => void;
-  interactive?: boolean;
+  /** Tapping a filled slot removes the character at this position of the guess. */
+  onRemoveLetter: (index: number) => void;
 }
 
-export const HintWordSlots: React.FC<HintWordSlotsProps> = ({
-  slotCount,
-  guess,
-  wordMask,
-  onSlotClick,
-  interactive = true,
-}) => {
-  const guessChars = React.useMemo(() => {
-    const chars: string[] = [];
-    for (const ch of guess) {
-      if (ch === 'ß' || ch === 'ẞ') {
-        chars.push('S', 'S');
-      } else {
-        chars.push(ch.toUpperCase());
-      }
-    }
-    return chars;
-  }, [guess]);
-
-  const renderSlot = (index: number) => {
-    const char = guessChars[index] ?? '';
-    if (char && char.trim() !== '') {
-      return char;
-    }
-    if (Array.isArray(wordMask) && wordMask[index] != null) {
-      return wordMask[index] === ' ' ? '·' : '_';
-    }
-    return '_';
-  };
-
+export const HintWordSlots: React.FC<HintWordSlotsProps> = ({ mask, guess, onRemoveLetter }) => {
   return (
     <Box
       sx={{
@@ -48,13 +20,12 @@ export const HintWordSlots: React.FC<HintWordSlotsProps> = ({
         gap: 1,
         justifyContent: 'center',
         flexWrap: 'wrap',
-        cursor: interactive ? 'pointer' : 'default',
+        cursor: 'pointer',
         py: 1,
       }}
     >
-      {Array.from({ length: slotCount }).map((_, index) => {
-        const isSpace = wordMask && wordMask[index] === ' ';
-        if (isSpace) {
+      {fillSlots(mask, guess).map((slot, index) => {
+        if (slot === 'gap') {
           return (
             <Box
               key={`space-${index}`}
@@ -76,15 +47,15 @@ export const HintWordSlots: React.FC<HintWordSlotsProps> = ({
         return (
           <Box
             key={`slot-${index}`}
-            {...(interactive ? clickableProps(() => onSlotClick?.(index)) : {})}
+            {...clickableProps(() => slot && onRemoveLetter(slot.index))}
             sx={{
               width: 38,
               height: 48,
               borderRadius: 2,
               border: '2px solid',
-              borderColor: guessChars[index] ? 'primary.main' : 'divider',
-              bgcolor: guessChars[index] ? 'primary.main' : 'background.paper',
-              color: guessChars[index] ? 'primary.contrastText' : 'text.primary',
+              borderColor: slot ? 'primary.main' : 'divider',
+              bgcolor: slot ? 'primary.main' : 'background.paper',
+              color: slot ? 'primary.contrastText' : 'text.primary',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -98,10 +69,10 @@ export const HintWordSlots: React.FC<HintWordSlotsProps> = ({
                 'box-shadow',
                 'transform',
               ]),
-              boxShadow: guessChars[index] ? 2 : 0,
+              boxShadow: slot ? 2 : 0,
             }}
           >
-            {renderSlot(index)}
+            {slot?.letter ?? '_'}
           </Box>
         );
       })}

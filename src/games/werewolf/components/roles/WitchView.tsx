@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Box, Typography, Button } from '@mui/material';
-import AutoFixHighIcon from '@mui/icons-material/AutoFixHighRounded';
 import { useTranslation } from 'react-i18next';
 import { PlayerSelectionView } from '../PlayerSelectionView';
+import { RoleHeroIcon } from '../RoleIcon';
 import type { Player, NightAction, PlayerPowerState } from '../../logic/types';
+import { RoleIcon } from '../RoleIcon';
 
 interface RoleViewProps {
   players: Player[];
@@ -23,8 +24,24 @@ export const WitchView: React.FC<RoleViewProps> = ({
   const { t } = useTranslation();
   const [action, setAction] = useState<'HEAL' | 'KILL' | null>(null);
 
-  const deadSoon = players.find((p) => p.powerState.isDeadSoon);
+  const dying = players.filter((p) => p.isAlive && p.powerState.isDeadSoon);
+  const [deadSoon] = dying;
   const alivePlayers = players.filter((p) => p.isAlive);
+
+  if (action === 'HEAL' && dying.length > 1) {
+    return (
+      <PlayerSelectionView
+        title={t('games.werewolf.roles.WITCH')}
+        icon={<RoleIcon icon="WITCH" fontSize={60} />}
+        instruction={instruction || t('games.werewolf.ui.witch.choose_heal')}
+        players={dying}
+        onSelect={(id) => onAction({ type: 'HEAL', targetId: id })}
+        onSkip={() => setAction(null)}
+        skipLabel={t('common.back')}
+        buttonColor="success"
+      />
+    );
+  }
 
   if (action === 'HEAL' && deadSoon) {
     return (
@@ -52,7 +69,7 @@ export const WitchView: React.FC<RoleViewProps> = ({
     return (
       <PlayerSelectionView
         title={t('games.werewolf.roles.WITCH')}
-        icon={<AutoFixHighIcon sx={{ fontSize: 60 }} />}
+        icon={<RoleHeroIcon role="WITCH" />}
         instruction={instruction || t('games.werewolf.ui.witch.select_kill')}
         players={alivePlayers.filter((p) => !p.powerState.isDeadSoon)}
         onSelect={(id) => onAction({ type: 'KILL', targetId: id })}
@@ -65,7 +82,7 @@ export const WitchView: React.FC<RoleViewProps> = ({
 
   return (
     <Box textAlign="center">
-      <AutoFixHighIcon sx={{ fontSize: 80, color: 'primary.text', mb: 2 }} />
+      <RoleHeroIcon role="WITCH" color="primary.text" spaceBelow />
       <Typography variant="h5" gutterBottom>
         {t('games.werewolf.roles.WITCH')}
       </Typography>

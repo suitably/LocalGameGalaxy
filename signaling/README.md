@@ -3,7 +3,7 @@
 Lightweight, standalone WebRTC BitTorrent tracker signaling microservice for LocalGameGalaxy and peer-to-peer web applications.
 
 - **Role**: Coordinates the exchange of WebRTC connection offers, answers, and ICE candidate metadata between hosts and client devices (e.g. smartphone microphones, TV screen mirroring, multiplayer lobbies).
-- **Lightweight**: Built on Alpine Linux (`node:20-alpine`), consumes < 30 MB RAM and has a container image size of under 50 MB.
+- **Lightweight**: Built on Alpine Linux (`node:24-alpine`), consumes < 30 MB RAM and has a container image size of under 50 MB.
 - **Independent**: Completely decoupled from MelodiQ's machine learning companion server. Can be run anywhere (Raspberry Pi, VPS, local machine) for any tool or game.
 
 ---
@@ -39,11 +39,11 @@ npm start
 
 ## 2. Configuration & Ports
 
-| Variable | Default | Description |
-|:---|:---|:---|
-| `PORT` / `TRACKER_PORT` | `8000` | Port for WebSocket and HTTP traffic |
-| `HOST` / `TRACKER_HOST` | `0.0.0.0` | Bind address (all network interfaces by default) |
-| `NODE_ENV` | `production` | Node environment |
+| Variable                | Default      | Description                                      |
+| :---------------------- | :----------- | :----------------------------------------------- |
+| `PORT` / `TRACKER_PORT` | `8000`       | Port for WebSocket and HTTP traffic              |
+| `HOST` / `TRACKER_HOST` | `0.0.0.0`    | Bind address (all network interfaces by default) |
+| `NODE_ENV`              | `production` | Node environment                                 |
 
 ### Endpoints
 

@@ -1,0 +1,1 @@
+- **Cloudflare worker: failures leave a log line** (#1747): an exception in the Steam, push or TURN routes is written to the Workers log with its path before the worker answers 502.

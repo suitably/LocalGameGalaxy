@@ -155,6 +155,17 @@ describe('handleInfect', () => {
 });
 
 describe('handleHeal', () => {
+  it('also saves a Dorfmatratze sleeping at the healed player (#1635)', () => {
+    const players = [...base(), mk('m', 'DORFMATRATZE', { sleepingAt: 'v1' }), mk('h', 'WITCH')];
+    const killed = applyNightAction(stateOf(players), { type: 'KILL', targetId: 'v1' }, 'WEREWOLF');
+    expect(killed.nightActionLog).toEqual(['v1', 'm']);
+    const healed = applyNightAction(killed, { type: 'HEAL', targetId: 'v1' }, 'WITCH');
+    expect(healed.nightActionLog).toEqual([]);
+    expect(byId(healed, 'm').powerState.isDeadSoon).toBe(false);
+    const guestOnly = applyNightAction(killed, { type: 'HEAL', targetId: 'm' }, 'WITCH');
+    expect(guestOnly.nightActionLog).toEqual(['v1']);
+  });
+
   it('clears dead-soon and log entry, and spends the witch potion', () => {
     const players = [...base(), mk('wi', 'WITCH', { hasHealPotion: true })];
     const s = stateOf(players, ['v1', 'v2']);

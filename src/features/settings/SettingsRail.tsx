@@ -20,7 +20,7 @@ export const SettingsRail: React.FC<SettingsRailProps> = ({ nav, current, onSele
       onClick={() => onSelect(entry.target)}
       sx={{ borderRadius: 3, mb: 0.5, minHeight: 48 }}
     >
-      <ListItemIcon sx={{ minWidth: 40, color: 'primary.main' }}>{entry.icon}</ListItemIcon>
+      <ListItemIcon sx={{ minWidth: 40, color: 'primary.text' }}>{entry.icon}</ListItemIcon>
       <ListItemText primary={entry.label} />
     </ListItemButton>
   );
@@ -29,7 +29,11 @@ export const SettingsRail: React.FC<SettingsRailProps> = ({ nav, current, onSele
     <List component="nav" aria-label={t('settings.title')} sx={{ p: 0 }}>
       {nav.top.map(renderEntry)}
       {nav.games.length > 0 && (
-        <ListSubheader disableSticky sx={{ bgcolor: 'transparent', lineHeight: '36px', mt: 1 }}>
+        <ListSubheader
+          component="div"
+          disableSticky
+          sx={{ bgcolor: 'transparent', lineHeight: '36px', mt: 1 }}
+        >
           {t('settings.nav.games')}
         </ListSubheader>
       )}

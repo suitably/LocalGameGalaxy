@@ -57,3 +57,35 @@ describe('uses per game of an edited role', () => {
     expect(isAbilityUsedUp(players, witch, kill)).toBe(false);
   });
 });
+
+describe('uses per game of an edited werewolf pack', () => {
+  const kills = { type: 'KILL', timing: 'EVERY_NIGHT', targetCount: 1, usesPerGame: 1 } as const;
+  const pack = { ...DEFAULT_ROLES.find((r) => r.id === 'WEREWOLF')!, abilities: [kills] };
+  const infect = (state: GameState, targetId: string) =>
+    gameReducer(state, {
+      type: 'NIGHT_ACTION',
+      action: { type: 'INFECT', targetId },
+      role: 'BLACK_WEREWOLF',
+    });
+
+  it('does not count the uses of the old role of an infected player', () => {
+    const { players } = infect(poison(night, 0), 'h');
+    const newcomer = players.find((p) => p.id === 'h')!;
+    expect(newcomer).toMatchObject({ role: 'WEREWOLF', powerState: { isInfected: true } });
+    expect(newcomer.powerState.abilityUses).toBeUndefined();
+    expect(isAbilityUsedUp(players, pack, kills)).toBe(false);
+  });
+
+  it('stays used up when someone joins, also when the newcomer is the last one alive', () => {
+    const used = gameReducer(night, {
+      type: 'NIGHT_ACTION',
+      action: { type: 'KILL', targetId: 'v' },
+      role: 'WEREWOLF',
+      ability: 0,
+    });
+    const { players } = infect(used, 'h');
+    expect(isAbilityUsedUp(players, pack, kills)).toBe(true);
+    const last = players.map((p) => (p.id === 'w' ? { ...p, isAlive: false } : p));
+    expect(isAbilityUsedUp(last, pack, kills)).toBe(true);
+  });
+});
