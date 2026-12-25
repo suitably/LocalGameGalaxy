@@ -13,6 +13,7 @@ import {
   Button,
   Stack,
 } from '@mui/material';
+import ReplayRoundedIcon from '@mui/icons-material/ReplayRounded';
 import { useTranslation } from 'react-i18next';
 import { useIsShortLandscape } from '../../hooks/useBreakpoint';
 import { useWakeLock } from '../../hooks/useWakeLock';
@@ -56,6 +57,11 @@ export const SudokuGame: React.FC = () => {
   } = useSudoku('medium');
   useWakeLock(!state.isPaused && !state.isCompleted && !state.isGameOver);
 
+  // Closing the result leaves the finished board on screen; a new game brings a new grid.
+  const [closedResult, setClosedResult] = useState<typeof state.grid | null>(null);
+  const isOver = state.isCompleted || state.isGameOver;
+  const resultClosed = closedResult === state.grid;
+
   // Switching difficulty starts a new board; ask first when that would discard progress.
   const handleChangeDifficulty = (diff: SudokuDifficulty) => {
     if (hasSudokuProgress(state)) setPendingDifficulty(diff);
@@ -82,7 +88,17 @@ export const SudokuGame: React.FC = () => {
       isPaused={state.isPaused}
     />
   );
-  const numpadEl = (
+  const numpadEl = resultClosed ? (
+    <Button
+      variant="contained"
+      size="large"
+      startIcon={<ReplayRoundedIcon />}
+      onClick={() => startNewGame(state.difficulty)}
+      sx={{ mt: 2 }}
+    >
+      {t('sudoku.new_game')}
+    </Button>
+  ) : (
     <SudokuNumpad
       onNumber={inputNumber}
       onErase={eraseCell}
@@ -142,8 +158,8 @@ export const SudokuGame: React.FC = () => {
 
         {/* Victory / Game Over Modal */}
         <SudokuVictoryModal
-          open={state.isCompleted || state.isGameOver}
-          onClose={() => {}}
+          open={isOver && !resultClosed}
+          onClose={() => setClosedResult(state.grid)}
           isWon={state.isCompleted}
           difficulty={state.difficulty}
           timeElapsed={state.timeElapsed}

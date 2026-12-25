@@ -6,7 +6,7 @@ import type { TabletopWidget, CardWidget, DeckWidget, HolderWidget } from '../ty
 import { applyLayout, layoutHand } from '../holderLayout';
 import { isHandHolderWidget } from '../handHolder';
 import { removeFromHolderAndUpdateHand } from './holderMembership';
-import { removeFromDecks, withCardIds } from './deckMembership';
+import { removeFromDecks, setRemainingCards, withCardIds } from './deckMembership';
 import type { TabletopAction, TabletopGameState } from '../tabletopReducer';
 
 export type DeckAction = Extract<
@@ -86,8 +86,7 @@ export function deckReducer(state: TabletopGameState, action: DeckAction): Table
           widgets: {
             ...state.game.widgets,
             [deck.id]: {
-              ...deck,
-              cardIds: newIds,
+              ...withCardIds(deck, newIds, state.game.widgets),
               shuffleCount: (deck.shuffleCount ?? 0) + 1,
             },
           },
@@ -117,7 +116,7 @@ export function deckReducer(state: TabletopGameState, action: DeckAction): Table
         return { ...state, game: { ...state.game, widgets } };
       }
 
-      widgets[deck.id] = withCardIds(deck, remainingDeckIds, widgets);
+      setRemainingCards(widgets, deck, remainingDeckIds);
 
       const card = widgets[drawnCardId] as CardWidget | undefined;
       const cardWidth = card?.width || 80;
