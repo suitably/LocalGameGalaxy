@@ -29,6 +29,7 @@ import {
   type KniffelRoomState,
   filledBoxes,
 } from './logic/kniffelRoom';
+import { isBonusTaken } from './logic/kniffelReducer';
 import { evaluatePossibleScores, getTotalScore } from './logic/kniffelScoring';
 import { KniffelBoard } from './components/KniffelBoard';
 import { KniffelDiceRoller } from './components/KniffelDiceRoller';
@@ -62,7 +63,7 @@ export const KniffelRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
 
   if (!synced || state.players.length === 0)
     return (
-      <GameLayout maxWidth="md">
+      <GameLayout dense maxWidth="md">
         <PartyRoomConnecting label={t('games.kniffel.room_connecting')} />
       </GameLayout>
     );
@@ -79,7 +80,7 @@ export const KniffelRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
         : t('games.kniffel.room_turn_of', { name: active?.name ?? '' });
 
   return (
-    <GameLayout maxWidth="md">
+    <GameLayout dense maxWidth="md">
       <GameHelp i18nKey="games.kniffel.help" />
       {room.isHost && active && !state.isGameOver && (
         <SkipAwayPlayers
@@ -119,7 +120,7 @@ export const KniffelRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
         rollCount={state.rollCount}
         onRoll={(dice) => dispatch({ type: 'ROLL', dice })}
         onToggleHold={(index) => dispatch({ type: 'HOLD', index })}
-        disabled={!myTurn}
+        disabled={!myTurn || isBonusTaken(state)}
       />
 
       <KniffelBoard

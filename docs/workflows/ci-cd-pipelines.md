@@ -57,7 +57,7 @@ flowchart TD
 | [`.github/workflows/cleanup-preview.yml`](../../.github/workflows/cleanup-preview.yml)     | **Cleanup Cloudflare Preview**     | `pull_request` (`closed`), `workflow_dispatch`                                                         | Deletes obsolete preview branches & environments from Cloudflare                                                                                                                                                                                               |
 | [`.github/workflows/release.yml`](../../.github/workflows/release.yml)                     | **Release (Consolidated & Gated)** | `push` tags (`v*`), `workflow_dispatch`                                                                | Gated draft release, signed Android APK, server binaries (Linux/Win/macOS), Docker publish, and auto-undraft                                                                                                                                                   |
 | [`.github/workflows/changelog-release.yml`](../../.github/workflows/changelog-release.yml) | **Changelog Release PR & Tag**     | `schedule` (Mondays), `workflow_dispatch` (bump / version), `push` (main on `package.json`)            | Release PR `release/vX.Y.Z` from the fragments; tag `vX.Y.Z` after it is merged                                                                                                                                                                                |
-| [`.github/workflows/deploy-push-relay.yml`](../../.github/workflows/deploy-push-relay.yml) | **Deploy Cloudflare Push Relay**   | `push` (main on `server/cloudflare-push-relay/**`), `workflow_dispatch`                                | Deploys serverless Web Push & ntfy relay worker to Cloudflare                                                                                                                                                                                                  |
+| [`.github/workflows/deploy-push-relay.yml`](../../.github/workflows/deploy-push-relay.yml) | **Deploy Cloudflare Push Relay**   | `push` (main on `server/cloudflare-push-relay/**`), `workflow_dispatch`                                | Type-checks and tests the Web Push & ntfy relay worker (job `verify`), then deploys it to Cloudflare                                                                                                                                                           |
 | [`.github/workflows/docker-publish.yml`](../../.github/workflows/docker-publish.yml)       | **Build and Push Docker Images**   | `push` (main on `server/**`, `listener/**`), `workflow_call`, `workflow_dispatch`                      | Multi-target build: `base` and `full` (with `audio-separator` + `whisper-timestamped`) as `nexumia/nexumia-server` (Docker Hub) and `ghcr.io/suitably/nexumia-server` (GHCR), plus `galaxy-signaling`; every pushed digest gets a build provenance attestation |
 
 ---
@@ -77,8 +77,9 @@ flowchart LR
     precheck --> test["Job: test<br/>(vitest + annotations)"]
     precheck --> build["Job: build<br/>(tsc + vite -> dist)"]
     precheck --> server["Job: server-validate<br/>(tsc & server tests)"]
+    precheck --> signaling["Job: signaling-validate<br/>(tracker tests)"]
 
-    static & lint & test & build & server --> ciok["Job: ci-ok<br/>(Aggregator Gate)"]
+    static & lint & test & build & server & signaling --> ciok["Job: ci-ok<br/>(Aggregator Gate)"]
     build & ciok --> deploy["Job: deploy-cloudflare<br/>(Production / Preview)"]
 ```
 
@@ -119,7 +120,7 @@ In `suitably/LocalGameGalaxy` a missing `DOCKERHUB_USERNAME`/`DOCKERHUB_TOKEN` (
 
 - Every job runs on a concrete runner image: `ubuntu-24.04`, `ubuntu-24.04-arm` and `macos-15` (arm64 server binary), plus `windows-2022` and `macos-15-intel` for the smoke tests of the cross-built server binaries (#591). No `*-latest` labels, so an image switch never silently changes Node, Java or system tools. Docker `latest` tags are unrelated and stay.
 - `tools/wrangler/package.json` holds the exact wrangler version (with its lockfile, installed by nothing). `ci.yml` and `deploy-push-relay.yml` read it into `wranglerVersion`; Dependabot updates it (`/tools/wrangler` entry), and a bump redeploys the push relay.
-- Actions are pinned by commit SHA (Dependabot keeps them current).
+- Actions are pinned by commit SHA (Dependabot keeps them current). This also holds for the push relay template `server/cloudflare-push-relay/.github/workflows/`, which users clone (own Dependabot entry and hygiene rule, #1487).
 - Dependabot skips semver-major updates of `eslint`, `@eslint/js`, `@mui/*` and `@types/node` (`ignore` in `.github/dependabot.yml`). A Capacitor major must move all `@capacitor/*` packages and `android/` together (#965).
 
 ---
@@ -151,6 +152,8 @@ flowchart LR
     apk & pkg & dkr --> pub["4. Publish Release (gh release edit --draft=false)"]
 ```
 
+- **Which commit is built (#1477):** every job checks out the release tag. `gates` resolves it from the input `tag` or, when empty, from the ref of the run; it must look like `vX.Y.Z` and exist. The version check (`changelog.mjs verify`) runs for tag pushes and manual runs alike.
+- **Manual run:** `gh workflow run release.yml --ref v1.2.3` (or "Use workflow from: v1.2.3" in the Actions tab). Starting from a branch with `-f tag=v1.2.3` also builds the tag, but provenance attestations then name the branch commit (the run warns), and the images get the version tags only, no `sha-` tag. A release build never moves `latest`, `base` or `full`.
 - **Execution Flow**:
   1. **`gates`**: Runs the blocking production dependency audit (`npm run check:security`), hygiene, the dependency licence allow-list (`npm run check:licences`), scripts unit tests, component budget check, architecture check, ESLint, vitest frontend tests, production web build, and companion server tests. If any gate fails, no release artifacts are produced.
   2. **`create-release`**: Atomically creates a single GitHub Release in `--draft` mode with generated release notes.
@@ -169,7 +172,7 @@ Added for #592. How users verify an artefact: [operations/verify-release-artifac
 
 - **Build provenance:** `actions/attest-build-provenance` (pinned by SHA) attests every release asset before upload (`nexumia.apk`, all server archives, the SBOMs) and every pushed image digest in `docker-publish.yml`, once per registry (`index.docker.io/nexumia/…` and `ghcr.io/suitably/…`, `push-to-registry: true`). Attesting jobs get `id-token: write` and `attestations: write`; only those jobs.
 - **GHCR:** `docker-publish.yml` logs in to `ghcr.io` with `GITHUB_TOKEN` (`packages: write`) and pushes the same tags as Docker Hub. A new GHCR package starts private; the maintainer makes `nexumia-server` and `galaxy-signaling` public once.
-- **Dependency audit:** `scripts/check-audit.mjs` (`npm run check:security`) runs `npm audit --omit=dev --json` in the root, `server/` and `signaling/` and fails on high or critical advisories. Pure logic: `scripts/lib/audit.mjs` (tests in `scripts/lib/audit.test.mjs`). Blocking in the `release.yml` `gates` job (tag and manual runs), advisory in `ci.yml`.
+- **Dependency audit:** `scripts/check-audit.mjs` (`npm run check:security`) runs `npm audit --omit=dev --json` in the root, `server/` and `signaling/` and fails on high or critical advisories. Pure logic: `scripts/lib/audit.mjs` (tests in `scripts/lib/audit.test.mjs`). Blocking in the `release.yml` `gates` job (tag and manual runs), advisory in `ci.yml`. `--include-dev` adds the development dependencies, so the build tools that produce the release files (`@yao-pkg/pkg`, bundlers) are seen too; `ci.yml` runs that variant as a second advisory step (#1743).
 - **Allow-list:** `scripts/audit-allowlist.json` → `advisories: [{ id, package?, reason, expires }]`. `id` is the GHSA id (or the npm advisory number), `package` narrows it, `reason` says why the risk is accepted, `expires` (`YYYY-MM-DD`) is the last day the entry counts. Expired entries block again and print a warning; entries that match nothing print a warning so they get removed. Add an entry only by maintainer decision, in its own PR.
 
 ### 2.6 Changelog Release PR & Tag (`changelog-release.yml`)
@@ -246,7 +249,7 @@ The `main` branch is protected via a repository ruleset (`.github/rulesets/main.
 - **Pull Request Required**: Direct pushes to `main` are restricted; code enters through reviewed and tested PRs.
 - **Required Status Checks**:
   1. `Deterministic Prechecks (no install)`: Repository hygiene, actionlint, i18n parity, test:scripts, `reuse lint` (`fsfe/reuse-action`) and `npm run check:licences` ([dependencies](../tech/dependencies.md)).
-  2. `CI Quality Gate (Aggregator)`: Single immutable aggregator check verifying that `static-analysis`, `lint`, `test`, `build`, and `server-validate` all completed successfully. `test` runs Vitest and `npm run test:tts-compat`.
+  2. `CI Quality Gate (Aggregator)`: Single immutable aggregator check verifying that `static-analysis`, `lint`, `test`, `build`, `server-validate` and `signaling-validate` all completed successfully. `test` runs Vitest and `npm run test:tts-compat`.
 - **Non-Fast-Forward Blocked**: Force pushes and branch deletions are disabled.
 
 ---

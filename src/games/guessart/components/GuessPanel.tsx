@@ -31,7 +31,8 @@ export const GuessPanel: React.FC<GuessPanelProps> = ({
     type: 'error' | 'warning' | 'info';
     text: string;
   } | null>(null);
-  const knownGuessesRef = useRef<Set<string>>(new Set());
+  // Guesses of this round that were evaluated; a failed submit can be sent again.
+  const knownGuessesRef = useRef({ roundId: '', guesses: new Set<string>() });
 
   const slots = useMemo(
     () => (hintStage > 0 ? (currentRound?.wordMask ?? []) : []),
@@ -69,19 +70,24 @@ export const GuessPanel: React.FC<GuessPanelProps> = ({
     if (!trimmed) return;
 
     const norm = normalize(trimmed);
-    if (knownGuessesRef.current.has(norm)) {
+    const roundId = currentRound?.id ?? '';
+    if (knownGuessesRef.current.roundId !== roundId) {
+      knownGuessesRef.current = { roundId, guesses: new Set() };
+    }
+    const { guesses } = knownGuessesRef.current;
+    if (guesses.has(norm)) {
       setFeedback({
         type: 'warning',
         text: t('guessart.repeatedGuess'),
       });
       return;
     }
-    knownGuessesRef.current.add(norm);
 
     setSubmitting(true);
     setFeedback(null);
     try {
       const result = await onSubmitGuess(trimmed);
+      guesses.add(norm);
       if (!result.correct) {
         setFeedback({
           type: 'error',
@@ -170,6 +176,7 @@ export const GuessPanel: React.FC<GuessPanelProps> = ({
             setGuess(fitToSlots(finalVal));
           }}
           placeholder={t('guessart.guessPlaceholder')}
+          slotProps={{ htmlInput: { 'aria-label': t('guessart.guessPlaceholder') } }}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
