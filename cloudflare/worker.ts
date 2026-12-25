@@ -10,9 +10,9 @@
  * - POST /api/steam/ISteamRemoteStorage/GetPublishedFileDetails/v1/ → Steam Web API (same path
  *   as the Vite dev proxy), only `itemcount` + one `publishedfileids[0]`.
  * - GET /api/steam/file?url=… → a Workshop file from Steam's user-content CDN (allow-listed
- *   hosts, size-limited), for browsers that cannot fetch it directly.
+ *   hosts, size-limited), for browsers that cannot fetch it directly. Always a plain download type.
  * - GET /api/steam/image?url=… → an image of an imported game from an allow-listed image host
- *   (Steam CDN, imgur), only `image/*`, size-limited — the fallback when the browser cannot load
+ *   (Steam CDN, imgur), only raster image types, size-limited — the fallback when the browser cannot load
  *   it directly (no CORS). The browser caches it per device (#693, TTS plan D2/D3).
  *
  * `GET /api/turn` hands out short-lived Cloudflare TURN credentials (`turn.ts`, secrets
@@ -61,27 +61,45 @@ export function isProxyImageHost(hostname: string): boolean {
   return IMAGE_DOMAINS.some((d) => host === d || host.endsWith(`.${d}`));
 }
 
-const json = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+/** Raster types only: an SVG can hold scripts, which would run on the app's origin. */
+const IMAGE_TYPES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/jpg',
+  'image/webp',
+  'image/gif',
+  'image/bmp',
+  'image/x-ms-bmp',
+  'image/avif',
+]);
 
-/**
- * The body of `res`, cut off with an error once more than `limit` bytes came. `Content-Length` can be
- * missing (chunked) or name the compressed size, so only counting holds the limit.
- */
-function limitedBody(res: Response, limit: number): ReadableStream<Uint8Array> | null {
-  let received = 0;
-  const counter = new TransformStream<Uint8Array, Uint8Array>({
-    transform(chunk, controller) {
-      received += chunk.byteLength;
-      if (received > limit) controller.error(new Error(`upstream sent more than ${limit} bytes`));
-      else controller.enqueue(chunk);
-    },
-  });
-  return res.body?.pipeThrough(counter) ?? null;
+/** Users upload what these hosts serve: opened as a page, it must not act as the app. */
+const UPSTREAM_CONTENT_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Content-Security-Policy': "default-src 'none'; sandbox",
+};
+
+/** Passes `body` on and breaks it off with an error once it is longer than `maxBytes`. */
+function limitBytes(
+  body: ReadableStream<Uint8Array> | null,
+  maxBytes: number,
+): ReadableStream<Uint8Array> | null {
+  let bytes = 0;
+  return (
+    body?.pipeThrough(
+      new TransformStream<Uint8Array, Uint8Array>({
+        transform(chunk, controller) {
+          bytes += chunk.byteLength;
+          if (bytes > maxBytes) controller.error(new Error('upstream body too large'));
+          else controller.enqueue(chunk);
+        },
+      }),
+    ) ?? null
+  );
 }
 
-const announcesMoreThan = (res: Response, limit: number): boolean =>
-  Number(res.headers.get('Content-Length') || 0) > limit;
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 async function workshopDetails(request: Request): Promise<Response> {
   const form = new URLSearchParams(await request.text());
@@ -112,10 +130,11 @@ async function workshopFile(url: URL): Promise<Response> {
   target.protocol = 'https:';
   const res = await fetch(target.toString());
   if (!res.ok) return json(502, { error: `upstream ${res.status}` });
-  if (announcesMoreThan(res, MAX_FILE_BYTES)) return json(413, { error: 'file too large' });
-  return new Response(limitedBody(res, MAX_FILE_BYTES), {
-    status: 200,
-    headers: { 'Content-Type': res.headers.get('Content-Type') || 'application/octet-stream' },
+  const length = Number(res.headers.get('Content-Length') || 0);
+  if (length > MAX_FILE_BYTES) return json(413, { error: 'file too large' });
+  return new Response(limitBytes(res.body, MAX_FILE_BYTES), {
+    status: res.status,
+    headers: { ...UPSTREAM_CONTENT_HEADERS, 'Content-Type': 'application/octet-stream' },
   });
 }
 
@@ -132,12 +151,17 @@ async function proxyImage(url: URL): Promise<Response> {
   target.protocol = 'https:';
   const res = await fetch(target.toString());
   if (!res.ok) return json(502, { error: `upstream ${res.status}` });
-  const type = res.headers.get('Content-Type') || '';
-  if (!type.toLowerCase().startsWith('image/')) return json(415, { error: 'not an image' });
-  if (announcesMoreThan(res, MAX_IMAGE_BYTES)) return json(413, { error: 'image too large' });
-  return new Response(limitedBody(res, MAX_IMAGE_BYTES), {
+  const type = (res.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+  if (!IMAGE_TYPES.has(type)) return json(415, { error: 'not an image' });
+  const length = Number(res.headers.get('Content-Length') || 0);
+  if (length > MAX_IMAGE_BYTES) return json(413, { error: 'image too large' });
+  return new Response(limitBytes(res.body, MAX_IMAGE_BYTES), {
     status: 200,
-    headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=604800' },
+    headers: {
+      ...UPSTREAM_CONTENT_HEADERS,
+      'Content-Type': type,
+      'Cache-Control': 'public, max-age=604800',
+    },
   });
 }
 

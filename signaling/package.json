@@ -5,6 +5,9 @@
   "description": "Standalone WebRTC BitTorrent tracker signaling microservice for LocalGameGalaxy and peer-to-peer web applications",
   "type": "module",
   "main": "src/index.js",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",

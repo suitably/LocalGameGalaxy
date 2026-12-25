@@ -7,6 +7,7 @@ import { isNativeGameFile, parseNativeGameFile } from './nativeGameFile';
 import { normalizePcioWidgets } from './pcioNormalizer';
 import { isTtsSaveFile, parseTtsSaveFile } from './ttsParser';
 import type { TTSSaveFile } from './ttsTypes';
+import { asTabletopError, TabletopError } from './tabletopErrors';
 
 export interface ParsePcioOptions {
   assetFiles?: Record<string, string>;
@@ -142,9 +143,7 @@ export async function parsePcioFile(
         ruleText,
       });
     } catch (err) {
-      throw new Error(
-        `Ungültige Tabletop-JSON: ${err instanceof Error ? err.message : String(err)}`,
-      );
+      throw asTabletopError('invalid_game_file', err);
     }
   }
 
@@ -170,13 +169,11 @@ export async function parsePcioFile(
     }
 
     if (!stateJsonContent) {
-      throw new Error('Keine template.json oder state.json im .pcio Archiv gefunden');
+      throw new TabletopError('archive_no_game');
     }
 
     return parsePcioFile(stateJsonContent, { assetFiles, defaultName: options?.defaultName });
   } catch (err) {
-    throw new Error(
-      `Fehler beim Entpacken der .pcio Datei: ${err instanceof Error ? err.message : String(err)}`,
-    );
+    throw asTabletopError('archive_broken', err);
   }
 }

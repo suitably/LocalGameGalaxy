@@ -22,11 +22,12 @@ function mountSession({ minimised = false, isFinished = false, routeActive = tru
   const noRef = { current: null };
   const onExit = vi.fn();
   const togglePlay = vi.fn();
+  const seekVideo = vi.fn();
   function Session(props: { minimised: boolean }) {
     useSessionKeyboardShortcuts({
       audioRef,
       vocalsRef: noRef,
-      videoRef: noRef,
+      seekVideo,
       isMinimised: props.minimised,
       isFinished,
       isPausedForScore: false,

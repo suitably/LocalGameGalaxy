@@ -1,0 +1,1 @@
+- **Party rooms:** when the internet returns after a while, the other devices get the current state at once and no longer everything that was said in between.

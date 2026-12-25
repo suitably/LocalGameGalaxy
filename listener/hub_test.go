@@ -69,12 +69,28 @@ func (h *fakeHost) Close() {
 	h.closed = true
 }
 
-func (h *fakeHost) take() []hostFrame {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	out := h.frames
-	h.frames = nil
-	return out
+// take returns the frames since the last call. The hub's writer sends them, so
+// it queues a marker and waits until that arrived.
+func (h *fakeHost) take(t *testing.T, hub *Hub) []hostFrame {
+	t.Helper()
+	hub.mu.Lock()
+	hub.toHost(hostFrame{T: "marker"})
+	hub.mu.Unlock()
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		h.mu.Lock()
+		if n := len(h.frames); n > 0 && h.frames[n-1].T == "marker" {
+			out := h.frames[:n-1]
+			h.frames = nil
+			h.mu.Unlock()
+			return out
+		}
+		h.mu.Unlock()
+		if time.Now().After(deadline) {
+			t.Fatal("host page received nothing")
+		}
+		time.Sleep(time.Millisecond)
+	}
 }
 
 func send(h *Hub, host HostConn, f hostFrame) {
@@ -91,24 +107,24 @@ func admitted(t *testing.T, h *Hub, host *fakeHost, id string) (*fakeGuest, int)
 	}
 	h.GuestFrame(peer, "hello "+id)
 	send(h, host, hostFrame{T: "admit", Peer: peer, ID: id})
-	host.take()
+	host.take(t, h)
 	return g, peer
 }
 
 func TestHelloAdmitAndForwarding(t *testing.T) {
 	h, host := NewHub(), &fakeHost{}
 	h.HostConnected(host)
-	if f := host.take(); len(f) != 1 || f[0].T != "roster" || len(f[0].IDs) != 0 {
+	if f := host.take(t, h); len(f) != 1 || f[0].T != "roster" || len(f[0].IDs) != 0 {
 		t.Fatalf("roster for a new host page: %+v", f)
 	}
 	g := newFakeGuest()
 	peer, _ := h.AddGuest(g)
 	h.GuestFrame(peer, `{"room":"r1"}`)
-	if f := host.take(); len(f) != 1 || f[0].T != "hello" || f[0].Peer != peer || f[0].Data != `{"room":"r1"}` {
+	if f := host.take(t, h); len(f) != 1 || f[0].T != "hello" || f[0].Peer != peer || f[0].Data != `{"room":"r1"}` {
 		t.Fatalf("hello: %+v", f)
 	}
 	h.GuestFrame(peer, "too early")
-	if f := host.take(); len(f) != 0 {
+	if f := host.take(t, h); len(f) != 0 {
 		t.Fatalf("frame before the welcome was forwarded: %+v", f)
 	}
 	send(h, host, hostFrame{T: "admit", Peer: peer, ID: "anna"})
@@ -116,7 +132,7 @@ func TestHelloAdmitAndForwarding(t *testing.T) {
 		t.Fatalf("welcome: %v", got)
 	}
 	h.GuestFrame(peer, "move")
-	if f := host.take(); len(f) != 1 || f[0].T != "msg" || f[0].From != "anna" || f[0].Data != "move" {
+	if f := host.take(t, h); len(f) != 1 || f[0].T != "msg" || f[0].From != "anna" || f[0].Data != "move" {
 		t.Fatalf("msg: %+v", f)
 	}
 	other, _ := admitted(t, h, host, "ben")
@@ -133,18 +149,18 @@ func TestHelloAdmitAndForwarding(t *testing.T) {
 func TestDropAndLeft(t *testing.T) {
 	h, host := NewHub(), &fakeHost{}
 	h.HostConnected(host)
-	host.take()
+	host.take(t, h)
 	g := newFakeGuest()
 	peer, _ := h.AddGuest(g)
 	h.GuestFrame(peer, "hello")
 	send(h, host, hostFrame{T: "drop", Peer: peer})
 	g.waitClosed(t)
-	if f := host.take(); len(f) != 1 || f[0].T != "hello" {
+	if f := host.take(t, h); len(f) != 1 || f[0].T != "hello" {
 		t.Fatalf("a dropped guest must not produce a left: %+v", f)
 	}
 	_, annaPeer := admitted(t, h, host, "anna")
 	h.GuestClosed(annaPeer)
-	if f := host.take(); len(f) != 1 || f[0].T != "left" || f[0].ID != "anna" {
+	if f := host.take(t, h); len(f) != 1 || f[0].T != "left" || f[0].ID != "anna" {
 		t.Fatalf("left: %+v", f)
 	}
 }
@@ -155,7 +171,7 @@ func TestSameIdReplacesOldConnectionWithoutLeft(t *testing.T) {
 	old, _ := admitted(t, h, host, "anna")
 	fresh, _ := admitted(t, h, host, "anna")
 	old.waitClosed(t)
-	if f := host.take(); len(f) != 0 {
+	if f := host.take(t, h); len(f) != 0 {
 		t.Fatalf("reload must not report a left: %+v", f)
 	}
 	send(h, host, hostFrame{T: "send", To: []string{"anna"}, Data: "state"})
@@ -179,7 +195,7 @@ func TestHostPageReloadGetsRosterAndWaitingHellos(t *testing.T) {
 
 	second := &fakeHost{}
 	h.HostConnected(second)
-	f := second.take()
+	f := second.take(t, h)
 	if len(f) != 2 || f[0].T != "roster" || len(f[0].IDs) != 1 || f[0].IDs[0] != "anna" {
 		t.Fatalf("roster: %+v", f)
 	}
@@ -221,8 +237,14 @@ func TestLimits(t *testing.T) {
 	h.HostConnected(host)
 	g := newFakeGuest()
 	peer, _ := h.AddGuest(g)
-	h.GuestFrame(peer, strings.Repeat("x", maxHelloChars+1))
+	h.GuestFrame(peer, strings.Repeat("x", maxHelloBytes+1))
 	g.waitClosed(t)
+
+	// The limit counts bytes, as the client does.
+	umlauts := newFakeGuest()
+	peer, _ = h.AddGuest(umlauts)
+	h.GuestFrame(peer, strings.Repeat("ü", maxHelloBytes/2+1))
+	umlauts.waitClosed(t)
 
 	for i := 0; i < maxPending; i++ {
 		if _, ok := h.AddGuest(newFakeGuest()); !ok {
@@ -236,14 +258,14 @@ func TestLimits(t *testing.T) {
 	anna, annaPeer := newFakeGuest(), 0
 	h2 := NewHub()
 	h2.HostConnected(host)
-	host.take()
+	host.take(t, h2)
 	annaPeer, _ = h2.AddGuest(anna)
 	h2.GuestFrame(annaPeer, "hello")
 	send(h2, host, hostFrame{T: "admit", Peer: annaPeer, ID: "anna"})
-	host.take()
+	host.take(t, h2)
 	h2.GuestFrame(annaPeer, strings.Repeat("x", maxFrameBytes+1))
 	send(h2, host, hostFrame{T: "send", Data: strings.Repeat("x", maxFrameBytes+1)})
-	if f := host.take(); len(f) != 0 {
+	if f := host.take(t, h2); len(f) != 0 {
 		t.Fatalf("oversized guest frame forwarded: %d", len(f))
 	}
 	if got := anna.got(); len(got) != 1 {
