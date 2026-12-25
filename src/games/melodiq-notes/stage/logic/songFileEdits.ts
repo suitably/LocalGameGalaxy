@@ -1,5 +1,5 @@
 import type { SongMetaInput } from '../../../../lib/companion/notesLibraryApi';
-import type { CompanionSong } from '../../../../lib/companion/songScoresApi';
+import { txtHasNoteLines, type CompanionSong } from '../../../../lib/companion/songScoresApi';
 
 /**
  * Managing one song folder's files from the Notes library: renaming scores (their `song.json`
@@ -27,8 +27,7 @@ export const canEditSongMeta = (song: CompanionSong) => song.karaoke === false;
  * Whether the folder's mix may be swapped for another download: not when its karaoke `.txt` has
  * notes, whose timing belongs to the current mix (a `.txt` with headers only is fine).
  */
-export const canReplaceRecording = (song: CompanionSong) =>
-  !/^[:*FRG]\s/m.test(song.txtContent ?? '');
+export const canReplaceRecording = (song: CompanionSong) => !txtHasNoteLines(song);
 
 export function songFileRows(song: CompanionSong): SongFileRow[] {
   return [

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { serverConfig } from '../../../config';
+import { writeFileAtomic } from '../../../utils/atomicWrite';
 import { isInsideDir } from '../../../utils/helpers';
 import { cleanUploadName, findScoreFiles, isScoreFileName } from '../../../utils/scoreFiles';
 import { withKeyLock } from '../../../utils/keyedLock';
@@ -164,21 +165,12 @@ export async function songMetaOf(song: Song): Promise<SongMeta> {
 
 export async function writeSongMeta(folder: string, meta: SongMeta): Promise<void> {
   const labels = Object.fromEntries(Object.entries(meta.labels).filter(([, l]) => l));
-  const target = path.join(folder, SONG_META_FILE);
-  // write a temp file and rename it, so a concurrent reader (scan, refresh) never sees a
-  // half-written file and replaces it with a fresh meta (LS-10)
-  const temp = `${target}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
-  try {
-    await fs.promises.writeFile(
-      temp,
-      JSON.stringify({ ...meta, labels, updatedAt: new Date().toISOString() }, null, 2),
-      'utf-8',
-    );
-    await fs.promises.rename(temp, target);
-  } catch (e: unknown) {
-    await fs.promises.rm(temp, { force: true });
-    throw e;
-  }
+  // atomic, so a concurrent reader (scan, refresh) never sees a half-written file and replaces it
+  // with a fresh meta (LS-10)
+  await writeFileAtomic(
+    path.join(folder, SONG_META_FILE),
+    JSON.stringify({ ...meta, labels, updatedAt: new Date().toISOString() }, null, 2),
+  );
 }
 
 /** Applies an update to the stored meta (labels are merged; an empty label removes it). */

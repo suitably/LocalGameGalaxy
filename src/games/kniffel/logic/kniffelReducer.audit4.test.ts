@@ -16,14 +16,12 @@ const withKniffel = (): KniffelState => {
 };
 
 describe('Kniffel bonus once per turn (audit 4)', () => {
-  it('LW-1: switching the active player away and back does not allow a second bonus for the same roll', () => {
+  it('LW-1: giving the turn away does not keep a roll whose bonus was paid', () => {
     let s = withKniffel();
     expect(s.players[0].scores.kniffel_bonus).toBe(1);
     s = kniffelReducer(s, { type: 'SWITCH_PLAYER', index: 1 });
     s = kniffelReducer(s, { type: 'SWITCH_PLAYER', index: 0 });
-    expect(s.rollCount).toBe(1); // same roll still on the table
-    s = kniffelReducer(s, { type: 'SCORE_CATEGORY', category: 'kniffel_bonus', score: 1 });
-    expect(s.players[0].scores.kniffel_bonus).toBe(1);
+    expect(s).toMatchObject({ rollCount: 0, dice: [1, 2, 3, 4, 5], bonusTaken: false });
   });
 
   it('LW-2: a game saved before `bonusTaken` existed (bonus just taken) does not pay it again', () => {

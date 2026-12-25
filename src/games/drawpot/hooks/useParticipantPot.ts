@@ -6,9 +6,13 @@
  * the draw limit and decides which draws count: each answer replaces the locally stored draws
  * (`saveHistory`), so a reset by the host reaches the device. The stored draws show again when
  * the pot is gone or the device is offline.
+ *
+ * A draw whose answer got lost keeps its request id: the next tap asks for the same draw again
+ * instead of a second one, unless a reload already shows it (#1761).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getDeviceId } from '../../../lib/deviceIdentity';
+import { generateUUID } from '../../../lib/uuid';
 import { drawPotApi, DrawPotApiError, type DrawPotPublicView, type DrawRecord } from '../logic/api';
 import { findHistory, isResetByHost, saveHistory, type PotHistory } from '../logic/localStore';
 import { usePotBackend } from './usePotBackend';
@@ -26,6 +30,8 @@ export function useParticipantPot(potId: string) {
   const [identityId, setIdentityId] = useState<string | null>(null);
   /** Numbers the loads; a view asked for before the answer on show (`applied`) is dropped. */
   const requests = useRef({ last: 0, applied: 0 });
+  /** Request id of the draw whose answer is still unknown. */
+  const unanswered = useRef<string | null>(null);
 
   const remember = useCallback(
     (view: DrawPotPublicView, draws: DrawRecord[]) => {
@@ -56,6 +62,10 @@ export function useParticipantPot(potId: string) {
         setPot(view);
         setLoadError(null);
         remember(view, view.myDraws);
+        if (unanswered.current && view.myDraws.some((d) => d.requestId === unanswered.current)) {
+          unanswered.current = null;
+          setDrawError(null);
+        }
       })
       .catch((e: unknown) => {
         if (!outdated()) setLoadError(e instanceof DrawPotApiError ? e.code : 'network');
@@ -93,7 +103,13 @@ export function useParticipantPot(potId: string) {
     setDrawError(null);
     setRevealing(null);
     try {
-      const res = await drawPotApi.draw(backend, potId, participantId, identityId ?? undefined);
+      unanswered.current ??= generateUUID();
+      const res = await drawPotApi.draw(backend, potId, {
+        participantId,
+        identityId: identityId ?? undefined,
+        requestId: unanswered.current,
+      });
+      unanswered.current = null;
       dropPendingLoads();
       setPot(res.pot);
       remember(res.pot, res.pot.myDraws);
@@ -103,8 +119,10 @@ export function useParticipantPot(potId: string) {
       const err = e instanceof DrawPotApiError ? e : new DrawPotApiError('network', 0);
       setDrawError(err.code);
       if (err.payload?.myDraws) remember(pot, err.payload.myDraws);
-      if (err.code === 'identity_taken' || err.code === 'empty' || err.code === 'closed')
-        void refresh();
+      // a refusal is an answer; after a failed connection or server the draw may exist
+      const lost = err.code === 'network' || err.status >= 500;
+      if (!lost) unanswered.current = null;
+      if (lost || ['identity_taken', 'empty', 'closed'].includes(err.code)) refresh();
     } finally {
       setDrawing(false);
     }
