@@ -51,7 +51,8 @@ services:
       - ENABLE_TUNNEL=false # Set to 'true' for Cloudflare Quick Tunnel
       - ALLOWED_ORIGINS=*
     healthcheck:
-      test: ['CMD', 'curl', '-f', 'http://localhost:3000/health']
+      # $$ keeps compose from filling PORT in itself: the shell in the container reads it
+      test: ['CMD-SHELL', 'curl -f "http://localhost:$${PORT:-3000}/health"']
       interval: 30s
       timeout: 10s
       start_period: 60s

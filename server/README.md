@@ -121,6 +121,8 @@ Pairing in the frontend:
 
 The image ships `nexumia-listener` and starts it on UDP `47800`. **In Docker the listener reports the container's addresses, so guests cannot reach it through a published port:** direct party rooms need `network_mode: host` for the `nexumia-server` service (remove its `ports:` then; Linux hosts). Without host networking, set `ROOM_LISTENER=off`.
 
+With host networking there is no port mapping: when port `3000` is taken, set `PORT` to another one. The container's health check asks the port in `PORT` (default `3000`); it does not see a `port` that is set only in `config.json`.
+
 ### Cloudflare Quick Tunnel (Zero Port-Forwarding)
 
 To share your karaoke session with friends across the internet without opening router ports:
