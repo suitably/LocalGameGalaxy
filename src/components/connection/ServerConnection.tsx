@@ -11,6 +11,7 @@ import {
   getHelperToken,
   hasStoredServer,
 } from '../../lib/companion/companionSettings';
+import { buildSetupLink } from '../../lib/companion/setupLink';
 import { settingsCardSx } from '../settings/settingsStyles';
 import type { ServerStatus } from './hooks/useServerStatus';
 import { ServerConnectForm } from './ServerConnectForm';
@@ -20,11 +21,11 @@ import { ServerSetupDialog } from './setup/ServerSetupDialog';
 const FORM_ID = 'server-connect-form';
 const pillSx = { borderRadius: 999, px: 2.5, minHeight: 48 } as const;
 
-const connectionLink = () => {
-  const server = encodeURIComponent(getHelperBaseUrl());
-  const token = encodeURIComponent(getHelperToken());
-  return `${window.location.origin}/?serverUrl=${server}&token=${token}`;
-};
+const connectionLink = () =>
+  buildSetupLink(window.location.origin, {
+    serverUrl: getHelperBaseUrl(),
+    token: getHelperToken(),
+  });
 
 interface ServerConnectionProps {
   status: ServerStatus;

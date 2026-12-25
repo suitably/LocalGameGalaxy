@@ -1,18 +1,10 @@
-import { readHelperSetupParams, storeHelperSetup } from '../hooks/helperSetupUrl';
-import { notifyServerConnectionChanged } from '../../../lib/companion/companionSettingsEvents';
-
 /**
- * A scanned host QR code: stores the helper setup it carries and returns the path to open here,
- * or `null` when the text is no link.
+ * The path of a scanned host QR code to open here, or `null` when the text is no link. A server
+ * setup in it stays in the path: `ServerSetupPrompt` reads it there and asks, as for any link.
  */
-export function applyScannedLink(rawText: string): string | null {
+export function scannedLinkPath(rawText: string): string | null {
   try {
     const url = new URL(rawText);
-    const setup = readHelperSetupParams(url.search);
-    if (setup) {
-      storeHelperSetup(setup);
-      notifyServerConnectionChanged();
-    }
     return url.pathname + url.search + url.hash;
   } catch {
     console.error('[QRScanner] Invalid URL scanned');

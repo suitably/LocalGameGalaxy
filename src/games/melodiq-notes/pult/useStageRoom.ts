@@ -13,6 +13,7 @@ import type { StageEngine } from '../stage/engine/StageEngine';
 import { playCalibrationClicks } from '../stage/engine/calibrationClicks';
 import {
   applyRemoteJudged,
+  openBeatOf,
   seatRemotes,
   showRemoteInput,
   stageClockOf,
@@ -81,7 +82,8 @@ export function useStageRoom(engine: StageEngine, roomId: string) {
           });
         case 'chart-request': {
           const chart = engine.song && ev.songKey === songKey && packChart(engine.song, ev.partId);
-          if (chart) send({ kind: 'chart', from: myId, to: ev.from, chart });
+          const open = openBeatOf(engine, ev.from);
+          if (chart) send({ kind: 'chart', from: myId, to: ev.from, chart, open });
           return;
         }
         case 'judged':

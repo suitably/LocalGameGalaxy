@@ -11,14 +11,13 @@ def settings(tmp_path, monkeypatch):
 
 def test_defaults_without_a_file(settings):
     assert settings.load_string("a", "b", "x") == "x"
-    assert settings.load_bool("a", "b") is False
 
 
 def test_values_survive_and_do_not_overwrite_each_other(settings):
     settings.save_string("library", "music-dir", "/songs")
-    settings.save_bool("browser", "paired", True)
+    settings.save_string("appearance", "style", "dark")
     assert settings.load_string("library", "music-dir") == "/songs"
-    assert settings.load_bool("browser", "paired") is True
+    assert settings.load_string("appearance", "style") == "dark"
 
 
 def test_music_dir_defaults_to_the_music_folder(settings):

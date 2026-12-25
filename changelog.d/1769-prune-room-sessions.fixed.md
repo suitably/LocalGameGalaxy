@@ -1,0 +1,1 @@
+- **Game Table: old room tables are removed** (#1769): every party left a full copy of its table, embedded images included, on the host's device for good. Tables of rooms nobody played in for 60 days are now removed when a table opens; local tables and named saves stay.

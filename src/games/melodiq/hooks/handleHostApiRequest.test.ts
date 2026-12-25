@@ -6,12 +6,16 @@ import {
   createFavoritesServer,
   noAnswer,
 } from '../../../modules/song-library/testing/favoritesServer';
+import type { Song, SongMeta } from '../db';
+import { PHONE_REQUEST_REFUSED } from '../logic/phoneApiPolicy';
+import type { ClientRole } from '../types';
 import { handleHostApiRequest } from './handleHostApiRequest';
 
 vi.mock('../../../lib/companion/companionSettings', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   isHelperActive: () => true,
   getHelperUrl: () => 'http://server',
+  getHelperBaseUrl: () => 'http://server',
   getHelperToken: () => 'token',
 }));
 
@@ -48,6 +52,7 @@ const openPhone = (oldHost: boolean) => {
     void handleHostApiRequest({
       manager: { sendToPeer },
       peerId: 'phone',
+      role: 'guest',
       // The data channel carries JSON only
       data: JSON.parse(JSON.stringify(message)) as typeof message,
       songs: [],
@@ -109,5 +114,66 @@ describe('a current host', () => {
     expect(await store.changePlaylistSongs('p', add)).toBeNull();
     expect(await store.updatePlaylist('p', { name: 'x' })).toBeNull();
     expect(server.writes).toEqual(['POST /playlists/p/songs', 'PUT /playlists/p']);
+  });
+});
+
+describe('what a phone may ask for', () => {
+  const songs = [{ id: 'local:A/b.txt', title: 'B', artist: 'A' }] as SongMeta[];
+  const ask = async (role: ClientRole, path: unknown, options?: unknown) => {
+    const calls: [string, RequestInit][] = [];
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      calls.push([url, init]);
+      return new Response('{"success":true}');
+    });
+    let answer = {} as PhoneApiResponse;
+    await handleHostApiRequest({
+      manager: {
+        sendToPeer: (_, data) => {
+          answer = JSON.parse((data as { chunk: string }).chunk);
+        },
+      },
+      peerId: 'phone',
+      role,
+      data: { type: 'api_request', path, options, reqId: '1' },
+      songs,
+      getSongById: async (id) => songs.find((s) => s.id === id) as Song | undefined,
+    });
+    return { calls, answer };
+  };
+
+  it("refuses the server's keys without asking the server", async () => {
+    const { calls, answer } = await ask('admin', '/api/config/apikeys');
+    expect(calls).toEqual([]);
+    expect(answer).toMatchObject({ status: 403, error: PHONE_REQUEST_REFUSED });
+  });
+
+  it('refuses a path that would change the host of the URL', async () => {
+    const { calls, answer } = await ask('admin', '.evil.example/api/songs');
+    expect(calls).toEqual([]);
+    expect(answer.status).toBe(403);
+  });
+
+  it('drops the headers of the phone', async () => {
+    const { calls } = await ask('guest', '/api/usdb/search?q=x', {
+      headers: { Authorization: 'Bearer other' },
+    });
+    expect(calls).toHaveLength(1);
+    expect(calls[0][0]).toBe('http://server/api/usdb/search?q=x');
+    expect(new Headers(calls[0][1].headers).get('Authorization')).toBe('Bearer token');
+  });
+
+  it('finds a song of the local folder by its file path', async () => {
+    const { calls, answer } = await ask('guest', '/api/songs/local:A/b.txt');
+    expect(calls).toEqual([]);
+    expect(answer.data).toMatchObject({ id: 'local:A/b.txt' });
+  });
+
+  it('sends a delete to the server, also for a song the host knows', async () => {
+    const { calls } = await ask('admin', `/api/songs/${encodeURIComponent(songs[0].id)}`, {
+      method: 'DELETE',
+    });
+    expect(calls.map(([url, init]) => [url, init.method])).toEqual([
+      ['http://server/api/songs/local%3AA%2Fb.txt', 'DELETE'],
+    ]);
   });
 });

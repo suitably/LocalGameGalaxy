@@ -1,5 +1,5 @@
 import { Box, Button, Stack, TextField, Typography } from '@mui/material';
-import FileIcon from '@mui/icons-material/InsertDriveFileOutlined';
+import FileIcon from '@mui/icons-material/InsertDriveFileRounded';
 import FolderIcon from '@mui/icons-material/FolderOpenRounded';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';

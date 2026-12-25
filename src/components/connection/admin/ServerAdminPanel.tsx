@@ -16,6 +16,7 @@ import { useNotify } from '../../../hooks/notifyContextCore';
 import { useCopyConnectionLink } from '../useCopyConnectionLink';
 import { DeleteKeyDialog } from './DeleteKeyDialog';
 import { getHelperUrl, isHelperActive } from '../../../lib/companion/companionSettings';
+import { buildSetupLink } from '../../../lib/companion/setupLink';
 
 export const ServerAdminPanel: React.FC = () => {
   const { t } = useTranslation();
@@ -42,12 +43,8 @@ export const ServerAdminPanel: React.FC = () => {
     storage.set(STORAGE_KEYS.SHARE_WEBAPP_URL, e.target.value);
   };
 
-  const generateConnectionLink = (key: ApiKey): string => {
-    const cleanWeb = webAppUrl.trim().replace(/\/$/, '');
-    const helperUrl = getHelperUrl();
-    const cleanServer = helperUrl.trim().replace(/\/$/, '');
-    return `${cleanWeb}/?serverUrl=${encodeURIComponent(cleanServer)}&token=${encodeURIComponent(key.token)}`;
-  };
+  const generateConnectionLink = (key: ApiKey): string =>
+    buildSetupLink(webAppUrl, { serverUrl: getHelperUrl(), token: key.token });
 
   const copyLink = (key: ApiKey) => {
     void copyConnectionLink(generateConnectionLink(key));
@@ -166,6 +163,7 @@ export const ServerAdminPanel: React.FC = () => {
               fullWidth
               variant="outlined"
               placeholder="https://nexumia.de"
+              slotProps={{ htmlInput: { 'aria-label': t('server.admin.webapp_url') } }}
             />
           </Box>
 
