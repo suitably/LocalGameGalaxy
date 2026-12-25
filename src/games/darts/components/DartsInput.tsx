@@ -81,21 +81,21 @@ export function DartsInput({ state, compact = false }: Props) {
           <ToggleButton
             value={1}
             aria-label={t('games.darts.single')}
-            sx={{ flex: 1, py: toggleY, fontWeight: 'bold' }}
+            sx={{ flex: 1, minWidth: 0, px: compact ? 0.5 : 1.5, py: toggleY, fontWeight: 'bold' }}
           >
             {t('games.darts.single')}
           </ToggleButton>
           <ToggleButton
             value={2}
             aria-label={t('games.darts.double')}
-            sx={{ flex: 1, py: toggleY, fontWeight: 'bold' }}
+            sx={{ flex: 1, minWidth: 0, px: compact ? 0.5 : 1.5, py: toggleY, fontWeight: 'bold' }}
           >
             {t('games.darts.double')}
           </ToggleButton>
           <ToggleButton
             value={3}
             aria-label={t('games.darts.triple')}
-            sx={{ flex: 1, py: toggleY, fontWeight: 'bold' }}
+            sx={{ flex: 1, minWidth: 0, px: compact ? 0.5 : 1.5, py: toggleY, fontWeight: 'bold' }}
           >
             {t('games.darts.triple')}
           </ToggleButton>
@@ -109,7 +109,7 @@ export function DartsInput({ state, compact = false }: Props) {
               onClick={undoThrow}
               aria-label={t('common.a11y.undo_throw')}
               disabled={state.turns.length === 0 && state.currentTurnThrows.length === 0}
-              sx={{ px: 3, height: '100%' }}
+              sx={{ px: compact ? 1 : 3, minWidth: 0, height: '100%' }}
             >
               <BackspaceIcon />
             </Button>
@@ -128,6 +128,7 @@ export function DartsInput({ state, compact = false }: Props) {
               onClick={() => handleNumberClick(num as unknown as ThrowValue)}
               sx={{
                 height: keyHeight,
+                minWidth: 0,
                 fontSize: '1.25rem',
                 fontWeight: 'bold',
                 bgcolor: 'background.paper',
