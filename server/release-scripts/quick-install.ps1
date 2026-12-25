@@ -23,19 +23,18 @@ Write-Host "📦 Extracting $Archive..." -ForegroundColor Yellow
 Expand-Archive -Path $ZipPath -DestinationPath $InstallDir -Force
 Remove-Item $ZipPath -Force
 
+# Without TOKEN the server creates a random token on its first start and prints a pairing link.
 $ConfigPath = Join-Path $InstallDir "config.json"
 if (-not (Test-Path $ConfigPath)) {
-    $Token = if ($env:TOKEN) { $env:TOKEN } else { -join ((65..90) + (97..122) + (48..57) | Get-Random -Count 32 | ForEach-Object {[char]$_}) }
+    $TokenLine = if ($env:TOKEN) { "`n  `"token`": `"$($env:TOKEN)`"," } else { "" }
     $ConfigContent = @"
 {
-  "port": 3000,
-  "token": "$Token",
+  "port": 3000,$TokenLine
   "directories": ["./music"],
   "allowedOrigins": ["*"]
 }
 "@
     Set-Content -Path $ConfigPath -Value $ConfigContent
-    Write-Host "🔑 Generated fresh security token in config.json: $Token" -ForegroundColor Green
 }
 
 $MusicDir = Join-Path $InstallDir "music"

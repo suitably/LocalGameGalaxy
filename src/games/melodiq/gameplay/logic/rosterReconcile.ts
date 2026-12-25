@@ -69,7 +69,7 @@ export function remoteConfigFromListEntry(
   return createRemoteConfig({
     id: profileId,
     name: p.name || peer?.name || 'Phone User',
-    hue: p.hue || peer?.hue || randomHue(random),
+    hue: p.hue ?? peer?.hue ?? randomHue(random),
     deviceId: p.deviceId || profileId,
   });
 }
@@ -86,7 +86,7 @@ export function remoteConfigFromPeer(
   return createRemoteConfig({
     id: peer.deviceId ?? peer.peerId,
     name: peer.name,
-    hue: peer.hue || randomHue(random),
+    hue: peer.hue ?? randomHue(random),
     deviceId: peer.deviceId || peer.peerId,
   });
 }

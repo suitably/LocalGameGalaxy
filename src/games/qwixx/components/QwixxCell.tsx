@@ -4,7 +4,9 @@ import { useTheme, type Theme } from '@mui/material/styles';
 import CloseIcon from '@mui/icons-material/CloseRounded';
 import CheckBoxIcon from '@mui/icons-material/CheckBoxRounded';
 import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlankRounded';
+import { useTranslation } from 'react-i18next';
 import type { RowColor, SheetCell } from '../logic/types';
+import { cellLabel } from './cellLabel';
 import { QwixxCellBadge } from './QwixxCellBadges';
 import { getRowTone } from './rowTone';
 import { transitionOf } from '../../../lib/motion';
@@ -58,6 +60,8 @@ export const QwixxCell: React.FC<QwixxCellProps> = ({
   onTap,
 }) => {
   const theme = useTheme();
+  const { t } = useTranslation();
+  const label = cellLabel(t, cell, color, isBonusRow);
   const tone = getRowTone(theme, color);
   const dot = (key: string) => (
     <Box key={key} sx={{ width: 3.5, height: 3.5, borderRadius: '50%', bgcolor: 'warning.main' }} />
@@ -80,6 +84,8 @@ export const QwixxCell: React.FC<QwixxCellProps> = ({
       <ButtonBase
         data-chain-cell={chainKey}
         data-room-target={target}
+        aria-label={label}
+        aria-pressed={isCrossed}
         onClick={onTap}
         disabled={disabled || !isClickable}
         sx={{
@@ -176,6 +182,8 @@ export const QwixxCell: React.FC<QwixxCellProps> = ({
 
       {cell.hasSubBox && (
         <ButtonBase
+          aria-label={`${label}, ${t('games.qwixx.extra_box')}`}
+          aria-pressed={isSubCrossed}
           onClick={onTap}
           disabled={disabled || !isClickable}
           sx={{
