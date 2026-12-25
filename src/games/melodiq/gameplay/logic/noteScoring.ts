@@ -21,12 +21,26 @@ export function activeNoteIndex(notes: readonly Note[], beat: number): number {
   return -1;
 }
 
-/** Points per beat so a perfectly sung track gives `TRACK_MAX_POINTS`; golden beats (`*`, `G`) count `golden` times. */
-export function pointsPerBeat(notes: readonly Note[], golden: number): number {
+function computePointsPerBeat(notes: readonly Note[], golden: number): number {
   const totalBeats = notes
     .filter(isScoredNote)
     .reduce((sum, n) => sum + n.duration * (isGoldenNote(n) ? golden : 1), 0);
   return totalBeats > 0 ? TRACK_MAX_POINTS / totalBeats : 10;
+}
+
+/** Last result per track: the scoring loop asks for every singer on every frame. */
+const pointsPerBeatCache = new WeakMap<readonly Note[], { golden: number; points: number }>();
+
+/**
+ * Points per beat so a perfectly sung track gives `TRACK_MAX_POINTS`; golden beats (`*`, `G`) count
+ * `golden` times. Remembered per notes array, which must not be changed in place afterwards.
+ */
+export function pointsPerBeat(notes: readonly Note[], golden: number): number {
+  const known = pointsPerBeatCache.get(notes);
+  if (known?.golden === golden) return known.points;
+  const points = computePointsPerBeat(notes, golden);
+  pointsPerBeatCache.set(notes, { golden, points });
+  return points;
 }
 
 /** A player's total: the rounded sum of the scores of all tracks. */

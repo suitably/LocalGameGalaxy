@@ -16,11 +16,14 @@ export class CompanionRequestError extends Error {
   readonly status: number;
   /** The server's own words; undefined when the answer had none, e.g. a proxy's error page. */
   readonly reason?: string;
+  /** Names the failure for the app; not every route gives one, and it does not reach phones. */
+  readonly code?: string;
 
-  constructor(status: number, reason?: string, text = NO_REASON) {
+  constructor(status: number, reason?: string, text = NO_REASON, code?: string) {
     super(reason || text);
     this.status = status;
     this.reason = reason || undefined;
+    this.code = code;
   }
 
   /**

@@ -106,17 +106,14 @@ export const createLocalGame = async ({
 export const getLocalGame = async (gameId: string): Promise<GuessArtGameRecord | null> =>
   getByKey<GuessArtGameRecord>(STORE_GAMES, gameId);
 
-/** Changes the stored game in one transaction, `updatedAt` included as `change` returns it. */
+/**
+ * Changes the stored game in one transaction, `updatedAt` included as `change` returns it.
+ * `current` is `null` for a game this device does not have yet; what is returned creates it.
+ */
 export const replaceLocalGame = async (
   gameId: string,
-  change: (current: GuessArtGameRecord) => GuessArtGameRecord,
-): Promise<GuessArtGameRecord> =>
-  updateItem<GuessArtGameRecord>(STORE_GAMES, gameId, (current) => {
-    if (!current) {
-      throw new Error('Game not found');
-    }
-    return change(current);
-  });
+  change: (current: GuessArtGameRecord | null) => GuessArtGameRecord,
+): Promise<GuessArtGameRecord> => updateItem<GuessArtGameRecord>(STORE_GAMES, gameId, change);
 
 /** A change made on this device: sets `updatedAt`, unless the updater returns `current` itself. */
 export const updateLocalGame = async (
@@ -124,6 +121,7 @@ export const updateLocalGame = async (
   updater: Partial<GuessArtGameRecord> | ((current: GuessArtGameRecord) => GuessArtGameRecord),
 ): Promise<GuessArtGameRecord> =>
   replaceLocalGame(gameId, (current) => {
+    if (!current) throw new Error('Game not found');
     const updates = typeof updater === 'function' ? updater(current) : updater;
     return updates === current ? current : { ...current, ...updates, updatedAt: nowISO() };
   });
@@ -194,6 +192,7 @@ export const appendRound = async (
     roundNumber: round.roundNumber || 1,
     drawnById: round.drawnById || '',
     status: round.status || 'selecting',
+    temporaryClaim: round.temporaryClaim,
     word: round.word || '',
     wordId: round.wordId || null,
     wordLanguageCode: round.wordLanguageCode || 'en',

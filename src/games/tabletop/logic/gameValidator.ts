@@ -18,6 +18,7 @@ import { sanitizeImportReport, sanitizeScripts } from './importSanitizers';
 import { isPersonalHolder, isSupplyReserveHolder } from './boardFilter';
 import { sanitizeLockedHandRequests } from './playerLocks';
 import { sanitizePlayerAreas } from './playerAreas';
+import { sanitizeContents } from './widgetContents';
 
 export type RawTabletopGameInput =
   | TabletopGameDefinition
@@ -116,7 +117,7 @@ export function validateAndSanitizeGame(raw: RawTabletopGameInput): TabletopGame
       (base as Record<string, unknown>).activeFace = deckFaceUp ? 1 : 0;
     }
 
-    const widgetCopy = { ...w, ...base } as Record<string, unknown>;
+    const widgetCopy = { ...w, ...base, ...sanitizeContents(wObj) } as Record<string, unknown>;
     for (const key of ['frontContent', 'backContent'] as const) {
       const c = widgetCopy[key];
       if (c && typeof c === 'object') {

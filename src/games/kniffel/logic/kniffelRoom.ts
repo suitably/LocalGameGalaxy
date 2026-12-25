@@ -10,6 +10,7 @@ import {
   kniffelReducer,
   INITIAL_KNIFFEL_STATE,
   checkGameOver,
+  openPlayerAfter,
 } from './kniffelReducer';
 import { calculateKniffel, evaluatePossibleScores } from './kniffelScoring';
 import type { KniffelCategory, KniffelRules, KniffelState } from './types';
@@ -44,16 +45,6 @@ export const INITIAL_KNIFFEL_ROOM: KniffelRoomState = {
 };
 
 const isDie = (n: number) => Number.isInteger(n) && n >= 1 && n <= 6;
-
-/** The next seat after `from` that still has a box to fill. */
-function openPlayerAfter(state: KniffelRoomState, from: number): number {
-  const count = state.players.length;
-  for (let step = 1; step <= count; step++) {
-    const index = (from + step) % count;
-    if (!checkGameOver([state.players[index]])) return index;
-  }
-  return from;
-}
 
 export function kniffelRoomReducer(
   state: KniffelRoomState,
@@ -106,11 +97,7 @@ export function kniffelRoomReducer(
         if (possible === undefined || (action.score !== possible && action.score !== 0))
           return state;
       }
-      const next = { ...state, ...kniffelReducer(state, { ...action, type: 'SCORE_CATEGORY' }) };
-      // A skipped turn leaves boxes open: players who have none left do not get the next turn.
-      if (next.isGameOver || action.category === 'kniffel_bonus') return next;
-      if (!checkGameOver([next.players[next.activePlayerIndex]])) return next;
-      return { ...next, activePlayerIndex: openPlayerAfter(next, state.activePlayerIndex) };
+      return { ...state, ...kniffelReducer(state, { ...action, type: 'SCORE_CATEGORY' }) };
     }
     case 'SKIP': {
       const current = state.activePlayerIndex;
@@ -120,7 +107,7 @@ export function kniffelRoomReducer(
       if (checkGameOver(others)) return { ...state, isGameOver: true };
       return {
         ...state,
-        activePlayerIndex: openPlayerAfter(state, current),
+        activePlayerIndex: openPlayerAfter(state.players, current),
         dice: [1, 2, 3, 4, 5],
         heldDice: [false, false, false, false, false],
         rollCount: 0,
