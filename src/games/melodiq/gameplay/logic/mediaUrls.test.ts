@@ -45,6 +45,12 @@ describe('withHelperToken', () => {
     expect(withHelperToken('http://h/media?path=a', 't')).toBe('http://h/media?path=a&token=t');
   });
 
+  it('encodes a token with reserved characters (#1509)', () => {
+    const url = withHelperToken('http://h/media?path=a', 'a&b#c+d %');
+    expect(new URL(url).searchParams.get('token')).toBe('a&b#c+d %');
+    expect(new URL(url).searchParams.get('path')).toBe('a');
+  });
+
   it('leaves URLs unchanged when not applicable', () => {
     expect(withHelperToken('http://h/media?token=x', 't')).toBe('http://h/media?token=x');
     expect(withHelperToken('http://h/other', 't')).toBe('http://h/other');

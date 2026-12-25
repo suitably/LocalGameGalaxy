@@ -307,7 +307,7 @@
   "src/games/tabletop/scripted/logic/skatTypes.ts": 100,
   "src/games/tabletop/scripted/logic/skatView.ts": 100,
   "src/games/werewolf/logic/defaultRoles.ts": 100,
-  "src/games/werewolf/logic/gameReducer.ts": 51,
+  "src/games/werewolf/logic/gameReducer.ts": 98,
   "src/games/werewolf/logic/nightRoles.ts": 100,
   "src/games/werewolf/logic/types.ts": 80,
   "src/games/werewolf/logic/utils.ts": 71,

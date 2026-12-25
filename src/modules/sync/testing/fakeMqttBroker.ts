@@ -23,7 +23,7 @@ const LATENCY_MS = 100;
 type Handler = (...args: unknown[]) => void;
 
 class FakeMqttClient {
-  readonly connected: boolean;
+  connected: boolean;
   private handlers = new Map<string, Handler[]>();
 
   constructor(connected: boolean) {
@@ -88,6 +88,13 @@ export const fakeBroker = {
   },
   on(topic: string): BrokerMessage[] {
     return this.published.filter((m) => m.topic === topic);
+  },
+  /** Cuts or restores the internet of every device. */
+  setOnline(online: boolean): void {
+    for (const client of this.clients) {
+      client.connected = online;
+      client.emit(online ? 'connect' : 'close');
+    }
   },
   /** Delivers a raw payload on `topic` to every client, as the broker would. */
   deliver(topic: string, payload: string): void {

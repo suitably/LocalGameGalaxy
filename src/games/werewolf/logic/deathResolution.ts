@@ -9,13 +9,19 @@ const transformAngel = (state: GameState, players: Player[]): Player[] =>
     ? players.map((p) => (p.role === 'ANGEL' && p.isAlive ? { ...p, role: 'VILLAGER' } : p))
     : players;
 
+/** The Black Cat's curse counts in one vote only. */
+const liftCurse = (players: Player[]): Player[] =>
+  players.map((p) =>
+    p.powerState.isCursed ? { ...p, powerState: { ...p.powerState, isCursed: false } } : p,
+  );
+
 /**
  * The night that follows `state` and opens a new round, whether the vote killed somebody, was skipped or there was none
  * yet. Nothing of the night before is left in it.
  */
 export const beginNight = (state: GameState, players: Player[]): GameState => ({
   ...state,
-  players: transformAngel(state, players),
+  players: liftCurse(transformAngel(state, players)),
   phase: 'NIGHT',
   round: state.round + 1,
   nightActionLog: [],

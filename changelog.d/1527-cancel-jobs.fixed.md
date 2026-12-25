@@ -1,0 +1,1 @@
+- **Companion server: deleting a job cancels it** (#1527, #1492): a waiting download or separation no longer runs unseen, a running one stops with its program and leaves no partial files, and the next job starts. The download of yt-dlp itself has a time limit.
