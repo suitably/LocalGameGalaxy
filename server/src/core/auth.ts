@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type { Context, MiddlewareHandler } from 'hono';
 import { serverConfig } from '../config';
+import { auditRejectedToken } from './audit';
 import type { ApiKeyPermission, HonoEnv } from './types';
 
 /** Constant-time string comparison for secrets. */
@@ -49,6 +50,7 @@ export const requireAuth: MiddlewareHandler<HonoEnv> = async (c, next) => {
     return next();
   }
 
+  auditRejectedToken(c);
   c.header('WWW-Authenticate', 'Bearer realm="melodiq"');
   return c.json({ error: 'Unauthorized. Invalid Token.' }, 401);
 };

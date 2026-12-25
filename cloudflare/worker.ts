@@ -129,6 +129,7 @@ async function workshopFile(url: URL): Promise<Response> {
   if (!isSteamFileHost(target.hostname)) return json(403, { error: 'host not allowed' });
   target.protocol = 'https:';
   const res = await fetch(target.toString());
+  if (!res.ok) return json(502, { error: `upstream ${res.status}` });
   const length = Number(res.headers.get('Content-Length') || 0);
   if (length > MAX_FILE_BYTES) return json(413, { error: 'file too large' });
   return new Response(limitBytes(res.body, MAX_FILE_BYTES), {
