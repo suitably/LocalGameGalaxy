@@ -9,8 +9,9 @@ import { useSongActions } from './useSongActions';
 
 vi.mock('../api/melodiqFetch', () => ({ melodiqFetch: vi.fn() }));
 vi.mock('./useDownloads', () => ({ useDownloads: vi.fn() }));
+const createPlaylist = vi.hoisted(() => vi.fn());
 vi.mock('./usePlaylists', () => ({
-  usePlaylists: () => ({ playlists: [], createPlaylist: vi.fn(), addSongToPlaylist: vi.fn() }),
+  usePlaylists: () => ({ playlists: [], createPlaylist, addSongToPlaylist: vi.fn() }),
 }));
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -54,6 +55,24 @@ const render = (jobs: DownloadJob[]) => {
   vi.mocked(useDownloads).mockReturnValue({ jobs });
   act(() => createRoot(document.createElement('div')).render(<Host />));
 };
+
+it('says that a playlist was created only when it was stored (#1340)', async () => {
+  render([]);
+  act(() => {
+    actions.setCreatePlaylistDialogOpen(true);
+    actions.setNewPlaylistName('Party');
+  });
+  setFeedbackMessage.mockClear();
+  createPlaylist.mockResolvedValueOnce('');
+  await act(() => actions.handleCreatePlaylistSubmit());
+  expect(setFeedbackMessage).not.toHaveBeenCalled();
+  expect(actions.createPlaylistDialogOpen).toBe(true);
+  expect(actions.newPlaylistName).toBe('Party');
+  createPlaylist.mockResolvedValueOnce('id');
+  await act(() => actions.handleCreatePlaylistSubmit());
+  expect(setFeedbackMessage).toHaveBeenCalledWith('melodiq.playlist_created');
+  expect(actions.createPlaylistDialogOpen).toBe(false);
+});
 
 describe('useSongActions: change video (#1299)', () => {
   beforeEach(() => {

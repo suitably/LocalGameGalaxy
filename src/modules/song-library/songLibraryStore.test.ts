@@ -45,37 +45,44 @@ describe('createCompanionLibraryStore', () => {
     expect(fetcher).toHaveBeenLastCalledWith('/api/melodiq/library/favorites/s%201', {
       method: 'PUT',
       body: undefined,
+      timeoutMs: 15_000,
     });
     await store.setFavorite('s 1', false);
     expect(fetcher).toHaveBeenLastCalledWith('/api/melodiq/library/favorites/s%201', {
       method: 'DELETE',
       body: undefined,
+      timeoutMs: 15_000,
     });
     await store.updatePlaylist('p 1', { shared: true });
     expect(fetcher).toHaveBeenLastCalledWith('/api/melodiq/library/playlists/p%201', {
       method: 'PUT',
       body: JSON.stringify({ shared: true }),
+      timeoutMs: 15_000,
     });
     const songs = '/api/melodiq/library/playlists/p1/songs';
     await store.changePlaylistSongs('p1', { type: 'add', songIds: ['a', 'b'] });
     expect(fetcher).toHaveBeenLastCalledWith(songs, {
       method: 'POST',
       body: JSON.stringify({ songs: ['a', 'b'] }),
+      timeoutMs: 15_000,
     });
     await store.changePlaylistSongs('p1', { type: 'remove', songId: 's 1' });
     expect(fetcher).toHaveBeenLastCalledWith(`${songs}/s%201`, {
       method: 'DELETE',
       body: undefined,
+      timeoutMs: 15_000,
     });
     await store.changePlaylistSongs('p1', { type: 'move', songId: 'a', place: { after: 'b' } });
     expect(fetcher).toHaveBeenLastCalledWith(`${songs}/a`, {
       method: 'PUT',
       body: JSON.stringify({ after: 'b' }),
+      timeoutMs: 15_000,
     });
     await store.deletePlaylist('p1');
     expect(fetcher).toHaveBeenLastCalledWith('/api/melodiq/library/playlists/p1', {
       method: 'DELETE',
       body: undefined,
+      timeoutMs: 15_000,
     });
   });
 });
@@ -86,7 +93,10 @@ describe('favourites answers', () => {
     const store = createCompanionLibraryStore(fetcher as never);
     await expect(store.getFavorites()).rejects.toThrow();
     await expect(store.setFavorite('a', true)).rejects.toThrow();
-    expect(fetcher).not.toHaveBeenCalledWith('/api/melodiq/library/favorites', expect.anything());
+    expect(fetcher).not.toHaveBeenCalledWith(
+      '/api/melodiq/library/favorites',
+      expect.objectContaining({ method: 'PUT' }),
+    );
   });
 });
 
@@ -97,7 +107,7 @@ describe('playlist answers', () => {
     );
     const store = createCompanionLibraryStore(fetcher as never);
     await expect(store.updatePlaylist('p', { name: 'x' })).rejects.toThrow();
-    expect(await store.changePlaylistSongs('p', { type: 'remove', songId: 'a' })).toBeNull();
+    await expect(store.changePlaylistSongs('p', { type: 'remove', songId: 'a' })).rejects.toThrow();
     expect(fetcher).not.toHaveBeenCalledWith(
       '/api/melodiq/library/playlists/p',
       expect.objectContaining({ body: expect.stringContaining('songs') }),

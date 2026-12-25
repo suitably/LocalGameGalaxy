@@ -1,12 +1,13 @@
 import { useCallback, useMemo } from 'react';
 import { companionRequest } from '../../../lib/companion/companionHttp';
+import type { CompanionRequestInit } from '../../../lib/companion/companionRequest';
 import {
   createCompanionLibraryStore,
   useStoredLibrary,
   type LibraryPlaylist,
 } from '../../../modules/song-library';
 
-const jsonFetch = <T>(path: string, init: RequestInit = {}) =>
+const jsonFetch = <T>(path: string, init: CompanionRequestInit = {}) =>
   companionRequest<T>(path, {
     ...init,
     headers: init.body ? { 'Content-Type': 'application/json' } : init.headers,

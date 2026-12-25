@@ -1,4 +1,8 @@
 import {
+  CompanionRequestError,
+  type CompanionRequestInit,
+} from '../../lib/companion/companionRequest';
+import {
   changeSongIds,
   withFavorite,
   type LibraryPlaylist,
@@ -55,9 +59,11 @@ export const chooseLibraryStoreKind = (opts: {
   companionActive: boolean;
 }): SongLibraryStoreKind => (opts.companionActive && !opts.hasLocalFolder ? 'companion' : 'local');
 
-type Fetcher = <T>(path: string, init?: RequestInit) => Promise<T>;
+type Fetcher = <T>(path: string, init?: CompanionRequestInit) => Promise<T>;
 
 const BASE = '/api/melodiq/library';
+/** The server answers these requests at once; without a limit one lost answer stops all changes. */
+const TIMEOUT_MS = 15_000;
 
 /** The list of a favourites answer; throws when it is none (e.g. a proxy's page). */
 const favoriteIds = (answer: unknown): string[] => {
@@ -93,51 +99,76 @@ const createQueue = () => {
   };
 };
 
+/** One queue per key, so that a change that waits for its answer holds back only its own list. */
+const createQueues = () => {
+  const queues = new Map<string, ReturnType<typeof createQueue>>();
+  return <T>(key: string, action: () => Promise<T>): Promise<T> => {
+    const queue = queues.get(key) ?? createQueue();
+    queues.set(key, queue);
+    return queue(action);
+  };
+};
+
+/**
+ * Sends the change of one song, and `detour`, which writes the whole list, only when the server has
+ * no route for one song. After any other failure the list could undo another device's change (#1340).
+ */
+const orWithoutRoute = async <T>(change: Promise<T>, detour: () => Promise<T>): Promise<T> => {
+  try {
+    return await change;
+  } catch (e) {
+    if (e instanceof CompanionRequestError && e.lacksRoute) return detour();
+    throw e;
+  }
+};
+
 /** Companion server store: `/api/melodiq/library/*`, owned by the API user of the token. */
 export function createCompanionLibraryStore(fetcher: Fetcher): SongLibraryStore {
+  const read = (path: string) => fetcher<unknown>(`${BASE}${path}`, { timeoutMs: TIMEOUT_MS });
   const send = <T>(path: string, method: string, body?: unknown) =>
     fetcher<T>(`${BASE}${path}`, {
       method,
       body: body === undefined ? undefined : JSON.stringify(body),
+      timeoutMs: TIMEOUT_MS,
     });
-  // One change after the other: the detour for older servers below reads and then writes, and the
-  // last answer has every change in it
-  const inTurn = createQueue();
-  const changePlaylist = async (id: string, path: string, method: string, body?: unknown) =>
-    playlistOf(await send(`/playlists/${encodeURIComponent(id)}${path}`, method, body));
-  const listPlaylists = () => fetcher<LibraryPlaylist[]>(`${BASE}/playlists`);
-  const getFavorites = async () => favoriteIds(await fetcher(`${BASE}/favorites`));
+  // One change of a playlist after the other: the detour for older servers below reads and then
+  // writes, and the last answer has every change in it
+  const inTurn = createQueues();
+  /** Null when the server does not know the playlist (any more). */
+  const changePlaylist = async (id: string, path: string, method: string, body?: unknown) => {
+    try {
+      return playlistOf(await send(`/playlists/${encodeURIComponent(id)}${path}`, method, body));
+    } catch (e) {
+      if (e instanceof CompanionRequestError && e.status === 404 && e.reason) return null;
+      throw e;
+    }
+  };
+  const listPlaylists = async () => (await read('/playlists')) as LibraryPlaylist[];
+  const getFavorites = async () => favoriteIds(await read('/favorites'));
   return {
     kind: 'companion',
     getFavorites,
     setFavorite: async (songId, on) => {
       const path = `/favorites/${encodeURIComponent(songId)}`;
-      try {
-        return favoriteIds(await send(path, on ? 'PUT' : 'DELETE'));
-      } catch {
-        // A server from before #1294 has no route for one song (a phone's host does not pass the
-        // status on, so any failure gets here): change the list as it is there now. When the
-        // server is away, reading it fails too and nothing is written.
-        const songIds = withFavorite(await getFavorites(), songId, on);
-        return favoriteIds(await send('/favorites', 'PUT', { songIds }));
-      }
+      // A server from before #1294: change the list as it is there now
+      const changeList = async () =>
+        send('/favorites', 'PUT', { songIds: withFavorite(await getFavorites(), songId, on) });
+      return favoriteIds(await orWithoutRoute(send(path, on ? 'PUT' : 'DELETE'), changeList));
     },
     listPlaylists,
     createPlaylist: (input) => send<LibraryPlaylist>('/playlists', 'POST', input),
-    updatePlaylist: (id, patch) => inTurn(() => changePlaylist(id, '', 'PUT', patch)),
+    updatePlaylist: (id, patch) => inTurn(id, () => changePlaylist(id, '', 'PUT', patch)),
     changePlaylistSongs: (id, change) =>
-      inTurn(async () => {
-        try {
-          return await changePlaylist(id, ...songRequest(change));
-        } catch {
+      inTurn(id, () =>
+        orWithoutRoute(changePlaylist(id, ...songRequest(change)), async () => {
           // A server from before #1314, as in setFavorite: change the songs as they are there now
           const current = (await listPlaylists()).find((p) => p.id === id);
           if (!current) return null;
           const songs = changeSongIds(current.songs, change);
           if (songs === current.songs) return current;
           return changePlaylist(id, '', 'PUT', { songs });
-        }
-      }),
+        }),
+      ),
     deletePlaylist: async (id) => {
       await send(`/playlists/${encodeURIComponent(id)}`, 'DELETE');
     },
