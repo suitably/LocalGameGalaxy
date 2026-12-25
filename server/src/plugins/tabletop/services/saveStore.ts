@@ -136,20 +136,28 @@ export async function getSave(id: string): Promise<TabletopSaveFile | null> {
   return isSafeId(id) ? readSaveFile(savePath(id)) : null;
 }
 
-export async function writeSave(
-  meta: Omit<TabletopSaveMeta, 'id' | 'savedAt'> & { id?: string },
-  game: unknown,
-): Promise<TabletopSaveMeta> {
-  const record: TabletopSaveFile = {
-    ...meta,
-    id: meta.id ?? crypto.randomBytes(8).toString('hex'),
-    savedAt: Date.now(),
-    game,
-  };
+async function storeSave(record: TabletopSaveFile): Promise<TabletopSaveMeta> {
   await fs.promises.mkdir(savesDir(), { recursive: true });
   const stats = await writeFileAtomic(savePath(record.id), JSON.stringify(record));
   await writeSaveMeta(record.id, record, stats);
   return toMeta(record);
+}
+
+export async function writeSave(
+  meta: Omit<TabletopSaveMeta, 'id' | 'savedAt'> & { id?: string },
+  game: unknown,
+): Promise<TabletopSaveMeta> {
+  return storeSave({
+    ...meta,
+    id: meta.id ?? crypto.randomBytes(8).toString('hex'),
+    savedAt: Date.now(),
+    game,
+  });
+}
+
+/** Files a save under another game; its table and its date stay as they are. */
+export function moveSave(save: TabletopSaveFile, gameId: string): Promise<TabletopSaveMeta> {
+  return storeSave({ ...save, gameId });
 }
 
 export async function deleteSave(id: string): Promise<void> {
