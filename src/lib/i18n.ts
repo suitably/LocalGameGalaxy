@@ -32,7 +32,14 @@ i18n
     },
   });
 
+/** Screen readers pick the voice by it, browsers whether to offer a translation (#1393). */
+const setPageLanguage = (lng: string) => {
+  if (typeof document !== 'undefined') document.documentElement.lang = lng;
+};
+setPageLanguage(i18n.language ?? getInitialLanguage());
+
 i18n.on('languageChanged', (lng) => {
+  setPageLanguage(lng);
   storage.set(STORAGE_KEYS.LANGUAGE, lng);
   storage.set(STORAGE_KEYS.LANGUAGE_LEGACY, lng);
 });

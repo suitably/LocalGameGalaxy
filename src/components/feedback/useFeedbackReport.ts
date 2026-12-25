@@ -6,6 +6,7 @@ import {
   reportDevice,
   reportFormUrl,
   reportScreen,
+  REPORT_TEXT_MAX,
   type ReportContext,
   type ReportDraft,
 } from '../../lib/feedbackReport';
@@ -61,6 +62,17 @@ export function useFeedbackReport(pathname: string) {
     setStatus((s) => (s.type === 'opened' ? { type: 'writing' } : s));
   };
 
+  /** Fills in a report the app wrote; a draft of the user keeps its words and gets the text below. */
+  const prefill = (report: ReportDraft) => {
+    setDraft((d) => {
+      if (d.text.includes(report.text)) return d;
+      if (d.text.trim() === '')
+        return { ...report, title: d.title.trim() ? d.title : report.title };
+      return { ...d, text: `${d.text}\n\n${report.text}`.slice(0, REPORT_TEXT_MAX) };
+    });
+    setStatus({ type: 'writing' });
+  };
+
   /** Runs beside the link to the form, which the browser opens itself. */
   const formOpened = async () => {
     if (!form.shortened) return setStatus({ type: 'opened' });
@@ -78,6 +90,7 @@ export function useFeedbackReport(pathname: string) {
   return {
     draft,
     edit,
+    prefill,
     status,
     ready: draft.title.trim() !== '' && draft.text.trim() !== '',
     formUrl: form.url,

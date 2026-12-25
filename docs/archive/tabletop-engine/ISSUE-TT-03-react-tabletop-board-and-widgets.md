@@ -1,4 +1,5 @@
 ---
+type: Issue Specification
 title: '[Feature][Tabletop] Build Shared Tabletop Surface and Core Widget Renderers'
 labels: ['tabletop', 'ui', 'react', 'widgets', 'tv-mode', 'feature', 'priority:high']
 assignees: []

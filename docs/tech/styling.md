@@ -136,3 +136,13 @@ Fonts are self-hosted via `@fontsource-variable/figtree` (text, `theme.typograph
 ## 7. Primary action of setup screens
 
 Setup and lobby screens render their "start game" button with `StartGameBar` (`src/components/games/StartGameBar.tsx`). It is sticky at the bottom of the scroll container, so it stays reachable on phones with long player lists. Keep it a direct child of the screen's root element (sticky is bounded by its parent). The viewport safe area is already padded by `MainLayout`; the bar only adds `max(8px, safe-area)` itself.
+
+---
+
+## 8. Printing
+
+On screen the page is one viewport high and scrolls inside; the `@media print` block in `src/index.css` lets it flow over several sheets (#1670).
+
+- Boxes that limit the height of the page frame (`MainLayout`, `KeepAliveGames`) carry `data-print-flow`. A new full-height box around a page needs it too.
+- Header, toasts, floating buttons and dialog actions are not printed. An open dialog or sheet is printed instead of the page behind it.
+- `ColorModeProvider` switches to the light scheme between `beforeprint` and `afterprint`. TV views stay dark.

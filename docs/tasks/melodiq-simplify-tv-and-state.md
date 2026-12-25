@@ -20,7 +20,7 @@ sources:
 
 # Melodiq: one TV path and one host state stream
 
-Paths are relative to `src/games/melodiq/` unless they start with `src/`. Architecture: [melodiq-architecture §2.3](../tech/melodiq-architecture.md#23-network--synchronization), wire protocol: [sync-protocol §4.3](../tech/sync-protocol.md#43-tv-control-melodiq_tv_control--presentation-api--network-screen).
+Paths are relative to `src/games/melodiq/` unless they start with `src/`. Architecture: [melodiq-architecture §2.3](../tech/melodiq-architecture.md#23-network--synchronization), wire protocol: [sync-protocol §4.3](../tech/sync-protocol.md#43-tv-control-network-screen).
 
 ## 1. Decision (maintainer, 2026-12-15)
 
