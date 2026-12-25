@@ -694,7 +694,7 @@ class UniversalPartyManager {
   }
 
   /** The room as last seen; on a reloaded game page it is only in storage. */
-  private lastStateOf(roomId: string): PartyRoomState | null {
+  public lastStateOf(roomId: string): PartyRoomState | null {
     if (this.currentRoomState?.roomId === roomId) return this.currentRoomState;
     const key = `${STORAGE_PREFIXES.PARTY_STATE}${roomId}`;
     const stored = storage.getJson<PartyRoomState | null>(key, null);
