@@ -7,7 +7,7 @@ import { ensureDrawMetadata, parseSceneData, type ExcalidrawScenePayload } from 
 import { DrawingToolbar } from './DrawingToolbar';
 import { ExcalidrawLazy } from './ExcalidrawLazy';
 import { withPencil } from './drawingTools';
-import { replacedExcalidrawChromeSx } from './drawingToolbarStyles';
+import { excalidrawToolIconSx, replacedExcalidrawChromeSx } from './drawingToolbarStyles';
 import { useDrawingTools, type DrawingCanvasApi } from './useDrawingTools';
 import {
   SHORT_LANDSCAPE_MEDIA,
@@ -164,6 +164,7 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
             position: 'relative',
             flexGrow: 1,
             minHeight: 0,
+            ...excalidrawToolIconSx,
             ...(isMobile &&
               replacedExcalidrawChromeSx(['freedraw', 'eraser'].includes(tools.state.tool))),
           }}
