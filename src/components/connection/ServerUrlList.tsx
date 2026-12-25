@@ -139,7 +139,7 @@ export const ServerUrlList: React.FC<ServerUrlListProps> = ({
                 disableUnderline: true,
                 sx: {
                   fontFamily: 'monospace',
-                  fontSize: '0.85rem',
+                  fontSize: '0.875rem',
                   color: item.enabled ? 'text.primary' : 'text.secondary',
                   '& input': { textOverflow: 'ellipsis' },
                 },

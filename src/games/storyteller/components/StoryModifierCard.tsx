@@ -89,7 +89,7 @@ export const StoryModifierCard: React.FC<StoryModifierCardProps> = ({
                   onChange={(e) =>
                     onUpdateModifier('timeAttack', { timeLimitSeconds: Number(e.target.value) })
                   }
-                  sx={{ height: 32, fontSize: '0.8rem' }}
+                  sx={{ height: 32, fontSize: '0.875rem' }}
                 >
                   {TIME_LIMITS.map((s) => (
                     <MenuItem key={s} value={s}>

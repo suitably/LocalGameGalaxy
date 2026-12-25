@@ -99,8 +99,4 @@ graph TD
 ## 🤖 Automatisches Erstellen auf GitHub
 
 Alle Issue-Dateien verfügen über standardkonforme YAML-Frontmatter (`title`, `labels`, `assignees`).
-Sobald ein GitHub Token vorliegt, können die Issues mit folgendem Skript synchronisiert werden:
-
-```bash
-GITHUB_TOKEN="ghp_dein_personal_access_token" node scripts/create_github_issues.mjs
-```
+Das Skript, das sie als GitHub-Issues anlegte (`scripts/create_github_issues.mjs`), wurde mit #1563 entfernt.
