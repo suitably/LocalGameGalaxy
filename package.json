@@ -42,7 +42,8 @@
     "build:wordle-words": "node scripts/build-wordle-words.mjs",
     "test:coverage": "vitest run --coverage",
     "check:coverage": "node scripts/check-coverage.mjs",
-    "check:deadcode": "node scripts/check-deadcode.mjs"
+    "check:deadcode": "node scripts/check-deadcode.mjs",
+    "e2e:smoke": "node scripts/e2e/smoke.mjs"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,mjs,cjs}": [
@@ -126,6 +127,7 @@
     "jscpd": "5.4.4",
     "knip": "6.56.2",
     "lint-staged": "^17.7.0",
+    "playwright": "1.63.0",
     "prettier": "3.10.3",
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",
