@@ -98,7 +98,7 @@ Every night starts in `beginNight()` (`logic/deathResolution.ts`), after a skipp
 
 Night actions are **collected during the NIGHT phase** and **resolved atomically** when `NEXT_PHASE` is dispatched to move to DAY. The resolution order is:
 
-1. Guardian / Survivor protection is applied first.
+1. Guardian / Survivor protection is applied first. The Guardian may not protect the same player two nights in a row (`powerState.lastProtected`, `logic/guardian.ts`; `GuardianView` hides that player, the room refuses the move, #1641).
 2. Werewolf KILL is applied (blocked if target is protected; protection does not stop the witch's poison).
 3. Witch HEAL overrides a kill. Witch KILL is applied. Each potion works once per game: the engine (`nightActions/killActions.ts`) spends it on use, the poison also when the target is not at home.
 4. Black Werewolf INFECT is applied.

@@ -241,7 +241,8 @@
           "different_camps": "Verschiedene Teams"
         },
         "guardian": {
-          "instruction": "Die Schatten werden länger. Wen wirst du heute Nacht bewachen, um sicherzustellen, dass er bis zum Morgen überlebt?"
+          "instruction": "Die Schatten werden länger. Wen wirst du heute Nacht bewachen, um sicherzustellen, dass er bis zum Morgen überlebt?",
+          "not_again": "{{name}} wurde letzte Nacht beschützt und ist heute Nacht nicht wählbar."
         },
         "black_werewolf": {
           "instruction": "Deine Macht ist uralt. Wähle ein Opfer, um es mit dem Fluch des Mondes zu infizieren und zu einem Bruder des Rudels zu machen.",
