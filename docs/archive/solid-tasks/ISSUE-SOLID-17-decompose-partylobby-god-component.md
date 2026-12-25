@@ -1,10 +1,12 @@
 ---
+type: Issue Specification
 title: '[Refactor][SRP] Decompose PartyLobby.tsx (623 lines) into focused sub-components'
 labels: ['refactoring', 'srp', 'react', 'party', 'priority:medium']
 assignees: []
 verified:
   at: 2026-10-18
   method: '2026-10-18 audit: paths, links and identifiers resolved against code, content spot-checked; prose not re-verified line by line'
+status: deprecated
 ---
 
 > **Archived 2026-10-21 as duplicate of #359** ([spec](../issue-specs/ISSUE-359-decompose-party-lobby.md)).

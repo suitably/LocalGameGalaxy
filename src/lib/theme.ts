@@ -15,6 +15,7 @@ import {
 } from './themeTokens';
 import { TOUCH_TARGET, coarseDeletableChip, invisibleHitArea } from './touchTarget';
 import { snackbarSafeAreaOverrides } from './snackbarSafeArea';
+import { buttonSizes, chipSizes } from './themeTypeScale';
 import { controlOverrides } from './themeControls';
 import { primaryText, schemeTokens } from './themeScheme';
 import { alertOverrides } from './themeAlert';
@@ -127,7 +128,7 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
       ],
     },
     MuiToggleButton: {
-      styleOverrides: { root: { minHeight: TOUCH_TARGET, borderRadius: 12 } },
+      styleOverrides: { root: { minHeight: TOUCH_TARGET, borderRadius: 12 }, ...buttonSizes },
       variants: [
         {
           props: { color: 'primary' },
@@ -143,6 +144,7 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
     },
     MuiChip: {
       styleOverrides: {
+        ...chipSizes,
         // Visual chip stays compact; an invisible overlay extends the hit area vertically.
         clickable: invisibleHitArea(TOUCH_TARGET, 'y'),
         deletable: {

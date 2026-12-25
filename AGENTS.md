@@ -1,6 +1,6 @@
 # AGENTS.md — operating rules for agents in LocalGameGalaxy
 
-`suitably/LocalGameGalaxy` (product **Nexumia**): offline-first React 19 / Vite PWA, 15 local party games, optional Hono companion server (`server/`), signaling tracker (`signaling/`). Read by Copilot and Claude Code too (`.github/copilot-instructions.md` and `CLAUDE.md` point here).
+`suitably/LocalGameGalaxy` (product **Nexumia**): offline-first React 19 / Vite PWA, local party games (catalogue: `src/lib/catalog/entries.ts`), optional Hono companion server (`server/`), signaling tracker (`signaling/`). Read by Copilot and Claude Code too (`.github/copilot-instructions.md` and `CLAUDE.md` point here).
 
 Knowledge base: [`docs/`](docs/index.md) (Open Knowledge Format v0.2).
 

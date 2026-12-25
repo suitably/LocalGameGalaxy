@@ -17,6 +17,7 @@ export const GameLayout: React.FC<GameLayoutProps> = ({
 }) => {
   return (
     <Box
+      data-print-flow
       sx={{
         width: '100%',
         height: '100%',
