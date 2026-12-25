@@ -103,7 +103,7 @@ node scripts/scaffold-game.mjs --id=battle-ship --title="Schiffe versenken" --ti
 ```
 
 - Creates `src/games/<id>/`: `index.ts` (named export), `<Pascal>Game.tsx` (`usePageTitle` + `t()`), `hooks/use<Pascal>State.ts` (persisted through `storage` and a registered `STORAGE_KEYS` entry), `logic/types.ts`, `logic/<camel>Engine.ts`, `logic/<camel>Engine.test.ts` and `definition.tsx` (catalogue entry).
-- Patches by text insertion: `src/lib/storage.ts` (`<ID>_GAME_STATE`), `src/lib/catalog/entries.ts` (import and `ROUTE_GAMES` line) and `public/locales/{de,en}/translation.json` (`games.<id_with_underscores>.*`).
+- Patches by text insertion: `src/lib/storageKeys.ts` (`<ID>_GAME_STATE`), `src/lib/catalog/entries.ts` (import and `ROUTE_GAMES` line) and `public/locales/{de,en}/translation.json` (`games.<id_with_underscores>.*`).
 - `--icon` is a MUI icon base name (`@mui/icons-material/<Name>Rounded`); `--area` is an `AreaId`, `--modes` a comma list of catalogue `Mode`s (`party_room` is refused: it needs a `PartyGameType` and a room route, added by hand); `--dry-run` lists the files without writing. It aborts if an anchor in a patched file has moved.
 - The generated `definition.tsx` has no `settings`, `appProvider` or `party` field; see [game-catalog](../docs/tech/game-catalog.md#adding-a-party-game) for adding them.
 - Afterwards: replace the placeholder logic and UI, fix the `TODO` description, add the id to the hub list in `src/lib/catalog/catalog.test.ts`, add the game to [game-catalog](../docs/tech/game-catalog.md) and add a `changelog.d` fragment.

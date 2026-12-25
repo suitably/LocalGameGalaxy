@@ -121,8 +121,11 @@ export function useTabletopSync({
 
   /** Host: sends the whole table as it is now. */
   const sendSnapshot = useCallback(async () => {
-    const out = await hands.outgoingSnapshot(gameRef.current);
-    broadcastActionRef.current({ type: 'STATE_SNAPSHOT', ...out, seq: seqRef.current ?? 0 });
+    // Read together before the await: a change while sealing must not raise only the number.
+    const table = gameRef.current;
+    const seq = seqRef.current ?? 0;
+    const out = await hands.outgoingSnapshot(table);
+    broadcastActionRef.current({ type: 'STATE_SNAPSHOT', ...out, seq });
   }, [hands]);
 
   /** Non-host: asks the host for a snapshot, with the seat key so it can seal this hand. */
@@ -316,11 +319,11 @@ export function useTabletopSync({
     enqueue(requestSnapshot);
   }, [roomId, isHost, ready, broadcastAction, enqueue, requestSnapshot]);
 
-  // Deltas or moves of this device were dropped while no broker was connected (#1304), and nothing
-  // tells the others before the next one: bring both sides back to the host's table.
+  // While no broker was connected, own deltas or moves were dropped (#1304) or the host's missed
+  // (#1330), and nothing tells before the next one: bring both sides back to the host's table.
   useEffect(() => {
     if (!roomId || !(isHost || ready)) return;
-    return brokers.onMissed(() => enqueue(isHost ? sendSnapshot : requestSnapshot));
+    return brokers.onBack(() => enqueue(isHost ? sendSnapshot : requestSnapshot));
   }, [brokers, roomId, isHost, ready, enqueue, sendSnapshot, requestSnapshot]);
 
   /** Dispatch for UI components: applies locally and, on non-host devices, sends the intent. */
