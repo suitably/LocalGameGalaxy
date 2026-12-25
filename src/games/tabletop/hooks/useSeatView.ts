@@ -10,8 +10,9 @@ const NO_DISPATCH: Dispatch<TabletopAction> = () => {};
 
 /**
  * `access.readOnly` marks a spectator device (`role=spectator`); the returned `dispatch` is then
- * a no-op, so no widget interaction can change the table. `access.roomSeat` is the seat the room
- * gave this device (`null`: none); without it the chosen seat widget counts.
+ * a no-op, so no widget interaction can change the table; only the seat picker (a local view
+ * choice) keeps the real one. `access.roomSeat` is the seat the room gave this device (`null`:
+ * none); without it the chosen seat widget counts. `zoneSeat` owns hidden zones and areas.
  */
 export function useSeatView(
   state: TabletopGameState,
@@ -29,6 +30,7 @@ export function useSeatView(
   const isSpectator = view.isSpectator || Boolean(access?.readOnly);
   return {
     ...view,
+    zoneSeat: roomSeat === undefined ? view.activeSeat?.index : (roomSeat ?? undefined),
     isSpectator,
     dispatch: isSpectator || !access ? NO_DISPATCH : access.dispatch,
   };

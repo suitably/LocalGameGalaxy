@@ -64,13 +64,11 @@ export const TabletopSurface: React.FC<TabletopSurfaceProps> = ({
   const { game, flyingCards } = state;
   const tableImage = useAssetUrl(game.table.backgroundImageUrl);
   const seats = useMemo(() => getSeatWidgets(game.widgets), [game.widgets]);
-  // Spectators are read-only: only the seat picker (a local view choice) keeps the real dispatch.
-  const { activeSeat, isSpectator, handHolder, dispatch } = useSeatView(state, {
+  const { activeSeat, zoneSeat, isSpectator, handHolder, dispatch } = useSeatView(state, {
     readOnly,
     roomSeat: viewerSeat,
     dispatch: seatDispatch,
   });
-  const zoneSeat = viewerSeat === undefined ? activeSeat?.index : (viewerSeat ?? undefined);
   const obscuredIds = useObscuredWidgetIds(game, zoneSeat);
   const selection = useTabletopSelection({ dispatch, obscuredIds });
 
