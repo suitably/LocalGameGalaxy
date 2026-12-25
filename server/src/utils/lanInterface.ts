@@ -10,9 +10,9 @@ import path from 'node:path';
  * What an interface leads to: a Wi-Fi network or the device's own hotspot, a cable, software only
  * (bridges of containers), or not the room at all (mobile data, VPN tunnels).
  */
-export type InterfaceKind = 'wifi' | 'ethernet' | 'other' | 'remote';
+type InterfaceKind = 'wifi' | 'ethernet' | 'other' | 'remote';
 
-export interface LanInterface {
+interface LanInterface {
   name: string;
   kind: InterfaceKind;
   address: string;
@@ -29,7 +29,7 @@ const VIRTUAL_NAME =
 const WIFI_NAME = /^(wlan|wlp|wlx|wl\d|swlan|ap\d)|wi-?fi|wireless|wlan/i;
 
 /** All that Windows, macOS and Android tell is the name. */
-export function kindFromName(name: string): InterfaceKind {
+function kindFromName(name: string): InterfaceKind {
   if (REMOTE_NAME.test(name)) return 'remote';
   if (VIRTUAL_NAME.test(name)) return 'other';
   return WIFI_NAME.test(name) ? 'wifi' : 'ethernet';
@@ -44,7 +44,7 @@ const readText = (file: string): string => {
 };
 
 /** The kind Linux gives in `/sys/class/net/<name>`; without that folder the name decides. */
-export function interfaceKind(name: string, sysDir: string = SYS_CLASS_NET): InterfaceKind {
+function interfaceKind(name: string, sysDir: string): InterfaceKind {
   const folder = path.join(sysDir, name);
   const type = readText(path.join(folder, 'type'));
   if (!type) return kindFromName(name);
@@ -56,7 +56,7 @@ export function interfaceKind(name: string, sysDir: string = SYS_CLASS_NET): Int
 }
 
 /** The interface of the default route in the text of `/proc/net/route` (lowest metric first). */
-export function defaultRouteInterface(table: string): string | null {
+function defaultRouteInterface(table: string): string | null {
   const routes = table
     .split('\n')
     .map((line) => line.trim().split(/\s+/))
@@ -74,10 +74,7 @@ const isPrivate = (address: string): boolean =>
  * The address to show, or null. The default route does not decide alone: on a phone that is the
  * hotspot it is mobile data. `defaultName` is its interface, null when unknown or offline.
  */
-export function chooseLanAddress(
-  interfaces: LanInterface[],
-  defaultName: string | null,
-): string | null {
+function chooseLanAddress(interfaces: LanInterface[], defaultName: string | null): string | null {
   const isDefault = (i: LanInterface): boolean => i.name === defaultName;
   const ofKind = (kind: InterfaceKind) => interfaces.filter((i) => i.kind === kind);
   const wifi = ofKind('wifi').filter((i) => isPrivate(i.address));
@@ -97,16 +94,23 @@ export function chooseLanAddress(
 }
 
 /** This device's IPv4 addresses, without loopback. */
-export const lanInterfaces = (
-  interfaces: ReturnType<typeof os.networkInterfaces> = os.networkInterfaces(),
-  kindOf: (name: string) => InterfaceKind = interfaceKind,
+const lanInterfaces = (
+  interfaces: ReturnType<typeof os.networkInterfaces>,
+  sysDir: string,
 ): LanInterface[] =>
   Object.entries(interfaces).flatMap(([name, entries]) =>
     (entries ?? [])
       .filter((entry) => entry.family === 'IPv4' && !entry.internal)
-      .map((entry) => ({ name, kind: kindOf(name), address: entry.address })),
+      .map((entry) => ({ name, kind: interfaceKind(name, sysDir), address: entry.address })),
   );
 
-/** `localhost` when no other device can reach this one. */
-export const getLocalIp = (): string =>
-  chooseLanAddress(lanInterfaces(), defaultRouteInterface(readText(ROUTE_TABLE))) ?? 'localhost';
+/** `localhost` when no other device can reach this one. Tests pass what the system says. */
+export const getLocalIp = (
+  interfaces = os.networkInterfaces(),
+  sysDir = SYS_CLASS_NET,
+  routeTable = ROUTE_TABLE,
+): string =>
+  chooseLanAddress(
+    lanInterfaces(interfaces, sysDir),
+    defaultRouteInterface(readText(routeTable)),
+  ) ?? 'localhost';
