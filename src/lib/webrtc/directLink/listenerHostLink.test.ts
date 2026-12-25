@@ -191,8 +191,11 @@ describe('ListenerHostLink', () => {
     });
 
     it('goes on with the known one while nobody answers', async () => {
-      const answers = [Promise.reject(new Error('server down')), Promise.resolve(null)];
-      const { link, urls } = restarted(() => answers.shift() ?? Promise.resolve(NEW));
+      const find = vi
+        .fn(() => Promise.resolve<string | null>(NEW))
+        .mockImplementationOnce(() => Promise.reject(new Error('server down')))
+        .mockResolvedValueOnce(null);
+      const { link, urls } = restarted(find);
       await vi.advanceTimersByTimeAsync(1000);
       expect(urls).toEqual([OLD, OLD, OLD, OLD, OLD, NEW]);
       expect(link.state).toBe('open');
