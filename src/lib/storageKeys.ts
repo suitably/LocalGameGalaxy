@@ -29,7 +29,6 @@ export const STORAGE_KEYS = {
   PROFILES: 'melodiq_profiles',
   ACTIVE_SESSION: 'melodiq_active_session',
   CURRENT_SONG_PARTICIPANTS: 'melodiq_current_song_participants',
-  MELODIQ_TRACKER_URLS: 'melodiq_tracker_urls',
   MELODIQ_DISABLED_TRACKER_URLS: 'melodiq_disabled_tracker_urls',
   MELODIQ_TRACKER_PREFERENCES: 'melodiq_tracker_preferences',
   MELODIQ_CARD_SIZE: 'melodiq_card_size',

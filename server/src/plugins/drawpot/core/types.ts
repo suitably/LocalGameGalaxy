@@ -31,6 +31,8 @@ export interface DrawRecord {
   participantId: string;
   /** Secret santa: the entry id of the name the participant claimed as their own. */
   identityId?: string;
+  /** Id the app gave the tap that caused this draw; a repeated request finds its draw by it. */
+  requestId?: string;
   at: number;
 }
 
@@ -103,6 +105,7 @@ export type DrawPotErrorCode =
   | 'not_found'
   | 'closed'
   | 'empty'
+  | 'full'
   | 'limit_reached'
   | 'identity_taken'
   | 'identity_required'

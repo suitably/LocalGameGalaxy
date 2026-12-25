@@ -7,7 +7,8 @@ export type SettingsTarget =
   | { kind: 'app'; section: AppSettingsSection; highlight?: SettingsHighlight }
   | { kind: 'game'; gameId: string; section?: string; highlight?: string };
 
-export type ParsedSettingsLocation = SettingsTarget & {
+/** `unknown`: a `/settings/...` path that names no page; the page redirects to the list. */
+export type ParsedSettingsLocation = (SettingsTarget | { kind: 'unknown' }) & {
   pairing?: { serverUrl: string; code: string };
 };
 
@@ -73,9 +74,10 @@ export function parseSettingsLocation(pathname: string, search: string): ParsedS
   const segments = pathname.split('/').filter(Boolean).map(decode);
   if (segments[0] !== 'settings') return { kind: 'list' };
   const highlight = params.get('highlight') || undefined;
-  const [, first, second, third] = segments;
+  const [, first, second, third, ...rest] = segments;
+  if (!first) return { kind: 'list' };
   if (first === 'games') {
-    if (!second) return { kind: 'list' };
+    if (!second || rest.length > 0) return { kind: 'unknown' };
     return {
       kind: 'game',
       gameId: second,
@@ -83,12 +85,12 @@ export function parseSettingsLocation(pathname: string, search: string): ParsedS
       ...(highlight && { highlight }),
     };
   }
-  if (first && isAppSection(first) && !second) {
+  if (isAppSection(first) && !second) {
     return {
       kind: 'app',
       section: first,
       ...(highlight && isHighlight(highlight) && { highlight }),
     };
   }
-  return { kind: 'list' };
+  return { kind: 'unknown' };
 }

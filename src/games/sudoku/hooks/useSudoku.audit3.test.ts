@@ -17,6 +17,7 @@ vi.mock('react', () => ({
   useCallback: <T>(fn: T) => fn,
   useMemo: <T>(fn: () => T) => fn(),
 }));
+vi.mock('./useSudokuPersistence', () => ({ useSudokuPersistence: () => undefined }));
 
 import { useSudoku } from './useSudoku';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';

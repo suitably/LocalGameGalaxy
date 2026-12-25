@@ -1,0 +1,1 @@
+- **Server image: health check follows `PORT`** (#1754): the `HEALTHCHECK` of the image, `server/docker-compose.yml` and the generated compose file ask the port the server listens on. With another `PORT` (for example with host networking) the container was reported unhealthy although it worked.

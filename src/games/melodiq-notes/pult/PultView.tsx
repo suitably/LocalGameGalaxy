@@ -65,7 +65,7 @@ export const PultView: React.FC<{ roomId: string; wantedPart: string | null }> =
 
   return (
     <GameLayout maxWidth="sm" disablePadding>
-      <Stack spacing={1.5} sx={{ p: { xs: 1, sm: 2 } }}>
+      <Stack spacing={1.5} sx={{ py: { xs: 1, sm: 2 } }}>
         <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
           <Typography variant="h6" sx={{ flex: 1, minWidth: 0 }} noWrap>
             {state.song?.title ?? k('title')}

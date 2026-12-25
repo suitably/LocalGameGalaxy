@@ -8,6 +8,7 @@ import {
   addSeparatorJobs,
   type SeparatorJobRequest,
 } from '../services/queueManager';
+import { requireMasterToken } from '../../../core/auth';
 import { readJsonObjectList } from '../../../utils/body';
 import type { HonoEnv } from '../../../core/types';
 
@@ -24,8 +25,8 @@ separatorRouter.get('/api/separator/status', async (c) => {
   }
 });
 
-// POST /api/separator/install — Install Python deps
-separatorRouter.post('/api/separator/install', async (c) => {
+// POST /api/separator/install — Install Python deps (changes the host, so not for guest keys)
+separatorRouter.post('/api/separator/install', requireMasterToken, async (c) => {
   try {
     const isInstalled = await checkSeparatorInstalled();
     if (isInstalled) {

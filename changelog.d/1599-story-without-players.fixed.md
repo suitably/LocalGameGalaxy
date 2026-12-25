@@ -1,0 +1,1 @@
+- **Storyteller: a story without players takes no turn** (#1599): `submitTurn` rejects it before anything is stored, and the live room leaves its state as it is, instead of saving `NaN` as the next player.
