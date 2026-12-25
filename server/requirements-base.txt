@@ -1,0 +1,2 @@
+# Python tools of the base image (server/Dockerfile). Dependabot moves the pins (#1474).
+yt-dlp==2026.12.12

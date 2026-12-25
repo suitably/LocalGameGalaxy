@@ -53,8 +53,12 @@ export const runWithStores = async <T>(
           transaction.oncomplete = () => resolve(result);
         })
         .catch((error) => {
-          transaction.abort();
           reject(error);
+          try {
+            transaction.abort();
+          } catch {
+            // a failed request has already aborted it
+          }
         });
     } else {
       transaction.oncomplete = () => resolve(callbackResult);
@@ -81,6 +85,12 @@ const createIdbStoreOperations = (openDatabase: () => Promise<IDBDatabase>) => {
     mode: IDBTransactionMode,
     callback: (store: IDBObjectStore, transaction: IDBTransaction) => Promise<T> | T,
   ): Promise<T> => runWithStore(openDatabase, storeName, mode, callback);
+
+  const withStores = <T>(
+    storeNames: string[],
+    mode: IDBTransactionMode,
+    callback: (transaction: IDBTransaction) => Promise<T> | T,
+  ): Promise<T> => runWithStores(openDatabase, storeNames, mode, callback);
 
   const getAll = <T>(
     storeName: string,
@@ -131,6 +141,7 @@ const createIdbStoreOperations = (openDatabase: () => Promise<IDBDatabase>) => {
 
   return {
     withStore,
+    withStores,
     getAll,
     getByKey,
     putItem,
@@ -188,6 +199,7 @@ export const createDatabaseExports = (
   return {
     openDatabase,
     withStore: ops.withStore,
+    withStores: ops.withStores,
     getAll: ops.getAll,
     getByKey: ops.getByKey,
     putItem: ops.putItem,

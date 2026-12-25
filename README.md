@@ -9,17 +9,28 @@
 
 Brand: Nexumia, the couch mark. Colours, type and components are described in [DESIGN.md](DESIGN.md).
 
-LocalGameGalaxy is a purely client-side, offline-first web application suite designed to act as a hub for local group games (like Werewolf, Imposter, and Melodiq). It allows players to use their smartphones as controller screens while looking at a main television screen (TV/Host mode), synchronized via a local peer-to-peer WebRTC network.
+LocalGameGalaxy is an offline-first web application suite that works as a hub for local group games (like Werewolf, Imposter, and Melodiq). Players can use their smartphones as controller screens while looking at a main television screen (TV/Host mode), synchronized over WebRTC. The games run in the browser; companion services are optional.
+
+## Use it
+
+- **Play in the browser** (installable as an app): <https://games.nexumia.de>
+- **Downloads** (companion server archives and, when published, the Android APK): [GitHub releases](https://github.com/suitably/LocalGameGalaxy/releases)
+- **Privacy notice**: [`public/privacy.html`](public/privacy.html), served at <https://games.nexumia.de/privacy.html>
 
 ---
 
 ## 1. Project Architecture Overview
 
-LocalGameGalaxy is composed of three units:
-
-1. **React Frontend Application (main workspace)**: A client-side Single Page Application (SPA) built with React, TypeScript, and Vite. It runs in the web browser or as a native Android app via Capacitor.
-2. **Companion Server (`/server`, optional)**: A Node/Hono plugin server for the Melodiq song library (media streaming, USDB/yt-dlp downloads, stem separation, lyric alignment), tabletop asset folders and an HTTP room relay.
-3. **Signaling Tracker (`/signaling`, optional)**: A standalone BitTorrent WebSocket tracker (port 8000) for WebRTC discovery when public trackers are not wanted.
+| Unit                                                   | What it is                                                                                                                                                                     | Documentation                                                 |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| Web app (repository root)                              | React, TypeScript and Vite single-page application and PWA with all games                                                                                                      | [Architecture](docs/tech/architecture.md)                     |
+| Android app (`android/`)                               | The web app packaged with Capacitor, with the room listener built in                                                                                                           | [Android release runbook](docs/operations/android-release.md) |
+| Cloudflare Worker (`cloudflare/`, `wrangler.jsonc`)    | Serves the hosted app and its API routes: Steam Workshop proxy, TURN credentials, Web Push sender, draw pots (stored in a Durable Object)                                      | [Deployment](docs/tech/deployment.md)                         |
+| Companion server (`server/`, optional)                 | Node/Hono plugin server for the Melodiq song library (media streaming, USDB/yt-dlp downloads, stem separation, lyric alignment), tabletop asset folders and an HTTP room relay | [Architecture](docs/tech/architecture.md)                     |
+| Push relay (`server/cloudflare-push-relay/`, optional) | Standalone Cloudflare Worker for Web Push that you can deploy yourself                                                                                                         | [README](server/cloudflare-push-relay/README.md)              |
+| Signaling tracker (`signaling/`, optional)             | BitTorrent WebSocket tracker (port 8000) for WebRTC discovery without public trackers                                                                                          | [WebRTC signaling](docs/tech/webrtc-signaling.md)             |
+| Room listener (`listener/`)                            | Go helper that lets a guest's browser reach a room from one QR code ([ADR-0014](docs/adr/0014-serverless-room-handshake.md))                                                   | [README](listener/README.md)                                  |
+| Linux host app (`linux/`)                              | Ludus, a Python/GTK app that hosts the games and karaoke from a Phosh phone                                                                                                    | [README](linux/README.md)                                     |
 
 ---
 
@@ -31,6 +42,7 @@ To set up the development environment, ensure you have:
 - **Python 3 + pip** (only for the companion server's vocal separation and lyric alignment; the server can install its Python packages itself, or use the Docker `full` image).
 - **Android SDK / Android Studio**: Required if building and running the mobile client as a native Android app via Capacitor.
 - **FFmpeg**: Required on the system path for song processing and audio separation tasks.
+- **Go** (version in [`listener/go.mod`](listener/go.mod)): only for the room listener, including the Android build (`listener/build-android.sh`).
 
 ---
 
@@ -110,6 +122,7 @@ By default, this launches Vite on `http://localhost:5173`. Open this URL to acce
   npm run build
   ```
 - **Testing**: `npm test` (Vitest); server: `cd server && npm run build && npm test`. Details in the [Testing Guide](docs/tech/testing-guide.md).
+- **Room listener**: `cd listener && go test ./...`; the Linux host app has its own tests, see [`linux/README.md`](linux/README.md).
 - **All local gates**: `npm run quality-gates`.
 
 ---
@@ -139,7 +152,7 @@ Agents (Claude Code, Copilot) follow [AGENTS.md](AGENTS.md); Claude Code loads i
 
 ## 8. Licence
 
-LocalGameGalaxy (web app, Android app, companion server and signaling tracker) is free software under the [GNU Affero General Public License v3.0 or later](LICENSE) (`AGPL-3.0-or-later`). You may use, change and share it; if you distribute a changed version or run it as a service for others, you must publish your source code under the same licence. Copyright for the project's own files: LocalGameGalaxy contributors.
+LocalGameGalaxy (web app, Android app, Workers, companion server, signaling tracker, room listener and Linux host app) is free software under the [GNU Affero General Public License v3.0 or later](LICENSE) (`AGPL-3.0-or-later`). You may use, change and share it; if you distribute a changed version or run it as a service for others, you must publish your source code under the same licence. Copyright for the project's own files: LocalGameGalaxy contributors.
 
 Exceptions: dependencies and a few third-party files in this repository keep their own licences. Every file's licence is recorded in [`REUSE.toml`](REUSE.toml) and [`LICENSES/`](LICENSES/); details in [docs/tech/dependencies.md](docs/tech/dependencies.md). The licence does not grant the right to use the name Nexumia or its logo for other projects.
 

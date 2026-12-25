@@ -44,10 +44,11 @@ export function usePartyRoomGame<S, A>({
   useFollowPartyLobby(roomId);
   useWakeLock(true);
   const room = usePartyRoomPlayers(roomId, { liveHost: true });
-  // In a Stammtisch every device keeps the running game, so it can be resumed on another day.
+  // In a Stammtisch every device keeps the running game, so it can be resumed on another day. On a
+  // reloaded page the manager has no live room yet: the stored one names the same game (#1785).
   const [resumeTag] = useState(() => {
-    const party = universalPartyManager.getRoomState();
-    return party?.roomId === roomId && party.stammtisch ? String(party.statusAt ?? 0) : undefined;
+    const party = universalPartyManager.lastStateOf(roomId);
+    return party?.stammtisch ? String(party.statusAt ?? 0) : undefined;
   });
   const myId = room.myId;
   const adoptState = useCallback((state: S) => adoptHost(state, myId), [myId]);

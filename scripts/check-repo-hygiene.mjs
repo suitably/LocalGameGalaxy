@@ -95,7 +95,9 @@ for (const f of textFiles.filter((x) => !/^docs\//.test(x) && !/\.example\./.tes
 }
 
 // 7. Workflow hygiene: no tabs, explicit permissions, timeouts
-for (const f of files.filter((x) => /^\.github\/workflows\/.*\.ya?ml$/.test(x))) {
+// The push relay folder is cloned into users' own repositories, workflow included (#1487).
+const workflowFile = /^(server\/cloudflare-push-relay\/)?\.github\/workflows\/.*\.ya?ml$/;
+for (const f of files.filter((x) => workflowFile.test(x))) {
   const c = read(f);
   if (/\t/.test(c)) errors.push(`Tab character in ${f} (YAML requires spaces)`);
   for (const m of c.matchAll(/^\s*(?:-\s+)?uses:\s*([^\s#]+)/gm)) {

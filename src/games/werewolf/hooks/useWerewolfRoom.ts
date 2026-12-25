@@ -18,6 +18,7 @@ import {
   type WerewolfRoomAction,
   type WerewolfRoomState,
 } from '../logic/werewolfRoom';
+import { roomNewsText } from '../logic/roomNewsText';
 import { werewolfRoomView, type WerewolfRoomView } from '../logic/werewolfRoomView';
 import { useTTS } from './useTTS';
 
@@ -29,24 +30,31 @@ const GAME: SealedGame<WerewolfRoomState, WerewolfRoomAction, WerewolfRoomView> 
 };
 
 /** The narrator's line for what the room shows now, or `null`. */
-function narration(view: WerewolfRoomView, t: TFunction) {
+export function narration(view: WerewolfRoomView, t: TFunction) {
   const name = (id: string | null) => view.players.find((p) => p.id === id)?.name ?? '';
+  // Only the latest: whatever came before it was said in the phase in between
+  const latest = view.news.at(-1);
+  const news = latest ? roomNewsText(latest, view, t) : '';
+  const say = (...parts: string[]) => parts.filter(Boolean).join(' ');
   switch (view.phase) {
     case 'NIGHT':
       if (!view.calling) return null;
-      return [
+      return say(
         // The first call of a night opens it.
-        view.callIndex === 0 ? t('games.werewolf.room.narrate_night') : '',
+        ...(view.callIndex === 0 ? [news, t('games.werewolf.room.narrate_night')] : []),
         t('games.werewolf.room.narrate_call', { role: t(`games.werewolf.roles.${view.calling}`) }),
-      ].join(' ');
+      );
     case 'DAY':
-      return view.victims.length > 0
-        ? t('games.werewolf.room.narrate_day', { names: view.victims.map(name).join(', ') })
-        : t('games.werewolf.room.narrate_day_none');
+      return say(
+        view.victims.length > 0
+          ? t('games.werewolf.room.narrate_day', { names: view.victims.map(name).join(', ') })
+          : t('games.werewolf.room.narrate_day_none'),
+        news,
+      );
     case 'VOTING':
       return t('games.werewolf.room.narrate_vote');
     case 'HUNTER_SHOT':
-      return t('games.werewolf.room.narrate_hunter', { name: name(view.hunter) });
+      return say(news, t('games.werewolf.room.narrate_hunter', { name: name(view.hunter) }));
     default:
       return null;
   }

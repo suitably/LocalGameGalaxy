@@ -4,7 +4,10 @@ import worker, { isSteamFileHost } from '../../../../../cloudflare/worker';
 const assets = { fetch: vi.fn(async () => new Response('app')) };
 const env = { ASSETS: assets };
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe('Cloudflare worker (Steam Workshop proxy)', () => {
   it('forwards only the workshop id to the Steam details API', async () => {
@@ -92,6 +95,71 @@ describe('Cloudflare worker (Steam Workshop proxy)', () => {
       vi.fn(async () => new Response('', { status: 404 })),
     );
     expect((await image('https://i.imgur.com/gone.png')).status).toBe(502);
+  });
+
+  it('logs why Steam or the push service could not be asked (#1747)', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const down = new Error('down');
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(down));
+    const file = encodeURIComponent('https://cloud-3.steamusercontent.com/ugc/1/2/');
+    const steam = await worker.fetch(
+      new Request(`https://nexumia.de/api/steam/file?url=${file}`),
+      env,
+    );
+    expect(steam.status).toBe(502);
+    expect(log.mock.calls).toEqual([['[steam]', '/api/steam/file', down]]);
+
+    log.mockClear();
+    const broken = new Request('https://nexumia.de/api/push/send', { method: 'POST', body: '{}' });
+    vi.spyOn(broken, 'text').mockRejectedValue(down);
+    const keys = { VAPID_PUBLIC_KEY: 'public', VAPID_PRIVATE_KEY: 'private' };
+    expect((await worker.fetch(broken, { ...env, ...keys })).status).toBe(502);
+    expect(log.mock.calls).toEqual([['[push]', '/api/push/send', down]]);
+  });
+
+  describe('answers with content of users of the allow-listed hosts (#1780)', () => {
+    const FILE = '/api/steam/file?url=https%3A%2F%2Fsteamusercontent.com%2Fx';
+    const IMAGE = '/api/steam/image?url=https%3A%2F%2Fi.imgur.com%2Fx';
+    const get = (path: string, body: BodyInit, type: string) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response(body, { headers: { 'Content-Type': type } })),
+      );
+      return worker.fetch(new Request(`https://nexumia.de${path}`), env);
+    };
+    /** A body without `Content-Length`, one MiB per chunk. */
+    const chunks = (count: number) => {
+      let sent = 0;
+      return new ReadableStream<Uint8Array>({
+        pull(controller) {
+          if (sent++ < count) controller.enqueue(new Uint8Array(1024 * 1024));
+          else controller.close();
+        },
+      });
+    };
+
+    it('never lets a file or an image act as a page of the app', async () => {
+      const file = await get(FILE, '<script>1</script>', 'text/html');
+      const image = await get(IMAGE, 'png', 'image/PNG; charset=binary');
+      expect(file.headers.get('Content-Type')).toBe('application/octet-stream');
+      expect(image.headers.get('Content-Type')).toBe('image/png');
+      for (const res of [file, image]) {
+        expect(res.status).toBe(200);
+        expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
+        expect(res.headers.get('Content-Security-Policy')).toBe("default-src 'none'; sandbox");
+      }
+    });
+
+    it('refuses SVG images', async () => {
+      expect((await get(IMAGE, '<svg/>', 'image/svg+xml')).status).toBe(415);
+    });
+
+    it('breaks off a body that is longer than the limit without naming its length', async () => {
+      const ok = await get(IMAGE, chunks(25), 'image/png');
+      expect((await ok.arrayBuffer()).byteLength).toBe(25 * 1024 * 1024);
+      await expect((await get(IMAGE, chunks(26), 'image/png')).arrayBuffer()).rejects.toThrow();
+      await expect((await get(FILE, chunks(61), 'text/plain')).arrayBuffer()).rejects.toThrow();
+    });
   });
 
   it('serves everything else from the static assets', async () => {
