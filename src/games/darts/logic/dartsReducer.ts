@@ -72,7 +72,7 @@ export function evaluateThrow(
     if (newScore < 0 || (newScore === 1 && settings.doubleOut)) {
       isBusted = true;
     } else if (newScore === 0) {
-      if (settings.doubleOut && throwData.multiplier !== 2 && throwData.value !== 50) {
+      if (settings.doubleOut && throwData.multiplier !== 2) {
         isBusted = true;
       } else {
         isWinner = true;

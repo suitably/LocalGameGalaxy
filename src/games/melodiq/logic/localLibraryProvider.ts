@@ -1,6 +1,7 @@
 import { songEndSec } from './songRange';
 import { type Song } from '../db';
 import { parseUltraStarTxt, type UltraStarSong } from '../../../modules/music-score';
+import { isInstrumentalName } from '../gameplay/logic/mediaTargets';
 import { getYouTubeVideoId } from '../gameplay/youtubeApi';
 import { createCoverThumbnail } from './coverThumbnail';
 
@@ -55,7 +56,8 @@ function cleanHeaderFilename(raw?: string): string | null {
 }
 
 /**
- * Finds a file in the directory files map by exact name, case-insensitive name, or extension fallback.
+ * Finds a file in the directory files map by exact name, case-insensitive name, or extension fallback
+ * (none with an empty extension list: only the named file counts).
  */
 function resolveFileHandle(
   files: Map<string, FileSystemFileHandle>,
@@ -195,12 +197,14 @@ export async function scanLocalDirectory(
 
         const audioHandle = resolveFileHandle(files, lowerFiles, rawMp3, AUDIO_EXTENSIONS);
         const coverHandle = resolveFileHandle(files, lowerFiles, rawCover, IMAGE_EXTENSIONS);
-        const vocalsHandle = rawVocals
-          ? resolveFileHandle(files, lowerFiles, rawVocals, AUDIO_EXTENSIONS)
-          : null;
-        const instrumentalHandle = rawInstrumental
-          ? resolveFileHandle(files, lowerFiles, rawInstrumental, AUDIO_EXTENSIONS)
-          : null;
+        // No extension fallback for stems: another audio file is not the vocals (#1507)
+        const instrumentalHandle = resolveFileHandle(files, lowerFiles, rawInstrumental, []);
+        // Without the named instrumental the vocals would play on top of the full mix
+        const lacksInstrumental =
+          rawInstrumental && !instrumentalHandle && !isInstrumentalName(audioHandle?.name ?? '');
+        const vocalsHandle = lacksInstrumental
+          ? null
+          : resolveFileHandle(files, lowerFiles, rawVocals, []);
 
         // Handle video: check if header is YouTube or a local file
         let videoTarget: string | FileSystemFileHandle | undefined;

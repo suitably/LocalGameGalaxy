@@ -40,7 +40,8 @@ interface UsePeerSessionMessagesProps {
   onExit: () => void;
   audioRef: RefObject<HTMLAudioElement | null>;
   vocalsRef?: RefObject<HTMLAudioElement | null>;
-  videoRef: RefObject<HTMLVideoElement | null>;
+  /** Moves the video to a song position. */
+  seekVideo: (songTimeSec: number) => void;
   activeSessionOverride?: MelodiqParticipant[] | null;
   /** Where a restart begins: the song's `#START`. */
   startSec: number;
@@ -71,7 +72,7 @@ export function usePeerSessionMessages(props: UsePeerSessionMessagesProps) {
 
   const handleCommand = (msg: RemoteCommandEvent) => {
     const peerId = msg.from;
-    const { audioRef, vocalsRef, videoRef, onExit, activeSessionOverride, startSec } =
+    const { audioRef, vocalsRef, seekVideo, onExit, activeSessionOverride, startSec } =
       propsRef.current;
     log.debug(`Remote command from ${peerId}:`, msg.command);
     switch (msg.command) {
@@ -89,7 +90,7 @@ export function usePeerSessionMessages(props: UsePeerSessionMessagesProps) {
         if (audioRef.current) {
           audioRef.current.currentTime = startSec;
           if (vocalsRef?.current) vocalsRef.current.currentTime = startSec;
-          if (videoRef.current) videoRef.current.currentTime = startSec;
+          seekVideo(startSec);
         }
         break;
       // 'next' is handled once by the host's playback (useHostPlaybackCommands: score, then the

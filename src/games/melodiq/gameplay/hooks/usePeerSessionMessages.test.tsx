@@ -52,7 +52,7 @@ const Session = () => {
     switchTrack,
     onExit,
     audioRef: { current: audio as HTMLAudioElement },
-    videoRef: { current: null },
+    seekVideo: () => {},
     startSec: 7,
   });
   return null;

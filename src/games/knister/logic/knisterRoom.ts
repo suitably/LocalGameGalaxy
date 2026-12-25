@@ -54,7 +54,6 @@ export function knisterRoomReducer(
     case 'START':
       return {
         ...INITIAL_KNISTER_ROOM,
-        highScore: state.highScore,
         hostId: action.hostId,
         players: action.players.map((p) => ({ ...p, grid: createEmptyGrid(), isFilled: false })),
       };
