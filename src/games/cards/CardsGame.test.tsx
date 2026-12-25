@@ -119,7 +119,7 @@ describe('CardsGame after a reload or the way back to the hub', () => {
     expect(text()).toContain('games.cards.round 1/19');
     menu('games.cards.new_game');
     press('games.cards.new_game');
-    expect(button('games.cards.start_session')?.textContent).toContain('Oh Hell');
+    expect(button('games.cards.start_session')?.textContent).toContain('games.cards.ohell.title');
     reopen();
     expect(button('games.cards.start_session')).toBeDefined();
   });
@@ -149,5 +149,28 @@ describe('CardsGame Oh Hell corrections', () => {
     expect(text()).toContain('games.cards.round 1/19');
     expect(text()).not.toContain('games.cards.current_score: 30P');
     expect(document.querySelectorAll('input')[0].value).toBe('1');
+  });
+});
+
+describe('CardsGame setup', () => {
+  it('applies the player limit of the chosen game', () => {
+    localStorage.setItem(
+      'galaxy_local_roster',
+      JSON.stringify(Array.from({ length: 9 }, (_, i) => ({ name: `P${i}` }))),
+    );
+    reopen();
+    expect(button('games.cards.start_session')!.disabled).toBe(false);
+    press('games.cards.ohell.title');
+    expect(button('games.cards.start_session')!.disabled).toBe(true);
+    expect(text()).toContain('games.cards.too_many_players');
+    press('games.cards.universal.title');
+    expect(button('games.cards.start_session')!.disabled).toBe(false);
+  });
+
+  it('names the chosen game on the start button through its translation key', () => {
+    press('games.cards.universal.title');
+    expect(button('games.cards.start_session')!.textContent).toContain(
+      '(games.cards.universal.title)',
+    );
   });
 });

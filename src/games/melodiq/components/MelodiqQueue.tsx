@@ -9,6 +9,9 @@ import { useSongs } from '../hooks/useSongsCore';
 import { useDownloads } from '../hooks/useDownloads';
 import { useSearchFilters } from '../hooks/useSearchFilters';
 import { useSongDownloader } from '../hooks/useSongDownloader';
+import { useIsPhoneClient } from '../hooks/useIsPhoneClient';
+import { canManageQueue } from '../logic/queueRoom';
+import { useClientEngine } from '../phoneClientContext';
 
 import { MelodiqSearchBar } from './MelodiqSearchBar';
 import { QueueList } from './QueueList';
@@ -24,6 +27,8 @@ export const MelodiqQueue: React.FC = () => {
   const { queue, nowPlaying, removeFromQueue, moveItem, clearQueue, addToQueue } = useQueue();
   const { songs } = useSongs();
   const { jobs } = useDownloads();
+  const isClient = useIsPhoneClient();
+  const { clientRole } = useClientEngine();
 
   const setFeedbackMessage = useNotify();
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -79,6 +84,7 @@ export const MelodiqQueue: React.FC = () => {
             nowPlaying={nowPlaying}
             queue={queue}
             clearQueue={clearQueue}
+            canClear={!isClient || canManageQueue(clientRole)}
             removeFromQueue={removeFromQueue}
             moveItem={moveItem}
           />
