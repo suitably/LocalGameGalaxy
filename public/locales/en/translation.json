@@ -4471,6 +4471,8 @@
       "exit": "Exit",
       "crashed": "Session crashed",
       "no_audio_source": "No audio source found",
+      "audio_failed": "This song's audio could not be loaded or played.",
+      "audio_retry": "Try again",
       "audio_blocked": "Audio blocked",
       "tap_to_start": "Tap anywhere or press OK to start playback",
       "visualizer_error": "Visualizer error",
