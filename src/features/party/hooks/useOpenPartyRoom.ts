@@ -27,3 +27,12 @@ export function useOpenPartyRoom(): OpenPartyRoom | null {
   useEffect(() => universalPartyManager.onPartyUpdate(() => setRoom(openRoom())), []);
   return room;
 }
+
+/**
+ * The same without React state, for code on the app start path that loads this module later: the
+ * party modules bring the MQTT client with them (#1445).
+ */
+export function watchOpenPartyRoom(listener: (room: OpenPartyRoom | null) => void): () => void {
+  listener(openRoom());
+  return universalPartyManager.onPartyUpdate(() => listener(openRoom()));
+}

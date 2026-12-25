@@ -10,7 +10,7 @@ import { isWidgetLocked } from '../hiddenZoneLogic';
 import { normalizeDeg } from '../angle';
 import { removeFromDecks } from './deckMembership';
 import type { TabletopAction, TabletopGameState } from '../tabletopReducer';
-import type { CardWidget, TabletopWidget } from '../types';
+import type { CardWidget, HolderWidget, TabletopWidget } from '../types';
 
 export type SelectionAction = Extract<
   TabletopAction,
@@ -22,10 +22,15 @@ type Widgets = Record<string, TabletopWidget>;
 /** Widgets that stand on the table by themselves and are not pinned. */
 function movableOnTable(widgets: Widgets, ids: string[]): TabletopWidget[] {
   const seen = new Set<string>();
+  // Tables saved before `DRAW_CARD` set `parent` list cards in a holder without it.
+  const held = new Set<string>();
+  for (const w of Object.values(widgets)) {
+    if (w.type === 'holder') for (const id of (w as HolderWidget).childIds ?? []) held.add(id);
+  }
   const result: TabletopWidget[] = [];
   for (const id of ids) {
     const w = widgets[id];
-    if (!w || seen.has(id) || isWidgetLocked(w) || w.parent) continue;
+    if (!w || seen.has(id) || isWidgetLocked(w) || w.parent || held.has(id)) continue;
     if (w.type === 'card' && (w as CardWidget).inPile) continue;
     seen.add(id);
     result.push(w);
