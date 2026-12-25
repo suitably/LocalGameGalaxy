@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { type PassiveGameState } from '../../types';
 import { usePlaybackControls } from './usePlaybackControls';
+import { useAudioFailure } from './useAudioFailure';
 import { useLocalMediaSync } from './useLocalMediaSync';
 import {
   useAudioPositionTracking,
@@ -78,6 +79,15 @@ export function useSessionAudioController({
   const { lastPlaybackPosRef, lastPlaybackPosAtRef, pendingModeSwitchResumeRef } =
     useAudioPositionTracking({ audioRef, isPlaying, audioPlaybackMode });
 
+  const { audioFailed, markAudioFailed, reloadFailedAudio } = useAudioFailure({
+    audioRef,
+    vocalsRef,
+    videoRef,
+    audioSrc,
+    isPassive,
+    setIsPlaying,
+  });
+
   const { togglePlay, pauseForScore, resumeFromScore, handleNext, safePlay } = usePlaybackControls({
     audioRef,
     vocalsRef,
@@ -91,6 +101,8 @@ export function useSessionAudioController({
     songVolume,
     masterVolume,
     vocalsVolume,
+    markAudioFailed,
+    reloadFailedAudio,
   });
 
   // Seamless audio mode & source switch resume
@@ -218,6 +230,8 @@ export function useSessionAudioController({
     isPausedForScore,
     setIsPausedForScore,
     duration,
+    audioFailed,
+    markAudioFailed,
     passivePlayBlocked,
     setPassivePlayBlocked,
     isPlayingRef,

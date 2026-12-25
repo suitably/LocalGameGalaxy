@@ -4471,6 +4471,8 @@
       "exit": "Beenden",
       "crashed": "Sitzung abgestürzt",
       "no_audio_source": "Keine Audioquelle gefunden",
+      "audio_failed": "Der Ton dieses Songs konnte nicht geladen oder abgespielt werden.",
+      "audio_retry": "Erneut versuchen",
       "audio_blocked": "Audio blockiert",
       "tap_to_start": "Tippe irgendwo oder drücke OK, um die Wiedergabe zu starten",
       "visualizer_error": "Visualisierungsfehler",

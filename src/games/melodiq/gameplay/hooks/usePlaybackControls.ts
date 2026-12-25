@@ -17,6 +17,9 @@ interface UsePlaybackControlsProps {
   songVolume: number;
   masterVolume: number;
   vocalsVolume: number;
+  /** The song's audio cannot be loaded or played (`useAudioFailure`). */
+  markAudioFailed: () => void;
+  reloadFailedAudio: () => void;
 }
 
 export function usePlaybackControls({
@@ -32,6 +35,8 @@ export function usePlaybackControls({
   songVolume,
   masterVolume,
   vocalsVolume,
+  markAudioFailed,
+  reloadFailedAudio,
 }: UsePlaybackControlsProps) {
   const playPromiseRef = useRef<Promise<void> | null>(null);
   const paramsRef = useRef({ songVolume, masterVolume, vocalsVolume, muteAudio });
@@ -51,6 +56,10 @@ export function usePlaybackControls({
 
   const safePlay = useCallback(async () => {
     if (!audioRef.current) return;
+    if (audioRef.current.error) {
+      markAudioFailed();
+      return;
+    }
     const currentPos = audioRef.current.currentTime;
     const {
       songVolume: sVol,
@@ -97,12 +106,15 @@ export function usePlaybackControls({
       const playPromises: Promise<void>[] = [];
       // The browser blocks play() without a user gesture (a song a phone started, #1025): the
       // session must then stay "paused", or the next play command would pause it.
-      let audioBlocked = false;
+      let audioStarted = true;
       if (audioRef.current) {
         playPromises.push(
           audioRef.current.play().catch((e: unknown) => {
-            if (isAutoplayBlocked(e)) audioBlocked = true;
             console.warn('Audio play failed', e);
+            // A pause or a new source interrupted this play(); a later one may be under way
+            const isInterrupted = (e as { name?: unknown } | null)?.name === 'AbortError';
+            audioStarted = isInterrupted && !audioRef.current?.paused;
+            if (!isInterrupted && !isAutoplayBlocked(e)) markAudioFailed();
           }),
         );
       }
@@ -123,7 +135,7 @@ export function usePlaybackControls({
       }
       playPromiseRef.current = Promise.all(playPromises).then(() => {});
       await playPromiseRef.current;
-      setIsPlaying(!audioBlocked);
+      setIsPlaying(audioStarted);
     } catch (error: unknown) {
       if (error instanceof Error && error.name === 'AbortError') {
         log.debug('Playback aborted (likely fast skip)');
@@ -134,14 +146,15 @@ export function usePlaybackControls({
     } finally {
       playPromiseRef.current = null;
     }
-  }, [audioRef, vocalsRef, videoRef, setIsPlaying]);
+  }, [audioRef, vocalsRef, videoRef, setIsPlaying, markAudioFailed]);
 
   const resumeFromScore = useCallback(() => {
     setIsPausedForScore(false);
     if (audioRef.current && !isFinished) {
+      reloadFailedAudio();
       safePlay();
     }
-  }, [isFinished, safePlay, setIsPausedForScore, audioRef]);
+  }, [isFinished, safePlay, reloadFailedAudio, setIsPausedForScore, audioRef]);
 
   const togglePlay = useCallback(() => {
     if (isPausedForScore) {
@@ -157,6 +170,7 @@ export function usePlaybackControls({
         setIsPlaying(false);
       } else {
         audioRef.current.volume = muteAudio ? 0 : songVolume * masterVolume;
+        reloadFailedAudio();
         safePlay();
       }
     }
@@ -168,6 +182,7 @@ export function usePlaybackControls({
     isPausedForScore,
     resumeFromScore,
     safePlay,
+    reloadFailedAudio,
     audioRef,
     vocalsRef,
     videoRef,
