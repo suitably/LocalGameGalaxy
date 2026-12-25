@@ -1,5 +1,6 @@
 import { useCallback, useRef, useEffect } from 'react';
 import { createLogger } from '../../../../lib/logger';
+import { isAutoplayBlocked } from '../logic/autoplayPolicy';
 
 const log = createLogger('MelodiqSession');
 
@@ -100,7 +101,7 @@ export function usePlaybackControls({
       if (audioRef.current) {
         playPromises.push(
           audioRef.current.play().catch((e: unknown) => {
-            if ((e as { name?: unknown } | null)?.name === 'NotAllowedError') audioBlocked = true;
+            if (isAutoplayBlocked(e)) audioBlocked = true;
             console.warn('Audio play failed', e);
           }),
         );

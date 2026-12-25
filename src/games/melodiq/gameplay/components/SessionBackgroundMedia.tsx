@@ -1,14 +1,13 @@
 import React, { useMemo, useState, useCallback, useEffect } from 'react';
-import { Box, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { useNotify } from '../../../../hooks/notifyContextCore';
 import { YouTubeBackgroundPlayer } from '../YouTubeBackgroundPlayer';
 import { getYouTubeVideoId } from '../youtubeApi';
 import { useYouTubeConsentGate } from '../hooks/useYouTubeConsentGate';
+import { AudioBlockedOverlay } from './AudioBlockedOverlay';
 import { YouTubeConsentDialog } from './YouTubeConsentDialog';
 import type { YouTubeConsent } from '../youtubeConsent';
 import { safeMediaSrc } from '../../../../lib/url/safeUrl';
-import { clickableProps } from '../../../../lib/a11y';
 
 export interface SessionBackgroundMediaProps {
   videoSrc?: string | null;
@@ -157,33 +156,7 @@ export const SessionBackgroundMedia: React.FC<SessionBackgroundMediaProps> = ({
           />
         ))}
 
-      {passivePlayBlocked && isPassive && (
-        <Box
-          {...clickableProps(onPassiveUnblock)}
-          sx={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            zIndex: 100,
-            bgcolor: 'rgba(0,0,0,0.85)',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-            gap: 2,
-          }}
-        >
-          <Typography variant="h3" sx={{ color: 'text.primary', fontWeight: 'bold' }}>
-            {t('melodiq.session.audio_blocked')}
-          </Typography>
-          <Typography variant="h5" sx={{ color: 'text.secondary' }}>
-            {t('melodiq.session.tap_to_start')}
-          </Typography>
-        </Box>
-      )}
+      {passivePlayBlocked && isPassive && <AudioBlockedOverlay onUnblock={onPassiveUnblock} />}
     </>
   );
 };

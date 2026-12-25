@@ -3,6 +3,7 @@ import { storage, STORAGE_KEYS } from '../../../../lib/storage';
 import { type PlayerRuntime } from './PlayerRuntime';
 import { type PassiveGameState } from '../../types';
 import { type ScoreDisplayHandle } from '../ScoreDisplay';
+import { isAutoplayBlocked } from '../logic/autoplayPolicy';
 import {
   applyPassiveSingerState,
   isOwnSinger,
@@ -139,16 +140,19 @@ export function usePassiveSync({
               if (audioRef.current) await audioRef.current.play();
               setPassivePlayBlocked(false);
             } catch (e: unknown) {
-              console.warn(
-                '[Session] Passive play blocked by autoplay policy:',
-                e instanceof Error ? e.name : e,
-              );
+              console.warn('[Session] Passive play failed:', e instanceof Error ? e.name : e);
+              // A tap on this screen helps only here: a phone plays no audio, and while the host
+              // is paused the tap would start the song on this screen alone
+              if (!isClient && isPlayingRef.current && isAutoplayBlocked(e)) {
+                setPassivePlayBlocked(true);
+              }
             }
           };
           tryPlay();
         } else {
           audioRef.current?.pause(); // stem and video follow (useLocalMediaSync)
           setIsPlaying(false);
+          setPassivePlayBlocked(false);
         }
       }
 
