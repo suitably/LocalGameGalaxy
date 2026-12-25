@@ -19,9 +19,10 @@ beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.useFakeTimers();
   localStorage.clear();
-  // A board one mistake away from the end.
+  // A board one mistake away from the end. The test tries 1 first, so 1 must be wrong here:
+  // the right digit locks the cell and the game would go on.
   const { grid } = sudokuGenerator.generatePuzzle('easy');
-  const empty = grid.flat().find((c) => !c.isInitial)!;
+  const empty = grid.flat().find((c) => !c.isInitial && c.solution !== 1)!;
   localStorage.setItem(
     STORAGE_KEYS.SUDOKU_STATE,
     JSON.stringify({
