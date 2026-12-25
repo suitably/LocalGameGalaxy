@@ -6,6 +6,7 @@ import { Capacitor } from '@capacitor/core';
 import { useTranslation } from 'react-i18next';
 import { openFeedbackWith } from '../lib/feedbackDialog';
 import { crashReport, reportDevice, reportFormUrl, reportScreen } from '../lib/feedbackReport';
+import { useIsTouchDevice } from '../hooks/useBreakpoint';
 
 interface CrashScreenProps {
   error: Error | null;
@@ -16,6 +17,7 @@ interface CrashScreenProps {
 
 export function CrashScreen({ error, componentName, onRetry }: CrashScreenProps) {
   const { t } = useTranslation();
+  const isTouchDevice = useIsTouchDevice();
 
   const report = () => {
     const draft = crashReport(componentName, error);
@@ -24,10 +26,7 @@ export function CrashScreen({ error, componentName, onRetry }: CrashScreenProps)
     const { url } = reportFormUrl(draft, {
       version: __APP_VERSION__,
       screen: reportScreen(window.location.pathname),
-      device: reportDevice(
-        window.matchMedia('(pointer: coarse)').matches,
-        Capacitor.isNativePlatform(),
-      ),
+      device: reportDevice(isTouchDevice, Capacitor.isNativePlatform()),
     });
     window.open(url, '_blank', 'noopener,noreferrer');
   };

@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { STORAGE_KEYS, storage } from '../lib/storage';
+import { isRecord } from '../lib/utils/isRecord';
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
 
@@ -7,9 +8,6 @@ type Listener = () => void;
 const listeners = new Map<string, Set<Listener>>();
 
 const emit = (key: string): void => listeners.get(key)?.forEach((l) => l());
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** Reads stored JSON for `key` merged over `defaults`; invalid data falls back to defaults. */
 export function readStoredSettings<T extends object>(

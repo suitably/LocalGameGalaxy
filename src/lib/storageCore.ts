@@ -4,6 +4,8 @@
  * Provides unified, type-safe access to localStorage and app preference configurations.
  */
 
+import { reportStorageWriteFailure } from './storageWriteFailure';
+
 export { STORAGE_KEYS, STORAGE_PREFIXES } from './storageKeys';
 
 const memoryFallback = new Map<string, string>();
@@ -33,15 +35,18 @@ export const storage = {
     }
   },
 
-  set(key: string, value: string): void {
+  /** False when the value is only in memory (storage full or blocked) and a reload loses it. */
+  set(key: string, value: string): boolean {
     memoryFallback.set(key, value);
     try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(key, value);
-      }
+      if (typeof localStorage === 'undefined') return false;
+      localStorage.setItem(key, value);
       memoryOnlyKeys.delete(key);
-    } catch {
+      return true;
+    } catch (error) {
       memoryOnlyKeys.add(key);
+      reportStorageWriteFailure(key, error);
+      return false;
     }
   },
 
@@ -82,8 +87,8 @@ export const storage = {
     return guard(parsed) ? parsed : fallback;
   },
 
-  setJson<T>(key: string, value: T): void {
-    this.set(key, JSON.stringify(value));
+  setJson<T>(key: string, value: T): boolean {
+    return this.set(key, JSON.stringify(value));
   },
 
   get session() {
@@ -100,6 +105,9 @@ export const storage = {
             matching.push(key);
           }
         }
+        for (const key of memoryOnlyKeys) {
+          if (key.startsWith(prefix) && !matching.includes(key)) matching.push(key);
+        }
         return matching;
       }
     } catch {
@@ -115,10 +123,13 @@ export const storage = {
 };
 
 const sessionMemoryFallback = new Map<string, string>();
+/** Like `memoryOnlyKeys`, for sessionStorage. */
+const sessionMemoryOnlyKeys = new Set<string>();
 
 export const sessionStorageSafe = {
   get(key: string, fallback = ''): string {
     try {
+      if (sessionMemoryOnlyKeys.has(key)) return sessionMemoryFallback.get(key) ?? fallback;
       if (typeof sessionStorage !== 'undefined') {
         return sessionStorage.getItem(key) ?? fallback;
       }
@@ -127,17 +138,22 @@ export const sessionStorageSafe = {
       return sessionMemoryFallback.get(key) ?? fallback;
     }
   },
-  set(key: string, value: string): void {
+  /** False when the value is only in memory, as with `storage.set`. */
+  set(key: string, value: string): boolean {
+    sessionMemoryFallback.set(key, value);
     try {
-      if (typeof sessionStorage !== 'undefined') {
-        sessionStorage.setItem(key, value);
-      }
-      sessionMemoryFallback.set(key, value);
-    } catch {
-      sessionMemoryFallback.set(key, value);
+      if (typeof sessionStorage === 'undefined') return false;
+      sessionStorage.setItem(key, value);
+      sessionMemoryOnlyKeys.delete(key);
+      return true;
+    } catch (error) {
+      sessionMemoryOnlyKeys.add(key);
+      reportStorageWriteFailure(key, error);
+      return false;
     }
   },
   remove(key: string): void {
+    sessionMemoryOnlyKeys.delete(key);
     try {
       if (typeof sessionStorage !== 'undefined') {
         sessionStorage.removeItem(key);
@@ -148,5 +164,6 @@ export const sessionStorageSafe = {
     }
   },
   getJson: <T>(key: string, fallback: T): T => parseJsonOr(sessionStorageSafe.get(key), fallback),
-  setJson: <T>(key: string, value: T): void => sessionStorageSafe.set(key, JSON.stringify(value)),
+  setJson: <T>(key: string, value: T): boolean =>
+    sessionStorageSafe.set(key, JSON.stringify(value)),
 };

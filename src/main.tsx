@@ -18,11 +18,14 @@ import { registerSW } from 'virtual:pwa-register';
 import { watchAppUpdates } from './lib/appUpdate';
 import { installChunkErrorRecovery } from './lib/chunkReload';
 import { logUnhandledRejections } from './lib/unhandledRejections';
+import { claimPopState } from './lib/webBack';
 import { applyTextSize, loadTextSize } from './lib/textSize';
 import { rememberFirstVersion } from './lib/whatsNew/lastVersion';
 
 logUnhandledRejections();
 installChunkErrorRecovery();
+// Before the router adds its own listener.
+claimPopState();
 // Before the first render, so nothing jumps.
 applyTextSize(loadTextSize());
 // Before i18n stores the language, which tells a first install from an update.

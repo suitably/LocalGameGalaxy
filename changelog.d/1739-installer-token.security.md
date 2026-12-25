@@ -1,0 +1,1 @@
+- **Server installation** (#1739, #1738): the quick installers no longer make up a token that could be guessed, the server creates a random one on its first start; a new `config.json` can only be read by the account that runs the server.

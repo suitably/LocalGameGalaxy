@@ -51,7 +51,9 @@ describe('findActiveJob', () => {
     expect(findActiveJob({ id: 's1' }, [job({ songId: 's1' })])).toBeDefined();
     expect(findActiveJob({ jobId: 'j1' }, [job({})])).toBeDefined();
     expect(findActiveJob({ txtPath: '/a/b/Song.txt' }, [job({ safeName: 'Song' })])).toBeDefined();
-    expect(findActiveJob({ usdbId: 5 }, [job({ usdbId: 5 })])).toBeDefined();
+    expect(findActiveJob({ usdbId: 5 }, [job({ usdbId: '5' })])).toBeDefined();
+    expect(findActiveJob({ usdbId: 5 }, [job({ usdbId: '6' })])).toBeUndefined();
+    expect(findActiveJob({}, [job({ usdbId: null })])).toBeUndefined();
   });
   it('prefers a running AI job to a download into the folder of the song', () => {
     const jobs = [job({ songId: 's1' }), job({ songId: 's1', jobId: 'j2', type: 'separate' })];

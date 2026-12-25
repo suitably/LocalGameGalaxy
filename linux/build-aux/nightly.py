@@ -15,7 +15,7 @@ BASE_ID = "de.nexumia.Ludus"
 def nightly(text, app_id):
     text = text.replace(BASE_ID, app_id)
     text = text.replace("\nName=Party Games\n", "\nName=Party Games (Nightly)\n")
-    text = text.replace("<name>Party Games</name>", "<name>Party Games (Nightly)</name>")
+    text = text.replace('>Party Games</name>', '>Party Games (Nightly)</name>')
     if "Party Games (Nightly)" not in text:
         raise ValueError("no Name= line or <name> element to rename")
     return text

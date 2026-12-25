@@ -3,6 +3,7 @@ import { alpha, Box, Paper, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/AddRounded';
 import { fontFamilies } from '../../../lib/themeTokens';
 import { onHover } from '../../../lib/hover';
+import { transitionOf } from '../../../lib/motion';
 
 interface KnisterCellProps {
   value: number | null;
@@ -73,7 +74,7 @@ export const KnisterCell: React.FC<KnisterCellProps> = ({
         color: isEmpty ? 'text.secondary' : 'text.primary',
         border: '2px solid',
         borderColor: highlighted ? 'warning.main' : onDiagonal ? 'secondary.main' : 'divider',
-        transition: 'background-color 0.2s, border-color 0.2s, transform 0.2s',
+        transition: transitionOf(['background-color', 'border-color', 'transform']),
         position: 'relative',
         userSelect: 'none',
         WebkitTouchCallout: 'none',
@@ -113,7 +114,7 @@ export const KnisterCell: React.FC<KnisterCellProps> = ({
             opacity: 0.15,
             fontSize: { xs: '1rem', sm: '1.25rem' },
             color: 'text.secondary',
-            transition: 'opacity 0.2s',
+            transition: transitionOf(['opacity']),
             ...onHover({ opacity: 0.5 }),
           }}
         />

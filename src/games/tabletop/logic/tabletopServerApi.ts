@@ -143,6 +143,28 @@ export async function saveStateOnServer(
   );
 }
 
+/**
+ * Files the caller's own server saves of a game under its new id (#1356). Saves of others may
+ * belong to an unrelated game with the same old id and stay. Every save is tried; rejects
+ * afterwards when one could not be moved (an older server has no such route).
+ */
+export async function moveOwnServerSaves(gameId: string, newGameId: string): Promise<void> {
+  if (gameId === newGameId) return;
+  const { saves } = await listServerSaves(gameId);
+  const moves = await Promise.allSettled(
+    saves
+      .filter((save) => save.mine)
+      .map((save) =>
+        companionRequest(
+          `/api/tabletop/saves/${encodeURIComponent(save.id)}/game-id`,
+          jsonBody('PUT', { gameId: newGameId }),
+        ),
+      ),
+  );
+  const failed = moves.find((move) => move.status === 'rejected');
+  if (failed) throw failed.reason;
+}
+
 export const deleteServerSave = (id: string) =>
   companionRequest<{ success: true }>(`/api/tabletop/saves/${encodeURIComponent(id)}`, {
     method: 'DELETE',

@@ -1,8 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { Box, Typography, Button } from '@mui/material';
-import i18n from '../lib/i18n';
 import { isChunkLoadError, reloadOnceForChunkError } from '../lib/chunkReload';
 import { CrashScreen } from './CrashScreen';
+import { ChunkErrorNotice } from './ChunkErrorNotice';
 
 interface Props {
   children?: ReactNode;
@@ -42,16 +41,7 @@ export class ErrorBoundary extends Component<Props, State> {
       }
 
       if (isChunkLoadError(this.state.error)) {
-        return (
-          <Box sx={{ p: 4, textAlign: 'center' }}>
-            <Typography variant="h6" gutterBottom>
-              {i18n.t('common.updateAvailable')}
-            </Typography>
-            <Button variant="contained" onClick={() => window.location.reload()}>
-              {i18n.t('common.reloadPage')}
-            </Button>
-          </Box>
-        );
+        return <ChunkErrorNotice />;
       }
 
       return (
