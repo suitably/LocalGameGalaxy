@@ -225,6 +225,7 @@
         "too_many_werewolf_roles": "Zu viele spezielle Werwolf-Rollen für die Gesamtzahl der Werwölfe ausgewählt.",
         "witch": {
           "save_player": "Die Werwölfe haben zugeschlagen. Wirst du deinen Heiltrank nutzen, um {{name}} eine zweite Chance auf ein Leben zu gewähren?",
+          "choose_heal": "Mehrere Spieler liegen im Sterben. Wen rettet dein Heiltrank?",
           "select_kill": "Die Nacht ist ruhig... zu ruhig. Wirst du dein Gift nutzen, um jemanden zu eliminieren, den du des Bösen verdächtigst?",
           "use_heal": "Heiltrank nutzen",
           "use_kill": "Gifttrank nutzen"
