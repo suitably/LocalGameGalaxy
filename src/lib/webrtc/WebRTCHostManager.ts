@@ -156,6 +156,7 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
         peerId: this.generatePeerId(),
         trackerUrls: this.trackerUrls,
         onPeer,
+        onAnnounced: () => this.callbacks?.onAnnounced?.(),
       }),
     );
   }

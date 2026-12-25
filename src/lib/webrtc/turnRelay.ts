@@ -27,8 +27,9 @@ let inFlight: Promise<void> | null = null;
 export const isDefaultRelayEnabled = (): boolean =>
   storage.getJson<unknown>(STORAGE_KEYS.WEBRTC_DEFAULT_RELAY, true) !== false;
 
-export const setDefaultRelayEnabled = (enabled: boolean): void =>
+export const setDefaultRelayEnabled = (enabled: boolean): void => {
   storage.setJson(STORAGE_KEYS.WEBRTC_DEFAULT_RELAY, enabled);
+};
 
 /** Cached relay servers (TURN entries with credentials) while still valid, else `[]`. */
 export function getCachedRelay(): RTCIceServer[] {

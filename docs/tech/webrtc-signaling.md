@@ -60,7 +60,7 @@ Host: `WebRTCHostManager.ts` (peer bookkeeping, data peers, broadcast), `hostTra
 
 WebRTC negotiation utilizes two distinct connection types:
 
-1. **Tracker Peer (Signaling Channel)**: A virtual signaling connection established through the WebSocket tracker. This channel is used solely to exchange SDP signals (wrapped in `{ connectionId, signal }` JSON packages).
+1. **Tracker Peer (Signaling Channel)**: A virtual signaling connection established through the WebSocket tracker. This channel is used solely to exchange SDP signals (wrapped in `{ connectionId, signal }` JSON packages). The host ignores a package whose `connectionId` is not 1–64 letters, digits, `_` or `-` (`asWrappedSignal`), because it passes the id on to every phone with the roster.
 2. **Data Peer (Application Channel)**: The actual peer-to-peer WebRTC connection created via `simple-peer` which exchanges high-frequency gameplay data (DataChannel only).
 
 ```
