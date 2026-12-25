@@ -90,7 +90,9 @@ export const WordleDuelModal: React.FC<WordleDuelModalProps> = ({ open, onClose 
           fullWidth
           error={cleanWord.length > 0 && cleanWord.length < 5}
           helperText={
-            cleanWord.length > 0 && cleanWord.length < 5 ? `${cleanWord.length}/5 Buchstaben` : ''
+            cleanWord.length > 0 && cleanWord.length < 5
+              ? t('wordle.duel.letters_count', { count: cleanWord.length })
+              : ''
           }
         />
 

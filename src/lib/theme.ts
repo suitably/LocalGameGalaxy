@@ -17,6 +17,7 @@ import { TOUCH_TARGET, coarseDeletableChip, invisibleHitArea } from './touchTarg
 import { snackbarSafeAreaOverrides } from './snackbarSafeArea';
 import { controlOverrides } from './themeControls';
 import { primaryText, schemeTokens } from './themeScheme';
+import { alertOverrides } from './themeAlert';
 import { transitions } from './themeMotion';
 
 declare module '@mui/material/styles' {
@@ -153,6 +154,7 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
         outlinedPrimary: ({ theme }) => ({ color: primaryText(theme) }),
       },
     },
+    MuiAlert: alertOverrides,
     MuiCard: {
       styleOverrides: {
         root: ({ theme }) => ({

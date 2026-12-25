@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import net from 'node:net';
 import { serverConfig } from '../../../config';
+import { publicImages } from './publicImageFetch';
 
 /**
  * Images of Workshop games stored on the companion (#702, maintainer decision 2026-11-15:
@@ -14,7 +14,6 @@ import { serverConfig } from '../../../config';
  */
 const ASSETS_FOLDER = '.assets';
 const MAX_STORED_ASSET_BYTES = 25 * 1024 * 1024;
-const FETCH_TIMEOUT_MS = 30_000;
 const CONCURRENCY = 4;
 
 const assetsRoot = (): string => path.join(serverConfig.tabletopSaveRoot, ASSETS_FOLDER);
@@ -67,45 +66,23 @@ function collectImageUrls(game: unknown): string[] {
   return [...urls];
 }
 
-/** Public http(s) hosts only: no loopback, private or link-local addresses (no SSRF). */
-export function isPublicImageUrl(raw: string): boolean {
-  let url: URL;
-  try {
-    url = new URL(raw);
-  } catch {
-    return false;
-  }
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') return false;
-  const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
-  if (!host || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) {
-    return false;
-  }
-  if (net.isIPv4(host)) {
-    const [a, b] = host.split('.').map(Number);
-    return !(
-      a === 0 ||
-      a === 10 ||
-      a === 127 ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) ||
-      (a === 100 && b >= 64 && b <= 127)
-    );
-  }
-  if (net.isIPv6(host)) {
-    return !(
-      host === '::1' ||
-      host === '::' ||
-      /^(fc|fd|fe[89ab])/.test(host) || // unique local fc00::/7, link-local fe80::/10
-      host.startsWith('::ffff:')
-    );
-  }
-  return true;
+/** Whether the bytes start like a JPEG, PNG, GIF, BMP or WebP file. */
+function looksLikeImage(bytes: Buffer): boolean {
+  const start = bytes.toString('latin1', 0, 12);
+  return (
+    start.startsWith('\xff\xd8\xff') ||
+    start.startsWith('\x89PNG') ||
+    start.startsWith('GIF8') ||
+    start.startsWith('BM') ||
+    /^RIFF[^]{4}WEBP/.test(start)
+  );
 }
 
-const isImageType = (type: string): boolean => {
-  const t = type.split(';')[0].trim().toLowerCase();
-  return t === '' || t.startsWith('image/') || t === 'application/octet-stream';
+/** An image by its type, or by its first bytes when the host names no useful type. */
+const isImage = (contentType: string, bytes: Buffer): boolean => {
+  const type = contentType.split(';')[0].trim().toLowerCase();
+  if (type === '' || type === 'application/octet-stream') return looksLikeImage(bytes);
+  return type.startsWith('image/');
 };
 
 export async function readStoredAsset(
@@ -121,33 +98,13 @@ export async function readStoredAsset(
   }
 }
 
-/** Fetches a public URL, following up to 3 redirects that also point to public hosts. */
-async function fetchPublic(url: string): Promise<Response | null> {
-  let current = url;
-  for (let hop = 0; hop <= 3; hop++) {
-    if (!isPublicImageUrl(current)) return null;
-    const res = await fetch(current, {
-      redirect: 'manual',
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    });
-    const location = res.headers.get('location');
-    if (res.status < 300 || res.status >= 400 || !location) return res;
-    current = new URL(location, current).toString();
-  }
-  return null;
-}
-
 /** Downloads one image into the store; true when it is stored (now or before). */
 async function storeAsset(url: string): Promise<boolean> {
   if (await readStoredAsset(url)) return true;
   try {
-    const res = await fetchPublic(url);
-    if (!res?.ok) return false;
-    const contentType = res.headers.get('content-type') ?? '';
-    const declared = Number(res.headers.get('content-length') ?? 0);
-    if (!isImageType(contentType) || declared > MAX_STORED_ASSET_BYTES) return false;
-    const bytes = Buffer.from(await res.arrayBuffer());
-    if (bytes.length === 0 || bytes.length > MAX_STORED_ASSET_BYTES) return false;
+    const file = await publicImages.fetch(url, MAX_STORED_ASSET_BYTES);
+    if (!file || file.bytes.length === 0 || !isImage(file.contentType, file.bytes)) return false;
+    const { contentType, bytes } = file;
     const base = path.join(assetsRoot(), keyOf(url));
     await fs.promises.mkdir(assetsRoot(), { recursive: true });
     await fs.promises.writeFile(base, bytes);
