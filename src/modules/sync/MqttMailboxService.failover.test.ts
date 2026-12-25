@@ -229,21 +229,39 @@ describe('MqttMailboxService without internet (#1304)', () => {
     expect(sentBy(a)).toEqual(['state 1']);
   });
 
-  it('tells once, after the connection is back, that messages were dropped', async () => {
+  it('tells once per outage that a broker is back', () => {
+    const { service, a, b } = device();
+    const back = vi.fn();
+    service.onBack(back);
+    a.goOnline();
+    b.goOnline();
+    // One broker left, and a failed attempt to reach the other.
+    a.goOffline();
+    a.goOffline();
+    a.goOnline();
+    expect(back).not.toHaveBeenCalled();
+    a.goOffline();
+    b.goOffline();
+    a.goOffline();
+    a.goOnline();
+    b.goOnline();
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells it after the first connection only if messages were dropped before', async () => {
     const { service, a } = device();
-    const missed = vi.fn();
-    service.onMissed(missed);
+    const back = vi.fn();
+    const stop = service.onBack(back);
     void service.publish('ch', { kind: 'state', n: 1 });
     void service.publish('ch', { kind: 'ping', n: 2 });
     await vi.advanceTimersByTimeAsync(10_000);
-    expect(missed).not.toHaveBeenCalled();
+    expect(back).not.toHaveBeenCalled();
     a.goOnline();
-    expect(missed.mock.calls).toEqual([['ch']]);
+    expect(back).toHaveBeenCalledTimes(1);
+    stop();
     a.goOffline();
-    void service.publish('ch', { kind: 'state', n: 3 });
-    await vi.advanceTimersByTimeAsync(10_000);
     a.goOnline();
-    expect(missed).toHaveBeenCalledTimes(1);
+    expect(back).toHaveBeenCalledTimes(1);
   });
 
   it('does not follow a new state with an older one missed before', async () => {

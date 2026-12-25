@@ -7,7 +7,7 @@ const BUILT_IN_CARD_GAMES: CardGameDefinition[] = [
     name: 'Schwimmen (31)',
     nameKey: 'games.cards.schwimmen.title',
     description:
-      '3 Leben + Schwimmring! Verlierer der Runde verlieren Leben. ⚡ Blitz (31) zieht allen anderen 1 Leben ab.',
+      '3 Leben + Schwimmring! Wer die Runde verliert, verliert ein Leben. Feuer (3 Asse, 33) zieht allen anderen 1 Leben ab.',
     descriptionKey: 'games.cards.schwimmen.description',
     trackerType: 'lives_elimination',
     defaultLives: 3,

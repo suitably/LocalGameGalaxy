@@ -26,7 +26,7 @@ vi.mock('./repository', () => ({
   }),
   upsertGame: vi.fn(async (g: StoryGameRecord) => void store.games.set(g.id, g)),
   upsertEntry: vi.fn(async (e: StoryEntry) => void store.entries.set(e.id, e)),
-  appendEntry: vi.fn(),
+  commitTurn: vi.fn(),
   createStoryGame: vi.fn(),
   listStoryGames: vi.fn(),
 }));
