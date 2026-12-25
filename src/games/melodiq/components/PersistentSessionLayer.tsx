@@ -3,7 +3,10 @@ import { Box } from '@mui/material';
 import { PhonePartChoiceProvider } from '../gameplay/components/PhonePartChoiceProvider';
 import { MelodiqSession, type MelodiqSessionHandle } from '../gameplay/MelodiqSession';
 
-interface PersistentSessionLayerProps extends ComponentProps<typeof MelodiqSession> {
+interface PersistentSessionLayerProps extends Omit<
+  ComponentProps<typeof MelodiqSession>,
+  'isMinimised'
+> {
   /** Session is shown; otherwise it stays mounted but hidden. */
   visible: boolean;
 }
@@ -27,10 +30,10 @@ export const PersistentSessionLayer = forwardRef<MelodiqSessionHandle, Persisten
           clientDeviceId={sessionProps.clientDeviceId}
           activeSessionOverride={sessionProps.activeSessionOverride}
         >
-          <MelodiqSession ref={ref} {...sessionProps} hasHeader />
+          <MelodiqSession ref={ref} {...sessionProps} isMinimised={!visible} hasHeader />
         </PhonePartChoiceProvider>
       ) : (
-        <MelodiqSession ref={ref} {...sessionProps} hasHeader />
+        <MelodiqSession ref={ref} {...sessionProps} isMinimised={!visible} hasHeader />
       )}
     </Box>
   ),

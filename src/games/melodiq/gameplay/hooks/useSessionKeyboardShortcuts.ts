@@ -6,17 +6,23 @@ interface UseSessionKeyboardShortcutsProps {
   audioRef: React.RefObject<HTMLAudioElement | null>;
   vocalsRef: React.RefObject<HTMLAudioElement | null>;
   videoRef: React.RefObject<HTMLVideoElement | null>;
+  /** The stage is hidden behind the library or another view. */
+  isMinimised: boolean;
   isFinished: boolean;
   isPausedForScore: boolean;
   togglePlay: () => void;
   onExit: (forceHome?: boolean) => void;
 }
 
-/** Keyboard shortcuts; none while Melodiq is kept alive behind another page (#888). */
+/**
+ * Keyboard shortcuts of the stage; none while it is not on screen: minimised behind the library
+ * (#1464), or Melodiq kept alive behind another page (#888).
+ */
 export function useSessionKeyboardShortcuts({
   audioRef,
   vocalsRef,
   videoRef,
+  isMinimised,
   isFinished,
   isPausedForScore,
   togglePlay,
@@ -24,7 +30,7 @@ export function useSessionKeyboardShortcuts({
 }: UseSessionKeyboardShortcutsProps) {
   const routeActive = useRouteActive();
   useEffect(() => {
-    if (!routeActive) return;
+    if (!routeActive || isMinimised) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       const activeTag = document.activeElement?.tagName.toLowerCase();
       if (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select') {
@@ -81,6 +87,7 @@ export function useSessionKeyboardShortcuts({
     return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [
     routeActive,
+    isMinimised,
     togglePlay,
     onExit,
     isFinished,

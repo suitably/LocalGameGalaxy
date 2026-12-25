@@ -24,6 +24,7 @@ export interface UseSessionAudioControllerOptions {
   vocalsVolume?: number;
   audioPlaybackMode?: string;
   role: SessionRole;
+  isMinimised?: boolean;
   passiveState?: PassiveGameState | null;
   onExit: (forceHome?: boolean) => void;
   onPlaybackUpdate?: (state: {
@@ -44,6 +45,7 @@ export function useSessionAudioController({
   vocalsVolume = 1.0,
   audioPlaybackMode,
   role,
+  isMinimised = false,
   passiveState,
   onExit,
   onPlaybackUpdate,
@@ -128,6 +130,7 @@ export function useSessionAudioController({
     audioRef,
     vocalsRef,
     videoRef,
+    isMinimised,
     isFinished,
     isPausedForScore,
     togglePlay,
