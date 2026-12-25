@@ -4026,6 +4026,7 @@
       "not_found": "This pot does not exist or has expired.",
       "closed": "The host has stopped drawing.",
       "empty": "The pot is empty.",
+      "full": "This pot has reached its limit of draws. The host can reset it.",
       "limit_reached": "You have used all your draws.",
       "identity_taken": "Someone has already picked this name. Choose your own name.",
       "identity_required": "Pick your own name first.",

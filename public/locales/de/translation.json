@@ -4026,6 +4026,7 @@
       "not_found": "Diesen Lostopf gibt es nicht oder er ist abgelaufen.",
       "closed": "Der Host hat das Ziehen beendet.",
       "empty": "Der Lostopf ist leer.",
+      "full": "Aus diesem Topf wurde so oft gezogen, wie es möglich ist. Der Host kann ihn zurücksetzen.",
       "limit_reached": "Du hast alle Lose gezogen.",
       "identity_taken": "Diesen Namen hat schon jemand gewählt. Wähle deinen eigenen Namen.",
       "identity_required": "Wähle zuerst deinen eigenen Namen.",
