@@ -3,6 +3,9 @@ FROM node:24-alpine
 # Set working directory
 WORKDIR /app
 
+# Licence text of the project (AGPL §4/§6); signaling/LICENSE is a copy of the root file
+COPY LICENSE ./
+
 # Install production dependencies
 COPY package*.json ./
 RUN npm ci --omit=dev
