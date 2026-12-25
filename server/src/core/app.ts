@@ -8,6 +8,7 @@ import { pairingStore, registerPairingRoutes } from './pairing';
 import { registerRoomListenerRoutes } from './roomListener';
 import { serverConfig } from '../config';
 import { SIGNALING_PATH } from './signaling';
+import { SERVER_VERSION } from './version';
 import { registerShareRoutes } from '../plugins/share';
 import { shareStore } from '../plugins/share/store';
 import { registerSharePullRoutes } from '../plugins/share/pullRoutes';
@@ -79,7 +80,7 @@ export async function createGalaxyServer(config: ServerConfig): Promise<Hono<Hon
   app.get('/api/info', (c) =>
     c.json({
       name: 'LocalGameGalaxy Backend Kernel',
-      version: '2.0.0',
+      version: SERVER_VERSION,
       activePlugins: config.activePlugins,
       // Path of the built-in WebRTC signaling tracker (WebSocket) on this server.
       signaling: SIGNALING_PATH,

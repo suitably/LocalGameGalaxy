@@ -1,5 +1,8 @@
 import { Server } from 'bittorrent-tracker';
+import { createRequire } from 'node:module';
 import os from 'node:os';
+
+const { version } = createRequire(import.meta.url)('../package.json');
 
 const PORT = Number(process.env.PORT || process.env.TRACKER_PORT || 8000);
 const HOST = process.env.HOST || process.env.TRACKER_HOST || '0.0.0.0';
@@ -39,7 +42,7 @@ if (server.http) {
       res.end(
         JSON.stringify({
           name: 'LocalGameGalaxy WebRTC Signaling Server',
-          version: '1.0.0',
+          version,
           protocol: 'bittorrent-tracker-ws',
           endpoints: {
             websocket: `ws://${req.headers.host || 'localhost:' + PORT}`,
