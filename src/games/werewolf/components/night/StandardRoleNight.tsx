@@ -93,7 +93,14 @@ export const StandardRoleNight: React.FC<StandardRoleNightProps> = ({
       return <BlackWerewolfView {...common} victim={victim} powerState={blackWolf.powerState} />;
     }
     case 'WITCH':
-      return <WitchView {...common} powerState={rolePlayer?.powerState} />;
+      return (
+        <WitchView
+          // Back to the choice of potion after the first one
+          key={`${rolePlayer?.powerState.hasHealPotion}-${rolePlayer?.powerState.hasKillPotion}`}
+          {...common}
+          powerState={rolePlayer?.powerState}
+        />
+      );
     case 'SEER':
       return <SeerView {...common} />;
     case 'CUPID':

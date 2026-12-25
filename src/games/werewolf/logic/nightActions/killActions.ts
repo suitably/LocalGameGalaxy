@@ -64,13 +64,16 @@ export const handleKill: Handler<'KILL'> = (draft, nightAction, role, state) => 
     if (!draft.nightActionLog.includes(matratze.id)) {
       draft.nightActionLog.push(matratze.id);
       // Mark Matratze as dead soon too
+      if (role === 'WITCH') return;
       draft.players = draft.players.map((p) =>
         p.id === matratze.id ? { ...p, powerState: { ...p.powerState, isDeadSoon: true } } : p,
       );
     }
   });
 
-  // Mark as dead soon for witch to see
+  // Mark as dead soon for the witch to see. Her own poison is not: she could undo it with the other
+  // potion, or be offered its target instead of the wolves' victim.
+  if (role === 'WITCH') return;
   draft.players = draft.players.map((p) =>
     p.id === nightAction.targetId ? { ...p, powerState: { ...p.powerState, isDeadSoon: true } } : p,
   );
