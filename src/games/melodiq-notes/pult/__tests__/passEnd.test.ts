@@ -4,11 +4,17 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { InstrumentKind } from '../../../../modules/music-score';
-import { applyRemoteJudged, seatRemotes, stageClockOf } from '../../stage/engine/remote';
+import {
+  applyRemoteJudged,
+  openBeatOf,
+  seatRemotes,
+  stageClockOf,
+} from '../../stage/engine/remote';
 import { StageEngine } from '../../stage/engine/StageEngine';
 import { nothingLeftToPlay } from '../../stage/engine/transport';
 import { fakeSound, song } from '../../stage/engine/__tests__/fixtures';
 import { accuracy } from '../../stage/logic/judging';
+import type { StageMode } from '../../stage/engine/types';
 import { PultEngine } from '../PultEngine';
 import { packChart, songKeyOf } from '../logic/pultSong';
 
@@ -27,6 +33,7 @@ interface Options {
   dur?: number;
   inst?: InstrumentKind;
   loop?: boolean;
+  mode?: StageMode;
   /** Note indexes the player plays on time in the first pass. */
   played?: number[];
 }
@@ -46,12 +53,24 @@ function room(o: Options) {
   const stage = new StageEngine(fakeSound());
   stage.loadSong(s, [{ partId: 'piano', inst }]);
   seatRemotes(stage, [{ id: 'a', name: 'Ann', partId: 'piano', inst }]);
-  stage.setMode('practice');
+  stage.setMode(o.mode ?? 'practice');
   stage.setSpeed(1);
-  const pult = new PultEngine(fakeSound(), () => time.ms - OFFSET_MS);
-  pult.setOffset(OFFSET_MS);
-  pult.configureInput({ inputLatencyMs: latencyMs });
-  pult.loadChart(packChart(s, 'piano')!, inst);
+  /** The pult gets its part (again), as after joining or changing the part. */
+  const load = () => pult.loadChart(packChart(s, 'piano')!, inst, openBeatOf(stage, 'a'));
+  const openPage = () => {
+    const page = new PultEngine(fakeSound(), () => time.ms - OFFSET_MS);
+    page.setOffset(OFFSET_MS);
+    page.configureInput({ inputLatencyMs: latencyMs });
+    return page;
+  };
+  let pult = openPage();
+  load();
+  /** The phone's page restarts; its seat stays because the stage got no LEAVE. */
+  const reload = () => {
+    pult = openPage();
+    load();
+    sendClock();
+  };
 
   const sendClock = () => {
     const clock = stageClockOf(stage, key, time.ms);
@@ -97,9 +116,7 @@ function room(o: Options) {
     stage.start();
     return until(() => (o.loop ? passes.length > 0 : stage.state === 'done'));
   };
-  /** The pult gets its part (again), as after joining or changing the part. */
-  const load = () => pult.loadChart(packChart(s, 'piano')!, inst);
-  return { stage, pult, load, link, passes, player, totals, until, go };
+  return { stage, pult: () => pult, load, reload, link, passes, player, totals, until, go };
 }
 
 const BAR = [0, 1, 2, 3, 3.75];
@@ -119,7 +136,7 @@ describe('end of a loop pass with a player on a phone', () => {
 
   it.each(LATENCIES)('counts a last sung note at %i ms', (latencyMs) => {
     const r = room({ latencyMs, beats: BAR, loop: true, inst: 'vocals' });
-    r.pult.setVoice(60, true);
+    r.pult().setVoice(60, true);
     r.go();
     expect(r.passes[0]).toEqual({ accuracy: 1, judged: 5 });
   });
@@ -213,7 +230,7 @@ describe('a phone that joins or follows a jump', () => {
     r.until(() => r.stage.beat >= 2.8);
     r.load();
     r.until(() => r.stage.beat >= 5);
-    expect(r.pult.players[0].notes.map((n) => n.judged)).toEqual([
+    expect(r.pult().players[0].notes.map((n) => n.judged)).toEqual([
       null,
       null,
       null,
@@ -221,5 +238,43 @@ describe('a phone that joins or follows a jump', () => {
       null,
       null,
     ]);
+  });
+});
+
+describe('a phone whose page reloads mid-song while its seat stays (#1623)', () => {
+  const beats = [0, 1, 2, 3, 4, 5, 6, 7];
+
+  it('is judged again from where the song is, but the run is not kept', () => {
+    const r = room({ latencyMs: 100, beats });
+    r.stage.start();
+    r.until(() => r.stage.beat >= 3.5);
+    expect(r.player().partial).toBeFalsy();
+    r.reload();
+    r.until(() => r.stage.state === 'done');
+    expect(
+      r
+        .player()
+        .notes.slice(4)
+        .map((n) => n.judged),
+    ).toEqual(Array(4).fill('miss'));
+    expect(r.player().partial).toBe(true);
+  });
+
+  it('goes on in learn mode with the note the stage waits for', () => {
+    const r = room({ latencyMs: 0, beats, mode: 'learn' });
+    r.stage.setSpeed(1);
+    r.stage.start();
+    const waitsFor = (t: number) => r.until(() => r.stage.waitingFor?.pending[0]?.t === t);
+    for (let i = 0; i < 3; i++) {
+      waitsFor(i);
+      r.pult().hit(60);
+      r.until(() => r.player().notes[i].judged !== null);
+    }
+    waitsFor(3);
+    r.reload();
+    r.until(() => r.pult().state === 'playing' && r.pult().beat > 3);
+    r.pult().hit(60);
+    r.until(() => r.player().notes[3].judged !== null);
+    waitsFor(4);
   });
 });
