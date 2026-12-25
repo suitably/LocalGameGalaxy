@@ -2,6 +2,7 @@
  * Game manager actions: server games and games on this device, with save-to-server [ID: HOOK-TABLETOP-MANAGER]
  */
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useLatestTask } from './useLatestTask';
 import { useTabletopGames } from './useTabletopGames';
 import {
@@ -10,6 +11,7 @@ import {
   listTabletopGames,
   saveTabletopGame,
 } from '../logic/tabletopStorage';
+import { TabletopError, tabletopErrorText } from '../logic/tabletopErrors';
 import { replaceLegacyCopy } from '../logic/legacyGameId';
 import { moveToServerId } from '../logic/moveToServerId';
 import {
@@ -31,13 +33,15 @@ export interface OpeningGame {
 export type ManagerNotice =
   | { kind: 'saved'; name: string }
   | { kind: 'saved_copy'; name: string }
-  | { kind: 'error'; error: string }
+  | { kind: 'error' | 'import_failed' | 'delete_failed'; error: string }
   /** An export of a third-party import was refused (`shareRules.ts`). */
   | { kind: 'share_blocked' };
 
-const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** The user closed the folder picker without choosing one. */
+const isPickerCancelled = (e: unknown) => e instanceof Error && e.name === 'AbortError';
 
 export function useGameManager(open: boolean) {
+  const { t } = useTranslation();
   const server = useTabletopGames();
   const { serverConnected, games: serverGames, refresh, loadGameFromServer } = server;
   const [localGames, setLocalGames] = useState<TabletopGameSummary[]>([]);
@@ -98,18 +102,22 @@ export function useGameManager(open: boolean) {
     [serverConnected, loadGameFromServer],
   );
 
-  /** Runs a server action for one game, with its card busy and failures shown as a notice. */
-  const withBusy = useCallback(async (id: string, task: () => Promise<ManagerNotice | null>) => {
+  /** Runs an action for one game, with its card busy and failures shown as a notice. */
+  const withBusy = async (
+    id: string,
+    task: () => Promise<ManagerNotice | null>,
+    failed: 'error' | 'delete_failed' = 'error',
+  ) => {
     setBusyId(id);
     setNotice(null);
     try {
       setNotice(await task());
     } catch (e) {
-      setNotice({ kind: 'error', error: errorText(e) });
+      setNotice({ kind: failed, error: tabletopErrorText(e, t) });
     } finally {
       setBusyId(null);
     }
-  }, []);
+  };
 
   /**
    * Moves a game from this device into the server library (playing it keeps a copy here again); its
@@ -119,7 +127,7 @@ export function useGameManager(open: boolean) {
   const saveToServer = (id: string) =>
     withBusy(id, async () => {
       const full = await getTabletopGame(id);
-      if (!full) throw new Error('not found');
+      if (!full) throw new TabletopError('game_not_found');
       const entry = await saveGameOnServer(full);
       await moveToServerId(id, entry.id);
       await moveOwnServerSaves(id, entry.id).catch((err) =>
@@ -146,18 +154,23 @@ export function useGameManager(open: boolean) {
     });
   };
 
-  const remove = (id: string, source: GameSource) =>
-    source === 'server'
-      ? withBusy(id, async () => {
-          await deleteGameOnServer(id);
-          // an offline copy is now a game that exists only on this device
-          const copy = await getTabletopGame(id);
-          if (copy) await saveTabletopGame(copy, false);
-          reloadLocal();
-          await refresh();
-          return null;
-        })
-      : deleteTabletopGame(id).then(reloadLocal);
+  const remove = (id: string, source: GameSource) => {
+    const task = async () => {
+      if (source === 'local') {
+        await deleteTabletopGame(id);
+        reloadLocal();
+        return null;
+      }
+      await deleteGameOnServer(id);
+      // an offline copy is now a game that exists only on this device
+      const copy = await getTabletopGame(id);
+      if (copy) await saveTabletopGame(copy, false);
+      reloadLocal();
+      await refresh();
+      return null;
+    };
+    return withBusy(id, task, 'delete_failed');
+  };
 
   const startEdit = (id: string, source: GameSource) =>
     whileOpening({ id, action: 'edit' }, async (signal) => {
@@ -182,14 +195,22 @@ export function useGameManager(open: boolean) {
       }
     });
 
-  /** Stores the game of a picked folder; null when the dialog was closed meanwhile. */
+  /** Stores the game of a picked folder; null when there is none to open (failed, closed, cancelled). */
   const importLocalFolder = async (): Promise<string | null> => {
     const signal = startOpening();
     setOpening(null);
-    const game = await server.pickLocalFolder();
-    if (signal.aborted) return null;
-    await saveTabletopGame(game);
-    return signal.aborted ? null : game.id;
+    setNotice(null);
+    try {
+      const game = await server.pickLocalFolder();
+      if (signal.aborted) return null;
+      await saveTabletopGame(game);
+      return signal.aborted ? null : game.id;
+    } catch (e) {
+      if (!signal.aborted && !isPickerCancelled(e)) {
+        setNotice({ kind: 'import_failed', error: tabletopErrorText(e, t) });
+      }
+      return null;
+    }
   };
 
   return {

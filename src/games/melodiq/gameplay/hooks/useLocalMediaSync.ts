@@ -8,6 +8,7 @@ import {
   VIDEO_DRIFT_POLICY,
   COARSE_RATE_VIDEO_DRIFT_POLICY,
 } from '../logic/mediaDrift';
+import { videoTimeAt } from '../logic/videoGap';
 import { startSteadyTicker } from '../../../../lib/utils/steadyTicker';
 
 /** Shortest time between two corrective seeks of the vocal stem. */
@@ -27,6 +28,8 @@ interface UseLocalMediaSyncProps {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   vocalsRef: React.RefObject<HTMLAudioElement | null>;
   isPlaying: boolean;
+  /** Video position at the start of the song in seconds (`#VIDEOGAP`). */
+  videoGapSec: number;
 }
 
 /**
@@ -41,6 +44,7 @@ export function useLocalMediaSync({
   videoRef,
   vocalsRef,
   isPlaying,
+  videoGapSec,
 }: UseLocalMediaSyncProps) {
   const rAFRef = useRef<number | null>(null);
   const lastStepRef = useRef(0);
@@ -88,9 +92,12 @@ export function useLocalMediaSync({
 
         // Sync Video Play/Pause & Timing (the video follows; audio and lyrics never wait for it).
         // A video shorter than the song is left to end: seeking it past its end only ends it again.
-        if (video && !isPastVideoEnd(masterTime, video.duration)) {
+        const videoTime = videoTimeAt(masterTime, videoGapSec);
+        if (video && !isPastVideoEnd(videoTime, video.duration)) {
+          // A negative gap: the video waits at its start until the song reaches it
+          const isVideoDue = isAudioPlaying && videoTime >= 0;
           if (
-            isAudioPlaying &&
+            isVideoDue &&
             video.paused &&
             video.readyState >= 2 &&
             !videoPlayPendingRef.current &&
@@ -101,23 +108,23 @@ export function useLocalMediaSync({
             lastVideoSeekRef.current = now;
             videoPlayPendingRef.current = true;
             smoothedVideoDriftRef.current = null;
-            video.currentTime = masterTime;
+            video.currentTime = videoTime;
             video
               .play()
               .catch(() => {})
               .finally(() => {
                 videoPlayPendingRef.current = false;
               });
-          } else if (!isAudioPlaying && !video.paused) {
+          } else if (!isVideoDue && !video.paused) {
             video.pause();
           }
 
-          if (video.readyState >= 2 && isAudioPlaying && !video.paused && !video.seeking) {
+          if (video.readyState >= 2 && isVideoDue && !video.paused && !video.seeking) {
             // YouTube takes only 0.25 rate steps: corrected by short 1.25× / 0.75× runs
             const policy = (video as { coarseRate?: boolean }).coarseRate
               ? COARSE_RATE_VIDEO_DRIFT_POLICY
               : VIDEO_DRIFT_POLICY;
-            const rawDrift = masterTime - video.currentTime;
+            const rawDrift = videoTime - video.currentTime;
             // A video's clock moves in frame steps: smooth it, or the rate flips every frame
             const jumped = Math.abs(rawDrift) > policy.seekAboveSec;
             const drift = jumped ? rawDrift : smoothDrift(smoothedVideoDriftRef.current, rawDrift);
@@ -128,7 +135,7 @@ export function useLocalMediaSync({
                 lastVideoSeekRef.current = now;
                 videoDirectionRef.current = 0;
                 smoothedVideoDriftRef.current = null;
-                video.currentTime = masterTime;
+                video.currentTime = videoTime;
                 if (video.playbackRate !== baseRate) video.playbackRate = baseRate;
               }
             } else {
@@ -203,5 +210,5 @@ export function useLocalMediaSync({
         rAFRef.current = null;
       }
     };
-  }, [isPlaying, audioRef, videoRef, vocalsRef]);
+  }, [isPlaying, audioRef, videoRef, vocalsRef, videoGapSec]);
 }

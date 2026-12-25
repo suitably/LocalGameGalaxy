@@ -1,0 +1,1 @@
+- **Storyteller: the stored stories are tested on a real schema** (#1604): creating, changing, listing and deleting run on an in-memory IndexedDB. A write IndexedDB refuses no longer leaves an unhandled "InvalidStateError" next to the real error (`runWithStores`).
