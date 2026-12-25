@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { companionRequest } from '../../lib/companion/companionHttp';
 import type { DownloadDirResponse } from './serverConfigTypes';
 import { isHelperActive } from '../../lib/companion/companionSettings';
+import { onServerConnectionChanged } from '../../lib/companion/companionSettingsEvents';
 
 type DirectoriesResponse = string[] | { directories?: string[] };
 
@@ -53,8 +54,7 @@ export function useServerDirectories() {
     };
 
     handleUpdate();
-    window.addEventListener('server_connection_updated', handleUpdate);
-    return () => window.removeEventListener('server_connection_updated', handleUpdate);
+    return onServerConnectionChanged(handleUpdate);
   }, [loadData]);
 
   const changeDirectory = async (

@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 import { useAsyncResource } from '../../../hooks/useAsyncResource';
 import { randomHex } from '../../../lib/secureRandom';
-import { notifyCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
+import { notifyServerConnectionChanged } from '../../../lib/companion/companionSettingsEvents';
 import {
   getHelperToken,
   setHelperActive,
@@ -111,7 +111,7 @@ export function useServerAutoDetect() {
     setConnected(false);
     setToken(fresh);
     setHelperToken(fresh);
-    window.dispatchEvent(new Event('server_connection_updated'));
+    notifyServerConnectionChanged();
   }, []);
 
   const autoConnect = useCallback(() => {
@@ -121,8 +121,7 @@ export function useServerAutoDetect() {
     setHelperActive(true);
 
     setConnected(true);
-    window.dispatchEvent(new Event('server_connection_updated'));
-    notifyCompanionSettingsChanged();
+    notifyServerConnectionChanged();
   }, [detectedUrl, token]);
 
   const downloadConfigFile = useCallback(() => {
@@ -146,7 +145,7 @@ export function useServerAutoDetect() {
     setHelperToken(token);
     setHelperUrl('http://localhost:3000');
     setHelperActive(true);
-    window.dispatchEvent(new Event('server_connection_updated'));
+    notifyServerConnectionChanged();
   }, [token]);
 
   return {

@@ -43,11 +43,9 @@ export function useTrackerConfig(gameId: string) {
     void detectHelperSignaling();
     window.addEventListener(SIGNALING_DETECTED_EVENT, rereadSettings);
     const unsubscribeSettings = onCompanionSettingsChanged(handleSettingsUpdate);
-    window.addEventListener('server_connection_updated', handleSettingsUpdate);
     return () => {
       window.removeEventListener(SIGNALING_DETECTED_EVENT, rereadSettings);
       unsubscribeSettings();
-      window.removeEventListener('server_connection_updated', handleSettingsUpdate);
     };
   }, []);
 

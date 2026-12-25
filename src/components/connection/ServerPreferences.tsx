@@ -21,6 +21,7 @@ import { useServerCanManage } from '../../lib/companion/useServerCanManage';
 import type { ServerPreferencesResponse, DownloadMode } from './serverConfigTypes';
 import { LoadingState } from '../common/LoadingState';
 import { isHelperActive } from '../../lib/companion/companionSettings';
+import { onServerConnectionChanged } from '../../lib/companion/companionSettingsEvents';
 
 export const ServerPreferences: React.FC = () => {
   const { t } = useTranslation();
@@ -63,8 +64,7 @@ export const ServerPreferences: React.FC = () => {
     };
 
     handleUpdate();
-    window.addEventListener('server_connection_updated', handleUpdate);
-    return () => window.removeEventListener('server_connection_updated', handleUpdate);
+    return onServerConnectionChanged(handleUpdate);
   }, [loadPreferences]);
 
   const savePreferences = async (newMode: DownloadMode, newAutoSep: boolean) => {

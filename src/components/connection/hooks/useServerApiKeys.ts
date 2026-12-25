@@ -7,6 +7,7 @@ import {
   getHelperUrl,
   isHelperActive,
 } from '../../../lib/companion/companionSettings';
+import { onServerConnectionChanged } from '../../../lib/companion/companionSettingsEvents';
 
 /** Capability flags of an API key (server `ApiKeyPermission`); older servers omit the tabletop ones. */
 export interface ApiKeyPermissions {
@@ -87,8 +88,7 @@ export function useServerApiKeys() {
 
   useEffect(() => {
     const handleUpdate = () => fetchApiKeys();
-    window.addEventListener('server_connection_updated', handleUpdate);
-    return () => window.removeEventListener('server_connection_updated', handleUpdate);
+    return onServerConnectionChanged(handleUpdate);
   }, [fetchApiKeys]);
 
   return {

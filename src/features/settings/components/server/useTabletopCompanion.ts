@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { companionRequest, jsonBody } from '../../../../lib/companion/companionHttp';
 import { isHelperActive } from '../../../../lib/companion/companionSettings';
+import { onServerConnectionChanged } from '../../../../lib/companion/companionSettingsEvents';
 
 /** Shape of `GET /api/tabletop/status` (see server/src/plugins/tabletop/routes/games.ts). */
 export interface TabletopStatusResponse {
@@ -91,8 +92,7 @@ export function useTabletopCompanion(): TabletopCompanionState {
     };
 
     handleUpdate();
-    window.addEventListener('server_connection_updated', handleUpdate);
-    return () => window.removeEventListener('server_connection_updated', handleUpdate);
+    return onServerConnectionChanged(handleUpdate);
   }, [loadData]);
 
   const addDirectory = useCallback(

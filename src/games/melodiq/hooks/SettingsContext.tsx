@@ -14,7 +14,10 @@ import {
   readHelperSetupParams,
   withHelperSetup,
 } from './helperSetupUrl';
-import { notifyCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
+import {
+  notifyCompanionSettingsChanged,
+  notifyServerConnectionChanged,
+} from '../../../lib/companion/companionSettingsEvents';
 
 /** Tells other tabs that settings changed; they reload from storage. */
 interface SettingsSyncMessage {
@@ -81,7 +84,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   useEffect(() => {
     if (consumeHelperSetupFromUrl()) {
       // Notify hooks (e.g. useSongs) that helper config changed so they reload
-      notifyCompanionSettingsChanged();
+      notifyServerConnectionChanged();
     }
   }, []);
 

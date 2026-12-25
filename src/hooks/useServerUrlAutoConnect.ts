@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { notifyCompanionSettingsChanged } from '../lib/companion/companionSettingsEvents';
+import { notifyServerConnectionChanged } from '../lib/companion/companionSettingsEvents';
 import { normalizeServerUrl } from '../lib/url/safeUrl';
 import { setHelperActive, setHelperToken, setHelperUrl } from '../lib/companion/companionSettings';
 
@@ -50,8 +50,7 @@ export function useServerUrlAutoConnect() {
         window.history.replaceState({}, '', cleanUrl);
 
         // Dispatch events to notify active views and components
-        window.dispatchEvent(new Event('server_connection_updated'));
-        notifyCompanionSettingsChanged();
+        notifyServerConnectionChanged();
       }
     } catch (e) {
       console.error('[AutoConnect] Failed to parse connection parameters from URL:', e);

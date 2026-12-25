@@ -6,7 +6,7 @@
  * an API key via `POST /api/pair` and stores URL and key, so nobody copies the token by hand.
  */
 import { setHelperActive, setHelperToken, setHelperUrl } from './companionSettings';
-import { notifyCompanionSettingsChanged } from './companionSettingsEvents';
+import { notifyServerConnectionChanged } from './companionSettingsEvents';
 
 export interface PairingRequest {
   serverUrl: string;
@@ -133,8 +133,7 @@ export function applyPairing(serverUrl: string, token: string): void {
   setHelperUrl(serverUrl);
   setHelperToken(token);
   setHelperActive(true);
-  window.dispatchEvent(new Event('server_connection_updated'));
-  notifyCompanionSettingsChanged();
+  notifyServerConnectionChanged();
 }
 
 /** Short label for the API key the server creates, e.g. "Chrome on Windows". */

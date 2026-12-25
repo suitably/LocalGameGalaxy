@@ -14,6 +14,7 @@ import {
   type ComposeGeneratorOptions,
   type ComposeHostPaths,
 } from './composeYamlGenerator';
+import { notifyServerConnectionChanged } from '../../../../lib/companion/companionSettingsEvents';
 
 export type ComposeToggle = 'melodiq' | 'tabletop' | 'notes' | 'aiImage' | 'signaling' | 'tunnel';
 
@@ -81,7 +82,7 @@ export function useComposeGenerator(token: string) {
       setSignalingUrl(`ws://localhost:${options.signalingPort}`);
     }
     setAppliedFor(options);
-    window.dispatchEvent(new Event('server_connection_updated'));
+    notifyServerConnectionChanged();
   }, [options, token]);
 
   return {

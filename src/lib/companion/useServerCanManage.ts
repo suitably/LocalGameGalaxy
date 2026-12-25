@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { companionRequest } from './companionHttp';
 import { isHelperActive } from './companionSettings';
+import { onServerConnectionChanged } from './companionSettingsEvents';
 
 interface AuthMeResponse {
   allowManagement?: boolean;
@@ -26,10 +27,10 @@ export function useServerCanManage(): boolean {
       }
     };
     void refresh();
-    window.addEventListener('server_connection_updated', refresh);
+    const unsubscribe = onServerConnectionChanged(refresh);
     return () => {
       cancelled = true;
-      window.removeEventListener('server_connection_updated', refresh);
+      unsubscribe();
     };
   }, []);
 

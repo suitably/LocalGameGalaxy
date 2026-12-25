@@ -5,6 +5,7 @@ import { companionRequest } from '../../../lib/companion/companionHttp';
 import { getPrefersReducedMotion } from '../../../hooks/usePrefersReducedMotion';
 import type { UsdbCredentialsResponse } from '../serverConfigTypes';
 import { isHelperActive } from '../../../lib/companion/companionSettings';
+import { onServerConnectionChanged } from '../../../lib/companion/companionSettingsEvents';
 
 export interface UsdbFeedback {
   type: 'success' | 'error';
@@ -49,8 +50,7 @@ export function useUsdbCredentials(showMissingBanner: boolean) {
     };
 
     handleUpdate();
-    window.addEventListener('server_connection_updated', handleUpdate);
-    return () => window.removeEventListener('server_connection_updated', handleUpdate);
+    return onServerConnectionChanged(handleUpdate);
   }, [loadCredentials]);
 
   const saveAndTest = async () => {

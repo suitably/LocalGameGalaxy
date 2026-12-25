@@ -7,6 +7,7 @@ import {
   getSignalingUrl,
   setSignalingUrl,
 } from '../../../../lib/webrtc/signalingSettings';
+import { notifyCompanionSettingsChanged } from '../../../../lib/companion/companionSettingsEvents';
 
 /** `unused`: nothing answers and no address was entered, which is the normal case. */
 type SignalingHealthStatus = 'idle' | 'checking' | 'online' | 'offline' | 'unused';
@@ -72,7 +73,8 @@ export function useSignalingTrackerState() {
     setCustomSignalingUrl(url);
     setSignalingUrl(url.trim());
     setUrlChanged(true);
-    window.dispatchEvent(new Event('server_connection_updated'));
+    // not the server connection: only the tracker lists have to follow
+    notifyCompanionSettingsChanged({ signalingUrl: url });
   }, []);
 
   const checkSignalingHealth = useCallback(() => {

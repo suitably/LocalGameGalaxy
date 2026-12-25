@@ -18,7 +18,7 @@ import type {
   MelodiqProfile,
   MelodiqRosterMember,
 } from '../types';
-import { notifyCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
+import { notifyServerConnectionChanged } from '../../../lib/companion/companionSettingsEvents';
 import { normalizeServerUrl } from '../../../lib/url/safeUrl';
 import { setHelperActive, setHelperUrl } from '../../../lib/companion/companionSettings';
 
@@ -166,7 +166,7 @@ export const usePhoneClientMessages = ({
           if (helperUrl) {
             setHelperUrl(helperUrl);
             setHelperActive(true);
-            notifyCompanionSettingsChanged();
+            notifyServerConnectionChanged();
           }
           break;
         }
