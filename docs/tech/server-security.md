@@ -73,7 +73,8 @@ The token is stored in `config.json` and loaded at server startup via `server/sr
 **Token validation middleware** (`server/src/core/auth.ts`, re-exported by `server/src/plugins/melodiq/middleware/auth.ts`):
 
 - Reads `Authorization: Bearer <token>` or the `?token=` query parameter.
-- Applied by the `melodiq` plugin to: `/api/songs*`, `/api/status`, `/api/auth/me`, `/media`, `/api/usdb/*`, `/api/youtube/*`, `/api/separator/*`, `/api/config/*`, `/api/melodiq/library/*` (song library per API user, #636), `/api/browse`, `/api/feedback`, `/api/notes/*` (`server/src/plugins/melodiq/index.ts`). Public: `/health`, `/api/info`.
+- Applied by the core, whatever plugins run (`server/src/core/adminRoutes.ts`, #1512): `/api/auth/me` (rights of the caller), `/api/config/apikeys*` (additionally `requireMasterToken`), `/api/feedback`.
+- Applied by the `melodiq` plugin to: `/api/songs*`, `/api/status`, `/media`, `/api/usdb/*`, `/api/youtube/*`, `/api/separator/*`, `/api/config/*`, `/api/melodiq/library/*` (song library per API user, #636), `/api/browse`, `/api/notes/*` (`server/src/plugins/melodiq/index.ts`). Public: `/health`, `/api/info`.
 - Request bodies are limited before a route reads them (`core/bodyLimits.ts`, 413, #1532): 256 KiB on the routes without a token (`/api/pair`, `/api/share/redeem`, `/api/relay/*`, `/api/drawpot*`), 5 MiB on all others, 100 MiB on `/api/tabletop/*` after the token check (a stored game may have 50 MiB). Song uploads (`/api/songs/:id/files`, `/video`) have no limit here: they stream to disk after the token check, with their own limits (#1533).
 - Changing settings under `/api/config/*` (library directories, download directory, preferences, USDB credentials) needs the master token or a key with management rights; a guest key gets 403 (reading stays allowed). Video uploads accept video extensions only and never overwrite a song's other files. `resolveSecurePath` also compares real paths, so a symlink inside a library that points outside is not served.
 - Installing programs on the host needs `requireMasterToken` (#1736): `POST /api/separator/install`, and yt-dlp, which the server installs when it is missing. For a key without management rights `GET /api/youtube/search` and `POST /api/usdb/download` answer 503 then, and a job queued by such a key ends with an error (`mayInstallTools` on the job). `POST /api/separator/job` only starts separations and AI syncs.
@@ -84,7 +85,7 @@ The token is stored in `config.json` and loaded at server startup via `server/sr
 - Compares in constant time (`safeEqual` in `core/auth.ts`, #1737) with the master `config.token` (which grants full permissions) or a valid API key in `config.apiKeys`.
 - Returns `401 Unauthorized` if missing or mismatched.
 - The `youtubeUrl` of a download must be an `http(s)` URL (`services/videoUrl.ts`, #1434), and yt-dlp gets every address after `--`, so it reads none as an option.
-- Management routes in `routes/config.ts` additionally use `requireMasterToken` (master token or API key with `allowManagement: true`; else `403`). Song deletion checks `allowSongDeletion`.
+- Management routes in the melodiq plugin's `routes/config.ts` additionally use `requireMasterToken` (master token or API key with `allowManagement: true`; else `403`). Song deletion checks `allowSongDeletion`.
 - Images of an imported Workshop game (`POST /api/tabletop/workshop/:id/import`, any valid token) are downloaded from public hosts only (`tabletop/services/publicImageFetch.ts`, #1535): the lookup of the connection itself refuses a host name if one of its addresses is loopback, private, link-local or otherwise not public, also after a redirect. A file without a useful type is stored only if it starts like an image.
 
 ### 3a. One-time pairing (#148)
