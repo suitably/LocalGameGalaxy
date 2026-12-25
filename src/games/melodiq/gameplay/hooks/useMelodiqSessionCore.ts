@@ -6,6 +6,7 @@ import { useScreenOrientation } from '../../../../hooks/useScreenOrientation';
 import { useMediaLoaders } from './useMediaLoaders';
 import { useSessionPlayers } from './useSessionPlayers';
 import { useSessionEnd } from './useSessionEnd';
+import { useSessionNext } from './useSessionNext';
 import { usePassiveSync } from './usePassiveSync';
 import { useSessionAudioController } from './useSessionAudioController';
 import { useAutostartPlayback } from './useAutostartPlayback';
@@ -154,6 +155,19 @@ export function useMelodiqSessionCore(
     role,
   });
 
+  const handleNext = useSessionNext({
+    audioRef: audioCtrl.audioRef,
+    vocalsRef: audioCtrl.vocalsRef,
+    videoRef: audioCtrl.videoRef,
+    playersRef,
+    parsedSong,
+    micLatency: settings.micLatency || 0,
+    isFinished: audioCtrl.isFinished,
+    isPausedForScore: audioCtrl.isPausedForScore,
+    pauseForNext: audioCtrl.handleNext,
+    handleSongEnd: handleSongEndBound,
+  });
+
   const scoringCtrl = useSessionScoringController({
     players,
     audioRef: audioCtrl.audioRef,
@@ -218,9 +232,9 @@ export function useMelodiqSessionCore(
       pauseForScore: audioCtrl.pauseForScore,
       resumeFromScore: audioCtrl.resumeFromScore,
       isPausedForScore: audioCtrl.isPausedForScore,
-      handleNext: audioCtrl.handleNext,
+      handleNext,
     }),
-    [audioCtrl, handleSongEndBound],
+    [audioCtrl, handleSongEndBound, handleNext],
   );
 
   return {
