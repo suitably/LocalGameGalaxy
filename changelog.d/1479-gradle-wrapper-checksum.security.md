@@ -1,0 +1,1 @@
+- **Gradle is verified in Android builds** (#1479): the wrapper checks the downloaded distribution against its SHA-256, and `android.yml` and `release.yml` validate `gradle-wrapper.jar` before running it.

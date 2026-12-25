@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Dialog, DialogContent, Typography } from '@mui/material';
+import { Dialog, DialogContent, DialogTitle, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { ClientSettings } from './ClientSettings';
 import { markClientWelcomed, needsClientWelcome } from '../logic/clientWelcome';
@@ -19,9 +19,9 @@ export const PhoneWelcomeDialog: React.FC = () => {
   return (
     <Dialog open={open} fullScreen={fullScreen} fullWidth maxWidth="sm" onClose={close}>
       <DialogContent sx={{ p: 0 }}>
-        <Typography variant="h5" sx={{ fontWeight: 'bold', px: 2, pt: 2 }}>
+        <DialogTitle variant="h5" sx={{ fontWeight: 'bold', px: 2, pt: 2, pb: 0 }}>
           {t('melodiq.welcome.title')}
-        </Typography>
+        </DialogTitle>
         <Typography color="text.secondary" sx={{ px: 2, pt: 1 }}>
           {t('melodiq.welcome.body')}
         </Typography>

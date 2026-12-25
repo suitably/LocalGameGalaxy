@@ -58,7 +58,7 @@ export const StoryLobby: React.FC<StoryLobbyProps> = ({
       sx={{
         maxWidth: 800,
         mx: 'auto',
-        p: { xs: 1.5, sm: 3 },
+        p: { xs: 2, sm: 3 },
         display: 'flex',
         flexDirection: 'column',
         gap: 3,
