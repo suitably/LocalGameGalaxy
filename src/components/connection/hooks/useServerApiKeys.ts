@@ -1,10 +1,13 @@
 import { useEffect } from 'react';
 import { useAsyncResource } from '../../../hooks/useAsyncResource';
+import { companionRequest, jsonBody } from '../../../lib/companion/companionHttp';
+import { CompanionRequestError } from '../../../lib/companion/companionRequest';
 import {
   getHelperToken,
   getHelperUrl,
   isHelperActive,
 } from '../../../lib/companion/companionSettings';
+import { onServerConnectionChanged } from '../../../lib/companion/companionSettingsEvents';
 
 /** Capability flags of an API key (server `ApiKeyPermission`); older servers omit the tabletop ones. */
 export interface ApiKeyPermissions {
@@ -27,24 +30,23 @@ type LoadStatus = 'idle' | 'loading' | 'loaded' | 'forbidden' | 'error';
 
 type KeysResult = { status: 'loaded'; keys: ApiKey[] } | { status: 'forbidden' };
 
+const KEYS_PATH = '/api/config/apikeys';
+
 async function fetchKeyList(): Promise<KeysResult> {
-  const helperUrl = getHelperUrl();
-  const helperToken = getHelperToken();
-  const cleanUrl = helperUrl.replace(/\/$/, '');
-  const res = await fetch(`${cleanUrl}/api/config/apikeys`, {
-    headers: { Authorization: `Bearer ${helperToken}` },
-  });
-
-  if (res.status === 403 || res.status === 401) {
-    return { status: 'forbidden' };
+  try {
+    const data = await companionRequest<unknown>(KEYS_PATH);
+    return { status: 'loaded', keys: Array.isArray(data) ? (data as ApiKey[]) : [] };
+  } catch (e) {
+    if (e instanceof CompanionRequestError && (e.status === 401 || e.status === 403)) {
+      return { status: 'forbidden' };
+    }
+    throw e;
   }
+}
 
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status}: ${res.statusText}`);
-  }
-
-  const data = await res.json();
-  return { status: 'loaded', keys: Array.isArray(data) ? data : [] };
+/** The stored connection is incomplete, e.g. removed while the dialog was open. */
+function assertConnected(): void {
+  if (!getHelperUrl() || !getHelperToken()) throw new Error('Missing URL or token');
 }
 
 const NO_KEYS: ApiKey[] = [];
@@ -70,63 +72,23 @@ export function useServerApiKeys() {
         : 'Unknown connection error'
       : '';
 
-  const createKey = async (name: string, permissions: ApiKeyPermissions) => {
-    const helperUrl = getHelperUrl();
-    const helperToken = getHelperToken();
-    if (!helperUrl || !helperToken) throw new Error('Missing URL or token');
-
-    const cleanUrl = helperUrl.replace(/\/$/, '');
-    const res = await fetch(`${cleanUrl}/api/config/apikeys`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${helperToken}`,
-      },
-      body: JSON.stringify({ name: name.trim(), ...permissions }),
-    });
-
-    if (!res.ok) throw new Error('Failed to create API key');
+  const change = async (path: string, init: RequestInit) => {
+    assertConnected();
+    await companionRequest(path, init);
     await fetchApiKeys();
   };
 
-  const updateKey = async (id: string, permissions: ApiKeyPermissions) => {
-    const helperUrl = getHelperUrl();
-    const helperToken = getHelperToken();
-    if (!helperUrl || !helperToken) throw new Error('Missing URL or token');
+  const createKey = (name: string, permissions: ApiKeyPermissions) =>
+    change(KEYS_PATH, jsonBody('POST', { name: name.trim(), ...permissions }));
 
-    const cleanUrl = helperUrl.replace(/\/$/, '');
-    const res = await fetch(`${cleanUrl}/api/config/apikeys/${id}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${helperToken}`,
-      },
-      body: JSON.stringify(permissions),
-    });
+  const updateKey = (id: string, permissions: ApiKeyPermissions) =>
+    change(`${KEYS_PATH}/${id}`, jsonBody('PUT', permissions));
 
-    if (!res.ok) throw new Error('Failed to update API key permissions');
-    await fetchApiKeys();
-  };
-
-  const deleteKey = async (id: string) => {
-    const helperUrl = getHelperUrl();
-    const helperToken = getHelperToken();
-    if (!helperUrl || !helperToken) throw new Error('Missing URL or token');
-
-    const cleanUrl = helperUrl.replace(/\/$/, '');
-    const res = await fetch(`${cleanUrl}/api/config/apikeys/${id}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${helperToken}` },
-    });
-
-    if (!res.ok) throw new Error('Failed to delete API key');
-    await fetchApiKeys();
-  };
+  const deleteKey = (id: string) => change(`${KEYS_PATH}/${id}`, { method: 'DELETE' });
 
   useEffect(() => {
     const handleUpdate = () => fetchApiKeys();
-    window.addEventListener('server_connection_updated', handleUpdate);
-    return () => window.removeEventListener('server_connection_updated', handleUpdate);
+    return onServerConnectionChanged(handleUpdate);
   }, [fetchApiKeys]);
 
   return {

@@ -1798,6 +1798,7 @@
         "targetServer": "On the server",
         "nameLabel": "Save name",
         "nameTaken": "This name is already taken.",
+        "nameTakenSuggestion": "This name is already taken. Try “{{name}}”.",
         "overwriteHint": "Overwrites your save with this name.",
         "useSuggestion": "Use “{{name}}”",
         "noServerPermission": "To save on the server, your API key needs the permission “Store save games on the server”.",
@@ -2750,6 +2751,13 @@
     "signaling_unused": "Not running. It is optional: with internet access, the connection servers below do the same."
   },
   "server": {
+    "error": {
+      "offline": "The server is not reachable.",
+      "denied": "Your key is not allowed to do this.",
+      "not_found": "The server did not find this.",
+      "failed": "The server ran into an error ({{status}}).",
+      "rejected": "The server refused the request."
+    },
     "title": "Nexumia server",
     "desc": "A computer at home that plays your own songs and sheet music in Melodiq and stores tabletop games.",
     "enable": "Enable server connection",
@@ -2769,6 +2777,9 @@
         "terminal": "1-line terminal"
       },
       "token_notice": "Your master security token:",
+      "replace_title": "Use the new server on this device?",
+      "replace_message": "This device is connected to {{url}}, which is working. That connection will be replaced.",
+      "replace_confirm": "Use on this device",
       "token_regenerate": "Generate new token",
       "token_saved_hint": "This token is automatically saved in your app and embedded into generated configurations.",
       "detected_os": "Detected OS: {{os}}",

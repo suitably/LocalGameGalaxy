@@ -18,6 +18,7 @@ import TerminalIcon from '@mui/icons-material/TerminalRounded';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMoreRounded';
 import ExpandLessIcon from '@mui/icons-material/ExpandLessRounded';
 import { useTranslation } from 'react-i18next';
+import { ReplaceConnectionDialog } from './setup/ReplaceConnectionDialog';
 import { SetupScanBanner } from './setup/SetupScanBanner';
 import { useServerAutoDetect } from './setup/useServerAutoDetect';
 import { SetupBinaryTab } from './setup/SetupBinaryTab';
@@ -46,6 +47,7 @@ export const ServerSetupWizard: React.FC<ServerSetupWizardProps> = ({ isDialog =
     checkLocalhost,
     autoConnect,
     downloadConfigFile,
+    replace,
   } = useServerAutoDetect();
 
   return (
@@ -165,6 +167,7 @@ export const ServerSetupWizard: React.FC<ServerSetupWizardProps> = ({ isDialog =
         {activeTab === 'docker' && <SetupDockerTab token={token} />}
         {activeTab === 'terminal' && <SetupOneLinerTab token={token} />}
       </Collapse>
+      <ReplaceConnectionDialog guard={replace} />
     </Paper>
   );
 };

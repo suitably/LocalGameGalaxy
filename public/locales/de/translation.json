@@ -1798,6 +1798,7 @@
         "targetServer": "Auf dem Server",
         "nameLabel": "Name des Spielstands",
         "nameTaken": "Diesen Namen gibt es schon.",
+        "nameTakenSuggestion": "Dieser Name ist schon vergeben. Versuch es mit „{{name}}“.",
         "overwriteHint": "Überschreibt deinen Spielstand mit diesem Namen.",
         "useSuggestion": "„{{name}}“ verwenden",
         "noServerPermission": "Zum Speichern auf dem Server braucht dein API-Key die Berechtigung „Spielstände auf dem Server speichern“.",
@@ -2750,6 +2751,13 @@
     "signaling_unused": "Läuft nicht. Er ist optional: Mit Internetzugang leisten die Verbindungsserver unten dasselbe."
   },
   "server": {
+    "error": {
+      "offline": "Der Server ist nicht erreichbar.",
+      "denied": "Dein Schlüssel darf das nicht.",
+      "not_found": "Der Server hat das nicht gefunden.",
+      "failed": "Beim Server ist ein Fehler aufgetreten ({{status}}).",
+      "rejected": "Der Server hat die Anfrage abgelehnt."
+    },
     "title": "Nexumia-Server",
     "desc": "Ein Computer zu Hause, der in Melodiq deine eigenen Songs und Noten abspielt und Tabletop-Spiele speichert.",
     "enable": "Server-Verbindung aktivieren",
@@ -2769,6 +2777,9 @@
         "terminal": "1-Zeilen Terminal"
       },
       "token_notice": "Dein Master-Sicherheitstoken:",
+      "replace_title": "Neuen Server auf diesem Gerät verwenden?",
+      "replace_message": "Dieses Gerät ist mit {{url}} verbunden, und die Verbindung funktioniert. Sie wird ersetzt.",
+      "replace_confirm": "Auf diesem Gerät verwenden",
       "token_regenerate": "Neues Token erzeugen",
       "token_saved_hint": "Dieses Token wurde direkt in deiner App hinterlegt und wird in generierte Konfigurationen eingefügt.",
       "detected_os": "Erkanntes Betriebssystem: {{os}}",
