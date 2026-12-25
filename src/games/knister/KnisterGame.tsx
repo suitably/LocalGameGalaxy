@@ -69,7 +69,7 @@ export const KnisterGame: React.FC = () => {
   });
 
   return (
-    <GameLayout maxWidth={isDesktop ? 'lg' : 'md'}>
+    <GameLayout dense maxWidth={isDesktop ? 'lg' : 'md'}>
       {state.players.length > 1 && (
         <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 1 }}>
           <Tabs
