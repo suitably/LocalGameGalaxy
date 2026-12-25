@@ -42,7 +42,7 @@ export const HandDockStrip: React.FC<HandDockStripProps> = ({ state, dispatch })
 
   const supplyPieces = useMemo(() => {
     if (!activeSeat) return {};
-    return getPlayerSupplyPieces(widgets, activeSeat.index || 1);
+    return getPlayerSupplyPieces(widgets, activeSeat.index);
   }, [activeSeat, widgets]);
 
   const totalSupplyCount = Object.values(supplyPieces).reduce((acc, p) => acc + p.length, 0);
