@@ -319,12 +319,10 @@ class UniversalPartyManager {
     // New rooms are always end-to-end encrypted; the key travels in the invite link (ADR 0009).
     ensureRoomKey(roomId, 'session');
 
-    const previous =
-      this.currentRoomState?.roomId === roomId
-        ? this.currentRoomState
-        : storage.getJson<PartyRoomState | null>(`${STORAGE_PREFIXES.PARTY_STATE}${roomId}`, null);
-    const known = previous && Array.isArray(previous.players) ? previous : null;
-    const hostedByOther = Boolean(known?.hostId) && known?.hostId !== hostId;
+    const last = this.lastStateOf(roomId);
+    // The players of an earlier evening are not here; the members of a Stammtisch stay on its list.
+    const known = last?.stammtisch || this.isOfThisSession(last) ? last : null;
+    const hostedByOther = Boolean(last?.hostId) && last?.hostId !== hostId;
     const now = Date.now();
     const { state, host: hostPlayer } = createdState(
       roomId,
@@ -338,7 +336,11 @@ class UniversalPartyManager {
     this.currentRoomState = state;
     this.subscribeToParty(roomId);
     // Somebody else hosted it last: if that host is still here, this device follows it.
-    if (hostedByOther) this.watch = this.newWatch(0);
+    if (hostedByOther)
+      this.watch = this.newWatch(
+        0,
+        last?.players.map((p) => p.id),
+      );
     this.publishPartyState(state);
     this.startPresenceHeartbeat(roomId, hostPlayer);
 
@@ -357,13 +359,9 @@ class UniversalPartyManager {
       sessionStorageSafe.get(`${STORAGE_PREFIXES.PARTY_HOST_ID}${normalizedRoomId}`),
     );
 
-    const known =
-      this.currentRoomState?.roomId === normalizedRoomId
-        ? this.currentRoomState
-        : storage.getJson<PartyRoomState | null>(
-            `${STORAGE_PREFIXES.PARTY_STATE}${normalizedRoomId}`,
-            null,
-          );
+    // An earlier session's room names a host that is gone: this device meets the room anew.
+    const last = this.lastStateOf(normalizedRoomId);
+    const known = this.isOfThisSession(last) ? last : null;
     const { state: updatedState, player: playerEntry } = joinedState(
       normalizedRoomId,
       { myId: pId, name: playerName, spectator, isRoomCreator, helpers },
@@ -567,8 +565,8 @@ class UniversalPartyManager {
   }
 
   /** `aliveAt`: when this device was last here for the others. */
-  private newWatch(aliveAt: number): HostWatch {
-    return new HostWatch(() => this.getMyPlayerId(), Date.now(), aliveAt);
+  private newWatch(aliveAt: number, formerMembers?: readonly string[]): HostWatch {
+    return new HostWatch(() => this.getMyPlayerId(), Date.now(), aliveAt, formerMembers);
   }
 
   /** The signed ping of another player; `from` is `null` where nothing can be proven. */
@@ -699,6 +697,15 @@ class UniversalPartyManager {
     const key = `${STORAGE_PREFIXES.PARTY_STATE}${roomId}`;
     const stored = storage.getJson<PartyRoomState | null>(key, null);
     return Array.isArray(stored?.players) ? stored : null;
+  }
+
+  /**
+   * Whether `state` is the open room, or was stored by this tab before a reload. The store outlives
+   * the tab, a player id does not (unless a Stammtisch kept it).
+   */
+  private isOfThisSession(state: PartyRoomState | null): boolean {
+    if (!state || state === this.currentRoomState) return state !== null;
+    return state.players.some((p) => p.id === this.getMyPlayerId());
   }
 
   /** A room state signed by the page `from`; `null` where nothing can be proven (no WebCrypto). */
