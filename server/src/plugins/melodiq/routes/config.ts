@@ -8,10 +8,13 @@ import { scanSongs } from '../services/scanner';
 import { usdbLogin, setUsdbSessionCookie } from '../services/usdb';
 import { requireMasterToken } from '../middleware/auth';
 import { readJsonObject } from '../../../utils/body';
+import { isTimeoutError } from '../../../utils/http';
 import { checkDataFolders, warnUnmountedDataFolders } from '../../../core/dataFolders';
 import type { ApiKey, ApiKeyPermission, HonoEnv } from '../../../core/types';
 
 export const configRouter = new Hono<HonoEnv>();
+
+const GITHUB_TIMEOUT_MS = 20_000;
 
 const ENV_DIRECTORY =
   'This folder is set by the server environment (MUSIC_DIR, DIRECTORIES or the default music folder) and cannot be removed here';
@@ -252,6 +255,7 @@ configRouter.post('/api/feedback', async (c) => {
         body: issueBody,
         labels,
       }),
+      signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
     });
 
     const data = (await response.json()) as {
@@ -272,6 +276,7 @@ configRouter.post('/api/feedback', async (c) => {
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
     console.error('[Feedback Error]', msg);
+    if (isTimeoutError(e)) return c.json({ error: 'GitHub did not answer in time' }, 504);
     return c.json({ error: `Failed to submit feedback: ${msg}` }, 500);
   }
 });

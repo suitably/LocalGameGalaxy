@@ -2,7 +2,7 @@
  * Best result per player and song, kept between visits, and the song's leaderboard (#699)
  * [ID: GAME-MELODIQ-NOTES-SONG-RESULTS]
  *
- * Only a full run without a loop counts: in perform mode at full speed for the leaderboard, in
+ * Only a full run without a loop counts, and only for who played all of it (#1624): in perform mode at full speed for the leaderboard, in
  * practice mode as the practice best at its speed (#899; learn mode waits for the player, so it is
  * not kept). A song is identified by `songKeyOf` (the hash the pult protocol uses), so a changed
  * chart starts a new table. The stage judges every player, pults included, so its device keeps
@@ -72,6 +72,8 @@ export interface FinishedRun {
     no: number;
     name?: string;
     remoteId?: string;
+    /** Did not play the whole run (`StagePlayer.partial`). */
+    partial?: boolean;
     part: { name: string };
     instrument: { kind: InstrumentKind };
     stats: PlayerStats;
@@ -109,7 +111,7 @@ export const beats = (run: SongResult, best: SongResult) =>
   run.score > best.score || (run.score === best.score && run.accuracy > best.accuracy);
 
 /**
- * Results of a finished run, one per player who played a note; empty when the run does not
+ * Results of a finished run, one per player who played it from the start and was judged; empty when the run does not
  * count. `localName` names the player on this screen when there is exactly one.
  */
 export function runResults(
@@ -123,7 +125,7 @@ export function runResults(
   const speed = speedPercent(run.speed) / 100;
   const local = run.players.filter((p) => !p.remoteId);
   return run.players
-    .filter((p) => p.stats.judged > 0)
+    .filter((p) => p.stats.judged > 0 && !p.partial)
     .map((p) => {
       const acc = accuracy(p.stats);
       const name = p.remoteId ? p.name : local.length === 1 ? localName : null;

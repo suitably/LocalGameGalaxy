@@ -36,7 +36,11 @@ const result = (over: Partial<SongResult>): SongResult => ({
   ...over,
 });
 
-function player(no: number, score: number, opts: { name?: string; remoteId?: string } = {}) {
+function player(
+  no: number,
+  score: number,
+  opts: { name?: string; remoteId?: string; partial?: boolean } = {},
+) {
   const stats = newStats(0);
   stats.score = score;
   stats.judged = score ? 10 : 0;
@@ -62,6 +66,12 @@ const run = (players: FinishedRun['players'], over: Partial<FinishedRun> = {}): 
 
 describe('song results (#699)', () => {
   beforeEach(() => storage.remove(STORAGE_KEYS.MELODIQ_NOTES_RESULTS));
+
+  it('leaves out a player who was not there from the start (#1624)', () => {
+    const late = player(2, 300, { name: 'Ben', remoteId: 'b', partial: true });
+    const kept = runResults(run([player(1, 500), late]), song, 'Ann', 5);
+    expect(kept.map((r) => r.player)).toEqual(['Ann']);
+  });
 
   it('counts full runs in perform mode at full speed and in practice mode at any speed', () => {
     const p = [player(1, 500)];
