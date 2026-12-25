@@ -13,6 +13,7 @@ export {
 export { useTrackerConfig } from './useTrackerConfig';
 export { useWebRTCClient } from './useWebRTCClient';
 export { followMovedHost } from './hostForwarding';
+export { runMessageHandler } from './logic/messageHandlers';
 export { connectLinkedHost, type LinkedHost } from './logic/lineLink';
 export {
   DEFAULT_STUN_SERVERS,

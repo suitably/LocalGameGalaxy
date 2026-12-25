@@ -3,6 +3,7 @@ import { createLogger } from '../logger';
 import { getIceServers } from './iceServers';
 import { decodeNdjsonChunk, type WireMessage } from './trackerProtocol';
 import { HEARTBEAT_CHECK_MS, isPeerStale, pongFor } from './heartbeat';
+import { runMessageHandler } from './logic/messageHandlers';
 import { classifyClientMessage } from './logic/messageRouting';
 import { encodeLine, identifyMessage, wrapSignal, type ClientIdentity } from './logic/wireMessages';
 import type { TrackerPeer } from './trackerTypes';
@@ -107,27 +108,21 @@ export function startCandidatePeer(
       }, HEARTBEAT_CHECK_MS);
 
       const onData = (data: Uint8Array | string) => {
-        try {
-          for (const message of decodeNdjsonChunk(data)) {
-            try {
-              const routed = classifyClientMessage(message, connectionId);
-              if (routed.kind === 'signal') {
-                if (!peer.destroyed) peer.signal(routed.signal);
-              } else if (routed.kind === 'ping') {
-                lastPingAt = Date.now();
-                if (peer.connected) {
-                  peer.send(JSON.stringify(pongFor({ type: 'ping', t: routed.t })));
-                }
-              } else if (routed.kind === 'app' && host.activePeer() === peer) {
-                // Forward application-level messages directly
-                host.onAppMessage(routed.msg);
+        for (const message of decodeNdjsonChunk(data)) {
+          runMessageHandler('WebRTCClient', message.type, () => {
+            const routed = classifyClientMessage(message, connectionId);
+            if (routed.kind === 'signal') {
+              if (!peer.destroyed) peer.signal(routed.signal);
+            } else if (routed.kind === 'ping') {
+              lastPingAt = Date.now();
+              if (peer.connected) {
+                peer.send(JSON.stringify(pongFor({ type: 'ping', t: routed.t })));
               }
-            } catch {
-              // Ignore non-json parts
+            } else if (routed.kind === 'app' && host.activePeer() === peer) {
+              // Forward application-level messages directly
+              host.onAppMessage(routed.msg);
             }
-          }
-        } catch (e) {
-          console.error('[WebRTCClient] Failed to process received data:', e);
+          });
         }
       };
 

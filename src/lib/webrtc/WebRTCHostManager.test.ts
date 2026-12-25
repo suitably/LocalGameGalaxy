@@ -163,6 +163,52 @@ describe('WebRTCHostManager', () => {
     expect(dynamic).toHaveBeenCalledTimes(1);
   });
 
+  it('logs a throwing handler; the others and the rest of the chunk still arrive (#1457)', () => {
+    const dataPeer = connectPhone(openTrackerChannel());
+    const failure = new Error('game bug');
+    const fail = () => {
+      throw failure;
+    };
+    callbacks.onMessage.mockImplementationOnce(fail);
+    manager.on('message', fail);
+    const second = vi.fn();
+    manager.on('message', second);
+    const dynamic = vi.fn();
+    manager.onMessage = dynamic;
+
+    dataPeer.emit('data', '{"type":"first"}\n{"type":"next"}\n');
+
+    for (const handler of [callbacks.onMessage, second, dynamic]) {
+      expect(handler.mock.calls.map(([, message]) => message)).toEqual([
+        { type: 'first' },
+        { type: 'next' },
+      ]);
+    }
+    const logged = (type: string) => ['[WebRTCHostManager] Message handler failed:', type, failure];
+    expect(vi.mocked(console.error).mock.calls).toEqual([
+      logged('first'), // callbacks.onMessage
+      logged('first'),
+      logged('next'),
+    ]);
+  });
+
+  it('logs a failing identity update and goes on with the chunk (#1457)', () => {
+    const dataPeer = connectPhone(openTrackerChannel());
+    const failure = new Error('roster bug');
+    callbacks.onPeerUpdated.mockImplementationOnce(() => {
+      throw failure;
+    });
+
+    dataPeer.emit('data', '{"type":"identify","name":"Ann","hue":3}\n{"type":"next"}\n');
+
+    expect(console.error).toHaveBeenCalledWith(
+      '[WebRTCHostManager] Message handler failed:',
+      'identify',
+      failure,
+    );
+    expect(callbacks.onMessage).toHaveBeenCalledWith(expect.any(String), { type: 'next' });
+  });
+
   it('lets a subclass consume data and tracker messages', () => {
     class Custom extends WebRTCHostManager {
       handleCustomWebRTCMessage(message: WireMessage) {

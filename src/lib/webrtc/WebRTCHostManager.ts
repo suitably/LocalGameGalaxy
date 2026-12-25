@@ -14,6 +14,7 @@ import {
 import type { PeerIdentity } from './peerRegistry';
 import { applyPeerIdentity } from './logic/peerIdentity';
 import { HostHeartbeat } from './logic/hostHeartbeat';
+import { runMessageHandler } from './logic/messageHandlers';
 import {
   classifyHostDataMessage,
   isForwardableSignal,
@@ -29,7 +30,8 @@ import type {
   WebRTCHostManagerCallbacks,
 } from './hostManagerTypes';
 
-const log = createLogger('WebRTCHostManager');
+const NAME = 'WebRTCHostManager';
+const log = createLogger(NAME);
 
 export type {
   HostMessageListener,
@@ -288,33 +290,39 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
   private receive(peerId: string, data: Uint8Array | string): void {
     const remotePeer = this.peers.get(peerId);
     if (!remotePeer) return;
-    try {
-      for (const message of decodeNdjsonChunk(data)) {
-        this.heartbeat.heardFrom(peerId);
-
-        const routed = classifyHostDataMessage(message);
-        switch (routed.kind) {
-          case 'pong':
-            this.heartbeat.recordPong(peerId, routed.t);
-            break; // games never see ping/pong
-          case 'heartbeat':
-            break;
-          case 'identify':
-            this.applyIdentity(remotePeer, routed.msg, 'WebRTC');
-            break;
-          case 'app':
-            // Pass to subclass handles or generic listeners
-            if (!this.handleCustomWebRTCMessage(routed.msg, remotePeer)) {
-              this.callbacks?.onMessage?.(peerId, routed.msg);
-              this.messageListeners.forEach((listener) => listener(peerId, routed.msg));
-              this.onMessage?.(peerId, routed.msg); // New dynamic callback
-            }
-            break;
-        }
-      }
-    } catch {
-      // console.error('[WebRTCHostManager] Error parsing WebRTC data:', e);
+    for (const message of decodeNdjsonChunk(data)) {
+      this.heartbeat.heardFrom(peerId);
+      runMessageHandler(NAME, message.type, () => this.handleMessage(remotePeer, message));
     }
+  }
+
+  private handleMessage(remotePeer: T, message: WireMessage): void {
+    const { peerId } = remotePeer;
+    const routed = classifyHostDataMessage(message);
+    switch (routed.kind) {
+      case 'pong':
+        this.heartbeat.recordPong(peerId, routed.t);
+        break; // games never see ping/pong
+      case 'heartbeat':
+        break;
+      case 'identify':
+        this.applyIdentity(remotePeer, routed.msg, 'WebRTC');
+        break;
+      case 'app':
+        // Pass to subclass handles or generic listeners
+        if (!this.handleCustomWebRTCMessage(routed.msg, remotePeer)) {
+          this.notifyMessage(peerId, routed.msg);
+        }
+        break;
+    }
+  }
+
+  /** Each handler on its own: one that throws does not keep the message from the next. */
+  private notifyMessage(peerId: string, message: WireMessage): void {
+    const run = (handler: () => void) => runMessageHandler(NAME, message.type, handler);
+    run(() => this.callbacks?.onMessage?.(peerId, message));
+    this.messageListeners.forEach((listener) => run(() => listener(peerId, message)));
+    run(() => this.onMessage?.(peerId, message)); // New dynamic callback
   }
 
   /**

@@ -10,6 +10,7 @@ import {
   type WireMessage,
 } from './trackerProtocol';
 import type { TrackerPeer } from './trackerTypes';
+import { runMessageHandler } from './logic/messageHandlers';
 import { trackerPeerKey } from './logic/messageRouting';
 import { probeTrackerPeer } from './clientDiscovery';
 import { useRetryOnResume } from './useRetryOnResume';
@@ -164,8 +165,10 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
         candidates: candidatePeersRef.current,
         onAppMessage: (message) => {
           const appMessage = message as TMessage;
-          optionsRef.current.onMessage?.(appMessage);
-          for (const listener of [...messageListenersRef.current]) listener(appMessage);
+          const run = (handler: () => void) =>
+            runMessageHandler('WebRTCClient', message.type, handler);
+          run(() => optionsRef.current.onMessage?.(appMessage));
+          for (const listener of [...messageListenersRef.current]) run(() => listener(appMessage));
         },
         onWon: (peer, tracker) => {
           isWebRTCConnectedRef.current = true;

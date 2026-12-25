@@ -110,6 +110,20 @@ describe('startCandidatePeer', () => {
     expect(idleHost.onAppMessage).not.toHaveBeenCalled();
   });
 
+  it('logs a failing message handler and goes on with the chunk (#1457)', () => {
+    const failure = new Error('game bug');
+    const onAppMessage = vi.fn().mockImplementationOnce(() => {
+      throw failure;
+    });
+    const peer = start(makeHost({ onAppMessage }));
+    peer.open();
+    peer.emit('data', '{"type":"first"}\nno json\n{"type":"next"}\n');
+    expect(onAppMessage).toHaveBeenLastCalledWith({ type: 'next' });
+    expect(vi.mocked(console.error).mock.calls).toEqual([
+      ['[WebRTCClient] Message handler failed:', 'first', failure],
+    ]);
+  });
+
   it('times out a candidate that never connects, and goes on with the next tracker peer', () => {
     const host = makeHost();
     const peer = start(host);
