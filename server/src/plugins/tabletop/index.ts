@@ -18,10 +18,11 @@ export const tabletopPlugin: GalaxyPlugin = {
   init: (app) => {
     // Every tabletop route needs a valid token; changing directories needs management rights.
     // /tabletop/proxy-image checks its token itself.
-    app.use('/api/tabletop/*', requireAuth, limitBody(MAX_GAME_BODY_BYTES));
+    app.use('/api/tabletop/*', requireAuth);
     app.use('/tabletop/media', requireAuth);
     app.use('/tabletop/stored-asset', requireAuth);
     app.use('/api/tabletop/config/*', requireMasterToken);
+    app.use('/api/tabletop/*', limitBody(MAX_GAME_BODY_BYTES));
 
     // Mount routes
     app.route('/', tabletopGamesRouter);

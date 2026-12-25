@@ -420,6 +420,7 @@
       }
     },
     "imposter": {
+      "db_error": "Die Wortliste konnte nicht geladen werden. Prüfe, ob dieser Browser Daten speichern darf.",
       "title": "Imposter",
       "description": "Finde den Imposter, bevor er untertaucht.",
       "rules": "Regeln: Normale Spieler erhalten ein Wort. Der Imposter erhält ein Hinweiswort. Diskutiert und findet den Imposter.",
@@ -437,6 +438,7 @@
       "setup": {
         "title": "Imposter Setup",
         "imposter_count": "Anzahl der Imposter",
+        "imposter_count_auto": "Passt sich der Spielerzahl an",
         "timer_length": "Timer",
         "minutes": "Minuten",
         "seconds": "Sekunden",
@@ -652,7 +654,7 @@
       "longo_short_desc": "Weiße Summe = Glückszahl ➔ Freies Kreuz in Reihe mit wenigsten Kreuzen",
       "lucky_numbers": "Glückszahlen",
       "chains_title": "Ketten-Modus:",
-      "chains_desc": "Verbundene Ketten (🔗1 bis 🔗6) kreuzen beim Markieren sofort das Partnerfeld in der anderen Reihe mit an!",
+      "chains_desc": "Verbundene Ketten (🔗1 bis 🔗6) kreuzen beim Markieren sofort das Partnerfeld in der anderen Reihe mit an.",
       "rules": {
         "default": {
           "crossing": "Kreuze von links nach rechts setzen. Die Summe der weißen Würfel darf überall genutzt werden, der Farbwürfel nur in der passenden Zeile.",
@@ -1577,6 +1579,7 @@
       "players_title": "Mitspieler",
       "add_player_placeholder": "Neuer Spielername...",
       "start_session": "Spiel starten",
+      "too_many_players": "Höchstens {{max}} Personen können dieses Spiel spielen. Zum Starten Namen entfernen.",
       "round": "Runde",
       "cards_count": "Karten",
       "eliminated": "Ertrunken",
@@ -2488,6 +2491,7 @@
     },
     "updateAvailable": "Eine neue Version ist verfügbar. Zum Fortfahren neu laden.",
     "updateReady": "Eine neue Version ist bereit. Lade sie, wenn es gerade passt.",
+    "storageWriteFailed": "Nicht alles lässt sich speichern: Der Speicher dieses Geräts ist voll oder gesperrt. Nicht Gespeichertes geht verloren, wenn die App neu lädt oder geschlossen wird.",
     "reloadPage": "Neu laden",
     "defaultPlayerName": "Spieler {{no}}",
     "loading": "Wird geladen …",
@@ -2960,6 +2964,10 @@
       "unreachable": "Der Server unter {{url}} ist nicht erreichbar. Prüfe, ob er läuft.",
       "https_hint": "Klappt es weiterhin nicht, öffne die Server-URL einmal in einem neuen Tab (bei einem selbstsignierten Zertifikat die Warnung bestätigen) und versuche es dann erneut.",
       "mixed_content": "Diese https-Seite kann keinen http-Server in deinem Netzwerk erreichen (Mixed Content). Nutze den https-Link des Servers (Cloudflare-Tunnel) oder öffne die App über http."
+    },
+    "setup_link": {
+      "title": "Mit {{host}} verbinden?",
+      "desc": "Dieser Link verbindet die App mit dem Companion-Server unter {{url}}. Ein bereits eingerichteter Server wird ersetzt. Fahre nur fort, wenn du der Person vertraust, von der du den Link hast."
     },
     "library_share": {
       "title": "Bibliothek zwischen zwei Servern teilen",
@@ -3477,6 +3485,7 @@
     "confirmEndGameTitle": "Spiel beenden?",
     "confirmEndGameDesc": "Möchtest du das aktuelle Spiel für alle verbundenen Spieler abbrechen und zum Party-Raum zurückkehren?",
     "confirmEndGameNames": "Das Spiel endet auch für {{names}}.",
+    "confirmReplaceGame": "Das laufende Spiel endet und das neue startet.",
     "confirmEndTitle": "Spiel wirklich beenden?",
     "confirmEndDesc": "Das aktuelle Zeichen-Stille-Post Spiel wird für alle verbundenen Spieler abgebrochen und alle kehren zum Party-Raum zurück.",
     "shareLobby": "Party-Raum teilen",
@@ -4104,6 +4113,7 @@
     "intro": "Öffne auf dem Host-Handy das Spiel und wähle „Auf TV zeigen“. Gib unter „Nexumia-App auf dem TV“ diesen Code ein oder scanne den QR-Code.",
     "codeLabel": "Kopplungscode",
     "waiting": "Warte auf das Host-Handy…",
+    "offline": "Dieser Fernseher erreicht den Kopplungsdienst nicht. Prüfe seine Internetverbindung; danach funktioniert der Code.",
     "newCode": "Neuer Code",
     "openHub": "Spiele-Hub öffnen"
   },
@@ -4148,6 +4158,9 @@
     "queue_drawer": {
       "now_playing": "Läuft gerade",
       "clear": "Leeren",
+      "clear_title": "Warteschlange leeren?",
+      "clear_message_one": "Den {{count}} Song für alle aus der Warteschlange entfernen?",
+      "clear_message_other": "Alle {{count}} Songs für alle aus der Warteschlange entfernen?",
       "up_next_one": "Als Nächstes · {{count}} Song",
       "up_next_other": "Als Nächstes · {{count}} Songs",
       "empty": "Die Warteschlange ist leer",
@@ -4451,7 +4464,9 @@
       "name": "Name",
       "hide_pitch": "Tonhöhe verbergen",
       "new_user": "Neuer Benutzer",
-      "default_name": "Spieler {{n}}"
+      "default_name": "Spieler {{n}}",
+      "delete_title": "Sänger löschen?",
+      "delete_message": "„{{name}}“ löschen? Frühere Ergebnisse bleiben in der Song-Historie, zählen aber nicht mehr zu diesem Sänger."
     },
     "youtube_dialog": {
       "title": "Video / Audio ändern",
