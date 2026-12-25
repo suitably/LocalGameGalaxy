@@ -5,6 +5,7 @@ import { AreaSymbol } from '../../components/brand/AreaSymbol';
 import type { AreaDefinition } from '../../lib/areas';
 import { onHover } from '../../lib/hover';
 import { HubGameIcon, type HubGame } from './HubGameIcon';
+import { transitionOf } from '../../lib/motion';
 
 interface HubGameCardProps {
   game: HubGame;
@@ -34,7 +35,7 @@ export const HubGameCard: React.FC<HubGameCardProps> = ({
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        transition: 'transform 150ms, border-color 150ms',
+        transition: transitionOf(['transform', 'border-color']),
         ...onHover({ transform: 'translateY(-2px)', borderColor: fill }),
         '&:active': { transform: 'translateY(0)' },
       }}

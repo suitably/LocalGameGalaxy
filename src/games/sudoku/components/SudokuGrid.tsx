@@ -7,6 +7,7 @@ import { alpha, Box, Typography, useTheme } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { SudokuGridData } from '../logic/types';
 import { onHover } from '../../../lib/hover';
+import { transitionOf } from '../../../lib/motion';
 
 interface SudokuGridProps {
   grid: SudokuGridData;
@@ -161,7 +162,7 @@ export const SudokuGrid: React.FC<SudokuGridProps> = ({
                 borderRight,
                 borderBottom,
                 cursor: 'pointer',
-                transition: 'background-color 0.1s ease',
+                transition: transitionOf(['background-color']),
                 ...onHover({
                   filter: 'brightness(1.2)',
                 }),

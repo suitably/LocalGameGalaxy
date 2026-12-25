@@ -20,6 +20,7 @@ import { hueForPieceColor, PIECE_HUES, pieceColorForHue, singerColor } from '../
 import type { UserProfile } from '../types';
 import { PlayerAvatar } from '../../../components/common/PlayerAvatar';
 import { onHover } from '../../../lib/hover';
+import { transitionOf } from '../../../lib/motion';
 
 interface UserProfilesManagerProps {
   profiles: UserProfile[];
@@ -109,7 +110,7 @@ export const UserProfilesManager: React.FC<UserProfilesManagerProps> = ({
                   bgcolor: singerColor(profile.hue),
                   cursor: 'pointer',
                   border: '2px solid white',
-                  transition: 'transform 0.2s',
+                  transition: transitionOf(['transform']),
                   ...onHover({ transform: 'scale(1.1)' }),
                 }}
                 role="button"
