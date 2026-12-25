@@ -121,8 +121,11 @@ export function useTabletopSync({
 
   /** Host: sends the whole table as it is now. */
   const sendSnapshot = useCallback(async () => {
-    const out = await hands.outgoingSnapshot(gameRef.current);
-    broadcastActionRef.current({ type: 'STATE_SNAPSHOT', ...out, seq: seqRef.current ?? 0 });
+    // Read together before the await: a change while sealing must not raise only the number.
+    const table = gameRef.current;
+    const seq = seqRef.current ?? 0;
+    const out = await hands.outgoingSnapshot(table);
+    broadcastActionRef.current({ type: 'STATE_SNAPSHOT', ...out, seq });
   }, [hands]);
 
   /** Non-host: asks the host for a snapshot, with the seat key so it can seal this hand. */
