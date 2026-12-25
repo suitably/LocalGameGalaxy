@@ -1,5 +1,6 @@
 import { type SongMeta, type Song } from '../db';
 import { melodiqFetch } from '../api/melodiqFetch';
+import { withHelperToken } from '../gameplay/logic/mediaUrls';
 import { getYouTubeVideoId } from '../gameplay/youtubeApi';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import type { SongScore } from '../../../lib/companion/songScoresApi';
@@ -19,6 +20,13 @@ export const getHelperConfig = (): HelperConfig => ({
   token: storage.get(STORAGE_KEYS.HELPER_TOKEN, ''),
   enabled: isHelperActive(),
 });
+
+/** USDB number of a server song: in its download `source` (a string there), or on a passed-on entry. */
+function usdbIdOf(s: Record<string, unknown>): number | undefined {
+  const source = s.source as { usdbId?: unknown } | string | null | undefined;
+  const raw = (typeof source === 'object' ? source?.usdbId : undefined) ?? s.usdbId;
+  return Number(raw) || undefined;
+}
 
 /**
  * Processes raw server song entries into normalized SongMeta array.
@@ -55,21 +63,9 @@ export function processServerSongs(
           }
         }
         if (url.startsWith('/media')) {
-          let final = `${cleanHelperUrl}${url}`;
-          if (token && !final.includes('token=')) {
-            final += (final.includes('?') ? '&' : '?') + `token=${token}`;
-          }
-          return final;
+          return withHelperToken(`${cleanHelperUrl}${url}`, token);
         }
-        if (
-          url.startsWith(cleanHelperUrl) &&
-          url.includes('/media') &&
-          token &&
-          !url.includes('token=')
-        ) {
-          return url + (url.includes('?') ? '&' : '?') + `token=${token}`;
-        }
-        return url;
+        return url.startsWith(cleanHelperUrl) ? withHelperToken(url, token) : url;
       }
       return undefined;
     };
@@ -132,7 +128,7 @@ export function processServerSongs(
       album: typeof s.album === 'string' ? s.album : undefined,
       hasCover: typeof s.hasCover === 'boolean' ? s.hasCover : Boolean(coverUrl || coverThumbnail),
       hasVideo: typeof s.hasVideo === 'boolean' ? s.hasVideo : Boolean(rawVideo || ytId),
-      usdbId: typeof s.usdbId === 'number' ? s.usdbId : undefined,
+      usdbId: usdbIdOf(s),
       txtPath: typeof s.txtPath === 'string' ? s.txtPath : undefined,
       scores: Array.isArray(s.scores) ? (s.scores as SongScore[]) : undefined,
     };
@@ -180,10 +176,11 @@ export async function saveServerSongsToCache(helperUrl: string, songs: unknown[]
 
 /**
  * Fetches fresh songs list from server: karaoke songs and, since #604, songs with sheet music only
- * (`?all=1`; folders with neither are left out).
+ * (`?all=1`; folders with neither are left out). Without `.txt` texts (`txt=0`, #1446), which
+ * `fetchServerSongDetails` brings for the one song that is opened.
  */
 export async function fetchServerSongs(): Promise<Record<string, unknown>[]> {
-  const data = await melodiqFetch('/api/songs?all=1');
+  const data = await melodiqFetch('/api/songs?all=1&txt=0');
   return Array.isArray(data) ? data.filter(isSingableServerSong) : [];
 }
 

@@ -19,7 +19,10 @@ import type { KnisterPlayer } from '../logic/types';
 interface KnisterGameOverModalProps {
   open: boolean;
   players: KnisterPlayer[];
+  /** This device's record (`useKnisterHighScore`). */
   highScore: number;
+  /** The total that counts for this device's record; `null` for a device without a sheet. */
+  ownScore: number | null;
   onNewGame: () => void;
   onClose: () => void;
 }
@@ -28,6 +31,7 @@ export const KnisterGameOverModal: React.FC<KnisterGameOverModalProps> = ({
   open,
   players,
   highScore,
+  ownScore,
   onNewGame,
   onClose,
 }) => {
@@ -41,9 +45,7 @@ export const KnisterGameOverModal: React.FC<KnisterGameOverModalProps> = ({
     (r) => r.scores.totalScore,
   );
 
-  const winner = rankedPlayers[0]?.item;
-  const isNewHighScore =
-    winner && winner.scores.totalScore >= highScore && winner.scores.totalScore > 0;
+  const isNewHighScore = ownScore !== null && ownScore >= highScore && ownScore > 0;
 
   return (
     <Dialog

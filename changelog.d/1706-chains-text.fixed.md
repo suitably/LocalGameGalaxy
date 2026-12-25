@@ -1,0 +1,1 @@
+- **Color Rows** (#1706): the English text of the "Connected — Chains" sheet names the chain links 1 to 6, as on the sheet and in the German text.
