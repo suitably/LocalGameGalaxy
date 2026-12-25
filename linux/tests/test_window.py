@@ -237,3 +237,54 @@ def test_a_running_state_without_a_server_process_is_not_polled():
         assert not monitor.available and not monitor.polling
     finally:
         window.destroy()
+
+
+def _address_window(tmp_path, monkeypatch, address):
+    """A window whose server runs while the device has `address[0]`."""
+    from ludus.server import links
+
+    monkeypatch.setattr(links, "lan_address", lambda: address[0])
+    window, supervisor = _rooms_window(tmp_path, monkeypatch, iter([True] * 3), _HELPER)
+    return window, supervisor
+
+
+def test_the_address_follows_the_network_while_the_server_runs(tmp_path, monkeypatch):
+    address = [""]
+    window, _ = _address_window(tmp_path, monkeypatch, address)
+    row = window._address
+    assert not row.get_visible()
+
+    address[0] = "192.168.1.7"  # the Wi-Fi connects
+    Gio.NetworkMonitor.get_default().emit("network-changed", True)
+    spin_until(row.get_visible)
+    assert row.get_subtitle() == "http://192.168.1.7:8080"
+
+    address[0] = "10.0.0.4"  # another Wi-Fi
+    window._network.emit("changed")
+    assert row.get_visible()
+    assert row.get_subtitle() == "http://10.0.0.4:8080"
+
+    address[0] = ""  # flight mode
+    window._network.emit("changed")
+    assert not row.get_visible()
+
+
+def test_the_address_is_read_again_when_the_window_becomes_active(tmp_path, monkeypatch):
+    """A new address in the same network need not send a network signal."""
+    address = ["192.168.1.7"]
+    window, _ = _address_window(tmp_path, monkeypatch, address)
+    assert window._address.get_subtitle() == "http://192.168.1.7:8080"
+
+    address[0] = "192.168.1.8"
+    window.notify("is-active")
+
+    assert window._address.get_subtitle() == "http://192.168.1.8:8080"
+
+
+def test_a_network_change_shows_no_address_while_the_server_is_stopped(tmp_path, monkeypatch):
+    window, supervisor = _address_window(tmp_path, monkeypatch, ["192.168.1.7"])
+    supervisor._set(State.STOPPED, "")
+
+    window._network.emit("changed")
+
+    assert not window._address.get_visible()

@@ -15,6 +15,9 @@ finish-args:
   - --device=dri
   # The server is reached by the phones in the room and downloads songs.
   - --share=network
+  # The address for other devices follows the network: the portal may not
+  # report a switch from one network to another, NetworkManager does.
+  - --system-talk-name=org.freedesktop.NetworkManager
   # The song library, default <Music>/Party Games.
   - --filesystem=xdg-music
 cleanup:
