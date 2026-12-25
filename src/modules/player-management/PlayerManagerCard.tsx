@@ -81,7 +81,9 @@ export const PlayerManagerCard: React.FC<PlayerManagerCardProps> = ({
           <TextField
             size="small"
             fullWidth
+            label={t('lobby.playerName')}
             placeholder={displayPlaceholder}
+            slotProps={{ inputLabel: { shrink: true } }}
             value={newPlayerName}
             onChange={(e) => setNewPlayerName(e.target.value)}
             onKeyDown={(e) => {
