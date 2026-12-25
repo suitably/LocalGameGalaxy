@@ -4,6 +4,7 @@ import { Avatar, Box, Chip, Typography } from '@mui/material';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEventsRounded';
 import StarIcon from '@mui/icons-material/StarRounded';
 import { RankedPlayerRow } from '../../../../components/games/RankedPlayerList';
+import { useIsPhone } from '../../../../hooks/useBreakpoint';
 import { pieceColorForHue } from '../../logic/singerColor';
 import type { ScoreBoardPlayer } from '../logic/scoreBoardRanking';
 
@@ -17,6 +18,7 @@ const tabularNums = { fontVariantNumeric: 'tabular-nums' } as const;
 /** One singer's row in the session ranking; the winner is marked by trophy, size and a primary outline. */
 export const ScoreBoardSessionRow: React.FC<ScoreBoardSessionRowProps> = ({ player, rank }) => {
   const { t } = useTranslation();
+  const isPhone = useIsPhone();
   const isWinner = rank === 1;
   const pieceKey = pieceColorForHue(player.config.hue);
 
@@ -65,7 +67,16 @@ export const ScoreBoardSessionRow: React.FC<ScoreBoardSessionRowProps> = ({ play
       }
       detail={
         <>
-          {player.isNewRecord && (
+          {player.isNewRecord && isPhone && (
+            // No room for the words beside trophy, avatar and score (#1398): the star carries them
+            <StarIcon
+              role="img"
+              aria-hidden={false}
+              titleAccess={t('melodiq.scoreboard.personal_best')}
+              sx={{ color: 'primary.text', display: 'block' }}
+            />
+          )}
+          {player.isNewRecord && !isPhone && (
             <Chip
               icon={<StarIcon sx={{ fontSize: '1rem !important' }} />}
               label={t('melodiq.scoreboard.personal_best')}
