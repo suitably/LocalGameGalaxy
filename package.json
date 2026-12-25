@@ -81,7 +81,7 @@
     "@mui/icons-material": "7.3.11",
     "@mui/material": "7.3.11",
     "bittorrent-tracker": "11.2.3",
-    "bson": "7.4.0",
+    "bson": "8.0.0",
     "capacitor-plugin-safe-area": "5.0.1",
     "dexie": "4.4.7",
     "dexie-react-hooks": "4.4.0",
