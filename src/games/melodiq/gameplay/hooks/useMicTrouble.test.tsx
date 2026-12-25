@@ -73,7 +73,7 @@ it('can be put away', async () => {
 it('shows a phone its own microphone and a TV nothing', async () => {
   const players = [singer('Ada')];
   await failStart(players[0]);
-  const engine = { micFailure: 'unavailable', retryMic: vi.fn() };
+  const engine = { micFailure: 'unavailable', retryMic: vi.fn(), setMicOff: vi.fn() };
   const show = (role: SessionRole) =>
     act(async () =>
       root.render(
@@ -86,6 +86,10 @@ it('shows a phone its own microphone and a TV nothing', async () => {
   expect(host.textContent).toContain('you unavailable');
   await act(async () => button('retry').click());
   expect(engine.retryMic).toHaveBeenCalledTimes(1);
+
+  // the phone watches from here on; its mic off is what tells the host to hide the lane
+  await act(async () => button('dismiss').click());
+  expect(engine.setMicOff).toHaveBeenCalledWith(true);
 
   await show({ kind: 'mirror', tvLayout: true });
   expect(host.textContent).toBe('');

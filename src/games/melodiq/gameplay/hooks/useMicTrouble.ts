@@ -9,6 +9,8 @@ export interface MicTrouble {
   /** The singers without a working microphone; null on a phone (it is its own). */
   names: string | null;
   retry: () => void;
+  /** "Continue without": a phone's mic goes off, so its lane leaves the host and it can rejoin. */
+  giveUp?: () => void;
 }
 
 /**
@@ -31,7 +33,12 @@ export function useMicTrouble(players: PlayerRuntime[], role: SessionRole): MicT
 
   if (isClient) {
     if (!phone.micFailure) return null;
-    return { failure: phone.micFailure, names: null, retry: phone.retryMic };
+    return {
+      failure: phone.micFailure,
+      names: null,
+      retry: phone.retryMic,
+      giveUp: () => phone.setMicOff(true),
+    };
   }
   const failed = isPassive ? [] : players.filter((p) => p.micFailure);
   const failure = failed[0]?.micFailure;

@@ -11,7 +11,11 @@ export const MicFailedNotice: React.FC<{ trouble: MicTrouble }> = ({ trouble }) 
   const { t } = useTranslation();
   const [isDismissed, setIsDismissed] = useState(false);
   if (isDismissed) return null;
-  const { failure, names, retry } = trouble;
+  const { failure, names, retry, giveUp } = trouble;
+  const dismiss = () => {
+    setIsDismissed(true);
+    giveUp?.();
+  };
   return (
     <Box
       sx={{
@@ -33,7 +37,7 @@ export const MicFailedNotice: React.FC<{ trouble: MicTrouble }> = ({ trouble }) 
           <Button color="inherit" variant="outlined" onClick={retry} sx={buttonSx}>
             {t('melodiq.mic_failed.retry')}
           </Button>
-          <Button color="inherit" onClick={() => setIsDismissed(true)} sx={buttonSx}>
+          <Button color="inherit" onClick={dismiss} sx={buttonSx}>
             {t('melodiq.mic_failed.dismiss')}
           </Button>
         </Box>
