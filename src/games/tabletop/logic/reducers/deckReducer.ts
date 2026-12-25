@@ -43,6 +43,7 @@ export function placeCardInDeck(
 
   widgets[cardId] = {
     ...card,
+    parent: undefined,
     inPile: true,
     pileId: deck.id,
     faceUp: deck.faceUp ?? false,
@@ -114,6 +115,8 @@ export function deckReducer(state: TabletopGameState, action: DeckAction): Table
 
       let nextX = deck.x + deck.width + 16;
       let nextY = deck.y;
+      /** The holder the card goes into: `childIds` and `parent` always change together. */
+      let parent: string | undefined;
 
       if (action.payload.position) {
         nextX = action.payload.position.x;
@@ -125,6 +128,7 @@ export function deckReducer(state: TabletopGameState, action: DeckAction): Table
           ...holder,
           childIds: [...holder.childIds, drawnCardId],
         };
+        parent = holder.id;
         const spread = Math.min(30, (holder.width - 40) / Math.max(1, childIndex + 1));
         nextX = holder.x + 10 + childIndex * spread;
         nextY = holder.y + 10;
@@ -150,13 +154,14 @@ export function deckReducer(state: TabletopGameState, action: DeckAction): Table
             };
           }
 
-          applyLayout(widgets, layoutHand(handHolder, updatedChildIds, widgets));
+          applyLayout(widgets, layoutHand(handHolder, updatedChildIds, widgets), handHolder.id);
         } else {
           nextX = Math.round(state.game.table.width / 2 - cardWidth / 2);
           nextY = Math.round(state.game.table.height - cardHeight - 30);
           if (card) {
             widgets[drawnCardId] = {
               ...card,
+              parent: undefined,
               x: nextX,
               y: nextY,
               inPile: false,
@@ -177,6 +182,7 @@ export function deckReducer(state: TabletopGameState, action: DeckAction): Table
           : DRAWN_Z;
         widgets[drawnCardId] = {
           ...card,
+          parent,
           x: nextX,
           y: nextY,
           inPile: false,
