@@ -170,6 +170,7 @@ The `useTTS` hook in `src/games/werewolf/hooks/` provides narrator voice during 
 - **Skipping a lost phone:** `SKIP_PLAYER` (`components/room/RoomSkip.tsx`). By day the host picks one of `view.waiting` (unread role card, not ready, no vote; a skipped voter abstains). At night `waiting` is empty and the host skips the current call without learning the role or player; a pack vote closes with the picks already made. A skipped hunter loses the shot.
 - **Roles:** `ROOM_ROLES` = villager, werewolf, seer, witch, hunter, cupid, guardian, little girl, wise, angel. Other roles and custom roles stay pass-and-play only (their views read roles from the table or need more than one turn per night). Each special role is dealt at most once.
 - **Narrator:** the host device speaks (`useTTS`): nightfall, each called role, the morning with the deaths, the vote, the hunter. With "this device only narrates" the host gets no role and shows the table (a TV or game master).
+- **News (#1640):** `WerewolfRoomState.news` keeps the result of the last vote and the hunters' shots (`deaths`: the target, then the lovers who died with it; empty: nobody). Every view gets it; `RoomNewsList` shows it in the next phase (hunter's shot, night, day) and the narrator says the latest item. It is emptied when a vote starts and when the night ends.
 - **Setup:** `components/room/RoomSetup.tsx` reuses `useWerewolfSetup` (with `allowedRoles`), `RoleSelectionGrid` (`only`) and `WerewolfCountStepper`; the settings are shared with pass-and-play (`WEREWOLF_SETTINGS`).
 
 ---
