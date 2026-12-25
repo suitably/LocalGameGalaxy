@@ -1,1 +1,1 @@
-- **Draw pot: a server failure is no longer reported as a wrong request** (#1746): when the pot store fails (disk full, storage error), the API answers `500 { error: "unavailable" }` and logs the reason instead of `400 invalid`; a body over 64 KB gets 413.
+- **Draw pot: server failures are logged** (#1746): when the pot store fails (disk full, Durable Object error), the server writes the reason to its log and answers `503 { error: "unavailable" }`; any other server error answers 500 instead of `400 invalid`, and a body over 64 KB gets 413.

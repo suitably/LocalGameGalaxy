@@ -28,6 +28,7 @@ test('relay audit', async (t) => {
         !mallory || mallory.isHost === false,
         "Mallory is listed as a host of Alice's room",
       );
+      assert.strictEqual(body.hostId, 'alice', 'the answer names the real host (#1805)');
     },
   );
 

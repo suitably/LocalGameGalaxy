@@ -1,0 +1,1 @@
+- **Workshop proxy of the website** (#1780): files and images from Steam and imgur can no longer act as a page of the app (`nosniff`, sandbox policy, no SVG), and the size limits also hold when the host names no length.

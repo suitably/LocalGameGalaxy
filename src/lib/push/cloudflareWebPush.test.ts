@@ -137,6 +137,18 @@ describe('web push sender (cloudflare/webPushSend.ts)', () => {
     expect(at({ url: '/#/games/storyteller' })?.payload.url).toBe(`${site}/#/games/storyteller`);
   });
 
+  it('keeps an icon of this site and drops one from any other host', () => {
+    const icon = (value: unknown) =>
+      parseSendRequest({ ...valid, icon: value }, site)?.payload.icon;
+    expect(icon('/pwa/icon_full.png')).toBe(`${site}/pwa/icon_full.png`);
+    expect(icon(`${site}/pwa/icon_full.png`)).toBe(`${site}/pwa/icon_full.png`);
+    const foreign = ['//example.org/x.png', '/\\example.org/x.png', 'https://example.org/x.png'];
+    for (const value of [...foreign, 'data:image/png;base64,AA', 'https://', 5, undefined])
+      expect(icon(value)).toBeUndefined();
+    // Its path alone would be read as another host.
+    expect(icon('/.//example.org/x.png')).toBe(`${site}//example.org/x.png`);
+  });
+
   it('is off without VAPID keys', async () => {
     const res = await handlePush(new Request(`${site}/api/push/vapid-public-key`), {});
     expect(res.status).toBe(503);

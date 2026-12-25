@@ -106,7 +106,8 @@ export const commandValue = (data: Record<string, unknown>): Record<string, unkn
 export interface RemoteCommandHostDeps {
   /** Hands a command to the TV window, or runs it on the host when no TV is connected. */
   forward: (command: RemoteCommandName, value: unknown) => void;
-  playCalibrationBeep: () => void;
+  /** Plays the beep the phone with this device id asked for. */
+  playCalibrationBeep: (deviceId: string) => void;
   /** The host's own id; its own events are ignored. */
   selfId: string;
   /** Role of a device id (`getRoleForDevice`); called with the transport-stamped `from` only. */
@@ -129,7 +130,7 @@ export function handleRemoteCommandEvent(data: unknown, deps: RemoteCommandHostD
     // The phone's calibrator sends CALIBRATE_PLAY_BEEP; forwarded, nothing handled it
     case 'CALIBRATE_BEEP':
     case 'CALIBRATE_PLAY_BEEP':
-      deps.playCalibrationBeep();
+      deps.playCalibrationBeep(event.from);
       return;
     default:
       deps.forward(event.command, event.value);

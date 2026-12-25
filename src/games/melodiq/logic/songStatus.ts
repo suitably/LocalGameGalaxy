@@ -67,7 +67,8 @@ export function findActiveJob<J extends JobLike>(
       ((song.id && j.songId === song.id) ||
         (song.jobId && j.jobId === song.jobId) ||
         (safeName && j.safeName === safeName) ||
-        (song.usdbId && j.usdbId === song.usdbId)),
+        // a job carries the number as a string, a library song as a number
+        (song.usdbId && String(j.usdbId) === String(song.usdbId))),
   );
   return active?.find((j) => aiJobKind(j.type) !== null) ?? active?.[0];
 }

@@ -4,7 +4,8 @@
  *
  * - POST   /api/drawpot                 create → `{ id, adminKey, expiresAt }`
  * - GET    /api/drawpot/:id?participant= public view (+ this participant's draws)
- * - POST   /api/drawpot/:id/draw         `{ participantId, identityId? }` → `{ draw, pot }`
+ * - POST   /api/drawpot/:id/draw         `{ participantId, identityId?, requestId? }` → `{ draw, pot }`;
+ *   the same `requestId` again returns the same draw
  * - GET    /api/drawpot/:id/admin        host view (header `X-Admin-Key`)
  * - POST   /api/drawpot/:id/admin        `{ action: 'reset' | 'close' | 'reopen' }` (host)
  * - DELETE /api/drawpot/:id              delete the pot (host)
@@ -62,7 +63,7 @@ export async function sha256(value: string): Promise<string> {
 export const runOp = (state: DrawPotState | null, op: DrawPotOp): OpResult =>
   applyOp(state, op, Date.now(), cryptoRandomInt);
 
-/** The request itself is wrong; any other error is a failure of the backend. */
+/** The request itself is wrong; any other error is a fault of the server. */
 class RequestError extends Error {
   readonly status: 400 | 413;
 
@@ -89,8 +90,18 @@ async function readBody(request: Request): Promise<Record<string, unknown>> {
   return body as Record<string, unknown>;
 }
 
+/** Runs the operation; a storage that fails is logged and answers 503, which says nothing about the pot. */
+async function execute(exec: PotExecutor, potId: string, op: DrawPotOp) {
+  try {
+    return await exec(potId, op);
+  } catch (err) {
+    console.error('[DrawPot]', op.op, potId, err);
+    return { status: 503, body: { error: 'unavailable' } };
+  }
+}
+
 async function call(exec: PotExecutor, potId: string, op: DrawPotOp): Promise<Response> {
-  const { status, body } = await exec(potId, op);
+  const { status, body } = await execute(exec, potId, op);
   return jsonResponse(status, body);
 }
 
@@ -102,7 +113,7 @@ async function create(exec: PotExecutor, request: Request): Promise<Response> {
   for (let attempt = 0; attempt < 3; attempt++) {
     const id = randomToken(10);
     const state = createState(id, input, hash, Date.now(), cryptoRandomInt);
-    const res = await exec(id, { op: 'create', state });
+    const res = await execute(exec, id, { op: 'create', state });
     if (res.status === 201) return jsonResponse(201, { id, adminKey, expiresAt: state.expiresAt });
   }
   return jsonResponse(503, { error: 'unavailable' });
@@ -141,7 +152,12 @@ export async function handleDrawPotRequest(request: Request, exec: PotExecutor):
         return jsonResponse(400, { error: 'invalid', message: 'participantId' });
       const identityId =
         typeof body.identityId === 'string' ? body.identityId.slice(0, 8) : undefined;
-      return await call(exec, potId, { op: 'draw', participantId: body.participantId, identityId });
+      return await call(exec, potId, {
+        op: 'draw',
+        participantId: body.participantId,
+        identityId,
+        requestId: isParticipantId(body.requestId) ? body.requestId : undefined,
+      });
     }
     if (sub === 'admin' && request.method === 'GET')
       return await call(exec, potId, { op: 'admin-view', adminKeyHash: await adminHash() });
