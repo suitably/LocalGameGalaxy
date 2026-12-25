@@ -96,6 +96,12 @@ const createIdbStoreOperations = (openDatabase: OpenDatabase) => {
     callback: (store: IDBObjectStore, transaction: IDBTransaction) => Promise<T> | T,
   ): Promise<T> => runWithStore(openDatabase, storeName, mode, callback);
 
+  const withStores = <T>(
+    storeNames: string[],
+    mode: IDBTransactionMode,
+    callback: (transaction: IDBTransaction) => Promise<T> | T,
+  ): Promise<T> => runWithStores(openDatabase, storeNames, mode, callback);
+
   const getAll = <T>(
     storeName: string,
     indexName?: string,
@@ -145,6 +151,7 @@ const createIdbStoreOperations = (openDatabase: OpenDatabase) => {
 
   return {
     withStore,
+    withStores,
     getAll,
     getByKey,
     putItem,
@@ -221,6 +228,7 @@ export const createDatabaseExports = (
   return {
     openDatabase,
     withStore: ops.withStore,
+    withStores: ops.withStores,
     getAll: ops.getAll,
     getByKey: ops.getByKey,
     putItem: ops.putItem,

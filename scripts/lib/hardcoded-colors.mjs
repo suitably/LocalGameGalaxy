@@ -1,6 +1,6 @@
 /**
  * Detection of hard-coded colours in component source (DESIGN.md §2: components use theme tokens).
- * Counts hex literals and non-black rgb()/rgba() calls inside string and template literals only,
+ * Counts hex literals, non-black rgb()/rgba() calls and hsl()/hsla() calls inside string and template literals only,
  * so comments, JSX text (`&#123;`) and identifiers are never matched.
  */
 
@@ -31,6 +31,9 @@ function isUrlRef(text, index) {
   return text.slice(Math.max(0, index - 4), index) === 'url(';
 }
 
+/** Any `hsl()` call, also one built from a variable; singer colours come from `singerColor()`. */
+const HSL_RE = /\bhsla?\(/gi;
+
 /**
  * @param {string} text content of one string/template literal chunk
  * @returns {number}
@@ -44,7 +47,7 @@ function countInString(text) {
     const isBlack = [m[1], m[2], m[3]].every((v) => parseFloat(v) === 0);
     if (!isBlack) count += 1;
   }
-  return count;
+  return count + [...text.matchAll(HSL_RE)].length;
 }
 
 // No `}`: after a block or a JSX expression attribute a `/` is not a regex.
@@ -160,7 +163,7 @@ export function extractStringLiterals(src) {
 
 /**
  * @param {string} source file content
- * @returns {number} hex literals plus non-black rgb()/rgba() calls inside string literals
+ * @returns {number} hex literals plus non-black rgb()/rgba() and hsl() calls inside string literals
  */
 export function countHardcodedColors(source) {
   return extractStringLiterals(source).reduce((sum, text) => sum + countInString(text), 0);
