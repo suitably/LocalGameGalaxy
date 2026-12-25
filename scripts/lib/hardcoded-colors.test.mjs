@@ -51,3 +51,12 @@ test('counts literal and interpolated hsl() calls', () => {
     2,
   );
 });
+
+test('JSX closing and self-closing tags do not hide the rest of their line', () => {
+  const lines = [
+    "const el = cond ? <b>x</b> : <span style={{ color: '#ff0000' }}>y</span>;",
+    "<Stack><Typography>hi</Typography><Box sx={{ bgcolor: '#123456' }} /></Stack>",
+    "<Box n={1} /><Box sx={{ color: '#123456' }} />",
+  ];
+  for (const line of lines) assert.equal(countHardcodedColors(line), 1, line);
+});

@@ -1,0 +1,1 @@
+- **Manual release runs build the tag** (#1477): `release.yml` checks out the entered tag in every job (Docker images included), runs the version check for manual runs too, rejects values that are not `vX.Y.Z` and no longer puts the input into the script text. Release builds no longer move the signaling image's `latest`.
