@@ -161,6 +161,7 @@ export const ServerAdminPanel: React.FC = () => {
               fullWidth
               variant="outlined"
               placeholder="https://nexumia.de"
+              slotProps={{ htmlInput: { 'aria-label': t('server.admin.webapp_url') } }}
             />
           </Box>
 
