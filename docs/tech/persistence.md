@@ -105,3 +105,7 @@ Rules:
 | Draw pots              | `DRAWPOT_DIR`, else `drawpots/` next to `CONFIG_PATH`, else the data folder `drawpots` (`plugins/drawpot/index.ts`); one `<potId>.json` per pot (entries, draws with device ids, SHA-256 of the admin key), deleted 60 days after creation                                                                                                                                                                                               |
 
 Apart from draw pots (names the host typed in, device ids of who drew) the server stores no player data. Song media and stems must never be committed (`server/music/` is git-ignored).
+
+**Table states (#538)** lie in `.states/` of the first tabletop folder (`plugins/tabletop/services/saveStore.ts`): `saves/<id>.json` with the whole game state, `saves-meta/<id>.json` with only name, owner and time, and `templates/<gameId>.json`. Lists read the small meta files (#1536); a missing one, or one whose size and time do not match the save file, is written again from the save.
+
+**Replacing a file:** use `writeFileAtomic` (`server/src/utils/atomicWrite.ts`: temp file + rename), so a crash or a concurrent read never meets half a file (#1745). Saves, templates, saved games, `song.json` and bar marks go through it.
