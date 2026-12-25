@@ -43,8 +43,8 @@ describe('reloadOnceForChunkError', () => {
   it('leaves the app alone while offline and reloads once connected (#1718)', () => {
     const reload = vi.fn();
     vi.stubGlobal('window', { location: { reload } });
-    // The reload time has to be storable (#1460), and this environment has no sessionStorage.
-    vi.stubGlobal('sessionStorage', { getItem: () => null, setItem: () => {} });
+    // Without a store the reload is refused: it could not be remembered.
+    vi.stubGlobal('sessionStorage', { getItem: () => null, setItem: vi.fn() });
     vi.stubGlobal('navigator', { onLine: false });
     expect(reloadOnceForChunkError(1000)).toBe(false);
     expect(reload).not.toHaveBeenCalled();
