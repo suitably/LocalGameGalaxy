@@ -58,7 +58,8 @@ export const isWerewolf = (player: Player, allRoles?: RoleDefinition[]): boolean
 };
 
 /**
- * Returns `true` if a **role ID** is classified as a Werewolf-aligned role.
+ * Returns `true` if a **role ID** is a werewolf from the start. The Wolfdog is not: it only
+ * becomes one by its choice in the first night.
  *
  * Unlike `isWerewolf()`, this operates on the role definition rather than a
  * player instance, so infection and runtime camp choices are not considered.
@@ -72,11 +73,6 @@ export const isWerewolf = (player: Player, allRoles?: RoleDefinition[]): boolean
 export const isWerewolfRole = (roleId: Role, allRoles: RoleDefinition[]): boolean => {
   // Fast path for standard roles
   if (roleId === 'WEREWOLF' || roleId === 'BLACK_WEREWOLF' || roleId === 'WHITE_WEREWOLF') {
-    return true;
-  }
-
-  // Wolfdog can be a werewolf
-  if (roleId === 'WOLFDOG') {
     return true;
   }
 
