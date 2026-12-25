@@ -978,6 +978,7 @@
           "more": "Weiter üben",
           "track": "Spur",
           "stars": "Sterne",
+          "partial": "Nicht gewertet: mittendrin eingestiegen",
           "mode": "Modus",
           "accuracy": "Genau",
           "score": "Punkte",
@@ -1543,6 +1544,12 @@
       "tricks_label": "Stiche",
       "continue_to_tricks": "Ansagen fixieren & Runde spielen",
       "complete_round": "Runde abschließen",
+      "ohell_problem": {
+        "missingBid": "Für alle eine Ansage eintragen, auch 0.",
+        "range": "Jede Zahl muss zwischen 0 und {{max}} liegen.",
+        "trickSum": "Die Stiche müssen zusammen {{max}} ergeben.",
+        "hook": "Hakenregel: Die Ansagen dürfen zusammen nicht {{max}} ergeben."
+      },
       "game_finished": "Spiel beendet",
       "score_table": "Punktetabelle",
       "add_round_points": "Rundenpunkte eintragen",
@@ -2994,6 +3001,8 @@
     "scan_to_join": "QR scannen, um anderem Host beizutreten"
   },
   "signaling": {
+    "use_address": "{{address}} verwenden",
+    "address_label": "Serveradresse",
     "title": "Verbindungsserver",
     "restore_defaults": "Standard wiederherstellen",
     "type_backend": "Eigener Server",
@@ -3064,6 +3073,7 @@
     "create_token_button": "Personal Access Token (PAT) auf GitHub erstellen"
   },
   "guessart": {
+    "promptLabel": "Dein Satz",
     "title": "GuessArt",
     "notificationTitle": "GuessArt: Du bist dran",
     "notificationDrawBody": "{{name}}, du bist jetzt an der Reihe zum Zeichnen",

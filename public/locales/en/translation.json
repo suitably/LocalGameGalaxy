@@ -978,6 +978,7 @@
           "more": "Keep practising",
           "track": "Track",
           "stars": "Stars",
+          "partial": "Not counted: joined mid-song",
           "mode": "Mode",
           "accuracy": "Accuracy",
           "score": "Score",
@@ -1543,6 +1544,12 @@
       "tricks_label": "Tricks",
       "continue_to_tricks": "Lock bids & play round",
       "complete_round": "Complete round",
+      "ohell_problem": {
+        "missingBid": "Enter a bid for every player, also 0.",
+        "range": "Each number must be between 0 and {{max}}.",
+        "trickSum": "The tricks must add up to {{max}}.",
+        "hook": "Hook rule: the bids must not add up to {{max}}."
+      },
       "game_finished": "Game finished",
       "score_table": "Score table",
       "add_round_points": "Add round points",
@@ -2994,6 +3001,8 @@
     "scan_to_join": "Scan QR to Join another Host"
   },
   "signaling": {
+    "use_address": "Use {{address}}",
+    "address_label": "Server address",
     "title": "Connection servers",
     "restore_defaults": "Restore defaults",
     "type_backend": "Self-hosted",
@@ -3064,6 +3073,7 @@
     "create_token_button": "Create personal access token (PAT) on GitHub"
   },
   "guessart": {
+    "promptLabel": "Your sentence",
     "title": "GuessArt",
     "notificationTitle": "GuessArt: It's your turn",
     "notificationDrawBody": "{{name}}, it's your turn to draw",
