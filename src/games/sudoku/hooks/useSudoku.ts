@@ -4,6 +4,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { sudokuGenerator } from '../logic/sudokuGenerator';
+import { useSudokuPersistence } from './useSudokuPersistence';
 import { isSudokuStats } from '../logic/persistedStats';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import {
@@ -72,14 +73,7 @@ export function useSudoku(initialDifficulty: SudokuDifficulty = 'medium') {
     return () => clearInterval(timer);
   }, [state.isPaused, state.isCompleted, state.isGameOver]);
 
-  // Persist state
-  useEffect(() => {
-    if (!state.isCompleted && !state.isGameOver) {
-      storage.setJson(STORAGE_KEYS.SUDOKU_STATE, state);
-    } else {
-      storage.remove(STORAGE_KEYS.SUDOKU_STATE);
-    }
-  }, [state]);
+  useSudokuPersistence(state);
 
   // Persist stats
   useEffect(() => {
@@ -219,12 +213,14 @@ export function useSudoku(initialDifficulty: SudokuDifficulty = 'medium') {
     });
   }, []);
 
+  // Not on the whole state: the timer replaces it every second and the numpad is memoized.
+  const { isPaused, isCompleted, isGameOver } = state;
   const undo = useCallback(() => {
-    if (!canUndo(state, history)) return;
+    if (!canUndo({ isPaused, isCompleted, isGameOver }, history)) return;
     const lastMove = history[history.length - 1];
     setHistory((prev) => prev.slice(0, -1));
     setState((prev) => ({ ...prev, grid: applyUndo(prev.grid, lastMove) }));
-  }, [history, state]);
+  }, [history, isPaused, isCompleted, isGameOver]);
 
   const useHint = useCallback(() => {
     setState((prev) => {
