@@ -69,6 +69,8 @@ function MyComponent() {
 2. Use it via `t('namespace.key')`. Do not pass a default string as second argument: the entries in both locale files are the only source of text. Tests that need real strings use `localeT` from `src/lib/testing/localeT.ts`.
 3. Run `npm run check:hygiene` for the parity check.
 
+Ellipsis: write the single character `…`, never three dots. German sets a space before it when a whole word is left out (`Verbinde …`), English does not (`Connecting…`). A fragment that is cut off keeps what belongs to it (`Gerät …{{id}}`).
+
 New game: `scripts/scaffold-game.mjs` adds `games.<id>.title` / `.description` and the first UI strings to both files.
 
 ## 6. Interpolation and Pluralization
