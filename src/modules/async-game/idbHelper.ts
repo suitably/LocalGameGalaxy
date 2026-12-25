@@ -1,3 +1,6 @@
+/** `closed`: a connection from an earlier call that no longer works, so a new one is opened. */
+type OpenDatabase = (closed?: IDBDatabase) => Promise<IDBDatabase>;
+
 export const requestToPromise = <T>(request: IDBRequest<T>): Promise<T> => {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
@@ -29,15 +32,21 @@ export const cursorCollect = <T>(
 
 /** One transaction over several stores: all of the callback's changes are written, or none. */
 export const runWithStores = async <T>(
-  openDb: () => Promise<IDBDatabase>,
+  openDb: OpenDatabase,
   storeNames: string[],
   mode: IDBTransactionMode,
   callback: (transaction: IDBTransaction) => Promise<T> | T,
 ): Promise<T> => {
   const db = await openDb();
+  let transaction: IDBTransaction;
+  try {
+    transaction = db.transaction(storeNames, mode);
+  } catch (error) {
+    // The browser closed the connection (iOS does so in the background, #1578): open it again.
+    if ((error as DOMException | null)?.name !== 'InvalidStateError') throw error;
+    transaction = (await openDb(db)).transaction(storeNames, mode);
+  }
   return new Promise<T>((resolve, reject) => {
-    const transaction = db.transaction(storeNames, mode);
-
     let callbackResult: Promise<T> | T;
     try {
       callbackResult = callback(transaction);
@@ -66,7 +75,7 @@ export const runWithStores = async <T>(
 };
 
 export const runWithStore = <T>(
-  openDb: () => Promise<IDBDatabase>,
+  openDb: OpenDatabase,
   storeName: string,
   mode: IDBTransactionMode,
   callback: (store: IDBObjectStore, transaction: IDBTransaction) => Promise<T> | T,
@@ -75,7 +84,7 @@ export const runWithStore = <T>(
     callback(transaction.objectStore(storeName), transaction),
   );
 
-const createIdbStoreOperations = (openDatabase: () => Promise<IDBDatabase>) => {
+const createIdbStoreOperations = (openDatabase: OpenDatabase) => {
   const withStore = <T>(
     storeName: string,
     mode: IDBTransactionMode,
@@ -144,13 +153,21 @@ const createOpenDatabase = (
   dbName: string,
   dbVersion: number,
   createUpgradeHandler: (event: IDBVersionChangeEvent) => void,
-): (() => Promise<IDBDatabase>) => {
+): OpenDatabase => {
   let openRequestPromise: Promise<IDBDatabase> | null = null;
+  let connection: IDBDatabase | null = null;
+  /** Opens again on the next call, unless that already happened. */
+  const forget = (db: IDBDatabase) => {
+    if (db !== connection) return;
+    connection = null;
+    openRequestPromise = null;
+  };
 
-  return (): Promise<IDBDatabase> => {
+  return (closed) => {
     if (typeof window === 'undefined' || !('indexedDB' in window)) {
       return Promise.reject(new Error('IndexedDB unavailable'));
     }
+    if (closed) forget(closed);
     if (openRequestPromise) {
       return openRequestPromise;
     }
@@ -160,13 +177,24 @@ const createOpenDatabase = (
 
       request.onupgradeneeded = createUpgradeHandler;
       request.onerror = () => reject(request.error || new Error('IndexedDB open failed'));
-      request.onsuccess = () => resolve(request.result);
+      let blocked = false;
+      request.onblocked = () => {
+        blocked = true;
+        reject(new Error(`IndexedDB ${dbName} is blocked by another tab with an older version`));
+      };
+      request.onsuccess = () => {
+        if (blocked)
+          request.result.close(); // nobody waits for it any more
+        else resolve(request.result);
+      };
     })
       .then((db) => {
+        connection = db;
         db.onversionchange = () => {
           db.close();
-          openRequestPromise = null;
+          forget(db);
         };
+        db.onclose = () => forget(db);
         return db;
       })
       .catch((error) => {

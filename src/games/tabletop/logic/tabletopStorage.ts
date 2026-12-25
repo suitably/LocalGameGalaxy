@@ -1,7 +1,12 @@
 /**
  * Tabletop IndexedDB Storage Repository [ID: GAME-TABLETOP-STORAGE]
  */
-import { requestToPromise, runWithStore, cursorCollect } from '../../../modules/async-game';
+import {
+  createDatabaseExports,
+  cursorCollect,
+  requestToPromise,
+  runWithStore,
+} from '../../../modules/async-game';
 import type { TabletopGameDefinition, TabletopGameSummary } from './types';
 
 const DB_NAME = 'galaxy_tabletop_db';
@@ -16,49 +21,32 @@ export const STORE_LOCAL_TEMPLATES = 'local_templates';
 /** Per-device copies of remote images, keyed by URL (#693, `assetCacheStore.ts`); v6. */
 export const STORE_ASSET_CACHE = 'asset_cache';
 
-let dbInstance: IDBDatabase | null = null;
-
-export async function openTabletopDb(): Promise<IDBDatabase> {
-  if (dbInstance) return dbInstance;
-
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(STORE_GAMES)) {
-        const store = db.createObjectStore(STORE_GAMES, { keyPath: 'id' });
-        store.createIndex('name', 'name', { unique: false });
-        store.createIndex('updatedAt', 'updatedAt', { unique: false });
-      }
-      if (!db.objectStoreNames.contains(STORE_SESSIONS)) {
-        db.createObjectStore(STORE_SESSIONS, { keyPath: 'key' });
-      }
-      if (!db.objectStoreNames.contains(STORE_NAMED_SAVES)) {
-        db.createObjectStore(STORE_NAMED_SAVES, { keyPath: 'id' }).createIndex('gameId', 'gameId', {
-          unique: false,
-        });
-      }
-      if (!db.objectStoreNames.contains(STORE_LOCAL_TEMPLATES)) {
-        db.createObjectStore(STORE_LOCAL_TEMPLATES, { keyPath: 'gameId' });
-      }
-      if (!db.objectStoreNames.contains(STORE_ASSET_CACHE)) {
-        db.createObjectStore(STORE_ASSET_CACHE, { keyPath: 'url' });
-      }
-    };
-
-    request.onsuccess = () => {
-      dbInstance = request.result;
-      dbInstance.onversionchange = () => {
-        dbInstance?.close();
-        dbInstance = null;
-      };
-      resolve(dbInstance);
-    };
-
-    request.onerror = () => reject(request.error || new Error('Failed to open galaxy_tabletop_db'));
-  });
-}
+export const { openDatabase: openTabletopDb } = createDatabaseExports(
+  DB_NAME,
+  DB_VERSION,
+  (event) => {
+    const db = (event.target as IDBOpenDBRequest).result;
+    if (!db.objectStoreNames.contains(STORE_GAMES)) {
+      const store = db.createObjectStore(STORE_GAMES, { keyPath: 'id' });
+      store.createIndex('name', 'name', { unique: false });
+      store.createIndex('updatedAt', 'updatedAt', { unique: false });
+    }
+    if (!db.objectStoreNames.contains(STORE_SESSIONS)) {
+      db.createObjectStore(STORE_SESSIONS, { keyPath: 'key' });
+    }
+    if (!db.objectStoreNames.contains(STORE_NAMED_SAVES)) {
+      db.createObjectStore(STORE_NAMED_SAVES, { keyPath: 'id' }).createIndex('gameId', 'gameId', {
+        unique: false,
+      });
+    }
+    if (!db.objectStoreNames.contains(STORE_LOCAL_TEMPLATES)) {
+      db.createObjectStore(STORE_LOCAL_TEMPLATES, { keyPath: 'gameId' });
+    }
+    if (!db.objectStoreNames.contains(STORE_ASSET_CACHE)) {
+      db.createObjectStore(STORE_ASSET_CACHE, { keyPath: 'url' });
+    }
+  },
+);
 
 /** Copy of a game without assetFiles, so IDB only stores layout/widget snapshot state. */
 function withoutAssetFiles(game: TabletopGameDefinition): TabletopGameDefinition {
