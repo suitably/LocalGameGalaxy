@@ -3,7 +3,7 @@ import { Box } from '@mui/material';
 import { PlayerSelectionView } from '../PlayerSelectionView';
 import { useTranslation } from 'react-i18next';
 import type { Player, NightAction } from '../../logic/types';
-import { RoleIcon } from '../RoleIcon';
+import { RoleHeroIcon } from '../RoleIcon';
 
 interface MatratzeViewProps {
   players: Player[];
@@ -33,7 +33,7 @@ export const MatratzeView: React.FC<MatratzeViewProps> = ({
         onSelect={handleSelect}
         onSkip={onSkip}
         skipLabel={t('common.skip')}
-        icon={<RoleIcon icon="DORFMATRATZE" fontSize={60} />}
+        icon={<RoleHeroIcon role="DORFMATRATZE" />}
         buttonColor="primary"
       />
     </Box>

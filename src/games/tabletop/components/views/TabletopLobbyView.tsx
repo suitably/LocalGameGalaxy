@@ -85,7 +85,7 @@ export const TabletopLobbyView: React.FC<TabletopLobbyViewProps> = ({ onOpen, wo
 
   const byId = (id: string) => ({ id, kind: 'tabletop' as const });
   return (
-    <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: { xs: 1.5, sm: 3 } }}>
+    <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', p: { xs: 2, sm: 3 } }}>
       <Container maxWidth="md" disableGutters>
         <Paper
           elevation={0}

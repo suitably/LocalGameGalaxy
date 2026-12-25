@@ -1,4 +1,5 @@
 import React from 'react';
+import { Alert } from '@mui/material';
 import type { Player } from '../logic/types';
 import { useTranslation } from 'react-i18next';
 import HowToVoteIcon from '@mui/icons-material/HowToVoteRounded';
@@ -15,6 +16,7 @@ export const VotingPhase: React.FC<VotingPhaseProps> = ({ players, round, onVote
   const { t } = useTranslation();
 
   const alivePlayers = players.filter((p) => p.isAlive);
+  const cursed = alivePlayers.find((p) => p.powerState.isCursed);
 
   return (
     <PlayerSelectionView
@@ -26,6 +28,13 @@ export const VotingPhase: React.FC<VotingPhaseProps> = ({ players, round, onVote
       onSkip={onSkipVote}
       skipLabel={t('games.werewolf.voting.skip')}
       buttonColor="primary"
+      extraContent={
+        cursed && (
+          <Alert severity="warning">
+            {t('games.werewolf.voting.cursed', { name: cursed.name })}
+          </Alert>
+        )
+      }
     />
   );
 };

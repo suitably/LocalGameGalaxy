@@ -102,19 +102,31 @@ export function useTabletopSync({
       .catch((err) => console.warn('[Tabletop] Sync step failed:', err));
   }, []);
 
+  // Channel = room code, so the party room's key encrypts it (ADR 0009). Nothing is retained: a
+  // joining seat asks the host for a snapshot.
+  const [brokers] = useState(
+    () => new MqttMailboxService<TabletopSyncEnvelope>({ topicPrefix: 'lgg/tabletop' }),
+  );
   const mailbox = useMemo(
-    // Channel = room code, so the party room's key encrypts it (ADR 0009). Nothing is
-    // retained: a joining seat asks the host for a snapshot. Over the room's QR-signaled star
-    // when it has one (ADR-0014), else over the brokers as before.
+    // Over the room's QR-signaled star when it has one (ADR-0014), else over the brokers as before.
     () =>
       createStarAwareMailbox<TabletopSyncEnvelope>({
-        mailbox: new MqttMailboxService<TabletopSyncEnvelope>({ topicPrefix: 'lgg/tabletop' }),
+        mailbox: brokers,
         roomOf: (channelId) => channelId,
         isMessage: isTabletopSyncEnvelope,
       }),
-    [],
+    [brokers],
   );
   const broadcastActionRef = useRef<(action: TabletopSyncAction) => void>(() => {});
+
+  /** Host: sends the whole table as it is now. */
+  const sendSnapshot = useCallback(async () => {
+    // Read together before the await: a change while sealing must not raise only the number.
+    const table = gameRef.current;
+    const seq = seqRef.current ?? 0;
+    const out = await hands.outgoingSnapshot(table);
+    broadcastActionRef.current({ type: 'STATE_SNAPSHOT', ...out, seq });
+  }, [hands]);
 
   /** Non-host: asks the host for a snapshot, with the seat key so it can seal this hand. */
   const requestSnapshot = useCallback(async () => {
@@ -143,7 +155,6 @@ export function useTabletopSync({
     (envelope: TabletopSyncEnvelope) => {
       if (envelope.senderId === senderId) return; // Ignore own echo
       const action = envelope.action;
-      const send = broadcastActionRef.current;
 
       /** Host: the sender as the host knows it; the seat it joined with wins over a claim. */
       const sender = (claim: { spectator?: boolean; playerId?: string; seat?: number }) => {
@@ -211,8 +222,7 @@ export function useTabletopSync({
             if (typeof action.seat === 'number' && action.publicKey) {
               await hands.registerSeat(action.seat, action.publicKey);
             }
-            const out = await hands.outgoingSnapshot(gameRef.current);
-            send({ type: 'STATE_SNAPSHOT', ...out, seq: seqRef.current ?? 0 });
+            await sendSnapshot();
           });
           break;
         }
@@ -244,6 +254,7 @@ export function useTabletopSync({
       seat,
       resync,
       requestSnapshot,
+      sendSnapshot,
     ],
   );
 
@@ -307,6 +318,13 @@ export function useTabletopSync({
     if (!roomId || isHost || !ready) return;
     enqueue(requestSnapshot);
   }, [roomId, isHost, ready, broadcastAction, enqueue, requestSnapshot]);
+
+  // While no broker was connected, own deltas or moves were dropped (#1304) or the host's missed
+  // (#1330), and nothing tells before the next one: bring both sides back to the host's table.
+  useEffect(() => {
+    if (!roomId || !(isHost || ready)) return;
+    return brokers.onBack(() => enqueue(isHost ? sendSnapshot : requestSnapshot));
+  }, [brokers, roomId, isHost, ready, enqueue, sendSnapshot, requestSnapshot]);
 
   /** Dispatch for UI components: applies locally and, on non-host devices, sends the intent. */
   const syncedDispatch = useCallback<React.Dispatch<TabletopAction>>(

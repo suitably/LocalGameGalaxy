@@ -1,0 +1,1 @@
+- **Drawing Telephone: one wording for its steps** (#1707): the short description in the GuessArt setup says "Write sentence" and "Album show" like the hub and the game itself; two unused descriptions are gone.

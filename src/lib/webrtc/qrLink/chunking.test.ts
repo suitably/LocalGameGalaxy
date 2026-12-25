@@ -26,6 +26,17 @@ describe('toFrames / createFrameReader', () => {
     expect(readAll(frames).at(-1)).toBe(text);
   });
 
+  it('does not cut an emoji in two at a frame boundary (#1777)', () => {
+    const text = `${'x'.repeat(CHUNK_CHARS - 1)}😀${'y'.repeat(CHUNK_CHARS)}`;
+    const frames = toFrames(text, 'm1')!;
+    // Both connections send well-formed text: half an emoji arrives as U+FFFD.
+    const received = frames.map((frame) =>
+      new TextDecoder().decode(new TextEncoder().encode(frame)),
+    );
+    expect(readAll(received).at(-1)).toBe(text);
+    expect(frames.map((frame) => frame.split(':')[2])).toEqual(frames.map(() => '3'));
+  });
+
   it('frames a short text that starts with the frame marker', () => {
     const frames = toFrames('#not-json', 'm1')!;
     expect(frames).toEqual(['#m1:0:1:#not-json']);
