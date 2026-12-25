@@ -10,10 +10,10 @@ import { TokenWidgetView } from '../widgets/TokenWidgetView';
 import { DieWidgetView } from '../widgets/DieWidgetView';
 import { ObscuredPlaceholder } from './ObscuredPlaceholder';
 import { useDragFrame, type DragFrame, type DragFrameStore } from '../../hooks/dragFrameStore';
-import { useDockBounds } from '../../hooks/useDockBounds';
 import { darkTokens } from '../../../../lib/themeTokens';
 
 const selectPointer = (frame: DragFrame | null) => frame?.pointer ?? null;
+const selectOverDock = (frame: DragFrame | null) => Boolean(frame?.overDock);
 
 interface BoardDragOverlayProps {
   widget: TabletopWidget | null;
@@ -33,10 +33,9 @@ export const BoardDragOverlay: React.FC<BoardDragOverlayProps> = ({
   obscured = false,
 }) => {
   const pointerPos = useDragFrame(dragFrames, selectPointer);
-  const { dockTop } = useDockBounds();
+  const isOverDock = useDragFrame(dragFrames, selectOverDock);
   if (!widget || !pointerPos) return null;
 
-  const isOverDock = pointerPos.y >= dockTop;
   const effectiveScale = isOverDock ? Math.max(scale, 0.85) : scale;
   const left = pointerPos.x - grabOffset.x * (effectiveScale / (scale || 1));
   const top = pointerPos.y - grabOffset.y * (effectiveScale / (scale || 1));

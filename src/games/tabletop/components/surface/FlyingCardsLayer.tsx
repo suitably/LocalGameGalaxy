@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Box } from '@mui/material';
 import type { CardWidget, TabletopWidget } from '../../logic/types';
-import type { FlyingCardAnimation } from '../../logic/tabletopReducer';
+import { isFlightLive, type FlyingCardAnimation } from '../../logic/tabletopReducer';
 import { PlayingCardFace } from '../widgets/PlayingCardFace';
 import { ObscuredPlaceholder } from './ObscuredPlaceholder';
 
@@ -16,13 +16,16 @@ interface FlyingCardsLayerProps {
 }
 
 export const FlyingCardsLayer: React.FC<FlyingCardsLayerProps> = ({
-  flyingCards,
+  flyingCards: flights,
   widgets,
   tableWidth,
   tableHeight,
   onFinishAnimation,
   obscuredIds,
 }) => {
+  const [mountedAt] = useState(() => Date.now());
+  // Cards that flew while the board was not on screen (phone hand tab) are not replayed.
+  const flyingCards = flights.filter((f) => isFlightLive(f, mountedAt));
   if (flyingCards.length === 0) return null;
 
   return (

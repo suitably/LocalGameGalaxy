@@ -4,11 +4,11 @@
  * The host keeps the roster in step during setup, draws word and imposters when the round
  * starts, and opens the discussion once every player has seen their card.
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSealedPartyGame } from '../../../modules/party';
 import type { SealedGame } from '../../../modules/room-game/sealed';
-import { seedImposterDatabase } from '../logic/dbSeeder';
+import { useImposterDb } from './useImposterDb';
 import {
   INITIAL_IMPOSTER_ROOM,
   drawImposters,
@@ -38,12 +38,7 @@ export function useImposterRoom(roomId: string) {
     initialState: INITIAL_IMPOSTER_ROOM,
   });
   const isHost = room.isHost;
-  const [dbReady, setDbReady] = useState(!isHost);
-
-  useEffect(() => {
-    if (!isHost) return;
-    void seedImposterDatabase().then(() => setDbReady(true));
-  }, [isHost]);
+  const db = useImposterDb(isHost);
 
   // The roster follows the room until a round starts (the reducer ignores it afterwards).
   const roster = room.players;
@@ -74,5 +69,5 @@ export function useImposterRoom(roomId: string) {
     [view, i18n.language, dispatch],
   );
 
-  return { room, view, dispatch, synced, retry, isHost, dbReady, start };
+  return { room, view, dispatch, synced, retry, isHost, db, start };
 }

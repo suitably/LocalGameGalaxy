@@ -83,18 +83,46 @@ function importLegacyPlaylists(dir: string): StoredPlaylist[] {
   }
 }
 
+/**
+ * The stored library, or null when there is none. Only a missing file counts as none (#1744): one
+ * that cannot be read throws, so nothing is saved over it and the next request tries again; one
+ * without a valid library is moved to `<name>.broken-<time>` first.
+ */
+function readLibraryFile(file: string): Partial<LibraryFile> | null {
+  let text: string;
+  try {
+    text = fs.readFileSync(file, 'utf-8');
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    console.error(`[SongLibrary] Cannot read ${file}:`, e instanceof Error ? e.message : e);
+    throw e;
+  }
+  try {
+    const raw: unknown = JSON.parse(text);
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) return raw;
+  } catch {
+    // reported below
+  }
+  const kept = `${file}.broken-${Date.now()}`;
+  fs.renameSync(file, kept);
+  console.error(
+    `[SongLibrary] ${file} is damaged. It was kept as ${kept}; favourites and playlists start empty.`,
+  );
+  return null;
+}
+
 function load(): LibraryFile {
   if (library) return library;
   const dir = melodiqStateDir();
   libraryFile = libraryFile ?? path.join(dir, LIBRARY_FILE);
-  try {
-    const raw = JSON.parse(fs.readFileSync(libraryFile, 'utf-8')) as Partial<LibraryFile>;
+  const raw = readLibraryFile(libraryFile);
+  if (raw) {
     library = {
       version: 1,
       favorites: raw.favorites && typeof raw.favorites === 'object' ? raw.favorites : {},
       playlists: Array.isArray(raw.playlists) ? raw.playlists : [],
     };
-  } catch {
+  } else {
     library = { version: 1, favorites: {}, playlists: importLegacyPlaylists(dir) };
     if (library.playlists.length > 0) save();
   }
@@ -105,7 +133,10 @@ function save(): void {
   if (!library || !libraryFile) return;
   try {
     fs.mkdirSync(path.dirname(libraryFile), { recursive: true });
-    fs.writeFileSync(libraryFile, JSON.stringify(library, null, 2), 'utf-8');
+    // temp file + rename: a crash while writing leaves the old file
+    const temp = `${libraryFile}.${process.pid}.tmp`;
+    fs.writeFileSync(temp, JSON.stringify(library, null, 2), { encoding: 'utf-8', flush: true });
+    fs.renameSync(temp, libraryFile);
   } catch (e) {
     console.error('[SongLibrary] Failed to save:', e instanceof Error ? e.message : e);
   }

@@ -119,7 +119,7 @@ beforeEach(() => {
   library = [];
   knownJobs = ['j1', 'j2'];
   vi.mocked(melodiqFetch).mockImplementation(async (path: string) => {
-    if (path === '/api/songs') return library;
+    if (path === '/api/songs?txt=0') return library;
     const id = path.replace('/api/usdb/status/', '');
     if (knownJobs.includes(id)) return { status: 'running' };
     throw new Error('Job not found');
