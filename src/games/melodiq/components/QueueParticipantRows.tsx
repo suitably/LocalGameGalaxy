@@ -15,6 +15,8 @@ import {
   type ParticipantProfile,
 } from './queueParticipantTypes';
 import { PlayerAvatar } from '../../../components/common/PlayerAvatar';
+import { piecePalette } from '../../../lib/themeTokens';
+import { singerColor } from '../logic/singerColor';
 
 export interface MicNames {
   slots: string[];
@@ -22,7 +24,7 @@ export interface MicNames {
   originalNames: Record<string, string>;
 }
 
-const avatarColor = (hue: number | undefined) => `hsl(${hue || 0}, 80%, 40%)`;
+const avatarColor = (hue: number | undefined) => singerColor(hue || 0);
 
 const Hint: React.FC<{ icon: React.ReactNode; text: string }> = ({ icon, text }) => (
   <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
@@ -97,7 +99,11 @@ export const ActiveParticipantRow: React.FC<ActiveRowProps> = ({
             <DragHandleIcon />
           </Box>
           <ListItemAvatar>
-            <PlayerAvatar name={p.name} color={avatarColor(p.hue)} sx={{ fontWeight: 'normal' }} />
+            <PlayerAvatar
+              name={p.name}
+              color={avatarColor(p.hue)}
+              sx={{ fontWeight: 'normal', color: piecePalette.contrastText }}
+            />
           </ListItemAvatar>
           <ListItemText
             primary={p.name || t('melodiq.participant_unknown')}
@@ -135,7 +141,7 @@ export const AvailableProfileRow: React.FC<AvailableRowProps> = ({ profile, onTo
         <PlayerAvatar
           name={profile.name}
           color={avatarColor(profile.hue)}
-          sx={{ fontWeight: 'normal' }}
+          sx={{ fontWeight: 'normal', color: piecePalette.contrastText }}
         />
       </ListItemAvatar>
       <ListItemText primary={profile.name} secondary={t(`melodiq.${kind}`)} />
