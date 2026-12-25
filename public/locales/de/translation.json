@@ -3572,6 +3572,7 @@
     "storyteller_desc": "Schreibt gemeinsam eine Geschichte, einer nach dem anderen.",
     "guessart_desc": "Montagsmaler mit Pass-and-Play oder Peer-Synchronisation.",
     "no_custom_tabletop": "Noch keine eigenen Party-fähigen Tabletop-Spiele importiert.",
+    "custom_tabletop_failed": "Deine Spiele konnten nicht geladen werden.",
     "custom_game_info": "{{min}}-{{max}} Spieler • {{cards}} Karten",
     "party_ready": "Party bereit",
     "pending_game_label": "Gewähltes Spiel",

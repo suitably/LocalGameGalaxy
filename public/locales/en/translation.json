@@ -3571,6 +3571,7 @@
     "storyteller_desc": "Write a story together, one after the other.",
     "guessart_desc": "Drawing and guessing game with pass-and-play or peer sync.",
     "no_custom_tabletop": "No custom party-ready tabletop games imported yet.",
+    "custom_tabletop_failed": "Your games could not be loaded.",
     "custom_game_info": "{{min}}-{{max}} players • {{cards}} cards",
     "party_ready": "Party ready",
     "moreGamesSoonTitle": "More party games",
