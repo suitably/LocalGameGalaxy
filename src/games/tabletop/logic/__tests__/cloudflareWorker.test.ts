@@ -94,6 +94,11 @@ describe('Cloudflare worker (Steam Workshop proxy)', () => {
     expect((await image('https://i.imgur.com/gone.png')).status).toBe(502);
   });
 
+  it('serves everything else from the static assets', async () => {
+    const res = await worker.fetch(new Request('https://nexumia.de/games/tabletop'), env);
+    expect(await res.text()).toBe('app');
+  });
+
   describe('size limit (#1748)', () => {
     const MB = 1024 * 1024;
     const get = (route: 'file' | 'image') =>
@@ -153,10 +158,5 @@ describe('Cloudflare worker (Steam Workshop proxy)', () => {
       expect(res.status).toBe(502);
       expect(await res.json()).toEqual({ error: 'upstream 404' });
     });
-  });
-
-  it('serves everything else from the static assets', async () => {
-    const res = await worker.fetch(new Request('https://nexumia.de/games/tabletop'), env);
-    expect(await res.text()).toBe('app');
   });
 });
