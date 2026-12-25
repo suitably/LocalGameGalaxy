@@ -55,6 +55,15 @@ export const checkGameOver = (players: KniffelPlayer[]): boolean => {
   });
 };
 
+/** The next seat after `from` that still has a box to fill (`from` itself when nobody else has). */
+export function openPlayerAfter(players: KniffelPlayer[], from: number): number {
+  for (let step = 1; step <= players.length; step++) {
+    const index = (from + step) % players.length;
+    if (!checkGameOver([players[index]])) return index;
+  }
+  return from;
+}
+
 export function kniffelReducer(state: KniffelState, action: KniffelAction): KniffelState {
   switch (action.type) {
     case 'ROLL_DICE': {
@@ -99,7 +108,8 @@ export function kniffelReducer(state: KniffelState, action: KniffelAction): Knif
         // Kniffel bonus is special, it increments
         newScoreValue = (previousScore || 0) + 1;
       } else {
-        // Now allows overwriting: removing the check for !== null
+        // A filled box can be corrected by hand (real dice), but a roll fills an empty one.
+        if (state.rollCount > 0 && previousScore !== null) return state;
         newScoreValue = action.score;
       }
 
@@ -114,10 +124,11 @@ export function kniffelReducer(state: KniffelState, action: KniffelAction): Knif
 
       const isOver = checkGameOver(newPlayers);
 
-      // Auto-switch to next player if game isn't over, unless it was just a bonus points addition
+      // Auto-switch to the next player with an open box if game isn't over, unless it was just a
+      // bonus points addition
       let nextPlayerIndex = state.activePlayerIndex;
       if (!isOver && !isBonus) {
-        nextPlayerIndex = (state.activePlayerIndex + 1) % newPlayers.length;
+        nextPlayerIndex = openPlayerAfter(newPlayers, state.activePlayerIndex);
       }
 
       return {
