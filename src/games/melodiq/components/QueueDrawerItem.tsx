@@ -106,8 +106,12 @@ export const QueueDrawerItem: React.FC<QueueDrawerItemProps> = ({
                 ? `${item.song.artist} · ${t('melodiq.queue_added_by', { name: item.requester })}`
                 : item.song.artist
             }
-            primaryTypographyProps={{ noWrap: true, fontWeight: 500, fontSize: '0.95rem' }}
-            secondaryTypographyProps={{ noWrap: true, fontSize: '0.8rem', color: 'text.secondary' }}
+            primaryTypographyProps={{ noWrap: true, fontWeight: 500, fontSize: '0.875rem' }}
+            secondaryTypographyProps={{
+              noWrap: true,
+              fontSize: '0.75rem',
+              color: 'text.secondary',
+            }}
             sx={{ mr: 2, flex: 1 }}
           />
 

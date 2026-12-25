@@ -62,5 +62,5 @@ it('reports a load that fails after a rescan', async () => {
   expect(state.error).toBeNull();
   answers['/api/tabletop/status'] = () => Promise.reject(new Error('Failed to fetch'));
   await act(() => state.rescan());
-  expect(state).toMatchObject({ error: `${FAILED}: Failed to fetch`, actionLoading: false });
+  expect(state).toMatchObject({ error: `${FAILED}: server.error.offline`, actionLoading: false });
 });

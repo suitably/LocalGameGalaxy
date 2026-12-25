@@ -9,6 +9,7 @@ import { loadServerGame, type ServerGameEntry } from '../logic/tabletopServerApi
 import { pickAndLoadGameFolder, supportsLocalFolderImport } from '../logic/localFolderImport';
 import type { TabletopGameDefinition, TabletopGameSummary } from '../logic/types';
 import { isHelperActive } from '../../../lib/companion/companionSettings';
+import { onServerConnectionChanged } from '../../../lib/companion/companionSettingsEvents';
 
 const NO_GAMES: TabletopGameSummary[] = [];
 
@@ -65,9 +66,9 @@ export function useTabletopGames() {
       fetchGames();
     };
 
-    window.addEventListener('server_connection_updated', handleUpdate);
+    const unsubscribe = onServerConnectionChanged(handleUpdate);
     return () => {
-      window.removeEventListener('server_connection_updated', handleUpdate);
+      unsubscribe();
     };
   }, [fetchGames]);
 

@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { Box, Typography, Button } from '@mui/material';
 import { isChunkLoadError, reloadOnceForChunkError } from '../lib/chunkReload';
+import { CrashScreen } from './CrashScreen';
 import { ChunkErrorNotice } from './ChunkErrorNotice';
 
 interface Props {
@@ -45,28 +45,11 @@ export class ErrorBoundary extends Component<Props, State> {
       }
 
       return (
-        <Box
-          sx={{
-            p: 4,
-            bgcolor: 'background.paper',
-            border: '1px solid error.main',
-            borderRadius: 2,
-            textAlign: 'center',
-          }}
-        >
-          <Typography variant="h5" color="error" gutterBottom>
-            Something went wrong in {this.props.componentName || 'this component'}.
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            {this.state.error?.message}
-          </Typography>
-          <Button
-            variant="outlined"
-            onClick={() => this.setState({ hasError: false, error: null })}
-          >
-            Try Again
-          </Button>
-        </Box>
+        <CrashScreen
+          error={this.state.error}
+          componentName={this.props.componentName ?? 'unknown'}
+          onRetry={() => this.setState({ hasError: false, error: null })}
+        />
       );
     }
 
