@@ -11,7 +11,7 @@ import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { useIsDesktop, useIsShortLandscape } from '../../hooks/useBreakpoint';
 import { usePassAndPlayTurns } from '../../modules/pass-and-play';
 
-import { kniffelReducer, INITIAL_KNIFFEL_STATE } from './logic/kniffelReducer';
+import { kniffelReducer, INITIAL_KNIFFEL_STATE, isBonusTaken } from './logic/kniffelReducer';
 import { isSavedKniffelState } from './logic/persistedState';
 import { evaluatePossibleScores } from './logic/kniffelScoring';
 import type { KniffelCategory } from './logic/types';
@@ -79,7 +79,7 @@ export const KniffelGame: React.FC = () => {
   useKniffelHeaderActions({
     onInvite,
     showDice,
-    canUndo: !!state.moveHistory && state.moveHistory.length > 0 && !state.isGameOver,
+    canUndo: !!state.moveHistory && state.moveHistory.length > 0,
     onToggleDice: useCallback(() => setShowDice((prev) => !prev), []),
     onUndo: useCallback(() => dispatch({ type: 'UNDO_MOVE' }), []),
     onNewGame: useCallback(() => setResetDialogOpen(true), []),
@@ -95,7 +95,7 @@ export const KniffelGame: React.FC = () => {
   });
 
   return (
-    <GameLayout maxWidth={isDesktop ? false : 'md'}>
+    <GameLayout dense maxWidth={isDesktop ? false : 'md'}>
       <Box
         sx={{
           ...(isDesktop && { width: '100%', maxWidth: 1000, mx: 'auto' }),
@@ -118,7 +118,7 @@ export const KniffelGame: React.FC = () => {
               rollCount={state.rollCount}
               onRoll={handleRollDice}
               onToggleHold={handleToggleHold}
-              disabled={state.isGameOver}
+              disabled={state.isGameOver || isBonusTaken(state)}
             />
           </Box>
         )}

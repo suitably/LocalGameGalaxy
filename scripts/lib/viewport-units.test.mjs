@@ -1,14 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { count100vh } from './viewport-units.mjs';
+import { countVhUnits } from './viewport-units.mjs';
 
-test('100vh: counts plain and calc uses; ignores dvh and comments', () => {
-  assert.equal(count100vh("height: '100vh', minHeight: 'calc(100vh - 8px)'"), 2);
-  assert.equal(count100vh("height: '100dvh'"), 0);
-  assert.equal(count100vh("// height: '100vh'\n/* 100vh */"), 0);
+test('vh: counts plain and calc uses; ignores dvh and comments', () => {
+  assert.equal(countVhUnits("height: '100vh', minHeight: 'calc(100vh - 8px)'"), 2);
+  assert.equal(countVhUnits("height: '100dvh'"), 0);
+  assert.equal(countVhUnits("// height: '100vh'\n/* 100vh */"), 0);
+});
+
+test('vh: counts every size, not only 100vh', () => {
+  assert.equal(countVhUnits("maxHeight: '85vh', xs: '30vh', minWidth: '177.78vh', top: '.5vh'"), 4);
+  assert.equal(countVhUnits("'min(85dvh, 50svh, 50lvh)' + '10vw'"), 0);
 });
 
 test('a "/*" inside a string hides nothing; a trailing comment is no use', () => {
-  assert.equal(count100vh("const a = 'image/*';\nconst h = '100vh';\n/** doc */"), 1);
-  assert.equal(count100vh("const h = '100dvh'; // not 100vh"), 0);
+  assert.equal(countVhUnits("const a = 'image/*';\nconst h = '100vh';\n/** doc */"), 1);
+  assert.equal(countVhUnits("const h = '100dvh'; // not 100vh"), 0);
 });

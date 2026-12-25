@@ -14,10 +14,23 @@ export function isMediaQueryCheckedFile(relPath) {
   return !/\.(test|spec)\.[cm]?[jt]sx?$/.test(p);
 }
 
+/** Local names MUI's hook is imported under besides its own (`as x`, default import). */
+const ALIAS_PATTERNS = [
+  /\buseMediaQuery\s+as\s+([\w$]+)/g,
+  /\bimport\s+([\w$]+)\s+from\s*['"]@mui\/(?:material|system)\/useMediaQuery['"]/g,
+  /\bdefault\s+as\s+([\w$]+)\s*\}\s*from\s*['"]@mui\/(?:material|system)\/useMediaQuery['"]/g,
+];
+
 /**
  * @param {string} source
- * @returns {number} number of `useMediaQuery(` calls outside comments
+ * @returns {number} calls of `useMediaQuery` (also under another name) and `matchMedia` outside comments
  */
 export function countRawMediaQueries(source) {
-  return (blankComments(source).match(/\buseMediaQuery\s*\(/g) ?? []).length;
+  const code = blankComments(source);
+  const names = new Set(['useMediaQuery', 'matchMedia']);
+  for (const pattern of ALIAS_PATTERNS) {
+    for (const m of code.matchAll(pattern)) names.add(m[1]);
+  }
+  const call = new RegExp(`(?<![\\w$])(?:${[...names].join('|')})\\s*(?:\\?\\.)?\\(`, 'g');
+  return (code.match(call) ?? []).length;
 }

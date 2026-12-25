@@ -8,8 +8,10 @@ import { RoleSelectionGrid } from './setup/RoleSelectionGrid';
 import { RoleDescriptionDialog } from './setup/RoleDescriptionDialog';
 import { WerewolfCountStepper } from './setup/WerewolfCountStepper';
 import { DEFAULT_ROLES } from '../logic/defaultRoles';
+import { MIN_PLAYERS } from '../logic/setupRules';
 import { useWerewolfSetup } from '../hooks/useWerewolfSetup';
 import { PlayerManagerCard } from '../../../modules/player-management';
+import { dialogName } from '../../../lib/a11y';
 import { StartGameBar } from '../../../components/games/StartGameBar';
 
 interface GameSetupProps {
@@ -43,7 +45,10 @@ export const GameSetup: React.FC<GameSetupProps> = ({
     handleStart,
     tooManyRoles,
     tooManyWerewolves,
+    packMatchesOthers,
   } = useWerewolfSetup(players, customRoles, onStartGame);
+
+  const enoughPlayers = players.length >= MIN_PLAYERS;
 
   return (
     <Box maxWidth="sm" mx="auto">
@@ -57,7 +62,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
           if (target) onRemovePlayer(target.id);
         }}
         onRenamePlayer={(index, name) => onRenamePlayer(players[index].id, name)}
-        minPlayers={4}
+        minPlayers={MIN_PLAYERS}
         maxPlayers={30}
         sx={{ mb: 3 }}
       />
@@ -85,6 +90,12 @@ export const GameSetup: React.FC<GameSetupProps> = ({
           </Alert>
         )}
 
+        {enoughPlayers && packMatchesOthers && (
+          <Alert severity="error" sx={{ mb: 2 }}>
+            {t('games.werewolf.ui.werewolves_match_others')}
+          </Alert>
+        )}
+
         <WerewolfCountStepper
           value={numWerewolves}
           playerCount={players.length}
@@ -100,7 +111,12 @@ export const GameSetup: React.FC<GameSetupProps> = ({
         />
       </Paper>
 
-      <Dialog open={isEditorOpen} onClose={() => setIsEditorOpen(false)} fullScreen>
+      <Dialog
+        open={isEditorOpen}
+        onClose={() => setIsEditorOpen(false)}
+        fullScreen
+        slotProps={{ paper: dialogName(t('games.werewolf.editor.title')) }}
+      >
         <RoleEditor
           customRoles={customRoles}
           defaultRoles={DEFAULT_ROLES}
@@ -119,7 +135,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
 
       <StartGameBar
         label={t('common.start')}
-        disabled={players.length < 3 || tooManyRoles || tooManyWerewolves}
+        disabled={!enoughPlayers || tooManyRoles || tooManyWerewolves || packMatchesOthers}
         onClick={handleStart}
       />
     </Box>

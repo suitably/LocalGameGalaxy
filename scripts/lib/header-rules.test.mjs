@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   countAppBarImports,
   countBackIconImports,
-  findSetHeaderHiddenCalls,
+  findSetHeaderHiddenUses,
   findUnlabeledIconButtons,
   isAppBarCheckedFile,
   isBackIconCheckedFile,
@@ -30,14 +30,19 @@ test('AppBar rule applies to non-test files under src/games only', () => {
   assert.equal(isAppBarCheckedFile('src/components/Layout/GlobalHeader.tsx'), false);
 });
 
-test('setHeaderHidden: finds calls, skips comments and similarly named identifiers', () => {
-  assert.deepEqual(findSetHeaderHiddenCalls('a();\nsetHeaderHidden(true);'), [2]);
-  assert.deepEqual(findSetHeaderHiddenCalls('layout.setHeaderHidden(false)'), [1]);
-  assert.deepEqual(findSetHeaderHiddenCalls('setHeaderHidden?.(x)'), [1]);
-  assert.deepEqual(findSetHeaderHiddenCalls('// setHeaderHidden(true)'), []);
-  assert.deepEqual(findSetHeaderHiddenCalls('/* setHeaderHidden(true) */'), []);
-  assert.deepEqual(findSetHeaderHiddenCalls('const { setHeaderHidden } = useHeaderLayout();'), []);
-  assert.deepEqual(findSetHeaderHiddenCalls('setHeaderHiddenState(x)'), []);
+test('setHeaderHidden: finds every mention, skips comments and similarly named identifiers', () => {
+  assert.deepEqual(findSetHeaderHiddenUses('a();\nsetHeaderHidden(true);'), [2]);
+  assert.deepEqual(findSetHeaderHiddenUses('layout.setHeaderHidden(false)'), [1]);
+  assert.deepEqual(findSetHeaderHiddenUses('setHeaderHidden?.(x)'), [1]);
+  assert.deepEqual(findSetHeaderHiddenUses('// setHeaderHidden(true)'), []);
+  assert.deepEqual(findSetHeaderHiddenUses('/* setHeaderHidden(true) */'), []);
+  assert.deepEqual(
+    findSetHeaderHiddenUses('const { setHeaderHidden: hide } = useHeaderLayout();'),
+    [1],
+  );
+  assert.deepEqual(findSetHeaderHiddenUses('const f = layout.setHeaderHidden; f(true)'), [1]);
+  assert.deepEqual(findSetHeaderHiddenUses("layout['setHeaderHidden'](true)"), [1]);
+  assert.deepEqual(findSetHeaderHiddenUses('setHeaderHiddenState(x)'), []);
 });
 
 test('setHeaderHidden allowlist: immersive hook, context files and tests', () => {
@@ -122,6 +127,22 @@ test('IconButton: flags unnamed buttons, accepts aria-label, title, spread and T
   assert.deepEqual(findUnlabeledIconButtons('// <IconButton onClick={f}>'), []);
 });
 
+test('IconButton: a nested spread or an empty name does not count, local aliases are checked', () => {
+  for (const source of [
+    '<IconButton sx={{ ...base }} onClick={() => log({ ...s })}><X /></IconButton>',
+    '<IconButton style={{ ...s }} />',
+    '<IconButton title=""><X /></IconButton>',
+    "<IconButton aria-label=''><X /></IconButton>",
+    '<IconButton icon={<X title="x" />} />',
+    "import { IconButton as IB } from '@mui/material'; <IB><X /></IB>",
+    'const Round = styled(IconButton)({}); <Round><X /></Round>',
+  ]) {
+    assert.deepEqual(findUnlabeledIconButtons(source), [1], source);
+  }
+  assert.deepEqual(findUnlabeledIconButtons('<IconButton sx={{ ...base }} {...props} />'), []);
+  assert.deepEqual(findUnlabeledIconButtons('<IconButton sx={{ m: 1 }} { ...props} />'), []);
+});
+
 test('a "/*" inside a string does not hide the code up to the next comment', () => {
   const source = [
     '<Route path="settings/*" />',
@@ -130,10 +151,10 @@ test('a "/*" inside a string does not hide the code up to the next comment', () 
     '/** A later block comment. */',
   ].join('\n');
   assert.deepEqual(findUnlabeledIconButtons(source), [3]);
-  assert.deepEqual(findSetHeaderHiddenCalls(source), [3]);
+  assert.deepEqual(findSetHeaderHiddenUses(source), [3]);
 });
 
 test('trailing comments are ignored, URLs in JSX text are not', () => {
-  assert.deepEqual(findSetHeaderHiddenCalls('a(); // setHeaderHidden(true)'), []);
-  assert.deepEqual(findSetHeaderHiddenCalls('<p>https://x.test {setHeaderHidden(true)}</p>'), [1]);
+  assert.deepEqual(findSetHeaderHiddenUses('a(); // setHeaderHidden(true)'), []);
+  assert.deepEqual(findSetHeaderHiddenUses('<p>https://x.test {setHeaderHidden(true)}</p>'), [1]);
 });
