@@ -1577,6 +1577,7 @@
       "players_title": "Players",
       "add_player_placeholder": "New player name...",
       "start_session": "Start game",
+      "too_many_players": "At most {{max}} players can play this game. Remove names to start.",
       "round": "Round",
       "cards_count": "Cards",
       "eliminated": "Eliminated",
@@ -2488,6 +2489,7 @@
     },
     "updateAvailable": "A new version is available. Reload to continue.",
     "updateReady": "A new version is ready. Reload when it suits you.",
+    "storageWriteFailed": "Not everything can be saved: this device's storage is full or blocked. Unsaved progress is lost when the app reloads or closes.",
     "reloadPage": "Reload",
     "defaultPlayerName": "Player {{no}}",
     "loading": "Loading…",
@@ -4104,6 +4106,7 @@
     "intro": "On the host phone, open the game and choose \"Show on TV\". Under \"Nexumia app on the TV\", enter this code or scan the QR code.",
     "codeLabel": "Pairing code",
     "waiting": "Waiting for the host phone…",
+    "offline": "This TV cannot reach the pairing service. Check its internet connection; the code works once it is back.",
     "newCode": "New code",
     "openHub": "Open the game hub"
   },
@@ -4451,7 +4454,9 @@
       "name": "Name",
       "hide_pitch": "Hide pitch",
       "new_user": "New user",
-      "default_name": "Player {{n}}"
+      "default_name": "Player {{n}}",
+      "delete_title": "Delete singer?",
+      "delete_message": "Delete “{{name}}”? Past scores stay in the song history, but no longer count as this singer's."
     },
     "youtube_dialog": {
       "title": "Change video / audio",

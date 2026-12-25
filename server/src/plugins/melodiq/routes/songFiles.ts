@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { getRequestToken } from '../../../core/auth';
+import { writeFileAtomic } from '../../../utils/atomicWrite';
 import { resolveSecurePath } from '../../../utils/helpers';
 import {
   MAX_SCORE_BYTES,
@@ -282,7 +283,7 @@ songFilesRouter.put('/api/songs/:id/scores/:file/marks', async (c) => {
   const parsed = parseMarksBody(await c.req.json().catch(() => null));
   if (typeof parsed === 'string') return c.json({ error: parsed }, 400);
   try {
-    await fs.promises.writeFile(marksPathFor(score.path), JSON.stringify(parsed), 'utf-8');
+    await writeFileAtomic(marksPathFor(score.path), JSON.stringify(parsed));
     await refreshed(found.value);
     return c.json({ success: true });
   } catch (e: unknown) {

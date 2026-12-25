@@ -1577,6 +1577,7 @@
       "players_title": "Mitspieler",
       "add_player_placeholder": "Neuer Spielername...",
       "start_session": "Spiel starten",
+      "too_many_players": "Höchstens {{max}} Personen können dieses Spiel spielen. Zum Starten Namen entfernen.",
       "round": "Runde",
       "cards_count": "Karten",
       "eliminated": "Ertrunken",
@@ -2488,6 +2489,7 @@
     },
     "updateAvailable": "Eine neue Version ist verfügbar. Zum Fortfahren neu laden.",
     "updateReady": "Eine neue Version ist bereit. Lade sie, wenn es gerade passt.",
+    "storageWriteFailed": "Nicht alles lässt sich speichern: Der Speicher dieses Geräts ist voll oder gesperrt. Nicht Gespeichertes geht verloren, wenn die App neu lädt oder geschlossen wird.",
     "reloadPage": "Neu laden",
     "defaultPlayerName": "Spieler {{no}}",
     "loading": "Wird geladen …",
@@ -4104,6 +4106,7 @@
     "intro": "Öffne auf dem Host-Handy das Spiel und wähle „Auf TV zeigen“. Gib unter „Nexumia-App auf dem TV“ diesen Code ein oder scanne den QR-Code.",
     "codeLabel": "Kopplungscode",
     "waiting": "Warte auf das Host-Handy…",
+    "offline": "Dieser Fernseher erreicht den Kopplungsdienst nicht. Prüfe seine Internetverbindung; danach funktioniert der Code.",
     "newCode": "Neuer Code",
     "openHub": "Spiele-Hub öffnen"
   },
@@ -4451,7 +4454,9 @@
       "name": "Name",
       "hide_pitch": "Tonhöhe verbergen",
       "new_user": "Neuer Benutzer",
-      "default_name": "Spieler {{n}}"
+      "default_name": "Spieler {{n}}",
+      "delete_title": "Sänger löschen?",
+      "delete_message": "„{{name}}“ löschen? Frühere Ergebnisse bleiben in der Song-Historie, zählen aber nicht mehr zu diesem Sänger."
     },
     "youtube_dialog": {
       "title": "Video / Audio ändern",
