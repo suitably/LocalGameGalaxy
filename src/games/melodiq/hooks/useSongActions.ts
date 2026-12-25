@@ -136,7 +136,7 @@ export function useSongActions({
           {
             // the server finds the folder and, with skipAudio, the audio file itself (#1299)
             songId: song.id,
-            usdbId: song.usdbId,
+            usdbId: song.usdbId ? String(song.usdbId) : undefined,
             artist: song.artist,
             title: song.title,
             videoMode: 'mp4',

@@ -20,6 +20,13 @@ export const getHelperConfig = (): HelperConfig => ({
   enabled: isHelperActive(),
 });
 
+/** USDB number of a server song: in its download `source` (a string there), or on a passed-on entry. */
+function usdbIdOf(s: Record<string, unknown>): number | undefined {
+  const source = s.source as { usdbId?: unknown } | string | null | undefined;
+  const raw = (typeof source === 'object' ? source?.usdbId : undefined) ?? s.usdbId;
+  return Number(raw) || undefined;
+}
+
 /**
  * Processes raw server song entries into normalized SongMeta array.
  */
@@ -132,7 +139,7 @@ export function processServerSongs(
       album: typeof s.album === 'string' ? s.album : undefined,
       hasCover: typeof s.hasCover === 'boolean' ? s.hasCover : Boolean(coverUrl || coverThumbnail),
       hasVideo: typeof s.hasVideo === 'boolean' ? s.hasVideo : Boolean(rawVideo || ytId),
-      usdbId: typeof s.usdbId === 'number' ? s.usdbId : undefined,
+      usdbId: usdbIdOf(s),
       txtPath: typeof s.txtPath === 'string' ? s.txtPath : undefined,
       scores: Array.isArray(s.scores) ? (s.scores as SongScore[]) : undefined,
     };
