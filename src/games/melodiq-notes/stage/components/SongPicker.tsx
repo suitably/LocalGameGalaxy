@@ -1,5 +1,5 @@
 import { Box, DialogContent, LinearProgress, Tab, Tabs, Typography } from '@mui/material';
-import ServerIcon from '@mui/icons-material/CloudOutlined';
+import ServerIcon from '@mui/icons-material/CloudRounded';
 import DeviceIcon from '@mui/icons-material/DevicesRounded';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
