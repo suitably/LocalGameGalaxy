@@ -74,7 +74,7 @@ export const HubAreaFilter: React.FC<HubAreaFilterProps> = ({
       direction="row"
       spacing={1}
       sx={{
-        mb: 3.5,
+        mb: 3,
         overflowX: 'auto',
         pb: 1,
         justifyContent: 'safe center',
