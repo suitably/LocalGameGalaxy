@@ -14,7 +14,7 @@ export const TableCardPreview: React.FC<{ card: CardWidget }> = ({ card }) => {
   const { t } = useTranslation();
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, mb: 2 }}>
-      <Typography variant="caption" color="text.secondary" textTransform="uppercase">
+      <Typography variant="caption" color="text.secondary">
         {t('games.tabletop.current_table_card')}
       </Typography>
       <Box

@@ -21,7 +21,9 @@ export function stripComments(src) {
 export const SET_HEADER_HIDDEN_ALLOWLIST = [
   // The only running-game exception (maintainer decision 2026-11-16): fullscreen immersive stage.
   'src/games/melodiq-notes/stage/useImmersive.ts',
-  // Definition and composite re-export of the setter.
+  // Definition, types and composite re-export of the setter.
+  'src/context/headerLayoutContextCore.ts',
+  'src/context/layoutContextCore.ts',
   'src/context/HeaderLayoutContext.tsx',
   'src/context/LayoutContext.tsx',
 ];
@@ -37,14 +39,16 @@ export function isSetHeaderHiddenAllowed(relPath) {
 }
 
 /**
+ * Every mention counts, not only a call: `{ setHeaderHidden: hide }`, `const f = x.setHeaderHidden`
+ * and `x['setHeaderHidden']` would otherwise pass under another name.
  * @param {string} source
- * @returns {number[]} 1-based line numbers that call `setHeaderHidden(`
+ * @returns {number[]} 1-based line numbers that name `setHeaderHidden`
  */
-export function findSetHeaderHiddenCalls(source) {
+export function findSetHeaderHiddenUses(source) {
   const lines = stripComments(source).split('\n');
   const hits = [];
   lines.forEach((line, i) => {
-    if (/\bsetHeaderHidden\s*\??\.?\(/.test(line)) hits.push(i + 1);
+    if (/\bsetHeaderHidden\b/.test(line)) hits.push(i + 1);
   });
   return hits;
 }
@@ -149,19 +153,61 @@ function readOpeningTagAttributes(code, from) {
 }
 
 /**
+ * Splits attribute text into the part outside every `{ }` (strings kept, expressions reduced to
+ * `{}`) and whether one of the top-level braces is a `{...spread}` of the element itself.
+ */
+function topLevelAttributes(attrs) {
+  let depth = 0;
+  let quote = '';
+  let text = '';
+  let spread = false;
+  for (let i = 0; i < attrs.length; i += 1) {
+    const c = attrs[i];
+    const outside = depth === 0;
+    if (quote) {
+      if (c === '\\') i += 1;
+      else if (c === quote) quote = '';
+    } else if (c === '"' || c === "'" || (c === '`' && depth > 0)) {
+      quote = c;
+    } else if (c === '{') {
+      if (outside && /^\s*\.\.\./.test(attrs.slice(i + 1))) spread = true;
+      depth += 1;
+    } else if (c === '}') {
+      depth -= 1;
+    }
+    if (outside || depth === 0) text += c;
+  }
+  return { text, spread };
+}
+
+/** `IconButton` and the local names it goes by: `IconButton as IB`, `IB = styled(IconButton)`. */
+function iconButtonNames(code) {
+  const names = ['IconButton'];
+  for (const m of code.matchAll(/\bIconButton\s+as\s+([A-Z][\w$]*)/g)) names.push(m[1]);
+  for (const m of code.matchAll(/\b([A-Z][\w$]*)\s*=\s*styled\(\s*IconButton\b/g)) names.push(m[1]);
+  return names;
+}
+
+/** A naming attribute with a value: an expression or a non-empty string. */
+const NAMING_ATTRIBUTE = /(?:^|\s)(?:aria-label|aria-labelledby|title)\s*=\s*(?:\{|"[^"]|'[^'])/;
+
+/**
  * Finds `<IconButton` elements without an accessible name. An element counts as named when its
- * attributes hold `aria-label`, `aria-labelledby`, `title` or a `{...spread}` (assumed to carry a
- * label), or when it sits inside an unclosed `<Tooltip` (MUI Tooltip names its child from `title`).
+ * own attributes hold a non-empty `aria-label`, `aria-labelledby` or `title`, or a `{...spread}`
+ * of the element (assumed to carry a label; a spread inside `sx={{ … }}` or a handler does not
+ * count), or when it sits inside an unclosed `<Tooltip` (MUI Tooltip names its child from `title`).
  * @param {string} source
  * @returns {number[]} 1-based line numbers of unnamed IconButtons
  */
 export function findUnlabeledIconButtons(source) {
   const code = stripComments(source);
+  const tag = new RegExp(`<(?:${iconButtonNames(code).join('|')})(?=[\\s/>])`, 'g');
   const hits = [];
-  for (const m of code.matchAll(/<IconButton(?=[\s/>])/g)) {
+  for (const m of code.matchAll(tag)) {
     const attrs = readOpeningTagAttributes(code, m.index + m[0].length);
     if (attrs === null) continue;
-    if (/(?:^|\s)(?:aria-label|aria-labelledby|title)\s*=|\{\s*\.\.\./.test(attrs)) continue;
+    const { text, spread } = topLevelAttributes(attrs);
+    if (spread || NAMING_ATTRIBUTE.test(text)) continue;
     const before = code.slice(0, m.index);
     if (before.lastIndexOf('<Tooltip') > before.lastIndexOf('</Tooltip>')) continue;
     hits.push(before.split('\n').length);
