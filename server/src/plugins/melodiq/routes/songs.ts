@@ -1,4 +1,5 @@
 import { Hono, type Context } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serverConfig } from '../../../config';
@@ -14,6 +15,7 @@ import {
 import { deleteSongFromDisk } from '../services/songDelete';
 import { newMediaFileName } from '../services/mediaFileName';
 import { inSongFolder } from '../services/songFolder';
+import { storeUpload, uploadLimit } from '../services/uploadedFile';
 import { findSongById } from '../services/songIds';
 import { updateSongTxt, writeSongTxt } from '../services/songTxtFile';
 import { setHeaders } from '../services/ultrastarTxt';
@@ -24,6 +26,9 @@ export const songsRouter = new Hono<HonoEnv>();
 
 const EDIT_DENIED = { error: 'Permission denied: song editing not allowed' };
 
+/** Largest music video the server takes; the parsed upload is still held in memory once. */
+const MAX_VIDEO_BYTES = 2 * 1024 * 1024 * 1024;
+const limitVideo = bodyLimit(uploadLimit(MAX_VIDEO_BYTES));
 const VIDEO_EXTENSIONS = ['.mp4', '.webm', '.mkv', '.avi', '.mov', '.m4v'];
 
 // `token` is the caller's own token; media URLs must never carry the master token.
@@ -38,8 +43,9 @@ export const toClientSong = (s: Song, token: string): ClientSong => {
     return `/media?${query}${version === undefined ? '' : `&v=${version}`}`;
   };
 
-  const { folderScores, folder, recordings, labels, partSettings, mediaVersions, ...rest } = s;
+  const { folderScores, folder, recordings, labels, partSettings, mediaVersions, searchString, ...rest } = s;
   void folder;
+  void searchString;
   void mediaVersions;
   return {
     ...rest,
@@ -62,8 +68,18 @@ export const toClientSong = (s: Song, token: string): ClientSong => {
   };
 };
 
+/** A note line of an UltraStar `.txt` (`:`, `*`, `F`, `R` or `G`, then a space). */
+const NOTE_LINE = /^[:*FRG]\s/m;
+
+/** A list entry without the `.txt`, most of a list's size (#1446); `hasNotes` says if it has notes. */
+const withoutTxt = ({ txtContent, ...song }: ClientSong) => ({
+  ...song,
+  hasNotes: NOTE_LINE.test(txtContent ?? ''),
+});
+
 // GET /api/songs — List / search songs with pagination. Songs without a karaoke `.txt` (sheet
 // music only, #568) are left out unless `?all=1` (Melodiq Notes) asks for them.
+// `?txt=0` leaves the `.txt` out of each song; app versions before #1446 rely on it being there.
 songsRouter.get('/api/songs', async (c) => {
   const page = parseInt(c.req.query('page') || '1', 10) || 1;
   const limit = parseInt(c.req.query('limit') || '10000', 10) || 10000;
@@ -80,12 +96,13 @@ songsRouter.get('/api/songs', async (c) => {
   const paginated = results
     .slice(startIndex, endIndex)
     .map((s) => toClientSong(s, getRequestToken(c) ?? ''));
+  const slim = c.req.query('txt') === '0';
 
   c.header('X-Total-Count', String(results.length));
   c.header('X-Page', String(page));
   c.header('X-Limit', String(limit));
 
-  return c.json(paginated);
+  return c.json(slim ? paginated.map(withoutTxt) : paginated);
 });
 
 // GET /api/songs/:id — Single song
@@ -179,7 +196,7 @@ songsRouter.put('/api/songs/:id/txt', async (c) => {
 });
 
 // POST /api/songs/:id/video — Upload video file
-songsRouter.post('/api/songs/:id/video', async (c) => {
+songsRouter.post('/api/songs/:id/video', limitVideo, async (c) => {
   if (!hasPermission(c, 'allowSongEditing')) return c.json(EDIT_DENIED, 403);
   const songId = c.req.param('id');
   const song = getSongCache().find((s) => s.id === songId);
@@ -193,14 +210,13 @@ songsRouter.post('/api/songs/:id/video', async (c) => {
     const body = await c.req.parseBody();
     const uploadedFile = body['video'];
 
-    if (!uploadedFile || typeof uploadedFile === 'string') {
+    if (!(uploadedFile instanceof File)) {
       return c.json({ error: 'No video file uploaded' }, 400);
     }
 
     const txtFilename = path.basename(song.txtPath);
     const safeName = txtFilename.substring(0, txtFilename.lastIndexOf('.'));
-    const originalName = uploadedFile instanceof File ? uploadedFile.name : 'video.mp4';
-    const ext = (path.extname(originalName) || '.mp4').toLowerCase();
+    const ext = (path.extname(uploadedFile.name) || '.mp4').toLowerCase();
     if (!VIDEO_EXTENSIONS.includes(ext)) {
       return c.json({ error: `Unsupported video type: ${ext}` }, 400);
     }
@@ -211,20 +227,14 @@ songsRouter.post('/api/songs/:id/video', async (c) => {
       return c.json({ error: 'The video name clashes with another song file' }, 409);
     }
 
-    let buffer: Buffer;
-    if (uploadedFile instanceof File) {
-      const arrayBuffer = await uploadedFile.arrayBuffer();
-      buffer = Buffer.from(arrayBuffer);
-    } else {
-      return c.json({ error: 'Invalid file upload payload' }, 400);
-    }
-
-    const videoFilename = await inSongFolder(safeFolder, async () => {
-      const target = { songDir: safeFolder, safeName };
-      const file = await newMediaFileName(target, { base: safeName, ext, header: 'VIDEO' });
-      await fs.promises.writeFile(path.join(safeFolder, file), buffer);
-      return file;
-    });
+    const videoFilename = await storeUpload(safeFolder, uploadedFile, (tempPath) =>
+      inSongFolder(safeFolder, async () => {
+        const target = { songDir: safeFolder, safeName };
+        const file = await newMediaFileName(target, { base: safeName, ext, header: 'VIDEO' });
+        await fs.promises.rename(tempPath, path.join(safeFolder, file));
+        return file;
+      }),
+    );
 
     await updateSongTxt(song.txtPath, (current) => {
       if (current === null) throw new Error('The song file is gone');
