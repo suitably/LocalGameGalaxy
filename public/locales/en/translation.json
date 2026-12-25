@@ -2488,6 +2488,7 @@
     },
     "updateAvailable": "A new version is available. Reload to continue.",
     "updateReady": "A new version is ready. Reload when it suits you.",
+    "storageWriteFailed": "Not everything can be saved: this device's storage is full or blocked. Unsaved progress is lost when the app reloads or closes.",
     "reloadPage": "Reload",
     "defaultPlayerName": "Player {{no}}",
     "loading": "Loading…",
