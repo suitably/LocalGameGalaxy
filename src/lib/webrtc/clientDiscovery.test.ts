@@ -55,6 +55,28 @@ describe('probeTrackerPeer', () => {
     expect(onHostFound).toHaveBeenCalledTimes(1);
   });
 
+  it('logs a failing callback and goes on with the chunk (#1457)', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const peer = new FakePeer();
+    peer.connected = true;
+    const failure = new Error('no peer');
+    const onHostFound = vi.fn().mockImplementationOnce(() => {
+      throw failure;
+    });
+    probeTrackerPeer(asTracker(peer), 'tp', {
+      partyId: 'p',
+      getIdentity: () => undefined,
+      onHostFound,
+    });
+    const hello = '{"type":"host_hello","partyId":"p"}\n';
+    peer.emit('data', hello + hello);
+    expect(onHostFound).toHaveBeenCalledTimes(2);
+    expect(error.mock.calls).toEqual([
+      ['[WebRTCClient] Message handler failed:', 'host_hello', failure],
+    ]);
+    error.mockRestore();
+  });
+
   it('survives a send error and malformed data', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const peer = new FakePeer();

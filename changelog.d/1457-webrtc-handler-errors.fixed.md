@@ -1,0 +1,1 @@
+- **WebRTC: errors in a game's message handler are logged** (#1457) in the browser console of host and phone instead of disappearing, and no longer keep the message, or the ones sent with it, from the other handlers.

@@ -10,6 +10,7 @@ import { useCallback, useEffect, useReducer, useRef } from 'react';
 import {
   connectLinkedHost,
   followMovedHost,
+  runMessageHandler,
   useWebRTCClient,
   type LinkedHost,
 } from '../../../lib/webrtc';
@@ -42,8 +43,9 @@ export function usePhoneConnection(
   /** Extra listeners next to `onMessage` (the room transport). */
   const listenersRef = useRef(new Set<(message: MelodiqNetworkMessage) => void>());
   const deliver = useCallback((message: MelodiqNetworkMessage) => {
-    optionsRef.current.onMessage(message);
-    for (const listener of [...listenersRef.current]) listener(message);
+    const run = (handler: () => void) => runMessageHandler('MelodiqPhone', message.type, handler);
+    run(() => optionsRef.current.onMessage(message));
+    for (const listener of [...listenersRef.current]) run(() => listener(message));
   }, []);
 
   const starRef = useRef<LinkedHost | null>(null);

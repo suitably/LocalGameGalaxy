@@ -1,5 +1,6 @@
 import { createLogger } from '../logger';
 import { decodeNdjsonChunk } from './trackerProtocol';
+import { runMessageHandler } from './logic/messageHandlers';
 import { isHostHelloFor, movedHostOf } from './logic/messageRouting';
 import { clientProbe, encodeLine, type ClientIdentity } from './logic/wireMessages';
 import type { TrackerPeer } from './trackerTypes';
@@ -41,19 +42,13 @@ export function probeTrackerPeer(
   }
 
   const onTrackerDiscoveryData = (data: Uint8Array | string) => {
-    try {
-      for (const message of decodeNdjsonChunk(data)) {
-        try {
-          // If peer identifies as Host with matching partyId
-          if (isHostHelloFor(message, options.partyId)) options.onHostFound();
-          const movedTo = movedHostOf(message, options.partyId);
-          if (movedTo) options.onHostMoved?.(movedTo);
-        } catch {
-          // Malformed message in the discovery stream; ignore it and keep listening
-        }
-      }
-    } catch {
-      // Discovery data is best-effort; a bad chunk must not break the listener
+    for (const message of decodeNdjsonChunk(data)) {
+      runMessageHandler('WebRTCClient', message.type, () => {
+        // If peer identifies as Host with matching partyId
+        if (isHostHelloFor(message, options.partyId)) options.onHostFound();
+        const movedTo = movedHostOf(message, options.partyId);
+        if (movedTo) options.onHostMoved?.(movedTo);
+      });
     }
   };
 
