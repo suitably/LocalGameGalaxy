@@ -1,0 +1,11 @@
+ludus/downloads.py
+ludus/downloads_page.py
+ludus/game_launcher.py
+ludus/headline.py
+ludus/log_page.py
+ludus/main.py
+ludus/preferences.py
+ludus/server/supervisor.py
+ludus/window.py
+data/de.nexumia.Ludus.desktop
+data/de.nexumia.Ludus.metainfo.xml

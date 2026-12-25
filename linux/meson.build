@@ -9,6 +9,7 @@ base_id = 'de.nexumia.Ludus'
 nightly = get_option('profile') == 'development'
 app_id = nightly ? base_id + '.Devel' : base_id
 
+i18n = import('i18n')
 python = import('python').find_installation('python3')
 pythondir = python.get_install_dir()
 
@@ -21,6 +22,7 @@ python.install_sources(
   'ludus/downloads_page.py',
   'ludus/game_launcher.py',
   'ludus/headline.py',
+  'ludus/i18n.py',
   'ludus/library.py',
   'ludus/log_page.py',
   'ludus/main.py',
@@ -57,6 +59,7 @@ configure_file(
 config = configuration_data()
 config.set('APP_ID', app_id)
 config.set('BUILD_LABEL', get_option('build_label'))
+config.set('LOCALEDIR', get_option('prefix') / get_option('localedir'))
 config.set('SERVER_ENTRY', get_option('server_entry'))
 configure_file(
   input: 'ludus/config.py.in',
@@ -66,18 +69,24 @@ configure_file(
   install_dir: pythondir / 'ludus',
 )
 
+subdir('po')
+
+# The German entries are merged into the desktop file and the metainfo.
+desktop_in = files('data' / base_id + '.desktop')
+metainfo_in = files('data' / base_id + '.metainfo.xml')
 if nightly
   variant = [python, files('build-aux/nightly.py'), '@INPUT@', '@OUTPUT@', app_id]
-  desktop = configure_file(input: 'data' / base_id + '.desktop',
-    output: app_id + '.desktop', command: variant)
-  metainfo = configure_file(input: 'data' / base_id + '.metainfo.xml',
-    output: app_id + '.metainfo.xml', command: variant)
-else
-  desktop = files('data' / base_id + '.desktop')
-  metainfo = files('data' / base_id + '.metainfo.xml')
+  desktop_in = configure_file(input: desktop_in,
+    output: app_id + '.desktop.in', command: variant)
+  metainfo_in = configure_file(input: metainfo_in,
+    output: app_id + '.metainfo.xml.in', command: variant)
 endif
-install_data(desktop, install_dir: get_option('datadir') / 'applications')
-install_data(metainfo, install_dir: get_option('datadir') / 'metainfo')
+desktop = i18n.merge_file(type: 'desktop', po_dir: 'po',
+  input: desktop_in, output: app_id + '.desktop',
+  install: true, install_dir: get_option('datadir') / 'applications')
+i18n.merge_file(type: 'xml', po_dir: 'po',
+  input: metainfo_in, output: app_id + '.metainfo.xml',
+  install: true, install_dir: get_option('datadir') / 'metainfo')
 install_data('data/icons/hicolor/scalable/apps' / base_id + '.svg',
   install_dir: get_option('datadir') / 'icons/hicolor/scalable/apps',
   rename: app_id + '.svg')

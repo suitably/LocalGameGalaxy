@@ -1,0 +1,273 @@
+# German texts of Party Games, with "du" as in phosh-toolkit.
+msgid ""
+msgstr ""
+"Project-Id-Version: ludus\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: ludus/downloads.py:22
+msgid "Unknown Song"
+msgstr "Unbekanntes Lied"
+
+#: ludus/downloads.py:42
+msgid "{count} running"
+msgid_plural "{count} running"
+msgstr[0] "{count} läuft"
+msgstr[1] "{count} laufen"
+
+#: ludus/downloads.py:43
+msgid "{count} waiting"
+msgid_plural "{count} waiting"
+msgstr[0] "{count} wartet"
+msgstr[1] "{count} warten"
+
+#: ludus/downloads.py:44
+msgid "{count} failed"
+msgid_plural "{count} failed"
+msgstr[0] "{count} fehlgeschlagen"
+msgstr[1] "{count} fehlgeschlagen"
+
+#: ludus/downloads.py:45
+msgid "{count} done"
+msgid_plural "{count} done"
+msgstr[0] "{count} fertig"
+msgstr[1] "{count} fertig"
+
+#: ludus/downloads.py:49
+msgid "No downloads"
+msgstr "Keine Downloads"
+
+#: ludus/downloads_page.py:10
+msgid "Downloading"
+msgstr "Wird geladen"
+
+#: ludus/downloads_page.py:11
+msgid "Waiting"
+msgstr "Wartet"
+
+#: ludus/downloads_page.py:12
+msgid "Failed"
+msgstr "Fehlgeschlagen"
+
+#: ludus/downloads_page.py:13
+msgid "Done"
+msgstr "Fertig"
+
+#: ludus/downloads_page.py:47
+msgid "{status} – {percent} %"
+msgstr "{status} – {percent} %"
+
+#: ludus/downloads_page.py:51
+msgid "{status}: {error}"
+msgstr "{status}: {error}"
+
+#: ludus/downloads_page.py:61 ludus/window.py:59
+msgid "Downloads"
+msgstr "Downloads"
+
+#: ludus/downloads_page.py:104
+msgid "Server Not Running"
+msgstr "Server läuft nicht"
+
+#: ludus/downloads_page.py:106
+msgid "No Downloads"
+msgstr "Keine Downloads"
+
+#: ludus/downloads_page.py:107
+msgid "Search and start them in the game."
+msgstr "Du suchst und startest sie im Spiel."
+
+#: ludus/downloads_page.py:109
+msgid "Could Not Read the Downloads"
+msgstr "Downloads konnten nicht gelesen werden"
+
+#: ludus/downloads_page.py:111 ludus/window.py:166
+msgid "Loading…"
+msgstr "Wird geladen…"
+
+#: ludus/game_launcher.py:21
+msgid "Could not open the browser: {error}"
+msgstr "Der Browser ließ sich nicht öffnen: {error}"
+
+#: ludus/game_launcher.py:25
+msgid "The server gave no pairing link"
+msgstr "Der Server hat keinen Kopplungslink geliefert"
+
+#: ludus/headline.py:14
+msgid "Ready to Play"
+msgstr "Bereit zum Spielen"
+
+#: ludus/headline.py:15
+msgid "Open the game and invite your friends"
+msgstr "Öffne das Spiel und lade deine Freunde ein"
+
+#: ludus/headline.py:20
+msgid "Starting…"
+msgstr "Wird gestartet…"
+
+#: ludus/headline.py:21
+msgid "This can take a moment"
+msgstr "Das kann einen Moment dauern"
+
+#: ludus/headline.py:26 ludus/headline.py:32
+msgid "Stopped"
+msgstr "Angehalten"
+
+#: ludus/headline.py:27
+msgid "Run the server to play"
+msgstr "Starte den Server, um zu spielen"
+
+#: ludus/headline.py:33
+msgid "The server log says why"
+msgstr "Der Grund steht im Serverprotokoll"
+
+#: ludus/log_page.py:16 ludus/window.py:66
+msgid "Server Log"
+msgstr "Serverprotokoll"
+
+#: ludus/main.py:115
+msgid "Host Nexumia party games and karaoke from this phone."
+msgstr "Nexumia-Partyspiele und Karaoke von diesem Telefon aus anbieten."
+
+#: ludus/main.py:117
+msgid "Support Development"
+msgstr "Entwicklung unterstützen"
+
+#: ludus/preferences.py:15
+msgid "Appearance"
+msgstr "Darstellung"
+
+#: ludus/server/supervisor.py:20
+msgid "The server could not start"
+msgstr "Der Server konnte nicht starten"
+
+#: ludus/server/supervisor.py:21
+msgid "The server stopped unexpectedly"
+msgstr "Der Server wurde unerwartet beendet"
+
+#: ludus/window.py:14
+msgid "Friends on this Wi-Fi join with one scan"
+msgstr "Freunde in diesem WLAN kommen mit einem Scan dazu"
+
+#: ludus/window.py:15
+msgid "Not available on this system"
+msgstr "Auf diesem System nicht verfügbar"
+
+#: ludus/window.py:33
+msgid "Run Server"
+msgstr "Server ausführen"
+
+#: ludus/window.py:36
+msgid "Address for Other Devices"
+msgstr "Adresse für andere Geräte"
+
+#: ludus/window.py:40 ludus/window.py:44
+msgid "Copy Address"
+msgstr "Adresse kopieren"
+
+#: ludus/window.py:47
+msgid "Direct Party Rooms"
+msgstr "Direkte Partyräume"
+
+#: ludus/window.py:49
+msgid "Server"
+msgstr "Server"
+
+#: ludus/window.py:50
+msgid "Games in the browser use the server on this phone for songs and files."
+msgstr "Spiele im Browser holen Lieder und Dateien vom Server auf diesem Telefon."
+
+#: ludus/window.py:56 ludus/window.py:229
+msgid "Song Folder"
+msgstr "Liederordner"
+
+#: ludus/window.py:62
+msgid "Songs"
+msgstr "Lieder"
+
+#: ludus/window.py:77
+msgid "Open Game"
+msgstr "Spiel öffnen"
+
+#: ludus/window.py:86
+msgid "Preferences"
+msgstr "Einstellungen"
+
+#: ludus/window.py:87
+msgid "Report a Problem…"
+msgstr "Ein Problem melden…"
+
+#: ludus/window.py:88
+msgid "About Party Games"
+msgstr "Info zu Party Games"
+
+#: ludus/window.py:92
+msgid "Main Menu"
+msgstr "Hauptmenü"
+
+#: ludus/window.py:95
+msgid "Start Again"
+msgstr "Erneut starten"
+
+#: ludus/window.py:156
+msgid "{size} free"
+msgstr "{size} frei"
+
+#: ludus/window.py:160
+msgid "The server is not running"
+msgstr "Der Server läuft nicht"
+
+#: ludus/window.py:164
+msgid "Could not read the downloads"
+msgstr "Downloads konnten nicht gelesen werden"
+
+#: ludus/window.py:185
+msgid "Checking…"
+msgstr "Wird geprüft…"
+
+#: ludus/window.py:217
+msgid "Address copied"
+msgstr "Adresse kopiert"
+
+#: ludus/window.py:221 ludus/window.py:227
+msgid "Not available in demo mode"
+msgstr "Im Demomodus nicht verfügbar"
+
+#: data/de.nexumia.Ludus.desktop:4
+msgid "Party Games"
+msgstr "Party Games"
+
+#: data/de.nexumia.Ludus.desktop:5
+msgid "Party Game and Karaoke Host"
+msgstr "Gastgeber für Partyspiele und Karaoke"
+
+#: data/de.nexumia.Ludus.desktop:6
+msgid "Host Nexumia party games and karaoke from this phone"
+msgstr "Nexumia-Partyspiele und Karaoke von diesem Telefon aus anbieten"
+
+#: data/de.nexumia.Ludus.desktop:11
+msgid "party;games;karaoke;nexumia;melodiq;host;server;"
+msgstr "party;spiele;games;karaoke;nexumia;melodiq;gastgeber;server;"
+
+#: data/de.nexumia.Ludus.metainfo.xml:7
+msgid "Host party games and karaoke from your phone"
+msgstr "Partyspiele und Karaoke vom Telefon aus anbieten"
+
+#: data/de.nexumia.Ludus.metainfo.xml:9
+msgid "Party Games turns a Linux phone into the host for Nexumia, a collection of party, dice, card and karaoke games played together on the phones in the room."
+msgstr "Party Games macht ein Linux-Telefon zum Gastgeber für Nexumia, eine Sammlung von Party-, Würfel-, Karten- und Karaoke-Spielen, die gemeinsam auf den Telefonen im Raum gespielt werden."
+
+#: data/de.nexumia.Ludus.metainfo.xml:14
+msgid "The app runs the Nexumia server on the phone itself, so songs are downloaded to and played from the phone and no other computer is needed. The games open in the web browser."
+msgstr "Die App führt den Nexumia-Server auf dem Telefon selbst aus: Lieder werden auf das Telefon geladen und von dort gespielt, ein weiterer Computer ist nicht nötig. Die Spiele öffnen sich im Webbrowser."
+
+#: data/de.nexumia.Ludus.metainfo.xml:39 data/de.nexumia.Ludus.metainfo.xml:43
+msgid "Run the server and share its address with the room"
+msgstr "Server starten und seine Adresse mit den anderen teilen"
+
+#: data/de.nexumia.Ludus.metainfo.xml:47 data/de.nexumia.Ludus.metainfo.xml:51
+msgid "See what the server reports"
+msgstr "Sehen, was der Server meldet"
