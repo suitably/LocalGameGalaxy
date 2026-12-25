@@ -76,7 +76,7 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
     },
     [setSnapshot],
   );
-  const { noteJoined } = useGuessArtSeats(game, applySnapshot);
+  const { noteJoined } = useGuessArtSeats(game, language, applySnapshot);
 
   // Subscribe to ephemeral mailbox and track active screen game
   useEffect(() => {
@@ -96,11 +96,10 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
             guessArtPublisher.received(gameId);
             if (importResult.ahead) guessArtPublisher.request(gameId); // repairs what the broker keeps
             if (importResult.updated) {
-              await guessArtNotificationService.notifyAfterRemoteImport(
-                importResult,
-                timestamp,
-                gameId,
-              );
+              // Not awaited: without a service worker it may never end, and the next state waits (#1489).
+              guessArtNotificationService
+                .notifyAfterRemoteImport(importResult, timestamp, gameId)
+                .catch((err) => console.warn('[useGuessArtGame] Notification failed:', err));
             }
 
             noteJoined(importResult.joined);
@@ -179,10 +178,10 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
 
         // If this drawer was claimed temporarily for this turn, release claim and restore to remote!
         const drawerId = result.round?.drawnById || round?.drawnById;
+        // Not the round's flag: the player may draw on their own phone after a guess made here.
         const wasTemporaryClaim = drawerId
-          ? playerAssignment.isTurnClaimedTemporarily(gameId, drawerId) ||
-            Boolean(round?.temporaryClaim)
-          : Boolean(round?.temporaryClaim);
+          ? playerAssignment.isTurnClaimedTemporarily(gameId, drawerId)
+          : false;
 
         if (drawerId && wasTemporaryClaim) {
           playerAssignment.releaseTemporaryClaims(gameId, drawerId);
@@ -208,7 +207,7 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
         setLoading(false);
       }
     },
-    [gameId, language, publishSnapshot, round?.drawnById, round?.temporaryClaim, setSnapshot],
+    [gameId, language, publishSnapshot, round?.drawnById, setSnapshot],
   );
 
   const submitGuess = useCallback(
@@ -220,9 +219,8 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
         const activeGuesserId =
           round?.guesserId || (game && round ? getTurnPlayers(game, round).guesser?.id : undefined);
         const isGuesserClaimedTemporarily = activeGuesserId
-          ? playerAssignment.isTurnClaimedTemporarily(gameId, activeGuesserId) ||
-            Boolean(round?.temporaryClaim)
-          : Boolean(round?.temporaryClaim);
+          ? playerAssignment.isTurnClaimedTemporarily(gameId, activeGuesserId)
+          : false;
 
         const result = await LocalGameEngine.submitGuess(
           gameId,

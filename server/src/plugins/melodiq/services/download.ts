@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import { serverConfig } from '../../../config';
 import { scanSongs, addOrUpdateSongInCache } from './scanner';
 import { enqueueSeparatorJobs } from './separator';
+import { cancelJob, runCancellable, untilCancelled } from './jobCancellation';
 import { DOWNLOAD_JOBS, persistJobs } from './jobStore';
 import { downloadMedia } from './downloadMedia';
 import { downloadTarget } from './downloadTarget';
@@ -19,11 +20,16 @@ let isQueueRunning = false;
 const errorMessage = (err: unknown): string => (err instanceof Error ? err.message : String(err));
 
 /** The job's YouTube URL, or the first search hit for "artist title" without bracketed suffixes. */
-async function resolveYoutubeUrl(ytBin: string, job: DownloadJob): Promise<string> {
+async function resolveYoutubeUrl(
+  ytBin: string,
+  job: DownloadJob,
+  signal: AbortSignal,
+): Promise<string> {
   if (job.youtubeUrl) return job.youtubeUrl;
   job.log.push('📡 Resolving YouTube URL...');
   const searchQuery = `ytsearch1:${cleanSearchTerm(job.artist)} ${cleanSearchTerm(job.title)}`;
-  const ytOut = await spawnYtDlp(ytBin, ['--print', 'webpage_url', '--no-playlist', searchQuery]);
+  const args = ['--print', 'webpage_url', '--no-playlist', '--', searchQuery];
+  const ytOut = await spawnYtDlp(ytBin, args, undefined, signal);
   const resolvedUrl = ytOut.trim().split('\n')[0];
   if (!resolvedUrl || (!resolvedUrl.startsWith('http://') && !resolvedUrl.startsWith('https://'))) {
     throw new Error(`Failed to resolve YouTube URL for: ${job.artist} - ${job.title}`);
@@ -73,21 +79,21 @@ function enqueueAutoSeparation(
   enqueueSeparatorJobs([sepJob]);
 }
 
-async function runDownloadJob(job: DownloadJob): Promise<void> {
+async function runDownloadJob(job: DownloadJob, signal: AbortSignal): Promise<void> {
   try {
     job.status = 'running';
-    const ytBin = await ensureYtDlp(job);
+    const ytBin = await untilCancelled(ensureYtDlp(job), signal);
 
     const { songDir, safeName } = downloadTarget(job);
     fs.mkdirSync(songDir, { recursive: true });
     job.log.push(`📁 Folder: ${songDir}`);
 
     const txtPath = path.join(songDir, `${safeName}.txt`);
-    const txtContent = await resolveLyricsTxt(job, txtPath);
+    const txtContent = await untilCancelled(resolveLyricsTxt(job, txtPath), signal);
     job.progress = 15;
 
-    const url = await resolveYoutubeUrl(ytBin, job);
-    const newMedia = await downloadMedia(ytBin, job, url, { songDir, safeName });
+    const url = await resolveYoutubeUrl(ytBin, job, signal);
+    const newMedia = await downloadMedia(ytBin, job, url, { songDir, safeName }, signal);
 
     await writeDownloadTxt(job, { songDir, safeName }, txtContent, newMedia);
     job.log.push('✅ .txt written.');
@@ -109,7 +115,7 @@ async function runDownloadJob(job: DownloadJob): Promise<void> {
     job.status = 'done';
     job.log.push(`🎉 Saved to: ${songDir}`);
 
-    enqueueAutoSeparation(job, songDir, safeName, newMedia.audio, indexedSong);
+    if (!signal.aborted) enqueueAutoSeparation(job, songDir, safeName, newMedia.audio, indexedSong);
     setTimeout(scanSongs, 1000);
   } catch (err: unknown) {
     job.status = 'error';
@@ -124,7 +130,8 @@ async function processJobQueue(): Promise<void> {
   while (jobQueue.length > 0) {
     const job = jobQueue.shift();
     if (job) {
-      const run = runDownloadJob(job); // sets `running` before its first await
+      // sets `running` before its first await
+      const run = runCancellable(job.jobId, (signal) => runDownloadJob(job, signal));
       persistJobs();
       try {
         await run;
@@ -136,6 +143,9 @@ async function processJobQueue(): Promise<void> {
   }
   isQueueRunning = false;
 }
+
+/** A waiting job does not run any more, a running one stops. */
+export const cancelDownloadJob = (jobId: string): void => cancelJob(jobQueue, jobId);
 
 /** Lists and queues the jobs, saves the queue once and starts it if it is idle. */
 export function enqueueDownloadJobs(jobs: DownloadJob[]): void {

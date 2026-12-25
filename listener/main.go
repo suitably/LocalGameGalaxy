@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"os"
 	"sync"
+	"time"
 
 	"github.com/gorilla/websocket"
 	"github.com/wlynxg/anet"
@@ -38,6 +39,7 @@ type socketConn struct {
 func (s *socketConn) Send(frame []byte) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	_ = s.ws.SetWriteDeadline(time.Now().Add(hostWriteTimeout))
 	return s.ws.WriteMessage(websocket.TextMessage, frame)
 }
 

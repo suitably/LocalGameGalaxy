@@ -6,6 +6,7 @@ import LZString from 'lz-string';
 import type { EvaluatedLetter, LetterStatus, WordleStats } from './types';
 
 import { ENGLISH_TARGET_WORDS, GERMAN_TARGET_WORDS } from './wordLists';
+import { dailyWord } from './dailyWord';
 import { publicAppLink } from '../../../lib/publicAppUrl';
 
 export { ENGLISH_TARGET_WORDS, GERMAN_TARGET_WORDS };
@@ -31,18 +32,9 @@ export const wordleEngine = {
     return lang.startsWith('de') ? GERMAN_TARGET_WORDS : ENGLISH_TARGET_WORDS;
   },
 
-  /**
-   * Deterministic hash from date string (YYYY-MM-DD) to pick the Daily Wordle.
-   */
+  /** The word of a day (YYYY-MM-DD). A started puzzle keeps the word saved with it. */
   getDailyTargetWord(lang: string, dateStr: string): string {
-    const words = this.getTargetWordList(lang);
-    let hash = 0;
-    for (let i = 0; i < dateStr.length; i++) {
-      hash = (hash << 5) - hash + dateStr.charCodeAt(i);
-      hash |= 0;
-    }
-    const index = Math.abs(hash) % words.length;
-    return words[index];
+    return dailyWord(this.getTargetWordList(lang), dateStr);
   },
 
   /**

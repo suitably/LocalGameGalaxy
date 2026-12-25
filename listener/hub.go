@@ -8,13 +8,13 @@ import (
 
 // Limits of the channel protocol (docs/tasks/ROOM-LISTENER.md §3).
 const (
-	maxHelloChars  = 2000
+	maxHelloBytes  = 2000
 	maxFrameBytes  = 65536
 	maxGuests      = 64
 	maxPending     = 16
 	admitTimeout   = 20 * time.Second
 	welcomeFrame   = `{"t":"welcome"}`
-	hostQueueLimit = 256
+	hostQueueLimit = 256 // frames waiting for the host page
 )
 
 // GuestConn is a guest's data channel as the hub sees it.
@@ -23,7 +23,8 @@ type GuestConn interface {
 	Close()
 }
 
-// HostConn is the host page's socket as the hub sees it.
+// HostConn is the host page's socket as the hub sees it. Send may block; only
+// the host page's own goroutine calls it (hostLink).
 type HostConn interface {
 	Send(frame []byte) error
 	Close()
@@ -44,7 +45,7 @@ type Hub struct {
 	nextPeer int
 	guests   map[int]*guest
 	byID     map[string]*guest
-	host     HostConn
+	host     *hostLink // nil without a host page
 	timeout  time.Duration
 }
 
@@ -67,7 +68,7 @@ func (h *Hub) toHost(f hostFrame) {
 		return
 	}
 	raw, _ := json.Marshal(f)
-	_ = h.host.Send(raw)
+	h.host.put(raw)
 }
 
 func (h *Hub) pendingCount() int {
@@ -138,7 +139,7 @@ func (h *Hub) GuestFrame(peer int, text string) {
 			h.toHost(hostFrame{T: "msg", From: g.id, Data: text})
 		}
 	case g.hello == "":
-		if text == "" || len(text) > maxHelloChars {
+		if text == "" || len(text) > maxHelloBytes {
 			h.remove(g)
 			return
 		}
@@ -162,10 +163,18 @@ func (h *Hub) GuestClosed(peer int) {
 func (h *Hub) HostConnected(conn HostConn) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if h.host != nil {
-		go h.host.Close()
+	if old := h.host; old != nil {
+		close(old.done)
+		go old.conn.Close()
 	}
-	h.host = conn
+	h.host = newHostLink(conn)
+	h.sendRoster()
+	go h.host.write(h)
+}
+
+// sendRoster tells the host page who is admitted and who waits. Caller holds
+// the lock.
+func (h *Hub) sendRoster() {
 	ids := []string{}
 	for id := range h.byID {
 		ids = append(ids, id)
@@ -174,7 +183,7 @@ func (h *Hub) HostConnected(conn HostConn) {
 		T   string   `json:"t"`
 		IDs []string `json:"ids"`
 	}{"roster", ids})
-	_ = conn.Send(raw)
+	h.host.put(raw)
 	for _, g := range h.guests {
 		if g.id == "" && g.hello != "" {
 			h.toHost(hostFrame{T: "hello", Peer: g.peer, Data: g.hello})
@@ -182,11 +191,23 @@ func (h *Hub) HostConnected(conn HostConn) {
 	}
 }
 
+// catchUp brings a host page that missed frames up to date, as after a
+// reconnect: "left" and "hello" frames may be among the dropped ones.
+func (h *Hub) catchUp(l *hostLink) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.host == l && l.behind {
+		l.behind = false
+		h.sendRoster()
+	}
+}
+
 // HostClosed is called when a host page's socket ended.
 func (h *Hub) HostClosed(conn HostConn) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if h.host == conn {
+	if h.host != nil && h.host.conn == conn {
+		close(h.host.done)
 		h.host = nil
 	}
 }
@@ -199,7 +220,7 @@ func (h *Hub) HostFrame(conn HostConn, raw []byte) {
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if h.host != conn {
+	if h.host == nil || h.host.conn != conn {
 		return
 	}
 	switch f.T {

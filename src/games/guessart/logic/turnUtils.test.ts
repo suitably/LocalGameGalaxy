@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { getEffectiveDrawerIndex, getEffectiveGuesserIndex, getTurnPlayers } from './turnUtils';
+import {
+  getEffectiveDrawerIndex,
+  getEffectiveGuesserIndex,
+  getGuesserName,
+  getTurnPlayers,
+} from './turnUtils';
 import type { PlayerIdentity } from './types';
 
 describe('turnUtils', () => {
@@ -138,6 +143,25 @@ describe('turnUtils', () => {
       expect(result.guesserIndex).toBe(0);
       expect(result.drawer).toBeUndefined();
       expect(result.guesser).toBeUndefined();
+    });
+  });
+
+  describe('getGuesserName', () => {
+    const players = [p1, p2, p3];
+
+    it('prefers the current name of the stored guesser', () => {
+      const round = { drawnById: 'p1', guesserId: 'p2', guesserName: 'Before' };
+      expect(getGuesserName(players, round)).toBe('Player 2');
+    });
+
+    it('keeps the stored name of a player who is no longer in the game', () => {
+      const round = { drawnById: 'p1', guesserId: 'gone', guesserName: 'Gone' };
+      expect(getGuesserName(players, round)).toBe('Gone');
+    });
+
+    it('takes the player after the drawer when nothing is stored', () => {
+      expect(getGuesserName(players, { drawnById: 'p3' })).toBe('Player 1');
+      expect(getGuesserName([], { drawnById: 'p3' })).toBe('');
     });
   });
 });

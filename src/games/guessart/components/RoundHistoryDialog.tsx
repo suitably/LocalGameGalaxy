@@ -32,7 +32,12 @@ export const RoundHistoryDialog: React.FC<RoundHistoryDialogProps> = ({
       maxWidth="md"
       fullWidth
       PaperProps={{
-        sx: { borderRadius: 3, maxHeight: '90vh', display: 'flex', flexDirection: 'column' },
+        sx: {
+          borderRadius: 3,
+          maxHeight: 'min(90dvh, calc(100dvh - 32px))',
+          display: 'flex',
+          flexDirection: 'column',
+        },
       }}
     >
       <DialogTitleBar

@@ -1,0 +1,1 @@
+- **Room relay: the create answer names the real host** (#1805): `POST /api/relay/rooms` for an existing room returns the `hostId` of that room instead of the one the caller sent. The plugin no longer calls itself a signaling relay.
