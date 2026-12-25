@@ -8,18 +8,22 @@ import {
 } from '../lib/colorMode';
 import { ColorModeContext } from './colorModeContext';
 
-/** Pushes our setting into MUI and keeps `<meta name="theme-color">` on `bg.canvas`. */
+/** Pushes our setting into MUI and keeps the boot colours (`theme-color`, `index.css`) on the scheme. */
 function ColorModeSync({ preference }: { preference: ColorModePreference }) {
   const { mode, setMode } = useColorScheme();
-  const canvas = useTheme().palette.background.default;
+  const { palette } = useTheme();
+  const canvas = palette.background.default;
 
   useEffect(() => {
     if (mode !== preference) setMode(preference);
   }, [mode, preference, setMode]);
 
   useEffect(() => {
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', canvas);
-  }, [canvas]);
+    document.documentElement.dataset.colorMode = palette.mode;
+    document
+      .querySelectorAll('meta[name="theme-color"]')
+      .forEach((meta) => meta.setAttribute('content', canvas));
+  }, [canvas, palette.mode]);
 
   return null;
 }

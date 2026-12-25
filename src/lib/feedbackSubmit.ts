@@ -107,9 +107,14 @@ export async function submitFeedback(
         }),
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        return { success: false, error: data.error || 'Failed to submit feedback' };
+      // a proxy in front of the server may answer with an HTML page
+      const data = (await res.json().catch(() => null)) as {
+        error?: string;
+        issueUrl?: string;
+      } | null;
+      if (!res.ok || !data) {
+        const error = data?.error || `Failed to submit feedback (HTTP ${res.status})`;
+        return { success: false, error };
       }
 
       return { success: true, issueUrl: data.issueUrl };

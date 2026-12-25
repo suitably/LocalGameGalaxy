@@ -78,8 +78,8 @@ export interface TabletopGameEntry {
   widgetCount: number;
   cardCount: number;
   format: 'flat-json' | 'pcio-folder' | 'tts-workshop' | 'unknown';
-  jsonPath: string; // absoluter Pfad zur JSON-Datei
-  assetsDir: string | null; // absoluter Pfad zu assets/-Ordner oder null
+  jsonPath: string; // absolute path to the JSON file
+  assetsDir: string | null; // absolute path to the assets/ folder, or null
   updatedAt: number;
   /** Third-party content (TTS save or `companionPrivate` copy): private to this server (D4). */
   private?: boolean;
