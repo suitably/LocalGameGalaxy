@@ -4,6 +4,7 @@ import { keyframes } from '@emotion/react';
 import { useTranslation } from 'react-i18next';
 import { piecePalette, scoreText } from '../../../lib/themeTokens';
 import { useIsTvMode } from '../../../hooks/useIsTvMode';
+import { singerColor } from '../logic/singerColor';
 
 // --- Types ---
 export type RatingType = 'Perfect' | 'Good' | 'Okay' | 'Miss';
@@ -118,7 +119,7 @@ const PlayerScoreDisplay = ({
             <Typography
               variant={isTv ? 'subtitle1' : 'caption'}
               sx={{
-                color: `hsl(${config.hue}, 100%, 80%)`,
+                color: singerColor(config.hue),
                 fontWeight: 'bold',
                 textShadow: '0 0 2px rgba(0,0,0,0.8)',
               }}

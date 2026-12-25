@@ -15,6 +15,8 @@ import MusicNoteIcon from '@mui/icons-material/MusicNoteRounded';
 import { type HistorySession } from '../hooks/useHistory';
 import { formatDate } from '../../../lib/utils/formatDate';
 import { PlayerAvatar } from '../../../components/common/PlayerAvatar';
+import { piecePalette } from '../../../lib/themeTokens';
+import { singerColor } from '../logic/singerColor';
 
 interface HistorySessionItemProps {
   session: HistorySession;
@@ -74,9 +76,13 @@ export const HistorySessionItem: React.FC<HistorySessionItemProps> = ({
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <PlayerAvatar
                 name={player.profile?.name}
-                color={player.profile ? `hsl(${player.profile.hue}, 80%, 40%)` : 'action.selected'}
+                color={player.profile ? singerColor(player.profile.hue) : 'action.selected'}
                 size={24}
-                sx={{ color: 'common.white', fontSize: '0.8rem', fontWeight: 'normal' }}
+                sx={{
+                  color: player.profile ? piecePalette.contrastText : 'text.primary',
+                  fontSize: '0.8rem',
+                  fontWeight: 'normal',
+                }}
               />
               <Typography variant="body2">{player.profile?.name || 'Unknown Player'}</Typography>
             </Box>
