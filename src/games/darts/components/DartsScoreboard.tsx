@@ -165,7 +165,18 @@ export function DartsScoreboard({ state, compact = false }: Props) {
           }}
         >
           <TableContainer sx={{ flex: 1, maxHeight: 'none' }}>
-            <Table size="small" stickyHeader>
+            <Table
+              size="small"
+              stickyHeader
+              sx={
+                compact
+                  ? {
+                      '& .MuiTableCell-root': { px: 0.5 },
+                      '& .MuiTableCell-head': { fontSize: '0.75rem' },
+                    }
+                  : undefined
+              }
+            >
               <TableHead>
                 <TableRow>
                   <TableCell>{t('games.darts.player')}</TableCell>
