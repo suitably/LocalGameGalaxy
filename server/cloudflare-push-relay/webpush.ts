@@ -9,6 +9,8 @@
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
+type Bytes = Uint8Array<ArrayBuffer>;
+
 function base64UrlEncode(data: Uint8Array): string {
   let binary = '';
   for (let i = 0; i < data.byteLength; i++) {
@@ -17,7 +19,7 @@ function base64UrlEncode(data: Uint8Array): string {
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function base64UrlDecode(str: string): Uint8Array {
+function base64UrlDecode(str: string): Bytes {
   const padding = '='.repeat((4 - (str.length % 4)) % 4);
   const base64 = (str + padding).replace(/-/g, '+').replace(/_/g, '/');
   const binary = atob(base64);
@@ -28,12 +30,12 @@ function base64UrlDecode(str: string): Uint8Array {
   return bytes;
 }
 
-function concatBuffers(...buffers: ArrayBuffer[]): Uint8Array {
+function concatBuffers(...buffers: Uint8Array[]): Bytes {
   const total = buffers.reduce((sum, b) => sum + b.byteLength, 0);
   const result = new Uint8Array(total);
   let offset = 0;
   for (const buf of buffers) {
-    result.set(new Uint8Array(buf), offset);
+    result.set(buf, offset);
     offset += buf.byteLength;
   }
   return result;
@@ -66,13 +68,24 @@ export async function generateVapidKeys(): Promise<{ publicKey: string; privateK
 
 export type VapidKeys = { publicKey: string; privateKey: string };
 
+/**
+ * What the relay uses of a Workers KV namespace. Declared here, not taken from
+ * `@cloudflare/workers-types`: this folder has no packages, and forks copy only its two sources.
+ */
+export interface PushStore {
+  get(key: string): Promise<string | null>;
+  put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
+  delete(key: string): Promise<void>;
+  list(options: { prefix: string }): Promise<{ keys: { name: string }[] }>;
+}
+
 // Public half of the pair this relay once shipped in the repository (#587); its private key is
 // public too, so a KV store still holding it gets a fresh pair.
 const LEAKED_VAPID_PUBLIC_KEY =
   'BHrLPvbicI8okK9MJHcncBp3JYl998H_ubF_3BYtmPuWnn0IVPIiv0ScLHQNjNdsZVT5sOZpjpRF4WMVOm2KhOA';
 
 /** The pair kept in KV, generated and stored on first use. Clients re-subscribe on a new key. */
-export async function loadOrCreateVapidKeys(kv: KVNamespace): Promise<VapidKeys> {
+export async function loadOrCreateVapidKeys(kv: PushStore): Promise<VapidKeys> {
   let stored: Partial<VapidKeys> | null = null;
   try {
     stored = JSON.parse((await kv.get('config:vapid_keys')) ?? 'null');
@@ -224,7 +237,7 @@ interface PushSubscription {
 export async function encryptPayload(
   subscription: PushSubscription,
   payload: string,
-): Promise<Uint8Array> {
+): Promise<Bytes> {
   const plaintext = new TextEncoder().encode(payload);
 
   // 1. Decode subscriber keys

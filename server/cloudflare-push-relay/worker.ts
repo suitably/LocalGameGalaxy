@@ -8,14 +8,20 @@
  * - In-Memory and Cloudflare KV persistent subscription storage
  */
 
-import { loadOrCreateVapidKeys, sendWebPush, type VapidKeys, type WebPushOptions } from './webpush';
+import {
+  loadOrCreateVapidKeys,
+  sendWebPush,
+  type PushStore,
+  type VapidKeys,
+  type WebPushOptions,
+} from './webpush';
 
 export interface Env {
   VAPID_PUBLIC_KEY?: string;
   VAPID_PRIVATE_KEY?: string;
   VAPID_SUBJECT?: string;
   NTFY_SERVER?: string;
-  PUSH_KV?: KVNamespace;
+  PUSH_KV?: PushStore;
 }
 
 export interface StoredPushSubscription {
