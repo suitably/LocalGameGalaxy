@@ -4472,7 +4472,7 @@
       "crashed": "Sitzung abgestürzt",
       "no_audio_source": "Keine Audioquelle gefunden",
       "audio_blocked": "Audio blockiert",
-      "tap_to_start": "Tippe irgendwo, um die Wiedergabe zu starten",
+      "tap_to_start": "Tippe irgendwo oder drücke OK, um die Wiedergabe zu starten",
       "visualizer_error": "Visualisierungsfehler",
       "background_alt": "Hintergrund",
       "video_embed_disabled": "Einbettung vom YouTube-Besitzer deaktiviert",
