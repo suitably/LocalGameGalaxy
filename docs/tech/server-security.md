@@ -82,6 +82,7 @@ The token is stored in `config.json` and loaded at server startup via `server/sr
 - Compares in constant time (`safeEqual` in `core/auth.ts`, #1737) with the master `config.token` (which grants full permissions) or a valid API key in `config.apiKeys`.
 - Returns `401 Unauthorized` if missing or mismatched.
 - Management routes in `routes/config.ts` additionally use `requireMasterToken` (master token or API key with `allowManagement: true`; else `403`). Song deletion checks `allowSongDeletion`.
+- Images of an imported Workshop game (`POST /api/tabletop/workshop/:id/import`, any valid token) are downloaded from public hosts only (`tabletop/services/publicImageFetch.ts`, #1535): the lookup of the connection itself refuses a host name if one of its addresses is loopback, private, link-local or otherwise not public, also after a redirect. A file without a useful type is stored only if it starts like an image.
 
 ### 3a. One-time pairing (#148)
 
