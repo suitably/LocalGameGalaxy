@@ -229,7 +229,12 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
         }),
       },
     },
-    MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
+    // DESIGN.md §5: surfaces are separated by colour. Dialogs, menus and popovers pass their own
+    // elevation and take `shadow.overlay` below.
+    MuiPaper: {
+      defaultProps: { elevation: 0 },
+      styleOverrides: { root: { backgroundImage: 'none' } },
+    },
     MuiSnackbar: { styleOverrides: snackbarSafeAreaOverrides },
     MuiDialog: {
       styleOverrides: {

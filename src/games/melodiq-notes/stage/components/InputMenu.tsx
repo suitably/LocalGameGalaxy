@@ -15,7 +15,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMoreRounded';
 import KeyboardIcon from '@mui/icons-material/KeyboardRounded';
 import MicIcon from '@mui/icons-material/MicRounded';
 import PianoIcon from '@mui/icons-material/PianoRounded';
-import TimerIcon from '@mui/icons-material/TimerOutlined';
+import TimerIcon from '@mui/icons-material/TimerRounded';
 import VolumeIcon from '@mui/icons-material/VolumeUpRounded';
 import { useTranslation } from 'react-i18next';
 import { TOUCH_TARGET } from '../../../../lib/touchTarget';

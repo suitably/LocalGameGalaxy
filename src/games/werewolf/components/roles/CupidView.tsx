@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Box, Typography, Button } from '@mui/material';
-import FavoriteIcon from '@mui/icons-material/FavoriteRounded';
 import { useTranslation } from 'react-i18next';
+import { RoleHeroIcon } from '../RoleIcon';
 import type { Player, NightAction } from '../../logic/types';
 
 interface RoleViewProps {
@@ -30,7 +30,7 @@ export const CupidView: React.FC<RoleViewProps> = ({ players, onAction, onSkip, 
 
   return (
     <Box textAlign="center">
-      <FavoriteIcon sx={{ fontSize: 80, color: 'error.main', mb: 2 }} />
+      <RoleHeroIcon role="CUPID" color="error.main" spaceBelow />
       <Typography variant="h5">{t('games.werewolf.roles.CUPID')}</Typography>
       <Typography variant="body1" sx={{ mb: 3 }}>
         {instruction || t('games.werewolf.ui.cupid.instruction')}

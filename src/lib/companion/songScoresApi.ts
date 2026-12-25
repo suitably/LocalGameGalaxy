@@ -62,8 +62,11 @@ export interface CompanionSong {
   audio: string | null;
   instrumentalAudio: string | null;
   cover: string | null;
-  /** The UltraStar `.txt` (karaoke lyrics and notes); Melodiq Notes shows it as a vocal part (#566). */
+  /** The UltraStar `.txt` (karaoke lyrics and notes); Melodiq Notes shows it as a vocal part (#566).
+   * Song lists leave it out (#1446): `withTxt` fetches it. */
   txtContent?: string;
+  /** In song lists without `txtContent`: whether the `.txt` has notes; absent on older servers. */
+  hasNotes?: boolean;
   /** False for a song without karaoke `.txt` (sheet music only); absent on older servers. */
   karaoke?: boolean;
   /** Header fields of the karaoke `.txt`; absent for songs without one. */
@@ -93,8 +96,8 @@ export interface StoredBarMarks {
 
 export const isCompanionEnabled = () => isHelperActive() && !!getHelperUrl();
 
-/** Every song folder, also those without `.txt`: the Melodiq Notes library. */
-export const listLibrarySongs = () => request<CompanionSong[]>('/api/songs?all=1');
+/** Every song folder, also those without `.txt`: the Melodiq Notes library. No `txtContent`. */
+export const listLibrarySongs = () => request<CompanionSong[]>('/api/songs?all=1&txt=0');
 
 export const getCompanionSong = (id: string) =>
   request<CompanionSong>(`/api/songs/${encodeURIComponent(id)}`);
@@ -102,12 +105,22 @@ export const getCompanionSong = (id: string) =>
 /** A note line of an UltraStar `.txt` (`:`, `*`, `F`, `R` or `G`, then a space). */
 const NOTE_LINE = /^[:*FRG]\s/m;
 
+/** Whether the song's `.txt` has note lines; from a list (`hasNotes`) or the `.txt` itself. */
+export const txtHasNoteLines = (song: CompanionSong) =>
+  song.txtContent === undefined && song.hasNotes !== undefined
+    ? song.hasNotes
+    : NOTE_LINE.test(song.txtContent ?? '');
+
+/** The song with its `.txt`: a song from a list whose `.txt` has notes is fetched again. */
+export const withTxt = async (song: CompanionSong): Promise<CompanionSong> =>
+  song.txtContent === undefined && song.hasNotes ? getCompanionSong(song.id) : song;
+
 /**
  * Whether the song has karaoke notes Melodiq Notes can play as a vocal part. A `.txt` with headers
  * only (the stub a download writes when USDB has no lyrics) has nothing to sing.
  */
 export const hasKaraoke = (song: CompanionSong) =>
-  song.karaoke !== false && NOTE_LINE.test(song.txtContent ?? '');
+  song.karaoke !== false && txtHasNoteLines(song);
 
 /** The song's mixed recording (server-relative media URL), if it has one. */
 export const songRecording = (song: CompanionSong) => song.originalAudio ?? song.audio;
