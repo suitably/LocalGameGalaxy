@@ -4,6 +4,8 @@ import {
   decodeTvChunk,
   encodeTvChunk,
   localMediaOf,
+  parseTvMediaEnd,
+  parseTvMediaManifest,
   TV_ACK_EVERY,
   TV_CHUNK_BYTES,
   TvMediaAssembler,
@@ -45,6 +47,40 @@ function connect(options?: TvMediaSenderOptions) {
   };
   return { sender, assembler, post, chunks, types };
 }
+
+describe('parseTvMediaManifest', () => {
+  const file = { fields: ['audio', 'originalAudio'], name: 'a.mp3', type: 'audio/mpeg' };
+
+  it('reads what the host sends', () => {
+    const manifest = { transferId: 3, songId: 's', files: [file, { ...file, type: '' }] };
+    expect(parseTvMediaManifest(JSON.parse(JSON.stringify(manifest)))).toEqual(manifest);
+  });
+
+  it('skips fields of a newer host but keeps the position of every file', () => {
+    const files = [{ ...file, fields: ['lyrics'] }, file];
+    expect(parseTvMediaManifest({ transferId: 3, songId: 's', files })?.files).toEqual([
+      { ...file, fields: [] },
+      file,
+    ]);
+  });
+
+  it.each([
+    ['nothing', undefined],
+    ['no files', { transferId: 3, songId: 's' }],
+    ['a text as transfer id', { transferId: '3', songId: 's', files: [] }],
+    ['no song', { transferId: 3, files: [] }],
+    ['a broken file', { transferId: 3, songId: 's', files: [file, null] }],
+    ['a file without fields', { transferId: 3, songId: 's', files: [{ name: 'a', type: '' }] }],
+  ])('refuses a manifest with %s', (_name, payload) => {
+    expect(parseTvMediaManifest(payload)).toBeNull();
+  });
+
+  it('reads the id of a finished transfer only as a number', () => {
+    expect(parseTvMediaEnd({ transferId: 3 })).toBe(3);
+    expect(parseTvMediaEnd({ transferId: '3' })).toBeNull();
+    expect(parseTvMediaEnd(null)).toBeNull();
+  });
+});
 
 describe('localMediaOf', () => {
   it('finds handles and Blobs, ignores URLs', () => {

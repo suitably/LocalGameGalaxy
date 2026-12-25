@@ -10,7 +10,6 @@ import {
   darkTokens,
   lightTokens,
   fontFamilies,
-  motion,
   piecePalette,
   type PiecePalette,
   type SchemeTokens,
@@ -20,6 +19,7 @@ import { snackbarSafeAreaOverrides } from './snackbarSafeArea';
 import { onHover } from './hover';
 import { raisedButton } from './raisedButton';
 import { alertOverrides } from './themeAlert';
+import { transitions } from './themeMotion';
 
 declare module '@mui/material/styles' {
   /** `primary.text`: primary-coloured text and thin parts (DESIGN.md §2.2); yellow fails on paper. */
@@ -94,10 +94,7 @@ const focusRing = (theme: Theme) => ({
 // through `schemeTokens(theme)`, so one set serves dark and light (DESIGN.md §9).
 const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
   shape: { borderRadius: 4 },
-  transitions: {
-    duration: { short: motion.duration.short, standard: motion.duration.standard },
-    easing: { easeInOut: motion.easing.standard, easeOut: motion.easing.standard },
-  },
+  transitions,
   typography: {
     fontFamily: fontFamilies.text,
     display: { ...display, fontSize: '3.5rem', lineHeight: 1.05, fontWeight: 800 },
@@ -231,7 +228,12 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
         }),
       },
     },
-    MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
+    // DESIGN.md §5: surfaces are separated by colour. Dialogs, menus and popovers pass their own
+    // elevation and take `shadow.overlay` below.
+    MuiPaper: {
+      defaultProps: { elevation: 0 },
+      styleOverrides: { root: { backgroundImage: 'none' } },
+    },
     MuiSnackbar: { styleOverrides: snackbarSafeAreaOverrides },
     MuiDialog: {
       styleOverrides: {

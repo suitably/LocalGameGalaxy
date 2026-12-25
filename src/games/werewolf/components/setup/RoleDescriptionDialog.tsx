@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Button, Dialog, Typography } from '@mui/material';
+import { Box, Button, Dialog, DialogTitle, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { RoleDefinition } from '../../logic/types';
 import { RoleIcon } from '../RoleIcon';
@@ -18,9 +18,9 @@ export const RoleDescriptionDialog: React.FC<RoleDescriptionDialogProps> = ({ ro
           <Typography variant="h3" gutterBottom>
             <RoleIcon icon={role.icon} fontSize="inherit" />
           </Typography>
-          <Typography variant="h5" gutterBottom>
+          <DialogTitle variant="h5" gutterBottom sx={{ p: 0 }}>
             {role.isCustom ? role.name : t(`games.werewolf.roles.${role.id}`)}
-          </Typography>
+          </DialogTitle>
           <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap', mb: 3 }}>
             {role.isCustom ? role.description : t(`games.werewolf.role_descriptions.${role.id}`)}
           </Typography>

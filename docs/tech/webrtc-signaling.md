@@ -60,7 +60,7 @@ Host: `WebRTCHostManager.ts` (peer bookkeeping, data peers, broadcast), `hostTra
 
 WebRTC negotiation utilizes two distinct connection types:
 
-1. **Tracker Peer (Signaling Channel)**: A virtual signaling connection established through the WebSocket tracker. This channel is used solely to exchange SDP signals (wrapped in `{ connectionId, signal }` JSON packages).
+1. **Tracker Peer (Signaling Channel)**: A virtual signaling connection established through the WebSocket tracker. This channel is used solely to exchange SDP signals (wrapped in `{ connectionId, signal }` JSON packages). The host ignores a package whose `connectionId` is not 1–64 letters, digits, `_` or `-` (`asWrappedSignal`), because it passes the id on to every phone with the roster.
 2. **Data Peer (Application Channel)**: The actual peer-to-peer WebRTC connection created via `simple-peer` which exchanges high-frequency gameplay data (DataChannel only).
 
 ```
@@ -150,6 +150,8 @@ The signaling infrastructure manages multiple trackers with distinct classificat
 1. **Self-Hosted Backend Tracker**: Resolved via `getSignalingUrl()` (`src/lib/webrtc/signalingSettings.ts`), in this order: an explicit custom signaling URL; the tracker **built into the companion server** (`ws(s)://<helper host>[:port]/signaling`, see below); the dedicated signaling microservice on port `8000` of the helper's host.
 2. **Default Free Public Fallback Trackers**: Reliable public BitTorrent WebTorrent trackers (`wss://tracker.openwebtorrent.com`, `wss://tracker.webtorrent.dev`).
 3. **Custom User Trackers**: Manually added by users in the Device Connection settings.
+
+The host reads the resulting list with `useTrackerConfig`; code outside that hook uses `activeTrackerUrlsFromStorage(gameId)` (`src/lib/webrtc/storedTrackers.ts`), such as a Melodiq phone or TV opened without `?tracker=` (#1520). Never read the stored custom URLs as if they were the whole list.
 
 ### Tracker built into the companion server
 
