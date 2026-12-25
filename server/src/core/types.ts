@@ -223,7 +223,13 @@ interface ClientSongScore {
 
 export type ClientSong = Omit<
   Song,
-  'folderScores' | 'folder' | 'recordings' | 'labels' | 'partSettings' | 'mediaVersions'
+  | 'folderScores'
+  | 'folder'
+  | 'recordings'
+  | 'labels'
+  | 'partSettings'
+  | 'mediaVersions'
+  | 'searchString'
 > & {
   scores: ClientSongScore[];
   recordings: { file: string; url: string | null }[];

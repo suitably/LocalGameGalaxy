@@ -132,7 +132,7 @@ Cleans up preview environments and deployments in Cloudflare once a PR is closed
   - `pull_request`: `types: [closed]` (runs on merge or PR closure).
   - `workflow_dispatch`: Manual trigger with `delete_all` option to purge all historical preview deployments.
 - **Actions**:
-  - Executes `scripts/cleanup-cloudflare-previews.mjs`.
+  - Executes `scripts/cleanup-cloudflare-previews.mjs`. The branch name never reaches a shell, and wrangler has the version of `tools/wrangler/package.json` (#1546).
   - Deletes Worker Previews (`/workers/workers/nexumia/previews/<branch>`) and legacy Pages deployments.
   - Updates the PR comment to indicate the preview environment has been cleaned up.
 

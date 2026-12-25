@@ -12,6 +12,8 @@ interface RunOptions {
   onLine?: (line: string, stream: 'stdout' | 'stderr') => void;
   /** Added to the error when the program is not installed: what needs it, how to get it. */
   missingHint?: string;
+  /** Stops the program when aborted; the promise then rejects with the signal's reason. */
+  signal?: AbortSignal;
 }
 
 /** The programs running now. */
@@ -22,6 +24,9 @@ export function stopRunningPrograms(): void {
   for (const child of running) child.kill();
 }
 
+/** A program that ignores the request to end is killed after this time. */
+const KILL_DELAY_MS = 5000;
+
 /**
  * Runs a program and always settles (#1305): resolves with its exit code or signal, rejects when
  * it cannot be started. Use it instead of `spawn` for a program that runs to its end: without an
@@ -30,9 +35,10 @@ export function stopRunningPrograms(): void {
 export function runProgram(
   command: string,
   args: string[],
-  { onLine, missingHint }: RunOptions = {},
+  { onLine, missingHint, signal: abort }: RunOptions = {},
 ): Promise<ProgramResult> {
   return new Promise((resolve, reject) => {
+    abort?.throwIfAborted();
     const child = spawn(command, args);
     running.add(child);
     child.on('exit', () => running.delete(child));
@@ -52,6 +58,21 @@ export function runProgram(
         for (const line of text.split('\n')) if (line.trim()) onLine(line.trim(), stream);
       });
     }
+    let killTimer: NodeJS.Timeout | undefined;
+    const stop = () => {
+      child.kill();
+      killTimer = setTimeout(() => child.kill('SIGKILL'), KILL_DELAY_MS);
+    };
+    abort?.addEventListener('abort', stop, { once: true });
+    child.on('exit', () => {
+      abort?.removeEventListener('abort', stop);
+      clearTimeout(killTimer);
+      if (!abort?.aborted) return;
+      // no waiting for `close`: a program started by this one can keep the output open
+      child.stdout?.destroy();
+      child.stderr?.destroy();
+      reject(abort.reason);
+    });
     child.on('close', (code, signal) => resolve({ code, signal, ...output }));
   });
 }
