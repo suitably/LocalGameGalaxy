@@ -1,7 +1,7 @@
 ---
 type: Reference
 title: 'i18n strategy (de/en)'
-description: 'How translations are loaded (i18next HTTP backend), the one place where a string must be added (public/locales), the 26 top-level namespaces, interpolation/plural conventions, and the parity gate in the hygiene check.'
+description: 'How translations are loaded (i18next HTTP backend), the one place where a string must be added (public/locales), the top-level namespaces, interpolation/plural conventions, and the parity gate in the hygiene check.'
 tags: [i18n, localization, react-i18next, translation]
 status: stable
 generated:
@@ -42,11 +42,11 @@ sources:
 
 ## 3. One place where strings live
 
-Every string, of the app shell and of every game, is in `public/locales/{en,de}/translation.json`, loaded by the HTTP backend at start-up. There are no per-game bundles (`addResourceBundle`); `npm run check:hygiene` fails when one is added. Decision and reasons: [ADR-0011 item 8](../adr/0011-one-game-catalogue.md#decision).
+Every string, of the app shell and of every game, is in `public/locales/{en,de}/translation.json`, loaded by the HTTP backend at start-up. One exception: the What's New texts per release come in both languages from `src/lib/whatsNew/releases.json`, which the release script writes ([ci-cd-pipelines §2.6](../workflows/ci-cd-pipelines.md#26-changelog-release-pr--tag-changelog-releaseyml)). There are no per-game bundles (`addResourceBundle`); `npm run check:hygiene` fails when one is added. Decision and reasons: [ADR-0011 item 8](../adr/0011-one-game-catalogue.md#decision).
 
 ## 4. Namespaces in `translation.json`
 
-Top-level keys (identical in `en` and `de`): `app`, `background_player`, `common`, `connection`, `drawpot`, `games`, `gartic`, `github`, `guessart`, `hub`, `latencyCalibrator`, `lobby`, `melodiq`, `notifications`, `party`, `playingCards`, `secondScreen`, `server`, `settings`, `signaling`, `storyteller`, `stun`, `sudoku`, `turn`, `tvApp`, `wordle`. Most games keep their strings under `games.<id>`; Melodiq uses the top-level `melodiq`. Game titles/descriptions for the hub are under `games.<id>.title` / `.description` (the keys referenced by `gameRegistry.tsx`).
+Top-level keys (identical in `en` and `de`): `app`, `background_player`, `common`, `connection`, `drawpot`, `games`, `gartic`, `github`, `guessart`, `hub`, `latencyCalibrator`, `lobby`, `melodiq`, `notifications`, `party`, `playingCards`, `secondScreen`, `server`, `settings`, `signaling`, `storyteller`, `stun`, `sudoku`, `turn`, `tvApp`, `whats_new`, `wordle`. Most games keep their strings under `games.<id>`; Melodiq uses the top-level `melodiq`. Game titles/descriptions for the hub are under `games.<id>.title` / `.description` (the keys referenced by `gameRegistry.tsx`).
 
 ### Example
 

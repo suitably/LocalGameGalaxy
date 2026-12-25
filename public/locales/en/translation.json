@@ -3,6 +3,16 @@
     "more_one": "+{{count}} more message",
     "more_other": "+{{count}} more messages"
   },
+  "whats_new": {
+    "title": "What's New",
+    "settings_desc": "What has changed in the app. Installed version: {{version}}.",
+    "updated": "Updated to {{version}}",
+    "version": "Version {{version}}",
+    "more_one": "{{count}} more improvement or fix",
+    "more_other": "{{count}} more improvements and fixes",
+    "earlier": "Earlier versions",
+    "load_failed": "The list could not be loaded."
+  },
   "app": {
     "title": "Nexumia",
     "welcome": "Welcome to the Hub",

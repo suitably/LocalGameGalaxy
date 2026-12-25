@@ -3,6 +3,16 @@
     "more_one": "+{{count}} weitere Meldung",
     "more_other": "+{{count}} weitere Meldungen"
   },
+  "whats_new": {
+    "title": "Neuigkeiten",
+    "settings_desc": "Was sich in der App geändert hat. Installierte Version: {{version}}.",
+    "updated": "Aktualisiert auf {{version}}",
+    "version": "Version {{version}}",
+    "more_one": "{{count}} weitere Verbesserung oder Korrektur",
+    "more_other": "{{count}} weitere Verbesserungen und Korrekturen",
+    "earlier": "Frühere Versionen",
+    "load_failed": "Die Liste konnte nicht geladen werden."
+  },
   "app": {
     "title": "Nexumia",
     "welcome": "Willkommen im Hub",

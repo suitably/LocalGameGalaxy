@@ -10,4 +10,23 @@ Every user-facing PR adds one file here instead of editing `CHANGELOG.md`, so pa
 - **Tabletop: shuffle animation** (#556): a shuffled deck briefly riffles its two halves …
 ```
 
+## The line for users
+
+What players or hosts notice also gets one line per app language **at the top of the file**. The app shows it under "What's New" after the update (#1326); it never appears in `CHANGELOG.md`. A fragment without these lines (groundwork, internal, server operation) stays in `CHANGELOG.md` only.
+
+```md
+en: **Join with one scan:** guests on the same Wi-Fi join a party room from the QR code, without internet.
+de: **Beitreten mit einem Scan:** Gäste im selben WLAN kommen per QR-Code in den Party-Raum, ohne Internet.
+
+- **Party room: join with one scan** (ADR-0014 path A, #1138): when the host's device runs the server with …
+```
+
+- One short sentence: what somebody can now do or no longer runs into, with the names the app uses in that language.
+- At most 120 characters, optionally with one bold start (`**Lead:** rest`). No code, file names, links, issue or ADR numbers.
+- Always both `en:` and `de:`.
+
+Bad: `en: **Serverless rooms, groundwork** (ADR-0014): compactSdp.ts encodes the handshake, not used by any screen yet.` It names a file and a decision record, and nobody can do anything new; leave the line out.
+
+The app picks the order by rule: `added`, `changed`, `deprecated`, `removed`, `fixed`, `security`, within a type by file name. The first three lines of a release are its highlights, the rest is folded. A release whose lines are all `fixed` or `security` shows no notice.
+
 `npm run check:changelog` validates the files (CI precheck). The release workflow (`.github/workflows/changelog-release.yml`) collects them into a `## [X.Y.Z]` section and deletes them. Flow and commands: [docs/workflows/ci-cd-pipelines.md](../docs/workflows/ci-cd-pipelines.md#26-changelog-release-pr--tag-changelog-releaseyml).
