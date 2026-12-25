@@ -47,7 +47,8 @@ Before pushing your branch or opening a pull request, you **must** run the follo
 
 1. **Code Formatting**: Ensure all files are formatted using Prettier:
    ```bash
-   npx prettier --write "src/**/*.{ts,tsx}"
+   npx prettier --write src server/src server/test signaling/src scripts
+   npm run check:format
    ```
 2. **Linting**: Ensure there are no ESLint warnings or errors:
    ```bash

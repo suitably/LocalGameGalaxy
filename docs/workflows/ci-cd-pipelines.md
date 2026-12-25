@@ -268,5 +268,5 @@ The repository maintains an automated mirror on GitLab (`.gitlab-ci.yml`):
 
 - **Authority**: GitHub is the primary source of truth for branch protection, code review, release creation, and deployments.
 - **GitLab Role**: Supplementary security scanning (GitLab SAST and Secret Detection templates) and mirror integrity.
-- **Parity via `npm run ci:gates`**: To prevent divergence, GitLab invokes the unified `npm run ci:gates` entry point (hygiene, script tests, blocking architecture audit, budget check, duplicate scan, ESLint, and Vitest) matching GitHub's validation logic identically.
+- **Parity via `npm run ci:gates`**: To prevent divergence, GitLab invokes the unified `npm run ci:gates` entry point (hygiene, script tests, blocking architecture audit, budget check, duplicate scan, Prettier check, ESLint, and Vitest) matching GitHub's validation logic identically.
 - **Jobs**: `ci_quality_gates` (`npm run ci:gates`), `server_tests`, `docs_sync_check` (merge requests only), `build_app` (artifact `dist/`, 1 day); npm cache in `.npm/`.
