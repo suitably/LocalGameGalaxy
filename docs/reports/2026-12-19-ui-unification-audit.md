@@ -8,7 +8,8 @@ generated:
   at: 2026-12-19T12:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-19
+  by: claude-code
+  at: 2026-12-19T00:00:00Z
   method: 'Three read-only audit agents (grep counts over src plus reading the cited lines); the orchestrator spot-checked the dialog header sites and src/lib/theme.ts. Site lists marked "grep only" were matched by pattern and not read one by one. Nothing was measured in a browser.'
 sources:
   - 'src/components/common/'

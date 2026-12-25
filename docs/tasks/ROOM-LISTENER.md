@@ -8,7 +8,8 @@ generated:
   at: 2026-12-21T12:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-21
+  by: claude-code
+  at: 2026-12-21T00:00:00Z
   method: 'Design. The handshake was run in the spike (report 2026-12-20, Chromium 158, one machine); the protocol below is new and not built. File names of existing code were grepped on main.'
 sources:
   - '../adr/0014-serverless-room-handshake.md'

@@ -9,7 +9,8 @@ generated:
   at: 2026-11-08T23:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-24
+  by: claude-code
+  at: 2026-12-24T00:00:00Z
   method: 'Strum direction (#634) checked against stage/logic/strumDirection.ts, stage/render/stringsView.ts and music-score/strumMarks.ts on 2026-11-22. Drum lanes (#571) checked against stage/logic/drumLanes.ts and music-score/instruments.ts on 2026-11-22. Read stage/engine/{players,input,transport,remote,advance}.ts, stage/useStage.ts, stage/useStageInput.ts, hooks/useMicPitch.ts, logic/micOnset.ts, stage/logic/judging.ts, pult/logic/{protocol,stageClock,clockSync}.ts, pult/{usePult,useStageRoom}.ts, stage/{loadScore,serverScoreLoad}.ts; src/modules/music-score/musicXml*.ts (parser, #696); constants confirmed with grep; stage/logic/songResults.ts, stage/useSongResults.ts, pult/components/PultLeaderboard.tsx, stage/logic/judgementStyle.ts and the judgement colours in stage/render/{effects,notationView,pitchView}.ts (#699). Practice bests (#899) checked against stage/logic/{songResults,practiceBests}.ts, stage/useSongResults.ts and stage/components/PracticeBestsTable.tsx on 2026-12-07. Song picker and key names (#1379) checked against stage/components/{SongPicker,DeviceTab,ServerNeeded}.tsx, stage/useScoreCatalog.ts, hooks/useComputerKeys.ts and stage/logic/startHint.ts on 2026-12-24. Rendering and the MIDI input path were not read line by line.'
 sources:
   - 'src/games/melodiq-notes/stage/engine/'

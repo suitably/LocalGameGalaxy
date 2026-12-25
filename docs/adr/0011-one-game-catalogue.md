@@ -9,7 +9,8 @@ generated:
   at: 2026-12-21T18:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-22
+  by: claude-code
+  at: 2026-12-22T00:00:00Z
   method: 'Item 8 checked against public/locales, scripts/check-repo-hygiene.mjs and grep for addResourceBundle in src. Item 6 checked against src/features/hub/{Hub,useHubOpen}.tsx, src/lib/catalog/tableCatalog.ts (directModeOf), src/features/party/definition.tsx (listing), src/modules/party/hooks/useInvitePlayers.ts and public/locales/de/translation.json; rest: implemented and tested in src/lib/catalog/{types,entries,views,defineGame}.ts, src/games/*/definition.tsx, src/games/tabletop/catalog.ts; catalog.test.ts pins the lists; check:architecture rule 11 (scripts/lib/game-lists.mjs).'
 sources:
   - 'src/lib/catalog/types.ts'

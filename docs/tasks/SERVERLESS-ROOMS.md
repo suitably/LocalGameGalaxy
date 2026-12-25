@@ -8,7 +8,8 @@ generated:
   at: 2026-12-21T00:45:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-21
+  by: claude-code
+  at: 2026-12-21T00:00:00Z
   method: 'Done slices: merged PRs and their tests, run in Chromium 158 on one machine. Findings: read-only scout of origin/main on 2026-12-21, line numbers from that state. Open slices are plans.'
 sources:
   - '../adr/0014-serverless-room-handshake.md'

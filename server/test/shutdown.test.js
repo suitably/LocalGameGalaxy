@@ -61,7 +61,7 @@ for (const signal of ['SIGTERM', 'SIGINT']) {
       configFile,
       JSON.stringify({ token: 'shutdown-test', directories: [library] }),
     );
-    const { NODE_TEST_CONTEXT, ...inherited } = process.env;
+    const { NODE_TEST_CONTEXT: _testContext, ...inherited } = process.env;
     const server = spawn(process.execPath, [serverEntry], {
       cwd: dir,
       env: {

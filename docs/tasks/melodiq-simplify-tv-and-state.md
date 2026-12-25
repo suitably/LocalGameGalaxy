@@ -8,7 +8,8 @@ generated:
   at: 2026-12-15T12:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-21
+  by: claude-code
+  at: 2026-12-21T00:00:00Z
   method: 'Progress table (§4) checked against git log and the file tree on main fec0217; line references in the open sections were not re-checked. Original check of 2026-12-15: Every file, symbol and line range below checked with grep / sed on origin/main 53fb7f1 (hooks/useTVMode.ts, hooks/useTVReceiver.ts, hooks/useTvScreen*.ts, logic/tvMediaTransfer.ts, logic/syncChannels.ts, logic/hostStateStream.ts, hooks/usePlaybackReporting.ts, hooks/useHostGameUpdate.ts, hooks/usePhoneClientMessages.ts, gameplay/hooks/usePassiveSync.ts, gameplay/hooks/useSessionEnd.ts, components/TVModeButton.tsx, MelodiqTV.tsx). Line numbers drift: re-grep before editing.'
 sources:
   - 'src/games/melodiq/hooks/useTVMode.ts'

@@ -9,7 +9,8 @@ generated:
   at: 2026-09-27T10:00:00Z
   by: previous-agent
 verified:
-  at: 2026-12-19
+  by: claude-code
+  at: 2026-12-19T00:00:00Z
   method: '2026-10-23: §1 and §6 checked against src/lib/theme.ts, src/index.css, index.html and package.json'
 ---
 

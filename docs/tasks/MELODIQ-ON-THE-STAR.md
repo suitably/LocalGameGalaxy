@@ -8,7 +8,8 @@ generated:
   at: 2026-12-22T00:00:00Z
   by: claude-code
 verified:
-  at: 2026-12-22
+  by: claude-code
+  at: 2026-12-22T00:00:00Z
   method: 'Unit tests; one run in headless Chromium against the built companion server and the real room listener (see Verification). No phone and no real Wi-Fi.'
 sources:
   - 'src/lib/webrtc/logic/lineLink.ts'

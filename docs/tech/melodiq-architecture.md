@@ -9,7 +9,8 @@ generated:
   at: 2026-09-27T10:00:00Z
   by: previous-agent
 verified:
-  at: 2026-12-25
+  by: claude-code
+  at: 2026-12-25T00:00:00Z
   method: '2026-12-25: §2.1 settings files and §3 against MelodiqGame.tsx and components/PlaybackManager.tsx; 2026-12-15: §2.13 phone covers and §2.15 idempotent play/pause (#1025) written from code; 2026-12-14: §2.13 `queue.add_next`, `nowPlaying` note and naming checked with grep; 2026-12-11: merged with the one-path singers refactor (#980), singer paragraphs rewritten from code; §2.1, §2.2, §2.12, §2.13, §3 updated for the consistency cleanup (singers, settings, session results, library), symbols resolved with grep; 2026-11-22: §2.16 table checked against event names in logic/ and hooks (#820); §2.12 written from code (#636); §2.11 written from code (#604); 2026-11-14: §2.9 / §2.10 written from code and measurements; rest 2026-10-18 audit: paths, links and identifiers resolved against code, content spot-checked; prose not re-verified line by line'
 ---
 
