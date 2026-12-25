@@ -1,7 +1,8 @@
 import type { Context, Hono, MiddlewareHandler } from 'hono';
 import type { HonoEnv } from '../../core/types';
 import { requireAuth, requireMasterToken } from '../../core/auth';
-import { clientIdOf, sanitizeDeviceLabel } from '../../core/pairing';
+import { audit, clientIdOf } from '../../core/audit';
+import { sanitizeDeviceLabel } from '../../core/pairing';
 import { serverConfig } from '../../config';
 import { readJsonObject } from '../../utils/body';
 import { streamFile } from '../../utils/fileStream';
@@ -48,7 +49,9 @@ export function registerShareRoutes(app: Hono<HonoEnv>, store: ShareStore): void
 
   app.post('/api/share/open', requireAuth, requireMasterToken, (c) => {
     c.header('Cache-Control', 'no-store');
-    return c.json({ ...store.open(), address: lanAddress() });
+    const share = store.open();
+    audit('share.opened', c);
+    return c.json({ ...share, address: lanAddress() });
   });
 
   app.get('/api/share/status', requireAuth, requireMasterToken, (c) =>
@@ -57,6 +60,7 @@ export function registerShareRoutes(app: Hono<HonoEnv>, store: ShareStore): void
 
   app.post('/api/share/close', requireAuth, requireMasterToken, (c) => {
     store.close();
+    audit('share.closed', c);
     return c.json(store.status());
   });
 
@@ -65,12 +69,15 @@ export function registerShareRoutes(app: Hono<HonoEnv>, store: ShareStore): void
     // an unreadable body counts as an empty (invalid) code below
     const body = await readJsonObject<{ code: unknown; name: unknown }>(c);
     const code = typeof body.code === 'string' ? body.code.trim() : '';
-    const result = store.redeem(code, clientIdOf(c), sanitizeDeviceLabel(body.name) || 'Device');
+    const device = sanitizeDeviceLabel(body.name) || 'Device';
+    const result = store.redeem(code, clientIdOf(c), device);
     if (!result.ok) {
+      audit(result.reason === 'rate_limited' ? 'share.rate_limited' : 'share.refused', c);
       return result.reason === 'rate_limited'
         ? c.json({ error: 'Too many attempts. Try again later.' }, 429)
         : c.json({ error: 'Invalid or expired share code.' }, 401);
     }
+    audit('share.redeemed', c, { device });
     return c.json({ token: result.token, expiresAt: result.expiresAt });
   });
 

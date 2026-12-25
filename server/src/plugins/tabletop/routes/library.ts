@@ -2,6 +2,7 @@ import { Hono, type Context } from 'hono';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serverConfig } from '../../../config';
+import { audit } from '../../../core/audit';
 import { hasPermission } from '../../../core/auth';
 import { cleanUploadName } from '../../../utils/scoreFiles';
 import {
@@ -122,6 +123,7 @@ tabletopLibraryRouter.delete('/api/tabletop/games/:id', async (c) => {
     const ownsFolder = path.resolve(folder) !== path.resolve(savedGamesRoot());
     await fs.promises.rm(ownsFolder ? folder : entry.jsonPath, { recursive: true, force: true });
     removeGameFromCache(entry);
+    audit('tabletop.game_deleted', c, { id: entry.id, name: entry.name });
     return c.json({ success: true });
   } catch (e: unknown) {
     return c.json({ error: `Failed to delete game: ${errorText(e)}` }, 500);

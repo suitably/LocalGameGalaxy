@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
-import type { Context, Hono } from 'hono';
+import type { Hono } from 'hono';
 import type { ApiKey, HonoEnv } from './types';
+import { audit, clientIdOf } from './audit';
 import { requireAuth, requireMasterToken } from './auth';
 import { readJsonObject } from '../utils/body';
 
@@ -96,13 +97,6 @@ export const buildPairingUrl = (appUrl: string, serverUrl: string, code: string)
 
 type CreatePairedKey = (name: string) => ApiKey;
 
-/** The caller's socket address (`unknown` when there is none, e.g. in `app.request` tests). */
-export const clientIdOf = (c: Context<HonoEnv>): string => {
-  const incoming = (c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined)
-    ?.incoming;
-  return incoming?.socket?.remoteAddress || 'unknown';
-};
-
 /** A device name from a request body without control characters, at most 60 chars ('' if none). */
 export const sanitizeDeviceLabel = (raw: unknown): string =>
   typeof raw === 'string'
@@ -133,6 +127,9 @@ export function registerPairingRoutes(
     const body = await readJsonObject<{ code: unknown; name: unknown }>(c);
     const code = typeof body.code === 'string' ? body.code.trim() : '';
     const result = store.redeem(code, clientIdOf(c));
+    if (result !== 'ok') {
+      audit(result === 'rate_limited' ? 'pairing.rate_limited' : 'pairing.refused', c);
+    }
     if (result === 'rate_limited') {
       return c.json({ error: 'Too many pairing attempts. Try again later.' }, 429);
     }
@@ -140,6 +137,7 @@ export function registerPairingRoutes(
       return c.json({ error: 'Invalid or expired pairing code.' }, 401);
     }
     const key = createPairedKey(sanitizeDeviceName(body.name));
+    audit('pairing.redeemed', c, { key: key.id, name: key.name });
     return c.json({ token: key.token, keyId: key.id, name: key.name });
   });
 

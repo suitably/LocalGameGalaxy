@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serverConfig } from '../../../config';
+import { audit } from '../../../core/audit';
 import { readJsonObject } from '../../../utils/body';
 import { isInsideDir, resolveSecurePath } from '../../../utils/helpers';
 import {
@@ -140,6 +141,7 @@ songsRouter.delete('/api/songs/:id', async (c) => {
       (s) => s !== song && isInsideDir(path.resolve(s.folder), path.resolve(songFolder)),
     );
     await deleteSongFromDisk(song, safeFolder, isRootConfigDir, others);
+    audit('song.deleted', c, { id: song.id, folder: safeFolder });
 
     // Immediately remove deleted song from in-memory cache
     removeSongFromCache(song);

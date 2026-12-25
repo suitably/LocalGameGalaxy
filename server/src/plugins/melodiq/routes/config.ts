@@ -5,6 +5,7 @@ import os from 'node:os';
 import { serverConfig } from '../../../config';
 import { scanSongs } from '../services/scanner';
 import { usdbLogin, setUsdbSessionCookie } from '../services/usdb';
+import { auditFolders } from '../../../core/audit';
 import { requireMasterToken } from '../middleware/auth';
 import { readJsonObject } from '../../../utils/body';
 import { resolveSecurePath } from '../../../utils/helpers';
@@ -15,6 +16,11 @@ export const configRouter = new Hono<HonoEnv>();
 
 // --- DIRECTORIES ---
 // Changing server settings needs the master token or a management key (like tabletop's config).
+configRouter.use(
+  '/api/config/directories',
+  auditFolders('songs', () => serverConfig.directories),
+);
+
 configRouter.get('/api/config/directories', (c) => {
   return c.json(serverConfig.directories);
 });

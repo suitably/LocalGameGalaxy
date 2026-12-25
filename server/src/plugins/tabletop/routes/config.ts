@@ -2,12 +2,18 @@ import { Hono } from 'hono';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serverConfig } from '../../../config';
+import { auditFolders } from '../../../core/audit';
 import { scanGames } from '../services/scanner';
 import { warnUnmountedDataFolders } from '../../../core/dataFolders';
 import { readJsonObject } from '../../../utils/body';
 import type { HonoEnv } from '../../../core/types';
 
 export const tabletopConfigRouter = new Hono<HonoEnv>();
+
+tabletopConfigRouter.use(
+  '/api/tabletop/config/directories',
+  auditFolders('tabletop', () => serverConfig.tabletopDirectories),
+);
 
 // GET /api/tabletop/config — List configured tabletop directories
 tabletopConfigRouter.get('/api/tabletop/config', (c) => {

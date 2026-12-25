@@ -83,6 +83,8 @@ The token is stored in `config.json` and loaded at server startup via `server/sr
 - Returns `401 Unauthorized` if missing or mismatched.
 - Management routes in the melodiq plugin's `routes/config.ts` additionally use `requireMasterToken` (master token or API key with `allowManagement: true`; else `403`). Song deletion checks `allowSongDeletion`.
 
+**Audit log (#1755):** `audit()` in `server/src/core/audit.ts` prints one line on stdout, `[Audit] <event> by "<key name>" (<key id>) from <address> <details>` (`master token` or `unknown` instead of a key), for: pairing redeemed, refused, rate-limited; API key created, changed, deleted; library share opened, redeemed, refused, rate-limited, closed; song, tabletop game or table state deleted; library folder added or removed (`auditFolders`); a rejected token (path only, ten a minute). Values are quoted and stripped of control characters; tokens and codes never appear. The address is the socket's, so behind a tunnel or proxy it is that of the proxy. A new route that deletes data or grants rights calls `audit()` too.
+
 ### 3a. One-time pairing (#148)
 
 So the user never copies a token, the server pairs the app with a one-time code (`server/src/core/pairing.ts`, `PairingStore`):
