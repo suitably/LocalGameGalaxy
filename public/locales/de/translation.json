@@ -3637,6 +3637,7 @@
     ]
   },
   "wordle": {
+    "row_label": "Versuch {{number}} von 6",
     "mode": {
       "daily": "Tagesrätsel",
       "practice": "Üben"
@@ -3727,6 +3728,10 @@
     "paused": "Pausiert",
     "cell": "Zeile {{row}}, Spalte {{col}}, {{value}}",
     "cellEmpty": "Zeile {{row}}, Spalte {{col}}, leer",
+    "cellWrong": "Zeile {{row}}, Spalte {{col}}, {{value}}, falsch",
+    "cellGiven": "Zeile {{row}}, Spalte {{col}}, {{value}}, vorgegeben",
+    "cellNotes": "Zeile {{row}}, Spalte {{col}}, Notizen {{notes}}",
+    "wrong_announcement": "Falsch, Fehler {{mistakes}} von {{max}}",
     "difficulty": {
       "easy": "Leicht",
       "medium": "Mittel",
