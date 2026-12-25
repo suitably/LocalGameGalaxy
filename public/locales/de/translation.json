@@ -2824,6 +2824,7 @@
       "auto_separation": "Automatische KI-Gesangstrennung",
       "auto_separation_desc": "Trennt Gesang und Instrumental-Spuren nach dem Download automatisch (erfordert KI-Worker).",
       "saved": "Einstellungen erfolgreich aktualisiert.",
+      "error_load": "Die Einstellungen konnten nicht geladen werden.",
       "error_save": "Fehler beim Aktualisieren der Einstellungen."
     },
     "setup_button": "Server einrichten oder anpassen",
