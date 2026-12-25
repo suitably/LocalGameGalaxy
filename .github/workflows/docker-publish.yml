@@ -153,6 +153,17 @@ jobs:
           docker rm -f nexumia-smoke >/dev/null
           exit 1
 
+      # Advisory: lists known vulnerabilities in the base image's Debian, Python and npm packages (#1486)
+      - name: Scan Base Image (advisory)
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        continue-on-error: true
+        with:
+          image: nexumia-server:smoke
+          fail-build: false
+          severity-cutoff: high
+          only-fixed: true
+          output-format: table
+
       # 1. Build & Push Lightweight Base Image (~200MB)
       - name: Build and Push Base Image
         id: build_base
@@ -164,6 +175,8 @@ jobs:
             listener=./listener
           target: base
           push: true
+          # SPDX SBOM of everything in the image, attached by BuildKit (#1486)
+          sbom: true
           tags: ${{ steps.meta_base.outputs.tags }}
           labels: ${{ steps.meta_base.outputs.labels }}
           cache-from: type=registry,ref=nexumia/nexumia-server:buildcache-base
@@ -211,6 +224,8 @@ jobs:
             listener=./listener
           target: full
           push: true
+          # SPDX SBOM of everything in the image, attached by BuildKit (#1486)
+          sbom: true
           tags: ${{ steps.meta_full.outputs.tags }}
           labels: ${{ steps.meta_full.outputs.labels }}
           cache-from: type=registry,ref=nexumia/nexumia-server:buildcache-full
@@ -286,6 +301,8 @@ jobs:
           context: ./signaling
           file: ./signaling/Dockerfile
           push: true
+          # SPDX SBOM of everything in the image, attached by BuildKit (#1486)
+          sbom: true
           tags: ${{ steps.meta_signaling.outputs.tags }}
           labels: ${{ steps.meta_signaling.outputs.labels }}
           cache-from: type=registry,ref=nexumia/galaxy-signaling:buildcache

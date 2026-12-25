@@ -1,0 +1,1 @@
+- **SBOMs and vulnerability checks beyond npm** (#1486): releases add an SBOM of the Go room listener, the Docker images carry one, CI runs `govulncheck` on the listener and scans the server's base image (advisory).
