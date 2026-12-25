@@ -211,8 +211,11 @@ export function useTabletopSync({
             if (typeof action.seat === 'number' && action.publicKey) {
               await hands.registerSeat(action.seat, action.publicKey);
             }
-            const out = await hands.outgoingSnapshot(gameRef.current);
-            send({ type: 'STATE_SNAPSHOT', ...out, seq: seqRef.current ?? 0 });
+            // Read together before the await: a change while sealing must not raise only the number.
+            const table = gameRef.current;
+            const seq = seqRef.current ?? 0;
+            const out = await hands.outgoingSnapshot(table);
+            send({ type: 'STATE_SNAPSHOT', ...out, seq });
           });
           break;
         }
