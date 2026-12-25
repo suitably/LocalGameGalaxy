@@ -1,0 +1,1 @@
+- **Feedback** (#1605): an HTML answer from a proxy in front of the server is reported with its status instead of a JSON parse message; the fallback chain has tests.
