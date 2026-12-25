@@ -50,7 +50,6 @@ export interface KnisterState {
   moveHistory: KnisterMoveHistoryEntry[];
   isRolling: boolean;
   isGameOver: boolean;
-  highScore: number;
 }
 
 export type KnisterAction =

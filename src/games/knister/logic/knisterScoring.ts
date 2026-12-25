@@ -169,3 +169,7 @@ export const calculateBoardScores = (grid: KnisterGrid): BoardScores => {
     totalScore: rowsTotal + colsTotal + diagTotal,
   };
 };
+
+/** The highest total among these sheets (0 without any). */
+export const bestTotal = (players: { grid: KnisterGrid }[]): number =>
+  Math.max(0, ...players.map((p) => calculateBoardScores(p.grid).totalScore));
