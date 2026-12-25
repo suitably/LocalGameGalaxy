@@ -8,7 +8,8 @@ generated:
   at: 2026-12-25T12:00:00+00:00
   by: claude-code
 verified:
-  at: 2026-12-25
+  by: claude-code
+  at: 2026-12-25T00:00:00Z
   method: 'read against package.json (ci:gates, lint-staged), .github/workflows/{ci,release}.yml, .gitlab-ci.yml, tsconfig.app.json'
 sources:
   - 'package.json'
