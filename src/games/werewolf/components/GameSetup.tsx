@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Box, Button, Paper, Typography, Alert, Dialog } from '@mui/material';
+import { Box, Button, Card, Typography, Alert, Dialog } from '@mui/material';
 import SettingsIcon from '@mui/icons-material/SettingsRounded';
 import { useTranslation } from 'react-i18next';
 import type { Player, Role, RoleDefinition } from '../logic/types';
@@ -9,7 +9,7 @@ import { RoleDescriptionDialog } from './setup/RoleDescriptionDialog';
 import { WerewolfCountStepper } from './setup/WerewolfCountStepper';
 import { DEFAULT_ROLES } from '../logic/defaultRoles';
 import { useWerewolfSetup } from '../hooks/useWerewolfSetup';
-import { PlayerManagerCard } from '../../../modules/player-management';
+import { PlayerManagerCard, SETUP_CARD_PADDING } from '../../../modules/player-management';
 import { StartGameBar } from '../../../components/games/StartGameBar';
 
 interface GameSetupProps {
@@ -62,7 +62,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
         sx={{ mb: 3 }}
       />
 
-      <Paper variant="outlined" sx={{ p: 3, mb: 3 }}>
+      <Card variant="outlined" sx={{ p: SETUP_CARD_PADDING, mb: 3 }}>
         <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
           <Typography variant="h6">{t('games.werewolf.role_reveal')}</Typography>
           <Button startIcon={<SettingsIcon />} size="small" onClick={() => setIsEditorOpen(true)}>
@@ -98,7 +98,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
           onToggle={toggleRole}
           onShowInfo={setSelectedRoleForDesc}
         />
-      </Paper>
+      </Card>
 
       <Dialog open={isEditorOpen} onClose={() => setIsEditorOpen(false)} fullScreen>
         <RoleEditor

@@ -13,6 +13,7 @@ import {
 import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
 import { useTranslation } from 'react-i18next';
 import type { StoryModifierSettings } from '../types';
+import { SETUP_CARD_PADDING } from '../../../modules/player-management';
 
 interface StoryModifierCardProps {
   modifiers: StoryModifierSettings;
@@ -67,12 +68,11 @@ export const StoryModifierCard: React.FC<StoryModifierCardProps> = ({
 
   return (
     <Card variant="outlined">
-      <CardContent sx={{ p: 2.5 }}>
-        <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
+      <CardContent sx={{ p: SETUP_CARD_PADDING }}>
+        {/* The icon trails, so the title starts where the titles of the cards above do. */}
+        <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.5 }}>
+          <Typography variant="h6">{t('storyteller.modifiersTitle')}</Typography>
           <TuneRoundedIcon sx={{ color: 'piece.pink' }} />
-          <Typography variant="h6" fontWeight={700}>
-            {t('storyteller.modifiersTitle')}
-          </Typography>
         </Stack>
 
         <Stack spacing={2}>
