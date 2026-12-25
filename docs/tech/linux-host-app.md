@@ -15,6 +15,8 @@ sources:
   - 'linux/ludus/main.py'
   - 'linux/ludus/window.py'
   - 'linux/ludus/headline.py'
+  - 'linux/ludus/i18n.py'
+  - 'linux/po/de.po'
   - 'linux/ludus/restart_dialog.py'
   - 'linux/ludus/demo.py'
   - 'linux/ludus/downloads_monitor.py'
@@ -61,6 +63,14 @@ The address row follows the network while the server runs (`Window._refresh_addr
 The "Downloads" row of the "Songs" group shows the counts (e.g. "1 running, 2 waiting") and opens a page (`ludus/downloads_page.py`) with one row per job: "Artist – Title", its status, a progress bar for the running one, the error of a failed one; running first, then waiting, failed, done. Search and start stay in the web app. While the server is not running the row is insensitive and says so.
 
 `ludus/downloads_monitor.py` asks `GET /api/usdb/jobs` every 3 s through `phosh_toolkit.tasks`, only while the server is running and the window is mapped and not suspended; the row and the open page share that one poll. After a failed request the last list stays.
+
+## 1b. Languages
+
+English and German, after the system's language (`ludus/i18n.py`: Python's gettext, domain `ludus`, `linux/po/`). `use()` also tells phosh-toolkit's `i18n`, so its texts (Report a Problem, the Style row) follow. meson compiles the catalogue and merges German into the desktop file and the metainfo.
+
+- **Adding or changing a text:** `_("…")` where it is shown, `N_("…")` around a module constant, `ngettext` for counts, placeholders filled afterwards (never an f-string); list a new module in `po/POTFILES.in` and add the German entry to `po/de.po`. `linux/tests/test_i18n.py` fails on a missing one.
+- **Stays English:** the server log (server output, goes into problem reports), release notes in the metainfo, the name "Party Games".
+- Run from the source tree the app is English: no catalogue is compiled there.
 
 ## 2. Running the server
 

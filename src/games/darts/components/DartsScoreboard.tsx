@@ -126,6 +126,7 @@ export function DartsScoreboard({ state, compact = false }: Props) {
 
         <Typography
           variant="h1"
+          component="div"
           sx={{
             ...scoreText,
             my: compact ? 0 : { xs: 0.5, md: 2 },

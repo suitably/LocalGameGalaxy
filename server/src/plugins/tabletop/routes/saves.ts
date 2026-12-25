@@ -1,4 +1,5 @@
 import { Hono, type Context } from 'hono';
+import { audit } from '../../../core/audit';
 import { getRequester, hasPermission } from '../../../core/auth';
 import { getGameCache } from '../services/scanner';
 import {
@@ -185,6 +186,7 @@ tabletopSavesRouter.delete('/api/tabletop/saves/:id', async (c) => {
     return c.json({ error: 'Permission denied: this save belongs to another user' }, 403);
   }
   await deleteSave(existing.id);
+  audit('tabletop.save_deleted', c, { id: existing.id, name: existing.name });
   return c.json({ success: true });
 });
 

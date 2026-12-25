@@ -105,6 +105,7 @@ export type DrawPotErrorCode =
   | 'not_found'
   | 'closed'
   | 'empty'
+  | 'full'
   | 'limit_reached'
   | 'identity_taken'
   | 'identity_required'

@@ -4,16 +4,17 @@ import { RankedPlayerList } from './RankedPlayerList';
 import { GameOverBanner } from './GameOverBanner';
 
 describe('RankedPlayerList', () => {
-  it('numbers the players in the given order and shows score and detail', () => {
+  it('numbers the players by place and shows score and detail', () => {
     const html = renderToStaticMarkup(
       <RankedPlayerList
         players={[
-          { id: 'a', name: 'Alex', score: '12P', detail: <span>rows 3</span> },
-          { id: 'b', name: 'Bente', score: '7P' },
+          { id: 'a', name: 'Alex', rank: 1, score: '12P', detail: <span>rows 3</span> },
+          { id: 'b', name: 'Bente', rank: 1, score: '12P' },
+          { id: 'c', name: 'Chris', rank: 3, score: '7P' },
         ]}
       />,
     );
-    expect(html).toMatch(/1\. Alex.*rows 3.*12P.*2\. Bente.*7P/);
+    expect(html).toMatch(/1\. Alex.*rows 3.*12P.*1\. Bente.*12P.*3\. Chris.*7P/);
   });
 });
 

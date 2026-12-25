@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  Alert,
   alpha,
   Box,
   Typography,
@@ -18,6 +19,7 @@ import CheckIcon from '@mui/icons-material/CheckRounded';
 import { enableOnlyMicrophone, requestAudioInputs } from './audioInputs';
 import { MicrophoneManager } from './MicrophoneManager';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
+import { EmptyState } from '../../components/common/EmptyState';
 
 const MicVolumeMeter: React.FC<{ deviceId: string }> = ({ deviceId }) => {
   const [volume, setVolume] = useState(0);
@@ -76,6 +78,10 @@ const MicVolumeMeter: React.FC<{ deviceId: string }> = ({ deviceId }) => {
 export const AudioInputSettings: React.FC = () => {
   const { t } = useTranslation();
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+  /** `denied`: the permission was refused; `unavailable`: no microphone could be opened. */
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'denied' | 'unavailable'>(
+    'loading',
+  );
   const [enabledMics, setEnabledMics] = useState<string[]>(() => {
     try {
       const stored = storage.getJson<string[]>(STORAGE_KEYS.MELODIQ_MIC_SLOTS, []);
@@ -98,10 +104,14 @@ export const AudioInputSettings: React.FC = () => {
     try {
       const { devices: found } = await requestAudioInputs();
       setDevices(found);
+      setLoadState('ready');
       const enabled = enableOnlyMicrophone(found);
       if (enabled) setEnabledMics(enabled);
     } catch (e) {
       console.error('Could not load media devices', e);
+      setDevices([]);
+      const refused = e instanceof Error && e.name === 'NotAllowedError';
+      setLoadState(refused ? 'denied' : 'unavailable');
     }
   };
 
@@ -142,6 +152,15 @@ export const AudioInputSettings: React.FC = () => {
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
         {t('settings.audio.hint_order')}
       </Typography>
+
+      {(loadState === 'denied' || loadState === 'unavailable') && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          {t(`settings.audio.mic_${loadState}`)}
+        </Alert>
+      )}
+      {loadState === 'ready' && devices.length === 0 && (
+        <EmptyState dense message={t('settings.audio.no_devices')} />
+      )}
 
       <List sx={{ bgcolor: 'background.paper', borderRadius: 2 }}>
         {devices.map((d, index) => {

@@ -19,11 +19,21 @@ export class CompanionRequestError extends Error {
   /** Names the failure for the app; not every route gives one, and it does not reach phones. */
   readonly code?: string;
 
-  constructor(status: number, reason?: string, text = NO_REASON, code?: string) {
+  /** The whole answer, for fields beside the text (`suggestion` of a name clash); null when not JSON. */
+  readonly body: unknown;
+
+  constructor(
+    status: number,
+    reason?: string,
+    text = NO_REASON,
+    code?: string,
+    body: unknown = null,
+  ) {
     super(reason || text);
     this.status = status;
     this.reason = reason || undefined;
     this.code = code;
+    this.body = body;
   }
 
   /**

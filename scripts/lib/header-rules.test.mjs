@@ -142,3 +142,19 @@ test('IconButton: a nested spread or an empty name does not count, local aliases
   assert.deepEqual(findUnlabeledIconButtons('<IconButton sx={{ ...base }} {...props} />'), []);
   assert.deepEqual(findUnlabeledIconButtons('<IconButton sx={{ m: 1 }} { ...props} />'), []);
 });
+
+test('a "/*" inside a string does not hide the code up to the next comment', () => {
+  const source = [
+    '<Route path="settings/*" />',
+    '<input type="file" accept="image/*" />',
+    '<IconButton onClick={() => setHeaderHidden(true)}><X /></IconButton>',
+    '/** A later block comment. */',
+  ].join('\n');
+  assert.deepEqual(findUnlabeledIconButtons(source), [3]);
+  assert.deepEqual(findSetHeaderHiddenUses(source), [3]);
+});
+
+test('trailing comments are ignored, URLs in JSX text are not', () => {
+  assert.deepEqual(findSetHeaderHiddenUses('a(); // setHeaderHidden(true)'), []);
+  assert.deepEqual(findSetHeaderHiddenUses('<p>https://x.test {setHeaderHidden(true)}</p>'), [1]);
+});

@@ -57,8 +57,11 @@ for (const signal of ['SIGTERM', 'SIGINT']) {
 
     const port = await freePort();
     const configFile = path.join(dir, 'config.json');
-    fs.writeFileSync(configFile, JSON.stringify({ token: 'shutdown-test', directories: [library] }));
-    const { NODE_TEST_CONTEXT, ...inherited } = process.env;
+    fs.writeFileSync(
+      configFile,
+      JSON.stringify({ token: 'shutdown-test', directories: [library] }),
+    );
+    const { NODE_TEST_CONTEXT: _testContext, ...inherited } = process.env;
     const server = spawn(process.execPath, [serverEntry], {
       cwd: dir,
       env: {
@@ -79,7 +82,14 @@ for (const signal of ['SIGTERM', 'SIGINT']) {
       fs.rmSync(dir, { recursive: true, force: true });
     });
     const url = `http://127.0.0.1:${port}`;
-    await until(() => fetch(`${url}/health`).then((r) => r.ok, () => false), 'the server answers');
+    await until(
+      () =>
+        fetch(`${url}/health`).then(
+          (r) => r.ok,
+          () => false,
+        ),
+      'the server answers',
+    );
 
     const res = await fetch(`${url}/api/usdb/download`, {
       method: 'POST',

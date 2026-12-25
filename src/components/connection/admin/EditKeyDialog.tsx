@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
+import { Alert, Button, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
+import { companionErrorText } from '../../../lib/companion/companionErrorText';
 import type { ApiKey, ApiKeyPermissions } from '../hooks/useServerApiKeys';
 import { PermissionSwitches } from './PermissionSwitches';
 import { NO_PERMISSIONS, pickPermissions } from './permissionFlags';
@@ -15,6 +16,7 @@ export const EditKeyDialog: React.FC<Props> = ({ keyData, onClose, onSave }) => 
   const { t } = useTranslation();
   const [permissions, setPermissions] = useState<ApiKeyPermissions>(NO_PERMISSIONS);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Load the key's permissions when a different key is opened (adjust state during render).
   const [prevKeyData, setPrevKeyData] = useState(keyData);
@@ -23,17 +25,19 @@ export const EditKeyDialog: React.FC<Props> = ({ keyData, onClose, onSave }) => 
     if (keyData) {
       setPermissions(pickPermissions(keyData));
       setSaving(false);
+      setError(null);
     }
   }
 
   const handleSave = async () => {
     if (!keyData) return;
     setSaving(true);
+    setError(null);
     try {
       await onSave(keyData.id, permissions);
       onClose();
     } catch (e) {
-      console.error(e);
+      setError(companionErrorText(t, e, t('server.admin.error_update_failed')));
     } finally {
       setSaving(false);
     }
@@ -46,6 +50,11 @@ export const EditKeyDialog: React.FC<Props> = ({ keyData, onClose, onSave }) => 
       </DialogTitle>
       <DialogContent>
         <PermissionSwitches value={permissions} onChange={setPermissions} />
+        {error && (
+          <Alert severity="error" sx={{ mt: 2 }}>
+            {error}
+          </Alert>
+        )}
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>{t('common.cancel')}</Button>

@@ -1,4 +1,5 @@
 ---
+type: Issue Specification
 title: '[Feature][Tabletop] Define TypeScript Schema with Play Modes and PCIO/JSON Parser'
 labels: ['tabletop', 'parser', 'schema', 'feature', 'priority:high']
 assignees: []

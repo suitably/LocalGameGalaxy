@@ -1,3 +1,9 @@
+---
+type: Issue Specification
+title: 'Issue 359: decompose party lobby'
+status: deprecated
+---
+
 ## Context & Problem
 
 `src/features/party/PartyLobby.tsx` is the single largest component in the entire codebase at **615 lines**. It is an archetypal God Component combining:

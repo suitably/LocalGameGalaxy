@@ -21,7 +21,7 @@ verified:
 
 LocalGameGalaxy uses **Material UI (MUI) v7** for all UI components and theming.
 
-- The global theme is defined in `src/lib/theme.ts`.
+- The global theme is defined in `src/lib/theme.ts`; button and form-control overrides (colours, fills, touch targets) live in `src/lib/themeControls.ts`.
 - Dark and light mode: `src/lib/theme.ts` builds `appTheme` with MUI `colorSchemes` (`dark` + `light`, no CSS variables) from `darkTokens` / `lightTokens` in `src/lib/themeTokens.ts`; the `piece` palette is `theme.palette.piece`. `ColorModeProvider` (`src/context/ColorModeProvider.tsx`) picks the scheme from the user setting `STORAGE_KEYS.COLOR_MODE` (`system` default / `dark` / `light`, `src/lib/colorMode.ts`, Settings → General → Appearance); MUI's own `mui-mode` storage is disabled (`storageManager={null}`). TV views use `TvThemeProvider` (dark-only `baseTheme`) and stay dark. See [DESIGN.md](../../DESIGN.md) §9.
 - Before the app mounts, `src/index.css` paints `bg.canvas` by `prefers-color-scheme`, and `public/color-mode.js` (loaded from `index.html`, a file because of the Content-Security-Policy) applies a stored light or dark setting.
 - Primary-coloured text, icons and thin parts use `primary.text` (`theme.palette.primary.text`, sx `'primary.text'`); `primary.main` (sun-yellow) is the fill colour and is unreadable on paper. Theme overrides already map `Typography`/`SvgIcon` `color="primary"`, text/outlined buttons, links, outlined chips and selected toggle buttons/tabs.
@@ -135,3 +135,13 @@ Fonts are self-hosted via `@fontsource-variable/figtree` (text, `theme.typograph
 ## 7. Primary action of setup screens
 
 Setup and lobby screens render their "start game" button with `StartGameBar` (`src/components/games/StartGameBar.tsx`). It is sticky at the bottom of the scroll container, so it stays reachable on phones with long player lists. Keep it a direct child of the screen's root element (sticky is bounded by its parent). The viewport safe area is already padded by `MainLayout`; the bar only adds `max(8px, safe-area)` itself.
+
+---
+
+## 8. Printing
+
+On screen the page is one viewport high and scrolls inside; the `@media print` block in `src/index.css` lets it flow over several sheets (#1670).
+
+- Boxes that limit the height of the page frame (`MainLayout`, `KeepAliveGames`) carry `data-print-flow`. A new full-height box around a page needs it too.
+- Header, toasts, floating buttons and dialog actions are not printed. An open dialog or sheet is printed instead of the page behind it.
+- `ColorModeProvider` switches to the light scheme between `beforeprint` and `afterprint`. TV views stay dark.

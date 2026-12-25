@@ -34,8 +34,7 @@
  *    declared sub-entry only (DECLARED_SUB_ENTRIES in scripts/lib/layer-rules.mjs).
  *
  * Usage:
- *   node scripts/check-architecture.mjs           # Full audit with summary
- *   node scripts/check-architecture.mjs --strict  # Exits 1 if any violation found
+ *   node scripts/check-architecture.mjs           # Full audit with summary; exits 1 on any violation
  *   node scripts/check-architecture.mjs --diff    # Checks only files changed vs git HEAD
  *   node scripts/check-architecture.mjs --update-colors  # Lower colour baselines (never raises them)
  *   node scripts/check-architecture.mjs --init-colors    # Write colour baselines from the current tree
@@ -66,6 +65,8 @@ import { catalogIds, findGameLists, isGameListCheckedFile } from './lib/game-lis
 import { findLayerViolations } from './lib/layer-rules.mjs';
 import { findImportSpecifiers } from './lib/import-specifiers.mjs';
 import { findCrossGameImports } from './lib/cross-game.mjs';
+import { findRawStorage, isStorageCheckedFile } from './lib/raw-storage.mjs';
+import { criticalViolations } from './lib/critical-violations.mjs';
 import { buildImportGraph, cyclePath, findCycles } from './lib/import-cycles.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -77,7 +78,6 @@ const COLOR_BASELINE_FILE = path.join(__dirname, 'hardcoded-color-baselines.json
 const BACK_ICON_BASELINE_FILE = path.join(__dirname, 'back-icon-baselines.json');
 const MEDIA_QUERY_BASELINE_FILE = path.join(__dirname, 'media-query-baselines.json');
 
-const isStrict = process.argv.includes('--strict');
 /** Same limit as MAX_LINES in check-component-budget.js. */
 const COMPONENT_MAX_LINES = 250;
 const isDiff = process.argv.includes('--diff');
@@ -168,8 +168,6 @@ const violations = {
   moduleDeepImports: [],
 };
 
-/** Rules 13-15: one violation entry per offending file. */
-const COUNTED_RULES = ['sharedImportsGames', 'layerDirection', 'moduleDeepImports'];
 /** Files outside src/games that may import game modules by design (ADR-0011: the catalogue lists every game). */
 const SHARED_TO_GAMES_ALLOWED = new Set(['src/lib/catalog/entries.ts']);
 /** True when an import specifier of `filePath` points into src/games. */
@@ -232,25 +230,9 @@ for (const filePath of allFiles) {
   }
 
   // Check 2: Raw localStorage / sessionStorage outside storage.ts
-  const isStorageLib =
-    relativePath === 'src/lib/storage.ts' || relativePath === 'src/lib/storageCore.ts';
-  const isTestFile = relativePath.endsWith('.test.ts') || relativePath.endsWith('.test.tsx');
-
-  if (!isStorageLib && !isTestFile) {
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      if (line.includes('localStorage.') || line.includes('sessionStorage.')) {
-        // Skip comment lines
-        const trimmed = line.trim();
-        if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*'))
-          continue;
-
-        violations.rawStorage.push({
-          file: relativePath,
-          line: i + 1,
-          snippet: trimmed,
-        });
-      }
+  if (isStorageCheckedFile(relativePath.split(path.sep).join('/'))) {
+    for (const hit of findRawStorage(content)) {
+      violations.rawStorage.push({ file: relativePath, ...hit });
     }
   }
 
@@ -363,8 +345,6 @@ if (isDiff) {
   console.log(`Mode: ${CYAN}Full Repository Scan (${allFiles.length} files)${RESET}\n`);
 }
 
-let hasErrors = false;
-
 // Import cycles (whole src, independent of --diff)
 {
   const sources = new Map(
@@ -381,7 +361,6 @@ let hasErrors = false;
 
 // Report Import Cycles
 if (violations.importCycles.length > 0) {
-  hasErrors = true;
   console.log(`${RED}${BOLD}✖ Import Cycles Found (${violations.importCycles.length})${RESET}`);
   console.log(
     `  Rule: no import cycles in src. Move the shared part into a leaf module that both sides import (docs/tech/coding-conventions.md).`,
@@ -396,7 +375,6 @@ if (violations.importCycles.length > 0) {
 
 // Report Cross-Game Imports
 if (violations.crossGameImports.length > 0) {
-  hasErrors = true;
   console.log(
     `${RED}${BOLD}✖ Cross-Game Direct Imports Found (${violations.crossGameImports.length})${RESET}`,
   );
@@ -416,7 +394,6 @@ if (violations.crossGameImports.length > 0) {
 
 // Report shared code importing games
 if (violations.sharedImportsGames.length > 0) {
-  hasErrors = true;
   console.log(
     `${RED}${BOLD}✖ Shared Code Imports From src/games (${violations.sharedImportsGames.length})${RESET}`,
   );
@@ -449,7 +426,6 @@ const LAYER_REPORTS = [
 ];
 for (const { key, title, ok, rule } of LAYER_REPORTS) {
   if (violations[key].length > 0) {
-    hasErrors = true;
     console.log(`${RED}${BOLD}✖ ${title} (${violations[key].length})${RESET}`);
     console.log(`  Rule: ${rule}`);
     for (const v of violations[key]) {
@@ -464,7 +440,6 @@ for (const { key, title, ok, rule } of LAYER_REPORTS) {
 
 // Report Raw Storage
 if (violations.rawStorage.length > 0) {
-  hasErrors = true;
   console.log(
     `${RED}${BOLD}✖ Raw localStorage / sessionStorage Bypasses Found (${violations.rawStorage.length})${RESET}`,
   );
@@ -484,7 +459,6 @@ if (violations.rawStorage.length > 0) {
 
 // Report Native Dialogs
 if (violations.nativeDialogs.length > 0) {
-  hasErrors = true;
   console.log(
     `${RED}${BOLD}✖ Native window.confirm / prompt / alert Found (${violations.nativeDialogs.length})${RESET}`,
   );
@@ -501,7 +475,6 @@ if (violations.nativeDialogs.length > 0) {
 
 // Report second top bars (AppBar in games)
 if (violations.appBarInGames.length > 0) {
-  hasErrors = true;
   console.log(
     `${RED}${BOLD}✖ MUI AppBar Imported In A Game (${violations.appBarInGames.length})${RESET}`,
   );
@@ -516,7 +489,6 @@ if (violations.appBarInGames.length > 0) {
 
 // Report hand-kept game lists
 if (violations.gameLists.length > 0) {
-  hasErrors = true;
   console.log(`${RED}${BOLD}✖ Hand-Kept Game List (${violations.gameLists.length})${RESET}`);
   console.log(
     `  Rule: games are listed only in src/lib/catalog/entries.ts; derive lists with src/lib/catalog/views.ts (ADR-0011). A wire-format list kept in step by a test may carry \`game-list-ok\` on the line before.`,
@@ -529,7 +501,6 @@ if (violations.gameLists.length > 0) {
 
 // Report setHeaderHidden calls outside the allowlist
 if (violations.headerHiddenCalls.length > 0) {
-  hasErrors = true;
   console.log(
     `${RED}${BOLD}✖ setHeaderHidden Used Outside The Allowlist (${violations.headerHiddenCalls.length})${RESET}`,
   );
@@ -546,7 +517,6 @@ if (violations.headerHiddenCalls.length > 0) {
 
 // Report Tracked Server Media
 if (violations.trackedServerMedia.length > 0) {
-  hasErrors = true;
   console.log(
     `${RED}${BOLD}✖ Tracked Server Music / Media Files Found (${violations.trackedServerMedia.length})${RESET}`,
   );
@@ -771,81 +741,21 @@ if (colorFailed || ratchetFailed) {
 }
 
 // Summary and Exit Code
-const allCritical = [
-  ...violations.crossGameImports.map((v) => ({
-    type: 'crossGameImports',
-    file: v.file,
-    detail: `${v.currentGame} -> ${v.targetGame}`,
-  })),
-  ...COUNTED_RULES.flatMap((type) =>
-    [...new Map(violations[type].map((v) => [v.file, v])).values()].map((v) => ({
-      type,
-      file: v.file,
-      detail: `line ${v.line}: ${v.snippet}`,
-      hits: violations[type].filter((o) => o.file === v.file).length,
-    })),
-  ),
-  ...violations.rawStorage.map((v) => ({ type: 'rawStorage', file: v.file, detail: v.snippet })),
-  ...violations.nativeDialogs.map((v) => ({
-    type: 'nativeDialogs',
-    file: v.file,
-    detail: v.snippet,
-  })),
-  ...violations.appBarInGames.map((v) => ({
-    type: 'appBarInGames',
-    file: v.file,
-    detail: 'use GlobalHeader via usePageTitle / useHeaderLayout, not AppBar',
-  })),
-  ...violations.headerHiddenCalls.map((v) => ({
-    type: 'headerHiddenCalls',
-    file: v.file,
-    detail: `line ${v.line}: setHeaderHidden is reserved for Melodiq Notes immersive mode`,
-  })),
-  ...violations.importCycles.map((v) => ({
-    type: 'importCycles',
-    file: v.files[0],
-    detail: `${v.files.length} files import each other: ${v.chain.join(' -> ')}`,
-  })),
-  ...violations.trackedServerMedia.map((f) => ({
-    type: 'trackedServerMedia',
-    file: f,
-    detail: 'tracked server media',
-  })),
-];
+const critical = criticalViolations(violations);
 
-const totalViolations = allCritical.length;
-
-const freshViolations = allCritical;
-
-if (totalViolations === 0) {
+if (critical.length === 0) {
   console.log(`${GREEN}${BOLD}🎉 Architecture Audit Passed! All boundaries respected.${RESET}\n`);
   process.exit(0);
-} else {
-  console.log(
-    `${BOLD}Summary: ${RED}${totalViolations} critical violations (${freshViolations.length} new)${RESET}, ${YELLOW}${violations.largeComponents.length} oversized components.${RESET}`,
-  );
-
-  // Both diff mode and full scan fail on new / un-baselined critical violations
-  if (freshViolations.length > 0) {
-    console.error(
-      `\n${RED}${BOLD}✖ Architecture gate failed: Found ${freshViolations.length} critical boundary violation(s) not in baseline.${RESET}\n`,
-    );
-    for (const v of freshViolations) {
-      console.error(`  ${RED}• [${v.type}] ${v.file}${RESET} (${v.detail})`);
-    }
-    console.error('');
-    process.exit(1);
-  }
-
-  if (isStrict) {
-    console.error(
-      `\n${RED}${BOLD}✖ Strict mode enabled: Audit failed with ${totalViolations} violations.${RESET}\n`,
-    );
-    process.exit(1);
-  }
-
-  console.log(
-    `\n${YELLOW}✔ All critical violations are covered by architecture baseline ratchet.${RESET}\n`,
-  );
-  process.exit(0);
 }
+
+console.log(
+  `${BOLD}Summary: ${RED}${critical.length} critical violations${RESET}, ${YELLOW}${violations.largeComponents.length} oversized components.${RESET}`,
+);
+console.error(
+  `\n${RED}${BOLD}✖ Architecture gate failed: Found ${critical.length} critical boundary violation(s).${RESET}\n`,
+);
+for (const v of critical) {
+  console.error(`  ${RED}• [${v.type}] ${v.file}${RESET} (${v.detail})`);
+}
+console.error('');
+process.exit(1);

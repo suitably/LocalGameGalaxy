@@ -1,4 +1,5 @@
 ---
+type: Issue Specification
 title: '[i18n][Localization] Localize hardcoded strings in DeviceConnection and ServerAdminPanel'
 labels: ['i18n', 'ui', 'connection', 'priority:low']
 assignees: []
