@@ -114,12 +114,13 @@ describe('ntfy User Topic & PushClient', () => {
       });
       expect(result).toBe(true);
       expect(fetchSpy).toHaveBeenCalledWith(
-        expect.stringContaining('lgg-user-target456'),
-        expect.objectContaining({
-          method: 'POST',
-          body: 'Ein neues Bild wartet auf dich!',
-        }),
+        'https://ntfy.sh/',
+        expect.objectContaining({ method: 'POST' }),
       );
+      expect(JSON.parse(String(fetchSpy.mock.calls[0][1]?.body))).toMatchObject({
+        topic: 'lgg-user-target456',
+        message: 'Ein neues Bild wartet auf dich!',
+      });
       fetchSpy.mockRestore();
     });
   });
