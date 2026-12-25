@@ -55,21 +55,37 @@ export const checkGameOver = (players: KniffelPlayer[]): boolean => {
   });
 };
 
+/**
+ * Whether the active player already took the bonus for the roll on the table. That roll must then
+ * fill a box: no more rolling or holding. Saves from before `bonusTaken` existed: derived from the
+ * last move.
+ */
+export function isBonusTaken(state: KniffelState): boolean {
+  if (state.rollCount === 0) return false;
+  const last = state.moveHistory[state.moveHistory.length - 1];
+  return (
+    state.bonusTaken ??
+    (!!last &&
+      last.category === 'kniffel_bonus' &&
+      last.playerIndex === state.activePlayerIndex &&
+      last.previousRollCount === state.rollCount)
+  );
+}
+
 export function kniffelReducer(state: KniffelState, action: KniffelAction): KniffelState {
   switch (action.type) {
     case 'ROLL_DICE': {
-      if (state.rollCount >= 3) return state;
+      if (state.rollCount >= 3 || isBonusTaken(state)) return state;
       return {
         ...state,
-        // Re-rolling with every die held yields the same dice: still the same roll.
-        bonusTaken: action.dice.every((d, i) => d === state.dice[i]) ? state.bonusTaken : false,
+        bonusTaken: false,
         dice: action.dice,
         rollCount: state.rollCount + 1,
       };
     }
 
     case 'TOGGLE_HOLD_DIE': {
-      if (state.rollCount === 0 || state.rollCount >= 3) return state;
+      if (state.rollCount === 0 || state.rollCount >= 3 || isBonusTaken(state)) return state;
       if (!Number.isInteger(action.index) || action.index < 0 || action.index > 4) return state;
       const newHeld = [...state.heldDice];
       newHeld[action.index] = !newHeld[action.index];
@@ -82,15 +98,8 @@ export function kniffelReducer(state: KniffelState, action: KniffelAction): Knif
       if (!currentPlayer) return state;
       const isBonus = action.category === 'kniffel_bonus';
       // The bonus is paid once per turn (a manual entry without a roll may repeat).
-      const last = state.moveHistory[state.moveHistory.length - 1];
-      // Saves from before `bonusTaken` existed: derive it from the last move.
-      const bonusTaken =
-        state.bonusTaken ??
-        (!!last &&
-          last.category === 'kniffel_bonus' &&
-          last.playerIndex === state.activePlayerIndex &&
-          last.previousRollCount === state.rollCount);
-      if (isBonus && state.rollCount > 0 && bonusTaken) return state;
+      const bonusTaken = isBonusTaken(state);
+      if (isBonus && bonusTaken) return state;
 
       let newScoreValue: number;
       const previousScore = currentPlayer.scores[action.category];
