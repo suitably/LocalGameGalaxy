@@ -3665,6 +3665,7 @@
       "input_label": "Geheimes Wort (5 Buchstaben)",
       "share_title": "Wortraten-Duell",
       "share_text": "🧩 Ich habe ein 5-Buchstaben-Wort für dich ausgesucht! Kannst du es erraten?\n{{link}}",
+      "letters_count": "{{count}}/5 Buchstaben",
       "active_banner": "Du spielst ein Duell-Wort eines Freundes.",
       "btn_tooltip": "Freund herausfordern"
     },
