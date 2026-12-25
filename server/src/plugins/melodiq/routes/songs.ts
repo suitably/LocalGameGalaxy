@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serverConfig } from '../../../config';
 import { readJsonObject } from '../../../utils/body';
-import { isInsideDir, resolveSecurePath } from '../../../utils/helpers';
+import { clampInt, isInsideDir, resolveSecurePath } from '../../../utils/helpers';
 import {
   getSongCache,
   isScanning,
@@ -90,8 +90,8 @@ const withoutTxt = ({ txtContent, ...song }: ClientSong) => ({
 // music only, #568) are left out unless `?all=1` (Melodiq Notes) asks for them.
 // `?txt=0` leaves the `.txt` out of each song; app versions before #1446 rely on it being there.
 songsRouter.get('/api/songs', async (c) => {
-  const page = parseInt(c.req.query('page') || '1', 10) || 1;
-  const limit = parseInt(c.req.query('limit') || '10000', 10) || 10000;
+  const page = clampInt(c.req.query('page'), 1, 1, Number.MAX_SAFE_INTEGER);
+  const limit = clampInt(c.req.query('limit'), 10000, 1, 10000);
   const search = (c.req.query('search') || '').trim().toLowerCase();
   const all = c.req.query('all') === '1';
 

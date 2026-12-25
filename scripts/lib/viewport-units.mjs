@@ -1,13 +1,13 @@
 /**
- * Detection of `100vh` (AGENTS.md §4: use `100dvh`, mobile browser bars otherwise cover content).
+ * Detection of `vh` sizes (AGENTS.md §4: use `dvh`, mobile browser bars otherwise cover content).
  * Pure string function; the per-file ratchet wiring lives in check-architecture.mjs.
  */
 import { stripComments } from './header-rules.mjs';
 
 /**
  * @param {string} source
- * @returns {number} occurrences of `100vh` (not `100dvh`/`100svh`) outside comments
+ * @returns {number} occurrences of a number with the unit `vh` (not `dvh`/`svh`/`lvh`) outside comments
  */
-export function count100vh(source) {
-  return (stripComments(source).match(/(?<![\w.])100vh\b/g) ?? []).length;
+export function countVhUnits(source) {
+  return (stripComments(source).match(/(?<![\w.])(?:\d+(?:\.\d+)?|\.\d+)vh\b/g) ?? []).length;
 }

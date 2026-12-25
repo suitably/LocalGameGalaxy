@@ -20,6 +20,7 @@ import {
 import { cloneWidget, type WidgetPatch } from '../../logic/widgetEdits';
 import { createWidget, topZIndex, type NewWidgetKind } from '../../logic/widgetTemplates';
 import { buildDeck, type DeckDraft } from '../../logic/deckBuilder';
+import { isPageKey } from '../../../../lib/keyboard';
 
 const newId = (prefix: string) => `${prefix}_${generateUUID().slice(0, 8)}`;
 
@@ -129,8 +130,7 @@ export function useTabletopEditor(
   // Ctrl/Cmd+] / [ reorder and Delete removes the selection.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
+      if (!isPageKey(e)) return;
       const mod = e.ctrlKey || e.metaKey;
       const zOp = editMode ? zOrderOpForKey(e) : null;
       if (mod && e.key.toLowerCase() === 'z') {
@@ -140,7 +140,7 @@ export function useTabletopEditor(
       } else if (mod && e.key.toLowerCase() === 'y') {
         e.preventDefault();
         redo();
-      } else if (zOp && selectedId && !e.defaultPrevented) {
+      } else if (zOp && selectedId) {
         // same Ctrl/Cmd+] / [ as the table selection (which handles it first when it has one)
         e.preventDefault();
         dispatch({ type: 'SET_Z_ORDER', payload: { widgetIds: [selectedId], op: zOp } });

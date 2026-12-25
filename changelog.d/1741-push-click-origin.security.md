@@ -1,0 +1,1 @@
+- **Notifications open only this app** (#1741): the service worker ignores a link or icon of another site in a push message; the tap then opens the start page.

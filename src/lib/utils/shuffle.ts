@@ -1,7 +1,7 @@
 /**
- * Shuffles an array in place.
- * @param array The array to shuffle.
- * @returns The shuffled array.
+ * Returns a shuffled copy of an array (Fisher–Yates); the input is not changed.
+ * @param array The array to copy and shuffle.
+ * @returns The shuffled copy.
  */
 export function shuffle<T>(array: T[]): T[] {
   const arr = [...array];
