@@ -132,16 +132,15 @@ test('Tabletop workshop rights - pass-through download and private copies', asyn
   // images for everyone who uses it. Image hosts are mocked; no network, no Workshop content.
   await t.test('stores an imported Workshop game with its images for every client', async (t) => {
     const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
-    const { imageSource } = require('../dist/plugins/tabletop/services/workshopAssets.js');
-    const { isPublicImageUrl } = require('../dist/plugins/tabletop/services/publicImageFetch.js');
+    const { publicImages } = require('../dist/plugins/tabletop/services/publicImageFetch.js');
     const fetched = [];
     const answer = { contentType: 'image/png', bytes: Buffer.from(png) };
-    const realFetch = imageSource.fetch;
+    const realFetch = publicImages.fetch;
     t.after(() => {
-      imageSource.fetch = realFetch;
+      publicImages.fetch = realFetch;
     });
-    imageSource.fetch = async (url) => {
-      if (!isPublicImageUrl(url)) return null;
+    publicImages.fetch = async (url) => {
+      if (!publicImages.isPublicUrl(url)) return null;
       fetched.push(url);
       return answer;
     };
@@ -195,7 +194,7 @@ test('Tabletop workshop rights - pass-through download and private copies', asyn
     assert.strictEqual(stored.workshopId, '123456');
     assert.strictEqual(stored.widgets.c1.image, img);
 
-    imageSource.fetch = async () => {
+    publicImages.fetch = async () => {
       throw new Error('stored copies must not hit the network');
     };
     const asset = await app.request(
@@ -213,7 +212,7 @@ test('Tabletop workshop rights - pass-through download and private copies', asyn
     assert.strictEqual(anonymous.status, 401);
 
     // a re-import of the same item overwrites the stored game
-    imageSource.fetch = async () => answer;
+    publicImages.fetch = async () => answer;
     const again = await (
       await app.request('/api/tabletop/workshop/123456/import', {
         method: 'POST',
@@ -241,8 +240,8 @@ test('Tabletop workshop rights - pass-through download and private copies', asyn
   });
 
   await t.test('only public hosts count as image URLs', () => {
-    const { isPublicImageUrl } = require('../dist/plugins/tabletop/services/publicImageFetch.js');
-    assert.ok(isPublicImageUrl('https://i.imgur.com/a.png'));
+    const { publicImages } = require('../dist/plugins/tabletop/services/publicImageFetch.js');
+    assert.ok(publicImages.isPublicUrl('https://i.imgur.com/a.png'));
     for (const u of [
       'http://localhost/a.png',
       'http://127.0.0.1/a.png',
@@ -251,7 +250,7 @@ test('Tabletop workshop rights - pass-through download and private copies', asyn
       'http://[::1]/a.png',
       'file:///etc/passwd',
     ]) {
-      assert.strictEqual(isPublicImageUrl(u), false, u);
+      assert.strictEqual(publicImages.isPublicUrl(u), false, u);
     }
   });
 });

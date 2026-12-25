@@ -41,7 +41,7 @@ for (const [address, prefix] of [
 }
 
 /** Whether an IP address is one of the public internet: not loopback, private or link-local. */
-export function isPublicAddress(raw: string): boolean {
+function isPublicAddress(raw: string): boolean {
   const address = raw.toLowerCase().split('%')[0];
   if (net.isIPv4(address)) return !notPublic.check(address, 'ipv4');
   if (!net.isIPv6(address) || address.startsWith('::ffff:')) return false;
@@ -55,7 +55,7 @@ export function isPublicAddress(raw: string): boolean {
 }
 
 /** An http(s) URL that does not name a local host by itself; its name can still resolve to one. */
-export function isPublicImageUrl(raw: string): boolean {
+function isPublicImageUrl(raw: string): boolean {
   let url: URL;
   try {
     url = new URL(raw);
@@ -88,7 +88,7 @@ const publicLookup =
     );
   };
 
-export interface PublicFile {
+interface PublicFile {
   contentType: string;
   bytes: Buffer;
 }
@@ -114,7 +114,7 @@ function get(url: string, resolve: Resolve, signal: AbortSignal): Promise<http.I
  * any other answer than 200 and for a file above `maxBytes`. Rejects when a host cannot be reached
  * or is not public.
  */
-export async function fetchPublicFile(
+async function fetchPublicFile(
   url: string,
   maxBytes: number,
   resolve: Resolve = resolveHost,
@@ -145,3 +145,10 @@ export async function fetchPublicFile(
   }
   return null;
 }
+
+/** One object, so that a test can put its own `fetch` in place of the network. */
+export const publicImages = {
+  fetch: fetchPublicFile,
+  isPublicUrl: isPublicImageUrl,
+  isPublicAddress,
+};

@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { serverConfig } from '../../../config';
-import { fetchPublicFile } from './publicImageFetch';
+import { publicImages } from './publicImageFetch';
 
 /**
  * Images of Workshop games stored on the companion (#702, maintainer decision 2026-11-15:
@@ -85,9 +85,6 @@ const isImage = (contentType: string, bytes: Buffer): boolean => {
   return type.startsWith('image/');
 };
 
-/** The download, replaceable in tests. */
-export const imageSource = { fetch: fetchPublicFile };
-
 export async function readStoredAsset(
   url: string,
 ): Promise<{ filePath: string; meta: StoredAssetMeta } | null> {
@@ -105,7 +102,7 @@ export async function readStoredAsset(
 async function storeAsset(url: string): Promise<boolean> {
   if (await readStoredAsset(url)) return true;
   try {
-    const file = await imageSource.fetch(url, MAX_STORED_ASSET_BYTES);
+    const file = await publicImages.fetch(url, MAX_STORED_ASSET_BYTES);
     if (!file || file.bytes.length === 0 || !isImage(file.contentType, file.bytes)) return false;
     const { contentType, bytes } = file;
     const base = path.join(assetsRoot(), keyOf(url));

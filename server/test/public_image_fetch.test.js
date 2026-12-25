@@ -2,11 +2,9 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const http = require('node:http');
-const {
-  fetchPublicFile,
-  isPublicAddress,
-  isPublicImageUrl,
-} = require('../dist/plugins/tabletop/services/publicImageFetch.js');
+const { publicImages } = require('../dist/plugins/tabletop/services/publicImageFetch.js');
+
+const { fetch: fetchPublicFile, isPublicUrl, isPublicAddress } = publicImages;
 
 const MAX = 1000;
 const resolvesTo =
@@ -42,8 +40,8 @@ test('knows which addresses are public', () => {
   for (const address of ['8.8.8.8', '172.32.0.1', '2606:4700::1111', '64:ff9b::808:808']) {
     assert.strictEqual(isPublicAddress(address), true, address);
   }
-  assert.strictEqual(isPublicImageUrl('http://0x7f.1/'), false);
-  assert.strictEqual(isPublicImageUrl('http://127.0.0.1.nip.io/'), true); // only its lookup tells
+  assert.strictEqual(isPublicUrl('http://0x7f.1/'), false);
+  assert.strictEqual(isPublicUrl('http://127.0.0.1.nip.io/'), true); // only its lookup tells
 });
 
 test('never connects to a host name with a local address', async (t) => {
