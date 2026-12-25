@@ -680,8 +680,8 @@
           "tip": "Fill numbers in adjacent color rows first to unlock massive bonus crosses."
         },
         "connected_stairs": {
-          "crossing": "11 stair fields form a continuous diagonal across all rows with a golden border. Cross them normally left-to-right.",
-          "scoring": "Crossed stair fields score as an independent 5th bonus category using the standard point formula (up to +66 pts).",
+          "crossing": "12 stair fields form a continuous diagonal across all rows with a golden border. Cross them normally left-to-right.",
+          "scoring": "Crossed stair fields score as an independent 5th bonus category using the standard point formula (up to +78 pts).",
           "tip": "Target the diagonal stair cells whenever possible to earn huge 5th category bonus points."
         },
         "connected_chains": {
@@ -739,7 +739,7 @@
         "connected_stairs": {
           "name": "Connected — Stairs",
           "badge": "5th category",
-          "desc": "11 stair fields form a diagonal across all rows. Crossed stair fields score as a 5th bonus category (up to +66 pts)."
+          "desc": "12 stair fields form a diagonal across all rows. Crossed stair fields score as a 5th bonus category (up to +78 pts)."
         },
         "connected_chains": {
           "name": "Connected — Chains",
