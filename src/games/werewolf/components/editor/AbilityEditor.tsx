@@ -96,6 +96,19 @@ export const AbilityEditor: React.FC<AbilityEditorProps> = ({
             sx={{ width: 100 }}
           />
         </Box>
+        <TextField
+          label={t('games.werewolf.ui.editor.uses_per_game')}
+          helperText={t('games.werewolf.ui.editor.uses_per_game_hint')}
+          type="number"
+          size="small"
+          fullWidth
+          value={ability.usesPerGame ?? ''}
+          slotProps={{ htmlInput: { min: 1 }, inputLabel: { shrink: true } }}
+          onChange={(e) => {
+            const uses = parseInt(e.target.value);
+            onChange({ usesPerGame: Number.isNaN(uses) ? undefined : Math.max(uses, 1) });
+          }}
+        />
       </Box>
     </Paper>
   );

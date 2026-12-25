@@ -305,6 +305,8 @@
           "abilities": "Fähigkeiten",
           "add_ability": "Fähigkeit hinzufügen",
           "ability_type": "Aktion",
+          "uses_per_game": "Einsätze pro Spiel",
+          "uses_per_game_hint": "Leer = ohne Grenze",
           "timing": "Zeitpunkt",
           "targets": "Ziele",
           "ability_instruction_kill": "Wähle ein Opfer zum Eliminieren.",
