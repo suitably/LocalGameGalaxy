@@ -14,6 +14,7 @@
     "tracker": "node scripts/start-tracker.js",
     "e2e:multiplayer": "node scripts/e2e/webrtc-multiplayer.mjs",
     "e2e:app-update": "node scripts/e2e/app-update.mjs",
+    "e2e:csp": "node scripts/e2e/content-security-policy.mjs",
     "e2e:offline-host": "node scripts/e2e/offline-host.mjs",
     "e2e:room-listener": "node scripts/e2e/room-listener.mjs",
     "perf:tabletop": "node scripts/perf/tabletop-800-widgets.mjs",

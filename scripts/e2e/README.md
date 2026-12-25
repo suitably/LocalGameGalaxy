@@ -2,12 +2,13 @@
 
 Manual Playwright runs. **None of them is part of the CI gates.** All need `playwright` (`npm i --no-save playwright`, or `NODE_PATH` to a global install) and a Chromium (`CHROME`, or Playwright's own).
 
-| Script                   | Command                     | Covers                                                                    |
-| ------------------------ | --------------------------- | ------------------------------------------------------------------------- |
-| `webrtc-multiplayer.mjs` | `npm run e2e:multiplayer`   | Melodiq phone pairing and lobby ↔ game over the brokers; see its header   |
-| `app-update.mjs`         | `npm run e2e:app-update`    | A new build while a game or the hub is open (see below)                   |
-| `offline-host.mjs`       | `npm run e2e:offline-host`  | Hosting with the web host gone; what a `http://<LAN-IP>` page lacks       |
-| `room-listener.mjs`      | `npm run e2e:room-listener` | Party rooms over the room listener, including a host handover (see below) |
+| Script                        | Command                     | Covers                                                                    |
+| ----------------------------- | --------------------------- | ------------------------------------------------------------------------- |
+| `webrtc-multiplayer.mjs`      | `npm run e2e:multiplayer`   | Melodiq phone pairing and lobby ↔ game over the brokers; see its header   |
+| `app-update.mjs`              | `npm run e2e:app-update`    | A new build while a game or the hub is open (see below)                   |
+| `offline-host.mjs`            | `npm run e2e:offline-host`  | Hosting with the web host gone; what a `http://<LAN-IP>` page lacks       |
+| `content-security-policy.mjs` | `npm run e2e:csp`           | The pages and features under the headers of `public/_headers` (see below) |
+| `room-listener.mjs`           | `npm run e2e:room-listener` | Party rooms over the room listener, including a host handover (see below) |
 
 ## App update
 
@@ -19,6 +20,17 @@ npm run e2e:app-update
 ```
 
 A game is not reloaded and gets a toast, "Reload" and the way back to the hub load the new build, the hub loads it by itself, and a hub in one tab does not reload a game in another. `DIST=<folder>` tests another build, `SHOTS=<folder>` saves a screenshot, `CHROME` sets the browser. Not covered: a deploy that changes chunk names, iOS and the Android app.
+
+## Content security policy
+
+Run it after a change to `public/_headers`, or when a feature loads code, a worker, a frame or media in a new way. Serves the built app itself with those headers and takes about 25 seconds.
+
+```sh
+npm run build
+npm run e2e:csp
+```
+
+Opens the hub, settings, party lobby and every game, then draws on the GuessArt canvas, starts the Lua worker of imported tables, scans with a fake camera, records and plays audio, installs the service worker and runs offline; any violation fails. It also checks that another page cannot frame the app and that an injected inline script does not run. YouTube is answered locally, so a real video, a song from a real server and iOS are not covered.
 
 ## Offline host
 
