@@ -3,6 +3,8 @@ pairing link, the server's address in the local network."""
 import socket
 from urllib.parse import urlencode
 
+from ludus.server import interfaces
+
 
 def local_url(port):
     return f"http://localhost:{port}"
@@ -16,7 +18,12 @@ def pairing_url(game_url, port, code):
 
 
 def lan_address():
-    """This device's address in the local network, or "" when offline.
+    """The address other devices in the room can reach, or "" without one."""
+    return interfaces.choose(interfaces.read(), _default_route_address())
+
+
+def _default_route_address():
+    """The source address of the default route, or "" without a route.
     Sends nothing: connecting a UDP socket only picks the route."""
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
