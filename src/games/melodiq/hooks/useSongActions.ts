@@ -62,7 +62,8 @@ export function useSongActions({
   const handleCreatePlaylistSubmit = async () => {
     const trimmed = normalizePlaylistName(newPlaylistName);
     if (!trimmed) return;
-    await createPlaylist(trimmed);
+    // Not stored: a toast said so, and the dialog keeps the name
+    if (!(await createPlaylist(trimmed))) return;
     setFeedbackMessage(t('melodiq.playlist_created'));
     setCreatePlaylistDialogOpen(false);
     setNewPlaylistName('');

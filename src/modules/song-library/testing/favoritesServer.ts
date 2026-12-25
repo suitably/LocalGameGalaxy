@@ -20,6 +20,8 @@ export interface FavoritesServer {
   slowRead: Promise<void> | null;
   /** Set to hold back the answers to changes of playlists (made when asked) until it resolves. */
   slowPlaylistWrite: Promise<void> | null;
+  /** Asked before every request (`METHOD path`); an answer from here replaces the server's own. */
+  instead: ((request: string, init: RequestInit) => Promise<Response> | undefined) | null;
   fetch: (url: string, init?: RequestInit) => Promise<Response>;
 }
 
@@ -47,10 +49,13 @@ export function createFavoritesServer(favorites: string[]): FavoritesServer {
     writes: [],
     slowRead: null,
     slowPlaylistWrite: null,
+    instead: null,
     fetch: async (url, init = {}) => {
       if (!server.up) throw new TypeError('Failed to fetch');
       const path = url.slice(url.indexOf(BASE) + BASE.length);
       const method = init.method ?? 'GET';
+      const instead = server.instead?.(`${method} ${path}`, init);
+      if (instead) return instead;
       if (method !== 'GET') server.writes.push(`${method} ${path}`);
       if (path === '/playlists') {
         if (method === 'GET') return json(server.playlists);
@@ -97,3 +102,9 @@ export function createFavoritesServer(favorites: string[]): FavoritesServer {
   };
   return server;
 }
+
+/** A request that gets no answer: ends only when the app gives up on it. */
+export const noAnswer = (init: RequestInit) =>
+  new Promise<Response>((_, reject) => {
+    init.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+  });

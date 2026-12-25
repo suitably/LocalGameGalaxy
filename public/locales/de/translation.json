@@ -4299,6 +4299,7 @@
       "remove_favorite": "Aus Favoriten entfernen",
       "no_favorites": "Noch keine Favoriten. Tippe auf das Herz neben einem Lied.",
       "favorite_not_saved": "Der Favorit wurde nicht gespeichert: Der Companion-Server ist nicht erreichbar oder hat abgelehnt.",
+      "playlist_not_saved": "Die Playlist-Änderung wurde nicht gespeichert: Der Companion-Server ist nicht erreichbar oder hat abgelehnt.",
       "no_results": "Keine Lieder passen zur Suche.",
       "shared": "geteilt",
       "shared_by": "geteilt von {{name}}",
