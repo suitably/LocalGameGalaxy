@@ -127,6 +127,7 @@ The three import-boundary rows above have no baseline: any occurrence fails.
 - When a file improves, the check fails until the baseline is lowered: `npm run check:lint-budget -- --update` (only lowers, never raises). Commit the JSON in the same PR.
 - Runs in `pre-push`, `npm run quality-gates`, `npm run ci:gates` and the CI `lint` job. `lint-staged` runs `eslint --fix` (errors block; warnings are left to the budget), so a file with old warnings can be edited without `--no-verify`.
 - Errors still fail `npm run lint`.
+- `eslint.config.js` covers TypeScript and JavaScript: React rules apply to `src/`; `server/**/*.ts` and `signaling/**` get Node globals without them; `.js` / `.mjs` / `.cjs` (gate scripts, server tests, signaling, `public/sw-push.js`) get `eslint:recommended`, so `lint-staged` and this ratchet see them too.
 
 ## 5. Verification Commands
 

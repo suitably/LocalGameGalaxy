@@ -388,8 +388,6 @@ if (isDiff) {
   console.log(`Mode: ${CYAN}Full Repository Scan (${allFiles.length} files)${RESET}\n`);
 }
 
-let hasErrors = false;
-
 // Import cycles (whole src, independent of --diff)
 {
   const sources = new Map(
@@ -406,7 +404,6 @@ let hasErrors = false;
 
 // Report Import Cycles
 if (violations.importCycles.length > 0) {
-  hasErrors = true;
   console.log(`${RED}${BOLD}✖ Import Cycles Found (${violations.importCycles.length})${RESET}`);
   console.log(
     `  Rule: no import cycles in src. Move the shared part into a leaf module that both sides import (docs/tech/coding-conventions.md).`,
@@ -421,7 +418,6 @@ if (violations.importCycles.length > 0) {
 
 // Report Cross-Game Imports
 if (violations.crossGameImports.length > 0) {
-  hasErrors = true;
   console.log(
     `${RED}${BOLD}✖ Cross-Game Direct Imports Found (${violations.crossGameImports.length})${RESET}`,
   );
@@ -441,7 +437,6 @@ if (violations.crossGameImports.length > 0) {
 
 // Report shared code importing games
 if (violations.sharedImportsGames.length > 0) {
-  hasErrors = true;
   console.log(
     `${RED}${BOLD}✖ Shared Code Imports From src/games (${violations.sharedImportsGames.length})${RESET}`,
   );
@@ -474,7 +469,6 @@ const LAYER_REPORTS = [
 ];
 for (const { key, title, ok, rule } of LAYER_REPORTS) {
   if (violations[key].length > 0) {
-    hasErrors = true;
     console.log(`${RED}${BOLD}✖ ${title} (${violations[key].length})${RESET}`);
     console.log(`  Rule: ${rule}`);
     for (const v of violations[key]) {
@@ -489,7 +483,6 @@ for (const { key, title, ok, rule } of LAYER_REPORTS) {
 
 // Report Raw Storage
 if (violations.rawStorage.length > 0) {
-  hasErrors = true;
   console.log(
     `${RED}${BOLD}✖ Raw localStorage / sessionStorage Bypasses Found (${violations.rawStorage.length})${RESET}`,
   );
@@ -509,7 +502,6 @@ if (violations.rawStorage.length > 0) {
 
 // Report Native Dialogs
 if (violations.nativeDialogs.length > 0) {
-  hasErrors = true;
   console.log(
     `${RED}${BOLD}✖ Native window.confirm / prompt / alert Found (${violations.nativeDialogs.length})${RESET}`,
   );
@@ -526,7 +518,6 @@ if (violations.nativeDialogs.length > 0) {
 
 // Report second top bars (AppBar in games)
 if (violations.appBarInGames.length > 0) {
-  hasErrors = true;
   console.log(
     `${RED}${BOLD}✖ MUI AppBar Imported In A Game (${violations.appBarInGames.length})${RESET}`,
   );
@@ -541,7 +532,6 @@ if (violations.appBarInGames.length > 0) {
 
 // Report hand-kept game lists
 if (violations.gameLists.length > 0) {
-  hasErrors = true;
   console.log(`${RED}${BOLD}✖ Hand-Kept Game List (${violations.gameLists.length})${RESET}`);
   console.log(
     `  Rule: games are listed only in src/lib/catalog/entries.ts; derive lists with src/lib/catalog/views.ts (ADR-0011). A wire-format list kept in step by a test may carry \`game-list-ok\` on the line before.`,
@@ -554,7 +544,6 @@ if (violations.gameLists.length > 0) {
 
 // Report setHeaderHidden calls outside the allowlist
 if (violations.headerHiddenCalls.length > 0) {
-  hasErrors = true;
   console.log(
     `${RED}${BOLD}✖ setHeaderHidden() Called Outside The Allowlist (${violations.headerHiddenCalls.length})${RESET}`,
   );
@@ -571,7 +560,6 @@ if (violations.headerHiddenCalls.length > 0) {
 
 // Report Tracked Server Media
 if (violations.trackedServerMedia.length > 0) {
-  hasErrors = true;
   console.log(
     `${RED}${BOLD}✖ Tracked Server Music / Media Files Found (${violations.trackedServerMedia.length})${RESET}`,
   );
