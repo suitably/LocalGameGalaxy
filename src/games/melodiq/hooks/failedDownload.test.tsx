@@ -205,7 +205,7 @@ describe('a download the server no longer knows (#1297)', () => {
     expect(queued()).toEqual(['real']);
     expect(notify).not.toHaveBeenCalled();
     // the library comes from the reload, not from a second request (#1447)
-    expect(vi.mocked(melodiqFetch).mock.calls.flat()).not.toContain('/api/songs');
+    expect(vi.mocked(melodiqFetch).mock.calls.join()).not.toContain('/api/songs');
   });
 
   it('stays when only the job list is older than the download, or the server is away', async () => {

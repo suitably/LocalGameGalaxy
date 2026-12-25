@@ -187,6 +187,7 @@ export function useMelodiqSessionCore(
     setIsFinished: audioCtrl.setIsFinished,
     setIsPausedForScore: audioCtrl.setIsPausedForScore,
     setPassivePlayBlocked: audioCtrl.setPassivePlayBlocked,
+    reloadFailedAudio: audioCtrl.reloadFailedAudio,
     virtualTimeRef: audioCtrl.virtualTimeRef,
   });
 
