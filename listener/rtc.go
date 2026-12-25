@@ -33,6 +33,14 @@ const (
 	minIcePwdChars = 22
 	denyFor        = 60 * time.Second
 	certFileName   = "listener-cert.pem"
+
+	// Connections whose channel is not open yet. Anyone in the network can start
+	// one with a single packet, so they get only a part of the maxGuests slots.
+	maxHalfOpen          = maxPending
+	maxHalfOpenPerSource = 4
+	// As long as a guest waits for its channel before it tries again
+	// (DIRECT_CONNECT_TIMEOUT_MS in src/lib/webrtc/directLink/directClientLink.ts).
+	openTimeout = 10 * time.Second
 )
 
 // loadCertificate returns the listener's certificate and the base64url
@@ -117,6 +125,12 @@ func stunNames(packet []byte) (hostName, guestName string, ok bool) {
 	return hostName, guestName, ok && guestName != "" && !strings.ContainsAny(guestName, " \r\n")
 }
 
+// slot is one guest's connection, from its first packet until it ends.
+type slot struct {
+	source netip.Addr
+	open   bool // its channel opened: the hub's limits count it now
+}
+
 // Acceptor turns first packets of unknown guests into peer connections.
 type Acceptor struct {
 	hub  *Hub
@@ -125,7 +139,7 @@ type Acceptor struct {
 	port int
 
 	mu      sync.Mutex
-	started map[string]bool      // host names with a connection in progress or open
+	started map[string]*slot     // by host name: connections in progress or open
 	denied  map[string]time.Time // host names of closed guests, until this time
 }
 
@@ -137,7 +151,7 @@ func NewAcceptor(hub *Hub, cert webrtc.Certificate, port int) (*Acceptor, error)
 		return nil, err
 	}
 	port = conn.LocalAddr().(*net.UDPAddr).Port
-	a := &Acceptor{hub: hub, cert: cert, port: port, started: map[string]bool{}, denied: map[string]time.Time{}}
+	a := &Acceptor{hub: hub, cert: cert, port: port, started: map[string]*slot{}, denied: map[string]time.Time{}}
 	// The callback can fire before a.mux is complete; it waits for the lock in claim.
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -168,7 +182,7 @@ func (a *Acceptor) newMux(conn *net.UDPConn) *ice.UDPMuxDefault {
 				return
 			}
 			pwd := guestPassword(hostName)
-			if pwd == "" || !a.claim(hostName) {
+			if pwd == "" || !a.claim(hostName, from.Addr()) {
 				return
 			}
 			go a.accept(hostName, guestName, pwd, from)
@@ -182,8 +196,10 @@ func (a *Acceptor) Port() int { return a.port }
 // Close stops accepting and releases the port in both families.
 func (a *Acceptor) Close() { _ = a.mux.Close() }
 
-// claim reserves a host name; false if it is known, denied, or the hub is full.
-func (a *Acceptor) claim(hostName string) bool {
+// claim reserves a slot for a host name; false if the name is known or denied, or
+// no slot is free. A guest refused for lack of a slot is not denied: the next of
+// its STUN packets asks again.
+func (a *Acceptor) claim(hostName string, source netip.Addr) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	now := time.Now()
@@ -192,14 +208,37 @@ func (a *Acceptor) claim(hostName string) bool {
 			delete(a.denied, name)
 		}
 	}
-	if a.started[hostName] || len(a.started) >= maxGuests {
+	if a.started[hostName] != nil || len(a.started) >= maxGuests {
+		return false
+	}
+	source = source.Unmap()
+	halfOpen, fromSource := 0, 0
+	for _, s := range a.started {
+		if s.open {
+			continue
+		}
+		halfOpen++
+		if s.source == source {
+			fromSource++
+		}
+	}
+	if halfOpen >= maxHalfOpen || fromSource >= maxHalfOpenPerSource {
 		return false
 	}
 	if _, denied := a.denied[hostName]; denied || !a.hub.HasRoom() {
 		return false
 	}
-	a.started[hostName] = true
+	a.started[hostName] = &slot{source: source}
 	return true
+}
+
+// opened marks a connection whose channel is open.
+func (a *Acceptor) opened(hostName string) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if s := a.started[hostName]; s != nil {
+		s.open = true
+	}
 }
 
 // release forgets a host name and ignores its packets for a while: a browser
@@ -207,7 +246,7 @@ func (a *Acceptor) claim(hostName string) bool {
 func (a *Acceptor) release(hostName string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.started[hostName] {
+	if a.started[hostName] != nil {
 		delete(a.started, hostName)
 		a.denied[hostName] = time.Now().Add(denyFor)
 	}
@@ -285,7 +324,9 @@ func (a *Acceptor) accept(hostName, guestName, guestPwd string, from netip.AddrP
 		dc.OnOpen(func() {
 			if !seat.take(conn) {
 				end()
+				return
 			}
+			a.opened(hostName)
 		})
 		dc.OnMessage(func(m webrtc.DataChannelMessage) {
 			if m.IsString && !seat.frame(conn, string(m.Data)) {
@@ -312,7 +353,7 @@ func (a *Acceptor) accept(hostName, guestName, guestPwd string, from netip.AddrP
 		return
 	}
 	// A guest that never opens its channel does not hold a slot for long.
-	time.AfterFunc(admitTimeout, func() {
+	time.AfterFunc(openTimeout, func() {
 		if !seat.taken() {
 			end()
 		}
