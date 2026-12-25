@@ -3674,6 +3674,7 @@
     ]
   },
   "wordle": {
+    "row_label": "Guess {{number}} of 6",
     "mode": {
       "daily": "Daily challenge",
       "practice": "Practice"
@@ -3762,6 +3763,10 @@
     "paused": "Paused",
     "cell": "Row {{row}}, column {{col}}, {{value}}",
     "cellEmpty": "Row {{row}}, column {{col}}, empty",
+    "cellWrong": "Row {{row}}, column {{col}}, {{value}}, wrong",
+    "cellGiven": "Row {{row}}, column {{col}}, {{value}}, given",
+    "cellNotes": "Row {{row}}, column {{col}}, notes {{notes}}",
+    "wrong_announcement": "Wrong, mistake {{mistakes}} of {{max}}",
     "difficulty": {
       "easy": "Easy",
       "medium": "Medium",
