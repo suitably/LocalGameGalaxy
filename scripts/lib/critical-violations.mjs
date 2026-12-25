@@ -14,7 +14,7 @@ const DETAILS = {
   nativeDialogs: (v) => v.snippet,
   appBarInGames: () => 'use GlobalHeader via usePageTitle / useHeaderLayout, not AppBar',
   headerHiddenCalls: (v) =>
-    `line ${v.line}: setHeaderHidden( is reserved for Melodiq Notes immersive mode`,
+    `line ${v.line}: setHeaderHidden is reserved for Melodiq Notes immersive mode`,
   gameLists: (v) => `line ${v.line}: hand-kept game list`,
   importCycles: (v) => `${v.files.length} files import each other: ${v.chain.join(' -> ')}`,
   trackedServerMedia: () => 'tracked server media',

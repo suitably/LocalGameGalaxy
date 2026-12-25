@@ -145,6 +145,7 @@ export const StoryWriterView: React.FC<StoryWriterViewProps> = ({
               fullWidth
               variant="outlined"
               placeholder={t('storyteller.inputPlaceholder')}
+              slotProps={{ htmlInput: { 'aria-label': t('storyteller.inputPlaceholder') } }}
               value={text}
               onChange={(e) => setText(e.target.value)}
               disabled={submitting || loading}

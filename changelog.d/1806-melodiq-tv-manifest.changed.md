@@ -1,0 +1,1 @@
+- **Melodiq: the TV checks `MEDIA_START` and `MEDIA_END`** (#1806): `parseTvMediaManifest` and `parseTvMediaEnd` replace the casts, so a message from another app version is refused with a console warning instead of failing in the message handler. `SongMeta` declares `bpm`.

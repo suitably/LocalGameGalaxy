@@ -1,7 +1,8 @@
 import { randomInt } from '../../../lib/secureRandom';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { generateUUID } from '../../../lib/uuid';
-import { isStoredClientProfile, readStringList } from './persistedState';
+import { activeTrackerUrlsFromStorage } from '../../../lib/webrtc/storedTrackers';
+import { isStoredClientProfile } from './persistedState';
 
 export interface ClientProfile {
   name: string;
@@ -24,15 +25,10 @@ export const micGainFactor = (percent: number | undefined): number => {
   return Math.min(MIC_GAIN_MAX, Math.max(MIC_GAIN_MIN, percent)) / 100;
 };
 
-const DEFAULT_TRACKER_URLS = ['wss://tracker.openwebtorrent.com', 'wss://tracker.webtorrent.dev'];
-
-/** Tracker URLs: `?tracker=` query params win, then stored settings, then the public defaults. */
+/** Tracker URLs: `?tracker=` query params win, else those the tracker settings switch on. */
 export const resolveTrackerUrls = (search: string): string[] => {
   const fromUrl = new URLSearchParams(search).getAll('tracker');
-  if (fromUrl.length > 0) return fromUrl;
-  const stored = readStringList(STORAGE_KEYS.MELODIQ_TRACKER_URLS);
-  if (stored.length > 0) return stored;
-  return DEFAULT_TRACKER_URLS;
+  return fromUrl.length > 0 ? fromUrl : activeTrackerUrlsFromStorage('melodiq');
 };
 
 /** Name and device of this browser in the party lobby; a phone joined through the lobby plays as them. */
