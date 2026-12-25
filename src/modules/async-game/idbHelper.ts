@@ -30,7 +30,11 @@ export const cursorCollect = <T>(
   });
 };
 
-/** One transaction over several stores: all of the callback's changes are written, or none. */
+/**
+ * One transaction over several stores: all of the callback's changes are written, or none. The
+ * callback may await only requests of this transaction: with anything else the browser commits it
+ * in between, and an error after that no longer undoes the changes.
+ */
 export const runWithStores = async <T>(
   openDb: OpenDatabase,
   storeNames: string[],
@@ -47,30 +51,31 @@ export const runWithStores = async <T>(
     transaction = (await openDb(db)).transaction(storeNames, mode);
   }
   return new Promise<T>((resolve, reject) => {
-    let callbackResult: Promise<T> | T;
-    try {
-      callbackResult = callback(transaction);
-    } catch (error) {
-      transaction.abort();
-      reject(error);
-      return;
-    }
-
-    if (callbackResult instanceof Promise) {
-      callbackResult
-        .then((result) => {
-          transaction.oncomplete = () => resolve(result);
-        })
-        .catch((error) => {
-          transaction.abort();
-          reject(error);
-        });
-    } else {
-      transaction.oncomplete = () => resolve(callbackResult);
-    }
-
-    transaction.onerror = () => reject(transaction.error || new Error('Transaction failed'));
+    // Listening before the callback runs: it may finish only after the transaction did.
+    const committed = new Promise<void>((done) => {
+      transaction.oncomplete = () => done();
+    });
+    // `transaction.error` is set only once it aborted; the request that failed knows the cause.
+    transaction.onerror = ({ target }) =>
+      reject((target as IDBRequest | null)?.error || new Error('Transaction failed'));
     transaction.onabort = () => reject(transaction.error || new Error('Transaction aborted'));
+
+    const fail = (error: unknown) => {
+      reject(error);
+      try {
+        transaction.abort();
+      } catch {
+        // Already over: the callback failed after its last request.
+      }
+    };
+    try {
+      Promise.resolve(callback(transaction)).then(
+        (result) => committed.then(() => resolve(result)),
+        fail,
+      );
+    } catch (error) {
+      fail(error);
+    }
   });
 };
 
