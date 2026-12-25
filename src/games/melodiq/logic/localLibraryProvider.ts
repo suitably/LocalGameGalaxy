@@ -1,3 +1,4 @@
+import { songEndSec } from './songRange';
 import { type Song } from '../db';
 import { parseUltraStarTxt, type UltraStarSong } from '../../../modules/music-score';
 import { isInstrumentalName } from '../gameplay/logic/mediaTargets';
@@ -104,12 +105,8 @@ function estimateDuration(parsed: UltraStarSong): number {
       return Math.ceil(rawDur);
     }
   }
-  if (parsed.headers['END']) {
-    const rawEnd = parseFloat(parsed.headers['END'].replace(',', '.'));
-    if (!isNaN(rawEnd) && rawEnd > 0) {
-      return Math.ceil(rawEnd > 1000 ? rawEnd / 1000 : rawEnd);
-    }
-  }
+  const endSec = songEndSec(parsed.headers);
+  if (endSec !== null) return Math.ceil(endSec);
 
   let maxBeat = 0;
   for (const track of parsed.tracks) {

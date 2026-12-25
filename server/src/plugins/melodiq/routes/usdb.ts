@@ -100,7 +100,7 @@ usdbRouter.get('/api/usdb/search', async (c) => {
 usdbRouter.post('/api/usdb/download', async (c) => {
   try {
     const mayInstallTools = c.get('isMasterToken') === true;
-    if (!mayInstallTools && !isYtDlpInstalled()) {
+    if (!mayInstallTools && !(await isYtDlpInstalled())) {
       return c.json({ error: new YtDlpMissingError().message }, 503);
     }
     const requests = await readJsonObjectList<DownloadJobRequest>(c);
