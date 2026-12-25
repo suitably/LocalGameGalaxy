@@ -104,6 +104,8 @@ export const pushClient = {
 
   /**
    * Sends a notification directly to the configured ntfy server via HTTP POST (CORS-friendly).
+   * Published as JSON to the server's root, not with a `Title` header: header values cannot carry
+   * a game name with an emoji or a non-Latin letter (`fetch` throws), and umlauts arrive garbled.
    */
   async sendDirectNtfyNotification(payload: PushNotificationPayload): Promise<boolean> {
     const server = getNtfyServerUrl().replace(/\/$/, '');
@@ -114,15 +116,16 @@ export const pushClient = {
         : getUserNtfyTopic());
 
     try {
-      const res = await fetch(`${server}/${topic}`, {
+      const res = await fetch(`${server}/`, {
         method: 'POST',
-        headers: {
-          Title: payload.title,
-          Click: payload.url || (typeof window !== 'undefined' ? window.location.href : '/'),
-          Priority: 'high',
-          Tags: 'game_die,tada',
-        },
-        body: payload.body,
+        body: JSON.stringify({
+          topic,
+          title: payload.title,
+          message: payload.body,
+          click: payload.url || (typeof window !== 'undefined' ? window.location.href : '/'),
+          priority: 4,
+          tags: ['game_die', 'tada'],
+        }),
       });
       return res.ok;
     } catch (err) {
