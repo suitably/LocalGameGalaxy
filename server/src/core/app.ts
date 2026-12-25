@@ -3,6 +3,7 @@ import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
 import { logger } from 'hono/logger';
 import type { ServerConfig, HonoEnv } from './types';
+import { registerBodyLimits } from './bodyLimits';
 import { loadPlugins } from './pluginLoader';
 import { pairingStore, registerPairingRoutes } from './pairing';
 import { registerRoomListenerRoutes } from './roomListener';
@@ -66,6 +67,9 @@ export async function createGalaxyServer(config: ServerConfig): Promise<Hono<Hon
       maxAge: 86400,
     }),
   );
+
+  // after CORS, so the browser can read a 413
+  registerBodyLimits(app);
 
   // Last-resort handler: generic JSON body, details only in the server log
   app.onError((err, c) => {

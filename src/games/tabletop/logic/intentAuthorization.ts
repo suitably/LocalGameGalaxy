@@ -3,7 +3,8 @@
  *
  * The host applies a phone's intent only if it stays within that phone's seat (#685, ADR-0005
  * decision 4): editor actions are host-only, a phone never touches or fills another seat's hand
- * and never hands a hidden zone (or anything else) to a different owner. The seat is the claim
+ * and never hands a hidden zone (or anything else) to a different owner. It takes nothing out of a
+ * hidden zone it cannot see into: the host blanks those widgets for it on the wire. The seat is the claim
  * the phone made when it joined; see `docs/tech/tabletop-engine.md` for the residual risk. What
  * the host locked for players (#926, `playerLocks.ts`) is off limits too.
  */
@@ -13,11 +14,15 @@ import { isHandHolder } from './handHolder';
 import { privateCardOwners } from './handPrivacy';
 import { turnSeatIndex } from './turnOrder';
 import { usesPlayerLock } from './playerLocks';
+import { isWidgetHiddenForViewer, isWidgetInsideZone, isWidgetLocked } from './hiddenZoneLogic';
+import { placedWidget, takenIds, touchedIds } from './touchedWidgets';
 
 /** Who sent an intent, as the host knows it. `seat` null = no seat (owns no hand, no zone). */
 export interface IntentSender {
   spectator: boolean;
   seat: number | null;
+  /** The action goes on with a drag of this sender that was accepted before (`heldDrags.ts`). */
+  continuesDrag?: boolean;
 }
 
 /** Editor and host-UI actions: they rewrite widgets, the table or the host's seat wholesale. */
@@ -51,61 +56,23 @@ function handOwner(widget: TabletopWidget | undefined): number | undefined {
 const buttonSeat = (w: TabletopWidget | undefined): number | undefined =>
   w?.type === 'button' && typeof w.ownerSeat === 'number' ? w.ownerSeat : undefined;
 
-/** Widgets an action reads or changes, and the holders it puts something into. */
-function touchedIds(action: TabletopAction, widgets: Widgets): { ids: string[]; into: string[] } {
-  switch (action.type) {
-    case 'MOVE_WIDGET':
-      return { ids: [action.payload.id], into: [] };
-    case 'FLIP_CARD':
-    case 'ROTATE_CARD':
-    case 'RETURN_CARD_TO_DECK':
-    case 'PLAY_CARD_FROM_HAND':
-      return { ids: [action.payload.cardId], into: [] };
-    case 'SHUFFLE_DECK':
-      return { ids: [action.payload.deckId, ...(action.payload.newCardIds ?? [])], into: [] };
-    case 'DRAW_CARD': {
-      const { cardId, targetHolderId, position } = action.payload;
-      // Without target or position the reducer falls back to the first hand holder.
-      const fallback = Object.values(widgets).find((w) => w.type === 'holder' && isHandHolder(w));
-      const into = targetHolderId ?? (position ? undefined : fallback?.id);
-      return { ids: cardId ? [cardId] : [], into: into ? [into] : [] };
-    }
-    case 'DRAW_FROM_BAG':
-      return {
-        ids: [],
-        into: action.payload.targetHolderId ? [action.payload.targetHolderId] : [],
-      };
-    case 'SNAP_TO_HOLDER':
-      // The target may be a card (stacking): it must not lie in another seat's hand.
-      return {
-        ids: [action.payload.widgetId, action.payload.holderId],
-        into: [action.payload.holderId],
-      };
-    case 'STACK_CARDS':
-      return { ids: [action.payload.cardId, action.payload.targetId], into: [] };
-    case 'SET_STACK_DISPLAY':
-      return { ids: [action.payload.deckId], into: [] };
-    case 'ANIMATE_CARD_TO_TABLE':
-      return { ids: [action.payload.cardId], into: [action.payload.targetHolderId] };
-    case 'TAKE_PIECE_FROM_SUPPLY':
-      return { ids: [action.payload.pieceId], into: [] };
-    case 'MOVE_WIDGETS':
-    case 'FLIP_WIDGETS':
-    case 'ROTATE_WIDGETS':
-      return { ids: action.payload.ids, into: [] };
-    case 'SCALE_WIDGETS':
-    case 'RESET_WIDGET_SCALE':
-    case 'SET_Z_ORDER':
-      return { ids: action.payload.widgetIds, into: [] };
-    case 'SET_WIDGET_SHOW_ALWAYS':
-    case 'NEXT_STATE':
-    case 'SET_STATE':
-      return { ids: [action.payload.widgetId], into: [] };
-    case 'RUN_ROUTINE':
-      return { ids: [action.payload.buttonId], into: [] };
-    default:
-      return { ids: [], into: [] };
-  }
+/** Whether the action takes a widget that a hidden zone hides from the seat. */
+function takesHidden(
+  action: TabletopAction,
+  game: Pick<TabletopGameDefinition, 'widgets' | 'hiddenZones'>,
+  seat: number | null,
+): boolean {
+  const { hiddenZones, widgets = {} } = game;
+  if (!hiddenZones) return false;
+  const hidden = (w: TabletopWidget | undefined) =>
+    w !== undefined && isWidgetHiddenForViewer(w, hiddenZones, seat ?? undefined);
+  // A moved zone carries its widgets along, also those another zone hides.
+  const moved = action.type === 'MOVE_HIDDEN_ZONE' ? hiddenZones[action.payload.id] : undefined;
+  if (moved)
+    return Object.values(widgets).some(
+      (w) => !isWidgetLocked(w) && isWidgetInsideZone(w, moved) && hidden(w),
+    );
+  return takenIds(action, widgets).some((id) => hidden(placedWidget(widgets, id)));
 }
 
 /** Hidden-zone actions: only zones the sender's seat owns, never a change of owner. */
@@ -166,6 +133,7 @@ export function authorizeSeatIntent(
 ): boolean {
   if (sender.spectator || isHostOnlyAction(action)) return false;
   if (usesPlayerLock(action, game)) return false;
+  if (!sender.continuesDrag && takesHidden(action, game, sender.seat)) return false;
   // Dealing reaches every hand by design (#956); it gives the sender no say over which cards.
   if (action.type === 'DEAL') return sender.seat !== null;
   const zone = zoneAllowed(action, game, sender.seat);

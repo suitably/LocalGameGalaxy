@@ -16,8 +16,11 @@ interface WorkshopMetaPreviewProps {
 }
 
 export const WorkshopMetaPreview: React.FC<WorkshopMetaPreviewProps> = ({ meta }) => {
-  const { t } = useTranslation();
-  const sizeMb = (meta.fileSize / (1024 * 1024)).toFixed(1);
+  const { t, i18n } = useTranslation();
+  const sizeMb = (meta.fileSize / (1024 * 1024)).toLocaleString(i18n.language, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
 
   return (
     <Box

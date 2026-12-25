@@ -140,7 +140,7 @@ function drawHeader(
   g.fill();
   const s = p.stats;
   const acc = s.judged ? `${Math.round(accuracy(s) * 100)} %` : '–';
-  const score = s.score.toLocaleString();
+  const score = texts.score(s.score);
   const mult = `${score}  ×${multiplier(s.combo)}`;
   const fonts = {
     label: `700 13px ${FONT_BODY}`,
