@@ -88,7 +88,7 @@ Read the file for the full list — this table is a map, not a copy.
 Rules:
 
 - Dexie: add a new `db.version(n+1).stores({...})` block; never edit an old version's schema. `MelodiqDB` declares only v10 and v11 — browsers with an older version upgrade through them.
-- Raw IDB: use `createOpenDatabase` / `createIdbStoreOperations` / `runWithStore` from `src/modules/async-game`; create stores in the upgrade handler guarded by `objectStoreNames.contains`. To change a stored row use `updateItem(store, key, change)`: it reads and writes in one transaction; `getByKey` followed by `putItem` loses a write that lands in between (#1302).
+- Raw IDB: use `createOpenDatabase` / `createIdbStoreOperations` / `runWithStore` from `src/modules/async-game`; create stores in the upgrade handler guarded by `objectStoreNames.contains`. To change a stored row use `updateItem(store, key, change)`: it reads and writes in one transaction; `getByKey` followed by `putItem` loses a write that lands in between (#1302). A change that spans several stores goes through `runWithStores` in one transaction; GuessArt writes a game together with its rounds only via `writeGameWithRounds` / `deleteGameWithRounds` (`src/games/guessart/logic/gameTransactions.ts`), which also keep one round id per round number (#1758, #1788).
 - Deleting a database during development: browser DevTools → Application → IndexedDB.
 - GuessArt's word catalogue: `metadata` row `master_catalogue` holds only the player's changes against the shipped lexicon (`edits`, `src/games/guessart/logic/catalogueEdits.ts`), so words of a newer app version appear next to them; a full `catalogue` copy from an older version is converted when it is read. The store `catalogues` is no longer used (#1793).
 
