@@ -10,11 +10,9 @@ import {
 import { mergeHostSettings } from '../logic/tvSettings';
 import { SettingsContext } from './settingsContextCore';
 import {
-  consumeHelperSetupFromUrl,
-  readHelperSetupParams,
-  withHelperSetup,
-} from './helperSetupUrl';
-import { notifyCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
+  notifyCompanionSettingsChanged,
+  onCompanionSettingsChanged,
+} from '../../../lib/companion/companionSettingsEvents';
 
 /** Tells other tabs that settings changed; they reload from storage. */
 interface SettingsSyncMessage {
@@ -23,10 +21,7 @@ interface SettingsSyncMessage {
 }
 
 export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // A setup link (`?helperUrl=…`) applies on the first render; the effect below stores it
-  const [settings, setSettings] = useState<SettingsState>(() =>
-    withHelperSetup(loadSettings(), readHelperSetupParams(window.location.search)),
-  );
+  const [settings, setSettings] = useState<SettingsState>(loadSettings);
   // Settings changes made in another tab of this device reload from storage
   const { publish: publishLocal } = useMultiChannelSync<SettingsSyncMessage>({
     ...SETTINGS_SYNC,
@@ -77,13 +72,22 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
-  // Helper setup from the URL: the state above already has it, here it is stored and announced
-  useEffect(() => {
-    if (consumeHelperSetupFromUrl()) {
-      // Notify hooks (e.g. useSongs) that helper config changed so they reload
-      notifyCompanionSettingsChanged();
-    }
-  }, []);
+  // Another part of the app stored a server (setup link, pairing, settings): without a detail
+  // anything may have changed. Our own changes name their keys. The other settings stay: on a TV
+  // they are the host's, not the stored ones.
+  useEffect(
+    () =>
+      onCompanionSettingsChanged((detail) => {
+        if (detail !== undefined) return;
+        const { helperUrl, enableHelper } = loadSettings();
+        setSettings((prev) =>
+          prev.helperUrl === helperUrl && prev.enableHelper === enableHelper
+            ? prev
+            : { ...prev, helperUrl, enableHelper },
+        );
+      }),
+    [],
+  );
 
   return (
     <SettingsContext.Provider

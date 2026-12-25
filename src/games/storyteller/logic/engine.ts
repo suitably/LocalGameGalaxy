@@ -109,6 +109,9 @@ export const LocalStoryEngine = {
     if (game.status !== 'writing') {
       throw new Error('Story is not in writing state');
     }
+    if (game.players.length === 0) {
+      throw new Error('Story has no players');
+    }
 
     const rawText = payload.text.trim();
     if (!rawText) {

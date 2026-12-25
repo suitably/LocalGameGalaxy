@@ -4,7 +4,7 @@ import QrCodeScannerIcon from '@mui/icons-material/QrCodeScannerRounded';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { QRScannerDialog } from '../../../../components/connection/QRScannerDialog';
-import { applyScannedLink } from '../../logic/scannedLink';
+import { scannedLinkPath } from '../../logic/scannedLink';
 
 /** Turns this device into a phone of another Melodiq host by scanning that host's QR code. */
 export const ScanToJoinButton: React.FC = () => {
@@ -25,7 +25,7 @@ export const ScanToJoinButton: React.FC = () => {
         onClose={() => setOpen(false)}
         onScan={(text) => {
           setOpen(false);
-          const target = applyScannedLink(text);
+          const target = scannedLinkPath(text);
           if (target) navigate(target);
         }}
       />
