@@ -82,8 +82,8 @@
       "last_score": "Wurf: {{score}}",
       "restart_title": "Spiel neustarten?",
       "multiplier": "Wurf-Multiplikator",
-      "bullseye": "BULLSEYE (50)",
-      "bull": "BULL (25)",
+      "bullseye": "Bullseye (50)",
+      "bull": "Bull (25)",
       "setup_reset_title": "Spiel zurücksetzen?",
       "setup_reset_desc": "Diese Änderung startet das laufende Spiel neu. Alle bisherigen Würfe gehen verloren.",
       "setup_reset_confirm": "Zurücksetzen",
@@ -448,7 +448,7 @@
       "handover": {
         "pass_to": "Handy an {{name}} geben",
         "your_word": "Dein Wort ist:",
-        "you_are_imposter": "Du bist der IMPOSTER",
+        "you_are_imposter": "Du bist der Imposter",
         "imposter_hint": "Tipp: {{hint}}",
         "understood": "Ich habe es verstanden"
       },
@@ -590,7 +590,7 @@
       "blue": "Blau",
       "misses": "Fehlwürfe",
       "misses_label": "Fehlwürfe (-5):",
-      "total": "GESAMT",
+      "total": "Gesamt",
       "stairs": "Treppe",
       "bonus_red_yellow": "Bonusreihe Rot-Gelb (zählt für beide Reihen)",
       "bonus_green_blue": "Bonusreihe Grün-Blau (zählt für beide Reihen)",
@@ -606,7 +606,7 @@
       "active_badge": "Aktiv",
       "apply_sheet": "Block wählen",
       "random_mode": "Zufalls-Modus",
-      "preview_title": "VORSCHAU DES WERTUNGSBLOCKS",
+      "preview_title": "Vorschau des Wertungsblocks",
       "rules_crossing_title": "Ankreuz- & Würfelregeln",
       "rules_scoring_title": "Wertung & Besonderheiten",
       "rules_tips_title": "Taktik-Tipp",
@@ -676,7 +676,7 @@
         },
         "big_points": {
           "crossing": "Bonusreihen dürfen angekreuzt werden, wenn in derselben Spalte mindestens ein Feld der angrenzenden Farbreihen markiert ist.",
-          "scoring": "Jedes Kreuz in einer Bonusreihe zählt für BEIDE Nachbarfarben (z. B. Rot-Gelb zählt für Rot UND Gelb, bis zu 120 Punkte pro Reihe!).",
+          "scoring": "Jedes Kreuz in einer Bonusreihe zählt für beide Nachbarfarben (z. B. Rot-Gelb zählt für Rot UND Gelb, bis zu 120 Punkte pro Reihe!).",
           "tip": "Schließe erst Zahlen in den Farbreihen ab, um die doppelt zählenden Bonusfelder freizuschalten."
         },
         "connected_stairs": {
@@ -946,8 +946,8 @@
     "melodiq_notes": {
       "title": "Melodiq Notes",
       "description": "Bandbühne für bis zu 4 Spieler: Keys, Gitarre, Bass, Schlagzeug und Gesang nach Noten, mit Lern-, Übungs- und Auftrittsmodus. Spiel per MIDI, Touch oder Mikrofon, Handys werden zu Pulten.",
-      "score": "PUNKTE",
-      "hits": "TREFFER",
+      "score": "Punkte",
+      "hits": "Treffer",
       "mode": "Modus",
       "input_source": "Eingabequelle",
       "midi_keyboard": "MIDI-Keyboard",
@@ -1506,7 +1506,7 @@
       "description": "5x5-Würfel-Bingo. Bilde Paare, Straßen und Full Houses auf deinem Raster.",
       "rolling": "Würfeln...",
       "round": "Wurf",
-      "sum": "SUMME",
+      "sum": "Summe",
       "roll_dice": "Würfeln",
       "show_dice": "Würfel anzeigen",
       "hide_dice": "Würfel ausblenden",
