@@ -106,6 +106,8 @@ Night actions are **collected during the NIGHT phase** and **resolved atomically
 6. Death cascade: Lovers die together.
 7. Win conditions are evaluated after all deaths are resolved; a Hunter among the dead triggers the `HUNTER_SHOT` phase first where the shot can matter (section 4).
 
+**Black Cat (#1642):** `CURSE` sets `powerState.isCursed`; `VotingPhase` tells the narrator that this player has one extra vote against them (the vote itself is counted by hand on one device), and `beginNight()` lifts the curse.
+
 ---
 
 ## 4. Win Condition Logic (`utils.ts`)

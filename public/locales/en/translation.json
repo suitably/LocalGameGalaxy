@@ -351,6 +351,7 @@
       "voting": {
         "title": "Village vote (day {{round}})",
         "select_player": "Who should be eliminated?",
+        "cursed": "The Black Cat's curse: one extra vote against {{name}}.",
         "instruction": "Tap on the player the village wants to eliminate.",
         "skip": "Skip vote / no elimination"
       },

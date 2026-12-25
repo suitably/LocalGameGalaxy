@@ -351,6 +351,7 @@
       "voting": {
         "title": "Dorfabstimmung (Tag {{round}})",
         "select_player": "Wer soll eliminiert werden?",
+        "cursed": "Fluch der Schwarzen Katze: eine Stimme mehr gegen {{name}}.",
         "instruction": "Tippe auf den Spieler, den das Dorf eliminieren möchte.",
         "skip": "Abstimmung überspringen / Keine Eliminierung"
       },
