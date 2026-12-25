@@ -26,9 +26,9 @@ describe('localFolderImport', () => {
 
   it('throws when showDirectoryPicker is not supported', async () => {
     (window as unknown as { showDirectoryPicker?: unknown }).showDirectoryPicker = undefined;
-    await expect(pickAndLoadGameFolder()).rejects.toThrow(
-      'File System Access API wird von diesem Browser nicht unterstützt',
-    );
+    await expect(pickAndLoadGameFolder()).rejects.toMatchObject({
+      code: 'folder_unsupported',
+    });
   });
 
   it('reads directory with json and assets and returns TabletopGameDefinition', async () => {
@@ -116,6 +116,6 @@ describe('localFolderImport', () => {
       .fn()
       .mockResolvedValue(mockDirHandle);
 
-    await expect(pickAndLoadGameFolder()).rejects.toThrow('Keine JSON-Datei im Ordner gefunden');
+    await expect(pickAndLoadGameFolder()).rejects.toMatchObject({ code: 'folder_no_json' });
   });
 });

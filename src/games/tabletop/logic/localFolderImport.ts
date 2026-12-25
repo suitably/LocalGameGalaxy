@@ -1,6 +1,7 @@
 /**
  * Local folder import using the File System Access API [ID: GAME-TABLETOP-LOCAL-IMPORT]
  */
+import { TabletopError } from './tabletopErrors';
 import { parsePcioFile } from './pcioParser';
 import { detectMimeType } from './pcioAssetUtils';
 import type { TabletopGameDefinition } from './types';
@@ -59,7 +60,7 @@ export async function pickAndLoadGameFolder(): Promise<TabletopGameDefinition> {
   };
 
   if (!windowWithPicker.showDirectoryPicker) {
-    throw new Error('File System Access API wird von diesem Browser nicht unterstützt');
+    throw new TabletopError('folder_unsupported');
   }
 
   const dirHandle = await windowWithPicker.showDirectoryPicker({ mode: 'read' });
@@ -104,7 +105,7 @@ export async function pickAndLoadGameFolder(): Promise<TabletopGameDefinition> {
   }
 
   if (!jsonText) {
-    throw new Error('Keine JSON-Datei im Ordner gefunden');
+    throw new TabletopError('folder_no_json');
   }
 
   return parsePcioFile(jsonText, { assetFiles, defaultName: folderName });

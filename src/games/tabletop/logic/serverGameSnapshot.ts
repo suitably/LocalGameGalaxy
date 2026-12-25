@@ -12,12 +12,13 @@
  */
 import type { TabletopGameDefinition } from './types';
 import { isThirdPartyImport } from './shareRules';
+import { TabletopError } from './tabletopErrors';
 
 export type AssetFetcher = (url: string) => Promise<Blob>;
 
 const defaultFetcher: AssetFetcher = async (url) => {
   const res = await fetch(url);
-  if (!res.ok) throw new Error(`Bild konnte nicht geladen werden (HTTP ${res.status})`);
+  if (!res.ok) throw new TabletopError('image_http', String(res.status));
   return res.blob();
 };
 
