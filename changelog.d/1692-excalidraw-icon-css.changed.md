@@ -1,0 +1,1 @@
+- **Drawing toolbar styles in one place** (#1692): the icon sizes moved from `mobile-fixes.css` into `drawingToolbarStyles.ts`, without the dead and misspelled selectors.
