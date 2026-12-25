@@ -18,6 +18,8 @@ export interface FavoritesServer {
   writes: string[];
   /** Set to hold back the answers to `GET …/favorites` (built when asked) until it resolves. */
   slowRead: Promise<void> | null;
+  /** Set to hold back the answers to changes of playlists (made when asked) until it resolves. */
+  slowPlaylistWrite: Promise<void> | null;
   fetch: (url: string, init?: RequestInit) => Promise<Response>;
 }
 
@@ -44,14 +46,30 @@ export function createFavoritesServer(favorites: string[]): FavoritesServer {
     singleSong: true,
     writes: [],
     slowRead: null,
+    slowPlaylistWrite: null,
     fetch: async (url, init = {}) => {
       if (!server.up) throw new TypeError('Failed to fetch');
       const path = url.slice(url.indexOf(BASE) + BASE.length);
       const method = init.method ?? 'GET';
       if (method !== 'GET') server.writes.push(`${method} ${path}`);
-      if (path === '/playlists') return json(server.playlists);
+      if (path === '/playlists') {
+        if (method === 'GET') return json(server.playlists);
+        const input = JSON.parse(String(init.body)) as Pick<
+          LibraryPlaylist,
+          'name' | 'songs' | 'shared'
+        >;
+        const created = { ...input, id: `new-${input.name}`, mine: true, updatedAt: 1 };
+        server.playlists = [...server.playlists, created];
+        await server.slowPlaylistWrite;
+        return json(created);
+      }
       if (path.startsWith('/playlists/')) {
         const [, , id, songs, songId] = path.split('/').map(decodeURIComponent);
+        if (method === 'DELETE' && !songs) {
+          server.playlists = server.playlists.filter((p) => p.id !== id);
+          await server.slowPlaylistWrite;
+          return json({ ok: true });
+        }
         if (songs && !server.singleSong) return new Response('404 Not Found', { status: 404 });
         const playlist = server.playlists.find((p) => p.id === id);
         if (!playlist) return json({ error: 'Playlist not found' }, 404);
