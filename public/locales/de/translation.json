@@ -343,7 +343,13 @@
         "title": "Spiel fortsetzen?",
         "message": "Ein gespeichertes Spiel wurde gefunden. Möchtest du fortfahren oder ein neues Spiel starten?",
         "round": "Runde {{round}}",
-        "phase": "Phase: {{phase}}",
+        "phases": {
+          "ROLE_REVEAL": "Rollenverteilung",
+          "NIGHT": "Nacht",
+          "DAY": "Tag",
+          "VOTING": "Dorfabstimmung",
+          "HUNTER_SHOT": "Letzter Schuss des Jägers"
+        },
         "players": "{{count}} Spieler",
         "continue_game": "Fortsetzen",
         "new_game": "Neues Spiel"
