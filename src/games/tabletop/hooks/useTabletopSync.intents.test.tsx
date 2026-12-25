@@ -13,7 +13,9 @@ const channel = vi.hoisted(() => ({
   publish: (() => {}) as (e: TabletopSyncEnvelope) => void,
 }));
 vi.mock('../../../modules/sync', () => ({
-  MqttMailboxService: class {},
+  MqttMailboxService: class {
+    onMissed = () => () => {};
+  },
   useMultiChannelSync: (o: { onMessage: (e: TabletopSyncEnvelope) => void }) => {
     channel.receive = o.onMessage;
     return { publish: channel.publish };

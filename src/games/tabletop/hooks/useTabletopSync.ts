@@ -16,6 +16,7 @@ import {
   resolveSenderSeat,
   seatKeyMissing,
   senderIsSpectator,
+  type JoinedDevice,
   type RosterEntry,
   type TabletopSyncEnvelope,
   type TabletopSyncAction,
@@ -50,11 +51,6 @@ interface UseTabletopSyncOptions {
 
 /** Non-host: shortest gap between two resync requests. */
 const RESYNC_INTERVAL_MS = 1500;
-
-interface JoinedDevice {
-  seat?: number;
-  playerId?: string;
-}
 
 /** The host's party roster for this room, or null outside a party. */
 const partyRoster = (roomId: string | null): RosterEntry[] | null => {
