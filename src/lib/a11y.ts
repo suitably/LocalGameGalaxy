@@ -27,3 +27,13 @@ export function clickableProps(onActivate: () => void): ClickableProps {
     },
   };
 }
+
+/**
+ * Paper props that name a MUI `Dialog` without a `DialogTitle` (`slotProps={{ paper: … }}`). The
+ * `Dialog` puts `role="dialog"` on its paper and always points `aria-labelledby` at a title; without
+ * one that id does not exist. An `aria-label` on the `Dialog` itself lands on the wrong element.
+ */
+export const dialogName = (label: string) => ({
+  'aria-label': label,
+  'aria-labelledby': undefined,
+});

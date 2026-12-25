@@ -40,9 +40,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Install yt-dlp for YouTube music downloads
-RUN pip3 install --no-cache-dir --break-system-packages yt-dlp
+COPY requirements-base.txt /tmp/
+RUN pip3 install --no-cache-dir --break-system-packages -r /tmp/requirements-base.txt
 
 WORKDIR /app
+
+# Licence text of the project (AGPL §4/§6); server/LICENSE is a copy of the root file
+COPY LICENSE ./
 
 # Node production dependencies
 COPY package*.json ./
@@ -96,11 +100,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 
-# Python AI dependencies (PyTorch CPU, audio-separator, whisper-timestamped, auditok)
-RUN pip3 install --no-cache-dir --break-system-packages --upgrade pip setuptools wheel \
+# Python AI dependencies (PyTorch CPU, audio-separator, whisper-timestamped, auditok), pinned.
+# The last command fails the build if pip took a CUDA build of torch instead of the CPU one.
+COPY requirements-full.txt /tmp/
+RUN pip3 install --no-cache-dir --break-system-packages --upgrade \
+    "$(grep '^pip==' /tmp/requirements-full.txt)" \
+    "$(grep '^setuptools==' /tmp/requirements-full.txt)" \
+    "$(grep '^wheel==' /tmp/requirements-full.txt)" \
     && pip3 install --no-cache-dir --break-system-packages \
-    torch torchvision torchaudio --extra-index-url https://download.pytorch.org/whl/cpu \
-    && pip3 install --no-cache-dir --break-system-packages \
-    "audio-separator[cpu]" \
-    whisper-timestamped \
-    auditok
+    -r /tmp/requirements-full.txt --extra-index-url https://download.pytorch.org/whl/cpu \
+    && python3 -c "import sys, torch; sys.exit(torch.version.cuda is not None)"

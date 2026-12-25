@@ -59,7 +59,7 @@ export async function handleHostApiRequest({
             source: s.source,
             title: s.title,
             artist: s.artist,
-            bpm: (s as unknown as { bpm?: number }).bpm,
+            bpm: s.bpm,
             duration: s.duration,
             year: s.year,
             genre: s.genre,

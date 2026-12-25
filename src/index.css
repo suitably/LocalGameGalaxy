@@ -26,6 +26,28 @@ body {
   overflow: hidden;
 }
 
+/* Pre-mount paint in the light scheme (bg.canvas, text.primary). `:where` keeps the specificity of
+   `html` / `body`, so the theme's CssBaseline still wins once the app is mounted. */
+@media (prefers-color-scheme: light) {
+  html,
+  body {
+    background-color: #faf6f0;
+    color: #1d1a21;
+  }
+}
+
+html:where([data-color-mode='light']),
+:where([data-color-mode='light']) body {
+  background-color: #faf6f0;
+  color: #1d1a21;
+}
+
+html:where([data-color-mode='dark']),
+:where([data-color-mode='dark']) body {
+  background-color: #17141c;
+  color: #f7f3ee;
+}
+
 input,
 textarea,
 select {
