@@ -192,7 +192,8 @@ export const TabletopSurface: React.FC<TabletopSurfaceProps> = ({
           tableHeight={game.table.height}
           obscuredIds={obscuredIds}
           onFinishAnimation={(id) =>
-            dispatch({ type: 'FINISH_ANIMATION', payload: { animationId: id } })
+            // Local clean-up, also on devices that may not change the table.
+            seatDispatch({ type: 'FINISH_ANIMATION', payload: { animationId: id } })
           }
         />
       </Box>
