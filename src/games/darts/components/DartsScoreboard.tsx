@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { useDartsGame } from '../useDartsGame';
 import { scoreText } from '../../../lib/themeTokens';
 import { COUNT_UP_ROUNDS } from '../logic/dartsReducer';
+import { throwLabel } from '../logic/dartThrow';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEventsRounded';
 import ReplayIcon from '@mui/icons-material/ReplayRounded';
 
@@ -49,8 +50,10 @@ export function DartsScoreboard({ state, compact = false }: Props) {
     if (focusPlayer.id === playerId && !isOver) {
       return currentTurnThrows.map((throwData, i) => (
         <Typography key={i} variant="h6" sx={{ fontWeight: 'bold' }}>
-          {throwData.multiplier === 1 ? '' : throwData.multiplier === 2 ? 'D' : 'T'}
-          {throwData.value === 25 ? 'Bull' : throwData.value === 50 ? 'Bullseye' : throwData.value}
+          {throwLabel(throwData, {
+            bull: t('games.darts.bull'),
+            bullseye: t('games.darts.bullseye'),
+          })}
         </Typography>
       ));
     }
@@ -88,6 +91,7 @@ export function DartsScoreboard({ state, compact = false }: Props) {
       <Paper
         elevation={0}
         sx={{
+          borderRadius: 5,
           flex: { xs: 'none', md: 1 },
           p: compact ? 1 : { xs: 1.5, md: 3 },
           bgcolor: isOver ? 'success.light' : 'primary.light',
@@ -155,6 +159,7 @@ export function DartsScoreboard({ state, compact = false }: Props) {
         <Paper
           elevation={0}
           sx={{
+            borderRadius: 5,
             flex: 1,
             display: 'flex',
             flexDirection: 'column',
@@ -162,7 +167,18 @@ export function DartsScoreboard({ state, compact = false }: Props) {
           }}
         >
           <TableContainer sx={{ flex: 1, maxHeight: 'none' }}>
-            <Table size="small" stickyHeader>
+            <Table
+              size="small"
+              stickyHeader
+              sx={
+                compact
+                  ? {
+                      '& .MuiTableCell-root': { px: 0.5 },
+                      '& .MuiTableCell-head': { fontSize: '0.75rem' },
+                    }
+                  : undefined
+              }
+            >
               <TableHead>
                 <TableRow>
                   <TableCell>{t('games.darts.player')}</TableCell>

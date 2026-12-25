@@ -24,10 +24,10 @@ describe('seatLogic', () => {
   });
 
   it('resolves seat colors with fallbacks for white and black seats', () => {
-    const whiteSeat = { id: 'White Seat', type: 'seat', index: 1 } as SeatWidget;
-    const blackSeat = { id: 'Black Seat', type: 'seat', index: 2 } as SeatWidget;
-    const customSeat = { id: 'Seat 3', type: 'seat', index: 3, color: '#10b981' } as SeatWidget;
-    const defaultSeat = { id: 'Player 4', type: 'seat', index: 4 } as SeatWidget;
+    const whiteSeat = { id: 'White Seat', type: 'seat', index: 0 } as SeatWidget;
+    const blackSeat = { id: 'Black Seat', type: 'seat', index: 1 } as SeatWidget;
+    const customSeat = { id: 'Seat 3', type: 'seat', index: 2, color: '#10b981' } as SeatWidget;
+    const defaultSeat = { id: 'Player 4', type: 'seat', index: 3 } as SeatWidget;
 
     expect(resolveSeatColor(whiteSeat)).toBe(pieceNeutrals.white);
     expect(resolveSeatColor(blackSeat)).toBe(pieceNeutrals.black);
@@ -57,7 +57,7 @@ describe('seatLogic', () => {
       road_p2: { id: 'road_p2', type: 'token', parent: 'Player 2 - Roads' } as TokenWidget,
     };
 
-    const pieces = getPlayerSupplyPieces(widgets, 1);
+    const pieces = getPlayerSupplyPieces(widgets, 0);
     expect(pieces['Road'].length).toBe(2);
     expect(pieces['Settlement'].length).toBe(1);
     expect(pieces['City']).toBeUndefined();
@@ -67,7 +67,7 @@ describe('seatLogic', () => {
     const seat: SeatWidget = {
       id: 'Player 1 - Seat',
       type: 'seat',
-      index: 1,
+      index: 0,
       color: '#dc2626',
       turn: true,
     } as SeatWidget;
@@ -92,7 +92,7 @@ describe('seatLogic', () => {
     };
 
     const stats = getPlayerStats(widgets, seat);
-    expect(stats.seatIndex).toBe(1);
+    expect(stats.seatIndex).toBe(0);
     expect(stats.isTurn).toBe(true);
     expect(stats.color).toBe('#dc2626');
     expect(stats.handCardCount).toBe(2);

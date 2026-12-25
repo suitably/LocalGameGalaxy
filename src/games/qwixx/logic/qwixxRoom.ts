@@ -5,7 +5,9 @@
  * turn it is to roll, who is done with the current roll, and every player's score summary. After
  * a roll everyone crosses (or not) and taps "done"; once all are done the next player rolls.
  * A row a player closes (crossing its lock number) is closed for everybody: the other sheets lock
- * it too (`rowsToLock`); two closed rows or four misses end the game. Both follow the sheets: a
+ * it too once they are done with the roll (`rowsToLock`), so several players can close the same row
+ * with the same white sum (#1673). Two closed rows or four misses end the game when everyone is
+ * done with the roll. Both follow the sheets: a
  * miss or a closed row taken back lets the game go on and opens the row again (`rowsToRelease`).
  */
 import { calculateTotalScore, hasLockBonus, INITIAL_DICE } from './qwixxReducer';
@@ -29,6 +31,8 @@ export interface QwixxRoomState {
   /** The dice of this turn are on the table (rolled, not everyone done yet). */
   rolled: boolean;
   done: string[];
+  /** Rows closed before this roll: nobody may cross there any more (missing in older states). */
+  closedBefore?: RowColor[];
   boards: Record<string, QwixxBoardSummary>;
   isGameOver: boolean;
 }
@@ -93,9 +97,15 @@ function closedByOthers(state: QwixxRoomState, myId: string): RowColor[] {
   return closedRows({ boards: others });
 }
 
-/** Rows other players closed that are still open on this sheet: lock them (no bonus). */
+/**
+ * Rows other players closed that are still open on this sheet: lock them (no bonus). A row closed
+ * with the roll on the table stays open until this player is done with that roll.
+ */
 export function rowsToLock(sheet: PlayerSheet, state: QwixxRoomState, myId: string): RowColor[] {
-  return closedByOthers(state, myId).filter((c) => !sheet[c].isLocked);
+  const crossing = state.rolled && !state.done.includes(myId);
+  return closedByOthers(state, myId).filter(
+    (c) => !sheet[c].isLocked && (!crossing || !!state.closedBefore?.includes(c)),
+  );
 }
 
 /** Rows locked here only for the room that nobody else has closed any more: open them again. */
@@ -128,7 +138,13 @@ export function qwixxRoomReducer(state: QwixxRoomState, action: QwixxRoomAction)
       if (state.rolled || state.isGameOver || state.players.length === 0) return state;
       if (!Object.values(action.dice).every(isDie) || Object.keys(action.dice).length !== 6)
         return state;
-      return { ...state, dice: action.dice, rolled: true, done: [] };
+      return {
+        ...state,
+        dice: action.dice,
+        rolled: true,
+        done: [],
+        closedBefore: closedRows(state),
+      };
     case 'SKIP': {
       const { playerId } = action;
       if (state.isGameOver || !state.players.some((p) => p.id === playerId)) return state;
@@ -145,6 +161,7 @@ export function qwixxRoomReducer(state: QwixxRoomState, action: QwixxRoomAction)
         done: [],
         rolled: false,
         rollerIndex: (state.rollerIndex + 1) % state.players.length,
+        isGameOver: gameOver(state.boards),
       };
     }
     case 'REPORT': {
@@ -157,7 +174,8 @@ export function qwixxRoomReducer(state: QwixxRoomState, action: QwixxRoomAction)
       )
         return state;
       const boards = { ...state.boards, [action.playerId]: action.summary };
-      return { ...state, boards, isGameOver: gameOver(boards) };
+      // The roll is played to the end: the others may still cross it.
+      return { ...state, boards, isGameOver: !state.rolled && gameOver(boards) };
     }
     default:
       return state;

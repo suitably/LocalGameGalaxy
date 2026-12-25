@@ -41,35 +41,49 @@ export function logicCoverage(summary, rootDir) {
  * @param {Record<string, { total: number, pct: number }>} current
  * @param {Record<string, number>} baseline file -> percent
  * @returns {{ dropped: Array<{ file: string, baseline: number, current: number }>,
+ *             raised: Array<{ file: string, baseline: number, current: number }>,
  *             weakNew: Array<{ file: string, lines: number, current: number }>,
  *             missing: string[] }}
  */
 export function compareCoverage(current, baseline) {
   const dropped = [];
+  const raised = [];
   const weakNew = [];
   for (const [file, { total, pct }] of Object.entries(current)) {
     if (file in baseline) {
-      if (pct < baseline[file] - MAX_DROP) {
-        dropped.push({ file, baseline: baseline[file], current: pct });
-      }
+      const entry = { file, baseline: baseline[file], current: pct };
+      if (pct < baseline[file] - MAX_DROP) dropped.push(entry);
+      else if (pct > baseline[file]) raised.push(entry);
     } else if (total >= NEW_FILE_MIN_LINES && pct < NEW_FILE_MIN_PCT) {
       weakNew.push({ file, lines: total, current: pct });
     }
   }
   const missing = Object.keys(baseline).filter((file) => !(file in current));
   const byFile = (a, b) => a.file.localeCompare(b.file);
-  return { dropped: dropped.sort(byFile), weakNew: weakNew.sort(byFile), missing: missing.sort() };
+  return {
+    dropped: dropped.sort(byFile),
+    raised: raised.sort(byFile),
+    weakNew: weakNew.sort(byFile),
+    missing: missing.sort(),
+  };
 }
 
 /**
- * Baseline for `--update`: every current logic file at its current percent.
+ * Baseline for `--update` and `--init`: every current logic file, sorted. An existing floor only
+ * rises (a drop within MAX_DROP is not written down) unless the file is named in `allowDrop`;
+ * entries of files that no longer exist are left out. Pass an empty baseline to rewrite all floors.
  * @param {Record<string, { total: number, pct: number }>} current
+ * @param {Record<string, number>} [baseline] file -> percent
+ * @param {Set<string>} [allowDrop] files whose floor may go down
  * @returns {Record<string, number>}
  */
-export function buildBaseline(current) {
+export function buildBaseline(current, baseline = {}, allowDrop = new Set()) {
   return Object.fromEntries(
     Object.entries(current)
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([file, { pct }]) => [file, pct]),
+      .map(([file, { pct }]) => [
+        file,
+        allowDrop.has(file) ? pct : Math.max(pct, baseline[file] ?? 0),
+      ]),
   );
 }

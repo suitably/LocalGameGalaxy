@@ -12,11 +12,11 @@ import type { ToggleParticipantProfile } from './queueParticipantUtils';
 import {
   canEditQueueItem,
   isIndex,
-  isRecord,
   nonEmptyString,
   parseProfile,
   type QueuePeer,
 } from './queueRoom';
+import { isRecord } from '../../../lib/utils/isRecord';
 
 /** The song whose singers are shown or changed. */
 export type SongTarget = { kind: 'current' } | { kind: 'queue'; itemId: string };

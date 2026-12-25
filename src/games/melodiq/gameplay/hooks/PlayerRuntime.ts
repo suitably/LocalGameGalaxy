@@ -1,5 +1,6 @@
 import React from 'react';
 import { MicrophoneManager, type PitchResult } from '../../audio/MicrophoneManager';
+import { microphoneFailureOf, type MicrophoneFailure } from '../../../../modules/audio';
 import { WebRTCMicManager } from '../../audio/WebRTCMicManager';
 import { type UserProfile } from '../../types';
 import { RUNTIME_SINGER_VOLUME } from '../../logic/singerDefaults';
@@ -29,6 +30,10 @@ import { type NoteScores } from '../logic/rewindScore';
 export class PlayerRuntime {
   // Local Mic
   public mic: MicrophoneManager | null = null;
+  /** Why this singer's own microphone did not open; null while it works, or was never needed. */
+  public micFailure: MicrophoneFailure | null = null;
+  private micFailureListeners = new Set<() => void>();
+  private micStarts = 0;
 
   // Remote Mic
   public webRtcManager?: WebRTCMicManager;
@@ -132,16 +137,36 @@ export class PlayerRuntime {
     return this.cachedPitch;
   }
 
-  start(): Promise<void> {
+  /** Opens this singer's own microphone; a failure is thrown and kept in `micFailure`. */
+  async start(): Promise<void> {
     if (
       this.mic &&
       this.config.deviceId &&
       this.config.deviceId !== 'BOT' &&
       !this.config.isRemote
     ) {
-      return this.mic.start(this.config.deviceId);
+      const run = ++this.micStarts;
+      try {
+        await this.mic.start(this.config.deviceId);
+        this.setMicFailure(run, null);
+      } catch (e) {
+        this.setMicFailure(run, microphoneFailureOf(e));
+        throw e;
+      }
     }
-    return Promise.resolve();
+  }
+
+  private setMicFailure(run: number, failure: MicrophoneFailure | null): void {
+    // An earlier start that ends late has nothing to say about the current one
+    if (run !== this.micStarts || failure === this.micFailure) return;
+    this.micFailure = failure;
+    this.micFailureListeners.forEach((listener) => listener());
+  }
+
+  /** Calls `listener` whenever `micFailure` changes; returns the unsubscribe function. */
+  onMicFailureChange(listener: () => void): () => void {
+    this.micFailureListeners.add(listener);
+    return () => void this.micFailureListeners.delete(listener);
   }
 
   async stop(): Promise<void> {

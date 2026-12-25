@@ -1,0 +1,1 @@
+- **Docker images install pinned Python packages** (#1474): `yt-dlp` and the AI stack come from `server/requirements-*.txt`, so rebuilding a commit gives the same versions.

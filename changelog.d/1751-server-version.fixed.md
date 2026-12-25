@@ -1,0 +1,1 @@
+- **Companion server and tracker report their release** (#1751, #1516): `GET /api/info` and `GET /` of the server and `GET /` of the signaling service return the version of their package instead of a fixed `2.0.0` or `1.0.0`.
