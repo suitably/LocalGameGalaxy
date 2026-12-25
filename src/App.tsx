@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useRef } from 'react';
 import { Navigate, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { useHeaderLayout } from './context/headerLayoutContextCore';
 import { useHomeNavigation } from './components/Layout/useHomeNavigation';
+import { useWebBack } from './components/Layout/useWebBack';
 import { closeTopModal, findOpenModal, resolveBackAction } from './lib/backNavigation';
 import { App as CapacitorApp } from '@capacitor/app';
 import { MainLayout } from './components/Layout/MainLayout';
@@ -56,6 +57,7 @@ function AppRoutes() {
     headerArrowRef.current = headerArrow;
     homeActionPresentRef.current = homeActionPresent;
   }, [headerArrow, homeActionPresent]);
+  useWebBack(homeActionPresent, homeActionPresentRef, headerArrowRef);
 
   useEffect(() => {
     const handleBackButton = () => {
