@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useEffect, useReducer } from 'react';
 import { Alert, Box, Divider, Paper, Typography } from '@mui/material';
 import LibraryIcon from '@mui/icons-material/LibraryMusicRounded';
 import { useTranslation } from 'react-i18next';
 import { settingsCardSx } from '../../../../components/settings/settingsStyles';
 import { ConfirmDialog } from '../../../../components/common/ConfirmDialog';
+import { onServerConnectionChanged } from '../../../../lib/companion/companionSettingsEvents';
 import { useLibraryShare } from './useLibraryShare';
 import { useLibraryPull } from './useLibraryPull';
 import { useCopyrightNote } from './useCopyrightNote';
@@ -16,7 +17,7 @@ import { LibraryPullList } from './LibraryPullList';
  * server shares with one device, or copies chosen items from another server's share.
  * Hidden when the server has no share routes or this key may not manage it.
  */
-export const LibraryShareCard: React.FC = () => {
+const LibraryShareContent: React.FC = () => {
   const { t } = useTranslation();
   const share = useLibraryShare();
   const pull = useLibraryPull();
@@ -62,4 +63,11 @@ export const LibraryShareCard: React.FC = () => {
       />
     </Paper>
   );
+};
+
+/** Code, list and selection belong to one server: another connection starts the card afresh. */
+export const LibraryShareCard: React.FC = () => {
+  const [connection, startAfresh] = useReducer((count: number) => count + 1, 0);
+  useEffect(() => onServerConnectionChanged(startAfresh), []);
+  return <LibraryShareContent key={connection} />;
 };
