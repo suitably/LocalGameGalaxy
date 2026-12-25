@@ -1,0 +1,1 @@
+- **Melodiq Notes: rounded icons everywhere** (#1699): the server and device entries of the song picker, the "server needed" hint and the calibration entry of the input menu used the outlined icon variant; they now use the rounded one like the rest of the app (`DESIGN.md` §7).

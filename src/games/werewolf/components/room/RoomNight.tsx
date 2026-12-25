@@ -103,7 +103,7 @@ const TurnView: React.FC<Props & { turn: RoomTurn }> = ({ view, turn, onAction, 
     case 'CUPID':
       return <CupidView {...common} />;
     case 'GUARDIAN':
-      return <GuardianView {...common} />;
+      return <GuardianView {...common} round={view.round} powerState={me?.powerState} />;
     default:
       return null;
   }
