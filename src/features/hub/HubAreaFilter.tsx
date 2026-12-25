@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { AreaSymbol } from '../../components/brand/AreaSymbol';
 import type { AreaDefinition, AreaId } from '../../lib/areas';
 import { onHover } from '../../lib/hover';
+import { transitionOf } from '../../lib/motion';
 
 export type AreaFilter = AreaId | 'all';
 
@@ -59,7 +60,7 @@ export const HubAreaFilter: React.FC<HubAreaFilterProps> = ({
           borderColor: isSelected ? fill : 'divider',
           bgcolor: isSelected ? fill : 'transparent',
           color: isSelected ? ink : 'text.primary',
-          transition: 'background-color 150ms, border-color 150ms',
+          transition: transitionOf(['background-color', 'border-color']),
           ...onHover(
             { bgcolor: isSelected ? fill : 'action.hover' },
             { bgcolor: isSelected ? fill : 'transparent' },

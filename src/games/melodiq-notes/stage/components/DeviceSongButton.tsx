@@ -14,7 +14,7 @@ export function DeviceSongButton({ title, artist, fileName, onClick }: DeviceSon
     <Button
       variant="outlined"
       startIcon={<PlayIcon />}
-      sx={{ justifyContent: 'flex-start', textAlign: 'left', textTransform: 'none' }}
+      sx={{ flex: 1, justifyContent: 'flex-start', textAlign: 'left', textTransform: 'none' }}
       title={fileName}
       onClick={onClick}
     >

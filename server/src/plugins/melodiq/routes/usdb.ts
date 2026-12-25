@@ -36,10 +36,9 @@ usdbRouter.get('/api/usdb/search', async (c) => {
   try {
     if (q) {
       const queryStr = q.trim();
-      if (queryStr.includes('-')) {
-        const parts = queryStr.split('-');
-        const pArtist = parts[0].trim();
-        const pTitle = parts.slice(1).join('-').trim();
+      // "Artist - Title"; a hyphen inside a name ("a-ha", "AC-DC") separates nothing
+      const [, pArtist, pTitle] = /^(.+?)\s+-\s+(.+)$/.exec(queryStr) ?? [];
+      if (pArtist) {
         const results = await searchUsdb({ artist: pArtist, title: pTitle, limit, offset });
         return c.json(results);
       } else {
@@ -172,6 +171,7 @@ usdbRouter.get('/api/youtube/search', async (c) => {
     const ytOut = await spawnYtDlp(ytBin, [
       '--dump-json',
       '--no-playlist',
+      '--',
       `ytsearch${searchLimit}:${query}`,
     ]);
 

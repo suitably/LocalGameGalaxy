@@ -22,7 +22,7 @@ import type { StageEngine } from './engine/StageEngine';
 import { defaultSeats } from './engine/players';
 import { useExactRecordingUrl } from './useExactRecordingUrl';
 import { readInstrument, rememberSong } from './logic/lastSession';
-import type { StoredSheetMusic } from '../logic/db';
+import { db, type StoredSheetMusic } from '../logic/db';
 import { loadStoredSong } from '../logic/deviceSong';
 import { downloadAlignedScore, readMusicXmlText, readScoreFile } from './loadScore';
 
@@ -128,14 +128,11 @@ export function useStageSong(engine: StageEngine, initial: { title: string; xml:
 
   /** Opens a score from the device library (folder import) and remembers it for the next visit. */
   const loadDeviceSong = useCallback(
-    (stored: StoredSheetMusic) =>
-      run(stored.title, async () => {
-        const loaded = loadStoredSong(stored);
-        show(loaded.song, loaded.xml, {
-          kind: 'device',
-          title: loaded.song.title,
-          fileName: stored.fileName,
-        });
+    ({ id, title, fileName }: StoredSheetMusic) =>
+      run(title, async (isWanted) => {
+        const loaded = loadStoredSong(fileName, await db.songFiles.get(id));
+        if (!isWanted()) return;
+        show(loaded.song, loaded.xml, { kind: 'device', title: loaded.song.title, fileName });
         replaceRecording(null);
       }),
     [run, show, replaceRecording],
