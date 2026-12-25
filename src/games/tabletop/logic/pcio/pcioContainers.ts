@@ -109,7 +109,8 @@ export function normalizeSeat(ctx: PcioWidgetContext): void {
   normalized[id] = {
     id,
     type: 'seat',
-    index: seatIndex,
+    // VirtualTabletop counts seats from 1, the table from 0 (`seatIndex.ts`).
+    index: Math.max(0, seatIndex - 1),
     x: globalPos.x,
     y: globalPos.y,
     width,

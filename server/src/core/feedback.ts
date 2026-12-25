@@ -1,7 +1,10 @@
 import type { Hono } from 'hono';
 import { serverConfig } from '../config';
 import { readJsonObject } from '../utils/body';
+import { isTimeoutError } from '../utils/http';
 import type { HonoEnv } from './types';
+
+const GITHUB_TIMEOUT_MS = 20_000;
 
 /** `POST /api/feedback`: files a GitHub issue with the server's own GitHub token. */
 export function registerFeedbackRoute(app: Hono<HonoEnv>): void {
@@ -58,6 +61,7 @@ export function registerFeedbackRoute(app: Hono<HonoEnv>): void {
           body: issueBody,
           labels,
         }),
+        signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
       });
 
       const data = (await response.json()) as {
@@ -78,6 +82,7 @@ export function registerFeedbackRoute(app: Hono<HonoEnv>): void {
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e);
       console.error('[Feedback Error]', msg);
+      if (isTimeoutError(e)) return c.json({ error: 'GitHub did not answer in time' }, 504);
       return c.json({ error: `Failed to submit feedback: ${msg}` }, 500);
     }
   });
