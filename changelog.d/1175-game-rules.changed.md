@@ -1,3 +1,6 @@
+en: **Rules checked:** many games now follow the official rules more closely, for example Five Dice and Werewolf.
+de: **Regeln geprüft:** Viele Spiele folgen den offiziellen Regeln genauer, zum Beispiel Fünf Würfel und Werwolf.
+
 - **Rules checked against the official games** (#1175):
   - Word Guess: only the daily puzzle counts for the statistics, and a skipped day resets the streak.
   - Color Rows: the last number of a row needs 5 crosses before it (XL: 6).

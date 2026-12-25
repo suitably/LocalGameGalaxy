@@ -1,9 +1,12 @@
 /**
  * Changelog and docs-log fragments (#593). Pure functions; scripts/changelog.mjs does the I/O.
  *
- * - `changelog.d/<slug>.<type>.md` → one or more bullets for CHANGELOG.md.
+ * - `changelog.d/<slug>.<type>.md` → one or more bullets for CHANGELOG.md; its optional user lines
+ *   go into the app instead (./whats-new.mjs).
  * - `docs/log.d/<YYYY-MM-DD>-<slug>.md` → one `## YYYY-MM-DD — summary (agent)` entry for docs/log.md.
  */
+
+import { splitUserLines, validateUserLines } from './whats-new.mjs';
 
 /** Fragment type → CHANGELOG heading and the semver part it bumps. */
 export const FRAGMENT_TYPES = {
@@ -113,9 +116,9 @@ export function parseFragmentName(name) {
   return m ? { slug: m[1], type: m[2] } : null;
 }
 
-/** Fragment text as markdown bullets: a body without a leading bullet becomes one. */
+/** Fragment text as markdown bullets, without its user lines: a body without a leading bullet becomes one. */
 export function fragmentBullets(content) {
-  const text = content.replace(/\r\n/g, '\n').trim();
+  const text = splitUserLines(content).body;
   return /^[-*] /.test(text) ? text : `- ${text}`;
 }
 
@@ -133,6 +136,7 @@ export function validateFragment(name, content) {
   if (/^## \[/m.test(text) || /^<<<<<<<|^>>>>>>>/m.test(text)) {
     errors.push(`${name}: contains a release heading or conflict marker`);
   }
+  errors.push(...validateUserLines(content).map((e) => `${name}: ${e}`));
   return errors;
 }
 

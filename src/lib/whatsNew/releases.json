@@ -1,0 +1,74 @@
+[
+  {
+    "version": "1.5.0",
+    "date": "2026-12-21",
+    "items": [
+      {
+        "type": "added",
+        "en": "**Join with one scan:** guests on the same Wi-Fi join a party room from the QR code, without internet.",
+        "de": "**Beitreten mit einem Scan:** Gäste im selben WLAN kommen per QR-Code in den Party-Raum, ohne Internet."
+      },
+      {
+        "type": "added",
+        "en": "**Hand over the room:** the host can pass a running party room to another device with the Nexumia app or server.",
+        "de": "**Raum übergeben:** Der Host kann einen Party-Raum an ein anderes Gerät mit Nexumia-App oder -Server übergeben."
+      },
+      {
+        "type": "added",
+        "en": "**Copy your library:** songs and Game Table games can be copied from another Nexumia server.",
+        "de": "**Bibliothek kopieren:** Songs und Spieltisch-Spiele lassen sich von einem anderen Nexumia-Server kopieren."
+      },
+      {
+        "type": "added",
+        "en": "**New game Whisperword:** find the secret word with yes/no questions, for 4 to 12 players on one phone.",
+        "de": "**Neues Spiel Flüsterwort:** Findet das geheime Wort mit Ja/Nein-Fragen, für 4 bis 12 Personen an einem Handy."
+      },
+      {
+        "type": "added",
+        "en": "**How to play:** Werewolf, Storyteller, card game scores and Draw Pot explain themselves from the info icon.",
+        "de": "**Erklärung im Spiel:** Werwolf, Geschichtenschreiber, Kartenspiel-Zähler und Lostopf haben ein Info-Symbol."
+      },
+      {
+        "type": "changed",
+        "en": "**Start button in reach:** it stays at the bottom of the screen, also with a long list of players.",
+        "de": "**Startknopf in Reichweite:** Er bleibt unten am Bildschirm, auch bei einer langen Spielerliste."
+      },
+      {
+        "type": "changed",
+        "en": "**Dice games on a laptop:** dice and controls sit beside the score sheet instead of above it.",
+        "de": "**Würfelspiele am Laptop:** Würfel und Bedienung stehen neben dem Spielzettel statt darüber."
+      },
+      {
+        "type": "fixed",
+        "en": "Party rooms open even when a network blocks one of the connection services.",
+        "de": "Party-Räume öffnen sich auch, wenn ein Netzwerk einen der Verbindungsdienste blockiert."
+      },
+      {
+        "type": "fixed",
+        "en": "Sudoku, Five Dice and Dice Grid can be played with the keyboard.",
+        "de": "Sudoku, Fünf Würfel und Würfelgitter lassen sich mit der Tastatur spielen."
+      }
+    ]
+  },
+  {
+    "version": "1.3.0",
+    "date": "2026-12-12",
+    "items": [
+      {
+        "type": "added",
+        "en": "**Melodiq Notes plays karaoke songs:** practise the singing line of your Melodiq songs as notes.",
+        "de": "**Melodiq Notes spielt Karaoke-Songs:** Übe die Gesangsstimme deiner Melodiq-Songs nach Noten."
+      },
+      {
+        "type": "added",
+        "en": "**Stack cards on the Game Table:** drop a card on another one to build a pile.",
+        "de": "**Karten stapeln am Spieltisch:** Lege eine Karte auf eine andere, und es entsteht ein Stapel."
+      },
+      {
+        "type": "added",
+        "en": "**A real dictionary for Word Guess:** it knows thousands of German and English words with five letters.",
+        "de": "**Echtes Wörterbuch für Wortraten:** Es kennt Tausende deutsche und englische Wörter mit fünf Buchstaben."
+      }
+    ]
+  }
+]

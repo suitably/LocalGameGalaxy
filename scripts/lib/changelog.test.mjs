@@ -200,7 +200,8 @@ function makeRepo() {
   put('docs/log.md', '# Log\n\nIntro.\n\n## 2026-10-01 — Old (a)\n\n- old\n');
   put('changelog.d/README.md', 'ignored');
   put('changelog.d/one.fixed.md', '- A fix.\n');
-  put('changelog.d/two.added.md', '- A feature.\n');
+  put('changelog.d/two.added.md', 'en: You can do more.\nde: Du kannst mehr.\n\n- A feature.\n');
+  put('src/lib/whatsNew/releases.json', '[]\n');
   put('docs/log.d/.gitkeep', '');
   put('docs/log.d/2026-11-01-x.md', '## 2026-11-01 — X (claude-code)\n\n- x\n');
   return root;
@@ -237,6 +238,16 @@ test('CLI: release flow from fragments to a verified version', () => {
     assert.equal(
       cli(root, 'notes', '1.3.0'),
       '### Added\n\n- A feature.\n\n### Fixed\n\n- A fix.\n',
+    );
+    assert.deepEqual(
+      JSON.parse(fs.readFileSync(path.join(root, 'src/lib/whatsNew/releases.json'), 'utf8')),
+      [
+        {
+          version: '1.3.0',
+          date: '2026-11-02',
+          items: [{ type: 'added', en: 'You can do more.', de: 'Du kannst mehr.' }],
+        },
+      ],
     );
     assert.match(cli(root, 'verify', '1.3.0'), /agree on 1\.3\.0/);
     assert.equal(cli(root, 'next-version'), '');
