@@ -2805,6 +2805,9 @@
         "terminal": "1-Zeilen Terminal"
       },
       "token_notice": "Dein Master-Sicherheitstoken:",
+      "replace_title": "Neuen Server auf diesem Gerät verwenden?",
+      "replace_message": "Dieses Gerät ist mit {{url}} verbunden, und die Verbindung funktioniert. Sie wird ersetzt.",
+      "replace_confirm": "Auf diesem Gerät verwenden",
       "token_regenerate": "Neues Token erzeugen",
       "token_saved_hint": "Dieses Token wurde direkt in deiner App hinterlegt und wird in generierte Konfigurationen eingefügt.",
       "detected_os": "Erkanntes Betriebssystem: {{os}}",

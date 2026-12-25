@@ -2805,6 +2805,9 @@
         "terminal": "1-line terminal"
       },
       "token_notice": "Your master security token:",
+      "replace_title": "Use the new server on this device?",
+      "replace_message": "This device is connected to {{url}}, which is working. That connection will be replaced.",
+      "replace_confirm": "Use on this device",
       "token_regenerate": "Generate new token",
       "token_saved_hint": "This token is automatically saved in your app and embedded into generated configurations.",
       "detected_os": "Detected OS: {{os}}",

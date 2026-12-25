@@ -2,10 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useCopyToClipboard } from '../../../../hooks/useCopyToClipboard';
 import { storage, STORAGE_KEYS } from '../../../../lib/storage';
 import {
+  getHelperToken,
   setHelperActive,
   setHelperToken,
   setHelperUrl,
 } from '../../../../lib/companion/companionSettings';
+import { useConnectionReplaceGuard } from '../useConnectionReplaceGuard';
 import { setSignalingUrl, SIGNALING_PORT } from '../../../../lib/webrtc/signalingSettings';
 import {
   generateComposeYaml,
@@ -72,18 +74,25 @@ export function useComposeGenerator(token: string) {
   }, [copyToClipboard, yaml]);
 
   /** Points this device at the containers the YAML starts on this machine. */
+  const replace = useConnectionReplaceGuard();
+  const { guard } = replace;
   const applyToThisDevice = useCallback(() => {
-    if (hasCompanion(options)) {
-      setHelperUrl(`http://localhost:${options.port}`);
-      if (token) setHelperToken(token);
-      setHelperActive(true);
-    }
-    if (options.signaling && options.signalingPort !== SIGNALING_PORT) {
-      setSignalingUrl(`ws://localhost:${options.signalingPort}`);
-    }
-    setAppliedFor(options);
-    notifyServerConnectionChanged();
-  }, [options, token]);
+    const url = `http://localhost:${options.port}`;
+    const apply = () => {
+      if (hasCompanion(options)) {
+        setHelperUrl(url);
+        if (token) setHelperToken(token);
+        setHelperActive(true);
+      }
+      if (options.signaling && options.signalingPort !== SIGNALING_PORT) {
+        setSignalingUrl(`ws://localhost:${options.signalingPort}`);
+      }
+      setAppliedFor(options);
+      notifyServerConnectionChanged();
+    };
+    if (hasCompanion(options)) void guard({ url, token: token || getHelperToken() }, apply);
+    else apply();
+  }, [options, token, guard]);
 
   return {
     options,
@@ -97,6 +106,7 @@ export function useComposeGenerator(token: string) {
     copy,
     download: () => downloadFile('docker-compose.yml', yaml),
     applyToThisDevice,
+    replace,
   };
 }
 

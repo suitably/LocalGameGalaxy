@@ -12,6 +12,8 @@ export const STORAGE_KEYS = {
   LIBRARY_SHARE_NOTE_SEEN: 'galaxy_library_share_note_seen',
   /** Docker compose generator choices in Settings → Server. */
   COMPOSE_GENERATOR: 'galaxy_compose_generator',
+  /** Token of the server setup wizard before a server is connected with it. */
+  SETUP_TOKEN_DRAFT: 'galaxy_setup_token_draft',
   SIGNALING_URL: 'galaxy_signaling_url',
   /** Tracker built into the companion server, as last detected: `{ helperUrl, url }`. */
   SIGNALING_DETECTED: 'galaxy_signaling_detected',
