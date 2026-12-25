@@ -121,6 +121,8 @@ Pairing in the frontend:
 
 The image ships `nexumia-listener` and starts it on UDP `47800`. **In Docker the listener reports the container's addresses, so guests cannot reach it through a published port:** direct party rooms need `network_mode: host` for the `nexumia-server` service (remove its `ports:` then; Linux hosts). Without host networking, set `ROOM_LISTENER=off`.
 
+With host networking there is no port mapping: when port `3000` is taken, set `PORT` to another one. The container's health check asks the port in `PORT` (default `3000`); it does not see a `port` that is set only in `config.json`.
+
 ### Cloudflare Quick Tunnel (Zero Port-Forwarding)
 
 To share your karaoke session with friends across the internet without opening router ports:
@@ -151,6 +153,8 @@ The Docker image includes full pre-installed AI audio and video processing tools
 - **audio-separator[cpu]** (ONNX MDX-Net stem separation)
 - **whisper-timestamped** (AI lyrics audio alignment)
 - **PyTorch CPU** (`torch`, `torchvision`, `torchaudio` from official CPU index)
+
+Without Docker (server binaries, `npm run host`), install yt-dlp and ffmpeg with your package manager. If yt-dlp is missing, the server installs it at the first search or download: with `pip3`, else as a binary from the yt-dlp GitHub release, checked against the release's checksums, in the folder `tools` next to `config.json`.
 
 ### Image Size:
 

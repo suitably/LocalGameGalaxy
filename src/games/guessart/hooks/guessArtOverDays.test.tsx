@@ -5,7 +5,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { STORAGE_KEYS } from '../../../lib/storage';
 import { fakeBroker } from '../../../modules/sync/testing/fakeMqttBroker';
-import { TestPhones } from '../../../modules/sync/testing/testPhones';
+import { TestPhones, until, untilAllSent } from '../../../modules/sync/testing/testPhones';
 import type { GameSnapshot } from '../logic/types';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -29,15 +29,19 @@ let linked: GameSnapshot;
 let shownStatus: string | undefined;
 let guess: (word: string) => Promise<unknown>;
 
-const wait = (ms: number) => act(() => new Promise<void>((done) => setTimeout(done, ms)));
-async function until(condition: () => boolean, ms = 3000) {
-  for (let waited = 0; !condition() && waited < ms; waited += 50) await wait(50);
-  expect(condition()).toBe(true);
+/** To check that the open app sent nothing (more). */
+const allSent = ({ guessArtMailbox, LocalGameEngine }: Awaited<ReturnType<typeof loadApp>>) =>
+  untilAllSent(guessArtMailbox, () => LocalGameEngine.updateGameDetails(gameId, {}));
+/** The list has read the kept state of the game. */
+async function listIsCurrent() {
+  await until(() => fakeBroker.isSubscribed(`lgg/ga/${gameId}`));
+  await act(() => fakeBroker.idle());
 }
 
 /** Opens the game directly, as a turn notification does. */
 async function openGame(phone: string) {
-  const { useGuessArtGame } = await phones.open(phone, loadApp);
+  const app = await phones.open(phone, loadApp);
+  const { useGuessArtGame } = app;
   const Game = () => {
     const { round, submitGuess } = useGuessArtGame(gameId, 'en');
     shownStatus = round?.status;
@@ -46,11 +50,13 @@ async function openGame(phone: string) {
   };
   root = createRoot(document.createElement('div'));
   await act(async () => root!.render(<Game />));
+  return app;
 }
 
 /** Opens the game from the list, which has already read the kept state of every game. */
 async function openFromLobby(phone: string) {
-  const { useGuessArtGame, useGuessArtLobby } = await phones.open(phone, loadApp);
+  const app = await phones.open(phone, loadApp);
+  const { useGuessArtGame, useGuessArtLobby } = app;
   let tapGame = () => {};
   const App = () => {
     const [openId, setOpenId] = useState<string | null>(null);
@@ -61,8 +67,9 @@ async function openFromLobby(phone: string) {
   };
   root = createRoot(document.createElement('div'));
   await act(async () => root!.render(<App />));
-  await wait(500);
+  await listIsCurrent();
   await act(async () => tapGame());
+  return app;
 }
 
 function closeApp() {
@@ -126,9 +133,9 @@ it('a phone that is ahead repairs the shared game when it opens it', async () =>
   old.setRoomKey(gameId, KEY, 'local');
   await old.guessArtMailbox.publish(gameId, linked);
   const before = fakeBroker.published.length;
-  await openGame('anna');
+  const app = await openGame('anna');
   await until(() => fakeBroker.published.length > before);
-  await wait(300);
+  await allSent(app);
   expect(fakeBroker.published.length).toBe(before + 1);
   closeApp();
   expect((await keptState()).round?.status).toBe('guessing');
@@ -139,9 +146,9 @@ it('a phone that is ahead repairs the shared game also when it opens it from the
   old.setRoomKey(gameId, KEY, 'local');
   await old.guessArtMailbox.publish(gameId, linked);
   const before = fakeBroker.published.length;
-  await openFromLobby('anna');
-  await until(() => fakeBroker.published.length > before, 6000);
-  await wait(300);
+  const app = await openFromLobby('anna');
+  await until(() => fakeBroker.published.length > before);
+  await allSent(app);
   expect(fakeBroker.published.length).toBe(before + 1);
   closeApp();
   expect((await keptState()).round?.status).toBe('guessing');

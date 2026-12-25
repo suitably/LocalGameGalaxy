@@ -1269,6 +1269,13 @@
         "import_folder": "Import folder",
         "resync_folders": "Re-sync folders",
         "device_empty": "No folder imported yet.",
+        "remove": "Remove",
+        "remove_named": "Remove \"{{name}}\"",
+        "folder_scores_one": "{{count}} score",
+        "folder_scores_other": "{{count}} scores",
+        "remove_folder_confirm_one": "Remove the folder \"{{name}}\" and its {{count}} score from this browser? The files on your device stay.",
+        "remove_folder_confirm_other": "Remove the folder \"{{name}}\" and its {{count}} scores from this browser? The files on your device stay.",
+        "remove_song_confirm": "Remove \"{{name}}\" from this browser? The file on your device stays.",
         "device_search": "Search imported scores",
         "open_file_hint": "MusicXML, MIDI or Guitar Pro; it is not stored.",
         "import_folder_hint": "Keeps its scores in this browser, also offline.",
@@ -4026,6 +4033,7 @@
       "not_found": "This pot does not exist or has expired.",
       "closed": "The host has stopped drawing.",
       "empty": "The pot is empty.",
+      "full": "This pot has reached its limit of draws. The host can reset it.",
       "limit_reached": "You have used all your draws.",
       "identity_taken": "Someone has already picked this name. Choose your own name.",
       "identity_required": "Pick your own name first.",
@@ -4094,6 +4102,14 @@
     "openHub": "Open the game hub"
   },
   "melodiq": {
+    "mic_failed": {
+      "you": "You are not scored yet.",
+      "singers": "Not scored yet: {{names}}.",
+      "denied": "The browser does not allow the microphone. Allow it in the browser’s site settings and try again.",
+      "unavailable": "The microphone could not be opened. Check that it is connected and not used by another app, then try again.",
+      "retry": "Try again",
+      "dismiss": "Continue without"
+    },
     "singer_question": {
       "title": "Who sings?",
       "body": "There is no singer with a microphone yet, so nobody would be scored.",

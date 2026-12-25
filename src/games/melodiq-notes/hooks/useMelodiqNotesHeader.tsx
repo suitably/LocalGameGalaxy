@@ -8,6 +8,7 @@ import { usePageTitle } from '../../../context/titleContextCore';
 import { useHeaderLayout } from '../../../context/headerLayoutContextCore';
 import { TOUCH_TARGET } from '../../../lib/touchTarget';
 import { onHover } from '../../../lib/hover';
+import { transitionOf } from '../../../lib/motion';
 
 interface UseMelodiqNotesHeaderOptions {
   currentTitle: string | null;
@@ -62,7 +63,7 @@ export function useMelodiqNotesHeader({
           minHeight: TOUCH_TARGET,
           px: 1,
           borderRadius: 2,
-          transition: 'background-color 0.2s',
+          transition: transitionOf(['background-color']),
           ...onHover({ bgcolor: (theme) => alpha(theme.palette.text.primary, 0.08) }),
         }}
       >
