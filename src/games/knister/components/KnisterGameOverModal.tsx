@@ -57,7 +57,6 @@ export const KnisterGameOverModal: React.FC<KnisterGameOverModalProps> = ({
           borderRadius: 5,
           border: 1,
           borderColor: 'divider',
-          boxShadow: '0 24px 64px rgba(0,0,0,0.6)',
           textAlign: 'center',
           p: 2,
         },

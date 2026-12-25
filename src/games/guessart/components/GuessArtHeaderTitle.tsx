@@ -69,7 +69,6 @@ export const GuessArtHeaderTitle: React.FC<GuessArtHeaderTitleProps> = ({
             px: { xs: 1, sm: 1.5 },
             py: 0.4,
             borderRadius: 2,
-            boxShadow: '0 2px 6px rgba(0,0,0,0.25)',
             minWidth: 0,
           }}
         >

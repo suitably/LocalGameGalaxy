@@ -98,7 +98,6 @@ export const HintWordSlots: React.FC<HintWordSlotsProps> = ({
                 'box-shadow',
                 'transform',
               ]),
-              boxShadow: guessChars[index] ? 2 : 0,
             }}
           >
             {renderSlot(index)}
