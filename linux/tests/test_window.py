@@ -10,6 +10,7 @@ from gi.repository import Adw, Gdk, Gio, GObject  # noqa: E402
 from test_supervisor import make_supervisor, run_until, spin_until  # noqa: E402
 
 from ludus.server import command  # noqa: E402
+from ludus.server.client import Job  # noqa: E402
 from ludus.server.supervisor import State, Supervisor  # noqa: E402
 
 pytestmark = pytest.mark.skipif(Gdk.Display.get_default() is None, reason="no display")
@@ -288,3 +289,83 @@ def test_a_network_change_shows_no_address_while_the_server_is_stopped(tmp_path,
     window._network.emit("changed")
 
     assert not window._address.get_visible()
+
+
+def _folder_window(tmp_path, monkeypatch):
+    """A running server on the old song folder; `restarts` records restarts."""
+    from ludus import library
+
+    window, supervisor = _rooms_window(tmp_path, monkeypatch, iter([True] * 3), _HELPER)
+    library.set_music_dir(tmp_path / "old")
+    supervisor.launch.env["MUSIC_DIR"] = str(tmp_path / "old")
+    restarts = []
+    monkeypatch.setattr(supervisor, "restart", lambda: restarts.append(True))
+    window.present()
+    return window, supervisor, restarts
+
+
+def test_a_new_folder_restarts_the_running_server_only_after_asking(tmp_path, monkeypatch):
+    window, _, restarts = _folder_window(tmp_path, monkeypatch)
+    try:
+        window._use_folder(str(tmp_path / "new"))
+
+        dialog = window.get_visible_dialog()
+        assert dialog.get_heading() == "Restart the Server Now?"
+        assert "download" not in dialog.get_body()
+        assert not restarts
+
+        dialog.emit("response::restart", "restart")
+        assert restarts == [True]
+    finally:
+        window.destroy()
+
+
+def test_later_keeps_the_server_and_says_when_the_folder_applies(tmp_path, monkeypatch):
+    window, supervisor, restarts = _folder_window(tmp_path, monkeypatch)
+    try:
+        window._monitor.jobs = [Job("1", "Queen", "Bohemian Rhapsody", "running", 5, "")]
+        window._use_folder(str(tmp_path / "new"))
+        dialog = window.get_visible_dialog()
+        assert "Running downloads are interrupted." in dialog.get_body()
+
+        dialog.emit("response::later", "later")
+
+        assert not restarts
+        assert window._folder.get_subtitle().endswith("Used after the next start")
+        supervisor._set(State.STOPPED, "")
+        assert "next start" not in window._folder.get_subtitle()
+    finally:
+        window.destroy()
+
+
+def test_no_restart_when_the_server_stopped_while_the_question_was_open(tmp_path, monkeypatch):
+    window, supervisor, restarts = _folder_window(tmp_path, monkeypatch)
+    try:
+        window._use_folder(str(tmp_path / "new"))
+        dialog = window.get_visible_dialog()
+        supervisor._set(State.STOPPED, "")
+
+        dialog.emit("response::restart", "restart")
+
+        assert not restarts
+    finally:
+        window.destroy()
+
+
+@pytest.mark.parametrize("state, folder", [(State.STOPPED, "new"), (State.RUNNING, "old")])
+def test_no_question_when_no_server_needs_a_restart(state, folder, tmp_path, monkeypatch):
+    from ludus import library
+
+    window, supervisor, restarts = _folder_window(tmp_path, monkeypatch)
+    try:
+        supervisor._set(state, "")
+        # Choosing the running server's folder again after "Later".
+        library.set_music_dir(tmp_path / "other")
+
+        window._use_folder(str(tmp_path / folder))
+
+        assert window.get_visible_dialog() is None
+        assert not restarts
+        assert "next start" not in window._folder.get_subtitle()
+    finally:
+        window.destroy()

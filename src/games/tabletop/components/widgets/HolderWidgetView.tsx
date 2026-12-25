@@ -43,7 +43,7 @@ export const HolderWidgetView = React.memo(function HolderWidgetView({
         <Box
           component="img"
           src={image}
-          alt={widget.label || 'Holder'}
+          alt={widget.label || t('games.tabletop.image_holder')}
           sx={{
             width: '100%',
             height: '100%',

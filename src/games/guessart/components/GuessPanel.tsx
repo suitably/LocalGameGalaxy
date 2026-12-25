@@ -9,7 +9,7 @@ import { HintLetterChips, type LetterEntry } from './HintLetterChips';
 import { normalize } from '../logic/lingo';
 import type { GuessArtRound, HintResult } from '../logic/types';
 import { useGuessArtHints } from '../hooks/useGuessArtHints';
-import { keepPoolLetters } from '../logic/hintLetters';
+import { keepPoolLetters, limitToSlots } from '../logic/hintLetters';
 import { onHover } from '../../../lib/hover';
 
 interface GuessPanelProps {
@@ -31,12 +31,14 @@ export const GuessPanel: React.FC<GuessPanelProps> = ({
     type: 'error' | 'warning' | 'info';
     text: string;
   } | null>(null);
-  const knownGuessesRef = useRef<Set<string>>(new Set());
+  // Guesses of this round that were evaluated; a failed submit can be sent again.
+  const knownGuessesRef = useRef({ roundId: '', guesses: new Set<string>() });
 
-  const slotCount = useMemo(() => {
-    if (hintStage <= 0) return 0;
-    return currentRound?.wordLength || currentRound?.wordMask?.length || 0;
-  }, [hintStage, currentRound]);
+  const slots = useMemo(
+    () => (hintStage > 0 ? (currentRound?.wordMask ?? []) : []),
+    [hintStage, currentRound],
+  );
+  const fitToSlots = (value: string) => (slots.length > 0 ? limitToSlots(value, slots) : value);
 
   const handleHintClick = async () => {
     if (hintStage >= 2 || requestingHint) return;
@@ -56,16 +58,11 @@ export const GuessPanel: React.FC<GuessPanelProps> = ({
 
   const handleLetterChipClick = (entry: LetterEntry) => {
     if (entry.used) return;
-    setGuess((prev) => {
-      if (slotCount > 0 && prev.length >= slotCount) return prev;
-      return prev + entry.letter;
-    });
+    setGuess((prev) => fitToSlots(prev + entry.letter));
   };
 
-  const handleSlotClick = (index: number) => {
-    if (index >= guess.length) return;
-    const nextGuess = guess.slice(0, index) + guess.slice(index + 1);
-    setGuess(nextGuess);
+  const handleLetterRemove = (index: number) => {
+    setGuess(guess.slice(0, index) + guess.slice(index + 1));
   };
 
   const handleSubmit = async () => {
@@ -73,19 +70,24 @@ export const GuessPanel: React.FC<GuessPanelProps> = ({
     if (!trimmed) return;
 
     const norm = normalize(trimmed);
-    if (knownGuessesRef.current.has(norm)) {
+    const roundId = currentRound?.id ?? '';
+    if (knownGuessesRef.current.roundId !== roundId) {
+      knownGuessesRef.current = { roundId, guesses: new Set() };
+    }
+    const { guesses } = knownGuessesRef.current;
+    if (guesses.has(norm)) {
       setFeedback({
         type: 'warning',
         text: t('guessart.repeatedGuess'),
       });
       return;
     }
-    knownGuessesRef.current.add(norm);
 
     setSubmitting(true);
     setFeedback(null);
     try {
       const result = await onSubmitGuess(trimmed);
+      guesses.add(norm);
       if (!result.correct) {
         setFeedback({
           type: 'error',
@@ -131,13 +133,8 @@ export const GuessPanel: React.FC<GuessPanelProps> = ({
       )}
 
       {/* Hint Slots */}
-      {hintStage >= 1 && slotCount > 0 && (
-        <HintWordSlots
-          slotCount={slotCount}
-          guess={guess}
-          wordMask={currentRound?.wordMask}
-          onSlotClick={handleSlotClick}
-        />
+      {slots.length > 0 && (
+        <HintWordSlots mask={slots} guess={guess} onRemoveLetter={handleLetterRemove} />
       )}
 
       {/* Hint Letters Pool */}
@@ -176,10 +173,7 @@ export const GuessPanel: React.FC<GuessPanelProps> = ({
             if (hintStage >= 2 && currentRound?.hintLetters) {
               finalVal = keepPoolLetters(val, currentRound.hintLetters);
             }
-            if (slotCount > 0 && finalVal.length > slotCount) {
-              finalVal = finalVal.slice(0, slotCount);
-            }
-            setGuess(finalVal);
+            setGuess(fitToSlots(finalVal));
           }}
           placeholder={t('guessart.guessPlaceholder')}
           onKeyDown={(e) => {

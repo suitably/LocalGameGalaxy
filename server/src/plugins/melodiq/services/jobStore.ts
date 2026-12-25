@@ -18,6 +18,10 @@ const FINISHED_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_RESTARTS = 2;
 /** Only the end of a job's log is saved; yt-dlp and pip print many progress lines. */
 const SAVED_LOG_LINES = 50;
+/** A job in memory keeps this much of its log (#1528). */
+const KEPT_LOG_LINES = 200;
+/** Log lines a client gets with a job. */
+const SHOWN_LOG_LINES = 30;
 const AUTOSAVE_MS = 10_000;
 
 type Job = DownloadJob | SeparatorJob;
@@ -35,21 +39,31 @@ export const isFinished = (job: Job): boolean => job.status === 'done' || job.st
 const isExpired = (job: Job, now: number): boolean =>
   isFinished(job) && now - (job.finishedAt ?? now) > FINISHED_TTL_MS;
 
-function snapshot<T extends Job>(jobs: Map<string, T>, now: number): T[] {
-  const list: T[] = [];
-  for (const job of jobs.values()) {
+/** The end of a job's log, for the clients that poll it. */
+export const shownLog = (job: Job): string[] => job.log.slice(-SHOWN_LOG_LINES);
+
+const allJobs = (): Job[] => [...DOWNLOAD_JOBS.values(), ...SEPARATOR_JOBS.values()];
+
+/** Drops expired jobs and the start of long logs, so a server that runs for weeks stays small. */
+function tidy(jobs: Map<string, Job>, now: number): void {
+  for (const [id, job] of jobs) {
     if (isFinished(job) && job.finishedAt === undefined) job.finishedAt = now;
-    if (!isExpired(job, now)) list.push({ ...job, log: job.log.slice(-SAVED_LOG_LINES) });
+    if (isExpired(job, now)) jobs.delete(id);
+    else if (job.log.length > KEPT_LOG_LINES) job.log.splice(0, job.log.length - KEPT_LOG_LINES);
   }
-  return list;
 }
 
-/** Writes both job maps (temp file + rename, so a crash never leaves half a file). */
+const snapshot = <T extends Job>(jobs: Map<string, T>): T[] =>
+  [...jobs.values()].map((job) => ({ ...job, log: job.log.slice(-SAVED_LOG_LINES) }));
+
+/** Tidies and writes both job maps (temp file + rename, so a crash never leaves half a file). */
 export function persistJobs(now = Date.now()): void {
+  tidy(DOWNLOAD_JOBS, now);
+  tidy(SEPARATOR_JOBS, now);
   const data: JobsFile = {
     version: 1,
-    download: snapshot(DOWNLOAD_JOBS, now),
-    separator: snapshot(SEPARATOR_JOBS, now),
+    download: snapshot(DOWNLOAD_JOBS),
+    separator: snapshot(SEPARATOR_JOBS),
   };
   const target = jobsFile();
   const tmp = `${target}.${process.pid}.tmp`;
@@ -60,11 +74,10 @@ export function persistJobs(now = Date.now()): void {
   } catch (e) {
     console.error('[Jobs] Failed to save job queues:', e instanceof Error ? e.message : e);
   }
-  // progress and log of a running job are saved every few seconds as well
+  // progress and log of a running job are saved every few seconds as well, and an idle server
+  // forgets jobs once they expire
   autosave ??= setInterval(() => {
-    const running = (j: Job) => j.status === 'running';
-    if ([...DOWNLOAD_JOBS.values()].some(running) || [...SEPARATOR_JOBS.values()].some(running))
-      persistJobs();
+    if (allJobs().some((j) => j.status === 'running' || isExpired(j, Date.now()))) persistJobs();
   }, AUTOSAVE_MS).unref();
 }
 

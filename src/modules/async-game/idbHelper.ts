@@ -53,8 +53,12 @@ export const runWithStores = async <T>(
           transaction.oncomplete = () => resolve(result);
         })
         .catch((error) => {
-          transaction.abort();
           reject(error);
+          try {
+            transaction.abort();
+          } catch {
+            // a failed request has already aborted it
+          }
         });
     } else {
       transaction.oncomplete = () => resolve(callbackResult);

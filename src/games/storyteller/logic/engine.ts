@@ -7,7 +7,6 @@ import {
   replaceStoryGame,
   updateStoryGame,
   upsertEntry,
-  upsertGame,
 } from './repository';
 import { evaluateRouletteWords } from './modifiers';
 import { nextTurn, pastStoredTurn } from './storyTurn';
@@ -19,6 +18,7 @@ import type {
   StoryModifierSettings,
   StoryTurnOptions,
 } from '../types';
+import { KeyedQueue } from '../../../lib/keyedQueue';
 import { isGameBaseSnapshotNewer } from '../../../lib/utils/turnAssignment';
 import {
   applyPlayerChange,
@@ -63,6 +63,19 @@ const loadStory = async (gameId: string): Promise<StoryGameSnapshot | null> => {
     entries,
   };
 };
+
+interface StoryImportResult {
+  game: StoryGameRecord;
+  entries: StoryEntry[];
+  updated: boolean;
+  /** Players another device took a seat for with this snapshot. */
+  joined?: StoryPlayer[];
+  /** The stored story knows more than the snapshot: the others need it. */
+  ahead?: boolean;
+}
+
+/** Imports of one game, one after the other: each compares with what the one before stored (#1490). */
+const imports = new KeyedQueue();
 
 export const LocalStoryEngine = {
   async createGame(payload: {
@@ -119,6 +132,9 @@ export const LocalStoryEngine = {
     }
     if (game.status !== 'writing') {
       throw new Error('Story is not in writing state');
+    }
+    if (game.players.length === 0) {
+      throw new Error('Story has no players');
     }
 
     const rawText = payload.text.trim();
@@ -183,75 +199,66 @@ export const LocalStoryEngine = {
     return { game: updatedGame, entries };
   },
 
-  async importSnapshot(received: StoryGameSnapshot): Promise<{
-    game: StoryGameRecord;
-    entries: StoryEntry[];
-    updated: boolean;
-    /** Players another device took a seat for with this snapshot. */
-    joined?: StoryPlayer[];
-    /** The stored story knows more than the snapshot: the others need it. */
-    ahead?: boolean;
-  }> {
-    if (!received || !received.game) {
+  async importSnapshot(snapshot: StoryGameSnapshot): Promise<StoryImportResult> {
+    if (!snapshot || !snapshot.game) {
       throw new Error('Invalid story snapshot');
     }
-    const snapshot = { ...received, game: pastStoredTurn(received.game, received.entries) };
-
-    const stored = await loadStory(snapshot.game.id);
-    if (!stored) {
-      await upsertGame(snapshot.game);
-      for (const entry of snapshot.entries || []) {
-        await upsertEntry(entry);
-      }
-      return { game: snapshot.game, entries: snapshot.entries || [], updated: true };
-    }
-
-    const { game: existing, entries: existingEntries } = stored;
-
-    // Compared and merged with the story as stored at the write: a player may be renamed or
-    // invited here at this moment.
-    let isNewer!: boolean;
-    let renamed = false;
-    let merged!: ReturnType<typeof mergeSnapshotPlayers<StoryPlayer>>;
-    const game = await replaceStoryGame(existing.id, (current) => {
-      isNewer = isStorySnapshotNewer(snapshot, current, existingEntries);
-      // Story entries come from a newer snapshot; each player's seat from whichever side changed it last.
-      merged = mergeSnapshotPlayers(current.players || [], snapshot.game.players || [], isNewer);
-      if (isNewer) {
-        const incoming = { ...snapshot.game, players: merged.players };
-        const named = unsentNames.applyTo(incoming);
-        renamed = named !== incoming;
-        return named;
-      }
-      // An older snapshot may still carry a newer seat (a player joined or was invited).
-      return merged.changed
-        ? { ...current, players: merged.players, updatedAt: new Date().toISOString() }
-        : current;
-    });
-    if (isNewer) {
-      // Reuse the id of an existing entry for the same turn so no turn is stored twice.
-      const idByTurn = new Map(existingEntries.map((e) => [e.turnNumber, e.id]));
-      const entries = (snapshot.entries || []).map((e) => ({
-        ...e,
-        id: idByTurn.get(e.turnNumber) ?? e.id,
-      }));
-      for (const entry of entries) {
-        await upsertEntry(entry);
-      }
-      return {
-        game,
-        entries,
-        updated: true,
-        joined: merged.joined,
-        ahead: merged.ahead || renamed,
-      };
-    }
-    const entries = existingEntries;
-    const ahead =
-      merged.ahead ||
-      isStorySnapshotNewer({ game, entries }, snapshot.game, snapshot.entries || []);
-    return merged.changed
-      ? { game, entries, updated: true, joined: merged.joined, ahead }
-      : { game, entries, updated: false, ahead };
+    return imports.run(snapshot.game.id, () => importInTurn(snapshot));
   },
 };
+
+async function importInTurn(received: StoryGameSnapshot): Promise<StoryImportResult> {
+  const snapshot = { ...received, game: pastStoredTurn(received.game, received.entries) };
+  const { id } = snapshot.game;
+  const existingEntries = (await loadStory(id))?.entries ?? (await fetchEntriesForGame(id));
+
+  // Compared and merged with the story as stored at the write: a player may be renamed or
+  // invited here at this moment.
+  let isNewer!: boolean;
+  let renamed = false;
+  let merged!: ReturnType<typeof mergeSnapshotPlayers<StoryPlayer>>;
+  const game = await replaceStoryGame(id, (current) => {
+    if (!current) {
+      isNewer = true;
+      merged = { players: snapshot.game.players, changed: true, joined: [], ahead: false };
+      return snapshot.game;
+    }
+    isNewer = isStorySnapshotNewer(snapshot, current, existingEntries);
+    // Story entries come from a newer snapshot; each player's seat from whichever side changed it last.
+    merged = mergeSnapshotPlayers(current.players || [], snapshot.game.players || [], isNewer);
+    if (isNewer) {
+      const incoming = { ...snapshot.game, players: merged.players };
+      const named = unsentNames.applyTo(incoming);
+      renamed = named !== incoming;
+      return named;
+    }
+    // An older snapshot may still carry a newer seat (a player joined or was invited).
+    return merged.changed
+      ? { ...current, players: merged.players, updatedAt: new Date().toISOString() }
+      : current;
+  });
+  if (isNewer) {
+    // Reuse the id of an existing entry for the same turn so no turn is stored twice.
+    const idByTurn = new Map(existingEntries.map((e) => [e.turnNumber, e.id]));
+    const entries = (snapshot.entries || []).map((e) => ({
+      ...e,
+      id: idByTurn.get(e.turnNumber) ?? e.id,
+    }));
+    for (const entry of entries) {
+      await upsertEntry(entry);
+    }
+    return {
+      game,
+      entries,
+      updated: true,
+      joined: merged.joined,
+      ahead: merged.ahead || renamed,
+    };
+  }
+  const entries = existingEntries;
+  const ahead =
+    merged.ahead || isStorySnapshotNewer({ game, entries }, snapshot.game, snapshot.entries || []);
+  return merged.changed
+    ? { game, entries, updated: true, joined: merged.joined, ahead }
+    : { game, entries, updated: false, ahead };
+}

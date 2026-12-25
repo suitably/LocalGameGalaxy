@@ -69,17 +69,14 @@ export const getStoryGame = async (id: string): Promise<StoryGameRecord | null> 
   return getByKey<StoryGameRecord>(STORE_GAMES, id);
 };
 
-/** Changes the stored story in one transaction, `updatedAt` included as `change` returns it. */
+/**
+ * Changes the stored story in one transaction, `updatedAt` included as `change` returns it.
+ * `current` is `null` for a story this device does not have yet; what is returned creates it.
+ */
 export const replaceStoryGame = async (
   id: string,
-  change: (current: StoryGameRecord) => StoryGameRecord,
-): Promise<StoryGameRecord> =>
-  updateItem<StoryGameRecord>(STORE_GAMES, id, (current) => {
-    if (!current) {
-      throw new Error(`Game ${id} not found`);
-    }
-    return change(current);
-  });
+  change: (current: StoryGameRecord | null) => StoryGameRecord,
+): Promise<StoryGameRecord> => updateItem<StoryGameRecord>(STORE_GAMES, id, change);
 
 /** A change made on this device: sets `updatedAt`, unless the updater returns `current` itself. */
 export const updateStoryGame = async (
@@ -87,6 +84,7 @@ export const updateStoryGame = async (
   updater: ((current: StoryGameRecord) => StoryGameRecord) | Partial<StoryGameRecord>,
 ): Promise<StoryGameRecord> =>
   replaceStoryGame(id, (current) => {
+    if (!current) throw new Error(`Game ${id} not found`);
     const updates = typeof updater === 'function' ? updater(current) : updater;
     return updates === current
       ? current
@@ -139,10 +137,6 @@ export const commitTurn = (
     await requestToPromise(games.put(next));
     return next;
   });
-
-export const upsertGame = async (game: StoryGameRecord): Promise<void> => {
-  await putItem(STORE_GAMES, game);
-};
 
 export const upsertEntry = async (entry: StoryEntry): Promise<void> => {
   await putItem(STORE_ENTRIES, entry);
