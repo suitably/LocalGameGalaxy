@@ -4,7 +4,7 @@ import { registerBackHandler } from '../../../lib/backButton';
 import type { StageEngine } from './engine/StageEngine';
 
 interface Options {
-  /** Leaves the stage (navigates back). */
+  /** Leaves the stage (`useLeaveStage`): party lobby or home, never a step in the history. */
   leave: () => void;
   /** Full-screen/immersive view that the back button closes before anything else. */
   immersive: { requested: boolean; exit: () => void };
