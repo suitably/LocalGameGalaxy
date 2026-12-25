@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 
 import fs from 'node:fs';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 
 import { createRequire } from 'node:module';
+import { workerNameOf, wranglerDeleteArgs } from './lib/preview-cleanup.mjs';
 
 const require = createRequire(import.meta.url);
 const { sanitizeBranch } = require('./pipeline/preview-comment.cjs');
+const wranglerVersion = require('../tools/wrangler/package.json').devDependencies.wrangler;
 
 const token = process.env.CLOUDFLARE_API_TOKEN;
 const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
@@ -22,11 +24,7 @@ if (!token || !accountId) {
 let projectName = 'nexumia';
 try {
   if (fs.existsSync('wrangler.jsonc')) {
-    const raw = fs.readFileSync('wrangler.jsonc', 'utf8');
-    const parsed = JSON.parse(raw);
-    if (parsed.name) {
-      projectName = parsed.name;
-    }
+    projectName = workerNameOf(fs.readFileSync('wrangler.jsonc', 'utf8')) || projectName;
   }
 } catch (e) {
   console.warn('Could not parse wrangler.jsonc, defaulting project name to "nexumia":', e.message);
@@ -114,14 +112,18 @@ async function cleanupWorkerPreviews() {
     }
 
     // Fallback: Also try wrangler preview delete CLI
+    const cliArgs = wranglerDeleteArgs({
+      branch: rawBranch,
+      workerName: projectName,
+      wranglerVersion,
+    });
+    if (!cliArgs) {
+      console.log(`   Skipping the wrangler CLI: "${rawBranch}" is not a plain branch name.`);
+      return;
+    }
     try {
       console.log(`   Fallback: Running 'wrangler preview delete' via CLI...`);
-      execSync(
-        `npx --yes wrangler@4 preview delete --name "${rawBranch}" -y --worker-name "${projectName}"`,
-        {
-          stdio: 'ignore',
-        },
-      );
+      execFileSync('npx', cliArgs, { stdio: 'ignore' });
       console.log(`   ✔ Wrangler CLI preview delete completed for "${rawBranch}".`);
     } catch {
       // CLI might fail if already deleted or credentials differ

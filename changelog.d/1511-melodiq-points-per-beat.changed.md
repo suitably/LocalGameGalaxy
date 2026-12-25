@@ -1,0 +1,1 @@
+- **Melodiq: less work per scoring frame** (#1511): the points per beat of a track are worked out once instead of for every singer on every frame.
