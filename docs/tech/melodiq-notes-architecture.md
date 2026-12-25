@@ -78,6 +78,7 @@ Spec is the code: `pult/logic/protocol.ts` ([ID: GAME-MELODIQ-NOTES-PULT-PROTOCO
 
 ## 5a. Decided scoring rules (#1175)
 
+- One press per key: `buildChart` (`stage/logic/charts.ts`) merges notes with the same pitch and onset into one as long as the longest (keys and strings; a unison the tab writes on two strings stays, #1620).
 - Combo multiplier: ×2 from the 8th hit in a row, up to ×4 (`multiplier` in `stage/logic/judging.ts`).
 - A section score is never below 0, however many wrong notes learn mode counted.
 - Practice ladder: a pass slower than 25 % is ignored and leaves the ladder unchanged (`afterPass`).
