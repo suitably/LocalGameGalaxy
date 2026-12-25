@@ -60,7 +60,7 @@ export const QwixxGame: React.FC = () => {
   );
 
   return (
-    <GameLayout maxWidth="md">
+    <GameLayout dense maxWidth="md">
       <QwixxTableBar table={table} />
       {!sideBySide && dice}
 

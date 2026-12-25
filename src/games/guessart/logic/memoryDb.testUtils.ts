@@ -24,7 +24,6 @@ const storeOf = (name: string): Map<string, Row> => {
 
 export const STORE_GAMES = 'games';
 export const STORE_ROUNDS = 'rounds';
-export const STORE_CATALOGUES = 'catalogues';
 export const STORE_METADATA = 'metadata';
 
 export const resetMemoryDb = (): void => stores.clear();

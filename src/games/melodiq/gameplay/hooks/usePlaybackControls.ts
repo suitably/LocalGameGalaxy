@@ -1,6 +1,7 @@
 import { useCallback, useRef, useEffect } from 'react';
 import { createLogger } from '../../../../lib/logger';
 import { isAutoplayBlocked } from '../logic/autoplayPolicy';
+import { videoSeekTarget, videoTimeAt } from '../logic/videoGap';
 
 const log = createLogger('MelodiqSession');
 
@@ -17,6 +18,8 @@ interface UsePlaybackControlsProps {
   songVolume: number;
   masterVolume: number;
   vocalsVolume: number;
+  /** Video position at the start of the song in seconds (`#VIDEOGAP`). */
+  videoGapSec: number;
   /** The song's audio cannot be loaded or played (`useAudioFailure`). */
   markAudioFailed: () => void;
   reloadFailedAudio: () => void;
@@ -35,6 +38,7 @@ export function usePlaybackControls({
   songVolume,
   masterVolume,
   vocalsVolume,
+  videoGapSec,
   markAudioFailed,
   reloadFailedAudio,
 }: UsePlaybackControlsProps) {
@@ -92,8 +96,9 @@ export function usePlaybackControls({
       }
     }
 
-    if (videoRef.current && Math.abs(videoRef.current.currentTime - currentPos) > 0.05) {
-      videoRef.current.currentTime = currentPos;
+    const videoPos = videoSeekTarget(currentPos, videoGapSec);
+    if (videoRef.current && Math.abs(videoRef.current.currentTime - videoPos) > 0.05) {
+      videoRef.current.currentTime = videoPos;
     }
 
     // Apply volume settings before every play() call
@@ -127,6 +132,7 @@ export function usePlaybackControls({
       // would otherwise hold back isPlaying). useLocalMediaSync aligns it once it runs.
       if (
         videoRef.current &&
+        videoTimeAt(currentPos, videoGapSec) >= 0 &&
         (videoRef.current.src ||
           typeof (videoRef.current as HTMLVideoElement).play === 'function') &&
         !videoRef.current.error
@@ -146,7 +152,7 @@ export function usePlaybackControls({
     } finally {
       playPromiseRef.current = null;
     }
-  }, [audioRef, vocalsRef, videoRef, setIsPlaying, markAudioFailed]);
+  }, [audioRef, vocalsRef, videoRef, setIsPlaying, markAudioFailed, videoGapSec]);
 
   const resumeFromScore = useCallback(() => {
     setIsPausedForScore(false);

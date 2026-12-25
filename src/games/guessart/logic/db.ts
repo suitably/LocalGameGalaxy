@@ -5,7 +5,8 @@ const DB_VERSION = 1;
 
 export const STORE_GAMES = 'games';
 export const STORE_ROUNDS = 'rounds';
-export const STORE_CATALOGUES = 'catalogues';
+/** Unused since #1793: held copies of the catalogue that hid words of newer app versions. */
+const STORE_CATALOGUES = 'catalogues';
 export const STORE_METADATA = 'metadata';
 
 const createUpgradeHandler = (event: IDBVersionChangeEvent) => {
