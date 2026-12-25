@@ -1,0 +1,1 @@
+- **Draw pot** (#1537): a pot whose entries stay in it takes at most 4000 draws, so nobody with the link can let it grow without end; the host can reset it.

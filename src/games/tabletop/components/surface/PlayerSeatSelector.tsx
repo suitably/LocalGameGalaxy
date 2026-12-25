@@ -10,6 +10,7 @@ import VisibilityIcon from '@mui/icons-material/VisibilityRounded';
 import { useTranslation } from 'react-i18next';
 import type { SeatWidget } from '../../logic/types';
 import { isSpectatorSeat, resolveSeatColor, SPECTATOR_SEAT_ID } from '../../logic/seatLogic';
+import { seatNumber } from '../../logic/seatIndex';
 import { invisibleHitArea } from '../../../../lib/touchTarget';
 import { clickableProps } from '../../../../lib/a11y';
 import { onHover } from '../../../../lib/hover';
@@ -17,7 +18,8 @@ import { onHover } from '../../../../lib/hover';
 interface PlayerSeatSelectorProps {
   seats: SeatWidget[];
   currentSeatId?: string;
-  onSelectSeat: (seatId: string) => void;
+  /** Absent when the seat is fixed: the chips are shown but cannot be pressed. */
+  onSelectSeat?: (seatId: string) => void;
   onToggleHud?: () => void;
 }
 
@@ -57,15 +59,15 @@ export const PlayerSeatSelector: React.FC<PlayerSeatSelectorProps> = ({
       {seats.map((seat) => {
         const isCurrent = currentSeatId === seat.id;
         const color = resolveSeatColor(seat);
-        const label = seat.player || seat.label || `P${seat.index || 1}`;
+        const label = seat.player || seat.label || `P${seatNumber(seat.index)}`;
 
         return (
           <Tooltip
             key={seat.id}
-            title={`${seat.label || defaultPlayerName(seat.index)} ${seat.player ? `(${seat.player})` : isCurrent ? '(Du)' : '- Klick zum Hinsetzen'}`}
+            title={`${seat.label || defaultPlayerName(seatNumber(seat.index))} ${seat.player ? `(${seat.player})` : isCurrent ? '(Du)' : onSelectSeat ? '- Klick zum Hinsetzen' : ''}`}
           >
             <Box
-              {...clickableProps(() => onSelectSeat(seat.id))}
+              {...(onSelectSeat ? clickableProps(() => onSelectSeat(seat.id)) : {})}
               sx={{
                 width: 28,
                 height: 28,
@@ -75,16 +77,15 @@ export const PlayerSeatSelector: React.FC<PlayerSeatSelectorProps> = ({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                cursor: 'pointer',
+                cursor: onSelectSeat ? 'pointer' : 'default',
                 border: isCurrent ? '2.5px solid' : '1.5px solid',
                 borderColor: isCurrent ? 'text.primary' : 'divider',
                 boxShadow: isCurrent ? 'none' : '0 2px 4px rgba(0,0,0,0.4)',
                 transform: isCurrent ? 'scale(1.15)' : 'scale(1)',
                 transition: 'transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease',
-                ...onHover({
-                  transform: 'scale(1.2)',
-                  borderColor: 'text.primary',
-                }),
+                ...(onSelectSeat
+                  ? onHover({ transform: 'scale(1.2)', borderColor: 'text.primary' })
+                  : {}),
               }}
             >
               {isCurrent ? (
@@ -108,21 +109,23 @@ export const PlayerSeatSelector: React.FC<PlayerSeatSelectorProps> = ({
         );
       })}
 
-      <Tooltip title={t('games.tabletop.spectatorSeat')}>
-        <IconButton
-          size="small"
-          onClick={() => onSelectSeat(SPECTATOR_SEAT_ID)}
-          aria-pressed={isSpectatorSeat(currentSeatId)}
-          aria-label={t('games.tabletop.spectator')}
-          sx={{
-            p: 0.5,
-            color: isSpectatorSeat(currentSeatId) ? 'text.primary' : 'text.secondary',
-            border: isSpectatorSeat(currentSeatId) ? '2px solid' : '1px solid transparent',
-          }}
-        >
-          <VisibilityIcon sx={{ fontSize: 18 }} />
-        </IconButton>
-      </Tooltip>
+      {onSelectSeat && (
+        <Tooltip title={t('games.tabletop.spectatorSeat')}>
+          <IconButton
+            size="small"
+            onClick={() => onSelectSeat(SPECTATOR_SEAT_ID)}
+            aria-pressed={isSpectatorSeat(currentSeatId)}
+            aria-label={t('games.tabletop.spectator')}
+            sx={{
+              p: 0.5,
+              color: isSpectatorSeat(currentSeatId) ? 'text.primary' : 'text.secondary',
+              border: isSpectatorSeat(currentSeatId) ? '2px solid' : '1px solid transparent',
+            }}
+          >
+            <VisibilityIcon sx={{ fontSize: 18 }} />
+          </IconButton>
+        </Tooltip>
+      )}
 
       {onToggleHud && (
         <Tooltip title={t('games.tabletop.playerHud')}>

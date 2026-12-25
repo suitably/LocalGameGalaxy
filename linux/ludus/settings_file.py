@@ -25,13 +25,6 @@ def load_string(group, key, default=""):
         return default
 
 
-def load_bool(group, key, default=False):
-    try:
-        return _load().get_boolean(group, key)
-    except GLib.Error:
-        return default
-
-
 def _save(change):
     if demo.active():
         return  # the screenshots must not change the user's settings
@@ -43,7 +36,3 @@ def _save(change):
 
 def save_string(group, key, value):
     _save(lambda keys: keys.set_string(group, key, value))
-
-
-def save_bool(group, key, value):
-    _save(lambda keys: keys.set_boolean(group, key, value))

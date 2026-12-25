@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MqttMailboxService } from './MqttMailboxService';
 
 type Handler = (...args: unknown[]) => void;
@@ -65,7 +65,7 @@ vi.mock('mqtt', () => ({
   },
 }));
 
-type Msg = { kind: 'state' | 'ping'; n: number };
+type Msg = { kind: 'state' | 'view' | 'ping'; n: number };
 const A = 'wss://a.example/mqtt';
 const B = 'wss://b.example/mqtt';
 const TOPIC = 'lgg/fo/ch';
@@ -77,6 +77,7 @@ function device() {
     useCompression: false,
     keyFor: () => null,
     retain: (m) => m.kind === 'state',
+    newestOf: (m) => (m.kind === 'view' ? 'view' : null),
   });
   const listener = vi.fn();
   service.subscribe('ch', listener);
@@ -169,5 +170,108 @@ describe('MqttMailboxService broker failover', () => {
     expect([a.reconnects, b.reconnects]).toEqual([1, 0]);
     b.goOffline();
     expect(service.disconnectedSince).not.toBeNull();
+  });
+});
+
+describe('MqttMailboxService without internet (#1304)', () => {
+  const sentBy = (client: StubClient) =>
+    client.sent.map(({ wire }) => {
+      const { kind, n } = (JSON.parse(wire) as { payload: Msg }).payload;
+      return `${kind} ${n}`;
+    });
+
+  beforeEach(() => {
+    clients.length = 0;
+    vi.useFakeTimers();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('sends one state per topic after an hour offline, not everything that was said', async () => {
+    const { service, a, b } = device();
+    a.goOnline();
+    b.goOnline();
+    a.goOffline();
+    b.goOffline();
+    for (let n = 1; n <= 1200; n++) {
+      void service.publish('ch', { kind: 'ping', n });
+      void service.publish('ch', { kind: 'state', n });
+      void service.publish('ch', { kind: 'view', n });
+      await vi.advanceTimersByTimeAsync(3000);
+    }
+    await vi.advanceTimersByTimeAsync(10_000);
+    a.goOnline();
+    expect(sentBy(a)).toEqual(['state 1200', 'view 1200']);
+    b.goOnline();
+    expect(sentBy(b)).toEqual(['state 1200']);
+  });
+
+  it('sends what was published just before the first connection, in order', async () => {
+    const { service, a } = device();
+    const sent = [
+      service.publish('ch', { kind: 'ping', n: 1 }),
+      service.publish('ch', { kind: 'state', n: 2 }),
+      service.publish('ch', { kind: 'state', n: 3 }),
+      service.publish('ch', { kind: 'ping', n: 4 }),
+    ];
+    await vi.advanceTimersByTimeAsync(9000);
+    a.goOnline();
+    expect(sentBy(a)).toEqual(['ping 1', 'state 3', 'ping 4']);
+    expect(await Promise.all(sent)).toEqual([true, false, true, true]);
+  });
+
+  it('answers the sender after a short time and still sends the state later', async () => {
+    const { service, a } = device();
+    const state = service.publish('ch', { kind: 'state', n: 1 });
+    const ping = service.publish('ch', { kind: 'ping', n: 2 });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await Promise.all([state, ping])).toEqual([false, false]);
+    a.goOnline();
+    expect(sentBy(a)).toEqual(['state 1']);
+  });
+
+  it('tells once per outage that a broker is back', () => {
+    const { service, a, b } = device();
+    const back = vi.fn();
+    service.onBack(back);
+    a.goOnline();
+    b.goOnline();
+    // One broker left, and a failed attempt to reach the other.
+    a.goOffline();
+    a.goOffline();
+    a.goOnline();
+    expect(back).not.toHaveBeenCalled();
+    a.goOffline();
+    b.goOffline();
+    a.goOffline();
+    a.goOnline();
+    b.goOnline();
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells it after the first connection only if messages were dropped before', async () => {
+    const { service, a } = device();
+    const back = vi.fn();
+    const stop = service.onBack(back);
+    void service.publish('ch', { kind: 'state', n: 1 });
+    void service.publish('ch', { kind: 'ping', n: 2 });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(back).not.toHaveBeenCalled();
+    a.goOnline();
+    expect(back).toHaveBeenCalledTimes(1);
+    stop();
+    a.goOffline();
+    a.goOnline();
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not follow a new state with an older one missed before', async () => {
+    const { service, a } = device();
+    void service.publish('ch', { kind: 'state', n: 1 });
+    await vi.advanceTimersByTimeAsync(0);
+    // mqtt.js is connected a moment before it says so.
+    a.connected = true;
+    await service.publish('ch', { kind: 'state', n: 2 });
+    a.goOnline();
+    expect(sentBy(a)).toEqual(['state 2']);
   });
 });

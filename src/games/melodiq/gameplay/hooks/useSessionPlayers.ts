@@ -36,9 +36,11 @@ interface UseSessionPlayersProps {
   onExit: () => void;
   audioRef: RefObject<HTMLAudioElement | null>;
   vocalsRef?: RefObject<HTMLAudioElement | null>;
-  videoRef: RefObject<HTMLVideoElement | null>;
+  seekVideo: (songTimeSec: number) => void;
   activeSessionOverride?: MelodiqParticipant[] | null;
   role: SessionRole;
+  /** The song's `#START`. */
+  startSec: number;
 }
 
 /** Owns the session's `players`; roster sync, phone messages and song info are delegated. */
@@ -51,9 +53,10 @@ export function useSessionPlayers({
   onExit,
   audioRef,
   vocalsRef,
-  videoRef,
+  seekVideo,
   activeSessionOverride,
   role,
+  startSec,
 }: UseSessionPlayersProps) {
   const [players, setPlayers] = useState(() => buildSessionPlayers(activeSessionOverride));
   const playersRef = useRef<PlayerRuntime[]>(players);
@@ -94,8 +97,9 @@ export function useSessionPlayers({
     onExit,
     audioRef,
     vocalsRef,
-    videoRef,
+    seekVideo,
     activeSessionOverride,
+    startSec,
   });
   useBroadcastSongInfo({ manager, parsedSong, song, players });
 
