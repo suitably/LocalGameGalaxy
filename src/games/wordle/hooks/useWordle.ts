@@ -75,12 +75,21 @@ export function useWordle(
   useEffect(() => {
     if (state.mode === 'daily') {
       saveDailyGameState(language, state.dateKey, {
+        targetWord: state.targetWord,
         guesses: state.guesses,
         evaluations: state.evaluations,
         status: state.status,
       });
     }
-  }, [state.guesses, state.evaluations, state.status, state.mode, state.dateKey, language]);
+  }, [
+    state.targetWord,
+    state.guesses,
+    state.evaluations,
+    state.status,
+    state.mode,
+    state.dateKey,
+    language,
+  ]);
 
   // Save stats to storage whenever stats change
   useEffect(() => {

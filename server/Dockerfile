@@ -44,6 +44,9 @@ RUN pip3 install --no-cache-dir --break-system-packages yt-dlp
 
 WORKDIR /app
 
+# Licence text of the project (AGPL §4/§6); server/LICENSE is a copy of the root file
+COPY LICENSE ./
+
 # Node production dependencies
 COPY package*.json ./
 RUN npm ci --omit=dev && npm cache clean --force
