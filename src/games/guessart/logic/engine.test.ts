@@ -308,9 +308,7 @@ describe('requestHint', () => {
     expect(third.round?.hintLevel).toBe(2);
   });
 
-  // Suspected bug: toRoundPayload always replaces hintLetters with the full letter set from
-  // resolveHintArtifacts, so the payload exposes letters already at hint level 1.
-  it.fails('the round payload exposes no hint letters before hint level 2', async () => {
+  it('the round payload exposes no hint letters before hint level 2', async () => {
     const { game } = await startGuessing();
     const first = await LocalGameEngine.requestHint(game.id);
     expect(first.round?.hintLetters).toEqual([]);
