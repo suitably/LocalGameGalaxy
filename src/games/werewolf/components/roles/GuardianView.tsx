@@ -1,7 +1,7 @@
 import React from 'react';
-import ShieldIcon from '@mui/icons-material/ShieldRounded';
 import { useTranslation } from 'react-i18next';
 import { PlayerSelectionView } from '../PlayerSelectionView';
+import { RoleHeroIcon } from '../RoleIcon';
 import type { Player, NightAction } from '../../logic/types';
 
 interface RoleViewProps {
@@ -21,7 +21,7 @@ export const GuardianView: React.FC<RoleViewProps> = ({
   return (
     <PlayerSelectionView
       title={t('games.werewolf.roles.GUARDIAN')}
-      icon={<ShieldIcon sx={{ fontSize: 60 }} />}
+      icon={<RoleHeroIcon role="GUARDIAN" />}
       instruction={instruction || t('games.werewolf.ui.guardian.instruction')}
       players={players.filter((p) => p.isAlive)}
       onSelect={(id) => onAction({ type: 'PROTECT', targetId: id })}
