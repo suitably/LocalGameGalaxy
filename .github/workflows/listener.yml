@@ -30,6 +30,9 @@ jobs:
       - name: Test
         # -v shows whether the IPv6 tests ran or were skipped.
         run: go test -race -count=1 -v ./...
+      # Known vulnerabilities in the Go modules and standard library the code reaches (#1486).
+      - name: Vulnerability check (govulncheck)
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
       - name: Build (linux x64/arm64, Windows x64, macOS x64)
         run: |
           for arch in amd64 arm64; do
