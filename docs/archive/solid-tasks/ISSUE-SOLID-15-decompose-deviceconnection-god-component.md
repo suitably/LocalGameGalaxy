@@ -1,4 +1,5 @@
 ---
+type: Issue Specification
 title: '[Refactor][SRP] Decompose DeviceConnection.tsx God Component into focused sub-components'
 labels: ['refactoring', 'srp', 'react', 'connection', 'priority:medium']
 assignees: []

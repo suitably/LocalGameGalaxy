@@ -1,4 +1,5 @@
 ---
+type: Issue Specification
 title: '[Refactor][DRY] Extract turn player calculation logic in GuessArt'
 labels: ['refactoring', 'dry', 'guessart', 'priority:medium']
 assignees: []

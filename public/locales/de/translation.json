@@ -2634,6 +2634,9 @@
       "refresh": "Geräte aktualisieren",
       "hint_enable": "Aktiviere hier die echten Mikrofone, die beim Singen verwendet werden dürfen. Webcams oder ungenutzte Anschlüsse solltest du deaktiviert lassen.",
       "hint_order": "Das erste aktivierte Mikrofon bekommt Spieler 1, das zweite Spieler 2 usw.",
+      "mic_denied": "Der Browser erlaubt das Mikrofon nicht. Erlaube es in den Website-Einstellungen des Browsers und aktualisiere dann die Geräte.",
+      "mic_unavailable": "Auf diesem Gerät konnte kein Mikrofon geöffnet werden. Schließe eines an und aktualisiere dann die Geräte.",
+      "no_devices": "Kein Mikrofon gefunden.",
       "unknown_device": "Unbekanntes Audiogerät",
       "disabled": "Deaktiviert",
       "active": "Aktiv (zugewiesen an lokalen Spieler {{n}})",
@@ -2908,6 +2911,8 @@
     "scan_to_join": "QR scannen, um anderem Host beizutreten"
   },
   "signaling": {
+    "add_invalid": "Gib eine Adresse ein, die mit ws:// oder wss:// beginnt, z. B. wss://tracker.example.org",
+    "add_duplicate": "Diese Adresse steht schon in der Liste.",
     "use_address": "{{address}} verwenden",
     "address_label": "Serveradresse",
     "title": "Verbindungsserver",

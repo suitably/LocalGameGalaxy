@@ -30,6 +30,8 @@ describe('useTrackerConfig', () => {
     expect(seen.host.activeTrackerUrls).toContain('wss://mine.example');
 
     act(() => seen.settings.addTrackerUrl('wss://new.example'));
+    act(() => expect(seen.settings.addTrackerUrl('wss://new.example')).toBe('duplicate'));
+    act(() => expect(seen.settings.addTrackerUrl('new.example:8000')).toBe('invalid'));
     expect(seen.host.activeTrackerUrls).toContain('wss://new.example');
     act(() => seen.settings.toggleTrackerActive('wss://mine.example', false));
     expect(seen.host.activeTrackerUrls).not.toContain('wss://mine.example');
