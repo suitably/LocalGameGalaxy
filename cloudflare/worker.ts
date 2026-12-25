@@ -64,6 +64,25 @@ export function isProxyImageHost(hostname: string): boolean {
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
+/**
+ * The body of `res`, cut off with an error once more than `limit` bytes came. `Content-Length` can be
+ * missing (chunked) or name the compressed size, so only counting holds the limit.
+ */
+function limitedBody(res: Response, limit: number): ReadableStream<Uint8Array> | null {
+  let received = 0;
+  const counter = new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, controller) {
+      received += chunk.byteLength;
+      if (received > limit) controller.error(new Error(`upstream sent more than ${limit} bytes`));
+      else controller.enqueue(chunk);
+    },
+  });
+  return res.body?.pipeThrough(counter) ?? null;
+}
+
+const announcesMoreThan = (res: Response, limit: number): boolean =>
+  Number(res.headers.get('Content-Length') || 0) > limit;
+
 async function workshopDetails(request: Request): Promise<Response> {
   const form = new URLSearchParams(await request.text());
   const id = form.get('publishedfileids[0]') || '';
@@ -92,10 +111,10 @@ async function workshopFile(url: URL): Promise<Response> {
   if (!isSteamFileHost(target.hostname)) return json(403, { error: 'host not allowed' });
   target.protocol = 'https:';
   const res = await fetch(target.toString());
-  const length = Number(res.headers.get('Content-Length') || 0);
-  if (length > MAX_FILE_BYTES) return json(413, { error: 'file too large' });
-  return new Response(res.body, {
-    status: res.status,
+  if (!res.ok) return json(502, { error: `upstream ${res.status}` });
+  if (announcesMoreThan(res, MAX_FILE_BYTES)) return json(413, { error: 'file too large' });
+  return new Response(limitedBody(res, MAX_FILE_BYTES), {
+    status: 200,
     headers: { 'Content-Type': res.headers.get('Content-Type') || 'application/octet-stream' },
   });
 }
@@ -115,9 +134,8 @@ async function proxyImage(url: URL): Promise<Response> {
   if (!res.ok) return json(502, { error: `upstream ${res.status}` });
   const type = res.headers.get('Content-Type') || '';
   if (!type.toLowerCase().startsWith('image/')) return json(415, { error: 'not an image' });
-  const length = Number(res.headers.get('Content-Length') || 0);
-  if (length > MAX_IMAGE_BYTES) return json(413, { error: 'image too large' });
-  return new Response(res.body, {
+  if (announcesMoreThan(res, MAX_IMAGE_BYTES)) return json(413, { error: 'image too large' });
+  return new Response(limitedBody(res, MAX_IMAGE_BYTES), {
     status: 200,
     headers: { 'Content-Type': type, 'Cache-Control': 'public, max-age=604800' },
   });

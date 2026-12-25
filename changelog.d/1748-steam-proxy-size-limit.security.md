@@ -1,0 +1,1 @@
+- **Cloudflare worker: the size limit of the Steam proxy always holds** (#1748): `/api/steam/file` (60 MB) and `/api/steam/image` (25 MB) count the bytes they pass on and break off above the limit, also when the upstream sends no `Content-Length`. An error answer of the file host becomes `502` instead of being passed on.
