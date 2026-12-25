@@ -23,7 +23,7 @@ const LATENCY_MS = 100;
 type Handler = (...args: unknown[]) => void;
 
 class FakeMqttClient {
-  readonly connected: boolean;
+  connected: boolean;
   private handlers = new Map<string, Handler[]>();
 
   constructor(connected: boolean) {
@@ -58,7 +58,7 @@ class FakeMqttClient {
   }
   /** Passes a message on, if this client subscribed to its topic. */
   receive({ topic, payload }: BrokerMessage): void {
-    if (!this.topics.has(topic)) return;
+    if (!this.connected || !this.topics.has(topic)) return;
     setTimeout(() => this.emit('message', topic, wire(payload)), fakeBroker.latencyMs);
   }
   publish(topic: string, payload: string, opts: { retain?: boolean }, cb?: (err?: Error) => void) {
@@ -67,6 +67,12 @@ class FakeMqttClient {
     cb?.();
     if (fakeBroker.live) for (const client of fakeBroker.clients) client.receive(message);
     return this;
+  }
+  /** Cuts or restores the internet of this device; the broker forgets who was gone. */
+  setOnline(online: boolean): void {
+    this.connected = online;
+    if (!online) this.topics.clear();
+    this.emit(online ? 'connect' : 'close');
   }
   emit(event: string, ...args: unknown[]): void {
     for (const handler of this.handlers.get(event) ?? []) handler(...args);
@@ -88,6 +94,10 @@ export const fakeBroker = {
   },
   on(topic: string): BrokerMessage[] {
     return this.published.filter((m) => m.topic === topic);
+  },
+  /** Cuts or restores the internet of every device. */
+  setOnline(online: boolean): void {
+    for (const client of this.clients) client.setOnline(online);
   },
   /** Delivers a raw payload on `topic` to every client, as the broker would. */
   deliver(topic: string, payload: string): void {

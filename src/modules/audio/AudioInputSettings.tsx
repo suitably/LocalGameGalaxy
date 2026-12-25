@@ -188,6 +188,11 @@ export const AudioInputSettings: React.FC = () => {
                       if (e.key === 'Enter') saveName(d.deviceId);
                     }}
                     autoFocus
+                    slotProps={{
+                      htmlInput: {
+                        'aria-label': `${t('settings.audio.rename_device')}: ${displayName}`,
+                      },
+                    }}
                   />
                   <IconButton onClick={() => saveName(d.deviceId)} aria-label={t('common.save')}>
                     <CheckIcon />

@@ -1,0 +1,1 @@
+- **Saved games: a storage call can no longer wait for ever** (#1613): `runWithStores` missed the end of its transaction when the callback finished after it. The shared IndexedDB helper now has tests against `fake-indexeddb`.

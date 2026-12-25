@@ -1,0 +1,1 @@
+- **Melodiq: one library request per finished download** (#1447): the download sync uses the list the reload just delivered instead of requesting `/api/songs` again; the swapped-in song is now the same entry the library shows.

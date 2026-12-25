@@ -19,7 +19,7 @@ interface SongActionDialogsProps {
   handleSelectSong: (song: SongMeta, forcePlay?: boolean) => void;
   addNext: (song: SongMeta) => void;
   addToQueue: (song: SongMeta) => void;
-  refreshSongs: () => Promise<void>;
+  refreshSongs: () => Promise<unknown>;
 
   setFeedbackMessage: (msg: string | null) => void;
   isClient?: boolean;

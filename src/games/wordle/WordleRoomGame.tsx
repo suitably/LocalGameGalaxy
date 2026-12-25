@@ -45,7 +45,7 @@ export const WordleRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
   );
 
   return (
-    <GameLayout maxWidth="sm">
+    <GameLayout dense maxWidth="sm">
       <Box sx={{ py: 2 }}>
         <PartyRoomNotices roomId={roomId} hostId={view.hostId} />
         <PartyRoomScoreboard

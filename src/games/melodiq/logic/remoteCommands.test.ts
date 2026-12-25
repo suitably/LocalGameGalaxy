@@ -85,6 +85,7 @@ describe('handleRemoteCommandEvent', () => {
     // what the phone's calibrator sends
     handleRemoteCommandEvent(cmd('CALIBRATE_PLAY_BEEP'), deps);
     expect(deps.playCalibrationBeep).toHaveBeenCalledTimes(2);
+    expect(deps.playCalibrationBeep).toHaveBeenCalledWith(cmd('CALIBRATE_BEEP').from);
     expect(deps.forward).not.toHaveBeenCalled();
   });
 

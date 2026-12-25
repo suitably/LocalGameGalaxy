@@ -7,7 +7,7 @@ import { useMemo } from 'react';
 import type { TabletopWidget } from '../logic/types';
 import type { TransformState } from './useTabletopEngine';
 
-const CULL_MARGIN_PX = 200; // Puffer: 200px über Viewport-Rand hinaus rendern
+const CULL_MARGIN_PX = 200; // Margin: render 200px beyond the viewport edge
 
 export function useViewportCulling(
   widgets: Record<string, TabletopWidget>,
