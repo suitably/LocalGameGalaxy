@@ -1667,6 +1667,7 @@
       "export_json": "Export as .json",
       "confirm_delete_title": "Delete game?",
       "confirm_delete_message": "Do you really want to permanently delete \"{{name}}\" from your storage?",
+      "confirm_delete_device_message": "Do you really want to permanently delete \"{{name}}\" from this device? Its save games and running tables on this device are deleted too.",
       "importing": "Importing game...",
       "dropzone_title": "Drop game file or folder here",
       "dropzone_formats": "Supports .pcio, .json, or whole game folders with assets/",

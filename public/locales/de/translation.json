@@ -1667,6 +1667,7 @@
       "export_json": "Als .json exportieren",
       "confirm_delete_title": "Spiel löschen?",
       "confirm_delete_message": "Möchtest du \"{{name}}\" wirklich unwiderruflich aus deinem Speicher löschen?",
+      "confirm_delete_device_message": "Möchtest du \"{{name}}\" wirklich unwiderruflich von diesem Gerät löschen? Spielstände und laufende Tische dieses Spiels auf diesem Gerät gehen mit verloren.",
       "importing": "Importiere Spiel...",
       "dropzone_title": "Spieldatei oder Ordner hier ablegen",
       "dropzone_formats": "Unterstützt .pcio, .json oder ganze Spielordner mit assets/",
