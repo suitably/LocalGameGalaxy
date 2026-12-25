@@ -59,3 +59,12 @@ export const replacedExcalidrawChromeSx = (sketching: boolean) =>
       '& .excalidraw .App-bottom-bar .Island': { bgcolor: 'transparent', boxShadow: 'none' },
     }),
   }) satisfies SxProps<Theme>;
+
+/**
+ * Bigger icons in Excalidraw's own toolbar, for fingers. `!important` beats Excalidraw's size
+ * classes; selectors checked against @excalidraw/excalidraw 0.18.
+ */
+export const excalidrawToolIconSx = {
+  '& .excalidraw .ToolIcon__icon': { width: '2rem !important', height: '2rem !important' },
+  '& .excalidraw .ToolIcon__icon svg': { width: '100% !important', height: '100% !important' },
+} satisfies SxProps<Theme>;
