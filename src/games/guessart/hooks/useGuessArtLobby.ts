@@ -61,11 +61,14 @@ export const useGuessArtLobby = () => {
         const isOpen = guessArtNotificationService.getActiveScreenGameId() === gameId;
         if (importResult.ahead && !isOpen) guessArtPublisher.request(gameId);
         if (importResult.updated) {
-          await guessArtNotificationService.notifyAfterRemoteImport(
-            importResult,
-            timestamp,
-            guessArtNotificationService.getActiveScreenGameId(),
-          );
+          // Not awaited: without a service worker it may never end, and the next state waits (#1489).
+          guessArtNotificationService
+            .notifyAfterRemoteImport(
+              importResult,
+              timestamp,
+              guessArtNotificationService.getActiveScreenGameId(),
+            )
+            .catch((err) => console.warn('[useGuessArtLobby] Notification failed:', err));
         }
 
         const games = await LocalGameEngine.listGames();

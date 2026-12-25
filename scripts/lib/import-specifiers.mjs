@@ -110,7 +110,8 @@ function scan(source) {
       i++;
       continue;
     }
-    if (c === '/' && source[i + 1] === '/') {
+    // `://` is a URL in JSX text, not a comment.
+    if (c === '/' && source[i + 1] === '/' && source[i - 1] !== ':') {
       while (i < source.length && source[i] !== '\n') chars[i++] = ' ';
       continue;
     }
@@ -144,6 +145,15 @@ function scan(source) {
     i++;
   }
   return { code: chars.join(''), inString };
+}
+
+/**
+ * The source with every comment (block, line and trailing) replaced by spaces; newlines are kept,
+ * so offsets and line numbers stay valid. `/*` or `//` inside a string, template or regex literal
+ * is not a comment. The gate scripts match their rules against this.
+ */
+export function blankComments(source) {
+  return scan(source).code;
 }
 
 /**

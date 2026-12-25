@@ -6,6 +6,7 @@ import {
   deleteTemplate,
   getSave,
   listSaves,
+  moveSave,
   normalizeSaveName,
   suggestFreeName,
   writeSave,
@@ -44,6 +45,13 @@ interface SaveBody {
   json: string;
 }
 
+/** The trimmed `gameId` of a request body; null when it is missing or too long. */
+function readGameId(body: unknown): string | null {
+  const raw = (body as Record<string, unknown> | null)?.gameId;
+  const gameId = typeof raw === 'string' ? raw.trim() : '';
+  return gameId && gameId.length <= 200 ? gameId : null;
+}
+
 /** Validates `{ name, gameId, game }`; returns an error text on failure. */
 function parseSaveBody(body: unknown): SaveBody | string {
   const parsed = parseGameBody(body);
@@ -52,15 +60,19 @@ function parseSaveBody(body: unknown): SaveBody | string {
   const name = typeof b.name === 'string' ? b.name.trim() : '';
   if (!name) return 'name is required';
   if (name.length > MAX_NAME_LENGTH) return 'name is too long';
-  const gameId = typeof b.gameId === 'string' ? b.gameId.trim() : '';
-  if (!gameId || gameId.length > 200) return 'gameId is required';
+  const gameId = readGameId(body);
+  if (!gameId) return 'gameId is required';
   return { name, gameId, json: parsed.json };
 }
 
 const saveLockKey = (gameId: string) => `tabletop-save:${gameId}`;
 
 /** 409 with a free alternative when another save of this game already uses the name. */
-async function nameConflict(c: Context<HonoEnv>, save: SaveBody, exceptId?: string) {
+async function nameConflict(
+  c: Context<HonoEnv>,
+  save: Pick<SaveBody, 'gameId' | 'name'>,
+  exceptId?: string,
+) {
   const others = (await listSaves(save.gameId)).filter((s) => s.id !== exceptId);
   const wanted = normalizeSaveName(save.name);
   if (!others.some((s) => normalizeSaveName(s.name) === wanted)) return null;
@@ -138,6 +150,29 @@ tabletopSavesRouter.put('/api/tabletop/saves/:id', async (c) => {
       return c.json(toClient(c, meta));
     } catch (e: unknown) {
       return c.json({ error: `Failed to save table state: ${errorText(e)}` }, 500);
+    }
+  });
+});
+
+// PUT /api/tabletop/saves/:id/game-id — files one's own save under another game ({ gameId }), #1356
+tabletopSavesRouter.put('/api/tabletop/saves/:id/game-id', async (c) => {
+  if (!permissionsOf(c).saveStates) {
+    return c.json({ error: 'Permission denied: saving table states not allowed' }, 403);
+  }
+  const gameId = readGameId(await c.req.json().catch(() => null));
+  if (!gameId) return c.json({ error: 'gameId is required' }, 400);
+  return withKeyLock(saveLockKey(gameId), async () => {
+    const existing = await getSave(c.req.param('id'));
+    if (!existing) return c.json({ error: 'Save not found' }, 404);
+    if (existing.ownerId !== getRequester(c).id) {
+      return c.json({ error: 'Permission denied: this save belongs to another user' }, 403);
+    }
+    const conflict = await nameConflict(c, { gameId, name: existing.name }, existing.id);
+    if (conflict) return conflict;
+    try {
+      return c.json(toClient(c, await moveSave(existing, gameId)));
+    } catch (e: unknown) {
+      return c.json({ error: `Failed to move table state: ${errorText(e)}` }, 500);
     }
   });
 });
