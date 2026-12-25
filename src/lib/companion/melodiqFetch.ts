@@ -28,7 +28,10 @@ export const melodiqFetchDirect = async <T = any>(
       data = text;
     }
 
-    if (!res.ok) throw new CompanionRequestError(res.status, data?.error || data?.message);
+    if (!res.ok) {
+      const reason = data?.error || data?.message;
+      throw new CompanionRequestError(res.status, reason, undefined, data?.code);
+    }
     return data;
   });
 };

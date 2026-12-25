@@ -95,10 +95,16 @@ export const handleInfect: Handler<'INFECT'> = (draft, nightAction, _role, state
 
   draft.players = draft.players.map((p) => {
     if (p.id === infectedTargetId) {
+      // Uses are counted by position in the old role's abilities; they mean nothing in the new one
       return {
         ...p,
         role: 'WEREWOLF',
-        powerState: { ...p.powerState, isInfected: true, isDeadSoon: false },
+        powerState: {
+          ...p.powerState,
+          abilityUses: undefined,
+          isInfected: true,
+          isDeadSoon: false,
+        },
       };
     }
     if (collateralVictimIds.includes(p.id)) {
