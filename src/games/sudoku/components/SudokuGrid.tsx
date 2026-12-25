@@ -25,7 +25,7 @@ interface SudokuGridProps {
   fitHeight?: boolean;
 }
 
-export const SudokuGrid: React.FC<SudokuGridProps> = ({
+const SudokuGridView: React.FC<SudokuGridProps> = ({
   grid,
   selectedCell,
   onSelectCell,
@@ -81,7 +81,6 @@ export const SudokuGrid: React.FC<SudokuGridProps> = ({
         border: (theme) => `3px solid ${theme.palette.secondary.main}`,
         borderRadius: 2,
         overflow: 'hidden',
-        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.4)',
         userSelect: 'none',
         position: 'relative',
       }}
@@ -231,3 +230,6 @@ export const SudokuGrid: React.FC<SudokuGridProps> = ({
     </Box>
   );
 };
+
+/** Memoized: the timer re-renders the page every second. */
+export const SudokuGrid = React.memo(SudokuGridView);

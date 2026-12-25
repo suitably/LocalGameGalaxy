@@ -10,6 +10,7 @@ import { songLibraryRouter } from './routes/songLibrary';
 import { songFilesRouter } from './routes/songFiles';
 import { notesMigrationRouter } from './routes/notesMigration';
 import { initialScan } from './services/scanner';
+import { persistJobs } from './services/jobStore';
 import { migrateNotesPiecesOnce } from './services/notesMigration';
 import { restoreJobQueues } from './services/queueManager';
 
@@ -72,4 +73,7 @@ export const melodiqPlugin: GalaxyPlugin = {
         console.warn('[Notes] Library migration failed:', e instanceof Error ? e.message : e),
       );
   },
+
+  // running jobs are saved as running, so the next start runs them again
+  destroy: () => persistJobs(),
 };

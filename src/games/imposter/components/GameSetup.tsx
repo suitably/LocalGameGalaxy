@@ -6,14 +6,14 @@ import {
   FormControlLabel,
   FormGroup,
   InputAdornment,
-  Paper,
+  Card,
   TextField,
   Typography,
 } from '@mui/material';
 import RestoreIcon from '@mui/icons-material/RestoreRounded';
 import { useTranslation } from 'react-i18next';
 import type { DbCategory } from '../logic/types';
-import { PlayerManagerCard } from '../../../modules/player-management';
+import { PlayerManagerCard, SETUP_CARD_PADDING } from '../../../modules/player-management';
 import { useImposterSetupState, type ImposterStartOptions } from '../hooks/useImposterSetupState';
 import { StartGameBar } from '../../../components/games/StartGameBar';
 
@@ -52,8 +52,8 @@ export const GameSetup: React.FC<GameSetupProps> = ({
         />
       )}
 
-      <Paper variant="outlined" sx={{ p: 4, mb: 4, borderRadius: 2 }}>
-        <Typography variant="h6" fontWeight={700} gutterBottom>
+      <Card variant="outlined" sx={{ p: SETUP_CARD_PADDING, mb: 4 }}>
+        <Typography variant="h6" gutterBottom>
           {t('games.imposter.setup.title')}
         </Typography>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -132,7 +132,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
             </Box>
           </Box>
         </Box>
-      </Paper>
+      </Card>
 
       <StartGameBar
         label={t('common.start')}

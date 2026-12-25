@@ -123,7 +123,6 @@ export const KnisterNumberPickerModal: React.FC<KnisterNumberPickerModalProps> =
                   color: isSeven ? 'warning.main' : 'text.primary',
                   border: '1.5px solid',
                   borderColor: isSeven ? 'warning.main' : 'divider',
-                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.25)',
                   transition: transitionOf([
                     'background-color',
                     'color',

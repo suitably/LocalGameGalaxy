@@ -4,7 +4,7 @@
  * baselined per file in scripts/media-query-baselines.json and may only go down.
  * Pure string functions so they can be unit-tested; the ratchet wiring lives in check-architecture.mjs.
  */
-import { stripComments } from './header-rules.mjs';
+import { blankComments } from './import-specifiers.mjs';
 
 /** @returns {boolean} true for non-test `.ts`/`.tsx` files under src/ outside src/hooks/ */
 export function isMediaQueryCheckedFile(relPath) {
@@ -26,7 +26,7 @@ const ALIAS_PATTERNS = [
  * @returns {number} calls of `useMediaQuery` (also under another name) and `matchMedia` outside comments
  */
 export function countRawMediaQueries(source) {
-  const code = stripComments(source);
+  const code = blankComments(source);
   const names = new Set(['useMediaQuery', 'matchMedia']);
   for (const pattern of ALIAS_PATTERNS) {
     for (const m of code.matchAll(pattern)) names.add(m[1]);

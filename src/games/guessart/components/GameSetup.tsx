@@ -16,7 +16,7 @@ import MenuBookRoundedIcon from '@mui/icons-material/MenuBookRounded';
 import PhoneIphoneRoundedIcon from '@mui/icons-material/PhoneIphoneRounded';
 import { useTranslation } from 'react-i18next';
 import { ActiveGamesList } from './ActiveGamesList';
-import { PlayerManagerCard } from '../../../modules/player-management';
+import { PlayerManagerCard, SETUP_CARD_PADDING } from '../../../modules/player-management';
 import { PlayModeCard } from './PlayModeCard';
 import type { GuessArtGameRecord } from '../logic/types';
 import type { LobbyPlayerItem } from '../hooks/useGuessArtLobby';
@@ -103,7 +103,6 @@ export const GameSetup: React.FC<GameSetupProps> = ({
         <Card
           variant="outlined"
           sx={{
-            borderRadius: 3,
             bgcolor: (theme) => alpha(theme.palette.piece.pink, 0.08),
             border: 1,
             borderColor: (theme) => alpha(theme.palette.piece.pink, 0.4),
@@ -160,9 +159,9 @@ export const GameSetup: React.FC<GameSetupProps> = ({
       />
 
       {/* Game Options Card */}
-      <Card sx={{ borderRadius: 3, boxShadow: 0 }}>
-        <CardContent sx={{ p: 3 }}>
-          <Typography variant="h6" fontWeight={700} gutterBottom>
+      <Card sx={{ boxShadow: 0 }}>
+        <CardContent sx={{ p: SETUP_CARD_PADDING }}>
+          <Typography variant="h6" gutterBottom>
             {t('guessart.optionsTitle')}
           </Typography>
 
