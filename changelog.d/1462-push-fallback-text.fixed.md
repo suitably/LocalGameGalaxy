@@ -1,0 +1,1 @@
+- **Notifications without a readable text name no wrong game** (#1462): they say "Nexumia" and "It's your turn!" in the language of the browser instead of "GuessArt" in German.

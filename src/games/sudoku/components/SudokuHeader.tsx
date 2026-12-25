@@ -8,6 +8,7 @@ import { alpha, Box, Typography, IconButton, Button, ButtonGroup, Stack } from '
 import PauseCircleOutlineRoundedIcon from '@mui/icons-material/PauseCircleOutlineRounded';
 import PlayCircleOutlineRoundedIcon from '@mui/icons-material/PlayCircleOutlineRounded';
 import { useTranslation } from 'react-i18next';
+import { HiddenStatus } from '../../../components/feedback/HiddenStatus';
 import type { SudokuDifficulty } from '../logic/types';
 import { scoreText } from '../../../lib/themeTokens';
 import { formatClock } from '../../../lib/utils/formatClock';
@@ -58,6 +59,10 @@ export const SudokuHeader: React.FC<SudokuHeaderProps> = ({
           </Button>
         ))}
       </ButtonGroup>
+
+      <HiddenStatus>
+        {mistakes > 0 && t('sudoku.wrong_announcement', { mistakes, max: maxMistakes })}
+      </HiddenStatus>
 
       {/* Live Status Bar */}
       <Stack

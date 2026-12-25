@@ -32,7 +32,6 @@ export function useStoryJoinLink(
   };
 
   useGameJoinUrl<StoryGameSnapshot>({
-    defaultHashPath: '#/games/storyteller',
     onSnapshotLoaded: async (snapshot, params) => {
       if (!snapshot?.game) return;
       const imported = await LocalStoryEngine.importSnapshot(snapshot);

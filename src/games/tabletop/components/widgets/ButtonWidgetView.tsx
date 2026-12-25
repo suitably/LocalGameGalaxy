@@ -8,6 +8,7 @@ import React from 'react';
 import { Box, Tooltip } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { ButtonWidget } from '../../logic/types';
+import { buttonLabelColor } from '../../logic/buttonLabelColor';
 
 interface ButtonWidgetViewProps {
   widget: ButtonWidget;
@@ -48,7 +49,7 @@ export const ButtonWidgetView: React.FC<ButtonWidgetViewProps> = ({
         height: widget.height,
         zIndex: widget.zIndex + (isDragging ? 100 : 0),
         bgcolor: widget.color || 'primary.main',
-        color: 'common.white',
+        color: widget.color ? buttonLabelColor(widget.color) : 'primary.contrastText',
         borderRadius: 2,
         boxShadow: 4,
         display: 'flex',
