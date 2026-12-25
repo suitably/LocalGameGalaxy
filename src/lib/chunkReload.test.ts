@@ -42,7 +42,14 @@ describe('reloadOnceForChunkError', () => {
 
   it('leaves the app alone while offline and reloads once connected (#1718)', () => {
     const reload = vi.fn();
-    vi.stubGlobal('window', { location: { reload } });
+    const stored = new Map<string, string>();
+    const sessionStorage = {
+      getItem: (key: string) => stored.get(key) ?? null,
+      setItem: (key: string, value: string) => void stored.set(key, value),
+    };
+    // The guard must be storable, otherwise nothing reloads (#1460).
+    vi.stubGlobal('sessionStorage', sessionStorage);
+    vi.stubGlobal('window', { location: { reload }, sessionStorage });
     vi.stubGlobal('navigator', { onLine: false });
     expect(reloadOnceForChunkError(1000)).toBe(false);
     expect(reload).not.toHaveBeenCalled();
