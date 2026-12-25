@@ -4104,6 +4104,7 @@
     "intro": "Öffne auf dem Host-Handy das Spiel und wähle „Auf TV zeigen“. Gib unter „Nexumia-App auf dem TV“ diesen Code ein oder scanne den QR-Code.",
     "codeLabel": "Kopplungscode",
     "waiting": "Warte auf das Host-Handy…",
+    "offline": "Dieser Fernseher erreicht den Kopplungsdienst nicht. Prüfe seine Internetverbindung; danach funktioniert der Code.",
     "newCode": "Neuer Code",
     "openHub": "Spiele-Hub öffnen"
   },
