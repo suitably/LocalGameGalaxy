@@ -64,6 +64,8 @@ Guest ↔ listener (data channel):
 
 A guest that is not admitted within 20 s, or whose hello the host page rejects, is closed. A closed guest's ICE user name is ignored for 60 s (browsers keep sending STUN).
 
+A guest that falls silent (Wi-Fi gap, phone asleep) keeps its place for about 35 s: ICE's "disconnected" after 10 s can recover and is ignored, "failed" 25 s later ends the connection.
+
 Host page ↔ listener (WebSocket `ws://127.0.0.1:<control port>/host?token=<host token>`, JSON frames):
 
 | Direction       | Frame                                       | Meaning                                                                                 |

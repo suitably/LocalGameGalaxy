@@ -272,7 +272,9 @@ func (a *Acceptor) accept(hostName, guestName, guestPwd string, from netip.AddrP
 		})
 	}
 	pc.OnConnectionStateChange(func(s webrtc.PeerConnectionState) {
-		if s == webrtc.PeerConnectionStateFailed || s == webrtc.PeerConnectionStateClosed || s == webrtc.PeerConnectionStateDisconnected {
+		// "disconnected" (10 s without a packet) can recover, as in the web app; ICE
+		// reports "failed" after another 25 s.
+		if s == webrtc.PeerConnectionStateFailed || s == webrtc.PeerConnectionStateClosed {
 			end()
 		}
 	})
