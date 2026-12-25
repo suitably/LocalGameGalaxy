@@ -47,6 +47,7 @@ npm run preview    # serve dist/ locally
   - **TV views (Melodiq `/games/melodiq/tv`, tabletop `role=screen`) and `/tv`:** no toast and no reload, nobody operates them; the next start has the new build.
   - **Several tabs** share one worker: when one loads the new build, the others keep running and follow the same rules. The old precache is gone then, so a part of the old build that such a tab has not loaded yet fails, and `src/lib/chunkReload.ts` reloads that tab once.
   - Checked with the real worker by `npm run e2e:app-update` (not in CI).
+- **A part of the app that cannot be loaded while offline** (first visit, precache still running) causes no reload (#1718): `ChunkErrorNotice` says so and offers "Retry" once connected, which reloads the page, and the way to the hub.
 - `dist/` can be served by any static host; the companion server does **not** serve it.
 
 ## 3. Android (Capacitor)

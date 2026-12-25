@@ -2486,6 +2486,7 @@
       "continue": "Continue",
       "new": "New round"
     },
+    "offlineChunk": "This part of the app is not on this device yet. Connect to the internet and try again.",
     "updateAvailable": "A new version is available. Reload to continue.",
     "updateReady": "A new version is ready. Reload when it suits you.",
     "reloadPage": "Reload",

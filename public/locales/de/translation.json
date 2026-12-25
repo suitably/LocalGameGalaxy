@@ -2486,6 +2486,7 @@
       "continue": "Fortsetzen",
       "new": "Neue Runde"
     },
+    "offlineChunk": "Dieser Teil der App ist noch nicht auf diesem Gerät. Verbinde dich mit dem Internet und versuche es erneut.",
     "updateAvailable": "Eine neue Version ist verfügbar. Zum Fortfahren neu laden.",
     "updateReady": "Eine neue Version ist bereit. Lade sie, wenn es gerade passt.",
     "reloadPage": "Neu laden",
