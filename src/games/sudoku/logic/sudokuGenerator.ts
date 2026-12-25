@@ -7,6 +7,66 @@ import { shuffle } from '../../../lib/utils/shuffle';
 
 const countHoles = (m: number[][]): number => m.flat().filter((v) => v === 0).length;
 
+const boxOf = (cell: number) => Math.floor(cell / 27) * 3 + Math.floor((cell % 9) / 3);
+
+const bitCount = (mask: number): number => {
+  let count = 0;
+  for (; mask !== 0; mask &= mask - 1) count++;
+  return count;
+};
+
+/**
+ * Backtracking over the empty cell with the fewest candidates. The digits used per row, column and
+ * box are bit masks, updated while searching, because generating a puzzle runs this about 80 times
+ * on the main thread.
+ */
+function countBitmaskSolutions(matrix: number[][], limit: number): number {
+  const rows = new Array<number>(9).fill(0);
+  const cols = new Array<number>(9).fill(0);
+  const boxes = new Array<number>(9).fill(0);
+  const empty: number[] = [];
+  const toggle = (cell: number, bit: number) => {
+    rows[Math.floor(cell / 9)] ^= bit;
+    cols[cell % 9] ^= bit;
+    boxes[boxOf(cell)] ^= bit;
+  };
+  for (let cell = 0; cell < 81; cell++) {
+    const value = matrix[Math.floor(cell / 9)][cell % 9];
+    if (value === 0) empty.push(cell);
+    else toggle(cell, 1 << (value - 1));
+  }
+
+  const search = (depth: number, wanted: number): number => {
+    if (depth === empty.length) return 1;
+    let best = depth;
+    let candidates = 0;
+    let fewest = 10;
+    for (let i = depth; i < empty.length && fewest > 1; i++) {
+      const cell = empty[i];
+      const free = 0x1ff & ~(rows[Math.floor(cell / 9)] | cols[cell % 9] | boxes[boxOf(cell)]);
+      const count = bitCount(free);
+      if (count < fewest) {
+        best = i;
+        candidates = free;
+        fewest = count;
+      }
+    }
+    const cell = empty[best];
+    empty[best] = empty[depth];
+    empty[depth] = cell;
+    let total = 0;
+    for (let free = candidates; free !== 0 && total < wanted; free &= free - 1) {
+      const bit = free & -free;
+      toggle(cell, bit);
+      total += search(depth + 1, wanted - total);
+      toggle(cell, bit);
+    }
+    return total;
+  };
+
+  return search(0, limit);
+}
+
 export const sudokuGenerator = {
   /**
    * Checks if placing a number at grid[row][col] is valid in a raw 9x9 number matrix.
@@ -56,32 +116,9 @@ export const sudokuGenerator = {
     return true;
   },
 
-  /**
-   * Counts solutions of a 9x9 matrix (MRV backtracking), stopping at `limit`.
-   * The matrix is restored before returning.
-   */
+  /** Counts solutions of a 9x9 matrix without conflicting digits, up to `limit`; leaves it unchanged. */
   countSolutions(matrix: number[][], limit = 2): number {
-    let best: { r: number; c: number; cands: number[] } | null = null;
-    for (let r = 0; r < 9 && best?.cands.length !== 0; r++) {
-      for (let c = 0; c < 9; c++) {
-        if (matrix[r][c] !== 0) continue;
-        const cands: number[] = [];
-        for (let n = 1; n <= 9; n++) {
-          if (this.isValidPlacement(matrix, r, c, n)) cands.push(n);
-        }
-        if (!best || cands.length < best.cands.length) best = { r, c, cands };
-        if (cands.length === 0) break;
-      }
-    }
-    if (!best) return 1;
-    let total = 0;
-    for (const n of best.cands) {
-      matrix[best.r][best.c] = n;
-      total += this.countSolutions(matrix, limit - total);
-      matrix[best.r][best.c] = 0;
-      if (total >= limit) break;
-    }
-    return total;
+    return countBitmaskSolutions(matrix, limit);
   },
 
   /**

@@ -15,6 +15,13 @@ export interface RoomInsight {
   role: Role;
 }
 
+/**
+ * What everybody may know about a death outside the night: the result of a vote, or a hunter's
+ * shot. `deaths`: the target, then the lovers who died with it; empty when nobody was hit.
+ */
+export type RoomNews =
+  { type: 'VOTE'; deaths: string[] } | { type: 'SHOT'; hunter: string; deaths: string[] };
+
 export interface WerewolfRoomState {
   hostId: string;
   /** The host device narrates only and gets no role. */
@@ -37,6 +44,8 @@ export interface WerewolfRoomState {
   packEndsAt: number | null;
   /** Living players ready to vote (day). */
   ready: string[];
+  /** Vote and shots since the last night or, at night, since the day before. */
+  news: RoomNews[];
 }
 
 export type WerewolfRoomAction =

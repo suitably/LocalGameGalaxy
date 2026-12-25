@@ -29,6 +29,12 @@ export function loadOrCreateProfiles(t: TFunction): UserProfile[] {
   return created;
 }
 
+/** A legacy hue; a corrupt stored value must not end up as `hue: NaN` in the profile. */
+const legacyHue = (key: string, fallback: number): number => {
+  const hue = Number.parseInt(storage.get(key, ''), 10);
+  return Number.isFinite(hue) ? hue : fallback;
+};
+
 const loadInitialData = (t: TFunction): ProfilesState => {
   const storedProfiles = readList(STORAGE_KEYS.PROFILES, isProfileEntry);
 
@@ -45,7 +51,7 @@ const loadInitialData = (t: TFunction): ProfilesState => {
 
     // Migrate P1
     const p1Id = generateUUID();
-    const p1Hue = parseInt(storage.get(STORAGE_KEYS.MELODIQ_P1_HUE, '190'));
+    const p1Hue = legacyHue(STORAGE_KEYS.MELODIQ_P1_HUE, 190);
     newProfiles.push({
       id: p1Id,
       name: p1Name || t('melodiq.profiles.default_name', { n: 1 }),
@@ -55,7 +61,7 @@ const loadInitialData = (t: TFunction): ProfilesState => {
     // Migrate P2
     if (p2Name) {
       const p2Id = generateUUID();
-      const p2Hue = parseInt(storage.get(STORAGE_KEYS.MELODIQ_P2_HUE, '120'));
+      const p2Hue = legacyHue(STORAGE_KEYS.MELODIQ_P2_HUE, 120);
       newProfiles.push({
         id: p2Id,
         name: p2Name || t('melodiq.profiles.default_name', { n: 2 }),

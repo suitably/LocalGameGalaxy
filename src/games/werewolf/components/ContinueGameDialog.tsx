@@ -46,9 +46,12 @@ export const ContinueGameDialog: React.FC<ContinueGameDialogProps> = ({
           <Typography variant="body2" color="text.secondary">
             {t('games.werewolf.continue.round', { round: savedGameInfo.round })}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
-            {t('games.werewolf.continue.phase', { phase: savedGameInfo.phase })}
-          </Typography>
+          {/* Saves of older versions may lack the phase. */}
+          {savedGameInfo.phase && (
+            <Typography variant="body2" color="text.secondary">
+              {t(`games.werewolf.continue.phases.${savedGameInfo.phase}`)}
+            </Typography>
+          )}
           <Typography variant="body2" color="text.secondary">
             {t('games.werewolf.continue.players', { count: savedGameInfo.playerCount })}
           </Typography>

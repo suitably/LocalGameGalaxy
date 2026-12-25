@@ -4,9 +4,12 @@
  */
 
 self.addEventListener('push', function (event) {
+  // For a push without a readable text: any game, in the language of the browser (#1462).
+  const german = /^de/i.test(self.navigator.language || '');
+  const fallback = { title: 'Nexumia', body: german ? 'Du bist dran!' : "It's your turn!" };
   let payload = {
-    title: 'GuessArt',
-    body: 'Du bist an der Reihe!',
+    title: fallback.title,
+    body: fallback.body,
     url: '/',
     icon: '/pwa/icon_full.png',
     tag: 'lgg-game-turn',
@@ -16,6 +19,8 @@ self.addEventListener('push', function (event) {
     if (event.data) {
       const parsed = event.data.json();
       payload = Object.assign(payload, parsed);
+      payload.url = ownUrl(payload.url, '/');
+      payload.icon = ownUrl(payload.icon, undefined);
     }
   } catch {
     if (event.data) {
@@ -23,9 +28,9 @@ self.addEventListener('push', function (event) {
     }
   }
 
-  const title = payload.title || 'LocalGameGalaxy';
+  const title = payload.title || fallback.title;
   const options = {
-    body: payload.body || 'Du bist an der Reihe!',
+    body: payload.body || fallback.body,
     icon: payload.icon || '/pwa/icon_full.png',
     badge: '/pwa/icon_full.png',
     tag: payload.tag || 'lgg-game-turn',
@@ -41,8 +46,8 @@ self.addEventListener('push', function (event) {
 
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
-  const targetUrl =
-    event.notification.data && event.notification.data.url ? event.notification.data.url : '/';
+  const data = event.notification.data;
+  const targetUrl = data && data.url ? ownUrl(data.url, '/') : '/';
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clientList) {
@@ -61,3 +66,12 @@ self.addEventListener('notificationclick', function (event) {
     }),
   );
 });
+
+/** `url` if it leads to this app, else `fallback`: whoever sends a push chooses its links (#1741). */
+function ownUrl(url, fallback) {
+  try {
+    return new URL(url, self.location.origin).origin === self.location.origin ? url : fallback;
+  } catch {
+    return fallback;
+  }
+}

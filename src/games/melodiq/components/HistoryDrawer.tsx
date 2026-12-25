@@ -23,7 +23,7 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({ open, onClose }) =
   const { t } = useTranslation();
   const { songs } = useSongs();
   const { profiles } = useProfiles();
-  const { history, isLoading } = useHistory(songs, profiles);
+  const { history, isLoading } = useHistory(songs, profiles, open);
   const { playlists, createPlaylist, addSongsToPlaylist } = usePlaylists();
 
   const [selectedSessions, setSelectedSessions] = useState<Set<string>>(new Set());
