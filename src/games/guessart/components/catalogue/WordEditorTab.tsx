@@ -56,6 +56,7 @@ export const WordEditorTab: React.FC<WordEditorTabProps> = ({ categories, words,
         <TextField
           size="small"
           placeholder={t('guessart.searchWordsPlaceholder')}
+          slotProps={{ htmlInput: { 'aria-label': t('guessart.searchWordsPlaceholder') } }}
           value={s.searchQuery}
           onChange={(e) => s.changeSearch(e.target.value)}
           fullWidth

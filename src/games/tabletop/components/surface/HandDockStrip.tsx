@@ -125,7 +125,7 @@ export const HandDockStrip: React.FC<HandDockStripProps> = ({ state, dispatch })
         </Box>
       ) : handCards.length === 0 ? (
         <Box display="flex" alignItems="center" justifyContent="center" flex={1}>
-          <Typography variant="caption" sx={{ color: 'text.disabled', fontStyle: 'italic' }}>
+          <Typography variant="caption" sx={{ color: 'text.secondary', fontStyle: 'italic' }}>
             {t('games.tabletop.handEmpty')}
           </Typography>
         </Box>

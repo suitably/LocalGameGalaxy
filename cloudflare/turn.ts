@@ -77,7 +77,8 @@ export async function handleTurn(request: Request, env: TurnEnv): Promise<Respon
     const iceServers = (data.iceServers ?? []).filter(hasCredentials);
     if (iceServers.length === 0) return reply(502, { error: 'upstream returned no relay' });
     return reply(200, { iceServers, expiresAt: Date.now() + TURN_TTL_SECONDS * 1000 });
-  } catch {
+  } catch (err) {
+    console.error('[turn]', err);
     return reply(502, { error: 'turn service unreachable' });
   }
 }

@@ -47,6 +47,7 @@ npm run preview    # serve dist/ locally
   - **TV views (Melodiq `/games/melodiq/tv`, tabletop `role=screen`) and `/tv`:** no toast and no reload, nobody operates them; the next start has the new build.
   - **Several tabs** share one worker: when one loads the new build, the others keep running and follow the same rules. The old precache is gone then, so a part of the old build that such a tab has not loaded yet fails, and `src/lib/chunkReload.ts` reloads that tab once (not when session storage refuses the note that it did, #1460).
   - Checked with the real worker by `npm run e2e:app-update` (not in CI).
+- **A part of the app that cannot be loaded while offline** (first visit, precache still running) causes no reload (#1718): `ChunkErrorNotice` says so and offers "Retry" once connected, which reloads the page, and the way to the hub.
 - `dist/` can be served by any static host; the companion server does **not** serve it.
 
 ## 3. Android (Capacitor)
@@ -85,6 +86,8 @@ Env: see [architecture §3.6](architecture.md#36-companion-server-server-optiona
 
 `server/Dockerfile` stages: `listener-build` (`golang:1.26`, cross-compiles the room listener), `builder` (tsc), `base` (`node:24-slim` + ffmpeg, python3, `yt-dlp`, `dist/nexumia-listener`; ports 3000/tcp and 47800/udp), `full` (`base` + CPU PyTorch, `audio-separator`, `whisper-timestamped` for separation/alignment). One volume per plugin: `/app/config`, `/app/music` + `/app/models` (melodiq), `/app/tabletop` (tabletop, saved games in `saved/`), `/app/notes` (notes); `PLUGINS` defaults to all four.
 
+**Python packages (#1474).** The image installs pinned versions only: `server/requirements-base.txt` (`yt-dlp`) and `server/requirements-full.txt` (the whole AI stack, torch as CPU build; the file's header says how to regenerate it). Dependabot proposes the updates. A new `yt-dlp` release therefore reaches the image only through such a pull request.
+
 **Room listener in the image (#1138).** `listener/` lies outside the build context `server/`, so every build passes it as the named context `listener`: `docker build --build-context listener=../listener .` in `server/`, `additional_contexts` in `docker-compose.dev.yml`, `build-contexts` in `docker-publish.yml` (which also runs on `listener/**` changes and requires the listener to be ready in its smoke test). The licence texts of the Go binary are in `dist/nexumia-listener.LICENSES.txt` (`listener/notices.sh`). In a bridge network the listener reports the container's addresses: direct party rooms need `network_mode: host`, otherwise `ROOM_LISTENER=off` ([server README](../../server/README.md)). The compose generator in the app does not publish UDP 47800.
 
 **Data folders off a volume (#942).** In a container (`/.dockerenv` or `/run/.containerenv`) the server checks every folder it writes to (`directories`, `downloadDir`, notes, tabletop folders and save root, models, the `config.json` folder, the draw pot folder `drawPotDir()`) against `/proc/self/mountinfo` (`server/src/core/dataFolders.ts`, list in `ConfigManager.dataFolders`). A folder whose deepest mount is the container root `/` or a `tmpfs` lives in the writable layer and is lost when the container is recreated (image update, compose change), e.g. a stale `config.json` with `"downloadDir": "/music"` while compose mounts `/app/music`. The server logs a warning per such folder at start and when a library folder, tabletop folder or `downloadDir` is set; `GET /api/config/data-folders` returns `{ container, unmounted: [{ kind, path }] }`, which Settings → Server (library card) and Melodiq's online search (download folder only, host) show as a warning (`src/components/connection/DataFolderWarning.tsx`). Such folders are not refused; outside a container nothing is checked.
@@ -120,6 +123,7 @@ Restored in PR #394 (the `package` script had been removed on 2026-09-13).
 | Linux arm64, macOS arm64                      | `build-server-binaries-arm64` (`ubuntu-24.04-arm`, `macos-15`)   |
 | Windows x64, macOS x64 (cross-built on Linux) | `smoke-server-binaries-cross` (`windows-2022`, `macos-15-intel`) |
 | Docker base image                             | `docker-publish.yml`, before the push                            |
+| Docker signaling image                        | `docker-publish.yml`, before the push                            |
 
 The room listener is checked too: `scripts/pipeline/smoke-room-listener.sh <port> <archive>` unpacks the Linux x64 archive, starts the server in it and needs `"available":true` from `GET /api/room-listener`; `smoke-server-binaries-cross` requires the ready line of the Windows and macOS listener.
 

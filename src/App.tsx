@@ -1,7 +1,8 @@
-import { Suspense, lazy, useEffect, useRef } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Navigate, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { useHeaderLayout } from './context/headerLayoutContextCore';
 import { useHomeNavigation } from './components/Layout/useHomeNavigation';
+import { useWebBack } from './components/Layout/useWebBack';
 import { closeTopModal, findOpenModal, resolveBackAction } from './lib/backNavigation';
 import { App as CapacitorApp } from '@capacitor/app';
 import { MainLayout } from './components/Layout/MainLayout';
@@ -15,6 +16,7 @@ import { TV_START_PATH, useTvStartRedirect } from './features/tv/useTvStartRedir
 import { NotFound } from './features/hub/NotFound';
 import { LoadingState } from './components/common/LoadingState';
 import { useAppUpdate } from './features/appUpdate/useAppUpdate';
+import { noteAppStart } from './features/party/logic/stammtischStart';
 import { useStorageWarning } from './features/storageWarning/useStorageWarning';
 import { LocalNetworkPrompt } from './features/localNetwork/LocalNetworkPrompt';
 
@@ -57,6 +59,7 @@ function AppRoutes() {
     headerArrowRef.current = headerArrow;
     homeActionPresentRef.current = homeActionPresent;
   }, [headerArrow, homeActionPresent]);
+  useWebBack(homeActionPresent, homeActionPresentRef, headerArrowRef);
 
   useEffect(() => {
     const handleBackButton = () => {
@@ -81,6 +84,8 @@ function AppRoutes() {
 
   // An invite link opened or scanned in the app: `/#/party?room=…` (before the hub mounts)
   const linkTarget = hashRouteTarget(location, (path) => !!gameRegistry.findGameByPath(path));
+  // Before the hub can mount: its Stammtisch auto-open asks where the session started.
+  useState(() => noteAppStart(location.pathname === '/' && !linkTarget));
   if (linkTarget) return <Navigate to={linkTarget} replace />;
 
   return (
