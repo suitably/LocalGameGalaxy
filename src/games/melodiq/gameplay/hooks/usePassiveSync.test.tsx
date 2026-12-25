@@ -50,6 +50,7 @@ function mountScreen(role: SessionRole, audio: ReturnType<typeof fakeAudio>['aud
       setIsFinished: vi.fn(),
       setIsPausedForScore: vi.fn(),
       setPassivePlayBlocked,
+      reloadFailedAudio: () => {},
       virtualTimeRef: useRef(0),
     });
     return null;

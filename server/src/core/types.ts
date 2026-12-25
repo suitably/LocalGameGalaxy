@@ -222,7 +222,13 @@ interface ClientSongScore {
 
 export type ClientSong = Omit<
   Song,
-  'folderScores' | 'folder' | 'recordings' | 'labels' | 'partSettings' | 'mediaVersions'
+  | 'folderScores'
+  | 'folder'
+  | 'recordings'
+  | 'labels'
+  | 'partSettings'
+  | 'mediaVersions'
+  | 'searchString'
 > & {
   scores: ClientSongScore[];
   recordings: { file: string; url: string | null }[];
@@ -243,6 +249,8 @@ export interface DownloadJob {
   songId: string | null;
   /** False skips auto vocal separation for this download (Melodiq Notes needs no stems, #941). */
   autoSeparate: boolean;
+  /** Queued with management rights: a missing yt-dlp is installed for this job (#1736). */
+  mayInstallTools?: boolean;
   status: 'pending' | 'running' | 'done' | 'error';
   progress: number;
   log: string[];

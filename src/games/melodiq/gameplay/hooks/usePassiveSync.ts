@@ -51,6 +51,8 @@ interface UsePassiveSyncProps {
   setIsFinished: React.Dispatch<React.SetStateAction<boolean>>;
   setIsPausedForScore: React.Dispatch<React.SetStateAction<boolean>>;
   setPassivePlayBlocked: React.Dispatch<React.SetStateAction<boolean>>;
+  /** Loads this screen's audio again if it failed (`useAudioFailure`). */
+  reloadFailedAudio: () => void;
   virtualTimeRef: React.RefObject<number>;
 }
 
@@ -68,6 +70,7 @@ export function usePassiveSync({
   setIsFinished,
   setIsPausedForScore,
   setPassivePlayBlocked,
+  reloadFailedAudio,
   virtualTimeRef,
 }: UsePassiveSyncProps) {
   const { isPassive, isClient } = sessionFlags(role);
@@ -76,6 +79,10 @@ export function usePassiveSync({
   const lastFollowerSeekRef = useRef(0);
   const followerDriftRef = useRef<number | null>(null);
   const followerDirectionRef = useRef<DriftDirection>(0);
+  const reloadFailedAudioRef = useRef(reloadFailedAudio);
+  useEffect(() => {
+    reloadFailedAudioRef.current = reloadFailedAudio;
+  });
 
   useEffect(() => {
     if (!isPassive) return;
@@ -120,6 +127,7 @@ export function usePassiveSync({
           nextPlayAttemptRef.current,
         );
       if (passiveState.isPlaying !== isPlayingRef.current || retryPlay) {
+        const hostResumed = passiveState.isPlaying && !isPlayingRef.current;
         nextPlayAttemptRef.current = now + PASSIVE_PLAY_RETRY_MS;
         // Immediately update ref to prevent duplicate trigger loops
         if (isPlayingRef.current !== undefined) {
@@ -127,6 +135,8 @@ export function usePassiveSync({
         }
 
         if (passiveState.isPlaying) {
+          // "Try again" on the host is the only way to retry here: a TV has no buttons (#1466)
+          if (hostResumed) reloadFailedAudioRef.current();
           // Paused media seeks for free: start exactly where the host is, stems included
           if (
             audioRef.current &&

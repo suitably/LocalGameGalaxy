@@ -1,23 +1,7 @@
-import { networkInterfaces } from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
 import sanitize from 'sanitize-filename';
 import { serverConfig } from '../config';
-
-export const getLocalIp = (): string => {
-  const nets = networkInterfaces();
-  for (const name of Object.keys(nets)) {
-    const netList = nets[name];
-    if (netList) {
-      for (const net of netList) {
-        if (net.family === 'IPv4' && !net.internal) {
-          return net.address;
-        }
-      }
-    }
-  }
-  return 'localhost';
-};
 
 export const sanitizeFilename = (str: string): string => {
   return sanitize(str).replace(/\s+/g, ' ').trim();

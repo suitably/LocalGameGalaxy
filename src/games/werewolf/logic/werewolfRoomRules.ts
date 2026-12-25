@@ -3,6 +3,7 @@
  * [ID: GAME-WEREWOLF-ROOM-RULES]
  */
 import { DEFAULT_ROLES } from './defaultRoles';
+import { lastNightsProtected } from './guardian';
 import type { GameState, NightAction, Role } from './types';
 import { isWerewolf } from './utils';
 import type { RoomSeat, WerewolfRoomState } from './werewolfRoomTypes';
@@ -112,6 +113,8 @@ export function nightMoveValid(
     }
     case 'KILL':
       return role !== 'WITCH' || !!me?.powerState.hasKillPotion;
+    case 'PROTECT':
+      return action.targetId !== lastNightsProtected(me?.powerState, state.game.round);
     default:
       return true;
   }

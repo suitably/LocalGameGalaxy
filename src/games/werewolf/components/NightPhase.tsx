@@ -5,6 +5,7 @@ import VolumeUpIcon from '@mui/icons-material/VolumeUpRounded';
 import VolumeOffIcon from '@mui/icons-material/VolumeOffRounded';
 import { useTranslation } from 'react-i18next';
 import type { Player, NightAction, NightTurn, Role, RoleDefinition } from '../logic/types';
+import { witchTurnGoesOn } from '../logic/witch';
 import { getNightRolesToAct, getRoleOnTurn } from '../logic/nightRoles';
 import { useTTS } from '../hooks/useTTS';
 import { CustomRoleNight } from './night/CustomRoleNight';
@@ -125,7 +126,9 @@ export const NightPhase: React.FC<NightPhaseProps> = ({
       nightActionLog={nightActionLog}
       onAction={(action) => {
         onNightAction(action, activeRole);
-        nextRole();
+        if (activeRole === 'WITCH' && witchTurnGoesOn(players, action))
+          onTurn({ role: activeRole, done: false });
+        else nextRole();
       }}
       onSkip={nextRole}
     />

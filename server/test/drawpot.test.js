@@ -76,6 +76,39 @@ test('draw pot plugin', async (t) => {
     assert.strictEqual((await empty.json()).error, 'empty');
   });
 
+  await t.test('the same request id gets the same draw again (#1761)', async () => {
+    const created = await app.request(
+      '/api/drawpot',
+      json(
+        'POST',
+        { title: 'T', entries: ['A', 'B', 'C'], settings: { maxDrawsPerParticipant: null } },
+        auth,
+      ),
+    );
+    const { id, adminKey } = await created.json();
+    const draw = async (body) =>
+      (await app.request(`/api/drawpot/${id}/draw`, json('POST', body))).json();
+    const tap = { participantId: 'participant-1', requestId: 'request-1' };
+    const [first, again] = await Promise.all([draw(tap), draw(tap)]);
+    assert.deepStrictEqual(again.draw, first.draw);
+    assert.strictEqual(again.pot.remainingCount, 2);
+
+    const admin = (method, body) =>
+      app.request(`/api/drawpot/${id}/admin`, json(method, body, { 'X-Admin-Key': adminKey }));
+    await admin('POST', { action: 'close' });
+    assert.deepStrictEqual((await draw(tap)).draw, first.draw);
+    await admin('POST', { action: 'reopen' });
+
+    // another tap, another participant with the same id, and an app that sends none
+    const second = await draw({ ...tap, requestId: 'request-2' });
+    assert.notStrictEqual(second.draw.entryId, first.draw.entryId);
+    const other = await draw({ ...tap, participantId: 'participant-2' });
+    assert.strictEqual(other.pot.remainingCount, 0);
+    assert.strictEqual((await draw({ participantId: 'participant-1' })).error, 'empty');
+    const view = await (await admin('GET')).json();
+    assert.ok(view.draws.every((d) => !('requestId' in d)));
+  });
+
   await t.test('preflight allows the admin key header', async () => {
     const res = await app.request(`/api/drawpot/${pot.id}/admin`, {
       method: 'OPTIONS',
@@ -113,4 +146,53 @@ test('FilePotStore.sweep deletes expired pots only', async () => {
   assert.strictEqual(await store.sweep(100), 1);
   assert.deepStrictEqual(fs.readdirSync(sweepDir), ['newpot1.json']);
   fs.rmSync(sweepDir, { recursive: true, force: true });
+});
+
+test('A pot file that cannot be read is not a missing pot (#1495)', async (t) => {
+  const fsp = fs.promises;
+  const realReadFile = fsp.readFile;
+  const realError = console.error;
+  const errors = [];
+  const storeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nexumia-drawpot-unreadable-'));
+  const file = (id) => path.join(storeDir, `${id}.json`);
+  const store = new FilePotStore(storeDir);
+  console.error = (...args) => errors.push(args.join(' '));
+  t.after(() => {
+    fsp.readFile = realReadFile;
+    console.error = realError;
+    fs.rmSync(storeDir, { recursive: true, force: true });
+  });
+
+  await t.test('a read error keeps the pot in a sweep and answers 503', async () => {
+    fs.writeFileSync(file('oldpot1'), JSON.stringify({ id: 'oldpot1', expiresAt: 1 }));
+    fs.writeFileSync(file('livepot1'), JSON.stringify({ id: 'livepot1', expiresAt: 1000 }));
+    fsp.readFile = async (target, ...rest) => {
+      if (target === file('livepot1')) throw Object.assign(new Error('EIO'), { code: 'EIO' });
+      return realReadFile(target, ...rest);
+    };
+    assert.strictEqual(await store.sweep(100), 1);
+    assert.deepStrictEqual(fs.readdirSync(storeDir), ['livepot1.json']);
+    assert.match(errors.join('\n'), /Cannot read pot livepot1: EIO/);
+
+    const { handleDrawPotRequest } = require('../dist/plugins/drawpot/core/http.js');
+    const request = new Request('http://x/api/drawpot/livepot1');
+    const res = await handleDrawPotRequest(request, store.executor);
+    assert.strictEqual(res.status, 503);
+    assert.deepStrictEqual(await res.json(), { error: 'unavailable' });
+    fsp.readFile = realReadFile;
+  });
+
+  await t.test('a damaged file goes only when a pot of its age has expired', async () => {
+    fs.writeFileSync(file('badpot1'), '{"id":"bad');
+    const day = 24 * 60 * 60 * 1000;
+    fs.writeFileSync(file('livepot1'), JSON.stringify({ expiresAt: Date.now() + 100 * day }));
+    assert.strictEqual(await store.sweep(Date.now() + 59 * day), 0);
+    assert.strictEqual(await store.sweep(Date.now() + 61 * day), 1);
+    assert.deepStrictEqual(fs.readdirSync(storeDir), ['livepot1.json']);
+  });
+
+  await t.test('a pot without a file is still not found', async () => {
+    const res = await store.executor('nopot123', { op: 'view' });
+    assert.strictEqual(res.status, 404);
+  });
 });

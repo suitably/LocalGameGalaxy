@@ -1,6 +1,7 @@
 import { useCallback, useRef, useEffect } from 'react';
 import { createLogger } from '../../../../lib/logger';
 import { isAutoplayBlocked } from '../logic/autoplayPolicy';
+import { videoSeekTarget, videoTimeAt } from '../logic/videoGap';
 
 const log = createLogger('MelodiqSession');
 
@@ -17,6 +18,11 @@ interface UsePlaybackControlsProps {
   songVolume: number;
   masterVolume: number;
   vocalsVolume: number;
+  /** Video position at the start of the song in seconds (`#VIDEOGAP`). */
+  videoGapSec: number;
+  /** The song's audio cannot be loaded or played (`useAudioFailure`). */
+  markAudioFailed: () => void;
+  reloadFailedAudio: () => void;
 }
 
 export function usePlaybackControls({
@@ -32,6 +38,9 @@ export function usePlaybackControls({
   songVolume,
   masterVolume,
   vocalsVolume,
+  videoGapSec,
+  markAudioFailed,
+  reloadFailedAudio,
 }: UsePlaybackControlsProps) {
   const playPromiseRef = useRef<Promise<void> | null>(null);
   const paramsRef = useRef({ songVolume, masterVolume, vocalsVolume, muteAudio });
@@ -51,6 +60,10 @@ export function usePlaybackControls({
 
   const safePlay = useCallback(async () => {
     if (!audioRef.current) return;
+    if (audioRef.current.error) {
+      markAudioFailed();
+      return;
+    }
     const currentPos = audioRef.current.currentTime;
     const {
       songVolume: sVol,
@@ -83,8 +96,9 @@ export function usePlaybackControls({
       }
     }
 
-    if (videoRef.current && Math.abs(videoRef.current.currentTime - currentPos) > 0.05) {
-      videoRef.current.currentTime = currentPos;
+    const videoPos = videoSeekTarget(currentPos, videoGapSec);
+    if (videoRef.current && Math.abs(videoRef.current.currentTime - videoPos) > 0.05) {
+      videoRef.current.currentTime = videoPos;
     }
 
     // Apply volume settings before every play() call
@@ -97,12 +111,15 @@ export function usePlaybackControls({
       const playPromises: Promise<void>[] = [];
       // The browser blocks play() without a user gesture (a song a phone started, #1025): the
       // session must then stay "paused", or the next play command would pause it.
-      let audioBlocked = false;
+      let audioStarted = true;
       if (audioRef.current) {
         playPromises.push(
           audioRef.current.play().catch((e: unknown) => {
-            if (isAutoplayBlocked(e)) audioBlocked = true;
             console.warn('Audio play failed', e);
+            // A pause or a new source interrupted this play(); a later one may be under way
+            const isInterrupted = (e as { name?: unknown } | null)?.name === 'AbortError';
+            audioStarted = isInterrupted && !audioRef.current?.paused;
+            if (!isInterrupted && !isAutoplayBlocked(e)) markAudioFailed();
           }),
         );
       }
@@ -115,6 +132,7 @@ export function usePlaybackControls({
       // would otherwise hold back isPlaying). useLocalMediaSync aligns it once it runs.
       if (
         videoRef.current &&
+        videoTimeAt(currentPos, videoGapSec) >= 0 &&
         (videoRef.current.src ||
           typeof (videoRef.current as HTMLVideoElement).play === 'function') &&
         !videoRef.current.error
@@ -123,7 +141,7 @@ export function usePlaybackControls({
       }
       playPromiseRef.current = Promise.all(playPromises).then(() => {});
       await playPromiseRef.current;
-      setIsPlaying(!audioBlocked);
+      setIsPlaying(audioStarted);
     } catch (error: unknown) {
       if (error instanceof Error && error.name === 'AbortError') {
         log.debug('Playback aborted (likely fast skip)');
@@ -134,14 +152,15 @@ export function usePlaybackControls({
     } finally {
       playPromiseRef.current = null;
     }
-  }, [audioRef, vocalsRef, videoRef, setIsPlaying]);
+  }, [audioRef, vocalsRef, videoRef, setIsPlaying, markAudioFailed, videoGapSec]);
 
   const resumeFromScore = useCallback(() => {
     setIsPausedForScore(false);
     if (audioRef.current && !isFinished) {
+      reloadFailedAudio();
       safePlay();
     }
-  }, [isFinished, safePlay, setIsPausedForScore, audioRef]);
+  }, [isFinished, safePlay, reloadFailedAudio, setIsPausedForScore, audioRef]);
 
   const togglePlay = useCallback(() => {
     if (isPausedForScore) {
@@ -157,6 +176,7 @@ export function usePlaybackControls({
         setIsPlaying(false);
       } else {
         audioRef.current.volume = muteAudio ? 0 : songVolume * masterVolume;
+        reloadFailedAudio();
         safePlay();
       }
     }
@@ -168,6 +188,7 @@ export function usePlaybackControls({
     isPausedForScore,
     resumeFromScore,
     safePlay,
+    reloadFailedAudio,
     audioRef,
     vocalsRef,
     videoRef,

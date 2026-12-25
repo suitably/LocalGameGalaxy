@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { lastNightsProtected } from '../guardian';
 import { applyNightAction } from './index';
 import { INITIAL_STATE, type GameState, type Player, type Role } from '../types';
 
@@ -31,6 +32,19 @@ describe('handleProtect', () => {
     const next = applyNightAction(stateOf(base()), { type: 'PROTECT', targetId: 'v1' }, 'GUARDIAN');
     expect(byId(next, 'v1').powerState.isProtected).toBe(true);
     expect(byId(next, 'v2').powerState.isProtected).toBeUndefined();
+  });
+
+  it('PROTECT remembers whom the guardian chose, for the next night only (#1641)', () => {
+    const players = [...base(), mk('g', 'GUARDIAN')];
+    const next = applyNightAction(
+      stateOf(players),
+      { type: 'PROTECT', targetId: 'v1' },
+      'GUARDIAN',
+    );
+    const { powerState } = byId(next, 'g');
+    expect(lastNightsProtected(powerState, next.round + 1)).toBe('v1');
+    expect(lastNightsProtected(powerState, next.round + 2)).toBeNull();
+    expect(lastNightsProtected({}, 1)).toBeNull();
   });
 
   it('survivor self-protect (empty target) protects and uses a charge', () => {

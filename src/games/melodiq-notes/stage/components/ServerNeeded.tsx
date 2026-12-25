@@ -1,5 +1,5 @@
 import { Button, Stack } from '@mui/material';
-import ServerIcon from '@mui/icons-material/CloudOffOutlined';
+import ServerIcon from '@mui/icons-material/CloudOffRounded';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '../../../../components/common/EmptyState';
