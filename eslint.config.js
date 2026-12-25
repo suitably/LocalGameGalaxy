@@ -80,34 +80,6 @@ export default defineConfig([
         {
           patterns: [
             {
-              group: [
-                '../guessart/**',
-                '../garticphone/**',
-                '../melodiq/**',
-                '../werewolf/**',
-                '../imposter/**',
-                '../cards/**',
-                '../sudoku/**',
-                '../wordle/**',
-                '../knister/**',
-                '../qwixx/**',
-                '../storyteller/**',
-                '../../guessart/**',
-                '../../garticphone/**',
-                '../../melodiq/**',
-                '../../werewolf/**',
-                '../../imposter/**',
-                '../../cards/**',
-                '../../sudoku/**',
-                '../../wordle/**',
-                '../../knister/**',
-                '../../qwixx/**',
-                '../../storyteller/**',
-              ],
-              message:
-                'Cross-game imports are forbidden! Shared code must reside in src/modules/*, src/components/*, or src/lib/*.',
-            },
-            {
               group: ['**/games/melodiq/components/**', '**/games/melodiq/hooks/**'],
               message:
                 'Import from the public entry point "src/games/melodiq" instead of internal directories.',

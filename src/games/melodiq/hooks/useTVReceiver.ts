@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { type Song } from '../db';
 import { type PassiveGameState } from '../types';
 import { useMelodiqSettings } from './settingsContextCore';
-import { TvMediaAssembler, type TvMediaManifest } from '../logic/tvMediaTransfer';
+import { parseTvMediaEnd, parseTvMediaManifest, TvMediaAssembler } from '../logic/tvMediaTransfer';
 import type { TvControlMessage } from '../logic/syncChannels';
 import { parseTvQueue, QUEUE_UPDATE_MESSAGE, type TvQueueEntry } from '../logic/tvQueue';
 import { callTvPlaybackCommand, registerTvSongEnded } from '../logic/playbackActions';
@@ -102,10 +102,13 @@ export const useTVReceiver = () => {
             return { ...song, initialTime: payload.currentTime || 0 };
           });
         }
-      } else if (type === 'MEDIA_START' && payload) {
-        mediaRef.current.start(payload as unknown as TvMediaManifest);
-      } else if (type === 'MEDIA_END' && payload) {
-        mediaRef.current.finish(payload.transferId as number);
+      } else if (type === 'MEDIA_START') {
+        const manifest = parseTvMediaManifest(payload);
+        if (manifest) mediaRef.current.start(manifest);
+        else console.warn('[Melodiq TV] The song files cannot be read: unknown MEDIA_START');
+      } else if (type === 'MEDIA_END') {
+        const transferId = parseTvMediaEnd(payload);
+        if (transferId !== null) mediaRef.current.finish(transferId);
       } else if (type === 'STOP_SONG') {
         stopSong();
       } else if (type === SESSION_RESULTS_MESSAGE) {

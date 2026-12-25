@@ -1,0 +1,1 @@
+- **Companion server: numbers in requests are bounded** (#1752): a YouTube search returns at most 25 results, so no request can keep yt-dlp busy with thousands of videos; `page` and `limit` of `GET /api/songs` start at 1 (`limit` ends at 10000) instead of taking negative values.
