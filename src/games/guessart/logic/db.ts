@@ -1,4 +1,4 @@
-import { createDatabaseExports } from '../../../modules/async-game';
+import { createDatabaseExports, runWithStores } from '../../../modules/async-game';
 
 const DB_NAME = 'guessart-local';
 const DB_VERSION = 1;
@@ -27,13 +27,12 @@ const createUpgradeHandler = (event: IDBVersionChangeEvent) => {
   }
 };
 
-export const {
-  openDatabase,
-  withStore,
-  getAll,
-  getByKey,
-  putItem,
-  updateItem,
-  deleteByKey,
-  clearStore,
-} = createDatabaseExports(DB_NAME, DB_VERSION, createUpgradeHandler);
+export const { openDatabase, withStore, getAll, getByKey, putItem, updateItem, clearStore } =
+  createDatabaseExports(DB_NAME, DB_VERSION, createUpgradeHandler);
+
+/** One transaction over several stores: all of the callback's changes are written, or none. */
+export const withStores = <T>(
+  storeNames: string[],
+  mode: IDBTransactionMode,
+  callback: (transaction: IDBTransaction) => Promise<T>,
+): Promise<T> => runWithStores(openDatabase, storeNames, mode, callback);
