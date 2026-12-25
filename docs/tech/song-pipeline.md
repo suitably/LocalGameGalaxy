@@ -80,6 +80,8 @@ Decision record: [ADR-0006](../adr/0006-audio-separator-onnx-whisper-alignment.m
 
 Auth for all of these: [server-security.md](server-security.md). Client side: `src/games/melodiq/api/` and the settings UI under `src/features/settings/components/server/`.
 
+**Upload size (#1533, `services/uploadedFile.ts`):** a video may have 2 GB, a recording 300 MB; a larger body is refused with 413 before it is read. The file goes as a stream into a hidden temp file in the song folder and is renamed. The multipart parser still holds the upload in memory once; only a streaming parser would avoid that.
+
 ## 4. Sheet music for Melodiq Notes
 
 Since #568 (reversing Q18) the **song folder is the only store** for Melodiq and Melodiq Notes: the karaoke `.txt` with its mix, sheet music (`.mxl`, `.musicxml`, `.mid`/`.midi`, Guitar Pro 7/8 `.gp`, and `.xml` when it is MusicXML — sniffed for `<score-partwise>`/`<score-timewise>`, `server/src/utils/scoreFiles.ts`) with `<score>.marks.json` bar marks, Notes' own recordings as extra audio, and `song.json`. One model, not one file format: a `.txt` is never converted to MusicXML on disk or back.
