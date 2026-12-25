@@ -9,15 +9,16 @@
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
+type Bytes = Uint8Array<ArrayBuffer>;
+
 function base64UrlEncode(data: Uint8Array): string {
-  let binary = '';
-  for (let i = 0; i < data.byteLength; i++) {
-    binary += String.fromCharCode(data[i]);
-  }
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return btoa(String.fromCharCode(...data))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
 }
 
-function base64UrlDecode(str: string): Uint8Array {
+function base64UrlDecode(str: string): Bytes {
   const padding = '='.repeat((4 - (str.length % 4)) % 4);
   const base64 = (str + padding).replace(/-/g, '+').replace(/_/g, '/');
   const binary = atob(base64);
@@ -28,12 +29,12 @@ function base64UrlDecode(str: string): Uint8Array {
   return bytes;
 }
 
-function concatBuffers(...buffers: ArrayBuffer[]): Uint8Array {
+function concatBuffers(...buffers: Uint8Array[]): Bytes {
   const total = buffers.reduce((sum, b) => sum + b.byteLength, 0);
   const result = new Uint8Array(total);
   let offset = 0;
   for (const buf of buffers) {
-    result.set(new Uint8Array(buf), offset);
+    result.set(buf, offset);
     offset += buf.byteLength;
   }
   return result;
@@ -56,15 +57,22 @@ export async function generateVapidKeys(): Promise<{ publicKey: string; privateK
     'sign',
   ]);
   const rawPublic = await crypto.subtle.exportKey('raw', keyPair.publicKey);
-  const publicKey = base64UrlEncode(new Uint8Array(rawPublic));
-
   const jwk = await crypto.subtle.exportKey('jwk', keyPair.privateKey);
-  const privateKey = jwk.d!;
-
-  return { publicKey, privateKey };
+  return { publicKey: base64UrlEncode(new Uint8Array(rawPublic)), privateKey: jwk.d! };
 }
 
 export type VapidKeys = { publicKey: string; privateKey: string };
+
+/**
+ * What the relay uses of a Workers KV namespace. Declared here, not taken from
+ * `@cloudflare/workers-types`: this folder has no packages, and forks copy only its two sources.
+ */
+export interface PushStore {
+  get(key: string): Promise<string | null>;
+  put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
+  delete(key: string): Promise<void>;
+  list(options: { prefix: string }): Promise<{ keys: { name: string }[] }>;
+}
 
 // Public half of the pair this relay once shipped in the repository (#587); its private key is
 // public too, so a KV store still holding it gets a fresh pair.
@@ -72,7 +80,7 @@ const LEAKED_VAPID_PUBLIC_KEY =
   'BHrLPvbicI8okK9MJHcncBp3JYl998H_ubF_3BYtmPuWnn0IVPIiv0ScLHQNjNdsZVT5sOZpjpRF4WMVOm2KhOA';
 
 /** The pair kept in KV, generated and stored on first use. Clients re-subscribe on a new key. */
-export async function loadOrCreateVapidKeys(kv: KVNamespace): Promise<VapidKeys> {
+export async function loadOrCreateVapidKeys(kv: PushStore): Promise<VapidKeys> {
   let stored: Partial<VapidKeys> | null = null;
   try {
     stored = JSON.parse((await kv.get('config:vapid_keys')) ?? 'null');
@@ -224,7 +232,7 @@ interface PushSubscription {
 export async function encryptPayload(
   subscription: PushSubscription,
   payload: string,
-): Promise<Uint8Array> {
+): Promise<Bytes> {
   const plaintext = new TextEncoder().encode(payload);
 
   // 1. Decode subscriber keys
@@ -276,10 +284,7 @@ export async function encryptPayload(
     serverPublicKeyBytes,
   );
 
-  // Derive IKM using auth_secret as salt
-  await crypto.subtle.importKey('raw', authSecret, { name: 'HKDF' }, false, ['deriveBits']);
-
-  // Actually: IKM = HKDF(salt=authSecret, IKM=sharedSecret, info=ikmInfo, len=32)
+  // IKM = HKDF(salt=authSecret, IKM=sharedSecret, info=ikmInfo, len=32)
   // We need to use the shared secret as the input and auth as salt
   // HKDF in Web Crypto: importKey the IKM, then deriveBits with salt+info
   const ikm = new Uint8Array(
@@ -339,6 +344,51 @@ export async function encryptPayload(
   );
 
   return concatBuffers(header, encrypted);
+}
+
+// ─── What the relay may reach ────────────────────────────────────────────────
+
+/** Push services of Chrome/Android (FCM), Firefox, Edge/Windows and Safari/iOS. */
+function isPushServiceHost(hostname: string): boolean {
+  return (
+    hostname === 'fcm.googleapis.com' ||
+    hostname === 'android.googleapis.com' ||
+    hostname.endsWith('.push.services.mozilla.com') ||
+    hostname.endsWith('.notify.windows.com') ||
+    hostname.endsWith('.push.apple.com')
+  );
+}
+
+/** Whether the relay may post there: anybody can register an endpoint. */
+export function isPushEndpoint(endpoint: unknown): boolean {
+  try {
+    const { protocol, hostname, port } = new URL(String(endpoint));
+    return protocol === 'https:' && port === '' && isPushServiceHost(hostname);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Where a notification leads. `path` opens the app the receiving device uses; the host of the
+ * link is dropped, so nobody can send players to another site. `link` is the full address for
+ * ntfy, only for an app this relay knows.
+ */
+export function appLink(
+  raw: unknown,
+  allowedOrigins: string | undefined,
+): { path: string; link?: string } {
+  const origins = (allowedOrigins || 'https://games.nexumia.de')
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/$/, ''));
+  try {
+    const url = new URL(String(raw || '/'), 'https://path.invalid');
+    // `//host/…` as a path would be another host again.
+    const path = `/${url.pathname.replace(/^\/+/, '')}${url.search}${url.hash}`;
+    return { path, link: origins.includes(url.origin) ? url.toString() : undefined };
+  } catch {
+    return { path: '/' };
+  }
 }
 
 // ─── High-Level Send Function ────────────────────────────────────────────────
