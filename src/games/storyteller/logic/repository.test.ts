@@ -18,6 +18,9 @@ import type { StoryEntry, StoryGameRecord } from '../types';
 
 vi.stubGlobal('window', globalThis);
 
+/** Stores a story as it is, known or not. */
+const storeGame = (game: StoryGameRecord) => replaceStoryGame(game.id, () => game);
+
 const entry = (gameId: string, turnNumber: number): StoryEntry => ({
   id: `${gameId}-${turnNumber}`,
   gameId,
@@ -28,9 +31,6 @@ const entry = (gameId: string, turnNumber: number): StoryEntry => ({
   wordCount: 2,
   submittedAt: '2026-01-01T00:00:00.000Z',
 });
-
-/** Stores a story exactly as given, as a state received by sync is. */
-const storeGame = (game: StoryGameRecord) => replaceStoryGame(game.id, () => game);
 
 beforeEach(async () => {
   await listStoryGames(); // creates the database
@@ -105,19 +105,19 @@ describe('changing a stored story', () => {
     expect((await getStoryGame(game.id))?.updatedAt).toBe(updatedAt);
   });
 
-  it('rejects a patch of an unknown id and stores nothing', async () => {
+  it('rejects a change of an unknown id and stores nothing', async () => {
     await expect(updateStoryGame('nope', { name: 'x' })).rejects.toThrow('nope not found');
     expect(await getAll(STORE_GAMES)).toEqual([]);
     expect(await getStoryGame('nope')).toBeNull();
   });
 
-  it('lets a replacement create a story this device does not have yet (#1490)', async () => {
-    const game = await createStoryGame({ players: ['Ann'] });
-    const received = { ...game, id: 'received' };
-    const change = vi.fn(() => received);
-    expect(await replaceStoryGame('received', change)).toEqual(received);
+  it('hands a replacement null for an unknown id and stores what it returns', async () => {
+    const { id, ...rest } = await createStoryGame({ players: ['Ann'] });
+    await deleteStoryGame(id);
+    const change = vi.fn(() => ({ id, ...rest }));
+    await replaceStoryGame(id, change);
     expect(change).toHaveBeenCalledWith(null);
-    expect(await getStoryGame('received')).toEqual(received);
+    expect(await getStoryGame(id)).toEqual({ id, ...rest });
   });
 });
 

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { resolveSeatView, seatsForHands, SPECTATOR_SEAT_ID } from '../seatLogic';
+import {
+  resolveRoomSeatView,
+  resolveSeatView,
+  seatsForHands,
+  SPECTATOR_SEAT_ID,
+} from '../seatLogic';
 import type { HolderWidget, SeatWidget, TabletopWidget } from '../types';
 
 const hand = (id: string, ownerSeat: number): HolderWidget => ({
@@ -64,5 +69,20 @@ describe('resolveSeatView', () => {
   it('gives spectators no seat and no hand', () => {
     const view = resolveSeatView(handOnlyGame(), SPECTATOR_SEAT_ID);
     expect(view).toEqual({ isSpectator: true });
+  });
+});
+
+describe('resolveRoomSeatView (#1764)', () => {
+  it('uses the seat of the room, not the first or a chosen one', () => {
+    const widgets = { ...handOnlyGame(), hand_p2: hand('hand_p2', 2) };
+    for (const index of [0, 1, 2])
+      expect(resolveRoomSeatView(widgets, index).handHolder?.id).toBe(`hand_p${index}`);
+    expect(resolveRoomSeatView(widgets, 1).activeSeat?.index).toBe(1);
+  });
+
+  it('lends no foreign hand to a seat without one, and nothing to a device without a seat', () => {
+    const view = resolveRoomSeatView(handOnlyGame(), 5);
+    expect(view).toEqual({ isSpectator: false, activeSeat: undefined, handHolder: undefined });
+    expect(resolveRoomSeatView(handOnlyGame(), null)).toEqual({ isSpectator: true });
   });
 });

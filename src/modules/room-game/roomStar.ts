@@ -121,6 +121,14 @@ class StarView implements RoomTransport {
     };
   }
 
+  /** A linked guest missed nothing: it hears the host over the star. */
+  onBack(listener: () => void): () => void {
+    const tell = () => {
+      if (!this.hub.linkedGuest()) listener();
+    };
+    return this.base.onBack?.(tell) ?? (() => undefined);
+  }
+
   /** Connects this view to the hub's current star. */
   attachAll(): void {
     const star = this.hub.star;
