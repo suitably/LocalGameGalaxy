@@ -33,10 +33,10 @@ export function sungBeat(a: {
   return (a.songTimeMs - a.latencyMs - (a.ageMs ?? 0) - a.gapMs) / a.beatDurationMs;
 }
 
-/** Distance in semitones between two pitch classes (0–6). */
+/** Distance in semitones between two pitch classes (0–6). Notes below C4 have negative pitches. */
 export function semitoneDistance(sung: number, target: number): number {
-  const diff = Math.abs((sung % 12) - (target % 12));
-  return Math.min(diff, 12 - diff);
+  const up = (((sung - target) % 12) + 12) % 12;
+  return Math.min(up, 12 - up);
 }
 
 export const ratingFor = (semitones: number): HitRating =>

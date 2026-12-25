@@ -39,10 +39,14 @@ const succeeds = (command: string, args: string[]): Promise<boolean> =>
     () => false,
   );
 
+/** A download that stalls ends by itself, else it blocks the job queue (#1492). */
+const CURL_LIMITS = ['--connect-timeout', '15', '--max-time', '300'];
+const WGET_LIMITS = ['--timeout=30', '--tries=2'];
+
 async function downloadYtDlpFile(dest: string, url: string): Promise<boolean> {
   const downloaded =
-    (await succeeds('curl', ['-L', url, '-o', dest])) ||
-    (await succeeds('wget', [url, '-O', dest]));
+    (await succeeds('curl', [...CURL_LIMITS, '-L', url, '-o', dest])) ||
+    (await succeeds('wget', [...WGET_LIMITS, url, '-O', dest]));
   if (!downloaded) return false;
   try {
     fs.chmodSync(dest, 0o755);
@@ -118,13 +122,15 @@ export async function spawnYtDlp(
   bin: string,
   args: string[],
   onLine?: (line: string) => void,
+  abort?: AbortSignal,
 ): Promise<string> {
-  const { code, signal, stdout, stderr } = await runProgram(bin, args, { onLine }).catch(
-    (e: unknown) => {
-      known = null; // it cannot be started any more: the next job looks for it again
-      throw e;
-    },
-  );
+  const { code, signal, stdout, stderr } = await runProgram(bin, args, {
+    onLine,
+    signal: abort,
+  }).catch((e: unknown) => {
+    known = null; // it cannot be started any more: the next job looks for it again
+    throw e;
+  });
   if (code !== 0) {
     throw new Error(`yt-dlp exit ${code ?? signal}: ${(stderr || stdout).slice(-300)}`);
   }
