@@ -78,7 +78,7 @@ export const KnisterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
   else if (!state.isGameOver && state.rollCount > 0) status = t('games.knister.room_roll');
 
   return (
-    <GameLayout maxWidth="sm">
+    <GameLayout dense maxWidth="sm">
       {!synced || (!me && state.players.length === 0) ? (
         <PartyRoomConnecting label={t('games.knister.room_connecting')} />
       ) : !me ? (
