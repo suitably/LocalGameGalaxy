@@ -41,8 +41,13 @@ const succeeds = (command: string, args: string[]): Promise<boolean> =>
 
 const RELEASE_URL = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download';
 
+/** A download that stalls ends by itself, else it blocks the job queue (#1492). */
+const CURL_LIMITS = ['--connect-timeout', '15', '--max-time', '300'];
+const WGET_LIMITS = ['--timeout=30', '--tries=2'];
+
 const fetchFile = async (url: string, dest: string): Promise<boolean> =>
-  (await succeeds('curl', ['-fL', url, '-o', dest])) || (await succeeds('wget', [url, '-O', dest]));
+  (await succeeds('curl', [...CURL_LIMITS, '-fL', url, '-o', dest])) ||
+  (await succeeds('wget', [...WGET_LIMITS, url, '-O', dest]));
 
 /** The SHA-256 of `asset` in the text of a release's `SHA2-256SUMS`; null when it is not listed. */
 function checksumOf(sums: string, asset: string): string | null {
@@ -126,8 +131,9 @@ export async function spawnYtDlp(
   bin: string,
   args: string[],
   onLine?: (line: string) => void,
+  abort?: AbortSignal,
 ): Promise<string> {
-  const { code, signal, stdout, stderr } = await runProgram(bin, args, { onLine });
+  const { code, signal, stdout, stderr } = await runProgram(bin, args, { onLine, signal: abort });
   if (code !== 0) {
     throw new Error(`yt-dlp exit ${code ?? signal}: ${(stderr || stdout).slice(-300)}`);
   }
