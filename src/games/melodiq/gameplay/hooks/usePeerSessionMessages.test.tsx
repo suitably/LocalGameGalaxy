@@ -53,6 +53,7 @@ const Session = () => {
     onExit,
     audioRef: { current: audio as HTMLAudioElement },
     videoRef: { current: null },
+    startSec: 7,
   });
   return null;
 };
@@ -92,7 +93,7 @@ it.each([
   act(() => manager.command('session.join_mode', { mode: 'spectator' }));
   expect(player.config.hidePitch).toBe(true);
   act(() => manager.command('restart'));
-  expect(audio.currentTime).toBe(0);
+  expect(audio.currentTime).toBe(7);
   act(() => manager.command('exit'));
   expect(onExit).toHaveBeenCalledTimes(1);
 });
