@@ -2,13 +2,13 @@ import {
   STORE_GAMES,
   STORE_ROUNDS,
   clearStore,
-  deleteByKey,
   getAll,
   getByKey,
   putItem,
   updateItem,
   withStore,
 } from './db';
+import { deleteGameWithRounds, writeGameWithRounds } from './gameTransactions';
 import type { GameOptions, GuessArtGameRecord, GuessArtRound, PlayerIdentity } from './types';
 import { seatNewGame } from '../../../modules/player-management';
 import { generateUUID } from '../../../lib/uuid';
@@ -92,15 +92,7 @@ export const createLocalGame = async ({
 
   const initialRound = createInitialRound(record.id, record.players[0].id);
 
-  await withStore(STORE_GAMES, 'readwrite', (store) => {
-    store.put(record);
-  });
-
-  await withStore(STORE_ROUNDS, 'readwrite', (store) => {
-    store.put(initialRound);
-  });
-
-  return record;
+  return writeGameWithRounds(id, () => ({ game: record, rounds: [initialRound] }));
 };
 
 export const getLocalGame = async (gameId: string): Promise<GuessArtGameRecord | null> =>
@@ -141,13 +133,7 @@ export const fetchRoundsForGame = async (gameId: string): Promise<GuessArtRound[
   return (allRounds || []).filter((round) => round.gameId === gameId);
 };
 
-export const deleteLocalGame = async (gameId: string): Promise<void> => {
-  const rounds = await fetchRoundsForGame(gameId);
-  await withStore(STORE_ROUNDS, 'readwrite', (store) => {
-    rounds.forEach((round) => store.delete(round.id));
-  });
-  await deleteByKey(STORE_GAMES, gameId);
-};
+export const deleteLocalGame = deleteGameWithRounds;
 
 export const getRoundByNumber = async (
   gameId: string,
@@ -184,11 +170,9 @@ export const upsertRound = async (round: GuessArtRound): Promise<GuessArtRound> 
   return payload;
 };
 
-export const appendRound = async (
-  gameId: string,
-  round: Partial<GuessArtRound>,
-): Promise<GuessArtRound> => {
-  const payload: GuessArtRound = {
+/** A round with every field set, not stored yet. */
+export const buildRound = (gameId: string, round: Partial<GuessArtRound>): GuessArtRound => {
+  return {
     id: round.id || generateId('round'),
     gameId,
     roundNumber: round.roundNumber || 1,
@@ -210,6 +194,13 @@ export const appendRound = async (
     updatedAt: nowISO(),
     completedAt: null,
   };
+};
+
+export const appendRound = async (
+  gameId: string,
+  round: Partial<GuessArtRound>,
+): Promise<GuessArtRound> => {
+  const payload = buildRound(gameId, round);
   await putItem(STORE_ROUNDS, payload);
   return payload;
 };
