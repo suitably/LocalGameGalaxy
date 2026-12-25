@@ -180,7 +180,7 @@ No game imports another game (`npm run check:architecture` is clean). Games impo
 
 Rules a player could expect differently, decided in [#1175](../tasks/ISSUE-1175-game-rule-decisions.md#decisions) (reasons there); do not report them as bugs. Werewolf: [werewolf-architecture §4](werewolf-architecture.md#4-win-condition-logic-utilsts); Qwixx: [qwixx-sheet-rules](qwixx-sheet-rules.md); Skat, Golf, Cabo, Schwimmen on the Spieltisch: [tabletop-scripted-games](tabletop-scripted-games.md).
 
-- **Word Guess:** only the daily puzzle counts for statistics and streak, each date once; a skipped day resets the streak (`logic/wordleSubmit.ts`).
+- **Word Guess:** only the daily puzzle counts for statistics and streak, each date once; a skipped day resets the streak (`logic/wordleSubmit.ts`). Every target word is used once, in a shuffled order, before one repeats (`logic/dailyWord.ts`); a daily puzzle is saved with its word.
 - **Schwimmen score tracker:** "Feuer" is three aces only; when all remaining players go under in one round the match is a draw.
 - **Imposter (room):** one vote decides the round, also with several imposters; catching any of them wins.
 - **Storyteller:** a roulette word counts at the start of a word, or as a later part of a compound (word of 5+ letters after 3+ letters): "Schiff" in "Piratenschiff", not "ring" in "string" (`checkWordInText`). With time attack, a turn that runs out passes on with what was written so far (or a fallback sentence), without its roulette words (`timedOut` in `submitTurn`).
