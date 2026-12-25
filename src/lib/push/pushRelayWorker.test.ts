@@ -24,17 +24,19 @@ const call = (env: Env, path: string, init?: RequestInit) =>
 const post = (env: Env, path: string, body: unknown) =>
   call(env, path, { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) });
 
+const isNtfy = (url: string) => new URL(url).origin === NTFY;
+
 /** Answers per host; everything the relay sends out is recorded. */
 let pushStatus = 201;
 const sent = vi.fn(async (url: string, init: RequestInit) => {
   void init;
-  return new Response(null, { status: url.startsWith(NTFY) ? 200 : pushStatus });
+  return new Response(null, { status: isNtfy(url) ? 200 : pushStatus });
 });
 const ntfyMessages = () =>
   sent.mock.calls
-    .filter(([url]) => url.startsWith(NTFY))
+    .filter(([url]) => isNtfy(url))
     .map(([, init]) => JSON.parse(String(init.body)) as Record<string, unknown>);
-const pushes = () => sent.mock.calls.filter(([url]) => !url.startsWith(NTFY));
+const pushes = () => sent.mock.calls.filter(([url]) => !isNtfy(url));
 
 describe('push relay worker', () => {
   let kv: ReturnType<typeof makeStore>;
