@@ -4451,7 +4451,9 @@
       "name": "Name",
       "hide_pitch": "Hide pitch",
       "new_user": "New user",
-      "default_name": "Player {{n}}"
+      "default_name": "Player {{n}}",
+      "delete_title": "Delete singer?",
+      "delete_message": "Delete “{{name}}”? Past scores stay in the song history, but no longer count as this singer's."
     },
     "youtube_dialog": {
       "title": "Change video / audio",
