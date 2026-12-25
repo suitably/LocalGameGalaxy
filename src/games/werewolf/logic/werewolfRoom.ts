@@ -22,7 +22,7 @@ import {
   type NightAction,
   type Role,
 } from './types';
-import { getWinningFaction } from './utils';
+import { getDeathCascade, getWinningFaction } from './utils';
 import {
   NIGHT_MOVES,
   ROOM_ROLES,
@@ -46,6 +46,7 @@ export {
 } from './werewolfRoomRules';
 export type {
   RoomInsight,
+  RoomNews,
   RoomSeat,
   WerewolfRoomAction,
   WerewolfRoomState,
@@ -68,6 +69,7 @@ export const INITIAL_WEREWOLF_ROOM: WerewolfRoomState = {
   packPicks: {},
   packEndsAt: null,
   ready: [],
+  news: [],
 };
 
 /** Seconds the wolves have to agree before the most picked victim dies. */
@@ -84,9 +86,11 @@ function roomNightOrder(game: GameState): Role[] {
 }
 
 /** Follows the engine into its next phase: night order, fresh votes, win after the night. */
-function settle(state: WerewolfRoomState, before: GamePhase): WerewolfRoomState {
-  const game = state.game;
-  if (game.phase === before) return state;
+function settle(settled: WerewolfRoomState, before: GamePhase): WerewolfRoomState {
+  const game = settled.game;
+  if (game.phase === before) return settled;
+  // Yesterday's vote is old news once the night is over
+  const state = before === 'NIGHT' ? { ...settled, news: [] } : settled;
   switch (game.phase) {
     case 'DAY': {
       const winner = getWinningFaction(game.players, DEFAULT_ROLES, 'DAY', game.round);
@@ -94,7 +98,7 @@ function settle(state: WerewolfRoomState, before: GamePhase): WerewolfRoomState 
       return winner ? { ...day, game: { ...game, phase: 'GAME_OVER', winner } } : day;
     }
     case 'VOTING':
-      return { ...state, votes: {} };
+      return { ...state, votes: {}, news: [] };
     case 'NIGHT': {
       const nightOrder = roomNightOrder(game);
       const next = {
@@ -189,13 +193,28 @@ function withReady(state: WerewolfRoomState, ready: string[]): WerewolfRoomState
   return ready.length * 2 > living ? step(next, { type: 'NEXT_PHASE' }) : next;
 }
 
+/** The target and the lovers who die with it. */
+const deathsOf = (state: WerewolfRoomState, target: string | null): string[] =>
+  target ? getDeathCascade([target], state.game.players) : [];
+
+/** The hunter shoots (empty: does not), and everybody hears about it. */
+function shoot(state: WerewolfRoomState, targetId: string): WerewolfRoomState {
+  const [hunter] = state.game.pendingHunterIds;
+  const shot = { type: 'SHOT' as const, hunter, deaths: deathsOf(state, targetId) };
+  return step({ ...state, news: [...state.news, shot] }, { type: 'HUNTER_SHOT', targetId });
+}
+
 /** Records a vote (empty: skipped); once all living are in, the village decides. */
 function withVote(state: WerewolfRoomState, voter: string, target: string): WerewolfRoomState {
   const votes = { ...state.votes, [voter]: target };
   const next = { ...state, votes };
   if (Object.keys(votes).length < state.game.players.filter((p) => p.isAlive).length) return next;
   const lynched = lynchedBy(votes);
-  return step(next, lynched ? { type: 'KILL_PLAYER', id: lynched } : { type: 'NEXT_PHASE' });
+  const news = [{ type: 'VOTE' as const, deaths: deathsOf(state, lynched) }];
+  return step(
+    { ...next, news },
+    lynched ? { type: 'KILL_PLAYER', id: lynched } : { type: 'NEXT_PHASE' },
+  );
 }
 
 /** The host skips what the room waits for (`SKIP_PLAYER`). */
@@ -204,7 +223,7 @@ function skip(state: WerewolfRoomState, target?: string): WerewolfRoomState {
   if (phase === 'NIGHT' || phase === 'HUNTER_SHOT') {
     // A target means the host tapped a name by day and the room has moved on since.
     if (target !== undefined) return state;
-    if (phase === 'HUNTER_SHOT') return step(state, { type: 'HUNTER_SHOT', targetId: '' });
+    if (phase === 'HUNTER_SHOT') return shoot(state, '');
     // The pack keeps the picks already made.
     return currentNightRole(state) === 'WEREWOLF' ? closePackVote(state) : nextNightRole(state);
   }
@@ -295,7 +314,7 @@ export function werewolfRoomReducer(
       if (game.phase !== 'HUNTER_SHOT' || game.pendingHunterIds[0] !== action.playerId)
         return state;
       if (!alive(game, action.targetId)) return state;
-      return step(state, { type: 'HUNTER_SHOT', targetId: action.targetId });
+      return shoot(state, action.targetId);
     case 'SKIP_PLAYER':
       return skip(state, action.target);
     case 'NEW_GAME':
