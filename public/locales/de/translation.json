@@ -2389,6 +2389,11 @@
       "continue": "Fortsetzen",
       "new": "Neue Runde"
     },
+    "crash": {
+      "title": "Da ist etwas schiefgelaufen",
+      "hint": "Versuche es erneut. Passiert es wieder, lade die Seite neu oder geh zur Startseite.",
+      "details": "Details"
+    },
     "offlineChunk": "Dieser Teil der App ist noch nicht auf diesem Gerät. Verbinde dich mit dem Internet und versuche es erneut.",
     "updateAvailable": "Eine neue Version ist verfügbar. Zum Fortfahren neu laden.",
     "updateReady": "Eine neue Version ist bereit. Lade sie, wenn es gerade passt.",

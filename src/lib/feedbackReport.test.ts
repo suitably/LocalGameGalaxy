@@ -5,6 +5,7 @@ import {
   REPORT_TEXT_MAX,
   REPORT_TITLE_MAX,
   REPORT_URL_MAX,
+  crashReport,
   reportBody,
   reportDevice,
   reportFormUrl,
@@ -79,5 +80,36 @@ describe('reportDevice', () => {
   it('names the kind of device only', () => {
     expect(reportDevice(true, true)).toBe('Phone or tablet (app)');
     expect(reportDevice(false, false)).toBe('Desktop (browser)');
+  });
+});
+
+describe('crashReport', () => {
+  const crash = (message: string, stack: string) =>
+    crashReport('cards', Object.assign(new TypeError(message), { stack }));
+
+  it('names the component, the error and the first lines of the stack', () => {
+    const lines = Array.from({ length: 20 }, (_, i) => `    at f${i} (/assets/a.js:1:${i})`);
+    const { title, text, kind } = crash(
+      'x is undefined',
+      ['TypeError: x is undefined', ...lines].join('\n'),
+    );
+    expect(kind).toBe('problem');
+    expect(title).toBe('Crash in cards: TypeError');
+    expect(text.match(/x is undefined/g)).toHaveLength(1);
+    expect(text).toContain('at f0 (/assets/a.js:1:0)');
+    expect(text).not.toContain('f15');
+  });
+
+  it('leaves out the server, the query and the fragment of an address', () => {
+    const { text } = crash(
+      'Failed: https://192.168.0.5:3000/api/x?token=SECRET',
+      'at g (https://my.server/assets/a.js?room=SECRET:3:4)\nat h (http://my.server/#/party?room=SECRET)',
+    );
+    expect(text).not.toMatch(/SECRET|192\.168|my\.server/);
+    expect(text).toContain('/assets/a.js:3:4');
+  });
+
+  it('works without an error', () => {
+    expect(crashReport('cards', null).title).toBe('Crash in cards: Error');
   });
 });

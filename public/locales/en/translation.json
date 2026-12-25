@@ -2389,6 +2389,11 @@
       "continue": "Continue",
       "new": "New round"
     },
+    "crash": {
+      "title": "Something went wrong",
+      "hint": "Try again. If it happens again, reload the page or go back to the start page.",
+      "details": "Details"
+    },
     "offlineChunk": "This part of the app is not on this device yet. Connect to the internet and try again.",
     "updateAvailable": "A new version is available. Reload to continue.",
     "updateReady": "A new version is ready. Reload when it suits you.",
