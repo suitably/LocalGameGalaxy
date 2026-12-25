@@ -3,7 +3,7 @@ import { WORD_PAIRS } from './wordPairs';
 import { CATEGORIES } from './wordPairCategories';
 
 /** Hash of the bundled lists (djb2), so every change to them reaches devices that are already seeded. */
-export function seedRevision(data: unknown): string {
+function seedRevision(data: unknown): string {
   let hash = 5381;
   for (const char of JSON.stringify(data)) {
     hash = (Math.imul(hash, 33) ^ char.charCodeAt(0)) | 0;

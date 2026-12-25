@@ -26,6 +26,20 @@ describe('Imposter seed data', () => {
     expect(await imposterDb.imposter_word_pairs.count()).toBe(WORD_PAIRS.length);
   });
 
+  it('reports a failed seed and tries again on the next call', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.resetModules(); // a seeder that has not run yet
+    const { imposterDb: db } = await import('../db');
+    const { seedImposterDatabase: seed } = await import('../dbSeeder');
+    const transaction = vi.spyOn(db, 'transaction').mockImplementationOnce(() => {
+      throw new Error('blocked');
+    });
+    await expect(seed()).rejects.toThrow('blocked');
+    transaction.mockRestore();
+    await seed();
+    expect(await db.imposter_word_pairs.count()).toBe(WORD_PAIRS.length);
+  });
+
   it('replaces the data when the revision changes and keeps it otherwise', async () => {
     await replaceSeedData('a', [category], [pair('old'), pair('kept')]);
     await replaceSeedData('a', [category], [pair('ignored')]);
