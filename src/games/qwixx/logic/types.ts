@@ -74,6 +74,8 @@ export interface PlayerSheet {
   bonusRows?: Record<string, RowState>; // For Big Points (e.g. bonus_red_yellow, bonus_green_blue)
   misses: number; // 0 to 4
   shields?: number; // Active shields from bonus icons
+  /** Shield cells uncrossed after their shield was used: so many new crosses grant none. */
+  shieldDebt?: number;
   luckyNumbers?: [number, number]; // For Qwixx Longo
   /** Bonus variant: `trigger color:number` -> the target number its partner effect crossed. */
   partnerCrosses?: Record<string, number>;

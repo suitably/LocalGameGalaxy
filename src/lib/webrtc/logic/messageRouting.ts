@@ -14,16 +14,25 @@ export function trackerPeerKey(peer: Pick<TrackerPeer, 'id' | '_id' | 'channelNa
   return peer.id || peer._id || peer.channelName || Math.random().toString(36);
 }
 
-/** `{connectionId, signal}` envelope of a negotiation message, or `null` for any other message. */
+/** The ids a phone creates (`clientCandidatePeer.ts`) are about 20 base-36 characters. */
+const CONNECTION_ID = /^[\w-]{1,64}$/;
+
+/** The field is parsed JSON from anyone who knows the party code, so its type is only a claim. */
+const isConnectionId = (value: unknown): value is string =>
+  typeof value === 'string' && CONNECTION_ID.test(value);
+
+/**
+ * `{connectionId, signal}` envelope of a negotiation message, or `null` for any other message and
+ * for a connection id of the wrong type or format (the host sends it on to every phone).
+ */
 export function asWrappedSignal(msg: WireMessage): WrappedSignal | null {
-  return msg.connectionId && msg.signal
-    ? { connectionId: msg.connectionId, signal: msg.signal }
-    : null;
+  const { connectionId, signal } = msg;
+  return isConnectionId(connectionId) && signal ? { connectionId, signal } : null;
 }
 
 /** True for a phone's `identify` on the tracker channel (it names its connection). */
 export const isTrackerIdentify = (msg: WireMessage): boolean =>
-  msg.type === 'identify' && !!msg.connectionId;
+  msg.type === 'identify' && isConnectionId(msg.connectionId);
 
 /** The host starts a fresh data peer when an offer arrives for a connection it is not serving. */
 export const startsNewConnection = (

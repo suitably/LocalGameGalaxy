@@ -16,10 +16,10 @@ export const tabletopPlugin: GalaxyPlugin = {
   description: 'Bring Your Own Games — scans local directories and streams assets',
   init: (app) => {
     // Every tabletop route needs a valid token; changing directories needs management rights.
-    // /tabletop/proxy-image checks its token itself.
     app.use('/api/tabletop/*', requireAuth);
     app.use('/tabletop/media', requireAuth);
     app.use('/tabletop/stored-asset', requireAuth);
+    app.use('/tabletop/proxy-image', requireAuth);
     app.use('/api/tabletop/config/*', requireMasterToken);
 
     // Mount routes

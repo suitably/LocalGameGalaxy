@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { searchUsdb } from '../services/usdb';
+import { searchUsdb, UsdbLoginRequired, UsdbUnavailable } from '../services/usdb';
 import {
   addDownloadJobs,
   getDownloadJobsList,
@@ -7,8 +7,9 @@ import {
   clearDownloadJobs,
   type DownloadJobRequest,
 } from '../services/queueManager';
-import { ensureYtDlp, spawnYtDlp } from '../services/ytdlp';
+import { ensureYtDlp, isYtDlpInstalled, spawnYtDlp, YtDlpMissingError } from '../services/ytdlp';
 import { readJsonObjectList } from '../../../utils/body';
+import { clampInt } from '../../../utils/helpers';
 import type { HonoEnv } from '../../../core/types';
 
 export const usdbRouter = new Hono<HonoEnv>();
@@ -66,7 +67,7 @@ usdbRouter.get('/api/usdb/search', async (c) => {
       golden !== '1' &&
       sc !== '1'
     ) {
-      return c.json([]);
+      return c.json({ songs: [], totalResults: 0, totalPages: 0 });
     }
 
     const results = await searchUsdb({
@@ -87,14 +88,23 @@ usdbRouter.get('/api/usdb/search', async (c) => {
     return c.json(results);
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
-    return c.json({ error: msg }, 500);
+    // The app opens the USDB settings on this code; never tell it by the text.
+    if (e instanceof UsdbLoginRequired) {
+      return c.json({ error: msg, code: 'usdb_login_required' }, 409);
+    }
+    return c.json({ error: msg }, e instanceof UsdbUnavailable ? 502 : 500);
   }
 });
 
 // POST /api/usdb/download — Start download job
 usdbRouter.post('/api/usdb/download', async (c) => {
   try {
-    const jobIds = addDownloadJobs(await readJsonObjectList<DownloadJobRequest>(c));
+    const mayInstallTools = c.get('isMasterToken') === true;
+    if (!mayInstallTools && !isYtDlpInstalled()) {
+      return c.json({ error: new YtDlpMissingError().message }, 503);
+    }
+    const requests = await readJsonObjectList<DownloadJobRequest>(c);
+    const jobIds = addDownloadJobs(requests, mayInstallTools);
     if (jobIds.length === 0) {
       return c.json({ error: 'No valid jobs provided' }, 400);
     }
@@ -153,10 +163,11 @@ usdbRouter.get('/api/youtube/search', async (c) => {
   if (!query) return c.json({ error: 'Missing search query' }, 400);
 
   try {
-    const mockJob = { log: [] };
+    const mockJob = { log: [], mayInstallTools: c.get('isMasterToken') === true };
     const ytBin = await ensureYtDlp(mockJob);
 
-    const searchLimit = parseInt(c.req.query('limit') || '5', 10) || 5;
+    // yt-dlp asks YouTube once per result
+    const searchLimit = clampInt(c.req.query('limit'), 5, 1, 25);
     const ytOut = await spawnYtDlp(ytBin, [
       '--dump-json',
       '--no-playlist',
@@ -185,6 +196,7 @@ usdbRouter.get('/api/youtube/search', async (c) => {
 
     return c.json(results);
   } catch (e: unknown) {
+    if (e instanceof YtDlpMissingError) return c.json({ error: e.message }, 503);
     const msg = e instanceof Error ? e.message : String(e);
     console.error('[YouTube Search] Failed:', msg);
     return c.json({ error: `Failed to search YouTube: ${msg}` }, 500);

@@ -1,0 +1,1 @@
+- **Companion server: old jobs no longer fill the memory** (#1528): finished downloads and separations leave the list after a day also without a restart, a job keeps the last 200 log lines, and the lists the app polls every 2 s send the last 30.
