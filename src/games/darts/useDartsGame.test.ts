@@ -113,7 +113,7 @@ describe('Darts Game Logic', () => {
       expect(res.isWinner).toBe(false);
     });
 
-    it('detects bust when new score is 0 but multiplier is not double (nor Bullseye 50)', () => {
+    it('detects bust when new score is 0 but multiplier is not double ', () => {
       const single20: DartThrow = { value: 20, multiplier: 1, score: 20 };
       const res = evaluateThrow(20, single20, doubleOutSettings);
 
@@ -131,8 +131,8 @@ describe('Darts Game Logic', () => {
       expect(res.isWinner).toBe(true);
     });
 
-    it('detects win when landing on Bullseye (value 50) on doubleOut', () => {
-      const bullseye: DartThrow = { value: 50, multiplier: 1, score: 50 };
+    it('detects win when landing on the Bullseye (double 25) on doubleOut', () => {
+      const bullseye: DartThrow = { value: 25, multiplier: 2, score: 50 };
       const res = evaluateThrow(50, bullseye, doubleOutSettings);
 
       expect(res.newScore).toBe(0);

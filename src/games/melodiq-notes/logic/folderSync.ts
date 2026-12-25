@@ -80,6 +80,17 @@ export interface SyncResult {
   skipped: number;
 }
 
+/** The stored record of this very directory; a name is no identity ("Scores" on two disks, #1630). */
+async function findSameFolder(
+  folders: readonly StoredFolderHandle[],
+  dirHandle: FileSystemDirectoryHandle,
+): Promise<StoredFolderHandle | undefined> {
+  for (const folder of folders) {
+    if (await folder.handle.isSameEntry(dirHandle)) return folder;
+  }
+  return undefined;
+}
+
 /**
  * Opens a system directory picker, persists the handle for future re-syncs,
  * and imports all sheet-music files found in the tree.
@@ -95,7 +106,7 @@ export async function pickAndSyncFolder(): Promise<SyncResult> {
 
   // Persist / update the handle for re-sync.
   const existingHandles = await db.folders.toArray();
-  const existing = existingHandles.find((h) => h.name === dirHandle.name);
+  const existing = await findSameFolder(existingHandles, dirHandle);
   const folderId = existing?.id ?? uuidv4();
 
   const folderRecord: StoredFolderHandle = {
