@@ -224,7 +224,7 @@ describe('a phone that joins or follows a jump', () => {
     r.until(() => r.stage.beat >= 4.5);
     // and count once (#1622), on the phone too
     expect(r.player().stats.judged).toBe(5);
-    expect(r.pult.players[0].stats.judged).toBe(5);
+    expect(r.pult().players[0].stats.judged).toBe(5);
   });
 
   it('does not judge the notes before it got its part', () => {
