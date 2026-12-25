@@ -19,8 +19,9 @@ import { useHomeNavigation } from './useHomeNavigation';
 import { useCompactHeaderActions } from './useCompactHeaderActions';
 import { PWAInstallDialog } from '../pwa/PWAInstallDialog';
 import { openFeedback } from '../../lib/feedbackDialog';
+import { returnRoute } from '../../lib/hashRoute';
 import { settingsPath } from '../../lib/settingsRoutes';
-import { visuallyHidden } from '../../lib/visuallyHidden';
+import { HIDDEN_ON_SCREEN } from '../feedback/hiddenOnScreen';
 import { useIsDesktop, useIsPhone, useIsShortLandscape } from '../../hooks/useBreakpoint';
 
 export const GlobalHeader: React.FC = () => {
@@ -108,7 +109,7 @@ export const GlobalHeader: React.FC = () => {
               ref={titleRef}
               sx={{ flexGrow: 1, minWidth: 0, display: 'flex', alignItems: 'center' }}
             >
-              <Typography component="h1" sx={visuallyHidden}>
+              <Typography component="h1" sx={HIDDEN_ON_SCREEN}>
                 {title || t('app.title')}
               </Typography>
               {customHeaderTitle}
@@ -160,7 +161,7 @@ export const GlobalHeader: React.FC = () => {
                   activeGame?.settings
                     ? openGameSettings()
                     : navigate(settingsPath({ kind: 'list' }), {
-                        state: { from: location.pathname + location.search },
+                        state: { from: returnRoute(location) },
                       })
                 }
                 sx={{ ml: 0.5, ...toolbarItemSx }}

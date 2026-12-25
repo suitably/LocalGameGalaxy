@@ -10,6 +10,7 @@ import { asPlayers, type WerewolfRoomView } from '../../logic/werewolfRoomView';
 import { HunterShotView } from '../HunterShotView';
 import { PlayerSelectionView } from '../PlayerSelectionView';
 import { RoleIcon } from '../RoleIcon';
+import { RoomNewsList } from './RoomNewsList';
 
 interface Props {
   view: WerewolfRoomView;
@@ -28,11 +29,19 @@ export const RoomDay: React.FC<Props> = ({ view, onReady, onVote, onShoot }) => 
   if (view.phase === 'HUNTER_SHOT') {
     const hunter = players.find((p) => p.id === view.hunter);
     if (hunter && me?.id === hunter.id)
-      return <HunterShotView hunter={hunter} players={players} onShot={onShoot} />;
+      return (
+        <>
+          <RoomNewsList view={view} />
+          <HunterShotView hunter={hunter} players={players} onShot={onShoot} />
+        </>
+      );
     return (
-      <Typography textAlign="center" mt={4}>
-        {t('games.werewolf.room.narrate_hunter', { name: name(view.hunter) })}
-      </Typography>
+      <Box textAlign="center" mt={4}>
+        <RoomNewsList view={view} />
+        <Typography>
+          {t('games.werewolf.room.narrate_hunter', { name: name(view.hunter) })}
+        </Typography>
+      </Box>
     );
   }
 
@@ -70,6 +79,7 @@ export const RoomDay: React.FC<Props> = ({ view, onReady, onVote, onShoot }) => 
           ? t('games.werewolf.room.narrate_day', { names: view.victims.map(name).join(', ') })
           : t('games.werewolf.room.narrate_day_none')}
       </Typography>
+      <RoomNewsList view={view} />
       <Typography color="text.secondary" sx={{ mb: 3 }}>
         {t('games.werewolf.room.discuss_hint')}
       </Typography>

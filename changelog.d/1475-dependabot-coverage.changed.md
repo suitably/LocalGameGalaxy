@@ -1,0 +1,1 @@
+- **Dependency updates for all shipped parts** (#1475): Dependabot now also covers the signaling tracker, the Go listener, Gradle, the Docker base images and the composite setup action.

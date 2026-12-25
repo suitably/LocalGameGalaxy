@@ -45,6 +45,9 @@ LUDUS_DEMO=screenshots ../phosh-toolkit/scripts/screenshot.sh -i de.nexumia.Ludu
 PHOSH_TOOLKIT=../phosh-toolkit /usr/bin/python3 -m pytest -q linux/tests
 ```
 
+The translation tests need gettext (`msgfmt`, `xgettext`, `msgcmp`). Texts and
+catalogues: [linux-host-app §1b](../docs/tech/linux-host-app.md#1b-languages).
+
 ## Flatpak
 
 `de.nexumia.Ludus.yml` bundles the app, Node.js, the server, the room

@@ -1,0 +1,1 @@
+- **Rooms and "Play over days": messages are handled in the order they arrive** (#1489): two that came close together, e.g. one from each broker, could overtake each other while they were decrypted or saved, so moves were applied in the wrong order.

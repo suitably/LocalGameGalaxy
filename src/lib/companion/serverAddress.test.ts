@@ -22,8 +22,11 @@ describe('parseServerInput', () => {
     });
   });
 
-  it('reads server and token of a connection link made for friends', () => {
-    const link = 'https://games.example/?serverUrl=http%3A%2F%2F192.168.1.20%3A3000&token=abc';
+  it.each([
+    ['a connection link', '#'],
+    ['one from before #1586', '?'],
+  ])('reads server and token of %s', (_, mark) => {
+    const link = `https://games.example/${mark}serverUrl=http%3A%2F%2F192.168.1.20%3A3000&token=abc`;
     expect(parseServerInput(link)).toEqual({
       kind: 'address',
       url: 'http://192.168.1.20:3000',

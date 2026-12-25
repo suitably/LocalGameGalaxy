@@ -8,7 +8,7 @@
 import React, { useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Box } from '@mui/material';
-import { visuallyHidden } from '../../lib/visuallyHidden';
+import { HIDDEN_ON_SCREEN } from './hiddenOnScreen';
 
 interface LiveRegionsProps {
   polite: React.ReactNode;
@@ -23,10 +23,10 @@ export const LiveRegions: React.FC<LiveRegionsProps> = ({ polite, assertive }) =
   }, [host]);
   return createPortal(
     <>
-      <Box role="status" sx={visuallyHidden}>
+      <Box role="status" sx={HIDDEN_ON_SCREEN}>
         {polite}
       </Box>
-      <Box role="alert" sx={visuallyHidden}>
+      <Box role="alert" sx={HIDDEN_ON_SCREEN}>
         {assertive}
       </Box>
     </>,

@@ -108,13 +108,16 @@ export type PultEvent =
   | { kind: 'pong'; from: string; to: string; id: number; t0: number; ts: number }
   | ({ kind: 'clock'; from: string } & StageClock)
   | { kind: 'chart-request'; from: string; songKey: string; partId: string }
-  | { kind: 'chart'; from: string; to: string; chart: PackedChart }
+  /** `open`: in learn mode, the beat of the note this pult's player has to play next. */
+  | { kind: 'chart'; from: string; to: string; chart: PackedChart; open?: number }
   | { kind: 'input'; from: string; input: PultInput }
   /** `seq` grows with every batch of a pult, so a late batch cannot roll back its totals. */
   | {
       kind: 'judged';
       from: string;
       songKey: string;
+      /** Changes when the pult's page restarts and `seq` begins again. Missing before #1623. */
+      session?: string;
       seq: number;
       /** The pass the marks were judged in; the stage drops those of an earlier one. */
       pass?: number;

@@ -24,6 +24,13 @@ export function slotsWithMicrophone(slots: readonly string[], deviceId: string):
   return [deviceId, ...slots.slice(1).filter((id) => id !== deviceId)];
 }
 
+/** Why a microphone did not open: not allowed by the user or browser, or none that works. */
+export type MicrophoneFailure = 'denied' | 'unavailable';
+
+/** Reads the error of `getUserMedia` (`MicrophoneManager.start`, `requestAudioInputs`). */
+export const microphoneFailureOf = (error: unknown): MicrophoneFailure =>
+  (error as { name?: unknown } | null)?.name === 'NotAllowedError' ? 'denied' : 'unavailable';
+
 export interface AudioInputs {
   devices: MediaDeviceInfo[];
   /** The only microphone, else the one the browser opens by default. */

@@ -9,6 +9,7 @@ import { WhatsNewSheet } from '../whatsNew/WhatsNewSheet';
 import { KeepAliveGames } from './KeepAliveGames';
 import { isKeepAlivePath } from './keepAliveRoutes';
 import { MAIN_CONTENT_ID, usePageFocus } from './usePageFocus';
+import { usePageScroll } from './usePageScroll';
 import { useRecordPlayed } from './useRecordPlayed';
 import { BackgroundPlayerProvider } from '../../context/BackgroundPlayerContext';
 import { SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP } from '../../lib/safeArea';
@@ -19,6 +20,7 @@ export const MainLayout: React.FC = () => {
   const { headerHidden } = useHeaderLayout();
   usePageFocus();
   useRecordPlayed();
+  const pageRef = usePageScroll<HTMLDivElement>();
   // Prefix match: `/settings/games/<id>` is a scrolling settings page, not a game route.
   const isGame = location.pathname.startsWith('/games/') || location.pathname.startsWith('/party');
   // A keep-alive game renders in `KeepAliveGames`, which stays mounted when another page shows
@@ -87,13 +89,14 @@ export const MainLayout: React.FC = () => {
             </Box>
           ) : (
             <Box
+              ref={pageRef}
               sx={{
                 flex: 1,
                 overflowY: 'auto',
                 overflowX: 'hidden',
                 WebkitOverflowScrolling: 'touch',
                 // Hub and settings use the full width (#923): page gutter only (DESIGN.md §4).
-                px: { xs: 1.5, sm: 3 },
+                px: { xs: 2, sm: 3 },
                 py: { xs: 2, sm: 3, md: 4 },
                 width: '100%',
               }}
