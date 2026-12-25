@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Button, Chip, Dialog, DialogContent, Typography } from '@mui/material';
+import { Box, Button, Chip, Dialog, DialogContent, DialogTitle, Typography } from '@mui/material';
 import CheckCircleRoundedIcon from '@mui/icons-material/CheckCircleRounded';
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded';
 import { useTranslation } from 'react-i18next';
@@ -65,9 +65,9 @@ export const RoundSuccessModal: React.FC<RoundSuccessModalProps> = ({
           }}
         >
           <CheckCircleRoundedIcon color="success" sx={{ fontSize: { xs: 48, sm: 60 } }} />
-          <Typography variant="h5" fontWeight={800}>
+          <DialogTitle variant="h5" sx={{ p: 0, fontWeight: 800 }}>
             {t('guessart.correctCelebration')}
-          </Typography>
+          </DialogTitle>
 
           {drawerName && guesserName && (
             <Chip
