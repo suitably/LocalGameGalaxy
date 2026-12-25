@@ -35,6 +35,24 @@ describe('tracker channel messages', () => {
     expect(asWrappedSignal({ signal: { type: 'offer' } })).toBeNull();
   });
 
+  it.each([
+    ['an object', { a: 1 }],
+    ['an array', ['c']],
+    ['a number', 7],
+    ['a string that is too long', 'c'.repeat(65)],
+    ['a string with other characters', 'c\nd'],
+  ])('ignores a connection id that is %s (#1816)', (_, connectionId) => {
+    // As it comes off the wire: parsed JSON without a type
+    const msg = JSON.parse(JSON.stringify({ connectionId, signal: { type: 'offer' } }));
+    expect(asWrappedSignal(msg)).toBeNull();
+    expect(isTrackerIdentify({ ...msg, type: 'identify' })).toBe(false);
+  });
+
+  it('takes a connection id of 64 characters', () => {
+    const msg = { connectionId: 'c'.repeat(64), signal: { type: 'offer' as const } };
+    expect(asWrappedSignal(msg)).toEqual(msg);
+  });
+
   it('isTrackerIdentify needs the connection id', () => {
     expect(isTrackerIdentify({ type: 'identify', connectionId: 'c' })).toBe(true);
     expect(isTrackerIdentify({ type: 'identify' })).toBe(false);

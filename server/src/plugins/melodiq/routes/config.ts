@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { serverConfig } from '../../../config';
+import { existingFolder } from '../../../utils/existingFolder';
 import { scanSongs } from '../services/scanner';
 import { usdbLogin, setUsdbSessionCookie } from '../services/usdb';
 import { requireMasterToken } from '../middleware/auth';
@@ -13,6 +14,14 @@ import type { HonoEnv } from '../../../core/types';
 
 export const configRouter = new Hono<HonoEnv>();
 
+const ENV_DIRECTORY =
+  'This folder is set by the server environment (MUSIC_DIR, DIRECTORIES or the default music folder) and cannot be removed here';
+
+const DOWNLOAD_MODES = ['stream', 'mp4', 'none'] as const;
+type DownloadMode = (typeof DOWNLOAD_MODES)[number];
+const isDownloadMode = (value: unknown): value is DownloadMode =>
+  DOWNLOAD_MODES.some((mode) => mode === value);
+
 // --- DIRECTORIES ---
 // Changing server settings needs the master token or a management key (like tabletop's config).
 configRouter.get('/api/config/directories', (c) => {
@@ -21,22 +30,25 @@ configRouter.get('/api/config/directories', (c) => {
 
 configRouter.post('/api/config/directories', requireMasterToken, async (c) => {
   const body = await readJsonObject<{ path?: string }>(c);
-  const newPath = body.path;
-  if (newPath && fs.existsSync(newPath)) {
-    serverConfig.addDirectory(newPath);
-    warnUnmountedDataFolders([{ kind: 'library', path: newPath }]);
-    scanSongs();
-    return c.json(serverConfig.directories);
-  } else {
-    return c.json({ error: 'Invalid path' }, 400);
-  }
+  const folder = await existingFolder(body.path);
+  if (folder.error !== undefined) return c.json({ error: folder.error }, 400);
+  serverConfig.addDirectory(folder.path);
+  warnUnmountedDataFolders([{ kind: 'library', path: folder.path }]);
+  scanSongs();
+  return c.json(serverConfig.directories);
 });
 
 configRouter.delete('/api/config/directories', requireMasterToken, async (c) => {
   const body = await readJsonObject<{ path?: string }>(c);
-  if (body.path) {
-    serverConfig.removeDirectory(body.path);
-    scanSongs();
+  if (typeof body.path === 'string' && body.path) {
+    const target = path.resolve(body.path);
+    if (serverConfig.isEnvDirectory(target)) return c.json({ error: ENV_DIRECTORY }, 409);
+    // Entries of older versions can be relative or end with a slash.
+    const existing = serverConfig.directories.find((dir) => path.resolve(dir) === target);
+    if (existing) {
+      serverConfig.removeDirectory(existing);
+      scanSongs();
+    }
   }
   return c.json(serverConfig.directories);
 });
@@ -73,10 +85,10 @@ configRouter.get('/api/config/download-dir', (c) => {
 
 configRouter.post('/api/config/download-dir', requireMasterToken, async (c) => {
   const body = await readJsonObject<{ dir?: string; path?: string }>(c);
-  const dir = body.dir || body.path;
-  if (!dir || !fs.existsSync(dir)) return c.json({ error: 'Directory does not exist' }, 400);
-  serverConfig.downloadDir = dir;
-  warnUnmountedDataFolders([{ kind: 'download', path: dir }]);
+  const folder = await existingFolder(body.dir || body.path);
+  if (folder.error !== undefined) return c.json({ error: folder.error }, 400);
+  serverConfig.downloadDir = folder.path;
+  warnUnmountedDataFolders([{ kind: 'download', path: folder.path }]);
   return c.json({ downloadDir: serverConfig.downloadDir });
 });
 
@@ -96,11 +108,15 @@ configRouter.get('/api/config/preferences', (c) => {
 
 configRouter.post('/api/config/preferences', requireMasterToken, async (c) => {
   const body = await readJsonObject<{
-    defaultDownloadMode?: 'stream' | 'mp4' | 'none';
+    defaultDownloadMode?: unknown;
     autoVocalSeparation?: boolean;
   }>(c);
-  if (body.defaultDownloadMode) {
-    serverConfig.defaultDownloadMode = body.defaultDownloadMode;
+  const mode = body.defaultDownloadMode ?? undefined;
+  if (mode !== undefined) {
+    if (!isDownloadMode(mode)) {
+      return c.json({ error: `defaultDownloadMode must be ${DOWNLOAD_MODES.join(', ')}` }, 400);
+    }
+    serverConfig.defaultDownloadMode = mode;
   }
   if (typeof body.autoVocalSeparation === 'boolean') {
     serverConfig.autoVocalSeparation = body.autoVocalSeparation;

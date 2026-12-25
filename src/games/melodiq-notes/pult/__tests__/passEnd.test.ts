@@ -202,9 +202,12 @@ describe('a phone that joins or follows a jump', () => {
     r.until(() => r.stage.beat >= 4.5);
     expect(r.player().stats.judged).toBe(5);
     r.stage.seekTo(2);
+    // the notes at 2 and 3 are open again, not the one at 1.9
+    expect(r.player().stats.judged).toBe(3);
     r.until(() => r.stage.beat >= 4.5);
-    // the notes at 2 and 3 once more, not the one at 1.9
-    expect(r.player().stats.judged).toBe(7);
+    // and count once (#1622), on the phone too
+    expect(r.player().stats.judged).toBe(5);
+    expect(r.pult.players[0].stats.judged).toBe(5);
   });
 
   it('does not judge the notes before it got its part', () => {

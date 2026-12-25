@@ -114,3 +114,17 @@ describe('useSongActions: change video (#1299)', () => {
     expect(actions.canSync).toBe(false);
   });
 });
+
+describe('useSongActions: delete song (#1721)', () => {
+  it('says so when the server refuses, and keeps the question open', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(melodiqFetch).mockReset().mockRejectedValue(new Error('Forbidden'));
+    render([]);
+    act(() => actions.handleDeleteSong());
+    setFeedbackMessage.mockClear();
+    await act(() => actions.executeDeleteSong());
+    expect(setFeedbackMessage).toHaveBeenCalledWith('melodiq.song_delete_error');
+    expect(actions.confirmDeleteOpen).toBe(true);
+    log.mockRestore();
+  });
+});

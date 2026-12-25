@@ -125,6 +125,7 @@ export const TabletopCompanionConfig: React.FC = () => {
             size="small"
             fullWidth
             placeholder="/path/to/tabletop/games"
+            slotProps={{ htmlInput: { 'aria-label': t('settings.companion_tabletop_dir_title') } }}
             value={newDir}
             onChange={(e) => setNewDir(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
