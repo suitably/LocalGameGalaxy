@@ -20,14 +20,8 @@ const createUpgradeHandler = (event: IDBVersionChangeEvent) => {
   }
 };
 
-export const {
-  openDatabase,
-  withStore,
-  withStores,
-  getAll,
-  getByKey,
-  putItem,
-  updateItem,
-  deleteByKey,
-  clearStore,
-} = createDatabaseExports(DB_NAME, DB_VERSION, createUpgradeHandler);
+export const { getAll, getByKey, putItem, updateItem, withStores } = createDatabaseExports(
+  DB_NAME,
+  DB_VERSION,
+  createUpgradeHandler,
+);
