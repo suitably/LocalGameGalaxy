@@ -44,12 +44,13 @@ export const WordleDuelModal: React.FC<WordleDuelModalProps> = ({ open, onClose 
 
   const handleShare = async () => {
     if (!duelLink) return;
+    const shareText = t('wordle.duel.share_text', { link: duelLink });
 
     if (navigator.share) {
       try {
         await navigator.share({
           title: t('wordle.duel.share_title'),
-          text: t('wordle.duel.share_text'),
+          text: shareText,
           url: duelLink,
         });
         return;

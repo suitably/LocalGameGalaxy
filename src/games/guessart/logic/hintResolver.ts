@@ -16,23 +16,18 @@ export const shortLanguageCode = (code?: string): string => {
   return primary.length <= 3 ? primary : primary.slice(0, 3);
 };
 
-export const buildWordMask = (word?: string): string[] => {
-  if (!word) {
-    return [];
-  }
-  const mask: string[] = [];
-  Array.from(word).forEach((char) => {
-    if (char === ' ') {
-      mask.push(' ');
-    } else if (char === 'ß' || char === 'ẞ') {
-      mask.push('_');
-      mask.push('_');
-    } else {
-      mask.push('_');
-    }
-  });
-  return mask;
-};
+/** Letters and digits are guessed; spaces, hyphens, apostrophes and the like are given gaps. */
+export const isGuessChar = (char: string): boolean => /[\p{L}\p{N}]/u.test(char);
+
+/** The guessed characters in upper case, `ß` as the two letters its slots and hints show. */
+export const slotCharsOf = (char: string): string[] =>
+  char === 'ß' || char === 'ẞ' ? ['S', 'S'] : [char.toUpperCase()];
+
+/** One entry per slot: `_` for a character to guess, a space for a gap. */
+export const buildWordMask = (word?: string): string[] =>
+  Array.from((word || '').normalize('NFC')).flatMap((char) =>
+    isGuessChar(char) ? slotCharsOf(char).map(() => '_') : [' '],
+  );
 
 export const buildHintLetters = (word?: string): string[] => {
   if (!word) {
@@ -69,12 +64,9 @@ export const buildHintLetters = (word?: string): string[] => {
   const baseLetters: string[] = [];
   const letterCounts = new Map<string, number>();
 
-  Array.from(word).forEach((char) => {
-    if (!/[A-Za-zäöüÄÖÜßẞ]/.test(char)) {
-      return;
-    }
-    const upper = char === 'ß' || char === 'ẞ' ? 'SS' : char.toUpperCase();
-    Array.from(upper).forEach((letter) => {
+  Array.from(word.normalize('NFC')).forEach((char) => {
+    if (!isGuessChar(char)) return;
+    slotCharsOf(char).forEach((letter) => {
       baseLetters.push(letter);
       letterCounts.set(letter, (letterCounts.get(letter) || 0) + 1);
     });

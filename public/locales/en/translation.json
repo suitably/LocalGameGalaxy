@@ -225,6 +225,7 @@
         "too_many_werewolf_roles": "Too many special werewolf roles selected for the total number of werewolves.",
         "witch": {
           "save_player": "The werewolves have struck. Will you use your healing potion to grant {{name}} a second chance at life?",
+          "choose_heal": "Several players are about to die. Whom will your healing potion save?",
           "select_kill": "The night is quiet... too quiet. Will you use your poison to eliminate someone you suspect of evil?",
           "use_heal": "Use healing potion",
           "use_kill": "Use kill potion"
@@ -241,7 +242,8 @@
           "different_camps": "Different camps"
         },
         "guardian": {
-          "instruction": "The shadows are lengthening. Whom will you stand watch over tonight to ensure they survive until morning?"
+          "instruction": "The shadows are lengthening. Whom will you stand watch over tonight to ensure they survive until morning?",
+          "not_again": "{{name}} was protected last night and cannot be chosen again tonight."
         },
         "black_werewolf": {
           "instruction": "Your power is ancient. Choose a victim to infect with the curse of the moon, making them a brother of the pack.",
@@ -274,6 +276,7 @@
           "oil_action": "Oil players"
         },
         "thief": {
+          "stolen_from": "You stole the role from {{name}}:",
           "instruction": "A life of comfort or a life of power? Choose whose existence you will seize for yourself tonight."
         },
         "little_girl": {
@@ -343,7 +346,13 @@
         "title": "Continue game?",
         "message": "A saved game was found. Would you like to continue or start a new game?",
         "round": "Round {{round}}",
-        "phase": "Phase: {{phase}}",
+        "phases": {
+          "ROLE_REVEAL": "Handing out the roles",
+          "NIGHT": "Night",
+          "DAY": "Day",
+          "VOTING": "Village vote",
+          "HUNTER_SHOT": "The hunter's last shot"
+        },
         "players": "{{count}} players",
         "continue_game": "Continue",
         "new_game": "New game"
@@ -351,6 +360,7 @@
       "voting": {
         "title": "Village vote (day {{round}})",
         "select_player": "Who should be eliminated?",
+        "cursed": "The Black Cat's curse: one extra vote against {{name}}.",
         "instruction": "Tap on the player the village wants to eliminate.",
         "skip": "Skip vote / no elimination"
       },
@@ -383,6 +393,11 @@
         "narrate_day_none": "Morning. Nobody died tonight.",
         "narrate_vote": "Time to vote. Everyone votes on their phone.",
         "narrate_hunter": "{{name}} was the hunter and takes a last shot.",
+        "news_vote": "{{name}} was voted out.",
+        "news_vote_nobody": "No decision: nobody was voted out.",
+        "news_shot": "{{hunter}} shot {{name}}.",
+        "news_shot_nobody": "{{hunter}} did not shoot.",
+        "news_lovers": "{{names}} died of a broken heart.",
         "discuss_hint": "Discuss who the werewolves are, then tap “Ready to vote”.",
         "your_vote": "Your vote: {{name}}",
         "voted_waiting": "{{count}} of {{total}} have voted.",
@@ -420,6 +435,7 @@
       }
     },
     "imposter": {
+      "db_error": "The word list could not be loaded. Check that this browser may save data.",
       "title": "Imposter",
       "description": "Find the imposter before they blend in.",
       "rules": "Rules: Normal players get a word. Imposter gets a hint. Discuss and find the imposter.",
@@ -437,6 +453,7 @@
       "setup": {
         "title": "Imposter setup",
         "imposter_count": "Number of Imposters",
+        "imposter_count_auto": "Follows the player count",
         "timer_length": "Timer",
         "minutes": "Minutes",
         "seconds": "Seconds",
@@ -636,6 +653,9 @@
       "show_dice": "Show dice",
       "hide_dice": "Hide dice",
       "close_row_by_other": "Close row (closed by another player, no point)",
+      "die_white": "White die {{no}}: {{value}}",
+      "die_colored": "{{color}} die: {{value}}",
+      "die_mark": { "red": "R", "yellow": "Y", "green": "G", "blue": "B" },
       "tap_die_hint": "Tap a die to highlight crossable numbers",
       "bonus_legend_title": "Bonus icons & effects",
       "active_shields": "Active shields",
@@ -651,8 +671,11 @@
       "longo_desc": "Lock numbers need 6 crosses before them (+1 bonus). White dice sum = Lucky Number ➔ Free cross in row with fewest crosses!",
       "longo_short_desc": "White dice sum = Lucky Number ➔ Free cross in row with fewest crosses",
       "lucky_numbers": "Lucky numbers",
+      "cell_double": "counts twice",
+      "extra_box": "extra box",
+      "row_no": "Row {{no}}",
       "chains_title": "Chains mode:",
-      "chains_desc": "Connected chain links (🔗1 to 🔗5) immediately cross the linked partner field in the other row when marked!",
+      "chains_desc": "Connected chain links (🔗1 to 🔗6) immediately cross the linked partner field in the other row when marked.",
       "rules": {
         "default": {
           "crossing": "Cross numbers from left to right. White sum can be used in any row, colored dice only in matching color.",
@@ -680,8 +703,8 @@
           "tip": "Fill numbers in adjacent color rows first to unlock massive bonus crosses."
         },
         "connected_stairs": {
-          "crossing": "11 stair fields form a continuous diagonal across all rows with a golden border. Cross them normally left-to-right.",
-          "scoring": "Crossed stair fields score as an independent 5th bonus category using the standard point formula (up to +66 pts).",
+          "crossing": "12 stair fields form a continuous diagonal across all rows with a golden border. Cross them normally left-to-right.",
+          "scoring": "Crossed stair fields score as an independent 5th bonus category using the standard point formula (up to +78 pts).",
           "tip": "Target the diagonal stair cells whenever possible to earn huge 5th category bonus points."
         },
         "connected_chains": {
@@ -739,7 +762,7 @@
         "connected_stairs": {
           "name": "Connected — Stairs",
           "badge": "5th category",
-          "desc": "11 stair fields form a diagonal across all rows. Crossed stair fields score as a 5th bonus category (up to +66 pts)."
+          "desc": "12 stair fields form a diagonal across all rows. Crossed stair fields score as a 5th bonus category (up to +78 pts)."
         },
         "connected_chains": {
           "name": "Connected — Chains",
@@ -1110,6 +1133,9 @@
         "input_keys": "Keyboard",
         "input_midi": "MIDI",
         "input_mic": "Microphone",
+        "mic_denied": "The browser does not allow the microphone. Allow it in the browser’s site settings, then choose it again.",
+        "mic_unavailable": "No microphone could be opened on this device. Plug one in, then choose it again.",
+        "mic_waiting": "Waiting for the browser’s permission",
         "midi_none": "No MIDI device found",
         "midi_sound": "Play MIDI notes through the speakers",
         "judge_percussion": "Judge the percussion lane",
@@ -1548,6 +1574,16 @@
       "room_place": "Write the {{sum}} on your sheet",
       "room_waiting": "Waiting for: {{names}}",
       "room_roll": "Everyone has placed it – roll!",
+      "combo_examples": {
+        "pair": "2 equal numbers (e.g. 4-4)",
+        "two_pairs": "2× 2 equal numbers (e.g. 3-3, 5-5)",
+        "triple": "3 equal numbers (e.g. 8-8-8)",
+        "full_house": "3 equal + 2 equal (e.g. 7-7-7, 2-2)",
+        "four_of_a_kind": "4 equal numbers (e.g. 9-9-9-9)",
+        "straight_with_seven": "5 in a row with a 7 (e.g. 5-6-7-8-9)",
+        "straight_without_seven": "5 in a row without a 7 (e.g. 2-3-4-5-6, 8-9-10-11-12)",
+        "five_of_a_kind": "5 equal numbers (e.g. 6-6-6-6-6)"
+      },
       "combos": {
         "none": "Nothing",
         "pair": "One pair",
@@ -1577,6 +1613,7 @@
       "players_title": "Players",
       "add_player_placeholder": "New player name...",
       "start_session": "Start game",
+      "too_many_players": "At most {{max}} players can play this game. Remove names to start.",
       "round": "Round",
       "cards_count": "Cards",
       "eliminated": "Eliminated",
@@ -2486,8 +2523,10 @@
       "continue": "Continue",
       "new": "New round"
     },
+    "offlineChunk": "This part of the app is not on this device yet. Connect to the internet and try again.",
     "updateAvailable": "A new version is available. Reload to continue.",
     "updateReady": "A new version is ready. Reload when it suits you.",
+    "storageWriteFailed": "Not everything can be saved: this device's storage is full or blocked. Unsaved progress is lost when the app reloads or closes.",
     "reloadPage": "Reload",
     "defaultPlayerName": "Player {{no}}",
     "loading": "Loading…",
@@ -2536,6 +2575,7 @@
       "undo": "Undo",
       "lock_row": "Lock row",
       "unlock_row": "Unlock row",
+      "die": "Die {{no}}: {{value}}",
       "miss_box": "Miss {{no}}",
       "increase": "Increase",
       "decrease": "Decrease",
@@ -2961,6 +3001,10 @@
       "https_hint": "If it still fails, open the server URL once in a new tab (accept the certificate warning if it uses a self-signed certificate), then try again.",
       "mixed_content": "This https page cannot reach an http server on your network (mixed content). Use the server's https link (Cloudflare tunnel) or open the app via http."
     },
+    "setup_link": {
+      "title": "Connect to {{host}}?",
+      "desc": "This link connects the app to the companion server at {{url}}. It replaces a server you set up before. Continue only if you trust whoever gave you the link."
+    },
     "library_share": {
       "title": "Share library between two servers",
       "desc": "Two Nexumia servers on the same network can copy songs and own tabletop games from each other. Nothing is shared until you open a share, and the other device can only read.",
@@ -3170,6 +3214,7 @@
     "shareGameLink": "Share game link (async multiplayer)",
     "sharePlayerLinks": "Player links",
     "shareLinksTitle": "Player links",
+    "untitled": "Game",
     "shareLinksDesc": "Players can join on their own device via QR code or invite link.",
     "showQrCode": "Show QR code",
     "scanQrToPlayAs": "Scan this code to play as {{name}}",
@@ -3186,12 +3231,11 @@
     "asyncMultiplayerHint": "Multiple games playable in parallel",
     "statusDrawing": "Drawing",
     "statusGuessing": "Guessing",
-    "garticDesc": "Telephone drawing game. Write phrase ➔ Draw ➔ Guess ➔ Draw ➔ Album reveal.",
     "roomConnecting": "Connecting to the room …",
     "liveTitle": "Live on several devices",
     "liveDesc": "Everyone plays at the same time: invite players to the lobby, the host starts.",
     "overDaysDesc": "Play over days: add the players below and send each one their own link.",
-    "garticShortDesc": "Live multiplayer: Write phrase ➔ Draw ➔ Guess ➔ Album reveal.",
+    "garticShortDesc": "Live multiplayer: Write sentence ➔ Draw ➔ Guess ➔ Album show.",
     "playGartic": "Play Drawing Telephone",
     "roomCode": "Room code",
     "readyToStart": "Ready",
@@ -3448,7 +3492,6 @@
     "waitingForGuests": "Waiting for players...",
     "categoryDrawing": "Category: Drawing & guessing",
     "guestWaitingPrompt": "The host is choosing a game.",
-    "garticDesc": "Telephone drawing game. Write phrase ➔ Draw ➔ Guess ➔ Draw ➔ Album reveal.",
     "launchGartic": "Launch Drawing Telephone",
     "needMin2": "At least 2 players needed",
     "ready": "Ready",
@@ -3476,6 +3519,7 @@
     "confirmEndGameTitle": "End game?",
     "confirmEndGameDesc": "Do you want to cancel the current game for all connected players and return to the party room?",
     "confirmEndGameNames": "The game also ends for {{names}}.",
+    "confirmReplaceGame": "The running game ends and the new one starts.",
     "confirmEndTitle": "Really end game?",
     "confirmEndDesc": "The current Drawing Telephone match will be cancelled for all connected players and everyone returns to the party room.",
     "shareLobby": "Share party room",
@@ -3689,7 +3733,7 @@
       "desc": "Choose any 5-letter word for your friend to guess.",
       "input_label": "Secret Word (5 letters)",
       "share_title": "Word Guess duel",
-      "share_text": "🧩 I picked a 5-letter word for you! Can you guess it?",
+      "share_text": "🧩 I picked a 5-letter word for you! Can you guess it?\n{{link}}",
       "letters_count": "{{count}}/5 letters",
       "active_banner": "You are solving a challenge from a friend.",
       "btn_tooltip": "Challenge friend"
@@ -3864,6 +3908,7 @@
     "shareTurnLink": "Send turn link to player",
     "chapters": "Chapters",
     "chapter": "Chapter",
+    "chapterHeading": "[Chapter {{number}} - {{author}}]",
     "noEntriesYet": "No story text written yet.",
     "copyStory": "Copy story",
     "playersTitle": "Players",
@@ -3879,6 +3924,8 @@
     "savedStories": "Saved stories",
     "completed": "Completed",
     "shareLinksTitle": "Player links & push notifications",
+    "shareMessage": "Hi {{name}}! Help write our story: {{link}}",
+    "untitled": "Story",
     "shareLinksDesc": "Players can join using QR code or link on their own device and receive push notifications when it is their turn.",
     "scanQrToPlayAs": "Scan this code to play as {{name}}",
     "playHereInstead": "Write here as {{name}} instead",
@@ -4107,6 +4154,7 @@
     "intro": "On the host phone, open the game and choose \"Show on TV\". Under \"Nexumia app on the TV\", enter this code or scan the QR code.",
     "codeLabel": "Pairing code",
     "waiting": "Waiting for the host phone…",
+    "offline": "This TV cannot reach the pairing service. Check its internet connection; the code works once it is back.",
     "newCode": "New code",
     "openHub": "Open the game hub"
   },
@@ -4151,6 +4199,9 @@
     "queue_drawer": {
       "now_playing": "Now playing",
       "clear": "Clear",
+      "clear_title": "Clear the queue?",
+      "clear_message_one": "Remove the {{count}} song from the queue for everyone?",
+      "clear_message_other": "Remove all {{count}} songs from the queue for everyone?",
       "up_next_one": "Up Next · {{count}} song",
       "up_next_other": "Up Next · {{count}} songs",
       "empty": "Queue is empty",
@@ -4394,6 +4445,7 @@
     "ai_sync_active": "AI sync...",
     "browser_unsupported_fs": "The File System Access API is not supported in this browser. Please use Google Chrome, Microsoft Edge, or Opera for Lite Mode.",
     "change_local_folder": "Change folder",
+    "client_connect_slow": "Still no answer from the host. Check that Melodiq is still open on the host and that both devices are online.",
     "client_connection_error": "Could not load songs from host",
     "client_connection_error_desc": "Please ensure the host is connected and has shared songs.",
     "client_empty_library_title": "No songs available from host",
@@ -4454,7 +4506,9 @@
       "name": "Name",
       "hide_pitch": "Hide pitch",
       "new_user": "New user",
-      "default_name": "Player {{n}}"
+      "default_name": "Player {{n}}",
+      "delete_title": "Delete singer?",
+      "delete_message": "Delete “{{name}}”? Past scores stay in the song history, but no longer count as this singer's."
     },
     "youtube_dialog": {
       "title": "Change video / audio",

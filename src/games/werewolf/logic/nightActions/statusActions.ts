@@ -3,7 +3,7 @@ import type { NightActionOf, NightHandler } from './types';
 
 type Handler<K extends NightActionOf['type']> = NightHandler<NightActionOf<K>>;
 
-export const handleProtect: Handler<'PROTECT'> = (draft, nightAction) => {
+export const handleProtect: Handler<'PROTECT'> = (draft, nightAction, role, state) => {
   // Guardian or Survivor protects
   draft.players = draft.players.map((p) => {
     const targetId = nightAction.targetId || (p.role === 'SURVIVOR' ? p.id : null);
@@ -18,6 +18,11 @@ export const handleProtect: Handler<'PROTECT'> = (draft, nightAction) => {
       },
     };
   });
+  if (role !== 'GUARDIAN') return;
+  const lastProtected = { id: nightAction.targetId, round: state.round };
+  draft.players = draft.players.map((p) =>
+    p.role === 'GUARDIAN' ? { ...p, powerState: { ...p.powerState, lastProtected } } : p,
+  );
 };
 
 export const handleLinkLovers: Handler<'LINK_LOVERS'> = (draft, nightAction) => {

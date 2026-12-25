@@ -1,0 +1,1 @@
+- **Signaling image on Node 24** (#1472): `nexumia/galaxy-signaling` was built on Node 20, which is past its end of life. It now uses `node:24-alpine`, like the rest of the project.

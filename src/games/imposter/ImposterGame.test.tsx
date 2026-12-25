@@ -13,7 +13,8 @@ const setup = vi.hoisted(() => ({ categories: [], imposterCount: 1, timerLength:
 vi.mock('../../context/headerLayoutContextCore', () => ({ useHeaderLayout: () => header }));
 vi.mock('../../context/titleContextCore', () => ({ usePageTitle: () => {} }));
 vi.mock('../../modules/party', () => ({ useInvitePlayers: () => () => {} }));
-vi.mock('./logic/dbSeeder', () => ({ seedImposterDatabase: () => Promise.resolve() }));
+const seed = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+vi.mock('./logic/dbSeeder', () => ({ seedImposterDatabase: seed }));
 vi.mock('./logic/pickWordPair', () => ({
   pickWordPair: () => Promise.resolve({ word: 'SECRET', hint: 'CLUE' }),
 }));
@@ -183,5 +184,17 @@ describe('the end of an Imposter round on one device (#1376)', () => {
     expect(next.imposters).toHaveLength(1);
     expect([...next.imposters, ...next.innocents].sort()).toEqual(everybody);
     expect(text()).toContain('games.imposter.game.kick_title');
+  });
+});
+
+describe('Imposter without a word database', () => {
+  it('shows an error with a retry instead of the spinner', async () => {
+    localStorage.clear();
+    seed.mockRejectedValueOnce(new Error('blocked'));
+    await reload();
+    expect(text()).toContain('games.imposter.db_error');
+    await press('common.retry');
+    expect(text()).toContain('setup');
+    expect(text()).not.toContain('games.imposter.db_error');
   });
 });

@@ -1,4 +1,4 @@
-en: **Word Guess:** the duel invitation and letter counter now follow your app language.
-de: **Word Guess:** Duell-Einladung und Buchstabenzähler folgen jetzt der App-Sprache.
+en: **Word Guess:** the letter counter of a duel now follows your app language.
+de: **Word Guess:** Der Buchstabenzähler beim Duell folgt jetzt der App-Sprache.
 
-- **Word Guess: duel strings** (#1577): share title, share text and counter are translated; the link is no longer sent twice.
+- **Word Guess: duel letter counter** (#1577): translated; share title and text were done in #1552.
