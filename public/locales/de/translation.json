@@ -438,6 +438,7 @@
       "setup": {
         "title": "Imposter Setup",
         "imposter_count": "Anzahl der Imposter",
+        "imposter_count_auto": "Passt sich der Spielerzahl an",
         "timer_length": "Timer",
         "minutes": "Minuten",
         "seconds": "Sekunden",
