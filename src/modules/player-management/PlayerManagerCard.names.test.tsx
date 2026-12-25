@@ -13,6 +13,13 @@ vi.mock('react-i18next', async (original) => ({
 const show = mountForTests();
 
 it('new player', async () => {
-  await show(<PlayerManagerCard players={[]} onAddPlayer={() => true} onRemovePlayer={() => {}} />);
+  await show(
+    <PlayerManagerCard
+      players={[]}
+      onAddPlayer={() => true}
+      onRemovePlayer={() => {}}
+      onRenamePlayer={() => {}}
+    />,
+  );
   expect(firstFieldName()).toBe('lobby.playerName');
 });
