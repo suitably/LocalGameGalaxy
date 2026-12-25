@@ -13,10 +13,16 @@ pytestmark = pytest.mark.skipif(Gdk.Display.get_default() is None, reason="no di
 
 
 def _settle(milliseconds=150):
-    """Let GTK lay out the text and draw a few frames."""
+    """Let GTK draw a few frames, lay out all the text and scroll.
+
+    On a busy machine that takes longer than any fixed time. The layout and
+    the page's scroll are idle callbacks of a higher priority, so one of the
+    lowest priority runs only when none of them is left."""
     done = []
-    GLib.timeout_add(milliseconds, lambda: done.append(True))
+    GLib.timeout_add(milliseconds, lambda: done.append("frames"))
     spin_until(lambda: done)
+    GLib.idle_add(lambda: done.append("idle"), priority=GLib.PRIORITY_LOW)
+    spin_until(lambda: "idle" in done)
 
 
 def _shown_lines(page):
