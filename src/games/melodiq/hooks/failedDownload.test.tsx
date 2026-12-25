@@ -204,6 +204,8 @@ describe('a download the server no longer knows (#1297)', () => {
     await poll([]);
     expect(queued()).toEqual(['real']);
     expect(notify).not.toHaveBeenCalled();
+    // the library comes from the reload, not from a second request (#1447)
+    expect(vi.mocked(melodiqFetch).mock.calls.flat()).not.toContain('/api/songs');
   });
 
   it('stays when only the job list is older than the download, or the server is away', async () => {
@@ -234,15 +236,6 @@ describe('a finished download', () => {
     await poll(done);
     expect(host.selectedSong?.id).toBe('ready');
     expect(queued()).toEqual(['second']);
-  });
-
-  it('asks the server for the library only through the reload (#1447)', async () => {
-    library = [{ ...ready, id: 'real', title: 'title J1' }];
-    const poll = await startHost([download('j1')]);
-    await poll([{ ...job('j1'), status: 'done' }]);
-    await act(() => vi.advanceTimersByTimeAsync(1100));
-    expect(queued()).toEqual(['real']);
-    expect(vi.mocked(melodiqFetch).mock.calls.map(([path]) => path)).not.toContain('/api/songs');
   });
 
   it('leaves the queue when its song never shows up in the library', async () => {
