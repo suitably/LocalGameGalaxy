@@ -1,21 +1,25 @@
 import { createLogger } from '../../logger';
 import type { RemotePeerBase, WebRTCHostManagerCallbacks } from '../hostManagerTypes';
-import { findStalePeersByDevice, type PeerIdentity } from '../peerRegistry';
+import { findStalePeersByDevice } from '../peerRegistry';
+import type { WireMessage } from '../trackerProtocol';
+import { parsePeerIdentity } from './parsePeerIdentity';
 
 const log = createLogger('WebRTCHostManager');
 
 /**
- * Applies an `identify` message (from the tracker or the data channel) to a peer: stores
- * name/hue/deviceId, replaces earlier peers of the same device (destroyed and removed from
- * `peers`) and notifies `onPeerUpdated`. Returns the ids of the replaced peers.
+ * Applies an `identify` message (from the tracker or the data channel) to a peer: stores what
+ * `parsePeerIdentity` accepts of name/hue/deviceId, replaces earlier peers of the same device
+ * (destroyed and removed from `peers`) and notifies `onPeerUpdated`. Returns the ids of the
+ * replaced peers.
  */
 export function applyPeerIdentity<T extends RemotePeerBase>(
   peers: Map<string, T>,
   remotePeer: T,
-  identity: PeerIdentity,
+  message: WireMessage,
   source: 'tracker' | 'WebRTC',
   callbacks?: WebRTCHostManagerCallbacks<T>,
 ): string[] {
+  const identity = parsePeerIdentity(message);
   log.debug(`Received identity (${source}):`, identity.name, identity.hue);
   remotePeer.name = identity.name || remotePeer.name;
   remotePeer.hue = identity.hue;

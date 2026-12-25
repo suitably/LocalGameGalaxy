@@ -125,6 +125,29 @@ describe('WebRTCHostManager', () => {
     );
   });
 
+  it.each(['data channel', 'tracker channel'])(
+    'keeps malformed identify fields from the %s out of the peer',
+    (channel) => {
+      const trackerPeer = openTrackerChannel();
+      const dataPeer = connectPhone(trackerPeer);
+      const from = channel === 'data channel' ? dataPeer : trackerPeer;
+      from.receive({
+        type: 'identify',
+        connectionId: 'c1',
+        name: { a: 1 },
+        hue: 'x',
+        deviceId: [1],
+      });
+      expect(callbacks.onPeerUpdated).toHaveBeenCalledWith(
+        expect.any(String),
+        'Phone 1',
+        undefined,
+        'c1',
+        undefined,
+      );
+    },
+  );
+
   it('applies identify from the tracker channel to the matching connection only', () => {
     const trackerPeer = openTrackerChannel();
     connectPhone(trackerPeer);
