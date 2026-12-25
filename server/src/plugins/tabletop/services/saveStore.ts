@@ -95,6 +95,13 @@ export async function writeSave(
   return toMeta(record);
 }
 
+/** Files a save under another game; its table and its date stay as they are. */
+export async function moveSave(save: TabletopSaveFile, gameId: string): Promise<TabletopSaveMeta> {
+  const moved: TabletopSaveFile = { ...save, gameId };
+  await fs.promises.writeFile(savePath(save.id), JSON.stringify(moved), 'utf-8');
+  return toMeta(moved);
+}
+
 export async function deleteSave(id: string): Promise<void> {
   await fs.promises.rm(savePath(id), { force: true });
 }
