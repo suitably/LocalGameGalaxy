@@ -15,7 +15,12 @@ vi.mock('react-i18next', async (importOriginal) => {
   return { ...(await importOriginal<object>()), useTranslation: () => ({ t }) };
 });
 vi.mock('../../hooks/useSongLibrary', () => ({
-  useSongLibrary: () => ({ librarySongs: [], storedFolders: [], isSyncing: false }),
+  useSongLibrary: () => ({
+    librarySongs: [],
+    storedFolders: [],
+    folders: [],
+    isSyncing: false,
+  }),
 }));
 vi.mock('../../../../components/connection/setup/ServerSetupDialog', () => ({
   ServerSetupDialog: ({ open, onClose }: { open: boolean; onClose: () => void }) =>

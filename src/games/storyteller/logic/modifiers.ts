@@ -2,6 +2,7 @@ import type {
   BlindModeSettings,
   StoryContextView,
   StoryEntry,
+  StoryGameRecord,
   StoryModifierSettings,
   WordRouletteWordCheck,
 } from '../types';
@@ -68,6 +69,10 @@ export const extractPrecedingContext = (
     fullHistoryAvailable: false,
   };
 };
+
+/** Blind mode keeps the story so far from everyone until it is finished. */
+export const isStorySoFarHidden = (game: Pick<StoryGameRecord, 'status' | 'options'>): boolean =>
+  game.status === 'writing' && game.options.modifiers.blindMode.enabled;
 
 /** A compound part counts only if it is long enough and follows a real first part. */
 const MIN_COMPOUND_PART = 5;

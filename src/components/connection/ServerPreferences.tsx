@@ -16,11 +16,12 @@ import {
 import CheckCircleIcon from '@mui/icons-material/CheckCircleRounded';
 import { SettingsCardHeader } from './SettingsCardHeader';
 import { settingsCardSx } from '../settings/settingsStyles';
-import { melodiqFetch } from '../../lib/companion/melodiqFetch';
+import { companionRequest } from '../../lib/companion/companionHttp';
 import { useServerCanManage } from '../../lib/companion/useServerCanManage';
 import type { ServerPreferencesResponse, DownloadMode } from './serverConfigTypes';
 import { LoadingState } from '../common/LoadingState';
 import { isHelperActive } from '../../lib/companion/companionSettings';
+import { onServerConnectionChanged } from '../../lib/companion/companionSettingsEvents';
 
 export const ServerPreferences: React.FC = () => {
   const { t } = useTranslation();
@@ -39,7 +40,7 @@ export const ServerPreferences: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await melodiqFetch<ServerPreferencesResponse>('/api/config/preferences');
+      const data = await companionRequest<ServerPreferencesResponse>('/api/config/preferences');
       if (data?.defaultDownloadMode) {
         setDownloadMode(data.defaultDownloadMode);
       }
@@ -63,8 +64,7 @@ export const ServerPreferences: React.FC = () => {
     };
 
     handleUpdate();
-    window.addEventListener('server_connection_updated', handleUpdate);
-    return () => window.removeEventListener('server_connection_updated', handleUpdate);
+    return onServerConnectionChanged(handleUpdate);
   }, [loadPreferences]);
 
   const savePreferences = async (newMode: DownloadMode, newAutoSep: boolean) => {
@@ -72,7 +72,7 @@ export const ServerPreferences: React.FC = () => {
     setError(null);
     setSavedNotice(false);
     try {
-      await melodiqFetch('/api/config/preferences', {
+      await companionRequest('/api/config/preferences', {
         method: 'POST',
         body: JSON.stringify({
           defaultDownloadMode: newMode,

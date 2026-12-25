@@ -7,6 +7,7 @@ vi.mock('bittorrent-tracker', async () => ({
 
 import { WebRTCHostManager, type RemotePeerBase } from './WebRTCHostManager';
 import type { WireMessage } from './trackerProtocol';
+import { storage, STORAGE_KEYS } from '../storage';
 import { PEER_TIMEOUT_MS } from './heartbeat';
 import { FakePeer, FakeTracker } from './fakePeers';
 
@@ -58,6 +59,19 @@ describe('WebRTCHostManager', () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+
+  it('gives phones that join later the relay credentials of that moment (#1778)', () => {
+    const { rtcConfig } = FakeTracker.last!.opts;
+    const usernames = () => rtcConfig!.iceServers!.map((s) => s.username);
+    expect(usernames()).not.toContain('later');
+    storage.setJson(STORAGE_KEYS.WEBRTC_TURN_SERVER, {
+      url: 'turn:own.example:3478',
+      username: 'later',
+      credential: 'pw',
+    });
+    expect(usernames()).toContain('later');
+    storage.remove(STORAGE_KEYS.WEBRTC_TURN_SERVER);
   });
 
   it('announces on the tracker with the party info hash', () => {

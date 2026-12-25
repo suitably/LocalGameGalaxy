@@ -1,0 +1,1 @@
+- **Companion server: yt-dlp** (#1538): a downloaded yt-dlp is started only with the checksum of its release and lies in a private folder next to `config.json`; the server no longer runs a yt-dlp from `/tmp`.

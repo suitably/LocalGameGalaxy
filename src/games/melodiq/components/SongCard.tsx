@@ -9,6 +9,7 @@ import type { SeparationFailure } from '../logic/separationFailure';
 import { SeparationFailedIcon } from './SeparationFailedIcon';
 import { coverUrlOf } from '../logic/songStatus';
 import { onHover } from '../../../lib/hover';
+import { transitionOf } from '../../../lib/motion';
 
 /** Fields of a library song or USDB search result that the card displays. */
 export interface SongCardSong {
@@ -68,7 +69,7 @@ export const SongCard: React.FC<SongCardProps> = ({
         cursor: isDownloading ? 'default' : 'pointer',
         opacity: isDownloading ? 0.6 : 1,
         pointerEvents: isDownloading ? 'none' : 'auto',
-        transition: 'transform 0.2s',
+        transition: transitionOf(['transform']),
         ...onHover(isDownloading ? {} : { transform: 'scale(1.02)' }),
         '&:focus': isDownloading
           ? {}
@@ -160,7 +161,7 @@ export const SongCard: React.FC<SongCardProps> = ({
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1 }}>
           <Typography
             variant="caption"
-            color="text.disabled"
+            color="text.secondary"
             sx={{ fontSize: '0.75rem', fontVariantNumeric: 'tabular-nums' }}
           >
             {song.duration ? formatDuration(song.duration) : '0:00'}

@@ -64,4 +64,33 @@ test('Tabletop proxy-image - allow-list and fetch', async (t) => {
       global.fetch = realFetch;
     }
   });
+
+  await t.test('needs the master token or an API key, also as a header (#1737)', async (tt) => {
+    const guest = serverConfig.createApiKey('guest', false, false);
+    // written by hand into config.json: not a text, matches no token and does not break the check
+    const odd = serverConfig.createApiKey('odd', false, false);
+    const before = odd.token;
+    odd.token = 1234;
+    tt.after(() => {
+      odd.token = before;
+      serverConfig.deleteApiKey(guest.id);
+      serverConfig.deleteApiKey(odd.id);
+    });
+    const realFetch = global.fetch;
+    global.fetch = async () => new Response('x', { headers: { 'content-type': 'image/png' } });
+    const url = `/tabletop/proxy-image?url=${encodeURIComponent('https://i.imgur.com/a.png')}`;
+    const statusWith = async (token) =>
+      (await app.request(url, token ? { headers: { Authorization: `Bearer ${token}` } } : {}))
+        .status;
+    try {
+      assert.strictEqual(await statusWith(null), 401);
+      assert.strictEqual(await statusWith(`${serverConfig.token}x`), 401);
+      assert.strictEqual(await statusWith('1234'), 401);
+      assert.strictEqual(await statusWith(serverConfig.token), 200);
+      assert.strictEqual(await statusWith(guest.token), 200);
+      assert.strictEqual((await app.request(`${url}&token=${guest.token}`)).status, 200);
+    } finally {
+      global.fetch = realFetch;
+    }
+  });
 });
