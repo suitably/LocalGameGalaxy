@@ -63,7 +63,7 @@ export const KniffelRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
 
   if (!synced || state.players.length === 0)
     return (
-      <GameLayout maxWidth="md">
+      <GameLayout dense maxWidth="md">
         <PartyRoomConnecting label={t('games.kniffel.room_connecting')} />
       </GameLayout>
     );
@@ -80,7 +80,7 @@ export const KniffelRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
         : t('games.kniffel.room_turn_of', { name: active?.name ?? '' });
 
   return (
-    <GameLayout maxWidth="md">
+    <GameLayout dense maxWidth="md">
       <GameHelp i18nKey="games.kniffel.help" />
       {room.isHost && active && !state.isGameOver && (
         <SkipAwayPlayers
