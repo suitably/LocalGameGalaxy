@@ -1,0 +1,1 @@
+- **Animations bring their own keyframes** (#1691): the message in Word Guess fades in again; its keyframes only existed while the hub was open. The hub keeps its entrance without a global `<style>`. The hourglass in Drawing Telephone's waiting list drops a spin that never ran.

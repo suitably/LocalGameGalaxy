@@ -3,7 +3,7 @@
   <id>de.nexumia.Ludus</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>AGPL-3.0-or-later</project_license>
-  <name>Party Games</name>
+  <name translate="no">Party Games</name>
   <summary>Host party games and karaoke from your phone</summary>
   <description>
     <p>
@@ -18,7 +18,7 @@
     </p>
   </description>
   <developer id="de.nexumia">
-    <name>suitably</name>
+    <name translate="no">suitably</name>
   </developer>
   <url type="homepage">https://nexumia.de</url>
   <url type="bugtracker">https://github.com/suitably/LocalGameGalaxy/issues</url>

@@ -1,0 +1,1 @@
+- **Push relay: posts only to push services and links only to the app** (#1740): `/subscribe` refuses other endpoints, and a notification keeps just the path of its link, so nobody can use a relay to reach other servers or to send players to a foreign page. Relays for an own copy of the app set `ALLOWED_APP_ORIGINS` to keep the link in ntfy messages.

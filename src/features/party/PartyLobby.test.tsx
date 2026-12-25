@@ -107,6 +107,37 @@ describe('party lobby of the host (#1283)', () => {
     expect(universalPartyManager.getRoomState()).toMatchObject({ activeGame: 'garticphone' });
   });
 
+  it('asks before another game replaces the running one (#1581)', () => {
+    show(<PartyLobby />);
+    joins('ben');
+    act(() => void universalPartyManager.launchGame(ROOM, 'knister'));
+    const pickGartic = () => {
+      click('party.chooseAndStart');
+      const card = [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].find((b) =>
+        b.textContent?.includes('games.garticphone.title'),
+      );
+      act(() => card!.click());
+    };
+    pickGartic();
+    expect(text()).toContain('party.confirmEndGameNames');
+    expect(universalPartyManager.getRoomState()?.activeGame).toBe('knister');
+    click('common.cancel');
+    expect(universalPartyManager.getRoomState()?.activeGame).toBe('knister');
+    pickGartic();
+    click('party.endGameBtn');
+    expect(universalPartyManager.getRoomState()?.activeGame).toBe('garticphone');
+  });
+
+  it('asks before the chosen game replaces the running one (#1581)', () => {
+    show(<PartyLobby />, '?launch=garticphone');
+    joins('ben');
+    act(() => void universalPartyManager.launchGame(ROOM, 'knister'));
+    click('party.pending_game_start');
+    expect(universalPartyManager.getRoomState()?.activeGame).toBe('knister');
+    click('party.endGameBtn');
+    expect(universalPartyManager.getRoomState()?.activeGame).toBe('garticphone');
+  });
+
   it('keeps a game picked too early as the chosen one', () => {
     show(<PartyLobby />);
     click('party.chooseAndStart');

@@ -525,7 +525,7 @@ describe('tabletopReducer card handling', () => {
     expect(roadInSupply.parent).toBe('Player 1 - Roads');
     expect(isPieceInSupplyReserve(roadInSupply, returnedState.game.widgets)).toBe(true);
 
-    const supplies = getPlayerSupplyPieces(returnedState.game.widgets, 1);
+    const supplies = getPlayerSupplyPieces(returnedState.game.widgets, 0);
     expect(supplies['Road']).toBeDefined();
     expect(supplies['Road'].some((p) => p.id === 'roadA')).toBe(true);
   });

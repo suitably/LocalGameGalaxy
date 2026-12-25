@@ -18,9 +18,9 @@ export const HubSection: React.FC<{
   footers?: Record<string, React.ReactNode>;
 }> = ({ title, titleIsArea = false, entries, onOpen, footers }) =>
   entries.length === 0 ? null : (
-    <Box component="section" sx={{ mb: { xs: 3, sm: 4 } }}>
+    <Box component="section" sx={{ mb: { xs: 4, sm: 6 } }}>
       {title && (
-        <Typography variant="h6" component="h2" fontWeight={800} sx={{ mb: 1.5 }}>
+        <Typography variant="h4" component="h2" sx={{ mb: 2 }}>
           {title}
         </Typography>
       )}
@@ -38,6 +38,7 @@ export const HubSection: React.FC<{
             game={entry}
             area={areaById(entry.area)}
             underAreaHeading={titleIsArea}
+            titleLevel={title ? 'h3' : 'h2'}
             onOpen={() => onOpen(entry)}
             footer={footers?.[entry.id]}
           />

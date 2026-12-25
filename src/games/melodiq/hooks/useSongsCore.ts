@@ -12,7 +12,8 @@ export interface UseSongsResult {
   isLoading: boolean;
   hasConnectionError: boolean;
   loadingProgress: LoadingProgress | null;
-  refreshSongs: () => Promise<void>;
+  /** Resolves with the server songs it loaded, undefined when the server gave none. */
+  refreshSongs: () => Promise<SongMeta[] | undefined>;
   getSongById: (id: string) => Promise<Song | undefined>;
   localLibrary: UseLocalLibraryResult;
 }

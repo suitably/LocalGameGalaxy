@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serverConfig } from '../../../config';
 import { hasPermission } from '../../../core/auth';
+import { writeFileAtomic } from '../../../utils/atomicWrite';
 import { cleanUploadName } from '../../../utils/scoreFiles';
 import {
   getGameCache,
@@ -20,6 +21,8 @@ import type { HonoEnv, TabletopGameEntry } from '../../../core/types';
 export const tabletopLibraryRouter = new Hono<HonoEnv>();
 
 const MAX_GAME_BYTES = 50 * 1024 * 1024;
+/** A request may carry the game as text in JSON (`rawJson`), where every quote takes two bytes. */
+export const MAX_GAME_BODY_BYTES = 2 * MAX_GAME_BYTES;
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -46,7 +49,7 @@ export function parseGameBody(body: unknown): { json: string; name: string } | s
 /** Writes the JSON and indexes it; a file the scanner does not recognise as a game is removed again. */
 export async function writeGame(jsonPath: string, json: string): Promise<TabletopGameEntry | null> {
   await fs.promises.mkdir(path.dirname(jsonPath), { recursive: true });
-  await fs.promises.writeFile(jsonPath, json, 'utf-8');
+  await writeFileAtomic(jsonPath, json);
   const entry = await parseGameFile(jsonPath);
   if (entry) upsertGameInCache(entry);
   return entry;

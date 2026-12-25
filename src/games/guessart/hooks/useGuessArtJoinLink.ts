@@ -51,7 +51,6 @@ const mailboxDeps = (language: string) => ({
 export function useGuessArtJoinLink(language: string, onOpened: (gameId: string) => Promise<void>) {
   const [joinStatus, setJoinStatus] = useState<JoinLinkStatus>('idle');
   useGameJoinUrl<GameSnapshot>({
-    defaultHashPath: '#/games/guessart',
     onSnapshotLoaded: async (snapshot, params) => {
       if (!snapshot?.game) return;
       const imported = await LocalGameEngine.importSnapshot(snapshot, language);
