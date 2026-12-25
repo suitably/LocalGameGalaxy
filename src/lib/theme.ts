@@ -19,6 +19,7 @@ import { TOUCH_TARGET, coarseDeletableChip, invisibleHitArea } from './touchTarg
 import { snackbarSafeAreaOverrides } from './snackbarSafeArea';
 import { onHover } from './hover';
 import { raisedButton } from './raisedButton';
+import { alertOverrides } from './themeAlert';
 
 declare module '@mui/material/styles' {
   /** `primary.text`: primary-coloured text and thin parts (DESIGN.md §2.2); yellow fails on paper. */
@@ -220,6 +221,7 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
         outlinedPrimary: ({ theme }) => ({ color: primaryText(theme) }),
       },
     },
+    MuiAlert: alertOverrides,
     MuiCard: {
       styleOverrides: {
         root: ({ theme }) => ({
