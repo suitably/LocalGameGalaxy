@@ -11,6 +11,7 @@ import { DEFAULT_ROLES } from '../logic/defaultRoles';
 import { MIN_PLAYERS } from '../logic/setupRules';
 import { useWerewolfSetup } from '../hooks/useWerewolfSetup';
 import { PlayerManagerCard } from '../../../modules/player-management';
+import { dialogName } from '../../../lib/a11y';
 import { StartGameBar } from '../../../components/games/StartGameBar';
 
 interface GameSetupProps {
@@ -110,7 +111,12 @@ export const GameSetup: React.FC<GameSetupProps> = ({
         />
       </Paper>
 
-      <Dialog open={isEditorOpen} onClose={() => setIsEditorOpen(false)} fullScreen>
+      <Dialog
+        open={isEditorOpen}
+        onClose={() => setIsEditorOpen(false)}
+        fullScreen
+        slotProps={{ paper: dialogName(t('games.werewolf.editor.title')) }}
+      >
         <RoleEditor
           customRoles={customRoles}
           defaultRoles={DEFAULT_ROLES}
