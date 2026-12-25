@@ -241,7 +241,8 @@
           "different_camps": "Different camps"
         },
         "guardian": {
-          "instruction": "The shadows are lengthening. Whom will you stand watch over tonight to ensure they survive until morning?"
+          "instruction": "The shadows are lengthening. Whom will you stand watch over tonight to ensure they survive until morning?",
+          "not_again": "{{name}} was protected last night and cannot be chosen again tonight."
         },
         "black_werewolf": {
           "instruction": "Your power is ancient. Choose a victim to infect with the curse of the moon, making them a brother of the pack.",
