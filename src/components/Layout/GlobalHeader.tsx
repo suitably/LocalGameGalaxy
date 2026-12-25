@@ -20,6 +20,7 @@ import { useCompactHeaderActions } from './useCompactHeaderActions';
 import { PWAInstallDialog } from '../pwa/PWAInstallDialog';
 import { openFeedback } from '../../lib/feedbackDialog';
 import { settingsPath } from '../../lib/settingsRoutes';
+import { visuallyHidden } from '../../lib/visuallyHidden';
 import { useIsDesktop, useIsPhone, useIsShortLandscape } from '../../hooks/useBreakpoint';
 
 export const GlobalHeader: React.FC = () => {
@@ -107,12 +108,15 @@ export const GlobalHeader: React.FC = () => {
               ref={titleRef}
               sx={{ flexGrow: 1, minWidth: 0, display: 'flex', alignItems: 'center' }}
             >
+              <Typography component="h1" sx={visuallyHidden}>
+                {title || t('app.title')}
+              </Typography>
               {customHeaderTitle}
             </Box>
           ) : (
             <Typography
               variant="h6"
-              component="div"
+              component="h1"
               ref={titleRef}
               sx={{
                 flexGrow: 1,

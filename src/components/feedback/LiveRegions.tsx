@@ -8,16 +8,7 @@
 import React, { useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Box } from '@mui/material';
-
-/** In the accessibility tree, not on screen. */
-const HIDDEN = {
-  position: 'absolute',
-  width: '1px',
-  height: '1px',
-  overflow: 'hidden',
-  clipPath: 'inset(50%)',
-  whiteSpace: 'nowrap',
-} as const;
+import { visuallyHidden } from '../../lib/visuallyHidden';
 
 interface LiveRegionsProps {
   polite: React.ReactNode;
@@ -32,10 +23,10 @@ export const LiveRegions: React.FC<LiveRegionsProps> = ({ polite, assertive }) =
   }, [host]);
   return createPortal(
     <>
-      <Box role="status" sx={HIDDEN}>
+      <Box role="status" sx={visuallyHidden}>
         {polite}
       </Box>
-      <Box role="alert" sx={HIDDEN}>
+      <Box role="alert" sx={visuallyHidden}>
         {assertive}
       </Box>
     </>,

@@ -8,6 +8,7 @@ import { FeedbackDialog } from '../feedback/FeedbackDialog';
 import { WhatsNewSheet } from '../whatsNew/WhatsNewSheet';
 import { KeepAliveGames } from './KeepAliveGames';
 import { isKeepAlivePath } from './keepAliveRoutes';
+import { MAIN_CONTENT_ID, usePageFocus } from './usePageFocus';
 import { useRecordPlayed } from './useRecordPlayed';
 import { BackgroundPlayerProvider } from '../../context/BackgroundPlayerContext';
 import { SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP } from '../../lib/safeArea';
@@ -16,6 +17,7 @@ export const MainLayout: React.FC = () => {
   const location = useLocation();
   const { t } = useTranslation();
   const { headerHidden } = useHeaderLayout();
+  usePageFocus();
   useRecordPlayed();
   // Prefix match: `/settings/games/<id>` is a scrolling settings page, not a game route.
   const isGame = location.pathname.startsWith('/games/') || location.pathname.startsWith('/party');
@@ -40,10 +42,10 @@ export const MainLayout: React.FC = () => {
       >
         <Box
           component="a"
-          href="#main-content"
+          href={`#${MAIN_CONTENT_ID}`}
           onClick={(e: React.MouseEvent) => {
             e.preventDefault();
-            document.getElementById('main-content')?.focus();
+            document.getElementById(MAIN_CONTENT_ID)?.focus();
           }}
           sx={{
             position: 'absolute',
@@ -67,7 +69,7 @@ export const MainLayout: React.FC = () => {
 
         <Box
           component="main"
-          id="main-content"
+          id={MAIN_CONTENT_ID}
           tabIndex={-1}
           sx={{
             flex: 1,
