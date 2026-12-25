@@ -16,8 +16,8 @@ export const HubRecentGames: React.FC<{
   const { t } = useTranslation();
   if (games.length === 0) return null;
   return (
-    <Box component="section" sx={{ mb: 3 }}>
-      <Typography variant="h6" component="h2" fontWeight={800} sx={{ mb: 1.5 }}>
+    <Box component="section" sx={{ mb: { xs: 4, sm: 6 } }}>
+      <Typography variant="h4" component="h2" sx={{ mb: 2 }}>
         {t('hub.recent.title')}
       </Typography>
       <Box

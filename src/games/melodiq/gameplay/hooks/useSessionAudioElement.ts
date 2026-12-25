@@ -57,7 +57,8 @@ export function useAudioPositionTracking({
 interface UseAudioResumeOnSourceChangeProps {
   audioRef: React.RefObject<HTMLAudioElement | null>;
   vocalsRef: React.RefObject<HTMLAudioElement | null>;
-  videoRef: React.RefObject<HTMLVideoElement | null>;
+  /** Moves the video to a song position. */
+  seekVideo: (songTimeSec: number) => void;
   lastPlaybackPosRef: React.RefObject<number>;
   lastPlaybackPosAtRef: React.RefObject<number>;
   pendingModeSwitchResumeRef: React.RefObject<{ time: number; shouldPlay: boolean } | null>;
@@ -71,7 +72,7 @@ interface UseAudioResumeOnSourceChangeProps {
 export function useAudioResumeOnSourceChange({
   audioRef,
   vocalsRef,
-  videoRef,
+  seekVideo,
   lastPlaybackPosRef,
   lastPlaybackPosAtRef,
   pendingModeSwitchResumeRef,
@@ -108,9 +109,7 @@ export function useAudioResumeOnSourceChange({
         if (srcChanged && audio) {
           if (audio.readyState < 2) await waitForCanPlay(audio, 800);
           audio.currentTime = resumeTime;
-          if (videoRef.current) {
-            videoRef.current.currentTime = resumeTime;
-          }
+          seekVideo(resumeTime);
         }
 
         if (vocals) {
@@ -139,7 +138,7 @@ export function useAudioResumeOnSourceChange({
     isPlaying,
     audioRef,
     vocalsRef,
-    videoRef,
+    seekVideo,
     lastPlaybackPosRef,
     lastPlaybackPosAtRef,
     pendingModeSwitchResumeRef,

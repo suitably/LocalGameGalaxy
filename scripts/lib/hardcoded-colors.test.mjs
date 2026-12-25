@@ -44,3 +44,19 @@ test('isColorCheckedFile applies to non-exempt src tsx files only', () => {
   assert.equal(isColorCheckedFile('src/games/tabletop/components/Board.tsx'), true);
   assert.equal(isColorCheckedFile('server/src/a.tsx'), false);
 });
+
+test('counts literal and interpolated hsl() calls', () => {
+  assert.equal(
+    countHardcodedColors('const a = `hsl(${hue}, 80%, 40%)`; const b = "hsla(1,2%,3%,0.5)";'),
+    2,
+  );
+});
+
+test('JSX closing and self-closing tags do not hide the rest of their line', () => {
+  const lines = [
+    "const el = cond ? <b>x</b> : <span style={{ color: '#ff0000' }}>y</span>;",
+    "<Stack><Typography>hi</Typography><Box sx={{ bgcolor: '#123456' }} /></Stack>",
+    "<Box n={1} /><Box sx={{ color: '#123456' }} />",
+  ];
+  for (const line of lines) assert.equal(countHardcodedColors(line), 1, line);
+});

@@ -20,10 +20,10 @@ export interface BrokerMessage {
 /** On the way to a client: longer than it takes to read or save a game on the device. */
 const LATENCY_MS = 100;
 
-type Handler = (...args: unknown[]) => void;
+type Handler = (...args: unknown[]) => unknown;
 
 class FakeMqttClient {
-  readonly connected: boolean;
+  connected: boolean;
   private handlers = new Map<string, Handler[]>();
 
   constructor(connected: boolean) {
@@ -56,10 +56,16 @@ class FakeMqttClient {
   end(): this {
     return this;
   }
+  hasTopic(topic: string): boolean {
+    return this.topics.has(topic);
+  }
   /** Passes a message on, if this client subscribed to its topic. */
   receive({ topic, payload }: BrokerMessage): void {
-    if (!this.topics.has(topic)) return;
-    setTimeout(() => this.emit('message', topic, wire(payload)), fakeBroker.latencyMs);
+    if (!this.connected || !this.topics.has(topic)) return;
+    const handled = new Promise<void>((done) => setTimeout(done, fakeBroker.latencyMs))
+      .then(() => Promise.all(this.emit('message', topic, wire(payload))))
+      .finally(() => inFlight.delete(handled));
+    inFlight.add(handled);
   }
   publish(topic: string, payload: string, opts: { retain?: boolean }, cb?: (err?: Error) => void) {
     const message = { topic, payload: String(payload), retain: opts?.retain === true };
@@ -68,10 +74,20 @@ class FakeMqttClient {
     if (fakeBroker.live) for (const client of fakeBroker.clients) client.receive(message);
     return this;
   }
-  emit(event: string, ...args: unknown[]): void {
-    for (const handler of this.handlers.get(event) ?? []) handler(...args);
+  /** Cuts or restores the internet of this device; the broker forgets who was gone. */
+  setOnline(online: boolean): void {
+    this.connected = online;
+    if (!online) this.topics.clear();
+    this.emit(online ? 'connect' : 'close');
+  }
+  /** Returns what the handlers return; async ones are done when that resolves. */
+  emit(event: string, ...args: unknown[]): unknown[] {
+    return (this.handlers.get(event) ?? []).map((handler) => handler(...args));
   }
 }
+
+/** Messages on the way to a client or being handled there. */
+const inFlight = new Set<Promise<unknown>>();
 
 const wire = (payload: string) => ({ length: payload.length, toString: () => payload });
 
@@ -88,6 +104,18 @@ export const fakeBroker = {
   },
   on(topic: string): BrokerMessage[] {
     return this.published.filter((m) => m.topic === topic);
+  },
+  /** Whether an open app listens to `topic`: with `live`, the kept message is then on its way. */
+  isSubscribed(topic: string): boolean {
+    return this.clients.some((client) => client.hasTopic(topic));
+  },
+  /** With `live`: resolves when every message has arrived and its handlers are done. */
+  async idle(): Promise<void> {
+    while (inFlight.size > 0) await Promise.all(inFlight);
+  },
+  /** Cuts or restores the internet of every device. */
+  setOnline(online: boolean): void {
+    for (const client of this.clients) client.setOnline(online);
   },
   /** Delivers a raw payload on `topic` to every client, as the broker would. */
   deliver(topic: string, payload: string): void {

@@ -71,7 +71,7 @@ Before pushing your branch or opening a pull request, you **must** run the follo
 1. **Create a Branch**: Fork the repo or create your branch locally using the naming conventions above.
 2. **Develop**: Keep changes focused and small, respecting SOLID design principles.
 3. **Validate**: Ensure all tests and static analysis checks pass.
-4. **Open a Pull Request**:
+4. **Open a Pull Request** (the form is prefilled from [`.github/pull_request_template.md`](.github/pull_request_template.md)):
    - Provide a clear, descriptive title.
    - Describe the changes in the PR body.
    - Link any related issues (e.g., `Closes #78`).

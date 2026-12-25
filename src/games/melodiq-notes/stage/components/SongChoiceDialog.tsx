@@ -1,3 +1,4 @@
+import { companionErrorText } from '../../../../lib/companion/companionErrorText';
 import {
   Alert,
   Button,
@@ -52,11 +53,11 @@ export function SongChoiceDialog({
     let live = true;
     listLibrarySongs()
       .then((list) => live && setSongs(list))
-      .catch((e: unknown) => live && setError(e instanceof Error ? e.message : String(e)));
+      .catch((e: unknown) => live && setError(companionErrorText(t, e)));
     return () => {
       live = false;
     };
-  }, []);
+  }, [t]);
 
   const choices = useMemo(
     () => rankSongChoices(songs ?? [], score, query, excludeId),

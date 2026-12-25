@@ -8,9 +8,7 @@ import PhoneIphoneRoundedIcon from '@mui/icons-material/PhoneIphoneRounded';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import type { PartyLobbyController } from '../hooks/usePartyLobbyController';
-import { universalPartyManager } from '../../../modules/party';
 import { EndGameButton } from './EndGameButton';
-import { otherPlayerNames } from '../logic/lobbyPlayers';
 import { partyGameTitle } from '../logic/partyGameTitles';
 import { CONTROLLER_TARGET } from '../../../lib/touchTarget';
 
@@ -51,7 +49,6 @@ export const PartyActiveGameBanner: React.FC<{ lobby: PartyLobbyController }> = 
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                boxShadow: (theme) => `0 4px 12px ${alpha(theme.palette.secondary.main, 0.4)}`,
               }}
             >
               <PhoneIphoneRoundedIcon sx={{ fontSize: 28 }} />
@@ -99,16 +96,7 @@ export const PartyActiveGameBanner: React.FC<{ lobby: PartyLobbyController }> = 
                 {t('party.rejoinGame')}
               </Button>
             )}
-            {amIHost && (
-              <EndGameButton
-                others={otherPlayerNames(
-                  roomState.players,
-                  universalPartyManager.getMyPlayerId(),
-                  lobby.stammtisch.isAway,
-                )}
-                onEnd={handleReturnToLobby}
-              />
-            )}
+            {amIHost && <EndGameButton others={lobby.otherNames} onEnd={handleReturnToLobby} />}
           </Box>
         </Card>
       )}

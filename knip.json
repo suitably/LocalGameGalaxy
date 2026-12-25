@@ -6,7 +6,7 @@
       "project": ["src/**/*.{ts,tsx}", "scripts/**/*.{mjs,cjs,js}"]
     },
     "server": {
-      "entry": ["src/index.ts", "src/worker.ts", "cloudflare-push-relay/worker.ts", "test/**/*.test.js"],
+      "entry": ["src/index.ts", "cloudflare-push-relay/worker.ts", "test/**/*.test.js"],
       "project": ["src/**/*.ts", "cloudflare-push-relay/**/*.ts"],
       "ignoreDependencies": ["@yao-pkg/pkg", "esbuild"],
       "ignoreBinaries": ["pkg"]
