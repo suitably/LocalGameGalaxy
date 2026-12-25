@@ -38,7 +38,7 @@ const DIRECT_UNREACHABLE_RETRY_MS = 60000;
  */
 const HELLO_REPEAT_MS = 1000;
 /** The listener closes a guest whose hello is longer (docs/tasks/ROOM-LISTENER.md §3). */
-const MAX_HELLO_CHARS = 2000;
+const MAX_HELLO_BYTES = 2000;
 
 export interface DirectClientLinkOptions {
   join: DirectJoin;
@@ -105,7 +105,7 @@ export class DirectClientLink {
   /** Starts connecting. No effect while the link is running or after `close()`. */
   start(): void {
     if (this.currentState !== 'idle') return;
-    if (this.helloText.length > MAX_HELLO_CHARS) {
+    if (new TextEncoder().encode(this.helloText).length > MAX_HELLO_BYTES) {
       log.warn('Hello too long for the listener');
       this.setState('closed');
       return;
