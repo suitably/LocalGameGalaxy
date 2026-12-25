@@ -171,6 +171,68 @@ describe('push relay worker', () => {
       expect(kv.rows.has('sub:g:ben')).toBe(false);
     });
 
+    describe('takes neither endpoint nor link on trust (#1740)', () => {
+      const APP = 'https://games.nexumia.de';
+      const sendWith = async (url: unknown, e = env) => {
+        const receiver = await makeReceiver();
+        sent.mockClear();
+        await register('ben', { subscription: receiver.target }, e);
+        await post(e, '/notify', { gameId: 'g', targetPlayerId: 'ben', url });
+        const payload = await decrypt(pushes()[0][1].body as Uint8Array, receiver);
+        return { push: JSON.parse(payload).url, ntfy: ntfyMessages()[0].click };
+      };
+
+      it('posts to known push services only', async () => {
+        const { target } = await makeReceiver();
+        const foreign = [
+          'https://intern.example/hook',
+          'http://fcm.googleapis.com/fcm/send/abc',
+          'https://fcm.googleapis.com:8443/x',
+          'https://fcm.googleapis.com.evil.example/x',
+          'no url',
+        ];
+        for (const endpoint of foreign) {
+          const subscription = { ...target, endpoint };
+          expect((await register('eve', { subscription, ntfyTopic: 't' })).status).toBe(400);
+          // Stored before the relay checked it.
+          kv.rows.set('sub:g:old', JSON.stringify({ method: 'auto', subscription }));
+          await post(env, '/notify', { gameId: 'g' });
+        }
+        expect(kv.rows.has('sub:g:eve')).toBe(false);
+        expect(pushes()).toEqual([]);
+      });
+
+      it('keeps the link of the app', async () => {
+        const game = '/#/games/guessart?gameId=1&player=2';
+        expect(await sendWith(`${APP}${game}`)).toEqual({ push: game, ntfy: `${APP}${game}` });
+        const own = { ...env, ALLOWED_APP_ORIGINS: 'https://a.example, https://b.example/' };
+        const link = `https://b.example${game}`;
+        expect(await sendWith(link, own)).toEqual({ push: game, ntfy: link });
+      });
+
+      it.each([
+        [`https://phishing.example/#/games`, '/#/games'],
+        ['//phishing.example/x', '/x'],
+        ['https://x.example//phishing.example/x', '/phishing.example/x'],
+        ['https://x.example/\\phishing.example', '/phishing.example'],
+        ['/#/games/guessart', '/#/games/guessart'],
+        ['https://', '/'],
+        [undefined, '/'],
+      ])('never leads to another site: %s', async (url, push) => {
+        expect(await sendWith(url)).toEqual({ push, ntfy: undefined });
+      });
+
+      it('shortens title and text to 300 characters', async () => {
+        await post(env, '/notify', { gameId: 'g', title: 'T'.repeat(500), body: 'B'.repeat(500) });
+        expect(ntfyMessages()[0]).toMatchObject({
+          title: 'T'.repeat(300),
+          message: 'B'.repeat(300),
+        });
+        await post(env, '/notify', { gameId: 'g', title: { a: 1 } });
+        expect(ntfyMessages()[1].title).toBe('LocalGameGalaxy: Du bist dran!');
+      });
+    });
+
     it('skips unreadable records and still knows the oldest format', async () => {
       const { target } = await makeReceiver();
       kv.rows.set('sub:g:broken', '{');

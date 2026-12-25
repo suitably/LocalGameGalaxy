@@ -12,11 +12,10 @@
 type Bytes = Uint8Array<ArrayBuffer>;
 
 function base64UrlEncode(data: Uint8Array): string {
-  let binary = '';
-  for (let i = 0; i < data.byteLength; i++) {
-    binary += String.fromCharCode(data[i]);
-  }
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return btoa(String.fromCharCode(...data))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
 }
 
 function base64UrlDecode(str: string): Bytes {
@@ -58,12 +57,8 @@ export async function generateVapidKeys(): Promise<{ publicKey: string; privateK
     'sign',
   ]);
   const rawPublic = await crypto.subtle.exportKey('raw', keyPair.publicKey);
-  const publicKey = base64UrlEncode(new Uint8Array(rawPublic));
-
   const jwk = await crypto.subtle.exportKey('jwk', keyPair.privateKey);
-  const privateKey = jwk.d!;
-
-  return { publicKey, privateKey };
+  return { publicKey: base64UrlEncode(new Uint8Array(rawPublic)), privateKey: jwk.d! };
 }
 
 export type VapidKeys = { publicKey: string; privateKey: string };
@@ -289,10 +284,7 @@ export async function encryptPayload(
     serverPublicKeyBytes,
   );
 
-  // Derive IKM using auth_secret as salt
-  await crypto.subtle.importKey('raw', authSecret, { name: 'HKDF' }, false, ['deriveBits']);
-
-  // Actually: IKM = HKDF(salt=authSecret, IKM=sharedSecret, info=ikmInfo, len=32)
+  // IKM = HKDF(salt=authSecret, IKM=sharedSecret, info=ikmInfo, len=32)
   // We need to use the shared secret as the input and auth as salt
   // HKDF in Web Crypto: importKey the IKM, then deriveBits with salt+info
   const ikm = new Uint8Array(
@@ -352,6 +344,51 @@ export async function encryptPayload(
   );
 
   return concatBuffers(header, encrypted);
+}
+
+// ─── What the relay may reach ────────────────────────────────────────────────
+
+/** Push services of Chrome/Android (FCM), Firefox, Edge/Windows and Safari/iOS. */
+function isPushServiceHost(hostname: string): boolean {
+  return (
+    hostname === 'fcm.googleapis.com' ||
+    hostname === 'android.googleapis.com' ||
+    hostname.endsWith('.push.services.mozilla.com') ||
+    hostname.endsWith('.notify.windows.com') ||
+    hostname.endsWith('.push.apple.com')
+  );
+}
+
+/** Whether the relay may post there: anybody can register an endpoint. */
+export function isPushEndpoint(endpoint: unknown): boolean {
+  try {
+    const { protocol, hostname, port } = new URL(String(endpoint));
+    return protocol === 'https:' && port === '' && isPushServiceHost(hostname);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Where a notification leads. `path` opens the app the receiving device uses; the host of the
+ * link is dropped, so nobody can send players to another site. `link` is the full address for
+ * ntfy, only for an app this relay knows.
+ */
+export function appLink(
+  raw: unknown,
+  allowedOrigins: string | undefined,
+): { path: string; link?: string } {
+  const origins = (allowedOrigins || 'https://games.nexumia.de')
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/$/, ''));
+  try {
+    const url = new URL(String(raw || '/'), 'https://path.invalid');
+    // `//host/…` as a path would be another host again.
+    const path = `/${url.pathname.replace(/^\/+/, '')}${url.search}${url.hash}`;
+    return { path, link: origins.includes(url.origin) ? url.toString() : undefined };
+  } catch {
+    return { path: '/' };
+  }
 }
 
 // ─── High-Level Send Function ────────────────────────────────────────────────

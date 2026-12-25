@@ -9,6 +9,8 @@
  */
 
 import {
+  appLink,
+  isPushEndpoint,
   loadOrCreateVapidKeys,
   sendWebPush,
   type PushStore,
@@ -21,6 +23,8 @@ export interface Env {
   VAPID_PRIVATE_KEY?: string;
   VAPID_SUBJECT?: string;
   NTFY_SERVER?: string;
+  /** Origins of the app whose links go out in full, comma-separated; default the public app. */
+  ALLOWED_APP_ORIGINS?: string;
   PUSH_KV?: PushStore;
 }
 
@@ -65,6 +69,17 @@ function jsonResponse(data: unknown, status = 200): Response {
     headers: { 'Content-Type': 'application/json', ...corsHeaders },
   });
 }
+
+/** Longest title and body, as in the app's own sender (`cloudflare/webPushSend.ts`). */
+const MAX_TEXT = 300;
+const text = (value: unknown, fallback: string): string =>
+  typeof value === 'string' && value ? value.slice(0, MAX_TEXT) : fallback;
+
+/** What one delivery reports; a rejected one counts as failed. */
+const outcome = (result: PromiseSettledResult<object>, channel: string): object =>
+  result.status === 'fulfilled'
+    ? result.value
+    : { channel, success: false, error: String(result.reason) };
 
 function sanitizeNtfyTopic(raw: string): string {
   return raw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
@@ -127,6 +142,10 @@ export default {
         return jsonResponse({ error: 'Missing push subscription or ntfyTopic' }, 400);
       }
 
+      if (subscription?.endpoint && !isPushEndpoint(subscription.endpoint)) {
+        return jsonResponse({ error: 'Endpoint is no known push service' }, 400);
+      }
+
       const cleanTopic = ntfyTopic
         ? sanitizeNtfyTopic(ntfyTopic)
         : `lgg-${sanitizeNtfyTopic(gameId)}-${sanitizeNtfyTopic(playerId)}`;
@@ -183,9 +202,9 @@ export default {
       } = body as {
         gameId?: string;
         senderPlayerId?: string;
-        title?: string;
-        body?: string;
-        url?: string;
+        title?: unknown;
+        body?: unknown;
+        url?: unknown;
         action?: string;
         targetPlayerId?: string;
         ntfyTopic?: string;
@@ -195,9 +214,9 @@ export default {
         return jsonResponse({ error: 'Missing gameId' }, 400);
       }
 
-      const notifTitle = title || 'LocalGameGalaxy: Du bist dran!';
-      const notifBody = textBody || 'Dein Mitspieler hat seinen Zug beendet. Jetzt mitspielen!';
-      const notifUrl = targetUrl || '/';
+      const notifTitle = text(title, 'LocalGameGalaxy: Du bist dran!');
+      const notifBody = text(textBody, 'Dein Mitspieler hat seinen Zug beendet. Jetzt mitspielen!');
+      const notifUrl = appLink(targetUrl, env.ALLOWED_APP_ORIGINS);
       const ntfyServer = env.NTFY_SERVER || 'https://ntfy.sh';
 
       // Obtain VAPID keys for Web Push
@@ -210,24 +229,22 @@ export default {
 
       // Collect target registrations from KV or Memory
       const targets: { playerId: string; reg: StoredRegistration }[] = [];
+      const isWanted = (pId: string) =>
+        !(senderPlayerId && pId === senderPlayerId) && !(targetPlayerId && pId !== targetPlayerId);
 
       if (env.PUSH_KV) {
         const list = await env.PUSH_KV.list({ prefix: `sub:${gameId}:` });
         for (const key of list.keys) {
           const pId = key.name.split(':')[2];
-          if (senderPlayerId && pId === senderPlayerId) continue;
-          if (targetPlayerId && pId !== targetPlayerId) continue;
+          if (!isWanted(pId)) continue;
 
           const raw = await env.PUSH_KV.get(key.name);
           if (raw) {
             try {
               const parsed = JSON.parse(raw);
               // Support legacy format where raw was just StoredPushSubscription
-              if (parsed.endpoint) {
-                targets.push({ playerId: pId, reg: { method: 'webpush', subscription: parsed } });
-              } else {
-                targets.push({ playerId: pId, reg: parsed });
-              }
+              const reg = parsed.endpoint ? { method: 'webpush', subscription: parsed } : parsed;
+              targets.push({ playerId: pId, reg });
             } catch {
               // Ignore corrupted record
             }
@@ -235,9 +252,7 @@ export default {
         }
       } else if (memorySubscriptions.has(gameId)) {
         for (const [pId, reg] of memorySubscriptions.get(gameId)!.entries()) {
-          if (senderPlayerId && pId === senderPlayerId) continue;
-          if (targetPlayerId && pId !== targetPlayerId) continue;
-          targets.push({ playerId: pId, reg });
+          if (isWanted(pId)) targets.push({ playerId: pId, reg });
         }
       }
 
@@ -245,7 +260,7 @@ export default {
       const webPushPayload = JSON.stringify({
         title: notifTitle,
         body: notifBody,
-        url: notifUrl,
+        url: notifUrl.path,
         tag: `lgg-${gameId}`,
         icon: '/pwa/icon_full.png',
         action: action || 'turn',
@@ -257,7 +272,10 @@ export default {
 
       // Without VAPID keys only ntfy is delivered.
       const webPushTargets = pushOptions
-        ? targets.filter((t) => t.reg.subscription?.endpoint && t.reg.method !== 'ntfy')
+        ? // Checked again: records from before the check in /subscribe are kept for 7 days.
+          targets.filter(
+            (t) => isPushEndpoint(t.reg.subscription?.endpoint) && t.reg.method !== 'ntfy',
+          )
         : [];
 
       const webPushResults = await Promise.allSettled(
@@ -291,20 +309,15 @@ export default {
 
       // Clean up expired Web Push subscriptions
       for (const pId of expiredPlayerIds) {
-        if (env.PUSH_KV) {
-          await env.PUSH_KV.delete(`sub:${gameId}:${pId}`);
-        } else if (memorySubscriptions.has(gameId)) {
-          memorySubscriptions.get(gameId)!.delete(pId);
-        }
+        if (env.PUSH_KV) await env.PUSH_KV.delete(`sub:${gameId}:${pId}`);
+        else memorySubscriptions.get(gameId)?.delete(pId);
       }
 
       // 4B. Dispatch ntfy Push (100% De-Googled fallback / hybrid)
       // Collect all ntfy topics to ping
       const ntfyTopics = new Set<string>();
 
-      if (customTopic) {
-        ntfyTopics.add(sanitizeNtfyTopic(customTopic));
-      }
+      if (customTopic) ntfyTopics.add(sanitizeNtfyTopic(customTopic));
 
       if (targetPlayerId) {
         ntfyTopics.add(`lgg-${sanitizeNtfyTopic(gameId)}-${sanitizeNtfyTopic(targetPlayerId)}`);
@@ -314,9 +327,7 @@ export default {
 
       // Add player-specific registered topics
       for (const t of targets) {
-        if (t.reg.ntfyTopic) {
-          ntfyTopics.add(sanitizeNtfyTopic(t.reg.ntfyTopic));
-        }
+        if (t.reg.ntfyTopic) ntfyTopics.add(sanitizeNtfyTopic(t.reg.ntfyTopic));
       }
 
       let ntfySent = 0;
@@ -324,7 +335,12 @@ export default {
 
       // Published as JSON to the server's root, not with a `Title` header: header values cannot carry
       // a game name with an emoji or a non-Latin letter, and umlauts arrive garbled (#1455).
-      const ntfyMessage = { title: notifTitle, message: notifBody, click: notifUrl, priority: 4 };
+      const ntfyMessage = {
+        title: notifTitle,
+        message: notifBody,
+        click: notifUrl.link,
+        priority: 4,
+      };
       const ntfyResults = await Promise.allSettled(
         Array.from(ntfyTopics).map(async (topic) => {
           try {
@@ -332,13 +348,9 @@ export default {
               method: 'POST',
               body: JSON.stringify({ topic, ...ntfyMessage, tags: ['game_die', 'tada'] }),
             });
-            if (ntfyRes.ok) {
-              ntfySent++;
-              return { topic, channel: 'ntfy', success: true, status: ntfyRes.status };
-            } else {
-              ntfyFailed++;
-              return { topic, channel: 'ntfy', success: false, status: ntfyRes.status };
-            }
+            if (ntfyRes.ok) ntfySent++;
+            else ntfyFailed++;
+            return { topic, channel: 'ntfy', success: ntfyRes.ok, status: ntfyRes.status };
           } catch (err) {
             ntfyFailed++;
             return { topic, channel: 'ntfy', success: false, error: String(err) };
@@ -347,16 +359,8 @@ export default {
       );
 
       const allDetails = [
-        ...webPushResults.map((r) =>
-          r.status === 'fulfilled'
-            ? r.value
-            : { channel: 'webpush', success: false, error: String(r.reason) },
-        ),
-        ...ntfyResults.map((r) =>
-          r.status === 'fulfilled'
-            ? r.value
-            : { channel: 'ntfy', success: false, error: String(r.reason) },
-        ),
+        ...webPushResults.map((r) => outcome(r, 'webpush')),
+        ...ntfyResults.map((r) => outcome(r, 'ntfy')),
       ];
 
       return jsonResponse({
