@@ -60,7 +60,7 @@ const PlayerScoreDisplay = ({
   config: { name: string; hue: number };
 }) => {
   // TV: read from ~3 m, so the variants step up and the theme's 20px floor applies (DESIGN.md §3.3)
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isTv = useIsTvMode();
   const rank = getRank(state.score);
   // Calculate progress to next rank
@@ -136,7 +136,7 @@ const PlayerScoreDisplay = ({
                 lineHeight: 1,
               }}
             >
-              {state.score.toLocaleString()}
+              {state.score.toLocaleString(i18n.language)}
             </Typography>
           </Box>
 

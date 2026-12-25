@@ -23,7 +23,7 @@ interface SudokuNumpadProps {
   disabled?: boolean;
 }
 
-export const SudokuNumpad: React.FC<SudokuNumpadProps> = ({
+const SudokuNumpadView: React.FC<SudokuNumpadProps> = ({
   onNumber,
   onErase,
   onUndo,
@@ -175,3 +175,6 @@ export const SudokuNumpad: React.FC<SudokuNumpadProps> = ({
     </Box>
   );
 };
+
+/** Memoized: the timer re-renders the page every second. */
+export const SudokuNumpad = React.memo(SudokuNumpadView);

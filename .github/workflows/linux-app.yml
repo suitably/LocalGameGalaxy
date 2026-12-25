@@ -33,7 +33,7 @@ jobs:
           "${apt[@]}" update -q
           "${apt[@]}" install -y -q --no-install-recommends \
             python3-pytest python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-soup-3.0 gir1.2-secret-1 \
-            appstream desktop-file-utils dbus xvfb
+            appstream desktop-file-utils dbus xvfb gettext
       - name: Validate metadata
         run: |
           desktop-file-validate linux/data/*.desktop

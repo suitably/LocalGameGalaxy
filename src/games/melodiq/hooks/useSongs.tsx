@@ -21,7 +21,7 @@ import {
   onCompanionSettingsChanged,
   type CompanionSettingsChange,
 } from '../../../lib/companion/companionSettingsEvents';
-import { isSongMetaEntry, readList } from '../logic/persistedState';
+import { isSongMetaEntry, readList, storeListIfChanged } from '../logic/persistedState';
 import { migrateStoredSongIds } from '../logic/songIdMigration';
 
 const isPhoneClient = () => new URLSearchParams(window.location.search).get('role') === 'client';
@@ -38,22 +38,24 @@ const usesServerLibrary = () => isPhoneClient() || getHelperConfig().enabled;
 export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const localLibrary = useLocalLibrary();
 
-  const [serverSongs, setServerSongs] = useState<SongMeta[]>(readMetaCache);
+  // The stored list can be megabytes of JSON: parsed once per mount (#1448)
+  const [cachedSongs] = useState(readMetaCache);
+  const [serverSongs, setServerSongs] = useState<SongMeta[]>(cachedSongs);
   // Mount state is computed here, so the mount effect only fetches (#846).
   const [isServerLoading, setIsServerLoading] = useState(
-    () => usesServerLibrary() && readMetaCache().length === 0,
+    () => usesServerLibrary() && cachedSongs.length === 0,
   );
   const [hasConnectionError, setHasConnectionError] = useState(false);
   const [loadingProgress, setLoadingProgress] = useState<LoadingProgress | null>(() =>
-    usesServerLibrary() && readMetaCache().length === 0 ? { loaded: 0, total: 0 } : null,
+    usesServerLibrary() && cachedSongs.length === 0 ? { loaded: 0, total: 0 } : null,
   );
 
   /** Counts up when stored favourites or playlists got new song ids (#1290), to load them again. */
   const [libraryRevision, setLibraryRevision] = useState(0);
 
   const serverContentCache = useRef(new Map<string, string>());
-  /** Songs the last load delivered (state is not readable in the async loader). */
-  const serverSongCount = useRef(0);
+  /** Songs listed now, stored or loaded (state is not readable in the async loader). */
+  const serverSongCount = useRef(cachedSongs.length);
   /** Number of the newest load; results and errors of an older one are dropped (#1301). */
   const latestLoad = useRef(0);
 
@@ -78,7 +80,7 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const applyServerData = (unique: SongMeta[]) => {
         serverSongCount.current = unique.length;
         setServerSongs(unique);
-        storage.setJson(
+        storeListIfChanged(
           cacheKey,
           unique.map((s) => ({ ...s, txtContent: undefined })),
         );
@@ -137,8 +139,7 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setIsServerLoading(false);
         return undefined;
       }
-      const hasExisting = serverSongCount.current > 0 || readMetaCache().length > 0;
-      if (forceRefresh || !hasExisting) {
+      if (forceRefresh || serverSongCount.current === 0) {
         setIsServerLoading(true);
         setLoadingProgress({ loaded: 0, total: 0 });
       }
