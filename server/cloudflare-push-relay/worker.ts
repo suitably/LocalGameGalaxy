@@ -316,18 +316,15 @@ export default {
       let ntfySent = 0;
       let ntfyFailed = 0;
 
+      // Published as JSON to the server's root, not with a `Title` header: header values cannot carry
+      // a game name with an emoji or a non-Latin letter, and umlauts arrive garbled (#1455).
+      const ntfyMessage = { title: notifTitle, message: notifBody, click: notifUrl, priority: 4 };
       const ntfyResults = await Promise.allSettled(
         Array.from(ntfyTopics).map(async (topic) => {
           try {
-            const ntfyRes = await fetch(`${ntfyServer.replace(/\/$/, '')}/${topic}`, {
+            const ntfyRes = await fetch(`${ntfyServer.replace(/\/$/, '')}/`, {
               method: 'POST',
-              headers: {
-                Title: notifTitle,
-                Click: notifUrl,
-                Priority: 'high',
-                Tags: 'game_die,tada',
-              },
-              body: notifBody,
+              body: JSON.stringify({ topic, ...ntfyMessage, tags: ['game_die', 'tada'] }),
             });
             if (ntfyRes.ok) {
               ntfySent++;
