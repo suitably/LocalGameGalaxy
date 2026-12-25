@@ -56,7 +56,7 @@ Catalogue order = display order.
 
 - Knister (`logic/knisterRoom.ts`): one roll for everyone, the next roll once all placed it.
 - Kniffel (`logic/kniffelRoom.ts`): shared dice and sheet, only the active player acts.
-- Qwixx (`logic/qwixxRoom.ts`): own sheet per device, shared dice, "done" per roll and the scoreboard; a row one player closes is locked on every sheet (`rowsToLock`) and opens there again when they take it back (`rowsToRelease`; a row the player locked by hand stays locked). The end of the game follows the reported sheets, so a fourth miss or second closed row taken back lets the game go on (#1385).
+- Qwixx (`logic/qwixxRoom.ts`): own sheet per device, shared dice, "done" per roll and the scoreboard; a row one player closes is locked on every sheet (`rowsToLock`), on each device once its player is done with the running roll, so several players can close the same row with one white sum (#1673), and opens there again when they take it back (`rowsToRelease`; a row the player locked by hand stays locked). The end of the game follows the reported sheets when everyone is done with the roll, so a fourth miss or second closed row taken back lets the game go on (#1385).
 - A device without a seat shows the table: scoreboard and dice.
 - Their own routes (`games/kniffel`, `games/knister`, `games/qwixx`) stay; the Spieltisch lobby lists them too.
 
