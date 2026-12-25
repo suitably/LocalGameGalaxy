@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 import { storage } from '../../../lib/storage';
 import { DAILY_STORAGE_PREFIX, normalizeWordleLang } from '../logic/dailyKey';
-import { wordleEngine } from '../logic/wordleEngine';
+import { savedDailyWord } from '../logic/wordleStorage';
 import type { EvaluatedLetter, WordleState } from '../logic/types';
 
 export interface HistoryEntry {
@@ -30,7 +30,7 @@ function readHistory(currentLanguage: string): HistoryEntry[] {
       entries.push({
         dateKey,
         lang: langKey,
-        targetWord: wordleEngine.getDailyTargetWord(langKey, dateKey),
+        targetWord: savedDailyWord(savedState, langKey, dateKey),
         guesses: Array.isArray(savedState.guesses) ? savedState.guesses : [],
         evaluations: Array.isArray(savedState.evaluations) ? savedState.evaluations : [],
         status:

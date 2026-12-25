@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest';
-import { parseGameUrlParams } from './parseGameUrlParams';
+// @vitest-environment happy-dom
+import { afterEach, describe, it, expect } from 'vitest';
+import { cleanWindowUrlQuery, parseGameUrlParams } from './parseGameUrlParams';
 
 describe('parseGameUrlParams', () => {
   it('extracts parameters from search query', () => {
@@ -22,5 +23,21 @@ describe('parseGameUrlParams', () => {
   it('handles empty or missing parameters gracefully', () => {
     const params = parseGameUrlParams('', '');
     expect(params.get('room')).toBeNull();
+  });
+});
+
+describe('cleanWindowUrlQuery', () => {
+  afterEach(() => window.history.replaceState({}, '', '/'));
+
+  it.each([
+    ['/games/guessart', '/games/guessart'],
+    ['/games/guessart?gameId=g1&player=p1', '/games/guessart'],
+    ['/games/guessart?gameId=g1#k=secret', '/games/guessart#k=secret'],
+    ['/#/games/wordle?duel=x', '/#/games/wordle'],
+  ])('turns %s into %s', (before, after) => {
+    window.history.replaceState({}, '', before);
+    cleanWindowUrlQuery();
+    const { pathname, search, hash } = window.location;
+    expect(pathname + search + hash).toBe(after);
   });
 });

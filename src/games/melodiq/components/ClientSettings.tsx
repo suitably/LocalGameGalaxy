@@ -107,6 +107,7 @@ export const ClientSettings: React.FC<ClientSettingsProps> = ({ onBack, backLabe
           </Typography>
           <input
             type="range"
+            aria-label={t('melodiq.color')}
             min="0"
             max="360"
             value={hue}

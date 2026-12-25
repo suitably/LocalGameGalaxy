@@ -97,7 +97,12 @@ export const GameSetup: React.FC<GameSetupProps> = ({
               value={settings.imposterCount}
               onChange={setup.changeImposterCount}
               inputProps={{ min: 1, max: Math.max(1, players.length - 1) }}
-              sx={{ width: 150 }}
+              helperText={
+                settings.isManualImposterCount
+                  ? undefined
+                  : t('games.imposter.setup.imposter_count_auto')
+              }
+              sx={{ width: 180 }}
             />
             {settings.isManualImposterCount && (
               <Button size="small" startIcon={<RestoreIcon />} onClick={setup.resetImposterCount}>
