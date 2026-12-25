@@ -46,7 +46,7 @@ export const CatalogueEditorDialog: React.FC<CatalogueEditorDialogProps> = ({
         PaperProps={{
           sx: {
             borderRadius: 3,
-            height: '85vh',
+            height: 'min(85dvh, calc(100dvh - 32px))',
             display: 'flex',
             flexDirection: 'column',
           },

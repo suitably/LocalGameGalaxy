@@ -1,0 +1,1 @@
+- **Melodiq legacy profile migration** (#1602): a corrupt stored player colour falls back to the default instead of being saved as invalid; the migration and first start now have tests.

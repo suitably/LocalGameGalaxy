@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { PlayerRuntime } from './PlayerRuntime';
 import { type Song } from '../../db';
 import { sortByScoreDesc } from '../../../../lib/utils/ranking';
@@ -36,6 +36,8 @@ export function useSessionEnd({
   role,
 }: UseSessionEndProps) {
   const { isPassive, tvLayout } = sessionFlags(role);
+  /** A host session plays its song once: a second "next" while the scores are saved adds no entry. */
+  const hasEndedRef = useRef(false);
   const handleSongEnd = useCallback(async () => {
     log.debug('Song ended, showing scoreboard');
 
@@ -43,7 +45,8 @@ export function useSessionEnd({
     const currentResults: SessionResult[] = [];
     const isoDate = now.toISOString();
 
-    if (!playersRef.current) return;
+    if (!playersRef.current || (hasEndedRef.current && !isPassive)) return;
+    hasEndedRef.current = true;
 
     for (const p of isPassive ? [] : playersRef.current) {
       const totalScore = sumTrackScores(p.trackScores);
