@@ -54,7 +54,7 @@ const seatPlayer = (room: RoomSession, id: string, name: string): string => {
 };
 
 /** The routes need no API key, so what they keep in memory is limited (#1534). */
-export const RELAY_LIMITS = { rooms: 500, playersPerRoom: 64, stateChars: 64 * 1024 } as const;
+const RELAY_LIMITS = { rooms: 500, playersPerRoom: 64, stateChars: 64 * 1024 } as const;
 
 const isStateTooLarge = (state: unknown): boolean =>
   state !== undefined && JSON.stringify(state).length > RELAY_LIMITS.stateChars;
@@ -85,13 +85,13 @@ cleanupInterval.unref();
 
 export const relayPlugin: GalaxyPlugin = {
   id: 'relay',
-  name: 'P2P Signaling & Room Relay',
+  name: 'Room Relay',
   version: '1.0.0',
-  description: 'Lightweight room coordinator and WebRTC signaling relay for all Galaxy games',
+  description: 'In-memory HTTP room relay (rooms, players, host state)',
 
   init(app: Hono<HonoEnv>, _config: ServerConfig) {
     // Helper to sanitize strings
-    const sanitizeStr = (val: any, maxLength: number, defaultVal: string): string => {
+    const sanitizeStr = (val: unknown, maxLength: number, defaultVal: string): string => {
       if (typeof val === 'string') {
         const trimmed = val.trim();
         if (trimmed.length > 0) {
@@ -155,7 +155,7 @@ export const relayPlugin: GalaxyPlugin = {
       return c.json({
         success: true,
         roomId,
-        hostId,
+        hostId: room.hostId,
         // only the call that created the room learns the host token
         hostToken: existing ? undefined : room.hostToken,
         playerToken,

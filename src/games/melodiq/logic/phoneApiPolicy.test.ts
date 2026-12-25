@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import type { ClientRole } from '../types';
+import { phoneApiRequest } from './phoneApiPolicy';
+
+const pathFor = (role: ClientRole, path: unknown, options?: unknown) =>
+  phoneApiRequest(role, path, options)?.path ?? null;
+
+const post = (body: unknown) => ({ method: 'POST', body: JSON.stringify(body) });
+const LIBRARY = '/api/melodiq/library';
+
+describe('phoneApiRequest', () => {
+  it.each([
+    ['/api/songs', undefined],
+    ['/api/songs?all=1', undefined],
+    ['/api/songs/abc', undefined],
+    [`${LIBRARY}/favorites`, undefined],
+    [`${LIBRARY}/favorites/a%2Fb`, { method: 'PUT' }],
+    [`${LIBRARY}/playlists/p/songs`, post({ songs: ['a'] })],
+    ['/api/usdb/search?q=a%20b', undefined],
+    ['/api/usdb/jobs', undefined],
+    ['/api/separator/jobs', undefined],
+  ])('passes %s for every phone', (path, options) => {
+    expect(pathFor('guest', path, options)).toBe(path);
+  });
+
+  it.each([
+    ['/api/config/apikeys', undefined],
+    ['/api/config/usdb-credentials', undefined],
+    ['/api/config/directories', { method: 'POST' }],
+    ['/api/pair/code', { method: 'POST' }],
+    ['/api/browse?path=/', undefined],
+    ['/api/auth/me', undefined],
+    ['/api/songs/refresh', { method: 'POST' }],
+    ['/api/songs/a/txt', { method: 'PUT' }],
+    [`${LIBRARY}/playlists/p`, { method: 'DELETE' }],
+    ['/api/usdb/jobs', { method: 'DELETE' }],
+    ['/api/songs', { method: 'PATCH' }],
+    // no route, but close to one
+    ['', undefined],
+    [undefined, undefined],
+    [{ toString: (): string => '/api/songs' }, undefined],
+    ['api/songs', undefined],
+    ['.evil.example/api/songs', undefined],
+    ['@evil.example/api/songs', undefined],
+    ['//evil.example/api/songs', undefined],
+    ['/api//songs', undefined],
+    ['/api/songs#x', undefined],
+    ['/api/songs/../config/apikeys', { method: 'DELETE' }],
+    ['/api/songs/..', undefined],
+    ['/api/songs/%2e%2e', { method: 'DELETE' }],
+    [`${LIBRARY}/playlists/../songs`, { method: 'POST' }],
+  ])('refuses %s even for an admin phone', (path, options) => {
+    expect(pathFor('admin', path, options)).toBeNull();
+  });
+
+  it('keeps an id in its own segment', () => {
+    expect(pathFor('guest', '/api/songs/../config/apikeys')).toBe(
+      '/api/songs/..%2Fconfig%2Fapikeys',
+    );
+    expect(pathFor('guest', '/api/songs/..\\config')).toBe('/api/songs/..%5Cconfig');
+    expect(pathFor('guest', '/api/songs/100%')).toBe('/api/songs/100%25');
+  });
+
+  it('needs the role that sees the action in the phone UI', () => {
+    const allowed = (path: string, options: unknown) =>
+      (['admin', 'queue_manager', 'queue_contributor', 'guest'] as const).filter((role) =>
+        pathFor(role, path, options),
+      );
+    const song = { usdbId: 1, artist: 'A', title: 'B', videoMode: 'stream' };
+    expect(allowed('/api/songs/a', { method: 'DELETE' })).toEqual(['admin']);
+    expect(allowed('/api/separator/job', post([{ songId: 'a', type: 'separate' }]))).toEqual([
+      'admin',
+    ]);
+    expect(allowed('/api/youtube/search?q=x', undefined)).toEqual(['admin']);
+    expect(allowed('/api/usdb/download', post(song))).toEqual(['admin', 'queue_manager']);
+    expect(allowed('/api/usdb/download', post([{ ...song, songId: 'a' }]))).toEqual(['admin']);
+  });
+
+  it('takes only method, text body and time limit from the options', () => {
+    const options = {
+      method: 'put',
+      body: '{}',
+      timeoutMs: 5,
+      headers: { Authorization: 'x' },
+      redirect: 'follow',
+    };
+    expect(phoneApiRequest('guest', `${LIBRARY}/favorites`, options)?.options).toEqual({
+      method: 'PUT',
+      body: '{}',
+      timeoutMs: 5,
+    });
+  });
+});

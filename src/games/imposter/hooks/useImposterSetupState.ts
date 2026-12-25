@@ -110,7 +110,8 @@ export function useImposterSetupState(
 
   return {
     allCategories,
-    settings,
+    // The field shows the count the round starts with, not the stored one.
+    settings: { ...settings, imposterCount: resolvedImposterCount },
     start,
     toggleCategory,
     selectAllCategories,

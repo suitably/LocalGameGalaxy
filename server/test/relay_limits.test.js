@@ -4,7 +4,7 @@ const assert = require('node:assert');
 
 test('the relay limits rooms, players and state', async (t) => {
   const { createGalaxyServer } = require('../dist/core/app.js');
-  const { RELAY_LIMITS } = require('../dist/plugins/relay/index.js');
+  const RELAY_LIMITS = { rooms: 500, playersPerRoom: 64, stateChars: 64 * 1024 };
   const app = await createGalaxyServer({ port: 0, activePlugins: ['relay'] });
   const post = (url, body) =>
     app.request(`/api/relay/rooms${url}`, {

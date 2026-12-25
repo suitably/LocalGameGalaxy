@@ -24,6 +24,9 @@ export const CardsLobby: React.FC<CardsLobbyProps> = ({
   const theme = useTheme();
 
   const games = getAllCardGames();
+  const titleOf = (g: CardGameDefinition) => (g.nameKey ? t(g.nameKey, g.name) : g.name);
+  // The list shows as many names as the largest tracker takes; each game's limit applies below.
+  const listLimit = Math.max(...games.map((g) => g.maxPlayers ?? 10));
   const [selectedGameId, setSelectedGameId] = useState<string>(initialGameId);
 
   const {
@@ -31,22 +34,25 @@ export const CardsLobby: React.FC<CardsLobbyProps> = ({
     addPlayer,
     removePlayer,
     renamePlayer,
-    hasMinPlayers,
   } = useLobbyPlayers({
     shared: true,
     storageKey: STORAGE_KEYS.CARDS_LOBBY_PLAYERS,
     defaultPlayers: defaultPlayerNames(3),
     minPlayers: 2,
-    maxPlayers: 10,
+    maxPlayers: listLimit,
   });
 
   const selectedGame = games.find((g) => g.id === selectedGameId) || games[0];
+  const minPlayers = selectedGame.minPlayers ?? 2;
+  const maxPlayers = selectedGame.maxPlayers ?? 10;
+  const tooFew = lobbyPlayers.length < minPlayers;
+  const tooMany = lobbyPlayers.length > maxPlayers;
 
   return (
     <Box sx={{ width: '100%', maxWidth: 720, mx: 'auto', py: { xs: 1.5, sm: 3 } }}>
       {/* Select Card Game */}
-      <Typography variant="subtitle1" sx={{ fontWeight: 800, mb: 1.5 }}>
-        1. {t('games.cards.select_game')}
+      <Typography variant="h6" fontWeight={700} sx={{ mb: 1.5 }}>
+        {t('games.cards.select_game')}
       </Typography>
 
       <Box
@@ -83,7 +89,7 @@ export const CardsLobby: React.FC<CardsLobbyProps> = ({
                   />
                   <Box>
                     <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
-                      {g.nameKey ? t(g.nameKey, g.name) : g.name}
+                      {titleOf(g)}
                     </Typography>
                   </Box>
                 </Box>
@@ -102,14 +108,21 @@ export const CardsLobby: React.FC<CardsLobbyProps> = ({
         onAddPlayer={addPlayer}
         onRemovePlayer={removePlayer}
         onRenamePlayer={renamePlayer}
-        minPlayers={2}
-        maxPlayers={10}
+        minPlayers={minPlayers}
+        maxPlayers={maxPlayers}
         sx={{ mb: 3 }}
       />
 
       <StartGameBar
-        label={`${t('games.cards.start_session')} (${selectedGame.name})`}
-        disabled={!hasMinPlayers}
+        label={`${t('games.cards.start_session')} (${titleOf(selectedGame)})`}
+        disabled={tooFew || tooMany}
+        hint={
+          tooMany
+            ? t('games.cards.too_many_players', { max: maxPlayers })
+            : tooFew
+              ? t('lobby.minPlayers', { min: minPlayers })
+              : undefined
+        }
         onClick={() =>
           onStartGame(
             selectedGame,

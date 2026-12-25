@@ -6,6 +6,7 @@ import {
   onPitch,
   pendingNotes,
   pitchJudgement,
+  recountTotals,
   resetTotals,
   type BeatRange,
 } from '../logic/judging';
@@ -141,8 +142,9 @@ export function advanceMisses(
 }
 
 /**
- * Clears judgements in a beat range so a loop can be played again; a new loop pass (`newPass`)
- * also starts the totals over, so score and accuracy show that pass.
+ * Clears judgements in a beat range so it can be played again. A new loop pass (`newPass`) starts
+ * the totals over, so score and accuracy show that pass; after a jump back they keep only what
+ * comes before the range, so no note counts twice (#1622).
  */
 export function resetRange(
   p: StagePlayer,
@@ -151,15 +153,18 @@ export function resetRange(
   restartBeat: number,
   newPass = false,
 ) {
-  if (newPass) resetTotals(p.stats);
+  let cleared = false;
   for (const n of p.notes) {
     if (n.t >= from && n.t < to) {
+      cleared ||= n.judged !== null;
       n.judged = null;
       n.acc = 0;
       n.started = false;
       delete n.cents;
     }
   }
+  if (newPass) resetTotals(p.stats);
+  else if (cleared) recountTotals(p.stats, p.notes);
   p.missIdx = lowerBound(p.notes, restartBeat);
   p.history = [];
 }
