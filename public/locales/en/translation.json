@@ -309,6 +309,8 @@
           "abilities": "Abilities",
           "add_ability": "Add ability",
           "ability_type": "Action",
+          "uses_per_game": "Uses per game",
+          "uses_per_game_hint": "Empty = no limit",
           "timing": "Timing",
           "targets": "Targets",
           "targets_self": "0 = self",
