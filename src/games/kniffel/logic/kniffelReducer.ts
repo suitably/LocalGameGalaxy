@@ -55,23 +55,6 @@ export const checkGameOver = (players: KniffelPlayer[]): boolean => {
   });
 };
 
-/**
- * Whether the active player already took the bonus for the roll on the table. That roll must then
- * fill a box: no more rolling or holding. Saves from before `bonusTaken` existed: derived from the
- * last move.
- */
-export function isBonusTaken(state: KniffelState): boolean {
-  if (state.rollCount === 0) return false;
-  const last = state.moveHistory[state.moveHistory.length - 1];
-  return (
-    state.bonusTaken ??
-    (!!last &&
-      last.category === 'kniffel_bonus' &&
-      last.playerIndex === state.activePlayerIndex &&
-      last.previousRollCount === state.rollCount)
-  );
-}
-
 export function kniffelReducer(state: KniffelState, action: KniffelAction): KniffelState {
   switch (action.type) {
     case 'ROLL_DICE': {
@@ -237,4 +220,21 @@ export function kniffelReducer(state: KniffelState, action: KniffelAction): Knif
     default:
       return state;
   }
+}
+
+/**
+ * Whether the active player already took the bonus for the roll on the table. That roll must then
+ * fill a box: no more rolling or holding. Saves from before `bonusTaken` existed: derived from the
+ * last move.
+ */
+export function isBonusTaken(state: KniffelState): boolean {
+  if (state.rollCount === 0) return false;
+  const last = state.moveHistory[state.moveHistory.length - 1];
+  return (
+    state.bonusTaken ??
+    (!!last &&
+      last.category === 'kniffel_bonus' &&
+      last.playerIndex === state.activePlayerIndex &&
+      last.previousRollCount === state.rollCount)
+  );
 }
