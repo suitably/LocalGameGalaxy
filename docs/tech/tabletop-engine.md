@@ -52,7 +52,7 @@ Roadmap and comparison with VirtualTabletop: [2026-10-21 plan](../reports/2026-1
 
 ² **Card stacks (#558).** Dropping a card on a loose card (`findStackTargetAt` in `logic/boardFilter.ts`, run by `useTabletopEngine.dropOnTable` when no holder or deck is under the drop) sends `SNAP_TO_HOLDER` with the card as target; the reducer turns it into `STACK_CARDS`: a pile deck `stack_<targetId>` (`isPile`, `stackDisplay: 'pile'`) holds both cards, the dropped one on top, and later drops on the deck use the normal deck snap. The context menu item "Fan out stack" sets `DeckWidget.stackDisplay` (`'pile'` count badge or `'fan'`); `withFanCards` adds the top `FAN_MAX_CARDS` cards to fanned decks at render time (never stored) and `components/widgets/StackFanView.tsx` draws them side by side. Intent authorization treats the snap target as a touched widget, so a card in another seat's hand cannot be stacked.
 
-Holder positions (hand, stack, fan, grid) come from `logic/holderLayout.ts`; a holder without one of these layouts (a game board) keeps a dropped widget where it was dropped, clamped inside the holder.
+Holder positions (hand, stack, fan, grid) come from `logic/holderLayout.ts`; a holder without one of these layouts (a game board) keeps a dropped widget where it was dropped, clamped inside the holder. Membership is stored twice, as the holder's `childIds` and the child's `parent`; every action that puts something in or takes it out changes both, and `MOVE_WIDGETS` leaves the contents of holders where they are (#1730).
 
 ### Stacking order
 
