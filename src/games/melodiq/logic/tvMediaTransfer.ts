@@ -53,6 +53,39 @@ export interface TvMediaManifest {
 
 export type TvMediaMessage = string | ArrayBuffer;
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+const isMediaField = (value: unknown): value is MediaField =>
+  (MEDIA_FIELDS as readonly unknown[]).includes(value);
+
+function parseTvMediaFile(value: unknown): TvMediaFile | null {
+  if (!isRecord(value)) return null;
+  const { fields, name, type } = value;
+  if (!Array.isArray(fields) || typeof name !== 'string' || typeof type !== 'string') return null;
+  return { fields: fields.filter(isMediaField), name, type };
+}
+
+/**
+ * Reads a `MEDIA_START` payload; null when it is not a complete manifest. One bad file makes the
+ * whole manifest useless: chunks name their file by its position. Unknown fields are skipped.
+ */
+export function parseTvMediaManifest(payload: unknown): TvMediaManifest | null {
+  if (!isRecord(payload)) return null;
+  const { transferId, songId, files } = payload;
+  if (typeof transferId !== 'number' || typeof songId !== 'string' || !Array.isArray(files)) {
+    return null;
+  }
+  const parsed = files.map(parseTvMediaFile);
+  if (!parsed.every((file) => file !== null)) return null;
+  return { transferId, songId, files: parsed };
+}
+
+/** Reads the transfer id of a `MEDIA_END` payload; null when it has none. */
+export function parseTvMediaEnd(payload: unknown): number | null {
+  return isRecord(payload) && typeof payload.transferId === 'number' ? payload.transferId : null;
+}
+
 const isMediaSource = (value: unknown): value is MediaSource =>
   value instanceof Blob ||
   (typeof value === 'object' &&
