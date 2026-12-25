@@ -47,7 +47,8 @@ function countInString(text) {
   return count;
 }
 
-const REGEX_PREV = new Set([...'(,=:[!&|?{};+-*%<>~^']);
+// No `}`: after a block or a JSX expression attribute a `/` is not a regex.
+const REGEX_PREV = new Set([...'(,=:[!&|?{;+-*%<>~^']);
 
 /**
  * Extracts the text of every string / template literal chunk, skipping comments and regex literals.
@@ -121,7 +122,12 @@ export function extractStringLiterals(src) {
     } else if (c === '`') {
       i += 1;
       readTemplate();
-    } else if (c === '/' && (prevSig === '' || REGEX_PREV.has(prevSig))) {
+    } else if (
+      c === '/' &&
+      src[i - 1] !== '<' && // JSX closing tag
+      next !== '>' && // self-closing JSX tag
+      (prevSig === '' || REGEX_PREV.has(prevSig))
+    ) {
       let j = i + 1;
       let inClass = false;
       while (j < n && src[j] !== '\n') {
