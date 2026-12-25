@@ -15,6 +15,7 @@ import {
 } from './jobStore';
 import { getSongCache } from './scanner';
 import { findSongById } from './songIds';
+import { NO_VIDEO_URL, isVideoUrl } from './videoUrl';
 import { resolveSecurePath } from '../../../utils/helpers';
 import type { DownloadJob, SeparatorJob, Song } from '../../../core/types';
 
@@ -101,6 +102,7 @@ export function addDownloadJobs(requests: DownloadJobRequest[] | DownloadJobRequ
       autoSeparate,
     } = reqItem;
     if (!artist || !title) continue;
+    if (youtubeUrl && !isVideoUrl(youtubeUrl)) continue;
     const mode = videoMode && ['mp4', 'stream', 'none'].includes(videoMode) ? videoMode : 'none';
     const jobId = crypto.randomBytes(8).toString('hex');
     const job = allowedDownloadJob({
@@ -276,6 +278,7 @@ export function restoreJobQueues(): { download: number; separator: number } {
     .filter((j) => !DOWNLOAD_JOBS.has(j.jobId))
     .map((j) => {
       if (isFinished(j)) return j;
+      if (j.youtubeUrl && !isVideoUrl(j.youtubeUrl)) return endedJob(j, NO_VIDEO_URL);
       const allowed = allowedDownloadJob(j);
       if (!allowed) return endedJob(j, OUTSIDE_LIBRARY);
       const job = resumeJob(allowed);

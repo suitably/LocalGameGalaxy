@@ -161,6 +161,7 @@ usdbRouter.get('/api/youtube/search', async (c) => {
     const ytOut = await spawnYtDlp(ytBin, [
       '--dump-json',
       '--no-playlist',
+      '--',
       `ytsearch${searchLimit}:${query}`,
     ]);
 

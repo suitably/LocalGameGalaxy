@@ -103,7 +103,7 @@ export async function ensureYtDlp(job: { log: string[] }): Promise<string> {
   return bin;
 }
 
-/** Runs yt-dlp and resolves with its stdout. */
+/** Runs yt-dlp and resolves with its stdout. Put `--` before an address or a search in `args`. */
 export async function spawnYtDlp(
   bin: string,
   args: string[],

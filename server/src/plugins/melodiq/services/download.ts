@@ -23,7 +23,13 @@ async function resolveYoutubeUrl(ytBin: string, job: DownloadJob): Promise<strin
   if (job.youtubeUrl) return job.youtubeUrl;
   job.log.push('📡 Resolving YouTube URL...');
   const searchQuery = `ytsearch1:${cleanSearchTerm(job.artist)} ${cleanSearchTerm(job.title)}`;
-  const ytOut = await spawnYtDlp(ytBin, ['--print', 'webpage_url', '--no-playlist', searchQuery]);
+  const ytOut = await spawnYtDlp(ytBin, [
+    '--print',
+    'webpage_url',
+    '--no-playlist',
+    '--',
+    searchQuery,
+  ]);
   const resolvedUrl = ytOut.trim().split('\n')[0];
   if (!resolvedUrl || (!resolvedUrl.startsWith('http://') && !resolvedUrl.startsWith('https://'))) {
     throw new Error(`Failed to resolve YouTube URL for: ${job.artist} - ${job.title}`);
