@@ -2,6 +2,7 @@ import {
   companionUrl,
   fetchCompanionFile,
   songRecording,
+  withTxt,
   type CompanionSong,
   type SongScore,
   type StoredBarMarks,
@@ -90,12 +91,13 @@ export async function loadSongScore(
 ): Promise<ServerScoreLoad> {
   const loaded = await readServerScore(score.file, score.url, song);
   const stored = score.hasMarks ? await getSongMarks(song.id, score.file) : null;
+  const { txtContent } = await withTxt(song);
   return {
     loaded,
     origin: { kind: 'notes', title: song.title, songId: song.id, scoreFile: score.file },
     ...pickRecording(song, stored),
     parts: score.parts,
-    lyrics: song.txtContent ? readTxtLyrics(song.txtContent) : null,
+    lyrics: txtContent ? readTxtLyrics(txtContent) : null,
   };
 }
 
@@ -104,7 +106,8 @@ export async function loadSongScore(
  * mix, so its bar marks come from `#BPM` / `#GAP` and nothing has to be aligned (#566).
  */
 export async function loadKaraokeVocals(song: CompanionSong): Promise<ServerScoreLoad> {
-  const parsed = parseUltraStarTxt(song.txtContent ?? '');
+  const { txtContent } = await withTxt(song);
+  const parsed = parseUltraStarTxt(txtContent ?? '');
   const { song: score, marks } = ultraStarToScore(parsed, `${song.artist} - ${song.title}.txt`);
   score.title = song.title;
   score.artist = song.artist;

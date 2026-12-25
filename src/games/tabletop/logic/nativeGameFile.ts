@@ -7,7 +7,6 @@
  */
 import type { TabletopGameDefinition } from './types';
 import { validateAndSanitizeGame, type RawTabletopGameInput } from './gameValidator';
-import { parseRoutine, parseTriggers } from './routines';
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   Boolean(v) && typeof v === 'object' && !Array.isArray(v);
@@ -21,23 +20,6 @@ export function isNativeGameFile(json: unknown): boolean {
   );
 }
 
-/** The game of a native export; button routines and triggers that do not validate are emptied. */
-export function parseNativeGameFile(json: unknown): TabletopGameDefinition {
-  const raw = json as RawTabletopGameInput;
-  const widgets = Object.fromEntries(
-    Object.entries(raw.widgets as Record<string, Record<string, unknown>>).map(([id, w]) => {
-      if (w.type !== 'button') return [id, w];
-      const routine = parseRoutine(w.routine ?? []);
-      const triggers = w.triggers === undefined ? undefined : parseTriggers(w.triggers);
-      return [
-        id,
-        {
-          ...w,
-          routine: routine.ok ? routine.routine : [],
-          ...(triggers ? { triggers: triggers.ok ? triggers.triggers : [] } : {}),
-        },
-      ];
-    }),
-  );
-  return validateAndSanitizeGame({ ...raw, widgets } as RawTabletopGameInput);
-}
+/** The game of a native export; the validator empties routines and triggers that do not validate. */
+export const parseNativeGameFile = (json: unknown): TabletopGameDefinition =>
+  validateAndSanitizeGame(json as RawTabletopGameInput);

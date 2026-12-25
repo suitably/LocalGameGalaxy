@@ -1,0 +1,1 @@
+- **Room listener: one device can no longer take every connection slot** (#1776, #1606): connections whose data channel is not open yet have limits of their own (16 in total, 4 per source address, 10 s instead of 20 s), so stray or hostile STUN packets from one address leave room for guests. Unit tests cover the STUN user name parser, the slot limits and the deny window.

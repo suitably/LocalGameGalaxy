@@ -8,8 +8,10 @@ import {
   type DrumVoice,
   type Hand,
   type InstrumentKind,
+  type ScoreNote,
   type ScorePart,
   type StrumDirection,
+  type UltraStarKind,
 } from '../../../../modules/music-score';
 import { STAGE_INSTRUMENTS } from './instruments';
 
@@ -30,6 +32,8 @@ export interface StageNote {
   hand?: Hand;
   /** Guitar strokes: strum direction (#634, `strumDirection.ts`). */
   strum?: StrumDirection;
+  /** Pitch view: the note's kind in a karaoke `.txt`, which decides how it is judged (#1626). */
+  ultrastar?: UltraStarKind;
   judged: Judgement | null;
   /** Beats sung on pitch (pitch view). */
   acc: number;
@@ -46,12 +50,36 @@ const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 
 export const pitchClassName = (midi: number) => NOTE_NAMES[((midi % 12) + 12) % 12];
 export const noteName = (midi: number) => `${pitchClassName(midi)}${Math.floor(midi / 12) - 1}`;
 
+/**
+ * One note per pitch and onset, as long as the longest: a unison of two voices or a doubled MIDI
+ * note is a single key press, and its twin could never be hit (#1620). A unison the tab writes on
+ * two strings stays.
+ */
+function mergeUnisons(notes: ScoreNote[]): ScoreNote[] {
+  const out: ScoreNote[] = [];
+  const seen = new Map<string, number[]>();
+  for (const n of notes) {
+    const key = `${Math.round(n.t * 1000)}:${n.pitch}`;
+    const at = seen.get(key) ?? [];
+    const twin = at.find((i) => !out[i].tab || !n.tab || out[i].tab.string === n.tab.string);
+    if (twin === undefined) {
+      seen.set(key, [...at, out.length]);
+      out.push(n);
+      continue;
+    }
+    const first = out[twin];
+    const dur = Math.max(first.dur, n.dur);
+    out[twin] = { ...n, ...first, dur, syl: first.syl || n.syl, tab: first.tab ?? n.tab };
+  }
+  return out;
+}
+
 /** Turns a score part into the notes one instrument plays: tab positions, drum lanes or a single sung line. */
 export function buildChart(part: ScorePart, kind: InstrumentKind): StageNote[] {
   const view = STAGE_INSTRUMENTS[kind].view;
   let notes: Omit<StageNote, 'id' | 'judged' | 'acc' | 'started'>[];
   if (view === 'strings') {
-    notes = assignTab(part.notes, STRING_TUNINGS[kind] ?? STRING_TUNINGS.guitar!);
+    notes = assignTab(mergeUnisons(part.notes), STRING_TUNINGS[kind] ?? STRING_TUNINGS.guitar!);
   } else if (view === 'drums') {
     const seen = new Set<string>();
     notes = part.notes
@@ -70,11 +98,19 @@ export function buildChart(part: ScorePart, kind: InstrumentKind): StageNote[] {
   } else if (view === 'pitch') {
     notes = topLine(part.notes).map((n) => ({ ...n, lane: n.pitch }));
   } else {
-    notes = part.notes.map((n) => ({ ...n, lane: n.pitch }));
+    notes = mergeUnisons(part.notes).map((n) => ({ ...n, lane: n.pitch }));
   }
   return notes
     .sort((a, b) => a.t - b.t || a.lane - b.lane)
-    .map((n, id) => ({ ...n, id, judged: null, acc: 0, started: false }));
+    .map((n, id) => ({
+      ...n,
+      // keys and strings play the written pitch, whatever the kind
+      ultrastar: view === 'pitch' ? n.ultrastar : undefined,
+      id,
+      judged: null,
+      acc: 0,
+      started: false,
+    }));
 }
 
 export interface PitchRange {

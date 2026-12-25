@@ -1,0 +1,1 @@
+- **Party room: emoji in large messages arrive intact** (#1777): a room message over 16,000 characters could cut an emoji (e.g. in a player name) in two at a frame boundary on a direct connection; the receiver then showed two replacement characters.
