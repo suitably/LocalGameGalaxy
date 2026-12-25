@@ -129,6 +129,8 @@ Night actions are **collected during the NIGHT phase** and **resolved atomically
 - Lovers of the same camp win with their camp.
 - `RIPPER`, `SURVIVOR` and `PYROMANIAC` exist as `winner` values, but `getWinningFaction()` has no rule that returns them.
 
+**Deals that are not decided at once** (`logic/setupRules.ts`, #1632, #1633): at least `MIN_PLAYERS` (4) players, and fewer werewolves than others; a stored werewolf count is cut to that when the table is smaller (`useWerewolfSetup`, one device and room). The Wolfdog is no werewolf at the start (`isWerewolfRole`), so it is dealt on top of the chosen number, but the setup refuses a table where its joining the pack would end the game.
+
 ---
 
 ## 5. Custom Role System

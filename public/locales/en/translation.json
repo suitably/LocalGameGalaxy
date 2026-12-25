@@ -223,6 +223,7 @@
         "toggle_narrator": "Narrator voice",
         "too_many_roles": "Too many roles selected for the number of players.",
         "too_many_werewolf_roles": "Too many special werewolf roles selected for the total number of werewolves.",
+        "werewolves_match_others": "There would be as many werewolves as other players if the Wolfdog joins the pack. Add players or take fewer werewolves.",
         "witch": {
           "save_player": "The werewolves have struck. Will you use your healing potion to grant {{name}} a second chance at life?",
           "choose_heal": "Several players are about to die. Whom will your healing potion save?",

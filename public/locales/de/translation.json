@@ -223,6 +223,7 @@
         "toggle_narrator": "Erzählerstimme",
         "too_many_roles": "Zu viele Rollen für die Anzahl der Spieler ausgewählt.",
         "too_many_werewolf_roles": "Zu viele spezielle Werwolf-Rollen für die Gesamtzahl der Werwölfe ausgewählt.",
+        "werewolves_match_others": "Schließt sich der Wolfshund dem Rudel an, gibt es so viele Werwölfe wie andere Spieler. Nimm mehr Spieler oder weniger Werwölfe.",
         "witch": {
           "save_player": "Die Werwölfe haben zugeschlagen. Wirst du deinen Heiltrank nutzen, um {{name}} eine zweite Chance auf ein Leben zu gewähren?",
           "choose_heal": "Mehrere Spieler liegen im Sterben. Wen rettet dein Heiltrank?",
