@@ -73,3 +73,13 @@ test('findCycles: a self-import is a cycle, an acyclic graph has none', () => {
     [],
   );
 });
+
+test('a glob string does not hide the imports up to the next comment', () => {
+  const source = [
+    "const G = import.meta.glob('./*/definition.tsx');",
+    "import { a } from './a';",
+    '/** doc */',
+    "import { b } from './b';",
+  ].join('\n');
+  assert.deepEqual(extractValueImports(source), ['./a', './b']);
+});

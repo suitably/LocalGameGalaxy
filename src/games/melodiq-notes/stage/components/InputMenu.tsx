@@ -15,7 +15,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMoreRounded';
 import KeyboardIcon from '@mui/icons-material/KeyboardRounded';
 import MicIcon from '@mui/icons-material/MicRounded';
 import PianoIcon from '@mui/icons-material/PianoRounded';
-import TimerIcon from '@mui/icons-material/TimerOutlined';
+import TimerIcon from '@mui/icons-material/TimerRounded';
 import VolumeIcon from '@mui/icons-material/VolumeUpRounded';
 import { useTranslation } from 'react-i18next';
 import { TOUCH_TARGET } from '../../../../lib/touchTarget';
@@ -34,6 +34,8 @@ interface InputMenuProps {
   midiName: string | null;
   /** An instrument that disappeared and has sent nothing since. */
   midiLost: string | null;
+  /** The chosen microphone runs (false while the browser asks for permission). */
+  micActive: boolean;
   /** Whether MIDI notes sound through the browser (microphone notes never do). */
   midiSound: boolean;
   onMidiSound: (on: boolean) => void;
@@ -49,6 +51,7 @@ export function InputMenu({
   midiCount,
   midiName,
   midiLost,
+  micActive,
   midiSound,
   onMidiSound,
   onChange,
@@ -91,6 +94,11 @@ export function InputMenu({
             {SOURCES.map((s) => {
               const SourceIcon = ICONS[s];
               const disabled = s === 'midi' && !midiCount;
+              const note = {
+                keys: undefined,
+                midi: disabled ? k('midi_none') : midiName,
+                mic: source === 'mic' && !micActive ? k('mic_waiting') : undefined,
+              }[s];
               return (
                 <MenuItem
                   key={s}
@@ -104,10 +112,7 @@ export function InputMenu({
                   <ListItemIcon>
                     <SourceIcon fontSize="small" />
                   </ListItemIcon>
-                  <ListItemText
-                    primary={k(`input_${s}`)}
-                    secondary={disabled ? k('midi_none') : s === 'midi' ? midiName : undefined}
-                  />
+                  <ListItemText primary={k(`input_${s}`)} secondary={note} />
                   {s === source && <CheckIcon fontSize="small" sx={{ ml: 2 }} />}
                 </MenuItem>
               );

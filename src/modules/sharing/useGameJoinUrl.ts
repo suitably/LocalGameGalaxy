@@ -13,7 +13,6 @@ import { captureInviteKey } from '../sync/roomKeys';
 export interface UseGameJoinUrlOptions<T> {
   onSnapshotLoaded?: (snapshot: T, params: URLSearchParams) => Promise<void> | void;
   onDirectGameId?: (gameId: string, params: URLSearchParams) => Promise<void> | void;
-  defaultHashPath?: string;
   cleanUrlOnSuccess?: boolean;
   listenHashChange?: boolean;
   enabled?: boolean;
@@ -22,7 +21,6 @@ export interface UseGameJoinUrlOptions<T> {
 export function useGameJoinUrl<T>({
   onSnapshotLoaded,
   onDirectGameId,
-  defaultHashPath,
   cleanUrlOnSuccess = true,
   listenHashChange = true,
   enabled = true,
@@ -54,7 +52,7 @@ export function useGameJoinUrl<T>({
             const parsed = JSON.parse(decompressed) as T;
             await onSnapshotLoadedRef.current(parsed, params);
             if (cleanUrlOnSuccess) {
-              cleanWindowUrlQuery(defaultHashPath);
+              cleanWindowUrlQuery();
             }
             return;
           }
@@ -67,7 +65,7 @@ export function useGameJoinUrl<T>({
         try {
           await onDirectGameIdRef.current(gameIdParam, params);
           if (cleanUrlOnSuccess) {
-            cleanWindowUrlQuery(defaultHashPath);
+            cleanWindowUrlQuery();
           }
         } catch (err) {
           console.warn('[useGameJoinUrl] Failed to join game by ID:', err);
@@ -83,5 +81,5 @@ export function useGameJoinUrl<T>({
         window.removeEventListener('hashchange', processUrl);
       };
     }
-  }, [defaultHashPath, cleanUrlOnSuccess, listenHashChange, enabled]);
+  }, [cleanUrlOnSuccess, listenHashChange, enabled]);
 }

@@ -1,0 +1,1 @@
+- **GuessArt: word and category names for regional language codes** (#1600): `en-US` or `de-DE` finds the `en` / `de` translation instead of falling back to the base name.

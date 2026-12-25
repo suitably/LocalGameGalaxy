@@ -4,6 +4,7 @@ export * from './useLobbyPlayers';
 export * from './PlayerManagerCard';
 export * from './RenamePlayerDialog';
 export * from './playerSeats';
+export * from './setupCard';
 export * from './seatActions';
 export * from './seatedAssignment';
 export * from './useSeatUpkeep';

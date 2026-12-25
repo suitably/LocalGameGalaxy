@@ -1,3 +1,4 @@
+import { companionErrorText } from '../../../../lib/companion/companionErrorText';
 import { useState } from 'react';
 import { Button, MenuItem, Stack, TextField } from '@mui/material';
 import { useTranslation } from 'react-i18next';
@@ -25,7 +26,7 @@ export function UltraStarExport({ state }: { state: StageSongState }) {
       downloadText(file.name, file.text, 'text/plain;charset=utf-8');
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(companionErrorText(t, e));
     }
   };
 

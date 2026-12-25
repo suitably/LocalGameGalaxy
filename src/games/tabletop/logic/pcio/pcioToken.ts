@@ -26,9 +26,10 @@ export function normalizeToken(ctx: PcioWidgetContext): void {
 
   const pidMatch = String(raw.parent || id).match(/Player\s*(\d+)/i);
   if (pidMatch) {
-    ownerSeat = parseInt(pidMatch[1], 10);
+    const playerNumber = parseInt(pidMatch[1], 10);
+    ownerSeat = Math.max(0, playerNumber - 1);
     if (!tokenColor || tokenColor === '#ffb300' || tokenColor === 'undefined') {
-      tokenColor = DEFAULT_SEAT_COLORS[ownerSeat] || '#ffb300';
+      tokenColor = DEFAULT_SEAT_COLORS[playerNumber] || '#ffb300';
     }
   } else if (!tokenColor || tokenColor === 'undefined') {
     tokenColor = '#ffb300';

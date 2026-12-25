@@ -14,7 +14,9 @@ export const SurfaceSeatControls: React.FC<{
   dispatch: React.Dispatch<TabletopAction>;
   /** Seat chips hidden: TV view, or pass and play (seats change only through the handover). */
   hideSelector: boolean;
-}> = ({ seats, widgets, currentSeatId, dispatch, hideSelector }) => {
+  /** The room decides this device's seat: the chips only show it, they cannot change it. */
+  fixedSeat?: boolean;
+}> = ({ seats, widgets, currentSeatId, dispatch, hideSelector, fixedSeat = false }) => {
   const [hudOpen, setHudOpen] = useState(false);
   if (seats.length === 0) return null;
   return (
@@ -23,7 +25,11 @@ export const SurfaceSeatControls: React.FC<{
         <PlayerSeatSelector
           seats={seats}
           currentSeatId={currentSeatId}
-          onSelectSeat={(seatId) => dispatch({ type: 'SELECT_SEAT', payload: { seatId } })}
+          onSelectSeat={
+            fixedSeat
+              ? undefined
+              : (seatId) => dispatch({ type: 'SELECT_SEAT', payload: { seatId } })
+          }
           onToggleHud={() => setHudOpen(true)}
         />
       )}
