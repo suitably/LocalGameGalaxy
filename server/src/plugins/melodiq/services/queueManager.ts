@@ -77,10 +77,14 @@ export interface SeparatorJobRequest {
   vocalsFile?: string | null;
   txtFile?: string;
   safeName?: string;
-  type?: 'separate' | 'full-sync' | 'install';
+  type?: 'separate' | 'full-sync';
 }
 
-export function addDownloadJobs(requests: DownloadJobRequest[] | DownloadJobRequest): string[] {
+/** `mayInstallTools`: the caller may install programs on the host, here a missing yt-dlp. */
+export function addDownloadJobs(
+  requests: DownloadJobRequest[] | DownloadJobRequest,
+  mayInstallTools = false,
+): string[] {
   const list = Array.isArray(requests) ? requests : [requests];
   const jobs: DownloadJob[] = [];
 
@@ -116,6 +120,7 @@ export function addDownloadJobs(requests: DownloadJobRequest[] | DownloadJobRequ
       audioFile: audioFile || null,
       songId: songId || null,
       autoSeparate: autoSeparate !== false,
+      mayInstallTools,
       status: 'pending',
       progress: 0,
       log: [],
@@ -193,7 +198,9 @@ export function addSeparatorJobs(requests: SeparatorJobRequest[] | SeparatorJobR
   const jobs: SeparatorJob[] = [];
 
   for (const reqItem of list) {
-    const { songId, type } = reqItem;
+    const { songId } = reqItem;
+    // the request is not checked: an installation has a route of its own, which needs more rights
+    const type = reqItem.type === 'full-sync' ? 'full-sync' : 'separate';
     let { songDir, audioFile, vocalsFile, txtFile, safeName } = reqItem;
 
     if (songId) {
@@ -220,7 +227,7 @@ export function addSeparatorJobs(requests: SeparatorJobRequest[] | SeparatorJobR
     const jobId = crypto.randomBytes(8).toString('hex');
     const job = allowedSeparatorJob({
       jobId,
-      type: type || 'separate',
+      type,
       songId,
       songDir,
       audioFile,
