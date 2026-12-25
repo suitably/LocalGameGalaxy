@@ -164,16 +164,16 @@ it('keeps the used abilities of a custom role, and its turn when an ability took
   tap('skip');
   tap('skip');
   tap('skip');
-  tap('INFECT');
+  tap('infect');
   tap('Mia');
   reload();
   expect(spoken).toEqual(['Mine']);
   const abilities = [...document.querySelectorAll('button')].filter((b) =>
-    ['INFECT', 'CHECK_ROLE'].includes(b.textContent!),
+    ['infect', 'check_role'].includes(b.textContent!),
   );
   expect(abilities.map((b) => [b.textContent, b.disabled])).toEqual([
-    ['INFECT', true],
-    ['CHECK_ROLE', false],
+    ['infect', true],
+    ['check_role', false],
   ]);
 });
 

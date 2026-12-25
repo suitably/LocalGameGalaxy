@@ -96,11 +96,11 @@ On one device `GameState.nightTurn` keeps the role called last, whether its turn
 
 Every night starts in `beginNight()` (`logic/deathResolution.ts`), after a skipped vote (`NEXT_PHASE`) as after a vote that killed somebody (`KILL_PLAYER`), with or without a hunter's shot. It opens the round and empties `nightDecisions`, `nightActionLog` and `nightTurn`, so the night summary of the next day lists only the last night (#1415). Clear state of the last night there, nowhere else.
 
-Night actions are **collected during the NIGHT phase** and **resolved atomically** when `NEXT_PHASE` is dispatched to move to DAY. The resolution order is:
+Night actions are **collected during the NIGHT phase** and **resolved atomically** when `NEXT_PHASE` is dispatched to move to DAY. The witch may use both potions in the same night: her turn goes on while the other potion is left and has a target (`witchTurnGoesOn` in `logic/witch.ts`, one device and room, #1634); her own poison never counts as dying (`isDeadSoon`), so she cannot heal it. The resolution order is:
 
 1. Guardian / Survivor protection is applied first. The Guardian may not protect the same player two nights in a row (`powerState.lastProtected`, `logic/guardian.ts`; `GuardianView` hides that player, the room refuses the move, #1641).
 2. Werewolf KILL is applied (blocked if target is protected; protection does not stop the witch's poison).
-3. Witch HEAL overrides a kill. Witch KILL is applied. Each potion works once per game: the engine (`nightActions/killActions.ts`) spends it on use, the poison also when the target is not at home.
+3. Witch HEAL overrides a kill. Witch KILL is applied. When several players are dying, the witch picks whom to save; healing a host also saves the Dorfmatratze who sleeps there (#1635). Each potion works once per game: the engine (`nightActions/killActions.ts`) spends it on use, the poison also when the target is not at home.
 4. Black Werewolf INFECT is applied.
 5. Pyromaniac BURN is applied to all oiled targets.
 6. Death cascade: Lovers die together.
@@ -129,6 +129,8 @@ Night actions are **collected during the NIGHT phase** and **resolved atomically
 - Lovers of the same camp win with their camp.
 - `RIPPER`, `SURVIVOR` and `PYROMANIAC` exist as `winner` values, but `getWinningFaction()` has no rule that returns them.
 
+**Deals that are not decided at once** (`logic/setupRules.ts`, #1632, #1633): at least `MIN_PLAYERS` (4) players, and fewer werewolves than others; a stored werewolf count is cut to that when the table is smaller (`useWerewolfSetup`, one device and room). The Wolfdog is no werewolf at the start (`isWerewolfRole`), so it is dealt on top of the chosen number, but the setup refuses a table where its joining the pack would end the game.
+
 ---
 
 ## 5. Custom Role System
@@ -145,6 +147,10 @@ interface RoleDefinition {
   isCustom: boolean;
 }
 ```
+
+**Names (#1636):** `roleLabel` (`logic/roleLabel.ts`) gives the name and text of a role, the custom definition first; screens on one device use it instead of a locale key.
+
+**Night turn (#1637–#1639):** `CustomRoleNight` lists the abilities, `CustomAbilityView` plays one. `logic/abilityTargets.ts` says how many players an ability chooses (`CHOOSE_CAMP`, `BURN` and `PEEK` none, `LINK_LOVERS` and `COMPARE_CAMPS` two, `STEAL_ROLE` and `SLEEP` one, others as defined; the editor locks the field for the fixed ones) and builds the actions: one with `targetIds` for lovers, eggs, oil and the camp comparison, else one per target. `PROTECT` with 0 targets protects the acting player. `CHECK_ROLE`, `COMPARE_CAMPS` and `STEAL_ROLE` show their result before the action is sent. `CHOOSE_CAMP` and `STEAL_ROLE` apply to whoever has the acting role; `isWerewolf` reads `chosenCamp` for every role.
 
 Custom roles are persisted via `storage` (`STORAGE_KEYS.WEREWOLF_CUSTOM_ROLES` = `werewolf-custom-roles`) and merged into `GameState.customRoles` on game start.
 
@@ -168,10 +174,11 @@ The `useTTS` hook in `src/games/werewolf/hooks/` provides narrator voice during 
 `WerewolfEntry.tsx` opens `WerewolfRoomGame.tsx` when the URL carries `?room=` (party picker, `launch=werewolf`), else the pass-and-play game.
 
 - **Sync:** `useWerewolfRoom` → `useSealedPartyGame` → `SealedRoomPeer` (`src/modules/room-game/sealed/`, channel `werewolf-sealed_<room>`). The host keeps the only state; each device receives only its own view (`logic/werewolfRoomView.ts`): its role, its pack (wolves), its lover, its seer findings, and during its night turn the table without roles (the witch also sees the wolves' victim). Game over reveals every role.
-- **Rules:** `logic/werewolfRoom.ts` wraps `GameState` and delegates to `gameReducer` (`START_GAME`, `NIGHT_ACTION`, `NEXT_PHASE`, `KILL_PLAYER`, `HUNTER_SHOT`). The room layer adds: role-card confirmation (`SEEN`; the last one starts night 1), the night order (`getNightRolesToAct` filtered to roles with phone turns) with one step per called role (`NIGHT_ACTION` / `NIGHT_SKIP`, only from that role's living players), a pack vote for the wolves (each living wolf picks a victim or nobody and may change it; the kill happens once all picks match; after `PACK_VOTE_SECONDS` (60) the game device closes it with `END_PACK_VOTE` (timer set by `PACK_TIMER`, shown to the wolves via `packEndsAt`): most picks wins, a tie kills nobody; wolves see each other's picks in `RoomTurn.picks`, nobody else does), the day vote starts when more than half of the living players tapped ready (`READY`, toggles), votes on every living phone (most votes → `KILL_PLAYER`, a tie kills nobody), the hunter shooting from their own phone, and a win check at dawn. No player steers the game: `NEW_GAME` (after game over) is open to everyone; only setup (`SETUP`/`START`), the pack timer and skipping come from the game device, i.e. the party host.
+- **Rules:** `logic/werewolfRoom.ts` wraps `GameState` and delegates to `gameReducer` (`START_GAME`, `NIGHT_ACTION`, `NEXT_PHASE`, `KILL_PLAYER`, `HUNTER_SHOT`). The room layer adds: role-card confirmation (`SEEN`; the last one starts night 1), the night order (`getNightRolesToAct` filtered to roles with phone turns) with one step per called role (the witch may act twice) (`NIGHT_ACTION` / `NIGHT_SKIP`, only from that role's living players), a pack vote for the wolves (each living wolf picks a victim or nobody and may change it; the kill happens once all picks match; after `PACK_VOTE_SECONDS` (60) the game device closes it with `END_PACK_VOTE` (timer set by `PACK_TIMER`, shown to the wolves via `packEndsAt`): most picks wins, a tie kills nobody; wolves see each other's picks in `RoomTurn.picks`, nobody else does), the day vote starts when more than half of the living players tapped ready (`READY`, toggles), votes on every living phone (most votes → `KILL_PLAYER`, a tie kills nobody), the hunter shooting from their own phone, and a win check at dawn. No player steers the game: `NEW_GAME` (after game over) is open to everyone; only setup (`SETUP`/`START`), the pack timer and skipping come from the game device, i.e. the party host.
 - **Skipping a lost phone:** `SKIP_PLAYER` (`components/room/RoomSkip.tsx`). By day the host picks one of `view.waiting` (unread role card, not ready, no vote; a skipped voter abstains). At night `waiting` is empty and the host skips the current call without learning the role or player; a pack vote closes with the picks already made. A skipped hunter loses the shot.
 - **Roles:** `ROOM_ROLES` = villager, werewolf, seer, witch, hunter, cupid, guardian, little girl, wise, angel. Other roles and custom roles stay pass-and-play only (their views read roles from the table or need more than one turn per night). Each special role is dealt at most once.
 - **Narrator:** the host device speaks (`useTTS`): nightfall, each called role, the morning with the deaths, the vote, the hunter. With "this device only narrates" the host gets no role and shows the table (a TV or game master).
+- **News (#1640):** `WerewolfRoomState.news` keeps the result of the last vote and the hunters' shots (`deaths`: the target, then the lovers who died with it; empty: nobody). Every view gets it; `RoomNewsList` shows it in the next phase (hunter's shot, night, day) and the narrator says the latest item. It is emptied when a vote starts and when the night ends.
 - **Setup:** `components/room/RoomSetup.tsx` reuses `useWerewolfSetup` (with `allowedRoles`), `RoleSelectionGrid` (`only`) and `WerewolfCountStepper`; the settings are shared with pass-and-play (`WEREWOLF_SETTINGS`).
 
 ---

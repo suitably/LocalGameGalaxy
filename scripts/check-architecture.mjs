@@ -41,7 +41,7 @@
  *   node scripts/check-architecture.mjs --init-colors    # Write colour baselines from the current tree
  *   node scripts/check-architecture.mjs --update-ratchets # Lower back-icon / IconButton baselines (never raises them)
  *   node scripts/check-architecture.mjs --init-ratchets   # Write those baselines from the current tree
- * 16. [CRITICAL] `100vh` in src .ts/.tsx: any occurrence fails (use 100dvh)
+ * 16. [CRITICAL] a `vh` size in src .ts/.tsx: any occurrence fails (use dvh)
  */
 
 import fs from 'node:fs';
@@ -61,7 +61,7 @@ import {
 } from './lib/header-rules.mjs';
 import { countRawMediaQueries, isMediaQueryCheckedFile } from './lib/media-query.mjs';
 import { compareToBaseline, lowerBaseline, sortCounts } from './lib/lint-budget.mjs';
-import { count100vh } from './lib/viewport-units.mjs';
+import { countVhUnits } from './lib/viewport-units.mjs';
 import { catalogIds, findGameLists, isGameListCheckedFile } from './lib/game-lists.mjs';
 import { findLayerViolations } from './lib/layer-rules.mjs';
 import { findImportSpecifiers } from './lib/import-specifiers.mjs';
@@ -309,10 +309,10 @@ for (const filePath of allFiles) {
     if (colorCount > 0) colorCounts[posixPath] = colorCount;
   }
 
-  // Check 16: `100vh` ratchet (use 100dvh)
+  // Check 16: `vh` sizes (use dvh)
   if (/\.(ts|tsx)$/.test(posixPath) && !/\.(test|spec)\./.test(posixPath)) {
     viewportScanned.add(posixPath);
-    const n = count100vh(content);
+    const n = countVhUnits(content);
     if (n > 0) viewportCounts[posixPath] = n;
   }
 
@@ -716,13 +716,13 @@ const RATCHETS = [
     rule: 'Use the shared breakpoint hooks from src/hooks/useBreakpoint.ts (useIsPhone, useIsDesktop) instead of calling MUI useMediaQuery. A genuine one-off query needs a baseline entry (npm run check:architecture -- --init-ratchets, then review the diff). Baselines are never raised silently.',
   },
   {
-    title: '100vh Uses Increased',
-    unit: '100vh use(s)',
+    title: 'vh Sizes Increased',
+    unit: 'vh size(s)',
     file: null,
-    label: '100vh uses',
+    label: 'vh sizes',
     counts: viewportCounts,
     scanned: viewportScanned,
-    rule: 'Use 100dvh (or 100%) instead of 100vh: phone browser bars otherwise cover content. No exceptions.',
+    rule: 'Use dvh (or %) instead of vh: phone browser bars otherwise cover content. No exceptions.',
   },
 ];
 const readRatchetBaseline = (file) =>
