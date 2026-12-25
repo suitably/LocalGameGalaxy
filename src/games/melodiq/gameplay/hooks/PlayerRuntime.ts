@@ -5,6 +5,7 @@ import { type UserProfile } from '../../types';
 import { RUNTIME_SINGER_VOLUME } from '../../logic/singerDefaults';
 import { type RatingType } from '../ScoreDisplay';
 import { type SungSegment } from '../PitchVisualizer';
+import { type NoteScores } from '../logic/rewindScore';
 
 /**
  * `PlayerRuntime` — Real-Time Multiplayer State Manager
@@ -33,7 +34,8 @@ export class PlayerRuntime {
   public webRtcManager?: WebRTCMicManager;
   public remotePeerId?: string;
 
-  // Per-Track Scoring
+  // Per-Track Scoring: `trackScores` is the sum of `noteScores` (host only, `logic/rewindScore.ts`)
+  public noteScores: NoteScores = {};
   public trackScores: Record<number, number> = {};
   public score: number = 0; // Keeping for compatibility / total sum or caching
 

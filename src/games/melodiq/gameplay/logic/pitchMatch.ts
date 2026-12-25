@@ -16,7 +16,8 @@ export type PitchMatch =
   /** No note is due at that beat. */
   | { kind: 'none' }
   | { kind: 'miss'; noteIndex: number }
-  | { kind: 'hit'; noteIndex: number; rating: HitRating; points: number };
+  /** `points` for this tick, `noteWorth` for the whole note. */
+  | { kind: 'hit'; noteIndex: number; rating: HitRating; points: number; noteWorth: number };
 
 /**
  * Beat at which a pitch was sung: song time minus the singer's latency and the pitch's age (a
@@ -57,10 +58,13 @@ export function matchPitch(a: {
   // rap has no melody: any detected voice is dead on
   const semitones = isRapNote(note) ? 0 : semitoneDistance(a.sungNote, note.pitch);
   if (semitones >= HIT_TOLERANCE) return { kind: 'miss', noteIndex };
-  let points =
-    (a.deltaTimeMs / a.beatDurationMs) *
-    pointsPerBeat(a.notes, a.goldenNoteMultiplier) *
-    a.scoreWeight;
-  if (isGoldenNote(note)) points *= a.goldenNoteMultiplier;
-  return { kind: 'hit', noteIndex, rating: ratingFor(semitones), points };
+  let beatWorth = pointsPerBeat(a.notes, a.goldenNoteMultiplier) * a.scoreWeight;
+  if (isGoldenNote(note)) beatWorth *= a.goldenNoteMultiplier;
+  return {
+    kind: 'hit',
+    noteIndex,
+    rating: ratingFor(semitones),
+    points: (a.deltaTimeMs / a.beatDurationMs) * beatWorth,
+    noteWorth: note.duration * beatWorth,
+  };
 }
