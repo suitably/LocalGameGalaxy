@@ -1,7 +1,10 @@
 import type { Context, Hono } from 'hono';
 import { serverConfig } from '../config';
 import { readJsonObject } from '../utils/body';
+import { isTimeoutError } from '../utils/http';
 import type { HonoEnv } from './types';
+
+const GITHUB_TIMEOUT_MS = 20_000;
 
 /** GitHub's limits for an issue. */
 const TITLE_MAX = 256;
@@ -63,9 +66,13 @@ export function registerFeedbackRoute(app: Hono<HonoEnv>): void {
           body,
           labels: ['user-feedback', ...(kind.label ? [kind.label] : [])],
         }),
+        signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
       });
-      // a gateway in between answers HTML
-      const data = (await response.json().catch(() => ({}))) as {
+      // a gateway in between answers HTML; an answer that stops half way is no success
+      const data = (await response.json().catch((e: unknown) => {
+        if (isTimeoutError(e)) throw e;
+        return {};
+      })) as {
         message?: string;
         html_url?: string;
         number?: number;
@@ -75,6 +82,10 @@ export function registerFeedbackRoute(app: Hono<HonoEnv>): void {
       }
       return c.json({ success: true, issueUrl: data.html_url, number: data.number });
     } catch (e: unknown) {
+      if (isTimeoutError(e)) {
+        console.error('[Feedback] Failed: GitHub did not answer in time');
+        return c.json({ error: 'GitHub did not answer in time' }, 504);
+      }
       return upstreamFailed(c, e instanceof Error ? e.message : String(e));
     }
   });

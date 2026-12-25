@@ -105,4 +105,10 @@ test('POST /api/feedback files an issue with the server token (#1609, #1753)', a
       [502, { error: 'GitHub is not reachable: fetch failed' }],
     );
   });
+
+  await t.test('an answer that stops half way is a timeout, not a success', async () => {
+    const stalled = new DOMException('timed out', 'TimeoutError');
+    github = () => Object.assign(new Response(), { json: () => Promise.reject(stalled) });
+    assert.strictEqual((await send(report)).status, 504);
+  });
 });
