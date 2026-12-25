@@ -10,6 +10,7 @@ import { useStage, useStageTexts } from './stage/useStage';
 import { useStageSong } from './stage/useStageSong';
 import { useStageInput } from './stage/useStageInput';
 import { useImmersive } from './stage/useImmersive';
+import { useLeaveStage } from './stage/useLeaveStage';
 import { useStageLifecycle } from './stage/useStageLifecycle';
 import { StageCanvas } from './stage/components/StageCanvas';
 import { StageOverlay } from './stage/components/StageOverlay';
@@ -24,7 +25,7 @@ import { useRecordingStatus } from './stage/useRecordingStatus';
 import { ImmersiveSong } from './stage/components/ImmersiveSong';
 import type { StageDisplay } from './stage/render/stageRenderer';
 import { StageParts } from './pult/components/StageParts';
-import { universalPartyManager, buildInviteRoute } from '../../modules/party';
+import { buildInviteRoute } from '../../modules/party';
 import { playCalibrationClicks } from './stage/engine/calibrationClicks';
 import { usePracticeLadder } from './stage/usePracticeLadder';
 import { LadderPanel } from './stage/components/LadderPanel';
@@ -54,16 +55,7 @@ export const MelodiqNotesGame: React.FC<{ roomId?: string | null }> = ({ roomId 
   const [partsOpen, setPartsOpen] = useState(false);
   const [removeRemote, setRemoveRemote] = useState<((id: string) => void) | null>(null);
   const onRoom = useCallback((remove: (id: string) => void) => setRemoveRemote(() => remove), []);
-  const backToParty = useMemo(
-    () =>
-      roomId
-        ? () => {
-            universalPartyManager.returnToLobby(roomId);
-            navigate(`/party?room=${roomId}`);
-          }
-        : undefined,
-    [roomId, navigate],
-  );
+  const { backToParty, leaveStage } = useLeaveStage(roomId);
   const openInvite = useCallback(
     () => (roomId ? setPartsOpen(true) : navigate(buildInviteRoute('melodiq-notes'))),
     [roomId, navigate],
@@ -73,7 +65,6 @@ export const MelodiqNotesGame: React.FC<{ roomId?: string | null }> = ({ roomId 
     return playCalibrationClicks(engine);
   }, [engine, unlockAudio]);
   const immersive = useImmersive();
-  const leaveStage = useCallback(() => navigate(-1), [navigate]);
   useStageLifecycle(engine, { leave: leaveStage, immersive });
   const portrait = useMediaQuery('(orientation: portrait)');
 

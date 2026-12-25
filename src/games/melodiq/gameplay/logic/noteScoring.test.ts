@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { liveScore, totalScore } from './noteScoring';
+import { describe, expect, it, vi } from 'vitest';
+import { liveScore, totalScore, pointsPerBeat } from './noteScoring';
+import type { Note } from '../../logic/songVocals';
 
 describe('totalScore', () => {
   it('sums all tracks and rounds once', () => {
@@ -18,5 +19,20 @@ describe('liveScore', () => {
     scores[1] += 150.4;
     expect(liveScore(scores)).toBe(totalScore(scores));
     expect(liveScore(scores)).toBe(551);
+  });
+});
+
+describe('pointsPerBeat', () => {
+  it('is worked out once per track and golden multiplier (#1511)', () => {
+    const track: Note[] = [
+      { type: ':', start: 0, duration: 6, pitch: 0, text: 'la' },
+      { type: '*', start: 6, duration: 2, pitch: 0, text: 'la' },
+    ];
+    const filter = vi.spyOn(track, 'filter');
+    expect(pointsPerBeat(track, 2)).toBe(100);
+    expect(pointsPerBeat(track, 2)).toBe(100);
+    expect(filter).toHaveBeenCalledTimes(1);
+    expect(pointsPerBeat(track, 7)).toBe(50);
+    expect(pointsPerBeat([...track], 2)).toBe(100);
   });
 });

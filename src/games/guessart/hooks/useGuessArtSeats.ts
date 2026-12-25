@@ -10,17 +10,19 @@ import type { GameSnapshot, GuessArtGameRecord, PlayerIdentity } from '../logic/
 
 export function useGuessArtSeats(
   game: GuessArtGameRecord | null,
+  /** App language, for the word in the snapshot given to `onSeatsSaved`. */
+  language: string,
   onSeatsSaved: (snap: GameSnapshot) => void,
 ) {
   const gameId = game?.id;
   const persist = useCallback(
     async (players: (stored: PlayerIdentity[]) => PlayerIdentity[]) => {
       if (!gameId) return;
-      const snap = await LocalGameEngine.updateGameDetails(gameId, { players });
+      const snap = await LocalGameEngine.updateGameDetails(gameId, { players }, language);
       onSeatsSaved(snap);
       guessArtPublisher.request(gameId);
     },
-    [gameId, onSeatsSaved],
+    [gameId, language, onSeatsSaved],
   );
 
   return useSeatUpkeep({

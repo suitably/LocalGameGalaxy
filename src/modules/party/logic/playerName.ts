@@ -41,5 +41,6 @@ export const getOrCreatePlayerName = (): string => {
   return generated;
 };
 
-export const savePlayerName = (name: string): void =>
+export const savePlayerName = (name: string): void => {
   storage.set(STORAGE_KEYS.PARTY_PLAYER_NAME, name);
+};
