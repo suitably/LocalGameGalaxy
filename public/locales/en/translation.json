@@ -4148,6 +4148,9 @@
     "queue_drawer": {
       "now_playing": "Now playing",
       "clear": "Clear",
+      "clear_title": "Clear the queue?",
+      "clear_message_one": "Remove the {{count}} song from the queue for everyone?",
+      "clear_message_other": "Remove all {{count}} songs from the queue for everyone?",
       "up_next_one": "Up Next · {{count}} song",
       "up_next_other": "Up Next · {{count}} songs",
       "empty": "Queue is empty",
