@@ -148,6 +148,9 @@ interface YouTubeSearchResult {
   thumbnail: string;
 }
 
+/** yt-dlp opens each result, so more of them take minutes. */
+const MAX_YOUTUBE_RESULTS = 20;
+
 // GET /api/youtube/search — Search YouTube via yt-dlp
 usdbRouter.get('/api/youtube/search', async (c) => {
   const query = c.req.query('q');
@@ -157,7 +160,8 @@ usdbRouter.get('/api/youtube/search', async (c) => {
     const mockJob = { log: [] };
     const ytBin = await ensureYtDlp(mockJob);
 
-    const searchLimit = parseInt(c.req.query('limit') || '5', 10) || 5;
+    const wanted = parseInt(c.req.query('limit') || '5', 10) || 5;
+    const searchLimit = Math.min(Math.max(wanted, 1), MAX_YOUTUBE_RESULTS);
     const ytOut = await spawnYtDlp(ytBin, [
       '--dump-json',
       '--no-playlist',

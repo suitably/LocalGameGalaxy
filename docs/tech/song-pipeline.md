@@ -37,6 +37,8 @@ Started by `POST /api/usdb/download`; poll `GET /api/usdb/status/:jobId`; list `
 
 `yt-dlp` resolution: looks in `PATH` and several fixed locations; if missing it tries `pip3 install --user yt-dlp`, then downloads the **latest** release binary from GitHub. **Inference:** this is an unpinned runtime download — relevant for security reviews and offline hosts. `ffmpeg` must be installed separately.
 
+The search for the program runs without blocking the server, once: the result is kept until yt-dlp can no longer be started, and callers at the same time share one search or installation (#1530). `GET /api/youtube/search` returns at most 20 results.
+
 ## 2. Separation and alignment jobs (`services/separator.ts`)
 
 | Endpoint                                                                                            | Purpose                                                                                                                                                           |

@@ -3,10 +3,20 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { runProgram } from '../../../utils/runProgram';
 
-function findYtDlpBin(): string | null {
+const PROBE_TIMEOUT_MS = 4000;
+
+/** Whether the program starts; asked without blocking the other requests (#1530). */
+const runs = (bin: string): Promise<boolean> =>
+  promisify(execFile)(bin, ['--version'], { timeout: PROBE_TIMEOUT_MS }).then(
+    () => true,
+    () => false,
+  );
+
+async function findYtDlpBin(): Promise<string | null> {
   const candidates = [
     'yt-dlp',
     path.join(__dirname, '../../../../yt-dlp'),
@@ -17,12 +27,7 @@ function findYtDlpBin(): string | null {
     `${process.env.HOME || '/root'}/.npm-global/bin/yt-dlp`,
   ];
   for (const bin of candidates) {
-    try {
-      execFileSync(bin, ['--version'], { stdio: 'pipe', timeout: 4000 });
-      return bin;
-    } catch {
-      // not found here
-    }
+    if (await runs(bin)) return bin;
   }
   return null;
 }
@@ -62,19 +67,12 @@ async function downloadYtDlpBinary(job: { log: string[] }): Promise<boolean> {
     for (const url of urls) {
       job.log.push(`Downloading ${url} to ${dest}...`);
       const ok = await downloadYtDlpFile(dest, url);
-      if (ok) {
-        try {
-          execFileSync(dest, ['--version'], { stdio: 'pipe', timeout: 4000 });
-          job.log.push(`Successfully downloaded and verified yt-dlp at ${dest}`);
-          return true;
-        } catch {
-          try {
-            fs.unlinkSync(dest);
-          } catch {
-            // ignore
-          }
-        }
+      if (!ok) continue;
+      if (await runs(dest)) {
+        job.log.push(`Successfully downloaded and verified yt-dlp at ${dest}`);
+        return true;
       }
+      await fs.promises.rm(dest, { force: true }).catch(() => undefined);
     }
   }
   return false;
@@ -83,13 +81,13 @@ async function downloadYtDlpBinary(job: { log: string[] }): Promise<boolean> {
 async function installYtDlp(job: { log: string[] }): Promise<boolean> {
   job.log.push('Attempting to install yt-dlp via pip3...');
   const args = ['install', '--user', '--break-system-packages', '--quiet', 'yt-dlp'];
-  if ((await succeeds('pip3', args)) && findYtDlpBin()) return true;
+  if ((await succeeds('pip3', args)) && (await findYtDlpBin())) return true;
   job.log.push('pip3 is missing or failed. Downloading yt-dlp binary from GitHub...');
   return downloadYtDlpBinary(job);
 }
 
-export async function ensureYtDlp(job: { log: string[] }): Promise<string> {
-  let bin = findYtDlpBin();
+async function findOrInstall(job: { log: string[] }): Promise<string> {
+  let bin = await findYtDlpBin();
   if (bin) return bin;
   job.log.push('yt-dlp not found. Installing...');
   const ok = await installYtDlp(job);
@@ -97,10 +95,22 @@ export async function ensureYtDlp(job: { log: string[] }): Promise<string> {
     throw new Error(
       'yt-dlp installation failed. Please install yt-dlp and ffmpeg manually on the host.',
     );
-  bin = findYtDlpBin();
+  bin = await findYtDlpBin();
   if (!bin) throw new Error('yt-dlp installed but not found in PATH. Restart the server.');
   job.log.push('yt-dlp installed successfully.');
   return bin;
+}
+
+/** The search for yt-dlp or its result; null after a failed one and once the program is gone. */
+let known: Promise<string> | null = null;
+
+/** The yt-dlp to run, installed when it is missing. Callers at the same time share one search. */
+export function ensureYtDlp(job: { log: string[] }): Promise<string> {
+  known ??= findOrInstall(job).catch((e: unknown) => {
+    known = null;
+    throw e;
+  });
+  return known;
 }
 
 /** Runs yt-dlp and resolves with its stdout. */
@@ -109,7 +119,12 @@ export async function spawnYtDlp(
   args: string[],
   onLine?: (line: string) => void,
 ): Promise<string> {
-  const { code, signal, stdout, stderr } = await runProgram(bin, args, { onLine });
+  const { code, signal, stdout, stderr } = await runProgram(bin, args, { onLine }).catch(
+    (e: unknown) => {
+      known = null; // it cannot be started any more: the next job looks for it again
+      throw e;
+    },
+  );
   if (code !== 0) {
     throw new Error(`yt-dlp exit ${code ?? signal}: ${(stderr || stdout).slice(-300)}`);
   }
