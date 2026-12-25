@@ -46,10 +46,12 @@ describe('matchPitch', () => {
       noteIndex: 0,
       rating: 'Perfect',
       points: perBeat,
+      noteWorth: perBeat * 2,
     });
     const golden = matchPitch({ ...base, beat: 5, sungNote: 64.5 });
     expect(golden).toMatchObject({ kind: 'hit', noteIndex: 1, rating: 'Good' });
     expect(golden.kind === 'hit' && golden.points).toBeCloseTo(perBeat * 2);
+    expect(golden.kind === 'hit' && golden.noteWorth).toBeCloseTo(perBeat * 4);
   });
 
   it('misses off-key notes and finds nothing between notes', () => {

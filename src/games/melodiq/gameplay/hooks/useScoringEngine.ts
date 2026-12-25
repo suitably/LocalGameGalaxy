@@ -4,12 +4,20 @@ import { type PitchResult } from '../../audio/MicrophoneManager';
 import { type RatingType } from '../ScoreDisplay';
 import { activeNoteIndex, isRapNote, liveScore, totalScore } from '../logic/noteScoring';
 import { matchPitch, sungBeat } from '../logic/pitchMatch';
+import {
+  addNotePoints,
+  isRewind,
+  rewindNoteScores,
+  rewindSegments,
+  trackScore,
+} from '../logic/rewindScore';
 import { notesOfTrack, type UseScoringEngineProps } from './scoringEngineTypes';
 import { sessionFlags } from '../logic/sessionRole';
 import { startSteadyTicker } from '../../../../lib/utils/steadyTicker';
 
 /** Pace of the scoring loop while the host window gets no animation frames (hidden/covered). */
 const BACKGROUND_TICK_MS = 33;
+const ULTRASTAR_BEAT_DIVISOR = 4;
 
 export type { PlaybackUpdateState } from './scoringEngineTypes';
 
@@ -28,6 +36,9 @@ export type { PlaybackUpdateState } from './scoringEngineTypes';
  *    (within a configurable semitone tolerance).
  * 6. Applies the `goldenNoteMultiplier` for `*` and `G` note types.
  * 7. Updates the `ScoreDisplay` UI ref.
+ *
+ * When the playing song jumps back (arrow key, a phone's `restart`), the notes due again lose
+ * their points first (`rewindPlayer`), so no passage counts twice.
  *
  * ## Modes
  * - **Active (Host)**: Full pitch detection from local mic or WebRTC peers.
@@ -63,9 +74,9 @@ export function useScoringEngine({
   const { isPassive, usesVirtualClock } = sessionFlags(role);
   const requestRef = useRef<number>(0);
   const lastTimeRef = useRef<number>(0);
+  /** Song position (s) of the last tick while the song played. */
+  const lastSongTimeRef = useRef<number>(0);
   const updateLoopRef = useRef<(() => void) | undefined>(undefined);
-
-  const ULTRASTAR_BEAT_DIVISOR = 4;
 
   const processPlayer = useCallback(
     (player: PlayerRuntime, devOverride: number | null, deltaTimeMs: number) => {
@@ -142,8 +153,8 @@ export function useScoringEngine({
 
         if (match.kind === 'hit') {
           const activeIndex = match.noteIndex;
-          if (!player.trackScores[tIdx]) player.trackScores[tIdx] = 0;
-          player.trackScores[tIdx] += match.points;
+          addNotePoints(player.noteScores, { trackIndex: tIdx, ...match });
+          player.trackScores[tIdx] = trackScore(player.noteScores, tIdx);
           player.score = totalScore(player.trackScores);
 
           const activeSegment = player.activeSegments[tIdx];
@@ -210,6 +221,36 @@ export function useScoringEngine({
       }
     },
     [audioRef, isPlayingRef, parsedSong, goldenNoteMultiplier, scoreDisplayRef, micLatency],
+  );
+
+  /** Takes back what the player sang after `songTimeSec`: it is due again. */
+  const rewindPlayer = useCallback(
+    (player: PlayerRuntime, songTimeSec: number) => {
+      if (!parsedSong) return;
+      const beat = sungBeat({
+        songTimeMs: songTimeSec * 1000,
+        latencyMs: (player.config.latency || 0) + micLatency,
+        gapMs: parsedSong.gap || 0,
+        beatDurationMs: 60000 / ((parsedSong.bpm || 120) * ULTRASTAR_BEAT_DIVISOR),
+      });
+      player.noteScores = rewindNoteScores(
+        player.noteScores,
+        (trackIndex) => notesOfTrack(parsedSong, trackIndex),
+        beat,
+      );
+      for (const trackIndex of Object.keys(player.trackScores).map(Number)) {
+        player.trackScores[trackIndex] = trackScore(player.noteScores, trackIndex);
+      }
+      player.score = totalScore(player.trackScores);
+      player.segmentsRef.current = rewindSegments(player.segmentsRef.current, beat);
+      player.activeSegments = {};
+      player.combo = 0;
+      if (!player.lastHit) return;
+      // A miss has no popup: this only brings the lower score to the display, the TV and phones
+      player.lastHit = { rating: 'Miss', score: player.score, timestamp: Date.now() };
+      scoreDisplayRef.current?.triggerHit(player.config.id, 'Miss', 0, player.score);
+    },
+    [parsedSong, micLatency, scoreDisplayRef],
   );
 
   // One pending frame at most: the background ticker below also calls the loop, and frames
@@ -286,6 +327,16 @@ export function useScoringEngine({
       return;
     }
 
+    // Paused media does not count: a source switch puts the element at 0 until it resumes, and a
+    // rewind during a pause takes effect when the song plays on from there.
+    const audio = audioRef.current;
+    if (audio && !audio.paused && isPlayingRef.current) {
+      if (isRewind(lastSongTimeRef.current, currentTime)) {
+        players.forEach((player) => rewindPlayer(player, currentTime));
+      }
+      lastSongTimeRef.current = currentTime;
+    }
+
     players.forEach((player, index) => {
       const override = index === 0 ? devPitchOverride : null;
       processPlayer(player, override, deltaTime);
@@ -303,6 +354,7 @@ export function useScoringEngine({
     players,
     devPitchOverride,
     processPlayer,
+    rewindPlayer,
     virtualTimeRef,
     scheduleNextFrame,
   ]);
