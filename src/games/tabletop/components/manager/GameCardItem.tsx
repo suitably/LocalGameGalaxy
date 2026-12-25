@@ -36,6 +36,7 @@ export const GameCardItem: React.FC<GameCardItemProps> = ({
   busy = false,
   opening,
   canDelete = true,
+  deletesSaves,
 }) => {
   const { t } = useTranslation();
   const [playAnchor, setPlayAnchor] = useState<null | HTMLElement>(null);
@@ -152,6 +153,7 @@ export const GameCardItem: React.FC<GameCardItemProps> = ({
             busy={busy}
             opening={opening}
             canDelete={canDelete}
+            deletesSaves={deletesSaves}
           />
         </Box>
       </CardContent>

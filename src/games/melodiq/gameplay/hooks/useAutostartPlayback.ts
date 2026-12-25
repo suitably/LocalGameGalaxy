@@ -5,7 +5,8 @@ import { waitForCanPlay } from '../logic/audioResume';
 interface UseAutostartPlaybackProps {
   audioRef: React.RefObject<HTMLAudioElement | null>;
   vocalsRef: React.RefObject<HTMLAudioElement | null>;
-  videoRef: React.RefObject<HTMLVideoElement | null>;
+  /** Moves the video to a song position. */
+  seekVideo: (songTimeSec: number) => void;
   songId: string;
   audioSrc?: string | null;
   initialTime?: number;
@@ -23,7 +24,7 @@ interface UseAutostartPlaybackProps {
 export function useAutostartPlayback({
   audioRef,
   vocalsRef,
-  videoRef,
+  seekVideo,
   songId,
   audioSrc,
   initialTime,
@@ -64,7 +65,7 @@ export function useAutostartPlayback({
 
         const startTime = initialTime && initialTime > 0 ? initialTime : 0;
         targetAudio.currentTime = startTime;
-        if (videoRef.current) videoRef.current.currentTime = startTime;
+        seekVideo(startTime);
         if (vocalsRef.current) vocalsRef.current.currentTime = startTime;
 
         try {
@@ -88,6 +89,6 @@ export function useAutostartPlayback({
     isPassive,
     audioRef,
     vocalsRef,
-    videoRef,
+    seekVideo,
   ]);
 }

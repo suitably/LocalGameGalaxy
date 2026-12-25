@@ -13,6 +13,7 @@ import PhonelinkRingRoundedIcon from '@mui/icons-material/PhonelinkRingRounded';
 import TransferWithinAStationRoundedIcon from '@mui/icons-material/TransferWithinAStationRounded';
 import { useHeaderLayout } from '../../../context/headerLayoutContextCore';
 import { StoryHeaderTitle } from '../components/StoryHeaderTitle';
+import { isStorySoFarHidden } from '../logic/modifiers';
 import type { StoryGameRecord } from '../types';
 
 export interface StoryHeaderOptions {
@@ -53,14 +54,16 @@ export function useStoryHeader(options: StoryHeaderOptions): void {
     setCustomHeaderTitle(title);
   }, [title, setCustomHeaderTitle]);
 
+  const readable = !isStorySoFarHidden(game);
   useEffect(() => {
+    const reader = {
+      label: t('storyteller.readStory'),
+      icon: <MenuBookRoundedIcon />,
+      action: () => callbacks.current.onOpenReader(),
+      showAlways: true,
+    };
     setMenuItems([
-      {
-        label: t('storyteller.readStory'),
-        icon: <MenuBookRoundedIcon />,
-        action: () => callbacks.current.onOpenReader(),
-        showAlways: true,
-      },
+      ...(readable ? [reader] : []),
       {
         label: isCurrentTurnLocal ? t('storyteller.markAsRemote') : t('storyteller.claimLocalTurn'),
         icon: isCurrentTurnLocal ? (
@@ -82,5 +85,5 @@ export function useStoryHeader(options: StoryHeaderOptions): void {
         action: () => callbacks.current.onOpenEdit(),
       },
     ]);
-  }, [t, isCurrentTurnLocal, setMenuItems]);
+  }, [t, readable, isCurrentTurnLocal, setMenuItems]);
 }

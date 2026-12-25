@@ -11,6 +11,7 @@ import {
   writeSeparationFailure,
 } from './separationFailure';
 import { isAudioOfOthers } from './folderAudio';
+import { cancelJob, runCancellable } from './jobCancellation';
 import { SEPARATOR_JOBS, persistJobs } from './jobStore';
 import { alignSongTxt } from './lyricsAlignment';
 import { findWrittenStems, readSeparationOutputs } from './separationOutput';
@@ -66,7 +67,7 @@ async function checkBreakSystemPackagesSupport(): Promise<boolean> {
   });
 }
 
-async function runInstallJob(job: SeparatorJob): Promise<void> {
+async function runInstallJob(job: SeparatorJob, signal?: AbortSignal): Promise<void> {
   job.log.push('Starting installation...');
   job.progress = 10;
 
@@ -76,10 +77,11 @@ async function runInstallJob(job: SeparatorJob): Promise<void> {
   }
 
   const runPip = async (args: string[], endProgress: number): Promise<void> => {
-    const { code, signal } = await runProgram(
+    const { code, signal: exitSignal } = await runProgram(
       'pip3',
       supportsBreak ? [...args, '--break-system-packages'] : args,
       {
+        signal,
         missingHint: 'The installation needs Python 3 with pip.',
         onLine: (line, stream) => {
           job.log.push(line);
@@ -87,7 +89,7 @@ async function runInstallJob(job: SeparatorJob): Promise<void> {
         },
       },
     );
-    if (code !== 0) throw toolExitError(`pip3 ${args.join(' ')}`, code, signal);
+    if (code !== 0) throw toolExitError(`pip3 ${args.join(' ')}`, code, exitSignal);
     job.progress = endProgress;
   };
 
@@ -136,11 +138,11 @@ async function runInstallJob(job: SeparatorJob): Promise<void> {
 const ALIGNER_HINT = 'AI sync needs Python 3 with the package whisper-timestamped.';
 
 /** Throws an error that says what is missing when `align_lyrics.py` cannot run on this computer. */
-async function checkAlignerInstalled(): Promise<void> {
+async function checkAlignerInstalled(abort?: AbortSignal): Promise<void> {
   const { code, signal, stderr } = await runProgram(
     'python3',
     ['-c', 'import whisper_timestamped'],
-    { missingHint: ALIGNER_HINT },
+    { signal: abort, missingHint: ALIGNER_HINT },
   );
   if (signal) throw toolExitError('The check for whisper-timestamped', code, signal);
   if (code !== 0) {
@@ -152,11 +154,17 @@ async function checkAlignerInstalled(): Promise<void> {
 }
 
 /** Runs `align_lyrics.py`, which rewrites the timings in `txtPath`; its output goes to the job log. */
-async function runAligner(job: SeparatorJob, txtPath: string, audioPath: string): Promise<void> {
+async function runAligner(
+  job: SeparatorJob,
+  txtPath: string,
+  audioPath: string,
+  abort?: AbortSignal,
+): Promise<void> {
   const { code, signal } = await runProgram(
     'python3',
     [getAlignLyricsScriptPath(), txtPath, audioPath],
     {
+      signal: abort,
       missingHint: ALIGNER_HINT,
       onLine: (line, stream) => {
         const isDownload = ['%|', 'it/s', 'MiB/s'].some((mark) => line.includes(mark));
@@ -173,7 +181,7 @@ async function runAligner(job: SeparatorJob, txtPath: string, audioPath: string)
 const AUDIO_REPLACED =
   'The audio was replaced before the separation ended. Please separate it again.';
 
-async function runFullSyncJob(job: SeparatorJob): Promise<void> {
+async function runFullSyncJob(job: SeparatorJob, signal?: AbortSignal): Promise<void> {
   try {
     job.status = 'running';
     const { songDir, audioFile, txtFile, safeName } = job;
@@ -215,14 +223,16 @@ async function runFullSyncJob(job: SeparatorJob): Promise<void> {
       throw new Error(`Target audio file for alignment not found: ${targetAudioPath}`);
     }
 
-    await checkAlignerInstalled();
+    await checkAlignerInstalled(signal);
     job.progress = 40;
     job.log.push(
       `Running AI Forced Alignment with Whisper on: ${path.basename(targetAudioPath)}...`,
     );
 
     const vocalsPath = targetAudioPath;
-    await alignSongTxt(txtPath, audioPath, (copyPath) => runAligner(job, copyPath, vocalsPath));
+    await alignSongTxt(txtPath, audioPath, (copyPath) =>
+      runAligner(job, copyPath, vocalsPath, signal),
+    );
 
     job.log.push('Successfully aligned lyrics!');
     try {
@@ -245,6 +255,16 @@ async function runFullSyncJob(job: SeparatorJob): Promise<void> {
   }
 }
 
+/** Deletes what a separation wrote before it ended; nothing when it had not started yet. */
+async function removePartialOutputs(
+  { songDir, audioFile, log }: SeparatorJob,
+  filesBefore: ReadonlySet<string> | null,
+): Promise<void> {
+  if (!songDir || !audioFile || !filesBefore) return;
+  const removed = await removePartialSeparationOutputs(songDir, audioFile, filesBefore);
+  if (removed.length > 0) log.push(`Removed partial output: ${removed.join(', ')}`);
+}
+
 /**
  * After a failed separation (#944): deletes the run's partial outputs, stores the failure in the
  * song folder (the song shows it with a retry) and re-reads the folder into the song cache.
@@ -257,13 +277,10 @@ export async function recordSeparationFailure(
 ): Promise<void> {
   if (job.type !== 'separate') return;
   job.failure = separationFailureOf(err);
-  const { songDir, audioFile } = job;
+  const { songDir } = job;
   if (!songDir || !fs.existsSync(songDir)) return;
   try {
-    if (audioFile && filesBefore) {
-      const removed = await removePartialSeparationOutputs(songDir, audioFile, filesBefore);
-      if (removed.length > 0) job.log.push(`Removed partial output: ${removed.join(', ')}`);
-    }
+    await removePartialOutputs(job, filesBefore);
     await writeSeparationFailure(songDir, job.failure);
     await refreshSongFolder(songDir);
   } catch (e: unknown) {
@@ -271,19 +288,19 @@ export async function recordSeparationFailure(
   }
 }
 
-export async function runSeparatorJob(job: SeparatorJob): Promise<void> {
+export async function runSeparatorJob(job: SeparatorJob, abort?: AbortSignal): Promise<void> {
   // folder content before audio-separator runs, to remove its partial output on failure
   let filesBefore: ReadonlySet<string> | null = null;
   try {
     job.status = 'running';
 
     if (job.type === 'install') {
-      await runInstallJob(job);
+      await runInstallJob(job, abort);
       return;
     }
 
     if (job.type === 'full-sync') {
-      await runFullSyncJob(job);
+      await runFullSyncJob(job, abort);
       return;
     }
 
@@ -337,6 +354,7 @@ export async function runSeparatorJob(job: SeparatorJob): Promise<void> {
         'mp3',
       ],
       {
+        signal: abort,
         onLine: (line) => {
           job.log.push(line);
           if (line.includes('%')) job.progress = 50;
@@ -400,7 +418,9 @@ export async function runSeparatorJob(job: SeparatorJob): Promise<void> {
     const msg = err instanceof Error ? err.message : String(err);
     job.error = msg;
     job.log.push(`❌ ${msg}`);
-    await recordSeparationFailure(job, err, filesBefore);
+    // a cancelled separation is no failure of the song, only its files go
+    if (abort?.aborted) await removePartialOutputs(job, filesBefore);
+    else await recordSeparationFailure(job, err, filesBefore);
     job.status = 'error';
   }
 }
@@ -411,7 +431,8 @@ async function processSeparatorQueue(): Promise<void> {
   while (separatorQueue.length > 0) {
     const job = separatorQueue.shift();
     if (job) {
-      const run = runSeparatorJob(job); // sets `running` before its first await
+      // sets `running` before its first await
+      const run = runCancellable(job.jobId, (signal) => runSeparatorJob(job, signal));
       persistJobs();
       try {
         await run;
@@ -423,6 +444,9 @@ async function processSeparatorQueue(): Promise<void> {
   }
   isSeparatorRunning = false;
 }
+
+/** A waiting job does not run any more, a running one stops. */
+export const cancelSeparatorJob = (jobId: string): void => cancelJob(separatorQueue, jobId);
 
 /** Lists and queues the jobs, saves the queue once and starts it if it is idle. */
 export function enqueueSeparatorJobs(jobs: SeparatorJob[]): void {

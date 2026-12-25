@@ -11,6 +11,7 @@ import {
   fadeIfPlayed,
   STAGE,
 } from './common';
+import { isUnscored } from '../logic/judging';
 import { judgementColors } from '../logic/judgementStyle';
 import { pitchGeometry } from './geometry';
 import type { HitPoint, ViewContext } from './view';
@@ -54,7 +55,10 @@ export function drawPitch(v: ViewContext): HitPoint {
     const y = geo.yOf(n.pitch);
     const bh = Math.max(5, geo.laneH * 0.78);
     g.fillStyle = withAlpha(STAGE.ink, 0.06);
-    g.strokeStyle = withAlpha(n.judged === 'miss' ? MISS_COLOR : color, 0.85);
+    g.strokeStyle = withAlpha(
+      n.judged === 'miss' ? MISS_COLOR : color,
+      isUnscored(n) ? 0.35 : 0.85,
+    );
     g.lineWidth = 1.5;
     roundRect(g, x, y - bh / 2, bw, bh, bh / 2);
     g.fill();
