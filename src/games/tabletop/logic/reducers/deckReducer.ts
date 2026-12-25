@@ -105,6 +105,16 @@ export function deckReducer(state: TabletopGameState, action: DeckAction): Table
       const remainingDeckIds = deck.cardIds.filter((id) => id !== drawnCardId);
 
       const widgets: Record<string, TabletopWidget> = { ...state.game.widgets };
+      const { targetHolderId, position } = action.payload;
+      const target = targetHolderId && !position ? widgets[targetHolderId] : undefined;
+      // Routine files and phones name the target freely: only a holder or another deck takes a card.
+      if (targetHolderId && !position && target?.type !== 'holder') {
+        const drawn = widgets[drawnCardId];
+        if (target?.type !== 'deck' || target.id === deck.id || drawn?.type !== 'card')
+          return state;
+        placeCardInDeck(widgets, target as DeckWidget, drawn as CardWidget, drawnCardId);
+        return { ...state, game: { ...state.game, widgets } };
+      }
 
       widgets[deck.id] = withCardIds(deck, remainingDeckIds, widgets);
 
@@ -118,8 +128,8 @@ export function deckReducer(state: TabletopGameState, action: DeckAction): Table
       if (action.payload.position) {
         nextX = action.payload.position.x;
         nextY = action.payload.position.y;
-      } else if (action.payload.targetHolderId && widgets[action.payload.targetHolderId]) {
-        const holder = widgets[action.payload.targetHolderId] as HolderWidget;
+      } else if (target) {
+        const holder = target as HolderWidget;
         const childIndex = holder.childIds.length;
         widgets[holder.id] = {
           ...holder,
