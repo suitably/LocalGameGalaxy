@@ -65,6 +65,7 @@ import { count100vh } from './lib/viewport-units.mjs';
 import { catalogIds, findGameLists, isGameListCheckedFile } from './lib/game-lists.mjs';
 import { findLayerViolations } from './lib/layer-rules.mjs';
 import { findImportSpecifiers } from './lib/import-specifiers.mjs';
+import { findRawStorage, isStorageCheckedFile } from './lib/raw-storage.mjs';
 import { buildImportGraph, cyclePath, findCycles } from './lib/import-cycles.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -257,25 +258,9 @@ for (const filePath of allFiles) {
   }
 
   // Check 2: Raw localStorage / sessionStorage outside storage.ts
-  const isStorageLib =
-    relativePath === 'src/lib/storage.ts' || relativePath === 'src/lib/storageCore.ts';
-  const isTestFile = relativePath.endsWith('.test.ts') || relativePath.endsWith('.test.tsx');
-
-  if (!isStorageLib && !isTestFile) {
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      if (line.includes('localStorage.') || line.includes('sessionStorage.')) {
-        // Skip comment lines
-        const trimmed = line.trim();
-        if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*'))
-          continue;
-
-        violations.rawStorage.push({
-          file: relativePath,
-          line: i + 1,
-          snippet: trimmed,
-        });
-      }
+  if (isStorageCheckedFile(relativePath.split(path.sep).join('/'))) {
+    for (const hit of findRawStorage(content)) {
+      violations.rawStorage.push({ file: relativePath, ...hit });
     }
   }
 
