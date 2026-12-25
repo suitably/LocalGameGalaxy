@@ -151,6 +151,8 @@ flowchart LR
     apk & pkg & dkr --> pub["4. Publish Release (gh release edit --draft=false)"]
 ```
 
+- **Which commit is built (#1477):** every job checks out the release tag. `gates` resolves it from the input `tag` or, when empty, from the ref of the run; it must look like `vX.Y.Z` and exist. The version check (`changelog.mjs verify`) runs for tag pushes and manual runs alike.
+- **Manual run:** `gh workflow run release.yml --ref v1.2.3` (or "Use workflow from: v1.2.3" in the Actions tab). Starting from a branch with `-f tag=v1.2.3` also builds the tag, but provenance attestations then name the branch commit (the run warns), and the images get the version tags only, no `sha-` tag. A release build never moves `latest`, `base` or `full`.
 - **Execution Flow**:
   1. **`gates`**: Runs the blocking production dependency audit (`npm run check:security`), hygiene, the dependency licence allow-list (`npm run check:licences`), scripts unit tests, component budget check, architecture check, ESLint, vitest frontend tests, production web build, and companion server tests. If any gate fails, no release artifacts are produced.
   2. **`create-release`**: Atomically creates a single GitHub Release in `--draft` mode with generated release notes.
