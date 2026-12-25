@@ -36,7 +36,8 @@ const LocalSongsViewComponent: React.FC<LocalSongsViewProps> = ({
       hasActiveJob: !!activeJob,
       activeJobType: activeJob?.type,
       downloadProgress: activeJob ? activeJob.progress : 0,
-      onClick: isGuest ? () => {} : () => handleSelectSong(song),
+      // Guests' taps go through: the selection handler says why nothing is picked
+      onClick: () => handleSelectSong(song),
       onMenuClick: isGuest || !handleSongLongPress ? undefined : () => handleSongLongPress(song),
     };
   };
