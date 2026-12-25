@@ -102,7 +102,7 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
 
   const initiatedTrackersRef = useRef<Set<string>>(new Set());
   const discoveryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reconnectTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** Unmounted: `connect` does nothing anymore, nobody would clean up after it. */
   const disposedRef = useRef(false);
   /** Counts connect() calls; an attempt that was overtaken while waiting for the TURN relay stops. */
@@ -131,8 +131,7 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
   const cleanup = useCallback(() => {
     connectAttemptRef.current++;
     stopDiscoveryRetry();
-    if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
-    reconnectTimerRef.current = null;
+    clearTimeout(reconnectTimerRef.current);
     if (peerRef.current) {
       peerRef.current.destroy();
       peerRef.current = null;
@@ -178,6 +177,8 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
           for (const listener of [...messageListenersRef.current]) run(() => listener(appMessage));
         },
         onWon: (peer, tracker) => {
+          // A late `host_hello` can win while the reconnect still waits.
+          clearTimeout(reconnectTimerRef.current);
           isWebRTCConnectedRef.current = true;
           setIsConnected(true);
           peerRef.current = peer;

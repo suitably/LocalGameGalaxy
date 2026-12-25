@@ -21,8 +21,8 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const TRACKERS = ['wss://tracker.example'];
 
-/** Lets the mounted hook find the host and connect; returns the data peer to the host. */
-async function connectToHost(): Promise<FakePeer> {
+/** Lets the mounted hook find the host and connect; returns its two peers to the host. */
+async function connectToHost() {
   await act(() => vi.advanceTimersByTimeAsync(1000));
   const trackerPeer = Object.assign(new FakePeer(), { id: 'tp-1', connected: true });
   act(() => {
@@ -32,7 +32,7 @@ async function connectToHost(): Promise<FakePeer> {
   const dataPeer = FakePeer.created.at(-1)!;
   expect(dataPeer).not.toBe(trackerPeer);
   act(() => dataPeer.open());
-  return dataPeer;
+  return { dataPeer, trackerPeer };
 }
 
 describe('useWebRTCClient', () => {
@@ -59,7 +59,7 @@ describe('useWebRTCClient', () => {
     };
     const root = createRoot(document.createElement('div'));
     act(() => root.render(<Phone onMessage={fail} />));
-    const dataPeer = await connectToHost();
+    const { dataPeer } = await connectToHost();
     expect(client.isConnected).toBe(true);
 
     const last = vi.fn();
@@ -84,12 +84,12 @@ describe('useWebRTCClient', () => {
     async function lostConnection(autoConnect?: boolean) {
       const root = createRoot(document.createElement('div'));
       act(() => root.render(<Phone autoConnect={autoConnect} />));
-      const dataPeer = await connectToHost();
+      const { dataPeer, trackerPeer } = await connectToHost();
       expect(client.isConnected).toBe(true);
       const used = FakeTracker.last;
       act(() => dataPeer.emit('close'));
       expect(client.isConnected).toBe(false);
-      return { root, used };
+      return { root, used, trackerPeer };
     }
 
     it('searches the host again when the caller left autoConnect at its default', async () => {
@@ -128,6 +128,21 @@ describe('useWebRTCClient', () => {
 
       expect(FakeTracker.last).toBe(search);
       expect(search!.destroyed).toBe(false);
+      act(() => root.unmount());
+    });
+
+    it('keeps a connection that came back before the delay is over', async () => {
+      const { root, used, trackerPeer } = await lostConnection(true);
+      // The tracker channel outlives the swarm; a late `host_hello` on it starts a new candidate.
+      act(() => trackerPeer.receive({ type: 'host_hello', partyId: 'party-1' }));
+      const dataPeer = FakePeer.created.at(-1)!;
+      act(() => dataPeer.open());
+      expect(client.isConnected).toBe(true);
+      await act(() => vi.advanceTimersByTimeAsync(RECONNECT_DELAY_MS));
+
+      expect(client.isConnected).toBe(true);
+      expect(dataPeer.destroyed).toBe(false);
+      expect(FakeTracker.last).toBe(used);
       act(() => root.unmount());
     });
 
