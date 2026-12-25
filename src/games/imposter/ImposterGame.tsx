@@ -54,7 +54,10 @@ export const ImposterGame: React.FC = () => {
     initDb();
   }, []);
 
-  const [infoOpen, setInfoOpen] = useState(false);
+  // The rules open by themselves until they have been closed once on this device.
+  const [infoOpen, setInfoOpen] = useState(
+    () => storage.get(STORAGE_KEYS.IMPOSTER_SEEN_INFO) !== 'true',
+  );
 
   // Rules / info live in the global header, not floating over the phase content.
   const { setMenuItems } = useHeaderLayout();
