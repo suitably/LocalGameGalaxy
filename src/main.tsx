@@ -15,7 +15,7 @@ import '@fontsource-variable/figtree';
 import './lib/i18n';
 import './index.css';
 import { registerSW } from 'virtual:pwa-register';
-import { createLogger } from './lib/logger';
+import { watchAppUpdates } from './lib/appUpdate';
 import { installChunkErrorRecovery } from './lib/chunkReload';
 import { applyTextSize, loadTextSize } from './lib/textSize';
 import { rememberFirstVersion } from './lib/whatsNew/lastVersion';
@@ -26,18 +26,7 @@ applyTextSize(loadTextSize());
 // Before i18n stores the language, which tells a first install from an update.
 rememberFirstVersion();
 
-const log = createLogger('PWA');
-
-// Auto-register service worker for PWA offline capabilities and update management
-registerSW({
-  immediate: true,
-  onNeedRefresh() {
-    log.debug('PWA update available, will refresh automatically.');
-  },
-  onOfflineReady() {
-    log.debug('PWA is ready to work offline.');
-  },
-});
+watchAppUpdates(registerSW);
 
 import { SafeArea } from 'capacitor-plugin-safe-area';
 

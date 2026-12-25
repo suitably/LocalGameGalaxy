@@ -2487,6 +2487,7 @@
       "new": "New round"
     },
     "updateAvailable": "A new version is available. Reload to continue.",
+    "updateReady": "A new version is ready. Reload when it suits you.",
     "reloadPage": "Reload",
     "defaultPlayerName": "Player {{no}}",
     "loading": "Loading…",

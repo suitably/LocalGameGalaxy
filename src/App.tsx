@@ -14,6 +14,7 @@ import { runBackHandlers } from './lib/backButton';
 import { TV_START_PATH, useTvStartRedirect } from './features/tv/useTvStartRedirect';
 import { NotFound } from './features/hub/NotFound';
 import { LoadingState } from './components/common/LoadingState';
+import { useAppUpdate } from './features/appUpdate/useAppUpdate';
 import { LocalNetworkPrompt } from './features/localNetwork/LocalNetworkPrompt';
 
 // Route-level code splitting: the hub and settings load on first visit (the party lobby is a
@@ -44,6 +45,7 @@ function AppRoutes() {
   const location = useLocation();
   useServerUrlAutoConnect();
   useTvStartRedirect();
+  useAppUpdate();
 
   const { homeAction } = useHeaderLayout();
   const headerArrow = useHomeNavigation(homeAction, location.pathname.startsWith('/settings'));

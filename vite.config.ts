@@ -47,7 +47,8 @@ export default defineConfig({
       },
     }),
     VitePWA({
-      registerType: 'autoUpdate',
+      // A new build waits until the app loads it (`src/lib/appUpdate.ts`), never in a running game
+      registerType: 'prompt',
       injectRegister: 'auto',
       includeAssets: ['nexumia-icon.svg', 'pwa/*.png'],
       manifest: {
@@ -104,6 +105,8 @@ export default defineConfig({
             },
           },
         ],
+        // The first visit already runs from the cache, not only the next one
+        clientsClaim: true,
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         importScripts: ['/sw-push.js'],
