@@ -106,6 +106,9 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
+      - name: Check formatting (Prettier)
+        run: npm run check:format
+
       - name: ESLint warning budget (per-file ratchet)
         run: npm run check:lint-budget
 
