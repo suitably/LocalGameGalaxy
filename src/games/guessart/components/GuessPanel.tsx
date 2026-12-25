@@ -182,6 +182,7 @@ export const GuessPanel: React.FC<GuessPanelProps> = ({
             setGuess(finalVal);
           }}
           placeholder={t('guessart.guessPlaceholder')}
+          slotProps={{ htmlInput: { 'aria-label': t('guessart.guessPlaceholder') } }}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();

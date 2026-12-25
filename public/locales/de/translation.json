@@ -1596,6 +1596,7 @@
       "restart_message": "Alle Runden und Punkte dieser Partie werden gelöscht.",
       "new_game": "Neues Spiel",
       "new_game_title": "Neues Spiel beginnen?",
+      "points_for": "Punkte für {{name}}",
       "decrease_points": "Einen Punkt weniger für {{name}}",
       "increase_points": "Einen Punkt mehr für {{name}}",
       "phase_bidding": "Stichansage (Vorhersage)",

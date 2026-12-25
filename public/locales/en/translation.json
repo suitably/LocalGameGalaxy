@@ -1596,6 +1596,7 @@
       "restart_message": "All rounds and points of this game will be deleted.",
       "new_game": "New game",
       "new_game_title": "Start a new game?",
+      "points_for": "Points for {{name}}",
       "decrease_points": "One point less for {{name}}",
       "increase_points": "One point more for {{name}}",
       "phase_bidding": "Trick bids (prediction)",
