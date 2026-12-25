@@ -48,7 +48,7 @@ Why it exists and why it is built this way: [ADR-0012](../adr/0012-linux-host-ap
 
 ## 1. What it does
 
-One window (`ludus/window.py`), from top to bottom: the headline (`ludus/headline.py`: "Ready to Play", "Starting…" or "Stopped", with one line below), a "Run Server" switch, the server's address in the local network, a "Direct Party Rooms" row while the server runs (`GET /api/room-listener`), the song folder with its free space, the downloads (row with counts; §1a), the server log (pushed page, `log_page.py`), and the bottom button **Open Game**. The app starts the server when its window first opens and stops it when the app ends (also on SIGTERM, SIGINT and SIGHUP).
+One window (`ludus/window.py`), from top to bottom: the headline (phosh-toolkit's `Headline` widget; `ludus/headline.py` holds the states: "Ready to Play", "Starting…" or "Stopped", with one line below), a "Run Server" switch, the server's address in the local network, a "Direct Party Rooms" row while the server runs (`GET /api/room-listener`), the song folder with its free space, the downloads (row with counts; §1a), the server log (pushed page, `log_page.py`), and the bottom button **Open Game**. The app starts the server when its window first opens and stops it when the app ends (also on SIGTERM, SIGINT and SIGHUP).
 
 A different song folder is stored at once, but the server reads its folders only at start. While it is starting or running, the app asks "Restart the Server Now?" (`ludus/restart_dialog.py`; it also says when a download would be interrupted). With "Later" the server keeps running and the "Song Folder" row says "Used after the next start".
 

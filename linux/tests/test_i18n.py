@@ -105,7 +105,7 @@ def test_the_window_shows_german_texts(german, tmp_path, monkeypatch):
     supervisor.start()
 
     assert window._open.get_label() == "Spiel öffnen"
-    assert window._headline.title.get_label() == "Angehalten"
+    assert window._headline.title == "Angehalten"
     assert window._banner.get_title() == "Der Server konnte nicht starten"
     assert window._downloads.get_subtitle() == "Der Server läuft nicht"
 

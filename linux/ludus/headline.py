@@ -1,7 +1,7 @@
-"""The headline of the main page: whether friends can play now, as an
-icon, a `title-1` heading and one dimmed line (phosh-toolkit
-docs/design.md, P1)."""
-from gi.repository import Gtk
+"""The headline of the main page: whether friends can play now. The widget
+is phosh-toolkit's (docs/design.md, P1); the server states with their
+looks and texts are here."""
+from phosh_toolkit import headline
 
 from ludus.i18n import N_, _
 from ludus.server.supervisor import State
@@ -35,27 +35,10 @@ _LOOKS = {
 }
 
 
-class Headline(Gtk.Box):
+class Headline(headline.Headline):
     def __init__(self):
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        self._icon = Gtk.Image(
-            pixel_size=48, accessible_role=Gtk.AccessibleRole.PRESENTATION
-        )
-        self.title = Gtk.Label(
-            wrap=True,
-            justify=Gtk.Justification.CENTER,
-            accessible_role=Gtk.AccessibleRole.HEADING,
-            css_classes=["title-1"],
-        )
-        self.line = Gtk.Label(
-            wrap=True, justify=Gtk.Justification.CENTER, css_classes=["dim-label"]
-        )
-        for widget in (self._icon, self.title, self.line):
-            self.append(widget)
+        super().__init__(icon_size=48)
 
     def show_state(self, state):
         icon, css_class, title, line = _LOOKS[state]
-        self._icon.set_from_icon_name(icon)
-        self._icon.set_css_classes([css_class])
-        self.title.set_label(_(title))
-        self.line.set_label(_(line))
+        self.set_state(icon, css_class, _(title), _(line))
