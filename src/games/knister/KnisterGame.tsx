@@ -7,6 +7,7 @@ import { useWakeLock } from '../../hooks/useWakeLock';
 import { GameLayout } from '../../components/Layout/GameLayout';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { useKnisterGameState } from './useKnisterGameState';
+import { useKnisterHighScore } from './useKnisterHighScore';
 import { KnisterBoard } from './components/KnisterBoard';
 import HelpOutlineIcon from '@mui/icons-material/HelpOutlineRounded';
 import { useKnisterHeaderActions } from './useKnisterHeaderActions';
@@ -19,6 +20,7 @@ import EditIcon from '@mui/icons-material/EditRounded';
 import { usePassAndPlayTurns } from '../../modules/pass-and-play';
 import { useIsDesktop, useIsShortLandscape } from '../../hooks/useBreakpoint';
 import { canUndoLocal } from './logic/knisterLocal';
+import { bestTotal } from './logic/knisterScoring';
 
 // Initialize i18n bundles at module load time to prevent setState side-effects during render
 
@@ -32,6 +34,8 @@ export const KnisterGame: React.FC = () => {
   const twoColumns = isDesktop || shortLandscape;
   const game = useKnisterGameState();
   const { state, dispatch } = game;
+  const bestScore = state.isGameOver ? bestTotal(state.players) : null;
+  const highScore = useKnisterHighScore(bestScore);
   // On this device (no connection): after placing, the cover asks for the next player of this roll.
   const turns = usePassAndPlayTurns({
     players: state.players,
@@ -65,7 +69,7 @@ export const KnisterGame: React.FC = () => {
   });
 
   return (
-    <GameLayout maxWidth={isDesktop ? 'lg' : 'md'}>
+    <GameLayout dense maxWidth={isDesktop ? 'lg' : 'md'}>
       {state.players.length > 1 && (
         <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 1 }}>
           <Tabs
@@ -154,7 +158,8 @@ export const KnisterGame: React.FC = () => {
       <KnisterGameOverModal
         open={game.gameOverModalOpen}
         players={state.players}
-        highScore={state.highScore}
+        highScore={highScore}
+        ownScore={bestScore}
         onNewGame={game.handleNewGame}
         onClose={game.closeGameOverModal}
       />

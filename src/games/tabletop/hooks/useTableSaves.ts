@@ -27,6 +27,7 @@ import {
   type ServerSavePermissions,
 } from '../logic/tabletopServerApi';
 import { listUnderBothIds } from '../logic/legacyGameId';
+import { TabletopError, tabletopErrorText } from '../logic/tabletopErrors';
 import { refreshServerMedia } from '../logic/serverMedia';
 import { useLatestTask } from './useLatestTask';
 import { supportsLocalTemplate, type TableOrigin } from '../logic/gameSource';
@@ -160,7 +161,7 @@ export function useTableSaves(
       return true;
     } catch (e) {
       const clash = nameClash(e);
-      if (!clash) setError(message(e));
+      if (!clash) setError(tabletopErrorText(e, t));
       else {
         // somebody else took the name: list their save, so the form sees it too
         await refresh();
@@ -196,14 +197,14 @@ export function useTableSaves(
     setError(null);
     try {
       const saved = target === 'local' ? (await getNamedSave(id))?.game : await loadServerSave(id);
-      if (!saved) throw new Error('Save not found');
+      if (!saved) throw new TabletopError('save_not_found');
       const loaded = await refreshServerMedia(gameId, saved);
       if (signal.aborted) return false;
       // keep the id of the running game, so autosave and resume stay on this table
       onLoad({ ...loaded, id: gameId, legacyId });
       return true;
     } catch (e) {
-      if (!signal.aborted) setError(message(e));
+      if (!signal.aborted) setError(tabletopErrorText(e, t));
       return false;
     } finally {
       signal.removeEventListener('abort', giveUp);

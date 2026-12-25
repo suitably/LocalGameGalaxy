@@ -18,7 +18,7 @@ jobs:
     # Tags and pushes to main attach the bundles to GitHub Releases.
     permissions:
       contents: write
-    uses: nexumia-de/phosh-toolkit/.github/workflows/flatpak.yml@8ce45addcb6f717e48f46230443a6bb15eadc98a # v0.15.0
+    uses: nexumia-de/phosh-toolkit/.github/workflows/flatpak.yml@20aa356d40c8901659c86b713b9e7dee06a1bd5b # v0.27.0
     with:
       manifest: linux/de.nexumia.Ludus.yml
       metadata: linux/data/*

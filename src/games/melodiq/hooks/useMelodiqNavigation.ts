@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { leaveOwnEntry, OWN_ENTRY } from '../../../lib/webBack';
 
 export type MelodiqView =
   'Home' | 'Session' | 'Connection' | 'Playlists' | 'PlaylistDetails' | 'DownloadWait';
@@ -36,7 +37,7 @@ export function useMelodiqNavigation() {
 
   const handleCloseSubView = useCallback(() => {
     if (isSubView(window.history.state?.melodiqSubView)) {
-      window.history.back();
+      leaveOwnEntry();
     } else {
       setCurrentView((view) => PARENT_VIEW[view] ?? 'Home');
     }
@@ -48,7 +49,11 @@ export function useMelodiqNavigation() {
       restoringFromHistory.current = false;
       return;
     }
-    window.history.pushState({ melodiqSubView: currentView }, '', window.location.href);
+    window.history.pushState(
+      { melodiqSubView: currentView, [OWN_ENTRY]: true },
+      '',
+      window.location.href,
+    );
   }, [currentView]);
 
   useEffect(() => {

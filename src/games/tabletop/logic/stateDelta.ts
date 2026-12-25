@@ -9,8 +9,13 @@ import type { TabletopGameDefinition, TabletopWidget } from './types';
 export interface GameDelta {
   /** Changed or new widgets; `null` removes the widget. */
   widgets: Record<string, TabletopWidget | null>;
-  /** Top-level fields (table, hidden zones, …) that changed, replaced as a whole. */
-  fields?: Partial<Omit<TabletopGameDefinition, 'widgets'>>;
+  /**
+   * Top-level fields (table, hidden zones, …) that changed, replaced as a whole. `null` removes
+   * the field: deltas travel as JSON, which drops `undefined`.
+   */
+  fields?: {
+    [K in Exclude<keyof TabletopGameDefinition, 'widgets'>]?: TabletopGameDefinition[K] | null;
+  };
 }
 
 export function diffGame(
@@ -38,7 +43,7 @@ export function diffGame(
   const fields: Record<string, unknown> = {};
   for (const key of Object.keys({ ...prev, ...next }) as (keyof TabletopGameDefinition)[]) {
     if (key === 'widgets' || prev[key] === next[key]) continue;
-    fields[key] = next[key];
+    fields[key] = next[key] ?? null;
     changed = true;
   }
 
@@ -57,7 +62,11 @@ export function applyGameDelta(
     if (w === null) delete widgets[id];
     else widgets[id] = w;
   }
-  return { ...game, ...delta.fields, widgets };
+  const next: Record<string, unknown> = { ...game, ...delta.fields, widgets };
+  for (const [key, value] of Object.entries(delta.fields ?? {})) {
+    if (value === null) delete next[key];
+  }
+  return next as unknown as TabletopGameDefinition;
 }
 
 /** One delta that has the effect of applying `first`, then `second` (later values win). */
