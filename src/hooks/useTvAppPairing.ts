@@ -38,8 +38,10 @@ export function useTvAppPairing(
     onMessage,
   });
 
+  // Once per link: one that dropped before the answer may have lost the message.
   const sentRef = useRef(false);
   useEffect(() => {
+    if (!isConnected) sentRef.current = false;
     if (!isConnected || sentRef.current) return;
     const message: TvPairOpenMessage = { type: 'tvpair.open', route };
     sentRef.current = sendData(message);
