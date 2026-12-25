@@ -4,6 +4,7 @@
  * whatever order the room delivers their additions.
  */
 import type { PlayedItem, PlayedItemType, PlayedSource } from './playedTonight';
+import { isRecord } from '../../../lib/utils/isRecord';
 
 /** Bounds for a list that arrives from another device. */
 export const MAX_PLAYED_ITEMS = 1000;
@@ -58,8 +59,6 @@ export function missingFrom(list: PlayedItem[], known: PlayedItem[]): PlayedItem
 const isText = (v: unknown): v is string => typeof v === 'string' && v.length <= MAX_TEXT;
 const isName = (v: unknown): v is string => isText(v) && v.trim() !== '';
 const isTime = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 
 function parseSource(raw: unknown): PlayedSource | null {
   if (!isRecord(raw)) return null;

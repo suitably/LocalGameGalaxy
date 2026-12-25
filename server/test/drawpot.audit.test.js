@@ -52,3 +52,70 @@ test('draw pot audit', async (t) => {
     },
   );
 });
+
+test('draw pot: a failing store or a bug is logged, a bad body is not (#1746)', async (t) => {
+  const { handleDrawPotRequest } = require('../dist/plugins/drawpot/core/http.js');
+  const log = t.mock.method(console, 'error', () => {});
+  const potUrl = 'http://localhost/api/drawpot/abcdef1234';
+  const failure = new Error('ENOSPC');
+  const broken = async () => {
+    throw failure;
+  };
+  const post = (url, body) =>
+    handleDrawPotRequest(new Request(url, { method: 'POST', body }), broken);
+
+  await t.test('a store that fails answers 503 and logs the reason', async () => {
+    const res = await handleDrawPotRequest(new Request(potUrl), broken);
+    assert.strictEqual(res.status, 503);
+    assert.deepStrictEqual(await res.json(), { error: 'unavailable' });
+    assert.strictEqual(log.mock.callCount(), 1);
+    assert.deepStrictEqual(log.mock.calls[0].arguments, [
+      '[DrawPot]',
+      'view',
+      'abcdef1234',
+      failure,
+    ]);
+  });
+
+  await t.test('creating a pot in a store that fails is logged too', async () => {
+    log.mock.resetCalls();
+    const res = await post(
+      'http://localhost/api/drawpot',
+      JSON.stringify({ title: 'T', entries: ['A'] }),
+    );
+    assert.strictEqual(res.status, 503);
+    assert.ok(log.mock.callCount() > 0);
+    assert.strictEqual(log.mock.calls[0].arguments[1], 'create');
+    assert.strictEqual(log.mock.calls[0].arguments[3], failure);
+  });
+
+  await t.test('any other error of the server answers 500 and is logged', async () => {
+    log.mock.resetCalls();
+    const bug = new TypeError('bug');
+    const request = new Request(potUrl, { method: 'DELETE' });
+    Object.defineProperty(request, 'headers', {
+      get() {
+        throw bug;
+      },
+    });
+    const res = await handleDrawPotRequest(request, broken);
+    assert.strictEqual(res.status, 500);
+    assert.deepStrictEqual(await res.json(), { error: 'unavailable' });
+    assert.deepStrictEqual(log.mock.calls[0].arguments, [
+      '[DrawPot]',
+      'DELETE',
+      '/api/drawpot/abcdef1234',
+      bug,
+    ]);
+  });
+
+  await t.test('a bad body is 400, a body over 64 KB is 413, neither is logged', async () => {
+    log.mock.resetCalls();
+    const status = async (body) => (await post(`${potUrl}/draw`, body)).status;
+    assert.strictEqual(await status('{'), 400);
+    assert.strictEqual(await status('null'), 400);
+    assert.strictEqual(await status('"text"'), 400);
+    assert.strictEqual(await status(JSON.stringify({ x: 'x'.repeat(65 * 1024) })), 413);
+    assert.strictEqual(log.mock.callCount(), 0);
+  });
+});

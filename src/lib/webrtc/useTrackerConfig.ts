@@ -1,15 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  buildAllTrackers,
-  filterActiveTrackers,
-  setTrackerPreference,
-  usableBackendTrackerUrl,
-} from './trackerLogic';
+import { buildAllTrackers, filterActiveTrackers, setTrackerPreference } from './trackerLogic';
+import { pageBackendTrackerUrl } from './storedTrackers';
 import { DEFAULT_PUBLIC_TRACKERS, type TrackerItem } from './trackerTypes';
 import { storage, STORAGE_PREFIXES } from '../storage';
 import { detectHelperSignaling, SIGNALING_DETECTED_EVENT } from './signalingSettings';
 import { onCompanionSettingsChanged } from '../companion/companionSettingsEvents';
-import { getSignalingUrl } from './signalingSettings';
 
 /** Fired after a tracker setting was stored; every hook instance (settings page, host) re-reads. */
 const TRACKERS_CHANGED_EVENT = 'lgg_tracker_config_changed';
@@ -43,21 +38,16 @@ export function useTrackerConfig(gameId: string) {
     void detectHelperSignaling();
     window.addEventListener(SIGNALING_DETECTED_EVENT, rereadSettings);
     const unsubscribeSettings = onCompanionSettingsChanged(handleSettingsUpdate);
-    window.addEventListener('server_connection_updated', handleSettingsUpdate);
     return () => {
       window.removeEventListener(SIGNALING_DETECTED_EVENT, rereadSettings);
       unsubscribeSettings();
-      window.removeEventListener('server_connection_updated', handleSettingsUpdate);
     };
   }, []);
 
   // Self-hosted backend tracker URL if helper is enabled or custom signaling is configured;
   // null when this page cannot reach it (see usableBackendTrackerUrl)
   const backendTrackerUrl = useMemo(() => {
-    return usableBackendTrackerUrl(getSignalingUrl(), {
-      isSecure: window.location.protocol === 'https:',
-      hostname: window.location.hostname,
-    });
+    return pageBackendTrackerUrl();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- helperSettingsHash re-reads storage on settings events
   }, [helperSettingsHash]);
 
