@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
 
 export interface ProgramResult {
   code: number | null;
@@ -14,6 +14,14 @@ interface RunOptions {
   missingHint?: string;
 }
 
+/** The programs running now. */
+const running = new Set<ChildProcess>();
+
+/** Stops them all, for the end of the server: a child process outlives its parent (#1529). */
+export function stopRunningPrograms(): void {
+  for (const child of running) child.kill();
+}
+
 /**
  * Runs a program and always settles (#1305): resolves with its exit code or signal, rejects when
  * it cannot be started. Use it instead of `spawn` for a program that runs to its end: without an
@@ -26,8 +34,11 @@ export function runProgram(
 ): Promise<ProgramResult> {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args);
+    running.add(child);
+    child.on('exit', () => running.delete(child));
     // first, because without free file handles the child has no output streams
     child.on('error', (err: NodeJS.ErrnoException) => {
+      if (child.pid === undefined) running.delete(child); // not started: there is no `exit`
       if (err.code !== 'ENOENT') return reject(err);
       const message = `${command} was not found on the server.`;
       reject(new Error(missingHint ? `${message} ${missingHint}` : message, { cause: err }));

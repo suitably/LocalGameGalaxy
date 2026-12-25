@@ -104,7 +104,8 @@ export interface GalaxyPlugin {
   version: string;
   description?: string;
   init: (app: Hono<HonoEnv>, config: ServerConfig) => Promise<void> | void;
-  destroy?: () => Promise<void> | void;
+  /** Called when the server stops; synchronous, the process exits right after it. */
+  destroy?: () => void;
 }
 
 export interface RoomPeer {

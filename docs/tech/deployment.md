@@ -81,6 +81,8 @@ cd server && npm run build   # tsc
 
 Env: see [architecture §3.6](architecture.md#36-companion-server-server-optional). Tunnel: `ENABLE_TUNNEL=true` or `--tunnel` (needs `cloudflared`).
 
+Stopping (`core/shutdown.ts`, #1529): on SIGTERM and SIGINT the server takes no new connections, gives running requests 2 s, saves the job queues, stops the programs it started (yt-dlp, audio-separator, pip, cloudflared, the room listener) and exits. An interrupted job runs again after the next start.
+
 ### 4b. Docker
 
 `server/Dockerfile` stages: `listener-build` (`golang:1.26`, cross-compiles the room listener), `builder` (tsc), `base` (`node:24-slim` + ffmpeg, python3, `yt-dlp`, `dist/nexumia-listener`; ports 3000/tcp and 47800/udp), `full` (`base` + CPU PyTorch, `audio-separator`, `whisper-timestamped` for separation/alignment). One volume per plugin: `/app/config`, `/app/music` + `/app/models` (melodiq), `/app/tabletop` (tabletop, saved games in `saved/`), `/app/notes` (notes); `PLUGINS` defaults to all four.
