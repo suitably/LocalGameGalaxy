@@ -68,8 +68,17 @@ async function readBody(request: Request): Promise<unknown> {
   return text ? JSON.parse(text) : {};
 }
 
+/** Runs the operation; a storage that fails answers 503, which says nothing about the pot. */
+async function execute(exec: PotExecutor, potId: string, op: DrawPotOp) {
+  try {
+    return await exec(potId, op);
+  } catch {
+    return { status: 503, body: { error: 'unavailable' } };
+  }
+}
+
 async function call(exec: PotExecutor, potId: string, op: DrawPotOp): Promise<Response> {
-  const { status, body } = await exec(potId, op);
+  const { status, body } = await execute(exec, potId, op);
   return jsonResponse(status, body);
 }
 
@@ -81,7 +90,7 @@ async function create(exec: PotExecutor, request: Request): Promise<Response> {
   for (let attempt = 0; attempt < 3; attempt++) {
     const id = randomToken(10);
     const state = createState(id, input, hash, Date.now(), cryptoRandomInt);
-    const res = await exec(id, { op: 'create', state });
+    const res = await execute(exec, id, { op: 'create', state });
     if (res.status === 201) return jsonResponse(201, { id, adminKey, expiresAt: state.expiresAt });
   }
   return jsonResponse(503, { error: 'unavailable' });
