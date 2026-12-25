@@ -105,7 +105,6 @@ export const SudokuGame: React.FC = () => {
           alignItems: landscape ? 'flex-start' : 'center',
           justifyContent: landscape ? 'center' : undefined,
           gap: landscape ? 2 : 0,
-          px: { xs: 1.5, sm: 2 },
           py: { xs: 1.5, sm: 2.5 },
         }}
       >

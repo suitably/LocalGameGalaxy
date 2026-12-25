@@ -95,7 +95,7 @@ export const KniffelGame: React.FC = () => {
   });
 
   return (
-    <GameLayout maxWidth={isDesktop ? false : 'md'}>
+    <GameLayout dense maxWidth={isDesktop ? false : 'md'}>
       <Box
         sx={{
           ...(isDesktop && { width: '100%', maxWidth: 1000, mx: 'auto' }),
