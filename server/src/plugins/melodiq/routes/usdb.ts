@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { searchUsdb } from '../services/usdb';
+import { searchUsdb, UsdbLoginRequired, UsdbUnavailable } from '../services/usdb';
 import {
   addDownloadJobs,
   getDownloadJobsList,
@@ -68,7 +68,7 @@ usdbRouter.get('/api/usdb/search', async (c) => {
       golden !== '1' &&
       sc !== '1'
     ) {
-      return c.json([]);
+      return c.json({ songs: [], totalResults: 0, totalPages: 0 });
     }
 
     const results = await searchUsdb({
@@ -89,7 +89,11 @@ usdbRouter.get('/api/usdb/search', async (c) => {
     return c.json(results);
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
-    return c.json({ error: msg }, 500);
+    // The app opens the USDB settings on this code; never tell it by the text.
+    if (e instanceof UsdbLoginRequired) {
+      return c.json({ error: msg, code: 'usdb_login_required' }, 409);
+    }
+    return c.json({ error: msg }, e instanceof UsdbUnavailable ? 502 : 500);
   }
 });
 
