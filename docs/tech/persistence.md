@@ -13,6 +13,7 @@ verified:
 sources:
   - 'src/lib/storage.ts'
   - 'src/lib/storageCore.ts'
+  - 'src/lib/storageWriteFailure.ts'
   - 'src/lib/companion/companionSettings.ts'
   - 'src/lib/webrtc/signalingSettings.ts'
   - 'src/lib/push/pushSettings.ts'
@@ -35,6 +36,8 @@ The only code allowed to touch `localStorage` / `sessionStorage` (enforced by `n
 | `storage.findKeysWithPrefix(prefix)`                        | used for per-game prefixed keys                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `storage.session` / `sessionStorageSafe`                    | same API on `sessionStorage`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Device settings (feature owners)                            | `lib/companion/companionSettings.ts`: `getHelperUrl` (default `http://localhost:3000`), `getHelperToken`, `isHelperActive`. `lib/webrtc/signalingSettings.ts`: `getSignalingUrl` (derives `ws(s)://<helper-host>:8000`, `SIGNALING_PORT`), `get/setDisabledTrackerUrls(gameId)`. `lib/push/pushSettings.ts`: `getPushRelayUrl`, `getNotificationMethod`, `getNtfyServerUrl` (default `https://ntfy.sh`), `getUserNtfyTopic` / `regenerateUserNtfyTopic`. The same names on `storage` are `@deprecated` delegates for existing call sites (#419). |
+
+**Failed writes (#1460).** When the browser refuses a write (storage full or blocked), the value stays in memory: `get` and `findKeysWithPrefix` serve it for the session, a reload loses it. `set` and `setJson` of both storages then return `false`; use that where the value must survive a reload (`lib/chunkReload.ts` does not reload when its guard was not stored). The first failure of a session is logged with the key (without the id behind a prefix) by `src/lib/storageWriteFailure.ts`, and `features/storageWarning/useStorageWarning.ts` in the app shell shows one warning toast.
 
 ### `STORAGE_KEYS` groups (145 keys)
 

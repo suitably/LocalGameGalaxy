@@ -45,7 +45,7 @@ npm run preview    # serve dist/ locally
   - **Hub, nothing open:** loaded at once, with a page reload. An open dialog, sheet or menu is waited for.
   - **Anywhere else**, and on the hub while a party room is open or Melodiq was opened since the page loaded (keep-alive): one toast with "Reload". Without a tap, the build is loaded on the next return to an idle hub, or when the app is opened again after all its tabs were closed.
   - **TV views (Melodiq `/games/melodiq/tv`, tabletop `role=screen`) and `/tv`:** no toast and no reload, nobody operates them; the next start has the new build.
-  - **Several tabs** share one worker: when one loads the new build, the others keep running and follow the same rules. The old precache is gone then, so a part of the old build that such a tab has not loaded yet fails, and `src/lib/chunkReload.ts` reloads that tab once.
+  - **Several tabs** share one worker: when one loads the new build, the others keep running and follow the same rules. The old precache is gone then, so a part of the old build that such a tab has not loaded yet fails, and `src/lib/chunkReload.ts` reloads that tab once (not when session storage refuses the note that it did, #1460).
   - Checked with the real worker by `npm run e2e:app-update` (not in CI).
 - `dist/` can be served by any static host; the companion server does **not** serve it.
 

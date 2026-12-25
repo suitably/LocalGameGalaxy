@@ -2488,6 +2488,7 @@
     },
     "updateAvailable": "Eine neue Version ist verfügbar. Zum Fortfahren neu laden.",
     "updateReady": "Eine neue Version ist bereit. Lade sie, wenn es gerade passt.",
+    "storageWriteFailed": "Nicht alles lässt sich speichern: Der Speicher dieses Geräts ist voll oder gesperrt. Nicht Gespeichertes geht verloren, wenn die App neu lädt oder geschlossen wird.",
     "reloadPage": "Neu laden",
     "defaultPlayerName": "Spieler {{no}}",
     "loading": "Wird geladen …",
