@@ -207,6 +207,24 @@ export interface SeatView {
 }
 
 /**
+ * Seat and hand of a device in a room: its seat comes from the room, so no chosen seat widget and
+ * no first hand stands in for it. Same rule as the controller's hand tab (`ownerSeat`).
+ */
+export function resolveRoomSeatView(
+  widgets: Record<string, TabletopWidget>,
+  seat: number | null,
+): SeatView {
+  if (seat === null) return { isSpectator: true };
+  return {
+    activeSeat: getSeatWidgets(widgets).find((s) => s.index === seat),
+    isSpectator: false,
+    handHolder: Object.values(widgets).find(
+      (w): w is HolderWidget => isHandHolderWidget(w) && w.ownerSeat === seat,
+    ),
+  };
+}
+
+/**
  * Seat and hand of the viewer. The table surface and the hand dock both use it, so a tap on
  * the deck and the dock always agree on the hand — also for seat index 0 before any seat
  * was picked. A seat's own `hand` link wins over the owner/index heuristics.

@@ -11,6 +11,7 @@ import {
   type ScoreNote,
   type ScorePart,
   type StrumDirection,
+  type UltraStarKind,
 } from '../../../../modules/music-score';
 import { STAGE_INSTRUMENTS } from './instruments';
 
@@ -31,6 +32,8 @@ export interface StageNote {
   hand?: Hand;
   /** Guitar strokes: strum direction (#634, `strumDirection.ts`). */
   strum?: StrumDirection;
+  /** Pitch view: the note's kind in a karaoke `.txt`, which decides how it is judged (#1626). */
+  ultrastar?: UltraStarKind;
   judged: Judgement | null;
   /** Beats sung on pitch (pitch view). */
   acc: number;
@@ -99,7 +102,15 @@ export function buildChart(part: ScorePart, kind: InstrumentKind): StageNote[] {
   }
   return notes
     .sort((a, b) => a.t - b.t || a.lane - b.lane)
-    .map((n, id) => ({ ...n, id, judged: null, acc: 0, started: false }));
+    .map((n, id) => ({
+      ...n,
+      // keys and strings play the written pitch, whatever the kind
+      ultrastar: view === 'pitch' ? n.ultrastar : undefined,
+      id,
+      judged: null,
+      acc: 0,
+      started: false,
+    }));
 }
 
 export interface PitchRange {
