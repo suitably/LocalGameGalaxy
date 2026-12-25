@@ -8,7 +8,8 @@ generated:
   at: 2026-12-21T18:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-21
+  by: claude-code
+  at: 2026-12-21T00:00:00Z
   method: 'Built and merged (#1183–#1187). Read src/features/hub/{Hub,useHubOpen}.tsx, src/lib/catalog/tableCatalog.ts (directModeOf), src/features/party/definition.tsx (listing), src/modules/party/hooks/useInvitePlayers.ts and the mode strings in public/locales/de/translation.json. The Problem section describes the state before the work.'
 sources:
   - '../adr/0011-one-game-catalogue.md'

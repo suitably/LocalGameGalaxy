@@ -9,7 +9,8 @@ generated:
   at: 2026-12-11T09:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-11
+  by: claude-code
+  at: 2026-12-11T00:00:00Z
   method: 'WebRTC probe run on 2026-12-11 in WebKitGTK 2.52.6 (Ubuntu 24.04, gir1.2-webkit-6.0); gnome-build-meta branch gnome-49 elements/sdk/webkitgtk-6.0.bst and webkitgtk.inc read on GitHub; the app run against server/dist with tests in linux/tests.'
 sources:
   - 'linux/ludus/server/supervisor.py'

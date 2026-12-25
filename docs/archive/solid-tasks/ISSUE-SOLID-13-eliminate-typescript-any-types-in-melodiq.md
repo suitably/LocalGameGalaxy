@@ -1,10 +1,12 @@
 ---
+type: Issue Specification
 title: '[TypeScript][Type-Safety] Eliminate any types in Melodiq game components and engines'
 labels: ['typescript', 'type-safety', 'melodiq', 'priority:medium']
 assignees: []
 status: deprecated
 verified:
-  at: 2026-10-18
+  by: claude-code
+  at: 2026-10-18T00:00:00Z
   method: '2026-10-18 audit: paths, links and identifiers resolved against code, content spot-checked; prose not re-verified line by line'
 ---
 

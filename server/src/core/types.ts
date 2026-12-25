@@ -36,14 +36,10 @@ export type HonoEnv = {
   };
 };
 
+/** Wiring of one app instance; the persisted settings live in `serverConfig` (`src/config.ts`). */
 export interface ServerConfig {
-  port: number;
-  token?: string;
   allowedOrigins?: string[];
-  enableTunnel?: boolean;
   activePlugins: string[];
-  musicDir?: string;
-  modelsDir?: string;
   /** Pairing code store; defaults to the process-wide one (tests inject their own). */
   pairingStore?: PairingStore;
   /** Library share store; defaults to the process-wide one (tests inject their own). */
@@ -78,8 +74,8 @@ export interface TabletopGameEntry {
   widgetCount: number;
   cardCount: number;
   format: 'flat-json' | 'pcio-folder' | 'tts-workshop' | 'unknown';
-  jsonPath: string; // absoluter Pfad zur JSON-Datei
-  assetsDir: string | null; // absoluter Pfad zu assets/-Ordner oder null
+  jsonPath: string; // absolute path to the JSON file
+  assetsDir: string | null; // absolute path to the assets/ folder, or null
   updatedAt: number;
   /** Third-party content (TTS save or `companionPrivate` copy): private to this server (D4). */
   private?: boolean;
@@ -104,7 +100,8 @@ export interface GalaxyPlugin {
   version: string;
   description?: string;
   init: (app: Hono<HonoEnv>, config: ServerConfig) => Promise<void> | void;
-  destroy?: () => Promise<void> | void;
+  /** Called when the server stops; synchronous, the process exits right after it. */
+  destroy?: () => void;
 }
 
 export interface RoomPeer {

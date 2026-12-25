@@ -20,6 +20,7 @@ import {
 import { moveEntryById } from './queueOps';
 import { songForPhone } from './phoneCover';
 import { isHostSender } from '../../../modules/room-game';
+import { isRecord } from '../../../lib/utils/isRecord';
 
 /** Room game key of the queue state channel (`melodiq-queue_<roomId>`). */
 export const QUEUE_ROOM_GAME_KEY = 'melodiq-queue';
@@ -89,8 +90,6 @@ export type QueueRequest =
 type WithoutFrom<R> = R extends unknown ? Omit<R, 'from'> : never;
 export type QueueRequestPayload = WithoutFrom<QueueRequest>;
 
-export const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
 export const nonEmptyString = (value: unknown): value is string =>
   typeof value === 'string' && value.length > 0;
 export const isIndex = (value: unknown): value is number =>

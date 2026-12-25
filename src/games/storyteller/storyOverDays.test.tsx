@@ -7,7 +7,7 @@ import LZString from 'lz-string';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { STORAGE_KEYS } from '../../lib/storage';
 import { fakeBroker } from '../../modules/sync/testing/fakeMqttBroker';
-import { TestPhones } from '../../modules/sync/testing/testPhones';
+import { TestPhones, until, untilAllSent } from '../../modules/sync/testing/testPhones';
 import type { StoryGameSnapshot } from './types';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -41,12 +41,6 @@ let tapMenu: (label: string) => void;
 let linked: StoryGameSnapshot;
 const KEY = 'A'.repeat(43);
 
-const wait = (ms: number) => act(() => new Promise<void>((done) => setTimeout(done, ms)));
-/** In short steps: React shows changes at the end of each `act`. */
-async function until(condition: () => boolean, ms = 3000) {
-  for (let waited = 0; !condition() && waited < ms; waited += 50) await wait(50);
-  expect(condition()).toBe(true);
-}
 const seen = () => host.textContent ?? '';
 
 function closeApp() {
@@ -80,15 +74,23 @@ async function openApp(phone: string): Promise<App> {
       </MemoryRouter>,
     ),
   );
-  await wait(50);
   return app;
 }
 
 async function tapStory() {
-  const title = [...host.querySelectorAll('li p')].find((p) => p.textContent === 'Our story');
-  await act(async () => (title as HTMLElement).click());
-  await wait(100);
-  expect(seen()).not.toContain('storyteller.savedStories'); // the list is closed
+  const title = () => [...host.querySelectorAll('li p')].find((p) => p.textContent === 'Our story');
+  await until(() => title() !== undefined);
+  await act(async () => (title() as HTMLElement).click());
+  await until(() => !seen().includes('storyteller.savedStories')); // the list is closed
+}
+
+/** To check that the open app sent nothing (more): it has read the kept state and answered it. */
+async function allSent(app: App) {
+  await until(() => fakeBroker.isSubscribed(`lgg/storyteller/v1/${gameId}`));
+  await untilAllSent(app.storytellerMailboxService, async () => ({
+    type: 'STORY_SYNC',
+    snapshot: await app.LocalStoryEngine.updateGameDetails(gameId, {}),
+  }));
 }
 
 /** Fills in fields of the "edit story" dialog, by label, and saves. */
@@ -174,8 +176,11 @@ it('tapping the story in the list shows the turn written meanwhile', async () =>
 });
 
 it('a player whose turn it is not leaves the newest turn for the next writer', async () => {
-  await openApp('cleo');
+  const before = fakeBroker.published.length;
+  const app = await openApp('cleo');
   await tapStory();
+  await allSent(app);
+  expect(fakeBroker.published.length).toBe(before);
   closeApp();
   expect((await keptState()).entries.map((e) => e.text)).toEqual(['Once upon a time']);
 });
@@ -211,10 +216,10 @@ it('a phone that is ahead repairs the shared story when it opens it', async () =
   old.setRoomKey(gameId, KEY, 'local');
   await publish(old, linked); // as every phone did before the fix
   const before = fakeBroker.published.length;
-  await openApp('anna');
+  const app = await openApp('anna');
   await tapStory();
   await until(() => fakeBroker.published.length > before);
-  await wait(300);
+  await allSent(app);
   expect(fakeBroker.published.length).toBe(before + 1);
   closeApp();
   expect((await keptState()).game.turnNumber).toBe(2);
@@ -226,7 +231,10 @@ it("names typed before the newest turn arrived reach the others and keep Anna's 
   const { LocalStoryEngine } = await openApp('cleo');
   await tapStory();
   await editStory({ 'storyteller.storyTitleLabel': 'Bedtime story', 'common.player 2': 'Benny' });
-  await wait(100);
+  await until(async () => {
+    const { game } = await LocalStoryEngine.getGameSnapshot(gameId);
+    return game.name === 'Bedtime story';
+  });
   const typed = await LocalStoryEngine.getGameSnapshot(gameId);
   expect(typed.game).toMatchObject({ name: 'Bedtime story', turnNumber: 1 }); // still the old copy
   await until(() => fakeBroker.published.length > before, 8000);

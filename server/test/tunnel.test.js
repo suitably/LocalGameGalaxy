@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { EventEmitter } = require('node:events');
 
-const { CloudflareTunnel } = require('../dist/core/tunnel.js');
+const { cloudflareTunnel } = require('../dist/core/tunnel.js');
 
 const until = async (condition) => {
   for (const end = Date.now() + 3000; !condition();) {
@@ -15,7 +15,7 @@ const until = async (condition) => {
 function fakeTunnel(t, options = {}) {
   const children = [];
   const logs = [];
-  const tunnel = new CloudflareTunnel({
+  const tunnel = new cloudflareTunnel.constructor({
     restartDelayMs: 10,
     log: (message) => logs.push(message),
     spawnProcess: () => {

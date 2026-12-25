@@ -39,7 +39,6 @@ export const GarticDrawingStep: React.FC<GarticDrawingStepProps> = ({
         alignItems: { xs: 'stretch', sm: 'center' },
         justifyContent: 'space-between',
         gap: { xs: 0.3, sm: 0.8 },
-        boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
         [SHORT_LANDSCAPE_MEDIA]: { flexDirection: 'column', alignItems: 'stretch', mb: 0 },
       }}
     >
@@ -50,7 +49,7 @@ export const GarticDrawingStep: React.FC<GarticDrawingStepProps> = ({
         sx={{ flex: { sm: 1 }, minWidth: 0, [SHORT_LANDSCAPE_MEDIA]: { flexWrap: 'wrap' } }}
       >
         <BrushRoundedIcon sx={{ fontSize: 18, flexShrink: 0 }} />
-        <Typography variant="body2" fontWeight={700} sx={{ flexShrink: 0, fontSize: '0.85rem' }}>
+        <Typography variant="body2" fontWeight={700} sx={{ flexShrink: 0, fontSize: '0.875rem' }}>
           {t('guessart.drawWordPrompt')}
         </Typography>
         <Box

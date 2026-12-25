@@ -1,7 +1,9 @@
+import { companionErrorText } from '../../../../lib/companion/companionErrorText';
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { companionRequest, jsonBody } from '../../../../lib/companion/companionHttp';
 import { isHelperActive } from '../../../../lib/companion/companionSettings';
+import { onServerConnectionChanged } from '../../../../lib/companion/companionSettingsEvents';
 
 /** Shape of `GET /api/tabletop/status` (see server/src/plugins/tabletop/routes/games.ts). */
 export interface TabletopStatusResponse {
@@ -77,10 +79,11 @@ export function useTabletopCompanion(): TabletopCompanionState {
       // `allSettled` never throws: without this, a failed load looks like an empty library (#1590)
       const failed = [statusRes, configRes].find((res) => res.status === 'rejected');
       if (failed) {
-        const reason: unknown = failed.reason;
         const text = t('settings.companion_tabletop_error_load');
-        setError(reason instanceof Error ? `${text}: ${reason.message}` : text);
+        setError(`${text}: ${companionErrorText(t, failed.reason)}`);
       }
+    } catch (err: unknown) {
+      setError(companionErrorText(t, err, t('settings.companion_tabletop_error_load')));
     } finally {
       setLoading(false);
     }
@@ -96,8 +99,7 @@ export function useTabletopCompanion(): TabletopCompanionState {
     };
 
     handleUpdate();
-    window.addEventListener('server_connection_updated', handleUpdate);
-    return () => window.removeEventListener('server_connection_updated', handleUpdate);
+    return onServerConnectionChanged(handleUpdate);
   }, [loadData]);
 
   const addDirectory = useCallback(
@@ -118,9 +120,7 @@ export function useTabletopCompanion(): TabletopCompanionState {
           await loadData();
         }
       } catch (err: unknown) {
-        setError(
-          err instanceof Error ? err.message : t('settings.companion_tabletop_error_add_dir'),
-        );
+        setError(companionErrorText(t, err, t('settings.companion_tabletop_error_add_dir')));
       } finally {
         setActionLoading(false);
       }
@@ -144,9 +144,7 @@ export function useTabletopCompanion(): TabletopCompanionState {
           await loadData();
         }
       } catch (err: unknown) {
-        setError(
-          err instanceof Error ? err.message : t('settings.companion_tabletop_error_remove_dir'),
-        );
+        setError(companionErrorText(t, err, t('settings.companion_tabletop_error_remove_dir')));
       } finally {
         setActionLoading(false);
       }
@@ -161,7 +159,7 @@ export function useTabletopCompanion(): TabletopCompanionState {
       await companionRequest('/api/tabletop/games/refresh', { method: 'POST' });
       await loadData();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t('settings.companion_tabletop_error_rescan'));
+      setError(companionErrorText(t, err, t('settings.companion_tabletop_error_rescan')));
     } finally {
       setActionLoading(false);
     }

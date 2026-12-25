@@ -9,7 +9,8 @@ generated:
   at: 2026-11-16T16:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-11-22
+  by: claude-code
+  at: 2026-11-22T00:00:00Z
   method: 'Wrote and read src/games/tabletop/scripted/**, TabletopEntry.tsx, logic/tableCatalog.ts; ran the Vitest suites in scripted/logic/__tests__ (incl. tableSettings.test.ts); played Skat, Durak, Schwimmen and Arschloch locally and a Durak room (host table + two player tabs) in headless Chromium; opened the table settings in the Mau-Mau setup and a running match and the Cabo start on a Pixel 5 viewport.'
 sources:
   - 'src/games/tabletop/scripted/logic/scriptTypes.ts'
@@ -79,7 +80,7 @@ Imported again (import dialog "Upload file", a device or server game), the game 
 
 ## 4. UI (`components/`)
 
-`CardTable` is the one table for all games and both roles: `SeatBadges` (players, card counts, chips, active seat), the felt with `TablePiles` or `RoundSummaryPanel`, the status line, then the buttons and `HandFan` (reuses `fanLayout` from `logic/handFan.ts`). Picking: a tap lifts a card, a second tap or the play button plays it; with `targets` a tap on the table card plays at once (`hooks/useCardSelection.ts`, rules in `logic/selection.ts`). In `one` mode cards that cannot be played are dimmed. A phone vibrates when its turn starts. Header: `hooks/useScriptedHeader.tsx` registers back, rules (`RulesDialog` with `rules.<id>`), table settings and restart through `useTabletopHeader`.
+`CardTable` is the one table for all games and both roles: `SeatBadges` (players, card counts, chips, active seat), the felt with `TablePiles` or `RoundSummaryPanel`, the status line, then the buttons and `HandFan` (reuses `fanLayout` from `logic/handFan.ts`). On a phone held sideways (`useIsShortLandscape`) seats, felt and the own cards with their buttons stand side by side and scroll on their own (#1424). Picking: a tap lifts a card, a second tap or the play button plays it; with `targets` a tap on the table card plays at once (`hooks/useCardSelection.ts`, rules in `logic/selection.ts`). In `one` mode cards that cannot be played are dimmed. A phone vibrates when its turn starts. Header: `hooks/useScriptedHeader.tsx` registers back, rules (`RulesDialog` with `rules.<id>`), table settings and restart through `useTabletopHeader`.
 
 **Table settings ("Spieltisch-Einstellungen").** Every game whose script declares `options` gets the header entry `onOpenSettings` (Tune icon, `hooks/useTableSettings.tsx` → `components/ScriptSettingsDialog.tsx`, the switches are `ScriptOptionSwitches`). It works like the Melodiq Notes part settings: open it any time, a switch applies at once. In the setup (one-device setup and `RoomSetup`, which also show the switches inline) it changes the stored preset for the next match; in a running match on one device or on the room host it dispatches `OPTIONS`, so the new rules hold for every device at the table at once. Guests in a room see the host's settings read-only (from the packet). `RoomSetup` lets the host take a room player out of the match with the chip's X (they stay in the room and can be added back) (#798).
 

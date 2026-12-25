@@ -141,8 +141,7 @@ export const drawPotApi = {
     b: DrawPotBackend,
     potId: string,
     draw: { participantId: string; identityId?: string; requestId: string },
-  ) =>
-    request<DrawResponse>(b, `/${potId}/draw`, { method: 'POST', body: JSON.stringify(draw) }),
+  ) => request<DrawResponse>(b, `/${potId}/draw`, { method: 'POST', body: JSON.stringify(draw) }),
   adminView: (b: DrawPotBackend, potId: string, adminKey: string) =>
     request<DrawPotAdminView>(b, `/${potId}/admin`, { headers: admin(adminKey) }),
   adminAction: (b: DrawPotBackend, potId: string, adminKey: string, action: DrawPotAdminAction) =>

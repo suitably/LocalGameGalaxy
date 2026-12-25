@@ -10,6 +10,7 @@ import EditRoundedIcon from '@mui/icons-material/EditRounded';
 import LightbulbOutlinedIcon from '@mui/icons-material/LightbulbRounded';
 import { useTranslation } from 'react-i18next';
 import { onHover } from '../../../lib/hover';
+import { isGameKey, isPageKey } from '../../../lib/keyboard';
 
 interface SudokuNumpadProps {
   onNumber: (num: number) => void;
@@ -22,7 +23,7 @@ interface SudokuNumpadProps {
   disabled?: boolean;
 }
 
-export const SudokuNumpad: React.FC<SudokuNumpadProps> = ({
+const SudokuNumpadView: React.FC<SudokuNumpadProps> = ({
   onNumber,
   onErase,
   onUndo,
@@ -39,7 +40,13 @@ export const SudokuNumpad: React.FC<SudokuNumpadProps> = ({
     if (disabled) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (!isPageKey(e)) return;
+      if (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        onUndo();
+        return;
+      }
+      if (!isGameKey(e)) return;
 
       const num = parseInt(e.key, 10);
       if (num >= 1 && num <= 9) {
@@ -51,9 +58,6 @@ export const SudokuNumpad: React.FC<SudokuNumpadProps> = ({
       } else if (e.key.toLowerCase() === 'n' || e.key.toLowerCase() === 'p') {
         e.preventDefault();
         onTogglePencil();
-      } else if (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey)) {
-        e.preventDefault();
-        onUndo();
       } else if (e.key.toLowerCase() === 'h') {
         e.preventDefault();
         onHint();
@@ -171,3 +175,6 @@ export const SudokuNumpad: React.FC<SudokuNumpadProps> = ({
     </Box>
   );
 };
+
+/** Memoized: the timer re-renders the page every second. */
+export const SudokuNumpad = React.memo(SudokuNumpadView);

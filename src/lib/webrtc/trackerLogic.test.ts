@@ -5,6 +5,7 @@ import {
   setTrackerPreference,
   isTrackerEnabledByDefault,
   usableBackendTrackerUrl,
+  isValidTrackerUrl,
 } from './trackerLogic';
 import { DEFAULT_PUBLIC_TRACKERS } from './trackerTypes';
 import { getSignalingUrl, setSignalingUrl } from './signalingSettings';
@@ -184,4 +185,21 @@ describe('WebRTC Tracker Logic', () => {
       expect(usableBackendTrackerUrl('', httpsPublic)).toBeNull();
     });
   });
+});
+
+describe('isValidTrackerUrl', () => {
+  it.each(['ws://localhost:8000', 'wss://tracker.example.org/path', 'WSS://Example.org'])(
+    'takes %s',
+    (url) => expect(isValidTrackerUrl(url)).toBe(true),
+  );
+
+  it.each([
+    'tracker.example.org:8000',
+    'https://tracker.example.org',
+    'ws:host',
+    'wss://',
+    'wss:///path',
+    'ws://bad host',
+    'ws://host:99999',
+  ])('refuses %s', (url) => expect(isValidTrackerUrl(url)).toBe(false));
 });

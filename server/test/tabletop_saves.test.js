@@ -114,6 +114,40 @@ test('Tabletop saves and templates: permissions, unique names, ownership', async
     assert.strictEqual(copy.status, 201);
   });
 
+  await t.test('the owner files a save under another game, with its table and date', async () => {
+    const post = async (key, name, gameId) => {
+      const res = await call(key, 'POST', '/api/tabletop/saves', { name, gameId, game: state(3) });
+      assert.strictEqual(res.status, 201);
+      return res.json();
+    };
+    const move = (key, id, body) => call(key, 'PUT', `/api/tabletop/saves/${id}/game-id`, body);
+    const own = await post(alice, 'Evening', 'my-game');
+    const foreign = await post(bob, 'Bob evening', 'my-game');
+    const taken = await post(bob, 'evening ', 'taken-game');
+
+    assert.strictEqual((await move(plain, own.id, { gameId: 'new-id' })).status, 403);
+    assert.strictEqual((await move(alice, foreign.id, { gameId: 'new-id' })).status, 403);
+    assert.strictEqual((await move(alice, 'unknown', { gameId: 'new-id' })).status, 404);
+    assert.strictEqual((await move(alice, own.id, {})).status, 400);
+    assert.strictEqual((await move(alice, own.id, { gameId: 'taken-game' })).status, 409);
+
+    const res = await move(alice, own.id, { gameId: 'new-id' });
+    assert.strictEqual(res.status, 200);
+    assert.deepStrictEqual(await res.json(), { ...own, gameId: 'new-id' });
+    const list = async (gameId) =>
+      (await (await call(alice, 'GET', `/api/tabletop/saves?gameId=${gameId}`)).json()).saves;
+    assert.deepStrictEqual(await list('new-id'), [{ ...own, gameId: 'new-id' }]);
+    assert.deepStrictEqual(
+      (await list('my-game')).map((s) => s.id),
+      [foreign.id],
+    );
+    const loaded = await (await call(alice, 'GET', `/api/tabletop/saves/${own.id}`)).json();
+    assert.deepStrictEqual(loaded.game, state(3));
+
+    await call(alice, 'DELETE', `/api/tabletop/saves/${own.id}`);
+    for (const s of [foreign, taken]) await call(bob, 'DELETE', `/api/tabletop/saves/${s.id}`);
+  });
+
   await t.test('the owner overwrites and deletes their save', async () => {
     const put = await call(alice, 'PUT', `/api/tabletop/saves/${aliceSave.id}`, {
       name: 'Round 1',

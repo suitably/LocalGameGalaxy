@@ -4,12 +4,13 @@ title: 'ADR-0015: Two host-capable devices in one party — handover, shared his
 description: 'Accepted direction: one active host per room; a second device with the host app is a standby host. Host handover over the room star, a synced "played tonight" list (recipes, not files), and explicit library sharing server to server on the LAN. Built in this order after ADR-0014 path A.'
 resource: docs/tasks/TWO-HOSTS.md
 tags: [adr, party, host, handover, library, sharing, companion-server, transport]
-status: active
+status: stable
 generated:
   at: 2026-12-22T00:30:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-21
+  by: claude-code
+  at: 2026-12-21T00:00:00Z
   method: 'Decision 4 "Manifest first" and open point 3 corrected against server/src/plugins/share/ (slice 7, built and tested). The rest: design only. Grepped the files named below for existence (`server/src/core/pairing.ts`, `roomStar.ts`, `universalPartyManager.ts`); nothing was run. Every mechanism below is a plan.'
 sources:
   - '0014-serverless-room-handshake.md'

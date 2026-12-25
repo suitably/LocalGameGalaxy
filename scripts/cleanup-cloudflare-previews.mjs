@@ -106,7 +106,7 @@ async function cleanupWorkerPreviews() {
         if (delRes.success) {
           console.log(`   ✔ Successfully deleted Worker preview candidate "${name}"`);
         }
-      } catch (err) {
+      } catch {
         // Ignored if already removed
       }
     }

@@ -21,7 +21,7 @@ Starts a local BitTorrent-based WebRTC signaling tracker on port 8000. Used for 
 
 ### `check-architecture.mjs`
 
-Enforces game boundary isolation, zero cross-game imports, no imports from `src/games` in shared code (no exceptions), the layer order and module entry points (rules 14-15: logic in `scripts/lib/layer-rules.mjs`, import extraction in `scripts/lib/import-specifiers.mjs`), and prohibits raw `localStorage` or blocking `window.confirm`, and ratchets hard-coded colours in `src/**/*.tsx` per file via `hardcoded-color-baselines.json` (`--update-colors` lowers it), plus a hard ban on `vh` sizes (use `dvh`) and a hard ban on unnamed `IconButton`s.
+Enforces game boundary isolation, zero cross-game imports, no imports from `src/games` in shared code (no exceptions), the layer order and module entry points (rules 14-15: logic in `scripts/lib/layer-rules.mjs`, import extraction in `scripts/lib/import-specifiers.mjs`), and prohibits raw `localStorage` or blocking `window.confirm`, and ratchets hard-coded colours in `src/**/*.tsx` per file via `hardcoded-color-baselines.json` (`--update-colors` lowers it), plus a hard ban on `vh` sizes (use `dvh`) and a hard ban on unnamed `IconButton`s. Further baselines: `media-query-baselines.json` (raw `useMediaQuery(`) and `back-icon-baselines.json` (back-arrow icons); `--update-ratchets` lowers both. `npm run check:architecture` scans everything; `check:architecture:strict` passes `--strict` (exit 1 on any violation).
 
 - **Execution**:
   ```bash
@@ -46,6 +46,51 @@ Validates that architectural changes are synced with documentation and i18n file
   npm run check:docs
   ```
 
+### `check-repo-hygiene.mjs`
+
+Install-free prechecks: stray artifacts and keystores in git, conflict markers, JSON syntax, translation key parity, secrets and workflow rules. First CI job.
+
+- **Execution**:
+  ```bash
+  npm run check:hygiene
+  ```
+
+### `check-lint-budget.mjs`
+
+Per-file ESLint warning ratchet; baseline `lint-warning-baselines.json`. Lower it with `-- --update` ([coding-conventions](../docs/tech/coding-conventions.md#eslint-warning-budget)).
+
+- **Execution**:
+  ```bash
+  npm run check:lint-budget
+  ```
+
+### `check-deadcode.mjs`
+
+knip dead-code ratchet; baseline `deadcode-baselines.json`. Lower it with `-- --update` ([pipeline quality gates](../docs/tech/pipeline-quality-gates.md#dead-code)).
+
+- **Execution**:
+  ```bash
+  npm run check:deadcode
+  ```
+
+### `check-coverage.mjs`
+
+Line-coverage ratchet for `src/**/logic/`; baseline `coverage-baselines.json`. `-- --update` rewrites it from the last coverage run.
+
+- **Execution**:
+  ```bash
+  npm run test:coverage && npm run check:coverage
+  ```
+
+### `check-licences.mjs`
+
+Licence allow-list for the production dependencies of root, `server/` and `signaling/`, read from the lockfiles ([dependencies](../docs/tech/dependencies.md)). `--notice <dir> --out <file>` writes the third-party licence file.
+
+- **Execution**:
+  ```bash
+  npm run check:licences
+  ```
+
 ### `tts-compat/`
 
 Dev-only Tabletop Simulator compatibility harness (#682): tier per Workshop mod, converted/degraded/dropped objects, Lua API calls. Details: [tts-compat/README.md](tts-compat/README.md).
@@ -53,13 +98,14 @@ Dev-only Tabletop Simulator compatibility harness (#682): tier per Workshop mod,
 - **Execution**:
   ```bash
   node scripts/tts-compat/run.mjs --fixture
+  npm run test:tts-compat     # tests of the harness
   ```
 
 ---
 
 ### `changelog.mjs`
 
-Changelog and docs-log fragments (#593): `check`, `next-version`, `collect`, `collect-log`, `bump`, `release`, `notes`, `verify`. Pure logic in `lib/changelog.mjs` (tests: `lib/changelog.test.mjs`). Formats: [changelog.d/README.md](../changelog.d/README.md), [knowledge-base-maintenance.md §3](../docs/workflows/knowledge-base-maintenance.md#3-lifecycle).
+Changelog and docs-log fragments (#593): `check`, `next-version`, `collect`, `collect-log`, `bump`, `release`, `notes`, `verify`. Pure logic in `lib/changelog.mjs` (tests: `lib/changelog.test.mjs`; `npm run test:scripts` runs the tests in `lib/` and `pipeline/`). Formats: [changelog.d/README.md](../changelog.d/README.md), [knowledge-base-maintenance.md §3](../docs/workflows/knowledge-base-maintenance.md#3-lifecycle).
 
 - **Execution**:
   ```bash
@@ -91,7 +137,87 @@ Sums tokens and estimated list-price cost of a Claude Code session from its loca
 
 ---
 
-## 3. CI/CD Tooling (`scripts/pipeline/preview-comment.cjs` posts the Cloudflare preview comment)
+## 3. Manual tools and browser runs
+
+None of these is part of the CI gates.
+
+### `e2e/`
+
+Manual Playwright runs: multiplayer pairing, app update, offline hosting, room listener. Scripts and requirements: [e2e/README.md](e2e/README.md).
+
+- **Execution**:
+  ```bash
+  npm run e2e:multiplayer      # also e2e:app-update, e2e:offline-host, e2e:room-listener
+  ```
+
+### `perf/tabletop-800-widgets.mjs`
+
+Loads a tabletop with 800 widgets in the built app and measures frame times; see the header of the file for requirements.
+
+- **Execution**:
+  ```bash
+  npm run perf:tabletop
+  ```
+
+### `a11y-audit.cjs`
+
+axe-core (WCAG 2.x A/AA) over hub, settings and game start screens. Needs a running dev server and Playwright.
+
+- **Execution**:
+  ```bash
+  node scripts/a11y-audit.cjs [--base http://localhost:5173] [--json out.json]
+  ```
+
+### `measure-touch-targets.cjs`
+
+Lists interactive elements below the touch-target minimum ([DESIGN.md](../DESIGN.md)). Needs a running dev server and Playwright.
+
+- **Execution**:
+  ```bash
+  node scripts/measure-touch-targets.cjs [--min 48] [--width 360]
+  ```
+
+### `align-eval.mjs`
+
+Aligns a score with a recording outside the browser and prints the bar marks. Needs FFmpeg.
+
+- **Execution**:
+  ```bash
+  node scripts/align-eval.mjs <score> <audio> [truth.marks.json]
+  ```
+
+### `build-wordle-words.mjs`
+
+Regenerates the committed Wordle word lists in `src/games/wordle/data/` from Hunspell dictionaries.
+
+- **Execution**:
+  ```bash
+  npm run build:wordle-words
+  ```
+
+### `generate-vapid-keys.mjs`
+
+Prints a new Web Push key pair for the app's Cloudflare Worker. Run it on your own machine; never commit the values.
+
+- **Execution**:
+  ```bash
+  node scripts/generate-vapid-keys.mjs
+  ```
+
+---
+
+## 4. CI/CD Tooling
+
+`pipeline/` holds the CI helpers (preview comment, Android and APK checks, smoke tests).
+
+### `cleanup-cloudflare-previews.mjs`
+
+Deletes Cloudflare preview deployments (used by `cleanup-preview.yml`); does nothing without `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+
+- **Execution**:
+  ```bash
+  npm run cleanup:previews
+  ```
 
 ### `scaffold-game.mjs`
 
@@ -103,7 +229,7 @@ node scripts/scaffold-game.mjs --id=battle-ship --title="Schiffe versenken" --ti
 ```
 
 - Creates `src/games/<id>/`: `index.ts` (named export), `<Pascal>Game.tsx` (`usePageTitle` + `t()`), `hooks/use<Pascal>State.ts` (persisted through `storage` and a registered `STORAGE_KEYS` entry), `logic/types.ts`, `logic/<camel>Engine.ts`, `logic/<camel>Engine.test.ts` and `definition.tsx` (catalogue entry).
-- Patches by text insertion: `src/lib/storage.ts` (`<ID>_GAME_STATE`), `src/lib/catalog/entries.ts` (import and `ROUTE_GAMES` line) and `public/locales/{de,en}/translation.json` (`games.<id_with_underscores>.*`).
+- Patches by text insertion: `src/lib/storageKeys.ts` (`<ID>_GAME_STATE`), `src/lib/catalog/entries.ts` (import and `ROUTE_GAMES` line) and `public/locales/{de,en}/translation.json` (`games.<id_with_underscores>.*`).
 - `--icon` is a MUI icon base name (`@mui/icons-material/<Name>Rounded`); `--area` is an `AreaId`, `--modes` a comma list of catalogue `Mode`s (`party_room` is refused: it needs a `PartyGameType` and a room route, added by hand); `--dry-run` lists the files without writing. It aborts if an anchor in a patched file has moved.
 - The generated `definition.tsx` has no `settings`, `appProvider` or `party` field; see [game-catalog](../docs/tech/game-catalog.md#adding-a-party-game) for adding them.
 - Afterwards: replace the placeholder logic and UI, fix the `TODO` description, add the id to the hub list in `src/lib/catalog/catalog.test.ts`, add the game to [game-catalog](../docs/tech/game-catalog.md) and add a `changelog.d` fragment.

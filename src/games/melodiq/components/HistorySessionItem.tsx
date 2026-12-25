@@ -15,6 +15,8 @@ import MusicNoteIcon from '@mui/icons-material/MusicNoteRounded';
 import { type HistorySession } from '../hooks/useHistory';
 import { formatDate } from '../../../lib/utils/formatDate';
 import { PlayerAvatar } from '../../../components/common/PlayerAvatar';
+import { piecePalette } from '../../../lib/themeTokens';
+import { singerColor } from '../logic/singerColor';
 
 interface HistorySessionItemProps {
   session: HistorySession;
@@ -28,7 +30,7 @@ export const HistorySessionItem: React.FC<HistorySessionItemProps> = ({
   selected,
   onToggle,
 }) => {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <Accordion sx={{ mb: 1, bgcolor: 'action.disabledBackground', borderRadius: 2 }}>
       <AccordionSummary expandIcon={<ExpandMoreIcon />}>
@@ -47,10 +49,10 @@ export const HistorySessionItem: React.FC<HistorySessionItemProps> = ({
           </Avatar>
           <Box sx={{ flex: 1, minWidth: 0, mr: 2 }}>
             <Typography noWrap fontWeight="bold">
-              {session.song?.title || 'Unknown Song'}
+              {session.song?.title || t('melodiq.history_unknown_song')}
             </Typography>
             <Typography noWrap variant="body2" color="text.secondary">
-              {session.song?.artist || 'Unknown Artist'}
+              {session.song?.artist || t('melodiq.history_unknown_artist')}
             </Typography>
           </Box>
           <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
@@ -74,18 +76,24 @@ export const HistorySessionItem: React.FC<HistorySessionItemProps> = ({
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <PlayerAvatar
                 name={player.profile?.name}
-                color={player.profile ? `hsl(${player.profile.hue}, 80%, 40%)` : 'action.selected'}
+                color={player.profile ? singerColor(player.profile.hue) : 'action.selected'}
                 size={24}
-                sx={{ color: 'common.white', fontSize: '0.8rem', fontWeight: 'normal' }}
+                sx={{
+                  color: player.profile ? piecePalette.contrastText : 'text.primary',
+                  fontSize: '0.75rem',
+                  fontWeight: 'normal',
+                }}
               />
-              <Typography variant="body2">{player.profile?.name || 'Unknown Player'}</Typography>
+              <Typography variant="body2">
+                {player.profile?.name || t('melodiq.history_unknown_player')}
+              </Typography>
             </Box>
             <Typography
               variant="body2"
               fontWeight="bold"
               sx={{ fontVariantNumeric: 'tabular-nums' }}
             >
-              {player.score.toLocaleString()} pts
+              {t('melodiq.history_points', { score: player.score.toLocaleString(i18n.language) })}
             </Typography>
           </Box>
         ))}

@@ -8,8 +8,9 @@ generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-10-18
-  method: 'compared with server/src/config.ts, server/src/plugins/melodiq/services/separator.ts, vite.config.ts, db files'
+  by: claude-code
+  at: 2026-12-25T00:00:00Z
+  method: '2026-12-25: §3 and §4 against the IndexedDB names in src, imposter/logic/dbSeeder.ts and server/src/plugins/melodiq/services/{ytdlp,download}.ts; 2026-10-18: compared with server/src/config.ts, server/src/plugins/melodiq/services/separator.ts, vite.config.ts, db files'
 sources:
   - 'merged from: previous version of 2026-09-27'
 ---
@@ -57,9 +58,9 @@ To resolve this:
 1. Open your browser Developer Tools (F12).
 2. Go to the **Application** (Chrome/Edge) or **Storage** (Firefox) tab.
 3. Select **IndexedDB** in the sidebar.
-4. Locate the relevant database (`MelodiqDB`, `MelodiqNotesDB`, `ImposterDB`, `guessart-local`, `storyteller-local`, `galaxy_tabletop_db` — see [persistence §2](persistence.md#2-indexeddb-databases)).
+4. Locate the relevant database (`MelodiqDB`, `MelodiqNotesDB`, `ImposterDB`, `guessart-local`, `storyteller-local`, `galaxy_tabletop_db`, `lgg_device_keys` — see [persistence §2](persistence.md#2-indexeddb-databases)).
 5. Click **Delete Database**.
-6. Refresh the page to trigger the new seeder scripts and initialize the database with the updated schema.
+6. Refresh the page to create the database again with the updated schema (Imposter also seeds its words again, `src/games/imposter/logic/dbSeeder.ts`).
 
 ---
 
@@ -76,4 +77,4 @@ There is no `requirements.txt`. The server installs what it needs itself:
 ### Separation or download fails immediately
 
 - `ffmpeg` must be on `PATH` (`sudo apt-get install ffmpeg`, `sudo dnf install ffmpeg`, `brew install ffmpeg`).
-- `yt-dlp` is located or auto-installed by `services/download.ts`; if that fails, install it manually and restart the server.
+- `yt-dlp` is located or auto-installed by `ensureYtDlp` (`server/src/plugins/melodiq/services/ytdlp.ts`); if that fails, install it manually and restart the server.
