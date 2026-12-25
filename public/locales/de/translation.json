@@ -2790,6 +2790,7 @@
     "enable": "Server-Verbindung aktivieren",
     "token": "Sicherheitstoken",
     "token_placeholder": "Aus dem Fenster des Servers kopieren",
+    "copy_failed": "Kopieren nicht möglich: Der Browser blockiert die Zwischenablage.",
     "copy_link": "Verbindungslink kopieren",
     "setup": {
       "title": "Server automatisch aufsetzen",
@@ -2879,6 +2880,9 @@
       "qr_alt": "QR-Code",
       "error_unknown": "Unbekannter Fehler",
       "error_unknown_connection": "Unbekannter Verbindungsfehler",
+      "delete_confirm": "Schlüssel „{{name}}“ löschen? Geräte, die ihn nutzen, kommen nicht mehr auf den Server.",
+      "error_delete_failed": "API-Schlüssel konnte nicht gelöscht werden",
+      "error_qr_failed": "Der QR-Code konnte nicht erstellt werden",
       "error_create_failed": "API-Key konnte nicht erstellt werden",
       "error_update_failed": "Berechtigungen des API-Keys konnten nicht aktualisiert werden"
     },

@@ -12,7 +12,9 @@ import { EditKeyDialog } from './EditKeyDialog';
 import { QrCodeDialog } from './QrCodeDialog';
 import QRCode from 'qrcode';
 import { LoadingState } from '../../common/LoadingState';
-import { copyText } from '../../../hooks/useCopyToClipboard';
+import { useNotify } from '../../../hooks/notifyContextCore';
+import { useCopyConnectionLink } from '../useCopyConnectionLink';
+import { DeleteKeyDialog } from './DeleteKeyDialog';
 import { getHelperUrl, isHelperActive } from '../../../lib/companion/companionSettings';
 
 export const ServerAdminPanel: React.FC = () => {
@@ -22,6 +24,9 @@ export const ServerAdminPanel: React.FC = () => {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editKey, setEditKey] = useState<ApiKey | null>(null);
+  const [deleteCandidate, setDeleteCandidate] = useState<ApiKey | null>(null);
+  const notify = useNotify();
+  const copyConnectionLink = useCopyConnectionLink();
 
   const [qrOpen, setQrOpen] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState('');
@@ -45,7 +50,7 @@ export const ServerAdminPanel: React.FC = () => {
   };
 
   const copyLink = (key: ApiKey) => {
-    void copyText(generateConnectionLink(key));
+    void copyConnectionLink(generateConnectionLink(key));
   };
 
   const showQR = async (key: ApiKey) => {
@@ -57,7 +62,7 @@ export const ServerAdminPanel: React.FC = () => {
       setQrFullLink(link);
       setQrOpen(true);
     } catch {
-      console.error('Failed to generate QR code');
+      notify(t('server.admin.error_qr_failed'), 'error');
     }
   };
 
@@ -172,7 +177,7 @@ export const ServerAdminPanel: React.FC = () => {
             <ApiKeyTable
               apiKeys={apiKeys}
               onEdit={setEditKey}
-              onDelete={deleteKey}
+              onDelete={(id) => setDeleteCandidate(apiKeys.find((k) => k.id === id) ?? null)}
               onCopyLink={copyLink}
               onShowQR={showQR}
             />
@@ -186,6 +191,11 @@ export const ServerAdminPanel: React.FC = () => {
         onCreate={createKey}
       />
       <EditKeyDialog keyData={editKey} onClose={() => setEditKey(null)} onSave={updateKey} />
+      <DeleteKeyDialog
+        keyData={deleteCandidate}
+        onClose={() => setDeleteCandidate(null)}
+        onDelete={deleteKey}
+      />
       <QrCodeDialog
         open={qrOpen}
         onClose={() => setQrOpen(false)}

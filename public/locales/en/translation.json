@@ -2790,6 +2790,7 @@
     "enable": "Enable server connection",
     "token": "Security token",
     "token_placeholder": "Copy it from the server window",
+    "copy_failed": "Could not copy. The browser blocked the clipboard.",
     "copy_link": "Copy connection link",
     "setup": {
       "title": "Automatic server setup",
@@ -2879,6 +2880,9 @@
       "qr_alt": "QR code",
       "error_unknown": "Unknown error",
       "error_unknown_connection": "Unknown connection error",
+      "delete_confirm": "Delete the key “{{name}}”? Devices using it lose access to the server.",
+      "error_delete_failed": "Failed to delete API key",
+      "error_qr_failed": "Could not create the QR code",
       "error_create_failed": "Failed to create API key",
       "error_update_failed": "Failed to update API key permissions"
     },
