@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { searchUsdb } from '../services/usdb';
+import { searchUsdb, UsdbLoginRequired, UsdbUnavailable } from '../services/usdb';
 import {
   addDownloadJobs,
   getDownloadJobsList,
@@ -9,6 +9,7 @@ import {
 } from '../services/queueManager';
 import { ensureYtDlp, isYtDlpInstalled, spawnYtDlp, YtDlpMissingError } from '../services/ytdlp';
 import { readJsonObjectList } from '../../../utils/body';
+import { clampInt } from '../../../utils/helpers';
 import type { HonoEnv } from '../../../core/types';
 
 export const usdbRouter = new Hono<HonoEnv>();
@@ -35,10 +36,9 @@ usdbRouter.get('/api/usdb/search', async (c) => {
   try {
     if (q) {
       const queryStr = q.trim();
-      if (queryStr.includes('-')) {
-        const parts = queryStr.split('-');
-        const pArtist = parts[0].trim();
-        const pTitle = parts.slice(1).join('-').trim();
+      // "Artist - Title"; a hyphen inside a name ("a-ha", "AC-DC") separates nothing
+      const [, pArtist, pTitle] = /^(.+?)\s+-\s+(.+)$/.exec(queryStr) ?? [];
+      if (pArtist) {
         const results = await searchUsdb({ artist: pArtist, title: pTitle, limit, offset });
         return c.json(results);
       } else {
@@ -67,7 +67,7 @@ usdbRouter.get('/api/usdb/search', async (c) => {
       golden !== '1' &&
       sc !== '1'
     ) {
-      return c.json([]);
+      return c.json({ songs: [], totalResults: 0, totalPages: 0 });
     }
 
     const results = await searchUsdb({
@@ -88,7 +88,11 @@ usdbRouter.get('/api/usdb/search', async (c) => {
     return c.json(results);
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
-    return c.json({ error: msg }, 500);
+    // The app opens the USDB settings on this code; never tell it by the text.
+    if (e instanceof UsdbLoginRequired) {
+      return c.json({ error: msg, code: 'usdb_login_required' }, 409);
+    }
+    return c.json({ error: msg }, e instanceof UsdbUnavailable ? 502 : 500);
   }
 });
 
@@ -96,7 +100,7 @@ usdbRouter.get('/api/usdb/search', async (c) => {
 usdbRouter.post('/api/usdb/download', async (c) => {
   try {
     const mayInstallTools = c.get('isMasterToken') === true;
-    if (!mayInstallTools && !isYtDlpInstalled()) {
+    if (!mayInstallTools && !(await isYtDlpInstalled())) {
       return c.json({ error: new YtDlpMissingError().message }, 503);
     }
     const requests = await readJsonObjectList<DownloadJobRequest>(c);
@@ -162,10 +166,12 @@ usdbRouter.get('/api/youtube/search', async (c) => {
     const mockJob = { log: [], mayInstallTools: c.get('isMasterToken') === true };
     const ytBin = await ensureYtDlp(mockJob);
 
-    const searchLimit = parseInt(c.req.query('limit') || '5', 10) || 5;
+    // yt-dlp asks YouTube once per result
+    const searchLimit = clampInt(c.req.query('limit'), 5, 1, 25);
     const ytOut = await spawnYtDlp(ytBin, [
       '--dump-json',
       '--no-playlist',
+      '--',
       `ytsearch${searchLimit}:${query}`,
     ]);
 

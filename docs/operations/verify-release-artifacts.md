@@ -57,10 +57,13 @@ The tag is only an example; use the tag you pull (`base`, `full`, `1.3`, …). T
 
 ## SBOMs
 
-Every release carries CycloneDX SBOMs of the production dependencies, one per npm project:
+Every release carries CycloneDX SBOMs of the production dependencies, one per npm project and one for the Go room listener:
 
 - `nexumia-sbom.cdx.json` — web app and Android app (root `package-lock.json`)
 - `nexumia-server-sbom.cdx.json` — companion server (`server/package-lock.json`)
 - `nexumia-signaling-sbom.cdx.json` — signaling tracker (`signaling/package-lock.json`)
+- `nexumia-listener-sbom.cdx.json` — Go room listener (`listener/go.mod`)
+
+The Docker images carry their own SPDX SBOM, attached by BuildKit: `docker buildx imagetools inspect nexumia/nexumia-server:latest --format '{{ json .SBOM }}'`.
 
 Feed them to a scanner, e.g. `grype sbom:nexumia-server-sbom.cdx.json`.

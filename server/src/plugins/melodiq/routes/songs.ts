@@ -1,11 +1,12 @@
-import { Hono, type Context } from 'hono';
+import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serverConfig } from '../../../config';
 import { readJsonObject } from '../../../utils/body';
-import { isInsideDir, resolveSecurePath } from '../../../utils/helpers';
+import { clampInt, isInsideDir, resolveSecurePath } from '../../../utils/helpers';
 import {
+  getScanState,
   getSongCache,
   isScanning,
   scanSongs,
@@ -20,7 +21,7 @@ import { findSongById } from '../services/songIds';
 import { updateSongTxt, writeSongTxt } from '../services/songTxtFile';
 import { setHeaders } from '../services/ultrastarTxt';
 import type { HonoEnv, Song, ClientSong } from '../../../core/types';
-import { getRequestToken, hasPermission } from '../../../core/auth';
+import { describeCaller, getRequestToken, hasPermission } from '../../../core/auth';
 
 export const songsRouter = new Hono<HonoEnv>();
 
@@ -43,7 +44,16 @@ export const toClientSong = (s: Song, token: string): ClientSong => {
     return `/media?${query}${version === undefined ? '' : `&v=${version}`}`;
   };
 
-  const { folderScores, folder, recordings, labels, partSettings, mediaVersions, searchString, ...rest } = s;
+  const {
+    folderScores,
+    folder,
+    recordings,
+    labels,
+    partSettings,
+    mediaVersions,
+    searchString,
+    ...rest
+  } = s;
   void folder;
   void searchString;
   void mediaVersions;
@@ -81,8 +91,8 @@ const withoutTxt = ({ txtContent, ...song }: ClientSong) => ({
 // music only, #568) are left out unless `?all=1` (Melodiq Notes) asks for them.
 // `?txt=0` leaves the `.txt` out of each song; app versions before #1446 rely on it being there.
 songsRouter.get('/api/songs', async (c) => {
-  const page = parseInt(c.req.query('page') || '1', 10) || 1;
-  const limit = parseInt(c.req.query('limit') || '10000', 10) || 10000;
+  const page = clampInt(c.req.query('page'), 1, 1, Number.MAX_SAFE_INTEGER);
+  const limit = clampInt(c.req.query('limit'), 10000, 1, 10000);
   const search = (c.req.query('search') || '').trim().toLowerCase();
   const all = c.req.query('all') === '1';
 
@@ -256,25 +266,5 @@ songsRouter.post('/api/songs/refresh', (c) => {
   return c.json({ message: 'Scan started' });
 });
 
-// GET /api/status & GET /api/auth/me — Server scan status & capability check
-const getScanStatusHandler = (c: Context<HonoEnv>) => {
-  const isMaster = c.get('isMasterToken');
-  const apiKey = c.get('apiKey');
-  const isAdmin = Boolean(isMaster || (apiKey && apiKey.allowManagement));
-  const allowSongDeletion = Boolean(isMaster || (apiKey && apiKey.allowSongDeletion));
-
-  return c.json({
-    scanning: isScanning(),
-    count: getSongCache().length,
-    authenticated: true,
-    isAdmin,
-    allowManagement: isAdmin,
-    allowSongDeletion,
-    allowSongEditing: hasPermission(c, 'allowSongEditing'),
-    role: isAdmin ? 'admin' : 'guest',
-    name: apiKey ? apiKey.name : 'Master',
-  });
-};
-
-songsRouter.get('/api/status', getScanStatusHandler);
-songsRouter.get('/api/auth/me', getScanStatusHandler);
+// GET /api/status — Server scan status & capability check
+songsRouter.get('/api/status', (c) => c.json({ ...getScanState(), ...describeCaller(c) }));

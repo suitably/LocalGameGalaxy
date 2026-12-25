@@ -3,21 +3,8 @@ import { KEEP_WAITING_MS, MAX_WAITING, OfflineOutbox, type OutboxMessage } from 
 
 type Message = OutboxMessage & { n: number };
 
-const message = (n: number, slot: string | null = null, channelId = 'ch') => ({
-  n,
-  slot,
-  channelId,
-  resolve: vi.fn(),
-});
+const message = (n: number, slot: string | null = null) => ({ n, slot, resolve: vi.fn() });
 const numbers = (messages: Message[]) => messages.map(({ n }) => n);
-/** The channels named by one `tellMissed`. */
-const missedOf = (outbox: OfflineOutbox<Message>) => {
-  const channels: string[] = [];
-  const stop = outbox.onMissed((channelId) => channels.push(channelId));
-  outbox.tellMissed();
-  stop();
-  return channels;
-};
 
 describe('OfflineOutbox', () => {
   beforeEach(() => void vi.useFakeTimers());
@@ -31,22 +18,22 @@ describe('OfflineOutbox', () => {
     vi.advanceTimersByTime(3_600_000);
     expect(newest.resolve).toHaveBeenCalledWith(false);
     expect(numbers(outbox.takeAll())).toEqual([2, 3]);
-    expect(missedOf(outbox)).toEqual([]);
+    expect(outbox.takeDropped()).toBe(false);
     expect(outbox.takeAll()).toEqual([]);
   });
 
-  it('drops other messages after a short time and names their channel once', () => {
+  it('drops other messages after a short time and says so once', () => {
     const outbox = new OfflineOutbox<Message>();
-    const old = message(1, null, 'x');
+    const old = message(1);
     outbox.add(old);
     vi.advanceTimersByTime(KEEP_WAITING_MS - 1);
-    outbox.add(message(2, null, 'y'));
+    outbox.add(message(2));
     expect(old.resolve).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(old.resolve).toHaveBeenCalledWith(false);
     expect(numbers(outbox.takeAll())).toEqual([2]);
-    expect(missedOf(outbox)).toEqual(['x']);
-    expect(missedOf(outbox)).toEqual([]);
+    expect(outbox.takeDropped()).toBe(true);
+    expect(outbox.takeDropped()).toBe(false);
   });
 
   it('drops the oldest when too many wait, but no message with a slot', () => {
@@ -56,7 +43,7 @@ describe('OfflineOutbox', () => {
     const left = numbers(outbox.takeAll());
     expect(left).toHaveLength(MAX_WAITING + 1);
     expect(left.slice(0, 2)).toEqual([-1, 2]);
-    expect(missedOf(outbox)).toEqual(['ch']);
+    expect(outbox.takeDropped()).toBe(true);
   });
 
   it('does not send old messages of a phone that slept, whose timers are late', () => {

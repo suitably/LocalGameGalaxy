@@ -18,7 +18,7 @@ import type {
   MelodiqProfile,
   MelodiqRosterMember,
 } from '../types';
-import { notifyCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
+import { notifyServerConnectionChanged } from '../../../lib/companion/companionSettingsEvents';
 import { normalizeServerUrl } from '../../../lib/url/safeUrl';
 import {
   getHelperToken,
@@ -172,7 +172,7 @@ export const usePhoneClientMessages = ({
             // the host's address (#1389). Here the requests run on the host either way.
             if (!getHelperToken()) setHelperUrl(helperUrl);
             setHelperActive(true);
-            notifyCompanionSettingsChanged();
+            notifyServerConnectionChanged();
           }
           break;
         }

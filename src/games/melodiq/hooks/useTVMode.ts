@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef, type RefObject } from 'react';
 import { inviteOrigin } from '../../../lib/inviteOrigin';
-import { STORAGE_KEYS } from '../../../lib/storage';
+import { activeTrackerUrlsFromStorage } from '../../../lib/webrtc/storedTrackers';
 import { getHelperToken, getHelperUrl } from '../../../lib/companion/companionSettings';
 import type { Song, SongMeta } from '../db';
 import { withAbsoluteMediaUrls } from '../logic/tvMediaTransfer';
@@ -11,7 +11,6 @@ import { useMelodiqQrInvite } from './useMelodiqInvite';
 import { useTvScreenClients } from './useTvScreenClients';
 import type { TvRemoteCommand } from '../logic/tvCommands';
 import { COMPANION_SETTINGS_EVENT } from '../../../lib/companion/companionSettingsEvents';
-import { readStringList } from '../logic/persistedState';
 
 export interface TVEvent {
   type: string;
@@ -84,7 +83,7 @@ export const useTVMode = (sessionInfo?: TVModeOptions) => {
   const getLatestSessionInfo = useCallback(() => {
     const currentTrackers = sessionInfoRef.current?.activeTrackerUrls?.length
       ? sessionInfoRef.current.activeTrackerUrls
-      : readStringList(STORAGE_KEYS.MELODIQ_TRACKER_URLS);
+      : activeTrackerUrlsFromStorage('melodiq');
     return {
       partyId: sessionInfoRef.current?.partyId || '',
       trackerUrls: currentTrackers,

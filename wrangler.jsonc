@@ -18,5 +18,10 @@
         "bindings": [{ "name": "DRAW_POTS", "class_name": "DrawPotObject" }]
     },
     "migrations": [{ "tag": "v1-draw-pots", "new_sqlite_classes": ["DrawPotObject"] }],
+    // GET /api/turn per client (cloudflare/turn.ts). Counted per Cloudflare location. A whole party
+    // on one Wi-Fi shares one address, so this must stay above the number of its phones.
+    "ratelimits": [
+        { "name": "TURN_RATE_LIMITER", "namespace_id": "1778", "simple": { "limit": 30, "period": 60 } }
+    ],
     "previews": {}
 }

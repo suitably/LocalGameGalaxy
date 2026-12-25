@@ -15,6 +15,10 @@ export interface HelperConfig {
   enabled: boolean;
 }
 
+/** The server notes the page a download took audio and video from in the song's `source`. */
+const isOneDownload = (rawSource: unknown): boolean =>
+  Boolean((rawSource as { youtubeUrl?: unknown } | null | undefined)?.youtubeUrl);
+
 export const getHelperConfig = (): HelperConfig => ({
   url: storage.get(STORAGE_KEYS.HELPER_URL, 'http://localhost:3000'),
   token: storage.get(STORAGE_KEYS.HELPER_TOKEN, ''),
@@ -126,6 +130,7 @@ export function processServerSongs(
       duration: parsedDuration,
       edition: typeof s.edition === 'string' ? s.edition : undefined,
       album: typeof s.album === 'string' ? s.album : undefined,
+      isOneDownload: isOneDownload(s.source) || s.isOneDownload === true || undefined,
       hasCover: typeof s.hasCover === 'boolean' ? s.hasCover : Boolean(coverUrl || coverThumbnail),
       hasVideo: typeof s.hasVideo === 'boolean' ? s.hasVideo : Boolean(rawVideo || ytId),
       usdbId: usdbIdOf(s),
@@ -174,6 +179,9 @@ export async function saveServerSongsToCache(helperUrl: string, songs: unknown[]
   }
 }
 
+const hasSongId = (song: unknown): song is Record<string, unknown> =>
+  typeof song === 'object' && song !== null && 'id' in song;
+
 /**
  * Fetches fresh songs list from server: karaoke songs and, since #604, songs with sheet music only
  * (`?all=1`; folders with neither are left out). Without `.txt` texts (`txt=0`, #1446), which
@@ -181,7 +189,9 @@ export async function saveServerSongsToCache(helperUrl: string, songs: unknown[]
  */
 export async function fetchServerSongs(): Promise<Record<string, unknown>[]> {
   const data = await melodiqFetch('/api/songs?all=1&txt=0');
-  return Array.isArray(data) ? data.filter(isSingableServerSong) : [];
+  // Anything else is no song list; taken as an empty one it would replace the stored list
+  if (!Array.isArray(data)) throw new Error('Unexpected song list from the server');
+  return data.filter(hasSongId).filter(isSingableServerSong);
 }
 
 /**
@@ -190,15 +200,16 @@ export async function fetchServerSongs(): Promise<Record<string, unknown>[]> {
  */
 export async function fetchServerSongDetails(id: string): Promise<Song | undefined> {
   try {
-    const res = await melodiqFetch(`/api/songs/${id}`);
+    const res = await melodiqFetch<Record<string, unknown> | null>(`/api/songs/${id}`);
     if (res) {
       const ytId = typeof res.video === 'string' ? getYouTubeVideoId(res.video) : null;
       const finalVideo = ytId ? `https://www.youtube.com/watch?v=${ytId}` : res.video;
       return {
         ...res,
         source: 'server',
+        isOneDownload: isOneDownload(res.source),
         video: finalVideo,
-      } as Song;
+      } as unknown as Song;
     }
   } catch (e) {
     if (e instanceof PhoneHostDisconnectedError) throw e;

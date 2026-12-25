@@ -5,7 +5,8 @@
  * connected TV once it sent `TV_READY` (or `PONG`) and until it leaves the party or the host
  * disconnects the TV. `send` reaches every ready screen; `onMessage` gets what screens send.
  * The song on the TV is remembered: a screen that joins or reloads during it gets it at the
- * host's position (after the song's local files, `useTvScreenMedia.ts`), and of several
+ * host's position (after the song's local files, `useTvScreenMedia.ts`). Without a song it gets
+ * `STOP_SONG`: it may have missed the end of one while its link was down (#1470). Of several
  * `SONG_ENDED` reports only the first one counts. The party room's invite goes only to screens
  * that showed the host's pass (`logic/screenPass.ts`): the party code alone does not open the room.
  */
@@ -15,10 +16,16 @@ import { isScreenPeer } from '../../../lib/webrtc/logic/screenPeer';
 import { encodeTvScreenFrames, TvScreenFrameReader } from '../logic/tvScreen';
 import { hasScreenPass } from '../logic/screenPass';
 import type { TvControlMessage } from '../logic/syncChannels';
+import { parseTvRemoteCommand } from '../logic/tvCommands';
 import type { Song, SongMeta } from '../db';
 import { useTvScreenMedia } from './useTvScreenMedia';
 
 const READY_TYPES = new Set(['TV_READY', 'PONG']);
+
+/** The message takes the song off the TV: `STOP_SONG`, or `NEXT` with nothing left to play. */
+const endsTvSong = ({ type, payload }: TvControlMessage) =>
+  type === 'STOP_SONG' ||
+  (type === 'REMOTE_COMMAND' && parseTvRemoteCommand(payload)?.command === 'NEXT');
 
 /** The host session's playback position (`usePlaybackReporting.ts`). */
 const currentHostTime = () =>
@@ -63,7 +70,7 @@ export function useTvScreenClients(onMessage: (type: string, payload?: unknown) 
       if (message.type === 'PLAY_SONG') {
         const payload = message.payload as Record<string, unknown> | undefined;
         songRef.current = payload?.songData ? payload : null;
-      } else if (message.type === 'STOP_SONG') {
+      } else if (endsTvSong(message)) {
         songRef.current = null;
       }
       if (!manager || peerIds.length === 0) return;
@@ -115,15 +122,18 @@ export function useTvScreenClients(onMessage: (type: string, payload?: unknown) 
         if (!songRef.current) return; // another TV reported it first
         songRef.current = null;
       }
-      if (READY_TYPES.has(message.type)) {
+      const isReady = READY_TYPES.has(message.type);
+      if (isReady) {
         if (hasScreenPass(message.payload)) invitedRef.current.add(peerId);
         else invitedRef.current.delete(peerId);
       }
-      const joined = READY_TYPES.has(message.type) && !readyIdsRef.current.includes(peerId);
+      const joined = isReady && !readyIdsRef.current.includes(peerId);
       if (joined) setReadyIds([...readyIdsRef.current, peerId]);
       onMessageRef.current(message.type, message.payload);
       const song = songRef.current;
-      if (joined && song) {
+      if (isReady && !song) {
+        send({ type: 'STOP_SONG' }, [peerId]);
+      } else if (joined && song) {
         void catchUp(peerId, song.songId).then((delivered) => {
           if (!delivered || songRef.current !== song) return; // the song ended or changed
           send({ type: 'PLAY_SONG', payload: { ...song, currentTime: currentHostTime() } }, [

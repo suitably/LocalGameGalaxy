@@ -206,7 +206,7 @@ export interface DieWidget extends BaseWidget {
 
 export interface SeatWidget extends BaseWidget {
   type: 'seat';
-  index: number;
+  index: number; // 0-based like `ownerSeat`
   color: string;
   player?: string;
   hand?: string;

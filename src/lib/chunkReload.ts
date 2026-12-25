@@ -1,6 +1,7 @@
 /**
  * Recovery from failed lazy chunk loads after a new deploy (old index, new chunk hashes).
  * One automatic reload per window; a repeated failure shows the "new version" message instead.
+ * Without a connection nothing reloads: the browser's error page would replace the running app (#1718).
  */
 
 import { sessionStorageSafe, STORAGE_KEYS } from './storage';
@@ -42,8 +43,12 @@ function readLastReload(): number | null {
   return raw ? Number(raw) : null;
 }
 
+/** True when the browser knows that there is no connection. */
+export const isOffline = (): boolean => navigator.onLine === false;
+
 /** Reloads once if the guard allows it; returns whether a reload was triggered. */
 export function reloadOnceForChunkError(now: number = Date.now()): boolean {
+  if (isOffline()) return false;
   if (!shouldAutoReload(readLastReload(), now)) return false;
   // Not stored (storage full or blocked): the next page would reload again, without end.
   if (!sessionStorageSafe.set(STORAGE_KEYS.CHUNK_RELOAD_AT, String(now))) return false;

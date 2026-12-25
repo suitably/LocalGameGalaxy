@@ -69,7 +69,6 @@ export const HintWordSlots: React.FC<HintWordSlotsProps> = ({ mask, guess, onRem
                 'box-shadow',
                 'transform',
               ]),
-              boxShadow: slot ? 2 : 0,
             }}
           >
             {slot?.letter ?? '_'}
