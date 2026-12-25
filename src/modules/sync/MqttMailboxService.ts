@@ -19,6 +19,7 @@ import LZString from 'lz-string';
 import { decryptPayload, encryptPayload, parseEncryptedEnvelope } from './roomCrypto';
 import { getRoomKey } from './roomKeys';
 import { RecentMessages } from './recentMessages';
+import { KeyedQueue } from '../../lib/keyedQueue';
 import { BASE36_ALPHABET, localId, randomString } from '../../lib/secureRandom';
 
 export const DEFAULT_BROKER_URLS = [
@@ -82,6 +83,8 @@ export class MqttMailboxService<T> {
   private readonly keyFor: (channelId: string) => string | null;
   private readonly retainFor: (payload: T) => boolean;
   private lockedListeners: Set<(channelId: string) => void> = new Set();
+  /** Handles the messages of a topic one after the other, from all brokers together (#1489). */
+  private readonly receiveQueue = new KeyedQueue();
   /** Keeps encryption (async) in publish order. */
   private sealQueue: Promise<unknown> = Promise.resolve();
   /** Since when no broker is connected (`null`: connected, or not trying yet). */
@@ -151,7 +154,7 @@ export class MqttMailboxService<T> {
       console.warn(`[MqttMailbox:${this.topicPrefix}] Broker error (${brokerUrl}):`, err);
     });
 
-    client.on('message', async (topic, message) => {
+    const handle = async (topic: string, message: Buffer) => {
       if (!message || message.length === 0) return;
 
       const channelId = this.getChannelIdFromTopic(topic);
@@ -206,7 +209,11 @@ export class MqttMailboxService<T> {
       } catch (err) {
         console.warn(`[MqttMailbox:${this.topicPrefix}] Failed to parse message:`, err);
       }
-    });
+    };
+    // Decryption and listeners are async, and mqtt.js does not wait for either.
+    client.on('message', (topic, message) =>
+      this.receiveQueue.run(topic, () => handle(topic, message)),
+    );
 
     return link;
   }
@@ -247,18 +254,13 @@ export class MqttMailboxService<T> {
   /** Called when an encrypted message arrives on a channel this device has no key for. */
   public onLockedChannel(listener: (channelId: string) => void): () => void {
     this.lockedListeners.add(listener);
-    return () => {
-      this.lockedListeners.delete(listener);
-    };
+    return () => void this.lockedListeners.delete(listener);
   }
 
   public subscribe(channelId: string, listener: MessageListener<T>): () => void {
     this.subscribedChannels.add(channelId);
 
-    if (!this.listeners.has(channelId)) {
-      this.listeners.set(channelId, new Set());
-    }
-    this.listeners.get(channelId)!.add(listener);
+    this.listeners.set(channelId, (this.listeners.get(channelId) ?? new Set()).add(listener));
 
     this.getLinks();
     for (const { client } of this.connectedLinks()) {
@@ -282,9 +284,7 @@ export class MqttMailboxService<T> {
 
   public subscribeGlobal(listener: MessageListener<T>): () => void {
     this.globalListeners.add(listener);
-    return () => {
-      this.globalListeners.delete(listener);
-    };
+    return () => void this.globalListeners.delete(listener);
   }
 
   public syncSubscribedChannels(channelIds: string[]): void {
@@ -380,6 +380,7 @@ export class MqttMailboxService<T> {
     this.links = null;
     this.waiting = [];
     this.recent.clear();
+    this.receiveQueue.clear();
     this.subscribedChannels.clear();
     this.listeners.clear();
     this.globalListeners.clear();
