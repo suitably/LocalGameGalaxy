@@ -11,7 +11,6 @@ import {
   stringToInfoHash as partyIdToInfoHash,
   type WireMessage,
 } from './trackerProtocol';
-import type { PeerIdentity } from './peerRegistry';
 import { applyPeerIdentity } from './logic/peerIdentity';
 import { HostHeartbeat } from './logic/hostHeartbeat';
 import { runMessageHandler } from './logic/messageHandlers';
@@ -408,8 +407,8 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
     });
   }
 
-  private applyIdentity(remotePeer: T, identity: PeerIdentity, source: 'tracker' | 'WebRTC'): void {
-    const replaced = applyPeerIdentity(this.peers, remotePeer, identity, source, this.callbacks);
+  private applyIdentity(remotePeer: T, message: WireMessage, source: 'tracker' | 'WebRTC'): void {
+    const replaced = applyPeerIdentity(this.peers, remotePeer, message, source, this.callbacks);
     // Their later 'close' finds them gone from `peers`, so `removePeer` would not forget them
     for (const peerId of replaced) this.heartbeat.forget(peerId);
   }

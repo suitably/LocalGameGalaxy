@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { applyPeerIdentity } from './peerIdentity';
 import type { RemotePeerBase } from '../hostManagerTypes';
+import type { WireMessage } from '../trackerProtocol';
 
 const makePeer = (peerId: string, extra: Partial<RemotePeerBase> = {}) =>
   ({
@@ -30,6 +31,17 @@ describe('applyPeerIdentity', () => {
     const peer = makePeer('a');
     applyPeerIdentity(new Map([['a', peer]]), peer, { hue: 1 }, 'tracker');
     expect(peer.name).toBe('Phone a');
+  });
+
+  it('stores nothing of a malformed identity', () => {
+    const peer = makePeer('a');
+    const onPeerUpdated = vi.fn();
+    const malformed: unknown = { type: 'identify', name: { a: 1 }, hue: 'x', deviceId: [1] };
+    applyPeerIdentity(new Map([['a', peer]]), peer, malformed as WireMessage, 'WebRTC', {
+      onPeerUpdated,
+    });
+    expect(peer).toMatchObject({ name: 'Phone a', hue: undefined, deviceId: undefined });
+    expect(onPeerUpdated).toHaveBeenCalledWith('a', 'Phone a', undefined, 'conn-a', undefined);
   });
 
   it('destroys and removes earlier peers of the same device', () => {
