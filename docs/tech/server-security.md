@@ -68,7 +68,7 @@ Every authenticated API request from the SPA to the server must include a **Bear
 Authorization: Bearer <token>
 ```
 
-The token is stored in `config.json` and loaded at server startup via `server/src/config.ts`. The SPA gets a token from the one-time pairing link (§3a), the setup wizard's pre-configured `config.json`, or manual input and keeps it in `localStorage` (`STORAGE_KEYS.HELPER_TOKEN`) until changed.
+The token is stored in `config.json` and loaded at server startup via `server/src/config.ts`. The server creates it itself (`crypto.randomBytes`) when neither the file nor the environment has one; the quick installers write a token only when `TOKEN` is set (#1739). A new `config.json` has mode 0600, an existing one keeps its mode (#1738); on Windows it gets the folder's permissions. The SPA gets a token from the one-time pairing link (§3a), the setup wizard's pre-configured `config.json`, or manual input and keeps it in `localStorage` (`STORAGE_KEYS.HELPER_TOKEN`) until changed.
 
 **Token validation middleware** (`server/src/core/auth.ts`, re-exported by `server/src/plugins/melodiq/middleware/auth.ts`):
 
