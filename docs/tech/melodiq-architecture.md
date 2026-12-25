@@ -9,8 +9,8 @@ generated:
   at: 2026-09-27T10:00:00Z
   by: previous-agent
 verified:
-  at: 2026-12-15
-  method: '2026-12-15: §2.13 phone covers and §2.15 idempotent play/pause (#1025) written from code; 2026-12-14: §2.13 `queue.add_next`, `nowPlaying` note and naming checked with grep; 2026-12-11: merged with the one-path singers refactor (#980), singer paragraphs rewritten from code; §2.1, §2.2, §2.12, §2.13, §3 updated for the consistency cleanup (singers, settings, session results, library), symbols resolved with grep; 2026-11-22: §2.16 table checked against event names in logic/ and hooks (#820); §2.12 written from code (#636); §2.11 written from code (#604); 2026-11-14: §2.9 / §2.10 written from code and measurements; rest 2026-10-18 audit: paths, links and identifiers resolved against code, content spot-checked; prose not re-verified line by line'
+  at: 2026-12-25
+  method: '2026-12-25: §2.1 settings files and §3 against MelodiqGame.tsx and components/PlaybackManager.tsx; 2026-12-15: §2.13 phone covers and §2.15 idempotent play/pause (#1025) written from code; 2026-12-14: §2.13 `queue.add_next`, `nowPlaying` note and naming checked with grep; 2026-12-11: merged with the one-path singers refactor (#980), singer paragraphs rewritten from code; §2.1, §2.2, §2.12, §2.13, §3 updated for the consistency cleanup (singers, settings, session results, library), symbols resolved with grep; 2026-11-22: §2.16 table checked against event names in logic/ and hooks (#820); §2.12 written from code (#636); §2.11 written from code (#604); 2026-11-14: §2.9 / §2.10 written from code and measurements; rest 2026-10-18 audit: paths, links and identifiers resolved against code, content spot-checked; prose not re-verified line by line'
 ---
 
 # Melodiq Architecture
@@ -34,7 +34,7 @@ Melodiq follows a strict separation of concerns, divided into domains:
 
 ### 2.1 State & Global Context
 
-- `SettingsContext.tsx` & `useSettings.ts`: Manages user preferences (mic latency, theme). The UI is the registered settings sections in `settings/` (`MelodiqProfilesSection`, `MelodiqGameplaySection` for the host, `MelodiqClientSection` for phones), shown in the header gear's settings sheet and on `/settings/games/melodiq`; microphones are app scope (`/settings/audio`). A setup link (`?helperUrl=…&token=…` or `apiKey`) is applied by `helperSetupUrl.ts`: the first render already has the helper URL, a mount effect stores it, cleans the address bar and fires `melodiq_settings_updated`. A scanned host code with such a setup goes the same way (`logic/scannedLink.ts`).
+- `hooks/SettingsContext.tsx` & `useMelodiqSettings` (`hooks/settingsContextCore.ts`): Manages user preferences (mic latency, theme). The UI is the registered settings sections in `settings/` (`MelodiqProfilesSection`, `MelodiqGameplaySection` for the host, `MelodiqClientSection` for phones), shown in the header gear's settings sheet and on `/settings/games/melodiq`; microphones are app scope (`/settings/audio`). A setup link (`?helperUrl=…&token=…` or `apiKey`) is applied by `helperSetupUrl.ts`: the first render already has the helper URL, a mount effect stores it, cleans the address bar and fires `melodiq_settings_updated`. A scanned host code with such a setup goes the same way (`logic/scannedLink.ts`).
 - Settings storage: `hooks/settingsStorage.ts` is one descriptor table (key, default, validation per setting; the stored format is unchanged). Reset keeps `helperUrl` / `enableHelper`. The unused `defaultSongClickAction` setting and its storage key are gone, and so is `saveSettings`.
 - Roles and profiles: a phone's role is read through `logic/clientRoles.ts` (`components/useStoredRoles.ts` is gone). `useProfiles()` (`hooks/useProfiles.ts`) is profile CRUD only and takes no arguments; corrupt stored profiles, roles or session fall back to defaults instead of throwing. `STORAGE_KEYS.ACTIVE_SESSION` holds the last singers (see §3): written only by `useSongParticipants` (host, whenever the playing song's list is set or changed) and pruned by `useProfiles.deleteProfile`; read through `loadStartingSingers()` (`logic/lastSingers.ts`) by `queueItems.ts`, `useSongParticipants`, `sessionRoster.ts` and `useSessionScoringController`.
 - `queueContext.ts` / `QueueProvider.tsx`: the `useQueue` selector and `QueueProvider`, which picks the host, phone or TV queue provider by role (§2.13); the host state is synced across tabs with `BroadcastChannel`. Queue entries are built in `hooks/queueItems.ts`.
@@ -264,17 +264,10 @@ Still direct WebRTC data channel messages (not room events, #813 decision 7): `i
 > [!NOTE]
 > **TV path and state stream (maintainer decision 2026-12-15):** only the network screen stays (§2.3); the popup TV window and the Cast path go, and every display renders from `logic/hostStateStream.ts` (done, PRs 1–3b). PR plan: [tasks/melodiq-simplify-tv-and-state.md](../tasks/melodiq-simplify-tv-and-state.md). All PRs of the plan are done (including the thin-hook merges, PRs 4a–4c).
 
-To ensure Melodiq aligns perfectly with the SOLID principles outlined in the main architecture doc, the following areas are targeted for future refactoring:
+Current split of the two former God components (both within the 250-line budget, so no split is planned):
 
-> [!WARNING]
-> **God Component `MelodiqGame.tsx`**
-> Currently, `MelodiqGame.tsx` acts as a God component. It handles the Host UI (Queue, Search, Dialogs), Phone Client injection (`isGuest`, from `can(clientRole, 'request_song')`), and overarching state.
-> **Goal**: Split into `HostEngine.tsx` and `ClientEngine.tsx` at the router level. `MelodiqGame.tsx` should solely be a router/role-selector.
-
-> [!WARNING]
-> **Mixed Responsibilities in `PlaybackManager.tsx`**
-> This component renders the `MelodiqSession`, renders the `MiniPlayer`, and manages `audio` state.
-> **Goal**: Extract the complex React logic into a `usePlaybackManager.ts` custom hook, leaving `PlaybackManager.tsx` as a pure Presentational Container.
+- `MelodiqGame.tsx`: picks the provider tree by role (`?role=client` mounts `PhoneClientEngine.tsx`, otherwise the host providers and `HostRoomBridge`); its `MelodiqGameContent` wires the host and phone screens (home, sub views, queue drawer, song dialogs, `PlaybackManager`) to the hooks.
+- `components/PlaybackManager.tsx`: renders `PersistentSessionLayer` and `MiniPlayer` and connects them to the playback hooks (`useHostStateStream`, `usePlaybackReporting`, `useRestoredResume`, `useHostRemoteCommands`, `useMelodiqBackgroundPlayer`, `miniPlayerNext.ts`, `miniPlayerToggle.ts`).
 
 > [!NOTE]
 > **Open points found in the consistency cleanup**
