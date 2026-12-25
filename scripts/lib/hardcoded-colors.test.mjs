@@ -45,10 +45,9 @@ test('isColorCheckedFile applies to non-exempt src tsx files only', () => {
   assert.equal(isColorCheckedFile('server/src/a.tsx'), false);
 });
 
-describe('hsl()', () => {
-  it('counts literal and interpolated hsl calls', () => {
-    expect(
-      countHardcodedColors('const a = `hsl(${hue}, 80%, 40%)`; const b = "hsla(1,2%,3%,0.5)";'),
-    ).toBe(2);
-  });
+test('counts literal and interpolated hsl() calls', () => {
+  assert.equal(
+    countHardcodedColors('const a = `hsl(${hue}, 80%, 40%)`; const b = "hsla(1,2%,3%,0.5)";'),
+    2,
+  );
 });
