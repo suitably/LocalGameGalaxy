@@ -2,7 +2,9 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { EventEmitter } = require('node:events');
 
-const { CloudflareTunnel } = require('../dist/core/tunnel.js');
+const { cloudflareTunnel } = require('../dist/core/tunnel.js');
+
+const CloudflareTunnel = cloudflareTunnel.constructor;
 
 const until = async (condition) => {
   for (const end = Date.now() + 3000; !condition();) {
