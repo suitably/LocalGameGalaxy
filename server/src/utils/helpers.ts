@@ -84,3 +84,14 @@ export const resolveSecureTarget = (target: string, allowedDirs: string[]): stri
   if (!isInsideDir(existing, dir)) return safePath; // `dir` itself is missing
   return resolveSecurePath(existing, allowedDirs) ? safePath : null;
 };
+
+/** A whole number from a query string within `min` and `max`; `fallback` when it is none. */
+export const clampInt = (
+  raw: string | undefined,
+  fallback: number,
+  min: number,
+  max: number,
+): number => {
+  const parsed = parseInt(raw ?? '', 10);
+  return Number.isNaN(parsed) ? fallback : Math.min(Math.max(parsed, min), max);
+};

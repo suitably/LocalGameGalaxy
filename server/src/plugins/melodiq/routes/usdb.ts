@@ -9,6 +9,7 @@ import {
 } from '../services/queueManager';
 import { ensureYtDlp, spawnYtDlp } from '../services/ytdlp';
 import { readJsonObjectList } from '../../../utils/body';
+import { clampInt } from '../../../utils/helpers';
 import type { HonoEnv } from '../../../core/types';
 
 export const usdbRouter = new Hono<HonoEnv>();
@@ -157,7 +158,8 @@ usdbRouter.get('/api/youtube/search', async (c) => {
     const mockJob = { log: [] };
     const ytBin = await ensureYtDlp(mockJob);
 
-    const searchLimit = parseInt(c.req.query('limit') || '5', 10) || 5;
+    // yt-dlp asks YouTube once per result
+    const searchLimit = clampInt(c.req.query('limit'), 5, 1, 25);
     const ytOut = await spawnYtDlp(ytBin, [
       '--dump-json',
       '--no-playlist',
