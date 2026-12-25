@@ -29,6 +29,7 @@ import {
   type KniffelRoomState,
   filledBoxes,
 } from './logic/kniffelRoom';
+import { isBonusTaken } from './logic/kniffelReducer';
 import { evaluatePossibleScores, getTotalScore } from './logic/kniffelScoring';
 import { KniffelBoard } from './components/KniffelBoard';
 import { KniffelDiceRoller } from './components/KniffelDiceRoller';
@@ -119,7 +120,7 @@ export const KniffelRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
         rollCount={state.rollCount}
         onRoll={(dice) => dispatch({ type: 'ROLL', dice })}
         onToggleHold={(index) => dispatch({ type: 'HOLD', index })}
-        disabled={!myTurn}
+        disabled={!myTurn || isBonusTaken(state)}
       />
 
       <KniffelBoard

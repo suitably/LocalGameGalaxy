@@ -14,14 +14,19 @@ export const countAbilityUse = (players: Player[], role: Role, ability: number):
     };
   });
 
-/** Whether the living player with the role has no use of this ability left in this game. */
+/**
+ * Whether the role has no use of this ability left in this game. A pack shares its uses: whoever
+ * joined it later (infected, thief) has a lower count, so the highest one of all holders counts.
+ */
 export const isAbilityUsedUp = (
   players: Player[],
   role: RoleDefinition,
   ability: Ability,
 ): boolean => {
   if (ability.usesPerGame === undefined) return false;
-  const holder = players.find((p) => p.role === role.id && p.isAlive);
-  const uses = holder?.powerState.abilityUses?.[role.abilities.indexOf(ability)] ?? 0;
-  return uses >= ability.usesPerGame;
+  const position = role.abilities.indexOf(ability);
+  const uses = players
+    .filter((p) => p.role === role.id)
+    .map((p) => p.powerState.abilityUses?.[position] ?? 0);
+  return Math.max(0, ...uses) >= ability.usesPerGame;
 };
