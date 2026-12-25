@@ -84,6 +84,8 @@ describe('CardsGame after a reload or the way back to the hub', () => {
   it('keeps the points and the open bids of Oh Hell', () => {
     start('games.cards.ohell.title');
     type(0, '1');
+    type(1, '1');
+    type(2, '0');
     press('games.cards.continue_to_tricks');
     type(0, '1');
     press('games.cards.complete_round');
@@ -126,5 +128,26 @@ describe('CardsGame after a reload or the way back to the hub', () => {
     localStorage.setItem('cards_current_game', '{"gameId":"gone","players":["Ada"]}');
     reopen();
     expect(button('games.cards.start_session')).toBeDefined();
+  });
+});
+
+describe('CardsGame Oh Hell corrections', () => {
+  it('books only matching tricks and takes a round back', () => {
+    start('games.cards.ohell.title');
+    type(0, '1');
+    type(1, '1');
+    expect(button('games.cards.continue_to_tricks')!.disabled).toBe(true);
+    type(2, '0');
+    press('games.cards.continue_to_tricks');
+    menu('games.cards.undo');
+    press('games.cards.continue_to_tricks');
+    expect(button('games.cards.complete_round')!.disabled).toBe(true);
+    type(0, '1');
+    press('games.cards.complete_round');
+    expect(text()).toContain('games.cards.round 2/19');
+    menu('games.cards.undo');
+    expect(text()).toContain('games.cards.round 1/19');
+    expect(text()).not.toContain('games.cards.current_score: 30P');
+    expect(document.querySelectorAll('input')[0].value).toBe('1');
   });
 });

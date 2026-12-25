@@ -2,16 +2,10 @@ import React, { useState } from 'react';
 import { Box, Button, Chip, Paper, Stack, TextField, Typography } from '@mui/material';
 import PostAddRoundedIcon from '@mui/icons-material/PostAddRounded';
 import { useTranslation } from 'react-i18next';
-import { canCompleteOhHellRound, processOhHellRound } from '../logic/ohHellEngine';
-import { useTrackerProgress } from '../hooks/useTrackerProgress';
-import {
-  completedRounds,
-  createCardPlayers,
-  formatSignedPoints,
-  sumCountInputs,
-  toCountMap,
-} from '../logic/cardPlayers';
-import { isOhHellProgress, type OhHellProgress, type SavedCardGame } from '../logic/savedCardGame';
+import { useOhHellState } from '../hooks/useOhHellState';
+import { formatSignedPoints, sumCountInputs } from '../logic/cardPlayers';
+import type { SavedCardGame } from '../logic/savedCardGame';
+import type { CardGameDefinition } from '../logic/types';
 import { CardGameHeader } from './common/CardGameHeader';
 import { CardGameScoreSummary } from './common/CardGameScoreSummary';
 import { CardPlayerScoreRow } from './common/CardPlayerScoreRow';
@@ -19,50 +13,36 @@ import { CardRoundTable, CardScoreHistoryDialog } from './common/CardScoreHistor
 
 interface OhHellGameViewProps {
   session: SavedCardGame;
-  roundsSequence?: number[];
+  scoringRules?: CardGameDefinition['scoringRules'];
   onNewGame: () => void;
 }
 
-/** The next round to enter, starting with the bids. */
-const freshSheet = (players: OhHellProgress['players']): OhHellProgress => ({
-  players,
-  phase: 'bidding',
-  bids: {},
-  tricks: {},
-});
-
 export const OhHellGameView: React.FC<OhHellGameViewProps> = ({
   session,
-  roundsSequence = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
+  scoringRules,
   onNewGame,
 }) => {
   const { t } = useTranslation();
 
-  const { progress, setProgress, restart } = useTrackerProgress<OhHellProgress>(
-    session,
-    isOhHellProgress,
-    () => freshSheet(createCardPlayers(session.players)),
-  );
-  const { players, phase, bids: currentBids, tricks: currentTricks } = progress;
+  const {
+    players,
+    phase,
+    bids: currentBids,
+    tricks: currentTricks,
+    setProgress,
+    restart,
+    roundsSequence,
+    roundsDone,
+    roundIdx,
+    finished,
+    cardsThisRound,
+    problem,
+    handleCompleteRound,
+    handleUndo,
+  } = useOhHellState(session, scoringRules);
   const [historyOpen, setHistoryOpen] = useState(false);
-
-  const roundsDone = completedRounds(players);
-  const finished = !canCompleteOhHellRound(roundsDone, roundsSequence.length);
-  // A finished game stays on its last round.
-  const roundIdx = Math.min(roundsDone, roundsSequence.length - 1);
-  const cardsThisRound = roundsSequence[roundIdx] || 1;
   const totalBidsEntered = sumCountInputs(currentBids);
   const cardsLabel = t('games.cards.cards_count');
-
-  const handleCompleteRound = () => {
-    if (finished) return;
-    const result = processOhHellRound(players, {
-      bids: toCountMap(players, currentBids),
-      tricks: toCountMap(players, currentTricks),
-      cardsCount: cardsThisRound,
-    });
-    setProgress(freshSheet(result.updatedPlayers));
-  };
 
   const countInput = (
     label: string,
@@ -87,6 +67,7 @@ export const OhHellGameView: React.FC<OhHellGameViewProps> = ({
         onNewGame={onNewGame}
         onRestart={restart}
         onHistory={() => setHistoryOpen(true)}
+        onUndo={handleUndo}
       />
 
       <CardGameScoreSummary players={players} />
@@ -165,6 +146,12 @@ export const OhHellGameView: React.FC<OhHellGameViewProps> = ({
         ))}
       </Stack>
 
+      {problem && (
+        <Typography variant="body2" color="text.secondary" align="center" sx={{ mb: 1 }}>
+          {t(`games.cards.ohell_problem.${problem}`, { max: cardsThisRound })}
+        </Typography>
+      )}
+
       {finished ? (
         <Button
           variant="contained"
@@ -182,6 +169,7 @@ export const OhHellGameView: React.FC<OhHellGameViewProps> = ({
           color="primary"
           size="large"
           fullWidth
+          disabled={problem !== null}
           onClick={() => setProgress((prev) => ({ ...prev, phase: 'tricks' }))}
           sx={{ py: 1.5 }}
         >
@@ -193,6 +181,7 @@ export const OhHellGameView: React.FC<OhHellGameViewProps> = ({
           color="primary"
           size="large"
           fullWidth
+          disabled={problem !== null}
           onClick={handleCompleteRound}
           sx={{ py: 1.5 }}
         >
@@ -208,7 +197,7 @@ export const OhHellGameView: React.FC<OhHellGameViewProps> = ({
       >
         <CardRoundTable
           players={players}
-          roundCount={roundIdx + 1}
+          roundCount={Math.max(roundsDone, roundIdx + 1)}
           leadingHeaders={[cardsLabel]}
           leadingCells={(rNum) => [roundsSequence[rNum]]}
           renderScore={(p, rNum) => {

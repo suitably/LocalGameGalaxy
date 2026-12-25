@@ -31,7 +31,6 @@ const BUILT_IN_CARD_GAMES: CardGameDefinition[] = [
       pointsPerTrick: 10,
       diffPenalty: 10,
       allowEqualBidsAndCards: false, // Hook rule
-      roundsSequence: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1],
     },
   },
   {
