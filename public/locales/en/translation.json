@@ -311,6 +311,7 @@
           "ability_type": "Action",
           "timing": "Timing",
           "targets": "Targets",
+          "targets_self": "0 = self",
           "ability_instruction_kill": "Choose a victim to eliminate.",
           "ability_instruction_heal": "Choose a player to save from death.",
           "ability_instruction_protect": "Choose a player to protect tonight.",
@@ -320,6 +321,13 @@
           "ability_instruction_give_egg": "Choose players to receive a special item.",
           "ability_instruction_choose_camp": "Choose your loyalty for the rest of the game.",
           "ability_instruction_steal_role": "Choose a player to swap roles with.",
+          "ability_instruction_compare_camps": "Choose two players to learn whether they are in the same camp.",
+          "ability_instruction_oil": "Choose players to pour oil on.",
+          "ability_instruction_burn": "Set everyone with oil on them on fire.",
+          "ability_instruction_curse": "Choose a player who gets an extra vote against them.",
+          "ability_instruction_sleep": "Choose a player to sleep at tonight.",
+          "ability_instruction_peek": "Peek while the werewolves are awake.",
+          "protect_self": "Protect yourself tonight.",
           "alignments": {
             "villager": "Villager",
             "werewolf": "Werewolf",
@@ -334,7 +342,13 @@
             "link_lovers": "Link lovers",
             "give_egg": "Give item",
             "choose_camp": "Choose camp",
-            "steal_role": "Steal role"
+            "steal_role": "Steal role",
+            "compare_camps": "Compare camps",
+            "oil": "Pour oil",
+            "burn": "Burn",
+            "curse": "Curse",
+            "sleep": "Sleep over",
+            "peek": "Peek"
           },
           "timing_options": {
             "every_night": "Every night",
