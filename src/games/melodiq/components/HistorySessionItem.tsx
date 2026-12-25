@@ -80,7 +80,7 @@ export const HistorySessionItem: React.FC<HistorySessionItemProps> = ({
                 size={24}
                 sx={{
                   color: player.profile ? piecePalette.contrastText : 'text.primary',
-                  fontSize: '0.8rem',
+                  fontSize: '0.75rem',
                   fontWeight: 'normal',
                 }}
               />

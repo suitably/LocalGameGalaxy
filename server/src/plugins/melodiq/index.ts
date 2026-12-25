@@ -1,5 +1,6 @@
 import type { Hono } from 'hono';
 import type { GalaxyPlugin, HonoEnv, ServerConfig } from '../../core/types';
+import { SERVER_VERSION } from '../../core/version';
 import { requireAuth } from './middleware/auth';
 import { songsRouter } from './routes/songs';
 import { mediaRouter } from './routes/media';
@@ -26,7 +27,7 @@ export const melodiqPlugin: GalaxyPlugin = {
     app.get('/', (c) =>
       c.json({
         name: 'Nexumia Server',
-        version: '2.0.0',
+        version: SERVER_VERSION,
         status: 'running',
       }),
     );
@@ -36,7 +37,6 @@ export const melodiqPlugin: GalaxyPlugin = {
       '/api/songs',
       '/api/songs/*',
       '/api/status',
-      '/api/auth/me',
       '/media',
       '/api/usdb/*',
       '/api/youtube/*',
@@ -44,7 +44,6 @@ export const melodiqPlugin: GalaxyPlugin = {
       '/api/config/*',
       '/api/melodiq/library/*',
       '/api/browse',
-      '/api/feedback',
       '/api/notes/*',
     ];
 

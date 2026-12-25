@@ -1,11 +1,13 @@
-import { Hono, type Context } from 'hono';
+import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import fs from 'node:fs';
 import path from 'node:path';
 import { serverConfig } from '../../../config';
+import { audit } from '../../../core/audit';
 import { readJsonObject } from '../../../utils/body';
 import { clampInt, isInsideDir, resolveSecurePath } from '../../../utils/helpers';
 import {
+  getScanState,
   getSongCache,
   isScanning,
   scanSongs,
@@ -20,7 +22,7 @@ import { findSongById } from '../services/songIds';
 import { updateSongTxt, writeSongTxt } from '../services/songTxtFile';
 import { setHeaders } from '../services/ultrastarTxt';
 import type { HonoEnv, Song, ClientSong } from '../../../core/types';
-import { getRequestToken, hasPermission } from '../../../core/auth';
+import { describeCaller, getRequestToken, hasPermission } from '../../../core/auth';
 
 export const songsRouter = new Hono<HonoEnv>();
 
@@ -43,7 +45,16 @@ export const toClientSong = (s: Song, token: string): ClientSong => {
     return `/media?${query}${version === undefined ? '' : `&v=${version}`}`;
   };
 
-  const { folderScores, folder, recordings, labels, partSettings, mediaVersions, searchString, ...rest } = s;
+  const {
+    folderScores,
+    folder,
+    recordings,
+    labels,
+    partSettings,
+    mediaVersions,
+    searchString,
+    ...rest
+  } = s;
   void folder;
   void searchString;
   void mediaVersions;
@@ -156,6 +167,7 @@ songsRouter.delete('/api/songs/:id', async (c) => {
       (s) => s !== song && isInsideDir(path.resolve(s.folder), path.resolve(songFolder)),
     );
     await deleteSongFromDisk(song, safeFolder, isRootConfigDir, others);
+    audit('song.deleted', c, { id: song.id, folder: safeFolder });
 
     // Immediately remove deleted song from in-memory cache
     removeSongFromCache(song);
@@ -256,25 +268,5 @@ songsRouter.post('/api/songs/refresh', (c) => {
   return c.json({ message: 'Scan started' });
 });
 
-// GET /api/status & GET /api/auth/me — Server scan status & capability check
-const getScanStatusHandler = (c: Context<HonoEnv>) => {
-  const isMaster = c.get('isMasterToken');
-  const apiKey = c.get('apiKey');
-  const isAdmin = Boolean(isMaster || (apiKey && apiKey.allowManagement));
-  const allowSongDeletion = Boolean(isMaster || (apiKey && apiKey.allowSongDeletion));
-
-  return c.json({
-    scanning: isScanning(),
-    count: getSongCache().length,
-    authenticated: true,
-    isAdmin,
-    allowManagement: isAdmin,
-    allowSongDeletion,
-    allowSongEditing: hasPermission(c, 'allowSongEditing'),
-    role: isAdmin ? 'admin' : 'guest',
-    name: apiKey ? apiKey.name : 'Master',
-  });
-};
-
-songsRouter.get('/api/status', getScanStatusHandler);
-songsRouter.get('/api/auth/me', getScanStatusHandler);
+// GET /api/status — Server scan status & capability check
+songsRouter.get('/api/status', (c) => c.json({ ...getScanState(), ...describeCaller(c) }));
