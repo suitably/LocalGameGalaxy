@@ -98,10 +98,7 @@ export const SudokuGrid: React.FC<SudokuGridProps> = ({
             justifyContent: 'center',
           }}
         >
-          <Typography
-            variant="h5"
-            sx={{ fontWeight: 800, color: 'secondary.main', textTransform: 'uppercase' }}
-          >
+          <Typography variant="h5" sx={{ fontWeight: 800, color: 'secondary.main' }}>
             {t('sudoku.paused')}
           </Typography>
         </Box>
