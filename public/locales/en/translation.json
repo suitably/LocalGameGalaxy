@@ -3665,6 +3665,7 @@
       "input_label": "Secret Word (5 letters)",
       "share_title": "Word Guess duel",
       "share_text": "🧩 I picked a 5-letter word for you! Can you guess it?\n{{link}}",
+      "letters_count": "{{count}}/5 letters",
       "active_banner": "You are solving a challenge from a friend.",
       "btn_tooltip": "Challenge friend"
     },
@@ -4025,6 +4026,7 @@
       "not_found": "This pot does not exist or has expired.",
       "closed": "The host has stopped drawing.",
       "empty": "The pot is empty.",
+      "full": "This pot has reached its limit of draws. The host can reset it.",
       "limit_reached": "You have used all your draws.",
       "identity_taken": "Someone has already picked this name. Choose your own name.",
       "identity_required": "Pick your own name first.",
@@ -4093,6 +4095,14 @@
     "openHub": "Open the game hub"
   },
   "melodiq": {
+    "mic_failed": {
+      "you": "You are not scored yet.",
+      "singers": "Not scored yet: {{names}}.",
+      "denied": "The browser does not allow the microphone. Allow it in the browser’s site settings and try again.",
+      "unavailable": "The microphone could not be opened. Check that it is connected and not used by another app, then try again.",
+      "retry": "Try again",
+      "dismiss": "Continue without"
+    },
     "singer_question": {
       "title": "Who sings?",
       "body": "There is no singer with a microphone yet, so nobody would be scored.",

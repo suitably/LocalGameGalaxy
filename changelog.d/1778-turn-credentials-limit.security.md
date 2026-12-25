@@ -1,0 +1,1 @@
+- **Relay credentials** (#1778): `GET /api/turn` hands out credentials for 4 instead of 24 hours and at most 30 per minute and client; a host that runs longer refreshes its own in time.
