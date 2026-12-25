@@ -85,6 +85,7 @@ Spec is the code: `pult/logic/protocol.ts` ([ID: GAME-MELODIQ-NOTES-PULT-PROTOCO
 - Combo multiplier: ×2 from the 8th hit in a row, up to ×4 (`multiplier` in `stage/logic/judging.ts`).
 - A jump back recounts score, combo and accuracy from the notes judged before the target (`recountTotals`), so a replayed note counts once; a loop pass starts them over (`resetTotals`, #1622).
 - A section score is never below 0, however many wrong notes learn mode counted.
+- Karaoke `.txt` note kinds (`StageNote.ultrastar`, pitch view only) follow Melodiq's scoring (#1626): freestyle notes are drawn faintly but never judged or waited for (`isUnscored`), rap and golden rap notes count for any detected voice at any pitch (`isRap`). The kind travels to a pult in `PackedNote` and is part of `songKeyOf`.
 - Practice ladder: a pass slower than 25 % is ignored and leaves the ladder unchanged (`afterPass`).
 
 ## 6. Vocal lane (lyrics without a seat)
