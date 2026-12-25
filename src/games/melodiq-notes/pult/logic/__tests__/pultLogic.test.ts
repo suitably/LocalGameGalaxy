@@ -241,6 +241,16 @@ describe('pult chart', () => {
     const drums = unpackChart(JSON.parse(JSON.stringify(packChart(song, 'd'))));
     expect(drums.parts[0].notes).toEqual(song.parts[2].notes);
     expect(packChart(song, 'x')).toBeNull();
+    // the pult judges rap and freestyle notes like the stage (#1626)
+    const sung: ScoreSong = {
+      ...song,
+      parts: [{ ...song.parts[0], notes: [{ t: 0, dur: 1, pitch: 60 }] }],
+    };
+    const rapped = structuredClone(sung);
+    rapped.parts[0].notes[0] = { ...rapped.parts[0].notes[0], ultrastar: 'rap' };
+    const packed = JSON.parse(JSON.stringify(packChart(rapped, rapped.parts[0].id)));
+    expect(unpackChart(packed).parts[0].notes[0].ultrastar).toBe('rap');
+    expect(songKeyOf(rapped)).not.toBe(songKeyOf(sung));
   });
 
   it('gives a changed song a new key', () => {
