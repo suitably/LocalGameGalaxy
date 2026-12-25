@@ -10,6 +10,7 @@ import { useNotify } from '../../hooks/notifyContextCore';
 import { onAppUpdate, readyAppUpdate } from '../../lib/appUpdate';
 import { findOpenModal } from '../../lib/backNavigation';
 import { gameRegistry } from '../../lib/gameRegistry';
+import { acceptScreenRoute } from '../../lib/tvPairing';
 import { useOpenPartyRoom } from '../party/hooks/useOpenPartyRoom';
 import { TV_START_PATH } from '../tv/useTvStartRedirect';
 import { updateStep } from './updatePolicy';
@@ -17,13 +18,16 @@ import { updateStep } from './updatePolicy';
 /** How often the hub looks whether the open dialog was closed. */
 const RECHECK_MS = 1_000;
 
-const isScreenPath = (path: string): boolean =>
+/** The TV start page, a game's TV route or a read-only TV screen (tabletop `?role=screen`). */
+const isScreen = (path: string, search: string): boolean =>
   path === TV_START_PATH ||
+  acceptScreenRoute(path + search) !== null ||
   gameRegistry.getGames().some((g) => g.standaloneRoutes?.some((r) => r.path === path));
 
 export function useAppUpdate(): void {
   const update = useSyncExternalStore(onAppUpdate, readyAppUpdate);
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const onScreen = isScreen(pathname, search);
   const roomOpen = useOpenPartyRoom() !== null;
   const notify = useNotify();
   // the texts load after the first render; without them the toast would show its key
@@ -41,7 +45,7 @@ export function useAppUpdate(): void {
     const check = () => {
       const step = updateStep({
         onHub: pathname === '/',
-        onScreen: isScreenPath(pathname),
+        onScreen,
         sessionBehind: roomOpen || keptGame.current,
         modalOpen: findOpenModal() !== null,
       });
@@ -60,5 +64,5 @@ export function useAppUpdate(): void {
     const timer = setInterval(check, RECHECK_MS);
     check();
     return () => clearInterval(timer);
-  }, [update, pathname, roomOpen, notify, ready, t]);
+  }, [update, pathname, onScreen, roomOpen, notify, ready, t]);
 }

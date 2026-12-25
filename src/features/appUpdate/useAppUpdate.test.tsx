@@ -122,7 +122,11 @@ it('does not end a party room or a Melodiq session that runs behind the hub', as
   expect(load).not.toHaveBeenCalled();
 });
 
-it.each(['/tv', '/games/melodiq/tv'])('says nothing on a TV (%s)', async (path) => {
+it.each([
+  '/tv',
+  '/games/melodiq/tv',
+  '/games/tabletop?room=ABCD&gameId=standard-cards&role=screen',
+])('says nothing on a TV (%s)', async (path) => {
   await open(path);
   await deploy();
   await act(async () => vi.advanceTimersByTime(5_000));
