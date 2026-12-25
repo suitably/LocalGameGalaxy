@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { NotifyContext, type Notify } from '../../hooks/notifyContextCore';
 import { enqueueNotice, noticeDuration, type Notice } from '../../lib/notifyQueue';
 import { LiveRegions } from './LiveRegions';
+import { toastSx } from './toastStyle';
 
 export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [queue, setQueue] = useState<readonly Notice[]>([]);
@@ -52,9 +53,8 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
           <Alert
             role="presentation"
             severity={current.severity}
-            variant="filled"
             onClose={close}
-            sx={{ width: '100%' }}
+            sx={toastSx(current.severity)}
           >
             {text}
             {current.action && (

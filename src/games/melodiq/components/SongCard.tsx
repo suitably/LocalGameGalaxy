@@ -161,7 +161,7 @@ export const SongCard: React.FC<SongCardProps> = ({
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 1 }}>
           <Typography
             variant="caption"
-            color="text.disabled"
+            color="text.secondary"
             sx={{ fontSize: '0.75rem', fontVariantNumeric: 'tabular-nums' }}
           >
             {song.duration ? formatDuration(song.duration) : '0:00'}

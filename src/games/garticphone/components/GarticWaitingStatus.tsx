@@ -138,10 +138,7 @@ export const GarticWaitingStatus: React.FC<GarticWaitingStatusProps> = ({ state,
                       isDone ? (
                         <CheckCircleRoundedIcon fontSize="small" />
                       ) : (
-                        <HourglassTopRoundedIcon
-                          fontSize="small"
-                          sx={{ animation: 'spin 2s linear infinite' }}
-                        />
+                        <HourglassTopRoundedIcon fontSize="small" />
                       )
                     }
                     label={

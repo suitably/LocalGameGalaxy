@@ -21,6 +21,7 @@ import type { UserProfile } from '../types';
 import { PlayerAvatar } from '../../../components/common/PlayerAvatar';
 import { onHover } from '../../../lib/hover';
 import { transitionOf } from '../../../lib/motion';
+import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 
 interface UserProfilesManagerProps {
   profiles: UserProfile[];
@@ -39,6 +40,7 @@ export const UserProfilesManager: React.FC<UserProfilesManagerProps> = ({
   // Color Picker State
   const [colorAnchorEl, setColorAnchorEl] = useState<HTMLElement | null>(null);
   const [editingProfileId, setEditingProfileId] = useState<string | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
 
   const handleColorClick = (event: React.MouseEvent<HTMLElement>, profileId: string) => {
     setEditingProfileId(profileId);
@@ -49,6 +51,8 @@ export const UserProfilesManager: React.FC<UserProfilesManagerProps> = ({
     setColorAnchorEl(null);
     setEditingProfileId(null);
   };
+
+  const pendingDelete = profiles.find((p) => p.id === pendingDeleteId);
 
   const editingHue = profiles.find((p) => p.id === editingProfileId)?.hue;
   const editingColor = editingHue === undefined ? null : pieceColorForHue(editingHue);
@@ -139,7 +143,7 @@ export const UserProfilesManager: React.FC<UserProfilesManagerProps> = ({
             />
             <IconButton
               aria-label={t('common.delete')}
-              onClick={() => onDeleteProfile(profile.id)}
+              onClick={() => setPendingDeleteId(profile.id)}
               color="error"
               disabled={profiles.length <= 1}
             >
@@ -148,6 +152,19 @@ export const UserProfilesManager: React.FC<UserProfilesManagerProps> = ({
           </Box>
         ))}
       </Box>
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title={t('melodiq.profiles.delete_title')}
+        message={t('melodiq.profiles.delete_message', { name: pendingDelete?.name ?? '' })}
+        confirmText={t('common.delete')}
+        confirmColor="error"
+        onConfirm={() => {
+          if (pendingDelete) onDeleteProfile(pendingDelete.id);
+          setPendingDeleteId(null);
+        }}
+        onCancel={() => setPendingDeleteId(null)}
+      />
 
       {/* Color Picker Popover */}
       <Popover

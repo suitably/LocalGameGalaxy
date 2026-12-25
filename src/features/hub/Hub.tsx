@@ -49,7 +49,11 @@ export const Hub: React.FC = () => {
     <Box
       sx={{
         width: '100%',
-        animation: `fadeIn ${motion.duration.standard}ms ${motion.easing.standard}`,
+        '@keyframes hubIn': {
+          from: { opacity: 0, transform: 'translateY(16px)' },
+          to: { opacity: 1, transform: 'translateY(0)' },
+        },
+        animation: `hubIn ${motion.duration.standard}ms ${motion.easing.standard}`,
       }}
     >
       <Box mb={{ xs: 2.5, sm: 3, md: 4 }} textAlign="center">
@@ -117,15 +121,6 @@ export const Hub: React.FC = () => {
         onClose={close}
         onChoose={choose}
       />
-
-      <style>
-        {`
-                    @keyframes fadeIn {
-                        from { opacity: 0; transform: translateY(16px); }
-                        to { opacity: 1; transform: translateY(0); }
-                    }
-                `}
-      </style>
     </Box>
   );
 };

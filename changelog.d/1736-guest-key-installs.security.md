@@ -1,0 +1,1 @@
+- **Companion server** (#1736): an API key without management rights can no longer install the vocal separation tools or yt-dlp on the server; if yt-dlp is missing, search and downloads with such a key answer that it is not installed.
