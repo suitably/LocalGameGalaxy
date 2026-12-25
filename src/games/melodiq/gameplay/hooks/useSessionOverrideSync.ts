@@ -74,64 +74,64 @@ export function useSessionOverrideSync({
       });
     };
 
-    setPlayers((prev) => {
-      const updated = [...prev];
-      let changed = false;
+    // Not in an updater of `setPlayers`: React may run one twice, and each run would open the
+    // microphones again (#1471). `playersRef` is always the newest list.
+    const updated = [...playersRef.current];
+    let changed = false;
 
-      // 1. Add participants that are listed but not playing yet
-      let localMicIndex = 0;
-      for (const p of activeSessionOverride) {
-        const profileId = p.profileId || p.deviceId;
-        const isRemote = isRemoteParticipant(p);
-        const exists = updated.some((e) => listEntryMatchesPlayer(p, e));
-        if (!exists) {
-          const player = createPlayer(p, isRemote, micSlots[localMicIndex] || '');
-          if (player) {
-            if (!isRemote) {
-              player
-                .start()
-                .catch((e) => console.warn('[Session] Failed to start new player mic:', e));
-            }
-            log.debug('Participant added live:', profileId, 'isRemote:', isRemote);
-            updated.push(player);
-            changed = true;
+    // 1. Add participants that are listed but not playing yet
+    let localMicIndex = 0;
+    for (const p of activeSessionOverride) {
+      const profileId = p.profileId || p.deviceId;
+      const isRemote = isRemoteParticipant(p);
+      const exists = updated.some((e) => listEntryMatchesPlayer(p, e));
+      if (!exists) {
+        const player = createPlayer(p, isRemote, micSlots[localMicIndex] || '');
+        if (player) {
+          if (!isRemote) {
+            player
+              .start()
+              .catch((e) => console.warn('[Session] Failed to start new player mic:', e));
           }
-        }
-        if (!isRemote) localMicIndex++;
-      }
-
-      // 2. Remove participants that are no longer listed
-      const kept = updated.filter((e) => {
-        if (isPlayerListed(e, split)) return true;
-        log.debug('Participant removed live:', e.config.id);
-        if (!e.config.isRemote) {
-          e.stop().catch((err) => console.warn('[Session] Error stopping removed player:', err));
-        }
-        changed = true;
-        return false;
-      });
-
-      // 3. Listed phones show their pitch unless they chose watch-only; mute/volume follow the host list
-      for (const e of kept) {
-        const hide = listedRemoteHidePitch(e.config);
-        if (hide !== null) {
-          e.config.hidePitch = hide;
-          changed = true;
-        }
-        const patch = listEntryConfigPatch(
-          e.config,
-          activeSessionOverride.find((p) => listEntryDrivesPlayer(p, e)),
-        );
-        if (Object.keys(patch).length > 0) {
-          Object.assign(e.config, patch);
+          log.debug('Participant added live:', profileId, 'isRemote:', isRemote);
+          updated.push(player);
           changed = true;
         }
       }
+      if (!isRemote) localMicIndex++;
+    }
 
-      if (!changed) return prev;
-      playersRef.current = kept;
-      return [...kept];
+    // 2. Remove participants that are no longer listed
+    const kept = updated.filter((e) => {
+      if (isPlayerListed(e, split)) return true;
+      log.debug('Participant removed live:', e.config.id);
+      if (!e.config.isRemote) {
+        e.stop().catch((err) => console.warn('[Session] Error stopping removed player:', err));
+      }
+      changed = true;
+      return false;
     });
+
+    // 3. Listed phones show their pitch unless they chose watch-only; mute/volume follow the host list
+    for (const e of kept) {
+      const hide = listedRemoteHidePitch(e.config);
+      if (hide !== null) {
+        e.config.hidePitch = hide;
+        changed = true;
+      }
+      const patch = listEntryConfigPatch(
+        e.config,
+        activeSessionOverride.find((p) => listEntryDrivesPlayer(p, e)),
+      );
+      if (Object.keys(patch).length > 0) {
+        Object.assign(e.config, patch);
+        changed = true;
+      }
+    }
+
+    if (!changed) return;
+    playersRef.current = kept;
+    setPlayers(kept);
     // `manager` and the setters are stable for the session; re-run only on roster inputs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSessionOverride, activePeers]);
