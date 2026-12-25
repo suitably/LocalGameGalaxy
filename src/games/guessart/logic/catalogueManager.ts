@@ -1,4 +1,5 @@
-import { STORE_CATALOGUES, STORE_METADATA, clearStore, getByKey, putItem } from './db';
+import { applyEdits, editsOf, editsOfFullCopy, type CatalogueEdits } from './catalogueEdits';
+import { STORE_METADATA, getByKey, putItem, updateItem } from './db';
 import { DEFAULT_CATEGORIES, DEFAULT_WORDS } from './lexicon';
 import { normalizeLanguageCode } from './hintResolver';
 import { resolveGitHubConfig, createGitHubPR } from '../../../lib/github';
@@ -12,67 +13,65 @@ import type {
 
 const METADATA_KEY_MASTER_CATALOGUE = 'master_catalogue';
 
-export interface CachedCatalogue {
+interface StoredCatalogue {
+  key: string;
+  edits?: CatalogueEdits;
+  /** Full copy of older app versions; replaced by `edits` when it is read. */
+  catalogue?: MasterCatalogue;
+}
+
+export interface CatalogueByCategory {
   language: string;
-  downloadedAt: string;
   categories: CategoryItem[];
   wordsByCategory: Record<string, WordItem[]>;
 }
 
-export const getMasterCatalogue = async (): Promise<MasterCatalogue> => {
-  const meta = await getByKey<{ key: string; catalogue: MasterCatalogue }>(
+const masterOf = (entries: Pick<MasterCatalogue, 'categories' | 'words'>): MasterCatalogue => ({
+  id: 'master',
+  version: 1,
+  updatedAt: new Date().toISOString(),
+  ...entries,
+});
+
+const loadEdits = async (): Promise<CatalogueEdits | undefined> => {
+  const stored = await getByKey<StoredCatalogue>(STORE_METADATA, METADATA_KEY_MASTER_CATALOGUE);
+  if (!stored?.catalogue) return stored?.edits;
+  // Converted while the lexicon is as close as possible to the one the copy was made from.
+  const converted = await updateItem<StoredCatalogue>(
     STORE_METADATA,
     METADATA_KEY_MASTER_CATALOGUE,
+    (current) =>
+      current?.catalogue
+        ? { key: current.key, edits: editsOfFullCopy(current.catalogue) }
+        : (current ?? { key: METADATA_KEY_MASTER_CATALOGUE }),
   );
-  if (meta?.catalogue) {
-    return meta.catalogue;
-  }
+  return converted.edits;
+};
 
-  const initial: MasterCatalogue = {
-    id: 'master',
-    version: 1,
-    updatedAt: new Date().toISOString(),
-    categories: [...DEFAULT_CATEGORIES],
-    words: [...DEFAULT_WORDS],
-  };
-
-  return initial;
+/** The lexicon of this app version with this device's changes. */
+export const getMasterCatalogue = async (): Promise<MasterCatalogue> => {
+  const edits = await loadEdits();
+  return masterOf(
+    edits ? applyEdits(edits) : { categories: [...DEFAULT_CATEGORIES], words: [...DEFAULT_WORDS] },
+  );
 };
 
 export const saveMasterCatalogue = async (
   categories: CategoryItem[],
   words: WordItem[],
 ): Promise<MasterCatalogue> => {
-  const master: MasterCatalogue = {
-    id: 'master',
-    version: 1,
-    updatedAt: new Date().toISOString(),
-    categories,
-    words,
-  };
-
-  await putItem(STORE_METADATA, {
+  await putItem<StoredCatalogue>(STORE_METADATA, {
     key: METADATA_KEY_MASTER_CATALOGUE,
-    catalogue: master,
+    edits: editsOf({ categories, words }),
   });
-
-  // Clear cached per-language entries so ensureCatalogueEntry re-indexes with new master data
-  await clearStore(STORE_CATALOGUES);
-
-  return master;
+  return masterOf({ categories, words });
 };
 
 export const resetMasterCatalogue = async (): Promise<MasterCatalogue> => {
   return saveMasterCatalogue([...DEFAULT_CATEGORIES], [...DEFAULT_WORDS]);
 };
 
-export const ensureCatalogueEntry = async (lang: string): Promise<CachedCatalogue> => {
-  const normalized = normalizeLanguageCode(lang || 'en');
-  const existing = await getByKey<CachedCatalogue>(STORE_CATALOGUES, normalized);
-  if (existing) {
-    return existing;
-  }
-
+export const loadCatalogue = async (lang: string): Promise<CatalogueByCategory> => {
   const master = await getMasterCatalogue();
   const wordsByCategory: Record<string, WordItem[]> = {};
 
@@ -88,23 +87,15 @@ export const ensureCatalogueEntry = async (lang: string): Promise<CachedCatalogu
     wordsByCategory[catId].push(word);
   });
 
-  const fresh: CachedCatalogue = {
-    language: normalized,
-    downloadedAt: new Date().toISOString(),
+  return {
+    language: normalizeLanguageCode(lang || 'en'),
     categories: master.categories,
     wordsByCategory,
   };
-
-  await putItem(STORE_CATALOGUES, fresh);
-  return fresh;
-};
-
-export const getCachedCatalogue = async (lang: string): Promise<CachedCatalogue> => {
-  return ensureCatalogueEntry(lang);
 };
 
 export const listCategories = async (lang: string): Promise<CategoryItem[]> => {
-  const catalogue = await ensureCatalogueEntry(lang);
+  const catalogue = await loadCatalogue(lang);
   return catalogue.categories || [];
 };
 
@@ -112,7 +103,7 @@ export const listWordsForCategory = async (
   categoryId: string | number,
   lang: string,
 ): Promise<WordItem[]> => {
-  const catalogue = await ensureCatalogueEntry(lang);
+  const catalogue = await loadCatalogue(lang);
   const key = String(categoryId);
   return catalogue.wordsByCategory?.[key] || [];
 };
