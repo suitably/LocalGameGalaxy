@@ -1269,6 +1269,13 @@
         "import_folder": "Ordner importieren",
         "resync_folders": "Ordner neu einlesen",
         "device_empty": "Noch kein Ordner importiert.",
+        "remove": "Entfernen",
+        "remove_named": "„{{name}}“ entfernen",
+        "folder_scores_one": "{{count}} Notenblatt",
+        "folder_scores_other": "{{count}} Notenblätter",
+        "remove_folder_confirm_one": "Den Ordner „{{name}}“ und sein {{count}} Notenblatt aus diesem Browser entfernen? Die Dateien auf deinem Gerät bleiben.",
+        "remove_folder_confirm_other": "Den Ordner „{{name}}“ und seine {{count}} Notenblätter aus diesem Browser entfernen? Die Dateien auf deinem Gerät bleiben.",
+        "remove_song_confirm": "„{{name}}“ aus diesem Browser entfernen? Die Datei auf deinem Gerät bleibt.",
         "device_search": "Importierte Noten durchsuchen",
         "open_file_hint": "MusicXML, MIDI oder Guitar Pro; sie wird nicht gespeichert.",
         "import_folder_hint": "Behält die Noten in diesem Browser, auch offline.",
@@ -2767,10 +2774,12 @@
       "tabs": {
         "binary": "Desktop App / Binary",
         "docker": "Docker Compose",
-        "cloudflare": "Cloudflare 24/7",
         "terminal": "1-Zeilen Terminal"
       },
       "token_notice": "Dein Master-Sicherheitstoken:",
+      "replace_title": "Neuen Server auf diesem Gerät verwenden?",
+      "replace_message": "Dieses Gerät ist mit {{url}} verbunden, und die Verbindung funktioniert. Sie wird ersetzt.",
+      "replace_confirm": "Auf diesem Gerät verwenden",
       "token_regenerate": "Neues Token erzeugen",
       "token_saved_hint": "Dieses Token wurde direkt in deiner App hinterlegt und wird in generierte Konfigurationen eingefügt.",
       "detected_os": "Erkanntes Betriebssystem: {{os}}",
@@ -2783,12 +2792,6 @@
       "script_or": "{{script}} (oder {{other}})",
       "step_3_title": "3. Automatisch koppeln",
       "step_3_desc": "Beim ersten Start öffnet der Server diese App mit einem Einmal-Kopplungslink; bestätige ihn und URL und Schlüssel sind gespeichert. Bei späteren Starts steht der Link in der Konsole. Mit der heruntergeladenen config.json verbindet sich die App direkt mit localhost:3000.",
-      "cloudflare": {
-        "title": "Kostenloser 24/7 Cloud-Server",
-        "desc": "Hoste deinen eigenen Relay-Server kostenlos auf Cloudflare Workers, für Online-Runden mit Freunden ohne laufenden Heim-PC.",
-        "deploy_button": "Zu Cloudflare Workers deployen",
-        "cli_title": "Oder via Wrangler CLI aus dem server/ Verzeichnis deployen:"
-      },
       "terminal": {
         "desc": "Führe diesen 1-Zeilen-Befehl in deinem Terminal aus, um den Server komplett automatisiert herunterzuladen, zu konfigurieren und zu starten:",
         "bash_tab": "Linux / macOS (Bash)",

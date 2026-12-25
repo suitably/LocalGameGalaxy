@@ -21,6 +21,7 @@ import { useHubOpen } from './useHubOpen';
 import { useUpdateNotice } from './useUpdateNotice';
 import { JoinRoomButton } from '../party/components/JoinRoomButton';
 import { useOpenPartyRoom } from '../party/hooks/useOpenPartyRoom';
+import { motion } from '../../lib/themeTokens';
 
 const GAMES = hubGames();
 const TOOLS = hubTools();
@@ -52,7 +53,7 @@ export const Hub: React.FC = () => {
           from: { opacity: 0, transform: 'translateY(16px)' },
           to: { opacity: 1, transform: 'translateY(0)' },
         },
-        animation: 'hubIn 0.4s ease-out',
+        animation: `hubIn ${motion.duration.standard}ms ${motion.easing.standard}`,
       }}
     >
       <Box mb={{ xs: 3, md: 4 }} textAlign="center">
