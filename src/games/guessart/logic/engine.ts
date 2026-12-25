@@ -18,7 +18,6 @@ import {
   replaceLocalGame,
   updateLocalGame,
   upsertRound,
-  upsertGame,
   createInitialRound,
 } from './repository';
 import type {
@@ -37,6 +36,7 @@ import {
   createEmptyRound,
 } from './transitions';
 import { loadPreviousRound, storePreviousRound } from './previousRound';
+import { KeyedQueue } from '../../../lib/keyedQueue';
 import { isGameBaseSnapshotNewer } from '../../../lib/utils/turnAssignment';
 import {
   applyPlayerChange,
@@ -186,6 +186,19 @@ export const isSnapshotNewer = (
   return false;
 };
 
+interface ImportResult {
+  game: GuessArtGameRecord;
+  round: GuessArtRound | null;
+  updated: boolean;
+  /** Players another device took a seat for with this snapshot (for a "joined" notice). */
+  joined?: PlayerIdentity[];
+  /** The stored game knows more than the snapshot: the others need it. */
+  ahead?: boolean;
+}
+
+/** Imports of one game, one after the other: each compares with what the one before stored (#1490). */
+const imports = new KeyedQueue();
+
 export const LocalGameEngine = {
   async createGame(payload: {
     name?: string;
@@ -231,83 +244,11 @@ export const LocalGameEngine = {
     return toSnapshot(game, round, language);
   },
 
-  async importSnapshot(
-    snapshot: GameSnapshot,
-    language?: string,
-  ): Promise<{
-    game: GuessArtGameRecord;
-    round: GuessArtRound | null;
-    updated: boolean;
-    /** Players another device took a seat for with this snapshot (for a "joined" notice). */
-    joined?: PlayerIdentity[];
-    /** The stored game knows more than the snapshot: the others need it. */
-    ahead?: boolean;
-  }> {
+  async importSnapshot(snapshot: GameSnapshot, language?: string): Promise<ImportResult> {
     if (!snapshot || !snapshot.game) {
       throw new Error('Invalid game snapshot');
     }
-    const existing = await getLocalGame(snapshot.game.id);
-    if (!existing) {
-      // Game does not exist locally -> save game & round to IndexedDB
-      await upsertGame(snapshot.game);
-      if (snapshot.round) {
-        await upsertRound(snapshot.round);
-      } else {
-        const initialRound = createInitialRound(
-          snapshot.game.id,
-          snapshot.game.players[0]?.id || 'player1',
-        );
-        await upsertRound(initialRound);
-      }
-      await storePreviousRound(snapshot);
-      const loaded = await this.getGameSnapshot(snapshot.game.id, language);
-      return { game: loaded.game, round: loaded.round, updated: true };
-    }
-
-    const existingRound = await getRoundByNumber(existing.id, existing.roundNumber);
-    // Compared and merged with the game as stored at the write: a player may be renamed or
-    // invited here at this moment.
-    let isNewer!: boolean;
-    let renamed = false;
-    let merged!: ReturnType<typeof mergeSnapshotPlayers<PlayerIdentity>>;
-    const game = await replaceLocalGame(existing.id, (current) => {
-      isNewer = isSnapshotNewer(snapshot, current, existingRound);
-      // Game and round come from a newer snapshot; each player's seat from whichever side changed it last.
-      merged = mergeSnapshotPlayers(current.players, snapshot.game.players || [], isNewer);
-      if (isNewer) {
-        const incoming = { ...snapshot.game, players: merged.players };
-        const named = unsentNames.applyTo(incoming);
-        renamed = named !== incoming;
-        return named;
-      }
-      // An older snapshot may still carry a newer seat (a player joined or was invited).
-      return merged.changed
-        ? { ...current, players: merged.players, updatedAt: new Date().toISOString() }
-        : current;
-    });
-    if (isNewer) {
-      if (snapshot.round) {
-        await upsertRound(snapshot.round);
-      }
-      await storePreviousRound(snapshot);
-      const loaded = await this.getGameSnapshot(game.id, language);
-      return {
-        game: loaded.game,
-        round: loaded.round,
-        updated: true,
-        joined: merged.joined,
-        ahead: merged.ahead || renamed,
-      };
-    }
-    // Also from a state known otherwise: this phone may have got it from an older app version.
-    await storePreviousRound(snapshot);
-    const round = toRoundPayload(existingRound, game, language);
-    const ahead =
-      merged.ahead ||
-      isSnapshotNewer({ game, round: existingRound }, snapshot.game, snapshot.round);
-    return merged.changed
-      ? { game, round, updated: true, joined: merged.joined, ahead }
-      : { game, round, updated: false, ahead };
+    return imports.run(snapshot.game.id, () => importInTurn(snapshot, language));
   },
 
   async listGames(): Promise<GuessArtGameRecord[]> {
@@ -449,3 +390,58 @@ export const LocalGameEngine = {
     }));
   },
 };
+
+async function importInTurn(snapshot: GameSnapshot, language?: string): Promise<ImportResult> {
+  const { id } = snapshot.game;
+  const existing = await getLocalGame(id);
+  const existingRound = existing && (await getRoundByNumber(id, existing.roundNumber));
+  // Compared and merged with the game as stored at the write: a player may be renamed or
+  // invited here at this moment.
+  let isNewer!: boolean;
+  let renamed = false;
+  let merged!: ReturnType<typeof mergeSnapshotPlayers<PlayerIdentity>>;
+  const game = await replaceLocalGame(id, (current) => {
+    if (!current) {
+      isNewer = true;
+      merged = { players: snapshot.game.players, changed: true, joined: [], ahead: false };
+      return snapshot.game;
+    }
+    isNewer = isSnapshotNewer(snapshot, current, existingRound);
+    // Game and round come from a newer snapshot; each player's seat from whichever side changed it last.
+    merged = mergeSnapshotPlayers(current.players, snapshot.game.players || [], isNewer);
+    if (isNewer) {
+      const incoming = { ...snapshot.game, players: merged.players };
+      const named = unsentNames.applyTo(incoming);
+      renamed = named !== incoming;
+      return named;
+    }
+    // An older snapshot may still carry a newer seat (a player joined or was invited).
+    return merged.changed
+      ? { ...current, players: merged.players, updatedAt: new Date().toISOString() }
+      : current;
+  });
+  if (isNewer) {
+    if (snapshot.round) {
+      await upsertRound(snapshot.round);
+    } else if (!existing) {
+      await upsertRound(createInitialRound(id, game.players[0]?.id || 'player1'));
+    }
+    await storePreviousRound(snapshot);
+    const loaded = await LocalGameEngine.getGameSnapshot(game.id, language);
+    return {
+      game: loaded.game,
+      round: loaded.round,
+      updated: true,
+      joined: merged.joined,
+      ahead: merged.ahead || renamed,
+    };
+  }
+  // Also from a state known otherwise: this phone may have got it from an older app version.
+  await storePreviousRound(snapshot);
+  const round = toRoundPayload(existingRound, game, language);
+  const ahead =
+    merged.ahead || isSnapshotNewer({ game, round: existingRound }, snapshot.game, snapshot.round);
+  return merged.changed
+    ? { game, round, updated: true, joined: merged.joined, ahead }
+    : { game, round, updated: false, ahead };
+}

@@ -129,6 +129,8 @@ Night actions are **collected during the NIGHT phase** and **resolved atomically
 - Lovers of the same camp win with their camp.
 - `RIPPER`, `SURVIVOR` and `PYROMANIAC` exist as `winner` values, but `getWinningFaction()` has no rule that returns them.
 
+**Deals that are not decided at once** (`logic/setupRules.ts`, #1632, #1633): at least `MIN_PLAYERS` (4) players, and fewer werewolves than others; a stored werewolf count is cut to that when the table is smaller (`useWerewolfSetup`, one device and room). The Wolfdog is no werewolf at the start (`isWerewolfRole`), so it is dealt on top of the chosen number, but the setup refuses a table where its joining the pack would end the game.
+
 ---
 
 ## 5. Custom Role System
@@ -146,9 +148,13 @@ interface RoleDefinition {
 }
 ```
 
+**Names (#1636):** `roleLabel` (`logic/roleLabel.ts`) gives the name and text of a role, the custom definition first; screens on one device use it instead of a locale key.
+
+**Night turn (#1637–#1639):** `CustomRoleNight` lists the abilities, `CustomAbilityView` plays one. `logic/abilityTargets.ts` says how many players an ability chooses (`CHOOSE_CAMP`, `BURN` and `PEEK` none, `LINK_LOVERS` and `COMPARE_CAMPS` two, `STEAL_ROLE` and `SLEEP` one, others as defined; the editor locks the field for the fixed ones) and builds the actions: one with `targetIds` for lovers, eggs, oil and the camp comparison, else one per target. `PROTECT` with 0 targets protects the acting player. `CHECK_ROLE`, `COMPARE_CAMPS` and `STEAL_ROLE` show their result before the action is sent. `CHOOSE_CAMP` and `STEAL_ROLE` apply to whoever has the acting role; `isWerewolf` reads `chosenCamp` for every role.
+
 Custom roles are persisted via `storage` (`STORAGE_KEYS.WEREWOLF_CUSTOM_ROLES` = `werewolf-custom-roles`) and merged into `GameState.customRoles` on game start.
 
-**Uses per game (#1404):** `Ability.usesPerGame` (set in `defaultRoles.ts`, kept when a built-in role is edited; missing = no limit; changing an ability's type in the editor gives it the limit the built-in role has for the new type, or none) is enforced by `logic/abilityUses.ts`. `CustomRoleNight` sends the ability's position in `RoleDefinition.abilities` with the first `NIGHT_ACTION` of a use, so a use on several targets counts once; the reducer counts it in `powerState.abilityUses` of everyone with that role, and an ability with no use left is shown as used. A thief who steals the role starts at zero. Games saved before the count open with nothing used. Unedited built-in roles keep their own flags (`hasHealPotion`, `protectionsLeft`, …).
+**Uses per game (#1404, #1416):** `Ability.usesPerGame` (set in `defaultRoles.ts`, changed in the role editor; missing or an empty field = no limit; changing an ability's type in the editor gives it the limit the built-in role has for the new type, or none) is enforced by `logic/abilityUses.ts`. `CustomRoleNight` sends the ability's position in `RoleDefinition.abilities` with the first `NIGHT_ACTION` of a use, so a use on several targets counts once; the reducer counts it in `powerState.abilityUses` of everyone with that role, and an ability with no use left is shown as used. A thief who steals the role starts at zero. Whoever holds the same role shares its uses (the highest count of all holders counts, so an infected newcomer does not refill the pack), and an infected player loses the counts of the old role. Games saved before the count open with nothing used. Unedited built-in roles keep their own flags (`hasHealPotion`, `protectionsLeft`, …).
 
 ---
 
