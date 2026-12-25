@@ -3861,6 +3861,7 @@
     "shareTurnLink": "Zug-Link an Spieler senden",
     "chapters": "Kapitel",
     "chapter": "Kapitel",
+    "chapterHeading": "[Kapitel {{number}} - {{author}}]",
     "noEntriesYet": "Es wurde noch kein Text geschrieben.",
     "copyStory": "Geschichte kopieren",
     "playersTitle": "Spieler",
