@@ -29,6 +29,9 @@ updates:
       # Types must match the runtime in .nvmrc / engines (Node 24); bump the major with Node.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
+      # typescript-eslint does not load with TypeScript 7 yet; remove this once it does (#665, docs/owner-checks.md).
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
     groups:
       capacitor:
         patterns: ['@capacitor/*', 'capacitor-*']

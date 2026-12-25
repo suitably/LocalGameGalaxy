@@ -54,10 +54,10 @@ Done without a TV: manifest, banner and `TvDevicePlugin` (debug APK built with `
 
 ## #665 — TypeScript 7 for the root package (upstream)
 
-Blocked upstream: `npm view typescript-eslint peerDependencies` on 2026-11-22 still says `typescript >=4.8.4 <6.1.0` while `typescript` is at 7.0.2. Nothing can be done in this repository before that changes.
+Blocked upstream: on 2026-12-26 `npm view typescript-eslint peerDependencies` still says `typescript >=4.8.4 <6.1.0` (8.77.0 and the canary) while `typescript` is at 7.1.2. With 7.1.2 in the root, `npm ci` stops with `ERESOLVE`; with `--legacy-peer-deps`, `tsc -b` passes unchanged but ESLint stops with "typescript-eslint does not support TS 7.0" (#2128). Nothing can be done in this repository before that changes, so `.github/dependabot.yml` ignores TypeScript majors for the root.
 
-- [ ] When a `typescript-eslint` release accepts TS 7, bump the root `typescript` to 7.x (and `typescript-eslint`), keep `tsconfig` strictness, and run `npm run ci:gates && npm run build`; `check:lint-budget` must not rise.
-- [ ] Pitfalls from #616: `server/` already pins TS 7.0.2 while ESLint uses the root TS; `tsc -b` writes `tsBuildInfoFile` under `node_modules/.tmp/`; tools on the TS JS API (`ts-api-utils`).
+- [ ] When a `typescript-eslint` release accepts TS 7, remove the `typescript` entry under `ignore` in `.github/dependabot.yml`, bump the root `typescript` to 7.x (and `typescript-eslint`), keep `tsconfig` strictness, and run `npm run ci:gates && npm run build`; `check:lint-budget` must not rise.
+- [ ] Pitfalls from #616: `server/` already pins TS 7 while ESLint uses the root TS; `tsc -b` writes `tsBuildInfoFile` under `node_modules/.tmp/`; tools on the TS JS API (`ts-api-utils`).
 
 ## #661 — real-device round of the party games
 
