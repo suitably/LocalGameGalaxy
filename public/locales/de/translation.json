@@ -2964,6 +2964,10 @@
       "https_hint": "Klappt es weiterhin nicht, öffne die Server-URL einmal in einem neuen Tab (bei einem selbstsignierten Zertifikat die Warnung bestätigen) und versuche es dann erneut.",
       "mixed_content": "Diese https-Seite kann keinen http-Server in deinem Netzwerk erreichen (Mixed Content). Nutze den https-Link des Servers (Cloudflare-Tunnel) oder öffne die App über http."
     },
+    "setup_link": {
+      "title": "Mit {{host}} verbinden?",
+      "desc": "Dieser Link verbindet die App mit dem Companion-Server unter {{url}}. Ein bereits eingerichteter Server wird ersetzt. Fahre nur fort, wenn du der Person vertraust, von der du den Link hast."
+    },
     "library_share": {
       "title": "Bibliothek zwischen zwei Servern teilen",
       "desc": "Zwei Nexumia-Server im selben Netzwerk können Songs und eigene Tabletop-Spiele voneinander kopieren. Nichts wird geteilt, bis du eine Freigabe öffnest, und das andere Gerät kann nur lesen.",
