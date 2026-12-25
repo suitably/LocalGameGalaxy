@@ -69,11 +69,13 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
   const optionsRef = useRef<WebRTCClientOptions<TMessage>>(options);
   // Extra message listeners next to `options.onMessage` (e.g. a room transport).
   const messageListenersRef = useRef(new Set<(message: TMessage) => void>());
+  const { autoConnect = true } = options;
+  /** `autoConnect` with its default applied; `optionsRef` holds it as the caller passed it. */
+  const autoConnectRef = useRef(autoConnect);
   useEffect(() => {
     optionsRef.current = options;
-  }, [options]);
-
-  const { autoConnect = true } = options;
+    autoConnectRef.current = autoConnect;
+  }, [options, autoConnect]);
 
   const [statusClassName, setStatusClassName] = useState('status-connecting');
   const [statusMessage, setStatusMessage] = useState('Initializing...');
@@ -100,6 +102,9 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
 
   const initiatedTrackersRef = useRef<Set<string>>(new Set());
   const discoveryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reconnectTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** Unmounted: `connect` does nothing anymore, nobody would clean up after it. */
+  const disposedRef = useRef(false);
   /** Counts connect() calls; an attempt that was overtaken while waiting for the TURN relay stops. */
   const connectAttemptRef = useRef(0);
   const lastConnectAtRef = useRef(0);
@@ -126,6 +131,7 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
   const cleanup = useCallback(() => {
     connectAttemptRef.current++;
     stopDiscoveryRetry();
+    clearTimeout(reconnectTimerRef.current);
     if (peerRef.current) {
       peerRef.current.destroy();
       peerRef.current = null;
@@ -171,6 +177,8 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
           for (const listener of [...messageListenersRef.current]) run(() => listener(appMessage));
         },
         onWon: (peer, tracker) => {
+          // A late `host_hello` can win while the reconnect still waits.
+          clearTimeout(reconnectTimerRef.current);
           isWebRTCConnectedRef.current = true;
           setIsConnected(true);
           peerRef.current = peer;
@@ -193,12 +201,12 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
             updateStatus('Disconnected', 'status-disconnected');
           }
 
-          if (optionsRef.current.autoConnect) {
-            setTimeout(() => {
-              if (!isWebRTCConnectedRef.current && optionsRef.current.autoConnect) {
-                connectRef.current?.();
-              }
-            }, RECONNECT_DELAY_MS);
+          // `cleanup` clears the timer: on unmount, autoConnect off, another party or a new search.
+          if (autoConnectRef.current) {
+            reconnectTimerRef.current = setTimeout(
+              () => void connectRef.current?.(),
+              RECONNECT_DELAY_MS,
+            );
           }
         },
         onEnded: processNextPendingPeer,
@@ -238,7 +246,7 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
   );
 
   const connect = useCallback(async () => {
-    if (!partyId || trackerUrls.length === 0) return;
+    if (disposedRef.current || !partyId || trackerUrls.length === 0) return;
 
     cleanup();
     const attempt = ++connectAttemptRef.current;
@@ -344,7 +352,11 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
 
   // Cleanup on unmount
   useEffect(() => {
-    return cleanup;
+    disposedRef.current = false; // StrictMode mounts twice
+    return () => {
+      disposedRef.current = true;
+      cleanup();
+    };
   }, [cleanup]);
 
   return {
