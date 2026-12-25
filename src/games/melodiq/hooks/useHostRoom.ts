@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useRouteActive } from '../../../context/routeActiveContext';
 import { hostedRoomOf, universalPartyManager, useHostSeat } from '../../../modules/party';
 import { usePartyRoomParam } from './usePartyRoomParam';
+import { replaceOwnEntry } from '../../../lib/webBack';
 
 /**
  * Host page: the party room Melodiq runs in, or `null` while it has none. Normally the route says
@@ -34,6 +35,7 @@ export function useRoomInRoute(): void {
   const fromRoute = usePartyRoomParam('room');
   const room = useHostRoom();
   useEffect(() => {
-    if (active && !fromRoute && room) navigate(`/games/melodiq?room=${room}`, { replace: true });
+    if (!active || fromRoute || !room) return;
+    replaceOwnEntry(() => navigate(`/games/melodiq?room=${room}`, { replace: true }));
   }, [active, fromRoute, room, navigate]);
 }

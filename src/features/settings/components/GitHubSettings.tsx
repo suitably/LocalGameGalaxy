@@ -37,11 +37,12 @@ interface GitHubSettingsProps {
 
 type TestStatus = 'idle' | 'testing' | 'success' | 'error';
 
+const [DEFAULT_OWNER, DEFAULT_REPO] = ['suitably', 'LocalGameGalaxy'];
 export const GitHubSettings: React.FC<GitHubSettingsProps> = ({ autoFocusPat, onConfigChange }) => {
   const { t } = useTranslation();
   const [token, setToken] = useState(() => storage.get(STORAGE_KEYS.GITHUB_TOKEN));
-  const [owner, setOwner] = useState(() => storage.get(STORAGE_KEYS.GITHUB_OWNER, 'suitably'));
-  const [repo, setRepo] = useState(() => storage.get(STORAGE_KEYS.GITHUB_REPO, 'LocalGameGalaxy'));
+  const [owner, setOwner] = useState(() => storage.get(STORAGE_KEYS.GITHUB_OWNER, DEFAULT_OWNER));
+  const [repo, setRepo] = useState(() => storage.get(STORAGE_KEYS.GITHUB_REPO, DEFAULT_REPO));
   const [showToken, setShowToken] = useState(false);
   const [testStatus, setTestStatus] = useState<TestStatus>('idle');
   const [testMsg, setTestMsg] = useState('');
@@ -57,25 +58,33 @@ export const GitHubSettings: React.FC<GitHubSettingsProps> = ({ autoFocusPat, on
     }
   }, [autoFocusPat]);
 
+  // trimmed; an emptied owner or repository means the default again
   const handleSave = () => {
-    storage.set(STORAGE_KEYS.GITHUB_TOKEN, token);
-    storage.set(STORAGE_KEYS.GITHUB_OWNER, owner);
-    storage.set(STORAGE_KEYS.GITHUB_REPO, repo);
+    const next = {
+      token: token.trim(),
+      owner: owner.trim() || DEFAULT_OWNER,
+      repo: repo.trim() || DEFAULT_REPO,
+    };
+    setToken(next.token);
+    setOwner(next.owner);
+    setRepo(next.repo);
+    storage.set(STORAGE_KEYS.GITHUB_TOKEN, next.token);
+    storage.set(STORAGE_KEYS.GITHUB_OWNER, next.owner);
+    storage.set(STORAGE_KEYS.GITHUB_REPO, next.repo);
     onConfigChange?.();
+    return next;
   };
 
   const handleTest = async () => {
-    handleSave();
-    if (!token) {
+    const saved = handleSave();
+    if (!saved.token) {
       setTestStatus('error');
       setTestMsg(t('github.no_token'));
       return;
     }
-
     setTestStatus('testing');
     setTestMsg('');
-
-    const result = await testGitHubToken({ owner, repo, token });
+    const result = await testGitHubToken(saved);
     if (result.valid) {
       setTestStatus('success');
       setTestMsg(t('github.test_success', { repo: result.repoName }));
@@ -87,8 +96,8 @@ export const GitHubSettings: React.FC<GitHubSettingsProps> = ({ autoFocusPat, on
 
   const handleClear = () => {
     setToken('');
-    setOwner('suitably');
-    setRepo('LocalGameGalaxy');
+    setOwner(DEFAULT_OWNER);
+    setRepo(DEFAULT_REPO);
     storage.remove(STORAGE_KEYS.GITHUB_TOKEN);
     storage.remove(STORAGE_KEYS.GITHUB_OWNER);
     storage.remove(STORAGE_KEYS.GITHUB_REPO);
@@ -164,6 +173,7 @@ export const GitHubSettings: React.FC<GitHubSettingsProps> = ({ autoFocusPat, on
             variant="outlined"
             value={owner}
             onChange={(e) => setOwner(e.target.value)}
+            onBlur={handleSave}
             size="small"
             sx={{ flex: 1 }}
           />
@@ -172,6 +182,7 @@ export const GitHubSettings: React.FC<GitHubSettingsProps> = ({ autoFocusPat, on
             variant="outlined"
             value={repo}
             onChange={(e) => setRepo(e.target.value)}
+            onBlur={handleSave}
             size="small"
             sx={{ flex: 1 }}
           />

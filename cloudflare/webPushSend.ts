@@ -41,6 +41,16 @@ export function isPushServiceHost(hostname: string): boolean {
 const text = (value: unknown, max = MAX_TEXT): string | null =>
   typeof value === 'string' && value.length > 0 && value.length <= max ? value : null;
 
+/** `value` as a full link of this site, or `null` when it leads anywhere else (`//host/…` too). */
+function ownUrl(value: string, siteOrigin: string): string | null {
+  try {
+    const url = new URL(value, siteOrigin);
+    return url.origin === siteOrigin ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Checks a send request; `null` when anything is missing, too long or not allowed. */
 export function parseSendRequest(raw: unknown, siteOrigin: string): SendRequest | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -61,22 +71,18 @@ export function parseSendRequest(raw: unknown, siteOrigin: string): SendRequest 
   const b = text(body);
   if (!t || !b) return null;
   // The click opens this site only, never a link chosen by the sender.
-  let target: URL;
-  try {
-    target = new URL(typeof url === 'string' ? url : '/', siteOrigin);
-  } catch {
-    return null;
-  }
-  if (target.origin !== siteOrigin) return null;
+  const target = ownUrl(typeof url === 'string' ? url : '/', siteOrigin);
+  if (!target) return null;
 
   return {
     subscription: { endpoint: endpoint.toString(), keys: { p256dh: p256dh!, auth: auth! } },
     payload: {
       title: t,
       body: b,
-      url: target.toString(),
+      url: target,
       tag: text(tag, 100) ?? undefined,
-      icon: typeof icon === 'string' && icon.startsWith('/') ? icon : undefined,
+      // The receiving device loads it: from another host it would tell that host who it is.
+      icon: (typeof icon === 'string' && ownUrl(icon, siteOrigin)) || undefined,
     },
   };
 }

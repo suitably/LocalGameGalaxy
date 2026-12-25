@@ -1,5 +1,4 @@
 import SimplePeer from 'simple-peer';
-import type Client from 'bittorrent-tracker';
 import { attachTrackerChannel } from './hostTrackerChannel';
 import { forwardTrackerPeer } from './hostForwarding';
 import { startHostTracker } from './hostTracker';
@@ -107,7 +106,7 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
   public onMessage?: HostMessageListener;
 
   /** One per code: the party's own, then the former ones that are only forwarded. */
-  private trackerClients: Client[] = [];
+  private stopTrackers: (() => void)[] = [];
   private stopped = false;
   protected partyId: string;
   protected trackerUrls: string[];
@@ -151,7 +150,7 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
   }
 
   private announce(partyId: string, onPeer: (peer: TrackerPeer) => void): void {
-    this.trackerClients.push(
+    this.stopTrackers.push(
       startHostTracker({
         infoHash: this.stringToInfoHash(partyId),
         peerId: this.generatePeerId(),
@@ -362,11 +361,8 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
     this.heartbeat.stop();
     this.removeAllListeners();
     this.stopped = true;
-    for (const trackerClient of this.trackerClients) {
-      trackerClient.stop();
-      trackerClient.destroy();
-    }
-    this.trackerClients = [];
+    this.stopTrackers.forEach((stopTracker) => stopTracker());
+    this.stopTrackers = [];
     this.peers.forEach((p) => {
       p.peer.destroy();
       this.callbacks?.onPeerRemoved?.(p.peerId, p);
