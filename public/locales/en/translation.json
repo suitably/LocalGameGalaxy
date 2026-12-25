@@ -1556,6 +1556,16 @@
       "room_place": "Write the {{sum}} on your sheet",
       "room_waiting": "Waiting for: {{names}}",
       "room_roll": "Everyone has placed it – roll!",
+      "combo_examples": {
+        "pair": "2 equal numbers (e.g. 4-4)",
+        "two_pairs": "2× 2 equal numbers (e.g. 3-3, 5-5)",
+        "triple": "3 equal numbers (e.g. 8-8-8)",
+        "full_house": "3 equal + 2 equal (e.g. 7-7-7, 2-2)",
+        "four_of_a_kind": "4 equal numbers (e.g. 9-9-9-9)",
+        "straight_with_seven": "5 in a row with a 7 (e.g. 5-6-7-8-9)",
+        "straight_without_seven": "5 in a row without a 7 (e.g. 2-3-4-5-6, 8-9-10-11-12)",
+        "five_of_a_kind": "5 equal numbers (e.g. 6-6-6-6-6)"
+      },
       "combos": {
         "none": "Nothing",
         "pair": "One pair",

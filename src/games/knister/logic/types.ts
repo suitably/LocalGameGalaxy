@@ -1,5 +1,5 @@
-type CombinationType =
-  | 'none'
+/** A scored line, as in the points table (`KNISTER_POINTS`). */
+export type KnisterCombo =
   | 'pair'
   | 'two_pairs'
   | 'triple'
@@ -10,7 +10,7 @@ type CombinationType =
   | 'five_of_a_kind';
 
 export interface LineEvaluation {
-  type: CombinationType;
+  type: KnisterCombo | 'none';
   points: number;
   labelKey: string;
   isComplete: boolean;

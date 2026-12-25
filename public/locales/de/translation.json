@@ -1556,6 +1556,16 @@
       "room_place": "Trage die {{sum}} auf deinem Blatt ein",
       "room_waiting": "Warte auf: {{names}}",
       "room_roll": "Alle haben eingetragen – würfeln!",
+      "combo_examples": {
+        "pair": "2 Zahlen gleich (z. B. 4-4)",
+        "two_pairs": "2× 2 Zahlen gleich (z. B. 3-3, 5-5)",
+        "triple": "3 Zahlen gleich (z. B. 8-8-8)",
+        "full_house": "3 gleiche + 2 gleiche (z. B. 7-7-7, 2-2)",
+        "four_of_a_kind": "4 Zahlen gleich (z. B. 9-9-9-9)",
+        "straight_with_seven": "5 aufeinanderfolgende mit 7 (z. B. 5-6-7-8-9)",
+        "straight_without_seven": "5 aufeinanderfolgende ohne 7 (z. B. 2-3-4-5-6, 8-9-10-11-12)",
+        "five_of_a_kind": "5 Zahlen gleich (z. B. 6-6-6-6-6)"
+      },
       "combos": {
         "none": "Nichts",
         "pair": "Zwilling (1 Paar)",
