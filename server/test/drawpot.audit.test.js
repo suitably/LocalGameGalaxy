@@ -52,3 +52,33 @@ test('draw pot audit', async (t) => {
     },
   );
 });
+
+test('draw pot: a failing store is a server error, a bad body is not (#1746)', async (t) => {
+  const { handleDrawPotRequest } = require('../dist/plugins/drawpot/core/http.js');
+  const log = t.mock.method(console, 'error', () => {});
+  const send = (method, url, body, exec) =>
+    handleDrawPotRequest(new Request(`http://localhost${url}`, { method, body }), exec);
+  const failure = new Error('ENOSPC');
+  const broken = async () => {
+    throw failure;
+  };
+
+  const res = await send('GET', '/api/drawpot/abcdef1234', undefined, broken);
+  assert.strictEqual(res.status, 500);
+  assert.deepStrictEqual(await res.json(), { error: 'unavailable' });
+  assert.deepStrictEqual(log.mock.calls[0].arguments, [
+    '[DrawPot]',
+    'GET',
+    '/api/drawpot/abcdef1234',
+    failure,
+  ]);
+
+  log.mock.resetCalls();
+  const answers = async (body) =>
+    (await send('POST', '/api/drawpot/abcdef1234/draw', body, broken)).status;
+  assert.strictEqual(await answers('{'), 400);
+  assert.strictEqual(await answers('null'), 400);
+  assert.strictEqual(await answers('"text"'), 400);
+  assert.strictEqual(await answers(JSON.stringify({ x: 'x'.repeat(65 * 1024) })), 413);
+  assert.strictEqual(log.mock.callCount(), 0, 'a bad request is not a server failure');
+});
