@@ -3,7 +3,6 @@ import {
   alpha,
   Box,
   Typography,
-  Button,
   IconButton,
   List,
   ListItem,
@@ -20,11 +19,14 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState } from '../../../components/common/EmptyState';
 import { type SongMeta } from '../db';
 import type { QueueItem } from '../hooks/queueContext';
+import { QueueClearButton } from './QueueClearButton';
 
 interface QueueListProps {
   nowPlaying: SongMeta | null;
   queue: QueueItem[];
   clearQueue: () => void;
+  /** The host's rules would accept this device's clear request. */
+  canClear: boolean;
   removeFromQueue: (id: string) => void;
   moveItem: (oldIndex: number, newIndex: number) => void;
 }
@@ -33,6 +35,7 @@ export const QueueList: React.FC<QueueListProps> = ({
   nowPlaying,
   queue,
   clearQueue,
+  canClear,
   removeFromQueue,
   moveItem,
 }) => {
@@ -78,17 +81,12 @@ export const QueueList: React.FC<QueueListProps> = ({
         sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}
       >
         <Typography variant="h6">{t('melodiq.up_next', { count: queue.length })}</Typography>
-        {queue.length > 0 && (
-          <Button
-            size="small"
-            color="error"
-            onClick={clearQueue}
-            startIcon={<DeleteIcon />}
-            variant="outlined"
-            sx={{ borderRadius: 999 }}
-          >
-            {t('melodiq.clear_all')}
-          </Button>
+        {queue.length > 0 && canClear && (
+          <QueueClearButton
+            count={queue.length}
+            onConfirm={clearQueue}
+            label={t('melodiq.clear_all')}
+          />
         )}
       </Paper>
 

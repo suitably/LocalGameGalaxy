@@ -4157,6 +4157,9 @@
     "queue_drawer": {
       "now_playing": "Läuft gerade",
       "clear": "Leeren",
+      "clear_title": "Warteschlange leeren?",
+      "clear_message_one": "Den {{count}} Song für alle aus der Warteschlange entfernen?",
+      "clear_message_other": "Alle {{count}} Songs für alle aus der Warteschlange entfernen?",
       "up_next_one": "Als Nächstes · {{count}} Song",
       "up_next_other": "Als Nächstes · {{count}} Songs",
       "empty": "Die Warteschlange ist leer",
