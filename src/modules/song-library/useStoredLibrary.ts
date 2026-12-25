@@ -16,7 +16,7 @@ export interface StoredLibrary {
   playlists: readonly LibraryPlaylist[];
   getPlaylists: PlaylistsSync['getPlaylists'];
   changePlaylists: PlaylistsSync['change'];
-  /** Changes a playlist in the store; when that fails, loads the lists again and gives undefined. */
+  /** Changes a playlist in the store; a toast says when that failed, and it gives undefined. */
   writePlaylist: <T>(action: () => Promise<T>) => Promise<T | undefined>;
   /** Changes one song in the store; a toast says when that failed. */
   toggleFavorite: (songId: string) => Promise<void>;
@@ -115,11 +115,12 @@ export function useStoredLibrary(store: SongLibraryStore | null, revision = 0): 
         return await lists.write(action);
       } catch (e) {
         console.warn('[SongLibrary] Saving failed:', e);
+        notify(t('melodiq.library.playlist_not_saved'), 'error');
         await refresh();
         return undefined;
       }
     },
-    [lists, refresh],
+    [lists, refresh, notify, t],
   );
 
   return {

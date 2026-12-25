@@ -69,7 +69,11 @@ it.each<[string, () => Promise<Response>]>([
   // What the server has is shown again, and the next change works
   expect(library.favorites).toEqual(['a']);
   expect(shown('p')).toEqual(['a']);
-  expect(notify).toHaveBeenCalledTimes(1);
+  // Both taps were shown as done, so both say that they were not
+  expect(notify.mock.calls.map(([text]) => text).sort()).toEqual([
+    'melodiq.library.favorite_not_saved',
+    'melodiq.library.playlist_not_saved',
+  ]);
   await run(
     () => library.toggleFavorite('d'),
     () => library.addSongsToPlaylist('p', ['d']),
