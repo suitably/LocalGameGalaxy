@@ -38,8 +38,9 @@ export const toClientSong = (s: Song, token: string): ClientSong => {
     return `/media?${query}${version === undefined ? '' : `&v=${version}`}`;
   };
 
-  const { folderScores, folder, recordings, labels, partSettings, mediaVersions, ...rest } = s;
+  const { folderScores, folder, recordings, labels, partSettings, mediaVersions, searchString, ...rest } = s;
   void folder;
+  void searchString;
   void mediaVersions;
   return {
     ...rest,
@@ -62,8 +63,18 @@ export const toClientSong = (s: Song, token: string): ClientSong => {
   };
 };
 
+/** A note line of an UltraStar `.txt` (`:`, `*`, `F`, `R` or `G`, then a space). */
+const NOTE_LINE = /^[:*FRG]\s/m;
+
+/** A list entry without the `.txt`, most of a list's size (#1446); `hasNotes` says if it has notes. */
+const withoutTxt = ({ txtContent, ...song }: ClientSong) => ({
+  ...song,
+  hasNotes: NOTE_LINE.test(txtContent ?? ''),
+});
+
 // GET /api/songs — List / search songs with pagination. Songs without a karaoke `.txt` (sheet
 // music only, #568) are left out unless `?all=1` (Melodiq Notes) asks for them.
+// `?txt=0` leaves the `.txt` out of each song; app versions before #1446 rely on it being there.
 songsRouter.get('/api/songs', async (c) => {
   const page = parseInt(c.req.query('page') || '1', 10) || 1;
   const limit = parseInt(c.req.query('limit') || '10000', 10) || 10000;
@@ -80,12 +91,13 @@ songsRouter.get('/api/songs', async (c) => {
   const paginated = results
     .slice(startIndex, endIndex)
     .map((s) => toClientSong(s, getRequestToken(c) ?? ''));
+  const slim = c.req.query('txt') === '0';
 
   c.header('X-Total-Count', String(results.length));
   c.header('X-Page', String(page));
   c.header('X-Limit', String(limit));
 
-  return c.json(paginated);
+  return c.json(slim ? paginated.map(withoutTxt) : paginated);
 });
 
 // GET /api/songs/:id — Single song
