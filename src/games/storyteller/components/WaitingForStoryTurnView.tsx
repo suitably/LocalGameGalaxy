@@ -24,7 +24,8 @@ interface WaitingForStoryTurnViewProps {
   onClaimPlayer: (playerId: string) => void;
   onShareTurn?: () => void;
   onOpenShare?: () => void;
-  onOpenReader: () => void;
+  /** Left out while nobody may read the story so far (blind mode). */
+  onOpenReader?: () => void;
 }
 
 export const WaitingForStoryTurnView: React.FC<WaitingForStoryTurnViewProps> = ({
@@ -144,16 +145,18 @@ export const WaitingForStoryTurnView: React.FC<WaitingForStoryTurnViewProps> = (
               </Button>
             )}
 
-            <Button
-              variant="text"
-              fullWidth
-              color="inherit"
-              startIcon={<MenuBookRoundedIcon />}
-              onClick={onOpenReader}
-              sx={{ color: 'text.secondary' }}
-            >
-              {t('storyteller.readStorySoFar')}
-            </Button>
+            {onOpenReader && (
+              <Button
+                variant="text"
+                fullWidth
+                color="inherit"
+                startIcon={<MenuBookRoundedIcon />}
+                onClick={onOpenReader}
+                sx={{ color: 'text.secondary' }}
+              >
+                {t('storyteller.readStorySoFar')}
+              </Button>
+            )}
           </Stack>
         </CardContent>
       </Card>

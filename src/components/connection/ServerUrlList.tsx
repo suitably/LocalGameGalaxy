@@ -18,6 +18,7 @@ import {
 } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/DeleteRounded';
 import { transitionOf } from '../../lib/motion';
+import { useTranslation } from 'react-i18next';
 
 type ItemColor = 'success' | 'primary' | 'secondary' | 'info';
 
@@ -69,6 +70,7 @@ export const ServerUrlList: React.FC<ServerUrlListProps> = ({
   onAdd,
   onRestoreDefaults,
 }) => {
+  const { t } = useTranslation();
   const [newUrl, setNewUrl] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -119,6 +121,10 @@ export const ServerUrlList: React.FC<ServerUrlListProps> = ({
                 checked={item.enabled}
                 onChange={() => onToggle(item)}
                 color={item.switchColor}
+                // The tooltip names MUI's outer span, not the input.
+                slotProps={{
+                  input: { 'aria-label': t('signaling.use_address', { address: item.url }) },
+                }}
               />
             </Tooltip>
 
@@ -134,11 +140,11 @@ export const ServerUrlList: React.FC<ServerUrlListProps> = ({
                 sx: {
                   fontFamily: 'monospace',
                   fontSize: '0.875rem',
-                  color: item.enabled ? 'text.primary' : 'text.disabled',
+                  color: item.enabled ? 'text.primary' : 'text.secondary',
                   '& input': { textOverflow: 'ellipsis' },
                 },
               }}
-              inputProps={{ title: item.url }}
+              inputProps={{ title: item.url, 'aria-label': t('signaling.address_label') }}
             />
 
             <Chip

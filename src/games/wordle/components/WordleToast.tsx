@@ -5,6 +5,7 @@
 import React from 'react';
 import { Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { motion } from '../../../lib/themeTokens';
 
 export const WordleToast: React.FC<{ message: string; status: 'playing' | 'won' | 'lost' }> = ({
   message,
@@ -29,7 +30,8 @@ export const WordleToast: React.FC<{ message: string; status: 'playing' | 'won' 
         border: '1px solid',
         fontWeight: 700,
         fontSize: '0.875rem',
-        animation: 'fadeIn 0.2s ease-out',
+        '@keyframes wordleToastIn': { from: { opacity: 0 }, to: { opacity: 1 } },
+        animation: `wordleToastIn ${motion.duration.standard}ms ${motion.easing.standard}`,
         ...tone,
       }}
     >

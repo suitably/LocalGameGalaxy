@@ -130,6 +130,49 @@ describe('mergeSeatsInto', () => {
   });
 });
 
+describe('push subscriptions (#1784)', () => {
+  const push = (device: string) => ({
+    endpoint: `https://push/${device}`,
+    keys: { p256dh: 'key', auth: 'auth' },
+  });
+  const endpoint = (players: SeatedPlayer[]) => players[1].webPush?.endpoint;
+  /** As it arrives on another device: JSON drops missing fields. */
+  const sent = (players: SeatedPlayer[]) => JSON.parse(JSON.stringify(players)) as SeatedPlayer[];
+  const created = seatAllOnDevice(base, HOST, T0).map((p) => ({ ...p, webPush: push('host') }));
+  const invited = invitePlayer(created, 'b', T1);
+  const joined = (channels = {}) => takeSeat(invited, 'b', PHONE, T2, { remote: true, channels });
+
+  it('does not keep the subscription of the device that invites', () => {
+    expect(endpoint(invited)).toBeUndefined();
+    expect(invited[0].webPush).toEqual(push('host'));
+    expect(endpoint(mergeSeatedPlayers(sent(invited), created, PHONE))).toBeUndefined();
+    expect(endpoint(mergeSeatsInto(created, sent(invited), PHONE))).toBeUndefined();
+  });
+
+  it('passes the subscription of the joining device on with a seat-only snapshot', () => {
+    const onHost = mergeSeatsInto(invited, sent(joined({ webPush: push('phone') })), HOST);
+    expect(endpoint(onHost)).toBe('https://push/phone');
+  });
+
+  it('drops the old one when the joining device has none', () => {
+    const direct = takeSeat(created, 'b', PHONE, T2, { remote: true });
+    expect(endpoint(direct)).toBeUndefined();
+    expect(endpoint(mergeSeatsInto(created, sent(direct), HOST))).toBeUndefined();
+    expect(endpoint(mergeSeatedPlayers(sent(direct), created, HOST))).toBeUndefined();
+  });
+
+  it('passes on a subscription the device gets later, and notices when others lack it', () => {
+    const before = joined();
+    const after = attachDeviceChannels(before, PHONE, { webPush: push('phone') }).players;
+    expect(seatsDiffer(before, after)).toBe(true);
+    expect(seatsAhead(after, sent(before), PHONE)).toBe(true);
+    expect(seatsAhead(after, sent(after), PHONE)).toBe(false);
+    expect(endpoint(mergeSeatsInto(before, sent(after), HOST))).toBe('https://push/phone');
+    // The device itself keeps its own when an older state arrives.
+    expect(endpoint(mergeSeatsInto(after, sent(before), PHONE))).toBe('https://push/phone');
+  });
+});
+
 describe('seatsAhead', () => {
   const at = (minute: number) => `2026-12-24T10:0${minute}:00.000Z`;
   const ben = (deviceId: string, minute: number, ntfyTopic?: string): SeatedPlayer[] => [

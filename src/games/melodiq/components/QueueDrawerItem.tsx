@@ -69,7 +69,7 @@ export const QueueDrawerItem: React.FC<QueueDrawerItemProps> = ({
                 display: 'flex',
                 alignItems: 'center',
                 mr: 1.5,
-                color: 'text.disabled',
+                color: 'text.secondary',
                 cursor: 'grab',
                 touchAction: 'none',
                 userSelect: 'none',

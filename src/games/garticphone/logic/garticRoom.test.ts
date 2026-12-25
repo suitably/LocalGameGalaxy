@@ -41,6 +41,21 @@ describe('garticRoomReducer', () => {
     expect(garticRoomReducer(ended, { type: 'restart' }).phase).toBe('prompt');
   });
 
+  it('restart deals no book to a player who left the room (#1787)', () => {
+    const three = createInitialGarticState('h', 'H', 'ROOM', players);
+    const again = garticRoomReducer(three, { type: 'restart', playerIds: ['b', 'h'] });
+    expect(again.players.map((p) => p.id)).toEqual(['h', 'b']);
+    expect(again.books.map((b) => b.ownerId)).toEqual(['h', 'b']);
+    expect(again.totalRounds).toBe(2);
+    expect(again.assignments).toEqual({ h: 'h', b: 'b' });
+  });
+
+  it('restart keeps everyone for an app that names nobody, or an empty roster', () => {
+    const three = createInitialGarticState('h', 'H', 'ROOM', players);
+    expect(garticRoomReducer(three, { type: 'restart' }).totalRounds).toBe(3);
+    expect(garticRoomReducer(three, { type: 'restart', playerIds: [] }).totalRounds).toBe(3);
+  });
+
   it('authorizes only own submits and host-only controls', () => {
     const s = start();
     const submit: GarticRoomAction = { type: 'stepSubmit', playerId: 'a', content: 'x' };

@@ -82,6 +82,7 @@ export const PlayerManagerCard: React.FC<PlayerManagerCardProps> = ({
             size="small"
             fullWidth
             placeholder={displayPlaceholder}
+            slotProps={{ htmlInput: { 'aria-label': t('lobby.playerName') } }}
             value={newPlayerName}
             onChange={(e) => setNewPlayerName(e.target.value)}
             onKeyDown={(e) => {
