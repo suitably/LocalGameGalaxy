@@ -41,7 +41,7 @@
  *   node scripts/check-architecture.mjs --init-colors    # Write colour baselines from the current tree
  *   node scripts/check-architecture.mjs --update-ratchets # Lower back-icon / IconButton baselines (never raises them)
  *   node scripts/check-architecture.mjs --init-ratchets   # Write those baselines from the current tree
- * 16. [CRITICAL] `100vh` in src .ts/.tsx: any occurrence fails (use 100dvh)
+ * 16. [CRITICAL] a `vh` size in src .ts/.tsx: any occurrence fails (use dvh)
  */
 
 import fs from 'node:fs';
@@ -61,10 +61,11 @@ import {
 } from './lib/header-rules.mjs';
 import { countRawMediaQueries, isMediaQueryCheckedFile } from './lib/media-query.mjs';
 import { compareToBaseline, lowerBaseline, sortCounts } from './lib/lint-budget.mjs';
-import { count100vh } from './lib/viewport-units.mjs';
+import { countVhUnits } from './lib/viewport-units.mjs';
 import { catalogIds, findGameLists, isGameListCheckedFile } from './lib/game-lists.mjs';
 import { findLayerViolations } from './lib/layer-rules.mjs';
 import { findImportSpecifiers } from './lib/import-specifiers.mjs';
+import { findCrossGameImports } from './lib/cross-game.mjs';
 import { buildImportGraph, cyclePath, findCycles } from './lib/import-cycles.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -202,40 +203,14 @@ for (const filePath of allFiles) {
   const content = fs.readFileSync(filePath, 'utf-8');
   const lines = content.split('\n');
 
+  const posixRel = relativePath.split(path.sep).join('/');
+
   // Check 1: Cross-Game Imports
-  if (filePath.startsWith(GAMES_DIR)) {
-    const pathParts = path.relative(GAMES_DIR, filePath).split(path.sep);
-    const currentGame = pathParts[0];
-
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      if (!line.includes('import') && !line.includes('from')) continue;
-
-      for (const otherGame of games) {
-        if (otherGame === currentGame) continue;
-
-        // Match patterns:
-        // from '../<otherGame>/...'
-        // from '../../<otherGame>/...'
-        // from 'src/games/<otherGame>/...'
-        // from '@/games/<otherGame>/...'
-        // The game name must be a whole path segment, so `modules/playing-cards` is not `cards`.
-        const crossGamePattern = new RegExp(`from\\s+['"](?:[^'"]*/)?${otherGame}(?:/[^'"]*)?['"]`);
-        if (crossGamePattern.test(line)) {
-          violations.crossGameImports.push({
-            file: relativePath,
-            line: i + 1,
-            snippet: line.trim(),
-            currentGame,
-            targetGame: otherGame,
-          });
-        }
-      }
-    }
+  for (const v of findCrossGameImports(posixRel, content, games)) {
+    violations.crossGameImports.push({ file: posixRel, ...v });
   }
 
   // Check 13: shared code must not import from src/games
-  const posixRel = relativePath.split(path.sep).join('/');
   if (
     !filePath.startsWith(GAMES_DIR + path.sep) &&
     !SHARED_TO_GAMES_ALLOWED.has(posixRel) &&
@@ -309,10 +284,10 @@ for (const filePath of allFiles) {
     if (colorCount > 0) colorCounts[posixPath] = colorCount;
   }
 
-  // Check 16: `100vh` ratchet (use 100dvh)
+  // Check 16: `vh` sizes (use dvh)
   if (/\.(ts|tsx)$/.test(posixPath) && !/\.(test|spec)\./.test(posixPath)) {
     viewportScanned.add(posixPath);
-    const n = count100vh(content);
+    const n = countVhUnits(content);
     if (n > 0) viewportCounts[posixPath] = n;
   }
 
@@ -716,13 +691,13 @@ const RATCHETS = [
     rule: 'Use the shared breakpoint hooks from src/hooks/useBreakpoint.ts (useIsPhone, useIsDesktop) instead of calling MUI useMediaQuery. A genuine one-off query needs a baseline entry (npm run check:architecture -- --init-ratchets, then review the diff). Baselines are never raised silently.',
   },
   {
-    title: '100vh Uses Increased',
-    unit: '100vh use(s)',
+    title: 'vh Sizes Increased',
+    unit: 'vh size(s)',
     file: null,
-    label: '100vh uses',
+    label: 'vh sizes',
     counts: viewportCounts,
     scanned: viewportScanned,
-    rule: 'Use 100dvh (or 100%) instead of 100vh: phone browser bars otherwise cover content. No exceptions.',
+    rule: 'Use dvh (or %) instead of vh: phone browser bars otherwise cover content. No exceptions.',
   },
 ];
 const readRatchetBaseline = (file) =>

@@ -41,18 +41,24 @@ echo "📦 Extracting $ARCHIVE..."
 tar -xzf "$ARCHIVE"
 rm "$ARCHIVE"
 
-# Create default config.json if not present
+# Create default config.json if not present. Without TOKEN the server creates a random token on its
+# first start and prints a pairing link. The file holds secrets: only this user may read it.
 if [ ! -f "config.json" ]; then
-    TOKEN="${TOKEN:-$(head -c 32 /dev/urandom | xxd -p -c 32 2>/dev/null || openssl rand -hex 16 2>/dev/null || cat /proc/sys/kernel/random/uuid 2>/dev/null | tr -d '-' || echo "nexumia_secret_$(date +%s)")}"
-    cat << CFG > config.json
+    TOKEN_LINE=""
+    if [ -n "${TOKEN:-}" ]; then
+        TOKEN_LINE="
+  \"token\": \"${TOKEN}\","
+    fi
+    (
+        umask 077
+        cat << CFG > config.json
 {
-  "port": 3000,
-  "token": "${TOKEN}",
+  "port": 3000,${TOKEN_LINE}
   "directories": ["./music"],
   "allowedOrigins": ["*"]
 }
 CFG
-    echo "🔑 Generated fresh security token in config.json: ${TOKEN}"
+    )
 fi
 
 # one data folder per plugin: songs, Tabletop games, Melodiq Notes library
