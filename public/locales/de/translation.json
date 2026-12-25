@@ -4391,6 +4391,7 @@
     "ai_sync_active": "KI-Sync...",
     "browser_unsupported_fs": "Die File System Access API wird in diesem Browser nicht unterstützt. Bitte nutze Google Chrome, Microsoft Edge oder Opera für den Lite-Modus.",
     "change_local_folder": "Ordner wechseln",
+    "client_connect_slow": "Noch keine Antwort vom Host. Prüfe, ob Melodiq auf dem Host noch offen ist und beide Geräte online sind.",
     "client_connection_error": "Konnte keine Songs vom Host laden",
     "client_connection_error_desc": "Bitte stelle sicher, dass der Host verbunden ist und Songs bereitstellt.",
     "client_empty_library_title": "Keine Songs vom Host verfügbar",
