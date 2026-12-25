@@ -5,8 +5,17 @@ import type { RemotePeerBase, WebRTCHostManagerCallbacks } from './WebRTCHostMan
 import { WebRTCHostContext, eraseHostContext } from './webRTCHostContextCore';
 import { useRosterBroadcast } from './useRosterBroadcast';
 import { useTrackerConfig } from './useTrackerConfig';
-import { applyPeerConnected, applyPeerCreated, applyPeerUpdated } from './peerListUpdates';
 import { storage, STORAGE_PREFIXES } from '../storage';
+import {
+  noHostPeers,
+  takesPart,
+  withoutPeer,
+  withPeerConnected,
+  withPeerCreated,
+  withPeerToggled,
+  withPeerUpdated,
+  type HostPeers,
+} from './logic/hostPeers';
 import { splitScreenPeers } from './logic/screenPeer';
 import type { RosterRoleSource } from './logic/rosterBroadcast';
 
@@ -48,17 +57,12 @@ export function WebRTCHostProvider<T extends RemotePeerBase, M extends WebRTCHos
 
   // 1. Runtime State
   const [manager, setManager] = useState<M | null>(null);
-  const [peers, setPeers] = useState<T[]>([]);
+  const [hostPeers, setHostPeers] = useState<HostPeers<T>>(noHostPeers);
 
-  // Active/Inactive peer tracking (persisted)
-  const [activePeerIds, setActivePeerIds] = useState<string[]>(() => {
-    return storage.getJson<string[]>(`${gameId}${STORAGE_PREFIXES.WEBRTC_ACTIVE_PEERS}`, []);
-  });
-
-  // Persist active peer IDs
+  // Until #1458 the ids of every connection ever made were stored here; nothing reads them
   useEffect(() => {
-    storage.setJson(`${gameId}${STORAGE_PREFIXES.WEBRTC_ACTIVE_PEERS}`, activePeerIds);
-  }, [activePeerIds, gameId]);
+    storage.remove(`${gameId}${STORAGE_PREFIXES.WEBRTC_ACTIVE_PEERS_LEGACY}`);
+  }, [gameId]);
 
   // 2. Manager Lifecycle
   const activeTrackersKey = activeTrackerUrls.join(',');
@@ -80,40 +84,15 @@ export function WebRTCHostProvider<T extends RemotePeerBase, M extends WebRTCHos
       });
 
       managerInstance = createManagerRef.current(partyId, activeTrackerUrls, {
-        onPeerConnected: (
-          peerId: string,
-          name: string,
-          hue?: number,
-          connectionId?: string,
-          deviceId?: string,
-        ) => {
-          setPeers((prev) => applyPeerConnected(prev, peerId, name, hue, connectionId, deviceId));
-          setActivePeerIds((prev) => (prev.includes(peerId) ? prev : [...prev, peerId]));
-        },
-        onPeerDisconnected: (peerId: string) => {
-          setPeers((prev) => prev.filter((p) => p.peerId !== peerId));
-        },
-        onPeerUpdated: (
-          peerId: string,
-          name: string,
-          hue?: number,
-          connectionId?: string,
-          deviceId?: string,
-        ) => {
-          setPeers((prev) => applyPeerUpdated(prev, peerId, name, hue, connectionId, deviceId));
-          setActivePeerIds((prev) => (prev.includes(peerId) ? prev : [...prev, peerId]));
-        },
-        onPeerCreated: (peerId: string, remotePeer: T) => {
-          setPeers((prev) => applyPeerCreated(prev, peerId, remotePeer));
-        },
-        onPeerRemoved: (peerId: string, _remotePeer: T) => {
-          setPeers((prev) => prev.filter((p) => p.peerId !== peerId));
-        },
+        onPeerConnected: (...event) => setHostPeers((prev) => withPeerConnected(prev, ...event)),
+        onPeerDisconnected: (peerId) => setHostPeers((prev) => withoutPeer(prev, peerId)),
+        onPeerUpdated: (...event) => setHostPeers((prev) => withPeerUpdated(prev, ...event)),
+        onPeerCreated: (peerId, peer) =>
+          setHostPeers((prev) => withPeerCreated(prev, peerId, peer)),
+        onPeerRemoved: (peerId) => setHostPeers((prev) => withoutPeer(prev, peerId)),
         onMessage: (peerId, data) => {
           if (data.type === 'roster.toggle') {
-            setActivePeerIds((prev) =>
-              prev.includes(peerId) ? prev.filter((id) => id !== peerId) : [...prev, peerId],
-            );
+            setHostPeers((prev) => withPeerToggled(prev, peerId));
           }
         },
       });
@@ -133,27 +112,28 @@ export function WebRTCHostProvider<T extends RemotePeerBase, M extends WebRTCHos
         log.debug(`[${gameId}] Cleaning up Manager`);
         managerInstance.stop();
         setManager(null);
-        setPeers([]);
+        setHostPeers(noHostPeers());
       }
     };
   }, [partyId, formerKey, activeTrackersKey, gameId, suspended]);
 
   // 3. Actions
   const togglePeerActive = useCallback((peerId: string) => {
-    setActivePeerIds((prev) =>
-      prev.includes(peerId) ? prev.filter((id) => id !== peerId) : [...prev, peerId],
-    );
+    setHostPeers((prev) => withPeerToggled(prev, peerId));
   }, []);
 
   // Computed: screens (a TV that only shows the game) never count as players
-  const { players, screens: screenPeers } = useMemo(() => splitScreenPeers(peers), [peers]);
+  const { players, screens: screenPeers } = useMemo(
+    () => splitScreenPeers(hostPeers.peers),
+    [hostPeers.peers],
+  );
   const activePeers = useMemo(
-    () => players.filter((p) => activePeerIds.includes(p.peerId)),
-    [players, activePeerIds],
+    () => players.filter((p) => takesPart(hostPeers, p)),
+    [players, hostPeers],
   );
   const inactivePeers = useMemo(
-    () => players.filter((p) => !activePeerIds.includes(p.peerId)),
-    [players, activePeerIds],
+    () => players.filter((p) => !takesPart(hostPeers, p)),
+    [players, hostPeers],
   );
 
   useRosterBroadcast(manager, activePeers, rosterRoles);
