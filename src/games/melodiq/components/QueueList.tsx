@@ -97,7 +97,7 @@ export const QueueList: React.FC<QueueListProps> = ({
           overflow: 'auto',
           bgcolor: 'background.paper',
           borderRadius: 2,
-          maxHeight: { xs: '30vh', md: 'none' },
+          maxHeight: { xs: '30dvh', md: 'none' },
           flexGrow: 1,
         }}
       >
