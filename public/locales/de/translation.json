@@ -79,8 +79,8 @@
       "last_score": "Wurf: {{score}}",
       "restart_title": "Spiel neustarten?",
       "multiplier": "Wurf-Multiplikator",
-      "bullseye": "BULLSEYE (50)",
-      "bull": "BULL (25)",
+      "bullseye": "Bullseye (50)",
+      "bull": "Bull (25)",
       "setup_reset_title": "Spiel zurücksetzen?",
       "setup_reset_desc": "Diese Änderung startet das laufende Spiel neu. Alle bisherigen Würfe gehen verloren.",
       "setup_reset_confirm": "Zurücksetzen",
@@ -465,7 +465,7 @@
       "handover": {
         "pass_to": "Handy an {{name}} geben",
         "your_word": "Dein Wort ist:",
-        "you_are_imposter": "Du bist der IMPOSTER",
+        "you_are_imposter": "Du bist der Imposter",
         "imposter_hint": "Tipp: {{hint}}",
         "understood": "Ich habe es verstanden"
       },
@@ -596,7 +596,7 @@
       "blue": "Blau",
       "misses": "Fehlwürfe",
       "misses_label": "Fehlwürfe (-5):",
-      "total": "GESAMT",
+      "total": "Gesamt",
       "stairs": "Treppe",
       "bonus_red_yellow": "Bonusreihe Rot-Gelb (zählt für beide Reihen)",
       "bonus_green_blue": "Bonusreihe Grün-Blau (zählt für beide Reihen)",
@@ -609,7 +609,7 @@
       "active_badge": "Aktiv",
       "apply_sheet": "Block wählen",
       "random_mode": "Zufalls-Modus",
-      "preview_title": "VORSCHAU DES WERTUNGSBLOCKS",
+      "preview_title": "Vorschau des Wertungsblocks",
       "rules_crossing_title": "Ankreuz- & Würfelregeln",
       "rules_scoring_title": "Wertung & Besonderheiten",
       "rules_tips_title": "Taktik-Tipp",
@@ -670,7 +670,7 @@
         },
         "big_points": {
           "crossing": "Bonusreihen dürfen angekreuzt werden, wenn in derselben Spalte mindestens ein Feld der angrenzenden Farbreihen markiert ist.",
-          "scoring": "Jedes Kreuz in einer Bonusreihe zählt für BEIDE Nachbarfarben (z. B. Rot-Gelb zählt für Rot UND Gelb, bis zu 120 Punkte pro Reihe!).",
+          "scoring": "Jedes Kreuz in einer Bonusreihe zählt für beide Nachbarfarben (z. B. Rot-Gelb zählt für Rot UND Gelb, bis zu 120 Punkte pro Reihe!).",
           "tip": "Schließe erst Zahlen in den Farbreihen ab, um die doppelt zählenden Bonusfelder freizuschalten."
         },
         "connected_stairs": {
@@ -822,8 +822,8 @@
     "melodiq_notes": {
       "title": "Melodiq Notes",
       "description": "Bandbühne für bis zu 4 Spieler: Keys, Gitarre, Bass, Schlagzeug und Gesang nach Noten, mit Lern-, Übungs- und Auftrittsmodus. Spiel per MIDI, Touch oder Mikrofon, Handys werden zu Pulten.",
-      "score": "PUNKTE",
-      "hits": "TREFFER",
+      "score": "Punkte",
+      "hits": "Treffer",
       "mode": "Modus",
       "input_source": "Eingabequelle",
       "microphone": "Mikrofon",
@@ -1381,7 +1381,7 @@
       "description": "5x5-Würfel-Bingo. Bilde Paare, Straßen und Full Houses auf deinem Raster.",
       "rolling": "Würfeln …",
       "round": "Wurf",
-      "sum": "SUMME",
+      "sum": "Summe",
       "roll_dice": "Würfeln",
       "show_dice": "Würfel anzeigen",
       "hide_dice": "Würfel ausblenden",
@@ -2389,6 +2389,11 @@
       "continue": "Fortsetzen",
       "new": "Neue Runde"
     },
+    "crash": {
+      "title": "Da ist etwas schiefgelaufen",
+      "hint": "Versuche es erneut. Passiert es wieder, lade die Seite neu oder geh zur Startseite.",
+      "details": "Details"
+    },
     "offlineChunk": "Dieser Teil der App ist noch nicht auf diesem Gerät. Verbinde dich mit dem Internet und versuche es erneut.",
     "updateAvailable": "Eine neue Version ist verfügbar. Zum Fortfahren neu laden.",
     "updateReady": "Eine neue Version ist bereit. Lade sie, wenn es gerade passt.",
@@ -2634,6 +2639,9 @@
       "refresh": "Geräte aktualisieren",
       "hint_enable": "Aktiviere hier die echten Mikrofone, die beim Singen verwendet werden dürfen. Webcams oder ungenutzte Anschlüsse solltest du deaktiviert lassen.",
       "hint_order": "Das erste aktivierte Mikrofon bekommt Spieler 1, das zweite Spieler 2 usw.",
+      "mic_denied": "Der Browser erlaubt das Mikrofon nicht. Erlaube es in den Website-Einstellungen des Browsers und aktualisiere dann die Geräte.",
+      "mic_unavailable": "Auf diesem Gerät konnte kein Mikrofon geöffnet werden. Schließe eines an und aktualisiere dann die Geräte.",
+      "no_devices": "Kein Mikrofon gefunden.",
       "unknown_device": "Unbekanntes Audiogerät",
       "disabled": "Deaktiviert",
       "active": "Aktiv (zugewiesen an lokalen Spieler {{n}})",
@@ -2669,6 +2677,7 @@
     "enable": "Server-Verbindung aktivieren",
     "token": "Sicherheitstoken",
     "token_placeholder": "Aus dem Fenster des Servers kopieren",
+    "copy_failed": "Kopieren nicht möglich: Der Browser blockiert die Zwischenablage.",
     "copy_link": "Verbindungslink kopieren",
     "setup": {
       "title": "Server automatisch aufsetzen",
@@ -2745,7 +2754,13 @@
       "key_name_label": "Key-Name (z.B. Name des Freundes)",
       "qr_title": "Verbindungs-QR-Code",
       "qr_desc": "Scanne diesen QR-Code, um dich als \"{{name}}\" mit dem Server zu verbinden",
-      "qr_alt": "QR-Code"
+      "qr_alt": "QR-Code",
+      "error_unknown_connection": "Unbekannter Verbindungsfehler",
+      "delete_confirm": "Schlüssel „{{name}}“ löschen? Geräte, die ihn nutzen, kommen nicht mehr auf den Server.",
+      "error_delete_failed": "API-Schlüssel konnte nicht gelöscht werden",
+      "error_qr_failed": "Der QR-Code konnte nicht erstellt werden",
+      "error_create_failed": "API-Key konnte nicht erstellt werden",
+      "error_update_failed": "Berechtigungen des API-Keys konnten nicht aktualisiert werden"
     },
     "directories": {
       "title": "Library-Verzeichnisse",
@@ -2816,6 +2831,7 @@
       "auto_separation": "Automatische KI-Gesangstrennung",
       "auto_separation_desc": "Trennt Gesang und Instrumental-Spuren nach dem Download automatisch (erfordert KI-Worker).",
       "saved": "Einstellungen erfolgreich aktualisiert.",
+      "error_load": "Die Einstellungen konnten nicht geladen werden.",
       "error_save": "Fehler beim Aktualisieren der Einstellungen."
     },
     "setup_button": "Server einrichten oder anpassen",
@@ -2908,6 +2924,8 @@
     "scan_to_join": "QR scannen, um anderem Host beizutreten"
   },
   "signaling": {
+    "add_invalid": "Gib eine Adresse ein, die mit ws:// oder wss:// beginnt, z. B. wss://tracker.example.org",
+    "add_duplicate": "Diese Adresse steht schon in der Liste.",
     "use_address": "{{address}} verwenden",
     "address_label": "Serveradresse",
     "title": "Verbindungsserver",
