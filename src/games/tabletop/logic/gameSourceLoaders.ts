@@ -11,6 +11,7 @@ import {
   getTabletopGame,
   getTabletopSession,
   isServerCopy,
+  pruneRoomSessions,
 } from './tabletopStorage';
 
 async function fetchStarterGame(gameId: string): Promise<RawTabletopGameInput | null> {
@@ -29,6 +30,10 @@ export function createGameSourceLoaders(gameId: string, saveKey: string | null):
   return {
     session: async () => {
       if (!saveKey) return null;
+      // the table opens either way
+      await pruneRoomSessions(saveKey).catch((err) =>
+        console.warn('[Tabletop] Removing old room tables failed:', err),
+      );
       const session = await getTabletopSession(saveKey);
       return session && session.game.id === gameId ? session.game : null;
     },

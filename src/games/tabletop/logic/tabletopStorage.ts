@@ -8,6 +8,7 @@ import {
   runWithStores,
 } from '../../../modules/async-game';
 import type { TabletopGameDefinition, TabletopGameSummary } from './types';
+import { ROOM_SESSION_MAX_AGE_MS } from '../scripted/logic/sessionStore';
 
 const DB_NAME = 'galaxy_tabletop_db';
 const DB_VERSION = 6;
@@ -235,6 +236,23 @@ export async function hasTabletopSession(gameId: string): Promise<boolean> {
 export async function deleteTabletopSession(key: string): Promise<void> {
   return runWithStore(openTabletopDb, STORE_SESSIONS, 'readwrite', (store) => {
     store.delete(key);
+  });
+}
+
+/**
+ * Removes the tables of party rooms nobody played on for a long time; every party has a new room
+ * code, so nothing else would ever delete them (#1769). `keep` is the table being opened.
+ */
+export async function pruneRoomSessions(keep: string, now = Date.now()): Promise<void> {
+  return runWithStore(openTabletopDb, STORE_SESSIONS, 'readwrite', async (store) => {
+    // one at a time: a table can hold megabytes of embedded images
+    for (const key of await requestToPromise(
+      store.getAllKeys(IDBKeyRange.bound('room:', 'room:\uffff')),
+    )) {
+      if (key === keep) continue;
+      const record = await requestToPromise<TabletopSessionRecord>(store.get(key));
+      if (now - record.savedAt >= ROOM_SESSION_MAX_AGE_MS) store.delete(key);
+    }
   });
 }
 
