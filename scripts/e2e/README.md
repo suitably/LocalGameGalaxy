@@ -5,8 +5,20 @@ Manual Playwright runs. **None of them is part of the CI gates.** All need `play
 | Script                   | Command                     | Covers                                                                    |
 | ------------------------ | --------------------------- | ------------------------------------------------------------------------- |
 | `webrtc-multiplayer.mjs` | `npm run e2e:multiplayer`   | Melodiq phone pairing and lobby ↔ game over the brokers; see its header   |
+| `app-update.mjs`         | `npm run e2e:app-update`    | A new build while a game or the hub is open (see below)                   |
 | `offline-host.mjs`       | `npm run e2e:offline-host`  | Hosting with the web host gone; what a `http://<LAN-IP>` page lacks       |
 | `room-listener.mjs`      | `npm run e2e:room-listener` | Party rooms over the room listener, including a host handover (see below) |
+
+## App update
+
+How an open app takes a new build ([update policy](../../docs/tech/deployment.md#2-web-spa)); run it after a change to the PWA settings in `vite.config.ts` or to `src/lib/appUpdate.ts`. Serves the built app itself, on free ports, and takes about 15 seconds.
+
+```sh
+npm run build
+npm run e2e:app-update
+```
+
+A game is not reloaded and gets a toast, "Reload" and the way back to the hub load the new build, the hub loads it by itself, and a hub in one tab does not reload a game in another. `DIST=<folder>` tests another build, `SHOTS=<folder>` saves a screenshot, `CHROME` sets the browser. Not covered: a deploy that changes chunk names, iOS and the Android app.
 
 ## Offline host
 
