@@ -195,6 +195,25 @@ describe('pickAndSyncFolder', () => {
     expect(mem.folders).toHaveLength(2);
   });
 
+  it('keeps two different folders with the same name apart (#1630)', async () => {
+    pick(dir('Scores', ['first.xml'], '/disk-a/Scores'));
+    await pickAndSyncFolder();
+    pick(dir('Scores', ['second.xml'], '/disk-b/Scores'));
+    await pickAndSyncFolder();
+
+    expect(names()).toEqual(['first.xml', 'second.xml']);
+    expect(mem.folders.map((f) => (f.handle as FakeDir).path)).toEqual([
+      '/disk-a/Scores',
+      '/disk-b/Scores',
+    ]);
+    expect(new Set(mem.songs.map((s) => s.folderId)).size).toBe(2);
+
+    pick(dir('Scores', ['second-new.xml'], '/disk-b/Scores'));
+    await pickAndSyncFolder();
+    expect(names()).toEqual(['first.xml', 'second-new.xml']);
+    expect(mem.folders).toHaveLength(2);
+  });
+
   it('does not touch the library when the directory has no score files', async () => {
     mem.songs.push({ id: 'x', folderId: 'unrelated', fileName: 'x.xml' });
     pick(dir('Empty', ['readme.txt']));

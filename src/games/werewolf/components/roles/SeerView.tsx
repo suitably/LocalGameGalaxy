@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Box, Typography, Button } from '@mui/material';
-import VisibilityIcon from '@mui/icons-material/VisibilityRounded';
 import { useTranslation } from 'react-i18next';
 import { PlayerSelectionView } from '../PlayerSelectionView';
+import { RoleHeroIcon } from '../RoleIcon';
 import type { Player, NightAction } from '../../logic/types';
 
 interface RoleViewProps {
@@ -19,7 +19,7 @@ export const SeerView: React.FC<RoleViewProps> = ({ players, onAction, onSkip, i
   if (revealedPlayer) {
     return (
       <Box textAlign="center">
-        <VisibilityIcon sx={{ fontSize: 80, color: 'primary.text', mb: 2 }} />
+        <RoleHeroIcon role="SEER" color="primary.text" spaceBelow />
         <Typography variant="h4">{revealedPlayer.name}</Typography>
         <Box sx={{ mt: 2, p: 2, bgcolor: 'background.paper', borderRadius: 2 }}>
           <Typography variant="h6" color="primary">
@@ -45,7 +45,7 @@ export const SeerView: React.FC<RoleViewProps> = ({ players, onAction, onSkip, i
   return (
     <PlayerSelectionView
       title={t('games.werewolf.roles.SEER')}
-      icon={<VisibilityIcon sx={{ fontSize: 60 }} />}
+      icon={<RoleHeroIcon role="SEER" />}
       instruction={instruction || t('games.werewolf.ui.seer.instruction')}
       players={players.filter((p) => p.isAlive)}
       onSelect={(id) => setRevealedPlayer(players.find((p) => p.id === id) || null)}
