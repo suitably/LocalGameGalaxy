@@ -8,9 +8,7 @@
 import type { TabletopGameDefinition } from './types';
 import { validateAndSanitizeGame, type RawTabletopGameInput } from './gameValidator';
 import { parseRoutine, parseTriggers } from './routines';
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+import { isRecord } from '../../../lib/utils/isRecord';
 
 /** Our own export: `supportedModes`, a `table` and widgets that already carry a `zIndex`. */
 export function isNativeGameFile(json: unknown): boolean {

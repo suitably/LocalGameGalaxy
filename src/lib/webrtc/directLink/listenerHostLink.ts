@@ -10,6 +10,7 @@
 import { createLogger } from '../../logger';
 import { localId } from '../../secureRandom';
 import { createFrameReader, toFrames } from '../qrLink/chunking';
+import { isRecord } from '../../utils/isRecord';
 
 const log = createLogger('ListenerHostLink');
 
@@ -41,9 +42,6 @@ type ListenerFrame =
   | { t: 'hello'; peer: number; data: string }
   | { t: 'msg'; from: string; data: string }
   | { t: 'left'; id: string };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
 
 function parseFrame(text: string): ListenerFrame | null {
   let frame: unknown;
