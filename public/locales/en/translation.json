@@ -3031,6 +3031,8 @@
     "scan_to_join": "Scan QR to Join another Host"
   },
   "signaling": {
+    "add_invalid": "Enter an address that starts with ws:// or wss://, for example wss://tracker.example.org",
+    "add_duplicate": "This address is already in the list.",
     "title": "Connection servers",
     "restore_defaults": "Restore defaults",
     "type_backend": "Self-hosted",
