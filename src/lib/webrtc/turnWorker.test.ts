@@ -10,7 +10,10 @@ const upstream = {
   ],
 };
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe('GET /api/turn', () => {
   it('asks Cloudflare for credentials and returns only entries with credentials', async () => {
@@ -46,8 +49,11 @@ describe('GET /api/turn', () => {
       vi.fn(async () => new Response('no', { status: 401 })),
     );
     expect((await handleTurn(get(), env)).status).toBe(502);
-    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('down')));
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const down = new Error('down');
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(down));
     expect((await handleTurn(get(), env)).status).toBe(502);
+    expect(log.mock.calls).toEqual([['[turn]', down]]);
   });
 
   it('rejects other methods and answers preflight', async () => {

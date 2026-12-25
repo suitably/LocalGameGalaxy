@@ -18,6 +18,9 @@ import type { StoryEntry, StoryGameRecord } from '../types';
 
 vi.stubGlobal('window', globalThis);
 
+/** Stores a story as it is, known or not. */
+const storeGame = (game: StoryGameRecord) => replaceStoryGame(game.id, () => game);
+
 const entry = (gameId: string, turnNumber: number): StoryEntry => ({
   id: `${gameId}-${turnNumber}`,
   gameId,
@@ -39,9 +42,6 @@ beforeEach(async () => {
   }
   db.close();
 });
-
-/** Writes a record as it is, as a sync does. */
-const store = (game: StoryGameRecord) => replaceStoryGame(game.id, () => game);
 
 describe('createStoryGame', () => {
   it('stores a story at its first turn, names trimmed and blank ones filled in', async () => {
@@ -88,7 +88,7 @@ describe('createStoryGame', () => {
 describe('changing a stored story', () => {
   it('sets updatedAt for a change made here, given as a patch or as a function', async () => {
     const game = await createStoryGame({ players: ['Ann'] });
-    await store({ ...game, updatedAt: '2026-01-01T00:00:00.000Z' });
+    await storeGame({ ...game, updatedAt: '2026-01-01T00:00:00.000Z' });
     const patched = await updateStoryGame(game.id, { name: 'New' });
     expect(patched.name).toBe('New');
     expect(patched.updatedAt > '2026-01-01T00:00:00.000Z').toBe(true);
@@ -101,20 +101,23 @@ describe('changing a stored story', () => {
     const game = await createStoryGame({ players: ['Ann'] });
     expect(await updateStoryGame(game.id, (g) => g)).toEqual(game);
     const updatedAt = '2025-01-01T00:00:00.000Z';
-    await replaceStoryGame(game.id, () => ({ ...game, updatedAt }));
+    await storeGame({ ...game, updatedAt });
     expect((await getStoryGame(game.id))?.updatedAt).toBe(updatedAt);
   });
 
-  it('rejects an unknown id and stores nothing', async () => {
+  it('rejects a change of an unknown id and stores nothing', async () => {
     await expect(updateStoryGame('nope', { name: 'x' })).rejects.toThrow('nope not found');
     expect(await getAll(STORE_GAMES)).toEqual([]);
     expect(await getStoryGame('nope')).toBeNull();
   });
 
-  it('creates a story this device does not have yet from a replacement', async () => {
-    const game = await createStoryGame({ players: ['Ann'] });
-    await store({ ...game, id: 'received' });
-    expect(await getStoryGame('received')).toEqual({ ...game, id: 'received' });
+  it('hands a replacement null for an unknown id and stores what it returns', async () => {
+    const { id, ...rest } = await createStoryGame({ players: ['Ann'] });
+    await deleteStoryGame(id);
+    const change = vi.fn(() => ({ id, ...rest }));
+    await replaceStoryGame(id, change);
+    expect(change).toHaveBeenCalledWith(null);
+    expect(await getStoryGame(id)).toEqual({ id, ...rest });
   });
 });
 
@@ -126,9 +129,9 @@ describe('lists', () => {
       ['new', '03'],
       ['middle', '02'],
     ]) {
-      await store({ ...game, id, updatedAt: `2026-${month}-01T00:00:00.000Z` });
+      await storeGame({ ...game, id, updatedAt: `2026-${month}-01T00:00:00.000Z` });
     }
-    await store({ ...game, updatedAt: '2025-01-01T00:00:00.000Z' });
+    await storeGame({ ...game, updatedAt: '2025-01-01T00:00:00.000Z' });
     expect((await listStoryGames()).map((g) => g.id)).toEqual(['new', 'middle', 'old', game.id]);
   });
 

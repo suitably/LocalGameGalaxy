@@ -11,6 +11,7 @@ export function playerResults(players: StagePlayer[]): PlayerResult[] {
     stars: stars(accuracy(p.stats)),
     score: p.stats.score,
     maxCombo: p.stats.maxCombo,
+    partial: !!p.partial,
   }));
 }
 
