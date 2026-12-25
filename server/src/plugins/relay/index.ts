@@ -53,6 +53,18 @@ const seatPlayer = (room: RoomSession, id: string, name: string): string => {
   return token;
 };
 
+/** The routes need no API key, so what they keep in memory is limited (#1534). */
+const RELAY_LIMITS = { rooms: 500, playersPerRoom: 64, stateChars: 64 * 1024 } as const;
+
+const isStateTooLarge = (state: unknown): boolean =>
+  state !== undefined && JSON.stringify(state).length > RELAY_LIMITS.stateChars;
+
+/** Whether there is no seat left for a player who is not in the room yet. */
+const isRoomFull = (room: RoomSession, playerId: string): boolean =>
+  !room.players.has(playerId) && room.players.size >= RELAY_LIMITS.playersPerRoom;
+
+const ROOM_FULL = { error: 'Room full' };
+const STATE_TOO_LARGE = { error: 'Room state too large' };
 const DENIED = { error: 'Missing or wrong room token' };
 
 const activeRooms = new Map<string, RoomSession>();
@@ -115,6 +127,10 @@ export const relayPlugin: GalaxyPlugin = {
       const hostName = sanitizeStr(body.hostName, 64, '');
 
       const existing = activeRooms.get(roomId);
+      if (!existing) {
+        if (activeRooms.size >= RELAY_LIMITS.rooms) return c.json({ error: 'Relay full' }, 503);
+        if (isStateTooLarge(body.initialState)) return c.json(STATE_TOO_LARGE, 413);
+      }
       const room: RoomSession = existing ?? {
         roomId,
         hostId,
@@ -132,6 +148,7 @@ export const relayPlugin: GalaxyPlugin = {
       let playerToken: string | undefined;
       if (hostName) {
         if (existing && !mayActAs(room, hostId, roomToken(c, body))) return c.json(DENIED, 403);
+        if (isRoomFull(room, hostId)) return c.json(ROOM_FULL, 409);
         playerToken = seatPlayer(room, hostId, hostName);
       }
 
@@ -182,6 +199,7 @@ export const relayPlugin: GalaxyPlugin = {
       }
 
       if (!mayActAs(room, playerId, roomToken(c, body))) return c.json(DENIED, 403);
+      if (isRoomFull(room, playerId)) return c.json(ROOM_FULL, 409);
       const playerToken = seatPlayer(room, playerId, playerName);
 
       return c.json({
@@ -221,6 +239,7 @@ export const relayPlugin: GalaxyPlugin = {
         return c.json({ error: 'Room not found' }, 404);
       }
       if (!isHost(room, roomToken(c, body))) return c.json(DENIED, 403);
+      if (isStateTooLarge(body.state)) return c.json(STATE_TOO_LARGE, 413);
 
       if (body.state !== undefined) {
         room.state = body.state;

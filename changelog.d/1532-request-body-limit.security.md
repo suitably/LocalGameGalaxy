@@ -1,0 +1,1 @@
+- **Companion server** (#1532): requests with too large a body are refused with 413 before they are read (256 KiB on routes without a token, 5 MiB elsewhere, 100 MiB for tabletop games), so nobody on the network can fill the server's memory with them.

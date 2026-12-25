@@ -15,7 +15,7 @@ export interface SongActionsOptions {
   handleSelectSong: (song: SongMeta, forcePlay?: boolean) => void;
   addNext: (song: SongMeta) => void;
   addToQueue: (song: SongMeta) => void;
-  refreshSongs: () => Promise<void>;
+  refreshSongs: () => Promise<unknown>;
   setFeedbackMessage: (msg: string | null) => void;
   setQueueDialogOpen: (open: boolean) => void;
   /** A phone only sends requests; the host answers nothing for `play_next`. */
