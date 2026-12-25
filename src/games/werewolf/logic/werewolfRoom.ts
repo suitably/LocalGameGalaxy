@@ -14,6 +14,7 @@
 import { DEFAULT_ROLES } from './defaultRoles';
 import { gameReducer } from './gameReducer';
 import { getNightRolesToAct } from './nightRoles';
+import { witchTurnGoesOn } from './witch';
 import {
   INITIAL_STATE,
   type GamePhase,
@@ -143,6 +144,7 @@ function applyNight(state: WerewolfRoomState, playerId: string, action: NightAct
       insights: { ...next.insights, [playerId]: [...(next.insights[playerId] ?? []), insight] },
     };
   }
+  if (role === 'WITCH' && witchTurnGoesOn(state.game.players, action)) return next;
   return nextNightRole(next);
 }
 

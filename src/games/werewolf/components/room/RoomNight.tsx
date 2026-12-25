@@ -99,7 +99,14 @@ const TurnView: React.FC<Props & { turn: RoomTurn }> = ({ view, turn, onAction, 
         />
       );
     case 'WITCH':
-      return <WitchView {...common} powerState={me?.powerState} />;
+      return (
+        <WitchView
+          // Back to the choice of potion after the first one
+          key={`${me?.powerState.hasHealPotion}-${me?.powerState.hasKillPotion}`}
+          {...common}
+          powerState={me?.powerState}
+        />
+      );
     case 'CUPID':
       return <CupidView {...common} />;
     case 'GUARDIAN':
