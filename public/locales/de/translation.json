@@ -3688,6 +3688,9 @@
       "title": "Freund herausfordern",
       "desc": "Wähle ein beliebiges 5-Buchstaben-Wort. Dein Freund muss es erraten.",
       "input_label": "Geheimes Wort (5 Buchstaben)",
+      "share_title": "Word-Guess-Duell",
+      "share_text": "🧩 Ich habe ein 5-Buchstaben-Wort für dich ausgesucht! Kannst du es erraten?",
+      "letters_count": "{{count}}/5 Buchstaben",
       "active_banner": "Du spielst ein Duell-Wort eines Freundes.",
       "btn_tooltip": "Freund herausfordern"
     },

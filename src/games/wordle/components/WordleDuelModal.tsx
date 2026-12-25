@@ -44,13 +44,12 @@ export const WordleDuelModal: React.FC<WordleDuelModalProps> = ({ open, onClose 
 
   const handleShare = async () => {
     if (!duelLink) return;
-    const shareText = `🧩 Ich habe ein 5-Buchstaben-Wort für dich ausgesucht! Kannst du es erraten?\n${duelLink}`;
 
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'Word Guess Duel',
-          text: shareText,
+          title: t('wordle.duel.share_title'),
+          text: t('wordle.duel.share_text'),
           url: duelLink,
         });
         return;
@@ -90,7 +89,9 @@ export const WordleDuelModal: React.FC<WordleDuelModalProps> = ({ open, onClose 
           fullWidth
           error={cleanWord.length > 0 && cleanWord.length < 5}
           helperText={
-            cleanWord.length > 0 && cleanWord.length < 5 ? `${cleanWord.length}/5 Buchstaben` : ''
+            cleanWord.length > 0 && cleanWord.length < 5
+              ? t('wordle.duel.letters_count', { count: cleanWord.length })
+              : ''
           }
         />
 
