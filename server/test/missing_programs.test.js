@@ -105,17 +105,17 @@ test('A missing program fails the job, not the server (#1305)', async (t) => {
     assert.strictEqual(job.status, 'done', job.log.join('\n'));
   });
 
-  await t.test('without pip3 every yt-dlp download is tried only once', async (t) => {
+  await t.test('without pip3 a yt-dlp release without checksums is tried only once', async (t) => {
     const { ensureYtDlp } = require('../dist/plugins/melodiq/services/ytdlp.js');
     const calls = path.join(tmp, 'calls');
     stub('curl', `echo "$2" >> "${calls}"`, 'exit 1');
-    const known = ['/tmp/yt-dlp', '/usr/local/bin/yt-dlp', path.join(process.cwd(), 'yt-dlp')];
+    const known = ['/usr/local/bin/yt-dlp', path.join(process.cwd(), 'yt-dlp')];
     if (known.some((p) => fs.existsSync(p))) return t.skip('yt-dlp is installed here');
     const job = { log: [], mayInstallTools: true };
     await assert.rejects(ensureYtDlp(job), /yt-dlp installation failed/);
     await new Promise((resolve) => setTimeout(resolve, 300)); // a second run would still go on
-    assert.strictEqual(fs.readFileSync(calls, 'utf-8').trim().split('\n').length, 6);
-    assert.strictEqual(job.log.filter((l) => l.startsWith('Downloading ')).length, 6);
+    assert.strictEqual(fs.readFileSync(calls, 'utf-8').trim().split('\n').length, 1);
+    assert.strictEqual(job.log.filter((l) => l.startsWith('Downloading ')).length, 0);
   });
 
   await t.test('a key without management rights installs nothing (#1736)', async (t) => {
