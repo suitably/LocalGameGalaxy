@@ -4,7 +4,8 @@
  *
  * - POST   /api/drawpot                 create → `{ id, adminKey, expiresAt }`
  * - GET    /api/drawpot/:id?participant= public view (+ this participant's draws)
- * - POST   /api/drawpot/:id/draw         `{ participantId, identityId? }` → `{ draw, pot }`
+ * - POST   /api/drawpot/:id/draw         `{ participantId, identityId?, requestId? }` → `{ draw, pot }`;
+ *   the same `requestId` again returns the same draw
  * - GET    /api/drawpot/:id/admin        host view (header `X-Admin-Key`)
  * - POST   /api/drawpot/:id/admin        `{ action: 'reset' | 'close' | 'reopen' }` (host)
  * - DELETE /api/drawpot/:id              delete the pot (host)
@@ -115,12 +116,21 @@ export async function handleDrawPotRequest(request: Request, exec: PotExecutor):
     if (!sub && request.method === 'DELETE')
       return await call(exec, potId, { op: 'delete', adminKeyHash: await adminHash() });
     if (sub === 'draw' && request.method === 'POST') {
-      const body = (await readBody(request)) as { participantId?: unknown; identityId?: unknown };
+      const body = (await readBody(request)) as {
+        participantId?: unknown;
+        identityId?: unknown;
+        requestId?: unknown;
+      };
       if (!isParticipantId(body.participantId))
         return jsonResponse(400, { error: 'invalid', message: 'participantId' });
       const identityId =
         typeof body.identityId === 'string' ? body.identityId.slice(0, 8) : undefined;
-      return await call(exec, potId, { op: 'draw', participantId: body.participantId, identityId });
+      return await call(exec, potId, {
+        op: 'draw',
+        participantId: body.participantId,
+        identityId,
+        requestId: isParticipantId(body.requestId) ? body.requestId : undefined,
+      });
     }
     if (sub === 'admin' && request.method === 'GET')
       return await call(exec, potId, { op: 'admin-view', adminKeyHash: await adminHash() });
