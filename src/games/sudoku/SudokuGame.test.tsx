@@ -15,17 +15,14 @@ vi.mock('react-i18next', async (original) => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
 }));
 
-/** A digit that is wrong in the selected cell; the right one would fill it and end no game. */
-let wrongDigit = '';
-
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.useFakeTimers();
   localStorage.clear();
-  // A board one mistake away from the end.
+  // A board one mistake away from the end. The test tries 1 first, so 1 must be wrong here:
+  // the right digit locks the cell and the game would go on.
   const { grid } = sudokuGenerator.generatePuzzle('easy');
-  const empty = grid.flat().find((c) => !c.isInitial)!;
-  wrongDigit = empty.solution === 1 ? '2' : '1';
+  const empty = grid.flat().find((c) => !c.isInitial && c.solution !== 1)!;
   localStorage.setItem(
     STORAGE_KEYS.SUDOKU_STATE,
     JSON.stringify({
@@ -59,7 +56,7 @@ describe('Sudoku result dialog', () => {
         </ThemeProvider>,
       ),
     );
-    await key(wrongDigit);
+    for (let digit = 1; digit <= 9; digit++) await key(String(digit));
     expect(document.body.textContent).toContain('sudoku.game_over.title');
     await act(async () => button('common.close')!.click());
     act(() => void vi.advanceTimersByTime(1000)); // the dialog's exit transition

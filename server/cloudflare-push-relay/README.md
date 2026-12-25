@@ -25,6 +25,10 @@ The relay never ships a key pair. Give it one of its own:
 
 Without secrets and without KV, Web Push is off (`/vapid-public-key` answers 503) and only ntfy is delivered. Deployments that used the pair formerly in this repository get a new one automatically (KV) or must set secrets; devices re-subscribe on their own when the public key changes.
 
+### Your own copy of the app
+
+Tapping an ntfy message opens the game only if the relay knows the address of the app. `https://games.nexumia.de` is known; for your own copy set the variable `ALLOWED_APP_ORIGINS` (comma-separated, e.g. `https://games.example.org`) in the Cloudflare dashboard or under `[vars]` in `wrangler.toml`. Web Push needs no setting: it opens the app the receiving device uses.
+
 Once deployed, copy your worker URL (e.g. `https://galaxy-push-relay.<your-subdomain>.workers.dev`) into **Settings ➔ Notifications / Relay**.
 
 ---

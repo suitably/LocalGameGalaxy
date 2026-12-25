@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { companionErrorText } from '../../../../lib/companion/companionErrorText';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   libraryShareApi,
@@ -13,7 +15,6 @@ import {
 } from '../../../../lib/companion/libraryShareLogic';
 
 const POLL_MS = 1000;
-const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 export interface LibraryPullState {
   status: PullStatus | null;
@@ -32,6 +33,7 @@ export interface LibraryPullState {
 
 /** The taking side: connect to another server's share, choose items, copy and watch progress. */
 export function useLibraryPull(): LibraryPullState {
+  const { t } = useTranslation();
   const [status, setStatus] = useState<PullStatus | null>(null);
   const [items, setItems] = useState<PullManifestItem[]>([]);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -43,9 +45,9 @@ export function useLibraryPull(): LibraryPullState {
       setItems(await libraryShareApi.manifest());
     } catch (e: unknown) {
       setItems([]);
-      setError(errorText(e));
+      setError(companionErrorText(t, e));
     }
-  }, []);
+  }, [t]);
 
   // a connection or a running copy survives leaving the page: the server holds both
   useEffect(() => {
@@ -79,17 +81,20 @@ export function useLibraryPull(): LibraryPullState {
     return () => clearInterval(timer);
   }, [running, loadItems]);
 
-  const run = useCallback(async (work: () => Promise<PullStatus>) => {
-    setBusy(true);
-    setError(null);
-    try {
-      setStatus(await work());
-    } catch (e: unknown) {
-      setError(errorText(e));
-    } finally {
-      setBusy(false);
-    }
-  }, []);
+  const run = useCallback(
+    async (work: () => Promise<PullStatus>) => {
+      setBusy(true);
+      setError(null);
+      try {
+        setStatus(await work());
+      } catch (e: unknown) {
+        setError(companionErrorText(t, e));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [t],
+  );
 
   const connect = useCallback(
     (address: string, code: string) =>

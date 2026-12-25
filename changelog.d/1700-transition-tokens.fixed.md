@@ -1,0 +1,1 @@
+- **One timing for hover and selection** (#1700): hand-written transitions use `transitionOf` and the hub entry uses the motion tokens (DESIGN.md §6).
