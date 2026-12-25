@@ -121,3 +121,19 @@ test('IconButton: flags unnamed buttons, accepts aria-label, title, spread and T
   assert.deepEqual(findUnlabeledIconButtons('<IconButtonGroup><X /></IconButtonGroup>'), []);
   assert.deepEqual(findUnlabeledIconButtons('// <IconButton onClick={f}>'), []);
 });
+
+test('IconButton: a nested spread or an empty name does not count, local aliases are checked', () => {
+  for (const source of [
+    '<IconButton sx={{ ...base }} onClick={() => log({ ...s })}><X /></IconButton>',
+    '<IconButton style={{ ...s }} />',
+    '<IconButton title=""><X /></IconButton>',
+    "<IconButton aria-label=''><X /></IconButton>",
+    '<IconButton icon={<X title="x" />} />',
+    "import { IconButton as IB } from '@mui/material'; <IB><X /></IB>",
+    'const Round = styled(IconButton)({}); <Round><X /></Round>',
+  ]) {
+    assert.deepEqual(findUnlabeledIconButtons(source), [1], source);
+  }
+  assert.deepEqual(findUnlabeledIconButtons('<IconButton sx={{ ...base }} {...props} />'), []);
+  assert.deepEqual(findUnlabeledIconButtons('<IconButton sx={{ m: 1 }} { ...props} />'), []);
+});

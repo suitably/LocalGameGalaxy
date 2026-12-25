@@ -59,8 +59,6 @@ export const KnisterNumberBar: React.FC<KnisterNumberBarProps> = ({
             variant="caption"
             sx={{
               fontWeight: 800,
-              textTransform: 'uppercase',
-              letterSpacing: 0.5,
               color: selectedNumber !== null ? 'warning.main' : 'text.secondary',
               fontSize: { xs: '0.75rem', sm: '0.75rem' },
             }}

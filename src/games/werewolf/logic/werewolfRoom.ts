@@ -12,6 +12,7 @@
  * waits for, so one lost phone does not end the game.
  */
 import { DEFAULT_ROLES } from './defaultRoles';
+import { MIN_PLAYERS } from './setupRules';
 import { gameReducer } from './gameReducer';
 import { getNightRolesToAct } from './nightRoles';
 import { witchTurnGoesOn } from './witch';
@@ -54,7 +55,7 @@ export type {
 import type { RoomSeat, WerewolfRoomAction, WerewolfRoomState } from './werewolfRoomTypes';
 import { isHostSender } from '../../../modules/room-game';
 
-export const MIN_ROOM_PLAYERS = 4;
+export const MIN_ROOM_PLAYERS = MIN_PLAYERS;
 
 export const INITIAL_WEREWOLF_ROOM: WerewolfRoomState = {
   hostId: '',
