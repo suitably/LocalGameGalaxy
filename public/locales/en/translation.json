@@ -4108,6 +4108,14 @@
     "openHub": "Open the game hub"
   },
   "melodiq": {
+    "mic_failed": {
+      "you": "You are not scored yet.",
+      "singers": "Not scored yet: {{names}}.",
+      "denied": "The browser does not allow the microphone. Allow it in the browser’s site settings and try again.",
+      "unavailable": "The microphone could not be opened. Check that it is connected and not used by another app, then try again.",
+      "retry": "Try again",
+      "dismiss": "Continue without"
+    },
     "singer_question": {
       "title": "Who sings?",
       "body": "There is no singer with a microphone yet, so nobody would be scored.",

@@ -51,14 +51,15 @@ export function useSessionEnd({
 
       if (!isOnScoreBoard(p.config, totalScore)) continue;
 
-      if (p.config.isRemote) {
-        // Phone singers get no history entry: neither the host nor the phone stores one
+      // Phone singers get no history entry: neither the host nor the phone stores one. A singer
+      // whose microphone never opened gets none either: the 0 points say nothing (#1468).
+      if (p.config.isRemote || p.micFailure) {
         currentResults.push({
           config: p.config,
           score: totalScore,
           history: [],
           isNewRecord: false,
-          isRemote: true,
+          isRemote: !!p.config.isRemote,
         });
       } else {
         try {

@@ -4108,6 +4108,14 @@
     "openHub": "Spiele-Hub öffnen"
   },
   "melodiq": {
+    "mic_failed": {
+      "you": "Du wirst noch nicht bewertet.",
+      "singers": "Noch ohne Bewertung: {{names}}.",
+      "denied": "Der Browser erlaubt das Mikrofon nicht. Erlaube es in den Website-Einstellungen des Browsers und versuche es erneut.",
+      "unavailable": "Das Mikrofon ließ sich nicht öffnen. Prüfe, ob es angeschlossen ist und keine andere App es benutzt, und versuche es erneut.",
+      "retry": "Erneut versuchen",
+      "dismiss": "Ohne fortfahren"
+    },
     "singer_question": {
       "title": "Wer singt?",
       "body": "Es gibt noch keinen Sänger mit Mikrofon, also würde niemand gewertet.",

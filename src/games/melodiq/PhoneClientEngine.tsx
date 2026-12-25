@@ -128,7 +128,7 @@ export const PhoneClientEngine: React.FC<{ children: React.ReactNode }> = ({ chi
     return setPhoneHostSender(sendData);
   }, [isConnected, sendData]);
 
-  usePhoneMicStreaming({
+  const { micFailure, retryMic } = usePhoneMicStreaming({
     isSessionPlaying,
     isSinging: micOpen,
     micDeviceId: clientProfile.micDeviceId,
@@ -171,6 +171,8 @@ export const PhoneClientEngine: React.FC<{ children: React.ReactNode }> = ({ chi
     setSinging,
     micOff,
     setMicOff,
+    micFailure,
+    retryMic,
     promptedSongId,
     setPromptedSongId,
   };
