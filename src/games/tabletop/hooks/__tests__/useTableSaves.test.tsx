@@ -104,7 +104,7 @@ describe('loading a named save', () => {
 
   it("says a name clash in the app language, with the server's free name", async () => {
     vi.mocked(saveStateOnServer).mockRejectedValue(
-      new CompanionRequestError(409, 'A save with this name already exists', undefined, {
+      new CompanionRequestError(409, 'A save with this name already exists', undefined, undefined, {
         suggestion: 'Game (2)',
       }),
     );

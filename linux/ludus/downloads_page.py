@@ -3,9 +3,15 @@ stay in the web app."""
 from gi.repository import Adw, Gtk, Pango
 
 from ludus import downloads
+from ludus.i18n import N_, _
 
 _ORDER = {"running": 0, "pending": 1, "error": 2, "done": 3}
-_STATUS = {"running": "Downloading", "pending": "Waiting", "error": "Failed", "done": "Done"}
+_STATUS = {
+    "running": N_("Downloading"),
+    "pending": N_("Waiting"),
+    "error": N_("Failed"),
+    "done": N_("Done"),
+}
 
 
 def _label(**properties):
@@ -35,12 +41,14 @@ class JobRow(Adw.PreferencesRow):
 
     def update(self, job):
         title = downloads.job_title(job)
-        status = _STATUS.get(job.status, job.status)
+        status = _(_STATUS.get(job.status, job.status))
         running = job.status == "running"
         if running:
-            status = f"{status} – {job.progress:.0f} %"
+            status = _("{status} – {percent} %").format(
+                status=status, percent=f"{job.progress:.0f}"
+            )
         elif job.status == "error" and job.error:
-            status = f"{status}: {job.error}"
+            status = _("{status}: {error}").format(status=status, error=job.error)
         self.set_title(title)  # for screen readers and search
         self.title_label.set_label(title)
         self.status_label.set_label(status)
@@ -50,7 +58,7 @@ class JobRow(Adw.PreferencesRow):
 
 class DownloadsPage(Adw.NavigationPage):
     def __init__(self, monitor):
-        super().__init__(title="Downloads")
+        super().__init__(title=_("Downloads"))
         self._monitor = monitor
         self._handler = 0
         self.rows = {}
@@ -93,14 +101,14 @@ class DownloadsPage(Adw.NavigationPage):
         if not jobs:
             description = ""
             if not self._monitor.available:
-                title = "Server Not Running"
+                title = _("Server Not Running")
             elif jobs is not None:
-                title = "No Downloads"
-                description = "Search and start them in the game."
+                title = _("No Downloads")
+                description = _("Search and start them in the game.")
             elif self._monitor.failed:
-                title = "Could Not Read the Downloads"
+                title = _("Could Not Read the Downloads")
             else:
-                title = "Loading…"
+                title = _("Loading…")
             self.status.set_title(title)
             self.status.set_description(description)
             self._stack.set_visible_child(self.status)

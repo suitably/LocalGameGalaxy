@@ -8,6 +8,8 @@ import {
   setSignalingUrl,
 } from '../../../../lib/webrtc/signalingSettings';
 import { notifyCompanionSettingsChanged } from '../../../../lib/companion/companionSettingsEvents';
+import { isMixedContentBlocked } from '../../../../lib/companion/serverPairing';
+import { trackerHealthUrl } from './trackerHealthUrl';
 
 /** `unused`: nothing answers and no address was entered, which is the normal case. */
 type SignalingHealthStatus = 'idle' | 'checking' | 'online' | 'offline' | 'unused';
@@ -15,14 +17,18 @@ type SignalingHealthStatus = 'idle' | 'checking' | 'online' | 'offline' | 'unuse
 interface SignalingHealth {
   status: SignalingHealthStatus;
   details: string;
+  mixedContent?: boolean;
 }
 
 async function fetchSignalingHealth(): Promise<SignalingHealth> {
   const entered = getCustomSignalingUrl() !== '';
   const rawUrl = getSignalingUrl() || 'ws://localhost:8000';
   try {
-    const parsed = new URL(rawUrl.replace(/^wss?:/i, 'http:'));
-    const healthUrl = `${parsed.protocol}//${parsed.hostname}${parsed.port ? `:${parsed.port}` : ''}/health`;
+    const healthUrl = trackerHealthUrl(rawUrl);
+    // The browser would refuse to ask, so "no response" would say the wrong thing
+    if (entered && isMixedContentBlocked(healthUrl, window.location.protocol)) {
+      return { status: 'offline', details: '', mixedContent: true };
+    }
 
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 4000);
@@ -59,12 +65,14 @@ export function useSignalingTrackerState() {
       : health.data.status;
   const healthDetails = health.loading
     ? t('settings.signaling_checking')
-    : health.data.details ||
-      (health.data.status === 'offline'
-        ? t('settings.signaling_no_response')
-        : health.data.status === 'unused'
-          ? t('settings.signaling_unused')
-          : '');
+    : health.data.mixedContent
+      ? t('server.pairing.mixed_content')
+      : health.data.details ||
+        (health.data.status === 'offline'
+          ? t('settings.signaling_no_response')
+          : health.data.status === 'unused'
+            ? t('settings.signaling_unused')
+            : '');
 
   // The lists the Melodiq host uses; it follows a change at once
   const trackers = useTrackerConfig('melodiq');

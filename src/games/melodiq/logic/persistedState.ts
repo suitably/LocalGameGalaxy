@@ -35,9 +35,10 @@ export function readList<T>(key: string, isEntry: (v: unknown) => v is T): T[] |
   return raw ? raw.filter(isEntry) : null;
 }
 
-/** A stored list of strings (tracker URLs); other entries are dropped. */
-export function readStringList(key: string): string[] {
-  return readList(key, (v): v is string => typeof v === 'string') ?? [];
+/** Stores a list unless it is stored like this already: a write of a long list blocks the page. */
+export function storeListIfChanged(key: string, list: readonly unknown[]): void {
+  const json = JSON.stringify(list);
+  if (storage.get(key, '') !== json) storage.set(key, json);
 }
 
 /** Mic slots by position: a non-string entry becomes an empty slot, so later slots keep their index. */

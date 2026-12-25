@@ -37,7 +37,14 @@ export async function companionRequest<T>(
       throw e;
     });
     if (!res.ok) {
-      throw new CompanionRequestError(res.status, reasonOf(body), `HTTP ${res.status}`, body);
+      const { code } = (body ?? {}) as { code?: unknown };
+      throw new CompanionRequestError(
+        res.status,
+        reasonOf(body),
+        `HTTP ${res.status}`,
+        typeof code === 'string' ? code : undefined,
+        body,
+      );
     }
     return body as T;
   });

@@ -5,7 +5,7 @@
  * `/settings/connectivity?pair=<serverUrl>&code=<one-time code>`. The app trades the code for
  * an API key via `POST /api/pair` and stores URL and key, so nobody copies the token by hand.
  */
-import { setHelperActive, setHelperToken, setHelperUrl } from './companionSettings';
+import { setHelperServer } from './companionSettings';
 import { notifyServerConnectionChanged } from './companionSettingsEvents';
 
 export interface PairingRequest {
@@ -130,9 +130,7 @@ export async function redeemPairingCode(
 
 /** Stores the paired server as this device's companion connection and tells open views. */
 export function applyPairing(serverUrl: string, token: string): void {
-  setHelperUrl(serverUrl);
-  setHelperToken(token);
-  setHelperActive(true);
+  setHelperServer(serverUrl, token);
   notifyServerConnectionChanged();
 }
 

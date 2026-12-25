@@ -23,15 +23,16 @@ On start it prints one JSON line to stdout (`ready`, `udp`, `control`, `certHash
 
 With `--stdio` there is no loopback port and no token: `control` and `hostToken` are missing in the ready line, every later line on stdout is a frame for the host page, every line on stdin a frame from it. `{"t":"connect"}` on stdin says that a host page (re)connected. It exits when stdin closes.
 
-| File        | What                                                                       |
-| ----------- | -------------------------------------------------------------------------- |
-| `hub.go`    | Channel protocol: hello, admit, drop, forwarding, limits                   |
-| `rtc.go`    | Certificate, first-packet handshake (`wd1/`), one UDP port for all guests  |
-| `seat.go`   | One guest's place in the hub, taken by its open event or its first message |
-| `mux.go`    | The IPv4 and the IPv6 socket behind one ICE mux                            |
-| `main.go`   | Flags, ready line, the host page's WebSocket                               |
-| `stdio.go`  | The host page's frames over stdin and stdout (`--stdio`)                   |
-| `*_test.go` | Protocol tests with fakes; end-to-end tests with a pion guest on loopback  |
+| File          | What                                                                       |
+| ------------- | -------------------------------------------------------------------------- |
+| `hub.go`      | Channel protocol: hello, admit, drop, forwarding, limits                   |
+| `hostlink.go` | Queue and writer for the frames to the host page                           |
+| `rtc.go`      | Certificate, first-packet handshake (`wd1/`), one UDP port for all guests  |
+| `seat.go`     | One guest's place in the hub, taken by its open event or its first message |
+| `mux.go`      | The IPv4 and the IPv6 socket behind one ICE mux                            |
+| `main.go`     | Flags, ready line, the host page's WebSocket                               |
+| `stdio.go`    | The host page's frames over stdin and stdout (`--stdio`)                   |
+| `*_test.go`   | Protocol tests with fakes; end-to-end tests with a pion guest on loopback  |
 
 The port is bound for IPv4 and IPv6 (two sockets). Without IPv6, or when the IPv6 port is taken, the listener logs a warning and serves IPv4 only. The IPv6 tests are skipped on a machine without IPv6.
 

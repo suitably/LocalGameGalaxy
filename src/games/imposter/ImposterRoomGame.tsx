@@ -11,18 +11,18 @@ import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
 import { PartyRoomConnecting, PartyRoomNotices, SkipAwayPlayers } from '../../modules/party';
 import { GameSetup } from './components/GameSetup';
+import { ImposterDbGate } from './components/ImposterDbGate';
 import { ImposterResult } from './components/ImposterResult';
 import { RoomCard } from './components/room/RoomCard';
 import { RoomCountdown } from './components/room/RoomCountdown';
 import { RoomVote } from './components/room/RoomVote';
 import { useImposterRoom } from './hooks/useImposterRoom';
-import { LoadingState } from '../../components/common/LoadingState';
 import { GameLayout } from '../../components/Layout/GameLayout';
 
 export const ImposterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
   const { t } = useTranslation();
   usePageTitle(t('games.imposter.title'));
-  const { view, dispatch, synced, retry, isHost, dbReady, start, room } = useImposterRoom(roomId);
+  const { view, dispatch, synced, retry, isHost, db, start, room } = useImposterRoom(roomId);
   const startVote = useCallback(() => dispatch({ type: 'START_VOTE' }), [dispatch]);
 
   if (!synced || !view)
@@ -43,10 +43,10 @@ export const ImposterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
           return (
             <Typography textAlign="center">{t('games.imposter.room.waiting_setup')}</Typography>
           );
-        return dbReady ? (
-          <GameSetup players={view.players} onStartGame={(setup) => void start(setup)} />
-        ) : (
-          <LoadingState />
+        return (
+          <ImposterDbGate db={db}>
+            <GameSetup players={view.players} onStartGame={(setup) => void start(setup)} />
+          </ImposterDbGate>
         );
       case 'REVEAL':
         return (
