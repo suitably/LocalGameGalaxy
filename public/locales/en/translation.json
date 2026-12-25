@@ -2951,6 +2951,7 @@
       "auto_separation": "Automatic AI vocal separation",
       "auto_separation_desc": "Automatically isolate vocals and instrumental stems when downloading new songs (requires AI worker).",
       "saved": "Preferences updated successfully.",
+      "error_load": "Failed to load the preferences.",
       "error_save": "Failed to update preferences."
     },
     "setup_button": "Set up or adjust server",
