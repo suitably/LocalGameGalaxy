@@ -47,7 +47,7 @@ const notify = vi.fn<Notify>();
 const retryDownload = vi.fn();
 const setCurrentView = vi.fn();
 const sendRemoteCommand = vi.fn();
-const refreshSongs = vi.fn(async () => {});
+const refreshSongs = vi.fn(async () => library);
 const unused = () => {};
 
 type Playback = ReturnType<typeof useMelodiqPlayback> & ReturnType<typeof useQueue>;
@@ -119,7 +119,6 @@ beforeEach(() => {
   library = [];
   knownJobs = ['j1', 'j2'];
   vi.mocked(melodiqFetch).mockImplementation(async (path: string) => {
-    if (path === '/api/songs?txt=0') return library;
     const id = path.replace('/api/usdb/status/', '');
     if (knownJobs.includes(id)) return { status: 'running' };
     throw new Error('Job not found');
@@ -205,6 +204,8 @@ describe('a download the server no longer knows (#1297)', () => {
     await poll([]);
     expect(queued()).toEqual(['real']);
     expect(notify).not.toHaveBeenCalled();
+    // the library comes from the reload, not from a second request (#1447)
+    expect(vi.mocked(melodiqFetch).mock.calls.join()).not.toContain('/api/songs');
   });
 
   it('stays when only the job list is older than the download, or the server is away', async () => {

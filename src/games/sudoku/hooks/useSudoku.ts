@@ -4,6 +4,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { sudokuGenerator } from '../logic/sudokuGenerator';
+import { useSudokuPersistence } from './useSudokuPersistence';
 import { isSudokuStats } from '../logic/persistedStats';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { initialStats, isResumableState, isUntouched, markWrongDigits } from '../logic/moves';
@@ -74,14 +75,7 @@ export function useSudoku(initialDifficulty: SudokuDifficulty = 'medium') {
     return () => clearInterval(timer);
   }, [state.isPaused, state.isCompleted, state.isGameOver, setState]);
 
-  // Persist state
-  useEffect(() => {
-    if (!state.isCompleted && !state.isGameOver) {
-      storage.setJson(STORAGE_KEYS.SUDOKU_STATE, state);
-    } else {
-      storage.remove(STORAGE_KEYS.SUDOKU_STATE);
-    }
-  }, [state]);
+  useSudokuPersistence(state);
 
   // Persist stats
   useEffect(() => {
