@@ -19,6 +19,7 @@ import { useHomeNavigation } from './useHomeNavigation';
 import { useCompactHeaderActions } from './useCompactHeaderActions';
 import { PWAInstallDialog } from '../pwa/PWAInstallDialog';
 import { openFeedback } from '../../lib/feedbackDialog';
+import { returnRoute } from '../../lib/hashRoute';
 import { settingsPath } from '../../lib/settingsRoutes';
 import { useIsDesktop, useIsPhone, useIsShortLandscape } from '../../hooks/useBreakpoint';
 
@@ -156,7 +157,7 @@ export const GlobalHeader: React.FC = () => {
                   activeGame?.settings
                     ? openGameSettings()
                     : navigate(settingsPath({ kind: 'list' }), {
-                        state: { from: location.pathname + location.search },
+                        state: { from: returnRoute(location) },
                       })
                 }
                 sx={{ ml: 0.5, ...toolbarItemSx }}

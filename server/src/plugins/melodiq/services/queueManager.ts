@@ -1,9 +1,14 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { enqueueDownloadJobs } from './download';
+import { cancelDownloadJob, enqueueDownloadJobs } from './download';
 import { removePartialDownloads } from './downloadTarget';
 import { OUTSIDE_LIBRARY, allowedDownloadJob, allowedSeparatorJob } from './jobFolders';
-import { enqueueSeparatorJobs, checkIsInstalled, recordSeparationFailure } from './separator';
+import {
+  cancelSeparatorJob,
+  checkIsInstalled,
+  enqueueSeparatorJobs,
+  recordSeparationFailure,
+} from './separator';
 import {
   DOWNLOAD_JOBS,
   SEPARATOR_JOBS,
@@ -12,6 +17,7 @@ import {
   loadPersistedJobs,
   persistJobs,
   resumeJob,
+  shownLog,
 } from './jobStore';
 import { getSongCache } from './scanner';
 import { findSongById } from './songIds';
@@ -138,7 +144,7 @@ export function getDownloadJobsList() {
     status: j.status,
     progress: j.progress,
     error: j.error,
-    log: j.log,
+    log: shownLog(j),
   }));
 }
 
@@ -178,7 +184,7 @@ export function getSeparatorJobsList() {
       progress: j.progress,
       error: j.error,
       failure: j.failure,
-      log: j.log,
+      log: shownLog(j),
       safeName: j.safeName,
     };
   });
@@ -238,8 +244,10 @@ export function addSeparatorJobs(requests: SeparatorJobRequest[] | SeparatorJobR
   return jobs.map((j) => j.jobId);
 }
 
+/** Removes one job from the list and cancels it (#1527), or removes all finished ones. */
 export function clearDownloadJobs(jobId?: string): void {
   if (jobId) {
+    cancelDownloadJob(jobId);
     DOWNLOAD_JOBS.delete(jobId);
   } else {
     for (const [id, j] of DOWNLOAD_JOBS.entries()) {
@@ -251,8 +259,10 @@ export function clearDownloadJobs(jobId?: string): void {
   persistJobs();
 }
 
+/** Like `clearDownloadJobs`, for separations, AI syncs and the installation. */
 export function clearSeparatorJobs(jobId?: string): void {
   if (jobId) {
+    cancelSeparatorJob(jobId);
     SEPARATOR_JOBS.delete(jobId);
   } else {
     for (const [id, j] of SEPARATOR_JOBS.entries()) {

@@ -76,7 +76,7 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
     },
     [setSnapshot],
   );
-  const { noteJoined } = useGuessArtSeats(game, applySnapshot);
+  const { noteJoined } = useGuessArtSeats(game, language, applySnapshot);
 
   // Subscribe to ephemeral mailbox and track active screen game
   useEffect(() => {
@@ -178,10 +178,10 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
 
         // If this drawer was claimed temporarily for this turn, release claim and restore to remote!
         const drawerId = result.round?.drawnById || round?.drawnById;
+        // Not the round's flag: the player may draw on their own phone after a guess made here.
         const wasTemporaryClaim = drawerId
-          ? playerAssignment.isTurnClaimedTemporarily(gameId, drawerId) ||
-            Boolean(round?.temporaryClaim)
-          : Boolean(round?.temporaryClaim);
+          ? playerAssignment.isTurnClaimedTemporarily(gameId, drawerId)
+          : false;
 
         if (drawerId && wasTemporaryClaim) {
           playerAssignment.releaseTemporaryClaims(gameId, drawerId);
@@ -207,7 +207,7 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
         setLoading(false);
       }
     },
-    [gameId, language, publishSnapshot, round?.drawnById, round?.temporaryClaim, setSnapshot],
+    [gameId, language, publishSnapshot, round?.drawnById, setSnapshot],
   );
 
   const submitGuess = useCallback(
@@ -219,9 +219,8 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
         const activeGuesserId =
           round?.guesserId || (game && round ? getTurnPlayers(game, round).guesser?.id : undefined);
         const isGuesserClaimedTemporarily = activeGuesserId
-          ? playerAssignment.isTurnClaimedTemporarily(gameId, activeGuesserId) ||
-            Boolean(round?.temporaryClaim)
-          : Boolean(round?.temporaryClaim);
+          ? playerAssignment.isTurnClaimedTemporarily(gameId, activeGuesserId)
+          : false;
 
         const result = await LocalGameEngine.submitGuess(
           gameId,
