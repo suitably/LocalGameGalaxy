@@ -41,11 +41,6 @@ export function storeListIfChanged(key: string, list: readonly unknown[]): void 
   if (storage.get(key, '') !== json) storage.set(key, json);
 }
 
-/** A stored list of strings (tracker URLs); other entries are dropped. */
-export function readStringList(key: string): string[] {
-  return readList(key, (v): v is string => typeof v === 'string') ?? [];
-}
-
 /** Mic slots by position: a non-string entry becomes an empty slot, so later slots keep their index. */
 export function readSlotList(key: string): string[] {
   const raw = storage.getValidated(key, isArray, []);

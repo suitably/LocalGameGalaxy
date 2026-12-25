@@ -12,6 +12,9 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { InfoDialog } from '../../../components/common/InfoDialog';
+import { KNISTER_POINTS } from '../logic/knisterScoring';
+
+const COMBOS = Object.entries(KNISTER_POINTS);
 
 interface KnisterCombinationsLegendProps {
   open: boolean;
@@ -23,41 +26,6 @@ export const KnisterCombinationsLegend: React.FC<KnisterCombinationsLegendProps>
   onClose,
 }) => {
   const { t } = useTranslation();
-
-  const combinations = [
-    { key: 'games.knister.combos.pair', example: '2 Zahlen gleich (z.B. 4-4)', points: 1 },
-    {
-      key: 'games.knister.combos.two_pairs',
-      example: '2x 2 Zahlen gleich (z.B. 3-3, 5-5)',
-      points: 3,
-    },
-    { key: 'games.knister.combos.triple', example: '3 Zahlen gleich (z.B. 8-8-8)', points: 3 },
-    {
-      key: 'games.knister.combos.full_house',
-      example: '3 gleiche + 2 gleiche (z.B. 7-7-7, 2-2)',
-      points: 6,
-    },
-    {
-      key: 'games.knister.combos.four_of_a_kind',
-      example: '4 Zahlen gleich (z.B. 9-9-9-9)',
-      points: 6,
-    },
-    {
-      key: 'games.knister.combos.straight_with_seven',
-      example: '5 aufeinanderfolgende MIT 7 (z.B. 5-6-7-8-9)',
-      points: 9,
-    },
-    {
-      key: 'games.knister.combos.straight_without_seven',
-      example: '5 aufeinanderfolgende OHNE 7 (z.B. 2-3-4-5-6, 8-9-10-11-12)',
-      points: 10,
-    },
-    {
-      key: 'games.knister.combos.five_of_a_kind',
-      example: '5 Zahlen gleich (z.B. 6-6-6-6-6)',
-      points: 10,
-    },
-  ];
 
   return (
     <InfoDialog open={open} onClose={onClose} title={t('games.knister.legend_title')}>
@@ -87,19 +55,14 @@ export const KnisterCombinationsLegend: React.FC<KnisterCombinationsLegendProps>
           </TableRow>
         </TableHead>
         <TableBody>
-          {combinations.map((c) => (
-            <TableRow key={c.key} sx={{ '&:last-child td': { border: 0 } }}>
-              <TableCell sx={{ fontWeight: 600 }}>{t(c.key)}</TableCell>
+          {COMBOS.map(([type, points]) => (
+            <TableRow key={type} sx={{ '&:last-child td': { border: 0 } }}>
+              <TableCell sx={{ fontWeight: 600 }}>{t(`games.knister.combos.${type}`)}</TableCell>
               <TableCell sx={{ color: 'text.secondary', fontSize: '0.85rem' }}>
-                {c.example}
+                {t(`games.knister.combo_examples.${type}`)}
               </TableCell>
               <TableCell align="right">
-                <Chip
-                  label={`+${c.points}`}
-                  size="small"
-                  color="primary"
-                  sx={{ fontWeight: 700 }}
-                />
+                <Chip label={`+${points}`} size="small" color="primary" sx={{ fontWeight: 700 }} />
               </TableCell>
             </TableRow>
           ))}

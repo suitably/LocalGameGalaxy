@@ -10,6 +10,10 @@ import type { ScoreNote, ScorePart, ScoreSong } from '../../../../modules/music-
 import { buildChart, pitchRange } from '../../stage/logic/charts';
 import type { PultSong } from './protocol';
 
+/** The kinds that are judged in their own way (#1626); golden notes are judged like normal ones. */
+const kindKey = ({ ultrastar }: ScoreNote) =>
+  ultrastar && ultrastar !== 'golden' ? ultrastar : '';
+
 /** Short hash of everything the judging depends on, so a changed song gets a new key. */
 export function songKeyOf(song: ScoreSong): string {
   let h = 5381;
@@ -23,7 +27,9 @@ export function songKeyOf(song: ScoreSong): string {
   for (const p of song.parts) {
     add(p.id);
     for (const n of p.notes)
-      add(`${n.t}:${n.dur}:${n.pitch}${n.tab ? `@${n.tab.string}:${n.tab.fret}` : ''}`);
+      add(
+        `${n.t}:${n.dur}:${n.pitch}${n.tab ? `@${n.tab.string}:${n.tab.fret}` : ''}${kindKey(n)}`,
+      );
   }
   return (h >>> 0).toString(36);
 }
@@ -43,7 +49,7 @@ export function pultSongOf(song: ScoreSong): PultSong {
   };
 }
 
-/** `[t, dur, pitch]`, plus syllable, drum voice, hand and `[string, fret]` only when the note has them. */
+/** `[t, dur, pitch]`, plus syllable, drum voice, hand, `[string, fret]` and UltraStar kind only when the note has them. */
 type PackedNote = [
   number,
   number,
@@ -52,6 +58,7 @@ type PackedNote = [
   ScoreNote['drum']?,
   ScoreNote['hand']?,
   [number, number]?,
+  ScoreNote['ultrastar']?,
 ];
 
 export interface PackedChart {
@@ -69,17 +76,19 @@ function packNote(n: ScoreNote): PackedNote {
     n.drum,
     n.hand,
     n.tab && [n.tab.string, n.tab.fret],
+    n.ultrastar,
   ];
   while (out.length > 3 && !out[out.length - 1]) out.pop();
   return out;
 }
 
-function unpackNote([t, dur, pitch, syl, drum, hand, tab]: PackedNote): ScoreNote {
+function unpackNote([t, dur, pitch, syl, drum, hand, tab, ultrastar]: PackedNote): ScoreNote {
   const n: ScoreNote = { t, dur, pitch };
   if (syl) n.syl = syl;
   if (drum) n.drum = drum;
   if (hand) n.hand = hand;
   if (tab) n.tab = { string: tab[0], fret: tab[1] };
+  if (ultrastar) n.ultrastar = ultrastar;
   return n;
 }
 
