@@ -8,26 +8,13 @@
  * `sw.js`, so the browser installs a second worker for a page it can tell apart.
  */
 import { createRequire } from 'node:module';
-import { createServer } from 'node:http';
-import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { serveDist } from './lib/serve-dist.mjs';
 
 const require = createRequire(import.meta.url);
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const DIST = path.resolve(ROOT, process.env.DIST ?? 'dist');
 const TIMEOUT = 20_000;
 /** Longer than the worker needs to take over and reload the page. */
 const QUIET_MS = 4_000;
-const TYPES = {
-  '.html': 'text/html',
-  '.js': 'text/javascript',
-  '.css': 'text/css',
-  '.json': 'application/json',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.wasm': 'application/wasm',
-};
 
 let failed = 0;
 function record(name, ok) {
@@ -38,31 +25,18 @@ function record(name, ok) {
 /** One site per scenario, so each deploys on its own. */
 async function startSite() {
   let deployed = false;
-  const server = createServer((req, res) => {
-    const { pathname } = new URL(req.url, 'http://localhost');
-    let file = path.join(DIST, path.normalize(pathname));
-    if (!existsSync(file) || statSync(file).isDirectory()) file = path.join(DIST, 'index.html');
-    let body = readFileSync(file);
-    const name = path.relative(DIST, file);
-    if (deployed && name === 'index.html') {
-      body = body.toString().replace('<head>', '<head><meta name="build" content="2">');
-    }
-    if (deployed && name === 'sw.js') {
-      body = body.toString().replace(/(url:"index\.html",revision:")[^"]+/, '$1second-build');
-    }
-    res.setHeader('Content-Type', TYPES[path.extname(file)] ?? 'application/octet-stream');
-    res.setHeader('Cache-Control', 'no-cache');
-    res.end(body);
-  });
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  return {
-    url: `http://localhost:${server.address().port}`,
-    deploy: () => (deployed = true),
-    stop: () => {
-      server.closeAllConnections();
-      server.close();
+  const site = await serveDist({
+    edit: (name, body) => {
+      if (deployed && name === 'index.html') {
+        return body.toString().replace('<head>', '<head><meta name="build" content="2">');
+      }
+      if (deployed && name === 'sw.js') {
+        return body.toString().replace(/(url:"index\.html",revision:")[^"]+/, '$1second-build');
+      }
+      return body;
     },
-  };
+  });
+  return { ...site, deploy: () => (deployed = true) };
 }
 
 const isNewBuild = (page) =>
