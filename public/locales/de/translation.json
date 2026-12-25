@@ -4298,6 +4298,10 @@
     "playlist_created": "Playlist erstellt",
     "add_to_queue": "Zur Warteschlange hinzufügen",
     "history": "Verlauf",
+    "history_unknown_song": "Unbekannter Song",
+    "history_unknown_artist": "Unbekannter Interpret",
+    "history_unknown_player": "Unbekannter Spieler",
+    "history_points": "{{score}} Pkt.",
     "no_history": "Kein Verlauf gefunden.",
     "settings_panel": {
       "title": "Spieleinstellungen",

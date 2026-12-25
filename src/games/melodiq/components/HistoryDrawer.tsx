@@ -91,7 +91,7 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({ open, onClose }) =
         ) : history.length === 0 ? (
           <EmptyState
             icon={<HistoryIcon sx={{ fontSize: 64 }} />}
-            message={t('melodiq.no_history') || 'No History Yet'}
+            message={t('melodiq.no_history')}
           />
         ) : (
           history.map((session) => (
