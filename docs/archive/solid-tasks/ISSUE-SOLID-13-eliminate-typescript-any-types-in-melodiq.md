@@ -1,4 +1,5 @@
 ---
+type: Issue Specification
 title: '[TypeScript][Type-Safety] Eliminate any types in Melodiq game components and engines'
 labels: ['typescript', 'type-safety', 'melodiq', 'priority:medium']
 assignees: []

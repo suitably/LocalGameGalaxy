@@ -1,4 +1,5 @@
 ---
+type: Issue Specification
 title: '[Feature][Tabletop] Real-Time Multi-Device Sync Protocol via useMultiChannelSync'
 labels: ['tabletop', 'sync', 'mqtt', 'protocol', 'feature', 'priority:high']
 assignees: []

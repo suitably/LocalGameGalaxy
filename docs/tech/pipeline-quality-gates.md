@@ -1,3 +1,21 @@
+---
+type: Reference
+title: 'Pipeline quality gates and deterministic tools'
+description: 'What each CI gate checks (lint, types, architecture, budget, duplication, coverage, dead code, docs sync, security) and how GitHub Actions and GitLab CI run them.'
+tags: [ci, quality-gates, eslint, jscpd, knip, coverage]
+status: stable
+generated:
+  at: 2026-12-25T12:00:00+00:00
+  by: claude-code
+verified:
+  at: 2026-12-25
+  method: 'read against package.json (ci:gates, lint-staged), .github/workflows/{ci,release}.yml, .gitlab-ci.yml, tsconfig.app.json'
+sources:
+  - 'package.json'
+  - '.github/workflows/ci.yml'
+  - '.gitlab-ci.yml'
+---
+
 # Pipeline Quality Gates & Deterministic Tools Analysis
 
 This document outlines the deterministic tools and quality gates implemented in the CI/CD pipelines (both GitHub Actions and GitLab CI) to ensure code quality, prevent architecture degradation, enforce documentation, and maintain security.
@@ -10,7 +28,7 @@ The following deterministic tools have been evaluated and integrated into our pi
 
 - **ESLint (`npm run lint`)**: Enforces code style, prevents common errors, and ensures React best practices are followed. Errors fail the lint step; warnings are held by a per-file ratchet (`npm run check:lint-budget`, see [coding-conventions](coding-conventions.md#eslint-warning-budget)) so they can only decrease.
 - **TypeScript Compiler (`tsc -b`)**: Provides strict static typing (`strict: true` in `tsconfig.app.json`, which includes `noImplicitAny` — explicit `any` is still allowed by the compiler and only warned by ESLint), preventing runtime type errors and ensuring contract compliance between modules.
-- **Prettier**: Ensures consistent code formatting across the entire codebase.
+- **Prettier**: Formats staged files in the pre-commit hook (`lint-staged`); no CI job checks formatting.
 
 ### Architecture & Spaghetti Code Prevention
 
@@ -37,12 +55,12 @@ To prevent "spaghetti code" and enforce our Anti-God-Component Architecture, we 
 
 ### Security
 
-- **NPM Audit (`npm audit`)**: Integrated into the pipeline to check dependencies for known vulnerabilities.
+- **NPM Audit (`npm run check:security`)**: Checks dependencies for known vulnerabilities. Advisory in the GitHub CI workflow, blocking in `release.yml`; `ci:gates` (GitLab) does not run it.
 - **GitLab SAST & Secret Detection**: In the GitLab pipeline, native templates are included for Static Application Security Testing (SAST) to detect common vulnerabilities in the code, and Secret Detection to ensure API keys, tokens, or passwords are not accidentally committed.
 
 ## 2. Integration Strategy
 
-Both `.github/workflows/ci.yml` and `.gitlab-ci.yml` execute these checks on every push and pull/merge request.
+`.github/workflows/ci.yml` runs on pushes to `main` and pull requests against it; `.gitlab-ci.yml` runs the deterministic gates through `npm run ci:gates`. The two differ where the sections above say so (npm audit, SAST and secret detection, required status of coverage and dead code).
 
 - **Fail-Fast**: The pipelines are designed to fail fast. If any of the deterministic checks fail (e.g., a component is 255 lines, or a duplicate code block is found), the merge is blocked.
 - **Automated Review**: By offloading these checks to the pipeline, human reviewers can focus on business logic and architecture design rather than hunting for missing translations, line counts, or copy-paste errors.
