@@ -47,7 +47,7 @@ const notify = vi.fn<Notify>();
 const retryDownload = vi.fn();
 const setCurrentView = vi.fn();
 const sendRemoteCommand = vi.fn();
-const refreshSongs = vi.fn(async () => {});
+const refreshSongs = vi.fn(async () => library);
 const unused = () => {};
 
 type Playback = ReturnType<typeof useMelodiqPlayback> & ReturnType<typeof useQueue>;
@@ -119,7 +119,6 @@ beforeEach(() => {
   library = [];
   knownJobs = ['j1', 'j2'];
   vi.mocked(melodiqFetch).mockImplementation(async (path: string) => {
-    if (path === '/api/songs') return library;
     const id = path.replace('/api/usdb/status/', '');
     if (knownJobs.includes(id)) return { status: 'running' };
     throw new Error('Job not found');
@@ -235,6 +234,15 @@ describe('a finished download', () => {
     await poll(done);
     expect(host.selectedSong?.id).toBe('ready');
     expect(queued()).toEqual(['second']);
+  });
+
+  it('asks the server for the library only through the reload (#1447)', async () => {
+    library = [{ ...ready, id: 'real', title: 'title J1' }];
+    const poll = await startHost([download('j1')]);
+    await poll([{ ...job('j1'), status: 'done' }]);
+    await act(() => vi.advanceTimersByTimeAsync(1100));
+    expect(queued()).toEqual(['real']);
+    expect(vi.mocked(melodiqFetch).mock.calls.map(([path]) => path)).not.toContain('/api/songs');
   });
 
   it('leaves the queue when its song never shows up in the library', async () => {
