@@ -1577,6 +1577,7 @@
       "players_title": "Players",
       "add_player_placeholder": "New player name...",
       "start_session": "Start game",
+      "too_many_players": "At most {{max}} players can play this game. Remove names to start.",
       "round": "Round",
       "cards_count": "Cards",
       "eliminated": "Eliminated",

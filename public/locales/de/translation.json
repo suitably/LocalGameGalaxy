@@ -1577,6 +1577,7 @@
       "players_title": "Mitspieler",
       "add_player_placeholder": "Neuer Spielername...",
       "start_session": "Spiel starten",
+      "too_many_players": "Höchstens {{max}} Personen können dieses Spiel spielen. Zum Starten Namen entfernen.",
       "round": "Runde",
       "cards_count": "Karten",
       "eliminated": "Ertrunken",
