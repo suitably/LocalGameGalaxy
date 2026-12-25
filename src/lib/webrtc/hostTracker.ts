@@ -1,18 +1,21 @@
 import Client from 'bittorrent-tracker';
 import { createLogger } from '../logger';
-import { getIceServers } from './iceServers';
+import { getIceServers, keepTurnRelayFresh } from './iceServers';
 import { filterTrackerUrlsForPage } from './trackerProtocol';
 import type { TrackerPeer } from './trackerTypes';
 
 const log = createLogger('WebRTCHostManager');
 
-/** Announces the host on the trackers under one info hash; `onPeer` gets every phone found. */
+/**
+ * Announces the host on the trackers under one info hash; `onPeer` gets every phone found. The
+ * returned function ends it.
+ */
 export function startHostTracker(options: {
   infoHash: Uint8Array;
   peerId: string;
   trackerUrls: string[];
   onPeer: (peer: TrackerPeer) => void;
-}): Client {
+}): () => void {
   const announce = filterTrackerUrlsForPage(options.trackerUrls);
   log.debug('Using trackers:', announce);
   if (announce.length === 0) {
@@ -24,7 +27,12 @@ export function startHostTracker(options: {
     peerId: options.peerId,
     announce,
     port: 0,
-    rtcConfig: { iceServers: getIceServers() },
+    // read again for every peer: the relay credentials change while the host runs
+    rtcConfig: {
+      get iceServers() {
+        return getIceServers();
+      },
+    },
   });
   client.on('peer', options.onPeer);
   client.on('warning', (err) => {
@@ -34,5 +42,10 @@ export function startHostTracker(options: {
     console.error('[WebRTCHostManager] Tracker error:', err);
   });
   client.start();
-  return client;
+  const stopRelayRefresh = keepTurnRelayFresh();
+  return () => {
+    stopRelayRefresh();
+    client.stop();
+    client.destroy();
+  };
 }
