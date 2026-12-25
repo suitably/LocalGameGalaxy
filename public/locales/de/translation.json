@@ -682,8 +682,8 @@
           "tip": "Schließe erst Zahlen in den Farbreihen ab, um die doppelt zählenden Bonusfelder freizuschalten."
         },
         "connected_stairs": {
-          "crossing": "11 Treppenfelder bilden eine Diagonale quer über alle Reihen. Werden wie normale Felder von links nach rechts bespielt.",
-          "scoring": "Alle angekreuzten Treppenfelder werden als 5. Wertungskategorie nach der Standard-Punktetabelle gewertet (bis zu +66 Bonuspunkte!).",
+          "crossing": "12 Treppenfelder bilden eine Diagonale quer über alle Reihen. Werden wie normale Felder von links nach rechts bespielt.",
+          "scoring": "Alle angekreuzten Treppenfelder werden als 5. Wertungskategorie nach der Standard-Punktetabelle gewertet (bis zu +78 Bonuspunkte!).",
           "tip": "Nimm Treppenfelder bevorzugt mit, um die zusätzliche 5. Wertung voll auszuschöpfen."
         },
         "connected_chains": {
@@ -741,7 +741,7 @@
         "connected_stairs": {
           "name": "Connected — Treppe",
           "badge": "5. Wertung",
-          "desc": "11 Treppenfelder bilden eine Diagonale über alle Reihen. Treppenkreuze zählen als 5. Kategorie (bis zu +66 Pkt)."
+          "desc": "12 Treppenfelder bilden eine Diagonale über alle Reihen. Treppenkreuze zählen als 5. Kategorie (bis zu +78 Pkt)."
         },
         "connected_chains": {
           "name": "Connected — Kette",
