@@ -45,6 +45,36 @@ def test_a_wrong_token_is_an_error(port):
     assert raised.value.code == 401
 
 
+def test_readiness_needs_the_token_of_this_run(port):
+    assert client.readiness(port, TOKEN) is client.Readiness.READY
+    assert client.readiness(port, "of another run") is client.Readiness.FOREIGN
+    assert client.readiness(free_port(), TOKEN) is client.Readiness.WAITING
+
+
+@pytest.mark.parametrize(
+    "outcome, expected",
+    [
+        (urllib.error.HTTPError("", 404, "", None, None), "foreign"),
+        (urllib.error.HTTPError("", 503, "", None, None), "waiting"),
+        (TimeoutError(), "waiting"),
+        (b"<html></html>", "foreign"),
+        (b"[]", "foreign"),
+        (b"{}", "foreign"),
+        (b'{"available": false}', "ready"),
+    ],
+)
+def test_readiness_after_a_healthy_answer(monkeypatch, outcome, expected):
+    def answer_to(request, **_):
+        if isinstance(request, str):
+            return io.BytesIO(b'{"status": "ok"}')
+        if isinstance(outcome, Exception):
+            raise outcome
+        return io.BytesIO(outcome)
+
+    monkeypatch.setattr(client._opener, "open", answer_to)
+    assert client.readiness(1, TOKEN).value == expected
+
+
 def answer(monkeypatch, body):
     monkeypatch.setattr(client._opener, "open", lambda *_, **__: io.BytesIO(body))
 

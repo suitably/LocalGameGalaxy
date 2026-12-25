@@ -20,12 +20,12 @@ def free_port():
         return probe.getsockname()[1]
 
 
-def make_supervisor(tmp_path, mode="", env=None):
+def make_supervisor(tmp_path, mode="", env=None, port=None):
     def make_launch():
         launch = command.build(
             tmp_path / "data",
             tmp_path / "music",
-            port=free_port(),
+            port=port or free_port(),
             environ={"LUDUS_NODE": sys.executable, "LUDUS_SERVER_ENTRY": str(FAKE)},
         )
         launch.env.update(env or {}, FAKE_MODE=mode)
@@ -63,8 +63,8 @@ def spin_until(reached, timeout=20):
 def supervisor(tmp_path):
     made = []
 
-    def make(mode="", env=None):
-        made.append(make_supervisor(tmp_path, mode, env))
+    def make(mode="", env=None, port=None):
+        made.append(make_supervisor(tmp_path, mode, env, port))
         return made[-1]
 
     yield make
@@ -154,8 +154,27 @@ def test_a_server_that_ends_later_stopped_unexpectedly(supervisor):
     assert sup.log[-1] == "[Party Games] The server was ended by signal 9"
 
 
+def test_another_server_on_the_port_is_not_ready(supervisor):
+    other = supervisor()
+    other.start()
+    run_until(other, {State.RUNNING, State.FAILED})
+    port = other.launch.port
+
+    # "hang": the answer comes from the other server for sure, and the app
+    # has to end its own process itself.
+    sup = supervisor("hang", port=port)
+    states = []
+    sup.connect("changed", lambda *_: states.append(sup.state))
+    sup.start()
+    run_until(sup, {State.RUNNING, State.FAILED})
+    assert states == [State.STARTING, State.FAILED]
+    assert sup.error == "The server could not start"
+    assert f"[Party Games] Port {port} is used by another program" in sup.log
+    assert other.state is State.RUNNING and client.healthy(port)
+
+
 def test_a_server_that_never_answers_could_not_start(supervisor, monkeypatch):
-    monkeypatch.setattr(module, "_HEALTH_ATTEMPTS", 2)
+    monkeypatch.setattr(module, "_READY_ATTEMPTS", 2)
     monkeypatch.setattr(client, "healthy", lambda _port: False)
     sup = supervisor()
     sup.start()

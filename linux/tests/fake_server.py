@@ -1,9 +1,11 @@
 """Stands in for the Nexumia server in tests: prints its start lines and
 answers /health, /api/pair/code, /api/usdb/jobs and /api/room-listener
-(available when FAKE_ROOM_LISTENER is set). FAKE_MODE=crash exits at once."""
+(available when FAKE_ROOM_LISTENER is set). FAKE_MODE=crash exits at once,
+FAKE_MODE=hang never listens."""
 import json
 import os
 import sys
+import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 TOKEN = os.environ.get("SECURITY_TOKEN", "")
@@ -85,6 +87,9 @@ class Handler(BaseHTTPRequestHandler):
 
 if os.environ.get("FAKE_MODE") == "crash":
     print("Error: listen EADDRINUSE", flush=True)
+    sys.exit(1)
+if os.environ.get("FAKE_MODE") == "hang":
+    time.sleep(60)
     sys.exit(1)
 server = HTTPServer(("127.0.0.1", int(os.environ["PORT"])), Handler)
 print(f"🔑 Security Token:  {TOKEN}", flush=True)
