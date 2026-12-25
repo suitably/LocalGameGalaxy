@@ -4,22 +4,27 @@
 import { useMemo } from 'react';
 import type { Dispatch } from 'react';
 import type { TabletopGameState, TabletopAction } from '../logic/tabletopReducer';
-import { resolveSeatView } from '../logic/seatLogic';
+import { resolveRoomSeatView, resolveSeatView } from '../logic/seatLogic';
 
 const NO_DISPATCH: Dispatch<TabletopAction> = () => {};
 
 /**
  * `access.readOnly` marks a spectator device (`role=spectator`); the returned `dispatch` is then
- * a no-op, so no widget interaction can change the table.
+ * a no-op, so no widget interaction can change the table. `access.roomSeat` is the seat the room
+ * gave this device (`null`: none); without it the chosen seat widget counts.
  */
 export function useSeatView(
   state: TabletopGameState,
-  access?: { readOnly?: boolean; dispatch: Dispatch<TabletopAction> },
+  access?: { readOnly?: boolean; roomSeat?: number | null; dispatch: Dispatch<TabletopAction> },
 ) {
   const { widgets } = state.game;
+  const roomSeat = access?.roomSeat;
   const view = useMemo(
-    () => resolveSeatView(widgets, state.currentSeatId),
-    [widgets, state.currentSeatId],
+    () =>
+      roomSeat === undefined
+        ? resolveSeatView(widgets, state.currentSeatId)
+        : resolveRoomSeatView(widgets, roomSeat),
+    [widgets, state.currentSeatId, roomSeat],
   );
   const isSpectator = view.isSpectator || Boolean(access?.readOnly);
   return {
