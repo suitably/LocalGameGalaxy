@@ -379,7 +379,7 @@ const connectedStairsRows: SheetRowDefinition[] = [
   },
 ];
 
-// 6. Qwixx Connected — Kette (Vertikal verbundene Nachbarfelder auf gleicher Höhe)
+// 6. Qwixx Connected — chain (vertically linked neighbouring fields at the same position)
 const connectedChainsRows: SheetRowDefinition[] = [
   {
     id: 'red',
@@ -445,7 +445,7 @@ const connectedChainsRows: SheetRowDefinition[] = [
   },
 ];
 
-// 7. Qwixx Double — Zusatzkästchen
+// 7. Qwixx Double — extra boxes
 const doubleSubRows: SheetRowDefinition[] = [
   {
     id: 'red',
@@ -630,7 +630,7 @@ export function generateRandomSheetRows(): SheetRowDefinition[] {
     };
   });
 }
-// 10. Qwixx Longo (Offizielle Blöcke mit Zahlen 2..16, 8-seitigen D8-Würfeln und Glückszahlen)
+// 10. Qwixx Longo (official score pads with numbers 2..16, 8-sided D8 dice and lucky numbers)
 const longoRows: SheetRowDefinition[] = [
   {
     id: 'red',

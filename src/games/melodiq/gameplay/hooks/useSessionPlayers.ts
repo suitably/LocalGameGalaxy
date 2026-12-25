@@ -36,7 +36,7 @@ interface UseSessionPlayersProps {
   onExit: () => void;
   audioRef: RefObject<HTMLAudioElement | null>;
   vocalsRef?: RefObject<HTMLAudioElement | null>;
-  videoRef: RefObject<HTMLVideoElement | null>;
+  seekVideo: (songTimeSec: number) => void;
   activeSessionOverride?: MelodiqParticipant[] | null;
   role: SessionRole;
 }
@@ -51,7 +51,7 @@ export function useSessionPlayers({
   onExit,
   audioRef,
   vocalsRef,
-  videoRef,
+  seekVideo,
   activeSessionOverride,
   role,
 }: UseSessionPlayersProps) {
@@ -94,7 +94,7 @@ export function useSessionPlayers({
     onExit,
     audioRef,
     vocalsRef,
-    videoRef,
+    seekVideo,
     activeSessionOverride,
   });
   useBroadcastSongInfo({ manager, parsedSong, song, players });

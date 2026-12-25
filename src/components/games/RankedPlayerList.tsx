@@ -71,9 +71,9 @@ export const RankedPlayerRow: React.FC<RankedPlayerRowProps> = ({
           flexShrink: 0,
           ml: 1,
           fontVariantNumeric: 'tabular-nums',
-          ...(large
-            ? { color: highlighted ? 'primary.main' : 'text.primary' }
-            : { fontWeight: 800, color: highlighted ? 'warning.light' : 'text.primary' }),
+          // `primary.text`: the yellow of `primary.main` is unreadable on paper (#1397)
+          color: highlighted ? 'primary.text' : 'text.primary',
+          ...(!large && { fontWeight: 800 }),
         }}
       >
         {score}

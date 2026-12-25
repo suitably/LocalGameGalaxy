@@ -1,4 +1,5 @@
 import React from 'react';
+import { Box } from '@mui/material';
 import type { SvgIconComponent } from '@mui/icons-material';
 import AutoFixHighIcon from '@mui/icons-material/AutoFixHighRounded';
 import BedIcon from '@mui/icons-material/BedRounded';
@@ -71,3 +72,18 @@ export const RoleIcon: React.FC<RoleIconProps> = ({ icon, fontSize = 'inherit' }
   if (!Icon) return <span>{icon}</span>;
   return <Icon sx={{ fontSize, verticalAlign: 'middle' }} />;
 };
+
+interface RoleHeroIconProps {
+  /** Built-in role id. */
+  role: string;
+  color?: string;
+  /** Space below, for views that put the icon straight above their heading. */
+  spaceBelow?: boolean;
+}
+
+/** The large icon of a role above its night view: same icon and size in every view (DESIGN.md §7). */
+export const RoleHeroIcon: React.FC<RoleHeroIconProps> = ({ role, color, spaceBelow }) => (
+  <Box component="span" sx={{ display: 'inline-flex', color, mb: spaceBelow ? 2 : 0 }}>
+    <RoleIcon icon={role} fontSize={60} />
+  </Box>
+);
