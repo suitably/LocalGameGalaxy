@@ -42,8 +42,8 @@ def test_a_failed_start_says_so_in_plain_words_and_blocks_open_game(tmp_path, mo
     assert supervisor.state is State.FAILED
     assert window._banner.get_revealed()
     assert window._banner.get_title() == "The server could not start"
-    assert window._headline.title.get_label() == "Stopped"
-    assert window._headline.line.get_label() == "The server log says why"
+    assert window._headline.title == "Stopped"
+    assert window._headline.line == "The server log says why"
     assert "Node.js is not installed" in supervisor.log[-1]
     assert not window._switch.get_active()
     assert not window._open.get_sensitive()
@@ -64,8 +64,8 @@ def test_the_headline_says_whether_friends_can_play(state, title):
 
     headline = Headline()
     headline.show_state(state)
-    assert headline.title.get_label() == title
-    assert headline.line.get_label()
+    assert headline.title == title
+    assert headline.line
 
 
 def test_downloads_show_while_the_server_runs(tmp_path, monkeypatch):
@@ -147,7 +147,7 @@ def test_demo_mode_shows_fixed_data_and_starts_no_process(tmp_path, monkeypatch)
     assert window._downloads.get_sensitive()
     assert window._downloads.get_subtitle() == "1 running, 1 waiting, 1 done"
     assert not window._monitor.polling
-    assert window._headline.title.get_label() == "Ready to Play"
+    assert window._headline.title == "Ready to Play"
     assert window._rooms.get_visible()
     assert window._rooms.get_subtitle() == _ROOMS_ON
     assert window._open.get_sensitive()
