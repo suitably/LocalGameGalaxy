@@ -1,55 +1,36 @@
-import { countCategories, countWordPairs, seedCategories, seedWordPairs } from './imposterRepository';
-import { WORD_PAIRS_EN } from './wordPairs_en';
-import { WORD_PAIRS_DE } from './wordPairs_de';
-import { CATEGORIES, type WordPair, type WordPairCategory } from './wordPairCategories';
+import { replaceSeedData } from './imposterRepository';
+import { WORD_PAIRS } from './wordPairs';
+import { CATEGORIES } from './wordPairCategories';
+
+/** Hash of the bundled lists (djb2), so every change to them reaches devices that are already seeded. */
+export function seedRevision(data: unknown): string {
+  let hash = 5381;
+  for (const char of JSON.stringify(data)) {
+    hash = (Math.imul(hash, 33) ^ char.charCodeAt(0)) | 0;
+  }
+  return (hash >>> 0).toString(36);
+}
 
 let seedPromise: Promise<void> | null = null;
 
 /**
- * Seeds the Imposter game database with initial categories and word pairs.
- * Skips if the database is already seeded or currently seeding.
+ * Seeds the Imposter game database with the bundled categories and word pairs, and replaces them
+ * when the bundled lists have changed since the last seed.
  */
 export async function seedImposterDatabase(): Promise<void> {
-    if (seedPromise) {
-        return seedPromise;
-    }
-
-    seedPromise = (async () => {
-        try {
-            const categoryCount = await countCategories();
-            const wordPairCount = await countWordPairs();
-
-            if (categoryCount > 0 && wordPairCount > 0) {
-                return;
-            }
-
-            // Seed categories
-            const categoriesToSeed = CATEGORIES.map((cat: WordPairCategory) => ({
-                id: cat.id,
-                name: cat.name
-            }));
-            await seedCategories(categoriesToSeed);
-
-            // Seed word pairs (merging EN and DE)
-            // We assume they are aligned by index
-            const pairsToSeed = WORD_PAIRS_EN.map((enPair: WordPair, index: number) => {
-                const dePair: WordPair | undefined = WORD_PAIRS_DE[index];
-                return {
-                    words: {
-                        en: enPair.words,
-                        de: dePair ? dePair.words : enPair.words // Fallback to EN if DE is missing
-                    },
-                    categoryIds: enPair.categoryIds
-                };
-            });
-
-            await seedWordPairs(pairsToSeed);
-        } catch (error) {
-            console.error('[Imposter] Failed to seed database:', error);
-            seedPromise = null;
-            throw error;
-        }
-    })();
-
+  if (seedPromise) {
     return seedPromise;
+  }
+
+  seedPromise = (async () => {
+    try {
+      await replaceSeedData(seedRevision([CATEGORIES, WORD_PAIRS]), CATEGORIES, WORD_PAIRS);
+    } catch (error) {
+      console.error('[Imposter] Failed to seed database:', error);
+      seedPromise = null;
+      throw error;
+    }
+  })();
+
+  return seedPromise;
 }
