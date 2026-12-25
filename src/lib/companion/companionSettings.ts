@@ -29,6 +29,25 @@ export function setHelperToken(token: string): void {
   storage.set(STORAGE_KEYS.HELPER_TOKEN, token);
 }
 
+const originOf = (url: string): string | null => {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Switches to the server at `url`. A token belongs to its server: without a new one the stored
+ * token goes when the origin changes, or the next request would hand it to the new address (#1389).
+ */
+export function setHelperServer(url: string, token?: string): void {
+  if (token !== undefined) setHelperToken(token);
+  else if (originOf(url) !== originOf(getHelperUrl())) setHelperToken('');
+  setHelperUrl(url);
+  setHelperActive(true);
+}
+
 /**
  * True once a server was entered, paired or linked on this device. The default address with
  * nothing stored for it is only a guess, so a failure there is no fault to report. The setup

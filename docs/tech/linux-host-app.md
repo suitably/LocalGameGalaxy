@@ -9,13 +9,20 @@ generated:
   at: 2026-12-11T09:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-11
-  method: 'Written with the code; linux/tests (21 tests) pass; the app was started against server/dist (health, pairing code, stop, SIGTERM) and screenshotted at 360x720 and 1000x700 through phosh-toolkit scripts/screenshot.sh on Ubuntu 24.04. Not run on the phone, not built as a Flatpak.'
+  at: 2026-12-25
+  method: '2026-12-25: §4 and §7 against linux/ludus/{preferences,library,settings_file}.py, meson.build and the metainfo (tests not run); 2026-12-11: written with the code; app started against server/dist and screenshotted at 360x720 and 1000x700 on Ubuntu 24.04. Not run on the phone.'
 sources:
   - 'linux/ludus/main.py'
   - 'linux/ludus/window.py'
   - 'linux/ludus/headline.py'
+  - 'linux/ludus/restart_dialog.py'
   - 'linux/ludus/demo.py'
+  - 'linux/ludus/downloads_monitor.py'
+  - 'linux/ludus/downloads_page.py'
+  - 'linux/ludus/preferences.py'
+  - 'linux/ludus/library.py'
+  - 'linux/ludus/server/client.py'
+  - 'linux/ludus/server/links.py'
   - 'linux/ludus/server/command.py'
   - 'linux/ludus/server/supervisor.py'
   - 'linux/ludus/server/output.py'
@@ -39,7 +46,9 @@ Why it exists and why it is built this way: [ADR-0012](../adr/0012-linux-host-ap
 
 ## 1. What it does
 
-One window (`ludus/window.py`), from top to bottom: the headline (`ludus/headline.py`: "Ready to Play", "Starting…" or "Stopped", with one line below), a "Run Server" switch, the server's address in the local network, a "Direct Party Rooms" row while the server runs (`GET /api/room-listener`), the song folder with its free space, the downloads (row with counts; §1a), the server log (pushed page, `log_page.py`), and the bottom button **Open Game**. The app starts the server when its window first opens and stops it when the app ends (also on SIGTERM, SIGINT and SIGHUP).
+One window (`ludus/window.py`), from top to bottom: the headline (phosh-toolkit's `Headline` widget; `ludus/headline.py` holds the states: "Ready to Play", "Starting…" or "Stopped", with one line below), a "Run Server" switch, the server's address in the local network, a "Direct Party Rooms" row while the server runs (`GET /api/room-listener`), the song folder with its free space, the downloads (row with counts; §1a), the server log (pushed page, `log_page.py`), and the bottom button **Open Game**. The app starts the server when its window first opens and stops it when the app ends (also on SIGTERM, SIGINT and SIGHUP).
+
+A different song folder is stored at once, but the server reads its folders only at start. While it is starting or running, the app asks "Restart the Server Now?" (`ludus/restart_dialog.py`; it also says when a download would be interrupted). With "Later" the server keeps running and the "Song Folder" row says "Used after the next start".
 
 The server log opens at the newest line, where the reason of a failed start is. It follows new lines while the end is on screen; after scrolling up, the text stays in place. The page drops its oldest lines like the stored log (`LOG_LINES`, 500).
 
@@ -65,7 +74,7 @@ The "Downloads" row of the "Songs" group shows the counts (e.g. "1 running, 2 wa
 | Downloads and space      | `ludus/downloads.py`, `ludus/library.py`              | counts per status and the running job (`summary`); bytes free for the song folder (`free_space`)                                                                                                                                                                                                                                                           |
 | Addresses                | `ludus/server/links.py`, `ludus/server/interfaces.py` | pairing link; LAN address: which interface's address the row shows (below)                                                                                                                                                                                                                                                                                 |
 
-**Address for other devices** (`interfaces.choose`). A phone that hosts is often the hotspot or has mobile data as its default route, so the default route does not decide alone. In this order: a private (RFC 1918) address of a Wi-Fi interface, of two the one without the default route (the hotspot); a private address of a cable, first the one with the default route; else the default route's address, unless it belongs to mobile data or a VPN. Otherwise the row is hidden. The kind of an interface comes from `/sys/class/net` (`DEVTYPE`, link type, `device`); bridges such as Waydroid's count only through the default route. The server's log line "Network Access" still uses its own rule, the first non-internal IPv4 address (`getLocalIp` in `server/src/utils/helpers.ts`, #1808). **Unverified:** not tried on a phone with a hotspot or a modem.
+**Address for other devices** (`interfaces.choose`). A phone that hosts is often the hotspot or has mobile data as its default route, so the default route does not decide alone. In this order: a private (RFC 1918) address of a Wi-Fi interface, of two the one without the default route (the hotspot); a private address of a cable, first the one with the default route; else the default route's address, unless it belongs to mobile data or a VPN. Otherwise the row is hidden. The kind of an interface comes from `/sys/class/net` (`DEVTYPE`, link type, `device`); bridges such as Waydroid's count only through the default route. The server follows the same rule for its log lines, the library share address and the tabletop URLs (`chooseLanAddress` in `server/src/utils/lanInterface.ts`, #1808): Linux as above; on Windows, macOS and where `/sys/class/net` cannot be read, the kind comes from the interface's name. Where this app hides the row, the server still names a cable's public address or a bridge that carries the LAN, else `localhost`. **Unverified:** not tried on a phone with a hotspot or a modem.
 
 Environment of the server process ([config sources](../../server/src/core/configSources.ts)): `PORT` (3000), `SECURITY_TOKEN`, `CONFIG_PATH` and `MODELS_DIR` in the app's data folder, `MUSIC_DIR` (song folder), `NO_BROWSER=true`, `NODE_ENV=production`. The working directory is the data folder.
 
@@ -87,19 +96,19 @@ A failed run shows an `AdwBanner` with a "Start Again" button: "The server could
 
 | What         | Where                                                                                                     |
 | ------------ | --------------------------------------------------------------------------------------------------------- |
-| App settings | `$XDG_CONFIG_HOME/de.nexumia.Ludus/settings.ini` (style, song folder, "browser paired")                   |
+| App settings | `$XDG_CONFIG_HOME/de.nexumia.Ludus/settings.ini` (style, song folder)                                     |
 | Server data  | `$XDG_DATA_HOME/de.nexumia.Ludus/` (`config.json`, job and library state, `models/`)                      |
 | Songs        | the chosen folder, default `<Music>/Party Games` ([folder layout](song-pipeline.md#5-song-folder-layout)) |
 
 ## 5. Run, test, build
 
-- From the source tree and tests: `linux/README.md`. Tests use a stand-in server (`linux/tests/fake_server.py`) on a real GLib main loop; CI job "Linux app tests" (`.github/workflows/linux-app.yml`, phosh-toolkit pinned to v0.15.0).
+- From the source tree and tests: `linux/README.md`. Tests use a stand-in server (`linux/tests/fake_server.py`) on a real GLib main loop; CI job "Linux app tests" (`.github/workflows/linux-app.yml`, phosh-toolkit pinned to v0.27.0).
 - `meson setup build linux && meson install -C build` installs the package, launcher, desktop file, metainfo and icon.
 - Design: libadwaita defaults; accent "Sun" `#ffc233` with `#17141c` text ([DESIGN.md](../../DESIGN.md)), set in `ludus/style.css`.
 
 ## 6. Flatpak
 
-`linux/de.nexumia.Ludus.yml` (GNOME runtime 51), built for x86_64 and aarch64 by the workflow "Linux app Flatpak" (`.github/workflows/linux-flatpak.yml`, phosh-toolkit's reusable workflow v0.15.0; runs when `linux/**`, `server/**` or `listener/**` changes). The bundles are workflow artifacts `de.nexumia.Ludus-<arch>`; published builds: §7.
+`linux/de.nexumia.Ludus.yml` (GNOME runtime 51), built for x86_64 and aarch64 by the workflow "Linux app Flatpak" (`.github/workflows/linux-flatpak.yml`, phosh-toolkit's reusable workflow v0.27.0; runs when `linux/**`, `server/**` or `listener/**` changes). The bundles are workflow artifacts `de.nexumia.Ludus-<arch>`; published builds: §7.
 
 | Module             | What it puts into the bundle                                                                                                                                                                            |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -136,10 +145,10 @@ The app reaches the phone through the shared Flatpak repository `flatpak.nexumia
 
 - **Own tag prefix.** This repository's `v*` tags are the Nexumia releases (`release.yml`), so the app uses `ludus-v` (`linux/release.toml`, input `tag-prefix` of the toolkit's `flatpak.yml`). `ludus-*` tags start only "Linux app Flatpak".
 - **Changelog.** User-visible changes to the app add `linux/changelog.d/<slug>.<feature|improvement|fix>.md` (`linux/changelog.d/README.md`); the check "Changelog" of the workflow "Linux app release" asks for one on pull requests that change `linux/` (label `no-changelog` for internal changes). The repository's root `changelog.d/` is the Nexumia changelog and stays separate.
-- **Releasing.** Actions → "Linux app release" → Run workflow opens the pull request "Release ludus-v<version>" (version bump in `linux/meson.build` and `ludus/__init__.py`, `<release>` in the metainfo, fragments deleted). Merging it tags the commit; the tag build publishes the stable app. Until the first release the version is `0.0.0` and the metainfo has an empty `<releases/>`.
+- **Releasing.** Actions → "Linux app release" → Run workflow opens the pull request "Release ludus-v<version>" (version bump in `linux/meson.build` and `ludus/__init__.py`, `<release>` in the metainfo, fragments deleted). Merging it tags the commit; the tag build publishes the stable app. The current version is in `linux/meson.build`; the released versions are the `<release>` entries of the metainfo.
 - **Nightly variant.** `-Dprofile=development` (meson) builds the app as `de.nexumia.Ludus.Devel` with its own desktop file, metainfo and icon name (`linux/build-aux/nightly.py`) and a striped header bar. Stable and nightly keep separate settings and server data, but both use port 3000, so run one at a time; the second one fails to start (§2, Readiness).
 - **With every Nexumia release.** The Nexumia release pull request (`changelog-release.yml`, job `release-pr`) adds the fragment "The built-in Nexumia server is updated to version X.Y.Z." and runs `release.py prepare` for `linux/`, so merging it also tags `ludus-v<version>` (patch bump, or minor when `feature` fragments are waiting). "Linux app release" by hand stays for releases in between and for a version chosen by hand.
-- **Screenshots.** `linux/release.toml` lists two shots, the main window and the server log (opened by the action `app.server-log`, Ctrl+L). "Linux app Flatpak" takes them from the built x86_64 stable app (artifact `de.nexumia.Ludus-screenshots`), which is also its smoke test; a pull request takes each once at phone size. `release.py prepare` writes the `<screenshots>` element with the captions and the tag's asset URLs into the metainfo, so the metainfo lists none until the next release pull request.
+- **Screenshots.** `linux/release.toml` lists two shots, the main window and the server log (opened by the action `app.server-log`, Ctrl+L). "Linux app Flatpak" takes them from the built x86_64 stable app (artifact `de.nexumia.Ludus-screenshots`), which is also its smoke test; a pull request takes each once at phone size. `release.py prepare` writes the `<screenshots>` element with the captions and the tag's asset URLs into the metainfo.
 - **Demo mode.** The shots set `LUDUS_DEMO=screenshots` (`ludus/demo.py`): fixed address, song folder, free space and downloads (never polled), direct party rooms shown as on, a server shown as running that is never started, no token or pairing code, no settings written (`settings_file.py`), Open Game and the folder chooser disabled. Only that exact value switches it on.
 - **Latest release.** A published `ludus-v*` release would become GitHub's "latest" release and break `releases/latest/download/nexumia-server-*`; the job `keep-nexumia-latest` (`linux-flatpak.yml`, tag runs only) marks the newest `v*` release as latest again.
 - **Secrets** (repository settings): `RELEASE_TOKEN` (shared with `changelog-release.yml`; release pull request and tag, update pull request) and `PUBLISH_TOKEN` (tells phosh-apps to publish at once; without it its daily run does).

@@ -4,7 +4,8 @@ import { act, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameCardItem } from './GameCardItem';
-import { saveTabletopGame } from '../../logic/tabletopStorage';
+import { deleteTabletopGame, saveTabletopGame } from '../../logic/tabletopStorage';
+import { TabletopError } from '../../logic/tabletopErrors';
 import type { TabletopGameDefinition } from '../../logic/types';
 import { GameManagerDialog } from './GameManagerDialog';
 
@@ -13,9 +14,15 @@ const stubs = vi.hoisted(() => ({
   cards: {} as Record<string, unknown>,
   editing: null as string | null,
   answers: {} as Record<string, (game: unknown) => void>,
+  failFolder: (_: unknown) => {},
+  local: [] as unknown[],
 }));
 
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock('react-i18next', () => {
+  const t = (key: string, options?: { error?: string }) =>
+    options?.error ? `${key}|${options.error}` : key;
+  return { useTranslation: () => ({ t }) };
+});
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }));
 vi.mock('../../hooks/useTabletopGames', () => {
   const summary = (id: string) => ({ id, name: id, supportedModes: ['solo'] });
@@ -31,14 +38,15 @@ vi.mock('../../hooks/useTabletopGames', () => {
         stubs.answers[id] = resolve;
       }),
     pickLocalFolder: () =>
-      new Promise((resolve) => {
+      new Promise((resolve, reject) => {
         stubs.answers.folder = resolve;
+        stubs.failFolder = reject;
       }),
   };
   return { useTabletopGames: () => server };
 });
 vi.mock('../../logic/tabletopStorage', () => ({
-  listTabletopGames: () => Promise.resolve([]),
+  listTabletopGames: () => Promise.resolve(stubs.local),
   getTabletopGame: () => Promise.resolve(null),
   saveTabletopGame: vi.fn(() => Promise.resolve()),
   deleteTabletopGame: vi.fn(),
@@ -74,6 +82,13 @@ const click = (action: 'onPlayLocal' | 'onPlayParty' | 'onEdit', id: string) =>
   });
 const arrive = (id: string) =>
   act(async () => stubs.answers[id]({ id, name: id } as TabletopGameDefinition));
+
+const pickFolder = () =>
+  act(async () => {
+    const buttons = [...document.querySelectorAll('button')];
+    buttons.find((b) => b.textContent === 'games.tabletop.open_local_folder')!.click();
+  });
+const alertText = () => document.querySelector('[role=alert]')?.textContent;
 
 describe('a game of the server picked in the game manager (#1300)', () => {
   beforeEach(async () => {
@@ -128,11 +143,6 @@ describe('a game of the server picked in the game manager (#1300)', () => {
   });
 
   it('stores and opens a folder only while the dialog is open', async () => {
-    const pickFolder = () =>
-      act(async () => {
-        const buttons = [...document.querySelectorAll('button')];
-        buttons.find((b) => b.textContent === 'games.tabletop.open_local_folder')!.click();
-      });
     await pickFolder();
     await show(false);
     await arrive('folder');
@@ -144,5 +154,48 @@ describe('a game of the server picked in the game manager (#1300)', () => {
     await arrive('folder');
     expect(saveTabletopGame).toHaveBeenCalledOnce();
     expect(onPlayLocal).toHaveBeenCalledExactlyOnceWith('folder');
+  });
+});
+
+describe('what goes wrong in the game manager is said (#1768)', () => {
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    root = createRoot(document.createElement('div'));
+  });
+  afterEach(() => {
+    stubs.local = [];
+    act(() => root.unmount());
+  });
+
+  it('names why a folder was not opened, but not when the picker was cancelled', async () => {
+    await show(true);
+    await pickFolder();
+    await act(async () => stubs.failFolder(new DOMException('cancelled', 'AbortError')));
+    expect(alertText()).toBeUndefined();
+
+    await pickFolder();
+    await act(async () => stubs.failFolder(new TabletopError('folder_no_json')));
+    expect(alertText()).toBe(
+      'games.tabletop.folder_import_failed|games.tabletop.errors.folder_no_json',
+    );
+    expect(onPlayLocal).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('reports a folder game that could not be stored', async () => {
+    vi.mocked(saveTabletopGame).mockRejectedValueOnce(new Error('QuotaExceeded'));
+    await show(true);
+    await pickFolder();
+    await arrive('folder');
+    expect(alertText()).toBe('games.tabletop.folder_import_failed|QuotaExceeded');
+    expect(onPlayLocal).not.toHaveBeenCalled();
+  });
+
+  it('reports a game of this device that could not be deleted', async () => {
+    stubs.local = [{ id: 'mine', name: 'mine', supportedModes: ['solo'] }];
+    vi.mocked(deleteTabletopGame).mockRejectedValueOnce(new Error('blocked'));
+    await show(true);
+    await act(async () => card('mine').onDelete('mine'));
+    expect(alertText()).toBe('games.tabletop.delete_failed|blocked');
   });
 });
