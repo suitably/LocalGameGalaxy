@@ -11,6 +11,7 @@ import { MqttMailboxService, getRoomKey } from '../sync';
 import { isStateMessage, newestOfRoom, type RoomTransport } from './roomMessages';
 import { createStarAwareTransport } from './roomStar';
 
+export { followChannel } from './roomMessages';
 export type { RoomTransport };
 
 /** Room of each channel used through `getRoomTransport(roomId)`: its key encrypts the channel. */
@@ -36,6 +37,7 @@ export function bindTransportToRoom(transport: RoomTransport, roomId: string): R
       channelRooms.set(channel, roomId);
       return transport.subscribe(channel, fn);
     },
+    onBack: (listener) => transport.onBack?.(listener) ?? (() => undefined),
   };
 }
 
@@ -80,6 +82,7 @@ export function createBroadcastMqttTransport(
         unsubscribeMqtt();
       };
     },
+    onBack: (listener) => mailbox.onBack(listener),
   };
 }
 
