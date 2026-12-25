@@ -21,7 +21,7 @@ Starts a local BitTorrent-based WebRTC signaling tracker on port 8000. Used for 
 
 ### `check-architecture.mjs`
 
-Enforces game boundary isolation, zero cross-game imports, no imports from `src/games` in shared code (no exceptions), the layer order and module entry points (rules 14-15: logic in `scripts/lib/layer-rules.mjs`, import extraction in `scripts/lib/import-specifiers.mjs`), and prohibits raw `localStorage` or blocking `window.confirm`, and ratchets hard-coded colours in `src/**/*.tsx` per file via `hardcoded-color-baselines.json` (`--update-colors` lowers it), plus a hard `100vh` ban (use `100dvh`) and a hard ban on unnamed `IconButton`s.
+Enforces game boundary isolation, zero cross-game imports, no imports from `src/games` in shared code (no exceptions), the layer order and module entry points (rules 14-15: logic in `scripts/lib/layer-rules.mjs`, import extraction in `scripts/lib/import-specifiers.mjs`), and prohibits raw `localStorage` or blocking `window.confirm`, and ratchets hard-coded colours in `src/**/*.tsx` per file via `hardcoded-color-baselines.json` (`--update-colors` lowers it), plus a hard ban on `vh` sizes (use `dvh`) and a hard ban on unnamed `IconButton`s.
 
 - **Execution**:
   ```bash
@@ -103,7 +103,7 @@ node scripts/scaffold-game.mjs --id=battle-ship --title="Schiffe versenken" --ti
 ```
 
 - Creates `src/games/<id>/`: `index.ts` (named export), `<Pascal>Game.tsx` (`usePageTitle` + `t()`), `hooks/use<Pascal>State.ts` (persisted through `storage` and a registered `STORAGE_KEYS` entry), `logic/types.ts`, `logic/<camel>Engine.ts`, `logic/<camel>Engine.test.ts` and `definition.tsx` (catalogue entry).
-- Patches by text insertion: `src/lib/storage.ts` (`<ID>_GAME_STATE`), `src/lib/catalog/entries.ts` (import and `ROUTE_GAMES` line) and `public/locales/{de,en}/translation.json` (`games.<id_with_underscores>.*`).
+- Patches by text insertion: `src/lib/storageKeys.ts` (`<ID>_GAME_STATE`), `src/lib/catalog/entries.ts` (import and `ROUTE_GAMES` line) and `public/locales/{de,en}/translation.json` (`games.<id_with_underscores>.*`).
 - `--icon` is a MUI icon base name (`@mui/icons-material/<Name>Rounded`); `--area` is an `AreaId`, `--modes` a comma list of catalogue `Mode`s (`party_room` is refused: it needs a `PartyGameType` and a room route, added by hand); `--dry-run` lists the files without writing. It aborts if an anchor in a patched file has moved.
 - The generated `definition.tsx` has no `settings`, `appProvider` or `party` field; see [game-catalog](../docs/tech/game-catalog.md#adding-a-party-game) for adding them.
 - Afterwards: replace the placeholder logic and UI, fix the `TODO` description, add the id to the hub list in `src/lib/catalog/catalog.test.ts`, add the game to [game-catalog](../docs/tech/game-catalog.md) and add a `changelog.d` fragment.

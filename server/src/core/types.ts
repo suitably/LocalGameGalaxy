@@ -78,8 +78,8 @@ export interface TabletopGameEntry {
   widgetCount: number;
   cardCount: number;
   format: 'flat-json' | 'pcio-folder' | 'tts-workshop' | 'unknown';
-  jsonPath: string; // absoluter Pfad zur JSON-Datei
-  assetsDir: string | null; // absoluter Pfad zu assets/-Ordner oder null
+  jsonPath: string; // absolute path to the JSON file
+  assetsDir: string | null; // absolute path to the assets/ folder, or null
   updatedAt: number;
   /** Third-party content (TTS save or `companionPrivate` copy): private to this server (D4). */
   private?: boolean;
@@ -222,7 +222,13 @@ interface ClientSongScore {
 
 export type ClientSong = Omit<
   Song,
-  'folderScores' | 'folder' | 'recordings' | 'labels' | 'partSettings' | 'mediaVersions'
+  | 'folderScores'
+  | 'folder'
+  | 'recordings'
+  | 'labels'
+  | 'partSettings'
+  | 'mediaVersions'
+  | 'searchString'
 > & {
   scores: ClientSongScore[];
   recordings: { file: string; url: string | null }[];
@@ -243,6 +249,8 @@ export interface DownloadJob {
   songId: string | null;
   /** False skips auto vocal separation for this download (Melodiq Notes needs no stems, #941). */
   autoSeparate: boolean;
+  /** Queued with management rights: a missing yt-dlp is installed for this job (#1736). */
+  mayInstallTools?: boolean;
   status: 'pending' | 'running' | 'done' | 'error';
   progress: number;
   log: string[];

@@ -3,11 +3,13 @@
  *
  * Operations on one pot run one after another (promise chain per pot id), so a draw is atomic
  * like in the Cloudflare Durable Object. Files are written to a temp name and renamed. Expired
- * pots are deleted by `sweep()`.
+ * pots are deleted by `sweep()`. A file that cannot be read is not a missing pot (#1495): the
+ * operation fails and the file stays.
  */
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { isPotId, runOp, type PotExecutor } from './core/http';
+import { LIMITS } from './core/logic';
 import type { DrawPotState } from './core/types';
 
 export class FilePotStore {
@@ -23,11 +25,26 @@ export class FilePotStore {
     return path.join(this.dir, `${potId}.json`);
   }
 
+  /** The stored pot, or null when there is no file; throws when the file cannot be read. */
   private async read(potId: string): Promise<DrawPotState | null> {
     try {
       return JSON.parse(await fs.readFile(this.file(potId), 'utf8')) as DrawPotState;
-    } catch {
-      return null;
+    } catch (e: unknown) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null;
+      console.error(`[DrawPot] Cannot read pot ${potId}:`, e instanceof Error ? e.message : e);
+      throw e;
+    }
+  }
+
+  /** Whether the pot's time is over; for a file without valid JSON its last write counts. */
+  private async isExpired(potId: string, now: number): Promise<boolean> {
+    try {
+      const state = await this.read(potId);
+      return !state || state.expiresAt <= now;
+    } catch (e: unknown) {
+      if (!(e instanceof SyntaxError)) return false;
+      const { mtimeMs } = await fs.stat(this.file(potId));
+      return mtimeMs + LIMITS.ttlMs <= now;
     }
   }
 
@@ -72,11 +89,12 @@ export class FilePotStore {
       const potId = name.replace(/\.json$/, '');
       if (name === potId || !isPotId(potId)) continue;
       await this.locked(potId, async () => {
-        const state = await this.read(potId);
-        if (state && state.expiresAt > now) return;
+        if (!(await this.isExpired(potId, now))) return;
         await fs.rm(this.file(potId), { force: true });
         removed++;
-      });
+      }).catch((e: unknown) =>
+        console.error(`[DrawPot] Cannot clean up ${name}:`, e instanceof Error ? e.message : e),
+      );
     }
     return removed;
   }

@@ -72,7 +72,7 @@ export function usePult(roomId: string, name: string, wantedPart: string | null)
       }
       if (ev.kind === 'chart') {
         if (ev.to !== myId || ev.from !== hostId) return;
-        engine.loadChart(ev.chart, inst);
+        engine.loadChart(ev.chart, inst, ev.open);
         setLoaded(`${ev.chart.songKey}:${ev.chart.part.id}`);
         return;
       }

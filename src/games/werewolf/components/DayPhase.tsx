@@ -13,7 +13,8 @@ import {
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMoreRounded';
 import type { Player, NightDecision, RoleDefinition } from '../logic/types';
-import { isWerewolf } from '../logic/utils';
+import { roleLabel } from '../logic/roleLabel';
+import { inSameCamp } from '../logic/utils';
 import { useTTS } from '../hooks/useTTS';
 import { useTranslation } from 'react-i18next';
 import WbSunnyIcon from '@mui/icons-material/WbSunnyRounded';
@@ -33,7 +34,7 @@ export const DayPhase: React.FC<DayPhaseProps> = ({
   onNextPhase,
   removedPlayerIds,
   nightDecisions,
-  customRoles,
+  customRoles = [],
 }) => {
   const { t } = useTranslation();
   const { speak } = useTTS();
@@ -58,7 +59,7 @@ export const DayPhase: React.FC<DayPhaseProps> = ({
 
   const getActionSummary = (decision: NightDecision): string => {
     const { role, action } = decision;
-    const roleName = typeof role === 'string' ? t(`games.werewolf.roles.${role}`) : role;
+    const roleName = roleLabel(role, customRoles, t).name;
 
     switch (action.type) {
       case 'KILL':
@@ -89,12 +90,10 @@ export const DayPhase: React.FC<DayPhaseProps> = ({
         });
       case 'CHECK_ROLE': {
         const target = players.find((p) => p.id === action.targetId);
-        const roleKey = target?.role || 'VILLAGER';
-        const translatedRole = t(`games.werewolf.roles.${roleKey}`);
         return t('games.werewolf.night_summary.check_role', {
           role: roleName,
           target: getTargetName(action.targetId),
-          result: translatedRole,
+          result: roleLabel(target?.role || 'VILLAGER', customRoles, t).name,
         });
       }
       case 'COMPARE_CAMPS': {
@@ -102,12 +101,9 @@ export const DayPhase: React.FC<DayPhaseProps> = ({
         const p2 = players.find((p) => p.id === action.targetIds?.[1]);
         let resultStr = t('common.none');
         if (p1 && p2) {
-          const camp1 = isWerewolf(p1, customRoles) ? 'WOLF' : 'VILLAGER';
-          const camp2 = isWerewolf(p2, customRoles) ? 'WOLF' : 'VILLAGER';
-          resultStr =
-            camp1 === camp2
-              ? t('games.werewolf.ui.detective.same_camp')
-              : t('games.werewolf.ui.detective.different_camps');
+          resultStr = inSameCamp(p1, p2, customRoles)
+            ? t('games.werewolf.ui.detective.same_camp')
+            : t('games.werewolf.ui.detective.different_camps');
         }
         return t('games.werewolf.night_summary.compare_camps', {
           role: roleName,
@@ -129,7 +125,10 @@ export const DayPhase: React.FC<DayPhaseProps> = ({
           targets: action.targetIds?.map((id) => getTargetName(id)).join(', '),
         });
       case 'CHOOSE_CAMP':
-        return t('games.werewolf.night_summary.choose_camp', { role: roleName, camp: action.camp });
+        return t('games.werewolf.night_summary.choose_camp', {
+          role: roleName,
+          camp: t(`games.werewolf.roles.${action.camp}`),
+        });
       case 'STEAL_ROLE':
         return t('games.werewolf.night_summary.steal_role', {
           role: roleName,

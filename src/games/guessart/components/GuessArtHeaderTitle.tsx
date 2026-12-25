@@ -78,8 +78,6 @@ export const GuessArtHeaderTitle: React.FC<GuessArtHeaderTitleProps> = ({
             fontWeight={800}
             sx={{
               display: { xs: 'none', sm: 'inline-block' },
-              textTransform: 'uppercase',
-              letterSpacing: 0.5,
               fontSize: '0.75rem',
               flexShrink: 0,
             }}
@@ -93,8 +91,6 @@ export const GuessArtHeaderTitle: React.FC<GuessArtHeaderTitleProps> = ({
               // Phones have room for about ten letters: longer words get smaller and wrap.
               fontSize: { xs: round.word.length > 9 ? '0.75rem' : '0.92rem', sm: '1.05rem' },
               lineHeight: 1.2,
-              letterSpacing: { xs: 0, sm: 0.5 },
-              textTransform: 'uppercase',
               overflow: 'hidden',
               overflowWrap: 'anywhere',
               display: '-webkit-box',

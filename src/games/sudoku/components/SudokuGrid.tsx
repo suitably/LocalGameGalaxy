@@ -5,8 +5,16 @@
 import React, { useRef } from 'react';
 import { alpha, Box, Typography, useTheme } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import type { SudokuGridData } from '../logic/types';
+import type { SudokuCell, SudokuGridData } from '../logic/types';
 import { onHover } from '../../../lib/hover';
+
+/** What a screen reader says about a cell, beyond its position. */
+function cellLabelKey(cell: SudokuCell): string {
+  if (cell.isError) return 'sudoku.cellWrong';
+  if (cell.isInitial) return 'sudoku.cellGiven';
+  if (cell.value > 0) return 'sudoku.cell';
+  return cell.notes.length > 0 ? 'sudoku.cellNotes' : 'sudoku.cellEmpty';
+}
 
 interface SudokuGridProps {
   grid: SudokuGridData;
@@ -89,132 +97,136 @@ export const SudokuGrid: React.FC<SudokuGridProps> = ({
             justifyContent: 'center',
           }}
         >
-          <Typography
-            variant="h5"
-            sx={{ fontWeight: 800, color: 'secondary.main', textTransform: 'uppercase' }}
-          >
+          <Typography variant="h5" sx={{ fontWeight: 800, color: 'secondary.main' }}>
             {t('sudoku.paused')}
           </Typography>
         </Box>
       )}
 
-      {grid.flatMap((row, rIdx) =>
-        row.map((cell, cIdx) => {
-          const isSelected = selectedCell?.row === rIdx && selectedCell?.col === cIdx;
-          const isSameRow = selectedCell?.row === rIdx;
-          const isSameCol = selectedCell?.col === cIdx;
-          const isSameBlock =
-            selectedCell &&
-            Math.floor(selectedCell.row / 3) === Math.floor(rIdx / 3) &&
-            Math.floor(selectedCell.col / 3) === Math.floor(cIdx / 3);
+      {grid.map((row, rIdx) => (
+        // `contents`: the rows are there for screen readers, the CSS grid sees only the cells.
+        <Box key={rIdx} role="row" aria-rowindex={rIdx + 1} sx={{ display: 'contents' }}>
+          {row.map((cell, cIdx) => {
+            const isSelected = selectedCell?.row === rIdx && selectedCell?.col === cIdx;
+            const isSameRow = selectedCell?.row === rIdx;
+            const isSameCol = selectedCell?.col === cIdx;
+            const isSameBlock =
+              selectedCell &&
+              Math.floor(selectedCell.row / 3) === Math.floor(rIdx / 3) &&
+              Math.floor(selectedCell.col / 3) === Math.floor(cIdx / 3);
 
-          const isSameNumber = selectedValue > 0 && cell.value === selectedValue;
-          const isRelated = isSameRow || isSameCol || isSameBlock;
+            const isSameNumber = selectedValue > 0 && cell.value === selectedValue;
+            const isRelated = isSameRow || isSameCol || isSameBlock;
 
-          // 3x3 block borders
-          const blockBorder = `2px solid ${palette.text.disabled}`;
-          const borderRight = cIdx % 3 === 2 && cIdx !== 8 ? blockBorder : undefined;
-          const borderBottom = rIdx % 3 === 2 && rIdx !== 8 ? blockBorder : undefined;
+            // 3x3 block borders
+            const blockBorder = `2px solid ${palette.text.disabled}`;
+            const borderRight = cIdx % 3 === 2 && cIdx !== 8 ? blockBorder : undefined;
+            const borderBottom = rIdx % 3 === 2 && rIdx !== 8 ? blockBorder : undefined;
 
-          let cellBg = palette.background.paper;
-          if (cell.isError) {
-            cellBg = alpha(palette.error.main, 0.35);
-          } else if (isSelected) {
-            cellBg = palette.secondary.main;
-          } else if (isSameNumber) {
-            cellBg = alpha(palette.secondary.main, 0.3);
-          } else if (isRelated) {
-            cellBg = palette.action.hover;
-          }
+            let cellBg = palette.background.paper;
+            if (cell.isError) {
+              cellBg = alpha(palette.error.main, 0.35);
+            } else if (isSelected) {
+              cellBg = palette.secondary.main;
+            } else if (isSameNumber) {
+              cellBg = alpha(palette.secondary.main, 0.3);
+            } else if (isRelated) {
+              cellBg = palette.action.hover;
+            }
 
-          return (
-            <Box
-              key={`${rIdx}-${cIdx}`}
-              role="gridcell"
-              data-cell={`${rIdx}-${cIdx}`}
-              aria-rowindex={rIdx + 1}
-              aria-colindex={cIdx + 1}
-              aria-selected={isSelected}
-              aria-label={
-                cell.value > 0
-                  ? t('sudoku.cell', { row: rIdx + 1, col: cIdx + 1, value: cell.value })
-                  : t('sudoku.cellEmpty', { row: rIdx + 1, col: cIdx + 1 })
-              }
-              tabIndex={tabStop.row === rIdx && tabStop.col === cIdx ? 0 : -1}
-              onClick={() => onSelectCell(rIdx, cIdx)}
-              onFocus={() => {
-                if (!isSelected) onSelectCell(rIdx, cIdx);
-              }}
-              onKeyDown={(e) => handleCellKeyDown(e, rIdx, cIdx)}
-              sx={{
-                outline: 'none',
-                '&:focus-visible': {
-                  outline: (th) => `3px solid ${th.palette.primary.main}`,
-                  outlineOffset: '-3px',
-                  zIndex: 1,
-                },
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                bgcolor: cellBg,
-                borderRight,
-                borderBottom,
-                cursor: 'pointer',
-                transition: 'background-color 0.1s ease',
-                ...onHover({
-                  filter: 'brightness(1.2)',
-                }),
-              }}
-            >
-              {cell.value > 0 ? (
-                <Typography
-                  sx={{
-                    fontSize: 'clamp(0.75rem, 5.6cqw, 1.9rem)',
-                    lineHeight: 1,
-                    fontWeight: cell.isInitial ? 800 : 600,
-                    color: cell.isError
-                      ? 'error.main'
-                      : isSelected
-                        ? 'secondary.contrastText'
-                        : cell.isInitial
-                          ? 'text.primary'
-                          : 'secondary.main',
-                  }}
-                >
-                  {cell.value}
-                </Typography>
-              ) : cell.notes.length > 0 ? (
-                <Box
-                  sx={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(3, 1fr)',
-                    gridTemplateRows: 'repeat(3, 1fr)',
-                    width: '100%',
-                    height: '100%',
-                    p: 0.3,
-                  }}
-                >
-                  {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((noteNum) => (
-                    <Typography
-                      key={noteNum}
-                      sx={{
-                        fontSize: 'clamp(0.4rem, 2.3cqw, 0.8rem)',
-                        lineHeight: 1,
-                        fontWeight: 700,
-                        textAlign: 'center',
-                        color: isSelected ? 'secondary.contrastText' : 'text.secondary',
-                        visibility: cell.notes.includes(noteNum) ? 'visible' : 'hidden',
-                      }}
-                    >
-                      {noteNum}
-                    </Typography>
-                  ))}
-                </Box>
-              ) : null}
-            </Box>
-          );
-        }),
-      )}
+            return (
+              <Box
+                key={`${rIdx}-${cIdx}`}
+                role="gridcell"
+                data-cell={`${rIdx}-${cIdx}`}
+                aria-rowindex={rIdx + 1}
+                aria-colindex={cIdx + 1}
+                aria-selected={isSelected}
+                aria-label={t(cellLabelKey(cell), {
+                  row: rIdx + 1,
+                  col: cIdx + 1,
+                  value: cell.value,
+                  notes: cell.notes.join(', '),
+                })}
+                aria-invalid={cell.isError || undefined}
+                tabIndex={tabStop.row === rIdx && tabStop.col === cIdx ? 0 : -1}
+                onClick={() => onSelectCell(rIdx, cIdx)}
+                onFocus={() => {
+                  if (!isSelected) onSelectCell(rIdx, cIdx);
+                }}
+                onKeyDown={(e) => handleCellKeyDown(e, rIdx, cIdx)}
+                sx={{
+                  outline: 'none',
+                  '&:focus-visible': {
+                    outline: (th) => `3px solid ${th.palette.primary.main}`,
+                    outlineOffset: '-3px',
+                    zIndex: 1,
+                  },
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  bgcolor: cellBg,
+                  borderRight,
+                  borderBottom,
+                  cursor: 'pointer',
+                  transition: 'background-color 0.1s ease',
+                  ...onHover({
+                    filter: 'brightness(1.2)',
+                  }),
+                }}
+              >
+                {cell.value > 0 ? (
+                  <Typography
+                    sx={{
+                      fontSize: 'clamp(0.75rem, 5.6cqw, 1.9rem)',
+                      lineHeight: 1,
+                      fontWeight: cell.isInitial ? 800 : 600,
+                      // Colour alone does not tell a wrong digit.
+                      textDecoration: cell.isError ? 'underline wavy' : undefined,
+                      color: cell.isError
+                        ? 'error.main'
+                        : isSelected
+                          ? 'secondary.contrastText'
+                          : cell.isInitial
+                            ? 'text.primary'
+                            : 'secondary.main',
+                    }}
+                  >
+                    {cell.value}
+                  </Typography>
+                ) : cell.notes.length > 0 ? (
+                  <Box
+                    sx={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(3, 1fr)',
+                      gridTemplateRows: 'repeat(3, 1fr)',
+                      width: '100%',
+                      height: '100%',
+                      p: 0.3,
+                    }}
+                  >
+                    {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((noteNum) => (
+                      <Typography
+                        key={noteNum}
+                        sx={{
+                          fontSize: 'clamp(0.4rem, 2.3cqw, 0.8rem)',
+                          lineHeight: 1,
+                          fontWeight: 700,
+                          textAlign: 'center',
+                          color: isSelected ? 'secondary.contrastText' : 'text.secondary',
+                          visibility: cell.notes.includes(noteNum) ? 'visible' : 'hidden',
+                        }}
+                      >
+                        {noteNum}
+                      </Typography>
+                    ))}
+                  </Box>
+                ) : null}
+              </Box>
+            );
+          })}
+        </Box>
+      ))}
     </Box>
   );
 };

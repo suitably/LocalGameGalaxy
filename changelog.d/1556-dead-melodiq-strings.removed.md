@@ -1,0 +1,1 @@
+- **Unused Melodiq strings removed** (#1556): the dead `games.melodiq.*` copy of the `melodiq.*` texts is gone from both locale files; `title`, `description`, `queue_carry` and `host_change` stay.
