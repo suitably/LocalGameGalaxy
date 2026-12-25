@@ -61,7 +61,7 @@ async function smoke(browser) {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  const tile = (name) => page.getByRole('heading', { level: 2, name, exact: true }).first();
+  const tile = (name) => page.getByRole('heading', { name, exact: true }).first();
   const roll = (count) => page.getByRole('button', { name: new RegExp(`Roll.*${count}/3`) });
 
   await page.goto(URL_BASE);

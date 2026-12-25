@@ -6,6 +6,7 @@ import { serverConfig } from '../../../config';
 import { existingFolder } from '../../../utils/existingFolder';
 import { scanSongs } from '../services/scanner';
 import { usdbLogin, setUsdbSessionCookie } from '../services/usdb';
+import { auditFolders } from '../../../core/audit';
 import { requireMasterToken } from '../middleware/auth';
 import { readJsonObject } from '../../../utils/body';
 import { checkDataFolders, warnUnmountedDataFolders } from '../../../core/dataFolders';
@@ -23,6 +24,11 @@ const isDownloadMode = (value: unknown): value is DownloadMode =>
 
 // --- DIRECTORIES ---
 // Changing server settings needs the master token or a management key (like tabletop's config).
+configRouter.use(
+  '/api/config/directories',
+  auditFolders('songs', () => serverConfig.directories),
+);
+
 configRouter.get('/api/config/directories', (c) => {
   return c.json(serverConfig.directories);
 });
