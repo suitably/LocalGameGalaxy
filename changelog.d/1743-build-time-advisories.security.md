@@ -1,0 +1,1 @@
+- **Build tools without high advisories** (#1743): `tar` (via `@yao-pkg/pkg` 6.27.0, which builds the server binaries) and `zod` updated; CI now also audits development dependencies (advisory).

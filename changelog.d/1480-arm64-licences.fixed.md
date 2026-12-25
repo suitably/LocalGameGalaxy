@@ -1,0 +1,1 @@
+- **ARM64 server archives carry their licences** (#1480): the Linux and macOS ARM64 downloads now include `LICENSE` and `THIRD_PARTY_LICENSES.txt`, like the x64 ones.
