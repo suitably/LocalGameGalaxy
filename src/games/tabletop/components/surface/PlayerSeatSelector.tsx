@@ -10,6 +10,7 @@ import VisibilityIcon from '@mui/icons-material/VisibilityRounded';
 import { useTranslation } from 'react-i18next';
 import type { SeatWidget } from '../../logic/types';
 import { isSpectatorSeat, resolveSeatColor, SPECTATOR_SEAT_ID } from '../../logic/seatLogic';
+import { seatNumber } from '../../logic/seatIndex';
 import { invisibleHitArea } from '../../../../lib/touchTarget';
 import { clickableProps } from '../../../../lib/a11y';
 import { onHover } from '../../../../lib/hover';
@@ -57,12 +58,12 @@ export const PlayerSeatSelector: React.FC<PlayerSeatSelectorProps> = ({
       {seats.map((seat) => {
         const isCurrent = currentSeatId === seat.id;
         const color = resolveSeatColor(seat);
-        const label = seat.player || seat.label || `P${seat.index || 1}`;
+        const label = seat.player || seat.label || `P${seatNumber(seat.index)}`;
 
         return (
           <Tooltip
             key={seat.id}
-            title={`${seat.label || defaultPlayerName(seat.index)} ${seat.player ? `(${seat.player})` : isCurrent ? '(Du)' : '- Klick zum Hinsetzen'}`}
+            title={`${seat.label || defaultPlayerName(seatNumber(seat.index))} ${seat.player ? `(${seat.player})` : isCurrent ? '(Du)' : '- Klick zum Hinsetzen'}`}
           >
             <Box
               {...clickableProps(() => onSelectSeat(seat.id))}

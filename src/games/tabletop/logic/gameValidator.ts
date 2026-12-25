@@ -18,6 +18,7 @@ import { sanitizeImportReport, sanitizeScripts } from './importSanitizers';
 import { isPersonalHolder, isSupplyReserveHolder } from './boardFilter';
 import { sanitizeLockedHandRequests } from './playerLocks';
 import { sanitizePlayerAreas } from './playerAreas';
+import { seatsFromZero } from './seatIndex';
 
 export type RawTabletopGameInput =
   | TabletopGameDefinition
@@ -301,7 +302,7 @@ export function validateAndSanitizeGame(raw: RawTabletopGameInput): TabletopGame
       backgroundImageUrl: sanitizeLegacyUrl(rawBg) || undefined,
       gridSnap: raw.table?.gridSnap && raw.table.gridSnap > 0 ? raw.table.gridSnap : undefined,
     },
-    widgets: cleanWidgets,
+    widgets: seatsFromZero(cleanWidgets),
     assetFiles: raw.assetFiles || {},
     updatedAt: raw.updatedAt || Date.now(),
     ruleText: typeof raw.ruleText === 'string' ? raw.ruleText : undefined,
