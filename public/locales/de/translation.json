@@ -2486,6 +2486,11 @@
       "continue": "Fortsetzen",
       "new": "Neue Runde"
     },
+    "crash": {
+      "title": "Da ist etwas schiefgelaufen",
+      "hint": "Versuche es erneut. Passiert es wieder, lade die Seite neu oder geh zur Startseite.",
+      "details": "Details"
+    },
     "updateAvailable": "Eine neue Version ist verfügbar. Zum Fortfahren neu laden.",
     "updateReady": "Eine neue Version ist bereit. Lade sie, wenn es gerade passt.",
     "reloadPage": "Neu laden",
