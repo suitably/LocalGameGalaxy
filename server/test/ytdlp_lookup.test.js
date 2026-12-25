@@ -59,7 +59,7 @@ test('yt-dlp is looked for once and without blocking the server (#1530)', async 
     await search('q=many&limit=100000');
     await search('q=none&limit=-3');
     const args = fs.readFileSync(calls, 'utf-8');
-    assert.match(args, /ytsearch20:many/);
+    assert.match(args, /ytsearch25:many/);
     assert.match(args, /ytsearch1:none/);
   });
 

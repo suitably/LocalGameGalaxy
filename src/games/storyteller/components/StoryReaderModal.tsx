@@ -60,7 +60,7 @@ export const StoryReaderModal: React.FC<StoryReaderModalProps> = ({
       fullWidth
       PaperProps={{
         sx: {
-          maxHeight: '85vh',
+          maxHeight: 'min(85dvh, calc(100dvh - 32px))',
         },
       }}
     >

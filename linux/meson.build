@@ -25,6 +25,7 @@ python.install_sources(
   'ludus/log_page.py',
   'ludus/main.py',
   'ludus/preferences.py',
+  'ludus/restart_dialog.py',
   'ludus/settings_file.py',
   'ludus/window.py',
   subdir: 'ludus',

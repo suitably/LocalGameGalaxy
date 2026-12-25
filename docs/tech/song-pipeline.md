@@ -39,7 +39,7 @@ Finished jobs, of both queues, leave the list after 24 hours. A job keeps the la
 
 `yt-dlp` resolution: looks in `PATH` and several fixed locations; if missing it tries `pip3 install --user yt-dlp`, then downloads the **latest** release binary from GitHub. **Inference:** this is an unpinned runtime download — relevant for security reviews and offline hosts. `ffmpeg` must be installed separately.
 
-The search for the program runs without blocking the server, once: the result is kept until yt-dlp can no longer be started, and callers at the same time share one search, and those that may install programs (#1736) one installation (#1530). `GET /api/youtube/search` returns at most 20 results.
+The search for the program runs without blocking the server, once: the result is kept until yt-dlp can no longer be started, and callers at the same time share one search, and those that may install programs (#1736) one installation (#1530).
 
 ## 2. Separation and alignment jobs (`services/separator.ts`)
 
@@ -59,6 +59,8 @@ The search for the program runs without blocking the server, once: the result is
 - The Docker `full` image pre-installs the Python stack; the `base` image does not (see [deployment](deployment.md)).
 
 Decision record: [ADR-0006](../adr/0006-audio-separator-onnx-whisper-alignment.md) (supersedes the Demucs wording of ADR-0004).
+
+**USDB search** (`GET /api/usdb/search`) always answers `{ songs, totalResults, totalPages }`, also without a filter (empty). Without an accepted USDB login it answers `409` with `code: "usdb_login_required"`, on which Melodiq opens the USDB settings (`isUsdbLoginRequiredError`); when USDB itself fails or cannot be reached, `502`. Servers up to 1.5.0 answer `[]` without a filter and 500 for every failure, so the client still accepts both.
 
 ## 3. Library and media endpoints
 

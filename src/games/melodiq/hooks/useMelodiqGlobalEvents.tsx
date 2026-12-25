@@ -188,7 +188,7 @@ export const useMelodiqGlobalEvents = ({
     };
   }, [manager]);
 
-  useHostRemoteCommands({ enabled: !!manager && !isClient });
+  useHostRemoteCommands({ enabled: !!manager && !isClient, manager });
   useHostPhoneJoin({
     manager,
     isClient,
