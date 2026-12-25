@@ -1,0 +1,1 @@
+- **GuessArt: the first hint no longer carries the letters of the second** (#1598): the round payload, also sent to the other phones, has `hintLetters` only from hint level 2 on.

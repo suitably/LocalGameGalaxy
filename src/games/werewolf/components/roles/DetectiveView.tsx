@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Box, Typography, Button } from '@mui/material';
-import SearchIcon from '@mui/icons-material/SearchRounded';
 import { useTranslation } from 'react-i18next';
+import { RoleHeroIcon } from '../RoleIcon';
 import type { Player, NightAction, RoleDefinition } from '../../logic/types';
-import { isWerewolf } from '../../logic/utils';
+import { inSameCamp } from '../../logic/utils';
 
 interface RoleViewProps {
   players: Player[];
@@ -28,16 +28,14 @@ export const DetectiveView: React.FC<RoleViewProps> = ({
     const p1 = players.find((p) => p.id === selected[0]);
     const p2 = players.find((p) => p.id === selected[1]);
     if (p1 && p2) {
-      const camp1 = isWerewolf(p1, customRoles) ? 'WOLF' : 'VILLAGER';
-      const camp2 = isWerewolf(p2, customRoles) ? 'WOLF' : 'VILLAGER';
-      setResult(camp1 === camp2);
+      setResult(inSameCamp(p1, p2, customRoles));
     }
   };
 
   if (result !== null) {
     return (
       <Box textAlign="center">
-        <SearchIcon sx={{ fontSize: 80, color: 'primary.text', mb: 2 }} />
+        <RoleHeroIcon role="DETECTIVE" color="primary.text" spaceBelow />
         <Typography variant="h4" color={result ? 'success.main' : 'error.main'}>
           {result
             ? t('games.werewolf.ui.detective.same_camp')
@@ -56,7 +54,7 @@ export const DetectiveView: React.FC<RoleViewProps> = ({
 
   return (
     <Box textAlign="center">
-      <SearchIcon sx={{ fontSize: 80, color: 'primary.text', mb: 2 }} />
+      <RoleHeroIcon role="DETECTIVE" color="primary.text" spaceBelow />
       <Typography variant="h5">{t('games.werewolf.roles.DETECTIVE')}</Typography>
       <Typography variant="body1" sx={{ mb: 3 }}>
         {instruction || t('games.werewolf.ui.detective.instruction')}

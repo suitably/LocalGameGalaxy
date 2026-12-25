@@ -31,6 +31,7 @@ export const WidgetJsonEditor: React.FC<WidgetJsonEditorProps> = ({ widget, onAp
         maxRows={20}
         value={text}
         onChange={(e) => setText(e.target.value)}
+        slotProps={{ htmlInput: { 'aria-label': t('games.tabletop.editor.json') } }}
         InputProps={{ sx: { fontFamily: 'monospace', fontSize: '0.75rem' } }}
       />
       {invalid && <Alert severity="error">{t('games.tabletop.editor.json_invalid')}</Alert>}

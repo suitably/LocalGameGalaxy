@@ -84,7 +84,11 @@ const WerewolfGameContent: React.FC = () => {
       )}
 
       {gameState.phase === 'ROLE_REVEAL' && (
-        <RoleReveal players={gameState.players} onComplete={nextPhase} />
+        <RoleReveal
+          players={gameState.players}
+          customRoles={gameState.customRoles}
+          onComplete={nextPhase}
+        />
       )}
 
       {gameState.phase === 'NIGHT' && (
