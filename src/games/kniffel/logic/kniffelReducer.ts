@@ -213,9 +213,15 @@ export function kniffelReducer(state: KniffelState, action: KniffelAction): Knif
     }
 
     case 'SWITCH_PLAYER': {
+      if (action.index === state.activePlayerIndex || !state.players[action.index]) return state;
+      // A roll belongs to who rolled it: the other player starts a turn of their own.
       return {
         ...state,
         activePlayerIndex: action.index,
+        dice: [1, 2, 3, 4, 5],
+        heldDice: [false, false, false, false, false],
+        rollCount: 0,
+        bonusTaken: false,
       };
     }
 
