@@ -1,5 +1,4 @@
 import { Hono } from 'hono';
-import { serverConfig } from '../../../config';
 import type { HonoEnv } from '../../../core/types';
 import { isTimeoutError } from '../../../utils/http';
 
@@ -168,28 +167,12 @@ export function isProxyImageHost(hostname: string): boolean {
   return PROXY_IMAGE_DOMAINS.some((d) => host === d || host.endsWith(`.${d}`));
 }
 
+// Token is enforced by requireAuth (see plugins/tabletop/index.ts)
 tabletopWorkshopRouter.get('/tabletop/proxy-image', async (c) => {
   const url = c.req.query('url');
 
   if (!url) {
     return c.text('Missing url', 400);
-  }
-
-  // Token authentication check
-  const queryToken = c.req.query('token');
-  const authHeader = c.req.header('Authorization');
-  const token = queryToken || (authHeader ? authHeader.replace(/^Bearer\s+/i, '').trim() : null);
-
-  if (serverConfig.token) {
-    if (!token) {
-      return c.text('Unauthorized', 401);
-    }
-    if (token !== serverConfig.token) {
-      const isApiKey = serverConfig.apiKeys.some((k) => k.token === token);
-      if (!isApiKey) {
-        return c.text('Unauthorized', 401);
-      }
-    }
   }
 
   try {

@@ -15,6 +15,7 @@ sources:
   - 'linux/ludus/main.py'
   - 'linux/ludus/window.py'
   - 'linux/ludus/headline.py'
+  - 'linux/ludus/restart_dialog.py'
   - 'linux/ludus/demo.py'
   - 'linux/ludus/server/command.py'
   - 'linux/ludus/server/supervisor.py'
@@ -41,6 +42,8 @@ Why it exists and why it is built this way: [ADR-0012](../adr/0012-linux-host-ap
 
 One window (`ludus/window.py`), from top to bottom: the headline (`ludus/headline.py`: "Ready to Play", "Starting…" or "Stopped", with one line below), a "Run Server" switch, the server's address in the local network, a "Direct Party Rooms" row while the server runs (`GET /api/room-listener`), the song folder with its free space, the downloads (row with counts; §1a), the server log (pushed page, `log_page.py`), and the bottom button **Open Game**. The app starts the server when its window first opens and stops it when the app ends (also on SIGTERM, SIGINT and SIGHUP).
 
+A different song folder is stored at once, but the server reads its folders only at start. While it is starting or running, the app asks "Restart the Server Now?" (`ludus/restart_dialog.py`; it also says when a download would be interrupted). With "Later" the server keeps running and the "Song Folder" row says "Used after the next start".
+
 The server log opens at the newest line, where the reason of a failed start is. It follows new lines while the end is on screen; after scrolling up, the text stays in place. The page drops its oldest lines like the stored log (`LOG_LINES`, 500).
 
 The "Direct Party Rooms" row says "Friends on this Wi-Fi join with one scan" or, when the room listener is not installed or has not reported after 10 tries, "Not available on this system". Which of the two it was is a line in the server log; the UDP port is there too, printed by the server (`[RoomListener] ready on UDP <port>`).
@@ -65,7 +68,7 @@ The "Downloads" row of the "Songs" group shows the counts (e.g. "1 running, 2 wa
 | Downloads and space      | `ludus/downloads.py`, `ludus/library.py`              | counts per status and the running job (`summary`); bytes free for the song folder (`free_space`)                                                                                                                                                                                                                                                           |
 | Addresses                | `ludus/server/links.py`, `ludus/server/interfaces.py` | pairing link; LAN address: which interface's address the row shows (below)                                                                                                                                                                                                                                                                                 |
 
-**Address for other devices** (`interfaces.choose`). A phone that hosts is often the hotspot or has mobile data as its default route, so the default route does not decide alone. In this order: a private (RFC 1918) address of a Wi-Fi interface, of two the one without the default route (the hotspot); a private address of a cable, first the one with the default route; else the default route's address, unless it belongs to mobile data or a VPN. Otherwise the row is hidden. The kind of an interface comes from `/sys/class/net` (`DEVTYPE`, link type, `device`); bridges such as Waydroid's count only through the default route. The server's log line "Network Access" still uses its own rule, the first non-internal IPv4 address (`getLocalIp` in `server/src/utils/helpers.ts`, #1808). **Unverified:** not tried on a phone with a hotspot or a modem.
+**Address for other devices** (`interfaces.choose`). A phone that hosts is often the hotspot or has mobile data as its default route, so the default route does not decide alone. In this order: a private (RFC 1918) address of a Wi-Fi interface, of two the one without the default route (the hotspot); a private address of a cable, first the one with the default route; else the default route's address, unless it belongs to mobile data or a VPN. Otherwise the row is hidden. The kind of an interface comes from `/sys/class/net` (`DEVTYPE`, link type, `device`); bridges such as Waydroid's count only through the default route. The server follows the same rule for its log lines, the library share address and the tabletop URLs (`chooseLanAddress` in `server/src/utils/lanInterface.ts`, #1808): Linux as above; on Windows, macOS and where `/sys/class/net` cannot be read, the kind comes from the interface's name. Where this app hides the row, the server still names a cable's public address or a bridge that carries the LAN, else `localhost`. **Unverified:** not tried on a phone with a hotspot or a modem.
 
 Environment of the server process ([config sources](../../server/src/core/configSources.ts)): `PORT` (3000), `SECURITY_TOKEN`, `CONFIG_PATH` and `MODELS_DIR` in the app's data folder, `MUSIC_DIR` (song folder), `NO_BROWSER=true`, `NODE_ENV=production`. The working directory is the data folder.
 

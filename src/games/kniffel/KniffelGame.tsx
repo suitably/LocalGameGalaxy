@@ -11,7 +11,7 @@ import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { useIsDesktop, useIsShortLandscape } from '../../hooks/useBreakpoint';
 import { usePassAndPlayTurns } from '../../modules/pass-and-play';
 
-import { kniffelReducer, INITIAL_KNIFFEL_STATE } from './logic/kniffelReducer';
+import { kniffelReducer, INITIAL_KNIFFEL_STATE, isBonusTaken } from './logic/kniffelReducer';
 import { isSavedKniffelState } from './logic/persistedState';
 import { evaluatePossibleScores } from './logic/kniffelScoring';
 import type { KniffelCategory } from './logic/types';
@@ -118,7 +118,7 @@ export const KniffelGame: React.FC = () => {
               rollCount={state.rollCount}
               onRoll={handleRollDice}
               onToggleHold={handleToggleHold}
-              disabled={state.isGameOver}
+              disabled={state.isGameOver || isBonusTaken(state)}
             />
           </Box>
         )}

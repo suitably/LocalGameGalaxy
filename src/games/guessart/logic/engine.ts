@@ -1,4 +1,4 @@
-import { getTurnPlayers } from './turnUtils';
+import { getGuesserName, getTurnPlayers } from './turnUtils';
 import {
   buildWordMask,
   normalizeLanguageCode,
@@ -98,10 +98,11 @@ export const toRoundPayload = (
     drawnById: round.drawnById || drawer?.id || '',
     drawnByName: drawer?.name || round.drawnByName || '',
     guesserId: round.guesserId || guesser?.id || '',
-    guesserName: round.guesserName || guesser?.name || '',
+    guesserName: getGuesserName(game.players, round),
     drawerIsCurrentPlayer: isDrawerCurrentPlayer,
     canvasData: round.canvasData || DEFAULT_SCENE,
-    hintLetters: artifacts?.letters || round.hintLetters || [],
+    // The first hint shows the structure only; the letters belong to the second one.
+    hintLetters: (round.hintLevel ?? 0) >= 2 ? artifacts?.letters || round.hintLetters || [] : [],
     wordMask: artifacts?.mask || (round.word ? buildWordMask(round.word) : []),
     wordLength: artifacts?.length || (round.word ? buildWordMask(round.word).length : 0),
   };
