@@ -49,7 +49,6 @@ export const PartyActiveGameBanner: React.FC<{ lobby: PartyLobbyController }> = 
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                boxShadow: (theme) => `0 4px 12px ${alpha(theme.palette.secondary.main, 0.4)}`,
               }}
             >
               <PhoneIphoneRoundedIcon sx={{ fontSize: 28 }} />

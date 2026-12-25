@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The facts behind ADR-0016 (one web origin) in a real browser. Not part of the CI gates.
+ * The facts behind ADR-0016 (one web origin) in a real browser. CI job `e2e-smoke`.
  *
  *   npm run build && (cd server && npm ci && npm run build)
  *   npm run e2e:offline-host

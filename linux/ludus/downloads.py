@@ -1,6 +1,8 @@
 """What the server's downloads amount to, for the window. No GTK here."""
 from dataclasses import dataclass
 
+from ludus.i18n import _, ngettext
+
 
 @dataclass(frozen=True)
 class Summary:
@@ -17,7 +19,7 @@ class Summary:
 
 def job_title(job):
     """"Artist – Title", or whichever of the two the job has."""
-    return " – ".join(part for part in (job.artist, job.title) if part) or "Unknown Song"
+    return " – ".join(part for part in (job.artist, job.title) if part) or _("Unknown Song")
 
 
 def summary(jobs):
@@ -35,13 +37,13 @@ def summary_text(jobs):
     """One row subtitle, e.g. "1 running, 2 waiting"."""
     counts = summary(jobs)
     parts = [
-        f"{number} {word}"
-        for number, word in (
-            (counts.running, "running"),
-            (counts.pending, "waiting"),
-            (counts.error, "failed"),
-            (counts.done, "done"),
+        text.format(count=number)
+        for number, text in (
+            (counts.running, ngettext("{count} running", "{count} running", counts.running)),
+            (counts.pending, ngettext("{count} waiting", "{count} waiting", counts.pending)),
+            (counts.error, ngettext("{count} failed", "{count} failed", counts.error)),
+            (counts.done, ngettext("{count} done", "{count} done", counts.done)),
         )
         if number
     ]
-    return ", ".join(parts) or "No downloads"
+    return ", ".join(parts) or _("No downloads")

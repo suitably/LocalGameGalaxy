@@ -51,7 +51,7 @@ export const CardsLobby: React.FC<CardsLobbyProps> = ({
   return (
     <Box sx={{ width: '100%', maxWidth: 720, mx: 'auto', py: { xs: 1.5, sm: 3 } }}>
       {/* Select Card Game */}
-      <Typography variant="h6" fontWeight={700} sx={{ mb: 1.5 }}>
+      <Typography variant="h6" sx={{ mb: 1.5 }}>
         {t('games.cards.select_game')}
       </Typography>
 
@@ -69,7 +69,6 @@ export const CardsLobby: React.FC<CardsLobbyProps> = ({
             <Card
               key={g.id}
               sx={{
-                borderRadius: 3,
                 bgcolor: (theme) =>
                   isSelected
                     ? alpha(theme.palette.piece.green, 0.12)
@@ -88,9 +87,7 @@ export const CardsLobby: React.FC<CardsLobbyProps> = ({
                     size={32}
                   />
                   <Box>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 800 }}>
-                      {titleOf(g)}
-                    </Typography>
+                    <Typography variant="subtitle1">{titleOf(g)}</Typography>
                   </Box>
                 </Box>
                 <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.875rem' }}>

@@ -19,6 +19,7 @@ import { snackbarSafeAreaOverrides } from './snackbarSafeArea';
 import { buttonSizes, chipSizes } from './themeTypeScale';
 import { onHover } from './hover';
 import { raisedButton } from './raisedButton';
+import { alertOverrides } from './themeAlert';
 import { transitions } from './themeMotion';
 
 declare module '@mui/material/styles' {
@@ -220,6 +221,7 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
         outlinedPrimary: ({ theme }) => ({ color: primaryText(theme) }),
       },
     },
+    MuiAlert: alertOverrides,
     MuiCard: {
       styleOverrides: {
         root: ({ theme }) => ({
