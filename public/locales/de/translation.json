@@ -2793,7 +2793,6 @@
       "tabs": {
         "binary": "Desktop App / Binary",
         "docker": "Docker Compose",
-        "cloudflare": "Cloudflare 24/7",
         "terminal": "1-Zeilen Terminal"
       },
       "token_notice": "Dein Master-Sicherheitstoken:",
@@ -2809,12 +2808,6 @@
       "script_or": "{{script}} (oder {{other}})",
       "step_3_title": "3. Automatisch koppeln",
       "step_3_desc": "Beim ersten Start öffnet der Server diese App mit einem Einmal-Kopplungslink; bestätige ihn und URL und Schlüssel sind gespeichert. Bei späteren Starts steht der Link in der Konsole. Mit der heruntergeladenen config.json verbindet sich die App direkt mit localhost:3000.",
-      "cloudflare": {
-        "title": "Kostenloser 24/7 Cloud-Server",
-        "desc": "Hoste deinen eigenen Relay-Server kostenlos auf Cloudflare Workers, für Online-Runden mit Freunden ohne laufenden Heim-PC.",
-        "deploy_button": "Zu Cloudflare Workers deployen",
-        "cli_title": "Oder via Wrangler CLI aus dem server/ Verzeichnis deployen:"
-      },
       "terminal": {
         "desc": "Führe diesen 1-Zeilen-Befehl in deinem Terminal aus, um den Server komplett automatisiert herunterzuladen, zu konfigurieren und zu starten:",
         "bash_tab": "Linux / macOS (Bash)",
