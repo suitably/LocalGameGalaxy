@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   countAppBarImports,
   countBackIconImports,
-  findSetHeaderHiddenCalls,
+  findSetHeaderHiddenUses,
   findUnlabeledIconButtons,
   isAppBarCheckedFile,
   isBackIconCheckedFile,
@@ -30,14 +30,19 @@ test('AppBar rule applies to non-test files under src/games only', () => {
   assert.equal(isAppBarCheckedFile('src/components/Layout/GlobalHeader.tsx'), false);
 });
 
-test('setHeaderHidden: finds calls, skips comments and similarly named identifiers', () => {
-  assert.deepEqual(findSetHeaderHiddenCalls('a();\nsetHeaderHidden(true);'), [2]);
-  assert.deepEqual(findSetHeaderHiddenCalls('layout.setHeaderHidden(false)'), [1]);
-  assert.deepEqual(findSetHeaderHiddenCalls('setHeaderHidden?.(x)'), [1]);
-  assert.deepEqual(findSetHeaderHiddenCalls('// setHeaderHidden(true)'), []);
-  assert.deepEqual(findSetHeaderHiddenCalls('/* setHeaderHidden(true) */'), []);
-  assert.deepEqual(findSetHeaderHiddenCalls('const { setHeaderHidden } = useHeaderLayout();'), []);
-  assert.deepEqual(findSetHeaderHiddenCalls('setHeaderHiddenState(x)'), []);
+test('setHeaderHidden: finds every mention, skips comments and similarly named identifiers', () => {
+  assert.deepEqual(findSetHeaderHiddenUses('a();\nsetHeaderHidden(true);'), [2]);
+  assert.deepEqual(findSetHeaderHiddenUses('layout.setHeaderHidden(false)'), [1]);
+  assert.deepEqual(findSetHeaderHiddenUses('setHeaderHidden?.(x)'), [1]);
+  assert.deepEqual(findSetHeaderHiddenUses('// setHeaderHidden(true)'), []);
+  assert.deepEqual(findSetHeaderHiddenUses('/* setHeaderHidden(true) */'), []);
+  assert.deepEqual(
+    findSetHeaderHiddenUses('const { setHeaderHidden: hide } = useHeaderLayout();'),
+    [1],
+  );
+  assert.deepEqual(findSetHeaderHiddenUses('const f = layout.setHeaderHidden; f(true)'), [1]);
+  assert.deepEqual(findSetHeaderHiddenUses("layout['setHeaderHidden'](true)"), [1]);
+  assert.deepEqual(findSetHeaderHiddenUses('setHeaderHiddenState(x)'), []);
 });
 
 test('setHeaderHidden allowlist: immersive hook, context files and tests', () => {
