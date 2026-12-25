@@ -15,7 +15,7 @@ import { useClientEngine } from '../phoneClientContext';
 
 import { MelodiqSearchBar } from './MelodiqSearchBar';
 import { QueueList } from './QueueList';
-import { LocalSongsView } from './LocalSongsView';
+import { QueueSongList } from './QueueSongList';
 import { OnlineSongsView } from './OnlineSongsView';
 import { HistoryDrawer } from './HistoryDrawer';
 import HistoryIcon from '@mui/icons-material/HistoryRounded';
@@ -131,10 +131,9 @@ export const MelodiqQueue: React.FC = () => {
                 handleDownloadOnly={handleDownloadOnly}
               />
             ) : (
-              <LocalSongsView
-                viewMode="grid"
+              <QueueSongList
                 filteredSongs={filteredSongs}
-                handleSelectSong={(song) => addToQueue(song, 'User')}
+                onSelectSong={(song) => addToQueue(song, 'User')}
               />
             )}
           </Box>

@@ -60,7 +60,7 @@ describe('dartsReducer', () => {
     expect(after.turns.at(-1)).toMatchObject({ busted: true, scoreAfter: 21 });
   });
 
-  it('declares the winner on a double-out finish and on bull (50)', () => {
+  it('declares the winner on a double-out finish and on the bullseye', () => {
     const mk = (remaining: number): DartsState => ({
       ...start('301'),
       turns: [
@@ -76,7 +76,7 @@ describe('dartsReducer', () => {
     const dbl = dartsReducer(mk(40), { type: 'addThrow', throwData: t(20, 2) });
     expect(dbl.winner).toBe('1');
     expect(dbl.currentPlayerIndex).toBe(0);
-    const bull = dartsReducer(mk(50), { type: 'addThrow', throwData: t(50) });
+    const bull = dartsReducer(mk(50), { type: 'addThrow', throwData: t(25, 2) });
     expect(bull.winner).toBe('1');
     const single = dartsReducer(mk(20), { type: 'addThrow', throwData: t(20) });
     expect(single.winner).toBeNull();

@@ -101,7 +101,7 @@ export const StandardRoleNight: React.FC<StandardRoleNightProps> = ({
     case 'DETECTIVE':
       return <DetectiveView {...common} customRoles={customRoles} />;
     case 'GUARDIAN':
-      return <GuardianView {...common} />;
+      return <GuardianView {...common} round={round} powerState={rolePlayer?.powerState} />;
     case 'WHITE_WEREWOLF':
       return <WhiteWerewolfView {...common} customRoles={customRoles} />;
     case 'EASTER_BUNNY':

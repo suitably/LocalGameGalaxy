@@ -79,6 +79,8 @@ export const KniffelDiceRoller: React.FC<KniffelDiceRollerProps> = ({
           <Box key={i} data-room-target={`kniffel.die.${i}`} sx={{ display: 'inline-flex' }}>
             <Die3D
               value={val}
+              label={t('common.a11y.die', { no: i + 1, value: val })}
+              pressed={heldDice[i]}
               color={heldDice[i] ? 'red' : 'white'}
               isRolling={animating && !heldDice[i]}
               isSelected={heldDice[i]}
