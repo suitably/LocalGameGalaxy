@@ -94,7 +94,7 @@ export const useDownloadSync = (props: UseDownloadSyncProps) => {
           return;
         }
 
-        const freshSongs = await melodiqFetch<SongMeta[]>('/api/songs');
+        const freshSongs = await melodiqFetch<SongMeta[]>('/api/songs?txt=0');
         const failures: FailedDownload[] = [];
         for (const job of finished) {
           const realSong = findJobSong(freshSongs, job);
@@ -131,7 +131,7 @@ export const useDownloadSync = (props: UseDownloadSyncProps) => {
         const unknown = await Promise.all(missing.map(isUnknownJob));
         const lost = missing.filter((_, i) => unknown[i]);
         if (lost.length === 0) return;
-        const songs = await melodiqFetch<SongMeta[]>('/api/songs');
+        const songs = await melodiqFetch<SongMeta[]>('/api/songs?txt=0');
         const failures: FailedDownload[] = [];
         const nowWaiting = waiting();
         for (const jobId of lost) {
