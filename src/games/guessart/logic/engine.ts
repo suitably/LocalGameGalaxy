@@ -8,14 +8,13 @@ import {
 } from './hintResolver';
 import { DEFAULT_WORDS } from './lexicon';
 import {
-  appendRound,
+  buildRound,
   createLocalGame,
   deleteLocalGame,
   fetchRoundsForGame,
   getLocalGame,
   getRoundByNumber,
   listLocalGames,
-  replaceLocalGame,
   updateLocalGame,
   upsertRound,
   createInitialRound,
@@ -35,6 +34,7 @@ import {
   applyWordSelection,
   createEmptyRound,
 } from './transitions';
+import { writeGameWithRounds } from './gameTransactions';
 import { loadPreviousRound, storePreviousRound } from './previousRound';
 import { KeyedQueue } from '../../../lib/keyedQueue';
 import { isGameBaseSnapshotNewer } from '../../../lib/utils/turnAssignment';
@@ -333,20 +333,20 @@ export const LocalGameEngine = {
 
     // Phase guard and rule live in applyGuess; this method only loads and persists.
     const { correct, round: guessedRound } = applyGuess(game, round, guess, new Date());
-    let updatedRound = await upsertRound(guessedRound);
 
     if (correct) {
       const temporaryClaim = isTemporaryClaim ?? Boolean(round.temporaryClaim);
-      const updatedGame = await updateLocalGame(gameId, advanceAfterCorrectGuess);
-      await appendRound(gameId, createEmptyRound(updatedGame, temporaryClaim));
+      const updatedGame = await writeGameWithRounds(gameId, (current) => {
+        if (!current) throw new Error('Game not found');
+        const next = { ...advanceAfterCorrectGuess(current), updatedAt: new Date().toISOString() };
+        const nextRound = buildRound(gameId, createEmptyRound(next, temporaryClaim));
+        return { game: next, rounds: [guessedRound, nextRound] };
+      });
       const nextRound = await getRoundByNumber(gameId, updatedGame.roundNumber);
       return { correct: true, ...(await toSnapshot(updatedGame, nextRound, language)) };
     }
 
-    const fetchedRound = await getRoundByNumber(gameId, game.roundNumber);
-    if (fetchedRound) {
-      updatedRound = fetchedRound;
-    }
+    const updatedRound = await upsertRound(guessedRound);
     return { correct: false, ...(await toSnapshot(game, updatedRound, language)) };
   },
 
@@ -400,11 +400,13 @@ async function importInTurn(snapshot: GameSnapshot, language?: string): Promise<
   let isNewer!: boolean;
   let renamed = false;
   let merged!: ReturnType<typeof mergeSnapshotPlayers<PlayerIdentity>>;
-  const game = await replaceLocalGame(id, (current) => {
+  const game = await writeGameWithRounds(id, (current) => {
     if (!current) {
       isNewer = true;
       merged = { players: snapshot.game.players, changed: true, joined: [], ahead: false };
-      return snapshot.game;
+      const round =
+        snapshot.round ?? createInitialRound(id, snapshot.game.players[0]?.id || 'player1');
+      return { game: snapshot.game, rounds: [round] };
     }
     isNewer = isSnapshotNewer(snapshot, current, existingRound);
     // Game and round come from a newer snapshot; each player's seat from whichever side changed it last.
@@ -413,19 +415,15 @@ async function importInTurn(snapshot: GameSnapshot, language?: string): Promise<
       const incoming = { ...snapshot.game, players: merged.players };
       const named = unsentNames.applyTo(incoming);
       renamed = named !== incoming;
-      return named;
+      return { game: named, rounds: snapshot.round ? [snapshot.round] : [] };
     }
     // An older snapshot may still carry a newer seat (a player joined or was invited).
-    return merged.changed
+    const updated = merged.changed
       ? { ...current, players: merged.players, updatedAt: new Date().toISOString() }
       : current;
+    return { game: updated, rounds: [] };
   });
   if (isNewer) {
-    if (snapshot.round) {
-      await upsertRound(snapshot.round);
-    } else if (!existing) {
-      await upsertRound(createInitialRound(id, game.players[0]?.id || 'player1'));
-    }
     await storePreviousRound(snapshot);
     const loaded = await LocalGameEngine.getGameSnapshot(game.id, language);
     return {

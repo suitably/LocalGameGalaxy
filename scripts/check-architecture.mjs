@@ -15,11 +15,11 @@
  * 6. [CRITICAL] Hard-coded colours (hex, non-black rgb/rgba) in src .tsx files: per-file count ratchet in
  *    scripts/hardcoded-color-baselines.json (a file may only go down; --diff checks changed files only)
  * 7. [CRITICAL] No second top bar: MUI AppBar must not be imported under src/games (GlobalHeader only)
- * 8. [CRITICAL] setHeaderHidden( only in the allowlist of scripts/lib/header-rules.mjs
+ * 8. [CRITICAL] setHeaderHidden named only in the allowlist of scripts/lib/header-rules.mjs
  * 9. [CRITICAL] Back-icon ratchet (ArrowBack*, ChevronLeft*, KeyboardBackspace* imports) in src/games and
  *    src/components: per-file count in scripts/back-icon-baselines.json, may only go down
  * 10. [CRITICAL] IconButton without aria-label/title/Tooltip: any occurrence fails
- *    Raw useMediaQuery( calls outside src/hooks: per-file ratchet in scripts/media-query-baselines.json
+ *    Raw useMediaQuery( (also renamed) and matchMedia( calls outside src/hooks: per-file ratchet in scripts/media-query-baselines.json
  * 11. [CRITICAL] No hand-kept game lists outside the catalogue (ADR-0011, scripts/lib/game-lists.mjs)
  * 12. [CRITICAL] No import cycles: strongly connected components of the value-import graph of src
  *    (relative and @/ imports; `import type`, dynamic import() and tests skipped; scripts/lib/import-cycles.mjs).
@@ -53,7 +53,7 @@ import { countHardcodedColors, isColorCheckedFile } from './lib/hardcoded-colors
 import {
   countAppBarImports,
   countBackIconImports,
-  findSetHeaderHiddenCalls,
+  findSetHeaderHiddenUses,
   findUnlabeledIconButtons,
   isAppBarCheckedFile,
   isBackIconCheckedFile,
@@ -189,7 +189,7 @@ const viewportScanned = new Set();
 /** Files each ratchet looked at, so diff mode compares only those. */
 const backIconScanned = new Set();
 const iconButtonScanned = new Set();
-/** Raw useMediaQuery( calls per file (only files with at least one) and the files scanned. */
+/** Raw media query calls per file (only files with at least one) and the files scanned. */
 const mediaQueryCounts = {};
 const mediaQueryScanned = new Set();
 /** Hard-coded colour count per checked file (only files with at least one). */
@@ -296,7 +296,7 @@ for (const filePath of allFiles) {
     violations.appBarInGames.push({ file: posixPath });
   }
   if (!isSetHeaderHiddenAllowed(posixPath)) {
-    for (const line of findSetHeaderHiddenCalls(content)) {
+    for (const line of findSetHeaderHiddenUses(content)) {
       violations.headerHiddenCalls.push({ file: posixPath, line });
     }
   }
@@ -531,7 +531,7 @@ if (violations.gameLists.length > 0) {
 if (violations.headerHiddenCalls.length > 0) {
   hasErrors = true;
   console.log(
-    `${RED}${BOLD}✖ setHeaderHidden() Called Outside The Allowlist (${violations.headerHiddenCalls.length})${RESET}`,
+    `${RED}${BOLD}✖ setHeaderHidden Used Outside The Allowlist (${violations.headerHiddenCalls.length})${RESET}`,
   );
   console.log(
     `  Rule: A running game never hides GlobalHeader; back/exit is the header arrow (useHeaderLayout().setHomeAction). Only Melodiq Notes immersive mode (src/games/melodiq-notes/stage/useImmersive.ts) may hide it. Allowlist: scripts/lib/header-rules.mjs.`,
@@ -541,7 +541,7 @@ if (violations.headerHiddenCalls.length > 0) {
   }
   console.log('');
 } else {
-  console.log(`${GREEN}✔ setHeaderHidden() only used by the allowlist${RESET}`);
+  console.log(`${GREEN}✔ setHeaderHidden only used by the allowlist${RESET}`);
 }
 
 // Report Tracked Server Media
@@ -682,13 +682,13 @@ const RATCHETS = [
     rule: 'Every icon-only button needs a name for screen readers: add aria-label={t(...)} (or wrap it in <Tooltip title={t(...)}>). No exceptions.',
   },
   {
-    title: 'Raw useMediaQuery Calls Increased',
-    unit: 'raw useMediaQuery call(s)',
+    title: 'Raw Media Queries Increased',
+    unit: 'raw useMediaQuery / matchMedia call(s)',
     file: MEDIA_QUERY_BASELINE_FILE,
     label: 'scripts/media-query-baselines.json',
     counts: mediaQueryCounts,
     scanned: mediaQueryScanned,
-    rule: 'Use the shared breakpoint hooks from src/hooks/useBreakpoint.ts (useIsPhone, useIsDesktop) instead of calling MUI useMediaQuery. A genuine one-off query needs a baseline entry (npm run check:architecture -- --init-ratchets, then review the diff). Baselines are never raised silently.',
+    rule: 'Use the shared breakpoint hooks from src/hooks/useBreakpoint.ts (useIsPhone, useIsDesktop) instead of calling MUI useMediaQuery or window.matchMedia. A genuine one-off query needs a baseline entry (npm run check:architecture -- --init-ratchets, then review the diff). Baselines are never raised silently.',
   },
   {
     title: 'vh Sizes Increased',
@@ -799,7 +799,7 @@ const allCritical = [
   ...violations.headerHiddenCalls.map((v) => ({
     type: 'headerHiddenCalls',
     file: v.file,
-    detail: `line ${v.line}: setHeaderHidden( is reserved for Melodiq Notes immersive mode`,
+    detail: `line ${v.line}: setHeaderHidden is reserved for Melodiq Notes immersive mode`,
   })),
   ...violations.importCycles.map((v) => ({
     type: 'importCycles',

@@ -13,6 +13,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { countLines } from './lib/line-count.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -44,7 +45,7 @@ let passCount = 0;
 
 for (const filePath of allFiles) {
   const relPath = path.relative(path.resolve(__dirname, '..'), filePath).replace(/\\/g, '/');
-  const lineCount = fs.readFileSync(filePath, 'utf8').split('\n').length;
+  const lineCount = countLines(fs.readFileSync(filePath, 'utf8'));
 
   if (lineCount > MAX_LINES) {
     errors.push({

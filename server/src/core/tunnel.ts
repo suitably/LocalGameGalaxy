@@ -18,7 +18,7 @@ interface TunnelOptions {
  * Cloudflare Quick Tunnel. `getUrl()` is null while no tunnel runs, so nobody gets the address of
  * a dead one (#1540); cloudflared is started again after it ended and gets a new address then.
  */
-export class CloudflareTunnel {
+class CloudflareTunnel {
   private process: ChildProcess | null = null;
   private tunnelUrl: string | null = null;
   private stopped = true;

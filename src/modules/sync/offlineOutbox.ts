@@ -5,8 +5,8 @@
  * - a message with a `slot` replaces the earlier one of that slot and stays until a broker is back
  *   (room states: only the newest counts);
  * - any other message (hello, ping, move) waits `KEEP_WAITING_MS`, enough for the first
- *   connection, and at most `MAX_WAITING` of them wait. Then it is dropped, and `tellMissed`
- *   names its channel once.
+ *   connection, and at most `MAX_WAITING` of them wait. Then it is dropped, which `takeDropped`
+ *   says once.
  *
  * Either way `resolve` is called within `KEEP_WAITING_MS`; `false` for a kept message only means
  * that it is not out yet.
@@ -18,7 +18,6 @@ export const KEEP_WAITING_MS = 10_000;
 export const MAX_WAITING = 50;
 
 export interface OutboxMessage {
-  channelId: string;
   /** Only the newest message of a slot counts; `null`: every message counts, for a short time. */
   slot: string | null;
   resolve: (sent: boolean) => void;
@@ -33,9 +32,8 @@ interface Entry<M> {
 export class OfflineOutbox<M extends OutboxMessage> {
   /** In publish order: a replaced slot moves to the end. The key of a slotless message is unique. */
   private readonly entries = new Map<string | symbol, Entry<M>>();
-  /** Channels of which messages were dropped since `tellMissed`. */
-  private readonly missed = new Set<string>();
-  private readonly missedListeners = new Set<(channelId: string) => void>();
+  /** Messages were dropped since `takeDropped`. */
+  private dropped = false;
 
   add(message: M): void {
     const key = message.slot ?? Symbol('message');
@@ -62,27 +60,17 @@ export class OfflineOutbox<M extends OutboxMessage> {
     return [...this.entries.keys()].flatMap((key) => this.remove(key) ?? []);
   }
 
-  onMissed(listener: (channelId: string) => void): () => void {
-    this.missedListeners.add(listener);
-    return () => {
-      this.missedListeners.delete(listener);
-    };
+  /** Whether messages were dropped since the last call. */
+  takeDropped(): boolean {
+    const { dropped } = this;
+    this.dropped = false;
+    return dropped;
   }
 
-  /** Tells the listeners which channels had messages dropped, each once. */
-  tellMissed(): void {
-    const channels = [...this.missed];
-    this.missed.clear();
-    for (const channelId of channels) {
-      for (const listener of [...this.missedListeners]) listener(channelId);
-    }
-  }
-
-  /** Forgets everything, the listeners too. */
+  /** Forgets everything. */
   clear(): void {
     for (const key of [...this.entries.keys()]) this.remove(key)?.resolve(false);
-    this.missed.clear();
-    this.missedListeners.clear();
+    this.dropped = false;
   }
 
   private remove(key: string | symbol): M | undefined {
@@ -100,6 +88,6 @@ export class OfflineOutbox<M extends OutboxMessage> {
     message.resolve(false);
     if (message.slot !== null) return;
     this.remove(key);
-    this.missed.add(message.channelId);
+    this.dropped = true;
   }
 }
