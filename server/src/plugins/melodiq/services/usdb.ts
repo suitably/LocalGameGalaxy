@@ -29,17 +29,32 @@ export const setUsdbSessionCookie = (val: string | null): void => {
   USDB_SESSION_COOKIE = val;
 };
 
+/** Expected state, not a fault: no login saved, or USDB does not accept the saved one. */
+export class UsdbLoginRequired extends Error {}
+
+/** USDB does not answer, or with an error of its own. */
+export class UsdbUnavailable extends Error {}
+
+const askUsdb = async (url: string, body: string, headers?: Record<string, string>) => {
+  try {
+    return await httpsPost(url, body, headers);
+  } catch (e: unknown) {
+    throw new UsdbUnavailable(`USDB is not reachable: ${e instanceof Error ? e.message : e}`);
+  }
+};
+
 export async function usdbLogin(
   username?: string | null,
   password?: string | null,
 ): Promise<string> {
   if (!username || !password) {
-    throw new Error('USDB credentials not set. Please provide username and password.');
+    throw new UsdbLoginRequired('USDB credentials not set. Please provide username and password.');
   }
   const body = new URLSearchParams({ user: username, pass: password, login: 'Login' }).toString();
-  const res = await httpsPost('https://usdb.animux.de/index.php?link=login', body);
+  const res = await askUsdb('https://usdb.animux.de/index.php?link=login', body);
+  if (res.status && res.status >= 500) throw new UsdbUnavailable(`USDB HTTP ${res.status}`);
   if (!res.body.includes('logout')) {
-    throw new Error('USDB login failed – check username/password.');
+    throw new UsdbLoginRequired('USDB login failed – check username/password.');
   }
   const cookie = (res.cookies || []).map((c) => c.split(';')[0]).join('; ');
   if (!cookie || !cookie.includes('PHPSESSID')) {
@@ -50,7 +65,7 @@ export async function usdbLogin(
 
 export async function getUsdbCookie(forceRefresh = false): Promise<string> {
   if (!serverConfig.usdbUsername || !serverConfig.usdbPassword) {
-    throw new Error('USDB credentials not set. Please save your credentials above.');
+    throw new UsdbLoginRequired('USDB credentials not set. Please save your credentials above.');
   }
   if (!USDB_SESSION_COOKIE || forceRefresh) {
     USDB_SESSION_COOKIE = await usdbLogin(serverConfig.usdbUsername, serverConfig.usdbPassword);
@@ -188,12 +203,7 @@ export interface UsdbSearchFilters {
 }
 
 export async function searchUsdb(filters: UsdbSearchFilters): Promise<UsdbSearchResult> {
-  let cookie: string;
-  try {
-    cookie = await getUsdbCookie();
-  } catch {
-    throw new Error('USDB requires login to search. Please save your credentials above.');
-  }
+  let cookie = await getUsdbCookie();
 
   const {
     title = '',
@@ -230,24 +240,20 @@ export async function searchUsdb(filters: UsdbSearchFilters): Promise<UsdbSearch
     ...(sc === '1' ? { songcheck: '1' } : {}),
   });
 
-  let res = await httpsPost('https://usdb.animux.de/?link=list', params.toString(), {
-    Cookie: cookie,
-  });
+  const list = () =>
+    askUsdb('https://usdb.animux.de/?link=list', params.toString(), { Cookie: cookie });
+  let res = await list();
 
   if (res.status === 200 && res.body.includes('You are not logged in')) {
-    try {
-      cookie = await getUsdbCookie(true);
-      res = await httpsPost('https://usdb.animux.de/?link=list', params.toString(), {
-        Cookie: cookie,
-      });
-    } catch {
-      throw new Error('USDB login failed. Please check your credentials.');
-    }
+    cookie = await getUsdbCookie(true);
+    res = await list();
   }
 
-  if (res.status !== 200) throw new Error(`USDB search HTTP ${res.status}`);
+  if (res.status !== 200) throw new UsdbUnavailable(`USDB search HTTP ${res.status}`);
   if (res.body.includes('You are not logged in')) {
-    throw new Error('USDB requires login to search. Please save your credentials above.');
+    throw new UsdbLoginRequired(
+      'USDB requires login to search. Please save your credentials above.',
+    );
   }
   return parseUsdbSearch(res.body);
 }

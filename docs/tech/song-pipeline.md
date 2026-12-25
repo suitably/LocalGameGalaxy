@@ -55,6 +55,8 @@ Started by `POST /api/usdb/download`; poll `GET /api/usdb/status/:jobId`; list `
 
 Decision record: [ADR-0006](../adr/0006-audio-separator-onnx-whisper-alignment.md) (supersedes the Demucs wording of ADR-0004).
 
+**USDB search** (`GET /api/usdb/search`) always answers `{ songs, totalResults, totalPages }`, also without a filter (empty). Without an accepted USDB login it answers `409` with `code: "usdb_login_required"`, on which Melodiq opens the USDB settings (`isUsdbLoginRequiredError`); when USDB itself fails or cannot be reached, `502`. Servers up to 1.5.0 answer `[]` without a filter and 500 for every failure, so the client still accepts both.
+
 ## 3. Library and media endpoints
 
 | Endpoint                                                                 | Purpose                                                                                                                                                                                                                                                                                                                                     |
