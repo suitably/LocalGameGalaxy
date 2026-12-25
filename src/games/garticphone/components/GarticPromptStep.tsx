@@ -65,7 +65,9 @@ export const GarticPromptStep: React.FC<GarticPromptStepProps> = ({
           fullWidth
           multiline
           rows={2}
+          label={t('guessart.promptLabel')}
           placeholder={t('guessart.promptPlaceholder')}
+          slotProps={{ inputLabel: { shrink: true } }}
           value={promptText}
           onChange={(e) => setPromptText(e.target.value.slice(0, MAX_PROMPT_LENGTH))}
           variant="outlined"
