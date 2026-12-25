@@ -57,7 +57,7 @@ export const ThiefView: React.FC<RoleViewProps> = ({ players, onAction, onSkip, 
             {instruction || t('games.werewolf.ui.thief.instruction')}
           </Typography>
           <Typography variant="body1" sx={{ mt: 2, mb: 1 }}>
-            You stole the role from <strong>{stolenRoleData.name}</strong>:
+            {t('games.werewolf.ui.thief.stolen_from', { name: stolenRoleData.name })}
           </Typography>
           <Typography variant="h3" color="secondary.main" fontWeight="bold">
             {stolenRoleData.role}

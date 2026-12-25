@@ -274,6 +274,7 @@
           "oil_action": "Spieler einölen"
         },
         "thief": {
+          "stolen_from": "Du hast {{name}} die Rolle gestohlen:",
           "instruction": "Ein Leben in Bequemlichkeit oder ein Leben in Macht? Wähle, wessen Existenz du heute Nacht für dich beanspruchen wirst."
         },
         "little_girl": {

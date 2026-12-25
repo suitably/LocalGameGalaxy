@@ -274,6 +274,7 @@
           "oil_action": "Oil players"
         },
         "thief": {
+          "stolen_from": "You stole the role from {{name}}:",
           "instruction": "A life of comfort or a life of power? Choose whose existence you will seize for yourself tonight."
         },
         "little_girl": {
