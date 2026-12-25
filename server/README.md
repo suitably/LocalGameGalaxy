@@ -152,6 +152,8 @@ The Docker image includes full pre-installed AI audio and video processing tools
 - **whisper-timestamped** (AI lyrics audio alignment)
 - **PyTorch CPU** (`torch`, `torchvision`, `torchaudio` from official CPU index)
 
+Without Docker (server binaries, `npm run host`), install yt-dlp and ffmpeg with your package manager. If yt-dlp is missing, the server installs it at the first search or download: with `pip3`, else as a binary from the yt-dlp GitHub release, checked against the release's checksums, in the folder `tools` next to `config.json`.
+
 ### Image Size:
 
 - **Base image footprint**: ~3.0 – 3.5 GB (due to PyTorch CPU wheels and ML runtimes).
