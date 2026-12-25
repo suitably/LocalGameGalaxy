@@ -9,6 +9,7 @@ import type { SeparationFailure } from '../logic/separationFailure';
 import { SeparationFailedIcon } from './SeparationFailedIcon';
 import { coverUrlOf } from '../logic/songStatus';
 import { onHover } from '../../../lib/hover';
+import { transitionOf } from '../../../lib/motion';
 
 /** Fields of a library song or USDB search result that the card displays. */
 export interface SongCardSong {
@@ -68,7 +69,7 @@ export const SongCard: React.FC<SongCardProps> = ({
         cursor: isDownloading ? 'default' : 'pointer',
         opacity: isDownloading ? 0.6 : 1,
         pointerEvents: isDownloading ? 'none' : 'auto',
-        transition: 'transform 0.2s',
+        transition: transitionOf(['transform']),
         ...onHover(isDownloading ? {} : { transform: 'scale(1.02)' }),
         '&:focus': isDownloading
           ? {}
