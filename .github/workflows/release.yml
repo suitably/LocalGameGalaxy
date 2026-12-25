@@ -513,7 +513,8 @@ jobs:
           ARCHIVE: ${{ matrix.archive }}
         run: gh release upload "$TAG" "$ARCHIVE.tar.gz" --clobber --repo "$GITHUB_REPOSITORY"
 
-  # CycloneDX SBOMs of the production dependencies (root app, companion server, signaling tracker)
+  # CycloneDX SBOMs of the production dependencies (root app, companion server, signaling tracker,
+  # Go room listener)
   sbom:
     name: Generate & Attach SBOMs
     needs: create-release
@@ -532,6 +533,8 @@ jobs:
             asset: nexumia-server-sbom.cdx.json
           - lockfile: signaling/package-lock.json
             asset: nexumia-signaling-sbom.cdx.json
+          - lockfile: listener/go.mod
+            asset: nexumia-listener-sbom.cdx.json
     steps:
       - name: Checkout Code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

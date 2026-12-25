@@ -49,7 +49,7 @@ async function download(
   // `-o` is a template: a `%` in the folder name has to be doubled
   const output = file.replaceAll('%', '%%');
   const onLine = (line: string) => job.log.push(line);
-  await spawnYtDlp(ytBin, [...args, '-o', output, '--no-playlist', url], onLine, signal);
+  await spawnYtDlp(ytBin, [...args, '-o', output, '--no-playlist', '--', url], onLine, signal);
   if (!fs.existsSync(file)) throw new Error(`yt-dlp wrote no ${path.basename(file)}`);
   return file;
 }
@@ -67,7 +67,7 @@ async function downloadCover(
   const output = file.replaceAll('%', '%%');
   const onLine = (line: string) => job.log.push(line);
   try {
-    await spawnYtDlp(ytBin, [...args, '-o', output, '--no-playlist', url], onLine, signal);
+    await spawnYtDlp(ytBin, [...args, '-o', output, '--no-playlist', '--', url], onLine, signal);
     job.progress = 25;
   } catch (err: unknown) {
     signal.throwIfAborted();
