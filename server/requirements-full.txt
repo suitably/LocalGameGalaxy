@@ -1,0 +1,87 @@
+# Python packages of the full image (server/Dockerfile, stage "full"), every version pinned (#1474).
+# torch comes from https://download.pytorch.org/whl/cpu; the CUDA packages that the PyPI build of
+# torch would need are left out on purpose.
+# Regenerate (then drop the nvidia-*, cuda-* and triton lines again):
+#   printf 'torch\ntorchvision\ntorchaudio\naudio-separator[cpu]\nwhisper-timestamped\nauditok\npip\nsetuptools\nwheel\n' \
+#     | uv pip compile - --universal --python-version 3.11 --no-annotate --no-header --allow-unsafe
+absl-py==2.5.1
+audio-separator[cpu]==0.49.2
+audioop-lts==0.3.1 ; python_full_version >= '3.13'
+audioread==3.1.0
+auditok==0.5.2
+beartype==0.18.5
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+cloudpickle==3.1.3
+colorama==0.4.6 ; sys_platform == 'win32'
+cython==3.3.2
+decorator==5.3.2
+diffq==0.2.4 ; sys_platform != 'win32'
+diffq-fixed==0.2.4 ; sys_platform == 'win32'
+dtw-python==1.9.0
+einops==0.8.2
+filelock==4.7.0
+flatbuffers==26.12.11
+fsspec==2026.9.0
+idna==3.22
+jinja2==3.1.6
+joblib==1.6.0
+julius==0.2.8
+lazy-loader==0.6
+librosa==0.11.0 ; python_full_version < '3.12'
+librosa==1.0.1 ; python_full_version == '3.12.*'
+librosa==1.1.0 ; python_full_version >= '3.13'
+llvmlite==0.50.0
+markupsafe==3.0.4
+ml-collections==1.1.0
+ml-dtypes==0.7.0
+more-itertools==11.2.1
+mpmath==1.3.0
+msgpack==1.2.4
+narwhals==2.31.0
+networkx==3.6.1 ; python_full_version < '3.12'
+networkx==3.7 ; python_full_version >= '3.12'
+numba==0.68.1
+numpy==2.4.6 ; python_full_version < '3.12'
+numpy==2.5.5 ; python_full_version >= '3.12'
+onnx-weekly==1.25.0.dev20261221
+onnx2torch-py313==1.6.0
+onnxruntime==1.32.0
+openai-whisper==20250625
+packaging==26.4
+pillow==13.0.0
+pip==26.3.1
+platformdirs==4.16.0
+pooch==1.9.0
+protobuf==7.37.1
+pycparser==3.12 ; implementation_name != 'PyPy'
+pydub==0.25.1
+pyyaml==6.0.5
+regex==2026.12.23
+requests==2.34.2
+resampy==0.4.3
+rotary-embedding-torch==0.6.5
+samplerate==0.1.0
+scikit-learn==1.9.1 ; python_full_version < '3.12'
+scikit-learn==1.10.0 ; python_full_version >= '3.12'
+scipy==1.17.1 ; python_full_version < '3.12'
+scipy==1.18.1 ; python_full_version >= '3.12'
+setuptools==84.2.1
+six==1.17.0
+soundfile==0.14.0
+soxr==1.2.0
+standard-aifc==3.13.0 ; python_full_version >= '3.13'
+standard-chunk==3.13.0 ; python_full_version >= '3.13'
+standard-sunau==3.13.0 ; python_full_version >= '3.13'
+sympy==1.14.0
+threadpoolctl==3.8.0
+tiktoken==0.14.0
+torch==2.16.0
+torchaudio==2.11.1
+torchvision==0.29.2
+tqdm==4.70.2
+typing-extensions==4.16.0
+urllib3==2.8.1
+wheel==0.48.0
+whisper-timestamped==1.15.9

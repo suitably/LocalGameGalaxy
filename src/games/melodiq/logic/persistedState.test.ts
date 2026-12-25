@@ -10,7 +10,6 @@ import {
   readList,
   readNowPlaying,
   readSlotList,
-  readStringList,
   readStringMap,
 } from './persistedState';
 
@@ -49,12 +48,10 @@ describe('stored readers', () => {
   });
   it('string readers drop or blank invalid values', () => {
     storage.setJson(STORAGE_KEYS.PROFILES, ['wss://a', 3, 'wss://b']);
-    expect(readStringList(STORAGE_KEYS.PROFILES)).toEqual(['wss://a', 'wss://b']);
     expect(readSlotList(STORAGE_KEYS.PROFILES)).toEqual(['wss://a', '', 'wss://b']);
     storage.setJson(STORAGE_KEYS.PROFILES, { a: 'x', b: 2 });
     expect(readStringMap(STORAGE_KEYS.PROFILES)).toEqual({ a: 'x' });
     storage.setJson(STORAGE_KEYS.PROFILES, null);
-    expect(readStringList(STORAGE_KEYS.PROFILES)).toEqual([]);
     expect(readSlotList(STORAGE_KEYS.PROFILES)).toEqual([]);
     expect(readStringMap(STORAGE_KEYS.PROFILES)).toEqual({});
   });

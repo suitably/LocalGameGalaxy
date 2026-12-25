@@ -55,11 +55,12 @@ function mount(language: string, mode: 'practice' | 'daily') {
 describe('useWordle (audit 4)', () => {
   it('LW-5: a language switch while in daily mode does not bring back the old-language practice word', () => {
     const h = mount('en', 'practice');
-    const enWord = h.ref.current.state.targetWord;
+    // A typed letter marks the English game; its word alone does not, both lists share words.
+    h.ref.current.addLetter('A');
     h.ref.current.switchMode('daily'); // caches the English practice game
     h.setLanguage('de');
     h.ref.current.switchMode('practice');
-    expect(h.ref.current.state.targetWord).not.toBe(enWord);
+    expect(h.ref.current.state.currentInput).toBe('');
     expect(wordleEngine.getTargetWordList('de')).toContain(h.ref.current.state.targetWord);
   });
 

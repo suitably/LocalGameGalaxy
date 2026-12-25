@@ -19,6 +19,12 @@ interface GameManagerDialogProps {
   initialWorkshopId?: string | null;
 }
 
+const FAILED_TEXT = {
+  error: 'games.tabletop.server_save_failed',
+  import_failed: 'games.tabletop.folder_import_failed',
+  delete_failed: 'games.tabletop.delete_failed',
+} as const;
+
 export const GameManagerDialog: React.FC<GameManagerDialogProps> = ({
   open,
   onClose,
@@ -32,8 +38,8 @@ export const GameManagerDialog: React.FC<GameManagerDialogProps> = ({
   const [workshopOpen, setWorkshopOpen] = useState(Boolean(initialWorkshopId));
 
   const noticeText = (n: ManagerNotice) => {
-    if (n.kind === 'error') return t('games.tabletop.server_save_failed', { error: n.error });
     if (n.kind === 'share_blocked') return t('games.tabletop.workshop.share_blocked');
+    if ('error' in n) return t(FAILED_TEXT[n.kind], { error: n.error });
     return t(`games.tabletop.server_${n.kind}`, { name: n.name });
   };
 
@@ -68,14 +74,10 @@ export const GameManagerDialog: React.FC<GameManagerDialogProps> = ({
   };
 
   const handleOpenLocalFolder = async () => {
-    try {
-      const id = await manager.importLocalFolder();
-      if (id === null) return;
-      onPlayLocal(id);
-      onClose();
-    } catch (err) {
-      console.warn('[GameManagerDialog] Local folder pick cancelled or failed:', err);
-    }
+    const id = await manager.importLocalFolder();
+    if (id === null) return;
+    onPlayLocal(id);
+    onClose();
   };
 
   return (
@@ -87,9 +89,9 @@ export const GameManagerDialog: React.FC<GameManagerDialogProps> = ({
           {manager.notice && (
             <Alert
               severity={
-                manager.notice.kind === 'error' || manager.notice.kind === 'share_blocked'
-                  ? 'error'
-                  : 'success'
+                manager.notice.kind === 'saved' || manager.notice.kind === 'saved_copy'
+                  ? 'success'
+                  : 'error'
               }
               onClose={manager.clearNotice}
               sx={{ mb: 2 }}

@@ -13,12 +13,15 @@ import { useWakeLock } from '../../../../hooks/useWakeLock';
 import { useMelodiqSettings } from '../../hooks/settingsContextCore';
 import { useYouTubeConsentGate } from './useYouTubeConsentGate';
 import { sessionFlags, type SessionRole } from '../logic/sessionRole';
+import { videoSeekTarget } from '../logic/videoGap';
 import { registerTvPlaybackCommand } from '../../logic/playbackActions';
 
 export interface UseSessionAudioControllerOptions {
   audioSrc?: string | null;
   vocalsSrc?: string | null;
   videoSrc?: string | null;
+  /** Video position at the start of the song in seconds (`#VIDEOGAP`). */
+  videoGapSec: number;
   muteAudio?: boolean;
   songVolume: number;
   masterVolume: number;
@@ -40,6 +43,7 @@ export function useSessionAudioController({
   audioSrc,
   vocalsSrc,
   videoSrc,
+  videoGapSec,
   muteAudio = false,
   songVolume,
   masterVolume,
@@ -67,6 +71,13 @@ export function useSessionAudioController({
   const videoRef = useRef<HTMLVideoElement>(null);
   const vocalsRef = useRef<HTMLAudioElement>(null);
   const virtualTimeRef = useRef<number>(0);
+  const seekVideo = useCallback(
+    (songTimeSec: number) => {
+      if (videoRef.current)
+        videoRef.current.currentTime = videoSeekTarget(songTimeSec, videoGapSec);
+    },
+    [videoGapSec],
+  );
 
   const isPlayingRef = useRef(isPlaying);
   useEffect(() => {
@@ -101,6 +112,7 @@ export function useSessionAudioController({
     songVolume,
     masterVolume,
     vocalsVolume,
+    videoGapSec,
     markAudioFailed,
     reloadFailedAudio,
   });
@@ -109,7 +121,7 @@ export function useSessionAudioController({
   useAudioResumeOnSourceChange({
     audioRef,
     vocalsRef,
-    videoRef,
+    seekVideo,
     lastPlaybackPosRef,
     lastPlaybackPosAtRef,
     pendingModeSwitchResumeRef,
@@ -119,7 +131,7 @@ export function useSessionAudioController({
     safePlay,
   });
 
-  useLocalMediaSync({ audioRef, videoRef, vocalsRef, isPlaying });
+  useLocalMediaSync({ audioRef, videoRef, vocalsRef, isPlaying, videoGapSec });
 
   // Audio metadata duration
   useEffect(() => {
@@ -141,7 +153,7 @@ export function useSessionAudioController({
   useSessionKeyboardShortcuts({
     audioRef,
     vocalsRef,
-    videoRef,
+    seekVideo,
     isMinimised,
     isFinished,
     isPausedForScore,
@@ -222,6 +234,7 @@ export function useSessionAudioController({
     audioRef,
     vocalsRef,
     videoRef,
+    seekVideo,
     virtualTimeRef,
     isPlaying,
     setIsPlaying,
