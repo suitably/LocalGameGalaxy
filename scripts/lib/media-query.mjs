@@ -4,7 +4,7 @@
  * baselined per file in scripts/media-query-baselines.json and may only go down.
  * Pure string functions so they can be unit-tested; the ratchet wiring lives in check-architecture.mjs.
  */
-import { stripComments } from './header-rules.mjs';
+import { blankComments } from './import-specifiers.mjs';
 
 /** @returns {boolean} true for non-test `.ts`/`.tsx` files under src/ outside src/hooks/ */
 export function isMediaQueryCheckedFile(relPath) {
@@ -19,5 +19,5 @@ export function isMediaQueryCheckedFile(relPath) {
  * @returns {number} number of `useMediaQuery(` calls outside comments
  */
 export function countRawMediaQueries(source) {
-  return (stripComments(source).match(/\buseMediaQuery\s*\(/g) ?? []).length;
+  return (blankComments(source).match(/\buseMediaQuery\s*\(/g) ?? []).length;
 }

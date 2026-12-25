@@ -121,3 +121,19 @@ test('IconButton: flags unnamed buttons, accepts aria-label, title, spread and T
   assert.deepEqual(findUnlabeledIconButtons('<IconButtonGroup><X /></IconButtonGroup>'), []);
   assert.deepEqual(findUnlabeledIconButtons('// <IconButton onClick={f}>'), []);
 });
+
+test('a "/*" inside a string does not hide the code up to the next comment', () => {
+  const source = [
+    '<Route path="settings/*" />',
+    '<input type="file" accept="image/*" />',
+    '<IconButton onClick={() => setHeaderHidden(true)}><X /></IconButton>',
+    '/** A later block comment. */',
+  ].join('\n');
+  assert.deepEqual(findUnlabeledIconButtons(source), [3]);
+  assert.deepEqual(findSetHeaderHiddenCalls(source), [3]);
+});
+
+test('trailing comments are ignored, URLs in JSX text are not', () => {
+  assert.deepEqual(findSetHeaderHiddenCalls('a(); // setHeaderHidden(true)'), []);
+  assert.deepEqual(findSetHeaderHiddenCalls('<p>https://x.test {setHeaderHidden(true)}</p>'), [1]);
+});
