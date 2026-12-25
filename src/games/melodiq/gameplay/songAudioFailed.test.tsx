@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SettingsProvider } from '../hooks/SettingsContext';
 import { MelodiqSession } from './MelodiqSession';
 import { song } from './testing/singerQuestionFixtures';
+import { TV_GAME_STATE_EVENT } from './logic/windowEvents';
 import type { MelodiqSessionProps } from './types';
 
 const env = vi.hoisted(() => ({
@@ -190,5 +191,31 @@ describe('a song whose audio cannot be loaded or played (#1466)', () => {
     expect(isFailedShown()).toBe(true);
     expect(button(RETRY)).toBeUndefined();
     expect(button(EXIT)).toBeUndefined();
+  });
+
+  it('loads the audio of the TV again when the host goes on', async () => {
+    const hostSays = async (isPlaying: boolean) => {
+      const detail = {
+        players: [],
+        isPlaying,
+        isFinished: false,
+        isPausedForScore: false,
+        currentTime: 42,
+      };
+      act(() => void window.dispatchEvent(new CustomEvent(TV_GAME_STATE_EVENT, { detail })));
+      await settle();
+    };
+    await startSong({ isPassive: true, isTVMode: true });
+    await hostSays(true);
+    await failLoading();
+    await hostSays(true);
+    expect(HTMLMediaElement.prototype.load).not.toHaveBeenCalled();
+
+    await hostSays(false);
+    await hostSays(true);
+    expect(HTMLMediaElement.prototype.load).toHaveBeenCalledTimes(1);
+    expect(isFailedShown()).toBe(false);
+    expect(audio().paused).toBe(false);
+    expect(audio().currentTime).toBeCloseTo(42, 0);
   });
 });

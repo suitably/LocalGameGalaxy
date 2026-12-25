@@ -232,6 +232,7 @@ export function useSessionAudioController({
     duration,
     audioFailed,
     markAudioFailed,
+    reloadFailedAudio,
     passivePlayBlocked,
     setPassivePlayBlocked,
     isPlayingRef,
