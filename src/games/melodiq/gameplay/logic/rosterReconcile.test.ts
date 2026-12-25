@@ -62,6 +62,14 @@ describe('remote config construction (C4)', () => {
     expect([c.id, c.deviceId]).toEqual(['dev', 'dev']);
   });
 
+  it('keeps red (hue 0) from the entry and from the peer (#1510)', () => {
+    const peer = { peerId: 'p', name: 'Peer', hue: 0 };
+    const listed = entry({ deviceId: 'd', hue: 0 });
+    expect(remoteConfigFromListEntry(listed, { ...peer, hue: 77 }, rnd(0.5)).hue).toBe(0);
+    expect(remoteConfigFromListEntry(entry({ deviceId: 'd' }), peer, rnd(0.5)).hue).toBe(0);
+    expect(remoteConfigFromPeer(peer, rnd(0.5)).hue).toBe(0);
+  });
+
   it('from a list entry: name entry > peer > Phone User, hue entry > peer > random', () => {
     const peer = { peerId: 'p', name: 'Peer', hue: 77 };
     expect(
@@ -76,11 +84,7 @@ describe('remote config construction (C4)', () => {
       hue: 180,
     });
     expect(
-      remoteConfigFromListEntry(
-        entry({ deviceId: 'd' }),
-        { peerId: 'p', name: '', hue: 0 },
-        rnd(0.25),
-      ),
+      remoteConfigFromListEntry(entry({ deviceId: 'd' }), { peerId: 'p', name: '' }, rnd(0.25)),
     ).toMatchObject({
       name: 'Phone User',
       hue: 90,

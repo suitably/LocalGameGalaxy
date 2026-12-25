@@ -2,12 +2,13 @@
  * Saved Stammtisch rooms on the hub, and opening one on app start [ID: COMP-HUB-STAMMTISCH]
  *
  * Each saved room is one tap back into its lobby (`useOpenStammtisch`). A device with
- * "open on start" goes straight into that room once per app session.
+ * "open on start" goes straight into that room when the app session starts on the hub.
  */
 import React, { useEffect, useState } from 'react';
 import { Box, Button, Card, Typography } from '@mui/material';
 import TableBarRoundedIcon from '@mui/icons-material/TableBarRounded';
 import { useTranslation } from 'react-i18next';
+import { universalPartyManager } from '../../modules/party';
 import { loadStammtische, takeAutoOpenStammtisch } from '../party/logic/stammtisch';
 import { useOpenStammtisch } from '../party/hooks/useOpenStammtisch';
 
@@ -19,7 +20,9 @@ export const HubStammtische: React.FC<{ openRoomId?: string }> = ({ openRoomId }
 
   useEffect(() => {
     const auto = takeAutoOpenStammtisch(rooms);
-    if (auto) open(auto);
+    // A device that is in another room stays there (its player id would be swapped).
+    const live = universalPartyManager.getRoomState();
+    if (auto && (!live || live.roomId === auto.roomId)) open(auto);
   }, [rooms, open]);
 
   const others = rooms.filter((room) => room.roomId !== openRoomId);

@@ -21,13 +21,16 @@ vi.mock('../../hooks/useBreakpoint', () => ({
   useIsShortLandscape: () => false,
 }));
 
-const Path = () => <output>{useLocation().pathname}</output>;
+const Path = () => {
+  const { pathname, search, hash } = useLocation();
+  return <output>{pathname + search + hash}</output>;
+};
 
-/** "Report a problem" in the header (#1287). */
-describe('GlobalHeader: report a problem', () => {
+describe('GlobalHeader', () => {
   let cleanup = () => {};
   const opened = vi.fn();
   const icon = () => document.getElementById('feedback-button');
+  const button = (label: string) => document.querySelector<HTMLElement>(`[aria-label="${label}"]`);
   const show = async (path: string, phone: boolean) => {
     screen.phone = phone;
     const container = document.body.appendChild(document.createElement('div'));
@@ -64,6 +67,16 @@ describe('GlobalHeader: report a problem', () => {
     window.removeEventListener('feedback:open', opened);
   });
 
+  it('the way back from the settings keeps the room of an invite link (#1580)', async () => {
+    const lobby = '/party#/party?room=AB12CD&key=secret';
+    await show(lobby, true);
+    await act(async () => button('settings.title')?.click());
+    expect(document.querySelector('output')?.textContent).toBe('/settings');
+    await act(async () => button('common.back')?.click());
+    expect(document.querySelector('output')?.textContent).toBe(lobby);
+  });
+
+  // "Report a problem" (#1287)
   it.each([
     ['/', true],
     ['/', false],

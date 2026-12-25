@@ -1,5 +1,6 @@
 import type { Hono } from 'hono';
 import type { GalaxyPlugin, HonoEnv, ServerConfig } from '../../core/types';
+import { SERVER_VERSION } from '../../core/version';
 import { requireAuth } from './middleware/auth';
 import { songsRouter } from './routes/songs';
 import { mediaRouter } from './routes/media';
@@ -10,6 +11,7 @@ import { songLibraryRouter } from './routes/songLibrary';
 import { songFilesRouter } from './routes/songFiles';
 import { notesMigrationRouter } from './routes/notesMigration';
 import { initialScan } from './services/scanner';
+import { persistJobs } from './services/jobStore';
 import { migrateNotesPiecesOnce } from './services/notesMigration';
 import { restoreJobQueues } from './services/queueManager';
 
@@ -25,7 +27,7 @@ export const melodiqPlugin: GalaxyPlugin = {
     app.get('/', (c) =>
       c.json({
         name: 'Nexumia Server',
-        version: '2.0.0',
+        version: SERVER_VERSION,
         status: 'running',
       }),
     );
@@ -35,7 +37,6 @@ export const melodiqPlugin: GalaxyPlugin = {
       '/api/songs',
       '/api/songs/*',
       '/api/status',
-      '/api/auth/me',
       '/media',
       '/api/usdb/*',
       '/api/youtube/*',
@@ -43,7 +44,6 @@ export const melodiqPlugin: GalaxyPlugin = {
       '/api/config/*',
       '/api/melodiq/library/*',
       '/api/browse',
-      '/api/feedback',
       '/api/notes/*',
     ];
 
@@ -72,4 +72,7 @@ export const melodiqPlugin: GalaxyPlugin = {
         console.warn('[Notes] Library migration failed:', e instanceof Error ? e.message : e),
       );
   },
+
+  // running jobs are saved as running, so the next start runs them again
+  destroy: () => persistJobs(),
 };

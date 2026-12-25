@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { flushAsync } from '../../../lib/testing/flushAsync';
 import type { DirectJoin } from '../../../lib/webrtc/logic/directJoin';
 import { formatDirectJoin } from '../../../lib/webrtc/logic/directJoin';
 import {
@@ -28,8 +29,6 @@ class QuietSocket {
   send(): void {}
   addEventListener(): void {}
 }
-
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
 const state = (hostId: string, hostJoins: Record<string, DirectJoin> = {}): PartyRoomState =>
   ({
@@ -101,13 +100,13 @@ afterEach(() => {
 describe('watchPartyDirectHandover', () => {
   it('announces this device as a standby host when its server has a listener', async () => {
     const withListener = setup('ben', 'anna', ACCESS);
-    await settle();
+    await flushAsync();
     expect(withListener.setHostJoin).toHaveBeenCalledWith(formatDirectJoin(MINE));
     withListener.stop();
     expect(withListener.setHostJoin).toHaveBeenLastCalledWith(null);
 
     const without = setup('ben', 'anna', null);
-    await settle();
+    await flushAsync();
     expect(without.setHostJoin).toHaveBeenCalledWith(null);
   });
 
@@ -118,7 +117,7 @@ describe('watchPartyDirectHandover', () => {
     const guest = startPartyDirectGuest('room1', 'ben', THEIRS);
     watch.emit(state(''));
     watch.emit(state('anna'));
-    await settle();
+    await flushAsync();
     expect(currentPartyDirectGuest('room1')).toBe(guest);
     expect(recallPartyDirectJoin('room1')).toEqual(THEIRS);
   });
@@ -127,7 +126,7 @@ describe('watchPartyDirectHandover', () => {
     const watch = setup('ben', 'anna', ACCESS);
     startPartyDirectGuest('room1', 'ben', THEIRS);
     watch.emit(state('ben'));
-    await settle();
+    await flushAsync();
     expect(currentPartyDirectHost('room1')?.join).toEqual(MINE);
     expect(currentPartyDirectGuest('room1')).toBeNull();
     expect(recallPartyDirectJoin('room1')).toBeNull();
@@ -137,7 +136,7 @@ describe('watchPartyDirectHandover', () => {
     const watch = setup('anna', 'anna', ACCESS);
     openPartyDirectHost('room1', 'anna', ACCESS);
     watch.emit(state('ben', { ben: THEIRS }));
-    await settle();
+    await flushAsync();
     expect(currentPartyDirectHost('room1')).toBeNull();
     expect(recallPartyDirectJoin('room1')).toEqual(THEIRS);
     expect(currentPartyDirectGuest('room1')).not.toBeNull();
@@ -149,19 +148,19 @@ describe('watchPartyDirectHandover', () => {
     const watch = setup('cleo', 'anna', null);
     const link = startPartyDirectGuest('room1', 'cleo', THEIRS);
     watch.emit(state('ben', { ben: THEIRS }));
-    await settle();
+    await flushAsync();
     expect(currentPartyDirectGuest('room1')).toBe(link);
   });
 
   it('asks the server again later while it has no listener', async () => {
     const watch = setup('ben', 'anna', null);
-    await settle();
+    await flushAsync();
     expect(watch.setHostJoin).toHaveBeenLastCalledWith(null);
     expect(watch.delays).toEqual([LISTENER_RETRY_MS]);
 
     watch.found.access = ACCESS;
     watch.retry();
-    await settle();
+    await flushAsync();
     expect(watch.setHostJoin).toHaveBeenLastCalledWith(formatDirectJoin(MINE));
     expect(watch.delays).toEqual([LISTENER_RETRY_MS]);
   });
@@ -170,7 +169,7 @@ describe('watchPartyDirectHandover', () => {
     const watch = setup('cleo', 'anna', null);
     startPartyDirectGuest('room1', 'cleo', MINE);
     watch.emit(state('ben'));
-    await settle();
+    await flushAsync();
     expect(currentPartyDirectGuest('room1')).toBeNull();
     expect(recallPartyDirectJoin('room1')).toBeNull();
   });
@@ -178,11 +177,11 @@ describe('watchPartyDirectHandover', () => {
   it('does nothing on the first state, for the same host and for another room', async () => {
     const fresh = setup('cleo', null, null);
     fresh.emit(state('anna', { anna: THEIRS }));
-    await settle();
+    await flushAsync();
     expect(currentPartyDirectGuest('room1')).toBeNull();
     fresh.emit(state('anna', { anna: THEIRS }));
     fresh.emit({ ...state('ben', { ben: THEIRS }), roomId: 'other' });
-    await settle();
+    await flushAsync();
     expect(currentPartyDirectGuest('room1')).toBeNull();
   });
 
@@ -190,7 +189,7 @@ describe('watchPartyDirectHandover', () => {
     const watch = setup('cleo', '', null);
     const link = startPartyDirectGuest('room1', 'cleo', THEIRS);
     watch.emit(state('anna'));
-    await settle();
+    await flushAsync();
     expect(currentPartyDirectGuest('room1')).toBe(link);
   });
 
@@ -199,7 +198,7 @@ describe('watchPartyDirectHandover', () => {
       const watch = setup('cleo', null, null);
       const old = startPartyDirectGuest('room1', 'cleo', MINE);
       watch.ping(THEIRS);
-      await settle();
+      await flushAsync();
       expect(recallPartyDirectJoin('room1')).toEqual(THEIRS);
       expect(currentPartyDirectGuest('room1')).not.toBe(old);
     });
@@ -208,12 +207,12 @@ describe('watchPartyDirectHandover', () => {
       const watch = setup('cleo', null, null);
       const old = startPartyDirectGuest('room1', 'cleo', MINE);
       watch.ping();
-      await settle();
+      await flushAsync();
       expect(currentPartyDirectGuest('room1')).toBe(old);
       expect(recallPartyDirectJoin('room1')).toEqual(MINE);
 
       watch.ping(THEIRS);
-      await settle();
+      await flushAsync();
       expect(recallPartyDirectJoin('room1')).toEqual(THEIRS);
     });
 
@@ -221,7 +220,7 @@ describe('watchPartyDirectHandover', () => {
       const watch = setup('cleo', null, null);
       const link = startPartyDirectGuest('room1', 'cleo', THEIRS);
       watch.ping(THEIRS);
-      await settle();
+      await flushAsync();
       expect(currentPartyDirectGuest('room1')).toBe(link);
     });
 
@@ -229,19 +228,19 @@ describe('watchPartyDirectHandover', () => {
       const watch = setup('cleo', 'ben', null);
       const link = startPartyDirectGuest('room1', 'cleo', MINE);
       watch.emit(state('ben', { ben: THEIRS }));
-      await settle();
+      await flushAsync();
       expect(currentPartyDirectGuest('room1')).toBe(link);
     });
 
     it('does not connect without remembered join data, also not later', async () => {
       const watch = setup('cleo', null, null);
       watch.ping(THEIRS);
-      await settle();
+      await flushAsync();
       expect(currentPartyDirectGuest('room1')).toBeNull();
 
       const link = startPartyDirectGuest('room1', 'cleo', MINE);
       watch.ping(THEIRS);
-      await settle();
+      await flushAsync();
       expect(currentPartyDirectGuest('room1')).toBe(link);
     });
   });
@@ -250,7 +249,7 @@ describe('watchPartyDirectHandover', () => {
     const watch = setup('cleo', 'anna', null);
     watch.stop();
     watch.emit(state('ben', { ben: THEIRS }));
-    await settle();
+    await flushAsync();
     expect(currentPartyDirectGuest('room1')).toBeNull();
   });
 });

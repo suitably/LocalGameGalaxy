@@ -16,6 +16,7 @@ import { MicrophoneManager } from '../audio/MicrophoneManager';
 import { RemoteLatencyCalibrator } from './RemoteLatencyCalibrator';
 import { LiveMicTest } from './LiveMicTest';
 import { MIC_GAIN_DEFAULT } from '../logic/clientProfile';
+import { singerColor } from '../logic/singerColor';
 
 type DisplayMode = 'lyrics' | 'self' | 'all';
 
@@ -107,6 +108,7 @@ export const ClientSettings: React.FC<ClientSettingsProps> = ({ onBack, backLabe
           </Typography>
           <input
             type="range"
+            aria-label={t('melodiq.color')}
             min="0"
             max="360"
             value={hue}
@@ -119,7 +121,8 @@ export const ClientSettings: React.FC<ClientSettingsProps> = ({ onBack, backLabe
               width: '100%',
               height: 40,
               borderRadius: 2,
-              bgcolor: `hsl(${hue}, 100%, 50%)`,
+              // The piece colour the host and the TV show for this hue
+              bgcolor: singerColor(hue),
             }}
           />
         </Box>

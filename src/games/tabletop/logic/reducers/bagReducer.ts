@@ -21,12 +21,13 @@ export function bagReducer(state: TabletopGameState, action: BagAction): Tableto
 
         let nextX = bag.x + bag.width + 16;
         let nextY = bag.y;
+        const target = widgets[action.payload.targetHolderId ?? ''];
 
         if (action.payload.position) {
           nextX = action.payload.position.x;
           nextY = action.payload.position.y;
-        } else if (action.payload.targetHolderId && widgets[action.payload.targetHolderId]) {
-          const holder = widgets[action.payload.targetHolderId] as HolderWidget;
+        } else if (target?.type === 'holder') {
+          const holder = target as HolderWidget;
           const childIndex = holder.childIds?.length || 0;
           widgets[holder.id] = {
             ...holder,

@@ -63,7 +63,7 @@ export const LibrarySongRow: React.FC<LibrarySongRowProps> = ({
         </>
       }
     >
-      <ListItemButton onClick={isGuest ? undefined : () => onSelect(song)}>
+      <ListItemButton onClick={() => onSelect(song)}>
         <ListItemAvatar>
           <Avatar variant="rounded" src={cover}>
             <MusicNoteIcon />
