@@ -150,7 +150,7 @@ function scenarios(site) {
       `page ${route}`,
       async (page) => {
         await open(page, route);
-        return (await page.innerText('body')).length > 40;
+        await page.waitForFunction(() => document.body.innerText.length > 40);
       },
     ]),
     [
