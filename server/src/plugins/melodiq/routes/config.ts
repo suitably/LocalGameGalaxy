@@ -7,7 +7,6 @@ import { scanSongs } from '../services/scanner';
 import { usdbLogin, setUsdbSessionCookie } from '../services/usdb';
 import { requireMasterToken } from '../middleware/auth';
 import { readJsonObject } from '../../../utils/body';
-import { resolveSecurePath } from '../../../utils/helpers';
 import { checkDataFolders, warnUnmountedDataFolders } from '../../../core/dataFolders';
 import type { ApiKey, ApiKeyPermission, HonoEnv } from '../../../core/types';
 
@@ -42,25 +41,23 @@ configRouter.delete('/api/config/directories', requireMasterToken, async (c) => 
 });
 
 // --- DIRECTORY BROWSER ---
+// The whole file system on purpose: who may call this may also add any folder as a library.
 configRouter.get('/api/browse', requireMasterToken, (c) => {
-  const queryPath = c.req.query('path') || os.homedir();
+  const current = path.resolve(c.req.query('path') || os.homedir());
   try {
-    const safePath =
-      resolveSecurePath(queryPath, [os.homedir(), ...serverConfig.directories]) || queryPath;
-    if (safePath !== queryPath || !fs.existsSync(queryPath))
-      return c.json({ error: 'Path not found or access denied' }, 403);
-    const entries = fs.readdirSync(safePath, { withFileTypes: true });
-    const dirs = entries
+    const dirs = fs
+      .readdirSync(current, { withFileTypes: true })
       .filter((dirent) => dirent.isDirectory() && !dirent.name.startsWith('.'))
       .map((dirent) => dirent.name);
-
-    const parent = path.resolve(safePath, '..');
-    if (parent !== path.resolve(safePath)) {
-      dirs.unshift('..');
-    }
-
-    return c.json({ current: path.resolve(queryPath), dirs });
+    if (path.dirname(current) !== current) dirs.unshift('..');
+    return c.json({ current, dirs });
   } catch (e: unknown) {
+    const code = (e as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT') return c.json({ error: 'Folder not found' }, 404);
+    if (code === 'ENOTDIR') return c.json({ error: 'Not a folder' }, 400);
+    if (code === 'EACCES' || code === 'EPERM') {
+      return c.json({ error: 'The server may not read this folder' }, 403);
+    }
     const msg = e instanceof Error ? e.message : String(e);
     return c.json({ error: msg }, 500);
   }
