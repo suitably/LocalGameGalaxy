@@ -4310,6 +4310,10 @@
     "playlist_created": "Playlist created",
     "add_to_queue": "Add to queue",
     "history": "History",
+    "history_unknown_song": "Unknown song",
+    "history_unknown_artist": "Unknown artist",
+    "history_unknown_player": "Unknown player",
+    "history_points": "{{score}} pts",
     "no_history": "No history found.",
     "settings_panel": {
       "title": "Game settings",

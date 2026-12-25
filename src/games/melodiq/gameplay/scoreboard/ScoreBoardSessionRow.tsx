@@ -16,7 +16,7 @@ const tabularNums = { fontVariantNumeric: 'tabular-nums' } as const;
 
 /** One singer's row in the session ranking; the winner is marked by trophy, size and a primary outline. */
 export const ScoreBoardSessionRow: React.FC<ScoreBoardSessionRowProps> = ({ player, rank }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isWinner = rank === 1;
   const pieceKey = pieceColorForHue(player.config.hue);
 
@@ -25,7 +25,7 @@ export const ScoreBoardSessionRow: React.FC<ScoreBoardSessionRowProps> = ({ play
       size="large"
       highlighted={isWinner}
       name={player.config.name}
-      score={Math.round(player.score).toLocaleString()}
+      score={Math.round(player.score).toLocaleString(i18n.language)}
       leading={
         <>
           <Box
