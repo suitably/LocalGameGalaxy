@@ -58,7 +58,7 @@ export const KnisterCombinationsLegend: React.FC<KnisterCombinationsLegendProps>
           {COMBOS.map(([type, points]) => (
             <TableRow key={type} sx={{ '&:last-child td': { border: 0 } }}>
               <TableCell sx={{ fontWeight: 600 }}>{t(`games.knister.combos.${type}`)}</TableCell>
-              <TableCell sx={{ color: 'text.secondary', fontSize: '0.85rem' }}>
+              <TableCell sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>
                 {t(`games.knister.combo_examples.${type}`)}
               </TableCell>
               <TableCell align="right">

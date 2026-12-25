@@ -6,6 +6,7 @@ import type { Components, Theme } from '@mui/material/styles';
 import { TOUCH_TARGET } from './touchTarget';
 import { onHover } from './hover';
 import { raisedButton } from './raisedButton';
+import { buttonSizes } from './themeTypeScale';
 import { primaryText, schemeTokens } from './themeScheme';
 
 const PRIMARY = { color: 'primary' } as const;
@@ -38,6 +39,7 @@ export const controlOverrides: Components<Theme> = {
     defaultProps: { disableElevation: true },
     styleOverrides: {
       root: { borderRadius: 12, minHeight: TOUCH_TARGET },
+      ...buttonSizes,
       containedPrimary: ({ theme }) => raisedButton(schemeTokens(theme).primary),
       textPrimary: textColor,
       outlined: ({ theme }) => {

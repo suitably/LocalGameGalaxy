@@ -29,7 +29,7 @@ export const WordleToast: React.FC<{ message: string; status: 'playing' | 'won' 
         borderRadius: 2,
         border: '1px solid',
         fontWeight: 700,
-        fontSize: '0.9rem',
+        fontSize: '0.875rem',
         '@keyframes wordleToastIn': { from: { opacity: 0 }, to: { opacity: 1 } },
         animation: `wordleToastIn ${motion.duration.standard}ms ${motion.easing.standard}`,
         ...tone,
