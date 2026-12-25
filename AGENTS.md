@@ -106,7 +106,7 @@ Before editing `docs/`, read [`docs/workflows/knowledge-base-maintenance.md`](do
 grep -n "^  [a-zA-Z]*,$" src/lib/catalog/entries.ts         # catalogue order (ADR-0011)
 grep -rn "topicPrefix:" src                               # MQTT topic prefixes
 grep -rn -E "new Dexie\(|DB_NAME =|super\('" src/games    # IndexedDB databases
-sed -n '/STORAGE_KEYS = {/,/} as const/p' src/lib/storage.ts
+sed -n '/STORAGE_KEYS = {/,/} as const/p' src/lib/storageKeys.ts
 node scripts/check-architecture.mjs                       # full boundary report (no changes)
 gh issue list --state open; gh pr list                    # open work
 ```
