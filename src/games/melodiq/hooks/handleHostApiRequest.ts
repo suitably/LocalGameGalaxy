@@ -6,6 +6,10 @@ import {
   phoneCoverOf,
   phoneThumbnailFromUrl,
 } from '../logic/phoneCover';
+import {
+  CompanionRequestError,
+  type CompanionRequestInit,
+} from '../../../lib/companion/companionRequest';
 import { isHelperActive } from '../../../lib/companion/companionSettings';
 
 /** The part of the host manager this handler uses. */
@@ -17,7 +21,7 @@ interface ApiResponseSink {
 interface HostApiRequestData {
   type?: string;
   path?: string;
-  options?: RequestInit;
+  options?: CompanionRequestInit;
   reqId?: unknown;
 }
 
@@ -158,13 +162,12 @@ export async function handleHostApiRequest({
     }
   } catch (error: unknown) {
     console.error('[Host] API Request Error:', error);
-    const err = error as Error;
-    const errorPayload = {
-      type: 'api_response',
-      reqId: data.reqId,
-      status: 500,
-      error: err.message || 'Host API Request Failed',
-    };
+    // The server's answer as it was: without a reason there is no `error` (phoneHostLink.ts)
+    const failure =
+      error instanceof CompanionRequestError
+        ? { status: error.status, error: error.reason }
+        : { status: 500, error: (error as Error).message || 'Host API Request Failed' };
+    const errorPayload = { type: 'api_response', reqId: data.reqId, ...failure };
     const errorStr = JSON.stringify(errorPayload);
     manager.sendToPeer(peerId, {
       type: 'api_response_chunk',

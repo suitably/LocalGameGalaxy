@@ -1,4 +1,5 @@
 import { generateUUID } from '../uuid';
+import { CompanionRequestError, NO_REASON } from './companionRequest';
 
 /** Request the phone sends to the host over the WebRTC data channel. */
 export interface PhoneApiRequest {
@@ -11,8 +12,10 @@ export interface PhoneApiRequest {
 /** Host reply to a `PhoneApiRequest` (after chunk reassembly). */
 export interface PhoneApiResponse {
   reqId: string;
+  /** The server's status; 500 when the host got no answer from it. */
   status: number;
   data?: unknown;
+  /** Missing when the server gave no reason. */
   error?: string;
 }
 
@@ -23,6 +26,17 @@ interface Pending {
 }
 
 type ConnectedFlagWindow = { __melodiq_rtc_connected?: boolean };
+
+/**
+ * A host from before #1340 answers every failure with 500 and always with a text, the default one
+ * when the server gave no reason. That is how a missing route looks there, so it counts as one: a
+ * companion as old as its host keeps working. A dropped network and the errors of the companion
+ * itself have another text; only a proxy's error page looks the same.
+ */
+const failureOf = ({ status, error }: PhoneApiResponse) =>
+  status === 500 && error === NO_REASON
+    ? new CompanionRequestError(404)
+    : new CompanionRequestError(status, error);
 
 /** The link to the host dropped while the request was open; its reply cannot arrive any more. */
 export class PhoneHostDisconnectedError extends Error {
@@ -119,7 +133,7 @@ export const createPhoneHostLink = () => {
     if (response.status >= 200 && response.status < 300) {
       entry.resolve(response.data);
     } else {
-      entry.reject(new Error(response.error || 'API Request Failed'));
+      entry.reject(failureOf(response));
     }
   };
 
