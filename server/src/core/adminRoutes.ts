@@ -1,11 +1,18 @@
 import type { Hono } from 'hono';
 import { serverConfig } from '../config';
 import { readJsonObject } from '../utils/body';
+import { audit } from './audit';
 import { describeCaller, requireAuth, requireMasterToken } from './auth';
 import { registerFeedbackRoute } from './feedback';
 import type { ApiKey, ApiKeyPermission, HonoEnv } from './types';
 
 type ApiKeyBody = Partial<Pick<ApiKey, 'name' | ApiKeyPermission>>;
+
+const keyDetails = ({ id, name, allowManagement }: ApiKey) => ({
+  key: id,
+  name,
+  management: allowManagement,
+});
 
 /**
  * Routes of the server itself, whatever plugins run (#1512): `GET /api/auth/me`,
@@ -43,6 +50,7 @@ export function registerAdminRoutes(
       allowTabletopGameDeletion,
       allowSongEditing,
     });
+    audit('apikey.created', c, keyDetails(newKey));
     return c.json(newKey);
   });
 
@@ -51,6 +59,7 @@ export function registerAdminRoutes(
     const body = await readJsonObject<ApiKeyBody>(c);
     const updatedKey = serverConfig.updateApiKey(id, body);
     if (updatedKey) {
+      audit('apikey.changed', c, keyDetails(updatedKey));
       return c.json(updatedKey);
     } else {
       return c.json({ error: 'API Key not found' }, 404);
@@ -59,8 +68,9 @@ export function registerAdminRoutes(
 
   app.delete('/api/config/apikeys/:id', requireMasterToken, (c) => {
     const id = c.req.param('id');
-    const success = serverConfig.deleteApiKey(id);
-    if (success) {
+    const key = serverConfig.apiKeys.find((k) => k.id === id);
+    if (key && serverConfig.deleteApiKey(id)) {
+      audit('apikey.deleted', c, keyDetails(key));
       return c.json({ success: true });
     } else {
       return c.json({ error: 'API Key not found' }, 404);
