@@ -119,7 +119,7 @@ In `suitably/LocalGameGalaxy` a missing `DOCKERHUB_USERNAME`/`DOCKERHUB_TOKEN` (
 
 - Every job runs on a concrete runner image: `ubuntu-24.04`, `ubuntu-24.04-arm` and `macos-15` (arm64 server binary), plus `windows-2022` and `macos-15-intel` for the smoke tests of the cross-built server binaries (#591). No `*-latest` labels, so an image switch never silently changes Node, Java or system tools. Docker `latest` tags are unrelated and stay.
 - `tools/wrangler/package.json` holds the exact wrangler version (with its lockfile, installed by nothing). `ci.yml` and `deploy-push-relay.yml` read it into `wranglerVersion`; Dependabot updates it (`/tools/wrangler` entry), and a bump redeploys the push relay.
-- Actions are pinned by commit SHA (Dependabot keeps them current).
+- Actions are pinned by commit SHA (Dependabot keeps them current). This also holds for the push relay template `server/cloudflare-push-relay/.github/workflows/`, which users clone (own Dependabot entry and hygiene rule, #1487).
 - Dependabot skips semver-major updates of `eslint`, `@eslint/js`, `@mui/*` and `@types/node` (`ignore` in `.github/dependabot.yml`). A Capacitor major must move all `@capacitor/*` packages and `android/` together (#965).
 
 ---
