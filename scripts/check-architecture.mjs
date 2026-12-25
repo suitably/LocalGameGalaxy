@@ -65,6 +65,7 @@ import { countVhUnits } from './lib/viewport-units.mjs';
 import { catalogIds, findGameLists, isGameListCheckedFile } from './lib/game-lists.mjs';
 import { findLayerViolations } from './lib/layer-rules.mjs';
 import { findImportSpecifiers } from './lib/import-specifiers.mjs';
+import { findCrossGameImports } from './lib/cross-game.mjs';
 import { buildImportGraph, cyclePath, findCycles } from './lib/import-cycles.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -202,40 +203,14 @@ for (const filePath of allFiles) {
   const content = fs.readFileSync(filePath, 'utf-8');
   const lines = content.split('\n');
 
+  const posixRel = relativePath.split(path.sep).join('/');
+
   // Check 1: Cross-Game Imports
-  if (filePath.startsWith(GAMES_DIR)) {
-    const pathParts = path.relative(GAMES_DIR, filePath).split(path.sep);
-    const currentGame = pathParts[0];
-
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      if (!line.includes('import') && !line.includes('from')) continue;
-
-      for (const otherGame of games) {
-        if (otherGame === currentGame) continue;
-
-        // Match patterns:
-        // from '../<otherGame>/...'
-        // from '../../<otherGame>/...'
-        // from 'src/games/<otherGame>/...'
-        // from '@/games/<otherGame>/...'
-        // The game name must be a whole path segment, so `modules/playing-cards` is not `cards`.
-        const crossGamePattern = new RegExp(`from\\s+['"](?:[^'"]*/)?${otherGame}(?:/[^'"]*)?['"]`);
-        if (crossGamePattern.test(line)) {
-          violations.crossGameImports.push({
-            file: relativePath,
-            line: i + 1,
-            snippet: line.trim(),
-            currentGame,
-            targetGame: otherGame,
-          });
-        }
-      }
-    }
+  for (const v of findCrossGameImports(posixRel, content, games)) {
+    violations.crossGameImports.push({ file: posixRel, ...v });
   }
 
   // Check 13: shared code must not import from src/games
-  const posixRel = relativePath.split(path.sep).join('/');
   if (
     !filePath.startsWith(GAMES_DIR + path.sep) &&
     !SHARED_TO_GAMES_ALLOWED.has(posixRel) &&
