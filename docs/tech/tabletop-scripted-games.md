@@ -9,7 +9,8 @@ generated:
   at: 2026-11-16T16:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-11-22
+  by: claude-code
+  at: 2026-11-22T00:00:00Z
   method: 'Wrote and read src/games/tabletop/scripted/**, TabletopEntry.tsx, logic/tableCatalog.ts; ran the Vitest suites in scripted/logic/__tests__ (incl. tableSettings.test.ts); played Skat, Durak, Schwimmen and Arschloch locally and a Durak room (host table + two player tabs) in headless Chromium; opened the table settings in the Mau-Mau setup and a running match and the Cabo start on a Pixel 5 viewport.'
 sources:
   - 'src/games/tabletop/scripted/logic/scriptTypes.ts'

@@ -5,9 +5,6 @@ description: Evaluation of FOSS music streaming platforms for PWA integration an
 resource: docs/tech/
 tags: [architecture, evaluation, jellyfin, navidrome, pwa, karaoke]
 status: stable
-verified:
-  at: null
-  method: 'dated snapshot; facts may be stale by design'
 ---
 
 # FOSS Music Streaming & Karaoke Integration Analysis

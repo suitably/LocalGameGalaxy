@@ -9,7 +9,8 @@ generated:
   at: 2026-11-22T12:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-11-22
+  by: claude-code
+  at: 2026-11-22T00:00:00Z
   method: 'Written with the implementation of #636; read server/src/core/auth.ts (getRequester), server/src/plugins/melodiq/{routes,services}/songLibrary.ts, src/games/melodiq/logic/songLibrary*.ts, src/games/melodiq/hooks/SongLibraryProvider.tsx'
 sources:
   - 'server/src/plugins/melodiq/services/songLibrary.ts'

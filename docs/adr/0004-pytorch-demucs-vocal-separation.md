@@ -4,12 +4,13 @@ title: 'ADR-0004: PyTorch Demucs for Local Vocal Separation (superseded by ADR-0
 description: Decision to run Facebook's Demucs AI model locally on the companion server for offline karaoke vocal isolation.
 resource: server/
 tags: [adr, ai, demucs, audio-separation, pytorch]
-status: superseded
+status: deprecated
 generated:
   at: 2026-09-27T10:00:00Z
   by: previous-agent
 verified:
-  at: 2026-10-18
+  by: claude-code
+  at: 2026-10-18T00:00:00Z
   method: 'compared with server/src/plugins/melodiq/services/separator.ts; model has drifted, see Status note'
 ---
 

@@ -8,7 +8,8 @@ generated:
   at: 2026-12-20T23:30:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-20
+  by: claude-code
+  at: 2026-12-20T00:00:00Z
   method: 'Every finding has a failing Vitest test written by a finder agent and run with npx vitest run <file>; causes not re-read by the orchestrator.'
 sources:
   - 'docs/workflows/audit-loop.md'

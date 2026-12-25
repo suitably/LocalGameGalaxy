@@ -8,7 +8,8 @@ generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-12-19
+  by: claude-code
+  at: 2026-12-19T00:00:00Z
   method: 'enforcement column checked against scripts/check-architecture.mjs, scripts/lib/layer-rules.mjs, scripts/lib/import-cycles.mjs, scripts/lib/hardcoded-colors.mjs, scripts/lib/header-rules.mjs, scripts/check-component-budget.js, scripts/check-repo-hygiene.mjs, eslint.config.js, .jscpd.json'
 sources:
   - 'scripts/check-architecture.mjs'

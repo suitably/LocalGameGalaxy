@@ -8,7 +8,8 @@ generated:
   at: 2026-12-20T23:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-20
+  by: claude-code
+  at: 2026-12-20T00:00:00Z
   method: 'Written from the UX audit of December 2026 (10 rounds, 13 PRs); checked .claude/agents/*.md, .claude/skills/audit/SKILL.md, AGENTS.md §3 and §8, npm script names in package.json.'
 sources:
   - '.claude/skills/audit/SKILL.md'

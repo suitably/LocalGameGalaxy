@@ -9,7 +9,8 @@ generated:
   at: 2026-12-11T09:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-11
+  by: claude-code
+  at: 2026-12-11T00:00:00Z
   method: 'Written with the code; linux/tests (21 tests) pass; the app was started against server/dist (health, pairing code, stop, SIGTERM) and screenshotted at 360x720 and 1000x700 through phosh-toolkit scripts/screenshot.sh on Ubuntu 24.04. Not run on the phone, not built as a Flatpak.'
 sources:
   - 'linux/ludus/main.py'

@@ -8,7 +8,8 @@ generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-12-19
+  by: claude-code
+  at: 2026-12-19T00:00:00Z
   method: '§5 regenerated from the import graph on 2026-12-19; party-game steps checked against src/lib/catalog/{types,partyTypes,catalog.test}.ts and src/modules/party/index.ts; party.route checked against src/lib/catalog/views.ts and partyTypes.ts; derived from code on branch docs/okf-knowledge-base (base consolidated/quality-sprint-october @ c298e79): gameRegistry.tsx, grep of imports, STORAGE_KEYS usage, Dexie/IndexedDB names, *.test.* files'
 sources:
   - 'src/lib/gameRegistry.tsx'

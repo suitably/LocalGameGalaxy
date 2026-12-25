@@ -8,7 +8,8 @@ generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-12-19
+  by: claude-code
+  at: 2026-12-19T00:00:00Z
   method: '2026-12-07: melodiq-jobs.json (#943); 2026-11-22: melodiq-library.json and MELODIQ_FAVORITES (#636); 2026-11-09: tabletopStorage.ts v6 `asset_cache` (#693); read src/lib/storage.ts, all db.ts / tabletopStorage.ts files, server/src/config.ts, server/src/plugins/melodiq/services/{scanner,songLibrary,download,separator}.ts'
 sources:
   - 'src/lib/storage.ts'

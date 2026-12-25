@@ -9,7 +9,8 @@ generated:
   at: 2026-09-27T10:00:00Z
   by: previous-agent
 verified:
-  at: 2026-12-24
+  by: claude-code
+  at: 2026-12-24T00:00:00Z
   method: '2026-12-24: start of a night in section 3.3 written from the code (#1415); 2026-12-24: hunter shot at dawn in sections 3.2, 3.3 and 4 written from the code (#1406); 2026-12-24: uses per game in section 5 written from the code (#1404); 2026-12-24: nightTurn in sections 3.1 and 3.3 written from the code (#1403); 2026-12-24: order of hunter shot and win check in section 4 checked against logic/deathResolution.ts (#1384); 2026-12-24: calling order in section 3.3 written from the code (#1383); 2026-12-22: sections 3.3 (protection), 4 and 6a (skipping) checked against logic/ (#1175); 2026-11-16: component tree in section 2 re-checked against src/games/werewolf/components with ls and grep; other sections not re-verified since the 2026-10-18 audit; 2026-11-22: section 6a written from the party-room code'
 ---
 

@@ -8,7 +8,8 @@ generated:
   at: 2026-11-27T23:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-11-27
+  by: claude-code
+  at: 2026-11-27T00:00:00Z
   method: 'Code read with grep/sed (useScoringEngine.ts, usePlaybackReporting.ts, useHostGameUpdate.ts, useTVMode.ts, useTVReceiver.ts, usePassiveSync.ts, useLocalMediaSync.ts, createYouTubeVideoAdapter.ts, PersistentSessionLayer.tsx, mediaDrift.ts). Not measured: no profiler run, the sizes below are estimates.'
 sources:
   - 'src/games/melodiq/gameplay/hooks/useScoringEngine.ts'

@@ -3,7 +3,8 @@ title: '[Refactor][SRP] Decompose PartyLobby.tsx (623 lines) into focused sub-co
 labels: ['refactoring', 'srp', 'react', 'party', 'priority:medium']
 assignees: []
 verified:
-  at: 2026-10-18
+  by: claude-code
+  at: 2026-10-18T00:00:00Z
   method: '2026-10-18 audit: paths, links and identifiers resolved against code, content spot-checked; prose not re-verified line by line'
 ---
 

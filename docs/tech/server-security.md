@@ -8,7 +8,8 @@ generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-12-24
+  by: claude-code
+  at: 2026-12-24T00:00:00Z
   method: 'job folders and lyrics type (#1281) written with the code and its tests on 2026-12-24; #1175 (relay tokens, allowSongEditing, SVG policy) checked against the code on 2026-12-22; §3b (library share) written with the code and its tests on 2026-12-21; the rest as of 2026-11-15: read server/src/config.ts, server/src/core/app.ts, server/src/plugins/melodiq/{index.ts,middleware/auth.ts,routes/songFiles.ts,routes/notesMigration.ts}, server/src/plugins/tabletop/routes/*.ts, server/src/plugins/notes/index.ts, server/src/plugins/relay/index.ts, server/src/utils/helpers.ts, server/src/core/pairing.ts'
 sources:
   - 'server/src/plugins/melodiq/middleware/auth.ts'

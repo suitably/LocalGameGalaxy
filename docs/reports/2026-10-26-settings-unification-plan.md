@@ -8,7 +8,8 @@ generated:
   at: 2026-10-26T12:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-10-26
+  by: claude-code
+  at: 2026-10-26T00:00:00Z
   method: 'Read src/features/settings/** (Settings.tsx, settingsNav.ts, nav/*), GlobalHeader.tsx, gameRegistry.tsx, Melodiq MelodiqSubViews/useMelodiqHeader/useMelodiqNavigation, and grep for every settings dialog under src/games on branch claude/settings-struktur-plan-ougni3.'
 sources:
   - 'src/features/settings/Settings.tsx'
