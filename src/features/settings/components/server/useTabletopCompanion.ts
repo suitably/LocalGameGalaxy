@@ -73,8 +73,14 @@ export function useTabletopCompanion(): TabletopCompanionState {
       if (configRes.status === 'fulfilled') {
         setDirectories(directoriesOf(configRes.value) ?? []);
       }
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t('settings.companion_tabletop_error_load'));
+
+      // `allSettled` never throws: without this, a failed load looks like an empty library (#1590)
+      const failed = [statusRes, configRes].find((res) => res.status === 'rejected');
+      if (failed) {
+        const reason: unknown = failed.reason;
+        const text = t('settings.companion_tabletop_error_load');
+        setError(reason instanceof Error ? `${text}: ${reason.message}` : text);
+      }
     } finally {
       setLoading(false);
     }

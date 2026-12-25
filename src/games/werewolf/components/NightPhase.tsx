@@ -5,7 +5,9 @@ import VolumeUpIcon from '@mui/icons-material/VolumeUpRounded';
 import VolumeOffIcon from '@mui/icons-material/VolumeOffRounded';
 import { useTranslation } from 'react-i18next';
 import type { Player, NightAction, NightTurn, Role, RoleDefinition } from '../logic/types';
+import { witchTurnGoesOn } from '../logic/witch';
 import { getNightRolesToAct, getRoleOnTurn } from '../logic/nightRoles';
+import { roleLabel } from '../logic/roleLabel';
 import { useTTS } from '../hooks/useTTS';
 import { CustomRoleNight } from './night/CustomRoleNight';
 import { StandardRoleNight } from './night/StandardRoleNight';
@@ -58,17 +60,7 @@ export const NightPhase: React.FC<NightPhaseProps> = ({
     }
   }, [isMorningComing, onNextPhase]);
 
-  const getDescription = () => {
-    if (!activeRole) return '';
-    return activeCustomRole
-      ? activeCustomRole.description
-      : t(`games.werewolf.role_descriptions.${activeRole}`);
-  };
-
-  const getRoleName = () => {
-    if (!activeRole) return '';
-    return activeCustomRole ? activeCustomRole.name : t(`games.werewolf.roles.${activeRole}`);
-  };
+  const label = roleLabel(activeRole ?? null, customRoles, t);
 
   // Narrate active role instructions when turn transitions
   useEffect(() => {
@@ -77,7 +69,7 @@ export const NightPhase: React.FC<NightPhaseProps> = ({
       return;
     }
     if (activeRole) {
-      speak(activeCustomRole?.narratorText || `${getRoleName()}. ${getDescription()}`);
+      speak(activeCustomRole?.narratorText || `${label.name}. ${label.description}`);
     }
   }, [activeRole, isMorningComing, speak, t]);
 
@@ -110,6 +102,7 @@ export const NightPhase: React.FC<NightPhaseProps> = ({
       key={activeRole}
       role={activeCustomRole}
       players={players}
+      customRoles={customRoles}
       round={round}
       usedAbilities={turn?.done === false ? turn.usedAbilities : undefined}
       onUsedAbilities={(usedAbilities) => onTurn({ role: activeRole, done: false, usedAbilities })}
@@ -125,7 +118,9 @@ export const NightPhase: React.FC<NightPhaseProps> = ({
       nightActionLog={nightActionLog}
       onAction={(action) => {
         onNightAction(action, activeRole);
-        nextRole();
+        if (activeRole === 'WITCH' && witchTurnGoesOn(players, action))
+          onTurn({ role: activeRole, done: false });
+        else nextRole();
       }}
       onSkip={nextRole}
     />
@@ -156,8 +151,8 @@ export const NightPhase: React.FC<NightPhaseProps> = ({
 
       <RoleInfoDialog
         open={isInfoOpen}
-        title={getRoleName()}
-        description={getDescription()}
+        title={label.name}
+        description={label.description}
         onClose={() => setIsInfoOpen(false)}
       />
     </Box>

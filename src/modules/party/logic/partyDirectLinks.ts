@@ -33,6 +33,8 @@ import { getRoomKey } from '../../sync';
 import { admitDirectHello, createDirectHello } from './partyDirectHello';
 import { SnapshotStore, type StoreListener } from './snapshotStore';
 
+type FindListener = () => Promise<RoomListenerAccess | null>;
+
 export interface PartyDirectHostSnapshot {
   /** `open`: the host page is connected to its listener. */
   state: ListenerHostState;
@@ -42,8 +44,8 @@ export interface PartyDirectHostSnapshot {
 
 export class PartyDirectHost extends SnapshotStore<PartyDirectHostSnapshot> {
   readonly roomId: string;
-  /** What goes into the invite link. */
-  readonly join: DirectJoin;
+  private currentJoin: DirectJoin;
+  private isDisposed = false;
   private readonly link: ListenerHostLink;
   private readonly leaveStar: () => void;
 
@@ -52,13 +54,16 @@ export class PartyDirectHost extends SnapshotStore<PartyDirectHostSnapshot> {
     selfId: string,
     access: RoomListenerAccess,
     createSocket: ((url: string) => SocketLike) | undefined = access.createSocket,
+    findListener: FindListener = fetchRoomListener,
   ) {
     super({ state: 'idle', guests: 0 });
     this.roomId = roomId;
-    this.join = access.join;
+    this.currentJoin = access.join;
     const link = new ListenerHostLink({
       controlUrl: access.controlUrl,
       createSocket,
+      // The Android app's listener always has the same address.
+      findControlUrl: access.createSocket ? undefined : () => this.findAgain(findListener),
       // The key is read per guest: it may arrive after the host opened the room.
       admit: (hello) => admitDirectHello(hello, roomId, getRoomKey(roomId)),
     });
@@ -71,7 +76,24 @@ export class PartyDirectHost extends SnapshotStore<PartyDirectHostSnapshot> {
     link.start();
   }
 
+  /** What goes into the invite link. */
+  get join(): DirectJoin {
+    return this.currentJoin;
+  }
+
+  /** The listener or its server restarted: it has a new control URL, maybe also new addresses. */
+  private async findAgain(findListener: FindListener): Promise<string | null> {
+    const access = await findListener();
+    if (!access || access.createSocket || this.isDisposed) return null;
+    if (formatDirectJoin(access.join) !== formatDirectJoin(this.currentJoin)) {
+      this.currentJoin = access.join;
+      changed();
+    }
+    return access.controlUrl;
+  }
+
   dispose(): void {
+    this.isDisposed = true;
     this.leaveStar();
     this.link.dispose();
   }
@@ -130,7 +152,7 @@ let guest: PartyDirectGuest | null = null;
 const changeListeners = new Set<StoreListener>();
 const changed = () => [...changeListeners].forEach((listener) => listener());
 
-/** Tells when this device's host or guest object is created or dropped. */
+/** Tells when this device's host or guest object is created or dropped, or the host's join data changed. */
 export function subscribePartyDirectLinks(listener: StoreListener): () => void {
   changeListeners.add(listener);
   return () => {
@@ -144,10 +166,11 @@ export function openPartyDirectHost(
   selfId: string,
   access: RoomListenerAccess,
   createSocket?: (url: string) => SocketLike,
+  findListener?: FindListener,
 ): PartyDirectHost {
   if (host?.roomId !== roomId) {
     host?.dispose();
-    host = new PartyDirectHost(roomId, selfId, access, createSocket);
+    host = new PartyDirectHost(roomId, selfId, access, createSocket, findListener);
     changed();
   }
   return host;
@@ -196,7 +219,7 @@ export function resumePartyDirectLinks(
   roomId: string,
   selfId: string,
   isHost: boolean,
-  findListener: () => Promise<RoomListenerAccess | null> = fetchRoomListener,
+  findListener: FindListener = fetchRoomListener,
 ): void {
   if (typeof RTCPeerConnection === 'undefined') return;
   if (!isHost) {

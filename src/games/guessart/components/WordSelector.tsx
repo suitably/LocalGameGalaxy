@@ -31,7 +31,7 @@ export const WordSelector: React.FC<WordSelectorProps> = ({
 
   return (
     <GameLayout maxWidth="sm" disablePadding>
-      <Stack spacing={2.5} sx={{ py: 2, px: { xs: 1, sm: 0 } }}>
+      <Stack spacing={2.5} sx={{ py: 2 }}>
         <Box
           display="flex"
           justifyContent="space-between"

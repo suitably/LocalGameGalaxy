@@ -35,11 +35,6 @@ export function readList<T>(key: string, isEntry: (v: unknown) => v is T): T[] |
   return raw ? raw.filter(isEntry) : null;
 }
 
-/** A stored list of strings (tracker URLs); other entries are dropped. */
-export function readStringList(key: string): string[] {
-  return readList(key, (v): v is string => typeof v === 'string') ?? [];
-}
-
 /** Mic slots by position: a non-string entry becomes an empty slot, so later slots keep their index. */
 export function readSlotList(key: string): string[] {
   const raw = storage.getValidated(key, isArray, []);
