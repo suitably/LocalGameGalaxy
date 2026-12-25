@@ -45,7 +45,8 @@ function readLastReload(): number | null {
 /** Reloads once if the guard allows it; returns whether a reload was triggered. */
 export function reloadOnceForChunkError(now: number = Date.now()): boolean {
   if (!shouldAutoReload(readLastReload(), now)) return false;
-  sessionStorageSafe.set(STORAGE_KEYS.CHUNK_RELOAD_AT, String(now));
+  // Not stored (storage full or blocked): the next page would reload again, without end.
+  if (!sessionStorageSafe.set(STORAGE_KEYS.CHUNK_RELOAD_AT, String(now))) return false;
   window.location.reload();
   return true;
 }
