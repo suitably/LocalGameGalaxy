@@ -4106,6 +4106,7 @@
     "intro": "On the host phone, open the game and choose \"Show on TV\". Under \"Nexumia app on the TV\", enter this code or scan the QR code.",
     "codeLabel": "Pairing code",
     "waiting": "Waiting for the host phone…",
+    "offline": "This TV cannot reach the pairing service. Check its internet connection; the code works once it is back.",
     "newCode": "New code",
     "openHub": "Open the game hub"
   },
