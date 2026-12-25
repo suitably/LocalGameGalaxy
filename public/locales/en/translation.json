@@ -225,6 +225,7 @@
         "too_many_werewolf_roles": "Too many special werewolf roles selected for the total number of werewolves.",
         "witch": {
           "save_player": "The werewolves have struck. Will you use your healing potion to grant {{name}} a second chance at life?",
+          "choose_heal": "Several players are about to die. Whom will your healing potion save?",
           "select_kill": "The night is quiet... too quiet. Will you use your poison to eliminate someone you suspect of evil?",
           "use_heal": "Use healing potion",
           "use_kill": "Use kill potion"

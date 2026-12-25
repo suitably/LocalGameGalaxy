@@ -1,6 +1,13 @@
 import { DEFAULT_ROLES } from '../defaultRoles';
+import type { Player } from '../types';
 import { isWerewolfRole } from '../utils';
 import type { NightActionOf, NightDraft, NightHandler } from './types';
+
+/** Living Dorfmatratzen who sleep at this player's place: they share the host's fate. */
+const guestsOf = (hostId: string, players: Player[]): string[] =>
+  players
+    .filter((p) => p.role === 'DORFMATRATZE' && p.powerState.sleepingAt === hostId && p.isAlive)
+    .map((p) => p.id);
 
 type Handler<K extends NightActionOf['type']> = NightHandler<NightActionOf<K>>;
 
@@ -81,11 +88,7 @@ export const handleInfect: Handler<'INFECT'> = (draft, nightAction, _role, state
   const infectedTargetId = nightAction.targetId;
 
   // Identify collateral victims who were supposed to die with this target (e.g. Dorfmatratze)
-  const collateralVictimIds = state.players
-    .filter(
-      (p) => p.role === 'DORFMATRATZE' && p.powerState.sleepingAt === infectedTargetId && p.isAlive,
-    )
-    .map((p) => p.id);
+  const collateralVictimIds = guestsOf(infectedTargetId, state.players);
 
   draft.players = draft.players.map((p) => {
     if (p.id === infectedTargetId) {
@@ -109,15 +112,15 @@ export const handleInfect: Handler<'INFECT'> = (draft, nightAction, _role, state
   draft.nightActionLog = draft.nightActionLog.filter((id) => !victimsToRemove.includes(id));
 };
 
-export const handleHeal: Handler<'HEAL'> = (draft, nightAction, role) => {
+export const handleHeal: Handler<'HEAL'> = (draft, nightAction, role, state) => {
   if (role === 'WITCH') spendWitchPotion(draft, 'hasHealPotion');
+  // Whoever sleeps there was only dying because of the attack on the host
+  const saved = [nightAction.targetId, ...guestsOf(nightAction.targetId, state.players)];
   draft.players = draft.players.map((p) =>
-    p.id === nightAction.targetId
-      ? { ...p, powerState: { ...p.powerState, isDeadSoon: false } }
-      : p,
+    saved.includes(p.id) ? { ...p, powerState: { ...p.powerState, isDeadSoon: false } } : p,
   );
   // Remove from log if it was there
-  draft.nightActionLog = draft.nightActionLog.filter((id) => id !== nightAction.targetId);
+  draft.nightActionLog = draft.nightActionLog.filter((id) => !saved.includes(id));
 };
 
 export const handleBurn: Handler<'BURN'> = (draft, _action, _role, state) => {

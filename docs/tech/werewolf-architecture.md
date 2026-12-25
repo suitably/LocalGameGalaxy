@@ -100,7 +100,7 @@ Night actions are **collected during the NIGHT phase** and **resolved atomically
 
 1. Guardian / Survivor protection is applied first.
 2. Werewolf KILL is applied (blocked if target is protected; protection does not stop the witch's poison).
-3. Witch HEAL overrides a kill. Witch KILL is applied. Each potion works once per game: the engine (`nightActions/killActions.ts`) spends it on use, the poison also when the target is not at home.
+3. Witch HEAL overrides a kill. Witch KILL is applied. When several players are dying, the witch picks whom to save; healing a host also saves the Dorfmatratze who sleeps there (#1635). Each potion works once per game: the engine (`nightActions/killActions.ts`) spends it on use, the poison also when the target is not at home.
 4. Black Werewolf INFECT is applied.
 5. Pyromaniac BURN is applied to all oiled targets.
 6. Death cascade: Lovers die together.
