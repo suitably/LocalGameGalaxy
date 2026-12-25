@@ -99,6 +99,7 @@ describe('wordleStorage', () => {
       ];
 
       saveDailyGameState('de', dateKey, {
+        targetWord: wordleEngine.getDailyTargetWord('de', dateKey),
         guesses,
         evaluations,
         status: 'playing',
@@ -118,6 +119,7 @@ describe('wordleStorage', () => {
       const evaluations = [wordleEngine.evaluateGuess(target, target)];
 
       saveDailyGameState('de', dateKey, {
+        targetWord: wordleEngine.getDailyTargetWord('de', dateKey),
         guesses,
         evaluations,
         status: 'won',
@@ -136,6 +138,7 @@ describe('wordleStorage', () => {
       const evaluations = guesses.map((g) => wordleEngine.evaluateGuess(g, target));
 
       saveDailyGameState('de', dateKey, {
+        targetWord: wordleEngine.getDailyTargetWord('de', dateKey),
         guesses,
         evaluations,
         status: 'lost',
@@ -153,6 +156,7 @@ describe('wordleStorage', () => {
 
       // Save valid in-progress game
       saveDailyGameState('de', dateKey, {
+        targetWord: wordleEngine.getDailyTargetWord('de', dateKey),
         guesses: ['BLUME'],
         evaluations: [wordleEngine.evaluateGuess('BLUME', target)],
         status: 'playing',
@@ -160,6 +164,7 @@ describe('wordleStorage', () => {
 
       // Attempt to save empty state
       saveDailyGameState('de', dateKey, {
+        targetWord: wordleEngine.getDailyTargetWord('de', dateKey),
         guesses: [],
         evaluations: [],
         status: 'playing',
@@ -185,6 +190,7 @@ describe('wordleStorage', () => {
       const today = '2026-09-03';
 
       saveDailyGameState('de', yesterday, {
+        targetWord: wordleEngine.getDailyTargetWord('de', yesterday),
         guesses: ['APFEL'],
         evaluations: [
           wordleEngine.evaluateGuess('APFEL', wordleEngine.getDailyTargetWord('de', yesterday)),
@@ -222,5 +228,28 @@ describe('wordleStorage', () => {
       const stats = loadWordleStats();
       expect(stats).toEqual(wordleEngine.getInitialStats());
     });
+  });
+});
+
+describe('the word of a saved daily puzzle', () => {
+  const dateKey = '2026-12-28';
+  const key = getDailyStorageKey('de', dateKey);
+  const entry = (saved: object) => localStorage.setItem(key, JSON.stringify(saved));
+
+  it('is saved and loaded even when the selection would now give another one', () => {
+    saveDailyGameState('de', dateKey, {
+      targetWord: 'ZZZZZ',
+      guesses: ['APFEL'],
+      evaluations: [wordleEngine.evaluateGuess('APFEL', 'ZZZZZ')],
+      status: 'playing',
+    });
+    expect(loadDailyGameState('de', dateKey).targetWord).toBe('ZZZZZ');
+  });
+
+  it('comes from the old selection, or the winning guess, for older entries', () => {
+    entry({ guesses: ['APFEL'], evaluations: [], status: 'playing' });
+    expect(loadDailyGameState('de', dateKey).targetWord).toBe('KATER');
+    entry({ guesses: ['APFEL', 'BLUME'], evaluations: [], status: 'won' });
+    expect(loadDailyGameState('de', dateKey).targetWord).toBe('BLUME');
   });
 });

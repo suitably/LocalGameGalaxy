@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetMemoryDb } from './memoryDb.testUtils';
+import { writeGameWithRounds } from './gameTransactions';
+import { resetMemoryDb, withStores } from './memoryDb.testUtils';
 import {
   appendRound,
   clearAllGames,
@@ -205,5 +206,32 @@ describe('delete and clear', () => {
     await clearAllGames();
     expect(await listLocalGames()).toEqual([]);
     expect(await fetchRoundsForGame(a.id)).toEqual([]);
+  });
+});
+
+describe('the in-memory database behaves like IndexedDB', () => {
+  it('refuses a second round with the same number', async () => {
+    const game = await createLocalGame({ players: ['A', 'B'] });
+    const [first] = await fetchRoundsForGame(game.id);
+    await expect(appendRound(game.id, { roundNumber: 1 })).rejects.toThrow('unique');
+
+    const second = { ...first, id: 'other' };
+    const write = withStores(['games', 'rounds'], 'readwrite', (tx) => {
+      const store = (name: string) => tx.objectStore(name) as IDBObjectStore;
+      store('games').delete(game.id);
+      store('rounds').put(second);
+    });
+    await expect(write).rejects.toThrow('unique');
+    expect(await getLocalGame(game.id)).toEqual(game);
+    expect(await fetchRoundsForGame(game.id)).toEqual([first]);
+  });
+
+  it('writes nothing when the change throws', async () => {
+    const game = await createLocalGame({ players: ['A', 'B'] });
+    const change = () => {
+      throw new Error('no');
+    };
+    await expect(writeGameWithRounds(game.id, change)).rejects.toThrow('no');
+    expect(await getLocalGame(game.id)).toEqual(game);
   });
 });

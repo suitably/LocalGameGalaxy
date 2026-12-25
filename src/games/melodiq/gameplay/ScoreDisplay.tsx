@@ -4,6 +4,7 @@ import { keyframes } from '@emotion/react';
 import { useTranslation } from 'react-i18next';
 import { piecePalette, scoreText } from '../../../lib/themeTokens';
 import { useIsTvMode } from '../../../hooks/useIsTvMode';
+import { singerColor } from '../logic/singerColor';
 
 // --- Types ---
 export type RatingType = 'Perfect' | 'Good' | 'Okay' | 'Miss';
@@ -59,7 +60,7 @@ const PlayerScoreDisplay = ({
   config: { name: string; hue: number };
 }) => {
   // TV: read from ~3 m, so the variants step up and the theme's 20px floor applies (DESIGN.md §3.3)
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isTv = useIsTvMode();
   const rank = getRank(state.score);
   // Calculate progress to next rank
@@ -118,7 +119,7 @@ const PlayerScoreDisplay = ({
             <Typography
               variant={isTv ? 'subtitle1' : 'caption'}
               sx={{
-                color: `hsl(${config.hue}, 100%, 80%)`,
+                color: singerColor(config.hue),
                 fontWeight: 'bold',
                 textShadow: '0 0 2px rgba(0,0,0,0.8)',
               }}
@@ -135,7 +136,7 @@ const PlayerScoreDisplay = ({
                 lineHeight: 1,
               }}
             >
-              {state.score.toLocaleString()}
+              {state.score.toLocaleString(i18n.language)}
             </Typography>
           </Box>
 

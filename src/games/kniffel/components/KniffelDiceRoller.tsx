@@ -85,11 +85,11 @@ export const KniffelDiceRoller: React.FC<KniffelDiceRollerProps> = ({
               isRolling={animating && !heldDice[i]}
               isSelected={heldDice[i]}
               onClick={() => {
-                if (!animating && rollCount > 0 && rollCount < 3) {
+                if (!disabled && !animating && rollCount > 0 && rollCount < 3) {
                   onToggleHold(i);
                 }
               }}
-              disabled={animating || rollCount === 0 || rollCount >= 3}
+              disabled={disabled || animating || rollCount === 0 || rollCount >= 3}
             />
           </Box>
         ))}

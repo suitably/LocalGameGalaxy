@@ -8,9 +8,10 @@ const w = (id: string, extra: Record<string, unknown>) =>
   ({ id, x: 0, y: 0, width: 1, height: 1, zIndex: 1, ...extra }) as unknown as TabletopWidget;
 const hand = (id: string, seat: number, childIds: string[]) =>
   w(id, { type: 'holder', isHand: true, ownerSeat: seat, childIds });
+/** Away from the widgets, which all lie at 0/0. */
 const zone = (id: string, ownerSeat?: number): HiddenZone => ({
   id,
-  x: 0,
+  x: 500,
   y: 0,
   width: 10,
   height: 10,
@@ -180,5 +181,82 @@ describe('intentAuthorization (#685)', () => {
       false,
     );
     expect(authorizeSeatIntent(next, { spectator: false, seat: null }, seats(0))).toBe(false);
+  });
+});
+
+describe('widgets in a hidden zone (#1726)', () => {
+  const at = (id: string, x: number, extra: Record<string, unknown>) =>
+    w(id, { x, y: 0, width: 10, height: 10, ...extra });
+  const area = (ownerSeat?: number, revealed = false): HiddenZone => ({
+    id: 'z',
+    x: 100,
+    y: 0,
+    width: 100,
+    height: 100,
+    ownerSeat,
+    revealed,
+  });
+  const widgets = {
+    c: at('c', 120, { type: 'card' }),
+    open: at('open', 0, { type: 'card' }),
+    deck: at('deck', 120, { type: 'deck', cardIds: ['d1'] }),
+    // The deck was dragged into the zone; its card still has the old coordinates.
+    d1: at('d1', 0, { type: 'card', inPile: true }),
+    openDeck: at('openDeck', 0, { type: 'deck', cardIds: ['d2'] }),
+    d2: at('d2', 120, { type: 'card', inPile: true }),
+    tray: at('tray', 120, { type: 'holder', childIds: [] }),
+    bag: at('bag', 120, { type: 'bag', itemIds: ['x'] }),
+    h0: at('h0', 0, { type: 'holder', isHand: true, ownerSeat: 0, childIds: [] }),
+  };
+  const may = (
+    action: TabletopAction,
+    zones: Record<string, HiddenZone>,
+    seat: number | null = 0,
+  ) => authorizeSeatIntent(action, { spectator: false, seat }, { widgets, hiddenZones: zones });
+  const taking: TabletopAction[] = [
+    { type: 'MOVE_WIDGET', payload: { id: 'c', x: 900, y: 600 } },
+    { type: 'MOVE_WIDGETS', payload: { ids: ['open', 'c'], dx: 1, dy: 1 } },
+    { type: 'SNAP_TO_HOLDER', payload: { widgetId: 'c', holderId: 'h0' } },
+    { type: 'FLIP_CARD', payload: { cardId: 'c' } },
+    { type: 'RETURN_CARD_TO_DECK', payload: { cardId: 'c', deckId: 'openDeck' } },
+    { type: 'STACK_CARDS', payload: { cardId: 'c', targetId: 'open' } },
+    { type: 'DRAW_CARD', payload: { deckId: 'deck', targetHolderId: 'h0' } },
+    { type: 'MOVE_WIDGET', payload: { id: 'd1', x: 900, y: 600 } },
+    { type: 'DEAL', payload: { deckId: 'deck', perHand: 1 } },
+    { type: 'DRAW_FROM_BAG', payload: { bagId: 'bag' } },
+  ];
+
+  it('nobody but the owner takes, turns or draws from what the zone hides', () => {
+    for (const action of taking) {
+      expect(may(action, { z: area(1) })).toBe(false);
+      expect(may(action, { z: area() })).toBe(false);
+      expect(may(action, { z: area(1) }, null)).toBe(false);
+    }
+  });
+
+  it('the owner may, and everybody once the zone is revealed', () => {
+    for (const action of taking) {
+      expect(may(action, { z: area(0) })).toBe(true);
+      expect(may(action, { z: area(1, true) })).toBe(true);
+    }
+  });
+
+  it('pieces outside stay free, also a card whose deck left the zone, and may be dropped into it', () => {
+    const allowed: TabletopAction[] = [
+      { type: 'MOVE_WIDGET', payload: { id: 'open', x: 120, y: 0 } },
+      { type: 'SNAP_TO_HOLDER', payload: { widgetId: 'open', holderId: 'tray' } },
+      { type: 'DRAW_CARD', payload: { deckId: 'openDeck', cardId: 'd2', targetHolderId: 'h0' } },
+    ];
+    for (const action of allowed) expect(may(action, { z: area(1) })).toBe(true);
+  });
+
+  it('an own zone laid over it cannot carry the pieces away', () => {
+    const mine = { ...area(0), id: 'mine', x: 110 };
+    const moveZone: TabletopAction = {
+      type: 'MOVE_HIDDEN_ZONE',
+      payload: { id: 'mine', dx: 300, dy: 0 },
+    };
+    expect(may(moveZone, { z: area(1), mine })).toBe(false);
+    expect(may(moveZone, { mine })).toBe(true);
   });
 });
