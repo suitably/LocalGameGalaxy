@@ -107,6 +107,8 @@ export const TabletopSurface: React.FC<TabletopSurfaceProps> = ({
     onLongPressRelease: (widgetId, mouseX, mouseY) =>
       setContextMenuPos({ mouseX, mouseY, widgetId }),
     containerRef,
+    // The shared table fills the screen; local play and phones show the viewer's hand below it.
+    dockBelow: !isTvMode,
   });
   const trackHover = useTableKeyShortcuts(game.widgets, activeDragId, dispatch);
 
