@@ -16,6 +16,7 @@ import { resolveTableGame, type TableOrigin } from '../logic/gameSource';
 import { createGameSourceLoaders } from '../logic/gameSourceLoaders';
 import { decksToShuffleOnStart } from '../logic/startShuffle';
 import { refreshServerMedia } from '../logic/serverMedia';
+import { tabletopErrorText } from '../logic/tabletopErrors';
 import { localizeLabels } from '../logic/localizeLabels';
 import { deleteTabletopSession } from '../logic/tabletopStorage';
 import { ruleScriptOf } from '../scripted/logic/scriptExport';
@@ -107,11 +108,7 @@ export function useTableLoad({ gameId, roomId, isLocal, ownsState, saveKey, disp
     loading: table.loading,
     reloadGame: table.reload,
     setError,
-    error: table.error
-      ? table.error instanceof Error
-        ? table.error.message
-        : String(table.error)
-      : null,
+    error: table.error ? tabletopErrorText(table.error, t) : null,
     dealFresh,
   };
 }

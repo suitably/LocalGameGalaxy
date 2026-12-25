@@ -1,0 +1,1 @@
+- **Melodiq history loads faster** (#1454): scores are read only while the history is open, and songs and singers are looked up in a map.

@@ -2,8 +2,10 @@
  * Web Push for the app worker: VAPID signature (RFC 8292) and aes128gcm payload encryption
  * (RFC 8291) with Web Crypto only [ID: CF-WEB-PUSH]
  *
- * Same protocol as `server/cloudflare-push-relay/webpush.ts`, which is synced from an upstream
- * repository and kept as is; this copy is typed for the app's TypeScript build.
+ * Same protocol as `server/cloudflare-push-relay/webpush.ts`. That one stays a file of its own:
+ * this repository is the source from which forks of the relay copy `worker.ts` and `webpush.ts`,
+ * so it can import nothing from outside its folder. A fix here is needed there too;
+ * `src/lib/push/pushRelayCrypto.test.ts` checks it like this one.
  */
 
 type Bytes = Uint8Array<ArrayBuffer>;

@@ -5,6 +5,7 @@ screen; whoever scrolled up to read stays where they are. It keeps as
 many lines as the supervisor's log."""
 from gi.repository import Adw, GLib, Gtk
 
+from ludus.i18n import _
 from ludus.server.supervisor import LOG_LINES
 
 _MARGIN = 12
@@ -12,7 +13,7 @@ _MARGIN = 12
 
 class LogPage(Adw.NavigationPage):
     def __init__(self, supervisor):
-        super().__init__(title="Server Log")
+        super().__init__(title=_("Server Log"))
         self._buffer = Gtk.TextBuffer()
         self._buffer.set_text("\n".join(supervisor.log))
         self.view = Gtk.TextView(

@@ -7,6 +7,7 @@ import LinkIcon from '@mui/icons-material/LinkRounded';
 import { useTranslation } from 'react-i18next';
 import { ComposeOptionsForm } from './compose/ComposeOptionsForm';
 import { useComposeGenerator } from './compose/useComposeGenerator';
+import { ReplaceConnectionDialog } from './ReplaceConnectionDialog';
 
 /** Docker setup: pick services, ports and folders, get the compose file, connect this device. */
 export const SetupDockerTab: React.FC<{ token: string }> = ({ token }) => {
@@ -91,6 +92,7 @@ export const SetupDockerTab: React.FC<{ token: string }> = ({ token }) => {
           {t('settings.compose_applied')}
         </Alert>
       )}
+      <ReplaceConnectionDialog guard={state.replace} />
     </Box>
   );
 };

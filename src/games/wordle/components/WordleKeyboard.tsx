@@ -9,6 +9,8 @@ import { useTranslation } from 'react-i18next';
 import type { LetterStatus } from '../logic/types';
 import { statusLabelKey, tileStyle } from './tileStyles';
 import { onHover } from '../../../lib/hover';
+import { transitionOf } from '../../../lib/motion';
+import { isGameKey, keepFocusOff } from '../../../lib/keyboard';
 
 /** Row height incl. the 2px face margins; keeps every key >= 48px tall in portrait and landscape. */
 const KEY_HEIGHT = 56;
@@ -52,9 +54,7 @@ export const WordleKeyboard: React.FC<WordleKeyboardProps> = ({
     if (disabled) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
-        return;
-      }
+      if (!isGameKey(e)) return;
 
       if (e.key === 'Enter') {
         e.preventDefault();
@@ -107,6 +107,7 @@ export const WordleKeyboard: React.FC<WordleKeyboardProps> = ({
               <ButtonBase
                 key={key}
                 disabled={disabled}
+                onMouseDown={keepFocusOff}
                 // 10 keys cannot be 48px wide at 360px: keys fill the row with zero gap, the
                 // visual gap is the face margin, so the hit area has no dead zones.
                 data-touch-exempt="dense-keyboard-width"
@@ -152,7 +153,7 @@ export const WordleKeyboard: React.FC<WordleKeyboardProps> = ({
                       : { xs: '1.15rem', sm: '1.25rem' },
                     fontWeight: 700,
                     borderRadius: 2,
-                    transition: 'transform 0.1s',
+                    transition: transitionOf(['transform']),
                     ...(isSpecial
                       ? { color: 'text.primary' }
                       : {

@@ -5,6 +5,7 @@ import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { parsePcioFile } from '../logic/pcioParser';
+import { tabletopErrorText } from '../logic/tabletopErrors';
 import { parseTtsSaveFile } from '../logic/ttsParser';
 import { saveTabletopGame } from '../logic/tabletopStorage';
 import { withCachedImages } from '../logic/gameAssetCache';
@@ -61,9 +62,7 @@ export function useWorkshopImport() {
               status: err.companion.status ?? '',
             })
           : t(`games.tabletop.workshop.error_${err.code}`, { status: err.status ?? '' })
-        : err instanceof Error
-          ? err.message
-          : String(err),
+        : tabletopErrorText(err, t),
     [t],
   );
   const [state, setState] = useState<WorkshopImportState>({
