@@ -1,5 +1,6 @@
 """HTTP calls to the server on this phone. Blocking: call them through
 phosh_toolkit.tasks."""
+import enum
 import http.client
 import json
 import urllib.error
@@ -25,16 +26,46 @@ def healthy(port, timeout=2):
         return False
 
 
-def room_listener(port, token, timeout=2):
-    """Whether direct party rooms are available (GET /api/room-listener,
-    master token). An error counts as not available. The answer also holds
-    the listener's host token (controlUrl), which is dropped here."""
+class Readiness(enum.Enum):
+    WAITING = "waiting"  # no usable answer yet
+    READY = "ready"
+    FOREIGN = "foreign"  # another program answers on the port
+
+
+def readiness(port, token, timeout=2):
+    """Whether the server of this run answers. /health needs no token, so
+    any server on the port passes it; only this run's server knows the
+    master token."""
+    if not healthy(port, timeout):
+        return Readiness.WAITING
+    try:
+        known = isinstance(_room_listener_state(port, token, timeout), bool)
+    except urllib.error.HTTPError as error:
+        # 401 is another Nexumia server, 404 one without this route.
+        return Readiness.WAITING if error.code >= 500 else Readiness.FOREIGN
+    except (OSError, http.client.HTTPException):
+        return Readiness.WAITING
+    except (ValueError, AttributeError):
+        return Readiness.FOREIGN
+    return Readiness.READY if known else Readiness.FOREIGN
+
+
+def _room_listener_state(port, token, timeout):
+    """`available` of GET /api/room-listener (master token). The answer
+    also holds the listener's host token (controlUrl), which is dropped
+    here."""
     request = urllib.request.Request(
         _url(port, "/api/room-listener"), headers={"Authorization": f"Bearer {token}"}
     )
+    with _opener.open(request, timeout=timeout) as response:
+        return json.load(response).get("available")
+
+
+def room_listener(port, token, timeout=2):
+    """Whether direct party rooms are available. An error counts as not
+    available."""
     try:
-        with _opener.open(request, timeout=timeout) as response:
-            return json.load(response).get("available") is True
+        return _room_listener_state(port, token, timeout) is True
     except (OSError, ValueError, AttributeError, http.client.HTTPException):
         return False
 

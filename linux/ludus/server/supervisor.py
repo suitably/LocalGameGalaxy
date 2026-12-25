@@ -7,12 +7,13 @@ from gi.repository import Gio, GLib, GObject
 from phosh_toolkit import tasks
 
 from ludus.server import client, output
+from ludus.server.client import Readiness
 from ludus.server.command import ServerNotFound
 
 LOG_LINES = 500
-_HEALTH_INTERVAL_MS = 500
+_READY_INTERVAL_MS = 500
 # A cold start on the phone loads the plugins and scans the library.
-_HEALTH_ATTEMPTS = 120
+_READY_ATTEMPTS = 120
 _KILL_AFTER_MS = 5000
 # What the user reads in `error`; the reason is a line in the log.
 START_FAILED = "The server could not start"
@@ -74,7 +75,7 @@ class Supervisor(GObject.Object):
         self._set(State.STARTING, "")
         self._read(self._process.get_stdout_pipe(), self._run)
         self._process.wait_async(None, self._on_exit, self._run)
-        self._poll_health(self._run, _HEALTH_ATTEMPTS)
+        self._poll_readiness(self._run, _READY_ATTEMPTS)
 
     def note(self, text):
         """Add a line of the app itself to the log."""
@@ -133,28 +134,31 @@ class Supervisor(GObject.Object):
         if chunk:
             self._read(stream, run, pending)
 
-    def _poll_health(self, run, attempts_left):
+    def _poll_readiness(self, run, attempts_left):
         if run != self._run or self.state is not State.STARTING:
             return
 
-        def answered(ok, _error):
+        def answered(readiness, _error):
             if run != self._run or self.state is not State.STARTING:
                 return
-            if ok:
+            if readiness is Readiness.READY:
                 self._set(State.RUNNING, "")
+            elif readiness is Readiness.FOREIGN:
+                self.note(f"Port {self.launch.port} is used by another program")
+                self._process.force_exit()
             elif attempts_left <= 1:
-                seconds = _HEALTH_ATTEMPTS * _HEALTH_INTERVAL_MS // 1000
+                seconds = _READY_ATTEMPTS * _READY_INTERVAL_MS // 1000
                 self.note(f"The server did not answer within {seconds} seconds")
                 self._process.force_exit()
             else:
                 GLib.timeout_add(
-                    _HEALTH_INTERVAL_MS, self._poll_again, run, attempts_left - 1
+                    _READY_INTERVAL_MS, self._poll_again, run, attempts_left - 1
                 )
 
-        tasks.run(client.healthy, answered, self.launch.port)
+        tasks.run(client.readiness, answered, self.launch.port, self.launch.token)
 
     def _poll_again(self, run, attempts_left):
-        self._poll_health(run, attempts_left)
+        self._poll_readiness(run, attempts_left)
         return GLib.SOURCE_REMOVE
 
     def _on_exit(self, process, result, run):
