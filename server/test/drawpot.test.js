@@ -132,6 +132,27 @@ test('draw pot plugin', async (t) => {
   });
 });
 
+test('a pot refuses draws above its limit, whoever asks (#1537)', async () => {
+  const { LIMITS } = require('../dist/plugins/drawpot/core/logic.js');
+  const app = await createGalaxyServer({ port: 3000, activePlugins: ['drawpot'] });
+  const settings = { removeDrawn: false, maxDrawsPerParticipant: null };
+  const created = await app.request('/api/drawpot', {
+    ...json('POST', { title: 'T', entries: ['A'], settings }),
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer drawpot-test-token' },
+  });
+  const { id } = await created.json();
+  const draw = (participantId) =>
+    app.request(`/api/drawpot/${id}/draw`, json('POST', { participantId }));
+  assert.strictEqual((await draw('participant-1')).status, 200);
+  const file = path.join(dir, `${id}.json`);
+  const state = JSON.parse(fs.readFileSync(file, 'utf-8'));
+  state.draws = Array(LIMITS.maxDraws).fill(state.draws[0]);
+  fs.writeFileSync(file, JSON.stringify(state));
+  const res = await draw('participant-2');
+  assert.strictEqual(res.status, 409);
+  assert.deepStrictEqual(await res.json(), { error: 'full' });
+});
+
 test('FilePotStore.sweep deletes expired pots only', async () => {
   const sweepDir = fs.mkdtempSync(path.join(os.tmpdir(), 'nexumia-drawpot-sweep-'));
   fs.writeFileSync(
