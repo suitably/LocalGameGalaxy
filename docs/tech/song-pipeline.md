@@ -39,6 +39,8 @@ Finished jobs, of both queues, leave the list after 24 hours. A job keeps the la
 
 `yt-dlp` resolution: looks in `PATH` and several fixed locations; if missing it tries `pip3 install --user yt-dlp`, then downloads the **latest** release binary from GitHub into `tools/` next to `config.json` (mode 0700) and uses it only when its SHA-256 is the one in the release's `SHA2-256SUMS` (#1538). The version is not pinned. A yt-dlp in `/tmp` is not used. `ffmpeg` must be installed separately.
 
+The search for the program runs without blocking the server, once: the result is kept until yt-dlp can no longer be started, and callers at the same time share one search, and those that may install programs (#1736) one installation (#1530).
+
 ## 2. Separation and alignment jobs (`services/separator.ts`)
 
 | Endpoint                                                                                            | Purpose                                                                                                                                                           |
@@ -54,6 +56,7 @@ Finished jobs, of both queues, leave the list after 24 hours. A job keeps the la
 - **Cancelling (#1527, `services/jobCancellation.ts`):** `DELETE …/jobs/:jobId` takes a waiting job out of its queue. A running one gets its abort signal: `runProgram` ends the program (SIGTERM, SIGKILL after 5 s), partial files go, the song gets no failure mark, and the next job starts. Once a download moves its media into the song folder it finishes. The download of yt-dlp itself is not stopped, but it no longer blocks the queue and ends after 5 minutes.
 - **Writes of the `.txt`:** the two queues, video uploads and `PUT /api/songs/:id/txt` can work on one song at the same time. Every write goes through `services/songTxtFile.ts`: `updateSongTxt` reads, changes and writes under the folder lock (`inSongFolder`); pass only the headers the caller owns (`setHeaders`). The jobs of one song are not queued one after another: a download would wait minutes for an AI job, and every download behind it too.
 - **Missing programs (#1305):** the jobs start `pip3`, `python3`, `audio-separator` and `yt-dlp` through `runProgram` (`server/src/utils/runProgram.ts`), which always settles: a program that is not installed fails the job with "<program> was not found on the server. …", and the next job runs. Do not call `spawn` for such a program: without an `error` listener a missing one ends the whole server. An AI sync first checks that `python3` can import `whisper_timestamped` (`checkAlignerInstalled`); it does not need `audio-separator`.
+- **Requests that get no answer (#1531):** USDB is asked through `httpsPost` (`server/src/utils/http.ts`), which rejects after 20 s, when the connection ends in the middle of the answer and above 5 MB; the job then fails and the next one starts. The routes that ask Steam, an image host or GitHub (`tabletop/routes/workshop.ts`, `POST /api/feedback`) pass a timeout too and answer 504.
 - The Docker `full` image pre-installs the Python stack; the `base` image does not (see [deployment](deployment.md)).
 
 Decision record: [ADR-0006](../adr/0006-audio-separator-onnx-whisper-alignment.md) (supersedes the Demucs wording of ADR-0004).

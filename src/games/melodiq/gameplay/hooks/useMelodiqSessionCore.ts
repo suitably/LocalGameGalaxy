@@ -12,8 +12,10 @@ import { useSessionAudioController } from './useSessionAudioController';
 import { useAutostartPlayback } from './useAutostartPlayback';
 import { useSingerQuestion } from './useSingerQuestion';
 import { useSessionScoringController } from './useSessionScoringController';
+import { useSongEndMark } from './useSongEndMark';
 import { useSongVocals } from './useSongVocals';
 import { useSessionResultsBroadcast } from './useHostSessionBroadcasts';
+import { songEndSec, songStartSec } from '../../logic/songRange';
 import type { MelodiqSessionHandle, MelodiqSessionProps } from '../types';
 import { deriveSessionRole, sessionFlags } from '../logic/sessionRole';
 import { videoGapOf } from '../logic/videoGap';
@@ -56,6 +58,7 @@ export function useMelodiqSessionCore(
 
   const [results, setResults] = useState<SessionResult[]>([]);
   const { parsedSong, contentLoading, loadError } = useSongVocals(song);
+  const startSec = songStartSec(parsedSong?.headers);
 
   const {
     audioSrc,
@@ -116,6 +119,7 @@ export function useMelodiqSessionCore(
     seekVideo: audioCtrl.seekVideo,
     activeSessionOverride,
     role,
+    startSec,
   });
 
   useEffect(() => {
@@ -138,7 +142,7 @@ export function useMelodiqSessionCore(
     seekVideo: audioCtrl.seekVideo,
     songId: song.id,
     audioSrc,
-    initialTime,
+    initialTime: initialTime || startSec,
     isPassive: flags.isPassive,
     ready: isLoaded,
     isHeld: audioCtrl.consentPending || singerQuestion.holdsStart,
@@ -156,6 +160,13 @@ export function useMelodiqSessionCore(
     setIsPlaying: audioCtrl.setIsPlaying,
     videoRef: audioCtrl.videoRef,
     role,
+  });
+
+  useSongEndMark({
+    audioRef: audioCtrl.audioRef,
+    audioSrc,
+    endSec: songEndSec(parsedSong?.headers),
+    onEnd: handleSongEndBound,
   });
 
   const handleNext = useSessionNext({
