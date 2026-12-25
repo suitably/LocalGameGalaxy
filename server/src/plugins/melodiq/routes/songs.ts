@@ -43,7 +43,16 @@ export const toClientSong = (s: Song, token: string): ClientSong => {
     return `/media?${query}${version === undefined ? '' : `&v=${version}`}`;
   };
 
-  const { folderScores, folder, recordings, labels, partSettings, mediaVersions, searchString, ...rest } = s;
+  const {
+    folderScores,
+    folder,
+    recordings,
+    labels,
+    partSettings,
+    mediaVersions,
+    searchString,
+    ...rest
+  } = s;
   void folder;
   void searchString;
   void mediaVersions;

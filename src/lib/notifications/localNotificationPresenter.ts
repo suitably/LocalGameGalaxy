@@ -64,7 +64,15 @@ export const localNotificationPresenter = {
       return false;
     }
 
-    const { title, body, icon = '/pwa/icon_full.png', badge = '/pwa/icon_full.png', tag, url, data } = options;
+    const {
+      title,
+      body,
+      icon = '/pwa/icon_full.png',
+      badge = '/pwa/icon_full.png',
+      tag,
+      url,
+      data,
+    } = options;
 
     // Prefer ServiceWorker showNotification for Android PWA / mobile Chrome reliability
     const nav = getGlobalNavigator();
@@ -89,7 +97,10 @@ export const localNotificationPresenter = {
           return true;
         }
       } catch (err) {
-        console.warn('[LocalNotificationPresenter] SW notification failed, falling back to Notification constructor:', err);
+        console.warn(
+          '[LocalNotificationPresenter] SW notification failed, falling back to Notification constructor:',
+          err,
+        );
       }
     }
 
