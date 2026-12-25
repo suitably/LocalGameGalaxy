@@ -1543,6 +1543,12 @@
       "tricks_label": "Tricks",
       "continue_to_tricks": "Lock bids & play round",
       "complete_round": "Complete round",
+      "ohell_problem": {
+        "missingBid": "Enter a bid for every player, also 0.",
+        "range": "Each number must be between 0 and {{max}}.",
+        "trickSum": "The tricks must add up to {{max}}.",
+        "hook": "Hook rule: the bids must not add up to {{max}}."
+      },
       "game_finished": "Game finished",
       "score_table": "Score table",
       "add_round_points": "Add round points",

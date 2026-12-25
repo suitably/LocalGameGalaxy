@@ -1543,6 +1543,12 @@
       "tricks_label": "Stiche",
       "continue_to_tricks": "Ansagen fixieren & Runde spielen",
       "complete_round": "Runde abschließen",
+      "ohell_problem": {
+        "missingBid": "Für alle eine Ansage eintragen, auch 0.",
+        "range": "Jede Zahl muss zwischen 0 und {{max}} liegen.",
+        "trickSum": "Die Stiche müssen zusammen {{max}} ergeben.",
+        "hook": "Hakenregel: Die Ansagen dürfen zusammen nicht {{max}} ergeben."
+      },
       "game_finished": "Spiel beendet",
       "score_table": "Punktetabelle",
       "add_round_points": "Rundenpunkte eintragen",
