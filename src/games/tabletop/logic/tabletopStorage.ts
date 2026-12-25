@@ -1,7 +1,12 @@
 /**
  * Tabletop IndexedDB Storage Repository [ID: GAME-TABLETOP-STORAGE]
  */
-import { requestToPromise, runWithStore, cursorCollect } from '../../../modules/async-game';
+import {
+  cursorCollect,
+  requestToPromise,
+  runWithStore,
+  runWithStores,
+} from '../../../modules/async-game';
 import type { TabletopGameDefinition, TabletopGameSummary } from './types';
 
 const DB_NAME = 'galaxy_tabletop_db';
@@ -147,12 +152,49 @@ export async function listTabletopGames(): Promise<TabletopGameSummary[]> {
   });
 }
 
+/**
+ * Deletes a game of this device with everything stored for it: running tables, named saves and the
+ * default template. Its id comes from its name, so a later game with that name would otherwise pick
+ * them up (#1770). Named saves stay while a server game still lists them under this id (`legacyId`,
+ * #1329). The offline copy of a server game leaves tables and saves for the game on the server.
+ */
 export async function deleteTabletopGame(id: string): Promise<void> {
-  await runWithStore(openTabletopDb, STORE_GAMES, 'readwrite', (store) => {
-    store.delete(id);
+  const stores = [STORE_GAMES, STORE_LOCAL_TEMPLATES, STORE_SESSIONS, STORE_NAMED_SAVES];
+  return runWithStores(openTabletopDb, stores, 'readwrite', async (tx) => {
+    const games = tx.objectStore(STORE_GAMES);
+    const record = await requestToPromise<StoredGame | undefined>(games.get(id));
+    games.delete(id);
+    tx.objectStore(STORE_LOCAL_TEMPLATES).delete(id);
+    if (record && isCopyRecord(record)) return;
+
+    const sessions = tx.objectStore(STORE_SESSIONS);
+    for (const key of (await requestToPromise(sessions.getAllKeys())).map(String)) {
+      if (!key.endsWith(`:${id}`)) continue;
+      const session = await requestToPromise<TabletopSessionRecord>(sessions.get(key));
+      // a key that only ends alike belongs to another game
+      if (session.game.id === id) sessions.delete(key);
+    }
+
+    const sharing = await cursorCollect<TabletopGameDefinition>(
+      games.openCursor(),
+      (game) => game.legacyId === id,
+    );
+    if (sharing.length > 0) return;
+    const saves = tx.objectStore(STORE_NAMED_SAVES);
+    const saveIds = await requestToPromise(saves.index('gameId').getAllKeys(IDBKeyRange.only(id)));
+    for (const saveId of saveIds) saves.delete(saveId);
   });
-  // a template without its game would shadow a later game with the same id
-  await deleteLocalTemplate(id);
+}
+
+/**
+ * Removes only the record of a game and its template. For a copy that the game under another id
+ * replaces: that game still lists the saves made under this id.
+ */
+export async function dropTabletopGameRecord(id: string): Promise<void> {
+  const stores = [STORE_GAMES, STORE_LOCAL_TEMPLATES];
+  return runWithStores(openTabletopDb, stores, 'readwrite', (tx) => {
+    for (const name of stores) tx.objectStore(name).delete(id);
+  });
 }
 
 export interface TabletopSessionRecord {
