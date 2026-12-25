@@ -25,6 +25,11 @@ export const LIMITS = {
   maxTitle: 80,
   maxDescription: 300,
   maxDrawsPerParticipant: 500,
+  /**
+   * All draws of a pot whose entries stay in it. Every draw stores the whole pot, participants name
+   * their own ids, and Cloudflare stores at most 2 MB per value (a draw takes up to about 400 bytes).
+   */
+  maxDraws: 4000,
   ttlMs: 60 * 24 * 60 * 60 * 1000,
 } as const;
 
@@ -238,6 +243,7 @@ function draw(
   }
   if (state.closed) return fail(409, { error: 'closed' });
   if (left === 0) return fail(409, { error: 'limit_reached', myDraws: mine });
+  if (state.draws.length >= LIMITS.maxDraws) return fail(409, { error: 'full' });
   const pool = state.settings.removeDrawn ? state.remaining : state.entries.map((e) => e.id);
   if (pool.length === 0) return fail(409, { error: 'empty' });
   const entryId = pool[rand(pool.length)];
