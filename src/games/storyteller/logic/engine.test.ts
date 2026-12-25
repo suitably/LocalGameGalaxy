@@ -40,10 +40,9 @@ vi.mock('./repository', () => ({
   replaceStoryGame: vi.fn(async (id: string, change: (c: StoryGameRecord) => StoryGameRecord) =>
     store.games.set(id, change(store.games.get(id)!)).get(id),
   ),
-  appendEntry: vi.fn(async (gameId: string, data: Omit<StoryEntry, 'id'>) => {
-    const entry = { ...data, gameId, id: `e${++store.seq}` };
-    store.entries.set(entry.id, entry);
-    return entry;
+  commitTurn: vi.fn(async (data: StoryEntry, advance: (c: StoryGameRecord) => StoryGameRecord) => {
+    store.entries.set(`e${++store.seq}`, { ...data, id: `e${store.seq}` });
+    return store.games.set(data.gameId, advance(store.games.get(data.gameId)!)).get(data.gameId);
   }),
   upsertGame: vi.fn(async (game: StoryGameRecord) => void store.games.set(game.id, game)),
   upsertEntry: vi.fn(async (entry: StoryEntry) => void store.entries.set(entry.id, entry)),

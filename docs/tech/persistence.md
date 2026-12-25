@@ -86,6 +86,7 @@ Rules:
 
 - Dexie: add a new `db.version(n+1).stores({...})` block; never edit an old version's schema. `MelodiqDB` declares only v10 and v11 — browsers with an older version upgrade through them.
 - Raw IDB: use `createOpenDatabase` / `createIdbStoreOperations` / `runWithStore` from `src/modules/async-game`; create stores in the upgrade handler guarded by `objectStoreNames.contains`. To change a stored row use `updateItem(store, key, change)`: it reads and writes in one transaction; `getByKey` followed by `putItem` loses a write that lands in between (#1302).
+- Changes that belong together go through `withStores` (one transaction over several stores). Storyteller stores a turn that way (`commitTurn` in `src/games/storyteller/logic/repository.ts`: the entry and the step to the next turn, both or neither) and deletes a story with its entries the same way. A story that an older version left with a stored entry for its current turn goes on after that entry when it is loaded or imported (`pastStoredTurn` in `logic/storyTurn.ts`, #1757).
 - Deleting a database during development: browser DevTools → Application → IndexedDB.
 
 ## 3. Companion server files

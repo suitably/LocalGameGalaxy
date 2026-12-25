@@ -1,11 +1,11 @@
 import { defaultPlayerName } from '../../../lib/defaultPlayerName';
 import { v4 as uuidv4 } from 'uuid';
 import {
-  deleteByKey,
   getAll,
   getByKey,
   putItem,
   updateItem,
+  withStores,
   STORE_ENTRIES,
   STORE_GAMES,
 } from './db';
@@ -13,6 +13,7 @@ import { DEFAULT_MODIFIER_SETTINGS } from './modifiers';
 import { getRandomWords } from './storyLexicon';
 import type { StoryEntry, StoryGameRecord, StoryModifierSettings, StoryPlayer } from '../types';
 import { seatNewGame } from '../../../modules/player-management';
+import { requestToPromise } from '../../../modules/async-game';
 import { localId } from '../../../lib/secureRandom';
 
 export const createStoryGame = async (payload: {
@@ -97,13 +98,14 @@ export const listStoryGames = async (): Promise<StoryGameRecord[]> => {
   return games;
 };
 
-export const deleteStoryGame = async (id: string): Promise<void> => {
-  await deleteByKey(STORE_GAMES, id);
-  const entries = await fetchEntriesForGame(id);
-  for (const entry of entries) {
-    await deleteByKey(STORE_ENTRIES, entry.id);
-  }
-};
+/** Deletes a story and its entries in one transaction: an interruption leaves all of it or nothing. */
+export const deleteStoryGame = (id: string): Promise<void> =>
+  withStores([STORE_GAMES, STORE_ENTRIES], 'readwrite', async (transaction) => {
+    const entries = transaction.objectStore(STORE_ENTRIES);
+    const keys = await requestToPromise(entries.index('byGame').getAllKeys(IDBKeyRange.only(id)));
+    for (const key of keys) await requestToPromise(entries.delete(key));
+    await requestToPromise(transaction.objectStore(STORE_GAMES).delete(id));
+  });
 
 export const fetchEntriesForGame = async (gameId: string): Promise<StoryEntry[]> => {
   const entries = await getAll<StoryEntry>(
@@ -115,18 +117,28 @@ export const fetchEntriesForGame = async (gameId: string): Promise<StoryEntry[]>
   return entries.sort((a, b) => a.turnNumber - b.turnNumber);
 };
 
-export const appendEntry = async (
-  gameId: string,
+/**
+ * Stores the entry of the current turn and moves the story on in one transaction: both are
+ * written, or neither. `advance` runs inside it, synchronously, on the story as stored now.
+ */
+export const commitTurn = (
   entryData: Omit<StoryEntry, 'id'>,
-): Promise<StoryEntry> => {
-  const entry: StoryEntry = {
-    ...entryData,
-    id: uuidv4(),
-    gameId,
-  };
-  await putItem(STORE_ENTRIES, entry);
-  return entry;
-};
+  advance: (current: StoryGameRecord) => StoryGameRecord,
+): Promise<StoryGameRecord> =>
+  withStores([STORE_GAMES, STORE_ENTRIES], 'readwrite', async (transaction) => {
+    const games = transaction.objectStore(STORE_GAMES);
+    const current: StoryGameRecord | undefined = await requestToPromise(
+      games.get(entryData.gameId),
+    );
+    if (current?.turnNumber !== entryData.turnNumber) {
+      throw new Error(`Turn ${entryData.turnNumber} of story ${entryData.gameId} is over`);
+    }
+    const next = { ...advance(current), updatedAt: new Date().toISOString() };
+    const entry: StoryEntry = { ...entryData, id: uuidv4() };
+    await requestToPromise(transaction.objectStore(STORE_ENTRIES).put(entry));
+    await requestToPromise(games.put(next));
+    return next;
+  });
 
 export const upsertGame = async (game: StoryGameRecord): Promise<void> => {
   await putItem(STORE_GAMES, game);

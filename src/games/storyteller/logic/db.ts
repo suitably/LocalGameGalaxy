@@ -23,6 +23,7 @@ const createUpgradeHandler = (event: IDBVersionChangeEvent) => {
 export const {
   openDatabase,
   withStore,
+  withStores,
   getAll,
   getByKey,
   putItem,
