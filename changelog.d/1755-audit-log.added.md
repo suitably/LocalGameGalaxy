@@ -1,0 +1,1 @@
+- **Audit log of the companion server** (#1755): pairing, API keys, library sharing, folder changes, deleted songs, tabletop games and table states, and rejected tokens each leave one `[Audit]` line with key name, key id and address, never a token.
