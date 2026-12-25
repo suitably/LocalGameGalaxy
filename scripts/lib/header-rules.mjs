@@ -4,18 +4,7 @@
  * ratchet, and a count of `IconButton`s without an accessible name.
  * Pure string functions so they can be unit-tested; the ratchet wiring lives in check-architecture.mjs.
  */
-
-/**
- * Blanks block comments (keeping line breaks) and whole-line `//` comments, so commented-out code
- * is never matched. Trailing `//` comments are left alone on purpose: `//` also occurs in URLs.
- * @param {string} src
- * @returns {string}
- */
-export function stripComments(src) {
-  return src
-    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
-    .replace(/^[ \t]*\/\/.*$/gm, '');
-}
+import { blankComments } from './import-specifiers.mjs';
 
 /** Files that define or consume `setHeaderHidden`, plus the single allowed caller. POSIX paths. */
 export const SET_HEADER_HIDDEN_ALLOWLIST = [
@@ -45,7 +34,7 @@ export function isSetHeaderHiddenAllowed(relPath) {
  * @returns {number[]} 1-based line numbers that name `setHeaderHidden`
  */
 export function findSetHeaderHiddenUses(source) {
-  const lines = stripComments(source).split('\n');
+  const lines = blankComments(source).split('\n');
   const hits = [];
   lines.forEach((line, i) => {
     if (/\bsetHeaderHidden\b/.test(line)) hits.push(i + 1);
@@ -60,7 +49,7 @@ export function findSetHeaderHiddenUses(source) {
  * @returns {number} number of AppBar imports
  */
 export function countAppBarImports(source) {
-  const code = stripComments(source);
+  const code = blankComments(source);
   let count = 0;
   for (const m of code.matchAll(
     /import\s+(?:type\s+)?([\w$]+\s*,?\s*)?(?:\{([^}]*)\})?\s*from\s*['"](@mui\/material(?:\/AppBar)?|@mui\/material\/index|@mui\/material\/esm\/AppBar|@mui\/material\/node\/AppBar)['"]/g,
@@ -94,7 +83,7 @@ const BACK_ICON_RE =
  * @returns {number}
  */
 export function countBackIconImports(source) {
-  const code = stripComments(source);
+  const code = blankComments(source);
   let count = 0;
   for (const m of code.matchAll(
     /import\s+(?:type\s+)?(?:[\w$]+\s*,?\s*)?(?:\{([^}]*)\})?\s*from\s*['"]@mui\/icons-material(?:\/([\w]+))?['"]/g,
@@ -200,7 +189,7 @@ const NAMING_ATTRIBUTE = /(?:^|\s)(?:aria-label|aria-labelledby|title)\s*=\s*(?:
  * @returns {number[]} 1-based line numbers of unnamed IconButtons
  */
 export function findUnlabeledIconButtons(source) {
-  const code = stripComments(source);
+  const code = blankComments(source);
   const tag = new RegExp(`<(?:${iconButtonNames(code).join('|')})(?=[\\s/>])`, 'g');
   const hits = [];
   for (const m of code.matchAll(tag)) {

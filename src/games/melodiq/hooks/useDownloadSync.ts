@@ -14,7 +14,8 @@ interface UseDownloadSyncProps {
   isClient: boolean;
   jobs: DownloadJob[];
   queue: QueueItem[];
-  refreshSongs: () => Promise<void>;
+  /** Reloads the library and hands back the server's songs; undefined when it did not answer. */
+  refreshSongs: () => Promise<SongMeta[] | undefined>;
   replaceItem: (id: string, song: SongMeta) => void;
   selectedSong?: SongMeta | null;
   onCurrentSongDownloaded: (realSong: SongMeta) => void;
@@ -87,14 +88,15 @@ export const useDownloadSync = (props: UseDownloadSyncProps) => {
       try {
         // Wait briefly for scan
         await new Promise((r) => setTimeout(r, 1000));
-        await refreshSongs();
+        const freshSongs = await refreshSongs();
 
         if (isClient) {
           finished.forEach((job) => lastProcessedJobs.current.add(job.jobId));
           return;
         }
 
-        const freshSongs = await melodiqFetch<SongMeta[]>('/api/songs?txt=0');
+        // No answer: the next job list tries again
+        if (!freshSongs) return;
         const failures: FailedDownload[] = [];
         for (const job of finished) {
           const realSong = findJobSong(freshSongs, job);
@@ -131,7 +133,8 @@ export const useDownloadSync = (props: UseDownloadSyncProps) => {
         const unknown = await Promise.all(missing.map(isUnknownJob));
         const lost = missing.filter((_, i) => unknown[i]);
         if (lost.length === 0) return;
-        const songs = await melodiqFetch<SongMeta[]>('/api/songs?txt=0');
+        const songs = await refreshSongs();
+        if (!songs) return;
         const failures: FailedDownload[] = [];
         const nowWaiting = waiting();
         for (const jobId of lost) {

@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 import type { ClientProfile } from './logic/clientProfile';
 import { DEFAULT_CLIENT_ROLE } from './logic/clientRoles';
+import type { MicrophoneFailure } from '../../modules/audio';
 import type { ClientRole } from './types';
 import { useMountedClientEngine } from './hooks/clientEngineStore';
 
@@ -29,6 +30,9 @@ export interface ClientEngineContextType {
    */
   micOff: boolean;
   setMicOff: (off: boolean) => void;
+  /** Why this phone's microphone did not open for the running song; null = no problem. */
+  micFailure: MicrophoneFailure | null;
+  retryMic: () => void;
   promptedSongId: string | null;
   setPromptedSongId: (id: string | null) => void;
   updateClientProfile: (updates: Partial<ClientProfile>) => void;
@@ -50,6 +54,8 @@ const DEFAULT_CLIENT_ENGINE: ClientEngineContextType = {
   setSinging: () => {},
   micOff: false,
   setMicOff: () => {},
+  micFailure: null,
+  retryMic: () => {},
   promptedSongId: null,
   setPromptedSongId: () => {},
   updateClientProfile: () => {},

@@ -36,14 +36,10 @@ export type HonoEnv = {
   };
 };
 
+/** Wiring of one app instance; the persisted settings live in `serverConfig` (`src/config.ts`). */
 export interface ServerConfig {
-  port: number;
-  token?: string;
   allowedOrigins?: string[];
-  enableTunnel?: boolean;
   activePlugins: string[];
-  musicDir?: string;
-  modelsDir?: string;
   /** Pairing code store; defaults to the process-wide one (tests inject their own). */
   pairingStore?: PairingStore;
   /** Library share store; defaults to the process-wide one (tests inject their own). */
@@ -104,7 +100,8 @@ export interface GalaxyPlugin {
   version: string;
   description?: string;
   init: (app: Hono<HonoEnv>, config: ServerConfig) => Promise<void> | void;
-  destroy?: () => Promise<void> | void;
+  /** Called when the server stops; synchronous, the process exits right after it. */
+  destroy?: () => void;
 }
 
 export interface RoomPeer {

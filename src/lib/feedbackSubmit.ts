@@ -1,7 +1,12 @@
 /** Feedback submission: Melodiq host relay, this device's PAT, or the Nexumia Server proxy. */
 import { getFeedbackRelay, hasFeedbackRelay, type FeedbackResult } from './feedbackRelay';
 import { createGitHubIssue, hasGitHubPAT, resolveGitHubConfig } from './github';
-import { getHelperToken, getHelperUrl, isHelperActive } from './companion/companionSettings';
+import {
+  getHelperToken,
+  getHelperUrl,
+  isHelperActive,
+  hasStoredServer,
+} from './companion/companionSettings';
 import type { ReportKind } from './feedbackReport';
 
 const KIND_LABELS: Record<ReportKind, string> = { problem: 'bug', idea: 'enhancement' };
@@ -13,7 +18,9 @@ const SERVER_TYPES: Record<ReportKind, string> = { problem: 'bug', idea: 'featur
  * The server switch is on by default, so only a stored server token says that one is paired.
  */
 export function canSendFeedback(): boolean {
-  return hasFeedbackRelay() || hasGitHubPAT() || (isHelperActive() && getHelperToken() !== '');
+  // the address default with a token somebody stored elsewhere is a guess, not a server
+  const paired = isHelperActive() && hasStoredServer() && getHelperToken() !== '';
+  return hasFeedbackRelay() || hasGitHubPAT() || paired;
 }
 
 /**

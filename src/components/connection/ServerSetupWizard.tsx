@@ -14,21 +14,20 @@ import AutoFixHighIcon from '@mui/icons-material/AutoFixHighRounded';
 import RefreshIcon from '@mui/icons-material/RefreshRounded';
 import DesktopWindowsIcon from '@mui/icons-material/DesktopWindowsRounded';
 import StorageIcon from '@mui/icons-material/StorageRounded';
-import CloudQueueIcon from '@mui/icons-material/CloudQueueRounded';
 import TerminalIcon from '@mui/icons-material/TerminalRounded';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMoreRounded';
 import ExpandLessIcon from '@mui/icons-material/ExpandLessRounded';
 import { useTranslation } from 'react-i18next';
+import { ReplaceConnectionDialog } from './setup/ReplaceConnectionDialog';
 import { SetupScanBanner } from './setup/SetupScanBanner';
 import { useServerAutoDetect } from './setup/useServerAutoDetect';
 import { SetupBinaryTab } from './setup/SetupBinaryTab';
 import { SetupDockerTab } from './setup/SetupDockerTab';
-import { SetupCloudflareTab } from './setup/SetupCloudflareTab';
 import { SetupOneLinerTab } from './setup/SetupOneLinerTab';
 import { setupCodeSx } from './setup/setupCodeSx';
 import { settingsCardSx } from '../settings/settingsStyles';
 
-type WizardTab = 'binary' | 'docker' | 'cloudflare' | 'terminal';
+type WizardTab = 'binary' | 'docker' | 'terminal';
 
 export interface ServerSetupWizardProps {
   isDialog?: boolean;
@@ -48,6 +47,7 @@ export const ServerSetupWizard: React.FC<ServerSetupWizardProps> = ({ isDialog =
     checkLocalhost,
     autoConnect,
     downloadConfigFile,
+    replace,
   } = useServerAutoDetect();
 
   return (
@@ -135,7 +135,7 @@ export const ServerSetupWizard: React.FC<ServerSetupWizardProps> = ({ isDialog =
             mb: 2.5,
             borderBottom: 1,
             borderColor: 'divider',
-            '.MuiTab-root': { textTransform: 'none', fontWeight: 'bold', fontSize: '0.95rem' },
+            '.MuiTab-root': { textTransform: 'none', fontWeight: 'bold', fontSize: '0.875rem' },
           }}
         >
           <Tab
@@ -149,12 +149,6 @@ export const ServerSetupWizard: React.FC<ServerSetupWizardProps> = ({ isDialog =
             iconPosition="start"
             label={t('server.setup.tabs.docker')}
             value="docker"
-          />
-          <Tab
-            icon={<CloudQueueIcon fontSize="small" />}
-            iconPosition="start"
-            label={t('server.setup.tabs.cloudflare')}
-            value="cloudflare"
           />
           <Tab
             icon={<TerminalIcon fontSize="small" />}
@@ -171,9 +165,9 @@ export const ServerSetupWizard: React.FC<ServerSetupWizardProps> = ({ isDialog =
           <SetupBinaryTab os={os} downloadConfigFile={downloadConfigFile} />
         )}
         {activeTab === 'docker' && <SetupDockerTab token={token} />}
-        {activeTab === 'cloudflare' && <SetupCloudflareTab />}
         {activeTab === 'terminal' && <SetupOneLinerTab token={token} />}
       </Collapse>
+      <ReplaceConnectionDialog guard={replace} />
     </Paper>
   );
 };

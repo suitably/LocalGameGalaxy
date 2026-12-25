@@ -5,6 +5,44 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import tseslint from 'typescript-eslint';
 import { defineConfig, globalIgnores } from 'eslint/config';
 
+const nativeDialogGlobals = [
+  {
+    name: 'confirm',
+    message:
+      'Use ConfirmDialog (src/components/common/ConfirmDialog) or MUI Dialog instead of native window.confirm.',
+  },
+  {
+    name: 'prompt',
+    message: 'Use custom MUI Dialog instead of native window.prompt.',
+  },
+  {
+    name: 'alert',
+    message: 'Use MUI Snackbar or Dialog instead of native window.alert.',
+  },
+];
+
+const nativeDialogProperties = [
+  {
+    object: 'window',
+    property: 'confirm',
+    message:
+      'Use ConfirmDialog (src/components/common/ConfirmDialog) or MUI Dialog instead of native window.confirm.',
+  },
+  {
+    object: 'window',
+    property: 'prompt',
+    message: 'Use custom MUI Dialog instead of native window.prompt.',
+  },
+  {
+    object: 'window',
+    property: 'alert',
+    message: 'Use MUI Snackbar or Dialog instead of native window.alert.',
+  },
+];
+
+const RAW_STORAGE_MESSAGE =
+  'Use storage / sessionStorageSafe from src/lib/storage instead of the raw Web Storage API.';
+
 const sharedRules = {
   '@typescript-eslint/no-explicit-any': 'warn',
   'no-empty': 'warn',
@@ -14,41 +52,8 @@ const sharedRules = {
   'no-useless-escape': 'warn',
   'prefer-const': 'warn',
   'no-alert': 'error',
-  'no-restricted-globals': [
-    'error',
-    {
-      name: 'confirm',
-      message:
-        'Use ConfirmDialog (src/components/common/ConfirmDialog) or MUI Dialog instead of native window.confirm.',
-    },
-    {
-      name: 'prompt',
-      message: 'Use custom MUI Dialog instead of native window.prompt.',
-    },
-    {
-      name: 'alert',
-      message: 'Use MUI Snackbar or Dialog instead of native window.alert.',
-    },
-  ],
-  'no-restricted-properties': [
-    'error',
-    {
-      object: 'window',
-      property: 'confirm',
-      message:
-        'Use ConfirmDialog (src/components/common/ConfirmDialog) or MUI Dialog instead of native window.confirm.',
-    },
-    {
-      object: 'window',
-      property: 'prompt',
-      message: 'Use custom MUI Dialog instead of native window.prompt.',
-    },
-    {
-      object: 'window',
-      property: 'alert',
-      message: 'Use MUI Snackbar or Dialog instead of native window.alert.',
-    },
-  ],
+  'no-restricted-globals': ['error', ...nativeDialogGlobals],
+  'no-restricted-properties': ['error', ...nativeDialogProperties],
   'max-lines': ['warn', { max: 300, skipBlankLines: true, skipComments: true }],
   'no-restricted-imports': [
     'error',
@@ -163,6 +168,36 @@ export default defineConfig([
   {
     files: ['public/sw-push.js'],
     languageOptions: { globals: globals.serviceworker, sourceType: 'script' },
+  },
+  {
+    // Storage goes through src/lib/storage.ts (AGENTS.md §4): no raw access in production source.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: [
+      'src/lib/storage.ts',
+      'src/lib/storageCore.ts',
+      'src/**/*.{test,spec}.{ts,tsx}',
+      'src/**/__tests__/**',
+      'src/**/testing/**',
+    ],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...nativeDialogGlobals,
+        { name: 'localStorage', message: RAW_STORAGE_MESSAGE },
+        { name: 'sessionStorage', message: RAW_STORAGE_MESSAGE },
+      ],
+      'no-restricted-properties': [
+        'error',
+        ...nativeDialogProperties,
+        ...['window', 'globalThis', 'self'].flatMap((object) =>
+          ['localStorage', 'sessionStorage'].map((property) => ({
+            object,
+            property,
+            message: RAW_STORAGE_MESSAGE,
+          })),
+        ),
+      ],
+    },
   },
   {
     // Production source goes through src/lib/logger.ts; tests and the logger itself may use the console.

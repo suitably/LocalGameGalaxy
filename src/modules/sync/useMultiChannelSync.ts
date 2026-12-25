@@ -87,9 +87,10 @@ export class MultiChannelSyncCoordinator<T> {
     }
 
     if (mailbox) {
-      this.unsubscribeMqtt = mailbox.subscribe(channelId, (payload) => {
-        void this.options.onMessage(payload, 'mqtt');
-      });
+      // Returned, not dropped: the mailbox passes the next message on when this one is handled.
+      this.unsubscribeMqtt = mailbox.subscribe(channelId, (payload) =>
+        this.options.onMessage(payload, 'mqtt'),
+      );
     }
   }
 

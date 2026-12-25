@@ -1,3 +1,9 @@
+---
+type: Issue Specification
+title: 'Issue 358: i18n zero parity gaps'
+status: deprecated
+---
+
 ## Context & Problem
 
 `check:hygiene` reports a warning: `⚠ i18n: 23 known parity gap(s) in baseline`.

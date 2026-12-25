@@ -1,0 +1,1 @@
+- **Companion server: stops within two seconds** (#1529): `docker stop` no longer waits for the kill timeout, the job queues are saved, and cloudflared, yt-dlp and audio-separator end with the server instead of running on beside the next one.

@@ -1,0 +1,108 @@
+#!/usr/bin/env node
+/**
+ * Smoke test of the production build in a real browser; CI job `e2e-smoke`.
+ *
+ *   npm run build && npx playwright install chromium && npm run e2e:smoke
+ *
+ * Serves `dist/` with `vite preview`, checks the hub, plays one move of a local game, then goes
+ * offline and loads that game and one never opened before from the service worker's precache.
+ */
+import { createRequire } from 'node:module';
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const PORT = 4975;
+const URL_BASE = `http://localhost:${PORT}`;
+const TIMEOUT = 30_000;
+/** One tile of every area: a missing one means the catalogue did not reach the hub. */
+const TILES = ['Party room', 'Melodiq', 'Game Table', 'Five Dice', 'Sudoku', 'Dart Checker'];
+
+let failed = 0;
+function record(name, ok, note = '') {
+  if (!ok) failed++;
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${note ? ` - ${note}` : ''}`);
+}
+
+const answers = () =>
+  fetch(URL_BASE).then(
+    () => true,
+    () => false,
+  );
+
+async function startPreview() {
+  if (await answers()) throw new Error(`${URL_BASE} is in use; stop what runs there`);
+  const vite = path.join(ROOT, 'node_modules/vite/bin/vite.js');
+  const child = spawn(process.execPath, [vite, 'preview', '--port', String(PORT), '--strictPort'], {
+    cwd: ROOT,
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
+  const end = Date.now() + TIMEOUT;
+  while (!(await answers())) {
+    if (Date.now() > end || child.exitCode !== null) {
+      child.kill();
+      throw new Error('vite preview did not start');
+    }
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  return child;
+}
+
+const shows = (locator) =>
+  locator.waitFor({ timeout: TIMEOUT }).then(
+    () => true,
+    () => false,
+  );
+
+async function smoke(browser) {
+  const context = await browser.newContext({ locale: 'en-US' });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const tile = (name) => page.getByRole('heading', { name, exact: true }).first();
+  const roll = (count) => page.getByRole('button', { name: new RegExp(`Roll.*${count}/3`) });
+
+  await page.goto(URL_BASE);
+  for (const name of TILES) record(`hub: tile "${name}"`, await shows(tile(name)));
+
+  await tile('Five Dice').click();
+  await roll(0).click();
+  record('game: a roll counts', await shows(roll(1)));
+
+  // `ready` resolves with an active worker, so the precache is complete.
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+
+  await page.reload();
+  record('offline: the open game reloads with its roll', await shows(roll(1)));
+
+  await page.goto(`${URL_BASE}/games/sudoku`);
+  record(
+    'offline: a game not opened before loads',
+    await shows(page.getByLabel(/^Row 9, column 9,/)),
+  );
+
+  record('no uncaught page errors', errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+
+async function main() {
+  const { chromium } = require('playwright');
+  let preview;
+  let browser;
+  try {
+    preview = await startPreview();
+    browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
+    await smoke(browser);
+  } catch (error) {
+    record('harness', false, error.message);
+  } finally {
+    await browser?.close();
+    preview?.kill();
+  }
+  process.exit(failed ? 1 : 0);
+}
+
+main();
