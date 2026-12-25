@@ -1,7 +1,8 @@
 /** The stored stories on a (fake) IndexedDB with the real schema and indexes (#1604). */
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearStore, getAll, STORE_ENTRIES, STORE_GAMES } from './db';
+import { requestToPromise } from '../../../modules/async-game';
+import { getAll, STORE_ENTRIES, STORE_GAMES } from './db';
 import { DEFAULT_MODIFIER_SETTINGS } from './modifiers';
 import {
   createStoryGame,
@@ -30,8 +31,14 @@ const entry = (gameId: string, turnNumber: number): StoryEntry => ({
 });
 
 beforeEach(async () => {
-  await clearStore(STORE_GAMES);
-  await clearStore(STORE_ENTRIES);
+  await listStoryGames(); // creates the database
+  const db = await requestToPromise(indexedDB.open('storyteller-local'));
+  const { objectStoreNames } = db;
+  const transaction = db.transaction(objectStoreNames, 'readwrite');
+  for (const name of objectStoreNames) {
+    await requestToPromise(transaction.objectStore(name).clear());
+  }
+  db.close();
 });
 
 describe('createStoryGame', () => {
