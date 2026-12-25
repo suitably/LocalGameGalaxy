@@ -21,7 +21,9 @@ export function stripComments(src) {
 export const SET_HEADER_HIDDEN_ALLOWLIST = [
   // The only running-game exception (maintainer decision 2026-11-16): fullscreen immersive stage.
   'src/games/melodiq-notes/stage/useImmersive.ts',
-  // Definition and composite re-export of the setter.
+  // Definition, types and composite re-export of the setter.
+  'src/context/headerLayoutContextCore.ts',
+  'src/context/layoutContextCore.ts',
   'src/context/HeaderLayoutContext.tsx',
   'src/context/LayoutContext.tsx',
 ];
@@ -37,14 +39,16 @@ export function isSetHeaderHiddenAllowed(relPath) {
 }
 
 /**
+ * Every mention counts, not only a call: `{ setHeaderHidden: hide }`, `const f = x.setHeaderHidden`
+ * and `x['setHeaderHidden']` would otherwise pass under another name.
  * @param {string} source
- * @returns {number[]} 1-based line numbers that call `setHeaderHidden(`
+ * @returns {number[]} 1-based line numbers that name `setHeaderHidden`
  */
-export function findSetHeaderHiddenCalls(source) {
+export function findSetHeaderHiddenUses(source) {
   const lines = stripComments(source).split('\n');
   const hits = [];
   lines.forEach((line, i) => {
-    if (/\bsetHeaderHidden\s*\??\.?\(/.test(line)) hits.push(i + 1);
+    if (/\bsetHeaderHidden\b/.test(line)) hits.push(i + 1);
   });
   return hits;
 }
