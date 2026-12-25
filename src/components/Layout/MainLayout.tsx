@@ -25,6 +25,7 @@ export const MainLayout: React.FC = () => {
   return (
     <BackgroundPlayerProvider>
       <Box
+        data-print-flow
         sx={{
           display: 'flex',
           flexDirection: 'column',
@@ -69,6 +70,7 @@ export const MainLayout: React.FC = () => {
           component="main"
           id="main-content"
           tabIndex={-1}
+          data-print-flow
           sx={{
             flex: 1,
             minHeight: 0,
@@ -80,11 +82,15 @@ export const MainLayout: React.FC = () => {
         >
           <KeepAliveGames />
           {isKeptGame ? null : isGame ? (
-            <Box sx={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+            <Box
+              data-print-flow
+              sx={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
+            >
               <Outlet />
             </Box>
           ) : (
             <Box
+              data-print-flow
               sx={{
                 flex: 1,
                 overflowY: 'auto',

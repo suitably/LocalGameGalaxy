@@ -23,6 +23,7 @@ const KeptGame: React.FC<{ game: GameDefinition }> = ({ game }) => {
     <RouteActiveContext.Provider value={active}>
       <Box
         aria-hidden={!active}
+        data-print-flow
         sx={{
           display: active ? 'flex' : 'none',
           flex: 1,

@@ -51,3 +51,67 @@ a,
     scroll-behavior: auto !important;
   }
 }
+
+/*
+ * Printing (docs/tech/styling.md §8). On screen the page is one viewport high and its boxes scroll;
+ * on paper it flows over as many sheets as it needs. Boxes of the frame carry `data-print-flow`.
+ * `ColorModeProvider` switches to the light colours while printing.
+ */
+@media print {
+  html,
+  body,
+  #root,
+  [data-print-flow]:not([aria-hidden='true']) {
+    display: block !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  html,
+  body {
+    background-color: #fff;
+    color: #000;
+  }
+
+  /* No card is cut in half by the edge of a sheet. */
+  .MuiCard-root,
+  tr {
+    break-inside: avoid;
+  }
+
+  :is(h1, h2, h3, h4, h5, h6) {
+    break-after: avoid;
+  }
+
+  .MuiAppBar-root,
+  .MuiBackdrop-root,
+  .MuiDialogActions-root,
+  .MuiFab-root,
+  .MuiSnackbar-root {
+    display: none !important;
+  }
+
+  /* An open dialog or sheet is what gets printed, not the page behind it. */
+  body:has(> .MuiDialog-root, > .MuiDrawer-root) > :is(#root, .MuiModal-root[aria-hidden='true']) {
+    display: none !important;
+  }
+
+  .MuiDialog-root,
+  .MuiDialog-container,
+  .MuiDialog-paper,
+  .MuiDialogContent-root,
+  .MuiDrawer-root,
+  .MuiDrawer-paper {
+    position: static !important;
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+}
