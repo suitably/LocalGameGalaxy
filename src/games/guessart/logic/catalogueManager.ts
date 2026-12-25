@@ -1,6 +1,6 @@
 import { STORE_CATALOGUES, STORE_METADATA, clearStore, getByKey, putItem } from './db';
 import { DEFAULT_CATEGORIES, DEFAULT_WORDS } from './lexicon';
-import { normalizeLanguageCode } from './hintResolver';
+import { normalizeLanguageCode, shortLanguageCode } from './hintResolver';
 import { resolveGitHubConfig, createGitHubPR } from '../../../lib/github';
 import type {
   CatalogueDiffSummary,
@@ -118,15 +118,15 @@ export const listWordsForCategory = async (
 };
 
 export const getCategoryName = (category: CategoryItem, lang: string): string => {
-  const normalized = normalizeLanguageCode(lang);
-  const translation = category.translations?.find((t) => t.languageCode === normalized);
+  const language = shortLanguageCode(lang);
+  const translation = category.translations?.find((t) => t.languageCode === language);
   return translation?.name || category.name || String(category.id);
 };
 
 export const getWordDisplay = (word: WordItem, lang: string): string => {
-  const normalized = normalizeLanguageCode(lang);
-  if (word.translations && word.translations[normalized]?.canonical) {
-    return word.translations[normalized].canonical;
+  const language = shortLanguageCode(lang);
+  if (word.translations && word.translations[language]?.canonical) {
+    return word.translations[language].canonical;
   }
   if (word.translations) {
     const firstTranslation = Object.values(word.translations)[0];

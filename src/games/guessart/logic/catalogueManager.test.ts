@@ -138,9 +138,10 @@ describe('display helpers', () => {
     expect(getCategoryName({ id: 'x', name: '' } as CategoryItem, 'fr')).toBe('x');
   });
 
-  // Suspected bug: only trim+lowercase is applied, so a regional code such as 'en-US' misses the
-  // 'en' translation and falls back to the plain name (the engine uses shortLanguageCode instead).
-  it.todo('getCategoryName resolves regional language codes such as en-US to en');
+  it('resolves regional language codes such as en-US to their language', () => {
+    expect(getCategoryName(cat, 'en-US')).toBe('Animals');
+    expect(getCategoryName(cat, ' DE-de ')).toBe('Tiere');
+  });
 
   it('getWordDisplay prefers the language, then any translation, then the base word', () => {
     const w = word('w', {
@@ -151,6 +152,7 @@ describe('display helpers', () => {
       },
     });
     expect(getWordDisplay(w, 'de')).toBe('Hund');
+    expect(getWordDisplay(w, ' DE-de ')).toBe('Hund');
     expect(getWordDisplay(w, 'fr')).toBe('Dog');
     expect(getWordDisplay(word('b', { word: 'Base' }), 'de')).toBe('Base');
     expect(getWordDisplay(word('e', { word: '' }), 'de')).toBe('???');
