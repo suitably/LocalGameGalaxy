@@ -55,7 +55,7 @@ src/
 ├── modules/         # shared cross-game modules (§3.2)
 └── types/
 server/              # optional companion server (separate npm package, Hono)
-├── src/index.ts     # Node entry; src/worker.ts = Workers entry
+├── src/index.ts     # Node entry
 ├── src/core/        # app.ts (CORS, PNA, /health, /api/info), pluginLoader.ts, tunnel.ts, types.ts
 ├── src/plugins/     # melodiq/, notes/, relay/, tabletop/
 └── cloudflare-push-relay/   # separate Cloudflare Worker for Web Push + ntfy fan-out
@@ -193,7 +193,7 @@ Each `XContext.tsx` exports only its provider component; the context object, hoo
 
 ### 3.6 Companion server (`server/`, optional)
 
-- **Hono** on `@hono/node-server` (`server/src/index.ts`); a Workers entry exists in `server/src/worker.ts`.
+- **Hono** on `@hono/node-server` (`server/src/index.ts`). It needs Node (file system, child processes, timers at start) and does not run on Cloudflare Workers; an entry for them never built and was removed (#1517).
 - Plugins loaded from env `PLUGINS` (default `relay,melodiq,tabletop,notes,drawpot`):
   - `melodiq` — song scan of configured directories (a song folder is the only store for Melodiq and Melodiq Notes, #568: karaoke `.txt` and mix, sheet music with `<score>.marks.json`, Notes recordings, `song.json`; songs without `.txt` are listed with `GET /api/songs?all=1`; `routes/songFiles.ts` for new songs, uploads, labels and marks; [song-pipeline §4](song-pipeline.md#4-sheet-music-for-melodiq-notes)), HTTP 206 media streaming (`/media`), USDB search/download jobs, `yt-dlp`, stem separation and lyric alignment jobs, song library (favourites and playlists per API user, `melodiq-library.json`, #636), config/API-key management. Auth middleware `core/auth.ts` (`requireAuth`, `requireMasterToken`, `getRequestToken`).
   - `relay` — in-memory HTTP room relay (`/api/relay/rooms/*`, rooms expire after 4 h idle). It is **not** the WebRTC tracker.

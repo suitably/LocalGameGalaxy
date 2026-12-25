@@ -2766,7 +2766,6 @@
       "tabs": {
         "binary": "Desktop app / binary",
         "docker": "Docker Compose",
-        "cloudflare": "Cloudflare 24/7",
         "terminal": "1-line terminal"
       },
       "token_notice": "Your master security token:",
@@ -2782,12 +2781,6 @@
       "script_or": "{{script}} (or {{other}})",
       "step_3_title": "3. Auto-Pairing",
       "step_3_desc": "On first start the server opens this app with a one-time pairing link; confirm it and URL and key are saved. Later starts print the link in the console. With the downloaded config.json the app connects to localhost:3000 directly.",
-      "cloudflare": {
-        "title": "Free 24/7 cloud server",
-        "desc": "Host your own relay server for free on Cloudflare Workers. Perfect for remote games with friends without keeping a PC running.",
-        "deploy_button": "Deploy to Cloudflare Workers",
-        "cli_title": "Or deploy via Wrangler CLI from the server/ directory:"
-      },
       "terminal": {
         "desc": "Run this 1-line command in your terminal to automatically download, configure, and start the server:",
         "bash_tab": "Linux / macOS (Bash)",
