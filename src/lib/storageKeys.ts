@@ -286,5 +286,6 @@ export const STORAGE_PREFIXES = {
   STORYTELLER_LOCAL_PLAYERS: 'storyteller_local_players_',
   WEBRTC_TRACKER_URLS: '_tracker_urls',
   WEBRTC_TRACKER_PREF: '_tracker_preferences',
-  WEBRTC_ACTIVE_PEERS: '_active_peer_ids',
+  /** Peer ids of every connection, stored until #1458; `WebRTCHostProvider` removes it. */
+  WEBRTC_ACTIVE_PEERS_LEGACY: '_active_peer_ids',
 } as const;

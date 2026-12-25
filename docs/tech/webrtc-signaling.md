@@ -112,6 +112,7 @@ Local WebRTC connections can drop due to phone sleep states, network switches, o
 - **Back in the foreground / back online**: on `visibilitychange` (visible) and `online`, a phone that is not connected starts a fresh search at once, unless one started less than 5 s ago. Timers are paused in the background and dead tracker sockets retry only after a long backoff.
 - **Heartbeat**: the host pings every connected phone every `PING_INTERVAL_MS` (5 s) and the phone answers with `pong`; both sides check every second. A peer silent for `PEER_TIMEOUT_MS` (15 s) is dropped by the host (`removePeer`), and a phone that gets no ping for that long destroys its peer and takes the auto-reconnect path, so a closed tab leaves the roster within about 16 s. Timing and message types: `src/lib/webrtc/heartbeat.ts`; ping/pong never reach game message handlers.
 - **Stale State Recovery**: If a client reconnects using an identical `deviceId`, the host matches it to the existing player record and updates the session references rather than instantiating a new player slot.
+- **Who takes part** (`src/lib/webrtc/logic/hostPeers.ts`, #1458): `WebRTCHostProvider` lists a phone in `activePeers` once its connection opened or it identified itself, unless it was switched off (`togglePeerActive`, message `roster.toggle`). Switched off is kept by device id, so the phone stays off when it reconnects, and ends when the manager stops. Nothing of it is stored: peer ids are random per connection.
 
 ---
 
