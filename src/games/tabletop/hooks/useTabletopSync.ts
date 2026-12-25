@@ -23,7 +23,7 @@ import {
 } from '../logic/syncProtocol';
 import { diffGame } from '../logic/stateDelta';
 import { authorizeSeatIntent } from '../logic/intentAuthorization';
-import { usesPlayerLock } from '../logic/playerLocks';
+import { HeldDrags } from '../logic/heldDrags';
 import { prepareHostAction } from '../logic/hostActions';
 import { PrivateHandChannel } from '../logic/privateHandChannel';
 import type { TabletopGameDefinition } from '../logic/types';
@@ -94,6 +94,8 @@ export function useTabletopSync({
   /** The role can change with the room's host (`useTableHost`). */
   const wasHostRef = useRef(isHost);
   const [hands] = useState(() => new PrivateHandChannel());
+  /** Host: running drags of every device. Others: the own one. */
+  const [drags] = useState(() => new HeldDrags());
   /** Sealing is async; one queue keeps sends and applies in sequence order. */
   const queueRef = useRef<Promise<void>>(Promise.resolve());
   const enqueue = useCallback((task: () => Promise<void>) => {
@@ -160,8 +162,13 @@ export function useTabletopSync({
 
       switch (action.type) {
         case 'INTENT': {
-          const from = isHost ? sender(action) : null;
-          if (from && acceptIntent(action.action, from, gameRef.current)) {
+          if (!isHost) break;
+          const from = {
+            ...sender(action),
+            continuesDrag: drags.continues(envelope.senderId, action.action),
+          };
+          if (acceptIntent(action.action, from, gameRef.current)) {
+            drags.note(envelope.senderId, action.action, gameRef.current.widgets);
             dispatch(prepareHostAction(action.action, gameRef.current, from.seat));
           }
           break;
@@ -241,6 +248,7 @@ export function useTabletopSync({
       onReturnToLobby,
       enqueue,
       hands,
+      drags,
       seat,
       resync,
       requestSnapshot,
@@ -312,15 +320,22 @@ export function useTabletopSync({
   const syncedDispatch = useCallback<React.Dispatch<TabletopAction>>(
     (action) => {
       if (spectator && isSyncedIntent(action)) return;
-      // The host would reject it (#926); applying it here would only show a move that never happened.
-      if (roomId && !isHost && usesPlayerLock(action, gameRef.current)) return;
+      // Which seat chip is chosen is a view choice of this device; the host never takes it.
+      const isIntent = isSyncedIntent(action) && action.type !== 'SELECT_SEAT';
+      // The same check as the host's: applying what it rejects would only show a move that never
+      // happened, and no delta would take it back.
+      if (roomId && !isHost && isIntent) {
+        const me = { spectator, seat, continuesDrag: drags.continues(senderId, action) };
+        if (!acceptIntent(action, me, gameRef.current)) return;
+      }
+      if (roomId && isIntent) drags.note(senderId, action, gameRef.current.widgets);
       // The host (and a device without room) decides random results itself (ADR-0005).
       dispatch(
         (isHost || !roomId) && isSyncedIntent(action)
           ? prepareHostAction(action, gameRef.current, seat ?? undefined)
           : action,
       );
-      if (roomId && !isHost && isSyncedIntent(action)) {
+      if (roomId && !isHost && isIntent) {
         broadcastAction({
           type: 'INTENT',
           action,
@@ -330,7 +345,7 @@ export function useTabletopSync({
         });
       }
     },
-    [dispatch, roomId, isHost, broadcastAction, spectator, seat],
+    [dispatch, roomId, isHost, broadcastAction, spectator, seat, drags, senderId],
   );
 
   return { broadcastAction, syncedDispatch, senderId };
