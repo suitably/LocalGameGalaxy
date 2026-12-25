@@ -112,14 +112,12 @@ export function getDartsResult(state: DartsState): DartsResult {
     : { status: 'draw', playerIds: leaders };
 }
 
-export function createInitialState(saved: PersistedState | null): DartsState {
+/** `names` are the players of a new game; the caller localizes them. */
+export function createInitialState(saved: PersistedState | null, names: string[]): DartsState {
   return (
     saved ?? {
       settings: { mode: '501', doubleOut: true },
-      players: [
-        { id: '1', name: 'Player 1' },
-        { id: '2', name: 'Player 2' },
-      ],
+      players: names.map((name, i) => ({ id: String(i + 1), name })),
       turns: [],
       currentPlayerIndex: 0,
       currentTurnThrows: [],

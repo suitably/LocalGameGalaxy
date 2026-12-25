@@ -16,7 +16,7 @@ const t = (value: DartThrow['value'], multiplier: DartThrow['multiplier'] = 1): 
 });
 
 function start(mode: GameMode, doubleOut = true): DartsState {
-  const s = createInitialState(null);
+  const s = createInitialState(null, ['Player 1', 'Player 2']);
   return { ...s, settings: { mode, doubleOut } };
 }
 

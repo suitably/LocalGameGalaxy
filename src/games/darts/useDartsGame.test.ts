@@ -159,7 +159,9 @@ describe('Darts Game Logic', () => {
 
     it('returns null if settings or players are missing or empty', () => {
       expect(parseDartsState({})).toBeNull();
-      expect(parseDartsState({ settings: { mode: '501', doubleOut: true }, players: [] })).toBeNull();
+      expect(
+        parseDartsState({ settings: { mode: '501', doubleOut: true }, players: [] }),
+      ).toBeNull();
     });
 
     it('parses valid persisted state cleanly with default fallbacks for missing arrays', () => {
