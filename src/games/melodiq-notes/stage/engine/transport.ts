@@ -54,6 +54,13 @@ function jumpStage(e: StageEngine, place: () => void) {
 /** Whether a note of the run was judged yet: from then on, a jump or a new mode or speed makes it partial. */
 export const runBegun = (e: StageEngine) => e.players.some((p) => p.stats.judged > 0);
 
+/** Ends the loop: the song starts over at the count-in, unless a run is under way (#1621). */
+export function leaveLoop(e: StageEngine) {
+  const looped = !!e.loop;
+  e.loop = null;
+  if (looped && e.state !== 'playing' && !runBegun(e)) e.reset();
+}
+
 /** Moves the playhead to `beat`; a loop the target lies outside of ends. */
 export function seekStage(e: StageEngine, beat: number, loopLeadBeats: number) {
   const song = e.song;

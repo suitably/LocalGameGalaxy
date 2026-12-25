@@ -1,79 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  concat,
-  encryptForSubscription,
-  fromBase64Url,
-  hkdf,
-  toBase64Url,
-  vapidAuthorization,
-} from '../../../cloudflare/webPush';
+import { encryptForSubscription, vapidAuthorization } from '../../../cloudflare/webPush';
 import { handlePush, isPushServiceHost, parseSendRequest } from '../../../cloudflare/webPushSend';
-
-const utf8 = (s: string) => new TextEncoder().encode(s);
-
-/** A browser-side subscription: its ECDH key pair and auth secret. */
-async function makeReceiver() {
-  const pair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, [
-    'deriveBits',
-  ]);
-  const publicKey = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey));
-  const auth = crypto.getRandomValues(new Uint8Array(16));
-  return {
-    pair,
-    publicKey,
-    auth,
-    target: {
-      endpoint: 'https://fcm.googleapis.com/fcm/send/abc',
-      keys: { p256dh: toBase64Url(publicKey), auth: toBase64Url(auth) },
-    },
-  };
-}
-
-/** Decrypts like the browser's push stack does (RFC 8291, receiver side). */
-async function decrypt(body: Uint8Array, receiver: Awaited<ReturnType<typeof makeReceiver>>) {
-  const salt = body.slice(0, 16);
-  const idLength = body[20];
-  const senderKey = body.slice(21, 21 + idLength);
-  const ciphertext = body.slice(21 + idLength);
-  const sender = await crypto.subtle.importKey(
-    'raw',
-    senderKey,
-    { name: 'ECDH', namedCurve: 'P-256' },
-    false,
-    [],
-  );
-  const shared = new Uint8Array(
-    await crypto.subtle.deriveBits({ name: 'ECDH', public: sender }, receiver.pair.privateKey, 256),
-  );
-  const ikm = await hkdf(
-    receiver.auth,
-    shared,
-    concat(utf8('WebPush: info\0'), receiver.publicKey, senderKey),
-    32,
-  );
-  const cek = await hkdf(salt, ikm, utf8('Content-Encoding: aes128gcm\0'), 16);
-  const nonce = await hkdf(salt, ikm, utf8('Content-Encoding: nonce\0'), 12);
-  const key = await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['decrypt']);
-  const plain = new Uint8Array(
-    await crypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce }, key, ciphertext),
-  );
-  expect(plain[plain.length - 1]).toBe(2);
-  expect([...body.slice(16, 20)]).toEqual([0, 0, 0x10, 0]);
-  return new TextDecoder().decode(plain.slice(0, -1));
-}
-
-async function makeVapid() {
-  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
-    'sign',
-    'verify',
-  ]);
-  const raw = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey));
-  const jwk = await crypto.subtle.exportKey('jwk', pair.privateKey);
-  return {
-    pair,
-    keys: { publicKey: toBase64Url(raw), privateKey: jwk.d!, subject: 'https://nexumia.de' },
-  };
-}
+import { decrypt, makeReceiver, makeVapid, readVapidHeader } from './webPush.testUtils';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -87,18 +15,10 @@ describe('web push crypto (cloudflare/webPush.ts)', () => {
   it('signs a VAPID token the public key verifies, for the push service origin', async () => {
     const vapid = await makeVapid();
     const header = await vapidAuthorization('https://fcm.googleapis.com', vapid.keys);
-    const [, token, key] = /^vapid t=([^,]+), k=(.+)$/.exec(header)!;
-    expect(key).toBe(vapid.keys.publicKey);
-    const [h, c, sig] = token.split('.');
-    const claims = JSON.parse(new TextDecoder().decode(fromBase64Url(c)));
-    expect(claims).toMatchObject({ aud: 'https://fcm.googleapis.com', sub: 'https://nexumia.de' });
-    const ok = await crypto.subtle.verify(
-      { name: 'ECDSA', hash: 'SHA-256' },
-      vapid.pair.publicKey,
-      fromBase64Url(sig),
-      utf8(`${h}.${c}`),
-    );
-    expect(ok).toBe(true);
+    expect(await readVapidHeader(header, vapid)).toMatchObject({
+      aud: 'https://fcm.googleapis.com',
+      sub: 'https://nexumia.de',
+    });
   });
 });
 
@@ -135,6 +55,18 @@ describe('web push sender (cloudflare/webPushSend.ts)', () => {
     expect(at({ body: 'x'.repeat(301) })).toBeNull();
     expect(at({ url: 'https://phishing.example.com/' })).toBeNull();
     expect(at({ url: '/#/games/storyteller' })?.payload.url).toBe(`${site}/#/games/storyteller`);
+  });
+
+  it('keeps an icon of this site and drops one from any other host', () => {
+    const icon = (value: unknown) =>
+      parseSendRequest({ ...valid, icon: value }, site)?.payload.icon;
+    expect(icon('/pwa/icon_full.png')).toBe(`${site}/pwa/icon_full.png`);
+    expect(icon(`${site}/pwa/icon_full.png`)).toBe(`${site}/pwa/icon_full.png`);
+    const foreign = ['//example.org/x.png', '/\\example.org/x.png', 'https://example.org/x.png'];
+    for (const value of [...foreign, 'data:image/png;base64,AA', 'https://', 5, undefined])
+      expect(icon(value)).toBeUndefined();
+    // Its path alone would be read as another host.
+    expect(icon('/.//example.org/x.png')).toBe(`${site}//example.org/x.png`);
   });
 
   it('is off without VAPID keys', async () => {

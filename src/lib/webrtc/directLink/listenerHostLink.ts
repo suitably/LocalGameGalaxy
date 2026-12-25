@@ -23,6 +23,8 @@ export interface SocketLike {
 export type ListenerHostState = 'idle' | 'connecting' | 'open' | 'waiting' | 'closed';
 
 const LISTENER_RETRY_MS = [500, 1000, 2000, 5000];
+/** After this many failures in a row the listener may have a new address: a restart changes it. */
+const ASK_URL_AFTER_FAILURES = 3;
 
 export interface ListenerHostLinkOptions {
   /** `controlUrl` of `GET /api/room-listener`; holds the host token. */
@@ -30,6 +32,8 @@ export interface ListenerHostLinkOptions {
   /** Decides about a guest: its device id to admit it, null to reject it. May be async. */
   admit: (hello: unknown) => string | null | Promise<string | null>;
   createSocket?: (url: string) => SocketLike;
+  /** Asks where the listener is now; null keeps the known `controlUrl`. */
+  findControlUrl?: () => Promise<string | null>;
   retryMs?: number[];
 }
 
@@ -83,13 +87,16 @@ export class ListenerHostLink {
   private readonly messageListeners = new Set<MessageListener>();
   private readonly peerListeners = new Set<PeerListener>();
   private readonly stateListeners = new Set<(state: ListenerHostState) => void>();
-  private readonly controlUrl: string;
+  private controlUrl: string;
+  private readonly findControlUrl: ListenerHostLinkOptions['findControlUrl'];
+  private isAskingUrl = false;
   private readonly admit: ListenerHostLinkOptions['admit'];
   private readonly createSocket: (url: string) => SocketLike;
   private readonly retryMs: number[];
 
   constructor(options: ListenerHostLinkOptions) {
     this.controlUrl = options.controlUrl;
+    this.findControlUrl = options.findControlUrl;
     this.admit = options.admit;
     this.createSocket = options.createSocket ?? ((url) => new WebSocket(url));
     this.retryMs = options.retryMs?.length ? options.retryMs : LISTENER_RETRY_MS;
@@ -197,10 +204,24 @@ export class ListenerHostLink {
     const pause = this.retryMs[Math.min(this.failedAttempts, this.retryMs.length - 1)];
     this.failedAttempts += 1;
     this.setState('waiting');
+    if (this.failedAttempts >= ASK_URL_AFTER_FAILURES) void this.askControlUrl();
     this.retryTimer = setTimeout(() => {
       this.retryTimer = null;
       if (this.currentState === 'waiting') this.connect();
     }, pause);
+  }
+
+  /** The next attempt uses the answer; retrying goes on meanwhile. */
+  private async askControlUrl(): Promise<void> {
+    if (!this.findControlUrl || this.isAskingUrl) return;
+    this.isAskingUrl = true;
+    try {
+      this.controlUrl = (await this.findControlUrl()) ?? this.controlUrl;
+    } catch (err) {
+      log.warn('Could not ask for the listener again:', err);
+    } finally {
+      this.isAskingUrl = false;
+    }
   }
 
   private handle(frame: ListenerFrame): void {

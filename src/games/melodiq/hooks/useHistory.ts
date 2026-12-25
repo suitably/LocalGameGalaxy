@@ -21,6 +21,9 @@ export async function loadHistorySessions(
   profiles: UserProfile[],
 ): Promise<HistorySession[]> {
   const allScores = await db.scores.toArray();
+  // Looked up once per score: both lists can be thousands long
+  const songsById = new Map(songs.map((s) => [s.id, s]));
+  const profilesById = new Map(profiles.map((p) => [p.id, p]));
 
   // Group by date and songId
   const grouped = new Map<string, HistorySession>();
@@ -33,7 +36,7 @@ export async function loadHistorySessions(
         id: key,
         date: score.date,
         songId: score.songId,
-        song: songs.find((s) => s.id === score.songId),
+        song: songsById.get(score.songId),
         players: [],
       });
     }
@@ -42,7 +45,7 @@ export async function loadHistorySessions(
     session.players.push({
       profileId: score.profileId,
       score: score.score,
-      profile: profiles.find((p) => p.id === score.profileId),
+      profile: profilesById.get(score.profileId),
     });
   }
 
@@ -59,7 +62,8 @@ export async function loadHistorySessions(
   return sortedHistory;
 }
 
-export function useHistory(songs: SongMeta[], profiles: UserProfile[]) {
+/** `enabled: false` reads nothing: the drawer stays mounted while it is closed. */
+export function useHistory(songs: SongMeta[], profiles: UserProfile[], enabled = true) {
   const [history, setHistory] = useState<HistorySession[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -81,8 +85,8 @@ export function useHistory(songs: SongMeta[], profiles: UserProfile[]) {
   );
 
   useEffect(() => {
-    fetchHistory();
-  }, [fetchHistory]);
+    if (enabled) fetchHistory();
+  }, [enabled, fetchHistory]);
 
   const refreshHistory = useCallback(async () => {
     setIsLoading(true);

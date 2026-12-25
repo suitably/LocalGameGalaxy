@@ -7,6 +7,7 @@ from ludus.downloads_monitor import DownloadsMonitor
 from ludus.downloads_page import DownloadsPage
 from ludus.headline import Headline
 from ludus.log_page import LogPage
+from ludus.restart_dialog import ask_restart
 from ludus.server import client, links
 from ludus.server.supervisor import State
 
@@ -151,7 +152,8 @@ class Window(Adw.ApplicationWindow):
             folder = library.music_dir()
             free = library.free_space(folder)
         space = "" if free is None else f"\n{GLib.format_size(free)} free"
-        self._folder.set_subtitle(f"{folder}{space}")
+        pending = "\nUsed after the next start" if self._folder_waits_for_restart() else ""
+        self._folder.set_subtitle(f"{folder}{space}{pending}")
         available = self._monitor.available
         if not available:
             text = "The server is not running"
@@ -233,13 +235,30 @@ class Window(Adw.ApplicationWindow):
                 folder = dialog.select_folder_finish(result)
             except Exception:  # GLib.Error: dismissed
                 return
-            path = folder.get_path()
-            if not path or path == str(library.music_dir()):
-                return
-            library.set_music_dir(path)
-            self._refresh_songs()
-            # The server reads its folders at start.
-            if self._supervisor.state in (State.STARTING, State.RUNNING):
-                self._supervisor.restart()
+            self._use_folder(folder.get_path())
 
         dialog.select_folder(self, None, chosen)
+
+    def _use_folder(self, path):
+        if not path or path == str(library.music_dir()):
+            return
+        library.set_music_dir(path)
+        self._refresh_songs()
+        if self._folder_waits_for_restart():
+            jobs = self._monitor.jobs or ()
+            downloading = any(job.status == "running" for job in jobs)
+            ask_restart(self, downloading, self._restart_server)
+
+    def _folder_waits_for_restart(self):
+        """The server reads its folders at start: whether the one that is
+        starting or running still uses another folder than the chosen one."""
+        supervisor = self._supervisor
+        if supervisor.state not in (State.STARTING, State.RUNNING) or supervisor.launch is None:
+            return False
+        used = supervisor.launch.env.get("MUSIC_DIR")
+        return used is not None and used != str(library.music_dir())
+
+    def _restart_server(self):
+        # It may have been stopped while the question was open.
+        if self._supervisor.state in (State.STARTING, State.RUNNING):
+            self._supervisor.restart()

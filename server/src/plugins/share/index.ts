@@ -5,14 +5,14 @@ import { clientIdOf, sanitizeDeviceLabel } from '../../core/pairing';
 import { serverConfig } from '../../config';
 import { readJsonObject } from '../../utils/body';
 import { streamFile } from '../../utils/fileStream';
-import { getLocalIp } from '../../utils/helpers';
+import { getLocalIp } from '../../utils/lanInterface';
 import { isForwarded, isLanAddress } from './lan';
 import { buildManifest, describeItem, isShareItemKind, resolveItemFile } from './manifest';
 import type { ShareStore } from './store';
 
 const LAN_ONLY = 'Library sharing works only on the local network, without a proxy or tunnel.';
 
-/** What the other device enters to reach this server: its first LAN address and port. */
+/** What the other device enters to reach this server: its LAN address and port. */
 const lanAddress = (): string => `${getLocalIp()}:${serverConfig.port}`;
 
 /** `Authorization: Bearer` only: a share token never travels in a URL (logs, history). */
