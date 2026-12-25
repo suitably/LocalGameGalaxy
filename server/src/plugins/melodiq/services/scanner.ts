@@ -432,6 +432,9 @@ const scan = createLibraryScan<Song>({
   },
 });
 
+/** Whether a scan runs and how many songs are known, as `/api/status` answers it. */
+export const getScanState = () => ({ scanning: isScanning(), count: getSongCache().length });
+
 export const isScanning = scan.isScanning;
 
 /** Scans the whole library; a failure is logged and keeps the current songs. */

@@ -59,3 +59,17 @@ export const getRequester = (c: Context<HonoEnv>): { id: string; name: string } 
   const apiKey = c.get('apiKey');
   return apiKey ? { id: apiKey.id, name: apiKey.name } : { id: 'master', name: 'Master' };
 };
+
+/** What the caller may do, for the app to show or hide controls (`/api/auth/me`, `/api/status`). */
+export const describeCaller = (c: Context<HonoEnv>) => {
+  const isAdmin = hasPermission(c, 'allowManagement');
+  return {
+    authenticated: true,
+    isAdmin,
+    allowManagement: isAdmin,
+    allowSongDeletion: hasPermission(c, 'allowSongDeletion'),
+    allowSongEditing: hasPermission(c, 'allowSongEditing'),
+    role: isAdmin ? 'admin' : 'guest',
+    name: getRequester(c).name,
+  };
+};

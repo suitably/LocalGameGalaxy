@@ -35,7 +35,6 @@ export const melodiqPlugin: GalaxyPlugin = {
       '/api/songs',
       '/api/songs/*',
       '/api/status',
-      '/api/auth/me',
       '/media',
       '/api/usdb/*',
       '/api/youtube/*',
@@ -43,7 +42,6 @@ export const melodiqPlugin: GalaxyPlugin = {
       '/api/config/*',
       '/api/melodiq/library/*',
       '/api/browse',
-      '/api/feedback',
       '/api/notes/*',
     ];
 
