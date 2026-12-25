@@ -34,7 +34,11 @@ export class PultEngine extends StageEngine {
   /** What the player played, for the stage's display. */
   onInput: ((input: PultInput) => void) | null = null;
   private marks: JudgedMark[] = [];
+  /** Tells the stage a restarted page (whose `seq` begins again) from a late batch. */
+  private readonly session = Math.random().toString(36).slice(2);
   private seq = 0;
+  /** Learn mode: notes before this beat were played before this page started. */
+  private playedUntil = -Infinity;
   /** The stage's pass this pult's notes and marks belong to. */
   private stagePass: number | undefined;
   private lastVoice = { at: -Infinity, singing: false };
@@ -69,13 +73,20 @@ export class PultEngine extends StageEngine {
   /** The stage assigns this device's part and view, so a drum kit does not switch it here. */
   override autoDrumView() {}
 
-  loadChart(chart: PackedChart, inst = chart.part.guess) {
+  loadChart(chart: PackedChart, inst = chart.part.guess, open?: number) {
     this.songKey = chart.songKey;
     this.marks = [];
     // mid-song the part starts at the stage's beat, not with everything before it missed
     this.stagePass = undefined;
     this.loadSong(unpackChart(chart), [{ partId: chart.part.id, inst }]);
+    this.playedUntil = open ?? -Infinity;
+    this.skipPlayed();
     if (this.clock) this.applyClock(this.clock);
+  }
+
+  private skipPlayed() {
+    for (const p of this.players)
+      for (const n of p.notes) if (n.t < this.playedUntil) n.judged = 'learn';
   }
 
   /** Bars before the stage's recording are left out here too, so both sides play the same notes. */
@@ -91,8 +102,10 @@ export class PultEngine extends StageEngine {
     if (clock.songKey !== this.songKey || !this.song) return;
     this.mode = clock.mode;
     this.loop = clock.loop;
-    if (from !== clock.startBeat) this.reset();
-    else if (clock.play === this.state) return;
+    if (from !== clock.startBeat) {
+      this.reset();
+      this.skipPlayed();
+    } else if (clock.play === this.state) return;
     // back to the start (or a new round after the end): fresh notes and score, like the stage
     else if (clock.play === 'idle' || this.state === 'done') this.reset();
     if (clock.play === 'idle' || clock.play === this.state) return;
@@ -115,6 +128,7 @@ export class PultEngine extends StageEngine {
       // count from the stage's new beat, which this pult reaches later (latency) or is already past
       // (network); a pult that joins has no pass yet and starts with what it hears now
       const from = this.stagePass === undefined ? target : clock.beat;
+      if (this.stagePass !== undefined) this.playedUntil = -Infinity;
       this.stagePass = clock.pass;
       this.marks = [];
       this.rewindTo(target, from);
@@ -172,11 +186,18 @@ export class PultEngine extends StageEngine {
   }
 
   /** Judgements since the last call plus the totals, or null when nothing was judged. */
-  takeBatch(): { seq: number; pass?: number; marks: JudgedMark[]; score: PultScore } | null {
+  takeBatch(): {
+    session: string;
+    seq: number;
+    pass?: number;
+    marks: JudgedMark[];
+    score: PultScore;
+  } | null {
     const p = this.players[0];
     if (!p || !this.marks.length) return null;
     const marks = this.marks;
     this.marks = [];
-    return { seq: ++this.seq, pass: this.stagePass, marks, score: scoreOf(p.stats) };
+    const { session, stagePass: pass } = this;
+    return { session, seq: ++this.seq, pass, marks, score: scoreOf(p.stats) };
   }
 }

@@ -29,7 +29,11 @@ export const SettingsRail: React.FC<SettingsRailProps> = ({ nav, current, onSele
     <List component="nav" aria-label={t('settings.title')} sx={{ p: 0 }}>
       {nav.top.map(renderEntry)}
       {nav.games.length > 0 && (
-        <ListSubheader disableSticky sx={{ bgcolor: 'transparent', lineHeight: '36px', mt: 1 }}>
+        <ListSubheader
+          component="div"
+          disableSticky
+          sx={{ bgcolor: 'transparent', lineHeight: '36px', mt: 1 }}
+        >
           {t('settings.nav.games')}
         </ListSubheader>
       )}

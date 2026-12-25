@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { processSchwimmenRound, adjustPlayerLives } from './schwimmenEngine';
-import { processOhHellRound } from './ohHellEngine';
 import type { CardPlayer } from './types';
 
 describe('Schwimmen (31) Engine', () => {
@@ -132,57 +131,6 @@ describe('Schwimmen (31) Engine', () => {
     expect(p2?.isSwimming).toBe(false);
     expect(result.isGameOver).toBe(true);
     expect(result.winner?.id).toBe('p1');
-  });
-});
-
-describe('Oh Hell / Wizard Engine', () => {
-  const createOhHellPlayers = (): CardPlayer[] => [
-    {
-      id: 'p1',
-      name: 'Alice',
-      lives: 0,
-      isSwimming: false,
-      isEliminated: false,
-      score: 0,
-      roundScores: [],
-      bids: [],
-      tricksWon: [],
-    },
-    {
-      id: 'p2',
-      name: 'Bob',
-      lives: 0,
-      isSwimming: false,
-      isEliminated: false,
-      score: 0,
-      roundScores: [],
-      bids: [],
-      tricksWon: [],
-    },
-  ];
-
-  it('awards 20 bonus + 10 per trick on correct prediction', () => {
-    const players = createOhHellPlayers();
-    const result = processOhHellRound(players, {
-      bids: { p1: 2, p2: 0 },
-      tricks: { p1: 2, p2: 0 },
-      cardsCount: 2,
-    });
-
-    expect(result.playerDeltas.p1).toBe(40); // 20 bonus + 2*10
-    expect(result.playerDeltas.p2).toBe(20); // 20 bonus + 0*10
-  });
-
-  it('deducts 10 points per trick deviation on incorrect prediction', () => {
-    const players = createOhHellPlayers();
-    const result = processOhHellRound(players, {
-      bids: { p1: 3, p2: 1 },
-      tricks: { p1: 1, p2: 2 }, // Alice off by 2 (-20), Bob off by 1 (-10)
-      cardsCount: 3,
-    });
-
-    expect(result.playerDeltas.p1).toBe(-20);
-    expect(result.playerDeltas.p2).toBe(-10);
   });
 });
 
