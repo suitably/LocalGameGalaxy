@@ -28,6 +28,7 @@ it('the role editor has a name', async () => {
       onAddPlayer={() => true}
       onRemovePlayer={nothing}
       onRenamePlayer={nothing}
+      onClearAllPlayers={nothing}
       onStartGame={nothing}
       customRoles={[]}
       onSaveCustomRoles={nothing}
