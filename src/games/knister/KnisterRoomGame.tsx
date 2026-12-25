@@ -26,7 +26,8 @@ import {
   type KnisterRoomAction,
   type KnisterRoomState,
 } from './logic/knisterRoom';
-import { calculateBoardScores } from './logic/knisterScoring';
+import { bestTotal, calculateBoardScores } from './logic/knisterScoring';
+import { useKnisterHighScore } from './useKnisterHighScore';
 import { KnisterBoard } from './components/KnisterBoard';
 import { KnisterDiceRoller } from './components/KnisterDiceRoller';
 import { KnisterGameOverModal } from './components/KnisterGameOverModal';
@@ -56,6 +57,9 @@ export const KnisterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
   // A device that may help others can play their sheet too (`PartySheetPicker`).
   const [sheetOf, setSheetOf] = useState(room.myId);
   const own = state.players.find((p) => p.id === room.myId);
+  // The record belongs to this device: only its own sheet counts for it.
+  const ownScore = state.isGameOver && own ? bestTotal([own]) : null;
+  const highScore = useKnisterHighScore(ownScore);
   const helped = helpable.some((p) => p.id === sheetOf) ? sheetOf : room.myId;
   const me = state.players.find((p) => p.id === helped) ?? own;
   const forOther = me !== undefined && me.id !== room.myId;
@@ -138,7 +142,8 @@ export const KnisterRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
       <KnisterGameOverModal
         open={state.isGameOver && !overClosed}
         players={state.players}
-        highScore={state.highScore}
+        highScore={highScore}
+        ownScore={ownScore}
         onNewGame={() => {
           setOverClosed(false);
           dispatch({ type: 'NEW_GAME' });

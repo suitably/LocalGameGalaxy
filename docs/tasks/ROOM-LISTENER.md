@@ -56,13 +56,15 @@ All frames are text. The listener does not read game messages.
 
 Guest ↔ listener (data channel):
 
-| Direction        | Frame                                 | Meaning                                                                    |
-| ---------------- | ------------------------------------- | -------------------------------------------------------------------------- |
-| guest → listener | first frame, at most 2,000 characters | The hello. Opaque to the listener; handed to the host page, which decides. |
-| listener → guest | `{"t":"welcome"}`                     | Always the first frame the guest receives: the host page admitted it.      |
-| both             | any text                              | After the welcome: forwarded unchanged to or from the host page.           |
+| Direction        | Frame                                    | Meaning                                                                    |
+| ---------------- | ---------------------------------------- | -------------------------------------------------------------------------- |
+| guest → listener | first frame, at most 2,000 bytes (UTF-8) | The hello. Opaque to the listener; handed to the host page, which decides. |
+| listener → guest | `{"t":"welcome"}`                        | Always the first frame the guest receives: the host page admitted it.      |
+| both             | any text                                 | After the welcome: forwarded unchanged to or from the host page.           |
 
 A guest that is not admitted within 20 s, or whose hello the host page rejects, is closed. A closed guest's ICE user name is ignored for 60 s (browsers keep sending STUN).
+
+A guest that falls silent (Wi-Fi gap, phone asleep) keeps its place for about 35 s: ICE's "disconnected" after 10 s can recover and is ignored, "failed" 25 s later ends the connection.
 
 Host page ↔ listener (WebSocket `ws://127.0.0.1:<control port>/host?token=<host token>`, JSON frames):
 
@@ -79,11 +81,12 @@ Host page ↔ listener (WebSocket `ws://127.0.0.1:<control port>/host?token=<hos
 Rules:
 
 - One host page at a time; a new WebSocket replaces the old one. While no host page is connected, guests stay connected and their frames are dropped.
+- Frames to the host page wait in a queue of 256 (`listener/hostlink.go`), so a host page that does not read never holds up the guests or the UDP port. When the queue is full, further frames are dropped; once the host page has read the rest it gets the `roster` and the waiting hellos again, as after a reconnect. A WebSocket that takes no data for 5 s is closed and the page connects again.
 - The hello carries what the host page needs to decide: `{ room, id, proof }`. `id` is the party player id (the star routes by it). `proof` is a short text encrypted with the room key (`encryptPayload` in `src/modules/sync/roomCrypto.ts`); the host page decrypts it with the key of that room. `src/lib` may not import `src/modules`, so the party wiring passes both functions into the links (slice 5).
 - A guest sends its hello again if no welcome came within 1 s (#1255): listeners from before that fix lose about 30 % of the first ones, because the message could be handled before the channel's open event. A listener drops the repeat while the guest waits, and the host page ignores it afterwards.
 - Chromium under load sometimes refuses the guest's own offer (`Fingerprint provided but no identity available`, 7 of 400 attempts with eight guests at once). That attempt ends within milliseconds and the next one follows after 1 s.
 - A guest retries a failed or lost connection after 1, 2, 4, 8 s, then every 8 s. A link that was never open slows to one attempt per 60 s after 3 failures, without giving up, and the lobby says the host is probably not in this Wi-Fi (`listenerNotice.ts`). A wrong room key looks the same to the guest.
-- Limits: 64 connections, 16 of them not yet admitted; a frame is at most 65,536 bytes (larger game messages are split by `src/lib/webrtc/qrLink/chunking.ts` before they reach the link).
+- Limits: 64 connections, 16 of them not yet admitted. Before its data channel opens, a connection counts separately: at most 16, at most 4 per source address, for at most 10 s, because one packet from any device in the network starts one. A frame is at most 65,536 bytes (larger game messages are split by `src/lib/webrtc/qrLink/chunking.ts` before they reach the link).
 - The late-joiner state stays in the host page (`peerTransport.ts`, `onPeerConnected`). The spike's state cache in the listener is not built: a guest that reloads while the host page is reloading gets the state when the host page is back.
 
 ## 4. Process and configuration

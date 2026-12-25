@@ -65,19 +65,24 @@ function rhythmLength(r: Element | undefined): number {
   return d;
 }
 
+interface StaffInfo {
+  tuning: number[];
+  capo: number;
+}
+
 interface TrackInfo {
   name: string;
   program: number | null;
   isDrum: boolean;
-  tuning: number[];
-  capo: number;
+  /** At least one; a piano track has two (right and left hand). */
+  staves: StaffInfo[];
   /** Drum articulations in file order (notes point at them by index). */
   articulations: { key: number; name: string }[];
 }
 
 function readTrack(tr: Element): TrackInfo {
   const set = kid(tr, 'InstrumentSet');
-  const staff = kid(kid(tr, 'Staves') ?? tr, 'Staff');
+  const staves = kids(kid(tr, 'Staves') ?? tr, 'Staff');
   const program = text(kid(tr, 'Sounds'), 'Program');
   return {
     name: text(tr, 'Name') || '',
@@ -85,8 +90,10 @@ function readTrack(tr: Element): TrackInfo {
     isDrum:
       (set ? text(set, 'Type') : null) === 'drumKit' ||
       num(kid(tr, 'MidiConnection'), 'PrimaryChannel', -1) === 9,
-    tuning: ids(prop(staff, 'Tuning'), 'Pitches').map(Number),
-    capo: num(prop(staff, 'CapoFret'), 'Fret'),
+    staves: (staves.length ? staves : [null]).map((staff) => ({
+      tuning: ids(prop(staff, 'Tuning'), 'Pitches').map(Number),
+      capo: num(prop(staff, 'CapoFret'), 'Fret'),
+    })),
     articulations: set
       ? Array.from(set.getElementsByTagName('Articulation')).map((a) => ({
           key: num(a, 'OutputMidiNumber', -1),
@@ -97,17 +104,17 @@ function readTrack(tr: Element): TrackInfo {
 }
 
 /** Written string and fret; `Tuning` lists the strings from the lowest, so string 0 is the bottom line. */
-function noteTab(note: Element, track: TrackInfo): TabPosition | null {
+function noteTab(note: Element, staff: StaffInfo): TabPosition | null {
   const string = prop(note, 'String');
   const fret = prop(note, 'Fret');
   if (!string || !fret) return null;
   const s = num(string, 'String', -1);
-  if (track.tuning[s] === undefined) return null;
-  return { string: track.tuning.length - 1 - s, fret: num(fret, 'Fret') + track.capo };
+  if (staff.tuning[s] === undefined) return null;
+  return { string: staff.tuning.length - 1 - s, fret: num(fret, 'Fret') + staff.capo };
 }
 
-function notePitch(note: Element, track: TrackInfo, tab: TabPosition | null): number | null {
-  if (tab) return track.tuning[track.tuning.length - 1 - tab.string] + tab.fret;
+function notePitch(note: Element, staff: StaffInfo, tab: TabPosition | null): number | null {
+  if (tab) return staff.tuning[staff.tuning.length - 1 - tab.string] + tab.fret;
   const midi = prop(note, 'Midi');
   if (midi) return num(midi, 'Number');
   const p = prop(note, 'ConcertPitch');
@@ -125,6 +132,11 @@ export function parseGuitarPro(gpif: string, fileName: string, parseXml: XmlPars
     throw new ScoreImportError('invalid-gp');
   const tracks = kids(kid(root, 'Tracks') ?? root, 'Track').map(readTrack);
   if (!tracks.length) throw new ScoreImportError('no-parts');
+  // a master bar lists one bar per staff, track after track
+  let staffCount = 0;
+  const firstStaff = tracks.map(
+    (track) => (staffCount += track.staves.length) - track.staves.length,
+  );
   const masterBars = kids(kid(root, 'MasterBars') ?? root, 'MasterBar');
   const bars = byId(root, 'Bars', 'Bar');
   const voices = byId(root, 'Voices', 'Voice');
@@ -184,7 +196,12 @@ export function parseGuitarPro(gpif: string, fileName: string, parseXml: XmlPars
     .map((track, ti) => {
       const barEvents = written.map((w) => {
         const evs: BarEvent[] = [];
-        ids(bars.get(w.bars[ti]) ?? null, 'Voices').forEach((vid, vi) => {
+        const voicesOf = (si: number) =>
+          ids(bars.get(w.bars[firstStaff[ti] + si]) ?? null, 'Voices');
+        const lines = track.staves.flatMap((staff, si) =>
+          voicesOf(si).map((vid, vi) => ({ staff, vid, voice: `${si}:${vi}` })),
+        );
+        for (const { staff, vid, voice } of lines) {
           let pos = 0;
           for (const bid of ids(voices.get(vid) ?? null, 'Beats')) {
             const beat = beats.get(bid);
@@ -194,8 +211,8 @@ export function parseGuitarPro(gpif: string, fileName: string, parseXml: XmlPars
             for (const nid of ids(beat, 'Notes')) {
               const note = notes.get(nid);
               if (!note || prop(note, 'Muted')) continue;
-              const tab = track.isDrum ? null : noteTab(note, track);
-              let pitch = notePitch(note, track, tab);
+              const tab = track.isDrum ? null : noteTab(note, staff);
+              let pitch = notePitch(note, staff, tab);
               let drum: DrumVoice | undefined;
               if (track.isDrum) {
                 const art = track.articulations[num(note, 'InstrumentArticulation', -1)];
@@ -209,7 +226,7 @@ export function parseGuitarPro(gpif: string, fileName: string, parseXml: XmlPars
                 rel: pos,
                 dur,
                 pitch,
-                voice: String(vi),
+                voice,
                 tieStart: tie?.getAttribute('origin') === 'true',
                 tieStop: tie?.getAttribute('destination') === 'true',
                 syl: '',
@@ -220,7 +237,7 @@ export function parseGuitarPro(gpif: string, fileName: string, parseXml: XmlPars
             }
             pos += dur;
           }
-        });
+        }
         return evs;
       });
       return {

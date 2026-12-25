@@ -45,33 +45,33 @@ export const RoleSelectionGrid: React.FC<RoleSelectionGridProps> = ({
   return (
     <Grid container spacing={1}>
       {entries.map(({ def, name }, index) => (
-        <Grid size={{ xs: 6 }} key={`${def.id}-${index}`}>
+        <Grid
+          size={{ xs: 12, sm: 6 }}
+          key={`${def.id}-${index}`}
+          sx={{ display: 'flex', alignItems: 'center' }}
+        >
           <FormControlLabel
+            sx={{ flex: 1, minWidth: 0, mr: 0 }}
             control={
-              <Checkbox
-                checked={enabledRoles.includes(def.id)}
-                onChange={() => onToggle(def.id)}
-                size="small"
-              />
+              <Checkbox checked={enabledRoles.includes(def.id)} onChange={() => onToggle(def.id)} />
             }
             label={
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                 <RoleIcon icon={def.icon} fontSize="1.1rem" />
-                <Typography variant="body2">{name}</Typography>
-                <IconButton
-                  size="small"
-                  aria-label={t('games.werewolf.ui.role_info')}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    onShowInfo(def);
-                  }}
-                  sx={{ p: 0.5, color: 'text.secondary', opacity: 0.5 }}
-                >
-                  <InfoIcon fontSize="inherit" />
-                </IconButton>
+                <Typography variant="body2" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                  {name}
+                </Typography>
               </Box>
             }
           />
+          {/* Next to the label, not in it: a tap on it must not switch the role. */}
+          <IconButton
+            aria-label={`${t('games.werewolf.ui.role_info')}: ${name}`}
+            onClick={() => onShowInfo(def)}
+            sx={{ color: 'text.secondary' }}
+          >
+            <InfoIcon fontSize="small" />
+          </IconButton>
         </Grid>
       ))}
     </Grid>
