@@ -76,6 +76,39 @@ test('draw pot plugin', async (t) => {
     assert.strictEqual((await empty.json()).error, 'empty');
   });
 
+  await t.test('the same request id gets the same draw again (#1761)', async () => {
+    const created = await app.request(
+      '/api/drawpot',
+      json(
+        'POST',
+        { title: 'T', entries: ['A', 'B', 'C'], settings: { maxDrawsPerParticipant: null } },
+        auth,
+      ),
+    );
+    const { id, adminKey } = await created.json();
+    const draw = async (body) =>
+      (await app.request(`/api/drawpot/${id}/draw`, json('POST', body))).json();
+    const tap = { participantId: 'participant-1', requestId: 'request-1' };
+    const [first, again] = await Promise.all([draw(tap), draw(tap)]);
+    assert.deepStrictEqual(again.draw, first.draw);
+    assert.strictEqual(again.pot.remainingCount, 2);
+
+    const admin = (method, body) =>
+      app.request(`/api/drawpot/${id}/admin`, json(method, body, { 'X-Admin-Key': adminKey }));
+    await admin('POST', { action: 'close' });
+    assert.deepStrictEqual((await draw(tap)).draw, first.draw);
+    await admin('POST', { action: 'reopen' });
+
+    // another tap, another participant with the same id, and an app that sends none
+    const second = await draw({ ...tap, requestId: 'request-2' });
+    assert.notStrictEqual(second.draw.entryId, first.draw.entryId);
+    const other = await draw({ ...tap, participantId: 'participant-2' });
+    assert.strictEqual(other.pot.remainingCount, 0);
+    assert.strictEqual((await draw({ participantId: 'participant-1' })).error, 'empty');
+    const view = await (await admin('GET')).json();
+    assert.ok(view.draws.every((d) => !('requestId' in d)));
+  });
+
   await t.test('preflight allows the admin key header', async () => {
     const res = await app.request(`/api/drawpot/${pot.id}/admin`, {
       method: 'OPTIONS',
