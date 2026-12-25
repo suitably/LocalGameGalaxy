@@ -45,7 +45,7 @@ const fetchFile = async (url: string, dest: string): Promise<boolean> =>
   (await succeeds('curl', ['-fL', url, '-o', dest])) || (await succeeds('wget', [url, '-O', dest]));
 
 /** The SHA-256 of `asset` in the text of a release's `SHA2-256SUMS`; null when it is not listed. */
-export function checksumOf(sums: string, asset: string): string | null {
+function checksumOf(sums: string, asset: string): string | null {
   for (const line of sums.split('\n')) {
     const [hash, name] = line.trim().split(/\s+\*?/);
     if (name === asset && /^[0-9a-f]{64}$/i.test(hash)) return hash.toLowerCase();
