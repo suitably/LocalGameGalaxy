@@ -18,8 +18,8 @@
   "dependencies": {
     "@hono/node-server": "2.1.13",
     "fast-glob": "3.3.3",
-    "hono": "5.0.3",
-    "music-metadata": "13.6.1",
+    "hono": "5.0.5",
+    "music-metadata": "13.6.4",
     "sanitize-filename": "1.6.5",
     "ws": "8.23.4"
   },
