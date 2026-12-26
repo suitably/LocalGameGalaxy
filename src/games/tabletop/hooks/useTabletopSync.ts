@@ -323,9 +323,9 @@ export function useTabletopSync({
     enqueue(requestSnapshot);
   }, [roomId, isHost, ready, broadcastAction, enqueue, requestSnapshot]);
 
-  // While no broker was connected or a phone's direct link was lost (#2121), own deltas or moves
-  // were dropped (#1304) or the host's missed (#1330), and nothing tells before the next one: bring
-  // both sides back to the host's table.
+  // While no broker was connected, a phone's direct link was lost (#2121) or the host page had lost
+  // its room listener (#2162), own deltas or moves were dropped (#1304) or the host's missed (#1330),
+  // and nothing tells before the next one: bring both sides back to the host's table.
   useEffect(() => {
     if (!roomId || !(isHost || ready)) return;
     return mailbox.onBack(roomId, () => enqueue(isHost ? sendSnapshot : requestSnapshot));
