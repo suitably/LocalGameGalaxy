@@ -8,7 +8,8 @@ generated:
   at: 2026-12-22T00:30:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-22
+  by: claude-code
+  at: 2026-12-22T00:00:00Z
   method: 'Read src/modules/room-game/**, src/modules/party/**, the game hooks named below and src/games/tabletop/hooks/useTabletopSync.ts. Sizes measured with a throw-away Vitest file (JSON length of dealt states). Unit tests in sealed/sealedHostChange.test.ts, useRoomReducer.hostChange.test.tsx, partyStandby.test.ts, hostHandover.manager.test.ts, roomSnapshot.test.ts, partyHostLoss.manager.test.ts. Imposter through a handover and a lost host over two real room listeners in headless Chromium (scripts/e2e/room-listener.mjs, scenarios 4 and 5); Gartic Phone with the host tab closed (four tabs of one browser over BroadcastChannel). No run on real devices.'
 sources:
   - '../adr/0015-two-host-devices.md'

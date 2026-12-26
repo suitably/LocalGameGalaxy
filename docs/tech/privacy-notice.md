@@ -8,7 +8,8 @@ generated:
   at: 2026-11-06T21:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-15
+  by: claude-code
+  at: 2026-12-15T00:00:00Z
   method: 'read wrangler.jsonc, cloudflare/worker.ts, src/modules/sync/MqttMailboxService.ts, src/modules/sync/roomCrypto.ts, src/modules/sync/roomKeys.ts, src/lib/push/, src/games/melodiq/gameplay/youtubeApi.ts, src/modules/audio/synth/soundSettings.ts, src/modules/audio/MicrophoneManager.ts, @excalidraw/excalidraw dist (esm.sh default), docs/tech/webrtc-signaling.md §6, docs/references/external-sources.md, cloudflare/turn.ts, src/lib/webrtc/turnRelay.ts'
 sources:
   - 'public/datenschutz.html'

@@ -9,7 +9,8 @@ generated:
   at: 2026-12-22T10:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-22
+  by: claude-code
+  at: 2026-12-22T00:00:00Z
   method: 'scripts/e2e/offline-host.mjs run in headless Chromium against the production build and the built companion server: 7 of 7 checks passed. Named files grepped. No phone, no Firefox, no Safari, and not the real hosted origin.'
 sources:
   - 'scripts/e2e/offline-host.mjs'

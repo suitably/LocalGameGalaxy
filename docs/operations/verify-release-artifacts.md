@@ -8,7 +8,8 @@ generated:
   at: 2026-10-27T18:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-10-27
+  by: claude-code
+  at: 2026-10-27T00:00:00Z
   method: 'read .github/workflows/release.yml and docker-publish.yml after #592; gh attestation verify syntax from the GitHub CLI manual'
 sources:
   - '.github/workflows/release.yml'

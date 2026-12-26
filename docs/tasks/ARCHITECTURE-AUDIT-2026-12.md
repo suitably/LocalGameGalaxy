@@ -8,7 +8,8 @@ generated:
   at: 2026-12-21T00:10:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-21
+  by: claude-code
+  at: 2026-12-21T00:00:00Z
   method: 'node scripts/check-architecture.mjs (full, all pass), eslint warning counts by rule, baseline files in scripts/, wc on the largest files, two read-only review agents with grep evidence; claims of the reviews not re-read line by line.'
 sources:
   - 'docs/workflows/audit-loop.md'

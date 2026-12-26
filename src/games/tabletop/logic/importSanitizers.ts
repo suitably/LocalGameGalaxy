@@ -8,12 +8,10 @@ import type {
   ScriptEntry,
   UntranslatedScriptFunction,
 } from './importTypes';
+import { isRecord } from '../../../lib/utils/isRecord';
 
 /** Report entries kept when loading (same cap as the translator's). */
 const MAX_UNTRANSLATED = 200;
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 
 const optString = (v: unknown) => (typeof v === 'string' && v.length > 0 ? v : undefined);
 

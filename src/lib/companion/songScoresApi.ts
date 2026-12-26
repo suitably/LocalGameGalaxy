@@ -119,8 +119,7 @@ export const withTxt = async (song: CompanionSong): Promise<CompanionSong> =>
  * Whether the song has karaoke notes Melodiq Notes can play as a vocal part. A `.txt` with headers
  * only (the stub a download writes when USDB has no lyrics) has nothing to sing.
  */
-export const hasKaraoke = (song: CompanionSong) =>
-  song.karaoke !== false && txtHasNoteLines(song);
+export const hasKaraoke = (song: CompanionSong) => song.karaoke !== false && txtHasNoteLines(song);
 
 /** The song's mixed recording (server-relative media URL), if it has one. */
 export const songRecording = (song: CompanionSong) => song.originalAudio ?? song.audio;

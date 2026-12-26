@@ -1,4 +1,5 @@
 ---
+type: Issue Specification
 title: '[Feature][Tabletop] Community 1-Click GitHub PR Publishing Pipeline'
 labels: ['tabletop', 'github', 'community', 'feature', 'priority:medium']
 assignees: []

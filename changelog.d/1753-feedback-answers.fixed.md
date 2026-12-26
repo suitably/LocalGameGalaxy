@@ -1,0 +1,1 @@
+- **Reports through the companion server** (#1753, #1609): when GitHub refuses a report, the server answers `502` with `upstreamStatus` instead of passing on GitHub's 401 or 403, which read as a wrong server token; a missing GitHub token is `503` with `code: "feedback_not_configured"`. Title and body are checked for type and length, and the route has tests.

@@ -8,7 +8,8 @@ generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-10-27
+  by: claude-code
+  at: 2026-10-27T00:00:00Z
   method: '#592/#593: read release.yml, docker-publish.yml, ci.yml, changelog-release.yml, scripts/changelog.mjs after the change; earlier: read .github/workflows/*.yml, .github/rulesets/main.json, .husky/*, .gitlab-ci.yml, .jscpd.json, scripts/check-*.mjs'
 sources:
   - '.github/workflows/'

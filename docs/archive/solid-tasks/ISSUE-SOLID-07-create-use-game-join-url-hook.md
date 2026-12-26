@@ -1,4 +1,5 @@
 ---
+type: Issue Specification
 title: '[Refactor][DRY] Create useGameJoinUrl<T> hook in src/modules/sharing/ for LZString snapshots'
 labels: ['refactoring', 'dry', 'sharing', 'priority:medium']
 assignees: []

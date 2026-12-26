@@ -1,4 +1,7 @@
 import { Server } from 'bittorrent-tracker';
+import { createRequire } from 'node:module';
+
+const { version } = createRequire(import.meta.url)('../package.json');
 
 /**
  * Tracker with the service's own HTTP endpoints (/health, /api/health and /).
@@ -40,7 +43,7 @@ export function createSignalingServer() {
         res.end(
           JSON.stringify({
             name: 'LocalGameGalaxy WebRTC Signaling Server',
-            version: '1.0.0',
+            version,
             protocol: 'bittorrent-tracker-ws',
             endpoints: {
               websocket: `ws://${req.headers.host || 'localhost:' + server.http.address().port}`,

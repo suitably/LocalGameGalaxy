@@ -8,7 +8,8 @@ generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-12-22
+  by: claude-code
+  at: 2026-12-22T00:00:00Z
   method: 'read src/lib/i18n.ts, public/locales/*/translation.json top-level keys, scripts/check-repo-hygiene.mjs (parity and addResourceBundle checks); grep for addResourceBundle in src finds nothing'
 sources:
   - 'src/lib/i18n.ts'
@@ -68,6 +69,8 @@ function MyComponent() {
 1. Add the key to **both** `public/locales/en/translation.json` and `public/locales/de/translation.json`, next to the strings of the surrounding component.
 2. Use it via `t('namespace.key')`. Do not pass a default string as second argument: the entries in both locale files are the only source of text. Tests that need real strings use `localeT` from `src/lib/testing/localeT.ts`.
 3. Run `npm run check:hygiene` for the parity check.
+
+Ellipsis: write the single character `…`, never three dots. German sets a space before it when a whole word is left out (`Verbinde …`), English does not (`Connecting…`). A fragment that is cut off keeps what belongs to it (`Gerät …{{id}}`).
 
 New game: `scripts/scaffold-game.mjs` adds `games.<id>.title` / `.description` and the first UI strings to both files.
 

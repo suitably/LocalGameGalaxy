@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Box,
+  Button,
   Typography,
   Paper,
   FormControlLabel,
@@ -16,11 +17,13 @@ import {
 import CheckCircleIcon from '@mui/icons-material/CheckCircleRounded';
 import { SettingsCardHeader } from './SettingsCardHeader';
 import { settingsCardSx } from '../settings/settingsStyles';
-import { melodiqFetch } from '../../lib/companion/melodiqFetch';
+import { companionRequest } from '../../lib/companion/companionHttp';
+import { companionErrorText } from '../../lib/companion/companionErrorText';
 import { useServerCanManage } from '../../lib/companion/useServerCanManage';
 import type { ServerPreferencesResponse, DownloadMode } from './serverConfigTypes';
 import { LoadingState } from '../common/LoadingState';
 import { isHelperActive } from '../../lib/companion/companionSettings';
+import { onServerConnectionChanged } from '../../lib/companion/companionSettingsEvents';
 
 export const ServerPreferences: React.FC = () => {
   const { t } = useTranslation();
@@ -29,6 +32,8 @@ export const ServerPreferences: React.FC = () => {
   const [autoSeparation, setAutoSeparation] = useState(false);
 
   const [loading, setLoading] = useState(false);
+  // what the controls show is only known after a load; saving before would write the defaults
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -38,20 +43,22 @@ export const ServerPreferences: React.FC = () => {
     if (!isHelperActive()) return;
     setLoading(true);
     setError(null);
+    setLoadFailed(false);
     try {
-      const data = await melodiqFetch<ServerPreferencesResponse>('/api/config/preferences');
+      const data = await companionRequest<ServerPreferencesResponse>('/api/config/preferences');
       if (data?.defaultDownloadMode) {
         setDownloadMode(data.defaultDownloadMode);
       }
       if (typeof data?.autoVocalSeparation === 'boolean') {
         setAutoSeparation(data.autoVocalSeparation);
       }
-    } catch {
-      // Ignore load failures silently on initial render
+    } catch (err: unknown) {
+      setLoadFailed(true);
+      setError(companionErrorText(t, err, t('server.preferences.error_load')));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     const handleUpdate = () => {
@@ -63,41 +70,41 @@ export const ServerPreferences: React.FC = () => {
     };
 
     handleUpdate();
-    window.addEventListener('server_connection_updated', handleUpdate);
-    return () => window.removeEventListener('server_connection_updated', handleUpdate);
+    return onServerConnectionChanged(handleUpdate);
   }, [loadPreferences]);
 
-  const savePreferences = async (newMode: DownloadMode, newAutoSep: boolean) => {
+  /** Sends the changed field only; `undo` puts the control back when the server refuses it. */
+  const savePreferences = async (change: Partial<ServerPreferencesResponse>, undo: () => void) => {
     setSaving(true);
     setError(null);
     setSavedNotice(false);
     try {
-      await melodiqFetch('/api/config/preferences', {
+      await companionRequest('/api/config/preferences', {
         method: 'POST',
-        body: JSON.stringify({
-          defaultDownloadMode: newMode,
-          autoVocalSeparation: newAutoSep,
-        }),
+        body: JSON.stringify(change),
       });
       setSavedNotice(true);
       setTimeout(() => setSavedNotice(false), 3000);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : t('server.preferences.error_save');
-      setError(msg);
+      undo();
+      setError(companionErrorText(t, err, t('server.preferences.error_save')));
     } finally {
       setSaving(false);
     }
   };
 
   const handleModeChange = (mode: DownloadMode) => {
+    const previous = downloadMode;
     setDownloadMode(mode);
-    savePreferences(mode, autoSeparation);
+    void savePreferences({ defaultDownloadMode: mode }, () => setDownloadMode(previous));
   };
 
   const handleAutoSeparationChange = (checked: boolean) => {
     setAutoSeparation(checked);
-    savePreferences(downloadMode, checked);
+    void savePreferences({ autoVocalSeparation: checked }, () => setAutoSeparation(!checked));
   };
+
+  const disabled = saving || loadFailed || !canManage;
 
   if (!isServerActive) {
     return null;
@@ -127,7 +134,17 @@ export const ServerPreferences: React.FC = () => {
       )}
 
       {error && (
-        <Alert severity="error" sx={{ my: 1.5 }}>
+        <Alert
+          severity="error"
+          sx={{ my: 1.5 }}
+          action={
+            loadFailed && (
+              <Button color="inherit" size="small" onClick={() => void loadPreferences()}>
+                {t('common.retry')}
+              </Button>
+            )
+          }
+        >
           {error}
         </Alert>
       )}
@@ -138,7 +155,7 @@ export const ServerPreferences: React.FC = () => {
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, mt: 1 }}>
           {/* Video Download Mode */}
           <Box>
-            <FormControl fullWidth size="small" disabled={saving || !canManage}>
+            <FormControl fullWidth size="small" disabled={disabled}>
               <InputLabel id="download-mode-label">
                 {t('server.preferences.download_mode')}
               </InputLabel>
@@ -163,7 +180,7 @@ export const ServerPreferences: React.FC = () => {
                 <Switch
                   checked={autoSeparation}
                   onChange={(e) => handleAutoSeparationChange(e.target.checked)}
-                  disabled={saving || !canManage}
+                  disabled={disabled}
                   color="primary"
                 />
               }

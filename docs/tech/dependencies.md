@@ -8,7 +8,8 @@ generated:
   at: 2026-11-22T12:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-11
+  by: claude-code
+  at: 2026-12-11T00:00:00Z
   method: 'ran reuse 6.3.0 lint; compared android/ with node_modules/@capacitor/cli/assets/android-template.tar.gz; read the licence files of dictionary-de, dictionary-en, gradle-wrapper.jar META-INF/LICENSE and the lockfile licence fields of root, server/ and signaling/'
 sources:
   - 'REUSE.toml'

@@ -8,7 +8,8 @@ generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-12-25
+  by: claude-code
+  at: 2026-12-25T00:00:00Z
   method: '2026-12-25: §3 and §4 against the IndexedDB names in src, imposter/logic/dbSeeder.ts and server/src/plugins/melodiq/services/{ytdlp,download}.ts; 2026-10-18: compared with server/src/config.ts, server/src/plugins/melodiq/services/separator.ts, vite.config.ts, db files'
 sources:
   - 'merged from: previous version of 2026-09-27'

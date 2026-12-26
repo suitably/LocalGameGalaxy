@@ -22,7 +22,7 @@ self.addEventListener('push', function (event) {
       payload.url = ownUrl(payload.url, '/');
       payload.icon = ownUrl(payload.icon, undefined);
     }
-  } catch (e) {
+  } catch {
     if (event.data) {
       payload.body = event.data.text();
     }
@@ -71,7 +71,7 @@ self.addEventListener('notificationclick', function (event) {
 function ownUrl(url, fallback) {
   try {
     return new URL(url, self.location.origin).origin === self.location.origin ? url : fallback;
-  } catch (e) {
+  } catch {
     return fallback;
   }
 }

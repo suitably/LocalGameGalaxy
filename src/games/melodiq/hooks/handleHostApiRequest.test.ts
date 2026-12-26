@@ -15,6 +15,7 @@ vi.mock('../../../lib/companion/companionSettings', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   isHelperActive: () => true,
   getHelperUrl: () => 'http://server',
+  getHelperBaseUrl: () => 'http://server',
   getHelperToken: () => 'token',
 }));
 
@@ -158,7 +159,7 @@ describe('what a phone may ask for', () => {
     });
     expect(calls).toHaveLength(1);
     expect(calls[0][0]).toBe('http://server/api/usdb/search?q=x');
-    expect(calls[0][1].headers).toMatchObject({ Authorization: 'Bearer token' });
+    expect(new Headers(calls[0][1].headers).get('Authorization')).toBe('Bearer token');
   });
 
   it('finds a song of the local folder by its file path', async () => {

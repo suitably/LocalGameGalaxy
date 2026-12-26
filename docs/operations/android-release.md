@@ -9,7 +9,8 @@ generated:
   at: 2026-09-27T10:00:00Z
   by: previous-agent
 verified:
-  at: 2026-12-07
+  by: claude-code
+  at: 2026-12-07T00:00:00Z
   method: '2026-12-07: §6 written with the APK built locally (aapt2 dump badging: leanback-launchable-activity, banner, no required features), not yet run on a TV; 2026-10-18 audit: paths, links and identifiers resolved against code, content spot-checked; prose not re-verified line by line'
 ---
 

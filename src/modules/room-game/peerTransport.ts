@@ -15,6 +15,7 @@
  * as the broker's retained message did.
  */
 import { isStateMessage, targetOf, type RoomTransport } from './roomMessages';
+import { isRecord } from '../../lib/utils/isRecord';
 
 /** What the host transport needs from a WebRTC host manager. */
 export interface PeerHostLike {
@@ -59,9 +60,6 @@ export interface RoomEnvelope {
   channel: string;
   msg: unknown;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
 
 /** The room envelope in a data-channel message, or `null` for any other message. */
 export function parseRoomEnvelope(data: unknown): RoomEnvelope | null {
