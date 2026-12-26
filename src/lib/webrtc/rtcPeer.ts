@@ -1,4 +1,4 @@
-import Peer from '@thaunknown/simple-peer/lite.js';
+import Peer, { type SignalData } from '@thaunknown/simple-peer/lite.js';
 
 /**
  * The fork (10.1.2) ends itself without `close` and without `destroyed` when the other side goes
@@ -12,6 +12,16 @@ import Peer from '@thaunknown/simple-peer/lite.js';
  */
 Peer.prototype.__destroy = function (this: Peer, err?: Error) {
   this.destroy(err);
+};
+
+/**
+ * `destroy` ends the peer a moment later, the fork's `__destroy` did at once: a peer the browser
+ * refused (too many connections, a bad STUN URL) has no connection to signal. The tracker client
+ * signals it right after creating it, and an exception there would stop its socket.
+ */
+const { signal } = Peer.prototype;
+Peer.prototype.signal = function (this: Peer, data: SignalData) {
+  if (!this.destroying) signal.call(this, data);
 };
 
 /**

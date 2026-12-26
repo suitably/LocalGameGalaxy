@@ -69,6 +69,17 @@ describe.each(Object.entries(peers))('%s', (_kind, create) => {
     expect(received).toEqual(['{"type":"ping"}', '{"type":"pong"}']);
   });
 
+  it('ignores a signal in the same tick when the browser refuses the connection', async () => {
+    FakePeerConnection.refuse = true;
+    const peer = create();
+    FakePeerConnection.refuse = false;
+    const events: string[] = [];
+    for (const name of ['error', 'close']) peer.on(name, () => events.push(name));
+    expect(() => peer.signal({ type: 'offer', sdp: 'v=0' })).not.toThrow();
+    await vi.advanceTimersByTimeAsync(10);
+    expect(events).toEqual(['error', 'close']);
+  });
+
   it('ends with `close` when it fails before it ever connected', async () => {
     const peer = create();
     const events: string[] = [];

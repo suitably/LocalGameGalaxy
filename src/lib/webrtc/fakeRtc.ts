@@ -20,6 +20,8 @@ class FakeChannel {
 
 export class FakePeerConnection {
   static last: FakePeerConnection;
+  /** The browser refuses new connections, like Chrome beyond its limit. */
+  static refuse = false;
   channel = new FakeChannel();
   iceConnectionState = 'new';
   iceGatheringState = 'complete';
@@ -29,6 +31,7 @@ export class FakePeerConnection {
   closeCalls = 0;
   oniceconnectionstatechange?: () => void;
   constructor() {
+    if (FakePeerConnection.refuse) throw new Error('Cannot create so many PeerConnections');
     FakePeerConnection.last = this;
   }
   createDataChannel = () => this.channel;
