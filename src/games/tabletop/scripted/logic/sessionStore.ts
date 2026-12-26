@@ -6,6 +6,7 @@
  * touch each other (#1295).
  */
 import { storage, STORAGE_PREFIXES } from '../../../../lib/storage';
+import { isHandledIds, type HandledIds } from '../../../../modules/room-game/sealed';
 import { emptySession, type SessionState } from './session';
 import {
   isSavedSession,
@@ -58,12 +59,23 @@ export function loadSession(scriptId: string, scope: string, now = Date.now()): 
   return valid ? state : emptySession(scriptId);
 }
 
-export function saveSession(scope: string, state: SessionState, now = Date.now()): void {
+/** The moves the saved match contains, so none counts twice after the host's page reloaded. */
+export function loadHandled(scriptId: string, scope: string): HandledIds {
+  const handled = read(sessionKey(scriptId, scope))?.handled;
+  return isHandledIds(handled) ? handled : {};
+}
+
+export function saveSession(
+  scope: string,
+  state: SessionState,
+  now = Date.now(),
+  handled?: HandledIds,
+): void {
   // Before the write: an ended match must not come back from its old entry.
   moveOldEntry(state.scriptId, now);
   const key = sessionKey(state.scriptId, scope);
   if (state.game === null) storage.remove(key);
-  else storage.setJson<SavedSession>(key, { scope, state, savedAt: now });
+  else storage.setJson<SavedSession>(key, { scope, state, savedAt: now, handled });
 }
 
 const optionsKey = (scriptId: string) => `${STORAGE_PREFIXES.TABLETOP_SCRIPT_OPTIONS}${scriptId}`;

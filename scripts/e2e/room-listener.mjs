@@ -555,18 +555,23 @@ async function cardGameScenario({ browser, devices }) {
   await check(`${label}: a player picks the hand to keep`, () => who('Keep hand'));
   await button(await who('Keep hand'), 'Keep hand').click();
   await check(`${label}: a player can act`, () => who('Pass'));
-  const first = await who('Pass');
+  // Cleo makes the move that A no longer hears, so it has to reach B later (#2169).
+  if ((await who('Pass')) === standby) await button(standby, 'Pass').click();
+  await check(`${label}: it is Cleo's turn`, async () => (await who('Pass')) === third);
   /** Own hand and middle, which the player whose turn it is can pick from. */
   const cards = (dev) =>
     dev.page.evaluate(() =>
       [...document.querySelectorAll('[aria-label]')]
         .map((e) => e.getAttribute('aria-label'))
         .filter((name) => /^[♠♥♦♣]/u.test(name))
+        .sort()
         .join(' '),
     );
-  const before = await cards(first);
+  const before = await cards(third);
 
   await loseHost(host);
+  // The same six cards for Cleo to see, but the turn goes on.
+  await button(third, 'Swap all three').click();
   await check(`${label}: B hosts the room`, hostsRoom(standby), RECONNECT);
   await check(
     `${label}: Cleo follows to B's listener`,
@@ -578,13 +583,16 @@ async function cardGameScenario({ browser, devices }) {
     () => standby.page.getByRole('button', { name: 'Restart game' }).isVisible(),
     RECONNECT,
   );
-  const after = await cards(first);
-  record(`${label}: the same cards as before`, before.length > 0 && after === before);
-  await button(first, 'Pass').click();
   await check(
-    `${label}: the game goes on on B, the other player's turn`,
-    async () => ![null, first].includes(await who('Pass')),
+    `${label}: Cleo's move counts on B, whose turn it is now`,
+    async () => (await who('Pass')) === standby,
     RECONNECT,
+  );
+  await button(standby, 'Pass').click();
+  await check(`${label}: B's move counts too`, async () => (await who('Pass')) === third);
+  await check(
+    `${label}: the same cards as before`,
+    async () => before.length > 0 && (await cards(third)) === before,
   );
 }
 
