@@ -1,4 +1,6 @@
 import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { companionErrorText } from '../../../lib/companion/companionErrorText';
 import {
   deleteSongFile,
   mergeLibrarySong,
@@ -12,8 +14,6 @@ import {
   type SongFileRow,
   type SongFilesDraft,
 } from './logic/songFileEdits';
-
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** Keeps the user's unsaved labels when the song is re-read after an upload or delete. */
 function mergeDraft(draft: SongFilesDraft, song: CompanionSong): SongFilesDraft {
@@ -30,30 +30,34 @@ function mergeDraft(draft: SongFilesDraft, song: CompanionSong): SongFilesDraft 
  * `changed` tells the library to reload once the dialog closes.
  */
 export function useSongFilesManager(initial: CompanionSong) {
+  const { t } = useTranslation();
   const [song, setSong] = useState(initial);
   const [draft, setDraft] = useState(() => initialDraft(initial));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [changed, setChanged] = useState(false);
 
-  const run = useCallback(async (action: () => Promise<CompanionSong | null>) => {
-    setBusy(true);
-    setError(null);
-    try {
-      const next = await action();
-      if (next) {
-        setSong(next);
-        setDraft((d) => mergeDraft(d, next));
+  const run = useCallback(
+    async (action: () => Promise<CompanionSong | null>) => {
+      setBusy(true);
+      setError(null);
+      try {
+        const next = await action();
+        if (next) {
+          setSong(next);
+          setDraft((d) => mergeDraft(d, next));
+        }
+        setChanged(true);
+        return true;
+      } catch (e) {
+        setError(companionErrorText(t, e));
+        return false;
+      } finally {
+        setBusy(false);
       }
-      setChanged(true);
-      return true;
-    } catch (e) {
-      setError(message(e));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }, []);
+    },
+    [t],
+  );
 
   const update = metaUpdate(song, draft);
 
@@ -72,11 +76,11 @@ export function useSongFilesManager(initial: CompanionSong) {
         if (await alsoStore()) setChanged(true);
         return true;
       } catch (e) {
-        setError(message(e));
+        setError(companionErrorText(t, e));
         return false;
       }
     },
-    [update.kind, save],
+    [update.kind, save, t],
   );
 
   /** Uploads files; `label` names a single score in `song.json` (#563). */

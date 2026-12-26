@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { AlignProgress, AlignResult, ScoreSong } from '../../../modules/music-score';
 import { useAutoAlign } from './useAutoAlign';
 import { useStageMarks } from './useStageMarks';
+import { companionErrorText } from '../../../lib/companion/companionErrorText';
 import { isCompanionEnabled, type CompanionSong } from '../../../lib/companion/songScoresApi';
 import type { CatalogScore } from './logic/scoreCatalog';
 import {
@@ -35,10 +37,9 @@ export type AlignState =
   | { kind: 'done'; tuning?: AlignResult['tuning'] }
   | { kind: 'failed'; error: string };
 
-const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
-
 /** Which song is on the stage, where it came from, and the recording that plays with it. */
 export function useStageSong(engine: StageEngine, initial: { title: string; xml: string }) {
+  const { t } = useTranslation();
   // the first song is on stage from the first render (loading it again is harmless)
   const [first] = useState(() => {
     const loaded = readMusicXmlText(initial.xml, initial.title);
@@ -51,7 +52,7 @@ export function useStageSong(engine: StageEngine, initial: { title: string; xml:
     kind: 'example',
     title: initial.title,
   });
-  const { run, drop: dropLoad, isUntouched, loadingTitle, error, setError } = useSongLoads();
+  const { run, drop: dropLoad, isUntouched, loadingTitle, error, setFailure } = useSongLoads();
   const loading = loadingTitle !== null;
   const [recording, setRecording] = useState<RecordingSource | null>(null);
   const [align, setAlign] = useState<AlignState>({ kind: 'none' });
@@ -100,13 +101,13 @@ export function useStageSong(engine: StageEngine, initial: { title: string; xml:
       setSong(next);
       setXml(nextXml);
       setOrigin(nextOrigin);
-      setError(null);
+      setFailure(null);
       clearMarks();
       setAlign({ kind: 'none' });
       setSaved(false);
       setTxtLyrics(null);
     },
-    [engine, clearMarks, seedParts, setError],
+    [engine, clearMarks, seedParts, setFailure],
   );
 
   const replaceRecording = useCallback((next: RecordingSource | null) => {
@@ -233,9 +234,9 @@ export function useStageSong(engine: StageEngine, initial: { title: string; xml:
       unsaved();
       setAlign({ kind: 'done', tuning: result.tuning });
     } catch (e) {
-      if (current()) setAlign({ kind: 'failed', error: errorText(e) });
+      if (current()) setAlign({ kind: 'failed', error: companionErrorText(t, e) });
     }
-  }, [song, recording, applyAlignment, unsaved]);
+  }, [song, recording, applyAlignment, unsaved, t]);
 
   /** Everything goes to the song folder (#568): the score if missing, a recording, the marks. */
   const saveToServer = useCallback(
@@ -275,12 +276,12 @@ export function useStageSong(engine: StageEngine, initial: { title: string; xml:
         // a correction made during the upload is not on the server yet
         if (savedRevision === revision.current) setSaved(true);
       } catch (e) {
-        setError(errorText(e));
+        setFailure(e);
       } finally {
         setSaving(false);
       }
     },
-    [song, stored, xml, marks, offset, recording, aligner, marksMode, edited, setError],
+    [song, stored, xml, marks, offset, recording, aligner, marksMode, edited, setFailure],
   );
 
   // a stored score only needs marks or a recording; anything else needs its MusicXML to upload
@@ -337,7 +338,7 @@ export function useStageSong(engine: StageEngine, initial: { title: string; xml:
     setOffsetSec: bar.setOffsetSec,
     pinBarNow: bar.pinBarNow,
     chooseMode: bar.chooseMode,
-    clearError: () => setError(null),
+    clearError: () => setFailure(null),
   };
 }
 

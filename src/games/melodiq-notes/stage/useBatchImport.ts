@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { companionErrorText } from '../../../lib/companion/companionErrorText';
 import { browserBatchApi } from './batchImportApi';
 import {
   BatchSkipped,
@@ -28,8 +30,6 @@ export interface PendingReview extends RecordingReview {
   itemId: number;
 }
 
-const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
-
 /**
  * Several score files → one song folder each, with the YouTube hit of matching length as recording
  * (a person picks or skips when none matches), aligned.
@@ -37,6 +37,7 @@ const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
  * a failing file does not stop the rest.
  */
 export function useBatchImport() {
+  const { t } = useTranslation();
   const [items, setItems] = useState<BatchItem[]>([]);
   const [running, setRunning] = useState(false);
   const [changed, setChanged] = useState(false);
@@ -55,54 +56,57 @@ export function useBatchImport() {
     setReview(null);
   }, []);
 
-  const start = useCallback(async (files: File[]) => {
-    const added = files.map((file) => ({
-      id: nextId.current++,
-      file,
-      status: { kind: 'waiting' } as const,
-    }));
-    setItems(added);
-    const controller = new AbortController();
-    ctrl.current = controller;
-    setRunning(true);
-    for (const item of added) {
-      if (controller.signal.aborted) {
-        setStatus(item.id, { kind: 'cancelled' });
-        continue;
-      }
-      setStatus(item.id, { kind: 'running', progress: null });
-      try {
-        const result = await importScoreFile(
-          item.file,
-          browserBatchApi,
-          (progress) => {
-            if (!controller.signal.aborted) setStatus(item.id, { kind: 'running', progress });
-          },
-          controller.signal,
-          (r) =>
-            new Promise<string | null>((resolve) => {
-              if (controller.signal.aborted) return resolve(null);
-              answer.current = resolve;
-              setStatus(item.id, { kind: 'waiting-review' });
-              setReview({ ...r, itemId: item.id });
-            }),
-        );
-        setStatus(item.id, { kind: 'done', result });
-        setChanged(true);
-      } catch (e) {
-        if (e instanceof BatchSkipped && !controller.signal.aborted)
-          setStatus(item.id, { kind: 'skipped', reason: e.reason });
-        else
-          setStatus(
-            item.id,
-            controller.signal.aborted
-              ? { kind: 'cancelled' }
-              : { kind: 'failed', error: errorText(e) },
+  const start = useCallback(
+    async (files: File[]) => {
+      const added = files.map((file) => ({
+        id: nextId.current++,
+        file,
+        status: { kind: 'waiting' } as const,
+      }));
+      setItems(added);
+      const controller = new AbortController();
+      ctrl.current = controller;
+      setRunning(true);
+      for (const item of added) {
+        if (controller.signal.aborted) {
+          setStatus(item.id, { kind: 'cancelled' });
+          continue;
+        }
+        setStatus(item.id, { kind: 'running', progress: null });
+        try {
+          const result = await importScoreFile(
+            item.file,
+            browserBatchApi,
+            (progress) => {
+              if (!controller.signal.aborted) setStatus(item.id, { kind: 'running', progress });
+            },
+            controller.signal,
+            (r) =>
+              new Promise<string | null>((resolve) => {
+                if (controller.signal.aborted) return resolve(null);
+                answer.current = resolve;
+                setStatus(item.id, { kind: 'waiting-review' });
+                setReview({ ...r, itemId: item.id });
+              }),
           );
+          setStatus(item.id, { kind: 'done', result });
+          setChanged(true);
+        } catch (e) {
+          if (e instanceof BatchSkipped && !controller.signal.aborted)
+            setStatus(item.id, { kind: 'skipped', reason: e.reason });
+          else
+            setStatus(
+              item.id,
+              controller.signal.aborted
+                ? { kind: 'cancelled' }
+                : { kind: 'failed', error: companionErrorText(t, e) },
+            );
+        }
       }
-    }
-    setRunning(false);
-  }, []);
+      setRunning(false);
+    },
+    [t],
+  );
 
   /** Stops after the current step; a download the server already started still finishes there. */
   const cancel = useCallback(() => {
