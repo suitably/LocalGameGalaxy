@@ -10,6 +10,9 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => `${language} ${key}`, ready: true }),
 }));
 
+let tvDevice = false;
+vi.mock('../../lib/tvDevice', () => ({ isTvDevice: async () => tvDevice }));
+
 let root: Root;
 const notify = vi.fn();
 
@@ -49,6 +52,7 @@ const failWrites = () =>
 
 beforeEach(() => {
   language = 'en';
+  tvDevice = false;
   notify.mockClear();
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   root = createRoot(document.createElement('div'));
@@ -86,5 +90,12 @@ it('warns about a write that failed before the first render', async () => {
 it('goes away by itself on a big screen, where nobody can close it', async () => {
   failWrites();
   await openApp((write) => write(), true);
+  expect(notify.mock.calls[0][3]).toEqual({ untilClosed: false });
+});
+
+it('goes away by itself in the TV app, which starts on the hub before its screen page', async () => {
+  tvDevice = true;
+  failWrites();
+  await openApp((write) => write());
   expect(notify.mock.calls[0][3]).toEqual({ untilClosed: false });
 });
