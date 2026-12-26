@@ -34,6 +34,18 @@ export function sendIdentity(
   if (trackerPeer && trackerPeer.connected) trackerPeer.send(encodeLine(identityMsg));
 }
 
+/** Destroys every peer of the set and empties it; a peer that is already gone is skipped. */
+export function destroyPeers(peers: Set<RtcPeer>): void {
+  peers.forEach((p) => {
+    try {
+      p.destroy();
+    } catch {
+      // Candidate already destroyed or failed; nothing left to clean up
+    }
+  });
+  peers.clear();
+}
+
 /** What a candidate peer needs from the `useWebRTCClient` that owns it. */
 export interface CandidateHost {
   /** True once a candidate won the race. */
@@ -142,6 +154,13 @@ export function startCandidatePeer(
         host.onWon(peer, trackerPeer);
       });
 
+      // The signaling channel is gone: a candidate that still connects cannot finish, and its
+      // 'close' below goes on with the next tracker peer.
+      const onTrackerClose = () => {
+        if (!host.isConnected() && host.activePeer() !== peer) peer.destroy();
+      };
+      trackerPeer.on('close', onTrackerClose);
+
       // RtcPeer emits 'close' right after 'error'; the close handler resets and reconnects.
       let lastError: Error | null = null;
       peer.on('error', (err) => {
@@ -156,17 +175,9 @@ export function startCandidatePeer(
 
         if (host.isConnected() && host.activePeer() === peer) host.onLost(lastError);
         trackerPeer.off('data', onData);
+        trackerPeer.off('close', onTrackerClose);
 
         if (!host.isConnected()) {
-          host.onEnded(trackerPeerId);
-        }
-      });
-
-      trackerPeer.on('close', () => {
-        clearTimeout(connectionTimeout);
-        if (!host.isConnected() && host.activePeer() !== peer) {
-          peer.destroy();
-          host.candidates.delete(peer);
           host.onEnded(trackerPeerId);
         }
       });

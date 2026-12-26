@@ -14,7 +14,7 @@ declare module 'bittorrent-tracker' {
     }
 
     /**
-     * A tracker peer: the `@thaunknown/simple-peer` the WebSocket tracker creates per swarm member. Its
+     * A tracker peer (corrected in `rtcPeer.ts`): the `@thaunknown/simple-peer` the WebSocket tracker creates per swarm member. Its
      * id fields vary by version; the `_`-prefixed slots are bookkeeping set by this app.
      */
     interface TrackerPeer extends Peer {
@@ -43,4 +43,15 @@ declare module 'bittorrent-tracker' {
   }
 
   export = Client;
+}
+
+/** The tracker client's WebSocket part; only the tests use it, to get a peer the way it makes them. */
+declare module 'bittorrent-tracker/websocket-tracker' {
+  import type Peer from '@thaunknown/simple-peer/lite.js';
+  import type { PeerOptions } from '@thaunknown/simple-peer/lite.js';
+
+  export default class WebSocketTracker {
+    client: { emit: (event: string, ...args: unknown[]) => boolean };
+    _createPeer(this: Pick<WebSocketTracker, 'client'>, opts?: PeerOptions): Peer;
+  }
 }
