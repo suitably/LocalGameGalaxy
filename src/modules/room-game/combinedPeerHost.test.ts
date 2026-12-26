@@ -9,6 +9,7 @@ function fakeManager(peers: { peerId: string; deviceId?: string }[]) {
   const sent: [string, unknown][] = [];
   const messageListeners = new Set<(peerId: string, data: unknown) => void>();
   const connectListeners = new Set<(peerId: string) => void>();
+  const backListeners = new Set<() => void>();
   const manager: PeerHostLike = {
     on: (_event, fn) => {
       messageListeners.add(fn);
@@ -17,6 +18,10 @@ function fakeManager(peers: { peerId: string; deviceId?: string }[]) {
     onPeerConnected: (fn) => {
       connectListeners.add(fn);
       return () => connectListeners.delete(fn);
+    },
+    onBack: (fn) => {
+      backListeners.add(fn);
+      return () => backListeners.delete(fn);
     },
     sendToPeer: (peerId, data) => void sent.push([peerId, data]),
     broadcast: (data) => peers.forEach((p) => sent.push([p.peerId, data])),
@@ -27,7 +32,8 @@ function fakeManager(peers: { peerId: string; deviceId?: string }[]) {
     sent,
     received: (peerId: string, data: unknown) => messageListeners.forEach((fn) => fn(peerId, data)),
     connect: (peerId: string) => connectListeners.forEach((fn) => fn(peerId)),
-    listeners: () => messageListeners.size + connectListeners.size,
+    back: () => backListeners.forEach((fn) => fn()),
+    listeners: () => messageListeners.size + connectListeners.size + backListeners.size,
   };
 }
 
@@ -113,5 +119,25 @@ describe('addRoomStarHost', () => {
     expect(isRoomStarConnected('MULTI1')).toBe(true);
     leaveListener();
     expect(isRoomStarConnected('MULTI1')).toBe(false);
+  });
+
+  it('tells the host when one of its managers reaches its guests again (#2162)', () => {
+    const listener = fakeManager([]);
+    const none = { publish: () => undefined, subscribe: () => () => undefined };
+    const transport = createStarAwareTransport('MULTI2', createMemoryTransport(), none);
+    const told = vi.fn();
+    const stop = transport.onBack?.(told);
+    const leave = addRoomStarHost('MULTI2', 'host', listener.manager);
+    // A new star or a joining guest is no outage.
+    listener.connect('p1');
+    expect(told).not.toHaveBeenCalled();
+    listener.back();
+    expect(told).toHaveBeenCalledTimes(1);
+
+    stop?.();
+    listener.back();
+    leave();
+    expect(told).toHaveBeenCalledTimes(1);
+    expect(listener.listeners()).toBe(0);
   });
 });

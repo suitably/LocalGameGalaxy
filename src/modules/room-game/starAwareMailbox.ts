@@ -17,7 +17,8 @@ type BrokerMailbox<T> = SyncMailbox<T> & { onBack?: (listener: () => void) => ()
 export interface StarAwareMailbox<T> extends SyncMailbox<T> {
   /**
    * Calls back when this device can be reached on `channelId` again after an outage, in which it
-   * missed what is not retained: a broker is back, or a guest's link to the host has opened.
+   * missed what is not retained: a broker is back, a guest's link to the host has opened, or the
+   * host reaches the star's guests again.
    */
   onBack(channelId: string, listener: () => void): () => void;
 }
