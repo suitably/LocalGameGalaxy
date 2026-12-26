@@ -10,8 +10,8 @@ generated:
   by: previous-agent
 verified:
   by: claude-code
-  at: 2026-12-24T00:00:00Z
-  method: '2026-12-24: start of a night in section 3.3 written from the code (#1415); 2026-12-24: hunter shot at dawn in sections 3.2, 3.3 and 4 written from the code (#1406); 2026-12-24: uses per game in section 5 written from the code (#1404); 2026-12-24: nightTurn in sections 3.1 and 3.3 written from the code (#1403); 2026-12-24: order of hunter shot and win check in section 4 checked against logic/deathResolution.ts (#1384); 2026-12-24: calling order in section 3.3 written from the code (#1383); 2026-12-22: sections 3.3 (protection), 4 and 6a (skipping) checked against logic/ (#1175); 2026-11-16: component tree in section 2 re-checked against src/games/werewolf/components with ls and grep; other sections not re-verified since the 2026-10-18 audit; 2026-11-22: section 6a written from the party-room code'
+  at: 2026-12-26T00:00:00Z
+  method: '2026-12-26: win table in section 4 checked against logic/utils.ts (#1643); 2026-12-24: start of a night in section 3.3 written from the code (#1415); 2026-12-24: hunter shot at dawn in sections 3.2, 3.3 and 4 written from the code (#1406); 2026-12-24: uses per game in section 5 written from the code (#1404); 2026-12-24: nightTurn in sections 3.1 and 3.3 written from the code (#1403); 2026-12-24: order of hunter shot and win check in section 4 checked against logic/deathResolution.ts (#1384); 2026-12-24: calling order in section 3.3 written from the code (#1383); 2026-12-22: sections 3.3 (protection), 4 and 6a (skipping) checked against logic/ (#1175); 2026-11-16: component tree in section 2 re-checked against src/games/werewolf/components with ls and grep; other sections not re-verified since the 2026-10-18 audit; 2026-11-22: section 6a written from the party-room code'
 ---
 
 # Werewolf Game Module Architecture
@@ -122,13 +122,15 @@ Night actions are **collected during the NIGHT phase** and **resolved atomically
 | 3     | **Nobody**         | No player is alive (`NOBODY`)                              |
 | 4     | **Lovers**         | A couple from different camps are the last two alive       |
 | 5     | **White Werewolf** | It is the only one alive                                   |
-| 6     | **Villagers**      | All werewolves (including the White Werewolf) are dead     |
+| 5     | **Ripper**         | He is the only one alive                                   |
+| 6     | **Villagers**      | All werewolves and the Ripper are dead                     |
 | 7     | **Werewolves**     | Werewolves ≥ others by count; suspended as described below |
 
 - While a mixed couple lives, the pack needs every non-wolf dead, not just parity.
-- While the White Werewolf lives, the pack cannot win.
+- While the White Werewolf or the Ripper (`LONERS`) lives, neither the village nor the pack wins. The two do not block each other: whoever is left alone wins, and with one other player left the game goes on (#1643).
+- A loner and any other player are a couple from different camps.
 - Lovers of the same camp win with their camp.
-- `RIPPER`, `SURVIVOR` and `PYROMANIAC` exist as `winner` values, but `getWinningFaction()` has no rule that returns them.
+- `SURVIVOR` and `PYROMANIAC` exist as `winner` values, but `getWinningFaction()` has no rule that returns them.
 
 **Deals that are not decided at once** (`logic/setupRules.ts`, #1632, #1633): at least `MIN_PLAYERS` (4) players, and fewer werewolves than others; a stored werewolf count is cut to that when the table is smaller (`useWerewolfSetup`, one device and room). The Wolfdog is no werewolf at the start (`isWerewolfRole`), so it is dealt on top of the chosen number, but the setup refuses a table where its joining the pack would end the game.
 
