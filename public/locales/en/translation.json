@@ -161,7 +161,7 @@
         "SURVIVOR": "A resilient loner in a world of monsters. You belong to the village camp but have no active powers to help them. Instead, you have two personal shields. Up to twice per game, you can choose to protect yourself during the night, making you immune to any attack.",
         "PYROMANIAC": "A destructive arsonist with a long-term plan. Each night, you can douse two players in oil. These players won't know they are oiled. At any later point, you can choose to ignite the oil, instantly eliminating every single player you have previously marked.",
         "THIEF": "A cunning opportunist who starts with nothing. On the very first night, you choose a player. You swap roles with them: you take their identity and powers, and they become a regular Villager. Use this to seize the most powerful role in the game.",
-        "DORFMATRATZE": "You sleep in a different bed every night. If the werewolves attack your home while you are away, you survive. However, if the person you are sleeping with is killed, you die with them."
+        "DORFMATRATZE": "You sleep in a different bed every night. If the werewolves attack your home while you are away, you survive. However, if the person you are sleeping with is killed, you die with them. The Ripper always finds you in his own bed, and so does the White Werewolf once it is the last werewolf."
       },
       "ability_btn": "{{type}} (Targets: {{count}}){{status}}",
       "narrator": {
