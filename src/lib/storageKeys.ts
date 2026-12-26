@@ -281,6 +281,8 @@ export const STORAGE_PREFIXES = {
   TABLETOP_SCRIPT_OPTIONS: 'tabletop_script_options_',
   /** This device's own Qwixx sheet in a party room, per room id (#467). */
   QWIXX_ROOM_SHEET: 'qwixx_room_sheet_',
+  /** Turn push of a game over days that is still to be sent, per game id (`modules/sync/pendingTurnPushes.ts`). */
+  PENDING_TURN_PUSH: 'galaxy_pending_turn_push_',
   GUESSART_GAME_ALIAS: 'guessart_game_alias_',
   GUESSART_LOCAL_PLAYERS: 'guessart_local_players_',
   GUESSART_TEMP_LOCAL_PLAYERS: 'guessart_temp_local_players_',

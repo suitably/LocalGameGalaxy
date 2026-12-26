@@ -18,7 +18,10 @@ vi.mock('mqtt', async () => {
   return fakeMqttModule;
 });
 vi.mock('../../../lib/i18n', () => ({ default: { t: (key: string) => key, language: 'en' } }));
-vi.mock('../logic/turnPush', () => ({ sendTurnPush: vi.fn(async () => undefined) }));
+vi.mock('../logic/turnPush', async (original) => ({
+  ...(await original<typeof import('../logic/turnPush')>()),
+  sendTurnPush: vi.fn(async () => true),
+}));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const SCENE = JSON.stringify({ elements: [{ id: 'e1' }], appState: {}, files: {} });
