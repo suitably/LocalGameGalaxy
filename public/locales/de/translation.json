@@ -427,7 +427,7 @@
           "Ein Gerät wird herumgereicht: Jeder sieht heimlich seine Rollenkarte an und gibt es weiter.",
           "Nacht: Der Erzähler ruft die Rollen nacheinander auf; die Werwölfe wählen ein Opfer, Sonderrollen setzen ihre Fähigkeit ein.",
           "Tag: Alle diskutieren, wer die Werwölfe sind, und das Dorf wählt jemanden aus.",
-          "Das Dorf gewinnt, wenn alle Werwölfe weg sind; die Werwölfe gewinnen, wenn sie so viele sind wie die Dorfbewohner. Ein Liebespaar aus verschiedenen Lagern gewinnt als die letzten zwei, der Weiße Werwolf als einziger Überlebender."
+          "Das Dorf gewinnt, wenn alle Werwölfe weg sind; die Werwölfe gewinnen, wenn sie so viele sind wie die Dorfbewohner. Ein Liebespaar aus verschiedenen Lagern gewinnt als die letzten zwei, der Weiße Werwolf oder der Ripper als einziger Überlebender; solange einer der beiden lebt, gewinnen weder das Dorf noch die Werwölfe."
         ]
       },
       "editor": {
