@@ -85,6 +85,9 @@ export class ListenerHostLink {
   private readonly messageListeners = new Set<MessageListener>();
   private readonly peerListeners = new Set<PeerListener>();
   private readonly stateListeners = new Set<(state: ListenerHostState) => void>();
+  private readonly backListeners = new Set<() => void>();
+  /** The connection was lost or failed: what was sent since then reached no guest. */
+  private wasAway = false;
   private controlUrl: string;
   private readonly findControlUrl: ListenerHostLinkOptions['findControlUrl'];
   private isAskingUrl = false;
@@ -134,6 +137,17 @@ export class ListenerHostLink {
     });
   }
 
+  /**
+   * Called once per outage, when the listener has the page again and told which guests are still
+   * there (`PeerHostLike.onBack`). They noticed nothing: their own links stayed open (#2162).
+   */
+  onBack(listener: () => void): () => void {
+    this.backListeners.add(listener);
+    return () => {
+      this.backListeners.delete(listener);
+    };
+  }
+
   onState(listener: (state: ListenerHostState) => void): () => void {
     this.stateListeners.add(listener);
     return () => {
@@ -165,6 +179,7 @@ export class ListenerHostLink {
     this.messageListeners.clear();
     this.peerListeners.clear();
     this.stateListeners.clear();
+    this.backListeners.clear();
   }
 
   private connect(): void {
@@ -201,6 +216,7 @@ export class ListenerHostLink {
     if (this.currentState === 'closed') return;
     const pause = this.retryMs[Math.min(this.failedAttempts, this.retryMs.length - 1)];
     this.failedAttempts += 1;
+    this.wasAway = true;
     this.setState('waiting');
     if (this.failedAttempts >= ASK_URL_AFTER_FAILURES) void this.askControlUrl();
     this.retryTimer = setTimeout(() => {
@@ -231,6 +247,10 @@ export class ListenerHostLink {
           if (!present.has(peerId)) this.removePeer(peerId);
         }
         for (const peerId of frame.ids) this.addPeer(peerId);
+        // The listener also repeats the roster on an open connection, which is no outage.
+        if (!this.wasAway) return;
+        this.wasAway = false;
+        for (const listener of [...this.backListeners]) listener();
         return;
       }
       case 'hello':

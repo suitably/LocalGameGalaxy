@@ -148,6 +148,27 @@ describe('ListenerHostLink', () => {
     ]);
   });
 
+  it('tells once per outage that it is back, after the guests (#2162)', async () => {
+    const { link, sockets, peerEvents } = hostSetup();
+    const guestsWhenBack: number[] = [];
+    link.onBack(() => guestsWhenBack.push(peerEvents.length));
+    sockets[0].emit('message', { t: 'roster', ids: ['anna'] });
+    sockets[0].emit('message', { t: 'roster', ids: ['anna'] });
+    expect(guestsWhenBack).toEqual([]);
+
+    // Two failures in a row are one outage.
+    sockets[0].emit('close');
+    await vi.advanceTimersByTimeAsync(100);
+    sockets[1].emit('error');
+    await vi.advanceTimersByTimeAsync(100);
+    sockets[2].emit('open');
+    peerEvents.length = 0;
+    expect(guestsWhenBack).toEqual([]);
+    sockets[2].emit('message', { t: 'roster', ids: ['anna'] });
+    sockets[2].emit('message', { t: 'roster', ids: ['anna'] });
+    expect(guestsWhenBack).toEqual([1]);
+  });
+
   it('announces a guest again when it reconnects under the same id', async () => {
     const { sockets, peerEvents } = hostSetup();
     sockets[0].emit('message', hello(1, { id: 'anna', key: 'k' }));

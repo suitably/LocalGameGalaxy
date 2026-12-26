@@ -7,7 +7,7 @@
 import type { PeerClientLike } from './peerTransport';
 import type { RoomStar } from './roomStar';
 
-type FollowStar = (follower: (star: RoomStar | null) => void) => () => void;
+export type FollowStar = (follower: (star: RoomStar | null) => void) => () => void;
 
 /** Calls `serve` whenever the link is open, and the function it returned when that link is gone. */
 export function whileGuestLinked(
@@ -37,15 +37,4 @@ export function whileGuestLinked(
     stopWatching?.();
     end();
   };
-}
-
-/** Calls `listener` each time the link opens from now on, not for one that is open already. */
-export function onGuestLinkOpen(follow: FollowStar, listener: () => void): () => void {
-  let following = false;
-  const stop = whileGuestLinked(follow, () => {
-    if (following) listener();
-    return () => undefined;
-  });
-  following = true;
-  return stop;
 }
