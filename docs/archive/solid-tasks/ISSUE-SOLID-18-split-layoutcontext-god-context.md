@@ -1,4 +1,5 @@
 ---
+type: Issue Specification
 title: '[Refactor][Performance] Split LayoutContext.tsx God Context to prevent unnecessary re-renders'
 labels: ['refactoring', 'performance', 'react', 'context', 'priority:medium']
 assignees: []

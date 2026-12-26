@@ -86,7 +86,7 @@ test('USDB and YouTube search, list and clearing of downloads (#1610)', async (t
     const query = '--exec "rm x"; $(id)';
     await get(`/api/youtube/search?limit=abc&q=${encodeURIComponent(query)}`);
     const args = fs.readFileSync(file('args'), 'utf8').trimEnd().split('\n');
-    assert.deepStrictEqual(args, ['--dump-json', '--no-playlist', `ytsearch5:${query}`]);
+    assert.deepStrictEqual(args, ['--dump-json', '--no-playlist', '--', `ytsearch5:${query}`]);
   });
 
   await t.test('USDB: free text is "Artist - Title", else artist or title', async () => {

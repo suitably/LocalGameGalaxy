@@ -9,7 +9,8 @@ generated:
   at: 2026-11-22T12:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-19
+  by: claude-code
+  at: 2026-12-19T00:00:00Z
   method: 'Implemented with #662; read src/modules/sync/{MqttMailboxService,roomCrypto,roomKeys}.ts, src/modules/party/logic/{partyMailbox,partyRoutes,universalPartyManager}.ts, src/modules/room-game/roomTransport.ts, src/modules/sharing/{sessionLink,useSessionSharing,useGameJoinUrl}.ts, src/components/connection/connectionUrl.ts; unit tests with a fake broker (`src/modules/sync/testing/fakeMqttBroker.ts`)'
 sources:
   - 'src/modules/sync/roomCrypto.ts'

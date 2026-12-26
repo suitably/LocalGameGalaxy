@@ -81,7 +81,7 @@ npx wrangler deploy`;
             </Typography>
           </Box>
 
-          <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '0.85rem' }}>
+          <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>
             {t('settings.relay_dashboard_note')}
           </Typography>
 
@@ -94,7 +94,7 @@ npx wrangler deploy`;
               p: 1.5,
               borderRadius: 2,
               bgcolor: 'rgba(0, 0, 0, 0.4)',
-              fontSize: '0.8rem',
+              fontSize: '0.75rem',
               overflowX: 'auto',
               m: 0,
               color: 'success.main',

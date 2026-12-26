@@ -90,7 +90,7 @@ export const CardsLobby: React.FC<CardsLobbyProps> = ({
                     <Typography variant="subtitle1">{titleOf(g)}</Typography>
                   </Box>
                 </Box>
-                <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.85rem' }}>
+                <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.875rem' }}>
                   {g.descriptionKey ? t(g.descriptionKey, g.description) : g.description}
                 </Typography>
               </CardActionArea>

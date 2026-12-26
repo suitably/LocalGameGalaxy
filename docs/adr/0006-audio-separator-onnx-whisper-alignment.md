@@ -9,7 +9,8 @@ generated:
   at: 2026-11-15T12:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-11-15
+  by: claude-code
+  at: 2026-11-15T00:00:00Z
   method: 'Read server/src/plugins/melodiq/services/separator.ts, server/src/scripts/align_lyrics.py, server/Dockerfile, server/README.md and docs/tech/song-pipeline.md; git log -S"Demucs" and -S"UVR-MDX" on server/ and docs/ (no commit explains the switch)'
 sources:
   - 'server/src/plugins/melodiq/services/separator.ts'

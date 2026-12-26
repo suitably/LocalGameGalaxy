@@ -88,6 +88,11 @@ test('Hono Server Endpoints, Auth & CORS', async (t) => {
     assert.strictEqual(infoRes.status, 200);
     const infoJson = await infoRes.json();
     assert.strictEqual(infoJson.name, 'LocalGameGalaxy Backend Kernel');
+
+    // the release, not a number of its own (#1751)
+    const { version } = require('../package.json');
+    assert.strictEqual(infoJson.version, version);
+    assert.strictEqual((await (await app.request('/')).json()).version, version);
   });
 
   await t.test('OPTIONS preflight returns CORS headers', async () => {

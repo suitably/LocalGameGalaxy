@@ -1,4 +1,5 @@
 ---
+type: Issue Specification
 title: '[Storage][DIP] Migrate Melodiq direct localStorage/sessionStorage calls to src/lib/storage.ts'
 labels: ['storage', 'dip', 'refactoring', 'melodiq', 'priority:high']
 assignees: []

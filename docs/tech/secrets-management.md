@@ -8,7 +8,8 @@ generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-10-18
+  by: claude-code
+  at: 2026-10-18T00:00:00Z
   method: 'read server/src/config.ts, server/config.example.json, server/src/core/tunnel.ts, src/lib/storage.ts, src/lib/github.ts'
 sources:
   - 'server/src/config.ts'

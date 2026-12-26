@@ -8,7 +8,8 @@ generated:
   at: 2026-11-21T14:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-11-21
+  by: claude-code
+  at: 2026-11-21T00:00:00Z
   method: 'Read src/games/{cabo,golf,maumau,schwarzer-peter,cards}/logic headers, src/games/tabletop/scripted/logic/scriptTypes.ts, scriptRegistry.ts, tableCatalog.ts, src/lib/extraGameEntries.ts; ported Mau-Mau and ran its Vitest suite.'
 sources:
   - 'src/games/tabletop/scripted/logic/scriptTypes.ts'

@@ -8,7 +8,8 @@ generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-12-19
+  by: claude-code
+  at: 2026-12-19T00:00:00Z
   method: 'notification copy parameter checked against src/lib/notifications/{notificationTypes,notificationMessageBuilder}.ts on 2026-12-19; read src/modules/sync/*.ts, src/lib/webrtc/*, src/games/melodiq/{PhoneClientEngine.tsx,hooks/usePhoneClientMessages.ts,hooks/usePhoneMicStreaming.ts,hooks/useTVMode.ts,hooks/useTVReceiver.ts,hooks/useTvScreenClients.ts,hooks/useTvScreenLink.ts,hooks/useTvScreenMedia.ts,logic/tvScreen.ts,logic/tvMediaTransfer.ts,hooks/useMelodiqGlobalEvents.tsx}, public/sw-push.js, server/cloudflare-push-relay/worker.ts, cloudflare/webPushSend.ts, src/lib/push/siteWebPush.ts'
 sources:
   - 'src/modules/sync/MqttMailboxService.ts'
@@ -170,7 +171,7 @@ Details and sequence diagram: [webrtc-signaling.md](webrtc-signaling.md).
 | `helper_config.get`                                                  | phone → host (asks for `helper_config` on connect)                                                                 | `PhoneClientEngine.tsx` → `components/HostRoomBridge.tsx`                                          |
 | `room` `{channel, msg}`                                              | both (room API envelope; queue, settings, feedback)                                                                | `src/modules/room-game/peerTransport.ts`, [melodiq-architecture.md](melodiq-architecture.md) §2.13 |
 | `game_state_update` `{state}`                                        | host → phone                                                                                                       | `hooks/usePhoneClientMessages.ts`                                                                  |
-| `api_request` `{reqId, path, options}`                               | phone → host (phone uses host's library; only the routes of `logic/phoneApiPolicy.ts`, by role, #1734)             | `src/lib/companion/melodiqFetch.ts`, `phoneHostLink.ts`                                            |
+| `api_request` `{reqId, path, options}`                               | phone → host (phone uses host's library; only the routes of `logic/phoneApiPolicy.ts`, by role, #1734)             | `src/games/melodiq/api/melodiqFetch.ts`, `src/lib/companion/phoneHostLink.ts`                      |
 | `api_response` / `api_response_chunk` `{reqId, chunk, index, total}` | host → phone                                                                                                       | `hooks/usePhoneClientMessages.ts`                                                                  |
 | `pitch` `{seq, frames: [{dt, note, frequency, volume}]}`             | phone → host (voiced frames, `note: -1` = stopped; the old single-frame `{frequency, note, volume}` is still read) | `hooks/usePhoneMicStreaming.ts`                                                                    |
 | `ping` `{t}` / `pong` `{t}`                                          | host → phone every 5 s / phone → host                                                                              | `src/lib/webrtc/heartbeat.ts`, `WebRTCHostManager.ts`, `useWebRTCClient.ts`                        |

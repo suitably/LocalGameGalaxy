@@ -8,7 +8,8 @@ generated:
   at: 2026-12-22T09:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-22
+  by: claude-code
+  at: 2026-12-22T00:00:00Z
   method: 'Read the rule code of every item before deciding; rule sources from web search excerpts (pages themselves not opened), listed in Sources.'
 sources:
   - 'docs/tasks/LOGIC-AUDIT-2026-12.md'

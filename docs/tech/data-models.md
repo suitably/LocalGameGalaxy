@@ -8,7 +8,8 @@ generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-11-28
+  by: claude-code
+  at: 2026-11-28T00:00:00Z
   method: 'excerpts copied from the listed files; export lists via grep'
 sources:
   - 'src/lib/catalog/types.ts'

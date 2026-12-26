@@ -8,7 +8,8 @@ generated:
   at: 2026-10-24T18:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-12-20
+  by: claude-code
+  at: 2026-12-20T00:00:00Z
   method: 'Compared runs A/B on #539 with scripts/token-usage.mjs; ran scripts/token-usage.mjs on this session; checked .claude/agents/*.md, AGENTS.md §3 and §8, docs/tasks/ layout; example symbols grepped in src/games/tabletop.'
 sources:
   - '.claude/agents/scout.md'
