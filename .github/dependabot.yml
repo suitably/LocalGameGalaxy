@@ -70,6 +70,22 @@ updates:
     directory: /server
     schedule:
       interval: weekly
+    # Versions that other pinned packages refuse: with one of them pip cannot install the file and the
+    # full image does not build (#2132). When audio-separator or sympy is bumped, check its limits again.
+    ignore:
+      # audio-separator 0.49.2: beartype<0.19, rotary-embedding-torch<0.7, samplerate==0.1.0
+      - dependency-name: beartype
+        versions: ['>=0.19']
+      - dependency-name: rotary-embedding-torch
+        versions: ['>=0.7']
+      - dependency-name: samplerate
+        versions: ['>0.1.0']
+      # sympy 1.14.0: mpmath<1.4
+      - dependency-name: mpmath
+        versions: ['>=1.4']
+      # One line per Python version; Dependabot put 1.1.0 (Python >= 3.13) on the 3.12 line.
+      # Moves only by regenerating requirements-full.txt.
+      - dependency-name: librosa
     groups:
       minor-and-patch:
         patterns: ['*']
