@@ -10,8 +10,8 @@ generated:
   by: previous-agent
 verified:
   by: claude-code
-  at: 2026-12-22T00:00:00Z
-  method: 'Lock rule, stairs and chain pairs checked against logic/qwixxRules.ts and sheetDefinitions.ts on 2026-12-22; rest: 2026-10-18 audit: paths, links and identifiers resolved against code, content spot-checked; prose not re-verified line by line'
+  at: 2026-12-26T00:00:00Z
+  method: 'Gemixxt A scoring checked against logic/qwixxScoring.ts on 2026-12-26; lock rule, stairs and chain pairs checked against logic/qwixxRules.ts and sheetDefinitions.ts on 2026-12-22; rest: 2026-10-18 audit: paths, links and identifiers resolved against code, content spot-checked; prose not re-verified line by line'
 ---
 
 # Qwixx Spielvarianten & Sheet-Regelwerk
@@ -117,7 +117,9 @@ Die Zahlenwerte bleiben wie im Grundspiel auf- bzw. absteigend sortiert, jedoch 
 
 #### 3. Wertung
 
-- Jede der 4 Zeilen wird separat nach der Standardformel gewertet.
+- Jede der 4 Zeilen wird separat nach der Standardformel gewertet: alle Kreuze der Zeile zählen zusammen, egal welche Farbe das Feld hat, und das Schloss-Kreuz zählt für die abgeschlossene Zeile (nicht für die Schlossfarbe).
+  - _Beispiel_: 2, 3, 4, 5 (rot) und 6, 7, 8 (gelb) in Reihe 1 = 7 Kreuze = 28 Punkte.
+- **In der App** (seit #1672): `calculateTotalScore` zählt je Zeile (Schlüssel `defaultColor`); die vier Punktefelder heißen „Reihe 1“ bis „Reihe 4“ und sind neutral gefärbt.
 
 ---
 

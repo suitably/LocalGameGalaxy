@@ -660,7 +660,7 @@
         },
         "gemixxt_a": {
           "crossing": "Zahlen bleiben sortiert (2–12 / 12–2), aber die Farben wechseln in Segmenten! Farbwürfel dürfen nur auf Feldern ihrer eigenen Farbe genutzt werden.",
-          "scoring": "Jede Zeile wird regulär gewertet. Beim Schließen einer Reihe wird der Farbwürfel der Abschlussfarbe entfernt.",
+          "scoring": "Jede Reihe wird für sich gewertet, egal welche Farben ihre Felder haben: 1=1, 2=3, 3=6, …, 12=78 Punkte. Beim Schließen einer Reihe wird der Farbwürfel der Abschlussfarbe entfernt.",
           "tip": "Achte genau auf die Farbwechsel, um Farbwürfel für verschiedene Zeilen taktisch einzusetzen."
         },
         "gemixxt_b": {
