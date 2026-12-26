@@ -83,3 +83,16 @@ Before pushing your branch or opening a pull request, you **must** run the follo
 ## 5. Releases
 
 Releases are not cut by hand. `.github/workflows/changelog-release.yml` runs weekly (or via **Run workflow**, with an optional bump or exact version): it computes the next version from the fragment types (`added`/`changed`/`deprecated`/`removed` → minor, `fixed`/`security` → patch), collects `changelog.d/` into `CHANGELOG.md` (user lines into the app's `src/lib/whatsNew/releases.json`) and `docs/log.d/` into `docs/log.md`, bumps every `package.json`, `package-lock.json` and the Android `versionName`/`versionCode`, and opens the PR `release/vX.Y.Z`. Merging it tags `vX.Y.Z`, and `release.yml` publishes the release with the changelog section as its text. Details: [docs/workflows/ci-cd-pipelines.md §2.6](docs/workflows/ci-cd-pipelines.md#26-changelog-release-pr--tag-changelog-releaseyml).
+
+## 6. Licence of contributions
+
+Contributions are accepted under the licence the project itself uses (inbound = outbound):
+
+- By submitting a contribution (pull request, patch, or text or images for the app) you license it under [`AGPL-3.0-or-later`](LICENSE). A change to a file for which [`REUSE.toml`](REUSE.toml) records another licence is under that file's licence.
+- You keep your copyright. You confirm that the contribution is your own work or that you have the right to submit it under this licence.
+- Name third-party material (code, images, sounds, word lists) with its source and licence in the pull request and add its entry to `REUSE.toml` ([rules](docs/tech/dependencies.md#1-reuse-compliance)).
+- There is no contributor agreement to sign, and no sign-off (`git commit -s`) is required.
+
+## 7. Code of conduct
+
+The [Code of Conduct](CODE_OF_CONDUCT.md) applies to issues, pull requests and every other project space. Report a problem with someone's behaviour to [support@nexumia.de](mailto:support@nexumia.de), not in a public issue.

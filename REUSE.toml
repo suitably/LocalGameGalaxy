@@ -80,3 +80,11 @@ path = "src/games/wordle/data/words-en.ts"
 precedence = "override"
 SPDX-FileCopyrightText = "2000-2018 Kevin Atkinson and the SCOWL contributors"
 SPDX-License-Identifier = "LicenseRef-SCOWL"
+
+# Contributor Covenant 2.1 with the project's contact address filled in (#1483). Licence as stated on
+# https://www.contributor-covenant.org.
+[[annotations]]
+path = "CODE_OF_CONDUCT.md"
+precedence = "override"
+SPDX-FileCopyrightText = "2014 Coraline Ada Ehmke and the Contributor Covenant contributors"
+SPDX-License-Identifier = "CC-BY-4.0"
