@@ -138,6 +138,7 @@ For deeper technical information, please consult the `docs/` Open Knowledge Bund
 - [Cross-Device Synchronization Protocol](docs/tech/sync-protocol.md)
 - [Data Persistence Layer](docs/tech/persistence.md)
 - [Coding Conventions & Anti-God-Component Architecture](docs/tech/coding-conventions.md)
+- [Security Policy](SECURITY.md) — how to report a vulnerability privately
 - [Secrets & Local Configuration](docs/tech/secrets-management.md)
 - [Melodiq Game Architecture](docs/tech/melodiq-architecture.md)
 - [Data Models Specification](docs/tech/data-models.md)

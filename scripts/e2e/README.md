@@ -2,13 +2,13 @@
 
 Playwright runs. CI runs `smoke.mjs` and `offline-host.mjs` in the job `e2e-smoke` (informational, not yet required); the others are manual. `playwright` is a dev dependency; each needs a Chromium (`npx playwright install chromium`, or `CHROME`).
 
-| Script                   | Command                     | Covers                                                                    |
-| ------------------------ | --------------------------- | ------------------------------------------------------------------------- |
-| `smoke.mjs`              | `npm run e2e:smoke`         | The built app: hub tiles, one game move, offline reload from the precache |
-| `webrtc-multiplayer.mjs` | `npm run e2e:multiplayer`   | Melodiq phone pairing and lobby ↔ game over the brokers; see its header   |
-| `app-update.mjs`         | `npm run e2e:app-update`    | A new build while a game or the hub is open (see below)                   |
-| `offline-host.mjs`       | `npm run e2e:offline-host`  | Hosting with the web host gone; what a `http://<LAN-IP>` page lacks       |
-| `room-listener.mjs`      | `npm run e2e:room-listener` | Party rooms over the room listener, including a host handover (see below) |
+| Script                   | Command                     | Covers                                                                                    |
+| ------------------------ | --------------------------- | ----------------------------------------------------------------------------------------- |
+| `smoke.mjs`              | `npm run e2e:smoke`         | The built app: hub tiles, one game move, `security.txt`, offline reload from the precache |
+| `webrtc-multiplayer.mjs` | `npm run e2e:multiplayer`   | Melodiq phone pairing and lobby ↔ game over the brokers; see its header                   |
+| `app-update.mjs`         | `npm run e2e:app-update`    | A new build while a game or the hub is open (see below)                                   |
+| `offline-host.mjs`       | `npm run e2e:offline-host`  | Hosting with the web host gone; what a `http://<LAN-IP>` page lacks                       |
+| `room-listener.mjs`      | `npm run e2e:room-listener` | Party rooms over the room listener, including a host handover (see below)                 |
 
 ## App update
 
