@@ -2,7 +2,7 @@
 Title: Conventional Commits, e.g. "fix(dice): keep the held dice".
 CI reads the title, this text and the labels. A title starting with chore:, refactor:, style:, test:,
 docs: or perf: (no scope), or the label no-changelog, means no doc or changelog update is expected.
-Details: CONTRIBUTING.md.
+Details: CONTRIBUTING.md; its section 6 says under which licence contributions are accepted.
 -->
 
 Closes #
