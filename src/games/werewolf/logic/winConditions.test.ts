@@ -69,6 +69,29 @@ describe('lovers and White Werewolf wins', () => {
   });
 });
 
+describe('the White Werewolf and the Dorfmatratze as the last two (#2157)', () => {
+  it('ends with her death at daybreak when she hides in its bed', () => {
+    const night: GameState = {
+      ...INITIAL_STATE,
+      phase: 'NIGHT',
+      round: 3,
+      players: [white, mk('m', 'DORFMATRATZE'), { ...wolf, isAlive: false }],
+    };
+    const asleep = gameReducer(night, {
+      type: 'NIGHT_ACTION',
+      role: 'DORFMATRATZE',
+      action: { type: 'SLEEP', targetId: 'ww' },
+    });
+    const killed = gameReducer(asleep, {
+      type: 'NIGHT_ACTION',
+      role: 'WEREWOLF',
+      action: { type: 'KILL', targetId: 'm' },
+    });
+    const dawn = gameReducer(killed, { type: 'NEXT_PHASE' });
+    expect(dawn).toMatchObject({ phase: 'GAME_OVER', winner: 'WHITE_WEREWOLF' });
+  });
+});
+
 describe('Jack the Ripper wins (#1643)', () => {
   const voteOut = (id: string, ...players: Player[]) =>
     gameReducer(
