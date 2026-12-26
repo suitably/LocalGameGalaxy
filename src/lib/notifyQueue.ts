@@ -16,6 +16,12 @@ export interface Notice {
   action?: NoticeAction;
   /** Set on the "+N more" notice: the notices it stands for. Its `message` is empty. */
   folded?: readonly string[];
+  /** Stays until the user closes it. It waits behind every other notice, so it holds none up. */
+  untilClosed?: boolean;
+  /** Set on an `untilClosed` notice that made way for another one: it was announced already. */
+  seen?: boolean;
+  /** Set while it leaves the screen. */
+  closing?: boolean;
 }
 
 /** How long a toast stays on screen. */
@@ -28,16 +34,32 @@ export const NOTICE_ACTION_MS = 10_000;
 export const NOTICE_WAITING_LIMIT = 3;
 
 const isUrgent = (n: Notice) => n.severity === 'warning' || n.severity === 'error';
+const staysOpen = (n: Notice) => !!n.untilClosed && !n.closing;
 const keyOf = (n: Notice) => `${n.severity}:${n.message}`;
 
 /**
  * Adds a notice behind the shown one (the head). One that is already shown, waiting or counted is
  * not added twice. Warnings and errors go before every waiting info and success notice. Of those,
  * only `NOTICE_WAITING_LIMIT` wait; the rest are counted in one last "+N more" notice.
+ *
+ * An `untilClosed` notice goes last. When it is on screen, it makes way and comes back afterwards.
  */
 export function enqueueNotice(queue: readonly Notice[], notice: Notice): readonly Notice[] {
   const key = keyOf(notice);
   if (queue.some((n) => (n.folded ? n.folded.includes(key) : keyOf(n) === key))) return queue;
+  if (notice.untilClosed) return [...queue, notice];
+  const staying = queue.filter(staysOpen).map((n) => (n === queue[0] ? { ...n, seen: true } : n));
+  return [
+    ...enqueuePassing(
+      queue.filter((n) => !staysOpen(n)),
+      notice,
+      key,
+    ),
+    ...staying,
+  ];
+}
+
+function enqueuePassing(queue: readonly Notice[], notice: Notice, key: string): readonly Notice[] {
   const [head, ...waiting] = queue;
   if (!head) return [notice];
   if (isUrgent(notice)) {
@@ -52,8 +74,18 @@ export function enqueueNotice(queue: readonly Notice[], notice: Notice): readonl
   return [...queue, { id: notice.id, message: '', severity: 'info', folded: [key] }];
 }
 
-/** Duration of the toast on screen; a warning or error always gets the full time. */
-export const noticeDuration = (queue: readonly Notice[]): number => {
+/** Marks the shown notice as leaving; one that made way for another in the meantime is dropped. */
+export const closeNotice = (queue: readonly Notice[], id: number): readonly Notice[] =>
+  queue[0]?.id === id
+    ? [{ ...queue[0], closing: true }, ...queue.slice(1)]
+    : queue.filter((n) => n.id !== id);
+
+/**
+ * Duration of the toast on screen; a warning or error always gets the full time. `null`: it stays.
+ */
+export const noticeDuration = (queue: readonly Notice[]): number | null => {
+  if (queue[0]?.untilClosed) return null;
   if (queue[0]?.action) return NOTICE_ACTION_MS;
-  return queue.length > 1 && !isUrgent(queue[0]) ? NOTICE_BUSY_MS : NOTICE_MS;
+  const othersWait = queue.slice(1).some((n) => !n.untilClosed);
+  return othersWait && !isUrgent(queue[0]) ? NOTICE_BUSY_MS : NOTICE_MS;
 };

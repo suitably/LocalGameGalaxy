@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
-import { act } from 'react';
+import { act, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Dialog } from '@mui/material';
 import { NotificationProvider } from './NotificationProvider';
-import { useNotify } from '../../hooks/notifyContextCore';
+import { useNotify, type Notify } from '../../hooks/notifyContextCore';
+import { NOTICE_MS } from '../../lib/notifyQueue';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -82,4 +83,45 @@ it('runs the action of a toast once and closes it', async () => {
   await vi.waitFor(() => expect(button('Try again')).toBeUndefined());
   act(() => root.unmount());
   container.remove();
+});
+
+it('keeps an untilClosed toast until it is closed, also after another toast', async () => {
+  vi.useFakeTimers();
+  let notify: Notify = () => {};
+  function Shell() {
+    const current = useNotify();
+    useEffect(() => void (notify = current), [current]);
+    return null;
+  }
+  const container = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(container);
+  const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+  const shown = () => document.querySelector('.MuiAlert-message')?.textContent;
+  try {
+    await act(async () =>
+      root.render(
+        <NotificationProvider>
+          <Shell />
+        </NotificationProvider>,
+      ),
+    );
+    await act(async () => notify('Not saved', 'warning', undefined, { untilClosed: true }));
+    await wait(60_000);
+    expect(shown()).toBe('Not saved');
+
+    await act(async () => notify('Ann joined'));
+    expect(shown()).toBe('Ann joined');
+    await wait(NOTICE_MS);
+    await wait(1_000); // the exit transition starts once React has rendered the closing toast
+    expect(shown()).toBe('Not saved');
+    expect(document.querySelector('[role="alert"]')?.textContent).toBe('');
+
+    await act(async () => document.querySelector<HTMLElement>('.MuiAlert-action button')?.click());
+    await wait(1_000);
+    expect(shown()).toBeUndefined();
+  } finally {
+    act(() => root.unmount());
+    container.remove();
+    vi.useRealTimers();
+  }
 });
