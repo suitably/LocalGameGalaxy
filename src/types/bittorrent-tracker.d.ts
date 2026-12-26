@@ -1,5 +1,5 @@
 declare module 'bittorrent-tracker' {
-  import type SimplePeer from 'simple-peer';
+  import type Peer from '@thaunknown/simple-peer/lite.js';
 
   namespace Client {
     interface ClientOptions {
@@ -14,15 +14,15 @@ declare module 'bittorrent-tracker' {
     }
 
     /**
-     * A tracker peer: the `simple-peer` the WebSocket tracker creates per swarm member. Its
+     * A tracker peer: the `@thaunknown/simple-peer` the WebSocket tracker creates per swarm member. Its
      * id fields vary by version; the `_`-prefixed slots are bookkeeping set by this app.
      */
-    interface TrackerPeer extends SimplePeer.Instance {
+    interface TrackerPeer extends Peer {
       id?: string;
       _id?: string;
       channelName?: string;
       /** The data peer negotiated over this tracker channel (host side). */
-      _audioPeerInstance?: SimplePeer.Instance;
+      _audioPeerInstance?: Peer;
       /** Connection id of the offer currently negotiated over this tracker channel (host side). */
       _currentConnectionId?: string;
     }

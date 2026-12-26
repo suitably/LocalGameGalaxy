@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-vi.mock('simple-peer', async () => ({ default: (await import('./fakePeers')).FakePeer }));
+vi.mock('@thaunknown/simple-peer/lite.js', async () => ({
+  default: (await import('./fakePeers')).FakePeer,
+}));
 vi.mock('./iceServers', () => ({ getIceServers: vi.fn(() => []) }));
 
 import { FakePeer } from './fakePeers';

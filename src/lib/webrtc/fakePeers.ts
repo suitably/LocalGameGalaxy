@@ -1,4 +1,4 @@
-/** In-memory stand-ins for `simple-peer` and `bittorrent-tracker`, for tests of the WebRTC layer. */
+/** In-memory stand-ins for `@thaunknown/simple-peer` and `bittorrent-tracker`, for tests of the WebRTC layer. */
 type Listener = (...args: unknown[]) => void;
 
 class FakeEmitter {

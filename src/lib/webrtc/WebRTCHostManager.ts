@@ -1,4 +1,4 @@
-import SimplePeer from 'simple-peer';
+import { RtcPeer } from './rtcPeer';
 import { attachTrackerChannel } from './hostTrackerChannel';
 import { forwardTrackerPeer } from './hostForwarding';
 import { startHostTracker } from './hostTracker';
@@ -42,11 +42,11 @@ export type {
  *
  * Manages the full lifecycle of WebRTC peer connections for the Host side of a
  * Melodiq multiplayer session. Uses `bittorrent-tracker` for peer discovery
- * and `simple-peer` for WebRTC negotiation.
+ * and `RtcPeer` for WebRTC negotiation.
  *
  * ## Two-Channel Signaling Architecture
  *
- * Connection establishment uses **two distinct SimplePeer connections**:
+ * Connection establishment uses **two distinct WebRTC connections**:
  *
  * ### Channel 1: Tracker Peer (Signaling Layer)
  * Created by the BitTorrent tracker protocol. Used exclusively to exchange
@@ -66,7 +66,7 @@ export type {
  *       ↓
  * Phone sends wrapped offer: { connectionId, signal: { type: 'offer' } }
  *       ↓
- * Host creates SimplePeer Data Peer (initiator: false) via initDataPeer()
+ * Host creates the Data Peer (`RtcPeer`) (initiator: false) via initDataPeer()
  *       ↓
  * SDP exchange completes (ICE negotiation via STUN servers)
  *       ↓
@@ -221,7 +221,7 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
     log.debug('Initializing Data Peer for:', connectionId);
     const peerId = this.generatePeerId();
 
-    const dataPeer = new SimplePeer({
+    const dataPeer = new RtcPeer({
       initiator: false,
       trickle: true,
       config: {

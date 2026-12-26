@@ -81,6 +81,7 @@
     "@hello-pangea/dnd": "18.0.1",
     "@mui/icons-material": "7.3.11",
     "@mui/material": "7.3.11",
+    "@thaunknown/simple-peer": "10.1.2",
     "bittorrent-tracker": "11.2.3",
     "bson": "8.0.0",
     "capacitor-plugin-safe-area": "5.0.1",
@@ -101,7 +102,6 @@
     "react-i18next": "18.0.4",
     "react-router-dom": "7.18.8",
     "react-virtuoso": "4.18.27",
-    "simple-peer": "9.11.1",
     "uuid": "14.0.3",
     "wasmoon": "1.16.0"
   },

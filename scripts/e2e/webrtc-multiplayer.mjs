@@ -10,8 +10,8 @@
  * It starts the tracker (`npm run tracker`, port 8000) and the dev server (`npm run dev`, 5173)
  * unless they already answer, then runs:
  *   1. WebRTC (Melodiq): N-1 phones join, ping/pong keeps them, a reload keeps the slot, a
- *      closed phone leaves the host's roster within 16 s, a dropped network reconnects, a late
- *      phone joins.
+ *      closed phone leaves the host's roster within 16 s, a dropped network reconnects, a phone
+ *      notices a closed host at once and finds it again (#1522), a late phone joins.
  *      Then the links of "Connect phones" (`ONLY_PHONE_LINKS=1` runs only these): from the party
  *      room, also in the old form `/#/party?…`, a phone comes to the game, not to the hub; from
  *      the hub, opening the room keeps the phone that is connected; a link with Melodiq's own old
@@ -224,6 +224,16 @@ async function webrtcScenarios(open) {
   record(
     'webrtc: phone reconnects after offline',
     (await until(() => connected(phones[0].page), 60000)) ? 'PASS' : 'FAIL',
+  );
+
+  // The heartbeat would notice after 15 s; the closed channel (`close` of the peer) has to be faster.
+  await host.page.goto('about:blank');
+  const noticed = await until(async () => !(await connected(phones[0].page)), 8000);
+  record('webrtc: phone notices a closed host within 8 s', noticed ? 'PASS' : 'FAIL');
+  await host.page.goto(`${BASE}/games/melodiq`);
+  record(
+    'webrtc: phone finds the host again after it came back',
+    noticed && (await until(() => connected(phones[0].page), 60000)) ? 'PASS' : 'FAIL',
   );
 
   const late = await open();

@@ -26,7 +26,15 @@ WebRTC requires a signaling mechanism to exchange connection offers (SDP) and IC
 
 ## Decision
 
-Use the **BitTorrent tracker protocol** (via `bittorrent-tracker` npm package and `simple-peer`) for WebRTC peer discovery and signaling. A local tracker instance (`npm run tracker`) is preferred; public BitTorrent tracker servers (e.g., `wss://tracker.openwebtorrent.com`) are used as fallback.
+Use the **BitTorrent tracker protocol** (via `bittorrent-tracker` npm package and a `simple-peer` wrapper, see [below](#webrtc-wrapper-1522)) for WebRTC peer discovery and signaling. A local tracker instance (`npm run tracker`) is preferred; public BitTorrent tracker servers (e.g., `wss://tracker.openwebtorrent.com`) are used as fallback.
+
+### WebRTC wrapper (#1522)
+
+Since 2026-12-26 the app's own data peers use `@thaunknown/simple-peer/lite.js`, the maintained fork `bittorrent-tracker` already brings, instead of `simple-peer` 9.11.1 (last release February 2022). One wrapper is bundled instead of two, and its connection code already ran on every phone for the tracker channel.
+
+The fork is not a drop-in replacement: up to 10.1.2, when the other side goes away or an error occurs, it emits no `close` and `destroyed` stays false, so a phone would not search the host again. `RtcPeer` (`src/lib/webrtc/rtcPeer.ts`) sends these ends through the public `destroy()`. It overrides `__destroy`, a private method of the fork; therefore the version is pinned exactly, and `rtcPeer.test.ts` runs the cases against the real package and fails when an update changes that.
+
+Considered: staying on `simple-peer` until the fork emits `close` (keeps an abandoned package under all phone connections, with no date), and `RTCPeerConnection` without a wrapper as in `directLink/` and `qrLink/` (the larger change to the core transport; still possible behind `RtcPeer`).
 
 ## Alternatives Considered
 

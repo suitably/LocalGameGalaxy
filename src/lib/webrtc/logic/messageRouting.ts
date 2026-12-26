@@ -1,11 +1,11 @@
-import type SimplePeer from 'simple-peer';
+import type { SignalData } from '@thaunknown/simple-peer/lite.js';
 import type { TrackerPeer } from '../trackerTypes';
 import type { WireMessage } from '../trackerProtocol';
 import { isHeartbeatMessage } from '../heartbeat';
 import type { WrappedSignal } from './wireMessages';
 
 /**
- * Decisions on received messages, kept apart from the `simple-peer` / tracker objects so they
+ * Decisions on received messages, kept apart from the peer / tracker objects so they
  * can be tested without a network. Both `WebRTCHostManager` and `useWebRTCClient` call these.
  */
 
@@ -36,14 +36,13 @@ export const isTrackerIdentify = (msg: WireMessage): boolean =>
 
 /** The host starts a fresh data peer when an offer arrives for a connection it is not serving. */
 export const startsNewConnection = (
-  signal: SimplePeer.SignalData,
+  signal: SignalData,
   connectionId: string,
   currentConnectionId: string | undefined,
 ): boolean => signal.type === 'offer' && connectionId !== currentConnectionId;
 
 /** The host never feeds a phone's `answer` into its own (non-initiating) data peer. */
-export const isForwardableSignal = (signal: SimplePeer.SignalData): boolean =>
-  signal.type !== 'answer';
+export const isForwardableSignal = (signal: SignalData): boolean => signal.type !== 'answer';
 
 /** What the host does with a message from a phone on the data channel. */
 export type HostDataMessage =
@@ -65,7 +64,7 @@ export function classifyHostDataMessage(msg: WireMessage): HostDataMessage {
 
 /** What a phone does with a message from the host (tracker or data channel). */
 export type ClientInboundMessage =
-  | { kind: 'signal'; signal: SimplePeer.SignalData }
+  | { kind: 'signal'; signal: SignalData }
   | { kind: 'ping'; t: number }
   | { kind: 'pong' }
   | { kind: 'app'; msg: WireMessage };
