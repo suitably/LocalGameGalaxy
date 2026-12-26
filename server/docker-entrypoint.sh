@@ -5,13 +5,16 @@
 # With `user:` in compose none of this happens: the server runs as that user, nothing is changed.
 set -eu
 
-# Data folders (and config.json), one per line: what the operator set, then the standard mounts. Folders that are
-# only in config.json are left out on purpose: the app can write that file, so root must not trust it.
+# Data folders, one per line: config.json and its folder, what else the operator set, then the standard
+# mounts. Folders that are only in config.json are left out on purpose: the app can write that file, so
+# root must not trust it.
 data_folders() {
   {
+    config=${CONFIG_PATH:-/app/config/config.json}
+    printf '%s\n' "$config" "$(dirname "$config")"
     printf '%s' "${MUSIC_DIR:-},${DIRECTORIES:-},${TABLETOP_DIR:-}" | tr ',' '\n'
     printf '\n%s\n' "${NOTES_DIR:-}" "${DRAWPOT_DIR:-}" "${MODELS_DIR:-}" "${TORCH_HOME:-}" \
-      "${WHISPER_MODELS_DIR:-}" "$(dirname "${CONFIG_PATH:-/app/config/config.json}")" "${CONFIG_PATH:-}"
+      "${WHISPER_MODELS_DIR:-}"
     printf '%s\n' /app/music /app/config /app/tabletop /app/notes /app/models
   } | sed 's/^[[:space:]]*//; s/[[:space:]]*$//; /^$/d' | while IFS= read -r folder; do
     folder=$(realpath -ms -- "$folder")
@@ -21,8 +24,10 @@ data_folders() {
   done | awk '!seen[$0]++'
 }
 
-# "uid:gid" to run as: whoever owns a data folder, so that people keep access to their own songs,
-# else `node` (1000). 65534 stands for a host user this container does not know.
+# "uid:gid" to run as: whoever owns config.json or its folder, else another data folder, so that people
+# keep access to their own songs, else `node` (1000). The config comes first because only its owner can
+# read config.json (0600): a library that changes hands later must not keep the server from starting.
+# 65534 stands for a host user this container does not know.
 pick_owner() {
   data_folders | while IFS= read -r folder; do
     uid=$(stat -c %u -- "$folder")

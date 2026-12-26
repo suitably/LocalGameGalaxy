@@ -72,6 +72,17 @@ test('a library of another user stays theirs and decides who the server is', opt
   assert.strictEqual(ownerOf(path.join(notes, 'file')), 4322);
 });
 
+test('the owner of config.json stays the user when the library changes hands', options, (t) => {
+  const [config, music] = makeFolders(t, { config: 0, music: 0 });
+  const file = path.join(config, 'config.json');
+  const env = { CONFIG_PATH: file, MUSIC_DIR: music };
+  entrypoint(env, 'sh', '-c', 'umask 077; echo {} > "$0"', file);
+  run('chown', '-R', '4321:4321', music);
+
+  assert.match(entrypoint(env, 'sh', '-c', 'id -u; cat "$0"', file), /^1000\n\{\}$/m);
+  assert.strictEqual(ownerOf(path.join(music, 'file')), 4321);
+});
+
 test('symbolic links in a data folder are not followed', options, (t) => {
   const [music, outside] = makeFolders(t, { music: 0, outside: 0 });
   run('ln', '-s', path.join(outside, 'file'), path.join(music, 'link'));

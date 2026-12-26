@@ -52,7 +52,7 @@ Restarts drop WebRTC/WebSocket clients for a moment; phones reconnect automatica
 
 The server and the programs it starts do not run as root (#1473). The container starts as root for a moment (`server/docker-entrypoint.sh`), then:
 
-1. It picks the user to run as: the owner of the first data folder that does not belong to root (`MUSIC_DIR`, `DIRECTORIES`, `TABLETOP_DIR` and the other folder variables first, then `/app/music`, `/app/config`, `/app/tabletop`, `/app/notes`, `/app/models`), otherwise `node` (1000).
+1. It picks the user to run as: the owner of `config.json` or, if that belongs to root or is missing, of its folder; then the owner of the first other data folder that does not belong to root (`MUSIC_DIR`, `DIRECTORIES`, `TABLETOP_DIR` and the other folder variables, then `/app/music`, `/app/tabletop`, `/app/notes`, `/app/models`); otherwise `node` (1000). The config comes first because only its owner can read `config.json`: a library that moves to another user later does not change who the server is.
 2. It gives that user every file of **root** in these folders, so an update needs no step by hand. Files of other users keep their owner.
 3. It drops root for good and starts the server.
 
