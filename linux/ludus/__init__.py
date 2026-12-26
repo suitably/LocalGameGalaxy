@@ -8,7 +8,7 @@ except ImportError:  # run from the source tree, config.py is not built
     BUILD_LABEL = ""
     LOCALEDIR = ""
     SERVER_ENTRY = ""
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 # The nightly app is built from every push to main that changes it.
 NIGHTLY = APP_ID.endswith(".Devel")
 NAME = "Party Games (Nightly)" if NIGHTLY else "Party Games"
