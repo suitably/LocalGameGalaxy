@@ -13,7 +13,7 @@ import { useGameArrived, usePartyRoomPlayers, useStartsGame } from '../../../../
 import { SealedRoomPeer } from '../logic/sealedRoomPeer';
 import { allowedFromPacket } from '../logic/sealedViews';
 import { emptySession, type SessionAction } from '../logic/session';
-import { loadSession, saveSession } from '../logic/sessionStore';
+import { loadHandled, loadSession, saveSession } from '../logic/sessionStore';
 
 export function useRoomSession(scriptId: string, roomId: string) {
   const party = usePartyRoomPlayers(roomId);
@@ -34,10 +34,11 @@ export function useRoomSession(scriptId: string, roomId: string) {
           playerId: myId,
           isHost: openedAsHost,
           initialState: openedAsHost ? loadSession(scriptId, roomId) : emptySession(scriptId),
+          initialHandled: openedAsHost ? loadHandled(scriptId, roomId) : undefined,
           onChange: () => {},
           keyPair: deviceSealKeys(myId),
           // Only the device that runs the game calls it.
-          onState: (state) => saveSession(roomId, state),
+          onState: (state, handled) => saveSession(roomId, state, Date.now(), handled),
         }),
     );
   }, [scriptId, roomId, myId, openedAsHost]);
