@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import path from 'node:path';
 import { serveMedia } from '../../../utils/serveMedia';
 import type { HonoEnv } from '../../../core/types';
+import { mediaKeys } from '../services/mediaKeys';
 
 export const mediaRouter = new Hono<HonoEnv>();
 
@@ -35,3 +36,9 @@ mediaRouter.get('/media', (c) =>
     mimeFor: (p) => MIME_MAP[path.extname(p).toLowerCase()] || 'application/octet-stream',
   }),
 );
+
+/** A short-lived key that opens `/media` and nothing else (#2159); any valid token may ask for one. */
+mediaRouter.post('/api/media-key', (c) => {
+  c.header('Cache-Control', 'no-store');
+  return c.json(mediaKeys.issue(c.get('apiKey')?.id ?? null));
+});

@@ -145,7 +145,7 @@ Every game-local key string is registered in `STORAGE_KEYS` / `STORAGE_PREFIXES`
 
 Melodiq's TV and queue channels (`logic/syncChannels.ts`) run on `useMultiChannelSync` with `selfEcho: false`. Protocol details: [sync-protocol.md](sync-protocol.md).
 
-A network screen runs on another device and only gets JSON, so file handles and `blob:` URLs do not survive. Local-folder media travels as acknowledged chunks before `PLAY_SONG` (`src/games/melodiq/logic/tvMediaTransfer.ts`, `MEDIA_START` / `MEDIA_ACK` / `MEDIA_END`), and server media paths are sent as absolute URLs with the token. A network screen (a TV browser that opens the link from "Show on another TV", `?role=screen`, #915) joins the party over WebRTC and gets the same messages, local-folder media included (#916; base64 chunks on the data channel, videos above 64 MiB stay on the host). Details: [sync-protocol.md §4.3](sync-protocol.md#43-tv-control-network-screen).
+A network screen runs on another device and only gets JSON, so file handles and `blob:` URLs do not survive. Local-folder media travels as acknowledged chunks before `PLAY_SONG` (`src/games/melodiq/logic/tvMediaTransfer.ts`, `MEDIA_START` / `MEDIA_ACK` / `MEDIA_END`), and server media is sent as absolute URLs with a key for media only, or as files (`src/games/melodiq/logic/tvSongData.ts`, #2159). A network screen (a TV browser that opens the link from "Show on another TV", `?role=screen`, #915) joins the party over WebRTC and gets the same messages, local-folder media included (#916; base64 chunks on the data channel, videos above 64 MiB stay on the host). Details: [sync-protocol.md §4.3](sync-protocol.md#43-tv-control-network-screen).
 
 ## 4. Translations
 
