@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Box } from '@mui/material';
 import type { Player } from './logic/types';
 import { GameSetup } from './components/GameSetup';
@@ -9,6 +9,7 @@ import { VotingPhase } from './components/VotingPhase';
 import { GameOver } from './components/GameOver';
 import { HunterShotView } from './components/HunterShotView';
 import { ContinueGameDialog } from './components/ContinueGameDialog';
+import { GameHelpDialog } from '../../components/common/GameHelp';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
 import { WerewolfGameProvider } from './context/WerewolfGameContext';
@@ -18,6 +19,7 @@ import { safeBottomPlus } from '../../lib/safeArea';
 import { useHeaderLayout } from '../../context/headerLayoutContextCore';
 import { useInvitePlayers } from '../../modules/party';
 import GroupAddRoundedIcon from '@mui/icons-material/GroupAddRounded';
+import InfoOutlinedIcon from '@mui/icons-material/InfoRounded';
 
 const WerewolfGameContent: React.FC = () => {
   const { t } = useTranslation();
@@ -25,9 +27,16 @@ const WerewolfGameContent: React.FC = () => {
 
   const { setMenuItems } = useHeaderLayout();
   const onInvite = useInvitePlayers('werewolf');
+  const [helpOpen, setHelpOpen] = useState(false);
   useEffect(() => {
     setMenuItems([
       { label: t('party.invite_players'), icon: <GroupAddRoundedIcon />, action: onInvite },
+      {
+        label: t('common.a11y.info'),
+        icon: <InfoOutlinedIcon />,
+        action: () => setHelpOpen(true),
+        showAlways: true,
+      },
     ]);
     return () => setMenuItems([]);
   }, [t, setMenuItems, onInvite]);
@@ -68,6 +77,12 @@ const WerewolfGameContent: React.FC = () => {
         savedGameInfo={savedGameInfo}
         onContinue={handleContinueGame}
         onNewGame={handleNewGame}
+      />
+
+      <GameHelpDialog
+        i18nKey="games.werewolf.help"
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
       />
 
       {gameState.phase === 'SETUP' && (
