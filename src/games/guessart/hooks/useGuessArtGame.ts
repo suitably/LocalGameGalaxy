@@ -7,7 +7,7 @@ import { gameRelayStorage } from '../../../lib/push/gameRelayStorage';
 import { playerAssignment } from '../logic/playerAssignment';
 import { getTurnPlayers } from '../logic/turnUtils';
 import { guessArtNotificationService } from '../logic/notificationService';
-import { sendTurnPush } from '../logic/turnPush';
+import { shareMove } from '../logic/shareMove';
 import { useGuessArtSeats } from './useGuessArtSeats';
 import type {
   GameSnapshot,
@@ -131,19 +131,6 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
     };
   }, [gameId, language, loadSnapshot, setSnapshot]);
 
-  const publishSnapshot = useCallback(
-    async (snap?: GameSnapshot) => {
-      if (!gameId) return;
-      try {
-        const snapshotToPublish = snap || (await LocalGameEngine.getGameSnapshot(gameId, language));
-        await guessArtMailbox.publish(gameId, snapshotToPublish);
-      } catch (e) {
-        console.warn('[useGuessArtGame] Failed to publish snapshot:', e);
-      }
-    },
-    [gameId, language],
-  );
-
   const selectWord = useCallback(
     async (payload: SelectWordPayload) => {
       if (!gameId) return;
@@ -152,7 +139,7 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
       try {
         const result = await LocalGameEngine.selectWord(gameId, payload, language);
         setSnapshot({ game: result.game, round: result.round });
-        await publishSnapshot(result);
+        shareMove(result);
       } catch (err) {
         setError(err instanceof Error ? err : new Error('Failed to select word'));
         throw err;
@@ -160,7 +147,7 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
         setLoading(false);
       }
     },
-    [gameId, language, publishSnapshot, setSnapshot],
+    [gameId, language, setSnapshot],
   );
 
   const submitDrawing = useCallback(
@@ -173,8 +160,6 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
         if (result.round?.id) {
           guessArtNotificationService.markRoundDrawnLocally(result.round.id);
         }
-        setSnapshot({ game: result.game, round: result.round });
-        await publishSnapshot(result);
 
         // If this drawer was claimed temporarily for this turn, release claim and restore to remote!
         const drawerId = result.round?.drawnById || round?.drawnById;
@@ -186,20 +171,23 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
         if (drawerId && wasTemporaryClaim) {
           playerAssignment.releaseTemporaryClaims(gameId, drawerId);
         }
+        setSnapshot({ game: result.game, round: result.round });
 
         let guesserId = result.round?.guesserId;
         if (!guesserId && result.game && result.round) {
           guesserId = getTurnPlayers(result.game, result.round).guesser?.id;
         }
-        if (guesserId) {
-          await sendTurnPush({
-            snap: result,
-            actorId: drawerId,
-            targetPlayerId: guesserId,
-            actionType: 'guess',
-            temporaryClaim: wasTemporaryClaim,
-          });
-        }
+        shareMove(
+          result,
+          guesserId
+            ? {
+                actorId: drawerId,
+                targetPlayerId: guesserId,
+                actionType: 'guess',
+                temporaryClaim: wasTemporaryClaim,
+              }
+            : undefined,
+        );
       } catch (err) {
         setError(err instanceof Error ? err : new Error('Failed to submit drawing'));
         throw err;
@@ -207,7 +195,7 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
         setLoading(false);
       }
     },
-    [gameId, language, publishSnapshot, round?.drawnById, setSnapshot],
+    [gameId, language, round?.drawnById, setSnapshot],
   );
 
   const submitGuess = useCallback(
@@ -232,22 +220,20 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
         setLoading(false);
 
         const { correct, ...snap } = result;
-        await publishSnapshot(snap);
-
-        if (correct) {
-          // Word guessed: the next drawer is told. A "play here" claim stays active for this
-          // device's whole turn (guess, then pick and draw) and is released by submitDrawing.
-          const nextDrawerId = result.round?.drawnById;
-          if (nextDrawerId) {
-            await sendTurnPush({
-              snap,
-              actorId: activeGuesserId,
-              targetPlayerId: nextDrawerId,
-              actionType: 'draw',
-              temporaryClaim: isGuesserClaimedTemporarily,
-            });
-          }
-        }
+        // Word guessed: the next drawer is told. A "play here" claim stays active for this
+        // device's whole turn (guess, then pick and draw) and is released by submitDrawing.
+        const nextDrawerId = correct ? result.round?.drawnById : undefined;
+        shareMove(
+          snap,
+          nextDrawerId
+            ? {
+                actorId: activeGuesserId,
+                targetPlayerId: nextDrawerId,
+                actionType: 'draw',
+                temporaryClaim: isGuesserClaimedTemporarily,
+              }
+            : undefined,
+        );
 
         return { correct };
       } catch (err) {
@@ -256,7 +242,7 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
         throw err;
       }
     },
-    [gameId, language, publishSnapshot, game, round, setSnapshot],
+    [gameId, language, game, round, setSnapshot],
   );
 
   const requestHint = useCallback(async () => {
@@ -265,13 +251,13 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
       const result = await LocalGameEngine.requestHint(gameId, language);
       const { hint, exhausted, ...snap } = result;
       setSnapshot({ game: snap.game, round: snap.round });
-      await publishSnapshot(snap);
+      shareMove(snap);
       return { hint, exhausted };
     } catch (err) {
       setError(err instanceof Error ? err : new Error('Failed to request hint'));
       throw err;
     }
-  }, [gameId, language, publishSnapshot, setSnapshot]);
+  }, [gameId, language, setSnapshot]);
 
   const updateGameDetails = useCallback(
     async (payload: { name?: string; players?: { id: string; name: string }[] }) => {
