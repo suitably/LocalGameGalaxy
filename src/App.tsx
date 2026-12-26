@@ -17,6 +17,7 @@ import { NotFound } from './features/hub/NotFound';
 import { LoadingState } from './components/common/LoadingState';
 import { useAppUpdate } from './features/appUpdate/useAppUpdate';
 import { noteAppStart } from './features/party/logic/stammtischStart';
+import { isScreenRoute } from './features/tv/screenRoute';
 import { useStorageWarning } from './features/storageWarning/useStorageWarning';
 import { LocalNetworkPrompt } from './features/localNetwork/LocalNetworkPrompt';
 
@@ -58,7 +59,7 @@ function AppRoutes() {
   const location = useLocation();
   useTvStartRedirect();
   useAppUpdate();
-  useStorageWarning();
+  useStorageWarning(isScreenRoute(location.pathname, location.search));
 
   const { homeAction } = useHeaderLayout();
   const headerArrow = useHomeNavigation(homeAction, location.pathname.startsWith('/settings'));
