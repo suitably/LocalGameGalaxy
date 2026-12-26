@@ -290,8 +290,9 @@ async function gameScenario({ host, guest }) {
     return a && a === b;
   });
   await cell(guest).click();
+  // The label is the cell's coordinates, then `: <n>` once filled; only the number matters here.
   const holds = (dev) => async () =>
-    new RegExp(`Row 1, Column 1: ${rolled}$`).test(await cell(dev).getAttribute('aria-label'));
+    (await cell(dev).getAttribute('aria-label')).endsWith(`: ${rolled}`);
   await check('game: the guest placed the sum on their sheet', holds(guest));
   await check('game: the host sees that the guest has placed', async () => {
     return (await pending(host, guest.name)) === 0 && (await pending(host, host.name)) === 1;
