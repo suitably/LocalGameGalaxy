@@ -65,7 +65,8 @@ export class SentMoves<A> {
       this.moves = open.filter((move) => move.rev >= rev);
       return [];
     }
-    // A new host goes on at most one step behind; a lower rev is another game.
+    // A new host goes on at most one step behind; a lower rev is another game. It may be further on:
+    // others can have voted before this guest followed it, and the game's rules refuse the rest.
     this.moves = recent(open)
       .filter((move) => move.rev <= rev)
       .map((move) => ({ ...move, rev }));

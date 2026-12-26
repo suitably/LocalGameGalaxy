@@ -55,6 +55,10 @@ describe('SentMoves', () => {
     expect(moves.show({ ...NEW, epoch: 3 }, [])).toEqual([]);
   });
 
+  it('gives a move also to a new host whose game went on meanwhile: others voted', () => {
+    expect(sent('vote').moves.show({ ...NEW, rev: 8 }, [])).toHaveLength(1);
+  });
+
   it('gives no move that is too old', () => {
     vi.useFakeTimers();
     const { moves } = sent('pass');
