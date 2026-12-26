@@ -2,7 +2,7 @@
 # Its source lies outside this build context and comes in as the named context "listener":
 #   docker build --build-context listener=../listener .
 # Cross-compiles on the build machine, so no emulated Go build for another platform.
-FROM --platform=$BUILDPLATFORM golang:1.26 AS listener-build
+FROM --platform=$BUILDPLATFORM golang:1.27 AS listener-build
 
 ARG TARGETOS
 ARG TARGETARCH
