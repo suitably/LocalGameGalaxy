@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import type { RowColor, RowState, SheetRowDefinition, QwixxSheetType } from '../logic/types';
 import { getLockNumbers, hasLockBonus } from '../logic/qwixxReducer';
 import { buildRowSegments, isCellClickable, splitSegmentsIntoLines } from '../logic/rowLayout';
-import { rowLabel } from './cellLabel';
+import { isMultiColourRow, rowLabel } from './cellLabel';
 import { QwixxCell } from './QwixxCell';
 import { QwixxLockButton } from './QwixxLockButton';
 import { getRowTone } from './rowTone';
@@ -69,7 +69,7 @@ export const QwixxRow: React.FC<QwixxRowProps> = ({
   const theme = useTheme();
   const { t } = useTranslation();
   const isBonusRow = !!rowDef.isBonusRow;
-  const isMulti = new Set(rowDef.cells.map((c) => c.color)).size > 1;
+  const isMulti = isMultiColourRow(rowDef);
   const hasModifier = rowDef.cells.some((c) => !!c.bonusEffect || !!c.isDouble || !!c.chainId);
   const lockNumbers = getLockNumbers(rowDef);
   // Unlocked again after crossing the lock number: tapping the lock still earns the bonus.
@@ -99,7 +99,7 @@ export const QwixxRow: React.FC<QwixxRowProps> = ({
   return (
     <Paper
       role="group"
-      aria-label={rowLabel(t, rowDef, isMulti)}
+      aria-label={rowLabel(t, rowDef)}
       elevation={0}
       sx={{
         bgcolor: background,

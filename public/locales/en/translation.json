@@ -660,7 +660,7 @@
         },
         "gemixxt_a": {
           "crossing": "Numbers remain in order (2-12 / 12-2), but colors shift in segments! Colored dice can only be placed on cells of that exact color.",
-          "scoring": "Score rows individually. Locking a row removes the die matching the color of that row's lock box.",
+          "scoring": "Each row scores on its own, whatever the colors of its cells: 1=1, 2=3, 3=6, …, 12=78 pts. Locking a row removes the die matching the color of that row's lock box.",
           "tip": "Keep an eye on the color transitions to plan your colored dice combinations."
         },
         "gemixxt_b": {
