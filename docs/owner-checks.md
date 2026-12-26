@@ -19,6 +19,12 @@ sources:
 
 Each section belongs to a closed issue. Everything that works without a device, an account, a secret or an upstream release is done in code, tests and docs; the boxes below were **not** run by an agent. Tick a box (or delete the section) when done; open a new issue if a check fails.
 
+## #1478 — Android backup and phone transfer
+
+Done without a device: the rule files were run through the rule parser of Android 8, 9, 11, 12 and 16 (AOSP classes) and are pinned by a test. No backup or transfer was made.
+
+- [ ] Both steps of [android-release, "Testing backup and transfer"](operations/android-release.md#testing-backup-and-transfer-1478): nothing comes back from the cloud, a direct transfer to a new phone keeps names and scores.
+
 ## #965 — Capacitor 9 on real devices
 
 Done without a device: migration against the `@capacitor/cli` 9.2 Android template, web build, `cap sync`, unit tests, and the APK build in CI (`android.yml`). The app was never started on Android.
