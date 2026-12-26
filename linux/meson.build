@@ -1,5 +1,5 @@
 project('ludus',
-  version: '1.2.0',
+  version: '1.3.0',
   meson_version: '>= 1.0',
   license: 'AGPL-3.0-or-later',
 )

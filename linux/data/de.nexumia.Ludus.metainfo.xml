@@ -37,22 +37,36 @@
   <screenshots>
     <screenshot type="default">
       <caption>Run the server and share its address with the room</caption>
-      <image>https://github.com/suitably/LocalGameGalaxy/releases/download/ludus-v1.2.0/main-phone-light.png</image>
+      <image>https://github.com/suitably/LocalGameGalaxy/releases/download/ludus-v1.3.0/main-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Run the server and share its address with the room</caption>
-      <image>https://github.com/suitably/LocalGameGalaxy/releases/download/ludus-v1.2.0/main-desktop-light.png</image>
+      <image>https://github.com/suitably/LocalGameGalaxy/releases/download/ludus-v1.3.0/main-desktop-light.png</image>
     </screenshot>
     <screenshot>
       <caption>See what the server reports</caption>
-      <image>https://github.com/suitably/LocalGameGalaxy/releases/download/ludus-v1.2.0/server-log-phone-light.png</image>
+      <image>https://github.com/suitably/LocalGameGalaxy/releases/download/ludus-v1.3.0/server-log-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>See what the server reports</caption>
-      <image>https://github.com/suitably/LocalGameGalaxy/releases/download/ludus-v1.2.0/server-log-desktop-light.png</image>
+      <image>https://github.com/suitably/LocalGameGalaxy/releases/download/ludus-v1.3.0/server-log-desktop-light.png</image>
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.3.0" date="2026-12-26">
+      <description>
+        <ul>
+          <li>Party Games speaks German on a German system.</li>
+          <li>The main page starts with whether friends can play now, and messages about the server are in plain words.</li>
+          <li>The address for other devices now appears and changes with the network while the server runs.</li>
+          <li>The app no longer says "Ready to Play" when another program uses its port; the server log names the cause.</li>
+          <li>Choosing another song folder asks before the server restarts and disconnects the phones in the room.</li>
+          <li>The address for other devices is now the one of your hotspot or Wi-Fi, also while mobile data is on.</li>
+          <li>Two security flaws in the built-in room connection service are fixed.</li>
+          <li>The server log opens at the newest line and stays in place while you read earlier ones.</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.2.0" date="2026-12-22">
       <description>
         <ul>
