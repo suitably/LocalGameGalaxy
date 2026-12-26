@@ -75,6 +75,52 @@ describe('useWebRTCClient', () => {
     act(() => root.unmount());
   });
 
+  describe('when a tracker peer is gone (#2174)', () => {
+    let root: ReturnType<typeof createRoot>;
+    const Phone = () => {
+      useWebRTCClient('party-1', TRACKERS);
+      return null;
+    };
+    const discover = (id: string) => {
+      const trackerPeer = Object.assign(new FakePeer(), { id, connected: true });
+      FakeTracker.last!.emit('peer', trackerPeer);
+      return trackerPeer;
+    };
+    const discoverHost = (id: string) => {
+      const trackerPeer = discover(id);
+      trackerPeer.receive({ type: 'host_hello', partyId: 'party-1' });
+      return trackerPeer;
+    };
+
+    beforeEach(async () => {
+      root = createRoot(document.createElement('div'));
+      act(() => root.render(<Phone />));
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+    });
+    afterEach(() => act(() => root.unmount()));
+
+    it('does not start a candidate over it when it was waiting for its turn', () => {
+      discoverHost('tp-1'); // four candidates at most; the next two wait
+      const candidate = FakePeer.created.at(-1)!;
+      for (const id of ['tp-2', 'tp-3', 'tp-4']) discoverHost(id);
+      const [gone, waiting] = [discoverHost('tp-5'), discoverHost('tp-6')];
+      gone.connected = false;
+      gone.emit('close');
+
+      act(() => candidate.emit('close'));
+      FakePeer.created.at(-1)!.emit('signal', { type: 'offer', sdp: 's' });
+      expect(waiting.sentMessages().at(-1)).toMatchObject({ signal: { type: 'offer' } });
+    });
+
+    it('probes the same host again when it is found through another channel', () => {
+      const first = discover('host');
+      expect(first.sentMessages()).toHaveLength(1);
+      expect(discover('host').sent).toEqual([]); // the first one is still there
+      first.emit('close');
+      expect(discover('host').sentMessages()).toMatchObject([{ type: 'client_probe' }]);
+    });
+  });
+
   describe('after a lost connection (#1461)', () => {
     let client!: ReturnType<typeof useWebRTCClient>;
     const Phone = ({ autoConnect }: { autoConnect?: boolean }) => {

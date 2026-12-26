@@ -3,6 +3,7 @@ import { createLogger } from '../logger';
 import { getIceServers, keepTurnRelayFresh } from './iceServers';
 import { filterTrackerUrlsForPage } from './trackerProtocol';
 import type { TrackerPeer } from './trackerTypes';
+import './rtcPeer'; // tracker peers emit `close` only with its correction
 
 const log = createLogger('WebRTCHostManager');
 
