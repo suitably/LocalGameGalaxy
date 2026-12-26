@@ -27,14 +27,14 @@ cd server/cloudflare-push-relay
 npx web-push generate-vapid-keys
 
 # 3. Secrets bei Cloudflare hinterlegen
-npx wrangler secret put VAPID_PUBLIC_KEY
-npx wrangler secret put VAPID_PRIVATE_KEY
+npx wrangler secret put VAPID_PUBLIC_KEY --config wrangler.toml
+npx wrangler secret put VAPID_PRIVATE_KEY --config wrangler.toml
 
 # 4. Optional: KV Namespace für persistente Speicherung erstellen
-npx wrangler kv:namespace create PUSH_KV
+npx wrangler kv namespace create PUSH_KV --config wrangler.toml
 
 # 5. Deployen
-npx wrangler deploy`;
+npx wrangler deploy --config wrangler.toml`;
 
   const handleCopyCommands = useCallback(() => {
     void copy(workerDeployCommands);

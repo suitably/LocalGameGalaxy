@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # Without --config wrangler takes the wrangler.jsonc of the repository root: the app's worker (#2147).
+  DEPLOY_COMMAND: deploy --config wrangler.toml
+
 jobs:
   check-secrets:
     name: Check Secrets
@@ -56,6 +60,20 @@ jobs:
       - name: Tests
         run: npx vitest run src/lib/push
 
+      - name: Check that the deploy command means the relay
+        working-directory: server/cloudflare-push-relay
+        env:
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-dry-run.ndjson
+          npm_config_ignore_scripts: 'true'
+        run: |
+          WRANGLER_VERSION="$(node -p "require('../../tools/wrangler/package.json').devDependencies.wrangler")"
+          read -ra deploy <<< "$DEPLOY_COMMAND"
+          npx --yes "wrangler@$WRANGLER_VERSION" "${deploy[@]}" --dry-run
+          grep -q '"worker_name":"galaxy-push-relay"' "$WRANGLER_OUTPUT_FILE_PATH" || {
+            echo "::error::'wrangler $DEPLOY_COMMAND' does not deploy the worker galaxy-push-relay."
+            exit 1
+          }
+
   deploy:
     name: Deploy to Cloudflare Workers
     needs: [check-secrets, verify]
@@ -73,9 +91,28 @@ jobs:
         run: echo "version=$(node -p "require('./tools/wrangler/package.json').devDependencies.wrangler")" >> "$GITHUB_OUTPUT"
 
       - name: Deploy Worker
+        id: cloudflare
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: ${{ steps.wrangler.outputs.version }}
           workingDirectory: 'server/cloudflare-push-relay'
+          command: ${{ env.DEPLOY_COMMAND }}
+
+      - name: Check Deployed Relay
+        env:
+          DEPLOYMENT_URL: ${{ steps.cloudflare.outputs.deployment-url }}
+        run: |
+          if [ -z "$DEPLOYMENT_URL" ]; then
+            echo "::notice::wrangler reported no address, the deployed relay was not checked."
+            exit 0
+          fi
+          curl -fsS --retry 5 --retry-delay 5 --retry-all-errors "$DEPLOYMENT_URL/health" | grep -q '"status":"ok"' || {
+            echo "::error::The deployed relay does not answer at /health."
+            exit 1
+          }
+          status="$(curl -sS -o /dev/null -w '%{http_code}' "$DEPLOYMENT_URL/vapid-public-key" || true)"
+          if [ "$status" = "503" ]; then
+            echo "::warning::The relay has no VAPID keys: Web Push is off, only ntfy is delivered (server/cloudflare-push-relay/README.md)."
+          fi

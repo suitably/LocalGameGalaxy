@@ -8,8 +8,8 @@ VAPID_SUBJECT = "https://github.com/suitably/LocalGameGalaxy"
 # ─── VAPID Keys ───────────────────────────────────────────────────────────────
 # Web Push needs a key pair of its own per deployment, never one from the repository.
 # Either set both as Worker Secrets (recommended):
-#   npx wrangler secret put VAPID_PUBLIC_KEY
-#   npx wrangler secret put VAPID_PRIVATE_KEY
+#   npx wrangler secret put VAPID_PUBLIC_KEY --config wrangler.toml
+#   npx wrangler secret put VAPID_PRIVATE_KEY --config wrangler.toml
 #
 # Generate a VAPID keypair with:
 #   npx web-push generate-vapid-keys
@@ -24,7 +24,7 @@ VAPID_SUBJECT = "https://github.com/suitably/LocalGameGalaxy"
 # Without KV, subscriptions are held in-memory only and lost on redeploy.
 #
 # To create and bind a KV namespace:
-#   npx wrangler kv namespace create PUSH_KV
+#   npx wrangler kv namespace create PUSH_KV --config wrangler.toml
 # Then paste the generated binding below:
 #
 # [[kv_namespaces]]
