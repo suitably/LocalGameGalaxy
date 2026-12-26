@@ -11,7 +11,8 @@ export interface RoomTransport {
   subscribe(channel: string, fn: (msg: unknown) => void): () => void;
   /**
    * Calls back when this device can be reached again after an outage, in which it missed what is not
-   * retained; returns unsubscribe. Missing on transports that do not know.
+   * retained: a broker is back, or a guest's link to the star's host has opened. Returns
+   * unsubscribe. Missing on transports that do not know.
    */
   onBack?(listener: () => void): () => void;
 }

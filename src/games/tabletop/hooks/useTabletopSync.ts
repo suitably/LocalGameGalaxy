@@ -323,12 +323,13 @@ export function useTabletopSync({
     enqueue(requestSnapshot);
   }, [roomId, isHost, ready, broadcastAction, enqueue, requestSnapshot]);
 
-  // While no broker was connected, own deltas or moves were dropped (#1304) or the host's missed
-  // (#1330), and nothing tells before the next one: bring both sides back to the host's table.
+  // While no broker was connected or a phone's direct link was lost (#2121), own deltas or moves
+  // were dropped (#1304) or the host's missed (#1330), and nothing tells before the next one: bring
+  // both sides back to the host's table.
   useEffect(() => {
     if (!roomId || !(isHost || ready)) return;
-    return brokers.onBack(() => enqueue(isHost ? sendSnapshot : requestSnapshot));
-  }, [brokers, roomId, isHost, ready, enqueue, sendSnapshot, requestSnapshot]);
+    return mailbox.onBack(roomId, () => enqueue(isHost ? sendSnapshot : requestSnapshot));
+  }, [mailbox, roomId, isHost, ready, enqueue, sendSnapshot, requestSnapshot]);
 
   /** Dispatch for UI components: applies locally and, on non-host devices, sends the intent. */
   const syncedDispatch = useCallback<React.Dispatch<TabletopAction>>(

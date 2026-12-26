@@ -2,8 +2,8 @@
  * An MQTT mailbox that also uses the room's WebRTC star [ID: MOD-ROOM-GAME-STAR-MAILBOX]
  *
  * For code that syncs through `useMultiChannelSync` / `MultiChannelSyncCoordinator` with its own
- * mailbox (party lobby, tabletop). The result has the mailbox's `publish` / `subscribe`; while the
- * room has no QR-signaled star it only passes through, so topics and payloads on the brokers stay
+ * mailbox (party lobby, tabletop). The result has the mailbox's `publish` / `subscribe` and
+ * `onBack`; while the room has no QR-signaled star it only passes through, so topics and payloads on the brokers stay
  * as they are. With a star (`setRoomStar`, ADR-0014) a linked guest uses the star only and the
  * host uses both and passes messages between star guests and broker guests.
  */
@@ -11,8 +11,19 @@ import type { SyncMailbox } from '../sync';
 import type { RoomTransport } from './roomMessages';
 import { createStarAwareTransport } from './roomStar';
 
+/** Tells after an outage, as `RoomTransport.onBack` does. */
+type BrokerMailbox<T> = SyncMailbox<T> & { onBack?: (listener: () => void) => () => void };
+
+export interface StarAwareMailbox<T> extends SyncMailbox<T> {
+  /**
+   * Calls back when this device can be reached on `channelId` again after an outage, in which it
+   * missed what is not retained: a broker is back, or a guest's link to the host has opened.
+   */
+  onBack(channelId: string, listener: () => void): () => void;
+}
+
 export interface StarAwareMailboxOptions<T> {
-  mailbox: SyncMailbox<T>;
+  mailbox: BrokerMailbox<T>;
   /** The party room a channel belongs to. */
   roomOf: (channelId: string) => string;
   /** Guards what arrives over the star, which is untyped on the wire. */
@@ -26,7 +37,7 @@ export function createStarAwareMailbox<T>({
   roomOf,
   isMessage,
   retain,
-}: StarAwareMailboxOptions<T>): SyncMailbox<T> {
+}: StarAwareMailboxOptions<T>): StarAwareMailbox<T> {
   const brokers: RoomTransport = {
     publish(channel, msg) {
       if (!isMessage(msg)) return;
@@ -35,6 +46,7 @@ export function createStarAwareMailbox<T>({
       });
     },
     subscribe: (channel, fn) => mailbox.subscribe(channel, (payload) => fn(payload)),
+    onBack: (listener) => mailbox.onBack?.(listener) ?? (() => undefined),
   };
   const transports = new Map<string, RoomTransport>();
   const transportOf = (channelId: string): RoomTransport => {
@@ -60,5 +72,6 @@ export function createStarAwareMailbox<T>({
         if (isMessage(msg)) void listener(msg, channelId, Date.now());
       });
     },
+    onBack: (channelId, listener) => transportOf(channelId).onBack?.(listener) ?? (() => undefined),
   };
 }

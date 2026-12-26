@@ -14,9 +14,7 @@ const channel = vi.hoisted(() => ({
 }));
 const seal = vi.hoisted(() => ({ release: [] as (() => void)[] }));
 vi.mock('../../../modules/sync', () => ({
-  MqttMailboxService: class {
-    onBack = () => () => {};
-  },
+  MqttMailboxService: class {},
   useMultiChannelSync: (o: { onMessage: (e: TabletopSyncEnvelope) => void }) => {
     channel.receive = o.onMessage;
     return { publish: channel.publish };
@@ -25,7 +23,9 @@ vi.mock('../../../modules/sync', () => ({
 vi.mock('../../../modules/party', () => ({
   universalPartyManager: { getRoomState: () => null, getMyPlayerId: () => 'p' },
 }));
-vi.mock('../../../modules/room-game', () => ({ createStarAwareMailbox: () => ({}) }));
+vi.mock('../../../modules/room-game', () => ({
+  createStarAwareMailbox: () => ({ onBack: () => () => {} }),
+}));
 vi.mock('../logic/privateHandChannel', () => ({
   PrivateHandChannel: class {
     forgetSeatKeys() {}
