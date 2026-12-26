@@ -27,7 +27,7 @@ export interface SealedGame<S, A, V> {
 export interface DeviceViews<V> {
   view: V;
   help?: Record<string, V>;
-  /** Ids of this player's early moves (`earlyMoves.ts`) that the host handled. */
+  /** The last ids of this player's moves (`earlyMoves.ts`) that the host handled. */
   handled?: readonly string[];
 }
 
@@ -60,7 +60,7 @@ export interface SealedViews<V> extends DeviceViews<V> {
 
 /**
  * In an `action` box: `epoch` is the run it is meant for, `id` lets the host take the box only once.
- * `early`: the id of an early move of a new host (`earlyMoves.ts`), sent in more than one box.
+ * `early`: the id of the move itself (`earlyMoves.ts`), which can be sent in more than one box.
  */
 export interface SealedAction<A> {
   action: A;
@@ -74,7 +74,7 @@ export interface Mirror<S> {
   rev: number;
   epoch?: number;
   state: S;
-  /** By player id: the early moves (`earlyMoves.ts`) that `state` contains. */
+  /** By player id: the moves (`earlyMoves.ts`) that `state` contains. */
   handled?: HandledIds;
 }
 
@@ -90,7 +90,7 @@ export interface SealedPeerOptions<S, V> {
   onChange: (view: V, rev: number) => void;
   /** Host only: called after each applied action and after taking over (persistence). */
   onState?: (state: S, handled: HandledIds) => void;
-  /** With a restored `initialState`: the ids of the early moves it contains. */
+  /** With a restored `initialState`: the ids of the moves it contains. */
   initialHandled?: HandledIds;
   supported?: boolean;
   /**

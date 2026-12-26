@@ -4,9 +4,11 @@
  * The old host may have sent the game already, still run it, or be out of reach. So each move is
  * sent there with an id and also kept. The old host notes the ids it handled (`HandledMoves`) and
  * sends them with the game: the new host then makes only the moves the game does not contain, so
- * none is lost and none counts twice.
+ * none is lost and none counts twice. The moves of a guest that go to a lost host use the same ids
+ * (`sentMoves.ts`).
  */
 import { localId } from '../../../lib/secureRandom';
+import type { SentMove } from './sentMoves';
 
 /** Moves kept at most; more taps while nothing answers are dropped. */
 export const MAX_EARLY_MOVES = 20;
@@ -16,8 +18,18 @@ const MAX_HANDLED = 3 * MAX_EARLY_MOVES;
 /** Handled ids by the player who made the moves. */
 export type HandledIds = Readonly<Record<string, readonly string[]>>;
 
+/** For ids read back from a storage. */
+export const isHandledIds = (value: unknown): value is HandledIds =>
+  typeof value === 'object' &&
+  value !== null &&
+  Object.values(value).every(
+    (ids) => Array.isArray(ids) && ids.every((id) => typeof id === 'string'),
+  );
+
 export interface EarlyMove<A> {
   id: string;
+  /** Made as a guest: the ids of repeated taps, any of which the old host may have handled. */
+  taps?: readonly string[];
   action: A;
   /** The old host handled it. It is kept, because an older copy of the game may still arrive. */
   handled: boolean;
@@ -54,13 +66,26 @@ export class EarlyMoves<A> {
     return [added];
   }
 
+  /** Keeps the moves this device sent as a guest, before it was the new host. */
+  addSent(sent: readonly SentMove<A>[]): void {
+    const moves = sent.map(({ ids: [id, ...taps], action }) => ({
+      id,
+      taps,
+      action,
+      handled: false,
+    }));
+    this.moves = [...this.moves, ...moves].slice(-MAX_EARLY_MOVES);
+  }
+
   /**
    * The ids in the host's views. Without them (a public table without sealing) nobody can tell
    * whether a move arrived: there each move is sent once and then counts as handled.
    */
   noteHandled(ids: readonly string[] | undefined): void {
     this.hostNotesIds = ids !== undefined;
-    this.moves = this.moves.map((m) => (!ids || ids.includes(m.id) ? { ...m, handled: true } : m));
+    const isHandled = ({ id, taps = [] }: EarlyMove<A>) =>
+      !ids || [id, ...taps].some((sent) => ids.includes(sent));
+    this.moves = this.moves.map((m) => (isHandled(m) ? { ...m, handled: true } : m));
   }
 
   /** Takes all moves out, also handled ones: the game that arrived may be older than they are. */
@@ -76,14 +101,21 @@ export class EarlyMoves<A> {
 }
 
 /**
- * Host: the ids of the early moves its game contains, also refused ones, by the player who made
- * them, so no player can use up or push out the ids of another. They go with the game.
+ * Host: the ids of the moves its game contains, also refused ones, by the player who made them, so
+ * no player can use up or push out the ids of another. They go with the game.
  */
 export class HandledMoves {
   private byPlayer = new Map<string, readonly string[]>();
 
-  /** For a message to player `from`, also when empty: this host tells repeated moves apart. */
+  /**
+   * For a message to player `from`, also when empty: this host tells repeated moves apart. Only
+   * the last ones, because a device keeps no more moves than that.
+   */
   by(from: string): readonly string[] {
+    return this.known(from).slice(-MAX_EARLY_MOVES);
+  }
+
+  private known(from: string): readonly string[] {
     return this.byPlayer.get(from) ?? [];
   }
 
@@ -97,11 +129,14 @@ export class HandledMoves {
     this.byPlayer = new Map(Object.entries(all));
   }
 
-  /** Notes `id`; false when it was handled before. A move without an id always counts. */
-  note(from: string, id: string | undefined): boolean {
+  /**
+   * Notes `id`; false when it, or one of the `taps` of the same move, was handled before. A move
+   * without an id always counts.
+   */
+  note(from: string, id: string | undefined, taps: readonly string[] = []): boolean {
     if (id === undefined) return true;
-    const known = this.by(from);
-    if (known.includes(id)) return false;
+    const known = this.known(from);
+    if ([id, ...taps].some((sent) => known.includes(sent))) return false;
     this.byPlayer.set(from, [...known, id].slice(-MAX_HANDLED));
     return true;
   }

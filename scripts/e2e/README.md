@@ -53,7 +53,7 @@ It builds `listener/`, starts one server per host device (ports 3977 / UDP 47840
 3. **Host handover** (ADR-0015): a second device with its own server joins as a guest, the host hands over, and the old host and a third guest follow to the new listener.
 4. **Handover in a running game** (#1147): Imposter runs, the host hands over, and the game goes on on the second device with every card and move kept.
 5. **Host lost in a running game** (#1146, #1147): the same, but the host chose the second device as backup first, and then its browser and server are gone; the third guest moves over by itself (takes about a minute).
-6. **Host lost in a card game** (#1147): the same with Schwimmen, device A only showing the table: the hands stay the same and the next move goes through.
+6. **Host lost in a card game** (#1147): the same with Schwimmen, device A only showing the table: the guest moves right after the loss, and on the new host the cards are the same and the move counts (#2169).
 7. **Lost device key** (#1228): during Imposter a guest's key is deleted; it gets no card and says why, the host is asked with the same code, allows the device, and the guest plays on.
 8. **Handover on the free Spieltisch** (#1214): a guest draws cards, the host hands over from its lobby, and the second device runs the table with the same draw pile and hand.
 9. **Host lost on the free Spieltisch** (#1214): the same with the second device as backup and the first one gone.
