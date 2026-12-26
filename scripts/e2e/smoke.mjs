@@ -73,6 +73,18 @@ async function smoke(browser) {
 
   // `ready` resolves with an active worker, so the precache is complete.
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+
+  // From a second visit on the worker answers page loads: it must not put the app in place of the file.
+  const contact = await context.newPage();
+  await contact.goto(`${URL_BASE}/.well-known/security.txt`);
+  const securityTxt = await contact.locator('body').innerText();
+  const expires = Date.parse(/^Expires: (.+)$/m.exec(securityTxt)?.[1] ?? '');
+  record(
+    'security.txt: names a contact and has not expired',
+    /^Contact: \S+$/m.test(securityTxt) && expires > Date.now(),
+  );
+  await contact.close();
+
   await context.setOffline(true);
 
   await page.reload();

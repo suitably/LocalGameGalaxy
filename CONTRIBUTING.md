@@ -2,6 +2,8 @@
 
 Thank you for contributing to LocalGameGalaxy! To maintain code quality, consistency, and clean git histories, please follow these guidelines when submitting contributions.
 
+Found a security problem? Report it privately as described in [SECURITY.md](SECURITY.md), not in a public issue or pull request.
+
 ---
 
 ## 1. Branch Naming Conventions
