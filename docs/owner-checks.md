@@ -98,7 +98,7 @@ Lanes, keys, judging and the percussion setting are in code with tests ([ADR-000
 
 ## #662 — end-to-end encrypted MQTT rooms
 
-Envelope, keys, retain policy and link handling are in code with fake-broker tests ([ADR-0009](adr/0009-mqtt-end-to-end-encryption.md)). `npm run e2e:multiplayer` ran on 2026-11-22 against a local MQTT-over-WebSocket broker (`MQTT_RELAY=ws://localhost:1884`, aedes): 20 of 21 scenarios passed; the one failure ("garticphone: watching host … lobby visits", no back-to-lobby button found) and the "back to lobby" SKIPs happen on `main` too, so they are not caused by encryption.
+Envelope, keys, retain policy and link handling are in code with fake-broker tests ([ADR-0009](adr/0009-mqtt-end-to-end-encryption.md)). `npm run e2e:multiplayer` ran on 2026-11-22 against a local MQTT-over-WebSocket broker (`MQTT_RELAY=ws://localhost:1884`, aedes): 20 of 21 scenarios passed; the one failure ("garticphone: watching host … lobby visits") and the "back to lobby" SKIPs came from the harness, which looked for buttons and fields the app no longer had there; it passes them since 2026-12-26 (#2176).
 
 - [ ] Run `npm run e2e:multiplayer` once against the public brokers (blocked from the cloud sessions).
 - [ ] On real phones: the invite link / QR carries `#…key=…`, a guest joins and plays a room game; `/party?room=<CODE>` without the key shows the encrypted-room hint; a Melodiq phone QR from the lobby still connects; a GuessArt/Storyteller "play over days" link (full and short QR) loads the game.
