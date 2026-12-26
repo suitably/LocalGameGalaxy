@@ -419,7 +419,16 @@
         "skip_hunter_confirm": "Ohne den letzten Schuss weitermachen?",
         "skip_confirm": "Überspringen",
         "skip_title": "Handy ausgefallen?",
-        "pack_time_left": "Noch {{count}} s – dann stirbt, wer die meisten Stimmen hat (bei Gleichstand niemand)."
+        "pack_time_left": "Noch {{count}} s – dann stirbt, wer die meisten Stimmen hat (bei Gleichstand niemand).",
+        "help": {
+          "title": "So funktioniert es",
+          "rules": [
+            "Jeder spielt auf dem eigenen Handy: Schau dir deine Rollenkarte an, wo niemand mitliest, und tippe dann auf „Verstanden“.",
+            "Nacht: Alle schließen die Augen. Das Gerät des Hosts ruft die Rollen nacheinander auf; wer aufgerufen wird, wählt auf dem eigenen Handy. Die Werwölfe wählen gemeinsam ein Opfer, Sonderrollen setzen ihre Fähigkeit ein.",
+            "Tag: Alle diskutieren, wer die Werwölfe sind. Sobald mehr als die Hälfte bereit ist, stimmen alle Lebenden auf ihrem Handy ab; wer die meisten Stimmen hat, scheidet aus, bei Gleichstand niemand.",
+            "Das Dorf gewinnt, wenn alle Werwölfe weg sind; die Werwölfe gewinnen, wenn sie so viele sind wie die Dorfbewohner. Ein Liebespaar aus verschiedenen Lagern gewinnt als die letzten zwei."
+          ]
+        }
       },
       "help": {
         "title": "So funktioniert es",

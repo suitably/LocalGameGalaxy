@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-/** The rules open from the header menu, on one device and in a party room (#2156). */
+/** The rules open from the header menu, on one device and in a party room (#2156), each with its own text (#2182). */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
@@ -19,7 +19,7 @@ vi.mock('./WerewolfRoomGame', () => ({
   WerewolfRoomGame: ({ roomId }: { roomId: string }) => `room ${roomId}`,
 }));
 vi.mock('react-i18next', async (original) => {
-  const t = (key: string) => (key.endsWith('.help.rules') ? ['first rule', 'second rule'] : key);
+  const t = (key: string) => (key.endsWith('.help.rules') ? [`${key} 1`, `${key} 2`] : key);
   return {
     ...(await original<typeof import('react-i18next')>()),
     useTranslation: () => ({ t }),
@@ -67,7 +67,7 @@ it('offers the invitation and the rules on one device', () => {
   expect(dialog()).toBeUndefined();
   menu('common.a11y.info');
   expect(dialog()).toContain('games.werewolf.help.title');
-  expect(dialog()).toContain('second rule');
+  expect(dialog()).toContain('games.werewolf.help.rules 2');
 });
 
 it('offers the rules in a party room', () => {
@@ -75,5 +75,8 @@ it('offers the rules in a party room', () => {
   expect(document.body.textContent).toContain('room ABCD');
   expect(items().map((i) => i.label)).toEqual(['common.a11y.info']);
   menu('common.a11y.info');
-  expect(dialog()).toContain('games.werewolf.help.title');
+  expect(dialog()).toContain('games.werewolf.room.help.title');
+  expect(dialog()).toContain('games.werewolf.room.help.rules 2');
+  // Those say that one device is passed around
+  expect(dialog()).not.toContain('games.werewolf.help.rules');
 });

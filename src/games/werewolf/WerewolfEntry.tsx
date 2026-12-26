@@ -14,7 +14,7 @@ export const WerewolfEntry: React.FC = () => {
   if (!room) return <WerewolfGame />;
   return (
     <>
-      <GameHelp i18nKey="games.werewolf.help" />
+      <GameHelp i18nKey="games.werewolf.room.help" />
       <WerewolfRoomGame roomId={room.toUpperCase()} />
     </>
   );
