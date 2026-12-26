@@ -126,6 +126,13 @@ Artifact `nexumia-test-apks` of the workflow run "Android Build": install `app-r
 7. Log: `adb logcat -s RoomListener RoomListenerService`; process: `adb shell ps -A | grep nexumia_listener`.
 8. Install the same APK on a 32-bit Android TV. **Expected:** it installs and starts.
 
+### Testing backup and transfer (#1478)
+
+Rules and reasons: [deployment §3](../tech/deployment.md#3-android-capacitor). Not tried on a device yet. Set a player name in the app first.
+
+1. Cloud backup: `adb shell bmgr enable true`, then `adb shell bmgr backupnow com.localgamegalaxy.melodiq`; uninstall and install the app again. **Expected:** it starts empty.
+2. Direct transfer: set up a new or reset phone from the old one with Android's own transfer (cable or Wi-Fi), then install the same APK there if it was not installed along. **Expected** (Android 9+): the name is there.
+
 ---
 
 ## 6. SSL Certificate Handshake Errors in WebView
