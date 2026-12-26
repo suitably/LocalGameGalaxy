@@ -1,68 +1,35 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-/** The browser side only: `@thaunknown/simple-peer` itself is the real package. */
-const rtc = vi.hoisted(() => {
-  class FakeChannel {
-    label = 'data';
-    readyState = 'open';
-    bufferedAmount = 0;
-    bufferedAmountLowThreshold = 0;
-    onopen?: () => void;
-    onclose?: () => void;
-    onmessage?: (event: { data: unknown }) => void;
-    onerror?: (event: { error: Error }) => void;
-    send = vi.fn();
-    close() {
-      this.readyState = 'closed';
-    }
-  }
-  class FakePeerConnection {
-    static last: FakePeerConnection;
-    channel = new FakeChannel();
-    iceConnectionState = 'new';
-    iceGatheringState = 'complete';
-    connectionState = 'new';
-    signalingState = 'stable';
-    localDescription = null;
-    oniceconnectionstatechange?: () => void;
-    constructor() {
-      FakePeerConnection.last = this;
-    }
-    createDataChannel = () => this.channel;
-    createOffer = async () => ({ type: 'offer', sdp: 'v=0' });
-    setLocalDescription = async () => {};
-    getStats = async () => [{ id: 'pair', type: 'candidate-pair', selected: true }];
-    close = vi.fn();
-    ice(state: string) {
-      this.iceConnectionState = state;
-      this.oniceconnectionstatechange?.();
-    }
-  }
-  return { FakePeerConnection };
-});
+/** The browser side only: `@thaunknown/simple-peer` and `bittorrent-tracker` are the real packages. */
+vi.mock('webrtc-polyfill', async () => (await import('./fakeRtc')).fakeWebrtcPolyfill);
 
-vi.mock('webrtc-polyfill', () => ({
-  RTCPeerConnection: rtc.FakePeerConnection,
-  RTCSessionDescription: class {},
-  RTCIceCandidate: class {},
-}));
-
+import WebSocketTracker from 'bittorrent-tracker/websocket-tracker';
+import { FakePeerConnection } from './fakeRtc';
 import { RtcPeer } from './rtcPeer';
 
-async function connectedPeer() {
-  const peer = new RtcPeer({ initiator: true });
-  const pc = rtc.FakePeerConnection.last;
+const peers = {
+  'data peer': () => new RtcPeer({ initiator: true }),
+  /** Created by the tracker client's own code, so with its copy of the package. */
+  'tracker peer': () =>
+    WebSocketTracker.prototype._createPeer.call(
+      { client: { emit: () => true } },
+      { initiator: true },
+    ),
+};
+
+async function connectedPeer(create: () => RtcPeer) {
+  const peer = create();
+  const pc = FakePeerConnection.last;
   const events: string[] = [];
   for (const name of ['connect', 'error', 'close']) peer.on(name, () => events.push(name));
-  pc.ice('connected');
-  pc.channel.onopen?.();
+  pc.open();
   await vi.advanceTimersByTimeAsync(10);
   expect(events).toEqual(['connect']);
   events.length = 0;
   return { peer, pc, events };
 }
 
-describe('RtcPeer', () => {
+describe.each(Object.entries(peers))('%s', (_kind, create) => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
@@ -71,19 +38,19 @@ describe('RtcPeer', () => {
     [
       'the channel fails because the other side went away',
       ['error', 'close'],
-      ({ pc }) => pc.channel.onerror?.({ error: new Error('User-Initiated Abort') }),
+      ({ pc }) => pc.abort(),
     ],
     ['ICE fails', ['error', 'close'], ({ pc }) => pc.ice('failed')],
     ['a signal is invalid', ['error', 'close'], ({ peer }) => peer.signal({})],
     ['the app destroys it', ['close'], ({ peer }) => peer.destroy()],
   ])('ends with `close` once when %s', async (_name, expected, end) => {
-    const c = await connectedPeer();
+    const c = await connectedPeer(create);
     end(c);
     await vi.advanceTimersByTimeAsync(10);
     expect(c.events).toEqual(expected);
     expect(c.peer.destroyed).toBe(true);
     expect(c.peer.connected).toBe(false);
-    expect(c.pc.close).toHaveBeenCalledTimes(1);
+    expect(c.pc.closeCalls).toBe(1);
 
     c.peer.destroy();
     await vi.advanceTimersByTimeAsync(2000);
@@ -91,7 +58,7 @@ describe('RtcPeer', () => {
   });
 
   it('delivers text messages as bytes', async () => {
-    const { peer, pc } = await connectedPeer();
+    const { peer, pc } = await connectedPeer(create);
     const received: string[] = [];
     peer.on('data', (data) =>
       received.push(typeof data === 'string' ? data : new TextDecoder().decode(data)),
@@ -100,5 +67,16 @@ describe('RtcPeer', () => {
     pc.channel.onmessage?.({ data: '{"type":"pong"}' });
     await vi.advanceTimersByTimeAsync(10);
     expect(received).toEqual(['{"type":"ping"}', '{"type":"pong"}']);
+  });
+
+  it('ends with `close` when it fails before it ever connected', async () => {
+    const peer = create();
+    const events: string[] = [];
+    for (const name of ['error', 'close']) peer.on(name, () => events.push(name));
+    FakePeerConnection.last.ice('failed');
+    await vi.advanceTimersByTimeAsync(10);
+    expect(events).toEqual(['error', 'close']);
+    expect(peer.destroyed).toBe(true);
+    expect(() => peer.signal({ type: 'answer', sdp: 'late' })).not.toThrow();
   });
 });

@@ -206,8 +206,8 @@ export default defineConfig({
   },
   test: {
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
-    // Bundled for tests so that rtcPeer.test.ts can replace the `webrtc-polyfill` it imports.
-    server: { deps: { inline: [/@thaunknown[\\/]simple-peer/] } },
+    // Bundled for tests so that `fakeRtc.ts` can replace the `webrtc-polyfill` they import.
+    server: { deps: { inline: [/@thaunknown[\\/]simple-peer/, /bittorrent-tracker/] } },
     // Used by `npm run test:coverage`; `scripts/check-coverage.mjs` ratchets src/**/logic/** (#850).
     coverage: {
       provider: 'v8',
