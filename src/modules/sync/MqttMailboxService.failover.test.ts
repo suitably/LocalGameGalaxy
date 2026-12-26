@@ -150,6 +150,8 @@ describe('MqttMailboxService broker failover', () => {
 
   it('gives a broker that comes back the last retained state', async () => {
     const { service, a, b } = device();
+    const sent = vi.fn();
+    service.onSent(sent);
     a.goOnline();
     await service.publish('ch', { kind: 'state', n: 1 });
     await service.publish('ch', { kind: 'state', n: 2 });
@@ -157,6 +159,8 @@ describe('MqttMailboxService broker failover', () => {
     expect(b.sent).toHaveLength(0);
     b.goOnline();
     expect(b.sent).toEqual([{ topic: TOPIC, wire: a.sent[1].wire, retain: true }]);
+    expect(sent).toHaveBeenCalledTimes(4);
+    expect(sent).toHaveBeenLastCalledWith('ch', { kind: 'state', n: 2 }); // told for `b` as well
   });
 
   it('reports "down" only while no broker is connected and retries the missing ones', () => {

@@ -3,3 +3,4 @@ export * from './useMultiChannelSync';
 export * from './roomCrypto';
 export * from './roomKeys';
 export * from './lastStatePublisher';
+export * from './pendingTurnPushes';

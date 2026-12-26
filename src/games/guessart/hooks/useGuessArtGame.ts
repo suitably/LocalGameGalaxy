@@ -8,6 +8,7 @@ import { playerAssignment } from '../logic/playerAssignment';
 import { getTurnPlayers } from '../logic/turnUtils';
 import { guessArtNotificationService } from '../logic/notificationService';
 import { shareMove } from '../logic/shareMove';
+import { guessArtTurnPushes } from '../logic/turnPushes';
 import { useGuessArtSeats } from './useGuessArtSeats';
 import type {
   GameSnapshot,
@@ -113,6 +114,7 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
     );
 
     const stopWatching = guessArtPublisher.watch(gameId);
+    const stopResuming = guessArtTurnPushes.watch(gameId);
 
     // Re-sync from local database when user returns to the tab/app
     const handleVisibility = () => {
@@ -127,6 +129,7 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
       document.removeEventListener('visibilitychange', handleVisibility);
       unsubListener();
       stopWatching();
+      stopResuming();
       guessArtNotificationService.setActiveScreenGameId(null);
     };
   }, [gameId, language, loadSnapshot, setSnapshot]);

@@ -21,7 +21,7 @@ import type { StoryEntry, StoryGameRecord, StoryGameSnapshot, StoryTurnOptions }
 import { useStoryJoinLink } from './hooks/useStoryJoinLink';
 import { GameHelp } from '../../components/common/GameHelp';
 import { useStorySeats } from './hooks/useStorySeats';
-import { notifyAfterOwnTurn, notifyIncomingTurn } from './logic/storyTurnNotify';
+import { notifyAfterOwnTurn, notifyIncomingTurn, storyTurnPushes } from './logic/storyTurnNotify';
 
 const StorytellerLocalGame: React.FC = () => {
   const { t } = useTranslation();
@@ -106,7 +106,11 @@ const StorytellerLocalGame: React.FC = () => {
     },
   });
 
-  useEffect(() => (activeGameId ? storyPublisher.watch(activeGameId) : undefined), [activeGameId]);
+  useEffect(() => {
+    if (!activeGameId) return;
+    const ends = [storyPublisher.watch(activeGameId), storyTurnPushes.watch(activeGameId)];
+    return () => ends.forEach((end) => end());
+  }, [activeGameId]);
 
   const showSnapshot = useCallback((newGame: StoryGameRecord, newEntries: StoryEntry[]) => {
     setGame(newGame);
@@ -167,9 +171,8 @@ const StorytellerLocalGame: React.FC = () => {
     setGameLoading(true);
     try {
       const snap = await LocalStoryEngine.submitTurn(game.id, { text, ...options });
+      notifyAfterOwnTurn(snap).catch(() => {});
       broadcastSnapshot(snap.game, snap.entries);
-
-      notifyAfterOwnTurn(snap.game, snap.entries).catch(() => {});
     } finally {
       setGameLoading(false);
     }
@@ -180,6 +183,7 @@ const StorytellerLocalGame: React.FC = () => {
     setGameLoading(true);
     try {
       const snap = await LocalStoryEngine.finishStory(game.id);
+      notifyAfterOwnTurn(snap).catch(() => {});
       broadcastSnapshot(snap.game, snap.entries);
 
       publish({ type: 'STORY_FINISH', snapshot: snap }, game.id);

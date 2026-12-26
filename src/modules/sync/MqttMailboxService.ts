@@ -66,8 +66,8 @@ interface WaitingMessage extends OutboxMessage {
 interface BrokerLink {
   url: string;
   client: MqttClient;
-  /** Last retained message per topic that this broker has not received yet (it was down). */
-  missedRetained: Map<string, { wire: string; options: PublishOptions }>;
+  /** Sends the last retained message per topic that this broker has not received yet (it was down). */
+  missedRetained: Map<string, (link: BrokerLink) => void>;
 }
 
 /** The longest one that every MQTT 3.1.1 broker has to accept. */
@@ -91,6 +91,7 @@ export class MqttMailboxService<T> {
   private readonly retainFor: (payload: T) => boolean;
   private readonly newestOf: (payload: T) => string | null;
   private lockedListeners: Set<(channelId: string) => void> = new Set();
+  private sentListeners: Set<(channelId: string, payload: T) => void> = new Set();
   /** Handles the messages of a topic one after the other, from all brokers together (#1489). */
   private readonly receiveQueue = new KeyedQueue();
   /** Keeps encryption (async) in publish order. */
@@ -152,9 +153,7 @@ export class MqttMailboxService<T> {
       const waiting = this.outbox.takeAll();
       // A state in the outbox goes out from there, in order with the messages around it.
       for (const { topic, slot } of waiting) if (slot === topic) link.missedRetained.delete(topic);
-      for (const [topic, { wire, options }] of link.missedRetained) {
-        client.publish(topic, wire, options);
-      }
+      for (const send of link.missedRetained.values()) send(link);
       link.missedRetained.clear();
       for (const { send } of waiting) send(link);
       const dropped = this.outbox.takeDropped();
@@ -269,6 +268,15 @@ export class MqttMailboxService<T> {
     return this.outage.onBack(listener);
   }
 
+  /**
+   * Called when a broker took a message of this device, also one that waited for the connection;
+   * once per broker. `publish` answers only for the first 10 s.
+   */
+  public onSent(listener: (channelId: string, payload: T) => void): () => void {
+    this.sentListeners.add(listener);
+    return () => void this.sentListeners.delete(listener);
+  }
+
   public subscribe(channelId: string, listener: MessageListener<T>): () => void {
     this.subscribedChannels.add(channelId);
 
@@ -362,7 +370,7 @@ export class MqttMailboxService<T> {
                   topic,
                   err,
                 );
-              }
+              } else for (const listener of this.sentListeners) listener(channelId, payload);
               // The first broker that answers decides; later calls of `resolve` are ignored.
               resolve(!err);
             });
@@ -371,7 +379,7 @@ export class MqttMailboxService<T> {
             // A broker that is down gets the last state once it is back, for late joiners there.
             if (!options.retain) continue;
             if (link.client.connected) link.missedRetained.delete(topic);
-            else link.missedRetained.set(topic, { wire, options });
+            else link.missedRetained.set(topic, send);
           }
           if (connected.length > 0) {
             this.outbox.forget(slot);
@@ -395,6 +403,7 @@ export class MqttMailboxService<T> {
     this.listeners.clear();
     this.globalListeners.clear();
     this.lockedListeners.clear();
+    this.sentListeners.clear();
     this.outage.clear();
   }
 }

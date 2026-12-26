@@ -37,6 +37,7 @@ export class LastStatePublisher<T> {
   private readonly mailbox: LastStatePublisherOptions<T>['mailbox'];
   private readonly readStored: LastStatePublisherOptions<T>['readStored'];
   private readonly requested = new Set<string>();
+  private readonly tasks = new Map<string, () => void>();
   private readonly watches = new Map<string, Watch>();
 
   constructor({ mailbox, readStored }: LastStatePublisherOptions<T>) {
@@ -73,11 +74,21 @@ export class LastStatePublisher<T> {
   /** Publishes the stored state once this device is caught up. */
   request(channelId: string): void {
     this.requested.add(channelId);
+    this.proceed(channelId);
+  }
+
+  /** Runs `task` once this device is caught up and publishes nothing; the newest per game counts. */
+  whenCaughtUp(channelId: string, task: () => void): void {
+    this.tasks.set(channelId, task);
+    this.proceed(channelId);
+  }
+
+  private proceed(channelId: string): void {
     const watch = this.watches.get(channelId);
     if (!watch) return;
     // Offline moves of the others arrive with the next connection: catch up again first.
     if (!watch.timer && this.mailbox.disconnectedSince !== null) this.catchUp(channelId, watch);
-    if (!watch.timer) this.publishRequested(channelId);
+    if (!watch.timer) this.caughtUp(channelId);
   }
 
   private startWatch(channelId: string): Watch {
@@ -98,8 +109,16 @@ export class LastStatePublisher<T> {
       watch.quietMs += TICK_MS;
       if (watch.quietMs < (watch.received ? SETTLE_MS : SILENT_MS)) return;
       this.stopTimer(watch);
-      this.publishRequested(channelId);
+      this.caughtUp(channelId);
     }, TICK_MS);
+  }
+
+  private caughtUp(channelId: string): void {
+    this.publishRequested(channelId);
+    const task = this.tasks.get(channelId);
+    this.tasks.delete(channelId);
+    // Checked by type: the game id may come from a link (CodeQL js/unvalidated-dynamic-method-call).
+    if (typeof task === 'function') task();
   }
 
   private publishRequested(channelId: string): void {
