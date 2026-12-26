@@ -4,14 +4,15 @@ import type { QueueItem } from '../hooks/queueContext';
 import { hostQueueActionForPhones } from './queueRoom';
 import {
   cachedPhoneThumbnail,
-  needsPhoneThumbnail,
   phoneCoverOf,
   phoneThumbnailFromUrl,
+  thumbnailSourceOf,
   withPhoneCover,
 } from './phoneCover';
 
 const DATA = 'data:image/jpeg;base64,AAAA';
 const COMPANION = 'http://localhost:3000/media?path=%2Fsongs%2Fa%2Fcover.jpg&token=t';
+const PUBLIC = 'https://example.com/cover.jpg';
 
 describe('phoneCoverOf (#1025)', () => {
   it('prefers the data thumbnail over a host-only blob URL', () => {
@@ -23,14 +24,20 @@ describe('phoneCoverOf (#1025)', () => {
     expect(phoneCoverOf({ cover: '/media?path=x' })).toBeUndefined();
   });
 
-  it('falls back to an absolute companion URL', () => {
-    expect(phoneCoverOf({ cover: COMPANION })).toBe(COMPANION);
-    expect(needsPhoneThumbnail({ cover: COMPANION })).toBe(true);
-    expect(needsPhoneThumbnail({ cover: COMPANION, coverThumbnail: DATA })).toBe(false);
+  it("keeps a companion URL with the host's key on the host, to make a thumbnail (#1735)", () => {
+    expect(phoneCoverOf({ cover: COMPANION })).toBeUndefined();
+    expect(thumbnailSourceOf({ cover: COMPANION })).toBe(COMPANION);
+    expect(thumbnailSourceOf({ cover: COMPANION, coverThumbnail: DATA })).toBeUndefined();
+  });
+
+  it('falls back to a public URL', () => {
+    expect(phoneCoverOf({ cover: PUBLIC })).toBe(PUBLIC);
+    expect(thumbnailSourceOf({ cover: PUBLIC })).toBe(PUBLIC);
   });
 
   it('respects hasCover: false', () => {
-    expect(phoneCoverOf({ cover: COMPANION, hasCover: false })).toBeUndefined();
+    expect(phoneCoverOf({ cover: PUBLIC, hasCover: false })).toBeUndefined();
+    expect(thumbnailSourceOf({ cover: PUBLIC, hasCover: false })).toBeUndefined();
   });
 });
 
@@ -96,5 +103,25 @@ describe('hostQueueActionForPhones', () => {
     expect(action.queue[0].song.cover).toBe(DATA);
     expect(action.nowPlaying?.cover).toBeUndefined();
     expect(song.cover).toBe('blob:http://host/1');
+  });
+
+  it("leaves out every media URL with the host's key (#1735)", () => {
+    const song = {
+      id: 's1',
+      title: 'T',
+      artist: 'A',
+      hasCover: true,
+      cover: COMPANION,
+      video: COMPANION,
+      audio: COMPANION,
+      originalAudio: COMPANION,
+      instrumentalAudio: COMPANION,
+      vocalsAudio: COMPANION,
+      scores: [{ file: 'a.mxl', url: '/media?path=a.mxl&token=t', hasMarks: false }],
+    } as SongMeta;
+    const action = hostQueueActionForPhones([{ id: 'q1', song, addedAt: 1 }], song);
+    expect(JSON.stringify(action)).not.toContain('token=');
+    expect(action.nowPlaying).toMatchObject({ id: 's1', title: 'T', hasCover: true });
+    expect(song.audio).toBe(COMPANION);
   });
 });

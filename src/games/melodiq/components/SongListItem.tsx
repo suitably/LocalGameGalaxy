@@ -10,7 +10,8 @@ import { type SongCardSong } from './SongCard';
 import { formatDuration } from '../utils';
 import { useTranslation } from 'react-i18next';
 import { SeparationFailedIcon } from './SeparationFailedIcon';
-import { aiJobKind, coverUrlOf, jobLabelKey, showsDownloadButton } from '../logic/songStatus';
+import { useSongCover } from '../hooks/useSongCover';
+import { aiJobKind, jobLabelKey, showsDownloadButton } from '../logic/songStatus';
 import { clickableProps } from '../../../lib/a11y';
 import { onHover } from '../../../lib/hover';
 import { transitionOf } from '../../../lib/motion';
@@ -40,7 +41,7 @@ export const SongListItem: React.FC<SongListItemProps> = ({
 }) => {
   const { t } = useTranslation();
 
-  const coverUrl = coverUrlOf(song);
+  const coverUrl = useSongCover(song);
 
   return (
     <Box

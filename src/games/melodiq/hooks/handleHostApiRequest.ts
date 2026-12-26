@@ -1,12 +1,8 @@
 import { melodiqFetchDirect } from '../api/melodiqFetch';
 import { type Song, type SongMeta } from '../db';
 import type { ClientRole } from '../types';
-import {
-  cachedPhoneThumbnail,
-  needsPhoneThumbnail,
-  phoneCoverOf,
-  phoneThumbnailFromUrl,
-} from '../logic/phoneCover';
+import { makePhoneCover, readyPhoneCover } from '../logic/phoneCover';
+import { withoutCompanionKeys } from '../logic/phoneSafeData';
 import { CompanionRequestError } from '../../../lib/companion/companionRequest';
 import { PHONE_REQUEST_REFUSED, phoneApiRequest } from '../logic/phoneApiPolicy';
 import { isHelperActive } from '../../../lib/companion/companionSettings';
@@ -46,13 +42,15 @@ export async function handleHostApiRequest({
     let resData: unknown;
     const request = phoneApiRequest(role, data.path, data.options);
     if (!request) throw new CompanionRequestError(403, PHONE_REQUEST_REFUSED);
-    const { isSongList, songId } = request;
+    const { isSongList, songId, coverOnly } = request;
 
-    if (isSongList) {
+    if (coverOnly) {
+      const song = songs.find((s) => s.id === songId);
+      resData = { cover: (song && (await makePhoneCover(song))) ?? null };
+    } else if (isSongList) {
       if (songs && songs.length > 0) {
         resData = songs.map((s) => {
-          const coverToSend = phoneCoverOf(s);
-          const thumb = coverToSend ? cachedPhoneThumbnail(coverToSend) : undefined;
+          const coverToSend = readyPhoneCover(s);
 
           return {
             id: s.id,
@@ -69,7 +67,7 @@ export async function handleHostApiRequest({
             hasCover: s.hasCover ?? Boolean(coverToSend || s.cover || s.coverThumbnail),
             hasVideo: s.hasVideo ?? Boolean(s.video),
             hasSeparation: s.hasSeparation,
-            cover: thumb ?? coverToSend,
+            cover: coverToSend,
             coverThumbnail: typeof s.coverThumbnail === 'string' ? s.coverThumbnail : undefined,
             video: typeof s.video === 'string' ? s.video : undefined,
           };
@@ -87,10 +85,7 @@ export async function handleHostApiRequest({
       const fullSong = await getSongById(songId);
       if (fullSong) {
         // The now-playing song: a companion cover URL becomes a data: thumbnail (#1025)
-        let coverToSend = phoneCoverOf(fullSong);
-        if (coverToSend && needsPhoneThumbnail(fullSong)) {
-          coverToSend = (await phoneThumbnailFromUrl(coverToSend)) ?? coverToSend;
-        }
+        const coverToSend = await makePhoneCover(fullSong);
 
         resData = {
           id: fullSong.id,
@@ -129,7 +124,12 @@ export async function handleHostApiRequest({
     // Strip heavy fields from /api/songs to keep payload manageable
     if (isSongList && Array.isArray(resData)) {
       resData = resData.map((s: Record<string, unknown>) => {
-        const rest = { ...s };
+        // The server's own list says this only with the media URLs, which are dropped below
+        const rest: Record<string, unknown> = {
+          ...s,
+          hasCover: s.hasCover ?? Boolean(s.cover),
+          hasVideo: s.hasVideo ?? Boolean(s.video),
+        };
         delete rest.txtContent;
         return rest;
       });
@@ -139,7 +139,8 @@ export async function handleHostApiRequest({
       type: 'api_response',
       reqId: data.reqId,
       status: 200,
-      data: resData,
+      // Whatever the answer is made of: the host's key stays here (#1735)
+      data: withoutCompanionKeys(resData),
     });
 
     const chunkSize = 16000;

@@ -55,6 +55,8 @@ export interface PhoneApiRequest {
   isSongList: boolean;
   /** Set for `GET /api/songs/:id`: the id, decoded. */
   songId?: string;
+  /** Set for `GET /api/songs/:id?cover=1`: only the cover, which the host answers itself (#1735). */
+  coverOnly?: boolean;
 }
 
 const decoded = (segment: string): string => {
@@ -117,7 +119,7 @@ export function phoneApiRequest(
   const method = typeof init.method === 'string' ? init.method.toUpperCase() : 'GET';
 
   // A song id of the host's own folder is a file path (`local:Artist/Song.txt`) and comes unencoded
-  const [, songId] = /^\/api\/songs\/([^?]+)$/.exec(path) ?? [];
+  const [, songId, cover] = /^\/api\/songs\/([^?]+)(\?cover=1)?$/.exec(path) ?? [];
   if (method === 'GET' && songId) {
     const id = safeSegment(songId);
     if (!id) return null;
@@ -127,6 +129,7 @@ export function phoneApiRequest(
       options: safeOptions(method, init),
       isSongList: false,
       songId: decoded(songId),
+      ...(cover ? { coverOnly: true } : {}),
     };
   }
 

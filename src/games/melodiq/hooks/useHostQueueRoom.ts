@@ -6,9 +6,8 @@ import { getRoleForDevice } from '../logic/clientRoles';
 import { callRemoteSelectSong } from '../logic/playbackActions';
 import {
   cachedPhoneThumbnail,
-  needsPhoneThumbnail,
-  phoneCoverOf,
   phoneThumbnailFromUrl,
+  thumbnailSourceOf,
 } from '../logic/phoneCover';
 import {
   handleQueueEvent,
@@ -60,8 +59,7 @@ export function useHostQueueRoom(): void {
     if (room) dispatch(hostQueueActionForPhones(queue, nowPlaying, Date.now()));
   }, [room, dispatch, queue, nowPlaying, thumbnailsReady]);
   useEffect(() => {
-    const url =
-      nowPlaying && needsPhoneThumbnail(nowPlaying) ? phoneCoverOf(nowPlaying) : undefined;
+    const url = nowPlaying ? thumbnailSourceOf(nowPlaying) : undefined;
     if (!room || !url || cachedPhoneThumbnail(url)) return;
     let active = true;
     void phoneThumbnailFromUrl(url).then((thumb) => {
