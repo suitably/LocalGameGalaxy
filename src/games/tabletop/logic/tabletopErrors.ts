@@ -5,6 +5,7 @@
  * `message` is for the console only.
  */
 import type { TFunction } from 'i18next';
+import { companionErrorText } from '../../../lib/companion/companionErrorText';
 
 export type TabletopErrorCode =
   | 'folder_unsupported'
@@ -39,5 +40,5 @@ export function tabletopErrorText(error: unknown, t: TFunction): string {
   if (error instanceof TabletopError) {
     return t(`games.tabletop.errors.${error.code}`, { detail: error.detail });
   }
-  return error instanceof Error ? error.message : String(error);
+  return companionErrorText(t, error);
 }

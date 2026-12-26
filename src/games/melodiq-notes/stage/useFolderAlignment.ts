@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { MarkQuality } from '../../../modules/music-score';
+import { companionErrorText } from '../../../lib/companion/companionErrorText';
 import { getSongMarks, saveSongMarks } from '../../../lib/companion/notesLibraryApi';
 import {
   fetchCompanionFile,
@@ -30,7 +32,6 @@ export interface ScoreAlignment {
   error: string | null;
 }
 
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const empty: ScoreAlignment = {
   status: null,
   stored: null,
@@ -46,6 +47,7 @@ const empty: ScoreAlignment = {
  * aligning one score or all that need it on this device, and storing the results on "Save".
  */
 export function useFolderAlignment(song: CompanionSong) {
+  const { t } = useTranslation();
   const [rows, setRows] = useState<Record<string, ScoreAlignment>>({});
   // the recording is fetched once for "align all"
   const audio = useRef<{ url: string; data: ArrayBuffer } | null>(null);
@@ -91,10 +93,10 @@ export function useFolderAlignment(song: CompanionSong) {
         const checked = { measureNumbers: parsed.measureNumbers, tempoMap: parsed.tempoMap };
         patch(file, { pending: stored, quality, score: checked, running: false });
       } catch (e) {
-        patch(file, { running: false, error: message(e) });
+        patch(file, { running: false, error: companionErrorText(t, e) });
       }
     },
-    [scores, song, rows, patch],
+    [scores, song, rows, patch, t],
   );
 
   /** Aligns, one after another, every score without marks or with outdated ones. */

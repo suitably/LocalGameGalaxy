@@ -4,6 +4,7 @@ import { melodiqFetch } from '../api/melodiqFetch';
 import type { SongMeta } from '../db';
 import { usePlaylists } from './usePlaylists';
 import { useDownloads } from './useDownloads';
+import { companionErrorText } from '../../../lib/companion/companionErrorText';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { normalizePlaylistName } from '../logic/playlistName';
 import { REQUEST_SENT_KEY } from '../logic/songRequestFeedback';
@@ -167,7 +168,7 @@ export function useSongActions({
       setFeedbackMessage(data ? messages.ok : messages.fail);
     } catch (e: unknown) {
       console.error(`Failed to start ${type}`, e);
-      setFeedbackMessage(e instanceof Error ? e.message : messages.fail);
+      setFeedbackMessage(companionErrorText(t, e, messages.fail));
     }
   };
 
