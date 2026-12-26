@@ -419,7 +419,16 @@
         "skip_hunter_confirm": "Continue without the last shot?",
         "skip_confirm": "Skip",
         "skip_title": "Lost a phone?",
-        "pack_time_left": "{{count}} s left – then the most picked player dies (a tie: nobody)."
+        "pack_time_left": "{{count}} s left – then the most picked player dies (a tie: nobody).",
+        "help": {
+          "title": "How to play",
+          "rules": [
+            "Everyone plays on their own phone: look at your role card where nobody can read along, then tap “Got it”.",
+            "Night: everyone closes their eyes. The host's device calls the roles one by one; whoever is called makes their choice on their own phone. The werewolves pick a victim together, special roles use their power.",
+            "Day: everyone discusses who the werewolves are. Once more than half are ready, everyone still alive votes on their phone; the player with the most votes is out, a tie means nobody is.",
+            "The village wins when all werewolves are gone; the werewolves win when they match the villagers in number. Lovers from different camps win as the last two."
+          ]
+        }
       },
       "help": {
         "title": "How to play",
