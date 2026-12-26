@@ -13,14 +13,16 @@ Click the **"Deploy to Cloudflare Workers"** button in LocalGameGalaxy Settings.
 From this directory:
 
 ```bash
-npx wrangler deploy
+npx wrangler deploy --config wrangler.toml
 ```
+
+Always name the configuration: in a checkout of LocalGameGalaxy, wrangler otherwise takes the `wrangler.jsonc` of the repository root and works on the app's worker instead of the relay.
 
 ### Web Push keys (required)
 
 The relay never ships a key pair. Give it one of its own:
 
-- **Worker secrets (recommended):** `npx web-push generate-vapid-keys`, then `npx wrangler secret put VAPID_PUBLIC_KEY` and `npx wrangler secret put VAPID_PRIVATE_KEY`.
+- **Worker secrets (recommended):** `npx web-push generate-vapid-keys`, then `npx wrangler secret put VAPID_PUBLIC_KEY --config wrangler.toml` and `npx wrangler secret put VAPID_PRIVATE_KEY --config wrangler.toml`.
 - **Or a KV namespace** bound as `PUSH_KV` (see `wrangler.toml`): the worker generates a pair once and keeps it there.
 
 Without secrets and without KV, Web Push is off (`/vapid-public-key` answers 503) and only ntfy is delivered. Deployments that used the pair formerly in this repository get a new one automatically (KV) or must set secrets; devices re-subscribe on their own when the public key changes.
@@ -49,7 +51,7 @@ If you already have LocalGameGalaxy locally:
 
 ```bash
 cd server/cloudflare-push-relay
-npx wrangler deploy
+npx wrangler deploy --config wrangler.toml
 ```
 
 This deploys the latest local code directly to your Cloudflare account.

@@ -113,6 +113,12 @@ flowchart LR
 - Pushes to `main` trigger a full production release.
 - Pull requests deploy an isolated preview environment, and a bot comments on the PR with `https://${sanitized-branch}.nexumia.de/`.
 
+#### Push relay deployment (`deploy-push-relay.yml`)
+
+- Every wrangler command in `server/cloudflare-push-relay/` needs `--config wrangler.toml`. Without it wrangler takes the root `wrangler.jsonc`, the app's worker `nexumia`; from 2026-10-27 to 2026-12-25 every run failed that way (#2147). `scripts/lib/push-relay-deploy.test.mjs` checks the workflow, the relay's README and the commands the app shows.
+- The command stands once in the workflow (`DEPLOY_COMMAND`). Job `verify` runs it with `--dry-run` and fails unless wrangler names the worker `galaxy-push-relay`; job `deploy` runs it for real and then asks the relay for `/health`.
+- A warning "The relay has no VAPID keys" in the run means Web Push is off on the relay and only ntfy is delivered: `wrangler.toml` holds no key pair any more, so the worker needs the secrets `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` or a `PUSH_KV` binding ([relay README](../../server/cloudflare-push-relay/README.md)). The app itself does not depend on it: it sends Web Push through its own worker first ([sync-protocol §5](../tech/sync-protocol.md#5-web-push-and-ntfy)).
+
 #### Missing secrets
 
 In `suitably/LocalGameGalaxy` a missing `DOCKERHUB_USERNAME`/`DOCKERHUB_TOKEN` (`docker-publish.yml`), `CLOUDFLARE_API_TOKEN` (`deploy-push-relay.yml`) or `RELEASE_TOKEN` (`changelog-release.yml`, both jobs; the tag job only when the version changed) fails the run; forks skip with a notice (#590). A tag release without `ANDROID_KEYSTORE_BASE64` fails too.
