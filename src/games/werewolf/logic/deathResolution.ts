@@ -46,7 +46,7 @@ export const checkHunterDeath = (state: GameState, newVictimIds: string[]): Game
 
 /**
  * Wins that a hunter's shot cannot change or must not delay: the angel's (only the vote knows it),
- * and those with no wolf left to hit.
+ * and those with no wolf and no Ripper left to hit.
  */
 const WINS_BEFORE_SHOT: GameState['winner'][] = ['ANGEL', 'VILLAGERS', 'NOBODY'];
 
