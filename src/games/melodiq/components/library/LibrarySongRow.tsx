@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { type SongMeta } from '../../db';
 import { type SongRowActions } from './types';
 import { SeparationFailedIcon } from '../SeparationFailedIcon';
-import { coverUrlOf } from '../../logic/songStatus';
+import { useSongCover } from '../../hooks/useSongCover';
 
 interface LibrarySongRowProps extends SongRowActions {
   song: SongMeta;
@@ -35,7 +35,7 @@ export const LibrarySongRow: React.FC<LibrarySongRowProps> = ({
 }) => {
   const { t } = useTranslation();
   const favorite = isFavorite(song.id);
-  const cover = coverUrlOf(song) ?? undefined;
+  const cover = useSongCover(song) ?? undefined;
   return (
     <ListItem
       disablePadding

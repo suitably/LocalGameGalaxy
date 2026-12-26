@@ -7,12 +7,13 @@ import { useTranslation } from 'react-i18next';
 import { SongCardCorner, SongCardProgress } from './SongCardStatus';
 import type { SeparationFailure } from '../logic/separationFailure';
 import { SeparationFailedIcon } from './SeparationFailedIcon';
-import { coverUrlOf } from '../logic/songStatus';
+import { useSongCover } from '../hooks/useSongCover';
 import { onHover } from '../../../lib/hover';
 import { transitionOf } from '../../../lib/motion';
 
 /** Fields of a library song or USDB search result that the card displays. */
 export interface SongCardSong {
+  id?: string | number;
   title: string;
   artist: string;
   duration?: number;
@@ -58,7 +59,7 @@ export const SongCard: React.FC<SongCardProps> = ({
 }) => {
   const { t } = useTranslation();
 
-  const coverUrl = coverUrlOf(song);
+  const coverUrl = useSongCover(song);
 
   return (
     <Card

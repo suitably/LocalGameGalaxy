@@ -53,6 +53,13 @@ describe('phoneApiRequest', () => {
     expect(pathFor('admin', path, options)).toBeNull();
   });
 
+  it('tells a request for the cover from one for the song (#1735)', () => {
+    const cover = phoneApiRequest('guest', '/api/songs/A%2Fb.txt?cover=1', undefined);
+    expect(cover).toMatchObject({ songId: 'A/b.txt', coverOnly: true });
+    expect(phoneApiRequest('guest', '/api/songs/abc', undefined)?.coverOnly).toBeUndefined();
+    expect(phoneApiRequest('guest', '/api/songs/abc?txt=0', undefined)).toBeNull();
+  });
+
   it('keeps an id in its own segment', () => {
     expect(pathFor('guest', '/api/songs/../config/apikeys')).toBe(
       '/api/songs/..%2Fconfig%2Fapikeys',

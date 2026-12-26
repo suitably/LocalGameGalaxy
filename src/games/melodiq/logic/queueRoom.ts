@@ -56,7 +56,7 @@ export function queueRoomReducer(state: QueueRoomState, action: QueueRoomAction)
 
 /**
  * The `HOST_QUEUE` action as phones get it: every song with a cover a phone can display
- * (`songForPhone`, #1025), never the host's `blob:` URLs.
+ * (`songForPhone`, #1025), never the host's `blob:` URLs or media URLs with its key (#1735).
  */
 export function hostQueueActionForPhones(
   queue: readonly QueueItem[],

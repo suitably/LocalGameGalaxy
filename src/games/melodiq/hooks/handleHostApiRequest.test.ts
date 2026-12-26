@@ -177,3 +177,78 @@ describe('what a phone may ask for', () => {
     ]);
   });
 });
+
+describe("the host's key in media URLs (#1735)", () => {
+  const KEY = 'token=secret';
+  const raw = (path: string) => `/media?path=${path}&${KEY}`;
+  const listed = {
+    id: 's1',
+    title: 'T',
+    artist: 'A',
+    hasCover: true,
+    cover: `http://server${raw('cover.jpg')}`,
+    video: `http://server${raw('video.mp4')}`,
+  } as SongMeta;
+  /** The same song as the server sends it. */
+  const served = {
+    id: 's1',
+    title: 'T',
+    artist: 'A',
+    cover: raw('cover.jpg'),
+    background: raw('bg.jpg'),
+    video: raw('video.mp4'),
+    audio: raw('a.mp3'),
+    scores: [{ file: 'a.mxl', url: raw('a.mxl'), hasMarks: false }],
+    recordings: [{ file: 'r.mp3', url: raw('r.mp3') }],
+  };
+
+  const ask = async (path: string, songs: SongMeta[], song?: Song) => {
+    vi.stubGlobal('fetch', async (url: string) =>
+      url.includes('/media')
+        ? new Response('no image', { status: 404 })
+        : new Response(JSON.stringify(url.includes('/api/songs/') ? served : [served])),
+    );
+    let text = '';
+    await handleHostApiRequest({
+      manager: { sendToPeer: (_, data) => (text += (data as { chunk: string }).chunk) },
+      peerId: 'phone',
+      role: 'guest',
+      data: { type: 'api_request', path, reqId: '1' },
+      songs,
+      getSongById: async () => song,
+    });
+    return { text, answer: JSON.parse(text) as PhoneApiResponse };
+  };
+
+  it.each<[string, string, SongMeta[], Song | undefined]>([
+    ["the host's song list", '/api/songs', [listed], undefined],
+    ["the server's song list", '/api/songs?all=1', [], undefined],
+    ['a song the host has', '/api/songs/s1', [listed], listed as Song],
+    ["a song in the server's form", '/api/songs/s1', [listed], served as unknown as Song],
+    ['a song only the server has', '/api/songs/s1', [], undefined],
+    ['a cover', '/api/songs/s1?cover=1', [listed], undefined],
+  ])('is not in %s', async (_name, path, songs, song) => {
+    const { text, answer } = await ask(path, songs, song);
+    expect(answer.status).toBe(200);
+    expect(text).not.toContain('secret');
+  });
+
+  it.each([
+    ["the host's list", [listed]],
+    ["the server's list", []],
+  ])('still tells from %s that the song has a cover and a video', async (_name, songs) => {
+    const { answer } = await ask('/api/songs', songs);
+    expect(answer.data).toEqual([expect.objectContaining({ hasCover: true, hasVideo: true })]);
+  });
+
+  it('answers a cover request with the thumbnail', async () => {
+    const coverThumbnail = 'data:image/jpeg;base64,AAAA';
+    const { answer } = await ask('/api/songs/s1?cover=1', [{ ...listed, coverThumbnail }]);
+    expect(answer.data).toEqual({ cover: coverThumbnail });
+  });
+
+  it('answers a cover request without a cover for a song it does not have', async () => {
+    const { answer } = await ask('/api/songs/other?cover=1', [listed]);
+    expect(answer).toMatchObject({ status: 200, data: { cover: null } });
+  });
+});
