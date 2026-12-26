@@ -89,6 +89,10 @@ EXPOSE 47800/udp
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
     CMD curl -f "http://localhost:${PORT:-3000}/health" || exit 1
 
+# No USER here: the entrypoint starts as root, gives root's files in the data folders to the user the
+# server runs as (their owner, else node), then drops root for good (#1473)
+COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/nexumia-entrypoint
+ENTRYPOINT ["nexumia-entrypoint"]
 CMD ["node", "dist/index.js"]
 
 # ===== Stage 3: Full AI Runtime (PyTorch, audio-separator, whisper-timestamped) =====

@@ -4,7 +4,11 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { checkDataFolders, warnUnmountedDataFolders } = require('../dist/core/dataFolders.js');
+const {
+  checkDataFolders,
+  warnReadOnlyDataFolders,
+  warnUnmountedDataFolders,
+} = require('../dist/core/dataFolders.js');
 
 // Trimmed /proc/self/mountinfo of `nexumia-server` with ./music:/app/music and ./config:/app/config.
 const MOUNTINFO = [
@@ -130,4 +134,17 @@ test('warnUnmountedDataFolders logs one warning per unmounted folder and none fo
   );
   warnUnmountedDataFolders([{ kind: 'library', path: '/app/music' }], check);
   assert.strictEqual(warn.mock.callCount(), 1);
+});
+
+test('folders the server may not write to are named once, in a container only (#1473)', (t) => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  const [a, b] = ['a', 'b'].map((name) => fs.mkdtempSync(path.join(os.tmpdir(), `ro-${name}-`)));
+  t.after(() => [a, b].forEach((dir) => fs.rmSync(dir, { recursive: true })));
+  const folders = [...paths(a, b, '/does/not/exist'), { kind: 'download', path: a }];
+  const onlyB = (dir) => dir === b;
+
+  assert.deepStrictEqual(warnReadOnlyDataFolders(folders, true, onlyB), [a]);
+  assert.strictEqual(warn.mock.callCount(), 1);
+  assert.match(warn.mock.calls[0].arguments[0], new RegExp(`cannot write to ${a}`));
+  assert.deepStrictEqual(warnReadOnlyDataFolders(folders, false, onlyB), []);
 });

@@ -13,6 +13,7 @@ verified:
   method: 'read server/docker-compose*.yml, server/src/config.ts, server/src/core/app.ts, server/src/plugins/melodiq/routes/config.ts; commands not executed'
 sources:
   - 'server/docker-compose.yml'
+  - 'server/docker-entrypoint.sh'
   - 'server/src/config.ts'
   - 'merged from: previous version of 2026-09-27'
 ---
@@ -46,6 +47,24 @@ docker compose -f docker-compose.dev.yml up -d --build   # local build, see work
 Without Docker: `cd server && npm ci && npm run build && npm start` (or `npm run host` from the repo root).
 
 Restarts drop WebRTC/WebSocket clients for a moment; phones reconnect automatically (see [webrtc-signaling §4](../tech/webrtc-signaling.md#4-reconnection-and-resiliency)).
+
+### User and file ownership in Docker
+
+The server and the programs it starts do not run as root (#1473). The container starts as root for a moment (`server/docker-entrypoint.sh`), then:
+
+1. It picks the user to run as: the owner of `config.json` or, if that belongs to root or is missing, of its folder; then the owner of the first other data folder that does not belong to root (`MUSIC_DIR`, `DIRECTORIES`, `TABLETOP_DIR` and the other folder variables, then `/app/music`, `/app/tabletop`, `/app/notes`, `/app/models`); otherwise `node` (1000). The config comes first because only its owner can read `config.json`: a library that moves to another user later does not change who the server is.
+2. It gives that user every file of **root** in these folders, so an update needs no step by hand. Files of other users keep their owner.
+3. It drops root for good and starts the server.
+
+| Case                                         | What to do                                                                                                                                                                    |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A certain user                               | `user: '1001:1001'` in the compose file. The container then changes no ownership: create the folders and `chown -R 1001:1001 config music models tabletop notes` first        |
+| Log: `cannot write to <folder>`              | The folder belongs to a third user, was added only in the app's settings, or lies on a share that refuses the change: give the user named in the log write access on the host |
+| `cap_drop: [ALL]`, log: `setresuid failed`   | Dropping root needs `CAP_SETUID`, `CAP_SETGID` and `CAP_CHOWN`: set `user:`                                                                                                   |
+| `network_mode: host` and a `PORT` below 1024 | Only root may open such a port on the host: use another one, or lower `net.ipv4.ip_unprivileged_port_start` on the host                                                       |
+| Rootless Docker or Podman                    | Nothing changes: root in the container is the user who started it and has only their rights                                                                                   |
+
+Which user it is: `docker top nexumia-server -eo pid,uid,args`. `docker compose exec` opens a root shell; add `--user` with that uid to write files there.
 
 ## 3. Rotating the master token
 
