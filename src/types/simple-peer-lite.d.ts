@@ -23,6 +23,8 @@ declare module '@thaunknown/simple-peer/lite.js' {
     constructor(opts?: PeerOptions);
     readonly connected: boolean;
     readonly destroyed: boolean;
+    /** True from the call of `destroy` on, also once `destroyed`. */
+    readonly destroying: boolean;
     signal(data: SignalData): void;
     send(data: string | ArrayBuffer | ArrayBufferView): void;
     destroy(err?: Error): void;
