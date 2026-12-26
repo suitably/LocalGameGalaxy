@@ -5,7 +5,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const MAIN = new URL('../../android/app/src/main/', import.meta.url);
-const read = (file) => readFileSync(new URL(file, MAIN), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+
+/** A file without its XML comments, so that a rule that is commented out does not count. */
+const read = (file) =>
+  readFileSync(new URL(file, MAIN), 'utf8')
+    .split('<!--')
+    .map((part, i) => (i === 0 ? part : part.split('-->').slice(1).join('-->')))
+    .join('');
 
 /** Every storage area Android backs up on its own; one that is not named would be copied. */
 const DOMAINS = [
