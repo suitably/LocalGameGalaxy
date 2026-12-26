@@ -11,6 +11,7 @@
  * they call `serve` with the lines of each new connection and the function it returned when that
  * connection is gone.
  */
+import { whileGuestLinked } from './guestLink';
 import type { PeerClientLike, PeerHostLike } from './peerTransport';
 import { followRoomStar } from './roomStar';
 
@@ -88,27 +89,8 @@ export function followStarGuestLines(
   app: string,
   serve: (lines: StarGuestLines) => () => void,
 ): () => void {
-  let stopServing: (() => void) | undefined;
-  let stopWatching: (() => void) | undefined;
-  const end = () => {
-    stopServing?.();
-    stopServing = undefined;
-  };
-  const stopFollowing = followRoomStar(roomId, (star) => {
-    stopWatching?.();
-    stopWatching = undefined;
-    end();
-    if (star?.role !== 'guest') return;
-    const update = () => {
-      if (!star.isOpen()) end();
-      else stopServing ??= serve(guestLines(app, star.link));
-    };
-    stopWatching = star.onOpenChange?.(update);
-    update();
-  });
-  return () => {
-    stopFollowing();
-    stopWatching?.();
-    end();
-  };
+  return whileGuestLinked(
+    (follower) => followRoomStar(roomId, follower),
+    (link) => serve(guestLines(app, link)),
+  );
 }
