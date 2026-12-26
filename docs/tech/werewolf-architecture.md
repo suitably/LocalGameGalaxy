@@ -107,6 +107,8 @@ Night actions are **collected during the NIGHT phase** and **resolved atomically
 6. Death cascade: Lovers die together.
 7. Win conditions are evaluated after all deaths are resolved; a Hunter among the dead triggers the `HUNTER_SHOT` phase first where the shot can matter (section 4).
 
+**Dorfmatratze:** a kill on her has no effect while she sleeps at another player's place. The Ripper does kill her when she sleeps at his; otherwise a game with only these two left would never end (#1643).
+
 **Black Cat (#1642):** `CURSE` sets `powerState.isCursed`; `VotingPhase` tells the narrator that this player has one extra vote against them (the vote itself is counted by hand on one device), and `beginNight()` lifts the curse.
 
 ---
@@ -128,7 +130,7 @@ Night actions are **collected during the NIGHT phase** and **resolved atomically
 
 - While a mixed couple lives, the pack needs every non-wolf dead, not just parity.
 - While the White Werewolf or the Ripper (`LONERS`) lives, neither the village nor the pack wins. The two do not block each other: whoever is left alone wins, and with one other player left the game goes on (#1643).
-- A loner and any other player are a couple from different camps.
+- A loner and any other player are a couple from different camps. The Detective is told the same (`inSameCamp`): a loner shares a camp with nobody.
 - Lovers of the same camp win with their camp.
 - `SURVIVOR` and `PYROMANIAC` exist as `winner` values, but `getWinningFaction()` has no rule that returns them.
 

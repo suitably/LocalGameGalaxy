@@ -55,10 +55,6 @@ export const isWerewolf = (player: Player, allRoles?: RoleDefinition[]): boolean
   return false;
 };
 
-/** What the Detective learns about two players. */
-export const inSameCamp = (a: Player, b: Player, allRoles?: RoleDefinition[]): boolean =>
-  isWerewolf(a, allRoles) === isWerewolf(b, allRoles);
-
 /**
  * Returns `true` if a **role ID** is a werewolf from the start. The Wolfdog is not: it only
  * becomes one by its choice in the first night.
@@ -145,19 +141,21 @@ const LONERS = ['WHITE_WEREWOLF', 'RIPPER'] as const;
 
 const lonerRole = (player: Player) => LONERS.find((role) => role === player.role);
 
-/** Camp of a player for the couple rule: a loner is a camp of its own. */
-const campOf = (player: Player, allRoles: RoleDefinition[]) => {
+/** Camp of a player: a loner is a camp of its own. */
+const campOf = (player: Player, allRoles?: RoleDefinition[]) => {
   const loner = lonerRole(player);
   if (loner) return loner;
   return isWerewolf(player, allRoles) ? 'WEREWOLVES' : 'VILLAGERS';
 };
 
+/** What the Detective learns about two players. */
+export const inSameCamp = (a: Player, b: Player, allRoles?: RoleDefinition[]): boolean =>
+  campOf(a, allRoles) === campOf(b, allRoles);
+
 /** Whether two living lovers belong to different camps and so play for each other. */
 const hasMixedCouple = (alivePlayers: Player[], allRoles: RoleDefinition[]) =>
   alivePlayers.some((a) =>
-    alivePlayers.some(
-      (b) => a.powerState.loverIds?.includes(b.id) && campOf(a, allRoles) !== campOf(b, allRoles),
-    ),
+    alivePlayers.some((b) => a.powerState.loverIds?.includes(b.id) && !inSameCamp(a, b, allRoles)),
   );
 
 /**

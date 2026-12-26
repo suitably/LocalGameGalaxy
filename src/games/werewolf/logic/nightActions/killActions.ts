@@ -32,11 +32,11 @@ export const handleKill: Handler<'KILL'> = (draft, nightAction, role, state) => 
 
   // Dorfmatratze Survival Check
   // If Dorfmatratze is not home (has sleepingAt set to someone else) AND is the target
-  if (
-    targetPlayer?.role === 'DORFMATRATZE' &&
-    targetPlayer.powerState.sleepingAt &&
-    targetPlayer.powerState.sleepingAt !== targetPlayer.id
-  ) {
+  // The Ripper finds her in his own bed; otherwise a game with only the two left never ends.
+  const hostId = targetPlayer?.powerState.sleepingAt;
+  const atRippers =
+    role === 'RIPPER' && state.players.some((p) => p.id === hostId && p.role === 'RIPPER');
+  if (targetPlayer?.role === 'DORFMATRATZE' && hostId && hostId !== targetPlayer.id && !atRippers) {
     // She is not home, so she survives
     return;
   }

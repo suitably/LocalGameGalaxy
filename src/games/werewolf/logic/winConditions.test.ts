@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gameReducer } from './gameReducer';
 import { INITIAL_STATE, type GameState, type Player, type Role } from './types';
-import { getWinningFaction } from './utils';
+import { getWinningFaction, inSameCamp } from './utils';
 import { DEFAULT_ROLES } from './defaultRoles';
 
 const mk = (id: string, role: Role, powerState: Player['powerState'] = {}): Player => ({
@@ -122,6 +122,36 @@ describe('Jack the Ripper wins (#1643)', () => {
     expect(killed.phase).toBe('NIGHT');
     const dawn = gameReducer(killed, { type: 'NEXT_PHASE' });
     expect(dawn).toMatchObject({ phase: 'GAME_OVER', winner: 'RIPPER' });
+  });
+
+  it('wins against a Dorfmatratze who hides in his bed', () => {
+    const night: GameState = {
+      ...INITIAL_STATE,
+      phase: 'NIGHT',
+      round: 3,
+      players: [ripper, mk('m', 'DORFMATRATZE')],
+    };
+    const asleep = gameReducer(night, {
+      type: 'NIGHT_ACTION',
+      role: 'DORFMATRATZE',
+      action: { type: 'SLEEP', targetId: 'r' },
+    });
+    const killed = gameReducer(asleep, {
+      type: 'NIGHT_ACTION',
+      role: 'RIPPER',
+      action: { type: 'KILL', targetId: 'm' },
+    });
+    const dawn = gameReducer(killed, { type: 'NEXT_PHASE' });
+    expect(dawn).toMatchObject({ phase: 'GAME_OVER', winner: 'RIPPER' });
+  });
+
+  it('is in no camp with anybody for the Detective', () => {
+    expect(inSameCamp(ripper, villager, DEFAULT_ROLES)).toBe(false);
+    expect(inSameCamp(ripper, wolf, DEFAULT_ROLES)).toBe(false);
+    expect(inSameCamp(ripper, white, DEFAULT_ROLES)).toBe(false);
+    expect(inSameCamp(white, wolf, DEFAULT_ROLES)).toBe(false);
+    expect(inSameCamp(villager, villager2, DEFAULT_ROLES)).toBe(true);
+    expect(inSameCamp(wolf, wolf2, DEFAULT_ROLES)).toBe(true);
   });
 
   it('can still be hit by a hunter who dies as the last other player', () => {

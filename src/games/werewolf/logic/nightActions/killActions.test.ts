@@ -59,6 +59,15 @@ describe('handleKill', () => {
     expect(next.nightActionLog).toEqual([]);
   });
 
+  it('Dorfmatratze is safe from the Ripper unless she sleeps at his place (#1643)', () => {
+    const killWhileAt = (sleepingAt: string) => {
+      const players = [...base(), mk('r', 'RIPPER'), mk('m', 'DORFMATRATZE', { sleepingAt })];
+      return applyNightAction(stateOf(players), { type: 'KILL', targetId: 'm' }, 'RIPPER');
+    };
+    expect(killWhileAt('v1').nightActionLog).toEqual([]);
+    expect(killWhileAt('r').nightActionLog).toEqual(['m']);
+  });
+
   it('Dorfmatratze sleeping at home can die', () => {
     const players = [...base(), mk('m', 'DORFMATRATZE', { sleepingAt: 'm' })];
     const next = applyNightAction(stateOf(players), { type: 'KILL', targetId: 'm' }, 'WEREWOLF');
