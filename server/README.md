@@ -66,6 +66,8 @@ volumes:
 
 The app's **Settings → Server → Docker Compose Generator** builds this file for you: pick the games, folders, ports and token, download it and run `docker compose up -d`.
 
+The server does not run as root: it runs as the owner of your folders (uid 1000 if they belong to root) and takes over files that belong to root in them. To choose the user yourself, set `user:`; details in the [runbook](../docs/operations/server-runbook.md#user-and-file-ownership-in-docker).
+
 ### Container Directory Layout
 
 ```
