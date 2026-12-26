@@ -9,6 +9,7 @@ import type { CatalogScore } from './logic/scoreCatalog';
 import {
   loadKaraokeVocals,
   loadSongScore,
+  readRecording,
   type RecordingSource,
   type ServerScoreLoad,
   type SongOrigin,
@@ -225,7 +226,7 @@ export function useStageSong(engine: StageEngine, initial: { title: string; xml:
     const current = () => startedAs === generation.current;
     setAlign({ kind: 'running', stage: 'analyse', fraction: 0 });
     try {
-      const data = await (await fetch(recording.url)).arrayBuffer();
+      const data = await readRecording(recording);
       const result = await alignRecordingInBrowser(data, song, (stage, fraction) => {
         if (current()) setAlign({ kind: 'running', stage, fraction });
       });

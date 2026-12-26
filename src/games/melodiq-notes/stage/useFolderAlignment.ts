@@ -17,7 +17,7 @@ import {
 } from './logic/folderAlignment';
 import type { CheckSong } from './logic/markCheckText';
 import { readScoreFile } from './loadScore';
-import { pickRecording } from './serverScoreLoad';
+import { pickRecording, readRecording } from './serverScoreLoad';
 
 export interface ScoreAlignment {
   /** null while the stored marks are being read. */
@@ -83,7 +83,7 @@ export function useFolderAlignment(song: CompanionSong) {
         const { recording } = pickRecording(song, rows[file]?.stored ?? null);
         if (!recording) throw new Error('no recording');
         if (audio.current?.url !== recording.url) {
-          const data = await (await fetch(recording.url)).arrayBuffer();
+          const data = await readRecording(recording);
           audio.current = { url: recording.url, data };
         }
         const parsed = readScoreFile(file, await fetchCompanionFile(score.url)).song;

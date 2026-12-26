@@ -126,17 +126,21 @@ export const hasKaraoke = (song: CompanionSong) => song.karaoke !== false && txt
 export const songRecording = (song: CompanionSong) => song.originalAudio ?? song.audio;
 
 /**
- * A song's file. `/media` answers 403 for a file that is gone as well as for one outside the
+ * The bytes at a full address: a file on the server (`companionUrl`) or, as an object URL, one of
+ * this device. `/media` answers 403 for a file that is gone as well as for one outside the
  * library, and a wrong key with 401; the paths come from the server's own list, so 403 means gone.
  */
-export async function fetchCompanionFile(path: string): Promise<ArrayBuffer> {
-  const res = await fetch(companionUrl(path));
+export async function fetchFileAt(url: string): Promise<ArrayBuffer> {
+  const res = await fetch(url);
   if (!res.ok) {
     const status = res.status === 403 ? 404 : res.status;
     throw new CompanionRequestError(status, undefined, `HTTP ${res.status}`);
   }
   return res.arrayBuffer();
 }
+
+/** A song's file by its server path; `fetchFileAt` says how it fails. */
+export const fetchCompanionFile = (path: string) => fetchFileAt(companionUrl(path));
 
 /** Opens musescore.com's search for the song; the user downloads the MusicXML with their own account. */
 export const scoreSearchUrl = (artist: string, title: string) =>
