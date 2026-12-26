@@ -117,7 +117,8 @@ export class LastStatePublisher<T> {
     this.publishRequested(channelId);
     const task = this.tasks.get(channelId);
     this.tasks.delete(channelId);
-    task?.();
+    // Checked by type: the game id may come from a link (CodeQL js/unvalidated-dynamic-method-call).
+    if (typeof task === 'function') task();
   }
 
   private publishRequested(channelId: string): void {
