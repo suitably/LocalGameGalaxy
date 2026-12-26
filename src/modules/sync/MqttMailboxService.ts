@@ -91,6 +91,7 @@ export class MqttMailboxService<T> {
   private readonly retainFor: (payload: T) => boolean;
   private readonly newestOf: (payload: T) => string | null;
   private lockedListeners: Set<(channelId: string) => void> = new Set();
+  private sentListeners: Set<(channelId: string, payload: T) => void> = new Set();
   /** Handles the messages of a topic one after the other, from all brokers together (#1489). */
   private readonly receiveQueue = new KeyedQueue();
   /** Keeps encryption (async) in publish order. */
@@ -269,6 +270,15 @@ export class MqttMailboxService<T> {
     return this.outage.onBack(listener);
   }
 
+  /**
+   * Called when a broker took a message of this device, also one that waited for the connection;
+   * once per broker. `publish` answers only for the first 10 s.
+   */
+  public onSent(listener: (channelId: string, payload: T) => void): () => void {
+    this.sentListeners.add(listener);
+    return () => void this.sentListeners.delete(listener);
+  }
+
   public subscribe(channelId: string, listener: MessageListener<T>): () => void {
     this.subscribedChannels.add(channelId);
 
@@ -362,7 +372,7 @@ export class MqttMailboxService<T> {
                   topic,
                   err,
                 );
-              }
+              } else for (const listener of this.sentListeners) listener(channelId, payload);
               // The first broker that answers decides; later calls of `resolve` are ignored.
               resolve(!err);
             });
@@ -395,6 +405,7 @@ export class MqttMailboxService<T> {
     this.listeners.clear();
     this.globalListeners.clear();
     this.lockedListeners.clear();
+    this.sentListeners.clear();
     this.outage.clear();
   }
 }

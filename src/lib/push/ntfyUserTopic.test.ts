@@ -123,5 +123,25 @@ describe('ntfy User Topic & PushClient', () => {
       });
       fetchSpy.mockRestore();
     });
+
+    it('counts as sent when only one of both channels worked (#2166)', async () => {
+      const fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockImplementation(async (url) =>
+          url === '/api/push/send' ? new Response('{}') : new Response('', { status: 500 }),
+        );
+      const result = await pushClient.sendGamePushNotification({
+        gameId: 'game-123',
+        targetPlayerId: 'p2',
+        ntfyTopic: 'lgg-user-target456',
+        webPush: { endpoint: 'https://push.example/1', keys: { p256dh: 'a', auth: 'b' } },
+        targetMethod: 'both',
+        title: 'Test',
+        body: 'Test',
+      });
+      expect(result).toBe(true);
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+      fetchSpy.mockRestore();
+    });
   });
 });

@@ -307,6 +307,7 @@ export const pushClient = {
     }
 
     const enrichedPayload: PushNotificationPayload = { ...payload, ntfyTopic };
+    let siteSuccess = false;
 
     // The target device's own browser push through this site's sender: no relay, no extra app.
     // When it arrives, ntfy is only used as well if the target asked for both.
@@ -318,7 +319,8 @@ export const pushClient = {
         tag: payload.tag,
         icon: payload.icon,
       });
-      if (sent === 'sent' && payload.targetMethod !== 'both') return true;
+      siteSuccess = sent === 'sent';
+      if (siteSuccess && payload.targetMethod !== 'both') return true;
     }
 
     let relaySuccess = false;
@@ -353,6 +355,6 @@ export const pushClient = {
       ntfySuccess = await this.sendDirectNtfyNotification(enrichedPayload);
     }
 
-    return relaySuccess || ntfySuccess;
+    return siteSuccess || relaySuccess || ntfySuccess;
   },
 };
