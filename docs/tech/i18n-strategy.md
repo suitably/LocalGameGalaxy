@@ -72,6 +72,8 @@ function MyComponent() {
 
 Ellipsis: write the single character `…`, never three dots. German sets a space before it when a whole word is left out (`Verbinde …`), English does not (`Connecting…`). A fragment that is cut off keeps what belongs to it (`Gerät …{{id}}`).
 
+Errors of the companion server: the server writes English only, so a screen never shows `Error.message` of a failed request. `companionErrorText(t, error, fallback?)` (`src/lib/companion/companionErrorText.ts`) gives the sentence in the app language, with the server's reason in brackets; errors that are not requests keep their message unless a fallback is given. The free table goes through `tabletopErrorText`, which also knows its own error codes.
+
 New game: `scripts/scaffold-game.mjs` adds `games.<id>.title` / `.description` and the first UI strings to both files.
 
 ## 6. Interpolation and Pluralization

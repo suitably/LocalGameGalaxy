@@ -2,6 +2,7 @@ import { Button, CircularProgress, Stack, Typography } from '@mui/material';
 import RescanIcon from '@mui/icons-material/SyncRounded';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { companionErrorText } from '../../../../lib/companion/companionErrorText';
 import { rescanLibrary } from '../../../../lib/companion/notesLibraryApi';
 
 type RescanState =
@@ -27,7 +28,7 @@ export function LibraryRescanButton({ onDone }: { onDone: () => void }) {
       setState({ kind: 'done', songs: result.songs, migrated: result.migration?.migrated ?? 0 });
       onDone();
     } catch (e) {
-      setState({ kind: 'failed', error: e instanceof Error ? e.message : String(e) });
+      setState({ kind: 'failed', error: companionErrorText(t, e) });
     }
   };
 

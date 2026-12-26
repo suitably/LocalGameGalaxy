@@ -13,7 +13,6 @@ import { checkSaveName, suggestUniqueName } from '../../logic/saveNames';
 import type { SaveTarget, TableSaves } from '../../hooks/useTableSaves';
 import { SaveStateForm } from './SaveStateForm';
 import { SaveStateList } from './SaveStateList';
-import { isServerUnreachable } from '../../logic/tabletopServerApi';
 import { TemplateActions, type TemplateAction } from './TemplateActions';
 
 type Pending =
@@ -71,13 +70,11 @@ export const SaveStateDialog: React.FC<Props> = ({ open, onClose, gameName, save
 
   const serverHint = !saves.serverAvailable
     ? null
-    : isServerUnreachable(saves.serverError)
-      ? t('games.tabletop.server_unreachable')
-      : saves.serverError
-        ? t('games.tabletop.saves.serverUnavailable', { error: saves.serverError })
-        : !saves.permissions.saveStates
-          ? t('games.tabletop.saves.noServerPermission')
-          : null;
+    : saves.serverError
+      ? t('games.tabletop.saves.serverUnavailable', { error: saves.serverError })
+      : !saves.permissions.saveStates
+        ? t('games.tabletop.saves.noServerPermission')
+        : null;
 
   return (
     <>
