@@ -15,6 +15,7 @@ const loadApp = async () => ({
   ...(await import('../logic/engine')),
   ...(await import('../logic/guessArtMailbox')),
   ...(await import('../../../modules/player-management')),
+  ...(await import('../../../lib/push/pushSettings')),
 });
 type App = Awaited<ReturnType<typeof loadApp>>;
 
@@ -130,5 +131,21 @@ it('on the next opening, when only the push failed', async () => {
   pushServerUp = true;
   await openGame();
   await until(() => pushes.length > 0);
+  expect(statesSent()).toBe(2); // the broker has the drawing, and maybe a newer state by now
   expect(pushes).toEqual(['anna']);
+}, 15_000);
+
+it('nobody is told while Anna has not opened her link, and that is not tried again', async () => {
+  const { LocalGameEngine, getDeviceChannels } = await openGame();
+  await LocalGameEngine.updateGameDetails(gameId, {
+    players: (stored) => stored.map((p, i) => (i ? { ...p, ...getDeviceChannels() } : p)),
+  });
+  await draw();
+  await until(() => statesSent() === 2);
+  closeApp();
+  await openGame();
+  await act(() => new Promise((done) => setTimeout(done, 1500))); // longer than it takes to catch up
+  expect(statesSent()).toBe(2);
+  expect(pushes).toEqual([]);
+  expect(Object.keys(localStorage).filter((k) => k.includes('pending_turn_push'))).toEqual([]);
 }, 15_000);

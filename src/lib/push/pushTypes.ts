@@ -4,6 +4,9 @@
 
 export type NotificationMethod = 'auto' | 'webpush' | 'ntfy' | 'both';
 
+/** `skipped`: nobody to tell (this device itself, no channel), so another try changes nothing. */
+export type PushDelivery = 'sent' | 'skipped' | 'failed';
+
 export interface PushNotificationPayload {
   gameId: string;
   senderPlayerId?: string;

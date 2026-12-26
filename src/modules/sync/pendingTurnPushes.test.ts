@@ -28,7 +28,7 @@ function startApp() {
   request = vi.fn((gameId) => void mailbox.publish(gameId, stored));
   return new PendingTurnPushes<State, string>({
     mailbox,
-    publisher: { request },
+    publisher: { request, whenCaughtUp: (_gameId, task) => task() },
     readStored: async () => stored,
     moveOf: ({ turn }) => String(turn),
     send,
@@ -84,6 +84,8 @@ it('tries again after a failed push, also after a restart', async () => {
   const end = pushes.watch(GAME);
   await settle();
   expect(send).toHaveBeenCalledTimes(2);
+  // The broker has the state already, and maybe a newer one by now.
+  expect(request).not.toHaveBeenCalled();
   end();
 
   const again = startApp();
@@ -91,7 +93,38 @@ it('tries again after a failed push, also after a restart', async () => {
   again.watch(GAME)();
   await settle();
   expect(send).toHaveBeenCalledTimes(3);
+  expect(request).not.toHaveBeenCalled();
   expect(again.has(GAME)).toBe(false);
+});
+
+it('drops a failed push when a newer move arrives before this device is caught up', async () => {
+  send.mockResolvedValueOnce(false);
+  const pushes = startApp();
+  await move(pushes, 2, 'Ben');
+  await settle();
+  const catchUp = pushes.resume(GAME);
+  stored = { turn: 3 }; // read again after the catch-up
+  await catchUp;
+  await settle();
+  expect(send).toHaveBeenCalledTimes(1);
+  await pushes.resume(GAME);
+  expect(pushes.has(GAME)).toBe(false);
+});
+
+it('a push that hangs does not hold up the next one', async () => {
+  let answer = (_done: boolean) => {};
+  send.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+  const pushes = startApp();
+  await move(pushes, 2, 'Ben');
+  await settle();
+  await move(pushes, 4, 'Cleo');
+  await settle();
+  expect(send.mock.lastCall).toEqual([{ turn: 4 }, 'Cleo']);
+  expect(pushes.has(GAME)).toBe(false);
+  pushes.noteMove(GAME, { turn: 6 }, 'Ben');
+  answer(true); // the old push is no longer the noted one
+  await settle();
+  expect(pushes.has(GAME)).toBe(true);
 });
 
 it('only the newest move counts', async () => {

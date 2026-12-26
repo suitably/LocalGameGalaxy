@@ -58,11 +58,12 @@ async function tellNextWriter({ game, entries }: StoryGameSnapshot): Promise<boo
   if (!next || !input) return true;
   const delivery = deliveryAfterOwnMove(input);
   if (delivery.kind === 'push') {
-    return storytellerNotificationService.dispatchTurnPush({
+    const delivered = await storytellerNotificationService.dispatchTurnPush({
       game,
       nextPlayer: next,
       authorName: author,
     });
+    return delivered !== 'failed';
   }
   if (delivery.kind === 'local') await showHere(game, next.name, next.id, author);
   return true;

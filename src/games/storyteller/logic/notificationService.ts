@@ -1,4 +1,5 @@
 import { pushClient } from '../../../lib/push/pushClient';
+import type { PushDelivery } from '../../../lib/push/pushTypes';
 import { gameRelayStorage } from '../../../lib/push/gameRelayStorage';
 import {
   buildTurnNotificationMessage,
@@ -34,7 +35,7 @@ class StorytellerNotificationService {
     game: StoryGameRecord;
     nextPlayer: StoryPlayer;
     authorName?: string;
-  }): Promise<boolean> {
+  }): Promise<PushDelivery> {
     const { game, nextPlayer, authorName } = params;
     const effectiveRelay = gameRelayStorage.getEffectiveRelay(game.id, nextPlayer.relayUrl);
 

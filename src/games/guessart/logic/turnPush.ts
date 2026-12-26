@@ -74,7 +74,7 @@ export async function sendTurnPush(params: TurnPushParams): Promise<boolean> {
   }
 
   try {
-    return await pushClient.sendGamePushNotification({
+    const delivered = await pushClient.sendGamePushNotification({
       gameId: game.id,
       senderPlayerId: actorId,
       targetPlayerId: target.id,
@@ -89,6 +89,7 @@ export async function sendTurnPush(params: TurnPushParams): Promise<boolean> {
       icon: message.icon,
       action: actionType,
     });
+    return delivered !== 'failed';
   } catch (e) {
     console.warn('[GuessArt] Failed to send turn push notification:', e);
     return false;

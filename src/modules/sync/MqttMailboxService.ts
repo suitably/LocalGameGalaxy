@@ -66,8 +66,8 @@ interface WaitingMessage extends OutboxMessage {
 interface BrokerLink {
   url: string;
   client: MqttClient;
-  /** Last retained message per topic that this broker has not received yet (it was down). */
-  missedRetained: Map<string, { wire: string; options: PublishOptions }>;
+  /** Sends the last retained message per topic that this broker has not received yet (it was down). */
+  missedRetained: Map<string, (link: BrokerLink) => void>;
 }
 
 /** The longest one that every MQTT 3.1.1 broker has to accept. */
@@ -153,9 +153,7 @@ export class MqttMailboxService<T> {
       const waiting = this.outbox.takeAll();
       // A state in the outbox goes out from there, in order with the messages around it.
       for (const { topic, slot } of waiting) if (slot === topic) link.missedRetained.delete(topic);
-      for (const [topic, { wire, options }] of link.missedRetained) {
-        client.publish(topic, wire, options);
-      }
+      for (const send of link.missedRetained.values()) send(link);
       link.missedRetained.clear();
       for (const { send } of waiting) send(link);
       const dropped = this.outbox.takeDropped();
@@ -381,7 +379,7 @@ export class MqttMailboxService<T> {
             // A broker that is down gets the last state once it is back, for late joiners there.
             if (!options.retain) continue;
             if (link.client.connected) link.missedRetained.delete(topic);
-            else link.missedRetained.set(topic, { wire, options });
+            else link.missedRetained.set(topic, send);
           }
           if (connected.length > 0) {
             this.outbox.forget(slot);

@@ -9,6 +9,7 @@ import { gameRelayStorage } from './gameRelayStorage';
 import { createLogger } from '../logger';
 import type {
   NotificationMethod,
+  PushDelivery,
   PushNotificationPayload,
   StoredPushSubscription,
 } from './pushTypes';
@@ -274,7 +275,7 @@ export const pushClient = {
   /**
    * Dispatches a push notification request to the game's relay and falls back to direct ntfy if needed.
    */
-  async sendGamePushNotification(payload: PushNotificationPayload): Promise<boolean> {
+  async sendGamePushNotification(payload: PushNotificationPayload): Promise<PushDelivery> {
     // Never dispatch a turn notification if sender and target are the same player
     if (
       payload.senderPlayerId &&
@@ -282,14 +283,14 @@ export const pushClient = {
       payload.senderPlayerId === payload.targetPlayerId
     ) {
       log.debug('Suppressing push notification to self (senderPlayerId === targetPlayerId)');
-      return false;
+      return 'skipped';
     }
 
     // Never dispatch if target ntfyTopic matches this device's own personal topic!
     const ownUserTopic = getUserNtfyTopic();
     if (payload.ntfyTopic && ownUserTopic && payload.ntfyTopic === ownUserTopic) {
       log.debug('Suppressing push notification to self (target ntfyTopic === own user topic)');
-      return false;
+      return 'skipped';
     }
 
     const relayUrl = payload.targetRelayUrl || gameRelayStorage.getGameRelay(payload.gameId);
@@ -303,7 +304,7 @@ export const pushClient = {
       console.warn(
         '[PushClient] No target relay or ntfy topic available for push notification; skipping.',
       );
-      return false;
+      return 'skipped';
     }
 
     const enrichedPayload: PushNotificationPayload = { ...payload, ntfyTopic };
@@ -320,7 +321,7 @@ export const pushClient = {
         icon: payload.icon,
       });
       siteSuccess = sent === 'sent';
-      if (siteSuccess && payload.targetMethod !== 'both') return true;
+      if (siteSuccess && payload.targetMethod !== 'both') return 'sent';
     }
 
     let relaySuccess = false;
@@ -355,6 +356,6 @@ export const pushClient = {
       ntfySuccess = await this.sendDirectNtfyNotification(enrichedPayload);
     }
 
-    return siteSuccess || relaySuccess || ntfySuccess;
+    return siteSuccess || relaySuccess || ntfySuccess ? 'sent' : 'failed';
   },
 };
