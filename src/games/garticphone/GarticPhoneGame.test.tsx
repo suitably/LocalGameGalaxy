@@ -4,6 +4,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
+  addPlayerToGarticGame,
   createInitialGarticState,
   getPlayerTaskForRound,
   submitPlayerGarticStep,
@@ -50,8 +51,8 @@ const submit = (state: GarticGameState, by: string[]) =>
   by.reduce((s, id) => submitPlayerGarticStep(s, id, `by ${id}`), state);
 
 let root: Root | null = null;
-/** The page of player `me`. */
-function show(state: GarticGameState, me = 'a'): HTMLElement {
+/** What the page of player `me` gets from the room. */
+function receive(state: GarticGameState, me: string) {
   const myPlayer = state.players.find((p) => p.id === me);
   room.current = {
     gameState: state,
@@ -61,6 +62,10 @@ function show(state: GarticGameState, me = 'a'): HTMLElement {
     myPlayer,
     ...getPlayerTaskForRound(state, me),
   };
+}
+/** The page of player `me`. */
+function show(state: GarticGameState, me = 'a'): HTMLElement {
+  receive(state, me);
   const host = document.body.appendChild(document.createElement('div'));
   root = createRoot(host);
   act(() => root?.render(<GarticPhoneGame />));
@@ -129,4 +134,30 @@ it('gives another idea with every tap', () => {
     expect(IDEAS).toContain(idea);
     expect(idea).not.toBe(ideas[i - 1]);
   });
+});
+
+it('keeps the typed sentence while the round starts for the others (#2176)', () => {
+  const page = show(start());
+  const field = page.querySelector('textarea')!;
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(
+      field,
+      'A cat rides a bike',
+    );
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  // A late player joins the round, then another hands in.
+  const joined = addPlayerToGarticGame(start(), {
+    id: 'd',
+    name: 'Dora',
+    isHost: false,
+    ready: true,
+  });
+  for (const state of [joined, submit(joined, ['b'])]) {
+    receive(state, 'a');
+    act(() => root?.render(<GarticPhoneGame />));
+    expect(page.querySelector('textarea')).toBe(field);
+    expect(field.value).toBe('A cat rides a bike');
+    expect(page.querySelector<HTMLButtonElement>('button[type=submit]')?.disabled).toBe(false);
+  }
 });
