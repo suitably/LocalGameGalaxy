@@ -90,6 +90,7 @@ export interface DiceValues {
   blue: number;
 }
 
+/** Points per row (keyed by the row's `defaultColor`, not by cell colour), extras and total. */
 export interface QwixxScoreBreakdown {
   red: number;
   yellow: number;
