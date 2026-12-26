@@ -24,6 +24,7 @@ import {
   type PeerHostLike,
 } from './peerTransport';
 import { createCombinedPeerHost, type CombinedPeerHost } from './combinedPeerHost';
+import { onGuestLinkOpen } from './guestLink';
 import { isReplayedOnStar, targetOf, type RoomTransport } from './roomMessages';
 
 export type RoomStar =
@@ -121,12 +122,19 @@ class StarView implements RoomTransport {
     };
   }
 
-  /** A linked guest missed nothing: it hears the host over the star. */
+  /**
+   * A linked guest missed nothing when a broker is back: it hears the host over the star. It may
+   * have when its link opens (again), because without a broker nothing reached it before (#2121).
+   */
   onBack(listener: () => void): () => void {
-    const tell = () => {
+    const stopBase = this.base.onBack?.(() => {
       if (!this.hub.linkedGuest()) listener();
+    });
+    const stopLink = onGuestLinkOpen((follower) => this.hub.follow(follower), listener);
+    return () => {
+      stopBase?.();
+      stopLink();
     };
-    return this.base.onBack?.(tell) ?? (() => undefined);
   }
 
   /** Connects this view to the hub's current star. */
