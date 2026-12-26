@@ -62,7 +62,9 @@
           <li>The app no longer says "Ready to Play" when another program uses its port; the server log names the cause.</li>
           <li>Choosing another song folder asks before the server restarts and disconnects the phones in the room.</li>
           <li>The address for other devices is now the one of your hotspot or Wi-Fi, also while mobile data is on.</li>
-          <li>Two security flaws in the built-in room connection service are fixed.</li>
+          <li>Direct party rooms: a short gap in the Wi-Fi no longer throws guests out.</li>
+          <li>Direct party rooms have security fixes; a single device can no longer keep new guests from joining.</li>
+          <li>Deleting a song keeps the files that other songs in the same folder use.</li>
           <li>The server log opens at the newest line and stays in place while you read earlier ones.</li>
         </ul>
       </description>
