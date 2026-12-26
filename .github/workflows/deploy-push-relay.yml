@@ -67,7 +67,8 @@ jobs:
           npm_config_ignore_scripts: 'true'
         run: |
           WRANGLER_VERSION="$(node -p "require('../../tools/wrangler/package.json').devDependencies.wrangler")"
-          npx --yes "wrangler@$WRANGLER_VERSION" $DEPLOY_COMMAND --dry-run
+          read -ra deploy <<< "$DEPLOY_COMMAND"
+          npx --yes "wrangler@$WRANGLER_VERSION" "${deploy[@]}" --dry-run
           grep -q '"worker_name":"galaxy-push-relay"' "$WRANGLER_OUTPUT_FILE_PATH" || {
             echo "::error::'wrangler $DEPLOY_COMMAND' does not deploy the worker galaxy-push-relay."
             exit 1

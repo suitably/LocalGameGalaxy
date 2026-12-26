@@ -13,7 +13,10 @@ test('the relay workflow checks and deploys with one command that names the rela
   const workflow = read('.github/workflows/deploy-push-relay.yml');
   assert.match(workflow, /^ {2}DEPLOY_COMMAND: deploy --config wrangler\.toml$/m);
   assert.match(workflow, /^ {10}command: \$\{\{ env\.DEPLOY_COMMAND \}\}$/m);
-  assert.match(workflow, /wrangler@\$WRANGLER_VERSION" \$DEPLOY_COMMAND --dry-run/);
+  assert.match(
+    workflow,
+    /read -ra deploy <<< "\$DEPLOY_COMMAND"\n +npx --yes "wrangler@\$WRANGLER_VERSION" "\$\{deploy\[@\]\}" --dry-run/,
+  );
   assert.match(read(`${RELAY}/wrangler.toml`), /^name = "galaxy-push-relay"$/m);
 });
 
