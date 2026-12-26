@@ -5,9 +5,8 @@
  * Files.
  */
 import type { Song } from '../db';
-import { withHelperToken } from '../gameplay/logic/mediaUrls';
 
-const MEDIA_FIELDS = [
+export const MEDIA_FIELDS = [
   'audio',
   'originalAudio',
   'instrumentalAudio',
@@ -27,7 +26,8 @@ const COMPACT_BYTES = 16 * 1024 * 1024;
 const HEADER_BYTES = 8;
 
 interface FileHandleLike {
-  getFile: () => Promise<File>;
+  /** null: the file stays on the host, like a video above `maxVideoBytes`. */
+  getFile: () => Promise<File | null>;
 }
 type MediaSource = Blob | FileHandleLike;
 
@@ -103,24 +103,6 @@ export function localMediaOf(song: Partial<Song>): { fields: MediaField[]; sourc
     else entries.push({ fields: [field], source });
   }
   return entries;
-}
-
-/**
- * Server media paths resolved for a TV that has no companion settings of its own. Absolute URLs
- * stay as they are; `/media` paths get the token, as `useMediaLoaders` does for the host.
- */
-export function withAbsoluteMediaUrls<T extends Partial<Song>>(
-  song: T,
-  helperUrl: string,
-  token: string,
-): T {
-  const resolved: Partial<Song> = { ...song };
-  for (const field of MEDIA_FIELDS) {
-    const value = song[field];
-    if (typeof value !== 'string' || !value.startsWith('/')) continue;
-    resolved[field] = withHelperToken(`${helperUrl}${value}`, token);
-  }
-  return resolved as T;
 }
 
 export function encodeTvChunk(
@@ -242,7 +224,9 @@ export class TvMediaSender {
 
     const isTooBigVideo = ({ fields, blob }: { fields: MediaField[]; blob: Blob }) =>
       fields.every((field) => field === 'video') && blob.size > this.maxVideoBytes;
-    const sources = loaded.filter((source) => !isTooBigVideo(source));
+    const sources = loaded.flatMap(({ fields, blob }) =>
+      blob && !isTooBigVideo({ fields, blob }) ? [{ fields, blob }] : [],
+    );
     const blobs = sources.map(({ blob }) => blob);
     const files = sources.map(({ fields, blob }) => ({
       fields,

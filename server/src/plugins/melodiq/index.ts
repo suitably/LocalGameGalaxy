@@ -2,6 +2,7 @@ import type { Hono } from 'hono';
 import type { GalaxyPlugin, HonoEnv, ServerConfig } from '../../core/types';
 import { SERVER_VERSION } from '../../core/version';
 import { requireAuth } from './middleware/auth';
+import { requireMediaAuth } from './middleware/mediaAuth';
 import { songsRouter } from './routes/songs';
 import { mediaRouter } from './routes/media';
 import { usdbRouter } from './routes/usdb';
@@ -37,7 +38,7 @@ export const melodiqPlugin: GalaxyPlugin = {
       '/api/songs',
       '/api/songs/*',
       '/api/status',
-      '/media',
+      '/api/media-key',
       '/api/usdb/*',
       '/api/youtube/*',
       '/api/separator/*',
@@ -50,6 +51,7 @@ export const melodiqPlugin: GalaxyPlugin = {
     for (const p of melodiqAuthPaths) {
       app.use(p, requireAuth);
     }
+    app.use('/media', requireMediaAuth);
 
     // Mount sub-routers
     app.route('/', songsRouter);
