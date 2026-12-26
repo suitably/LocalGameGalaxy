@@ -11,7 +11,7 @@ import { stopRunningPrograms } from './utils/runProgram';
 import { getLocalIp } from './utils/lanInterface';
 import { buildPairingUrl, DEFAULT_APP_URL, pairingStore } from './core/pairing';
 import { canOpenBrowser, openBrowser } from './utils/openBrowser';
-import { warnUnmountedDataFolders } from './core/dataFolders';
+import { warnReadOnlyDataFolders, warnUnmountedDataFolders } from './core/dataFolders';
 import { RoomListener, roomListenerSettings } from './core/roomListener';
 
 const port = serverConfig.port;
@@ -62,6 +62,7 @@ async function main(): Promise<void> {
       openBrowser(pairingUrl);
     }
     warnUnmountedDataFolders(serverConfig.dataFolders);
+    warnReadOnlyDataFolders(serverConfig.dataFolders);
 
     if (enableTunnel) {
       console.log(`\n⏳ Establishing Cloudflare Quick Tunnel for friends...`);
