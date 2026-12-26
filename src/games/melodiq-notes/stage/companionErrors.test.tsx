@@ -9,11 +9,7 @@ import {
   rescanLibrary,
   updateSongMeta,
 } from '../../../lib/companion/notesLibraryApi';
-import {
-  fetchCompanionFile,
-  listLibrarySongs,
-  type CompanionSong,
-} from '../../../lib/companion/songScoresApi';
+import { listLibrarySongs, type CompanionSong } from '../../../lib/companion/songScoresApi';
 import { LibraryRescanButton } from './components/LibraryRescanButton';
 import { importScoreFile, replaceSongRecording } from './logic/batchImport';
 import { importRecording } from './logic/youtubeImport';
@@ -39,7 +35,6 @@ vi.mock('../../../lib/companion/notesLibraryApi', async (importOriginal) => ({
 }));
 vi.mock('../../../lib/companion/songScoresApi', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  fetchCompanionFile: vi.fn(),
   listLibrarySongs: vi.fn(),
 }));
 vi.mock('./logic/batchImport', async (importOriginal) => ({
@@ -156,9 +151,11 @@ it('a YouTube import and its list of song folders', async () => {
 });
 
 it('a score of a song folder that is not aligned', async () => {
-  vi.stubGlobal('fetch', () => Promise.resolve(new Response('')));
+  // the recording is there; the server answers 403 for the score file that is gone
+  vi.stubGlobal('fetch', (url: string) =>
+    Promise.resolve(new Response('', { status: url.endsWith('score.musicxml') ? 403 : 200 })),
+  );
   vi.mocked(getSongMarks).mockResolvedValue(null);
-  vi.mocked(fetchCompanionFile).mockRejectedValue(new CompanionRequestError(404));
   const { current } = await show(() => useFolderAlignment(song));
   await act(async () => current().align('score.musicxml'));
   expect(current().rows['score.musicxml'].error).toBe('de:server.error.not_found');

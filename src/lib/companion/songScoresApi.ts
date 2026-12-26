@@ -7,6 +7,7 @@
  */
 import { getHelperUrl, isHelperActive } from './companionSettings';
 import { companionRequest as request, companionUrl } from './companionHttp';
+import { CompanionRequestError } from './companionRequest';
 
 export { companionUrl };
 
@@ -124,9 +125,16 @@ export const hasKaraoke = (song: CompanionSong) => song.karaoke !== false && txt
 /** The song's mixed recording (server-relative media URL), if it has one. */
 export const songRecording = (song: CompanionSong) => song.originalAudio ?? song.audio;
 
+/**
+ * A song's file. `/media` answers 403 for a file that is gone as well as for one outside the
+ * library, and a wrong key with 401; the paths come from the server's own list, so 403 means gone.
+ */
 export async function fetchCompanionFile(path: string): Promise<ArrayBuffer> {
   const res = await fetch(companionUrl(path));
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) {
+    const status = res.status === 403 ? 404 : res.status;
+    throw new CompanionRequestError(status, undefined, `HTTP ${res.status}`);
+  }
   return res.arrayBuffer();
 }
 
