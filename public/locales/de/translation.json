@@ -161,7 +161,7 @@
         "SURVIVOR": "Ein zäher Einzelgänger in einer Welt voller Monster. Du gehörst zum Dorf-Lager, hast aber keine aktiven Kräfte für andere. Stattdessen hast du zwei persönliche Schutzschilde, die du nachts aktivieren kannst, um gegen Angriffe immun zu sein.",
         "PYROMANIAC": "Ein zerstörerischer Brandstifter mit einem Langzeitplan. Jede Nacht übergießt du zwei Spieler mit Öl. Diese wissen nichts davon. Zu jedem späteren Zeitpunkt kannst du wählen, das Öl zu entzünden, wodurch alle markierten Spieler gleichzeitig in einer Nacht sterben.",
         "THIEF": "Ein listiger Opportunist, der ohne eigene Rolle startet. In der ersten Nacht wählst du einen Spieler und stiehlst seine Identität. Du übernimmst seine Rolle und Kräfte, während das Opfer zu einem einfachen Dorfbewohner ohne Fähigkeiten wird.",
-        "DORFMATRATZE": "Du schläfst jede Nacht bei einem anderen. Wenn die Werwölfe dich zuhause angreifen, während du weg bist, überlebst du. Aber Vorsicht: Wenn dein Gastgeber stirbt, stirbst du mit ihm!"
+        "DORFMATRATZE": "Du schläfst jede Nacht bei einem anderen. Wenn die Werwölfe dich zuhause angreifen, während du weg bist, überlebst du. Aber Vorsicht: Wenn dein Gastgeber stirbt, stirbst du mit ihm! Der Ripper findet dich immer in seinem eigenen Bett, der Weiße Werwolf in seinem, sobald er der letzte Werwolf ist."
       },
       "ability_btn": "{{type}} (Ziele: {{count}}){{status}}",
       "narrator": {

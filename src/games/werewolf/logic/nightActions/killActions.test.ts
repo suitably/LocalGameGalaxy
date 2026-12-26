@@ -68,6 +68,22 @@ describe('handleKill', () => {
     expect(killWhileAt('r').nightActionLog).toEqual(['m']);
   });
 
+  it('Dorfmatratze is safe from the pack unless she sleeps at the last wolf, the White Werewolf (#2157)', () => {
+    const killWhileAt = (sleepingAt: string, wolfAlive: boolean) => {
+      const [wolf, ...villagers] = base();
+      const players = [
+        { ...wolf, isAlive: wolfAlive },
+        ...villagers,
+        mk('ww', 'WHITE_WEREWOLF'),
+        mk('m', 'DORFMATRATZE', { sleepingAt }),
+      ];
+      return applyNightAction(stateOf(players), { type: 'KILL', targetId: 'm' }, 'WEREWOLF');
+    };
+    expect(killWhileAt('ww', true).nightActionLog).toEqual([]);
+    expect(killWhileAt('v1', false).nightActionLog).toEqual([]);
+    expect(killWhileAt('ww', false).nightActionLog).toEqual(['m']);
+  });
+
   it('Dorfmatratze sleeping at home can die', () => {
     const players = [...base(), mk('m', 'DORFMATRATZE', { sleepingAt: 'm' })];
     const next = applyNightAction(stateOf(players), { type: 'KILL', targetId: 'm' }, 'WEREWOLF');

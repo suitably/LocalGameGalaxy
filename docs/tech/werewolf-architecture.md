@@ -11,7 +11,7 @@ generated:
 verified:
   by: claude-code
   at: 2026-12-26T00:00:00Z
-  method: '2026-12-26: roles of the room game in section 6a checked against logic/werewolfRoomRules.ts and hooks/useWerewolfSetup.ts (#1644); 2026-12-26: win table in section 4 checked against logic/utils.ts (#1643); 2026-12-24: start of a night in section 3.3 written from the code (#1415); 2026-12-24: hunter shot at dawn in sections 3.2, 3.3 and 4 written from the code (#1406); 2026-12-24: uses per game in section 5 written from the code (#1404); 2026-12-24: nightTurn in sections 3.1 and 3.3 written from the code (#1403); 2026-12-24: order of hunter shot and win check in section 4 checked against logic/deathResolution.ts (#1384); 2026-12-24: calling order in section 3.3 written from the code (#1383); 2026-12-22: sections 3.3 (protection), 4 and 6a (skipping) checked against logic/ (#1175); 2026-11-16: component tree in section 2 re-checked against src/games/werewolf/components with ls and grep; other sections not re-verified since the 2026-10-18 audit; 2026-11-22: section 6a written from the party-room code'
+  method: '2026-12-26: Dorfmatratze in section 3.3 checked against logic/nightActions/killActions.ts (#2157); 2026-12-26: roles of the room game in section 6a checked against logic/werewolfRoomRules.ts and hooks/useWerewolfSetup.ts (#1644); 2026-12-26: win table in section 4 checked against logic/utils.ts (#1643); 2026-12-24: start of a night in section 3.3 written from the code (#1415); 2026-12-24: hunter shot at dawn in sections 3.2, 3.3 and 4 written from the code (#1406); 2026-12-24: uses per game in section 5 written from the code (#1404); 2026-12-24: nightTurn in sections 3.1 and 3.3 written from the code (#1403); 2026-12-24: order of hunter shot and win check in section 4 checked against logic/deathResolution.ts (#1384); 2026-12-24: calling order in section 3.3 written from the code (#1383); 2026-12-22: sections 3.3 (protection), 4 and 6a (skipping) checked against logic/ (#1175); 2026-11-16: component tree in section 2 re-checked against src/games/werewolf/components with ls and grep; other sections not re-verified since the 2026-10-18 audit; 2026-11-22: section 6a written from the party-room code'
 ---
 
 # Werewolf Game Module Architecture
@@ -107,7 +107,7 @@ Night actions are **collected during the NIGHT phase** and **resolved atomically
 6. Death cascade: Lovers die together.
 7. Win conditions are evaluated after all deaths are resolved; a Hunter among the dead triggers the `HUNTER_SHOT` phase first where the shot can matter (section 4).
 
-**Dorfmatratze:** a kill on her has no effect while she sleeps at another player's place. The Ripper does kill her when she sleeps at his; otherwise a game with only these two left would never end (#1643).
+**Dorfmatratze:** a kill on her has no effect while she sleeps at another player's place. Two killers find her in their own bed, because a game with only one of them and her left would never end (`isInKillersBed` in `nightActions/killActions.ts`): the Ripper (#1643), and the White Werewolf with the pack's kill once no other wolf is alive (#2157).
 
 **Black Cat (#1642):** `CURSE` sets `powerState.isCursed`; `VotingPhase` tells the narrator that this player has one extra vote against them (the vote itself is counted by hand on one device), and `beginNight()` lifts the curse.
 
