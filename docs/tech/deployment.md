@@ -62,7 +62,7 @@ listener/build-android.sh                     # room listener for all ABIs; need
 cd android && ./gradlew assembleDebug        # local; needs Android SDK (android/local.properties → sdk.dir)
 ```
 
-**Toolchain (Capacitor 9, #965).** `minSdk` 26 (Android 8), `compileSdk` / `targetSdk` 37, AGP 9.4, Gradle 9.8, JDK 21, Node 24 (`android/variables.gradle`). Release builds run R8 (`minifyEnabled true`; Capacitor's consumer rules keep the plugin classes). `android.yml` builds the debug APK and a debug-signed release APK (`-PdebugSignedRelease`, artifact `nexumia-test-apks`) on pull requests that touch `android/`, `listener/`, `capacitor.config.ts` or `package-lock.json`, and runs the room listener test on Android 14 and 17 emulators.
+**Toolchain (Capacitor 9, #965).** `minSdk` 26 (Android 8), `compileSdk` / `targetSdk` 37, AGP 9.4, Gradle 9.9, JDK 21, Node 24 (`android/variables.gradle`). Release builds run R8 (`minifyEnabled true`; Capacitor's consumer rules keep the plugin classes). `android.yml` builds the debug APK and a debug-signed release APK (`-PdebugSignedRelease`, artifact `nexumia-test-apks`) on pull requests that touch `android/`, `listener/`, `capacitor.config.ts` or `package-lock.json`, and runs the room listener test on Android 14 and 17 emulators.
 
 **Local network (Android 17).** `ACCESS_LOCAL_NETWORK` is a runtime permission from API 37. `LocalNetworkPrompt` (`src/features/localNetwork/`) explains it once at app start, then `LocalNetworkPlugin.java` requests it (`src/lib/localNetwork.ts`).
 

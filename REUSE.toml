@@ -15,6 +15,7 @@ SPDX-FileCopyrightText = "LocalGameGalaxy contributors"
 SPDX-License-Identifier = "AGPL-3.0-or-later"
 
 # Files of the Capacitor Android template, unchanged except for the app id in ExampleInstrumentedTest.java
+# and the plugin versions in android/build.gradle (Dependabot)
 # (node_modules/@capacitor/cli/assets/android-template.tar.gz, MIT, LICENSE: Drifty Co.)
 # and the files `cap sync` generates from it.
 [[annotations]]
@@ -56,7 +57,7 @@ precedence = "override"
 SPDX-FileCopyrightText = ["2017-present Drifty Co.", "LocalGameGalaxy contributors"]
 SPDX-License-Identifier = "MIT AND AGPL-3.0-or-later"
 
-# Gradle wrapper binary (identical to the Capacitor template's copy; META-INF/LICENSE: Apache-2.0).
+# Gradle wrapper binary (published by Gradle, moves with the Gradle version; META-INF/LICENSE: Apache-2.0).
 # Holder wording from the matching gradlew.bat header. gradlew/gradlew.bat carry their own headers.
 [[annotations]]
 path = "android/gradle/wrapper/gradle-wrapper.jar"
