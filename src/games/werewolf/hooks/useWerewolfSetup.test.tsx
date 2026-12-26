@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { gameReducer } from '../logic/gameReducer';
 import { INITIAL_STATE, type GameState, type Player, type Role } from '../logic/types';
+import { ROOM_ROLES } from '../logic/werewolfRoom';
 import { useWerewolfSetup } from './useWerewolfSetup';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -14,13 +15,23 @@ let root: Root | undefined;
 let setup: ReturnType<typeof useWerewolfSetup>;
 let dealt: Role[] = [];
 
-function open(playerCount: number, enabledRoles: Role[], numWerewolves: number) {
+function open(
+  playerCount: number,
+  enabledRoles: Role[],
+  numWerewolves: number,
+  allowedRoles?: Role[],
+) {
   storage.setJson(STORAGE_KEYS.WEREWOLF_SETTINGS, { enabledRoles, numWerewolves });
-  resize(playerCount);
+  resize(playerCount, allowedRoles);
 }
-function resize(playerCount: number) {
+function resize(playerCount: number, allowedRoles?: Role[]) {
   const Probe = () => {
-    setup = useWerewolfSetup(Array(playerCount).fill(null), [], (roles) => (dealt = roles));
+    setup = useWerewolfSetup(
+      Array(playerCount).fill(null),
+      [],
+      (roles) => (dealt = roles),
+      allowedRoles,
+    );
     return null;
   };
   act(() => root?.unmount());
@@ -75,6 +86,17 @@ describe('Wolfdog', () => {
     expect(setup.packMatchesOthers).toBe(true);
     open(4, ['SEER'], 1);
     expect(setup.packMatchesOthers).toBe(false);
+  });
+});
+
+describe('room game', () => {
+  it('deals a villager for a saved Little Girl and keeps her for the one-device game (#1644)', () => {
+    open(5, ['SEER', 'LITTLE_GIRL'], 1, ROOM_ROLES);
+    setup.handleStart();
+    expect(count('LITTLE_GIRL')).toBe(0);
+    expect(count('VILLAGER')).toBe(3);
+    const saved = storage.getJson(STORAGE_KEYS.WEREWOLF_SETTINGS, { enabledRoles: [] as Role[] });
+    expect(saved.enabledRoles).toContain('LITTLE_GIRL');
   });
 });
 
