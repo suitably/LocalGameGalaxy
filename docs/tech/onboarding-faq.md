@@ -44,7 +44,7 @@ Microphone, WebRTC and service workers require a secure context. `http://localho
    netstat -tuln | grep 8000
    ```
 3. **Firewall Block**: Firewalls on your development computer might block incoming signaling tracker or WebSocket traffic. Temporarily disable the firewall or add rules allowing incoming UDP/TCP traffic on ports `8000`, `3000` (server), and `5173` (Vite).
-4. **Public Trackers**: If not using a local tracker, SimplePeer relies on public BitTorrent trackers. If your internet provider blocks torrent traffic, signaling will fail. Use the local tracker (`npm run tracker`) instead.
+4. **Public Trackers**: If not using a local tracker, the phone connection relies on public BitTorrent trackers. If your internet provider blocks torrent traffic, signaling will fail. Use the local tracker (`npm run tracker`) instead.
 
 ---
 
