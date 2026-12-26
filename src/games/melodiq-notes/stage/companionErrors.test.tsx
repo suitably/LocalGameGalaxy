@@ -2,7 +2,7 @@
 /** #2144: a companion request that fails says so in the app language, not in the server's English. */
 import { act, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CompanionRequestError } from '../../../lib/companion/companionRequest';
 import {
   getSongMarks,
@@ -10,15 +10,19 @@ import {
   updateSongMeta,
 } from '../../../lib/companion/notesLibraryApi';
 import { listLibrarySongs, type CompanionSong } from '../../../lib/companion/songScoresApi';
+import { DEMO_SONGS } from '../demoSongs';
 import { LibraryRescanButton } from './components/LibraryRescanButton';
+import { alignRecordingInBrowser } from './engine/browserRecording';
+import { StageEngine } from './engine/StageEngine';
 import { importScoreFile, replaceSongRecording } from './logic/batchImport';
+import type { CatalogScore } from './logic/scoreCatalog';
 import { importRecording } from './logic/youtubeImport';
 import { useBatchImport } from './useBatchImport';
 import { useFolderAlignment } from './useFolderAlignment';
 import { useRecordingReplace } from './useRecordingReplace';
 import { useSongFilesManager } from './useSongFilesManager';
 import { useSongLoads } from './useSongLoads';
-import type { StageSongState } from './useStageSong';
+import { useStageSong, type StageSongState } from './useStageSong';
 import { useYouTubeImport } from './useYouTubeImport';
 
 const i18n = vi.hoisted(() => {
@@ -46,6 +50,11 @@ vi.mock('./logic/youtubeImport', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   importRecording: vi.fn(),
 }));
+vi.mock('./engine/browserRecording', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  alignRecordingInBrowser: vi.fn(),
+}));
+vi.mock('./useExactRecordingUrl', () => ({ useExactRecordingUrl: () => null }));
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -159,6 +168,63 @@ it('a score of a song folder that is not aligned', async () => {
   const { current } = await show(() => useFolderAlignment(song));
   await act(async () => current().align('score.musicxml'));
   expect(current().rows['score.musicxml'].error).toBe('de:server.error.not_found');
+});
+
+describe('a recording the server no longer has is not decoded (#2178)', () => {
+  beforeEach(() => {
+    vi.mocked(getSongMarks).mockResolvedValue(null);
+    // what a browser says about the refusal's text
+    vi.mocked(alignRecordingInBrowser)
+      .mockReset()
+      .mockRejectedValue(new DOMException('Unable to decode audio data', 'EncodingError'));
+  });
+  const answer = (statusOf: (url: string) => number) =>
+    vi.stubGlobal('fetch', (url: string) =>
+      Promise.resolve(new Response(DEMO_SONGS[0].xmlContent, { status: statusOf(url) })),
+    );
+
+  it('in the files of a song folder', async () => {
+    answer((url) => (url.endsWith('mix.mp3') ? 403 : 200));
+    const { current } = await show(() => useFolderAlignment(song));
+    await act(async () => current().align('score.musicxml'));
+    expect(current().rows['score.musicxml'].error).toBe('de:server.error.not_found');
+    expect(alignRecordingInBrowser).not.toHaveBeenCalled();
+
+    // back on the server: the refusal was not kept as the recording
+    answer(() => 200);
+    await act(async () => current().align('score.musicxml'));
+    expect(alignRecordingInBrowser).toHaveBeenCalledOnce();
+  });
+
+  const showStage = () => {
+    const engine = new StageEngine();
+    const demo = { title: DEMO_SONGS[0].title, xml: DEMO_SONGS[0].xmlContent };
+    return show(() => useStageSong(engine, demo));
+  };
+
+  it('on the stage', async () => {
+    answer((url) => (url.endsWith('mix.mp3') ? 403 : 200));
+    const { current } = await showStage();
+    const score = { file: 'score.musicxml', url: '/score.musicxml', hasMarks: false };
+    // aligns on its own: the song has no marks
+    await act(
+      async () =>
+        void (await current().loadCatalogScore({ song, score, file: score.file } as CatalogScore)),
+    );
+    expect(current().align).toEqual({ kind: 'failed', error: 'de:server.error.not_found' });
+    expect(alignRecordingInBrowser).not.toHaveBeenCalled();
+  });
+
+  it('while a file of this device is read from its own address', async () => {
+    const fetched = vi.fn((_url: string) => Promise.resolve(new Response('abc')));
+    vi.stubGlobal('fetch', fetched);
+    const { current } = await showStage();
+    await act(async () => current().setRecordingFile(new File(['abc'], 'mine.mp3')));
+    expect(fetched.mock.calls).toEqual([[expect.stringMatching(/^blob:/)]]);
+    expect(vi.mocked(alignRecordingInBrowser).mock.calls[0][0].byteLength).toBe(3);
+    // a file the browser cannot decode still says so
+    expect(current().align).toEqual({ kind: 'failed', error: 'Unable to decode audio data' });
+  });
 });
 
 it('a library that is not scanned again', async () => {
