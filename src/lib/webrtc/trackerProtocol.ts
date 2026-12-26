@@ -1,4 +1,4 @@
-import type SimplePeer from 'simple-peer';
+import type { SignalData } from '@thaunknown/simple-peer/lite.js';
 
 /**
  * Wire helpers shared by the WebRTC host (`WebRTCHostManager`) and phone client (`useWebRTCClient`).
@@ -10,7 +10,7 @@ export interface WireMessage {
   type?: string;
   partyId?: string;
   connectionId?: string;
-  signal?: SimplePeer.SignalData;
+  signal?: SignalData;
   name?: string;
   hue?: number;
   deviceId?: string;

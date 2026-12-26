@@ -103,8 +103,8 @@ sequenceDiagram
     Phone->>Tracker: Announce peer (same infoHash via QR code URL)
     Tracker-->>Host: Peer list (includes Phone's offer/signal)
     Tracker-->>Phone: Peer list (includes Host's signal)
-    Host->>Phone: WebRTC Offer (SimplePeer)
-    Phone->>Host: WebRTC Answer (SimplePeer)
+    Host->>Phone: WebRTC Offer (RtcPeer)
+    Phone->>Host: WebRTC Answer (RtcPeer)
     Note over Host,Phone: ICE Negotiation (STUN/TURN if needed)
     Host-->>Phone: DataChannel open (game state, queue updates)
     Phone-->>Host: Audio stream via WebRTC MediaStream

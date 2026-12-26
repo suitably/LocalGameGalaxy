@@ -180,7 +180,10 @@ export default defineConfig({
               test: /node_modules[\\/](@mui[\\/](material|icons-material|lab)|@emotion[\\/](react|styled))[\\/]/,
             },
             // Network libraries (Melodiq)
-            { name: 'lib-network', test: /node_modules[\\/](bittorrent-tracker|simple-peer)[\\/]/ },
+            {
+              name: 'lib-network',
+              test: /node_modules[\\/](bittorrent-tracker|@thaunknown[\\/]simple-peer)[\\/]/,
+            },
             // QR code libraries
             {
               name: 'lib-qrcode',
@@ -203,6 +206,8 @@ export default defineConfig({
   },
   test: {
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    // Bundled for tests so that rtcPeer.test.ts can replace the `webrtc-polyfill` it imports.
+    server: { deps: { inline: [/@thaunknown[\\/]simple-peer/] } },
     // Used by `npm run test:coverage`; `scripts/check-coverage.mjs` ratchets src/**/logic/** (#850).
     coverage: {
       provider: 'v8',

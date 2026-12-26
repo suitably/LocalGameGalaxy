@@ -24,14 +24,14 @@ Single home for message formats and transport rules. If you add a channel or mes
 
 ## 1. Channels at a glance
 
-| Channel             | Used for                                                                            | Transport                                                                           | Code                                                          |
-| ------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| MQTT mailbox        | turn-based / room state across devices                                              | public WSS MQTT brokers, QoS 1, retained                                            | `src/modules/sync/MqttMailboxService.ts`                      |
-| Room transport      | one lobby for all multi-device games: host-run state and live events per party room | `BroadcastChannel` + MQTT `lgg/room` (`getRoomTransport(roomId)`)                   | `src/modules/room-game/`                                      |
-| Multi-channel sync  | same-device tabs **and** remote devices with one API                                | `BroadcastChannel` + optional MQTT mailbox                                          | `src/modules/sync/useMultiChannelSync.ts`                     |
-| WebRTC data channel | Melodiq host ↔ phones (pitch, session, proxied API calls)                           | the party room's star (§4.1), else `simple-peer`, signaled over WebTorrent trackers | `src/lib/webrtc/`, `src/games/melodiq/`                       |
-| TV control          | Melodiq host ↔ network screen (§4.3)                                                | WebRTC data channel (`melodiq.tv` frames)                                           | `hooks/useTVMode.ts`, `hooks/useTVReceiver.ts`                |
-| Web Push / ntfy     | wake background devices on turn change                                              | Cloudflare Worker relay → Web Push and/or ntfy                                      | `src/lib/push/pushClient.ts`, `server/cloudflare-push-relay/` |
+| Channel             | Used for                                                                            | Transport                                                                       | Code                                                          |
+| ------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| MQTT mailbox        | turn-based / room state across devices                                              | public WSS MQTT brokers, QoS 1, retained                                        | `src/modules/sync/MqttMailboxService.ts`                      |
+| Room transport      | one lobby for all multi-device games: host-run state and live events per party room | `BroadcastChannel` + MQTT `lgg/room` (`getRoomTransport(roomId)`)               | `src/modules/room-game/`                                      |
+| Multi-channel sync  | same-device tabs **and** remote devices with one API                                | `BroadcastChannel` + optional MQTT mailbox                                      | `src/modules/sync/useMultiChannelSync.ts`                     |
+| WebRTC data channel | Melodiq host ↔ phones (pitch, session, proxied API calls)                           | the party room's star (§4.1), else `RtcPeer`, signaled over WebTorrent trackers | `src/lib/webrtc/`, `src/games/melodiq/`                       |
+| TV control          | Melodiq host ↔ network screen (§4.3)                                                | WebRTC data channel (`melodiq.tv` frames)                                       | `hooks/useTVMode.ts`, `hooks/useTVReceiver.ts`                |
+| Web Push / ntfy     | wake background devices on turn change                                              | Cloudflare Worker relay → Web Push and/or ntfy                                  | `src/lib/push/pushClient.ts`, `server/cloudflare-push-relay/` |
 
 Which game uses which channel: [game-catalog §3](game-catalog.md#3-sync-and-multi-device).
 

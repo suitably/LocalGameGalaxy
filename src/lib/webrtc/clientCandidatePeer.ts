@@ -1,4 +1,4 @@
-import SimplePeer from 'simple-peer';
+import { RtcPeer } from './rtcPeer';
 import { createLogger } from '../logger';
 import { getIceServers } from './iceServers';
 import { decodeNdjsonChunk, type WireMessage } from './trackerProtocol';
@@ -16,14 +16,14 @@ const CONNECTION_TIMEOUT_MS = 10000;
 export const RECONNECT_DELAY_MS = 1500;
 
 /** Connection id of each candidate peer this phone started; it names the peer in `identify`. */
-export const connectionIds = new WeakMap<SimplePeer.Instance, string>();
+export const connectionIds = new WeakMap<RtcPeer, string>();
 
 /**
  * Tells the host who this phone is, over the data channel and (when given) the tracker channel.
  * Does nothing without an identity or for a peer this phone did not start.
  */
 export function sendIdentity(
-  peer: SimplePeer.Instance,
+  peer: RtcPeer,
   identity: ClientIdentity | undefined,
   trackerPeer?: TrackerPeer,
 ): void {
@@ -39,13 +39,13 @@ export interface CandidateHost {
   /** True once a candidate won the race. */
   isConnected: () => boolean;
   /** The winning peer, or null. */
-  activePeer: () => SimplePeer.Instance | null;
+  activePeer: () => RtcPeer | null;
   /** Peers still racing; the candidate adds itself and removes itself when it closes. */
-  candidates: Set<SimplePeer.Instance>;
+  candidates: Set<RtcPeer>;
   /** An application message arrived on the active peer. */
   onAppMessage: (message: WireMessage) => void;
   /** This candidate connected first. */
-  onWon: (peer: SimplePeer.Instance, trackerPeer: TrackerPeer) => void;
+  onWon: (peer: RtcPeer, trackerPeer: TrackerPeer) => void;
   /** The active peer closed; `error` is the last error it reported. */
   onLost: (error: Error | null) => void;
   /** A candidate ended without winning: try the next tracker peer. */
@@ -67,7 +67,7 @@ export function startCandidatePeer(
     let connectionTimeout: ReturnType<typeof setTimeout> | undefined;
 
     try {
-      const peer = new SimplePeer({
+      const peer = new RtcPeer({
         initiator: true,
         trickle: true,
         config: {
@@ -142,7 +142,7 @@ export function startCandidatePeer(
         host.onWon(peer, trackerPeer);
       });
 
-      // simple-peer emits 'close' right after 'error'; the close handler resets and reconnects.
+      // RtcPeer emits 'close' right after 'error'; the close handler resets and reconnects.
       let lastError: Error | null = null;
       peer.on('error', (err) => {
         clearTimeout(connectionTimeout);

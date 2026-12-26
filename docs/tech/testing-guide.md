@@ -103,7 +103,7 @@ vi.mock('../db', () => ({
 }));
 ```
 
-### B. Mocking WebRTC (`SimplePeer`)
+### B. Mocking WebRTC (`RtcPeer`)
 
 Mock connection states and data channels:
 
@@ -114,7 +114,7 @@ class MockPeer {
   destroy = vi.fn();
 }
 
-vi.mock('simple-peer', () => ({
+vi.mock('@thaunknown/simple-peer/lite.js', () => ({
   default: MockPeer,
 }));
 ```

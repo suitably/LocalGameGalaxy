@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import SimplePeer from 'simple-peer';
+import type { RtcPeer } from './rtcPeer';
 import Client from 'bittorrent-tracker';
 import { awaitTurnRelay, getIceServers } from './iceServers';
 import { RECONNECT_DELAY_MS, sendIdentity, startCandidatePeer } from './clientCandidatePeer';
@@ -20,7 +20,7 @@ import { discoveryRetryDelay } from './discoveryRetry';
 const MAX_CANDIDATES = 4;
 
 /** Destroys every peer of the set and empties it; a peer that is already gone is skipped. */
-function destroyPeers(peers: Set<SimplePeer.Instance>): void {
+function destroyPeers(peers: Set<RtcPeer>): void {
   peers.forEach((p) => {
     try {
       p.destroy();
@@ -80,13 +80,13 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
   const [statusClassName, setStatusClassName] = useState('status-connecting');
   const [statusMessage, setStatusMessage] = useState('Initializing...');
   const [isConnected, setIsConnected] = useState(false);
-  const [peer, setPeer] = useState<SimplePeer.Instance | null>(null);
+  const [peer, setPeer] = useState<RtcPeer | null>(null);
 
-  const peerRef = useRef<SimplePeer.Instance | null>(null);
+  const peerRef = useRef<RtcPeer | null>(null);
   const trackerClientRef = useRef<Client | null>(null);
 
   const handledTrackerPeersRef = useRef<Set<string>>(new Set());
-  const candidatePeersRef = useRef<Set<SimplePeer.Instance>>(new Set());
+  const candidatePeersRef = useRef<Set<RtcPeer>>(new Set());
   const pendingPeerCandidatesRef = useRef<TrackerPeer[]>([]);
   const isWebRTCConnectedRef = useRef<boolean>(false);
   const connectRef = useRef<(() => Promise<void>) | undefined>(undefined);

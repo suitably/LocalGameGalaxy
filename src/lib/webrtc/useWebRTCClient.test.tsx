@@ -3,7 +3,9 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('simple-peer', async () => ({ default: (await import('./fakePeers')).FakePeer }));
+vi.mock('@thaunknown/simple-peer/lite.js', async () => ({
+  default: (await import('./fakePeers')).FakePeer,
+}));
 vi.mock('bittorrent-tracker', async () => ({
   default: (await import('./fakePeers')).FakeTracker,
 }));
