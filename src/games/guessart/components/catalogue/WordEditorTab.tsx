@@ -16,7 +16,9 @@ import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../../../components/common/ConfirmDialog';
+import { useLastShown } from '../../../../hooks/useLastShown';
 import type { CategoryItem, WordItem } from '../../logic/types';
+import { wordLabel } from '../../logic/wordEditing';
 import { useWordEditorState } from './useWordEditorState';
 import { WordFormDialog } from './WordFormDialog';
 import { WordListItem } from './WordListItem';
@@ -30,6 +32,8 @@ interface WordEditorTabProps {
 export const WordEditorTab: React.FC<WordEditorTabProps> = ({ categories, words, onChange }) => {
   const { t } = useTranslation();
   const s = useWordEditorState(categories, words, onChange);
+  const wordToDelete = words.find((w) => w.id === s.wordToDelete);
+  const deleteName = useLastShown(wordToDelete && wordLabel(wordToDelete));
 
   return (
     <Box sx={{ py: 1 }}>
@@ -130,7 +134,9 @@ export const WordEditorTab: React.FC<WordEditorTabProps> = ({ categories, words,
 
       <ConfirmDialog
         open={s.wordToDelete !== null}
-        message={t('guessart.confirmDeleteWord')}
+        title={t('guessart.deleteWordTitle')}
+        message={t('guessart.confirmDeleteWord', { name: deleteName })}
+        confirmText={t('common.delete')}
         confirmColor="error"
         onConfirm={s.handleConfirmDelete}
         onCancel={() => s.setWordToDelete(null)}
