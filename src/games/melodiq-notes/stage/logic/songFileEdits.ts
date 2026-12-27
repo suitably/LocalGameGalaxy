@@ -64,11 +64,16 @@ export type MetaUpdate =
 
 /**
  * What `PUT /api/songs/:id/meta` needs for the draft: only changed fields, an empty label
- * removes it (the file name shows again), labels of files that are gone are dropped.
+ * removes it (the file name shows again), labels of files that are gone are dropped. Without
+ * `canRename` title and artist stay out, so a key that may not change them can still save labels.
  */
-export function metaUpdate(song: CompanionSong, draft: SongFilesDraft): MetaUpdate {
+export function metaUpdate(
+  song: CompanionSong,
+  draft: SongFilesDraft,
+  canRename = canEditSongMeta(song),
+): MetaUpdate {
   const input: SongMetaInput = {};
-  if (canEditSongMeta(song)) {
+  if (canRename) {
     const title = clean(draft.title);
     if (!title) return { kind: 'invalid', reason: 'title_required' };
     if (title !== clean(song.title)) input.title = title;
