@@ -1,3 +1,5 @@
 ## 2026-12-27 — Android app as song host (Claude Code)
 
 - New [ANDROID-SONG-HOST](../tasks/ANDROID-SONG-HOST.md): design and slices; the section in [LINUX-HOST-APP](../tasks/LINUX-HOST-APP.md) points to it. New Q51 and Q52 in [open-questions](../open-questions.md) (decided by the agent, to be confirmed).
+- Slices 1 to 3 written; [song-pipeline](../tech/song-pipeline.md), [melodiq-architecture §2.11](../tech/melodiq-architecture.md), [persistence §4](../tech/persistence.md#4-songs-in-the-android-app), [deployment §3](../tech/deployment.md#3-android-capacitor), [dependencies §5](../tech/dependencies.md#5-modules-bundled-in-the-linux-app-flatpak) and [architecture §3.6](../tech/architecture.md#36-companion-server-server-optional) name the third song source and the bundled yt-dlp.
+- No Android SDK was reachable: the new Java files were compiled with `javac` against Android 6 (API 23), the real Capacitor sources without androidx, and youtubedl-android 0.18.1; their JVM tests ran. **Unverified:** the Gradle build, R8 and everything on a device.

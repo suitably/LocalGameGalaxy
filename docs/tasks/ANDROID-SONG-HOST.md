@@ -7,6 +7,10 @@ status: draft
 generated:
   at: 2026-12-27T09:00:00+01:00
   by: claude-code
+verified:
+  by: claude-code
+  at: 2026-12-27T00:00:00Z
+  method: 'section 2 written with the code of slices 1 to 3; nothing was run on a device (section 5)'
 sources:
   - '../../src/lib/deviceSongs/'
   - '../../android/app/src/main/java/com/localgamegalaxy/melodiq/SongStorePlugin.java'
@@ -39,10 +43,10 @@ Goal: the phone that hosts the party also has the songs. The app comes first; a 
 
 Both are open maintainer choices of the earlier plan; recorded as Q51 and Q52 in [open-questions](../open-questions.md).
 
-| Choice             | Taken                                                     | Why                                                                                                                                                                                                                                                                                                |
-| ------------------ | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| YouTube extraction | bundled yt-dlp (`io.github.junkfood02.youtubedl-android`) | Same engine as the server, can update itself in the app, on Maven Central, GPL-3.0 (may be combined with AGPL-3.0, section 13). NewPipeExtractor (GPL-3.0-or-later) is far smaller, but it is published only on JitPack and every YouTube change needs a new APK. Price: about 15 MB more per ABI. |
-| Distribution       | APK from GitHub releases only                             | Already so today. A YouTube downloader and code that is loaded after the install both break Google Play's rules.                                                                                                                                                                                   |
+| Choice             | Taken                                                     | Why                                                                                                                                                                                                                                                                                                                                           |
+| ------------------ | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| YouTube extraction | bundled yt-dlp (`io.github.junkfood02.youtubedl-android`) | Same engine as the server, can update itself in the app, on Maven Central, GPL-3.0 (may be combined with AGPL-3.0, section 13). NewPipeExtractor (GPL-3.0-or-later) is far smaller, but it is published only on JitPack and every YouTube change needs a new APK. Price: about 14 MB more per ABI; the one APK carries three, so about 45 MB. |
+| Distribution       | APK from GitHub releases only                             | Already so today. A YouTube downloader and code that is loaded after the install both break Google Play's rules.                                                                                                                                                                                                                              |
 
 ## 4. Slices
 
@@ -57,4 +61,25 @@ Both are open maintainer choices of the earlier plan; recorded as Q51 and Q52 in
 | 7   | "Change video" for device songs, downloaded videos (needs ffmpeg, about 20 MB more per ABI)                              |
 | 8   | Melodiq Notes and "played tonight" recipes from device songs                                                             |
 
+Slices 1 to 3 are written; slice 4 decides whether they work.
+
 Out of scope: vocal separation and lyric alignment (about 4 GB RAM and Python with PyTorch), sheet music, sharing the library with other devices. Songs can be sung with the original vocals.
+
+## 5. What is checked and what is not
+
+Checked: the TypeScript side with a fake plugin (search, queue, cancel, delete, library, sign-in); the plugin's path rules, USDB session and yt-dlp arguments with JVM tests; the arguments and the search output format against the bundled yt-dlp 2025.11.12 with a made-up video. The new Java files compile with `javac` against API 23, the Capacitor sources and youtubedl-android. The Gradle build has not run yet (no Android SDK here); `android.yml` does it on a pull request.
+
+**Unverified** (no device, and neither YouTube nor USDB, was reachable where this was built):
+
+- [ ] The whole path of section 1 on a phone, with the release build too (R8 rules for Jackson and youtubedl-android).
+- [ ] Python starts from the unpacked libraries, on Android 8 and on Android 17 (16 KB pages), and on a 32-bit device.
+- [ ] YouTube's M4A without ffmpeg's container fix-up plays, seeks and reports its length in the WebView.
+- [ ] USDB sign-in: Capacitor puts the WebView's cookies on every connection of the app; `SongHttp` removes USDB's before and after each request.
+- [ ] The weekly yt-dlp update. The library loads the release from GitHub over HTTPS without comparing a checksum (the server does compare one, #1538).
+- [ ] Reading 100 and more songs at the start is fast enough: every `.txt` is fetched on its own.
+- [ ] A download survives a locked screen (probably not, slice 5).
+
+Before a release that contains this:
+
+- [ ] Licence texts of what youtubedl-android brings (Python, OpenSSL, SQLite, ncurses, readline, QuickJS, yt-dlp, …) in the APK, as the room listener has them, and the source offer the GPL asks for ([dependencies §5](../tech/dependencies.md#5-modules-bundled-in-the-linux-app-flatpak)).
+- [ ] [Privacy notice](../tech/privacy-notice.md): the app itself then contacts usdb.animux.de, YouTube and GitHub, and stores a USDB login.
