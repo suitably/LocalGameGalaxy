@@ -11,10 +11,13 @@ interface Playlist {
   updatedAt: number;
 }
 
+/** Where a song is: companion server, a folder opened in the browser, or the Android app itself. */
+export type SongSource = 'server' | 'local' | 'device';
+
 export interface Song {
   id: string; // hash or unique identifier
   libraryId?: string; // ID of the library this song belongs to
-  source?: 'server' | 'local';
+  source?: SongSource;
   title: string;
   artist: string;
   bpm?: number;
@@ -48,7 +51,7 @@ export interface Song {
 export interface SongMeta {
   id: string;
   libraryId?: string;
-  source?: 'server' | 'local';
+  source?: SongSource;
   title: string;
   artist: string;
   bpm?: number;

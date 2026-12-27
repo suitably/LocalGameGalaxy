@@ -22,6 +22,8 @@ import SyncIcon from '@mui/icons-material/SyncRounded';
 import MicIcon from '@mui/icons-material/MicRounded';
 import ZipIcon from '@mui/icons-material/FolderZipRounded';
 import { useTranslation } from 'react-i18next';
+import type { SongSource } from '../db';
+import { isOnThisDevice } from '../logic/localSongMeta';
 import { can } from '../logic/permissions';
 import { canQueueNext } from '../logic/queueRoom';
 import type { SeparationFailure } from '../logic/separationFailure';
@@ -36,7 +38,8 @@ interface SongActionMenuProps {
   isClient?: boolean;
   clientRole?: string;
   isTVConnected: boolean;
-  isLocalSong: boolean;
+  /** Files in an opened folder are only read; a server can do more than delete. */
+  songSource?: SongSource;
   hasVocals: boolean;
   isSeparating: boolean;
   isSyncing: boolean;
@@ -171,9 +174,9 @@ export const SongActionMenu: React.FC<SongActionMenuProps> = (props) => {
               />
             </ListItemButton>
           )}
-          {isAdmin && !props.isLocalSong && (
+          {isAdmin && props.songSource !== 'local' && <Divider />}
+          {isAdmin && !isOnThisDevice({ source: props.songSource }) && (
             <>
-              <Divider />
               <ListItemButton onClick={props.onChangeVideo}>
                 <ListItemIcon>
                   <VideoLibraryIcon />
@@ -213,16 +216,22 @@ export const SongActionMenu: React.FC<SongActionMenuProps> = (props) => {
                   />
                 </ListItemButton>
               )}
-              <ListItemButton onClick={props.onDelete} sx={{ color: 'error.main' }}>
-                <ListItemIcon sx={{ color: 'error.main' }}>
-                  <DeleteIcon />
-                </ListItemIcon>
-                <ListItemText
-                  primary={t('melodiq.delete_song_title')}
-                  secondary={t('melodiq.delete_song_desc')}
-                />
-              </ListItemButton>
             </>
+          )}
+          {isAdmin && props.songSource !== 'local' && (
+            <ListItemButton onClick={props.onDelete} sx={{ color: 'error.main' }}>
+              <ListItemIcon sx={{ color: 'error.main' }}>
+                <DeleteIcon />
+              </ListItemIcon>
+              <ListItemText
+                primary={t('melodiq.delete_song_title')}
+                secondary={t(
+                  props.songSource === 'device'
+                    ? 'melodiq.device_songs.delete_desc'
+                    : 'melodiq.delete_song_desc',
+                )}
+              />
+            </ListItemButton>
           )}
         </List>
       </DialogContent>

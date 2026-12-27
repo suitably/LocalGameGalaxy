@@ -19,3 +19,11 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# youtubedl-android (SongStorePlugin) brings no rules. Jackson reads its classes by reflection.
+-keep class com.yausername.** { *; }
+-keep class com.fasterxml.jackson.** { *; }
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
+# Desktop Java that Jackson uses only where it exists
+-dontwarn java.beans.**
+-dontwarn org.w3c.dom.bootstrap.**

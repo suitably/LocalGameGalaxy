@@ -52,6 +52,8 @@ export const ServerConnection: React.FC<ServerConnectionProps> = ({
   const connected = status.kind === 'connected';
   const failed = status.kind === 'failed';
   const formOpen = formToggled ?? failed;
+  // Nothing here yet: getting a server comes first, connecting is for one that already runs.
+  const setupFirst = status.kind === 'none' && !formOpen;
   const knowsAddress = hasStoredServer() || status.kind === 'local';
 
   const closeSetup = () => {
@@ -84,7 +86,7 @@ export const ServerConnection: React.FC<ServerConnectionProps> = ({
 
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, mt: 2 }}>
         <Button
-          variant={connected || formOpen ? 'outlined' : 'contained'}
+          variant={connected || formOpen || setupFirst ? 'outlined' : 'contained'}
           aria-expanded={formOpen}
           aria-controls={formOpen ? FORM_ID : undefined}
           onClick={() => setFormToggled(!formOpen)}
@@ -103,7 +105,7 @@ export const ServerConnection: React.FC<ServerConnectionProps> = ({
           </Button>
         )}
         <Button
-          variant={connected ? 'text' : 'outlined'}
+          variant={connected ? 'text' : setupFirst ? 'contained' : 'outlined'}
           startIcon={<AutoFixHighIcon />}
           onClick={() => setSetupOpen(true)}
           sx={pillSx}

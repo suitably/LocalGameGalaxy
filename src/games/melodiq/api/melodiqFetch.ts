@@ -2,6 +2,7 @@
  * Melodiq's requests to the companion server: straight to it, or on a phone client through its
  * host [ID: LIB-MELODIQ-FETCH]
  */
+import { answerOnDevice } from '../../../lib/deviceSongs';
 import { companionRequest } from '../../../lib/companion/companionHttp';
 import { type CompanionRequestInit } from '../../../lib/companion/companionRequest';
 import {
@@ -10,7 +11,8 @@ import {
 } from '../../../lib/companion/phoneHostLink';
 
 /**
- * A request from this device to its own companion server. Only server paths: the host passes on
+ * A request from this device to its own companion server, or answered by the Android app when it
+ * hosts songs itself. Only server paths: the host passes on
  * what a phone asks for, and an absolute URL would take the token elsewhere.
  */
 export const melodiqFetchDirect = async <T = unknown>(
@@ -18,7 +20,8 @@ export const melodiqFetchDirect = async <T = unknown>(
   options: CompanionRequestInit = {},
 ): Promise<T> => {
   if (!path.startsWith('/')) throw new Error(`Not a server path: ${path}`);
-  return companionRequest<T>(path, options);
+  const answer = answerOnDevice(path, options) as Promise<T> | null;
+  return answer ?? companionRequest<T>(path, options);
 };
 
 export const melodiqFetch = async <T = unknown>(

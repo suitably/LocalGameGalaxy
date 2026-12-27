@@ -161,6 +161,11 @@ export default defineConfig([
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   {
+    // The control page of the desktop host app runs in the browser.
+    files: ['desktop/internal/panel/static/*.js'],
+    languageOptions: { globals: globals.browser },
+  },
+  {
     // Loaded by index.html before the app, as a classic script.
     files: ['public/color-mode.js'],
     languageOptions: { globals: globals.browser, sourceType: 'script' },
