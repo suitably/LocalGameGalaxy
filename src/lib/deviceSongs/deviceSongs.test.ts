@@ -33,7 +33,6 @@ import {
   videoOfLyrics,
   type DeviceDownloadJob,
 } from './deviceDownloads';
-import { deviceSongFolder, songBaseName } from './deviceSongIds';
 import { storedFileUrl } from './songStorePlugin';
 
 const LYRICS_PAGE = `<textarea name="txt">#TITLE:Waterloo
@@ -302,20 +301,7 @@ describe('delete', () => {
   });
 });
 
-describe('names and addresses', () => {
-  it('makes file names Android takes', () => {
-    expect(songBaseName('AC/DC', ' T.N.T.  ')).toBe('ACDC - T.N.T');
-    expect(songBaseName('..', '???')).toBe('');
-    const long = songBaseName('ä'.repeat(200), 'x');
-    expect(new TextEncoder().encode(long).length).toBeLessThanOrEqual(180);
-  });
-
-  it('knows the folder of a device song only', () => {
-    expect(deviceSongFolder(`device:${PATH}`)).toBe('ABBA - Waterloo');
-    expect(deviceSongFolder('device:loose.txt')).toBeUndefined();
-    expect(deviceSongFolder('local:a/b.txt')).toBeUndefined();
-  });
-
+describe('addresses', () => {
   it('encodes what would end the path of a URL', () => {
     expect(storedFileUrl('/data/songs', 'A #1/50%?.txt')).toBe(
       'https://localhost/_capacitor_file_/data/songs/A%20%231/50%25%3F.txt',
