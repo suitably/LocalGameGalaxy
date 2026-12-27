@@ -259,7 +259,9 @@ describe('handleDrawPot (HTTP)', () => {
     );
     const adminBody = (await admin.json()) as { drawCount: number; entries: { taken: boolean }[] };
     expect(adminBody.drawCount).toBe(1);
-    expect(adminBody.entries.filter((e) => e.taken)).toHaveLength(1);
+    // the results of this pot are secret: the host sees the entries, not which one is gone (#2191)
+    expect(adminBody.entries).toHaveLength(2);
+    expect(adminBody.entries.filter((e) => e.taken)).toHaveLength(0);
 
     const del = await handleDrawPot(
       new Request(`${base}/${id}`, { method: 'DELETE', headers: { 'X-Admin-Key': adminKey } }),
