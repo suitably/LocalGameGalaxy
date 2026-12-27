@@ -28,6 +28,7 @@ export const RECORDING_EXTENSIONS = [
   '.webm',
   '.aac',
 ];
+export const VIDEO_EXTENSIONS = ['.mp4', '.webm', '.mkv', '.avi', '.mov', '.m4v'];
 export const MAX_RECORDING_BYTES = 300 * 1024 * 1024;
 const SONG_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_TEXT = 200;

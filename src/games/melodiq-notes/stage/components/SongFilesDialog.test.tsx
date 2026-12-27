@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-/** #2196: "Manage files" offers renaming and moving a song only to a key that may do it. */
+/** "Manage files" offers what changes a song only to a key that may do it (#2196, #2227). */
 import { ThemeProvider, createTheme } from '@mui/material';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -74,4 +74,20 @@ it('a karaoke song still points to Melodiq, whatever the key may do', async () =
   const text = await show({ allowSongEditing: false }, { ...SONG, karaoke: true });
   expect(text).toContain('files_meta_locked');
   expect(text).not.toContain('files_meta_denied');
+});
+
+it('replaces a recording only with the right to edit songs (#2227)', async () => {
+  const mixed = { ...SONG, karaoke: true, audio: '/mix.m4a' };
+  const text = await show({ allowSongEditing: false }, mixed);
+  expect(text).not.toContain('replace_open');
+  expect(text).toContain('replace_denied');
+  cleanup();
+  expect(await show({}, mixed)).toContain('replace_open');
+});
+
+it('a song without a recording gets one with any key', async () => {
+  expect(await show({ allowSongEditing: false })).toContain('replace_open');
+  cleanup();
+  const recorded = { ...SONG, recordings: [{ file: 'take.mp3', url: '/take.mp3' }] };
+  expect(await show({ allowSongEditing: false }, recorded)).toContain('replace_denied');
 });

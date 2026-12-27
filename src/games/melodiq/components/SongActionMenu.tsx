@@ -42,7 +42,8 @@ interface SongActionMenuProps extends SongAiMenuEntriesProps {
   /** Favourite toggle (#636); none hides the entry. */
   isFavorite?: boolean;
   onToggleFavorite?: () => void;
-  onChangeVideo: () => void;
+  /** None hides the entry: the server key may not change songs (#2227). */
+  onChangeVideo?: () => void;
   onDelete: () => void;
   /** Link that downloads the song folder as a ZIP (#569); none hides the entry. */
   archiveUrl?: string;
@@ -148,15 +149,17 @@ export const SongActionMenu: React.FC<SongActionMenuProps> = (props) => {
           {isAdmin && props.songSource !== 'local' && <Divider />}
           {isAdmin && !isOnThisDevice({ source: props.songSource }) && (
             <>
-              <ListItemButton onClick={props.onChangeVideo}>
-                <ListItemIcon>
-                  <VideoLibraryIcon />
-                </ListItemIcon>
-                <ListItemText
-                  primary={t('melodiq.change_video_title')}
-                  secondary={t('melodiq.change_video_desc')}
-                />
-              </ListItemButton>
+              {props.onChangeVideo && (
+                <ListItemButton onClick={props.onChangeVideo}>
+                  <ListItemIcon>
+                    <VideoLibraryIcon />
+                  </ListItemIcon>
+                  <ListItemText
+                    primary={t('melodiq.change_video_title')}
+                    secondary={t('melodiq.change_video_desc')}
+                  />
+                </ListItemButton>
+              )}
               <SongAiMenuEntries {...props} />
               {props.archiveUrl && (
                 <ListItemButton component="a" href={props.archiveUrl} download>

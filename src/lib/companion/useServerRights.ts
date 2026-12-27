@@ -9,7 +9,7 @@ export interface ServerRights {
   allowManagement: boolean;
   /** Remove songs and their files; moving a song into another one removes it too (#2196). */
   allowSongDeletion: boolean;
-  /** Change a song's title, artist, lyrics or video. */
+  /** Change a song's title, artist, lyrics, recording or video. */
   allowSongEditing: boolean;
 }
 

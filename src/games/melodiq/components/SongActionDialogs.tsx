@@ -57,6 +57,10 @@ export const SongActionDialogs: React.FC<SongActionDialogsProps> = ({
   // a phone asks through the host, whose key counts
   const mayEdit = isClient || rights.allowSongEditing;
   const hasStems = a.hasVocals || !!song?.instrumentalAudio;
+  const openVideoSearch = () => {
+    setQueueDialogOpen(false);
+    a.setYouTubeSearchDialogOpen(true);
+  };
 
   return (
     <>
@@ -79,10 +83,7 @@ export const SongActionDialogs: React.FC<SongActionDialogsProps> = ({
         onAddToPlaylist={() => a.setPlaylistDialogOpen(true)}
         isFavorite={song ? library.isFavorite(song.id) : false}
         onToggleFavorite={song ? () => void library.toggleFavorite(song.id) : undefined}
-        onChangeVideo={() => {
-          setQueueDialogOpen(false);
-          a.setYouTubeSearchDialogOpen(true);
-        }}
+        onChangeVideo={mayEdit ? openVideoSearch : undefined}
         onSeparateVocals={mayEdit || !hasStems ? a.handleSeparateVocalsClick : undefined}
         onFullSync={mayEdit ? a.handleFullSync : undefined}
         onDelete={a.handleDeleteSong}

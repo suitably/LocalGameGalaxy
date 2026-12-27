@@ -170,7 +170,9 @@ test('jobs stay in the library folders; lyrics must be text (#1281)', async (t) 
 
   await t.test('a download folder that does not exist yet is created', async () => {
     serverConfig.downloadDir = path.join(tmp, 'later', 'downloads');
-    const [id] = queue.addDownloadJobs(download);
+    const {
+      jobIds: [id],
+    } = queue.addDownloadJobs(download);
     const job = await finished(queue.getDownloadJob, id);
     serverConfig.downloadDir = downloads;
     assert.strictEqual(job.status, 'done', job.error);
@@ -196,6 +198,7 @@ test('jobs stay in the library folders; lyrics must be text (#1281)', async (t) 
       fs.writeFileSync(partial, 'x');
       const job = { progress: 0, log: [], error: null };
       const saved = { ...job, ...download, videoMode: 'none', safeName: 'Band - Song' };
+      const inside = { ...saved, mayEditSongs: true };
       const sep = { ...job, ...separation, type: 'separate', safeName: 'Song' };
       fs.writeFileSync(
         jobsFile,
@@ -205,7 +208,8 @@ test('jobs stay in the library folders; lyrics must be text (#1281)', async (t) 
             { ...saved, jobId: 'd-pending', status: 'pending', targetDir: outside },
             { ...saved, jobId: 'd-running', status: 'running', targetDir: outside },
             { ...saved, jobId: 'd-looping', status: 'running', restarts: 2, targetDir: outside },
-            { ...saved, jobId: 'd-inside', status: 'pending', targetDir: songDir },
+            { ...saved, jobId: 'd-no-right', status: 'pending', targetDir: songDir },
+            { ...inside, jobId: 'd-inside', status: 'pending', targetDir: songDir },
             { ...saved, jobId: 'd-done', status: 'done', targetDir: outside },
           ],
           separator: [
@@ -215,7 +219,7 @@ test('jobs stay in the library folders; lyrics must be text (#1281)', async (t) 
           ],
         }),
       );
-      assert.deepStrictEqual(queue.restoreJobQueues(), { download: 5, separator: 3 });
+      assert.deepStrictEqual(queue.restoreJobQueues(), { download: 6, separator: 3 });
       for (const id of ['d-pending', 'd-running', 'd-looping']) {
         const ended = await finished(queue.getDownloadJob, id);
         assert.match(ended.error ?? '', /not in a library folder/, id);
@@ -224,8 +228,11 @@ test('jobs stay in the library folders; lyrics must be text (#1281)', async (t) 
         const ended = await finished(queue.getSeparatorJob, id);
         assert.match(ended.error ?? '', /not in a library folder/, id);
       }
-      const inside = await finished(queue.getDownloadJob, 'd-inside');
-      assert.strictEqual(inside.status, 'done', inside.error);
+      // saved by a server from before #2227: the song that is there stays
+      const noRight = await finished(queue.getDownloadJob, 'd-no-right');
+      assert.match(noRight.error ?? '', /Permission denied/);
+      const done = await finished(queue.getDownloadJob, 'd-inside');
+      assert.strictEqual(done.status, 'done', done.error);
       assert.strictEqual(queue.getDownloadJob('d-done').status, 'done');
       // the automatic separation of a song in the download folder still starts
       const own = await finished(queue.getSeparatorJob, 's-downloads');
