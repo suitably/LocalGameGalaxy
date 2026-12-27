@@ -2,6 +2,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { fakeMicrophone } from '../../lib/testing/fakeMicrophone';
 import { mountForTests } from '../../lib/testing/mountForTests';
 import { AudioInputSettings } from './index';
 
@@ -13,15 +14,11 @@ vi.mock('react-i18next', async (original) => ({
   ...(await original<typeof import('react-i18next')>()),
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
 }));
+let mic: ReturnType<typeof fakeMicrophone>;
 beforeEach(() => {
-  Object.defineProperty(navigator, 'mediaDevices', {
-    configurable: true,
-    value: { enumerateDevices: async () => [], getUserMedia: () => Promise.reject(new Error()) },
-  });
+  mic = fakeMicrophone('granted');
 });
-afterEach(() => {
-  Reflect.deleteProperty(navigator, 'mediaDevices');
-});
+afterEach(() => mic.restore());
 
 const show = mountForTests();
 const field = (name: string) => document.querySelector<HTMLElement>(`[aria-label="${name}"]`);
