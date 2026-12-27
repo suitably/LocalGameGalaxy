@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { htmlToText } = require('../dist/plugins/melodiq/services/htmlText.js');
-const { parseUsdbSearch } = require('../dist/plugins/melodiq/services/usdb.js');
+const { parseUsdbSearch } = require('../dist/plugins/melodiq/services/usdbHtml.js');
 
 test('htmlToText', async (t) => {
   await t.test('removes tags and decodes the known entities', () => {

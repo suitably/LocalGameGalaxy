@@ -11,6 +11,7 @@ import {
 } from '../logic/songFilters';
 import { type UsdbSongItem } from '../types';
 import { melodiqFetch } from '../api/melodiqFetch';
+import { isDeviceSongHost } from '../../../lib/deviceSongs';
 import { isUsdbLoginRequiredError, navigateToUsdbSettings } from '../utils/usdbNavigation';
 import { filterLibrary } from '../../../modules/song-library';
 
@@ -23,6 +24,9 @@ export function useSearchFilters(songs: SongMeta[], jobs?: DownloadJob[]) {
   const [isOnlineSearch, setIsOnlineSearch] = useState(false);
   const [onlineSongs, setOnlineSongs] = useState<UsdbSongItem[]>([]);
   const [isSearchingOnline, setIsSearchingOnline] = useState(false);
+  /** The app asks USDB itself and has no login that works: shown as a dialog. */
+  const [needsUsdbSignIn, setNeedsUsdbSignIn] = useState(false);
+  const [searchAttempt, setSearchAttempt] = useState(0);
   const [showFilters, setShowFilters] = useState(false);
   const [sortOption, setSortOption] = useState<SortOption>('title-asc');
 
@@ -53,7 +57,10 @@ export function useSearchFilters(songs: SongMeta[], jobs?: DownloadJob[]) {
       } catch (err: unknown) {
         console.error(err);
         if (isUsdbLoginRequiredError(err)) {
-          navigateToUsdbSettings(navigate, location);
+          // a phone's search is answered by its host
+          const isClient = new URLSearchParams(location.search).get('role') === 'client';
+          if (!isClient && isDeviceSongHost()) setNeedsUsdbSignIn(true);
+          else navigateToUsdbSettings(navigate, location);
         }
       } finally {
         setIsSearchingOnline(false);
@@ -61,7 +68,12 @@ export function useSearchFilters(songs: SongMeta[], jobs?: DownloadJob[]) {
     }, 800);
 
     return () => clearTimeout(delayDebounceFn);
-  }, [searchQuery, isOnlineSearch, navigate, location]);
+  }, [searchQuery, isOnlineSearch, navigate, location, searchAttempt]);
+
+  const closeUsdbSignIn = (signedIn: boolean) => {
+    setNeedsUsdbSignIn(false);
+    if (signedIn) setSearchAttempt((n) => n + 1);
+  };
 
   const filteredSongs = useMemo(() => {
     let result = songs;
@@ -112,6 +124,8 @@ export function useSearchFilters(songs: SongMeta[], jobs?: DownloadJob[]) {
     setIsOnlineSearch,
     onlineSongs,
     isSearchingOnline,
+    needsUsdbSignIn,
+    closeUsdbSignIn,
     showFilters,
     setShowFilters,
     sortOption,

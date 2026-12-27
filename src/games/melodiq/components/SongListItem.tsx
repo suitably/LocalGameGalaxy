@@ -11,6 +11,7 @@ import { formatDuration } from '../utils';
 import { useTranslation } from 'react-i18next';
 import { SeparationFailedIcon } from './SeparationFailedIcon';
 import { useSongCover } from '../hooks/useSongCover';
+import { isOnThisDevice } from '../logic/localSongMeta';
 import { aiJobKind, jobLabelKey, showsDownloadButton } from '../logic/songStatus';
 import { clickableProps } from '../../../lib/a11y';
 import { onHover } from '../../../lib/hover';
@@ -127,7 +128,7 @@ export const SongListItem: React.FC<SongListItemProps> = ({
           color: 'text.secondary',
         }}
       >
-        {song.source === 'local' && (
+        {isOnThisDevice(song) && (
           <Typography
             variant="body2"
             sx={{

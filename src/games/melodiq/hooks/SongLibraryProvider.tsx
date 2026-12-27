@@ -21,10 +21,13 @@ import {
   getHelperUrl,
   isHelperActive,
 } from '../../../lib/companion/companionSettings';
+import { isDeviceSongHost } from '../../../lib/deviceSongs';
 
-/** Names the active companion server and its user; null without one. */
+/** Names the active companion server and its user; null without one, as when the app has the songs. */
 const companionConnection = () =>
-  isHelperActive() && getHelperUrl() ? `${getHelperUrl()} ${getHelperToken()}` : null;
+  isHelperActive() && !isDeviceSongHost() && getHelperUrl()
+    ? `${getHelperUrl()} ${getHelperToken()}`
+    : null;
 
 /** The store of the companion `connection`, or of this device without one. */
 function createStore(connection: string | null): SongLibraryStore {

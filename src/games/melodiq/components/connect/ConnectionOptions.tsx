@@ -3,9 +3,11 @@ import { Box, Button, FormControlLabel, Switch, Typography } from '@mui/material
 import FolderOpenIcon from '@mui/icons-material/FolderOpenRounded';
 import { useTranslation } from 'react-i18next';
 import { useMelodiqSettings } from '../../hooks/settingsContextCore';
+import { isDeviceSongHost } from '../../../../lib/deviceSongs';
+import { DeviceSongOptions } from './DeviceSongOptions';
 import { useSongs } from '../../hooks/useSongsCore';
 
-/** What Melodiq adds to the invite: the score board's QR code and the local song folder. */
+/** What Melodiq adds to the invite: the score board's QR code, the songs on this device and the local song folder. */
 export const ConnectionOptions: React.FC = () => {
   const { t } = useTranslation();
   const { settings, updateSetting } = useMelodiqSettings();
@@ -26,6 +28,7 @@ export const ConnectionOptions: React.FC = () => {
           {t('melodiq.settings_panel.show_scoreboard_qr_desc')}
         </Typography>
       </Box>
+      {isDeviceSongHost() && <DeviceSongOptions />}
       {localLibrary.isSupported && (
         <Box>
           <Button

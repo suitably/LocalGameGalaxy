@@ -4456,6 +4456,21 @@
       "direct_title": "Kein Internet oder ein Handy kommt nicht weiter?",
       "direct_desc": "Dieser Code führt direkt zu Melodiq. Er funktioniert ohne Internet, wenn dein Server im selben WLAN einen Verbindungsdienst anbietet. Handys, die so beitreten, wechseln nicht mit ins nächste Spiel.",
       "settings": "Verbindungseinstellungen"
+    },
+    "device_songs": {
+      "empty_title": "Noch keine Songs auf diesem Gerät",
+      "empty_desc": "Suche online nach Songs. Die App speichert sie auf diesem Gerät, ohne Server.",
+      "usdb_account": "USDB-Konto",
+      "sign_in_desc": "Die Liedtexte kommen von usdb.animux.de. Melde dich mit deinem kostenlosen Konto an; die App speichert die Anmeldung verschlüsselt auf diesem Gerät.",
+      "signed_in_as": "Angemeldet als {{name}}",
+      "sign_in": "Anmelden",
+      "sign_out": "Abmelden",
+      "login_refused": "USDB akzeptiert diese Anmeldung nicht.",
+      "unreachable": "USDB ist nicht erreichbar. Versuche es später noch einmal.",
+      "title": "Songs auf diesem Gerät",
+      "delete_desc": "Song von diesem Gerät entfernen",
+      "count_one": "{{count}} Song",
+      "count_other": "{{count}} Songs"
     }
   },
   "localNetwork": {

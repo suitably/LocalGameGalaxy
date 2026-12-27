@@ -5,8 +5,11 @@ import { isInstrumentalName } from '../gameplay/logic/mediaTargets';
 import { getYouTubeVideoId } from '../gameplay/youtubeApi';
 import { createCoverThumbnail } from './coverThumbnail';
 
+/** Sources whose songs are read as files on this device. */
+type LocalSongSource = 'local' | 'device';
+
 export interface LocalSong extends Song {
-  source: 'local';
+  source: LocalSongSource;
   directoryHandle: FileSystemDirectoryHandle;
   txtHandle: FileSystemFileHandle;
   audioHandle: FileSystemFileHandle | null;
@@ -126,14 +129,34 @@ function estimateDuration(parsed: UltraStarSong): number {
   return 0;
 }
 
+export interface LocalCover {
+  url?: string;
+  thumbnail?: string;
+}
+
+interface ScanOptions {
+  /** The songs' `source` and the prefix of their ids. */
+  source?: LocalSongSource;
+  /** Gives the cover's address and thumbnail; without it a Blob URL, revoked by the next scan. */
+  readCover?: (handle: FileSystemFileHandle) => Promise<LocalCover>;
+}
+
+async function coverAsBlobUrl(handle: FileSystemFileHandle): Promise<LocalCover> {
+  const file = await handle.getFile();
+  const url = URL.createObjectURL(file);
+  activeCoverBlobUrls.add(url);
+  return { url, thumbnail: await createCoverThumbnail(file) };
+}
+
 /**
  * Recursively scans a FileSystemDirectoryHandle for UltraStar songs.
  */
 export async function scanLocalDirectory(
   dirHandle: FileSystemDirectoryHandle,
   onProgress?: ScanProgressCallback,
+  { source = 'local', readCover }: ScanOptions = {},
 ): Promise<LocalSong[]> {
-  revokeLocalCoverUrls();
+  if (!readCover) revokeLocalCoverUrls();
 
   const results: LocalSong[] = [];
   const progress: ScanProgress = {
@@ -224,15 +247,10 @@ export async function scanLocalDirectory(
           if (videoHandle) videoTarget = videoHandle;
         }
 
-        // Create cover Blob URL if cover file exists
-        let coverUrl: string | undefined;
-        let coverThumbnail: string | undefined;
+        let cover: LocalCover = {};
         if (coverHandle) {
           try {
-            const coverFile = await coverHandle.getFile();
-            coverUrl = URL.createObjectURL(coverFile);
-            activeCoverBlobUrls.add(coverUrl);
-            coverThumbnail = await createCoverThumbnail(coverFile);
+            cover = await (readCover ?? coverAsBlobUrl)(coverHandle);
           } catch (e) {
             console.warn('[LocalLibrary] Failed to create cover URL:', e);
           }
@@ -240,12 +258,12 @@ export async function scanLocalDirectory(
 
         const duration = estimateDuration(parsed);
         const relativeSongPath = currentPath ? `${currentPath}/${fileName}` : fileName;
-        const songId = `local:${relativeSongPath}`;
+        const songId = `${source}:${relativeSongPath}`;
         const year = parsed.headers['YEAR'] || parsed.headers['DATE'];
 
         const song: LocalSong = {
           id: songId,
-          source: 'local',
+          source,
           title,
           artist,
           year,
@@ -260,9 +278,9 @@ export async function scanLocalDirectory(
           vocalsAudio: vocalsHandle || undefined,
           hasSeparation: Boolean(vocalsHandle || instrumentalHandle),
           video: videoTarget,
-          cover: coverUrl,
-          coverThumbnail,
-          hasCover: Boolean(coverUrl || coverThumbnail),
+          cover: cover.url,
+          coverThumbnail: cover.thumbnail,
+          hasCover: Boolean(cover.url || cover.thumbnail),
           hasVideo: Boolean(videoTarget),
           dirPath: currentPath || currentDir.name,
           txtContent: text,

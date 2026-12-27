@@ -1,11 +1,15 @@
 import { type SongMeta } from '../db';
 import { type LocalSong } from './localLibraryProvider';
 
-/** List entry of a song from the local folder (File System Access), incl. its album (#636). */
+/** Whether the song's files are on the host's device, so no server can work on it. */
+export const isOnThisDevice = ({ source }: { source?: string }): boolean =>
+  source === 'local' || source === 'device';
+
+/** List entry of a song whose files are on this device (local folder, Android app), incl. its album (#636). */
 export function toLocalSongMeta(s: LocalSong): SongMeta {
   return {
     id: s.id,
-    source: 'local',
+    source: s.source,
     title: s.title,
     artist: s.artist,
     bpm: s.bpm,
@@ -29,7 +33,7 @@ export function toLocalSongMeta(s: LocalSong): SongMeta {
   };
 }
 
-/** Local songs first, then server songs whose id is not taken yet. */
+/** Songs on this device first, then server songs whose id is not taken yet. */
 export function mergeLibraries(local: SongMeta[], server: SongMeta[]): SongMeta[] {
   if (server.length === 0) return local;
   if (local.length === 0) return server;
