@@ -154,14 +154,14 @@ useMultiChannelSync<T>({
 
 Details and sequence diagram: [webrtc-signaling.md](webrtc-signaling.md).
 
-**Without a tracker (#1143).** In a party room the same messages travel over the room's star as `{ type: 'lines', app: 'melodiq', line }` (`src/modules/room-game/starLines.ts`; `line` is one message as JSON text). Room transports ignore them and the host never relays them. `src/lib/webrtc/logic/lineLink.ts` pairs both sides: the phone sends `client_probe` every second until `host_hello`, then `identify`; a host that starts sends `host_hello` to everyone, so its phones identify again; whoever leaves sends `bye`, and the ping / pong timeout notices a side that vanished. The host takes the phone's device id from the connection, not from `identify`.
+**Without a tracker (#1143).** In a party room the same messages travel over the room's star as `{ type: 'lines', app: 'melodiq', line }` (`src/modules/room-game/starLines.ts`; `line` is one message as JSON text). Room transports ignore them and the host never relays them. `src/lib/webrtc/logic/lineLink.ts` pairs both sides: the phone sends `client_probe` every second until `host_hello`, then `identify`; a host that starts sends `host_hello` to everyone, so its phones identify again; whoever leaves sends `bye`, and the ping / pong timeout notices a side that vanished. The host takes the phone's device id from the connection, not from `identify`; the `secret` is checked all the same.
 
-| Message                                                    | Direction    | Purpose                                                                                         |
-| ---------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------- |
-| `host_hello` `{partyId, movedTo?}`                         | host → phone | host announces itself on a tracker peer; with `movedTo` it left `partyId` for that code (#1268) |
-| `client_probe`                                             | phone → host | phone checks whether a tracker peer is the right host                                           |
-| `{connectionId, signal}` (signal `offer` / `answer` / ICE) | both         | wrapped SDP exchange for the data peer                                                          |
-| `identify` `{connectionId, profile…}`                      | phone → host | binds the data peer to a device/profile                                                         |
+| Message                                                    | Direction    | Purpose                                                                                                                                                         |
+| ---------------------------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `host_hello` `{partyId, movedTo?}`                         | host → phone | host announces itself on a tracker peer; with `movedTo` it left `partyId` for that code (#1268)                                                                 |
+| `client_probe`                                             | phone → host | phone checks whether a tracker peer is the right host                                                                                                           |
+| `{connectionId, signal}` (signal `offer` / `answer` / ICE) | both         | wrapped SDP exchange for the data peer                                                                                                                          |
+| `identify` `{connectionId, profile…, secret?}`             | phone → host | binds the data peer to a device/profile; `secret` proves the device id ([webrtc-signaling §3](webrtc-signaling.md#3-webrtc-client-lifecycle-usewebrtcclientts)) |
 
 ### 4.2 Data channel (host ↔ phone)
 

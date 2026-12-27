@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { Box } from '@mui/material';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { setPhoneHostConnected, setPhoneHostSender } from '../../lib/companion/phoneHostLink';
+import { partySecret } from '../../lib/webrtc';
 import { usePhoneConnection } from './hooks/usePhoneConnection';
 import { usePhoneClientMessages } from './hooks/usePhoneClientMessages';
 import { ConnectionOverlay } from './components/ConnectionOverlay';
@@ -66,8 +67,9 @@ export const PhoneClientEngine: React.FC<{ children: React.ReactNode }> = ({ chi
       name: clientProfileRef.current.name,
       hue: clientProfileRef.current.hue,
       deviceId: clientProfileRef.current.deviceId,
+      secret: partyId ? partySecret(partyId) : undefined,
     }),
-    [],
+    [partyId],
   );
 
   const { handleMessage, isSessionPlaying, activeSongId } = usePhoneClientMessages({

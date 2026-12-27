@@ -298,6 +298,18 @@ describe('WebRTCHostManager', () => {
     expect(console.warn).toHaveBeenCalled();
   });
 
+  it.each(['tracker', 'data'])('refuses a foreign device id on the %s channel (#2190)', (way) => {
+    const claim = { type: 'identify', deviceId: `dev-${way}`, connectionId: 'c1' };
+    const owner = connectPhone(openTrackerChannel('tp-a'));
+    owner.receive({ ...claim, secret: '1'.repeat(32) });
+    const channel = openTrackerChannel('tp-b');
+    const other = connectPhone(channel);
+    (way === 'tracker' ? channel : other).receive({ ...claim, secret: '2'.repeat(32) });
+    expect(owner.destroyed).toBe(false);
+    expect(callbacks.onPeerUpdated.mock.lastCall?.[4]).toBeUndefined();
+    expect(callbacks.onPeerUpdated).toHaveBeenCalledTimes(2);
+  });
+
   it('pings phones and drops one that went silent', () => {
     const dataPeer = connectPhone(openTrackerChannel());
     vi.advanceTimersByTime(1000);

@@ -15,6 +15,7 @@ import {
   type PeerClientLike,
   type RoomTransport,
 } from '../../../modules/room-game';
+import { HOST_DEVICE_ID } from '../../../lib/webrtc';
 import { useWebRTC } from '../audio/webRTCContextCore';
 
 /** Room game key of every Melodiq room event channel (`melodiq_<roomId>_live`). */
@@ -101,7 +102,7 @@ function useHostRoomTransport(): MelodiqRoomTransport | null {
     };
   }, [manager]);
   return useMemo(
-    () => (transport && partyId ? { transport, roomId: partyId, selfId: 'host' } : null),
+    () => (transport && partyId ? { transport, roomId: partyId, selfId: HOST_DEVICE_ID } : null),
     [transport, partyId],
   );
 }

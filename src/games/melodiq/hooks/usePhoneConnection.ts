@@ -28,7 +28,7 @@ import { MELODIQ_GAME_KEY } from './useMelodiqRoomTransport';
 
 interface Options {
   onMessage: (message: MelodiqNetworkMessage) => void;
-  getIdentity: () => { name: string; hue: number; deviceId?: string };
+  getIdentity: () => { name: string; hue: number; deviceId?: string; secret?: string };
 }
 
 export function usePhoneConnection(

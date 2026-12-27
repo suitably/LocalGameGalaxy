@@ -3,6 +3,8 @@ export interface PeerIdentity {
   name?: string;
   hue?: number;
   deviceId?: string;
+  /** Proves that `deviceId` is this phone's (`logic/deviceSecrets.ts`); never stored on the peer. */
+  secret?: string;
 }
 
 /**

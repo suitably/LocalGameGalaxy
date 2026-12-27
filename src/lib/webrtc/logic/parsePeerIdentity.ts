@@ -1,5 +1,6 @@
 import type { PeerIdentity } from '../peerRegistry';
 import type { WireMessage } from '../trackerProtocol';
+import { parseSecret } from './deviceSecrets';
 
 /** Longest name the host takes from a phone; the lobby's own field allows 20. */
 export const MAX_PEER_NAME_LENGTH = 40;
@@ -31,5 +32,6 @@ export function parsePeerIdentity(msg: WireMessage): PeerIdentity {
     name: parseName(msg.name),
     hue: parseHue(msg.hue),
     deviceId: typeof deviceId === 'string' && DEVICE_ID.test(deviceId) ? deviceId : undefined,
+    secret: parseSecret(msg.secret),
   };
 }
