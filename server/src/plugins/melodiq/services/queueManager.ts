@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { AI_JOB_DENIED, needsEditRight } from './aiJobRights';
 import { cancelDownloadJob, enqueueDownloadJobs } from './download';
 import { resolveDownloadRequest, type DownloadJobRequest } from './downloadRequest';
-import { removePartialDownloads } from './downloadTarget';
+import { downloadTarget, removePartialDownloads } from './downloadTarget';
 import { SONG_EXISTS, changesSongWithoutRight, forSongOfFolder } from './existingSong';
 import { OUTSIDE_LIBRARY, allowedDownloadJob, allowedSeparatorJob } from './jobFolders';
 import {
@@ -36,12 +36,19 @@ export interface QueuedDownloads {
   refused: { artist: string; title: string; error: string }[];
 }
 
+/** The job among `jobs` that is still to end and downloads into the same song folder. */
+const openJobForFolder = (job: DownloadJob, jobs: Iterable<DownloadJob>): DownloadJob | undefined =>
+  [...jobs].find(
+    (other) => !isFinished(other) && downloadTarget(other).songDir === downloadTarget(job).songDir,
+  );
+
 export function addDownloadJobs(
   requests: DownloadJobRequest[] | DownloadJobRequest,
   { mayInstallTools = false, mayEditSongs = false }: DownloadRights = {},
 ): QueuedDownloads {
   const list = Array.isArray(requests) ? requests : [requests];
   const jobs: DownloadJob[] = [];
+  const jobIds: string[] = [];
   const refused: QueuedDownloads['refused'] = [];
   const refuse = ({ artist, title }: DownloadJobRequest, error: string) =>
     refused.push({ artist, title, error });
@@ -91,11 +98,19 @@ export function addDownloadJobs(
       error: null,
     });
     if (!job) continue;
-    if (changesSongWithoutRight(job)) refuse(rawItem, SONG_EXISTS);
-    else jobs.push(forSongOfFolder(job, getSongCache()));
+    // Two phones want the same new song: both wait for one job, a second one would fail (#2233)
+    const open = newSongsOnly && openJobForFolder(job, [...DOWNLOAD_JOBS.values(), ...jobs]);
+    if (open) {
+      jobIds.push(open.jobId);
+    } else if (changesSongWithoutRight(job)) {
+      refuse(rawItem, SONG_EXISTS);
+    } else {
+      jobs.push(forSongOfFolder(job, getSongCache()));
+      jobIds.push(jobId);
+    }
   }
   enqueueDownloadJobs(jobs);
-  return { jobIds: jobs.map((j) => j.jobId), refused };
+  return { jobIds, refused };
 }
 
 export function getDownloadJobsList() {

@@ -116,9 +116,9 @@ async function run(download: QueuedDownload): Promise<void> {
   try {
     const lyrics = await fetchUsdbLyrics(job.usdbId);
     if (!hasNotes(lyrics) || !hasSongHeaders(lyrics)) throw new Error('USDB has no notes for it');
-    if (download.cancelled) return;
-    // the jobs before this one may have stored it
+    // it may have been stored since the job was queued
     if (download.newSongsOnly && (await isStored(job.safeName))) throw new Error(SONG_STORED);
+    if (download.cancelled) return;
     job.progress = LYRICS_DONE;
     const { videoId, audio, cover } = await downloadRecording(download, lyrics);
     if (download.cancelled) {
@@ -182,17 +182,23 @@ function start(): void {
     });
 }
 
-/** Queues downloads and returns their job ids; a song that is already queued keeps its job. */
+/**
+ * Queues downloads and returns their job ids; a song that is already queued keeps its job. One that
+ * may only add a song also joins the job of another USDB entry of that song: its own would fail.
+ */
 export function addDeviceDownloads(requests: readonly DeviceDownloadRequest[]): string[] {
   const jobIds = requests.map((request) => {
     const { usdbId, artist, title, youtubeUrl, newSongsOnly } = request;
+    const safeName = folderFor(request);
     const queued = [...downloads.values()].find(
-      ({ job }) => job.usdbId === usdbId && (job.status === 'pending' || job.status === 'running'),
+      ({ job }) =>
+        (job.usdbId === usdbId || (newSongsOnly && job.safeName === safeName)) &&
+        (job.status === 'pending' || job.status === 'running'),
     );
     if (queued) return queued.job.jobId;
     const job: DeviceDownloadJob = {
       jobId: randomHex(8),
-      safeName: folderFor(request),
+      safeName,
       usdbId,
       artist,
       title,

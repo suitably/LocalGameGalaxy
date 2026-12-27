@@ -133,10 +133,22 @@ test('a download changes a song that is there only with the right (#2227)', asyn
 
   await t.test('new songs only: a song that came while the download waited stays', async () => {
     const request = { artist: 'Phone', title: 'Late', youtubeUrl: YOUTUBE, newSongsOnly: true };
+    const first = { artist: 'Phone', title: 'Before', youtubeUrl: YOUTUBE };
+    const { jobIds } = queue.addDownloadJobs([first, request], { mayEditSongs: true });
+    const folder = path.join(library, 'Phone - Late');
+    fs.mkdirSync(folder);
+    fs.writeFileSync(path.join(folder, 'Phone - Late.m4a'), 'old');
+    assert.match((await ended(jobIds[1])).error ?? '', /Permission denied/);
+    assert.strictEqual(read(folder)['Phone - Late.m4a'], 'old');
+  });
+
+  await t.test('new songs only: two phones that want one song wait for one job', async () => {
+    const request = { artist: 'Phone', title: 'Both', youtubeUrl: YOUTUBE, newSongsOnly: true };
     const { jobIds } = await (await send(editor, [request, request])).json();
-    const [first, second] = [await ended(jobIds[0]), await ended(jobIds[1])];
-    assert.strictEqual(first.status, 'done', first.error);
-    assert.match(second.error ?? '', /Permission denied/);
+    const later = await (await send(editor, request)).json();
+    assert.deepStrictEqual([jobIds[1], later.jobIds], [jobIds[0], [jobIds[0]]]);
+    const job = await ended(jobIds[0]);
+    assert.strictEqual(job.status, 'done', job.error);
   });
 
   await t.test('of several downloads only those of existing songs are refused', async () => {

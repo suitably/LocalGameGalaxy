@@ -246,15 +246,32 @@ describe('download', () => {
   });
 
   it('keeps a song that was stored while the download of a phone waited (#2233)', async () => {
-    plugin.writeText.mockImplementation(({ path }: { path: string }) => {
-      plugin.list.mockResolvedValue({ root: '/data/songs', files: [{ path }] });
-      return Promise.resolve();
-    });
-    // two entries of USDB for one song
-    const { jobIds } = await post([REQUEST, { ...REQUEST, usdbId: '124', newSongsOnly: true }]);
+    plugin.list.mockResolvedValueOnce({ root: '/data/songs', files: [] });
+    plugin.list.mockResolvedValue({ root: '/data/songs', files: [{ path: PATH }] });
+    const { jobIds } = await post({ ...REQUEST, newSongsOnly: true });
+    expect(await ended(jobIds[0])).toMatchObject({ status: 'error', error: SONG_STORED });
+    expect(plugin.downloadAudio).not.toHaveBeenCalled();
+  });
+
+  it('lets two phones that want one song wait for one job (#2233)', async () => {
+    // two entries of USDB for it
+    const forPhone = { ...REQUEST, newSongsOnly: true };
+    const { jobIds } = await post([forPhone, { ...forPhone, usdbId: '124' }]);
+    expect(jobIds[1]).toBe(jobIds[0]);
     expect((await ended(jobIds[0])).status).toBe('done');
-    expect(await ended(jobIds[1])).toMatchObject({ status: 'error', error: SONG_STORED });
     expect(plugin.downloadAudio).toHaveBeenCalledOnce();
+  });
+
+  it('downloads nothing when it is cancelled while it looks for a stored song (#2233)', async () => {
+    const empty = { root: '/data/songs', files: [] };
+    plugin.list.mockResolvedValueOnce(empty).mockImplementationOnce(async () => {
+      await clearDeviceDownloads();
+      return empty;
+    });
+    await post({ ...REQUEST, newSongsOnly: true });
+    await vi.waitFor(() => expect(plugin.cancelDownload).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(plugin.downloadAudio).not.toHaveBeenCalled();
   });
 
   it.each([
