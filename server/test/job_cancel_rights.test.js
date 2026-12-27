@@ -14,6 +14,10 @@ const STUBS = {
     `case "$out" in *hang*download*) ${HANG} ;; *) echo audio > "$out" ;; esac`,
   ],
   'audio-separator': [HANG],
+  // without these a separation ends at once where whisper_timestamped is missing, and the
+  // installation behind it would run the real pip3
+  python3: ['exit 0'],
+  pip3: ['exit 1'],
 };
 
 test('A key cancels only its own jobs without management rights (#2236)', async (t) => {
