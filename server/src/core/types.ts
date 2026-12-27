@@ -248,7 +248,7 @@ export interface DownloadJob {
   autoSeparate: boolean;
   /** Queued with management rights: a missing yt-dlp is installed for this job (#1736). */
   mayInstallTools?: boolean;
-  /** Queued with `allowSongEditing`: may replace the files of a song that is there (#2227). */
+  /** Queued with `allowSongEditing` and not `newSongsOnly`: may replace a song's files (#2227). */
   mayEditSongs?: boolean;
   status: 'pending' | 'running' | 'done' | 'error';
   progress: number;
