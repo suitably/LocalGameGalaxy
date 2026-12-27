@@ -9,6 +9,7 @@ import React, { useMemo, useState } from 'react';
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../../../components/common/ConfirmDialog';
+import { useLastShown } from '../../../../hooks/useLastShown';
 import { checkSaveName, suggestUniqueName } from '../../logic/saveNames';
 import type { SaveTarget, TableSaves } from '../../hooks/useTableSaves';
 import { SaveStateForm } from './SaveStateForm';
@@ -16,7 +17,10 @@ import { SaveStateList } from './SaveStateList';
 import { TemplateActions, type TemplateAction } from './TemplateActions';
 
 type Pending =
-  { kind: 'load' | 'delete'; target: SaveTarget; id: string } | { kind: TemplateAction } | null;
+  | { kind: 'load'; target: SaveTarget; id: string }
+  | { kind: 'delete'; target: SaveTarget; id: string; name: string }
+  | { kind: TemplateAction }
+  | null;
 
 const TEMPLATE_RUNNERS: Record<TemplateAction, (saves: TableSaves) => Promise<boolean>> = {
   template: (saves) => saves.saveTemplate(),
@@ -37,6 +41,8 @@ export const SaveStateDialog: React.FC<Props> = ({ open, onClose, gameName, save
   /** null until the player types: then the name follows the free suggestion. */
   const [typedName, setTypedName] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending>(null);
+  const asked = useLastShown(pending);
+  const deletes = asked?.kind === 'delete';
   const serverAllowed = saves.serverAvailable && !saves.serverError && saves.permissions.saveStates;
   const target: SaveTarget = serverAllowed ? chosenTarget : 'local';
   const name =
@@ -101,7 +107,7 @@ export const SaveStateDialog: React.FC<Props> = ({ open, onClose, gameName, save
             busy={saves.busy}
             loadingId={saves.loadingId}
             onLoad={(id) => setPending({ kind: 'load', target: 'local', id })}
-            onDelete={(id) => setPending({ kind: 'delete', target: 'local', id })}
+            onDelete={({ id, name }) => setPending({ kind: 'delete', target: 'local', id, name })}
           />
           {saves.serverAvailable && !saves.serverError && (
             <SaveStateList
@@ -111,7 +117,9 @@ export const SaveStateDialog: React.FC<Props> = ({ open, onClose, gameName, save
               loadingId={saves.loadingId}
               filterByOwner
               onLoad={(id) => setPending({ kind: 'load', target: 'server', id })}
-              onDelete={(id) => setPending({ kind: 'delete', target: 'server', id })}
+              onDelete={({ id, name }) =>
+                setPending({ kind: 'delete', target: 'server', id, name })
+              }
             />
           )}
         </DialogContent>
@@ -131,9 +139,16 @@ export const SaveStateDialog: React.FC<Props> = ({ open, onClose, gameName, save
       </Dialog>
       <ConfirmDialog
         open={pending !== null}
-        title={pending ? t(`games.tabletop.saves.confirm_${pending.kind}_title`) : undefined}
-        message={pending ? t(`games.tabletop.saves.confirm_${pending.kind}`) : ''}
-        confirmColor={pending?.kind === 'load' ? 'primary' : 'warning'}
+        title={asked ? t(`games.tabletop.saves.confirm_${asked.kind}_title`) : undefined}
+        message={
+          asked
+            ? t(`games.tabletop.saves.confirm_${asked.kind}`, {
+                name: asked.kind === 'delete' ? asked.name : undefined,
+              })
+            : ''
+        }
+        confirmText={deletes ? t('common.delete') : undefined}
+        confirmColor={deletes ? 'error' : asked?.kind === 'load' ? 'primary' : 'warning'}
         onConfirm={() => void confirm()}
         onCancel={() => setPending(null)}
       />
