@@ -1,1 +1,0 @@
-- **Push relay: deployed again** (#2147): the deployment and the commands in the relay's README and the settings name the relay's own `wrangler.toml`; in a checkout of the repository wrangler took the app's configuration instead. The setup commands use `wrangler kv namespace create`, since wrangler 4 no longer knows `kv:namespace`.

@@ -1,1 +1,0 @@
-- **CI: preview cleanup** (#1546): the branch name of a closed pull request no longer reaches a shell, and the cleanup uses the pinned wrangler version.

@@ -1,1 +1,0 @@
-- **Card games:** when a player is away, the host can let the game take their turn (pass, draw or take where possible), so the table does not wait. Their hand stays hidden.

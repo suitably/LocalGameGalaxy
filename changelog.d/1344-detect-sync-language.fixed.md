@@ -1,1 +1,0 @@
-- **Melodiq: AI sync in the right language** (#1344): when a song does not say its language, or names one the server did not know, the sync detects it instead of assuming English.

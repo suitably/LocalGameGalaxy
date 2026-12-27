@@ -1,1 +1,0 @@
-- **Party rooms:** after reloading a game page the device reports itself again, so the others no longer see "Waiting for the host".

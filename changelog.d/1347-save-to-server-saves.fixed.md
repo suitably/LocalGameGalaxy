@@ -1,1 +1,0 @@
-- **Free table: "Save to server" keeps your saves** (#1347). The named saves, the running table and the default you set on this device now stay with the game when you move it to your server.

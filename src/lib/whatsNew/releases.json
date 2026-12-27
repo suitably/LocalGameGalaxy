@@ -1,5 +1,1276 @@
 [
   {
+    "version": "1.6.0",
+    "date": "2026-12-27",
+    "items": [
+      {
+        "type": "added",
+        "en": "**Melodiq without internet:** in a party room, phones sing and control over the host's Wi-Fi.",
+        "de": "**Melodiq ohne Internet:** Im Party-Raum singen und steuern Handys direkt über das WLAN des Hosts."
+      },
+      {
+        "type": "added",
+        "en": "**One scan with the Android app:** guests on the same Wi-Fi join your party room without internet.",
+        "de": "**Ein Scan mit der Android-App:** Gäste im selben WLAN kommen ohne Internet in deinen Party-Raum."
+      },
+      {
+        "type": "added",
+        "en": "**Games survive a new host:** a running game goes on when another device takes over the party room.",
+        "de": "**Spiele überstehen den Host-Wechsel:** Die Runde geht weiter, wenn ein anderes Gerät den Party-Raum übernimmt."
+      },
+      {
+        "type": "added",
+        "en": "**Word Guess as a race:** everyone in the party room guesses the same word on their own phone.",
+        "de": "**Wortraten als Wettrennen:** Alle im Party-Raum raten dasselbe Wort am eigenen Handy."
+      },
+      {
+        "type": "added",
+        "en": "**Help at cards:** in a party room, a player can let one person see their cards and play for them.",
+        "de": "**Hilfe beim Kartenspiel:** Im Party-Raum kann eine Person deine Karten sehen und für dich spielen."
+      },
+      {
+        "type": "added",
+        "en": "**Larger text:** choose the text size under Settings, General.",
+        "de": "**Größere Schrift:** Die Schriftgröße wählst du in den Einstellungen unter Allgemein."
+      },
+      {
+        "type": "changed",
+        "en": "**Rules checked:** many games now follow the official rules more closely, for example Five Dice and Werewolf.",
+        "de": "**Regeln geprüft:** Viele Spiele folgen den offiziellen Regeln genauer, zum Beispiel Fünf Würfel und Werwolf."
+      },
+      {
+        "type": "added",
+        "en": "**Invite players to dice games:** the menu of a dice game opens the party room with the game chosen.",
+        "de": "**Zum Würfeln einladen:** Das Menü eines Würfelspiels öffnet den Party-Raum mit dem gewählten Spiel."
+      },
+      {
+        "type": "added",
+        "en": "**No waiting for someone who left:** the host's device can skip players who are away.",
+        "de": "**Kein Warten auf Abwesende:** Das Gerät des Hosts kann Personen überspringen, die weg sind."
+      },
+      {
+        "type": "added",
+        "en": "**Keep the Melodiq queue:** a new host can take over the songs that are waiting.",
+        "de": "**Melodiq-Warteschlange behalten:** Ein neuer Host kann die wartenden Songs übernehmen."
+      },
+      {
+        "type": "fixed",
+        "en": "Joining over the host's Wi-Fi connects on the first try.",
+        "de": "Das Beitreten über das WLAN des Hosts klappt beim ersten Versuch."
+      },
+      {
+        "type": "changed",
+        "en": "**Connect phones to Melodiq:** phones join your party room and stay for the next game.",
+        "de": "**Handys mit Melodiq verbinden:** Handys kommen in deinen Party-Raum und bleiben für das nächste Spiel."
+      },
+      {
+        "type": "changed",
+        "en": "**Clearer party room on phones:** the QR code is open right away, and the start button stays in reach.",
+        "de": "**Übersichtlicher Party-Raum am Handy:** Der QR-Code ist gleich offen, und der Startknopf bleibt in Reichweite."
+      },
+      {
+        "type": "fixed",
+        "en": "Join a room from the start page by scanning the host's code or pasting the invite link.",
+        "de": "Einem Raum trittst du von der Startseite bei: Code des Hosts scannen oder Einladungslink einfügen."
+      },
+      {
+        "type": "fixed",
+        "en": "Melodiq asks who sings before the first song, so it is scored.",
+        "de": "Melodiq fragt vor dem ersten Song, wer singt, damit er gewertet wird."
+      },
+      {
+        "type": "fixed",
+        "en": "The secret card in Imposter and Whisperword no longer gives the role away.",
+        "de": "Die geheime Karte in Imposter und Flüsterwort verrät die Rolle nicht mehr."
+      },
+      {
+        "type": "changed",
+        "en": "**Report a problem:** a small form opens over the current screen, no GitHub token needed.",
+        "de": "**Problem melden:** Ein kleines Formular öffnet sich über dem Bildschirm, ohne GitHub-Token."
+      },
+      {
+        "type": "changed",
+        "en": "**Your own names:** tap a player's name to change it, also during a running game of dice.",
+        "de": "**Eigene Namen:** Tippe auf einen Namen, um ihn zu ändern, auch während eines laufenden Würfelspiels."
+      },
+      {
+        "type": "changed",
+        "en": "**Five Dice shows the points:** after a roll, each field says what it is worth.",
+        "de": "**Fünf Würfel zeigt die Punkte:** Nach dem Wurf steht in jedem Feld, was es bringt."
+      },
+      {
+        "type": "fixed",
+        "en": "Melodiq keeps your favourites when you tap a heart while the list could not be loaded.",
+        "de": "Melodiq behält deine Favoriten, auch wenn du ein Herz antippst, während die Liste nicht geladen ist."
+      },
+      {
+        "type": "fixed",
+        "en": "A failed download no longer blocks the Melodiq queue.",
+        "de": "Ein fehlgeschlagener Download blockiert die Melodiq-Warteschlange nicht mehr."
+      },
+      {
+        "type": "added",
+        "en": "**What's New:** after an update the start page says so, and Settings, About lists what changed.",
+        "de": "**Neuigkeiten:** Nach einem Update sagt es die Startseite, und unter Einstellungen, Info steht, was neu ist."
+      },
+      {
+        "type": "fixed",
+        "en": "**Party room:** a phone that was offline for a while shows the current table as soon as it is back.",
+        "de": "**Party-Raum:** Ein Handy, das kurz offline war, zeigt den aktuellen Tisch, sobald es wieder verbunden ist."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** a dropped connection no longer undoes playlist changes made on another device.",
+        "de": "**Melodiq:** Ein Verbindungsabbruch macht Playlist-Änderungen anderer Geräte nicht mehr rückgängig."
+      },
+      {
+        "type": "fixed",
+        "en": "**Game Table:** \"Save to server\" keeps your save games of that game that are on the server.",
+        "de": "**Spieltisch:** „Auf Server speichern“ behält deine Spielstände dieses Spiels auf dem Server."
+      },
+      {
+        "type": "fixed",
+        "en": "**Drawing:** the canvas' own menus and tool names are in German when the app is.",
+        "de": "**Zeichnen:** Menüs und Werkzeuge der Zeichenfläche sind jetzt auf Deutsch, wenn die App es ist."
+      },
+      {
+        "type": "fixed",
+        "en": "Card game scores and other running games are still there after a reload.",
+        "de": "Kartenspiel-Zähler und andere laufende Spiele sind nach dem Neuladen noch da."
+      },
+      {
+        "type": "fixed",
+        "en": "Imposter on one device tells at the end who the imposter was, and the word.",
+        "de": "Imposter auf einem Gerät verrät am Ende, wer der Imposter war und wie das Wort hieß."
+      },
+      {
+        "type": "added",
+        "en": "**Played recently:** the start page shows your last four games, and you can continue where you left off.",
+        "de": "**Zuletzt gespielt:** Die Startseite zeigt deine letzten vier Spiele, und du machst dort weiter, wo du warst."
+      },
+      {
+        "type": "changed",
+        "en": "**Connect a server more easily:** the connection settings start with the server.",
+        "de": "**Server leichter verbinden:** Die Verbindungseinstellungen beginnen mit dem Server."
+      },
+      {
+        "type": "fixed",
+        "en": "Werewolf on one device no longer skips a role at night.",
+        "de": "Werwolf auf einem Gerät überspringt nachts keine Rolle mehr."
+      },
+      {
+        "type": "security",
+        "en": "**Server links:** a link or QR code now asks before it connects this device to another companion server.",
+        "de": "**Server-Links:** Ein Link oder QR-Code fragt jetzt, bevor er dieses Gerät mit einem anderen Server verbindet."
+      },
+      {
+        "type": "fixed",
+        "en": "**Word Guess and Sudoku:** Enter works on buttons again, and browser shortcuts or open dialogs no longer type.",
+        "de": "**Word Guess und Sudoku:** Enter drückt wieder Knöpfe, Browser-Kürzel und offene Dialoge tippen nicht mehr mit."
+      },
+      {
+        "type": "fixed",
+        "en": "**Back button in the browser:** back closes an open dialog or menu first and no longer throws you out of a round.",
+        "de": "**Zurück im Browser:** Zurück schließt zuerst offene Dialoge und Menüs und wirft dich nicht mehr aus der Runde."
+      },
+      {
+        "type": "fixed",
+        "en": "**Werewolf:** the role list fits on small phones; an info button no longer covers a checkbox.",
+        "de": "**Werwolf:** Die Rollenliste passt auf kleine Handys; kein Info-Knopf verdeckt mehr ein Kästchen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Browser tab and screen reader** now know the page: its name in the tab and history, and its language.",
+        "de": "**Browser-Tab und Screenreader** kennen jetzt die Seite: ihren Namen in Tab und Verlauf und ihre Sprache."
+      },
+      {
+        "type": "changed",
+        "en": "**Sudoku and Word Guess:** screen readers now hear mistakes, notes and the result of each guess.",
+        "de": "**Sudoku und Word Guess:** Screenreader sagen jetzt Fehler, Notizen und das Ergebnis jedes Versuchs an."
+      },
+      {
+        "type": "fixed",
+        "en": "**Easier to read:** table buttons and labels have more contrast, and screen readers name the server switches.",
+        "de": "**Besser lesbar:** Knöpfe und Beschriftungen am Tisch sind kontrastreicher, Vorleseprogramme nennen die Serverschalter."
+      },
+      {
+        "type": "fixed",
+        "en": "**Light theme:** the winner's score on the scoreboard is readable.",
+        "de": "**Helles Design:** Die Punktzahl des Siegers ist auf der Ergebnistafel gut lesbar."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq on phones:** the personal-best mark on the scoreboard is no longer cut off.",
+        "de": "**Melodiq am Handy:** Das Zeichen für den persönlichen Rekord wird nicht mehr abgeschnitten."
+      },
+      {
+        "type": "fixed",
+        "en": "**GuessArt:** all buttons of a running game fit on a phone, so it can be deleted there again.",
+        "de": "**GuessArt:** Alle Knöpfe eines laufenden Spiels passen aufs Handy, auch Löschen ist wieder erreichbar."
+      },
+      {
+        "type": "added",
+        "en": "**Werewolf role editor:** set how often an ability can be used per game.",
+        "de": "**Werwolf-Rollen-Editor:** Lege fest, wie oft eine Fähigkeit pro Spiel eingesetzt werden kann."
+      },
+      {
+        "type": "fixed",
+        "en": "**Card games:** on a phone held sideways, players, table and your hand are all visible.",
+        "de": "**Kartenspiele:** Auf dem quer gehaltenen Handy sind Mitspieler, Tisch und deine Hand sichtbar."
+      },
+      {
+        "type": "fixed",
+        "en": "**Drawings:** a shown drawing fits the screen again after you turn the phone.",
+        "de": "**Zeichnungen:** Eine gezeigte Zeichnung passt sich wieder an, wenn du das Handy drehst."
+      },
+      {
+        "type": "fixed",
+        "en": "The app starts faster: Melodiq's song library loads only with Melodiq.",
+        "de": "Die App startet schneller: Die Melodiq-Songbibliothek lädt erst mit Melodiq."
+      },
+      {
+        "type": "fixed",
+        "en": "The app starts faster: the online-room code loads only when it is needed.",
+        "de": "Die App startet schneller: Der Code für Online-Räume lädt erst, wenn er gebraucht wird."
+      },
+      {
+        "type": "changed",
+        "en": "**Melodiq:** a large song library on your server opens faster, above all on phones.",
+        "de": "**Melodiq:** Eine große Songbibliothek vom Server öffnet schneller, vor allem auf Handys."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** opens faster with a large song library.",
+        "de": "**Melodiq:** Öffnet mit großer Songbibliothek schneller."
+      },
+      {
+        "type": "changed",
+        "en": "**Melodiq:** a large song library on your server shows up sooner after a restart.",
+        "de": "**Melodiq:** Eine große Songbibliothek auf dem Server ist nach einem Neustart schneller da."
+      },
+      {
+        "type": "changed",
+        "en": "**Sudoku:** the running timer now uses less battery.",
+        "de": "**Sudoku:** Die laufende Uhr verbraucht jetzt weniger Akku."
+      },
+      {
+        "type": "fixed",
+        "en": "**No sudden reload:** a new version no longer interrupts a running game; it loads on the start page or when you tap Reload.",
+        "de": "**Kein plötzliches Neuladen:** Eine neue Version unterbricht kein laufendes Spiel mehr, sie lädt auf der Startseite."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** hosting many phones no longer fills this device's storage with old connections.",
+        "de": "**Melodiq:** Viele Handys am Gastgeber füllen den Gerätespeicher nicht mehr mit alten Verbindungen."
+      },
+      {
+        "type": "security",
+        "en": "**Melodiq:** a phone that sends broken profile data can no longer disrupt the party for everyone.",
+        "de": "**Melodiq:** Ein Handy mit fehlerhaften Profildaten kann die Party nicht mehr für alle stören."
+      },
+      {
+        "type": "fixed",
+        "en": "**Storage full:** the app now warns you when this device cannot save your progress.",
+        "de": "**Speicher voll:** Die App warnt jetzt, wenn dieses Gerät deinen Fortschritt nicht speichern kann."
+      },
+      {
+        "type": "fixed",
+        "en": "**Show on TV:** pairing with the TV app recovers when the connection drops before the TV answers.",
+        "de": "**Auf TV zeigen:** Das Koppeln mit der TV-App klappt auch, wenn die Verbindung kurz abbricht."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** rewinding a song no longer lets you score the same notes twice.",
+        "de": "**Melodiq:** Nach dem Zurückspulen zählen dieselben Noten nicht mehr doppelt."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** Escape and the arrow keys no longer end or skip through a song while you browse the library.",
+        "de": "**Melodiq:** Escape und Pfeiltasten beenden oder spulen keinen Song mehr, während du in der Bibliothek stöberst."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq on the TV:** if the browser blocks sound, the TV now says so; one tap or OK starts it.",
+        "de": "**Melodiq am TV:** Blockiert der Browser den Ton, sagt der TV das jetzt; ein Tipp oder OK startet ihn."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** if a song's audio cannot be loaded, the stage says so and offers to retry or go on.",
+        "de": "**Melodiq:** Lässt sich der Ton eines Songs nicht laden, sagt die Bühne das: neu versuchen oder weiter."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** if a microphone cannot be opened, the host or phone now says so and offers a retry.",
+        "de": "**Melodiq:** Lässt sich ein Mikrofon nicht öffnen, melden Host und Handy das jetzt und bieten einen neuen Versuch an."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** a TV that was offline when a song was stopped no longer keeps playing it after reconnecting.",
+        "de": "**Melodiq:** Ein TV, der beim Stoppen eines Songs offline war, spielt ihn nach dem Verbinden nicht weiter."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** a microphone added during a song is always switched off again after it.",
+        "de": "**Melodiq:** Ein während des Songs hinzugefügtes Mikrofon wird danach immer wieder ausgeschaltet."
+      },
+      {
+        "type": "security",
+        "en": "The Docker image of the companion server no longer runs as root.",
+        "de": "Das Docker-Image des Companion-Servers läuft nicht mehr als root."
+      },
+      {
+        "type": "security",
+        "en": "**Android app:** scores, settings and tokens no longer go into Google's cloud backup.",
+        "de": "**Android-App:** Spielstände, Einstellungen und Zugangsschlüssel landen nicht mehr in Googles Cloud-Sicherung."
+      },
+      {
+        "type": "fixed",
+        "en": "**Party room:** guests stay connected when the host's page is frozen or busy for a moment.",
+        "de": "**Party-Raum:** Gäste bleiben verbunden, wenn die Seite des Hosts kurz hängt oder beschäftigt ist."
+      },
+      {
+        "type": "fixed",
+        "en": "**Play over days:** opening a join link always shows the newest turn.",
+        "de": "**Über Tage spielen:** Ein geöffneter Einladungslink zeigt immer den neuesten Zug."
+      },
+      {
+        "type": "fixed",
+        "en": "**Draw pot:** a disk error on your server no longer deletes a running pot.",
+        "de": "**Lostopf:** Ein Lesefehler auf deinem Server löscht keinen laufenden Topf mehr."
+      },
+      {
+        "type": "fixed",
+        "en": "**Storage full:** the warning that progress cannot be saved now stays until you close it.",
+        "de": "**Speicher voll:** Die Warnung, dass sich nicht alles speichern lässt, bleibt jetzt stehen, bis du sie schließt."
+      },
+      {
+        "type": "fixed",
+        "en": "**Fair scoring on low notes:** in Melodiq a wrong pitch on a low note no longer counts as a perfect hit.",
+        "de": "**Faire Wertung bei tiefen Tönen:** Ein falscher Ton auf einer tiefen Note zählt in Melodiq nicht mehr als Volltreffer."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** a phone's latency measurement no longer includes network delay; please measure again.",
+        "de": "**Melodiq:** Die Latenzmessung am Handy enthält keine Netzwerkverzögerung mehr; bitte neu messen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** the host's microphone latency no longer shifts the score of singers on phones.",
+        "de": "**Melodiq:** Die Mikrofon-Latenz des Hosts verschiebt nicht mehr die Wertung von Handy-Sängern."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** background videos with an intro of their own now run in time with the song.",
+        "de": "**Melodiq:** Hintergrundvideos mit eigenem Vorspann laufen jetzt passend zum Song."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** songs with a set start or end in their file now start and end there.",
+        "de": "**Melodiq:** Songs mit festgelegtem Anfang oder Ende in ihrer Datei starten und enden jetzt dort."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** local songs whose vocals file is missing no longer play the full song twice.",
+        "de": "**Melodiq:** Lokale Songs, deren Gesangsdatei fehlt, spielen nicht mehr doppelt den ganzen Song."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** after a host change, queued USDB songs are also found when the new host named them differently.",
+        "de": "**Melodiq:** Nach einem Host-Wechsel werden USDB-Songs der Warteschlange auch unter anderem Namen gefunden."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** covers and audio also load when the server token contains special characters.",
+        "de": "**Melodiq:** Cover und Audio laden auch, wenn das Server-Token Sonderzeichen enthält."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** a phone singer who picked red keeps that colour on the host and the TV.",
+        "de": "**Melodiq:** Wer am Handy Rot gewählt hat, behält diese Farbe auch auf Host und TV."
+      },
+      {
+        "type": "fixed",
+        "en": "After a change of the server connection, song list, server status and games now all follow it.",
+        "de": "Nach einem Wechsel der Serververbindung ziehen Liedliste, Serverstatus und Spiele jetzt alle mit."
+      },
+      {
+        "type": "fixed",
+        "en": "Copying songs between servers now shows the newly connected server, not the one before.",
+        "de": "Das Kopieren von Liedern zwischen Servern zeigt jetzt den neu verbundenen Server, nicht den vorigen."
+      },
+      {
+        "type": "removed",
+        "en": "**Server setup:** the \"Cloudflare 24/7\" tab is gone; what it offered never worked.",
+        "de": "**Server einrichten:** Der Tab „Cloudflare 24/7“ ist weg; was er anbot, lief nie."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** a phone or TV opened without an invite link now uses the servers from your connection settings.",
+        "de": "**Melodiq:** Handy oder TV ohne Einladungslink nutzen jetzt die Server aus deinen Verbindungseinstellungen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Server folders:** \"Parent directory\" works again when you pick a folder on the server.",
+        "de": "**Server-Ordner:** „Übergeordneter Ordner“ geht wieder, wenn du einen Ordner auf dem Server wählst."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** songs from your server no longer stutter while someone searches YouTube.",
+        "de": "**Melodiq:** Songs vom Server stocken nicht mehr, während jemand auf YouTube sucht."
+      },
+      {
+        "type": "fixed",
+        "en": "**Song downloads:** when USDB does not answer, the download fails and the next one starts.",
+        "de": "**Song-Downloads:** Antwortet USDB nicht, bricht der Download ab und der nächste startet."
+      },
+      {
+        "type": "fixed",
+        "en": "**Tabletop:** images from your server load again after its public link was cut.",
+        "de": "**Spieltisch:** Bilder vom Server laden wieder, wenn dessen öffentlicher Link getrennt wurde."
+      },
+      {
+        "type": "fixed",
+        "en": "**Invitations** from Word Guess, Storyteller and GuessArt are in your app language.",
+        "de": "**Einladungen** aus Wortraten, Geschichtenschreiber und GuessArt sind in der Sprache deiner App."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** the history is fully translated, and scores follow the app language.",
+        "de": "**Melodiq:** Der Verlauf ist ganz übersetzt, und Punktzahlen folgen der App-Sprache."
+      },
+      {
+        "type": "fixed",
+        "en": "When the server refuses a request or cannot be reached, the app now says so in your language.",
+        "de": "Lehnt der Server eine Anfrage ab oder ist er nicht erreichbar, steht das jetzt in deiner Sprache da."
+      },
+      {
+        "type": "fixed",
+        "en": "**Word Guess:** the daily word can no longer be guessed from the day before and repeats far less often.",
+        "de": "**Word Guess:** Das Tageswort lässt sich nicht mehr vom Vortag ableiten und wiederholt sich viel seltener."
+      },
+      {
+        "type": "fixed",
+        "en": "**Sudoku:** \"Close\" on the result now shows the finished board again.",
+        "de": "**Sudoku:** „Schließen“ beim Ergebnis zeigt jetzt wieder das fertige Spielfeld."
+      },
+      {
+        "type": "fixed",
+        "en": "**Sudoku:** undo also takes back erasing and notes, and the same wrong digit costs only one mistake.",
+        "de": "**Sudoku:** Rückgängig gilt auch für Löschen und Notizen, und dieselbe falsche Ziffer kostet nur einen Fehler."
+      },
+      {
+        "type": "fixed",
+        "en": "**Sudoku:** starting a hard or expert puzzle no longer freezes the page.",
+        "de": "**Sudoku:** Ein schweres oder Experten-Rätsel zu starten friert die Seite nicht mehr ein."
+      },
+      {
+        "type": "fixed",
+        "en": "**Word Guess:** the letter counter of a duel now follows your app language.",
+        "de": "**Word Guess:** Der Buchstabenzähler beim Duell folgt jetzt der App-Sprache."
+      },
+      {
+        "type": "fixed",
+        "en": "**Saved games:** saving and loading keep working after the app was in the background for a while.",
+        "de": "**Gespeicherte Spiele:** Speichern und Laden klappt auch, nachdem die App länger im Hintergrund war."
+      },
+      {
+        "type": "fixed",
+        "en": "**Passing the device:** with a keyboard, the covered game can no longer be played behind the cover.",
+        "de": "**Gerät weitergeben:** Mit einer Tastatur lässt sich das verdeckte Spiel nicht mehr hinter dem Sichtschutz spielen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Party room:** guests who open the settings come back to the same room.",
+        "de": "**Party-Raum:** Wer als Gast die Einstellungen öffnet, kommt in denselben Raum zurück."
+      },
+      {
+        "type": "fixed",
+        "en": "**Party room:** starting another game asks first while one is still running.",
+        "de": "**Party-Raum:** Ein anderes Spiel startet erst nach Rückfrage, solange noch eins läuft."
+      },
+      {
+        "type": "fixed",
+        "en": "**Stammtisch:** \"Open on start\" no longer pulls you out of another room when you return to the hub.",
+        "de": "**Stammtisch:** „Beim Start öffnen“ holt dich beim Weg zur Übersicht nicht mehr aus einem anderen Raum."
+      },
+      {
+        "type": "fixed",
+        "en": "**When a screen crashes,** the app now says so in your language and offers ways out and a report.",
+        "de": "**Stürzt eine Ansicht ab,** sagt die App das jetzt in deiner Sprache und bietet Auswege und eine Meldung an."
+      },
+      {
+        "type": "fixed",
+        "en": "Deleting an API key now asks first, and failures or a copied link are shown.",
+        "de": "Das Löschen eines API-Schlüssels fragt jetzt nach; Fehler und kopierte Links werden angezeigt."
+      },
+      {
+        "type": "fixed",
+        "en": "Opening the server setup assistant no longer changes a working connection; replacing one asks first.",
+        "de": "Der Server-Assistent ändert beim Öffnen keine funktionierende Verbindung mehr und fragt vor dem Ersetzen."
+      },
+      {
+        "type": "fixed",
+        "en": "A secure (wss) signaling tracker is no longer reported as not responding when it works.",
+        "de": "Ein sicherer (wss-)Tracker wird nicht mehr als nicht erreichbar gemeldet, obwohl er läuft."
+      },
+      {
+        "type": "fixed",
+        "en": "**Server settings:** the Game Table card says when the server could not be loaded.",
+        "de": "**Server-Einstellungen:** Die Spieltisch-Karte sagt, wenn der Server nicht geladen werden konnte."
+      },
+      {
+        "type": "fixed",
+        "en": "A server preference that could not be loaded or saved no longer overwrites the other one.",
+        "de": "Konnte eine Servereinstellung nicht geladen oder gespeichert werden, bleibt die andere unverändert."
+      },
+      {
+        "type": "fixed",
+        "en": "**Knister:** players with the same total now share their place, and every winner is highlighted.",
+        "de": "**Knister:** Bei Punktgleichstand teilen sich die Mitspieler den Platz, und alle Sieger werden hervorgehoben."
+      },
+      {
+        "type": "fixed",
+        "en": "A changed GitHub owner or repository is now saved when you leave the field.",
+        "de": "Ein geänderter GitHub-Besitzer oder Repository-Name wird jetzt beim Verlassen des Feldes gespeichert."
+      },
+      {
+        "type": "fixed",
+        "en": "A mistyped tracker address is now rejected with a hint instead of being stored.",
+        "de": "Eine vertippte Tracker-Adresse wird jetzt mit einem Hinweis abgelehnt statt gespeichert."
+      },
+      {
+        "type": "fixed",
+        "en": "**Party room:** if your own games cannot be loaded, the game picker says so and lets you retry.",
+        "de": "**Party-Raum:** Lassen sich eigene Spiele nicht laden, sagt die Spielauswahl das und versucht es erneut."
+      },
+      {
+        "type": "fixed",
+        "en": "**GuessArt:** no \"your turn\" notice for a turn somebody already plays for you on another device.",
+        "de": "**GuessArt:** kein „Du bist dran\" für einen Zug, den schon jemand auf einem anderen Gerät für dich spielt."
+      },
+      {
+        "type": "fixed",
+        "en": "**Song search online:** artists with a hyphen in their name, like a-ha, are found again.",
+        "de": "**Online-Songsuche:** Interpreten mit Bindestrich im Namen wie a-ha werden wieder gefunden."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq Notes:** a key the score writes twice at the same moment now needs one press only.",
+        "de": "**Melodiq Notes:** Eine Taste, die in den Noten zweimal gleichzeitig steht, zählt nun mit einem Anschlag."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq Notes:** Perform after a loop starts at the beginning and counts for the stars.",
+        "de": "**Melodiq Notes:** „Auftritt“ nach einer Schleife beginnt am Anfang und zählt für die Sterne."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq Notes:** after jumping back in a song, replayed notes count only once in score and accuracy.",
+        "de": "**Melodiq Notes:** Nach einem Sprung zurück zählen wiederholte Töne nur einmal für Punkte und Genauigkeit."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq Notes:** a phone that reloads the page mid-song is judged on the stage again.",
+        "de": "**Melodiq Notes:** Ein Handy, das die Seite mitten im Song neu lädt, wird auf der Bühne wieder gewertet."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq Notes:** who joins in the middle of a song no longer gets stars or a leaderboard entry for it.",
+        "de": "**Melodiq Notes:** Wer mitten im Song einsteigt, bekommt dafür keine Sterne und keinen Platz in der Bestenliste."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq Notes:** Guitar Pro files with a piano track give every instrument its own notes again.",
+        "de": "**Melodiq Notes:** Guitar-Pro-Dateien mit Klavierspur geben jedem Instrument wieder die eigenen Noten."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq Notes:** karaoke songs count rap at any pitch and no longer judge freestyle lines.",
+        "de": "**Melodiq Notes:** Karaoke-Songs werten Rap in jeder Tonhöhe und Freestyle-Zeilen gar nicht mehr."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq Notes:** if the microphone does not start, a message says why and the old input comes back.",
+        "de": "**Melodiq Notes:** Startet das Mikrofon nicht, sagt eine Meldung warum, und die alte Eingabe ist zurück."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq Notes:** imported folders and songs can be removed, and importing a folder again makes no copies.",
+        "de": "**Melodiq Notes:** Importierte Ordner und Noten lassen sich entfernen; erneutes Importieren macht keine Kopien."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq Notes:** two imported folders with the same name no longer replace each other's songs.",
+        "de": "**Melodiq Notes:** Zwei importierte Ordner mit gleichem Namen ersetzen sich nicht mehr gegenseitig."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq Notes:** songs with many long notes no longer lose notes of the band or of your own keys.",
+        "de": "**Melodiq Notes:** Bei Songs mit vielen langen Tönen fehlen keine Töne der Band oder deiner Tasten mehr."
+      },
+      {
+        "type": "fixed",
+        "en": "**Werewolf:** a game can no longer be decided in the first night by its setup.",
+        "de": "**Werwolf:** Ein Spiel ist nicht mehr schon durch die Rollenverteilung in der ersten Nacht entschieden."
+      },
+      {
+        "type": "fixed",
+        "en": "**Werewolf:** the witch can use both potions in the same night, as her card says.",
+        "de": "**Werwolf:** Die Hexe kann beide Tränke in derselben Nacht benutzen, wie auf ihrer Karte steht."
+      },
+      {
+        "type": "fixed",
+        "en": "**Werewolf:** when two players are dying, the witch chooses whom to save.",
+        "de": "**Werwolf:** Liegen zwei Spieler im Sterben, wählt die Hexe, wen sie rettet."
+      },
+      {
+        "type": "fixed",
+        "en": "**Werewolf role editor:** changed and own roles keep their name and all their powers in the game.",
+        "de": "**Werwolf-Rollen-Editor:** Geänderte und eigene Rollen behalten im Spiel ihren Namen und alle Fähigkeiten."
+      },
+      {
+        "type": "fixed",
+        "en": "**Werewolf in the party room:** every phone says who was voted out and whom the hunter shot.",
+        "de": "**Werwolf im Party-Raum:** Jedes Handy zeigt, wer hinausgewählt wurde und wen der Jäger erschoss."
+      },
+      {
+        "type": "fixed",
+        "en": "**Werewolf:** the Guardian can no longer protect the same player two nights in a row.",
+        "de": "**Werwolf:** Der Beschützer kann nicht mehr zwei Nächte in Folge dieselbe Person beschützen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Werewolf:** the Black Cat's curse counts: the vote names who has an extra vote against them.",
+        "de": "**Werwolf:** Der Fluch der Schwarzen Katze zählt: Die Abstimmung nennt, wer eine Stimme mehr hat."
+      },
+      {
+        "type": "fixed",
+        "en": "**Werewolf:** the Ripper wins as the last survivor; the village has to get rid of him too.",
+        "de": "**Werwolf:** Der Ripper gewinnt als letzter Überlebender; auch ihn muss das Dorf loswerden."
+      },
+      {
+        "type": "fixed",
+        "en": "**Werewolf in a party room:** no more Little Girl, as phones leave her nothing to peek at.",
+        "de": "**Werwolf im Party-Raum:** Das Blinzelnde Mädchen entfällt, da es auf Handys nichts zu blinzeln gibt."
+      },
+      {
+        "type": "fixed",
+        "en": "**Werewolf:** the thief's screen is translated completely.",
+        "de": "**Werwolf:** Der Bildschirm des Diebs ist jetzt vollständig auf Deutsch."
+      },
+      {
+        "type": "fixed",
+        "en": "**Werewolf:** a finished game no longer asks whether you want to continue it.",
+        "de": "**Werwolf:** Ein beendetes Spiel fragt nicht mehr, ob du es fortsetzen willst."
+      },
+      {
+        "type": "fixed",
+        "en": "**Imposter:** the setup now shows how many imposters the round will really have.",
+        "de": "**Imposter:** Die Einstellungen zeigen jetzt, wie viele Imposter die Runde wirklich hat."
+      },
+      {
+        "type": "fixed",
+        "en": "**Imposter:** if the word list cannot be loaded, you now see why and can try again.",
+        "de": "**Imposter:** Lässt sich die Wortliste nicht laden, siehst du jetzt warum und kannst es erneut versuchen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Imposter:** the rules now open by themselves the first time you play.",
+        "de": "**Imposter:** Beim ersten Spielen öffnen sich die Regeln jetzt von selbst."
+      },
+      {
+        "type": "fixed",
+        "en": "**Storyteller:** in blind mode the story can only be read once it is finished.",
+        "de": "**Geschichtenschreiber:** Im Blindmodus lässt sich die Geschichte erst lesen, wenn sie fertig ist."
+      },
+      {
+        "type": "fixed",
+        "en": "**Storyteller:** a copied story has its chapter headings in the app's language.",
+        "de": "**Geschichtenschreiber:** Eine kopierte Geschichte trägt ihre Kapitelüberschriften in der App-Sprache."
+      },
+      {
+        "type": "fixed",
+        "en": "**Werewolf:** the winner is readable in light and dark mode, also when the Easter Bunny wins.",
+        "de": "**Werwolf:** Der Gewinner ist im hellen und dunklen Modus lesbar, auch wenn der Osterhase gewinnt."
+      },
+      {
+        "type": "fixed",
+        "en": "**Readable controls:** in the light theme focused labels and switched-on controls are no longer yellow on white.",
+        "de": "**Lesbare Bedienelemente:** Im hellen Design sind aktive Felder und Schalter nicht mehr gelb auf weiß."
+      },
+      {
+        "type": "fixed",
+        "en": "**Readable headings:** in the light theme rule headings and settings icons are no longer pale yellow.",
+        "de": "**Lesbare Überschriften:** Im hellen Design sind Regel-Überschriften und Symbole in den Einstellungen nicht mehr blassgelb."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** a singer now has the same colour on the phone, in the queue, in the history and on the TV.",
+        "de": "**Melodiq:** Ein Sänger hat auf dem Handy, in der Warteschlange, im Verlauf und am TV dieselbe Farbe."
+      },
+      {
+        "type": "fixed",
+        "en": "**Screen readers** now name the fields for player names, guesses, stories and card points.",
+        "de": "**Screenreader** benennen jetzt die Felder für Spielernamen, Tipps, Geschichten und Kartenpunkte."
+      },
+      {
+        "type": "fixed",
+        "en": "**Screen readers** now name the microphone, latency, colour and server fields in the settings.",
+        "de": "**Screenreader** benennen jetzt die Felder für Mikrofon, Latenz, Farbe und Server in den Einstellungen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Screen readers** now say what a dialog is for, such as entering a score in Five Dice.",
+        "de": "**Screenreader** sagen jetzt an, wozu ein Dialog dient, etwa beim Eintragen der Punkte in Fünf Würfel."
+      },
+      {
+        "type": "fixed",
+        "en": "**Dice games:** screen readers name each die and say whether it is held; colored dice carry a letter.",
+        "de": "**Würfelspiele:** Screenreader nennen jeden Würfel und ob er gehalten wird; Farbwürfel tragen Buchstaben."
+      },
+      {
+        "type": "fixed",
+        "en": "**Color Rows:** screen readers now name the color, number and state of every cell on the sheet.",
+        "de": "**Farbreihen:** Screenreader nennen jetzt Farbe, Zahl und Zustand jedes Feldes auf dem Block."
+      },
+      {
+        "type": "fixed",
+        "en": "**GuessArt:** the tabs of the word catalogue editor keep their names on phones.",
+        "de": "**GuessArt:** Die Reiter im Wortkatalog-Editor behalten auf dem Handy ihre Namen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq phone:** while connecting you can go back, and a long wait offers a retry.",
+        "de": "**Melodiq-Handy:** Beim Verbinden kannst du zurück, und bei langem Warten gibt es „Erneut versuchen“."
+      },
+      {
+        "type": "fixed",
+        "en": "**Hub and settings:** a new page starts at the top, and back returns to where you were.",
+        "de": "**Startseite und Einstellungen:** Eine neue Seite beginnt oben, und Zurück führt an die alte Stelle."
+      },
+      {
+        "type": "fixed",
+        "en": "A mistyped or outdated settings address now opens the settings list under its own address.",
+        "de": "Eine vertippte oder veraltete Einstellungs-Adresse öffnet jetzt die Liste unter ihrer richtigen Adresse."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq Notes:** the Android back button leaves the stage even when it was opened from a link.",
+        "de": "**Melodiq Notes:** Die Android-Zurück-Taste verlässt die Bühne auch, wenn sie per Link geöffnet wurde."
+      },
+      {
+        "type": "fixed",
+        "en": "**Darts:** on a small phone held sideways the scoreboard gets enough room.",
+        "de": "**Darts:** Auf kleinen Handys im Querformat hat die Punktetafel genug Platz."
+      },
+      {
+        "type": "fixed",
+        "en": "**Dialogs on phones:** round history, word lists and stories fit the screen with the address bar shown.",
+        "de": "**Dialoge auf dem Handy:** Rundenverlauf, Wortlisten und Geschichten passen auch mit Adressleiste ins Bild."
+      },
+      {
+        "type": "fixed",
+        "en": "**Printing:** stories, rules and score sheets print completely, dark on white.",
+        "de": "**Drucken:** Geschichten, Regeln und Wertungsblöcke werden vollständig und dunkel auf weiß gedruckt."
+      },
+      {
+        "type": "fixed",
+        "en": "**Dice Grid:** a full house and a straight with 7 score 8 points, a straight without 7 scores 12.",
+        "de": "**Würfelgitter:** Full House und Straße mit 7 zählen 8 Punkte, eine Straße ohne 7 zählt 12."
+      },
+      {
+        "type": "fixed",
+        "en": "**Color Rows, multi-color sheet:** every row now scores all its crosses together, whatever their color.",
+        "de": "**Farbreihen, mehrfarbiger Block:** Jede Reihe wertet jetzt alle ihre Kreuze zusammen, egal welche Farbe."
+      },
+      {
+        "type": "fixed",
+        "en": "**Color Rows:** in a party room, several players can close the same row with the same roll.",
+        "de": "**Farbreihen:** Im Party-Raum können mehrere mit demselben Wurf dieselbe Reihe schließen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Five Dice:** a rolled score only goes into an empty box and never replaces an earlier one.",
+        "de": "**Fünf Würfel:** Ein Wurf füllt nur ein freies Feld und ersetzt keinen früheren Eintrag mehr."
+      },
+      {
+        "type": "fixed",
+        "en": "**Five Dice:** giving the turn to another player no longer hands over the dice already rolled.",
+        "de": "**Fünf Würfel:** Wer den Zug von Hand weitergibt, gibt die geworfenen Würfel nicht mehr mit."
+      },
+      {
+        "type": "fixed",
+        "en": "**Five Dice:** after the extra five-of-a-kind bonus, that same roll must fill a box.",
+        "de": "**Fünf Würfel:** Nach dem Fünferpasch-Bonus muss genau dieser Wurf in ein Feld."
+      },
+      {
+        "type": "fixed",
+        "en": "**Five Dice:** the very last entry can be taken back too, even when the game is already over.",
+        "de": "**Fünf Würfel:** Auch der allerletzte Eintrag lässt sich zurücknehmen, wenn das Spiel schon vorbei ist."
+      },
+      {
+        "type": "fixed",
+        "en": "**Color Rows:** on the bonus sheet, a used shield no longer comes back by tapping its cell again.",
+        "de": "**Farbreihen:** Auf dem Bonus-Block kommt ein verbrauchter Schutzschild nicht durch erneutes Antippen zurück."
+      },
+      {
+        "type": "fixed",
+        "en": "**Schwimmen:** the button and hints now say “Feuer” (three aces); at 31 only the lowest hand loses a life.",
+        "de": "**Schwimmen:** Knopf und Hinweise heißen jetzt „Feuer“ (drei Asse); bei 31 verliert nur die niedrigste Hand."
+      },
+      {
+        "type": "fixed",
+        "en": "**Oh Hell:** rounds fit the number of players, impossible entries are blocked, and undo takes a step back.",
+        "de": "**Oh Hell:** Runden passen zur Spielerzahl, unmögliche Eingaben sind gesperrt, Rückgängig geht einen Schritt zurück."
+      },
+      {
+        "type": "fixed",
+        "en": "**Card game scores:** setup keeps to each game’s player limit and translates its name on the start button.",
+        "de": "**Kartenspiel-Zähler:** Die Auswahl beachtet die Spielerzahl jedes Spiels und nennt es auf dem Startknopf richtig."
+      },
+      {
+        "type": "fixed",
+        "en": "**Dice Grid:** in a party room, your high score only counts your own sheets again.",
+        "de": "**Würfelgitter:** Im Party-Raum zählt für deinen Highscore nur noch dein eigenes Blatt."
+      },
+      {
+        "type": "fixed",
+        "en": "**Calmer cards:** game tiles and cards are flat, without a drop shadow, also in the light theme.",
+        "de": "**Ruhigere Karten:** Spielkacheln und Karten sind flach, ohne Schlagschatten, auch im hellen Design."
+      },
+      {
+        "type": "fixed",
+        "en": "**Tidier setup screens:** the cards share one corner shape, inner spacing and title weight.",
+        "de": "**Aufgeräumte Startbildschirme:** Die Karten haben dieselben Ecken, Innenabstände und Titelstärken."
+      },
+      {
+        "type": "changed",
+        "en": "**Even margins:** menus and games now keep the same distance to the screen edge.",
+        "de": "**Gleiche Ränder:** Menüs und Spiele halten jetzt denselben Abstand zum Bildschirmrand."
+      },
+      {
+        "type": "fixed",
+        "en": "**Calmer labels:** section labels are written normally instead of in capitals.",
+        "de": "**Ruhigere Beschriftungen:** Zwischenüberschriften stehen in normaler Schreibweise statt in Großbuchstaben."
+      },
+      {
+        "type": "fixed",
+        "en": "**Calmer labels:** titles and labels now use sentence case instead of capitals.",
+        "de": "**Ruhigere Beschriftungen:** Kein Text mehr in Großbuchstaben, wo keine nötig sind."
+      },
+      {
+        "type": "changed",
+        "en": "**Clearer start page:** area headings are larger than the tiles below them, with more space between areas.",
+        "de": "**Klarere Startseite:** Bereichsüberschriften sind größer als die Kacheln darunter, mit mehr Abstand dazwischen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Flat game boards:** boards and cards inside games no longer cast their own drop shadows.",
+        "de": "**Flache Spielfelder:** Bretter und Karten in den Spielen werfen keine eigenen Schlagschatten mehr."
+      },
+      {
+        "type": "fixed",
+        "en": "**Clearer drop targets:** the table marks them with a ring instead of a coloured glow.",
+        "de": "**Klarere Ablageziele:** Der Spieltisch markiert sie mit einem Ring statt mit farbigem Leuchten."
+      },
+      {
+        "type": "fixed",
+        "en": "**Werewolf:** a role shows the same icon on its card and when it is called at night.",
+        "de": "**Werwolf:** Eine Rolle zeigt auf ihrer Karte und beim nächtlichen Aufruf dasselbe Symbol."
+      },
+      {
+        "type": "changed",
+        "en": "**Quieter messages:** short notices are dark cards with a coloured icon instead of coloured bars.",
+        "de": "**Ruhigere Meldungen:** Hinweise erscheinen als dunkle Karten mit farbigem Symbol statt als bunte Balken."
+      },
+      {
+        "type": "fixed",
+        "en": "**Neutral hints:** information boxes are no longer teal, the colour that marks your turn.",
+        "de": "**Neutrale Hinweise:** Infoboxen sind nicht mehr türkis, die Farbe, die deinen Zug markiert."
+      },
+      {
+        "type": "fixed",
+        "en": "**Tidier texts:** loading and waiting messages now all end the same way.",
+        "de": "**Einheitliche Texte:** Lade- und Wartemeldungen enden jetzt alle gleich."
+      },
+      {
+        "type": "fixed",
+        "en": "**One type scale:** buttons, chips and small labels use the same few text sizes on every screen.",
+        "de": "**Einheitliche Schrift:** Knöpfe, Chips und kleine Beschriftungen nutzen überall dieselben Schriftgrößen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Storyteller:** the modifier boxes use the same checkbox colour as the other games and are easier to see.",
+        "de": "**Storyteller:** Die Kästchen der Modifikatoren haben die Farbe der anderen Spiele und sind besser sichtbar."
+      },
+      {
+        "type": "fixed",
+        "en": "**No dark flash:** in the light theme the app no longer starts with a dark screen.",
+        "de": "**Kein dunkles Aufblitzen:** Im hellen Design startet die App nicht mehr mit dunklem Bildschirm."
+      },
+      {
+        "type": "fixed",
+        "en": "Audio settings now say why no microphone is listed and how to fix it.",
+        "de": "Die Audio-Einstellungen sagen jetzt, warum kein Mikrofon angezeigt wird und was hilft."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq queue page:** \"Add songs\" now says why it is empty.",
+        "de": "**Melodiq-Warteschlange:** „Songs hinzufügen“ sagt jetzt, warum die Liste leer ist."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq queue:** clearing the whole queue now asks first.",
+        "de": "**Melodiq-Warteschlange:** Vor dem Leeren wird jetzt nachgefragt."
+      },
+      {
+        "type": "fixed",
+        "en": "**Offline:** opening a game that is not on the device yet no longer closes the app.",
+        "de": "**Offline:** Ein Spiel, das noch nicht auf dem Gerät ist, beendet beim Öffnen nicht mehr die App."
+      },
+      {
+        "type": "fixed",
+        "en": "**Dart Checker:** a new game names its players in the app language.",
+        "de": "**Dart Checker:** Ein neues Spiel benennt die Mitspieler auf Deutsch („Spieler 1“)."
+      },
+      {
+        "type": "fixed",
+        "en": "**Werewolf:** four German role names no longer end in \"(BETA)\" or \"(DEV)\".",
+        "de": "**Werwolf:** Vier Rollennamen enden nicht mehr auf „(BETA)“ oder „(DEV)“."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** when deleting a song fails, you now see an error.",
+        "de": "**Melodiq:** Scheitert das Löschen eines Songs, erscheint jetzt eine Fehlermeldung."
+      },
+      {
+        "type": "fixed",
+        "en": "**TV pairing:** the screen now says when the TV cannot reach the pairing service.",
+        "de": "**TV-Kopplung:** Der Bildschirm sagt jetzt, wenn der Fernseher den Kopplungsdienst nicht erreicht."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq guests:** tapping a song now says why it cannot be picked.",
+        "de": "**Melodiq-Gäste:** Ein Tipp auf einen Song erklärt jetzt, warum er nicht gewählt werden kann."
+      },
+      {
+        "type": "fixed",
+        "en": "**Singer profiles:** deleting one now asks first.",
+        "de": "**Sängerprofile:** Vor dem Löschen wird jetzt nachgefragt."
+      },
+      {
+        "type": "security",
+        "en": "**Table:** nobody can take pieces out of another player's hidden area any more.",
+        "de": "**Spieltisch:** Niemand kann mehr Teile aus dem verdeckten Bereich anderer nehmen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Table:** a button that draws a card onto another pile works instead of breaking the table.",
+        "de": "**Spieltisch:** Ein Knopf, der eine Karte auf einen anderen Stapel zieht, bringt den Tisch nicht mehr zum Absturz."
+      },
+      {
+        "type": "fixed",
+        "en": "**Table:** undoing the first hidden zone, player areas or a lock now reaches the phones too.",
+        "de": "**Spieltisch:** Rückgängig bei Sichtschutz, Spielerbereichen und Sperren kommt auch auf den Handys an."
+      },
+      {
+        "type": "fixed",
+        "en": "**Table:** a shuffled face-up stack shows its new top card.",
+        "de": "**Spieltisch:** Ein gemischter offener Stapel zeigt seine neue oberste Karte."
+      },
+      {
+        "type": "fixed",
+        "en": "**Table:** dealt cards stay in their hand or tray when you move a selection.",
+        "de": "**Spieltisch:** Ausgeteilte Karten bleiben in Hand oder Ablage, wenn du eine Auswahl verschiebst."
+      },
+      {
+        "type": "fixed",
+        "en": "**Table:** hand-written game files with missing lists or broken buttons no longer crash the table.",
+        "de": "**Spieltisch:** Selbst geschriebene Spieldateien mit fehlenden Listen oder defekten Knöpfen stürzen nicht mehr ab."
+      },
+      {
+        "type": "fixed",
+        "en": "**Table:** a stack made by dropping cards on each other disappears when it is taken apart.",
+        "de": "**Spieltisch:** Ein Stapel aus aufeinandergelegten Karten verschwindet, wenn er abgebaut ist."
+      },
+      {
+        "type": "fixed",
+        "en": "**Game Table:** images missed because of a bad connection are loaded again within minutes.",
+        "de": "**Spieltisch:** Bilder, die wegen schlechter Verbindung fehlten, werden nach Minuten erneut geladen."
+      },
+      {
+        "type": "security",
+        "en": "**Melodiq:** phones in your room can only do on your companion server what their role allows.",
+        "de": "**Melodiq:** Handys im Raum können auf deinem Companion-Server nur noch, was ihre Rolle erlaubt."
+      },
+      {
+        "type": "security",
+        "en": "**Melodiq:** your phone guests no longer receive the key of your companion server when they connect.",
+        "de": "**Melodiq:** Gäste-Handys erhalten beim Verbinden nicht mehr den Schlüssel deines Companion-Servers."
+      },
+      {
+        "type": "security",
+        "en": "**Melodiq:** song lists and the queue no longer hand your companion server's key to guest phones.",
+        "de": "**Melodiq:** Songlisten und Warteschlange geben Gäste-Handys den Schlüssel deines Companion-Servers nicht mehr."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq:** favourites and playlists on the server are no longer lost after a crash while saving.",
+        "de": "**Melodiq:** Favoriten und Playlists auf dem Server gehen bei einem Absturz nicht mehr verloren."
+      },
+      {
+        "type": "fixed",
+        "en": "**Tabletop saves on the server:** they survive a crash while saving, and the list opens faster.",
+        "de": "**Spieltisch-Spielstände auf dem Server** überstehen Abstürze beim Speichern; die Liste öffnet schneller."
+      },
+      {
+        "type": "fixed",
+        "en": "**Song search online:** when USDB is down, Melodiq no longer sends you to the login settings.",
+        "de": "**Online-Songsuche:** Ist USDB nicht erreichbar, schickt dich Melodiq nicht mehr zum Login."
+      },
+      {
+        "type": "fixed",
+        "en": "Saving a table on the server under a taken name now says so in your language and proposes a free name.",
+        "de": "Ist ein Tischname auf dem Server vergeben, steht das jetzt in deiner Sprache da, mit einem freien Vorschlag."
+      },
+      {
+        "type": "fixed",
+        "en": "**Imposter words:** new and corrected words now reach your device, and German words match their categories.",
+        "de": "**Imposter-Wörter:** neue und korrigierte Wörter kommen jetzt an, und deutsche Wörter passen zu ihren Kategorien."
+      },
+      {
+        "type": "fixed",
+        "en": "**Storyteller:** closing the app while a turn is being saved no longer blocks the story for good.",
+        "de": "**Geschichtenschreiber:** Schließen beim Speichern eines Beitrags blockiert die Geschichte nicht mehr."
+      },
+      {
+        "type": "fixed",
+        "en": "**Draw pot:** after a lost connection, tapping again shows the same lot instead of drawing a second one.",
+        "de": "**Lostopf:** Nach einem Verbindungsabbruch zeigt erneutes Tippen dasselbe Los, statt ein zweites zu ziehen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Table:** a move made while somebody joins is no longer lost on the other devices.",
+        "de": "**Spieltisch:** Ein Zug, während jemand beitritt, geht auf den anderen Geräten nicht mehr verloren."
+      },
+      {
+        "type": "fixed",
+        "en": "**Table on the phone:** a move the host does not allow is no longer shown as if it had happened.",
+        "de": "**Tisch am Handy:** Ein nicht erlaubter Zug wird nicht mehr angezeigt, als wäre er passiert."
+      },
+      {
+        "type": "fixed",
+        "en": "**Table on the phone:** drawing in the board view puts the card into your own hand.",
+        "de": "**Tisch am Handy:** Ziehen in der Tischansicht legt die Karte in deine eigene Hand."
+      },
+      {
+        "type": "fixed",
+        "en": "**Table:** pieces dropped near the bottom of the shared table stay there instead of jumping into a hand.",
+        "de": "**Spieltisch:** Teile am unteren Rand des gemeinsamen Tischs bleiben liegen, statt in eine Hand zu springen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Table on TV:** a played card no longer leaves a copy lying over the table.",
+        "de": "**Tisch am TV:** Eine gespielte Karte lässt keine Kopie mehr auf dem Tisch liegen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Game Table:** games opened from a local folder keep their images after a restart and on phones.",
+        "de": "**Spieltisch:** Spiele aus einem lokalen Ordner behalten ihre Bilder nach Neustart und auf Handys."
+      },
+      {
+        "type": "fixed",
+        "en": "**Game Table:** if a game folder cannot be opened or a game not deleted, you now see why.",
+        "de": "**Spieltisch:** Lässt sich ein Spielordner nicht öffnen oder ein Spiel nicht löschen, steht nun da, warum."
+      },
+      {
+        "type": "fixed",
+        "en": "**Game Table:** a deleted game that you import again starts fresh instead of on its old table.",
+        "de": "**Spieltisch:** Ein gelöschtes und neu importiertes Spiel beginnt neu statt am alten Tisch."
+      },
+      {
+        "type": "fixed",
+        "en": "**Game Table:** the last move is kept when you leave the table right after it.",
+        "de": "**Spieltisch:** Der letzte Zug bleibt erhalten, wenn du den Tisch direkt danach verlässt."
+      },
+      {
+        "type": "fixed",
+        "en": "**Party room:** guests on the direct connection get back in after the host's server restarts.",
+        "de": "**Party-Raum:** Nach einem Neustart des Servers kommen Gäste über die Direktverbindung wieder rein."
+      },
+      {
+        "type": "fixed",
+        "en": "**Party room:** a short gap in the Wi-Fi no longer throws a directly connected guest out.",
+        "de": "**Party-Raum:** Ein kurzer WLAN-Aussetzer wirft direkt verbundene Gäste nicht mehr hinaus."
+      },
+      {
+        "type": "fixed",
+        "en": "**Party room:** a new party no longer starts with the players of the last one.",
+        "de": "**Party-Raum:** Eine neue Party beginnt nicht mehr mit den Spielern der letzten."
+      },
+      {
+        "type": "fixed",
+        "en": "**Play over days:** \"Your turn\" now reaches a friend who joined on their own device.",
+        "de": "**Über Tage spielen:** „Du bist dran“ kommt jetzt bei Mitspielern an, die auf ihrem eigenen Gerät beigetreten sind."
+      },
+      {
+        "type": "fixed",
+        "en": "**Stammtisch:** a running dice game goes on after the host's page was reloaded instead of starting over.",
+        "de": "**Stammtisch:** Ein laufendes Würfelspiel geht nach dem Neuladen beim Host weiter, statt neu zu beginnen."
+      },
+      {
+        "type": "fixed",
+        "en": "**GuessArt:** words with a space or hyphen can be guessed after the second hint.",
+        "de": "**GuessArt:** Wörter mit Leerzeichen oder Bindestrich sind auch nach dem zweiten Hinweis erratbar."
+      },
+      {
+        "type": "fixed",
+        "en": "**Drawing Telephone:** \"New game\" no longer deals an album to players who left the room.",
+        "de": "**Zeichen-Stille-Post:** „Neues Spiel“ gibt Spielern, die den Raum verlassen haben, kein Album mehr."
+      },
+      {
+        "type": "fixed",
+        "en": "**GuessArt over days:** a game no longer gets stuck when two phones entered the right word.",
+        "de": "**GuessArt über Tage:** Kein Hänger mehr, wenn zwei Handys das richtige Wort eingegeben haben."
+      },
+      {
+        "type": "fixed",
+        "en": "**Drawing:** strokes no longer lag more and more as a drawing gets detailed (GuessArt, Drawing Telephone).",
+        "de": "**Zeichnen:** Striche hängen bei detailreichen Bildern nicht mehr hinterher (GuessArt, Zeichen-Stille-Post)."
+      },
+      {
+        "type": "fixed",
+        "en": "**GuessArt:** a guess that could not be sent can be sent again.",
+        "de": "**GuessArt:** Ein Tipp, der nicht gesendet werden konnte, lässt sich noch einmal senden."
+      },
+      {
+        "type": "fixed",
+        "en": "**GuessArt:** a renamed player shows the new name as guesser on every phone.",
+        "de": "**GuessArt:** Umbenannte Spieler heißen auch als Ratende auf jedem Handy richtig."
+      },
+      {
+        "type": "fixed",
+        "en": "**GuessArt:** the word and its hints stay in your app language after you join a game.",
+        "de": "**GuessArt:** Wort und Hinweise bleiben nach dem Beitritt in der Sprache deiner App."
+      },
+      {
+        "type": "fixed",
+        "en": "**GuessArt:** new words from app updates now also arrive when you changed the word catalogue.",
+        "de": "**GuessArt:** Neue Wörter aus App-Updates kommen jetzt auch an, wenn du den Wortkatalog geändert hast."
+      },
+      {
+        "type": "fixed",
+        "en": "**Draw pot:** the “draws per person” field can be cleared and typed anew.",
+        "de": "**Lostopf:** Das Feld „Ziehungen pro Person“ lässt sich leeren und neu ausfüllen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Table:** hand counts and supplies in the player overview no longer include the neighbour's.",
+        "de": "**Spieltisch:** Handkarten und Vorrat in der Übersicht zählen nicht mehr die des Nachbarn mit."
+      },
+      {
+        "type": "fixed",
+        "en": "**Table:** pieces no longer snap into a grid that begins at the edge of the board when dropped outside it.",
+        "de": "**Spieltisch:** Teile rasten nicht mehr in ein Raster am Brettrand ein, wenn sie daneben landen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Darts:** a bullseye shows as “Bullseye” instead of “DBullseye”.",
+        "de": "**Darts:** Ein Bullseye wird als „Bullseye“ angezeigt statt „DBullseye“."
+      },
+      {
+        "type": "fixed",
+        "en": "**Library sharing:** the server now names the address other devices in your Wi-Fi can reach.",
+        "de": "**Bibliothek teilen:** Der Server nennt jetzt die Adresse, die andere Geräte im WLAN erreichen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Party room:** a phone that briefly lost its direct link to the host shows the current table once it is back.",
+        "de": "**Party-Raum:** Ein Handy, dessen Direktverbindung kurz weg war, zeigt danach sofort den aktuellen Tisch."
+      },
+      {
+        "type": "fixed",
+        "en": "**GuessArt:** without internet, the success message appears right after the correct guess.",
+        "de": "**GuessArt:** Ohne Internet erscheint die Erfolgsmeldung sofort nach dem richtigen Tipp."
+      },
+      {
+        "type": "fixed",
+        "en": "Melodiq, Melodiq Notes and Game Table now also report companion server errors in your language.",
+        "de": "Auch Melodiq, Melodiq Notes und der Spieltisch melden Fehler des Companion-Servers jetzt in deiner Sprache."
+      },
+      {
+        "type": "fixed",
+        "en": "**Werewolf:** the rules can be opened from the header when you play on one device.",
+        "de": "**Werwolf:** Die Regeln lassen sich beim Spiel auf einem Gerät über die Kopfzeile öffnen."
+      },
+      {
+        "type": "fixed",
+        "en": "**Werewolf:** the last wolf, the White Werewolf, can kill the Village Mattress when she sleeps at its place.",
+        "de": "**Werwolf:** Der Weiße Werwolf kann als letzter Wolf die Dorfmatratze töten, wenn sie bei ihm schläft."
+      },
+      {
+        "type": "security",
+        "en": "**Melodiq:** a TV that joins your party no longer receives the key of your companion server.",
+        "de": "**Melodiq:** Ein Fernseher in deiner Party erhält den Schlüssel deines Companion-Servers nicht mehr."
+      },
+      {
+        "type": "fixed",
+        "en": "**Free table:** phones show the current table again after the host device briefly lost its direct link to them.",
+        "de": "**Freier Tisch:** Handys zeigen wieder den aktuellen Tisch, wenn die Direktverbindung des Hosts kurz weg war."
+      },
+      {
+        "type": "fixed",
+        "en": "**GuessArt and Storyteller:** the next player is now notified even if you made your move without internet.",
+        "de": "**GuessArt und Storyteller:** Der nächste Spieler wird jetzt auch nach einem Zug ohne Internet benachrichtigt."
+      },
+      {
+        "type": "fixed",
+        "en": "**Party room:** in games with hidden cards or roles, a move made just as the backup device takes over now counts.",
+        "de": "**Party-Raum:** Bei Spielen mit verdeckten Karten oder Rollen zählt ein Zug auch, wenn das Ersatzgerät übernimmt."
+      },
+      {
+        "type": "fixed",
+        "en": "Phones that lose the host while they are still joining try the next way to it at once.",
+        "de": "Handys, die beim Beitreten den Gastgeber verlieren, versuchen sofort den nächsten Weg zu ihm."
+      },
+      {
+        "type": "fixed",
+        "en": "Melodiq Notes now says when the server no longer has the recording of a song you align.",
+        "de": "Melodiq Notes sagt jetzt, wenn die Aufnahme eines Songs beim Ausrichten auf dem Server fehlt."
+      },
+      {
+        "type": "fixed",
+        "en": "**Werewolf:** the rules in a party room now describe playing on your own phones instead of passing one device around.",
+        "de": "**Werwolf:** Die Regeln im Party-Raum beschreiben jetzt das Spiel auf den eigenen Handys statt auf einem Gerät."
+      },
+      {
+        "type": "fixed",
+        "en": "**Melodiq keeps your score when you skip the end:** press \"Next\" after the last note and it counts.",
+        "de": "**Melodiq behält deine Punkte:** Tippst du nach der letzten Note auf „Weiter“, zählen sie."
+      },
+      {
+        "type": "added",
+        "en": "**Microphone off in Melodiq:** a phone that sings along can stop at any time.",
+        "de": "**Mikrofon aus in Melodiq:** Ein Handy, das mitsingt, kann jederzeit aufhören."
+      },
+      {
+        "type": "fixed",
+        "en": "Turn notifications through the ntfy app now also arrive when the game's name has emojis or special letters.",
+        "de": "Zug-Hinweise über die ntfy-App kommen jetzt auch an, wenn der Name des Spiels Emojis oder Umlaute enthält."
+      },
+      {
+        "type": "added",
+        "en": "**Played tonight:** the party room lists the songs and your own games of the evening.",
+        "de": "**Heute gespielt:** Der Party-Raum listet die Songs und eigenen Spiele des Abends auf."
+      },
+      {
+        "type": "changed",
+        "en": "**One list of players:** names you enter are there in every game on this device.",
+        "de": "**Eine Spielerliste:** Eingegebene Namen stehen in allen Spielen auf diesem Gerät bereit."
+      }
+    ]
+  },
+  {
     "version": "1.5.0",
     "date": "2026-12-21",
     "items": [

@@ -1,1 +1,0 @@
-- **Werewolf** (#1384): a hunter who is voted out takes the last shot before the werewolves win by numbers; hitting the last werewolf wins the game for the village.
