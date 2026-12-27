@@ -24,7 +24,7 @@ export interface DownloadJobRequest {
  * Folder and file base name of an indexed song, or null when its folder is not in a library
  * directory. A song without `.txt` (#568) uses its folder name; the download then writes the `.txt`.
  */
-export function songFolderTarget(
+function songFolderTarget(
   song: Pick<Song, 'txtPath'> & Partial<Pick<Song, 'folder'>>,
   allowedDirs?: string[],
 ): { targetDir: string; safeName: string } | null {
