@@ -17,8 +17,9 @@ import {
 export const hasPairedServer = (): boolean => isHelperActive() && getHelperToken() !== '';
 
 /**
- * Another device in the room wrote the address, and yt-dlp fetches whatever it is given, also
- * hosts in the own network. So only YouTube addresses are passed on.
+ * Another device in the room wrote the address. The server takes YouTube videos only (#2192), but
+ * an older one fetches whatever it is given, also from hosts in the own network. So only YouTube
+ * addresses are passed on.
  */
 export function isFetchableVideoUrl(url: string): boolean {
   try {

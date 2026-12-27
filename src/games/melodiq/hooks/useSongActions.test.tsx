@@ -109,6 +109,15 @@ describe('useSongActions: change video (#1299)', () => {
     log.mockRestore();
   });
 
+  it('names the reason of the server for a link it does not accept (#2192)', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(melodiqFetch).mockRejectedValue(new CompanionRequestError(400, 'Not a video'));
+    render([]);
+    await act(() => actions.handleChangeVideoUrl('https://vimeo.com/1', true));
+    expect(setFeedbackMessage).toHaveBeenCalledWith('server.error.rejected (Not a video)');
+    log.mockRestore();
+  });
+
   it('a video download of the song does not hide its running separation', () => {
     render([job({ videoMode: 'mp4' }), job({ jobId: 's', type: 'separate' })]);
     expect(actions.isSeparating).toBe(true);
