@@ -120,10 +120,7 @@ export const GameSetup: React.FC<GameSetupProps> = ({
         <RoleEditor
           customRoles={customRoles}
           defaultRoles={DEFAULT_ROLES}
-          onSaveRoles={(roles) => {
-            onSaveCustomRoles(roles);
-            setIsEditorOpen(false);
-          }}
+          onSaveRoles={onSaveCustomRoles}
           onClose={() => setIsEditorOpen(false)}
         />
       </Dialog>

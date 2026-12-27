@@ -17,12 +17,13 @@ import {
 import DeleteIcon from '@mui/icons-material/DeleteRounded';
 import EditIcon from '@mui/icons-material/EditRounded';
 import AddIcon from '@mui/icons-material/AddRounded';
-import SaveIcon from '@mui/icons-material/SaveRounded';
 import CloseIcon from '@mui/icons-material/CloseRounded';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMoreRounded';
 import RestartAltIcon from '@mui/icons-material/RestartAltRounded';
 import { useTranslation } from 'react-i18next';
 import { generateUUID } from '../../../lib/uuid';
+import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
+import { isModifiedRole, listEditableRoles, withSavedRole } from '../logic/roleEdits';
 import type { RoleDefinition } from '../logic/types';
 import { RoleEditDialog } from './RoleEditDialog';
 import { RoleIcon } from './RoleIcon';
@@ -30,6 +31,7 @@ import { RoleIcon } from './RoleIcon';
 interface RoleEditorProps {
   customRoles: RoleDefinition[];
   defaultRoles?: RoleDefinition[];
+  /** Called with every change: a saved, deleted or reset role takes effect at once. */
   onSaveRoles: (roles: RoleDefinition[]) => void;
   onClose: () => void;
 }
@@ -41,21 +43,11 @@ export const RoleEditor: React.FC<RoleEditorProps> = ({
   onClose,
 }) => {
   const { t } = useTranslation();
-  const [roles, setRoles] = useState<RoleDefinition[]>(() => {
-    const merged = [...defaultRoles];
-    customRoles.forEach((custom) => {
-      const index = merged.findIndex((r) => r.id === custom.id);
-      if (index > -1) {
-        merged[index] = { ...custom, isCustom: false };
-      } else {
-        merged.push({ ...custom, isCustom: true });
-      }
-    });
-    return merged;
-  });
-
+  const roles = listEditableRoles(defaultRoles, customRoles);
   const [editingRole, setEditingRole] = useState<RoleDefinition | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  /** The custom role to delete or the built-in role to reset, once confirmed. */
+  const [removingRole, setRemovingRole] = useState<RoleDefinition | null>(null);
 
   const handleAddRole = () => {
     setEditingRole({
@@ -75,51 +67,28 @@ export const RoleEditor: React.FC<RoleEditorProps> = ({
     setIsDialogOpen(true);
   };
 
-  const handleDeleteRole = (id: string, isDefault: boolean) => {
-    if (isDefault) {
-      const originalDefault = defaultRoles.find((r) => r.id === id);
-      if (originalDefault) {
-        setRoles((prev) => prev.map((r) => (r.id === id ? originalDefault : r)));
-      }
-    } else {
-      setRoles((prev) => prev.filter((r) => r.id !== id));
-    }
-  };
-
   const handleSaveRole = (updatedRole: RoleDefinition) => {
-    setRoles((prev) => {
-      const index = prev.findIndex((r) => r.id === updatedRole.id);
-      if (index > -1) {
-        const newRoles = [...prev];
-        newRoles[index] = updatedRole;
-        return newRoles;
-      }
-      return [...prev, updatedRole];
-    });
+    onSaveRoles(withSavedRole(defaultRoles, customRoles, updatedRole));
     setIsDialogOpen(false);
     setEditingRole(null);
   };
 
-  const handleSaveAll = () => {
-    const rolesToSave = roles.filter((role) => {
-      const defaultDef = defaultRoles.find((d) => d.id === role.id);
-      if (!defaultDef) return true;
-      return JSON.stringify(role) !== JSON.stringify(defaultDef);
-    });
-
-    onSaveRoles(rolesToSave);
+  const handleRemoveRole = () => {
+    onSaveRoles(customRoles.filter((r) => r.id !== removingRole?.id));
+    setRemovingRole(null);
   };
+
+  const displayNameOf = (role: RoleDefinition) =>
+    role.isCustom ? role.name : t(`games.werewolf.roles.${role.id}`, role.name);
 
   const customRolesList = roles.filter((r) => r.isCustom);
   const standardRolesList = roles.filter((r) => !r.isCustom);
 
   const renderRoleItem = (role: RoleDefinition) => {
-    const isDefaultId = defaultRoles.some((d) => d.id === role.id);
-    const defaultDef = defaultRoles.find((d) => d.id === role.id);
-    const isModified =
-      isDefaultId && defaultDef && JSON.stringify(role) !== JSON.stringify(defaultDef);
+    const isDefaultId = !role.isCustom;
+    const isModified = isModifiedRole(role, defaultRoles);
 
-    const displayName = isDefaultId ? t(`games.werewolf.roles.${role.id}`, role.name) : role.name;
+    const displayName = displayNameOf(role);
     const displayDescription = isDefaultId
       ? t(`games.werewolf.role_descriptions.${role.id}`, role.description)
       : role.description;
@@ -154,16 +123,18 @@ export const RoleEditor: React.FC<RoleEditorProps> = ({
               <EditIcon />
             </IconButton>
           </Tooltip>
-          <Tooltip title={removeLabel}>
-            <IconButton
-              edge="end"
-              onClick={() => handleDeleteRole(role.id, isDefaultId)}
-              color={isDefaultId ? 'default' : 'error'}
-              aria-label={removeLabel}
-            >
-              {isDefaultId ? <RestartAltIcon /> : <DeleteIcon />}
-            </IconButton>
-          </Tooltip>
+          {(!isDefaultId || isModified) && (
+            <Tooltip title={removeLabel}>
+              <IconButton
+                edge="end"
+                onClick={() => setRemovingRole(role)}
+                color={isDefaultId ? 'default' : 'error'}
+                aria-label={removeLabel}
+              >
+                {isDefaultId ? <RestartAltIcon /> : <DeleteIcon />}
+              </IconButton>
+            </Tooltip>
+          )}
         </Box>
       </ListItem>
     );
@@ -171,7 +142,7 @@ export const RoleEditor: React.FC<RoleEditorProps> = ({
 
   return (
     <Box p={2}>
-      {/* Dialog title bar: close X (discards changes), title, add role */}
+      {/* Dialog title bar: close X (every change is already stored), title, add role */}
       <Box display="flex" alignItems="center" gap={1} mb={2}>
         <IconButton edge="start" onClick={onClose} aria-label={t('common.close')}>
           <CloseIcon />
@@ -206,18 +177,6 @@ export const RoleEditor: React.FC<RoleEditorProps> = ({
         </Accordion>
       </Box>
 
-      <Box mt={3} display="flex" justifyContent="flex-end" gap={2}>
-        <Button onClick={onClose}>{t('common.cancel')}</Button>
-        <Button
-          variant="contained"
-          color="primary"
-          startIcon={<SaveIcon />}
-          onClick={handleSaveAll}
-        >
-          {t('common.save_all')}
-        </Button>
-      </Box>
-
       <RoleEditDialog
         open={isDialogOpen}
         editingRole={editingRole}
@@ -226,6 +185,21 @@ export const RoleEditor: React.FC<RoleEditorProps> = ({
         onClose={() => setIsDialogOpen(false)}
         onSave={handleSaveRole}
       />
+
+      {removingRole && (
+        <ConfirmDialog
+          open
+          title={t(`games.werewolf.ui.editor.${removingRole.isCustom ? 'delete' : 'reset'}_role`)}
+          message={t(
+            `games.werewolf.ui.editor.${removingRole.isCustom ? 'delete' : 'reset'}_role_confirm`,
+            { name: displayNameOf(removingRole) },
+          )}
+          confirmText={removingRole.isCustom ? t('common.delete') : t('common.reset')}
+          confirmColor="error"
+          onConfirm={handleRemoveRole}
+          onCancel={() => setRemovingRole(null)}
+        />
+      )}
     </Box>
   );
 };
