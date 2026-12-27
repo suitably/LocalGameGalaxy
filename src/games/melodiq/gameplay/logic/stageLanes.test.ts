@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { computeGridLayout, isPhoneScreen, laneScope, playersInScope } from './stageLanes';
+import {
+  computeGridLayout,
+  isLaneRule,
+  isPhoneScreen,
+  laneScope,
+  playersInScope,
+} from './stageLanes';
 
 const base = { isClient: false, isPhone: false, hasTv: false, isMirror: false };
 const player = (id: string, deviceId: string, isRemote: boolean) => ({
@@ -83,4 +89,17 @@ describe('computeGridLayout', () => {
   it('puts the remainder in the last row', () => {
     expect(computeGridLayout(3)).toEqual({ rows: [2, 1], columnWidthPercent: 50 });
   });
+});
+
+describe('isLaneRule', () => {
+  it.each(['1', '1.2', '2-2', '1.1.1', 'auto', '0'])('accepts %j', (rule) => {
+    expect(isLaneRule(rule)).toBe(true);
+  });
+
+  it.each(['1fr 1fr', '1fr \n 1fr', '1.', '.2', '1,2', '1.0', '0.0', '-1', 'x-y', ' ', ''])(
+    'rejects %j',
+    (rule) => {
+      expect(isLaneRule(rule)).toBe(false);
+    },
+  );
 });
