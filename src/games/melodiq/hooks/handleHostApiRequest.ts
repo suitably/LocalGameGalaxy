@@ -6,6 +6,7 @@ import { withoutCompanionKeys } from '../logic/phoneSafeData';
 import { CompanionRequestError } from '../../../lib/companion/companionRequest';
 import { PHONE_REQUEST_REFUSED, phoneApiRequest } from '../logic/phoneApiPolicy';
 import { isHelperActive } from '../../../lib/companion/companionSettings';
+import { isDeviceSongHost } from '../../../lib/deviceSongs';
 
 /** The part of the host manager this handler uses. */
 interface ApiResponseSink {
@@ -29,6 +30,9 @@ interface HostApiRequestOptions {
   songs: SongMeta[];
   getSongById: (id: string) => Promise<Song | undefined>;
 }
+
+/** A server, or the Android app in its place, can answer what the page itself does not know. */
+const hasSongBackend = () => isHelperActive() || isDeviceSongHost();
 
 export async function handleHostApiRequest({
   manager,
@@ -72,7 +76,7 @@ export async function handleHostApiRequest({
             video: typeof s.video === 'string' ? s.video : undefined,
           };
         });
-      } else if (isHelperActive()) {
+      } else if (hasSongBackend()) {
         try {
           resData = await melodiqFetchDirect(request.path, request.options);
         } catch {
@@ -112,7 +116,7 @@ export async function handleHostApiRequest({
       }
     }
 
-    if (!resData && isHelperActive()) {
+    if (!resData && hasSongBackend()) {
       try {
         resData = await melodiqFetchDirect(request.path, request.options);
       } catch (e) {

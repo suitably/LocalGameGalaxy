@@ -3,14 +3,15 @@ import { mergeLibraries, toLocalSongMeta } from './localSongMeta';
 import { type LocalSong } from './localLibraryProvider';
 
 describe('localSongMeta', () => {
-  it('keeps the album of a local song', () => {
+  it.each(['local', 'device'] as const)('keeps the album and source of a %s song', (source) => {
     const meta = toLocalSongMeta({
       id: 'l1',
+      source,
       title: 'T',
       artist: 'A',
       album: 'Best Of',
     } as LocalSong);
-    expect(meta).toMatchObject({ id: 'l1', source: 'local', album: 'Best Of' });
+    expect(meta).toMatchObject({ id: 'l1', source, album: 'Best Of' });
   });
 
   it('prefers local songs over server songs with the same id', () => {

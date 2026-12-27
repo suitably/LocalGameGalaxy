@@ -4,11 +4,13 @@ import { type SongMeta } from '../db';
 import { type useSearchFilters } from '../hooks/useSearchFilters';
 import { MelodiqSearchBar } from './MelodiqSearchBar';
 import { LibraryEmptyState } from './LibraryEmptyState';
+import { DeviceUsdbDialog } from './DeviceUsdbDialog';
 import { OnlineSongsView } from './OnlineSongsView';
 import { LocalSongsView } from './LocalSongsView';
 import { MINI_PLAYER_OFFSET } from './miniPlayerLayout';
 import { LibraryTabs } from './library/LibraryTabs';
 import { SongLibraryView } from './library/SongLibraryView';
+import { isDeviceSongHost } from '../../../lib/deviceSongs';
 import { type LibraryTab } from '../../../modules/song-library';
 import { DataFolderWarning } from '../../../components/connection/DataFolderWarning';
 
@@ -102,10 +104,16 @@ export const MelodiqHomeView: React.FC<MelodiqHomeViewProps> = ({
           isOnlineSearch={isOnlineSearch}
           refreshSongs={refreshSongs}
           isClient={isClient}
+          onSearchOnline={() => searchFilterState.setIsOnlineSearch(true)}
         />
       )}
 
-      {isOnlineSearch && canDownload && !isClient && (
+      <DeviceUsdbDialog
+        open={searchFilterState.needsUsdbSignIn}
+        onClose={searchFilterState.closeUsdbSignIn}
+      />
+
+      {isOnlineSearch && canDownload && !isClient && !isDeviceSongHost() && (
         <Box sx={{ px: { xs: 1, sm: 2 }, flexShrink: 0 }}>
           <DataFolderWarning kinds={['download']} />
         </Box>

@@ -1,10 +1,12 @@
 import React from 'react';
 import { alpha, Box, Typography, Button, Alert, CircularProgress } from '@mui/material';
 import FolderOpenIcon from '@mui/icons-material/FolderOpenRounded';
+import PublicIcon from '@mui/icons-material/PublicRounded';
 import LockOpenIcon from '@mui/icons-material/LockOpenRounded';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useSongs } from '../hooks/useSongsCore';
+import { isDeviceSongHost } from '../../../lib/deviceSongs';
 import { settingsPath } from '../../../lib/settingsRoutes';
 
 interface LibraryEmptyStateProps {
@@ -14,6 +16,8 @@ interface LibraryEmptyStateProps {
   isOnlineSearch: boolean;
   refreshSongs: () => void;
   isClient?: boolean;
+  /** Offered where the page has an online search. */
+  onSearchOnline?: () => void;
 }
 
 const EmptyPanel: React.FC<{ wide?: boolean; children: React.ReactNode }> = ({
@@ -53,6 +57,7 @@ export const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({
   isOnlineSearch,
   refreshSongs,
   isClient,
+  onSearchOnline,
 }) => {
   const { t } = useTranslation();
   const { localLibrary } = useSongs();
@@ -166,6 +171,27 @@ export const LibraryEmptyState: React.FC<LibraryEmptyStateProps> = ({
           </Button>
           <RetryButton onClick={refreshSongs} />
         </Box>
+      </EmptyPanel>
+    );
+  }
+
+  if (songsLength === 0 && !isOnlineSearch && isDeviceSongHost()) {
+    return (
+      <EmptyPanel wide={false}>
+        <Typography variant="h5">{t('melodiq.device_songs.empty_title')}</Typography>
+        <Typography sx={{ mt: 1, mb: 3, color: 'text.secondary' }}>
+          {t('melodiq.device_songs.empty_desc')}
+        </Typography>
+        {onSearchOnline && (
+          <Button
+            variant="contained"
+            startIcon={<PublicIcon />}
+            onClick={onSearchOnline}
+            sx={{ borderRadius: 999, px: 3, py: 1 }}
+          >
+            {t('melodiq.search_online')}
+          </Button>
+        )}
       </EmptyPanel>
     );
   }

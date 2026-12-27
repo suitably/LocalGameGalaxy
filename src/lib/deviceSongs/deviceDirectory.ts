@@ -20,6 +20,18 @@ const TYPES: Record<string, string> = {
   txt: 'text/plain',
 };
 
+/** Where the page finds the file behind a handle, and when it was written. */
+interface StoredFileAddress {
+  url: string;
+  modified: number;
+}
+
+const addresses = new WeakMap<FileSystemFileHandle, StoredFileAddress>();
+
+/** Address of a handle from `openDeviceDirectory`; it stays valid, unlike a Blob URL. */
+export const storedFileAddress = (handle: FileSystemFileHandle): StoredFileAddress | undefined =>
+  addresses.get(handle);
+
 function fileHandle(name: string, url: string, modified: number): FileSystemFileHandle {
   const getFile = async (): Promise<File> => {
     const res = await fetch(url);
@@ -27,7 +39,9 @@ function fileHandle(name: string, url: string, modified: number): FileSystemFile
     const type = TYPES[name.split('.').pop()?.toLowerCase() ?? ''];
     return new File([await res.arrayBuffer()], name, { type, lastModified: modified });
   };
-  return { kind: 'file', name, getFile } as Partial<FileSystemFileHandle> as FileSystemFileHandle;
+  const handle: Partial<FileSystemFileHandle> = { kind: 'file', name, getFile };
+  addresses.set(handle as FileSystemFileHandle, { url, modified });
+  return handle as FileSystemFileHandle;
 }
 
 type Entry = FileSystemDirectoryHandle | FileSystemFileHandle;
