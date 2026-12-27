@@ -6,10 +6,11 @@ import {
   getDownloadJobsList,
   getDownloadJob,
   clearDownloadJobs,
-  type DownloadJobRequest,
 } from '../services/queueManager';
-import { NO_VIDEO_URL, hasRefusedVideoUrl } from '../services/videoUrl';
+import type { DownloadJobRequest } from '../services/downloadRequest';
+import { SONG_EXISTS } from '../services/existingSong';
 import { ensureYtDlp, isYtDlpInstalled, spawnYtDlp, YtDlpMissingError } from '../services/ytdlp';
+import { hasPermission } from '../../../core/auth';
 import { readJsonObjectList } from '../../../utils/body';
 import { clampInt } from '../../../utils/helpers';
 import type { HonoEnv } from '../../../core/types';
@@ -81,7 +82,8 @@ usdbRouter.get('/api/usdb/search', async (c) => {
   }
 });
 
-// POST /api/usdb/download — Start download job
+// POST /api/usdb/download — Start download jobs; any key, but a download that would change a song
+// that is there already takes the right to edit songs (#2227)
 usdbRouter.post('/api/usdb/download', async (c) => {
   try {
     const mayInstallTools = c.get('isMasterToken') === true;
@@ -89,12 +91,11 @@ usdbRouter.post('/api/usdb/download', async (c) => {
       return c.json({ error: new YtDlpMissingError().message }, 503);
     }
     const requests = await readJsonObjectList<DownloadJobRequest>(c);
-    const jobIds = addDownloadJobs(requests, mayInstallTools);
-    const refused = requests
-      .filter(hasRefusedVideoUrl)
-      .map(({ artist, title }) => ({ artist, title, error: NO_VIDEO_URL }));
+    const mayEditSongs = hasPermission(c, 'allowSongEditing');
+    const { jobIds, refused } = addDownloadJobs(requests, { mayInstallTools, mayEditSongs });
     if (jobIds.length === 0) {
-      return c.json({ error: refused[0]?.error ?? 'No valid jobs provided' }, 400);
+      const error = refused[0]?.error ?? 'No valid jobs provided';
+      return c.json({ error }, error === SONG_EXISTS ? 403 : 400);
     }
     return c.json({ jobIds, ...(refused.length > 0 ? { refused } : {}) });
   } catch (e: unknown) {

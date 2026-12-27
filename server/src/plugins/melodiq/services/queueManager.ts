@@ -1,7 +1,9 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { cancelDownloadJob, enqueueDownloadJobs } from './download';
+import { resolveDownloadRequest, type DownloadJobRequest } from './downloadRequest';
 import { removePartialDownloads } from './downloadTarget';
+import { SONG_EXISTS, changesSongWithoutRight, forSongOfFolder } from './existingSong';
 import { OUTSIDE_LIBRARY, allowedDownloadJob, allowedSeparatorJob } from './jobFolders';
 import {
   cancelSeparatorJob,
@@ -22,60 +24,7 @@ import {
 import { getSongCache } from './scanner';
 import { findSongById } from './songIds';
 import { NO_VIDEO_URL, hasRefusedVideoUrl, youTubeVideoUrl } from './videoUrl';
-import { resolveSecurePath } from '../../../utils/helpers';
-import type { DownloadJob, SeparatorJob, Song } from '../../../core/types';
-
-export interface DownloadJobRequest {
-  usdbId?: string | null;
-  artist: string;
-  title: string;
-  videoMode?: 'mp4' | 'stream' | 'none';
-  youtubeUrl?: string | null;
-  targetDir?: string | null;
-  safeName?: string | null;
-  skipAudio?: boolean;
-  audioFile?: string | null;
-  /** Download into this indexed song's folder (wins over targetDir/safeName; artist/title default to the song's). */
-  songId?: string | null;
-  /** `false` skips auto vocal separation even when it is on (Melodiq Notes downloads, #941). */
-  autoSeparate?: boolean;
-}
-
-/**
- * Folder and file base name of an indexed song, or null when its folder is not in a library
- * directory. A song without `.txt` (#568) uses its folder name; the download then writes the `.txt`.
- */
-export function songFolderTarget(
-  song: Pick<Song, 'txtPath'> & Partial<Pick<Song, 'folder'>>,
-  allowedDirs?: string[],
-): { targetDir: string; safeName: string } | null {
-  const folder = song.txtPath ? path.dirname(song.txtPath) : song.folder;
-  if (!folder) return null;
-  const targetDir = resolveSecurePath(folder, allowedDirs);
-  if (!targetDir) return null;
-  const safeName = song.txtPath
-    ? path.basename(song.txtPath).replace(/\.txt$/i, '')
-    : path.basename(targetDir);
-  return { targetDir, safeName };
-}
-
-/** The request with an existing song's folder filled in; null for an unknown or inaccessible song. */
-export function resolveDownloadRequest(
-  req: DownloadJobRequest,
-  songs: (Pick<Song, 'id' | 'txtPath' | 'artist' | 'title'> & Partial<Pick<Song, 'folder'>>)[],
-  allowedDirs?: string[],
-): DownloadJobRequest | null {
-  if (!req.songId) return req;
-  const song = songs.find((s) => s.id === req.songId);
-  const target = song ? songFolderTarget(song, allowedDirs) : null;
-  if (!song || !target) return null;
-  return {
-    ...req,
-    ...target,
-    artist: req.artist || song.artist,
-    title: req.title || song.title,
-  };
-}
+import type { DownloadJob, SeparatorJob } from '../../../core/types';
 
 export interface SeparatorJobRequest {
   songId?: string;
@@ -87,15 +36,30 @@ export interface SeparatorJobRequest {
   type?: 'separate' | 'full-sync';
 }
 
-/** `mayInstallTools`: the caller may install programs on the host, here a missing yt-dlp. */
+/** What the caller of `addDownloadJobs` may do; nothing without it. */
+export type DownloadRights = Pick<DownloadJob, 'mayInstallTools' | 'mayEditSongs'>;
+
+export interface QueuedDownloads {
+  jobIds: string[];
+  /** Requests that were understood but not allowed, with the reason; malformed ones are skipped. */
+  refused: { artist: string; title: string; error: string }[];
+}
+
 export function addDownloadJobs(
   requests: DownloadJobRequest[] | DownloadJobRequest,
-  mayInstallTools = false,
-): string[] {
+  { mayInstallTools = false, mayEditSongs = false }: DownloadRights = {},
+): QueuedDownloads {
   const list = Array.isArray(requests) ? requests : [requests];
   const jobs: DownloadJob[] = [];
+  const refused: QueuedDownloads['refused'] = [];
+  const refuse = ({ artist, title }: DownloadJobRequest, error: string) =>
+    refused.push({ artist, title, error });
 
   for (const rawItem of list) {
+    if (hasRefusedVideoUrl(rawItem)) {
+      refuse(rawItem, NO_VIDEO_URL);
+      continue;
+    }
     const reqItem = resolveDownloadRequest(rawItem, getSongCache());
     if (!reqItem) continue;
     const {
@@ -112,7 +76,6 @@ export function addDownloadJobs(
       autoSeparate,
     } = reqItem;
     if (!artist || !title) continue;
-    if (hasRefusedVideoUrl(reqItem)) continue;
     const mode = videoMode && ['mp4', 'stream', 'none'].includes(videoMode) ? videoMode : 'none';
     const jobId = crypto.randomBytes(8).toString('hex');
     const job = allowedDownloadJob({
@@ -129,15 +92,18 @@ export function addDownloadJobs(
       songId: songId || null,
       autoSeparate: autoSeparate !== false,
       mayInstallTools,
+      mayEditSongs,
       status: 'pending',
       progress: 0,
       log: [],
       error: null,
     });
-    if (job) jobs.push(job);
+    if (!job) continue;
+    if (changesSongWithoutRight(job)) refuse(rawItem, SONG_EXISTS);
+    else jobs.push(forSongOfFolder(job, getSongCache()));
   }
   enqueueDownloadJobs(jobs);
-  return jobs.map((j) => j.jobId);
+  return { jobIds: jobs.map((j) => j.jobId), refused };
 }
 
 export function getDownloadJobsList() {

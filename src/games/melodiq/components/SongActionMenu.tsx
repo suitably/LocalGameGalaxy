@@ -52,7 +52,8 @@ interface SongActionMenuProps {
   /** Favourite toggle (#636); none hides the entry. */
   isFavorite?: boolean;
   onToggleFavorite?: () => void;
-  onChangeVideo: () => void;
+  /** None hides the entry: the server key may not change songs (#2227). */
+  onChangeVideo?: () => void;
   onSeparateVocals: () => void;
   onFullSync: () => void;
   onDelete: () => void;
@@ -177,15 +178,17 @@ export const SongActionMenu: React.FC<SongActionMenuProps> = (props) => {
           {isAdmin && props.songSource !== 'local' && <Divider />}
           {isAdmin && !isOnThisDevice({ source: props.songSource }) && (
             <>
-              <ListItemButton onClick={props.onChangeVideo}>
-                <ListItemIcon>
-                  <VideoLibraryIcon />
-                </ListItemIcon>
-                <ListItemText
-                  primary={t('melodiq.change_video_title')}
-                  secondary={t('melodiq.change_video_desc')}
-                />
-              </ListItemButton>
+              {props.onChangeVideo && (
+                <ListItemButton onClick={props.onChangeVideo}>
+                  <ListItemIcon>
+                    <VideoLibraryIcon />
+                  </ListItemIcon>
+                  <ListItemText
+                    primary={t('melodiq.change_video_title')}
+                    secondary={t('melodiq.change_video_desc')}
+                  />
+                </ListItemButton>
+              )}
               <ListItemButton onClick={props.onSeparateVocals} disabled={isSeparating || isSyncing}>
                 <ListItemIcon>
                   <MicIcon color={failure ? 'error' : hasVocals ? 'action' : 'primary'} />

@@ -10,7 +10,7 @@ test('Song download into an existing song folder (#486)', async (t) => {
   const {
     resolveDownloadRequest,
     songFolderTarget,
-  } = require('../dist/plugins/melodiq/services/queueManager.js');
+  } = require('../dist/plugins/melodiq/services/downloadRequest.js');
   const { videoHeader } = require('../dist/plugins/melodiq/services/ultrastarTxt.js');
 
   const library = fs.mkdtempSync(path.join(os.tmpdir(), 'melodiq-download-'));
@@ -41,12 +41,12 @@ test('Song download into an existing song folder (#486)', async (t) => {
     assert.strictEqual(songFolderTarget(song, [path.join(os.tmpdir(), 'elsewhere')]), null);
   });
 
-  await t.test('a request with songId downloads into that folder; artist/title default', () => {
+  await t.test('a request with songId downloads into that folder, under its own name', () => {
     const req = resolveDownloadRequest(
       {
         songId: 'abc',
-        artist: '',
-        title: '',
+        artist: 'Other',
+        title: 'Other',
         youtubeUrl: 'https://youtu.be/xxxxxxxxxxx',
         targetDir: '/x',
       },

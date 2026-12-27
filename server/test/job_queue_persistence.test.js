@@ -214,7 +214,9 @@ test('Download and separator job queues survive a server restart (#943)', async 
   });
 
   await t.test('a new job is saved as soon as it is queued; clearing removes it', async () => {
-    const [jobId] = queue.addDownloadJobs({
+    const {
+      jobIds: [jobId],
+    } = queue.addDownloadJobs({
       artist: 'New',
       title: 'Song',
       youtubeUrl: 'https://youtu.be/yyyyyyyyyyy',

@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { DownloadJob } from '../../../core/types';
 import { storeNewAudio } from './downloadAudio';
 import { partialDownloadDir } from './downloadTarget';
+import { assertMayChangeSong } from './existingSong';
 import { isAudioInFolder } from './folderAudio';
 import { newMediaFileName } from './mediaFileName';
 import { inSongFolder } from './songFolder';
@@ -149,6 +150,7 @@ export async function downloadMedia(
     return await inSongFolder(songDir, async () => {
       // from here on the song's files change: a job cancelled later still finishes
       signal.throwIfAborted();
+      assertMayChangeSong(job);
       const videoFile = video && (await videoFileName(target));
       const newAudio = audio && (await storeNewAudio(target, audio));
       if (video && videoFile) await fs.promises.rename(video, path.join(songDir, videoFile));

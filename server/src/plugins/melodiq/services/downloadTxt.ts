@@ -116,8 +116,11 @@ export function writeDownloadTxt(
       video: newVideo || keptVideo || (job.songId ? videoHeader(fetched) : ''),
       cover,
     };
+    // a song without `.txt` keeps its title and artist, also with lyrics of another name (#2227)
+    const ownName: Record<string, string> =
+      job.songId && current === null ? { TITLE: job.title, ARTIST: job.artist } : {};
     const text = hasSongHeaders(fetched)
-      ? rewriteMediaHeaders(fetched, media)
+      ? setHeaders(rewriteMediaHeaders(fetched, media), ownName)
       : buildMinimalTxt({ title: job.title, artist: job.artist, ...media });
     return setHeaders(text, stems);
   });

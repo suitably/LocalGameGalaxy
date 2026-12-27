@@ -29,6 +29,13 @@ export const canEditSongMeta = (song: CompanionSong) => song.karaoke === false;
  */
 export const canReplaceRecording = (song: CompanionSong) => !txtHasNoteLines(song);
 
+/**
+ * Whether a recording from YouTube only adds to the song, which every server key may do: it has no
+ * `.txt` and no audio yet. For any other song the server asks for `allowSongEditing` (#2227).
+ */
+export const lacksRecording = (song: CompanionSong) =>
+  song.karaoke === false && !song.recordings?.length;
+
 export function songFileRows(song: CompanionSong): SongFileRow[] {
   return [
     ...(song.scores ?? []).map((s): SongFileRow => ({
