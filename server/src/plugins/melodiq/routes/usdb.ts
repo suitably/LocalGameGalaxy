@@ -9,8 +9,9 @@ import {
 } from '../services/queueManager';
 import type { DownloadJobRequest } from '../services/downloadRequest';
 import { SONG_EXISTS } from '../services/existingSong';
+import { JOB_CANCEL_DENIED, mayRemoveJob } from '../services/jobOwner';
 import { ensureYtDlp, isYtDlpInstalled, spawnYtDlp, YtDlpMissingError } from '../services/ytdlp';
-import { hasPermission } from '../../../core/auth';
+import { getRequester, hasPermission } from '../../../core/auth';
 import { readJsonObjectList } from '../../../utils/body';
 import { clampInt } from '../../../utils/helpers';
 import type { HonoEnv } from '../../../core/types';
@@ -92,7 +93,11 @@ usdbRouter.post('/api/usdb/download', async (c) => {
     }
     const requests = await readJsonObjectList<DownloadJobRequest>(c);
     const mayEditSongs = hasPermission(c, 'allowSongEditing');
-    const { jobIds, refused } = addDownloadJobs(requests, { mayInstallTools, mayEditSongs });
+    const { jobIds, refused } = addDownloadJobs(requests, {
+      mayInstallTools,
+      mayEditSongs,
+      requestedBy: getRequester(c).id,
+    });
     if (jobIds.length === 0) {
       const error = refused[0]?.error ?? 'No valid jobs provided';
       return c.json({ error }, error === SONG_EXISTS ? 403 : 400);
@@ -124,10 +129,14 @@ usdbRouter.get('/api/usdb/status/:jobId', (c) => {
   });
 });
 
-// DELETE /api/usdb/jobs/:jobId? — Clear/cancel jobs
+// DELETE /api/usdb/jobs/:jobId? — Clear finished jobs or cancel one, which only its key
+// and management rights may (#2236)
 usdbRouter.delete('/api/usdb/jobs/:jobId?', (c) => {
   try {
     const jobId = c.req.param('jobId');
+    if (jobId && !mayRemoveJob(c, getDownloadJob(jobId))) {
+      return c.json({ error: JOB_CANCEL_DENIED }, 403);
+    }
     clearDownloadJobs(jobId);
     return c.json({ success: true });
   } catch (e: unknown) {
