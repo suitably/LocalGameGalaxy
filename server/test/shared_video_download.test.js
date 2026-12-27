@@ -10,7 +10,7 @@ const YT_DLP = `#!/bin/sh
 [ "$1" = "--version" ] && exit 0
 out=""; prev=""; url=""
 for a in "$@"; do [ "$prev" = "-o" ] && out="$a"; prev="$a"; url="$a"; done
-id="\${url##*/}"
+id="\${url##*v=}"; id="\${id%%_*}" # the filler of the 11 characters is no part of the name
 case "$*" in *--write-thumbnail*) [ "$id" = nocover ] || echo "$id" > "$out.jpg"; [ "$id" != badcover ]; exit ;; esac
 [ "$id" = broken ] && exit 1
 echo "$id" > "$out"
@@ -52,7 +52,8 @@ test('Changing the video of a song leaves a song that shares it alone (#1351)', 
 
   /** "Change video" to the YouTube video `id`; resolves when the job has the status `expected`. */
   const changeVideo = async (songId, id, expected = 'done') => {
-    const job = { songId, videoMode: 'mp4', skipAudio: true, youtubeUrl: `https://youtu.be/${id}` };
+    const youtubeUrl = `https://youtu.be/${id.padEnd(11, '_')}`;
+    const job = { songId, videoMode: 'mp4', skipAudio: true, youtubeUrl };
     const res = await app.request('/api/usdb/download', {
       method: 'POST',
       headers: { ...headers, 'Content-Type': 'application/json' },

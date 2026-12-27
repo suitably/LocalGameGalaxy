@@ -14,7 +14,7 @@ const downloadJob = (jobId, status, extra = {}) => ({
   artist: 'Band',
   title: jobId,
   videoMode: 'none',
-  youtubeUrl: 'https://youtu.be/x',
+  youtubeUrl: 'https://youtu.be/xxxxxxxxxxx',
   targetDir: null,
   safeName: null,
   skipAudio: false,
@@ -217,7 +217,7 @@ test('Download and separator job queues survive a server restart (#943)', async 
     const [jobId] = queue.addDownloadJobs({
       artist: 'New',
       title: 'Song',
-      youtubeUrl: 'https://youtu.be/y',
+      youtubeUrl: 'https://youtu.be/yyyyyyyyyyy',
     });
     assert.ok(readJobsFile().download.some((j) => j.jobId === jobId));
     await finished(jobId);
