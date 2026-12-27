@@ -23,6 +23,15 @@ describe('localSongMeta', () => {
     expect(meta).toMatchObject({ id: 'l1', source, album: 'Best Of' });
   });
 
+  it.each([
+    ['local', true],
+    ['device', true],
+    ['server', false],
+    [undefined, false],
+  ])('knows whether a song with the source %s is on this device', (source, expected) => {
+    expect(isOnThisDevice({ source })).toBe(expected);
+  });
+
   it('prefers local songs over server songs with the same id', () => {
     const local = [{ id: 'a', title: 'local', artist: '' }];
     const server = [
