@@ -48,6 +48,8 @@ WerewolfGame.tsx              ← Root; wraps WerewolfGameProvider (context/Were
     └── GameOver.tsx              ← Win condition display and restart
 ```
 
+**Role editor (#2202):** `RoleEditor` keeps no copy of the roles. Every saved role goes through `onSaveRoles` into the state and `werewolf-custom-roles` at once, so closing the editor never loses one; `logic/roleEdits.ts` lists the roles and leaves out built-in ones that are as delivered. Deleting a custom role and resetting a changed built-in one take effect at once too and ask first (`ConfirmDialog`). `RoleEditDialog` asks before a backdrop tap, Escape, back or Cancel drops changes.
+
 ---
 
 ## 3. State Management
