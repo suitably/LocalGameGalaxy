@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { storage } from '../../lib/storage';
 import { MqttMailboxService } from './MqttMailboxService';
 
 type Handler = (...args: unknown[]) => void;
@@ -71,6 +72,8 @@ const B = 'wss://b.example/mqtt';
 const TOPIC = 'lgg/fo/ch';
 
 function device() {
+  // Not the storage of the device before it: the numbers in it count for one device (#2194).
+  storage.clear();
   const service = new MqttMailboxService<Msg>({
     topicPrefix: 'lgg/fo',
     brokerUrls: [A, B],

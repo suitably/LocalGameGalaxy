@@ -8,6 +8,8 @@
  * reachable broker, so a blocked broker (DNS filter, outage) does not empty the room.
  * Payloads of a channel with a room key are end-to-end encrypted (`roomCrypto.ts`, ADR 0009);
  * only the last-state messages a late joiner needs are retained (`retain` option).
+ * A message that is not retained is carried out once, also if somebody records it at the broker and
+ * sends it again (`messageNumbers.ts`, #2194).
  * While no broker is connected, `offlineOutbox.ts` keeps what still counts afterwards (#1304).
  *
  * Following SOLID Dependency Inversion (DIP):
@@ -19,6 +21,7 @@ import mqtt, { type MqttClient } from 'mqtt';
 import { decryptPayload, encryptPayload, parseEncryptedEnvelope } from './roomCrypto';
 import { getRoomKey } from './roomKeys';
 import { compressText, decompressText, type MqttEnvelope } from './mailboxEnvelope';
+import { MessageNumbers } from './messageNumbers';
 import { RecentMessages } from './recentMessages';
 import { OfflineOutbox, type OutboxMessage } from './offlineOutbox';
 import { OutageWatch } from './outageWatch';
@@ -85,8 +88,9 @@ export class MqttMailboxService<T> {
   private readonly topicPrefix: string;
   private readonly brokerUrls: string[];
   private readonly useCompression: boolean;
-  /** Drops the copy a second broker delivers. */
+  /** Drops the copy a second broker delivers of a message without a number. */
   private readonly recent = new RecentMessages();
+  private readonly numbers: MessageNumbers;
   private readonly keyFor: (channelId: string) => string | null;
   private readonly retainFor: (payload: T) => boolean;
   private readonly newestOf: (payload: T) => string | null;
@@ -102,10 +106,8 @@ export class MqttMailboxService<T> {
     this.topicPrefix = options.topicPrefix.endsWith('/')
       ? options.topicPrefix
       : `${options.topicPrefix}/`;
-    this.brokerUrls =
-      options.brokerUrls && options.brokerUrls.length > 0
-        ? options.brokerUrls
-        : DEFAULT_BROKER_URLS;
+    this.numbers = new MessageNumbers(this.topicPrefix);
+    this.brokerUrls = options.brokerUrls?.length ? options.brokerUrls : DEFAULT_BROKER_URLS;
     this.useCompression = options.useCompression ?? true;
     this.keyFor = options.keyFor ?? getRoomKey;
     this.retainFor = options.retain ?? (() => false);
@@ -191,29 +193,26 @@ export class MqttMailboxService<T> {
           return;
         }
 
-        // The same message arrives once per shared broker (and again as retained on reconnect).
-        if (this.recent.seenBefore(channelId, decompressed)) return;
+        // The same message arrives once per shared broker, again as retained on reconnect, and
+        // whenever a stranger repeats it. Without a number (a kept state, whose receivers refuse
+        // an older one, or an app version before #2194) only the last ones are compared.
+        const isNew =
+          envelope.number === undefined
+            ? !this.recent.seenBefore(channelId, decompressed)
+            : this.numbers.isNew(channelId, envelope.senderClientId, envelope.number);
+        if (!isNew) return;
 
-        // Notify specific channel listeners
-        const channelListeners = this.listeners.get(channelId);
-        if (channelListeners) {
-          for (const listener of channelListeners) {
+        const notify = async (kind: string, listeners: Iterable<MessageListener<T>> = []) => {
+          for (const listener of listeners) {
             try {
               await listener(envelope.payload, channelId, envelope.timestamp);
             } catch (err) {
-              console.warn(`[MqttMailbox:${this.topicPrefix}] Channel listener error:`, err);
+              console.warn(`[MqttMailbox:${this.topicPrefix}] ${kind} listener error:`, err);
             }
           }
-        }
-
-        // Notify global listeners
-        for (const listener of this.globalListeners) {
-          try {
-            await listener(envelope.payload, channelId, envelope.timestamp);
-          } catch (err) {
-            console.warn(`[MqttMailbox:${this.topicPrefix}] Global listener error:`, err);
-          }
-        }
+        };
+        await notify('Channel', this.listeners.get(channelId));
+        await notify('Global', this.globalListeners);
       } catch (err) {
         console.warn(`[MqttMailbox:${this.topicPrefix}] Failed to parse message:`, err);
       }
@@ -279,6 +278,7 @@ export class MqttMailboxService<T> {
 
   public subscribe(channelId: string, listener: MessageListener<T>): () => void {
     this.subscribedChannels.add(channelId);
+    this.numbers.open(channelId);
 
     this.listeners.set(channelId, (this.listeners.get(channelId) ?? new Set()).add(listener));
 
@@ -315,6 +315,7 @@ export class MqttMailboxService<T> {
     for (const id of newSet) {
       if (!this.subscribedChannels.has(id)) {
         this.subscribedChannels.add(id);
+        this.numbers.open(id);
         for (const { client } of connected) client.subscribe(this.getTopic(id), { qos: 1 });
       }
     }
@@ -333,11 +334,13 @@ export class MqttMailboxService<T> {
    * (`offlineOutbox.ts`), then resolves with `false`; a last state still goes out later.
    */
   public publish(channelId: string, payload: T): Promise<boolean> {
+    const retain = this.retainFor(payload);
     const envelope: MqttEnvelope<T> = {
       version: 1,
       channelId,
       senderClientId: this.senderId,
       timestamp: Date.now(),
+      number: retain ? undefined : this.numbers.next(channelId, this.senderId),
       payload,
     };
 
@@ -351,7 +354,7 @@ export class MqttMailboxService<T> {
       key ? encryptPayload(messageToSend, key) : messageToSend,
     );
     this.sealQueue = sealed.catch(() => undefined);
-    const options: PublishOptions = { qos: 1, retain: this.retainFor(payload) };
+    const options: PublishOptions = { qos: 1, retain };
     const topic = this.getTopic(channelId);
     const newestOf = this.newestOf(payload);
     // A topic holds one retained message, so it is the slot.
