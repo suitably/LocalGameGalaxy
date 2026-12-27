@@ -28,17 +28,24 @@ const MAX_IDS = 500;
 const loadIds = (): PotParticipantId[] =>
   sanitizeParticipantIds(storage.getJson<unknown>(STORAGE_KEYS.DRAWPOT_PARTICIPANTS, []));
 
-/** This device's own id for the pot, created and stored on the first call. */
+/**
+ * This device's own id for the pot, created and stored on the first call. When the storage is too
+ * full to keep it, the pot stays with the stored device id: an id lost with the next reload would
+ * take the result with it and allow a second draw.
+ */
 export function ownParticipantId(potId: string, server: string | undefined): string {
   const all = loadIds();
   const known = all.find((p) => p.potId === potId && p.server === server);
   if (known) return known.id;
   const id = generateUUID();
-  storage.setJson(
-    STORAGE_KEYS.DRAWPOT_PARTICIPANTS,
-    [{ potId, server, id }, ...all].slice(0, MAX_IDS),
-  );
-  return id;
+  const next = [{ potId, server, id }, ...all].slice(0, MAX_IDS);
+  const kept = storage.setJson(STORAGE_KEYS.DRAWPOT_PARTICIPANTS, next);
+  const deviceId = storedDeviceId();
+  if (kept || !deviceId) return id;
+  // drops the copy in memory; what the storage held before still fits
+  if (all.length > 0) storage.setJson(STORAGE_KEYS.DRAWPOT_PARTICIPANTS, all);
+  else storage.remove(STORAGE_KEYS.DRAWPOT_PARTICIPANTS);
+  return deviceId;
 }
 
 /** The id to name to the pot's server now: the pot's own, else the device id if there is one. */
