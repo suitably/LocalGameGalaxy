@@ -1,1 +1,0 @@
-- **Web Push sender: the notification icon comes from this site only** (#1779): `//host/x.png` passed the check for a path, so a co-player could make the receiving device load an image from a host of their choice.

@@ -1,1 +1,0 @@
-- **Color Rows** (#1385): in a party room, taking back a mistaken fourth miss or closed row lets the game go on; the row opens again on the other sheets.

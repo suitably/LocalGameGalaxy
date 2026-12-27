@@ -1,1 +1,0 @@
-- **Knister:** the score breakdown and high score on the game-over screen follow the app language instead of always being German.

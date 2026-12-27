@@ -1,1 +1,0 @@
-- **Companion server** (#1434): a download request can no longer pass options to yt-dlp; the video address must be an http(s) URL.

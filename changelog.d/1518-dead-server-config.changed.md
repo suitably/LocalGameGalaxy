@@ -1,1 +1,0 @@
-- **Companion server: unused settings of the app factory removed** (#1518): `createGalaxyServer` no longer takes `port`, `token`, `musicDir`, `modelsDir` and `enableTunnel`, which it ignored. Environment variables and `config.json` work as before.

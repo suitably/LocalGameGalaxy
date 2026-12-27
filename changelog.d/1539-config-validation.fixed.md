@@ -1,1 +1,0 @@
-- **Companion server: settings are checked before they are saved** (#1539, #1608): a library or download folder must be an existing folder and is stored as an absolute path; an unknown `defaultDownloadMode` gets 400. Removing a folder that comes from `MUSIC_DIR` or the default music folder answers 409 with the reason instead of reporting success.

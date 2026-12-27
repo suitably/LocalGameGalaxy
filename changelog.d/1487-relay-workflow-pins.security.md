@@ -1,1 +1,0 @@
-- **Push relay update workflow is pinned** (#1487): the workflow that new relay deployments get uses a commit-pinned `actions/checkout`, a fixed runner image and a timeout. Existing relay repositories keep their old copy.

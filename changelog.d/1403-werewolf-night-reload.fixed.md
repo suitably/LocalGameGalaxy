@@ -1,1 +1,0 @@
-- **Werewolf** (#1403): on one device the night goes on with the role whose turn it was when the page is reloaded and the game continued. Roles that are done are not called again.

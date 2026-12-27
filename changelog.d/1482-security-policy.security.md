@@ -1,1 +1,0 @@
-- **Security policy** (#1482): `SECURITY.md` says how to report a vulnerability privately (GitHub's private report or e-mail) and which versions get fixes; the issue chooser links to the private report, and the hosted app serves `/.well-known/security.txt`.

@@ -1,1 +1,0 @@
-- **Server docs: `PLUGINS` default** (#1519): `server/README.md` lists the real default `relay,melodiq,tabletop,notes,drawpot`; copying the old one switched the draw pot API off.

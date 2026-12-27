@@ -1,1 +1,0 @@
-- **Companion server** (#1737): the master token and API keys are compared in constant time, also for `/tabletop/proxy-image`.

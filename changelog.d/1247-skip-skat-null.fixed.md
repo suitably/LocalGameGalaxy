@@ -1,1 +1,0 @@
-- **Skat:** when the game declares for an away player, a null game after "hand" is priced correctly and keeps the low cards.

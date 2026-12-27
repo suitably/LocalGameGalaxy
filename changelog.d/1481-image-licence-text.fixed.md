@@ -1,1 +1,0 @@
-- **Docker images contain the licence** (#1481): `nexumia-server` and `galaxy-signaling` now have the AGPL text as `/app/LICENSE`.

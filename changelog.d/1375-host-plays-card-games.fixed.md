@@ -1,1 +1,0 @@
-- **Card games in a party room:** a host on a phone gets cards by default, however many guests there are. The setup asks "I play too" or "This device is only the table" and remembers the answer for the evening.
