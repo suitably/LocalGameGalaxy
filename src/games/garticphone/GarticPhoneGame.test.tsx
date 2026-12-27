@@ -7,6 +7,7 @@ import {
   addPlayerToGarticGame,
   createInitialGarticState,
   getPlayerTaskForRound,
+  startGarticGame,
   submitPlayerGarticStep,
 } from './garticEngine';
 import { GarticPhoneGame } from './GarticPhoneGame';
@@ -32,7 +33,9 @@ vi.mock('../../modules/party', () => ({
 }));
 vi.mock('../../modules/drawing', () => ({
   SHORT_LANDSCAPE_MEDIA: '@media (orientation: landscape) and (max-height: 500px)',
-  DrawingCanvas: ({ header }: { header?: React.ReactNode }) => <div>{header}</div>,
+  DraftedDrawingCanvas: ({ header, draft }: { header?: React.ReactNode; draft: object }) => (
+    <div data-draft={JSON.stringify(draft)}>{header}</div>
+  ),
   ExcalidrawViewer: () => null,
 }));
 vi.mock('./hooks/useGarticHeader', () => ({ useGarticHeader: () => null }));
@@ -89,6 +92,25 @@ it('asks for a drawing without naming whose sentence it is', () => {
   // Anna draws Bear's sentence.
   expect(text).toContain('by c');
   expect(text).not.toContain('Bear');
+});
+
+it('keeps an unsent drawing for this player and this game only (#2199)', () => {
+  const now = vi.spyOn(Date, 'now');
+  const draftOf = (playedAt: number, game: GarticGameState, me: string) => {
+    now.mockReturnValue(playedAt);
+    const draft = show(submit(game, ids), me)
+      .querySelector('[data-draft]')
+      ?.getAttribute('data-draft');
+    act(() => root?.unmount());
+    return draft;
+  };
+  const first = start();
+  const annas = draftOf(1000, first, 'a');
+  expect(annas).toBeTruthy();
+  expect(draftOf(1000, first, 'a')).toBe(annas); // back from the lobby
+  expect(draftOf(1000, first, 'b')).not.toBe(annas);
+  expect(draftOf(2000, startGarticGame(first), 'a')).not.toBe(annas); // "Play again": same id
+  now.mockRestore();
 });
 
 it('asks for a description in the third round, in the chip and above the field', () => {

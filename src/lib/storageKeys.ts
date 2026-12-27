@@ -223,6 +223,8 @@ export const STORAGE_KEYS = {
   DRAWPOT_HOSTED: 'drawpot_hosted',
   DRAWPOT_HISTORY: 'drawpot_history',
   DRAWPOT_PARTICIPANTS: 'drawpot_participants',
+  /** The form of a pot that is not created yet (`logic/createDraft.ts`, #2199). */
+  DRAWPOT_DRAFT: 'drawpot_draft',
 
   // Connection & WebApp
   SHARE_WEBAPP_URL: 'nexumia_share_webapp_url',
@@ -291,6 +293,8 @@ export const STORAGE_PREFIXES = {
   GUESSART_LOCAL_PLAYERS: 'guessart_local_players_',
   GUESSART_TEMP_LOCAL_PLAYERS: 'guessart_temp_local_players_',
   STORYTELLER_LOCAL_PLAYERS: 'storyteller_local_players_',
+  /** Unsent text of the current turn per story; in a room in session storage (`storyDraft.ts`, #2199). */
+  STORYTELLER_DRAFT: 'storyteller_draft_',
   WEBRTC_TRACKER_URLS: '_tracker_urls',
   WEBRTC_TRACKER_PREF: '_tracker_preferences',
   /** Peer ids of every connection, stored until #1458; `WebRTCHostProvider` removes it. */

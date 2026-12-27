@@ -2,6 +2,8 @@ import { useState, useEffect, useRef } from 'react';
 
 interface UseTurnTimerProps {
   durationSeconds: number;
+  /** What is left of a turn that was interrupted; default the full time. */
+  startSeconds?: number;
   isActive: boolean;
   onExpire?: () => void;
 }
@@ -16,10 +18,11 @@ export interface UseTurnTimerReturn {
 /** Countdown of one turn: mount it anew for the next one (`key`). */
 export const useTurnTimer = ({
   durationSeconds,
+  startSeconds = durationSeconds,
   isActive,
   onExpire,
 }: UseTurnTimerProps): UseTurnTimerReturn => {
-  const [timeLeft, setTimeLeft] = useState<number>(durationSeconds);
+  const [timeLeft, setTimeLeft] = useState<number>(Math.min(startSeconds, durationSeconds));
   const onExpireRef = useRef(onExpire);
 
   useEffect(() => {

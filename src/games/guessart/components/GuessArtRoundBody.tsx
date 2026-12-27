@@ -1,5 +1,5 @@
 import React from 'react';
-import { DrawingCanvas } from '../../../modules/drawing';
+import { DraftedDrawingCanvas } from '../../../modules/drawing';
 import { WordSelector } from './WordSelector';
 import { GuessPanel } from './GuessPanel';
 import { WaitingForDrawerView } from './WaitingForDrawerView';
@@ -17,6 +17,8 @@ interface GuessArtRoundBodyProps {
   isHost: boolean;
   /** Live in a party room: this device's player. */
   roomPlayerId?: string;
+  /** Live in a party room: names this game among all others; there every game has the same id. */
+  draftScope?: string;
   isCurrentDrawerLocal: boolean;
   isCurrentGuesserLocal: boolean;
   onSelectWord: (payload: SelectWordPayload) => Promise<void>;
@@ -29,6 +31,12 @@ interface GuessArtRoundBodyProps {
   refresh: () => Promise<void>;
 }
 
+/** Whose turn an unsent drawing belongs to. The word shown follows the app's language, so not that. */
+const drawingTurn = ({ roundNumber, drawnById, wordId, translations, word }: GuessArtRound) => ({
+  turn: `${roundNumber}:${wordId ?? translations?.en?.canonical ?? word}`,
+  playerId: drawnById,
+});
+
 /** Picks the view for the current round status (word choice, drawing, guessing, waiting). */
 export const GuessArtRoundBody: React.FC<GuessArtRoundBodyProps> = ({
   game,
@@ -36,6 +44,7 @@ export const GuessArtRoundBody: React.FC<GuessArtRoundBodyProps> = ({
   gameLoading,
   isHost,
   roomPlayerId,
+  draftScope,
   isCurrentDrawerLocal,
   isCurrentGuesserLocal,
   onSelectWord,
@@ -78,8 +87,10 @@ export const GuessArtRoundBody: React.FC<GuessArtRoundBodyProps> = ({
   }
   if (round?.status === 'drawing') {
     return (
-      <DrawingCanvas
+      <DraftedDrawingCanvas
+        draft={{ gameId: draftScope ?? game.id, ...drawingTurn(round) }}
         initialCanvasData={round?.canvasData}
+        keepSentDraft={draftScope !== undefined}
         onSubmit={onSubmitDrawing}
         loading={gameLoading}
       />

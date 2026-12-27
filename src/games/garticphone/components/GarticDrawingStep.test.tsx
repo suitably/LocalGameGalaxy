@@ -8,11 +8,19 @@ vi.mock('react-i18next', () => ({
 }));
 vi.mock('../../../modules/drawing', () => ({
   SHORT_LANDSCAPE_MEDIA: '@media (orientation: landscape) and (max-height: 500px)',
-  DrawingCanvas: ({ header }: { header?: ReactNode }) => <div data-testid="canvas">{header}</div>,
+  DraftedDrawingCanvas: ({ header }: { header?: ReactNode }) => (
+    <div data-testid="canvas">{header}</div>
+  ),
 }));
 
 const render = (promptText: string) =>
-  renderToString(<GarticDrawingStep promptText={promptText} onSubmitDrawing={() => {}} />);
+  renderToString(
+    <GarticDrawingStep
+      promptText={promptText}
+      draft={{ gameId: 'ROOM:1', turn: '1', playerId: 'anna' }}
+      onSubmitDrawing={() => {}}
+    />,
+  );
 
 const LANDSCAPE = '(orientation: landscape) and (max-height: 500px)';
 
