@@ -54,6 +54,9 @@ export const SongActionDialogs: React.FC<SongActionDialogsProps> = ({
   });
   const library = useSongLibrary();
   const rights = useServerRights();
+  // a phone asks through the host, whose key counts
+  const mayEdit = isClient || rights.allowSongEditing;
+  const hasStems = a.hasVocals || !!song?.instrumentalAudio;
   const openVideoSearch = () => {
     setQueueDialogOpen(false);
     a.setYouTubeSearchDialogOpen(true);
@@ -80,10 +83,9 @@ export const SongActionDialogs: React.FC<SongActionDialogsProps> = ({
         onAddToPlaylist={() => a.setPlaylistDialogOpen(true)}
         isFavorite={song ? library.isFavorite(song.id) : false}
         onToggleFavorite={song ? () => void library.toggleFavorite(song.id) : undefined}
-        // a phone asks through the host, whose key counts
-        onChangeVideo={isClient || rights.allowSongEditing ? openVideoSearch : undefined}
-        onSeparateVocals={a.handleSeparateVocalsClick}
-        onFullSync={a.handleFullSync}
+        onChangeVideo={mayEdit ? openVideoSearch : undefined}
+        onSeparateVocals={mayEdit || !hasStems ? a.handleSeparateVocalsClick : undefined}
+        onFullSync={mayEdit ? a.handleFullSync : undefined}
         onDelete={a.handleDeleteSong}
         // a phone reaches the server only through the host, so only the host gets the plain link
         archiveUrl={

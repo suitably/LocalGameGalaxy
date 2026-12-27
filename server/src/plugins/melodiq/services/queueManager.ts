@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import path from 'node:path';
+import { AI_JOB_DENIED, needsEditRight } from './aiJobRights';
 import { cancelDownloadJob, enqueueDownloadJobs } from './download';
 import { resolveDownloadRequest, type DownloadJobRequest } from './downloadRequest';
 import { removePartialDownloads } from './downloadTarget';
@@ -22,19 +22,10 @@ import {
   shownLog,
 } from './jobStore';
 import { getSongCache } from './scanner';
+import { separationFiles, type SeparatorJobRequest } from './separatorRequest';
 import { findSongById } from './songIds';
 import { NO_VIDEO_URL, hasRefusedVideoUrl, youTubeVideoUrl } from './videoUrl';
 import type { DownloadJob, SeparatorJob } from '../../../core/types';
-
-export interface SeparatorJobRequest {
-  songId?: string;
-  songDir?: string;
-  audioFile?: string;
-  vocalsFile?: string | null;
-  txtFile?: string;
-  safeName?: string;
-  type?: 'separate' | 'full-sync';
-}
 
 /** What the caller of `addDownloadJobs` may do; nothing without it. */
 export type DownloadRights = Pick<DownloadJob, 'mayInstallTools' | 'mayEditSongs'>;
@@ -167,35 +158,35 @@ export function getSeparatorJob(jobId: string): SeparatorJob | null {
   return SEPARATOR_JOBS.get(jobId) || null;
 }
 
-export function addSeparatorJobs(requests: SeparatorJobRequest[] | SeparatorJobRequest): string[] {
+export interface QueuedSeparatorJobs {
+  jobIds: string[];
+  /** Requests the caller has no right to; malformed ones are skipped. */
+  refused: { songId?: string; error: string }[];
+}
+
+/** Without `mayEditSongs` only first separations are queued (`aiJobRights.ts`, #2232). */
+export function addSeparatorJobs(
+  requests: SeparatorJobRequest[] | SeparatorJobRequest,
+  { mayEditSongs = false }: { mayEditSongs?: boolean } = {},
+): QueuedSeparatorJobs {
   const list = Array.isArray(requests) ? requests : [requests];
   const jobs: SeparatorJob[] = [];
+  const refused: QueuedSeparatorJobs['refused'] = [];
 
-  for (const reqItem of list) {
-    const { songId } = reqItem;
+  for (const rawItem of list) {
+    const { songId } = rawItem;
     // the request is not checked: an installation has a route of its own, which needs more rights
-    const type = reqItem.type === 'full-sync' ? 'full-sync' : 'separate';
-    let { songDir, audioFile, vocalsFile, txtFile, safeName } = reqItem;
-
-    if (songId) {
-      const song = getSongCache().find((s) => s.id === songId);
-      if (song && song.txtPath) {
-        songDir = songDir || path.dirname(song.txtPath);
-        txtFile = txtFile || path.basename(song.txtPath);
-        safeName = safeName || song.title;
-        if (song.originalAudio) {
-          audioFile = audioFile || path.basename(song.originalAudio.split('?')[0]);
-        } else if (song.audio) {
-          audioFile = audioFile || path.basename(song.audio.split('?')[0]);
-        } else if (song.video) {
-          audioFile = audioFile || path.basename(song.video.split('?')[0]);
-        }
-        if (song.vocalsAudio) {
-          vocalsFile = vocalsFile || path.basename(song.vocalsAudio.split('?')[0]);
-        }
-      }
+    const type = rawItem.type === 'full-sync' ? 'full-sync' : 'separate';
+    const song = (songId && getSongCache().find((s) => s.id === songId)) || null;
+    if (!mayEditSongs && needsEditRight(type, song)) {
+      refused.push({ songId, error: AI_JOB_DENIED });
+      continue;
     }
-
+    // without the right the song decides the files: the request could name those of another one
+    const { songDir, audioFile, vocalsFile, txtFile, safeName } = separationFiles(
+      mayEditSongs ? rawItem : {},
+      song,
+    );
     if (!songId || !songDir || !audioFile) continue;
 
     const jobId = crypto.randomBytes(8).toString('hex');
@@ -208,6 +199,7 @@ export function addSeparatorJobs(requests: SeparatorJobRequest[] | SeparatorJobR
       vocalsFile: vocalsFile || null,
       txtFile,
       safeName,
+      ...(mayEditSongs ? {} : { onlyFirstSeparation: true }),
       status: 'pending',
       progress: 0,
       log: [],
@@ -216,7 +208,7 @@ export function addSeparatorJobs(requests: SeparatorJobRequest[] | SeparatorJobR
     if (job) jobs.push(job);
   }
   enqueueSeparatorJobs(jobs);
-  return jobs.map((j) => j.jobId);
+  return { jobIds: jobs.map((j) => j.jobId), refused };
 }
 
 /** Removes one job from the list and cancels it (#1527), or removes all finished ones. */

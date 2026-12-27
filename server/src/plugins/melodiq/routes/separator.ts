@@ -6,9 +6,9 @@ import {
   getSeparatorJob,
   clearSeparatorJobs,
   addSeparatorJobs,
-  type SeparatorJobRequest,
 } from '../services/queueManager';
-import { requireMasterToken } from '../../../core/auth';
+import type { SeparatorJobRequest } from '../services/separatorRequest';
+import { hasPermission, requireMasterToken } from '../../../core/auth';
 import { readJsonObjectList } from '../../../utils/body';
 import type { HonoEnv } from '../../../core/types';
 
@@ -70,14 +70,18 @@ separatorRouter.delete('/api/separator/jobs/:jobId?', (c) => {
   }
 });
 
-// POST /api/separator/job — Create separation or full-sync job
+// POST /api/separator/job — Create separation or full-sync job; any key, but only a first separation
+// goes without the right to edit songs (#2232)
 separatorRouter.post('/api/separator/job', async (c) => {
   try {
-    const jobIds = addSeparatorJobs(await readJsonObjectList<SeparatorJobRequest>(c));
+    const requests = await readJsonObjectList<SeparatorJobRequest>(c);
+    const mayEditSongs = hasPermission(c, 'allowSongEditing');
+    const { jobIds, refused } = addSeparatorJobs(requests, { mayEditSongs });
     if (jobIds.length === 0) {
+      if (refused.length > 0) return c.json({ error: refused[0].error }, 403);
       return c.json({ error: 'No valid jobs provided' }, 400);
     }
-    return c.json({ jobIds });
+    return c.json({ jobIds, ...(refused.length > 0 ? { refused } : {}) });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
     return c.json({ error: msg }, 500);
