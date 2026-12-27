@@ -57,7 +57,7 @@ function directoryHandle(name: string, entries: Map<string, Entry>): FileSystemD
 }
 
 /** Builds the tree; `urlOf` gives the address of a file. */
-export function directoryOf(
+function directoryOf(
   files: readonly StoredFile[],
   urlOf: (path: string) => string,
 ): FileSystemDirectoryHandle {
