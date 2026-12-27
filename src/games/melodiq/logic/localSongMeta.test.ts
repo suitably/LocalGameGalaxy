@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { mergeLibraries, toLocalSongMeta } from './localSongMeta';
+import { isOnThisDevice, mergeLibraries, toLocalSongMeta } from './localSongMeta';
 import { type LocalSong } from './localLibraryProvider';
 
 describe('localSongMeta', () => {
+  it.each([
+    ['local', true],
+    ['device', true],
+    ['server', false],
+    [undefined, false],
+  ])('a song with source %s is on this device: %s', (source, expected) => {
+    expect(isOnThisDevice({ source })).toBe(expected);
+  });
+
   it.each(['local', 'device'] as const)('keeps the album and source of a %s song', (source) => {
     const meta = toLocalSongMeta({
       id: 'l1',
@@ -22,5 +31,6 @@ describe('localSongMeta', () => {
     ];
     expect(mergeLibraries(local, server).map((s) => s.title)).toEqual(['local', 'b']);
     expect(mergeLibraries([], server)).toBe(server);
+    expect(mergeLibraries(local, [])).toBe(local);
   });
 });
