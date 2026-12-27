@@ -17,6 +17,7 @@ import {
 import AddIcon from '@mui/icons-material/AddRounded';
 import { useTranslation } from 'react-i18next';
 import type { RoleDefinition, Ability, RoleAlignment } from '../logic/types';
+import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { AbilityEditor } from './editor/AbilityEditor';
 import { RoleIcon } from './RoleIcon';
 
@@ -45,6 +46,7 @@ export const RoleEditDialog: React.FC<RoleEditDialogProps> = ({
 }) => {
   const { t } = useTranslation();
   const [currentRole, setCurrentRole] = useState<RoleDefinition | null>(initialRole);
+  const [discarding, setDiscarding] = useState(false);
 
   const [prevInitialRole, setPrevInitialRole] = useState(initialRole);
   if (initialRole !== prevInitialRole) {
@@ -98,8 +100,11 @@ export const RoleEditDialog: React.FC<RoleEditDialogProps> = ({
     }
   };
 
+  const dirty = JSON.stringify(currentRole) !== JSON.stringify(initialRole);
+  const close = () => (dirty ? setDiscarding(true) : onClose());
+
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
+    <Dialog open={open} onClose={close} maxWidth="sm" fullWidth>
       <DialogTitle>
         {currentRole.name
           ? t('games.werewolf.ui.editor.edit_role')
@@ -204,11 +209,23 @@ export const RoleEditDialog: React.FC<RoleEditDialogProps> = ({
         </Box>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose}>{t('common.cancel')}</Button>
+        <Button onClick={close}>{t('common.cancel')}</Button>
         <Button onClick={handleSave} variant="contained" color="primary">
           {t('common.save')}
         </Button>
       </DialogActions>
+      <ConfirmDialog
+        open={discarding}
+        title={t('games.werewolf.ui.editor.discard_role')}
+        message={t('games.werewolf.ui.editor.discard_role_confirm')}
+        confirmText={t('games.werewolf.ui.editor.discard_role_action')}
+        confirmColor="warning"
+        onConfirm={() => {
+          setDiscarding(false);
+          onClose();
+        }}
+        onCancel={() => setDiscarding(false)}
+      />
     </Dialog>
   );
 };
