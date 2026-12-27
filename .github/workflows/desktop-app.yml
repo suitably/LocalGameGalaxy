@@ -1,0 +1,168 @@
+name: Desktop host app
+on:
+  push:
+    branches: [main]
+    paths:
+      [
+        'desktop/**',
+        'listener/**',
+        'scripts/pipeline/smoke-desktop-app.sh',
+        '.github/workflows/desktop-app.yml',
+      ]
+  pull_request:
+    paths:
+      [
+        'desktop/**',
+        'listener/**',
+        'scripts/pipeline/smoke-desktop-app.sh',
+        '.github/workflows/desktop-app.yml',
+      ]
+  workflow_dispatch:
+  # release.yml: packs the server archives of the same run instead of building the server again
+  workflow_call:
+    inputs:
+      version:
+        description: 'Release tag, e.g. v1.5.0'
+        required: true
+        type: string
+      release_archives:
+        description: 'Use the server-archive* artifacts of this workflow run'
+        required: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, windows-2022, macos-15]
+    defaults:
+      run:
+        shell: bash
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache-dependency-path: desktop/go.sum
+      - name: Format
+        if: runner.os == 'Linux'
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test -count=1 ./...
+      - name: Race detector
+        if: runner.os == 'Linux'
+        run: go test -race -count=1 ./...
+
+  package:
+    name: Package (${{ matrix.file }})
+    needs: test
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # pkg cannot cross-compile bytecode, so every package is built on its own system and CPU
+        include:
+          - runner: windows-2022
+            goos: windows
+            goarch: amd64
+            archive: nexumia-server-win.zip
+            file: nexumia-host-windows-setup.exe
+          - runner: macos-15-intel
+            goos: darwin
+            goarch: amd64
+            archive: nexumia-server-macos.tar.gz
+            file: nexumia-host-macos.dmg
+          - runner: macos-15
+            goos: darwin
+            goarch: arm64
+            archive: nexumia-server-macos-arm64.tar.gz
+            file: nexumia-host-macos-arm64.dmg
+          - runner: ubuntu-24.04
+            goos: linux
+            goarch: amd64
+            archive: nexumia-server-linux.tar.gz
+            file: nexumia-host-linux.AppImage
+          - runner: ubuntu-24.04-arm
+            goos: linux
+            goarch: arm64
+            archive: nexumia-server-linux-arm64.tar.gz
+            file: nexumia-host-linux-arm64.AppImage
+    defaults:
+      run:
+        shell: bash
+    env:
+      GOOS_TARGET: ${{ matrix.goos }}
+      GOARCH_TARGET: ${{ matrix.goarch }}
+      ARCHIVE: ${{ matrix.archive }}
+      FILE: ${{ matrix.file }}
+      VERSION: ${{ inputs.version || 'v0.0.0-dev' }}
+      RELEASE_ARCHIVES: ${{ inputs.release_archives }}
+    steps:
+      # shell scripts with Windows line ends do not run
+      - name: Keep Line Ends
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: 'npm'
+          cache-dependency-path: server/package-lock.json
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          cache-dependency-path: |
+            desktop/go.sum
+            listener/go.sum
+      # the licence texts of the server's packages come from here too
+      - name: Install Server Dependencies
+        working-directory: server
+        run: npm ci
+      - name: Install Packaging Tools (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y desktop-file-utils
+      - name: Install Packaging Tools (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          nsis='/c/Program Files (x86)/NSIS'
+          [ -x "$nsis/makensis.exe" ] || choco install nsis -y --no-progress
+          cygpath -w "$nsis" >> "$GITHUB_PATH"
+
+      - name: Download Release Archives
+        if: inputs.release_archives
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: server-archive*
+          merge-multiple: true
+          path: archives
+
+      - name: Stage Server
+        run: |
+          archive=""
+          if [ "$RELEASE_ARCHIVES" = true ]; then archive="archives/$ARCHIVE"; fi
+          desktop/packaging/stage-server.sh "$GOOS_TARGET" "$GOARCH_TARGET" desktop/build/server "$archive"
+      - name: Build Package
+        run: desktop/packaging/build.sh "$GOOS_TARGET" "$GOARCH_TARGET" desktop/build/server "$VERSION"
+      - name: Smoke-Test Package
+        run: scripts/pipeline/smoke-desktop-app.sh "desktop/build/$FILE"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-${{ matrix.file }}
+          path: desktop/build/${{ matrix.file }}
+          retention-days: 14
