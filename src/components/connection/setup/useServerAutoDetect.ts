@@ -10,17 +10,8 @@ import {
 import { newSetupToken, readSetupToken } from './setupToken';
 import { useConnectionReplaceGuard } from './useConnectionReplaceGuard';
 
-export type DetectedOS = 'win' | 'mac' | 'linux';
 /** `unpaired`: a server answers, but not to this browser's token, so connecting would not work. */
 export type ScanStatus = 'idle' | 'checking' | 'found' | 'unpaired' | 'not_found' | 'connected';
-
-function detectOS(): DetectedOS {
-  if (typeof navigator === 'undefined') return 'linux';
-  const ua = navigator.userAgent;
-  if (ua.includes('Win')) return 'win';
-  if (ua.includes('Mac')) return 'mac';
-  return 'linux';
-}
 
 interface LocalServer {
   url: string;
@@ -66,7 +57,6 @@ async function probeLocalhost(token: string): Promise<LocalServer> {
 }
 
 export function useServerAutoDetect() {
-  const [os] = useState<DetectedOS>(detectOS);
   const [token, setToken] = useState<string>(readSetupToken);
   const replace = useConnectionReplaceGuard();
 
@@ -143,11 +133,9 @@ export function useServerAutoDetect() {
   }, [token, guard]);
 
   return {
-    os,
     token,
     regenerateToken,
     scanStatus,
-    detectedUrl,
     songCount,
     checkLocalhost,
     autoConnect,

@@ -1,8 +1,10 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
+import { ThemeProvider } from '@mui/material/styles';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import { appTheme } from '../../../lib/theme';
 import { localeT } from '../../../lib/testing/localeT';
 import type { SettingsHighlight } from '../../../lib/settingsRoutes';
 import { ServerSettingsCategory } from './ServerSettingsCategory';
@@ -47,9 +49,11 @@ export function setupConnectivityPage() {
   const render = async (highlight?: SettingsHighlight) => {
     act(() =>
       root.render(
-        <MemoryRouter>
-          <ServerSettingsCategory highlight={highlight} />
-        </MemoryRouter>,
+        <ThemeProvider theme={appTheme}>
+          <MemoryRouter>
+            <ServerSettingsCategory highlight={highlight} />
+          </MemoryRouter>
+        </ThemeProvider>,
       ),
     );
     await settle();

@@ -26,9 +26,9 @@ export const SetupScanBanner: React.FC<SetupScanBannerProps> = ({
 
   return (
     <Paper
+      elevation={0}
       sx={{
         p: 1.5,
-        mb: 2.5,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -38,7 +38,7 @@ export const SetupScanBanner: React.FC<SetupScanBannerProps> = ({
           online ? alpha(theme.palette.success.main, 0.15) : theme.palette.action.hover,
         border: '1px solid',
         borderColor: online ? 'success.main' : 'divider',
-        borderRadius: 2,
+        borderRadius: 3,
       }}
     >
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
@@ -47,7 +47,7 @@ export const SetupScanBanner: React.FC<SetupScanBannerProps> = ({
         <Typography variant="body2" sx={{ fontWeight: scanStatus === 'found' ? 'bold' : 'normal' }}>
           {scanStatus === 'checking' && t('server.setup.autodetect.status_checking')}
           {online &&
-            `${t('server.setup.autodetect.status_found')}${songCount !== null && songCount > 0 ? ` (${songCount} Songs)` : ''}`}
+            `${t('server.setup.autodetect.status_found')}${songCount !== null && songCount > 0 ? ` (${t('melodiq.library.songs', { count: songCount })})` : ''}`}
           {scanStatus === 'unpaired' && t('server.setup.autodetect.status_unpaired')}
           {(scanStatus === 'not_found' || scanStatus === 'idle') && notFound}
         </Typography>

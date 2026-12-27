@@ -642,7 +642,12 @@
       "close_row_by_other": "Close row (closed by another player, no point)",
       "die_white": "White die {{no}}: {{value}}",
       "die_colored": "{{color}} die: {{value}}",
-      "die_mark": { "red": "R", "yellow": "Y", "green": "G", "blue": "B" },
+      "die_mark": {
+        "red": "R",
+        "yellow": "Y",
+        "green": "G",
+        "blue": "B"
+      },
       "tap_die_hint": "Tap a die to highlight crossable numbers",
       "bonus_legend_title": "Bonus icons & effects",
       "active_shields": "Active shields",
@@ -995,8 +1000,8 @@
         "midi_lost": "\"{{name}}\" was disconnected. Plugged it back in and no notes arrive? Restart the browser (Firefox on Linux does not pick up a replugged MIDI device).",
         "song_pick": "Choose song",
         "song_loading": "Loading “{{title}}”…",
-        "server_needed": "Your own song library needs the Nexumia server.",
-        "server_setup": "Set up server",
+        "server_needed": "Your own song library needs a device that runs the Nexumia server: a Linux phone, a computer or an always-on server.",
+        "server_setup": "Set up",
         "builtin_songs": "Built-in songs",
         "search": "Search artist, title or score",
         "no_scores": "No sheet music yet",
@@ -2522,9 +2527,7 @@
     "companion_melodiq_desc": "Audio separation (UVR MDX-Net), Whisper AI text extraction, song streaming, and USDB integration.",
     "companion_tabletop_name": "Tabletop games",
     "companion_tabletop_desc": "Asset caching, TTS/PCIO deck conversion, and physics sync for tabletop simulations.",
-    "compose_generator_desc": "Pick services, ports and folders – the docker-compose.yml below updates right away. The token above is used.",
-    "compose_copy": "Copy to clipboard",
-    "compose_copied": "Copied",
+    "compose_generator_desc": "Pick services, ports and folders, then save the file.",
     "compose_services_title": "Services",
     "companion_tabletop_status_games": "{{count}} games available",
     "companion_tabletop_status_scanning": "Scanning…",
@@ -2682,56 +2685,100 @@
       "rejected": "The server refused the request."
     },
     "title": "Nexumia server",
-    "desc": "A computer at home that plays your own songs and sheet music in Melodiq and stores tabletop games.",
+    "desc": "Plays your own songs and sheet music in Melodiq and stores Tabletop games. It runs in an app, on a computer or on an always-on server.",
     "enable": "Enable server connection",
     "token": "Security token",
     "token_placeholder": "Copy it from the server window",
     "copy_failed": "Could not copy. The browser blocked the clipboard.",
     "copy_link": "Copy connection link",
     "setup": {
-      "title": "Automatic server setup",
-      "subtitle": "Choose how to start your companion server (Melodiq, Notes, Tabletop) – the token below applies to every option.",
-      "collapse_show": "Show server setup assistant",
-      "collapse_hide": "Hide setup assistant",
+      "dialog_title": "Where should your games run?",
+      "subtitle": "Party games need no setup. Your own library of songs, Notes and Tabletop games needs a device that runs the Nexumia server.",
+      "recommended": "Recommended",
+      "options": {
+        "device": {
+          "title": "On a phone or tablet",
+          "desc": "Open the app and play. A Linux phone runs everything, Android and iPhone host party rooms."
+        },
+        "computer": {
+          "title": "On a computer",
+          "desc": "Start it when you want to play, close it afterwards."
+        },
+        "always_on": {
+          "title": "On an always-on server",
+          "desc": "For a NAS or mini PC that runs day and night. Takes some know-how."
+        }
+      },
+      "pick_platform": "Operating system",
+      "or": "or",
+      "pick_tool": "Type of installation",
+      "names": {
+        "linux_phone": "Linux phone",
+        "terminal": "Terminal"
+      },
+      "steps": {
+        "get": "Get it",
+        "start": "Start it",
+        "pair": "Pair it"
+      },
+      "guides": {
+        "party_games": {
+          "get": "Add the app source flatpak.nexumia.de on the phone and install “Party Games” from it.",
+          "start": "Open Party Games. The app starts the server and stops it when you close the app.",
+          "pair": "Tap “Open Game” in the app. Nexumia opens in the browser and is paired."
+        },
+        "rooms_only": {
+          "get": "You already have it: party rooms run right here in Nexumia.",
+          "start": "Open a game and create a room.",
+          "pair": "The others scan the room's QR code. That is all."
+        },
+        "package": {
+          "get": "Download the package and unpack it.",
+          "start": "Double-click this file in the unpacked folder:",
+          "pair": "The first start opens Nexumia in the browser and pairs it by itself. Later starts show the pairing link in the server's window."
+        }
+      },
+      "downloads": {
+        "app_source": "Open flatpak.nexumia.de",
+        "package": "Download for {{os}}",
+        "package_intel": "Download for Intel Macs",
+        "package_apple_silicon": "Download for Apple Silicon (M1 and later)",
+        "package_arm64": "ARM64 (e.g. Raspberry Pi)"
+      },
+      "rooms_only": {
+        "text": "Your own library of songs, Notes and Tabletop games does not run on this kind of device yet. A computer can host it.",
+        "use_computer": "Use a computer"
+      },
+      "docker": {
+        "pair": "If the containers run on this device, connect it here."
+      },
+      "terminal": {
+        "get": "Open a terminal on the device that should run the server.",
+        "start": "Paste this command. It downloads the server, sets it up and starts it.",
+        "pair": "If the server runs on this device, it is found below. Then tap “Connect”."
+      },
+      "other_device": "Does the server run on another device? Then choose “Connect” in Settings → Connectivity and enter the address and token it shows when it starts.",
+      "advanced": {
+        "title": "Advanced",
+        "token": "This master token is already in the compose file and the command above. Pairing works without typing it.",
+        "config": "To set up the downloaded package with this token, put this config.json in its folder before the first start."
+      },
+      "download_config": "Download config.json",
+      "token_regenerate": "Generate new token",
       "copy": "Copy",
       "copied": "Copied",
-      "tabs": {
-        "binary": "Desktop app / binary",
-        "docker": "Docker Compose",
-        "terminal": "1-line terminal"
+      "autodetect": {
+        "status_checking": "Looking for a server on this device…",
+        "status_found": "A server is running on this device",
+        "status_not_found": "No server is running on this device yet.",
+        "status_unpaired": "A server is running on this device, but this browser is not paired with it. Open the pairing link the server shows at start (in Party Games: “Open Game”).",
+        "connect_btn": "Connect",
+        "connected_btn": "Connected",
+        "rescan": "Search again"
       },
-      "token_notice": "Your master security token:",
       "replace_title": "Use the new server on this device?",
       "replace_message": "This device is connected to {{url}}, which is working. That connection will be replaced.",
-      "replace_confirm": "Use on this device",
-      "token_regenerate": "Generate new token",
-      "detected_os": "Detected OS: {{os}}",
-      "download_binary": "Download server package ({{os}})",
-      "download_config": "Download pre-configured config.json",
-      "step_1_title": "1. Download package & config",
-      "step_1_desc": "Download the server archive for your OS and extract it. The config.json is optional: without it the server creates its own token and pairs the app via a one-time link.",
-      "step_2_title": "2. Run launcher script",
-      "step_2_desc": "Double-click the startup launcher script:",
-      "script_or": "{{script}} (or {{other}})",
-      "step_3_title": "3. Auto-pairing",
-      "step_3_desc": "On first start the server opens this app with a one-time pairing link; confirm it and URL and key are saved. Later starts print the link in the console. With the downloaded config.json the app connects to localhost:3000 directly.",
-      "terminal": {
-        "desc": "Run this 1-line command in your terminal to automatically download, configure, and start the server:",
-        "bash_tab": "Linux / macOS (Bash)",
-        "ps_tab": "Windows (PowerShell)"
-      },
-      "autodetect": {
-        "status_checking": "Scanning for local server (localhost:3000)…",
-        "status_found": "Local server online and ready",
-        "status_not_found": "No local server found. Start the server and click Connect.",
-        "status_unpaired": "A local server is running, but this browser is not paired with it. Open the pairing link the server shows at start (in Party Games: Open Game).",
-        "connect_btn": "Connect to local server now",
-        "connected_btn": "Successfully connected",
-        "rescan": "Scan again"
-      },
-      "download_binary_apple_silicon": "Apple Silicon (M1–M4)",
-      "download_binary_arm64": "ARM64 (e.g. Raspberry Pi)",
-      "dialog_title": "Set up and customise server"
+      "replace_confirm": "Use on this device"
     },
     "admin": {
       "title": "Access for friends",
@@ -2843,7 +2890,7 @@
       "error_load": "Failed to load the preferences.",
       "error_save": "Failed to update preferences."
     },
-    "setup_button": "Set up or adjust server",
+    "setup_button": "Set up differently",
     "pairing": {
       "title": "Pair with Nexumia server",
       "desc": "This link connects the app to the server at {{url}}. Continue only if you just started this server yourself.",
@@ -2909,7 +2956,7 @@
         "cancelled": "Cancelled"
       }
     },
-    "setup_new": "Set up a server",
+    "setup_new": "Set up",
     "connect": {
       "open": "Connect",
       "change": "Change connection",
@@ -4045,8 +4092,8 @@
     "download_failed": "Download failed.",
     "search_placeholder": "Search title, artist…",
     "cannot_connect": "Cannot connect to the Nexumia server",
-    "helper_required": "To play local songs, the Nexumia server needs to be running.",
-    "setup_server": "Set up server",
+    "helper_required": "Songs from your library are played by the Nexumia server. It runs in an app, on a computer or on an always-on server.",
+    "setup_server": "Set up",
     "retry_connection": "Retry connection",
     "songs_count": "{{filtered}} / {{total}} songs",
     "genre": "Genre",
