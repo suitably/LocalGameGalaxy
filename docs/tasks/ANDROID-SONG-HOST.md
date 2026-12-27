@@ -41,7 +41,7 @@ Goal: the phone that hosts the party also has the songs. The app comes first; a 
 
 ## 3. Choices taken
 
-Both are open maintainer choices of the earlier plan; recorded as Q51 and Q52 in [open-questions](../open-questions.md).
+Both are open maintainer choices of the earlier plan; recorded as Q52 and Q53 in [open-questions](../open-questions.md).
 
 | Choice             | Taken                                                     | Why                                                                                                                                                                                                                                                                                                                                           |
 | ------------------ | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
