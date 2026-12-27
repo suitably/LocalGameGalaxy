@@ -73,6 +73,7 @@ function enqueueAutoSeparation(
     audioFile,
     txtFile: `${safeName}.txt`,
     safeName,
+    requestedBy: job.requestedBy,
     status: 'pending',
     progress: 0,
     log: [],

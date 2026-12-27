@@ -250,6 +250,8 @@ export interface DownloadJob {
   mayInstallTools?: boolean;
   /** Queued with `allowSongEditing`: may replace the files of a song that is there (#2227). */
   mayEditSongs?: boolean;
+  /** Id of the key that queued the job and may cancel it (#2236). */
+  requestedBy?: string;
   status: 'pending' | 'running' | 'done' | 'error';
   progress: number;
   log: string[];
@@ -279,6 +281,8 @@ export interface SeparatorJob {
   safeName?: string;
   /** Queued by a key without `allowSongEditing`: ends when the song has stems by then (#2232). */
   onlyFirstSeparation?: boolean;
+  /** Id of the key that queued the job, or the download before it, and may cancel it (#2236). */
+  requestedBy?: string;
   status: 'pending' | 'running' | 'done' | 'error';
   progress: number;
   log: string[];

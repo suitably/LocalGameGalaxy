@@ -27,8 +27,8 @@ import { findSongById } from './songIds';
 import { NO_VIDEO_URL, hasRefusedVideoUrl, youTubeVideoUrl } from './videoUrl';
 import type { DownloadJob, SeparatorJob } from '../../../core/types';
 
-/** What the caller of `addDownloadJobs` may do; nothing without it. */
-export type DownloadRights = Pick<DownloadJob, 'mayInstallTools' | 'mayEditSongs'>;
+/** What the caller of `addDownloadJobs` may do, nothing without it, and which key it has. */
+export type DownloadRights = Pick<DownloadJob, 'mayInstallTools' | 'mayEditSongs' | 'requestedBy'>;
 
 export interface QueuedDownloads {
   jobIds: string[];
@@ -38,7 +38,7 @@ export interface QueuedDownloads {
 
 export function addDownloadJobs(
   requests: DownloadJobRequest[] | DownloadJobRequest,
-  { mayInstallTools = false, mayEditSongs = false }: DownloadRights = {},
+  { mayInstallTools = false, mayEditSongs = false, requestedBy }: DownloadRights = {},
 ): QueuedDownloads {
   const list = Array.isArray(requests) ? requests : [requests];
   const jobs: DownloadJob[] = [];
@@ -84,6 +84,7 @@ export function addDownloadJobs(
       autoSeparate: autoSeparate !== false,
       mayInstallTools,
       mayEditSongs,
+      requestedBy,
       status: 'pending',
       progress: 0,
       log: [],
@@ -167,7 +168,7 @@ export interface QueuedSeparatorJobs {
 /** Without `mayEditSongs` only first separations are queued (`aiJobRights.ts`, #2232). */
 export function addSeparatorJobs(
   requests: SeparatorJobRequest[] | SeparatorJobRequest,
-  { mayEditSongs = false }: { mayEditSongs?: boolean } = {},
+  { mayEditSongs = false, requestedBy }: Pick<DownloadRights, 'mayEditSongs' | 'requestedBy'> = {},
 ): QueuedSeparatorJobs {
   const list = Array.isArray(requests) ? requests : [requests];
   const jobs: SeparatorJob[] = [];
@@ -200,6 +201,7 @@ export function addSeparatorJobs(
       txtFile,
       safeName,
       ...(mayEditSongs ? {} : { onlyFirstSeparation: true }),
+      requestedBy,
       status: 'pending',
       progress: 0,
       log: [],
