@@ -51,6 +51,8 @@ docker compose ps
 docker compose logs -n 100 server
 ```
 
+Before you paste a log of an older server anywhere, see [keys in old logs](server-runbook.md#keys-in-old-logs).
+
 ### Step 3: Check Tracker Accessibility
 
 If client pairing fails:

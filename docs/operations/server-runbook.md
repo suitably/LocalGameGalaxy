@@ -78,6 +78,10 @@ To force a fresh random token, clear `token` in `config.json` and unset `SECURIT
 
 Env values (`SECURITY_TOKEN`, `PORT`, `MUSIC_DIR`, …) are never written to `config.json`. After removing the env var the server falls back to the file value. Servers before #409 did persist them: on the first start with the fix, file values identical to the current env value are removed and logged (`[Config] Removed values … that duplicate environment overrides`). If you already removed the env var, check `config.json` for an old token and clear it.
 
+### Keys in old logs
+
+Servers before #2195 wrote the master token (at every start) and the keys in media addresses into their log. Do not paste such a log anywhere. If one was shared, rotate the master token as above, delete the API keys and pair the devices again.
+
 ### API keys
 
 `GET/POST /api/config/apikeys`, `PUT/DELETE /api/config/apikeys/:id` (master token or key with `allowManagement`). Revoke a key by deleting it; no restart needed.

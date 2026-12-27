@@ -40,7 +40,12 @@ async function main(): Promise<void> {
     console.log(`======================================================`);
     console.log(`📍 Local URL:       http://localhost:${info.port}`);
     console.log(`🌐 Network Access:  http://${localIp}:${info.port}`);
-    console.log(`🔑 Security Token:  ${serverConfig.token}`);
+    // Logs are kept and pasted: the token itself only when it was just made (#2195)
+    console.log(
+      serverConfig.isFirstRun
+        ? `🔑 Security Token:  ${serverConfig.token}`
+        : `🔑 Security token is ${serverConfig.tokenSource}`,
+    );
     console.log(`🧩 Active Plugins:  ${config.activePlugins.join(', ')}`);
     console.log(`🛰️  Signaling:       ws://${localIp}:${info.port}${SIGNALING_PATH}`);
     if (listenerSettings) {
