@@ -121,7 +121,12 @@ async function create(exec: PotExecutor, request: Request): Promise<Response> {
 
 const ADMIN_ACTIONS: DrawPotAdminAction[] = ['reset', 'close', 'reopen'];
 
-export async function handleDrawPotRequest(request: Request, exec: PotExecutor): Promise<Response> {
+/** `mayCreate` is asked before a pot is created; false answers 429. Without it there is no limit. */
+export async function handleDrawPotRequest(
+  request: Request,
+  exec: PotExecutor,
+  mayCreate?: () => Promise<boolean>,
+): Promise<Response> {
   if (request.method === 'OPTIONS')
     return new Response(null, { status: 204, headers: DRAWPOT_CORS });
   const url = new URL(request.url);
@@ -130,10 +135,12 @@ export async function handleDrawPotRequest(request: Request, exec: PotExecutor):
     .split('/')
     .filter(Boolean);
   try {
-    if (parts.length === 0)
-      return request.method === 'POST'
-        ? await create(exec, request)
-        : jsonResponse(405, { error: 'invalid' });
+    if (parts.length === 0) {
+      if (request.method !== 'POST') return jsonResponse(405, { error: 'invalid' });
+      // `unavailable`: installed apps know this code and show "try again later"
+      if (mayCreate && !(await mayCreate())) return jsonResponse(429, { error: 'unavailable' });
+      return await create(exec, request);
+    }
     const [potId, sub] = parts;
     if (!isPotId(potId) || parts.length > 2) return jsonResponse(404, { error: 'not_found' });
     const adminHash = async () => sha256(request.headers.get('X-Admin-Key') || '');
