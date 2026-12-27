@@ -13,6 +13,8 @@ import {
   clearDeviceDownloads,
   deleteDeviceSong,
   listDeviceDownloads,
+  SONG_STORED,
+  wouldReplaceSong,
   type DeviceDownloadRequest,
 } from './deviceDownloads';
 import { isDeviceSongHost } from './deviceSongHost';
@@ -43,8 +45,27 @@ function readDownloads(body: unknown): DeviceDownloadRequest[] {
     if (!/^\d+$/.test(usdbId) || !artist || !title || request.songId) return [];
     const youtubeUrl = text(request.youtubeUrl);
     if (youtubeUrl && !extractYouTubeId(youtubeUrl)) return [];
-    return [{ usdbId, artist, title, ...(youtubeUrl ? { youtubeUrl } : {}) }];
+    return [
+      {
+        usdbId,
+        artist,
+        title,
+        ...(youtubeUrl ? { youtubeUrl } : {}),
+        ...(request.newSongsOnly ? { newSongsOnly: true } : {}),
+      },
+    ];
   });
+}
+
+/** Queues what may be downloaded and names the rest, as the server does (#2227). */
+async function startDownloads(requests: readonly DeviceDownloadRequest[]) {
+  const replaces = await Promise.all(requests.map(wouldReplaceSong));
+  const allowed = requests.filter((_, i) => !replaces[i]);
+  if (allowed.length === 0) throw new CompanionRequestError(403, SONG_STORED);
+  const refused = requests
+    .filter((_, i) => replaces[i])
+    .map(({ artist, title }) => ({ artist, title, error: SONG_STORED }));
+  return { jobIds: addDeviceDownloads(allowed), ...(refused.length > 0 ? { refused } : {}) };
 }
 
 const clock = (seconds: number): string =>
@@ -79,7 +100,7 @@ async function answerAsHost(
     case 'POST usdb/download': {
       const requests = readDownloads(body);
       if (requests.length === 0) throw new CompanionRequestError(400, 'No valid jobs provided');
-      return { jobIds: addDeviceDownloads(requests) };
+      return startDownloads(requests);
     }
     case 'GET usdb/jobs':
       return listDeviceDownloads();

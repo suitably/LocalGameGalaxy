@@ -162,6 +162,14 @@ describe('what a phone may ask for', () => {
     expect(new Headers(calls[0][1].headers).get('Authorization')).toBe('Bearer token');
   });
 
+  it('tells the server that a queue manager may only download new songs (#2233)', async () => {
+    const song = { usdbId: '1', artist: 'A', title: 'B', videoMode: 'stream' };
+    const options = { method: 'POST', body: JSON.stringify(song) };
+    const { calls } = await ask('queue_manager', '/api/usdb/download', options);
+    expect(calls).toHaveLength(1);
+    expect(JSON.parse(String(calls[0][1].body))).toEqual([{ ...song, newSongsOnly: true }]);
+  });
+
   it('finds a song of the local folder by its file path', async () => {
     const { calls, answer } = await ask('guest', '/api/songs/local:A/b.txt');
     expect(calls).toEqual([]);

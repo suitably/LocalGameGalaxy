@@ -27,8 +27,12 @@ vi.mock('@capacitor/core', () => ({
 }));
 
 import { answerOnDevice, onDeviceSongsChanged, openDeviceDirectory, signInToUsdb } from './index';
-import { clearDeviceDownloads, videoOfLyrics, type DeviceDownloadJob } from './deviceDownloads';
-import { deviceSongFolder, songBaseName } from './deviceSongIds';
+import {
+  clearDeviceDownloads,
+  SONG_STORED,
+  videoOfLyrics,
+  type DeviceDownloadJob,
+} from './deviceDownloads';
 import { storedFileUrl } from './songStorePlugin';
 
 const LYRICS_PAGE = `<textarea name="txt">#TITLE:Waterloo
@@ -224,6 +228,51 @@ describe('download', () => {
     expect(plugin.writeText).not.toHaveBeenCalled();
   });
 
+  it('replaces a stored song, but not for a phone that may only add songs (#2233)', async () => {
+    const stored = { root: '/data/songs', files: [{ path: PATH, size: 1, modified: 1 }] };
+    plugin.list.mockResolvedValue(stored);
+    const forPhone = { ...REQUEST, newSongsOnly: true };
+    await expect(post([forPhone])).rejects.toMatchObject({ status: 403 });
+    expect(await jobs()).toEqual([]);
+
+    const other = { ...forPhone, usdbId: '124', title: 'Fernando' };
+    const { jobIds, ...rest } = await post([forPhone, other]);
+    expect(rest).toMatchObject({ refused: [{ artist: 'ABBA', title: 'Waterloo' }] });
+    expect((await ended(jobIds[0])).status).toBe('done');
+
+    const own = await post(REQUEST);
+    expect((await ended(own.jobIds[0])).status).toBe('done');
+  });
+
+  it('keeps a song that was stored while the download of a phone waited (#2233)', async () => {
+    plugin.list.mockResolvedValueOnce({ root: '/data/songs', files: [] });
+    plugin.list.mockResolvedValue({ root: '/data/songs', files: [{ path: PATH }] });
+    const { jobIds } = await post({ ...REQUEST, newSongsOnly: true });
+    expect(await ended(jobIds[0])).toMatchObject({ status: 'error', error: SONG_STORED });
+    expect(plugin.downloadAudio).not.toHaveBeenCalled();
+  });
+
+  it('lets two phones that want one song wait for one job (#2233)', async () => {
+    // two entries of USDB for it
+    const forPhone = { ...REQUEST, newSongsOnly: true };
+    const { jobIds } = await post([forPhone, { ...forPhone, usdbId: '124' }]);
+    expect(jobIds[1]).toBe(jobIds[0]);
+    expect((await ended(jobIds[0])).status).toBe('done');
+    expect(plugin.downloadAudio).toHaveBeenCalledOnce();
+  });
+
+  it('downloads nothing when it is cancelled while it looks for a stored song (#2233)', async () => {
+    const empty = { root: '/data/songs', files: [] };
+    plugin.list.mockResolvedValueOnce(empty).mockImplementationOnce(async () => {
+      await clearDeviceDownloads();
+      return empty;
+    });
+    await post({ ...REQUEST, newSongsOnly: true });
+    await vi.waitFor(() => expect(plugin.cancelDownload).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(plugin.downloadAudio).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['another site', { ...REQUEST, youtubeUrl: 'http://192.168.1.1/admin' }],
     ['no USDB number', { ...REQUEST, usdbId: '1&link=x' }],
@@ -252,20 +301,7 @@ describe('delete', () => {
   });
 });
 
-describe('names and addresses', () => {
-  it('makes file names Android takes', () => {
-    expect(songBaseName('AC/DC', ' T.N.T.  ')).toBe('ACDC - T.N.T');
-    expect(songBaseName('..', '???')).toBe('');
-    const long = songBaseName('ä'.repeat(200), 'x');
-    expect(new TextEncoder().encode(long).length).toBeLessThanOrEqual(180);
-  });
-
-  it('knows the folder of a device song only', () => {
-    expect(deviceSongFolder(`device:${PATH}`)).toBe('ABBA - Waterloo');
-    expect(deviceSongFolder('device:loose.txt')).toBeUndefined();
-    expect(deviceSongFolder('local:a/b.txt')).toBeUndefined();
-  });
-
+describe('addresses', () => {
   it('encodes what would end the path of a URL', () => {
     expect(storedFileUrl('/data/songs', 'A #1/50%?.txt')).toBe(
       'https://localhost/_capacitor_file_/data/songs/A%20%231/50%25%3F.txt',

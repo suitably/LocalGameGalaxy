@@ -27,7 +27,11 @@ export interface DeviceDownloadRequest {
   title: string;
   /** Takes the recording from this video; otherwise from the lyrics' own or a search. */
   youtubeUrl?: string;
+  /** For a phone that may not change songs: one that is stored stays as it is (#2233). */
+  newSongsOnly?: boolean;
 }
+
+export const SONG_STORED = 'This song is already there, and this phone may not replace it';
 
 export interface DeviceDownloadJob {
   jobId: string;
@@ -46,6 +50,7 @@ export interface DeviceDownloadJob {
 interface QueuedDownload {
   job: DeviceDownloadJob;
   youtubeUrl?: string;
+  newSongsOnly?: boolean;
   cancelled: boolean;
 }
 
@@ -111,6 +116,8 @@ async function run(download: QueuedDownload): Promise<void> {
   try {
     const lyrics = await fetchUsdbLyrics(job.usdbId);
     if (!hasNotes(lyrics) || !hasSongHeaders(lyrics)) throw new Error('USDB has no notes for it');
+    // it may have been stored since the job was queued
+    if (download.newSongsOnly && (await isStored(job.safeName))) throw new Error(SONG_STORED);
     if (download.cancelled) return;
     job.progress = LYRICS_DONE;
     const { videoId, audio, cover } = await downloadRecording(download, lyrics);
@@ -136,12 +143,23 @@ async function run(download: QueuedDownload): Promise<void> {
   }
 }
 
+/** Whether the folder of a download has its song already. */
+async function isStored(folder: string): Promise<boolean> {
+  const { files } = await SongStore.list();
+  return files.some(({ path }) => path === `${folder}/${folder}.txt`);
+}
+
 /** Deletes a folder without a `.txt`; an earlier download's song in it stays. */
 async function removeUnfinished(folder: string): Promise<void> {
-  const { files } = await SongStore.list();
-  const isSong = files.some(({ path }) => path === `${folder}/${folder}.txt`);
-  if (!isSong) await SongStore.removeFolder({ folder });
+  if (!(await isStored(folder))) await SongStore.removeFolder({ folder });
 }
+
+const folderFor = ({ usdbId, artist, title }: DeviceDownloadRequest): string =>
+  songBaseName(artist, title) || `USDB ${usdbId}`;
+
+/** True for a request that may only add a song, when that song is stored already. */
+export const wouldReplaceSong = async (request: DeviceDownloadRequest): Promise<boolean> =>
+  request.newSongsOnly === true && (await isStored(folderFor(request)));
 
 const nextDownload = () => [...downloads.values()].find(({ job }) => job.status === 'pending');
 
@@ -164,16 +182,23 @@ function start(): void {
     });
 }
 
-/** Queues downloads and returns their job ids; a song that is already queued keeps its job. */
+/**
+ * Queues downloads and returns their job ids; a song that is already queued keeps its job. One that
+ * may only add a song also joins the job of another USDB entry of that song: its own would fail.
+ */
 export function addDeviceDownloads(requests: readonly DeviceDownloadRequest[]): string[] {
-  const jobIds = requests.map(({ usdbId, artist, title, youtubeUrl }) => {
+  const jobIds = requests.map((request) => {
+    const { usdbId, artist, title, youtubeUrl, newSongsOnly } = request;
+    const safeName = folderFor(request);
     const queued = [...downloads.values()].find(
-      ({ job }) => job.usdbId === usdbId && (job.status === 'pending' || job.status === 'running'),
+      ({ job }) =>
+        (job.usdbId === usdbId || (newSongsOnly && job.safeName === safeName)) &&
+        (job.status === 'pending' || job.status === 'running'),
     );
     if (queued) return queued.job.jobId;
     const job: DeviceDownloadJob = {
       jobId: randomHex(8),
-      safeName: songBaseName(artist, title) || `USDB ${usdbId}`,
+      safeName,
       usdbId,
       artist,
       title,
@@ -183,7 +208,7 @@ export function addDeviceDownloads(requests: readonly DeviceDownloadRequest[]): 
       error: null,
       log: [],
     };
-    downloads.set(job.jobId, { job, youtubeUrl, cancelled: false });
+    downloads.set(job.jobId, { job, youtubeUrl, newSongsOnly, cancelled: false });
     return job.jobId;
   });
   start();
