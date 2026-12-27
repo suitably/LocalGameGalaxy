@@ -20,8 +20,11 @@
     "migrations": [{ "tag": "v1-draw-pots", "new_sqlite_classes": ["DrawPotObject"] }],
     // GET /api/turn per client (cloudflare/turn.ts). Counted per Cloudflare location. A whole party
     // on one Wi-Fi shares one address, so this must stay above the number of its phones.
+    // DRAWPOT_RATE_LIMITER: only POST /api/drawpot, new pots per client (cloudflare/drawPot/routes.ts);
+    // each one is stored for 60 days. Drawing and viewing are not counted.
     "ratelimits": [
-        { "name": "TURN_RATE_LIMITER", "namespace_id": "1778", "simple": { "limit": 30, "period": 60 } }
+        { "name": "TURN_RATE_LIMITER", "namespace_id": "1778", "simple": { "limit": 30, "period": 60 } },
+        { "name": "DRAWPOT_RATE_LIMITER", "namespace_id": "2197", "simple": { "limit": 10, "period": 60 } }
     ],
     "previews": {}
 }
