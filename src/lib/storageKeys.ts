@@ -266,6 +266,8 @@ export const STORAGE_PREFIXES = {
    * (local storage), base64url AES-GCM 256 (`src/modules/sync/roomKeys.ts`, ADR 0009).
    */
   ROOM_KEY: 'galaxy_room_key_',
+  /** Highest message number per sender, per MQTT topic (`modules/sync/messageNumbers.ts`, #2194). */
+  MESSAGE_NUMBERS: 'galaxy_message_numbers_',
   /** Last state of a room game per party room (Stammtisch resume, `modules/room-game/roomSnapshot.ts`). */
   ROOM_GAME_SNAPSHOT: 'galaxy_room_game_snapshot_',
   /** A Melodiq phone's copy of its host's queue, for a host change (#1241). */
