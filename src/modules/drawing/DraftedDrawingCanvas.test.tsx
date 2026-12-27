@@ -4,7 +4,7 @@ import { act, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DraftedDrawingCanvas } from './DraftedDrawingCanvas';
-import { loadDrawingDraft, removeDrawingDraftsOfGame } from './drawingDrafts';
+import { loadDrawingDraft, removeDrawingDraftsOfGame, saveDrawingDraft } from './drawingDrafts';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -35,11 +35,16 @@ describe('DraftedDrawingCanvas (#2199)', () => {
     act(() => root?.unmount());
     root = null;
   };
-  async function open(draft: Props['draft'] = anna, onSubmit: Props['onSubmit'] = async () => {}) {
+  async function open(
+    draft: Props['draft'] = anna,
+    onSubmit: Props['onSubmit'] = async () => {},
+    keepSentDraft = false,
+  ) {
     leave();
     excalidraw = null;
     root = createRoot(host);
-    act(() => root!.render(<DraftedDrawingCanvas draft={draft} onSubmit={onSubmit} />));
+    const props = { draft, onSubmit, keepSentDraft };
+    act(() => root!.render(<DraftedDrawingCanvas {...props} />));
     // React shows a change at the end of each `act`.
     for (let i = 0; i < 50 && !excalidraw; i++) await pause(5);
     expect(excalidraw).not.toBeNull();
@@ -116,6 +121,31 @@ describe('DraftedDrawingCanvas (#2199)', () => {
     draw();
     await send();
     await vi.waitFor(async () => expect(await loadDrawingDraft(anna)).toBeNull());
+  });
+
+  it('keeps a drawing sent in a room: leaving before the host took it does not lose it', async () => {
+    await open(anna, undefined, true);
+    draw();
+    await send();
+    await open(anna, undefined, true);
+    expect(shown()).toEqual([line]);
+  });
+
+  it('keeps a changed background', async () => {
+    await open();
+    draw([line], { viewBackgroundColor: '#ffffff' });
+    await pause(600);
+    draw([line], { viewBackgroundColor: '#ffc9c9' });
+    await open();
+    expect(excalidraw!.initialData.appState.viewBackgroundColor).toBe('#ffc9c9');
+  });
+
+  it('an empty canvas does not remove a draft it never showed', async () => {
+    await open(); // as after a read that took too long
+    await saveDrawingDraft(anna, '{"elements":[{"id":"line"}]}');
+    draw([], { viewBackgroundColor: '#ffffff' });
+    leave();
+    expect(await loadDrawingDraft(anna)).toContain('"line"');
   });
 
   it('keeps a drawing whose sending failed, and one the room has not taken yet', async () => {

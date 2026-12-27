@@ -113,6 +113,7 @@ export const GarticDrawingStep: React.FC<GarticDrawingStepProps> = ({
     >
       <DraftedDrawingCanvas
         draft={draft}
+        keepSentDraft
         header={banner}
         onSubmit={async (data) => onSubmitDrawing(data)}
       />

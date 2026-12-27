@@ -18,6 +18,8 @@ export function useDraftSaver(
 ) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const savedFingerprint = useRef<string | null>(null);
+  /** This canvas showed or saved something, so an empty scene means it was cleared. */
+  const hadDrawing = useRef(false);
   const sent = useRef(false);
   const mounted = useRef(true);
   const onDraftRef = useRef(onDraft);
@@ -30,10 +32,15 @@ export function useDraftSaver(
     clearTimeout(timer.current);
     timer.current = undefined;
     // Excalidraw reports a change for every selected tool or moved view, too.
-    const fingerprint = buildSceneFingerprint(sceneRef.current);
+    const scene = sceneRef.current;
+    const fingerprint = `${buildSceneFingerprint(scene)}|${scene.appState.viewBackgroundColor}`;
     if (fingerprint === savedFingerprint.current) return;
     savedFingerprint.current = fingerprint;
-    onDraftRef.current?.(draftOfScene(sceneRef.current));
+    const canvasData = draftOfScene(scene);
+    // Nothing drawn yet: a draft that could not be read in time must survive the empty canvas.
+    if (canvasData === null && !hadDrawing.current) return;
+    hadDrawing.current = true;
+    onDraftRef.current?.(canvasData);
   }, [sceneRef]);
 
   /** The scene may have changed. */
@@ -44,8 +51,8 @@ export function useDraftSaver(
   }, [flush]);
 
   /**
-   * The drawing was handed over. Its draft goes with the canvas: while the canvas still shows, the
-   * turn has not moved on, e.g. because the room's host is away, and a reload needs the draft.
+   * The drawing was taken. Its draft goes with the canvas: while that still shows, the turn has not
+   * moved on. Not for a drawing that was only handed to a room (`keepSentDraft`).
    */
   const markSent = useCallback(() => {
     sent.current = true;
@@ -54,6 +61,7 @@ export function useDraftSaver(
 
   useEffect(() => {
     mounted.current = true;
+    hadDrawing.current ||= sceneRef.current.elements.length > 0;
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') flush();
     };
@@ -71,7 +79,7 @@ export function useDraftSaver(
       timer.current = undefined;
       onDraftRef.current?.(null);
     };
-  }, [flush]);
+  }, [flush, sceneRef]);
 
   return { schedule, flush, markSent };
 }

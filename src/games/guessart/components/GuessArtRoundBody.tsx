@@ -90,6 +90,7 @@ export const GuessArtRoundBody: React.FC<GuessArtRoundBodyProps> = ({
       <DraftedDrawingCanvas
         draft={{ gameId: draftScope ?? game.id, ...drawingTurn(round) }}
         initialCanvasData={round?.canvasData}
+        keepSentDraft={draftScope !== undefined}
         onSubmit={onSubmitDrawing}
         loading={gameLoading}
       />

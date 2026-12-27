@@ -71,6 +71,7 @@ export const StoryWriterView: React.FC<StoryWriterViewProps> = ({
     setSubmitting(true);
     try {
       await onSubmitTurn(turnText, options);
+      if (roomId) return; // the text stays until the host takes the turn: they may be away
       removeStoryDraft(slot); // the next turn may have replaced this view already
       setText('');
     } finally {
@@ -100,7 +101,7 @@ export const StoryWriterView: React.FC<StoryWriterViewProps> = ({
 
   const finish = async () => {
     await onFinishStory();
-    removeStoryDraft(slot);
+    if (!roomId) removeStoryDraft(slot);
   };
 
   const activePlayer = game.players[game.currentPlayerIndex] || {

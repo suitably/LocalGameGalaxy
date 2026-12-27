@@ -32,6 +32,11 @@ export interface DrawingCanvasProps {
   header?: React.ReactNode;
   /** Keeps the unsent drawing: called after a pause and on leaving, with `null` once it can go. */
   onDraft?: (canvasData: string | null) => void;
+  /**
+   * In a room `onSubmit` only hands the drawing to the host, who may be away. The draft then stays:
+   * no other turn shows it, the player's next one replaces it.
+   */
+  keepSentDraft?: boolean;
 }
 
 export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
@@ -41,6 +46,7 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
   submitButtonLabel,
   header,
   onDraft,
+  keepSentDraft = false,
 }) => {
   const { t } = useTranslation();
   const [feedback, setFeedback] = useState<{
@@ -117,7 +123,7 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
     draftSaver.flush();
     try {
       await onSubmit(payload);
-      draftSaver.markSent();
+      if (!keepSentDraft) draftSaver.markSent();
     } catch (err) {
       setFeedback({
         type: 'error',
