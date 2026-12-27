@@ -9,17 +9,22 @@ import { Button, Stack, Typography } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import { useTranslation } from 'react-i18next';
 import { usePageTitle } from '../../context/titleContextCore';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { GameHelp } from '../../components/common/GameHelp';
 import { GameLayout } from '../../components/Layout/GameLayout';
+import { useNotify } from '../../hooks/notifyContextCore';
 import {
   isResetByHost,
   loadHistory,
   loadHosted,
   removeHistory,
   removeHosted,
+  type HostedPot,
 } from './logic/localStore';
 import { PotList } from './components/PotList';
-import { potPath } from './logic/api';
+import { RemoveHostedDialog } from './components/RemoveHostedDialog';
+import { backendFromServer, DrawPotApiError, potPath } from './logic/api';
+import { deletePot } from './logic/deletePot';
 
 export const DrawPotGame: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -27,8 +32,21 @@ export const DrawPotGame: React.FC = () => {
   const navigate = useNavigate();
   const [hosted, setHosted] = useState(loadHosted);
   const [history, setHistory] = useState(loadHistory);
+  const [removingPot, setRemovingPot] = useState<HostedPot | null>(null);
+  const [removingDraws, setRemovingDraws] = useState<string | null>(null);
+  const notify = useNotify();
   const [now] = useState(Date.now);
   const fmt = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium' });
+
+  async function deleteHosted(pot: HostedPot) {
+    try {
+      setHosted(await deletePot(backendFromServer(pot.server), pot.id, pot.adminKey));
+      notify(t('drawpot.home.deleted', { title: pot.title }), 'success');
+    } catch (e) {
+      const code = e instanceof DrawPotApiError ? e.code : 'network';
+      notify(t(`drawpot.errors.${code}`, { defaultValue: t('drawpot.errors.network') }), 'error');
+    }
+  }
 
   return (
     <GameLayout maxWidth="sm">
@@ -59,7 +77,7 @@ export const DrawPotGame: React.FC = () => {
             expired: p.expiresAt < now,
           }))}
           onOpen={(id) => navigate(potPath('admin', id, hosted.find((p) => p.id === id)?.server))}
-          onRemove={(id) => setHosted(removeHosted(id))}
+          onRemove={(id) => setRemovingPot(hosted.find((p) => p.id === id) ?? null)}
           removeLabel={t('drawpot.home.forgetHosted')}
         />
         <PotList
@@ -74,10 +92,38 @@ export const DrawPotGame: React.FC = () => {
             expired: false,
           }))}
           onOpen={(id) => navigate(potPath('p', id, history.find((h) => h.potId === id)?.server))}
-          onRemove={(id) => setHistory(removeHistory(id))}
+          onRemove={setRemovingDraws}
           removeLabel={t('drawpot.home.forgetHistory')}
         />
       </Stack>
+      {removingPot && (
+        <RemoveHostedDialog
+          pot={removingPot}
+          expired={removingPot.expiresAt < now}
+          expires={fmt.format(removingPot.expiresAt)}
+          onCancel={() => setRemovingPot(null)}
+          onRemove={() => {
+            setHosted(removeHosted(removingPot.id));
+            setRemovingPot(null);
+          }}
+          onDelete={() => {
+            void deleteHosted(removingPot);
+            setRemovingPot(null);
+          }}
+        />
+      )}
+      <ConfirmDialog
+        open={removingDraws !== null}
+        title={t('drawpot.home.forgetHistory')}
+        message={t('drawpot.home.forgetMessage')}
+        confirmText={t('drawpot.home.forgetHistory')}
+        confirmColor="error"
+        onCancel={() => setRemovingDraws(null)}
+        onConfirm={() => {
+          if (removingDraws) setHistory(removeHistory(removingDraws));
+          setRemovingDraws(null);
+        }}
+      />
     </GameLayout>
   );
 };

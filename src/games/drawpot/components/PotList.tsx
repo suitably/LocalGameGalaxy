@@ -1,7 +1,7 @@
 /**
  * A titled list of pots with open and forget actions [ID: DRAWPOT-POT-LIST]
  */
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Card,
   Chip,
@@ -16,7 +16,6 @@ import {
 import { EmptyState } from '../../../components/common/EmptyState';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import { useTranslation } from 'react-i18next';
-import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 
 interface PotListItem {
   id: string;
@@ -30,6 +29,7 @@ interface PotListProps {
   empty: string;
   items: PotListItem[];
   onOpen: (id: string) => void;
+  /** Tapped the remove button; the caller asks before it removes anything. */
   onRemove: (id: string) => void;
   removeLabel: string;
 }
@@ -43,7 +43,6 @@ export const PotList: React.FC<PotListProps> = ({
   removeLabel,
 }) => {
   const { t } = useTranslation();
-  const [pending, setPending] = useState<string | null>(null);
   return (
     <Card variant="outlined" sx={{ borderRadius: 3 }}>
       <Typography variant="subtitle2" fontWeight={700} sx={{ px: 2, pt: 1.5 }}>
@@ -59,11 +58,7 @@ export const PotList: React.FC<PotListProps> = ({
               disablePadding
               secondaryAction={
                 <Tooltip title={removeLabel}>
-                  <IconButton
-                    edge="end"
-                    aria-label={removeLabel}
-                    onClick={() => setPending(item.id)}
-                  >
+                  <IconButton edge="end" aria-label={removeLabel} onClick={() => onRemove(item.id)}>
                     <CloseRoundedIcon fontSize="small" />
                   </IconButton>
                 </Tooltip>
@@ -83,18 +78,6 @@ export const PotList: React.FC<PotListProps> = ({
           ))}
         </List>
       )}
-      <ConfirmDialog
-        open={pending !== null}
-        title={removeLabel}
-        message={t('drawpot.home.forgetMessage')}
-        confirmText={removeLabel}
-        confirmColor="error"
-        onCancel={() => setPending(null)}
-        onConfirm={() => {
-          if (pending) onRemove(pending);
-          setPending(null);
-        }}
-      />
     </Card>
   );
 };

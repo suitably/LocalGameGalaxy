@@ -3830,7 +3830,10 @@
       "expired": "Expired",
       "forgetHosted": "Remove from list",
       "forgetHistory": "Remove from history",
-      "forgetMessage": "This only removes it from this device. The pot itself stays online."
+      "forgetMessage": "This only removes it from this device. The pot itself stays online.",
+      "forgetHostedMessage": "Without the host link you can no longer manage “{{title}}”. It stays online until {{date}}.",
+      "copyHostLink": "Copy host link",
+      "deleted": "“{{title}}” was deleted."
     },
     "create": {
       "title": "New draw pot",

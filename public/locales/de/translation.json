@@ -3830,7 +3830,10 @@
       "expired": "Abgelaufen",
       "forgetHosted": "Aus Liste entfernen",
       "forgetHistory": "Aus Verlauf entfernen",
-      "forgetMessage": "Das entfernt den Eintrag nur auf diesem Gerät. Der Lostopf selbst bleibt online."
+      "forgetMessage": "Das entfernt den Eintrag nur auf diesem Gerät. Der Lostopf selbst bleibt online.",
+      "forgetHostedMessage": "Ohne den Host-Link kannst du „{{title}}“ nicht mehr verwalten. Der Lostopf bleibt bis {{date}} online.",
+      "copyHostLink": "Host-Link kopieren",
+      "deleted": "„{{title}}“ wurde gelöscht."
     },
     "create": {
       "title": "Neuer Lostopf",
