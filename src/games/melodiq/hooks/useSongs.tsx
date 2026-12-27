@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { type Song, type SongMeta } from '../db';
-import { useLocalLibrary } from './useLocalLibrary';
+import { useSongFiles } from './useSongFiles';
+import { isDeviceSongHost } from '../../../lib/deviceSongs';
 import { SongLibraryProvider } from './SongLibraryProvider';
 import { mergeLibraries, toLocalSongMeta } from '../logic/localSongMeta';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
@@ -29,14 +30,16 @@ const isPhoneClient = () => new URLSearchParams(window.location.search).get('rol
 const metaCacheKey = (isClient: boolean) =>
   isClient ? STORAGE_KEYS.MELODIQ_PHONE_META_CACHE : STORAGE_KEYS.MELODIQ_META_CACHE;
 const readMetaCache = () => readList(metaCacheKey(isPhoneClient()), isSongMetaEntry) ?? [];
-/** A phone always asks its host; the host needs the helper enabled. */
-const usesServerLibrary = () => isPhoneClient() || getHelperConfig().enabled;
+/** A phone always asks its host; the host needs the helper enabled, unless the app has the songs. */
+const usesServerLibrary = () =>
+  isPhoneClient() || (getHelperConfig().enabled && !isDeviceSongHost());
 
 /**
  * Provider component managing both server-based and local song libraries.
  */
 export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const localLibrary = useLocalLibrary();
+  const files = useSongFiles(!isPhoneClient());
+  const { localLibrary, songs: fileSongs, refresh: refreshFiles } = files;
 
   // The stored list can be megabytes of JSON: parsed once per mount (#1448)
   const [cachedSongs] = useState(readMetaCache);
@@ -137,6 +140,8 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!usesServerLibrary()) {
         latestLoad.current++;
         setIsServerLoading(false);
+        // the app took over from a server that did not answer
+        if (isDeviceSongHost()) setHasConnectionError(false);
         return undefined;
       }
       if (forceRefresh || serverSongCount.current === 0) {
@@ -178,18 +183,19 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Merge local and server songs into unified library
   const songs = useMemo<SongMeta[]>(() => {
-    return mergeLibraries(localLibrary.localSongs.map(toLocalSongMeta), serverSongs);
-  }, [localLibrary.localSongs, serverSongs]);
+    return mergeLibraries(fileSongs.map(toLocalSongMeta), serverSongs);
+  }, [fileSongs, serverSongs]);
 
   const refreshSongs = useCallback(async () => {
-    const [serverList] = await Promise.all([loadServerSongs(true), localLibrary.rescanFolder()]);
-    return serverList;
-  }, [loadServerSongs, localLibrary]);
+    const [serverList, deviceList] = await Promise.all([loadServerSongs(true), refreshFiles()]);
+    // the list downloads end up in
+    return usesServerLibrary() ? serverList : deviceList?.map(toLocalSongMeta);
+  }, [loadServerSongs, refreshFiles]);
 
   const getSongById = useCallback(
     async (id: string): Promise<Song | undefined> => {
       // 1. Check local songs first
-      const localFound = localLibrary.localSongs.find((s) => s.id === id);
+      const localFound = fileSongs.find((s) => s.id === id);
       if (localFound) {
         return localFound;
       }
@@ -204,10 +210,10 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       // 3. Fetch from server API
       return fetchServerSongDetails(id);
     },
-    [localLibrary.localSongs, serverSongs],
+    [fileSongs, serverSongs],
   );
 
-  const isLoading = isServerLoading || localLibrary.isScanning;
+  const isLoading = isServerLoading || files.isLoading;
 
   const value = useMemo<UseSongsResult>(
     () => ({

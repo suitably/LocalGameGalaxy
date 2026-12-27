@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(TvDevicePlugin.class);
         registerPlugin(RoomListenerPlugin.class);
         registerPlugin(LocalNetworkPlugin.class);
+        registerPlugin(SongStorePlugin.class);
         super.onCreate(savedInstanceState);
         // Android 15+ enforces edge-to-edge anyway. Older versions stay as they were, so that the
         // StatusBar colour and `overlaysWebView: false` (capacitor.config.ts) are not overridden.

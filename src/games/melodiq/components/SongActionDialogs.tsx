@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { type SongMeta } from '../db';
+import { isOnThisDevice } from '../logic/localSongMeta';
 import { useSongActions } from '../hooks/useSongActions';
 import { useSongLibrary } from '../hooks/useSongLibrary';
 import { YouTubeSearchDialog } from './YouTubeSearchDialog';
@@ -62,7 +63,7 @@ export const SongActionDialogs: React.FC<SongActionDialogsProps> = ({
         isClient={isClient}
         clientRole={clientRole}
         isTVConnected={isTVConnected}
-        isLocalSong={song?.source === 'local'}
+        songSource={song?.source}
         hasVocals={a.hasVocals}
         isSeparating={a.isSeparating}
         isSyncing={a.isSyncing}
@@ -82,7 +83,7 @@ export const SongActionDialogs: React.FC<SongActionDialogsProps> = ({
         onDelete={a.handleDeleteSong}
         // a phone reaches the server only through the host, so only the host gets the plain link
         archiveUrl={
-          song && !isClient && song.source !== 'local' ? songArchiveUrl(song.id) : undefined
+          song && !isClient && !isOnThisDevice(song) ? songArchiveUrl(song.id) : undefined
         }
       />
 
