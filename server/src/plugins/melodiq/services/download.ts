@@ -10,6 +10,7 @@ import { downloadMedia } from './downloadMedia';
 import { downloadTarget } from './downloadTarget';
 import { rememberSource } from './downloadSource';
 import { resolveLyricsTxt, writeDownloadTxt } from './downloadTxt';
+import { youTubeVideoUrl } from './videoUrl';
 import { ensureYtDlp, spawnYtDlp } from './ytdlp';
 import { cleanSearchTerm } from './ultrastarTxt';
 import type { DownloadJob, SeparatorJob, Song } from '../../../core/types';
@@ -30,8 +31,8 @@ async function resolveYoutubeUrl(
   const searchQuery = `ytsearch1:${cleanSearchTerm(job.artist)} ${cleanSearchTerm(job.title)}`;
   const args = ['--print', 'webpage_url', '--no-playlist', '--', searchQuery];
   const ytOut = await spawnYtDlp(ytBin, args, undefined, signal);
-  const resolvedUrl = ytOut.trim().split('\n')[0];
-  if (!resolvedUrl || (!resolvedUrl.startsWith('http://') && !resolvedUrl.startsWith('https://'))) {
+  const resolvedUrl = youTubeVideoUrl(ytOut.trim().split('\n')[0]);
+  if (!resolvedUrl) {
     throw new Error(`Failed to resolve YouTube URL for: ${job.artist} - ${job.title}`);
   }
   job.log.push(`📡 Resolved URL: ${resolvedUrl}`);

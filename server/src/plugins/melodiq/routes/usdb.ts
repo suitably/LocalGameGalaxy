@@ -8,6 +8,7 @@ import {
   clearDownloadJobs,
   type DownloadJobRequest,
 } from '../services/queueManager';
+import { NO_VIDEO_URL, hasRefusedVideoUrl } from '../services/videoUrl';
 import { ensureYtDlp, isYtDlpInstalled, spawnYtDlp, YtDlpMissingError } from '../services/ytdlp';
 import { readJsonObjectList } from '../../../utils/body';
 import { clampInt } from '../../../utils/helpers';
@@ -89,10 +90,13 @@ usdbRouter.post('/api/usdb/download', async (c) => {
     }
     const requests = await readJsonObjectList<DownloadJobRequest>(c);
     const jobIds = addDownloadJobs(requests, mayInstallTools);
+    const refused = requests
+      .filter(hasRefusedVideoUrl)
+      .map(({ artist, title }) => ({ artist, title, error: NO_VIDEO_URL }));
     if (jobIds.length === 0) {
-      return c.json({ error: 'No valid jobs provided' }, 400);
+      return c.json({ error: refused[0]?.error ?? 'No valid jobs provided' }, 400);
     }
-    return c.json({ jobIds });
+    return c.json({ jobIds, ...(refused.length > 0 ? { refused } : {}) });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e);
     return c.json({ error: msg }, 500);

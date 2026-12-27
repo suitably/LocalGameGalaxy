@@ -150,7 +150,7 @@ export function useSongActions({
       );
     } catch (e) {
       console.error('Failed to change video', e);
-      setFeedbackMessage(t('melodiq.video_download_error'));
+      setFeedbackMessage(companionErrorText(t, e, t('melodiq.video_download_error')));
     }
   };
 

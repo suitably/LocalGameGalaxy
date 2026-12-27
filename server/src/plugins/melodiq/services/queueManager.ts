@@ -21,7 +21,7 @@ import {
 } from './jobStore';
 import { getSongCache } from './scanner';
 import { findSongById } from './songIds';
-import { NO_VIDEO_URL, isVideoUrl } from './videoUrl';
+import { NO_VIDEO_URL, hasRefusedVideoUrl, youTubeVideoUrl } from './videoUrl';
 import { resolveSecurePath } from '../../../utils/helpers';
 import type { DownloadJob, SeparatorJob, Song } from '../../../core/types';
 
@@ -112,7 +112,7 @@ export function addDownloadJobs(
       autoSeparate,
     } = reqItem;
     if (!artist || !title) continue;
-    if (youtubeUrl && !isVideoUrl(youtubeUrl)) continue;
+    if (hasRefusedVideoUrl(reqItem)) continue;
     const mode = videoMode && ['mp4', 'stream', 'none'].includes(videoMode) ? videoMode : 'none';
     const jobId = crypto.randomBytes(8).toString('hex');
     const job = allowedDownloadJob({
@@ -121,7 +121,7 @@ export function addDownloadJobs(
       artist,
       title,
       videoMode: mode,
-      youtubeUrl: youtubeUrl || null,
+      youtubeUrl: youTubeVideoUrl(youtubeUrl),
       targetDir: targetDir || null,
       safeName: safeName || null,
       skipAudio: !!skipAudio,
@@ -295,8 +295,8 @@ export function restoreJobQueues(): { download: number; separator: number } {
     .filter((j) => !DOWNLOAD_JOBS.has(j.jobId))
     .map((j) => {
       if (isFinished(j)) return j;
-      if (j.youtubeUrl && !isVideoUrl(j.youtubeUrl)) return endedJob(j, NO_VIDEO_URL);
-      const allowed = allowedDownloadJob(j);
+      if (hasRefusedVideoUrl(j)) return endedJob(j, NO_VIDEO_URL);
+      const allowed = allowedDownloadJob({ ...j, youtubeUrl: youTubeVideoUrl(j.youtubeUrl) });
       if (!allowed) return endedJob(j, OUTSIDE_LIBRARY);
       const job = resumeJob(allowed);
       // also when it is not started again: a song folder keeps no `.part` leftovers

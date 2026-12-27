@@ -24,8 +24,8 @@ const STUBS = {
     '[ -e "$out" ] && { echo "[download] $out has already been downloaded"; exit 0; }',
     'case "$*" in',
     '  *--extract-audio*) gate audio; echo "audio of $prev" > "$out" ;;',
-    '  *--merge-output-format*broken) echo half > "$out.part"; exit 1 ;;',
-    '  *--merge-output-format*nothing) ;;',
+    '  *--merge-output-format*v=broken*) echo half > "$out.part"; exit 1 ;;',
+    '  *--merge-output-format*v=nothing*) ;;',
     '  *--merge-output-format*) gate video; echo "video of $prev" > "$out" ;;',
     'esac',
   ],
@@ -344,7 +344,8 @@ test('Jobs and edits of one song at the same time keep each other (#1299)', asyn
     assertHas(song, '#MP3:s.mp3');
   });
 
-  const video = (id) => ({ youtubeUrl: `https://youtu.be/${id}` });
+  const urlOf = (name) => `https://www.youtube.com/watch?v=${name.padEnd(11, '_')}`;
+  const video = (name) => ({ youtubeUrl: urlOf(name) });
   /** The song's video as a client gets it: its URL and the content behind it. */
   const served = async (song) => {
     const { video: url } = await send('GET', `/api/songs/${song.id}`);
@@ -359,12 +360,12 @@ test('Jobs and edits of one song at the same time keep each other (#1299)', asyn
       await changeVideo(song, video('first'))
     )();
     const first = await served(song);
-    assert.strictEqual(first.content, 'video of https://youtu.be/first');
+    assert.strictEqual(first.content, `video of ${urlOf('first')}`);
     await (
       await changeVideo(song, video('second'))
     )();
     const second = await served(song);
-    assert.strictEqual(second.content, 'video of https://youtu.be/second');
+    assert.strictEqual(second.content, `video of ${urlOf('second')}`);
     // browsers keep a media URL for a week
     assert.notStrictEqual(second.url, first.url);
     assert.strictEqual((await served(song)).url, second.url);
@@ -378,8 +379,8 @@ test('Jobs and edits of one song at the same time keep each other (#1299)', asyn
       await (
         await changeVideo(song, { ...video(id), skipAudio: false })
       )();
-      assert.strictEqual(song.read('s.m4a'), `audio of https://youtu.be/${id}`);
-      assert.strictEqual(song.read('s.mp4'), `video of https://youtu.be/${id}`);
+      assert.strictEqual(song.read('s.m4a'), `audio of ${urlOf(id)}`);
+      assert.strictEqual(song.read('s.mp4'), `video of ${urlOf(id)}`);
     }
   });
 
@@ -410,7 +411,7 @@ test('Jobs and edits of one song at the same time keep each other (#1299)', asyn
       )();
       assertHas(song, '#MP3:s.mp4', '#VIDEO:s-video.mp4');
       assert.strictEqual(song.read('s.mp4'), 'x');
-      assert.strictEqual(song.read('s-video.mp4'), `video of https://youtu.be/${id}`);
+      assert.strictEqual(song.read('s-video.mp4'), `video of ${urlOf(id)}`);
     }
   });
 
