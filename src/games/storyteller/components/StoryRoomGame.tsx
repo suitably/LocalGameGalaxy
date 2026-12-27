@@ -89,6 +89,8 @@ export const StoryRoomGame: React.FC<{ roomId: string; language: string }> = ({
           <StorySpectatorView game={game} entries={entries} />
         ) : live.isMyTurn ? (
           <StoryWriterView
+            key={`${game.turnNumber}:${writer?.id}`}
+            roomId={roomId}
             game={game}
             entries={entries}
             onSubmitTurn={(text) => live.submitTurn(text)}

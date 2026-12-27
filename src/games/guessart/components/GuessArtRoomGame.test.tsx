@@ -37,7 +37,9 @@ vi.mock('../../../modules/party', () => ({
   useFollowPartyLobby: () => {},
 }));
 vi.mock('../../../modules/drawing', () => ({
-  DrawingCanvas: () => <div>CANVAS</div>,
+  DraftedDrawingCanvas: ({ draft }: { draft: { gameId: string } }) => (
+    <div>CANVAS {draft.gameId}</div>
+  ),
   ExcalidrawViewer: () => null,
 }));
 vi.mock('../../../components/push/PushNotificationBanner', () => ({
@@ -100,6 +102,12 @@ it('shows the drawer the word in the header while they draw', () => {
   const { header, page } = show('anna', START, PICK);
   expect(page).toContain('CANVAS');
   expect(header).toContain('Penguin');
+});
+
+it('keeps an unsent drawing for this game of this room: all rooms use one game id (#2199)', () => {
+  const { page } = show('anna', START, PICK);
+  const { game } = (room.current as { state: GuessArtRoomState }).state;
+  expect(page).toContain(`ABCD:${game!.createdAt}`);
 });
 
 it.each(['ben', 'cleo', 'a spectator'])('never shows the word to %s', (who) => {

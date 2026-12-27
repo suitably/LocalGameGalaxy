@@ -3,15 +3,17 @@ import { Box, Paper, Typography } from '@mui/material';
 import BrushRoundedIcon from '@mui/icons-material/BrushRounded';
 import LockRoundedIcon from '@mui/icons-material/LockRounded';
 import { useTranslation } from 'react-i18next';
-import { DrawingCanvas, SHORT_LANDSCAPE_MEDIA } from '../../../modules/drawing';
+import { DraftedDrawingCanvas, SHORT_LANDSCAPE_MEDIA } from '../../../modules/drawing';
 
 interface GarticDrawingStepProps {
   promptText: string;
+  draft: React.ComponentProps<typeof DraftedDrawingCanvas>['draft'];
   onSubmitDrawing: (canvasData: string) => void;
 }
 
 export const GarticDrawingStep: React.FC<GarticDrawingStepProps> = ({
   promptText,
+  draft,
   onSubmitDrawing,
 }) => {
   const { t } = useTranslation();
@@ -109,7 +111,12 @@ export const GarticDrawingStep: React.FC<GarticDrawingStepProps> = ({
         overflow: 'hidden',
       }}
     >
-      <DrawingCanvas header={banner} onSubmit={async (data) => onSubmitDrawing(data)} />
+      <DraftedDrawingCanvas
+        draft={draft}
+        keepSentDraft
+        header={banner}
+        onSubmit={async (data) => onSubmitDrawing(data)}
+      />
     </Box>
   );
 };

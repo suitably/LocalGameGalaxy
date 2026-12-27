@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { alpha, Box, Button, Card, CardContent, Stack, TextField, Typography } from '@mui/material';
 import SendRoundedIcon from '@mui/icons-material/SendRounded';
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
@@ -8,6 +8,12 @@ import { StoryContextCard } from './StoryContextCard';
 import { ModifierRouletteBar } from './ModifierRouletteBar';
 import { ModifierTimerBar } from './ModifierTimerBar';
 import { extractPrecedingContext, evaluateRouletteWords } from '../logic/modifiers';
+import {
+  loadStoryDraft,
+  removeStoryDraft,
+  saveStoryDraft,
+  storyDraftSlot,
+} from '../logic/storyDraft';
 import { useTurnTimer } from '../hooks/useTurnTimer';
 import type { StoryEntry, StoryGameRecord, StoryTurnOptions } from '../types';
 import { onHover } from '../../../lib/hover';
@@ -18,17 +24,23 @@ interface StoryWriterViewProps {
   onSubmitTurn: (text: string, options?: StoryTurnOptions) => Promise<unknown>;
   onFinishStory: () => Promise<unknown>;
   loading?: boolean;
+  /** Live in a party room. */
+  roomId?: string;
 }
 
+/** One turn: mount it anew for the next one (`key`), with its own draft and countdown. */
 export const StoryWriterView: React.FC<StoryWriterViewProps> = ({
   game,
   entries,
   onSubmitTurn,
   onFinishStory,
   loading = false,
+  roomId,
 }) => {
   const { t } = useTranslation();
-  const [text, setText] = useState('');
+  const [slot] = useState(() => storyDraftSlot(game, roomId));
+  const [draft] = useState(() => loadStoryDraft(slot));
+  const [text, setText] = useState(draft?.text ?? '');
   const [submitting, setSubmitting] = useState(false);
 
   const modifiers = game.options.modifiers;
@@ -59,6 +71,8 @@ export const StoryWriterView: React.FC<StoryWriterViewProps> = ({
     setSubmitting(true);
     try {
       await onSubmitTurn(turnText, options);
+      if (roomId) return; // the text stays until the host takes the turn: they may be away
+      removeStoryDraft(slot); // the next turn may have replaced this view already
       setText('');
     } finally {
       setSubmitting(false);
@@ -77,9 +91,18 @@ export const StoryWriterView: React.FC<StoryWriterViewProps> = ({
 
   const { timeLeft, percentRemaining, isExpiringSoon, isCritical } = useTurnTimer({
     durationSeconds: timeAttack.timeLimitSeconds || 45,
+    startSeconds: draft?.secondsLeft,
     isActive: timeAttack.enabled && game.status === 'writing' && !loading && !submitting,
     onExpire: handleTimerExpire,
   });
+
+  const secondsLeft = timeAttack.enabled ? timeLeft : undefined;
+  useEffect(() => saveStoryDraft(slot, { text, secondsLeft }), [slot, text, secondsLeft]);
+
+  const finish = async () => {
+    await onFinishStory();
+    if (!roomId) removeStoryDraft(slot);
+  };
 
   const activePlayer = game.players[game.currentPlayerIndex] || {
     name: t('storyteller.defaultPlayer'),
@@ -188,7 +211,7 @@ export const StoryWriterView: React.FC<StoryWriterViewProps> = ({
                     variant="outlined"
                     color="inherit"
                     size="small"
-                    onClick={onFinishStory}
+                    onClick={finish}
                     disabled={submitting || loading}
                     startIcon={<CheckCircleOutlineRoundedIcon />}
                     sx={{ borderColor: (theme) => alpha(theme.palette.text.primary, 0.2) }}
