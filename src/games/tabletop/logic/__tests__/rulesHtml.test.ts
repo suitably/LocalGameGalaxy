@@ -29,6 +29,12 @@ describe('rules text of a game file', () => {
     (href) => expect(link({ href })).toEqual({}),
   );
 
+  // On an https page the browser resolves these like a relative address, into the app.
+  it.each(['https:settings', 'https:/settings', 'HTTP:/settings', 'https://'])(
+    'drops the incomplete address "%s"',
+    (href) => expect(link({ href })).toEqual({}),
+  );
+
   it('leaves elements without an address alone', () => {
     expect(link({})).toEqual({});
   });

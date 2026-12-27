@@ -38,7 +38,7 @@ export const RulesDialog: React.FC<RulesDialogProps> = ({ open, onClose, ruleTex
             '& p': { mb: 1.5, lineHeight: 1.6 },
             '& ul, & ol': { pl: 3, mb: 1.5 },
             '& li': { mb: 0.5, lineHeight: 1.5 },
-            '& a': { color: 'primary.text' },
+            '& a[href]': { color: 'primary.text' },
             '& strong': { color: 'text.primary' },
             '& table': { borderCollapse: 'collapse', width: '100%', mb: 2 },
             '& td, & th': { border: '1px solid', borderColor: 'divider', p: 1 },

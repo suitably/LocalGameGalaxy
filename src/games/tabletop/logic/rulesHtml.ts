@@ -12,13 +12,12 @@ export const RULES_HTML_CONFIG: Config = {
   ALLOW_ARIA_ATTR: false,
 };
 
-/** True for a complete http(s) address; a relative one would point into the app. */
+/**
+ * True for a complete http(s) address; a relative one would point into the app. The slashes count:
+ * on an https page the browser resolves `https:/settings` into the app, while `new URL` accepts it.
+ */
 function isWebAddress(href: string): boolean {
-  try {
-    return /^https?:$/.test(new URL(href).protocol);
-  } catch {
-    return false;
-  }
+  return /^https?:\/\/[^/\\]/i.test(href);
 }
 
 /** Links open in a new tab, so they never replace the running table; other targets are dropped. */
