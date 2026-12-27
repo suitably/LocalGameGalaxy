@@ -27,7 +27,12 @@ vi.mock('@capacitor/core', () => ({
 }));
 
 import { answerOnDevice, onDeviceSongsChanged, openDeviceDirectory, signInToUsdb } from './index';
-import { clearDeviceDownloads, videoOfLyrics, type DeviceDownloadJob } from './deviceDownloads';
+import {
+  clearDeviceDownloads,
+  SONG_STORED,
+  videoOfLyrics,
+  type DeviceDownloadJob,
+} from './deviceDownloads';
 import { deviceSongFolder, songBaseName } from './deviceSongIds';
 import { storedFileUrl } from './songStorePlugin';
 
@@ -222,6 +227,34 @@ describe('download', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(plugin.downloadAudio).toHaveBeenCalledOnce();
     expect(plugin.writeText).not.toHaveBeenCalled();
+  });
+
+  it('replaces a stored song, but not for a phone that may only add songs (#2233)', async () => {
+    const stored = { root: '/data/songs', files: [{ path: PATH, size: 1, modified: 1 }] };
+    plugin.list.mockResolvedValue(stored);
+    const forPhone = { ...REQUEST, newSongsOnly: true };
+    await expect(post([forPhone])).rejects.toMatchObject({ status: 403 });
+    expect(await jobs()).toEqual([]);
+
+    const other = { ...forPhone, usdbId: '124', title: 'Fernando' };
+    const { jobIds, ...rest } = await post([forPhone, other]);
+    expect(rest).toMatchObject({ refused: [{ artist: 'ABBA', title: 'Waterloo' }] });
+    expect((await ended(jobIds[0])).status).toBe('done');
+
+    const own = await post(REQUEST);
+    expect((await ended(own.jobIds[0])).status).toBe('done');
+  });
+
+  it('keeps a song that was stored while the download of a phone waited (#2233)', async () => {
+    plugin.writeText.mockImplementation(({ path }: { path: string }) => {
+      plugin.list.mockResolvedValue({ root: '/data/songs', files: [{ path }] });
+      return Promise.resolve();
+    });
+    // two entries of USDB for one song
+    const { jobIds } = await post([REQUEST, { ...REQUEST, usdbId: '124', newSongsOnly: true }]);
+    expect((await ended(jobIds[0])).status).toBe('done');
+    expect(await ended(jobIds[1])).toMatchObject({ status: 'error', error: SONG_STORED });
+    expect(plugin.downloadAudio).toHaveBeenCalledOnce();
   });
 
   it.each([

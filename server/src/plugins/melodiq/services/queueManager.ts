@@ -65,6 +65,7 @@ export function addDownloadJobs(
       audioFile,
       songId,
       autoSeparate,
+      newSongsOnly,
     } = reqItem;
     if (!artist || !title) continue;
     const mode = videoMode && ['mp4', 'stream', 'none'].includes(videoMode) ? videoMode : 'none';
@@ -83,7 +84,7 @@ export function addDownloadJobs(
       songId: songId || null,
       autoSeparate: autoSeparate !== false,
       mayInstallTools,
-      mayEditSongs,
+      mayEditSongs: mayEditSongs && !newSongsOnly,
       status: 'pending',
       progress: 0,
       log: [],

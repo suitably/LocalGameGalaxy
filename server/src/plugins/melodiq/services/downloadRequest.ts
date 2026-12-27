@@ -18,6 +18,8 @@ export interface DownloadJobRequest {
   songId?: string | null;
   /** `false` skips auto vocal separation even when it is on (Melodiq Notes downloads, #941). */
   autoSeparate?: boolean;
+  /** Queue it without the caller's right to edit songs: a Melodiq host asks for a phone (#2233). */
+  newSongsOnly?: boolean;
 }
 
 /**

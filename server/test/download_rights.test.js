@@ -110,6 +110,35 @@ test('a download changes a song that is there only with the right (#2227)', asyn
     });
   }
 
+  // a Melodiq host asks with its own key for a phone that may only download (#2233)
+  for (const [name, key] of [
+    ['a key with the right', editor],
+    ['the master token', serverConfig],
+  ]) {
+    await t.test(`${name} is refused when it asks for new songs only`, async () => {
+      const before = read(owned.folder);
+      const res = await send(key, [{ ...named, youtubeUrl: YOUTUBE, newSongsOnly: true }]);
+      const { jobIds, error } = await res.json();
+      if (jobIds) await ended(jobIds[0]);
+      assert.deepStrictEqual(read(owned.folder), before);
+      assert.strictEqual(res.status, 403);
+      assert.match(error, /Permission denied/);
+    });
+  }
+
+  await t.test('new songs only: a new song is downloaded', async () => {
+    await download(editor, { artist: 'Phone', title: 'New', newSongsOnly: true });
+    assert.ok('Phone - New.m4a' in read(path.join(library, 'Phone - New')));
+  });
+
+  await t.test('new songs only: a song that came while the download waited stays', async () => {
+    const request = { artist: 'Phone', title: 'Late', youtubeUrl: YOUTUBE, newSongsOnly: true };
+    const { jobIds } = await (await send(editor, [request, request])).json();
+    const [first, second] = [await ended(jobIds[0]), await ended(jobIds[1])];
+    assert.strictEqual(first.status, 'done', first.error);
+    assert.match(second.error ?? '', /Permission denied/);
+  });
+
   await t.test('of several downloads only those of existing songs are refused', async () => {
     const res = await send(guest, [
       { ...named, youtubeUrl: YOUTUBE },
