@@ -154,8 +154,11 @@ test('AI jobs that change a song need the right to edit songs (#2232)', async (t
   });
 
   await t.test('the right key, a management key included, may do both', async () => {
-    for (const key of [editor, manager]) {
-      const song = await separated(`By ${key.name}`);
+    for (const [title, key] of [
+      ['By editor', editor],
+      ['By manager', manager],
+    ]) {
+      const song = await separated(title);
       for (const type of ['full-sync', 'separate']) {
         const { status, jobIds } = await start(key, { songId: song.id, type });
         assert.strictEqual(status, 200);
