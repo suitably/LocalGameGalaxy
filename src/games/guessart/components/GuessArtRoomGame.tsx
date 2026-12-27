@@ -79,6 +79,7 @@ export const GuessArtRoomGame: React.FC<{ roomId: string; language: string }> = 
             gameLoading={false}
             isHost={false}
             roomPlayerId={live.myId}
+            draftScope={`${roomId}:${game.createdAt}`}
             isCurrentDrawerLocal={live.isDrawer}
             isCurrentGuesserLocal={live.isGuesser}
             onSelectWord={live.selectWord}

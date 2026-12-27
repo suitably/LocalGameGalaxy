@@ -97,6 +97,11 @@ async function openStory(wordRoulette: boolean) {
       wordRoulette: { enabled: wordRoulette, wordsPerTurn: 3 },
     },
   });
+  await openPage();
+}
+
+/** Opens the app and the story in it. */
+async function openPage() {
   host = document.body.appendChild(document.createElement('div'));
   root = createRoot(host);
   await act(async () =>
@@ -113,11 +118,18 @@ async function openStory(wordRoulette: boolean) {
   const title = [...host.querySelectorAll('li p')].find((p) => p.textContent === 'Our story');
   await act(async () => (title as HTMLElement).click());
   await settle();
-  expect(writer()).toBe('Anna');
+  expect(writer()).toMatch(/^Anna/); // a kept text follows the name without a space
+}
+
+async function leaveAndReturn() {
+  act(() => root.unmount());
+  host.remove();
+  await openPage();
 }
 
 beforeEach(() => {
   vi.useFakeTimers();
+  localStorage.clear();
   vi.stubGlobal('IDBKeyRange', { only: (value: unknown) => value });
   rows.games.clear();
   rows.entries.clear();
@@ -170,4 +182,26 @@ it('the time of a finished story does not run on', async () => {
   await seconds(2 * LIMIT);
   expect(timeLeft()).toBe(LIMIT);
   expect(texts()).toHaveLength(2);
+});
+
+it('an unsent text is still there after leaving the story, with the time that was left (#2199)', async () => {
+  await openStory(false);
+  await seconds(4);
+  await write('Once upon a time');
+  await seconds(2);
+  await leaveAndReturn();
+  expect(textField().value).toBe('Once upon a time');
+  expect(timeLeft()).toBe(LIMIT - 6);
+});
+
+it('the draft goes when the turn is sent or its time is up', async () => {
+  await openStory(false);
+  await write('Once upon a time');
+  await send();
+  expect(Object.keys(localStorage).filter((key) => key.includes('draft'))).toEqual([]);
+  await write('there was');
+  await seconds(LIMIT);
+  expect(texts()).toEqual(['Once upon a time', 'there was']);
+  expect(Object.keys(localStorage).filter((key) => key.includes('draft'))).toEqual([]);
+  expect([writer(), textField().value]).toEqual(['Anna', '']);
 });

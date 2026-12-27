@@ -141,7 +141,16 @@ export const GarticPhoneGame: React.FC<GarticPhoneGameProps> = ({
             )}
 
             {taskType === 'drawing' && previousStep && (
-              <GarticDrawingStep promptText={previousStep.content} onSubmitDrawing={submitStep} />
+              <GarticDrawingStep
+                promptText={previousStep.content}
+                draft={{
+                  gameId: `${roomId}:${gameState.id}`,
+                  // "Play again" keeps the game's id and starts at the first round
+                  turn: `${gameState.roundIndex}:${previousStep.timestamp}`,
+                  playerId: myPlayerId,
+                }}
+                onSubmitDrawing={submitStep}
+              />
             )}
 
             {taskType === 'guessing' && previousStep && (
