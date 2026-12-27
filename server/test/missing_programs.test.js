@@ -131,7 +131,9 @@ test('A missing program fails the job, not the server (#1305)', async (t) => {
       });
     assert.strictEqual((await ask('POST', '/api/separator/install')).status, 403);
 
-    // a separator job cannot be turned into an installation
+    // a separator job cannot be turned into an installation; without stems the key may start one (#2232)
+    fs.rmSync(path.join(songDir, 's (Vocals).mp3'));
+    await addOrUpdateSongInCache(txtPath);
     stub('python3', 'exit 0');
     const res = await ask('POST', '/api/separator/job', { songId, type: 'install' });
     const [jobId] = (await res.json()).jobIds;

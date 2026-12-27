@@ -9,6 +9,7 @@ import { SongActionMenu } from './SongActionMenu';
 import { SongPlaylistDialogs } from './SongPlaylistDialogs';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { songArchiveUrl } from '../../../lib/companion/notesLibraryApi';
+import { useServerRights } from '../../../lib/companion/useServerRights';
 
 interface SongActionDialogsProps {
   selectedSongForQueue: SongMeta | null;
@@ -52,6 +53,10 @@ export const SongActionDialogs: React.FC<SongActionDialogsProps> = ({
     isClient,
   });
   const library = useSongLibrary();
+  const rights = useServerRights();
+  // a phone asks through the host, whose key counts
+  const mayEdit = isClient || rights.allowSongEditing;
+  const hasStems = a.hasVocals || !!song?.instrumentalAudio;
 
   return (
     <>
@@ -78,8 +83,8 @@ export const SongActionDialogs: React.FC<SongActionDialogsProps> = ({
           setQueueDialogOpen(false);
           a.setYouTubeSearchDialogOpen(true);
         }}
-        onSeparateVocals={a.handleSeparateVocalsClick}
-        onFullSync={a.handleFullSync}
+        onSeparateVocals={mayEdit || !hasStems ? a.handleSeparateVocalsClick : undefined}
+        onFullSync={mayEdit ? a.handleFullSync : undefined}
         onDelete={a.handleDeleteSong}
         // a phone reaches the server only through the host, so only the host gets the plain link
         archiveUrl={

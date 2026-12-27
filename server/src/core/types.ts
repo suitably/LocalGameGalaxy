@@ -275,6 +275,8 @@ export interface SeparatorJob {
   vocalsFile?: string | null;
   txtFile?: string;
   safeName?: string;
+  /** Queued by a key without `allowSongEditing`: ends when the song has stems by then (#2232). */
+  onlyFirstSeparation?: boolean;
   status: 'pending' | 'running' | 'done' | 'error';
   progress: number;
   log: string[];
