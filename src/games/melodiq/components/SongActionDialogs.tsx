@@ -9,6 +9,7 @@ import { SongActionMenu } from './SongActionMenu';
 import { SongPlaylistDialogs } from './SongPlaylistDialogs';
 import { ConfirmDialog } from '../../../components/common/ConfirmDialog';
 import { songArchiveUrl } from '../../../lib/companion/notesLibraryApi';
+import { useServerRights } from '../../../lib/companion/useServerRights';
 
 interface SongActionDialogsProps {
   selectedSongForQueue: SongMeta | null;
@@ -52,6 +53,11 @@ export const SongActionDialogs: React.FC<SongActionDialogsProps> = ({
     isClient,
   });
   const library = useSongLibrary();
+  const rights = useServerRights();
+  const openVideoSearch = () => {
+    setQueueDialogOpen(false);
+    a.setYouTubeSearchDialogOpen(true);
+  };
 
   return (
     <>
@@ -74,10 +80,8 @@ export const SongActionDialogs: React.FC<SongActionDialogsProps> = ({
         onAddToPlaylist={() => a.setPlaylistDialogOpen(true)}
         isFavorite={song ? library.isFavorite(song.id) : false}
         onToggleFavorite={song ? () => void library.toggleFavorite(song.id) : undefined}
-        onChangeVideo={() => {
-          setQueueDialogOpen(false);
-          a.setYouTubeSearchDialogOpen(true);
-        }}
+        // a phone asks through the host, whose key counts
+        onChangeVideo={isClient || rights.allowSongEditing ? openVideoSearch : undefined}
         onSeparateVocals={a.handleSeparateVocalsClick}
         onFullSync={a.handleFullSync}
         onDelete={a.handleDeleteSong}

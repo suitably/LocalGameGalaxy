@@ -27,7 +27,7 @@ import { ErrorAlert } from '../../components/ErrorAlert';
 
 interface SongFilesDialogProps {
   song: CompanionSong;
-  /** What the server key may do; renaming and moving the song are hidden without the right. */
+  /** What the server key may do; renaming, moving and a new recording are hidden without the right. */
   rights: ServerRights;
   /** `changed`: something was stored on the server, so the library reloads. */
   onClose: (changed: boolean) => void;
@@ -144,7 +144,12 @@ export function SongFilesDialog({ song: initial, rights, onClose }: SongFilesDia
           <Typography variant="caption" color="text.secondary">
             {k('files_recordings_hint')}
           </Typography>
-          <RecordingSearch song={m.song} disabled={busy} onReplaced={m.adopt} />
+          <RecordingSearch
+            song={m.song}
+            canEdit={rights.allowSongEditing}
+            disabled={busy}
+            onReplaced={m.adopt}
+          />
           <SongFilesAddBar m={m} disabled={busy} onMoved={() => onClose(true)} />
           {m.busy && <LinearProgress />}
         </Stack>

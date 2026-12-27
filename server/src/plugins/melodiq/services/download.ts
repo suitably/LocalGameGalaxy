@@ -8,6 +8,7 @@ import { cancelJob, runCancellable, untilCancelled } from './jobCancellation';
 import { DOWNLOAD_JOBS, persistJobs } from './jobStore';
 import { downloadMedia } from './downloadMedia';
 import { downloadTarget } from './downloadTarget';
+import { assertMayChangeSong } from './existingSong';
 import { rememberSource } from './downloadSource';
 import { resolveLyricsTxt, writeDownloadTxt } from './downloadTxt';
 import { youTubeVideoUrl } from './videoUrl';
@@ -83,6 +84,7 @@ function enqueueAutoSeparation(
 async function runDownloadJob(job: DownloadJob, signal: AbortSignal): Promise<void> {
   try {
     job.status = 'running';
+    assertMayChangeSong(job);
     const ytBin = await untilCancelled(ensureYtDlp(job), signal);
 
     const { songDir, safeName } = downloadTarget(job);
