@@ -26,7 +26,7 @@ import { describeCaller, getRequestToken, hasPermission } from '../../../core/au
 
 export const songsRouter = new Hono<HonoEnv>();
 
-const EDIT_DENIED = { error: 'Permission denied: song editing not allowed' };
+export const EDIT_DENIED = { error: 'Permission denied: song editing not allowed' };
 
 /** Largest music video the server takes; the parsed upload is still held in memory once. */
 const MAX_VIDEO_BYTES = 2 * 1024 * 1024 * 1024;

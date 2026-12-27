@@ -8,7 +8,9 @@ import {
   uploadSongFile,
 } from '../../../lib/companion/notesLibraryApi';
 import { getCompanionSong, type CompanionSong } from '../../../lib/companion/songScoresApi';
+import type { ServerRights } from '../../../lib/companion/useServerRights';
 import {
+  canEditSongMeta,
   initialDraft,
   metaUpdate,
   type SongFileRow,
@@ -27,9 +29,10 @@ function mergeDraft(draft: SongFilesDraft, song: CompanionSong): SongFilesDraft 
 /**
  * State of the "manage files" dialog of one library song: the song as the server last answered,
  * the edited draft, and the actions (save labels / title / artist, upload, delete).
- * `changed` tells the library to reload once the dialog closes.
+ * `changed` tells the library to reload once the dialog closes. `canRename` and `canMove` say what
+ * the song and the rights of the server key allow (#2196).
  */
-export function useSongFilesManager(initial: CompanionSong) {
+export function useSongFilesManager(initial: CompanionSong, rights: ServerRights) {
   const { t } = useTranslation();
   const [song, setSong] = useState(initial);
   const [draft, setDraft] = useState(() => initialDraft(initial));
@@ -59,7 +62,9 @@ export function useSongFilesManager(initial: CompanionSong) {
     [t],
   );
 
-  const update = metaUpdate(song, draft);
+  const canRename = canEditSongMeta(song) && rights.allowSongEditing;
+  const canMove = canEditSongMeta(song) && rights.allowSongDeletion;
+  const update = metaUpdate(song, draft, canRename);
 
   const save = useCallback(async () => {
     if (update.kind !== 'update') return update.kind === 'none';
@@ -129,6 +134,8 @@ export function useSongFilesManager(initial: CompanionSong) {
   return {
     song,
     draft,
+    canRename,
+    canMove,
     update,
     busy,
     error,

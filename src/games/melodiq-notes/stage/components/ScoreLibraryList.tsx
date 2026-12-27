@@ -13,6 +13,7 @@ import {
   type CompanionSong,
 } from '../../../../lib/companion/songScoresApi';
 import { deleteLibrarySong } from '../../../../lib/companion/notesLibraryApi';
+import { useServerRights } from '../../../../lib/companion/useServerRights';
 import {
   activeFilterCount,
   catalogFacets,
@@ -67,6 +68,7 @@ function ScoreLibrary({ catalog, reload, search, onPlay, onPlayKaraoke }: ScoreL
   const [importing, setImporting] = useState(false);
   const [tab, setTab] = useState<LibraryTab>('all');
   const library = useNotesLibrary(true);
+  const rights = useServerRights();
 
   const facets = useMemo(() => catalogFacets(catalog), [catalog]);
   // translated instrument and format names are searchable too ("Gitarre", "midi")
@@ -160,6 +162,7 @@ function ScoreLibrary({ catalog, reload, search, onPlay, onPlayKaraoke }: ScoreL
       {managing && (
         <SongFilesDialog
           song={managing}
+          rights={rights}
           onClose={(changed) => {
             setManaging(null);
             if (changed) reload();

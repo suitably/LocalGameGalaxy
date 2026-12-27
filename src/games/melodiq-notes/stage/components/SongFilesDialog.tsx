@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '../../../../components/common/ConfirmDialog';
 import { songArchiveUrl } from '../../../../lib/companion/notesLibraryApi';
 import type { CompanionSong } from '../../../../lib/companion/songScoresApi';
+import type { ServerRights } from '../../../../lib/companion/useServerRights';
 import { NotesDialogFrame } from '../../components/NotesDialogFrame';
 import { canEditSongMeta, songFileRows, type SongFileRow } from '../logic/songFileEdits';
 import { useFolderAlignment } from '../useFolderAlignment';
@@ -26,6 +27,8 @@ import { ErrorAlert } from '../../components/ErrorAlert';
 
 interface SongFilesDialogProps {
   song: CompanionSong;
+  /** What the server key may do; renaming and moving the song are hidden without the right. */
+  rights: ServerRights;
   /** `changed`: something was stored on the server, so the library reloads. */
   onClose: (changed: boolean) => void;
 }
@@ -36,12 +39,12 @@ interface SongFilesDialogProps {
  * and extra recordings. Mounted only
  * while open, so every opening starts from the song as listed.
  */
-export function SongFilesDialog({ song: initial, onClose }: SongFilesDialogProps) {
+export function SongFilesDialog({ song: initial, rights, onClose }: SongFilesDialogProps) {
   const { t } = useTranslation();
   const k = (key: string, opts?: Record<string, unknown>) =>
     t(`games.melodiq_notes.stage.${key}`, opts ?? {});
   const phone = useIsPhone();
-  const m = useSongFilesManager(initial);
+  const m = useSongFilesManager(initial, rights);
   const aligner = useFolderAlignment(m.song);
   const [deleting, setDeleting] = useState<SongFileRow | null>(null);
   const [discarding, setDiscarding] = useState(false);
@@ -88,7 +91,7 @@ export function SongFilesDialog({ song: initial, onClose }: SongFilesDialogProps
       <DialogContent>
         <Stack spacing={2}>
           <ErrorAlert error={m.error} onClose={m.clearError} />
-          {canEditSongMeta(m.song) ? (
+          {m.canRename ? (
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
               <TextField
                 size="small"
@@ -112,7 +115,7 @@ export function SongFilesDialog({ song: initial, onClose }: SongFilesDialogProps
             </Stack>
           ) : (
             <Typography variant="caption" color="text.secondary">
-              {k('files_meta_locked')}
+              {k(canEditSongMeta(m.song) ? 'files_meta_denied' : 'files_meta_locked')}
             </Typography>
           )}
           <Typography variant="subtitle2">{k('files_scores')}</Typography>
