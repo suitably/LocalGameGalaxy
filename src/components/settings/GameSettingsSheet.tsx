@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import type { GameSettingsSectionDefinition } from '../../lib/gameSettingsTypes';
 import { GameSettingsSections } from './GameSettingsSections';
 import type { GameSettingsViewer } from '../../lib/gameSettingsTypes';
+import { returnRoute } from '../../lib/hashRoute';
 import { useIsDesktop } from '../../hooks/useBreakpoint';
 import { SheetFrame } from '../common/SheetFrame';
 
@@ -31,7 +32,7 @@ export const GameSettingsSheet: React.FC<GameSettingsSheetProps> = ({
   const location = useLocation();
 
   const openAppSettings = () => {
-    const from = location.pathname + location.search;
+    const from = returnRoute(location);
     onClose();
     navigate('/settings', { state: { from } });
   };

@@ -63,14 +63,14 @@ export const QwixxRoomGame: React.FC<{ roomId: string }> = ({ roomId }) => {
 
   if (!synced || state.players.length === 0)
     return (
-      <GameLayout maxWidth="md">
+      <GameLayout dense maxWidth="md">
         <PartyRoomConnecting label={t('games.qwixx.room_connecting')} />
       </GameLayout>
     );
 
   const isPlayer = state.players.some((p) => p.id === room.myId);
   return (
-    <GameLayout maxWidth="md">
+    <GameLayout dense maxWidth="md">
       {room.isHost && !state.isGameOver && (
         <SkipAwayPlayers
           roomId={roomId}

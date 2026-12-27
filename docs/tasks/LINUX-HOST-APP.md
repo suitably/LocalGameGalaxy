@@ -8,7 +8,8 @@ generated:
   at: 2026-12-11T09:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-11
+  by: claude-code
+  at: 2026-12-11T00:00:00Z
   method: 'Slice 1 implemented and tested (see tech/linux-host-app.md); the other slices are plans, with their unverified points marked.'
 sources:
   - '../tech/linux-host-app.md'

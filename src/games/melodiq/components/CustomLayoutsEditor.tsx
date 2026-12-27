@@ -50,6 +50,11 @@ export const CustomLayoutsEditor: React.FC<CustomLayoutsEditorProps> = ({ layout
                 value={layout}
                 onChange={(e) => onChange({ ...layouts, [count]: e.target.value })}
                 sx={{ flex: 1 }}
+                slotProps={{
+                  htmlInput: {
+                    'aria-label': `${count} ${t('melodiq.settings_panel.players')}`,
+                  },
+                }}
               />
               <IconButton
                 aria-label={t('common.delete')}

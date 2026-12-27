@@ -12,10 +12,7 @@ const rowSx = { display: 'flex', alignItems: 'center', borderBottom: gridLine } 
 
 export const KniffelSectionLabel: React.FC<{ label: string }> = ({ label }) => (
   <Box sx={{ px: 1, py: { xs: 0.5, md: 0.25 }, bgcolor: 'action.hover' }}>
-    <Typography
-      variant="caption"
-      sx={{ letterSpacing: 2, textTransform: 'uppercase', color: 'text.secondary' }}
-    >
+    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
       {label}
     </Typography>
   </Box>

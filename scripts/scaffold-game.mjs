@@ -11,7 +11,7 @@
  *   src/games/<id>/logic/<camel>Engine.test.ts    Vitest tests for the rules
  *   src/games/<id>/definition.tsx                 catalogue entry (ADR-0011)
  * and patches by text insertion:
- *   src/lib/storage.ts                            STORAGE_KEYS.<ID>_GAME_STATE
+ *   src/lib/storageKeys.ts                        STORAGE_KEYS.<ID>_GAME_STATE
  *   src/lib/catalog/entries.ts                    import + `ROUTE_GAMES` line
  *   public/locales/{de,en}/translation.json       games.<id>.title / description / UI strings
  *
@@ -92,13 +92,18 @@ const storageKeyValue = `${gameId.replace(/-/g, '_')}_game_state`;
 const rel = (p) => path.relative(ROOT_DIR, p).split(path.sep).join('/');
 const targetDir = path.join(ROOT_DIR, 'src', 'games', gameId);
 const entriesPath = path.join(ROOT_DIR, 'src', 'lib', 'catalog', 'entries.ts');
-const storagePath = path.join(ROOT_DIR, 'src', 'lib', 'storageCore.ts');
+const storagePath = path.join(ROOT_DIR, 'src', 'lib', 'storageKeys.ts');
 const localePaths = {
   de: path.join(ROOT_DIR, 'public', 'locales', 'de', 'translation.json'),
   en: path.join(ROOT_DIR, 'public', 'locales', 'en', 'translation.json'),
 };
 
 if (fs.existsSync(targetDir)) fail(`${rel(targetDir)} already exists.`);
+
+/** A string literal in Prettier's quote style: single quotes unless the text holds one. */
+function quoted(text) {
+  return text.includes("'") ? JSON.stringify(text) : `'${text.replace(/\\/g, '\\\\')}'`;
+}
 
 // ---------------------------------------------------------------- file contents
 
@@ -203,7 +208,7 @@ export function use${pascal}State() {
 files[`${pascal}Game.tsx`] =
   `import { Box, Button, Container, Paper, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { usePageTitle } from '../../context/LayoutContext';
+import { usePageTitle } from '../../context/titleContextCore';
 import { use${pascal}State } from './hooks/use${pascal}State';
 
 export function ${pascal}Game() {
@@ -259,15 +264,16 @@ function insertOnce(content, anchor, replacement, label) {
 
 const patches = []; // { file, content }
 
-// storageCore.ts: register the key (no unregistered keys, see Q8).
+// storageKeys.ts: register the key (no unregistered keys, see Q8).
 {
   let c = fs.readFileSync(storagePath, 'utf8');
   if (c.includes(`${storageKeyName}:`)) fail(`STORAGE_KEYS.${storageKeyName} already exists.`);
+  const anchor = 'export const STORAGE_KEYS = {\n';
   c = insertOnce(
     c,
-    "  DARTS_GAME_STATE: 'darts_game_state',\n",
-    `  DARTS_GAME_STATE: 'darts_game_state',\n  ${storageKeyName}: '${storageKeyValue}',\n`,
-    'storageCore.ts',
+    anchor,
+    `${anchor}  ${storageKeyName}: '${storageKeyValue}',\n`,
+    'storageKeys.ts',
   );
   patches.push({ file: storagePath, content: c });
 }
@@ -287,7 +293,7 @@ export const definition = defineGame({
   id: '${gameId}',
   route: 'games/${gameId}',
   i18n: 'games.${i18nId}',
-  title: ${JSON.stringify(titleDe)},
+  title: ${quoted(titleDe)},
   kind: 'game',
   area: '${area}',
   modes: [${modes.map((m) => `'${m}'`).join(', ')}],
@@ -299,10 +305,13 @@ export const definition = defineGame({
 {
   let c = fs.readFileSync(entriesPath, 'utf8');
   if (c.includes(`games/${gameId}/definition'`)) fail(`${gameId} is already in entries.ts.`);
+  // Before the tabletop catalogue import, whatever it imports.
+  const tabletopImport = c.match(/^import .* from '..\/..\/games\/tabletop\/catalog';\n/m)?.[0];
+  if (!tabletopImport) fail('entries.ts: the tabletop catalogue import is gone (layout changed?)');
   c = insertOnce(
     c,
-    "import { TABLETOP_ENTRIES } from '../../games/tabletop/catalog';\n",
-    `import { definition as ${camel} } from '../../games/${gameId}/definition';\nimport { TABLETOP_ENTRIES } from '../../games/tabletop/catalog';\n`,
+    tabletopImport,
+    `import { definition as ${camel} } from '../../games/${gameId}/definition';\n${tabletopImport}`,
     'entries.ts import',
   );
   c = insertOnce(

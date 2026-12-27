@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { NavigateFunction } from 'react-router-dom';
+import { CompanionRequestError } from '../../../lib/companion/companionRequest';
 import { isUsdbLoginRequiredError, navigateToUsdbSettings } from './usdbNavigation';
 
 describe('usdbNavigation', () => {
@@ -16,6 +17,13 @@ describe('usdbNavigation', () => {
 
     it('detects string errors', () => {
       expect(isUsdbLoginRequiredError('USDB requires login to search.')).toBe(true);
+    });
+
+    it('goes by the code of the server, whatever its text says (#1749)', () => {
+      const withCode = (reason: string, code: string) =>
+        new CompanionRequestError(409, reason, undefined, code);
+      expect(isUsdbLoginRequiredError(withCode('Reworded', 'usdb_login_required'))).toBe(true);
+      expect(isUsdbLoginRequiredError(withCode('USDB login failed', 'other'))).toBe(false);
     });
 
     it('returns false for unrelated errors', () => {

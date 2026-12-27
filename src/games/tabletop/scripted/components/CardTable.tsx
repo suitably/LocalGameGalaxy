@@ -5,7 +5,7 @@
  * table for the TV: everything public, larger, no hand.
  */
 import React, { useEffect } from 'react';
-import { alpha, Box, Button, Chip, Stack, Typography } from '@mui/material';
+import { alpha, Box, Button, Chip, Stack, Typography, type SxProps } from '@mui/material';
 import type { ScriptMove, ScriptView, SlotRef } from '../logic/scriptTypes';
 import { playableAlone } from '../logic/selection';
 import { useCardSelection } from '../hooks/useCardSelection';
@@ -16,6 +16,7 @@ import { SeatBadges } from './SeatBadges';
 import { SlotGrid } from './SlotGrid';
 import { TablePiles } from './TablePiles';
 import { currentTextScale } from '../../../../lib/textSize';
+import { useIsShortLandscape } from '../../../../hooks/useBreakpoint';
 import { vibrate } from '../../../../lib/haptics';
 import { safeBottomPlus } from '../../../../lib/safeArea';
 
@@ -31,6 +32,29 @@ interface CardTableProps {
   tableHint?: string;
 }
 
+const stackedSx: SxProps = {
+  display: 'flex',
+  flexDirection: 'column',
+  width: '100%',
+  height: '100%',
+  minHeight: 0,
+  // A short screen scrolls rather than cutting the hand off.
+  overflowX: 'hidden',
+  overflowY: 'auto',
+};
+
+/** A phone held sideways: seats, table and own cards next to each other, each scrolls (#1424). */
+const sideBySideSx = (isTable: boolean): SxProps => ({
+  display: 'grid',
+  gridTemplateColumns: isTable
+    ? 'minmax(0, 2fr) minmax(0, 3fr)'
+    : 'minmax(0, 11.5rem) minmax(0, 4fr) minmax(0, 5fr)',
+  gridTemplateRows: isTable ? 'minmax(0, 1fr) auto' : 'minmax(0, 1fr)',
+  width: '100%',
+  height: '100%',
+  minHeight: 0,
+});
+
 export const CardTable: React.FC<CardTableProps> = ({
   view,
   names,
@@ -44,6 +68,7 @@ export const CardTable: React.FC<CardTableProps> = ({
   const text = useScriptText(names);
   const selection = useCardSelection(view, step, allowed, onMove);
   const isTable = viewer === null;
+  const sideBySide = useIsShortLandscape();
   const scale = currentTextScale();
   const myTurn = viewer !== null && view.active.includes(viewer);
   const mySlots = viewer === null ? undefined : view.seats[viewer]?.slots;
@@ -74,19 +99,17 @@ export const CardTable: React.FC<CardTableProps> = ({
   );
 
   return (
-    <Box
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        width: '100%',
-        height: '100%',
-        minHeight: 0,
-        // A short screen scrolls rather than cutting the hand off.
-        overflowX: 'hidden',
-        overflowY: 'auto',
-      }}
-    >
-      <Box sx={{ p: 1, flexShrink: 1, minHeight: 0, maxHeight: '40%', overflowY: 'auto' }}>
+    <Box sx={sideBySide ? sideBySideSx(isTable) : stackedSx}>
+      <Box
+        sx={{
+          p: 1,
+          flexShrink: 1,
+          minHeight: 0,
+          maxHeight: sideBySide ? 'none' : '40%',
+          overflowY: 'auto',
+          gridRow: '1 / -1',
+        }}
+      >
         <SeatBadges
           view={view}
           names={names}
@@ -102,8 +125,9 @@ export const CardTable: React.FC<CardTableProps> = ({
         sx={(theme) => ({
           flex: 1,
           // The status line stays visible with large text; the seats scroll first.
-          minHeight: 'min(11rem, 30dvh)',
+          minHeight: sideBySide ? 0 : 'min(11rem, 30dvh)',
           mx: 1,
+          my: sideBySide ? 1 : 0,
           borderRadius: 4,
           bgcolor: alpha(theme.palette.success.main, 0.14),
           border: '1px solid',
@@ -157,6 +181,10 @@ export const CardTable: React.FC<CardTableProps> = ({
       <Box
         sx={{
           flexShrink: 0,
+          minWidth: 0,
+          minHeight: 0,
+          overflowY: sideBySide ? 'auto' : 'visible',
+          justifyContent: 'safe center',
           px: 1,
           pt: 1,
           pb: safeBottomPlus(8),

@@ -7,14 +7,10 @@
  * Pure functions; `scripts/check-architecture.mjs` does the file reading and reporting.
  */
 import path from 'node:path';
+import { blankComments } from './import-specifiers.mjs';
 
 const STATIC_IMPORT_RE =
   /(?:^|[\n;])\s*(import|export)\s+(type\s+)?([^'";]*?)\s*from\s*['"]([^'"]+)['"]|(?:^|[\n;])\s*import\s*['"]([^'"]+)['"]/g;
-
-/** Source without comments, so commented-out imports are ignored. */
-function stripComments(source) {
-  return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
-}
 
 /** `{ type A, type B }`: every named specifier is type-only (nothing is imported at runtime). */
 function isTypeOnlyClause(clause) {
@@ -30,7 +26,7 @@ function isTypeOnlyClause(clause) {
 /** Module specifiers a file loads at runtime through static `import` / `export … from`. */
 export function extractValueImports(source) {
   const specs = [];
-  for (const m of stripComments(source).matchAll(STATIC_IMPORT_RE)) {
+  for (const m of blankComments(source).matchAll(STATIC_IMPORT_RE)) {
     if (m[5]) {
       specs.push(m[5]);
       continue;

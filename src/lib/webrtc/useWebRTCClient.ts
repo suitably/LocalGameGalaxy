@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import SimplePeer from 'simple-peer';
+import type { RtcPeer } from './rtcPeer';
 import Client from 'bittorrent-tracker';
 import { awaitTurnRelay, getIceServers } from './iceServers';
-import { RECONNECT_DELAY_MS, sendIdentity, startCandidatePeer } from './clientCandidatePeer';
+import {
+  destroyPeers,
+  RECONNECT_DELAY_MS,
+  sendIdentity,
+  startCandidatePeer,
+} from './clientCandidatePeer';
 import {
   filterTrackerUrlsForPage,
   generatePeerId,
@@ -18,18 +23,6 @@ import type { ClientIdentity } from './logic/wireMessages';
 import { discoveryRetryDelay } from './discoveryRetry';
 
 const MAX_CANDIDATES = 4;
-
-/** Destroys every peer of the set and empties it; a peer that is already gone is skipped. */
-function destroyPeers(peers: Set<SimplePeer.Instance>): void {
-  peers.forEach((p) => {
-    try {
-      p.destroy();
-    } catch {
-      // Candidate already destroyed or failed; nothing left to clean up
-    }
-  });
-  peers.clear();
-}
 
 /**
  * Options for configuring the WebRTC Client hook.
@@ -80,13 +73,13 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
   const [statusClassName, setStatusClassName] = useState('status-connecting');
   const [statusMessage, setStatusMessage] = useState('Initializing...');
   const [isConnected, setIsConnected] = useState(false);
-  const [peer, setPeer] = useState<SimplePeer.Instance | null>(null);
+  const [peer, setPeer] = useState<RtcPeer | null>(null);
 
-  const peerRef = useRef<SimplePeer.Instance | null>(null);
+  const peerRef = useRef<RtcPeer | null>(null);
   const trackerClientRef = useRef<Client | null>(null);
 
   const handledTrackerPeersRef = useRef<Set<string>>(new Set());
-  const candidatePeersRef = useRef<Set<SimplePeer.Instance>>(new Set());
+  const candidatePeersRef = useRef<Set<RtcPeer>>(new Set());
   const pendingPeerCandidatesRef = useRef<TrackerPeer[]>([]);
   const isWebRTCConnectedRef = useRef<boolean>(false);
   const connectRef = useRef<(() => Promise<void>) | undefined>(undefined);
@@ -154,13 +147,9 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
   const processNextPendingPeer = useCallback((trackerPeerId: string) => {
     handledTrackerPeersRef.current.delete(trackerPeerId); // allow retry just in case it was cleaned up
     initiatedTrackersRef.current.delete(trackerPeerId);
-    if (
-      candidatePeersRef.current.size < MAX_CANDIDATES &&
-      pendingPeerCandidatesRef.current.length > 0
-    ) {
-      const nextPeer = pendingPeerCandidatesRef.current.shift();
-      if (nextPeer) initiateConnectionRef.current?.(nextPeer, trackerPeerKey(nextPeer));
-    }
+    if (candidatePeersRef.current.size >= MAX_CANDIDATES) return;
+    const nextPeer = pendingPeerCandidatesRef.current.shift();
+    if (nextPeer) initiateConnectionRef.current?.(nextPeer, trackerPeerKey(nextPeer));
   }, []);
 
   const initiateConnection = useCallback(
@@ -222,6 +211,17 @@ export function useWebRTCClient<TMessage extends WireMessage = WireMessage>(
         return;
       }
       handledTrackerPeersRef.current.add(trackerPeerId);
+
+      // A channel that is gone neither waits for its turn nor keeps the same host, found again
+      // through another channel, from being tried. One of an earlier search has no say.
+      const search = connectAttemptRef.current;
+      trackerPeer.once('close', () => {
+        if (search !== connectAttemptRef.current) return;
+        handledTrackerPeersRef.current.delete(trackerPeerId);
+        initiatedTrackersRef.current.delete(trackerPeerId);
+        const waiting = pendingPeerCandidatesRef.current;
+        pendingPeerCandidatesRef.current = waiting.filter((other) => other !== trackerPeer);
+      });
 
       probeTrackerPeer(trackerPeer, trackerPeerId, {
         partyId,

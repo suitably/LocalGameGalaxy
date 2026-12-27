@@ -40,10 +40,9 @@ vi.mock('./repository', () => ({
   replaceStoryGame: vi.fn(async (id: string, change: (c: StoryGameRecord) => StoryGameRecord) =>
     store.games.set(id, change(store.games.get(id)!)).get(id),
   ),
-  appendEntry: vi.fn(async (gameId: string, data: Omit<StoryEntry, 'id'>) => {
-    const entry = { ...data, gameId, id: `e${++store.seq}` };
-    store.entries.set(entry.id, entry);
-    return entry;
+  commitTurn: vi.fn(async (data: StoryEntry, advance: (c: StoryGameRecord) => StoryGameRecord) => {
+    store.entries.set(`e${++store.seq}`, { ...data, id: `e${store.seq}` });
+    return store.games.set(data.gameId, advance(store.games.get(data.gameId)!)).get(data.gameId);
   }),
   upsertGame: vi.fn(async (game: StoryGameRecord) => void store.games.set(game.id, game)),
   upsertEntry: vi.fn(async (entry: StoryEntry) => void store.entries.set(entry.id, entry)),
@@ -158,7 +157,7 @@ describe('LocalStoryEngine.submitTurn (turn rotation)', () => {
     expect(snap.entries.map((e) => e.turnNumber)).toEqual([1, 2, 3, 4]);
   });
 
-  it('rejects empty text, unknown games and completed stories without changing state', async () => {
+  it('rejects empty text and unknown, completed or empty stories without changing state', async () => {
     seed(makeGame());
     await expect(LocalStoryEngine.submitTurn('g0', { text: '   ' })).rejects.toThrow('empty');
     await expect(LocalStoryEngine.submitTurn('missing', { text: 'x' })).rejects.toThrow(
@@ -168,6 +167,8 @@ describe('LocalStoryEngine.submitTurn (turn rotation)', () => {
     await expect(LocalStoryEngine.submitTurn('done', { text: 'x' })).rejects.toThrow(
       'not in writing state',
     );
+    seed(makeGame({ id: 'empty', players: [] })); // would store NaN as the next player (#1599)
+    await expect(LocalStoryEngine.submitTurn('empty', { text: 'x' })).rejects.toThrow('no players');
     expect(store.entries.size).toBe(0);
     expect(store.games.get('g0')?.turnNumber).toBe(1);
   });
@@ -177,10 +178,6 @@ describe('LocalStoryEngine.submitTurn (turn rotation)', () => {
     const snap = await LocalStoryEngine.submitTurn('g0', { text: 'hello' });
     expect(snap.entries[0]).toMatchObject({ authorId: 'unknown', authorName: 'Unknown Player' });
   });
-
-  it.todo(
-    'suspected bug: submitTurn on a game with zero players yields currentPlayerIndex NaN (x % 0); decide whether to reject',
-  );
 });
 
 describe('LocalStoryEngine.submitTurn (word roulette)', () => {

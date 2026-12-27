@@ -1,4 +1,5 @@
 ---
+type: Issue Specification
 title: '[Feature][Tabletop] Integrate Universal Party Lobby Launcher for Tabletop Games'
 labels: ['party', 'lobby', 'tabletop', 'launcher', 'feature', 'priority:high']
 assignees: []

@@ -8,6 +8,7 @@ import {
   QUEUE_CARRY_SLOT,
 } from './queueCarry';
 import { hostQueueActionForPhones, INITIAL_QUEUE_ROOM, queueRoomReducer } from './queueRoom';
+import { processServerSongs } from './serverSongsProvider';
 
 const song = (id: string, over: Partial<SongMeta> = {}): SongMeta => ({
   id,
@@ -69,6 +70,23 @@ describe('matchCarried', () => {
       ['c', 'mine'],
     ]);
     expect(unmatched.map((i) => i.id)).toEqual(['d']);
+  });
+});
+
+describe('matchCarried with server songs', () => {
+  it('finds a song under another id and title by the USDB number the server sends (#1508)', () => {
+    const library = processServerSongs(
+      [{ id: 'here', title: 'Renamed', artist: 'X', source: { usdbId: '123' } }],
+      'http://helper',
+      '',
+    );
+    const [theirs] = processServerSongs(
+      [{ id: 'there', title: 'Song', artist: 'Y', source: { usdbId: '123' } }],
+      'http://helper',
+      '',
+    );
+    const { matched } = matchCarried([entry('a', theirs)], library);
+    expect(matched.map((i) => i.song.id)).toEqual(['here']);
   });
 });
 

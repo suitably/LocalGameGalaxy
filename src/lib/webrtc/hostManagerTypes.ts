@@ -4,7 +4,7 @@ import type { WireMessage } from './trackerProtocol';
 export type HostMessageListener = (peerId: string, message: WireMessage) => void;
 
 /**
- * The connection to one phone: its own `simple-peer` data channel, or a phone reached over the
+ * The connection to one phone: its own `RtcPeer` data channel, or a phone reached over the
  * party room's star (`logic/lineLink.ts`).
  */
 export interface DataPeer {
@@ -50,6 +50,8 @@ export interface WebRTCHostManagerCallbacks<T extends RemotePeerBase> {
     deviceId?: string,
   ) => void;
   onMessage?: HostMessageListener;
+  /** A tracker answered the announce: phones can find this host. Repeats with every re-announce. */
+  onAnnounced?: () => void;
   createRemotePeer?: (peerId: string, connectionId: string, name: string, peer: DataPeer) => T;
   onPeerCreated?: (peerId: string, peer: T) => void;
   onPeerRemoved?: (peerId: string, peer: T) => void;

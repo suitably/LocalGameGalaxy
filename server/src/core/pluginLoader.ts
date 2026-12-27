@@ -14,6 +14,13 @@ const ALL_PLUGINS: Record<string, GalaxyPlugin> = {
   drawpot: drawPotPlugin,
 };
 
+const activePlugins = new Set<GalaxyPlugin>();
+
+/** Lets the loaded plugins save their state before the server ends. */
+export function destroyPlugins(): void {
+  for (const plugin of activePlugins) plugin.destroy?.();
+}
+
 export async function loadPlugins(
   app: Hono<HonoEnv>,
   config: ServerConfig,
@@ -26,6 +33,7 @@ export async function loadPlugins(
       console.log(`[Plugin] Initializing "${plugin.name}" (${plugin.version})...`);
       await plugin.init(app, config);
       loaded.push(plugin);
+      activePlugins.add(plugin);
     } else {
       console.warn(`[Plugin] Unknown plugin requested: "${pluginId}"`);
     }

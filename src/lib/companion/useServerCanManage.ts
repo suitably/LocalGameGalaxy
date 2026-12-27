@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { melodiqFetch } from './melodiqFetch';
+import { companionRequest } from './companionHttp';
 import { isHelperActive } from './companionSettings';
+import { onServerConnectionChanged } from './companionSettingsEvents';
 
 interface AuthMeResponse {
   allowManagement?: boolean;
@@ -19,17 +20,17 @@ export function useServerCanManage(): boolean {
     const refresh = async () => {
       if (!isHelperActive()) return;
       try {
-        const me = await melodiqFetch<AuthMeResponse>('/api/auth/me');
+        const me = await companionRequest<AuthMeResponse>('/api/auth/me');
         if (!cancelled) setCanManage(me?.allowManagement !== false);
       } catch {
         if (!cancelled) setCanManage(true);
       }
     };
     void refresh();
-    window.addEventListener('server_connection_updated', refresh);
+    const unsubscribe = onServerConnectionChanged(refresh);
     return () => {
       cancelled = true;
-      window.removeEventListener('server_connection_updated', refresh);
+      unsubscribe();
     };
   }, []);
 

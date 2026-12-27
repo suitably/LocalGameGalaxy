@@ -70,7 +70,7 @@ export const KnisterNumberPickerModal: React.FC<KnisterNumberPickerModalProps> =
         }}
       >
         <Box>
-          <Typography variant="h6" fontWeight={800} color="warning.light">
+          <Typography variant="h6" fontWeight={800} color="warning.main">
             {t('games.knister.pick_number_title')}
           </Typography>
           <Typography variant="caption" color="text.secondary">
@@ -123,7 +123,6 @@ export const KnisterNumberPickerModal: React.FC<KnisterNumberPickerModalProps> =
                   color: isSeven ? 'warning.main' : 'text.primary',
                   border: '1.5px solid',
                   borderColor: isSeven ? 'warning.main' : 'divider',
-                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.25)',
                   transition: transitionOf([
                     'background-color',
                     'color',

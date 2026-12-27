@@ -3,7 +3,7 @@ import type { NightActionOf, NightHandler } from './types';
 
 type Handler<K extends NightActionOf['type']> = NightHandler<NightActionOf<K>>;
 
-export const handleProtect: Handler<'PROTECT'> = (draft, nightAction) => {
+export const handleProtect: Handler<'PROTECT'> = (draft, nightAction, role, state) => {
   // Guardian or Survivor protects
   draft.players = draft.players.map((p) => {
     const targetId = nightAction.targetId || (p.role === 'SURVIVOR' ? p.id : null);
@@ -18,6 +18,11 @@ export const handleProtect: Handler<'PROTECT'> = (draft, nightAction) => {
       },
     };
   });
+  if (role !== 'GUARDIAN') return;
+  const lastProtected = { id: nightAction.targetId, round: state.round };
+  draft.players = draft.players.map((p) =>
+    p.role === 'GUARDIAN' ? { ...p, powerState: { ...p.powerState, lastProtected } } : p,
+  );
 };
 
 export const handleLinkLovers: Handler<'LINK_LOVERS'> = (draft, nightAction) => {
@@ -49,11 +54,9 @@ export const handleGiveEgg: Handler<'GIVE_EGG'> = (draft, nightAction) => {
   );
 };
 
-export const handleChooseCamp: Handler<'CHOOSE_CAMP'> = (draft, nightAction) => {
+export const handleChooseCamp: Handler<'CHOOSE_CAMP'> = (draft, nightAction, role) => {
   draft.players = draft.players.map((p) =>
-    p.role === 'WOLFDOG'
-      ? { ...p, powerState: { ...p.powerState, chosenCamp: nightAction.camp } }
-      : p,
+    p.role === role ? { ...p, powerState: { ...p.powerState, chosenCamp: nightAction.camp } } : p,
   );
 };
 
@@ -65,9 +68,9 @@ export const handleOil: Handler<'OIL'> = (draft, nightAction) => {
   );
 };
 
-export const handleStealRole: Handler<'STEAL_ROLE'> = (draft, nightAction, _role, state) => {
-  // Thief steals a role
-  const thief = state.players.find((p) => p.role === 'THIEF');
+export const handleStealRole: Handler<'STEAL_ROLE'> = (draft, nightAction, role, state) => {
+  // Thief (or a custom role with this ability) steals a role
+  const thief = state.players.find((p) => p.role === role);
   const victim = state.players.find((p) => p.id === nightAction.targetId);
   if (!thief || !victim) return;
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { usePageTitle } from '../../context/titleContextCore';
 import { useHeaderLayout } from '../../context/headerLayoutContextCore';
 import { gameRegistry } from '../../lib/gameRegistry';
@@ -27,8 +27,9 @@ export const Settings: React.FC = () => {
       ? gameRegistry.getGames().find((g) => g.id === parsed.gameId)
       : undefined;
   const hasGame = Boolean(game?.settings?.sections.length);
-  // Unknown games fall back to the list; unknown sections just show the whole game page.
-  const target: SettingsTarget = parsed.kind === 'game' && !hasGame ? { kind: 'list' } : parsed;
+  // Unknown addresses redirect below; unknown sections just show the whole game page.
+  const unknown = parsed.kind === 'unknown' || (parsed.kind === 'game' && !hasGame);
+  const target: SettingsTarget = parsed.kind === 'unknown' || unknown ? { kind: 'list' } : parsed;
   const shown: SettingsTarget =
     target.kind === 'list' && isWide ? { kind: 'app', section: 'general' } : target;
   const showDetail = target.kind !== 'list';
@@ -56,6 +57,10 @@ export const Settings: React.FC = () => {
     ) : shown.kind === 'game' && game ? (
       <GameSettingsDetail game={game} focusId={gameFocus} />
     ) : null;
+
+  if (unknown) {
+    return <Navigate to={settingsPath({ kind: 'list' })} replace state={location.state} />;
+  }
 
   return (
     <SettingsPageLayout

@@ -84,7 +84,7 @@ describe('hasSavedGame: a started and unfinished game on this device', () => {
 
   it('darts: from the first throw until somebody won', () => {
     const key = STORAGE_KEYS.DARTS_GAME_STATE;
-    const start = createInitialState(null);
+    const start = createInitialState(null, ['Ada', 'Bo']);
     expect(after(key, start, 'darts')).toBe(false);
     const throwData = { value: 20, multiplier: 1, score: 20 } as const;
     const thrown = dartsReducer(start, { type: 'addThrow', throwData });

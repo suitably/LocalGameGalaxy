@@ -89,6 +89,9 @@ export const pieceColorForSlot = (index: number): string =>
     PIECE_ORDER[((index % PIECE_ORDER.length) + PIECE_ORDER.length) % PIECE_ORDER.length]
   ];
 
+/** Labels on the table felt, which stays dark in both themes (DESIGN.md §9). */
+export const onFelt = darkTokens.text.primary;
+
 /** White and black game pieces (chess, checkers …), which the palette deliberately leaves out. */
 export const pieceNeutrals = { white: '#F7F3EE', black: '#2C2733' } as const;
 

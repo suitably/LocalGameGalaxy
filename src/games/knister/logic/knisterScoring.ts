@@ -1,4 +1,23 @@
-import type { BoardScores, KnisterGrid, LineEvaluation } from './types';
+import type { BoardScores, KnisterCombo, KnisterGrid, LineEvaluation } from './types';
+
+/** Points per finished line, the official Knister table; diagonals count double. */
+export const KNISTER_POINTS: Record<KnisterCombo, number> = {
+  pair: 1,
+  two_pairs: 3,
+  triple: 3,
+  four_of_a_kind: 6,
+  full_house: 8,
+  straight_with_seven: 8,
+  five_of_a_kind: 10,
+  straight_without_seven: 12,
+};
+
+const combo = (type: KnisterCombo): LineEvaluation => ({
+  type,
+  points: KNISTER_POINTS[type],
+  labelKey: `games.knister.combos.${type}`,
+  isComplete: true,
+});
 
 /**
  * Creates an empty 5x5 Knister grid.
@@ -33,34 +52,19 @@ export const evaluateLine = (numbers: (number | null)[]): LineEvaluation => {
 
   const counts = Object.values(freq).sort((a, b) => b - a);
 
-  // 1. 5 of a kind (10 points)
+  // 1. 5 of a kind
   if (counts[0] === 5) {
-    return {
-      type: 'five_of_a_kind',
-      points: 10,
-      labelKey: 'games.knister.combos.five_of_a_kind',
-      isComplete: true,
-    };
+    return combo('five_of_a_kind');
   }
 
-  // 2. 4 of a kind (6 points)
+  // 2. 4 of a kind
   if (counts[0] === 4) {
-    return {
-      type: 'four_of_a_kind',
-      points: 6,
-      labelKey: 'games.knister.combos.four_of_a_kind',
-      isComplete: true,
-    };
+    return combo('four_of_a_kind');
   }
 
-  // 3. Full House (3 + 2) (6 points)
+  // 3. Full House (3 + 2)
   if (counts[0] === 3 && counts[1] === 2) {
-    return {
-      type: 'full_house',
-      points: 6,
-      labelKey: 'games.knister.combos.full_house',
-      isComplete: true,
-    };
+    return combo('full_house');
   }
 
   // 4. Straight (5 consecutive sorted numbers)
@@ -75,51 +79,22 @@ export const evaluateLine = (numbers: (number | null)[]): LineEvaluation => {
 
   if (isStraight) {
     const hasSeven = validNumbers.includes(7);
-    if (hasSeven) {
-      return {
-        type: 'straight_with_seven',
-        points: 9,
-        labelKey: 'games.knister.combos.straight_with_seven',
-        isComplete: true,
-      };
-    } else {
-      return {
-        type: 'straight_without_seven',
-        points: 10,
-        labelKey: 'games.knister.combos.straight_without_seven',
-        isComplete: true,
-      };
-    }
+    return combo(hasSeven ? 'straight_with_seven' : 'straight_without_seven');
   }
 
-  // 5. 3 of a kind (3 points)
+  // 5. 3 of a kind
   if (counts[0] === 3) {
-    return {
-      type: 'triple',
-      points: 3,
-      labelKey: 'games.knister.combos.triple',
-      isComplete: true,
-    };
+    return combo('triple');
   }
 
-  // 6. 2 pairs (3 points)
+  // 6. 2 pairs
   if (counts[0] === 2 && counts[1] === 2) {
-    return {
-      type: 'two_pairs',
-      points: 3,
-      labelKey: 'games.knister.combos.two_pairs',
-      isComplete: true,
-    };
+    return combo('two_pairs');
   }
 
-  // 7. 1 pair (1 point)
+  // 7. 1 pair
   if (counts[0] === 2) {
-    return {
-      type: 'pair',
-      points: 1,
-      labelKey: 'games.knister.combos.pair',
-      isComplete: true,
-    };
+    return combo('pair');
   }
 
   return {
@@ -169,3 +144,7 @@ export const calculateBoardScores = (grid: KnisterGrid): BoardScores => {
     totalScore: rowsTotal + colsTotal + diagTotal,
   };
 };
+
+/** The highest total among these sheets (0 without any). */
+export const bestTotal = (players: { grid: KnisterGrid }[]): number =>
+  Math.max(0, ...players.map((p) => calculateBoardScores(p.grid).totalScore));

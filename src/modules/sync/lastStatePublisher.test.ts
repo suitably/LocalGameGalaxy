@@ -129,3 +129,18 @@ it('a game deleted meanwhile is not published', async () => {
   expect(warn).toHaveBeenCalledOnce();
   warn.mockRestore();
 });
+
+it('runs a task once caught up, only the newest and without publishing', async () => {
+  const [older, newest] = [vi.fn(), vi.fn()];
+  publisher.watch('g');
+  publisher.whenCaughtUp('g', older);
+  publisher.whenCaughtUp('g', newest);
+  await pass(SILENT_MS - TICK);
+  expect(newest).not.toHaveBeenCalled();
+  await pass(TICK);
+  expect(newest).toHaveBeenCalledTimes(1);
+  publisher.whenCaughtUp('g', newest); // caught up already
+  expect(newest).toHaveBeenCalledTimes(2);
+  expect(older).not.toHaveBeenCalled();
+  expect(sent()).toEqual([]);
+});

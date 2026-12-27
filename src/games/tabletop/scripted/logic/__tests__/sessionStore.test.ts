@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { storage, STORAGE_PREFIXES } from '../../../../../lib/storage';
 import { emptySession, sessionReducer, type SessionState } from '../session';
-import { loadSession, ROOM_SESSION_MAX_AGE_MS, saveSession } from '../sessionStore';
+import { loadHandled, loadSession, ROOM_SESSION_MAX_AGE_MS, saveSession } from '../sessionStore';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = 1_800_000_000_000;
@@ -41,6 +41,18 @@ describe('one entry per game and owner (#1295)', () => {
   it('restores the whole state', () => {
     saveSession('ROOM1', match(1), NOW);
     expect(loadSession('skat', 'ROOM1', NOW)).toEqual(match(1));
+  });
+
+  it('restores the ids of the moves in a room match; an entry without them still opens', () => {
+    saveSession('ROOM1', match(1), NOW, { b: ['x'] });
+    expect(loadHandled('skat', 'ROOM1')).toEqual({ b: ['x'] });
+    for (const handled of [undefined, null, 'x', { b: [1] }]) {
+      const entry = { scope: 'ROOM1', state: match(1), savedAt: NOW, handled };
+      storage.setJson(`${PREFIX}skat:ROOM1`, entry);
+      expect(loadHandled('skat', 'ROOM1')).toEqual({});
+      expect(loadSession('skat', 'ROOM1', NOW)).toEqual(match(1));
+    }
+    expect(loadHandled('skat', 'ROOM2')).toEqual({});
   });
 
   it('starts empty from an entry it cannot read', () => {

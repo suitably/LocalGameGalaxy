@@ -1,14 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import relay from '../../../server/cloudflare-push-relay/worker';
 import { storage } from '../storage';
 import { pushClient } from './pushClient';
 import { setNtfyServerUrl } from './pushSettings';
-
-// The relay is a Worker project of its own with Cloudflare's global types, which the app's
-// type check does not know: loaded through the glob, it is run but not type-checked here.
-const relayModules = import.meta.glob<{
-  default: { fetch(request: Request, env: { NTFY_SERVER?: string }): Promise<Response> };
-}>('../../../server/cloudflare-push-relay/worker.ts', { eager: true });
-const relay = Object.values(relayModules)[0].default;
 
 /** Titles as `notifications.turnTitle*` builds them from the name a user gave the game. */
 const TITLES = [
@@ -72,7 +66,10 @@ describe('ntfy publishing', () => {
           url: 'https://app.example.com/guessart?game=g1',
         }),
       }),
-      { NTFY_SERVER: 'https://ntfy.example.com' },
+      {
+        NTFY_SERVER: 'https://ntfy.example.com',
+        ALLOWED_APP_ORIGINS: 'https://app.example.com',
+      },
     );
 
     expect(await response.json()).toMatchObject({ success: true, ntfySent: 1, ntfyFailed: 0 });

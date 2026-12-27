@@ -21,6 +21,7 @@ export {
   getGameRoute,
   resolveLobbyEntry,
   resolvePendingLaunch,
+  type PendingLaunch,
 } from './logic/partyRoutes';
 export { shouldFollowIntoGame, visitedGameAt } from './logic/lobbyReturn';
 export { hostedRoomOf, openRoomForGame } from './logic/openRoom';

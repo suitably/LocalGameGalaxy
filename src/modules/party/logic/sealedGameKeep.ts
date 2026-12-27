@@ -7,7 +7,7 @@
  * recognises its shape (a reload can bring a newer app version).
  */
 import { STORAGE_PREFIXES, sessionStorageSafe, storage } from '../../../lib/storage';
-import type { HandledIds } from '../../room-game/sealed';
+import { isHandledIds, type HandledIds } from '../../room-game/sealed';
 import type { PartyRoomState } from './universalPartyManager';
 
 /** Raise when the envelope changes; the game's `isState` covers its own state. */
@@ -22,7 +22,7 @@ export interface SealedKeep<S> {
 
 export interface KeptSealedGame<S> {
   state: S;
-  /** Ids of the early moves `state` contains, by player, so none counts twice after the reload. */
+  /** Ids of the moves `state` contains, by player, so none counts twice after the reload. */
   handled: HandledIds;
 }
 
@@ -52,13 +52,6 @@ export function keepSealedGame<S>(
   const kept = { v: VERSION, channel, run: room?.statusAt ?? 0, handled };
   sessionStorageSafe.set(keyOf(roomId), JSON.stringify({ ...kept, state: keep.forKeeping(state) }));
 }
-
-const isHandledIds = (value: unknown): value is HandledIds =>
-  typeof value === 'object' &&
-  value !== null &&
-  Object.values(value).every(
-    (ids) => Array.isArray(ids) && ids.every((id) => typeof id === 'string'),
-  );
 
 export function keptSealedGame<S>(
   roomId: string,

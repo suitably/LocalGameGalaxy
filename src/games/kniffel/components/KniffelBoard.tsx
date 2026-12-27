@@ -69,7 +69,10 @@ export const KniffelBoard: React.FC<KniffelBoardProps> = ({
     const score = players[playerIdx].scores[category];
     const isScored = score !== null;
     const isClickable =
-      !disabled && playerIdx === activePlayerIndex && (!showDice || rollCount > 0);
+      !disabled &&
+      playerIdx === activePlayerIndex &&
+      (!showDice || rollCount > 0) &&
+      !(isScored && rollCount > 0); // a roll fills an empty box; typed scores can be corrected
     const highlight = isClickable && showDice && possibleScores[category] > 0 && !isScored;
     return (
       <KniffelScoreCell

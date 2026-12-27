@@ -57,7 +57,9 @@ export const HostQueueDrawer: React.FC<HostQueueDrawerProps> = ({
         flush
         actions={
           <>
-            {queue.length > 0 && canManageQueue && <QueueClearButton onClick={clearQueue} />}
+            {queue.length > 0 && canManageQueue && (
+              <QueueClearButton count={queue.length} onConfirm={clearQueue} />
+            )}
             <IconButton aria-label={t('melodiq.history')} onClick={() => setHistoryOpen(true)}>
               <HistoryIcon />
             </IconButton>

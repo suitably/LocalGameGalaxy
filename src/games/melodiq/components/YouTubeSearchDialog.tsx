@@ -1,3 +1,4 @@
+import { companionErrorText } from '../../../lib/companion/companionErrorText';
 import React, { useState } from 'react';
 import { melodiqFetch } from '../api/melodiqFetch';
 import {
@@ -89,10 +90,12 @@ export const YouTubeSearchDialog: React.FC<YouTubeSearchDialogProps> = ({
     setLoading(true);
     setError(null);
     try {
-      const data = await melodiqFetch(`/api/youtube/search?q=${encodeURIComponent(q)}&limit=5`);
+      const data = await melodiqFetch<YouTubeResult[]>(
+        `/api/youtube/search?q=${encodeURIComponent(q)}&limit=5`,
+      );
       setResults(data);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(companionErrorText(t, err));
     } finally {
       setLoading(false);
     }
@@ -100,12 +103,14 @@ export const YouTubeSearchDialog: React.FC<YouTubeSearchDialogProps> = ({
 
   React.useEffect(() => {
     if (open && initialQuery.trim() && !isDirectUrl(initialQuery)) {
-      melodiqFetch(`/api/youtube/search?q=${encodeURIComponent(initialQuery)}&limit=5`)
+      melodiqFetch<YouTubeResult[]>(
+        `/api/youtube/search?q=${encodeURIComponent(initialQuery)}&limit=5`,
+      )
         .then((data) => setResults(data))
-        .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)))
+        .catch((err: unknown) => setError(companionErrorText(t, err)))
         .finally(() => setLoading(false));
     }
-  }, [open, initialQuery]);
+  }, [open, initialQuery, t]);
 
   const handleConfirm = () => {
     if (selectedUrl) {

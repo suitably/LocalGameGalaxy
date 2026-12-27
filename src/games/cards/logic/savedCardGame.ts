@@ -6,6 +6,7 @@
  */
 import type { SchwimmenOutcome } from './schwimmenEngine';
 import type { CardPlayer } from './types';
+import { isRecord } from '../../../lib/utils/isRecord';
 
 export interface SavedCardGame {
   gameId: string;
@@ -46,8 +47,6 @@ export interface UniversalProgress {
   deltas: Record<string, number>;
 }
 
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 const isString = (v: unknown): v is string => typeof v === 'string';
 const isNumber = (v: unknown): v is number => typeof v === 'number';
 const isListOf = <T>(v: unknown, guard: (item: unknown) => item is T): v is T[] =>

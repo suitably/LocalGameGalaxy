@@ -39,6 +39,8 @@ export interface Song {
   edition?: string;
   album?: string;
   txtContent?: string;
+  /** The server downloaded audio and video from the same page, so they need no `#VIDEOGAP`. */
+  isOneDownload?: boolean;
   /** Sheet music in the song folder (companion server); sung when there is no `txtContent` (#604). */
   scores?: SongScore[];
 }
@@ -49,6 +51,7 @@ export interface SongMeta {
   source?: 'server' | 'local';
   title: string;
   artist: string;
+  bpm?: number;
   duration?: number;
   year?: string;
   genre?: string;
@@ -68,6 +71,8 @@ export interface SongMeta {
   hasCover?: boolean;
   hasVideo?: boolean;
   usdbId?: number;
+  /** See `Song.isOneDownload`. */
+  isOneDownload?: boolean;
   txtPath?: string;
   scores?: SongScore[];
   isDownloading?: boolean;

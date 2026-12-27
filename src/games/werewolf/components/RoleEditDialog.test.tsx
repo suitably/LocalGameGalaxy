@@ -20,8 +20,7 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-/** Edits the witch: gives her first ability (HEAL, once per game) these types in turn, then saves. */
-function saveWitchWith(...types: string[]) {
+function openWitch() {
   const onSave = vi.fn<(role: RoleDefinition) => void>();
   root = createRoot(document.body.appendChild(document.createElement('div')));
   act(() =>
@@ -36,6 +35,16 @@ function saveWitchWith(...types: string[]) {
       />,
     ),
   );
+  return () => {
+    const save = [...document.querySelectorAll('button')].find((b) => b.textContent === 'save')!;
+    act(() => save.click());
+    return onSave.mock.calls[0][0].abilities;
+  };
+}
+
+/** Edits the witch: gives her first ability (HEAL, once per game) these types in turn, then saves. */
+function saveWitchWith(...types: string[]) {
+  const save = openWitch();
   let current = 'heal';
   for (const type of types) {
     const select = [...document.querySelectorAll('[role="combobox"]')].find(
@@ -50,12 +59,10 @@ function saveWitchWith(...types: string[]) {
     act(() => option.at(-1)!.click());
     current = type;
   }
-  const save = [...document.querySelectorAll('button')].find((b) => b.textContent === 'save')!;
-  act(() => save.click());
-  return onSave.mock.calls[0][0].abilities;
+  return save();
 }
 
-it('an ability changed to another type loses the limit the editor does not show (#1404)', () => {
+it('an ability changed to another type loses the limit of the old one (#1404)', () => {
   const [changed, kill] = saveWitchWith('check_role');
   expect(changed).toMatchObject({ type: 'CHECK_ROLE', timing: 'EVERY_NIGHT' });
   expect(changed.usesPerGame).toBeUndefined();
@@ -66,4 +73,21 @@ it('an ability changed back to its type has its limit again (#1404)', () => {
   expect(saveWitchWith('check_role', 'heal')).toEqual(
     DEFAULT_ROLES.find((r) => r.id === 'WITCH')!.abilities,
   );
+});
+
+it('shows and changes how often an ability can be used per game (#1416)', () => {
+  const save = openWitch();
+  const labels = [...document.querySelectorAll('label')].filter((l) =>
+    l.textContent!.startsWith('uses_per_game'),
+  );
+  const [heal, kill] = labels.map((l) => document.getElementById(l.htmlFor) as HTMLInputElement);
+  expect([heal.value, kill.value]).toEqual(['1', '1']);
+  const type = (input: HTMLInputElement, value: string) =>
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  type(heal, '3');
+  type(kill, '');
+  expect(save().map((a) => a.usesPerGame)).toEqual([3, undefined]);
 });

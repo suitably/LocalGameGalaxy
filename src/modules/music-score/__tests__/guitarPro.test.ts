@@ -161,6 +161,60 @@ describe('parseGuitarPro', () => {
   });
 });
 
+describe('a track with two staves before other tracks (#1625)', () => {
+  const staff = (...pitches: number[]) =>
+    `<Staff>${pitches.length ? props(`<Property name="Tuning"><Pitches>${pitches.join(' ')}</Pitches></Property>`) : ''}</Staff>`;
+  const track = (id: number, name: string, ...staves: string[]) =>
+    `<Track id="${id}"><Name>${name}</Name><Staves>${staves.join('')}</Staves></Track>`;
+  /** One bar of one voice of one quarter note per id; a note tied across the bar line in both hands. */
+  const one = (id: number, note: string) => ({
+    bar: `<Bar id="${id}"><Voices>${id} -1 -1 -1</Voices></Bar>`,
+    voice: `<Voice id="${id}"><Beats>${id}</Beats></Voice>`,
+    beat: beat(id, 0, String(id)),
+    note: `<Note id="${id}">${note}</Note>`,
+  });
+  const cells = [
+    one(0, props(midi(72)) + tie(true, false)),
+    one(1, props(midi(48)) + tie(true, false)),
+    one(2, props(fret(0, 3))),
+    one(3, props(fret(0, 1))),
+    one(4, props(midi(72)) + tie(false, true)),
+    one(5, props(midi(48)) + tie(false, true)),
+    one(6, props(fret(5, 0))),
+    one(7, props(fret(3, 2))),
+  ];
+  const all = (key: keyof (typeof cells)[number]) => cells.map((c) => c[key]).join('');
+  const master = (ids: string) => `<MasterBar><Time>1/4</Time><Bars>${ids}</Bars></MasterBar>`;
+  const song = parseGuitarPro(
+    `<GPIF><Tracks>${track(0, 'Piano', staff(), staff())}${track(1, 'Guitar', staff(40, 45, 50, 55, 59, 64))}${track(2, 'Bass', staff(28, 33, 38, 43))}</Tracks>
+<MasterBars>${master('0 1 2 3')}${master('4 5 6 7')}</MasterBars>
+<Bars>${all('bar')}</Bars><Voices>${all('voice')}</Voices><Beats>${all('beat')}</Beats><Notes>${all('note')}</Notes>
+<Rhythms><Rhythm id="0"><NoteValue>Quarter</NoteValue></Rhythm></Rhythms></GPIF>`,
+    'band.gp',
+    parseXml,
+  );
+  const part = (name: string) =>
+    song.parts.find((p) => p.name === name)?.notes.map((n) => [n.t, n.dur, n.pitch, n.tab]);
+
+  it('reads both hands of the piano and ties each within its staff', () => {
+    expect(part('Piano')).toEqual([
+      [0, 2, 48, undefined],
+      [0, 2, 72, undefined],
+    ]);
+  });
+
+  it('gives the following tracks their own bars and tuning', () => {
+    expect(part('Guitar')).toEqual([
+      [0, 1, 43, { string: 5, fret: 3 }],
+      [1, 1, 64, { string: 0, fret: 0 }],
+    ]);
+    expect(part('Bass')).toEqual([
+      [0, 1, 29, { string: 3, fret: 1 }],
+      [1, 1, 45, { string: 0, fret: 2 }],
+    ]);
+  });
+});
+
 describe('extractGpif', () => {
   it('reads score.gpif from the archive', () => {
     const zip = zipSync({ VERSION: strToU8('7.0'), 'Content/score.gpif': strToU8(GPIF) });

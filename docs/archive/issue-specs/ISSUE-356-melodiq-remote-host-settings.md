@@ -1,3 +1,9 @@
+---
+type: Issue Specification
+title: 'Issue 356: melodiq remote host settings'
+status: deprecated
+---
+
 ## Context & Problem
 
 Fixes #347. An earlier attempt in PR #348 failed because it mounted the desktop `<Settings>` component directly on the mobile phone client. This caused network errors (`GET http://localhost:3000/api/usdb/jobs` -> `ERR_CONNECTION_REFUSED`), polluted the client's local storage instead of the host's, and relied on untyped `window.dispatchEvent` events.

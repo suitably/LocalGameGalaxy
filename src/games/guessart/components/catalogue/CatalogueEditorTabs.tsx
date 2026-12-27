@@ -23,6 +23,7 @@ export const CatalogueEditorTabs: React.FC<CatalogueEditorTabsProps> = ({
     <Box sx={{ borderBottom: '1px solid', borderColor: 'divider', px: { xs: 0.5, sm: 2 } }}>
       <Tabs
         value={value}
+        aria-label={t('guessart.catalogueEditorTitle')}
         onChange={(_, val) => onChange(val)}
         indicatorColor="primary"
         textColor="primary"
@@ -43,40 +44,17 @@ export const CatalogueEditorTabs: React.FC<CatalogueEditorTabsProps> = ({
         <Tab
           icon={<CategoryRoundedIcon fontSize="small" />}
           iconPosition="start"
-          label={
-            <Box component="span" display="flex" alignItems="center" gap={0.5}>
-              <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
-                {t('guessart.catalogueCategories')}
-              </Box>
-              <Box component="span">({categoryCount})</Box>
-            </Box>
-          }
+          label={`${t('guessart.catalogueCategories')} (${categoryCount})`}
         />
         <Tab
           icon={<AbcRoundedIcon fontSize="small" />}
           iconPosition="start"
-          label={
-            <Box component="span" display="flex" alignItems="center" gap={0.5}>
-              <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
-                {t('guessart.catalogueWords')}
-              </Box>
-              <Box component="span">({wordCount})</Box>
-            </Box>
-          }
+          label={`${t('guessart.catalogueWords')} (${wordCount})`}
         />
         <Tab
           icon={<GitHubIcon fontSize="small" />}
           iconPosition="start"
-          label={
-            <Box component="span">
-              <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
-                {t('guessart.publishPrTab')}
-              </Box>
-              <Box component="span" sx={{ display: { xs: 'inline', sm: 'none' } }}>
-                PR
-              </Box>
-            </Box>
-          }
+          label={t('guessart.publishPrTab')}
         />
       </Tabs>
     </Box>

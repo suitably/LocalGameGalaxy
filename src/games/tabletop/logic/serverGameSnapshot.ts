@@ -2,7 +2,7 @@
  * Self-contained copy of a game for the companion server [ID: GAME-TABLETOP-SERVER-SNAPSHOT]
  *
  * Loaded games point at images that only work on this device or carry a token: `blob:` URLs
- * from a local folder, `/tabletop/media?…&token=` from the server's asset folders and
+ * from a local folder (imports before #1767), `/tabletop/media?…&token=` from the server's asset folders and
  * `/tabletop/proxy-image?url=…&token=`. Before a save these become data URLs (or the original
  * remote URL), so the stored game.json works for every device and never contains a token.
  * Remote `https://` images (TTS imports) stay remote: each device keeps its own copy in the
@@ -12,12 +12,13 @@
  */
 import type { TabletopGameDefinition } from './types';
 import { isThirdPartyImport } from './shareRules';
+import { TabletopError } from './tabletopErrors';
 
 export type AssetFetcher = (url: string) => Promise<Blob>;
 
 const defaultFetcher: AssetFetcher = async (url) => {
   const res = await fetch(url);
-  if (!res.ok) throw new Error(`Bild konnte nicht geladen werden (HTTP ${res.status})`);
+  if (!res.ok) throw new TabletopError('image_http', String(res.status));
   return res.blob();
 };
 

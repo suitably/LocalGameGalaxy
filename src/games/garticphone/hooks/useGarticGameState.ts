@@ -153,7 +153,8 @@ export function useGarticGameState({ initialRoomId }: UseGarticGameStateOptions 
     isPartyHost: roomId !== LOCAL_ROOM && room.isHost,
     /** Host: goes on without a player who is away. */
     skipPlayer: (playerId: string) => dispatch({ type: 'skip', playerId }),
-    restartGame: () => dispatch({ type: 'restart' }),
+    /** Host: deals the next game to who is in the room now, not to who left during the last. */
+    restartGame: () => dispatch({ type: 'restart', playerIds: roster.map((p) => p.id) }),
     updateRevealState: (bookIndex: number, stepIndex: number) =>
       dispatch({ type: 'reveal', bookIndex, stepIndex }),
     /** Host: ends the round for everyone and reopens the lobby. */

@@ -3,6 +3,7 @@ import { useAsyncResource } from '../../../hooks/useAsyncResource';
 import { LocalGameEngine } from '../logic/engine';
 import { guessArtMailbox, guessArtPublisher } from '../logic/guessArtMailbox';
 import { guessArtNotificationService } from '../logic/notificationService';
+import { guessArtTurnPushes } from '../logic/turnPushes';
 import { useLobbyPlayers } from '../../../modules/player-management';
 import type { LobbyPlayerItem } from '../../../modules/player-management';
 import type { GuessArtGameRecord } from '../logic/types';
@@ -61,11 +62,14 @@ export const useGuessArtLobby = () => {
         const isOpen = guessArtNotificationService.getActiveScreenGameId() === gameId;
         if (importResult.ahead && !isOpen) guessArtPublisher.request(gameId);
         if (importResult.updated) {
-          await guessArtNotificationService.notifyAfterRemoteImport(
-            importResult,
-            timestamp,
-            guessArtNotificationService.getActiveScreenGameId(),
-          );
+          // Not awaited: without a service worker it may never end, and the next state waits (#1489).
+          guessArtNotificationService
+            .notifyAfterRemoteImport(
+              importResult,
+              timestamp,
+              guessArtNotificationService.getActiveScreenGameId(),
+            )
+            .catch((err) => console.warn('[useGuessArtLobby] Notification failed:', err));
         }
 
         const games = await LocalGameEngine.listGames();
@@ -78,6 +82,16 @@ export const useGuessArtLobby = () => {
       unsub();
     };
   }, [setActiveGames]);
+
+  // A move made offline goes out from the list too, its next player is still to be told (#2166).
+  useEffect(() => {
+    const unsent = activeGames.filter((g) => guessArtTurnPushes.has(g.id));
+    const ends = unsent.flatMap(({ id }) => [
+      guessArtPublisher.watch(id),
+      guessArtTurnPushes.watch(id),
+    ]);
+    return () => ends.forEach((end) => end());
+  }, [activeGames]);
 
   const createGame = useCallback(
     async (options: {
@@ -118,6 +132,7 @@ export const useGuessArtLobby = () => {
   const deleteGame = useCallback(
     async (gameId: string) => {
       await LocalGameEngine.deleteGame(gameId);
+      guessArtTurnPushes.forget(gameId);
       await loadActiveGames();
     },
     [loadActiveGames],

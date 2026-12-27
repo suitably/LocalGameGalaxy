@@ -38,7 +38,7 @@ export const SessionFolderPrompt: React.FC<SessionFolderPromptProps> = ({
         gap: 3,
       }}
     >
-      <Typography variant="h5" component="h1" sx={{ textAlign: 'center' }}>
+      <Typography variant="h5" component="h2" sx={{ textAlign: 'center' }}>
         {artist} - {title}
       </Typography>
       <Typography color="text.secondary" sx={{ maxWidth: 500, textAlign: 'center' }}>

@@ -18,13 +18,11 @@ export function parseGameUrlParams(
 }
 
 /**
- * Cleans URL search and query parameters without triggering a reload.
+ * Removes the query from the address bar, also one inside a hash route, without a reload.
  */
-export function cleanWindowUrlQuery(defaultHashPath?: string): void {
+export function cleanWindowUrlQuery(): void {
   if (typeof window === 'undefined' || !window.history?.replaceState) return;
-  const cleanHash = window.location.hash
-    ? window.location.hash.split('?')[0]
-    : defaultHashPath || '';
+  const cleanHash = window.location.hash.split('?')[0];
   const cleanPath = window.location.pathname + cleanHash;
   window.history.replaceState({}, document.title, cleanPath);
 }

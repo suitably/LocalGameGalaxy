@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { handleHostApiRequest } from './handleHostApiRequest';
+import { getRoleForDevice } from '../logic/clientRoles';
 import { type Song, type SongMeta } from '../db';
 import type { SongRequestOutcome } from '../logic/songRequestOutcome';
 import { type TVEvent } from './useTVMode';
@@ -171,6 +172,9 @@ export const useMelodiqGlobalEvents = ({
         handleHostApiRequest({
           manager,
           peerId,
+          role: getRoleForDevice(
+            manager.getConnectedPeers().find((p) => p.peerId === peerId)?.deviceId,
+          ),
           data,
           songs: songsRef.current,
           getSongById: getSongByIdRef.current,
@@ -184,7 +188,7 @@ export const useMelodiqGlobalEvents = ({
     };
   }, [manager]);
 
-  useHostRemoteCommands({ enabled: !!manager && !isClient });
+  useHostRemoteCommands({ enabled: !!manager && !isClient, manager });
   useHostPhoneJoin({
     manager,
     isClient,

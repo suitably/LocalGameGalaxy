@@ -18,6 +18,8 @@ export interface DragFrame {
   pointer: { x: number; y: number };
   /** Board position of the dragged widget; null while a source is only pressed. */
   position: DragPosition | null;
+  /** Released now, the widget would go to the hand dock below the table. */
+  overDock?: boolean;
 }
 
 export interface DragFrameStore {
@@ -47,4 +49,13 @@ export function createDragFrameStore(): DragFrameStore {
 export function useDragFrame<T>(store: DragFrameStore, select: (frame: DragFrame | null) => T): T {
   const read = useCallback(() => select(store.get()), [store, select]);
   return useSyncExternalStore(store.subscribe, read, read);
+}
+
+/** Whether a drop there goes to the hand dock right below the table surface. */
+export function isOverDock(
+  table: { dockBelow?: boolean; containerRef?: React.RefObject<HTMLElement | null> },
+  clientY: number,
+): boolean {
+  const surface = table.dockBelow ? table.containerRef?.current : null;
+  return Boolean(surface && clientY >= surface.getBoundingClientRect().bottom);
 }

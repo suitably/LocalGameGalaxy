@@ -7,7 +7,7 @@ import { ensureDrawMetadata, parseSceneData, type ExcalidrawScenePayload } from 
 import { DrawingToolbar } from './DrawingToolbar';
 import { ExcalidrawLazy } from './ExcalidrawLazy';
 import { withPencil } from './drawingTools';
-import { replacedExcalidrawChromeSx } from './drawingToolbarStyles';
+import { excalidrawToolIconSx, replacedExcalidrawChromeSx } from './drawingToolbarStyles';
 import { useDrawingTools, type DrawingCanvasApi } from './useDrawingTools';
 import {
   SHORT_LANDSCAPE_MEDIA,
@@ -40,7 +40,6 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
   } | null>(null);
   const initialScene = useMemo(() => parseSceneData(initialCanvasData), [initialCanvasData]);
   const latestSceneRef = useRef<ExcalidrawScenePayload>(initialScene);
-  const serializedSceneRef = useRef<string>('');
   const hasInitializedScene = useRef<boolean>(false);
   const [excalidrawAPI, setExcalidrawAPI] = useState<DrawingCanvasApi | null>(null);
   // Excalidraw's own answer to "is this a phone?", so exactly one of the two toolbars shows
@@ -69,11 +68,7 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
 
   useEffect(() => {
     latestSceneRef.current = initialScene;
-    const serialized = serializeScene(initialScene);
-    if (serialized) {
-      serializedSceneRef.current = serialized;
-    }
-  }, [initialScene, serializeScene]);
+  }, [initialScene]);
 
   useEffect(() => {
     if (!excalidrawAPI || typeof excalidrawAPI.updateScene !== 'function') {
@@ -89,14 +84,12 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
     if (!hasInitializedScene.current) {
       hasInitializedScene.current = true;
       latestSceneRef.current = incomingScene;
-      serializedSceneRef.current = serializedIncoming;
       excalidrawAPI.updateScene(withPencil(incomingScene));
       return;
     }
 
-    if (serializedIncoming !== serializedSceneRef.current) {
+    if (serializedIncoming !== serializeScene(latestSceneRef.current)) {
       latestSceneRef.current = incomingScene;
-      serializedSceneRef.current = serializedIncoming;
       excalidrawAPI.updateScene(withPencil(incomingScene));
     }
   }, [initialCanvasData, excalidrawAPI, serializeScene]);
@@ -171,6 +164,7 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
             position: 'relative',
             flexGrow: 1,
             minHeight: 0,
+            ...excalidrawToolIconSx,
             ...(isMobile &&
               replacedExcalidrawChromeSx(['freedraw', 'eraser'].includes(tools.state.tool))),
           }}
@@ -190,17 +184,13 @@ export const DrawingCanvas: React.FC<DrawingCanvasProps> = ({
                   ...(appState || {}),
                 };
                 const mergedFiles = files || latestSceneRef.current?.files || {};
-                const normalizedScene = ensureDrawMetadata({
+                // Runs for every point of a stroke: never serialise the scene here (#1789).
+                latestSceneRef.current = ensureDrawMetadata({
                   elements,
                   appState: mergedAppState,
                   files: mergedFiles,
                 });
-                latestSceneRef.current = normalizedScene;
                 tools.onAppStateChange(appState);
-                const serialized = serializeScene(normalizedScene);
-                if (serialized) {
-                  serializedSceneRef.current = serialized;
-                }
               }}
               viewModeEnabled={false}
             />

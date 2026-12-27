@@ -7,6 +7,7 @@
 import React, { useState } from 'react';
 import { Button, Dialog, DialogActions, DialogContent } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { dialogName } from '../../lib/a11y';
 import {
   addPlayerToLobby,
   PlayerManagerCard,
@@ -79,9 +80,18 @@ const LocalPlayersForm: React.FC<Omit<LocalPlayersDialogProps, 'open'>> = ({
   );
 };
 
-export const LocalPlayersDialog: React.FC<LocalPlayersDialogProps> = ({ open, ...props }) => (
-  <Dialog open={open} onClose={props.onClose} fullWidth maxWidth="xs">
-    {/* Mounted per opening, so the form starts from the current names each time. */}
-    {open && <LocalPlayersForm {...props} />}
-  </Dialog>
-);
+export const LocalPlayersDialog: React.FC<LocalPlayersDialogProps> = ({ open, ...props }) => {
+  const { t } = useTranslation();
+  return (
+    <Dialog
+      open={open}
+      onClose={props.onClose}
+      fullWidth
+      maxWidth="xs"
+      slotProps={{ paper: dialogName(t('common.passAndPlay.playersTitle')) }}
+    >
+      {/* Mounted per opening, so the form starts from the current names each time. */}
+      {open && <LocalPlayersForm {...props} />}
+    </Dialog>
+  );
+};

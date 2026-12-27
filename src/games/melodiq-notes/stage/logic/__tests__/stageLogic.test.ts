@@ -51,6 +51,39 @@ describe('buildChart', () => {
     expect(chart.every((n) => n.judged === null)).toBe(true);
   });
 
+  it('makes a unison of two voices one note, as long as the longer one (#1620)', () => {
+    const p = part([
+      [0, 60],
+      [0, 60],
+      [0, 64],
+      [1, 60],
+    ]);
+    p.notes[1] = { ...p.notes[1], dur: 2, syl: 'la' };
+    const chart = buildChart(p, 'keyboard');
+    expect(chart.map((n) => [n.id, n.t, n.lane, n.dur])).toEqual([
+      [0, 0, 60, 2],
+      [1, 0, 64, 1],
+      [2, 1, 60, 1],
+    ]);
+    expect(chart[0].syl).toBe('la');
+    // a guitar would otherwise get the twin on a second string
+    expect(buildChart(p, 'guitar').filter((n) => n.t === 0)).toHaveLength(2);
+  });
+
+  it('keeps a unison the tab writes on two strings', () => {
+    const p = part([
+      [0, 64],
+      [0, 64],
+    ]);
+    // the open high E string and the 5th fret of the B string
+    p.notes[0].tab = { string: 0, fret: 0 };
+    p.notes[1].tab = { string: 1, fret: 5 };
+    expect(buildChart(p, 'guitar').map((n) => [n.lane, n.fret])).toEqual([
+      [0, 0],
+      [1, 5],
+    ]);
+  });
+
   it('reduces a part to one line for singing', () => {
     expect(
       buildChart(

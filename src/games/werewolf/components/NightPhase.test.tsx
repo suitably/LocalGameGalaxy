@@ -35,6 +35,8 @@ const villagers = ['Vera', 'Vito', 'Vincent'].map((id) => player(id, 'VILLAGER')
 
 let root: Root;
 let host: HTMLElement;
+/** Who dies in the morning. */
+let nightLog: string[] = [];
 
 function startNight(players: Player[], customRoles: RoleDefinition[] = []) {
   spoken.length = 0;
@@ -46,6 +48,7 @@ function startNight(players: Player[], customRoles: RoleDefinition[] = []) {
       phase: 'NIGHT',
       round: 1,
     });
+    nightLog = state.nightActionLog;
     return (
       <NightPhase
         players={state.players}
@@ -96,7 +99,47 @@ it('calls the seer after the witch healed the victim of a pack with a black were
   tap('skip');
   tap('use_heal');
   tap('yes');
+  tap('skip');
   expect(spoken).toEqual(['WEREWOLF', 'BLACK_WEREWOLF', 'WITCH', 'SEER']);
+});
+
+it('lets the witch use both potions in one night, in either order (#1634)', () => {
+  startNight([player('Wolf', 'WEREWOLF'), witch, seer]);
+  tap('Vera');
+  tap('use_heal');
+  tap('yes');
+  tap('use_kill');
+  tap('Vito');
+  expect(spoken).toEqual(['WEREWOLF', 'WITCH', 'SEER']);
+
+  act(() => root.unmount());
+  startNight([player('Wolf', 'WEREWOLF'), witch, seer]);
+  tap('Vito');
+  tap('use_kill');
+  tap('Selma');
+  // The poisoned seer sits before the wolves' victim, but only the victim can be saved
+  tap('use_heal');
+  tap('yes');
+  expect(nightLog).toEqual(['Selma']);
+});
+
+it('ends her turn after the poison when nobody can be saved', () => {
+  startNight([player('Wolf', 'WEREWOLF'), blackWolf, witch, seer]);
+  tap('skip');
+  tap('use_kill');
+  tap('Vito');
+  expect(spoken).toEqual(['WEREWOLF', 'WITCH', 'SEER']);
+});
+
+it('stays with the witch when her poison gives the black werewolf a victim', () => {
+  const dying = { ...villagers[0], powerState: { isDeadSoon: true } };
+  startNight([blackWolf, witch, seer, { ...dying, id: 'Dora', name: 'Dora' }]);
+  tap('skip');
+  tap('use_kill');
+  tap('Vito');
+  tap('use_heal');
+  tap('yes');
+  expect(spoken).toEqual(['WEREWOLF', 'WITCH', 'SEER']);
 });
 
 it('calls the witch after the black werewolf infected the victim', () => {

@@ -21,6 +21,7 @@ import { useHubOpen } from './useHubOpen';
 import { useUpdateNotice } from './useUpdateNotice';
 import { JoinRoomButton } from '../party/components/JoinRoomButton';
 import { useOpenPartyRoom } from '../party/hooks/useOpenPartyRoom';
+import { motion } from '../../lib/themeTokens';
 
 const GAMES = hubGames();
 const TOOLS = hubTools();
@@ -45,8 +46,17 @@ export const Hub: React.FC = () => {
     s.area ? (selectedArea === 'all' ? t(s.area.labelKey) : undefined) : t('hub.sections.tools');
 
   return (
-    <Box sx={{ width: '100%', animation: 'fadeIn 0.4s ease-out' }}>
-      <Box mb={{ xs: 2.5, sm: 3, md: 4 }} textAlign="center">
+    <Box
+      sx={{
+        width: '100%',
+        '@keyframes hubIn': {
+          from: { opacity: 0, transform: 'translateY(16px)' },
+          to: { opacity: 1, transform: 'translateY(0)' },
+        },
+        animation: `hubIn ${motion.duration.standard}ms ${motion.easing.standard}`,
+      }}
+    >
+      <Box mb={{ xs: 3, md: 4 }} textAlign="center">
         <Box
           component="img"
           src={isLight ? nexumiaBannerInk : nexumiaBanner}
@@ -111,15 +121,6 @@ export const Hub: React.FC = () => {
         onClose={close}
         onChoose={choose}
       />
-
-      <style>
-        {`
-                    @keyframes fadeIn {
-                        from { opacity: 0; transform: translateY(16px); }
-                        to { opacity: 1; transform: translateY(0); }
-                    }
-                `}
-      </style>
     </Box>
   );
 };

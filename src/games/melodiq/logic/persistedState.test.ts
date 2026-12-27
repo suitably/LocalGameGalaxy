@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import {
   isHistoryEntry,
@@ -10,8 +10,8 @@ import {
   readList,
   readNowPlaying,
   readSlotList,
-  readStringList,
   readStringMap,
+  storeListIfChanged,
 } from './persistedState';
 
 const notObjects = [null, [], 'x', 1, true];
@@ -49,12 +49,10 @@ describe('stored readers', () => {
   });
   it('string readers drop or blank invalid values', () => {
     storage.setJson(STORAGE_KEYS.PROFILES, ['wss://a', 3, 'wss://b']);
-    expect(readStringList(STORAGE_KEYS.PROFILES)).toEqual(['wss://a', 'wss://b']);
     expect(readSlotList(STORAGE_KEYS.PROFILES)).toEqual(['wss://a', '', 'wss://b']);
     storage.setJson(STORAGE_KEYS.PROFILES, { a: 'x', b: 2 });
     expect(readStringMap(STORAGE_KEYS.PROFILES)).toEqual({ a: 'x' });
     storage.setJson(STORAGE_KEYS.PROFILES, null);
-    expect(readStringList(STORAGE_KEYS.PROFILES)).toEqual([]);
     expect(readSlotList(STORAGE_KEYS.PROFILES)).toEqual([]);
     expect(readStringMap(STORAGE_KEYS.PROFILES)).toEqual({});
   });
@@ -63,5 +61,18 @@ describe('stored readers', () => {
     expect(readNowPlaying(STORAGE_KEYS.PROFILES)).toEqual({ id: 's', title: 'T' });
     storage.setJson(STORAGE_KEYS.PROFILES, [1]);
     expect(readNowPlaying(STORAGE_KEYS.PROFILES)).toBeNull();
+  });
+});
+
+describe('storeListIfChanged (#1448)', () => {
+  it('writes only a list that differs from the stored one', () => {
+    const set = vi.spyOn(storage, 'set');
+    storeListIfChanged('k', [{ id: '1' }]);
+    storeListIfChanged('k', [{ id: '1' }]);
+    expect(set).toHaveBeenCalledTimes(1);
+    storeListIfChanged('k', [{ id: '2' }]);
+    expect(set).toHaveBeenCalledTimes(2);
+    set.mockRestore();
+    storage.remove('k');
   });
 });

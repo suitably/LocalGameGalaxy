@@ -59,10 +59,10 @@ describe('a mistake taken back in a Qwixx room', () => {
     const three = { ...createInitialSheet('Anna'), misses: 3 };
     const four = play(three, { type: 'ADD_MISS' });
     state = report(state, 'a', four);
+    state = qwixxRoomReducer(state, { type: 'DONE', playerId: 'a' });
     expect(state.isGameOver).toBe(true);
     state = report(state, 'a', play(four, { type: 'REMOVE_MISS' }));
-    expect(state).toMatchObject({ isGameOver: false, dice, rolled: true, done: ['b'] });
-    state = qwixxRoomReducer(state, { type: 'DONE', playerId: 'a' });
+    expect(state).toMatchObject({ isGameOver: false, dice, rolled: false, rollerIndex: 1 });
     expect(qwixxRoomReducer(state, { type: 'ROLL', dice }).rolled).toBe(true);
   });
 

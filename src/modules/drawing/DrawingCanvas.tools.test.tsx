@@ -27,6 +27,7 @@ vi.mock('./ExcalidrawLazy', () => ({
 /** Excalidraw itself is a stand-in here: what its real toolbar does is not covered. */
 describe('DrawingCanvas: tools (#1282)', () => {
   const api = { updateScene: vi.fn(), setActiveTool: vi.fn(), toggleSidebar: vi.fn() };
+  const onSubmit = vi.fn(async (_canvasData: string) => {});
   let host: HTMLElement;
   let root: Root;
   const appState = (type: string) => ({ activeTool: { type }, cursorButton: 'up' });
@@ -37,7 +38,7 @@ describe('DrawingCanvas: tools (#1282)', () => {
     vi.clearAllMocks();
     host = document.body.appendChild(document.createElement('div'));
     root = createRoot(host);
-    act(() => root.render(<DrawingCanvas onSubmit={async () => {}} />));
+    act(() => root.render(<DrawingCanvas onSubmit={onSubmit} />));
     act(() => excalidraw.excalidrawAPI(api));
   });
   afterEach(() => {
@@ -86,5 +87,22 @@ describe('DrawingCanvas: tools (#1282)', () => {
     change('eraser');
     act(() => button('drawing.colors.blue')?.click());
     expect(api.setActiveTool).toHaveBeenCalledWith({ type: 'freedraw' });
+  });
+
+  it('does not serialise the drawing while it is drawn, but submits all of it (#1789)', async () => {
+    const stringify = vi.spyOn(JSON, 'stringify');
+    const line = (id: string, points: number[][]) => ({ id, type: 'freedraw', points });
+    const [first, second] = [line('a', [[0, 0]]), line('b', [[1, 1]])];
+    act(() => excalidraw.onChange([first], appState('freedraw'), {}));
+    act(() => excalidraw.onChange([second, first], appState('freedraw'), { f: 'image' }));
+    expect(stringify).not.toHaveBeenCalled();
+    stringify.mockRestore();
+
+    const submit = [...host.querySelectorAll('button')].at(-1)!;
+    await act(async () => submit.click());
+    const sent = JSON.parse(onSubmit.mock.calls[0][0]);
+    expect(sent.elements).toEqual([second, first]);
+    expect(sent.files).toEqual({ f: 'image' });
+    expect(sent.appState.guessArtDrawOrder).toEqual(['a', 'b']); // as drawn, not as stacked
   });
 });

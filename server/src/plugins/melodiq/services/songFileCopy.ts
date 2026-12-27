@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { writeFileAtomic } from '../../../utils/atomicWrite';
 import { marksPathFor, uniqueFileName, type SongScoreFile } from '../../../utils/scoreFiles';
 import { RECORDING_EXTENSIONS, type SongRecordingFile } from './songFolder';
 
@@ -70,7 +71,7 @@ async function copyMarks(
   if (typeof marks.audio === 'string' && renamed.has(marks.audio)) {
     marks.audio = renamed.get(marks.audio);
   }
-  await fs.promises.writeFile(target, JSON.stringify(marks), 'utf-8');
+  await writeFileAtomic(target, JSON.stringify(marks));
 }
 
 /**

@@ -24,11 +24,13 @@ import { formatDirectJoin, parseDirectJoin } from '../../../lib/webrtc/logic/dir
 import { hostChangeFor } from './hostHandover';
 import { isHostJoin } from './hostJoin';
 import {
+  currentPartyDirectHost,
   dropPartyDirectGuest,
   dropPartyDirectHost,
   openPartyDirectHost,
   recallPartyDirectJoin,
   startPartyDirectGuest,
+  subscribePartyDirectLinks,
 } from './partyDirectLinks';
 import { closePartyQrLinks } from './partyQrLinks';
 import type { PartyRoomState } from './universalPartyManager';
@@ -99,6 +101,12 @@ export function watchPartyDirectHandover(options: PartyDirectHandoverOptions): (
     startPartyDirectGuest(roomId, myId, join);
   };
 
+  // The listener restarted with other join data while this device hosts.
+  const unsubscribeLinks = subscribePartyDirectLinks(() => {
+    const host = currentPartyDirectHost(roomId);
+    if (host) setHostJoin(formatDirectJoin(host.join));
+  });
+
   // A handover this device missed shows as no change (#1137). Open until the host announces a
   // listener. Only a presence ping counts, it is never cached or retained.
   let checkMissed = canLink;
@@ -154,6 +162,7 @@ export function watchPartyDirectHandover(options: PartyDirectHandoverOptions): (
     cancelClose?.();
     unsubscribe();
     unsubscribePing();
+    unsubscribeLinks();
     setHostJoin(null);
   };
 }

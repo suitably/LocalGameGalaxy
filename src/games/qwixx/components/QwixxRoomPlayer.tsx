@@ -61,7 +61,8 @@ export const QwixxRoomPlayer: React.FC<Props> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- follow the values, not the object
   }, [diceKey, roll]);
 
-  // A row another player closed is closed here too: lock it (no bonus, no more crosses).
+  // A row another player closed is closed here too, once this player is done with the roll: lock it
+  // (no bonus, no more crosses).
   const { lockRowByRoom, unlockRow } = game;
   const toLock = rowsToLock(sheet, state, myId).join(',');
   useEffect(() => {

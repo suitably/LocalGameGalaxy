@@ -1,6 +1,7 @@
 import React from 'react';
 import { Paper } from '@mui/material';
 import { alpha, type Theme } from '@mui/material/styles';
+import { transitionOf } from '../../../../lib/motion';
 
 export type CardPlayerRowTone = 'default' | 'loser' | 'swimming' | 'eliminated';
 
@@ -44,7 +45,7 @@ export const CardPlayerScoreRow: React.FC<CardPlayerScoreRowProps> = ({
       justifyContent: 'space-between',
       flexWrap: 'wrap',
       gap: 1.5,
-      transition: 'background-color 0.2s ease, border-color 0.2s ease',
+      transition: transitionOf(['background-color', 'border-color']),
       ...toneStyles(theme, tone),
     })}
   >

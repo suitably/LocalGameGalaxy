@@ -106,6 +106,8 @@ export function writeDownloadTxt(
         ...(audio ? { MP3: audio } : {}),
         VIDEO: newVideo || keptVideo || null,
         ...(cover ? { COVER: cover } : {}),
+        // the offset was that of the replaced recording or video
+        ...(newAudio || newVideo ? { VIDEOGAP: null } : {}),
         ...stems,
       });
     }

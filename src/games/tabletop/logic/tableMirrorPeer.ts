@@ -11,7 +11,12 @@
  * table. `isHost` says which device runs the table: a new host only once it has it, and the old
  * one until the new one says it runs it (`running`).
  */
-import { nextHostEpoch, type RoomRole, type RoomTransport } from '../../../modules/room-game';
+import {
+  followChannel,
+  nextHostEpoch,
+  type RoomRole,
+  type RoomTransport,
+} from '../../../modules/room-game';
 import { SealChannel, isSealingSupported, type SealedBox } from '../../../modules/room-game/sealed';
 import { CHUNK_CHARS, MAX_CHUNKS } from '../../../lib/webrtc/qrLink/chunking';
 import { applyGameDelta, diffGame, type GameDelta } from './stateDelta';
@@ -137,10 +142,11 @@ export class TableMirrorPeer {
 
   start(): void {
     if (this.unsubscribe) return;
-    const { transport, channel } = this.opts;
-    this.unsubscribe = transport.subscribe(channel, (msg) =>
-      this.enqueue(() => this.receive(msg as TableMirrorMessage)),
-    );
+    const receive = (msg: TableMirrorMessage) => this.enqueue(() => this.receive(msg));
+    this.unsubscribe = followChannel(this.opts, receive, () => {
+      // The standby's copy lacks what the host did during an outage (#1330).
+      if (!this.hosting && this.mayHoldCopy) this.hello();
+    });
     this.enqueue(() => this.followRoom());
   }
 

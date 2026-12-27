@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNotify } from '../../../hooks/notifyContextCore';
 import { STORAGE_KEYS } from '../../../lib/storage';
 import { createStoredFlag } from '../../../lib/storedScalar';
 import { useMidiInput, lostMidiInstrument, midiInstrument } from '../../../modules/audio/synth';
@@ -13,10 +15,13 @@ const storedMidiSound = createStoredFlag(STORAGE_KEYS.MELODIQ_NOTES_MIDI_SOUND);
 /**
  * Routes a MIDI device or the microphone to the highlighted player (the computer keyboard always
  * works). Until the player picks an input, MIDI is used whenever a real instrument is connected.
+ * A microphone that does not start is reported and the choice taken back.
  * Sung or played microphone notes never sound again through the speakers. MIDI notes only do when
  * the player turns that on: the synth's echo lags behind an instrument's own sound (#663).
  */
 export function useStageInput(engine: StageEngine) {
+  const { t } = useTranslation();
+  const notify = useNotify();
   // null: automatic (MIDI with an instrument, else the computer keys)
   const [chosen, setChosen] = useState<StageInputSource | null>(null);
   const sourceRef = useRef<StageInputSource>(chosen ?? 'keys');
@@ -72,7 +77,19 @@ export function useStageInput(engine: StageEngine) {
     },
     [engine],
   );
-  const mic = useMicPitch(onHeard);
+  // back to automatic input: with "Microphone" still chosen, every note would be missed (#1627)
+  const onMicFailed = useCallback(
+    (error: unknown) => {
+      const denied = error instanceof DOMException && error.name === 'NotAllowedError';
+      notify(
+        t(`games.melodiq_notes.stage.${denied ? 'mic_denied' : 'mic_unavailable'}`),
+        'warning',
+      );
+      setChosen(null);
+    },
+    [notify, t],
+  );
+  const mic = useMicPitch(onHeard, onMicFailed);
 
   const choose = (next: StageInputSource) => {
     mic.setMicrophone(next === 'mic');
@@ -86,6 +103,7 @@ export function useStageInput(engine: StageEngine) {
     midiName: instrumentName,
     /** A real instrument that went away and has sent nothing since (hint: restart the browser). */
     midiLost,
+    /** The microphone runs; false while the browser still asks for permission. */
     micActive: mic.isMicActive,
     midiSound,
     setMidiSound,

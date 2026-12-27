@@ -3,11 +3,15 @@
  * [ID: GAME-WEREWOLF-ROOM-RULES]
  */
 import { DEFAULT_ROLES } from './defaultRoles';
+import { lastNightsProtected } from './guardian';
 import type { GameState, NightAction, Role } from './types';
 import { isWerewolf } from './utils';
 import type { RoomSeat, WerewolfRoomState } from './werewolfRoomTypes';
 
-/** Roles a room game can deal: their night turns work on the acting player's own phone. */
+/**
+ * Roles a room game can deal: their night turns work on the acting player's own phone. Without the
+ * Little Girl: she peeks at the pack around one table, and on phones there is nothing to peek at.
+ */
 export const ROOM_ROLES: Role[] = [
   'VILLAGER',
   'WEREWOLF',
@@ -16,7 +20,6 @@ export const ROOM_ROLES: Role[] = [
   'HUNTER',
   'CUPID',
   'GUARDIAN',
-  'LITTLE_GIRL',
   'WISE',
   'ANGEL',
 ];
@@ -112,6 +115,8 @@ export function nightMoveValid(
     }
     case 'KILL':
       return role !== 'WITCH' || !!me?.powerState.hasKillPotion;
+    case 'PROTECT':
+      return action.targetId !== lastNightsProtected(me?.powerState, state.game.round);
     default:
       return true;
   }

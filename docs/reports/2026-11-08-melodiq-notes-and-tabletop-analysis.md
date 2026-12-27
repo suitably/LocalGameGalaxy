@@ -8,7 +8,8 @@ generated:
   at: 2026-11-08T20:30:00+01:00
   by: claude-code
 verified:
-  at: 2026-11-08
+  by: claude-code
+  at: 2026-11-08T00:00:00Z
   method: 'Three read-only subagents read src/games/melodiq-notes, src/games/tabletop (logic, hooks, components), server/src/plugins/{tabletop,melodiq}, docs/tech/tabletop-engine.md; one research agent read TTS API mirrors, fengari/wasmoon repos, VirtualTabletop wiki, Steam Subscriber Agreement. A fourth subagent read ttsParser.ts, ttsContainers.ts, steamWorkshopApi.ts, useWorkshopImport.ts, server workshop routes and ran python statistics over the four uploaded Workshop exports (Elfenland, Catan).'
 sources:
   - 'src/games/melodiq-notes'

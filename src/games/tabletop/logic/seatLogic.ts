@@ -4,9 +4,10 @@
 import type { TabletopWidget, SeatWidget, TokenWidget, HolderWidget, CardWidget } from './types';
 import { isHandHolderWidget } from './handHolder';
 import { findPlayerHandHolder } from './boardFilter';
+import { namesSeat, ownsSeat, seatNumber } from './seatIndex';
 import { PIECE_ORDER, pieceNeutrals, piecePalette } from '../../../lib/themeTokens';
 
-/** Seat 1..8 in palette order (DESIGN.md §2.3). */
+/** Player 1..8 (`seatNumber`) in palette order (DESIGN.md §2.3). */
 export const DEFAULT_SEAT_COLORS: Record<number, string> = Object.fromEntries(
   PIECE_ORDER.map((c, i) => [i + 1, piecePalette[c]]),
 );
@@ -39,7 +40,7 @@ export function resolveSeatColor(seat: SeatWidget): string {
   if (idLower.includes('orange')) return piecePalette.orange;
   if (idLower.includes('green') || labelLower.includes('grün')) return piecePalette.green;
 
-  return DEFAULT_SEAT_COLORS[seat.index] || piecePalette.blue;
+  return DEFAULT_SEAT_COLORS[seatNumber(seat.index)] || piecePalette.blue;
 }
 
 /**
@@ -51,15 +52,10 @@ export function getPlayerSupplyPieces(
   seatIndex: number,
 ): Record<string, TokenWidget[]> {
   const result: Record<string, TokenWidget[]> = {};
-  const playerPrefix = `player ${seatIndex}`;
 
   // Find all holders belonging to this player (e.g. "Player 1 - Roads", "Player 1 - Settlements", etc.)
   const playerHolders = Object.values(widgets).filter(
-    (w): w is HolderWidget =>
-      w.type === 'holder' &&
-      (w.id.toLowerCase().startsWith(playerPrefix) ||
-        w.ownerSeat === seatIndex - 1 ||
-        w.ownerSeat === seatIndex),
+    (w): w is HolderWidget => w.type === 'holder' && ownsSeat(w, seatIndex),
   );
 
   const holderChildIds = new Set<string>();
@@ -73,11 +69,10 @@ export function getPlayerSupplyPieces(
   for (const w of Object.values(widgets)) {
     if (w.type !== 'token') continue;
     const isChild = holderChildIds.has(w.id);
-    const parentMatches =
-      typeof w.parent === 'string' && w.parent.toLowerCase().startsWith(playerPrefix);
-    const ownerMatches = w.ownerSeat === seatIndex - 1 || w.ownerSeat === seatIndex;
+    const isOwned =
+      typeof w.ownerSeat === 'number' ? w.ownerSeat === seatIndex : namesSeat(w.parent, seatIndex);
 
-    if ((isChild || parentMatches || ownerMatches) && w.parent) {
+    if ((isChild || isOwned) && w.parent) {
       // Determine piece group (e.g. "Road", "Settlement", "City", or label)
       let groupName = w.label || 'Piece';
       const checkStr = `${w.id} ${w.parent || ''} ${w.label || ''}`.toLowerCase();
@@ -112,18 +107,13 @@ export function getPlayerStats(
   seat: SeatWidget,
 ): PlayerStats {
   const color = resolveSeatColor(seat);
-  const seatIndex = seat.index || 1;
-  const playerPrefix = `player ${seatIndex}`;
+  const seatIndex = seat.index;
 
   // 1. Hand card count
   let handCardCount = 0;
   const handHolders = Object.values(widgets).filter(
     (w): w is HolderWidget =>
-      w.type === 'holder' &&
-      isHandHolderWidget(w) &&
-      (w.ownerSeat === seatIndex - 1 ||
-        w.ownerSeat === seatIndex ||
-        w.id.toLowerCase().includes(playerPrefix)),
+      w.type === 'holder' && isHandHolderWidget(w) && ownsSeat(w, seatIndex),
   );
 
   if (handHolders.length > 0) {
@@ -135,7 +125,7 @@ export function getPlayerStats(
     handCardCount = Object.values(widgets).filter(
       (w): w is CardWidget =>
         w.type === 'card' &&
-        (w.ownerSeat === seatIndex - 1 || w.ownerSeat === seatIndex) &&
+        w.ownerSeat === seatIndex &&
         Boolean(w.inPile === false || w.inPile === undefined),
     ).length;
   }
@@ -190,8 +180,8 @@ export function seatsForHands(
       id: `seat_auto_${ownerSeat}`,
       type: 'seat' as const,
       index: ownerSeat,
-      color: DEFAULT_SEAT_COLORS[ownerSeat + 1] || '#dc2626',
-      label: hand.label || fallbackLabel(ownerSeat + 1),
+      color: DEFAULT_SEAT_COLORS[seatNumber(ownerSeat)] || '#dc2626',
+      label: hand.label || fallbackLabel(seatNumber(ownerSeat)),
       hand: hand.id,
       x: 0,
       y: 0,
@@ -214,6 +204,24 @@ export interface SeatView {
   isSpectator: boolean;
   /** Hand the viewer draws into and sees in the dock; undefined for spectators. */
   handHolder?: HolderWidget;
+}
+
+/**
+ * Seat and hand of a device in a room: its seat comes from the room, so no chosen seat widget and
+ * no first hand stands in for it. Same rule as the controller's hand tab (`ownerSeat`).
+ */
+export function resolveRoomSeatView(
+  widgets: Record<string, TabletopWidget>,
+  seat: number | null,
+): SeatView {
+  if (seat === null) return { isSpectator: true };
+  return {
+    activeSeat: getSeatWidgets(widgets).find((s) => s.index === seat),
+    isSpectator: false,
+    handHolder: Object.values(widgets).find(
+      (w): w is HolderWidget => isHandHolderWidget(w) && w.ownerSeat === seat,
+    ),
+  };
 }
 
 /**

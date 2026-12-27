@@ -36,7 +36,8 @@ export const usePWAInstall = (): PWAInstallState => {
   const [isInstalled, setIsInstalled] = useState<boolean>(isStandalone);
   const [showIOSGuide, setShowIOSGuide] = useState<boolean>(false);
 
-  const isIOS = typeof window !== 'undefined' &&
+  const isIOS =
+    typeof window !== 'undefined' &&
     /iphone|ipad|ipod/i.test(window.navigator.userAgent) &&
     !(window as unknown as { MSStream?: boolean }).MSStream;
 

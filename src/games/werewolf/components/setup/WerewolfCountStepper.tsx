@@ -9,6 +9,7 @@ import RemoveIcon from '@mui/icons-material/RemoveRounded';
 import { useTranslation } from 'react-i18next';
 import type { RoleDefinition } from '../../logic/types';
 import { DEFAULT_ROLES } from '../../logic/defaultRoles';
+import { maxWerewolves } from '../../logic/setupRules';
 import { RoleIcon } from '../RoleIcon';
 
 interface Props {
@@ -74,7 +75,7 @@ export const WerewolfCountStepper: React.FC<Props> = ({
           size="small"
           aria-label={t('common.a11y.increase')}
           onClick={() => onChange((prev) => prev + 1)}
-          disabled={value >= playerCount - 1 && playerCount > 0}
+          disabled={playerCount > 0 && value >= maxWerewolves(playerCount)}
         >
           <AddIcon />
         </IconButton>

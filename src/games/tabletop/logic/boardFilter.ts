@@ -11,6 +11,7 @@ import type {
 } from './types';
 import type { StackDeck } from './reducers/stackReducer';
 import { isHandHolder, isHandHolderWidget } from './handHolder';
+import { ownsSeat } from './seatIndex';
 
 export { isHandHolder };
 
@@ -70,17 +71,10 @@ export function findPlayerHandHolder(
   seatIdx?: number,
 ): HolderWidget | undefined {
   const hasSeat = typeof seatIdx === 'number';
-  const seatPrefix = hasSeat ? `player ${seatIdx}` : '';
   const hands = Object.values(widgets).filter(
     (w): w is HolderWidget => w.type === 'holder' && isHandHolder(w as HolderWidget),
   );
-  // An exact owner match wins, so seat 1 does not get the hand of owner 0 by object order.
-  return (
-    (hasSeat
-      ? hands.find((w) => w.ownerSeat === seatIdx) ||
-        hands.find((w) => w.id.toLowerCase().includes(seatPrefix) || w.ownerSeat === seatIdx - 1)
-      : undefined) || hands[0]
-  );
+  return (hasSeat ? hands.find((w) => ownsSeat(w, seatIdx)) : undefined) || hands[0];
 }
 
 /**
@@ -150,18 +144,9 @@ export function findMatchingSupplyHolder(
     return widgets[supplyId] as HolderWidget;
   }
   const hasSeat = typeof seatIdx === 'number';
-  const seatPrefix = hasSeat ? `player ${seatIdx}` : '';
   const matchTokenLabel = (w: HolderWidget, requireSeat: boolean) => {
     const hId = w.id.toLowerCase();
-    if (
-      requireSeat &&
-      hasSeat &&
-      !hId.includes(seatPrefix) &&
-      w.ownerSeat !== seatIdx &&
-      w.ownerSeat !== seatIdx - 1
-    ) {
-      return false;
-    }
+    if (requireSeat && hasSeat && !ownsSeat(w, seatIdx)) return false;
     const wLabel = (draggedWidget.label || draggedWidget.id).toLowerCase();
     const matches = ['road', 'settlement', 'city', 'ship'].some(
       (k) => wLabel.includes(k) && hId.includes(k),

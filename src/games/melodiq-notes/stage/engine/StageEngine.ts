@@ -6,6 +6,7 @@ import { advancePlayer, learnWait, resetRange } from './advance';
 import { focused, playLane, playPitch } from './input';
 import {
   introBeat,
+  leaveLoop,
   loopSections,
   reachEnd,
   runBegun,
@@ -181,7 +182,7 @@ export class StageEngine {
     this.mode = mode === 'learn' && this.players.length > 1 ? 'practice' : mode;
     if (mode === 'perform') {
       this.setSpeed(1);
-      this.loop = null;
+      leaveLoop(this);
     } else if (mode === 'practice' && this.speed === 1) this.setSpeed(0.75);
     this.emit();
   }

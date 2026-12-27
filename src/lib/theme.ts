@@ -10,15 +10,16 @@ import {
   darkTokens,
   lightTokens,
   fontFamilies,
-  motion,
   piecePalette,
   type PiecePalette,
-  type SchemeTokens,
 } from './themeTokens';
 import { TOUCH_TARGET, coarseDeletableChip, invisibleHitArea } from './touchTarget';
 import { snackbarSafeAreaOverrides } from './snackbarSafeArea';
-import { onHover } from './hover';
-import { raisedButton } from './raisedButton';
+import { buttonSizes, chipSizes } from './themeTypeScale';
+import { controlOverrides } from './themeControls';
+import { primaryText, schemeTokens } from './themeScheme';
+import { alertOverrides } from './themeAlert';
+import { transitions } from './themeMotion';
 
 declare module '@mui/material/styles' {
   /** `primary.text`: primary-coloured text and thin parts (DESIGN.md §2.2); yellow fails on paper. */
@@ -50,10 +51,6 @@ declare module '@mui/material/Typography' {
 
 type ColorScheme = 'dark' | 'light';
 
-/** Tokens of the scheme a theme is currently rendering (DESIGN.md §2, §9). */
-const schemeTokens = (theme: Pick<Theme, 'palette'>): SchemeTokens =>
-  theme.palette.mode === 'light' ? lightTokens : darkTokens;
-
 const paletteFor = (mode: ColorScheme): PaletteOptions => {
   const t = mode === 'light' ? lightTokens : darkTokens;
   return {
@@ -80,10 +77,6 @@ const paletteFor = (mode: ColorScheme): PaletteOptions => {
 
 const display = { fontFamily: fontFamilies.display };
 
-/** Colour for primary-coloured text on surfaces; `primary.main` stays the fill colour. */
-const primaryText = (theme: Pick<Theme, 'palette'>): string =>
-  theme.palette.primary.text ?? theme.palette.primary.main;
-
 const focusRing = (theme: Theme) => ({
   outline: `3px solid ${schemeTokens(theme).accent.main}`,
   outlineOffset: 2,
@@ -93,10 +86,7 @@ const focusRing = (theme: Theme) => ({
 // through `schemeTokens(theme)`, so one set serves dark and light (DESIGN.md §9).
 const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
   shape: { borderRadius: 4 },
-  transitions: {
-    duration: { short: motion.duration.short, standard: motion.duration.standard },
-    easing: { easeInOut: motion.easing.standard, easeOut: motion.easing.standard },
-  },
+  transitions,
   typography: {
     fontFamily: fontFamilies.text,
     display: { ...display, fontSize: '3.5rem', lineHeight: 1.05, fontWeight: 800 },
@@ -115,26 +105,13 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
     overline: { lineHeight: 1.35, fontWeight: 600, letterSpacing: '0.02em', textTransform: 'none' },
   },
   components: {
+    ...controlOverrides,
     MuiCssBaseline: {
       styleOverrides: (theme) => ({ ':focus-visible': focusRing(theme) }),
     },
     MuiButtonBase: {
       styleOverrides: {
         root: ({ theme }) => ({ '&.Mui-focusVisible': focusRing(theme) }),
-      },
-    },
-    MuiButton: {
-      defaultProps: { disableElevation: true },
-      styleOverrides: {
-        root: { borderRadius: 12, minHeight: TOUCH_TARGET },
-        containedPrimary: ({ theme }) => raisedButton(schemeTokens(theme).primary),
-        // Yellow is unreadable on paper: primary-coloured text uses `primary.text` (DESIGN.md §2.2).
-        textPrimary: ({ theme }) => ({ color: primaryText(theme) }),
-        outlinedPrimary: ({ theme }) => ({ color: primaryText(theme) }),
-        outlined: ({ theme }) => {
-          const t = schemeTokens(theme);
-          return { borderColor: t.border.subtle, ...onHover({ borderColor: t.border.strong }) };
-        },
       },
     },
     MuiLink: {
@@ -150,12 +127,8 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
         { props: { color: 'primary' }, style: ({ theme }) => ({ color: primaryText(theme) }) },
       ],
     },
-    // Touch targets (DESIGN.md §4, #510): >= 48px for every interactive control.
-    MuiIconButton: {
-      styleOverrides: { root: { minWidth: TOUCH_TARGET, minHeight: TOUCH_TARGET } },
-    },
     MuiToggleButton: {
-      styleOverrides: { root: { minHeight: TOUCH_TARGET, borderRadius: 12 } },
+      styleOverrides: { root: { minHeight: TOUCH_TARGET, borderRadius: 12 }, ...buttonSizes },
       variants: [
         {
           props: { color: 'primary' },
@@ -169,46 +142,9 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
         textColorPrimary: ({ theme }) => ({ '&.Mui-selected': { color: primaryText(theme) } }),
       },
     },
-    MuiCheckbox: {
-      styleOverrides: { root: { padding: 12 }, sizeSmall: { padding: 14 } },
-    },
-    MuiRadio: {
-      styleOverrides: { root: { padding: 12 }, sizeSmall: { padding: 14 } },
-    },
-    MuiSlider: {
-      styleOverrides: {
-        root: {
-          paddingTop: 22,
-          paddingBottom: 22,
-          boxSizing: 'border-box',
-          minHeight: TOUCH_TARGET,
-        },
-        sizeSmall: {
-          paddingTop: 22,
-          paddingBottom: 22,
-          boxSizing: 'border-box',
-          minHeight: TOUCH_TARGET,
-        },
-      },
-    },
-    MuiSwitch: {
-      styleOverrides: {
-        // The 38px thumb track stays; an invisible overlay extends the hit area to 48px.
-        switchBase: {
-          '&::after': {
-            content: '""',
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            width: TOUCH_TARGET,
-            height: TOUCH_TARGET,
-            transform: 'translate(-50%, -50%)',
-          },
-        },
-      },
-    },
     MuiChip: {
       styleOverrides: {
+        ...chipSizes,
         // Visual chip stays compact; an invisible overlay extends the hit area vertically.
         clickable: invisibleHitArea(TOUCH_TARGET, 'y'),
         deletable: {
@@ -220,6 +156,7 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
         outlinedPrimary: ({ theme }) => ({ color: primaryText(theme) }),
       },
     },
+    MuiAlert: alertOverrides,
     MuiCard: {
       styleOverrides: {
         root: ({ theme }) => ({
@@ -229,7 +166,12 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
         }),
       },
     },
-    MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
+    // DESIGN.md §5: surfaces are separated by colour. Dialogs, menus and popovers pass their own
+    // elevation and take `shadow.overlay` below.
+    MuiPaper: {
+      defaultProps: { elevation: 0 },
+      styleOverrides: { root: { backgroundImage: 'none' } },
+    },
     MuiSnackbar: { styleOverrides: snackbarSafeAreaOverrides },
     MuiDialog: {
       styleOverrides: {
@@ -273,13 +215,6 @@ const sharedOptions: Omit<ThemeOptions, 'palette' | 'colorSchemes'> = {
     MuiPopover: {
       styleOverrides: {
         paper: ({ theme }) => ({ borderRadius: 12, boxShadow: schemeTokens(theme).overlayShadow }),
-      },
-    },
-    MuiOutlinedInput: {
-      styleOverrides: {
-        root: { borderRadius: 8 },
-        input: { '&:not(textarea)': { boxSizing: 'border-box', minHeight: TOUCH_TARGET } },
-        notchedOutline: ({ theme }) => ({ borderColor: schemeTokens(theme).border.strong }),
       },
     },
   },

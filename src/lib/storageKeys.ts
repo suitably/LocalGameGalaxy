@@ -12,6 +12,8 @@ export const STORAGE_KEYS = {
   LIBRARY_SHARE_NOTE_SEEN: 'galaxy_library_share_note_seen',
   /** Docker compose generator choices in Settings → Server. */
   COMPOSE_GENERATOR: 'galaxy_compose_generator',
+  /** Token of the server setup wizard before a server is connected with it. */
+  SETUP_TOKEN_DRAFT: 'galaxy_setup_token_draft',
   SIGNALING_URL: 'galaxy_signaling_url',
   /** Tracker built into the companion server, as last detected: `{ helperUrl, url }`. */
   SIGNALING_DETECTED: 'galaxy_signaling_detected',
@@ -29,7 +31,6 @@ export const STORAGE_KEYS = {
   PROFILES: 'melodiq_profiles',
   ACTIVE_SESSION: 'melodiq_active_session',
   CURRENT_SONG_PARTICIPANTS: 'melodiq_current_song_participants',
-  MELODIQ_TRACKER_URLS: 'melodiq_tracker_urls',
   MELODIQ_DISABLED_TRACKER_URLS: 'melodiq_disabled_tracker_urls',
   MELODIQ_TRACKER_PREFERENCES: 'melodiq_tracker_preferences',
   MELODIQ_CARD_SIZE: 'melodiq_card_size',
@@ -280,6 +281,8 @@ export const STORAGE_PREFIXES = {
   TABLETOP_SCRIPT_OPTIONS: 'tabletop_script_options_',
   /** This device's own Qwixx sheet in a party room, per room id (#467). */
   QWIXX_ROOM_SHEET: 'qwixx_room_sheet_',
+  /** Turn push of a game over days that is still to be sent, per game id (`modules/sync/pendingTurnPushes.ts`). */
+  PENDING_TURN_PUSH: 'galaxy_pending_turn_push_',
   GUESSART_GAME_ALIAS: 'guessart_game_alias_',
   GUESSART_LOCAL_PLAYERS: 'guessart_local_players_',
   GUESSART_TEMP_LOCAL_PLAYERS: 'guessart_temp_local_players_',

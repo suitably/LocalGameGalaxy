@@ -26,10 +26,10 @@ export function resolveSiblingMediaUrl(
   return url.toString();
 }
 
-/** Appends the helper `token` to a `/media` URL that has none yet (no token: unchanged). */
+/** Appends the helper `token`, URL-encoded, to a `/media` URL that has none yet (no token: unchanged). */
 export function withHelperToken(url: string, token: string): string {
   if (url.includes('/media') && !url.includes('token=') && token) {
-    return url + (url.includes('?') ? '&' : '?') + `token=${token}`;
+    return url + (url.includes('?') ? '&' : '?') + `token=${encodeURIComponent(token)}`;
   }
   return url;
 }

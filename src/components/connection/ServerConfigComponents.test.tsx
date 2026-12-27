@@ -15,10 +15,10 @@ vi.mock('react-i18next', async () => {
   return { useTranslation: () => ({ t: localeT('en'), i18n: { language: 'en' } }) };
 });
 
-// Mock melodiqFetch from ../../lib/companion/melodiqFetch
-const mockMelodiqFetch = vi.fn();
-vi.mock('../../lib/companion/melodiqFetch', () => ({
-  melodiqFetch: (...args: unknown[]) => mockMelodiqFetch(...args),
+// Mock the companion client
+const mockRequest = vi.fn();
+vi.mock('../../lib/companion/companionHttp', () => ({
+  companionRequest: (...args: unknown[]) => mockRequest(...args),
 }));
 
 describe('Server Config Components', () => {
@@ -34,7 +34,7 @@ describe('Server Config Components', () => {
 
   describe('ServerDirectoryBrowser', () => {
     it('renders dialog when open is true', () => {
-      mockMelodiqFetch.mockResolvedValueOnce({
+      mockRequest.mockResolvedValueOnce({
         current: '/home/music',
         dirs: ['..', 'Pop', 'Rock'],
       });

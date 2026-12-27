@@ -38,6 +38,23 @@ describe('matchPitch', () => {
     expect(ratingFor(1)).toBe('Okay');
   });
 
+  it('keeps the distance between 0 and 6 for notes below C4 (negative UltraStar pitches)', () => {
+    expect(semitoneDistance(58, -3)).toBe(1); // A#3 on A3
+    expect(semitoneDistance(56, -3)).toBe(1); // G#3 on A3
+    expect(semitoneDistance(59.5, -3)).toBe(2.5);
+    expect(semitoneDistance(59, -11)).toBe(2); // B3 on C#3
+    expect(semitoneDistance(48.25, -12)).toBe(0.25);
+    expect(semitoneDistance(47.75, -12)).toBe(0.25);
+    expect(semitoneDistance(54, -12)).toBe(6);
+  });
+
+  it('misses a wrong pitch on a note below C4', () => {
+    const low = { ...base, notes: [note(0, 2, -11)], beat: 1 };
+    expect(matchPitch({ ...low, sungNote: 59 }).kind).toBe('miss');
+    expect(matchPitch({ ...low, sungNote: 49 })).toMatchObject({ kind: 'hit', rating: 'Perfect' });
+    expect(matchPitch({ ...low, sungNote: 61 })).toMatchObject({ kind: 'hit', rating: 'Perfect' });
+  });
+
   it('scores a hit for the tick, golden notes counting double', () => {
     // 2 normal + 2 golden beats ×2 = 6 weighted beats; one beat = 1000 / 6 points
     const perBeat = TRACK_MAX_POINTS / 6;

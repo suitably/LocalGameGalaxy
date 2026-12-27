@@ -1,9 +1,11 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SocketLike } from '../../../lib/webrtc/directLink/listenerHostLink';
-import type { DirectJoin } from '../../../lib/webrtc/logic/directJoin';
+import { formatDirectJoin, type DirectJoin } from '../../../lib/webrtc/logic/directJoin';
 import type { PeerConnectionLike } from '../../../lib/webrtc/qrLink/peerConnectionLike';
 import { FakeChannel } from '../../../lib/webrtc/qrLink/fakePeerConnection';
+import { flushAsync } from '../../../lib/testing/flushAsync';
 import { generateRoomKey, setRoomKey } from '../../sync';
+import { watchPartyDirectHandover } from './partyDirectHandover';
 import { createDirectHello } from './partyDirectHello';
 import {
   closePartyDirectLinks,
@@ -57,8 +59,6 @@ const idlePeer = (): PeerConnectionLike => ({
   addEventListener: () => undefined,
 });
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
-
 vi.mock('mqtt', async () => (await import('../../sync/testing/fakeMqttBroker')).fakeMqttModule);
 
 afterEach(() => {
@@ -68,27 +68,28 @@ afterEach(() => {
 describe('party direct host', () => {
   it('admits guests that hold the room key and counts them', async () => {
     const key = generateRoomKey();
-    setRoomKey('room1', key, 'session');
+    setRoomKey('sealed', key, 'session');
     const sockets: FakeSocket[] = [];
-    const host = openPartyDirectHost('room1', 'host', ACCESS, () => {
+    const host = openPartyDirectHost('sealed', 'host', ACCESS, () => {
       sockets.push(new FakeSocket());
       return sockets[0];
     });
     expect(host.join).toEqual(JOIN);
-    expect(currentPartyDirectHost('room1')).toBe(host);
-    expect(openPartyDirectHost('room1', 'host', ACCESS)).toBe(host);
+    expect(currentPartyDirectHost('sealed')).toBe(host);
+    expect(openPartyDirectHost('sealed', 'host', ACCESS)).toBe(host);
     sockets[0].emit('open');
     expect(host.getSnapshot().state).toBe('open');
 
     const hello = async (peer: number, id: string, withKey: string | null) => ({
       t: 'hello',
       peer,
-      data: JSON.stringify(await createDirectHello('room1', id, withKey)),
+      data: JSON.stringify(await createDirectHello('sealed', id, withKey)),
     });
     sockets[0].emit('message', await hello(1, 'anna', key));
     sockets[0].emit('message', await hello(2, 'eve', generateRoomKey()));
     sockets[0].emit('message', await hello(3, 'nokey', null));
-    await settle();
+    // WebCrypto checks the proofs, outside the microtask queue.
+    await vi.waitFor(() => expect(sockets[0].sent).toHaveLength(3));
     expect(sockets[0].sent).toEqual(
       expect.arrayContaining([
         { t: 'admit', peer: 1, id: 'anna' },
@@ -122,6 +123,41 @@ describe('party direct host', () => {
   });
 });
 
+describe('a listener that restarted (#1774)', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('is found again; the invite link and the announcement get its new addresses', async () => {
+    const controlUrl = 'ws://127.0.0.1:50000/host?token=uuuuuuuuuuuuuuuuuuuu';
+    const join = { ...JOIN, addresses: ['192.168.1.99'] };
+    const announced = vi.fn();
+    vi.stubGlobal('RTCPeerConnection', class {});
+    const stop = watchPartyDirectHandover({
+      roomId: 'room1',
+      myId: 'host',
+      hostId: 'host',
+      onState: () => () => undefined,
+      onHostPing: () => () => undefined,
+      setHostJoin: announced,
+      findListener: () => Promise.resolve(ACCESS),
+    });
+    const create = (url: string) => {
+      const socket = new FakeSocket();
+      setTimeout(() => socket.emit(url === controlUrl ? 'open' : 'error'), 0);
+      return socket;
+    };
+    const host = openPartyDirectHost('room1', 'host', ACCESS, create, () =>
+      Promise.resolve({ join, controlUrl }),
+    );
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(host.getSnapshot().state).toBe('open');
+    expect(host.join).toEqual(join);
+    expect(announced).toHaveBeenLastCalledWith(formatDirectJoin(join));
+    stop();
+    vi.unstubAllGlobals();
+  });
+});
+
 describe('listener of the Android app', () => {
   it('uses the connection the listener brings instead of a WebSocket', () => {
     const socket = new FakeSocket();
@@ -137,7 +173,7 @@ describe('party direct guest', () => {
   it('remembers the join data for a reload and forgets it on leaving', async () => {
     expect(recallPartyDirectJoin('room1')).toBeNull();
     const guest = startPartyDirectGuest('room1', 'anna', JOIN, idlePeer);
-    await settle();
+    await flushAsync();
     expect(currentPartyDirectGuest('room1')).toBe(guest);
     expect(guest.getSnapshot().state).toBe('connecting');
     expect(recallPartyDirectJoin('room1')).toEqual(JOIN);
@@ -154,16 +190,16 @@ describe('party direct guest', () => {
       throw new Error('no WebRTC');
     };
     const guest = startPartyDirectGuest('room1', 'anna', JOIN, broken);
-    await settle();
+    await flushAsync();
     expect(guest.getSnapshot()).toEqual({ state: 'waiting', failures: 1, everOpen: false });
   });
 
   it('follows the host to another listener', async () => {
     const first = startPartyDirectGuest('room1', 'anna', JOIN, idlePeer);
-    await settle();
+    await flushAsync();
     const other = { ...JOIN, addresses: ['192.168.1.30'] };
     const second = startPartyDirectGuest('room1', 'anna', other, idlePeer);
-    await settle();
+    await flushAsync();
     expect(first.getSnapshot().state).toBe('closed');
     expect(currentPartyDirectGuest('room1')).toBe(second);
     expect(recallPartyDirectJoin('room1')).toEqual(other);
@@ -180,7 +216,7 @@ describe('resumePartyDirectLinks', () => {
     const find = vi.fn().mockResolvedValue(ACCESS);
     resumePartyDirectLinks('room1', 'host', true, find);
     resumePartyDirectLinks('room1', 'host', true, find);
-    await settle();
+    await flushAsync();
     expect(find).toHaveBeenCalledTimes(1);
     expect(currentPartyDirectHost('room1')?.join).toEqual(JOIN);
   });
@@ -189,9 +225,9 @@ describe('resumePartyDirectLinks', () => {
     withWebRtc();
     const find = vi.fn().mockResolvedValue(null);
     resumePartyDirectLinks('room1', 'host', true, find);
-    await settle();
+    await flushAsync();
     resumePartyDirectLinks('room1', 'host', true, find);
-    await settle();
+    await flushAsync();
     expect(find).toHaveBeenCalledTimes(2);
     expect(currentPartyDirectHost('room1')).toBeNull();
   });
@@ -202,7 +238,7 @@ describe('resumePartyDirectLinks', () => {
     expect(find).not.toHaveBeenCalled();
     withWebRtc();
     resumePartyDirectLinks('room1', 'anna', false, find);
-    await settle();
+    await flushAsync();
     expect(find).not.toHaveBeenCalled();
     expect(currentPartyDirectGuest('room1')).toBeNull();
   });

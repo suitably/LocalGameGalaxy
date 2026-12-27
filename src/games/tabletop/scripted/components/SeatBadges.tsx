@@ -83,7 +83,7 @@ export const SeatBadges: React.FC<SeatBadgesProps> = ({
                     key={i}
                     size="small"
                     label={text(chip)}
-                    sx={{ height: '1.25rem', fontSize: '0.7rem' }}
+                    sx={{ height: '1.25rem', fontSize: '0.75rem' }}
                   />
                 ))}
               </Stack>

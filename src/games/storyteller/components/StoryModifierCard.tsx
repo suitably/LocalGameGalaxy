@@ -13,6 +13,7 @@ import {
 import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
 import { useTranslation } from 'react-i18next';
 import type { StoryModifierSettings } from '../types';
+import { SETUP_CARD_PADDING } from '../../../modules/player-management';
 
 interface StoryModifierCardProps {
   modifiers: StoryModifierSettings;
@@ -42,13 +43,7 @@ const ModifierOption: React.FC<ModifierOptionProps> = ({
   <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: 'action.hover' }}>
     <Stack direction="row" justifyContent="space-between" alignItems="center">
       <FormControlLabel
-        control={
-          <Checkbox
-            checked={checked}
-            onChange={(e) => onChange(e.target.checked)}
-            sx={{ color: 'piece.pink', '&.Mui-checked': { color: 'piece.pink' } }}
-          />
-        }
+        control={<Checkbox checked={checked} onChange={(e) => onChange(e.target.checked)} />}
         label={<Typography fontWeight={700}>{title}</Typography>}
       />
       {action}
@@ -67,12 +62,11 @@ export const StoryModifierCard: React.FC<StoryModifierCardProps> = ({
 
   return (
     <Card variant="outlined">
-      <CardContent sx={{ p: 2.5 }}>
-        <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
-          <TuneRoundedIcon sx={{ color: 'piece.pink' }} />
-          <Typography variant="h6" fontWeight={700}>
-            {t('storyteller.modifiersTitle')}
-          </Typography>
+      <CardContent sx={{ p: SETUP_CARD_PADDING }}>
+        {/* The icon trails, so the title starts where the titles of the cards above do. */}
+        <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.5 }}>
+          <Typography variant="h6">{t('storyteller.modifiersTitle')}</Typography>
+          <TuneRoundedIcon />
         </Stack>
 
         <Stack spacing={2}>
@@ -95,7 +89,7 @@ export const StoryModifierCard: React.FC<StoryModifierCardProps> = ({
                   onChange={(e) =>
                     onUpdateModifier('timeAttack', { timeLimitSeconds: Number(e.target.value) })
                   }
-                  sx={{ height: 32, fontSize: '0.8rem' }}
+                  sx={{ height: 32, fontSize: '0.875rem' }}
                 >
                   {TIME_LIMITS.map((s) => (
                     <MenuItem key={s} value={s}>

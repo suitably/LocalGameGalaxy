@@ -13,6 +13,7 @@ import { ConnectionOptions } from './components/connect/ConnectionOptions';
 import { DirectPhoneLink } from './components/connect/DirectPhoneLink';
 import { ScanToJoinButton } from './components/connect/ScanToJoinButton';
 import { useMelodiqInvite } from './hooks/useMelodiqInvite';
+import { replaceOwnEntry } from '../../lib/webBack';
 
 /** The room's own invite card, with its QR code open. */
 const RoomInvite: React.FC<{ room: string; url: string }> = ({ room, url }) => {
@@ -48,7 +49,7 @@ export const MelodiqConnection: React.FC<{ songAwaitsPhone?: boolean }> = ({
 
   const openRoom = () => {
     const code = openRoomForGame('melodiq', room);
-    navigate(`/games/melodiq?room=${code}`, { replace: true });
+    replaceOwnEntry(() => navigate(`/games/melodiq?room=${code}`, { replace: true }));
   };
   useLayoutEffect(() => {
     openRoom();

@@ -1,9 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Dialog, DialogContent } from '@mui/material';
 import FeedbackIcon from '@mui/icons-material/FeedbackRounded';
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { FEEDBACK_OPEN_EVENT } from '../../lib/feedbackDialog';
+import { FEEDBACK_OPEN_EVENT, feedbackDraftOf } from '../../lib/feedbackDialog';
 import { canSendFeedback } from '../../lib/feedbackSubmit';
 import { DialogTitleBar } from '../common/DialogTitleBar';
 import { FeedbackForm } from './FeedbackForm';
@@ -22,8 +22,19 @@ export const FeedbackDialog: React.FC = () => {
   const [open, setOpen] = useState(false);
   const report = useFeedbackReport(pathname);
 
+  const { prefill } = report;
+  const prefillRef = useRef(prefill);
   useEffect(() => {
-    const handleOpen = () => setOpen(true);
+    prefillRef.current = prefill;
+  }, [prefill]);
+
+  useEffect(() => {
+    const handleOpen = (event: Event) => {
+      const draft = feedbackDraftOf(event);
+      if (draft) prefillRef.current(draft);
+      event.preventDefault(); // tells `openFeedbackWith` that a dialog took it
+      setOpen(true);
+    };
     window.addEventListener(FEEDBACK_OPEN_EVENT, handleOpen);
     return () => window.removeEventListener(FEEDBACK_OPEN_EVENT, handleOpen);
   }, []);

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -17,9 +17,16 @@ import { listUserGames, partyPickerEntries, type PartyPickerTab } from '../../..
 import type { CatalogEntry, UserGameSummary } from '../../../lib/catalog/types';
 import type { PartyGameType } from '../../../modules/party';
 import { EmptyState } from '../../../components/common/EmptyState';
+import { ErrorState } from '../../../components/common/ErrorState';
 import { ListSkeleton } from '../../../components/common/ListSkeleton';
+import { useAsyncResource } from '../../../hooks/useAsyncResource';
 import { PartyPickerCard } from './PartyPickerCard';
 import { PartyCatalogCard } from './PartyCatalogCard';
+
+const NO_GAMES: UserGameSummary[] = [];
+
+const loadCustomGames = async () =>
+  (await listUserGames('tabletop')).filter((g) => g.supportedModes.includes('party_multi_device'));
 
 interface PartyGamePickerModalProps {
   open: boolean;
@@ -34,27 +41,7 @@ export const PartyGamePickerModal: React.FC<PartyGamePickerModalProps> = ({
 }) => {
   const { t } = useTranslation();
   const [tabIndex, setTabIndex] = useState(0);
-  const [customGames, setCustomGames] = useState<UserGameSummary[]>([]);
-  const [loadingCustom, setLoadingCustom] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    if (open && tabIndex === 2) {
-      listUserGames('tabletop')
-        .then((games) => {
-          if (!cancelled) {
-            setCustomGames(games.filter((g) => g.supportedModes.includes('party_multi_device')));
-            setLoadingCustom(false);
-          }
-        })
-        .catch(() => {
-          if (!cancelled) setLoadingCustom(false);
-        });
-    }
-    return () => {
-      cancelled = true;
-    };
-  }, [open, tabIndex]);
+  const custom = useAsyncResource(open && tabIndex === 2 ? loadCustomGames : null, NO_GAMES);
 
   const pick = (gameType: PartyGameType, id?: string) => () => {
     onSelectGame(gameType, id);
@@ -86,10 +73,7 @@ export const PartyGamePickerModal: React.FC<PartyGamePickerModalProps> = ({
       <Box sx={{ borderBottom: 1, borderColor: 'divider', px: 2 }}>
         <Tabs
           value={tabIndex}
-          onChange={(_, v) => {
-            setTabIndex(v);
-            if (v === 2) setLoadingCustom(true);
-          }}
+          onChange={(_, v) => setTabIndex(v)}
           variant="scrollable"
           scrollButtons="auto"
         >
@@ -104,16 +88,21 @@ export const PartyGamePickerModal: React.FC<PartyGamePickerModalProps> = ({
         {tabIndex === 1 && catalogTab('table')}
 
         {tabIndex === 2 &&
-          (loadingCustom ? (
+          (custom.loading ? (
             <ListSkeleton rows={3} rowHeight={72} />
-          ) : customGames.length === 0 ? (
+          ) : custom.error ? (
+            <ErrorState
+              message={t('party.custom_tabletop_failed')}
+              onRetry={() => void custom.reload()}
+            />
+          ) : custom.data.length === 0 ? (
             <EmptyState
               icon={<FolderOpenIcon sx={{ fontSize: 48 }} />}
               message={t('party.no_custom_tabletop')}
             />
           ) : (
             grid(
-              customGames.map((g) => (
+              custom.data.map((g) => (
                 <PartyPickerCard
                   icon={<StyleIcon sx={{ fontSize: 36, color: 'piece.green' }} />}
                   title={g.name}

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getIceServers } from './iceServers';
 import {
   awaitTurnRelay,
+  keepTurnRelayFresh,
   prefetchTurnRelay,
   REFRESH_BEFORE_EXPIRY_MS,
   resetTurnRelayCache,
@@ -50,6 +51,19 @@ describe('Nexumia TURN relay', () => {
     vi.advanceTimersByTime(3 * 3_600_000);
     expect(hasRelay()).toBe(false);
     expect(REFRESH_BEFORE_EXPIRY_MS).toBe(3_600_000);
+  });
+
+  it('keeps the relay of a running host valid for phones that join late (#1778)', async () => {
+    const fetchMock = vi.fn(async () => relayResponse(Date.now() + 4 * 3_600_000));
+    vi.stubGlobal('fetch', fetchMock);
+    await prefetchTurnRelay();
+    const stop = keepTurnRelayFresh();
+    await vi.advanceTimersByTimeAsync(9 * 3_600_000);
+    expect(hasRelay()).toBe(true);
+    expect(fetchMock.mock.calls.length).toBeLessThan(6);
+    stop();
+    await vi.advanceTimersByTimeAsync(9 * 3_600_000);
+    expect(hasRelay()).toBe(false);
   });
 
   it('shares one in-flight request', async () => {

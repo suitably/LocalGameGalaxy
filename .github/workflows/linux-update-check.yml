@@ -18,7 +18,7 @@ jobs:
       contents: write
       pull-requests: write
       issues: write
-    uses: nexumia-de/phosh-toolkit/.github/workflows/update-check.yml@8ce45addcb6f717e48f46230443a6bb15eadc98a # v0.15.0
+    uses: nexumia-de/phosh-toolkit/.github/workflows/update-check.yml@20aa356d40c8901659c86b713b9e7dee06a1bd5b # v0.27.0
     with:
       manifest: linux/de.nexumia.Ludus.yml
     secrets:

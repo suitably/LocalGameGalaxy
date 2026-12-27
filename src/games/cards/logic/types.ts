@@ -19,7 +19,6 @@ export interface CardGameDefinition {
     diffPenalty?: number;
     feuerPoints?: number;
     allowEqualBidsAndCards?: boolean;
-    roundsSequence?: number[];
   };
 }
 

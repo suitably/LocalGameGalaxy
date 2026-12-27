@@ -1,8 +1,10 @@
+import { companionErrorText } from '../../lib/companion/companionErrorText';
 import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { melodiqFetch } from '../../lib/companion/melodiqFetch';
+import { companionRequest } from '../../lib/companion/companionHttp';
 import type { DownloadDirResponse } from './serverConfigTypes';
 import { isHelperActive } from '../../lib/companion/companionSettings';
+import { onServerConnectionChanged } from '../../lib/companion/companionSettingsEvents';
 
 type DirectoriesResponse = string[] | { directories?: string[] };
 
@@ -20,7 +22,7 @@ export function useServerDirectories() {
 
   const fail = useCallback(
     (err: unknown, key: string, fallback: string) =>
-      setError(err instanceof Error ? err.message : t(key, fallback)),
+      setError(companionErrorText(t, err, t(key, fallback))),
     [t],
   );
 
@@ -30,8 +32,8 @@ export function useServerDirectories() {
     setError(null);
     try {
       const [dirsRes, downloadRes] = await Promise.all([
-        melodiqFetch<DirectoriesResponse>('/api/config/directories'),
-        melodiqFetch<DownloadDirResponse>('/api/config/download-dir'),
+        companionRequest<DirectoriesResponse>('/api/config/directories'),
+        companionRequest<DownloadDirResponse>('/api/config/download-dir'),
       ]);
       setDirectories(toList(dirsRes));
       setDownloadDir(downloadRes?.downloadDir || null);
@@ -52,8 +54,7 @@ export function useServerDirectories() {
     };
 
     handleUpdate();
-    window.addEventListener('server_connection_updated', handleUpdate);
-    return () => window.removeEventListener('server_connection_updated', handleUpdate);
+    return onServerConnectionChanged(handleUpdate);
   }, [loadData]);
 
   const changeDirectory = async (
@@ -64,7 +65,7 @@ export function useServerDirectories() {
   ) => {
     try {
       setError(null);
-      const res = await melodiqFetch<DirectoriesResponse>('/api/config/directories', {
+      const res = await companionRequest<DirectoriesResponse>('/api/config/directories', {
         method,
         body: JSON.stringify({ path }),
       });
@@ -88,7 +89,7 @@ export function useServerDirectories() {
   const setDownloadDirectory = async (selectedPath: string) => {
     try {
       setError(null);
-      const res = await melodiqFetch<DownloadDirResponse>('/api/config/download-dir', {
+      const res = await companionRequest<DownloadDirResponse>('/api/config/download-dir', {
         method: 'POST',
         body: JSON.stringify({ dir: selectedPath, path: selectedPath }),
       });

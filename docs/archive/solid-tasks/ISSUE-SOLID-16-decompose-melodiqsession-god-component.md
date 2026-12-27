@@ -1,4 +1,5 @@
 ---
+type: Issue Specification
 title: '[Refactor][SRP] Decompose MelodiqSession.tsx (870 lines) into focused hooks and sub-components'
 labels: ['refactoring', 'srp', 'react', 'melodiq', 'priority:high']
 assignees: []

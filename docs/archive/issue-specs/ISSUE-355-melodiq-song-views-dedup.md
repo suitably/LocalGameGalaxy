@@ -1,3 +1,9 @@
+---
+type: Issue Specification
+title: 'Issue 355: melodiq song views dedup'
+status: deprecated
+---
+
 ## Context & Problem
 
 `jscpd` flags duplicate code clones in `OnlineSongsView.tsx` and `LocalSongsView.tsx`:

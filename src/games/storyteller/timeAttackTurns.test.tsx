@@ -27,6 +27,12 @@ const rows = vi.hoisted(() => ({
   games: new Map<string, unknown>(),
   entries: new Map<string, unknown>(),
 }));
+/** An IndexedDB request that succeeds at once. */
+const request = (result?: unknown) => {
+  const pending: { result: unknown; onsuccess?: () => void } = { result };
+  queueMicrotask(() => pending.onsuccess?.());
+  return pending;
+};
 vi.mock('./logic/db', () => ({
   STORE_GAMES: 'games',
   STORE_ENTRIES: 'entries',
@@ -39,6 +45,13 @@ vi.mock('./logic/db', () => ({
     rows[store].set(id, next);
     return next;
   },
+  withStores: async (_stores: string[], _mode: string, change: (tx: unknown) => unknown) =>
+    change({
+      objectStore: (store: keyof typeof rows) => ({
+        get: (id: string) => request(rows[store].get(id)),
+        put: (row: { id: string }) => request(void rows[store].set(row.id, row)),
+      }),
+    }),
 }));
 
 const LIMIT = 15;

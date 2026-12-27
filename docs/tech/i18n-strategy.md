@@ -8,7 +8,8 @@ generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-12-22
+  by: claude-code
+  at: 2026-12-22T00:00:00Z
   method: 'read src/lib/i18n.ts, public/locales/*/translation.json top-level keys, scripts/check-repo-hygiene.mjs (parity and addResourceBundle checks); grep for addResourceBundle in src finds nothing'
 sources:
   - 'src/lib/i18n.ts'
@@ -68,6 +69,10 @@ function MyComponent() {
 1. Add the key to **both** `public/locales/en/translation.json` and `public/locales/de/translation.json`, next to the strings of the surrounding component.
 2. Use it via `t('namespace.key')`. Do not pass a default string as second argument: the entries in both locale files are the only source of text. Tests that need real strings use `localeT` from `src/lib/testing/localeT.ts`.
 3. Run `npm run check:hygiene` for the parity check.
+
+Ellipsis: write the single character `…`, never three dots. German sets a space before it when a whole word is left out (`Verbinde …`), English does not (`Connecting…`). A fragment that is cut off keeps what belongs to it (`Gerät …{{id}}`).
+
+Errors of the companion server: the server writes English only, so a screen never shows `Error.message` of a failed request. `companionErrorText(t, error, fallback?)` (`src/lib/companion/companionErrorText.ts`) gives the sentence in the app language, with the server's reason in brackets; errors that are not requests keep their message unless a fallback is given. A song's file is read with `fetchCompanionFile` (server path) or `fetchFileAt` (full address, also an object URL; both `src/lib/companion/songScoresApi.ts`), which check the status; a bare `fetch` would hand the refusal's text to the decoder. The free table goes through `tabletopErrorText`, which also knows its own error codes.
 
 New game: `scripts/scaffold-game.mjs` adds `games.<id>.title` / `.description` and the first UI strings to both files.
 

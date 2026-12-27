@@ -4,46 +4,48 @@
  * and opens through `readScoreFile`, like a song from the companion server.
  */
 import { readMusicXmlText, readScoreFile, type LoadedScore } from '../stage/loadScore';
-import type { StoredSheetMusic } from './db';
+import type { StoredSheetMusic, StoredSongFile } from './db';
 
 const SCORE_FILE = /\.(xml|musicxml|mxl|mid|midi|gp)$/i;
 const TEXT_SCORE_FILE = /\.(xml|musicxml)$/i;
 
 export const isScoreFileName = (name: string): boolean => SCORE_FILE.test(name);
 
-/** Reads a score file into a library row. Throws when the file is not a readable score. */
+/** The two rows of an imported song: list entry and content. */
+export interface ImportedSong {
+  song: StoredSheetMusic;
+  file: StoredSongFile;
+}
+
+/** Reads a score file into its library rows. Throws when the file is not a readable score. */
 export function storedSongFromScore(
   fileName: string,
   data: ArrayBuffer,
   extra: { id: string; folderId?: string; addedAt: number },
-): StoredSheetMusic {
+): ImportedSong {
   const { song, xml } = readScoreFile(fileName, data);
   const text = TEXT_SCORE_FILE.test(fileName);
   return {
-    id: extra.id,
-    title: song.title,
-    artist: song.artist,
-    baseBpm: song.tempoMap[0]?.bpm ?? 120,
+    song: {
+      id: extra.id,
+      title: song.title,
+      artist: song.artist,
+      baseBpm: song.tempoMap[0]?.bpm ?? 120,
+      fileName,
+      folderId: extra.folderId,
+      addedAt: extra.addedAt,
+    },
     // MusicXML stays readable text; everything else is kept byte for byte
-    ...(text && xml !== null ? { xmlContent: xml } : { scoreData: data }),
-    fileName,
-    folderId: extra.folderId,
-    addedAt: extra.addedAt,
+    file: { id: extra.id, ...(text && xml !== null ? { xmlContent: xml } : { scoreData: data }) },
   };
 }
 
 /**
- * Opens a stored song. Throws when the row is empty or the score no longer parses.
+ * Opens a stored song. Throws when its content is missing or the score no longer parses.
  * Text rows are MusicXML whatever the file name says (older rows hold the text of an extracted .mxl).
  */
-export function loadStoredSong(stored: StoredSheetMusic): LoadedScore {
-  if (stored.scoreData) return readScoreFile(stored.fileName, stored.scoreData);
-  if (stored.xmlContent === undefined) throw new Error(`"${stored.fileName}" holds no score`);
-  return readMusicXmlText(stored.xmlContent, stored.fileName);
+export function loadStoredSong(fileName: string, file: StoredSongFile | undefined): LoadedScore {
+  if (file?.scoreData) return readScoreFile(fileName, file.scoreData);
+  if (file?.xmlContent === undefined) throw new Error(`"${fileName}" holds no score`);
+  return readMusicXmlText(file.xmlContent, fileName);
 }
-
-/** The stored song a remembered device song points at (file name; ids change on re-sync). */
-export const findDeviceSong = (
-  songs: readonly StoredSheetMusic[],
-  fileName: string,
-): StoredSheetMusic | undefined => songs.find((s) => s.fileName === fileName);

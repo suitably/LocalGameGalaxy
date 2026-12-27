@@ -64,6 +64,12 @@ export function usePartyDirectHost(
     };
   }, [active, isHost, roomId, askAgain]);
 
+  // Changes when the listener restarted with other addresses.
+  const hostJoin = useSyncExternalStore(
+    subscribePartyDirectLinks,
+    () => currentPartyDirectHost(roomId)?.join ?? null,
+  );
+
   const guest = useSyncExternalStore(subscribePartyDirectLinks, () =>
     currentPartyDirectGuest(roomId),
   );
@@ -77,7 +83,7 @@ export function usePartyDirectHost(
   return {
     ...snapshot,
     checked: host !== null || checkedRoom === roomId,
-    join: host?.join ?? null,
+    join: hostJoin,
   };
 }
 

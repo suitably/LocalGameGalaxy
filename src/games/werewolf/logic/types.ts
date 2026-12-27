@@ -70,9 +70,10 @@ export interface PlayerPowerState {
   // Cupid
   loverIds?: PlayerId[];
   // Guardian
+  /** Whom the Guardian protected last and in which round: not twice in a row. */
+  lastProtected?: { id: PlayerId; round: number };
   isProtectedByGuardian?: boolean;
-  // Voting
-  isDoubleVoted?: boolean;
+  /** Black Cat: one extra vote against this player in the next day's vote. */
   isCursed?: boolean;
   // Wolfdog
   chosenCamp?: 'VILLAGER' | 'WEREWOLF';

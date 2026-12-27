@@ -7,7 +7,8 @@ import { gameRelayStorage } from '../../../lib/push/gameRelayStorage';
 import { playerAssignment } from '../logic/playerAssignment';
 import { getTurnPlayers } from '../logic/turnUtils';
 import { guessArtNotificationService } from '../logic/notificationService';
-import { sendTurnPush } from '../logic/turnPush';
+import { shareMove } from '../logic/shareMove';
+import { guessArtTurnPushes } from '../logic/turnPushes';
 import { useGuessArtSeats } from './useGuessArtSeats';
 import type {
   GameSnapshot,
@@ -76,7 +77,7 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
     },
     [setSnapshot],
   );
-  const { noteJoined } = useGuessArtSeats(game, applySnapshot);
+  const { noteJoined } = useGuessArtSeats(game, language, applySnapshot);
 
   // Subscribe to ephemeral mailbox and track active screen game
   useEffect(() => {
@@ -96,11 +97,10 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
             guessArtPublisher.received(gameId);
             if (importResult.ahead) guessArtPublisher.request(gameId); // repairs what the broker keeps
             if (importResult.updated) {
-              await guessArtNotificationService.notifyAfterRemoteImport(
-                importResult,
-                timestamp,
-                gameId,
-              );
+              // Not awaited: without a service worker it may never end, and the next state waits (#1489).
+              guessArtNotificationService
+                .notifyAfterRemoteImport(importResult, timestamp, gameId)
+                .catch((err) => console.warn('[useGuessArtGame] Notification failed:', err));
             }
 
             noteJoined(importResult.joined);
@@ -114,6 +114,7 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
     );
 
     const stopWatching = guessArtPublisher.watch(gameId);
+    const stopResuming = guessArtTurnPushes.watch(gameId);
 
     // Re-sync from local database when user returns to the tab/app
     const handleVisibility = () => {
@@ -128,22 +129,10 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
       document.removeEventListener('visibilitychange', handleVisibility);
       unsubListener();
       stopWatching();
+      stopResuming();
       guessArtNotificationService.setActiveScreenGameId(null);
     };
   }, [gameId, language, loadSnapshot, setSnapshot]);
-
-  const publishSnapshot = useCallback(
-    async (snap?: GameSnapshot) => {
-      if (!gameId) return;
-      try {
-        const snapshotToPublish = snap || (await LocalGameEngine.getGameSnapshot(gameId, language));
-        await guessArtMailbox.publish(gameId, snapshotToPublish);
-      } catch (e) {
-        console.warn('[useGuessArtGame] Failed to publish snapshot:', e);
-      }
-    },
-    [gameId, language],
-  );
 
   const selectWord = useCallback(
     async (payload: SelectWordPayload) => {
@@ -153,7 +142,7 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
       try {
         const result = await LocalGameEngine.selectWord(gameId, payload, language);
         setSnapshot({ game: result.game, round: result.round });
-        await publishSnapshot(result);
+        shareMove(result);
       } catch (err) {
         setError(err instanceof Error ? err : new Error('Failed to select word'));
         throw err;
@@ -161,7 +150,7 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
         setLoading(false);
       }
     },
-    [gameId, language, publishSnapshot, setSnapshot],
+    [gameId, language, setSnapshot],
   );
 
   const submitDrawing = useCallback(
@@ -174,33 +163,34 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
         if (result.round?.id) {
           guessArtNotificationService.markRoundDrawnLocally(result.round.id);
         }
-        setSnapshot({ game: result.game, round: result.round });
-        await publishSnapshot(result);
 
         // If this drawer was claimed temporarily for this turn, release claim and restore to remote!
         const drawerId = result.round?.drawnById || round?.drawnById;
+        // Not the round's flag: the player may draw on their own phone after a guess made here.
         const wasTemporaryClaim = drawerId
-          ? playerAssignment.isTurnClaimedTemporarily(gameId, drawerId) ||
-            Boolean(round?.temporaryClaim)
-          : Boolean(round?.temporaryClaim);
+          ? playerAssignment.isTurnClaimedTemporarily(gameId, drawerId)
+          : false;
 
         if (drawerId && wasTemporaryClaim) {
           playerAssignment.releaseTemporaryClaims(gameId, drawerId);
         }
+        setSnapshot({ game: result.game, round: result.round });
 
         let guesserId = result.round?.guesserId;
         if (!guesserId && result.game && result.round) {
           guesserId = getTurnPlayers(result.game, result.round).guesser?.id;
         }
-        if (guesserId) {
-          await sendTurnPush({
-            snap: result,
-            actorId: drawerId,
-            targetPlayerId: guesserId,
-            actionType: 'guess',
-            temporaryClaim: wasTemporaryClaim,
-          });
-        }
+        shareMove(
+          result,
+          guesserId
+            ? {
+                actorId: drawerId,
+                targetPlayerId: guesserId,
+                actionType: 'guess',
+                temporaryClaim: wasTemporaryClaim,
+              }
+            : undefined,
+        );
       } catch (err) {
         setError(err instanceof Error ? err : new Error('Failed to submit drawing'));
         throw err;
@@ -208,7 +198,7 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
         setLoading(false);
       }
     },
-    [gameId, language, publishSnapshot, round?.drawnById, round?.temporaryClaim, setSnapshot],
+    [gameId, language, round?.drawnById, setSnapshot],
   );
 
   const submitGuess = useCallback(
@@ -220,9 +210,8 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
         const activeGuesserId =
           round?.guesserId || (game && round ? getTurnPlayers(game, round).guesser?.id : undefined);
         const isGuesserClaimedTemporarily = activeGuesserId
-          ? playerAssignment.isTurnClaimedTemporarily(gameId, activeGuesserId) ||
-            Boolean(round?.temporaryClaim)
-          : Boolean(round?.temporaryClaim);
+          ? playerAssignment.isTurnClaimedTemporarily(gameId, activeGuesserId)
+          : false;
 
         const result = await LocalGameEngine.submitGuess(
           gameId,
@@ -234,22 +223,20 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
         setLoading(false);
 
         const { correct, ...snap } = result;
-        await publishSnapshot(snap);
-
-        if (correct) {
-          // Word guessed: the next drawer is told. A "play here" claim stays active for this
-          // device's whole turn (guess, then pick and draw) and is released by submitDrawing.
-          const nextDrawerId = result.round?.drawnById;
-          if (nextDrawerId) {
-            await sendTurnPush({
-              snap,
-              actorId: activeGuesserId,
-              targetPlayerId: nextDrawerId,
-              actionType: 'draw',
-              temporaryClaim: isGuesserClaimedTemporarily,
-            });
-          }
-        }
+        // Word guessed: the next drawer is told. A "play here" claim stays active for this
+        // device's whole turn (guess, then pick and draw) and is released by submitDrawing.
+        const nextDrawerId = correct ? result.round?.drawnById : undefined;
+        shareMove(
+          snap,
+          nextDrawerId
+            ? {
+                actorId: activeGuesserId,
+                targetPlayerId: nextDrawerId,
+                actionType: 'draw',
+                temporaryClaim: isGuesserClaimedTemporarily,
+              }
+            : undefined,
+        );
 
         return { correct };
       } catch (err) {
@@ -258,7 +245,7 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
         throw err;
       }
     },
-    [gameId, language, publishSnapshot, game, round, setSnapshot],
+    [gameId, language, game, round, setSnapshot],
   );
 
   const requestHint = useCallback(async () => {
@@ -267,13 +254,13 @@ export const useGuessArtGame = (gameId: string | null, language: string): UseGue
       const result = await LocalGameEngine.requestHint(gameId, language);
       const { hint, exhausted, ...snap } = result;
       setSnapshot({ game: snap.game, round: snap.round });
-      await publishSnapshot(snap);
+      shareMove(snap);
       return { hint, exhausted };
     } catch (err) {
       setError(err instanceof Error ? err : new Error('Failed to request hint'));
       throw err;
     }
-  }, [gameId, language, publishSnapshot, setSnapshot]);
+  }, [gameId, language, setSnapshot]);
 
   const updateGameDetails = useCallback(
     async (payload: { name?: string; players?: { id: string; name: string }[] }) => {

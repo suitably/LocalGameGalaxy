@@ -7,6 +7,7 @@ import LinkIcon from '@mui/icons-material/LinkRounded';
 import { useTranslation } from 'react-i18next';
 import { ComposeOptionsForm } from './compose/ComposeOptionsForm';
 import { useComposeGenerator } from './compose/useComposeGenerator';
+import { ReplaceConnectionDialog } from './ReplaceConnectionDialog';
 
 /** Docker setup: pick services, ports and folders, get the compose file, connect this device. */
 export const SetupDockerTab: React.FC<{ token: string }> = ({ token }) => {
@@ -59,7 +60,7 @@ export const SetupDockerTab: React.FC<{ token: string }> = ({ token }) => {
             readOnly: true,
             sx: {
               fontFamily: 'Consolas, Monaco, "Courier New", monospace',
-              fontSize: '0.8rem',
+              fontSize: '0.75rem',
               bgcolor: 'background.default',
               borderRadius: 2,
               '& textarea': { whiteSpace: 'pre', overflowX: 'auto' },
@@ -71,7 +72,7 @@ export const SetupDockerTab: React.FC<{ token: string }> = ({ token }) => {
       <Typography variant="body2" color="text.secondary" sx={{ mt: 2, mb: 1.5 }}>
         {t('settings.compose_run_hint')}
       </Typography>
-      <Box component="pre" sx={{ m: 0, mb: 2, fontFamily: 'monospace', fontSize: '0.8rem' }}>
+      <Box component="pre" sx={{ m: 0, mb: 2, fontFamily: 'monospace', fontSize: '0.75rem' }}>
         docker compose up -d
       </Box>
 
@@ -91,6 +92,7 @@ export const SetupDockerTab: React.FC<{ token: string }> = ({ token }) => {
           {t('settings.compose_applied')}
         </Alert>
       )}
+      <ReplaceConnectionDialog guard={state.replace} />
     </Box>
   );
 };

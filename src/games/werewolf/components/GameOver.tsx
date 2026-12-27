@@ -5,8 +5,47 @@ import { RoleIcon } from './RoleIcon';
 import { GameOverBanner } from '../../../components/games/GameOverBanner';
 import type { GameState } from '../logic/types';
 
+type Winner = NonNullable<GameState['winner']>;
+
+interface WinnerStyle {
+  /** Translation key of the winner's name. */
+  label: string;
+  /** Trophy and title, on the page. */
+  color: string;
+  card: string;
+  /** Text and icon on the card. */
+  onCard: string;
+}
+
+/** A status colour as card with its own on-colour text (DESIGN.md §2.2). */
+const filled = (role: 'error' | 'success' | 'warning' | 'secondary' | 'info') => ({
+  color: `${role}.main`,
+  card: `${role}.main`,
+  onCard: `${role}.contrastText`,
+});
+const neutral = { color: 'text.secondary', card: 'background.paper', onCard: 'text.primary' };
+
+const WINNERS: Record<Winner, WinnerStyle> = {
+  WEREWOLVES: { ...filled('error'), label: 'games.werewolf.roles.WEREWOLF' },
+  VILLAGERS: { ...filled('success'), label: 'games.werewolf.roles.VILLAGER' },
+  WHITE_WEREWOLF: { ...neutral, label: 'games.werewolf.roles.WHITE_WEREWOLF' },
+  LOVERS: { ...filled('secondary'), label: 'games.werewolf.ui.lovers.label' },
+  NOBODY: { ...neutral, label: 'games.werewolf.winner_nobody' },
+  ANGEL: { ...filled('info'), label: 'games.werewolf.roles.ANGEL' },
+  RIPPER: { ...filled('error'), label: 'games.werewolf.roles.RIPPER' },
+  SURVIVOR: { ...filled('warning'), label: 'games.werewolf.roles.SURVIVOR' },
+  PYROMANIAC: { ...filled('error'), label: 'games.werewolf.roles.PYROMANIAC' },
+  EASTER_BUNNY: {
+    // The piece colour is too pale for a title on paper; the card carries it.
+    color: 'text.primary',
+    card: 'piece.orange',
+    onCard: 'piece.contrastText',
+    label: 'games.werewolf.roles.EASTER_BUNNY',
+  },
+};
+
 interface GameOverProps {
-  winner: NonNullable<GameState['winner']>;
+  winner: Winner;
   /** Without it there is no play-again button (room guests). */
   onPlayAgain?: () => void;
   children?: React.ReactNode;
@@ -15,105 +54,28 @@ interface GameOverProps {
 export const GameOver: React.FC<GameOverProps> = ({ winner, onPlayAgain, children }) => {
   const { t } = useTranslation();
 
-  const getWinnerInfo = () => {
-    switch (winner) {
-      case 'WEREWOLVES':
-        return {
-          color: 'error.main',
-          bgColor: 'error.dark',
-          icon: 'WEREWOLVES',
-          label: t('games.werewolf.roles.WEREWOLF'),
-        };
-      case 'VILLAGERS':
-        return {
-          color: 'success.main',
-          bgColor: 'success.dark',
-          icon: 'VILLAGERS',
-          label: t('games.werewolf.roles.VILLAGER'),
-        };
-      case 'WHITE_WEREWOLF':
-        return {
-          color: 'grey.500',
-          bgColor: 'grey.700',
-          icon: 'WHITE_WEREWOLF',
-          label: t('games.werewolf.roles.WHITE_WEREWOLF'),
-        };
-      case 'LOVERS':
-        return {
-          color: 'secondary.main',
-          bgColor: 'secondary.dark',
-          icon: 'LOVERS',
-          label: t('games.werewolf.ui.lovers.label'),
-        };
-      case 'NOBODY':
-        return {
-          color: 'text.secondary',
-          bgColor: 'grey.700',
-          icon: 'NOBODY',
-          label: t('games.werewolf.winner_nobody'),
-        };
-      case 'ANGEL':
-        return {
-          color: 'info.main',
-          bgColor: 'info.dark',
-          icon: 'ANGEL',
-          label: t('games.werewolf.roles.ANGEL'),
-        };
-      case 'RIPPER':
-        return {
-          color: 'error.main',
-          bgColor: 'error.dark',
-          icon: 'RIPPER',
-          label: t('games.werewolf.roles.RIPPER'),
-        };
-      case 'SURVIVOR':
-        return {
-          color: 'warning.main',
-          bgColor: 'warning.dark',
-          icon: 'SURVIVOR',
-          label: t('games.werewolf.roles.SURVIVOR'),
-        };
-      case 'PYROMANIAC':
-        return {
-          color: 'error.main',
-          bgColor: 'error.dark',
-          icon: 'PYROMANIAC',
-          label: t('games.werewolf.roles.PYROMANIAC'),
-        };
-      case 'EASTER_BUNNY':
-        return {
-          color: 'orange.main',
-          bgColor: 'orange.dark',
-          icon: 'EASTER_BUNNY',
-          label: t('games.werewolf.roles.EASTER_BUNNY'),
-        };
-      default:
-        return { color: 'primary.main', bgColor: 'primary.dark', icon: 'WINNER', label: winner };
-    }
-  };
-
-  const info = getWinnerInfo();
+  const { label, color, card, onCard } = WINNERS[winner];
 
   return (
     <Box maxWidth="sm" mx="auto" textAlign="center" mt={4}>
       <GameOverBanner
-        trophy={{ size: 80, color: info.color, gap: 2 }}
+        trophy={{ size: 80, color, gap: 2 }}
         title={t('games.werewolf.game_over')}
-        titleProps={{ variant: 'h3', gutterBottom: true, sx: { color: info.color } }}
+        titleProps={{ variant: 'h3', gutterBottom: true, sx: { color } }}
       >
         <Paper
           sx={{
             p: 4,
             mb: 3,
-            bgcolor: info.bgColor,
-            color: 'common.white',
+            bgcolor: card,
+            color: onCard,
           }}
         >
           <Typography variant="h4" gutterBottom>
-            <RoleIcon icon={info.icon} fontSize={48} />
+            <RoleIcon icon={winner} fontSize={48} />
           </Typography>
           <Typography variant="h5">
-            {t('games.werewolf.winner_label', { winner: info.label })}
+            {t('games.werewolf.winner_label', { winner: t(label) })}
           </Typography>
         </Paper>
 

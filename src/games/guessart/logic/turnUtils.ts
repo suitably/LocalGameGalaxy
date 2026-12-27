@@ -80,3 +80,15 @@ export function getTurnPlayers(
 
   return { drawer, guesser, drawerIndex, guesserIndex };
 }
+
+/**
+ * Name of the round's guesser: their current name, else the one stored with the round (the
+ * player left), else the player after the drawer.
+ */
+export function getGuesserName(
+  players: PlayerIdentity[],
+  round: TurnRoundContext & { guesserName?: string },
+): string {
+  const known = round.guesserId ? players.find((p) => p.id === round.guesserId) : undefined;
+  return known?.name || round.guesserName || getTurnPlayers({ players }, round).guesser?.name || '';
+}

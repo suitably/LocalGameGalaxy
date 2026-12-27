@@ -1,4 +1,5 @@
 ---
+type: Issue Specification
 title: '[Refactor][SRP] Decompose GarticPhoneGame.tsx God Component into focused hooks and sub-components'
 labels: ['refactoring', 'srp', 'react', 'garticphone', 'priority:high']
 assignees: []

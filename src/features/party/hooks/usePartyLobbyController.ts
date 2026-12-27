@@ -18,12 +18,13 @@ import {
   getGameRoute as resolveGameRoute,
   resolveLobbyEntry,
   resolvePendingLaunch,
+  type PendingLaunch,
   shouldFollowIntoGame,
   visitedGameAt,
 } from '../../../modules/party';
 import { captureInviteKey, ensureRoomKey, getRoomKey } from '../../../modules/sync/roomKeys';
 import { partyMinPlayers } from '../../../lib/catalog/views';
-import { isAloneInRoom, seatedCount } from '../logic/lobbyPlayers';
+import { isAloneInRoom, otherPlayerNames, seatedCount } from '../logic/lobbyPlayers';
 import { useStammtisch } from './useStammtisch';
 import { useCopyToClipboard } from '../../../hooks/useCopyToClipboard';
 import { getHelperUrl, isHelperActive } from '../../../lib/companion/companionSettings';
@@ -78,6 +79,8 @@ export function usePartyLobbyController(initialRoomId?: string) {
   const serverUrl = getHelperUrl();
   const isServerActive = isHelperActive();
 
+  /** The game to start once the host agreed that the running one ends (#1581). */
+  const [replacement, setReplacement] = useState<PendingLaunch | null>(null);
   const [pickerOpen, setPickerOpen] = useState<boolean>(false);
   // The host took this device out of the room; it stays out until the player joins again.
   const [removed, setRemoved] = useState<boolean>(false);
@@ -201,16 +204,31 @@ export function usePartyLobbyController(initialRoomId?: string) {
     navigate(getGameRoute(gameType, tabletopGameId));
   };
 
+  /** Starts the game; asks first while another one runs, because that one ends for everybody. */
+  const startGame = (game: PendingLaunch) => {
+    if (roomState?.status === 'in_game') {
+      setReplacement(game);
+      return;
+    }
+    setPendingLaunch(null);
+    handleLaunchGame(game.gameType, game.gameId);
+  };
+
+  const confirmReplacement = () => {
+    if (!replacement) return;
+    setReplacement(null);
+    setPendingLaunch(null);
+    handleLaunchGame(replacement.gameType, replacement.gameId);
+  };
+
   /** Starts the picked game, or keeps it as the chosen one until enough players are here. */
   const handlePickGame = (gameType: PartyGameType, gameId?: string) => {
     if (seated < partyMinPlayers(gameType, gameId)) setPendingLaunch({ gameType, gameId });
-    else handleLaunchGame(gameType, gameId);
+    else startGame({ gameType, gameId });
   };
 
   const startPendingGame = () => {
-    if (!pendingLaunch || missesPlayers) return;
-    setPendingLaunch(null);
-    handleLaunchGame(pendingLaunch.gameType, pendingLaunch.gameId);
+    if (pendingLaunch && !missesPlayers) startGame(pendingLaunch);
   };
 
   const handleReturnToLobby = () => {
@@ -266,6 +284,10 @@ export function usePartyLobbyController(initialRoomId?: string) {
     minPlayers,
     missesPlayers,
     startPendingGame,
+    otherNames: otherPlayerNames(players, universalPartyManager.getMyPlayerId(), stammtisch.isAway),
+    asksToReplaceGame: replacement !== null,
+    confirmReplacement,
+    cancelReplacement: () => setReplacement(null),
     removed,
     rejoin: () => setRemoved(false),
     leaveParty,

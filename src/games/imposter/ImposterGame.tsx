@@ -13,14 +13,14 @@ import { GameInfoDialog } from './components/GameInfoDialog';
 import { ImposterResult } from './components/ImposterResult';
 import { useImposterGameState } from './hooks/useImposterGameState';
 import { roundResult } from './logic/roundResult';
-import { seedImposterDatabase } from './logic/dbSeeder';
+import { useImposterDb } from './hooks/useImposterDb';
+import { ImposterDbGate } from './components/ImposterDbGate';
 import { usePageTitle } from '../../context/titleContextCore';
 import { useHeaderLayout } from '../../context/headerLayoutContextCore';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { useLobbyPlayers } from '../../modules/player-management';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { SavedRoundCard } from '../../components/games/SavedRoundCard';
-import { LoadingState } from '../../components/common/LoadingState';
 import { GameLayout } from '../../components/Layout/GameLayout';
 import { useInvitePlayers } from '../../modules/party';
 
@@ -43,18 +43,12 @@ export const ImposterGame: React.FC = () => {
     maxPlayers: 20,
   });
 
-  const [isDbReady, setIsDbReady] = useState(false);
+  const db = useImposterDb();
 
-  // Initialize database
-  useEffect(() => {
-    const initDb = async () => {
-      await seedImposterDatabase();
-      setIsDbReady(true);
-    };
-    initDb();
-  }, []);
-
-  const [infoOpen, setInfoOpen] = useState(false);
+  // The rules open by themselves until they have been closed once on this device.
+  const [infoOpen, setInfoOpen] = useState(
+    () => storage.get(STORAGE_KEYS.IMPOSTER_SEEN_INFO) !== 'true',
+  );
 
   // Rules / info live in the global header, not floating over the phase content.
   const { setMenuItems } = useHeaderLayout();
@@ -100,17 +94,16 @@ export const ImposterGame: React.FC = () => {
     if (isWaiting) return <SavedRoundCard onContinue={continueRound} onNewRound={resetGame} />;
     switch (gameState.phase) {
       case 'LOBBY':
-        if (!isDbReady) {
-          return <LoadingState />;
-        }
         return (
-          <GameSetup
-            players={lobbyPlayers}
-            onAddPlayer={addPlayer}
-            onRemovePlayer={removePlayer}
-            onRenamePlayer={renamePlayer}
-            onStartGame={startGame}
-          />
+          <ImposterDbGate db={db}>
+            <GameSetup
+              players={lobbyPlayers}
+              onAddPlayer={addPlayer}
+              onRemovePlayer={removePlayer}
+              onRenamePlayer={renamePlayer}
+              onStartGame={startGame}
+            />
+          </ImposterDbGate>
         );
       case 'HANDOVER': {
         const currentPlayer = gameState.players[gameState.currentPlayerIndex];

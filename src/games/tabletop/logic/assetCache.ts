@@ -8,8 +8,9 @@
  *
  * Fetch order per URL (D2): browser-direct first, then the Cloudflare Worker
  * (`/api/steam/image`, allow-listed hosts), then the companion `/tabletop/proxy-image` when one
- * is configured. A URL that fails on every route is stored as failed and only retried after
- * `RETRY_FAILED_AFTER_MS` — dead hosts are reported, not retried forever.
+ * is configured. A URL that fails on every route is stored as failed. When a host said that the
+ * image is gone it is retried after `RETRY_FAILED_AFTER_MS`; a dropped connection, a rate limit or
+ * a server error is retried after minutes, then less and less often (#1733).
  */
 import type { AssetCacheSummary } from './importTypes';
 import type { TabletopGameDefinition } from './types';
@@ -36,12 +37,22 @@ export function isProxyImageHost(hostname: string): boolean {
 
 /** A failed URL is tried again after a week (hosts come back, imgur purges do not). */
 export const RETRY_FAILED_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
+/** First retry of a failure that may be over soon; each further one waits six times longer. */
+export const RETRY_TRANSIENT_AFTER_MS = 10 * 60 * 1000;
 /** Larger downloads are not cached (TTS sheets are ≤ 10k px; 25 MB is generous). */
 const MAX_ASSET_BYTES = 25 * 1024 * 1024;
 
 export type CachedAsset =
   | { url: string; status: 'ok'; blob: Blob; host: string; fetchedAt: number }
-  | { url: string; status: 'failed'; host: string; fetchedAt: number; reason: string };
+  | {
+      url: string;
+      status: 'failed';
+      host: string;
+      fetchedAt: number;
+      reason: string;
+      /** How often in a row it failed without a final answer; left out when the image is gone. */
+      transientFailures?: number;
+    };
 
 type FetchRoute = 'stored' | 'direct' | 'worker' | 'companion';
 
@@ -123,11 +134,31 @@ export function fetchCandidates(url: string, proxy: ProxyConfig): FetchCandidate
   return out;
 }
 
+/** Statuses of the Worker and the companion that are about the image, not about themselves. */
+const FINAL_PROXY_STATUSES = [404, 410, 413, 415];
+
+/**
+ * Whether an answer settles that the image cannot be had. `status` 200 means the body was no image.
+ * The companion's stored copy says nothing about the host, and a deploy without the Worker answers
+ * its route with the app's HTML page.
+ */
+export function isFinalAnswer(via: FetchRoute, status: number): boolean {
+  if (via === 'stored') return false;
+  if (status === 200) return via !== 'worker';
+  if (via !== 'direct') return FINAL_PROXY_STATUSES.includes(status);
+  return status >= 400 && status < 500 && status !== 408 && status !== 429;
+}
+
+const retryAfter = (transientFailures: number | undefined): number =>
+  transientFailures === undefined
+    ? RETRY_FAILED_AFTER_MS
+    : Math.min(RETRY_TRANSIENT_AFTER_MS * 6 ** (transientFailures - 1), RETRY_FAILED_AFTER_MS);
+
 /** Whether a URL must be fetched: not cached yet, or failed long enough ago. */
 export function needsFetch(entry: CachedAsset | undefined, now: number): boolean {
   if (!entry) return true;
   if (entry.status === 'ok') return false;
-  return now - entry.fetchedAt >= RETRY_FAILED_AFTER_MS;
+  return now - entry.fetchedAt >= retryAfter(entry.transientFailures);
 }
 
 /** A response body is cacheable if it is an image (or untyped binary) within the size limit. */

@@ -1,8 +1,14 @@
 import { Hono } from 'hono';
-import { serverConfig } from '../../../config';
 import type { HonoEnv } from '../../../core/types';
+import { isTimeoutError } from '../../../utils/http';
 
 export const tabletopWorkshopRouter = new Hono<HonoEnv>();
+
+/** Steam's API and images. */
+const FETCH_TIMEOUT_MS = 30_000;
+/** A save file can be `MAX_WORKSHOP_SAVE_BYTES` long. */
+const SAVE_TIMEOUT_MS = 120_000;
+const STEAM_TIMEOUT = 'Steam did not answer in time';
 
 /** Steam API response shape for GetPublishedFileDetails */
 interface SteamFileDetail {
@@ -40,6 +46,7 @@ async function fetchSteamDetails(workshopId: string): Promise<SteamFileDetail | 
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: form.toString(),
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     },
   );
 
@@ -74,6 +81,7 @@ tabletopWorkshopRouter.get('/api/tabletop/workshop/:workshopId/meta', async (c) 
       subscriptions: details.subscriptions,
     });
   } catch (e: unknown) {
+    if (isTimeoutError(e)) return c.json({ error: STEAM_TIMEOUT }, 504);
     const msg = e instanceof Error ? e.message : String(e);
     return c.json({ error: msg }, 500);
   }
@@ -111,12 +119,13 @@ tabletopWorkshopRouter.get('/api/tabletop/workshop/:workshopId', async (c) => {
     }
     fileUrl = details.file_url;
   } catch (e: unknown) {
+    if (isTimeoutError(e)) return c.json({ error: STEAM_TIMEOUT }, 504);
     const msg = e instanceof Error ? e.message : String(e);
     return c.json({ error: `Meta check failed: ${msg}` }, 500);
   }
 
   try {
-    const fileRes = await fetch(fileUrl);
+    const fileRes = await fetch(fileUrl, { signal: AbortSignal.timeout(SAVE_TIMEOUT_MS) });
     if (!fileRes.ok) {
       return c.json({ error: 'Failed to download file' }, 502);
     }
@@ -134,6 +143,7 @@ tabletopWorkshopRouter.get('/api/tabletop/workshop/:workshopId', async (c) => {
       'Cache-Control': 'no-store',
     });
   } catch (e: unknown) {
+    if (isTimeoutError(e)) return c.json({ error: STEAM_TIMEOUT }, 504);
     const msg = e instanceof Error ? e.message : String(e);
     return c.json({ error: `Download failed: ${msg}` }, 500);
   }
@@ -157,28 +167,12 @@ export function isProxyImageHost(hostname: string): boolean {
   return PROXY_IMAGE_DOMAINS.some((d) => host === d || host.endsWith(`.${d}`));
 }
 
+// Token is enforced by requireAuth (see plugins/tabletop/index.ts)
 tabletopWorkshopRouter.get('/tabletop/proxy-image', async (c) => {
   const url = c.req.query('url');
 
   if (!url) {
     return c.text('Missing url', 400);
-  }
-
-  // Token authentication check
-  const queryToken = c.req.query('token');
-  const authHeader = c.req.header('Authorization');
-  const token = queryToken || (authHeader ? authHeader.replace(/^Bearer\s+/i, '').trim() : null);
-
-  if (serverConfig.token) {
-    if (!token) {
-      return c.text('Unauthorized', 401);
-    }
-    if (token !== serverConfig.token) {
-      const isApiKey = serverConfig.apiKeys.some((k) => k.token === token);
-      if (!isApiKey) {
-        return c.text('Unauthorized', 401);
-      }
-    }
   }
 
   try {
@@ -193,6 +187,7 @@ tabletopWorkshopRouter.get('/tabletop/proxy-image', async (c) => {
       headers: {
         'User-Agent': 'LocalGameGalaxy/1.0',
       },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
 
     if (!imgRes.ok) {
@@ -222,7 +217,8 @@ tabletopWorkshopRouter.get('/tabletop/proxy-image', async (c) => {
     c.header('X-Content-Type-Options', 'nosniff');
 
     return c.body(new Uint8Array(arrayBuffer));
-  } catch {
+  } catch (e: unknown) {
+    if (isTimeoutError(e)) return c.text('The image host did not answer in time', 504);
     return c.text('Invalid URL or fetch error', 400);
   }
 });

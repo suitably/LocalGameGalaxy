@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Box, Typography, Button, Grid } from '@mui/material';
-import EggIcon from '@mui/icons-material/EggRounded';
 import { useTranslation } from 'react-i18next';
+import { RoleHeroIcon } from '../RoleIcon';
 import type { Player, NightAction } from '../../logic/types';
 
 interface RoleViewProps {
@@ -21,7 +21,7 @@ export const EasterBunnyView: React.FC<RoleViewProps> = ({
   const [selected, setSelected] = useState<string[]>([]);
   return (
     <Box textAlign="center">
-      <EggIcon sx={{ fontSize: 80, color: 'orange', mb: 2 }} />
+      <RoleHeroIcon role="EASTER_BUNNY" color="piece.orange" spaceBelow />
       <Typography variant="h5">{t('games.werewolf.roles.EASTER_BUNNY')}</Typography>
       <Typography variant="body1" sx={{ mb: 3 }}>
         {instruction || t('games.werewolf.ui.easter_bunny.instruction')}

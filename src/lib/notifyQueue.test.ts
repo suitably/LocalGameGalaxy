@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  closeNotice,
   enqueueNotice,
   noticeDuration,
   NOTICE_ACTION_MS,
@@ -73,5 +74,42 @@ describe('notify queue', () => {
     const withButton = { ...error(1), action: { label: 'Try again', onClick: () => {} } };
     expect(noticeDuration([withButton])).toBe(NOTICE_ACTION_MS);
     expect(noticeDuration([withButton, notice(2)])).toBe(NOTICE_ACTION_MS);
+  });
+
+  describe('a notice that stays until it is closed', () => {
+    const staying: Notice = { id: 90, message: 's', severity: 'warning', untilClosed: true };
+    const ids = (queue: readonly Notice[]) => queue.map((n) => n.id);
+
+    it('has no duration and waits behind all others', () => {
+      expect(noticeDuration([staying])).toBeNull();
+      expect(ids(enqueueNotice(fill(2), staying))).toEqual([1, 2, 90]);
+    });
+
+    it('makes way for another notice and comes back, announced only once', () => {
+      const queue = enqueueNotice([staying], notice(1));
+      expect(ids(queue)).toEqual([1, 90]);
+      expect(queue[1].seen).toBe(true);
+      expect(ids(enqueueNotice(queue, notice(2)))).toEqual([1, 2, 90]);
+      expect(ids(enqueueNotice(queue, error(3)))).toEqual([1, 3, 90]);
+      expect(enqueueNotice(queue, { ...staying, id: 91 })).toBe(queue);
+    });
+
+    it('is not marked as announced before it was on screen', () => {
+      const queue = enqueueNotice(enqueueNotice([notice(1)], staying), notice(2));
+      expect(ids(queue)).toEqual([1, 2, 90]);
+      expect(queue[2].seen).toBeUndefined();
+    });
+
+    it('does not shorten the notice before it', () => {
+      expect(noticeDuration([notice(1), staying])).toBe(NOTICE_MS);
+      expect(noticeDuration([notice(1), notice(2), staying])).toBe(NOTICE_BUSY_MS);
+    });
+
+    it('does not come back once it is closed', () => {
+      const leaving = closeNotice([staying], 90);
+      expect(leaving[0].closing).toBe(true);
+      expect(ids(enqueueNotice(leaving, notice(1)))).toEqual([90, 1]);
+      expect(ids(closeNotice([notice(1), staying], 90))).toEqual([1]);
+    });
   });
 });

@@ -50,6 +50,34 @@ export function reportDevice(touch: boolean, nativeApp: boolean): string {
   return `${touch ? 'Phone or tablet' : 'Desktop'} (${nativeApp ? 'app' : 'browser'})`;
 }
 
+const CRASH_STACK_LINES = 8;
+
+/**
+ * Report of a crashed screen for the user to complete and send. Addresses lose their origin (it may
+ * be a private server), query and fragment (they can open a room): reports are public.
+ */
+export function crashReport(component: string, error: Error | null): ReportDraft {
+  const name = error?.name ?? 'Error';
+  const stack = (error?.stack ?? '')
+    .split('\n')
+    .filter((line) => !error?.message || !line.includes(error.message))
+    .slice(0, CRASH_STACK_LINES);
+  const text = [
+    `The app crashed in "${component}".`,
+    '',
+    `${name}: ${error?.message ?? ''}`,
+    ...stack,
+  ]
+    .join('\n')
+    .replace(/\b(?:https?|wss?|capacitor):\/\/[^\s/?#)]+/g, '')
+    .replace(/[?#][^\s:)]*/g, '');
+  return {
+    kind: 'problem',
+    title: `Crash in ${component}: ${name}`.slice(0, REPORT_TITLE_MAX),
+    text: text.slice(0, REPORT_TEXT_MAX),
+  };
+}
+
 /** Issue text like GitHub renders the filled-in form: one `###` section per field. */
 export function reportBody({ kind, text }: ReportDraft, context: ReportContext): string {
   const sections = [

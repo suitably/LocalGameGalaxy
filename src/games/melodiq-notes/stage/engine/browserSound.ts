@@ -8,6 +8,8 @@ import { STAGE_INSTRUMENTS } from '../logic/instruments';
 import type { StageSound } from './types';
 
 const MAX_VOICES = 48;
+/** Longer notes are cut off here, which also frees their voice (#1631). */
+const MAX_VOICE_SEC = 3;
 /** Reported latencies above this are taken as a browser bug. */
 const MAX_OUTPUT_LATENCY_SEC = 0.5;
 
@@ -53,6 +55,7 @@ export class BrowserStageSound implements StageSound {
 
   playNote(inst: InstrumentKind, midi: number, durationSec: number, volume: number) {
     if (this.stoppers.size > MAX_VOICES) return;
+    const sec = Math.min(Math.max(durationSec, 0.1), MAX_VOICE_SEC);
     const config = getStoredSoundConfig();
     const category = STAGE_INSTRUMENTS[inst].sound;
     const voice = this.soundfonts.play(
@@ -60,12 +63,12 @@ export class BrowserStageSound implements StageSound {
       resolveSoundfontName(undefined, category),
       category,
       midi,
-      Math.min(Math.max(durationSec, 0.1), 3),
+      sec,
       volume,
       config.customBaseUrl,
     );
     this.stoppers.add(voice.stop);
-    setTimeout(() => this.stoppers.delete(voice.stop), (durationSec + 0.2) * 1000);
+    setTimeout(() => this.stoppers.delete(voice.stop), (sec + 0.2) * 1000);
   }
 
   /** A synthesised hit per lane (DRUM_LANES order); toms fall in pitch from tom 1 to the floor tom. */

@@ -104,7 +104,7 @@ export const StoryContextCard: React.FC<StoryContextCardProps> = ({
             fontFamily: 'Georgia, serif',
             fontStyle: 'italic',
             color: 'text.primary',
-            fontSize: { xs: '0.9rem', sm: '0.95rem' },
+            fontSize: { xs: '0.875rem', sm: '1rem' },
             lineHeight: 1.6,
           }}
         >

@@ -4,7 +4,7 @@ import type { StageEngine } from '../engine/StageEngine';
 import { playerResults } from '../engine/results';
 import { isRatedRun } from '../logic/songResults';
 
-/** A practice run gets no stars; its mode and speed show instead. */
+/** A practice run gets no stars (its mode and speed show instead), nor a player who joined mid-song. */
 export function ResultsTable({ engine }: { engine: StageEngine }) {
   const { t, i18n } = useTranslation();
   const k = (key: string, opts?: Record<string, unknown>) =>
@@ -28,7 +28,9 @@ export function ResultsTable({ engine }: { engine: StageEngine }) {
               {engine.players.length > 1 ? `${k('player', { no: r.no })} · ` : ''}
               {k(`instruments.${r.inst}`)} · {r.partName}
             </TableCell>
-            {rated ? (
+            {rated && r.partial ? (
+              <TableCell sx={{ whiteSpace: 'nowrap' }}>{k('results.partial')}</TableCell>
+            ) : rated ? (
               <TableCell
                 sx={{ color: 'warning.main', letterSpacing: 2 }}
                 aria-label={`${r.stars}/3`}

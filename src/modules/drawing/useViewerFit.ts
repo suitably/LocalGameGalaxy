@@ -7,6 +7,9 @@ export interface ExcalidrawViewerApi {
   scrollToContent?: (elements: unknown[], options?: Record<string, unknown>) => void;
 }
 
+/** When Excalidraw has taken over its container's size, also on a slow phone. */
+const REFIT_DELAYS_MS = [50, 150, 350];
+
 interface UseViewerFitOptions {
   api: ExcalidrawViewerApi | null;
   containerRef: RefObject<HTMLDivElement | null>;
@@ -60,30 +63,27 @@ export function useViewerFit({
     }
   }, [elementsToRender, api, scene, fitToViewport, sceneKey]);
 
-  // Robust observer for viewport centering on mount, dialog/accordion expansion, and resize
+  // Fits on mount, dialog/accordion expansion and resize. Excalidraw scrolls by the size it knows
+  // and learns a new one only after the container has it, so each fit is repeated (#1427).
   useEffect(() => {
-    fitToViewport();
+    let timers: ReturnType<typeof setTimeout>[] = [];
+    const fitRepeatedly = () => {
+      timers.forEach(clearTimeout);
+      fitToViewport();
+      timers = REFIT_DELAYS_MS.map((delay) => setTimeout(fitToViewport, delay));
+    };
+    fitRepeatedly();
 
     const el = containerRef.current;
-    if (!el) return undefined;
-
     let resizeObserver: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(() => {
-        fitToViewport();
-      });
+    if (el && typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(fitRepeatedly);
       resizeObserver.observe(el);
     }
 
-    const timer1 = setTimeout(fitToViewport, 50);
-    const timer2 = setTimeout(fitToViewport, 150);
-    const timer3 = setTimeout(fitToViewport, 350);
-
     return () => {
-      if (resizeObserver) resizeObserver.disconnect();
-      clearTimeout(timer1);
-      clearTimeout(timer2);
-      clearTimeout(timer3);
+      resizeObserver?.disconnect();
+      timers.forEach(clearTimeout);
     };
   }, [fitToViewport, sceneKey, containerRef]);
 }

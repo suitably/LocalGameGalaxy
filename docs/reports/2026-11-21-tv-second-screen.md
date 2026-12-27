@@ -8,7 +8,8 @@ generated:
   at: 2026-11-21T19:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-11-21
+  by: claude-code
+  at: 2026-11-21T00:00:00Z
   method: 'Code read with grep (useTVMode.ts, useTVReceiver.ts, TVModeButton.tsx, TabletopGame.tsx, partyRoutes.ts); platform facts from the W3C Second Screen implementation status, the Chromium 1-UA intent-to-ship thread and MDN. developer.chrome.com was not reachable from the session, so the 2026 Android status is not re-checked.'
 sources:
   - 'src/lib/secondScreen.ts'

@@ -2,9 +2,9 @@
  * Lobby of Whisperword: players, difficulty, forgers and round length [ID: GAME-WHISPERWORD-SETUP]
  */
 import React from 'react';
-import { Box, Paper, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Box, Card, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
-import { PlayerManagerCard } from '../../../modules/player-management';
+import { PlayerManagerCard, SETUP_CARD_PADDING } from '../../../modules/player-management';
 import type { Difficulty, WhisperwordSettings } from '../logic/types';
 import { MAX_PLAYERS, MIN_PLAYERS, maxForgers } from '../logic/whisperword';
 import { TIMER_CHOICES } from '../hooks/useWhisperwordState';
@@ -76,7 +76,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
         maxPlayers={MAX_PLAYERS}
         sx={{ mb: 3 }}
       />
-      <Paper variant="outlined" sx={{ p: 3, mb: 3, borderRadius: 2 }}>
+      <Card variant="outlined" sx={{ p: SETUP_CARD_PADDING, mb: 3 }}>
         <Stack spacing={2.5}>
           <Choice
             label={t('games.whisperword.setup.difficulty')}
@@ -107,7 +107,7 @@ export const SetupView: React.FC<SetupViewProps> = ({
             onChange={(timerSeconds) => onChange({ timerSeconds })}
           />
         </Stack>
-      </Paper>
+      </Card>
       <StartGameBar
         label={t('common.start')}
         disabled={players.length < MIN_PLAYERS}

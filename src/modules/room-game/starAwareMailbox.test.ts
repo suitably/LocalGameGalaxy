@@ -71,4 +71,35 @@ describe('star-aware mailbox', () => {
     expect(got.mock.calls.map((call) => call[0])).toEqual([{ kind: 'snap', n: 2 }]);
     setRoomStar('M2', null);
   });
+
+  it('tells that a broker is back, or a guest’s link instead while it has one (#2121)', () => {
+    const { mailbox } = fakeMailbox();
+    let brokerBack = () => {};
+    const onBack = (listener: () => void) => {
+      brokerBack = listener;
+      return () => (brokerBack = () => {});
+    };
+    const aware = createStarAwareMailbox({
+      mailbox: { ...mailbox, onBack },
+      roomOf: () => 'M3',
+      isMessage: isMsg,
+    });
+    const back = vi.fn();
+    const stop = aware.onBack('ch', back);
+    brokerBack();
+    expect(back).toHaveBeenCalledTimes(1);
+
+    const link = { send: vi.fn(), onMessage: () => () => undefined };
+    setRoomStar('M3', { role: 'guest', link, selfId: 'anna', isOpen: () => true });
+    expect(back).toHaveBeenCalledTimes(2);
+    brokerBack();
+    expect(back).toHaveBeenCalledTimes(2);
+
+    setRoomStar('M3', null);
+    stop();
+    brokerBack();
+    setRoomStar('M3', { role: 'guest', link, selfId: 'anna', isOpen: () => true });
+    expect(back).toHaveBeenCalledTimes(2);
+    setRoomStar('M3', null);
+  });
 });

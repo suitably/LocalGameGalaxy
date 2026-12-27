@@ -136,7 +136,7 @@ const GuessArtLocalGame: React.FC = () => {
     game?.players || activeGames.find((g) => g.id === historyGameId)?.players || [];
 
   const handleExitActiveGame = useCallback(() => {
-    cleanWindowUrlQuery('#/guessart');
+    cleanWindowUrlQuery();
     setActiveGameId(null);
     loadActiveGames();
   }, [loadActiveGames]);

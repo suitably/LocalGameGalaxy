@@ -29,7 +29,7 @@ export const RulesDialog: React.FC<RulesDialogProps> = ({ open, onClose, ruleTex
           sx={{
             color: 'text.primary',
             '& h1, & h2, & h3, & h4': {
-              color: 'primary.light',
+              color: 'primary.text',
               mt: 2,
               mb: 1,
               fontWeight: 700,
@@ -41,7 +41,7 @@ export const RulesDialog: React.FC<RulesDialogProps> = ({ open, onClose, ruleTex
             '& strong': { color: 'text.primary' },
             '& table': { borderCollapse: 'collapse', width: '100%', mb: 2 },
             '& td, & th': { border: '1px solid', borderColor: 'divider', p: 1 },
-            fontSize: '0.95rem',
+            fontSize: '0.875rem',
             lineHeight: 1.6,
           }}
           dangerouslySetInnerHTML={{

@@ -60,7 +60,7 @@ export const WordleGame: React.FC = () => {
   );
 
   return (
-    <GameLayout maxWidth={sideBySide ? 'md' : 'sm'} disablePadding>
+    <GameLayout dense maxWidth={sideBySide ? 'md' : 'sm'} disablePadding>
       <Box
         sx={{
           width: '100%',

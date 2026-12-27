@@ -20,7 +20,8 @@ export type GarticRoomAction =
   /** `roundIndex` drops a submit that arrives after its round (older apps send none). */
   | { type: 'stepSubmit'; playerId: string; content: string; roundIndex?: number }
   | { type: 'reveal'; bookIndex: number; stepIndex: number }
-  | { type: 'restart' }
+  /** `playerIds`: who is still in the room and gets a book (older apps send none: everyone). */
+  | { type: 'restart'; playerIds?: string[] }
   | { type: 'forceEnd' }
   /** The host: hands in an empty step for an away player, so the round can end. */
   | { type: 'skip'; playerId: string };
@@ -53,8 +54,11 @@ export function garticRoomReducer(
             currentRevealBookIndex: action.bookIndex,
             currentRevealStepIndex: action.stepIndex,
           };
-    case 'restart':
-      return startGarticGame({ ...state, phase: 'prompt', roundIndex: 0, books: [] });
+    case 'restart': {
+      const present = state.players.filter((p) => action.playerIds?.includes(p.id) ?? true);
+      const players = present.length > 0 ? present : state.players;
+      return startGarticGame({ ...state, players, phase: 'prompt', roundIndex: 0, books: [] });
+    }
     case 'forceEnd':
       return state.phase === 'lobby' ? state : { ...state, phase: 'lobby' };
     case 'skip': {

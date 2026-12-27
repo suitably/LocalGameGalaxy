@@ -178,6 +178,13 @@ const NO_TRIGGER_ACTIONS = new Set<TabletopAction['type']>([
   'DEAL',
 ]);
 
+/** Longer than the flight animation (0.45 s, `FlyingCardsLayer`). */
+const FLIGHT_MS = 1000;
+
+/** Whether a card flight can still be on screen at `now`. */
+export const isFlightLive = (flight: FlyingCardAnimation, now: number): boolean =>
+  now - flight.startTime < FLIGHT_MS;
+
 /** Seeded randomness and caller seat for routines run by this action. */
 function routineContext(state: TabletopGameState, action: TabletopAction): RoutineContext {
   const host = action.host;
@@ -472,7 +479,11 @@ function applyAction(
 
       // Also snap to holder immediately in state
       return applyAction(
-        { ...state, flyingCards: [...state.flyingCards, flying] },
+        {
+          ...state,
+          // Without a mounted board nothing reports a flight as finished: drop the old ones here.
+          flyingCards: [...state.flyingCards.filter((f) => isFlightLive(f, ctx.now)), flying],
+        },
         {
           type: 'SNAP_TO_HOLDER',
           payload: { widgetId: action.payload.cardId, holderId: action.payload.targetHolderId },

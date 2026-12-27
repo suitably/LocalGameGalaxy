@@ -1,5 +1,5 @@
 import { defaultPlayerName } from '../../../lib/defaultPlayerName';
-import React from 'react';
+import React, { useId } from 'react';
 import {
   Alert,
   Box,
@@ -40,6 +40,7 @@ export const EditGameDialog: React.FC<EditGameDialogProps> = ({
   onSave,
 }) => {
   const { t } = useTranslation();
+  const nameLabelId = useId();
   const form = useEditGameState({ open, game, isHost, localPlayerIds, onClose, onSave });
   const { gameName, localAlias, players, editablePlayers, feedback, saving } = form;
 
@@ -87,7 +88,7 @@ export const EditGameDialog: React.FC<EditGameDialogProps> = ({
           {/* Game Name */}
           {isHost ? (
             <Box>
-              <Typography variant="subtitle2" fontWeight={700} gutterBottom>
+              <Typography id={nameLabelId} variant="subtitle2" fontWeight={700} gutterBottom>
                 {t('guessart.gameName')}
               </Typography>
               <TextField
@@ -96,12 +97,13 @@ export const EditGameDialog: React.FC<EditGameDialogProps> = ({
                 value={gameName}
                 onChange={(e) => form.setGameName(e.target.value)}
                 placeholder={t('guessart.gameNamePlaceholder')}
+                slotProps={{ htmlInput: { 'aria-labelledby': nameLabelId } }}
               />
             </Box>
           ) : (
             <Box>
               <Box display="flex" justifyContent="space-between" alignItems="center" mb={0.5}>
-                <Typography variant="subtitle2" fontWeight={700}>
+                <Typography id={nameLabelId} variant="subtitle2" fontWeight={700}>
                   {t('guessart.localGameNameLabel')}
                 </Typography>
                 {form.hasCustomLocalAlias && (
@@ -124,6 +126,7 @@ export const EditGameDialog: React.FC<EditGameDialogProps> = ({
                 onChange={(e) => form.setLocalAlias(e.target.value)}
                 placeholder={game.name || t('guessart.defaultHostGameName')}
                 helperText={t('guessart.localGameNameHint')}
+                slotProps={{ htmlInput: { 'aria-labelledby': nameLabelId } }}
               />
             </Box>
           )}

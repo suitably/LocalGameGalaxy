@@ -6,7 +6,7 @@
  */
 import type { Song } from '../db';
 
-const MEDIA_FIELDS = [
+export const MEDIA_FIELDS = [
   'audio',
   'originalAudio',
   'instrumentalAudio',
@@ -26,7 +26,8 @@ const COMPACT_BYTES = 16 * 1024 * 1024;
 const HEADER_BYTES = 8;
 
 interface FileHandleLike {
-  getFile: () => Promise<File>;
+  /** null: the file stays on the host, like a video above `maxVideoBytes`. */
+  getFile: () => Promise<File | null>;
 }
 type MediaSource = Blob | FileHandleLike;
 
@@ -52,6 +53,39 @@ export interface TvMediaManifest {
 
 export type TvMediaMessage = string | ArrayBuffer;
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+const isMediaField = (value: unknown): value is MediaField =>
+  (MEDIA_FIELDS as readonly unknown[]).includes(value);
+
+function parseTvMediaFile(value: unknown): TvMediaFile | null {
+  if (!isRecord(value)) return null;
+  const { fields, name, type } = value;
+  if (!Array.isArray(fields) || typeof name !== 'string' || typeof type !== 'string') return null;
+  return { fields: fields.filter(isMediaField), name, type };
+}
+
+/**
+ * Reads a `MEDIA_START` payload; null when it is not a complete manifest. One bad file makes the
+ * whole manifest useless: chunks name their file by its position. Unknown fields are skipped.
+ */
+export function parseTvMediaManifest(payload: unknown): TvMediaManifest | null {
+  if (!isRecord(payload)) return null;
+  const { transferId, songId, files } = payload;
+  if (typeof transferId !== 'number' || typeof songId !== 'string' || !Array.isArray(files)) {
+    return null;
+  }
+  const parsed = files.map(parseTvMediaFile);
+  if (!parsed.every((file) => file !== null)) return null;
+  return { transferId, songId, files: parsed };
+}
+
+/** Reads the transfer id of a `MEDIA_END` payload; null when it has none. */
+export function parseTvMediaEnd(payload: unknown): number | null {
+  return isRecord(payload) && typeof payload.transferId === 'number' ? payload.transferId : null;
+}
+
 const isMediaSource = (value: unknown): value is MediaSource =>
   value instanceof Blob ||
   (typeof value === 'object' &&
@@ -69,28 +103,6 @@ export function localMediaOf(song: Partial<Song>): { fields: MediaField[]; sourc
     else entries.push({ fields: [field], source });
   }
   return entries;
-}
-
-/**
- * Server media paths resolved for a TV that has no companion settings of its own. Absolute URLs
- * stay as they are; `/media` paths get the token, as `useMediaLoaders` does for the host.
- */
-export function withAbsoluteMediaUrls<T extends Partial<Song>>(
-  song: T,
-  helperUrl: string,
-  token: string,
-): T {
-  const resolved: Partial<Song> = { ...song };
-  for (const field of MEDIA_FIELDS) {
-    const value = song[field];
-    if (typeof value !== 'string' || !value.startsWith('/')) continue;
-    const url = `${helperUrl}${value}`;
-    const needsToken = token && url.includes('/media') && !url.includes('token=');
-    resolved[field] = needsToken
-      ? `${url}${url.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`
-      : url;
-  }
-  return resolved as T;
 }
 
 export function encodeTvChunk(
@@ -212,7 +224,9 @@ export class TvMediaSender {
 
     const isTooBigVideo = ({ fields, blob }: { fields: MediaField[]; blob: Blob }) =>
       fields.every((field) => field === 'video') && blob.size > this.maxVideoBytes;
-    const sources = loaded.filter((source) => !isTooBigVideo(source));
+    const sources = loaded.flatMap(({ fields, blob }) =>
+      blob && !isTooBigVideo({ fields, blob }) ? [{ fields, blob }] : [],
+    );
     const blobs = sources.map(({ blob }) => blob);
     const files = sources.map(({ fields, blob }) => ({
       fields,

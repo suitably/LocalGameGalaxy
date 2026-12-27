@@ -6,6 +6,7 @@ const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
+const { once } = require('node:events');
 
 const {
   parseItemDetail,
@@ -163,8 +164,10 @@ test('Library share pull between two server processes on localhost', async (t) =
   const app = await createGalaxyServer({ port: 3000, activePlugins: ['melodiq', 'tabletop'] });
   await initialScan();
 
-  t.after(() => {
-    child.kill();
+  t.after(async () => {
+    // the server still saves its jobs into the folder while it stops (#1529)
+    const ended = once(child, 'exit');
+    if (child.kill()) await ended;
     serverConfig.directories = serverConfig.directories.filter((d) => d !== dirs.bSongs);
     serverConfig.tabletopDirectories = [];
     delete process.env.NOTES_DIR;

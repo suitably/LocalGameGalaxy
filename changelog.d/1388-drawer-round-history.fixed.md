@@ -1,1 +1,0 @@
-- **Draw & Guess, "Play over days": the round history shows a guessed round on every phone** (#1388), with the word and all guesses. Until now the drawer's phone kept it as "Hidden word" after the friend had guessed it.

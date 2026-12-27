@@ -36,8 +36,13 @@ export const KnisterDiceRoller: React.FC<KnisterDiceRollerProps> = ({
     });
   };
 
-  const renderDie = (key: string, val: number | undefined) => (
-    <Die3D key={key} value={val || '?'} color="white" isRolling={animating} />
+  const renderDie = (no: number, val: number | undefined) => (
+    <Die3D
+      value={val || '?'}
+      label={t('common.a11y.die', { no, value: val || '?' })}
+      color="white"
+      isRolling={animating}
+    />
   );
 
   return (
@@ -77,8 +82,8 @@ export const KnisterDiceRoller: React.FC<KnisterDiceRollerProps> = ({
               borderRadius: 2,
             }}
           >
-            {renderDie('d1', currentRoll?.die1)}
-            {renderDie('d2', currentRoll?.die2)}
+            {renderDie(1, currentRoll?.die1)}
+            {renderDie(2, currentRoll?.die2)}
           </Box>
 
           <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.secondary', px: 0.5 }}>

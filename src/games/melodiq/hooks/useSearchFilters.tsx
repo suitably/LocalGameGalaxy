@@ -46,14 +46,10 @@ export function useSearchFilters(songs: SongMeta[], jobs?: DownloadJob[]) {
     const delayDebounceFn = setTimeout(async () => {
       setIsSearchingOnline(true);
       try {
-        const data = await melodiqFetch(`/api/usdb/search?q=${encodeURIComponent(searchQuery)}`);
-        if (data.songs) {
-          setOnlineSongs(data.songs);
-        } else if (Array.isArray(data)) {
-          setOnlineSongs(data);
-        } else {
-          setOnlineSongs([]);
-        }
+        const data = await melodiqFetch<UsdbSongItem[] | { songs?: UsdbSongItem[] }>(
+          `/api/usdb/search?q=${encodeURIComponent(searchQuery)}`,
+        );
+        setOnlineSongs(Array.isArray(data) ? data : (data.songs ?? []));
       } catch (err: unknown) {
         console.error(err);
         if (isUsdbLoginRequiredError(err)) {

@@ -59,6 +59,31 @@ describe('handleKill', () => {
     expect(next.nightActionLog).toEqual([]);
   });
 
+  it('Dorfmatratze is safe from the Ripper unless she sleeps at his place (#1643)', () => {
+    const killWhileAt = (sleepingAt: string) => {
+      const players = [...base(), mk('r', 'RIPPER'), mk('m', 'DORFMATRATZE', { sleepingAt })];
+      return applyNightAction(stateOf(players), { type: 'KILL', targetId: 'm' }, 'RIPPER');
+    };
+    expect(killWhileAt('v1').nightActionLog).toEqual([]);
+    expect(killWhileAt('r').nightActionLog).toEqual(['m']);
+  });
+
+  it('Dorfmatratze is safe from the pack unless she sleeps at the last wolf, the White Werewolf (#2157)', () => {
+    const killWhileAt = (sleepingAt: string, wolfAlive: boolean) => {
+      const [wolf, ...villagers] = base();
+      const players = [
+        { ...wolf, isAlive: wolfAlive },
+        ...villagers,
+        mk('ww', 'WHITE_WEREWOLF'),
+        mk('m', 'DORFMATRATZE', { sleepingAt }),
+      ];
+      return applyNightAction(stateOf(players), { type: 'KILL', targetId: 'm' }, 'WEREWOLF');
+    };
+    expect(killWhileAt('ww', true).nightActionLog).toEqual([]);
+    expect(killWhileAt('v1', false).nightActionLog).toEqual([]);
+    expect(killWhileAt('ww', false).nightActionLog).toEqual(['m']);
+  });
+
   it('Dorfmatratze sleeping at home can die', () => {
     const players = [...base(), mk('m', 'DORFMATRATZE', { sleepingAt: 'm' })];
     const next = applyNightAction(stateOf(players), { type: 'KILL', targetId: 'm' }, 'WEREWOLF');
@@ -155,6 +180,17 @@ describe('handleInfect', () => {
 });
 
 describe('handleHeal', () => {
+  it('also saves a Dorfmatratze sleeping at the healed player (#1635)', () => {
+    const players = [...base(), mk('m', 'DORFMATRATZE', { sleepingAt: 'v1' }), mk('h', 'WITCH')];
+    const killed = applyNightAction(stateOf(players), { type: 'KILL', targetId: 'v1' }, 'WEREWOLF');
+    expect(killed.nightActionLog).toEqual(['v1', 'm']);
+    const healed = applyNightAction(killed, { type: 'HEAL', targetId: 'v1' }, 'WITCH');
+    expect(healed.nightActionLog).toEqual([]);
+    expect(byId(healed, 'm').powerState.isDeadSoon).toBe(false);
+    const guestOnly = applyNightAction(killed, { type: 'HEAL', targetId: 'm' }, 'WITCH');
+    expect(guestOnly.nightActionLog).toEqual(['v1']);
+  });
+
   it('clears dead-soon and log entry, and spends the witch potion', () => {
     const players = [...base(), mk('wi', 'WITCH', { hasHealPotion: true })];
     const s = stateOf(players, ['v1', 'v2']);

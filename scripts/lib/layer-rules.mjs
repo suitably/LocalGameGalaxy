@@ -62,6 +62,7 @@ export const LAYER_ALLOWED_FILES = new Set(['src/lib/catalog/entries.ts']);
  */
 export const DECLARED_SUB_ENTRIES = {
   'sync/roomKeys': 'dependency-free room key helpers; the barrel also loads the MQTT mailbox',
+  'sync/useMultiChannelSync': 'BroadcastChannel hook, on the app start path; the barrel loads mqtt',
   'room-game/useRoomEvents':
     'React-only hook; the barrel instantiates the MQTT room transport at module scope',
   'room-game/useRoomReducer':

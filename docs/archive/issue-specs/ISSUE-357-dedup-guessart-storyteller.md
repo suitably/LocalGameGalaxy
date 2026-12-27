@@ -1,3 +1,9 @@
+---
+type: Issue Specification
+title: 'Issue 357: dedup guessart storyteller'
+status: deprecated
+---
+
 ## Context & Problem
 
 `jscpd` reports over 130 duplicated lines across `guessart` and `storyteller`:

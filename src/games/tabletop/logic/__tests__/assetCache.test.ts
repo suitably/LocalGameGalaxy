@@ -3,10 +3,12 @@ import {
   collectGameImageUrls,
   fetchCandidates,
   isCacheableImage,
+  isFinalAnswer,
   isProxyImageHost,
   needsFetch,
   PROXY_IMAGE_DOMAINS,
   RETRY_FAILED_AFTER_MS,
+  RETRY_TRANSIENT_AFTER_MS,
   type CachedAsset,
 } from '../assetCache';
 import { cacheAssets, type AssetStore } from '../assetPrefetch';
@@ -79,6 +81,25 @@ describe('cache rules', () => {
       fetchedAt: 0,
     };
     expect(needsFetch(ok, Number.MAX_SAFE_INTEGER)).toBe(false);
+  });
+
+  it('retries a passing failure after minutes, then less often, at most a week apart (#1733)', () => {
+    const waits = (transientFailures: number, ms: number) =>
+      !needsFetch({ ...failed(0), transientFailures } as CachedAsset, ms - 1) &&
+      needsFetch({ ...failed(0), transientFailures } as CachedAsset, ms);
+    expect(waits(1, RETRY_TRANSIENT_AFTER_MS)).toBe(true);
+    expect(waits(2, 6 * RETRY_TRANSIENT_AFTER_MS)).toBe(true);
+    expect(waits(20, RETRY_FAILED_AFTER_MS)).toBe(true);
+  });
+
+  it('takes only an answer about the image as final (#1733)', () => {
+    const final = (via: Parameters<typeof isFinalAnswer>[0], statuses: number[]) =>
+      statuses.filter((status) => isFinalAnswer(via, status));
+    const statuses = [200, 400, 401, 403, 404, 408, 410, 415, 429, 500, 502, 503];
+    expect(final('stored', statuses)).toEqual([]);
+    expect(final('direct', statuses)).toEqual([200, 400, 401, 403, 404, 410, 415]);
+    expect(final('worker', statuses)).toEqual([404, 410, 415]);
+    expect(final('companion', statuses)).toEqual([200, 404, 410, 415]);
   });
 
   it('caches images and untyped binaries only', () => {
@@ -197,5 +218,40 @@ describe('cacheAssets', () => {
       status: 'failed',
       reason: 'worker: not an image',
     });
+  });
+
+  it.each([
+    ['a dropped connection', () => Promise.reject(new TypeError('network'))],
+    ['a rate limit', () => Promise.resolve(new Response('', { status: 429 }))],
+    ['a server error', () => Promise.resolve(new Response('', { status: 503 }))],
+  ])('fetches an image again minutes after %s (#1733)', async (_, fail) => {
+    const url = 'https://h/a.png';
+    const { map, store } = memoryStore();
+    const run = (fetcher: () => Promise<Response>, at: number) =>
+      cacheAssets([url], { store, fetcher, proxy: { worker: true }, now: () => at });
+    expect(await run(fail, 0)).toMatchObject({ failed: 1 });
+    expect(map.get(url)).toMatchObject({ transientFailures: 1 });
+
+    const again = vi.fn(fail);
+    await run(again, RETRY_TRANSIENT_AFTER_MS - 1);
+    expect(again).not.toHaveBeenCalled();
+    await run(again, RETRY_TRANSIENT_AFTER_MS);
+    expect(map.get(url)).toMatchObject({ transientFailures: 2 });
+
+    const later = 7 * RETRY_TRANSIENT_AFTER_MS;
+    expect(await run(async () => png(), later)).toMatchObject({ cached: 1, failed: 0 });
+  });
+
+  it('keeps an image the host no longer has for a week (#1733)', async () => {
+    const { map, store } = memoryStore();
+    await cacheAssets(['https://i.imgur.com/a.png'], {
+      store,
+      fetcher: async (u) => new Response('', { status: u.startsWith('/api') ? 502 : 404 }),
+      proxy: { worker: true },
+      now: () => 0,
+    });
+    const entry = map.get('https://i.imgur.com/a.png');
+    expect(entry).not.toHaveProperty('transientFailures');
+    expect(needsFetch(entry, RETRY_FAILED_AFTER_MS - 1)).toBe(false);
   });
 });

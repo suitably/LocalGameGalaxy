@@ -4,7 +4,9 @@ import type { WireMessage } from '../trackerProtocol';
 import { WebRTCHostManager } from '../WebRTCHostManager';
 import { connectLinkedHost, type ClientLineLink, type HostLineLink } from './lineLink';
 
-vi.mock('simple-peer', async () => ({ default: (await import('../fakePeers')).FakePeer }));
+vi.mock('@thaunknown/simple-peer/lite.js', async () => ({
+  default: (await import('../fakePeers')).FakePeer,
+}));
 vi.mock('bittorrent-tracker', async () => ({
   default: (await import('../fakePeers')).FakeTracker,
 }));

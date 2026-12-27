@@ -15,7 +15,7 @@ export const useSongDownloader = ({ addToQueue, setFeedbackMessage }: UseSongDow
     videoMode: string = 'stream',
   ): Promise<string[] | null> => {
     try {
-      const data = await melodiqFetch('/api/usdb/download', {
+      const data = await melodiqFetch<{ jobIds?: string[] }>('/api/usdb/download', {
         method: 'POST',
         body: JSON.stringify({
           usdbId: usdbSong.usdbId,

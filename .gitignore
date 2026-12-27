@@ -42,6 +42,7 @@ melodiq-jobs.json*
 .push_subscriptions.json
 .vapid_keys.json
 server/models/
+server/tools/
 __pycache__/
 *.pyc
 server/music/

@@ -1,14 +1,17 @@
-import { Box, Button, Stack, TextField, Typography } from '@mui/material';
-import FileIcon from '@mui/icons-material/InsertDriveFileOutlined';
+import { Box, Button, IconButton, Stack, TextField, Typography } from '@mui/material';
+import DeleteIcon from '@mui/icons-material/DeleteRounded';
+import FileIcon from '@mui/icons-material/InsertDriveFileRounded';
 import FolderIcon from '@mui/icons-material/FolderOpenRounded';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ConfirmDialog } from '../../../../components/common/ConfirmDialog';
 import { EmptyState } from '../../../../components/common/EmptyState';
 import { useSongLibrary } from '../../hooks/useSongLibrary';
 import type { StoredSheetMusic } from '../../logic/db';
 import type { DemoSong } from '../../types';
 import { matchesQuery } from '../logic/scoreCatalog';
 import { BuiltInSongs } from './BuiltInSongs';
+import { DeviceFolders } from './DeviceFolders';
 import { DeviceSongButton } from './DeviceSongButton';
 
 interface OptionTileProps {
@@ -40,6 +43,12 @@ function OptionTile({ icon, title, hint, disabled, onClick }: OptionTileProps) {
   );
 }
 
+/** What the player is asked about before it is removed. */
+interface Removal {
+  message: string;
+  run: () => Promise<void>;
+}
+
 interface DeviceTabProps {
   /** Opens one file without storing it. */
   onOpenFile: (file: File) => void;
@@ -56,6 +65,7 @@ export function DeviceTab({ onOpenFile, onPlay, onPlayBuiltIn }: DeviceTabProps)
   const fileRef = useRef<HTMLInputElement>(null);
   const folderRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
+  const [removal, setRemoval] = useState<Removal | null>(null);
   const shown = useMemo(
     () =>
       lib.librarySongs.filter((s) => matchesQuery(`${s.artist} ${s.title} ${s.fileName}`, query)),
@@ -110,8 +120,20 @@ export function DeviceTab({ onOpenFile, onPlay, onPlayBuiltIn }: DeviceTabProps)
           {k('resync_folders')}
         </Button>
       )}
+      {lib.folders.length > 0 && (
+        <DeviceFolders
+          folders={lib.folders}
+          disabled={lib.isSyncing}
+          onRemove={({ id, name, songCount: count }) =>
+            setRemoval({
+              message: t('games.melodiq_notes.stage.remove_folder_confirm', { name, count }),
+              run: () => lib.handleRemoveFolder(id),
+            })
+          }
+        />
+      )}
       {lib.librarySongs.length === 0 ? (
-        <EmptyState dense message={k('device_empty')} />
+        lib.folders.length === 0 && <EmptyState dense message={k('device_empty')} />
       ) : (
         <TextField
           size="small"
@@ -122,14 +144,43 @@ export function DeviceTab({ onOpenFile, onPlay, onPlayBuiltIn }: DeviceTabProps)
         />
       )}
       {shown.map((s) => (
-        <DeviceSongButton
-          key={s.id}
-          title={s.title}
-          artist={s.artist}
-          fileName={s.fileName}
-          onClick={() => onPlay(s)}
-        />
+        <Stack key={s.id} direction="row" spacing={0.5}>
+          <DeviceSongButton
+            title={s.title}
+            artist={s.artist}
+            fileName={s.fileName}
+            onClick={() => onPlay(s)}
+          />
+          {/* a song of a folder goes with its folder: the next re-sync would bring it back */}
+          {!s.folderId && (
+            <IconButton
+              disabled={lib.isSyncing}
+              aria-label={t('games.melodiq_notes.stage.remove_named', { name: s.title })}
+              onClick={() =>
+                setRemoval({
+                  message: t('games.melodiq_notes.stage.remove_song_confirm', { name: s.title }),
+                  run: () => lib.handleRemoveSong(s.id),
+                })
+              }
+            >
+              <DeleteIcon />
+            </IconButton>
+          )}
+        </Stack>
       ))}
+      {removal && (
+        <ConfirmDialog
+          open
+          message={removal.message}
+          confirmText={k('remove')}
+          confirmColor="error"
+          onConfirm={() => {
+            void removal.run();
+            setRemoval(null);
+          }}
+          onCancel={() => setRemoval(null)}
+        />
+      )}
     </Stack>
   );
 }

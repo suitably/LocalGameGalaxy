@@ -12,7 +12,6 @@ import {
 } from '../../../lib/companion/songScoresApi';
 import { DEMO_SONGS } from '../demoSongs';
 import { db } from '../logic/db';
-import { findDeviceSong } from '../logic/deviceSong';
 import { readLastSong } from './logic/lastSession';
 import type { StageSongState } from './useStageSong';
 
@@ -38,9 +37,10 @@ export function useResumeLastSong(
     let cancelled = false;
     if (last.kind === 'device') {
       db.songs
-        .toArray()
-        .then((songs) => {
-          const stored = findDeviceSong(songs, last.fileName);
+        .where('fileName') // not by id: ids change with a folder re-sync
+        .equals(last.fileName)
+        .first()
+        .then((stored) => {
           if (stored && !cancelled && isUntouched()) void loadDeviceSong(stored);
         })
         .catch(() => {

@@ -102,6 +102,7 @@ export function storyRoomReducer(state: StoryRoomState, action: StoryRoomAction)
   }
 
   const author = game.players[game.currentPlayerIndex];
+  if (!author) return state;
   const wordCount = text.split(/\s+/).filter(Boolean).length;
   const at = new Date().toISOString();
   const entry: StoryEntry = {

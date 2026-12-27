@@ -269,8 +269,11 @@ describe('DirectClientLink', () => {
     expect(link.state).toBe('closed');
   });
 
-  it('does not start with a hello the listener would refuse', () => {
-    const { link, peers } = guestSetup({ text: 'x'.repeat(2001) });
+  it.each([
+    ['ASCII', 'x'.repeat(2001)],
+    ['two bytes per character', 'ü'.repeat(1001)],
+  ])('does not start with a hello the listener would refuse (%s)', (_name, text) => {
+    const { link, peers } = guestSetup({ text });
     link.start();
     expect(link.state).toBe('closed');
     expect(peers).toHaveLength(0);

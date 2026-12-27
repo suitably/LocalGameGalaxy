@@ -15,6 +15,7 @@
  * as the broker's retained message did.
  */
 import { isStateMessage, targetOf, type RoomTransport } from './roomMessages';
+import { isRecord } from '../../lib/utils/isRecord';
 
 /** What the host transport needs from a WebRTC host manager. */
 export interface PeerHostLike {
@@ -27,6 +28,11 @@ export interface PeerHostLike {
   onPeerConnected?(listener: (peerId: string) => void): () => void;
   /** Optional: called when a phone's channel is gone. */
   onPeerDisconnected?(listener: (peerId: string) => void): () => void;
+  /**
+   * Optional: called once per outage when this device reaches its phones again, whose own links
+   * stayed open. For managers whose phones hang on something in between (the room listener).
+   */
+  onBack?(listener: () => void): () => void;
 }
 
 export interface HostPeerTransportOptions {
@@ -59,9 +65,6 @@ export interface RoomEnvelope {
   channel: string;
   msg: unknown;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
 
 /** The room envelope in a data-channel message, or `null` for any other message. */
 export function parseRoomEnvelope(data: unknown): RoomEnvelope | null {

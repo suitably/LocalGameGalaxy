@@ -15,15 +15,28 @@ export const MAX_CHUNKS = 256;
 
 const FRAME = /^#([a-z0-9]+):(\d+):(\d+):/;
 
+/**
+ * `text` in parts of at most `CHUNK_CHARS`. A cut never goes through a surrogate pair (an emoji):
+ * the connections turn each half into U+FFFD, so the part ends one unit earlier.
+ */
+function splitText(text: string): string[] {
+  const parts: string[] = [];
+  let start = 0;
+  while (start < text.length) {
+    let end = Math.min(start + CHUNK_CHARS, text.length);
+    if (end < text.length && /[\uD800-\uDBFF]/.test(text[end - 1])) end -= 1;
+    parts.push(text.slice(start, end));
+    start = end;
+  }
+  return parts;
+}
+
 /** The frames to send for `text`, or null if it is too large. `id` names the message. */
 export function toFrames(text: string, id: string): string[] | null {
   if (text.length <= CHUNK_CHARS && !text.startsWith('#')) return [text];
-  const total = Math.max(1, Math.ceil(text.length / CHUNK_CHARS));
-  if (total > MAX_CHUNKS) return null;
-  return Array.from(
-    { length: total },
-    (_, i) => `#${id}:${i}:${total}:${text.slice(i * CHUNK_CHARS, (i + 1) * CHUNK_CHARS)}`,
-  );
+  const parts = splitText(text);
+  if (parts.length > MAX_CHUNKS) return null;
+  return parts.map((part, i) => `#${id}:${i}:${parts.length}:${part}`);
 }
 
 /**

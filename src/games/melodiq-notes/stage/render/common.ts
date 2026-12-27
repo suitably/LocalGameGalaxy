@@ -16,6 +16,8 @@ export interface StageTexts {
   judgement: Record<'perfect' | 'good' | 'miss' | 'learn' | 'wrong', string>;
   combo: string;
   noPlayers: string;
+  /** A score, grouped as the app language does. */
+  score: (value: number) => string;
 }
 
 export const HEADER_H = 28;

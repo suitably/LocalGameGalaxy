@@ -23,6 +23,8 @@ export interface SudokuMove {
   newValue: number;
   prevNotes: number[];
   newNotes: number[];
+  /** Cells whose note `newValue` this (correct) entry removed; undo puts it back. */
+  clearedPeers?: { row: number; col: number }[];
 }
 
 export interface SudokuStats {

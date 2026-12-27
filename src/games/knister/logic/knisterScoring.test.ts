@@ -30,10 +30,10 @@ describe('Knister Scoring Logic', () => {
     expect(res.type).toBe('triple');
   });
 
-  it('evaluates Full House as 6 points', () => {
+  it('evaluates Full House as 8 points', () => {
     const line = [8, 8, 8, 5, 5];
     const res = evaluateLine(line);
-    expect(res.points).toBe(6);
+    expect(res.points).toBe(8);
     expect(res.type).toBe('full_house');
   });
 
@@ -51,17 +51,17 @@ describe('Knister Scoring Logic', () => {
     expect(res.type).toBe('five_of_a_kind');
   });
 
-  it('evaluates Straight with 7 as 9 points', () => {
+  it('evaluates Straight with 7 as 8 points', () => {
     const line = [5, 6, 7, 8, 9];
     const res = evaluateLine(line);
-    expect(res.points).toBe(9);
+    expect(res.points).toBe(8);
     expect(res.type).toBe('straight_with_seven');
   });
 
-  it('evaluates Straight without 7 as 10 points', () => {
+  it('evaluates Straight without 7 as 12 points', () => {
     const line = [2, 3, 4, 5, 6];
     const res = evaluateLine(line);
-    expect(res.points).toBe(10);
+    expect(res.points).toBe(12);
     expect(res.type).toBe('straight_without_seven');
   });
 

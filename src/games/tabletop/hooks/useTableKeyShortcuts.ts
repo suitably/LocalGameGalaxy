@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import type { TabletopAction } from '../logic/tabletopReducer';
 import type { TabletopWidget } from '../logic/types';
 import { tableKeyAction } from '../logic/tableGestures';
+import { isPageKey } from '../../../lib/keyboard';
 
 export function useTableKeyShortcuts(
   widgets: Record<string, TabletopWidget>,
@@ -22,12 +23,7 @@ export function useTableKeyShortcuts(
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)
-      )
-        return;
+      if (!isPageKey(e)) return;
       const id = draggedId ?? hoveredRef.current;
       const action = tableKeyAction(e.key, id ? widgets[id] : undefined, e);
       if (!action) return;

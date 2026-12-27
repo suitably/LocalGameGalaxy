@@ -14,6 +14,7 @@ export interface SessionBackgroundMediaProps {
   hideBackgroundVideo?: boolean;
   fallbackBackgroundUrl?: string;
   videoRef: React.RefObject<HTMLVideoElement | null>;
+  /** Start position of the video. */
   initialTime?: number;
   videoError: string | null;
   showVideoErrors?: boolean;

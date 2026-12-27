@@ -8,7 +8,8 @@ generated:
   at: 2026-10-27T10:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-10-27
+  by: claude-code
+  at: 2026-10-27T00:00:00Z
   method: 'Answers recorded verbatim from the maintainer in the session that produced PR #603; issue texts read via the GitHub API.'
 sources:
   - 'GitHub issues #547, #549, #551, #553, #565, #568, #571, #587, #590, #592, #593, #595'

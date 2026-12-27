@@ -54,6 +54,43 @@ describe('StageEngine with pults', () => {
     expect(e.focus).toBe(local);
   });
 
+  it('takes the batches of a pult that restarted, whose seq begins again (#1623)', () => {
+    const e = new StageEngine(fakeSound());
+    e.loadSong(song());
+    seatRemotes(e, [{ id: 'a', name: 'Ann', partId: 'piano', inst: 'keyboard' }]);
+    e.setMode('perform');
+    e.start();
+    const score = { score: 100, combo: 1, maxCombo: 1, judged: 1, weightSum: 1 };
+    const [player] = e.players;
+    applyRemoteJudged(e, 'a', { session: 'x', seq: 40, marks: [[0, 'perfect']], score });
+    applyRemoteJudged(e, 'a', { session: 'y', seq: 1, marks: [[1, 'perfect']], score });
+    expect(player.notes[1].judged).toBe('perfect');
+    applyRemoteJudged(e, 'a', { session: 'y', seq: 1, marks: [[2, 'perfect']], score });
+    expect(player.notes[2].judged).toBeNull();
+    // its totals began again too, so they are not those of the whole run
+    expect(player.partial).toBe(true);
+  });
+
+  it('marks who sat down after notes went by, not who did before the first one (#1624)', () => {
+    const e = new StageEngine(fakeSound());
+    e.loadSong(song());
+    e.setMode('perform');
+    e.start();
+    run(e, 1); // still counting in
+    const ann = { id: 'a', name: 'Ann', partId: 'piano', inst: 'keyboard' as const };
+    seatRemotes(e, [ann]);
+    expect(e.players[0]).toMatchObject({ remoteId: 'a', partial: false });
+    run(e, 3);
+    seatRemotes(e, [ann, { id: 'b', name: 'Ben', partId: 'bass', inst: 'bass' }]);
+    expect(e.players.map((p) => p.partial)).toEqual([false, true]);
+    // everybody left: the seat goes back to this screen, for the rest of the song only
+    seatRemotes(e, []);
+    expect(e.players).toHaveLength(1);
+    expect(e.players[0]).toMatchObject({ remoteId: undefined, partial: true });
+    e.reset();
+    expect(e.players[0].partial).toBeFalsy();
+  });
+
   it('learn mode waits for a pult player practising alone until the pult judged the note', () => {
     const e = new StageEngine(fakeSound());
     e.loadSong(song());

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -122,5 +123,14 @@ func TestStdioEndsWithItsInput(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("still running")
+	}
+}
+
+func TestReplacedStdioHostWritesNothing(t *testing.T) {
+	var out strings.Builder
+	old := &lineConn{mu: &sync.Mutex{}, out: &out}
+	old.Close()
+	if old.Send([]byte("stale")) == nil || out.Len() != 0 {
+		t.Fatalf("written: %q", out.String())
 	}
 }

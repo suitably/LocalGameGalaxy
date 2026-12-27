@@ -50,6 +50,20 @@ describe('importSnapshot', () => {
     expect(result.round).toMatchObject({ roundNumber: 1, drawnById: snapshot.game.players[0].id });
   });
 
+  it('shows the current name of a guesser renamed after the round was imported', async () => {
+    const snapshot = await remoteSnapshot();
+    const round = { ...snapshot.round!, guesserId: snapshot.game.players[1].id };
+    await LocalGameEngine.importSnapshot({
+      ...snapshot,
+      round: { ...round, guesserName: 'Before' },
+    });
+    const { game: stored } = await LocalGameEngine.getGameSnapshot(snapshot.game.id);
+    const renamed = await LocalGameEngine.updateGameDetails(stored.id, {
+      players: [{ id: stored.players[1].id, name: 'After' }],
+    });
+    expect(renamed.round?.guesserName).toBe('After');
+  });
+
   it('applies a newer snapshot of a known game', async () => {
     const game = await newGame();
     const local = await LocalGameEngine.getGameSnapshot(game.id);

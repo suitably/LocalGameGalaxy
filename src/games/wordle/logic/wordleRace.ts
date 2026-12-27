@@ -9,6 +9,7 @@ import { isDictionaryWord } from './dictionary';
 import { getLoadedFullDictionary } from './fullDictionary';
 import { wordleEngine } from './wordleEngine';
 import type { EvaluatedLetter, LetterStatus } from './types';
+import { isRecord } from '../../../lib/utils/isRecord';
 
 export const RACE_MAX_GUESSES = 6;
 
@@ -145,9 +146,6 @@ export function wordleRaceReducer(state: RaceState, action: RaceAction, now: num
       return state;
   }
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
 
 const isRacePlayer = (value: unknown): boolean =>
   isRecord(value) &&

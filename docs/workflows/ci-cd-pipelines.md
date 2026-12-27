@@ -8,7 +8,8 @@ generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-10-27
+  by: claude-code
+  at: 2026-10-27T00:00:00Z
   method: '#592/#593: read release.yml, docker-publish.yml, ci.yml, changelog-release.yml, scripts/changelog.mjs after the change; earlier: read .github/workflows/*.yml, .github/rulesets/main.json, .husky/*, .gitlab-ci.yml, .jscpd.json, scripts/check-*.mjs'
 sources:
   - '.github/workflows/'
@@ -57,9 +58,9 @@ flowchart TD
 | [`.github/workflows/cleanup-preview.yml`](../../.github/workflows/cleanup-preview.yml)     | **Cleanup Cloudflare Preview**     | `pull_request` (`closed`), `workflow_dispatch`                                                                  | Deletes obsolete preview branches & environments from Cloudflare                                                                                                                                                                                               |
 | [`.github/workflows/release.yml`](../../.github/workflows/release.yml)                     | **Release (Consolidated & Gated)** | `push` tags (`v*`), `workflow_dispatch`                                                                         | Gated draft release, signed Android APK, server binaries (Linux/Win/macOS), Docker publish, and auto-undraft                                                                                                                                                   |
 | [`.github/workflows/changelog-release.yml`](../../.github/workflows/changelog-release.yml) | **Changelog Release PR & Tag**     | `schedule` (Mondays), `workflow_dispatch` (bump / version), `push` (main on `package.json`)                     | Release PR `release/vX.Y.Z` from the fragments; tag `vX.Y.Z` after it is merged                                                                                                                                                                                |
-| [`.github/workflows/deploy-push-relay.yml`](../../.github/workflows/deploy-push-relay.yml) | **Deploy Cloudflare Push Relay**   | `push` (main on `server/cloudflare-push-relay/**`), `workflow_dispatch`                                         | Deploys serverless Web Push & ntfy relay worker to Cloudflare                                                                                                                                                                                                  |
-| [`.github/workflows/desktop-app.yml`](../../.github/workflows/desktop-app.yml)             | **Desktop host app**               | `push` (main) and `pull_request` on `desktop/**`, `listener/**`; `workflow_call` (release); `workflow_dispatch` | Go tests on Linux, Windows and macOS; five packages, each started with its self-test ([desktop-host-app §5](../tech/desktop-host-app.md#5-build-packages-ci))                                                                                                  |
+| [`.github/workflows/deploy-push-relay.yml`](../../.github/workflows/deploy-push-relay.yml) | **Deploy Cloudflare Push Relay**   | `push` (main on `server/cloudflare-push-relay/**`), `workflow_dispatch`                                         | Type-checks and tests the Web Push & ntfy relay worker (job `verify`), then deploys it to Cloudflare                                                                                                                                                           |
 | [`.github/workflows/docker-publish.yml`](../../.github/workflows/docker-publish.yml)       | **Build and Push Docker Images**   | `push` (main on `server/**`, `listener/**`), `workflow_call`, `workflow_dispatch`                               | Multi-target build: `base` and `full` (with `audio-separator` + `whisper-timestamped`) as `nexumia/nexumia-server` (Docker Hub) and `ghcr.io/suitably/nexumia-server` (GHCR), plus `galaxy-signaling`; every pushed digest gets a build provenance attestation |
+| [`.github/workflows/desktop-app.yml`](../../.github/workflows/desktop-app.yml)             | **Desktop host app**               | `push` (main) and `pull_request` on `desktop/**`, `listener/**`; `workflow_call` (release); `workflow_dispatch` | Go tests on Linux, Windows and macOS; five packages, each started with its self-test ([desktop-host-app §5](../tech/desktop-host-app.md#5-build-packages-ci))                                                                                                  |
 
 ---
 
@@ -78,8 +79,9 @@ flowchart LR
     precheck --> test["Job: test<br/>(vitest + annotations)"]
     precheck --> build["Job: build<br/>(tsc + vite -> dist)"]
     precheck --> server["Job: server-validate<br/>(tsc & server tests)"]
+    precheck --> signaling["Job: signaling-validate<br/>(tracker tests)"]
 
-    static & lint & test & build & server --> ciok["Job: ci-ok<br/>(Aggregator Gate)"]
+    static & lint & test & build & server & signaling --> ciok["Job: ci-ok<br/>(Aggregator Gate)"]
     build & ciok --> deploy["Job: deploy-cloudflare<br/>(Production / Preview)"]
 ```
 
@@ -112,6 +114,12 @@ flowchart LR
 - Pushes to `main` trigger a full production release.
 - Pull requests deploy an isolated preview environment, and a bot comments on the PR with `https://${sanitized-branch}.nexumia.de/`.
 
+#### Push relay deployment (`deploy-push-relay.yml`)
+
+- Every wrangler command in `server/cloudflare-push-relay/` needs `--config wrangler.toml`. Without it wrangler takes the root `wrangler.jsonc`, the app's worker `nexumia`; from 2026-10-27 to 2026-12-25 every run failed that way (#2147). `scripts/lib/push-relay-deploy.test.mjs` checks the workflow, the relay's README and the commands the app shows.
+- The command stands once in the workflow (`DEPLOY_COMMAND`). Job `verify` runs it with `--dry-run` and fails unless wrangler names the worker `galaxy-push-relay`; job `deploy` runs it for real and then asks the relay for `/health`.
+- A warning "The relay has no VAPID keys" in the run means Web Push is off on the relay and only ntfy is delivered: `wrangler.toml` holds no key pair any more, so the worker needs the secrets `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` or a `PUSH_KV` binding ([relay README](../../server/cloudflare-push-relay/README.md)). The app itself does not depend on it: it sends Web Push through its own worker first ([sync-protocol §5](../tech/sync-protocol.md#5-web-push-and-ntfy)).
+
 #### Missing secrets
 
 In `suitably/LocalGameGalaxy` a missing `DOCKERHUB_USERNAME`/`DOCKERHUB_TOKEN` (`docker-publish.yml`), `CLOUDFLARE_API_TOKEN` (`deploy-push-relay.yml`) or `RELEASE_TOKEN` (`changelog-release.yml`, both jobs; the tag job only when the version changed) fails the run; forks skip with a notice (#590). A tag release without `ANDROID_KEYSTORE_BASE64` fails too.
@@ -120,7 +128,7 @@ In `suitably/LocalGameGalaxy` a missing `DOCKERHUB_USERNAME`/`DOCKERHUB_TOKEN` (
 
 - Every job runs on a concrete runner image: `ubuntu-24.04`, `ubuntu-24.04-arm` and `macos-15` (arm64 server binary), plus `windows-2022` and `macos-15-intel` for the smoke tests of the cross-built server binaries (#591). No `*-latest` labels, so an image switch never silently changes Node, Java or system tools. Docker `latest` tags are unrelated and stay.
 - `tools/wrangler/package.json` holds the exact wrangler version (with its lockfile, installed by nothing). `ci.yml` and `deploy-push-relay.yml` read it into `wranglerVersion`; Dependabot updates it (`/tools/wrangler` entry), and a bump redeploys the push relay.
-- Actions are pinned by commit SHA (Dependabot keeps them current).
+- Actions are pinned by commit SHA (Dependabot keeps them current, in the workflows and in the composite action `.github/actions/setup`). This also holds for the push relay template `server/cloudflare-push-relay/.github/workflows/`, which users clone (own Dependabot entry and hygiene rule, #1487). Dependabot also proposes updates for the npm packages (root, `server/`, `signaling/`, `tools/wrangler`), the Python packages of the server image, the Go listener, Gradle (`android/`) and the Docker base images (Node majors follow `.nvmrc`); a Go bump must regenerate `linux/flatpak/listener-go-sources.json`.
 - Dependabot skips semver-major updates of `eslint`, `@eslint/js`, `@mui/*` and `@types/node` (`ignore` in `.github/dependabot.yml`). A Capacitor major must move all `@capacitor/*` packages and `android/` together (#965).
 
 ---
@@ -133,7 +141,7 @@ Cleans up preview environments and deployments in Cloudflare once a PR is closed
   - `pull_request`: `types: [closed]` (runs on merge or PR closure).
   - `workflow_dispatch`: Manual trigger with `delete_all` option to purge all historical preview deployments.
 - **Actions**:
-  - Executes `scripts/cleanup-cloudflare-previews.mjs`.
+  - Executes `scripts/cleanup-cloudflare-previews.mjs`. The branch name never reaches a shell, and wrangler has the version of `tools/wrangler/package.json` (#1546).
   - Deletes Worker Previews (`/workers/workers/nexumia/previews/<branch>`) and legacy Pages deployments.
   - Updates the PR comment to indicate the preview environment has been cleaned up.
 
@@ -152,14 +160,16 @@ flowchart LR
     apk & pkg & dkr --> pub["4. Publish Release (gh release edit --draft=false)"]
 ```
 
+- **Which commit is built (#1477):** every job checks out the release tag. `gates` resolves it from the input `tag` or, when empty, from the ref of the run; it must look like `vX.Y.Z` and exist. The version check (`changelog.mjs verify`) runs for tag pushes and manual runs alike.
+- **Manual run:** `gh workflow run release.yml --ref v1.2.3` (or "Use workflow from: v1.2.3" in the Actions tab). Starting from a branch with `-f tag=v1.2.3` also builds the tag, but provenance attestations then name the branch commit (the run warns), and the images get the version tags only, no `sha-` tag. A release build never moves `latest`, `base` or `full`.
 - **Execution Flow**:
   1. **`gates`**: Runs the blocking production dependency audit (`npm run check:security`), hygiene, the dependency licence allow-list (`npm run check:licences`), scripts unit tests, component budget check, architecture check, ESLint, vitest frontend tests, production web build, and companion server tests. If any gate fails, no release artifacts are produced.
   2. **`create-release`**: Atomically creates a single GitHub Release in `--draft` mode with generated release notes.
   3. **Parallel artifact build**:
      - **Android APK (`build-android`)**: Compiles web bundle, runs `npx cap sync android` and `listener/build-android.sh` (room listener, #1144). If `ANDROID_KEYSTORE_BASE64` secret is configured, signs `nexumia.apk` with the production release keystore via `./gradlew assembleRelease`; without it the release is published without `nexumia.apk` (warning in the run): the job builds `nexumia-debug.apk` and keeps it as a workflow artifact, so no debug-signed APK is ever published (#590). Uploads the signed `nexumia.apk` to the draft release.
      - **Server Binaries (`build-server-binaries`)**: runs `npm run package` in `server/` and bundles Linux (`tar.gz`), Windows (`.zip`) and macOS (`tar.gz`) archives with the launchers from `server/release-scripts/`. Also ships `scripts/align_lyrics.py` and the room listener `nexumia-listener` (built with the runner's Go) per archive. Every archive also gets `LICENSE` and a generated `THIRD_PARTY_LICENSES.txt` (`node scripts/check-licences.mjs --notice server`, #594). (Broken between 2026-09-13 and PR #394, when `server/package.json` had no `package` script.)
+     - **SBOMs (`sbom`)**: `anchore/sbom-action` writes one CycloneDX SBOM per lockfile (`nexumia-sbom.cdx.json`, `nexumia-server-sbom.cdx.json`, `nexumia-signaling-sbom.cdx.json`) and one for `listener/go.mod` (`nexumia-listener-sbom.cdx.json`), attests and attaches them.
      - **Desktop apps (`build-desktop-apps`, `publish-desktop-apps`)**: call `desktop-app.yml` with the server archives of the same run (artifacts `server-archives`, `server-archive-*`), then attest and attach `nexumia-host-*`. Unsigned ([desktop-host-app §6](../tech/desktop-host-app.md#6-signing)).
-     - **SBOMs (`sbom`)**: `anchore/sbom-action` writes one CycloneDX SBOM per lockfile (`nexumia-sbom.cdx.json`, `nexumia-server-sbom.cdx.json`, `nexumia-signaling-sbom.cdx.json`), attests and attaches them.
      - **Docker Publishing (`build-docker`)**: Calls the reusable `.github/workflows/docker-publish.yml` to build and push `base`, `full` and signaling images to Docker Hub and GHCR. The caller job grants `packages: write`, `id-token: write` and `attestations: write`, which a called workflow cannot raise on its own.
   4. **`publish-release`**: Once all parallel packaging jobs succeed, undrafts the release via `gh release edit "$TAG" --draft=false --latest`. `--latest` keeps `releases/latest/download/…` (setup wizard, `server/release-scripts/quick-install.*`) on the Nexumia release; after a Ludus release (`ludus-v*`) the job `keep-nexumia-latest` in `linux-flatpak.yml` hands "latest" back to the newest `v*` release. Releases never appear in half-baked or corrupted states.
 
@@ -171,7 +181,8 @@ Added for #592. How users verify an artefact: [operations/verify-release-artifac
 
 - **Build provenance:** `actions/attest-build-provenance` (pinned by SHA) attests every release asset before upload (`nexumia.apk`, all server archives, the SBOMs) and every pushed image digest in `docker-publish.yml`, once per registry (`index.docker.io/nexumia/…` and `ghcr.io/suitably/…`, `push-to-registry: true`). Attesting jobs get `id-token: write` and `attestations: write`; only those jobs.
 - **GHCR:** `docker-publish.yml` logs in to `ghcr.io` with `GITHUB_TOKEN` (`packages: write`) and pushes the same tags as Docker Hub. A new GHCR package starts private; the maintainer makes `nexumia-server` and `galaxy-signaling` public once.
-- **Dependency audit:** `scripts/check-audit.mjs` (`npm run check:security`) runs `npm audit --omit=dev --json` in the root, `server/` and `signaling/` and fails on high or critical advisories. Pure logic: `scripts/lib/audit.mjs` (tests in `scripts/lib/audit.test.mjs`). Blocking in the `release.yml` `gates` job (tag and manual runs), advisory in `ci.yml`.
+- **Go listener and images (#1486):** `listener.yml` runs `govulncheck` (pinned version, blocking). `docker-publish.yml` pushes every image with a BuildKit SBOM (`sbom: true`) and scans the base image with `anchore/scan-action` (high and above with a fix, advisory). The `full` image is not scanned, and the APK's Gradle dependencies are in no SBOM.
+- **Dependency audit:** `scripts/check-audit.mjs` (`npm run check:security`) runs `npm audit --omit=dev --json` in the root, `server/` and `signaling/` and fails on high or critical advisories. Pure logic: `scripts/lib/audit.mjs` (tests in `scripts/lib/audit.test.mjs`). Blocking in the `release.yml` `gates` job (tag and manual runs), advisory in `ci.yml`. `--include-dev` adds the development dependencies, so the build tools that produce the release files (`@yao-pkg/pkg`, bundlers) are seen too; `ci.yml` runs that variant as a second advisory step (#1743).
 - **Allow-list:** `scripts/audit-allowlist.json` → `advisories: [{ id, package?, reason, expires }]`. `id` is the GHSA id (or the npm advisory number), `package` narrows it, `reason` says why the risk is accepted, `expires` (`YYYY-MM-DD`) is the last day the entry counts. Expired entries block again and print a warning; entries that match nothing print a warning so they get removed. Add an entry only by maintainer decision, in its own PR.
 
 ### 2.6 Changelog Release PR & Tag (`changelog-release.yml`)
@@ -248,7 +259,7 @@ The `main` branch is protected via a repository ruleset (`.github/rulesets/main.
 - **Pull Request Required**: Direct pushes to `main` are restricted; code enters through reviewed and tested PRs.
 - **Required Status Checks**:
   1. `Deterministic Prechecks (no install)`: Repository hygiene, actionlint, i18n parity, test:scripts, `reuse lint` (`fsfe/reuse-action`) and `npm run check:licences` ([dependencies](../tech/dependencies.md)).
-  2. `CI Quality Gate (Aggregator)`: Single immutable aggregator check verifying that `static-analysis`, `lint`, `test`, `build`, and `server-validate` all completed successfully. `test` runs Vitest and `npm run test:tts-compat`.
+  2. `CI Quality Gate (Aggregator)`: Single immutable aggregator check verifying that `static-analysis`, `lint`, `test`, `build`, `server-validate` and `signaling-validate` all completed successfully. `test` runs Vitest and `npm run test:tts-compat`.
 - **Non-Fast-Forward Blocked**: Force pushes and branch deletions are disabled.
 
 ---
@@ -265,5 +276,5 @@ The repository maintains an automated mirror on GitLab (`.gitlab-ci.yml`):
 
 - **Authority**: GitHub is the primary source of truth for branch protection, code review, release creation, and deployments.
 - **GitLab Role**: Supplementary security scanning (GitLab SAST and Secret Detection templates) and mirror integrity.
-- **Parity via `npm run ci:gates`**: To prevent divergence, GitLab invokes the unified `npm run ci:gates` entry point (hygiene, script tests, blocking architecture audit, budget check, duplicate scan, ESLint, and Vitest) matching GitHub's validation logic identically.
+- **Parity via `npm run ci:gates`**: To prevent divergence, GitLab invokes the unified `npm run ci:gates` entry point (hygiene, script tests, blocking architecture audit, budget check, duplicate scan, Prettier check, ESLint, and Vitest) matching GitHub's validation logic identically.
 - **Jobs**: `ci_quality_gates` (`npm run ci:gates`), `server_tests`, `docs_sync_check` (merge requests only), `build_app` (artifact `dist/`, 1 day); npm cache in `.npm/`.

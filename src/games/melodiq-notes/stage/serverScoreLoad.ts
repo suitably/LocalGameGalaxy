@@ -1,7 +1,9 @@
 import {
   companionUrl,
+  fetchFileAt,
   fetchCompanionFile,
   songRecording,
+  withTxt,
   type CompanionSong,
   type SongScore,
   type StoredBarMarks,
@@ -53,6 +55,9 @@ async function readServerScore(file: string, url: string, meta: { title: string;
   return loaded;
 }
 
+/** The recording's bytes, to align it; fails as a refused request when the server lost the file. */
+export const readRecording = (recording: RecordingSource) => fetchFileAt(recording.url);
+
 /**
  * Which recording plays with a score: the song folder's recording the marks name; else the song's
  * mix (marks naming no other recording belong to it); else the folder's first recording.
@@ -90,12 +95,13 @@ export async function loadSongScore(
 ): Promise<ServerScoreLoad> {
   const loaded = await readServerScore(score.file, score.url, song);
   const stored = score.hasMarks ? await getSongMarks(song.id, score.file) : null;
+  const { txtContent } = await withTxt(song);
   return {
     loaded,
     origin: { kind: 'notes', title: song.title, songId: song.id, scoreFile: score.file },
     ...pickRecording(song, stored),
     parts: score.parts,
-    lyrics: song.txtContent ? readTxtLyrics(song.txtContent) : null,
+    lyrics: txtContent ? readTxtLyrics(txtContent) : null,
   };
 }
 
@@ -104,7 +110,8 @@ export async function loadSongScore(
  * mix, so its bar marks come from `#BPM` / `#GAP` and nothing has to be aligned (#566).
  */
 export async function loadKaraokeVocals(song: CompanionSong): Promise<ServerScoreLoad> {
-  const parsed = parseUltraStarTxt(song.txtContent ?? '');
+  const { txtContent } = await withTxt(song);
+  const parsed = parseUltraStarTxt(txtContent ?? '');
   const { song: score, marks } = ultraStarToScore(parsed, `${song.artist} - ${song.title}.txt`);
   score.title = song.title;
   score.artist = song.artist;

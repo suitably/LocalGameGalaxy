@@ -23,6 +23,8 @@ export interface GameCardActionsProps {
   opening?: OpeningGame['action'];
   /** Read-only server games cannot be deleted from the app. */
   canDelete?: boolean;
+  /** Deleting takes the game's saves and running tables on this device along (#1770). */
+  deletesSaves?: boolean;
 }
 
 /**
@@ -39,6 +41,7 @@ export const GameCardActions: React.FC<GameCardActionsProps> = ({
   busy = false,
   opening,
   canDelete = true,
+  deletesSaves = false,
 }) => {
   const { t } = useTranslation();
   const [shareAnchor, setShareAnchor] = useState<null | HTMLElement>(null);
@@ -116,7 +119,12 @@ export const GameCardActions: React.FC<GameCardActionsProps> = ({
       <ConfirmDialog
         open={deleteConfirmOpen}
         title={t('games.tabletop.confirm_delete_title')}
-        message={t('games.tabletop.confirm_delete_message', { name: game.name })}
+        message={t(
+          deletesSaves
+            ? 'games.tabletop.confirm_delete_device_message'
+            : 'games.tabletop.confirm_delete_message',
+          { name: game.name },
+        )}
         confirmText={t('common.delete')}
         confirmColor="error"
         onConfirm={() => {

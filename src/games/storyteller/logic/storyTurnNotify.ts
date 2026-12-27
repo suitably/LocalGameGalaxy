@@ -11,9 +11,16 @@ import {
   deliveryForIncomingMove,
   type TurnDeliveryInput,
 } from '../../../lib/notifications';
+import { PendingTurnPushes } from '../../../modules/sync';
+import { LocalStoryEngine } from './engine';
+import {
+  storyPublisher,
+  storytellerMailboxService,
+  type StorytellerSyncMessage,
+} from './mailboxService';
 import { playerAssignment } from './playerAssignment';
 import { storytellerNotificationService } from './notificationService';
-import type { StoryEntry, StoryGameRecord } from '../types';
+import type { StoryEntry, StoryGameRecord, StoryGameSnapshot } from '../types';
 import { storytellerNotificationCopy } from './notificationCopy';
 
 function turnOf(game: StoryGameRecord, entries: StoryEntry[]) {
@@ -45,23 +52,46 @@ function showHere(game: StoryGameRecord, nextName: string, nextId: string, autho
   return storytellerNotificationService.showLocalNotification(msg.title, msg.body, msg.url);
 }
 
-/** After this device submitted a turn. */
-export async function notifyAfterOwnTurn(
-  game: StoryGameRecord,
-  entries: StoryEntry[],
-): Promise<void> {
+/** Tells the next writer; `false`: a push did not go out and is worth another try. */
+async function tellNextWriter({ game, entries }: StoryGameSnapshot): Promise<boolean> {
   const { next, author, input } = turnOf(game, entries);
-  if (!next || !input) return;
+  if (!next || !input) return true;
   const delivery = deliveryAfterOwnMove(input);
   if (delivery.kind === 'push') {
-    await storytellerNotificationService.dispatchTurnPush({
+    const delivered = await storytellerNotificationService.dispatchTurnPush({
       game,
       nextPlayer: next,
       authorName: author,
     });
-  } else if (delivery.kind === 'local') {
-    await showHere(game, next.name, next.id, author);
+    return delivered !== 'failed';
   }
+  if (delivery.kind === 'local') await showHere(game, next.name, next.id, author);
+  return true;
+}
+
+/** Pushes for the next writer that wait until the turn is out (#2166). */
+export const storyTurnPushes = new PendingTurnPushes<StorytellerSyncMessage, 'turn'>({
+  mailbox: storytellerMailboxService,
+  publisher: storyPublisher,
+  readStored: async (gameId) => ({
+    type: 'STORY_SYNC',
+    snapshot: await LocalStoryEngine.getGameSnapshot(gameId),
+  }),
+  moveOf: ({ snapshot: { game } }) => `${game.turnNumber}:${game.status}`,
+  send: ({ snapshot }) => tellNextWriter(snapshot),
+});
+
+/**
+ * After this device stored a turn or finished the story, before that is published: a push to
+ * another device follows the state, a notification on this one is shown now.
+ */
+export async function notifyAfterOwnTurn(snapshot: StoryGameSnapshot): Promise<void> {
+  const { game, entries } = snapshot;
+  const { input } = turnOf(game, entries);
+  const pushed =
+    game.status === 'writing' && input !== null && deliveryAfterOwnMove(input).kind === 'push';
+  storyTurnPushes.noteMove(game.id, { type: 'STORY_SYNC', snapshot }, pushed ? 'turn' : null);
+  if (game.status === 'writing' && !pushed) await tellNextWriter(snapshot);
 }
 
 /** When a turn from another device arrived. */

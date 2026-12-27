@@ -78,9 +78,15 @@ export function DartsGame() {
         <Box
           sx={{
             ...(sideBySide
-              ? { width: 460, overflowY: 'auto', borderLeft: 1 }
+              ? {
+                  // Takes its share of narrow screens, so the scoreboard keeps room.
+                  width: 'clamp(312px, 52%, 460px)',
+                  minWidth: 312,
+                  overflowY: 'auto',
+                  borderLeft: 1,
+                }
               : { position: 'sticky', bottom: 0, zIndex: 11, borderTop: 1 }),
-            flexShrink: 0,
+            flexShrink: sideBySide ? 1 : 0,
             borderColor: 'divider',
             bgcolor: 'background.paper',
             pb: SAFE_BOTTOM,

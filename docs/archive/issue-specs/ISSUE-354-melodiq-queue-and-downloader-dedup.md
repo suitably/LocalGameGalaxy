@@ -1,3 +1,9 @@
+---
+type: Issue Specification
+title: 'Issue 354: melodiq queue and downloader dedup'
+status: deprecated
+---
+
 ## Context & Problem
 
 In Melodiq, `useQueue.ts` (415 lines) and `useSongDownloader.ts` have accumulated severe duplication and untyped code:

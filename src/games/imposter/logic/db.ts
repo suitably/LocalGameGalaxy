@@ -11,6 +11,7 @@ class ImposterDatabase extends Dexie {
     words: { en: [string, string]; de: [string, string] };
     categoryIds: string[];
   }>;
+  imposter_meta!: Table<{ key: string; value: string }>;
 
   constructor() {
     super('ImposterDB');
@@ -18,6 +19,7 @@ class ImposterDatabase extends Dexie {
       imposter_categories: 'id',
       imposter_word_pairs: '++id, *categoryIds',
     });
+    this.version(2).stores({ imposter_meta: 'key' });
   }
 }
 

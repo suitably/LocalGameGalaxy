@@ -9,7 +9,8 @@ generated:
   at: 2026-09-27T10:00:00Z
   by: previous-agent
 verified:
-  at: 2026-12-07
+  by: claude-code
+  at: 2026-12-07T00:00:00Z
   method: '2026-12-07: §6 written with the APK built locally (aapt2 dump badging: leanback-launchable-activity, banner, no required features), not yet run on a TV; 2026-10-18 audit: paths, links and identifiers resolved against code, content spot-checked; prose not re-verified line by line'
 ---
 
@@ -124,6 +125,13 @@ Artifact `nexumia-test-apks` of the workflow run "Android Build": install `app-r
 6. A: leave the room. **Expected:** the notification disappears. Open a room again and swipe the app away. **Expected:** it disappears too.
 7. Log: `adb logcat -s RoomListener RoomListenerService`; process: `adb shell ps -A | grep nexumia_listener`.
 8. Install the same APK on a 32-bit Android TV. **Expected:** it installs and starts.
+
+### Testing backup and transfer (#1478)
+
+Rules and reasons: [deployment §3](../tech/deployment.md#3-android-capacitor). Not tried on a device yet. Set a player name in the app first.
+
+1. Cloud backup: `adb shell bmgr enable true`, then `adb shell bmgr backupnow com.localgamegalaxy.melodiq`; uninstall and install the app again. **Expected:** it starts empty.
+2. Direct transfer: set up a new or reset phone from the old one with Android's own transfer (cable or Wi-Fi), then install the same APK there if it was not installed along. **Expected** (Android 9+): the name is there.
 
 ---
 

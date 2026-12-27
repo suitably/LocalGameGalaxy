@@ -15,6 +15,7 @@ import {
   tallyRoomVotes,
   waitingIds,
   type RoomInsight,
+  type RoomNews,
   type RoomSeat,
   type WerewolfRoomState,
 } from './werewolfRoom';
@@ -57,6 +58,8 @@ export interface WerewolfRoomView {
   waiting: string[];
   /** Who died last night (day only). */
   victims: string[];
+  /** Result of the last vote and the hunters' shots, for everybody. */
+  news: RoomNews[];
   /** The hunter who has to shoot now. */
   hunter: string | null;
   winner: GameState['winner'];
@@ -142,6 +145,7 @@ export function werewolfRoomView(state: WerewolfRoomState, seat: number | null):
     readyCount: state.ready.length,
     waiting: waitingIds(state),
     victims: game.phase === 'DAY' ? game.nightActionLog : [],
+    news: state.news,
     hunter: game.phase === 'HUNTER_SHOT' ? (game.pendingHunterIds[0] ?? null) : null,
     winner: game.winner,
     me: player && game.phase !== 'SETUP' ? meFor(state, player) : null,

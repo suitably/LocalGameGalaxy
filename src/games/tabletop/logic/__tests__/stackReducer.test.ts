@@ -178,3 +178,70 @@ describe('findStackTargetAt', () => {
     expect(findStackTargetAt(widgets, 'h', 100, 100, 80, 120)).toBeNull();
   });
 });
+
+describe('stacks made in play dissolve (#1732)', () => {
+  const stack = () =>
+    tabletopReducer(stateOf(card('a', 100, 100), card('b', 300, 300, { zIndex: 9 })), {
+      type: 'STACK_CARDS',
+      payload: { cardId: 'b', targetId: 'a' },
+    });
+
+  it('leaves the last card loose at the place of the stack', () => {
+    const moved = tabletopReducer(stack(), {
+      type: 'MOVE_WIDGET',
+      payload: { id: 'stack_a', x: 200, y: 50 },
+    });
+    const drawn = tabletopReducer(moved, {
+      type: 'DRAW_CARD',
+      payload: { deckId: 'stack_a', position: { x: 600, y: 600 } },
+    });
+    expect(drawn.game.widgets.stack_a).toBeUndefined();
+    expect(drawn.game.widgets.a).toMatchObject({ x: 200, y: 50, inPile: false, faceUp: true });
+    expect((drawn.game.widgets.a as CardWidget).pileId).toBeUndefined();
+    expect(drawn.game.widgets.b).toMatchObject({ x: 600, y: 600, inPile: false });
+  });
+
+  it('is gone however the card left, and the same card can start a stack again', () => {
+    const dragged = tabletopReducer(stack(), {
+      type: 'MOVE_WIDGET',
+      payload: { id: 'b', x: 500, y: 500 },
+    });
+    expect(Object.keys(dragged.game.widgets).sort()).toEqual(['a', 'b']);
+    const again = tabletopReducer(dragged, {
+      type: 'STACK_CARDS',
+      payload: { cardId: 'b', targetId: 'a' },
+    });
+    expect((again.game.widgets.stack_a as StackDeck).cardIds).toEqual(['a', 'b']);
+  });
+
+  it('keeps an emptied pile that belongs to the game', () => {
+    const pile = { ...(stack().game.widgets.stack_a as StackDeck), adHoc: undefined };
+    let s = stateOf(pile, card('a', 0, 0, { inPile: true }), card('b', 0, 0, { inPile: true }));
+    for (let i = 0; i < 2; i++)
+      s = tabletopReducer(s, {
+        type: 'DRAW_CARD',
+        payload: { deckId: 'stack_a', position: { x: 5, y: 5 } },
+      });
+    expect(s.game.widgets.stack_a).toMatchObject({ cardIds: [], cardCount: 0 });
+  });
+});
+
+describe('SHUFFLE_DECK on a stack', () => {
+  it('shows the new top card of a face-up stack (#1729)', () => {
+    let s = stateOf(card('a', 0, 0), card('b', 0, 0), card('c', 0, 0));
+    s = tabletopReducer(s, { type: 'STACK_CARDS', payload: { cardId: 'b', targetId: 'a' } });
+    s = tabletopReducer(s, {
+      type: 'SNAP_TO_HOLDER',
+      payload: { widgetId: 'c', holderId: 'stack_a' },
+    });
+    s = tabletopReducer(s, {
+      type: 'SHUFFLE_DECK',
+      payload: { deckId: 'stack_a', order: ['c', 'b', 'a'] },
+    });
+    expect(s.game.widgets.stack_a).toMatchObject({
+      cardIds: ['c', 'b', 'a'],
+      shuffleCount: 1,
+      frontContent: { type: 'text', value: 'a' },
+    });
+  });
+});

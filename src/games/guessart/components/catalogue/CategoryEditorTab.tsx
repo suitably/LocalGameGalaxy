@@ -171,7 +171,7 @@ export const CategoryEditorTab: React.FC<CategoryEditorTabProps> = ({
                         {deName} / {enName}
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
-                        ID: <code style={{ fontSize: '0.8rem' }}>{cat.id}</code> • {wordsCount}{' '}
+                        ID: <code style={{ fontSize: '0.75rem' }}>{cat.id}</code> • {wordsCount}{' '}
                         {t('guessart.wordsLabel')}
                       </Typography>
                     </Box>

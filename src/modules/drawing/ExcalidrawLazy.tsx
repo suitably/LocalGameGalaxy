@@ -4,6 +4,7 @@ import type {
   LibraryPersistenceAdapter,
   LibraryPersistedData,
 } from '@excalidraw/excalidraw/data/library';
+import { useTranslation } from 'react-i18next';
 import { ensureStyles } from './excalidrawLazyStyles';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
 
@@ -12,6 +13,9 @@ declare global {
     EXCALIDRAW_ASSET_PATH?: string;
   }
 }
+
+/** Excalidraw's code for the app's language; it loads those texts as a chunk of our own build. */
+const excalidrawLanguage = (language = ''): string => (language.startsWith('de') ? 'de-DE' : 'en');
 
 type ExcalidrawLazyProps = Record<string, unknown> & {
   /** Must be stable. Told whether Excalidraw shows its phone layout. */
@@ -69,6 +73,7 @@ export const ExcalidrawLazy = React.lazy(async () => {
   };
 
   const ExcalidrawWithLibrary: React.FC<ExcalidrawLazyProps> = ({ onMobileChange, ...props }) => {
+    const { i18n } = useTranslation();
     const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
     const excalidrawAPIRef = useRef(props.excalidrawAPI);
     excalidrawAPIRef.current = props.excalidrawAPI;
@@ -91,6 +96,7 @@ export const ExcalidrawLazy = React.lazy(async () => {
     return (
       <ExcalidrawComponent
         {...props}
+        langCode={excalidrawLanguage(i18n.language)}
         excalidrawAPI={handleApi}
         libraryReturnUrl={typeof window !== 'undefined' ? window.location.href : undefined}
       >

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Box } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import type { CardWidget, FaceObject } from '../../logic/types';
 import { PlayingCardFace } from './PlayingCardFace';
 import { useAssetResolver } from '../../hooks/useAssetUrls';
@@ -87,6 +88,7 @@ export const CardFaceContent: React.FC<CardFaceContentProps> = ({
   width,
   height,
 }) => {
+  const { t } = useTranslation();
   const resolve = useAssetResolver();
   const showFaceObjects = Boolean(card.faceObjects && card.faceObjects.length > 0 && isFaceUp);
   const showBackFaceObjects = Boolean(
@@ -126,7 +128,7 @@ export const CardFaceContent: React.FC<CardFaceContentProps> = ({
       <Box
         component="img"
         src={resolve(card.frontContent.value)}
-        alt={card.label || 'Card'}
+        alt={card.label || t('games.tabletop.cardFront')}
         draggable={false}
         sx={{
           width: '100%',
@@ -159,7 +161,7 @@ export const CardFaceContent: React.FC<CardFaceContentProps> = ({
         <Box
           component="img"
           src={resolve(card.backContent.value)}
-          alt={card.label || 'Card'}
+          alt={card.label || t('games.tabletop.cardBack')}
           draggable={false}
           sx={{
             width: '100%',

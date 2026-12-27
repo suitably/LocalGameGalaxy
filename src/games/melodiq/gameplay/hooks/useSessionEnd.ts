@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { PlayerRuntime } from './PlayerRuntime';
 import { type Song } from '../../db';
 import { sortByScoreDesc } from '../../../../lib/utils/ranking';
@@ -36,6 +36,8 @@ export function useSessionEnd({
   role,
 }: UseSessionEndProps) {
   const { isPassive, tvLayout } = sessionFlags(role);
+  /** A host session plays its song once: a second "next" while the scores are saved adds no entry. */
+  const hasEndedRef = useRef(false);
   const handleSongEnd = useCallback(async () => {
     log.debug('Song ended, showing scoreboard');
 
@@ -43,7 +45,8 @@ export function useSessionEnd({
     const currentResults: SessionResult[] = [];
     const isoDate = now.toISOString();
 
-    if (!playersRef.current) return;
+    if (!playersRef.current || (hasEndedRef.current && !isPassive)) return;
+    hasEndedRef.current = true;
 
     for (const p of isPassive ? [] : playersRef.current) {
       const totalScore = sumTrackScores(p.trackScores);
@@ -51,14 +54,15 @@ export function useSessionEnd({
 
       if (!isOnScoreBoard(p.config, totalScore)) continue;
 
-      if (p.config.isRemote) {
-        // Phone singers get no history entry: neither the host nor the phone stores one
+      // Phone singers get no history entry: neither the host nor the phone stores one. A singer
+      // whose microphone never opened gets none either: the 0 points say nothing (#1468).
+      if (p.config.isRemote || p.micFailure) {
         currentResults.push({
           config: p.config,
           score: totalScore,
           history: [],
           isNewRecord: false,
-          isRemote: true,
+          isRemote: !!p.config.isRemote,
         });
       } else {
         try {

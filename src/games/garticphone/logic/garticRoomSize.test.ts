@@ -15,6 +15,8 @@ import { garticDrawingContent, garticDrawingRefs } from './garticDrawings';
 
 /** A 150-stroke drawing from `DrawingCanvas` (docs/tasks/SERVERLESS-ROOMS.md). */
 const DRAWING_CHARS = 350_000;
+/** The other drawings of a round: hashing 50 full ones on 10 devices took seconds (#1432). */
+const SKETCH_CHARS = 1_000;
 /** The game has no player limit; ten is a large party. */
 const ids = ['h', ...'abcdefgij'];
 /** What a state of that game may take, however detailed the drawings are. */
@@ -24,11 +26,13 @@ describe('Gartic Phone room messages', () => {
   it('fit the direct link in a full 10-player game', () => {
     const memory = createMemoryTransport();
     const tooLarge: number[] = [];
+    let largest = 0;
     const transport = {
       subscribe: memory.subscribe,
       publish(channel: string, msg: unknown) {
         const wire = JSON.stringify({ type: 'room', channel, msg });
         if (!toFrames(wire, 'x')) tooLarge.push(wire.length);
+        largest = Math.max(largest, wire.length);
         memory.publish(channel, msg);
       },
     };
@@ -62,11 +66,13 @@ describe('Gartic Phone room messages', () => {
 
     for (let round = 0; round < ids.length; round++) {
       peers.forEach((peer, i) => {
+        // One full-size drawing per round shows what a message carries: one of them at most.
+        const chars = i === round ? DRAWING_CHARS : SKETCH_CHARS;
         const { taskType } = getPlayerTaskForRound(peer.current.state, ids[i]);
         const content =
           taskType === 'drawing'
             ? garticDrawingContent(
-                blobs[i].put(`{"elements":"${`${ids[i]}${round}`.padEnd(DRAWING_CHARS, 'x')}"}`),
+                blobs[i].put(`{"elements":"${`${ids[i]}${round}`.padEnd(chars, 'x')}"}`),
               )
             : 'a cat';
         peer.dispatch({ type: 'stepSubmit', playerId: ids[i], content });
@@ -75,6 +81,7 @@ describe('Gartic Phone room messages', () => {
 
     expect(peers[0].current.state.phase).toBe('reveal');
     expect(tooLarge).toEqual([]);
+    expect(largest).toBeLessThan(2 * DRAWING_CHARS); // never several drawings in one message
     // Every device, so also a later host, has every drawing.
     const refs = garticDrawingRefs(peers[0].current.state);
     expect(refs).toHaveLength(50);

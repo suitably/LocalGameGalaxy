@@ -30,7 +30,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
  * check the alignment and pick how it plays, fine-tune, then save it to the Notes library or export the score.
  */
 export function RecordingPanel({ state }: { state: StageSongState }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const k = (key: string, opts?: Record<string, unknown>) =>
     t(`games.melodiq_notes.stage.${key}`, opts ?? {});
   const fileRef = useRef<HTMLInputElement>(null);
@@ -46,7 +46,13 @@ export function RecordingPanel({ state }: { state: StageSongState }) {
     info = k('aligning', { stage: k(`align_stage.${status.stage}`), percent: status.percent });
   else if (status.kind === 'failed') info = k('align_failed', { error: status.error });
   else if (marks) {
-    info = k('aligned', { bars: marks.length - 1, start: (marks[0].sec + offset).toFixed(2) });
+    info = k('aligned', {
+      bars: marks.length - 1,
+      start: (marks[0].sec + offset).toLocaleString(i18n.language, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+    });
     const tuning = align.kind === 'done' ? align.tuning : undefined;
     if (tuning?.semitones)
       info += ` · ${k('tuning_semitones', {

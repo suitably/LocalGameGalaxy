@@ -68,6 +68,14 @@ export class WebRTCMicManager extends WebRTCHostManager<MicRemotePeer> {
     return { ...lastPitch, ageMs: Math.max(0, now - lastPitch.capturedAt) };
   }
 
+  /** Smoothed round trip to the phone with this device id in ms, or null when unknown. */
+  getDeviceRttMs(deviceId: string): number | null {
+    for (const peer of this.peers.values()) {
+      if (peer.deviceId === deviceId) return this.getRttMs(peer.peerId);
+    }
+    return null;
+  }
+
   getConnectedPeers(): Array<{ peerId: string; name: string; hue?: number; deviceId?: string }> {
     return Array.from(this.peers.values()).map((p) => ({
       peerId: p.peerId,

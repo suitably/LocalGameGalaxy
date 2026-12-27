@@ -148,6 +148,27 @@ describe('ListenerHostLink', () => {
     ]);
   });
 
+  it('tells once per outage that it is back, after the guests (#2162)', async () => {
+    const { link, sockets, peerEvents } = hostSetup();
+    const guestsWhenBack: number[] = [];
+    link.onBack(() => guestsWhenBack.push(peerEvents.length));
+    sockets[0].emit('message', { t: 'roster', ids: ['anna'] });
+    sockets[0].emit('message', { t: 'roster', ids: ['anna'] });
+    expect(guestsWhenBack).toEqual([]);
+
+    // Two failures in a row are one outage.
+    sockets[0].emit('close');
+    await vi.advanceTimersByTimeAsync(100);
+    sockets[1].emit('error');
+    await vi.advanceTimersByTimeAsync(100);
+    sockets[2].emit('open');
+    peerEvents.length = 0;
+    expect(guestsWhenBack).toEqual([]);
+    sockets[2].emit('message', { t: 'roster', ids: ['anna'] });
+    sockets[2].emit('message', { t: 'roster', ids: ['anna'] });
+    expect(guestsWhenBack).toEqual([1]);
+  });
+
   it('announces a guest again when it reconnects under the same id', async () => {
     const { sockets, peerEvents } = hostSetup();
     sockets[0].emit('message', hello(1, { id: 'anna', key: 'k' }));
@@ -157,6 +178,49 @@ describe('ListenerHostLink', () => {
       ['anna', true],
       ['anna', true],
     ]);
+  });
+
+  describe('when the listener restarted with a new control URL (#1774)', () => {
+    const [OLD, NEW] = ['ws://127.0.0.1:1/host?token=old', 'ws://127.0.0.1:2/host?token=new'];
+
+    /** Only the new address answers. */
+    const restarted = (findControlUrl: () => Promise<string | null>) => {
+      const urls: string[] = [];
+      const link = new ListenerHostLink({
+        controlUrl: OLD,
+        retryMs: [100],
+        admit: () => null,
+        findControlUrl,
+        createSocket: (url) => {
+          urls.push(url);
+          const socket = new FakeSocket();
+          setTimeout(() => socket.emit(url === NEW ? 'open' : 'error'), 0);
+          return socket;
+        },
+      });
+      link.start();
+      return { link, urls };
+    };
+
+    it('asks for it after three failures and connects there', async () => {
+      const find = vi.fn(() => Promise.resolve(NEW));
+      const { link, urls } = restarted(find);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(urls).toEqual([OLD, OLD, OLD, NEW]);
+      expect(link.state).toBe('open');
+      expect(find).toHaveBeenCalledOnce();
+    });
+
+    it('goes on with the known one while nobody answers', async () => {
+      const find = vi
+        .fn(() => Promise.resolve<string | null>(NEW))
+        .mockImplementationOnce(() => Promise.reject(new Error('server down')))
+        .mockResolvedValueOnce(null);
+      const { link, urls } = restarted(find);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(urls).toEqual([OLD, OLD, OLD, OLD, OLD, NEW]);
+      expect(link.state).toBe('open');
+    });
   });
 
   it('stops on dispose()', async () => {

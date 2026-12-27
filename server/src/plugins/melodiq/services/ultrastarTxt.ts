@@ -50,11 +50,13 @@ export function setHeaders(txt: string, headers: Record<string, string | null>):
 
 /**
  * Replaces `#MP3`, `#VIDEO`, `#COVER` and `#BACKGROUND` of a fetched text, which name files of its
- * author, with the downloaded media.
+ * author, with the downloaded media. `#VIDEOGAP` goes too: it is about the author's video, and a
+ * download takes audio and video from the same page (#1505).
  */
 export function rewriteMediaHeaders(txt: string, media: MediaHeaders): string {
   return setHeaders(txt, {
     BACKGROUND: null,
+    VIDEOGAP: null,
     MP3: media.mp3,
     VIDEO: media.video || null,
     COVER: media.cover ?? null,

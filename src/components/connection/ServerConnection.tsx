@@ -5,12 +5,13 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircleRounded';
 import ContentCopyIcon from '@mui/icons-material/ContentCopyRounded';
 import ErrorIcon from '@mui/icons-material/ErrorRounded';
 import { useTranslation } from 'react-i18next';
-import { copyText } from '../../hooks/useCopyToClipboard';
+import { useCopyConnectionLink } from './useCopyConnectionLink';
 import {
   getHelperBaseUrl,
   getHelperToken,
   hasStoredServer,
 } from '../../lib/companion/companionSettings';
+import { buildSetupLink } from '../../lib/companion/setupLink';
 import { settingsCardSx } from '../settings/settingsStyles';
 import type { ServerStatus } from './hooks/useServerStatus';
 import { ServerConnectForm } from './ServerConnectForm';
@@ -20,11 +21,11 @@ import { ServerSetupDialog } from './setup/ServerSetupDialog';
 const FORM_ID = 'server-connect-form';
 const pillSx = { borderRadius: 999, px: 2.5, minHeight: 48 } as const;
 
-const copyConnectionLink = () => {
-  const server = encodeURIComponent(getHelperBaseUrl());
-  const token = encodeURIComponent(getHelperToken());
-  void copyText(`${window.location.origin}/?serverUrl=${server}&token=${token}`);
-};
+const connectionLink = () =>
+  buildSetupLink(window.location.origin, {
+    serverUrl: getHelperBaseUrl(),
+    token: getHelperToken(),
+  });
 
 interface ServerConnectionProps {
   status: ServerStatus;
@@ -44,6 +45,7 @@ export const ServerConnection: React.FC<ServerConnectionProps> = ({
   openSetup,
 }) => {
   const { t } = useTranslation();
+  const copyConnectionLink = useCopyConnectionLink();
   const [setupOpen, setSetupOpen] = useState(Boolean(openSetup));
   // Until somebody opens or closes the form, it shows where there is something to correct.
   const [formToggled, setFormToggled] = useState<boolean | null>(null);
@@ -94,7 +96,7 @@ export const ServerConnection: React.FC<ServerConnectionProps> = ({
           <Button
             variant="outlined"
             startIcon={<ContentCopyIcon />}
-            onClick={copyConnectionLink}
+            onClick={() => void copyConnectionLink(connectionLink())}
             sx={pillSx}
           >
             {t('server.copy_link')}

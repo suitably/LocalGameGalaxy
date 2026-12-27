@@ -116,37 +116,37 @@ afterEach(() => {
 it('an edited witch uses each potion once per game', () => {
   continueNight('WITCH');
   tap('skip');
-  tap('KILL');
+  tap('kill');
   tap('V1');
   tap('skip');
   nextNight();
   tap('skip');
-  expect([isEnabled('HEAL'), isEnabled('KILL')]).toEqual([true, false]);
-  tap('HEAL');
+  expect([isEnabled('heal'), isEnabled('kill')]).toEqual([true, false]);
+  tap('heal');
   tap('V2');
   tap('finish_turn');
   nextNight();
   tap('skip');
-  expect([isEnabled('HEAL'), isEnabled('KILL')]).toEqual([false, false]);
+  expect([isEnabled('heal'), isEnabled('kill')]).toEqual([false, false]);
 });
 
 it('an edited black werewolf infects once per game', () => {
   continueNight('BLACK_WEREWOLF');
   tap('skip');
-  tap('INFECT');
+  tap('infect');
   tap('V1');
   tap('finish_turn');
   nextNight();
   tap('skip');
-  expect(isEnabled('INFECT')).toBe(false);
+  expect(isEnabled('infect')).toBe(false);
 });
 
 it('one use on several targets counts once', () => {
   continueNight('SURVIVOR', ([protect]) => [{ ...protect, targetCount: 2 }]);
   for (const enabled of [true, true, false]) {
-    expect(isEnabled('PROTECT')).toBe(enabled);
+    expect(isEnabled('protect')).toBe(enabled);
     if (!enabled) break;
-    tap('PROTECT');
+    tap('protect');
     tap('V1');
     tap('V2');
     tap('finish_turn');
@@ -158,20 +158,20 @@ it('one use on several targets counts once', () => {
 it('an ability keeps its own count when another one is only for the first night', () => {
   continueNight('WITCH', ([heal, kill]) => [{ ...heal, timing: 'FIRST_NIGHT' }, kill]);
   tap('skip');
-  tap('HEAL');
+  tap('heal');
   tap('V1');
   tap('skip');
   nextNight();
   tap('skip');
-  expect(isEnabled('KILL')).toBe(true);
+  expect(isEnabled('kill')).toBe(true);
 });
 
 it('an edited role without a limit acts every night', () => {
   continueNight('GUARDIAN');
-  tap('PROTECT');
+  tap('protect');
   tap('V1');
   tap('finish_turn');
   tap('skip');
   nextNight();
-  expect(isEnabled('PROTECT')).toBe(true);
+  expect(isEnabled('protect')).toBe(true);
 });

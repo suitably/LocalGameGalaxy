@@ -8,7 +8,8 @@ generated:
   at: 2026-10-24T18:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-10-24
+  by: claude-code
+  at: 2026-10-24T00:00:00Z
   method: 'Scout brief (haiku) on src/games/tabletop; spot-checked hiddenZoneLogic.ts exports, TOGGLE_ZONE_REVEAL dispatch, isWidgetHiddenForViewer callers with grep.'
 sources:
   - 'https://github.com/suitably/LocalGameGalaxy/issues/539'

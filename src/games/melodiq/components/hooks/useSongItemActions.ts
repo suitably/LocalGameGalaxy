@@ -46,8 +46,12 @@ export function getSongItemActions({
   const displaySong = localSong || song;
 
   const onClick = () => {
-    if (isGuest) return;
-    if (isDownloaded && localSong) {
+    // Guests' taps go through: the selection handler says why nothing is picked
+    if (isGuest) {
+      handleSelectSong(
+        localSong ?? { id: String(song.usdbId), title: song.title, artist: song.artist },
+      );
+    } else if (isDownloaded && localSong) {
       handleSelectSong(localSong);
     } else if (!isDownloading && !isDownloaded && canDownload) {
       handleDownloadAndQueue(song);

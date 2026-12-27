@@ -1,7 +1,7 @@
 /**
  * Final ranking of a finished game, best player first [ID: COMP-RANKED-PLAYER-LIST]
  *
- * The caller sorts (`sortByScoreDesc`); slots carry the per-game visuals.
+ * The caller sorts and places (`rankByScoreDesc`); slots carry the per-game visuals.
  */
 import React from 'react';
 import { Box, Paper, Typography, alpha } from '@mui/material';
@@ -71,9 +71,9 @@ export const RankedPlayerRow: React.FC<RankedPlayerRowProps> = ({
           flexShrink: 0,
           ml: 1,
           fontVariantNumeric: 'tabular-nums',
-          ...(large
-            ? { color: highlighted ? 'primary.main' : 'text.primary' }
-            : { fontWeight: 800, color: highlighted ? 'warning.light' : 'text.primary' }),
+          // `primary.text`: the yellow of `primary.main` is unreadable on paper (#1397)
+          color: highlighted ? 'primary.text' : 'text.primary',
+          ...(!large && { fontWeight: 800 }),
         }}
       >
         {score}
@@ -85,20 +85,22 @@ export const RankedPlayerRow: React.FC<RankedPlayerRowProps> = ({
 interface RankedPlayer {
   id: string;
   name: string;
+  /** Place, 1 = winner; tied players share it. */
+  rank: number;
   score: React.ReactNode;
   detail?: React.ReactNode;
 }
 
-/** Numbered rows with the first one highlighted. */
+/** Rows numbered by place, with everyone in first place highlighted. */
 export const RankedPlayerList: React.FC<{ players: RankedPlayer[] }> = ({ players }) => (
   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, my: 1 }}>
-    {players.map(({ id, name, score, detail }, index) => (
+    {players.map(({ id, name, rank, score, detail }) => (
       <RankedPlayerRow
         key={id}
-        highlighted={index === 0}
+        highlighted={rank === 1}
         name={
           <>
-            {index + 1}. {name}
+            {rank}. {name}
           </>
         }
         score={score}

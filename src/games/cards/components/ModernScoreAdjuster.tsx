@@ -153,6 +153,9 @@ export const ModernScoreAdjuster: React.FC<ModernScoreAdjusterProps> = ({
           value={delta === 0 ? '' : delta}
           onChange={handleDirectInput}
           placeholder="0"
+          slotProps={{
+            htmlInput: { 'aria-label': t('games.cards.points_for', { name: playerName }) },
+          }}
           sx={{
             flex: 1,
             '& .MuiInputBase-input': {

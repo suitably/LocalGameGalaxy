@@ -46,6 +46,7 @@ export const LocalGamesSection: React.FC<LocalGamesSectionProps> = ({
             key={g.id}
             game={g}
             {...handlers}
+            deletesSaves
             onSaveToServer={serverConnected ? onSaveToServer : undefined}
             busy={busyId === g.id}
             opening={opening?.id === g.id ? opening.action : undefined}

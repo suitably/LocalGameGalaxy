@@ -144,7 +144,7 @@ function companionService(options: ComposeGeneratorOptions): string[] {
     '      - ENABLE_TUNNEL=false',
     '      - ALLOWED_ORIGINS=*',
     '    healthcheck:',
-    '      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]',
+    '      test: ["CMD-SHELL", "curl -f http://localhost:$${PORT:-3000}/health"]',
     '      interval: 30s',
     '      timeout: 10s',
     '      start_period: 60s',

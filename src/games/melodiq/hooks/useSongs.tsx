@@ -21,7 +21,7 @@ import {
   onCompanionSettingsChanged,
   type CompanionSettingsChange,
 } from '../../../lib/companion/companionSettingsEvents';
-import { isSongMetaEntry, readList } from '../logic/persistedState';
+import { isSongMetaEntry, readList, storeListIfChanged } from '../logic/persistedState';
 import { migrateStoredSongIds } from '../logic/songIdMigration';
 
 const isPhoneClient = () => new URLSearchParams(window.location.search).get('role') === 'client';
@@ -38,82 +38,97 @@ const usesServerLibrary = () => isPhoneClient() || getHelperConfig().enabled;
 export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const localLibrary = useLocalLibrary();
 
-  const [serverSongs, setServerSongs] = useState<SongMeta[]>(readMetaCache);
+  // The stored list can be megabytes of JSON: parsed once per mount (#1448)
+  const [cachedSongs] = useState(readMetaCache);
+  const [serverSongs, setServerSongs] = useState<SongMeta[]>(cachedSongs);
   // Mount state is computed here, so the mount effect only fetches (#846).
   const [isServerLoading, setIsServerLoading] = useState(
-    () => usesServerLibrary() && readMetaCache().length === 0,
+    () => usesServerLibrary() && cachedSongs.length === 0,
   );
   const [hasConnectionError, setHasConnectionError] = useState(false);
   const [loadingProgress, setLoadingProgress] = useState<LoadingProgress | null>(() =>
-    usesServerLibrary() && readMetaCache().length === 0 ? { loaded: 0, total: 0 } : null,
+    usesServerLibrary() && cachedSongs.length === 0 ? { loaded: 0, total: 0 } : null,
   );
 
   /** Counts up when stored favourites or playlists got new song ids (#1290), to load them again. */
   const [libraryRevision, setLibraryRevision] = useState(0);
 
   const serverContentCache = useRef(new Map<string, string>());
-  /** Songs the last load delivered (state is not readable in the async loader). */
-  const serverSongCount = useRef(0);
+  /** Songs listed now, stored or loaded (state is not readable in the async loader). */
+  const serverSongCount = useRef(cachedSongs.length);
   /** Number of the newest load; results and errors of an older one are dropped (#1301). */
   const latestLoad = useRef(0);
 
-  /** Fetches the server library; sets state only after awaiting (cache first, then fresh). */
-  const fetchServerLibrary = useCallback((forceRefresh: boolean): Promise<void> => {
-    const load = ++latestLoad.current;
-    const isOutdated = () => load !== latestLoad.current;
-    // Read now: the page may have changed its role by the time the answer arrives
-    const isClient = isPhoneClient();
-    const cacheKey = metaCacheKey(isClient);
-    const { url, token } = getHelperConfig();
+  /**
+   * Fetches the server library; sets state only after awaiting (cache first, then fresh). Resolves
+   * with the songs the server just answered (also when a newer load takes over), else undefined.
+   */
+  const fetchServerLibrary = useCallback(
+    (forceRefresh: boolean): Promise<SongMeta[] | undefined> => {
+      const load = ++latestLoad.current;
+      const isOutdated = () => load !== latestLoad.current;
+      // Read now: the page may have changed its role by the time the answer arrives
+      const isClient = isPhoneClient();
+      const cacheKey = metaCacheKey(isClient);
+      const { url, token } = getHelperConfig();
 
-    const applyServerData = (rawData: Record<string, unknown>[]) => {
-      const metas = processServerSongs(rawData, url, token, serverContentCache.current);
-      const unique = Array.from(new Map(metas.map((item) => [item.id, item])).values());
-      serverSongCount.current = unique.length;
-      setServerSongs(unique);
-      storage.setJson(
-        cacheKey,
-        unique.map((s) => ({ ...s, txtContent: undefined })),
-      );
-      setLoadingProgress({ loaded: unique.length, total: unique.length });
-      setIsServerLoading(false);
-    };
+      const toSongs = (rawData: Record<string, unknown>[]) => {
+        const metas = processServerSongs(rawData, url, token, serverContentCache.current);
+        return Array.from(new Map(metas.map((item) => [item.id, item])).values());
+      };
 
-    // Caching doesn't make sense for Phone clients since the Host serves it
-    const cached = !forceRefresh && !isClient ? loadCachedServerSongs(url) : Promise.resolve(null);
-    // fetchServerSongs uses melodiqFetch: the local helper on the host, WebRTC to the host on a phone.
-    return cached.then(async (cachedData) => {
-      if (isOutdated()) return;
-      const loadedFromCache = Boolean(cachedData && cachedData.length > 0);
-      if (cachedData && loadedFromCache) applyServerData(cachedData);
-      try {
-        const freshData = await fetchServerSongs();
-        if (isOutdated()) return;
-        setHasConnectionError(false);
-        if (!isClient) {
-          await saveServerSongsToCache(url, freshData);
+      const applyServerData = (unique: SongMeta[]) => {
+        serverSongCount.current = unique.length;
+        setServerSongs(unique);
+        storeListIfChanged(
+          cacheKey,
+          unique.map((s) => ({ ...s, txtContent: undefined })),
+        );
+        setLoadingProgress({ loaded: unique.length, total: unique.length });
+        setIsServerLoading(false);
+      };
+
+      // Caching doesn't make sense for Phone clients since the Host serves it
+      const cached =
+        !forceRefresh && !isClient ? loadCachedServerSongs(url) : Promise.resolve(null);
+      // fetchServerSongs uses melodiqFetch: the local helper on the host, WebRTC to the host on a phone.
+      return cached.then(async (cachedData) => {
+        if (isOutdated()) return undefined;
+        const loadedFromCache = Boolean(cachedData && cachedData.length > 0);
+        if (cachedData && loadedFromCache) applyServerData(toSongs(cachedData));
+        try {
+          const freshData = await fetchServerSongs();
+          const freshSongs = toSongs(freshData);
+          if (isOutdated()) return freshSongs;
+          setHasConnectionError(false);
+          if (!isClient) {
+            await saveServerSongsToCache(url, freshData);
+          }
+          const migrated = await migrateStoredSongIds(freshData).catch((e: unknown) => {
+            console.warn('[SongsProvider] Stored song ids not updated:', e);
+            return false;
+          });
+          if (migrated) setLibraryRevision((n) => n + 1);
+          if (!isOutdated()) applyServerData(freshSongs);
+          return freshSongs;
+        } catch (e) {
+          if (isOutdated()) return undefined;
+          console.warn('[SongsProvider] Helper/WebRTC connection failed:', e);
+          if (!loadedFromCache) {
+            setIsServerLoading(false);
+            setHasConnectionError(true);
+            setLoadingProgress(null);
+            // The list (also the stored one) stays through a short drop: the reconnect loads it again
+            if (e instanceof PhoneHostDisconnectedError) return undefined;
+            serverSongCount.current = 0;
+            setServerSongs([]);
+          }
+          return undefined;
         }
-        const migrated = await migrateStoredSongIds(freshData).catch((e: unknown) => {
-          console.warn('[SongsProvider] Stored song ids not updated:', e);
-          return false;
-        });
-        if (migrated) setLibraryRevision((n) => n + 1);
-        if (!isOutdated()) applyServerData(freshData);
-      } catch (e) {
-        if (isOutdated()) return;
-        console.warn('[SongsProvider] Helper/WebRTC connection failed:', e);
-        if (!loadedFromCache) {
-          setIsServerLoading(false);
-          setHasConnectionError(true);
-          setLoadingProgress(null);
-          // The list (also the stored one) stays through a short drop: the reconnect loads it again
-          if (e instanceof PhoneHostDisconnectedError) return;
-          serverSongCount.current = 0;
-          setServerSongs([]);
-        }
-      }
-    });
-  }, []);
+      });
+    },
+    [],
+  );
 
   /** Reload from an event: shows "loading" when nothing is listed yet or on a forced refresh. */
   const loadServerSongs = useCallback(
@@ -122,14 +137,13 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!usesServerLibrary()) {
         latestLoad.current++;
         setIsServerLoading(false);
-        return;
+        return undefined;
       }
-      const hasExisting = serverSongCount.current > 0 || readMetaCache().length > 0;
-      if (forceRefresh || !hasExisting) {
+      if (forceRefresh || serverSongCount.current === 0) {
         setIsServerLoading(true);
         setLoadingProgress({ loaded: 0, total: 0 });
       }
-      await fetchServerLibrary(forceRefresh);
+      return fetchServerLibrary(forceRefresh);
     },
     [fetchServerLibrary],
   );
@@ -168,7 +182,8 @@ export const SongsProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [localLibrary.localSongs, serverSongs]);
 
   const refreshSongs = useCallback(async () => {
-    await Promise.all([loadServerSongs(true), localLibrary.rescanFolder()]);
+    const [serverList] = await Promise.all([loadServerSongs(true), localLibrary.rescanFolder()]);
+    return serverList;
   }, [loadServerSongs, localLibrary]);
 
   const getSongById = useCallback(

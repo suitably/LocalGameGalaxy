@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { lastNightsProtected } from '../guardian';
 import { applyNightAction } from './index';
 import { INITIAL_STATE, type GameState, type Player, type Role } from '../types';
 
@@ -31,6 +32,19 @@ describe('handleProtect', () => {
     const next = applyNightAction(stateOf(base()), { type: 'PROTECT', targetId: 'v1' }, 'GUARDIAN');
     expect(byId(next, 'v1').powerState.isProtected).toBe(true);
     expect(byId(next, 'v2').powerState.isProtected).toBeUndefined();
+  });
+
+  it('PROTECT remembers whom the guardian chose, for the next night only (#1641)', () => {
+    const players = [...base(), mk('g', 'GUARDIAN')];
+    const next = applyNightAction(
+      stateOf(players),
+      { type: 'PROTECT', targetId: 'v1' },
+      'GUARDIAN',
+    );
+    const { powerState } = byId(next, 'g');
+    expect(lastNightsProtected(powerState, next.round + 1)).toBe('v1');
+    expect(lastNightsProtected(powerState, next.round + 2)).toBeNull();
+    expect(lastNightsProtected({}, 1)).toBeNull();
   });
 
   it('survivor self-protect (empty target) protects and uses a charge', () => {
@@ -114,6 +128,16 @@ describe('simple status handlers', () => {
     expect(byId(next, 'v1').powerState.chosenCamp).toBeUndefined();
   });
 
+  it('CHOOSE_CAMP sets the camp of a custom role that acts, not of the wolfdog', () => {
+    const next = applyNightAction(
+      stateOf([...base(), mk('d', 'WOLFDOG'), mk('c', 'uuid-1')]),
+      { type: 'CHOOSE_CAMP', camp: 'WEREWOLF' },
+      'uuid-1',
+    );
+    expect(byId(next, 'c').powerState.chosenCamp).toBe('WEREWOLF');
+    expect(byId(next, 'd').powerState.chosenCamp).toBeUndefined();
+  });
+
   it('OIL oils the targets', () => {
     const next = applyNightAction(
       stateOf(base()),
@@ -192,6 +216,15 @@ describe('handleStealRole', () => {
       expect(byId(next, 't').role).toBe('SEER');
       expect(byId(next, 'x').role).toBe('VILLAGER');
     }
+  });
+
+  it('a custom role steals for itself, not for the thief', () => {
+    const next = applyNightAction(
+      stateOf([...base(), mk('t', 'THIEF'), mk('c', 'uuid-1'), mk('x', 'SEER')]),
+      { type: 'STEAL_ROLE', targetId: 'x' },
+      'uuid-1',
+    );
+    expect(['t', 'c', 'x'].map((id) => byId(next, id).role)).toEqual(['THIEF', 'SEER', 'VILLAGER']);
   });
 
   it('does nothing without thief or victim', () => {

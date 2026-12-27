@@ -13,7 +13,8 @@ const setup = vi.hoisted(() => ({ categories: [], imposterCount: 1, timerLength:
 vi.mock('../../context/headerLayoutContextCore', () => ({ useHeaderLayout: () => header }));
 vi.mock('../../context/titleContextCore', () => ({ usePageTitle: () => {} }));
 vi.mock('../../modules/party', () => ({ useInvitePlayers: () => () => {} }));
-vi.mock('./logic/dbSeeder', () => ({ seedImposterDatabase: () => Promise.resolve() }));
+const seed = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+vi.mock('./logic/dbSeeder', () => ({ seedImposterDatabase: seed }));
 vi.mock('./logic/pickWordPair', () => ({
   pickWordPair: () => Promise.resolve({ word: 'SECRET', hint: 'CLUE' }),
 }));
@@ -63,6 +64,7 @@ beforeEach(async () => {
   vi.useFakeTimers();
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   localStorage.clear();
+  localStorage.setItem(STORAGE_KEYS.IMPOSTER_SEEN_INFO, 'true');
   setup.imposterCount = 1;
   await open();
   await press('setup');
@@ -183,5 +185,30 @@ describe('the end of an Imposter round on one device (#1376)', () => {
     expect(next.imposters).toHaveLength(1);
     expect([...next.imposters, ...next.innocents].sort()).toEqual(everybody);
     expect(text()).toContain('games.imposter.game.kick_title');
+  });
+});
+
+describe('Imposter rules', () => {
+  it('open on the first visit and not again after closing', async () => {
+    localStorage.clear();
+    await reload();
+    expect(text()).toContain('games.imposter.info.title');
+    const close = document.querySelector<HTMLButtonElement>('[role="dialog"] button')!;
+    await act(async () => close.click());
+    expect(localStorage.getItem(STORAGE_KEYS.IMPOSTER_SEEN_INFO)).toBe('true');
+    await reload();
+    expect(text()).not.toContain('games.imposter.info.title');
+  });
+});
+
+describe('Imposter without a word database', () => {
+  it('shows an error with a retry instead of the spinner', async () => {
+    localStorage.clear();
+    seed.mockRejectedValueOnce(new Error('blocked'));
+    await reload();
+    expect(text()).toContain('games.imposter.db_error');
+    await press('common.retry');
+    expect(text()).toContain('setup');
+    expect(text()).not.toContain('games.imposter.db_error');
   });
 });

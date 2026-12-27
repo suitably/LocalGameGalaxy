@@ -1,13 +1,14 @@
 # Browser end-to-end tests
 
-Manual Playwright runs. **None of them is part of the CI gates.** All need `playwright` (`npm i --no-save playwright`, or `NODE_PATH` to a global install) and a Chromium (`CHROME`, or Playwright's own).
+Playwright runs. CI runs `smoke.mjs` and `offline-host.mjs` in the job `e2e-smoke` (informational, not yet required); the others are manual. `playwright` is a dev dependency; each needs a Chromium (`npx playwright install chromium`, or `CHROME`).
 
-| Script                   | Command                     | Covers                                                                    |
-| ------------------------ | --------------------------- | ------------------------------------------------------------------------- |
-| `webrtc-multiplayer.mjs` | `npm run e2e:multiplayer`   | Melodiq phone pairing and lobby ↔ game over the brokers; see its header   |
-| `app-update.mjs`         | `npm run e2e:app-update`    | A new build while a game or the hub is open (see below)                   |
-| `offline-host.mjs`       | `npm run e2e:offline-host`  | Hosting with the web host gone; what a `http://<LAN-IP>` page lacks       |
-| `room-listener.mjs`      | `npm run e2e:room-listener` | Party rooms over the room listener, including a host handover (see below) |
+| Script                   | Command                     | Covers                                                                                    |
+| ------------------------ | --------------------------- | ----------------------------------------------------------------------------------------- |
+| `smoke.mjs`              | `npm run e2e:smoke`         | The built app: hub tiles, one game move, `security.txt`, offline reload from the precache |
+| `webrtc-multiplayer.mjs` | `npm run e2e:multiplayer`   | Melodiq phone pairing and lobby ↔ game over the brokers; see its header                   |
+| `app-update.mjs`         | `npm run e2e:app-update`    | A new build while a game or the hub is open (see below)                                   |
+| `offline-host.mjs`       | `npm run e2e:offline-host`  | Hosting with the web host gone; what a `http://<LAN-IP>` page lacks                       |
+| `room-listener.mjs`      | `npm run e2e:room-listener` | Party rooms over the room listener, including a host handover (see below)                 |
 
 ## App update
 
@@ -52,7 +53,7 @@ It builds `listener/`, starts one server per host device (ports 3977 / UDP 47840
 3. **Host handover** (ADR-0015): a second device with its own server joins as a guest, the host hands over, and the old host and a third guest follow to the new listener.
 4. **Handover in a running game** (#1147): Imposter runs, the host hands over, and the game goes on on the second device with every card and move kept.
 5. **Host lost in a running game** (#1146, #1147): the same, but the host chose the second device as backup first, and then its browser and server are gone; the third guest moves over by itself (takes about a minute).
-6. **Host lost in a card game** (#1147): the same with Schwimmen, device A only showing the table: the hands stay the same and the next move goes through.
+6. **Host lost in a card game** (#1147): the same with Schwimmen, device A only showing the table: the guest moves right after the loss, and on the new host the cards are the same and the move counts (#2169).
 7. **Lost device key** (#1228): during Imposter a guest's key is deleted; it gets no card and says why, the host is asked with the same code, allows the device, and the guest plays on.
 8. **Handover on the free Spieltisch** (#1214): a guest draws cards, the host hands over from its lobby, and the second device runs the table with the same draw pile and hand.
 9. **Host lost on the free Spieltisch** (#1214): the same with the second device as backup and the first one gone.

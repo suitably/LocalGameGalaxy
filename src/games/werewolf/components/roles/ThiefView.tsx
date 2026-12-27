@@ -1,18 +1,27 @@
 import React, { useState } from 'react';
-import PersonSearchIcon from '@mui/icons-material/PersonSearchRounded';
 import { useTranslation } from 'react-i18next';
 import { Box, Typography, Button, Paper } from '@mui/material';
 import { PlayerSelectionView } from '../PlayerSelectionView';
+import { RoleHeroIcon } from '../RoleIcon';
 import type { Player, NightAction } from '../../logic/types';
+import { roleLabel } from '../../logic/roleLabel';
+import type { RoleDefinition } from '../../logic/types';
 
 interface RoleViewProps {
   players: Player[];
+  customRoles: RoleDefinition[];
   onAction: (action: NightAction) => void;
   onSkip: () => void;
   instruction?: string;
 }
 
-export const ThiefView: React.FC<RoleViewProps> = ({ players, onAction, onSkip, instruction }) => {
+export const ThiefView: React.FC<RoleViewProps> = ({
+  players,
+  customRoles,
+  onAction,
+  onSkip,
+  instruction,
+}) => {
   const { t } = useTranslation();
   const [stolenRoleData, setStolenRoleData] = useState<{
     id: string;
@@ -25,7 +34,7 @@ export const ThiefView: React.FC<RoleViewProps> = ({ players, onAction, onSkip, 
     if (victim) {
       // Get the role label
       const roleKey = victim.isAlive ? victim.role || 'VILLAGER' : 'VILLAGER'; // Fallback just in case
-      const roleName = t(`games.werewolf.roles.${roleKey}`);
+      const roleName = roleLabel(roleKey, customRoles, t).name;
       setStolenRoleData({ id: victim.id, name: victim.name, role: roleName });
     }
   };
@@ -39,7 +48,7 @@ export const ThiefView: React.FC<RoleViewProps> = ({ players, onAction, onSkip, 
   if (stolenRoleData) {
     return (
       <Box textAlign="center" mt={4}>
-        <PersonSearchIcon sx={{ fontSize: 80, color: 'primary.text', mb: 2 }} />
+        <RoleHeroIcon role="THIEF" color="primary.text" spaceBelow />
         <Typography variant="h5" gutterBottom>
           {t('games.werewolf.roles.THIEF')}
         </Typography>
@@ -57,7 +66,7 @@ export const ThiefView: React.FC<RoleViewProps> = ({ players, onAction, onSkip, 
             {instruction || t('games.werewolf.ui.thief.instruction')}
           </Typography>
           <Typography variant="body1" sx={{ mt: 2, mb: 1 }}>
-            You stole the role from <strong>{stolenRoleData.name}</strong>:
+            {t('games.werewolf.ui.thief.stolen_from', { name: stolenRoleData.name })}
           </Typography>
           <Typography variant="h3" color="secondary.main" fontWeight="bold">
             {stolenRoleData.role}
@@ -80,7 +89,7 @@ export const ThiefView: React.FC<RoleViewProps> = ({ players, onAction, onSkip, 
   return (
     <PlayerSelectionView
       title={t('games.werewolf.roles.THIEF')}
-      icon={<PersonSearchIcon sx={{ fontSize: 60 }} />}
+      icon={<RoleHeroIcon role="THIEF" />}
       instruction={instruction || t('games.werewolf.ui.thief.instruction')}
       players={players.filter((p) => p.isAlive)}
       onSelect={handleSelect}

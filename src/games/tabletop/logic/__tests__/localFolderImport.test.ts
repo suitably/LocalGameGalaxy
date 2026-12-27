@@ -26,9 +26,9 @@ describe('localFolderImport', () => {
 
   it('throws when showDirectoryPicker is not supported', async () => {
     (window as unknown as { showDirectoryPicker?: unknown }).showDirectoryPicker = undefined;
-    await expect(pickAndLoadGameFolder()).rejects.toThrow(
-      'File System Access API wird von diesem Browser nicht unterstützt',
-    );
+    await expect(pickAndLoadGameFolder()).rejects.toMatchObject({
+      code: 'folder_unsupported',
+    });
   });
 
   it('reads directory with json and assets and returns TabletopGameDefinition', async () => {
@@ -37,6 +37,8 @@ describe('localFolderImport', () => {
       table: { width: 1600, height: 1000 },
       widgets: {
         card1: { id: 'card1', type: 'card', value: 'Ace' },
+        board: { id: 'board', type: 'token', image: '/assets/board.png' },
+        piece: { id: 'piece', type: 'token', image: 'piece.svg' },
       },
     });
 
@@ -47,7 +49,16 @@ describe('localFolderImport', () => {
       arrayBuffer: vi.fn().mockResolvedValue(new ArrayBuffer(8)),
     };
 
+    const assets = {
+      name: 'assets',
+      kind: 'directory',
+      async *entries() {
+        const file = { arrayBuffer: async () => new TextEncoder().encode('<svg/>').buffer };
+        yield ['piece.svg', { kind: 'file', getFile: async () => file }];
+      },
+    };
     const mockHandles = [
+      ['assets', assets],
       ['game.json', { kind: 'file', getFile: () => Promise.resolve(mockJsonFile) }],
       ['board.png', { kind: 'file', getFile: () => Promise.resolve(mockImageFile) }],
     ];
@@ -72,13 +83,19 @@ describe('localFolderImport', () => {
       .fn()
       .mockResolvedValue(mockDirHandle);
 
-    globalThis.URL.createObjectURL = vi.fn().mockReturnValue('blob:mock-url');
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL');
 
     const result = await pickAndLoadGameFolder();
     expect(result.name).toBe('Test BYOG Game');
-    expect(result.widgets).toBeDefined();
-    expect(result.assetFiles).toBeDefined();
-    expect(result.assetFiles!['board.png']).toBe('blob:mock-url');
+    const board = `data:image/png;base64,${btoa('\0'.repeat(8))}`;
+    expect(result.assetFiles!['board.png']).toBe(board);
+    // #1767: the stored and synced game must not depend on this page
+    expect(result.widgets.board).toMatchObject({ image: board });
+    expect(result.widgets.piece).toMatchObject({
+      image: `data:image/svg+xml;base64,${btoa('<svg/>')}`,
+    });
+    expect(createObjectURL).not.toHaveBeenCalled();
+    expect(JSON.stringify(result)).not.toContain('blob:');
   });
 
   it('throws error when no json file is found in directory', async () => {
@@ -116,6 +133,6 @@ describe('localFolderImport', () => {
       .fn()
       .mockResolvedValue(mockDirHandle);
 
-    await expect(pickAndLoadGameFolder()).rejects.toThrow('Keine JSON-Datei im Ordner gefunden');
+    await expect(pickAndLoadGameFolder()).rejects.toMatchObject({ code: 'folder_no_json' });
   });
 });

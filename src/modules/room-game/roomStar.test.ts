@@ -11,7 +11,13 @@ type Fn = (msg: unknown) => void;
 function fakeBrokers() {
   const subs = new Map<string, Set<{ device: string; fn: Fn; echo: boolean }>>();
   const published: { device: string; channel: string; msg: unknown }[] = [];
+  const back = new Set<() => void>();
+  const reconnect = () => back.forEach((listener) => listener());
   const port = (device: string, echo: boolean): RoomTransport => ({
+    onBack(listener) {
+      back.add(listener);
+      return () => back.delete(listener);
+    },
     publish(channel, msg) {
       published.push({ device, channel, msg });
       for (const sub of [...(subs.get(channel) ?? [])]) {
@@ -26,7 +32,7 @@ function fakeBrokers() {
       return () => set.delete(entry);
     },
   });
-  return { port, published };
+  return { port, published, reconnect };
 }
 
 let rooms = 0;
@@ -65,7 +71,8 @@ function setup() {
     const offer = await hostLink.createOffer();
     const answer = await link.answer(offer!.packed);
     const isOpen = () => link.state === 'open';
-    setRoomStar(guest.roomId, { role: 'guest', link, selfId: guest.name, isOpen });
+    const onOpenChange = (listener: () => void) => link.onState(listener);
+    setRoomStar(guest.roomId, { role: 'guest', link, selfId: guest.name, isOpen, onOpenChange });
     await hostLink.acceptAnswer(offer!.offerId, answer!);
     return link;
   };
@@ -99,6 +106,40 @@ describe('star-aware room transport', () => {
     expect(host.got).toEqual([state(1), action('anna', 1)]);
     // The linked guest itself sends nothing to the brokers; the host does, for broker guests.
     expect(brokers.published.slice(before).map((p) => p.device)).toEqual(['host', 'host']);
+  });
+
+  it('tells only who relies on the brokers that they are back (#1330)', async () => {
+    const { brokers, device, openStar, linkGuest } = setup();
+    const told: string[] = [];
+    const [anna, cleo] = [device('anna'), device('cleo')];
+    for (const { name, transport } of [anna, cleo]) transport.onBack?.(() => told.push(name));
+    openStar();
+    const link = await linkGuest(anna);
+    told.length = 0;
+    brokers.reconnect();
+    expect(told).toEqual(['cleo']);
+    link.close();
+    brokers.reconnect();
+    expect(told).toEqual(['cleo', 'anna', 'cleo']);
+  });
+
+  it('tells a guest each time its link opens, but not that it is open already (#2121)', async () => {
+    const { device, openStar, linkGuest } = setup();
+    const anna = device('anna');
+    openStar();
+    const first = await linkGuest(anna);
+    let told = 0;
+    const stop = anna.transport.onBack?.(() => (told += 1));
+    expect(told).toBe(0);
+    first.close();
+    expect(told).toBe(0);
+    // Scanned again: another link, another star.
+    const second = await linkGuest(anna);
+    expect(told).toBe(1);
+    stop?.();
+    second.close();
+    await linkGuest(anna);
+    expect(told).toBe(1);
   });
 
   it('lets a broker guest and a star guest play in one room (mixed room)', async () => {

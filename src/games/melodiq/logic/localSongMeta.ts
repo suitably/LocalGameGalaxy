@@ -3,13 +3,12 @@ import { type LocalSong } from './localLibraryProvider';
 
 /** List entry of a song from the local folder (File System Access), incl. its album (#636). */
 export function toLocalSongMeta(s: LocalSong): SongMeta {
-  // `bpm` is kept on the object although `SongMeta` does not declare it
-  const meta = {
+  return {
     id: s.id,
-    source: 'local' as const,
+    source: 'local',
     title: s.title,
     artist: s.artist,
-    bpm: (s as unknown as { bpm?: number }).bpm,
+    bpm: s.bpm,
     year: s.year,
     language: s.language,
     genre: s.genre,
@@ -28,7 +27,6 @@ export function toLocalSongMeta(s: LocalSong): SongMeta {
     hasVideo: s.hasVideo,
     txtPath: s.dirPath,
   };
-  return meta;
 }
 
 /** Local songs first, then server songs whose id is not taken yet. */

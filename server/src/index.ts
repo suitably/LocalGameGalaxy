@@ -1,14 +1,17 @@
 import { serve } from '@hono/node-server';
 import type { Server as HttpServer } from 'node:http';
 import { createGalaxyServer } from './core/app';
+import { destroyPlugins } from './core/pluginLoader';
+import { stopOnSignal } from './core/shutdown';
 import { attachSignaling, SIGNALING_PATH } from './core/signaling';
 import { cloudflareTunnel } from './core/tunnel';
 import type { ServerConfig } from './core/types';
 import { serverConfig } from './config';
-import { getLocalIp } from './utils/helpers';
+import { stopRunningPrograms } from './utils/runProgram';
+import { getLocalIp } from './utils/lanInterface';
 import { buildPairingUrl, DEFAULT_APP_URL, pairingStore } from './core/pairing';
 import { canOpenBrowser, openBrowser } from './utils/openBrowser';
-import { warnUnmountedDataFolders } from './core/dataFolders';
+import { warnReadOnlyDataFolders, warnUnmountedDataFolders } from './core/dataFolders';
 import { RoomListener, roomListenerSettings } from './core/roomListener';
 
 const port = serverConfig.port;
@@ -22,11 +25,8 @@ const listenerSettings = roomListenerSettings();
 const roomListener = listenerSettings ? new RoomListener(listenerSettings) : null;
 
 const config: ServerConfig = {
-  port,
   roomListenerInfo: () => roomListener?.info ?? null,
   activePlugins,
-  enableTunnel,
-  musicDir: process.env.MUSIC_DIR,
   allowedOrigins: process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',') : undefined,
 };
 
@@ -62,6 +62,7 @@ async function main(): Promise<void> {
       openBrowser(pairingUrl);
     }
     warnUnmountedDataFolders(serverConfig.dataFolders);
+    warnReadOnlyDataFolders(serverConfig.dataFolders);
 
     if (enableTunnel) {
       console.log(`\n⏳ Establishing Cloudflare Quick Tunnel for friends...`);
@@ -86,6 +87,13 @@ async function main(): Promise<void> {
 
   // WebRTC signaling tracker on the same port, so one public URL covers API and signaling.
   attachSignaling(server as HttpServer);
+
+  stopOnSignal(server as HttpServer, () => {
+    destroyPlugins(); // first: the jobs are saved before their programs are stopped
+    stopRunningPrograms();
+    roomListener?.stop();
+    cloudflareTunnel.stop();
+  });
 }
 
 main().catch((err) => {

@@ -25,3 +25,15 @@ test('applies to src ts/tsx outside hooks and tests', () => {
   assert.equal(isMediaQueryCheckedFile('src/games/a/B.test.tsx'), false);
   assert.equal(isMediaQueryCheckedFile('scripts/x.ts'), false);
 });
+
+test('counts renamed imports and matchMedia', () => {
+  const renamed =
+    "import { useMediaQuery as useMQ } from '@mui/material'; const a = useMQ('(max-width:600px)');";
+  assert.equal(countRawMediaQueries(renamed), 1);
+  assert.equal(
+    countRawMediaQueries("import q from '@mui/material/useMediaQuery';\nconst a = q(x);"),
+    1,
+  );
+  assert.equal(countRawMediaQueries("window.matchMedia('(pointer: coarse)').matches"), 1);
+  assert.equal(countRawMediaQueries("window.matchMedia?.('(x)')"), 1);
+});

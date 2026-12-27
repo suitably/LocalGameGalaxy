@@ -2,7 +2,7 @@
 okf_version: '0.2'
 type: Index
 title: 'LocalGameGalaxy (Nexumia) Knowledge Base'
-description: 'Everything an agent or developer needs to work on LocalGameGalaxy: the React/Vite PWA game hub (15 games), shared modules, sync and persistence layers, the optional Hono companion server, CI/CD, operations, decisions, open questions and dated audits.'
+description: 'Everything an agent or developer needs to work on LocalGameGalaxy: the React/Vite PWA game hub, shared modules, sync and persistence layers, the optional Hono companion server, CI/CD, operations, decisions, open questions and dated audits.'
 tags: [localgamegalaxy, nexumia, react, vite, pwa, capacitor, hono, knowledge-base]
 generated:
   at: 2026-10-18T15:00:00+02:00
@@ -11,7 +11,7 @@ generated:
 
 # LocalGameGalaxy Knowledge Base
 
-This bundle describes **one code base**: the GitHub repository `suitably/LocalGameGalaxy` (mirrored to GitLab `Xilance/localgamegalaxy`). The product is branded **Nexumia** (Capacitor `appName`, Android package `com.localgamegalaxy.melodiq`, web host `nexumia.de`). It is an offline-first React 19 / Vite 7 PWA that bundles 15 local party, dice, card, drawing and music games, plus an optional Node/Hono companion server (`server/`) and a standalone BitTorrent signaling tracker (`signaling/`).
+This bundle describes **one code base**: the GitHub repository `suitably/LocalGameGalaxy` (mirrored to GitLab `Xilance/localgamegalaxy`). The product is branded **Nexumia** (Capacitor `appName`, Android package `com.localgamegalaxy.melodiq`, web host `nexumia.de`). It is an offline-first React 19 / Vite 7 PWA that bundles local party, dice, card, drawing and music games (catalogue: [tech/game-catalog.md](tech/game-catalog.md)), plus an optional Node/Hono companion server (`server/`) and a standalone BitTorrent signaling tracker (`signaling/`).
 
 **Agents: read [AGENTS.md](../AGENTS.md) first.** It has the code rules, the verification gates and the rules for keeping this bundle correct.
 

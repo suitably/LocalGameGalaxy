@@ -2,6 +2,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { flushAsync } from '../../../lib/testing/flushAsync';
 import { RouteActiveContext } from '../../../context/routeActiveContext';
 import { sessionStorageSafe, storage, STORAGE_KEYS } from '../../../lib/storage';
 import { SettingsProvider } from '../hooks/SettingsContext';
@@ -35,7 +36,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const play = vi.fn(async function (this: HTMLMediaElement) {});
 const getUserMedia = vi.fn();
 let root: Root;
-const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+const settle = () => act(flushAsync);
 const dialog = () => document.querySelector('[role="dialog"]');
 const button = (label: string) =>
   [...document.querySelectorAll<HTMLElement>('button, [role="button"]')].find(

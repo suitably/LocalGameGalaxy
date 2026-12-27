@@ -257,6 +257,12 @@ export class ConfigManager {
     }
   }
 
+  /** From the environment or an auto-discovered mount: never in config.json, so not removable. */
+  public isEnvDirectory(dirPath: string): boolean {
+    const target = path.resolve(dirPath);
+    return this.envOverrides.directories.some((dir) => path.resolve(dir) === target);
+  }
+
   public removeDirectory(dirPath: string): void {
     this.fileConfig.directories = this.fileConfig.directories.filter((d) => d !== dirPath);
     const downloadDirRemoved = this.currentConfig.downloadDir === dirPath;

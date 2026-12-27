@@ -23,3 +23,10 @@ export function hashRouteTarget(
   const path = hash.slice(1).split('?')[0];
   return isKnownPage(path) ? { pathname: path, search, hash } : null;
 }
+
+/**
+ * The full route of `location`, to come back to it later. An invite link keeps the room and its
+ * key in the fragment; without it `/party` opens a room of this device's own (#1580).
+ */
+export const returnRoute = ({ pathname, search, hash }: LinkLocation): string =>
+  pathname + search + hash;

@@ -5,9 +5,37 @@
  * the others and loads every module anew, as a started app does. The phones share `fakeBroker`,
  * which keeps retained messages. Needs `// @vitest-environment happy-dom`.
  */
+import { act } from 'react';
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
-import { vi } from 'vitest';
+import { expect, vi } from 'vitest';
+import type { MqttMailboxService } from '../MqttMailboxService';
 import { fakeBroker, fakeMqttModule } from './fakeMqttBroker';
+
+/** Waits in short steps until the app shows or did something: React shows changes after each `act`. */
+export async function until(condition: () => boolean | Promise<boolean>, ms = 6000) {
+  const end = Date.now() + ms;
+  while (!(await condition()) && Date.now() < end) {
+    await act(() => new Promise<void>((done) => setTimeout(done, 25)));
+  }
+  expect(await condition()).toBe(true);
+}
+
+const MARKER = 'marker';
+
+/**
+ * Before checking that the open app sent nothing (more): ends when all it was going to send because
+ * of what it received or did so far is out. No waiting time: `readAgain` takes the steps with which
+ * the app reads its state before it sends it. Begun later, they end later, and so does the marker
+ * published after them, which is not counted.
+ */
+export async function untilAllSent<T>(
+  mailbox: Pick<MqttMailboxService<T>, 'publish'>,
+  readAgain: () => Promise<T>,
+) {
+  await act(() => fakeBroker.idle());
+  await act(async () => void (await mailbox.publish(MARKER, await readAgain())));
+  fakeBroker.published = fakeBroker.published.filter(({ topic }) => !topic.endsWith(`/${MARKER}`));
+}
 
 interface PhoneMemory {
   idb: IDBFactory;

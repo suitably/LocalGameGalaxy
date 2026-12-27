@@ -5,7 +5,8 @@ import { isControlTarget } from '../logic/shortcutTarget';
 interface UseSessionKeyboardShortcutsProps {
   audioRef: React.RefObject<HTMLAudioElement | null>;
   vocalsRef: React.RefObject<HTMLAudioElement | null>;
-  videoRef: React.RefObject<HTMLVideoElement | null>;
+  /** Moves the video to a song position. */
+  seekVideo: (songTimeSec: number) => void;
   /** The stage is hidden behind the library or another view. */
   isMinimised: boolean;
   isFinished: boolean;
@@ -21,7 +22,7 @@ interface UseSessionKeyboardShortcutsProps {
 export function useSessionKeyboardShortcuts({
   audioRef,
   vocalsRef,
-  videoRef,
+  seekVideo,
   isMinimised,
   isFinished,
   isPausedForScore,
@@ -61,7 +62,7 @@ export function useSessionKeyboardShortcuts({
             );
             audioRef.current.currentTime = newTime;
             if (vocalsRef.current) vocalsRef.current.currentTime = newTime;
-            if (videoRef.current) videoRef.current.currentTime = newTime;
+            seekVideo(newTime);
           }
           break;
         case 'ArrowLeft':
@@ -72,7 +73,7 @@ export function useSessionKeyboardShortcuts({
             const newTime = Math.max(0, audioRef.current.currentTime - 10);
             audioRef.current.currentTime = newTime;
             if (vocalsRef.current) vocalsRef.current.currentTime = newTime;
-            if (videoRef.current) videoRef.current.currentTime = newTime;
+            seekVideo(newTime);
           }
           break;
         case 'Escape':
@@ -94,6 +95,6 @@ export function useSessionKeyboardShortcuts({
     isPausedForScore,
     audioRef,
     vocalsRef,
-    videoRef,
+    seekVideo,
   ]);
 }

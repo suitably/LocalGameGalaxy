@@ -25,7 +25,12 @@ const noop = () => {};
 const SCREENS = ['tv'];
 vi.mock('./useTvScreenClients', () => ({
   useTvScreenClients: () => {
-    const media = useTvScreenMedia({ send, sendFrame: noop, screenIds: SCREENS });
+    const media = useTvScreenMedia({
+      send,
+      sendFrame: noop,
+      screenIds: SCREENS,
+      isInvited: () => true,
+    });
     return {
       isConnected: tv.connected,
       send,

@@ -53,6 +53,10 @@ export function probeTrackerPeer(
   };
 
   trackerPeer.on('data', onTrackerDiscoveryData);
+  // An unhandled 'error' event would throw, and the 'close' after it would never come
+  trackerPeer.on('error', (e) => {
+    log.debug('Tracker peer error:', trackerPeerId, e);
+  });
   trackerPeer.once('close', () => {
     trackerPeer.off('data', onTrackerDiscoveryData);
   });

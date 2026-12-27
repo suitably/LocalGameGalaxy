@@ -62,11 +62,7 @@ export const CardsGame: React.FC = () => {
           onNewGame={askNewGame}
         />
       ) : game.trackerType === 'bids_and_tricks' ? (
-        <OhHellGameView
-          session={session}
-          roundsSequence={game.scoringRules?.roundsSequence}
-          onNewGame={askNewGame}
-        />
+        <OhHellGameView session={session} scoringRules={game.scoringRules} onNewGame={askNewGame} />
       ) : (
         <UniversalScoreView session={session} onNewGame={askNewGame} />
       )}

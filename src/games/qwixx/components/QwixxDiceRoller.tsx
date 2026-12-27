@@ -70,10 +70,17 @@ export const QwixxDiceRoller: React.FC<QwixxDiceRollerProps> = ({
     const c = DIE_COLORS[key];
     const isSelected = selectedDie === key;
     const isClickable = !animating && !isRolling && !!onDieClick;
+    const white = key === 'white1' || key === 'white2';
+    const label = white
+      ? t('games.qwixx.die_white', { no: key === 'white1' ? 1 : 2, value: val })
+      : t('games.qwixx.die_colored', { color: t(`games.qwixx.${key}`), value: val });
     return (
       <Die3D
         key={key}
         value={val}
+        label={label}
+        pressed={isSelected}
+        mark={white ? undefined : t(`games.qwixx.die_mark.${key}`)}
         color={c}
         isRolling={animating}
         isSelected={isSelected}

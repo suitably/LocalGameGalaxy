@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Box, Button, CircularProgress, Paper, Stack, Typography } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Paper, Stack, Typography } from '@mui/material';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { QRCodeSVG } from 'qrcode.react';
@@ -37,7 +37,7 @@ function TvStartContent() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const openRoute = useCallback((route: string) => navigate(route), [navigate]);
-  const { code, renew } = useTvPairingReceiver(openRoute);
+  const { code, renew, unreachable } = useTvPairingReceiver(openRoute);
   const rootRef = useRef<HTMLDivElement>(null);
   useDpadFocus(rootRef);
 
@@ -91,10 +91,14 @@ function TvStartContent() {
         >
           {formatPairingCode(code)}
         </Typography>
-        <Stack direction="row" spacing={2} alignItems="center">
-          <CircularProgress size={24} />
-          <Typography color="text.secondary">{t('tvApp.waiting')}</Typography>
-        </Stack>
+        {unreachable ? (
+          <Alert severity="warning">{t('tvApp.offline')}</Alert>
+        ) : (
+          <Stack direction="row" spacing={2} alignItems="center">
+            <CircularProgress size={24} />
+            <Typography color="text.secondary">{t('tvApp.waiting')}</Typography>
+          </Stack>
+        )}
         <Stack
           direction="row"
           useFlexGap

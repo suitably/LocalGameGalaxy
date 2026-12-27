@@ -10,9 +10,10 @@ import { TokenWidgetView } from '../widgets/TokenWidgetView';
 import { DieWidgetView } from '../widgets/DieWidgetView';
 import { ObscuredPlaceholder } from './ObscuredPlaceholder';
 import { useDragFrame, type DragFrame, type DragFrameStore } from '../../hooks/dragFrameStore';
-import { useDockBounds } from '../../hooks/useDockBounds';
+import { darkTokens } from '../../../../lib/themeTokens';
 
 const selectPointer = (frame: DragFrame | null) => frame?.pointer ?? null;
+const selectOverDock = (frame: DragFrame | null) => Boolean(frame?.overDock);
 
 interface BoardDragOverlayProps {
   widget: TabletopWidget | null;
@@ -32,10 +33,9 @@ export const BoardDragOverlay: React.FC<BoardDragOverlayProps> = ({
   obscured = false,
 }) => {
   const pointerPos = useDragFrame(dragFrames, selectPointer);
-  const { dockTop } = useDockBounds();
+  const isOverDock = useDragFrame(dragFrames, selectOverDock);
   if (!widget || !pointerPos) return null;
 
-  const isOverDock = pointerPos.y >= dockTop;
   const effectiveScale = isOverDock ? Math.max(scale, 0.85) : scale;
   const left = pointerPos.x - grabOffset.x * (effectiveScale / (scale || 1));
   const top = pointerPos.y - grabOffset.y * (effectiveScale / (scale || 1));
@@ -58,10 +58,7 @@ export const BoardDragOverlay: React.FC<BoardDragOverlayProps> = ({
         pointerEvents: 'none',
         zIndex: 9999999,
         transformOrigin: 'top left',
-        filter: isOverDock
-          ? 'drop-shadow(0 16px 32px rgba(59, 130, 246, 0.5)) drop-shadow(0 8px 16px rgba(0,0,0,0.6))'
-          : 'drop-shadow(0 14px 28px rgba(0,0,0,0.65))',
-        transition: isOverDock ? 'transform 0.15s ease, filter 0.15s ease' : 'none',
+        filter: `drop-shadow(${darkTokens.overlayShadow})`,
       }}
     >
       <Box
@@ -71,6 +68,9 @@ export const BoardDragOverlay: React.FC<BoardDragOverlayProps> = ({
           transform: `scale(${effectiveScale}) rotate(${rotation}deg)`,
           transformOrigin: 'top left',
           position: 'relative',
+          // Over a drop target: accent ring on the dark table, no coloured glow.
+          outline: isOverDock ? `3px solid ${darkTokens.accent.main}` : 'none',
+          borderRadius: 1,
         }}
       >
         {obscured && <ObscuredPlaceholder sx={{ position: 'absolute', inset: 0 }} />}

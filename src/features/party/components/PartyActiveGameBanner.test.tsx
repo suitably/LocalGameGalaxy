@@ -2,8 +2,9 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { universalPartyManager } from '../../../modules/party';
+import type { PartyPlayer } from '../../../modules/party';
 import type { PartyLobbyController } from '../hooks/usePartyLobbyController';
+import { otherPlayerNames } from '../logic/lobbyPlayers';
 import { PartyActiveGameBanner } from './PartyActiveGameBanner';
 
 vi.mock('react-router-dom', async (original) => ({
@@ -18,19 +19,19 @@ vi.mock('react-i18next', async (original) => ({
   }),
 }));
 
-const player = (id: string, name: string, extra = {}) => ({ id, name, ...extra });
+const player = (id: string, name: string, extra = {}) => ({ id, name, ...extra }) as PartyPlayer;
 
 describe('PartyActiveGameBanner', () => {
   let root: Root;
   const end = vi.fn();
 
-  const show = (players: object[]) => {
+  const show = (players: PartyPlayer[]) => {
     const lobby = {
       roomState: { status: 'in_game', activeGame: 'knister', players },
       findGameRoute: () => '/games/knister',
       handleReturnToLobby: end,
       amIHost: true,
-      stammtisch: { isAway: (id: string) => id === 'away' },
+      otherNames: otherPlayerNames(players, 'me', (id) => id === 'away'),
     } as unknown as PartyLobbyController;
     act(() => root.render(<PartyActiveGameBanner lobby={lobby} />));
   };
@@ -44,7 +45,6 @@ describe('PartyActiveGameBanner', () => {
 
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-    vi.spyOn(universalPartyManager, 'getMyPlayerId').mockReturnValue('me');
     root = createRoot(document.body.appendChild(document.createElement('div')));
   });
   afterEach(() => {

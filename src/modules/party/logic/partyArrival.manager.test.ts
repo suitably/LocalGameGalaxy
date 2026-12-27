@@ -1,5 +1,6 @@
 /** Whom a device believes that has just come, reloaded or has an older app (ADR-0017). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { storage, STORAGE_PREFIXES } from '../../../lib/storage';
 import { retainRoomPeer, setRoomStar, type RoomStar } from '../../room-game';
 import { fakeBroker } from '../../sync/testing/fakeMqttBroker';
 import { begin, deviceIn, end, lobbyOf, now, pass, player } from '../testing/managerRoom';
@@ -83,6 +84,60 @@ describe('on a device that has just come', () => {
     expect(manager.hostChoice(room)).toEqual([]);
     expect(roles).toHaveBeenLastCalledWith(expect.objectContaining({ hostId: 'anna' }));
     expect(keys).toHaveBeenLastCalledWith(expect.objectContaining({ anna: anna.seal }));
+  });
+});
+
+describe('a room stored in an earlier session', () => {
+  const store = (state: PartyRoomState) =>
+    storage.setJson(`${STORAGE_PREFIXES.PARTY_STATE}${room}`, state);
+  const ids = () => now().players.map((p) => p.id);
+
+  it('does not keep a returning guest from the host of today (#1783)', async () => {
+    store({ ...lobbyOf(room, 'old', 7, ['old', 'me-then']), status: 'in_game' });
+    manager.joinParty(room, 'Me');
+    expect(now()).toMatchObject({ hostId: '', status: 'lobby' });
+    expect(ids()).toEqual([manager.getMyPlayerId()]);
+    const anna = await device('anna');
+    const lobby = lobbyOf(room, 'anna', 9, ['anna']);
+    await anna.state(lobby);
+    await anna.pingAsHost(lobby);
+    expect(now().hostId).toBe('anna');
+  });
+
+  it('does not seat its players again when the host opens the room anew (#1782)', () => {
+    store({ ...lobbyOf(room, 'me-then', 7, ['me-then', 'ben']), status: 'in_game' });
+    const { state, hostId } = manager.createParty('Me', room);
+    expect(state).toMatchObject({ hostId, status: 'lobby' });
+    expect(state.players).toMatchObject([{ id: hostId, name: 'Me' }]);
+    expect(state.hostEpoch).toBeGreaterThan(7);
+  });
+
+  it('keeps the members of a Stammtisch, whoever hosted it', () => {
+    store({ ...lobbyOf(room, 'ben', 7, ['ben', 'cleo']), stammtisch: 'Friday' });
+    const { hostId } = manager.createParty('Me', room);
+    expect(now().stammtisch).toBe('Friday');
+    expect(ids().sort()).toEqual([hostId, 'ben', 'cleo'].sort());
+  });
+
+  it('is the room of today for a tab that reloads', () => {
+    const me = manager.getMyPlayerId();
+    store(lobbyOf(room, 'anna', 7, ['anna', me]));
+    manager.joinParty(room, 'Me');
+    expect(now().hostId).toBe('anna');
+    expect(ids()).toEqual(['anna', me]);
+  });
+
+  it('gives way when its host is still here, e.g. in another tab', async () => {
+    const running = lobbyOf(room, 'anna', 7, ['anna', 'ben']);
+    store(running);
+    manager.createParty('Me', room);
+    const anna = await device('anna');
+    await pass(6, async () => {
+      await anna.pingAsHost(running);
+      await anna.state(running);
+    });
+    expect(now().hostId).toBe('anna');
+    expect(manager.isHost(room)).toBe(false);
   });
 });
 

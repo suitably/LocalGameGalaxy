@@ -91,6 +91,7 @@ export const gameReducer = (state: GameState, action: Action): GameState => {
       };
 
     case 'START_GAME': {
+      if (state.players.length === 0) return state;
       const { roles } = action;
       const shuffledRoles = shuffle(roles);
 

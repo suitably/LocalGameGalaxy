@@ -106,7 +106,8 @@ const NOT_REPLACEABLE = new Set(['EBUSY', 'EXDEV', 'EPERM', 'EACCES', 'EROFS']);
 
 /**
  * Writes `text` to a temporary file and renames it, so that a crash or a full disk leaves the old
- * file. Mode, owner and a symbolic link stay. Where the file cannot be replaced (mounted alone into
+ * file. Mode, owner and a symbolic link stay; a new file is readable by its owner only, as it holds
+ * the tokens and passwords. Where the file cannot be replaced (mounted alone into
  * a container, folder not writable), it is written in place.
  * @throws EACCES or EPERM for a file made read-only: a rename would replace it all the same
  */
@@ -118,12 +119,12 @@ export function writeConfigFile(file: string, text: string): void {
   fs.mkdirSync(path.dirname(target), { recursive: true });
   try {
     fs.rmSync(temp, { force: true });
-    // Readable by the owner only until it has the mode of the file it replaces.
+    // Readable by the owner only, or until it has the mode of the file it replaces.
     fs.writeFileSync(temp, text, {
       encoding: 'utf-8',
       flag: 'wx',
       flush: true,
-      ...(current ? { mode: 0o600 } : {}),
+      mode: 0o600,
     });
     if (current) {
       const { uid, gid } = fs.statSync(temp);
@@ -138,6 +139,6 @@ export function writeConfigFile(file: string, text: string): void {
       // The folder is not writable, so there is no temporary file either.
     }
     if (!NOT_REPLACEABLE.has((e as NodeJS.ErrnoException).code ?? '')) throw e;
-    fs.writeFileSync(target, text, 'utf-8');
+    fs.writeFileSync(target, text, { encoding: 'utf-8', mode: 0o600 });
   }
 }

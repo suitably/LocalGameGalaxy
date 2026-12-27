@@ -10,14 +10,20 @@ export type MicHeard = Omit<MicOnsetResult, 'state'>;
 /**
  * Microphone on/off. Every poll calls `onHeard` with the fractional pitch and, when a note
  * started (energy onset, see `logic/micOnset.ts`), its onset, so repeated notes register too.
+ * `onFailed` gets the error of a microphone that did not start, unless it was turned off meanwhile.
  */
-export const useMicPitch = (onHeard: (heard: MicHeard) => void) => {
+export const useMicPitch = (
+  onHeard: (heard: MicHeard) => void,
+  onFailed: (error: unknown) => void,
+) => {
   const [isMicActive, setIsMicActive] = useState<boolean>(false);
   const micManagerRef = useRef<MicrophoneManager | null>(null);
   const onHeardRef = useRef(onHeard);
+  const onFailedRef = useRef(onFailed);
   useEffect(() => {
     onHeardRef.current = onHeard;
-  }, [onHeard]);
+    onFailedRef.current = onFailed;
+  }, [onHeard, onFailed]);
 
   const turnOff = useCallback(() => {
     const mic = micManagerRef.current;
@@ -39,7 +45,9 @@ export const useMicPitch = (onHeard: (heard: MicHeard) => void) => {
     } catch (err) {
       console.error('[MelodiqNotes] Error accessing microphone:', err);
       void mic.stop();
-      if (micManagerRef.current === mic) micManagerRef.current = null;
+      if (micManagerRef.current !== mic) return;
+      micManagerRef.current = null;
+      onFailedRef.current(err);
     }
   }, []);
 

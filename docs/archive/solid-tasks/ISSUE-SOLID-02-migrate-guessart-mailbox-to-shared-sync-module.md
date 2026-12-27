@@ -1,4 +1,5 @@
 ---
+type: Issue Specification
 title: '[Architecture][Sync] Migrate GuessArt mailboxService to shared MqttMailboxService<T>'
 labels: ['architecture', 'refactoring', 'sync', 'guessart', 'dip', 'priority:high']
 assignees: []

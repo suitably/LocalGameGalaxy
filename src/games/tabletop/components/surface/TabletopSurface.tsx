@@ -41,7 +41,7 @@ interface TabletopSurfaceProps {
   selectionBarTop?: number;
   /** Initial view centred on this box instead of the whole table (phone "My area"). */
   focus?: Parameters<typeof useFitToScreen>[4];
-  /** Phone: its room seat owns zones and areas (`null`: none); else the chosen seat widget's. */
+  /** Room device: its seat from the room (`null`: none) decides hand, zones and areas. */
   viewerSeat?: number | null;
 }
 
@@ -64,12 +64,11 @@ export const TabletopSurface: React.FC<TabletopSurfaceProps> = ({
   const { game, flyingCards } = state;
   const tableImage = useAssetUrl(game.table.backgroundImageUrl);
   const seats = useMemo(() => getSeatWidgets(game.widgets), [game.widgets]);
-  // Spectators are read-only: only the seat picker (a local view choice) keeps the real dispatch.
-  const { activeSeat, isSpectator, handHolder, dispatch } = useSeatView(state, {
+  const { activeSeat, zoneSeat, isSpectator, handHolder, dispatch } = useSeatView(state, {
     readOnly,
+    roomSeat: viewerSeat,
     dispatch: seatDispatch,
   });
-  const zoneSeat = viewerSeat === undefined ? activeSeat?.index : (viewerSeat ?? undefined);
   const obscuredIds = useObscuredWidgetIds(game, zoneSeat);
   const selection = useTabletopSelection({ dispatch, obscuredIds });
 
@@ -91,7 +90,7 @@ export const TabletopSurface: React.FC<TabletopSurfaceProps> = ({
     tableHeight: game.table.height,
     tableGridSnap: game.table.gridSnap,
     widgets: game.widgets,
-    currentSeatIndex: activeSeat?.index,
+    currentSeatIndex: zoneSeat,
     handHolderId: handHolder?.id,
     canDraw: !isSpectator,
     onMoveWidget: (id, x, y, gesture) =>
@@ -107,6 +106,8 @@ export const TabletopSurface: React.FC<TabletopSurfaceProps> = ({
     onLongPressRelease: (widgetId, mouseX, mouseY) =>
       setContextMenuPos({ mouseX, mouseY, widgetId }),
     containerRef,
+    // The shared table fills the screen; local play and phones show the viewer's hand below it.
+    dockBelow: !isTvMode,
   });
   const trackHover = useTableKeyShortcuts(game.widgets, activeDragId, dispatch);
 
@@ -192,7 +193,8 @@ export const TabletopSurface: React.FC<TabletopSurfaceProps> = ({
           tableHeight={game.table.height}
           obscuredIds={obscuredIds}
           onFinishAnimation={(id) =>
-            dispatch({ type: 'FINISH_ANIMATION', payload: { animationId: id } })
+            // Local clean-up, also on devices that may not change the table.
+            seatDispatch({ type: 'FINISH_ANIMATION', payload: { animationId: id } })
           }
         />
       </Box>
@@ -206,8 +208,9 @@ export const TabletopSurface: React.FC<TabletopSurfaceProps> = ({
       <SurfaceSeatControls
         seats={seats}
         widgets={game.widgets}
-        currentSeatId={state.currentSeatId}
+        currentSeatId={viewerSeat === undefined ? state.currentSeatId : activeSeat?.id}
         dispatch={seatDispatch}
+        fixedSeat={viewerSeat !== undefined}
         hideSelector={isTvMode || hideSeatSelector}
       />
 

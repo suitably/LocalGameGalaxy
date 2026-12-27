@@ -5,8 +5,10 @@ import { alpha, useTheme } from '@mui/material/styles';
 import EmojiEventsIcon from '@mui/icons-material/EmojiEventsRounded';
 import LocalFloristIcon from '@mui/icons-material/LocalFloristRounded';
 import { useTranslation } from 'react-i18next';
-import type { PlayerSheet, RowColor } from '../logic/types';
+import type { PlayerSheet } from '../logic/types';
 import { calculateTotalScore } from '../logic/qwixxReducer';
+import { getSheetRows } from '../logic/sheetDefinitions';
+import { isMultiColourRow, rowLabel } from './cellLabel';
 import { QwixxMissBoxes } from './QwixxMissBoxes';
 import { QwixxScoreTile } from './QwixxScoreTile';
 
@@ -20,8 +22,6 @@ interface QwixxScoreSummaryProps {
   /** Short landscape: tighter padding and gaps so the sheet fits the height. */
   compact?: boolean;
 }
-
-const ROW_COLORS: RowColor[] = ['red', 'yellow', 'green', 'blue'];
 
 const Operator: React.FC<{ children: string }> = ({ children }) => (
   <Typography variant="h6" color="text.secondary" sx={{ fontSize: { xs: '1rem', sm: undefined } }}>
@@ -40,12 +40,7 @@ export const QwixxScoreSummary: React.FC<QwixxScoreSummaryProps> = ({
   const { t } = useTranslation();
   const { palette } = useTheme();
   const scores = calculateTotalScore(sheet);
-  const labels: Record<RowColor, string> = {
-    red: t('games.qwixx.red'),
-    yellow: t('games.qwixx.yellow'),
-    green: t('games.qwixx.green'),
-    blue: t('games.qwixx.blue'),
-  };
+  const rows = getSheetRows(sheet.sheetType || 'classic', sheet.presetIndex, sheet.customRows);
 
   return (
     <Paper
@@ -118,13 +113,18 @@ export const QwixxScoreSummary: React.FC<QwixxScoreSummaryProps> = ({
         <Box
           sx={{ display: 'flex', gap: { xs: 0.5, sm: 1 }, alignItems: 'center', flexWrap: 'wrap' }}
         >
-          {ROW_COLORS.map((color, i) => (
-            <React.Fragment key={color}>
+          {rows.map((rowDef, i) => (
+            <React.Fragment key={rowDef.id}>
               {i > 0 && <Operator>+</Operator>}
               <QwixxScoreTile
-                label={labels[color]}
-                value={scores[color]}
-                color={palette.piece[color]}
+                label={rowLabel(t, rowDef)}
+                value={scores[rowDef.defaultColor]}
+                // A piece colour would read as "all red cells" where the row has several colours.
+                color={
+                  isMultiColourRow(rowDef)
+                    ? palette.text.secondary
+                    : palette.piece[rowDef.defaultColor]
+                }
                 compact={compact}
               />
             </React.Fragment>

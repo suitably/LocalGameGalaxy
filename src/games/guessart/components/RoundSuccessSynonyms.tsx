@@ -76,7 +76,7 @@ export const RoundSuccessSynonyms: React.FC<RoundSuccessSynonymsProps> = ({
                 }
                 onClick={() => !isAdded && handleAddSynonym(guess)}
                 clickable={!isAdded}
-                sx={{ fontWeight: 600, fontSize: '0.8rem' }}
+                sx={{ fontWeight: 600, fontSize: '0.875rem' }}
               />
             </Tooltip>
           );

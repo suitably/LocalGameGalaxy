@@ -1,8 +1,7 @@
+import { isRecord } from '../../lib/utils/isRecord';
+
 const DRAW_ORDER_KEY = 'guessArtDrawOrder';
 const DRAW_SEQUENCE_KEY = 'guessArtDrawSequence';
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  value != null && typeof value === 'object' && !Array.isArray(value);
 
 const cloneAppState = (appState?: Record<string, unknown>): Record<string, unknown> => ({
   ...(appState || {}),
@@ -16,7 +15,7 @@ const cloneAppState = (appState?: Record<string, unknown>): Record<string, unkno
 });
 
 const normalizeFiles = (files?: unknown): Record<string, unknown> => {
-  if (!files || !isObject(files)) {
+  if (!files || !isRecord(files)) {
     return {};
   }
   return files;
@@ -145,11 +144,11 @@ export const parseSceneData = (data: unknown): ExcalidrawScenePayload => {
 
   try {
     const base = typeof data === 'string' ? JSON.parse(data) : data;
-    if (!isObject(base)) {
+    if (!isRecord(base)) {
       return ensureDrawMetadata({});
     }
     const elements = Array.isArray(base.elements) ? base.elements : [];
-    const appState = isObject(base.appState) ? (base.appState as Record<string, unknown>) : {};
+    const appState = isRecord(base.appState) ? (base.appState as Record<string, unknown>) : {};
     const files = normalizeFiles(base.files);
     return ensureDrawMetadata({ elements, appState, files });
   } catch (error) {

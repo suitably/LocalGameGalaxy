@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { microphoneFailureOf, type MicrophoneFailure } from '../../../modules/audio';
 import { MicrophoneManager } from '../audio/MicrophoneManager';
 import { startSteadyTicker } from '../../../lib/utils/steadyTicker';
 import { createLogger } from '../../../lib/logger';
@@ -25,6 +26,7 @@ interface Options {
  * detection about 30 times a second, sent as dated frames (`logic/pitchFrames.ts`, voiced only,
  * about 3 per message); the microphone is released otherwise to save battery. The ticks come from
  * `startSteadyTicker`, so the pitch keeps flowing while the browser is in the background.
+ * Returns why the microphone did not open (null while it works or is not needed) and a retry.
  */
 export const usePhoneMicStreaming = ({
   isSessionPlaying,
@@ -35,6 +37,8 @@ export const usePhoneMicStreaming = ({
 }: Options) => {
   // Lasts for all songs of this phone, not one per song (see `createPitchSequence`).
   const [nextSeq] = useState(createPitchSequence);
+  const [micFailure, setMicFailure] = useState<MicrophoneFailure | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const lastSendRef = useRef(0);
   const micRef = useRef<MicrophoneManager | null>(null);
   const gainRef = useRef(micGainFactor(micGain));
@@ -78,6 +82,7 @@ export const usePhoneMicStreaming = ({
         log.debug('Microphone started successfully.');
         stopTicker = startSteadyTicker(SEND_INTERVAL_MS, () => tick(next));
       } catch (err) {
+        if (mounted) setMicFailure(microphoneFailureOf(err));
         console.error('[PhoneClientEngine] Failed to start microphone:', err);
       }
     };
@@ -88,6 +93,10 @@ export const usePhoneMicStreaming = ({
       stopTicker?.();
       if (micRef.current === mic) micRef.current = null;
       mic?.stop();
+      setMicFailure(null);
     };
-  }, [isSessionPlaying, sendData, micDeviceId, isSinging, nextSeq]);
+  }, [isSessionPlaying, sendData, micDeviceId, isSinging, nextSeq, attempt]);
+
+  const retryMic = useCallback(() => setAttempt((n) => n + 1), []);
+  return { micFailure, retryMic };
 };

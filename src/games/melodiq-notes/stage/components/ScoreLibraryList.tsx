@@ -1,3 +1,4 @@
+import { companionErrorText } from '../../../../lib/companion/companionErrorText';
 import { Button, Link, Stack } from '@mui/material';
 import BatchIcon from '@mui/icons-material/LibraryAddRounded';
 import { useCallback, useMemo, useState } from 'react';
@@ -89,7 +90,7 @@ function ScoreLibrary({ catalog, reload, search, onPlay, onPlayKaraoke }: ScoreL
       await deleteLibrarySong(entry.song.id);
       reload();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(companionErrorText(t, e));
     }
   };
 

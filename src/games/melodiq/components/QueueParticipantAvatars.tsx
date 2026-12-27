@@ -2,6 +2,8 @@ import React from 'react';
 import { Box } from '@mui/material';
 import type { MelodiqParticipant } from '../types';
 import { PlayerAvatar } from '../../../components/common/PlayerAvatar';
+import { piecePalette } from '../../../lib/themeTokens';
+import { singerColor } from '../logic/singerColor';
 
 interface QueueParticipantAvatarsProps {
   participants: MelodiqParticipant[];
@@ -21,12 +23,12 @@ export const QueueParticipantAvatars: React.FC<QueueParticipantAvatarsProps> = (
       <PlayerAvatar
         key={i}
         name={p.name}
-        color={`hsl(${p.hue || 0}, 80%, 40%)`}
+        color={singerColor(p.hue || 0)}
         size={size}
         sx={{
           fontSize: '0.75rem',
           fontWeight: 'normal',
-          color: 'common.white',
+          color: piecePalette.contrastText,
           border: 2,
           borderColor: 'background.paper',
           ml: overlap === 'stack' && i > 0 ? -1 : 0,

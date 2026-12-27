@@ -126,3 +126,16 @@ export function setTrackerPreference(
     [targetUrl]: enabled,
   };
 }
+
+export type AddTrackerResult = 'added' | 'invalid' | 'duplicate';
+
+/** A tracker is a WebSocket server: `ws://` or `wss://` and a host. */
+export function isValidTrackerUrl(url: string): boolean {
+  // `new URL` also takes `ws:host`, which nobody means
+  if (!/^wss?:\/\/[^/\s]/i.test(url) || /\s/.test(url)) return false;
+  try {
+    return new URL(url).hostname !== '';
+  } catch {
+    return false;
+  }
+}

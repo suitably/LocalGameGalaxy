@@ -2,6 +2,7 @@
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NotifyContext } from '../../../hooks/notifyContextCore';
 import type { StageEngine } from './engine/StageEngine';
 import { useStageInput } from './useStageInput';
 
@@ -22,10 +23,11 @@ interface FakeTrack {
 }
 
 /** Microphone requests that wait until the test answers them, with every track handed out. */
-let requests: { grant: () => void; deny: () => void }[];
+let requests: { grant: () => void; deny: (error?: Error) => void }[];
 let tracks: FakeTrack[];
 
 const engine = { focus: null } as unknown as StageEngine;
+const notify = vi.fn();
 let input: ReturnType<typeof useStageInput>;
 const Probe = ({ onInput }: { onInput: (next: typeof input) => void }) => {
   const next = useStageInput(engine);
@@ -58,13 +60,20 @@ describe('microphone of the stage while it is still starting', () => {
                 tracks.push(track);
                 resolve({ getTracks: () => [track] });
               },
-              deny: () => reject(new Error('denied')),
+              deny: (error = new Error('no device')) => reject(error),
             });
           }),
       },
     });
     root = createRoot(document.createElement('div'));
-    act(() => root.render(<Probe onInput={(next) => (input = next)} />));
+    notify.mockClear();
+    act(() =>
+      root.render(
+        <NotifyContext value={notify}>
+          <Probe onInput={(next) => (input = next)} />
+        </NotifyContext>,
+      ),
+    );
   });
   afterEach(() => {
     act(() => root.unmount());
@@ -119,6 +128,27 @@ describe('microphone of the stage while it is still starting', () => {
     expect(input.micActive).toBe(true);
     await choose('keys');
     expect(states()).toEqual(['ended', 'ended']);
+  });
+
+  it.each([
+    [new DOMException('', 'NotAllowedError'), 'mic_denied'],
+    [new DOMException('', 'NotFoundError'), 'mic_unavailable'],
+  ])('says why it did not start and goes back to automatic input (%s)', async (error, key) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await choose('mic');
+    expect(input.source).toBe('mic');
+    await act(async () => requests[0].deny(error));
+    expect(input.source).toBe('keys');
+    expect(notify).toHaveBeenCalledExactlyOnceWith(`games.melodiq_notes.stage.${key}`, 'warning');
+  });
+
+  it('keeps quiet when it fails after another input was chosen', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await choose('mic');
+    await choose('keys');
+    await act(async () => requests[0].deny());
+    expect(input.source).toBe('keys');
+    expect(notify).not.toHaveBeenCalled();
   });
 
   it('can be chosen again after the permission was denied', async () => {

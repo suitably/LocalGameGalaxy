@@ -1,7 +1,7 @@
 import React from 'react';
-import PestControlRodentIcon from '@mui/icons-material/PestControlRodentRounded';
 import { useTranslation } from 'react-i18next';
 import { PlayerSelectionView } from '../PlayerSelectionView';
+import { RoleHeroIcon } from '../RoleIcon';
 import type { Player, NightAction, RoleDefinition } from '../../logic/types';
 import { isWerewolf } from '../../logic/utils';
 
@@ -24,7 +24,7 @@ export const WhiteWerewolfView: React.FC<RoleViewProps> = ({
   return (
     <PlayerSelectionView
       title={t('games.werewolf.roles.WHITE_WEREWOLF')}
-      icon={<PestControlRodentIcon sx={{ fontSize: 60, color: 'grey.300' }} />}
+      icon={<RoleHeroIcon role="WHITE_WEREWOLF" color="text.secondary" />}
       instruction={instruction || t('games.werewolf.ui.white_werewolf.instruction')}
       // White Werewolf can kill any other werewolf
       players={players.filter(

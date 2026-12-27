@@ -107,6 +107,12 @@ export interface RosterEntry {
   spectator?: boolean;
 }
 
+/** What a device told the host when it asked for the table (`REQUEST_SNAPSHOT`). */
+export interface JoinedDevice {
+  seat?: number;
+  playerId?: string;
+}
+
 /**
  * Whether the host treats a sender as a spectator. With a party roster for the room, only a listed
  * member without the spectator role may play, so a client cannot opt out by leaving the flag off.

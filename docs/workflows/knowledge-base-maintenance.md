@@ -8,7 +8,8 @@ generated:
   at: 2026-10-21T12:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-10-27
+  by: claude-code
+  at: 2026-10-27T00:00:00Z
   method: 'moved verbatim from AGENTS.md §9; checked against docs/ layout and scripts/check-docs-sync.mjs; #593: log fragments checked against scripts/lib/changelog.mjs'
 sources:
   - 'AGENTS.md'
@@ -35,12 +36,20 @@ generated:
   at: 2026-10-18T15:00:00+02:00 # last meaningful content edit
   by: claude-code # tool/agent name, no model ids
 verified:
-  at: 2026-10-18 # last time claims were checked against the code
+  by: claude-code # who checked: tool/agent name, or human:<id> for a person
+  at: 2026-10-18T00:00:00Z # last time claims were checked against the code
   method: 'what you read or ran'
 sources:
   - 'src/… or URL'
 ---
 ```
+
+Shapes follow OKF v0.2 ([spec](../references/external-sources.md#okf)):
+
+- Timestamps are ISO 8601 date-times with a UTC offset. `T00:00:00Z` stands for "that day".
+- `verified` is one `{ by, at }` event written as a mapping, or a list of them for independent checks. Leave the key out when nothing was checked. `human:<id>` marks a person's review; add it only when that person did review the document.
+- `status` is `draft`, `stable` or `deprecated` (a superseded ADR is `deprecated` and names its successor).
+- Local extensions: `verified.method` (the spec allows extra keys), and actors without the `/<version>` part of the spec's `<producer>/<version>`, because model and tool versions stay out of the repository.
 
 Only the root `docs/index.md` carries `okf_version`. Directory `index.md` files have no front matter.
 

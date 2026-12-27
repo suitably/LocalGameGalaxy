@@ -5,6 +5,7 @@ import { useAsyncResource } from '../../../hooks/useAsyncResource';
 import { ensureRoomKey } from '../../../modules/sync/roomKeys';
 import { LocalStoryEngine } from '../logic/engine';
 import { deleteStoryGame } from '../logic/repository';
+import { storyTurnPushes } from '../logic/storyTurnNotify';
 import { DEFAULT_MODIFIER_SETTINGS } from '../logic/modifiers';
 import { isStoredModifiers } from '../logic/persistedModifiers';
 import { useLobbyPlayers } from '../../../modules/player-management';
@@ -94,6 +95,7 @@ export const useStorytellerLobby = () => {
 
   const deleteGame = async (id: string) => {
     await deleteStoryGame(id);
+    storyTurnPushes.forget(id);
     await loadActiveGames();
   };
 

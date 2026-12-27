@@ -1,9 +1,14 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { enqueueDownloadJobs } from './download';
+import { cancelDownloadJob, enqueueDownloadJobs } from './download';
 import { removePartialDownloads } from './downloadTarget';
 import { OUTSIDE_LIBRARY, allowedDownloadJob, allowedSeparatorJob } from './jobFolders';
-import { enqueueSeparatorJobs, checkIsInstalled, recordSeparationFailure } from './separator';
+import {
+  cancelSeparatorJob,
+  checkIsInstalled,
+  enqueueSeparatorJobs,
+  recordSeparationFailure,
+} from './separator';
 import {
   DOWNLOAD_JOBS,
   SEPARATOR_JOBS,
@@ -12,9 +17,11 @@ import {
   loadPersistedJobs,
   persistJobs,
   resumeJob,
+  shownLog,
 } from './jobStore';
 import { getSongCache } from './scanner';
 import { findSongById } from './songIds';
+import { NO_VIDEO_URL, isVideoUrl } from './videoUrl';
 import { resolveSecurePath } from '../../../utils/helpers';
 import type { DownloadJob, SeparatorJob, Song } from '../../../core/types';
 
@@ -77,10 +84,14 @@ export interface SeparatorJobRequest {
   vocalsFile?: string | null;
   txtFile?: string;
   safeName?: string;
-  type?: 'separate' | 'full-sync' | 'install';
+  type?: 'separate' | 'full-sync';
 }
 
-export function addDownloadJobs(requests: DownloadJobRequest[] | DownloadJobRequest): string[] {
+/** `mayInstallTools`: the caller may install programs on the host, here a missing yt-dlp. */
+export function addDownloadJobs(
+  requests: DownloadJobRequest[] | DownloadJobRequest,
+  mayInstallTools = false,
+): string[] {
   const list = Array.isArray(requests) ? requests : [requests];
   const jobs: DownloadJob[] = [];
 
@@ -101,6 +112,7 @@ export function addDownloadJobs(requests: DownloadJobRequest[] | DownloadJobRequ
       autoSeparate,
     } = reqItem;
     if (!artist || !title) continue;
+    if (youtubeUrl && !isVideoUrl(youtubeUrl)) continue;
     const mode = videoMode && ['mp4', 'stream', 'none'].includes(videoMode) ? videoMode : 'none';
     const jobId = crypto.randomBytes(8).toString('hex');
     const job = allowedDownloadJob({
@@ -116,6 +128,7 @@ export function addDownloadJobs(requests: DownloadJobRequest[] | DownloadJobRequ
       audioFile: audioFile || null,
       songId: songId || null,
       autoSeparate: autoSeparate !== false,
+      mayInstallTools,
       status: 'pending',
       progress: 0,
       log: [],
@@ -138,7 +151,7 @@ export function getDownloadJobsList() {
     status: j.status,
     progress: j.progress,
     error: j.error,
-    log: j.log,
+    log: shownLog(j),
   }));
 }
 
@@ -178,7 +191,7 @@ export function getSeparatorJobsList() {
       progress: j.progress,
       error: j.error,
       failure: j.failure,
-      log: j.log,
+      log: shownLog(j),
       safeName: j.safeName,
     };
   });
@@ -193,7 +206,9 @@ export function addSeparatorJobs(requests: SeparatorJobRequest[] | SeparatorJobR
   const jobs: SeparatorJob[] = [];
 
   for (const reqItem of list) {
-    const { songId, type } = reqItem;
+    const { songId } = reqItem;
+    // the request is not checked: an installation has a route of its own, which needs more rights
+    const type = reqItem.type === 'full-sync' ? 'full-sync' : 'separate';
     let { songDir, audioFile, vocalsFile, txtFile, safeName } = reqItem;
 
     if (songId) {
@@ -220,7 +235,7 @@ export function addSeparatorJobs(requests: SeparatorJobRequest[] | SeparatorJobR
     const jobId = crypto.randomBytes(8).toString('hex');
     const job = allowedSeparatorJob({
       jobId,
-      type: type || 'separate',
+      type,
       songId,
       songDir,
       audioFile,
@@ -238,8 +253,10 @@ export function addSeparatorJobs(requests: SeparatorJobRequest[] | SeparatorJobR
   return jobs.map((j) => j.jobId);
 }
 
+/** Removes one job from the list and cancels it (#1527), or removes all finished ones. */
 export function clearDownloadJobs(jobId?: string): void {
   if (jobId) {
+    cancelDownloadJob(jobId);
     DOWNLOAD_JOBS.delete(jobId);
   } else {
     for (const [id, j] of DOWNLOAD_JOBS.entries()) {
@@ -251,8 +268,10 @@ export function clearDownloadJobs(jobId?: string): void {
   persistJobs();
 }
 
+/** Like `clearDownloadJobs`, for separations, AI syncs and the installation. */
 export function clearSeparatorJobs(jobId?: string): void {
   if (jobId) {
+    cancelSeparatorJob(jobId);
     SEPARATOR_JOBS.delete(jobId);
   } else {
     for (const [id, j] of SEPARATOR_JOBS.entries()) {
@@ -276,6 +295,7 @@ export function restoreJobQueues(): { download: number; separator: number } {
     .filter((j) => !DOWNLOAD_JOBS.has(j.jobId))
     .map((j) => {
       if (isFinished(j)) return j;
+      if (j.youtubeUrl && !isVideoUrl(j.youtubeUrl)) return endedJob(j, NO_VIDEO_URL);
       const allowed = allowedDownloadJob(j);
       if (!allowed) return endedJob(j, OUTSIDE_LIBRARY);
       const job = resumeJob(allowed);

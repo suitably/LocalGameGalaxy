@@ -14,6 +14,8 @@ export type StackDisplay = 'pile' | 'fan';
 /** A pile deck that records how it is shown (`types.ts` is at its line limit). */
 export interface StackDeck extends DeckWidget {
   stackDisplay?: StackDisplay;
+  /** Made by stacking cards in play: it dissolves again when fewer than two cards are left. */
+  adHoc?: boolean;
 }
 
 export type StackAction = Extract<TabletopAction, { type: 'STACK_CARDS' | 'SET_STACK_DISPLAY' }>;
@@ -57,6 +59,7 @@ export function stackReducer(state: TabletopGameState, action: StackAction): Tab
         frontContent: target.frontContent,
         backContent: target.backContent,
         stackDisplay: 'pile',
+        adHoc: true,
       };
       widgets[id] = deck;
       placeCardInDeck(widgets, deck, target, targetId);

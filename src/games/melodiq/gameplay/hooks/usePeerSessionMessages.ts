@@ -40,8 +40,11 @@ interface UsePeerSessionMessagesProps {
   onExit: () => void;
   audioRef: RefObject<HTMLAudioElement | null>;
   vocalsRef?: RefObject<HTMLAudioElement | null>;
-  videoRef: RefObject<HTMLVideoElement | null>;
+  /** Moves the video to a song position. */
+  seekVideo: (songTimeSec: number) => void;
   activeSessionOverride?: MelodiqParticipant[] | null;
+  /** Where a restart begins: the song's `#START`. */
+  startSec: number;
 }
 
 export function usePeerSessionMessages(props: UsePeerSessionMessagesProps) {
@@ -69,7 +72,8 @@ export function usePeerSessionMessages(props: UsePeerSessionMessagesProps) {
 
   const handleCommand = (msg: RemoteCommandEvent) => {
     const peerId = msg.from;
-    const { audioRef, vocalsRef, videoRef, onExit, activeSessionOverride } = propsRef.current;
+    const { audioRef, vocalsRef, seekVideo, onExit, activeSessionOverride, startSec } =
+      propsRef.current;
     log.debug(`Remote command from ${peerId}:`, msg.command);
     switch (msg.command) {
       case 'UPDATE_PROFILE': {
@@ -84,9 +88,9 @@ export function usePeerSessionMessages(props: UsePeerSessionMessagesProps) {
       }
       case 'restart':
         if (audioRef.current) {
-          audioRef.current.currentTime = 0;
-          if (vocalsRef?.current) vocalsRef.current.currentTime = 0;
-          if (videoRef.current) videoRef.current.currentTime = 0;
+          audioRef.current.currentTime = startSec;
+          if (vocalsRef?.current) vocalsRef.current.currentTime = startSec;
+          seekVideo(startSec);
         }
         break;
       // 'next' is handled once by the host's playback (useHostPlaybackCommands: score, then the

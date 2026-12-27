@@ -53,7 +53,7 @@ export const SharePlayerLinksDialog: React.FC<SharePlayerLinksDialogProps> = ({
     open,
     onClose,
     t('guessart.shareLinksTitle'),
-    `GuessArt - "${game?.name || 'Spiel'}"`,
+    `GuessArt - "${game?.name || t('guessart.untitled')}"`,
   );
   if (!sharedProps) return null;
 

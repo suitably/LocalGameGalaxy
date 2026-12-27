@@ -2,7 +2,7 @@
  * Floating action bar for multi-selected widgets [ID: GAME-TABLETOP-SELECTION-BAR]
  */
 import React from 'react';
-import { alpha, Paper, Chip, IconButton, Tooltip, Divider } from '@mui/material';
+import { Paper, Chip, IconButton, Tooltip, Divider } from '@mui/material';
 import ZoomInIcon from '@mui/icons-material/ZoomInRounded';
 import ZoomOutIcon from '@mui/icons-material/ZoomOutRounded';
 import RestartAltIcon from '@mui/icons-material/RestartAltRounded';
@@ -57,8 +57,9 @@ export const SelectionFloatingBar: React.FC<SelectionFloatingBarProps> = ({
         width: 'fit-content',
         borderRadius: 5,
         bgcolor: 'background.paper',
-        border: '1px solid',
-        borderColor: 'primary.main',
+        // Accent ring like the focus ring, no glow (DESIGN.md §1, §2.2).
+        border: '2px solid',
+        borderColor: 'secondary.main',
         px: 1.5,
         py: 0.5,
         display: 'flex',
@@ -68,7 +69,6 @@ export const SelectionFloatingBar: React.FC<SelectionFloatingBarProps> = ({
         justifyContent: 'center',
         maxWidth: 'calc(100% - 24px)',
         zIndex: 1100,
-        boxShadow: (theme) => `0 8px 32px ${alpha(theme.palette.secondary.main, 0.25)}`,
       }}
     >
       <Chip

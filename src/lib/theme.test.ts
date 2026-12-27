@@ -25,3 +25,9 @@ describe('dialog theme defaults', () => {
     });
   });
 });
+
+describe('depth', () => {
+  it('keeps cards and papers flat by default (DESIGN.md §5)', () => {
+    expect(baseTheme.components?.MuiPaper?.defaultProps?.elevation).toBe(0);
+  });
+});

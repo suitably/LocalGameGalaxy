@@ -74,15 +74,19 @@ export function dropMovesForCell(history: SudokuMove[], row: number, col: number
 
 export function applyUndo(grid: SudokuGridData, move: SudokuMove): SudokuGridData {
   return grid.map((r, rIdx) =>
-    r.map((c, cIdx) =>
-      rIdx === move.row && cIdx === move.col
-        ? {
-            ...c,
-            value: move.prevValue,
-            notes: move.prevNotes,
-            isError: isWrongDigit(move.prevValue, c.solution),
-          }
-        : c,
-    ),
+    r.map((c, cIdx) => {
+      if (rIdx === move.row && cIdx === move.col) {
+        return {
+          ...c,
+          value: move.prevValue,
+          notes: move.prevNotes,
+          isError: isWrongDigit(move.prevValue, c.solution),
+        };
+      }
+      const cleared = move.clearedPeers?.some((p) => p.row === rIdx && p.col === cIdx);
+      // A cell solved in the meantime (by a hint) gets no notes back.
+      if (!cleared || (c.value !== 0 && c.value === c.solution)) return c;
+      return { ...c, notes: [...c.notes, move.newValue].sort((a, b) => a - b) };
+    }),
   );
 }

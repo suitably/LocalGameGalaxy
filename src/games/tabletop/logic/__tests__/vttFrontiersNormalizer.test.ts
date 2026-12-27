@@ -511,24 +511,39 @@ describe('VirtualTabletop / Frontiers Normalization', () => {
     expect(normalized.harbor1.type).toBe('card');
   });
 
-  it('normalizes Frontiers Development pile as face-down with back image and Resource piles as face-up', () => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const fs = require('fs');
-    const frontiersPath = '/home/deck/Projects/virtualtabletop/library/games/Frontiers/0.json';
-    if (fs.existsSync(frontiersPath)) {
-      const data = JSON.parse(fs.readFileSync(frontiersPath, 'utf8'));
-      const norm = normalizePcioWidgets(data.widgets || data);
-      const devPile = norm.yjto as DeckWidget;
-      const woodPile = norm.f1uy as DeckWidget;
+  it('normalizes a draw pile as face-down with its back image and a resource pile as face-up', () => {
+    // Hand-made: two decks with a back and a front template, one pile each.
+    const faces = (back: string, front: string) => [
+      { objects: [{ type: 'image', value: back, width: 60, height: 90 }] },
+      { objects: [{ type: 'image', value: front, width: 60, height: 90 }] },
+    ];
+    const rawWidgets: Record<string, Record<string, unknown>> = {
+      developments: {
+        id: 'developments',
+        type: 'deck',
+        faceTemplates: faces('/assets/dev-back', '/assets/dev-front'),
+      },
+      wood: {
+        id: 'wood',
+        type: 'deck',
+        cardDefaults: { activeFace: 1 },
+        faceTemplates: faces('/assets/wood-back', '/assets/wood-front'),
+      },
+      devPile: { id: 'devPile', type: 'pile', x: 0, y: 0 },
+      dev1: { id: 'dev1', type: 'card', deck: 'developments', parent: 'devPile' },
+      woodPile: { id: 'woodPile', type: 'pile', x: 100, y: 0 },
+      wood1: { id: 'wood1', type: 'card', deck: 'wood', parent: 'woodPile' },
+    };
 
-      expect(devPile).toBeDefined();
-      expect(devPile.faceUp).toBe(false);
-      expect(devPile.activeFace).toBe(0);
-      expect(devPile.backContent.value).toBe('/assets/-376157308_4525');
+    const normalized = normalizePcioWidgets(rawWidgets);
+    const devPile = normalized.devPile as DeckWidget;
+    const woodPile = normalized.woodPile as DeckWidget;
 
-      expect(woodPile).toBeDefined();
-      expect(woodPile.faceUp).toBe(true);
-      expect(woodPile.activeFace).toBe(1);
-    }
+    expect(devPile.faceUp).toBe(false);
+    expect(devPile.activeFace).toBe(0);
+    expect(devPile.backContent.value).toBe('/assets/dev-back');
+
+    expect(woodPile.faceUp).toBe(true);
+    expect(woodPile.activeFace).toBe(1);
   });
 });

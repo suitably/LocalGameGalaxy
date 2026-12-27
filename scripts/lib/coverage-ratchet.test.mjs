@@ -42,7 +42,12 @@ test('compareCoverage passes increases', () => {
     { 'src/a/logic/x.ts': { total: 50, pct: 95 } },
     { 'src/a/logic/x.ts': 80 },
   );
-  assert.deepEqual(r, { dropped: [], weakNew: [], missing: [] });
+  assert.deepEqual(r, {
+    dropped: [],
+    raised: [{ file: 'src/a/logic/x.ts', baseline: 80, current: 95 }],
+    weakNew: [],
+    missing: [],
+  });
 });
 
 test('compareCoverage flags new files of >= 30 lines below 60 %, not small or well-covered ones', () => {
@@ -74,4 +79,24 @@ test('buildBaseline writes sorted file -> percent', () => {
     }),
     { 'src/a/logic/a.ts': 90, 'src/b/logic/b.ts': 10 },
   );
+});
+
+test('buildBaseline never lowers a floor on its own, drops gone files and adds new ones', () => {
+  const current = {
+    'src/a/logic/dropped.ts': { total: 100, pct: 88 },
+    'src/a/logic/raised.ts': { total: 100, pct: 95 },
+    'src/a/logic/new.ts': { total: 100, pct: 70 },
+  };
+  const baseline = {
+    'src/a/logic/dropped.ts': 90,
+    'src/a/logic/raised.ts': 90,
+    'src/a/logic/gone.ts': 95,
+  };
+  assert.deepEqual(buildBaseline(current, baseline), {
+    'src/a/logic/dropped.ts': 90,
+    'src/a/logic/new.ts': 70,
+    'src/a/logic/raised.ts': 95,
+  });
+  const allowed = new Set(['src/a/logic/dropped.ts']);
+  assert.equal(buildBaseline(current, baseline, allowed)['src/a/logic/dropped.ts'], 88);
 });

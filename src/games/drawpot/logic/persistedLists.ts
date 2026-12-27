@@ -1,7 +1,5 @@
 import type { HostedPot, PotHistory } from './localStore';
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
+import { isRecord } from '../../../lib/utils/isRecord';
 
 const isHostedPot = (p: unknown): p is HostedPot => isRecord(p) && typeof p.id === 'string';
 const isPotHistory = (h: unknown): h is PotHistory => isRecord(h) && typeof h.potId === 'string';

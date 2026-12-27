@@ -1,7 +1,9 @@
 {
+  "src/components/feedback/useFeedbackReport.ts": 1,
   "src/games/melodiq-notes/MelodiqNotesGame.tsx": 1,
   "src/games/melodiq-notes/stage/useImmersive.ts": 1,
   "src/games/melodiq/gameplay/hooks/useStageLayout.ts": 2,
   "src/games/melodiq/gameplay/lyrics/useSongLyricsFit.ts": 1,
-  "src/games/melodiq/gameplay/LyricsDisplay.tsx": 1
+  "src/games/melodiq/gameplay/LyricsDisplay.tsx": 1,
+  "src/lib/push/siteWebPush.ts": 1
 }

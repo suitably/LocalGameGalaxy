@@ -4,11 +4,12 @@ import {
   decodeTvChunk,
   encodeTvChunk,
   localMediaOf,
+  parseTvMediaEnd,
+  parseTvMediaManifest,
   TV_ACK_EVERY,
   TV_CHUNK_BYTES,
   TvMediaAssembler,
   TvMediaSender,
-  withAbsoluteMediaUrls,
   type TvMediaMessage,
   type TvMediaSenderOptions,
 } from './tvMediaTransfer';
@@ -46,6 +47,40 @@ function connect(options?: TvMediaSenderOptions) {
   return { sender, assembler, post, chunks, types };
 }
 
+describe('parseTvMediaManifest', () => {
+  const file = { fields: ['audio', 'originalAudio'], name: 'a.mp3', type: 'audio/mpeg' };
+
+  it('reads what the host sends', () => {
+    const manifest = { transferId: 3, songId: 's', files: [file, { ...file, type: '' }] };
+    expect(parseTvMediaManifest(JSON.parse(JSON.stringify(manifest)))).toEqual(manifest);
+  });
+
+  it('skips fields of a newer host but keeps the position of every file', () => {
+    const files = [{ ...file, fields: ['lyrics'] }, file];
+    expect(parseTvMediaManifest({ transferId: 3, songId: 's', files })?.files).toEqual([
+      { ...file, fields: [] },
+      file,
+    ]);
+  });
+
+  it.each([
+    ['nothing', undefined],
+    ['no files', { transferId: 3, songId: 's' }],
+    ['a text as transfer id', { transferId: '3', songId: 's', files: [] }],
+    ['no song', { transferId: 3, files: [] }],
+    ['a broken file', { transferId: 3, songId: 's', files: [file, null] }],
+    ['a file without fields', { transferId: 3, songId: 's', files: [{ name: 'a', type: '' }] }],
+  ])('refuses a manifest with %s', (_name, payload) => {
+    expect(parseTvMediaManifest(payload)).toBeNull();
+  });
+
+  it('reads the id of a finished transfer only as a number', () => {
+    expect(parseTvMediaEnd({ transferId: 3 })).toBe(3);
+    expect(parseTvMediaEnd({ transferId: '3' })).toBeNull();
+    expect(parseTvMediaEnd(null)).toBeNull();
+  });
+});
+
 describe('localMediaOf', () => {
   it('finds handles and Blobs, ignores URLs', () => {
     const handle = handleFor(new File(['a'], 'a.mp3'));
@@ -65,30 +100,6 @@ describe('localMediaOf', () => {
 
   it('skips a handle that JSON already flattened', () => {
     expect(localMediaOf({ audio: {} as unknown as Song['audio'] })).toEqual([]);
-  });
-});
-
-describe('withAbsoluteMediaUrls', () => {
-  const helper = 'https://helper.example.com';
-
-  it('resolves media paths with the token', () => {
-    const song = withAbsoluteMediaUrls({ audio: '/media?path=a.mp3' }, helper, 't k');
-    expect(song.audio).toBe(`${helper}/media?path=a.mp3&token=t%20k`);
-  });
-
-  it('adds no token without one', () => {
-    expect(withAbsoluteMediaUrls({ audio: '/media/a.mp3' }, helper, '').audio).toBe(
-      `${helper}/media/a.mp3`,
-    );
-  });
-
-  it('keeps absolute URLs and relative file names', () => {
-    const song = withAbsoluteMediaUrls(
-      { audio: 'https://cdn.example.com/a.mp3', video: 'clip.mp4' },
-      helper,
-      'x',
-    );
-    expect(song).toEqual({ audio: 'https://cdn.example.com/a.mp3', video: 'clip.mp4' });
   });
 });
 

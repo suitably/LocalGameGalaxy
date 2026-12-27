@@ -25,7 +25,12 @@ vi.mock('../../lib/appUpdate', () => ({
     return () => {};
   },
 }));
-vi.mock('../party/hooks/useOpenPartyRoom', () => ({ useOpenPartyRoom: () => page.room }));
+vi.mock('../party/hooks/useOpenPartyRoom', () => ({
+  watchOpenPartyRoom: (listener: (room: typeof page.room) => void) => {
+    listener(page.room);
+    return () => {};
+  },
+}));
 
 let root: Root;
 let go: NavigateFunction;

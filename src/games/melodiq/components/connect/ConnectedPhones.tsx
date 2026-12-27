@@ -7,6 +7,8 @@ import { useWebRTC } from '../../audio/webRTCContextCore';
 import { useClientRoles } from '../../hooks/useClientRoles';
 import { connectionRoster } from '../../logic/connectionRoster';
 import type { ClientRole } from '../../types';
+import { piecePalette } from '../../../../lib/themeTokens';
+import { singerColor } from '../../logic/singerColor';
 
 const ROLES: ClientRole[] = ['admin', 'queue_manager', 'queue_contributor', 'guest'];
 
@@ -32,7 +34,13 @@ export const ConnectedPhones: React.FC<{ room: string }> = ({ room }) => {
           >
             <Chip
               avatar={
-                <Avatar sx={{ bgcolor: hue === undefined ? undefined : `hsl(${hue}, 100%, 50%)` }}>
+                <Avatar
+                  sx={
+                    hue === undefined
+                      ? undefined
+                      : { bgcolor: singerColor(hue), color: piecePalette.contrastText }
+                  }
+                >
                   {initialOf(name)}
                 </Avatar>
               }

@@ -9,7 +9,8 @@ generated:
   at: 2026-11-08T22:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-11-08
+  by: claude-code
+  at: 2026-11-08T00:00:00Z
   method: 'Read src/games/tabletop/logic/{types.ts,routines.ts,tabletopReducer.ts,syncProtocol.ts,ttsParser.ts,ttsTypes.ts}, hooks/useTabletopSync.ts, cloudflare/worker.ts; research brief in docs/reports/2026-11-08-melodiq-notes-and-tabletop-analysis.md §3'
 sources:
   - 'src/games/tabletop/logic/types.ts'

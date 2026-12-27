@@ -2,8 +2,9 @@ import { useEffect, useRef, useCallback } from 'react';
 import { type PlayerRuntime } from './PlayerRuntime';
 import { type PitchResult } from '../../audio/MicrophoneManager';
 import { type RatingType } from '../ScoreDisplay';
-import { activeNoteIndex, isRapNote, liveScore, totalScore } from '../logic/noteScoring';
+import { liveScore, totalScore } from '../logic/noteScoring';
 import { matchPitch, sungBeat } from '../logic/pitchMatch';
+import { botNoteAt, isBot, singerLatencyMs } from '../logic/singerTiming';
 import {
   addNotePoints,
   isRewind,
@@ -90,27 +91,17 @@ export function useScoringEngine({
           note: devOverride,
           volume: 1.0,
         };
-      } else if (player.config.deviceId === 'BOT') {
+      } else if (isBot(player.config)) {
         if (audioRef.current && isPlayingRef.current && parsedSong) {
-          const latency = player.config.latency || 0;
-          const currentBeat =
-            (audioRef.current.currentTime * 1000 - latency - (parsedSong.gap || 0)) / beatDuration;
-
-          const tIdx = player.trackIndex;
-          const notesSource = notesOfTrack(parsedSong, tIdx);
-
-          if (notesSource) {
-            const activeNote = notesSource[activeNoteIndex(notesSource, currentBeat)];
-
-            if (activeNote) {
-              // a rap note's pitch means nothing (often 0, which reads as silence)
-              const note = isRapNote(activeNote) ? 60 : activeNote.pitch;
-              pitch = {
-                frequency: 440 * Math.pow(2, (note - 69) / 12),
-                note,
-                volume: 0.8,
-              };
-            }
+          const beat = sungBeat({
+            songTimeMs: audioRef.current.currentTime * 1000,
+            latencyMs: singerLatencyMs(player.config, micLatency),
+            gapMs: parsedSong.gap || 0,
+            beatDurationMs: beatDuration,
+          });
+          const note = botNoteAt(notesOfTrack(parsedSong, player.trackIndex), beat);
+          if (note !== null) {
+            pitch = { frequency: 440 * Math.pow(2, (note - 69) / 12), note, volume: 0.8 };
           }
         }
       } else {
@@ -130,7 +121,7 @@ export function useScoringEngine({
         // A phone's pitch is dated (`ageMs`): score it on the note due when it was sung
         const currentBeat = sungBeat({
           songTimeMs: audioRef.current.currentTime * 1000,
-          latencyMs: (player.config.latency || 0) + micLatency,
+          latencyMs: singerLatencyMs(player.config, micLatency),
           ageMs: pitch.ageMs,
           gapMs: parsedSong.gap || 0,
           beatDurationMs: beatDuration,
@@ -229,7 +220,7 @@ export function useScoringEngine({
       if (!parsedSong) return;
       const beat = sungBeat({
         songTimeMs: songTimeSec * 1000,
-        latencyMs: (player.config.latency || 0) + micLatency,
+        latencyMs: singerLatencyMs(player.config, micLatency),
         gapMs: parsedSong.gap || 0,
         beatDurationMs: 60000 / ((parsedSong.bpm || 120) * ULTRASTAR_BEAT_DIVISOR),
       });

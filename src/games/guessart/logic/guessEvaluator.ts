@@ -1,9 +1,11 @@
 import { generateVariants, levenshtein, normalize, normalizeTokens } from './lingo';
 import type { WordTranslationEntry } from './types';
 
+const withoutSpaces = (value: string): string => value.replace(/\s+/g, '');
+
 const isAnagram = (a: string, b: string): boolean => {
-  const cleanA = a.replace(/\s+/g, '');
-  const cleanB = b.replace(/\s+/g, '');
+  const cleanA = withoutSpaces(a);
+  const cleanB = withoutSpaces(b);
   if (cleanA.length !== cleanB.length || cleanA.length === 0) {
     return false;
   }
@@ -116,6 +118,11 @@ export const evaluateGuess = (
   const { exactCandidates, fuzzyCandidates } = buildCandidateSets(translations, fallbackWord);
   if (exactCandidates.has(normalizedGuess)) {
     return true;
+  }
+  // "icecream" is "Ice Cream", "tshirt" is "T-Shirt": the hint slots give the gaps away anyway.
+  const joinedGuess = withoutSpaces(normalizedGuess);
+  for (const candidate of exactCandidates.keys()) {
+    if (withoutSpaces(candidate) === joinedGuess) return true;
   }
   if (options?.exactOnly) {
     return false;

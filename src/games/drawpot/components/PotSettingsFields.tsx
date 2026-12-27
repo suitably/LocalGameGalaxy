@@ -2,13 +2,13 @@
  * Draw pot settings: mode, removal, draws per person, visibility [ID: DRAWPOT-SETTINGS-FIELDS]
  */
 import React from 'react';
+import { DrawLimitField } from './DrawLimitField';
 import {
   Box,
   Card,
   FormControlLabel,
   Stack,
   Switch,
-  TextField,
   ToggleButton,
   ToggleButtonGroup,
   Typography,
@@ -76,18 +76,7 @@ export const PotSettingsFields: React.FC<{ form: CreatePotForm }> = ({ form }) =
             />
             {form.multiDraw && (
               <Stack direction="row" spacing={2} alignItems="center" pl={7}>
-                <TextField
-                  type="number"
-                  size="small"
-                  label={t('drawpot.settings.maxDraws')}
-                  value={form.maxDraws ?? ''}
-                  disabled={form.maxDraws === null}
-                  onChange={(e) =>
-                    form.setMaxDraws(Math.max(1, Math.min(500, Number(e.target.value) || 1)))
-                  }
-                  slotProps={{ htmlInput: { min: 1, max: 500 } }}
-                  sx={{ width: 140 }}
-                />
+                <DrawLimitField value={form.maxDraws} onChange={form.setMaxDraws} />
                 <FormControlLabel
                   control={
                     <Switch

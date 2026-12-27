@@ -98,7 +98,10 @@ export function applyPlayerChange<T extends SeatedPlayer>(
   return same ? players : next;
 }
 
-/** Sharing a player's link: the seat becomes an open invitation and the player counts as remote. */
+/**
+ * Sharing a player's link: the seat becomes an open invitation and the player counts as remote.
+ * The push subscription belongs to the device that gives the seat away, so it does not stay.
+ */
 export function invitePlayer<T extends SeatedPlayer>(
   players: T[],
   playerId: string,
@@ -107,7 +110,12 @@ export function invitePlayer<T extends SeatedPlayer>(
   return updateSeat(players, playerId, (p) =>
     p.seat && !p.seat.deviceId
       ? p // already invited — keep the original time so repeated shares change nothing
-      : { ...p, isRemote: true, seat: { deviceId: null, invitedAt: now, updatedAt: now } },
+      : {
+          ...p,
+          isRemote: true,
+          webPush: undefined,
+          seat: { deviceId: null, invitedAt: now, updatedAt: now },
+        },
   );
 }
 
@@ -124,6 +132,7 @@ export function takeSeat<T extends SeatedPlayer>(
 ): T[] {
   return updateSeat(players, playerId, (p) => ({
     ...p,
+    webPush: undefined, // the previous device's, if this one has none
     ...options.channels,
     isRemote: options.remote,
     seat: {
@@ -148,6 +157,8 @@ const pickChannels = (from: PlayerChannels): PlayerChannels => ({
  * Merges an incoming player list into the stored one. Other fields come from `incoming`; the
  * seat (with its channels) comes from whichever side changed it last. On a tie, channels of a
  * player seated on this device stay as stored — this device is the authority for them.
+ * `webPush` is taken over as it is: a missing one (JSON drops it) means the device has none, and
+ * keeping the old one would send this player's turns to another device (#1784).
  */
 export function mergeSeatedPlayers<T extends SeatedPlayer>(
   incoming: T[],
@@ -162,7 +173,7 @@ export function mergeSeatedPlayers<T extends SeatedPlayer>(
     if (exTime > inTime) {
       return { ...exP, ...inP, ...pickChannels(exP), isRemote: exP.isRemote, seat: exP.seat };
     }
-    if (inTime > exTime) return { ...exP, ...inP };
+    if (inTime > exTime) return { ...exP, ...inP, webPush: inP.webPush };
     const keepMine = exP.seat?.deviceId === deviceId;
     const channels = keepMine
       ? pickChannels(exP)
@@ -170,6 +181,7 @@ export function mergeSeatedPlayers<T extends SeatedPlayer>(
           ntfyTopic: inP.ntfyTopic || exP.ntfyTopic,
           relayUrl: inP.relayUrl || exP.relayUrl,
           notificationMethod: inP.notificationMethod || exP.notificationMethod,
+          webPush: inP.webPush,
         };
     return { ...exP, ...inP, ...channels };
   });
@@ -179,7 +191,14 @@ export function mergeSeatedPlayers<T extends SeatedPlayer>(
 export function seatsDiffer(a: SeatedPlayer[], b: SeatedPlayer[]): boolean {
   const key = (list: SeatedPlayer[]) =>
     JSON.stringify(
-      list.map((p) => [p.id, p.seat ?? null, p.ntfyTopic, p.relayUrl, p.notificationMethod]),
+      list.map((p) => [
+        p.id,
+        p.seat ?? null,
+        p.ntfyTopic,
+        p.relayUrl,
+        p.notificationMethod,
+        p.webPush?.endpoint,
+      ]),
     );
   return key(a) !== key(b);
 }
@@ -275,7 +294,8 @@ export function mergeSeatsInto<T extends SeatedPlayer>(
   return existing.map((exP) => {
     const inP = incoming.find((p) => p.id === exP.id);
     if (!inP) return exP;
-    const merged = mergeSeatedPlayers([{ ...exP, ...inP } as T], [exP], deviceId)[0];
+    const incomingPlayer = { ...exP, ...inP, webPush: inP.webPush } as T;
+    const merged = mergeSeatedPlayers([incomingPlayer], [exP], deviceId)[0];
     // Only the seat-owned fields may change here.
     return {
       ...exP,
@@ -284,6 +304,7 @@ export function mergeSeatsInto<T extends SeatedPlayer>(
       ntfyTopic: merged.ntfyTopic,
       relayUrl: merged.relayUrl,
       notificationMethod: merged.notificationMethod,
+      webPush: merged.webPush,
     };
   });
 }

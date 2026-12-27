@@ -1,4 +1,5 @@
 ---
+type: Issue Specification
 title: '[Feature][Tabletop] Dynamic Schema-Driven Smartphone Controller & Flick-to-TV Gesture'
 labels: ['tabletop', 'mobile', 'controller', 'touch', 'gestures', 'feature', 'priority:high']
 assignees: []

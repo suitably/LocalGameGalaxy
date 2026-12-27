@@ -1,4 +1,4 @@
-import type SimplePeer from 'simple-peer';
+import type { SignalData } from '@thaunknown/simple-peer/lite.js';
 
 /**
  * Messages the WebRTC host and phone send each other on the tracker channel and the data
@@ -34,7 +34,7 @@ export interface IdentifyMessage {
 /** SDP/ICE signal for one connection attempt, carried over the tracker channel. */
 export interface WrappedSignal {
   connectionId: string;
-  signal: SimplePeer.SignalData;
+  signal: SignalData;
 }
 
 /** The profile a phone announces about itself. */
@@ -74,7 +74,7 @@ export const identifyMessage = (
   connectionId,
 });
 
-export const wrapSignal = (connectionId: string, signal: SimplePeer.SignalData): WrappedSignal => ({
+export const wrapSignal = (connectionId: string, signal: SignalData): WrappedSignal => ({
   connectionId,
   signal,
 });

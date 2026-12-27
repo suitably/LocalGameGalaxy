@@ -1,6 +1,30 @@
 import { DEFAULT_ROLES } from '../defaultRoles';
-import { isWerewolfRole } from '../utils';
+import type { Player, Role, RoleDefinition } from '../types';
+import { isWerewolf, isWerewolfRole } from '../utils';
 import type { NightActionOf, NightDraft, NightHandler } from './types';
+
+/** Living Dorfmatratzen who sleep at this player's place: they share the host's fate. */
+const guestsOf = (hostId: string, players: Player[]): string[] =>
+  players
+    .filter((p) => p.role === 'DORFMATRATZE' && p.powerState.sleepingAt === hostId && p.isAlive)
+    .map((p) => p.id);
+
+/**
+ * Whether the attacker finds a guest of `hostId` in its own bed: the Ripper, or the White Werewolf
+ * who hunts as the last of the pack. Otherwise a game with only one of them and the Dorfmatratze
+ * left never ends.
+ */
+const isInKillersBed = (
+  hostId: string,
+  attacker: Role,
+  players: Player[],
+  allRoles: RoleDefinition[],
+): boolean => {
+  const hostRole = players.find((p) => p.id === hostId)?.role;
+  if (attacker === 'RIPPER') return hostRole === 'RIPPER';
+  if (attacker !== 'WEREWOLF' || hostRole !== 'WHITE_WEREWOLF') return false;
+  return players.every((p) => p.id === hostId || !p.isAlive || !isWerewolf(p, allRoles));
+};
 
 type Handler<K extends NightActionOf['type']> = NightHandler<NightActionOf<K>>;
 
@@ -25,17 +49,19 @@ export const handleKill: Handler<'KILL'> = (draft, nightAction, role, state) => 
 
   // Dorfmatratze Survival Check
   // If Dorfmatratze is not home (has sleepingAt set to someone else) AND is the target
+  const allRoles = [...DEFAULT_ROLES, ...state.customRoles];
+  const hostId = targetPlayer?.powerState.sleepingAt;
   if (
     targetPlayer?.role === 'DORFMATRATZE' &&
-    targetPlayer.powerState.sleepingAt &&
-    targetPlayer.powerState.sleepingAt !== targetPlayer.id
+    hostId &&
+    hostId !== targetPlayer.id &&
+    !isInKillersBed(hostId, role, state.players, allRoles)
   ) {
     // She is not home, so she survives
     return;
   }
 
   // Wise Elder Survival Check
-  const allRoles = [...DEFAULT_ROLES, ...state.customRoles];
   if (
     targetPlayer?.role === 'WISE' &&
     targetPlayer.powerState.canSurviveWerewolf &&
@@ -64,13 +90,16 @@ export const handleKill: Handler<'KILL'> = (draft, nightAction, role, state) => 
     if (!draft.nightActionLog.includes(matratze.id)) {
       draft.nightActionLog.push(matratze.id);
       // Mark Matratze as dead soon too
+      if (role === 'WITCH') return;
       draft.players = draft.players.map((p) =>
         p.id === matratze.id ? { ...p, powerState: { ...p.powerState, isDeadSoon: true } } : p,
       );
     }
   });
 
-  // Mark as dead soon for witch to see
+  // Mark as dead soon for the witch to see. Her own poison is not: she could undo it with the other
+  // potion, or be offered its target instead of the wolves' victim.
+  if (role === 'WITCH') return;
   draft.players = draft.players.map((p) =>
     p.id === nightAction.targetId ? { ...p, powerState: { ...p.powerState, isDeadSoon: true } } : p,
   );
@@ -81,18 +110,20 @@ export const handleInfect: Handler<'INFECT'> = (draft, nightAction, _role, state
   const infectedTargetId = nightAction.targetId;
 
   // Identify collateral victims who were supposed to die with this target (e.g. Dorfmatratze)
-  const collateralVictimIds = state.players
-    .filter(
-      (p) => p.role === 'DORFMATRATZE' && p.powerState.sleepingAt === infectedTargetId && p.isAlive,
-    )
-    .map((p) => p.id);
+  const collateralVictimIds = guestsOf(infectedTargetId, state.players);
 
   draft.players = draft.players.map((p) => {
     if (p.id === infectedTargetId) {
+      // Uses are counted by position in the old role's abilities; they mean nothing in the new one
       return {
         ...p,
         role: 'WEREWOLF',
-        powerState: { ...p.powerState, isInfected: true, isDeadSoon: false },
+        powerState: {
+          ...p.powerState,
+          abilityUses: undefined,
+          isInfected: true,
+          isDeadSoon: false,
+        },
       };
     }
     if (collateralVictimIds.includes(p.id)) {
@@ -109,15 +140,15 @@ export const handleInfect: Handler<'INFECT'> = (draft, nightAction, _role, state
   draft.nightActionLog = draft.nightActionLog.filter((id) => !victimsToRemove.includes(id));
 };
 
-export const handleHeal: Handler<'HEAL'> = (draft, nightAction, role) => {
+export const handleHeal: Handler<'HEAL'> = (draft, nightAction, role, state) => {
   if (role === 'WITCH') spendWitchPotion(draft, 'hasHealPotion');
+  // Whoever sleeps there was only dying because of the attack on the host
+  const saved = [nightAction.targetId, ...guestsOf(nightAction.targetId, state.players)];
   draft.players = draft.players.map((p) =>
-    p.id === nightAction.targetId
-      ? { ...p, powerState: { ...p.powerState, isDeadSoon: false } }
-      : p,
+    saved.includes(p.id) ? { ...p, powerState: { ...p.powerState, isDeadSoon: false } } : p,
   );
   // Remove from log if it was there
-  draft.nightActionLog = draft.nightActionLog.filter((id) => id !== nightAction.targetId);
+  draft.nightActionLog = draft.nightActionLog.filter((id) => !saved.includes(id));
 };
 
 export const handleBurn: Handler<'BURN'> = (draft, _action, _role, state) => {

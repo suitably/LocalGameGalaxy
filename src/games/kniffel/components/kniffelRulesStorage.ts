@@ -5,5 +5,6 @@ import type { KniffelRules } from '../logic/types';
 export const loadKniffelRoomRules = (): KniffelRules =>
   storage.get(STORAGE_KEYS.KNIFFEL_ROOM_RULES) === 'international' ? 'international' : 'kniffel';
 
-export const saveKniffelRoomRules = (rules: KniffelRules): void =>
+export const saveKniffelRoomRules = (rules: KniffelRules): void => {
   storage.set(STORAGE_KEYS.KNIFFEL_ROOM_RULES, rules);
+};

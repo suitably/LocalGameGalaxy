@@ -6,7 +6,10 @@ import {
   isHelperActive,
   setHelperActive,
 } from '../../../lib/companion/companionSettings';
-import { notifyCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
+import {
+  notifyServerConnectionChanged,
+  onServerConnectionChanged,
+} from '../../../lib/companion/companionSettingsEvents';
 import { parseServerInput } from '../../../lib/companion/serverAddress';
 import {
   applyPairing,
@@ -41,8 +44,7 @@ export function useServerConnectForm(prefillAddress: boolean, onConnected: () =>
   // The setup wizard and pairing links store a connection of their own.
   useEffect(() => {
     const reload = () => setStored(readStored());
-    window.addEventListener('server_connection_updated', reload);
-    return () => window.removeEventListener('server_connection_updated', reload);
+    return onServerConnectionChanged(reload);
   }, []);
 
   const mounted = useRef(false);
@@ -104,8 +106,7 @@ export function useServerConnectForm(prefillAddress: boolean, onConnected: () =>
 
   const toggleEnabled = (next: boolean) => {
     setHelperActive(next);
-    notifyCompanionSettingsChanged();
-    window.dispatchEvent(new Event('server_connection_updated'));
+    notifyServerConnectionChanged();
   };
 
   return {

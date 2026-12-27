@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { alpha, Box, Typography } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import type { TokenWidget } from '../../logic/types';
 import { recolorSvgDataUri, fetchAndRecolorSvg } from '../../logic/svgColorUtils';
 import { useAssetUrl } from '../../hooks/useAssetUrls';
@@ -21,6 +22,7 @@ export const TokenWidgetView: React.FC<TokenWidgetViewProps> = ({
   onDoubleClick,
   onPointerDown,
 }) => {
+  const { t } = useTranslation();
   const isCircle = widget.shape === 'circle' || !widget.shape;
   const isChip = Boolean(widget.subText !== undefined && widget.label);
   const rot = widget.rotation || 0;
@@ -89,7 +91,7 @@ export const TokenWidgetView: React.FC<TokenWidgetViewProps> = ({
         <Box
           component="img"
           src={recoloredSrc && recoloredSrc !== widget.image ? recoloredSrc : cachedImage}
-          alt={widget.label || 'Token'}
+          alt={widget.label || t('games.tabletop.image_token')}
           sx={{
             width: '100%',
             height: '100%',

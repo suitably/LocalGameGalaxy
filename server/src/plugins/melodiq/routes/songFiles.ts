@@ -1,8 +1,10 @@
 import { Hono, type Context } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { getRequestToken } from '../../../core/auth';
+import { writeFileAtomic } from '../../../utils/atomicWrite';
 import { resolveSecurePath } from '../../../utils/helpers';
 import {
   MAX_SCORE_BYTES,
@@ -29,6 +31,7 @@ import {
   writeSongMeta,
 } from '../services/songFolder';
 import { parsePartSettings, withScoreParts } from '../services/partSettings';
+import { storeUpload, uploadLimit } from '../services/uploadedFile';
 import { mergeRefusal, mergeSongInto } from '../services/songMerge';
 import { toClientSong } from './songs';
 import type { HonoEnv, Song } from '../../../core/types';
@@ -111,8 +114,10 @@ songFilesRouter.put('/api/songs/:id/meta', async (c) => {
   }
 });
 
+const limitUpload = bodyLimit(uploadLimit(MAX_RECORDING_BYTES));
+
 // POST /api/songs/:id/files — store a score or a recording (multipart field "file")
-songFilesRouter.post('/api/songs/:id/files', async (c) => {
+songFilesRouter.post('/api/songs/:id/files', limitUpload, async (c) => {
   const found = findSong(c);
   if (!found.ok) return found.response;
   const song = found.value;
@@ -131,24 +136,26 @@ songFilesRouter.post('/api/songs/:id/files', async (c) => {
     }
     const limit = kind.kind === 'score' ? MAX_SCORE_BYTES : MAX_RECORDING_BYTES;
     if (upload.size > limit) return c.json({ error: 'File is too large' }, 413);
-    const bytes = Buffer.from(await upload.arrayBuffer());
     const label = typeof body['label'] === 'string' ? body['label'].trim() : '';
-    const target = await inFolder(song.folder, async () => {
+    const store = async (tempPath: string) => {
       // never overwrites: replacing a file is a delete (with its permission check) plus an
-      // upload; the lock and the exclusive create keep concurrent uploads apart
+      // upload; the folder lock keeps concurrent uploads apart
       const name = uniqueFileName(
         song.folder,
         kind.name,
         kind.kind === 'score' ? SCORE_EXTENSIONS : RECORDING_EXTENSIONS,
       );
-      await fs.promises.writeFile(path.join(song.folder, name), bytes, { flag: 'wx' });
+      await fs.promises.rename(tempPath, path.join(song.folder, name));
       // optional free-text name of a score (#563), stored in `song.json`
       if (label && kind.kind === 'score') {
         const meta = mergeSongMeta(await songMetaOf(song), { labels: { [name]: label } });
         await writeSongMeta(song.folder, meta);
       }
       return name;
-    });
+    };
+    const target = await storeUpload(song.folder, upload, (tempPath) =>
+      inFolder(song.folder, () => store(tempPath)),
+    );
     return c.json({
       success: true,
       file: target,
@@ -282,7 +289,7 @@ songFilesRouter.put('/api/songs/:id/scores/:file/marks', async (c) => {
   const parsed = parseMarksBody(await c.req.json().catch(() => null));
   if (typeof parsed === 'string') return c.json({ error: parsed }, 400);
   try {
-    await fs.promises.writeFile(marksPathFor(score.path), JSON.stringify(parsed), 'utf-8');
+    await writeFileAtomic(marksPathFor(score.path), JSON.stringify(parsed));
     await refreshed(found.value);
     return c.json({ success: true });
   } catch (e: unknown) {

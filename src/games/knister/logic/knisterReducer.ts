@@ -1,6 +1,5 @@
 import type { KnisterAction, KnisterPlayer, KnisterState, KnisterMoveHistoryEntry } from './types';
-import { createEmptyGrid, calculateBoardScores } from './knisterScoring';
-import { storage, STORAGE_KEYS } from '../../../lib/storage';
+import { createEmptyGrid } from './knisterScoring';
 
 const INITIAL_PLAYER: KnisterPlayer = {
   id: 'p1',
@@ -18,7 +17,6 @@ export const INITIAL_KNISTER_STATE: KnisterState = {
   moveHistory: [],
   isRolling: false,
   isGameOver: false,
-  highScore: Number(storage.get(STORAGE_KEYS.KNISTER_HIGHSCORE, '0')) || 0,
 };
 
 export function knisterReducer(state: KnisterState, action: KnisterAction): KnisterState {
@@ -90,17 +88,6 @@ export function knisterReducer(state: KnisterState, action: KnisterAction): Knis
 
       const isGameOver = updatedPlayers.every((p) => p.isFilled) || newRollCount >= 25;
 
-      let newHighScore = state.highScore;
-      if (isGameOver) {
-        for (const p of updatedPlayers) {
-          const score = calculateBoardScores(p.grid).totalScore;
-          if (score > newHighScore) {
-            newHighScore = score;
-            storage.set(STORAGE_KEYS.KNISTER_HIGHSCORE, String(score));
-          }
-        }
-      }
-
       return {
         ...state,
         players: updatedPlayers,
@@ -109,7 +96,6 @@ export function knisterReducer(state: KnisterState, action: KnisterAction): Knis
         rollHistory: newRollHistory,
         moveHistory: [...(state.moveHistory || []), moveEntry],
         isGameOver,
-        highScore: newHighScore,
       };
     }
 

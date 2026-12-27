@@ -1,5 +1,5 @@
 import React from 'react';
-import { Dialog, DialogContent, Typography } from '@mui/material';
+import { Dialog, DialogContent, DialogTitle, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { KniffelCategory, KniffelPlayer } from '../logic/types';
 import type { SelectedCell } from './useKniffelBoardState';
@@ -27,9 +27,9 @@ export const KniffelScoreModal: React.FC<Props> = ({
     <Dialog open={!!cell} onClose={onClose} maxWidth="xs" fullWidth>
       {cell && (
         <DialogContent sx={{ p: 4 }}>
-          <Typography variant="h6" mb={2}>
+          <DialogTitle sx={{ p: 0, mb: 2 }}>
             {t(`games.kniffel.cat.${cell.category}`, cell.category)}
-          </Typography>
+          </DialogTitle>
           <Typography variant="body2" mb={3} color="text.secondary">
             {players[cell.playerIdx].name}
           </Typography>

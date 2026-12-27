@@ -8,7 +8,8 @@ generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-10-18
+  by: claude-code
+  at: 2026-10-18T00:00:00Z
   method: 'scripted reference check (paths, markdown links, npm scripts, backticked identifiers vs code corpus) + manual reading of every tech/workflow/operations doc against the source'
 sources:
   - 'branch docs/okf-knowledge-base, base consolidated/quality-sprint-october @ c298e79 (21 commits ahead of origin/main)'

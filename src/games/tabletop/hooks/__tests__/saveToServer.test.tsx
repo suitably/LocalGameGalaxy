@@ -7,6 +7,7 @@ import 'fake-indexeddb/auto';
 import { act, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { companionRequest } from '../../../../lib/companion/companionHttp';
 import { resolveTableGame } from '../../logic/gameSource';
 import { createGameSourceLoaders } from '../../logic/gameSourceLoaders';
 import { validateAndSanitizeGame } from '../../logic/gameValidator';
@@ -21,6 +22,10 @@ vi.mock('../useTabletopGames', () => {
 vi.mock('../../logic/tabletopServerApi', async (original) => ({
   ...(await original<object>()),
   saveGameOnServer: vi.fn(),
+}));
+vi.mock('../../../../lib/companion/companionHttp', async (original) => ({
+  ...(await original<object>()),
+  companionRequest: vi.fn(),
 }));
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -61,6 +66,7 @@ function Host() {
 const saveToServer = () => act(() => manager.saveToServer(DEVICE_ID));
 
 beforeEach(async () => {
+  vi.mocked(companionRequest).mockReset().mockResolvedValue({ saves: [] });
   const opened = await db.openTabletopDb();
   const names = [...opened.objectStoreNames];
   const tx = opened.transaction(names, 'readwrite');
@@ -145,5 +151,41 @@ describe('a device game saved to the server', () => {
     await saveToServer();
     expect(manager.notice).toEqual({ kind: 'error', error: 'HTTP 500' });
     expect(await readAll()).toEqual(before);
+  });
+});
+
+describe('the saves of the moved game on the server (#1356)', () => {
+  const request = vi.mocked(companionRequest);
+  const save = (id: string, mine: boolean) => ({ id, mine, gameId: DEVICE_ID });
+  const moves = () => request.mock.calls.filter(([, init]) => init?.method === 'PUT');
+
+  it('are filed under the server id, those of others stay', async () => {
+    request.mockResolvedValue({ saves: [save('a', true), save('b', false), save('c', true)] });
+    await saveToServer();
+    expect(request.mock.calls[0][0]).toBe(`/api/tabletop/saves?gameId=${DEVICE_ID}`);
+    expect(moves().map(([path, init]) => [path, init?.body])).toEqual([
+      ['/api/tabletop/saves/a/game-id', JSON.stringify({ gameId: SERVER_ID })],
+      ['/api/tabletop/saves/c/game-id', JSON.stringify({ gameId: SERVER_ID })],
+    ]);
+  });
+
+  it('do not stop the move of the game when the server cannot move them', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    request.mockImplementation(async (_, init) => {
+      if (init?.method === 'PUT') throw new Error('HTTP 404');
+      return { saves: [save('a', true), save('c', true)] } as never;
+    });
+    await saveToServer();
+    expect(moves()).toHaveLength(2);
+    expect(warn).toHaveBeenCalledOnce();
+    expect(manager.notice).toEqual({ kind: 'saved', name: 'My Game' });
+    expect(await db.getTabletopGame(DEVICE_ID)).toBeNull();
+    warn.mockRestore();
+  });
+
+  it('are left alone when the game keeps its id', async () => {
+    answerWith(DEVICE_ID);
+    await saveToServer();
+    expect(request).not.toHaveBeenCalled();
   });
 });

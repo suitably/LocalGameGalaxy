@@ -1,21 +1,18 @@
 import { useState, useCallback } from 'react';
 import { useAsyncResource } from '../../../hooks/useAsyncResource';
-import { randomHex } from '../../../lib/secureRandom';
-import { notifyCompanionSettingsChanged } from '../../../lib/companion/companionSettingsEvents';
+import { notifyServerConnectionChanged } from '../../../lib/companion/companionSettingsEvents';
 import {
-  getHelperToken,
+  hasStoredServer,
   setHelperActive,
   setHelperToken,
   setHelperUrl,
 } from '../../../lib/companion/companionSettings';
+import { newSetupToken, readSetupToken } from './setupToken';
+import { useConnectionReplaceGuard } from './useConnectionReplaceGuard';
 
 export type DetectedOS = 'win' | 'mac' | 'linux';
 /** `unpaired`: a server answers, but not to this browser's token, so connecting would not work. */
 export type ScanStatus = 'idle' | 'checking' | 'found' | 'unpaired' | 'not_found' | 'connected';
-
-function generateSecureToken(): string {
-  return randomHex(16);
-}
 
 function detectOS(): DetectedOS {
   if (typeof navigator === 'undefined') return 'linux';
@@ -70,15 +67,8 @@ async function probeLocalhost(token: string): Promise<LocalServer> {
 
 export function useServerAutoDetect() {
   const [os] = useState<DetectedOS>(detectOS);
-  const [token, setToken] = useState<string>(() => {
-    const existing = getHelperToken();
-    if (existing && existing.length >= 8) {
-      return existing;
-    }
-    const fresh = generateSecureToken();
-    setHelperToken(fresh);
-    return fresh;
-  });
+  const [token, setToken] = useState<string>(readSetupToken);
+  const replace = useConnectionReplaceGuard();
 
   // "connected" from autoConnect lasts until the next scan; the scan itself is derived (#846).
   const [connected, setConnected] = useState(false);
@@ -107,11 +97,8 @@ export function useServerAutoDetect() {
 
   /** A new token is a new probe: the scan runs again. */
   const regenerateToken = useCallback(() => {
-    const fresh = generateSecureToken();
     setConnected(false);
-    setToken(fresh);
-    setHelperToken(fresh);
-    window.dispatchEvent(new Event('server_connection_updated'));
+    setToken(newSetupToken());
   }, []);
 
   const autoConnect = useCallback(() => {
@@ -121,10 +108,10 @@ export function useServerAutoDetect() {
     setHelperActive(true);
 
     setConnected(true);
-    window.dispatchEvent(new Event('server_connection_updated'));
-    notifyCompanionSettingsChanged();
+    notifyServerConnectionChanged();
   }, [detectedUrl, token]);
 
+  const { guard } = replace;
   const downloadConfigFile = useCallback(() => {
     const configData = {
       port: 3000,
@@ -142,12 +129,18 @@ export function useServerAutoDetect() {
     document.body.removeChild(a);
     URL.revokeObjectURL(downloadUrl);
 
-    // Also save to current storage
-    setHelperToken(token);
-    setHelperUrl('http://localhost:3000');
-    setHelperActive(true);
-    window.dispatchEvent(new Event('server_connection_updated'));
-  }, [token]);
+    // With this file the server knows the token, so the app connects to it: at once on a device
+    // without a server, after asking when a working one would be replaced
+    const next = { url: 'http://localhost:3000', token };
+    const apply = () => {
+      setHelperToken(next.token);
+      setHelperUrl(next.url);
+      setHelperActive(true);
+      notifyServerConnectionChanged();
+    };
+    if (hasStoredServer()) void guard(next, apply);
+    else apply();
+  }, [token, guard]);
 
   return {
     os,
@@ -159,5 +152,6 @@ export function useServerAutoDetect() {
     checkLocalhost,
     autoConnect,
     downloadConfigFile,
+    replace,
   };
 }

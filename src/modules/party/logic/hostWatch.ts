@@ -64,6 +64,11 @@ export class HostWatch {
   private replaced: { id: string; at: number } | undefined;
   private readonly handedBack = new Set<string>();
   private absence: HostAbsence | undefined;
+  /**
+   * Who was in the room when this device was last here, if it opens the room without them: one of
+   * them may host it by now.
+   */
+  formerMembers: readonly string[] = [];
   /** When this device met the first host of a room it did not know. */
   private metFirstHostAt: number | undefined;
   /** Two hosts were there when this device arrived: its user has to choose. */
@@ -188,7 +193,11 @@ export class HostWatch {
   }
 
   private wasAway(room: PartyRoomState, length: number, now: number): void {
-    this.absence = { length, endedAt: now, members: room.players.map((p) => p.id) };
+    this.absence = {
+      length,
+      endedAt: now,
+      members: [...room.players.map((p) => p.id), ...this.formerMembers],
+    };
     this.spokeAt = now;
   }
 

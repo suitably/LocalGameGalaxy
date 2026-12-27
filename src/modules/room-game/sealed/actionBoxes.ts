@@ -17,7 +17,7 @@ export class ActionBoxes<A> {
   /** The run can raise its epoch (`rivalRun`), so what counts is where it began. */
   private runStart = 0;
   private readonly taken = new Set<string>();
-  /** Host: the early moves in its game; they outlive a run, a new host passes them on. */
+  /** Host: the moves in its game; they outlive a run, a new host passes them on. */
   readonly handled = new HandledMoves();
 
   /** `handled`: the ids that go with a restored game. */
@@ -36,7 +36,8 @@ export class ActionBoxes<A> {
 
   /**
    * Guest: the message for the run `epoch` of player `host`; `null` if this host would not
-   * believe it. `early`: the id of an early move (`earlyMoves.ts`), which is sent more than once.
+   * believe it. `early`: the move's id (`earlyMoves.ts`, `sentMoves.ts`), the same if it is sent
+   * again.
    */
   async message(
     host: string,

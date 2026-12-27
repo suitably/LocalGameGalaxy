@@ -8,7 +8,8 @@ generated:
   at: 2026-11-06T21:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-12-15
+  by: claude-code
+  at: 2026-12-15T00:00:00Z
   method: 'read wrangler.jsonc, cloudflare/worker.ts, src/modules/sync/MqttMailboxService.ts, src/modules/sync/roomCrypto.ts, src/modules/sync/roomKeys.ts, src/lib/push/, src/games/melodiq/gameplay/youtubeApi.ts, src/modules/audio/synth/soundSettings.ts, src/modules/audio/MicrophoneManager.ts, @excalidraw/excalidraw dist (esm.sh default), docs/tech/webrtc-signaling.md §6, docs/references/external-sources.md, cloudflare/turn.ts, src/lib/webrtc/turnRelay.ts'
 sources:
   - 'public/datenschutz.html'
@@ -35,6 +36,7 @@ The privacy notice is two static pages served from the build: `public/datenschut
 | 5       | Web Push through `/api/push/*` (stateless) and the browser's push service; ntfy (`https://ntfy.sh` default) when chosen                                                                                                                                                                                                                                                                                                                                                                                                                      | `cloudflare/webPushSend.ts`, `src/lib/push/pushClient.ts`                                                                                |
 | 6       | YouTube IFrame API (`youtube.com`, `youtube-nocookie.com`) only after the player allowed it (dialog on the host before the first song with a YouTube background, toggle in the Melodiq game settings; a TV or phone display never asks and follows the host's answer sent in `GAME_STATE`; `MELODIQ_YOUTUBE_CONSENT` = `granted`/`denied`), soundfonts from `gleitz.github.io` only when chosen (default: built-in synth), Steam Workshop. Excalidraw fonts are served from our host (`public/excalidraw/fonts`, copied by `vite.config.ts`) | `src/games/melodiq/gameplay/youtubeConsent.ts`, `DEFAULT_SOUND_CONFIG`, `src/modules/drawing/ExcalidrawLazy.tsx`, `cloudflare/worker.ts` |
 | 7       | Services the user configures: companion server, own tracker/STUN/ntfy, USDB, GitHub PAT; "Report a problem" sends to GitHub or opens its filled-in form, only on the user's tap (#1287)                                                                                                                                                                                                                                                                                                                                                      | `src/lib/github.ts`, `src/lib/feedbackReport.ts`, `src/components/connection/`                                                           |
+| 8       | Android app: no app data in the cloud backup, everything in a direct transfer to a new phone (Android 9+) (#1478)                                                                                                                                                                                                                                                                                                                                                                                                                            | `android/app/src/main/res/xml*/`                                                                                                         |
 
 ## Open points
 

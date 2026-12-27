@@ -22,7 +22,7 @@ interface MelodiqHomeViewProps {
   jobs: OnlineProps['jobs'];
   isLoading: boolean;
   hasConnectionError: boolean;
-  refreshSongs: () => Promise<void>;
+  refreshSongs: () => Promise<unknown>;
   isClient: boolean;
   isGuest: boolean;
   canDownload: boolean;

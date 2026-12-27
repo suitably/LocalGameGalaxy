@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { flushAsync } from '../../../lib/testing/flushAsync';
 import { formatDirectJoin, type DirectJoin } from '../../../lib/webrtc/logic/directJoin';
 import {
   closePartyDirectLinks,
@@ -39,7 +40,6 @@ class QuietSocket {
   addEventListener(): void {}
 }
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 const NOW = 1_000_000;
 const SILENT = NOW - HOST_TIMEOUT_MS;
 
@@ -124,7 +124,7 @@ describe('createPartyHostLossWatch', () => {
     const watch = watchOf('ben');
     seeDown(watch);
     watch.tick(state(), SILENT, NOW);
-    await settle();
+    await flushAsync();
     expect(currentPartyDirectGuest('room1')).toBeNull();
     expect(currentPartyDirectHost('room1')?.join).toEqual(ACCESS.join);
 
@@ -138,7 +138,7 @@ describe('createPartyHostLossWatch', () => {
     const watch = watchOf('ben');
     seeDown(watch);
     watch.tick(state(), SILENT, NOW);
-    await settle();
+    await flushAsync();
     watch.tick({ ...state(), hostId: 'ben' }, null, NOW + RELINK_STEP_MS);
     expect(currentPartyDirectHost('room1')).not.toBeNull();
     expect(currentPartyDirectGuest('room1')).toBeNull();

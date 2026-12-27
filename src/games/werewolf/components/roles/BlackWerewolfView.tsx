@@ -1,7 +1,7 @@
 import React from 'react';
-import PestControlRodentIcon from '@mui/icons-material/PestControlRodentRounded';
 import { useTranslation } from 'react-i18next';
 import { Box, Typography, Button, Paper } from '@mui/material';
+import { RoleHeroIcon } from '../RoleIcon';
 import type { Player, NightAction, PlayerPowerState } from '../../logic/types';
 
 interface RoleViewProps {
@@ -23,7 +23,7 @@ export const BlackWerewolfView: React.FC<RoleViewProps> = ({
 
   return (
     <Box maxWidth="sm" mx="auto" textAlign="center">
-      <PestControlRodentIcon sx={{ fontSize: 60, color: 'secondary.main', mb: 2 }} />
+      <RoleHeroIcon role="BLACK_WEREWOLF" color="secondary.main" spaceBelow />
       <Typography variant="h4" gutterBottom>
         {t('games.werewolf.roles.BLACK_WEREWOLF')}
       </Typography>

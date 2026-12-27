@@ -37,6 +37,8 @@ export const useKniffelBoardState = ({
       const kniffel = players[playerIdx].scores.kniffel;
       if (kniffel === null || kniffel === 0) return;
       if (showDice && possibleScores.kniffel_bonus === 0) return;
+    } else if (rollCount > 0 && players[playerIdx].scores[category] !== null) {
+      return; // a roll never replaces a score
     }
     setSelectedCell({ category, playerIdx });
   };

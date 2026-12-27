@@ -82,7 +82,7 @@ export const RoleEditDialog: React.FC<RoleEditDialogProps> = ({
       const updated = [...prev.abilities];
       updated[index] = { ...updated[index], ...updates };
       if (updates.type) {
-        // The editor does not show the limit, so one of the old type must not stay behind unseen
+        // A limit belongs to its ability: start with the one the built-in role has for the new type
         const builtIn = defaultRoles.find((r) => r.id === prev.id);
         updated[index].usesPerGame = builtIn?.abilities.find(
           (a) => a.type === updates.type,

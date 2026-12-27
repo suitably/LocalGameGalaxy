@@ -22,6 +22,7 @@ import {
   SPECTATOR_SEAT_ID,
 } from '../../logic/seatLogic';
 import { seatIndexOf } from '../../logic/turnOrder';
+import { seatNumber } from '../../logic/seatIndex';
 import { HandRequestsLayer } from '../requests/HandRequestsLayer';
 import { onHover } from '../../../../lib/hover';
 
@@ -45,7 +46,7 @@ export const TabletopPassAndPlay: React.FC<{
     () =>
       getSeatWidgets(state.game.widgets).map((seat) => ({
         id: seat.id,
-        name: seat.player || seat.label || `P${seat.index || 1}`,
+        name: seat.player || seat.label || `P${seatNumber(seat.index)}`,
         color: resolveSeatColor(seat),
       })),
     [state.game.widgets],

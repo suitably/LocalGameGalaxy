@@ -1,9 +1,7 @@
 import { useState, useEffect, useCallback, useRef, type RefObject } from 'react';
 import { inviteOrigin } from '../../../lib/inviteOrigin';
-import { STORAGE_KEYS } from '../../../lib/storage';
-import { getHelperToken, getHelperUrl } from '../../../lib/companion/companionSettings';
+import { activeTrackerUrlsFromStorage } from '../../../lib/webrtc/storedTrackers';
 import type { Song, SongMeta } from '../db';
-import { withAbsoluteMediaUrls } from '../logic/tvMediaTransfer';
 import { loadTvSettings, pickTvSettings, type SettingsState } from './settingsStorage';
 import { SESSION_RESULTS_EVENT, SESSION_RESULTS_MESSAGE } from '../logic/tvSessionResults';
 import { QUEUE_UPDATE_MESSAGE, toTvQueue, type TvQueueEntry } from '../logic/tvQueue';
@@ -11,7 +9,6 @@ import { useMelodiqQrInvite } from './useMelodiqInvite';
 import { useTvScreenClients } from './useTvScreenClients';
 import type { TvRemoteCommand } from '../logic/tvCommands';
 import { COMPANION_SETTINGS_EVENT } from '../../../lib/companion/companionSettingsEvents';
-import { readStringList } from '../logic/persistedState';
 
 export interface TVEvent {
   type: string;
@@ -84,7 +81,7 @@ export const useTVMode = (sessionInfo?: TVModeOptions) => {
   const getLatestSessionInfo = useCallback(() => {
     const currentTrackers = sessionInfoRef.current?.activeTrackerUrls?.length
       ? sessionInfoRef.current.activeTrackerUrls
-      : readStringList(STORAGE_KEYS.MELODIQ_TRACKER_URLS);
+      : activeTrackerUrlsFromStorage('melodiq');
     return {
       partyId: sessionInfoRef.current?.partyId || '',
       trackerUrls: currentTrackers,
@@ -193,10 +190,9 @@ export const useTVMode = (sessionInfo?: TVModeOptions) => {
       // Network screens cannot open this device's files, so they travel first
       if (song && !(await sendSongMediaToScreens(song))) return false;
       if (!isWanted()) return false;
-      const songData = song && withAbsoluteMediaUrls(song, getHelperUrl(), getHelperToken());
-      // Without the session: every screen has it from `HOST_SESSION_INFO`, and not every one the
-      // same (`roomUrl`)
-      sendMessage('PLAY_SONG', { songId, songData, currentTime: currentTime || 0 });
+      // `useTvScreenClients` makes of the song what each screen may have (#2159). Without the
+      // session: every screen has it from `HOST_SESSION_INFO`, and not every one the same (`roomUrl`)
+      sendMessage('PLAY_SONG', { songId, songData: song, currentTime: currentTime || 0 });
       return true;
     },
     [sendMessage, sendSongMediaToScreens],

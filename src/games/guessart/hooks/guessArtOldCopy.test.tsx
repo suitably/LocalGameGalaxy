@@ -7,7 +7,7 @@ import { act, useEffect, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fakeBroker } from '../../../modules/sync/testing/fakeMqttBroker';
-import { TestPhones } from '../../../modules/sync/testing/testPhones';
+import { TestPhones, until, untilAllSent } from '../../../modules/sync/testing/testPhones';
 import type { GameSnapshot } from '../logic/types';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -45,11 +45,6 @@ let ui: {
   tapGame: () => void;
 };
 
-const wait = (ms: number) => act(() => new Promise<void>((done) => setTimeout(done, ms)));
-async function until(condition: () => boolean) {
-  for (let waited = 0; !condition() && waited < 6000; waited += 50) await wait(50);
-  expect(condition()).toBe(true);
-}
 const untilSent = () => until(() => fakeBroker.published.length > before);
 /** Not awaited: what reloads a list ends with the next render, which comes after `act`. */
 const tap = (action: () => Promise<void>) => act(async () => void action());
@@ -193,9 +188,10 @@ it('new names reach the others and keep the drawing', async () => {
 }, 15_000);
 
 it('a name changed in the list reaches the others once the game is opened', async () => {
-  await openPhone();
+  const { guessArtMailbox, LocalGameEngine } = await openPhone();
   await tap(() => ui.lobby.updateGameDetails(gameId, { name: 'Sunday game' }, 'en'));
-  await wait(500);
+  await until(() => fakeBroker.isSubscribed(`lgg/ga/${gameId}`)); // the list reads the kept state
+  await untilAllSent(guessArtMailbox, () => LocalGameEngine.updateGameDetails(gameId, {}));
   expect(fakeBroker.published.length).toBe(before);
   await act(async () => ui.tapGame());
   await untilSent();

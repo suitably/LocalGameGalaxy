@@ -8,7 +8,8 @@ generated:
   at: 2026-11-17T10:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-11-17
+  by: claude-code
+  at: 2026-11-17T00:00:00Z
   method: 'APIs named below checked in src/modules/playing-cards, src/modules/pass-and-play/HandoverCover.tsx, src/modules/player-management, src/games/cabo on branch ccr-9f24cfd2-mxv95b'
 sources:
   - 'src/modules/playing-cards/index.ts'

@@ -5,6 +5,7 @@
 import React from 'react';
 import { Box } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { HiddenStatus } from '../../../components/feedback/HiddenStatus';
 import type { EvaluatedLetter, LetterStatus } from '../logic/types';
 import { statusLabelKey, tileStyle } from './tileStyles';
 import { transitionOf } from '../../../lib/motion';
@@ -33,6 +34,11 @@ export const WordleBoard: React.FC<WordleBoardProps> = ({
 }) => {
   const { t } = useTranslation();
   const rows = Array.from({ length: 6 });
+  const rowName = (index: number) => t('wordle.row_label', { number: index + 1 });
+  const last = guesses.length - 1;
+  const lastResult = evaluations[last]
+    ?.map((tile) => `${tile.char} ${t(statusLabelKey(tile.status))}`)
+    .join(', ');
 
   return (
     <Box
@@ -45,6 +51,7 @@ export const WordleBoard: React.FC<WordleBoardProps> = ({
         my: compact ? 0 : 2,
       }}
     >
+      <HiddenStatus>{lastResult && `${rowName(last)}: ${lastResult}`}</HiddenStatus>
       {rows.map((_, rowIndex) => {
         const isPastRow = rowIndex < guesses.length;
         const isCurrentRow = rowIndex === guesses.length;
@@ -66,6 +73,8 @@ export const WordleBoard: React.FC<WordleBoardProps> = ({
         return (
           <Box
             key={rowIndex}
+            role="group"
+            aria-label={rowName(rowIndex)}
             sx={{
               display: 'flex',
               gap: compact ? 0.5 : 1,

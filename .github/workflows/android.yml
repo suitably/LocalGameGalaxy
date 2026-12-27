@@ -43,6 +43,10 @@ jobs:
         with:
           persist-credentials: false
 
+      # the committed gradle-wrapper.jar must be a published Gradle one, before anything runs it (#1479)
+      - name: Validate Gradle Wrapper
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc

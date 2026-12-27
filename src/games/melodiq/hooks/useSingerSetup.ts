@@ -1,7 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
-import { requestAudioInputs, slotsWithMicrophone } from '../../../modules/audio';
+import {
+  microphoneFailureOf,
+  requestAudioInputs,
+  slotsWithMicrophone,
+  type MicrophoneFailure,
+} from '../../../modules/audio';
 import {
   nextLastSingers,
   readLastSingers,
@@ -14,7 +19,7 @@ import type { MelodiqView } from './useMelodiqNavigation';
 import { loadOrCreateProfiles } from './useProfiles';
 
 /** What came of switching this device's microphone on. */
-export type MicrophoneResult = 'on' | 'denied' | 'unavailable';
+export type MicrophoneResult = 'on' | MicrophoneFailure;
 
 /** How the host gets a singer for the song on stage (#1285); the session asks, this does it. */
 export interface SingerSetup {
@@ -65,7 +70,7 @@ export function useSingerSetup({
         deviceId = (await requestAudioInputs()).defaultId;
       } catch (e) {
         console.warn('[Melodiq] Microphone not available:', e);
-        return e instanceof DOMException && e.name === 'NotAllowedError' ? 'denied' : 'unavailable';
+        return microphoneFailureOf(e);
       }
       const slots = readSlotList(STORAGE_KEYS.MELODIQ_MIC_SLOTS);
       storage.setJson(STORAGE_KEYS.MELODIQ_MIC_SLOTS, slotsWithMicrophone(slots, deviceId));

@@ -1,4 +1,5 @@
 ---
+type: Issue Specification
 title: '[Refactor][Sync] Create useMultiChannelSync<T> hook in src/modules/sync/ to unify BroadcastChannel and MQTT'
 labels: ['refactoring', 'sync', 'dry', 'solid', 'priority:high']
 assignees: []

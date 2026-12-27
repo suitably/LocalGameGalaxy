@@ -13,6 +13,7 @@ import {
   upsertStammtisch,
   type StammtischRoom,
 } from './stammtisch';
+import { noteAppStart } from './stammtischStart';
 
 const room = (roomId: string, extra: Partial<StammtischRoom> = {}): StammtischRoom => ({
   roomId,
@@ -72,5 +73,16 @@ describe('stammtisch storage', () => {
     setAutoOpenStammtisch('A');
     expect(takeAutoOpenStammtisch(list)?.roomId).toBe('A');
     expect(takeAutoOpenStammtisch(list)).toBeNull();
+  });
+
+  it('does not auto-open in a session that started on another page than the hub (#1582)', () => {
+    const list = [room('A')];
+    saveStammtische(list);
+    setAutoOpenStammtisch('A');
+    noteAppStart(false);
+    expect(takeAutoOpenStammtisch(list)).toBeNull();
+    sessionStorageSafe.remove(STORAGE_KEYS.STAMMTISCH_AUTO_OPENED);
+    noteAppStart(true);
+    expect(takeAutoOpenStammtisch(list)?.roomId).toBe('A');
   });
 });

@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   notifyCompanionSettingsChanged,
   onCompanionSettingsChanged,
+  notifyServerConnectionChanged,
+  onServerConnectionChanged,
 } from './companionSettingsEvents';
 
 describe('companionSettingsEvents', () => {
@@ -43,5 +45,24 @@ describe('companionSettingsEvents', () => {
     onCompanionSettingsChanged(listener);
     window.dispatchEvent(new Event('melodiq_settings_updated'));
     expect(listener).toHaveBeenCalledWith(undefined);
+  });
+});
+
+describe('notifyServerConnectionChanged', () => {
+  beforeEach(() => vi.stubGlobal('window', new EventTarget()));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('reaches connection and settings listeners once each', () => {
+    const connection = vi.fn();
+    const settings = vi.fn();
+    const stopConnection = onServerConnectionChanged(connection);
+    onCompanionSettingsChanged(settings);
+    notifyServerConnectionChanged();
+    expect(connection).toHaveBeenCalledTimes(1);
+    expect(settings).toHaveBeenCalledExactlyOnceWith(undefined);
+
+    stopConnection();
+    notifyServerConnectionChanged();
+    expect(connection).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,6 +1,8 @@
 import React from 'react';
 import { Box, Button } from '@mui/material';
 import { onHover } from '../../../../lib/hover';
+import { piecePalette } from '../../../../lib/themeTokens';
+import { singerColor } from '../../logic/singerColor';
 
 interface HostPartToggleProps {
   trackNames: string[];
@@ -30,10 +32,10 @@ export const HostPartToggle: React.FC<HostPartToggleProps> = ({
             minWidth: 30,
             p: '2px 8px',
             fontSize: '0.75rem',
-            bgcolor: value === tIdx ? `hsl(${hue}, 80%, 40%)` : 'transparent',
-            color: 'text.primary',
+            bgcolor: value === tIdx ? singerColor(hue) : 'transparent',
+            color: value === tIdx ? piecePalette.contrastText : 'text.primary',
             ...onHover({
-              bgcolor: value === tIdx ? `hsl(${hue}, 80%, 50%)` : 'action.hover',
+              bgcolor: value === tIdx ? singerColor(hue) : 'action.hover',
             }),
           }}
           onClick={() => onChange(tIdx)}

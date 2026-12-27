@@ -149,7 +149,7 @@ export function TabletopGame() {
 
   // 1b. In Room: read-only table on a TV (`role=screen`)
   if (roomId && isScreen) {
-    return withAssets(<TabletopScreenView state={gameState} origin={origin} />);
+    return withAssets(<TabletopScreenView state={gameState} dispatch={dispatch} origin={origin} />);
   }
 
   // 2. In Room: Smartphone Controller Mode (`role=spectator`: no seat, no hand, no drawing)

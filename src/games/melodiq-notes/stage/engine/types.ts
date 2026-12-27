@@ -41,6 +41,8 @@ export interface StagePlayer {
   /** Pult id when this player plays on their own device; the pult judges them, not the stage. */
   remoteId?: string;
   name?: string;
+  /** Did not play the whole run: sat down mid-song, or on a pult that restarted. Not kept (#1624). */
+  partial?: boolean;
   part: ScorePart;
   instrument: StageInstrument;
   notes: StageNote[];
@@ -117,6 +119,8 @@ export interface PlayerResult {
   stars: number;
   score: number;
   maxCombo: number;
+  /** See `StagePlayer.partial`. */
+  partial: boolean;
 }
 
 export type { ScoreSong };

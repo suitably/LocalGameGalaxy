@@ -47,6 +47,12 @@ describe('storyRoomReducer', () => {
     expect(storyRoomReducer(s, { type: 'submit', text: 'late' })).toBe(s);
   });
 
+  it('leaves a story without players as it is (#1599)', () => {
+    const s = storyRoomReducer(initialStoryRoom('h'), { ...start, players: [] });
+    expect(storyRoomReducer(s, { type: 'submit', text: 'x' })).toBe(s);
+    expect(storyRoomReducer(s, { type: 'skip', playerId: 'h' })).toBe(s);
+  });
+
   it('only the writer whose turn it is may submit', () => {
     const s = storyRoomReducer(initialStoryRoom('h'), start);
     const submit: StoryRoomAction = { type: 'submit', text: 'x' };

@@ -1,5 +1,4 @@
-import SimplePeer from 'simple-peer';
-import type Client from 'bittorrent-tracker';
+import { RtcPeer } from './rtcPeer';
 import { attachTrackerChannel } from './hostTrackerChannel';
 import { forwardTrackerPeer } from './hostForwarding';
 import { startHostTracker } from './hostTracker';
@@ -43,11 +42,11 @@ export type {
  *
  * Manages the full lifecycle of WebRTC peer connections for the Host side of a
  * Melodiq multiplayer session. Uses `bittorrent-tracker` for peer discovery
- * and `simple-peer` for WebRTC negotiation.
+ * and `RtcPeer` for WebRTC negotiation.
  *
  * ## Two-Channel Signaling Architecture
  *
- * Connection establishment uses **two distinct SimplePeer connections**:
+ * Connection establishment uses **two distinct WebRTC connections**:
  *
  * ### Channel 1: Tracker Peer (Signaling Layer)
  * Created by the BitTorrent tracker protocol. Used exclusively to exchange
@@ -67,7 +66,7 @@ export type {
  *       ↓
  * Phone sends wrapped offer: { connectionId, signal: { type: 'offer' } }
  *       ↓
- * Host creates SimplePeer Data Peer (initiator: false) via initDataPeer()
+ * Host creates the Data Peer (`RtcPeer`) (initiator: false) via initDataPeer()
  *       ↓
  * SDP exchange completes (ICE negotiation via STUN servers)
  *       ↓
@@ -107,7 +106,7 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
   public onMessage?: HostMessageListener;
 
   /** One per code: the party's own, then the former ones that are only forwarded. */
-  private trackerClients: Client[] = [];
+  private stopTrackers: (() => void)[] = [];
   private stopped = false;
   protected partyId: string;
   protected trackerUrls: string[];
@@ -151,12 +150,13 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
   }
 
   private announce(partyId: string, onPeer: (peer: TrackerPeer) => void): void {
-    this.trackerClients.push(
+    this.stopTrackers.push(
       startHostTracker({
         infoHash: this.stringToInfoHash(partyId),
         peerId: this.generatePeerId(),
         trackerUrls: this.trackerUrls,
         onPeer,
+        onAnnounced: () => this.callbacks?.onAnnounced?.(),
       }),
     );
   }
@@ -221,7 +221,7 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
     log.debug('Initializing Data Peer for:', connectionId);
     const peerId = this.generatePeerId();
 
-    const dataPeer = new SimplePeer({
+    const dataPeer = new RtcPeer({
       initiator: false,
       trickle: true,
       config: {
@@ -361,11 +361,8 @@ export class WebRTCHostManager<T extends RemotePeerBase = RemotePeerBase> {
     this.heartbeat.stop();
     this.removeAllListeners();
     this.stopped = true;
-    for (const trackerClient of this.trackerClients) {
-      trackerClient.stop();
-      trackerClient.destroy();
-    }
-    this.trackerClients = [];
+    this.stopTrackers.forEach((stopTracker) => stopTracker());
+    this.stopTrackers = [];
     this.peers.forEach((p) => {
       p.peer.destroy();
       this.callbacks?.onPeerRemoved?.(p.peerId, p);

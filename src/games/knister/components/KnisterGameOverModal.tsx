@@ -1,5 +1,5 @@
 import React from 'react';
-import { sortByScoreDesc } from '../../../lib/utils/ranking';
+import { rankByScoreDesc } from '../../../lib/utils/ranking';
 import {
   Dialog,
   DialogTitle,
@@ -19,7 +19,10 @@ import type { KnisterPlayer } from '../logic/types';
 interface KnisterGameOverModalProps {
   open: boolean;
   players: KnisterPlayer[];
+  /** This device's record (`useKnisterHighScore`). */
   highScore: number;
+  /** The total that counts for this device's record; `null` for a device without a sheet. */
+  ownScore: number | null;
   onNewGame: () => void;
   onClose: () => void;
 }
@@ -28,12 +31,13 @@ export const KnisterGameOverModal: React.FC<KnisterGameOverModalProps> = ({
   open,
   players,
   highScore,
+  ownScore,
   onNewGame,
   onClose,
 }) => {
   const { t } = useTranslation();
 
-  const rankedPlayers = sortByScoreDesc(
+  const rankedPlayers = rankByScoreDesc(
     players.map((p) => ({
       player: p,
       scores: calculateBoardScores(p.grid),
@@ -41,9 +45,7 @@ export const KnisterGameOverModal: React.FC<KnisterGameOverModalProps> = ({
     (r) => r.scores.totalScore,
   );
 
-  const winner = rankedPlayers[0];
-  const isNewHighScore =
-    winner && winner.scores.totalScore >= highScore && winner.scores.totalScore > 0;
+  const isNewHighScore = ownScore !== null && ownScore >= highScore && ownScore > 0;
 
   return (
     <Dialog
@@ -57,7 +59,6 @@ export const KnisterGameOverModal: React.FC<KnisterGameOverModalProps> = ({
           borderRadius: 5,
           border: 1,
           borderColor: 'divider',
-          boxShadow: '0 24px 64px rgba(0,0,0,0.6)',
           textAlign: 'center',
           p: 2,
         },
@@ -83,7 +84,8 @@ export const KnisterGameOverModal: React.FC<KnisterGameOverModalProps> = ({
 
       <DialogContent>
         <RankedPlayerList
-          players={rankedPlayers.map(({ player, scores }) => ({
+          players={rankedPlayers.map(({ item: { player, scores }, rank }) => ({
+            rank,
             id: player.id,
             name: player.name,
             score: `${scores.totalScore}P`,

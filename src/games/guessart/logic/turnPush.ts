@@ -2,7 +2,7 @@
  * Tells the next player about their turn after a move on this device [ID: GUESSART-TURN-PUSH]
  *
  * The decision (push to the other device, notify here, or nothing) is `deliveryAfterOwnMove`;
- * this file only resolves the players and sends.
+ * this file only resolves the players and sends. When: `shareMove.ts`, `turnPushes.ts`.
  */
 import { gameRelayStorage } from '../../../lib/push/gameRelayStorage';
 import { pushClient } from '../../../lib/push/pushClient';
@@ -10,6 +10,7 @@ import {
   buildTurnNotificationMessage,
   deliveryAfterOwnMove,
   localNotificationPresenter,
+  type TurnDelivery,
 } from '../../../lib/notifications';
 import { playerAssignment } from './playerAssignment';
 import type { GameSnapshot } from './types';
@@ -25,26 +26,32 @@ export interface TurnPushParams {
   temporaryClaim: boolean;
 }
 
-export async function sendTurnPush({
-  snap,
+/** How the next player hears about the move, by the seats as they are now. */
+export function turnDelivery({
+  snap: { game },
   actorId,
   targetPlayerId,
-  actionType,
   temporaryClaim,
-}: TurnPushParams): Promise<void> {
-  const { game } = snap;
-  const target = game.players.find((p) => p.id === targetPlayerId);
-  if (!target) return;
-  const actor = game.players.find((p) => p.id === actorId);
-
-  const delivery = deliveryAfterOwnMove({
-    targetIsLocal: playerAssignment.isLocal(game, target.id),
+}: TurnPushParams): TurnDelivery {
+  return deliveryAfterOwnMove({
+    targetIsLocal: playerAssignment.isLocal(game, targetPlayerId),
     allPlayersLocal: game.players.every((p) => playerAssignment.isLocal(game, p.id)),
-    targetIsActor: actorId === target.id,
+    targetIsActor: actorId === targetPlayerId,
     temporaryClaim,
     appVisible: typeof document === 'undefined' || document.visibilityState === 'visible',
   });
-  if (delivery.kind === 'none') return;
+}
+
+/** Returns `false` when a push did not go out and is worth another try. */
+export async function sendTurnPush(params: TurnPushParams): Promise<boolean> {
+  const { snap, actorId, targetPlayerId, actionType } = params;
+  const { game } = snap;
+  const target = game.players.find((p) => p.id === targetPlayerId);
+  if (!target) return true;
+  const actor = game.players.find((p) => p.id === actorId);
+
+  const delivery = turnDelivery(params);
+  if (delivery.kind === 'none') return true;
 
   const relayUrl = gameRelayStorage.getEffectiveRelay(game.id, target.relayUrl) || undefined;
   const message = buildTurnNotificationMessage({
@@ -63,11 +70,11 @@ export async function sendTurnPush({
     await localNotificationPresenter
       .showNotification({ ...message, data: { url: message.url } })
       .catch(() => {});
-    return;
+    return true;
   }
 
   try {
-    await pushClient.sendGamePushNotification({
+    const delivered = await pushClient.sendGamePushNotification({
       gameId: game.id,
       senderPlayerId: actorId,
       targetPlayerId: target.id,
@@ -82,7 +89,9 @@ export async function sendTurnPush({
       icon: message.icon,
       action: actionType,
     });
+    return delivered !== 'failed';
   } catch (e) {
     console.warn('[GuessArt] Failed to send turn push notification:', e);
+    return false;
   }
 }

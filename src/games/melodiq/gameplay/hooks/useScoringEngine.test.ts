@@ -16,19 +16,22 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const TICK_MS = 20;
 
 // Ten notes of eight beats (120 BPM on UltraStar's quarter grid: 1 s each) without gaps: 10 s of singing, 100 points per note
-const notes: Note[] = Array.from({ length: 10 }, (_, i) => ({
-  type: ':',
-  start: i * 8,
-  duration: 8,
-  pitch: 60,
-  text: 'la',
-}));
-const song = {
-  bpm: 120,
-  gap: 0,
-  notes,
-  tracks: [{ name: 'P1', notes }],
-} as unknown as SongWithNotes;
+const songAt = (pitch: number) => {
+  // every other note a third higher, so the note before or after is a miss
+  const notes: Note[] = Array.from({ length: 10 }, (_, i) => ({
+    type: ':',
+    start: i * 8,
+    duration: 8,
+    pitch: pitch + (i % 2) * 4,
+    text: 'la',
+  }));
+  return {
+    bpm: 120,
+    gap: 0,
+    notes,
+    tracks: [{ name: 'P1', notes }],
+  } as unknown as SongWithNotes;
+};
 
 let now = 0;
 let frame: FrameRequestCallback | null = null;
@@ -52,7 +55,7 @@ afterEach(() => {
 });
 
 /** A running host session with one bot, which sings every note perfectly. */
-function startSession() {
+function startSession({ pitch = 60, micLatency = 0 } = {}) {
   const audio = { currentTime: 0, duration: 10, paused: false };
   const player = new PlayerRuntime({ id: 'bot', name: 'Bot', hue: 0, deviceId: 'BOT' });
   const triggerHit = vi.fn();
@@ -65,7 +68,8 @@ function startSession() {
     scoreDisplayRef: ref({ triggerHit }),
     progressLineRef: ref(null),
     isPlayingRef: ref(true),
-    parsedSong: song,
+    parsedSong: songAt(pitch),
+    micLatency,
     goldenNoteMultiplier: 2,
     devPitchOverride: null,
     role: deriveSessionRole({}),
@@ -105,6 +109,20 @@ describe('useScoringEngine', () => {
     s.playTo(10);
     expect(s.player.score).toBeGreaterThan(TRACK_MAX_POINTS * 0.98);
     expect(s.player.score).toBeLessThanOrEqual(TRACK_MAX_POINTS);
+  });
+
+  it('gives the bot its maximum on notes at and below C4 (#1500)', () => {
+    const s = startSession({ pitch: -7 });
+    s.playTo(10);
+    expect(s.player.score).toBeGreaterThan(TRACK_MAX_POINTS * 0.98);
+    expect(s.player.combo).toBe(10);
+  });
+
+  it('gives the bot its maximum with a microphone latency on the host (#1501)', () => {
+    const s = startSession({ micLatency: 200 });
+    s.playTo(10);
+    expect(s.player.score).toBeGreaterThan(TRACK_MAX_POINTS * 0.98);
+    expect(s.player.combo).toBe(10);
   });
 
   it('never exceeds the track maximum when a passage is rewound and sung again', () => {

@@ -7,6 +7,7 @@ import {
   isHelperActive,
 } from '../../../lib/companion/companionSettings';
 import { probeServer, type ServerProbe } from '../../../lib/companion/serverProbe';
+import { onServerConnectionChanged } from '../../../lib/companion/companionSettingsEvents';
 
 export type ServerStatus =
   | { kind: 'checking' }
@@ -43,8 +44,7 @@ export function useServerStatus(): { status: ServerStatus; recheck: () => void }
   const connected = status.kind === 'connected';
   useEffect(() => {
     const refresh = () => void reload();
-    window.addEventListener('server_connection_updated', refresh);
-    return () => window.removeEventListener('server_connection_updated', refresh);
+    return onServerConnectionChanged(refresh);
   }, [reload]);
 
   const recheck = useCallback(() => {

@@ -5,6 +5,7 @@
 import { useCallback, useEffect } from 'react';
 import type { TabletopAction } from '../logic/tabletopReducer';
 import type { ZOrderOp } from '../logic/zOrder';
+import { isPageKey } from '../../../lib/keyboard';
 
 /** Maps a key press to a z-order operation; `}` and `{` are Shift+`]` / Shift+`[`. */
 export function zOrderOpForKey(
@@ -34,9 +35,7 @@ export function useZOrderShortcuts(
   useEffect(() => {
     if (selectedIds.length === 0) return;
     const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
-      if (e.defaultPrevented) return; // the editor already reordered its selection
+      if (!isPageKey(e)) return; // includes: the editor already reordered its selection
       const op = zOrderOpForKey(e);
       if (!op) return;
       e.preventDefault();

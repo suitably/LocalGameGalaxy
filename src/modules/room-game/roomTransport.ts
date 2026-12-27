@@ -8,9 +8,10 @@
  * WebRTC star when one is registered for the room (`roomStar.ts`, ADR-0014).
  */
 import { MqttMailboxService, getRoomKey } from '../sync';
-import { isStateMessage, type RoomTransport } from './roomMessages';
+import { isStateMessage, newestOfRoom, type RoomTransport } from './roomMessages';
 import { createStarAwareTransport } from './roomStar';
 
+export { followChannel } from './roomMessages';
 export type { RoomTransport };
 
 /** Room of each channel used through `getRoomTransport(roomId)`: its key encrypts the channel. */
@@ -22,6 +23,7 @@ export const roomMailbox = new MqttMailboxService<unknown>({
   keyFor: (channel) => getRoomKey(channelRooms.get(channel)),
   // Only the host's last state helps a late joiner; hello, actions and live events are not kept.
   retain: isStateMessage,
+  newestOf: newestOfRoom,
 });
 
 /** Binds every channel used through `transport` to `roomId`, so the room's key applies. */
@@ -35,6 +37,7 @@ export function bindTransportToRoom(transport: RoomTransport, roomId: string): R
       channelRooms.set(channel, roomId);
       return transport.subscribe(channel, fn);
     },
+    onBack: (listener) => transport.onBack?.(listener) ?? (() => undefined),
   };
 }
 
@@ -79,6 +82,7 @@ export function createBroadcastMqttTransport(
         unsubscribeMqtt();
       };
     },
+    onBack: (listener) => mailbox.onBack(listener),
   };
 }
 

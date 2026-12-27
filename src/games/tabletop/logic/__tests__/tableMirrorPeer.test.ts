@@ -28,7 +28,12 @@ function room({ supported = true } = {}) {
   const memory = createMemoryTransport();
   /** Set to lose what is published meanwhile. */
   const link = { down: false };
+  const back = new Set<() => void>();
   const t: typeof memory = {
+    onBack: (listener) => {
+      back.add(listener);
+      return () => back.delete(listener);
+    },
     publish: (channel, msg) => {
       if (!link.down) memory.publish(channel, msg);
     },
@@ -77,7 +82,11 @@ function room({ supported = true } = {}) {
     for (let i = 0; i < 12; i++) for (const p of Object.values(devices)) await p.idle();
   };
   const mirrors = () => sent.filter((m) => m.kind === 'mirror');
-  return { link, make, roles, settle, mirrors };
+  const reconnect = () => {
+    link.down = false;
+    for (const listener of back) listener();
+  };
+  return { link, reconnect, make, roles, settle, mirrors };
 }
 
 async function running() {
@@ -105,6 +114,19 @@ describe('TableMirrorPeer', () => {
     expect(s.isHost).toBe(true);
     expect(x(s)).toBe(3);
     expect(s.waitingSince).toBeNull();
+  });
+
+  it('gives the standby what it missed as soon as it is online again (#1330)', async () => {
+    const { h, s, link, reconnect, roles, settle } = await running();
+    link.down = true;
+    h.setTable(table(2));
+    await settle();
+    reconnect();
+    await settle();
+    h.stop();
+    await roles('s', null, 'h', 'sg');
+    await settle();
+    expect(x(s)).toBe(2);
   });
 
   it('sends the whole table once, then deltas, and never readable', async () => {

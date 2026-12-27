@@ -49,8 +49,11 @@ describe('parseSettingsLocation', () => {
       '',
       { kind: 'game', gameId: 'melodiq', section: 'gameplay' },
     ],
-    ['unknown section', '/settings/nope', '', { kind: 'list' }],
-    ['games without id', '/settings/games', '', { kind: 'list' }],
+    ['unknown section', '/settings/nope', '', { kind: 'unknown' }],
+    ['path below a section', '/settings/general/extra', '', { kind: 'unknown' }],
+    ['games without id', '/settings/games', '', { kind: 'unknown' }],
+    ['path below a game section', '/settings/games/melodiq/a/b', '', { kind: 'unknown' }],
+    ['trailing slash', '/settings/', '', { kind: 'list' }],
     ['legacy tab=melodiq', '/settings', '?tab=melodiq&sub=gameplay', { kind: 'list' }],
     ['legacy missing_pat ignored', '/settings', '?missing_pat=1', { kind: 'list' }],
     [

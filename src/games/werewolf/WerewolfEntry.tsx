@@ -10,10 +10,12 @@ import { WerewolfRoomGame } from './WerewolfRoomGame';
 
 export const WerewolfEntry: React.FC = () => {
   const room = parseGameUrlParams().get('room');
+  // On one device the game has its own header menu, with the rules in it.
+  if (!room) return <WerewolfGame />;
   return (
     <>
-      <GameHelp i18nKey="games.werewolf.help" />
-      {room ? <WerewolfRoomGame roomId={room.toUpperCase()} /> : <WerewolfGame />}
+      <GameHelp i18nKey="games.werewolf.room.help" />
+      <WerewolfRoomGame roomId={room.toUpperCase()} />
     </>
   );
 };

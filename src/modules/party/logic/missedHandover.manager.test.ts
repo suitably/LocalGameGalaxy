@@ -23,7 +23,7 @@ const CACHED = join('192.168.1.20');
 const LINKED = join('192.168.1.30');
 const LIVE = join('192.168.1.40');
 
-/** A returning guest: the stored room state has a host that announced `CACHED`. */
+/** A guest whose page reloaded: the stored room state has a host that announced `CACHED`. */
 async function returnToRoom(roomId: string, remembered: DirectJoin) {
   const player = (id: string, hostJoin?: DirectJoin) => ({
     id,
@@ -39,7 +39,7 @@ async function returnToRoom(roomId: string, remembered: DirectJoin) {
     hostId: 'anna',
     status: 'lobby',
     activeGame: null,
-    players: [player('anna', CACHED)],
+    players: [player('anna', CACHED), player(universalPartyManager.getMyPlayerId())],
     updatedAt: 1,
   });
   ensureRoomKey(roomId, 'session'); // From the invite link.

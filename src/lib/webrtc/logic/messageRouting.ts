@@ -1,11 +1,11 @@
-import type SimplePeer from 'simple-peer';
+import type { SignalData } from '@thaunknown/simple-peer/lite.js';
 import type { TrackerPeer } from '../trackerTypes';
 import type { WireMessage } from '../trackerProtocol';
 import { isHeartbeatMessage } from '../heartbeat';
 import type { WrappedSignal } from './wireMessages';
 
 /**
- * Decisions on received messages, kept apart from the `simple-peer` / tracker objects so they
+ * Decisions on received messages, kept apart from the peer / tracker objects so they
  * can be tested without a network. Both `WebRTCHostManager` and `useWebRTCClient` call these.
  */
 
@@ -14,27 +14,35 @@ export function trackerPeerKey(peer: Pick<TrackerPeer, 'id' | '_id' | 'channelNa
   return peer.id || peer._id || peer.channelName || Math.random().toString(36);
 }
 
-/** `{connectionId, signal}` envelope of a negotiation message, or `null` for any other message. */
+/** The ids a phone creates (`clientCandidatePeer.ts`) are about 20 base-36 characters. */
+const CONNECTION_ID = /^[\w-]{1,64}$/;
+
+/** The field is parsed JSON from anyone who knows the party code, so its type is only a claim. */
+const isConnectionId = (value: unknown): value is string =>
+  typeof value === 'string' && CONNECTION_ID.test(value);
+
+/**
+ * `{connectionId, signal}` envelope of a negotiation message, or `null` for any other message and
+ * for a connection id of the wrong type or format (the host sends it on to every phone).
+ */
 export function asWrappedSignal(msg: WireMessage): WrappedSignal | null {
-  return msg.connectionId && msg.signal
-    ? { connectionId: msg.connectionId, signal: msg.signal }
-    : null;
+  const { connectionId, signal } = msg;
+  return isConnectionId(connectionId) && signal ? { connectionId, signal } : null;
 }
 
 /** True for a phone's `identify` on the tracker channel (it names its connection). */
 export const isTrackerIdentify = (msg: WireMessage): boolean =>
-  msg.type === 'identify' && !!msg.connectionId;
+  msg.type === 'identify' && isConnectionId(msg.connectionId);
 
 /** The host starts a fresh data peer when an offer arrives for a connection it is not serving. */
 export const startsNewConnection = (
-  signal: SimplePeer.SignalData,
+  signal: SignalData,
   connectionId: string,
   currentConnectionId: string | undefined,
 ): boolean => signal.type === 'offer' && connectionId !== currentConnectionId;
 
 /** The host never feeds a phone's `answer` into its own (non-initiating) data peer. */
-export const isForwardableSignal = (signal: SimplePeer.SignalData): boolean =>
-  signal.type !== 'answer';
+export const isForwardableSignal = (signal: SignalData): boolean => signal.type !== 'answer';
 
 /** What the host does with a message from a phone on the data channel. */
 export type HostDataMessage =
@@ -56,7 +64,7 @@ export function classifyHostDataMessage(msg: WireMessage): HostDataMessage {
 
 /** What a phone does with a message from the host (tracker or data channel). */
 export type ClientInboundMessage =
-  | { kind: 'signal'; signal: SimplePeer.SignalData }
+  | { kind: 'signal'; signal: SignalData }
   | { kind: 'ping'; t: number }
   | { kind: 'pong' }
   | { kind: 'app'; msg: WireMessage };

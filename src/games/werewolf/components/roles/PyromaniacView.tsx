@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Box, Typography, Button, Grid } from '@mui/material';
-import LocalFireDepartmentIcon from '@mui/icons-material/LocalFireDepartmentRounded';
 import { useTranslation } from 'react-i18next';
+import { RoleHeroIcon } from '../RoleIcon';
 import type { Player, NightAction } from '../../logic/types';
 
 interface RoleViewProps {
@@ -61,7 +61,7 @@ export const PyromaniacView: React.FC<RoleViewProps> = ({
 
   return (
     <Box textAlign="center">
-      <LocalFireDepartmentIcon sx={{ fontSize: 80, color: 'error.main', mb: 2 }} />
+      <RoleHeroIcon role="PYROMANIAC" color="error.main" spaceBelow />
       <Typography variant="h5">{t('games.werewolf.roles.PYROMANIAC')}</Typography>
       <Box sx={{ display: 'flex', gap: 2, justifyContent: 'center', mt: 4 }}>
         <Button variant="contained" onClick={() => setAction('OIL')}>

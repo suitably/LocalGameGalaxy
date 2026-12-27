@@ -91,6 +91,8 @@ export const AudioSettingsSection: React.FC<SettingsSectionProps> = ({
             </Button>
           </Box>
           <Slider
+            aria-label={t('melodiq.settings_panel.mic_latency')}
+            getAriaValueText={(value) => `${value} ms`}
             value={settings.micLatency ?? 0}
             onChange={(_, val) => onUpdateSetting('micLatency', val as number)}
             min={MIC_LATENCY_MIN_MS}

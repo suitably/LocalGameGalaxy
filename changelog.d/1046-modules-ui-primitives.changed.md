@@ -1,1 +1,0 @@
-- **Shared dialogs and spinners in modules** (#1046): the session sharing and editing dialogs, the drawing canvas and viewer and the party "connecting" screen now use the shared dialog header and loading state.

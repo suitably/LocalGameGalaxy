@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import type { Role, RoleDefinition } from '../logic/types';
 import { DEFAULT_ROLES } from '../logic/defaultRoles';
+import { fitWerewolves, packCanMatchOthers } from '../logic/setupRules';
 import { isWerewolfRole } from '../logic/utils';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 
@@ -22,7 +23,7 @@ export function useWerewolfSetup(
     );
     return parsed?.enabledRoles ?? ['WITCH', 'SEER'];
   });
-  const [numWerewolves, setNumWerewolves] = useState(() => {
+  const [storedWerewolves, setStoredWerewolves] = useState(() => {
     const parsed = storage.getValidated(
       STORAGE_KEYS.WEREWOLF_SETTINGS,
       isWerewolfSetupSettings,
@@ -32,8 +33,15 @@ export function useWerewolfSetup(
   });
 
   useEffect(() => {
-    storage.setJson(STORAGE_KEYS.WEREWOLF_SETTINGS, { enabledRoles, numWerewolves });
-  }, [enabledRoles, numWerewolves]);
+    storage.setJson(STORAGE_KEYS.WEREWOLF_SETTINGS, {
+      enabledRoles,
+      numWerewolves: storedWerewolves,
+    });
+  }, [enabledRoles, storedWerewolves]);
+
+  const numWerewolves = fitWerewolves(storedWerewolves, players.length);
+  const setNumWerewolves = (update: (prev: number) => number) =>
+    setStoredWerewolves(update(numWerewolves));
 
   const toggleRole = (role: Role) => {
     setEnabledRoles((prev) =>
@@ -51,6 +59,11 @@ export function useWerewolfSetup(
   const tooManyWerewolves = selectedWerewolfRolesCount > numWerewolves;
   // Villagers are added automatically; base werewolves fill up to numWerewolves.
   const baseWerewolvesToAdd = Math.max(0, numWerewolves - selectedWerewolfRolesCount);
+  // With too many wolf roles the other alert already says what to do.
+  const packMatchesOthers =
+    !tooManyWerewolves &&
+    players.length > 0 &&
+    packCanMatchOthers(numWerewolves, usableRoles.includes('WOLFDOG'), players.length);
   const totalRolesCount = usableRoles.length + baseWerewolvesToAdd;
   const tooManyRoles = totalRolesCount > players.length && players.length > 0;
 
@@ -69,5 +82,6 @@ export function useWerewolfSetup(
     handleStart,
     tooManyRoles,
     tooManyWerewolves,
+    packMatchesOthers,
   };
 }

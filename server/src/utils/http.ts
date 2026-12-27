@@ -1,97 +1,83 @@
 import https from 'node:https';
 import http from 'node:http';
 import zlib from 'node:zlib';
-import type { IncomingMessage, IncomingHttpHeaders } from 'node:http';
-import type { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import type { IncomingMessage } from 'node:http';
 
-function decompressResponse(res: IncomingMessage): Readable {
+const REQUEST_TIMEOUT_MS = 20_000;
+/** Search pages and song texts are far smaller; more than this is not an answer we asked for. */
+const MAX_BODY_BYTES = 5 * 1024 * 1024;
+
+/** True for the error of an `AbortSignal.timeout()`, also when Node wraps it in an `AbortError`. */
+export function isTimeoutError(e: unknown): boolean {
+  if (!(e instanceof Error)) return false;
+  return e.name === 'TimeoutError' || isTimeoutError(e.cause);
+}
+
+function decoderFor(res: IncomingMessage) {
   const enc = res.headers['content-encoding'];
-  if (enc === 'gzip') return res.pipe(zlib.createGunzip());
-  if (enc === 'deflate') return res.pipe(zlib.createInflate());
-  if (enc === 'br') return res.pipe(zlib.createBrotliDecompress());
-  return res;
+  if (enc === 'gzip') return zlib.createGunzip();
+  if (enc === 'deflate') return zlib.createInflate();
+  if (enc === 'br') return zlib.createBrotliDecompress();
+  return null;
 }
 
-export function httpsGetFollow(
-  url: string,
-  reqHeaders?: Record<string, string>,
-): Promise<{ status?: number; body: string; headers: IncomingHttpHeaders }> {
-  return new Promise((resolve, reject) => {
-    const doReq = (u: string, redirects: number) => {
-      if (redirects > 5) return reject(new Error('Too many redirects'));
-      const lib = u.startsWith('https') ? https : http;
-      const headers = {
-        'User-Agent': 'Mozilla/5.0 (compatible)',
-        'Accept-Encoding': 'gzip, deflate',
-        ...reqHeaders,
-      };
-      lib
-        .get(u, { headers }, (res) => {
-          if (
-            res.statusCode &&
-            res.statusCode >= 300 &&
-            res.statusCode < 400 &&
-            res.headers.location
-          ) {
-            const next = res.headers.location.startsWith('http')
-              ? res.headers.location
-              : new URL(res.headers.location, u).href;
-            res.resume();
-            return doReq(next, redirects + 1);
-          }
-          const stream = decompressResponse(res);
-          const chunks: Buffer[] = [];
-          stream.on('data', (d: Buffer) => chunks.push(d));
-          stream.on('end', () =>
-            resolve({
-              status: res.statusCode,
-              body: Buffer.concat(chunks).toString('utf-8'),
-              headers: res.headers,
-            }),
-          );
-          stream.on('error', reject);
-        })
-        .on('error', reject);
-    };
-    doReq(url, 0);
-  });
+/** The decoded body; rejects when the connection ends in the middle of it (#1491). */
+async function readBody(res: IncomingMessage): Promise<string> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  const collect = async (source: AsyncIterable<Buffer>) => {
+    for await (const chunk of source) {
+      size += chunk.length;
+      if (size > MAX_BODY_BYTES) throw new Error('The answer is too large');
+      chunks.push(chunk);
+    }
+  };
+  const decoder = decoderFor(res);
+  if (decoder) await pipeline(res, decoder, collect);
+  else await pipeline(res, collect);
+  return Buffer.concat(chunks).toString('utf-8');
 }
 
+/**
+ * POSTs a form and always settles: rejects when the whole exchange takes longer than `timeoutMs`,
+ * so a server that stops answering cannot block the download queue (#1531).
+ */
 export function httpsPost(
   url: string,
   bodyStr: string,
   extraHeaders?: Record<string, string>,
+  timeoutMs = REQUEST_TIMEOUT_MS,
 ): Promise<{ status?: number; body: string; cookies: string[] }> {
   return new Promise((resolve, reject) => {
     const parsedUrl = new URL(url);
     const bodyBuf = Buffer.from(bodyStr);
-    const opts = {
-      hostname: parsedUrl.hostname,
-      path: parsedUrl.pathname + parsedUrl.search,
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        'Content-Length': bodyBuf.length,
-        'User-Agent': 'Mozilla/5.0 (compatible)',
-        'Accept-Encoding': 'gzip, deflate',
-        ...extraHeaders,
-      },
-    };
-    const req = https.request(opts, (res) => {
-      const cookies = res.headers['set-cookie'] || [];
-      const stream = decompressResponse(res);
-      const chunks: Buffer[] = [];
-      stream.on('data', (d: Buffer) => chunks.push(d));
-      stream.on('end', () =>
-        resolve({
-          status: res.statusCode,
-          body: Buffer.concat(chunks).toString('utf-8'),
-          cookies,
-        }),
+    const fail = (e: unknown) =>
+      reject(
+        isTimeoutError(e)
+          ? new Error(`${parsedUrl.hostname} did not answer in time`, { cause: e })
+          : e,
       );
-      stream.on('error', reject);
-    });
-    req.on('error', reject);
+    const { request } = parsedUrl.protocol === 'http:' ? http : https;
+    const req = request(
+      parsedUrl,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'Content-Length': bodyBuf.length,
+          'User-Agent': 'Mozilla/5.0 (compatible)',
+          'Accept-Encoding': 'gzip, deflate',
+          ...extraHeaders,
+        },
+        signal: AbortSignal.timeout(timeoutMs),
+      },
+      (res) => {
+        const cookies = res.headers['set-cookie'] || [];
+        readBody(res).then((body) => resolve({ status: res.statusCode, body, cookies }), fail);
+      },
+    );
+    req.on('error', fail);
     req.write(bodyBuf);
     req.end();
   });

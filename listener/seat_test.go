@@ -10,7 +10,7 @@ func TestHelloBeforeOpenIsNotLost(t *testing.T) {
 	if !seat.frame(conn, "hi") || !seat.take(conn) {
 		t.Fatal("the guest got no seat")
 	}
-	frames := host.take()
+	frames := host.take(t, hub)
 	if len(frames) != 2 || frames[1].T != "hello" || frames[1].Data != "hi" {
 		t.Fatalf("host page got %+v", frames)
 	}

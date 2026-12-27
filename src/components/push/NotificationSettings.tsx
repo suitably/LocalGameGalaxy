@@ -141,7 +141,7 @@ export const NotificationSettings: React.FC = () => {
             {t('settings.relay_title')}
           </Typography>
         </Box>
-        <Typography variant="body2" sx={{ color: 'text.disabled' }}>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>
           {t('settings.relay_desc')}
         </Typography>
         <TextField

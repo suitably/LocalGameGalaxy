@@ -17,6 +17,8 @@ interface CachedRelay {
 export const REFRESH_BEFORE_EXPIRY_MS = 60 * 60 * 1000;
 /** Longest a connection start waits for the relay credentials. */
 const RELAY_WAIT_MS = 3000;
+/** How often a running host looks whether its credentials are due for a refresh. */
+const KEEP_FRESH_INTERVAL_MS = 10 * 60 * 1000;
 
 let cached: CachedRelay | null = null;
 let inFlight: Promise<void> | null = null;
@@ -25,8 +27,9 @@ let inFlight: Promise<void> | null = null;
 export const isDefaultRelayEnabled = (): boolean =>
   storage.getJson<unknown>(STORAGE_KEYS.WEBRTC_DEFAULT_RELAY, true) !== false;
 
-export const setDefaultRelayEnabled = (enabled: boolean): void =>
+export const setDefaultRelayEnabled = (enabled: boolean): void => {
   storage.setJson(STORAGE_KEYS.WEBRTC_DEFAULT_RELAY, enabled);
+};
 
 /** Cached relay servers (TURN entries with credentials) while still valid, else `[]`. */
 export function getCachedRelay(): RTCIceServer[] {
@@ -84,6 +87,15 @@ export async function awaitTurnRelay(maxMs = RELAY_WAIT_MS): Promise<void> {
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Refreshes the credentials in time while a host runs: phones also join hours after it started, and
+ * `getIceServers()` leaves out expired ones. Returns the function that ends it.
+ */
+export function keepTurnRelayFresh(): () => void {
+  const timer = setInterval(() => void prefetchTurnRelay(), KEEP_FRESH_INTERVAL_MS);
+  return () => clearInterval(timer);
 }
 
 /** Test helper: forgets the cached relay. */

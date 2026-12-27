@@ -12,14 +12,11 @@ export function useHomeNavigation(
     if (homeAction) {
       homeAction();
     } else if (isSettingsPage) {
-      const game = new URLSearchParams(location.search).get('game');
       const state = location.state as { from?: unknown } | null;
       const from = state?.from;
 
       if (from && typeof from === 'string' && !from.startsWith('/settings')) {
         navigate(from);
-      } else if (game) {
-        navigate(`/games/${game}`);
       } else {
         navigate('/');
       }

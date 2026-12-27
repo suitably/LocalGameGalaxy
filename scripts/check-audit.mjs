@@ -6,7 +6,10 @@
  *
  * Blocking in release.yml (gates), advisory in ci.yml (continue-on-error).
  *
- * Usage: node scripts/check-audit.mjs [--severity high|critical] [--project <dir> ...]
+ * --include-dev also audits the development dependencies, i.e. the build tools such as
+ * @yao-pkg/pkg that produce the release files (#1743); advisory in ci.yml.
+ *
+ * Usage: node scripts/check-audit.mjs [--severity high|critical] [--include-dev] [--project <dir> ...]
  */
 
 import fs from 'node:fs';
@@ -27,17 +30,20 @@ const DEFAULT_PROJECTS = ['.', 'server', 'signaling'];
 function parseArgs(argv) {
   const projects = [];
   let severity = 'high';
+  let includeDev = false;
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--project') projects.push(argv[++i]);
     else if (argv[i] === '--severity') severity = argv[++i];
+    else if (argv[i] === '--include-dev') includeDev = true;
     else throw new Error(`unknown argument: ${argv[i]}`);
   }
   if (!(severity in SEVERITY_RANK)) throw new Error(`unknown severity: ${severity}`);
-  return { projects: projects.length ? projects : DEFAULT_PROJECTS, severity };
+  return { projects: projects.length ? projects : DEFAULT_PROJECTS, severity, includeDev };
 }
 
-function runAudit(project) {
-  const result = spawnSync('npm', ['audit', '--omit=dev', '--json'], {
+function runAudit(project, includeDev) {
+  const args = includeDev ? ['audit', '--json'] : ['audit', '--omit=dev', '--json'];
+  const result = spawnSync('npm', args, {
     cwd: path.join(ROOT_DIR, project),
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
@@ -53,7 +59,7 @@ function runAudit(project) {
 }
 
 function main() {
-  const { projects, severity } = parseArgs(process.argv.slice(2));
+  const { projects, severity, includeDev } = parseArgs(process.argv.slice(2));
   const { entries, errors } = parseAllowlist(JSON.parse(fs.readFileSync(ALLOWLIST, 'utf8')));
   if (errors.length) {
     console.error('❌ scripts/audit-allowlist.json is invalid:');
@@ -62,7 +68,7 @@ function main() {
   }
 
   const advisories = projects.flatMap((project) =>
-    collectAdvisories(runAudit(project), { minSeverity: severity, project }),
+    collectAdvisories(runAudit(project, includeDev), { minSeverity: severity, project }),
   );
   const today = new Date().toISOString().slice(0, 10);
   const { blocking, allowed, expiredMatches, unused } = evaluateAdvisories(
@@ -71,6 +77,7 @@ function main() {
     today,
   );
 
+  const scope = includeDev ? 'dependency' : 'production';
   const line = (a) =>
     `   - [${a.project}] ${a.id} ${a.package} (${a.severity}) ${a.title} ${a.url}`;
   for (const a of allowed)
@@ -80,7 +87,7 @@ function main() {
   for (const e of unused) console.warn(`⚠️  allow-list entry matches nothing (remove it): ${e.id}`);
 
   if (blocking.length) {
-    console.error(`\n❌ ${blocking.length} production advisory(ies) at ${severity} or above:`);
+    console.error(`\n❌ ${blocking.length} ${scope} advisory(ies) at ${severity} or above:`);
     for (const a of blocking) console.error(line(a));
     console.error(
       '\nUpdate the dependency, or accept the advisory in scripts/audit-allowlist.json with a reason and an expiry date (docs/workflows/ci-cd-pipelines.md).',
@@ -88,7 +95,7 @@ function main() {
     process.exit(1);
   }
   console.log(
-    `✔ No unaccepted production advisories at ${severity} or above in ${projects.join(', ')}.`,
+    `✔ No unaccepted ${scope} advisories at ${severity} or above in ${projects.join(', ')}.`,
   );
 }
 

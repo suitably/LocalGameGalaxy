@@ -7,12 +7,27 @@ import { wordleEngine } from './wordleEngine';
 import type { WordleState, WordleStats } from './types';
 import { storage, STORAGE_KEYS } from '../../../lib/storage';
 import { getDailyStorageKey, normalizeWordleLang } from './dailyKey';
+import { legacyDailyWord } from './dailyWord';
 
 const STATS_STORAGE_KEY = STORAGE_KEYS.WORDLE_STATS;
 
+/**
+ * The word a saved daily puzzle was played with. Entries from before the word was saved used the
+ * old selection; a won one shows its word as the last guess.
+ */
+export function savedDailyWord(
+  saved: { targetWord?: unknown; status?: unknown; guesses?: unknown },
+  lang: string,
+  dateKey: string,
+): string {
+  if (typeof saved.targetWord === 'string' && saved.targetWord) return saved.targetWord;
+  const last = Array.isArray(saved.guesses) ? saved.guesses[saved.guesses.length - 1] : undefined;
+  if (saved.status === 'won' && typeof last === 'string') return last;
+  return legacyDailyWord(wordleEngine.getTargetWordList(lang), dateKey);
+}
+
 export function loadDailyGameState(lang: string, dateKey: string): WordleState {
   const langKey = normalizeWordleLang(lang);
-  const target = wordleEngine.getDailyTargetWord(langKey, dateKey);
   const storageKey = getDailyStorageKey(langKey, dateKey);
 
   const parsed = storage.getJson<any>(storageKey, null);
@@ -22,7 +37,7 @@ export function loadDailyGameState(lang: string, dateKey: string): WordleState {
     const evaluations = Array.isArray(parsed.evaluations) ? parsed.evaluations : [];
 
     return {
-      targetWord: target,
+      targetWord: savedDailyWord(parsed, langKey, dateKey),
       guesses,
       evaluations,
       currentInput: '',
@@ -36,7 +51,7 @@ export function loadDailyGameState(lang: string, dateKey: string): WordleState {
   }
 
   return {
-    targetWord: target,
+    targetWord: wordleEngine.getDailyTargetWord(langKey, dateKey),
     guesses: [],
     evaluations: [],
     currentInput: '',
@@ -51,7 +66,7 @@ export function loadDailyGameState(lang: string, dateKey: string): WordleState {
 export function saveDailyGameState(
   lang: string,
   dateKey: string,
-  state: Pick<WordleState, 'guesses' | 'evaluations' | 'status'>,
+  state: Pick<WordleState, 'targetWord' | 'guesses' | 'evaluations' | 'status'>,
 ): void {
   // Only persist if at least one guess was made or the game has concluded
   if (state.guesses.length === 0 && state.status === 'playing') {
@@ -60,6 +75,7 @@ export function saveDailyGameState(
 
   const storageKey = getDailyStorageKey(lang, dateKey);
   storage.setJson(storageKey, {
+    targetWord: state.targetWord,
     guesses: state.guesses,
     evaluations: state.evaluations,
     status: state.status,

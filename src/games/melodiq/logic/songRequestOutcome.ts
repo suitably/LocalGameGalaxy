@@ -4,6 +4,7 @@
  * playing); the phone shows the matching text only when `queue.select_result` arrives.
  */
 import { can } from './permissions';
+import { isRecord } from '../../../lib/utils/isRecord';
 
 type SongRequestRejection = 'not_allowed' | 'song_not_found';
 
@@ -40,8 +41,6 @@ export function rejectionOf(
   return null;
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
 const nonEmptyString = (value: unknown): value is string =>
   typeof value === 'string' && value.length > 0;
 

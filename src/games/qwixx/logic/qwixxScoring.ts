@@ -81,32 +81,14 @@ export const calculateTotalScore = (sheet: PlayerSheet): QwixxScoreBreakdown => 
     blue: 0,
   };
 
-  // 1. Count crosses per cell color across all regular rows
+  // 1. Each row is scored on its own. On Gemixxt A its cells and lock have several colors, but
+  // every cross and the lock bonus still count for the row they are in.
   rows.forEach((rowDef) => {
     const rowState = sheet[rowDef.defaultColor];
     if (!rowState) return;
-
-    rowDef.cells.forEach((cell) => {
-      if (rowState.crossed.includes(cell.number)) {
-        counts[cell.color] += 1;
-
-        // Double number bonus (double_numbers variant)
-        if (cell.isDouble && sheet.sheetType === 'double_numbers') {
-          counts[cell.color] += 1;
-        }
-      }
-
-      // Sub-box bonus (double_sub variant)
-      if (rowState.subCrossed?.includes(cell.number)) {
-        counts[cell.color] += 1;
-      }
-    });
-
-    // Row lock bonus counts for the row's lockColor (e.g. in Gemixxt A row 1 lock is Blue)
-    if (hasLockBonus(rowDef, rowState, sheet.sheetType)) {
-      const lockColor = rowDef.lockColor || rowDef.defaultColor;
-      counts[lockColor] += 1;
-    }
+    counts[rowDef.defaultColor] =
+      getRowCrossCount(rowDef, rowState, sheet.sheetType) +
+      (hasLockBonus(rowDef, rowState, sheet.sheetType) ? 1 : 0);
   });
 
   // 2. Big Points Bonus Rows: Add bonus crosses to BOTH linked color rows

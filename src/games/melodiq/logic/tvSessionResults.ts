@@ -1,5 +1,6 @@
 import type { ScoreBoardHistoryEntry, ScoreBoardPlayer } from '../gameplay/logic/scoreBoardRanking';
 import { sortByScoreDesc } from '../../../lib/utils/ranking';
+import { isRecord } from '../../../lib/utils/isRecord';
 
 /**
  * Host → TV: the results of the session that just ended, so a TV (popup window or cast screen)
@@ -18,9 +19,6 @@ export interface TvSessionResults {
   songId: string;
   results: ScoreBoardPlayer[];
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
 
 const toHistory = (history: readonly ScoreBoardHistoryEntry[]): ScoreBoardHistoryEntry[] =>
   sortByScoreDesc(history, (h) => h.score)

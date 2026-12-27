@@ -8,7 +8,8 @@ generated:
   at: 2026-10-18T15:00:00+02:00
   by: claude-code
 verified:
-  at: 2026-10-18
+  by: claude-code
+  at: 2026-10-18T00:00:00Z
   method: 'read server/src/config.ts, server/config.example.json, server/src/core/tunnel.ts, src/lib/storage.ts, src/lib/github.ts'
 sources:
   - 'server/src/config.ts'
@@ -29,6 +30,8 @@ sources:
 | Browser-side helper token                | `STORAGE_KEYS.HELPER_TOKEN` (localStorage)                                                          | —                                                                                      |
 | GitHub PAT (feedback, GuessArt PRs)      | `STORAGE_KEYS.GITHUB_TOKEN` (localStorage; see the security note in `src/lib/github.ts`)            | —                                                                                      |
 | Android keystore, Cloudflare, Docker Hub | GitHub Actions secrets ([ci-cd §4](../workflows/ci-cd-pipelines.md#4-repository-secrets-reference)) | `*.jks`, `*.keystore`, `*.p12`, `keystore.properties` are blocked by the hygiene check |
+
+In the Android app the two browser-side tokens are in the WebView storage: not in Android's cloud backup, but copied by a direct transfer to a new phone ([deployment §3](deployment.md#3-android-capacitor), #1478).
 
 `scripts/check-repo-hygiene.mjs` also scans tracked text files (outside `docs/` and `*.example.*`) for secret patterns.
 

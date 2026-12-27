@@ -6,6 +6,7 @@ from collections import deque
 from gi.repository import Gio, GLib, GObject
 from phosh_toolkit import tasks
 
+from ludus.i18n import N_
 from ludus.server import client, output
 from ludus.server.client import Readiness
 from ludus.server.command import ServerNotFound
@@ -16,8 +17,8 @@ _READY_INTERVAL_MS = 500
 _READY_ATTEMPTS = 120
 _KILL_AFTER_MS = 5000
 # What the user reads in `error`; the reason is a line in the log.
-START_FAILED = "The server could not start"
-STOPPED_BY_ITSELF = "The server stopped unexpectedly"
+START_FAILED = N_("The server could not start")
+STOPPED_BY_ITSELF = N_("The server stopped unexpectedly")
 
 
 class State(enum.Enum):

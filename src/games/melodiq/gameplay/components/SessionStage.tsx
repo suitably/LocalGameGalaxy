@@ -7,10 +7,14 @@ import { SessionTopControls } from './SessionTopControls';
 import { SessionTransportControls } from './SessionTransportControls';
 import { SessionScoreOverlay } from './SessionScoreOverlay';
 import { NoSingerChip } from './NoSingerChip';
+import { AudioFailedNotice } from './AudioFailedNotice';
+import { MicFailedNotice } from './MicFailedNotice';
+import { useMicTrouble } from '../hooks/useMicTrouble';
 import { NoAudioNotice } from './NoAudioNotice';
 import { SessionPauseOverlay } from './SessionPauseOverlay';
 import { SessionBackgroundMedia } from './SessionBackgroundMedia';
 import { SessionLyricsVisualizer } from './SessionLyricsVisualizer';
+import { videoSeekTarget } from '../logic/videoGap';
 import type { MelodiqSessionProps } from '../types';
 import { safeMediaSrc } from '../../../../lib/url/safeUrl';
 
@@ -36,7 +40,8 @@ export const SessionStage: React.FC<SessionStageProps> = ({ session, core }) => 
   const { tvLayout, isPassive, isClient } = core.flags;
   const { settings, parsedSong, audioSrc, videoSrc, vocalsSrc, videoError, setVideoError } = core;
   const { switchTrack, audioCtrl, players, scoringCtrl, handleSongEndBound, singerQuestion } = core;
-  const { audioRef, vocalsRef } = audioCtrl;
+  const { audioRef, vocalsRef, audioFailed } = audioCtrl;
+  const micTrouble = useMicTrouble(players, core.role);
   // Phone, host and TV alike: the header is a title card at song start and while paused.
   const chrome = useStageChrome(
     audioCtrl.isPlaying,
@@ -70,7 +75,7 @@ export const SessionStage: React.FC<SessionStageProps> = ({ session, core }) => 
         hideBackgroundVideo={settings.hideBackgroundVideo}
         fallbackBackgroundUrl={settings.fallbackBackgroundUrl}
         videoRef={audioCtrl.videoRef}
-        initialTime={initialTime}
+        initialTime={videoSeekTarget(initialTime ?? 0, core.videoGapSec)}
         videoError={videoError}
         showVideoErrors={settings.showVideoErrors}
         setVideoError={setVideoError}
@@ -105,7 +110,7 @@ export const SessionStage: React.FC<SessionStageProps> = ({ session, core }) => 
           <NoSingerChip onClick={singerQuestion.ask} />
         )}
         {/* The TV mirrors the host and has no pointer; a phone without playback rights neither */}
-        {!tvLayout && !(isClient && !onRequestTogglePlay) && (
+        {!tvLayout && !audioFailed && !(isClient && !onRequestTogglePlay) && (
           <SessionTransportControls
             visible={chrome.visible}
             isPlaying={audioCtrl.isPlaying}
@@ -155,7 +160,10 @@ export const SessionStage: React.FC<SessionStageProps> = ({ session, core }) => 
           preload="auto"
           onEnded={handleSongEndBound}
           muted={muteAudio}
-          onError={(e) => console.warn('[Session] Audio element load error:', e)}
+          onError={(e) => {
+            console.warn('[Session] Audio element load error:', e);
+            audioCtrl.markAudioFailed();
+          }}
           style={{ display: 'none' }}
         />
       )}
@@ -170,6 +178,12 @@ export const SessionStage: React.FC<SessionStageProps> = ({ session, core }) => 
         />
       )}
       {!audioSrc && !isClient && <NoAudioNotice />}
+      {micTrouble && <MicFailedNotice trouble={micTrouble} />}
+      {audioFailed && !audioCtrl.isPausedForScore && (
+        <AudioFailedNotice
+          actions={isPassive ? undefined : { onRetry: audioCtrl.togglePlay, onExit }}
+        />
+      )}
 
       <SessionPauseOverlay
         isPausedForScore={audioCtrl.isPausedForScore}

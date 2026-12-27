@@ -5,10 +5,12 @@ import { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAsyncResource } from '../../../hooks/useAsyncResource';
 import { companionRequest } from '../../../lib/companion/companionHttp';
+import { CompanionRequestError } from '../../../lib/companion/companionRequest';
 import { loadServerGame, type ServerGameEntry } from '../logic/tabletopServerApi';
 import { pickAndLoadGameFolder, supportsLocalFolderImport } from '../logic/localFolderImport';
 import type { TabletopGameDefinition, TabletopGameSummary } from '../logic/types';
 import { isHelperActive } from '../../../lib/companion/companionSettings';
+import { onServerConnectionChanged } from '../../../lib/companion/companionSettingsEvents';
 
 const NO_GAMES: TabletopGameSummary[] = [];
 
@@ -40,11 +42,12 @@ export function useTabletopGames() {
   /** HTTP failures get a localised text; browser network errors stay raw (see isServerUnreachable). */
   const describeError = useCallback(
     (err: unknown): string => {
-      const message = err instanceof Error ? err.message : '';
-      const status = /^HTTP (\d+)$/.exec(message)?.[1];
-      if (status === '401') return t('games.tabletop.error_invalid_token');
-      if (status) return t('games.tabletop.error_server_http', { status });
-      return message || t('games.tabletop.error_server_unreachable');
+      if (err instanceof CompanionRequestError) {
+        return err.status === 401
+          ? t('games.tabletop.error_invalid_token')
+          : t('games.tabletop.error_server_http', { status: err.status });
+      }
+      return (err instanceof Error && err.message) || t('games.tabletop.error_server_unreachable');
     },
     [t],
   );
@@ -65,9 +68,9 @@ export function useTabletopGames() {
       fetchGames();
     };
 
-    window.addEventListener('server_connection_updated', handleUpdate);
+    const unsubscribe = onServerConnectionChanged(handleUpdate);
     return () => {
-      window.removeEventListener('server_connection_updated', handleUpdate);
+      unsubscribe();
     };
   }, [fetchGames]);
 

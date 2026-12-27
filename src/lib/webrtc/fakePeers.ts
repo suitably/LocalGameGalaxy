@@ -1,4 +1,4 @@
-/** In-memory stand-ins for `simple-peer` and `bittorrent-tracker`, for tests of the WebRTC layer. */
+/** In-memory stand-ins for `@thaunknown/simple-peer` and `bittorrent-tracker`, for tests of the WebRTC layer. */
 type Listener = (...args: unknown[]) => void;
 
 class FakeEmitter {
@@ -63,8 +63,8 @@ export class FakeTracker extends FakeEmitter {
   started = false;
   stopped = false;
   destroyed = false;
-  opts: { announce: string[] };
-  constructor(opts: { announce: string[] }) {
+  opts: { announce: string[]; rtcConfig?: RTCConfiguration };
+  constructor(opts: { announce: string[]; rtcConfig?: RTCConfiguration }) {
     super();
     this.opts = opts;
     FakeTracker.last = this;

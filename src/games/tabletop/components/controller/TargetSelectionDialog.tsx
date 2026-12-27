@@ -47,8 +47,10 @@ export const TargetSelectionDialog: React.FC<TargetSelectionDialogProps> = ({
                 <LayersIcon color="primary" />
               </ListItemIcon>
               <ListItemText
-                primary={target.label || 'Ablagestapel'}
-                secondary={`${target.childIds?.length || 0} Karten`}
+                primary={target.label || t('games.tabletop.target_default')}
+                secondary={t('games.tabletop.target_card_count', {
+                  count: target.childIds?.length ?? 0,
+                })}
               />
             </ListItemButton>
           ))}

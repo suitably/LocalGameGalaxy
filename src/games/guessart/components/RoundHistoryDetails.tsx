@@ -41,7 +41,7 @@ export const RoundHistoryDetails: React.FC<RoundHistoryDetailsProps> = ({
               color="primary"
               startIcon={isReplaying ? <VisibilityRoundedIcon /> : <PlayArrowRoundedIcon />}
               onClick={onToggleReplay}
-              sx={{ textTransform: 'none', borderRadius: 2, fontSize: '0.825rem' }}
+              sx={{ textTransform: 'none', borderRadius: 2, fontSize: '0.875rem' }}
             >
               {isReplaying ? t('guessart.showFinalDrawing') : t('guessart.replayDrawing')}
             </Button>
@@ -103,7 +103,7 @@ export const RoundHistoryDetails: React.FC<RoundHistoryDetailsProps> = ({
                     size="small"
                     variant="outlined"
                     color={isCorrectAnswer ? 'success' : 'default'}
-                    sx={{ fontSize: '0.8rem', fontWeight: isCorrectAnswer ? 700 : 400 }}
+                    sx={{ fontSize: '0.875rem', fontWeight: isCorrectAnswer ? 700 : 400 }}
                   />
                 );
               }
@@ -131,7 +131,7 @@ export const RoundHistoryDetails: React.FC<RoundHistoryDetailsProps> = ({
                       !isAdded && onAddSynonym(round.word, g, round.wordLanguageCode || 'de')
                     }
                     clickable={!isAdded}
-                    sx={{ fontSize: '0.8rem', cursor: isAdded ? 'default' : 'pointer' }}
+                    sx={{ fontSize: '0.875rem', cursor: isAdded ? 'default' : 'pointer' }}
                   />
                 </Tooltip>
               );

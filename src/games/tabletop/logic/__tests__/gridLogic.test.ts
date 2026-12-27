@@ -84,3 +84,24 @@ describe('gridLogic - table grid snap (#700)', () => {
     expect((snapped.y + piece.height / 2 - 50) % 100).toBe(50);
   });
 });
+
+describe('snapToGridCoords bounds', () => {
+  const size = { width: 40, height: 40 };
+
+  it('keeps a bound of 0 (#1800)', () => {
+    expect(snapToGridCoords(size, -30, 60, [{ x: 50, y: 50, minX: 0 }])).toBeNull();
+    expect(snapToGridCoords(size, 60, -30, [{ x: 50, y: 50, minY: 0 }])).toBeNull();
+    expect(snapToGridCoords(size, 30, 60, [{ x: 50, y: 50, maxX: 0 }])).toBeNull();
+    expect(snapToGridCoords(size, 60, 30, [{ x: 50, y: 50, maxY: 0 }])).toBeNull();
+    expect(snapToGridCoords(size, 60, 60, [{ x: 50, y: 50, minX: 0, minY: 0 }])).toEqual({
+      x: 50,
+      y: 50,
+    });
+  });
+
+  it('has no hidden limit for wide grids or large tables', () => {
+    const wide = [{ x: 4000, y: 4000 }];
+    expect(snapToGridCoords(size, 1500, 0, wide)).toEqual({ x: 0, y: 0 });
+    expect(snapToGridCoords(size, 200010, 0, [{ x: 50, y: 50 }])).toEqual({ x: 200000, y: 0 });
+  });
+});

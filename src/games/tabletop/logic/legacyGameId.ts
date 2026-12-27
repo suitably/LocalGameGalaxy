@@ -7,7 +7,7 @@
  * therefore looked up under both ids, never moved.
  */
 import {
-  deleteTabletopGame,
+  dropTabletopGameRecord,
   getLocalTemplate,
   getTabletopGame,
   hasTabletopSession,
@@ -53,5 +53,5 @@ export async function replaceLegacyCopy(game: TabletopGameDefinition): Promise<v
   const old = await getTabletopGame(legacyId);
   if (!old || contentOf(old) !== contentOf(game)) return;
   if ((await getLocalTemplate(legacyId)) || (await hasTabletopSession(legacyId))) return;
-  await deleteTabletopGame(legacyId);
+  await dropTabletopGameRecord(legacyId);
 }

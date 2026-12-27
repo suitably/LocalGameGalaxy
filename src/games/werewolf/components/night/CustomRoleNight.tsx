@@ -3,17 +3,15 @@ import { Box, Button, Paper, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import type { NightAction, Player, Role, RoleDefinition } from '../../logic/types';
 import { isAbilityUsedUp } from '../../logic/abilityUses';
+import { getTargetCount } from '../../logic/abilityTargets';
 import { getActiveAbilities } from '../../logic/nightRoles';
-import { PlayerSelectionView } from '../PlayerSelectionView';
 import { RoleIcon } from '../RoleIcon';
-
-// Custom abilities reuse the built-in single-target night action shapes.
-const targetAction = (type: NightAction['type'], targetId: string): NightAction =>
-  ({ type, targetId }) as NightAction;
+import { CustomAbilityView } from './CustomAbilityView';
 
 interface CustomRoleNightProps {
   role: RoleDefinition;
   players: Player[];
+  customRoles: RoleDefinition[];
   round: number;
   usedAbilities?: number[];
   onUsedAbilities: (used: number[]) => void;
@@ -26,6 +24,7 @@ interface CustomRoleNightProps {
 export const CustomRoleNight: React.FC<CustomRoleNightProps> = ({
   role,
   players,
+  customRoles,
   round,
   usedAbilities = [],
   onUsedAbilities,
@@ -34,14 +33,8 @@ export const CustomRoleNight: React.FC<CustomRoleNightProps> = ({
 }) => {
   const { t } = useTranslation();
   const [selectedAbilityIndex, setSelectedAbilityIndex] = useState<number | null>(null);
-  const [selectedTargets, setSelectedTargets] = useState<string[]>([]);
 
   const activeAbilities = getActiveAbilities(role, round);
-
-  const leaveAbility = () => {
-    setSelectedAbilityIndex(null);
-    setSelectedTargets([]);
-  };
 
   if (activeAbilities.length === 0) {
     return (
@@ -98,8 +91,8 @@ export const CustomRoleNight: React.FC<CustomRoleNightProps> = ({
               sx={{ py: 1.5 }}
             >
               {t('games.werewolf.ability_btn', {
-                type: ability.type,
-                count: ability.targetCount || 1,
+                type: t(`games.werewolf.ui.editor.ability_types.${ability.type.toLowerCase()}`),
+                count: getTargetCount(ability),
                 status: isUsed[idx] ? ` - ${t('common.used')}` : '',
               })}
             </Button>
@@ -114,45 +107,22 @@ export const CustomRoleNight: React.FC<CustomRoleNightProps> = ({
 
   const abilityIndex = selectedAbilityIndex;
   const ability = activeAbilities[abilityIndex];
-  const targetCount = ability.targetCount || 1;
-  const instructionText =
-    role.narratorText ||
-    t(`games.werewolf.editor.ability_instruction_${ability.type.toLowerCase()}`, {
-      count: targetCount,
-    }) +
-      (targetCount > 1
-        ? ` (${t('common.target')} ${selectedTargets.length + 1}/${targetCount})`
-        : '');
-
-  const handleSelect = (id: string) => {
-    const newTargets = [...selectedTargets, id];
-    if (newTargets.length < targetCount) {
-      setSelectedTargets(newTargets);
-      return;
-    }
-    const position = role.abilities.indexOf(ability);
-    newTargets.forEach((targetId, idx) =>
-      onNightAction(
-        targetAction(ability.type, targetId),
-        role.id,
-        idx === 0 ? position : undefined,
-      ),
-    );
-    onUsedAbilities([...usedAbilities, abilityIndex]);
-    leaveAbility();
-  };
 
   return (
-    <PlayerSelectionView
-      icon={<RoleIcon icon={role.icon} fontSize="4rem" />}
-      title={`${role.name} - ${ability.type}`}
-      subtitle={role.description}
-      instruction={instructionText}
-      players={players.filter((p) => p.isAlive && !selectedTargets.includes(p.id))}
-      onSelect={handleSelect}
-      onSkip={leaveAbility}
-      skipLabel={t('common.skip')}
-      buttonColor="primary"
+    <CustomAbilityView
+      role={role}
+      ability={ability}
+      players={players}
+      customRoles={customRoles}
+      onUse={(actions) => {
+        const position = role.abilities.indexOf(ability);
+        actions.forEach((action, idx) =>
+          onNightAction(action, role.id, idx === 0 ? position : undefined),
+        );
+        onUsedAbilities([...usedAbilities, abilityIndex]);
+        setSelectedAbilityIndex(null);
+      }}
+      onCancel={() => setSelectedAbilityIndex(null)}
     />
   );
 };

@@ -6,6 +6,7 @@ from gi.repository import Gtk
 from phosh_toolkit import tasks
 
 from ludus import GAME_URL
+from ludus.i18n import _
 from ludus.server import client, links
 
 
@@ -17,11 +18,11 @@ def open_game(window, launch, failed):
         try:
             launcher.launch_finish(result)
         except Exception as error:  # GLib.Error: no browser, cancelled
-            failed(f"Could not open the browser: {error}")
+            failed(_("Could not open the browser: {error}").format(error=error))
 
     def got_code(code, error):
         if error is not None:
-            failed("The server gave no pairing link")
+            failed(_("The server gave no pairing link"))
             return
         uri = links.pairing_url(GAME_URL, launch.port, code)
         Gtk.UriLauncher.new(uri).launch(window, None, launched)

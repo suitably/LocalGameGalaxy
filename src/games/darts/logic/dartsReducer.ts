@@ -72,7 +72,7 @@ export function evaluateThrow(
     if (newScore < 0 || (newScore === 1 && settings.doubleOut)) {
       isBusted = true;
     } else if (newScore === 0) {
-      if (settings.doubleOut && throwData.multiplier !== 2 && throwData.value !== 50) {
+      if (settings.doubleOut && throwData.multiplier !== 2) {
         isBusted = true;
       } else {
         isWinner = true;
@@ -112,14 +112,12 @@ export function getDartsResult(state: DartsState): DartsResult {
     : { status: 'draw', playerIds: leaders };
 }
 
-export function createInitialState(saved: PersistedState | null): DartsState {
+/** `names` are the players of a new game; the caller localizes them. */
+export function createInitialState(saved: PersistedState | null, names: string[]): DartsState {
   return (
     saved ?? {
       settings: { mode: '501', doubleOut: true },
-      players: [
-        { id: '1', name: 'Player 1' },
-        { id: '2', name: 'Player 2' },
-      ],
+      players: names.map((name, i) => ({ id: String(i + 1), name })),
       turns: [],
       currentPlayerIndex: 0,
       currentTurnThrows: [],

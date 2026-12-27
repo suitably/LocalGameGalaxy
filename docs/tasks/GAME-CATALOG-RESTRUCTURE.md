@@ -8,7 +8,8 @@ generated:
   at: 2026-11-22T18:00:00+01:00
   by: claude-code
 verified:
-  at: 2026-11-22
+  by: claude-code
+  at: 2026-11-22T00:00:00Z
   method: 'Read src/lib/gameRegistry.tsx, src/lib/extraGameEntries.ts, src/lib/areas.ts, src/features/hub/Hub.tsx, src/games/tabletop/logic/tableCatalog.ts, src/features/party/components/PartyGamePickerModal.tsx, src/features/party/logic/{partyRoutes,partyGameTitles,universalPartyManager}.ts, src/App.tsx, package.json scripts (main @ 4e60bbd).'
 sources:
   - 'src/lib/gameRegistry.tsx'

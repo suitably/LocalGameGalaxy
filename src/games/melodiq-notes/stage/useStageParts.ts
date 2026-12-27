@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { companionErrorText } from '../../../lib/companion/companionErrorText';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ScorePart, ScoreSong } from '../../../modules/music-score';
 import { saveScoreParts } from '../../../lib/companion/notesLibraryApi';
@@ -31,6 +33,7 @@ export function useStageParts(
     settings: NONE,
   });
   const [error, setError] = useState<string | null>(null);
+  const { t } = useTranslation();
   const settings = song && state.song === song ? state.settings : NONE;
   const view = useMemo(() => (song ? stageView(song, settings) : null), [song, settings]);
 
@@ -56,10 +59,10 @@ export function useStageParts(
         await saveScoreParts(stored.songId, stored.scoreFile, next);
         setError(null);
       } catch (e) {
-        setError(e instanceof Error ? e.message : String(e));
+        setError(companionErrorText(t, e));
       }
     },
-    [song, settings, stored],
+    [song, settings, stored, t],
   );
 
   return {
