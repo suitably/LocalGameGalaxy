@@ -43,7 +43,13 @@ test('Song download into an existing song folder (#486)', async (t) => {
 
   await t.test('a request with songId downloads into that folder; artist/title default', () => {
     const req = resolveDownloadRequest(
-      { songId: 'abc', artist: '', title: '', youtubeUrl: 'https://youtu.be/x', targetDir: '/x' },
+      {
+        songId: 'abc',
+        artist: '',
+        title: '',
+        youtubeUrl: 'https://youtu.be/xxxxxxxxxxx',
+        targetDir: '/x',
+      },
       [song],
       [library],
     );
@@ -51,7 +57,7 @@ test('Song download into an existing song folder (#486)', async (t) => {
     assert.strictEqual(req.safeName, 'Band - Song');
     assert.strictEqual(req.artist, 'Band');
     assert.strictEqual(req.title, 'Song');
-    assert.strictEqual(req.youtubeUrl, 'https://youtu.be/x');
+    assert.strictEqual(req.youtubeUrl, 'https://youtu.be/xxxxxxxxxxx');
   });
 
   await t.test('an unknown songId is rejected, a request without one is unchanged', () => {
@@ -122,7 +128,9 @@ test('Auto vocal separation skips downloads that opt out (#941)', async (t) => {
     const res = await app.request('/api/usdb/download', {
       method: 'POST',
       headers,
-      body: JSON.stringify([{ youtubeUrl: 'https://youtu.be/x', videoMode: 'none', ...req }]),
+      body: JSON.stringify([
+        { youtubeUrl: 'https://youtu.be/xxxxxxxxxxx', videoMode: 'none', ...req },
+      ]),
     });
     const { jobIds } = await res.json();
     for (;;) {

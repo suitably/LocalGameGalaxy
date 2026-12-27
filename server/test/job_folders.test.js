@@ -97,7 +97,7 @@ test('jobs stay in the library folders; lyrics must be text (#1281)', async (t) 
     );
   }
 
-  const download = { artist: 'Band', title: 'New', youtubeUrl: 'https://youtu.be/x' };
+  const download = { artist: 'Band', title: 'New', youtubeUrl: 'https://youtu.be/xxxxxxxxxxx' };
   for (const [name, fields] of [
     ['a folder outside', { targetDir: outside }],
     ['a new folder outside', { targetDir: path.join(outside, 'new') }],
