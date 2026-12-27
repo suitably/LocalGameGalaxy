@@ -3845,7 +3845,7 @@
       "expires": "Deleted after {{date}}",
       "resultsHidden": "Results are secret. You see only that someone drew.",
       "hiddenDraw": "Drawn (secret)",
-      "device": "Device …{{id}}",
+      "device": "Device {{id}}",
       "entries_one": "{{count}} entry",
       "entries_other": "{{count}} entries",
       "close": "Stop drawing",

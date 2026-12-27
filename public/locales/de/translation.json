@@ -3845,7 +3845,7 @@
       "expires": "Gelöscht nach {{date}}",
       "resultsHidden": "Die Ergebnisse sind geheim. Du siehst nur, dass gezogen wurde.",
       "hiddenDraw": "Gezogen (geheim)",
-      "device": "Gerät …{{id}}",
+      "device": "Gerät {{id}}",
       "entries_one": "{{count}} Eintrag",
       "entries_other": "{{count}} Einträge",
       "close": "Ziehen beenden",
