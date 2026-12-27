@@ -28,6 +28,7 @@ export interface DrawPotEntry {
 export interface DrawRecord {
   entryId: string;
   label: string;
+  /** Secret between the participant and the server: whoever names it gets the participant's draws. */
   participantId: string;
   /** Secret santa: the entry id of the name the participant claimed as their own. */
   identityId?: string;
@@ -87,12 +88,17 @@ export interface DrawPotPublicView {
 
 export interface DrawPotAdminView extends DrawPotPublicView {
   createdAt: number;
-  /** Always present for the host. */
+  /** Always present for the host; `taken` stays false where it would give a secret result away. */
   entries: (DrawPotEntry & { taken: boolean })[];
   drawCount: number;
   participantCount: number;
   /** Full draw log when `hostSeesResults`, otherwise draws without the drawn label. */
-  draws: (Omit<DrawRecord, 'label' | 'entryId'> & {
+  draws: (Omit<DrawRecord, 'label' | 'entryId' | 'requestId' | 'participantId'> & {
+    /**
+     * Not the participant's id but their number ("1", "2" … by first draw). It keeps the old name
+     * because installed apps read it there; older servers still send the id.
+     */
+    participantId: string;
     label: string | null;
     entryId: string | null;
   })[];
