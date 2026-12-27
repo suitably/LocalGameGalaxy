@@ -7,7 +7,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { drawPotApi, DrawPotApiError, type DrawPotAdminView } from '../logic/api';
-import { findHosted, removeHosted, saveHosted } from '../logic/localStore';
+import { deletePot } from '../logic/deletePot';
+import { findHosted, saveHosted } from '../logic/localStore';
 import { usePotBackend } from './usePotBackend';
 
 type AdminAction = 'reset' | 'close' | 'reopen';
@@ -78,16 +79,12 @@ export function useAdminPot(potId: string) {
     if (!adminKey) return;
     setBusy(true);
     try {
-      await drawPotApi.remove(backend, potId, adminKey);
+      await deletePot(backend, potId, adminKey);
     } catch (e) {
-      // already gone counts as deleted
-      if (!(e instanceof DrawPotApiError && e.code === 'not_found')) {
-        setError(e instanceof DrawPotApiError ? e.code : 'network');
-        setBusy(false);
-        return;
-      }
+      setError(e instanceof DrawPotApiError ? e.code : 'network');
+      setBusy(false);
+      return;
     }
-    removeHosted(potId);
     navigate('/games/drawpot', { replace: true });
   }
 
