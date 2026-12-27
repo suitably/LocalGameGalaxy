@@ -11,10 +11,17 @@ interface LiveMicTestProps {
   /** Input gain in percent (0–200). */
   gain: number;
   onGainChange: (percent: number) => void;
+  /** The microphone has opened or failed to; keep the function stable, a new one reopens it. */
+  onSettled: () => void;
 }
 
 /** Volume meter, detected note and input-gain slider for the selected microphone. */
-export const LiveMicTest: React.FC<LiveMicTestProps> = ({ deviceId, gain, onGainChange }) => {
+export const LiveMicTest: React.FC<LiveMicTestProps> = ({
+  deviceId,
+  gain,
+  onGainChange,
+  onSettled,
+}) => {
   const { t } = useTranslation();
   const [volume, setVolume] = useState(0);
   const [pitch, setPitch] = useState<PitchResult | null>(null);
@@ -42,6 +49,7 @@ export const LiveMicTest: React.FC<LiveMicTestProps> = ({ deviceId, gain, onGain
           mic.stop();
           return;
         }
+        onSettled();
 
         const loop = () => {
           if (!mounted) return;
@@ -57,7 +65,9 @@ export const LiveMicTest: React.FC<LiveMicTestProps> = ({ deviceId, gain, onGain
       })
       .catch((err) => {
         console.warn('MicTest failed to start:', err);
-        if (mounted) setFailure(microphoneFailureOf(err));
+        if (!mounted) return;
+        setFailure(microphoneFailureOf(err));
+        onSettled();
       });
 
     return () => {
@@ -67,7 +77,7 @@ export const LiveMicTest: React.FC<LiveMicTestProps> = ({ deviceId, gain, onGain
       mic.stop();
       setFailure(null);
     };
-  }, [deviceId, attempt]);
+  }, [deviceId, attempt, onSettled]);
 
   return (
     <Box sx={{ mt: 3, p: 2, bgcolor: 'action.disabledBackground', borderRadius: 2 }}>

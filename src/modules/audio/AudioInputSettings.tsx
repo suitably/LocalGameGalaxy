@@ -17,7 +17,9 @@ import {
 import EditIcon from '@mui/icons-material/EditRounded';
 import CheckIcon from '@mui/icons-material/CheckRounded';
 import { enableOnlyMicrophone, requestAudioInputs } from './audioInputs';
+import { MicrophoneAccessRequest } from './MicrophoneAccessRequest';
 import { MicrophoneManager } from './MicrophoneManager';
+import { useMicrophoneAccess } from './useMicrophoneAccess';
 import { storage, STORAGE_KEYS } from '../../lib/storage';
 import { EmptyState } from '../../components/common/EmptyState';
 
@@ -77,6 +79,7 @@ const MicVolumeMeter: React.FC<{ deviceId: string }> = ({ deviceId }) => {
 /** Audio input devices: enable, rename and level meter (shared by app settings; keys MELODIQ_MIC_*). */
 export const AudioInputSettings: React.FC = () => {
   const { t } = useTranslation();
+  const { access, allow } = useMicrophoneAccess();
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
   /** `denied`: the permission was refused; `unavailable`: no microphone could be opened. */
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'denied' | 'unavailable'>(
@@ -117,8 +120,8 @@ export const AudioInputSettings: React.FC = () => {
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    loadDevices();
-  }, []);
+    if (access === 'open') loadDevices();
+  }, [access]);
 
   const saveName = (deviceId: string) => {
     const newNames = { ...customNames, [deviceId]: editValue };
@@ -140,11 +143,13 @@ export const AudioInputSettings: React.FC = () => {
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
-        <Button variant="outlined" size="small" onClick={loadDevices}>
-          {t('settings.audio.refresh')}
-        </Button>
-      </Box>
+      {access === 'open' && (
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
+          <Button variant="outlined" size="small" onClick={loadDevices}>
+            {t('settings.audio.refresh')}
+          </Button>
+        </Box>
+      )}
 
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
         {t('settings.audio.hint_enable')}
@@ -153,6 +158,7 @@ export const AudioInputSettings: React.FC = () => {
         {t('settings.audio.hint_order')}
       </Typography>
 
+      {access === 'ask' && <MicrophoneAccessRequest onAllow={allow} />}
       {(loadState === 'denied' || loadState === 'unavailable') && (
         <Alert severity="warning" sx={{ mb: 2 }}>
           {t(`settings.audio.mic_${loadState}`)}

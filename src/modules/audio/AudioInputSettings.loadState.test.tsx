@@ -2,6 +2,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeMicrophone } from '../../lib/testing/fakeMicrophone';
 import { AudioInputSettings } from './AudioInputSettings';
 import { requestAudioInputs } from './audioInputs';
 
@@ -15,15 +16,18 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 describe('AudioInputSettings without a usable microphone', () => {
   let root: Root;
+  let mic: ReturnType<typeof fakeMicrophone>;
   const host = document.createElement('div');
   const render = () => act(async () => root.render(<AudioInputSettings />));
 
   beforeEach(() => {
+    mic = fakeMicrophone('granted');
     root = createRoot(host);
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
   afterEach(() => {
     act(() => root.unmount());
+    mic.restore();
     vi.restoreAllMocks();
   });
 
