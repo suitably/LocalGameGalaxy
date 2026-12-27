@@ -1,0 +1,1 @@
+- **Desktop host app** (ADR-0018, proposed): `desktop/` holds Nexumia Host for Windows, macOS and Linux, a tray icon and a control page in the browser that run the bundled companion server and pair the browser with one click. The release attaches one package per system. Not signed yet, and not yet run on Windows and macOS.

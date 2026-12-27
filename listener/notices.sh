@@ -1,15 +1,17 @@
 #!/bin/sh
 # Prints the licence texts of everything compiled into nexumia-listener (Go and its modules),
 # for the release archives and the Docker image. Run from anywhere; needs the Go toolchain.
+# Usage: notices.sh [<module folder> <heading>] (default: this folder; desktop/ uses it too)
 set -eu
-cd "$(dirname "$0")"
+cd "${1:-$(dirname "$0")}"
+heading="${2:-nexumia-listener (room listener)}"
 
 # union over the shipped platforms: some modules are only linked on one of them
 modules="$(for os in linux windows darwin; do
   GOOS="$os" CGO_ENABLED=0 go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}} {{.Dir}}{{end}}{{end}}' .
 done | sort -u)"
 
-printf '\nThird-party licences of nexumia-listener (room listener)\n'
+printf '\nThird-party licences of %s\n' "$heading"
 printf '\n==== Go standard library and runtime (%s) ====\n\n' "$(go env GOVERSION)"
 cat "$(go env GOROOT)/LICENSE"
 
