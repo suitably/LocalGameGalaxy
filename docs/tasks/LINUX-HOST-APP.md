@@ -40,4 +40,4 @@ Background: [ADR-0012](../adr/0012-linux-host-app.md), current state: [linux-hos
 
 ## Later: Android host without the helper
 
-The same goal for Android phones (the original request): a Capacitor plugin that stores and downloads songs on the device, USDB access in the client, and a third song source next to `server` and `local`. Not started; vocal separation stays off the phone. Open choices for the maintainer: yt-dlp bundle or NewPipeExtractor, APK-only distribution.
+Moved to its own spec: [ANDROID-SONG-HOST](ANDROID-SONG-HOST.md).
