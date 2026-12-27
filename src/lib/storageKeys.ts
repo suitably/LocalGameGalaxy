@@ -218,9 +218,11 @@ export const STORAGE_KEYS = {
   /** Session flag: the auto-open already happened in this app session. */
   STAMMTISCH_AUTO_OPENED: 'galaxy_stammtisch_auto_opened',
 
-  // Draw pot (Lostopf): pots this device hosts (with admin keys) and its own draw history
+  // Draw pot (Lostopf): pots this device hosts (with admin keys), its own draw history
+  // and its secret id per pot
   DRAWPOT_HOSTED: 'drawpot_hosted',
   DRAWPOT_HISTORY: 'drawpot_history',
+  DRAWPOT_PARTICIPANTS: 'drawpot_participants',
 
   // Connection & WebApp
   SHARE_WEBAPP_URL: 'nexumia_share_webapp_url',

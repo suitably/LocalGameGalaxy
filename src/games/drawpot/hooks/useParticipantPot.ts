@@ -2,8 +2,8 @@
  * Participant side of a draw pot: load, pick own name (secret santa), draw, remember
  * [ID: DRAWPOT-PARTICIPANT-STATE]
  *
- * The device id (`getDeviceId`) identifies the participant towards the server, which enforces
- * the draw limit and decides which draws count: each answer replaces the locally stored draws
+ * An id only this pot's server knows (`participantIdFor`) identifies the participant. The server
+ * enforces the draw limit and decides which draws count: each answer replaces the locally stored draws
  * (`saveHistory`), so a reset by the host reaches the device. The stored draws show again when
  * the pot is gone or the device is offline.
  *
@@ -11,14 +11,13 @@
  * instead of a second one, unless a reload already shows it (#1761).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getDeviceId } from '../../../lib/deviceIdentity';
 import { generateUUID } from '../../../lib/uuid';
 import { drawPotApi, DrawPotApiError, type DrawPotPublicView, type DrawRecord } from '../logic/api';
 import { findHistory, isResetByHost, saveHistory, type PotHistory } from '../logic/localStore';
+import { ownParticipantId, participantIdFor } from '../logic/participantId';
 import { usePotBackend } from './usePotBackend';
 
 export function useParticipantPot(potId: string) {
-  const participantId = getDeviceId();
   const [pot, setPot] = useState<DrawPotPublicView | null>(null);
   const [history, setHistory] = useState<PotHistory | undefined>(() => findHistory(potId));
   const { backend, server } = usePotBackend(history?.server);
@@ -55,10 +54,12 @@ export function useParticipantPot(potId: string) {
     const request = ++requests.current.last;
     const outdated = () => request < requests.current.applied;
     return drawPotApi
-      .view(backend, potId, participantId)
+      .view(backend, potId, participantIdFor(potId, server))
       .then((view) => {
         if (outdated()) return;
         requests.current.applied = request;
+        // nothing drawn under the id just named: from now on (and before a draw) the pot's own one
+        if (view.myDraws.length === 0) ownParticipantId(potId, server);
         setPot(view);
         setLoadError(null);
         remember(view, view.myDraws);
@@ -71,7 +72,7 @@ export function useParticipantPot(potId: string) {
         if (!outdated()) setLoadError(e instanceof DrawPotApiError ? e.code : 'network');
       })
       .finally(() => setLoading(false));
-  }, [backend, potId, participantId, remember]);
+  }, [backend, potId, server, remember]);
 
   /** Every load asked for so far is outdated from now on. */
   const dropPendingLoads = useCallback(() => {
@@ -105,7 +106,7 @@ export function useParticipantPot(potId: string) {
     try {
       unanswered.current ??= generateUUID();
       const res = await drawPotApi.draw(backend, potId, {
-        participantId,
+        participantId: participantIdFor(potId, server),
         identityId: identityId ?? undefined,
         requestId: unanswered.current,
       });
