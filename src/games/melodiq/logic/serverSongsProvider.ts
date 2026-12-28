@@ -7,7 +7,7 @@ import type { SongScore } from '../../../lib/companion/songScoresApi';
 import { isSingableServerSong } from './scoreVocals';
 import { parseSeparationFailure } from './separationFailure';
 import { isHelperActive } from '../../../lib/companion/companionSettings';
-import { PhoneHostDisconnectedError } from '../../../lib/companion/phoneHostLink';
+import { CompanionRequestError } from '../../../lib/companion/companionRequest';
 
 export interface HelperConfig {
   url: string;
@@ -195,12 +195,20 @@ export async function fetchServerSongs(): Promise<Record<string, unknown>[]> {
 }
 
 /**
+ * How long a picked song waits for its details. A sleeping disk or a busy server needs seconds; a
+ * server that hangs must not hold the pick for ever (#2209).
+ */
+export const SONG_DETAILS_TIMEOUT_MS = 10_000;
+
+/**
  * Fetches full song detail (including txtContent) by id from server; undefined when it has none.
- * Rejects when the phone's link to the host dropped: that says nothing about the song (#1301).
+ * Rejects when no answer came (in time) or the server failed: that says nothing about the song.
  */
 export async function fetchServerSongDetails(id: string): Promise<Song | undefined> {
   try {
-    const res = await melodiqFetch<Record<string, unknown> | null>(`/api/songs/${id}`);
+    const res = await melodiqFetch<Record<string, unknown> | null>(`/api/songs/${id}`, {
+      timeoutMs: SONG_DETAILS_TIMEOUT_MS,
+    });
     if (res) {
       const ytId = typeof res.video === 'string' ? getYouTubeVideoId(res.video) : null;
       const finalVideo = ytId ? `https://www.youtube.com/watch?v=${ytId}` : res.video;
@@ -212,8 +220,7 @@ export async function fetchServerSongDetails(id: string): Promise<Song | undefin
       } as unknown as Song;
     }
   } catch (e) {
-    if (e instanceof PhoneHostDisconnectedError) throw e;
-    console.warn('[ServerSongsProvider] Failed to fetch full song data for', id, e);
+    if (!(e instanceof CompanionRequestError && e.status === 404)) throw e;
   }
   return undefined;
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { PhoneHostDisconnectedError } from '../../../lib/companion/phoneHostLink';
 import { type Song, type SongMeta } from '../db';
 import { registerClientSessionSync } from '../logic/playbackActions';
 import { type MelodiqParticipant } from '../types';
@@ -38,6 +39,12 @@ export const useClientSessionSync = ({
         }
         pendingSyncIdRef.current = data.activeSong.id;
         getSongById(data.activeSong.id)
+          .catch((err: unknown) => {
+            // After a drop the song is asked for again (#1301); else what the host sent has to do
+            if (err instanceof PhoneHostDisconnectedError) throw err;
+            console.warn('No details of the session song:', err);
+            return undefined;
+          })
           .then((fullSong) => {
             if (fullSong) {
               pendingSyncIdRef.current = null;
