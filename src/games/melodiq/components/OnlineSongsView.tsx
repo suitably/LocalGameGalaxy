@@ -1,16 +1,22 @@
 import React from 'react';
 import { Box } from '@mui/material';
+import { useTranslation } from 'react-i18next';
+import { EmptyState } from '../../../components/common/EmptyState';
 import { ListSkeleton } from '../../../components/common/ListSkeleton';
+import { companionErrorText } from '../../../lib/companion/companionErrorText';
 import { SongCard } from './SongCard';
 import { SongListItem } from './SongListItem';
 import { SongBrowseList } from './SongBrowseList';
 import type { SongMeta } from '../db';
 import type { UsdbSongItem } from '../types';
 import type { DownloadJob } from '../hooks/useDownloads';
+import type { OnlineSearch } from '../hooks/useOnlineSearch';
 import { getSongItemActions } from './hooks/useSongItemActions';
 
 interface OnlineSongsViewProps {
-  isSearchingOnline: boolean;
+  onlineSearch: OnlineSearch;
+  /** Asks for the same words again after a failure. */
+  onRetry: () => void;
   viewMode: 'list' | 'grid';
   filteredOnlineSongs: UsdbSongItem[];
   songs: SongMeta[];
@@ -25,7 +31,8 @@ interface OnlineSongsViewProps {
 }
 
 export const OnlineSongsView: React.FC<OnlineSongsViewProps> = ({
-  isSearchingOnline,
+  onlineSearch,
+  onRetry,
   viewMode,
   filteredOnlineSongs,
   songs,
@@ -37,7 +44,9 @@ export const OnlineSongsView: React.FC<OnlineSongsViewProps> = ({
   isGuest,
   canDownload = true,
 }) => {
-  if (isSearchingOnline) {
+  const { t } = useTranslation();
+
+  if (onlineSearch.kind === 'searching') {
     return (
       <Box
         sx={{
@@ -53,6 +62,20 @@ export const OnlineSongsView: React.FC<OnlineSongsViewProps> = ({
         <ListSkeleton rows={6} rowHeight={56} />
       </Box>
     );
+  }
+
+  if (onlineSearch.kind === 'failed') {
+    return (
+      <EmptyState
+        message={companionErrorText(t, onlineSearch.error)}
+        actionLabel={t('melodiq.song_load_retry')}
+        onAction={onRetry}
+      />
+    );
+  }
+
+  if (onlineSearch.kind === 'done' && filteredOnlineSongs.length === 0) {
+    return <EmptyState message={t('melodiq.library.no_results')} />;
   }
 
   const itemProps = (index: number) => {

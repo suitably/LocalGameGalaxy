@@ -1,5 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useState, useMemo } from 'react';
 import { type SongMeta } from '../db';
 import { type DownloadJob } from './useDownloads';
 import {
@@ -10,23 +9,16 @@ import {
   type SortOption,
 } from '../logic/songFilters';
 import { type UsdbSongItem } from '../types';
-import { melodiqFetch } from '../api/melodiqFetch';
-import { isDeviceSongHost } from '../../../lib/deviceSongs';
-import { isUsdbLoginRequiredError, navigateToUsdbSettings } from '../utils/usdbNavigation';
 import { filterLibrary } from '../../../modules/song-library';
+import { useOnlineSearch } from './useOnlineSearch';
 
 export type { SortOption, ActiveFilters } from '../logic/songFilters';
 
+const NO_SONGS: UsdbSongItem[] = [];
+
 export function useSearchFilters(songs: SongMeta[], jobs?: DownloadJob[]) {
-  const navigate = useNavigate();
-  const location = useLocation();
   const [searchQuery, setSearchQuery] = useState('');
   const [isOnlineSearch, setIsOnlineSearch] = useState(false);
-  const [onlineSongs, setOnlineSongs] = useState<UsdbSongItem[]>([]);
-  const [isSearchingOnline, setIsSearchingOnline] = useState(false);
-  /** The app asks USDB itself and has no login that works: shown as a dialog. */
-  const [needsUsdbSignIn, setNeedsUsdbSignIn] = useState(false);
-  const [searchAttempt, setSearchAttempt] = useState(0);
   const [showFilters, setShowFilters] = useState(false);
   const [sortOption, setSortOption] = useState<SortOption>('title-asc');
 
@@ -37,43 +29,8 @@ export function useSearchFilters(songs: SongMeta[], jobs?: DownloadJob[]) {
     edition: [],
   });
 
-  // Online results only exist while an online search is active: dropped during render (#846)
-  const onlineSearchActive = isOnlineSearch && !!searchQuery;
-  if (!onlineSearchActive && onlineSongs.length > 0) {
-    setOnlineSongs([]);
-  }
-
-  // Handle online search
-  useEffect(() => {
-    if (!isOnlineSearch || !searchQuery) return;
-
-    const delayDebounceFn = setTimeout(async () => {
-      setIsSearchingOnline(true);
-      try {
-        const data = await melodiqFetch<UsdbSongItem[] | { songs?: UsdbSongItem[] }>(
-          `/api/usdb/search?q=${encodeURIComponent(searchQuery)}`,
-        );
-        setOnlineSongs(Array.isArray(data) ? data : (data.songs ?? []));
-      } catch (err: unknown) {
-        console.error(err);
-        if (isUsdbLoginRequiredError(err)) {
-          // a phone's search is answered by its host
-          const isClient = new URLSearchParams(location.search).get('role') === 'client';
-          if (!isClient && isDeviceSongHost()) setNeedsUsdbSignIn(true);
-          else navigateToUsdbSettings(navigate, location);
-        }
-      } finally {
-        setIsSearchingOnline(false);
-      }
-    }, 800);
-
-    return () => clearTimeout(delayDebounceFn);
-  }, [searchQuery, isOnlineSearch, navigate, location, searchAttempt]);
-
-  const closeUsdbSignIn = (signedIn: boolean) => {
-    setNeedsUsdbSignIn(false);
-    if (signedIn) setSearchAttempt((n) => n + 1);
-  };
+  const online = useOnlineSearch(searchQuery, isOnlineSearch);
+  const onlineSongs = online.onlineSearch.kind === 'done' ? online.onlineSearch.songs : NO_SONGS;
 
   const filteredSongs = useMemo(() => {
     let result = songs;
@@ -122,10 +79,7 @@ export function useSearchFilters(songs: SongMeta[], jobs?: DownloadJob[]) {
     setSearchQuery,
     isOnlineSearch,
     setIsOnlineSearch,
-    onlineSongs,
-    isSearchingOnline,
-    needsUsdbSignIn,
-    closeUsdbSignIn,
+    ...online,
     showFilters,
     setShowFilters,
     sortOption,
