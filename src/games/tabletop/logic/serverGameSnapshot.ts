@@ -9,10 +9,13 @@
  * per-device cache (`assetCache.ts`, #693) instead of the companion redistributing them.
  * A copy of an imported third-party game is marked `companionPrivate` (TTS plan D4): the
  * companion keeps it private to that server and the app never exports it as a file.
- * An image that no longer exists does not stop the save (#2268): it is left out and named. A file
- * of the server keeps its address without the token, so it shows again once the file is back
- * (`replaceMediaUrls`).
+ * An image that no longer exists does not stop the save (#2268): this device's cached copy is stored
+ * if there is one, otherwise the image is left out and named. A file of the server keeps its address
+ * without the token, so it shows again once the file is back (`replaceMediaUrls`), and each further
+ * save asks for it again.
  */
+import { getHelperToken } from '../../../lib/companion/companionSettings';
+import { getCachedBlobs } from './assetCacheStore';
 import type { TabletopGameDefinition } from './types';
 import { isThirdPartyImport } from './shareRules';
 import { TabletopError } from './tabletopErrors';
@@ -31,9 +34,20 @@ const fileName = (path: string) => path.split(/[\\/]/).pop() ?? '';
 /** `/tabletop/media` says 403 for a file that is gone; a wrong key is a 401. */
 const GONE = ['403', '404', '410'];
 
+/** The copy this device still shows; the save may be about to remove the game that refers to it. */
+const cachedCopy = async (url: string): Promise<Blob | undefined> => {
+  try {
+    return (await getCachedBlobs([url])).get(url);
+  } catch {
+    return undefined;
+  }
+};
+
 const defaultFetcher: AssetFetcher = async (url) => {
   const res = await fetch(url);
   if (!res.ok) {
+    const cached = GONE.includes(String(res.status)) ? await cachedCopy(url) : undefined;
+    if (cached) return cached;
     throw new TabletopError('image_http', String(res.status), fileName(mediaPath(url)));
   }
   return res.blob();
@@ -70,19 +84,20 @@ export async function prepareGameForServer(
   /** The image as a data URL, or what stands in for one that no longer exists. */
   const inline = async (url: string, label: string): Promise<string> => {
     const isBlob = url.startsWith('blob:');
-    // an earlier save left it out, and without a token the server would refuse it
+    const withoutToken = isBlob
+      ? ''
+      : `${base}/tabletop/media?path=${encodeURIComponent(mediaPath(url))}&token=`;
+    // an earlier save left it out: the server answers only with a token
     const leftOut = !isBlob && !new URL(url).searchParams.get('token');
-    if (!leftOut) {
-      try {
-        return await blobToDataUrl(await fetchAsset(url));
-      } catch (e) {
-        const gone = e instanceof TabletopError && GONE.includes(e.detail);
-        if (!isBlob && !gone) throw e;
-      }
+    const source = leftOut ? withoutToken + encodeURIComponent(getHelperToken()) : url;
+    try {
+      return await blobToDataUrl(await fetchAsset(source));
+    } catch (e) {
+      const gone = e instanceof TabletopError && GONE.includes(e.detail);
+      if (!isBlob && !gone) throw e;
     }
     missingImages.push(isBlob ? label : fileName(mediaPath(url)));
-    if (isBlob) return '';
-    return `${base}/tabletop/media?path=${encodeURIComponent(mediaPath(url))}&token=`;
+    return withoutToken;
   };
 
   const mapString = (value: string, label: string): string | Promise<string> => {

@@ -1,4 +1,8 @@
+import 'fake-indexeddb/auto';
+import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { setHelperToken } from '../../../../lib/companion/companionSettings';
+import { idbAssetStore } from '../assetCacheStore';
 import { blobToDataUrl, classifyAssetUrl, prepareGameForServer } from '../serverGameSnapshot';
 import {
   isNativeGameDefinition,
@@ -105,7 +109,11 @@ describe('images that cannot be loaded (#2268)', () => {
       if (failing instanceof Error) throw failing;
       return new Response('Access Denied or File Not Found', { status: failing });
     });
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    setHelperToken('');
+    globalThis.indexedDB = new IDBFactory();
+  });
 
   // the server says 403 for a file that is gone (`serveMedia`), and 401 for a wrong key
   it.each([403, 404, 410])('leaves out a file the server no longer has (%i)', async (status) => {
@@ -135,13 +143,29 @@ describe('images that cannot be loaded (#2268)', () => {
     expect(JSON.stringify(out)).not.toContain('blob:');
   });
 
-  it('does not ask again for an image that an earlier save left out', async () => {
-    const fetchSpy = serve(401);
-    const left = media('/games/x/gone.png', '');
-    const { game: out, missingImages } = await prepareGameForServer(game({ a: image(left) }), BASE);
-    expect(fetchSpy).not.toHaveBeenCalled();
-    expect(missingImages).toEqual(['gone.png']);
-    expect(imageOf(out, 'a')).toBe(left);
+  it('asks with the own token for an image that an earlier save left out', async () => {
+    setHelperToken('my key');
+    const left = game({ a: image(media('/games/x/gone.png', '')) });
+    const fetchSpy = serve(403);
+    const still = await prepareGameForServer(left, BASE);
+    expect(fetchSpy).toHaveBeenCalledWith(media('/games/x/gone.png', 'my%20key'));
+    expect(still.missingImages).toEqual(['gone.png']);
+    expect(imageOf(still.game, 'a')).toBe(media('/games/x/gone.png', ''));
+
+    fetchSpy.mockImplementation(async () => new Response(new Uint8Array([1, 2, 3])));
+    const back = await prepareGameForServer(left, BASE);
+    expect(back.missingImages).toEqual([]);
+    expect(imageOf(back.game, 'a')).toMatch(/^data:.*AQID$/);
+  });
+
+  it('stores the copy this device still has of a file that is gone', async () => {
+    serve(403);
+    const url = media('/games/x/gone.png');
+    const blob = new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' });
+    await idbAssetStore.put({ url, status: 'ok', blob, host: '192.168.1.5', fetchedAt: 1 });
+    const { game: out, missingImages } = await prepareGameForServer(game({ a: image(url) }), BASE);
+    expect(missingImages).toEqual([]);
+    expect(imageOf(out, 'a')).toBe('data:image/png;base64,AQID');
   });
 
   it.each([401, 500])('stops and names the image when the server refuses (%i)', async (status) => {
