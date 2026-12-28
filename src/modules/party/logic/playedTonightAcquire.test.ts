@@ -10,7 +10,7 @@ const song = songRecipe(
   { addedAt: 1, addedBy: 'a' },
 );
 
-type Answer = object | number | 'silent';
+type Answer = object | number | 'silent' | 'hangs';
 
 /**
  * A server that names a job after the video or USDB id it fetches. `statuses` are its answers per
@@ -19,10 +19,13 @@ type Answer = object | number | 'silent';
 function fakeServer(statuses: Record<string, Answer[]>, library: object[] = []) {
   const queued: string[] = [];
   const asked: string[] = [];
+  const askedAt: number[] = [];
+  const jobs: { usdbId?: string; youtubeUrl?: string; newSongsOnly?: boolean }[] = [];
   const answer = (value: Answer) => {
     if (value === 'silent') throw new TypeError('Failed to fetch');
     if (typeof value !== 'number') return Response.json(value);
-    return Response.json(value === 404 ? { error: 'Job not found' } : {}, { status: value });
+    const error = { 403: 'Refused', 404: 'Job not found' }[value];
+    return Response.json(error ? { error } : {}, { status: value });
   };
   vi.stubGlobal(
     'fetch',
@@ -30,22 +33,26 @@ function fakeServer(statuses: Record<string, Answer[]>, library: object[] = []) 
       if (url.includes('/api/usdb/search'))
         return Response.json({ songs: [{ usdbId: '7', artist: 'A', title: 'T' }] });
       if (url.includes('/api/usdb/download')) {
-        const [job] = JSON.parse(init?.body as string) as {
-          usdbId?: string;
-          youtubeUrl?: string;
-        }[];
-        const id = job.usdbId ?? job.youtubeUrl!.slice(-11);
+        const [job] = JSON.parse(init?.body as string) as typeof jobs;
+        jobs.push(job);
+        const id = job.youtubeUrl?.slice(-11) ?? job.usdbId!;
         queued.push(id);
         return Response.json({ jobIds: [id] });
       }
       if (url.includes('/api/songs')) return Response.json(library);
       const id = url.split('/status/')[1];
       asked.push(id);
+      askedAt.push(Date.now());
       const left = statuses[id];
-      return answer(left.length > 1 ? left.shift()! : left[0]);
+      const next = left.length > 1 ? left.shift()! : left[0];
+      if (next !== 'hangs') return answer(next);
+      const { signal } = init!;
+      return new Promise<Response>((_, reject) =>
+        signal!.addEventListener('abort', () => reject(signal!.reason as Error)),
+      );
     }),
   );
-  return { queued, asked };
+  return { queued, asked, askedAt, jobs };
 }
 
 /** Runs the download to its end; the error it ended with, or null. */
@@ -115,6 +122,38 @@ describe('downloadPlayedSong', () => {
     const server = fakeServer({ [A]: [404] });
     expect(await run()).toBeInstanceOf(Error);
     expect(server.queued).toEqual([A]);
+  });
+
+  it('asks for the lyrics with the video too, so no karaoke song comes without them', async () => {
+    const server = fakeServer({ '7': [failed('no video')], [A]: [{ status: 'done' }] });
+    const item = songRecipe(
+      { artist: 'A', title: 'T', source: { usdbId: '7', youtubeUrl: FIRST } },
+      { addedAt: 1, addedBy: 'a' },
+    );
+    expect(await run(item)).toBeNull();
+    expect(server.queued).toEqual(['7', A]);
+    expect(server.jobs[1]).toMatchObject({ usdbId: '7', youtubeUrl: FIRST });
+  });
+
+  it('ends at once with the reason when the server refuses this device', async () => {
+    const server = fakeServer({ [A]: [403] });
+    expect(await run()).toMatchObject({ reason: 'Refused' });
+    expect(server.asked).toEqual([A]);
+    expect(server.queued).toEqual([A]);
+  });
+
+  it('does not wait minutes for a server that swallows the requests', async () => {
+    const server = fakeServer({ [A]: ['hangs'] });
+    expect(await run()).toBeInstanceOf(Error);
+    expect(server.askedAt.at(-1)! - server.askedAt[0]).toBeLessThan(150_000);
+  });
+
+  it('counts a song an earlier try brought as added, and joins a job that still runs', async () => {
+    const server = fakeServer({ [A]: [failed('there already')], [B]: [failed('there already')] }, [
+      { artist: 'A', title: 'T' },
+    ]);
+    expect(await run()).toBeNull();
+    expect(server.jobs.every((job) => job.newSongsOnly)).toBe(true);
   });
 
   it('finds the song of a job that was cleared from the list after it was done', async () => {

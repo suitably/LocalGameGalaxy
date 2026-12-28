@@ -3,7 +3,7 @@
 import { act } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { setHelperToken } from '../../../lib/companion/companionSettings';
+import { setHelperServer, setHelperToken } from '../../../lib/companion/companionSettings';
 import { mountForTests } from '../../../lib/testing/mountForTests';
 import { songRecipe } from '../../../modules/party/logic/playedTonight';
 import { PartyPlayedTonightCard } from './PartyPlayedTonightCard';
@@ -86,4 +86,26 @@ it('goes on while the lobby is closed', async () => {
   await wait(2000);
   await show(card);
   expect(text()).toContain('owned');
+});
+
+it('says nothing about another server, also when that download ends later', async () => {
+  await open('Three');
+  await act(async () => button()!.click());
+  await wait(0);
+  expect(text()).toContain('running');
+
+  setHelperServer('http://other:3000', 'token');
+  await show(<div />);
+  await show(card);
+  expect(button()?.textContent).toBe('add');
+  await act(async () => button()!.click());
+  await wait(0);
+  status = { status: 'done' };
+  await wait(2000);
+  expect(text()).toContain('owned');
+
+  setHelperServer('http://localhost:3000', 'token');
+  await show(<div />);
+  await show(card);
+  expect(button()?.textContent).toBe('add');
 });

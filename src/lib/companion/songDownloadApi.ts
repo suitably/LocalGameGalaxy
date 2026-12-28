@@ -49,8 +49,8 @@ export async function startSongDownload(req: SongDownloadRequest): Promise<strin
   return jobIds[0];
 }
 
-export const getSongDownloadStatus = (jobId: string) =>
-  request<SongDownloadStatus>(`/api/usdb/status/${encodeURIComponent(jobId)}`);
+export const getSongDownloadStatus = (jobId: string, timeoutMs?: number) =>
+  request<SongDownloadStatus>(`/api/usdb/status/${encodeURIComponent(jobId)}`, { timeoutMs });
 
 const MAX_REASON = 120;
 
