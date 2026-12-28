@@ -2,13 +2,12 @@ import React from 'react';
 import {
   Box,
   Typography,
-  Slider,
   Switch,
   FormControlLabel,
   ToggleButton,
   ToggleButtonGroup,
-  type SliderProps,
 } from '@mui/material';
+import { ScrollSafeSlider } from '../common/ScrollSafeSlider';
 
 const selectedToggleSx = {
   '& .MuiToggleButton-root': {
@@ -80,7 +79,7 @@ export function SettingToggleGroup<T extends string | number>({
   );
 }
 
-interface SettingSliderProps extends Omit<SliderProps, 'sx'> {
+interface SettingSliderProps extends Omit<React.ComponentProps<typeof ScrollSafeSlider>, 'sx'> {
   label: string;
   description?: string;
 }
@@ -91,7 +90,7 @@ export const SettingSlider: React.FC<SettingSliderProps> = ({ label, description
     <Typography gutterBottom sx={{ fontVariantNumeric: 'tabular-nums' }}>
       {label}
     </Typography>
-    <Slider {...slider} sx={{ width: '100%' }} />
+    <ScrollSafeSlider {...slider} sx={{ width: '100%' }} />
     {description && (
       <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
         {description}
