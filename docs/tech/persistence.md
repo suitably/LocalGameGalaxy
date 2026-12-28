@@ -10,7 +10,7 @@ generated:
 verified:
   by: claude-code
   at: 2026-12-28T00:00:00Z
-  method: '2026-12-28: failed IndexedDB writes (#2264); melodiq-library.json that cannot be written (#2263) with the code and its tests; PWA_BANNER_DISMISSED against PWAInstallBanner.tsx (#2205); 2026-12-27: drafts of unsent turns (#2199); 2026-12-25: §1 file names against src/lib/{storage,storageCore,storageKeys}.ts and the lgg_device_keys row against deviceSealKey.ts; earlier: 2026-12-07: melodiq-jobs.json (#943); 2026-11-22: melodiq-library.json and MELODIQ_FAVORITES (#636); 2026-11-09: tabletopStorage.ts v6 `asset_cache` (#693); read src/lib/storage.ts, all db.ts / tabletopStorage.ts files, server/src/config.ts, server/src/plugins/melodiq/services/{scanner,songLibrary,download,separator}.ts'
+  method: '2026-12-28: the .txt of a song (#2273) with songTxtFile.ts and its tests; failed IndexedDB writes (#2264); melodiq-library.json that cannot be written (#2263) with the code and its tests; PWA_BANNER_DISMISSED against PWAInstallBanner.tsx (#2205); 2026-12-27: drafts of unsent turns (#2199); 2026-12-25: §1 file names against src/lib/{storage,storageCore,storageKeys}.ts and the lgg_device_keys row against deviceSealKey.ts; earlier: 2026-12-07: melodiq-jobs.json (#943); 2026-11-22: melodiq-library.json and MELODIQ_FAVORITES (#636); 2026-11-09: tabletopStorage.ts v6 `asset_cache` (#693); read src/lib/storage.ts, all db.ts / tabletopStorage.ts files, server/src/config.ts, server/src/plugins/melodiq/services/{scanner,songLibrary,download,separator}.ts'
 sources:
   - 'src/lib/storage.ts'
   - 'src/lib/storageCore.ts'
@@ -125,6 +125,8 @@ Apart from draw pots (names the host typed in, a random id per participant) the 
 **Table states (#538)** lie in `.states/` of the first tabletop folder (`plugins/tabletop/services/saveStore.ts`): `saves/<id>.json` with the whole game state, `saves-meta/<id>.json` with only name, owner and time, and `templates/<gameId>.json`. Lists read the small meta files (#1536); a missing one, or one whose size and time do not match the save file, is written again from the save.
 
 **Replacing a file:** use `writeFileAtomic` (`server/src/utils/atomicWrite.ts`: temp file + rename), so a crash or a concurrent read never meets half a file (#1745). Saves, templates, saved games, `song.json` and bar marks go through it.
+
+A song's `.txt` belongs to the user, who edits it with other programs too: `services/songTxtFile.ts` writes it with `replaceUserFile` (same module, #2273). It keeps the file's mode, group and symbolic link, its owner only where the server may give files away (root), and refuses a file made read-only. The temp file is hidden (`.<random>.tmp`), so scan, ZIP and library sharing skip it. Where the file cannot be replaced (folder not writable, file mounted alone) it is written in place, without this protection; a full disk is an error and the old text stays.
 
 ## 4. Songs in the Android app
 
