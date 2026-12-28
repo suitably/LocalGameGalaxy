@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import fs from 'node:fs';
 import path from 'node:path';
 import fg from 'fast-glob';
@@ -7,6 +7,7 @@ import { getRequestToken, hasPermission } from '../../../core/auth';
 import { cloudflareTunnel } from '../../../core/tunnel';
 import { getLocalIp } from '../../../utils/lanInterface';
 import { getGameCache, isSavedGame, isScanning, rescanGames } from '../services/scanner';
+import { clientMediaUrl, withClientMedia, type MediaClient } from '../services/mediaAddresses';
 import { readTemplate } from '../services/saveStore';
 import type {
   HonoEnv,
@@ -23,6 +24,12 @@ export const toClientGameEntry = (entry: TabletopGameEntry): ClientTabletopGameE
   const { jsonPath: _jsonPath, assetsDir: _assetsDir, ...clientSafe } = entry;
   return { ...clientSafe, saved: isSavedGame(entry) };
 };
+
+/** The caller's own token, never the master token: the addresses made with it go back to the client. */
+export const mediaClient = (c: Context<HonoEnv>): MediaClient => ({
+  baseUrl: cloudflareTunnel.getUrl() ?? `http://${getLocalIp()}:${serverConfig.port}`,
+  token: getRequestToken(c) ?? '',
+});
 
 // GET /api/tabletop/games — Client-safe game listing
 tabletopGamesRouter.get('/api/tabletop/games', (c) => {
@@ -48,12 +55,7 @@ tabletopGamesRouter.get('/api/tabletop/games/:id/raw', async (c) => {
     return c.json({ error: `Failed to read game file: ${msg}` }, 500);
   }
 
-  const tunnelUrl = cloudflareTunnel.getUrl();
-  const localIp = getLocalIp();
-  const publicUrl = tunnelUrl ?? `http://${localIp}:${serverConfig.port}`;
-  // Embed the caller's own token, never the master token: these URLs go back to the client.
-  const token = encodeURIComponent(getRequestToken(c) ?? '');
-
+  const client = mediaClient(c);
   const assetMap: Record<string, string> = {};
 
   if (entry.assetsDir && fs.existsSync(entry.assetsDir)) {
@@ -67,7 +69,7 @@ tabletopGamesRouter.get('/api/tabletop/games/:id/raw', async (c) => {
       for (const absPath of assetFiles) {
         const fileName = path.basename(absPath);
         const relToAssets = path.relative(entry.assetsDir, absPath).replace(/\\/g, '/');
-        const url = `${publicUrl}/tabletop/media?path=${encodeURIComponent(absPath)}&token=${token}`;
+        const url = clientMediaUrl(client, absPath);
 
         assetMap[`/assets/${fileName}`] = url;
         assetMap[`assets/${fileName}`] = url;
@@ -87,7 +89,7 @@ tabletopGamesRouter.get('/api/tabletop/games/:id/raw', async (c) => {
 
   const response: TabletopRawResponse = {
     id: entry.id,
-    rawJson,
+    rawJson: withClientMedia(rawJson, client),
     assetMap,
     template: template !== null,
   };

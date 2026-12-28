@@ -13,6 +13,10 @@
  * if there is one, otherwise the image is left out and named. A file of the server keeps its address
  * without the token, so it shows again once the file is back (`replaceMediaUrls`), and each further
  * save asks for it again.
+ * The host of such an address says nothing (#2291): the server writes its tunnel or LAN address into
+ * a game while the app may use `localhost`, and a tunnel address changes. So every address of these
+ * two routes counts as one of the server set in the app and is loaded from there with the app's own
+ * key; the key in the address is never used and never stored.
  */
 import { getHelperToken } from '../../../lib/companion/companionSettings';
 import { fetchWhole } from '../../../lib/companion/companionRequest';
@@ -30,16 +34,18 @@ export interface PreparedGame {
   missingImages: string[];
 }
 
-const mediaPath = (url: string) => new URL(url).searchParams.get('path') ?? '';
+const param = (url: string, name: string) =>
+  new URLSearchParams(url.slice(url.indexOf('?') + 1)).get(name) ?? '';
 const fileName = (path: string) => path.split(/[\\/]/).pop() ?? '';
 
 /** `/tabletop/media` says 403 for a file that is gone; a wrong key is a 401. */
 const GONE = ['403', '404', '410'];
 
 /** The copy this device still shows; the save may be about to remove the game that refers to it. */
-const cachedCopy = async (url: string): Promise<Blob | undefined> => {
+const cachedCopy = async (urls: string[]): Promise<Blob | undefined> => {
   try {
-    return (await getCachedBlobs([url])).get(url);
+    const cached = await getCachedBlobs(urls);
+    return urls.map((url) => cached.get(url)).find(Boolean);
   } catch {
     return undefined;
   }
@@ -48,9 +54,7 @@ const cachedCopy = async (url: string): Promise<Blob | undefined> => {
 const defaultFetcher: AssetFetcher = async (url) => {
   const res = await fetchWhole(url);
   if (!res.ok) {
-    const cached = GONE.includes(String(res.status)) ? await cachedCopy(url) : undefined;
-    if (cached) return cached;
-    throw new TabletopError('image_http', String(res.status), fileName(mediaPath(url)));
+    throw new TabletopError('image_http', String(res.status), fileName(param(url, 'path')));
   }
   return res.blob();
 };
@@ -65,13 +69,13 @@ export async function blobToDataUrl(blob: Blob): Promise<string> {
   return `data:${blob.type || 'application/octet-stream'};base64,${btoa(binary)}`;
 }
 
+const MEDIA_ADDRESS = /^https?:\/\/[^?#]+\/tabletop\/media\?(.*&)?path=/;
+const PROXY_ADDRESS = /^https?:\/\/[^?#]+\/tabletop\/proxy-image\?(.*&)?url=/;
+
 /** What a string value becomes on the server copy; null keeps it as it is. */
-export function classifyAssetUrl(value: string, serverBase: string): 'inline' | 'unproxy' | null {
-  if (value.startsWith('blob:')) return 'inline';
-  if (!serverBase) return null;
-  if (value.startsWith(`${serverBase}/tabletop/media?`)) return 'inline';
-  if (value.startsWith(`${serverBase}/tabletop/proxy-image?`)) return 'unproxy';
-  return null;
+export function classifyAssetUrl(value: string): 'inline' | 'unproxy' | null {
+  if (value.startsWith('blob:') || MEDIA_ADDRESS.test(value)) return 'inline';
+  return PROXY_ADDRESS.test(value) ? 'unproxy' : null;
 }
 
 export async function prepareGameForServer(
@@ -86,15 +90,14 @@ export async function prepareGameForServer(
   /** Why the save stops; the images still waiting are then not asked for. */
   let refusal: unknown = null;
 
+  /** The address of the file on the server set in the app, with an empty token. */
+  const withoutToken = (url: string) =>
+    `${base}/tabletop/media?path=${encodeURIComponent(param(url, 'path'))}&token=`;
+
   /** The image as a data URL, or what stands in for one that no longer exists. */
   const inline = async (url: string, label: string): Promise<string> => {
     const isBlob = url.startsWith('blob:');
-    const withoutToken = isBlob
-      ? ''
-      : `${base}/tabletop/media?path=${encodeURIComponent(mediaPath(url))}&token=`;
-    // an earlier save left it out: the server answers only with a token
-    const leftOut = !isBlob && !new URL(url).searchParams.get('token');
-    const source = leftOut ? withoutToken + encodeURIComponent(getHelperToken()) : url;
+    const source = isBlob ? url : withoutToken(url) + encodeURIComponent(getHelperToken());
     const load = async (): Promise<string | null> => {
       if (refusal) throw refusal;
       try {
@@ -108,18 +111,22 @@ export async function prepareGameForServer(
     };
     const loaded = await inTurn(load);
     if (loaded !== null) return loaded;
-    missingImages.push(isBlob ? label : fileName(mediaPath(url)));
-    return withoutToken;
+    const cached = isBlob ? undefined : await cachedCopy([url, source]);
+    if (cached) return blobToDataUrl(cached);
+    missingImages.push(isBlob ? label : fileName(param(url, 'path')));
+    return isBlob ? '' : withoutToken(url);
   };
 
   const mapString = (value: string, label: string): string | Promise<string> => {
-    const kind = classifyAssetUrl(value, base);
-    if (kind === 'unproxy') return new URL(value).searchParams.get('url') ?? value;
+    const kind = classifyAssetUrl(value);
+    if (kind === 'unproxy') return mapString(param(value, 'url'), label);
     if (kind !== 'inline') return value;
-    let pending = inlined.get(value);
+    // the same file under two addresses of the server is one image
+    const key = value.startsWith('blob:') ? value : withoutToken(value);
+    let pending = inlined.get(key);
     if (!pending) {
       pending = inline(value, label);
-      inlined.set(value, pending);
+      inlined.set(key, pending);
     }
     return pending;
   };
