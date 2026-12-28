@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Slider, Typography } from '@mui/material';
+import { Alert, Box, Button, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { ScrollSafeSlider } from '../../../components/common/ScrollSafeSlider';
 import { MicrophoneManager, type PitchResult } from '../audio/MicrophoneManager';
 import { microphoneFailureOf, type MicrophoneFailure } from '../../../modules/audio';
 import { getNoteName } from '../gameplay/logic/pitchLayout';
@@ -133,7 +134,7 @@ export const LiveMicTest: React.FC<LiveMicTestProps> = ({
           percent: gain,
         })}
       </Typography>
-      <Slider
+      <ScrollSafeSlider
         value={gain}
         min={MIC_GAIN_MIN}
         max={MIC_GAIN_MAX}

@@ -120,6 +120,8 @@ body {
 
 Pinch-zoom stays enabled app-wide (WCAG, #512). Game surfaces with their own gestures set `touch-action: none` on their root (tabletop board, drawing canvases, Melodiq Notes stage/pult); tap-only controllers (dice, Qwixx, Knister, tabletop controller) use `touch-action: manipulation` to drop double-tap zoom.
 
+Sliders in pages and dialogs that scroll are `ScrollSafeSlider` (`src/components/common/`, also inside `SettingSlider`), not MUI's `Slider`: MUI sets `touch-action: none` and changes the value on `touchstart`, so a swipe over it changed a setting instead of scrolling. `ScrollSafeSlider` uses `pan-y pinch-zoom` and holds the touch back until the finger moves sideways or lifts in place (#2207).
+
 ```css
 /* Use dynamic viewport height (avoids mobile browser bar issues) */
 .full-height {

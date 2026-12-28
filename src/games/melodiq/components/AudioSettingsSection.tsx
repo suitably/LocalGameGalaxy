@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Box, Typography, Slider, Button } from '@mui/material';
+import { Box, Typography, Button } from '@mui/material';
 import SpeedIcon from '@mui/icons-material/SpeedRounded';
 import { useTranslation } from 'react-i18next';
+import { ScrollSafeSlider } from '../../../components/common/ScrollSafeSlider';
 import { SettingToggleGroup } from '../../../components/settings';
 import { LatencyCalibratorDialog } from './LatencyCalibratorDialog';
 import { CommitSlider } from './CommitSlider';
@@ -90,7 +91,7 @@ export const AudioSettingsSection: React.FC<SettingsSectionProps> = ({
               {t('melodiq.settings_panel.calibrate')}
             </Button>
           </Box>
-          <Slider
+          <ScrollSafeSlider
             aria-label={t('melodiq.settings_panel.mic_latency')}
             getAriaValueText={(value) => `${value} ms`}
             value={settings.micLatency ?? 0}
