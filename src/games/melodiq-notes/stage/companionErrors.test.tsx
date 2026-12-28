@@ -221,7 +221,7 @@ describe('a recording the server no longer has is not decoded (#2178)', () => {
     vi.stubGlobal('fetch', fetched);
     const { current } = await showStage();
     await act(async () => current().setRecordingFile(new File(['abc'], 'mine.mp3')));
-    expect(fetched.mock.calls).toEqual([[expect.stringMatching(/^blob:/)]]);
+    expect(fetched.mock.calls.map(([url]) => url)).toEqual([expect.stringMatching(/^blob:/)]);
     expect(vi.mocked(alignRecordingInBrowser).mock.calls[0][0].byteLength).toBe(3);
     // a file the browser cannot decode still says so
     expect(current().align).toEqual({ kind: 'failed', error: 'Unable to decode audio data' });

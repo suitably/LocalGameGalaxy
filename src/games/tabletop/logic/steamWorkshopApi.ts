@@ -5,6 +5,7 @@
  * from the Steam Web API and downloading mods directly or via companion server.
  */
 import { BSON } from 'bson';
+import { fetchWhole, RELAYED_LIMIT_MS } from '../../../lib/companion/companionRequest';
 import { isTtsSaveFile, sanitizeTtsUrl } from './ttsParser';
 import type { TTSSaveFile } from './ttsTypes';
 
@@ -41,6 +42,12 @@ export class WorkshopError extends Error {
   }
 }
 
+/**
+ * The companion answers once it has the whole save: it gives Steam 30 s for the details and 120 s
+ * for the file (`routes/workshop.ts`). Longer than both, so that its reason arrives.
+ */
+export const SAVE_FILE_LIMIT_MS = 170_000;
+
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 /**
@@ -75,7 +82,10 @@ async function callCompanion(
   }
   let res: Response;
   try {
-    res = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    res = await fetchWhole(url, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      timeoutMs: RELAYED_LIMIT_MS,
+    });
   } catch {
     return { ok: false, failure: { url: serverBaseUrl, reason: 'unreachable' } };
   }
@@ -156,12 +166,13 @@ async function querySteamDirect(workshopId: string): Promise<WorkshopItemDetails
 
   let res: Response;
   try {
-    res = await fetch('/api/steam/ISteamRemoteStorage/GetPublishedFileDetails/v1/', {
+    res = await fetchWhole('/api/steam/ISteamRemoteStorage/GetPublishedFileDetails/v1/', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
       },
       body: form.toString(),
+      timeoutMs: RELAYED_LIMIT_MS,
     });
   } catch {
     // Network error: no proxy reachable (offline, Capacitor app, blocked request).
@@ -246,9 +257,9 @@ export async function downloadWorkshopMod(
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const res = await fetch(
+  const res = await fetchWhole(
     `${serverBaseUrl}/api/tabletop/workshop/${encodeURIComponent(workshopId)}`,
-    { headers },
+    { headers, timeoutMs: SAVE_FILE_LIMIT_MS },
   );
 
   if (!res.ok) {
@@ -313,12 +324,14 @@ export async function downloadWorkshopModDirect(fileUrl: string): Promise<TTSSav
   const url = sanitizeTtsUrl(fileUrl);
   let res: Response;
   try {
-    res = await fetch(url);
+    res = await fetchWhole(url);
   } catch {
     // CORS refusal or offline (the browser hides which): retry through the deploy's
     // `/api/steam/file` proxy (cloudflare/worker.ts), which does not exist in every setup.
     try {
-      res = await fetch(`/api/steam/file?url=${encodeURIComponent(url)}`);
+      res = await fetchWhole(`/api/steam/file?url=${encodeURIComponent(url)}`, {
+        timeoutMs: RELAYED_LIMIT_MS,
+      });
     } catch {
       throw new WorkshopError('download_blocked');
     }
