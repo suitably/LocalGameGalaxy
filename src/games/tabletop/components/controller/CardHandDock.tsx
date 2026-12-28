@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Box, Typography, Button, IconButton, Tooltip } from '@mui/material';
 import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
 import ZoomInIcon from '@mui/icons-material/ZoomInRounded';
@@ -9,11 +9,14 @@ import type { CardWidget } from '../../logic/types';
 import { fanLayout } from '../../logic/handFan';
 import { useElementWidth } from '../../hooks/useElementWidth';
 import { CardZoomDialog, type CardZoomTarget } from '../surface/CardZoomDialog';
-import { HandCardItem } from './HandCardItem';
+import { CONTROLLER_CARD_W, HandCardItem } from './HandCardItem';
 import { safeBottom } from '../../../../lib/safeArea';
+import { currentTextScale } from '../../../../lib/textSize';
 
-/** Width of a controller hand card (`HandCardItem`). */
-const CONTROLLER_CARD_W = 80;
+/** Strip of a covered card that shows its corner index ("10" is the widest). */
+const INDEX_STRIP = 30;
+/** Room above the row: a scroll box clips, and a card swiped up must stay visible (px). */
+const SWIPE_ROOM = 160;
 
 interface CardHandDockProps {
   cards: CardWidget[];
@@ -36,14 +39,29 @@ export const CardHandDock: React.FC<CardHandDockProps> = ({
   const { t } = useTranslation();
   const [zoom, setZoom] = useState<CardZoomTarget>(null);
   const { ref, width } = useElementWidth<HTMLDivElement>();
-  // Overlapping fan, so a phone shows the whole hand instead of four cards and a scrollbar.
-  const fan = fanLayout(cards.length, width - 32, CONTROLLER_CARD_W, { maxAngle: 0, maxDrop: 0 });
+  const [swiping, setSwiping] = useState(false);
+  // Overlapping fan: every card shows its corner index; a hand too long for that scrolls (#2208).
+  const fan = fanLayout(cards.length, width - 32, CONTROLLER_CARD_W, {
+    minStep: Math.round(INDEX_STRIP * currentTextScale()),
+    maxAngle: 0,
+    maxDrop: 0,
+  });
   const overlap = fan.step - CONTROLLER_CARD_W;
+
+  // A drawn card is the last one: bring it into view.
+  const rowRef = useRef<HTMLDivElement>(null);
+  const countRef = useRef(cards.length);
+  useEffect(() => {
+    const row = rowRef.current;
+    if (row && cards.length > countRef.current) row.scrollLeft = row.scrollWidth;
+    countRef.current = cards.length;
+  }, [cards.length]);
 
   return (
     <Box
       ref={ref}
       sx={{
+        position: 'relative',
         width: '100%',
         bgcolor: 'background.paper',
         borderTop: '1px solid',
@@ -55,6 +73,28 @@ export const CardHandDock: React.FC<CardHandDockProps> = ({
         gap: 1.5,
       }}
     >
+      {swiping && (
+        <Typography
+          variant="caption"
+          sx={{
+            position: 'absolute',
+            bottom: '100%',
+            left: '50%',
+            transform: 'translate(-50%, -48px)',
+            zIndex: 200,
+            px: 1.5,
+            py: 0.5,
+            borderRadius: 2,
+            boxShadow: 2,
+            bgcolor: 'background.paper',
+            color: 'primary.text',
+            whiteSpace: 'nowrap',
+            pointerEvents: 'none',
+          }}
+        >
+          {t('games.tabletop.swipe_hint')}
+        </Typography>
+      )}
       <Box display="flex" justifyContent="space-between" alignItems="center" gap={1}>
         <Typography variant="subtitle2" fontWeight={700} color="text.secondary">
           {t('games.tabletop.my_hand')} ({cards.length})
@@ -109,11 +149,17 @@ export const CardHandDock: React.FC<CardHandDockProps> = ({
         </Box>
       ) : (
         <Box
+          ref={rowRef}
+          data-testid="hand-row"
           sx={{
             display: 'flex',
             justifyContent: fan.overflow ? 'flex-start' : 'center',
             overflowX: fan.overflow ? 'auto' : 'visible',
-            pt: 2.5,
+            overflowY: fan.overflow ? 'hidden' : 'visible',
+            // The room lies over the header of the dock; only the cards take the pointer.
+            pointerEvents: 'none',
+            mt: `-${SWIPE_ROOM}px`,
+            pt: `${SWIPE_ROOM + 20}px`,
             pb: 1,
             px: 0.5,
             WebkitOverflowScrolling: 'touch',
@@ -135,6 +181,7 @@ export const CardHandDock: React.FC<CardHandDockProps> = ({
                 isSelected={selectedCardId === card.id}
                 onSelect={onSelectCard}
                 onFlick={onFlickCard}
+                onSwiping={setSwiping}
               />
             </Box>
           ))}
