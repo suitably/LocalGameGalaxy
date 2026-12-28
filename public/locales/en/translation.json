@@ -3493,6 +3493,7 @@
     }
   },
   "gartic": {
+    "roomConnecting": "Connecting to the party room…",
     "drawingUnavailable": "This drawing is not available",
     "drawingLoading": "Loading drawing…",
     "waitingNextGame": "You joined a running game. You will play from the next game on.",

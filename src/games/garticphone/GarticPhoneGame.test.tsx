@@ -11,6 +11,7 @@ import {
   submitPlayerGarticStep,
 } from './garticEngine';
 import { GarticPhoneGame } from './GarticPhoneGame';
+import { emptyGarticState } from './logic/garticRoom';
 import type { GarticGameState } from './types';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -27,6 +28,9 @@ vi.mock('react-i18next', async (importOriginal) => ({
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }));
 vi.mock('../../hooks/useWakeLock', () => ({ useWakeLock: () => {} }));
 vi.mock('../../modules/party', () => ({
+  PartyRoomConnecting: ({ label, roomId }: { label: string; roomId: string }) => (
+    <div data-connecting={roomId}>{label}</div>
+  ),
   PartyRoomNotices: () => null,
   SkipAwayPlayers: () => null,
   useFollowPartyLobby: () => {},
@@ -77,6 +81,18 @@ function show(state: GarticGameState, me = 'a'): HTMLElement {
 afterEach(() => {
   act(() => root?.unmount());
   document.body.replaceChildren();
+});
+
+it('says that it connects until the first state arrives (#2210)', () => {
+  const page = show(emptyGarticState('ROOM'), 'a');
+  expect(page.querySelector('[data-connecting="ROOM"]')?.textContent).toBe('gartic.roomConnecting');
+  expect(page.textContent).not.toContain('guessart.roundHeader');
+
+  receive(start(), 'a');
+  act(() => root?.render(<GarticPhoneGame />));
+  expect(page.querySelector('[data-connecting]')).toBeNull();
+  expect(page.textContent).toContain('guessart.roundHeader');
+  expect(page.textContent).toContain('gartic.phasePrompt');
 });
 
 it('asks for a sentence in the first round', () => {
