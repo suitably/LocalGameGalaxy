@@ -3493,6 +3493,7 @@
     }
   },
   "gartic": {
+    "roomConnecting": "Verbinde mit dem Party-Raum …",
     "drawingUnavailable": "Diese Zeichnung ist nicht verfügbar",
     "drawingLoading": "Zeichnung wird geladen …",
     "waitingNextGame": "Du bist einem laufenden Spiel beigetreten. Ab dem nächsten Spiel bist du dabei.",
