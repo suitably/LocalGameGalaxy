@@ -6,7 +6,7 @@ import { serverConfig } from '../../../config';
 import { getRequestToken, hasPermission } from '../../../core/auth';
 import { cloudflareTunnel } from '../../../core/tunnel';
 import { getLocalIp } from '../../../utils/lanInterface';
-import { getGameCache, isSavedGame, isScanning, scanGames } from '../services/scanner';
+import { getGameCache, isSavedGame, isScanning, rescanGames } from '../services/scanner';
 import { readTemplate } from '../services/saveStore';
 import type {
   HonoEnv,
@@ -110,11 +110,13 @@ tabletopGamesRouter.get('/api/tabletop/status', (c) => {
   });
 });
 
-// POST /api/tabletop/games/refresh — Trigger rescan
-tabletopGamesRouter.post('/api/tabletop/games/refresh', (c) => {
-  if (isScanning()) {
-    return c.json({ error: 'Scan already in progress' }, 409);
+// POST /api/tabletop/games/refresh — Reads the folders again; answers when the new list is there (#2272)
+tabletopGamesRouter.post('/api/tabletop/games/refresh', async (c) => {
+  try {
+    await rescanGames();
+    return c.json({ message: 'Scan finished' });
+  } catch (e: unknown) {
+    const msg = e instanceof Error ? e.message : String(e);
+    return c.json({ error: `Scan failed: ${msg}` }, 500);
   }
-  scanGames();
-  return c.json({ message: 'Scan started' });
 });

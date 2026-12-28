@@ -59,7 +59,7 @@ export function useGameManager(open: boolean) {
   const { t } = useTranslation();
   const tellMissing = useMissingImagesNotice();
   const server = useTabletopGames();
-  const { serverConnected, games: serverGames, refresh, loadGameFromServer } = server;
+  const { serverConnected, games: serverGames, reload, loadGameFromServer } = server;
   const [localGames, setLocalGames] = useState<TabletopGameSummary[]>([]);
   const [editing, setEditing] = useState<EditedGame | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -148,7 +148,7 @@ export function useGameManager(open: boolean) {
         console.warn('[Tabletop] Server saves keep the old game id:', err),
       );
       reloadLocal();
-      await refresh();
+      await reload();
       return { kind: 'saved', name: entry.name };
     });
 
@@ -175,7 +175,7 @@ export function useGameManager(open: boolean) {
       const entry = await saveGameOnServer(game, summary?.serverSaved ? current.id : undefined);
       tellMissing(entry);
       closeEditor();
-      await refresh();
+      await reload();
       return { kind: summary?.serverSaved ? 'saved' : 'saved_copy', name: entry.name };
     };
     return withBusy(current.id, upload, 'error', current);
@@ -193,7 +193,7 @@ export function useGameManager(open: boolean) {
       const copy = await getTabletopGame(id);
       if (copy) await saveTabletopGame(copy, false);
       reloadLocal();
-      await refresh();
+      await reload();
       return null;
     };
     return withBusy(id, task, 'delete_failed');

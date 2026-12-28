@@ -24,7 +24,7 @@ vi.mock('../../../../lib/companion/companionSettings', async (original) => ({
   getHelperBaseUrl: () => BASE,
 }));
 vi.mock('../useTabletopGames', () => {
-  const server = { games: [], serverConnected: true, refresh: () => Promise.resolve() };
+  const server = { games: [], serverConnected: true, reload: () => Promise.resolve() };
   return { useTabletopGames: () => server };
 });
 const imported = vi.hoisted(() => ({ game: null as unknown }));

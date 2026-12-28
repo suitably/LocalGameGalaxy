@@ -16,7 +16,7 @@ import * as db from '../../logic/tabletopStorage';
 import { useGameManager } from '../useGameManager';
 
 vi.mock('../useTabletopGames', () => {
-  const server = { games: [], serverConnected: true, refresh: () => Promise.resolve() };
+  const server = { games: [], serverConnected: true, reload: () => Promise.resolve() };
   return { useTabletopGames: () => server };
 });
 vi.mock('../../logic/tabletopServerApi', async (original) => ({
