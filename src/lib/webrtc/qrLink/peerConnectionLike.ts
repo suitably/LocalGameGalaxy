@@ -10,6 +10,8 @@ import { createFrameReader, toFrames } from './chunking';
 
 export interface DataChannelLike {
   readonly readyState: string;
+  /** Bytes the browser has not sent yet. */
+  readonly bufferedAmount?: number;
   send(data: string): void;
   close(): void;
   addEventListener(type: string, listener: (event: Event) => void): void;

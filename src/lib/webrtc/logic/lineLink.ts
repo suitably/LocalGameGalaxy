@@ -25,7 +25,10 @@ export interface HostLineLink {
   onLine(listener: (linkPeerId: string, line: string) => void): () => void;
   /** A phone's connection is gone. */
   onGone(listener: (linkPeerId: string) => void): () => void;
-  sendLine(linkPeerId: string, line: string): void;
+  /** False if the connection refused the line (too large, send buffer full). */
+  sendLine(linkPeerId: string, line: string): boolean;
+  /** Bytes still waiting on the connection to this phone. */
+  bufferedAmount(linkPeerId: string): number;
   broadcastLine(line: string): void;
   /** The device behind a connection as the connection itself knows it, not as the phone claims. */
   deviceIdOf(linkPeerId: string): string | undefined;
@@ -66,7 +69,12 @@ export function serveLinkedPhones(link: HostLineLink, handlers: LinkedPhoneHandl
       get connected() {
         return phones.has(linkPeerId);
       },
-      send: (line) => link.sendLine(linkPeerId, line),
+      get bufferSize() {
+        return link.bufferedAmount(linkPeerId);
+      },
+      send: (line) => {
+        if (!link.sendLine(linkPeerId, line)) throw new Error('The connection refused the line');
+      },
       // The manager lets go of the phone (silent, or it came in over another connection). Only
       // this pairing ends; the connection belongs to the room.
       destroy: () => {

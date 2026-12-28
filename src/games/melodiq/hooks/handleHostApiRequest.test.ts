@@ -45,12 +45,13 @@ const openPhone = (oldHost: boolean) => {
     const sendToPeer = (_: string, data: unknown) => {
       const { chunk, index, total } = data as { chunk: string; index: number; total: number };
       text += chunk;
-      if (index < total - 1) return;
+      if (index < total - 1) return true;
       const answer = JSON.parse(text) as PhoneApiResponse;
       link.deliverResponse(oldHost ? asOldHost(answer) : answer);
+      return true;
     };
     void handleHostApiRequest({
-      manager: { sendToPeer },
+      manager: { sendToPeer, bufferedAmount: () => 0 },
       peerId: 'phone',
       role: 'guest',
       // The data channel carries JSON only
@@ -130,7 +131,9 @@ describe('what a phone may ask for', () => {
       manager: {
         sendToPeer: (_, data) => {
           answer = JSON.parse((data as { chunk: string }).chunk);
+          return true;
         },
+        bufferedAmount: () => 0,
       },
       peerId: 'phone',
       role,
@@ -218,7 +221,13 @@ describe("the host's key in media URLs (#1735)", () => {
     );
     let text = '';
     await handleHostApiRequest({
-      manager: { sendToPeer: (_, data) => (text += (data as { chunk: string }).chunk) },
+      manager: {
+        sendToPeer: (_, data) => {
+          text += (data as { chunk: string }).chunk;
+          return true;
+        },
+        bufferedAmount: () => 0,
+      },
       peerId: 'phone',
       role: 'guest',
       data: { type: 'api_request', path, reqId: '1' },
@@ -253,6 +262,20 @@ describe("the host's key in media URLs (#1735)", () => {
     const coverThumbnail = 'data:image/jpeg;base64,AAAA';
     const { answer } = await ask('/api/songs/s1?cover=1', [{ ...listed, coverThumbnail }]);
     expect(answer.data).toEqual({ cover: coverThumbnail });
+  });
+
+  it('lists a song without its thumbnail, but says that it has a cover (#2270)', async () => {
+    const coverThumbnail = 'data:image/jpeg;base64,AAAA';
+    const local = { ...listed, hasCover: undefined, cover: 'blob:x', coverThumbnail };
+    const { text, answer } = await ask('/api/songs', [local]);
+    expect(answer.data).toEqual([expect.objectContaining({ id: 's1', hasCover: true })]);
+    expect(text).not.toContain('data:image');
+  });
+
+  it('lists the public address of a cover', async () => {
+    const cover = 'https://img.example/a.jpg';
+    const { answer } = await ask('/api/songs', [{ ...listed, cover }]);
+    expect(answer.data).toEqual([expect.objectContaining({ cover })]);
   });
 
   it('answers a cover request without a cover for a song it does not have', async () => {

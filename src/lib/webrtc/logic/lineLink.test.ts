@@ -22,12 +22,15 @@ function fakeStar() {
     return () => void set.delete(entry);
   };
   const sendLine = (id: string, line: string) => {
+    if (refusing.current) return false;
     for (const fn of [...(phones.get(id) ?? [])]) fn(line);
+    return true;
   };
   const host: HostLineLink = {
     onLine: (fn) => add(toHost, fn),
     onGone: (fn) => add(gone, fn),
     sendLine,
+    bufferedAmount: () => 42,
     broadcastLine: (line) => [...phones.keys()].forEach((id) => sendLine(id, line)),
     deviceIdOf: (id) => `device-${id}`,
   };
@@ -106,6 +109,22 @@ describe('phones over an existing connection', () => {
     const phone = openPhone(star.phone('p1'));
     star.refusing.current = true;
     expect(phone.session.send({ type: 'too-large' })).toBe(false);
+  });
+
+  it('tells the host what waits for a phone and whether a message went out (#2270)', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    manager.serveLink(star.host);
+    openPhone(star.phone('p1'));
+    const [peerId] = onPeerUpdated.mock.calls[0];
+    expect(manager.bufferedAmount(peerId)).toBe(42);
+    expect(manager.sendToPeer(peerId, { type: 'one' })).toBe(true);
+    star.refusing.current = true;
+    expect(manager.sendToPeer(peerId, { type: 'two' })).toBe(false);
+    star.refusing.current = false;
+    star.cut('p1');
+    expect(manager.bufferedAmount(peerId)).toBeNull();
+    expect(manager.sendToPeer(peerId, { type: 'three' })).toBe(false);
   });
 
   it('measures the round trip and keeps a quiet phone', () => {
