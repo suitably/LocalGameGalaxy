@@ -56,6 +56,24 @@ export async function writeGame(jsonPath: string, json: string): Promise<Tableto
   return entry;
 }
 
+/**
+ * Creates a folder of its own for a new game: `<base>`, or `<base> (2)`, `<base> (3)` … when the
+ * name is taken. `mkdir` itself decides whether it is free, so two games saved with the same name
+ * at the same moment never share a folder.
+ */
+async function claimGameFolder(base: string): Promise<string> {
+  await fs.promises.mkdir(savedGamesRoot(), { recursive: true });
+  for (let i = 1; ; i++) {
+    const folder = path.join(savedGamesRoot(), i === 1 ? base : `${base} (${i})`);
+    try {
+      await fs.promises.mkdir(folder);
+      return folder;
+    } catch (e: unknown) {
+      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
+    }
+  }
+}
+
 export function ensureScanned(): void {
   // a save folder that is not configured yet becomes the first tabletop directory
   if (serverConfig.tabletopDirectories.length === 0) {
@@ -79,9 +97,7 @@ tabletopLibraryRouter.post('/api/tabletop/games', async (c) => {
   try {
     ensureScanned();
     const base = cleanUploadName(parsed.name.replace(/[/\\]/g, '_')).replace(/\.+$/, '') || 'Game';
-    let folder = path.join(savedGamesRoot(), base);
-    for (let i = 2; fs.existsSync(folder); i++)
-      folder = path.join(savedGamesRoot(), `${base} (${i})`);
+    const folder = await claimGameFolder(base);
     const entry = await writeGame(path.join(folder, 'game.json'), parsed.json);
     if (!entry) {
       await fs.promises.rm(folder, { recursive: true, force: true });
