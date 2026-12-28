@@ -31,15 +31,18 @@ export function mergeRefusal(source: Song, target: Song): string | null {
  * source's would be deleted with it.
  */
 export async function mergeSongInto(source: Song, target: Song): Promise<Map<string, string>> {
-  await readSongMeta(source.folder);
+  // names from the file, not from the last scan: it may have been repaired since (#2262)
+  const own = await readSongMeta(source.folder);
+  const sourceLabels = own?.labels ?? source.labels;
+  const sourceParts = own?.parts ?? source.partSettings;
   const current = await songMetaOf(target);
   const names = await copySongFiles(source.folderScores, source.recordings, target.folder);
   const labels: Record<string, string> = {};
   let meta = current;
   for (const [file, name] of names) {
-    const label = source.labels[file];
+    const label = sourceLabels[file];
     if (label && !current.labels[name]) labels[name] = label;
-    const parts = source.partSettings[file];
+    const parts = sourceParts[file];
     if (parts && !current.parts[name]) meta = withScoreParts(meta, name, parts);
   }
   if (Object.keys(labels).length || meta !== current) {

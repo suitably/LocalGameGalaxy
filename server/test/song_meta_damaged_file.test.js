@@ -184,4 +184,18 @@ test('A song.json that cannot be used is never written over (#2262)', async (t) 
     assert.deepStrictEqual(now.parts, meta.parts);
     assert.strictEqual(now.id, 'stored-id-1');
   });
+
+  await t.test('a merge right after a repair, without a scan, moves the names', async () => {
+    const source = path.join(sheets, 'song.json');
+    fs.writeFileSync(source, damaged);
+    await scanSongs();
+    assert.deepStrictEqual(songIn(sheets).labels, {});
+    fs.writeFileSync(source, valid);
+    const res = await send('POST', '/api/songs/stored-id-1/merge', { into: songIn(target).id });
+    assert.strictEqual(res.status, 200);
+    assert.ok(!fs.existsSync(sheets));
+    const now = JSON.parse(stored(target));
+    assert.deepStrictEqual(now.labels, meta.labels);
+    assert.deepStrictEqual(now.parts, meta.parts);
+  });
 });
