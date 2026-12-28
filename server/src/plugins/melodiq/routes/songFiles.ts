@@ -26,11 +26,11 @@ import {
   inSongFolder,
   mergeSongMeta,
   parseSongMetaBody,
-  readSongMeta,
   songCreationRoot,
   songMetaOf,
   writeSongMeta,
 } from '../services/songFolder';
+import { readMetaOrLog } from '../services/songMetaId';
 import { parsePartSettings, withScoreParts } from '../services/partSettings';
 import { storeUpload, uploadLimit } from '../services/uploadedFile';
 import { mergeRefusal, mergeSongInto } from '../services/songMerge';
@@ -142,6 +142,9 @@ songFilesRouter.post('/api/songs/:id/files', limitUpload, async (c) => {
     if (upload.size > limit) return c.json({ error: 'File is too large' }, 413);
     const label = typeof body['label'] === 'string' ? body['label'].trim() : '';
     const store = async (tempPath: string) => {
+      // optional free-text name of a score (#563), stored in `song.json`; read first, so a file
+      // that cannot be used refuses the upload before anything is stored
+      const current = label && kind.kind === 'score' ? await songMetaOf(song) : null;
       // never overwrites: replacing a file is a delete (with its permission check) plus an
       // upload; the folder lock keeps concurrent uploads apart
       const name = uniqueFileName(
@@ -150,10 +153,8 @@ songFilesRouter.post('/api/songs/:id/files', limitUpload, async (c) => {
         kind.kind === 'score' ? SCORE_EXTENSIONS : RECORDING_EXTENSIONS,
       );
       await fs.promises.rename(tempPath, path.join(song.folder, name));
-      // optional free-text name of a score (#563), stored in `song.json`
-      if (label && kind.kind === 'score') {
-        const meta = mergeSongMeta(await songMetaOf(song), { labels: { [name]: label } });
-        await writeSongMeta(song.folder, meta);
+      if (current) {
+        await writeSongMeta(song.folder, mergeSongMeta(current, { labels: { [name]: label } }));
       }
       return name;
     };
@@ -237,7 +238,7 @@ songFilesRouter.delete('/api/songs/:id/files/:file', async (c) => {
     if (score) {
       await fs.promises.rm(marksPathFor(filePath), { force: true });
       await inFolder(song.folder, async () => {
-        const meta = await readSongMeta(song.folder);
+        const meta = await readMetaOrLog(song.folder);
         if (meta && (meta.labels[file] || meta.parts[file])) {
           const cleared = mergeSongMeta(meta, { labels: { [file]: '' } });
           await writeSongMeta(song.folder, withScoreParts(cleared, file, {}));
