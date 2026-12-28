@@ -22,6 +22,8 @@ declare module '@thaunknown/simple-peer/lite.js' {
   export default class Peer {
     constructor(opts?: PeerOptions);
     readonly connected: boolean;
+    /** The channel's `bufferedAmount`: bytes the browser has not sent yet; 0 without a channel. */
+    readonly bufferSize: number;
     readonly destroyed: boolean;
     /** True from the call of `destroy` on, also once `destroyed`. */
     readonly destroying: boolean;

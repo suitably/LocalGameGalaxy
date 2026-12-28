@@ -16,6 +16,8 @@ const log = createLogger('ListenerHostLink');
 
 /** The part of `WebSocket` the link uses; a real `WebSocket` satisfies it. */
 export interface SocketLike {
+  /** Bytes not yet handed to the listener. */
+  readonly bufferedAmount?: number;
   send(data: string): void;
   close(): void;
   addEventListener(type: string, listener: (event: Event) => void): void;
@@ -158,6 +160,14 @@ export class ListenerHostLink {
   /** False if the message was refused as too large. */
   sendToPeer(peerId: string, data: unknown): boolean {
     return !this.peers.has(peerId) || this.sendFrames(data, [peerId]);
+  }
+
+  /**
+   * Bytes still waiting for the listener (`PeerHostLike.bufferedAmount`), the same for every guest:
+   * all share one socket. What the listener itself still has to send to a guest is not known here.
+   */
+  bufferedAmount(peerId: string): number | null {
+    return this.peers.has(peerId) ? (this.socket?.bufferedAmount ?? 0) : null;
   }
 
   broadcast(data: unknown): boolean {

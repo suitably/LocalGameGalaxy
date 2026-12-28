@@ -43,7 +43,7 @@ function startHost() {
 
 /** A phone opens a connection, which gets a new peer id every time, and identifies itself. */
 function joinPhone(peerId: string, deviceId: string) {
-  const peer = { connected: true, send: () => {}, destroy: () => {} };
+  const peer = { connected: true, bufferSize: 0, send: () => {}, destroy: () => {} };
   act(() => {
     callbacks.onPeerCreated?.(peerId, { peer, peerId, name: 'Phone 1' });
     callbacks.onPeerConnected?.(peerId, 'Phone 1');

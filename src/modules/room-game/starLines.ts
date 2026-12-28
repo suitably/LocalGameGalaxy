@@ -19,7 +19,10 @@ import { followRoomStar } from './roomStar';
 export interface StarHostLines {
   onLine(listener: (peerId: string, line: string) => void): () => void;
   onGone(listener: (peerId: string) => void): () => void;
-  sendLine(peerId: string, line: string): void;
+  /** False if the connection refused the line. */
+  sendLine(peerId: string, line: string): boolean;
+  /** Bytes still waiting on the connection to this guest. */
+  bufferedAmount(peerId: string): number;
   broadcastLine(line: string): void;
   deviceIdOf(peerId: string): string | undefined;
 }
@@ -48,7 +51,8 @@ function hostLines(app: string, manager: PeerHostLike): StarHostLines {
         if (line !== null) listener(peerId, line);
       }),
     onGone: (listener) => manager.onPeerDisconnected?.(listener) ?? (() => undefined),
-    sendLine: (peerId, line) => manager.sendToPeer(peerId, envelope(app, line)),
+    sendLine: (peerId, line) => manager.sendToPeer(peerId, envelope(app, line)) !== false,
+    bufferedAmount: (peerId) => manager.bufferedAmount?.(peerId) ?? 0,
     broadcastLine: (line) => manager.broadcast(envelope(app, line)),
     deviceIdOf: (peerId) =>
       manager.getConnectedPeers().find((peer) => peer.peerId === peerId)?.deviceId,

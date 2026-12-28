@@ -7,7 +7,8 @@ export class ApiChunkBuffer {
 
   add(reqId: string, index: number, total: number, chunk: string): ChunkResult {
     let buf = this.buffers.get(reqId);
-    if (!buf) {
+    // Another number of parts is another answer: the host's error after a part was refused (#2270)
+    if (!buf || buf.total !== total) {
       buf = { chunks: new Array<string>(total), total };
       this.buffers.set(reqId, buf);
     }

@@ -7,6 +7,7 @@ type Listener = (event: Event) => void;
 class FakeSocket implements SocketLike {
   readonly sent: Record<string, unknown>[] = [];
   closed = false;
+  bufferedAmount = 0;
   private readonly listeners = new Map<string, Listener[]>();
   send(data: string): void {
     this.sent.push(JSON.parse(data) as Record<string, unknown>);
@@ -117,6 +118,9 @@ describe('ListenerHostLink', () => {
     sockets[0].sent.length = 0;
     link.sendToPeer('ben', { n: 1 });
     link.sendToPeer('nobody', { n: 2 });
+    sockets[0].bufferedAmount = 9;
+    expect(link.bufferedAmount('ben')).toBe(9);
+    expect(link.bufferedAmount('nobody')).toBeNull();
     link.broadcast({ n: 3 });
     expect(sockets[0].sent).toEqual([
       { t: 'send', to: ['ben'], data: '{"n":1}' },

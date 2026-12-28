@@ -23,7 +23,9 @@ import MusicNoteIcon from '@mui/icons-material/MusicNoteRounded';
 
 import { useTranslation } from 'react-i18next';
 import { usePlaylists } from '../hooks/usePlaylists';
+import { useSongCover } from '../hooks/useSongCover';
 import { useSongs } from '../hooks/useSongsCore';
+import type { SongMeta } from '../db';
 import { useQueue } from '../hooks/queueContext';
 import { songsByIds } from '../../../modules/song-library';
 import { EmptyState } from '../../../components/common/EmptyState';
@@ -32,6 +34,13 @@ import { onHover } from '../../../lib/hover';
 interface PlaylistDetailsProps {
   playlistId: string;
 }
+
+/** The song's cover; on a phone the host sends it once the row is shown (`useSongCover`). */
+const SongAvatar: React.FC<{ song: SongMeta }> = ({ song }) => (
+  <Avatar variant="rounded" src={useSongCover(song) ?? undefined}>
+    <MusicNoteIcon />
+  </Avatar>
+);
 
 /** Songs of one playlist; owners reorder, remove and (on the companion) share it (#636). */
 export const PlaylistDetails: React.FC<PlaylistDetailsProps> = ({ playlistId }) => {
@@ -107,12 +116,7 @@ export const PlaylistDetails: React.FC<PlaylistDetailsProps> = ({ playlistId }) 
                 sx={{ ...onHover({ bgcolor: (theme) => alpha(theme.palette.text.primary, 0.02) }) }}
               >
                 <ListItemAvatar>
-                  <Avatar
-                    variant="rounded"
-                    src={typeof song.cover === 'string' ? song.cover : undefined}
-                  >
-                    <MusicNoteIcon />
-                  </Avatar>
+                  <SongAvatar song={song} />
                 </ListItemAvatar>
                 <ListItemText
                   primary={song.title}
